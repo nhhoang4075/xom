@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Học stack · Xóm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/stack.css">
+<style>
+.map a{cursor:pointer}
+.map a rect{transition:transform .15s,filter .15s;transform-box:fill-box;transform-origin:center}
+.map a:hover rect.node,.map a:focus rect.node{filter:drop-shadow(0 4px 8px rgba(0,0,0,.18));stroke-width:2.5}
+.dcard{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);transition:transform .15s}
+.dcard:hover{transform:translateY(-2px)}
+.dcard .top2{display:flex;justify-content:space-between;align-items:center}
+.dcard .num{font:600 12px "JetBrains Mono";color:var(--ink3)}
+.dcard h3{margin:4px 0 0}
+.dcard p{margin:0;font-size:14px;color:var(--ink2)}
+.dcard .bar{height:5px;border-radius:5px;margin-bottom:4px}
+.path{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.path a{text-decoration:none}
+.path .arrow{color:var(--ink3)}
+</style>
+</head>
+<body data-doc="index">
+<main>
+<section class="tab" id="ban-do" data-title="Bản đồ stack">
+  <div class="eyebrow">Xóm · Học stack</div>
+  <h1>15 bài về các công nghệ làm nên Xóm</h1>
+  <p class="lead">Mỗi bài giải thích ở mức cơ bản: nó là gì, chạy thế nào, code mẫu, một mô phỏng bấm thử được, và nó nằm ở đâu trong Xóm. Bấm vào một khối trên bản đồ hoặc một thẻ bên dưới để đọc.</p>
+
+  <h2 id="bd-kien-truc">Bản đồ kiến trúc</h2>
+  <figure class="fig map">
+    <svg viewBox="0 0 940 560" role="img" aria-label="Bản đồ kiến trúc Xóm, mỗi khối dẫn tới một bài">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--ink3)"/></marker></defs>
+      <g font-size="13">
+        <!-- browser -->
+        <rect x="16" y="14" width="908" height="150" rx="16" fill="var(--bg2)" stroke="var(--line2)"/>
+        <text x="34" y="40" font-weight="800" fill="var(--ink3)" font-size="11" letter-spacing="1.5">TRÌNH DUYỆT</text>
+        <a href="nextjs-react.html"><rect class="node" x="34" y="54" width="200" height="92" rx="12" fill="var(--card)" stroke="var(--ink2)"/><text x="134" y="92" text-anchor="middle" font-weight="800" fill="var(--ink)">Next.js + React</text><text x="134" y="114" text-anchor="middle" fill="var(--ink3)" font-size="11.5">bảng tin, hồ sơ, vỏ app</text></a>
+        <a href="phaser-tiled.html"><rect class="node" x="252" y="54" width="200" height="92" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="352" y="92" text-anchor="middle" font-weight="800" fill="var(--ink)">Phaser + Tiled</text><text x="352" y="114" text-anchor="middle" fill="var(--ink3)" font-size="11.5">bản đồ 2D, avatar</text></a>
+        <a href="mediapipe.html"><rect class="node" x="470" y="54" width="200" height="92" rx="12" fill="var(--plum-soft)" stroke="var(--plum)"/><text x="570" y="92" text-anchor="middle" font-weight="800" fill="var(--ink)">MediaPipe</text><text x="570" y="114" text-anchor="middle" fill="var(--ink3)" font-size="11.5">làm mờ nền, khuôn mặt</text></a>
+        <a href="typescript-zod.html"><rect class="node" x="688" y="54" width="218" height="92" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="797" y="92" text-anchor="middle" font-weight="800" fill="var(--ink)">TypeScript + zod</text><text x="797" y="114" text-anchor="middle" fill="var(--ink3)" font-size="11.5">ngôn ngữ chung mọi nơi</text></a>
+
+        <!-- edge -->
+        <a href="cloudflare.html"><rect class="node" x="16" y="196" width="440" height="58" rx="14" fill="var(--sun-soft)" stroke="var(--sun)"/><text x="236" y="222" text-anchor="middle" font-weight="800" fill="var(--ink)">Cloudflare</text><text x="236" y="241" text-anchor="middle" fill="var(--ink3)" font-size="11.5">DNS, proxy, Workers (frontend), R2, Turnstile</text></a>
+        <a href="webrtc-livekit.html"><rect class="node" x="484" y="196" width="440" height="58" rx="14" fill="var(--plum-soft)" stroke="var(--plum)"/><text x="704" y="222" text-anchor="middle" font-weight="800" fill="var(--ink)">WebRTC + LiveKit</text><text x="704" y="241" text-anchor="middle" fill="var(--ink3)" font-size="11.5">video, âm thanh, SFU, TURN</text></a>
+
+        <path d="M236 164V190" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)"/>
+        <path d="M704 164V190" stroke="var(--plum)" stroke-width="2" marker-end="url(#ah)"/>
+
+        <!-- railway -->
+        <a href="railway.html"><rect class="node" x="16" y="286" width="908" height="258" rx="16" fill="var(--sky-soft)" stroke="var(--sky)" opacity=".55"/></a>
+        <text x="34" y="310" font-weight="800" fill="var(--ink3)" font-size="11" letter-spacing="1.5">RAILWAY · bấm nền xanh để đọc bài Railway</text>
+        <a href="hono-nestjs.html"><rect class="node" x="34" y="326" width="200" height="80" rx="12" fill="var(--card)" stroke="var(--clay)"/><text x="134" y="360" text-anchor="middle" font-weight="800" fill="var(--ink)">NestJS / Hono</text><text x="134" y="380" text-anchor="middle" fill="var(--ink3)" font-size="11.5">api · REST, OpenAPI</text></a>
+        <a href="websocket-realtime.html"><rect class="node" x="252" y="326" width="200" height="80" rx="12" fill="var(--card)" stroke="var(--sky)"/><text x="352" y="360" text-anchor="middle" font-weight="800" fill="var(--ink)">WebSocket</text><text x="352" y="380" text-anchor="middle" fill="var(--ink3)" font-size="11.5">gateway · vị trí, chat</text></a>
+        <a href="yjs-crdt.html"><rect class="node" x="470" y="326" width="200" height="80" rx="12" fill="var(--card)" stroke="var(--leaf)"/><text x="570" y="360" text-anchor="middle" font-weight="800" fill="var(--ink)">Yjs + Hocuspocus</text><text x="570" y="380" text-anchor="middle" fill="var(--ink3)" font-size="11.5">collab · bảng trắng</text></a>
+        <a href="bun.html"><rect class="node" x="688" y="326" width="218" height="80" rx="12" fill="var(--card)" stroke="var(--sun)"/><text x="797" y="360" text-anchor="middle" font-weight="800" fill="var(--ink)">Bun</text><text x="797" y="380" text-anchor="middle" fill="var(--ink3)" font-size="11.5">runtime cho các service TS</text></a>
+        <a href="postgres-prisma.html"><rect class="node" x="34" y="440" width="300" height="80" rx="12" fill="var(--card)" stroke="var(--sky)"/><text x="184" y="474" text-anchor="middle" font-weight="800" fill="var(--ink)">PostgreSQL + Drizzle</text><text x="184" y="494" text-anchor="middle" fill="var(--ink3)" font-size="11.5">dữ liệu chính, sổ cái Xu</text></a>
+        <a href="redis-streams.html"><rect class="node" x="352" y="440" width="300" height="80" rx="12" fill="var(--card)" stroke="var(--clay)"/><text x="502" y="474" text-anchor="middle" font-weight="800" fill="var(--ink)">Redis + Streams</text><text x="502" y="494" text-anchor="middle" fill="var(--ink3)" font-size="11.5">presence, pub/sub, hàng đợi</text></a>
+        <a href="testing-observability.html"><rect class="node" x="670" y="440" width="236" height="80" rx="12" fill="var(--card)" stroke="var(--leaf)" stroke-dasharray="5 4"/><text x="788" y="474" text-anchor="middle" font-weight="800" fill="var(--ink)">Kiểm thử &amp; giám sát</text><text x="788" y="494" text-anchor="middle" fill="var(--ink3)" font-size="11.5">bun test, Playwright, k6, Sentry</text></a>
+        <path d="M420 254V320" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)"/>
+        <path d="M134 406V434M352 406 L 260 434M570 406 L 520 434M352 406 L 470 434" stroke="var(--ink3)" stroke-width="1.5" fill="none" stroke-dasharray="4 4"/>
+      </g>
+    </svg>
+    <figcaption>Mỗi khối là một bài. Mũi tên tím: video đi thẳng từ trình duyệt tới LiveKit, không qua Cloudflare hay Railway.</figcaption>
+  </figure>
+
+  <h2 id="bd-thu-tu">Nên đọc theo thứ tự nào</h2>
+  <p class="sub">Không cần đọc hết. Mỗi thành viên đọc phần nền chung, rồi đọc sâu mảng mình phụ trách.</p>
+  <div class="card">
+    <b>Ai cũng nên đọc</b>
+    <div class="path"><a class="pill p-sun" href="bun.html">Bun</a><span class="arrow">→</span><a class="pill p-sky" href="typescript-zod.html">TypeScript + zod</a><span class="arrow">→</span><a class="pill p-sky" href="websocket-realtime.html">WebSocket</a><span class="arrow">→</span><a class="pill p-plum" href="railway.html">Railway</a></div>
+    <div class="tblw" style="margin-bottom:0"><table class="tbl">
+      <tr><th>Thành viên</th><th>Đọc sâu</th></tr>
+      <tr><td><b>TV1</b> · Social, Backend</td><td><a href="hono-nestjs.html">NestJS / Hono</a> → <a href="postgres-prisma.html">PostgreSQL + Drizzle</a> → <a href="redis-streams.html">Redis + Streams</a></td></tr>
+      <tr><td><b>TV2</b> · Thế giới 2D</td><td><a href="phaser-tiled.html">Phaser + Tiled</a> → <a href="nextjs-react.html">Next.js + React</a></td></tr>
+      <tr><td><b>TV3</b> · Realtime, Collab</td><td><a href="websocket-realtime.html">WebSocket</a> → <a href="yjs-crdt.html">Yjs + Hocuspocus</a> → <a href="redis-streams.html">Redis + Streams</a></td></tr>
+      <tr><td><b>TV4</b> · Media</td><td><a href="webrtc-livekit.html">WebRTC + LiveKit</a> → <a href="video-codec.html">Codec &amp; băng thông</a> → <a href="mediapipe.html">MediaPipe</a></td></tr>
+      <tr><td><b>TV5</b> · DevOps, QA</td><td><a href="railway.html">Railway</a> → <a href="cloudflare.html">Cloudflare</a> → <a href="testing-observability.html">Kiểm thử &amp; giám sát</a></td></tr>
+    </table></div>
+  </div>
+
+  <h2 id="bd-tat-ca">Tất cả các bài</h2>
+  <div class="grid g3" id="cards"></div>
+</section>
+</main>
+<script src="assets/stack.js"></script>
+<script>
+(() => {
+  document.getElementById('cards').innerHTML = Xom.DOCS.map((d, i) => `
+    <a class="card dcard" href="${d.file}">
+      <div class="bar" style="background:${d.color}"></div>
+      <div class="top2"><span class="num">${String(i + 1).padStart(2, '0')}</span><span class="pill">${d.g}</span></div>
+      <h3>${d.title}</h3>
+      <p>${d.short}</p>
+    </a>`).join('');
+})();
+</script>
+</body>
+</html>

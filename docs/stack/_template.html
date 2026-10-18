@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TÊN STACK · Xóm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/stack.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/dockerfile.min.js"></script>
+<style>
+/* CSS riêng cho demo của doc này (nếu cần). Chỉ dùng biến màu trong assets/stack.css để chạy đúng cả sáng lẫn tối. */
+</style>
+</head>
+<!-- data-doc = tên file không có .html, phải khớp danh sách DOCS trong assets/stack.js -->
+<body data-doc="TEN-FILE">
+<main>
+
+<!-- ========== TAB 1 ========== -->
+<section class="tab" id="tong-quan" data-title="Tổng quan">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Học stack · TÊN STACK</div>
+      <h1>Tiêu đề nói được TÊN STACK làm gì</h1>
+      <p class="lead">Một đoạn 2–3 câu: là gì, giải quyết vấn đề gì, vì sao Xóm dùng.</p>
+      <div class="chips"><span class="pill p-sky">Dùng ở: apps/…</span><span class="pill">Mức: cơ bản</span></div>
+    </div>
+    <figure class="fig" style="margin:0"><svg viewBox="0 0 520 320" role="img" aria-label="…"><!-- minh hoạ inline SVG --></svg><figcaption>Chú thích.</figcaption></figure>
+  </div>
+
+  <h2 id="tq-van-de">Vấn đề nó giải quyết</h2>
+  <div class="analogy"><div class="big">🏪</div><div><b>Ví von đời thường</b>Giải thích bằng một hình ảnh quen thuộc.</div></div>
+
+  <h2 id="tq-khai-niem">Khái niệm chính</h2>
+  <div class="grid g3"><div class="card"><h3>Khái niệm</h3><p>…</p></div></div>
+</section>
+
+<!-- ========== TAB 2 ========== -->
+<section class="tab" id="hoat-dong" data-title="Cách hoạt động">
+  <h2 id="hd-so-do">Sơ đồ</h2>
+  <figure class="fig"><svg viewBox="0 0 800 300" role="img" aria-label="…"></svg></figure>
+
+  <div class="demo">
+    <div class="demo-h"><b>Tên mô phỏng</b><span class="pill">chạy ngay trong trang</span></div>
+    <div class="demo-b">
+      <div class="ctrls"><button class="btn pri" id="d1-run">Chạy</button><button class="btn" id="d1-reset">Làm lại</button></div>
+      <div id="d1-view"></div>
+      <div class="log" id="d1-log"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TAB 3 ========== -->
+<section class="tab" id="code-mau" data-title="Code mẫu">
+  <h2 id="cm-co-ban">Ví dụ cơ bản</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">apps/api/src/index.ts</div><pre><code class="language-typescript">// code</code></pre></div>
+    <ol><li>Giải thích dòng/khối 1</li><li>…</li></ol>
+  </div>
+  <div class="steps">
+    <div class="step"><div><b>Bước 1</b>…</div></div>
+  </div>
+</section>
+
+<!-- ========== TAB 4 ========== -->
+<section class="tab" id="trong-xom" data-title="Trong Xóm">
+  <h2 id="tx-vai-tro">Vai trò trong kiến trúc</h2>
+  <div class="note clay"><b>Lỗi thường gặp</b>…</div>
+  <div class="quiz"><div class="q">Câu hỏi?</div><button data-ok>Đáp án đúng</button><button>Đáp án sai</button><div class="why">Giải thích.</div></div>
+</section>
+
+<!-- ========== TAB 5 ========== -->
+<section class="tab" id="hoc-tiep" data-title="Học tiếp">
+  <h2 id="ht-lo-trinh">Lộ trình tự học</h2>
+  <h2 id="ht-nguon">Tài liệu chính thức</h2>
+  <ul class="clean"><li><a href="https://…">…</a></li></ul>
+</section>
+
+</main>
+<script src="assets/stack.js"></script>
+<script>
+// JS riêng cho demo của doc này. Đặt trong IIFE, không dùng biến toàn cục.
+// Có sẵn: Xom.toast('…'), Xom.onTab('hoat-dong', tab => {...}) để khởi động demo khi tab được mở, Xom.isDark().
+(() => {
+})();
+</script>
+</body>
+</html>

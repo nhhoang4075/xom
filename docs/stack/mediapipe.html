@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediaPipe · Xóm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/stack.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/dockerfile.min.js"></script>
+<style>
+.cvg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cvg figure{margin:0}
+.cvg canvas{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
+.cvg figcaption{font-size:12.5px;color:var(--ink2);margin-top:5px;font-weight:600}
+.sl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;margin:6px 0}
+.sl label{font-weight:600;min-width:132px}
+.sl input[type=range]{flex:1;min-width:140px}
+.sl output{font:600 13px "JetBrains Mono";min-width:56px}
+.tms{width:100%;border-collapse:collapse;font-size:14px}
+.tms td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tms td:last-child{width:92px}
+.tms input[type=number]{width:84px}
+.tms tr.grp td{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);background:var(--bg2);font-weight:700}
+.stack{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line);position:relative;background:var(--bg2)}
+.stack i{display:block;height:100%;min-width:0;border-right:1px solid var(--card)}
+.budget{position:relative;height:18px;margin-bottom:4px}
+.budget b{position:absolute;top:0;bottom:0;border-left:2px dashed var(--clay);font:600 11px "JetBrains Mono";color:var(--clay);padding-left:4px;white-space:nowrap}
+.state-on{color:var(--leaf)} .state-off{color:var(--clay)}
+.cam{display:grid;gap:12px}
+.cam canvas{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:var(--bg2);display:block}
+.chart text{font:11px "JetBrains Mono";fill:var(--ink3)}
+</style>
+</head>
+<body data-doc="mediapipe">
+<main>
+
+<!-- ========== TAB 1 ========== -->
+<section class="tab" id="tong-quan" data-title="Tổng quan">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Học stack · MediaPipe</div>
+      <h1>Làm mờ nền và nhận ra khuôn mặt, ngay trên máy bạn</h1>
+      <p class="lead"><b>MediaPipe</b> là bộ công cụ học máy của Google, chạy được trong trình duyệt. Xóm dùng nó để làm mờ phông nền phòng ngủ và đếm xem bạn có ngồi trước màn hình không, mà <b>không gửi một khung hình nào lên server</b>.</p>
+      <div class="chips"><span class="pill p-plum">Dùng ở: packages/media</span><span class="pill p-sky">Mức: cơ bản</span><span class="pill">Đọc ~20 phút</span></div>
+    </div>
+    <figure class="fig" style="margin:0">
+      <svg viewBox="0 0 520 320" role="img" aria-label="Khung hình camera đi vào khối MediaPipe chạy trên trình duyệt, ra khung hình đã làm mờ nền. Chỉ khung hình đã xử lý được gửi lên LiveKit, hình gốc không rời máy">
+        <defs><marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink2)"/></marker></defs>
+        <rect x="10" y="60" width="150" height="110" rx="12" fill="var(--floor)" stroke="var(--line2)" stroke-width="2"/>
+        <rect x="24" y="74" width="40" height="46" rx="3" fill="var(--sky-soft)" stroke="var(--wall2)" stroke-width="2"/>
+        <rect x="120" y="76" width="28" height="60" fill="var(--wall)"/><path d="M122 90h24M122 104h24M122 118h24" stroke="var(--wall2)" stroke-width="2"/>
+        <circle cx="85" cy="112" r="16" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/>
+        <path d="M52 170c0-26 14-38 33-38s33 12 33 38z" fill="var(--sky)"/>
+        <text x="85" y="194" text-anchor="middle" font-size="12" fill="var(--ink2)">camera</text>
+
+        <rect x="196" y="40" width="150" height="150" rx="16" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2.5"/>
+        <text x="271" y="72" text-anchor="middle" font-weight="800" fill="var(--plum)">MediaPipe</text>
+        <text x="271" y="92" text-anchor="middle" font-size="12" fill="var(--ink2)">trên máy bạn</text>
+        <g font-size="11.5" fill="var(--ink)" text-anchor="middle">
+          <rect x="212" y="104" width="118" height="24" rx="6" fill="var(--card)"/><text x="271" y="120">tách người ra khỏi nền</text>
+          <rect x="212" y="134" width="118" height="24" rx="6" fill="var(--card)"/><text x="271" y="150">đếm khuôn mặt</text>
+          <text x="271" y="178" fill="var(--ink3)">WebAssembly + GPU</text>
+        </g>
+
+        <rect x="382" y="60" width="128" height="110" rx="12" fill="var(--floor)" stroke="var(--line2)" stroke-width="2" style="filter:blur(0)"/>
+        <rect x="392" y="70" width="108" height="90" rx="8" fill="var(--floor2)" opacity=".8"/>
+        <circle cx="446" cy="112" r="16" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/>
+        <path d="M413 170c0-26 14-38 33-38s33 12 33 38z" fill="var(--sky)"/>
+        <text x="446" y="194" text-anchor="middle" font-size="12" fill="var(--ink2)">nền mờ, người nét</text>
+
+        <g stroke="var(--ink2)" stroke-width="2.5" fill="none" marker-end="url(#ah1)"><path d="M164 115H192"/><path d="M350 115H378"/></g>
+        <path d="M446 176V250" stroke="var(--plum)" stroke-width="3" fill="none" marker-end="url(#ah1)"/>
+        <rect x="360" y="254" width="170" height="44" rx="12" fill="var(--card)" stroke="var(--plum)" stroke-width="2"/>
+        <text x="445" y="274" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">LiveKit (SFU)</text>
+        <text x="445" y="290" text-anchor="middle" font-size="11" fill="var(--ink3)">chỉ nhận bản đã xử lý</text>
+        <g>
+          <path d="M85 200V236" stroke="var(--clay)" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+          <text x="85" y="254" text-anchor="middle" font-size="22" fill="var(--clay)">✕</text>
+          <text x="85" y="278" text-anchor="middle" font-size="12" fill="var(--clay)" font-weight="700">hình gốc không</text>
+          <text x="85" y="294" text-anchor="middle" font-size="12" fill="var(--clay)" font-weight="700">rời khỏi máy</text>
+        </g>
+      </svg>
+      <figcaption>Xử lý xong ngay trong trình duyệt, rồi mới đưa vào LiveKit.</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="tq-van-de">Vấn đề nó giải quyết</h2>
+  <p class="sub">Học nhóm có camera nghĩa là cho cả nhóm nhìn thấy phòng ngủ, đống quần áo, bạn cùng phòng đi ngang. Nhiều người ngại bật camera vì thế. Làm mờ nền giải quyết chuyện đó. Còn "đếm giây tập trung" cần biết bạn có ngồi đó không.</p>
+  <p class="sub">Cách làm quen thuộc là gửi video lên server cho GPU xử lý. Xóm không làm vậy vì hai lý do: <b>riêng tư</b> (hình mặt người không nên rời máy) và <b>chi phí</b> (50 người × GPU server là rất tốn). Máy của mỗi người đã có sẵn CPU/GPU rảnh rỗi, nên ta dùng nó.</p>
+  <div class="analogy"><div class="big">🧑‍🎨</div><div><b>Ví von đời thường</b>Thay vì chụp ảnh gửi ra tiệm photoshop (tốn tiền, lộ ảnh), bạn có sẵn một thợ nhỏ ngồi ngay trong máy: anh ta tô mờ phông, rồi bạn mới gửi tấm ảnh đã chỉnh cho bạn bè. Tấm gốc không ai khác được thấy.</div></div>
+
+  <h2 id="tq-khai-niem">Khái niệm chính</h2>
+  <div class="grid g3">
+    <div class="card"><h3>On-device ML</h3><p>Mô hình học máy chạy ngay trên thiết bị người dùng. Ưu: riêng tư, không cần mạng khi đã tải mô hình, không tốn server. Nhược: phụ thuộc sức mạnh máy.</p></div>
+    <div class="card"><h3>MediaPipe Tasks Vision</h3><p>Gói npm <code>@mediapipe/tasks-vision</code>: nhiều "task" làm sẵn cho ảnh/video. Bạn không cần tự huấn luyện hay hiểu mạng nơ-ron.</p></div>
+    <div class="card"><h3>Mô hình <code>.tflite</code></h3><p>File mô hình (định dạng TensorFlow Lite), vài trăm KB tới vài MB. Tải một lần, trình duyệt cache lại.</p></div>
+    <div class="card"><h3>ImageSegmenter</h3><p>Phân vùng ảnh: mỗi điểm ảnh là "người" hay "nền". Kết quả là một <b>mask</b> (ảnh xám cùng kích thước).</p></div>
+    <div class="card"><h3>FaceDetector / FaceLandmarker</h3><p>Detector chỉ trả về khung chữ nhật quanh mặt. Landmarker trả thêm hàng trăm điểm mốc trên mặt (nặng hơn, Xóm chỉ cần có/không có mặt).</p></div>
+    <div class="card"><h3>Chế độ <code>VIDEO</code></h3><p>Khi xử lý camera, bạn đặt <code>runningMode: 'VIDEO'</code> và gọi hàm <code>...ForVideo(frame, timestamp)</code>. MediaPipe dùng kết quả khung trước để ổn định khung sau.</p></div>
+  </div>
+</section>
+
+<!-- ========== TAB 2 ========== -->
+<section class="tab" id="hoat-dong" data-title="Cách hoạt động">
+  <h2 id="hd-pipeline">Đường ống làm mờ nền</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 800 220" role="img" aria-label="Năm bước: khung hình, segmenter tạo mask, mask làm mềm, vẽ nền mờ, vẽ người theo mask lên trên rồi ra track">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink2)"/></marker></defs>
+      <g font-size="13" text-anchor="middle" fill="var(--ink)">
+        <rect x="8" y="40" width="130" height="90" rx="12" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
+        <text x="73" y="72" font-weight="800">1. Khung hình</text><text x="73" y="92" font-size="12" fill="var(--ink2)">từ &lt;video&gt;</text><text x="73" y="110" font-size="12" fill="var(--ink2)">30 khung/giây</text>
+        <rect x="170" y="40" width="130" height="90" rx="12" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/>
+        <text x="235" y="72" font-weight="800">2. Segmenter</text><text x="235" y="92" font-size="12" fill="var(--ink2)">segmentForVideo</text><text x="235" y="110" font-size="12" fill="var(--ink2)">→ confidenceMasks</text>
+        <rect x="332" y="40" width="130" height="90" rx="12" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/>
+        <text x="397" y="72" font-weight="800">3. Mask</text><text x="397" y="92" font-size="12" fill="var(--ink2)">ngưỡng + làm mềm</text><text x="397" y="110" font-size="12" fill="var(--ink2)">0..1 → alpha</text>
+        <rect x="494" y="40" width="130" height="90" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/>
+        <text x="559" y="72" font-weight="800">4. Ghép (canvas)</text><text x="559" y="92" font-size="12" fill="var(--ink2)">nền: filter blur</text><text x="559" y="110" font-size="12" fill="var(--ink2)">người: theo mask</text>
+        <rect x="656" y="40" width="134" height="90" rx="12" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/>
+        <text x="723" y="72" font-weight="800">5. Track</text><text x="723" y="92" font-size="12" fill="var(--ink2)">canvas / VideoFrame</text><text x="723" y="110" font-size="12" fill="var(--ink2)">→ LiveKit publish</text>
+      </g>
+      <g stroke="var(--ink2)" stroke-width="2.5" fill="none" marker-end="url(#ah2)"><path d="M140 85H166"/><path d="M302 85H328"/><path d="M464 85H490"/><path d="M626 85H652"/></g>
+      <g font-size="12" fill="var(--ink2)">
+        <text x="8" y="168">Ngân sách: 1000 ms ÷ 30 = 33 ms cho cả năm bước. Chậm hơn thì rớt FPS.</text>
+        <text x="8" y="192">Nhánh phụ: FaceDetector chạy thưa (vài khung một lần) chỉ để đếm có mặt/vắng mặt.</text>
+      </g>
+    </svg>
+    <figcaption>Mask là chìa khoá: nó cho biết điểm ảnh nào thuộc "người" để giữ nét, còn lại để mờ.</figcaption>
+  </figure>
+
+  <div class="demo">
+    <div class="demo-h"><b>Ghép nền mờ từng bước (không cần camera)</b><span class="pill">chạy ngay trong trang</span></div>
+    <div class="demo-b">
+      <div class="sl"><label for="m-blur">Độ mờ nền</label><input type="range" id="m-blur" min="0" max="12" value="5"><output id="m-blur-o">5 px</output></div>
+      <div class="sl"><label for="m-th">Ngưỡng mask</label><input type="range" id="m-th" min="5" max="95" value="50"><output id="m-th-o">0,50</output></div>
+      <div class="ctrls"><label style="font-size:14px;font-weight:600"><input type="checkbox" id="m-move"> Cho người đi qua lại</label></div>
+      <div class="cvg">
+        <figure><canvas id="m-c1" width="240" height="150" role="img" aria-label="Ảnh gốc: căn phòng có giá sách, cửa sổ và một người ngồi"></canvas><figcaption>1. Ảnh gốc</figcaption></figure>
+        <figure><canvas id="m-c2" width="240" height="150" role="img" aria-label="Mask: vùng trắng là người, đen là nền"></canvas><figcaption>2. Mask (sau ngưỡng)</figcaption></figure>
+        <figure><canvas id="m-c3" width="240" height="150" role="img" aria-label="Toàn bộ ảnh bị làm mờ"></canvas><figcaption>3. Làm mờ cả ảnh</figcaption></figure>
+        <figure><canvas id="m-c4" width="240" height="150" role="img" aria-label="Kết quả: nền mờ, người nét"></canvas><figcaption>4. Ghép: người nét + nền mờ</figcaption></figure>
+      </div>
+      <div class="log" id="m-log" style="margin-top:12px"></div>
+    </div>
+  </div>
+  <div class="note sky"><b>Cách đọc demo</b>Mô hình thật không trả về "người = 1, nền = 0" mà trả <b>độ tin cậy</b> từ 0 đến 1 cho mỗi điểm ảnh. Ở đây mask được vẽ giả: có viền mềm quanh người và một vệt mờ "nhầm" ở bên phải (độ tin cậy ~0,4). Kéo ngưỡng lên 0,5 trở lên thì vệt biến mất; hạ xuống 0,3 thì nó lọt vào. Ngưỡng thấp: viền người mềm hơn nhưng dễ dính nền. Ngưỡng cao: sạch hơn nhưng viền răng cưa.</div>
+
+  <h2 id="hd-thread">Chạy ở đâu: main thread hay Web Worker?</h2>
+  <p class="sub">Suy luận bằng MediaPipe chạy <b>đồng bộ</b> trên luồng gọi nó. Docs của Google nói rõ: gọi <code>segmentForVideo()</code> trên main thread thì mỗi lần gọi chặn giao diện, và gợi ý dùng Web Worker. Main thread của Xóm còn bận vẽ Phaser, React, nhận WebSocket 15 lần/giây.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 800 250" role="img" aria-label="Hai làn thời gian: main thread chỉ lấy khung hình và hiển thị, Web Worker chạy segmentation và ghép bằng OffscreenCanvas, trao khung hình qua ImageBitmap">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink2)"/></marker></defs>
+      <g font-size="13" fill="var(--ink)">
+        <text x="10" y="30" font-weight="800">Main thread</text>
+        <rect x="120" y="12" width="670" height="64" rx="10" fill="var(--bg2)" stroke="var(--line2)" stroke-width="2"/>
+        <rect x="130" y="24" width="90" height="40" rx="8" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="175" y="49" text-anchor="middle" font-size="12">createImageBitmap</text>
+        <rect x="320" y="24" width="150" height="40" rx="8" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="395" y="49" text-anchor="middle" font-size="12">Phaser / React / WS</text>
+        <rect x="640" y="24" width="140" height="40" rx="8" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="710" y="49" text-anchor="middle" font-size="12">publish lên LiveKit</text>
+
+        <text x="10" y="150" font-weight="800">Web Worker</text>
+        <rect x="120" y="116" width="670" height="96" rx="10" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/>
+        <rect x="190" y="130" width="150" height="40" rx="8" fill="var(--card)" stroke="var(--plum)" stroke-width="2"/><text x="265" y="155" text-anchor="middle" font-size="12">segmentForVideo</text>
+        <rect x="360" y="130" width="130" height="40" rx="8" fill="var(--card)" stroke="var(--plum)" stroke-width="2"/><text x="425" y="155" text-anchor="middle" font-size="12">mask → alpha</text>
+        <rect x="510" y="130" width="150" height="40" rx="8" fill="var(--card)" stroke="var(--plum)" stroke-width="2"/><text x="585" y="155" text-anchor="middle" font-size="12">OffscreenCanvas ghép</text>
+        <text x="130" y="196" font-size="12" fill="var(--ink2)">WebAssembly + (tuỳ chọn) GPU delegate. Giữ ML ngoài luồng giao diện.</text>
+      </g>
+      <g stroke="var(--ink2)" stroke-width="2.5" fill="none" marker-end="url(#ah3)">
+        <path d="M175 66 C175 90 240 100 260 126"/>
+        <path d="M600 128 C640 100 700 100 710 70"/>
+      </g>
+      <g font-size="11.5" fill="var(--ink3)"><text x="190" y="104">ImageBitmap (chuyển quyền sở hữu)</text><text x="620" y="108">ImageBitmap kết quả</text></g>
+      <text x="10" y="240" font-size="12" fill="var(--ink2)">Cách trao khung hình ở đây là một thiết kế khả thi; @livekit/track-processors làm tương tự bằng cách khác (xem tab Code mẫu).</text>
+    </svg>
+    <figcaption>Máy yếu mà chạy hết trên main thread thì cả bản đồ game cũng giật chứ không chỉ video.</figcaption>
+  </figure>
+
+  <h2 id="hd-ngan-sach">Ngân sách thời gian mỗi khung</h2>
+  <p class="sub">30 FPS nghĩa là có <b>33,3 ms</b> cho mỗi khung. Mọi bước cộng lại phải nằm trong đó. Xóm đặt luật: nếu FPS trung bình rơi dưới <b>24</b>, tự tắt hiệu ứng (cho qua video gốc) để cuộc gọi vẫn mượt. Hãy thử nhập số ms của máy bạn.</p>
+  <div class="demo">
+    <div class="demo-h"><b>Máy tính ngân sách FPS</b><span class="pill">chạy ngay trong trang</span></div>
+    <div class="demo-b">
+      <div class="ctrls">
+        <button class="btn" data-pre="strong">Máy mạnh (ví dụ)</button><button class="btn" data-pre="mid">Máy trung bình (ví dụ)</button><button class="btn" data-pre="weak">Máy yếu (ví dụ)</button>
+        <label style="font-size:14px;font-weight:600;margin-left:auto"><input type="checkbox" id="f-worker" checked> Chạy trong Web Worker</label>
+      </div>
+      <div class="tblw"><table class="tms" id="f-tbl">
+        <tr class="grp"><td colspan="2">Luồng chính (main thread)</td></tr>
+        <tr><td>Lấy khung hình từ camera</td><td><input type="number" min="0" step="0.5" data-k="cap" value="2"> ms</td></tr>
+        <tr><td>Đẩy khung đã xử lý vào track LiveKit</td><td><input type="number" min="0" step="0.5" data-k="send" value="2"> ms</td></tr>
+        <tr><td>Việc khác của trang (React, Phaser, WebSocket)</td><td><input type="number" min="0" step="0.5" data-k="page" value="8"> ms</td></tr>
+        <tr class="grp"><td colspan="2">Xử lý ảnh (worker nếu bật, không thì cũng ở luồng chính)</td></tr>
+        <tr><td>Suy luận segmentation</td><td><input type="number" min="0" step="0.5" data-k="seg" value="18"> ms</td></tr>
+        <tr><td>Hậu xử lý mask (đọc Float32Array, ngưỡng)</td><td><input type="number" min="0" step="0.5" data-k="post" value="4"> ms</td></tr>
+        <tr><td>Làm mờ + ghép trên canvas</td><td><input type="number" min="0" step="0.5" data-k="comp" value="6"> ms</td></tr>
+        <tr><td>Face detection (chia đều theo các khung)</td><td><input type="number" min="0" step="0.5" data-k="face" value="3"> ms</td></tr>
+      </table></div>
+      <div class="budget" id="f-budget"></div>
+      <div class="stack" id="f-stack" role="img" aria-label="Thanh xếp chồng thời gian các bước so với ngân sách 33,3 ms"></div>
+      <div class="kpi" style="margin-top:12px" id="f-kpi"></div>
+      <div class="ctrls" style="margin-top:12px"><button class="btn pri" id="f-sim">Mô phỏng 5 giây</button><span class="cap" style="margin:0">150 khung với độ dao động ±20%. Có luật tự tắt khi trung bình 1 giây gần nhất &lt; 24 FPS.</span></div>
+      <svg viewBox="0 0 520 170" id="f-chart" class="chart" style="width:100%;height:auto" role="img" aria-label="Đồ thị FPS trung bình theo thời gian mô phỏng, có đường ngưỡng 24 FPS"></svg>
+      <div class="log" id="f-log"></div>
+    </div>
+  </div>
+  <div class="note"><b>Mô hình đơn giản</b>Khi bật Worker, ta coi hai phía chạy song song (như dây chuyền): thời gian mỗi khung là phía chậm hơn trong hai phía. Khi không bật, mọi thứ cộng dồn. Các số ms trong nút "ví dụ" chỉ để minh hoạ, <b>không phải số đo</b>. Muốn số thật: đo trên máy mục tiêu bằng <code>performance.now()</code> hoặc tab Performance của DevTools.</div>
+</section>
+
+<!-- ========== TAB 3 ========== -->
+<section class="tab" id="code-mau" data-title="Code mẫu">
+  <h2 id="cm-cai-dat">Cài đặt</h2>
+  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">bun add @mediapipe/tasks-vision
+# Nếu muốn dùng bộ xử lý dựng sẵn của LiveKit (khuyên dùng trước):
+bun add @livekit/track-processors livekit-client</code></pre></div>
+  <p class="sub">Phiên bản lúc viết (17/10/2026, theo npm): <code>@mediapipe/tasks-vision</code> 1.1.1 là bản mới nhất; <code>@livekit/track-processors</code> 0.8.2. Các demo trong trang này load bản <b>0.10.34</b> (đã kiểm tra tồn tại trên jsdelivr) vì API <code>createFromOptions</code> mô tả trong docs hiện hành khớp dòng 0.10.x; nếu bạn lên 1.x thì đọc lại changelog trước.</p>
+
+  <h2 id="cm-khoi-tao">Khởi tạo ImageSegmenter</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/media/src/segmenter.ts</div><pre><code class="language-typescript">import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision';
+
+// Phiên bản wasm PHẢI trùng phiên bản package đang cài
+const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm';
+const MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+
+export async function createSegmenter(): Promise&lt;ImageSegmenter&gt; {
+  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+  const options = {
+    baseOptions: { modelAssetPath: MODEL_URL },
+    runningMode: 'VIDEO' as const,
+    outputConfidenceMasks: true,
+    outputCategoryMask: false,
+  };
+  try {
+    return await ImageSegmenter.createFromOptions(fileset, {
+      ...options,
+      baseOptions: { ...options.baseOptions, delegate: 'GPU' },
+    });
+  } catch {
+    // Máy/trình duyệt không hỗ trợ GPU delegate: quay về CPU
+    return ImageSegmenter.createFromOptions(fileset, options);
+  }
+}</code></pre></div>
+    <ol>
+      <li><code>FilesetResolver.forVisionTasks(url)</code> trỏ tới thư mục chứa file <code>.wasm</code> (phần mềm chạy mô hình). Đây là thư mục <code>wasm</code> bên trong package.</li>
+      <li><code>modelAssetPath</code> là URL file <code>.tflite</code>. Model "selfie segmenter" do Google công bố ở <code>storage.googleapis.com</code>.</li>
+      <li><code>runningMode: 'VIDEO'</code> bắt buộc nếu dùng <code>segmentForVideo</code>.</li>
+      <li><code>outputConfidenceMasks: true</code> cho mask độ tin cậy dạng <code>Float32Array</code> 0..1. Bạn cũng có thể lấy <code>outputCategoryMask</code> (mỗi điểm một nhãn nguyên).</li>
+      <li>Thử GPU trước, lỗi thì quay về CPU, để người dùng không bị kẹt.</li>
+    </ol>
+  </div>
+  <div class="note clay"><b>Sản xuất: tự host wasm và model</b>Ví dụ trên load từ jsdelivr và Google Storage cho nhanh. Bản thật nên chép thư mục <code>node_modules/@mediapipe/tasks-vision/wasm</code> và file model vào <code>apps/web/public/</code> (hoặc R2) rồi trỏ tới đó, để khỏi phụ thuộc bên thứ ba và để cache đúng phiên bản.</div>
+
+  <h2 id="cm-vong-lap">Vòng lặp: khung hình → mask → ghép</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/media/src/blur.ts</div><pre><code class="language-typescript">import type { ImageSegmenter } from '@mediapipe/tasks-vision';
+
+const smooth = (a: number, b: number, x: number) =&gt; {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+export function createBlurRenderer(
+  segmenter: ImageSegmenter,
+  video: HTMLVideoElement,
+  out: HTMLCanvasElement,
+  opts = { blurPx: 8, threshold: 0.5 },
+) {
+  const W = (out.width = video.videoWidth || 640);
+  const H = (out.height = video.videoHeight || 360);
+  const ctx = out.getContext('2d')!;
+  const mask = document.createElement('canvas');   // kích thước = mask của model
+  const person = document.createElement('canvas'); // lớp "người" cắt theo mask
+  person.width = W; person.height = H;
+  const pctx = person.getContext('2d')!;
+  let lastTime = -1;
+
+  return function renderFrame(): boolean {
+    if (video.currentTime === lastTime) return false; // chưa có khung mới
+    lastTime = video.currentTime;
+
+    segmenter.segmentForVideo(video, performance.now(), (result) =&gt; {
+      const m = result.confidenceMasks?.[0];
+      if (!m) return;
+      const conf = m.getAsFloat32Array();            // 0..1 mỗi điểm
+      if (mask.width !== m.width) { mask.width = m.width; mask.height = m.height; }
+      const mctx = mask.getContext('2d')!;
+      const img = mctx.createImageData(m.width, m.height);
+      const t = opts.threshold;
+      for (let i = 0; i &lt; conf.length; i++) {
+        img.data[i * 4 + 3] = smooth(t - 0.1, t + 0.1, conf[i]) * 255; // chỉ dùng kênh alpha
+      }
+      mctx.putImageData(img, 0, 0);
+
+      // 1) Nền: cả khung hình, làm mờ
+      ctx.save();
+      ctx.filter = `blur(${opts.blurPx}px)`;
+      ctx.drawImage(video, 0, 0, W, H);
+      ctx.restore();
+
+      // 2) Người: khung hình gốc, giữ lại phần mask phủ tới
+      pctx.globalCompositeOperation = 'source-over';
+      pctx.clearRect(0, 0, W, H);
+      pctx.drawImage(video, 0, 0, W, H);
+      pctx.globalCompositeOperation = 'destination-in';
+      pctx.drawImage(mask, 0, 0, W, H);
+
+      // 3) Vẽ người đè lên nền mờ
+      ctx.drawImage(person, 0, 0);
+    });
+    return true;
+  };
+}</code></pre></div>
+    <ol>
+      <li>Dùng dạng <b>callback</b> của <code>segmentForVideo</code>: MediaPipe tự giải phóng mask sau khi callback xong, bạn khỏi gọi <code>close()</code>.</li>
+      <li>Mask trả về thường nhỏ hơn video (ví dụ 256×256). <code>drawImage</code> tự phóng lên, có làm mịn.</li>
+      <li>Hàm <code>smooth</code> biến độ tin cậy thành alpha mượt quanh ngưỡng: đây là thứ thanh trượt "Ngưỡng mask" ở tab trước đang làm.</li>
+      <li><code>destination-in</code> giữ lại phần của ảnh nằm trong vùng mask. Đây là mẹo cắt người ra khỏi nền.</li>
+      <li><code>ctx.filter</code> có ở Chrome và Firefox. Safari: cần kiểm tra lại, có thể phải làm mờ bằng cách thu nhỏ rồi phóng to.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-mat">Đếm giây có mặt (FaceDetector)</h2>
+  <div class="code"><div class="fname">packages/media/src/focus.ts</div><pre><code class="language-typescript">import { FaceDetector, FilesetResolver } from '@mediapipe/tasks-vision';
+
+const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm';
+const FACE_MODEL =
+  'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite';
+
+export async function startFocusMeter(video: HTMLVideoElement) {
+  const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+  const detector = await FaceDetector.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: FACE_MODEL },
+    runningMode: 'VIDEO',
+  });
+
+  let presentSeconds = 0; // ĐÂY là thứ duy nhất được giữ lại
+  const STEP_MS = 500;    // 2 lần/giây là đủ, nhẹ hơn nhiều so với mỗi khung
+
+  const timer = setInterval(() =&gt; {
+    if (video.readyState &lt; 2) return;
+    const { detections } = detector.detectForVideo(video, performance.now());
+    if (detections.length &gt; 0) presentSeconds += STEP_MS / 1000;
+    // Không lưu khung hình, không lưu toạ độ khuôn mặt.
+  }, STEP_MS);
+
+  return {
+    seconds: () =&gt; presentSeconds,
+    stop() { clearInterval(timer); detector.close(); },
+  };
+}</code></pre></div>
+  <div class="note leaf"><b>Riêng tư theo thiết kế</b>Biến duy nhất sống lâu là một con số (giây có mặt). Gửi con số này lên server, ví dụ kèm câu trả lời hỏi thăm (<code>focus:check</code>, khoảng 60 phút/lần) của phiên tập trung (đề xuất, đo bằng camera là tuỳ chọn tự bật), chứ không gửi hình. Server không cần biết mặt bạn trông thế nào, chỉ cần biết bạn có mặt.</div>
+
+  <h2 id="cm-guard">Tự tắt khi dưới 24 FPS</h2>
+  <div class="code"><div class="fname">packages/media/src/fps-guard.ts</div><pre><code class="language-typescript">export function createFpsGuard(opts: { minFps: number; windowMs: number; onLow: () =&gt; void }) {
+  const stamps: number[] = [];
+  let fired = false;
+  return {
+    fps: 0,
+    tick(now = performance.now()) {
+      stamps.push(now);
+      while (stamps.length &gt; 1 &amp;&amp; now - stamps[0] &gt; opts.windowMs) stamps.shift();
+      const span = now - stamps[0];
+      if (span &lt; opts.windowMs * 0.9) return;           // chưa đủ dữ liệu
+      this.fps = ((stamps.length - 1) / span) * 1000;
+      if (!fired &amp;&amp; this.fps &lt; opts.minFps) { fired = true; opts.onLow(); }
+    },
+    reset() { fired = false; stamps.length = 0; },
+  };
+}
+
+// Dùng:
+// const guard = createFpsGuard({ minFps: 24, windowMs: 2000, onLow: () =&gt; setEffect('off') });
+// mỗi khung xử lý xong: guard.tick();</code></pre></div>
+
+  <h2 id="cm-worker">Web Worker và OffscreenCanvas</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/media/src/blur.worker.ts</div><pre><code class="language-typescript">import { FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision';
+
+let segmenter: ImageSegmenter | null = null;
+let canvas: OffscreenCanvas | null = null;
+
+self.onmessage = async (e: MessageEvent) =&gt; {
+  const msg = e.data;
+  if (msg.type === 'init') {
+    const fileset = await FilesetResolver.forVisionTasks(msg.wasmUrl);
+    segmenter = await ImageSegmenter.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: msg.modelUrl },
+      runningMode: 'VIDEO',
+      outputConfidenceMasks: true,
+    });
+    self.postMessage({ type: 'ready' });
+  } else if (msg.type === 'frame' &amp;&amp; segmenter) {
+    const bmp: ImageBitmap = msg.frame;
+    canvas ??= new OffscreenCanvas(bmp.width, bmp.height);
+    // ... cùng logic ghép như blur.ts nhưng vẽ lên OffscreenCanvas ...
+    segmenter.segmentForVideo(bmp, msg.ts, () =&gt; { /* tạo mask, ghép */ });
+    const out = canvas.transferToImageBitmap();
+    bmp.close();
+    (self as unknown as Worker).postMessage({ type: 'out', frame: out }, [out]);
+  }
+};</code></pre></div>
+    <ol>
+      <li>Trong main: <code>new Worker(new URL('./blur.worker.ts', import.meta.url), { type: 'module' })</code>.</li>
+      <li>Mỗi khung: <code>const bmp = await createImageBitmap(video)</code> rồi <code>worker.postMessage({type:'frame', frame: bmp, ts}, [bmp])</code> (chuyển quyền sở hữu, không sao chép).</li>
+      <li>Worker trả <code>ImageBitmap</code> về; main vẽ lên một <code>&lt;canvas&gt;</code> rồi <code>canvas.captureStream(30)</code> để lấy track publish.</li>
+    </ol>
+  </div>
+  <div class="note clay"><b>Chưa chạy thử đầy đủ</b>Đây là khung sườn. Hai điểm cần kiểm tra khi làm thật: (1) <code>tasks-vision</code> trong <b>module worker</b> (một số bản từng gặp lỗi do loader wasm dùng <code>importScripts</code>; nếu gặp thì dùng worker kiểu classic), (2) <code>ctx.filter</code> trong <code>OffscreenCanvas</code> trên Safari.</div>
+
+  <h2 id="cm-livekit">Đưa vào LiveKit: dùng bộ xử lý dựng sẵn</h2>
+  <p class="sub">Trước khi tự viết worker, hãy thử <code>@livekit/track-processors</code>. Nó implement giao diện <code>TrackProcessor</code> của <code>livekit-client</code> và có sẵn <code>BackgroundProcessor</code> (làm mờ nền, nền ảo). Nó tự lo việc lấy khung hình và tạo track mới.</p>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/media/src/camera.ts</div><pre><code class="language-typescript">import { createLocalVideoTrack, type Room } from 'livekit-client';
+import { BackgroundProcessor, supportsBackgroundProcessors } from '@livekit/track-processors';
+
+export async function publishCamera(room: Room) {
+  const track = await createLocalVideoTrack();
+
+  if (!supportsBackgroundProcessors()) {
+    await room.localParticipant.publishTrack(track); // không có hiệu ứng
+    return { setBlur: async (_on: boolean) =&gt; {} };
+  }
+
+  // Khởi tạo ở chế độ 'disabled' rồi mới bật: tránh nháy hình khi chuyển
+  const processor = BackgroundProcessor({ mode: 'disabled' });
+  await track.setProcessor(processor);
+  await room.localParticipant.publishTrack(track);
+
+  return {
+    setBlur: (on: boolean) =&gt;
+      processor.switchTo(on ? { mode: 'background-blur', blurRadius: 10 } : { mode: 'disabled' }),
+  };
+}</code></pre></div>
+    <ol>
+      <li><code>createLocalVideoTrack()</code> mở camera (trình duyệt hỏi quyền ở đây).</li>
+      <li><code>supportsBackgroundProcessors()</code> kiểm tra trình duyệt có đủ API.</li>
+      <li>Theo README của thư viện: khởi tạo <code>mode: 'disabled'</code> rồi <code>switchTo()</code> để chuyển hiệu ứng mà không nháy.</li>
+      <li>Đấu nối với luật 24 FPS: <code>createFpsGuard({... onLow: () => setBlur(false)})</code>. Cách lấy FPS của track xử lý bằng thư viện này cần kiểm tra thêm; có thể đo bằng <code>requestVideoFrameCallback</code> trên một thẻ video xem trước.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========== THỬ TAY ========== -->
+<section class="tab" id="thu-tay" data-title="Thử tay">
+  <h2 id="tt-camera">Thử với camera thật (tuỳ chọn)</h2>
+  <p class="sub">Demo này chỉ bật khi bạn bấm nút. Trình duyệt sẽ hỏi quyền camera. Bạn không bắt buộc phải thử: demo "Ghép nền mờ từng bước" ở tab Cách hoạt động cho cùng ý tưởng mà không cần camera.</p>
+  <div class="note leaf"><b>Riêng tư</b>Hình từ camera chỉ được vẽ lên canvas trong trang này. Không có dòng code nào gửi nó đi đâu. Trang chỉ tải <b>thư viện và mô hình</b> (từ jsdelivr và Google Storage), nên hai nơi đó thấy địa chỉ IP của bạn khi tải file, nhưng không thấy hình của bạn. Bạn kiểm tra được trong tab Network của DevTools.</div>
+  <div class="demo">
+    <div class="demo-h"><b>Làm mờ nền bằng camera thật</b><span class="pill">cần bấm để bật</span></div>
+    <div class="demo-b">
+      <div class="ctrls">
+        <button class="btn pri" id="k-on">Bật camera</button>
+        <button class="btn" id="k-off" disabled>Tắt camera</button>
+        <button class="btn" id="k-fx" disabled>Hiệu ứng: bật</button>
+      </div>
+      <div class="sl"><label for="k-blur">Độ mờ nền</label><input type="range" id="k-blur" min="0" max="16" value="8"><output id="k-blur-o">8 px</output></div>
+      <div class="sl"><label for="k-th">Ngưỡng mask</label><input type="range" id="k-th" min="5" max="95" value="50"><output id="k-th-o">0,50</output></div>
+      <div class="ctrls"><label style="font-size:14px;font-weight:600"><input type="checkbox" id="k-inv"> Đảo mask (tick nếu thấy nền nét mà người bị mờ)</label></div>
+      <div class="cam">
+        <canvas id="k-cv" width="640" height="360" role="img" aria-label="Khung hình camera đã làm mờ nền, hiện sau khi bấm Bật camera"></canvas>
+        <video id="k-video" muted playsinline style="display:none"></video>
+        <div class="kpi" id="k-kpi"><div>FPS<b id="k-fps">-</b></div><div>Xử lý mỗi khung<b id="k-ms">-</b></div><div>Giây có mặt<b id="k-sec">0</b></div><div>Hiệu ứng<b id="k-st">chưa bật</b></div></div>
+        <div class="log" id="k-log"></div>
+      </div>
+    </div>
+  </div>
+  <div class="note"><b>Nếu không chạy được</b>Không có camera, từ chối quyền, trình duyệt cũ, hoặc đang offline (không tải được thư viện): khung log phía trên sẽ nói rõ lý do và trang vẫn dùng bình thường. Nếu hiệu ứng tự tắt, đó chính là luật "dưới 24 FPS" đang hoạt động. Hạ độ mờ hoặc nhấn "Hiệu ứng" để bật lại và xem FPS.</div>
+</section>
+
+<!-- ========== TAB 4 ========== -->
+<section class="tab" id="trong-xom" data-title="Trong Xóm">
+  <h2 id="tx-vai-tro">Vai trò trong kiến trúc</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 800 280" role="img" aria-label="Trong trình duyệt: camera đi qua worker MediaPipe tạo ra track đã làm mờ, track được publish lên LiveKit. Số giây có mặt đi theo câu trả lời hỏi thăm tới server. Hình gốc không đi ra khỏi khung trình duyệt">
+      <defs><marker id="ah4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink2)"/></marker></defs>
+      <rect x="8" y="8" width="540" height="264" rx="18" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="26" y="34" font-size="13" font-weight="800" fill="var(--sky)">Trình duyệt của bạn (hình gốc ở lại trong khung này)</text>
+      <g font-size="13" text-anchor="middle" fill="var(--ink)">
+        <rect x="26" y="70" width="100" height="64" rx="12" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="76" y="98" font-weight="700">Camera</text><text x="76" y="116" font-size="11" fill="var(--ink3)">getUserMedia</text>
+        <rect x="170" y="56" width="190" height="92" rx="14" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2.5"/><text x="265" y="84" font-weight="800">Worker MediaPipe</text><text x="265" y="104" font-size="12" fill="var(--ink2)">segmenter + ghép</text><text x="265" y="124" font-size="12" fill="var(--ink2)">packages/media</text>
+        <rect x="404" y="70" width="130" height="64" rx="12" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="469" y="98" font-weight="700">Track đã mờ</text><text x="469" y="116" font-size="11" fill="var(--ink3)">livekit-client</text>
+        <rect x="170" y="180" width="190" height="64" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/><text x="265" y="208" font-weight="700">FocusMeter</text><text x="265" y="226" font-size="11" fill="var(--ink2)">chỉ giữ số giây có mặt</text>
+      </g>
+      <g stroke="var(--ink2)" stroke-width="2.5" fill="none" marker-end="url(#ah4)"><path d="M130 100H166"/><path d="M364 100H400"/><path d="M96 138 C110 190 140 212 166 212"/></g>
+      <rect x="610" y="40" width="180" height="70" rx="14" fill="var(--card)" stroke="var(--plum)" stroke-width="2.5"/>
+      <text x="700" y="70" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">LiveKit Cloud</text><text x="700" y="92" text-anchor="middle" font-size="12" fill="var(--ink2)">chỉ nhận video đã mờ</text>
+      <rect x="610" y="180" width="180" height="70" rx="14" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/>
+      <text x="700" y="210" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">apps/api</text><text x="700" y="232" text-anchor="middle" font-size="12" fill="var(--ink2)">nhận con số, không nhận hình</text>
+      <g stroke="var(--plum)" stroke-width="3" fill="none" marker-end="url(#ah4)"><path d="M536 100 C570 100 580 76 606 76"/></g>
+      <g stroke="var(--leaf)" stroke-width="3" fill="none" marker-end="url(#ah4)"><path d="M364 214H606"/></g>
+      <text x="480" y="204" text-anchor="middle" font-size="12" fill="var(--leaf)" font-weight="700">giây có mặt (số nguyên)</text>
+    </svg>
+    <figcaption>Hai đường ra khỏi máy: video đã mờ tới LiveKit, một con số tới API. Không có đường nào cho hình gốc.</figcaption>
+  </figure>
+
+  <h2 id="tx-file">File và thư mục liên quan</h2>
+  <div class="tblw"><table class="tbl"><thead><tr><th>Nơi</th><th>Việc</th></tr></thead><tbody>
+    <tr><td><code>packages/media/src/segmenter.ts</code></td><td>Tạo <code>ImageSegmenter</code>, chọn GPU/CPU.</td></tr>
+    <tr><td><code>packages/media/src/blur.worker.ts</code></td><td>Chạy suy luận và ghép trong Web Worker.</td></tr>
+    <tr><td><code>packages/media/src/focus.ts</code></td><td>Đếm giây có mặt bằng FaceDetector.</td></tr>
+    <tr><td><code>packages/media/src/fps-guard.ts</code></td><td>Luật tự tắt khi dưới 24 FPS.</td></tr>
+    <tr><td><code>apps/web/public/mediapipe/</code></td><td>(Đề xuất) wasm và model tự host để khỏi phụ thuộc CDN ngoài.</td></tr>
+  </tbody></table></div>
+
+  <h2 id="tx-quyet-dinh">Các quyết định kỹ thuật</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Chạy trên máy người dùng</h3><p>Riêng tư (hình mặt không lên server) và rẻ (không GPU server). Đổi lại: máy yếu có thể không kham nổi, nên có luật tự tắt.</p></div>
+    <div class="card"><h3>Tự tắt khi dưới 24 FPS</h3><p>Video gốc mượt còn hơn video mờ đẹp mà giật. Đo trung bình trong cửa sổ vài giây rồi mới quyết, để một khung chậm đơn lẻ không làm tắt hiệu ứng.</p></div>
+    <div class="card"><h3>Face detection chạy thưa</h3><p>Để đếm có mặt chỉ cần vài lần mỗi giây, không cần mỗi khung. Tiết kiệm ngân sách 33 ms cho phần làm mờ.</p></div>
+    <div class="card"><h3>Chỉ lưu số giây</h3><p>Không lưu hình, không lưu toạ độ mặt, không lưu landmark. Điều này giúp Xóm khỏi phải xin các quyền xử lý dữ liệu sinh trắc học.</p></div>
+  </div>
+  <div class="note sky"><b>Làm mờ nền không phải bảo mật</b>Mờ nhẹ vẫn có thể đoán được nền. Đừng quảng cáo nó như tính năng "che" thông tin nhạy cảm.</div>
+
+  <h2 id="tx-loi">Lỗi thường gặp</h2>
+  <div class="note clay"><b>1. Phiên bản wasm lệch phiên bản package</b>Ví dụ cài 0.10.34 mà trỏ wasm tới <code>@latest</code>: gặp lỗi khó hiểu khi khởi tạo. Ghim cùng một phiên bản ở cả hai nơi.</div>
+  <div class="note clay"><b>2. Chạy trên main thread</b>Mỗi lần <code>segmentForVideo</code> chặn giao diện. Game giật ngay khi bật camera. Chuyển vào Worker, hoặc dùng bộ xử lý của LiveKit.</div>
+  <div class="note clay"><b>3. Timestamp không tăng dần</b>Ở chế độ <code>VIDEO</code>, timestamp phải tăng dần giữa các lần gọi của cùng một task. Dùng <code>performance.now()</code>, đừng dùng hằng số.</div>
+  <div class="note clay"><b>4. Quên giải phóng</b>Task giữ bộ nhớ WebAssembly. Khi người dùng tắt camera, gọi <code>segmenter.close()</code> và <code>detector.close()</code>. Mask kiểu không callback cũng phải <code>close()</code>.</div>
+  <div class="note clay"><b>5. Tải mô hình trong lúc vào phòng</b>Mô hình vài MB, tải lần đầu mất vài giây. Tải trước khi người dùng bấm "bật camera" (<code>FilesetResolver</code> và model có thể khởi tạo trước), đừng bắt họ chờ trước mặt cả nhóm.</div>
+  <div class="note clay"><b>6. Bật camera tự động</b>Không bao giờ xin camera lúc tải trang. Chỉ xin khi người dùng bấm.</div>
+
+  <h2 id="tx-quiz">Tự kiểm tra</h2>
+  <div class="quiz"><div class="q">Vì sao Xóm xử lý ảnh trên máy người dùng thay vì server?</div>
+    <button data-ok>Hình mặt không rời máy, và không tốn GPU server</button><button>Vì trình duyệt chạy ML nhanh hơn server</button><button>Vì LiveKit bắt buộc</button>
+    <div class="why">Hai lý do chính là riêng tư và chi phí. Trình duyệt không nhanh hơn server, chỉ là rẻ và an toàn hơn cho ứng dụng này.</div></div>
+  <div class="quiz"><div class="q">Camera 30 FPS thì mỗi khung có khoảng bao nhiêu mili giây cho mọi bước xử lý?</div>
+    <button>16 ms</button><button data-ok>Khoảng 33 ms (1000 ÷ 30)</button><button>100 ms</button>
+    <div class="why">Dùng quá 33 ms thì không giữ nổi 30 FPS. Xóm tự tắt hiệu ứng khi trung bình dưới 24 FPS.</div></div>
+  <div class="quiz"><div class="q">Trong ghép nền mờ, <code>globalCompositeOperation = 'destination-in'</code> với mask dùng để làm gì?</div>
+    <button>Làm mờ nền</button><button data-ok>Chỉ giữ lại phần ảnh nằm trong vùng mask (cắt người ra)</button><button>Đảo màu ảnh</button>
+    <div class="why">Sau khi cắt, người được vẽ đè lên bản đã làm mờ, nên người nét còn nền thì mờ.</div></div>
+  <div class="quiz"><div class="q">Thứ gì được phép gửi lên server từ module đo tập trung?</div>
+    <button>Ảnh chụp mỗi 10 giây để kiểm tra</button><button data-ok>Chỉ con số: tổng số giây có mặt</button><button>Toạ độ khuôn mặt</button>
+    <div class="why">Thiết kế của Xóm: chỉ lưu số giây, không lưu hình hay đặc điểm khuôn mặt.</div></div>
+</section>
+
+<!-- ========== TAB 5 ========== -->
+<section class="tab" id="hoc-tiep" data-title="Học tiếp">
+  <h2 id="ht-lo-trinh">Lộ trình tự học</h2>
+  <div class="steps">
+    <div class="step"><div><b>Chạy trang demo chính thức</b>Mở trang Image Segmenter của Google, thử với ảnh và với video.</div></div>
+    <div class="step"><div><b>Chạy demo camera ở tab "Thử tay"</b>Đổi độ mờ và ngưỡng, quan sát FPS và ms mỗi khung.</div></div>
+    <div class="step"><div><b>Chép <code>createBlurRenderer</code> vào dự án thử</b>Ghép lên một file video có sẵn thay vì camera.</div></div>
+    <div class="step"><div><b>Chuyển sang Worker</b>Đo lại FPS trước và sau khi chuyển.</div></div>
+    <div class="step"><div><b>Thử <code>@livekit/track-processors</code></b>So sánh với bản tự viết: đơn giản hơn bao nhiêu, chất lượng ra sao.</div></div>
+  </div>
+
+  <h2 id="ht-bai-tap">Bài tập nhỏ</h2>
+  <div class="grid g3">
+    <div class="card"><h3>1. Nền ảo</h3><p>Thay "nền mờ" bằng ảnh tĩnh (nền văn phòng). Gợi ý: ở bước 1, <code>drawImage(backgroundImg)</code> thay cho <code>filter: blur</code>.</p></div>
+    <div class="card"><h3>2. Hiện hộp khuôn mặt</h3><p>Dùng <code>FaceDetector</code> rồi vẽ khung chữ nhật quanh mặt. Gợi ý: mỗi <code>detection</code> có <code>boundingBox</code> gồm <code>originX, originY, width, height</code>.</p></div>
+    <div class="card"><h3>3. Giảm tải thông minh</h3><p>Khi FPS dưới 28, hạ độ mờ hoặc chạy segmentation cách một khung thay vì tắt hẳn. Gợi ý: chạy suy luận ở khung chẵn, tái dùng mask cũ ở khung lẻ.</p></div>
+  </div>
+
+  <h2 id="ht-nguon">Tài liệu chính thức</h2>
+  <ul class="clean">
+    <li><a href="https://developers.google.com/edge/mediapipe/solutions/vision/image_segmenter/web_js" target="_blank" rel="noopener">Image Segmenter cho Web</a></li>
+    <li><a href="https://developers.google.com/edge/mediapipe/solutions/vision/face_detector/web_js" target="_blank" rel="noopener">Face Detector cho Web</a></li>
+    <li><a href="https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker/web_js" target="_blank" rel="noopener">Face Landmarker cho Web</a></li>
+    <li><a href="https://github.com/livekit/track-processors-js" target="_blank" rel="noopener">@livekit/track-processors (GitHub)</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas" target="_blank" rel="noopener">MDN: OffscreenCanvas</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API" target="_blank" rel="noopener">Web Workers</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia" target="_blank" rel="noopener">getUserMedia</a></li>
+  </ul>
+
+  <h2 id="ht-nguon-da-dung">Nguồn đã dùng khi viết doc này</h2>
+  <ul class="clean">
+    <li>Context7 (docs MediaPipe): <code>FilesetResolver.forVisionTasks</code>, <code>ImageSegmenter.createFromOptions</code>, <code>segmentForVideo</code>, <code>FaceDetector</code>, cảnh báo "chạy đồng bộ, chặn main thread".</li>
+    <li>README và <code>processor-docs/video-processors.md</code> của <code>livekit/track-processors-js</code>: <code>BackgroundProcessor</code>, <code>switchTo</code>, <code>supportsBackgroundProcessors</code>.</li>
+    <li>npm registry và <code>curl</code> (17/10/2026): xác nhận phiên bản 0.10.34 và 1.1.1 tồn tại trên jsdelivr; ba URL model (selfie_segmenter, blaze_face_short_range, face_landmarker) trả HTTP 200.</li>
+  </ul>
+  <div class="note"><b>Chưa kiểm chứng</b>Chưa kiểm tra ý nghĩa chính xác của giá trị trong confidence mask của mô hình selfie_segmenter (vì thế demo camera có ô "Đảo mask"). Chưa chạy thử Worker module với tasks-vision, và <code>ctx.filter</code> trên Safari.</div>
+</section>
+
+</main>
+<script src="assets/stack.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NS = 'http://www.w3.org/2000/svg';
+  const f1 = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+  const f2 = (n) => n.toFixed(2).replace('.', ',');
+  const logTo = (box, msg, cls) => {
+    const d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.textContent = msg;
+    box.append(d);
+    box.scrollTop = box.scrollHeight;
+    while (box.childNodes.length > 60) box.firstChild.remove();
+  };
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const hasFilter = (() => { try { return 'filter' in document.createElement('canvas').getContext('2d'); } catch { return false; } })();
+  // làm mờ: ưu tiên ctx.filter, nếu không có thì thu nhỏ rồi phóng to
+  function blurDraw(ctx, src, w, h, px) {
+    if (px <= 0) { ctx.drawImage(src, 0, 0, w, h); return; }
+    if (hasFilter) { ctx.save(); ctx.filter = `blur(${px}px)`; ctx.drawImage(src, 0, 0, w, h); ctx.restore(); return; }
+    const k = Math.max(1, Math.round(px)), t = document.createElement('canvas');
+    t.width = Math.max(1, Math.round(w / (k * 1.5))); t.height = Math.max(1, Math.round(h / (k * 1.5)));
+    t.getContext('2d').drawImage(src, 0, 0, t.width, t.height);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(t, 0, 0, w, h);
+  }
+
+  /* ===== Demo A: ghép nền mờ tổng hợp ===== */
+  (() => {
+    const W = 240, H = 150;
+    const c1 = $('m-c1'), c2 = $('m-c2'), c3 = $('m-c3'), c4 = $('m-c4');
+    const x1 = c1.getContext('2d'), x2 = c2.getContext('2d'), x3 = c3.getContext('2d'), x4 = c4.getContext('2d');
+    const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+    const frame = mk(), conf = mk(), maskA = mk(), person = mk();
+    const fx = frame.getContext('2d'), cx = conf.getContext('2d'), mx = maskA.getContext('2d'), px = person.getContext('2d', { willReadFrequently: true });
+    const log = $('m-log');
+    let posX = 120, running = false, last = 0, phase = 0, lastLogKey = '';
+
+    function silhouette(ctx, x) {
+      ctx.beginPath(); ctx.arc(x, 62, 18, 0, 6.2832); ctx.fill();               // đầu
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 40, 84, 80, 80, 26) : ctx.rect(x - 40, 84, 80, 80); ctx.fill(); // thân
+      ctx.fillRect(x - 7, 76, 14, 12);                                           // cổ
+    }
+    function drawFrame(x) {
+      const wall = css('--wall'), wall2 = css('--wall2'), floor = css('--floor'), floor2 = css('--floor2');
+      fx.clearRect(0, 0, W, H);
+      fx.fillStyle = wall; fx.fillRect(0, 0, W, 98);
+      fx.fillStyle = floor; fx.fillRect(0, 98, W, H - 98);
+      fx.fillStyle = floor2; for (let i = 0; i < 8; i++) fx.fillRect(i * 32 + 6, 98, 2, H - 98);
+      // cửa sổ
+      fx.fillStyle = css('--sky-soft'); fx.fillRect(14, 14, 50, 50);
+      fx.strokeStyle = wall2; fx.lineWidth = 3; fx.strokeRect(14, 14, 50, 50);
+      fx.beginPath(); fx.moveTo(39, 14); fx.lineTo(39, 64); fx.moveTo(14, 39); fx.lineTo(64, 39); fx.stroke();
+      // giá sách (nhiều chi tiết để thấy làm mờ)
+      fx.fillStyle = wall2; fx.fillRect(160, 10, 70, 88);
+      const cols = [css('--clay'), css('--leaf'), css('--sun'), css('--plum'), css('--sky')];
+      for (let r = 0; r < 3; r++) { for (let i = 0; i < 12; i++) { fx.fillStyle = cols[(i + r) % 5]; fx.fillRect(164 + i * 5.4, 14 + r * 29, 4, 24 - (i % 3) * 3); } fx.fillStyle = wall; fx.fillRect(160, 40 + r * 29, 70, 2); }
+      // tranh
+      fx.fillStyle = css('--card'); fx.fillRect(84, 14, 56, 36);
+      fx.fillStyle = css('--ink3'); for (let i = 0; i < 4; i++) fx.fillRect(90, 20 + i * 8, 34 - i * 4, 3);
+      // thảm
+      fx.fillStyle = css('--clay'); fx.beginPath(); fx.ellipse(120, 132, 80, 14, 0, 0, 6.2832); fx.fill();
+      // người
+      fx.fillStyle = css('--sky'); fx.beginPath(); fx.roundRect ? fx.roundRect(x - 40, 84, 80, 80, 26) : fx.rect(x - 40, 84, 80, 80); fx.fill();
+      fx.fillStyle = css('--clay-soft'); fx.fillRect(x - 7, 76, 14, 12);
+      fx.beginPath(); fx.arc(x, 62, 18, 0, 6.2832); fx.fill();
+      fx.fillStyle = css('--ink'); fx.beginPath(); fx.arc(x, 58, 18, Math.PI, 0); fx.fill();
+      fx.fillStyle = css('--ink'); fx.fillRect(x - 8, 64, 3, 3); fx.fillRect(x + 5, 64, 3, 3);
+    }
+    function drawConf(x) {
+      cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H);
+      // viền mềm quanh người: vẽ silhouette trắng qua bộ lọc mờ (hoặc xếp lớp xám nếu không có filter)
+      const tmp = mk(), tx = tmp.getContext('2d');
+      tx.fillStyle = '#fff'; silhouette(tx, x);
+      blurDraw(cx, tmp, W, H, 2.2);
+      // vệt "nhầm" độ tin cậy ~0,4 (ví dụ cái ghế)
+      cx.fillStyle = 'rgba(255,255,255,0.4)'; cx.beginPath(); cx.ellipse(Math.min(W - 24, x + 70), 118, 22, 26, 0, 0, 6.2832); cx.fill();
+    }
+    function render() {
+      const blurPx = +$('m-blur').value, th = +$('m-th').value / 100;
+      $('m-blur-o').textContent = blurPx + ' px'; $('m-th-o').textContent = f2(th);
+      drawFrame(posX); drawConf(posX);
+      x1.clearRect(0, 0, W, H); x1.drawImage(frame, 0, 0);
+      // mask sau ngưỡng
+      const src = cx.getImageData(0, 0, W, H), out = mx.createImageData(W, H);
+      let on = 0;
+      for (let i = 0; i < W * H; i++) {
+        const c = src.data[i * 4] / 255, a = smooth(th - 0.1, th + 0.1, c);
+        out.data[i * 4] = out.data[i * 4 + 1] = out.data[i * 4 + 2] = 255; out.data[i * 4 + 3] = a * 255;
+        if (a > 0.5) on++;
+      }
+      mx.putImageData(out, 0, 0);
+      x2.fillStyle = '#000'; x2.fillRect(0, 0, W, H); x2.drawImage(maskA, 0, 0);
+      x3.clearRect(0, 0, W, H); blurDraw(x3, frame, W, H, blurPx);
+      x4.clearRect(0, 0, W, H); blurDraw(x4, frame, W, H, blurPx);
+      px.globalCompositeOperation = 'source-over'; px.clearRect(0, 0, W, H); px.drawImage(frame, 0, 0);
+      px.globalCompositeOperation = 'destination-in'; px.drawImage(maskA, 0, 0);
+      px.globalCompositeOperation = 'source-over';
+      x4.drawImage(person, 0, 0);
+      const ghost = Math.min(W - 24, posX + 70);
+      const gi = (118 * W + Math.round(ghost)) * 4;
+      const ghostOn = src.data[gi] / 255 > th;
+      const key = `${th}|${ghostOn}`;
+      if (key !== lastLogKey) {
+        lastLogKey = key;
+        logTo(log, `Ngưỡng ${f2(th)}: ${ghostOn ? 'vệt "nhầm" (độ tin cậy ~0,40) LỌT vào mask, nền sau ghế bị giữ nét' : 'vệt "nhầm" bị loại, chỉ người được giữ nét'}.`, ghostOn ? 'err' : 'ok');
+      }
+    }
+    function loop(t) {
+      if (!running) return;
+      if (!$('hoat-dong').classList.contains('on')) { running = false; return; }
+      if (t - last > 33) { last = t; phase += 0.05; posX = 120 + 46 * Math.sin(phase); render(); }
+      requestAnimationFrame(loop);
+    }
+    ['m-blur', 'm-th'].forEach(id => $(id).addEventListener('input', render));
+    $('m-move').addEventListener('change', (e) => {
+      if (e.target.checked && reduce) { logTo(log, 'Bạn bật "giảm chuyển động" trong hệ điều hành, nên không chạy hoạt ảnh. Người đứng yên.', 'dim'); e.target.checked = false; return; }
+      running = e.target.checked; if (running) requestAnimationFrame(loop); else { posX = 120; render(); }
+    });
+    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', render);
+    Xom.onTab('hoat-dong', () => { render(); if ($('m-move').checked) { running = true; requestAnimationFrame(loop); } });
+  })();
+
+  /* ===== Demo B: ngân sách FPS ===== */
+  (() => {
+    const PRESETS = {
+      strong: { cap: 1, send: 1, page: 4, seg: 8, post: 2, comp: 3, face: 1 },
+      mid: { cap: 2, send: 2, page: 8, seg: 18, post: 4, comp: 6, face: 3 },
+      weak: { cap: 3, send: 3, page: 12, seg: 40, post: 8, comp: 12, face: 6 }
+    };
+    const COLORS = { cap: 'var(--sky)', send: 'var(--sky)', page: 'var(--ink3)', seg: 'var(--plum)', post: 'var(--sun)', comp: 'var(--leaf)', face: 'var(--clay)' };
+    const NAMES = { cap: 'lấy khung', send: 'đẩy track', page: 'việc khác', seg: 'segmentation', post: 'hậu xử lý mask', comp: 'ghép', face: 'face' };
+    const inputs = [...document.querySelectorAll('#f-tbl input')];
+    const val = () => { const v = {}; inputs.forEach(i => v[i.dataset.k] = Math.max(0, +i.value || 0)); return v; };
+    const BUDGET = 1000 / 30;
+    function model(v, worker, effectOn = true) {
+      const main = v.cap + v.send + v.page;
+      const proc = v.seg + v.post + v.comp + v.face;
+      const interval = !effectOn ? v.cap + v.send + v.page : (worker ? Math.max(main, proc) : main + proc);
+      return { main, proc, interval, fps: Math.min(30, 1000 / Math.max(interval, 0.001)) };
+    }
+    function update() {
+      const v = val(), worker = $('f-worker').checked, m = model(v, worker);
+      const total = Math.max(BUDGET * 1.15, worker ? Math.max(m.main, m.proc) : m.main + m.proc);
+      const pct = (ms) => (ms / total * 100) + '%';
+      $('f-budget').innerHTML = `<b style="left:${pct(BUDGET)}">33,3 ms</b>`;
+      let html = '';
+      if (worker) {
+        html = ['cap', 'send', 'page'].map(k => `<i title="${NAMES[k]} ${f1(v[k])} ms" style="width:${pct(v[k])};background:${COLORS[k]}"></i>`).join('');
+      } else {
+        html = ['cap', 'send', 'page', 'seg', 'post', 'comp', 'face'].map(k => `<i title="${NAMES[k]} ${f1(v[k])} ms" style="width:${pct(v[k])};background:${COLORS[k]};opacity:${['cap', 'send', 'page'].includes(k) ? 0.5 : 1}"></i>`).join('');
+      }
+      $('f-stack').innerHTML = html;
+      const off = m.fps < 24;
+      $('f-kpi').innerHTML =
+        `<div>Thời gian mỗi khung<b>${f1(m.interval)} ms</b></div><div>FPS đạt được<b>${f1(m.fps)}</b></div>` +
+        `<div>Luật 24 FPS<b class="${off ? 'state-off' : 'state-on'}">${off ? 'TỰ TẮT hiệu ứng' : 'giữ hiệu ứng'}</b></div>` +
+        (worker ? `<div>Luồng chính / Worker<b>${f1(m.main)} / ${f1(m.proc)} ms</b></div>` : `<div>Tổng cộng (cùng luồng)<b>${f1(m.main + m.proc)} ms</b></div>`);
+    }
+    function sim() {
+      const v = val(), worker = $('f-worker').checked;
+      const on0 = model(v, worker, true).interval, off0 = model(v, worker, false).interval;
+      let s = 12345; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+      let t = 0, effect = true, offAt = -1;
+      const stamps = [], pts = [];
+      for (let i = 0; i < 150; i++) {
+        const base = effect ? on0 : off0;
+        const ft = Math.max(BUDGET, base * (0.8 + 0.4 * rnd()));
+        t += ft; stamps.push(t);
+        while (stamps.length > 1 && t - stamps[0] > 1000) stamps.shift();
+        const fps = stamps.length > 1 ? (stamps.length - 1) / ((t - stamps[0]) / 1000) : 30;
+        pts.push([t, Math.min(30, fps)]);
+        if (effect && t - stamps[0] >= 900 && fps < 24) { effect = false; offAt = i; }
+      }
+      const T = pts[pts.length - 1][0], L = 30, R = 510, Tp = 10, B = 140;
+      const X = (ms) => L + ms / T * (R - L), Y = (f) => B - f / 32 * (B - Tp);
+      let s2 = '';
+      for (const f of [0, 12, 24, 30]) s2 += `<line x1="${L}" x2="${R}" y1="${Y(f)}" y2="${Y(f)}" stroke="${f === 24 ? 'var(--clay)' : 'var(--line)'}" stroke-width="${f === 24 ? 2 : 1}" ${f === 24 ? 'stroke-dasharray="5 4"' : ''}/><text x="${L - 4}" y="${Y(f) + 4}" text-anchor="end">${f}</text>`;
+      s2 += `<path d="${pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('')}" fill="none" stroke="var(--plum)" stroke-width="2.5"/>`;
+      if (offAt >= 0) s2 += `<line x1="${X(pts[offAt][0])}" x2="${X(pts[offAt][0])}" y1="${Tp}" y2="${B}" stroke="var(--clay)" stroke-width="1.5"/><text x="${X(pts[offAt][0]) + 4}" y="${Tp + 10}" style="fill:var(--clay)">tự tắt</text>`;
+      s2 += `<text x="${R}" y="${B + 20}" text-anchor="end">thời gian (${f1(T / 1000)} giây mô phỏng)</text>`;
+      $('f-chart').innerHTML = s2;
+      const log = $('f-log'); log.innerHTML = '';
+      if (offAt >= 0) {
+        logTo(log, `Khung #${offAt + 1} (${f1(pts[offAt][0] / 1000)} s): FPS trung bình 1 giây < 24, tự tắt hiệu ứng.`, 'err');
+        logTo(log, `Sau khi tắt: mỗi khung còn ~${f1(off0)} ms, FPS về ${f1(Math.min(30, 1000 / off0))}.`, 'ok');
+      } else {
+        logTo(log, `Cả ${pts.length} khung đều giữ được FPS trung bình ≥ 24, hiệu ứng giữ nguyên.`, 'ok');
+      }
+    }
+    inputs.forEach(i => i.addEventListener('input', update));
+    $('f-worker').addEventListener('change', update);
+    document.querySelectorAll('[data-pre]').forEach(b => b.addEventListener('click', () => {
+      const p = PRESETS[b.dataset.pre]; inputs.forEach(i => i.value = p[i.dataset.k]); update(); sim();
+    }));
+    $('f-sim').addEventListener('click', sim);
+    update(); sim();
+  })();
+
+  /* ===== Demo C: camera thật (tuỳ chọn) ===== */
+  (() => {
+    const LIB = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/+esm';
+    const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.34/wasm';
+    const SEG = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+    const FACE = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite';
+    const log = $('k-log'), cv = $('k-cv'), video = $('k-video'), ctx = cv.getContext('2d');
+    let stream = null, seg = null, det = null, raf = 0, running = false, fxOn = true, busy = false;
+    const mask = document.createElement('canvas'), person = document.createElement('canvas');
+    const stamps = []; let msEma = 0, presentMs = 0, lastFaceT = 0, faceCount = 0, frameN = 0, lastVT = -1, auto = false;
+    const say = (m, c) => logTo(log, m, c);
+
+    $('k-blur').addEventListener('input', () => $('k-blur-o').textContent = $('k-blur').value + ' px');
+    $('k-th').addEventListener('input', () => $('k-th-o').textContent = f2($('k-th').value / 100));
+
+    async function start() {
+      if (busy || running) return;
+      busy = true; $('k-on').disabled = true;
+      log.innerHTML = '';
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        say('Trình duyệt này không có getUserMedia (hoặc trang không chạy trên HTTPS/localhost). Dùng demo "Ghép nền mờ từng bước" ở tab Cách hoạt động.', 'err');
+        busy = false; $('k-on').disabled = false; return;
+      }
+      say('Đang xin quyền camera...', 'dim');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 } }, audio: false });
+      } catch (e) {
+        const why = e && e.name === 'NotAllowedError' ? 'Bạn đã từ chối quyền camera.' : e && e.name === 'NotFoundError' ? 'Không tìm thấy camera.' : 'Không mở được camera: ' + (e && e.message || e);
+        say(why + ' Dùng demo "Ghép nền mờ từng bước" thay thế.', 'err');
+        busy = false; $('k-on').disabled = false; return;
+      }
+      say('Đã có camera. Đang tải MediaPipe 0.10.34 từ jsdelivr...', 'dim');
+      let mp;
+      try { mp = await import(LIB); } catch (e) {
+        say('Không tải được thư viện (offline hoặc bị chặn CDN): ' + (e && e.message || e), 'err');
+        cleanup(); return;
+      }
+      try {
+        const fileset = await mp.FilesetResolver.forVisionTasks(WASM);
+        const base = { modelAssetPath: SEG };
+        try {
+          seg = await mp.ImageSegmenter.createFromOptions(fileset, { baseOptions: { ...base, delegate: 'GPU' }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+          say('ImageSegmenter chạy bằng GPU.', 'ok');
+        } catch (e) {
+          say('GPU delegate lỗi, quay về CPU.', 'dim');
+          seg = await mp.ImageSegmenter.createFromOptions(fileset, { baseOptions: base, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+          say('ImageSegmenter chạy bằng CPU.', 'ok');
+        }
+        try {
+          det = await mp.FaceDetector.createFromOptions(fileset, { baseOptions: { modelAssetPath: FACE }, runningMode: 'VIDEO' });
+        } catch (e) { say('Không tạo được FaceDetector, bỏ qua phần đếm giây: ' + (e && e.message || e), 'dim'); }
+      } catch (e) {
+        say('Không khởi tạo được mô hình: ' + (e && e.message || e), 'err');
+        cleanup(); return;
+      }
+      video.srcObject = stream;
+      try { await video.play(); } catch (e) { say('Không phát được video: ' + (e && e.message || e), 'err'); cleanup(); return; }
+      cv.width = video.videoWidth || 640; cv.height = video.videoHeight || 360;
+      person.width = cv.width; person.height = cv.height;
+      stamps.length = 0; msEma = 0; presentMs = 0; faceCount = 0; frameN = 0; lastVT = -1; auto = false; fxOn = true;
+      $('k-fx').textContent = 'Hiệu ứng: bật'; $('k-fx').disabled = false; $('k-off').disabled = false;
+      running = true; busy = false; lastFaceT = performance.now();
+      say('Chạy! Hình chỉ nằm trong trang này.', 'ok');
+      raf = requestAnimationFrame(tick);
+    }
+    function cleanup() {
+      running = false; busy = false; cancelAnimationFrame(raf);
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      stream = null; video.srcObject = null;
+      try { seg && seg.close(); } catch {} try { det && det.close(); } catch {}
+      seg = det = null;
+      $('k-on').disabled = false; $('k-off').disabled = true; $('k-fx').disabled = true;
+      $('k-st').textContent = 'chưa bật'; $('k-st').className = '';
+    }
+    function drawMask(m) {
+      const conf = m.getAsFloat32Array(), inv = $('k-inv').checked, th = $('k-th').value / 100;
+      if (mask.width !== m.width || mask.height !== m.height) { mask.width = m.width; mask.height = m.height; }
+      const mc = mask.getContext('2d'), img = mc.createImageData(m.width, m.height);
+      for (let i = 0; i < conf.length; i++) {
+        const c = inv ? 1 - conf[i] : conf[i];
+        img.data[i * 4 + 3] = smooth(th - 0.1, th + 0.1, c) * 255;
+      }
+      mc.putImageData(img, 0, 0);
+    }
+    function tick(now) {
+      if (!running) return;
+      raf = requestAnimationFrame(tick);
+      if (video.readyState < 2 || video.currentTime === lastVT) return;
+      lastVT = video.currentTime;
+      const W = cv.width, H = cv.height, t0 = performance.now();
+      try {
+        if (fxOn && seg) {
+          seg.segmentForVideo(video, t0, (res) => {
+            const m = res.confidenceMasks && res.confidenceMasks[0];
+            if (!m) return;
+            drawMask(m);
+            blurDraw(ctx, video, W, H, +$('k-blur').value);
+            const pc = person.getContext('2d');
+            pc.globalCompositeOperation = 'source-over'; pc.clearRect(0, 0, W, H); pc.drawImage(video, 0, 0, W, H);
+            pc.globalCompositeOperation = 'destination-in'; pc.drawImage(mask, 0, 0, W, H);
+            pc.globalCompositeOperation = 'source-over';
+            ctx.drawImage(person, 0, 0);
+          });
+        } else ctx.drawImage(video, 0, 0, W, H);
+        // đếm có mặt: 2 lần/giây
+        if (det && t0 - lastFaceT >= 500) {
+          const dt = t0 - lastFaceT; lastFaceT = t0;
+          const r = det.detectForVideo(video, t0);
+          faceCount = r.detections.length;
+          if (faceCount > 0) presentMs += dt;
+        }
+      } catch (e) {
+        say('Lỗi khi xử lý khung: ' + (e && e.message || e), 'err');
+        cleanup(); return;
+      }
+      const t1 = performance.now();
+      msEma = msEma ? msEma * 0.9 + (t1 - t0) * 0.1 : (t1 - t0);
+      stamps.push(t1);
+      while (stamps.length > 1 && t1 - stamps[0] > 2000) stamps.shift();
+      const span = t1 - stamps[0], fps = span > 0 ? (stamps.length - 1) / span * 1000 : 0;
+      if (++frameN % 10 === 0) {
+        $('k-fps').textContent = f1(fps); $('k-ms').textContent = f1(msEma) + ' ms';
+        $('k-sec').textContent = Math.round(presentMs / 1000);
+        $('k-st').textContent = fxOn ? 'đang bật' : (auto ? 'TỰ TẮT (< 24 FPS)' : 'tắt'); $('k-st').className = fxOn ? 'state-on' : 'state-off';
+      }
+      if (fxOn && span >= 1800 && fps < 24) {
+        fxOn = false; auto = true; stamps.length = 0;
+        $('k-fx').textContent = 'Hiệu ứng: tắt';
+        say(`FPS trung bình ${f1(fps)} < 24: tự tắt hiệu ứng (đúng luật của Xóm). Bấm "Hiệu ứng" để bật lại.`, 'err');
+      }
+    }
+    $('k-on').addEventListener('click', start);
+    $('k-off').addEventListener('click', () => { say('Đã tắt camera.', 'dim'); cleanup(); });
+    $('k-fx').addEventListener('click', () => {
+      fxOn = !fxOn; auto = false; stamps.length = 0;
+      $('k-fx').textContent = 'Hiệu ứng: ' + (fxOn ? 'bật' : 'tắt');
+      say(fxOn ? 'Bật hiệu ứng làm mờ nền.' : 'Tắt hiệu ứng.', 'dim');
+    });
+    addEventListener('pagehide', () => { if (stream) stream.getTracks().forEach(t => t.stop()); });
+  })();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm thử và giám sát · Xóm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/stack.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/dockerfile.min.js"></script>
+<style>
+.pyr{display:flex;flex-direction:column;align-items:center;gap:6px;margin:8px 0 14px}
+.pyr button{all:unset;cursor:pointer;text-align:center;padding:12px 8px;border-radius:12px;border:2px solid var(--line2);font-weight:700;font-size:14px;color:var(--ink);box-sizing:border-box}
+.pyr button:hover{border-color:var(--ink3)}
+.pyr button:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+.pyr button[aria-pressed="true"]{border-color:var(--ink);box-shadow:var(--shadow)}
+.pyr button small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+.t-e2e{width:44%;background:var(--clay-soft)} .t-int{width:72%;background:var(--sun-soft)} .t-unit{width:100%;background:var(--leaf-soft)}
+.dots{letter-spacing:3px;color:var(--clay)}
+.dots i{font-style:normal;color:var(--line2)}
+.tr-row{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 64px;gap:8px;align-items:center;padding:3px 0;font-size:13px;cursor:pointer;border-radius:8px}
+.tr-row:hover{background:var(--bg2)}
+.tr-row.sel{background:var(--bg2);outline:1px solid var(--line2)}
+.tr-lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px "JetBrains Mono",monospace}
+.tr-track{position:relative;height:18px;background:var(--bg2);border-radius:5px}
+.tr-bar{position:absolute;top:2px;height:14px;border-radius:4px;min-width:3px}
+.tr-ms{font:12px "JetBrains Mono",monospace;text-align:right;color:var(--ink2)}
+.c-web{background:var(--ink2)} .c-api{background:var(--clay)} .c-pg{background:var(--sky)} .c-redis{background:var(--sun)} .c-worker{background:var(--leaf)} .c-gw{background:var(--plum)}
+.tr-slow{background:repeating-linear-gradient(45deg,var(--clay),var(--clay) 4px,var(--sun) 4px,var(--sun) 8px)}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:13.5px}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--ink2);margin:6px 0 10px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:baseline}
+.verdict{padding:10px 14px;border-radius:10px;font-weight:600;font-size:14px;margin-top:10px}
+.v-ok{background:var(--leaf-soft);color:var(--leaf)} .v-bad{background:var(--clay-soft);color:var(--clay)}
+.chart svg{width:100%;height:auto;display:block}
+.mono-s{font:12px "JetBrains Mono",monospace}
+</style>
+</head>
+<body data-doc="testing-observability">
+<main>
+
+<!-- ========== TAB 1 ========== -->
+<section class="tab" id="tong-quan" data-title="Tổng quan">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Học stack · Kiểm thử và giám sát</div>
+      <h1>Biết Xóm chạy đúng: trước khi ra mắt và sau khi ra mắt</h1>
+      <p class="lead">Kiểm thử trả lời "code có làm đúng điều ta nghĩ không?" trước khi người dùng thấy. Giám sát trả lời "hệ thống đang chạy thật có ổn không, và nếu hỏng thì hỏng ở đâu?". Xóm cần cả hai vì mục tiêu rất cụ thể: 200 người cùng lúc, p95 độ trễ vị trí dưới 150 ms.</p>
+      <div class="chips"><span class="pill p-leaf">bun test</span><span class="pill p-leaf">Playwright</span><span class="pill p-leaf">k6</span><span class="pill p-plum">OpenTelemetry</span><span class="pill p-clay">Sentry</span><span class="pill p-sky">Grafana Cloud</span><span class="pill">Mức: cơ bản</span></div>
+    </div>
+    <figure class="fig" style="margin:0">
+      <svg viewBox="0 0 520 320" role="img" aria-label="Tháp test: đáy là nhiều unit test nhanh, giữa là integration và contract test, đỉnh là ít E2E test chậm; bên cạnh là mắt giám sát nhìn hệ thống đang chạy">
+        <polygon points="260,20 360,110 160,110" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/>
+        <text x="260" y="88" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">E2E</text>
+        <polygon points="150,120 370,120 420,200 100,200" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/>
+        <text x="260" y="168" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">Integration / Contract</text>
+        <polygon points="90,210 430,210 480,290 40,290" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/>
+        <text x="260" y="257" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">Unit</text>
+        <text x="260" y="308" text-anchor="middle" font-size="11" fill="var(--ink3)">▲ chậm, đắt, ít   ·   ▼ nhanh, rẻ, nhiều</text>
+      </svg>
+      <figcaption>Càng lên cao càng giống người dùng thật, nhưng càng chậm và dễ hỏng vặt.</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="tq-van-de">Vì sao phải kiểm thử và giám sát</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Sửa một chỗ, hỏng chỗ khác</h3><p>Nhóm 5 người cùng sửa một repo. Bạn đổi cách tính Xu, bạn khác đổi định dạng event. Test tự động báo ngay khi hai thay đổi đụng nhau.</p></div>
+    <div class="card"><h3>Realtime khó thử bằng tay</h3><p>Muốn biết 200 người cùng đi lại thì Xóm có chịu nổi không, bạn không thể rủ 200 bạn. Load test thay bạn làm việc đó.</p></div>
+    <div class="card"><h3>Chạy thật mới lộ lỗi thật</h3><p>Máy người dùng, mạng yếu, giờ cao điểm đều không có ở máy bạn. Giám sát cho bạn thấy lỗi đang xảy ra ngay lúc này.</p></div>
+  </div>
+  <div class="analogy"><div class="big">🚗</div><div><b>Ví von đời thường</b>Kiểm thử là đưa xe đi đăng kiểm và chạy thử trước khi bán: thử phanh, thử đèn, thử chạy đường dài. Giám sát là bảng đồng hồ và đèn cảnh báo trên xe khi đã lăn bánh: biết nhiệt độ, tốc độ, và đèn báo động nếu có chuyện. Có đăng kiểm mà không có đồng hồ thì không biết xe hỏng giữa đường; có đồng hồ mà không đăng kiểm thì bán xe lỗi cho người ta.</div></div>
+
+  <h2 id="tq-khai-niem">Khái niệm chính</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Unit test</h3><p>Thử một hàm nhỏ riêng lẻ, không mạng, không database. Chạy trong mili giây. Ví dụ: hàm tính thưởng Xu.</p></div>
+    <div class="card"><h3>Integration / contract test</h3><p>Thử các mảnh ghép làm việc với nhau (API với Postgres), hoặc thử "hợp đồng" giữa hai bên (hình dạng event) có được giữ đúng không.</p></div>
+    <div class="card"><h3>E2E (end-to-end)</h3><p>Điều khiển trình duyệt thật như người dùng thật. Chậm, nhưng bắt được lỗi mà các tầng dưới bỏ sót.</p></div>
+    <div class="card"><h3>Load test</h3><p>Giả lập nhiều người dùng cùng lúc để xem hệ thống chịu được không. Công cụ: k6.</p></div>
+    <div class="card"><h3>Observability (khả năng quan sát)</h3><p>Hệ thống tự "kể" chuyện đang xảy ra bên trong qua ba thứ: <b>logs</b>, <b>metrics</b>, <b>traces</b>.</p></div>
+    <div class="card"><h3>Alert (cảnh báo)</h3><p>Quy tắc "nếu p95 &gt; 150 ms trong 5 phút thì nhắn nhóm". Không ai ngồi nhìn dashboard cả ngày.</p></div>
+  </div>
+</section>
+
+<!-- ========== TAB 2 ========== -->
+<section class="tab" id="hoat-dong" data-title="Cách hoạt động">
+  <h2 id="hd-thap">Tháp test: mỗi tầng làm gì</h2>
+  <p class="sub">Bấm từng tầng. Các con số là mức độ <b>định tính để so sánh</b>, không phải số đo thật của Xóm.</p>
+  <div class="demo">
+    <div class="demo-h"><b>Tháp test tương tác</b><span class="pill">chạy ngay trong trang</span></div>
+    <div class="demo-b">
+      <div class="pyr" role="group" aria-label="Các tầng của tháp test">
+        <button class="t-e2e" data-t="e2e" aria-pressed="false">E2E<small>trình duyệt thật</small></button>
+        <button class="t-int" data-t="int" aria-pressed="false">Integration / Contract<small>nhiều mảnh ghép</small></button>
+        <button class="t-unit" data-t="unit" aria-pressed="true">Unit<small>một hàm</small></button>
+      </div>
+      <div id="py-out"></div>
+    </div>
+  </div>
+  <div class="note leaf"><b>Vì sao hình tháp, không phải hình thoi?</b>Test càng cao càng đắt: chậm, cần dựng cả hệ thống, và hay fail vì lý do vặt (mạng chậm, nút chưa kịp hiện). Nên viết nhiều test rẻ ở đáy để bắt phần lớn lỗi, chỉ giữ một ít E2E cho những hành trình sống còn (vào space, thấy nhau, mua đồ).</div>
+
+  <h2 id="hd-phan-vi">Phân vị p50, p95, p99: vì sao không dùng trung bình</h2>
+  <p class="sub"><b>p95</b> là mức mà 95% request nhanh hơn hoặc bằng. Nếu p95 = 150 ms thì cứ 20 request có 1 request chậm hơn 150 ms. <b>Trung bình</b> bị các request nhanh "pha loãng" nên che mất nhóm chậm. Trong Xóm, nhóm chậm là người bị giật hình, khựng avatar, đúng thứ ta cần bắt.</p>
+  <div class="demo">
+    <div class="demo-h"><b>Trình khám phá phân vị</b><span class="pill">dữ liệu giả lập, dùng seed cố định</span></div>
+    <div class="demo-b">
+      <div class="ctrls">
+        <label>Độ trễ điển hình (median): <b id="pc-mv">60</b> ms <input type="range" id="pc-m" min="30" max="120" value="60"></label>
+        <label>Độ lệch: <b id="pc-sv">0.30</b> <input type="range" id="pc-s" min="10" max="80" value="30"></label>
+        <label>Request chậm: <b id="pc-pv">8</b>% <input type="range" id="pc-p" min="0" max="20" value="8"></label>
+        <label>Chậm thêm: <b id="pc-xv">400</b> ms <input type="range" id="pc-x" min="100" max="1000" step="50" value="400"></label>
+        <button class="btn" id="pc-reset">Mặc định</button>
+      </div>
+      <div class="chart" id="pc-chart"></div>
+      <div class="kpi" id="pc-kpi" style="margin-top:8px"></div>
+      <div class="verdict" id="pc-verdict" role="status"></div>
+      <p class="cap">Mô hình: phần lớn request có độ trễ phân bố lệch phải quanh median (log-normal); một tỉ lệ nhỏ bị chậm thêm (cache miss, GC, khoá DB, mạng lỗi). Trục dọc vẽ theo căn bậc hai để nhìn thấy cái đuôi. Đường đỏ nét đứt là ngưỡng 150 ms.</p>
+    </div>
+  </div>
+  <ul class="clean">
+    <li>Thử kéo "Request chậm" về 0%: mean, p50, p95 gần nhau. Kéo lên 8%: mean vẫn dưới 150 ms nhưng p95 vọt lên vài trăm ms.</li>
+    <li>Đừng lấy trung bình của các p95 từ nhiều máy: phân vị không cộng/trung bình được. Hãy gộp dữ liệu (histogram) rồi mới tính.</li>
+    <li>p99 và max nhạy với vài request lạ; cần đủ mẫu mới tin được.</li>
+  </ul>
+
+  <h2 id="hd-ba-tru">Ba trụ cột của observability</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 800 260" role="img" aria-label="Ba trụ cột: logs là các dòng nhật ký có cấu trúc, metrics là số đo theo thời gian, traces là hành trình một request qua nhiều service. Cả ba nối với nhau bằng trace_id">
+      <rect x="20" y="30" width="230" height="170" rx="14" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
+      <text x="135" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">Logs</text>
+      <text x="135" y="78" text-anchor="middle" font-size="12" fill="var(--ink2)">chuyện gì đã xảy ra</text>
+      <g font-size="10.5" font-family="JetBrains Mono,monospace" fill="var(--ink)"><text x="34" y="106">{"level":"warn",</text><text x="34" y="122"> "msg":"cap reached",</text><text x="34" y="138"> "userId":"u42",</text><text x="34" y="154"> "trace_id":"4bf9…"}</text></g>
+      <rect x="285" y="30" width="230" height="170" rx="14" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/>
+      <text x="400" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">Metrics</text>
+      <text x="400" y="78" text-anchor="middle" font-size="12" fill="var(--ink2)">bao nhiêu, nhanh hay chậm</text>
+      <polyline points="305,170 335,150 360,158 390,125 420,135 450,100 480,108 500,90" fill="none" stroke="var(--clay)" stroke-width="2.5"/>
+      <line x1="305" y1="120" x2="500" y2="120" stroke="var(--clay)" stroke-dasharray="5 4"/>
+      <text x="400" y="190" text-anchor="middle" font-size="11" fill="var(--ink2)">p95 theo thời gian + ngưỡng</text>
+      <rect x="550" y="30" width="230" height="170" rx="14" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/>
+      <text x="665" y="58" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">Traces</text>
+      <text x="665" y="78" text-anchor="middle" font-size="12" fill="var(--ink2)">chậm ở đâu trong chuỗi</text>
+      <rect x="570" y="96" width="190" height="14" rx="4" fill="var(--ink2)"/><rect x="584" y="116" width="120" height="14" rx="4" fill="var(--clay)"/><rect x="596" y="136" width="70" height="14" rx="4" fill="var(--sky)"/><rect x="706" y="156" width="40" height="14" rx="4" fill="var(--leaf)"/>
+      <path d="M135 200 V232 H665 V200" fill="none" stroke="var(--ink3)" stroke-dasharray="4 4"/><path d="M400 200 V232" stroke="var(--ink3)" stroke-dasharray="4 4"/>
+      <text x="400" y="252" text-anchor="middle" font-size="12" fill="var(--ink2)">nối với nhau bằng trace_id: từ cảnh báo metric → mở trace → đọc log đúng request đó</text>
+    </svg>
+    <figcaption>Ba loại dữ liệu trả lời ba câu hỏi khác nhau. Dùng một mình mỗi loại thì khó tìm lỗi.</figcaption>
+  </figure>
+
+  <h2 id="hd-trace">Trace waterfall: một lần "mua máy chiếu"</h2>
+  <p class="sub">Một <b>trace</b> là hành trình của một request. Mỗi bước là một <b>span</b> có giờ bắt đầu và độ dài. Thanh nào dài bất thường là nơi cần xem. Bấm vào một hàng để xem chi tiết.</p>
+  <div class="demo">
+    <div class="demo-h"><b>Trace waterfall</b><span class="pill">số ms là giả lập</span></div>
+    <div class="demo-b">
+      <div class="ctrls">
+        <label class="chk"><input type="checkbox" id="tr-pg"> Postgres chậm (khoá ví bị giữ lâu)</label>
+        <label class="chk"><input type="checkbox" id="tr-wk"> Worker nghẽn (hàng đợi dồn)</label>
+      </div>
+      <div class="lg"><span><i class="c-web"></i>web</span><span><i class="c-api"></i>api</span><span><i class="c-pg"></i>Postgres</span><span><i class="c-redis"></i>Redis</span><span><i class="c-worker"></i>worker</span><span><i class="c-gw"></i>gateway</span></div>
+      <div id="tr-view" role="list"></div>
+      <div class="kpi" id="tr-kpi" style="margin-top:10px"></div>
+      <div class="log" id="tr-detail" style="margin-top:10px">Bấm một hàng để xem thuộc tính của span.</div>
+    </div>
+  </div>
+  <div class="note"><b>Đọc kết quả</b>Bật "Postgres chậm": cả span <code>web</code> lẫn <code>api</code> dài ra vì người dùng đang đợi giao dịch mua. Bật "Worker nghẽn": thời gian chờ của người dùng không đổi (việc này chạy nền) nhưng món đồ xuất hiện trong phòng muộn hơn. Hai lỗi khác nhau, cùng một trace cho thấy rõ.</div>
+
+  <h2 id="hd-k6">k6 chạy thử: tải tăng dần và ngưỡng</h2>
+  <p class="sub">k6 tăng dần số <b>virtual user</b> (VU: một "người dùng ảo" chạy script lặp đi lặp lại) và đo. <b>Threshold</b> là điều kiện đạt/trượt; nếu vi phạm, k6 thoát với mã lỗi khác 0 nên CI biết là test đỏ. Mô phỏng dưới đây dùng công thức đơn giản tự chế để minh hoạ, không phải đo gateway thật.</p>
+  <div class="demo">
+    <div class="demo-h"><b>Mô phỏng k6: 200 bot đi lại</b><span class="pill">công thức giả lập</span></div>
+    <div class="demo-b">
+      <div class="ctrls">
+        <button class="btn pri" id="k-run">Chạy 60 giây (tua nhanh)</button>
+        <label>Gateway: <select id="k-gw"><option value="120">1 instance (chịu ~120 VU)</option><option value="260">2 instance (chịu ~260 VU)</option></select></label>
+        <label class="chk"><input type="checkbox" id="k-abort"> abortOnFail</label>
+      </div>
+      <div class="chart" id="k-chart"></div>
+      <div class="kpi" style="margin-top:8px"><div>Thời gian<b id="k-t">0 s</b></div><div>VU<b id="k-vu">0</b></div><div>p95 hiện tại<b id="k-p95">-</b></div></div>
+      <div class="log" id="k-log" style="margin-top:10px" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TAB 3 ========== -->
+<section class="tab" id="code-mau" data-title="Code mẫu">
+  <h2 id="cm-bun-test">bun test: test reward engine</h2>
+  <p class="sub"><code>bun test</code> là test runner có sẵn trong Bun, cú pháp quen thuộc kiểu Jest (<code>describe</code>, <code>test</code>, <code>expect</code>). Nó tìm các file có tên đuôi <code>.test</code>, <code>_test</code>, <code>.spec</code>, <code>_spec</code> (với đuôi js, ts, tsx…) và bỏ qua <code>node_modules</code>. Ví dụ dưới đây kiểm tra hai luật: giới hạn Xu theo ngày và chống tính trùng.</p>
+  <div class="code"><div class="fname">apps/worker/src/reward.ts</div><pre><code class="language-typescript">export type Reason = "focus" | "streak";
+
+export interface ActivityEvent {
+  eventId: string;   // dùng làm idempotency_key
+  userId: string;
+  reason: Reason;
+  amount: number;    // Xu muốn cộng
+  at: Date;
+}
+
+export type Result =
+  | { status: "granted"; amount: number }
+  | { status: "duplicate" }
+  | { status: "capped" };
+
+// Trần theo ngày cho mỗi lý do (số ví dụ, không phải số chốt của Xóm)
+const DAILY_CAP: Record&lt;Reason, number&gt; = { focus: 100, streak: 30 };
+
+// Ví dụ dùng ngày UTC cho đơn giản; Xóm cần chốt múi giờ
+export const dayKey = (d: Date) =&gt; d.toISOString().slice(0, 10).replaceAll("-", "");
+
+export class RewardEngine {
+  readonly ledger: { idempotencyKey: string; userId: string; amount: number; reason: Reason }[] = [];
+  private seen = new Set&lt;string&gt;();
+  private used = new Map&lt;string, number&gt;();
+
+  constructor(private onGrant: (e: ActivityEvent, amount: number) =&gt; void = () =&gt; {}) {}
+
+  apply(ev: ActivityEvent): Result {
+    if (this.seen.has(ev.eventId)) return { status: "duplicate" };
+    this.seen.add(ev.eventId);
+
+    const capKey = `cap:${ev.userId}:${dayKey(ev.at)}:${ev.reason}`;
+    const used = this.used.get(capKey) ?? 0;
+    const amount = Math.min(ev.amount, Math.max(0, DAILY_CAP[ev.reason] - used));
+    if (amount === 0) return { status: "capped" };
+
+    this.used.set(capKey, used + amount);
+    this.ledger.push({ idempotencyKey: ev.eventId, userId: ev.userId, amount, reason: ev.reason });
+    this.onGrant(ev, amount);
+    return { status: "granted", amount };
+  }
+}</code></pre></div>
+  <div class="code"><div class="fname">apps/worker/src/reward.test.ts</div><pre><code class="language-typescript">import { describe, test, expect, beforeEach, mock } from "bun:test";
+import { RewardEngine, type ActivityEvent } from "./reward";
+
+const ev = (id: string, amount = 40, at = "2026-10-17T03:00:00Z"): ActivityEvent =&gt; ({
+  eventId: id, userId: "u42", reason: "focus", amount, at: new Date(at),
+});
+
+describe("RewardEngine", () =&gt; {
+  let engine: RewardEngine;
+  let onGrant: ReturnType&lt;typeof mock&gt;;
+
+  beforeEach(() =&gt; {
+    onGrant = mock();
+    engine = new RewardEngine(onGrant as any);
+  });
+
+  test("cộng đủ khi còn trần", () =&gt; {
+    expect(engine.apply(ev("e1"))).toEqual({ status: "granted", amount: 40 });
+  });
+
+  test("chặn sự kiện trùng eventId", () =&gt; {
+    engine.apply(ev("e1"));
+    expect(engine.apply(ev("e1"))).toEqual({ status: "duplicate" });
+    expect(engine.ledger).toHaveLength(1);
+    expect(onGrant).toHaveBeenCalledTimes(1);
+  });
+
+  test("cắt khi chạm trần ngày rồi từ chối", () =&gt; {
+    engine.apply(ev("e1")); // 40
+    engine.apply(ev("e2")); // 80
+    expect(engine.apply(ev("e3"))).toEqual({ status: "granted", amount: 20 }); // còn 20 tới trần 100
+    expect(engine.apply(ev("e4"))).toEqual({ status: "capped" });
+  });
+
+  test("sang ngày mới thì trần được làm mới", () =&gt; {
+    engine.apply(ev("e1", 100));
+    expect(engine.apply(ev("e2", 40, "2026-10-18T03:00:00Z")).status).toBe("granted");
+  });
+});</code></pre></div>
+  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">bun test                       # chạy mọi test trong repo
+bun test reward                # chỉ file có "reward" trong đường dẫn (khớp chuỗi con, không phải glob)
+bun test -t "trần"             # chỉ test có tên khớp mẫu
+bun test --watch               # chạy lại khi lưu file</code></pre></div>
+  <div class="steps">
+    <div class="step"><div><b>Tên rõ ràng</b>Tên test đọc như một câu luật nghiệp vụ. Khi fail, tên đã nói luật nào bị vi phạm.</div></div>
+    <div class="step"><div><b><code>mock()</code> theo dõi lời gọi</b>Ở đây <code>onGrant</code> thay cho "bắn <code>wallet:update</code>". Test kiểm tra nó được gọi đúng một lần dù event gửi hai lần. <code>spyOn(obj, "method")</code> làm tương tự cho hàm có sẵn trong đối tượng.</div></div>
+    <div class="step"><div><b>Truyền thời gian vào, đừng gọi <code>new Date()</code> trong logic</b>Nhờ vậy test "sang ngày mới" không cần chờ hay sửa đồng hồ.</div></div>
+    <div class="step"><div><b>Phạm vi</b>Đây là test thuần logic, không Postgres. Test thật của worker còn cần integration test với DB để kiểm tra <code>idempotency_key</code> unique.</div></div>
+  </div>
+
+  <h2 id="cm-contract">Contract test cho event</h2>
+  <p class="sub">Xóm có service viết bằng ngôn ngữ khác (Go, Rust, Python) nên "hợp đồng" của event phải nằm ở dạng không phụ thuộc ngôn ngữ: <b>JSON Schema</b> (sinh từ zod) và <code>asyncapi.yaml</code> trong <code>contracts/</code>. Contract test kiểm hai điều: (1) file JSON Schema đã commit khớp với schema zod hiện tại (không ai quên chạy generate); (2) các payload mẫu hợp lệ với schema và payload sai bị từ chối.</p>
+  <div class="code"><div class="fname">packages/shared/src/contracts.test.ts</div><pre><code class="language-typescript">import { test, expect } from "bun:test";
+import { z } from "zod";
+import Ajv2020 from "ajv/dist/2020";
+
+// Trong dự án thật: import { AvatarMove } from "./events";
+const AvatarMove = z.object({
+  t: z.literal("avatar:move"),
+  x: z.number().int(),
+  y: z.number().int(),
+  dir: z.enum(["u", "d", "l", "r"]),
+  seq: z.number().int().nonnegative(),
+});
+
+const ajv = new Ajv2020({ strict: false });
+
+test("JSON Schema đã commit khớp schema zod", async () =&gt; {
+  const generated = z.toJSONSchema(AvatarMove);
+  const committed = await Bun.file(new URL("../../../contracts/schemas/player-move.json", import.meta.url)).json();
+  expect(committed).toEqual(generated); // lệch = quên chạy `bun run contracts:generate`
+});
+
+test("payload mẫu hợp lệ theo JSON Schema (service Go/Python dùng cùng file này)", async () =&gt; {
+  const schema = await Bun.file(new URL("../../../contracts/schemas/player-move.json", import.meta.url)).json();
+  const validate = ajv.compile(schema);
+  expect(validate({ t: "avatar:move", x: 3, y: 4, dir: "r", seq: 1 })).toBe(true);
+  expect(validate({ t: "avatar:move", x: "3", y: 4, dir: "r", seq: 1 })).toBe(false); // x sai kiểu
+  expect(validate({ t: "avatar:move", x: 3, y: 4, dir: "r" })).toBe(false);           // thiếu seq
+});</code></pre></div>
+  <p class="cap">Chưa chạy thử đoạn này. Cần kiểm tra: tên hàm <code>z.toJSONSchema</code> (zod 4), đường dẫn <code>contracts/schemas/</code> (giả định, chưa chốt), và việc dùng <code>ajv/dist/2020</code> (zod 4 mặc định sinh JSON Schema draft 2020-12; nếu bạn chọn target draft-7 thì dùng Ajv thường).</p>
+
+  <h2 id="cm-playwright">Playwright: hai trình duyệt vào cùng space</h2>
+  <p class="sub">Mỗi <b>browser context</b> là một "hồ sơ trình duyệt" sạch, cô lập (cookie riêng). Hai context trong cùng một test = hai người dùng khác nhau, đúng kiểu ví dụ "admin và user" trong tài liệu Playwright.</p>
+  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">bun add -d @playwright/test
+bunx playwright install chromium      # tải trình duyệt kiểm thử
+bunx playwright test                  # chạy E2E (Playwright test runner chạy bằng Node 22)</code></pre></div>
+  <div class="code"><div class="fname">playwright.config.ts</div><pre><code class="language-typescript">import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "e2e",
+  testMatch: "**/*.e2e.ts",   // đuôi riêng để `bun test` KHÔNG nhặt nhầm file này
+  timeout: 30_000,
+  use: { baseURL: process.env.BASE_URL ?? "http://localhost:3000", trace: "retain-on-failure" },
+});</code></pre></div>
+  <div class="code"><div class="fname">e2e/see-each-other.e2e.ts</div><pre><code class="language-typescript">import { test, expect } from "@playwright/test";
+
+test("hai người vào cùng space thì thấy nhau", async ({ browser }) => {
+  const anCtx = await browser.newContext();
+  const binhCtx = await browser.newContext();
+  const an = await anCtx.newPage();
+  const binh = await binhCtx.newPage();
+
+  // Giả định: có route đăng nhập thử cho môi trường test và các data-testid dưới đây
+  await an.goto("/dev/login?as=an&amp;space=test-space");
+  await binh.goto("/dev/login?as=binh&amp;space=test-space");
+
+  await expect(an.getByTestId("avatar-binh")).toBeVisible();
+  await expect(binh.getByTestId("avatar-an")).toBeVisible();
+
+  // Bình rời đi → An thấy avatar biến mất
+  await binhCtx.close();
+  await expect(an.getByTestId("avatar-binh")).toBeHidden();
+
+  await anCtx.close();
+});</code></pre></div>
+  <div class="note sky"><b>Mẹo</b><code>expect(locator).toBeVisible()</code> của Playwright tự chờ và thử lại tới hết timeout, nên không cần <code>sleep</code>. Dùng <code>data-testid</code> thay vì chữ hiển thị để đổi giao diện không làm test hỏng. Route <code>/dev/login</code> và các testid là <b>đề xuất cho Xóm</b>, chưa tồn tại.</div>
+
+  <h2 id="cm-k6">k6: load test WebSocket</h2>
+  <p class="sub">k6 là một chương trình riêng (viết bằng Go), script viết bằng JavaScript nhưng <b>không chạy trên Node hay Bun</b>. Cài bằng Homebrew: <code>brew install k6</code>. Về WebSocket: tài liệu k6 hiện coi <code>k6/websockets</code> là module nên dùng; module cũ <code>k6/ws</code> được gọi là "legacy", còn <code>k6/experimental/websockets</code> đã deprecated (tra ngày 17/10/2026).</p>
+  <div class="code"><div class="fname">load/ws-bots.js</div><pre><code class="language-javascript">import { WebSocket } from "k6/websockets";
+import { Trend } from "k6/metrics";
+import { check } from "k6";
+
+const moveLatency = new Trend("move_latency", true); // true = giá trị là thời gian (ms)
+
+export const options = {
+  scenarios: {
+    bots: {
+      executor: "ramping-vus",
+      startVUs: 0,
+      stages: [
+        { duration: "1m", target: 200 },   // tăng dần tới 200 bot
+        { duration: "3m", target: 200 },   // giữ
+        { duration: "30s", target: 0 },    // giảm
+      ],
+    },
+  },
+  thresholds: {
+    // Đạt/trượt: 95% độ trễ phải dưới 150 ms. Vi phạm → k6 thoát mã khác 0.
+    move_latency: [{ threshold: "p(95)&lt;150", abortOnFail: true, delayAbortEval: "30s" }],
+  },
+};
+
+export default function () {
+  const ws = new WebSocket(`${__ENV.WS_URL}/ws?token=${__ENV.TOKEN}`);
+  const sentAt = new Map();
+  let seq = 0, x = 10, y = 10;
+
+  ws.onopen = () =&gt; {
+    ws.send(JSON.stringify({ t: "space:join", spaceId: "load-test" }));
+    const timer = setInterval(() =&gt; {            // bot đi lại ~5 lần/giây
+      seq++;
+      x += Math.random() &lt; 0.5 ? 1 : -1;
+      sentAt.set(seq, Date.now());
+      ws.send(JSON.stringify({ t: "avatar:move", x, y, dir: "r", seq }));
+    }, 200);
+    setTimeout(() =&gt; { clearInterval(timer); ws.close(); }, 30_000);
+  };
+
+  ws.onmessage = (e) =&gt; {
+    const msg = JSON.parse(e.data);
+    // Giả định: gateway ở chế độ test trả { t: "move:ack", seq } cho người gửi
+    if (msg.t === "move:ack" &amp;&amp; sentAt.has(msg.seq)) {
+      moveLatency.add(Date.now() - sentAt.get(msg.seq));
+      sentAt.delete(msg.seq);
+    }
+  };
+
+  ws.onerror = (e) =&gt; check(null, { "không lỗi WebSocket": () =&gt; false });
+}</code></pre></div>
+  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">brew install k6
+k6 run -e WS_URL=wss://staging.xom.example -e TOKEN=... load/ws-bots.js</code></pre></div>
+  <div class="note clay"><b>Điều cần biết</b>Gateway thật của Xóm dùng MessagePack, mà ví dụ này gửi JSON và giả định có thông điệp <code>move:ack</code>. Hai cách thực tế: thêm "chế độ JSON cho test" vào gateway, hoặc encode/decode MessagePack trong script k6. Cả hai là đề xuất, chưa có trong code. Tên thuộc tính <code>onopen/onmessage/send/close</code> lấy từ ví dụ trong tài liệu k6; việc <code>setInterval/setTimeout</code> dùng được trong script k6 và tên các metric WebSocket mặc định (<code>ws_*</code>) <b>cần kiểm tra lại</b> trên phiên bản k6 bạn cài. Chỉ chạy load test vào môi trường staging, đừng bắn vào production hay dịch vụ của người khác.</div>
+
+  <h2 id="cm-log">Log có cấu trúc kèm trace_id</h2>
+  <div class="code"><div class="fname">packages/shared/src/log.ts</div><pre><code class="language-typescript">import { trace } from "@opentelemetry/api";
+
+type Level = "debug" | "info" | "warn" | "error";
+
+export function log(level: Level, msg: string, fields: Record&lt;string, unknown&gt; = {}) {
+  const ctx = trace.getActiveSpan()?.spanContext();
+  console.log(JSON.stringify({
+    time: new Date().toISOString(),
+    level,
+    msg,
+    service: process.env.SERVICE_NAME ?? "unknown",
+    trace_id: ctx?.traceId,   // nối log với trace
+    span_id: ctx?.spanId,
+    ...fields,
+  }));
+}
+
+// log("warn", "đạt trần Xu ngày", { userId: "u42", reason: "focus" });</code></pre></div>
+  <p class="cap">Mỗi log là <b>một dòng JSON</b> để máy lọc được (<code>level=error AND service=worker</code>). Đừng ghi mật khẩu, token, hay nội dung chat. Cách Railway hiển thị và lọc log JSON: cần kiểm tra trong docs Railway.</p>
+
+  <h2 id="cm-otel">OpenTelemetry: nối trace qua Redis Streams</h2>
+  <p class="sub"><b>OpenTelemetry</b> (OTel) là chuẩn mở cho logs, metrics, traces. Điểm mấu chốt để một request đi qua nhiều service vẫn thành <b>một trace</b>: mỗi bước truyền tiếp <code>traceparent</code> (chuỗi chứa trace_id và span_id cha). Qua HTTP, header làm việc này. Qua Redis Streams, ta nhét <code>traceparent</code> vào chính tin nhắn.</p>
+  <div class="code"><div class="fname">packages/shared/src/telemetry.ts</div><pre><code class="language-typescript">import { NodeSDK } from "@opentelemetry/sdk-node";
+import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
+
+// Gọi một lần, trước mọi thứ khác (bun --preload hoặc import đầu tiên)
+export function startTelemetry(serviceName: string) {
+  const sdk = new NodeSDK({
+    serviceName,
+    // Địa chỉ + khoá lấy từ Grafana Cloud, đặt qua biến môi trường chuẩn OTLP:
+    //   OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_EXPORTER_OTLP_HEADERS
+    traceExporter: new OTLPTraceExporter(),
+  });
+  sdk.start();
+  return sdk;
+}</code></pre></div>
+  <div class="code"><div class="fname">apps/api/src/buy-item.ts và apps/worker/src/on-item.ts</div><pre><code class="language-typescript">import { trace, context, propagation, SpanStatusCode } from "@opentelemetry/api";
+
+const tracer = trace.getTracer("xom");
+
+// --- api: tạo span, đính traceparent vào tin gửi lên stream ---
+export async function buyItem(redis: any, userId: string, itemId: string) {
+  return tracer.startActiveSpan("api.buyItem", async (span) =&gt; {
+    try {
+      span.setAttribute("xom.item_id", itemId);
+      // ... transaction Postgres (SELECT ... FOR UPDATE) ...
+      const carrier: Record&lt;string, string&gt; = {};
+      propagation.inject(context.active(), carrier);          // carrier.traceparent = "00-<trace>-<span>-01"
+      await redis.xadd("events:activity", "MAXLEN", "~", 100000, "*",
+        "json", JSON.stringify({ type: "item.bought", userId, itemId }),
+        "traceparent", carrier.traceparent ?? "");
+    } catch (e) {
+      span.recordException(e as Error);
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw e;
+    } finally {
+      span.end();
+    }
+  });
+}
+
+// --- worker: lấy traceparent ra, nối span mới vào cùng trace ---
+export async function onItem(fields: string[]) {
+  const tp = fields[fields.indexOf("traceparent") + 1];
+  const parent = propagation.extract(context.active(), { traceparent: tp });
+  return context.with(parent, () =&gt;
+    tracer.startActiveSpan("worker.onItem", async (span) =&gt; {
+      // ... ghi ledger, publish item:placed ...
+      span.end();
+    }));
+}</code></pre></div>
+  <div class="note clay"><b>Chưa kiểm chứng trên Bun</b>Ví dụ dùng span <b>tạo tay</b> và <code>NodeSDK</code>, tên hàm lấy theo API OpenTelemetry JS mà tôi biết. Tài liệu Sentry cho Bun nói Bun không có "runtime hook" để tự động đo các thư viện (driver DB, framework), nên đừng trông chờ auto-instrumentation chạy y như Node. Cần chạy thử trên Bun 1.x của nhóm trước khi cam kết. Phương án dự phòng: chạy worker bằng Node 22.</div>
+
+  <h2 id="cm-sentry">Sentry: bắt lỗi</h2>
+  <div class="code"><div class="fname">terminal và apps/api/instrument.ts</div><pre><code class="language-bash">bun add @sentry/bun
+# apps/api/instrument.ts: khởi tạo Sentry TRƯỚC mọi module khác
+# chạy: bun --preload ./instrument.ts src/index.ts</code></pre></div>
+  <div class="code"><div class="fname">apps/api/instrument.ts</div><pre><code class="language-typescript">import * as Sentry from "@sentry/bun";
+
+Sentry.init({
+  dsn: process.env.SENTRY_DSN,        // DSN lấy từ project Sentry; không commit vào git
+  environment: process.env.RAILWAY_ENVIRONMENT_NAME ?? "local",
+  tracesSampleRate: 0.1,              // lấy mẫu 10% trace ở production (1.0 chỉ nên dùng khi dev)
+});</code></pre></div>
+  <p class="cap">Mẫu <code>Sentry.init</code>, <code>--preload</code> và lưu ý "dependency spans cần build plugin" lấy từ tài liệu Sentry cho Bun. Phía trình duyệt (apps/web) dùng SDK riêng cho Next.js (<code>@sentry/nextjs</code>), xem tài liệu Sentry. Biến <code>RAILWAY_ENVIRONMENT_NAME</code> cần kiểm tra lại tên chính xác.</p>
+</section>
+
+<!-- ========== TAB 4 ========== -->
+<section class="tab" id="trong-xom" data-title="Trong Xóm">
+  <h2 id="tx-vai-tro">Bản đồ: chạy gì, ở đâu, khi nào</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 800 320" role="img" aria-label="Quy trình: dev chạy bun test cục bộ, đẩy lên GitHub thì CI chạy unit, contract, E2E; deploy staging chạy k6; production gửi logs, metrics, traces, lỗi tới Railway, Grafana Cloud và Sentry, rồi cảnh báo về kênh nhóm">
+      <defs><marker id="ar6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--ink2)"/></marker></defs>
+      <rect x="10" y="20" width="120" height="60" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="70" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Máy dev</text><text x="70" y="64" text-anchor="middle" font-size="11" fill="var(--ink2)">bun test --watch</text>
+      <rect x="170" y="20" width="140" height="60" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="240" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">CI (push/PR)</text><text x="240" y="64" text-anchor="middle" font-size="11" fill="var(--ink2)">unit · contract · E2E</text>
+      <rect x="350" y="20" width="140" height="60" rx="12" fill="var(--sun-soft)" stroke="var(--sun)"/><text x="420" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Staging</text><text x="420" y="64" text-anchor="middle" font-size="11" fill="var(--ink2)">k6 load test</text>
+      <rect x="530" y="20" width="140" height="60" rx="12" fill="var(--clay-soft)" stroke="var(--clay)"/><text x="600" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Production</text><text x="600" y="64" text-anchor="middle" font-size="11" fill="var(--ink2)">người dùng thật</text>
+      <path d="M130 50 H170" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar6)"/><path d="M310 50 H350" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar6)"/><path d="M490 50 H530" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar6)"/>
+      <path d="M600 80 V140" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar6)"/>
+      <rect x="360" y="140" width="130" height="50" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="425" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Railway</text><text x="425" y="178" text-anchor="middle" font-size="10.5" fill="var(--ink2)">logs, CPU/RAM</text>
+      <rect x="520" y="140" width="160" height="50" rx="10" fill="var(--plum-soft)" stroke="var(--plum)"/><text x="600" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Grafana Cloud</text><text x="600" y="178" text-anchor="middle" font-size="10.5" fill="var(--ink2)">metrics, traces (OTLP)</text>
+      <rect x="710" y="140" width="80" height="50" rx="10" fill="var(--clay-soft)" stroke="var(--clay)"/><text x="750" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">Sentry</text><text x="750" y="178" text-anchor="middle" font-size="10.5" fill="var(--ink2)">lỗi</text>
+      <path d="M560 80 L440 140" stroke="var(--ink3)" stroke-dasharray="4 3" marker-end="url(#ar6)"/><path d="M640 80 L720 140" stroke="var(--ink3)" stroke-dasharray="4 3" marker-end="url(#ar6)"/>
+      <path d="M600 190 V240" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar6)"/>
+      <rect x="480" y="240" width="240" height="50" rx="12" fill="var(--sun-soft)" stroke="var(--sun)"/><text x="600" y="262" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Cảnh báo → kênh nhóm</text><text x="600" y="278" text-anchor="middle" font-size="11" fill="var(--ink2)">p95 &gt; 150 ms, lỗi tăng vọt</text>
+      <text x="20" y="130" font-size="12" fill="var(--ink2)">Trước khi ra mắt</text><text x="20" y="150" font-size="11" fill="var(--ink3)">(tìm lỗi sớm, rẻ)</text>
+      <text x="20" y="250" font-size="12" fill="var(--ink2)">Sau khi ra mắt</text><text x="20" y="270" font-size="11" fill="var(--ink3)">(thấy lỗi thật, báo động)</text>
+    </svg>
+    <figcaption>Đây là quy trình đề xuất. Nhóm cần chốt công cụ CI (ví dụ GitHub Actions) và môi trường staging.</figcaption>
+  </figure>
+
+  <h2 id="tx-test">Cái gì được test ở tầng nào</h2>
+  <div class="tblw"><table class="tbl">
+    <thead><tr><th>Thành phần</th><th>Unit (<code>bun test</code>)</th><th>Integration / contract</th><th>E2E / load</th></tr></thead>
+    <tbody>
+      <tr><td><b>Reward engine (worker)</b></td><td>Trần ngày, chống trùng, làm tròn</td><td>Ledger thật với Postgres: <code>idempotency_key</code> unique, <code>FOR UPDATE</code></td><td>Hoàn thành Pomodoro, thấy Xu tăng</td></tr>
+      <tr><td><b>Gateway</b></td><td>Tính ô vùng quan tâm 16×16, nội suy</td><td>Event khớp JSON Schema / AsyncAPI</td><td>k6: 200 bot, p95 &lt; 150 ms</td></tr>
+      <tr><td><b>API (NestJS)</b></td><td>Hàm kiểm tra quyền</td><td>Request thật tới app + DB test, so khớp OpenAPI</td><td>Mua máy chiếu từ giao diện</td></tr>
+      <tr><td><b>Web (Next.js)</b></td><td>Hàm tiện ích, hook</td><td>-</td><td>Playwright: hai context thấy nhau</td></tr>
+      <tr><td><b>Collab (Yjs)</b></td><td>-</td><td>Hai client đồng bộ cùng tài liệu</td><td>Hai trình duyệt cùng vẽ bảng</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="tx-giam-sat">Giám sát trên Railway, Grafana, cảnh báo</h2>
+  <ul class="clean">
+    <li><b>Railway</b>: mỗi service có tab log (stdout/stderr) và tab metrics (CPU, RAM, mạng). Đủ để thấy "service có sống không, có hết RAM không". Việc này miễn phí công cài đặt, nên làm đầu tiên. Chi tiết xem doc Railway.</li>
+    <li><b>Grafana Cloud</b>: nhận traces/metrics qua OTLP, vẽ dashboard (p50/p95/p99 độ trễ vị trí, số người online, độ dài hàng đợi <code>events:activity</code> pending). Gói miễn phí có hạn mức; <b>cần kiểm tra</b> con số hiện hành trên trang giá của Grafana trước khi dựa vào.</li>
+    <li><b>Sentry</b>: gom lỗi trùng thành một "issue", kèm stack trace, release, người dùng bị ảnh hưởng. Dùng cho cả web (trình duyệt) lẫn api/worker.</li>
+    <li><b>Cảnh báo</b>: ít mà chắc. Gợi ý ban đầu: p95 vị trí &gt; 150 ms kéo dài 5 phút; số tin pending của group <code>reward</code> tăng liên tục; tỉ lệ lỗi 5xx vượt ngưỡng; service restart liên tục. Mỗi cảnh báo phải có người nhận và việc cần làm.</li>
+    <li><b>Metric riêng nên đo</b>: độ trễ từ lúc gửi <code>avatar:move</code> tới lúc nhận <code>avatars:delta</code>; số kết nối WebSocket; thời gian tick của gateway (mục tiêu 15 tick/giây nên mỗi tick phải xong trong khoảng 66 ms); độ dài stream.</li>
+  </ul>
+
+  <div class="note clay"><b>Lỗi thường gặp</b>
+    <ul class="clean">
+      <li>Chỉ nhìn trung bình độ trễ: p95 đã đỏ mà dashboard vẫn xanh.</li>
+      <li>Quá nhiều E2E: CI chậm, test chập chờn, cả nhóm bắt đầu bỏ qua test đỏ. Ít E2E nhưng chắc.</li>
+      <li>Test phụ thuộc đồng hồ hoặc thứ tự chạy: lúc xanh lúc đỏ. Truyền thời gian vào hàm, mỗi test tự dựng dữ liệu.</li>
+      <li>Mock quá tay: test xanh nhưng Postgres thật từ chối câu lệnh. Chỗ nào dính DB thì có integration test.</li>
+      <li>Load test từ laptop qua Wi-Fi nhà: đo mạng nhà bạn, không đo Xóm. Chạy từ máy gần staging, nhớ k6 tự nó cũng tốn CPU.</li>
+      <li>Log lộ dữ liệu cá nhân hoặc token. Gắn trace_id thay vì in cả request.</li>
+      <li>Cảnh báo quá nhạy: nhắn cả đêm, nhóm tắt thông báo.</li>
+      <li>Lấy mẫu trace 100% ở production rồi bất ngờ vì chi phí. Đặt tỉ lệ mẫu.</li>
+    </ul>
+  </div>
+
+  <div class="quiz"><div class="q">Trung bình độ trễ là 90 ms, p95 là 400 ms, mục tiêu là p95 &lt; 150 ms. Kết luận đúng?</div>
+    <button>Đạt, vì trung bình thấp hơn 150 ms</button><button data-ok>Chưa đạt: cứ 20 request có khoảng 1 chậm hơn 400 ms</button><button>Chưa đạt, vì p95 phải bằng trung bình</button>
+    <div class="why">Mục tiêu được định nghĩa theo p95 nên chỉ p95 quyết định. Trung bình bị các request nhanh kéo xuống và che mất nhóm chậm.</div></div>
+  <div class="quiz"><div class="q">Bạn muốn kiểm tra payload <code>avatar:move</code> của gateway (TS) luôn hợp lệ với client Python sau này. Dùng loại test nào?</div>
+    <button>E2E bằng Playwright</button><button data-ok>Contract test với JSON Schema / AsyncAPI dùng chung</button><button>k6</button>
+    <div class="why">Hợp đồng ở dạng JSON Schema không phụ thuộc ngôn ngữ; cả hai phía kiểm với cùng một file. Rẻ hơn và chính xác hơn E2E.</div></div>
+  <div class="quiz"><div class="q">Trace cho thấy span <code>postgres.tx</code> dài 480 ms, các span khác bình thường. Bạn nên xem gì trước?</div>
+    <button>Số instance gateway</button><button data-ok>Truy vấn/khoá trong giao dịch (ví dụ SELECT ... FOR UPDATE bị giữ lâu), rồi log cùng trace_id</button><button>Kích thước ảnh trên R2</button>
+    <div class="why">Waterfall chỉ ra "chậm ở đâu". Từ trace_id mở log đúng request đó để biết câu SQL hay khoá nào chậm.</div></div>
+</section>
+
+<!-- ========== TAB 5 ========== -->
+<section class="tab" id="hoc-tiep" data-title="Học tiếp">
+  <h2 id="ht-lo-trinh">Lộ trình tự học</h2>
+  <div class="steps">
+    <div class="step"><div><b>Unit test với bun test (1 giờ)</b>Chép <code>reward.ts</code> và <code>reward.test.ts</code> ở tab Code mẫu, chạy <code>bun test --watch</code>, cố tình làm một test fail rồi sửa.</div></div>
+    <div class="step"><div><b>Playwright (2 giờ)</b>Tự viết test mở trang bất kỳ với hai context; học <code>getByRole</code>, <code>getByTestId</code>, <code>expect(...).toBeVisible()</code>.</div></div>
+    <div class="step"><div><b>k6 với HTTP trước, WebSocket sau (2 giờ)</b>Bắn 10 VU vào một API, xem p95; thêm threshold để test đỏ khi vượt ngưỡng.</div></div>
+    <div class="step"><div><b>Log JSON và trace_id (1 giờ)</b>Thêm hàm <code>log</code>, gắn mã request vào mọi dòng.</div></div>
+    <div class="step"><div><b>Sentry và OpenTelemetry (nửa ngày)</b>Gây một lỗi cố ý, thấy nó hiện trên Sentry; sau đó thử xuất một trace sang Grafana Cloud.</div></div>
+  </div>
+
+  <h2 id="ht-bai-tap">Bài tập nhỏ</h2>
+  <div class="grid g3">
+    <div class="card"><h3>1. Thêm luật vào reward engine</h3><p>Viết test trước: tối đa 3 lần "tụ họp" tính thưởng mỗi ngày. Rồi sửa code cho test xanh.</p><p class="cap">Gợi ý: đếm số event theo <code>capKey</code>, hoặc tạo thêm loại trần "số lần".</p></div>
+    <div class="card"><h3>2. Phân vị bằng tay</h3><p>Sinh 1000 số ngẫu nhiên bằng Bun, sắp xếp, lấy phần tử thứ 950 làm p95. Đối chiếu với demo ở tab 2.</p><p class="cap">Gợi ý: <code>sorted[Math.ceil(0.95 * n) - 1]</code>.</p></div>
+    <div class="card"><h3>3. Cảnh báo trên giấy</h3><p>Viết ra 3 cảnh báo cho Xóm: điều kiện, ngưỡng, ai nhận, nhận xong làm gì.</p><p class="cap">Gợi ý: cảnh báo không có hành động đi kèm thì không nên tồn tại.</p></div>
+  </div>
+
+  <h2 id="ht-nguon">Tài liệu chính thức</h2>
+  <ul class="clean">
+    <li><a href="https://bun.com/docs/test">Bun: test runner</a> · <a href="https://bun.com/docs/test/mocks">mocks</a> · <a href="https://bun.com/docs/test/discovery">discovery</a></li>
+    <li><a href="https://playwright.dev/docs/intro">Playwright: bắt đầu</a> · <a href="https://playwright.dev/docs/browser-contexts">Browser contexts</a></li>
+    <li><a href="https://grafana.com/docs/k6/latest/">k6</a> · <a href="https://grafana.com/docs/k6/latest/javascript-api/k6-websockets/">k6/websockets</a> · <a href="https://grafana.com/docs/k6/latest/using-k6/thresholds/">Thresholds</a></li>
+    <li><a href="https://opentelemetry.io/docs/languages/js/">OpenTelemetry JS</a></li>
+    <li><a href="https://docs.sentry.io/platforms/javascript/guides/bun/">Sentry cho Bun</a></li>
+    <li><a href="https://grafana.com/docs/grafana-cloud/">Grafana Cloud</a></li>
+    <li><a href="https://docs.railway.com/">Railway docs</a> (tìm mục Observability / Logs)</li>
+    <li><a href="https://zod.dev/json-schema">zod: JSON Schema</a></li>
+  </ul>
+  <div class="note sky"><b>Nguồn đã dùng khi viết</b>Tài liệu Bun (discovery, mocks), Playwright (browser contexts), k6 (k6/websockets, thresholds), Sentry (Bun), BullMQ chỉ liên quan tab Redis. Các mẫu OpenTelemetry, Playwright config, ajv/zod và k6 <code>ramping-vus</code> viết theo hiểu biết sẵn có, <b>chưa chạy thử</b>. Các số trong demo (tháp test, phân vị, waterfall, k6) đều là giả lập để minh hoạ.</div>
+</section>
+
+</main>
+<script src="assets/stack.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const NS = 'http://www.w3.org/2000/svg';
+  const esc = (s) => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const logTo = (el, html, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; el.append(d); el.scrollTop = el.scrollHeight; };
+
+  /* ---------- Tháp test ---------- */
+  (() => {
+    const T = {
+      unit: { name: 'Unit test', tool: 'bun test', ex: 'Hàm tính thưởng Xu: chạm trần ngày thì cắt, cùng eventId thì bỏ qua.', time: 'Mili giây mỗi test', num: 'Rất nhiều', cost: 1, rel: 5, catches: 'Lỗi logic trong một hàm.', miss: 'Lỗi khi ghép các mảnh với nhau, lỗi mạng, lỗi giao diện.' },
+      int: { name: 'Integration / Contract', tool: 'bun test + Postgres test, ajv, JSON Schema', ex: 'API ghi ledger vào Postgres thật; event avatar:move khớp schema dùng chung với service Go/Python.', time: 'Vài chục mili giây đến vài giây', num: 'Vừa phải', cost: 3, rel: 4, catches: 'Lệch hợp đồng giữa các bên, SQL sai, ràng buộc DB.', miss: 'Hành trình đầy đủ trên trình duyệt thật.' },
+      e2e: { name: 'E2E (Playwright)', tool: 'Playwright, 2 browser context', ex: 'Hai trình duyệt vào cùng space, mỗi bên thấy avatar của bên kia; mua máy chiếu thì máy chiếu hiện trong phòng.', time: 'Vài giây đến vài chục giây mỗi test', num: 'Ít, chỉ hành trình sống còn', cost: 5, rel: 2, catches: 'Lỗi tích hợp toàn hệ thống, lỗi giao diện.', miss: 'Chỉ cho biết "hỏng", thường không chỉ ra hỏng ở đâu.' }
+    };
+    const dots = (n) => '<span class="dots">' + '●'.repeat(n) + '<i>' + '●'.repeat(5 - n) + '</i></span>';
+    function show(k) {
+      const t = T[k];
+      document.querySelectorAll('.pyr button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === k));
+      $('#py-out').innerHTML = `<div class="card"><h3>${esc(t.name)}</h3>
+        <p><b>Ví dụ trong Xóm:</b> ${esc(t.ex)}</p>
+        <div class="tblw" style="box-shadow:none;margin:8px 0"><table class="tbl"><tbody>
+        <tr><th>Công cụ</th><td>${esc(t.tool)}</td></tr>
+        <tr><th>Thời gian chạy</th><td>${esc(t.time)}</td></tr>
+        <tr><th>Nên viết</th><td>${esc(t.num)}</td></tr>
+        <tr><th>Chi phí duy trì</th><td>${dots(t.cost)}</td></tr>
+        <tr><th>Độ tin cậy (ít chập chờn)</th><td>${dots(t.rel)}</td></tr>
+        <tr><th>Bắt được</th><td>${esc(t.catches)}</td></tr>
+        <tr><th>Bỏ sót</th><td>${esc(t.miss)}</td></tr></tbody></table></div></div>`;
+    }
+    document.querySelectorAll('.pyr button').forEach(b => b.onclick = () => show(b.dataset.t));
+    show('unit');
+  })();
+
+  /* ---------- Phân vị ---------- */
+  (() => {
+    const W = 800, H = 250, PADL = 8, PADB = 22, XMAX = 800, BIN = 10, N = 3000, THR = 150;
+    const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const ctl = { m: $('#pc-m'), s: $('#pc-s'), p: $('#pc-p'), x: $('#pc-x') };
+    function gen() {
+      const rnd = mulberry(20261017);
+      const med = +ctl.m.value, sig = +ctl.s.value / 100, slowP = +ctl.p.value / 100, extra = +ctl.x.value;
+      const out = new Array(N);
+      for (let i = 0; i < N; i++) {
+        const u1 = Math.max(rnd(), 1e-9), u2 = rnd();
+        const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        let v = med * Math.exp(sig * z);
+        if (rnd() < slowP) v += extra * (0.5 + rnd());
+        out[i] = v;
+      }
+      return out;
+    }
+    const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)];
+    function draw() {
+      $('#pc-mv').textContent = ctl.m.value; $('#pc-sv').textContent = (ctl.s.value / 100).toFixed(2);
+      $('#pc-pv').textContent = ctl.p.value; $('#pc-xv').textContent = ctl.x.value;
+      const data = gen(), sorted = data.slice().sort((a, b) => a - b);
+      const mean = data.reduce((a, b) => a + b, 0) / N;
+      const st = { mean, p50: pct(sorted, .5), p95: pct(sorted, .95), p99: pct(sorted, .99) };
+      const nb = XMAX / BIN, bins = new Array(nb).fill(0);
+      data.forEach(v => { bins[Math.min(nb - 1, Math.floor(v / BIN))]++; });
+      const mx = Math.sqrt(Math.max(...bins));
+      const bw = (W - PADL * 2) / nb, X = (v) => PADL + Math.min(v, XMAX) / XMAX * (W - PADL * 2), plotH = H - PADB;
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Histogram độ trễ với các đường mean, p50, p95, p99 và ngưỡng 150 ms">`;
+      bins.forEach((c, i) => {
+        const h = Math.sqrt(c) / mx * (plotH - 26);
+        s += `<rect x="${PADL + i * bw + .5}" y="${plotH - h}" width="${Math.max(1, bw - 1)}" height="${h}" fill="${i * BIN >= THR ? 'var(--sun)' : 'var(--sky)'}" opacity=".8"/>`;
+      });
+      s += `<line x1="${PADL}" y1="${plotH}" x2="${W - PADL}" y2="${plotH}" stroke="var(--line2)"/>`;
+      for (let v = 0; v <= XMAX; v += 100) s += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--ink3)">${v}${v === XMAX ? '+ ms' : ''}</text>`;
+      s += `<line x1="${X(THR)}" y1="4" x2="${X(THR)}" y2="${plotH}" stroke="var(--clay)" stroke-width="2" stroke-dasharray="6 4"/><text x="${X(THR) + 4}" y="14" font-size="11" fill="var(--clay)">ngưỡng 150</text>`;
+      const marks = [['mean', st.mean, 'var(--leaf)', 28], ['p50', st.p50, 'var(--ink)', 42], ['p95', st.p95, 'var(--plum)', 56], ['p99', st.p99, 'var(--ink2)', 70]];
+      marks.forEach(([n, v, c, y]) => {
+        const x = X(v), anchor = x > W - 90 ? 'end' : 'start', tx = anchor === 'end' ? x - 4 : x + 4;
+        s += `<line x1="${x}" y1="${y - 10}" x2="${x}" y2="${plotH}" stroke="${c}" stroke-width="2"/><text x="${tx}" y="${y}" text-anchor="${anchor}" font-size="11.5" font-weight="700" fill="${c}">${n} ${Math.round(v)} ms</text>`;
+      });
+      s += '</svg>';
+      $('#pc-chart').innerHTML = s;
+      $('#pc-kpi').innerHTML = `<div>mean<b>${Math.round(st.mean)} ms</b></div><div>p50<b>${Math.round(st.p50)} ms</b></div><div>p95<b>${Math.round(st.p95)} ms</b></div><div>p99<b>${Math.round(st.p99)} ms</b></div>`;
+      const okMean = st.mean < THR, okP95 = st.p95 < THR;
+      const v = $('#pc-verdict');
+      v.className = 'verdict ' + (okP95 ? 'v-ok' : 'v-bad');
+      v.textContent = okP95 ? `Đạt: p95 = ${Math.round(st.p95)} ms, dưới ngưỡng 150 ms.`
+        : (okMean ? `Trung bình ${Math.round(st.mean)} ms nhìn rất đẹp, nhưng p95 = ${Math.round(st.p95)} ms vượt ngưỡng 150 ms: threshold p(95)<150 sẽ đỏ.` : `Trượt: cả trung bình lẫn p95 (${Math.round(st.p95)} ms) đều vượt ngưỡng.`);
+    }
+    Object.values(ctl).forEach(c => c.oninput = draw);
+    $('#pc-reset').onclick = () => { ctl.m.value = 60; ctl.s.value = 30; ctl.p.value = 8; ctl.x.value = 400; draw(); };
+    draw();
+  })();
+
+  /* ---------- Trace waterfall ---------- */
+  (() => {
+    const TID = '4bf92f3577b34da6a3ce929d0e0e4736';
+    const view = $('#tr-view'), det = $('#tr-detail');
+    let selected = 0, spans = [];
+    function build() {
+      const slowPg = $('#tr-pg').checked, slowWk = $('#tr-wk').checked;
+      const pg = slowPg ? 480 : 38, lag = slowWk ? 320 : 12;
+      const apiStart = 6, pgStart = 12, pgEnd = pgStart + pg, xadd = pgEnd + 1, apiEnd = xadd + 5, webEnd = apiEnd + 7;
+      const wkStart = xadd + 3 + lag, wkEnd = wkStart + 26, gwStart = wkEnd + 2, gwEnd = gwStart + 9;
+      spans = [
+        { n: 'web  POST /buy', d: 0, c: 'c-web', s: 0, e: webEnd, svc: 'web (Next.js)', attr: { 'http.route': '/rooms/{id}/items', 'user.id': 'u42' } },
+        { n: 'api  buyItem', d: 1, c: 'c-api', s: apiStart, e: apiEnd, svc: 'api (NestJS)', attr: { 'xom.item_id': 'projector', 'http.status_code': 200 } },
+        { n: 'pg   tx: lock wallet + ledger', d: 2, c: 'c-pg', s: pgStart, e: pgEnd, svc: 'PostgreSQL', slow: slowPg, attr: { 'db.statement': 'SELECT … FOR UPDATE; INSERT ledger_entries', 'db.system': 'postgresql' } },
+        { n: 'redis XADD events:activity', d: 2, c: 'c-redis', s: xadd, e: xadd + 3, svc: 'Redis', attr: { 'db.operation': 'XADD', 'messaging.destination': 'events:activity' } },
+        { n: 'worker onItem', d: 1, c: 'c-worker', s: wkStart, e: wkEnd, svc: 'worker', slow: slowWk, attr: { 'messaging.operation': 'process', 'queue.wait_ms': lag, link: 'cùng trace qua traceparent trong tin' } },
+        { n: 'gateway push item:placed', d: 2, c: 'c-gw', s: gwStart, e: gwEnd, svc: 'gateway', attr: { 'ws.event': 'item:placed', 'recipients': 12 } }
+      ];
+      return { webEnd, total: gwEnd, wait: webEnd };
+    }
+    function draw() {
+      const m = build(), tot = Math.max(m.total, 120) * 1.04;
+      view.innerHTML = spans.map((sp, i) => {
+        const l = sp.s / tot * 100, w = Math.max(.6, (sp.e - sp.s) / tot * 100);
+        return `<div class="tr-row${i === selected ? ' sel' : ''}" role="listitem" tabindex="0" data-i="${i}">
+          <div class="tr-lbl" style="padding-left:${sp.d * 12}px" title="${esc(sp.n)}">${esc(sp.n)}</div>
+          <div class="tr-track"><div class="tr-bar ${sp.slow ? 'tr-slow' : sp.c}" style="left:${l}%;width:${w}%"></div></div>
+          <div class="tr-ms">${Math.round(sp.e - sp.s)} ms</div></div>`;
+      }).join('');
+      view.querySelectorAll('.tr-row').forEach(r => { r.onclick = () => { selected = +r.dataset.i; draw(); }; r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); r.click(); } }; });
+      $('#tr-kpi').innerHTML = `<div>Người dùng đợi<b>${Math.round(m.wait)} ms</b></div><div>Đồ hiện trong phòng sau<b>${Math.round(m.total)} ms</b></div><div>Số span<b>${spans.length}</b></div>`;
+      const sp = spans[selected];
+      det.innerHTML = `<div class="dim">trace_id=${TID}</div><div>span: <b>${esc(sp.n)}</b> · service: ${esc(sp.svc)}</div><div>bắt đầu +${Math.round(sp.s)} ms · dài ${Math.round(sp.e - sp.s)} ms${sp.slow ? ' <span class="err">← bất thường</span>' : ''}</div>` +
+        Object.entries(sp.attr).map(([k, v]) => `<div class="dim">  ${esc(k)} = ${esc(v)}</div>`).join('');
+    }
+    $('#tr-pg').onchange = draw; $('#tr-wk').onchange = draw;
+    draw();
+  })();
+
+  /* ---------- k6 mô phỏng ---------- */
+  (() => {
+    const W = 800, H = 240, T = 60, YMAX = 500, THR = 150;
+    const chart = $('#k-chart'), log = $('#k-log'), btn = $('#k-run');
+    let timer = null;
+    const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    function p95Model(vu, cap, rnd) {
+      const over = Math.max(0, vu - cap);
+      return (50 + vu * 0.2 + over * over * 0.04) * (0.94 + rnd() * 0.12);
+    }
+    function render(pts, failAt) {
+      const X = (t) => 40 + t / T * (W - 60), Y = (v) => H - 24 - Math.min(v, YMAX) / YMAX * (H - 40);
+      let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ p95 theo thời gian và ngưỡng 150 ms trong mô phỏng k6">`;
+      [0, 150, 300, 500].forEach(v => { s += `<line x1="40" x2="${W - 20}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="34" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--ink3)">${v}</text>`; });
+      [0, 20, 40, 60].forEach(t => { s += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--ink3)">${t}s</text>`; });
+      s += `<line x1="40" x2="${W - 20}" y1="${Y(THR)}" y2="${Y(THR)}" stroke="var(--clay)" stroke-width="2" stroke-dasharray="6 4"/><text x="${W - 22}" y="${Y(THR) - 5}" text-anchor="end" font-size="11" fill="var(--clay)">p(95)&lt;150</text>`;
+      s += `<polyline fill="none" stroke="var(--sky)" stroke-width="2" stroke-dasharray="2 3" points="${[0, T].map(t => X(t) + ',' + (H - 24 - (t / T * 200) / 200 * 40)).join(' ')}"/>`;
+      if (pts.length) s += `<polyline fill="none" stroke="var(--ink)" stroke-width="2.5" points="${pts.map(p => X(p.t) + ',' + Y(p.v)).join(' ')}"/>`;
+      if (failAt != null) { const p = pts.find(q => q.t === failAt); if (p) s += `<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="5" fill="var(--clay)"/>`; }
+      s += '</svg>';
+      chart.innerHTML = s;
+    }
+    function reset() { clearInterval(timer); timer = null; btn.disabled = false; log.innerHTML = ''; $('#k-t').textContent = '0 s'; $('#k-vu').textContent = '0'; $('#k-p95').textContent = '-'; render([], null); }
+    btn.onclick = () => {
+      reset();
+      const cap = +$('#k-gw').value, abort = $('#k-abort').checked, rnd = mulberry(7);
+      btn.disabled = true;
+      logTo(log, '<span class="dim">k6 run load/ws-bots.js  (executor: ramping-vus, 0 → 200 VU trong 60 s)</span>');
+      const pts = []; let t = 0, firstFail = null, aborted = false;
+      const stepMs = reduce ? 0 : 90;
+      const step = () => {
+        t++;
+        const vu = Math.round(200 * t / T), v = p95Model(vu, cap, rnd);
+        pts.push({ t, v });
+        $('#k-t').textContent = t + ' s'; $('#k-vu').textContent = vu; $('#k-p95').textContent = Math.round(v) + ' ms';
+        let fail = null;
+        if (v >= THR && firstFail == null && t > 5) { firstFail = t; fail = t; logTo(log, `${t}s: VU=${vu}, p95=${Math.round(v)} ms vượt ngưỡng 150 ms → threshold bị vi phạm`, 'err'); }
+        else if (t % 10 === 0) logTo(log, `${t}s: VU=${vu}, p95=${Math.round(v)} ms`, v < THR ? 'ok' : 'err');
+        render(pts, firstFail);
+        if (firstFail != null && abort) { aborted = true; logTo(log, 'abortOnFail=true → k6 dừng test ngay', 'err'); finish(); return; }
+        if (t >= T) finish();
+      };
+      const finish = () => {
+        clearInterval(timer); timer = null; btn.disabled = false;
+        const worst = Math.max(...pts.map(p => p.v));
+        const pass = firstFail == null;
+        logTo(log, `\n${pass ? '✓' : '✗'} move_latency ... p(95)&lt;150   (cao nhất trong mô phỏng: ${Math.round(worst)} ms)`, pass ? 'ok' : 'err');
+        logTo(log, pass ? 'thresholds: đạt, k6 thoát với mã 0' : `thresholds: ${aborted ? 'bị huỷ sớm' : 'trượt'}, k6 thoát với mã khác 0 → CI báo đỏ`, pass ? 'ok' : 'err');
+        if (!pass) logTo(log, 'Gợi ý: thêm instance gateway, hoặc xem trace/metric của tick để biết vì sao chậm.', 'dim');
+      };
+      if (stepMs === 0) { while (t < T && btn.disabled) step(); }
+      else timer = setInterval(step, stepMs);
+    };
+    $('#k-gw').onchange = reset; $('#k-abort').onchange = reset;
+    render([], null);
+  })();
+})();
+</script>
+</body>
+</html>

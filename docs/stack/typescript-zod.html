@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TypeScript + zod · Xóm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/stack.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/dockerfile.min.js"></script>
+<style>
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;padding:6px 12px;font-size:13px;font-weight:600;color:var(--ink2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--clay);outline-offset:-2px}
+.stage-code{background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:13px/1.7 "JetBrains Mono",monospace;overflow:auto;white-space:pre;margin:0 0 10px}
+.stage-code .ty{font-style:normal;background:var(--sky-soft);color:var(--sky);border-radius:4px;padding:0 2px}
+.stage-code .zd{background:var(--leaf-soft);border-radius:4px;padding:0 2px}
+.stage-code .gone{opacity:.0;transition:opacity .4s}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:6px 0 10px}
+.legend .ty{background:var(--sky-soft);color:var(--sky);border-radius:4px;padding:0 6px;font-weight:600}
+.legend .zd{background:var(--leaf-soft);border-radius:4px;padding:0 6px;font-weight:600}
+.issues{width:100%;border-collapse:collapse;font-size:13.5px}
+.issues th,.issues td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.issues th{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.issues td:first-child{font:600 12.5px "JetBrains Mono",monospace;color:var(--clay);overflow-wrap:anywhere}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:700;font-size:12.5px}
+.badge.ok{background:var(--leaf-soft);color:var(--leaf)}
+.badge.no{background:var(--clay-soft);color:var(--clay)}
+.badge.wait{background:var(--sun-soft);color:var(--ink2)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.snip{background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0}
+.snip button.ln{all:unset;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr);width:100%;box-sizing:border-box;font:13px/1.7 "JetBrains Mono",monospace}
+.snip button.ln:hover{background:var(--bg2)}
+.snip button.ln:focus-visible{outline:2px solid var(--clay);outline-offset:-2px}
+.snip .no{color:var(--ink3);text-align:right;padding-right:10px;user-select:none}
+.snip .tx{white-space:pre;overflow-x:auto;padding-right:10px}
+.snip button.ln.pick{background:var(--sun-soft)}
+.snip button.ln.bug{background:var(--clay-soft)}
+.snip button.ln.good{background:var(--leaf-soft)}
+.snip.done button.ln{cursor:default}
+.hunt-fb{display:none;margin:8px 0 0;font-size:14px}
+.hunt-fb.on{display:block}
+.hunt-fb code.err{display:block;margin-top:6px;white-space:pre-wrap}
+.fine{font-size:13px}
+</style>
+</head>
+<body data-doc="typescript-zod">
+<main>
+
+<!-- ========== TAB 1 ========== -->
+<section class="tab" id="tong-quan" data-title="Tổng quan">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Học stack · TypeScript + zod</div>
+      <h1>TypeScript bắt lỗi lúc viết code, zod bắt lỗi lúc dữ liệu thật đến</h1>
+      <p class="lead">TypeScript thêm <b>kiểu dữ liệu</b> vào JavaScript để máy báo lỗi trước khi bạn chạy. Nhưng kiểu chỉ tồn tại lúc viết code. Dữ liệu đến từ mạng thì cần <b>zod</b> kiểm tra lại lúc chạy. Hai công cụ này đi cặp với nhau trong Xóm.</p>
+      <div class="chips"><span class="pill p-sky">Dùng ở: mọi apps/*, packages/*</span><span class="pill p-leaf">packages/shared: schema zod</span><span class="pill">Mức: cơ bản</span></div>
+    </div>
+    <figure class="fig" style="margin:0"><svg viewBox="0 0 520 320" role="img" aria-label="Hai giai đoạn: lúc viết code TypeScript kiểm tra kiểu, lúc chạy kiểu biến mất và zod kiểm tra dữ liệu từ mạng">
+      <defs><marker id="ar1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
+      <rect x="14" y="14" width="492" height="132" rx="14" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
+      <text x="30" y="40" font-size="14" font-weight="800" fill="var(--ink)">Lúc viết code (máy bạn, CI)</text>
+      <rect x="30" y="54" width="130" height="72" rx="10" fill="var(--card)" stroke="var(--line2)"/>
+      <text x="95" y="78" text-anchor="middle" font-size="12.5" font-family="JetBrains Mono, monospace" fill="var(--ink)">x: number</text>
+      <text x="95" y="98" text-anchor="middle" font-size="12.5" font-family="JetBrains Mono, monospace" fill="var(--ink)">dir: Dir</text>
+      <text x="95" y="116" text-anchor="middle" font-size="11" fill="var(--ink3)">code có kiểu</text>
+      <path d="M164 90H200" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar1)"/>
+      <rect x="204" y="54" width="130" height="72" rx="10" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/>
+      <text x="269" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">tsc</text>
+      <text x="269" y="104" text-anchor="middle" font-size="11.5" fill="var(--ink2)">báo lỗi kiểu sai</text>
+      <path d="M338 90H374" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar1)"/>
+      <rect x="378" y="54" width="112" height="72" rx="10" fill="var(--card)" stroke="var(--line2)" stroke-dasharray="5 4"/>
+      <text x="434" y="84" text-anchor="middle" font-size="12.5" fill="var(--ink2)">JS thuần</text>
+      <text x="434" y="104" text-anchor="middle" font-size="11.5" fill="var(--clay)">kiểu đã mất</text>
+      <rect x="14" y="170" width="492" height="136" rx="14" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/>
+      <text x="30" y="196" font-size="14" font-weight="800" fill="var(--ink)">Lúc chạy (server nhận dữ liệu thật)</text>
+      <rect x="30" y="210" width="130" height="80" rx="10" fill="var(--card)" stroke="var(--line2)"/>
+      <text x="95" y="236" text-anchor="middle" font-size="12" font-family="JetBrains Mono, monospace" fill="var(--ink)">{"x":"abc"}</text>
+      <text x="95" y="258" text-anchor="middle" font-size="11" fill="var(--ink3)">từ mạng, ai gửi</text>
+      <text x="95" y="274" text-anchor="middle" font-size="11" fill="var(--ink3)">cũng được</text>
+      <path d="M164 250H200" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar1)"/>
+      <rect x="204" y="210" width="130" height="80" rx="10" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/>
+      <text x="269" y="244" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">zod</text>
+      <text x="269" y="266" text-anchor="middle" font-size="11.5" fill="var(--ink2)">safeParse(data)</text>
+      <path d="M338 250H374" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar1)"/>
+      <rect x="378" y="210" width="112" height="80" rx="10" fill="var(--card)" stroke="var(--line2)"/>
+      <text x="434" y="240" text-anchor="middle" font-size="12" fill="var(--ink)">đúng: dùng</text>
+      <text x="434" y="262" text-anchor="middle" font-size="12" fill="var(--clay)">sai: từ chối</text>
+    </svg><figcaption>Hai lớp bảo vệ ở hai thời điểm khác nhau. Thiếu một lớp là có lỗ hổng.</figcaption></figure>
+  </div>
+
+  <h2 id="tq-van-de">Vấn đề nó giải quyết</h2>
+  <p class="sub">JavaScript không bắt bạn khai báo một biến chứa gì. Hôm nay <code>player.x</code> là số, mai ai đó gán chuỗi, và lỗi chỉ lộ ra khi người dùng đang chơi. Trong nhóm 5 người, bạn viết hàm <code>movePlayer</code>, bạn cùng nhóm gọi nó. Nếu không có kiểu, cách duy nhất biết hàm nhận gì là đọc code của nó.</p>
+  <p class="sub">TypeScript (TS) cho phép ghi rõ "hàm này nhận <code>{x: number, y: number}</code>". Trình soạn thảo gợi ý tên trường, và khi bạn truyền sai, nó gạch đỏ ngay. Với 5 người cùng sửa một codebase, kiểu hoạt động như hợp đồng: sửa một chỗ, mọi nơi dùng sai sẽ báo lỗi.</p>
+  <div class="analogy"><div class="big">🛃</div><div><b>Ví von: nhãn hộp và hải quan</b>Kiểu của TypeScript giống nhãn dán trên các thùng hàng trong kho: "thùng này chứa số". Nhãn giúp thủ kho xếp đúng chỗ. Nhưng khi hàng đến cửa khẩu từ nước ngoài (dữ liệu mạng), nhãn của người gửi không đáng tin. Cần hải quan mở thùng ra kiểm: đó là zod. Một khi hàng đã qua hải quan, bên trong kho bạn lại yên tâm tin vào nhãn.</div></div>
+
+  <figure class="fig"><svg viewBox="0 0 800 220" role="img" aria-label="Ranh giới tin cậy: dữ liệu từ mạng đi qua zod, sau đó code bên trong dùng kiểu TypeScript">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
+    <rect x="20" y="30" width="190" height="150" rx="14" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/>
+    <text x="115" y="60" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">Bên ngoài</text>
+    <text x="115" y="88" text-anchor="middle" font-size="12.5" fill="var(--ink2)">trình duyệt người chơi</text>
+    <text x="115" y="108" text-anchor="middle" font-size="12.5" fill="var(--ink2)">kẻ gửi gói tin giả</text>
+    <text x="115" y="128" text-anchor="middle" font-size="12.5" fill="var(--ink2)">service viết bằng ngôn ngữ khác</text>
+    <text x="115" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="var(--clay)">không tin được</text>
+    <path d="M214 105H290" stroke="var(--ink2)" stroke-width="2.5" marker-end="url(#ar2)"/>
+    <rect x="294" y="55" width="210" height="100" rx="14" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="3"/>
+    <text x="399" y="90" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">zod</text>
+    <text x="399" y="112" text-anchor="middle" font-size="12.5" fill="var(--ink2)">kiểm tra hình dạng và giá trị</text>
+    <text x="399" y="132" text-anchor="middle" font-size="12.5" font-family="JetBrains Mono, monospace" fill="var(--ink)">schema.safeParse(data)</text>
+    <path d="M508 105H584" stroke="var(--ink2)" stroke-width="2.5" marker-end="url(#ar2)"/>
+    <rect x="588" y="30" width="192" height="150" rx="14" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
+    <text x="684" y="60" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">Bên trong</text>
+    <text x="684" y="88" text-anchor="middle" font-size="12.5" fill="var(--ink2)">gateway, api, worker</text>
+    <text x="684" y="108" text-anchor="middle" font-size="12.5" fill="var(--ink2)">dữ liệu có kiểu rõ ràng</text>
+    <text x="684" y="128" text-anchor="middle" font-size="12.5" fill="var(--ink2)">TypeScript lo phần còn lại</text>
+    <text x="684" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sky)">tin được</text>
+  </svg><figcaption>Quy tắc đơn giản: mọi thứ đi vào từ mạng phải qua zod một lần, ngay ở cửa.</figcaption></figure>
+
+  <h2 id="tq-khai-niem">Khái niệm chính</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Kiểu (type)</h3><p>Mô tả "giá trị này trông thế nào": <code>number</code>, <code>string</code>, <code>{ x: number }</code>. Chỉ dành cho máy và người đọc, <b>biến mất</b> khi chạy.</p></div>
+    <div class="card"><h3>Discriminated union</h3><p>Nhiều hình dạng khác nhau, phân biệt bằng một trường chung (thường là <code>type</code>). Hợp với event: <code>avatar:move</code> khác <code>chat:send</code>.</p></div>
+    <div class="card"><h3>strict</h3><p>Chế độ nghiêm ngặt của tsc. Bật nó, TS mới bắt lỗi <code>undefined</code>, <code>null</code>, <code>any</code> ngầm. Luôn bật.</p></div>
+    <div class="card"><h3>Schema zod</h3><p>Một đoạn code mô tả dữ liệu hợp lệ <b>và</b> kiểm tra được lúc chạy: <code>z.object({ x: z.number() })</code>.</p></div>
+    <div class="card"><h3>z.infer</h3><p>Rút ra kiểu TypeScript từ schema. Viết một lần, có cả kiểm tra lúc chạy lẫn kiểu lúc viết code, không bao giờ lệch nhau.</p></div>
+    <div class="card"><h3>parse / safeParse</h3><p><code>parse</code> ném lỗi nếu sai. <code>safeParse</code> trả về <code>{ success, data | error }</code> để bạn tự xử lý. Với dữ liệu mạng, thường dùng <code>safeParse</code>.</p></div>
+  </div>
+</section>
+
+<!-- ========== TAB 2 ========== -->
+<section class="tab" id="hoat-dong" data-title="Cách hoạt động">
+  <h2 id="hd-kieu-xoa">Kiểu đi đâu mất lúc chạy?</h2>
+  <p class="sub">TypeScript không chạy được trong trình duyệt hay trên server. Nó phải được chuyển thành JavaScript trước, hoặc runtime như Bun gỡ kiểu giúp. Trong quá trình đó mọi chú thích kiểu bị xoá. Zod là code JavaScript bình thường nên còn nguyên. Bấm qua bốn giai đoạn để thấy.</p>
+  <div class="demo">
+    <div class="demo-h"><b>Từ lúc viết đến lúc chạy</b><span class="pill">chạy ngay trong trang</span></div>
+    <div class="demo-b">
+      <div class="ctrls">
+        <span class="seg" role="group" aria-label="Chọn giai đoạn" id="st-seg">
+          <button type="button" data-s="0" aria-pressed="true">1 · Viết code</button>
+          <button type="button" data-s="1" aria-pressed="false">2 · Kiểm tra kiểu</button>
+          <button type="button" data-s="2" aria-pressed="false">3 · Gỡ kiểu</button>
+          <button type="button" data-s="3" aria-pressed="false">4 · Chạy</button>
+        </span>
+        <button class="btn pri" id="st-next">Giai đoạn tiếp</button>
+      </div>
+      <div class="legend"><span><span class="ty">kiểu TS</span> bị xoá khi chạy</span><span><span class="zd">zod</span> còn nguyên</span></div>
+      <pre class="stage-code" id="st-code" aria-label="Code ở giai đoạn hiện tại"></pre>
+      <div id="st-extra"></div>
+      <div class="log" id="st-log"></div>
+    </div>
+  </div>
+
+  <h2 id="hd-kiem-tra">Zod kiểm tra từng lớp</h2>
+  <p class="sub">Zod đi từ ngoài vào trong. Mỗi lớp có thể thất bại, và lỗi ghi rõ <b>đường dẫn</b> (<code>path</code>) đến trường sai.</p>
+  <figure class="fig"><svg viewBox="0 0 800 270" role="img" aria-label="Zod kiểm tra: discriminator chọn nhánh schema, rồi từng trường kiểm tra kiểu, rồi các ràng buộc như min và refine, cuối cùng ra dữ liệu sạch hoặc danh sách lỗi">
+    <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <rect x="10" y="80" width="130" height="90" rx="12" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/>
+      <text x="75" y="110" font-weight="700" fill="var(--ink)">Dữ liệu vào</text><text x="75" y="132" font-size="11.5" font-family="JetBrains Mono, monospace" fill="var(--ink2)">unknown</text><text x="75" y="150" font-size="11" fill="var(--ink3)">JSON.parse xong</text>
+      <rect x="180" y="80" width="140" height="90" rx="12" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
+      <text x="250" y="108" font-weight="700" fill="var(--ink)">1. Chọn nhánh</text><text x="250" y="130" font-size="11.5" fill="var(--ink2)">đọc trường "type"</text><text x="250" y="148" font-size="11.5" fill="var(--ink2)">avatar:move? chat:send?</text>
+      <rect x="360" y="80" width="140" height="90" rx="12" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/>
+      <text x="430" y="108" font-weight="700" fill="var(--ink)">2. Từng trường</text><text x="430" y="130" font-size="11.5" fill="var(--ink2)">đúng kiểu chưa?</text><text x="430" y="148" font-size="11.5" fill="var(--ink2)">number, string, enum</text>
+      <rect x="540" y="80" width="130" height="90" rx="12" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/>
+      <text x="605" y="108" font-weight="700" fill="var(--ink)">3. Ràng buộc</text><text x="605" y="130" font-size="11.5" fill="var(--ink2)">min, max, int</text><text x="605" y="148" font-size="11.5" fill="var(--ink2)">refine (tự viết)</text>
+      <rect x="700" y="20" width="90" height="70" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/><text x="745" y="50" font-weight="700" fill="var(--ink)">Dữ liệu</text><text x="745" y="70" font-size="11.5" fill="var(--ink2)">sạch, có kiểu</text>
+      <rect x="700" y="160" width="90" height="70" rx="12" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="745" y="190" font-weight="700" fill="var(--ink)">Lỗi</text><text x="745" y="210" font-size="11.5" fill="var(--ink2)">kèm path</text>
+    </g>
+    <path d="M142 125H178" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar3)"/>
+    <path d="M322 125H358" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar3)"/>
+    <path d="M502 125H538" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar3)"/>
+    <path d="M672 105C690 80 690 60 698 56" stroke="var(--leaf)" stroke-width="2" fill="none" marker-end="url(#ar3)"/>
+    <path d="M672 145C690 170 690 190 698 194" stroke="var(--clay)" stroke-width="2" fill="none" marker-end="url(#ar3)"/>
+    <path d="M250 172C250 240 745 250 745 232" stroke="var(--clay)" stroke-width="1.5" stroke-dasharray="4 4" fill="none" marker-end="url(#ar3)"/>
+    <path d="M430 172C430 225 745 240 745 232" stroke="var(--clay)" stroke-width="1.5" stroke-dasharray="4 4" fill="none"/>
+    <text x="440" y="258" text-anchor="middle" font-size="11.5" fill="var(--ink3)">sai ở bước nào cũng ra lỗi; zod gom lỗi của nhiều trường cùng lúc</text>
+  </svg><figcaption>Bước 1 chỉ có với <code>z.discriminatedUnion</code>. Nó nhìn vào <code>type</code> để biết nên kiểm tra theo schema nào, nên báo lỗi gọn và nhanh hơn so với thử từng nhánh.</figcaption></figure>
+  <div class="note leaf"><b>Zod mặc định bỏ trường thừa</b>Với <code>z.object(...)</code>, trường không có trong schema bị bỏ khỏi kết quả (không báo lỗi). Đây là điều tốt: client không nhét được <code>isAdmin: true</code> vào dữ liệu server dùng. Muốn từ chối hẳn thì dùng <code>z.strictObject(...)</code>. Thử ở tab "Thử tay".</div>
+</section>
+
+<!-- ========== TAB 3 ========== -->
+<section class="tab" id="code-mau" data-title="Code mẫu">
+  <p class="sub">Các ví dụ zod dưới đây đã được chạy thử với <b>Bun 1.3.11</b> và <b>zod 4.6.7</b> (kiểm tra ngày 17/10/2026). Các ví dụ TypeScript thuần đã được tsc chạy ở chế độ <code>strict</code>.</p>
+
+  <h2 id="cm-co-ban">Kiểu cơ bản</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">basics.ts</div><pre><code class="language-typescript">// Kiểu nguyên thủy
+const appName: string = "Xóm";
+const level: number = 3;
+const online: boolean = true;
+const tags: string[] = ["học", "nhóm"];
+
+// Kiểu của object: hai cách viết
+type Point = { x: number; y: number };
+interface Player {
+  id: string;
+  name: string;
+  pos: Point;
+  avatar?: string; // dấu ? = có thể không có
+}
+
+// Union: một trong vài giá trị
+type Dir = "up" | "down" | "left" | "right";
+
+function move(p: Player, dir: Dir): Player {
+  const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir];
+  return { ...p, pos: { x: p.pos.x + d[0], y: p.pos.y + d[1] } };
+}</code></pre></div>
+    <ol>
+      <li>Thường không cần ghi kiểu cho biến, TS tự suy ra từ giá trị. Cần ghi nhất ở <b>tham số hàm</b> và nơi ranh giới giữa các module.</li>
+      <li><code>type</code> và <code>interface</code> mô tả object gần như giống nhau. Quy ước dễ nhớ cho nhóm: dùng <code>type</code> cho mọi thứ, trừ khi thật sự cần <code>interface</code> (ví dụ để mở rộng khai báo của thư viện).</li>
+      <li><code>"up" | "down" | ...</code> là union của các chuỗi cố định. Gõ sai <code>move(p, "north")</code> là lỗi ngay.</li>
+      <li><code>avatar?: string</code> có kiểu thật là <code>string | undefined</code>. Dùng nó phải kiểm tra trước (xem mục strict).</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-union">Discriminated union cho event</h2>
+  <p class="sub">Event realtime của Xóm có nhiều loại, mỗi loại mang dữ liệu khác nhau. Trường <code>type</code> là "nhãn phân biệt" (discriminant). Khi bạn kiểm tra <code>e.type</code>, TS tự thu hẹp kiểu (narrowing).</p>
+  <div class="explain">
+    <div class="code"><div class="fname">events.ts</div><pre><code class="language-typescript">type AvatarMove = { type: "avatar:move"; x: number; y: number; dir: "up" | "down" | "left" | "right"; seq: number };
+type ChatSend = { type: "chat:send"; text: string };
+type ClientEvent = AvatarMove | ChatSend;
+
+function handle(e: ClientEvent): string {
+  switch (e.type) {
+    case "avatar:move":
+      // ở đây TS biết e là AvatarMove
+      return `đi tới (${e.x}, ${e.y}), seq ${e.seq}`;
+    case "chat:send":
+      // ở đây TS biết e là ChatSend
+      return `nói: ${e.text}`;
+    default: {
+      // Nếu sau này thêm event mới mà quên xử lý, dòng dưới sẽ báo lỗi
+      const _exhaustive: never = e;
+      return _exhaustive;
+    }
+  }
+}</code></pre></div>
+    <ol>
+      <li>Trong nhánh <code>case "avatar:move"</code>, <code>e.text</code> sẽ là lỗi vì <code>AvatarMove</code> không có <code>text</code>.</li>
+      <li>Nhánh <code>default</code> gán <code>e</code> cho kiểu <code>never</code> ("không thể xảy ra"). Khi bạn thêm <code>ZoneEnter</code> vào union mà chưa viết <code>case</code>, TS báo đỏ đúng chỗ đó. Cả nhóm không bỏ sót event.</li>
+      <li>Chuỗi như <code>"avatar:move"</code> ở đây là <b>kiểu hằng</b> (literal type), không phải chuỗi bất kỳ.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-generic">Generic nhẹ nhàng</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">generic.ts</div><pre><code class="language-typescript">// T là "kiểu sẽ được điền sau"
+function first&lt;T&gt;(items: T[]): T | undefined {
+  return items[0];
+}
+const n = first([10, 20]);   // number | undefined
+const s = first(["a", "b"]); // string | undefined
+
+// Kiểu phản hồi API dùng được cho mọi loại dữ liệu
+type ApiResult&lt;T&gt; =
+  | { ok: true; data: T }
+  | { ok: false; error: string };
+
+function describe(r: ApiResult&lt;{ coins: number }&gt;): string {
+  return r.ok ? `Xu: ${r.data.coins}` : `Lỗi: ${r.error}`;
+}</code></pre></div>
+    <ol>
+      <li>Generic giống tham số của hàm nhưng dành cho <b>kiểu</b>. Bạn sẽ gặp <code>Array&lt;T&gt;</code>, <code>Promise&lt;T&gt;</code>, <code>Map&lt;K, V&gt;</code> nhiều nhất.</li>
+      <li>Ở mức cơ bản, chỉ cần biết đọc chúng. Tự viết generic phức tạp khi nào thật cần.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-strict">strict và tsconfig</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">tsconfig.json</div><pre><code class="language-json">{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["bun"]
+  },
+  "include": ["src"]
+}</code></pre></div>
+    <ol>
+      <li><code>strict: true</code> bật cả nhóm kiểm tra khắt khe, trong đó quan trọng nhất là <code>strictNullChecks</code>: <code>undefined</code> không còn lọt vào kiểu khác.</li>
+      <li><code>noEmit</code>: tsc chỉ kiểm tra, không sinh file JS (Bun lo phần chạy).</li>
+      <li>Chạy kiểm tra: <code>bunx tsc --noEmit</code>.</li>
+    </ol>
+  </div>
+  <div class="code"><div class="fname">strict.ts</div><pre><code class="language-typescript">const users = new Map&lt;string, { name: string }&gt;();
+const u = users.get("an");
+
+// console.log(u.name);   // lỗi: 'u' is possibly 'undefined'
+if (u) {
+  console.log(u.name);    // ổn, TS biết u chắc chắn có giá trị
+}
+console.log(u?.name);     // cũng ổn: ra undefined nếu u không có</code></pre></div>
+  <div class="note sky"><b>Phiên bản TypeScript</b>Ngày 17/10/2026 bản mới nhất trên npm là TypeScript 7.0.2. Các ví dụ trong doc chỉ dùng tính năng cơ bản và lệnh <code>tsc</code> quen thuộc, nên không phụ thuộc phiên bản. Nếu gặp khác biệt, hãy xem ghi chú phát hành của TS.</div>
+
+  <h2 id="cm-zod">Zod: schema và z.infer</h2>
+  <p class="sub">Cài: <code>bun add zod</code>. Trong Xóm, ghim đúng một phiên bản ở <code>packages/shared</code> (ví dụ <code>"zod": "4.6.7"</code>) để mọi nơi dùng chung.</p>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/shared/src/index.ts</div><pre><code class="language-typescript">import { z } from "zod";
+
+export const AvatarMove = z.object({
+  type: z.literal("avatar:move"),
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+  dir: z.enum(["up", "down", "left", "right"]),
+  seq: z.number().int().nonnegative(),
+});
+
+// Kiểu TypeScript được rút ra từ schema
+export type AvatarMove = z.infer&lt;typeof AvatarMove&gt;;
+// { type: "avatar:move"; x: number; y: number; dir: "up" | ...; seq: number }</code></pre></div>
+    <ol>
+      <li>Một schema = một nguồn sự thật. Muốn thêm trường, sửa đúng một chỗ.</li>
+      <li><code>export const AvatarMove</code> (giá trị) và <code>export type AvatarMove</code> (kiểu) cùng tên được, TS phân biệt theo ngữ cảnh sử dụng.</li>
+      <li><code>z.number().int().min(0)</code>: đọc như câu: số, nguyên, không âm.</li>
+      <li>Muốn kiểm tra giá trị tối đa (ví dụ giới hạn bản đồ) thì thêm <code>.max(...)</code> theo kích thước thật của map.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-parse">parse, safeParse và thông báo lỗi</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">parse-demo.ts</div><pre><code class="language-typescript">import { z } from "zod";
+import { AvatarMove } from "@xom/shared";
+
+const input: unknown = { type: "avatar:move", x: -3, y: "4", dir: "up" };
+
+// 1. safeParse: không ném lỗi, tự kiểm tra success
+const r = AvatarMove.safeParse(input);
+if (!r.success) {
+  console.log(r.error.issues);          // mảng lỗi, mỗi lỗi có path + message
+  console.log(z.prettifyError(r.error)); // chuỗi đẹp cho log
+  console.log(z.flattenError(r.error).fieldErrors); // gom theo tên trường
+} else {
+  r.data.x; // kiểu là number
+}
+
+// 2. parse: ném ZodError nếu sai
+try {
+  AvatarMove.parse(input);
+} catch (err) {
+  if (err instanceof z.ZodError) console.log("sai:", err.issues.length, "lỗi");
+}</code></pre></div>
+    <ol>
+      <li>Tham số đầu vào nên khai báo là <code>unknown</code>: "tôi chưa biết nó là gì". Đó là sự thật với dữ liệu mạng.</li>
+      <li>Với input trên, zod báo đủ ba lỗi cùng lúc: <code>x</code> quá nhỏ, <code>y</code> sai kiểu (nhận chuỗi), <code>seq</code> thiếu.</li>
+      <li>Trong server nhận tin từ socket, dùng <code>safeParse</code>: tin sai chỉ bị bỏ qua hoặc trả lỗi cho client, tiến trình không đổ.</li>
+      <li>Dùng <code>parse</code> khi dữ liệu sai nghĩa là lỗi lập trình, ví dụ đọc cấu hình lúc khởi động: sai thì dừng luôn.</li>
+    </ol>
+  </div>
+  <div class="code"><div class="fname">kết quả in ra (đã chạy thật)</div><pre><code class="language-bash">✖ Too small: expected number to be &gt;=0
+  → at x
+✖ Invalid input: expected number, received string
+  → at y
+✖ Invalid input: expected number, received undefined
+  → at seq</code></pre></div>
+  <div class="note"><b>Thông báo tiếng Việt</b>Thông báo mặc định bằng tiếng Anh. Muốn tuỳ chỉnh, truyền chuỗi hoặc object <code>{ error: "..." }</code> vào từng ràng buộc, ví dụ <code>z.number().min(0, { error: "x không được âm" })</code>. Với tin nhắn gửi cho client, nên gửi <b>mã lỗi</b> và <code>path</code> thay vì cả câu tiếng Anh.</div>
+
+  <h2 id="cm-du">z.discriminatedUnion</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/shared/src/index.ts (tiếp)</div><pre><code class="language-typescript">export const ChatSend = z.object({
+  type: z.literal("chat:send"),
+  text: z.string().trim().min(1).max(500),
+});
+
+// Truyền tên trường phân biệt, rồi các nhánh
+export const ClientEvent = z.discriminatedUnion("type", [AvatarMove, ChatSend]);
+export type ClientEvent = z.infer&lt;typeof ClientEvent&gt;;
+
+// Dùng: sau safeParse, ev.type thu hẹp kiểu như union thường
+function onMessage(raw: string) {
+  const r = ClientEvent.safeParse(JSON.parse(raw));
+  if (!r.success) return;
+  const ev = r.data;
+  if (ev.type === "chat:send") console.log(ev.text);
+  else console.log(ev.x, ev.y);
+}</code></pre></div>
+    <ol>
+      <li>Mỗi nhánh phải có trường <code>type</code> là <code>z.literal(...)</code> khác nhau.</li>
+      <li><code>.trim()</code> cắt khoảng trắng đầu cuối <b>trước</b> khi kiểm tra <code>min(1)</code>, nên tin chỉ toàn dấu cách bị từ chối.</li>
+      <li>Nếu <code>type</code> lạ, lỗi là: <i>Invalid discriminator value. Expected 'avatar:move' | 'chat:send'</i>. Rõ hơn nhiều so với thử từng nhánh.</li>
+      <li><code>JSON.parse</code> có thể ném lỗi nếu chuỗi không phải JSON. Bản thật cần bọc <code>try/catch</code> (Playground ở tab "Thử tay" làm đúng điều này).</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-refine">refine: luật tự viết (tốc độ di chuyển)</h2>
+  <p class="sub">Một số luật không diễn tả được bằng <code>min</code>/<code>max</code>, ví dụ "không đi nhanh hơn 6 ô/giây". Dùng <code>.refine(hàm, tuỳ chọn)</code>: hàm trả <code>true</code> nếu hợp lệ.</p>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/shared/src/rules.ts</div><pre><code class="language-typescript">import { z } from "zod";
+
+export const MAX_TILES_PER_SEC = 6;
+
+export const MoveStep = z
+  .object({
+    from: z.object({ x: z.number(), y: z.number() }),
+    to: z.object({ x: z.number(), y: z.number() }),
+    dtMs: z.number().positive(),
+  })
+  .refine(
+    ({ from, to, dtMs }) =&gt;
+      Math.hypot(to.x - from.x, to.y - from.y) / (dtMs / 1000) &lt;= MAX_TILES_PER_SEC,
+    { error: `Di chuyển quá nhanh (tối đa ${MAX_TILES_PER_SEC} ô/giây)`, path: ["to"] },
+  );
+
+// 5 ô trong 100 ms = 50 ô/giây  -&gt; báo lỗi tại "to"
+MoveStep.safeParse({ from: { x: 0, y: 0 }, to: { x: 5, y: 0 }, dtMs: 100 });</code></pre></div>
+    <ol>
+      <li><code>Math.hypot</code> tính khoảng cách đường chéo. Chia cho thời gian (giây) ra tốc độ.</li>
+      <li><code>refine</code> chỉ chạy khi các trường cơ bản đã đúng kiểu, nên bên trong an toàn khi dùng <code>to.x</code>.</li>
+      <li><code>path: ["to"]</code> gắn lỗi vào trường <code>to</code>, giúp client hiển thị đúng chỗ.</li>
+      <li>Con số 6 ô/giây là ví dụ để học. Giá trị thật do thiết kế gameplay quyết định, và <b>server vẫn phải tự tính vị trí</b> (server quyết định vị trí); zod chỉ là lớp lọc đầu vào.</li>
+    </ol>
+  </div>
+  <div class="note sky"><b>Giới hạn 20 tin/giây</b>Luật "client gửi tối đa 20 <code>avatar:move</code>/giây" là <b>giới hạn tần suất</b> (rate limit), không phải việc của schema. Schema chỉ nhìn một tin riêng lẻ. Rate limit nằm ở gateway/Redis.</div>
+
+  <h2 id="cm-coerce">coerce: chuỗi thành số</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/shared/src/env.ts</div><pre><code class="language-typescript">import { z } from "zod";
+
+const Env = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  REDIS_URL: z.url(),
+});
+
+// Biến môi trường luôn là chuỗi; coerce đổi "3001" thành số 3001
+export const env = Env.parse(Bun.env);
+// Thiếu PORT -&gt; 3001. REDIS_URL sai -&gt; ném lỗi ngay lúc khởi động.</code></pre></div>
+    <ol>
+      <li><code>z.coerce.number()</code> ép giá trị sang số trước khi kiểm tra. Hợp với query string (<code>?page=2</code>) và biến môi trường, vì chúng toàn là chuỗi.</li>
+      <li>Chuỗi như <code>"abc"</code> thành <code>NaN</code> nên vẫn bị từ chối.</li>
+      <li><code>z.url()</code> là cách viết của zod 4 (bản 3 viết <code>z.string().url()</code>).</li>
+      <li>Cẩn thận: <code>z.coerce.boolean()</code> coi <b>mọi chuỗi không rỗng</b> là <code>true</code>, kể cả <code>"false"</code>. Với cờ bật/tắt hãy dùng <code>z.enum(["true","false"])</code> rồi tự đổi.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-shared">Schema dùng chung cho client và server</h2>
+  <div class="explain">
+    <div>
+      <div class="code"><div class="fname">apps/gateway/src/index.ts (server)</div><pre><code class="language-typescript">import { ClientEvent } from "@xom/shared";
+
+// ... trong handler message của Bun.serve:
+const r = ClientEvent.safeParse(JSON.parse(String(raw)));
+if (!r.success) {
+  ws.send(JSON.stringify({ type: "error", issues: r.error.issues }));
+  return;
+}
+// r.data đã đúng kiểu ClientEvent</code></pre></div>
+      <div class="code"><div class="fname">packages/game/src/net.ts (client)</div><pre><code class="language-typescript">import type { ClientEvent } from "@xom/shared";
+
+export function send(ws: WebSocket, ev: ClientEvent) {
+  ws.send(JSON.stringify(ev)); // TS bắt lỗi nếu ev thiếu trường
+}
+
+send(ws, { type: "avatar:move", x: 3, y: 4, dir: "up", seq: 1 });</code></pre></div>
+    </div>
+    <ol>
+      <li>Client chỉ cần <b>kiểu</b> (<code>import type</code>) để TS kiểm tra lúc viết. Dòng này bị xoá hoàn toàn lúc chạy.</li>
+      <li>Server cần cả <b>schema</b> để kiểm tra dữ liệu thật.</li>
+      <li>Cả hai import từ cùng một nơi, nên khi đổi hình dạng event, cả hai bên đỏ cùng lúc.</li>
+      <li>Client cũng có thể <code>parse</code> tin từ server để phòng server gửi sai, tuỳ mức cần thiết.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-json-schema">Sinh JSON Schema cho contracts/</h2>
+  <p class="sub">Service viết bằng Go, Rust hay Python không đọc được zod. Zod 4 có sẵn <code>z.toJSONSchema()</code>, không cần cài thêm gói nào (bản zod 3 thì cần thư viện ngoài). Import vẫn là <code>import { z } from "zod"</code>.</p>
+  <div class="explain">
+    <div class="code"><div class="fname">packages/shared/src/gen.ts</div><pre><code class="language-typescript">import { z } from "zod";
+import { ClientEvent } from "./index.ts";
+
+const schema = z.toJSONSchema(ClientEvent, { io: "input" });
+await Bun.write(
+  "../../contracts/client-event.schema.json",
+  JSON.stringify(schema, null, 2) + "\n",
+);
+console.log("đã ghi contracts/client-event.schema.json");</code></pre></div>
+    <ol>
+      <li>Chạy từ <code>packages/shared</code>: <code>bun src/gen.ts</code>. Đường dẫn <code>../../contracts</code> tính từ thư mục chạy lệnh.</li>
+      <li><code>io: "input"</code> mô tả dữ liệu <b>trước</b> khi zod xử lý (cái client gửi). Mặc định là <code>"output"</code>: dữ liệu sau khi xử lý, và sẽ thêm <code>additionalProperties: false</code> cho object.</li>
+      <li>Kết quả dạng JSON Schema 2020-12: <code>{"$schema": ".../2020-12/schema", "oneOf": [...]}</code>.</li>
+      <li><b>Không chuyển được</b>: hàm <code>refine</code> hay <code>transform</code> tự viết (JSON Schema không diễn tả được). Luật như "tốc độ tối đa" chỉ nằm trong code zod. Hãy ghi chú rõ trong AsyncAPI.</li>
+      <li>Nên chạy file này trong CI và so sánh với bản đã commit để phát hiện quên cập nhật.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========== TAB THỬ TAY ========== -->
+<section class="tab" id="thu-tay" data-title="Thử tay">
+  <h2 id="tt-playground">Playground: kiểm tra payload bằng zod thật</h2>
+  <p class="sub">Ô dưới chạy <b>thư viện zod thật</b> (tải từ jsdelivr, bản 4.6.7) ngay trong trình duyệt. Sửa JSON hoặc chọn payload mẫu. Schema là <code>ClientEvent</code> như trong tab Code mẫu.</p>
+  <div class="demo">
+    <div class="demo-h"><b>Schema <code>ClientEvent</code> + payload</b><span class="pill" id="pg-lib">chưa tải zod</span></div>
+    <div class="demo-b">
+      <div class="two">
+        <div>
+          <div class="code" style="margin-top:0"><div class="fname">schema đang dùng</div><pre><code class="language-typescript">const AvatarMove = z.object({
+  type: z.literal("avatar:move"),
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+  dir: z.enum(["up","down","left","right"]),
+  seq: z.number().int().nonnegative(),
+});
+const ChatSend = z.object({
+  type: z.literal("chat:send"),
+  text: z.string().trim().min(1).max(500),
+});
+const ClientEvent = z.discriminatedUnion(
+  "type", [AvatarMove, ChatSend]);</code></pre></div>
+        </div>
+        <div>
+          <label for="pg-in" style="font-weight:600;font-size:14px">Payload (JSON)</label>
+          <textarea id="pg-in" spellcheck="false" rows="9" aria-describedby="pg-out"></textarea>
+          <div class="ctrls" style="margin-top:8px" id="pg-ex"></div>
+        </div>
+      </div>
+      <div id="pg-out" aria-live="polite" style="margin-top:12px"></div>
+      <div class="log" id="pg-log" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <p class="cap">Mã nguồn tải: <code>import("https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm")</code>. Nếu bạn đang offline hoặc mạng chặn CDN, ô này sẽ báo lỗi, các phần khác của trang vẫn dùng bình thường.</p>
+
+  <h2 id="tt-tim-loi">Trò "tìm lỗi": dòng nào TS báo đỏ?</h2>
+  <p class="sub">Đọc từng đoạn code (đều ở chế độ <code>strict</code>), bấm vào dòng bạn đoán bị TypeScript báo lỗi. Nếu nghĩ không có lỗi, bấm "Không có lỗi". Thông báo lỗi là bản tsc thật đã chạy.</p>
+  <div id="hunt"></div>
+</section>
+
+<!-- ========== TAB 4 ========== -->
+<section class="tab" id="trong-xom" data-title="Trong Xóm">
+  <h2 id="tx-vai-tro">Vai trò trong kiến trúc</h2>
+  <figure class="fig"><svg viewBox="0 0 800 330" role="img" aria-label="packages/shared chứa schema zod; apps/web và packages/game dùng kiểu; apps/gateway, apps/api, apps/worker dùng schema để kiểm tra; script sinh JSON Schema vào contracts cho service Go, Rust, Python">
+    <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
+    <g font-size="13" text-anchor="middle">
+      <rect x="250" y="120" width="300" height="84" rx="14" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="3"/>
+      <text x="400" y="152" font-weight="800" font-size="15" fill="var(--ink)">packages/shared</text><text x="400" y="174" font-size="12" fill="var(--ink2)">schema zod cho event và API</text><text x="400" y="192" font-size="11.5" font-family="JetBrains Mono, monospace" fill="var(--ink3)">z.infer → kiểu TS</text>
+      <rect x="20" y="20" width="150" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="95" y="44" font-weight="700" fill="var(--ink)">apps/web</text><text x="95" y="62" font-size="11.5" fill="var(--ink2)">kiểu (import type)</text>
+      <rect x="190" y="20" width="150" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="265" y="44" font-weight="700" fill="var(--ink)">packages/game</text><text x="265" y="62" font-size="11.5" fill="var(--ink2)">kiểu (import type)</text>
+      <rect x="460" y="20" width="150" height="56" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="535" y="44" font-weight="700" fill="var(--ink)">apps/gateway</text><text x="535" y="62" font-size="11.5" fill="var(--ink2)">safeParse tin socket</text>
+      <rect x="630" y="20" width="150" height="56" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="705" y="44" font-weight="700" fill="var(--ink)">apps/api</text><text x="705" y="62" font-size="11.5" fill="var(--ink2)">kiểm tra body, query</text>
+      <rect x="20" y="250" width="200" height="60" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="120" y="274" font-weight="700" fill="var(--ink)">apps/worker</text><text x="120" y="292" font-size="11.5" fill="var(--ink2)">kiểm tra event trong stream</text>
+      <rect x="300" y="250" width="200" height="60" rx="10" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="400" y="274" font-weight="700" fill="var(--ink)">contracts/*.schema.json</text><text x="400" y="292" font-size="11.5" fill="var(--ink2)">z.toJSONSchema()</text>
+      <rect x="580" y="250" width="200" height="60" rx="10" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/><text x="680" y="274" font-weight="700" fill="var(--ink)">Go / Rust / Python</text><text x="680" y="292" font-size="11.5" fill="var(--ink2)">đọc JSON Schema</text>
+    </g>
+    <g stroke="var(--ink2)" stroke-width="2" fill="none" marker-end="url(#ar4)">
+      <path d="M95 78V100Q95 120 250 140"/><path d="M265 78V108Q265 118 300 120"/>
+      <path d="M535 78V108Q535 118 500 120"/><path d="M705 78V100Q705 120 550 140"/>
+      <path d="M200 250Q250 210 300 200"/><path d="M400 206V248"/>
+    </g>
+    <path d="M502 280H578" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ar4)"/>
+  </svg><figcaption>Một nơi định nghĩa, nhiều nơi dùng. Mũi tên chỉ hướng phụ thuộc: các app import từ shared.</figcaption></figure>
+
+  <h2 id="tx-file">File và thư mục liên quan</h2>
+  <div class="tblw"><table class="tbl">
+    <thead><tr><th>Đường dẫn</th><th>Nội dung</th></tr></thead>
+    <tbody>
+      <tr><td><code>packages/shared/src</code></td><td>Schema zod: <code>avatar:move</code>, <code>chat:send</code>, <code>zone:entered</code>, <code>focus:start</code>, <code>focus:stop</code>, <code>focus:check</code>... và kiểu rút ra bằng <code>z.infer</code>.</td></tr>
+      <tr><td><code>apps/gateway/src</code></td><td>Kiểm tra mọi tin từ WebSocket trước khi xử lý.</td></tr>
+      <tr><td><code>apps/api</code></td><td>Kiểm tra body, query, params của REST.</td></tr>
+      <tr><td><code>contracts/</code></td><td>JSON Schema sinh từ zod (cùng openapi.yaml, asyncapi.yaml).</td></tr>
+      <tr><td><code>tsconfig.json</code> ở mỗi package</td><td>Luôn <code>strict: true</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="tx-quyet-dinh">Quyết định kỹ thuật liên quan</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Schema là nguồn sự thật</h3><p>Viết schema trước, rút kiểu bằng <code>z.infer</code>. Không viết tay một <code>type</code> rồi một schema giống nó, vì hai cái sẽ lệch nhau sau vài lần sửa.</p></div>
+    <div class="card"><h3>Kiểm tra ở mọi ranh giới</h3><p>Tin từ socket, body REST, biến môi trường, tin trong Redis Streams: đều đi qua <code>safeParse</code> trước khi dùng. Bên trong code, truyền kiểu đã kiểm, không kiểm lại nhiều lần.</p></div>
+    <div class="card"><h3>Chạy cả hai lớp trong CI</h3><p>Bun không kiểm tra kiểu, nên CI chạy <code>bunx tsc --noEmit</code> cho từng package. Lỗi kiểu phải làm đỏ CI.</p></div>
+    <div class="card"><h3>Hợp đồng đa ngôn ngữ</h3><p>JSON Schema sinh từ zod trong <code>contracts/</code> cho phép service Go/Rust/Python kiểm tra cùng một hợp đồng. Luật kiểu <code>refine</code> không có trong JSON Schema, cần ghi thêm trong tài liệu.</p></div>
+  </div>
+  <div class="note sky"><b>Còn phải quyết khi làm thật</b>Gateway gửi tin bằng MessagePack, còn các ví dụ ở đây dùng JSON. Sau khi giải mã MessagePack ra object, bước <code>safeParse</code> vẫn như nhau. Tuy nhiên chi phí kiểm tra zod ở 20 tin/giây cho mỗi người chơi chưa được đo, cần đo bằng k6 trước khi kết luận.</div>
+
+  <h2 id="tx-loi">Lỗi thường gặp</h2>
+  <div class="note clay"><b>1. Ép kiểu thay vì kiểm tra</b><code>const m = JSON.parse(raw) as AvatarMove</code> chỉ bảo TS "tin tôi đi", không kiểm tra gì cả. Dữ liệu sai vẫn lọt. Luôn dùng <code>safeParse</code>. Đây là lỗi phổ biến nhất với người mới.</div>
+  <div class="note clay"><b>2. Dùng any</b><code>any</code> tắt kiểm tra kiểu cho biến đó và lây sang những chỗ dùng nó (<code>JSON.parse</code> trả về <code>any</code>). Muốn "chưa biết kiểu" thì dùng <code>unknown</code>, buộc phải kiểm tra trước khi dùng.</div>
+  <div class="note clay"><b>3. Quên rằng kiểu biến mất lúc chạy</b>Không thể viết <code>if (x instanceof AvatarMove)</code> hay <code>typeof</code> với type của TS. Cần kiểm tra bằng giá trị: <code>e.type === "avatar:move"</code> hoặc schema zod.</div>
+  <div class="note clay"><b>4. Dùng tài liệu zod 3 cho zod 4</b>Nhiều bài cũ trên mạng viết cho zod 3: tham số <code>message</code>/<code>required_error</code>, <code>z.string().email()</code>, cần thư viện ngoài để sinh JSON Schema. Zod 4 đổi cách viết (<code>{ error: "..." }</code>, <code>z.email()</code>, <code>z.url()</code>, <code>z.toJSONSchema()</code> có sẵn). Luôn đối chiếu với <a href="https://zod.dev">zod.dev</a> và chạy thử.</div>
+  <div class="note clay"><b>5. Coerce boolean</b><code>z.coerce.boolean().parse("false")</code> ra <code>true</code>. Xem mục coerce ở tab Code mẫu.</div>
+  <div class="note clay"><b>6. Bun không báo lỗi kiểu</b>Chạy được không có nghĩa là kiểu đúng. Hãy chạy <code>bunx tsc --noEmit</code>.</div>
+  <div class="note clay"><b>7. Tin zod kiểm tra luật nghiệp vụ</b>Schema chỉ biết một tin riêng lẻ có "hình dạng đúng". Chuyện người dùng có đủ Xu để mua đồ hay không phải kiểm trong database trong cùng transaction.</div>
+
+  <h2 id="tx-quiz">Kiểm tra nhanh</h2>
+  <div class="quiz"><div class="q">1. Dòng nào thật sự kiểm tra dữ liệu từ mạng lúc chạy?</div>
+    <button><code>const m = JSON.parse(raw) as AvatarMove</code></button>
+    <button><code>const m: AvatarMove = JSON.parse(raw)</code></button>
+    <button data-ok><code>const r = ClientEvent.safeParse(JSON.parse(raw))</code></button>
+    <div class="why">Hai dòng đầu chỉ là chú thích kiểu và bị xoá khi chạy, <code>JSON.parse</code> trả về <code>any</code> nên TS im lặng. Chỉ zod mới thực sự đọc giá trị.</div></div>
+  <div class="quiz"><div class="q">2. Bạn thêm event <code>zone:enter</code> vào union <code>ClientEvent</code>. Trong <code>switch (e.type)</code> có nhánh <code>default</code> gán <code>e</code> cho <code>never</code>. Điều gì xảy ra nếu bạn quên viết <code>case "zone:enter"</code>?</div>
+    <button>Không có gì, vì kiểu bị xoá lúc chạy</button>
+    <button data-ok>tsc báo lỗi ở nhánh <code>default</code> khi chạy typecheck</button>
+    <button>Zod tự thêm case</button>
+    <div class="why">Đó là mục đích của kiểm tra "exhaustive": thêm event mới thì mọi <code>switch</code> thiếu nhánh đều đỏ lúc typecheck.</div></div>
+  <div class="quiz"><div class="q">3. Khi nào nên dùng <code>parse</code> thay vì <code>safeParse</code>?</div>
+    <button>Khi đọc tin từ client qua socket</button>
+    <button data-ok>Khi dữ liệu sai nghĩa là lỗi cấu hình, ví dụ biến môi trường lúc khởi động</button>
+    <button>Không bao giờ</button>
+    <div class="why">Tin từ client sai là chuyện bình thường nên xử lý bằng <code>safeParse</code>. Cấu hình sai thì dừng chương trình ngay mới đúng, và <code>parse</code> ném lỗi là phù hợp.</div></div>
+  <div class="quiz"><div class="q">4. Client gửi <code>{"type":"chat:send","text":"hi","isAdmin":true}</code> tới schema <code>z.object</code> mặc định. Kết quả?</div>
+    <button>Lỗi vì có trường lạ</button>
+    <button data-ok>Thành công, và <code>data</code> không còn <code>isAdmin</code></button>
+    <button>Thành công, <code>isAdmin</code> vẫn nằm trong data</button>
+    <div class="why">Mặc định <code>z.object</code> bỏ trường lạ. Muốn từ chối hẳn thì dùng <code>z.strictObject</code>. Bạn có thể tự thử ở tab "Thử tay".</div></div>
+</section>
+
+<!-- ========== TAB 5 ========== -->
+<section class="tab" id="hoc-tiep" data-title="Học tiếp">
+  <h2 id="ht-lo-trinh">Lộ trình tự học</h2>
+  <div class="steps">
+    <div class="step"><div><b>Kiểu cơ bản</b>Đọc "Everyday Types" của TypeScript, gõ lại các ví dụ ở tab Code mẫu, thử cố ý viết sai để xem lỗi.</div></div>
+    <div class="step"><div><b>Union và narrowing</b>Viết lại một hàm xử lý event bằng discriminated union và nhánh <code>never</code>.</div></div>
+    <div class="step"><div><b>strict và tsc</b>Tạo tsconfig, bật <code>strict</code>, chạy <code>bunx tsc --noEmit</code> trên đoạn code có lỗi.</div></div>
+    <div class="step"><div><b>zod cơ bản</b>Viết schema cho một event, dùng <code>safeParse</code> và <code>z.infer</code>.</div></div>
+    <div class="step"><div><b>Dùng chung</b>Đặt schema ở package riêng, import từ hai app khác nhau, sinh JSON Schema.</div></div>
+  </div>
+
+  <h2 id="ht-bai-tap">Bài tập nhỏ</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Bài 1: thêm event</h3><p>Thêm <code>zone:enter</code> với <code>zoneId: string</code> vào <code>ClientEvent</code>. Sửa mọi <code>switch</code> cho đủ nhánh.</p><details><summary>Gợi ý</summary><p>Thêm schema mới vào mảng của <code>z.discriminatedUnion</code>. Chạy <code>tsc --noEmit</code> để biết chỗ nào còn thiếu.</p></details></div>
+    <div class="card"><h3>Bài 2: luật di chuyển</h3><p>Viết schema <code>MoveStep</code> từ tab Code mẫu, thêm test bằng <code>bun test</code>: 5 ô trong 1 giây thì sai, 1 ô trong 1 giây thì đúng.</p><details><summary>Gợi ý</summary><p>Dùng <code>expect(MoveStep.safeParse(...).success).toBe(false)</code>. Kiểm tra cả <code>issues[0].path</code>.</p></details></div>
+    <div class="card"><h3>Bài 3: đọc cấu hình</h3><p>Viết schema <code>Env</code> cho <code>PORT</code>, <code>REDIS_URL</code>, <code>NODE_ENV</code> (chỉ nhận <code>development</code> hoặc <code>production</code>).</p><details><summary>Gợi ý</summary><p><code>z.enum(["development","production"]).default("development")</code>. Dùng <code>parse</code> để dừng luôn nếu cấu hình sai.</p></details></div>
+  </div>
+
+  <h2 id="ht-nguon">Tài liệu chính thức</h2>
+  <ul class="clean">
+    <li><a href="https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html">TypeScript: TS for the New Programmer / from scratch</a></li>
+    <li><a href="https://www.typescriptlang.org/docs/handbook/2/everyday-types.html">TypeScript: Everyday Types</a></li>
+    <li><a href="https://www.typescriptlang.org/docs/handbook/2/narrowing.html">TypeScript: Narrowing</a> (nói về discriminated union)</li>
+    <li><a href="https://www.typescriptlang.org/docs/handbook/2/generics.html">TypeScript: Generics</a></li>
+    <li><a href="https://www.typescriptlang.org/tsconfig/#strict">TypeScript: tùy chọn strict</a></li>
+    <li><a href="https://www.typescriptlang.org/play">TypeScript Playground</a> (thử code trên web)</li>
+    <li><a href="https://zod.dev/api">zod: API</a></li>
+    <li><a href="https://zod.dev/error-formatting">zod: định dạng lỗi</a></li>
+    <li><a href="https://zod.dev/json-schema">zod: JSON Schema</a></li>
+  </ul>
+  <h2 id="ht-da-dung">Nguồn đã dùng để viết doc này</h2>
+  <ul class="clean">
+    <li>Chạy thử thật với Bun 1.3.11 và zod 4.6.7: schema, <code>safeParse</code>, <code>prettifyError</code>, <code>flattenError</code>, <code>discriminatedUnion</code>, <code>refine</code> với <code>{ error, path }</code>, <code>coerce</code>, <code>z.url()</code>, <code>z.toJSONSchema()</code>, và ghi file qua <code>Bun.write</code>.</li>
+    <li>Chạy <code>tsc --strict</code> (bản cài từ npm tại thời điểm viết) trên các đoạn của trò "tìm lỗi" để lấy thông báo lỗi và số dòng.</li>
+    <li>Kiểm tra gói npm mới nhất ngày 17/10/2026: zod 4.6.7, typescript 7.0.2. Gói ESM trên jsdelivr xuất cả <code>z</code> và <code>toJSONSchema</code>.</li>
+    <li>Chưa kiểm chứng: so sánh chi tiết giữa zod 3 và 4 chỉ dựa vào hiểu biết chung và các thông báo lỗi đã chạy; hãy đọc trang migration trên zod.dev nếu nâng cấp dự án cũ.</li>
+  </ul>
+</section>
+
+</main>
+<script src="assets/stack.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const mkLog = el => (msg, cls) => {
+    const d = document.createElement('div');
+    if (cls) d.className = cls;
+    d.innerHTML = msg;
+    el.append(d);
+    el.scrollTop = el.scrollHeight;
+  };
+
+  /* ===== Demo 1: kiểu ở đâu lúc chạy ===== */
+  (() => {
+    const codeEl = $('#st-code'), extra = $('#st-extra'), logEl = $('#st-log'), segEl = $('#st-seg');
+    const log = mkLog(logEl);
+    let stage = 0, rawIdx = 0;
+    const T = s => `<i class="ty">${esc(s)}</i>`;
+    const Z = s => `<span class="zd">${esc(s)}</span>`;
+    // mỗi dòng là HTML; phần .ty bị xoá ở giai đoạn 3
+    const lines = [
+      `import { z } from "zod";`,
+      ``,
+      `const AvatarMove = ${Z('z.object({ x: z.number().int(), y: z.number().int() })')};`,
+      T('type AvatarMove = z.infer<typeof AvatarMove>;'),
+      ``,
+      `function onMessage(raw${T(': string')})${T(': void')} {`,
+      `  const result = AvatarMove.${Z('safeParse')}(JSON.parse(raw));`,
+      `  if (!result.success) { console.log("từ chối"); return; }`,
+      `  const move${T(': AvatarMove')} = result.data;`,
+      `  console.log(move.x, move.y);`,
+      `}`
+    ];
+    const payloads = [
+      { raw: '{"x":3,"y":4}', ok: true, msg: 'zod: hợp lệ, dữ liệu được dùng.' },
+      { raw: '{"x":"abc","y":4}', ok: false, msg: 'zod: x phải là số, nhận chuỗi. Tin bị từ chối.' }
+    ];
+    function stripTy(html) {
+      const d = document.createElement('div');
+      d.innerHTML = html;
+      $$('.ty', d).forEach(n => n.remove());
+      return d.innerHTML;
+    }
+    function render() {
+      let ls = lines;
+      if (stage >= 2) ls = lines.map(stripTy).filter((l, i) => !(lines[i] && stripTy(lines[i]).trim() === '' && lines[i].trim() !== ''));
+      codeEl.innerHTML = ls.join('\n');
+      $$('#st-seg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === stage));
+      extra.innerHTML = '';
+      if (stage === 1) {
+        extra.innerHTML = `<div class="note sky" style="margin:0 0 10px"><b>tsc đọc phần màu xanh dương</b>Nó so khớp kiểu giữa các dòng. Nếu bạn gõ <code>move.z</code>, tsc báo <code>Property 'z' does not exist on type</code>. Gán <code>move = "abc"</code> thì báo không gán được chuỗi cho AvatarMove. Phần màu xanh lá (zod) là code thường, tsc không "hiểu" nó là kiểm tra, chỉ thấy các lời gọi hàm.</div>`;
+      } else if (stage === 2) {
+        extra.innerHTML = `<div class="note clay" style="margin:0 0 10px"><b>Kiểu đã biến mất</b>Đây là JavaScript Bun (hoặc tsc) thực sự chạy. Không còn <code>type AvatarMove</code>, <code>: string</code>, <code>: void</code>. Phần zod còn nguyên vì nó là code thật.</div>`;
+      } else if (stage === 3) {
+        const p = payloads[rawIdx];
+        extra.innerHTML = `<div class="ctrls"><span style="font-size:13px;color:var(--ink2)">Tin đến từ mạng:</span>
+          <span class="seg" role="group" aria-label="Chọn tin"><button type="button" data-r="0" aria-pressed="${rawIdx === 0}">tin đúng</button><button type="button" data-r="1" aria-pressed="${rawIdx === 1}">tin sai</button></span>
+          <button class="btn pri" id="st-send">Gửi vào onMessage</button></div>
+          <p class="cap fine">Mô phỏng nhỏ bằng JS thuần (phần zod thật ở tab "Thử tay"). Tin: <code>${esc(p.raw)}</code></p>`;
+        $$('[data-r]', extra).forEach(b => b.onclick = () => { rawIdx = +b.dataset.r; render(); });
+        $('#st-send', extra).onclick = () => {
+          log(`onMessage('${esc(p.raw)}')`, 'dim');
+          log('TypeScript lúc này: không làm gì cả (kiểu đã bị xoá).', 'dim');
+          log(p.msg, p.ok ? 'ok' : 'err');
+          if (!p.ok) log('Nếu chỉ có kiểu mà không có zod, <code>move.x</code> sẽ là chuỗi "abc" và lỗi nổ ra ở đâu đó sau này.', 'err');
+        };
+      }
+    }
+    const notes = [
+      ['Bạn viết code TypeScript. Editor gạch đỏ ngay khi kiểu sai.', ''],
+      ['tsc (bunx tsc --noEmit) kiểm tra toàn bộ kiểu. Bun KHÔNG làm bước này.', ''],
+      ['Bun hoặc tsc chuyển TS thành JS: xoá hết phần kiểu.', ''],
+      ['Server chạy. Dữ liệu thật đến, chỉ còn zod bảo vệ.', '']
+    ];
+    function go(n) {
+      stage = n;
+      logEl.innerHTML = '';
+      log(`Giai đoạn ${n + 1}: ${notes[n][0]}`, 'ok');
+      render();
+    }
+    segEl.addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) go(+b.dataset.s); });
+    $('#st-next').onclick = () => go((stage + 1) % 4);
+    go(0);
+  })();
+
+  /* ===== Playground zod thật ===== */
+  (() => {
+    const ZOD_URL = 'https://cdn.jsdelivr.net/npm/zod@4.6.7/+esm';
+    const inEl = $('#pg-in'), outEl = $('#pg-out'), lib = $('#pg-lib'), exEl = $('#pg-ex');
+    const log = mkLog($('#pg-log'));
+    const examples = [
+      ['Hợp lệ', { type: 'avatar:move', x: 3, y: 4, dir: 'up', seq: 1 }],
+      ['Thiếu trường', { type: 'avatar:move', x: 3, y: 4, dir: 'up' }],
+      ['seq là chuỗi', { type: 'avatar:move', x: 3, y: 4, dir: 'up', seq: '7' }],
+      ['x âm', { type: 'avatar:move', x: -2, y: 4, dir: 'left', seq: 2 }],
+      ['x không nguyên', { type: 'avatar:move', x: 2.5, y: 4, dir: 'left', seq: 2 }],
+      ['dir sai', { type: 'avatar:move', x: 1, y: 1, dir: 'north', seq: 3 }],
+      ['type lạ', { type: 'avatar:teleport', x: 1, y: 1 }],
+      ['Chat rỗng', { type: 'chat:send', text: '   ' }],
+      ['Có trường thừa', { type: 'chat:send', text: ' xin chào ', isAdmin: true }]
+    ];
+    let z = null, ClientEvent = null, loading = null, timer = null;
+    exEl.innerHTML = examples.map((e, i) => `<button type="button" class="btn" data-i="${i}">${esc(e[0])}</button>`).join('') + `<button type="button" class="btn" data-i="json">JSON hỏng</button>`;
+    exEl.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      inEl.value = b.dataset.i === 'json' ? '{ "type": "avatar:move", x: 3 ' : JSON.stringify(examples[+b.dataset.i][1], null, 2);
+      run();
+    });
+    inEl.value = JSON.stringify(examples[0][1], null, 2);
+    function load() {
+      if (loading) return loading;
+      lib.textContent = 'đang tải zod 4.6.7...'; lib.className = 'pill p-sun';
+      loading = import(ZOD_URL).then(m => {
+        z = m.z || m;
+        const AvatarMove = z.object({
+          type: z.literal('avatar:move'),
+          x: z.number().int().min(0),
+          y: z.number().int().min(0),
+          dir: z.enum(['up', 'down', 'left', 'right']),
+          seq: z.number().int().nonnegative()
+        });
+        const ChatSend = z.object({ type: z.literal('chat:send'), text: z.string().trim().min(1).max(500) });
+        ClientEvent = z.discriminatedUnion('type', [AvatarMove, ChatSend]);
+        lib.textContent = 'zod 4.6.7 đã tải'; lib.className = 'pill p-leaf';
+        log('Đã tải zod thật từ jsdelivr.', 'ok');
+      }).catch(err => {
+        loading = null; z = null;
+        lib.textContent = 'không tải được zod'; lib.className = 'pill p-clay';
+        outEl.innerHTML = `<div class="note clay" style="margin:0"><b>Không tải được zod</b>Có thể bạn đang offline hoặc mạng chặn cdn.jsdelivr.net. Trang vẫn dùng bình thường, riêng ô này cần mạng. Chi tiết: ${esc(err && err.message || err)}</div>`;
+        log('Lỗi tải zod: ' + esc(err && err.message || err), 'err');
+      });
+      return loading;
+    }
+    async function run() {
+      await load();
+      if (!ClientEvent) return;
+      let data;
+      try { data = JSON.parse(inEl.value); }
+      catch (e) {
+        outEl.innerHTML = `<span class="badge no">JSON không hợp lệ</span><p class="fine">Lỗi từ <code>JSON.parse</code> (chưa tới lượt zod): ${esc(e.message)}</p>`;
+        log('JSON.parse ném lỗi, zod chưa được gọi.', 'err');
+        return;
+      }
+      const r = ClientEvent.safeParse(data);
+      if (r.success) {
+        outEl.innerHTML = `<span class="badge ok">success: true</span><p class="fine">Dữ liệu sau khi zod xử lý (<code>result.data</code>):</p><pre class="stage-code">${esc(JSON.stringify(r.data, null, 2))}</pre>` +
+          (JSON.stringify(r.data) !== JSON.stringify(data) ? `<p class="fine">Lưu ý: <code>data</code> khác payload gốc. Zod đã bỏ trường thừa hoặc cắt khoảng trắng.</p>` : '');
+        log('safeParse: success', 'ok');
+      } else {
+        const rows = r.error.issues.map(i => `<tr><td>${esc(i.path.join('.') || '(gốc)')}</td><td>${esc(i.code)}</td><td>${esc(i.message)}</td></tr>`).join('');
+        outEl.innerHTML = `<span class="badge no">success: false · ${r.error.issues.length} lỗi</span>
+          <div class="tblw" style="margin:10px 0"><table class="issues"><thead><tr><th>path</th><th>code</th><th>message</th></tr></thead><tbody>${rows}</tbody></table></div>
+          <p class="fine">Kết quả của <code>z.prettifyError(error)</code>:</p><pre class="stage-code">${esc(z.prettifyError(r.error))}</pre>`;
+        log(`safeParse: ${r.error.issues.length} lỗi`, 'err');
+      }
+    }
+    inEl.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+    window.Xom.onTab('thu-tay', () => { run(); });
+  })();
+
+  /* ===== Trò tìm lỗi ===== */
+  (() => {
+    const root = $('#hunt');
+    const items = [
+      { code: ['type AvatarMove = { type: "avatar:move"; x: number; y: number; seq: number };', 'const m: AvatarMove = {', '  type: "avatar:move", x: 3, y: "4", seq: 1,', '};'],
+        bug: 3, err: `TS2322: Type 'string' is not assignable to type 'number'.`, why: 'Trường y khai báo là number nhưng được gán chuỗi "4". TS chỉ ra đúng dòng chứa giá trị sai.' },
+      { code: ['type Dir = "up" | "down" | "left" | "right";', 'function step(d: Dir) { return d === "up" ? -1 : 1; }', 'step("north");'],
+        bug: 3, err: `TS2345: Argument of type '"north"' is not assignable to parameter of type 'Dir'.`, why: '"north" không nằm trong union Dir. Đây là lý do nên dùng union chuỗi thay cho string trần.' },
+      { code: ['type Ev =', '  | { type: "avatar:move"; x: number }', '  | { type: "chat:send"; text: string };', 'function handle(e: Ev) {', '  if (e.type === "chat:send") {', '    console.log(e.text);', '  } else {', '    console.log(e.text);', '  }', '}'],
+        bug: 8, err: `TS2339: Property 'text' does not exist on type '{ type: "avatar:move"; x: number; }'.`, why: 'Trong nhánh else, TS đã thu hẹp e thành avatar:move, loại này không có text. Đúng ở dòng 6 vì ở đó e là chat:send.' },
+      { code: ['const users = new Map<string, { name: string }>();', 'const u = users.get("an");', 'console.log(u.name);'],
+        bug: 3, err: `TS18048: 'u' is possibly 'undefined'.`, why: 'Map.get trả về undefined nếu không có khoá. Với strict bật, TS buộc bạn kiểm tra (if (u) ...) hoặc dùng u?.name.' },
+      { code: ['const raw = \'{"x": "abc"}\';', 'const data: { x: number } = JSON.parse(raw);', 'console.log(data.x.toFixed(1));'],
+        bug: 0, err: '(tsc không báo lỗi nào)', why: 'JSON.parse trả về any nên gán cho kiểu nào cũng được. Đến lúc chạy, "abc".toFixed không tồn tại và chương trình đổ. Đây chính là lý do cần zod cho dữ liệu từ ngoài.' },
+      { code: ['type Ev =', '  | { type: "avatar:move"; x: number }', '  | { type: "chat:send"; text: string };', 'function label(e: Ev): string {', '  switch (e.type) {', '    case "avatar:move":', '      return "di chuyển";', '  }', '}'],
+        bug: 4, err: `TS2366: Function lacks ending return statement and return type does not include 'undefined'.`, why: 'switch chưa xử lý chat:send nên hàm có thể không trả gì. TS báo ở phần khai báo hàm (dòng 4). Thêm case còn thiếu để sửa.' }
+    ];
+    items.forEach((it, idx) => {
+      const box = document.createElement('div');
+      box.className = 'card';
+      box.style.marginBottom = '14px';
+      box.innerHTML = `<b>Đoạn ${idx + 1}</b> <span class="pill">strict</span>
+        <div class="snip" role="group" aria-label="Đoạn code ${idx + 1}">${it.code.map((l, k) => `<button type="button" class="ln" data-l="${k + 1}"><span class="no">${k + 1}</span><span class="tx">${esc(l)}</span></button>`).join('')}</div>
+        <div class="ctrls"><button type="button" class="btn" data-none="1">Không có lỗi</button></div>
+        <div class="hunt-fb" aria-live="polite"></div>`;
+      root.append(box);
+      const snip = $('.snip', box), fb = $('.hunt-fb', box);
+      let done = false;
+      const answer = pick => {
+        if (done) return;
+        done = true;
+        snip.classList.add('done');
+        const right = pick === it.bug;
+        $$('.ln', snip).forEach(b => {
+          const n = +b.dataset.l;
+          if (n === it.bug) b.classList.add(right ? 'good' : 'bug');
+          else if (n === pick) b.classList.add('pick');
+        });
+        fb.className = 'hunt-fb on';
+        fb.innerHTML = `<b>${right ? 'Đúng rồi!' : 'Chưa đúng.'}</b> ${esc(it.why)}<code class="err">${esc(it.bug ? 'Dòng ' + it.bug + ' · ' + it.err : it.err)}</code>`;
+        $('[data-none]', box).disabled = true;
+      };
+      snip.addEventListener('click', e => { const b = e.target.closest('.ln'); if (b) answer(+b.dataset.l); });
+      $('[data-none]', box).addEventListener('click', () => answer(0));
+    });
+  })();
+})();
+</script>
+</body>
+</html>
