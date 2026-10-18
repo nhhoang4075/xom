@@ -61,7 +61,7 @@
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1024 type, hằng số, hàm và class được export; 1015 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1024 type, hằng số, hàm và class được export; 1024 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
 <h2>@xom/protocol <small>389 symbol</small></h2>
@@ -6670,11 +6670,11 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 </section>
 <section class="file" data-file="apps/web/src/app/settings/page.tsx">
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/app/settings/page.tsx">app/settings/page.tsx</a></h3>
-<article id="SettingsPage" class="sym" data-q="settingspage  apps/web/src/app/settings/page.tsx">
+<article id="SettingsPage" class="sym" data-q="settingspage trang `/settings` (s18): tầng tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng xóm và thiết bị còn &quot;sắp có&quot;. apps/web/src/app/settings/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#SettingsPage">SettingsPage</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/app/settings/page.tsx:34" title="Mở trong Zed">apps/web/src/app/settings/page.tsx:34</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/app/settings/page.tsx:35" title="Mở trong Zed">apps/web/src/app/settings/page.tsx:35</a></header>
 <pre><code>default function SettingsPage()</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Trang <code>/settings</code> (S18): tầng Tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng Xóm và Thiết bị còn &quot;Sắp có&quot;.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/app/u/[handle]/page.tsx">
@@ -6879,81 +6879,82 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 </section>
 <section class="file" data-file="apps/web/src/lib/optimistic.ts">
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts">lib/optimistic.ts</a></h3>
-<article id="OptimisticResourceOptions" class="sym" data-q="optimisticresourceoptions  apps/web/src/lib/optimistic.ts">
+<article id="OptimisticResourceOptions" class="sym" data-q="optimisticresourceoptions tuỳ chọn của {@link useoptimisticresource} / {@link optimisticqueue}: `t` là tài nguyên (bản server), `p` là một thay đổi (patch). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#OptimisticResourceOptions">OptimisticResourceOptions</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:13" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:13</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:14" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:14</a></header>
 <pre><code>interface OptimisticResourceOptions&lt;T, P&gt;</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Tuỳ chọn của <a href="#useOptimisticResource"><code>useOptimisticResource</code></a> / <a href="#OptimisticQueue"><code>OptimisticQueue</code></a>: <code>T</code> là tài nguyên (bản server), <code>P</code> là một thay đổi (patch).</p>
 </article>
-<article id="PendingPatch" class="sym" data-q="pendingpatch  apps/web/src/lib/optimistic.ts">
+<article id="PendingPatch" class="sym" data-q="pendingpatch một thay đổi đang chờ server trả lời, kèm `id` tăng dần để bỏ đúng nó khi xong hoặc lỗi. apps/web/src/lib/optimistic.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#PendingPatch">PendingPatch</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:28" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:28</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:30" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:30</a></header>
 <pre><code>interface PendingPatch&lt;P&gt;</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Một thay đổi đang chờ server trả lời, kèm <a href="#id"><code>id</code></a> tăng dần để bỏ đúng nó khi xong hoặc lỗi.</p>
 </article>
 <article id="isConflictError" class="sym" data-q="isconflicterror kiểm tra xem lỗi có phải là 409 conflict hay không. apps/web/src/lib/optimistic.ts">
 <header><span class="k k-function">function</span><a class="name" href="#isConflictError">isConflictError</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:34" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:34</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:36" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:36</a></header>
 <pre><code>function isConflictError(error: unknown): boolean</code></pre>
 <p>Kiểm tra xem lỗi có phải là 409 Conflict hay không.</p>
 </article>
 <article id="computeOptimisticValue" class="sym" data-q="computeoptimisticvalue tính giá trị hiển thị = bản server + các patch đang chờ theo thứ tự. apps/web/src/lib/optimistic.ts">
 <header><span class="k k-function">function</span><a class="name" href="#computeOptimisticValue">computeOptimisticValue</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:48" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:48</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:50" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:50</a></header>
 <pre><code>function computeOptimisticValue&lt;T, P&gt;(</code></pre>
 <p>Tính giá trị hiển thị = bản server + các patch đang chờ theo thứ tự.</p>
 </article>
 <article id="OptimisticQueue" class="sym" data-q="optimisticqueue lớp điều khiển hàng đợi lưu optimistic (logic thuần, có thể test độc lập với react). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-class">class</span><a class="name" href="#OptimisticQueue">OptimisticQueue</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:64" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:64</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:66" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:66</a></header>
 <pre><code>class OptimisticQueue&lt;T, P&gt;</code></pre>
 <p>Lớp điều khiển hàng đợi lưu optimistic (logic thuần, có thể test độc lập với React).</p>
 </article>
 <article id="OptimisticQueue.reset" class="sym" data-q="optimisticqueue.reset đặt lại giá trị server từ bên ngoài (ví dụ sau khi tải lần đầu). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.reset">OptimisticQueue.reset</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:86" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:86</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:88" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:88</a></header>
 <pre><code>reset(val: T): void</code></pre>
 <p>Đặt lại giá trị server từ bên ngoài (ví dụ sau khi tải lần đầu).</p>
 </article>
-<article id="OptimisticQueue.updateOptions" class="sym" data-q="optimisticqueue.updateoptions  apps/web/src/lib/optimistic.ts">
+<article id="OptimisticQueue.updateOptions" class="sym" data-q="optimisticqueue.updateoptions thay bộ tuỳ chọn (hàm `save`, `apply`, callback) bằng bản của lần render mới nhất; không đổi giá trị hay hàng đợi. apps/web/src/lib/optimistic.ts">
 <header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.updateOptions">OptimisticQueue.updateOptions</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:91" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:91</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:94" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:94</a></header>
 <pre><code>updateOptions(options: OptimisticResourceOptions&lt;T, P&gt;): void</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Thay bộ tuỳ chọn (hàm <code>save</code>, <code>apply</code>, callback) bằng bản của lần render mới nhất; không đổi giá trị hay hàng đợi.</p>
 </article>
-<article id="OptimisticQueue.getPending" class="sym" data-q="optimisticqueue.getpending  apps/web/src/lib/optimistic.ts">
+<article id="OptimisticQueue.getPending" class="sym" data-q="optimisticqueue.getpending các thay đổi còn đang chờ server, theo thứ tự gửi (dùng cho test). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.getPending">OptimisticQueue.getPending</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:95" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:95</a></header>
-<pre><code>getPending(): readonly PendingPatch&lt;P&gt;[]</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
-</article>
-<article id="OptimisticQueue.getServerValue" class="sym" data-q="optimisticqueue.getservervalue  apps/web/src/lib/optimistic.ts">
-<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.getServerValue">OptimisticQueue.getServerValue</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:99" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:99</a></header>
+<pre><code>getPending(): readonly PendingPatch&lt;P&gt;[]</code></pre>
+<p>Các thay đổi còn đang chờ server, theo thứ tự gửi (dùng cho test).</p>
+</article>
+<article id="OptimisticQueue.getServerValue" class="sym" data-q="optimisticqueue.getservervalue bản server gần nhất, chưa áp thay đổi đang chờ. apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.getServerValue">OptimisticQueue.getServerValue</a>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:104" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:104</a></header>
 <pre><code>getServerValue(): T</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Bản server gần nhất, chưa áp thay đổi đang chờ.</p>
 </article>
-<article id="OptimisticQueue.getValue" class="sym" data-q="optimisticqueue.getvalue  apps/web/src/lib/optimistic.ts">
+<article id="OptimisticQueue.getValue" class="sym" data-q="optimisticqueue.getvalue giá trị hiển thị = bản server + các thay đổi đang chờ; tính lại khi có thay đổi, còn lại trả bản đã nhớ (cùng tham chiếu, để `usesyncexternalstore` không render thừa). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.getValue">OptimisticQueue.getValue</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:103" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:103</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:109" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:109</a></header>
 <pre><code>getValue(): T</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Giá trị hiển thị = bản server + các thay đổi đang chờ; tính lại khi có thay đổi, còn lại trả bản đã nhớ (cùng tham chiếu, để <code>useSyncExternalStore</code> không render thừa).</p>
 </article>
-<article id="OptimisticQueue.subscribe" class="sym" data-q="optimisticqueue.subscribe  apps/web/src/lib/optimistic.ts">
+<article id="OptimisticQueue.subscribe" class="sym" data-q="optimisticqueue.subscribe đăng ký nghe mỗi khi giá trị hiển thị đổi; trả hàm huỷ đăng ký (đúng chữ ký `usesyncexternalstore` cần). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.subscribe">OptimisticQueue.subscribe</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:111" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:111</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:118" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:118</a></header>
 <pre><code>subscribe(listener: () =&gt; void): () =&gt; void</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Đăng ký nghe mỗi khi giá trị hiển thị đổi; trả hàm huỷ đăng ký (đúng chữ ký <code>useSyncExternalStore</code> cần).</p>
 </article>
-<article id="OptimisticQueue.update" class="sym" data-q="optimisticqueue.update  apps/web/src/lib/optimistic.ts">
+<article id="OptimisticQueue.update" class="sym" data-q="optimisticqueue.update áp `patch` lên giá trị hiển thị ngay, rồi xếp vào hàng đợi để `save` lần lượt.
+xong thì bản server mới thay bản cũ; 409 thì `reload` và thử lại một lần; lỗi thì bỏ đúng patch này và gọi `onerror` kèm `retry`. apps/web/src/lib/optimistic.ts">
 <header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.update">OptimisticQueue.update</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:125" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:125</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:136" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:136</a></header>
 <pre><code>update(patch: P): void</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Áp <code>patch</code> lên giá trị hiển thị ngay, rồi xếp vào hàng đợi để <code>save</code> lần lượt. Xong thì bản server mới thay bản cũ; 409 thì <code>reload</code> và thử lại một lần; lỗi thì bỏ đúng patch này và gọi <code>onError</code> kèm <code>retry</code>.</p>
 </article>
 <article id="OptimisticQueue.flush" class="sym" data-q="optimisticqueue.flush chờ toàn bộ các thao tác trong hàng đợi hoàn tất (cho test). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.flush">OptimisticQueue.flush</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:159" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:159</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:170" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:170</a></header>
 <pre><code>async flush(): Promise&lt;void&gt;</code></pre>
 <p>Chờ toàn bộ các thao tác trong hàng đợi hoàn tất (cho test).</p>
 </article>
@@ -6962,7 +6963,7 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 - trả `update(patch)`: áp patch ngay và đưa vào hàng đợi lưu tuần tự.
 - trả `reset(value)`: đặt lại bản server (ví dụ sau khi tải lần đầu). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-function">function</span><a class="name" href="#useOptimisticResource">useOptimisticResource</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:170" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:170</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/optimistic.ts:181" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:181</a></header>
 <pre><code>function useOptimisticResource&lt;T, P&gt;(options: OptimisticResourceOptions&lt;T, P&gt;)</code></pre>
 <p>Hook quản lý trạng thái optimistic cho tài nguyên (spec/10-ui.md §6.3):</p><ul><li>Trả <code>value</code>: bản server + các patch đang chờ, áp theo thứ tự.</li><li>Trả <code>update(patch)</code>: áp patch ngay và đưa vào hàng đợi lưu tuần tự.</li><li>Trả <code>reset(value)</code>: đặt lại bản server (ví dụ sau khi tải lần đầu).</li></ul>
 </article>
