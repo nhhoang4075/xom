@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Thế giới LimeZu</title>
+<meta name="description" content="Bản xem trước thế giới Xóm dựng bằng asset LimeZu Modern Interiors (bản Free).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f6f7; --card:#fff; --tray:#ececef; --fg:#111114; --muted:#5d5f68; --line:#e2e2e6; --accent:#3D53D3; --lock:#B04520; --glass:rgba(255,255,255,.82); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e0e11; --card:#17171b; --tray:#121215; --fg:#f2f2f4; --muted:#a0a2ab; --line:#26262c; --accent:#7489F1; --lock:#EE9F80; --glass:rgba(23,23,27,.82); } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 Geist, system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:40px 16px 56px; }
+  .eyebrow { font:500 12px/1 "Geist Mono", monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .eyebrow::before { content:""; width:7px; height:7px; background:var(--accent); }
+  h1 { font-weight:500; font-size:clamp(28px,4.4vw,40px); line-height:1.15; letter-spacing:-.03em; margin:14px 0 8px; }
+  p.lead { color:var(--muted); max-width:70ch; margin:0 0 24px; }
+  a { color:var(--accent); }
+  .tray { background:var(--tray); border-radius:24px; padding:8px; }
+  .stage { position:relative; height:clamp(380px,68vh,680px); border-radius:18px; overflow:hidden; background:#1b1924; border:1px solid var(--line); }
+  canvas { display:block; width:100%; height:100%; touch-action:manipulation; image-rendering:pixelated; cursor:pointer; outline:none; }
+  .hud { position:absolute; display:flex; gap:6px; align-items:center; background:var(--glass); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid var(--line); border-radius:12px; padding:6px; font-size:13px; }
+  .tl { top:12px; left:12px; padding:8px 12px; flex-direction:column; align-items:flex-start; gap:0; }
+  .tl b { font-weight:600; font-size:14px; }
+  .tl span { color:var(--muted); font-size:12px; }
+  .tr { top:12px; right:12px; }
+  .bl { bottom:12px; left:12px; }
+  .br { bottom:12px; right:12px; }
+  button { font:inherit; color:inherit; background:transparent; border:0; border-radius:8px; padding:6px 10px; cursor:pointer; }
+  button:hover { background:rgba(127,127,140,.14); }
+  button[aria-pressed="true"] { background:var(--card); box-shadow:0 0 0 1px var(--line); font-weight:500; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .pick { padding:3px; border-radius:10px; }
+  .pick canvas { width:32px; height:48px; cursor:pointer; }
+  .lockbtn { color:var(--lock); font-weight:500; }
+  .toast { position:absolute; left:50%; bottom:72px; transform:translateX(-50%); display:none; gap:10px; align-items:center; background:var(--glass); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border:1px solid var(--line); border-radius:14px; padding:10px 12px 10px 14px; font-size:14px; max-width:calc(100% - 24px); }
+  .toast.show { display:flex; }
+  .toast .primary { background:var(--accent); color:#fff; font-weight:500; }
+  .err { position:absolute; inset:0; display:none; place-items:center; color:#ddd; padding:24px; text-align:center; }
+  .shape { display:grid; grid-template-columns:minmax(240px,320px) 1fr; gap:16px; align-items:center; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; margin-top:8px; }
+  .shape h3 { margin:0 0 4px; font-size:15px; font-weight:600; }
+  .shape p { margin:0 0 12px; color:var(--muted); font-size:13px; }
+  .row { display:grid; grid-template-columns:52px 1fr 40px; gap:10px; align-items:center; font-size:14px; margin:6px 0; }
+  .row output { font:500 13px "Geist Mono", monospace; text-align:right; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .presets button { border:1px solid var(--line); font-size:13px; padding:4px 10px; }
+  .cmp { width:100%; overflow-x:auto; }
+  .cmp canvas { display:block; height:auto; max-width:none; image-rendering:pixelated; cursor:default; }
+  @media (max-width:720px) { .shape { grid-template-columns:1fr; } }
+  .notes { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); margin-top:8px; }
+  .note { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; font-size:14px; color:var(--muted); }
+  .note h3 { margin:0 0 6px; font-size:15px; color:var(--fg); font-weight:600; }
+  kbd { font:500 12px "Geist Mono", monospace; border:1px solid var(--line); border-bottom-width:2px; border-radius:5px; padding:0 5px; background:var(--card); color:var(--fg); }
+  footer { margin-top:24px; color:var(--muted); font-size:13px; }
+  @media (max-width:640px) { .bl { bottom:auto; top:64px; } .tr button { padding:6px 8px; } .tl span { display:none; } .tl { padding:6px 10px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Xóm · Thế giới với asset thật</div>
+  <h1>Bản xem trước dùng LimeZu Modern Interiors</h1>
+  <p class="lead">Cùng bố cục 3/4 trong <code>spec/12-world.md</code>, vẽ bằng tile và nhân vật của bộ LimeZu (bản Free). Bấm vào bản đồ rồi đi bằng <kbd>WASD</kbd>/<kbd>←↑→↓</kbd>, hoặc bấm vào một chỗ để đi tới. <kbd>Z</kbd> đổi mức zoom, <kbd>E</kbd> vẫy tay.</p>
+
+  <div class="tray">
+    <div class="stage" id="stage">
+      <canvas id="cv" tabindex="0" aria-label="Bản đồ xóm"></canvas>
+      <div class="hud tl" aria-live="polite"><b id="zoneName">Sảnh</b><span id="zoneInfo">4 người trong xóm</span></div>
+      <div class="hud tr" role="group" aria-label="Mức zoom">
+        <button data-z="3">Gần</button><button data-z="2" aria-pressed="true">Vừa</button><button data-z="1">Toàn cảnh</button>
+      </div>
+      <div class="hud bl" role="group" aria-label="Chọn nhân vật" id="picker"></div>
+      <div class="hud br"><button class="lockbtn" id="lockBtn">Mở khoá Phòng họp A</button></div>
+      <div class="toast" id="toast" role="status"></div>
+      <div class="err" id="err"></div>
+    </div>
+  </div>
+
+  <section class="shape" aria-labelledby="shapeH">
+    <div>
+      <h3 id="shapeH">Dáng người</h3>
+      <p>Chèn hoặc bỏ hàng pixel ở ống quần và thân áo của <b>mọi khung hình</b>. Áp được y hệt cho mọi lớp đồ mặc của bộ trả phí vì các lớp khớp nhau từng khung.</p>
+      <div class="row"><label for="legs">Chân</label><input type="range" id="legs" min="-1" max="3" step="1" value="2"><output id="legsV">+2</output></div>
+      <div class="row"><label for="torso">Thân</label><input type="range" id="torso" min="-1" max="2" step="1" value="1"><output id="torsoV">+1</output></div>
+      <label class="row" style="grid-template-columns:auto 1fr"><input type="checkbox" id="outline"> <span>Viền đều, cùng màu viền tường (thay viền đậm nhạt của LimeZu)</span></label>
+      <div class="presets" role="group" aria-label="Dáng có sẵn">
+        <button data-p="-1,-1">Lùn hơn</button><button data-p="0,0">Gốc</button><button data-p="1,0">Cao chút</button><button data-p="2,1">Cao hơn</button><button data-p="3,2">Cao nhất</button>
+      </div>
+    </div>
+    <div class="cmp"><canvas id="cmp" aria-label="So sánh các mức chiều cao"></canvas></div>
+  </section>
+
+  <div class="notes">
+    <div class="note"><h3>Đã thấy được gì</h3>Tường cao 2 ô có viền trần trắng, 4 kiểu sàn lát, đồ vật và nhân vật sắp theo chân (đi ra sau bàn, sau giá sách sẽ bị che), va chạm theo chân đồ vật, khoá phòng và xin vào, 3 mức zoom nguyên lần nên pixel luôn sắc.</div>
+    <div class="note"><h3>Giới hạn của bản Free</h3>Chỉ khoảng 1% bộ đầy đủ: 4 nhân vật dựng sẵn, chưa có Character Generator nên chưa ghép lớp được; ít kiểu sàn, không có sàn gỗ. Bảng ghim đang đóng vai <b>Lịch</b>, tủ gỗ đóng vai <b>Tủ tài liệu</b>.</div>
+    <div class="note"><h3>License</h3>Bản Free chỉ cho dùng trong dự án phi thương mại. Sản phẩm thật cần mua bản đầy đủ (Modern Interiors + Character Generator) và có trang ghi công.</div>
+  </div>
+  <footer>Art: <a href="https://limezu.itch.io/moderninteriors" rel="noopener">LimeZu · Modern Interiors</a> (bản Free, dùng phi thương mại). Bố cục, code và giao diện: Xóm.</footer>
+</main>
+
+<script src="reshape.js"></script>
+<script>
+(() => {
+  "use strict";
+  const BASE = (window.XOM_ASSET_BASE || "../assets-private/modern-interiors-free/Modern tiles_Free/");
+  const SRC = {
+    room: "Interiors_free/16x16/Room_Builder_free_16x16.png",
+    int: "Interiors_free/16x16/Interiors_free_16x16.png",
+    Adam: "Characters_free/Adam_16x16.png",
+    Alex: "Characters_free/Alex_16x16.png",
+    Amelia: "Characters_free/Amelia_16x16.png",
+    Bob: "Characters_free/Bob_16x16.png",
+  };
+  const T = 16, MW = 32, MH = 21;
+  const ACCENT = "#3D53D3", LOCK = "#B04520";
+
+  // ---------- bản đồ ----------
+  // '#': tường (nhìn từ trên), chữ hoa: mặt tường (G xám, Y vàng, P cam đào, M bạc hà), chữ thường và '.': sàn
+  const G = Array.from({ length: MH }, () => Array(MW).fill("#"));
+  const fill = (c, x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) G[j][i] = c; };
+  fill("m", 1, 1, 12, 8); fill("G", 1, 1, 12, 2);      // Phòng họp A
+  fill("w", 14, 1, 17, 8); fill("Y", 14, 1, 17, 2);    // Phòng làm việc
+  fill(".", 1, 10, 19, 10); fill("P", 1, 10, 19, 2);   // Sảnh
+  fill("c", 21, 10, 10, 10); fill("M", 21, 10, 10, 2); // Góc cà phê
+  fill("m", 5, 9, 2, 1); fill(".", 5, 10, 2, 2);       // cửa phòng họp
+  fill("w", 16, 9, 2, 1); fill(".", 16, 10, 2, 2);     // cửa phòng làm việc
+  fill(".", 20, 15, 1, 2);                             // cửa góc cà phê
+  const isFloor = (c) => c === "." || c === "m" || c === "w" || c === "c";
+  const isFace = (c) => "GYPM".includes(c);
+  const at = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH ? "#" : G[y][x]);
+  const FLOOR = { m: [11, 9], w: [11, 13], ".": [11, 7], c: [11, 5] };
+  const FACE = { G: 17, Y: 7, P: 5, M: 9 };
+  const MEET_DOOR = [[5, 9], [6, 9]];
+
+  const ZONES = [
+    { key: "meeting", name: "Phòng họp A", x: 1, y: 1, w: 12, h: 8, mode: "Trò chuyện" },
+    { key: "work", name: "Phòng làm việc", x: 14, y: 1, w: 17, h: 8, mode: "Yên lặng" },
+    { key: "lobby", name: "Sảnh", x: 1, y: 10, w: 19, h: 10, mode: "Lại gần để nói" },
+    { key: "cafe", name: "Góc cà phê", x: 21, y: 10, w: 10, h: 10, mode: "Trò chuyện" },
+  ];
+
+  // ---------- đồ vật: [sx, sy, w, h, số hàng chân chặn] ----------
+  const SPR = {
+    table_wood: [1, 10, 2, 3, 2], table_light: [6, 10, 2, 3, 2], rug_red: [7, 15, 4, 3, 0], rug_blue: [13, 11, 3, 3, 0],
+    sofa_red: [8, 18, 2, 2, 1], chair_side: [6, 21, 1, 2, 1], window: [7, 24, 2, 2, 0], blackboard: [10, 40, 2, 2, 0],
+    lib_a: [10, 68, 2, 3, 1], lib_b: [10, 71, 2, 3, 1], sofa_grey: [1, 72, 3, 2, 1], sofa_white: [4, 72, 3, 2, 1],
+    fireplace: [4, 67, 2, 3, 1], lamp_red: [11, 53, 1, 2, 1], lamp_blue: [12, 53, 1, 3, 1], wardrobe: [7, 48, 2, 3, 1],
+    map: [10, 66, 2, 1, 0], desk_a: [7, 38, 3, 2, 1], desk_b: [10, 38, 3, 2, 1], stool: [1, 38, 1, 2, 1], vending: [2, 18, 2, 2, 1],
+    cork: [13, 38, 2, 2, 0], plant_big: [10, 44, 2, 3, 1], plant_med: [12, 45, 1, 2, 1], palm: [13, 43, 2, 3, 1],
+    shelf: [5, 14, 2, 2, 1], fridge: [12, 40, 1, 2, 1], pot_plant: [0, 53, 1, 2, 1], globe: [13, 36, 1, 1, 1],
+  };
+  const FLAT = new Set(["rug_red", "rug_blue"]);
+  const WALL = new Set(["window", "blackboard", "map", "cork"]);
+  const OBJ = [
+    // Phòng họp A
+    ["window", 2, 1], ["blackboard", 5, 1, { label: "Bảng trắng" }], ["window", 9, 1],
+    ["rug_red", 4, 4], ["table_wood", 5, 4], ["chair_side", 4, 4], ["chair_side", 4, 5],
+    ["chair_side", 7, 4, { flip: true }], ["chair_side", 7, 5, { flip: true }],
+    ["plant_med", 1, 3], ["plant_med", 12, 3], ["lamp_blue", 11, 6],
+    // Phòng làm việc
+    ["map", 19, 1], ["cork", 28, 1],
+    ["desk_a", 15, 2], ["desk_b", 18, 2], ["desk_a", 21, 2], ["desk_b", 24, 2],
+    ["stool", 16, 3], ["stool", 19, 3], ["stool", 22, 3], ["stool", 25, 3],
+    ["lib_a", 27, 1], ["lib_b", 29, 1, { label: "Kệ tài liệu" }],
+    ["plant_big", 14, 6], ["rug_blue", 17, 6], ["table_light", 18, 6], ["globe", 21, 7],
+    ["sofa_white", 24, 7], ["shelf", 28, 6],
+    // Sảnh
+    ["wardrobe", 1, 10, { label: "Tủ tài liệu" }], ["window", 3, 10], ["cork", 9, 10, { label: "Lịch" }], ["window", 12, 10],
+    ["palm", 18, 10], ["rug_red", 8, 14], ["sofa_grey", 8, 17], ["plant_med", 1, 17], ["lamp_red", 12, 17], ["plant_big", 14, 12],
+    // Góc cà phê
+    ["vending", 21, 11], ["fridge", 23, 11], ["fireplace", 26, 10], ["lamp_blue", 30, 10],
+    ["table_light", 25, 15], ["sofa_red", 28, 15], ["plant_big", 29, 17], ["pot_plant", 21, 18],
+  ].map(([k, x, y, o = {}]) => ({ k, x, y, ...o, s: SPR[k] }));
+
+  // ---------- va chạm ----------
+  const solid = Array.from({ length: MH }, (_, y) => Array.from({ length: MW }, (_, x) => !isFloor(G[y][x])));
+  for (const o of OBJ) {
+    if (FLAT.has(o.k) || WALL.has(o.k)) continue;
+    const [, , w, h, fh] = o.s;
+    for (let j = o.y + h - fh; j < o.y + h; j++) for (let i = o.x; i < o.x + w; i++) if (j >= 0 && j < MH) solid[j][i] = true;
+  }
+  let locked = true, pass = false;
+  const isLockedDoor = (tx, ty) => locked && !pass && MEET_DOOR.some(([x, y]) => x === tx && y === ty);
+  const blockedTile = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH || solid[ty][tx] || isLockedDoor(tx, ty);
+  const BOX = [[-5, -3], [5, -3], [-5, 2], [5, 2]];
+  const boxHits = (x, y) => BOX.map(([dx, dy]) => [Math.floor((x + dx) / T), Math.floor((y + dy) / T)]);
+  const blockedAt = (x, y) => boxHits(x, y).some(([tx, ty]) => blockedTile(tx, ty));
+  const touchesLock = (x, y) => boxHits(x, y).some(([tx, ty]) => isLockedDoor(tx, ty));
+
+  // ---------- tải ảnh ----------
+  const img = {}, orig = {};
+  const SHEETS = ["Adam", "Alex", "Amelia", "Bob"];
+  let shape = { legs: 0, torso: 0, outline: false };
+  // Đổi dáng và sửa tay: design/reshape.js (dùng chung với sprite-lab.html)
+  const { reshape } = window.XomReshape;
+  function applyShape() {
+    for (const n of SHEETS) img[n] = shape.legs || shape.torso || shape.outline ? reshape(orig[n], shape.legs, shape.torso, shape.outline, n) : orig[n];
+    refreshPortraits(); drawCompare();
+  }
+  const load = (k) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = () => bad(SRC[k]); i.src = BASE + SRC[k]; });
+
+  // ---------- lớp tĩnh: sàn, tường, thảm, đồ treo tường ----------
+  function buildStatic() {
+    const c = document.createElement("canvas"); c.width = MW * T; c.height = MH * T;
+    const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+    const tile = (im, sx, sy, dx, dy, w = 1, h = 1) => g.drawImage(im, sx * T, sy * T, w * T, h * T, dx * T, dy * T, w * T, h * T);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      const ch = G[y][x];
+      if (isFloor(ch)) { const [sx, sy] = FLOOR[ch]; tile(img.room, sx + (x % 2), sy + (y % 2), x, y); }
+      else if (isFace(ch)) { const r = FACE[ch] + (at(x, y - 1) === ch ? 1 : 0); tile(img.room, 1, r, x, y); }
+      else { g.fillStyle = "#262330"; g.fillRect(x * T, y * T, T, T); }
+    }
+    // viền trần trắng quanh phòng (kiểu "room border" của LimeZu)
+    const px = (x) => x * T;
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      if (G[y][x] !== "#") continue;
+      const open = (c2) => isFloor(c2) || isFace(c2);
+      const X = px(x), Y = px(y);
+      const edge = (rx, ry, rw, rh, dark) => { g.fillStyle = dark ? "#3a3a50" : "#f4f3f7"; g.fillRect(rx, ry, rw, rh); };
+      if (isFloor(at(x, y - 1))) { edge(X, Y, T, 1, 1); edge(X, Y + 1, T, 3); edge(X, Y + 4, T, 1, 1); }
+      if (isFloor(at(x, y + 1))) { edge(X, Y + 15, T, 1, 1); edge(X, Y + 12, T, 3); edge(X, Y + 11, T, 1, 1); }
+      if (open(at(x - 1, y))) { edge(X, Y, 1, T, 1); edge(X + 1, Y, 3, T); edge(X + 4, Y, 1, T, 1); }
+      if (open(at(x + 1, y))) { edge(X + 15, Y, 1, T, 1); edge(X + 12, Y, 3, T); edge(X + 11, Y, 1, T, 1); }
+    }
+    // mép mặt tường ở chỗ cửa, bóng chân tường
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+      const ch = G[y][x];
+      if (isFace(ch)) {
+        g.fillStyle = "#3a3a50";
+        if (isFloor(at(x - 1, y))) g.fillRect(x * T, y * T, 1, T);
+        if (isFloor(at(x + 1, y))) g.fillRect(x * T + 15, y * T, 1, T);
+      } else if (isFloor(ch) && isFace(at(x, y - 1))) {
+        g.fillStyle = "rgba(20,16,30,.18)"; g.fillRect(x * T, y * T, T, 3);
+      }
+    }
+    for (const o of OBJ) if (FLAT.has(o.k)) drawObj(g, o);
+    for (const o of OBJ) if (WALL.has(o.k)) drawObj(g, o);
+    return c;
+  }
+  function drawObj(g, o) {
+    const [sx, sy, w, h] = o.s;
+    if (o.flip) {
+      g.save(); g.translate((o.x + w) * T, 0); g.scale(-1, 1);
+      g.drawImage(img.int, sx * T, sy * T, w * T, h * T, 0, o.y * T, w * T, h * T); g.restore();
+    } else g.drawImage(img.int, sx * T, sy * T, w * T, h * T, o.x * T, o.y * T, w * T, h * T);
+  }
+
+  // ---------- nhân vật ----------
+  // Sheet LimeZu 16x32: hàng 0 đứng yên, hàng 1 idle, hàng 2 chạy; mỗi hàng 4 hướng × 6 khung: phải, lên, trái, xuống
+  const DIR = { right: 0, up: 1, left: 2, down: 3 };
+  const mk = (name, sheet, tx, ty, dir, extra = {}) => ({ name, sheet, x: tx * T + 8, y: ty * T + 12, dir, moving: false, t: Math.random() * 3, target: null, ...extra });
+  const me = mk("Bạn", "Adam", 10, 15, DIR.down, { self: true });
+  const npcs = [
+    mk("Minh", "Alex", 8, 7, DIR.left),
+    mk("Hà", "Amelia", 20, 5, DIR.up),
+    mk("Vy", "Bob", 24, 13, DIR.down, { wander: { x: 22, y: 13, w: 8, h: 6 }, next: 1 }),
+  ];
+  const avatars = [me, ...npcs];
+  const zoneOf = (a) => ZONES.find((z) => { const tx = Math.floor(a.x / T), ty = Math.floor(a.y / T); return tx >= z.x && tx < z.x + z.w && ty >= z.y && ty < z.y + z.h; });
+
+  function step(a, vx, vy, dt) {
+    const sp = 64; // 4 ô/giây
+    const len = Math.hypot(vx, vy);
+    if (len < 0.01) { a.moving = false; return { stuck: false }; }
+    vx /= len; vy /= len;
+    const nx = a.x + vx * sp * dt, ny = a.y + vy * sp * dt;
+    let moved = false, hitLock = false;
+    if (Math.abs(vx) > 0.01) { if (!blockedAt(nx, a.y)) { a.x = nx; moved = true; } else if (touchesLock(nx, a.y)) hitLock = true; }
+    if (Math.abs(vy) > 0.01) { if (!blockedAt(a.x, ny)) { a.y = ny; moved = true; } else if (touchesLock(a.x, ny)) hitLock = true; }
+    a.dir = Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? DIR.right : DIR.left) : (vy < 0 ? DIR.up : DIR.down);
+    a.moving = moved;
+    return { stuck: !moved, hitLock };
+  }
+
+  // ---------- canvas, camera ----------
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const stage = document.getElementById("stage");
+  let dpr = 1, cw = 0, ch = 0, zoom = 2, staticLayer = null;
+  function resize() {
+    dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+    cw = stage.clientWidth; ch = stage.clientHeight;
+    cv.width = cw * dpr; cv.height = ch * dpr;
+  }
+  new ResizeObserver(resize).observe(stage);
+  function camera() {
+    const vw = cw / zoom, vh = ch / zoom, mw = MW * T, mh = MH * T;
+    let cx = mw <= vw ? (mw - vw) / 2 : Math.min(Math.max(me.x - vw / 2, 0), mw - vw);
+    let cy = mh <= vh ? (mh - vh) / 2 : Math.min(Math.max(me.y - 16 - vh / 2, 0), mh - vh);
+    const s = zoom * dpr;
+    return [Math.round(cx * s) / s, Math.round(cy * s) / s];
+  }
+
+  // ---------- nhập liệu ----------
+  const keys = new Set();
+  const KEYMAP = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
+  cv.addEventListener("keydown", (e) => {
+    if (KEYMAP[e.code]) { keys.add(e.code); me.target = null; e.preventDefault(); }
+    else if (e.code === "KeyZ") setZoom(zoom === 3 ? 2 : zoom === 2 ? 1 : 3);
+    else if (e.code === "KeyE") me.emote = 2;
+  });
+  cv.addEventListener("keyup", (e) => keys.delete(e.code));
+  cv.addEventListener("blur", () => keys.clear());
+  cv.addEventListener("pointerdown", (e) => {
+    cv.focus();
+    const r = cv.getBoundingClientRect(); const [cx, cy] = camera();
+    me.target = { x: cx + (e.clientX - r.left) / zoom, y: cy + (e.clientY - r.top) / zoom };
+  });
+  const zoomBtns = [...document.querySelectorAll("[data-z]")];
+  function setZoom(z) { zoom = z; for (const b of zoomBtns) b.setAttribute("aria-pressed", String(+b.dataset.z === z)); }
+  for (const b of zoomBtns) b.addEventListener("click", () => { setZoom(+b.dataset.z); cv.focus(); });
+
+  // khoá phòng, xin vào
+  const toast = document.getElementById("toast"), lockBtn = document.getElementById("lockBtn");
+  let knock = null;
+  function showToast(html, ms) {
+    toast.innerHTML = html; toast.classList.add("show");
+    clearTimeout(showToast.t); if (ms) showToast.t = setTimeout(() => toast.classList.remove("show"), ms);
+  }
+  function syncLock() { lockBtn.textContent = locked ? "Mở khoá Phòng họp A" : "Khoá Phòng họp A"; }
+  lockBtn.addEventListener("click", () => { locked = !locked; pass = false; knock = null; syncLock(); toast.classList.remove("show"); cv.focus(); });
+  function promptKnock() {
+    if (knock) return;
+    knock = "ask";
+    showToast('<span>🔒 Phòng họp A đang khoá</span><button class="primary" id="kn">Xin vào</button><button id="kx">Để sau</button>');
+    document.getElementById("kn").onclick = () => {
+      knock = "wait"; showToast("<span>Đã gửi lời xin vào, chờ người trong phòng…</span>");
+      setTimeout(() => { if (knock !== "wait") return; pass = true; knock = null; showToast("<span>Minh đã cho bạn vào</span>", 2200); }, 1400);
+      cv.focus();
+    };
+    document.getElementById("kx").onclick = () => { knock = "later"; toast.classList.remove("show"); cv.focus(); setTimeout(() => { if (knock === "later") knock = null; }, 2500); };
+  }
+
+  // chọn nhân vật
+  const picker = document.getElementById("picker");
+  function buildPicker() {
+    for (const n of ["Adam", "Alex", "Amelia", "Bob"]) {
+      const b = document.createElement("button"); b.className = "pick"; b.title = n; b.setAttribute("aria-label", "Chọn nhân vật " + n);
+      b.setAttribute("aria-pressed", String(n === me.sheet));
+      const c = document.createElement("canvas"); c.width = 16; c.height = 24; c.dataset.sheet = n;
+      b.append(c);
+      b.onclick = () => {
+        const other = npcs.find((a) => a.sheet === n);
+        if (other) other.sheet = me.sheet;
+        me.sheet = n;
+        for (const x of picker.children) x.setAttribute("aria-pressed", String(x.title === n));
+        drawCompare();
+        cv.focus();
+      };
+      picker.append(b);
+    }
+  }
+
+  function refreshPortraits() {
+    const sy = Math.max(0, 4 - shape.legs - shape.torso);
+    for (const c of picker.querySelectorAll("canvas")) {
+      const g = c.getContext("2d"); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 24);
+      g.drawImage(img[c.dataset.sheet], 3 * T, sy, 16, 24, 0, 0, 16, 24);
+    }
+  }
+
+  // ---------- dáng người: điều khiển và hình so sánh ----------
+  const legsI = document.getElementById("legs"), torsoI = document.getElementById("torso");
+  const presetBtns = [...document.querySelectorAll("[data-p]")];
+  function setShape(legs, torso) {
+    shape = { ...shape, legs, torso }; legsI.value = legs; torsoI.value = torso;
+    document.getElementById("legsV").textContent = (legs > 0 ? "+" : "") + legs;
+    document.getElementById("torsoV").textContent = (torso > 0 ? "+" : "") + torso;
+    for (const b of presetBtns) b.setAttribute("aria-pressed", String(b.dataset.p === `${legs},${torso}`));
+    applyShape();
+  }
+  function bindShape() {
+    legsI.oninput = () => setShape(+legsI.value, shape.torso);
+    torsoI.oninput = () => setShape(shape.legs, +torsoI.value);
+    const ol = document.getElementById("outline");
+    ol.onchange = () => { shape = { ...shape, outline: ol.checked }; applyShape(); };
+    for (const b of presetBtns) b.onclick = () => { const [l, t] = b.dataset.p.split(",").map(Number); setShape(l, t); };
+    ol.checked = true; shape.outline = true; setShape(2, 1);
+    // sửa tay ở sprite-lab.html (tab khác) thì vẽ lại ngay
+    addEventListener("storage", (e) => { if (e.key === window.XomReshape.EDITS_KEY) applyShape(); });
+  }
+  function frameHeight(sheet) {
+    const c = document.createElement("canvas"); c.width = 16; c.height = 32;
+    const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(sheet, 3 * T, 0, 16, 32, 0, 0, 16, 32);
+    const d = g.getImageData(0, 0, 16, 32).data;
+    let top = 32, bot = -1;
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) if (d[(y * 16 + x) * 4 + 3] > 0) { top = Math.min(top, y); bot = Math.max(bot, y); }
+    return bot - top + 1;
+  }
+  const VARIANTS = [[-1, -1, "Lùn hơn"], [0, 0, "Gốc"], [1, 0, "Cao chút"], [2, 1, "Cao hơn"], [3, 2, "Cao nhất"]];
+  function drawCompare() {
+    const cv2 = document.getElementById("cmp"); if (!orig.Adam) return;
+    const S = 6, cellW = 46, n = VARIANTS.length, W = (cellW * n + 4) * S, H = 54 * S;
+    cv2.width = W; cv2.height = H; cv2.style.width = W / 2 + "px"; // hiển thị ×3
+    const g = cv2.getContext("2d"); g.imageSmoothingEnabled = false;
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    g.fillStyle = dark ? "#121215" : "#f3f3f6"; g.fillRect(0, 0, W, H);
+    const base = 38;                                          // đường chân, tính theo pixel gốc
+    g.fillStyle = dark ? "#2a2a31" : "#dcdce3";
+    for (let k = 0; k <= 2; k++) g.fillRect(0, (base - 16 * k) * S, W, 1 * S / 2); // vạch mỗi 1 ô (16 px)
+    const src = orig[me.sheet];
+    VARIANTS.forEach(([l, t, name], i) => {
+      const sheet = l || t || shape.outline ? reshape(src, l, t, shape.outline) : src, x0 = 4 + i * cellW + 15;
+      g.drawImage(sheet, 3 * T, 0, 16, 32, x0 * S, (base - 31) * S, 16 * S, 32 * S);
+      const on = l === shape.legs && t === shape.torso;
+      g.font = `${on ? 600 : 500} ${11 * S / 2}px Geist, system-ui, sans-serif`; g.textAlign = "center";
+      g.fillStyle = on ? ACCENT : (dark ? "#a0a2ab" : "#5d5f68");
+      g.fillText(name, (x0 + 8) * S, (base + 6) * S);
+      const h = frameHeight(sheet);
+      g.font = `500 ${10 * S / 2}px "Geist Mono", monospace`;
+      g.fillText(`${h} px · ${(h / 16).toFixed(2).replace(".", ",")} ô`, (x0 + 8) * S, (base + 11) * S);
+    });
+  }
+
+  // ---------- vòng lặp ----------
+  let last = performance.now(), curZone = null, wasInMeeting = false;
+  function update(dt) {
+    let vx = 0, vy = 0;
+    for (const k of keys) { vx += KEYMAP[k][0]; vy += KEYMAP[k][1]; }
+    if (!vx && !vy && me.target) {
+      vx = me.target.x - me.x; vy = me.target.y - me.y;
+      if (Math.hypot(vx, vy) < 1.5) { me.target = null; vx = vy = 0; }
+    }
+    const r = step(me, vx, vy, dt);
+    if (r.hitLock) { promptKnock(); me.target = null; }
+    if (r.stuck && me.target) me.target = null;
+    for (const a of npcs) {
+      if (!a.wander) continue;
+      a.next -= dt;
+      if (!a.target && a.next <= 0) { const w = a.wander; a.target = { x: (w.x + Math.random() * w.w) * T, y: (w.y + Math.random() * w.h) * T }; }
+      if (a.target) {
+        const dx = a.target.x - a.x, dy = a.target.y - a.y;
+        const rr = Math.hypot(dx, dy) < 1.5 ? { stuck: true } : step(a, dx, dy, dt);
+        if (rr.stuck) { a.target = null; a.moving = false; a.next = 1.5 + Math.random() * 2.5; }
+      }
+    }
+    for (const a of avatars) { a.t += dt; if (a.emote) a.emote = Math.max(0, a.emote - dt); }
+    const z = zoneOf(me);
+    if (z && z !== curZone) {
+      curZone = z;
+      document.getElementById("zoneName").textContent = z.name;
+      const n = avatars.filter((a) => zoneOf(a) === z).length;
+      document.getElementById("zoneInfo").textContent = `${z.mode} · ${n} người`;
+    }
+    if (z && z.key === "meeting") wasInMeeting = true;
+    else if (z && wasInMeeting) { wasInMeeting = false; pass = false; }
+  }
+
+  function frameOf(a) {
+    const row = a.moving ? 2 : 1, f = Math.floor(a.t * (a.moving ? 10 : 6)) % 6;
+    return [(a.dir * 6 + f) * T, row * 32];
+  }
+
+  function chip(text, x, y, bg, fg, opts = {}) {
+    ctx.font = `${opts.weight || 500} ${opts.size || 12}px Geist, system-ui, sans-serif`;
+    const w = Math.ceil(ctx.measureText(text).width) + (opts.icon ? 26 : 14), h = (opts.size || 12) + 10;
+    const X = Math.round(x - w / 2), Y = Math.round(y - h);
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(X, Y, w, h, h / 2); ctx.fill();
+    ctx.fillStyle = fg; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    if (opts.icon) ctx.fillText(opts.icon, X + 6, Y + h / 2 + 0.5);
+    ctx.fillText(text, X + (opts.icon ? 20 : 7), Y + h / 2 + 0.5);
+  }
+
+  function draw() {
+    const [cx, cy] = camera(), s = zoom * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#1b1924"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(s, 0, 0, s, -cx * s, -cy * s);
+    ctx.drawImage(staticLayer, 0, 0);
+    // khoá cửa phòng họp: vạch ngang đất nung
+    if (locked && !pass) { ctx.fillStyle = LOCK; ctx.fillRect(5 * T + 1, 9 * T + 6, 2 * T - 2, 4); }
+    const list = [];
+    for (const o of OBJ) if (!FLAT.has(o.k) && !WALL.has(o.k)) list.push({ y: (o.y + o.s[3]) * T, o });
+    for (const a of avatars) list.push({ y: a.y + 3, a });
+    list.sort((p, q) => p.y - q.y);
+    for (const it of list) {
+      if (it.o) { drawObj(ctx, it.o); continue; }
+      const a = it.a, [fx, fy] = frameOf(a);
+      ctx.fillStyle = "rgba(10,8,20,.28)"; ctx.beginPath(); ctx.ellipse(a.x, a.y + 2, 6, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(img[a.sheet], fx, fy, T, 32, Math.round(a.x - 8), Math.round(a.y - 29), T, 32);
+    }
+    // nhãn: vẽ theo toạ độ màn hình cho chữ sắc
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const sx = (wx) => (wx - cx) * zoom, sy = (wy) => (wy - cy) * zoom;
+    if (zoom <= 2) for (const z of ZONES) {
+      const n = avatars.filter((a) => zoneOf(a) === z).length;
+      const txt = zoom === 1 ? `${z.name} · ${n}` : z.name;
+      chip(txt, sx((z.x + z.w / 2) * T), sy((z.y + 2.6) * T), "rgba(20,18,26,.62)", "#fff", { size: zoom === 1 ? 11 : 12 });
+    }
+    if (locked && !pass) chip(zoom === 1 ? "Đang khoá" : "Phòng họp A · đang khoá", sx(6 * T), sy(9 * T + 2), LOCK, "#fff", { icon: "🔒", weight: 600, size: zoom === 1 ? 10 : 12 });
+    for (const o of OBJ) {
+      if (!o.label) continue;
+      const near = Math.hypot(me.x - (o.x + o.s[2] / 2) * T, me.y - (o.y + o.s[3]) * T) < 3.2 * T;
+      if (zoom === 3 || near) chip(near ? `${o.label} · bấm X để mở` : o.label, sx((o.x + o.s[2] / 2) * T), sy(o.y * T) - 2, near ? ACCENT : "rgba(20,18,26,.7)", "#fff");
+    }
+    for (const a of avatars) {
+      if (zoom === 1 && !a.self) continue;
+      chip(a.name, sx(a.x), sy(a.y - 30), a.self ? ACCENT : "rgba(20,18,26,.72)", "#fff", { size: zoom === 1 ? 10 : 12 });
+      if (a.emote) { ctx.font = `${12 + zoom * 4}px system-ui`; ctx.textAlign = "center"; ctx.fillText("👋", sx(a.x), sy(a.y - 30) - 26); }
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    update(dt); draw();
+    requestAnimationFrame(loop);
+  }
+
+  Promise.all(Object.keys(SRC).map(load)).then(() => {
+    for (const n of SHEETS) orig[n] = img[n];
+    staticLayer = buildStatic(); resize(); buildPicker(); syncLock();
+    requestAnimationFrame(loop);
+    try { bindShape(); drawCompare(); }
+    catch (e) {
+      // Mở bằng file:// thì trình duyệt cấm đọc pixel ảnh: vẫn chạy bản đồ, chỉ tắt phần chỉnh dáng
+      refreshPortraits();
+      for (const el of document.querySelectorAll(".shape input, .shape button")) el.disabled = true;
+      document.querySelector(".shape p").innerHTML = "Phần này cần mở trang qua server (<code>http://localhost…</code>), vì khi mở thẳng file trình duyệt không cho đọc pixel ảnh. Ở thư mục repo chạy <code>python3 -m http.server 4794</code> rồi mở <code>http://localhost:4794/design/world-limezu.html</code>.";
+    }
+  }).catch((path) => {
+    const e = document.getElementById("err"); e.style.display = "grid";
+    e.textContent = "Không tải được asset: " + path + ". Trang cần thư mục assets-private/modern-interiors-free (bộ LimeZu bản Free) nằm cạnh design/.";
+  });
+  window.__xomLimezu = { me, avatars, setZoom, reshape, orig, get locked() { return locked; } };
+})();
+</script>
+</body>
+</html>

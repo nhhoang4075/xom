@@ -1,0 +1,872 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm World Preview</title>
+<style>
+:root{
+  --bg:#f6f6f4; --surface:#ffffff; --surface-2:#f0efec; --text:#17161a; --muted:#66636c; --line:#e3e1dc;
+  --accent:#3D53D3; --accent-soft:#e8edfc; --danger:#e5484d; --ok:#30a46c; --warn:#f5a524;
+  --radius:12px; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.05);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111113; --surface:#18181b; --surface-2:#202024; --text:#ededef; --muted:#9b9aa3; --line:#2c2c31;
+    --accent:#7b9bff; --accent-soft:#1d2440; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111113; --surface:#18181b; --surface-2:#202024; --text:#ededef; --muted:#9b9aa3; --line:#2c2c31;
+  --accent:#7b9bff; --accent-soft:#1d2440; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px}
+header{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:24px;letter-spacing:-.02em;margin:0 0 4px}
+h2{font-size:18px;letter-spacing:-.01em;margin:0 0 4px}
+p{margin:0 0 8px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:20px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stage{position:relative;margin-top:12px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#1d1a24}
+#world{display:block;width:100%;height:clamp(320px,62vh,600px);touch-action:manipulation;outline:none;cursor:crosshair}
+.hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.pill{background:rgba(20,18,26,.72);color:#fff;font-size:12px;padding:3px 9px;border-radius:999px;backdrop-filter:blur(6px)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.seg button{border:0;background:transparent;color:var(--text);padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);font-weight:600}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+.btn:hover,.seg button:hover{background:var(--surface-2)}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:14px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);cursor:pointer;user-select:none}
+label.chk input{margin:0;accent-color:var(--accent)}
+.controls{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+.ctl-title{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+input[type=range]{width:min(320px,100%);accent-color:var(--accent)}
+select{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);max-width:100%}
+.avatar-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:12px}
+@media (min-width:860px){.avatar-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.dirs{display:flex;gap:8px;flex-wrap:wrap;background:#ddd8cf;border-radius:10px;padding:10px;justify-content:center}
+.dirs figure{margin:0;text-align:center;font-size:12px;color:#4a4652}
+.dirs canvas{display:block;image-rendering:pixelated;width:64px;height:128px}
+@media (min-width:480px){.dirs canvas{width:80px;height:160px}}
+.sheet{background:repeating-conic-gradient(#cfcac1 0 25%,#e3dfd7 0 50%) 0 0/16px 16px;border-radius:10px;padding:8px;overflow:auto;max-width:100%}
+.sheet canvas{display:block;image-rendering:pixelated;width:192px;height:512px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.opt label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.sw{display:flex;flex-wrap:wrap;gap:4px}
+.sw button{width:22px;height:22px;border-radius:6px;border:1px solid rgba(0,0,0,.15);cursor:pointer;padding:0}
+.sw button[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.tbl{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:5px}
+.note{font-size:13px;color:var(--muted)}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--surface)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Xóm · bản xem trước thế giới</h1>
+      <p>Để chủ dự án duyệt hướng: góc nhìn 3/4, pixel art nét 16 hiển thị 32 px/ô, thứ tự layer, sắp xếp độ sâu, nhân vật ghép lớp, 3 mức zoom. Mọi hình vẽ bằng code (không dùng asset LimeZu), chỉ để minh hoạ bố cục và tỉ lệ. Spec: <code>spec/12-world.md</code>, <code>spec/13-avatar.md</code>.</p>
+    </div>
+    <button class="btn" id="themeBtn" type="button">Đổi giao diện sáng/tối</button>
+  </header>
+
+  <section class="card" aria-labelledby="h-world">
+    <h2 id="h-world">1. Thế giới 3/4, layer và độ sâu</h2>
+    <p>Đi bằng <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> / <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> (bấm vào bản đồ trước) hoặc chạm/bấm để đi tới. "Minh" đi vòng quanh một bàn ở Góc yên lặng để thấy nhân vật lúc ở sau, lúc ở trước bàn. Đi qua cửa phòng họp để thấy lanh tô (layer <code>over</code>) che đầu và bóng mờ nhân vật.</p>
+    <div class="stage">
+      <canvas id="world" tabindex="0" aria-label="Bản đồ minh hoạ, dùng phím mũi tên để đi"></canvas>
+      <div class="hud"><span class="pill" id="zoomInfo">32 px/ô · Gần</span><span class="pill" id="posInfo"></span></div>
+    </div>
+    <div class="controls">
+      <div>
+        <div class="ctl-title">Mức zoom (preset theo spec, kéo thanh để thử zoom lẻ)</div>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Mức zoom">
+            <button type="button" data-zoom="near" aria-pressed="true">Gần</button>
+            <button type="button" data-zoom="mid" aria-pressed="false">Vừa</button>
+            <button type="button" data-zoom="far" aria-pressed="false">Toàn cảnh</button>
+          </div>
+          <input type="range" id="zoomRange" min="0.25" max="2" step="0.025" value="1" aria-label="Zoom">
+        </div>
+      </div>
+      <div>
+        <div class="ctl-title">Layer Tiled (dưới → trên)</div>
+        <div class="row" id="layerToggles"></div>
+      </div>
+      <div>
+        <div class="ctl-title">Trạng thái</div>
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="optSort" checked> Sắp theo y</label>
+          <label class="chk"><input type="checkbox" id="optLock" checked> Khoá Phòng họp A</label>
+          <label class="chk"><input type="checkbox" id="optMeetup" checked> Đang có lịch</label>
+          <label class="chk"><input type="checkbox" id="optArea"> Mở khoá Sân thượng</label>
+          <label class="chk"><input type="checkbox" id="optGhost" checked> Bóng mờ khi bị che</label>
+          <span class="row" style="gap:6px"><span class="note">Kệ tài liệu:</span>
+            <select id="optShelf" aria-label="Trạng thái kệ tài liệu">
+              <option value="0">0 · trống</option><option value="1">1 · vài cuốn</option>
+              <option value="2" selected>2 · đầy</option><option value="3">3 · đầy và sáng</option>
+            </select></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-avatar">
+    <h2 id="h-avatar">2. Nhân vật ghép lớp</h2>
+    <p>Mỗi lớp là một spritesheet cùng bố cục; đổi màu bằng thay dải màu khoá. Khi đổi đồ, các lớp được <b>ghép sẵn</b> thành một sheet (bên phải) rồi nhân vật chỉ vẽ một ảnh mỗi khung. Hàng <code>right</code> được lật từ hàng <code>left</code>. Nhân vật "Bạn" trên bản đồ dùng diện mạo này.</p>
+    <div class="avatar-grid">
+      <div>
+        <div class="dirs" id="dirs"></div>
+        <div class="row" style="margin-top:10px">
+          <div class="seg" role="group" aria-label="Hoạt ảnh">
+            <button type="button" data-anim="walk" aria-pressed="true">Đi</button>
+            <button type="button" data-anim="idle" aria-pressed="false">Đứng</button>
+          </div>
+          <button class="btn" type="button" id="randomBtn">Ngẫu nhiên</button>
+        </div>
+        <div class="ctl-title" style="margin-top:14px">Lớp (LOOK_LAYERS, theo thứ tự vẽ)</div>
+        <div class="row" id="lookLayerToggles"></div>
+        <div class="ctl-title" style="margin-top:14px">Lựa chọn</div>
+        <div class="opts" id="lookOpts"></div>
+      </div>
+      <div>
+        <div class="ctl-title">Sheet đã ghép (nét 16 × 32, 6 cột; hàng: idle ↓←→↑, walk ↓←→↑)</div>
+        <div class="sheet"><canvas id="sheet" width="96" height="256"></canvas></div>
+        <p class="note" style="margin-top:8px">Bản thật có 13 hàng (thêm <code>sit</code>, <code>wave</code>) và được phóng ×2 thành 192 × 832 px. Thời gian ghép lần gần nhất: <span id="bakeMs">–</span>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-spec">
+    <h2 id="h-spec">3. Thông số đang minh hoạ (đề xuất)</h2>
+    <div class="tbl"><table>
+      <tr><th>Mục</th><th>Giá trị</th></tr>
+      <tr><td>Ô</td><td>32 px thế giới, nét vẽ 16 px (phóng ×2 nearest)</td></tr>
+      <tr><td>Nhân vật</td><td>Khung 16 × 32 nét (32 × 64), cao ~1,7 ô, neo giữa chân, hộp va chạm 20 × 12 px</td></tr>
+      <tr><td>Zoom</td><td>Gần ≥ 24 px/ô · Vừa 16–24 · Toàn cảnh &lt; 16 (avatar thành chấm màu theo trạng thái)</td></tr>
+      <tr><td>Độ sâu</td><td>floor → walls → wall-decor → [nhân vật + đồ vật theo y] → over → chỉ báo</td></tr>
+      <tr><td>Tường bắc</td><td>1 hàng gờ + 2 hàng mặt tường; đồ treo tường nằm trên mặt tường, footprint là hàng sàn sát chân tường</td></tr>
+    </table></div>
+  </section>
+</div>
+
+<script>
+"use strict";
+(() => {
+// ---------- Theme ----------
+const root = document.documentElement;
+document.getElementById("themeBtn").addEventListener("click", () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+});
+
+// ---------- Palettes (subset of packages/core/src/catalog/wearables.ts) ----------
+const SKIN = { tone_1:["#fff0e4","#fbd9c2","#e9b89a","#c99178"], tone_2:["#ffe6d0","#f6cba8","#e0a882","#bd8160"], tone_3:["#ffe0c7","#f2c09b","#d99a74","#b0714f"], tone_4:["#f4cfa6","#e0ae80","#c48d5f","#9c6a43"], tone_5:["#e2b48a","#c99466","#a8754a","#835634"], tone_6:["#c99268","#a8744c","#875837","#663f26"], tone_7:["#a5704b","#855536","#663f27","#4a2c1b"], tone_8:["#7f5238","#643f2a","#4b2e1f","#331f15"] };
+const HAIR = { black:["#4a4250","#2f2a35","#211d26","#16131a"], dark_brown:["#7a5a48","#5c4033","#43302a","#2e211d"], brown:["#a77a52","#86603f","#674830","#4a3222"], chestnut:["#b86b45","#954f30","#733a23","#522718"], blonde:["#f1d68c","#d9b866","#b8944a","#8f6f34"], ash:["#b9b3b8","#959097","#736f77","#535058"], white:["#f4f2f5","#d9d5dc","#b7b2bc","#908a96"], pink:["#f3b2c4","#de8ba3","#bd6683","#924763"], blue:["#8fb1e8","#6a8fd0","#4c6fb0","#364f85"], green:["#9fcf98","#78ae72","#578c54","#3c663b"] };
+const CLOTH = { white:["#ffffff","#ecebef","#cfcdd6","#a8a5b3"], black:["#55505e","#3b3743","#2a2731","#1c1a21"], gray:["#c3c5cc","#a0a3ad","#7e818c","#5e616b"], navy:["#5d6f9e","#45567f","#334163","#232d47"], blue:["#8fb3e0","#6b93c9","#4f76ad","#3a5785"], green:["#a3cf9c","#7fb07a","#5f8f5d","#456b45"], yellow:["#f7e19a","#ecc96a","#d1a845","#a8812f"], red:["#f19a92","#dc6f68","#b8504d","#8c3838"], pink:["#f7c1d2","#e99ab3","#cc7393","#a05373"], beige:["#efe2c9","#dbc8a6","#bfa983","#978262"] };
+const IRIS = { brown:"#5c4033", black:"#2a2433", blue:"#3f6fb5", green:"#4c8a55", gray:"#7b8190" };
+const KEY_GREY = ["#d8d8dc","#b8b8be","#94949c","#6e6e78"]; // shown when the skin layer is off (not recoloured)
+const O = "#2a2433"; // character outline
+const LOOK_LAYERS = ["body","skin","eyes","hair","top","bottom","shoes","accessory"];
+
+// ---------- Avatar drawing (art pixels, frame 16 x 32, feet at y = 31) ----------
+function R(g, x, y, w, h, c){ g.fillStyle = c; g.fillRect(x, y, w, h); }
+function blob(g, x, y, w, h, fill, line = O){ // outlined rect with trimmed corners
+  R(g, x+1, y, w-2, h, line); R(g, x, y+1, w, h-2, line); R(g, x+1, y+1, w-2, h-2, fill);
+}
+const WALK_BOB = [0,1,0,0,1,0], IDLE_BOB = [0,0,1,1];
+
+function drawFrame(g, look, on, dir, anim, f){
+  const bob = anim === "walk" ? WALK_BOB[f] : IDLE_BOB[f];
+  const skin = on.skin ? SKIN[look.skin] : KEY_GREY;
+  const hair = HAIR[look.hairColor];
+  // leg phase: down/up lift one foot; side: stride
+  let lL = 0, lR = 0, sA = 0;
+  if (anim === "walk"){
+    if (dir === "down" || dir === "up"){ lL = (f===1||f===2) ? 1 : 0; lR = (f===4||f===5) ? 1 : 0; }
+    else sA = [0,1,2,0,-1,-2][f];
+  }
+  const side = dir === "left";
+  const back = dir === "up";
+  // 1. hair back part
+  if (on.hair && look.hair === "long" && !back){ R(g, 2, 9+bob, 12, 12, hair[3]); R(g, 3, 9+bob, 10, 11, hair[2]); }
+  // 2. accessory back part (backpack seen from front/side)
+  if (on.accessory && look.acc === "backpack" && !back){
+    const c = CLOTH[look.accColor];
+    if (side) { blob(g, 9, 15+bob, 5, 8, c[2]); } else { R(g, 2, 16+bob, 12, 6, O); R(g, 3, 17+bob, 10, 4, c[2]); }
+  }
+  // 3. body (skin applied)
+  if (on.body){
+    // legs
+    if (side){ blob(g, 6+sA, 22, 4, 8, skin[2]); blob(g, 7-sA, 22, 4, 8, skin[1]); }
+    else { blob(g, 4, 22, 4, 9-lL, skin[1]); blob(g, 8, 22, 4, 9-lR, skin[1]); }
+    // torso
+    blob(g, side ? 4 : 3, 15+bob, side ? 8 : 10, 9, skin[1]);
+    // arms
+    if (side){ blob(g, 6-sA, 16+bob, 4, 7, skin[2]); }
+    else { blob(g, 1, 16+bob, 3, 7, skin[1]); blob(g, 12, 16+bob, 3, 7, skin[1]); }
+    // head
+    blob(g, 3, 4+bob, 10, 12, skin[1]);
+    R(g, 4, 5+bob, 3, 2, skin[0]);
+    R(g, side ? 11 : 4, 14+bob, side ? 1 : 8, 1, skin[2]);
+    if (!back){
+      if (side){ R(g, 2, 10+bob, 1, 2, skin[1]); R(g, 3, 13+bob, 1, 1, skin[3]); } // nose bump, mouth
+      else R(g, 7, 13+bob, 2, 1, skin[3]);
+    }
+  }
+  // 4. eyes
+  if (on.eyes && !back){
+    const ic = IRIS[look.iris];
+    if (side){ R(g, 4, 10+bob, 1, 2, ic); }
+    else { R(g, 5, 10+bob, 1, 2, ic); R(g, 10, 10+bob, 1, 2, ic); R(g, 4, 12+bob, 1, 1, "#f2a3a3"); R(g, 11, 12+bob, 1, 1, "#f2a3a3"); }
+  }
+  // 5. shoes
+  if (on.shoes){
+    const c = CLOTH[look.shoesColor];
+    if (side){ R(g, 5+sA, 28, 5, 3, O); R(g, 6+sA, 28, 3, 2, c[1]); R(g, 6-sA, 28, 5, 3, O); R(g, 7-sA, 28, 3, 2, c[0]); }
+    else { R(g, 4, 28-lL, 4, 3, O); R(g, 5, 28-lL, 2, 2, c[1]); R(g, 8, 28-lR, 4, 3, O); R(g, 9, 28-lR, 2, 2, c[1]); }
+  }
+  // 6. bottom
+  if (on.bottom && look.top !== "dress"){
+    const c = CLOTH[look.bottomColor];
+    const len = look.bottom === "shorts" ? 3 : 6;
+    if (look.bottom === "skirt"){ blob(g, side ? 4 : 3, 21+bob, side ? 8 : 10, 6, c[1]); R(g, side?5:4, 25+bob, side?6:8, 1, c[2]); }
+    else if (side){ blob(g, 6+sA, 21, 4, len+1, c[2]); blob(g, 7-sA, 21, 4, len+1, c[1]); }
+    else { blob(g, 4, 21, 8, 3, c[1]); blob(g, 4, 21, 4, len+1-lL, c[1]); blob(g, 8, 21, 4, len+1-lR, c[1]); R(g, 8, 22, 1, len-lR, c[2]); }
+  }
+  // 7. top
+  if (on.top){
+    const c = CLOTH[look.topColor];
+    const dress = look.top === "dress";
+    if (side){
+      blob(g, 4, 15+bob, 8, dress ? 13 : 8, c[1]); R(g, 10, 16+bob, 1, dress ? 11 : 6, c[2]);
+      blob(g, 6-sA, 16+bob, 4, 5, c[2]);
+    } else {
+      blob(g, 3, 15+bob, 10, dress ? 13 : 8, c[1]); R(g, 11, 16+bob, 1, dress ? 11 : 6, c[2]); R(g, 4, 16+bob, 2, 1, c[0]);
+      blob(g, 1, 16+bob, 3, 5, c[1]); blob(g, 12, 16+bob, 3, 5, c[2]);
+      if (look.top === "hoodie" && !back){ R(g, 6, 15+bob, 4, 2, c[2]); R(g, 7, 17+bob, 1, 3, c[3]); R(g, 9, 17+bob, 1, 3, c[3]); }
+      if (look.top === "hoodie" && back){ blob(g, 4, 14+bob, 8, 5, c[2]); }
+      if (look.top === "shirt" && !back){ R(g, 7, 15+bob, 2, 6, c[3]); R(g, 6, 15+bob, 4, 1, c[0]); }
+    }
+  }
+  // 8. hair front part
+  if (on.hair && look.hair !== "none"){
+    if (back){
+      const len = look.hair === "long" ? 20 : look.hair === "bob" ? 15 : 13;
+      blob(g, 3, 3+bob, 10, len-2, hair[1]); R(g, 4, 4+bob, 4, 2, hair[0]); R(g, 11, 6+bob, 1, len-6, hair[2]);
+    } else if (side){
+      blob(g, 3, 3+bob, 10, 6, hair[1]); R(g, 4, 4+bob, 3, 1, hair[0]);
+      const sideLen = look.hair === "long" ? 14 : look.hair === "bob" ? 10 : 6;
+      blob(g, 8, 5+bob, 5, sideLen, hair[2]); R(g, 3, 8+bob, 2, 2, hair[1]);
+    } else {
+      blob(g, 3, 3+bob, 10, 6, hair[1]); R(g, 5, 4+bob, 4, 1, hair[0]);
+      R(g, 4, 8+bob, 3, 1, hair[2]); R(g, 9, 8+bob, 2, 1, hair[2]);
+      const sideLen = look.hair === "long" ? 13 : look.hair === "bob" ? 9 : 4;
+      blob(g, 2, 6+bob, 3, sideLen, hair[2]); blob(g, 11, 6+bob, 3, sideLen, hair[2]);
+    }
+    if (look.hair === "bun"){ blob(g, 5, 0+bob, 6, 5, hair[1]); R(g, 6, 1+bob, 2, 1, hair[0]); }
+  }
+  // 9. accessory front part
+  if (on.accessory && look.acc !== "none"){
+    const c = CLOTH[look.accColor];
+    if (look.acc === "glasses" && !back){
+      if (side){ R(g, 3, 9+bob, 3, 3, O); R(g, 4, 10+bob, 1, 1, "#cfe3ff"); R(g, 6, 10+bob, 4, 1, O); }
+      else { R(g, 4, 9+bob, 3, 3, O); R(g, 9, 9+bob, 3, 3, O); R(g, 5, 10+bob, 1, 1, "#cfe3ff"); R(g, 10, 10+bob, 1, 1, "#cfe3ff"); R(g, 7, 10+bob, 2, 1, O); }
+    }
+    if (look.acc === "headphones"){
+      R(g, 3, 2+bob, 10, 2, O); R(g, 4, 2+bob, 8, 1, c[1]);
+      if (side) blob(g, 7, 8+bob, 4, 5, c[1]); else { blob(g, 1, 8+bob, 3, 5, c[1]); blob(g, 12, 8+bob, 3, 5, c[1]); }
+    }
+    if (look.acc === "beanie"){ blob(g, 2, 1+bob, 12, 7, c[1]); R(g, 3, 6+bob, 10, 1, c[2]); R(g, 7, 0+bob, 2, 1, c[0]); }
+    if (look.acc === "backpack"){
+      if (back){ blob(g, 3, 15+bob, 10, 9, c[1]); R(g, 5, 18+bob, 6, 3, c[2]); }
+      else if (!side){ R(g, 4, 16+bob, 1, 5, c[3]); R(g, 11, 16+bob, 1, 5, c[3]); }
+      else R(g, 7, 16+bob, 1, 5, c[3]);
+    }
+  }
+}
+
+const DIR_ROWS = ["down","left","right","up"];
+const bakeCache = new Map();
+function lookKey(look, on){ return JSON.stringify([look, on]); }
+function bake(look, on = ALL_ON){
+  const k = lookKey(look, on);
+  if (bakeCache.has(k)) return bakeCache.get(k);
+  const t0 = performance.now();
+  const c = document.createElement("canvas"); c.width = 96; c.height = 256;
+  const g = c.getContext("2d");
+  const tmp = document.createElement("canvas"); tmp.width = 16; tmp.height = 32;
+  const tg = tmp.getContext("2d");
+  ["idle","walk"].forEach((anim, ai) => {
+    const frames = anim === "idle" ? 4 : 6;
+    DIR_ROWS.forEach((dir, di) => {
+      const row = ai*4 + di;
+      for (let f = 0; f < frames; f++){
+        if (dir === "right"){ // mirrorRight: flip the left frame
+          tg.clearRect(0,0,16,32); drawFrame(tg, look, on, "left", anim, f);
+          g.save(); g.translate(f*16 + 16, row*32); g.scale(-1, 1); g.drawImage(tmp, 0, 0); g.restore();
+        } else {
+          g.save(); g.translate(f*16, row*32); drawFrame(g, look, on, dir, anim, f); g.restore();
+        }
+      }
+    });
+  });
+  bakeCache.set(k, c);
+  lastBakeMs = performance.now() - t0;
+  return c;
+}
+let lastBakeMs = 0;
+const ALL_ON = Object.fromEntries(LOOK_LAYERS.map(l => [l, true]));
+
+// ---------- World map (tiles 16 art px; world px = art * 2) ----------
+const T = 16, MW = 36, MH = 22;
+const W_ = 1, F_ = 2, FL = 0;
+const grid = [];
+for (let y = 0; y < MH; y++){ grid.push([]); for (let x = 0; x < MW; x++){
+  let c = FL;
+  if (y === 0 || y === MH-1 || x === 0 || x === MW-1) c = W_;
+  else if (y <= 2) c = F_;
+  if (x === 14 && y <= 11 && !(y === 6 || y === 7)) c = W_;
+  if (y === 12) c = W_;
+  if (y === 13 || y === 14) c = (x === 0 || x === MW-1) ? W_ : F_;
+  const doorH = (x === 6 || x === 7 || x === 24 || x === 25);
+  if (y >= 12 && y <= 14 && doorH) c = FL;
+  grid[y].push(c);
+}}
+function floorKind(x, y){ if (y >= 12) return "wood"; if (x < 14) return "carpet"; return "tile"; }
+const ZONES = [
+  { key:"meeting-a", title:"Phòng họp A", rect:[1,3,13,9], door:[6,12,2,3], mode:"talk" },
+  { key:"focus", title:"Góc yên lặng", rect:[15,3,20,9], door:[24,12,2,3], mode:"quiet" },
+];
+const AREA = { key:"terrace", title:"Sân thượng", rect:[28,15,7,6], have:640, cost:1000 };
+const DOORWAYS = [[6,12],[7,12],[24,12],[25,12]]; // lintels (layer over)
+const TREE = { tx:20, ty:18 };
+
+// furniture: tx,ty = footprint top-left; w,h footprint; sh = sprite height (tiles)
+const ITEMS = [
+  { key:"meeting-table", kind:"decor", tx:4, ty:6, w:4, h:2, sh:3, draw:drawTable },
+  { key:"whiteboard", kind:"item", wall:true, tx:2, ty:3, w:2, h:1, sh:2, draw:drawWhiteboard },
+  { key:"shelf", kind:"item", tx:11, ty:3, w:2, h:1, sh:3, draw:drawShelf },
+  { key:"plant", kind:"item", tx:12, ty:10, w:1, h:1, sh:2, draw:drawPlant },
+  { key:"cabinet", kind:"item", tx:2, ty:15, w:2, h:1, sh:2, draw:drawCabinet },
+  { key:"calendar", kind:"item", wall:true, tx:10, ty:15, w:1, h:1, sh:1, draw:drawCalendar },
+  { key:"sofa", kind:"item", tx:13, ty:19, w:2, h:1, sh:2, draw:drawSofa },
+  { key:"radio", kind:"item", tx:33, ty:3, w:1, h:1, sh:1, draw:drawRadio },
+  { key:"tree-trunk", kind:"decor", tx:TREE.tx, ty:TREE.ty, w:1, h:1, sh:1, draw:drawTrunk },
+  ...[[17,5],[21,5],[25,5],[29,5],[17,8],[21,8],[25,8],[29,8]].map(([tx,ty]) => ({ key:"desk", kind:"decor", tx, ty, w:2, h:1, sh:2, draw:drawDesk })),
+];
+
+// ---------- Tile & item painters (art px) ----------
+function drawFloorTile(g, x, y){
+  const k = floorKind(x, y), px = x*T, py = y*T;
+  if (k === "wood"){ R(g, px, py, T, T, "#c9a77c"); for (let i = 0; i < 4; i++){ R(g, px, py+i*4+3, T, 1, "#b8956a"); R(g, px + ((x*7+i*5+y*3)%14), py+i*4, 1, 3, "#b48f63"); } R(g, px+2, py+1, 3, 1, "#d6b78d"); }
+  else if (k === "carpet"){ R(g, px, py, T, T, (x+y)%2 ? "#8e9bb5" : "#8a97b1"); R(g, px+3, py+3, 1, 1, "#9aa6be"); R(g, px+11, py+10, 1, 1, "#7f8ba5"); }
+  else { R(g, px, py, T, T, "#d9d4cb"); R(g, px, py+T-1, T, 1, "#c4bdb1"); R(g, px+T-1, py, 1, T, "#c4bdb1"); R(g, px+1, py+1, 4, 1, "#e5e1d9"); }
+}
+function drawWallTile(g, x, y){
+  const px = x*T, py = y*T, c = grid[y][x];
+  if (c === W_){ R(g, px, py, T, T, "#5b5566"); R(g, px, py, T, 2, "#6d6779"); if (grid[y+1] && grid[y+1][x] !== W_) R(g, px, py+T-2, T, 2, "#4a4554"); }
+  else if (c === F_){
+    const below = grid[y+1] && grid[y+1][x] !== F_;
+    R(g, px, py, T, T, "#ece6dc");
+    if (!(grid[y-1] && grid[y-1][x] === F_)) R(g, px, py, T, 2, "#d6cfc3");
+    if (below){ R(g, px, py+T-3, T, 3, "#cfc6b8"); R(g, px, py+T-1, T, 1, "#b9ae9d"); }
+    R(g, px + (x%2 ? 4 : 11), py+5, 1, 1, "#e2dbcf");
+    // door frame next to a doorway
+    const left = grid[y][x-1], right = grid[y][x+1];
+    if (left === FL && y >= 13) R(g, px, py, 2, T, "#7d5232");
+    if (right === FL && y >= 13) R(g, px+T-2, py, 2, T, "#7d5232");
+  }
+}
+function drawWindow(g, x, y){ const px = x*T, py = y*T; R(g, px+1, py+3, 30, 20, "#8d7f6c"); R(g, px+3, py+5, 26, 16, "#bcd7ea"); R(g, px+15, py+5, 2, 16, "#8d7f6c"); R(g, px+4, py+6, 6, 2, "#e4f1fa"); }
+function drawPainting(g, x, y){ const px = x*T, py = y*T; R(g, px+2, py+6, 12, 10, "#7d5232"); R(g, px+3, py+7, 10, 8, "#a7c4a0"); R(g, px+3, py+11, 10, 4, "#7aa07a"); R(g, px+9, py+8, 2, 2, "#f2d58a"); }
+function drawClock(g, x, y){ const px = x*T, py = y*T; R(g, px+4, py+5, 8, 8, "#5b5566"); R(g, px+5, py+6, 6, 6, "#fbfaf7"); R(g, px+8, py+7, 1, 3, O); R(g, px+8, py+9, 2, 1, O); }
+
+function drawTable(g, w, h){ // 64 x 48
+  R(g, 1, 4, w-2, 30, "#7d5232"); R(g, 2, 4, w-4, 28, "#b98a5e"); R(g, 3, 5, w-6, 2, "#cfa274");
+  R(g, 2, 32, w-4, 10, "#8a5d39"); R(g, 2, 32, w-4, 1, "#6e4729"); R(g, 4, 42, 3, 5, "#5d3c22"); R(g, w-7, 42, 3, 5, "#5d3c22");
+  R(g, 10, 12, 8, 6, "#fbfbfd"); R(g, 40, 18, 10, 7, "#3a3f4b"); R(g, 41, 19, 8, 5, "#7fa8e0"); R(g, 26, 22, 4, 4, "#e8e3d9");
+}
+function drawDesk(g, w, h){ // 32 x 32
+  R(g, 0, 12, w, 12, "#7d5232"); R(g, 1, 12, w-2, 10, "#c7a074"); R(g, 1, 22, w-2, 9, "#9c6b43"); R(g, 1, 22, w-2, 1, "#7d5232");
+  R(g, 2, 30, 2, 2, "#5d3c22"); R(g, w-4, 30, 2, 2, "#5d3c22");
+  R(g, 9, 2, 14, 11, "#2f2d36"); R(g, 10, 3, 12, 8, "#6f9fd6"); R(g, 11, 4, 5, 1, "#a9c8ee"); R(g, 15, 13, 2, 2, "#2f2d36");
+  R(g, 10, 16, 12, 3, "#e9e6e0"); R(g, 24, 15, 3, 3, "#f4f1ea");
+}
+function drawShelf(g, w, h, st){ // 32 x 48
+  R(g, 0, 2, w, h-2, "#5d3c22"); R(g, 1, 3, w-2, h-4, "#9c6b43"); R(g, 1, 3, w-2, 2, "#b98a5e");
+  const rows = [8, 20, 32];
+  const fill = [0, 4, 10, 10][st];
+  const cols = ["#dc6f68","#6b93c9","#7fb07a","#ecc96a","#cc7393","#a0a3ad","#4f76ad","#d99a74","#5f8f5d","#b8504d"];
+  rows.forEach((ry, ri) => {
+    R(g, 2, ry, w-4, 10, "#6e4729"); R(g, 2, ry+10, w-4, 2, "#b98a5e");
+    const n = Math.max(0, Math.min(9, fill - (ri === 0 ? 0 : ri === 1 ? 1 : 3)));
+    for (let i = 0; i < n; i++) R(g, 3 + i*3, ry + 2 + (i%3===2?1:0), 2, 8 - (i%3===2?1:0), cols[(i+ri*3)%cols.length]);
+  });
+  if (st === 3){ g.globalAlpha = .35; R(g, -1, 0, w+2, 2, "#ffe48a"); R(g, -2, 2, 2, h-4, "#ffe48a"); R(g, w, 2, 2, h-4, "#ffe48a"); g.globalAlpha = 1; R(g, 14, 0, 4, 2, "#ffd84d"); }
+}
+function drawCabinet(g, w, h){ // 32 x 32
+  R(g, 0, 2, w, h-2, "#3f4a5c"); R(g, 1, 3, w-2, 6, "#8fa1b8"); R(g, 1, 9, w-2, h-10, "#6f8199");
+  for (let i = 0; i < 3; i++){ R(g, 2, 11 + i*7, w-4, 1, "#56657b"); R(g, 13, 13 + i*7, 6, 2, "#c9d3df"); }
+}
+function drawWhiteboard(g, w, h){ // 32 x 32, on the wall face
+  R(g, 0, 3, w, 22, "#7c818c"); R(g, 1, 4, w-2, 20, "#fbfbfd"); R(g, 4, 8, 10, 1, "#3e63dd"); R(g, 4, 11, 14, 1, "#3e63dd"); R(g, 18, 15, 8, 5, "#e5484d"); R(g, 19, 16, 6, 3, "#fbfbfd"); R(g, 4, 18, 9, 1, "#30a46c");
+  R(g, 2, 25, w-4, 2, "#a0a5b0");
+}
+function drawCalendar(g, w, h, st){ // 16 x 16
+  R(g, 2, 1, 12, 14, "#b9b3a8"); R(g, 3, 2, 10, 12, "#fbfbfd"); R(g, 3, 2, 10, 3, "#e5484d");
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) R(g, 4 + j*2.5, 7 + i*2, 1, 1, "#9b9aa3");
+  if (st) R(g, 9, 9, 2, 2, "#3e63dd");
+}
+function drawPlant(g){ R(g, 4, 22, 8, 9, "#b0714f"); R(g, 4, 22, 8, 2, "#c98e6a"); R(g, 2, 6, 12, 16, "#4f7d55"); R(g, 4, 4, 8, 14, "#6f9e6a"); R(g, 5, 6, 3, 3, "#8dbb85"); }
+function drawSofa(g, w){ R(g, 0, 6, w, 24, "#334163"); R(g, 1, 7, w-2, 10, "#5d6f9e"); R(g, 1, 17, w-2, 12, "#45567f"); R(g, 0, 14, 4, 14, "#45567f"); R(g, w-4, 14, 4, 14, "#45567f"); R(g, 6, 9, 8, 6, "#ecc96a"); }
+function drawRadio(g){ R(g, 1, 4, 14, 11, "#5d3c22"); R(g, 2, 5, 12, 9, "#b98a5e"); R(g, 3, 6, 5, 5, "#3b3743"); R(g, 10, 7, 2, 2, "#ecc96a"); R(g, 3, 2, 1, 3, O); }
+function drawTrunk(g){ R(g, 5, 2, 6, 14, "#6e4729"); R(g, 6, 2, 2, 14, "#8a5d39"); R(g, 3, 13, 10, 3, "#5d3c22"); }
+
+// ---------- Static layers (pre-rendered like tile layers) ----------
+function mk(w, h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+const L = { floor: mk(MW*T, MH*T), walls: mk(MW*T, MH*T), wallDecor: mk(MW*T, MH*T), over: mk(MW*T, MH*T) };
+function paintStatic(){
+  const gf = L.floor.getContext("2d"), gw = L.walls.getContext("2d"), gd = L.wallDecor.getContext("2d"), go = L.over.getContext("2d");
+  for (const k in L) L[k].getContext("2d").clearRect(0, 0, MW*T, MH*T);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++){
+    if (grid[y][x] === FL) drawFloorTile(gf, x, y); else drawWallTile(gw, x, y);
+  }
+  // floor-decor: rug in lobby
+  R(gf, 6*T, 17*T, 3*T, 2*T, "#8c3838"); R(gf, 6*T+2, 17*T+2, 3*T-4, 2*T-4, "#b8504d"); R(gf, 6*T+6, 17*T+6, 3*T-12, 2*T-12, "#dc6f68");
+  // wall-decor
+  [[4,1],[8,1],[20,1],[27,1]].forEach(([x,y]) => drawWindow(gd, x, y));
+  drawPainting(gd, 16, 13); drawPainting(gd, 30, 13); drawClock(gd, 19, 13);
+  // over: door lintels and the tree canopy
+  DOORWAYS.forEach(([x,y]) => { R(go, x*T, y*T, T, T, "#5b5566"); R(go, x*T, y*T, T, 2, "#6d6779"); R(go, x*T, y*T+T-3, T, 3, "#7d5232"); });
+  const cx = TREE.tx*T + 8, cy = TREE.ty*T - 14;
+  [[0,0,20,"#4f7d55"],[-9,6,13,"#4f7d55"],[10,5,13,"#4f7d55"],[-2,-4,15,"#6f9e6a"],[5,0,9,"#6f9e6a"],[-6,-6,6,"#8dbb85"]].forEach(([dx,dy,r,c]) => { go.fillStyle = c; go.beginPath(); go.arc(cx+dx, cy+dy, r, 0, Math.PI*2); go.fill(); });
+}
+const OVER_RECTS = [ ...DOORWAYS.map(([x,y]) => [x*T, y*T, T, T]), [TREE.tx*T + 8 - 22, TREE.ty*T - 14 - 22, 44, 40] ];
+
+// item sprite cache (re-rendered when state changes)
+const spriteCache = new Map();
+function itemSprite(it){
+  const st = it.key === "shelf" ? state.shelf : it.key === "calendar" ? (state.meetup ? 1 : 0) : 0;
+  const k = it.key + ":" + st;
+  if (!spriteCache.has(k)){ const c = mk(it.w*T, it.sh*T); it.draw(c.getContext("2d"), it.w*T, it.sh*T, st); spriteCache.set(k, c); }
+  return spriteCache.get(k);
+}
+
+// ---------- State ----------
+const state = { zoom: 1, layers: { floor:true, walls:true, wallDecor:true, objects:true, over:true, collision:false, zones:true }, sort:true, lock:true, meetup:true, areaOpen:false, ghost:true, shelf:2 };
+const LAYER_LABELS = [["floor","floor"],["walls","walls"],["wallDecor","wall-decor"],["objects","decor + items + nhân vật (theo y)"],["over","over"],["collision","collision"],["zones","zones"]];
+
+const look = { skin:"tone_3", iris:"brown", hair:"short", hairColor:"black", top:"tee", topColor:"blue", bottom:"jeans", bottomColor:"navy", shoesColor:"white", acc:"none", accColor:"red" };
+const lookOn = { ...ALL_ON };
+
+function rndLook(seed){
+  const pick = (o, i) => { const k = Object.keys(o); return k[(seed*31 + i*17) % k.length]; };
+  const pickA = (a, i) => a[(seed*13 + i*7) % a.length];
+  return { skin:pick(SKIN,1), iris:pick(IRIS,2), hair:pickA(["short","bob","long","bun","short"],3), hairColor:pick(HAIR,4), top:pickA(["tee","hoodie","shirt","tee","dress"],5), topColor:pick(CLOTH,6), bottom:pickA(["jeans","skirt","shorts","jeans"],7), bottomColor:pick(CLOTH,8), shoesColor:pick(CLOTH,9), acc:pickA(["none","glasses","headphones","none","beanie","backpack"],10), accColor:pick(CLOTH,11) };
+}
+
+const PRES = { online:"#30a46c", busy:"#e5484d", away:"#f5a524", focusing:"#8e4ec6" };
+function mkAv(name, tx, ty, opts = {}){ return { name, x: tx*T + 8, y: ty*T + 12, dir: opts.dir || "down", moving:false, t:Math.random()*2, look: opts.look || rndLook(name.length*7 + name.charCodeAt(0)), presence: opts.presence || "online", friend: !!opts.friend, path: opts.path || null, pi:0, wander: !!opts.wander, wait:0, target:null, bubble:opts.bubble || null, emote:opts.emote || null }; }
+const me = mkAv("Bạn", 9, 17, { look, friend:true });
+me.isMe = true;
+const avatars = [
+  me,
+  mkAv("Lan", 5, 4.9, { dir:"down", friend:true, bubble:"Bắt đầu họp nhé!" }),
+  mkAv("Huy", 2.6, 6.4, { dir:"right" }),
+  mkAv("Mai", 9.4, 6.6, { dir:"left", friend:true }),
+  mkAv("Tú", 5.6, 8.6, { dir:"up" }),
+  mkAv("Minh", 20, 4, { presence:"focusing", friend:true, path:[[20.1*T,4.6*T],[23.9*T,4.6*T],[23.9*T,6.9*T],[20.1*T,6.9*T]] }),
+  mkAv("Vy", 26, 7, { dir:"up", presence:"focusing" }),
+  mkAv("Khoa", 18, 10, { dir:"up", presence:"busy" }),
+  mkAv("An", 16, 17, { wander:true, emote:"👋" }),
+  mkAv("Hà", 4, 19, { wander:true, presence:"away" }),
+];
+
+// ---------- Collision ----------
+function inRect(tx, ty, r){ return tx >= r[0] && tx < r[0]+r[2] && ty >= r[1] && ty < r[1]+r[3]; }
+function zoneAt(px, py){ const tx = Math.floor(px/T), ty = Math.floor(py/T); return ZONES.find(z => inRect(tx, ty, z.rect)); }
+function blockedTile(tx, ty, who){
+  if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return true;
+  if (grid[ty][tx] !== FL) return true;
+  if (!state.areaOpen && inRect(tx, ty, AREA.rect)) return true;
+  for (const it of ITEMS) if (inRect(tx, ty, [it.tx, it.ty, it.w, it.h])) return true;
+  if (state.lock && who && who.isMe){
+    const z = ZONES[0];
+    const inside = zoneAt(who.x, who.y - 1) === z;
+    if (!inside && inRect(tx, ty, z.door)) return true;
+  }
+  return false;
+}
+function canStand(x, y, who){ // feet hitbox 10 x 6 art px (20 x 12 world px)
+  const pts = [[x-5, y-6],[x+4.9, y-6],[x-5, y-0.1],[x+4.9, y-0.1]];
+  return pts.every(([px, py]) => !blockedTile(Math.floor(px/T), Math.floor(py/T), who));
+}
+let knockUntil = 0;
+
+// ---------- Input ----------
+const keys = new Set();
+const canvas = document.getElementById("world");
+const ctx = canvas.getContext("2d");
+addEventListener("keydown", e => {
+  const tag = (e.target && e.target.tagName) || "";
+  if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(tag) && e.target !== canvas) return;
+  const k = e.key.toLowerCase();
+  if (["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"].includes(k)){
+    if (document.activeElement === canvas) e.preventDefault();
+    keys.add(k); me.target = null;
+  }
+});
+addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => keys.clear());
+canvas.addEventListener("click", e => {
+  canvas.focus({ preventScroll:true });
+  const r = canvas.getBoundingClientRect();
+  const [wx, wy] = screenToArt(e.clientX - r.left, e.clientY - r.top);
+  me.target = [wx, wy];
+});
+
+// ---------- Camera ----------
+let cam = { x: me.x*2, y: me.y*2 }; // world px
+function view(){ return { w: canvas.clientWidth, h: canvas.clientHeight }; }
+function fitZoom(){ const v = view(); return Math.min(v.w/(MW*T*2), v.h/(MH*T*2)); }
+function screenToArt(sx, sy){ const v = view(); return [((sx - v.w/2)/state.zoom + cam.x)/2, ((sy - v.h/2)/state.zoom + cam.y)/2]; }
+function artToScreen(ax, ay){ const v = view(); return [(ax*2 - cam.x)*state.zoom + v.w/2, (ay*2 - cam.y)*state.zoom + v.h/2]; }
+function lod(){ const px = 32*state.zoom; return px >= 24 ? "near" : px >= 16 ? "mid" : "far"; }
+const LOD_VI = { near:"Gần", mid:"Vừa", far:"Toàn cảnh" };
+
+// ---------- Update ----------
+function step(a, dt){
+  let vx = 0, vy = 0;
+  if (a.isMe){
+    if (keys.has("arrowleft") || keys.has("a")) vx -= 1;
+    if (keys.has("arrowright") || keys.has("d")) vx += 1;
+    if (keys.has("arrowup") || keys.has("w")) vy -= 1;
+    if (keys.has("arrowdown") || keys.has("s")) vy += 1;
+  }
+  let goal = a.target;
+  if (a.path){ goal = a.path[a.pi]; }
+  if (a.wander){
+    if (!a.target){ a.wait -= dt; if (a.wait <= 0){ a.target = [ (2 + Math.random()*24)*T, (15.6 + Math.random()*4.8)*T ]; } }
+    goal = a.target;
+  }
+  if (goal && !vx && !vy){
+    const dx = goal[0] - a.x, dy = goal[1] - a.y, d = Math.hypot(dx, dy);
+    if (d < 1.5){
+      if (a.path) a.pi = (a.pi + 1) % a.path.length;
+      else { a.target = null; a.wait = 1 + Math.random()*3; }
+    } else { vx = dx/d; vy = dy/d; }
+  }
+  const len = Math.hypot(vx, vy);
+  a.moving = len > 0;
+  if (a.moving){
+    vx /= len; vy /= len;
+    const sp = 72*dt; // 4.5 tiles/s
+    const nx = a.x + vx*sp, ny = a.y + vy*sp;
+    let moved = false;
+    if (vx && canStand(nx, a.y, a)){ a.x = nx; moved = true; }
+    if (vy && canStand(a.x, ny, a)){ a.y = ny; moved = true; }
+    if (!moved){ // corner correction: slide toward a nearby opening (doors are 2 tiles, hitbox 10 art px)
+      for (let off = 1; off <= 7 && !moved; off++) for (const sg of [1, -1]){
+        if (vy && !vx && canStand(a.x + sg*off, ny, a)){ a.x += sg*Math.min(off, sp); moved = true; break; }
+        if (vx && !vy && canStand(nx, a.y + sg*off, a)){ a.y += sg*Math.min(off, sp); moved = true; break; }
+      }
+    }
+    if (!moved){
+      a.moving = false;
+      if (a.isMe && state.lock){ const d = ZONES[0].door; if (Math.abs(a.x - (d[0]+1)*T) < 40 && Math.abs(a.y - (d[1]+3.5)*T) < 28) knockUntil = performance.now() + 2200; }
+      if (a.isMe) a.target = null; else if (a.wander){ a.target = null; a.wait = .5; }
+    }
+    a.dir = Math.abs(vx) > Math.abs(vy) ? (vx < 0 ? "left" : "right") : (vy < 0 ? "up" : "down");
+  }
+  a.t += dt;
+}
+
+// ---------- Render ----------
+function drawWorld(now){
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const v = view();
+  if (canvas.width !== Math.round(v.w*dpr) || canvas.height !== Math.round(v.h*dpr)){ canvas.width = Math.round(v.w*dpr); canvas.height = Math.round(v.h*dpr); }
+  const level = lod();
+  // camera: follow me (clamped) unless the whole map fits
+  const mapW = MW*T*2, mapH = MH*T*2;
+  const halfW = v.w/2/state.zoom, halfH = v.h/2/state.zoom;
+  let tx = me.x*2, ty = me.y*2 - 24;
+  tx = halfW*2 >= mapW ? mapW/2 : Math.max(halfW, Math.min(mapW - halfW, tx));
+  ty = halfH*2 >= mapH ? mapH/2 : Math.max(halfH, Math.min(mapH - halfH, ty));
+  cam.x += (tx - cam.x) * 0.15; cam.y += (ty - cam.y) * 0.15;
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#1d1a24"; ctx.fillRect(0, 0, v.w, v.h);
+  const s = state.zoom*2*dpr;
+  ctx.setTransform(s, 0, 0, s, dpr*(v.w/2 - cam.x*state.zoom), dpr*(v.h/2 - cam.y*state.zoom));
+  ctx.imageSmoothingEnabled = false;
+  const Ly = state.layers;
+  if (Ly.floor) ctx.drawImage(L.floor, 0, 0);
+  // area: construction overlay while locked (floor level, nobody can stand there), area floor once open
+  if (!state.areaOpen){
+    const [ax, ay, aw, ah] = AREA.rect.map(n => n*T);
+    ctx.fillStyle = "#b9a27a"; ctx.fillRect(ax, ay, aw, ah);
+    for (let i = -ah; i < aw; i += 12){ ctx.fillStyle = "rgba(0,0,0,.06)"; ctx.beginPath(); ctx.moveTo(ax+i, ay+ah); ctx.lineTo(ax+i+6, ay+ah); ctx.lineTo(ax+i+6+ah, ay); ctx.lineTo(ax+i+ah, ay); ctx.fill(); }
+    for (let y = ay; y < ay+ah; y += 16){ R(ctx, ax, y+6, 3, 8, "#f5a524"); R(ctx, ax, y+6, 3, 2, "#2a2433"); }
+    for (let x = ax; x < ax+aw; x += 8){ R(ctx, x, ay+2, 6, 3, (x/8)%2 ? "#f5a524" : "#2a2433"); }
+    [[ax+30, ay+40],[ax+80, ay+70]].forEach(([cx, cy]) => { R(ctx, cx, cy, 6, 2, "#5b5566"); R(ctx, cx+1, cy-8, 4, 8, "#f57c24"); R(ctx, cx+1, cy-5, 4, 2, "#fff"); });
+  } else {
+    const [ax, ay, aw, ah] = AREA.rect.map(n => n*T);
+    for (let y = ay; y < ay+ah; y += T) for (let x = ax; x < ax+aw; x += T){ R(ctx, x, y, T, T, ((x+y)/T)%2 ? "#9fc49a" : "#a6cba1"); }
+    R(ctx, ax+40, ay+30, 30, 20, "#c9a77c"); R(ctx, ax+42, ay+32, 26, 3, "#e0c39b");
+  }
+  if (Ly.walls) ctx.drawImage(L.walls, 0, 0);
+  if (Ly.wallDecor){
+    ctx.drawImage(L.wallDecor, 0, 0);
+    for (const it of ITEMS) if (it.wall) ctx.drawImage(itemSprite(it), it.tx*T, (it.ty - it.sh)*T - (it.sh === 1 ? 0 : 0));
+  }
+  // y-sorted entities
+  if (Ly.objects){
+    const ents = [];
+    for (const it of ITEMS){
+      if (it.wall) continue;
+      if (!state.areaOpen && inRect(it.tx, it.ty, AREA.rect)) continue;
+      const base = (it.ty + it.h)*T;
+      ents.push({ y: base, x: it.tx*T, kind:0, draw: () => ctx.drawImage(itemSprite(it), it.tx*T, base - it.sh*T) });
+    }
+    if (level !== "far") for (const a of avatars) ents.push({ y: a.y, x: a.x, kind:1, draw: () => drawAvatarSprite(a) });
+    if (state.sort) ents.sort((p, q) => (p.y - q.y) || (p.x - q.x));
+    else ents.sort((p, q) => p.kind - q.kind); // wrong on purpose: avatars always on top
+    for (const e of ents) e.draw();
+  }
+  if (Ly.over) ctx.drawImage(L.over, 0, 0);
+  // ghost silhouette when my avatar is covered by the over layer
+  if (Ly.objects && Ly.over && state.ghost && level !== "far"){
+    const body = [me.x - 6, me.y - 28, 12, 28];
+    if (OVER_RECTS.some(r => body[0] < r[0]+r[2] && body[0]+body[2] > r[0] && body[1] < r[1]+r[3] && body[1]+body[3] > r[1])) drawAvatarSprite(me, true);
+  }
+  // overlays
+  if (Ly.zones){
+    ZONES.forEach((z, i) => {
+      const [x, y, w, h] = z.rect.map(n => n*T);
+      ctx.fillStyle = i === 0 ? "rgba(62,99,221,.08)" : "rgba(142,78,198,.07)"; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = i === 0 ? "rgba(62,99,221,.7)" : "rgba(142,78,198,.6)"; ctx.lineWidth = 1/state.zoom; ctx.setLineDash([4/state.zoom, 3/state.zoom]); ctx.strokeRect(x+.5, y+.5, w-1, h-1); ctx.setLineDash([]);
+    });
+  }
+  if (Ly.collision){
+    ctx.fillStyle = "rgba(229,72,77,.35)";
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (blockedTile(x, y, me)) ctx.fillRect(x*T, y*T, T, T);
+  }
+
+  // ----- screen-space indicators -----
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  // zone labels, lock, meetup sign, video pill
+  ZONES.forEach((z, i) => {
+    const locked = i === 0 && state.lock;
+    const [lx, ly] = artToScreen((z.rect[0] + z.rect[2]/2)*T, z.rect[1]*T + 6);
+    const showLabel = level !== "near" || Math.hypot(me.x - (z.door[0]+1)*T, me.y - (z.door[1]+2)*T) < 80 || zoneAt(me.x, me.y-1) === z;
+    if (showLabel || locked){
+      const txt = z.title + (z.mode === "quiet" ? " · yên lặng" : "") + (i === 0 && state.meetup && level === "far" ? " · 📅" : "");
+      chip(lx, ly, txt, level === "far" ? "rgba(20,18,26,.82)" : "rgba(20,18,26,.62)", "#fff", level === "far" ? 600 : 500, locked ? "lock" : null);
+    }
+    if (i === 0 && state.meetup){
+      const [mx, my] = artToScreen((z.door[0]+1)*T, z.door[1]*T + 4);
+      if (level === "near") chip(mx, my - 2, "Đang có lịch: Họp tuần · 14:00", "#3e63dd", "#fff", 500);
+      else if (level === "mid") chip(lx, ly + 22, "Đang có lịch", "#3e63dd", "#fff", 500);
+    }
+    if (locked && level === "near"){ const [dx, dy] = artToScreen((z.door[0]+1)*T, (z.door[1]+3)*T - 4); lockIcon(dx, dy, 1); }
+    if (level === "far"){
+      const n = avatars.filter(a => zoneAt(a.x, a.y-1) === z).length;
+      const [cx, cy] = artToScreen((z.rect[0] + z.rect[2]/2)*T, (z.rect[1] + z.rect[3]/2)*T);
+      if (i === 0 && n) chip(cx, cy, "🎥 " + n, "#fff", "#17161a", 700);
+    }
+  });
+  // construction label + progress
+  if (!state.areaOpen){
+    const [cx, cy] = artToScreen((AREA.rect[0] + AREA.rect[2]/2)*T, (AREA.rect[1] + AREA.rect[3]/2)*T);
+    const pct = AREA.have/AREA.cost;
+    chip(cx, cy - 12, level === "far" ? "Sân thượng · " + Math.round(pct*100) + "%" : "Sân thượng · Công trình", "rgba(20,18,26,.82)", "#fff", 600);
+    if (level !== "far"){ const w = 120; ctx.fillStyle = "rgba(20,18,26,.6)"; rr(cx - w/2, cy + 6, w, 8, 4); ctx.fill(); ctx.fillStyle = "#f5a524"; rr(cx - w/2, cy + 6, w*pct, 8, 4); ctx.fill(); txt(cx, cy + 24, "640 / 1.000 Xu", 11, "#fff", 500, true); }
+  }
+  // avatars: dots (far), names, bubbles, emotes
+  const myZone = zoneAt(me.x, me.y-1);
+  for (const a of avatars){
+    const [sx, sy] = artToScreen(a.x, a.y);
+    if (level === "far"){
+      ctx.beginPath(); ctx.arc(sx, sy - 4, a.isMe ? 5 : 4, 0, Math.PI*2); ctx.fillStyle = PRES[a.presence]; ctx.fill();
+      if (a.isMe){ ctx.lineWidth = 2; ctx.strokeStyle = "#fff"; ctx.stroke(); }
+      continue;
+    }
+    const showName = level === "near" || a.friend || (myZone && zoneAt(a.x, a.y-1) === myZone);
+    if (showName) nameTag(sx, sy + 9, a.name, PRES[a.presence], a.isMe);
+    const headY = sy - 58*state.zoom;
+    const cyc = (now/1000 + a.name.length) % 9;
+    if (a.bubble && level === "near" && cyc < 4) bubble(sx, headY - 6, a.bubble);
+    else if (a.bubble && level === "mid" && cyc < 4) bubble(sx, headY - 6, a.bubble.length > 12 ? a.bubble.slice(0, 11) + "…" : a.bubble, 11);
+    if (a.emote && (now/1000 % 6) < 3){ ctx.font = (level === "near" ? 20 : 15) + "px system-ui"; ctx.fillText(a.emote, sx, headY - 8); }
+  }
+  if (performance.now() < knockUntil){
+    const [sx, sy] = artToScreen(me.x, me.y);
+    chip(sx, sy - 66*state.zoom - 16, "Phòng đang khoá · Xin vào", "#B04520", "#fff", 600);
+  }
+  document.getElementById("zoomInfo").textContent = Math.round(32*state.zoom) + " px/ô · " + LOD_VI[level];
+  document.getElementById("posInfo").textContent = "tx " + Math.floor(me.x/T) + ", ty " + Math.floor(me.y/T) + (myZone ? " · " + myZone.title : " · Sảnh");
+}
+function drawAvatarSprite(a, ghost){
+  const sheet = a.isMe ? bake(look, lookOn) : bake(a.look);
+  const anim = a.moving ? "walk" : "idle";
+  const frames = anim === "walk" ? 6 : 4, fps = anim === "walk" ? 10 : 4;
+  const f = Math.floor(a.t*fps) % frames;
+  const row = (anim === "walk" ? 4 : 0) + DIR_ROWS.indexOf(a.dir);
+  const x = Math.round(a.x - 8), y = Math.round(a.y - 32);
+  if (ghost){
+    ctx.globalAlpha = .4;
+    const g = ghostCanvas.getContext("2d"); g.clearRect(0, 0, 16, 32); g.globalCompositeOperation = "source-over";
+    g.drawImage(sheet, f*16, row*32, 16, 32, 0, 0, 16, 32); g.globalCompositeOperation = "source-in"; g.fillStyle = "#c7d4ff"; g.fillRect(0, 0, 16, 32); g.globalCompositeOperation = "source-over";
+    ctx.drawImage(ghostCanvas, x, y); ctx.globalAlpha = 1; return;
+  }
+  ctx.fillStyle = "rgba(29,26,36,.22)"; ctx.beginPath(); ctx.ellipse(a.x, a.y - 1, 6, 2.5, 0, 0, Math.PI*2); ctx.fill();
+  ctx.drawImage(sheet, f*16, row*32, 16, 32, x, y, 16, 32);
+}
+const ghostCanvas = mk(16, 32);
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function txt(x, y, s, size, color, weight, center){ ctx.font = weight + " " + size + "px ui-sans-serif,system-ui,sans-serif"; ctx.fillStyle = color; ctx.textAlign = center ? "center" : "left"; ctx.fillText(s, x, y); ctx.textAlign = "center"; }
+function chip(x, y, s, bg, fg, weight, icon){
+  ctx.font = weight + " 12px ui-sans-serif,system-ui,sans-serif";
+  const w = ctx.measureText(s).width + 16 + (icon ? 16 : 0), h = 22;
+  const vw = canvas.clientWidth; if (x > -w/2 && x < vw + w/2) x = Math.max(w/2 + 4, Math.min(vw - w/2 - 4, x));
+  ctx.fillStyle = bg; rr(x - w/2, y - h/2, w, h, 11); ctx.fill();
+  if (icon === "lock") lockIcon(x - w/2 + 14, y, .8, true);
+  ctx.fillStyle = fg; ctx.fillText(s, x + (icon ? 8 : 0), y + .5);
+}
+function lockIcon(x, y, k = 1, plain){
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+  if (!plain){ ctx.fillStyle = "#B04520"; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI*2); ctx.fill(); }
+  ctx.strokeStyle = plain ? "#ff8a8d" : "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -2, 4, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = plain ? "#ff8a8d" : "#fff"; rr(-6, -2, 12, 9, 2); ctx.fill();
+  ctx.restore();
+}
+function nameTag(x, y, s, dot, isMe){
+  ctx.font = "500 11px ui-sans-serif,system-ui,sans-serif";
+  const w = ctx.measureText(s).width + 20;
+  ctx.fillStyle = isMe ? "rgba(62,99,221,.92)" : "rgba(20,18,26,.66)"; rr(x - w/2, y - 9, w, 18, 9); ctx.fill();
+  ctx.fillStyle = dot; ctx.beginPath(); ctx.arc(x - w/2 + 8, y, 3, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.fillText(s, x + 4, y + .5);
+}
+function bubble(x, y, s, size = 12){
+  ctx.font = "500 " + size + "px ui-sans-serif,system-ui,sans-serif";
+  const w = Math.min(180, ctx.measureText(s).width + 18), h = size + 12;
+  ctx.fillStyle = "#fff"; rr(x - w/2, y - h, w, h, 9); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x, y + 6); ctx.lineTo(x + 5, y); ctx.fill();
+  ctx.fillStyle = "#17161a"; ctx.fillText(s, x, y - h/2 + .5);
+}
+
+// ---------- Avatar builder ----------
+const dirsEl = document.getElementById("dirs");
+const dirCanvases = DIR_ROWS.map(d => {
+  const fig = document.createElement("figure"); const c = mk(16, 32); fig.append(c); const cap = document.createElement("figcaption"); cap.textContent = d; fig.append(cap); dirsEl.append(fig); return c;
+});
+let builderAnim = "walk";
+document.querySelectorAll("[data-anim]").forEach(b => b.addEventListener("click", () => {
+  builderAnim = b.dataset.anim; document.querySelectorAll("[data-anim]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+}));
+function drawBuilder(now){
+  const sheet = bake(look, lookOn);
+  const frames = builderAnim === "walk" ? 6 : 4, fps = builderAnim === "walk" ? 8 : 4;
+  const f = Math.floor(now/1000*fps) % frames;
+  dirCanvases.forEach((c, i) => { const g = c.getContext("2d"); g.clearRect(0, 0, 16, 32); g.drawImage(sheet, f*16, ((builderAnim === "walk" ? 4 : 0) + i)*32, 16, 32, 0, 0, 16, 32); });
+}
+function refreshSheet(){
+  const sheet = bake(look, lookOn);
+  const g = document.getElementById("sheet").getContext("2d"); g.clearRect(0, 0, 96, 256); g.drawImage(sheet, 0, 0);
+  document.getElementById("bakeMs").textContent = lastBakeMs ? lastBakeMs.toFixed(2) + " ms (hoặc lấy từ cache)" : "–";
+}
+const llt = document.getElementById("lookLayerToggles");
+LOOK_LAYERS.forEach(l => {
+  const lab = document.createElement("label"); lab.className = "chk";
+  const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = true;
+  cb.addEventListener("change", () => { lookOn[l] = cb.checked; refreshSheet(); });
+  lab.append(cb, document.createTextNode(" " + l + (l === "skin" ? " (bảng màu)" : ""))); llt.append(lab);
+});
+const OPTS = [
+  ["Tông da (skin)", "skin", SKIN, "sw"],
+  ["Màu mắt (eyes)", "iris", Object.fromEntries(Object.entries(IRIS).map(([k, v]) => [k, [v, v]])), "sw"],
+  ["Kiểu tóc (hair)", "hair", { short:"Tóc ngắn", bob:"Tóc bob", long:"Tóc dài (-back)", bun:"Tóc búi", none:"Không" }, "sel"],
+  ["Màu tóc", "hairColor", HAIR, "sw"],
+  ["Áo (top)", "top", { tee:"Áo thun", shirt:"Sơ mi", hoodie:"Hoodie", dress:"Váy liền (fullBody)" }, "sel"],
+  ["Màu áo", "topColor", CLOTH, "sw"],
+  ["Phần dưới (bottom)", "bottom", { jeans:"Quần jean", shorts:"Quần short", skirt:"Chân váy" }, "sel"],
+  ["Màu phần dưới", "bottomColor", CLOTH, "sw"],
+  ["Màu giày (shoes)", "shoesColor", CLOTH, "sw"],
+  ["Phụ kiện (accessory)", "acc", { none:"Không", glasses:"Kính tròn", headphones:"Tai nghe", beanie:"Mũ len", backpack:"Ba lô (-back)" }, "sel"],
+  ["Màu phụ kiện", "accColor", CLOTH, "sw"],
+];
+const optsEl = document.getElementById("lookOpts");
+const optRefs = [];
+OPTS.forEach(([label, key, src, kind]) => {
+  const box = document.createElement("div"); box.className = "opt";
+  const lab = document.createElement("label"); lab.textContent = label; box.append(lab);
+  if (kind === "sel"){
+    const s = document.createElement("select"); s.setAttribute("aria-label", label);
+    Object.entries(src).forEach(([k, v]) => { const o = document.createElement("option"); o.value = k; o.textContent = v; s.append(o); });
+    s.value = look[key]; s.addEventListener("change", () => { look[key] = s.value; refreshSheet(); });
+    optRefs.push(() => { s.value = look[key]; }); box.append(s);
+  } else {
+    const wrap = document.createElement("div"); wrap.className = "sw";
+    const btns = Object.entries(src).map(([k, ramp]) => {
+      const b = document.createElement("button"); b.type = "button"; b.title = k; b.setAttribute("aria-label", label + ": " + k);
+      b.style.background = Array.isArray(ramp) ? ramp[1] : ramp;
+      b.addEventListener("click", () => { look[key] = k; sync(); refreshSheet(); });
+      wrap.append(b); return [k, b];
+    });
+    const sync = () => btns.forEach(([k, b]) => b.setAttribute("aria-pressed", String(look[key] === k)));
+    sync(); optRefs.push(sync); box.append(wrap);
+  }
+  optsEl.append(box);
+});
+let seed = 3;
+document.getElementById("randomBtn").addEventListener("click", () => { Object.assign(look, rndLook(seed += 5)); optRefs.forEach(fn => fn()); refreshSheet(); });
+
+// ---------- World controls ----------
+const lt = document.getElementById("layerToggles");
+LAYER_LABELS.forEach(([k, label]) => {
+  const lab = document.createElement("label"); lab.className = "chk";
+  const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = state.layers[k];
+  cb.addEventListener("change", () => { state.layers[k] = cb.checked; });
+  lab.append(cb, document.createTextNode(" " + label)); lt.append(lab);
+});
+const zr = document.getElementById("zoomRange");
+function setZoom(z){ state.zoom = z; zr.value = String(z); const l = lod(); document.querySelectorAll("[data-zoom]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.zoom === l))); }
+document.querySelectorAll("[data-zoom]").forEach(b => b.addEventListener("click", () => {
+  const z = b.dataset.zoom === "near" ? (view().w < 480 ? 0.75 : 1) : b.dataset.zoom === "mid" ? 0.625 : Math.min(0.45, fitZoom());
+  setZoom(z);
+}));
+zr.addEventListener("input", () => setZoom(parseFloat(zr.value)));
+document.getElementById("optSort").addEventListener("change", e => state.sort = e.target.checked);
+document.getElementById("optLock").addEventListener("change", e => state.lock = e.target.checked);
+document.getElementById("optMeetup").addEventListener("change", e => state.meetup = e.target.checked);
+document.getElementById("optArea").addEventListener("change", e => state.areaOpen = e.target.checked);
+document.getElementById("optGhost").addEventListener("change", e => state.ghost = e.target.checked);
+document.getElementById("optShelf").addEventListener("change", e => state.shelf = parseInt(e.target.value, 10));
+
+// ---------- Loop ----------
+paintStatic(); refreshSheet();
+window.__xomPreview = { me, state, canStand, blockedTile, grid }; // for manual testing in devtools
+if (view().w < 480) setZoom(0.75);
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  for (const a of avatars) step(a, dt);
+  drawWorld(now); drawBuilder(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

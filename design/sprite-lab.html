@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Sprite Lab</title>
+<meta name="description" content="So sánh trước/sau khi đổi dáng nhân vật LimeZu và sửa tay từng khung.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f6f7; --card:#fff; --tray:#ececef; --fg:#111114; --muted:#5d5f68; --line:#e2e2e6; --accent:#3D53D3; --stage:#e9e6df; --grid:rgba(0,0,0,.08); --warn:#B04520; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e0e11; --card:#17171b; --tray:#121215; --fg:#f2f2f4; --muted:#a0a2ab; --line:#26262c; --accent:#7489F1; --stage:#24222b; --grid:rgba(255,255,255,.07); --warn:#EE9F80; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.6 Geist, system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:40px 16px 56px; }
+  .eyebrow { font:500 12px/1 "Geist Mono", monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .eyebrow::before { content:""; width:7px; height:7px; background:var(--accent); }
+  h1 { font-weight:500; font-size:clamp(28px,4.4vw,40px); line-height:1.15; letter-spacing:-.03em; margin:14px 0 8px; }
+  h2 { font-size:16px; font-weight:600; margin:0 0 4px; }
+  p.lead { color:var(--muted); max-width:72ch; margin:0 0 24px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px; margin-bottom:12px; }
+  .bar { display:flex; flex-wrap:wrap; gap:16px 24px; align-items:center; }
+  .seg { display:inline-flex; background:var(--tray); border-radius:10px; padding:3px; gap:2px; flex-wrap:wrap; }
+  .seg button, .btn { font:inherit; font-size:13px; border:0; background:transparent; color:var(--fg); padding:5px 11px; border-radius:8px; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--card); box-shadow:0 1px 2px rgba(0,0,0,.12); font-weight:500; }
+  .btn { background:var(--tray); }
+  .btn:hover { filter:brightness(.96); }
+  .btn.primary { background:var(--accent); color:#fff; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  label.sl { display:flex; align-items:center; gap:10px; font-size:14px; }
+  label.sl input[type=range] { width:120px; accent-color:var(--accent); }
+  label.sl output { font:500 13px "Geist Mono", monospace; min-width:2.2em; }
+  canvas { image-rendering:pixelated; display:block; }
+  .anims { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; margin-top:12px; }
+  .anim { background:var(--stage); border-radius:12px; padding:10px 10px 6px; }
+  .anim .pair { display:flex; gap:6px; justify-content:center; }
+  .anim figure { margin:0; text-align:center; }
+  .anim figcaption, .cap { font:500 11px "Geist Mono", monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .anim .t { font-size:13px; font-weight:500; text-align:center; margin-top:2px; }
+  .strip { display:flex; gap:6px; overflow-x:auto; padding:8px 2px 10px; }
+  .fr { position:relative; background:var(--stage); border-radius:10px; padding:6px; border:2px solid transparent; cursor:pointer; flex:none; }
+  .fr[aria-current="true"] { border-color:var(--accent); }
+  .fr .dot { position:absolute; top:5px; right:5px; width:8px; height:8px; border-radius:50%; background:var(--warn); }
+  .fr .idx { position:absolute; left:6px; top:3px; font:500 10px "Geist Mono", monospace; color:var(--muted); }
+  .rowlbl { width:44px; flex:none; align-self:center; font:500 11px "Geist Mono", monospace; color:var(--muted); text-transform:uppercase; }
+  .ed { display:grid; grid-template-columns:auto auto 1fr; gap:18px; align-items:start; margin-top:12px; }
+  @media (max-width:860px) { .ed { grid-template-columns:1fr; } }
+  .canvasbox { background:var(--stage); border-radius:12px; padding:10px; }
+  #edit { cursor:crosshair; touch-action:none; }
+  .tools { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .pal { display:flex; flex-wrap:wrap; gap:4px; }
+  .pal button { width:24px; height:24px; border-radius:6px; border:1px solid var(--line); cursor:pointer; padding:0; }
+  .pal button[aria-pressed="true"] { outline:2px solid var(--accent); outline-offset:1px; }
+  .cur { display:flex; align-items:center; gap:10px; font:500 12px "Geist Mono", monospace; }
+  .cur .sw { width:32px; height:32px; border-radius:8px; border:1px solid var(--line); background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%); background-size:8px 8px; background-position:0 0,4px 4px; position:relative; overflow:hidden; }
+  .cur .sw i { position:absolute; inset:0; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  kbd { font:500 11px "Geist Mono", monospace; background:var(--tray); border:1px solid var(--line); border-radius:5px; padding:0 5px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--fg); color:var(--bg); padding:8px 14px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.on { opacity:1; }
+  .err { color:var(--warn); }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Xóm · Sprite Lab</div>
+  <h1>Đổi dáng nhân vật, xem trước/sau và sửa tay</h1>
+  <p class="lead">Chọn nhân vật và mức kéo dài. Mọi khung được tính tự động; khung nào chưa đẹp (hoạ tiết áo bị lặp, chân bước xấu) thì bấm vào để sửa từng pixel. Phần sửa lưu trong trình duyệt và hiện luôn trong <a href="world-limezu.html">trang thế giới</a>.</p>
+
+  <section class="card">
+    <div class="bar">
+      <div class="seg" id="chars" role="group" aria-label="Nhân vật"></div>
+      <label class="sl">Chân <input type="range" id="legs" min="-1" max="3" step="1"><output id="legsV"></output></label>
+      <label class="sl">Thân <input type="range" id="torso" min="-1" max="2" step="1"><output id="torsoV"></output></label>
+      <label class="sl"><input type="checkbox" id="outline"> Viền đều màu tường</label>
+      <span class="muted" id="stat"></span>
+    </div>
+    <div class="anims" id="anims"></div>
+  </section>
+
+  <section class="card">
+    <div class="bar" style="justify-content:space-between">
+      <div>
+        <h2>Các khung</h2>
+        <div class="muted">Hàng trên là Gốc, hàng dưới là Sau. Chấm cam: khung đã sửa tay. Bấm khung Sau để sửa.</div>
+      </div>
+      <div class="row">
+        <div class="seg" id="anim" role="group" aria-label="Động tác"></div>
+        <div class="seg" id="dir" role="group" aria-label="Hướng"></div>
+      </div>
+    </div>
+    <div class="strip" id="stripO"></div>
+    <div class="strip" id="stripA" style="padding-top:0"></div>
+
+    <div class="ed">
+      <div class="canvasbox">
+        <div class="cap" style="margin-bottom:6px">Gốc</div>
+        <canvas id="ref"></canvas>
+      </div>
+      <div class="canvasbox">
+        <div class="cap" style="margin-bottom:6px" id="edCap">Sửa</div>
+        <canvas id="edit"></canvas>
+      </div>
+      <div class="tools">
+        <div>
+          <div class="cap">Công cụ</div>
+          <div class="seg" id="tools" role="group" aria-label="Công cụ">
+            <button data-t="pen">Bút <kbd>B</kbd></button>
+            <button data-t="erase">Tẩy <kbd>E</kbd></button>
+            <button data-t="pick">Hút màu <kbd>I</kbd></button>
+            <button data-t="fill">Đổ màu <kbd>G</kbd></button>
+          </div>
+          <div class="muted" style="margin-top:4px">Giữ <kbd>Alt</kbd> khi bấm để hút màu nhanh. <kbd>←</kbd> <kbd>→</kbd> đổi khung.</div>
+        </div>
+        <div>
+          <div class="cap">Màu đang dùng</div>
+          <div class="cur"><span class="sw"><i id="curSw"></i></span><span id="curHex"></span><input type="color" id="picker" aria-label="Chọn màu khác"></div>
+        </div>
+        <div>
+          <div class="cap">Bảng màu của nhân vật</div>
+          <div class="pal" id="pal"></div>
+        </div>
+        <div>
+          <div class="cap">Hiển thị</div>
+          <div class="row">
+            <label class="sl"><input type="checkbox" id="grid" checked> Lưới</label>
+            <label class="sl"><input type="checkbox" id="onion"> Bóng khung trước</label>
+          </div>
+        </div>
+        <div>
+          <div class="cap">Khung này</div>
+          <div class="row">
+            <button class="btn" id="undo">Hoàn tác <kbd>⌘Z</kbd></button>
+            <button class="btn" id="redo">Làm lại</button>
+            <button class="btn" id="copy">Chép khung</button>
+            <button class="btn" id="paste" disabled>Dán khung</button>
+            <button class="btn" id="reset">Về bản tự động</button>
+          </div>
+        </div>
+        <div>
+          <div class="cap">Cả hướng</div>
+          <div class="row">
+            <button class="btn" id="mirror">Lật Trái → Phải</button>
+            <span class="muted">Ghi đè 13 khung hướng Phải (đứng, nhún, chạy) bằng ảnh lật của hướng Trái, kể cả chỗ đã sửa.</span>
+          </div>
+        </div>
+        <div>
+          <div class="cap">Lưu và xuất</div>
+          <div class="row">
+            <button class="btn primary" id="png">Tải sheet PNG</button>
+            <button class="btn" id="exp">Xuất phần sửa (JSON)</button>
+            <button class="btn" id="imp">Nhập JSON</button>
+            <input type="file" id="impFile" accept="application/json" hidden>
+          </div>
+          <div class="muted" id="editStat" style="margin-top:4px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <p class="muted" id="msg">Art: LimeZu · Modern Interiors (bản Free, dùng phi thương mại). Trang cần mở qua http, ví dụ <code>python3 -m http.server</code> ở thư mục gốc repo.</p>
+</main>
+<div class="toast" id="toast"></div>
+<script src="reshape.js"></script>
+<script>
+(() => {
+  const R = window.XomReshape;
+  const BASE = "../assets-private/modern-interiors-free/Modern tiles_Free/Characters_free/";
+  const NAMES = ["Adam", "Alex", "Amelia", "Bob"];
+  const DIRS = [["Phải", 0], ["Lên", 1], ["Trái", 2], ["Xuống", 3]];
+  const ANIMS = [["Đứng", 0], ["Nhún", 1], ["Chạy", 2]];
+  const SPEED = { 1: 150, 2: 100 };
+  const $ = (id) => document.getElementById(id);
+  const pref = (() => { try { return JSON.parse(localStorage.getItem("xom.sprite-lab.ui") || "{}"); } catch { return {}; } })();
+  const st = { name: pref.name || "Alex", legs: pref.legs ?? 2, torso: pref.torso ?? 1, outline: pref.outline ?? true, anim: pref.anim ?? 1, dir: pref.dir ?? 3, col: 0, tool: "pen", color: [0x3a, 0x3a, 0x50, 255], grid: true, onion: false };
+  const savePref = () => { try { localStorage.setItem("xom.sprite-lab.ui", JSON.stringify({ name: st.name, legs: st.legs, torso: st.torso, outline: st.outline, anim: st.anim, dir: st.dir })); } catch {} };
+  const orig = {}, origData = {};
+  let auto = null, data = null, clip = null;
+  const hist = { undo: [], redo: [] };
+
+  const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("on"), 1600); };
+  const hex = (c) => "#" + c.slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("");
+  const key = () => R.shapeKey(st.legs, st.torso, st.outline);
+  // khung trong một động tác: Đứng chỉ có 1 khung mỗi hướng ở hàng 0
+  const framesOf = (anim, dir) => anim === 0 ? [[dir, 0]] : [...Array(6)].map((_, i) => [dir * 6 + i, anim]);
+  const cur = () => framesOf(st.anim, st.dir)[Math.min(st.col, framesOf(st.anim, st.dir).length - 1)];
+
+  // ---------- tính sheet ----------
+  function rebuild() {
+    auto = R.reshapeData(origData[st.name], st.legs, st.torso, st.outline);
+    data = new ImageData(new Uint8ClampedArray(auto.data), auto.width, auto.height);
+    R.applyEdits(data, st.name, st.legs, st.torso, st.outline);
+    hist.undo = []; hist.redo = [];
+    buildPalette(); renderAll();
+  }
+  const sheetCanvas = { o: null, a: null };
+  function refreshSheets() { sheetCanvas.o = orig[st.name]; sheetCanvas.a = R.toCanvas(data); }
+
+  function heightOf(d, fx, fy) {
+    let t = -1, b = -1;
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) if (d.data[((fy * 32 + y) * d.width + fx * 16 + x) * 4 + 3]) { if (t < 0) t = y; b = y; break; }
+    return t < 0 ? 0 : b - t + 1;
+  }
+
+  // ---------- xem chạy ----------
+  const animCells = [];
+  function buildAnims() {
+    const box = $("anims"); box.innerHTML = ""; animCells.length = 0;
+    const S = 4;
+    for (const [an, a] of [["Nhún", 1], ["Chạy", 2]]) for (const [dn, d] of DIRS) {
+      const el = document.createElement("div"); el.className = "anim";
+      const pair = document.createElement("div"); pair.className = "pair";
+      const mk = (cap) => { const f = document.createElement("figure"); const c = document.createElement("canvas"); c.width = 16 * S; c.height = 32 * S; f.append(c); const fc = document.createElement("figcaption"); fc.textContent = cap; f.append(fc); pair.append(f); return c; };
+      const co = mk("Gốc"), ca = mk("Sau");
+      const t = document.createElement("div"); t.className = "t"; t.textContent = `${an} · ${dn}`;
+      el.append(pair, t); box.append(el);
+      el.style.cursor = "pointer"; el.title = "Mở các khung này để sửa";
+      el.onclick = () => { st.anim = a; st.dir = d; st.col = 0; savePref(); renderStrips(); renderEditor(); $("stripA").scrollIntoView({ behavior: "smooth", block: "center" }); };
+      animCells.push({ a, d, co, ca, S });
+    }
+  }
+  function drawFrame(g, sheet, fx, fy, S, dx = 0) {
+    g.imageSmoothingEnabled = false;
+    g.drawImage(sheet, fx * 16, fy * 32, 16, 32, dx, 0, 16 * S, 32 * S);
+  }
+  function tick(now) {
+    for (const c of animCells) {
+      const i = Math.floor(now / SPEED[c.a]) % 6, fx = c.d * 6 + i;
+      for (const [cv, sh] of [[c.co, sheetCanvas.o], [c.ca, sheetCanvas.a]]) {
+        const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
+        if (sh) drawFrame(g, sh, fx, c.a, c.S);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- dải khung ----------
+  function renderStrips() {
+    for (const b of $("anim").children) b.setAttribute("aria-pressed", String(+b.dataset.v === st.anim));
+    for (const b of $("dir").children) b.setAttribute("aria-pressed", String(+b.dataset.v === st.dir));
+    const edits = ((R.loadEdits()[st.name] || {})[key()]) || {};
+    const fr = framesOf(st.anim, st.dir), S = 3;
+    for (const [id, sheet, isAfter] of [["stripO", sheetCanvas.o, false], ["stripA", sheetCanvas.a, true]]) {
+      const box = $(id); box.innerHTML = "";
+      const lbl = document.createElement("div"); lbl.className = "rowlbl"; lbl.textContent = isAfter ? "Sau" : "Gốc"; box.append(lbl);
+      fr.forEach(([fx, fy], i) => {
+        const el = document.createElement(isAfter ? "button" : "div"); el.className = "fr";
+        if (isAfter) { el.setAttribute("aria-current", String(i === Math.min(st.col, fr.length - 1))); el.setAttribute("aria-label", `Sửa khung ${i + 1}`); el.onclick = () => { st.col = i; renderStrips(); renderEditor(); }; }
+        const c = document.createElement("canvas"); c.width = 16 * S; c.height = 32 * S; drawFrame(c.getContext("2d"), sheet, fx, fy, S); el.append(c);
+        const n = document.createElement("span"); n.className = "idx"; n.textContent = i + 1; el.append(n);
+        if (isAfter && edits[`${fx},${fy}`]) { const d = document.createElement("span"); d.className = "dot"; el.append(d); }
+        box.append(el);
+      });
+    }
+  }
+
+  // ---------- trình sửa ----------
+  const Z = 16;
+  const ref = $("ref"), ed = $("edit");
+  ref.width = ed.width = 16 * Z; ref.height = ed.height = 32 * Z;
+  function paintBig(cv, d, fx, fy, under) {
+    const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
+    if (under) { g.globalAlpha = .25; g.imageSmoothingEnabled = false; g.drawImage(under, 0, 0, cv.width, cv.height); g.globalAlpha = 1; }
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
+      const p = ((fy * 32 + y) * d.width + fx * 16 + x) * 4;
+      if (!d.data[p + 3]) continue;
+      g.fillStyle = `rgba(${d.data[p]},${d.data[p + 1]},${d.data[p + 2]},${d.data[p + 3] / 255})`;
+      g.fillRect(x * Z, y * Z, Z, Z);
+    }
+    if (st.grid) {
+      g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--grid"); g.lineWidth = 1; g.beginPath();
+      for (let x = 1; x < 16; x++) { g.moveTo(x * Z + .5, 0); g.lineTo(x * Z + .5, cv.height); }
+      for (let y = 1; y < 32; y++) { g.moveTo(0, y * Z + .5); g.lineTo(cv.width, y * Z + .5); }
+      g.stroke();
+    }
+  }
+  function onionCanvas() {
+    if (!st.onion) return null;
+    const fr = framesOf(st.anim, st.dir); if (fr.length < 2) return null;
+    const i = Math.min(st.col, fr.length - 1), [px_, py_] = fr[(i + fr.length - 1) % fr.length];
+    const c = document.createElement("canvas"); c.width = 16; c.height = 32;
+    c.getContext("2d").drawImage(sheetCanvas.a, px_ * 16, py_ * 32, 16, 32, 0, 0, 16, 32);
+    return c;
+  }
+  function renderEditor() {
+    const [fx, fy] = cur();
+    const od = origData[st.name];
+    paintBig(ref, od, fx, fy);
+    paintBig(ed, data, fx, fy, onionCanvas());
+    const fr = framesOf(st.anim, st.dir);
+    $("edCap").textContent = `Sửa · ${ANIMS[st.anim][0]} ${DIRS.find((d) => d[1] === st.dir)[0]} · khung ${Math.min(st.col, fr.length - 1) + 1}/${fr.length}`;
+    $("undo").disabled = !hist.undo.length; $("redo").disabled = !hist.redo.length;
+    $("paste").disabled = !clip;
+  }
+  function renderStats() {
+    const ho = heightOf(origData[st.name], 3, 0), ha = heightOf(data, 3, 0);
+    $("stat").textContent = `Cao ${ho} → ${ha} px`;
+    const all = R.loadEdits(); let n = 0; for (const s of Object.values(all[st.name] || {})) n += Object.keys(s).length;
+    const here = Object.keys(((all[st.name] || {})[key()]) || {}).length;
+    $("editStat").textContent = here ? `${here} khung đã sửa ở dáng này (${n} khung với mọi dáng của ${st.name}).` : "Chưa sửa khung nào ở dáng này. Phần sửa gắn với từng mức Chân/Thân.";
+  }
+  function renderAll() { refreshSheets(); renderStrips(); renderEditor(); renderStats(); }
+
+  // lưu các khung (mặc định khung hiện tại) thành bản sửa tay; khung trùng bản tự động thì bỏ
+  function commit(frames = [cur()]) {
+    const all = R.loadEdits(), sh = ((all[st.name] ||= {})[key()] ||= {});
+    for (const [fx, fy] of frames) {
+      const a = R.frameBytes(data, fx, fy), b = R.frameBytes(auto, fx, fy);
+      if (a.every((v, i) => v === b[i])) delete sh[`${fx},${fy}`]; else sh[`${fx},${fy}`] = R.encodeFrame(a);
+    }
+    if (!R.saveEdits(all)) toast("Không lưu được vào trình duyệt");
+    refreshSheets(); renderStrips(); renderStats();
+  }
+  function snapshot() { const [fx, fy] = cur(); return { fx, fy, bytes: R.frameBytes(data, fx, fy) }; }
+  function restore(s) { R.putFrame(data, s.fx, s.fy, s.bytes); }
+
+  const at = (x, y) => { const [fx, fy] = cur(); return ((fy * 32 + y) * data.width + fx * 16 + x) * 4; };
+  function setPx(x, y, c) { const p = at(x, y); for (let k = 0; k < 4; k++) data.data[p + k] = c[k]; }
+  function getPx(x, y) { const p = at(x, y); return [...data.data.slice(p, p + 4)]; }
+  function fill(x, y, c) {
+    const t = getPx(x, y).join(); if (t === c.join()) return;
+    const q = [[x, y]], seen = new Set();
+    while (q.length) {
+      const [a, b] = q.pop(); if (a < 0 || b < 0 || a > 15 || b > 31 || seen.has(a + b * 16)) continue;
+      seen.add(a + b * 16); if (getPx(a, b).join() !== t) continue;
+      setPx(a, b, c); q.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]);
+    }
+  }
+  function setColor(c) {
+    st.color = c; $("curSw").style.background = c[3] ? hex(c) : "transparent"; $("curHex").textContent = c[3] ? hex(c) : "trong suốt";
+    $("picker").value = hex(c);
+    for (const b of $("pal").children) b.setAttribute("aria-pressed", String(b.dataset.c === c.join()));
+  }
+  function buildPalette() {
+    const seen = new Map(), d = origData[st.name].data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) seen.set(`${d[i]},${d[i + 1]},${d[i + 2]},255`, [d[i], d[i + 1], d[i + 2], 255]);
+    seen.set(R.OUTLINE.join() + ",255", [...R.OUTLINE, 255]);
+    const lum = (c) => .3 * c[0] + .59 * c[1] + .11 * c[2];
+    const box = $("pal"); box.innerHTML = "";
+    for (const c of [...seen.values()].sort((a, b) => lum(a) - lum(b))) {
+      const b = document.createElement("button"); b.style.background = hex(c); b.dataset.c = c.join(); b.title = hex(c); b.setAttribute("aria-label", hex(c));
+      b.onclick = () => { setColor(c); if (st.tool === "erase" || st.tool === "pick") setTool("pen"); };
+      box.append(b);
+    }
+    setColor(st.color);
+  }
+  function setTool(t) { st.tool = t; for (const b of $("tools").children) b.setAttribute("aria-pressed", String(b.dataset.t === t)); }
+
+  let drawing = false, last = null;
+  const cellOf = (e) => { const r = ed.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * 16), Math.floor((e.clientY - r.top) / r.height * 32)]; };
+  function apply(x, y, e) {
+    if (x < 0 || y < 0 || x > 15 || y > 31) return;
+    const tool = e.altKey ? "pick" : st.tool;
+    if (tool === "pick") { const c = getPx(x, y); setColor(c[3] ? c : [0, 0, 0, 0]); if (!e.altKey) setTool(c[3] ? "pen" : "erase"); return "pick"; }
+    if (tool === "fill") fill(x, y, st.color);
+    else setPx(x, y, tool === "erase" ? [0, 0, 0, 0] : st.color);
+  }
+  ed.addEventListener("pointerdown", (e) => {
+    const [x, y] = cellOf(e);
+    const snap = snapshot();
+    if (apply(x, y, e) === "pick") return;
+    hist.undo.push(snap); hist.redo = [];
+    drawing = st.tool !== "fill"; last = [x, y]; ed.setPointerCapture(e.pointerId);
+    renderEditor(); if (!drawing) commit();
+  });
+  ed.addEventListener("pointermove", (e) => {
+    if (!drawing) return;
+    const [x, y] = cellOf(e); if (last && x === last[0] && y === last[1]) return;
+    // nối nét khi rê nhanh
+    const [x0, y0] = last, n = Math.max(Math.abs(x - x0), Math.abs(y - y0));
+    for (let k = 1; k <= n; k++) apply(Math.round(x0 + (x - x0) * k / n), Math.round(y0 + (y - y0) * k / n), e);
+    last = [x, y]; renderEditor();
+  });
+  const end = () => { if (drawing) { drawing = false; commit(); } };
+  ed.addEventListener("pointerup", end); ed.addEventListener("pointercancel", end);
+
+  // một bước lịch sử là một khung hoặc một nhóm khung (lật cả hướng)
+  function step(from, to) {
+    const e = from.pop(); if (!e) return; const list = [].concat(e);
+    to.push(list.map((s) => ({ fx: s.fx, fy: s.fy, bytes: R.frameBytes(data, s.fx, s.fy) })));
+    list.forEach(restore); goTo(list[0]); commit(list.map((s) => [s.fx, s.fy])); renderEditor();
+  }
+  function undo() { step(hist.undo, hist.redo); }
+  function redo() { step(hist.redo, hist.undo); }
+  function goTo(s) { // nhảy tới khung của bước hoàn tác
+    const anim = s.fy, dir = anim === 0 ? s.fx : Math.floor(s.fx / 6), col = anim === 0 ? 0 : s.fx % 6;
+    st.anim = anim; st.dir = dir; st.col = col;
+  }
+
+  // ---------- điều khiển ----------
+  function seg(id, items, onPick) {
+    const box = $(id);
+    for (const [label, v] of items) { const b = document.createElement("button"); b.textContent = label; b.dataset.v = v; b.onclick = () => onPick(v); box.append(b); }
+  }
+  seg("chars", NAMES.map((n) => [n, n]), (n) => { st.name = n; savePref(); syncChars(); rebuild(); });
+  const syncChars = () => { for (const b of $("chars").children) b.setAttribute("aria-pressed", String(b.dataset.v === st.name)); };
+  seg("anim", ANIMS, (v) => { st.anim = +v; st.col = 0; savePref(); renderStrips(); renderEditor(); });
+  seg("dir", DIRS, (v) => { st.dir = +v; savePref(); renderStrips(); renderEditor(); });
+  for (const b of $("tools").children) b.onclick = () => setTool(b.dataset.t);
+  const syncSliders = () => { $("legs").value = st.legs; $("torso").value = st.torso; $("legsV").value = (st.legs > 0 ? "+" : "") + st.legs; $("torsoV").value = (st.torso > 0 ? "+" : "") + st.torso; $("outline").checked = st.outline; };
+  $("legs").oninput = (e) => { st.legs = +e.target.value; syncSliders(); savePref(); rebuild(); };
+  $("torso").oninput = (e) => { st.torso = +e.target.value; syncSliders(); savePref(); rebuild(); };
+  $("outline").onchange = (e) => { st.outline = e.target.checked; savePref(); rebuild(); };
+  $("grid").onchange = (e) => { st.grid = e.target.checked; renderEditor(); };
+  $("onion").onchange = (e) => { st.onion = e.target.checked; renderEditor(); };
+  $("picker").oninput = (e) => { const v = e.target.value; setColor([parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16), 255]); if (st.tool !== "fill") setTool("pen"); };
+  $("undo").onclick = undo; $("redo").onclick = redo;
+  $("copy").onclick = () => { clip = R.frameBytes(data, ...cur()); renderEditor(); toast("Đã chép khung"); };
+  $("paste").onclick = () => { if (!clip) return; hist.undo.push(snapshot()); hist.redo = []; R.putFrame(data, ...cur(), clip); renderEditor(); commit(); };
+  // Hướng phải của LimeZu là ảnh lật ngang của hướng trái (khung k ↔ khung k), nên lật cả hướng một lần
+  $("mirror").onclick = () => {
+    const pairs = [[[2, 0], [0, 0]]];
+    for (const r of [1, 2]) for (let k = 0; k < 6; k++) pairs.push([[12 + k, r], [k, r]]);
+    hist.undo.push(pairs.map(([, [fx, fy]]) => ({ fx, fy, bytes: R.frameBytes(data, fx, fy) }))); hist.redo = [];
+    for (const [[sx, sy], [dx, dy]] of pairs) {
+      const src = R.frameBytes(data, sx, sy), out = new Uint8ClampedArray(src.length);
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) for (let k = 0; k < 4; k++) out[(y * 16 + x) * 4 + k] = src[(y * 16 + 15 - x) * 4 + k];
+      R.putFrame(data, dx, dy, out);
+    }
+    commit(pairs.map(([, d]) => d)); renderEditor(); toast("Đã lật 13 khung hướng Trái sang Phải");
+  };
+  $("reset").onclick = () => { hist.undo.push(snapshot()); hist.redo = []; R.putFrame(data, ...cur(), R.frameBytes(auto, ...cur())); renderEditor(); commit(); toast("Khung đã về bản tự động"); };
+  $("png").onclick = () => {
+    const a = document.createElement("a"); a.download = `${st.name}_16x16_l${st.legs}_t${st.torso}.png`;
+    a.href = R.toCanvas(data).toDataURL("image/png"); a.click();
+  };
+  $("exp").onclick = () => {
+    const blob = new Blob([JSON.stringify(R.loadEdits(), null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.download = "xom-sprite-edits.json"; a.href = URL.createObjectURL(blob); a.click();
+  };
+  $("imp").onclick = () => $("impFile").click();
+  $("impFile").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const inc = JSON.parse(await f.text()), all = R.loadEdits();
+      for (const [n, shapes] of Object.entries(inc)) for (const [k, frames] of Object.entries(shapes)) Object.assign(((all[n] ||= {})[k] ||= {}), frames);
+      R.saveEdits(all); rebuild(); toast("Đã nhập phần sửa");
+    } catch { toast("File JSON không đúng định dạng"); }
+    e.target.value = "";
+  };
+  addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" && e.target.type !== "checkbox") return;
+    const k = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); renderEditor(); return; }
+    if (e.metaKey || e.ctrlKey) return;
+    if (k === "b") setTool("pen"); else if (k === "e") setTool("erase"); else if (k === "i") setTool("pick"); else if (k === "g") setTool("fill");
+    else if (k === "arrowright" || k === "arrowleft") {
+      const n = framesOf(st.anim, st.dir).length; st.col = (Math.min(st.col, n - 1) + (k === "arrowright" ? 1 : n - 1)) % n;
+      renderStrips(); renderEditor(); e.preventDefault();
+    }
+  });
+  addEventListener("storage", (e) => { if (e.key === R.EDITS_KEY) rebuild(); });
+
+  // ---------- tải ----------
+  const load = (n) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => { orig[n] = i; ok(); }; i.onerror = () => bad(n); i.src = BASE + n + "_16x16.png"; });
+  Promise.all(NAMES.map(load)).then(() => {
+    try { for (const n of NAMES) origData[n] = R.pixelsOf(orig[n]); }
+    catch { $("msg").innerHTML = '<span class="err">Trình duyệt chặn đọc pixel khi mở bằng file://. Hãy mở trang qua http, ví dụ chạy <code>python3 -m http.server</code> ở thư mục gốc repo rồi vào /design/sprite-lab.html.</span>'; return; }
+    syncChars(); syncSliders(); setTool("pen"); buildAnims(); rebuild(); requestAnimationFrame(tick);
+  }).catch((n) => { $("msg").innerHTML = `<span class="err">Không tải được sheet ${n}. Trang cần thư mục assets-private/modern-interiors-free nằm cạnh design/.</span>`; });
+})();
+</script>
+</body>
+</html>
