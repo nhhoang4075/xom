@@ -20,6 +20,13 @@ const defaultLook: Look = {
   accessory: null,
 };
 
+/** `users/{userId}/photo/{uuidv7}.webp` */
+export function isOwnPhotoKey(userId: string, key: string): boolean {
+  return (
+    key.startsWith(`users/${userId}/photo/`) && /^users\/[0-9a-f-]{36}\/photo\/[0-9a-f-]{36}\.webp$/.test(key)
+  );
+}
+
 export function toMe(u: UserRow): Me {
   const stored = u.look ?? {};
   return {
@@ -56,7 +63,12 @@ export async function updateMe(deps: Pick<Deps, "db">, userId: string, patch: Up
   if (patch.handle !== undefined) set.handle = patch.handle;
   if (patch.displayName !== undefined) set.displayName = patch.displayName;
   if (patch.bio !== undefined) set.bio = patch.bio;
-  if (patch.photoKey !== undefined) set.photoKey = patch.photoKey;
+  if (patch.photoKey !== undefined) {
+    // IDOR guard: only keys under this user's own prefix (spec/06-data.md, R2 layout) may be attached
+    if (patch.photoKey !== null && !isOwnPhotoKey(userId, patch.photoKey))
+      throw new AppError("validation_failed", "Ảnh đại diện không hợp lệ.", { field: "photoKey" });
+    set.photoKey = patch.photoKey;
+  }
   if (Object.keys(set).length === 0) return getMe(deps, userId);
   try {
     const [u] = await deps.db.update(users).set(set).where(eq(users.id, userId)).returning();

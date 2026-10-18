@@ -23,6 +23,7 @@
       "recommended": true
     }
   },
+  "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
   "overrides": [
     {
       "includes": ["packages/core/**"],

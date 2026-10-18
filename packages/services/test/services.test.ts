@@ -24,6 +24,7 @@ import {
   removeMember,
   requestMagicLink,
   revokeInvite,
+  safeRedirectPath,
   startGoogleLogin,
   updateMe,
   updateMemberRole,
@@ -220,6 +221,43 @@ describe("sessions", () => {
     const { session } = await signUp("hash");
     const rows = await deps.db.select().from(schema.refreshTokens);
     expect(rows.some((r) => r.tokenHash === session.token)).toBe(false);
+  });
+});
+
+describe("safeRedirectPath", () => {
+  const origin = "http://web.test";
+  test("rejects anything that could leave the web origin", () => {
+    for (const bad of [
+      "//evil.com",
+      "/\\evil.com",
+      "/%09/evil.com",
+      "\t//evil.com",
+      "https://evil.com",
+      "http://web.test.evil.com/x",
+      "javascript:alert(1)",
+      "/ok\n//evil.com",
+      "",
+    ])
+      expect(safeRedirectPath(bad, origin)).toBeNull();
+    expect(safeRedirectPath(null, origin)).toBeNull();
+  });
+  test("keeps a normal path with query and hash", () => {
+    expect(safeRedirectPath("/s/abc?x=1#y", origin)).toBe("/s/abc?x=1#y");
+    expect(safeRedirectPath("http://web.test/s/abc", origin)).toBe("/s/abc");
+  });
+});
+
+describe("profile photo", () => {
+  test("only the user's own key prefix is accepted (no IDOR)", async () => {
+    const a = await signUp("photo-a");
+    const b = await signUp("photo-b");
+    const keyA = `users/${a.user.id}/photo/${systemIds.uuid()}.webp`;
+    expect((await updateMe(deps, a.user.id, { photoKey: keyA })).photoKey).toBe(keyA);
+    expect(await codeOf(updateMe(deps, b.user.id, { photoKey: keyA }))).toBe("validation_failed");
+    expect(await codeOf(updateMe(deps, b.user.id, { photoKey: "users/x/../../etc/passwd" }))).toBe(
+      "validation_failed",
+    );
+    expect((await updateMe(deps, a.user.id, { photoKey: null })).photoKey).toBeNull();
   });
 });
 
