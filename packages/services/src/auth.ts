@@ -1,5 +1,5 @@
 import { schema } from "@xom/db";
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
 import { addSeconds, type Deps } from "./deps.ts";
 import type { AuthResult } from "./dto.ts";
 import { AppError, forbidden, gone, isUniqueViolation } from "./errors.ts";
@@ -175,37 +175,39 @@ export async function finishGoogleLogin(
 
 // ---------- magic link ----------
 
-/** Always succeeds from the caller's view (no account enumeration). Sends the mail when the address is valid. */
+/**
+ * Always succeeds from the caller's view (no account enumeration). Returns false, and sends nothing, once the
+ * address has had `magicLinksPerHour` links in the last hour. Count and insert run under a per-address advisory
+ * lock, so parallel requests cannot slip past the limit.
+ */
 export async function requestMagicLink(
   deps: Deps,
   input: { email: string; redirectPath?: string | undefined },
-): Promise<void> {
+): Promise<boolean> {
   const email = input.email.trim().toLowerCase();
   const now = deps.clock.now();
   const token = deps.ids.token(32);
   const expiresAt = addSeconds(now, deps.config.magicLinkTtlSeconds);
   const redirectPath = safeRedirectPath(input.redirectPath, deps.config.webOrigin);
-  await deps.db.insert(loginTokens).values({
-    id: deps.ids.uuid(),
-    email,
-    tokenHash: await sha256Hex(token),
-    redirectPath,
-    expiresAt,
+  const since = new Date(now.getTime() - 3600_000);
+  const tokenHash = await sha256Hex(token);
+  const allowed = await deps.db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`magic:${email}`}, 0))`);
+    const [recent] = await tx
+      .select({ n: count() })
+      .from(loginTokens)
+      .where(and(eq(loginTokens.email, email), gt(loginTokens.createdAt, since)));
+    if ((recent?.n ?? 0) >= deps.config.magicLinksPerHour) return false;
+    await tx
+      .insert(loginTokens)
+      .values({ id: deps.ids.uuid(), email, tokenHash, redirectPath, expiresAt, createdAt: now });
+    return true;
   });
+  if (!allowed) return false;
   const url = new URL("/auth/verify", deps.config.webOrigin);
   url.searchParams.set("token", token);
   await deps.mailer.sendMagicLink({ to: email, url: url.toString(), expiresAt });
-}
-
-/** Per-address throttle helper for the HTTP layer: how many links were requested for `email` since `since`. */
-export async function countRecentMagicLinks(deps: Deps, email: string, since: Date): Promise<number> {
-  const rows = await deps.db
-    .select({ id: loginTokens.id })
-    .from(loginTokens)
-    .where(and(eq(loginTokens.email, email.trim().toLowerCase()), gt(loginTokens.createdAt, since)))
-    .orderBy(desc(loginTokens.createdAt))
-    .limit(100);
-  return rows.length;
+  return true;
 }
 
 export async function consumeMagicLink(

@@ -8,7 +8,7 @@ import { API_BASE } from "@xom/protocol";
 import { DEFAULT_CONFIG, type Deps } from "@xom/services";
 import { AuthController } from "./auth.controller.ts";
 import { type ApiConfig, loadConfig } from "./config.ts";
-import { ErrorFilter, Session } from "./http.ts";
+import { ErrorFilter, Session, writeGuard } from "./http.ts";
 import { MeController } from "./me.controller.ts";
 import { SpacesController } from "./spaces.controller.ts";
 import { CONFIG, DEPS } from "./tokens.ts";
@@ -30,6 +30,7 @@ export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpr
   });
   app.setGlobalPrefix(API_BASE.replace(/^\//, ""));
   app.enableCors({ origin: config.webOrigin, credentials: true });
+  app.use(writeGuard(config.webOrigin));
   app.useGlobalFilters(new ErrorFilter());
   app.set("trust proxy", 1); // Railway terminates TLS in front of us
   app.disable("x-powered-by");

@@ -114,6 +114,18 @@ describe("magic link", () => {
     expect((await consumeMagicLink(deps, { token })).redirectPath).toBeNull();
   });
 
+  test("at most 5 links per address per hour, even when requested in parallel", async () => {
+    const before = mailer.sent.length;
+    const sent = await Promise.all(
+      Array.from({ length: 12 }, () => requestMagicLink(deps, { email: "spam@ex.vn" })),
+    );
+    expect(sent.filter(Boolean)).toHaveLength(DEFAULT_CONFIG.magicLinksPerHour);
+    expect(mailer.sent.length - before).toBe(DEFAULT_CONFIG.magicLinksPerHour);
+    expect(await requestMagicLink(deps, { email: "SPAM@ex.vn " })).toBe(false);
+    clock.advance(3600_000 + 1000);
+    expect(await requestMagicLink(deps, { email: "spam@ex.vn" })).toBe(true);
+  });
+
   test("same email logs into the same account", async () => {
     const a = await signUp("same");
     await requestMagicLink(deps, { email: a.email });
