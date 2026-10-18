@@ -1,0 +1,108 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/drizzle",
+      "!contracts",
+      "!assets-private",
+      "!docs",
+      "!design",
+      "!**/*.html"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 110
+  },
+  "linter": {
+    "rules": {
+      "recommended": true
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["packages/core/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "livekit-*",
+                      "@aws-sdk/*",
+                      "ioredis",
+                      "bullmq",
+                      "drizzle-orm",
+                      "drizzle-orm/*",
+                      "@nestjs/*",
+                      "hono",
+                      "hono/*",
+                      "phaser",
+                      "react",
+                      "@xom/adapters",
+                      "@xom/adapters/*",
+                      "@xom/db",
+                      "@xom/db/*",
+                      "@xom/services",
+                      "@xom/services/*",
+                      "bun",
+                      "node:*",
+                      "node:*/**"
+                    ],
+                    "message": "packages/core là lõi thuần: chỉ được import hằng enum từ @xom/protocol/enums. Khai báo interface trong core/ports rồi viết adapter."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/services/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "livekit-*",
+                      "@aws-sdk/*",
+                      "ioredis",
+                      "bullmq",
+                      "@nestjs/*",
+                      "hono",
+                      "hono/*",
+                      "@xom/adapters",
+                      "@xom/adapters/*"
+                    ],
+                    "message": "packages/services nhận adapter qua tham số, không import SDK hay framework."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/test/**", "**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          }
+        }
+      }
+    }
+  ]
+}

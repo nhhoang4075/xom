@@ -1,0 +1,70 @@
+# AGENTS.md: hướng dẫn cho người và coding agent làm việc trên Xóm
+
+Xóm là không gian ảo 2D trên trình duyệt để một nhóm (lớp, CLB, team, nhóm bạn) sinh hoạt cùng nhau: làm việc, họp, làm dự án, giải trí. Mỗi nhóm có một **xóm** (space) riêng: đi bằng nhân vật, lại gần là nói chuyện, cùng bảng trắng, chia sẻ tài liệu, và cùng xây xóm bằng Xu.
+
+## Đọc trước khi làm
+
+1. `spec/00-glossary.md`: **bắt buộc**. Dùng đúng tên ở đó cho code, bảng, message, chữ trên giao diện.
+2. `spec/README.md`: bản đồ các spec. Đọc spec của phần bạn sắp làm.
+3. Contract máy đọc được: `packages/protocol` (message và DTO), `packages/db` (schema), `packages/core/src/ports` (port).
+
+## Luật không được phá
+
+- **Không tự đặt tên mới.** Thiếu tên thì thêm vào glossary trong cùng PR.
+- **Contract trước, code sau.** Message hay endpoint mới phải có schema zod trong `packages/protocol` trước khi app dùng. Bảng mới phải có trong `packages/db`.
+- **Server quyết định.** Vị trí, quyền, Xu, thưởng đều do server tính. Client chỉ gửi ý định.
+- **Lõi thuần.** `packages/core` không import SDK, DB, `bun`, `node:*` hay framework. SDK chỉ nằm trong `packages/adapters`. `packages/services` không import `@nestjs/*`.
+- **Mỗi bảng chỉ một service ghi** (xem `spec/03-architecture.md`).
+- **Không làm phạt người dùng.** Không đo thao tác bàn phím/chuột để chấm thưởng; chống gian bằng giới hạn và trần thưởng.
+
+## Công cụ
+
+- Bun cho mọi thứ: `bun install`, `bun run`, `bun test`, `bunx`. **Không dùng npm, pnpm, yarn.**
+- Node 22 chỉ để chạy Wrangler. Không cài phiên bản Node khác.
+- Biome cho lint và format. TypeScript strict.
+- PostgreSQL 17. Test chạm DB dùng database riêng, không dùng DB dev.
+
+| Lệnh | Việc |
+|---|---|
+| `bun run check` | typecheck + lint + test |
+| `bun run contracts` | sinh lại `contracts/*` từ `packages/protocol` |
+
+## Cấu trúc repo
+
+```
+apps/web        Next.js: trang và giao diện
+apps/api        NestJS trên Bun: REST
+apps/gateway    Bun.serve WebSocket: vị trí, chat, presence
+apps/collab     Hocuspocus: Yjs cho bảng trắng và ghi chú
+apps/worker     Đọc EventBus: thưởng, nhắc lịch, tụ họp
+packages/core       Luật thuần (không dependency)
+packages/protocol   Schema zod: message realtime + DTO REST
+packages/services   Use case, nhận port qua tham số
+packages/db         Drizzle schema + migration
+packages/adapters   Mọi SDK bên thứ ba
+packages/game       Phaser 4: chỉ vẽ trạng thái
+packages/ui         Component React + design token
+contracts/          Sinh tự động: openapi, asyncapi, JSON Schema
+spec/               Bản thiết kế (nguồn sự thật)
+docs/               Tài liệu giải thích và học stack (HTML)
+```
+
+## Ngôn ngữ
+
+Spec, tài liệu và chữ trên giao diện viết tiếng Việt có dấu đầy đủ. Code, tên định danh, commit message bằng tiếng Anh.
+
+## Commit
+
+Theo [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope>): <mô tả>`, tiếng Anh, ngắn gọn, viết thường, không chấm cuối, dòng đầu ≤ 72 ký tự.
+
+- `type`: `feat` · `fix` · `refactor` · `perf` · `test` · `docs` · `chore` · `build` · `ci` · `style`.
+- `scope`: tên app hoặc package (`core`, `protocol`, `db`, `ui`, `game`, `api`, `gateway`, `worker`, `collab`, `web`) hoặc `spec`, `design`.
+- Đổi phá vỡ contract: thêm `!` (`feat(protocol)!: ...`) và ghi `BREAKING CHANGE:` ở thân.
+- Ví dụ: `feat(db): add post audience column`, `fix(gateway): close stale zone visits on restart`, `docs(spec): add privacy rules for posts`.
+
+## Xong nghĩa là
+
+- `bun run check` xanh.
+- Contract và spec cập nhật cùng PR nếu hành vi đổi.
+- Có test cho luật nghiệp vụ mới (trong `packages/core`, không cần mạng).
+- Chữ trên giao diện khớp glossary.
