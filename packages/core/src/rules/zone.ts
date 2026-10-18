@@ -16,8 +16,8 @@ export const KNOCK_RETRY_AFTER_MS = 30 * SECOND_MS;
 /** Tối đa 3 lần xin vào cùng một zone trong 5 phút (đề xuất). */
 export const KNOCK_MAX_PER_WINDOW = 3;
 export const KNOCK_WINDOW_MS = 5 * 60 * SECOND_MS;
-/** Được chấp nhận thì có 2 phút để bước vào; quá thì phải xin lại (đề xuất). */
-export const KNOCK_ADMIT_TTL_MS = 120 * SECOND_MS;
+/** Được chấp nhận thì có 60 giây để bước vào (vé đi qua, spec 04 §8); quá thì phải xin lại (đề xuất). */
+export const KNOCK_ADMIT_TTL_MS = 60 * SECOND_MS;
 
 export interface Knock {
   createdAt: number;
