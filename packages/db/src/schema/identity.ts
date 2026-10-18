@@ -86,3 +86,52 @@ export const refreshTokens = pgTable(
     index("refresh_tokens_expires_idx").on(t.expiresAt),
   ],
 );
+
+/**
+ * Magic-link tokens. Only the SHA-256 hash is stored; the link carries the raw token.
+ * Single use (`consumed_at` set by an atomic UPDATE ... WHERE consumed_at IS NULL), short-lived.
+ */
+export const loginTokens = pgTable(
+  "login_tokens",
+  {
+    id: id(),
+    email: text("email").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    // where the web should go after login (relative path)
+    redirectPath: text("redirect_path"),
+    expiresAt: tstz("expires_at").notNull(),
+    consumedAt: tstz("consumed_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("login_tokens_token_hash_key").on(t.tokenHash),
+    index("login_tokens_email_idx").on(t.email, t.createdAt),
+    index("login_tokens_expires_idx").on(t.expiresAt),
+    check("login_tokens_email_lower", sql`${t.email} = lower(${t.email})`),
+  ],
+);
+
+/**
+ * Token for opening the world WebSocket (`?token=`). Opaque random value, only the SHA-256 hash is stored.
+ * Single use + 30 s: world consumes it with an atomic UPDATE ... WHERE consumed_at IS NULL AND expires_at > now.
+ * Written by api (insert); world sets `consumed_at` (column-level exception, spec/03 §5).
+ */
+export const connectionTokens = pgTable(
+  "connection_tokens",
+  {
+    id: id(),
+    tokenHash: text("token_hash").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // no FK to spaces on purpose: rows are tiny and short-lived; membership is re-checked on consume
+    spaceId: uuid("space_id").notNull(),
+    expiresAt: tstz("expires_at").notNull(),
+    consumedAt: tstz("consumed_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("connection_tokens_token_hash_key").on(t.tokenHash),
+    index("connection_tokens_expires_idx").on(t.expiresAt),
+  ],
+);

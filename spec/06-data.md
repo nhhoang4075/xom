@@ -28,7 +28,9 @@ Cột "Ghi" là app duy nhất được `INSERT/UPDATE/DELETE`. App khác chỉ 
 | `users` | Tài khoản + hồ sơ | `handle`, `email`, `display_name`, `photo_key`, `bio`, `look` jsonb, `deletion_requested_at`, `deleted_at` | `handle` unique, `^[a-z0-9_]{3,30}$` (đề xuất); `email` unique, chữ thường, chỉ được null sau khi xoá tài khoản | api |
 | `user_settings` | `UserSettings`: cài đặt đi theo tài khoản | `user_id` PK/FK, `settings` jsonb (chỉ phần khác mặc định; mặc định nằm trong code), `version` int, `updated_at` | `version` tăng mỗi lần ghi (chống ghi đè giữa hai máy) | api |
 | `auth_identities` | Cách đăng nhập | `provider` (`google` · `email` magic link, đề xuất), `provider_subject` | unique `(provider, provider_subject)`, unique `(user_id, provider)`; không lưu mật khẩu | api |
-| `refresh_tokens` | Token làm mới xoay vòng | `token_hash` (SHA-256), `family_id`, `expires_at`, `rotated_at`, `revoked_at` | `token_hash` unique; dùng lại token đã xoay ⇒ thu hồi cả `family_id` | api |
+| `refresh_tokens` | Token làm mới xoay vòng; cũng là **phiên** đăng nhập (cookie `xom_rt`, chuỗi ngẫu nhiên mờ, chỉ lưu băm) | `token_hash` (SHA-256), `family_id`, `expires_at`, `rotated_at`, `revoked_at` | `token_hash` unique; dùng lại token đã xoay ⇒ thu hồi cả `family_id` | api |
+| `login_tokens` | Token magic link, dùng một lần | `email`, `token_hash` (SHA-256), `redirect_path?`, `expires_at` (15 phút), `consumed_at` | `token_hash` unique; `email` chữ thường; tiêu bằng một câu UPDATE nguyên tử `WHERE consumed_at IS NULL AND expires_at > now` | api |
+| `connection_tokens` | Token mở WebSocket tới world, dùng một lần | `token_hash` (SHA-256), `user_id`, `space_id`, `expires_at` (30 giây), `consumed_at` | `token_hash` unique; tiêu nguyên tử như trên; không FK `space_id` (hàng sống rất ngắn, quyền thành viên kiểm lại khi tiêu) | api INSERT; world đặt `consumed_at` (ngoại lệ cấp cột, `03` §5) |
 
 ### Mạng xã hội
 
@@ -131,6 +133,7 @@ Giới hạn dung lượng (1 GB/space, 25 MB/file, kệ 20/60/∞ file) kiểm 
 | `wallets`, `ledger_entries` | api **trừ** (mua đồ, nâng cấp, góp quỹ), worker **cộng** (thưởng). Cả hai chỉ đi qua hàm trong `packages/services/economy` (mẫu: `packages/db/src/queries/economy.ts`): một transaction; `SELECT … FOR UPDATE` mọi ví liên quan **theo thứ tự `id` tăng dần** (tránh deadlock); kiểm tra `idempotency_key` **sau** khi khoá (yêu cầu trùng chờ khoá rồi thấy kết quả lần đầu, trả `replayed: true`); ghi ledger và số dư cùng transaction. Unique index và `CHECK (balance >= 0)` là lớp chặn cuối. |
 | `notifications` | worker tạo; api chỉ được đặt `read_at` và xoá theo yêu cầu người dùng (đề xuất). |
 | `space_items.state` | api sở hữu bảng; world chỉ được cập nhật cột `state` (`item:set_state`). |
+| `connection_tokens.consumed_at` | api INSERT; world chỉ đặt `consumed_at` khi tiêu token (hàm `verifyConnectionToken`). |
 | `items` | Chỉ script seed (`bun run --filter @xom/db seed`) chạy ở bước release, không có endpoint ghi. |
 | Hàng con khi xoá space/user | `ON DELETE CASCADE` do DB làm, không tính là app khác ghi. |
 
@@ -221,6 +224,7 @@ Vòng đời:
 | `zone_visits` | 400 ngày (đủ cho Xóm Wrapped cả năm), sau đó xoá; số liệu tổng hợp nằm ở `gatherings`, `meetup_attendance` |
 | `notifications` | 90 ngày |
 | `refresh_tokens` hết hạn/thu hồi | xoá sau 30 ngày |
+| `login_tokens`, `connection_tokens` hết hạn hoặc đã dùng | xoá sau 1 ngày |
 | `ledger_entries`, `wallets` | vĩnh viễn (trừ khi xoá tài khoản/space) |
 | Nội dung xoá mềm (posts, comments, files…) | xoá cứng sau 30 ngày |
 

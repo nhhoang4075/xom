@@ -196,7 +196,7 @@ Bảng là tên chính thức; chi tiết cột nằm ở `packages/db`, chi ti�
 
 | Nhóm | Bảng (Postgres) | Ghi chú |
 |---|---|---|
-| Danh tính | `users`, `user_settings`, `auth_identities`, `refresh_tokens` | Hồ sơ nằm luôn trong `users` (handle, display_name, photo_key, bio, look) |
+| Danh tính | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens` | Hồ sơ nằm luôn trong `users` (handle, display_name, photo_key, bio, look) |
 | Mạng xã hội | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
 | Space | `spaces`, `space_members` (kèm cột `settings` jsonb),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` lưu cài đặt của zone theo từng space (zone vẽ ở template) |
 | Đồ vật | `items`, `space_items`, `user_items` | `items` là catalog, seed từ repo |

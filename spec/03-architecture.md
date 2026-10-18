@@ -75,7 +75,7 @@ Mỗi bảng chỉ một app ghi; app khác đọc hoặc gửi `BusEvent`. Chi 
 
 | App | Ghi |
 |---|---|
-| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
+| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks` |
 | collab | `collab_docs` |
 | worker | `gatherings`, `gathering_members`, `streaks`, `quests`, `quest_progress`, `space_areas`, `trees`, `meetup_attendance`, `notifications` |
@@ -87,6 +87,7 @@ Ngoại lệ cấp cột (chỉ đúng cột đó, không hơn):
 |---|---|---|
 | `notifications.read_at` | api (đánh dấu đã đọc, xoá theo yêu cầu người dùng) | worker tạo thông báo, người dùng đọc qua REST |
 | `space_items.state` | world (`item:set_state`: bật radio, lật trang máy chiếu…) | trạng thái đổi liên tục, phải đi cùng tick; api vẫn sở hữu mọi cột còn lại |
+| `connection_tokens.consumed_at` | world (tiêu `connectionToken` khi mở WebSocket, qua `verifyConnectionToken` trong `packages/services`) | token dùng một lần phải được tiêu nguyên tử đúng lúc nối; api chỉ INSERT |
 | `focus_sessions` khi xác nhận qua REST | không có: api phát `focus.confirmed`, world áp vào phiên | giữ đúng một app ghi |
 
 Trạng thái tạm sống ở Redis, do world ghi: presence, khoá phòng (`zonelock:{zoneId}`), xin vào (`knock:{zoneId}:{userId}`), vé qua cửa sau khi được chấp nhận (`zonepass:{zoneId}:{userId}`), nhịp chung.

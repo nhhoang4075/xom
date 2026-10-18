@@ -89,6 +89,8 @@ describe("migrations", () => {
       "user_settings",
       "auth_identities",
       "refresh_tokens",
+      "login_tokens",
+      "connection_tokens",
       "follows",
       "posts",
       "comments",
