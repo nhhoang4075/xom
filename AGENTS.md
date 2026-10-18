@@ -61,6 +61,7 @@ Theo [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope
 - `type`: `feat` · `fix` · `refactor` · `perf` · `test` · `docs` · `chore` · `build` · `ci` · `style`.
 - `scope`: tên app hoặc package (`core`, `protocol`, `db`, `ui`, `world-view`, `api`, `world`, `worker`, `collab`, `web`) hoặc `spec`, `design`.
 - Đổi phá vỡ contract: thêm `!` (`feat(protocol)!: ...`) và ghi `BREAKING CHANGE:` ở thân.
+- Không thêm dòng `Co-Authored-By` của AI (Claude, Copilot…) vào commit, và không thêm dòng "Generated with…" vào PR.
 - Ví dụ: `feat(db): add post audience column`, `fix(world): close stale zone visits on restart`, `docs(spec): add privacy rules for posts`.
 
 ## Nhánh và PR
