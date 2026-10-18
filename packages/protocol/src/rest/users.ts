@@ -14,7 +14,7 @@ import {
   StaticKey,
   Url,
   UserSummary,
-} from "../common.ts";
+} from "#src/common.ts";
 import {
   DM_AUDIENCES,
   FOLLOW_TARGETS,
@@ -26,7 +26,7 @@ import {
   VIDEO_RECEIVE_QUALITIES,
   VIDEO_SEND_QUALITIES,
   ZOOM_LEVELS,
-} from "../enums.ts";
+} from "#src/enums.ts";
 import { defineEndpoint } from "./define.ts";
 
 // ---------- DTO ----------

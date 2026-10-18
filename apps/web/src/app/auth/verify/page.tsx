@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAuth } from "@/components/auth";
-import { ApiError, api } from "@/lib/api";
+import { useAuth } from "#src/components/auth.tsx";
+import { ApiError, api } from "#src/lib/api.ts";
 
 /**
  * Magic link landing page. It must NOT submit the token by itself: corporate mail scanners open links before the

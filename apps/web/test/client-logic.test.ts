@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import type { ServerMessage } from "@xom/protocol";
-import { reconnectDelay } from "../src/lib/backoff.ts";
-import { InputRepeater, type Intent, intentFromKeys, moveKey, REPEAT_MS } from "../src/lib/input.ts";
-import { inviteCodeFrom, safeNext } from "../src/lib/paths.ts";
+import { reconnectDelay } from "#src/lib/backoff.ts";
+import { InputRepeater, type Intent, intentFromKeys, moveKey, REPEAT_MS } from "#src/lib/input.ts";
+import { inviteCodeFrom, safeNext } from "#src/lib/paths.ts";
 import {
   DELTA_INTERVAL_MS,
   positionAt,
   retarget,
   SNAP_DISTANCE_PX,
   WorldModel,
-} from "../src/lib/world-model.ts";
+} from "#src/lib/world-model.ts";
 
 const ME = "0198a000-0000-7000-8000-0000000000a1";
 const YOU = "0198a000-0000-7000-8000-0000000000b2";

@@ -6,7 +6,7 @@
  */
 import { TEST_MAP_DATA } from "@xom/core/sim";
 import { useEffect, useRef } from "react";
-import { positionAt, type WorldModel } from "@/lib/world-model";
+import { positionAt, type WorldModel } from "#src/lib/world-model.ts";
 
 const TILE = 32;
 const MAP = TEST_MAP_DATA;

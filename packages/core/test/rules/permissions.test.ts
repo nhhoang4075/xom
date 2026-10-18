@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ROLES } from "../../../protocol/src/enums.ts";
-import { can, PERMISSION_ACTIONS } from "./permissions.ts";
+import { ROLES } from "@xom/protocol/enums";
+import { can, PERMISSION_ACTIONS } from "#src/rules/permissions.ts";
 
 describe("can", () => {
   test("mọi hành động trả boolean cho mọi vai trò", () => {

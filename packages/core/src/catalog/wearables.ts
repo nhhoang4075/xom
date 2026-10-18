@@ -6,7 +6,7 @@
  * Màu không nằm trong file ảnh: mỗi món có một kênh đổi màu (`palette`) và danh sách biến thể.
  * Ảnh: `avatars/<layer>/<item-key-kebab>.png` (+ `-back.png` nếu `hasBack`).
  */
-import type { LOOK_LAYERS } from "../../../protocol/src/enums.ts";
+import type { LOOK_LAYERS } from "@xom/protocol/enums";
 import type { CatalogItemBase } from "./items.ts";
 
 export type LookLayer = (typeof LOOK_LAYERS)[number];

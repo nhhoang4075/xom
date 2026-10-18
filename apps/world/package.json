@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "description": "Realtime server (Bun.serve WebSocket). One SpaceSim per active space; validates with @xom/protocol, persists facts with @xom/db.",
   "scripts": {
     "dev": "bun --watch src/main.ts",

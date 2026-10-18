@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { ApiError, api, type MeDto } from "@/lib/api";
+import { ApiError, api, type MeDto } from "#src/lib/api.ts";
 
 interface AuthValue {
   /** undefined = still loading, null = not logged in */

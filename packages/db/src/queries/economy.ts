@@ -9,8 +9,8 @@
  */
 import type { DIRS, LEDGER_REASONS, REWARD_REASONS } from "@xom/protocol/enums";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
-import type { Db, DbOrTx, Tx } from "../client.ts";
-import { items, ledgerEntries, spaceItems, wallets } from "../schema/index.ts";
+import type { Db, DbOrTx, Tx } from "#src/client.ts";
+import { items, ledgerEntries, spaceItems, wallets } from "#src/schema/index.ts";
 
 type Currency = "xu" | "xp";
 type Dir = (typeof DIRS)[number];

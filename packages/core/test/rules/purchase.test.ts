@@ -6,7 +6,7 @@ import {
   shelfUpgradePrice,
   voteOutcome,
   votesNeeded,
-} from "./purchase.ts";
+} from "#src/rules/purchase.ts";
 
 const base = {
   itemKey: "potted_plant",

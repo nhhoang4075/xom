@@ -12,7 +12,7 @@ import {
   Rhythm,
   Url,
   UserSummary,
-} from "../common.ts";
+} from "#src/common.ts";
 import {
   COLLAB_DOC_KINDS,
   FILE_SOURCES,
@@ -22,7 +22,7 @@ import {
   RSVP_ANSWERS,
   STREAK_KINDS,
   TREE_STATES,
-} from "../enums.ts";
+} from "#src/enums.ts";
 import { defineEndpoint } from "./define.ts";
 import { UploadTicket } from "./users.ts";
 

@@ -5,9 +5,9 @@ import {
   encodeClientMessage,
   encodeMessage,
   encodeServerMessage,
-} from "../src/codec.ts";
-import { clientExamples, serverExamples } from "../src/examples.ts";
-import { ClientMessage, messageDefs, ServerMessage } from "../src/realtime/index.ts";
+} from "#src/codec.ts";
+import { clientExamples, serverExamples } from "#src/examples.ts";
+import { ClientMessage, messageDefs, ServerMessage } from "#src/realtime/index.ts";
 
 const examples: Record<string, Record<string, unknown>> = { ...clientExamples, ...serverExamples };
 

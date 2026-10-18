@@ -23,7 +23,7 @@ import {
   WalletOwner,
   ZoneMode,
   ZonePrivacy,
-} from "../common.ts";
+} from "#src/common.ts";
 import {
   AREA_STATES,
   BUILD_SOURCES,
@@ -32,7 +32,7 @@ import {
   QUEST_STATES,
   SPACE_VISIBILITIES,
   VOTE_STATES,
-} from "../enums.ts";
+} from "#src/enums.ts";
 import { defineEndpoint } from "./define.ts";
 import { MemberSettings, UpdateMemberSettingsRequest } from "./users.ts";
 

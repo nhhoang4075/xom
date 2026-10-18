@@ -1,7 +1,7 @@
 /** Kết nối, xác thực, ack, lỗi, ping. Xem spec/04-realtime.md §2–§5. */
 import { z } from "zod";
-import { EpochMs, ErrorCode } from "../common.ts";
-import { CLOSE_REASONS } from "../enums.ts";
+import { EpochMs, ErrorCode } from "#src/common.ts";
+import { CLOSE_REASONS } from "#src/enums.ts";
 import { ClientMsgId, defineMessage, perSecond } from "./define.ts";
 
 /**

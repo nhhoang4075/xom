@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRequireMe } from "@/components/auth";
-import { MapCanvas } from "@/components/map-canvas";
-import { api, type MemberDto, type SpaceDto } from "@/lib/api";
-import { InputRepeater, moveKey } from "@/lib/input";
-import { type ConnStatus, WorldClient } from "@/lib/world-client";
-import { WorldModel } from "@/lib/world-model";
+import { useRequireMe } from "#src/components/auth.tsx";
+import { MapCanvas } from "#src/components/map-canvas.tsx";
+import { api, type MemberDto, type SpaceDto } from "#src/lib/api.ts";
+import { InputRepeater, moveKey } from "#src/lib/input.ts";
+import { type ConnStatus, WorldClient } from "#src/lib/world-client.ts";
+import { WorldModel } from "#src/lib/world-model.ts";
 
 const STATUS_TEXT: Record<ConnStatus, string> = {
   connecting: "Đang kết nối…",

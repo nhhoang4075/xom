@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { BusEvent, busEventDefs, parseStreamFields, toStreamFields } from "../src/bus/index.ts";
-import { busExamples } from "../src/examples.ts";
+import { BusEvent, busEventDefs, parseStreamFields, toStreamFields } from "#src/bus/index.ts";
+import { busExamples } from "#src/examples.ts";
 
 const IRREGULAR_PAST = new Set(["left", "sent"]);
 

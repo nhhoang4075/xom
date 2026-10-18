@@ -10,7 +10,7 @@ import {
   ReactionEmoji,
   Slug,
   UserSummary,
-} from "../common.ts";
+} from "#src/common.ts";
 import {
   COMMENT_TARGETS,
   NOTIFICATION_KINDS,
@@ -21,7 +21,7 @@ import {
   REPORT_STATES,
   REPORT_TARGETS,
   SEARCH_KINDS,
-} from "../enums.ts";
+} from "#src/enums.ts";
 import { defineEndpoint } from "./define.ts";
 
 /** Nguồn của một recap. Mỗi nguồn có tối đa một bài recap (ai đăng trước thì người khác thấy bài đó). */

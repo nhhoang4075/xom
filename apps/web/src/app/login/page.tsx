@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
-import { useAuth } from "@/components/auth";
-import { ApiError, api } from "@/lib/api";
-import { safeNext } from "@/lib/paths";
+import { useAuth } from "#src/components/auth.tsx";
+import { ApiError, api } from "#src/lib/api.ts";
+import { safeNext } from "#src/lib/paths.ts";
 
 const RESEND_SECONDS = 60;
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { canKnock, decideZoneEntry, KNOCK_TTL_MS, knockStatus, lockSurvives } from "./zone.ts";
+import { canKnock, decideZoneEntry, KNOCK_TTL_MS, knockStatus, lockSurvives } from "#src/rules/zone.ts";
 
 const S = 1000;
 const base = {

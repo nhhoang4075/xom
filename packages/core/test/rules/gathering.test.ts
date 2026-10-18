@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { detectGatherings } from "./gathering.ts";
+import { detectGatherings } from "#src/rules/gathering.ts";
 
 const M = 60_000;
 const v = (userId: string, from: number, to: number | null, zoneId = "z1") => ({

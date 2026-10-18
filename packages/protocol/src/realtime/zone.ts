@@ -1,13 +1,13 @@
 /** Zone: vào/ra, chặn, khoá phòng, xin vào, đổi cài đặt; media. Xem spec/04-realtime.md §8. */
 import { z } from "zod";
-import { EpochMs, Id, MediaRoomName, named, Url, ZoneMode, ZonePrivacy, ZoneRhythm } from "../common.ts";
+import { EpochMs, Id, MediaRoomName, named, Url, ZoneMode, ZonePrivacy, ZoneRhythm } from "#src/common.ts";
 import {
   KNOCK_OUTCOMES,
   MEDIA_REVOKE_REASONS,
   ZONE_BLOCK_REASONS,
   ZONE_ENTRY_KINDS,
   ZONE_UNLOCK_REASONS,
-} from "../enums.ts";
+} from "#src/enums.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 import { MeetupBrief } from "./world.ts";
 

@@ -6,8 +6,8 @@
  */
 import type { FurnitureItem } from "@xom/core/catalog/items";
 import { and, isNull, notInArray, sql } from "drizzle-orm";
-import { createDb, type DbOrTx } from "../client.ts";
-import { items } from "../schema/index.ts";
+import { createDb, type DbOrTx } from "#src/client.ts";
+import { items } from "#src/schema/index.ts";
 
 type ItemRow = typeof items.$inferInsert;
 

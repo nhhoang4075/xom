@@ -3,7 +3,7 @@
  * Dữ liệu thuần (plain object), sinh từ `grid.json` của `maps:build` (spec/12-world.md §4.7).
  * Đa giác zone chưa hỗ trợ (TODO): hiện chỉ hình chữ nhật theo ô.
  */
-import type { ZONE_MODES, ZONE_PRIVACIES } from "../../../protocol/src/enums.ts";
+import type { ZONE_MODES, ZONE_PRIVACIES } from "@xom/protocol/enums";
 
 /** 1 ô = 32 px thế giới (glossary). */
 export const TILE_PX = 32;

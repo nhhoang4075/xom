@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useRequireMe } from "@/components/auth";
-import { ApiError, api, type InvitePreviewDto } from "@/lib/api";
+import { useRequireMe } from "#src/components/auth.tsx";
+import { ApiError, api, type InvitePreviewDto } from "#src/lib/api.ts";
 
 const ROLE_LABEL: Record<string, string> = {
   admin: "quản trị viên",

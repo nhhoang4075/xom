@@ -4,8 +4,7 @@
     "jsx": "preserve",
     "allowJs": false,
     "incremental": true,
-    "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"] }
+    "plugins": [{ "name": "next" }]
   },
   "include": ["next-env.d.ts", "src", "test", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]

@@ -4,7 +4,7 @@
  * Spec: spec/04-realtime.md.
  */
 import { z } from "zod";
-import { named } from "../common.ts";
+import { named } from "#src/common.ts";
 import * as C from "./chat.ts";
 import * as K from "./connection.ts";
 import { messageDefs } from "./define.ts";

@@ -15,6 +15,7 @@ Xóm là không gian ảo 2D trên trình duyệt để một nhóm (lớp, CLB,
 - **Server quyết định.** Vị trí, quyền, Xu, thưởng đều do server tính. Client chỉ gửi ý định.
 - **Lõi thuần.** `packages/core` không import SDK, DB, `bun`, `node:*` hay framework. SDK chỉ nằm trong `packages/adapters`. `packages/services` không import `@nestjs/*`.
 - **Mỗi bảng chỉ một service ghi** (xem `spec/03-architecture.md`).
+- **Import không dùng `../`.** Trong cùng package: `#src/...` (khai báo ở `imports` của `package.json`). Sang package khác: `@xom/...`. Cùng thư mục: `./...`. Luôn ghi đuôi file (`.ts`, `.tsx`).
 - **Không làm phạt người dùng.** Không đo thao tác bàn phím/chuột để chấm thưởng; chống gian bằng giới hạn và trần thưởng.
 
 ## Công cụ
