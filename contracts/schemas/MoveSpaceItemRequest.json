@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MoveSpaceItemRequest.json",
+  "type": "object",
+  "properties": {
+    "tx": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "ty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "dir": {
+      "default": "down",
+      "type": "string",
+      "enum": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ]
+    }
+  },
+  "required": [
+    "tx",
+    "ty"
+  ]
+}

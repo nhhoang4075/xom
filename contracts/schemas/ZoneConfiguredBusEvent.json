@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ZoneConfiguredBusEvent.json",
+  "type": "object",
+  "properties": {
+    "busEventId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "type": {
+      "type": "string",
+      "const": "zone.configured"
+    },
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "spaceId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "zoneId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "privacy": {
+          "type": "string",
+          "enum": [
+            "open",
+            "private"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "talk",
+            "quiet",
+            "stage"
+          ]
+        },
+        "accessChanged": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "zoneId",
+        "name",
+        "privacy",
+        "mode",
+        "accessChanged"
+      ]
+    }
+  },
+  "required": [
+    "busEventId",
+    "type",
+    "v",
+    "t",
+    "spaceId",
+    "data"
+  ],
+  "description": "Owner/Admin đổi tên, privacy, mode hoặc danh sách zone_access."
+}

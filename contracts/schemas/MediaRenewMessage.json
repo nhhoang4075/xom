@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MediaRenewMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "media:renew"
+    },
+    "mediaRoom": {
+      "type": "string",
+      "pattern": "^(space|zone)-[0-9a-f-]{36}$"
+    }
+  },
+  "required": [
+    "type",
+    "mediaRoom"
+  ],
+  "description": "Xin MediaToken mới trước khi hết hạn (≥ 5 phút trước, đề xuất). Server trả media:granted."
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ConnectionClosingMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "connection:closing"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "normal",
+        "protocol_mismatch",
+        "unauthenticated",
+        "replaced",
+        "removed",
+        "banned",
+        "space_deleted",
+        "server_restart",
+        "idle_timeout",
+        "rate_limited"
+      ]
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "retryAfterMs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "type",
+    "reason",
+    "retryable"
+  ],
+  "description": "Server sắp đóng connection (ngay sau đó là frame close). Cho client biết có nên nối lại không."
+}

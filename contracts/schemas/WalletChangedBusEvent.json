@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WalletChangedBusEvent.json",
+  "type": "object",
+  "properties": {
+    "busEventId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "type": {
+      "type": "string",
+      "const": "wallet.changed"
+    },
+    "v": {
+      "type": "number",
+      "const": 1
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "spaceId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "enum": [
+            "user",
+            "space"
+          ]
+        },
+        "ownerId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        "currency": {
+          "type": "string",
+          "enum": [
+            "xu",
+            "xp"
+          ]
+        },
+        "balance": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "delta": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "focus",
+            "gathering",
+            "thanks",
+            "collab_contribution",
+            "file_shared",
+            "meetup_hosted",
+            "meetup_on_time",
+            "streak",
+            "quest",
+            "fund_share",
+            "fund_contribution",
+            "purchase",
+            "refund",
+            "adjustment"
+          ]
+        },
+        "ledgerEntryId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        }
+      },
+      "required": [
+        "owner",
+        "ownerId",
+        "currency",
+        "balance",
+        "delta",
+        "reason",
+        "ledgerEntryId"
+      ]
+    }
+  },
+  "required": [
+    "busEventId",
+    "type",
+    "v",
+    "t",
+    "spaceId",
+    "data"
+  ],
+  "description": "Số dư ví đổi (api hoặc worker phát); gateway gửi wallet:changed."
+}

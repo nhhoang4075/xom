@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RhythmStopMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "rhythm:stop"
+    },
+    "clientMsgId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 64
+    }
+  },
+  "required": [
+    "type",
+    "clientMsgId"
+  ],
+  "description": "Tắt nhịp chung của zone đang đứng (ai trong zone cũng tắt được, đề xuất)."
+}

@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UserSettings.json",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "system",
+        "light",
+        "dark"
+      ]
+    },
+    "locale": {
+      "type": "string",
+      "enum": [
+        "vi",
+        "en"
+      ]
+    },
+    "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "notifications": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "followed",
+          "post_commented",
+          "post_reacted",
+          "comment_replied",
+          "thanks_received",
+          "reward_granted",
+          "quest_completed",
+          "area_unlocked",
+          "vote_opened",
+          "vote_closed",
+          "meetup_invited",
+          "meetup_starting",
+          "meetup_commented",
+          "space_invited",
+          "member_joined",
+          "recap_ready",
+          "streak_at_risk",
+          "focus_check",
+          "chat_dm",
+          "report_resolved"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "in_app": {
+            "type": "boolean"
+          },
+          "push": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "in_app",
+          "push",
+          "email"
+        ]
+      },
+      "required": [
+        "followed",
+        "post_commented",
+        "post_reacted",
+        "comment_replied",
+        "thanks_received",
+        "reward_granted",
+        "quest_completed",
+        "area_unlocked",
+        "vote_opened",
+        "vote_closed",
+        "meetup_invited",
+        "meetup_starting",
+        "meetup_commented",
+        "space_invited",
+        "member_joined",
+        "recap_ready",
+        "streak_at_risk",
+        "focus_check",
+        "chat_dm",
+        "report_resolved"
+      ]
+    },
+    "privacy": {
+      "type": "object",
+      "properties": {
+        "dmFrom": {
+          "type": "string",
+          "enum": [
+            "everyone",
+            "shared_spaces",
+            "following",
+            "nobody"
+          ]
+        },
+        "presenceVisibleTo": {
+          "type": "string",
+          "enum": [
+            "everyone",
+            "shared_spaces",
+            "nobody"
+          ]
+        },
+        "showFocusing": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dmFrom",
+        "presenceVisibleTo",
+        "showFocusing"
+      ]
+    },
+    "focus": {
+      "type": "object",
+      "properties": {
+        "defaultRhythm": {
+          "type": "string",
+          "enum": [
+            "free",
+            "25_5",
+            "50_10"
+          ]
+        },
+        "checkViaPush": {
+          "type": "boolean"
+        },
+        "unmuteOnBreak": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "defaultRhythm",
+        "checkViaPush",
+        "unmuteOnBreak"
+      ]
+    },
+    "display": {
+      "type": "object",
+      "properties": {
+        "showChatBubbles": {
+          "type": "boolean"
+        },
+        "showNamesAtMidZoom": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "showChatBubbles",
+        "showNamesAtMidZoom"
+      ]
+    },
+    "reducedMotion": {
+      "type": "string",
+      "enum": [
+        "system",
+        "on",
+        "off"
+      ]
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+    }
+  },
+  "required": [
+    "version",
+    "revision",
+    "theme",
+    "locale",
+    "timeZone",
+    "notifications",
+    "privacy",
+    "focus",
+    "display",
+    "reducedMotion",
+    "updatedAt"
+  ],
+  "description": "Cài đặt tài khoản (server, bảng user_settings). Server trả bản đầy đủ đã trộn mặc định."
+}

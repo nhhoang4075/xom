@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SpaceLeaveMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "space:leave"
+    }
+  },
+  "required": [
+    "type"
+  ],
+  "description": "Rời space chủ động (không giữ chỗ trong thời gian ân hạn). Server đóng connection với reason normal."
+}

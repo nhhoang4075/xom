@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MeetupStartedMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "meetup:started"
+    },
+    "meetup": {
+      "$ref": "MeetupBrief.json"
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "type",
+    "meetup",
+    "t"
+  ],
+  "description": "Sự kiện bắt đầu: biển trên bản đồ ở zone tổ chức."
+}

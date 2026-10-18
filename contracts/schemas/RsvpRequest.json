@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RsvpRequest.json",
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string",
+      "enum": [
+        "yes",
+        "maybe",
+        "no"
+      ]
+    }
+  },
+  "required": [
+    "answer"
+  ]
+}

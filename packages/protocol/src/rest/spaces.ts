@@ -1,0 +1,939 @@
+/** Space, thành viên, lời mời, zone, area, công trình, nhiệm vụ, catalog, đồ vật, mua, bình chọn, ví, sổ quỹ. */
+import { z } from "zod";
+import {
+  Currency,
+  CursorQuery,
+  Dir,
+  Id,
+  IsoDateTime,
+  ItemFunction,
+  ItemKind,
+  LedgerReason,
+  MapKey,
+  named,
+  PhotoKey,
+  page,
+  Role,
+  Slug,
+  SpaceItem,
+  StaticKey,
+  Tile,
+  Url,
+  UserSummary,
+  WalletOwner,
+  ZoneMode,
+  ZonePrivacy,
+} from "../common.ts";
+import {
+  AREA_STATES,
+  BUILD_SOURCES,
+  QUEST_KINDS,
+  QUEST_SCOPES,
+  QUEST_STATES,
+  SPACE_VISIBILITIES,
+  VOTE_STATES,
+} from "../enums.ts";
+import { defineEndpoint } from "./define.ts";
+import { MemberSettings, UpdateMemberSettingsRequest } from "./users.ts";
+
+const SpaceParams = z.object({ spaceId: Id });
+const Visibility = z.enum(SPACE_VISIBILITIES);
+const SpaceName = z.string().trim().min(2).max(60);
+
+export const Template = named(
+  "Template",
+  z.object({
+    templateKey: StaticKey,
+    name: z.string(),
+    description: z.string(),
+    previewKey: z.string(),
+    maxMembers: z.int().positive(),
+  }),
+);
+
+export const Space = named(
+  "Space",
+  z.object({
+    spaceId: Id,
+    name: SpaceName,
+    slug: Slug.nullable(),
+    description: z.string().max(500),
+    templateKey: StaticKey,
+    visibility: Visibility,
+    photoKey: PhotoKey.nullable(),
+    spaceLevel: z.int().min(1).max(4),
+    /** Sao xóm 1–5. */
+    stars: z.object({
+      utility: z.number().min(0).max(5),
+      scenery: z.number().min(0).max(5),
+      total: z.number().min(1).max(5),
+    }),
+    memberCount: z.int().nonnegative(),
+    onlineCount: z.int().nonnegative(),
+    /** Vai trò của người xem, null nếu không phải thành viên. */
+    myRole: Role.nullable(),
+    createdAt: IsoDateTime,
+  }),
+);
+export const CreateSpaceRequest = named(
+  "CreateSpaceRequest",
+  z.object({
+    name: SpaceName,
+    templateKey: StaticKey,
+    visibility: Visibility.default("private"),
+    description: z.string().max(500).default(""),
+  }),
+);
+export const UpdateSpaceRequest = named(
+  "UpdateSpaceRequest",
+  z
+    .object({
+      name: SpaceName,
+      description: z.string().max(500),
+      visibility: Visibility,
+      slug: Slug.nullable(),
+      photoKey: PhotoKey.nullable(),
+    })
+    .partial(),
+);
+
+export const Zone = named(
+  "Zone",
+  z.object({
+    zoneId: Id,
+    mapKey: MapKey,
+    /** Tên do space đặt; chỉ Owner/Admin đổi. Không đổi theo sự kiện. */
+    name: z.string().trim().min(1).max(40),
+    privacy: ZonePrivacy,
+    mode: ZoneMode,
+    /** Số người trong zone_access (chỉ có nghĩa khi private). */
+    accessCount: z.int().nonnegative(),
+  }),
+);
+export const UpdateZoneRequest = named(
+  "UpdateZoneRequest",
+  z.object({ name: z.string().trim().min(1).max(40), privacy: ZonePrivacy, mode: ZoneMode }).partial(),
+);
+export const ZoneAccess = named("ZoneAccess", z.object({ userIds: z.array(Id).max(500) }));
+
+export const World = named(
+  "World",
+  z.object({
+    spaceId: Id,
+    templateKey: StaticKey,
+    /** URL file Tiled JSON (tĩnh, có cache). */
+    mapUrl: Url,
+    zones: z.array(Zone),
+    areas: z.array(
+      z.object({ areaKey: MapKey, state: z.enum(AREA_STATES), unlockedAt: IsoDateTime.nullable() }),
+    ),
+    spaceItems: z.array(SpaceItem),
+    /** Số ô đặt đồ theo cấp xóm và số đã dùng. */
+    slots: z.object({ used: z.int().nonnegative(), max: z.int().nonnegative() }),
+  }),
+  "Dữ liệu tĩnh/ít đổi để tải bản đồ trước khi mở WebSocket.",
+);
+
+export const Member = named(
+  "Member",
+  z.object({ user: UserSummary, role: Role, joinedAt: IsoDateTime, lastSeenAt: IsoDateTime.nullable() }),
+);
+export const UpdateMemberRequest = named("UpdateMemberRequest", z.object({ role: Role.exclude(["owner"]) }));
+export const TransferOwnershipRequest = named("TransferOwnershipRequest", z.object({ userId: Id }));
+
+export const Invite = named(
+  "Invite",
+  z.object({
+    inviteId: Id,
+    code: z.string().min(6).max(32),
+    url: Url,
+    role: Role.exclude(["owner"]),
+    maxUses: z.int().positive().nullable(),
+    useCount: z.int().nonnegative(),
+    expiresAt: IsoDateTime.nullable(),
+    createdBy: UserSummary,
+    createdAt: IsoDateTime,
+  }),
+);
+export const CreateInviteRequest = named(
+  "CreateInviteRequest",
+  z.object({
+    role: z.enum(["admin", "member", "guest"]).default("member"),
+    maxUses: z.int().positive().max(1000).nullable().default(null),
+    expiresInHours: z
+      .int()
+      .positive()
+      .max(24 * 30)
+      .nullable()
+      .default(168),
+    /** Mời thẳng qua email (tuỳ chọn). */
+    emails: z.array(z.email()).max(50).optional(),
+  }),
+);
+export const InvitePreview = named(
+  "InvitePreview",
+  z.object({
+    spaceId: Id,
+    spaceName: z.string(),
+    photoKey: PhotoKey.nullable(),
+    memberCount: z.int().nonnegative(),
+    role: Role,
+    valid: z.boolean(),
+  }),
+);
+export const BanRequest = named(
+  "BanRequest",
+  z.object({ userId: Id, reason: z.string().max(500).optional() }),
+);
+
+export const Item = named(
+  "Item",
+  z.object({
+    itemKey: StaticKey,
+    kind: ItemKind,
+    function: ItemFunction.nullable(),
+    name: z.string(),
+    description: z.string(),
+    price: z.int().nonnegative(),
+    /** Món có thể nâng cấp (kệ): giá từng cấp. */
+    upgradePrices: z.array(z.int().nonnegative()),
+    /** Cấp xóm tối thiểu để mua. */
+    minSpaceLevel: z.int().min(1).max(4),
+    /** Số ô chiếm. */
+    footprint: z.object({ tw: z.int().positive(), th: z.int().positive() }),
+    /** Đóng góp cho sao xóm. */
+    stars: z.object({ utility: z.int().nonnegative(), scenery: z.int().nonnegative() }),
+    /** Ưu tiên phát hành P0/P1/P2. */
+    priority: z.enum(["P0", "P1", "P2"]),
+  }),
+);
+
+export const Placement = z.object({ tx: Tile, ty: Tile, dir: Dir.default("down") });
+export const MoveSpaceItemRequest = named("MoveSpaceItemRequest", Placement);
+
+export const SpacePurchaseRequest = named(
+  "SpacePurchaseRequest",
+  z.object({ itemKey: StaticKey, placement: Placement.optional() }),
+  "Mua món furniture bằng quỹ xóm. Không có placement thì cất vào kho của space.",
+);
+export const UserPurchaseRequest = named("UserPurchaseRequest", z.object({ itemKey: StaticKey }));
+export const Purchase = named(
+  "Purchase",
+  z.object({
+    purchaseId: Id,
+    itemKey: StaticKey,
+    walletOwner: WalletOwner,
+    price: z.int().nonnegative(),
+    buyer: UserSummary,
+    spaceItemId: Id.nullable(),
+    userItemId: Id.nullable(),
+    createdAt: IsoDateTime,
+  }),
+);
+export const Vote = named(
+  "Vote",
+  z.object({
+    voteId: Id,
+    spaceId: Id,
+    itemKey: StaticKey,
+    price: z.int().nonnegative(),
+    placement: Placement.nullable(),
+    createdBy: UserSummary,
+    state: z.enum(VOTE_STATES),
+    yes: z.int().nonnegative(),
+    no: z.int().nonnegative(),
+    /** Số phiếu đồng ý cần để qua (quá nửa thành viên). */
+    needed: z.int().positive(),
+    myBallot: z.enum(["yes", "no"]).nullable(),
+    closesAt: IsoDateTime,
+    createdAt: IsoDateTime,
+  }),
+);
+export const PurchaseResult = named(
+  "PurchaseResult",
+  z.discriminatedUnion("outcome", [
+    z.object({ outcome: z.literal("completed"), purchase: Purchase, spaceItem: SpaceItem.nullable() }),
+    z.object({ outcome: z.literal("vote_required"), vote: Vote }),
+  ]),
+  "Món lớn hơn ngưỡng (500 Xu, đề xuất) thì tạo bình chọn thay vì mua ngay (202).",
+);
+export const BallotRequest = named("BallotRequest", z.object({ ballot: z.enum(["yes", "no"]) }));
+
+export const Wallet = named(
+  "Wallet",
+  z.object({ owner: WalletOwner, ownerId: Id, currency: Currency, balance: z.int(), updatedAt: IsoDateTime }),
+);
+export const MyWallets = named(
+  "MyWallets",
+  z.object({
+    xu: z.int(),
+    xp: z.int().nonnegative(),
+    userLevel: z.int().min(1),
+    nextLevelXp: z.int().nonnegative(),
+    todayEarnedXu: z.int().nonnegative(),
+  }),
+);
+export const Fund = named(
+  "Fund",
+  z.object({
+    balance: z.int(),
+    totalContributed: z.int().nonnegative(),
+    spaceLevel: z.int().min(1).max(4),
+    nextLevelAt: z.int().nonnegative().nullable(),
+  }),
+);
+export const LedgerEntry = named(
+  "LedgerEntry",
+  z.object({
+    ledgerEntryId: Id,
+    owner: WalletOwner,
+    ownerId: Id,
+    currency: Currency,
+    delta: z.int(),
+    balanceAfter: z.int(),
+    reason: LedgerReason,
+    /** Người gây ra (người mua, người góp, người được thưởng). */
+    actor: UserSummary.nullable(),
+    ref: z.object({ kind: z.string(), id: Id }).nullable(),
+    createdAt: IsoDateTime,
+  }),
+);
+export const FundContributionRequest = named(
+  "FundContributionRequest",
+  z.object({ amount: z.int().positive().max(100_000) }),
+);
+
+export const Quest = named(
+  "Quest",
+  z.object({
+    questId: Id,
+    questKey: StaticKey,
+    scope: z.enum(QUEST_SCOPES),
+    kind: z.enum(QUEST_KINDS),
+    title: z.string(),
+    description: z.string(),
+    progress: z.record(z.string(), z.number()),
+    target: z.record(z.string(), z.number()),
+    rewardXu: z.int().nonnegative(),
+    /** Công trình: area sẽ mở. */
+    areaKey: MapKey.nullable(),
+    /** Nhiệm vụ cặp: người kia. */
+    partner: UserSummary.nullable(),
+    state: z.enum(QUEST_STATES),
+    endsAt: IsoDateTime.nullable(),
+  }),
+);
+export const BuildContributionRequest = named(
+  "BuildContributionRequest",
+  z.object({ amount: z.int().min(1).max(100_000), source: z.enum(BUILD_SOURCES) }),
+);
+export const SpaceStats = named(
+  "SpaceStats",
+  z.object({
+    range: z.enum(["7d", "30d"]),
+    activeMembers: z.int().nonnegative(),
+    focusMinutes: z.int().nonnegative(),
+    gatherings: z.int().nonnegative(),
+    meetups: z.int().nonnegative(),
+    filesShared: z.int().nonnegative(),
+    xuEarned: z.int().nonnegative(),
+    daily: z.array(
+      z.object({
+        date: z.iso.date(),
+        activeMembers: z.int().nonnegative(),
+        focusMinutes: z.int().nonnegative(),
+      }),
+    ),
+  }),
+);
+
+// ---------- endpoint ----------
+const tag = "spaces";
+const MemberParams = z.object({ spaceId: Id, userId: z.union([Id, z.literal("me")]) });
+defineEndpoint({
+  operationId: "listTemplates",
+  method: "GET",
+  path: "/templates",
+  tag,
+  summary: "Mẫu xóm để tạo space",
+  auth: "public",
+  permission: "ai cũng xem được",
+  response: z.object({ items: z.array(Template) }),
+});
+defineEndpoint({
+  operationId: "listSpaces",
+  method: "GET",
+  path: "/spaces",
+  tag,
+  summary: "Khám phá space public, hoặc tra theo slug",
+  auth: "optional",
+  permission: "ai cũng gọi được (chỉ trả public; slug thì cả unlisted)",
+  query: z.object({ slug: Slug.optional(), q: z.string().max(100).optional(), ...CursorQuery.shape }),
+  response: page(Space),
+});
+defineEndpoint({
+  operationId: "listMySpaces",
+  method: "GET",
+  path: "/me/spaces",
+  tag,
+  summary: "Space tôi là thành viên (ghim lên đầu)",
+  auth: "user",
+  permission: "chính mình",
+  response: z.object({ items: z.array(z.object({ space: Space, memberSettings: MemberSettings })) }),
+});
+defineEndpoint({
+  operationId: "createSpace",
+  method: "POST",
+  path: "/spaces",
+  tag,
+  summary: "Tạo space từ mẫu xóm",
+  auth: "user",
+  permission: "đã đăng nhập; tối đa 5 space làm owner (đề xuất)",
+  body: CreateSpaceRequest,
+  response: Space,
+  status: 201,
+  idempotent: true,
+  rateLimit: "5/ngày/user",
+});
+defineEndpoint({
+  operationId: "getSpace",
+  method: "GET",
+  path: "/spaces/:spaceId",
+  tag,
+  summary: "Thông tin space",
+  auth: "optional",
+  permission: "public/unlisted: ai cũng xem; private: member",
+  params: SpaceParams,
+  response: Space,
+});
+defineEndpoint({
+  operationId: "updateSpace",
+  method: "PATCH",
+  path: "/spaces/:spaceId",
+  tag,
+  summary: "Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3)",
+  auth: "user",
+  permission: "owner/admin (theo 02-domain)",
+  params: SpaceParams,
+  body: UpdateSpaceRequest,
+  response: Space,
+});
+defineEndpoint({
+  operationId: "deleteSpace",
+  method: "DELETE",
+  path: "/spaces/:spaceId",
+  tag,
+  summary: "Xoá space",
+  auth: "user",
+  permission: "owner",
+  params: SpaceParams,
+  response: null,
+  status: 204,
+});
+defineEndpoint({
+  operationId: "getWorld",
+  method: "GET",
+  path: "/spaces/:spaceId/world",
+  tag,
+  summary: "Bản đồ, zone, area, đồ vật để tải trước",
+  auth: "user",
+  permission: "member/guest",
+  params: SpaceParams,
+  response: World,
+});
+defineEndpoint({
+  operationId: "getSpaceStats",
+  method: "GET",
+  path: "/spaces/:spaceId/stats",
+  tag,
+  summary: "Thống kê hoạt động",
+  auth: "user",
+  permission: "owner/admin",
+  params: SpaceParams,
+  query: z.object({ range: z.enum(["7d", "30d"]).default("7d") }),
+  response: SpaceStats,
+});
+
+const tagM = "members";
+defineEndpoint({
+  operationId: "listMembers",
+  method: "GET",
+  path: "/spaces/:spaceId/members",
+  tag: tagM,
+  summary: "Thành viên",
+  auth: "user",
+  permission: "member",
+  params: SpaceParams,
+  query: z.object({ role: Role.optional(), ...CursorQuery.shape }),
+  response: page(Member),
+});
+defineEndpoint({
+  operationId: "joinSpace",
+  method: "POST",
+  path: "/spaces/:spaceId/members",
+  tag: tagM,
+  summary: "Tự vào space public (thành member)",
+  auth: "user",
+  permission: "space public",
+  params: SpaceParams,
+  response: Member,
+  status: 201,
+});
+defineEndpoint({
+  operationId: "updateMember",
+  method: "PATCH",
+  path: "/spaces/:spaceId/members/:userId",
+  tag: tagM,
+  summary: "Đổi vai trò",
+  auth: "user",
+  permission: "owner; admin đổi được member/guest (theo 02-domain)",
+  params: MemberParams,
+  body: UpdateMemberRequest,
+  response: Member,
+});
+defineEndpoint({
+  operationId: "removeMember",
+  method: "DELETE",
+  path: "/spaces/:spaceId/members/:userId",
+  tag: tagM,
+  summary: "Rời space (userId = me) hoặc mời ra",
+  auth: "user",
+  permission: "chính mình; owner/admin với người có vai trò thấp hơn",
+  params: MemberParams,
+  response: null,
+  status: 204,
+  notes: "Owner không tự rời được, phải chuyển quyền trước.",
+});
+defineEndpoint({
+  operationId: "transferOwnership",
+  method: "POST",
+  path: "/spaces/:spaceId/owner-transfers",
+  tag: tagM,
+  summary: "Chuyển quyền chủ xóm",
+  auth: "user",
+  permission: "owner",
+  params: SpaceParams,
+  body: TransferOwnershipRequest,
+  response: null,
+  status: 204,
+});
+defineEndpoint({
+  operationId: "getMyMemberSettings",
+  method: "GET",
+  path: "/spaces/:spaceId/members/me/settings",
+  tag: tagM,
+  summary: "Cài đặt của tôi trong xóm",
+  auth: "user",
+  permission: "member/guest",
+  params: SpaceParams,
+  response: MemberSettings,
+});
+defineEndpoint({
+  operationId: "updateMyMemberSettings",
+  method: "PATCH",
+  path: "/spaces/:spaceId/members/me/settings",
+  tag: tagM,
+  summary: "Sửa một phần cài đặt trong xóm",
+  auth: "user",
+  permission: "member/guest",
+  params: SpaceParams,
+  body: UpdateMemberSettingsRequest,
+  response: MemberSettings,
+  notes: "revision lệch → 409.",
+});
+defineEndpoint({
+  operationId: "listInvites",
+  method: "GET",
+  path: "/spaces/:spaceId/invites",
+  tag: tagM,
+  summary: "Lời mời đang hiệu lực",
+  auth: "user",
+  permission: "owner/admin",
+  params: SpaceParams,
+  response: z.object({ items: z.array(Invite) }),
+});
+defineEndpoint({
+  operationId: "createInvite",
+  method: "POST",
+  path: "/spaces/:spaceId/invites",
+  tag: tagM,
+  summary: "Tạo link/mã mời",
+  auth: "user",
+  permission: "owner/admin (member nếu space cho phép, theo 02-domain)",
+  params: SpaceParams,
+  body: CreateInviteRequest,
+  response: Invite,
+  status: 201,
+});
+defineEndpoint({
+  operationId: "revokeInvite",
+  method: "DELETE",
+  path: "/spaces/:spaceId/invites/:inviteId",
+  tag: tagM,
+  summary: "Thu hồi lời mời",
+  auth: "user",
+  permission: "owner/admin",
+  params: z.object({ spaceId: Id, inviteId: Id }),
+  response: null,
+  status: 204,
+});
+defineEndpoint({
+  operationId: "previewInvite",
+  method: "GET",
+  path: "/invites/:code",
+  tag: tagM,
+  summary: "Xem trước lời mời",
+  auth: "public",
+  permission: "có mã",
+  params: z.object({ code: z.string().min(6).max(32) }),
+  response: InvitePreview,
+  rateLimit: "30/phút/IP",
+});
+defineEndpoint({
+  operationId: "acceptInvite",
+  method: "POST",
+  path: "/invites/:code/accept",
+  tag: tagM,
+  summary: "Nhận lời mời, thành thành viên",
+  auth: "user",
+  permission: "có mã hợp lệ",
+  params: z.object({ code: z.string().min(6).max(32) }),
+  response: Member,
+  status: 201,
+});
+defineEndpoint({
+  operationId: "banMember",
+  method: "POST",
+  path: "/spaces/:spaceId/bans",
+  tag: "moderation",
+  summary: "Cấm một user khỏi space",
+  auth: "user",
+  permission: "owner/admin",
+  params: SpaceParams,
+  body: BanRequest,
+  response: null,
+  status: 204,
+});
+defineEndpoint({
+  operationId: "unbanMember",
+  method: "DELETE",
+  path: "/spaces/:spaceId/bans/:userId",
+  tag: "moderation",
+  summary: "Bỏ cấm",
+  auth: "user",
+  permission: "owner/admin",
+  params: z.object({ spaceId: Id, userId: Id }),
+  response: null,
+  status: 204,
+});
+
+const tagZ = "zones";
+defineEndpoint({
+  operationId: "listZones",
+  method: "GET",
+  path: "/spaces/:spaceId/zones",
+  tag: tagZ,
+  summary: "Zone và cài đặt",
+  auth: "user",
+  permission: "member/guest",
+  params: SpaceParams,
+  response: z.object({ items: z.array(Zone) }),
+});
+defineEndpoint({
+  operationId: "updateZone",
+  method: "PATCH",
+  path: "/spaces/:spaceId/zones/:zoneId",
+  tag: tagZ,
+  summary: "Đổi tên, privacy, mode của zone",
+  auth: "user",
+  permission: "owner/admin",
+  params: z.object({ spaceId: Id, zoneId: Id }),
+  body: UpdateZoneRequest,
+  response: Zone,
+  notes: "Phát zone.configured → gateway gửi zone:configured.",
+});
+defineEndpoint({
+  operationId: "getZoneAccess",
+  method: "GET",
+  path: "/zones/:zoneId/access",
+  tag: tagZ,
+  summary: "Danh sách được vào zone private",
+  auth: "user",
+  permission: "owner/admin",
+  params: z.object({ zoneId: Id }),
+  response: ZoneAccess,
+});
+defineEndpoint({
+  operationId: "replaceZoneAccess",
+  method: "PUT",
+  path: "/zones/:zoneId/access",
+  tag: tagZ,
+  summary: "Thay danh sách được vào zone private",
+  auth: "user",
+  permission: "owner/admin",
+  params: z.object({ zoneId: Id }),
+  body: ZoneAccess,
+  response: ZoneAccess,
+});
+
+const tagB = "builds";
+defineEndpoint({
+  operationId: "listSpaceQuests",
+  method: "GET",
+  path: "/spaces/:spaceId/quests",
+  tag: tagB,
+  summary: "Nhiệm vụ của space, gồm công trình (kind = build)",
+  auth: "user",
+  permission: "member/guest",
+  params: SpaceParams,
+  query: z.object({ kind: z.enum(QUEST_KINDS).optional() }),
+  response: z.object({ items: z.array(Quest) }),
+});
+defineEndpoint({
+  operationId: "listMyQuests",
+  method: "GET",
+  path: "/me/quests",
+  tag: tagB,
+  summary: "Nhiệm vụ tuần và nhiệm vụ cặp của tôi",
+  auth: "user",
+  permission: "chính mình",
+  response: z.object({ items: z.array(Quest) }),
+});
+defineEndpoint({
+  operationId: "contributeToBuild",
+  method: "POST",
+  path: "/quests/:questId/contributions",
+  tag: tagB,
+  summary: "Góp Xu cho công trình (từ ví mình, hoặc từ quỹ xóm nếu là owner/admin)",
+  auth: "user",
+  permission: "self: member; fund: owner/admin",
+  params: z.object({ questId: Id }),
+  body: BuildContributionRequest,
+  response: Quest,
+  status: 201,
+  idempotent: true,
+  notes:
+    "api ghi ledger (`purchase`, ref `build`) rồi phát build.contributed; worker cộng tiến độ. Đủ mọi mục: worker ghi space_areas, phát area.unlocked. 409 quest_not_active.",
+});
+
+const tagI = "items";
+defineEndpoint({
+  operationId: "listItems",
+  method: "GET",
+  path: "/items",
+  tag: tagI,
+  summary: "Catalog món (cửa hàng)",
+  auth: "public",
+  permission: "ai cũng xem được",
+  query: z.object({ kind: ItemKind.optional() }),
+  response: z.object({ items: z.array(Item) }),
+});
+defineEndpoint({
+  operationId: "getItem",
+  method: "GET",
+  path: "/items/:itemKey",
+  tag: tagI,
+  summary: "Một món",
+  auth: "public",
+  permission: "ai cũng xem được",
+  params: z.object({ itemKey: StaticKey }),
+  response: Item,
+});
+defineEndpoint({
+  operationId: "listSpaceItems",
+  method: "GET",
+  path: "/spaces/:spaceId/items",
+  tag: tagI,
+  summary: "Đồ vật của space (cả trong kho)",
+  auth: "user",
+  permission: "member/guest",
+  params: SpaceParams,
+  query: z.object({ stored: z.stringbool().optional() }),
+  response: z.object({ items: z.array(SpaceItem) }),
+});
+defineEndpoint({
+  operationId: "moveSpaceItem",
+  method: "PATCH",
+  path: "/space-items/:spaceItemId",
+  tag: tagI,
+  summary: "Dời đồ vật (hoặc lấy từ kho ra đặt)",
+  auth: "user",
+  permission: "owner/admin (theo 02-domain)",
+  params: z.object({ spaceItemId: Id }),
+  body: MoveSpaceItemRequest,
+  response: SpaceItem,
+  notes: "Phát item.moved → item:moved.",
+});
+defineEndpoint({
+  operationId: "storeSpaceItem",
+  method: "DELETE",
+  path: "/space-items/:spaceItemId",
+  tag: tagI,
+  summary: "Cất đồ vật vào kho (đồ builtin như tủ, lịch không cất được)",
+  auth: "user",
+  permission: "owner/admin",
+  params: z.object({ spaceItemId: Id }),
+  response: null,
+  status: 204,
+});
+defineEndpoint({
+  operationId: "upgradeSpaceItem",
+  method: "POST",
+  path: "/space-items/:spaceItemId/upgrades",
+  tag: tagI,
+  summary: "Nâng cấp đồ vật (kệ tài liệu) bằng quỹ xóm",
+  auth: "user",
+  permission: "owner/admin (theo 02-domain)",
+  params: z.object({ spaceItemId: Id }),
+  response: PurchaseResult,
+  status: 201,
+  idempotent: true,
+});
+defineEndpoint({
+  operationId: "createSpacePurchase",
+  method: "POST",
+  path: "/spaces/:spaceId/purchases",
+  tag: tagI,
+  summary: "Mua món cho space bằng quỹ xóm",
+  auth: "user",
+  permission: "owner/admin; member đề xuất qua bình chọn (theo 02-domain)",
+  params: SpaceParams,
+  body: SpacePurchaseRequest,
+  response: PurchaseResult,
+  status: 201,
+  idempotent: true,
+  notes:
+    "202 + vote_required nếu giá > 500 Xu (đề xuất). 409 insufficient_funds, slot_limit_reached, level_required.",
+});
+defineEndpoint({
+  operationId: "listSpacePurchases",
+  method: "GET",
+  path: "/spaces/:spaceId/purchases",
+  tag: tagI,
+  summary: "Lịch sử mua của space",
+  auth: "user",
+  permission: "member",
+  params: SpaceParams,
+  query: CursorQuery,
+  response: page(Purchase),
+});
+defineEndpoint({
+  operationId: "createUserPurchase",
+  method: "POST",
+  path: "/me/purchases",
+  tag: tagI,
+  summary: "Mua wearable bằng Xu cá nhân",
+  auth: "user",
+  permission: "chính mình",
+  body: UserPurchaseRequest,
+  response: Purchase,
+  status: 201,
+  idempotent: true,
+});
+defineEndpoint({
+  operationId: "listVotes",
+  method: "GET",
+  path: "/spaces/:spaceId/votes",
+  tag: tagI,
+  summary: "Bình chọn mua đồ",
+  auth: "user",
+  permission: "member",
+  params: SpaceParams,
+  query: z.object({ state: z.enum(VOTE_STATES).optional(), ...CursorQuery.shape }),
+  response: page(Vote),
+});
+defineEndpoint({
+  operationId: "getVote",
+  method: "GET",
+  path: "/votes/:voteId",
+  tag: tagI,
+  summary: "Một bình chọn",
+  auth: "user",
+  permission: "member",
+  params: z.object({ voteId: Id }),
+  response: Vote,
+});
+defineEndpoint({
+  operationId: "castBallot",
+  method: "PUT",
+  path: "/votes/:voteId/ballot",
+  tag: tagI,
+  summary: "Bỏ phiếu (bỏ lại thì ghi đè)",
+  auth: "user",
+  permission: "member (guest không bỏ phiếu)",
+  params: z.object({ voteId: Id }),
+  body: BallotRequest,
+  response: Vote,
+});
+defineEndpoint({
+  operationId: "cancelVote",
+  method: "DELETE",
+  path: "/votes/:voteId",
+  tag: tagI,
+  summary: "Huỷ bình chọn đang mở",
+  auth: "user",
+  permission: "người tạo hoặc owner/admin",
+  params: z.object({ voteId: Id }),
+  response: null,
+  status: 204,
+});
+
+const tagW = "wallet";
+defineEndpoint({
+  operationId: "getMyWallets",
+  method: "GET",
+  path: "/me/wallets",
+  tag: tagW,
+  summary: "Xu, XP, cấp của tôi",
+  auth: "user",
+  permission: "chính mình",
+  response: MyWallets,
+});
+defineEndpoint({
+  operationId: "listMyLedger",
+  method: "GET",
+  path: "/me/ledger",
+  tag: tagW,
+  summary: "Sổ Xu cá nhân",
+  auth: "user",
+  permission: "chính mình",
+  query: z.object({ currency: Currency.optional(), ...CursorQuery.shape }),
+  response: page(LedgerEntry),
+});
+defineEndpoint({
+  operationId: "getFund",
+  method: "GET",
+  path: "/spaces/:spaceId/fund",
+  tag: tagW,
+  summary: "Quỹ xóm và cấp xóm",
+  auth: "user",
+  permission: "member/guest",
+  params: SpaceParams,
+  response: Fund,
+});
+defineEndpoint({
+  operationId: "listFundLedger",
+  method: "GET",
+  path: "/spaces/:spaceId/ledger",
+  tag: tagW,
+  summary: "Sổ quỹ (công khai cho thành viên)",
+  auth: "user",
+  permission: "member",
+  params: SpaceParams,
+  query: CursorQuery,
+  response: page(LedgerEntry),
+});
+defineEndpoint({
+  operationId: "contributeToFund",
+  method: "POST",
+  path: "/spaces/:spaceId/fund/contributions",
+  tag: tagW,
+  summary: "Góp Xu cá nhân vào quỹ xóm",
+  auth: "user",
+  permission: "member",
+  params: SpaceParams,
+  body: FundContributionRequest,
+  response: Fund,
+  status: 201,
+  idempotent: true,
+});

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ClientMessage.json",
+  "oneOf": [
+    {
+      "$ref": "ConnectionPingMessage.json"
+    },
+    {
+      "$ref": "SpaceJoinMessage.json"
+    },
+    {
+      "$ref": "SpaceLeaveMessage.json"
+    },
+    {
+      "$ref": "AvatarMoveMessage.json"
+    },
+    {
+      "$ref": "CameraViewMessage.json"
+    },
+    {
+      "$ref": "PresenceSetMessage.json"
+    },
+    {
+      "$ref": "EmoteSendMessage.json"
+    },
+    {
+      "$ref": "ZoneLockMessage.json"
+    },
+    {
+      "$ref": "ZoneUnlockMessage.json"
+    },
+    {
+      "$ref": "ZoneKnockMessage.json"
+    },
+    {
+      "$ref": "ZoneCancelKnockMessage.json"
+    },
+    {
+      "$ref": "ZoneAnswerMessage.json"
+    },
+    {
+      "$ref": "MediaRenewMessage.json"
+    },
+    {
+      "$ref": "ChatSendMessage.json"
+    },
+    {
+      "$ref": "FocusStartMessage.json"
+    },
+    {
+      "$ref": "FocusStopMessage.json"
+    },
+    {
+      "$ref": "FocusConfirmMessage.json"
+    },
+    {
+      "$ref": "RhythmStartMessage.json"
+    },
+    {
+      "$ref": "RhythmStopMessage.json"
+    },
+    {
+      "$ref": "RhythmJoinMessage.json"
+    },
+    {
+      "$ref": "RhythmLeaveMessage.json"
+    },
+    {
+      "$ref": "ItemSetStateMessage.json"
+    },
+    {
+      "$ref": "ThanksSendMessage.json"
+    }
+  ],
+  "description": "Mọi message client gửi lên gateway."
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MediaGrantedMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "media:granted"
+    },
+    "mediaRoom": {
+      "type": "string",
+      "pattern": "^(space|zone)-[0-9a-f-]{36}$"
+    },
+    "zoneId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "token": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expiresAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "canPublish": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "type",
+    "mediaRoom",
+    "zoneId",
+    "url",
+    "token",
+    "expiresAt",
+    "canPublish"
+  ],
+  "description": "MediaToken để vào media room: space-{spaceId} khi join space, zone-{zoneId} khi vào zone. Hết hạn 1 giờ."
+}

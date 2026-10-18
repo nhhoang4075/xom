@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PurchaseResult.json",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "const": "completed"
+        },
+        "purchase": {
+          "$ref": "Purchase.json"
+        },
+        "spaceItem": {
+          "anyOf": [
+            {
+              "$ref": "SpaceItem.json"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "outcome",
+        "purchase",
+        "spaceItem"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "const": "vote_required"
+        },
+        "vote": {
+          "$ref": "Vote.json"
+        }
+      },
+      "required": [
+        "outcome",
+        "vote"
+      ]
+    }
+  ],
+  "description": "Món lớn hơn ngưỡng (500 Xu, đề xuất) thì tạo bình chọn thay vì mua ngay (202)."
+}

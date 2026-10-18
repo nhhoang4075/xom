@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AvatarJoinedMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "avatar:joined"
+    },
+    "avatar": {
+      "$ref": "Avatar.json"
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "type",
+    "avatar",
+    "t"
+  ],
+  "description": "Một avatar vừa vào space."
+}

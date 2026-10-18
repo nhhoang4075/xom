@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ChatMessageMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "chat:message"
+    },
+    "chatMessage": {
+      "$ref": "RtChatMessage.json"
+    }
+  },
+  "required": [
+    "type",
+    "chatMessage"
+  ],
+  "description": "Một tin mới. Kênh space/zone hiện bong bóng 4 giây trên đầu avatar."
+}

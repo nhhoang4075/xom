@@ -1,0 +1,14 @@
+/**
+ * @xom/protocol: contract dùng chung giữa web, api, gateway, collab, worker và ngôn ngữ khác.
+ * - realtime: message WebSocket (MessagePack) + PROTOCOL_VERSION
+ * - bus: BusEvent trên Redis Streams
+ * - rest: DTO và danh sách endpoint
+ * - codec: encode/decode MessagePack có kiểm tra
+ */
+
+export * from "./bus/index.ts";
+export * from "./codec.ts";
+export * from "./common.ts";
+export * from "./enums.ts";
+export * from "./realtime/index.ts";
+export * from "./rest/index.ts";

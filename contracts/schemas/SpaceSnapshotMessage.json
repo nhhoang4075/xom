@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SpaceSnapshotMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "space:snapshot"
+    },
+    "spaceId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "protocolVersion": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "self": {
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        "shortId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "admin",
+            "member",
+            "guest"
+          ]
+        },
+        "resumed": {
+          "type": "boolean"
+        },
+        "lastSeq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "focusSession": {
+          "anyOf": [
+            {
+              "$ref": "FocusSessionBrief.json"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "userId",
+        "shortId",
+        "role",
+        "resumed",
+        "lastSeq",
+        "focusSession"
+      ]
+    },
+    "spaceLevel": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "avatars": {
+      "type": "array",
+      "items": {
+        "$ref": "Avatar.json"
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "$ref": "ZoneState.json"
+      }
+    },
+    "areas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "areaKey": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "locked",
+              "unlocked"
+            ]
+          }
+        },
+        "required": [
+          "areaKey",
+          "state"
+        ]
+      }
+    },
+    "spaceItems": {
+      "type": "array",
+      "items": {
+        "$ref": "SpaceItem.json"
+      }
+    },
+    "activeMeetups": {
+      "type": "array",
+      "items": {
+        "$ref": "MeetupBrief.json"
+      }
+    }
+  },
+  "required": [
+    "type",
+    "spaceId",
+    "tick",
+    "t",
+    "protocolVersion",
+    "self",
+    "spaceLevel",
+    "avatars",
+    "zones",
+    "areas",
+    "spaceItems",
+    "activeMeetups"
+  ],
+  "description": "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa."
+}

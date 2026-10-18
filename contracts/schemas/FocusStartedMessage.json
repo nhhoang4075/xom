@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FocusStartedMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "focus:started"
+    },
+    "focusSession": {
+      "$ref": "FocusSessionBrief.json"
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "type",
+    "focusSession",
+    "t"
+  ],
+  "description": "Phiên tập trung đã bắt đầu (gửi cho mọi tab của user)."
+}

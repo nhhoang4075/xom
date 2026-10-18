@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UpdateLookRequest.json",
+  "type": "object",
+  "properties": {
+    "look": {
+      "$ref": "Look.json"
+    }
+  },
+  "required": [
+    "look"
+  ]
+}

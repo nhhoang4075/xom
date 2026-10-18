@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ServerMessage.json",
+  "oneOf": [
+    {
+      "$ref": "ConnectionPongMessage.json"
+    },
+    {
+      "$ref": "ConnectionClosingMessage.json"
+    },
+    {
+      "$ref": "MessageAckedMessage.json"
+    },
+    {
+      "$ref": "MessageRejectedMessage.json"
+    },
+    {
+      "$ref": "SpaceSnapshotMessage.json"
+    },
+    {
+      "$ref": "AvatarsDeltaMessage.json"
+    },
+    {
+      "$ref": "AvatarJoinedMessage.json"
+    },
+    {
+      "$ref": "AvatarLeftMessage.json"
+    },
+    {
+      "$ref": "AvatarLookChangedMessage.json"
+    },
+    {
+      "$ref": "PresenceChangedMessage.json"
+    },
+    {
+      "$ref": "EmoteShownMessage.json"
+    },
+    {
+      "$ref": "ZoneEnteredMessage.json"
+    },
+    {
+      "$ref": "ZoneLeftMessage.json"
+    },
+    {
+      "$ref": "ZoneBlockedMessage.json"
+    },
+    {
+      "$ref": "ZoneLockedMessage.json"
+    },
+    {
+      "$ref": "ZoneUnlockedMessage.json"
+    },
+    {
+      "$ref": "ZoneKnockedMessage.json"
+    },
+    {
+      "$ref": "ZoneKnockAnsweredMessage.json"
+    },
+    {
+      "$ref": "ZoneConfiguredMessage.json"
+    },
+    {
+      "$ref": "MediaGrantedMessage.json"
+    },
+    {
+      "$ref": "MediaRevokedMessage.json"
+    },
+    {
+      "$ref": "ChatMessageMessage.json"
+    },
+    {
+      "$ref": "ChatHistoryMessage.json"
+    },
+    {
+      "$ref": "ChatRemovedMessage.json"
+    },
+    {
+      "$ref": "FocusStartedMessage.json"
+    },
+    {
+      "$ref": "FocusCheckMessage.json"
+    },
+    {
+      "$ref": "FocusEndedMessage.json"
+    },
+    {
+      "$ref": "RhythmStateMessage.json"
+    },
+    {
+      "$ref": "ItemPlacedMessage.json"
+    },
+    {
+      "$ref": "ItemMovedMessage.json"
+    },
+    {
+      "$ref": "ItemRemovedMessage.json"
+    },
+    {
+      "$ref": "ItemStateChangedMessage.json"
+    },
+    {
+      "$ref": "AreaUnlockedMessage.json"
+    },
+    {
+      "$ref": "QuestProgressedMessage.json"
+    },
+    {
+      "$ref": "SpaceLevelChangedMessage.json"
+    },
+    {
+      "$ref": "WalletChangedMessage.json"
+    },
+    {
+      "$ref": "FilesChangedMessage.json"
+    },
+    {
+      "$ref": "MeetupStartingMessage.json"
+    },
+    {
+      "$ref": "MeetupStartedMessage.json"
+    },
+    {
+      "$ref": "MeetupEndedMessage.json"
+    },
+    {
+      "$ref": "ThanksGivenMessage.json"
+    },
+    {
+      "$ref": "NotificationCreatedMessage.json"
+    }
+  ],
+  "description": "Mọi message gateway gửi xuống client."
+}

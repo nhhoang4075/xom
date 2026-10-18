@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MessageAckedMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "message:acked"
+    },
+    "clientMsgId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 64
+    },
+    "refId": {
+      "type": "string"
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "type",
+    "clientMsgId",
+    "t"
+  ],
+  "description": "Xác nhận đã xử lý một message C→S có clientMsgId. Gửi lại cùng clientMsgId thì nhận lại ack cũ (khử trùng)."
+}

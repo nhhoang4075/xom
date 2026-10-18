@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ZoneState.json",
+  "type": "object",
+  "properties": {
+    "zoneId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "mapKey": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "privacy": {
+      "type": "string",
+      "enum": [
+        "open",
+        "private"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "talk",
+        "quiet",
+        "stage"
+      ]
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "lockedBy": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "zoneRhythm": {
+      "anyOf": [
+        {
+          "$ref": "ZoneRhythm.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "activeMeetupId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "zoneId",
+    "mapKey",
+    "name",
+    "privacy",
+    "mode",
+    "locked",
+    "lockedBy",
+    "zoneRhythm",
+    "activeMeetupId"
+  ],
+  "description": "Trạng thái hiện tại của một zone trong space."
+}

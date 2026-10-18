@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ItemMovedMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "item:moved"
+    },
+    "spaceItemId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "tx": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "ty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "dir": {
+      "type": "string",
+      "enum": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ]
+    },
+    "zoneId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "type",
+    "spaceItemId",
+    "tx",
+    "ty",
+    "dir",
+    "zoneId",
+    "t"
+  ],
+  "description": "Một SpaceItem đổi chỗ (Owner/Admin dời qua REST)."
+}

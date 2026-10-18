@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "World.json",
+  "type": "object",
+  "properties": {
+    "spaceId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "templateKey": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "mapUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "$ref": "Zone.json"
+      }
+    },
+    "areas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "areaKey": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "locked",
+              "unlocked"
+            ]
+          },
+          "unlockedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "areaKey",
+          "state",
+          "unlockedAt"
+        ]
+      }
+    },
+    "spaceItems": {
+      "type": "array",
+      "items": {
+        "$ref": "SpaceItem.json"
+      }
+    },
+    "slots": {
+      "type": "object",
+      "properties": {
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "used",
+        "max"
+      ]
+    }
+  },
+  "required": [
+    "spaceId",
+    "templateKey",
+    "mapUrl",
+    "zones",
+    "areas",
+    "spaceItems",
+    "slots"
+  ],
+  "description": "Dữ liệu tĩnh/ít đổi để tải bản đồ trước khi mở WebSocket."
+}
