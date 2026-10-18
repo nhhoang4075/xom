@@ -1,6 +1,12 @@
 import { DEFAULT_LOOK } from "@xom/core/catalog/wearables";
 import { schema } from "@xom/db";
-import { type Look, NOTIFICATION_KINDS, USER_SETTINGS_VERSION, type UserSummary } from "@xom/protocol";
+import {
+  deepMerge,
+  type Look,
+  NOTIFICATION_KINDS,
+  USER_SETTINGS_VERSION,
+  type UserSummary,
+} from "@xom/protocol";
 import { and, count, eq } from "drizzle-orm";
 import type { Deps } from "./deps.ts";
 import type { Me, Profile, UpdateMeRequest, UpdateUserSettingsRequest, UserSettings } from "./dto.ts";
@@ -281,26 +287,6 @@ export function mergeUserSettingsWithDefaults(
   };
 
   return merged as UserSettings;
-}
-
-function deepMerge(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...base };
-  for (const [key, val] of Object.entries(patch)) {
-    if (val === undefined) continue;
-    if (
-      val !== null &&
-      typeof val === "object" &&
-      !Array.isArray(val) &&
-      typeof out[key] === "object" &&
-      out[key] !== null &&
-      !Array.isArray(out[key])
-    ) {
-      out[key] = deepMerge(out[key] as Record<string, unknown>, val as Record<string, unknown>);
-    } else {
-      out[key] = val;
-    }
-  }
-  return out;
 }
 
 /** Lấy cài đặt tài khoản của chính mình (bản đầy đủ đã trộn với mặc định trong code). */

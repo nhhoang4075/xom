@@ -56,15 +56,15 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>385</span></a><a href="#g--xom-core">@xom/core <span>240</span></a><a href="#g--xom-db">@xom/db <span>109</span></a><a href="#g--xom-services">@xom/services <span>80</span></a><a href="#g--xom-adapters">@xom/adapters <span>31</span></a><a href="#g-apps-api">apps/api <span>47</span></a><a href="#g-apps-world">apps/world <span>42</span></a><a href="#g-apps-web">apps/web <span>71</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>386</span></a><a href="#g--xom-core">@xom/core <span>240</span></a><a href="#g--xom-db">@xom/db <span>109</span></a><a href="#g--xom-services">@xom/services <span>80</span></a><a href="#g--xom-adapters">@xom/adapters <span>31</span></a><a href="#g-apps-api">apps/api <span>47</span></a><a href="#g-apps-world">apps/world <span>42</span></a><a href="#g-apps-web">apps/web <span>85</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1005 type, hằng số, hàm và class được export; 1004 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1020 type, hằng số, hàm và class được export; 1010 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
-<h2>@xom/protocol <small>385 symbol</small></h2>
+<h2>@xom/protocol <small>386 symbol</small></h2>
 <p class="gnote">Hợp đồng: tin realtime, DTO REST, sự kiện bus, enum.</p>
 <section class="file" data-file="packages/protocol/src/bus/index.ts">
 <h3><a href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/protocol/src/bus/index.ts">bus/index.ts</a></h3>
@@ -1361,6 +1361,17 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 <a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/protocol/src/examples.ts:357" title="Mở trong Zed">packages/protocol/src/examples.ts:357</a></header>
 <pre><code>const busExamples: BusByType = {</code></pre>
 <p>Một ví dụ hợp lệ cho mỗi sự kiện EventBus; dùng trong test và trong contracts sinh ra.</p>
+</article>
+</section>
+<section class="file" data-file="packages/protocol/src/patch.ts">
+<h3><a href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/protocol/src/patch.ts">patch.ts</a></h3>
+<article id="deepMerge" class="sym" data-q="deepmerge trộn đệ quy hai object (deep merge).
+- bỏ qua trường có giá trị `undefined` trong patch.
+- object lồng nhau được trộn tiếp; mảng, null và giá trị nguyên thuỷ bị thay thế. packages/protocol/src/patch.ts">
+<header><span class="k k-function">function</span><a class="name" href="#deepMerge">deepMerge</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/protocol/src/patch.ts:6" title="Mở trong Zed">packages/protocol/src/patch.ts:6</a></header>
+<pre><code>function deepMerge&lt;T extends Record&lt;string, unknown&gt;&gt;(base: T, patch: Record&lt;string, unknown&gt;): T</code></pre>
+<p>Trộn đệ quy hai object (deep merge).</p><ul><li>Bỏ qua trường có giá trị <code>undefined</code> trong patch.</li><li>Object lồng nhau được trộn tiếp; mảng, null và giá trị nguyên thuỷ bị thay thế.</li></ul>
 </article>
 </section>
 <section class="file" data-file="packages/protocol/src/realtime/chat.ts">
@@ -5653,51 +5664,51 @@ lỗi: khoá mẫu không có trong {@link template_keys} thì `validation_faile
 <h3><a href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts">users.ts</a></h3>
 <article id="UserRow" class="sym" data-q="userrow một dòng bảng `users` đọc từ db. packages/services/src/users.ts">
 <header><span class="k k-type">type</span><a class="name" href="#UserRow">UserRow</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:13" title="Mở trong Zed">packages/services/src/users.ts:13</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:19" title="Mở trong Zed">packages/services/src/users.ts:19</a></header>
 <pre><code>type UserRow = typeof users.$inferSelect;</code></pre>
 <p>Một dòng bảng <a href="#users"><code>users</code></a> đọc từ DB.</p>
 </article>
 <article id="isOwnPhotoKey" class="sym" data-q="isownphotokey đúng nếu `key` là ảnh đại diện nằm dưới tiền tố của chính `userid`, dạng `users/{userid}/photo/{uuidv7}.webp`.
 chặn idor: không cho gắn ảnh của người khác làm `photokey` (spec/06 §r2). packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#isOwnPhotoKey">isOwnPhotoKey</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:30" title="Mở trong Zed">packages/services/src/users.ts:30</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:36" title="Mở trong Zed">packages/services/src/users.ts:36</a></header>
 <pre><code>function isOwnPhotoKey(userId: string, key: string): boolean</code></pre>
 <p>Đúng nếu <code>key</code> là ảnh đại diện nằm dưới tiền tố của chính <code>userId</code>, dạng <code>users/{userId}/photo/{uuidv7}.webp</code>. Chặn IDOR: không cho gắn ảnh của người khác làm <code>photoKey</code> (spec/06 §R2).</p>
 </article>
 <article id="toMe" class="sym" data-q="tome đổi dòng `users` thành dto `me`. diện mạo thiếu lớp nào thì lấy mặc định; `needsonboarding` là true khi người dùng chưa lưu diện mạo nào. packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#toMe">toMe</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:39" title="Mở trong Zed">packages/services/src/users.ts:39</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:45" title="Mở trong Zed">packages/services/src/users.ts:45</a></header>
 <pre><code>function toMe(u: UserRow): Me</code></pre>
 <p>Đổi dòng <a href="#users"><code>users</code></a> thành DTO <code>Me</code>. Diện mạo thiếu lớp nào thì lấy mặc định; <code>needsOnboarding</code> là true khi người dùng chưa lưu diện mạo nào.</p>
 </article>
 <article id="toUserSummary" class="sym" data-q="tousersummary đổi dòng `users` thành hồ sơ tóm tắt công khai (`userid`, `handle`, `displayname`, `photokey`), không lộ email. packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#toUserSummary">toUserSummary</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:58" title="Mở trong Zed">packages/services/src/users.ts:58</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:64" title="Mở trong Zed">packages/services/src/users.ts:64</a></header>
 <pre><code>function toUserSummary(u: Pick&lt;UserRow, &quot;id&quot; | &quot;handle&quot; | &quot;displayName&quot; | &quot;photoKey&quot;&gt;): UserSummary</code></pre>
 <p>Đổi dòng <a href="#users"><code>users</code></a> thành hồ sơ tóm tắt công khai (<code>userId</code>, <code>handle</code>, <code>displayName</code>, <code>photoKey</code>), không lộ email.</p>
 </article>
 <article id="getUserById" class="sym" data-q="getuserbyid lấy user theo id; trả `null` nếu không có hoặc tài khoản đã bị xoá (`deletedat`). packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getUserById">getUserById</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:63" title="Mở trong Zed">packages/services/src/users.ts:63</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:69" title="Mở trong Zed">packages/services/src/users.ts:69</a></header>
 <pre><code>async function getUserById(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string): Promise&lt;UserRow | null&gt;</code></pre>
 <p>Lấy user theo id; trả <code>null</code> nếu không có hoặc tài khoản đã bị xoá (<code>deletedAt</code>).</p>
 </article>
 <article id="getMe" class="sym" data-q="getme lấy hồ sơ của chính người dùng. ném `not_found` nếu tài khoản không còn. packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getMe">getMe</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:69" title="Mở trong Zed">packages/services/src/users.ts:69</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:75" title="Mở trong Zed">packages/services/src/users.ts:75</a></header>
 <pre><code>async function getMe(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string): Promise&lt;Me&gt;</code></pre>
 <p>Lấy hồ sơ của chính người dùng. Ném <code>not_found</code> nếu tài khoản không còn.</p>
 </article>
 <article id="updateMe" class="sym" data-q="updateme sửa hồ sơ của chính mình (`handle`, `displayname`, `bio`, `photokey`); không có trường nào thì trả hồ sơ hiện tại.
 `photokey` phải null hoặc nằm dưới tiền tố của chính user, không thì `validation_failed`. `handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`. packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#updateMe">updateMe</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:79" title="Mở trong Zed">packages/services/src/users.ts:79</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:85" title="Mở trong Zed">packages/services/src/users.ts:85</a></header>
 <pre><code>async function updateMe(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string, patch: UpdateMeRequest): Promise&lt;Me&gt;</code></pre>
 <p>Sửa hồ sơ của chính mình (<code>handle</code>, <code>displayName</code>, <code>bio</code>, <code>photoKey</code>); không có trường nào thì trả hồ sơ hiện tại. <code>photoKey</code> phải null hoặc nằm dưới tiền tố của chính user, không thì <code>validation_failed</code>. <code>handle</code> trùng thì <code>handle_taken</code>; sai định dạng thì <code>validation_failed</code>.</p>
 </article>
 <article id="getUserByHandle" class="sym" data-q="getuserbyhandle lấy user theo handle; trả `null` nếu không có hoặc tài khoản đã bị xoá (`deletedat`). packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getUserByHandle">getUserByHandle</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:105" title="Mở trong Zed">packages/services/src/users.ts:105</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:111" title="Mở trong Zed">packages/services/src/users.ts:111</a></header>
 <pre><code>async function getUserByHandle(deps: Pick&lt;Deps, &quot;db&quot;&gt;, handle: string): Promise&lt;UserRow | null&gt;</code></pre>
 <p>Lấy user theo handle; trả <code>null</code> nếu không có hoặc tài khoản đã bị xoá (<code>deletedAt</code>).</p>
 </article>
@@ -5705,38 +5716,38 @@ chặn idor: không cho gắn ảnh của người khác làm `photokey` (spec/0
 đếm số người theo dõi và đang theo dõi. `followedbyme` trả null nếu người xem chưa đăng nhập.
 ném `not_found` nếu không tìm thấy hoặc tài khoản đã bị xoá. không bao giờ trả email. packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getProfile">getProfile</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:115" title="Mở trong Zed">packages/services/src/users.ts:115</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:121" title="Mở trong Zed">packages/services/src/users.ts:121</a></header>
 <pre><code>async function getProfile(</code></pre>
 <p>Lấy hồ sơ công khai của một user theo handle. Đếm số người theo dõi và đang theo dõi. <code>followedByMe</code> trả null nếu người xem chưa đăng nhập. Ném <code>not_found</code> nếu không tìm thấy hoặc tài khoản đã bị xoá. Không bao giờ trả email.</p>
 </article>
 <article id="DEFAULT_USER_SETTINGS" class="sym" data-q="default_user_settings giá trị mặc định của `usersettings` khi chưa lưu cài đặt nào. packages/services/src/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_USER_SETTINGS">DEFAULT_USER_SETTINGS</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:183" title="Mở trong Zed">packages/services/src/users.ts:183</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:189" title="Mở trong Zed">packages/services/src/users.ts:189</a></header>
 <pre><code>const DEFAULT_USER_SETTINGS: Omit&lt;UserSettings, &quot;revision&quot; | &quot;updatedAt&quot;&gt; = {</code></pre>
 <p>Giá trị mặc định của <code>UserSettings</code> khi chưa lưu cài đặt nào.</p>
 </article>
 <article id="mergeUserSettingsWithDefaults" class="sym" data-q="mergeusersettingswithdefaults trộn cài đặt lưu trong db với giá trị mặc định trong code. packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#mergeUserSettingsWithDefaults">mergeUserSettingsWithDefaults</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:207" title="Mở trong Zed">packages/services/src/users.ts:207</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:213" title="Mở trong Zed">packages/services/src/users.ts:213</a></header>
 <pre><code>function mergeUserSettingsWithDefaults(</code></pre>
 <p>Trộn cài đặt lưu trong DB với giá trị mặc định trong code.</p>
 </article>
 <article id="getUserSettings" class="sym" data-q="getusersettings lấy cài đặt tài khoản của chính mình (bản đầy đủ đã trộn với mặc định trong code). packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getUserSettings">getUserSettings</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:307" title="Mở trong Zed">packages/services/src/users.ts:307</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:293" title="Mở trong Zed">packages/services/src/users.ts:293</a></header>
 <pre><code>async function getUserSettings(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string): Promise&lt;UserSettings&gt;</code></pre>
 <p>Lấy cài đặt tài khoản của chính mình (bản đầy đủ đã trộn với mặc định trong code).</p>
 </article>
 <article id="isValidTimeZone" class="sym" data-q="isvalidtimezone kiểm tra chuỗi múi giờ iana hợp lệ (hỗ trợ cả tên chuẩn và alias như asia/ho_chi_minh). packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#isValidTimeZone">isValidTimeZone</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:320" title="Mở trong Zed">packages/services/src/users.ts:320</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:306" title="Mở trong Zed">packages/services/src/users.ts:306</a></header>
 <pre><code>function isValidTimeZone(tz: string): boolean</code></pre>
 <p>Kiểm tra chuỗi múi giờ IANA hợp lệ (hỗ trợ cả tên chuẩn và alias như Asia/Ho_Chi_Minh).</p>
 </article>
 <article id="updateUserSettings" class="sym" data-q="updateusersettings sửa từng phần cài đặt tài khoản (deep merge).
 nếu gửi `revision` khác revision hiện tại thì ném `conflict` (http 409) kèm bản hiện tại trong `details`. packages/services/src/users.ts">
 <header><span class="k k-function">function</span><a class="name" href="#updateUserSettings">updateUserSettings</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:334" title="Mở trong Zed">packages/services/src/users.ts:334</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/packages/services/src/users.ts:320" title="Mở trong Zed">packages/services/src/users.ts:320</a></header>
 <pre><code>async function updateUserSettings(</code></pre>
 <p>Sửa từng phần cài đặt tài khoản (deep merge). Nếu gửi <code>revision</code> khác revision hiện tại thì ném <a href="#conflict"><code>conflict</code></a> (HTTP 409) kèm bản hiện tại trong <code>details</code>.</p>
 </article>
@@ -6567,7 +6578,7 @@ thin shell quanh `spacesim` (packages/core/sim): kiểm tra nâng cấp -&gt; gi
 </section>
 </section>
 <section class="group" id="g-apps-web">
-<h2>apps/web <small>71 symbol</small></h2>
+<h2>apps/web <small>85 symbol</small></h2>
 <p class="gnote">Giao diện (Next.js).</p>
 <section class="file" data-file="apps/web/src/app/auth/verify/page.tsx">
 <h3><a href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/app/auth/verify/page.tsx">app/auth/verify/page.tsx</a></h3>
@@ -6635,7 +6646,7 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <h3><a href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/app/settings/page.tsx">app/settings/page.tsx</a></h3>
 <article id="SettingsPage" class="sym" data-q="settingspage  apps/web/src/app/settings/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#SettingsPage">SettingsPage</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/app/settings/page.tsx:53" title="Mở trong Zed">apps/web/src/app/settings/page.tsx:53</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/app/settings/page.tsx:34" title="Mở trong Zed">apps/web/src/app/settings/page.tsx:34</a></header>
 <pre><code>default function SettingsPage()</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
@@ -6838,6 +6849,95 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/input.ts:76" title="Mở trong Zed">apps/web/src/lib/input.ts:76</a></header>
 <pre><code>tick(now: number): void</code></pre>
 <p>Gọi từ bộ hẹn giờ (khoảng 50 ms một lần): gửi lại hướng đang giữ khi sắp hết hạn bên server.</p>
+</article>
+</section>
+<section class="file" data-file="apps/web/src/lib/optimistic.ts">
+<h3><a href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts">lib/optimistic.ts</a></h3>
+<article id="OptimisticResourceOptions" class="sym" data-q="optimisticresourceoptions  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#OptimisticResourceOptions">OptimisticResourceOptions</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:13" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:13</a></header>
+<pre><code>interface OptimisticResourceOptions&lt;T, P&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="PendingPatch" class="sym" data-q="pendingpatch  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#PendingPatch">PendingPatch</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:28" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:28</a></header>
+<pre><code>interface PendingPatch&lt;P&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="isConflictError" class="sym" data-q="isconflicterror kiểm tra xem lỗi có phải là 409 conflict hay không. apps/web/src/lib/optimistic.ts">
+<header><span class="k k-function">function</span><a class="name" href="#isConflictError">isConflictError</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:34" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:34</a></header>
+<pre><code>function isConflictError(error: unknown): boolean</code></pre>
+<p>Kiểm tra xem lỗi có phải là 409 Conflict hay không.</p>
+</article>
+<article id="computeOptimisticValue" class="sym" data-q="computeoptimisticvalue tính giá trị hiển thị = bản server + các patch đang chờ theo thứ tự. apps/web/src/lib/optimistic.ts">
+<header><span class="k k-function">function</span><a class="name" href="#computeOptimisticValue">computeOptimisticValue</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:48" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:48</a></header>
+<pre><code>function computeOptimisticValue&lt;T, P&gt;(</code></pre>
+<p>Tính giá trị hiển thị = bản server + các patch đang chờ theo thứ tự.</p>
+</article>
+<article id="OptimisticQueue" class="sym" data-q="optimisticqueue lớp điều khiển hàng đợi lưu optimistic (logic thuần, có thể test độc lập với react). apps/web/src/lib/optimistic.ts">
+<header><span class="k k-class">class</span><a class="name" href="#OptimisticQueue">OptimisticQueue</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:64" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:64</a></header>
+<pre><code>class OptimisticQueue&lt;T, P&gt;</code></pre>
+<p>Lớp điều khiển hàng đợi lưu optimistic (logic thuần, có thể test độc lập với React).</p>
+</article>
+<article id="OptimisticQueue.setServerValue" class="sym" data-q="optimisticqueue.setservervalue  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.setServerValue">OptimisticQueue.setServerValue</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:85" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:85</a></header>
+<pre><code>setServerValue(val: T): void</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="OptimisticQueue.updateOptions" class="sym" data-q="optimisticqueue.updateoptions  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.updateOptions">OptimisticQueue.updateOptions</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:91" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:91</a></header>
+<pre><code>updateOptions(options: OptimisticResourceOptions&lt;T, P&gt;): void</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="OptimisticQueue.getPending" class="sym" data-q="optimisticqueue.getpending  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.getPending">OptimisticQueue.getPending</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:95" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:95</a></header>
+<pre><code>getPending(): readonly PendingPatch&lt;P&gt;[]</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="OptimisticQueue.getServerValue" class="sym" data-q="optimisticqueue.getservervalue  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.getServerValue">OptimisticQueue.getServerValue</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:99" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:99</a></header>
+<pre><code>getServerValue(): T</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="OptimisticQueue.getValue" class="sym" data-q="optimisticqueue.getvalue  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.getValue">OptimisticQueue.getValue</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:103" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:103</a></header>
+<pre><code>getValue(): T</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="OptimisticQueue.subscribe" class="sym" data-q="optimisticqueue.subscribe  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.subscribe">OptimisticQueue.subscribe</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:111" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:111</a></header>
+<pre><code>subscribe(listener: () =&gt; void): () =&gt; void</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="OptimisticQueue.update" class="sym" data-q="optimisticqueue.update  apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.update">OptimisticQueue.update</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:125" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:125</a></header>
+<pre><code>update(patch: P): void</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="OptimisticQueue.flush" class="sym" data-q="optimisticqueue.flush chờ toàn bộ các thao tác trong hàng đợi hoàn tất (cho test). apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.flush">OptimisticQueue.flush</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:159" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:159</a></header>
+<pre><code>async flush(): Promise&lt;void&gt;</code></pre>
+<p>Chờ toàn bộ các thao tác trong hàng đợi hoàn tất (cho test).</p>
+</article>
+<article id="useOptimisticResource" class="sym" data-q="useoptimisticresource hook quản lý trạng thái optimistic cho tài nguyên (spec/10-ui.md §6.3):
+- trả `value`: bản server + các patch đang chờ, áp theo thứ tự.
+- trả `update(patch)`: áp patch ngay và đưa vào hàng đợi lưu tuần tự. apps/web/src/lib/optimistic.ts">
+<header><span class="k k-function">function</span><a class="name" href="#useOptimisticResource">useOptimisticResource</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:169" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:169</a></header>
+<pre><code>function useOptimisticResource&lt;T, P&gt;(options: OptimisticResourceOptions&lt;T, P&gt;)</code></pre>
+<p>Hook quản lý trạng thái optimistic cho tài nguyên (spec/10-ui.md §6.3):</p><ul><li>Trả <code>value</code>: bản server + các patch đang chờ, áp theo thứ tự.</li><li>Trả <code>update(patch)</code>: áp patch ngay và đưa vào hàng đợi lưu tuần tự.</li></ul>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/lib/paths.ts">
