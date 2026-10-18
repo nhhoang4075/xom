@@ -6,12 +6,14 @@ import { useEffect, useState } from "react";
 import { useRequireMe } from "#src/components/auth.tsx";
 import { ApiError, api, type InvitePreviewDto } from "#src/lib/api.ts";
 
+/** Tên tiếng Việt của vai trò trong lời mời. */
 const ROLE_LABEL: Record<string, string> = {
   admin: "quản trị viên",
   member: "thành viên",
   guest: "khách",
 };
 
+/** Trang `/invite/<mã>` (S8, spec/11): xem trước lời mời (`GET /invites/:code`: tên xóm, số thành viên, vai trò, còn hiệu lực không) và nút "Vào xóm" (`POST /invites/:code/accept`) rồi chuyển vào `/s/<spaceId>`. Cần đăng nhập. */
 export default function InvitePage() {
   const { code } = useParams<{ code: string }>();
   const me = useRequireMe();

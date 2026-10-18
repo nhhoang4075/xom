@@ -1,10 +1,14 @@
 import { type AppEnv, appEnv, type Env } from "@xom/adapters";
 
+/** Cấu hình đã kiểm tra của app world, đọc từ biến môi trường bởi {@link loadConfig}. */
 export interface WorldConfig {
+  /** Môi trường chạy (`development`, `test`, `production`...), từ `APP_ENV`. */
   appEnv: AppEnv;
+  /** Chuỗi kết nối PostgreSQL, từ `DATABASE_URL`. */
   databaseUrl: string;
+  /** Cổng HTTP/WebSocket world lắng nghe, từ `WORLD_PORT` (mặc định 3002; 0 = hệ điều hành chọn). */
   port: number;
-  /** The one origin allowed to open a WebSocket (Cross-Site WebSocket Hijacking guard). */
+  /** Origin duy nhất được phép mở WebSocket (chống Cross-Site WebSocket Hijacking), từ `WEB_ORIGIN`. */
   webOrigin: string;
 }
 
@@ -14,7 +18,10 @@ function need(env: Env, name: string): string {
   return v;
 }
 
-/** Throws at boot on anything missing or unsafe. Same rules as apps/api for WEB_ORIGIN. */
+/**
+ * Đọc và kiểm tra biến môi trường thành {@link WorldConfig}; ném lỗi ngay lúc khởi động nếu thiếu hoặc không an toàn.
+ * Luật `WEB_ORIGIN` giống `apps/api`: đúng một origin, không wildcard, không path, và phải là https khi production.
+ */
 export function loadConfig(env: Env): WorldConfig {
   const kind = appEnv(env);
   const webOrigin = need(env, "WEB_ORIGIN");

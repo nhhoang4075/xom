@@ -4,22 +4,28 @@ import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ApiError, api, type MeDto } from "#src/lib/api.ts";
 
+/** Giá trị mà {@link AuthProvider} chia sẻ cho cả ứng dụng. */
 interface AuthValue {
-  /** undefined = still loading, null = not logged in */
+  /** Người đang đăng nhập: `undefined` = đang tải, `null` = chưa đăng nhập. */
   me: MeDto | null | undefined;
+  /** Đặt lại người dùng hiện tại (sau khi đăng nhập hoặc đăng xuất). */
   setMe: (me: MeDto | null) => void;
+  /** Gọi `POST /auth/logout`, xoá người dùng và chuyển về `/login`. */
   logout: () => Promise<void>;
+  /** Hiện một thông báo nổi cho tới khi người dùng bấm Đóng. */
   toast: (node: ReactNode) => void;
 }
 
 const Ctx = createContext<AuthValue | null>(null);
 
+/** Hook lấy trạng thái đăng nhập và các hàm {@link AuthValue}; chỉ dùng được bên trong {@link AuthProvider}. */
 export function useAuth(): AuthValue {
   const v = useContext(Ctx);
   if (!v) throw new Error("useAuth outside AuthProvider");
   return v;
 }
 
+/** Component bao ngoài cả ứng dụng: lúc đầu gọi `GET /me` để biết đã đăng nhập chưa (lỗi thì coi như chưa), cấp {@link useAuth} và vẽ thông báo nổi (toast). */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [me, setMe] = useState<MeDto | null | undefined>(undefined);
@@ -63,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Redirects to /login (remembering where we were) when nobody is logged in. Returns the user once known. */
+/** Hook cho trang cần đăng nhập: nếu chưa đăng nhập thì chuyển sang `/login?next=…` (nhớ trang hiện tại). Trả người dùng khi đã biết, `null` khi đang tải hoặc chưa đăng nhập. */
 export function useRequireMe(): MeDto | null {
   const { me } = useAuth();
   const router = useRouter();

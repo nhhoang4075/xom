@@ -13,19 +13,28 @@ import type {
 } from "@xom/protocol";
 
 type Out<T extends { _output: unknown }> = T["_output"];
+/** Kiểu dữ liệu `Me` (hồ sơ người đang đăng nhập) mà API trả về. */
 export type MeDto = Out<typeof Me>;
+/** Kiểu dữ liệu `Space` (một xóm) mà API trả về. */
 export type SpaceDto = Out<typeof Space>;
+/** Kiểu dữ liệu `Member` (một thành viên của xóm) mà API trả về. */
 export type MemberDto = Out<typeof Member>;
+/** Kiểu dữ liệu `Invite` (một lời mời) mà API trả về. */
 export type InviteDto = Out<typeof Invite>;
+/** Kiểu dữ liệu xem trước lời mời (tên xóm, số thành viên, vai trò, còn hiệu lực không) mà API trả về. */
 export type InvitePreviewDto = Out<typeof InvitePreview>;
+/** Kiểu dữ liệu kết quả đăng nhập (access token và người dùng) mà API trả về. */
 export type AuthResultDto = Out<typeof AuthResult>;
+/** Kiểu dữ liệu trả về khi xin connection token: `connectionToken` dùng một lần và `worldUrl` để mở WebSocket. */
 export type ConnectionTokenDto = Out<typeof ConnectionTokenResponse>;
 
 /** One URL path segment from a value that came from the URL bar: never lets it add `/` or `..` to the path. */
 const seg = (v: string) => encodeURIComponent(v);
 
+/** Địa chỉ gốc của REST API (`NEXT_PUBLIC_API_URL`, mặc định `http://localhost:3001`), không có dấu `/` cuối. */
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001").replace(/\/$/, "");
 
+/** Lỗi khi API trả mã không thành công: `status` là mã HTTP, `code` là mã lỗi ứng dụng (ví dụ `not_found`), `message` là câu tiếng Việt hiển thị được. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -80,7 +89,9 @@ async function request<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/** Máy khách REST gọi apps/api. Phiên là cookie httpOnly `xom_rt` (`credentials: "include"`); gặp 401 thì thử `POST /auth/refresh` một lần rồi gọi lại (các lần làm mới đồng thời dùng chung một lời gọi vì refresh token xoay vòng). */
 export const api = {
+  /** `POST /auth/email/start`: gửi magic link đăng nhập tới email (`humanCheckToken` tạm là `dev`). */
   startEmail: (email: string, redirectPath?: string) =>
     request<void>("POST", "/auth/email/start", {
       email,
@@ -88,12 +99,18 @@ export const api = {
       humanCheckToken: "dev",
       ...(redirectPath ? { redirectPath } : {}),
     }),
+  /** `POST /auth/email/verify`: đổi token trong magic link lấy phiên đăng nhập. */
   verifyEmail: (token: string) => request<AuthResultDto>("POST", "/auth/email/verify", { token }),
+  /** `POST /auth/logout`: đăng xuất. */
   logout: () => request<void>("POST", "/auth/logout"),
+  /** URL để trình duyệt chuyển sang đăng nhập Google (`/auth/google/start`); `redirectPath` là nơi quay lại sau khi xong. */
   googleStartUrl: (redirectPath = "/") =>
     `${API_URL}/v1/auth/google/start?redirectPath=${encodeURIComponent(redirectPath)}`,
+  /** `GET /me`: hồ sơ người đang đăng nhập. */
   me: () => request<MeDto>("GET", "/me"),
+  /** `GET /me/spaces`: các xóm tôi tham gia. */
   mySpaces: () => request<{ items: { space: SpaceDto }[] }>("GET", "/me/spaces"),
+  /** `POST /spaces`: tạo xóm riêng tư từ mẫu `team_office`, kèm `Idempotency-Key` ngẫu nhiên. */
   createSpace: (name: string) =>
     request<SpaceDto>(
       "POST",
@@ -101,12 +118,18 @@ export const api = {
       { name, templateKey: "team_office", visibility: "private" },
       { "Idempotency-Key": crypto.randomUUID() },
     ),
+  /** `GET /spaces/:spaceId`: thông tin một xóm. */
   space: (spaceId: string) => request<SpaceDto>("GET", `/spaces/${seg(spaceId)}`),
+  /** `GET /spaces/:spaceId/members`: tối đa 100 thành viên của xóm. */
   members: (spaceId: string) =>
     request<{ items: MemberDto[] }>("GET", `/spaces/${seg(spaceId)}/members?limit=100`),
+  /** `POST /spaces/:spaceId/invites`: tạo lời mời vào xóm. */
   createInvite: (spaceId: string) => request<InviteDto>("POST", `/spaces/${seg(spaceId)}/invites`, {}),
+  /** `GET /invites/:code`: xem trước lời mời. */
   invitePreview: (code: string) => request<InvitePreviewDto>("GET", `/invites/${encodeURIComponent(code)}`),
+  /** `POST /invites/:code/accept`: chấp nhận lời mời, thành thành viên. */
   acceptInvite: (code: string) => request<MemberDto>("POST", `/invites/${encodeURIComponent(code)}/accept`),
+  /** `POST /connection-tokens`: xin connection token dùng một lần để mở WebSocket tới world cho xóm `spaceId`. */
   connectionToken: (spaceId: string) =>
     request<ConnectionTokenDto>("POST", "/connection-tokens", { spaceId }),
 };

@@ -6,8 +6,8 @@ import { useAuth } from "#src/components/auth.tsx";
 import { ApiError, api } from "#src/lib/api.ts";
 
 /**
- * Magic link landing page. It must NOT submit the token by itself: corporate mail scanners open links before the
- * person does and would burn the one-time token. The token is only sent when the person clicks the button.
+ * Trang đích của magic link `/auth/verify?token=…` (S2, spec/11).
+ * TUYỆT ĐỐI không tự gửi token: bộ quét thư của công ty mở link trước người dùng và sẽ làm cháy token dùng một lần. Chỉ gửi (`POST /auth/email/verify`) khi người dùng bấm nút; thành công thì hiện toast "Đã đăng nhập: email · Không phải bạn?" kèm nút đăng xuất (chống login CSRF).
  */
 export default function VerifyPage() {
   const router = useRouter();

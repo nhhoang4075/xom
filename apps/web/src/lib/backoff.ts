@@ -1,4 +1,7 @@
-/** Reconnect delay: exponential with jitter, capped; a server-provided retryAfterMs is a floor. */
+/**
+ * Thời gian chờ (ms) trước lần nối lại WebSocket thứ `attempt`: tăng gấp đôi theo cấp số nhân, có nhiễu ngẫu nhiên, bị chặn trên (mặc định 500 ms đến 15 giây).
+ * `retryAfterMs` do server báo (trong `connection:closing`) là mức sàn: không bao giờ chờ ít hơn.
+ */
 export function reconnectDelay(
   attempt: number,
   opts: { retryAfterMs?: number | undefined; random?: () => number; baseMs?: number; capMs?: number } = {},

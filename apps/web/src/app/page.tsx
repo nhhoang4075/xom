@@ -7,6 +7,7 @@ import { useAuth, useRequireMe } from "#src/components/auth.tsx";
 import { api, type SpaceDto } from "#src/lib/api.ts";
 import { inviteCodeFrom } from "#src/lib/paths.ts";
 
+/** Trang chủ `/` sau khi đăng nhập: danh sách xóm của tôi (`GET /me/spaces`), tạo xóm mới (`POST /spaces`) và nhập mã hoặc link lời mời (chuyển sang `/invite/<mã>`). Chưa đăng nhập thì chuyển về `/login`. Bản rút gọn của S7, S8 trong spec/11. */
 export default function HomePage() {
   const me = useRequireMe();
   const { logout } = useAuth();

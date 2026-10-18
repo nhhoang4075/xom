@@ -3,8 +3,8 @@ const UNSAFE_CHARS = /[\x00-\x1f\x7f\s\\]/;
 const BASE = "http://xom.invalid";
 
 /**
- * Only same-site paths are allowed as a post-login destination (no open redirect). Resolves `raw` the way a
- * browser would and keeps it only if it stays on the same origin; returns just `pathname + search + hash`.
+ * Làm sạch đường dẫn "đi tiếp sau khi đăng nhập" (`?next=`) để không bị chuyển hướng ra ngoài (open redirect).
+ * Chỉ giữ đường dẫn cùng origin, dài tối đa 200 ký tự, không ký tự điều khiển/khoảng trắng; trả `pathname + search + hash`, hoặc `/` nếu không an toàn.
  */
 export function safeNext(raw: string | null | undefined): string {
   if (!raw || raw.length > 200 || !raw.startsWith("/") || UNSAFE_CHARS.test(raw)) return "/";
@@ -19,7 +19,7 @@ export function safeNext(raw: string | null | undefined): string {
   return out.startsWith("//") ? "/" : out;
 }
 
-/** Accepts a bare code or a pasted invite link (`https://…/invite/<code>`) and returns the code. */
+/** Lấy mã lời mời từ ô nhập: nhận mã trơn hoặc link dán vào (`https://…/invite/<mã>`); trả chuỗi rỗng nếu không ra mã. */
 export function inviteCodeFrom(input: string): string {
   const t = input.trim();
   if (!t) return "";
