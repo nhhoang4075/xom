@@ -10,12 +10,25 @@ import type {
   InvitePreview,
   Me,
   Member,
+  Profile,
   Space,
+  UpdateMeRequest,
+  UpdateUserSettingsRequest,
+  UserSettings,
 } from "@xom/protocol";
 
 type Out<T extends { _output: unknown }> = T["_output"];
+type In<T extends { _input: unknown }> = T["_input"];
 /** Kiểu dữ liệu `Me` (hồ sơ người đang đăng nhập) mà API trả về. */
 export type MeDto = Out<typeof Me>;
+/** Kiểu dữ liệu `UpdateMeRequest` để sửa hồ sơ cá nhân. */
+export type UpdateMeDto = In<typeof UpdateMeRequest>;
+/** Kiểu dữ liệu `Profile` (hồ sơ công khai) mà API trả về. */
+export type ProfileDto = Out<typeof Profile>;
+/** Kiểu dữ liệu `UserSettings` (cài đặt tài khoản) mà API trả về. */
+export type UserSettingsDto = Out<typeof UserSettings>;
+/** Kiểu dữ liệu `UpdateUserSettingsRequest` để sửa cài đặt tài khoản. */
+export type UpdateUserSettingsDto = In<typeof UpdateUserSettingsRequest>;
 /** Kiểu dữ liệu `Space` (một xóm) mà API trả về. */
 export type SpaceDto = Out<typeof Space>;
 /** Kiểu dữ liệu `Member` (một thành viên của xóm) mà API trả về. */
@@ -43,6 +56,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -79,14 +93,18 @@ async function request<T>(
   if (!res.ok) {
     let code = "internal";
     let message = "Có lỗi xảy ra. Hãy thử lại.";
+    let details: Record<string, unknown> | undefined;
     try {
-      const j = (await res.json()) as { error?: { code?: string; message?: string } };
+      const j = (await res.json()) as {
+        error?: { code?: string; message?: string; details?: Record<string, unknown> };
+      };
       code = j.error?.code ?? code;
       message = j.error?.message ?? message;
+      details = j.error?.details;
     } catch {
       // not JSON
     }
-    throw new ApiError(res.status, code, message);
+    throw new ApiError(res.status, code, message, details);
   }
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
@@ -111,6 +129,8 @@ export const api = {
     `${API_URL}/v1/auth/google/start?redirectPath=${encodeURIComponent(redirectPath)}`,
   /** `GET /me`: hồ sơ người đang đăng nhập. */
   me: () => request<MeDto>("GET", "/me"),
+  /** `PATCH /me`: sửa hồ sơ (tên hiển thị, handle, bio...). */
+  updateMe: (patch: UpdateMeDto) => request<MeDto>("PATCH", "/me", patch),
   /** `GET /me/spaces`: các xóm tôi tham gia. */
   mySpaces: () => request<{ items: { space: SpaceDto }[] }>("GET", "/me/spaces"),
   /** `POST /spaces`: tạo xóm riêng tư từ mẫu `team_office`, kèm `Idempotency-Key` ngẫu nhiên. */
@@ -135,4 +155,10 @@ export const api = {
   /** `POST /connection-tokens`: xin connection token dùng một lần để mở WebSocket tới world cho xóm `spaceId`. */
   connectionToken: (spaceId: string) =>
     request<ConnectionTokenDto>("POST", "/connection-tokens", { spaceId }),
+  /** `GET /users/:handle`: hồ sơ công khai theo handle. */
+  profile: (handle: string) => request<ProfileDto>("GET", `/users/${seg(handle)}`),
+  /** `GET /me/settings`: cài đặt tài khoản (đã trộn mặc định). */
+  settings: () => request<UserSettingsDto>("GET", "/me/settings"),
+  /** `PATCH /me/settings`: sửa cài đặt tài khoản (deep merge). */
+  updateSettings: (patch: UpdateUserSettingsDto) => request<UserSettingsDto>("PATCH", "/me/settings", patch),
 };
