@@ -50,6 +50,13 @@
       "when": 1792287257019,
       "tag": "0006_post_audience",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792288836275,
+      "tag": "0007_auth_tokens",
+      "breakpoints": true
     }
   ]
 }
