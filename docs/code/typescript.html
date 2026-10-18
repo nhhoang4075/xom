@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mẫu TypeScript trong Xóm</title>
+<meta name="description" content="Các mẫu TypeScript lặp lại trong code Xóm (Extract, z.infer, as const, generics, decorator NestJS...), giải thích bằng tiếng Việt kèm đoạn code thật.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f5f1; --bg2:#ecebe5; --card:#fff; --ink:#1d1c1a; --ink2:#55534d; --ink3:#8a877e; --line:#e3e1d9; --accent:#b4532a;
+    --t-type:#3d6fb6; --t-const:#2f7d4f; --t-fn:#8a4fb0; --t-class:#b4532a; --code:#f1f0ea; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141412; --bg2:#1d1c1a; --card:#1b1a18; --ink:#efede6; --ink2:#b9b6ac; --ink3:#86837a; --line:#2c2b27;
+    --accent:#e08a5f; --t-type:#7fa6e0; --t-const:#6cc08e; --t-fn:#c49ae0; --t-class:#e08a5f; --code:#23221f; } }
+  :root[data-theme="dark"] { --bg:#141412; --bg2:#1d1c1a; --card:#1b1a18; --ink:#efede6; --ink2:#b9b6ac; --ink3:#86837a; --line:#2c2b27;
+    --accent:#e08a5f; --t-type:#7fa6e0; --t-const:#6cc08e; --t-fn:#c49ae0; --t-class:#e08a5f; --code:#23221f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 "Be Vietnam Pro", system-ui, sans-serif; }
+  .wrap { display:grid; grid-template-columns:240px minmax(0,1fr); gap:32px; max-width:1240px; margin:0 auto; padding:0 16px; }
+  nav { position:sticky; top:0; align-self:start; padding:32px 0; max-height:100vh; overflow-y:auto; }
+  nav b { display:block; font:600 12px "JetBrains Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); margin-bottom:10px; }
+  nav a { display:flex; justify-content:space-between; gap:8px; padding:5px 10px; border-radius:8px; color:var(--ink2); text-decoration:none; font-size:14px; }
+  nav a:hover { background:var(--bg2); color:var(--ink); }
+  nav a span { color:var(--ink3); font-size:12px; }
+  nav .links { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  main { padding:32px 0 80px; min-width:0; max-width:900px; }
+  h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 6px; }
+  .lead { color:var(--ink2); max-width:72ch; margin:0 0 18px; }
+  h2 { font-size:22px; margin:44px 0 2px; scroll-margin-top:16px; }
+  h2 small { color:var(--ink3); font-weight:500; font-size:13px; }
+  h4 { font:600 12px "JetBrains Mono", monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--ink3); margin:16px 0 4px; }
+  p { max-width:80ch; margin:8px 0; }
+  pre { margin:6px 0; background:var(--code); border-radius:8px; padding:8px 10px; overflow-x:auto; }
+  pre code { font:12.5px/1.5 "JetBrains Mono", monospace; background:none; padding:0; }
+  code { font:13px "JetBrains Mono", monospace; background:var(--code); padding:0 4px; border-radius:4px; }
+  .real { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:10px 0; min-width:0; }
+  .real .path { font:12px "JetBrains Mono", monospace; color:var(--ink3); word-break:break-all; }
+  .real .path code { background:none; padding:0; color:var(--ink3); }
+  .say { margin:6px 0 0; color:var(--ink2); }
+  .say b { color:var(--accent); font-weight:600; }
+  a code { color:var(--accent); }
+  a { color:var(--accent); }
+  .tw { overflow-x:auto; margin:10px 0; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:7px 10px; border-bottom:1px solid var(--line); }
+  th { font:600 12px "JetBrains Mono", monospace; text-transform:uppercase; letter-spacing:.04em; color:var(--ink3); background:var(--bg2); }
+  td:first-child { white-space:nowrap; }
+  .note { background:var(--bg2); border-radius:10px; padding:10px 14px; color:var(--ink2); max-width:80ch; }
+  .cnt { font:12px "JetBrains Mono", monospace; color:var(--ink3); font-weight:400; }
+  @media (max-width:860px) { .wrap { grid-template-columns:1fr; gap:0; } nav { position:static; padding:20px 0 0; max-height:none; } td:first-child { white-space:normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Mẫu TypeScript</b>
+  <a href="#msg">Msg&lt;T&gt; giải từng mảnh</a>
+  <a href="#union">Union phân biệt + switch <span>38</span></a>
+  <a href="#zod">Schema zod + type cùng tên <span>24</span></a>
+  <a href="#asconst">as const + (typeof X)[number] <span>83</span></a>
+  <a href="#extract">Extract / Exclude / ["field"] <span>14</span></a>
+  <a href="#generic">Generic có ràng buộc <span>7</span></a>
+  <a href="#utility">Pick / Omit / Partial / Record <span>57</span></a>
+  <a href="#typeof">typeof, ReturnType, Awaited <span>59</span></a>
+  <a href="#drizzle">Drizzle $inferSelect <span>10</span></a>
+  <a href="#importtype">import type <span>104</span></a>
+  <a href="#readonly">readonly <span>70</span></a>
+  <a href="#satisfies">satisfies <span>1</span></a>
+  <a href="#unknown">unknown, as unknown as <span>25</span></a>
+  <a href="#nullish">?? , ?. , ! <span>178</span></a>
+  <a href="#implements">implements (port) <span>7</span></a>
+  <a href="#nest">NestJS + @Inject <span>13</span></a>
+  <a href="#subpath">Import #src/*</a>
+  <a href="#absent">Không dùng</a>
+  <a href="#cheat">Bảng tóm tắt</a>
+  <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="symbols.html">Bảng tra symbol</a></div>
+</nav>
+<main>
+<h1>Mẫu TypeScript trong Xóm</h1>
+<p class="lead">Những kiểu viết TypeScript lặp đi lặp lại trong repo, xếp từ phổ biến và dễ rối nhất. Mỗi mẫu có lời giải thích, ví dụ nhỏ, đoạn code thật trích nguyên văn (kèm đường dẫn) và một câu "đọc thành lời". Số đếm là số dòng khớp trong <code>apps/*/src</code> và <code>packages/*/src</code>. Khi một khung code thật gồm vài dòng cách nhau trong file, mỗi dòng vẫn là nguyên văn.</p>
+
+<h2 id="msg">Msg&lt;T&gt; giải từng mảnh <small>câu hỏi gốc</small></h2>
+<p>Dòng gây khó hiểu nhất nằm ở đầu <code>space-sim</code>. Nó tạo ra một "hàm trên kiểu": đưa vào tên message (chuỗi <code>type</code>), nhận về đúng hình dạng của message đó.</p>
+<div class="real"><div class="path"><code>packages/core/src/sim/space-sim.ts</code></div>
+<pre><code>type Msg&lt;T extends ServerMessage["type"]&gt; = Extract&lt;ServerMessage, { type: T }&gt;;</code></pre></div>
+<div class="tw"><table>
+<tr><th>Mảnh</th><th>Nghĩa</th><th>Kết quả</th></tr>
+<tr><td><code>type Msg</code></td><td>Đặt tên <code>Msg</code> cho một kiểu (chỉ tồn tại lúc kiểm tra, không có trong code chạy).</td><td>Dùng như <code>Msg&lt;...&gt;</code></td></tr>
+<tr><td><code>&lt;T ...&gt;</code></td><td>Tham số kiểu: giống tham số hàm, nhưng nhận một kiểu thay vì một giá trị.</td><td><code>T</code> là "ẩn số" người dùng điền</td></tr>
+<tr><td><code>ServerMessage</code></td><td>Union của mọi message server gửi xuống (suy ra từ zod, xem <a href="#zod">mục zod</a>). Mỗi biến thể có trường <code>type</code> khác nhau.</td><td><code>{type:"chat:message",...} | {type:"avatar:joined",...} | ...</code></td></tr>
+<tr><td><code>ServerMessage["type"]</code></td><td>Indexed access: "kiểu của trường <code>type</code>" trên mọi biến thể.</td><td><code>"chat:message" | "avatar:joined" | ...</code> (chỉ các chuỗi)</td></tr>
+<tr><td><code>T extends ...</code></td><td>Ràng buộc: <code>T</code> chỉ được là một trong các chuỗi trên. <code>Msg&lt;"abc"&gt;</code> sẽ báo lỗi.</td><td>Gõ sai tên message là lỗi biên dịch</td></tr>
+<tr><td><code>Extract&lt;A, B&gt;</code></td><td>Từ union <code>A</code>, giữ lại những biến thể gán được cho <code>B</code>, bỏ phần còn lại.</td><td>Lọc union</td></tr>
+<tr><td><code>{ type: T }</code></td><td>Điều kiện lọc: "có trường <code>type</code> bằng <code>T</code>".</td><td>Khớp đúng một biến thể</td></tr>
+<tr><td><code>Msg&lt;"message:rejected"&gt;</code></td><td>Điền <code>T</code> = <code>"message:rejected"</code>.</td><td>Chỉ còn đúng object <code>{ type:"message:rejected", code, ... }</code></td></tr>
+<tr><td><code>Msg&lt;...&gt;["code"]</code></td><td>Lại indexed access, lấy kiểu trường <code>code</code> của biến thể vừa lọc.</td><td>Union các mã lỗi hợp lệ</td></tr>
+</table></div>
+<p>Dùng thật, ngay dưới đó trong file:</p>
+<div class="real"><div class="path"><code>packages/core/src/sim/space-sim.ts</code></div>
+<pre><code>type ErrorCode = Msg&lt;"message:rejected"&gt;["code"];
+type Presence = Msg&lt;"presence:changed"&gt;["presence"];</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>ErrorCode</code> là kiểu của trường <code>code</code> trong message <code>message:rejected</code>; <code>Presence</code> là kiểu của trường <code>presence</code> trong message <code>presence:changed</code>." Khi protocol đổi, các kiểu này tự đổi theo, không phải sửa tay.</p></div>
+<p>Cùng ý tưởng nhưng đã export sẵn trong protocol: <a href="symbols.html#MessageOf"><code>MessageOf</code></a>. <code>Msg</code> chỉ nhìn <code>ServerMessage</code> và không export; <code>MessageOf</code> nhìn cả hai chiều client và server.</p>
+
+<h2 id="union">Union phân biệt và <code>switch (msg.type)</code> <span class="cnt">4 switch, 38 case</span></h2>
+<p>Một union mà mọi biến thể có chung một trường "nhãn" (ở Xóm là <code>type</code>, dạng <code>entity:verb</code>). Khi bạn <code>switch</code> theo nhãn, TypeScript tự thu hẹp (narrowing) kiểu trong từng <code>case</code>: bên trong <code>case "presence:set"</code> thì <code>msg.state</code> tồn tại, ở case khác thì không.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>type Shape = { kind: "circle"; r: number } | { kind: "square"; side: number };
+function area(s: Shape) {
+  switch (s.kind) {
+    case "circle": return Math.PI * s.r ** 2; // s là circle
+    case "square": return s.side ** 2;        // s là square
+  }
+}</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/core/src/sim/space-sim.ts</code> (hàm <code>handle</code> của <a href="symbols.html#SpaceSim"><code>SpaceSim</code></a>)</div>
+<pre><code>    switch (msg.type) {
+      case "avatar:move":
+        return this.move(userId, msg, now);
+      case "presence:set":
+        return this.setPresence(userId, msg.state);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Xem nhãn <code>type</code> của message: nếu là <code>presence:set</code> thì chắc chắn nó có trường <code>state</code>, đưa trường đó cho <code>setPresence</code>."</p></div>
+<div class="real"><div class="path"><code>apps/world/src/world.ts</code></div>
+<pre><code>      case "connection:ping":
+        return sendTo(conn, { type: "connection:pong", clientT: msg.clientT, t: now() });</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Nhận <code>connection:ping</code> thì trả lại <code>connection:pong</code> kèm thời điểm client gửi."</p></div>
+<p>Cùng mẫu này còn ở <code>switch (e.type)</code> trong <code>packages/core/src/rules/focus.ts</code> và <code>switch (msg.type)</code> trong <code>apps/web/src/lib/world-model.ts</code>. Kết quả dạng <code>{ ok: true } | { ok: false; reason: ... }</code> (như <code>PlaceCheck</code> trong <code>packages/core/src/rules/purchase.ts</code>) là cùng họ: kiểm <code>ok</code> trước rồi mới đọc <code>reason</code>.</p>
+
+<h2 id="zod">Schema zod và type cùng tên <span class="cnt">24 z.infer, 6 discriminatedUnion</span></h2>
+<p>Protocol viết schema zod một lần, kiểu TypeScript suy ra từ schema bằng <code>z.infer</code>. Hai thứ đặt cùng tên: một là <em>giá trị</em> (schema, dùng để kiểm tra lúc chạy), một là <em>kiểu</em> (dùng lúc biên dịch). TypeScript cho phép vì giá trị và kiểu sống ở hai "không gian tên" khác nhau. <code>typeof X</code> ở vị trí kiểu nghĩa là "kiểu của biến giá trị <code>X</code>".</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>const User = z.object({ id: z.string() });
+type User = z.infer&lt;typeof User&gt;; // { id: string }
+User.parse(data);          // dùng như giá trị
+function f(u: User) {}     // dùng như kiểu</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/protocol/src/realtime/index.ts</code></div>
+<pre><code>export const ClientMessage = named(
+  z.discriminatedUnion("type", [
+export type ClientMessage = z.infer&lt;typeof ClientMessage&gt;;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#ClientMessage"><code>ClientMessage</code></a> vừa là schema zod gộp mọi message client theo trường <code>type</code>, vừa là kiểu TypeScript suy ra từ chính schema đó." (Ba dòng cách xa nhau trong file; <a href="symbols.html#named"><code>named</code></a> chỉ đăng ký tên cho schema.)</p></div>
+<div class="real"><div class="path"><code>packages/protocol/src/common.ts</code></div>
+<pre><code>export type Look = z.infer&lt;typeof Look&gt;;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Kiểu <a href="symbols.html#Look"><code>Look</code></a> chính là những gì schema <code>Look</code> chấp nhận."</p></div>
+<div class="real"><div class="path"><code>apps/web/src/lib/api.ts</code> (web đọc thẳng <code>_output</code> của schema, cùng ý nghĩa)</div>
+<pre><code>type Out&lt;T extends { _output: unknown }&gt; = T["_output"];</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>Out</code> của một schema là kiểu dữ liệu nó trả ra sau khi kiểm tra." Tương đương <code>z.infer</code>.</p></div>
+
+<h2 id="asconst">Mảng <code>as const</code> và <code>(typeof X)[number]</code> <span class="cnt">83 as const, 20 (typeof X)[number]</span></h2>
+<p>Mẫu này biến một danh sách giá trị thành union chuỗi, để danh sách và kiểu không bao giờ lệch nhau. <code>as const</code> bảo TypeScript giữ nguyên từng chuỗi cụ thể (thay vì nới ra thành <code>string[]</code>). <code>typeof DIRS</code> là kiểu của mảng, <code>[number]</code> nghĩa là "kiểu của một phần tử bất kỳ".</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>const COLORS = ["red", "green"] as const; // readonly ["red", "green"]
+type Color = (typeof COLORS)[number];     // "red" | "green"</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/protocol/src/enums.ts</code></div>
+<pre><code>export const DIRS = ["down", "left", "right", "up"] as const;
+export const ROLES = ["owner", "admin", "member", "guest"] as const;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#DIRS"><code>DIRS</code></a> là đúng bốn hướng này, không thêm không bớt, và không sửa được."</p></div>
+<div class="real"><div class="path"><code>apps/web/src/lib/world-model.ts</code></div>
+<pre><code>export type Dir = (typeof DIRS)[number];</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>Dir</code> là một trong các phần tử của <code>DIRS</code>, tức <code>"down" | "left" | "right" | "up"</code>."</p></div>
+<div class="real"><div class="path"><code>packages/core/src/rules/zone.ts</code></div>
+<pre><code>import type { KNOCK_OUTCOMES, ROLES, ZONE_PRIVACIES } from "@xom/protocol/enums";
+export type Role = (typeof ROLES)[number];</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Lấy mảng <a href="symbols.html#ROLES"><code>ROLES</code></a> từ protocol, rồi định nghĩa <code>Role</code> là một giá trị bất kỳ của mảng đó." Cùng mảng này còn dựng <code>z.enum</code> (116 chỗ dùng) và <code>pgEnum</code> của database.</p></div>
+
+<h2 id="extract">Extract, Exclude và <code>X["field"]</code> <span class="cnt">10 Extract, 4 Exclude</span></h2>
+<p><code>Extract&lt;U, V&gt;</code> giữ lại phần của union <code>U</code> khớp <code>V</code>; <code>Exclude&lt;U, V&gt;</code> làm ngược lại, bỏ phần khớp. <code>X["field"]</code> lấy kiểu của một trường; nối tiếp được: <code>X["a"]["b"]</code>.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>type Role = "owner" | "admin" | "member";
+type NotOwner = Exclude&lt;Role, "owner"&gt;;  // "admin" | "member"
+type Pt = { pos: { x: number; y: number } };
+type X = Pt["pos"]["x"];                   // number</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/core/src/rules/focus.ts</code></div>
+<pre><code>export const RHYTHM_SPECS: Record&lt;Exclude&lt;Rhythm, "free"&gt;, { workMs: number; breakMs: number }&gt; = {</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#RHYTHM_SPECS"><code>RHYTHM_SPECS</code></a> là bảng tra: với mọi nhịp làm việc trừ <code>free</code>, có một cặp thời gian làm và nghỉ (ms)." Quên một nhịp sẽ là lỗi biên dịch.</p></div>
+<div class="real"><div class="path"><code>apps/world/src/persistence.ts</code></div>
+<pre><code>type ChatMessage = Extract&lt;ServerMessage, { type: "chat:message" }&gt;["chatMessage"];</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>ChatMessage</code> là kiểu của trường <code>chatMessage</code> trong message server <code>chat:message</code>." Cùng mẫu với <code>Msg</code>, nhưng viết thẳng.</p></div>
+<div class="real"><div class="path"><code>packages/services/src/members.ts</code></div>
+<pre><code>  newRole: Exclude&lt;Role, "owner"&gt;,</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Vai trò mới có thể là mọi vai trừ chủ xóm."</p></div>
+
+<h2 id="generic">Generic có ràng buộc <code>&lt;T extends ...&gt;</code> <span class="cnt">7</span></h2>
+<p>Generic cho một hàm hay kiểu chạy với nhiều kiểu mà vẫn giữ quan hệ giữa đầu vào và đầu ra. <code>extends</code> trong dấu <code>&lt;&gt;</code> là ràng buộc ("<code>T</code> phải là loại này"), không liên quan đến kế thừa class.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>function first&lt;T extends unknown[]&gt;(xs: T): T[0] { return xs[0]; }</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>apps/api/src/http.ts</code></div>
+<pre><code>export function parse&lt;S extends z.ZodType&gt;(schema: S, data: unknown): z.infer&lt;S&gt; {</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#parse"><code>parse</code></a> nhận một schema zod bất kỳ <code>S</code> và dữ liệu chưa biết kiểu, trả về đúng kiểu mà <code>S</code> mô tả." Đưa schema nào thì kết quả có kiểu của schema đó.</p></div>
+<div class="real"><div class="path"><code>apps/world/test/world.test.ts</code></div>
+<pre><code>  of&lt;T extends ServerMessage["type"]&gt;(type: T): Extract&lt;ServerMessage, { type: T }&gt;[] {</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>of("chat:message")</code> trả về mảng gồm đúng các message có <code>type</code> là <code>chat:message</code>." Đây là <code>Msg&lt;T&gt;</code> viết ở dạng hàm.</p></div>
+<div class="real"><div class="path"><code>packages/protocol/src/realtime/index.ts</code></div>
+<pre><code>export type MessageOf&lt;T extends ClientMessageType | ServerMessageType&gt; = Extract&lt;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#MessageOf"><code>MessageOf</code></a> nhận tên một message của bất kỳ chiều nào và trả về hình dạng đầy đủ của nó."</p></div>
+
+<h2 id="utility">Pick, Omit, Partial, Record <span class="cnt">13 Pick, 2 Omit, 4 Partial, 38 Record</span></h2>
+<p>Các "công cụ biến đổi kiểu" có sẵn: <code>Pick&lt;T,"a"|"b"&gt;</code> giữ vài trường; <code>Omit</code> bỏ vài trường; <code>Partial</code> biến mọi trường thành tuỳ chọn; <code>Record&lt;K,V&gt;</code> là object có khoá kiểu <code>K</code>, giá trị kiểu <code>V</code>.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>type U = { id: string; name: string; bio: string };
+type Card = Pick&lt;U, "id" | "name"&gt;;  // { id; name }
+type Patch = Partial&lt;U&gt;;              // mọi trường tuỳ chọn
+type Flags = Record&lt;string, boolean&gt;; // { [k: string]: boolean }</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/services/src/spaces.ts</code></div>
+<pre><code>export async function memberCount(deps: Pick&lt;Deps, "db"&gt;, spaceId: string): Promise&lt;number&gt; {</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Hàm này chỉ cần phần <code>db</code> của <a href="symbols.html#Deps"><code>Deps</code></a>, không cần cả bộ." Test truyền vào một object nhỏ là đủ.</p></div>
+<div class="real"><div class="path"><code>apps/world/src/profile.ts</code></div>
+<pre><code>export type MemberProfile = Omit&lt;JoinParams, "savedPosition" | "focusSession"&gt;;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#MemberProfile"><code>MemberProfile</code></a> giống <a href="symbols.html#JoinParams"><code>JoinParams</code></a> nhưng bỏ hai trường vị trí đã lưu và phiên tập trung."</p></div>
+<div class="real"><div class="path"><code>packages/services/src/users.ts</code></div>
+<pre><code>  const set: Partial&lt;typeof users.$inferInsert&gt; = {};</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Bắt đầu với bản cập nhật rỗng; mỗi cột của bảng <code>users</code> có thể có hoặc không."</p></div>
+
+<h2 id="typeof">typeof, ReturnType, Awaited, NonNullable <span class="cnt">47 typeof, 8 ReturnType, 3 Awaited, 1 NonNullable</span></h2>
+<p>Khi một kiểu khó viết tay, ta suy ra nó từ giá trị có sẵn: <code>typeof f</code> (kiểu của biến/hàm <code>f</code>), <code>ReturnType&lt;F&gt;</code> (kiểu trả về của hàm), <code>Awaited&lt;P&gt;</code> (kiểu bên trong Promise, sau <code>await</code>), <code>NonNullable&lt;T&gt;</code> (bỏ <code>null</code> và <code>undefined</code>).</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>async function load() { return { id: 1 }; }
+type R = Awaited&lt;ReturnType&lt;typeof load&gt;&gt;; // { id: number }</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/db/src/client.ts</code></div>
+<pre><code>export type Db = ReturnType&lt;typeof createDb&gt;["db"];</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#Db"><code>Db</code></a> là kiểu của trường <code>db</code> mà hàm <a href="symbols.html#createDb"><code>createDb</code></a> trả về." Không cần khai báo kiểu Drizzle dài dòng bằng tay.</p></div>
+<div class="real"><div class="path"><code>apps/world/src/world.ts</code></div>
+<pre><code>      let verified: Awaited&lt;ReturnType&lt;typeof verifyConnectionToken&gt;&gt;;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>verified</code> sẽ chứa kết quả (sau khi chờ xong) của hàm <code>verifyConnectionToken</code>."</p></div>
+<div class="real"><div class="path"><code>apps/web/src/lib/world-client.ts</code></div>
+<pre><code>  private reconnectTimer: ReturnType&lt;typeof setTimeout&gt; | undefined;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Lưu mã hẹn giờ do <code>setTimeout</code> trả về (kiểu này khác nhau giữa trình duyệt và Bun nên không gõ tay), hoặc chưa có."</p></div>
+
+<h2 id="drizzle">Drizzle <code>$inferSelect</code> và <code>$inferInsert</code> <span class="cnt">10</span></h2>
+<p>Mỗi bảng Drizzle tự biết hình dạng một dòng của nó. <code>$inferSelect</code> là dòng đọc ra từ database; <code>$inferInsert</code> là dòng để ghi vào (cột có giá trị mặc định thì tuỳ chọn). Vì là thuộc tính của giá trị bảng nên phải đi qua <code>typeof</code>.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>type Row = typeof users.$inferSelect;
+type NewRow = typeof users.$inferInsert;</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/services/src/spaces.ts</code></div>
+<pre><code>export type SpaceRow = typeof spaces.$inferSelect;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#SpaceRow"><code>SpaceRow</code></a> là một dòng của bảng <code>spaces</code> khi đọc từ database."</p></div>
+<div class="real"><div class="path"><code>apps/world/src/persistence.ts</code></div>
+<pre><code>    const chatRows: (typeof chatMessages.$inferInsert)[] = [];</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Một mảng rỗng, mỗi phần tử sẽ là một dòng hợp lệ để chèn vào bảng tin nhắn." Ngoặc tròn cần thiết để <code>[]</code> áp cho cả cụm.</p></div>
+
+<h2 id="importtype"><code>import type</code> và <code>verbatimModuleSyntax</code> <span class="cnt">76 import type, 28 type nội tuyến</span></h2>
+<p><code>tsconfig.base.json</code> bật <code>verbatimModuleSyntax</code>: import nào chỉ dùng làm kiểu thì bắt buộc đánh dấu <code>type</code>, để trình biên dịch biết xoá nó đi và không nạp module lúc chạy. Dạng đầy đủ: <code>import type { A } from</code>; dạng nội tuyến: <code>import { type A, b }</code> khi cùng một dòng có cả kiểu lẫn giá trị. Dòng <code>import type { ROLES }</code> ở mục <code>as const</code> bên trên hợp lệ vì <code>typeof ROLES</code> chỉ lấy kiểu của hằng.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>import type { User } from "./user.ts";       // chỉ kiểu
+import { makeUser, type Role } from "./u.ts"; // lẫn lộn</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>apps/web/src/lib/world-model.ts</code></div>
+<pre><code>import { type Avatar, DIRS, type ServerMessage } from "@xom/protocol";</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Lấy từ protocol: <code>Avatar</code> và <code>ServerMessage</code> chỉ làm kiểu (biến mất lúc chạy), còn <code>DIRS</code> là giá trị thật."</p></div>
+<div class="real"><div class="path"><code>packages/adapters/src/mailer.ts</code></div>
+<pre><code>import type { MagicLinkMail, Mailer } from "@xom/core/ports/mailer";</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Hai thứ này chỉ là hình dạng (interface), không có code chạy đi kèm."</p></div>
+
+<h2 id="readonly"><code>readonly</code> <span class="cnt">70</span></h2>
+<p>Đánh dấu "chỉ đọc": mảng <code>readonly T[]</code> không có <code>push</code>, thuộc tính <code>readonly</code> không gán lại được. Hằng số dùng chung nên là chỉ đọc để không ai vô tình sửa.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>const xs: readonly number[] = [1, 2];
+xs.push(3); // lỗi biên dịch</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/core/src/catalog/wearables.ts</code></div>
+<pre><code>export type Ramp = readonly [string, string, string, string];</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Một dải màu gồm đúng bốn chuỗi màu, không đổi được." (<code>[a, b, c, d]</code> là tuple: độ dài và kiểu từng vị trí cố định.)</p></div>
+<div class="real"><div class="path"><code>packages/core/src/catalog/items.ts</code></div>
+<pre><code>export const FURNITURE_ITEMS: readonly FurnitureItem[] = [</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Danh mục nội thất là một danh sách chỉ đọc."</p></div>
+
+<h2 id="satisfies"><code>satisfies</code> <span class="cnt">1 trong src, 1 trong test</span></h2>
+<p>Kiểm tra một giá trị khớp một kiểu <em>mà không đổi kiểu của giá trị đó</em>. Khác với <code>as</code> (ép kiểu, im lặng bỏ qua lỗi), <code>satisfies</code> vẫn báo lỗi nếu thiếu hoặc sai trường.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>const cfg = { port: 0, name: "x" } satisfies { port: number };
+// lỗi nếu thiếu port; cfg.name vẫn dùng được</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/services/src/sessions.ts</code></div>
+<pre><code>  return { ...(await issueAccessToken(deps, user.id)), user: toMe(user) } satisfies AuthResult;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Trả về object này, và trình biên dịch kiểm tra nó đúng hình dạng <code>AuthResult</code> mà không ép nó thành kiểu đó."</p></div>
+
+<h2 id="unknown"><code>unknown</code> và <code>as unknown as</code> <span class="cnt">25 unknown, 3 as unknown as</span></h2>
+<p><code>unknown</code> là "chưa biết, phải kiểm tra trước khi dùng" (an toàn hơn <code>any</code>, vốn tắt kiểm tra; Xóm không dùng <code>any</code>). Dữ liệu từ ngoài vào (JSON, body request) khai báo <code>unknown</code> rồi cho zod kiểm. <code>as unknown as X</code> là lối thoát hiếm: ép kiểu hai bước khi TypeScript không cho ép thẳng.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>function f(data: unknown) {
+  if (typeof data === "string") data.toUpperCase(); // đã thu hẹp
+}</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/core/src/ports/token-signer.ts</code></div>
+<pre><code>  verify(token: string): Promise&lt;Record&lt;string, unknown&gt; | null&gt;;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Xác minh token: trả về một object có khoá chuỗi và giá trị chưa rõ kiểu, hoặc <code>null</code> nếu token hỏng."</p></div>
+<div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code></div>
+<pre><code>      (window as unknown as { __xom?: unknown }).__xom = { model, client };</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Gắn tạm một thuộc tính <code>__xom</code> lên <code>window</code> để gỡ lỗi; phải ép hai bước vì <code>window</code> không có thuộc tính này."</p></div>
+
+<h2 id="nullish"><code>??</code>, <code>?.</code> và <code>!</code> <span class="cnt">117 ??, 61 ?.</span></h2>
+<p><code>a ?? b</code>: lấy <code>a</code>, nhưng nếu <code>a</code> là <code>null</code>/<code>undefined</code> thì lấy <code>b</code> (khác <code>||</code> ở chỗ <code>0</code> và <code>""</code> vẫn được giữ). <code>a?.b</code>: nếu <code>a</code> rỗng thì cả biểu thức là <code>undefined</code> thay vì ném lỗi. <code>x!</code>: "tôi bảo đảm <code>x</code> không rỗng", dập tắt cảnh báo; <code>tsconfig</code> bật <code>noUncheckedIndexedAccess</code> nên <code>arr[0]</code> luôn có thể là <code>undefined</code>, và test hay dùng <code>!</code> cho gọn (trong <code>src</code> thì kiểm tra thật).</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>const name = user?.profile?.name ?? "Khách";</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/core/src/rules/gathering.ts</code></div>
+<pre><code>    const end = v.leftAt ?? now;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Thời điểm kết thúc là lúc rời đi; nếu chưa rời thì tính đến bây giờ."</p></div>
+<div class="real"><div class="path"><code>apps/api/src/http.ts</code></div>
+<pre><code>    const bearer = auth?.startsWith("Bearer ") ? auth.slice(7) : null;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Nếu có header authorization và nó bắt đầu bằng <code>Bearer </code> thì cắt lấy token, không thì <code>null</code>."</p></div>
+<div class="real"><div class="path"><code>apps/api/test/api.test.ts</code></div>
+<pre><code>  const token = new URL(mailer.sent.at(-1)!.url).searchParams.get("token")!;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Lấy mail gửi cuối cùng (chắc chắn có trong test), đọc đường link, rút tham số <code>token</code> (chắc chắn có)."</p></div>
+
+<h2 id="implements"><code>implements</code> và port <span class="cnt">7</span></h2>
+<p>Lõi <code>packages/core</code> chỉ khai báo <em>interface</em> (port) cho việc cần bên ngoài, như gửi mail hay ký token. Class trong <code>packages/adapters</code> viết <code>implements</code> để trình biên dịch buộc nó có đủ phương thức đúng chữ ký.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>interface Clock { now(): number }
+class SystemClock implements Clock { now() { return Date.now(); } }</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>packages/adapters/src/mailer.ts</code></div>
+<pre><code>export class ConsoleMailer implements Mailer {</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>ConsoleMailer</code> cam kết làm đủ mọi việc mà port <code>Mailer</code> yêu cầu."</p></div>
+
+<h2 id="nest">NestJS: decorator và <code>@Inject</code> tường minh <span class="cnt">9 @Inject, 3 @Controller, 1 @Injectable</span></h2>
+<p>Decorator (<code>@Controller</code>, <code>@Get</code>...) là chú thích đặt trước class hoặc phương thức; NestJS đọc chúng để biết route nào, phụ thuộc nào. Thông thường Nest tự đoán phụ thuộc từ kiểu của tham số constructor (nhờ metadata do trình biên dịch phát ra). <strong>Bun không phát metadata đó</strong>, nên Xóm ghi rõ <code>@Inject(TOKEN)</code> ở từng tham số, với token là <code>Symbol</code> khai báo trong <code>tokens.ts</code> (nếu bỏ, Nest không biết tiêm gì). <code>experimentalDecorators</code> được bật trong <code>tsconfig.json</code>.</p>
+<h4>Ví dụ nhỏ</h4>
+<pre><code>const DB = Symbol("DB");
+@Injectable()
+class Repo { constructor(@Inject(DB) private db: Database) {} }</code></pre>
+<h4>Code thật</h4>
+<div class="real"><div class="path"><code>apps/api/src/tokens.ts</code></div>
+<pre><code>export const DEPS = Symbol("DEPS");</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<a href="symbols.html#DEPS"><code>DEPS</code></a> là một nhãn duy nhất, dùng làm chìa khoá để Nest đưa đúng bộ <a href="symbols.html#Deps"><code>Deps</code></a> vào chỗ cần."</p></div>
+<div class="real"><div class="path"><code>apps/api/src/me.controller.ts</code></div>
+<pre><code>@Controller()
+    @Inject(DEPS) private deps: Deps,
+    @Inject(Session) private session: Session,</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Đây là một controller. Khi dựng nó, hãy tiêm vào <code>deps</code> thứ đăng ký dưới nhãn <code>DEPS</code>, và vào <code>session</code> thứ đăng ký dưới class <a href="symbols.html#Session"><code>Session</code></a>; <code>private</code> biến tham số thành thuộc tính của class luôn."</p></div>
+
+<h2 id="subpath">Import <code>#src/*</code> và <code>@xom/*</code></h2>
+<p>Quy ước repo cấm <code>../</code>. Trong cùng package dùng <code>#src/...</code>, khai báo ở trường <code>imports</code> của <code>package.json</code> (<code>"#src/*": "./src/*"</code>); sang package khác dùng <code>@xom/...</code>; cùng thư mục dùng <code>./...</code>; luôn ghi đuôi <code>.ts</code> hoặc <code>.tsx</code>. <code>#src</code> xuất hiện ở cả code (apps/web, packages/core) lẫn test của từng package.</p>
+<div class="real"><div class="path"><code>packages/core/src/sim/space-sim.ts</code></div>
+<pre><code>import { can } from "#src/rules/permissions.ts";</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Từ gốc <code>src</code> của package này, vào thư mục <code>rules</code>, lấy hàm <code>can</code>."</p></div>
+
+<h2 id="absent">Có thể bạn tìm nhưng repo không dùng</h2>
+<p class="note">Đã tìm trong <code>src</code> của mọi app và package: không có <code>keyof</code>, kiểu có nhãn "brand", template literal type (<code>`${A}:${B}`</code> ở vị trí kiểu), hàm type guard (<code>x is T</code>), function overload, hay <code>any</code>. Nhãn <code>entity:verb</code> của message là chuỗi thường trong zod, không phải template type.</p>
+
+<h2 id="cheat">Bảng tóm tắt</h2>
+<div class="tw"><table>
+<tr><th>Cú pháp</th><th>Nghĩa</th></tr>
+<tr><td><code>type A = ...</code></td><td>Đặt tên cho một kiểu (biến mất lúc chạy)</td></tr>
+<tr><td><code>A | B</code></td><td>Union: là A hoặc B</td></tr>
+<tr><td><code>{ type: "x" } | { type: "y" }</code></td><td>Union phân biệt theo trường nhãn; <code>switch</code> trên nhãn sẽ thu hẹp kiểu</td></tr>
+<tr><td><code>typeof x</code> (ở chỗ kiểu)</td><td>Kiểu của giá trị <code>x</code></td></tr>
+<tr><td><code>as const</code></td><td>Giữ nguyên giá trị cụ thể, chỉ đọc</td></tr>
+<tr><td><code>(typeof ARR)[number]</code></td><td>Union các phần tử của mảng <code>as const</code></td></tr>
+<tr><td><code>X["f"]</code></td><td>Kiểu của trường <code>f</code> trong <code>X</code></td></tr>
+<tr><td><code>z.infer&lt;typeof S&gt;</code></td><td>Kiểu suy ra từ schema zod <code>S</code></td></tr>
+<tr><td><code>&lt;T&gt;</code></td><td>Tham số kiểu (generic)</td></tr>
+<tr><td><code>&lt;T extends U&gt;</code></td><td>Generic có ràng buộc: <code>T</code> phải thuộc <code>U</code></td></tr>
+<tr><td><code>Extract&lt;U, V&gt;</code> / <code>Exclude&lt;U, V&gt;</code></td><td>Giữ / bỏ các biến thể khớp <code>V</code> trong union</td></tr>
+<tr><td><code>Pick&lt;T,K&gt;</code> / <code>Omit&lt;T,K&gt;</code></td><td>Giữ / bỏ một số trường của <code>T</code></td></tr>
+<tr><td><code>Partial&lt;T&gt;</code></td><td>Mọi trường thành tuỳ chọn</td></tr>
+<tr><td><code>Record&lt;K, V&gt;</code></td><td>Object khoá <code>K</code>, giá trị <code>V</code></td></tr>
+<tr><td><code>ReturnType&lt;typeof f&gt;</code></td><td>Kiểu trả về của hàm</td></tr>
+<tr><td><code>Awaited&lt;P&gt;</code></td><td>Kiểu bên trong Promise</td></tr>
+<tr><td><code>NonNullable&lt;T&gt;</code></td><td>Bỏ <code>null</code> và <code>undefined</code></td></tr>
+<tr><td><code>typeof t.$inferSelect</code></td><td>Kiểu một dòng đọc từ bảng Drizzle <code>t</code></td></tr>
+<tr><td><code>readonly T[]</code></td><td>Mảng chỉ đọc</td></tr>
+<tr><td><code>v satisfies T</code></td><td>Kiểm tra <code>v</code> khớp <code>T</code> mà không đổi kiểu của <code>v</code></td></tr>
+<tr><td><code>unknown</code></td><td>Chưa biết kiểu, phải kiểm trước khi dùng</td></tr>
+<tr><td><code>a ?? b</code></td><td>Lấy <code>b</code> khi <code>a</code> là null hoặc undefined</td></tr>
+<tr><td><code>a?.b</code></td><td>An toàn khi <code>a</code> rỗng</td></tr>
+<tr><td><code>x!</code></td><td>Khẳng định không rỗng (chủ yếu trong test)</td></tr>
+<tr><td><code>import type { A }</code> / <code>import { type A }</code></td><td>Import chỉ để làm kiểu</td></tr>
+<tr><td><code>class C implements P</code></td><td>Class phải đủ phương thức của interface <code>P</code></td></tr>
+<tr><td><code>@Inject(TOKEN) private x: T</code></td><td>Nest tiêm thứ đăng ký dưới <code>TOKEN</code> vào <code>x</code></td></tr>
+<tr><td><code>#src/a/b.ts</code></td><td>Import từ gốc <code>src</code> của chính package</td></tr>
+</table></div>
+<p>Tiếp theo: <a href="luong.html">Đọc code theo luồng</a> (đi theo một tính năng từ đầu đến cuối) hoặc <a href="symbols.html">Bảng tra symbol</a> (tra từng tên được export).</p>
+</main>
+</div>
+</body>
+</html>
