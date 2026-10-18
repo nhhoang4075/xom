@@ -1,0 +1,25 @@
+{
+  "name": "@xom/world",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Realtime server (Bun.serve WebSocket). One SpaceSim per active space; validates with @xom/protocol, persists facts with @xom/db.",
+  "scripts": {
+    "dev": "bun --watch src/main.ts",
+    "start": "bun src/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xom/adapters": "workspace:*",
+    "@xom/core": "workspace:*",
+    "@xom/db": "workspace:*",
+    "@xom/protocol": "workspace:*",
+    "@xom/services": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "typescript": "7.0.2"
+  }
+}
