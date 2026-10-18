@@ -81,10 +81,12 @@ export class FakeIdentityProvider implements IdentityProvider {
   readonly profiles = new Map<string, IdentityProfile>();
   constructor(private callbackUrl = "http://localhost/auth/google/callback") {}
 
+  /** Không đi qua Google: trả thẳng URL callback với `code` là một email giả, như thể Google đã đồng ý. */
   authUrl(state: string): string {
     return `${this.callbackUrl}?code=${encodeURIComponent("dev@xom.local")}&state=${encodeURIComponent(state)}`;
   }
 
+  /** Đổi `code` thành hồ sơ: lấy hồ sơ đặt sẵn, nếu không có thì coi `code` là email (đã xác minh). */
   async exchange(code: string): Promise<IdentityProfile> {
     const known = this.profiles.get(code);
     if (known) return known;
