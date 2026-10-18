@@ -399,18 +399,18 @@ nguồn phát: worker. người nhận: world (gửi `notification:created`), no
 <pre><code>const NotificationCreatedEvent = defineBusEvent(</code></pre>
 <p><code>notification.created</code>: đã ghi một Notification. Nguồn phát: worker. Người nhận: world (gửi <code>notification:created</code>), Notifier (push/email).</p>
 </article>
-<article id="packages-protocol-src-bus-index-ts--BusEvent" class="sym" data-q="busevent union phân biệt theo `type` của mọi busevent trên stream `bus:activity`.
+<article id="BusEvent" class="sym" data-q="busevent union phân biệt theo `type` của mọi busevent trên stream `bus:activity`.
 envelope: `{ buseventid, type, v, t, spaceid | null, data }`. mã hoá json (không messagepack). spec/04 §13. packages/protocol/src/bus/index.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-bus-index-ts--BusEvent">BusEvent</a>
+<header><span class="k k-const">const</span><a class="name" href="#BusEvent">BusEvent</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/bus/index.ts:651" title="Mở trong Zed">packages/protocol/src/bus/index.ts:651</a></header>
 <pre><code>const BusEvent = named(</code></pre>
 <p>Union phân biệt theo <code>type</code> của mọi BusEvent trên stream <code>bus:activity</code>. Envelope: <code>{ busEventId, type, v, t, spaceId | null, data }</code>. Mã hoá JSON (không MessagePack). Spec/04 §13.</p>
 </article>
-<article id="packages-protocol-src-bus-index-ts--BusEvent" class="sym" data-q="busevent kiểu typescript của {@link busevent}. packages/protocol/src/bus/index.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-bus-index-ts--BusEvent">BusEvent</a>
+<article id="BusEvent--type" class="sym" data-q="busevent kiểu typescript của {@link busevent}. packages/protocol/src/bus/index.ts">
+<header><span class="k k-type">type</span><a class="name" href="#BusEvent--type">BusEvent</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/bus/index.ts:701" title="Mở trong Zed">packages/protocol/src/bus/index.ts:701</a></header>
 <pre><code>type BusEvent = z.infer&lt;typeof BusEvent&gt;;</code></pre>
-<p>Kiểu TypeScript của <code>BusEvent</code>.</p>
+<p>Kiểu TypeScript của <a href="#BusEvent"><code>BusEvent</code></a>.</p>
 </article>
 <article id="BusEventType" class="sym" data-q="buseventtype các giá trị `type` hợp lệ của busevent, ví dụ `&quot;focus.ended&quot;`. packages/protocol/src/bus/index.ts">
 <header><span class="k k-type">type</span><a class="name" href="#BusEventType">BusEventType</a>
@@ -505,17 +505,17 @@ dùng riêng, không dùng `z.globalregistry`, để `contracts/` chỉ chứa s
 <pre><code>function named&lt;T extends z.ZodType&gt;(id: string, schema: T, description?: string): T</code></pre>
 <p>Đăng ký một schema với tên công khai vào <a href="#contractRegistry"><code>contractRegistry</code></a> và trả lại chính schema đó. <a href="#id"><code>id</code></a> là tên component trong OpenAPI/AsyncAPI và tên file JSON Schema; <code>description</code> hiện trong tài liệu sinh ra.</p>
 </article>
-<article id="packages-protocol-src-common-ts--Id" class="sym" data-q="id uuidv7 dạng chuỗi, định danh mọi thực thể. trường tham chiếu đặt tên `&lt;entity&gt;id` (ví dụ `zoneid`). packages/protocol/src/common.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-common-ts--Id">Id</a>
+<article id="Id" class="sym" data-q="id uuidv7 dạng chuỗi, định danh mọi thực thể. trường tham chiếu đặt tên `&lt;entity&gt;id` (ví dụ `zoneid`). packages/protocol/src/common.ts">
+<header><span class="k k-const">const</span><a class="name" href="#Id">Id</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:45" title="Mở trong Zed">packages/protocol/src/common.ts:45</a></header>
 <pre><code>const Id = z.uuid({ version: &quot;v7&quot; });</code></pre>
 <p>UUIDv7 dạng chuỗi, định danh mọi thực thể. Trường tham chiếu đặt tên <code>&lt;entity&gt;Id</code> (ví dụ <code>zoneId</code>).</p>
 </article>
-<article id="packages-protocol-src-common-ts--Id" class="sym" data-q="id kiểu chuỗi uuidv7 của {@link id}. packages/protocol/src/common.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-common-ts--Id">Id</a>
+<article id="Id--type" class="sym" data-q="id kiểu chuỗi uuidv7 của {@link id}. packages/protocol/src/common.ts">
+<header><span class="k k-type">type</span><a class="name" href="#Id--type">Id</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:47" title="Mở trong Zed">packages/protocol/src/common.ts:47</a></header>
 <pre><code>type Id = z.infer&lt;typeof Id&gt;;</code></pre>
-<p>Kiểu chuỗi UUIDv7 của <code>Id</code>.</p>
+<p>Kiểu chuỗi UUIDv7 của <a href="#Id"><code>Id</code></a>.</p>
 </article>
 <article id="IsoDateTime" class="sym" data-q="isodatetime thời gian trong rest: iso 8601 utc, ví dụ `2026-10-17t08:30:00.000z`. packages/protocol/src/common.ts">
 <header><span class="k k-const">const</span><a class="name" href="#IsoDateTime">IsoDateTime</a>
@@ -703,44 +703,44 @@ dùng riêng, không dùng `z.globalregistry`, để `contracts/` chỉ chứa s
 <pre><code>const ErrorCode = named(&quot;ErrorCode&quot;, z.enum(ERROR_CODES), &quot;Mã lỗi chung cho REST và realtime.&quot;);</code></pre>
 <p>Mã lỗi chung cho REST (<code>error.code</code>) và realtime (<code>message:rejected.code</code>), xem <a href="#ERROR_CODES"><code>ERROR_CODES</code></a>.</p>
 </article>
-<article id="packages-protocol-src-common-ts--Look" class="sym" data-q="look diện mạo avatar: mỗi lớp (xem {@link look_layers}) là một khoá trong catalog wearables (`packages/core/src/catalog/wearables.ts`).
+<article id="Look" class="sym" data-q="look diện mạo avatar: mỗi lớp (xem {@link look_layers}) là một khoá trong catalog wearables (`packages/core/src/catalog/wearables.ts`).
 `accessory` là null khi không đeo gì. packages/protocol/src/common.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-common-ts--Look">Look</a>
+<header><span class="k k-const">const</span><a class="name" href="#Look">Look</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:133" title="Mở trong Zed">packages/protocol/src/common.ts:133</a></header>
 <pre><code>const Look = named(</code></pre>
 <p>Diện mạo avatar: mỗi lớp (xem <a href="#LOOK_LAYERS"><code>LOOK_LAYERS</code></a>) là một khoá trong catalog wearables (<code>packages/core/src/catalog/wearables.ts</code>). <code>accessory</code> là null khi không đeo gì.</p>
 </article>
-<article id="packages-protocol-src-common-ts--Look" class="sym" data-q="look kiểu của {@link look}. packages/protocol/src/common.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-common-ts--Look">Look</a>
+<article id="Look--type" class="sym" data-q="look kiểu của {@link look}. packages/protocol/src/common.ts">
+<header><span class="k k-type">type</span><a class="name" href="#Look--type">Look</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:148" title="Mở trong Zed">packages/protocol/src/common.ts:148</a></header>
 <pre><code>type Look = z.infer&lt;typeof Look&gt;;</code></pre>
-<p>Kiểu của <code>Look</code>.</p>
+<p>Kiểu của <a href="#Look"><code>Look</code></a>.</p>
 </article>
-<article id="packages-protocol-src-common-ts--Presence" class="sym" data-q="presence trạng thái hiện diện của một user: `state` kèm `activity` nếu có (ví dụ đang `focusing`).
+<article id="Presence" class="sym" data-q="presence trạng thái hiện diện của một user: `state` kèm `activity` nếu có (ví dụ đang `focusing`).
 dùng trong `space:snapshot`, `presence:changed` và rest. packages/protocol/src/common.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-common-ts--Presence">Presence</a>
+<header><span class="k k-const">const</span><a class="name" href="#Presence">Presence</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:154" title="Mở trong Zed">packages/protocol/src/common.ts:154</a></header>
 <pre><code>const Presence = named(</code></pre>
 <p>Trạng thái hiện diện của một user: <code>state</code> kèm <code>activity</code> nếu có (ví dụ đang <code>focusing</code>). Dùng trong <code>space:snapshot</code>, <code>presence:changed</code> và REST.</p>
 </article>
-<article id="packages-protocol-src-common-ts--Presence" class="sym" data-q="presence kiểu của {@link presence}. packages/protocol/src/common.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-common-ts--Presence">Presence</a>
+<article id="Presence--type" class="sym" data-q="presence kiểu của {@link presence}. packages/protocol/src/common.ts">
+<header><span class="k k-type">type</span><a class="name" href="#Presence--type">Presence</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:160" title="Mở trong Zed">packages/protocol/src/common.ts:160</a></header>
 <pre><code>type Presence = z.infer&lt;typeof Presence&gt;;</code></pre>
-<p>Kiểu của <code>Presence</code>.</p>
+<p>Kiểu của <a href="#Presence"><code>Presence</code></a>.</p>
 </article>
-<article id="packages-protocol-src-common-ts--ErrorBody" class="sym" data-q="errorbody hình dạng lỗi chung của mọi endpoint rest: `{ error: { code, message, details?, requestid?, retryafterms? } }`.
+<article id="ErrorBody" class="sym" data-q="errorbody hình dạng lỗi chung của mọi endpoint rest: `{ error: { code, message, details?, requestid?, retryafterms? } }`.
 `message` là câu tiếng việt cho người dùng; `details` là chi tiết máy đọc được (ví dụ lỗi zod theo trường). packages/protocol/src/common.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-common-ts--ErrorBody">ErrorBody</a>
+<header><span class="k k-const">const</span><a class="name" href="#ErrorBody">ErrorBody</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:168" title="Mở trong Zed">packages/protocol/src/common.ts:168</a></header>
 <pre><code>const ErrorBody = named(</code></pre>
 <p>Hình dạng lỗi chung của mọi endpoint REST: <code>{ error: { code, message, details?, requestId?, retryAfterMs? } }</code>. <code>message</code> là câu tiếng Việt cho người dùng; <code>details</code> là chi tiết máy đọc được (ví dụ lỗi zod theo trường).</p>
 </article>
-<article id="packages-protocol-src-common-ts--ErrorBody" class="sym" data-q="errorbody kiểu của {@link errorbody}. packages/protocol/src/common.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-common-ts--ErrorBody">ErrorBody</a>
+<article id="ErrorBody--type" class="sym" data-q="errorbody kiểu của {@link errorbody}. packages/protocol/src/common.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ErrorBody--type">ErrorBody</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:184" title="Mở trong Zed">packages/protocol/src/common.ts:184</a></header>
 <pre><code>type ErrorBody = z.infer&lt;typeof ErrorBody&gt;;</code></pre>
-<p>Kiểu của <code>ErrorBody</code>.</p>
+<p>Kiểu của <a href="#ErrorBody"><code>ErrorBody</code></a>.</p>
 </article>
 <article id="Cursor" class="sym" data-q="cursor cursor mờ (opaque) do server cấp cho phân trang; client chỉ gửi lại nguyên văn. packages/protocol/src/common.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Cursor">Cursor</a>
@@ -761,57 +761,57 @@ dùng trong `space:snapshot`, `presence:changed` và rest. packages/protocol/src
 <pre><code>function page&lt;T extends z.ZodType&gt;(item: T)</code></pre>
 <p>Dựng schema một trang kết quả phân trang theo cursor: <code>{ items, nextCursor }</code>. <code>nextCursor = null</code> nghĩa là hết dữ liệu.</p>
 </article>
-<article id="packages-protocol-src-common-ts--UserSummary" class="sym" data-q="usersummary thông tin rút gọn của một user để hiện tên và ảnh (`userid`, `handle`, `displayname`, `photokey`).
+<article id="UserSummary" class="sym" data-q="usersummary thông tin rút gọn của một user để hiện tên và ảnh (`userid`, `handle`, `displayname`, `photokey`).
 dùng ở cả realtime và rest. packages/protocol/src/common.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-common-ts--UserSummary">UserSummary</a>
+<header><span class="k k-const">const</span><a class="name" href="#UserSummary">UserSummary</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:208" title="Mở trong Zed">packages/protocol/src/common.ts:208</a></header>
 <pre><code>const UserSummary = named(</code></pre>
 <p>Thông tin rút gọn của một user để hiện tên và ảnh (<code>userId</code>, <code>handle</code>, <code>displayName</code>, <code>photoKey</code>). Dùng ở cả realtime và REST.</p>
 </article>
-<article id="packages-protocol-src-common-ts--UserSummary" class="sym" data-q="usersummary kiểu của {@link usersummary}. packages/protocol/src/common.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-common-ts--UserSummary">UserSummary</a>
+<article id="UserSummary--type" class="sym" data-q="usersummary kiểu của {@link usersummary}. packages/protocol/src/common.ts">
+<header><span class="k k-type">type</span><a class="name" href="#UserSummary--type">UserSummary</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:218" title="Mở trong Zed">packages/protocol/src/common.ts:218</a></header>
 <pre><code>type UserSummary = z.infer&lt;typeof UserSummary&gt;;</code></pre>
-<p>Kiểu của <code>UserSummary</code>.</p>
+<p>Kiểu của <a href="#UserSummary"><code>UserSummary</code></a>.</p>
 </article>
-<article id="packages-protocol-src-common-ts--ZoneRhythm" class="sym" data-q="zonerhythm nhịp chung đang chạy của một zone (zonerhythm): server giữ mốc `startedat`, ai muốn thì nhập (`participantids`).
+<article id="ZoneRhythm" class="sym" data-q="zonerhythm nhịp chung đang chạy của một zone (zonerhythm): server giữ mốc `startedat`, ai muốn thì nhập (`participantids`).
 client tự tính pha từ `startedat`; `phase`/`phaseendsat` chỉ để tiện hiển thị. gửi trong `rhythm:state`, `zone:entered.context`, `space:snapshot`. packages/protocol/src/common.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-common-ts--ZoneRhythm">ZoneRhythm</a>
+<header><span class="k k-const">const</span><a class="name" href="#ZoneRhythm">ZoneRhythm</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:224" title="Mở trong Zed">packages/protocol/src/common.ts:224</a></header>
 <pre><code>const ZoneRhythm = named(</code></pre>
 <p>Nhịp chung đang chạy của một zone (ZoneRhythm): server giữ mốc <code>startedAt</code>, ai muốn thì nhập (<code>participantIds</code>). Client tự tính pha từ <code>startedAt</code>; <code>phase</code>/<code>phaseEndsAt</code> chỉ để tiện hiển thị. Gửi trong <code>rhythm:state</code>, <code>zone:entered.context</code>, <code>space:snapshot</code>.</p>
 </article>
-<article id="packages-protocol-src-common-ts--ZoneRhythm" class="sym" data-q="zonerhythm kiểu của {@link zonerhythm}. packages/protocol/src/common.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-common-ts--ZoneRhythm">ZoneRhythm</a>
+<article id="ZoneRhythm--type" class="sym" data-q="zonerhythm kiểu của {@link zonerhythm}. packages/protocol/src/common.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ZoneRhythm--type">ZoneRhythm</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:237" title="Mở trong Zed">packages/protocol/src/common.ts:237</a></header>
 <pre><code>type ZoneRhythm = z.infer&lt;typeof ZoneRhythm&gt;;</code></pre>
-<p>Kiểu của <code>ZoneRhythm</code>.</p>
+<p>Kiểu của <a href="#ZoneRhythm"><code>ZoneRhythm</code></a>.</p>
 </article>
-<article id="packages-protocol-src-common-ts--ItemState" class="sym" data-q="itemstate trạng thái thay đổi được của một spaceitem có công dụng, phân biệt theo `function`.
+<article id="ItemState" class="sym" data-q="itemstate trạng thái thay đổi được của một spaceitem có công dụng, phân biệt theo `function`.
 client đổi radio/máy chiếu bằng `item:set_state`; world báo cho cả xóm bằng `item:state_changed`. `shelf` và `mascot` do server cập nhật. packages/protocol/src/common.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-common-ts--ItemState">ItemState</a>
+<header><span class="k k-const">const</span><a class="name" href="#ItemState">ItemState</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:243" title="Mở trong Zed">packages/protocol/src/common.ts:243</a></header>
 <pre><code>const ItemState = named(</code></pre>
 <p>Trạng thái thay đổi được của một SpaceItem có công dụng, phân biệt theo <code>function</code>. Client đổi radio/máy chiếu bằng <code>item:set_state</code>; world báo cho cả xóm bằng <code>item:state_changed</code>. <code>shelf</code> và <code>mascot</code> do server cập nhật.</p>
 </article>
-<article id="packages-protocol-src-common-ts--ItemState" class="sym" data-q="itemstate kiểu của {@link itemstate}. packages/protocol/src/common.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-common-ts--ItemState">ItemState</a>
+<article id="ItemState--type" class="sym" data-q="itemstate kiểu của {@link itemstate}. packages/protocol/src/common.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ItemState--type">ItemState</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:280" title="Mở trong Zed">packages/protocol/src/common.ts:280</a></header>
 <pre><code>type ItemState = z.infer&lt;typeof ItemState&gt;;</code></pre>
-<p>Kiểu của <code>ItemState</code>.</p>
+<p>Kiểu của <a href="#ItemState"><code>ItemState</code></a>.</p>
 </article>
-<article id="packages-protocol-src-common-ts--SpaceItem" class="sym" data-q="spaceitem một đồ vật đã đặt (hoặc đang cất trong kho xóm) trên bản đồ của một xóm (spaceitem).
+<article id="SpaceItem" class="sym" data-q="spaceitem một đồ vật đã đặt (hoặc đang cất trong kho xóm) trên bản đồ của một xóm (spaceitem).
 gồm cả đồ có sẵn từ template (`builtin: true`) và đồ mua. dùng chung cho realtime và rest. packages/protocol/src/common.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-common-ts--SpaceItem">SpaceItem</a>
+<header><span class="k k-const">const</span><a class="name" href="#SpaceItem">SpaceItem</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:286" title="Mở trong Zed">packages/protocol/src/common.ts:286</a></header>
 <pre><code>const SpaceItem = named(</code></pre>
 <p>Một đồ vật đã đặt (hoặc đang cất trong kho xóm) trên bản đồ của một xóm (SpaceItem). Gồm cả đồ có sẵn từ template (<code>builtin: true</code>) và đồ mua. Dùng chung cho realtime và REST.</p>
 </article>
-<article id="packages-protocol-src-common-ts--SpaceItem" class="sym" data-q="spaceitem kiểu của {@link spaceitem}. packages/protocol/src/common.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-common-ts--SpaceItem">SpaceItem</a>
+<article id="SpaceItem--type" class="sym" data-q="spaceitem kiểu của {@link spaceitem}. packages/protocol/src/common.ts">
+<header><span class="k k-type">type</span><a class="name" href="#SpaceItem--type">SpaceItem</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/common.ts:307" title="Mở trong Zed">packages/protocol/src/common.ts:307</a></header>
 <pre><code>type SpaceItem = z.infer&lt;typeof SpaceItem&gt;;</code></pre>
-<p>Kiểu của <code>SpaceItem</code>.</p>
+<p>Kiểu của <a href="#SpaceItem"><code>SpaceItem</code></a>.</p>
 </article>
 <article id="ZoneSettings" class="sym" data-q="zonesettings cài đặt riêng của một zone trong một xóm: tên hiển thị (`name`), `privacy`, `mode`, gắn với object tiled qua `mapkey`. packages/protocol/src/common.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZoneSettings">ZoneSettings</a>
@@ -1606,31 +1606,31 @@ gửi: world. nhận: người trong zone (bản rút gọn nằm trong `zonesta
 </section>
 <section class="file" data-file="packages/protocol/src/realtime/index.ts">
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/realtime/index.ts">realtime/index.ts</a></h3>
-<article id="packages-protocol-src-realtime-index-ts--ClientMessage" class="sym" data-q="clientmessage union phân biệt theo `type` của mọi message client gửi lên world (c→s).
+<article id="ClientMessage" class="sym" data-q="clientmessage union phân biệt theo `type` của mọi message client gửi lên world (c→s).
 world giải mã bằng `decodeclientmessage`; client mã hoá bằng `encodeclientmessage`. packages/protocol/src/realtime/index.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-realtime-index-ts--ClientMessage">ClientMessage</a>
+<header><span class="k k-const">const</span><a class="name" href="#ClientMessage">ClientMessage</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/realtime/index.ts:35" title="Mở trong Zed">packages/protocol/src/realtime/index.ts:35</a></header>
 <pre><code>const ClientMessage = named(</code></pre>
 <p>Union phân biệt theo <code>type</code> của mọi message client gửi lên world (C→S). World giải mã bằng <a href="#decodeClientMessage"><code>decodeClientMessage</code></a>; client mã hoá bằng <a href="#encodeClientMessage"><code>encodeClientMessage</code></a>.</p>
 </article>
-<article id="packages-protocol-src-realtime-index-ts--ClientMessage" class="sym" data-q="clientmessage kiểu typescript của {@link clientmessage}. packages/protocol/src/realtime/index.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-realtime-index-ts--ClientMessage">ClientMessage</a>
+<article id="ClientMessage--type" class="sym" data-q="clientmessage kiểu typescript của {@link clientmessage}. packages/protocol/src/realtime/index.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ClientMessage--type">ClientMessage</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/realtime/index.ts:65" title="Mở trong Zed">packages/protocol/src/realtime/index.ts:65</a></header>
 <pre><code>type ClientMessage = z.infer&lt;typeof ClientMessage&gt;;</code></pre>
-<p>Kiểu TypeScript của <code>ClientMessage</code>.</p>
+<p>Kiểu TypeScript của <a href="#ClientMessage"><code>ClientMessage</code></a>.</p>
 </article>
-<article id="packages-protocol-src-realtime-index-ts--ServerMessage" class="sym" data-q="servermessage union phân biệt theo `type` của mọi message world gửi xuống client (s→c).
+<article id="ServerMessage" class="sym" data-q="servermessage union phân biệt theo `type` của mọi message world gửi xuống client (s→c).
 client giải mã bằng `decodeservermessage`; world mã hoá bằng `encodeservermessage`. packages/protocol/src/realtime/index.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-realtime-index-ts--ServerMessage">ServerMessage</a>
+<header><span class="k k-const">const</span><a class="name" href="#ServerMessage">ServerMessage</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/realtime/index.ts:71" title="Mở trong Zed">packages/protocol/src/realtime/index.ts:71</a></header>
 <pre><code>const ServerMessage = named(</code></pre>
 <p>Union phân biệt theo <code>type</code> của mọi message world gửi xuống client (S→C). Client giải mã bằng <a href="#decodeServerMessage"><code>decodeServerMessage</code></a>; world mã hoá bằng <a href="#encodeServerMessage"><code>encodeServerMessage</code></a>.</p>
 </article>
-<article id="packages-protocol-src-realtime-index-ts--ServerMessage" class="sym" data-q="servermessage kiểu typescript của {@link servermessage}. packages/protocol/src/realtime/index.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-realtime-index-ts--ServerMessage">ServerMessage</a>
+<article id="ServerMessage--type" class="sym" data-q="servermessage kiểu typescript của {@link servermessage}. packages/protocol/src/realtime/index.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ServerMessage--type">ServerMessage</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/realtime/index.ts:120" title="Mở trong Zed">packages/protocol/src/realtime/index.ts:120</a></header>
 <pre><code>type ServerMessage = z.infer&lt;typeof ServerMessage&gt;;</code></pre>
-<p>Kiểu TypeScript của <code>ServerMessage</code>.</p>
+<p>Kiểu TypeScript của <a href="#ServerMessage"><code>ServerMessage</code></a>.</p>
 </article>
 <article id="ClientMessageType" class="sym" data-q="clientmessagetype các giá trị `type` hợp lệ của message client, ví dụ `&quot;avatar:move&quot;`. packages/protocol/src/realtime/index.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ClientMessageType">ClientMessageType</a>
@@ -1796,17 +1796,17 @@ gửi: world, khi nhận busevent `notification.created` từ worker. nhận: us
 <pre><code>const ShortId = z.int().min(0).max(65_535);</code></pre>
 <p>Số ngắn (0–65535) world gán cho mỗi avatar khi vào xóm, dùng trong <code>avatars:delta</code> thay cho UUID cho gọn. Chỉ được tái dùng sau khi avatar rời.</p>
 </article>
-<article id="packages-protocol-src-realtime-world-ts--Avatar" class="sym" data-q="avatar avatar của một user trong xóm (nhân vật trên bản đồ): vị trí pixel, hướng, diện mạo, presence và zone hiện tại. có trong `space:snapshot` và `avatar:joined`. packages/protocol/src/realtime/world.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-realtime-world-ts--Avatar">Avatar</a>
+<article id="Avatar" class="sym" data-q="avatar avatar của một user trong xóm (nhân vật trên bản đồ): vị trí pixel, hướng, diện mạo, presence và zone hiện tại. có trong `space:snapshot` và `avatar:joined`. packages/protocol/src/realtime/world.ts">
+<header><span class="k k-const">const</span><a class="name" href="#Avatar">Avatar</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/realtime/world.ts:31" title="Mở trong Zed">packages/protocol/src/realtime/world.ts:31</a></header>
 <pre><code>const Avatar = named(</code></pre>
 <p>Avatar của một user trong xóm (nhân vật trên bản đồ): vị trí pixel, hướng, diện mạo, presence và zone hiện tại. Có trong <code>space:snapshot</code> và <code>avatar:joined</code>.</p>
 </article>
-<article id="packages-protocol-src-realtime-world-ts--Avatar" class="sym" data-q="avatar kiểu của {@link avatar}. packages/protocol/src/realtime/world.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-realtime-world-ts--Avatar">Avatar</a>
+<article id="Avatar--type" class="sym" data-q="avatar kiểu của {@link avatar}. packages/protocol/src/realtime/world.ts">
+<header><span class="k k-type">type</span><a class="name" href="#Avatar--type">Avatar</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/realtime/world.ts:49" title="Mở trong Zed">packages/protocol/src/realtime/world.ts:49</a></header>
 <pre><code>type Avatar = z.infer&lt;typeof Avatar&gt;;</code></pre>
-<p>Kiểu của <code>Avatar</code>.</p>
+<p>Kiểu của <a href="#Avatar"><code>Avatar</code></a>.</p>
 </article>
 <article id="ZoneState" class="sym" data-q="zonestate trạng thái hiện tại của một zone: cài đặt (`privacy`, `mode`), khoá phòng (`locked`, `lockedby`), nhịp chung và sự kiện đang diễn ra. có trong `space:snapshot`. packages/protocol/src/realtime/world.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZoneState">ZoneState</a>
@@ -2744,7 +2744,7 @@ trả về từ `get/patch /me/settings`. cài đặt riêng từng thiết bị
 <header><span class="k k-const">const</span><a class="name" href="#UserSettings">UserSettings</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:208" title="Mở trong Zed">packages/protocol/src/rest/users.ts:208</a></header>
 <pre><code>const UserSettings = named(</code></pre>
-<p>Cài đặt tài khoản lưu ở server (theme, ngôn ngữ, thông báo, riêng tư, tập trung, hiển thị). Trả về từ <code>GET/PATCH /me/settings</code>. Cài đặt riêng từng thiết bị không nằm ở đây mà ở <code>DeviceSettings</code>.</p>
+<p>Cài đặt tài khoản lưu ở server (theme, ngôn ngữ, thông báo, riêng tư, tập trung, hiển thị). Trả về từ <code>GET/PATCH /me/settings</code>. Cài đặt riêng từng thiết bị không nằm ở đây mà ở <a href="#DeviceSettings"><code>DeviceSettings</code></a>.</p>
 </article>
 <article id="UpdateUserSettingsRequest" class="sym" data-q="updateusersettingsrequest body của `patch /me/settings`: các phần cài đặt cần đổi, mọi trường đều tuỳ chọn. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UpdateUserSettingsRequest">UpdateUserSettingsRequest</a>
@@ -2769,27 +2769,27 @@ lưu ở cột `space_members.settings`. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEVICE_SETTINGS_STORAGE_KEY">DEVICE_SETTINGS_STORAGE_KEY</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:287" title="Mở trong Zed">packages/protocol/src/rest/users.ts:287</a></header>
 <pre><code>const DEVICE_SETTINGS_STORAGE_KEY = &quot;xom:device-settings&quot;;</code></pre>
-<p>Hằng số: khoá localStorage chứa <code>DeviceSettings</code>.</p>
+<p>Hằng số: khoá localStorage chứa <a href="#DeviceSettings"><code>DeviceSettings</code></a>.</p>
 </article>
-<article id="packages-protocol-src-rest-users-ts--DeviceSettings" class="sym" data-q="devicesettings cài đặt riêng của thiết bị: camera, mic, loa, chất lượng video, âm lượng, mức zoom, trạng thái thanh bên.
+<article id="DeviceSettings" class="sym" data-q="devicesettings cài đặt riêng của thiết bị: camera, mic, loa, chất lượng video, âm lượng, mức zoom, trạng thái thanh bên.
 chỉ lưu ở localstorage (khoá {@link device_settings_storage_key}), không có api.
 apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)`. packages/protocol/src/rest/users.ts">
-<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-rest-users-ts--DeviceSettings">DeviceSettings</a>
+<header><span class="k k-const">const</span><a class="name" href="#DeviceSettings">DeviceSettings</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:293" title="Mở trong Zed">packages/protocol/src/rest/users.ts:293</a></header>
 <pre><code>const DeviceSettings = named(</code></pre>
 <p>Cài đặt riêng của thiết bị: camera, mic, loa, chất lượng video, âm lượng, mức zoom, trạng thái thanh bên. Chỉ lưu ở localStorage (khoá <a href="#DEVICE_SETTINGS_STORAGE_KEY"><code>DEVICE_SETTINGS_STORAGE_KEY</code></a>), không có API. apps/web đọc bằng <code>DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse(...)</code>.</p>
 </article>
-<article id="packages-protocol-src-rest-users-ts--DeviceSettings" class="sym" data-q="devicesettings kiểu của {@link devicesettings}. packages/protocol/src/rest/users.ts">
-<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-rest-users-ts--DeviceSettings">DeviceSettings</a>
+<article id="DeviceSettings--type" class="sym" data-q="devicesettings kiểu của {@link devicesettings}. packages/protocol/src/rest/users.ts">
+<header><span class="k k-type">type</span><a class="name" href="#DeviceSettings--type">DeviceSettings</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:313" title="Mở trong Zed">packages/protocol/src/rest/users.ts:313</a></header>
 <pre><code>type DeviceSettings = z.infer&lt;typeof DeviceSettings&gt;;</code></pre>
-<p>Kiểu của <code>DeviceSettings</code>.</p>
+<p>Kiểu của <a href="#DeviceSettings"><code>DeviceSettings</code></a>.</p>
 </article>
 <article id="DEFAULT_DEVICE_SETTINGS" class="sym" data-q="default_device_settings hằng số: giá trị mặc định của {@link devicesettings} khi chưa lưu hoặc dữ liệu hỏng. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_DEVICE_SETTINGS">DEFAULT_DEVICE_SETTINGS</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:315" title="Mở trong Zed">packages/protocol/src/rest/users.ts:315</a></header>
 <pre><code>const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {</code></pre>
-<p>Hằng số: giá trị mặc định của <code>DeviceSettings</code> khi chưa lưu hoặc dữ liệu hỏng.</p>
+<p>Hằng số: giá trị mặc định của <a href="#DeviceSettings"><code>DeviceSettings</code></a> khi chưa lưu hoặc dữ liệu hỏng.</p>
 </article>
 <article id="FollowRequest" class="sym" data-q="followrequest body của `post /follows`: theo dõi một user hoặc một xóm (`targetkind` + `targetid`). packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FollowRequest">FollowRequest</a>
@@ -2961,7 +2961,7 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 <header><span class="k k-const">const</span><a class="name" href="#OPTIONAL_LAYERS">OPTIONAL_LAYERS</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/core/src/catalog/wearables.ts:238" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:238</a></header>
 <pre><code>const OPTIONAL_LAYERS: readonly LookLayer[] = [&quot;hair&quot;, &quot;bottom&quot;, &quot;shoes&quot;, &quot;accessory&quot;];</code></pre>
-<p>Lớp có thể để trống trong <code>Look</code>. <code>bottom</code> chỉ được trống khi <code>top</code> là <code>fullBody</code>.</p>
+<p>Lớp có thể để trống trong <a href="#Look"><code>Look</code></a>. <code>bottom</code> chỉ được trống khi <code>top</code> là <code>fullBody</code>.</p>
 </article>
 <article id="DEFAULT_LOOK" class="sym" data-q="default_look look mặc định (spec/13-avatar.md §6). hình dạng chính thức do packages/protocol chốt. packages/core/src/catalog/wearables.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_LOOK">DEFAULT_LOOK</a>
