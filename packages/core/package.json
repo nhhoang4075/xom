@@ -1,0 +1,22 @@
+{
+  "name": "@xom/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Luật thuần của Xóm: không dependency runtime, không I/O.",
+  "exports": {
+    "./rules": "./src/rules/index.ts",
+    "./rules/*": "./src/rules/*.ts",
+    "./catalog/items": "./src/catalog/items.ts",
+    "./catalog/wearables": "./src/catalog/wearables.ts",
+    "./ports/*": "./src/ports/*.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "typescript": "7.0.2"
+  }
+}

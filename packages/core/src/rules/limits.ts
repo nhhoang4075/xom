@@ -1,0 +1,70 @@
+/**
+ * Giới hạn và hằng số vận hành (chat, file, presence, lịch). Nguồn: spec/02-domain.md §4.
+ */
+
+export const SECOND_MS = 1_000;
+const MIN = 60 * SECOND_MS;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+const MB = 1024 ** 2;
+const GB = 1024 ** 3;
+
+/** Presence chuyển `away` khi không có thao tác 10 phút; chỉ để hiển thị, không ảnh hưởng thưởng. */
+export const PRESENCE_AWAY_AFTER_MS = 10 * MIN;
+
+export const CHAT = {
+  /** Số ký tự tối đa mỗi tin (đề xuất). */
+  maxLength: 2_000,
+  /** Chống spam (đề xuất): tối đa 5 tin / 5 giây và 30 tin / phút mỗi user. */
+  burst: { count: 5, windowMs: 5 * SECOND_MS },
+  sustained: { count: 30, windowMs: MIN },
+  /** Vào zone thấy 50 tin gần nhất trong 24 giờ (đã chốt). */
+  zoneHistory: { count: 50, windowMs: DAY },
+  /** Bong bóng trên đầu avatar 4 giây (đã chốt). */
+  bubbleMs: 4 * SECOND_MS,
+  /** Người gửi sửa/xoá tin của mình trong 15 phút (đề xuất); xoá thì luôn được. */
+  editWindowMs: 15 * MIN,
+} as const;
+
+export function chatAllowed(sentAtHistory: readonly number[], now: number): boolean {
+  const inBurst = sentAtHistory.filter((t) => now - t < CHAT.burst.windowMs).length;
+  const inMinute = sentAtHistory.filter((t) => now - t < CHAT.sustained.windowMs).length;
+  return inBurst < CHAT.burst.count && inMinute < CHAT.sustained.count;
+}
+
+export const FILES = {
+  maxFileBytes: 25 * MB,
+  /** 1 GB/space; cấp xóm ≥ 3: 3 GB (SPACE_LEVELS.storageBytes). */
+  spaceQuotaBytes: 1 * GB,
+  presignedPutTtlMs: 5 * MIN,
+  /** URL tải xuống ký ngắn hạn (đề xuất). */
+  presignedGetTtlMs: 5 * MIN,
+  softDeleteRetentionMs: 30 * DAY,
+  /** Đủ 3 báo cáo từ 3 người khác nhau thì tự ẩn chờ Owner/Admin xem (đề xuất). */
+  autoHideReports: 3,
+  allowedExtensions: ["pdf", "png", "jpg", "jpeg", "gif", "webp", "docx", "pptx", "xlsx", "txt", "md", "zip"],
+  /** Mở trực tiếp trên trình duyệt; còn lại `Content-Disposition: attachment`. */
+  inlineExtensions: ["pdf", "png", "jpg", "jpeg", "gif", "webp"],
+  /** Thư mục mặc định cho file gửi trong chat. */
+  chatFolder: "Từ chat",
+} as const;
+
+export const MEETUP = {
+  reminderBeforeMs: 10 * MIN,
+  minDurationMs: 5 * MIN,
+  maxDurationMs: 12 * HOUR,
+  /** Đến đúng giờ: vào zone tổ chức trong [bắt đầu − 10 phút, bắt đầu + 5 phút] (đề xuất). */
+  onTimeEarlyMs: 10 * MIN,
+  onTimeLateMs: 5 * MIN,
+  /** Có mặt: ở trong zone tổ chức ≥ min(10 phút, 50% thời lượng) trong giờ sự kiện (đề xuất). */
+  attendanceMinMs: 10 * MIN,
+  attendanceMinRatio: 0.5,
+  /** Lặp lại: sinh tối đa 52 lần, không quá 1 năm (đề xuất). */
+  maxOccurrences: 52,
+} as const;
+
+/** Lời mời mặc định hết hạn sau 7 ngày, tối đa 100 lượt dùng (đề xuất). */
+export const INVITE = { defaultTtlMs: 7 * DAY, maxUses: 100 } as const;
+
+/** Xoá tài khoản: 14 ngày chờ (đăng nhập lại là huỷ), sau đó xoá cứng (đề xuất). */
+export const ACCOUNT_DELETION_GRACE_MS = 14 * DAY;
