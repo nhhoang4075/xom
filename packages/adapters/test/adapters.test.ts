@@ -139,13 +139,9 @@ describe("identity", () => {
       MAILER: "console",
       IDENTITY: "fake",
       SESSION_SECRET: "x".repeat(32),
-      CONNECTION_TOKEN_SECRET: "y".repeat(32),
     };
     expect(createAdapters(ok).mailer).toBeInstanceOf(ConsoleMailer);
     expect(() => createAdapters({ ...ok, SESSION_SECRET: undefined })).toThrow("SESSION_SECRET");
-    expect(() => createAdapters({ ...ok, CONNECTION_TOKEN_SECRET: undefined })).toThrow(
-      "CONNECTION_TOKEN_SECRET",
-    );
     const prod = {
       APP_ENV: "production",
       MAILER: "resend",
@@ -156,7 +152,6 @@ describe("identity", () => {
       GOOGLE_CLIENT_SECRET: "b",
       GOOGLE_REDIRECT_URI: "http://x/cb",
       SESSION_SECRET: "x".repeat(32),
-      CONNECTION_TOKEN_SECRET: "y".repeat(32),
     };
     expect(createAdapters(prod).appEnv).toBe("production");
     expect(() => createAdapters({ ...prod, SESSION_SECRET: "short-secret-0123456" })).toThrow("at least 32");

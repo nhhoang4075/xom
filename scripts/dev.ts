@@ -16,7 +16,6 @@ const env: Record<string, string> = {
   MAILER: "console",
   DATABASE_URL: "postgresql://localhost:5432/xom_dev",
   SESSION_SECRET: "dev-session-secret-0123456789abcdef",
-  CONNECTION_TOKEN_SECRET: "dev-connection-secret-0123456789abcdef",
   API_PORT: apiPort,
   WORLD_PORT: worldPort,
   WEB_PORT: webPort,
