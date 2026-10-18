@@ -1,9 +1,11 @@
 "use client";
 
+import { deepMerge } from "@xom/protocol";
 import Link from "next/link";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useAuth, useRequireMe } from "#src/components/auth.tsx";
 import { ApiError, api, type UpdateUserSettingsDto, type UserSettingsDto } from "#src/lib/api.ts";
+import { useOptimisticResource } from "#src/lib/optimistic.ts";
 
 const ALL_TIME_ZONES: string[] = (() => {
   try {
@@ -29,27 +31,6 @@ const ALL_TIME_ZONES: string[] = (() => {
   }
 })();
 
-function applyPatch<T extends Record<string, unknown>>(base: T, patch: Record<string, unknown>): T {
-  const out = { ...base } as Record<string, unknown>;
-  for (const [k, v] of Object.entries(patch)) {
-    if (v !== undefined) {
-      if (
-        v !== null &&
-        typeof v === "object" &&
-        !Array.isArray(v) &&
-        typeof out[k] === "object" &&
-        out[k] !== null &&
-        !Array.isArray(out[k])
-      ) {
-        out[k] = applyPatch(out[k] as Record<string, unknown>, v as Record<string, unknown>);
-      } else {
-        out[k] = v;
-      }
-    }
-  }
-  return out as T;
-}
-
 export default function SettingsPage() {
   const me = useRequireMe();
   const { toast, setMe } = useAuth();
@@ -67,11 +48,33 @@ export default function SettingsPage() {
   const [profileError, setProfileError] = useState<string | null>(null);
 
   // Settings state
-  const [settings, setSettings] = useState<UserSettingsDto | null>(null);
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [settingsError, setSettingsError] = useState<string | null>(null);
 
-  const saveQueueRef = useRef(Promise.resolve());
+  // Shared optimistic resource hook (§6.3)
+  const {
+    value: settings,
+    update: saveSettingChange,
+    reset: resetSettings,
+  } = useOptimisticResource<UserSettingsDto | null, UpdateUserSettingsDto>({
+    value: null,
+    apply: (base, patch) => (base ? deepMerge(base, patch as Record<string, unknown>) : base),
+    save: (patch) => api.updateSettings(patch),
+    reload: () => api.settings(),
+    onSaved: () => {
+      toast("Đã lưu");
+    },
+    onError: (_err, _patch, retry) => {
+      toast(
+        <span>
+          Chưa lưu được. Đã trả lại như cũ.{" "}
+          <button type="button" onClick={retry}>
+            Thử lại
+          </button>
+        </span>,
+      );
+    },
+  });
 
   // Initialize profile form when user info is available
   useEffect(() => {
@@ -86,14 +89,14 @@ export default function SettingsPage() {
     api
       .settings()
       .then((s) => {
-        setSettings(s);
+        resetSettings(s);
         setLoadingSettings(false);
       })
       .catch((err) => {
         setSettingsError(err instanceof Error ? err.message : "Không tải được cài đặt.");
         setLoadingSettings(false);
       });
-  }, []);
+  }, [resetSettings]);
 
   // Save profile info (PATCH /me)
   async function handleProfileSubmit(e: FormEvent) {
@@ -118,24 +121,6 @@ export default function SettingsPage() {
     } finally {
       setProfileSaving(false);
     }
-  }
-
-  // Auto-save setting changes sequentially without revision conflicts
-  function saveSettingChange(patch: UpdateUserSettingsDto) {
-    if (!settings) return;
-    setSettings((prev) => (prev ? applyPatch(prev, patch as Record<string, unknown>) : null));
-
-    saveQueueRef.current = saveQueueRef.current.then(async () => {
-      try {
-        const updated = await api.updateSettings(patch);
-        setSettings(updated);
-        toast("Đã lưu");
-      } catch (err) {
-        toast(err instanceof Error ? err.message : "Lỗi khi lưu cài đặt.");
-        const fresh = await api.settings().catch(() => null);
-        if (fresh) setSettings(fresh);
-      }
-    });
   }
 
   const timeZoneOptions =
