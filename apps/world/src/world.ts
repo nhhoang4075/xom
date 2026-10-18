@@ -20,7 +20,7 @@ import {
   type Logger,
   loadZoneHistory,
 } from "./persistence.ts";
-import { checkDm, loadMemberProfile, loadSpaceMap } from "./profile.ts";
+import { checkDm, currentMembers, loadMemberProfile, loadSpaceMap } from "./profile.ts";
 import { ConnectionLimiter } from "./rate-limit.ts";
 
 // ---------- constants (spec/04) ----------
@@ -34,6 +34,8 @@ export const IDLE_TIMEOUT_MS = 45_000;
 /** An empty runtime is dropped this long after its last avatar is gone (the 30 s grace is inside SpaceSim). */
 export const SPACE_DISPOSE_GRACE_MS = 60_000;
 export const FLUSH_INTERVAL_MS = 500;
+/** How often connected members are re-checked against space_members / space_bans (until BusEvents exist). */
+export const MEMBERSHIP_RECHECK_MS = 30_000;
 const FLUSH_EARLY_THRESHOLD = 200;
 const MAX_TOKEN_LENGTH = 256;
 
@@ -86,7 +88,7 @@ class Conn {
   constructor(
     readonly userId: string,
     readonly spaceId: string,
-    readonly role: import("@xom/core/rules").Role,
+    public role: import("@xom/core/rules").Role,
     readonly openedAt: number,
   ) {
     this.lastSeen = openedAt;
@@ -121,6 +123,8 @@ export interface World {
   readonly port: number;
   tickOnce(now?: number): void;
   flush(): Promise<void>;
+  /** Exposed for tests; runs every MEMBERSHIP_RECHECK_MS from the tick. */
+  recheckMembership(): Promise<void>;
   shutdown(): Promise<void>;
   stats(): { spaces: number; connections: number; pendingFacts: number };
 }
@@ -145,6 +149,8 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
   const allConns = new Set<Conn>();
   let shuttingDown = false;
   let lastHousekeeping = 0;
+  let lastMembershipCheck = 0;
+  let membershipCheckRunning = false;
 
   const closed = await closeStaleZoneVisits(db);
   if (closed > 0) log.warn(`closed ${closed} stale zone_visits left open by a previous run`);
@@ -451,6 +457,42 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     emit(rt, rt.sim.disconnect(conn.userId, t), t);
   };
 
+  // ----- membership -----
+
+  /**
+   * Removed or banned members are disconnected, role changes reach SpaceSim (which also moves people out of
+   * zones they may no longer be in). Runs off the tick; the tick never awaits it.
+   */
+  const recheckMembership = async () => {
+    if (membershipCheckRunning) return;
+    membershipCheckRunning = true;
+    try {
+      for (const rt of [...ready.values()]) {
+        const userIds = [...rt.conns.keys()];
+        const roles = await currentMembers(db, rt.spaceId, userIds);
+        for (const userId of userIds) {
+          const conn = rt.conns.get(userId);
+          if (!conn || isDead(conn)) continue;
+          const role = roles.get(userId);
+          const t = now();
+          if (!role) {
+            conn.leftExplicitly = true;
+            emit(rt, rt.sim.leave(userId, t), t);
+            rt.conns.delete(userId);
+            closeConn(conn, "removed", false);
+          } else if (role !== conn.role) {
+            conn.role = role;
+            emit(rt, rt.sim.setRole(userId, role, t), t);
+          }
+        }
+      }
+    } catch (err) {
+      log.error("membership recheck failed", err);
+    } finally {
+      membershipCheckRunning = false;
+    }
+  };
+
   // ----- tick -----
 
   const tickOnce = (at: number = now()) => {
@@ -479,6 +521,10 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
         }
       }
       dedup.sweep(at);
+    }
+    if (at - lastMembershipCheck >= MEMBERSHIP_RECHECK_MS) {
+      lastMembershipCheck = at;
+      void recheckMembership();
     }
     if (writer.pending >= FLUSH_EARLY_THRESHOLD) void writer.flush();
   };
@@ -579,6 +625,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     },
     tickOnce,
     flush: () => writer.flush(),
+    recheckMembership,
     shutdown,
     stats: () => ({ spaces: ready.size, connections: allConns.size, pendingFacts: writer.pending }),
   };

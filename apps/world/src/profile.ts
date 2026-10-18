@@ -4,10 +4,10 @@ import type { Role } from "@xom/core/rules";
 import { type JoinParams, type MapData, TEST_MAP_DATA } from "@xom/core/sim";
 import { type Db, schema } from "@xom/db";
 import { Look } from "@xom/protocol";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-const { users, zones, zoneAccess, spaceMembers, userSettings, follows } = schema;
+const { users, zones, zoneAccess, spaceMembers, spaceBans, userSettings, follows } = schema;
 
 const defaultLook: Look = {
   body: DEFAULT_LOOK.body.itemKey,
@@ -82,6 +82,30 @@ export async function loadMemberProfile(
     zoneAccess: access.map((a) => a.zoneId),
     // TODO: saved position. No table stores it yet (spec/06), so every join spawns.
   };
+}
+
+/**
+ * Current role of each of `userIds` that is still a member of the space and not banned. Anyone missing from the
+ * result was removed or banned since they connected. Stand-in for the `member.*` BusEvents until Redis exists.
+ */
+export async function currentMembers(
+  db: Db,
+  spaceId: string,
+  userIds: readonly string[],
+): Promise<Map<string, Role>> {
+  if (userIds.length === 0) return new Map();
+  const [members, bans] = await Promise.all([
+    db
+      .select({ userId: spaceMembers.userId, role: spaceMembers.role })
+      .from(spaceMembers)
+      .where(and(eq(spaceMembers.spaceId, spaceId), inArray(spaceMembers.userId, [...userIds]))),
+    db
+      .select({ userId: spaceBans.userId })
+      .from(spaceBans)
+      .where(and(eq(spaceBans.spaceId, spaceId), inArray(spaceBans.userId, [...userIds]))),
+  ]);
+  const banned = new Set(bans.map((b) => b.userId));
+  return new Map(members.filter((m) => !banned.has(m.userId)).map((m) => [m.userId, m.role as Role]));
 }
 
 export type DmVerdict = "ok" | "forbidden" | "not_found";
