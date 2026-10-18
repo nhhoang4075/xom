@@ -1,6 +1,7 @@
 /**
  * Real Postgres tests. Owns the database `xom_contract_test` (dropped and recreated each run).
  * TEST_DATABASE_ADMIN_URL (default postgres://localhost:5432/postgres) must be able to CREATE DATABASE.
+ * TEST_DB_NAME (default xom_contract_test): use a different name per worktree when tests run in parallel.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
@@ -18,7 +19,7 @@ import {
 import * as s from "../src/schema/index.ts";
 import { furnitureToRow, loadCatalogRows, seedItems, wearableToRow } from "../src/seed/items.ts";
 
-const DB_NAME = "xom_contract_test";
+const DB_NAME = process.env.TEST_DB_NAME ?? "xom_contract_test";
 const ADMIN_URL = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
 const URL = ADMIN_URL.replace(/\/[^/]*$/, `/${DB_NAME}`);
 
