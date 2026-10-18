@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import { useAuth } from "#src/components/auth.tsx";
 import { ApiError, api } from "#src/lib/api.ts";
 import { safeNext } from "#src/lib/paths.ts";
@@ -36,8 +36,12 @@ export default function LoginPage() {
     return () => clearTimeout(t);
   }, [wait]);
 
-  async function submit(e: FormEvent) {
+  function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    void sendLink();
+  }
+
+  async function sendLink() {
     setBusy(true);
     setError(null);
     try {
@@ -68,7 +72,7 @@ export default function LoginPage() {
             <p>
               Mở email để đăng nhập. Chúng tôi đã gửi link tới <strong>{email}</strong>.
             </p>
-            <button type="button" className="btn" disabled={wait > 0 || busy} onClick={submit}>
+            <button type="button" className="btn" disabled={wait > 0 || busy} onClick={sendLink}>
               {wait > 0 ? `Gửi lại sau ${wait} giây` : "Gửi lại link"}
             </button>
           </div>
