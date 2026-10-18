@@ -1,0 +1,21 @@
+{
+  "name": "@xom/adapters",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Implementations of the ports in @xom/core/ports: real third-party SDKs/APIs and fakes.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xom/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "typescript": "7.0.2"
+  }
+}
