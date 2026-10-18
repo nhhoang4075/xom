@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SpaceItem.json",
+  "type": "object",
+  "properties": {
+    "spaceItemId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "itemKey": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "function": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "whiteboard",
+            "note_board",
+            "calendar",
+            "cabinet",
+            "shelf",
+            "radio",
+            "projector",
+            "fame_board",
+            "recorder",
+            "mascot"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tx": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ty": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "dir": {
+      "type": "string",
+      "enum": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ]
+    },
+    "zoneId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "stored": {
+      "type": "boolean"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "builtin": {
+      "type": "boolean"
+    },
+    "placedBy": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "anyOf": [
+        {
+          "$ref": "ItemState.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "spaceItemId",
+    "itemKey",
+    "function",
+    "tx",
+    "ty",
+    "dir",
+    "zoneId",
+    "stored",
+    "level",
+    "builtin",
+    "placedBy",
+    "state"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "QuestProgressedMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "quest:progressed"
+    },
+    "questId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "progress": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "target": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "completed": {
+      "type": "boolean"
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "type",
+    "questId",
+    "progress",
+    "target",
+    "completed",
+    "t"
+  ],
+  "description": "Tiến độ nhiệm vụ/công trình đổi. Gộp tối đa 1 lần/5 giây mỗi quest (đề xuất)."
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ListMySpacesResponse.json",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "space": {
+            "$ref": "Space.json"
+          },
+          "memberSettings": {
+            "$ref": "MemberSettings.json"
+          }
+        },
+        "required": [
+          "space",
+          "memberSettings"
+        ]
+      }
+    }
+  },
+  "required": [
+    "items"
+  ]
+}

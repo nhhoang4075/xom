@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UpdateUserSettingsRequest.json",
+  "type": "object",
+  "properties": {
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "system",
+        "light",
+        "dark"
+      ]
+    },
+    "locale": {
+      "type": "string",
+      "enum": [
+        "vi",
+        "en"
+      ]
+    },
+    "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "notifications": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "followed",
+          "post_commented",
+          "post_reacted",
+          "comment_replied",
+          "thanks_received",
+          "reward_granted",
+          "quest_completed",
+          "area_unlocked",
+          "vote_opened",
+          "vote_closed",
+          "meetup_invited",
+          "meetup_starting",
+          "meetup_commented",
+          "space_invited",
+          "member_joined",
+          "recap_ready",
+          "streak_at_risk",
+          "focus_check",
+          "chat_dm",
+          "report_resolved"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "in_app": {
+            "type": "boolean"
+          },
+          "push": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "properties": {
+        "dmFrom": {
+          "type": "string",
+          "enum": [
+            "everyone",
+            "shared_spaces",
+            "following",
+            "nobody"
+          ]
+        },
+        "presenceVisibleTo": {
+          "type": "string",
+          "enum": [
+            "everyone",
+            "shared_spaces",
+            "nobody"
+          ]
+        },
+        "showFocusing": {
+          "type": "boolean"
+        }
+      }
+    },
+    "focus": {
+      "type": "object",
+      "properties": {
+        "defaultRhythm": {
+          "type": "string",
+          "enum": [
+            "free",
+            "25_5",
+            "50_10"
+          ]
+        },
+        "checkViaPush": {
+          "type": "boolean"
+        },
+        "unmuteOnBreak": {
+          "type": "boolean"
+        }
+      }
+    },
+    "display": {
+      "type": "object",
+      "properties": {
+        "showChatBubbles": {
+          "type": "boolean"
+        },
+        "showNamesAtMidZoom": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reducedMotion": {
+      "type": "string",
+      "enum": [
+        "system",
+        "on",
+        "off"
+      ]
+    }
+  },
+  "description": "PATCH từng phần (deep merge). Có `revision` thì server kiểm tra trùng khớp."
+}

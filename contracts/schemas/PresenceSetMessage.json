@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PresenceSetMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "presence:set"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "online",
+        "away",
+        "busy"
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "state"
+  ],
+  "description": "Tự đặt trạng thái: busy (không làm phiền), away (client không thấy thao tác > 10 phút), online."
+}

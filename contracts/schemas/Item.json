@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Item.json",
+  "type": "object",
+  "properties": {
+    "itemKey": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "furniture",
+        "wearable"
+      ]
+    },
+    "function": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "whiteboard",
+            "note_board",
+            "calendar",
+            "cabinet",
+            "shelf",
+            "radio",
+            "projector",
+            "fame_board",
+            "recorder",
+            "mascot"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "upgradePrices": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9007199254740991
+      }
+    },
+    "minSpaceLevel": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "footprint": {
+      "type": "object",
+      "properties": {
+        "tw": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "th": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "tw",
+        "th"
+      ]
+    },
+    "stars": {
+      "type": "object",
+      "properties": {
+        "utility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "scenery": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "utility",
+        "scenery"
+      ]
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "P0",
+        "P1",
+        "P2"
+      ]
+    }
+  },
+  "required": [
+    "itemKey",
+    "kind",
+    "function",
+    "name",
+    "description",
+    "price",
+    "upgradePrices",
+    "minSpaceLevel",
+    "footprint",
+    "stars",
+    "priority"
+  ]
+}

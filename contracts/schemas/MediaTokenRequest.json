@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MediaTokenRequest.json",
+  "type": "object",
+  "properties": {
+    "mediaRoom": {
+      "type": "string",
+      "pattern": "^(space|zone)-[0-9a-f-]{36}$"
+    }
+  },
+  "required": [
+    "mediaRoom"
+  ]
+}

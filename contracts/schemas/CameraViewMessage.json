@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CameraViewMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "camera:view"
+    },
+    "tx": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "ty": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "tw": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "th": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "zoomLevel": {
+      "type": "string",
+      "enum": [
+        "near",
+        "mid",
+        "far"
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "tx",
+    "ty",
+    "tw",
+    "th",
+    "zoomLevel"
+  ],
+  "description": "Khung camera của client (giai đoạn 2, LOD). Gửi khi kéo, zoom, đổi cỡ cửa sổ."
+}

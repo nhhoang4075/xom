@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "Avatar.json",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "shortId": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "handle": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.]{3,30}$"
+    },
+    "displayName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "look": {
+      "$ref": "Look.json"
+    },
+    "x": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "y": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "dir": {
+      "type": "string",
+      "enum": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ]
+    },
+    "moving": {
+      "type": "boolean"
+    },
+    "presence": {
+      "$ref": "Presence.json"
+    },
+    "zoneId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "userId",
+    "shortId",
+    "handle",
+    "displayName",
+    "look",
+    "x",
+    "y",
+    "dir",
+    "moving",
+    "presence",
+    "zoneId"
+  ],
+  "description": "Avatar của một user trong space, như trong space:snapshot và avatar:joined."
+}

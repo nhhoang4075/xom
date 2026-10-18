@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ListRsvpsResponse.json",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "MeetupRsvp.json"
+      }
+    }
+  },
+  "required": [
+    "items"
+  ]
+}

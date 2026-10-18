@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RhythmStartMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "rhythm:start"
+    },
+    "clientMsgId": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 64
+    },
+    "rhythm": {
+      "type": "string",
+      "enum": [
+        "25_5",
+        "50_10"
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "clientMsgId",
+    "rhythm"
+  ],
+  "description": "Bật nhịp chung cho zone đang đứng. Người bật tự nhập nhịp."
+}

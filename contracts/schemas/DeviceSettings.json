@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DeviceSettings.json",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "cameraDeviceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "micDeviceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "speakerDeviceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mirrorSelf": {
+      "type": "boolean"
+    },
+    "backgroundBlur": {
+      "type": "string",
+      "enum": [
+        "off",
+        "light",
+        "strong"
+      ]
+    },
+    "videoSend": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "saver",
+        "standard",
+        "high"
+      ]
+    },
+    "videoReceive": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "data_saver",
+        "audio_only"
+      ]
+    },
+    "screenShareMode": {
+      "type": "string",
+      "enum": [
+        "text",
+        "video"
+      ]
+    },
+    "volume": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "lastZoomLevel": {
+      "type": "string",
+      "enum": [
+        "near",
+        "mid",
+        "far"
+      ]
+    },
+    "panels": {
+      "type": "object",
+      "properties": {
+        "sidebarOpen": {
+          "type": "boolean"
+        },
+        "sidebarTab": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 32
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "sidebarOpen",
+        "sidebarTab"
+      ]
+    }
+  },
+  "required": [
+    "version",
+    "cameraDeviceId",
+    "micDeviceId",
+    "speakerDeviceId",
+    "mirrorSelf",
+    "backgroundBlur",
+    "videoSend",
+    "videoReceive",
+    "screenShareMode",
+    "volume",
+    "lastZoomLevel",
+    "panels"
+  ],
+  "description": "Cài đặt thiết bị (chỉ localStorage, không gửi lên server)."
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FundContributionRequest.json",
+  "type": "object",
+  "properties": {
+    "amount": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 100000
+    }
+  },
+  "required": [
+    "amount"
+  ]
+}

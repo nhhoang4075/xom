@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "BusEvent.json",
+  "oneOf": [
+    {
+      "$ref": "ZoneEnteredBusEvent.json"
+    },
+    {
+      "$ref": "ZoneLeftBusEvent.json"
+    },
+    {
+      "$ref": "FocusStartedBusEvent.json"
+    },
+    {
+      "$ref": "FocusEndedBusEvent.json"
+    },
+    {
+      "$ref": "ThanksSentBusEvent.json"
+    },
+    {
+      "$ref": "ChatSentBusEvent.json"
+    },
+    {
+      "$ref": "CollabContributedBusEvent.json"
+    },
+    {
+      "$ref": "FocusConfirmedBusEvent.json"
+    },
+    {
+      "$ref": "FileAddedBusEvent.json"
+    },
+    {
+      "$ref": "FileOpenedBusEvent.json"
+    },
+    {
+      "$ref": "FileRemovedBusEvent.json"
+    },
+    {
+      "$ref": "FilePinnedBusEvent.json"
+    },
+    {
+      "$ref": "FileUnpinnedBusEvent.json"
+    },
+    {
+      "$ref": "ItemPurchasedBusEvent.json"
+    },
+    {
+      "$ref": "ItemMovedBusEvent.json"
+    },
+    {
+      "$ref": "ItemRemovedBusEvent.json"
+    },
+    {
+      "$ref": "ItemUpgradedBusEvent.json"
+    },
+    {
+      "$ref": "ZoneConfiguredBusEvent.json"
+    },
+    {
+      "$ref": "MemberJoinedBusEvent.json"
+    },
+    {
+      "$ref": "MemberUpdatedBusEvent.json"
+    },
+    {
+      "$ref": "MemberLeftBusEvent.json"
+    },
+    {
+      "$ref": "SpaceDeletedBusEvent.json"
+    },
+    {
+      "$ref": "LookChangedBusEvent.json"
+    },
+    {
+      "$ref": "PostCreatedBusEvent.json"
+    },
+    {
+      "$ref": "CommentCreatedBusEvent.json"
+    },
+    {
+      "$ref": "ReactionAddedBusEvent.json"
+    },
+    {
+      "$ref": "FollowCreatedBusEvent.json"
+    },
+    {
+      "$ref": "MeetupCreatedBusEvent.json"
+    },
+    {
+      "$ref": "MeetupUpdatedBusEvent.json"
+    },
+    {
+      "$ref": "MeetupCancelledBusEvent.json"
+    },
+    {
+      "$ref": "VoteOpenedBusEvent.json"
+    },
+    {
+      "$ref": "VoteClosedBusEvent.json"
+    },
+    {
+      "$ref": "GatheringEndedBusEvent.json"
+    },
+    {
+      "$ref": "MeetupStartedBusEvent.json"
+    },
+    {
+      "$ref": "MeetupEndedBusEvent.json"
+    },
+    {
+      "$ref": "MeetupRemindedBusEvent.json"
+    },
+    {
+      "$ref": "RewardGrantedBusEvent.json"
+    },
+    {
+      "$ref": "WalletChangedBusEvent.json"
+    },
+    {
+      "$ref": "QuestProgressedBusEvent.json"
+    },
+    {
+      "$ref": "BuildContributedBusEvent.json"
+    },
+    {
+      "$ref": "AreaUnlockedBusEvent.json"
+    },
+    {
+      "$ref": "SpaceLevelChangedBusEvent.json"
+    },
+    {
+      "$ref": "NotificationCreatedBusEvent.json"
+    }
+  ],
+  "description": "Mọi BusEvent trên stream bus:activity."
+}

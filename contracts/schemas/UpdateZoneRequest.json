@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "UpdateZoneRequest.json",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "privacy": {
+      "type": "string",
+      "enum": [
+        "open",
+        "private"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "talk",
+        "quiet",
+        "stage"
+      ]
+    }
+  }
+}

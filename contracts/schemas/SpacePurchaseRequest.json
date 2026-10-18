@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "SpacePurchaseRequest.json",
+  "type": "object",
+  "properties": {
+    "itemKey": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "placement": {
+      "$ref": "MoveSpaceItemRequest.json"
+    }
+  },
+  "required": [
+    "itemKey"
+  ],
+  "description": "Mua món furniture bằng quỹ xóm. Không có placement thì cất vào kho của space."
+}
