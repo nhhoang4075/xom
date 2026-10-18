@@ -6,6 +6,7 @@
       "!**/node_modules",
       "!**/drizzle",
       "!contracts",
+      "!!.claude",
       "!assets-private",
       "!docs",
       "!design",
