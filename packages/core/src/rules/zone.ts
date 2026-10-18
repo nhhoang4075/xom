@@ -1,6 +1,6 @@
 /**
  * Vào zone, khoá phòng, xin vào. Nguồn: spec/02-domain.md §4.3.
- * Trạng thái khoá/xin vào sống ở Redis (world ghi); hàm ở đây chỉ quyết định.
+ * Trạng thái khoá/xin vào do world giữ (hiện trong SpaceSim, trong bộ nhớ; sau này Redis khi có nhiều world); hàm ở đây chỉ quyết định.
  */
 import type { KNOCK_OUTCOMES, ROLES, ZONE_PRIVACIES } from "@xom/protocol/enums";
 import { SECOND_MS } from "./limits.ts";

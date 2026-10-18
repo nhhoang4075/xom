@@ -97,7 +97,7 @@ export const ZoneBlocked = defineMessage(
 /**
  * Khoá phòng zone đang đứng (zone `open` đang có người). Zone lấy theo vị trí server giữ, client không gửi `zoneId`.
  * Hướng: client → world.
- * Gửi: client; cần ack. Nhận: world, ghi Redis `zonelock:{zoneId}` rồi phát `zone:locked`.
+ * Gửi: client; cần ack. Nhận: world, đặt khoá trong SpaceSim (bộ nhớ) rồi phát `zone:locked`. Khi có nhiều tiến trình world, khoá sẽ chuyển sang Redis `zonelock:{zoneId}` (spec/04 §8).
  */
 export const ZoneLock = defineMessage(
   "zone:lock",

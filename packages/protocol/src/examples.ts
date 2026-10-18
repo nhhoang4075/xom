@@ -6,7 +6,7 @@ import type { BusEvent } from "./bus/index.ts";
 import type { ZoneRhythm } from "./common.ts";
 import type { ClientMessage, ServerMessage } from "./realtime/index.ts";
 
-// UUIDv7 cố định để file sinh ra ổn định.
+/** Các UUIDv7 cố định dùng trong ví dụ, để contracts sinh ra giống nhau mỗi lần. */
 export const ids = {
   space: "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01",
   an: "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02",
@@ -108,6 +108,7 @@ const mediaRoom = `zone-${ids.zone}`;
 
 type ByType<U extends { type: string }> = { [K in U["type"]]: Extract<U, { type: K }> };
 
+/** Một ví dụ hợp lệ cho mỗi tin client → world; dùng trong test và trong asyncapi sinh ra. */
 export const clientExamples: ByType<ClientMessage> = {
   "connection:ping": { type: "connection:ping", clientT: T },
   "space:join": { type: "space:join", spaceId: ids.space, protocolVersion: 1, clientVersion: "web-0.1.0" },
@@ -139,6 +140,7 @@ export const clientExamples: ByType<ClientMessage> = {
   "thanks:send": { type: "thanks:send", clientMsgId: "c-0013-thanks", toUserId: ids.minh, fileId: ids.file },
 };
 
+/** Một ví dụ hợp lệ cho mỗi tin world → client; dùng trong test và trong asyncapi sinh ra. */
 export const serverExamples: ByType<ServerMessage> = {
   "connection:pong": { type: "connection:pong", clientT: T, t: T + 40 },
   "connection:closing": { type: "connection:closing", reason: "replaced", retryable: false },
@@ -351,6 +353,7 @@ const env = (type: string, spaceId: string | null = ids.space) => ({
 });
 
 type BusByType = { [K in BusEvent["type"]]: Extract<BusEvent, { type: K }> };
+/** Một ví dụ hợp lệ cho mỗi sự kiện EventBus; dùng trong test và trong contracts sinh ra. */
 export const busExamples: BusByType = {
   "zone.entered": {
     ...env("zone.entered"),

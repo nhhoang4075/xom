@@ -58,6 +58,7 @@ export function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S>
  */
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
+  /** Nest gọi khi một handler ném lỗi: `AppError` → mã HTTP theo `code`; lỗi Nest → 400/401/404/413; lỗi lạ → 500 và ghi log. */
   catch(e: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<Response>();
     const body = (code: ErrorCode, message: string, details?: Record<string, unknown>) => ({
