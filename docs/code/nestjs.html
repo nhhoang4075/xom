@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NestJS trong Xóm</title>
+<meta name="description" content="NestJS trong apps/api của Xóm: decorator là gì, từng decorator Xóm dùng (@Module, @Controller, @Get, @HttpCode, @Req, @Res, @Inject, @Catch) kèm code thật, và những phần Nest Xóm cố ý không dùng.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f5f1; --bg2:#ecebe5; --card:#fff; --ink:#1d1c1a; --ink2:#55534d; --ink3:#8a877e; --line:#e3e1d9; --accent:#b4532a;
+    --t-type:#3d6fb6; --t-const:#2f7d4f; --t-fn:#8a4fb0; --t-class:#b4532a; --code:#f1f0ea; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141412; --bg2:#1d1c1a; --card:#1b1a18; --ink:#efede6; --ink2:#b9b6ac; --ink3:#86837a; --line:#2c2b27;
+    --accent:#e08a5f; --t-type:#7fa6e0; --t-const:#6cc08e; --t-fn:#c49ae0; --t-class:#e08a5f; --code:#23221f; } }
+  :root[data-theme="dark"] { --bg:#141412; --bg2:#1d1c1a; --card:#1b1a18; --ink:#efede6; --ink2:#b9b6ac; --ink3:#86837a; --line:#2c2b27;
+    --accent:#e08a5f; --t-type:#7fa6e0; --t-const:#6cc08e; --t-fn:#c49ae0; --t-class:#e08a5f; --code:#23221f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 "Be Vietnam Pro", system-ui, sans-serif; }
+  .wrap { display:grid; grid-template-columns:240px minmax(0,1fr); gap:32px; max-width:1240px; margin:0 auto; padding:0 16px; }
+  nav { position:sticky; top:0; align-self:start; padding:32px 0; max-height:100vh; overflow-y:auto; }
+  nav b { display:block; font:600 12px "JetBrains Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); margin-bottom:10px; }
+  nav a { display:flex; justify-content:space-between; gap:8px; padding:5px 10px; border-radius:8px; color:var(--ink2); text-decoration:none; font-size:14px; }
+  nav a:hover { background:var(--bg2); color:var(--ink); }
+  nav a span { color:var(--ink3); font-size:12px; }
+  nav .links { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  main { padding:32px 0 80px; min-width:0; max-width:900px; }
+  h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 6px; }
+  .lead { color:var(--ink2); max-width:72ch; margin:0 0 18px; }
+  h2 { font-size:22px; margin:44px 0 2px; scroll-margin-top:16px; }
+  h2 small { color:var(--ink3); font-weight:500; font-size:13px; }
+  h4 { font:600 12px "JetBrains Mono", monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--ink3); margin:16px 0 4px; }
+  p { max-width:80ch; margin:8px 0; }
+  pre { margin:6px 0; background:var(--code); border-radius:8px; padding:8px 10px; overflow-x:auto; }
+  pre code { font:12.5px/1.5 "JetBrains Mono", monospace; background:none; padding:0; }
+  code { font:13px "JetBrains Mono", monospace; background:var(--code); padding:0 4px; border-radius:4px; }
+  .real { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:10px 0; min-width:0; }
+  .real .path { font:12px "JetBrains Mono", monospace; color:var(--ink3); word-break:break-all; }
+  .real .path code { background:none; padding:0; color:var(--ink3); }
+  .say { margin:6px 0 0; color:var(--ink2); }
+  .say b { color:var(--accent); font-weight:600; }
+  a code { color:var(--accent); }
+  a { color:var(--accent); }
+  .tw { overflow-x:auto; margin:10px 0; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:7px 10px; border-bottom:1px solid var(--line); }
+  th { font:600 12px "JetBrains Mono", monospace; text-transform:uppercase; letter-spacing:.04em; color:var(--ink3); background:var(--bg2); }
+  td:first-child { white-space:nowrap; }
+  .note { background:var(--bg2); border-radius:10px; padding:10px 14px; color:var(--ink2); max-width:80ch; }
+  .cnt { font:12px "JetBrains Mono", monospace; color:var(--ink3); font-weight:400; }
+  @media (max-width:860px) { .wrap { grid-template-columns:1fr; gap:0; } nav { position:static; padding:20px 0 0; max-height:none; } td:first-child { white-space:normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>NestJS trong Xóm</b>
+  <a href="#vaitro">Nest làm gì ở Xóm</a>
+  <a href="#luong">Một request đi qua đâu</a>
+  <a href="#decorator">Decorator là gì</a>
+  <a href="#bang">Bảng decorator <span>13</span></a>
+  <a href="#module">@Module</a>
+  <a href="#controller">@Controller, @Get… <span>27</span></a>
+  <a href="#httpcode">@HttpCode <span>10</span></a>
+  <a href="#req">@Req, @Param <span>24</span></a>
+  <a href="#res">@Res <span>5</span></a>
+  <a href="#di">@Injectable, @Inject <span>12</span></a>
+  <a href="#catch">@Catch: ErrorFilter</a>
+  <a href="#khongdung">Nest có, Xóm không dùng</a>
+  <a href="#them">Thêm một endpoint</a>
+  <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="symbols.html">Bảng tra symbol</a></div>
+</nav>
+<main>
+<h1>NestJS trong Xóm</h1>
+<p class="lead">NestJS là framework viết server HTTP cho Node/Bun, dựa trên class và <em>decorator</em> (những dòng bắt đầu bằng <code>@</code>). Trang này giải thích đúng phần Nest mà <code>apps/api</code> dùng, kèm code thật trích nguyên văn, và những phần Nest có nhưng Xóm cố ý không dùng.</p>
+
+<h2 id="vaitro">Nest làm gì ở Xóm <small>một lớp mỏng</small></h2>
+<p>Trong Xóm, Nest <strong>chỉ lo phần "cửa vào" HTTP</strong>: URL nào gọi hàm nào, đưa phụ thuộc (DB, đồng hồ, mailer…) vào controller, và đổi lỗi thành JSON. Mọi luật nghiệp vụ nằm trong <code>@xom/services</code> (hàm thường, không biết gì về Nest) và <code>@xom/core</code>. Luật trong <code>AGENTS.md</code>: <code>packages/services</code> không được import <code>@nestjs/*</code>.</p>
+<p>Vì vậy một controller của Xóm gần như luôn có 3 dòng: <b>xác thực</b> → <b>kiểm tra input theo contract</b> → <b>gọi service rồi kiểm tra output theo contract</b>.</p>
+<div class="real"><div class="path"><code>apps/api/src/me.controller.ts</code></div>
+<pre><code>  @Patch("me")
+  async update(@Req() req: Request) {
+    const userId = await this.session.require(req);
+    const body = contract("updateMe").body&lt;UpdateMeRequest&gt;(req.body);
+    return contract("updateMe").response&lt;Me&gt;(await updateMe(this.deps, userId, body));</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Khi có <code>PATCH /v1/me</code>: bắt buộc đăng nhập, lấy <code>userId</code>; kiểm tra body theo schema <code>updateMe</code> trong <code>@xom/protocol</code>; gọi service <code>updateMe</code>; kiểm tra kết quả theo schema rồi trả về làm JSON."</p></div>
+
+<h2 id="luong">Một request đi qua đâu</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>Bước</th><th>Ở đâu</th><th>Sai thì</th></tr>
+<tr><td>1</td><td><code>writeGuard</code>: request ghi phải từ web Xóm hoặc có Bearer, body phải JSON</td><td><code>http.ts</code>, gắn bằng <code>app.use(...)</code> trong <code>app.ts</code> (middleware của Express, chạy trước Nest)</td><td>403 / 415, dừng luôn</td></tr>
+<tr><td>2</td><td>Nest tìm route: tiền tố <code>/v1</code> + đường dẫn trong <code>@Get</code>/<code>@Post</code>…</td><td><code>app.setGlobalPrefix</code>, các <code>@Controller</code></td><td>404</td></tr>
+<tr><td>3</td><td>Nest dựng controller (một lần) và tiêm <code>deps</code>, <code>session</code></td><td><code>@Inject</code> trong constructor</td><td>lỗi lúc khởi động</td></tr>
+<tr><td>4</td><td>Handler chạy: <code>session.require</code> → <code>contract().body</code> → service → <code>contract().response</code></td><td>file <code>*.controller.ts</code></td><td>ném <code>AppError</code></td></tr>
+<tr><td>5</td><td>Giá trị <code>return</code> thành JSON, mã HTTP theo <code>@HttpCode</code> (mặc định GET 200, POST 201)</td><td>Nest</td><td></td></tr>
+<tr><td>6</td><td>Lỗi bị ném ở bước 2–5 → <code>ErrorFilter</code> đổi thành <code>{ error: { code, message } }</code></td><td><code>http.ts</code>, gắn bằng <code>app.useGlobalFilters</code></td><td></td></tr>
+</table></div>
+<p>Luồng đăng nhập trong <a href="luong.html">Đọc code theo luồng</a> đi qua đúng các bước này.</p>
+
+<h2 id="decorator">Decorator là gì</h2>
+<p>Decorator là <strong>một hàm, chạy đúng một lần khi class được định nghĩa</strong> (không phải mỗi lần gọi). Nó nhận class, phương thức hay tham số đứng sau nó, và thường chỉ <em>ghi chú</em> thông tin vào một chỗ lưu chung. Lúc khởi động, Nest đọc các ghi chú đó để biết route nào gọi phương thức nào, tham số nào cần gì.</p>
+<h4>Ví dụ nhỏ: tự viết một "@Get" đồ chơi</h4>
+<pre><code>const routes: { path: string; method: string }[] = [];
+function Get(path: string) {
+  // hàm trả về decorator; decorator nhận (class, tên phương thức)
+  return (_target: object, methodName: string) =&gt; { routes.push({ path, method: methodName }); };
+}
+class MeController {
+  @Get("me") me() { return { name: "Lan" }; }
+}
+// routes = [{ path: "me", method: "me" }]: framework đọc mảng này để nối URL với hàm</code></pre>
+<p>Nest làm đúng như vậy, chỉ là lưu vào "metadata" của class qua thư viện <code>reflect-metadata</code> (vì thế <code>app.ts</code> có dòng <code>import "reflect-metadata"</code> ở đầu).</p>
+<p class="note">Nest dùng kiểu decorator <em>cũ</em> của TypeScript (cần <code>"experimentalDecorators": true</code> trong <code>tsconfig.json</code> gốc và <code>apps/api/tsconfig.json</code>), vì chuẩn decorator mới của JavaScript chưa có decorator cho <em>tham số</em> như <code>@Req()</code>, <code>@Inject()</code>. Đây cũng là lý do api phải chạy từ thư mục gốc repo: Bun đọc cờ này từ <code>tsconfig.json</code> ở thư mục đang đứng.</p>
+
+<h2 id="bang">Bảng decorator Xóm dùng <span class="cnt">số lần trong apps/api/src</span></h2>
+<div class="tw"><table>
+<tr><th>Decorator</th><th>Đặt ở</th><th>Nghĩa</th><th>Lần</th></tr>
+<tr><td><a href="#req"><code>@Req()</code></a></td><td>tham số</td><td>đưa object <code>Request</code> của Express vào tham số</td><td>23</td></tr>
+<tr><td><a href="#di"><code>@Inject(token)</code></a></td><td>tham số constructor</td><td>tiêm thứ đã đăng ký dưới <code>token</code></td><td>11</td></tr>
+<tr><td><a href="#controller"><code>@Get(path)</code></a></td><td>phương thức</td><td>phương thức này xử lý <code>GET /v1/path</code></td><td>10</td></tr>
+<tr><td><a href="#httpcode"><code>@HttpCode(n)</code></a></td><td>phương thức</td><td>trả mã HTTP <code>n</code> khi thành công</td><td>10</td></tr>
+<tr><td><a href="#controller"><code>@Post(path)</code></a></td><td>phương thức</td><td>xử lý <code>POST</code></td><td>8</td></tr>
+<tr><td><a href="#res"><code>@Res()</code></a></td><td>tham số</td><td>đưa object <code>Response</code> của Express vào (để đặt cookie, chuyển hướng)</td><td>5</td></tr>
+<tr><td><a href="#controller"><code>@Controller()</code></a></td><td>class</td><td>class này chứa các route</td><td>4</td></tr>
+<tr><td><a href="#controller"><code>@Patch</code>, <code>@Delete</code></a></td><td>phương thức</td><td>xử lý <code>PATCH</code>, <code>DELETE</code></td><td>3, 2</td></tr>
+<tr><td><a href="#req"><code>@Param(name)</code></a></td><td>tham số</td><td>lấy một tham số trên URL (<code>:handle</code>)</td><td>1</td></tr>
+<tr><td><a href="#module"><code>@Module({...})</code></a></td><td>class</td><td>khai báo controller và thứ được tiêm</td><td>1</td></tr>
+<tr><td><a href="#di"><code>@Injectable()</code></a></td><td>class</td><td>class này được Nest tạo và tiêm vào chỗ khác</td><td>1</td></tr>
+<tr><td><a href="#catch"><code>@Catch()</code></a></td><td>class</td><td>class này bắt lỗi (exception filter)</td><td>1</td></tr>
+</table></div>
+
+<h2 id="module"><code>@Module</code>: nơi khai báo mọi thứ</h2>
+<p>Module liệt kê <b>controllers</b> (class có route) và <b>providers</b> (thứ Nest giữ để tiêm vào chỗ khác). Xóm chỉ có <strong>một module</strong>, và nó được tạo <em>bên trong một hàm</em>: nhờ vậy <code>config</code> và <code>deps</code> truyền vào từ ngoài, test truyền bản giả (đồng hồ giả, mailer giả) mà không cần cơ chế nào của Nest.</p>
+<div class="real"><div class="path"><code>apps/api/src/app.ts</code></div>
+<pre><code>export function appModule(config: ApiConfig, deps: Deps) {
+  @Module({
+    controllers: [AuthController, MeController, SpacesController, UsersController],
+    providers: [{ provide: CONFIG, useValue: config }, { provide: DEPS, useValue: deps }, Session],
+  })
+  class AppModule {}
+  return AppModule;
+}</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Ứng dụng có 4 controller. Nest giữ 3 thứ để tiêm: dưới nhãn <code>CONFIG</code> là đúng object <code>config</code> này, dưới nhãn <code>DEPS</code> là <code>deps</code> này (<code>useValue</code> = dùng nguyên giá trị có sẵn), và class <code>Session</code> (Nest tự <code>new</code> một lần)."</p></div>
+<p>Thêm controller mới thì phải thêm vào mảng <code>controllers</code>, nếu không route của nó không tồn tại (404).</p>
+
+<h2 id="controller"><code>@Controller</code>, <code>@Get</code>, <code>@Post</code>, <code>@Patch</code>, <code>@Delete</code></h2>
+<p><code>@Controller()</code> đánh dấu class chứa route. Có thể truyền tiền tố (<code>@Controller("auth")</code>) để mọi route trong class bắt đầu bằng nó. Các decorator HTTP đặt trên phương thức, nhận phần còn lại của đường dẫn; <code>:spaceId</code> là chỗ biến đổi. URL đầy đủ = <code>/v1</code> (từ <code>setGlobalPrefix</code>) + tiền tố controller + đường dẫn.</p>
+<div class="real"><div class="path"><code>apps/api/src/spaces.controller.ts</code></div>
+<pre><code>  @Get("spaces/:spaceId")
+  async get(@Req() req: Request) {
+    const { spaceId } = contract("getSpace").params(req.params);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>GET /v1/spaces/abc</code> gọi phương thức <code>get</code>; <code>req.params</code> là <code>{ spaceId: "abc" }</code>, kiểm tra theo schema trước khi dùng."</p></div>
+<p>Tên phương thức (<code>get</code>, <code>me</code>, <code>update</code>…) không ảnh hưởng URL; chỉ decorator quyết định. Hàm <code>async</code> được: Nest chờ promise rồi mới gửi response.</p>
+
+<h2 id="httpcode"><code>@HttpCode</code></h2>
+<p>Mặc định Nest trả <b>200</b> cho GET/PATCH/DELETE và <b>201</b> cho POST. Khi spec muốn mã khác thì ghi rõ:</p>
+<div class="real"><div class="path"><code>apps/api/src/auth.controller.ts</code></div>
+<pre><code>  @Post("email/start")
+  @HttpCode(202)</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Gửi link đăng nhập trả <b>202 Accepted</b> (đã nhận, mail gửi sau), không phải 201 vì không tạo ra tài nguyên nào." Tương tự <code>POST /auth/email/verify</code> và <code>/auth/refresh</code> dùng <code>@HttpCode(200)</code>; các endpoint 204 (không có body) cũng khai báo bằng decorator này.</p></div>
+
+<h2 id="req"><code>@Req()</code> và <code>@Param()</code></h2>
+<p><code>@Req()</code> đưa nguyên object <code>Request</code> của Express vào tham số: <code>req.body</code>, <code>req.params</code>, <code>req.query</code>, <code>req.headers</code>. Xóm gần như chỉ dùng <code>@Req()</code> rồi tự đưa từng phần qua <a href="symbols.html#contract"><code>contract(...)</code></a>, vì <code>contract</code> kiểm tra bằng đúng schema zod trong <code>@xom/protocol</code> (cùng nguồn sinh <code>openapi.yaml</code>), nên route không thể kiểm tra khác contract.</p>
+<p><code>@Param("handle")</code> lấy riêng một tham số URL. Chỉ <code>UsersController</code> dùng, và giá trị vẫn đi qua <code>contract().params</code>:</p>
+<div class="real"><div class="path"><code>apps/api/src/users.controller.ts</code></div>
+<pre><code>  async profile(@Req() req: Request, @Param("handle") handle: string) {
+    const { handle: validHandle } = contract("getProfile").params&lt;{ handle: string }&gt;({ handle });</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Lấy <code>:handle</code> trên URL, nhưng chưa tin nó; kiểm tra theo schema <code>Handle</code> rồi mới dùng." Hai cách (<code>@Param</code> hay <code>req.params</code>) cho cùng kết quả; code mới nên theo cách số đông là <code>@Req()</code> + <code>contract().params(req.params)</code>.</p></div>
+
+<h2 id="res"><code>@Res()</code>: hai chế độ</h2>
+<p>Khi cần <code>Response</code> của Express (đặt cookie, chuyển hướng), có hai cách, và chọn sai là request bị treo:</p>
+<div class="tw"><table>
+<tr><th>Cách viết</th><th>Ai gửi response</th><th>Dùng khi</th></tr>
+<tr><td><code>@Res({ passthrough: true }) res</code></td><td>Nest, từ giá trị <code>return</code></td><td>chỉ cần đặt cookie hay header, vẫn trả JSON như thường</td></tr>
+<tr><td><code>@Res() res</code></td><td><strong>bạn</strong>, bằng <code>res.redirect</code>/<code>res.json</code>; <code>return</code> bị bỏ qua</td><td>chuyển hướng trình duyệt (luồng Google)</td></tr>
+</table></div>
+<div class="real"><div class="path"><code>apps/api/src/auth.controller.ts</code></div>
+<pre><code>  async verifyEmail(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    ...
+    this.session.setSessionCookie(res, out.session.token, out.session.expiresAt);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Đặt cookie phiên vào response, rồi vẫn để Nest gửi JSON kết quả đăng nhập."</p></div>
+<div class="real"><div class="path"><code>apps/api/src/auth.controller.ts</code></div>
+<pre><code>  async startGoogle(@Req() req: Request, @Res() res: Response) {
+    ...
+    res.redirect(302, url);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Tự điều khiển response: chuyển trình duyệt sang trang đăng nhập Google." Nếu dùng <code>@Res()</code> mà quên gọi <code>res.redirect</code>/<code>res.json</code> thì trình duyệt chờ mãi.</p></div>
+
+<h2 id="di"><code>@Injectable</code>, <code>@Inject</code>: tiêm phụ thuộc</h2>
+<p>"Tiêm phụ thuộc" (dependency injection, DI) nghĩa là class <em>không tự tạo</em> thứ nó cần (DB, cấu hình…), mà khai báo trong constructor và để Nest đưa vào. Nhờ vậy test thay được bản giả mà không sửa controller.</p>
+<ul>
+<li><code>@Injectable()</code> trên class <a href="symbols.html#Session"><code>Session</code></a>: Nest được phép tạo class này (một lần) và tiêm nó vào chỗ khác. Nó cũng phải có trong <code>providers</code> của module.</li>
+<li><code>@Inject(token)</code> trên từng tham số constructor: tiêm thứ đăng ký dưới <code>token</code>. Token là <code>Symbol</code> trong <code>tokens.ts</code> (<a href="symbols.html#DEPS"><code>DEPS</code></a>, <a href="symbols.html#CONFIG"><code>CONFIG</code></a>) hoặc chính class (<code>Session</code>).</li>
+</ul>
+<div class="real"><div class="path"><code>apps/api/src/me.controller.ts</code></div>
+<pre><code>@Controller()
+export class MeController {
+  constructor(
+    @Inject(DEPS) private deps: Deps,
+    @Inject(Session) private session: Session,
+  ) {}</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Khi tạo <code>MeController</code>, đưa vào <code>deps</code> thứ đăng ký dưới nhãn <code>DEPS</code>, và vào <code>session</code> object <code>Session</code>. Chữ <code>private</code> trước tham số là cú pháp TypeScript: tự biến tham số thành thuộc tính <code>this.deps</code>, <code>this.session</code>."</p></div>
+<p class="note"><b>Vì sao phải ghi <code>@Inject</code> ở mọi tham số?</b> Trong dự án Nest thông thường, chỉ cần viết <code>constructor(private session: Session)</code>: trình biên dịch TypeScript ghi lại kiểu của từng tham số (tuỳ chọn <code>emitDecoratorMetadata</code>) và Nest đọc kiểu đó để biết tiêm gì. Bun chạy TypeScript trực tiếp và <strong>không ghi lại kiểu</strong> (repo đặt rõ <code>"emitDecoratorMetadata": false</code>), nên Nest không biết gì. Quên <code>@Inject</code> thì tham số là <code>undefined</code> và lỗi chỉ hiện khi gọi tới. Còn <code>Deps</code> là <code>interface</code>, không tồn tại lúc chạy, nên dù có metadata cũng phải dùng token <code>Symbol</code>.</p>
+
+<h2 id="catch"><code>@Catch()</code>: <code>ErrorFilter</code></h2>
+<p>Exception filter là class bắt lỗi ném ra từ handler. <code>@Catch()</code> không tham số nghĩa là bắt <em>mọi</em> lỗi; filter được gắn cho toàn app bằng <code>app.useGlobalFilters(new ErrorFilter())</code> trong <code>app.ts</code>.</p>
+<div class="real"><div class="path"><code>apps/api/src/http.ts</code></div>
+<pre><code>@Catch()
+export class ErrorFilter implements ExceptionFilter {
+  catch(e: unknown, host: ArgumentsHost) {
+    const res = host.switchToHttp().getResponse&lt;Response&gt;();
+    ...
+    if (e instanceof AppError) {
+      res.status(statusOf(e.code)).json(body(e.code, e.message, e.details));</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Lỗi nào cũng về đây. <a href="symbols.html#AppError"><code>AppError</code></a> từ services (ví dụ <code>handle_taken</code>) thành đúng mã HTTP và <code>{ error: { code, message } }</code>; lỗi của Nest (route không có, body hỏng) thành 400/401/404/413; lỗi lạ thành 500 và ghi log." <code>host</code> là "ngữ cảnh" chung của Nest (HTTP, WebSocket…); <code>switchToHttp()</code> lấy ra request/response HTTP.</p></div>
+<p>Nhờ filter này, service chỉ cần <code>throw notFound(...)</code> hay <code>throw conflict(...)</code>, không bao giờ đụng tới mã HTTP.</p>
+
+<h2 id="khongdung">Nest có, Xóm không dùng (và dùng gì thay)</h2>
+<p>Tài liệu và ví dụ Nest trên mạng hay dùng những thứ dưới đây. Gặp chúng trong bài hướng dẫn thì biết Xóm làm khác:</p>
+<div class="tw"><table>
+<tr><th>Nest thường dùng</th><th>Xóm dùng thay</th><th>Vì sao</th></tr>
+<tr><td><code>@Body() dto: CreateDto</code> + <code>ValidationPipe</code> + class-validator</td><td><code>contract("…").body(req.body)</code> với schema zod</td><td>Một nguồn sự thật: schema trong <code>@xom/protocol</code> vừa kiểm tra, vừa sinh <code>openapi.yaml</code>, vừa cho kiểu TypeScript ở web</td></tr>
+<tr><td>Guard: <code>@UseGuards(AuthGuard)</code></td><td><code>await this.session.require(req)</code> đầu handler</td><td>Thấy ngay trong code endpoint nào cần đăng nhập; endpoint "tuỳ chọn" dùng <code>session.optional</code></td></tr>
+<tr><td>Middleware của Nest (<code>NestMiddleware</code>)</td><td>Middleware Express thường: <code>app.use(writeGuard(...))</code></td><td>Một hàm nhỏ, chạy trước mọi route, không cần class</td></tr>
+<tr><td>Interceptor (<code>@UseInterceptors</code>)</td><td>Không cần</td><td>Kiểm tra response làm thẳng bằng <code>contract().response</code></td></tr>
+<tr><td>Nhiều module theo tính năng, <code>@Global</code>, <code>forRoot</code></td><td>Một <code>AppModule</code> dựng trong hàm</td><td>api nhỏ, logic nằm ở services; một module dễ đọc và dễ thay bản giả trong test</td></tr>
+<tr><td>Tiêm tự động theo kiểu</td><td><code>@Inject(token)</code> tường minh</td><td>Bun không phát metadata kiểu (xem <a href="#di">trên</a>)</td></tr>
+</table></div>
+
+<h2 id="them">Thêm một endpoint mới</h2>
+<ol>
+<li><b>Contract trước</b>: khai báo schema và <code>defineEndpoint({ operationId, method, path, ... })</code> trong <code>packages/protocol/src/rest/</code>, chạy <code>bun run contracts</code>.</li>
+<li><b>Service</b>: viết hàm trong <code>packages/services</code> nhận <code>deps</code>, ném <code>AppError</code> khi sai. Không import gì của Nest.</li>
+<li><b>Controller</b>: thêm phương thức với <code>@Get</code>/<code>@Post</code>… đúng <code>path</code> trong contract, <code>@HttpCode</code> nếu mã khác mặc định; thân hàm theo mẫu 3 dòng ở <a href="#vaitro">đầu trang</a>. Controller mới thì thêm vào <code>controllers</code> trong <code>appModule</code>.</li>
+<li><b>Test</b> qua HTTP trong <code>apps/api/test/api.test.ts</code> (có sẵn hàm <code>login</code>, <code>client</code>).</li>
+</ol>
+<p>PR #6 (hồ sơ và cài đặt) là ví dụ đầy đủ: <code>users.controller.ts</code> mới, hai route thêm vào <code>me.controller.ts</code>, service trong <code>users.ts</code>, test trong <code>api.test.ts</code>.</p>
+</main>
+</div>
+</body>
+</html>
