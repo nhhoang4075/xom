@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import { useAuth, useRequireMe } from "#src/components/auth.tsx";
 import { api, type SpaceDto } from "#src/lib/api.ts";
 import { inviteCodeFrom } from "#src/lib/paths.ts";
@@ -26,7 +26,7 @@ export default function HomePage() {
       .catch(() => setError("Không tải được danh sách xóm."));
   }, [me]);
 
-  async function create(e: FormEvent) {
+  async function create(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError(null);
@@ -39,7 +39,7 @@ export default function HomePage() {
     }
   }
 
-  function join(e: FormEvent) {
+  function join(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const c = inviteCodeFrom(code);
     if (c) router.push(`/invite/${encodeURIComponent(c)}`);

@@ -2,7 +2,7 @@
 
 import { deepMerge } from "@xom/protocol";
 import Link from "next/link";
-import { type FormEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import { useAuth, useRequireMe } from "#src/components/auth.tsx";
 import { ApiError, api, type UpdateUserSettingsDto, type UserSettingsDto } from "#src/lib/api.ts";
 import { useOptimisticResource } from "#src/lib/optimistic.ts";
@@ -100,7 +100,7 @@ export default function SettingsPage() {
   }, [resetSettings]);
 
   // Save profile info (PATCH /me)
-  async function handleProfileSubmit(e: FormEvent) {
+  async function handleProfileSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!me) return;
     setProfileSaving(true);

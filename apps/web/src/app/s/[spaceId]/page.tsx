@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type SubmitEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRequireMe } from "#src/components/auth.tsx";
 import { MapCanvas } from "#src/components/map-canvas.tsx";
 import { api, type MemberDto, type SpaceDto } from "#src/lib/api.ts";
@@ -337,7 +337,7 @@ function ChatPanel({
     endRef.current?.scrollIntoView({ block: "end" });
   }, [shown.length, channel]);
 
-  function submit(e: FormEvent) {
+  function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const t = text.trim();
     if (!t) return;
