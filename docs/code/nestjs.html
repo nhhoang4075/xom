@@ -288,7 +288,7 @@ class MeController {
 <ul>
 <li><b>Gõ sai <code>operationId</code></b> (<code>contract("updatMe")</code>): TypeScript không bắt vì tham số là <code>string</code>. Lỗi chỉ hiện khi route được gọi, thành 500. Chỉ test nào gọi tới đúng route đó mới bắt được, nên endpoint mới cần có test.</li>
 <li><b>Gọi hàm mà endpoint không có schema</b>, ví dụ <code>.body()</code> cho endpoint <code>GET</code>: ném lỗi "has no body schema". Hãy thêm schema vào contract trước, đừng bỏ bước kiểm tra.</li>
-<li><b><code>.response</code> với endpoint 204</b> (<code>response: null</code>): trả nguyên dữ liệu, không kiểm tra gì. Thường thì handler 204 không trả gì nên không cần gọi.</li>
+<li><b><code>.response</code> với endpoint 204</b> (<code>response: null</code> trong contract): không có schema để so, nên <code>.response(x)</code> trả lại đúng <code>x</code> bạn đưa vào, không kiểm tra. Đây chỉ là giá trị trả về của hàm trong code, không phải thứ gửi cho client. Handler 204 của Xóm (<code>logout</code>, xoá thành viên, thu hồi lời mời) không gọi <code>.response</code> và không <code>return</code> gì. Lỡ <code>return</code> một object thì client vẫn không nhận được: Express bỏ body của mọi response 204.</li>
 <li><b>Dùng <code>req.body</code> sau khi đã kiểm tra</b>: mất việc bỏ trường lạ và đổi kiểu ở trên.</li>
 </ul>
 
