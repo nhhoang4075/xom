@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ErrorBody } from "../src/common.ts";
+import { ErrorBody } from "#src/common.ts";
 import {
   DEFAULT_DEVICE_SETTINGS,
   DeviceSettings,
@@ -7,7 +7,7 @@ import {
   PurchaseResult,
   UpdateMemberSettingsRequest,
   UpdateUserSettingsRequest,
-} from "../src/rest/index.ts";
+} from "#src/rest/index.ts";
 
 describe("endpoint", () => {
   test("path: danh từ số nhiều kebab-case, lồng tối đa 2 cấp tài nguyên", () => {

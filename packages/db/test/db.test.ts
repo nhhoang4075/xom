@@ -6,8 +6,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { SQL } from "bun";
 import { eq, sql } from "drizzle-orm";
-import { createDb, type Db } from "../src/client.ts";
-import { runMigrations } from "../src/migrate.ts";
+import { createDb, type Db } from "#src/client.ts";
+import { runMigrations } from "#src/migrate.ts";
 import {
   adjustWallet,
   feedPage,
@@ -15,9 +15,9 @@ import {
   grantReward,
   InsufficientFundsError,
   purchaseSpaceItem,
-} from "../src/queries/index.ts";
-import * as s from "../src/schema/index.ts";
-import { furnitureToRow, loadCatalogRows, seedItems, wearableToRow } from "../src/seed/items.ts";
+} from "#src/queries/index.ts";
+import * as s from "#src/schema/index.ts";
+import { furnitureToRow, loadCatalogRows, seedItems, wearableToRow } from "#src/seed/items.ts";
 
 const DB_NAME = process.env.TEST_DB_NAME ?? "xom_contract_test";
 const ADMIN_URL = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "description": "Next.js web app (Đợt 1: login, spaces, dot map, chat, zone lock/knock).",
   "scripts": {
     "dev": "bunx next dev --port ${WEB_PORT:-3000}",

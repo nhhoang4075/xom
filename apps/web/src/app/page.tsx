@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
-import { useAuth, useRequireMe } from "@/components/auth";
-import { api, type SpaceDto } from "@/lib/api";
-import { inviteCodeFrom } from "@/lib/paths";
+import { useAuth, useRequireMe } from "#src/components/auth.tsx";
+import { api, type SpaceDto } from "#src/lib/api.ts";
+import { inviteCodeFrom } from "#src/lib/paths.ts";
 
 export default function HomePage() {
   const me = useRequireMe();

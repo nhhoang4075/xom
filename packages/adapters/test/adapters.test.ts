@@ -11,7 +11,7 @@ import {
   HmacTokenSigner,
   ResendMailer,
   systemIds,
-} from "../src/index.ts";
+} from "#src/index.ts";
 
 describe("HmacTokenSigner", () => {
   const clock = new FakeClock();

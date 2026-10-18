@@ -2,7 +2,7 @@
  * Luật kinh tế Xu/XP. Nguồn: spec/02-domain.md §3.
  * Số có chú thích "(đề xuất)" là mặc định, cân bằng lại sau beta.
  */
-import type { REWARD_REASONS } from "../../../protocol/src/enums.ts";
+import type { REWARD_REASONS } from "@xom/protocol/enums";
 
 export type RewardReason = (typeof REWARD_REASONS)[number];
 

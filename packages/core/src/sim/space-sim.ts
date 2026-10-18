@@ -9,10 +9,10 @@
  * Ngoài phạm vi (world làm): khử trùng `clientMsgId`, giới hạn tần suất theo connection (trừ chat),
  * media:granted/revoked, ghi `zone_visits`/`chat_messages`, nhịp chung, phiên tập trung, đồ vật.
  */
-import { DIRS } from "../../../protocol/src/enums.ts";
-import type { ClientMessage, ServerMessage } from "../../../protocol/src/realtime/index.ts";
-import { CHAT, chatAllowed } from "../rules/limits.ts";
-import { can } from "../rules/permissions.ts";
+import { DIRS } from "@xom/protocol/enums";
+import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
+import { CHAT, chatAllowed } from "#src/rules/limits.ts";
+import { can } from "#src/rules/permissions.ts";
 import {
   decideZoneEntry,
   KNOCK_ADMIT_TTL_MS,
@@ -24,7 +24,7 @@ import {
   knockStatus,
   lockSurvives,
   type Role,
-} from "../rules/zone.ts";
+} from "#src/rules/zone.ts";
 import { createMap, type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
 
 // ---------- hằng số ----------

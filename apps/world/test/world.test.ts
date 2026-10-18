@@ -12,9 +12,9 @@ import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
 import { createSpace, DEFAULT_CONFIG, type Deps, issueConnectionToken } from "@xom/services";
 import { SQL } from "bun";
 import { and, eq, isNull } from "drizzle-orm";
-import type { WorldConfig } from "../src/config.ts";
-import { closeStaleZoneVisits } from "../src/persistence.ts";
-import { JOIN_TIMEOUT_MS, startWorld, type World } from "../src/world.ts";
+import type { WorldConfig } from "#src/config.ts";
+import { closeStaleZoneVisits } from "#src/persistence.ts";
+import { JOIN_TIMEOUT_MS, startWorld, type World } from "#src/world.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_world`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
@@ -255,7 +255,7 @@ describe("health and config", () => {
     expect(await res.json()).toEqual({ status: "ok" });
   });
   test("loadConfig fails closed", async () => {
-    const { loadConfig } = await import("../src/config.ts");
+    const { loadConfig } = await import("#src/config.ts");
     const ok = { DATABASE_URL: "postgres://x/y", WEB_ORIGIN: "https://xom.app" };
     expect(loadConfig(ok)).toMatchObject({ appEnv: "production", port: 3002, webOrigin: "https://xom.app" });
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: undefined })).toThrow(/WEB_ORIGIN/);

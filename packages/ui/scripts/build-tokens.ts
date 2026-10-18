@@ -1,6 +1,6 @@
 // Sinh tokens.css từ tokens.json. Chạy: bun run tokens (trong packages/ui).
 // Không sửa tokens.css bằng tay.
-import tokens from "../tokens/tokens.json";
+import tokens from "#tokens/tokens.json";
 
 type Dict = Record<string, unknown>;
 const out: string[] = [];

@@ -29,7 +29,7 @@ import {
   updateMe,
   updateMemberRole,
   verifyConnectionToken,
-} from "../src/index.ts";
+} from "#src/index.ts";
 import { createDb, runMigrationsFor, schema } from "./db.ts";
 
 let deps: Deps;

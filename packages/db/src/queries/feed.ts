@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
-import type { DbOrTx } from "../client.ts";
-import { follows, posts, spaceMembers, spaces } from "../schema/index.ts";
+import type { DbOrTx } from "#src/client.ts";
+import { follows, posts, spaceMembers, spaces } from "#src/schema/index.ts";
 
 /** Opaque cursor = base64url("<created_at ISO>|<id>") of the last post of the previous page. */
 export function encodeCursor(p: { createdAt: Date; id: string }): string {

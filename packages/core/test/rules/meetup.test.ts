@@ -1,5 +1,12 @@
 import { expect, test } from "bun:test";
-import { isAttendee, isOnTime, meetupStatus, overlaps, reminderAt, validDuration } from "./meetup.ts";
+import {
+  isAttendee,
+  isOnTime,
+  meetupStatus,
+  overlaps,
+  reminderAt,
+  validDuration,
+} from "#src/rules/meetup.ts";
 
 const M = 60_000;
 const m = { startsAt: 100 * M, endsAt: 160 * M, cancelledAt: null };

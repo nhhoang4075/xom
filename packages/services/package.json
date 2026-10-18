@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "description": "Use cases. Take ports and db as parameters; no framework, no SDK. Called by apps/api, apps/world, apps/worker.",
   "exports": {
     ".": "./src/index.ts"

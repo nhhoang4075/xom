@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { contributedToNextLevel, spaceLevel, spaceStars, userLevel, xpForLevel } from "./progression.ts";
+import {
+  contributedToNextLevel,
+  spaceLevel,
+  spaceStars,
+  userLevel,
+  xpForLevel,
+} from "#src/rules/progression.ts";
 
 describe("userLevel", () => {
   test("ngưỡng 50·n·(n−1)", () => {

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "description": "REST API (NestJS on Bun). Thin controllers: validate with @xom/protocol, call @xom/services.",
   "scripts": {
     "dev": "bun --watch src/main.ts",

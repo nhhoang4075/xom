@@ -1,7 +1,7 @@
 /** Phiên tập trung, hỏi thăm, nhịp chung của zone. Xem spec/04-realtime.md §10. */
 import { z } from "zod";
-import { EpochMs, Id, Rhythm, ZoneRhythm, ZoneRhythmKind } from "../common.ts";
-import { FOCUS_END_REASONS } from "../enums.ts";
+import { EpochMs, Id, Rhythm, ZoneRhythm, ZoneRhythmKind } from "#src/common.ts";
+import { FOCUS_END_REASONS } from "#src/enums.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 import { FocusSessionBrief } from "./world.ts";
 

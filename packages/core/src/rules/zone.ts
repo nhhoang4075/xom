@@ -2,7 +2,7 @@
  * Vào zone, khoá phòng, xin vào. Nguồn: spec/02-domain.md §4.3.
  * Trạng thái khoá/xin vào sống ở Redis (world ghi); hàm ở đây chỉ quyết định.
  */
-import type { KNOCK_OUTCOMES, ROLES, ZONE_PRIVACIES } from "../../../protocol/src/enums.ts";
+import type { KNOCK_OUTCOMES, ROLES, ZONE_PRIVACIES } from "@xom/protocol/enums";
 import { SECOND_MS } from "./limits.ts";
 
 export type Role = (typeof ROLES)[number];

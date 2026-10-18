@@ -3,10 +3,9 @@
  * `itemKey` ổn định mãi mãi: không đổi, không tái sử dụng; muốn bỏ món thì đặt `retired: true`.
  * Giá có ghi "(đề xuất)" trong spec/02-domain.md §7; cân bằng lại sau beta.
  *
- * Import enum bằng `import type` theo đường dẫn tương đối tới file hằng của protocol:
- * kiểu bị xoá khi build nên core vẫn 0 dependency runtime và không cần khai báo @xom/protocol.
+ * Enum lấy từ `@xom/protocol/enums`: file hằng thuần, không kéo theo dependency nào khác (spec/03 §3).
  */
-import type { ITEM_FUNCTIONS, ITEM_KINDS } from "../../../protocol/src/enums.ts";
+import type { ITEM_FUNCTIONS, ITEM_KINDS } from "@xom/protocol/enums";
 
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export type ItemFunction = (typeof ITEM_FUNCTIONS)[number];

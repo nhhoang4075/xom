@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { splitByVnDay, vnDayIndex, vnDayKey, vnDayStart, vnWeekIndex } from "./time.ts";
+import { splitByVnDay, vnDayIndex, vnDayKey, vnDayStart, vnWeekIndex } from "#src/rules/time.ts";
 
 const at = (iso: string) => Date.parse(iso);
 

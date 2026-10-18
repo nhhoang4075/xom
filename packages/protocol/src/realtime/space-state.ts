@@ -11,8 +11,8 @@ import {
   SpaceItem,
   Tile,
   WalletOwner,
-} from "../common.ts";
-import { FILE_CHANGES, NOTIFICATION_KINDS } from "../enums.ts";
+} from "#src/common.ts";
+import { FILE_CHANGES, NOTIFICATION_KINDS } from "#src/enums.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 import { MeetupBrief } from "./world.ts";
 

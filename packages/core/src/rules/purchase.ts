@@ -1,7 +1,7 @@
 /**
  * Luật mua đồ bằng quỹ xóm và bình chọn. Nguồn: spec/02-domain.md §3.8–3.9.
  */
-import { getFurniture } from "../catalog/items.ts";
+import { getFurniture } from "#src/catalog/items.ts";
 import { spaceLevel } from "./progression.ts";
 import { HOUR_MS } from "./time.ts";
 

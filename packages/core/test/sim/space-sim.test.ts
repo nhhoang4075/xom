@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { KNOCK_ADMIT_TTL_MS, KNOCK_RETRY_AFTER_MS, KNOCK_TTL_MS } from "../rules/zone.ts";
-import { createMap, TILE_PX } from "./map.ts";
+import { KNOCK_ADMIT_TTL_MS, KNOCK_RETRY_AFTER_MS, KNOCK_TTL_MS } from "#src/rules/zone.ts";
 import {
+  createMap,
   GRACE_MS,
   HITBOX_W,
   INTENT_TTL_MS,
@@ -9,10 +9,13 @@ import {
   type SimResult,
   SpaceSim,
   STEP_PX,
+  TEST_MAP_DATA,
+  TEST_ZONE_LIBRARY,
+  TEST_ZONE_MEETING,
   TICK_MS,
+  TILE_PX,
   ZONE_BLOCKED_INTERVAL_MS,
-} from "./space-sim.ts";
-import { TEST_MAP_DATA, TEST_ZONE_LIBRARY, TEST_ZONE_MEETING } from "./test-map.ts";
+} from "#src/sim/index.ts";
 
 const look = {
   body: "body_a",

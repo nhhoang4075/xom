@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { named } from "../common.ts";
+import { named } from "#src/common.ts";
 
 export type Direction = "c2s" | "s2c";
 

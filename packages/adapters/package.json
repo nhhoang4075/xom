@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "description": "Implementations of the ports in @xom/core/ports: real third-party SDKs/APIs and fakes.",
   "exports": {
     ".": "./src/index.ts"

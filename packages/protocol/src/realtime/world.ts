@@ -20,8 +20,8 @@ import {
   ZoneMode,
   ZonePrivacy,
   ZoneRhythm,
-} from "../common.ts";
-import { AREA_STATES, ZOOM_LEVELS } from "../enums.ts";
+} from "#src/common.ts";
+import { AREA_STATES, ZOOM_LEVELS } from "#src/enums.ts";
 import { defineMessage, perSecond } from "./define.ts";
 
 /** Số ngắn (0–65535) world gán cho mỗi avatar khi vào space, dùng trong avatars:delta thay cho UUID. Chỉ tái dùng sau khi avatar rời. */

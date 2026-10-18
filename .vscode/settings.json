@@ -1,9 +1,0 @@
-{
-  "explorer.fileNesting.enabled": true,
-  "explorer.fileNesting.expand": false,
-  "explorer.fileNesting.patterns": {
-    "*.ts": "${capture}.test.ts",
-    "*.tsx": "${capture}.test.tsx",
-    "package.json": "bun.lock, tsconfig.json, biome.json, drizzle.config.ts, next.config.ts, next-env.d.ts"
-  }
-}

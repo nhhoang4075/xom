@@ -12,7 +12,7 @@ import {
   treeOutcome,
   workMsBetween,
   zoneRhythmShouldStop,
-} from "./focus.ts";
+} from "#src/rules/focus.ts";
 
 const M = 60_000;
 

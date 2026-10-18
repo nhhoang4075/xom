@@ -11,7 +11,7 @@ import {
   rewardIdempotencyKey,
   splitReward,
   withinCountLimit,
-} from "./economy.ts";
+} from "#src/rules/economy.ts";
 
 describe("focusReward", () => {
   test("1 Xu / 5 phút trong 3 giờ đầu", () => {

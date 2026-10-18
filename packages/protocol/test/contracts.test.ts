@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import { CONTRACTS_DIR, generateContracts } from "../scripts/gen-contracts.ts";
+import { CONTRACTS_DIR, generateContracts } from "#scripts/gen-contracts.ts";
 
 test("contracts/ khớp với schema (chạy `bun run contracts` nếu đỏ)", async () => {
   const files = generateContracts();

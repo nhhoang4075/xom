@@ -6,8 +6,8 @@ import {
   EMPTY_STREAK,
   pairStreakReward,
   streakReward,
-} from "./streak.ts";
-import { vnDayIndex } from "./time.ts";
+} from "#src/rules/streak.ts";
+import { vnDayIndex } from "#src/rules/time.ts";
 
 const tue = vnDayIndex(Date.parse("2026-10-13T05:00:00Z")); // thứ Ba
 

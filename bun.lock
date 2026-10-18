@@ -81,6 +81,9 @@
     "packages/core": {
       "name": "@xom/core",
       "version": "0.1.0",
+      "dependencies": {
+        "@xom/protocol": "workspace:*",
+      },
       "devDependencies": {
         "@types/bun": "1.4.3",
         "typescript": "7.0.2",

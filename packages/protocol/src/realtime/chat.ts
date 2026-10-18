@@ -1,6 +1,6 @@
 /** Chat 3 kênh: space, zone, dm. Xem spec/04-realtime.md §9. */
 import { z } from "zod";
-import { ChatChannel, ChatText, EpochMs, Id, named } from "../common.ts";
+import { ChatChannel, ChatText, EpochMs, Id, named } from "#src/common.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 
 export const RtChatMessage = named(

@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "description": "Luật thuần của Xóm: không dependency runtime, không I/O.",
   "exports": {
     "./rules": "./src/rules/index.ts",
@@ -15,6 +18,9 @@
   "scripts": {
     "test": "bun test",
     "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xom/protocol": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "1.4.3",

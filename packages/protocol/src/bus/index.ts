@@ -22,7 +22,7 @@ import {
   WalletOwner,
   ZoneMode,
   ZonePrivacy,
-} from "../common.ts";
+} from "#src/common.ts";
 import {
   BUILD_SOURCES,
   COLLAB_DOC_KINDS,
@@ -38,7 +38,7 @@ import {
   REWARD_REASONS,
   VOTE_STATES,
   ZONE_ENTRY_KINDS,
-} from "../enums.ts";
+} from "#src/enums.ts";
 
 export const BUS_STREAM = "bus:activity";
 /** Phiên bản envelope BusEvent. */

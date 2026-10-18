@@ -2,7 +2,7 @@
  * Cấp user (từ XP), cấp xóm (từ tổng Xu từng góp vào quỹ), sao xóm (tiện ích + cảnh quan).
  * Nguồn: spec/02-domain.md §3.5–3.7.
  */
-import { ITEMS_BY_KEY } from "../catalog/items.ts";
+import { ITEMS_BY_KEY } from "#src/catalog/items.ts";
 
 // ---------------------------------------------------------------- cấp user
 
