@@ -1,7 +1,7 @@
 # 05 · REST API
 
 > Nguồn sự thật là code: `packages/protocol/src/rest/*` (DTO zod + danh sách endpoint). Bản máy đọc: `contracts/openapi.yaml` (OpenAPI 3.1), sinh bằng `bun run contracts`.
-> apps/api (NestJS trên Bun) dùng chính các schema này qua nestjs-zod; `@nestjs/swagger` chỉ để xem, không phải nguồn.
+> apps/api (NestJS trên Bun) kiểm tra bằng chính các schema này qua hàm `contract(operationId)` (`apps/api/src/contract.ts`). Không dùng nestjs-zod hay `@nestjs/swagger`: `openapi.yaml` sinh từ `packages/protocol`, không sinh từ controller.
 > Quyền chi tiết theo vai trò nằm ở `02-domain.md`; cột "Quyền tối thiểu" dưới đây là mức tối thiểu hợp lý, đánh dấu "(theo 02-domain)" khi phụ thuộc luật ở đó. Số có "(đề xuất)" là mặc định.
 
 ## 1. Quy ước chung
@@ -15,7 +15,7 @@
 | Thời gian | ISO 8601 UTC (`2026-10-17T08:30:00.000Z`). "Ngày" (trần, chuỗi, thống kê) tính theo `Asia/Ho_Chi_Minh`, dạng `YYYY-MM-DD` |
 | Method | `GET` đọc; `POST` tạo hoặc hành động; `PATCH` sửa một phần; `PUT` thay toàn bộ hoặc đặt trạng thái idempotent (`/reactions`, `/meetups/:id/rsvp`, `/votes/:id/ballot`); `DELETE` xoá |
 | Mã thành công | 200 (có body), 201 (tạo mới), 202 (đã nhận, xử lý sau hoặc cần bình chọn), 204 (không body), 302 (OAuth) |
-| Kiểm tra đầu vào | `ZodValidationPipe` với đúng schema trong `packages/protocol`. Trường lạ bị bỏ qua |
+| Kiểm tra đầu vào | `contract(operationId).params/query/body(...)` với đúng schema của endpoint trong `packages/protocol`; sai thì 400 `validation_failed` kèm `issues`. Trường lạ bị bỏ qua. Response cũng đi qua `contract(...).response(...)` trước khi trả về |
 | CORS | Chỉ `https://xom.app` và môi trường staging; `credentials: true` cho cookie RefreshToken |
 
 ## 2. Xác thực
@@ -368,3 +368,4 @@ Test tự kiểm: `defineEndpoint` chặn `version` sai, `version` cùng `absolu
 | 17/10/2026 | Bản đầu (v1) |
 | 18/10/2026 | `Post.audience`, `CreatePostRequest.audience` (mặc định `members` trong xóm, `followers` nếu không), `UpdatePostRequest.audience`; quyền đọc bài theo 02-domain §5.1 |
 | 18/10/2026 | Bỏ `POST /posts/:postId/publish`; thêm `GET /recap-drafts/:sourceKind/:sourceId`; `POST /posts` nhận `recapSource`; `/me/recaps` trả `RecapDraft` |
+| 19/10/2026 | Kiểm tra đầu vào/ra bằng `contract()` thay cho nestjs-zod/`ZodValidationPipe` (khớp code); phiên bản theo từng endpoint (§10) |

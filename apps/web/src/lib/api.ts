@@ -18,33 +18,32 @@ import type {
   UserSettings,
 } from "@xom/protocol";
 import { apiPath } from "@xom/protocol";
+import type { z } from "zod";
 
-type Out<T extends { _output: unknown }> = T["_output"];
-type In<T extends { _input: unknown }> = T["_input"];
 /** Kiểu dữ liệu `Me` (hồ sơ người đang đăng nhập) mà API trả về. */
-export type MeDto = Out<typeof Me>;
+export type MeDto = z.output<typeof Me>;
 /** Kiểu dữ liệu `UpdateMeRequest` để sửa hồ sơ cá nhân. */
-export type UpdateMeDto = In<typeof UpdateMeRequest>;
+export type UpdateMeDto = z.input<typeof UpdateMeRequest>;
 /** Kiểu dữ liệu `Profile` (hồ sơ công khai) mà API trả về. */
-export type ProfileDto = Out<typeof Profile>;
+export type ProfileDto = z.output<typeof Profile>;
 /** Kiểu dữ liệu `UserSettings` (cài đặt tài khoản) mà API trả về. */
-export type UserSettingsDto = Out<typeof UserSettings>;
+export type UserSettingsDto = z.output<typeof UserSettings>;
 /** Kiểu dữ liệu `UpdateUserSettingsRequest` để sửa cài đặt tài khoản. */
-export type UpdateUserSettingsDto = In<typeof UpdateUserSettingsRequest>;
+export type UpdateUserSettingsDto = z.input<typeof UpdateUserSettingsRequest>;
 /** Kiểu dữ liệu `Space` (một xóm) mà API trả về. */
-export type SpaceDto = Out<typeof Space>;
+export type SpaceDto = z.output<typeof Space>;
 /** Kiểu dữ liệu `Member` (một thành viên của xóm) mà API trả về. */
-export type MemberDto = Out<typeof Member>;
+export type MemberDto = z.output<typeof Member>;
 /** Kiểu dữ liệu `Invite` (một lời mời) mà API trả về. */
-export type InviteDto = Out<typeof Invite>;
+export type InviteDto = z.output<typeof Invite>;
 /** Kiểu dữ liệu xem trước lời mời (tên xóm, số thành viên, vai trò, còn hiệu lực không) mà API trả về. */
-export type InvitePreviewDto = Out<typeof InvitePreview>;
+export type InvitePreviewDto = z.output<typeof InvitePreview>;
 /** Kiểu dữ liệu kết quả đăng nhập (access token và người dùng) mà API trả về. */
-export type AuthResultDto = Out<typeof AuthResult>;
+export type AuthResultDto = z.output<typeof AuthResult>;
 /** Kết quả đăng nhập bằng magic link: như `AuthResultDto`, thêm `redirectPath` (trang cần quay về, hoặc null). */
-export type EmailLoginResultDto = Out<typeof EmailLoginResult>;
+export type EmailLoginResultDto = z.output<typeof EmailLoginResult>;
 /** Kiểu dữ liệu trả về khi xin connection token: `connectionToken` dùng một lần và `worldUrl` để mở WebSocket. */
-export type ConnectionTokenDto = Out<typeof ConnectionTokenResponse>;
+export type ConnectionTokenDto = z.output<typeof ConnectionTokenResponse>;
 
 /** One URL path segment from a value that came from the URL bar: never lets it add `/` or `..` to the path. */
 const seg = (v: string) => encodeURIComponent(v);

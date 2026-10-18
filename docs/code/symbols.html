@@ -6721,91 +6721,91 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts">lib/api.ts</a></h3>
 <article id="MeDto" class="sym" data-q="medto kiểu dữ liệu `me` (hồ sơ người đang đăng nhập) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MeDto">MeDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:25" title="Mở trong Zed">apps/web/src/lib/api.ts:25</a></header>
-<pre><code>type MeDto = Out&lt;typeof Me&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:24" title="Mở trong Zed">apps/web/src/lib/api.ts:24</a></header>
+<pre><code>type MeDto = z.output&lt;typeof Me&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Me</code> (hồ sơ người đang đăng nhập) mà API trả về.</p>
 </article>
 <article id="UpdateMeDto" class="sym" data-q="updatemedto kiểu dữ liệu `updatemerequest` để sửa hồ sơ cá nhân. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#UpdateMeDto">UpdateMeDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:27" title="Mở trong Zed">apps/web/src/lib/api.ts:27</a></header>
-<pre><code>type UpdateMeDto = In&lt;typeof UpdateMeRequest&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:26" title="Mở trong Zed">apps/web/src/lib/api.ts:26</a></header>
+<pre><code>type UpdateMeDto = z.input&lt;typeof UpdateMeRequest&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>UpdateMeRequest</code> để sửa hồ sơ cá nhân.</p>
 </article>
 <article id="ProfileDto" class="sym" data-q="profiledto kiểu dữ liệu `profile` (hồ sơ công khai) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ProfileDto">ProfileDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:29" title="Mở trong Zed">apps/web/src/lib/api.ts:29</a></header>
-<pre><code>type ProfileDto = Out&lt;typeof Profile&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:28" title="Mở trong Zed">apps/web/src/lib/api.ts:28</a></header>
+<pre><code>type ProfileDto = z.output&lt;typeof Profile&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Profile</code> (hồ sơ công khai) mà API trả về.</p>
 </article>
 <article id="UserSettingsDto" class="sym" data-q="usersettingsdto kiểu dữ liệu `usersettings` (cài đặt tài khoản) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#UserSettingsDto">UserSettingsDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:31" title="Mở trong Zed">apps/web/src/lib/api.ts:31</a></header>
-<pre><code>type UserSettingsDto = Out&lt;typeof UserSettings&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:30" title="Mở trong Zed">apps/web/src/lib/api.ts:30</a></header>
+<pre><code>type UserSettingsDto = z.output&lt;typeof UserSettings&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>UserSettings</code> (cài đặt tài khoản) mà API trả về.</p>
 </article>
 <article id="UpdateUserSettingsDto" class="sym" data-q="updateusersettingsdto kiểu dữ liệu `updateusersettingsrequest` để sửa cài đặt tài khoản. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#UpdateUserSettingsDto">UpdateUserSettingsDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:33" title="Mở trong Zed">apps/web/src/lib/api.ts:33</a></header>
-<pre><code>type UpdateUserSettingsDto = In&lt;typeof UpdateUserSettingsRequest&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:32" title="Mở trong Zed">apps/web/src/lib/api.ts:32</a></header>
+<pre><code>type UpdateUserSettingsDto = z.input&lt;typeof UpdateUserSettingsRequest&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>UpdateUserSettingsRequest</code> để sửa cài đặt tài khoản.</p>
 </article>
 <article id="SpaceDto" class="sym" data-q="spacedto kiểu dữ liệu `space` (một xóm) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#SpaceDto">SpaceDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:35" title="Mở trong Zed">apps/web/src/lib/api.ts:35</a></header>
-<pre><code>type SpaceDto = Out&lt;typeof Space&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:34" title="Mở trong Zed">apps/web/src/lib/api.ts:34</a></header>
+<pre><code>type SpaceDto = z.output&lt;typeof Space&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Space</code> (một xóm) mà API trả về.</p>
 </article>
 <article id="MemberDto" class="sym" data-q="memberdto kiểu dữ liệu `member` (một thành viên của xóm) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MemberDto">MemberDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:37" title="Mở trong Zed">apps/web/src/lib/api.ts:37</a></header>
-<pre><code>type MemberDto = Out&lt;typeof Member&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:36" title="Mở trong Zed">apps/web/src/lib/api.ts:36</a></header>
+<pre><code>type MemberDto = z.output&lt;typeof Member&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Member</code> (một thành viên của xóm) mà API trả về.</p>
 </article>
 <article id="InviteDto" class="sym" data-q="invitedto kiểu dữ liệu `invite` (một lời mời) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#InviteDto">InviteDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:39" title="Mở trong Zed">apps/web/src/lib/api.ts:39</a></header>
-<pre><code>type InviteDto = Out&lt;typeof Invite&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:38" title="Mở trong Zed">apps/web/src/lib/api.ts:38</a></header>
+<pre><code>type InviteDto = z.output&lt;typeof Invite&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Invite</code> (một lời mời) mà API trả về.</p>
 </article>
 <article id="InvitePreviewDto" class="sym" data-q="invitepreviewdto kiểu dữ liệu xem trước lời mời (tên xóm, số thành viên, vai trò, còn hiệu lực không) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#InvitePreviewDto">InvitePreviewDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:41" title="Mở trong Zed">apps/web/src/lib/api.ts:41</a></header>
-<pre><code>type InvitePreviewDto = Out&lt;typeof InvitePreview&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:40" title="Mở trong Zed">apps/web/src/lib/api.ts:40</a></header>
+<pre><code>type InvitePreviewDto = z.output&lt;typeof InvitePreview&gt;;</code></pre>
 <p>Kiểu dữ liệu xem trước lời mời (tên xóm, số thành viên, vai trò, còn hiệu lực không) mà API trả về.</p>
 </article>
 <article id="AuthResultDto" class="sym" data-q="authresultdto kiểu dữ liệu kết quả đăng nhập (access token và người dùng) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#AuthResultDto">AuthResultDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:43" title="Mở trong Zed">apps/web/src/lib/api.ts:43</a></header>
-<pre><code>type AuthResultDto = Out&lt;typeof AuthResult&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:42" title="Mở trong Zed">apps/web/src/lib/api.ts:42</a></header>
+<pre><code>type AuthResultDto = z.output&lt;typeof AuthResult&gt;;</code></pre>
 <p>Kiểu dữ liệu kết quả đăng nhập (access token và người dùng) mà API trả về.</p>
 </article>
 <article id="EmailLoginResultDto" class="sym" data-q="emailloginresultdto kết quả đăng nhập bằng magic link: như `authresultdto`, thêm `redirectpath` (trang cần quay về, hoặc null). apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#EmailLoginResultDto">EmailLoginResultDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:45" title="Mở trong Zed">apps/web/src/lib/api.ts:45</a></header>
-<pre><code>type EmailLoginResultDto = Out&lt;typeof EmailLoginResult&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:44" title="Mở trong Zed">apps/web/src/lib/api.ts:44</a></header>
+<pre><code>type EmailLoginResultDto = z.output&lt;typeof EmailLoginResult&gt;;</code></pre>
 <p>Kết quả đăng nhập bằng magic link: như <a href="#AuthResultDto"><code>AuthResultDto</code></a>, thêm <code>redirectPath</code> (trang cần quay về, hoặc null).</p>
 </article>
 <article id="ConnectionTokenDto" class="sym" data-q="connectiontokendto kiểu dữ liệu trả về khi xin connection token: `connectiontoken` dùng một lần và `worldurl` để mở websocket. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ConnectionTokenDto">ConnectionTokenDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:47" title="Mở trong Zed">apps/web/src/lib/api.ts:47</a></header>
-<pre><code>type ConnectionTokenDto = Out&lt;typeof ConnectionTokenResponse&gt;;</code></pre>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:46" title="Mở trong Zed">apps/web/src/lib/api.ts:46</a></header>
+<pre><code>type ConnectionTokenDto = z.output&lt;typeof ConnectionTokenResponse&gt;;</code></pre>
 <p>Kiểu dữ liệu trả về khi xin connection token: <code>connectionToken</code> dùng một lần và <code>worldUrl</code> để mở WebSocket.</p>
 </article>
 <article id="API_URL" class="sym" data-q="api_url địa chỉ gốc của rest api (`next_public_api_url`, mặc định `http://localhost:3001`), không có dấu `/` cuối. apps/web/src/lib/api.ts">
 <header><span class="k k-const">const</span><a class="name" href="#API_URL">API_URL</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:53" title="Mở trong Zed">apps/web/src/lib/api.ts:53</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:52" title="Mở trong Zed">apps/web/src/lib/api.ts:52</a></header>
 <pre><code>const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? &quot;http://localhost:3001&quot;).replace(/\/$/, &quot;&quot;);</code></pre>
 <p>Địa chỉ gốc của REST API (<code>NEXT_PUBLIC_API_URL</code>, mặc định <code>http://localhost:3001</code>), không có dấu <code>/</code> cuối.</p>
 </article>
 <article id="ApiError" class="sym" data-q="apierror lỗi khi api trả mã không thành công: `status` là mã http, `code` là mã lỗi ứng dụng (ví dụ `not_found`), `message` là câu tiếng việt hiển thị được. apps/web/src/lib/api.ts">
 <header><span class="k k-class">class</span><a class="name" href="#ApiError">ApiError</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:56" title="Mở trong Zed">apps/web/src/lib/api.ts:56</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:55" title="Mở trong Zed">apps/web/src/lib/api.ts:55</a></header>
 <pre><code>class ApiError extends Error</code></pre>
 <p>Lỗi khi API trả mã không thành công: <code>status</code> là mã HTTP, <code>code</code> là mã lỗi ứng dụng (ví dụ <code>not_found</code>), <code>message</code> là câu tiếng Việt hiển thị được.</p>
 </article>
 <article id="api" class="sym" data-q="api máy khách rest gọi apps/api. phiên là cookie httponly `xom_rt` (`credentials: &quot;include&quot;`); gặp 401 thì thử `post /auth/refresh` một lần rồi gọi lại (các lần làm mới đồng thời dùng chung một lời gọi vì refresh token xoay vòng). apps/web/src/lib/api.ts">
 <header><span class="k k-const">const</span><a class="name" href="#api">api</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:123" title="Mở trong Zed">apps/web/src/lib/api.ts:123</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:122" title="Mở trong Zed">apps/web/src/lib/api.ts:122</a></header>
 <pre><code>const api = {</code></pre>
 <p>Máy khách REST gọi apps/api. Phiên là cookie httpOnly <code>xom_rt</code> (<code>credentials: &quot;include&quot;</code>); gặp 401 thì thử <code>POST /auth/refresh</code> một lần rồi gọi lại (các lần làm mới đồng thời dùng chung một lời gọi vì refresh token xoay vòng).</p>
 </article>
