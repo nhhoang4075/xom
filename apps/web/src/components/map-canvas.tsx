@@ -15,6 +15,7 @@ const H = MAP.height * TILE;
 const DOT_R = 10;
 const FACING = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1] } as const;
 
+/** Bảng màu lấy từ biến CSS `--xom-color-*` của giao diện (đọc lại định kỳ để theo sáng/tối). */
 interface Theme {
   floor: string;
   wall: string;
@@ -45,12 +46,17 @@ function readTheme(): Theme {
   };
 }
 
+/** Sắc độ (0-359) ổn định tính từ userId, để mỗi người có màu chấm riêng. */
 function hueOf(id: string): number {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360;
   return h;
 }
 
+/**
+ * Bản đồ xóm vẽ bằng `<canvas>` thường cho đợt 1: sàn có lưới, khu chưa mở, phòng (zone) kèm trạng thái khoá, tường, avatar là chấm có tên và chấm nhỏ chỉ hướng nhìn.
+ * Đọc `WorldModel` ở mỗi khung hình (không qua state React). Sprite và Phaser sẽ thay bằng `packages/world-view` sau.
+ */
 export function MapCanvas({ model }: { model: WorldModel }) {
   const ref = useRef<HTMLCanvasElement>(null);
 

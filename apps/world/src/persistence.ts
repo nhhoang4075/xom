@@ -11,24 +11,27 @@ const { zoneVisits, chatMessages } = schema;
 
 type ChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
+/** Một sự kiện (fact) của `SpaceSim` đang chờ ghi DB, kèm xóm sinh ra nó. */
 export interface QueuedFact {
   spaceId: string;
   fact: SimFact;
 }
 
+/** Giao diện ghi log tối giản của world (thay được trong test). */
 export interface Logger {
   info(msg: string, extra?: unknown): void;
   warn(msg: string, extra?: unknown): void;
   error(msg: string, extra?: unknown): void;
 }
 
+/** {@link Logger} mặc định, in ra console với tiền tố `[world]`. */
 export const consoleLogger: Logger = {
   info: (m, e) => console.log(`[world] ${m}`, e ?? ""),
   warn: (m, e) => console.warn(`[world] ${m}`, e ?? ""),
   error: (m, e) => console.error(`[world] ${m}`, e ?? ""),
 };
 
-/** Backlog cap if the DB stays down: past it the oldest facts are dropped (and logged) instead of exhausting memory. */
+/** Hằng số: số fact tối đa được giữ trong hàng đợi khi DB hỏng; vượt thì bỏ fact cũ nhất (và ghi log) thay vì cạn bộ nhớ. */
 export const MAX_PENDING_FACTS = 50_000;
 
 /** Postgres integrity violation (SQLSTATE class 23): retrying the same row can never succeed. */
@@ -38,6 +41,10 @@ function isIntegrityError(err: unknown): boolean {
   return cands.some((c) => typeof c === "string" && /^23\d{3}$/.test(c));
 }
 
+/**
+ * Hàng đợi ghi fact của `SpaceSim` vào bảng `zone_visits` và `chat_messages`, gom theo lô và xả theo giờ.
+ * Tick không bao giờ chờ DB. Lỗi vi phạm ràng buộc thì bỏ fact đó, lỗi khác thì xếp lại để thử lại.
+ */
 export class FactWriter {
   private queue: QueuedFact[] = [];
   private running: Promise<void> = Promise.resolve();
@@ -48,10 +55,12 @@ export class FactWriter {
     private readonly log: Logger,
   ) {}
 
+  /** Số fact đang chờ ghi. */
   get pending(): number {
     return this.queue.length;
   }
 
+  /** Thêm fact vào hàng đợi; vượt `MAX_PENDING_FACTS` thì bỏ các fact cũ nhất. */
   enqueue(items: readonly QueuedFact[]): void {
     if (items.length === 0) return;
     this.queue.push(...items);
@@ -62,7 +71,7 @@ export class FactWriter {
     }
   }
 
-  /** Resolves when everything queued before the call has been written (or has failed and been re-queued). */
+  /** Ghi hết những gì đã xếp hàng trước lời gọi; resolve khi xong (hoặc đã lỗi và được xếp lại). Các lần xả chạy tuần tự. */
   flush(): Promise<void> {
     this.running = this.running.then(() => this.drain());
     return this.running;
@@ -166,9 +175,9 @@ export class FactWriter {
 }
 
 /**
- * Startup: spec/06 "World khởi động lại": close every `zone_visits` left open by a crash. There is no heartbeat
- * column, so `left_at` is the restart time (never earlier than `entered_at`).
- * TODO: `focus_sessions` (end_reason = 'disconnected') once world owns focus sessions.
+ * Lúc khởi động: đóng mọi `zone_visits` còn mở do world sập lần trước (spec/06 "World khởi động lại"); trả số dòng đã đóng.
+ * Không có cột heartbeat nên `left_at` là giờ khởi động lại (không bao giờ sớm hơn `entered_at`).
+ * TODO: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world quản lý phiên tập trung.
  */
 export async function closeStaleZoneVisits(db: Db): Promise<number> {
   const rows = await db
@@ -179,7 +188,7 @@ export async function closeStaleZoneVisits(db: Db): Promise<number> {
   return rows.length;
 }
 
-/** Last 50 zone messages from the past 24 h (spec/04 §8) to seed SpaceSim's `chat:history`. */
+/** Nạp tối đa 50 tin chat của zone trong 24 giờ qua (spec/04 §8), cũ trước mới sau, để `SpaceSim` gửi `chat:history` cho người mới vào. */
 export async function loadZoneHistory(
   db: Db,
   spaceId: string,

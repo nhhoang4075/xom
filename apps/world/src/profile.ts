@@ -20,16 +20,17 @@ const defaultLook: Look = {
   accessory: null,
 };
 
+/** Bản đồ đã nạp cho một xóm: dữ liệu để dựng `SpaceSim` và danh sách zone có trong DB. */
 export interface SpaceMap {
+  /** Dữ liệu bản đồ (lưới va chạm, zone, điểm xuất hiện) đưa cho `SpaceSim`. */
   data: MapData;
   /** Zone ids that exist in the `zones` table for this space: only these can be written to zone_visits/chat. */
   persistedZoneIds: Set<string>;
 }
 
 /**
- * TODO(spec/12): there is no per-space map data yet (templates, `maps:build`, `grid.json`), so every space uses
- * TEST_MAP_DATA. Zones are matched to the space's `zones` rows by `zone_key = mapKey`; a matching row supplies the
- * real zone id, name, privacy and mode. Map zones without a row keep their fixture id and are not persisted.
+ * Nạp bản đồ của một xóm. Hiện mọi xóm dùng `TEST_MAP_DATA` vì chưa có dữ liệu bản đồ theo từng xóm (template, `maps:build`, `grid.json`, spec/12).
+ * Zone trên bản đồ được ghép với dòng bảng `zones` của xóm qua `zone_key = mapKey`; dòng khớp cung cấp id, tên, `privacy`, `mode` thật. Zone không có dòng giữ id mẫu và không được ghi DB.
  */
 export async function loadSpaceMap(db: Db, spaceId: string): Promise<SpaceMap> {
   const rows = await db.select().from(zones).where(eq(zones.spaceId, spaceId));
@@ -47,9 +48,13 @@ export async function loadSpaceMap(db: Db, spaceId: string): Promise<SpaceMap> {
   return { data, persistedZoneIds };
 }
 
+/** Hồ sơ thành viên để gọi `SpaceSim.join` (tên, diện mạo, vai trò, zone được phép vào); chưa gồm vị trí đã lưu và phiên tập trung. */
 export type MemberProfile = Omit<JoinParams, "savedPosition" | "focusSession">;
 
-/** Profile for `SpaceSim.join`. `role` comes from the just-consumed connection token. */
+/**
+ * Đọc hồ sơ để `SpaceSim.join` một thành viên; `role` lấy từ connection token vừa dùng. Trả `null` nếu tài khoản không còn (đã xoá).
+ * Diện mạo (`look`) hỏng thì dùng diện mạo mặc định.
+ */
 export async function loadMemberProfile(
   db: Db,
   spaceId: string,
@@ -85,8 +90,8 @@ export async function loadMemberProfile(
 }
 
 /**
- * Current role of each of `userIds` that is still a member of the space and not banned. Anyone missing from the
- * result was removed or banned since they connected. Stand-in for the `member.*` BusEvents until Redis exists.
+ * Vai trò hiện tại của những người trong `userIds` vẫn còn là thành viên xóm và không bị cấm. Ai vắng mặt trong kết quả là đã bị mời ra hoặc cấm từ lúc kết nối.
+ * Tạm thay cho các BusEvent `member.*` cho tới khi có Redis.
  */
 export async function currentMembers(
   db: Db,
@@ -108,11 +113,17 @@ export async function currentMembers(
   return new Map(members.filter((m) => !banned.has(m.userId)).map((m) => [m.userId, m.role as Role]));
 }
 
+/**
+ * Kết quả {@link checkDm}.
+ * - `ok`: gửi được
+ * - `forbidden`: người nhận chặn theo cài đặt riêng tư
+ * - `not_found`: người nhận không tồn tại hoặc đã xoá
+ */
 export type DmVerdict = "ok" | "forbidden" | "not_found";
 
 /**
- * spec/04 §9: DM blocked by the recipient's `UserSettings.privacy.dmFrom` -> forbidden.
- * Default `shared_spaces`. `following` = the recipient follows the sender.
+ * Kiểm tra người gửi có được nhắn tin riêng (`dm`) cho người nhận không, theo `UserSettings.privacy.dmFrom` của người nhận (spec/04 §9).
+ * Mặc định `shared_spaces` (chung ít nhất một xóm); `everyone` cho tất cả; `following` khi người nhận theo dõi người gửi.
  */
 export async function checkDm(db: Db, senderId: string, recipientId: string): Promise<DmVerdict> {
   const [r] = await db

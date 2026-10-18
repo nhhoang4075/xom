@@ -3,6 +3,7 @@
  * every REPEAT_MS (100 ms, well under the TTL, under the 20/s rate limit). A direction change is sent at once.
  */
 
+/** Hằng số: chu kỳ gửi lại hướng đi khi giữ phím (ms). */
 export const REPEAT_MS = 100;
 
 const KEY_DIRS: Record<string, "up" | "down" | "left" | "right"> = {
@@ -16,18 +17,19 @@ const KEY_DIRS: Record<string, "up" | "down" | "left" | "right"> = {
   arrowright: "right",
 };
 
-/** Movement key for a KeyboardEvent.key, or null if it is not one. */
+/** Chuẩn hoá `KeyboardEvent.key` thành phím di chuyển (WASD hoặc mũi tên, chữ thường), hoặc `null` nếu không phải phím di chuyển. */
 export function moveKey(key: string): string | null {
   const k = key.toLowerCase();
   return k in KEY_DIRS ? k : null;
 }
 
+/** Ý định di chuyển gửi cho server (`avatar:move`): `dx`, `dy` là -1, 0 hoặc 1; server mới là bên tính vị trí. */
 export interface Intent {
   dx: -1 | 0 | 1;
   dy: -1 | 0 | 1;
 }
 
-/** Opposite keys cancel out, like most games. */
+/** Gộp các phím đang giữ thành một {@link Intent}; hai phím ngược chiều triệt tiêu nhau như hầu hết game. */
 export function intentFromKeys(keys: Iterable<string>): Intent {
   let dx = 0;
   let dy = 0;
@@ -41,6 +43,7 @@ export function intentFromKeys(keys: Iterable<string>): Intent {
   return { dx: Math.sign(dx) as Intent["dx"], dy: Math.sign(dy) as Intent["dy"] };
 }
 
+/** Biến việc nhấn/nhả phím thành các `Intent` gửi cho server. Gửi ngay khi đổi hướng, và gửi lại mỗi `repeatMs` khi đang giữ phím (server giữ ý định 300 ms). */
 export class InputRepeater {
   private keys = new Set<string>();
   private sent: Intent = { dx: 0, dy: 0 };
@@ -51,23 +54,25 @@ export class InputRepeater {
     private repeatMs = REPEAT_MS,
   ) {}
 
+  /** Ghi nhận phím được nhấn (đã qua {@link moveKey}) lúc `now` (ms). */
   press(key: string, now: number): void {
     this.keys.add(key);
     this.update(now);
   }
 
+  /** Ghi nhận phím được nhả lúc `now` (ms). */
   release(key: string, now: number): void {
     this.keys.delete(key);
     this.update(now);
   }
 
-  /** Window lost focus or the page is hidden: stop. */
+  /** Mất focus cửa sổ hoặc trang bị ẩn: nhả hết phím để avatar dừng. */
   releaseAll(now: number): void {
     this.keys.clear();
     this.update(now);
   }
 
-  /** Call from a timer (every ~50 ms). Resends the held direction when it is about to expire on the server. */
+  /** Gọi từ bộ hẹn giờ (khoảng 50 ms một lần): gửi lại hướng đang giữ khi sắp hết hạn bên server. */
   tick(now: number): void {
     const cur = intentFromKeys(this.keys);
     if (cur.dx === 0 && cur.dy === 0) return;

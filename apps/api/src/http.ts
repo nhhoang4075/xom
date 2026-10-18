@@ -13,6 +13,7 @@ import type { z } from "zod";
 import type { ApiConfig } from "./config.ts";
 import { CONFIG, DEPS } from "./tokens.ts";
 
+/** Bảng đổi mã lỗi ứng dụng (`ErrorCode`) sang mã HTTP (spec/05 §3). */
 const STATUS: Record<string, number> = {
   bad_request: 400,
   validation_failed: 400,
@@ -39,9 +40,10 @@ const STATUS: Record<string, number> = {
   internal: 500,
 };
 
+/** Mã HTTP của một `ErrorCode`; mã lạ trả 400. */
 export const statusOf = (code: ErrorCode) => STATUS[code] ?? 400;
 
-/** Validate with a protocol schema; failure becomes a 400 `validation_failed` with the zod issues. */
+/** Kiểm tra dữ liệu bằng schema zod của protocol; sai thì ném `validation_failed` (HTTP 400) kèm danh sách lỗi `issues` (đường dẫn và thông điệp). */
 export function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
   const r = schema.safeParse(data);
   if (r.success) return r.data;
@@ -50,6 +52,10 @@ export function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S>
   });
 }
 
+/**
+ * Bộ lọc lỗi toàn cục của Nest: đổi mọi lỗi thành body `{ error: { code, message, details? } }` (spec/05 §3).
+ * `AppError` dùng mã của nó; `HttpException` của Nest quy về `not_found`, `payload_too_large`, `unauthenticated` hoặc `bad_request`; lỗi lạ ghi log và trả 500 `internal`.
+ */
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
   catch(e: unknown, host: ArgumentsHost) {
@@ -77,6 +83,7 @@ export class ErrorFilter implements ExceptionFilter {
   }
 }
 
+/** Đọc giá trị cookie `name` từ header `Cookie` của request; trả `null` nếu không có hoặc không giải mã được. */
 export function readCookie(req: Request, name: string): string | null {
   const header = req.headers.cookie;
   if (!header) return null;
@@ -93,14 +100,14 @@ export function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
+/** Hằng số: tên cookie tạm giữ `nonce` trong luồng đăng nhập Google (`/auth/google/start` đặt, `/auth/google/callback` đọc rồi xoá; sống 10 phút). */
 export const OAUTH_COOKIE = "xom_oauth";
 
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /**
- * CSRF guard for every write, since the session cookie authenticates all endpoints. A write must come from the
- * web origin (browsers always send Origin on POST/PATCH/DELETE), or carry a Bearer token, which a cross-site page
- * cannot attach. A body must be JSON, so a plain HTML form never reaches a handler.
+ * Middleware chống CSRF cho mọi request ghi (POST/PUT/PATCH/DELETE), vì cookie phiên xác thực cả mọi endpoint.
+ * Request ghi phải đến từ origin web (trình duyệt luôn gửi `Origin`) hoặc mang Bearer token (trang khác không gắn được). Body phải là JSON để form HTML thường không chạm được handler. Sai thì trả 403 hoặc 415.
  */
 export function writeGuard(webOrigin: string) {
   return (req: Request, res: Response, next: () => void) => {
@@ -121,6 +128,7 @@ export function writeGuard(webOrigin: string) {
   };
 }
 
+/** Dịch vụ xác thực request: lấy userId từ cookie phiên hoặc Bearer access token, và đặt/xoá cookie phiên (`xom_rt`). */
 @Injectable()
 export class Session {
   constructor(
@@ -128,19 +136,21 @@ export class Session {
     @Inject(CONFIG) private config: ApiConfig,
   ) {}
 
-  /** Session cookie or Bearer access token → user id, or null. */
+  /** User id của request từ cookie phiên hoặc Bearer access token, hoặc `null` nếu chưa đăng nhập (dùng cho endpoint xác thực "tuỳ chọn"). */
   async optional(req: Request): Promise<string | null> {
     const auth = req.headers.authorization;
     const bearer = auth?.startsWith("Bearer ") ? auth.slice(7) : null;
     return authenticate(this.deps, { sessionToken: readCookie(req, REFRESH_COOKIE), bearer });
   }
 
+  /** Như {@link Session.optional} nhưng bắt buộc đăng nhập: chưa thì ném `unauthenticated` (401). */
   async require(req: Request): Promise<string> {
     const id = await this.optional(req);
     if (!id) throw new AppError("unauthenticated", "Bạn cần đăng nhập.");
     return id;
   }
 
+  /** Đặt cookie phiên `httpOnly`, `SameSite=Lax`, `Path=/` (để xác thực cả các endpoint khác), hết hạn vào `expiresAt`. */
   setSessionCookie(res: Response, token: string, expiresAt: Date) {
     // Path=/ (not /v1/auth) so the cookie also authenticates every other endpoint
     res.cookie(REFRESH_COOKIE, token, {
@@ -152,6 +162,7 @@ export class Session {
     });
   }
 
+  /** Xoá cookie phiên (đăng xuất). */
   clearSessionCookie(res: Response) {
     res.clearCookie(REFRESH_COOKIE, {
       httpOnly: true,

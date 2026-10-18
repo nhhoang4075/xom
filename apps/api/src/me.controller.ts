@@ -14,6 +14,7 @@ import { contract } from "./contract.ts";
 import { Session } from "./http.ts";
 import { DEPS } from "./tokens.ts";
 
+/** Controller của người đang đăng nhập: hồ sơ, danh sách xóm của tôi và cấp connection token để mở WebSocket tới world (spec/05 §8 nhóm me). */
 @Controller()
 export class MeController {
   constructor(
@@ -21,11 +22,13 @@ export class MeController {
     @Inject(Session) private session: Session,
   ) {}
 
+  /** `GET /me`: hồ sơ của người đang đăng nhập. */
   @Get("me")
   async me(@Req() req: Request) {
     return contract("getMe").response<Me>(await getMe(this.deps, await this.session.require(req)));
   }
 
+  /** `PATCH /me`: sửa một phần hồ sơ (tên hiển thị, handle...). */
   @Patch("me")
   async update(@Req() req: Request) {
     const userId = await this.session.require(req);
@@ -33,12 +36,14 @@ export class MeController {
     return contract("updateMe").response<Me>(await updateMe(this.deps, userId, body));
   }
 
+  /** `GET /me/spaces`: các xóm mà tôi là thành viên. */
   @Get("me/spaces")
   async mySpaces(@Req() req: Request) {
     const out = await listMySpaces(this.deps, await this.session.require(req));
     return contract("listMySpaces").response(out);
   }
 
+  /** `POST /connection-tokens {spaceId}`: cấp `ConnectionToken` dùng một lần, ngắn hạn, để client mở WebSocket tới world cho xóm đó (spec/04 §2, spec/05 §2). */
   @Post("connection-tokens")
   @HttpCode(201)
   async connectionToken(@Req() req: Request) {

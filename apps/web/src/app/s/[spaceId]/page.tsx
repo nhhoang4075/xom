@@ -10,6 +10,7 @@ import { InputRepeater, moveKey } from "#src/lib/input.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world-client.ts";
 import { WorldModel } from "#src/lib/world-model.ts";
 
+/** Chữ hiển thị trên thanh đầu cho từng {@link ConnStatus}. */
 const STATUS_TEXT: Record<ConnStatus, string> = {
   connecting: "Đang kết nối…",
   open: "",
@@ -17,6 +18,10 @@ const STATUS_TEXT: Record<ConnStatus, string> = {
   closed: "Đã ngắt kết nối.",
 };
 
+/**
+ * Màn hình trong xóm `/s/<spaceId>` (S10, spec/11): bản đồ ({@link MapCanvas}), HUD khoá phòng / xin vào, danh sách thành viên và chat.
+ * REST: `GET /spaces/:id`, `GET /spaces/:id/members`. Realtime qua {@link WorldClient}: nhận `space:snapshot`, `avatars:delta`, `zone:*`, `chat:*` vào {@link WorldModel}; gửi `avatar:move` (phím WASD/mũi tên), `chat:send`, `zone:lock`/`unlock`, `zone:knock`/`cancel_knock`/`answer`.
+ */
 export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const me = useRequireMe();
@@ -245,6 +250,7 @@ export default function SpacePage() {
   );
 }
 
+/** Khung danh sách thành viên: người đang online (có avatar) xếp trước và hiện phòng đang đứng; nút "Tạo lời mời" gọi `POST /spaces/:id/invites` và hiện link. */
 function MemberPanel({
   spaceId,
   model,
@@ -301,6 +307,7 @@ function MemberPanel({
   );
 }
 
+/** Khung chat với hai tab: "Cả xóm" và phòng đang đứng (chỉ bật khi ở trong phòng). Hiện các `chat:message` trong {@link WorldModel}; gửi bằng `chat:send`, hiện lỗi nếu bị `message:rejected`. */
 function ChatPanel({
   model,
   members,

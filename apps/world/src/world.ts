@@ -25,23 +25,24 @@ import { ConnectionLimiter } from "./rate-limit.ts";
 
 // ---------- constants (spec/04) ----------
 
-/** Largest frame Bun accepts before closing the socket (1009). The codec still rejects > 4 KB with payload_too_large. */
+/** Hằng số: frame lớn nhất (byte) Bun nhận trước khi đóng socket (mã 1009). Codec vẫn từ chối frame > 4 KB bằng `payload_too_large`. */
 export const MAX_FRAME_BYTES = 16 * 1024;
-/** `space:join` must arrive within 10 s of opening (spec/04 §2). */
+/** Hằng số: `space:join` phải đến trong 10 giây (ms) kể từ khi mở WebSocket, nếu không đóng với `idle_timeout` (spec/04 §2). */
 export const JOIN_TIMEOUT_MS = 10_000;
-/** No inbound frame for 45 s -> `idle_timeout` (spec/04 §2). */
+/** Hằng số: không nhận frame nào trong 45 giây (ms) thì đóng với `idle_timeout` (spec/04 §2). */
 export const IDLE_TIMEOUT_MS = 45_000;
-/** An empty runtime is dropped this long after its last avatar is gone (the 30 s grace is inside SpaceSim). */
+/** Hằng số: runtime của xóm trống được giải phóng sau chừng này ms kể từ khi avatar cuối biến mất (30 giây ân hạn nằm trong `SpaceSim`). */
 export const SPACE_DISPOSE_GRACE_MS = 60_000;
+/** Hằng số: chu kỳ (ms) xả hàng đợi fact xuống DB. */
 export const FLUSH_INTERVAL_MS = 500;
-/** How often connected members are re-checked against space_members / space_bans (until BusEvents exist). */
+/** Hằng số: chu kỳ (ms) kiểm tra lại người đang kết nối còn là thành viên, chưa bị cấm không (tạm thay BusEvent cho tới khi có Redis). */
 export const MEMBERSHIP_RECHECK_MS = 30_000;
 const FLUSH_EARLY_THRESHOLD = 200;
 const MAX_TOKEN_LENGTH = 256;
 
 type CloseReason = Extract<ServerMessage, { type: "connection:closing" }>["reason"];
 
-/** WebSocket close codes. 1003 for text frames is spec'd; the rest are the closest standard codes. */
+/** Bảng đổi lý do đóng `connection:closing` sang mã đóng WebSocket. Mã 1003 cho frame văn bản có trong spec; còn lại là mã chuẩn gần nghĩa nhất. */
 const CLOSE_CODES: Record<CloseReason, number> = {
   normal: 1000,
   replaced: 1000,
@@ -55,7 +56,7 @@ const CLOSE_CODES: Record<CloseReason, number> = {
   server_restart: 1012,
 };
 
-/** C->S messages the world does not implement yet (focus, rhythm, items, thanks, media). */
+/** Các message client->server mà world chưa làm (tập trung, nhịp chung, đồ vật, cảm ơn, media); trả `message:rejected` với `unavailable`. */
 const UNIMPLEMENTED = new Set<string>([
   "media:renew",
   "focus:start",
@@ -71,8 +72,13 @@ const UNIMPLEMENTED = new Set<string>([
 
 // ---------- types ----------
 
+/** Trạng thái một connection: `await_join` (chờ `space:join`), `joining` (đang nạp hồ sơ), `joined` (đã vào xóm), `closed`. */
 type ConnState = "await_join" | "joining" | "joined" | "closed";
 
+/**
+ * Một connection WebSocket (một tab) của một người dùng vào một xóm; được tạo sau khi connection token hợp lệ, trước khi nâng cấp WebSocket.
+ * Giữ trạng thái, bộ giới hạn tốc độ, runtime của xóm sau khi vào, và hàng đợi để xử lý tuần tự message của chính connection này.
+ */
 class Conn {
   state: ConnState = "await_join";
   ws!: ServerWebSocket<Conn>;
@@ -81,7 +87,7 @@ class Conn {
   runtime: SpaceRuntime | null = null;
   leftExplicitly = false;
   closing = false;
-  /** Serialises async work (join, DM checks) so messages of one connection are handled in order. */
+  /** Số việc bất đồng bộ (join, kiểm tra DM) đang chờ; khác 0 thì message mới xếp hàng sau `tail`. */
   busy = 0;
   tail: Promise<void> = Promise.resolve();
 
@@ -95,6 +101,7 @@ class Conn {
   }
 }
 
+/** Trạng thái sống của một xóm trong bộ nhớ world: `SpaceSim` cùng các connection đang nối. Tạo khi có người vào đầu tiên, bỏ sau `SPACE_DISPOSE_GRACE_MS` khi trống. */
 interface SpaceRuntime {
   spaceId: string;
   sim: SpaceSim;
@@ -102,37 +109,55 @@ interface SpaceRuntime {
   conns: Map<string, Conn>;
   /** Everyone who joined during this runtime's life; used to `leave` them on shutdown. */
   known: Set<string>;
+  /** Id các zone có trong bảng `zones`; chỉ zone này được ghi `zone_visits` và chat. */
   persistedZoneIds: Set<string>;
+  /** Mốc (epoch ms) runtime bắt đầu trống, hoặc `null` nếu còn người. */
   emptySince: number | null;
+  /** Số lượt `space:join` đang nạp dở, để runtime không bị giải phóng giữa chừng. */
   pendingJoins: number;
 }
 
+/** Tuỳ chọn khởi động world cho {@link startWorld}; ngoài `config`, `db`, `clock` đều có thể thay trong test. */
 export interface WorldOptions {
   config: WorldConfig;
   db: Db;
   clock: Clock;
+  /** Hàm sinh id (mặc định UUIDv7). */
   newId?: () => string;
+  /** Nguồn số ngẫu nhiên cho `SpaceSim` (mặc định `Math.random`). */
   random?: () => number;
+  /** Nơi ghi log (mặc định {@link consoleLogger}). */
   logger?: Logger;
-  /** false in tests: they call `tickOnce` / `flush` themselves. */
+  /** Đặt `false` trong test để tắt vòng tick và xả tự động; test tự gọi `tickOnce` / `flush`. */
   timers?: boolean;
 }
 
+/** Tay cầm của world đang chạy do {@link startWorld} trả về. */
 export interface World {
+  /** Máy chủ `Bun.serve` bên dưới. */
   server: Server<Conn>;
   readonly port: number;
+  /** Chạy đúng một tick cho mọi xóm (và dọn dẹp mỗi giây); chỉ test gọi trực tiếp khi `timers: false`. */
   tickOnce(now?: number): void;
+  /** Ghi mọi fact đang chờ xuống DB. */
   flush(): Promise<void>;
-  /** Exposed for tests; runs every MEMBERSHIP_RECHECK_MS from the tick. */
+  /** Kiểm tra lại thành viên đang kết nối với `space_members` / `space_bans`; production chạy từ tick mỗi `MEMBERSHIP_RECHECK_MS`, test gọi trực tiếp. */
   recheckMembership(): Promise<void>;
+  /** Tắt êm: ngừng nhận kết nối, đóng mọi connection bằng `server_restart`, cho mọi avatar rời và xả hết fact. */
   shutdown(): Promise<void>;
+  /** Số liệu nhanh: số xóm đang chạy, số connection và số fact chờ ghi. */
   stats(): { spaces: number; connections: number; pendingFacts: number };
 }
 
+/** Connection đã đóng hoặc đang đóng thì bỏ qua mọi việc dở dang. */
 const isDead = (c: Conn): boolean => c.closing || c.state === "closed";
 
 // ---------- world ----------
 
+/**
+ * Khởi động world: nạp cấu hình, dọn `zone_visits` mồ côi, mở `Bun.serve` (`/health`, `/ws`) và chạy vòng tick 15 Hz cùng vòng xả fact.
+ * Thin shell quanh `SpaceSim` (packages/core/sim): kiểm tra nâng cấp -> giải mã/kiểm tra/giới hạn tốc độ -> `SpaceSim.handle` -> định tuyến `Outgoing` theo `Target` -> xếp hàng fact. Spec: spec/04, spec/03 §2.
+ */
 export async function startWorld(opts: WorldOptions): Promise<World> {
   const { config, db, clock } = opts;
   const log = opts.logger ?? consoleLogger;
@@ -144,7 +169,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
   const dedup = new DedupCache();
   const ready = new Map<string, SpaceRuntime>();
   const creating = new Map<string, Promise<SpaceRuntime>>();
-  /** userId -> every live connection of that user (any space): DM fan-out. */
+  /** userId -> mọi connection đang sống của người đó (ở mọi xóm), dùng để chuyển tin riêng đến mọi tab. */
   const userConns = new Map<string, Set<Conn>>();
   const allConns = new Set<Conn>();
   let shuttingDown = false;
@@ -212,7 +237,10 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     return rt.persistedZoneIds.has(f.zoneId);
   };
 
-  /** Route one `Outgoing` by `Target`. Encoded once per outgoing, not per recipient. */
+  /**
+   * Gửi một `Outgoing` của `SpaceSim` theo `Target`: cả xóm (trừ `except`) hoặc một danh sách người.
+   * Message mã hoá một lần cho mọi người nhận. Tin riêng (`chat:message` kênh `dm`) đến mọi tab của cả hai người ở mọi xóm (spec/04 §9).
+   */
   const route = (rt: SpaceRuntime, out: Outgoing) => {
     const bytes = encode(out.message);
     if (!bytes) return;
@@ -233,6 +261,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     }
   };
 
+  /** Đưa kết quả `SimResult` của `SpaceSim` ra ngoài: định tuyến mọi `Outgoing`, nhớ `message:acked` vào bộ khử trùng, và xếp các fact đáng lưu (zone có trong DB) vào hàng đợi ghi. */
   const emit = (rt: SpaceRuntime, res: SimResult, at: number) => {
     for (const o of res.out) {
       route(rt, o);
@@ -249,6 +278,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
 
   // ----- runtimes -----
 
+  /** Dựng runtime của một xóm: nạp bản đồ, tạo `SpaceSim`, gieo lịch sử chat 24 giờ cho từng zone. */
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
     const { data, persistedZoneIds } = await loadSpaceMap(db, spaceId);
     const sim = new SpaceSim({ spaceId, map: data, newId, random });
@@ -268,6 +298,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     return rt;
   };
 
+  /** Lấy runtime của xóm; nếu chưa có thì tạo, và nhiều người vào cùng lúc dùng chung một lần tạo. */
   const runtimeFor = (spaceId: string): Promise<SpaceRuntime> => {
     const have = ready.get(spaceId);
     if (have) return Promise.resolve(have);
@@ -281,6 +312,10 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
 
   // ----- message handling -----
 
+  /**
+   * Xử lý `space:join`: kiểm tra phiên bản giao thức và `spaceId` khớp token, nạp hồ sơ, đẩy tab cũ cùng xóm ra (`replaced`, spec/04 §2), rồi `SpaceSim.join` để gửi `space:snapshot`.
+   * Lỗi nội bộ thì từ chối `internal` và đóng `server_restart` (có thể thử lại sau 5 giây).
+   */
   const join = async (conn: Conn, msg: Extract<ClientMessage, { type: "space:join" }>) => {
     if (conn.state !== "await_join") return reject(conn, msg.type, "conflict", { detail: "already joined" });
     if (msg.protocolVersion !== PROTOCOL_VERSION) {
@@ -325,6 +360,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     }
   };
 
+  /** Xử lý message của connection đã vào xóm: chặn message chưa làm, phát lại ack cũ nếu `clientMsgId` trùng, kiểm tra quyền nhắn tin riêng, rồi giao cho `SpaceSim.handle`. */
   const handleJoined = async (conn: Conn, rt: SpaceRuntime, msg: ClientMessage) => {
     const clientMsgId = "clientMsgId" in msg ? msg.clientMsgId : undefined;
     if (UNIMPLEMENTED.has(msg.type))
@@ -348,6 +384,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     emit(rt, rt.sim.handle(conn.userId, msg, t), t);
   };
 
+  /** Điểm rẽ nhánh theo `type`: `connection:ping` và `space:join` xử lý ngay; còn lại cần đã `joined`; `camera:view` bị bỏ qua (giai đoạn 1); `space:leave` cho avatar rời hẳn và đóng `normal`. */
   const handleMessage = (conn: Conn, msg: ClientMessage): void | Promise<void> => {
     switch (msg.type) {
       case "connection:ping":
@@ -374,7 +411,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     return handleJoined(conn, rt, msg);
   };
 
-  /** Run `fn` now if nothing async is pending for this connection, else queue it behind the pending work. */
+  /** Chạy `fn` ngay nếu connection không còn việc bất đồng bộ nào, ngược lại xếp hàng sau việc đang chờ để message của một connection được xử lý đúng thứ tự. */
   const run = (conn: Conn, fn: () => void | Promise<void>) => {
     const onError = (err: unknown) => log.error("message handler failed", err);
     if (conn.busy === 0) {
@@ -400,6 +437,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
       });
   };
 
+  /** Điểm vào mọi frame WebSocket: frame văn bản đóng bằng mã 1003; frame nhị phân được giải mã (hỏng thì `validation_failed` hoặc `payload_too_large`, quá nhiều lần thì đóng), qua giới hạn tốc độ (`rate_limited` hoặc đóng khi lạm dụng) rồi vào {@link handleMessage}. */
   const onFrame = (conn: Conn, data: string | Buffer) => {
     if (conn.closing || conn.state === "closed") return;
     if (typeof data === "string") {
@@ -439,6 +477,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
     run(conn, () => handleMessage(conn, msg));
   };
 
+  /** Dọn khi WebSocket đóng: bỏ khỏi các bảng theo dõi. Nếu ngắt không chủ ý thì `SpaceSim.disconnect` giữ avatar trong thời gian ân hạn để token mới nối lại; tab bị thay thế hay rời chủ động thì không. */
   const onClose = (conn: Conn) => {
     if (conn.state === "closed") return;
     conn.state = "closed";
@@ -460,8 +499,8 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
   // ----- membership -----
 
   /**
-   * Removed or banned members are disconnected, role changes reach SpaceSim (which also moves people out of
-   * zones they may no longer be in). Runs off the tick; the tick never awaits it.
+   * Mời ra connection của người đã bị xoá khỏi xóm hoặc bị cấm (`removed`), và chuyển thay đổi vai trò vào `SpaceSim.setRole` (nó cũng đưa người ra khỏi zone không còn được vào).
+   * Chạy ngoài tick, tick không bao giờ chờ nó; chỉ một lượt chạy tại một thời điểm.
    */
   const recheckMembership = async () => {
     if (membershipCheckRunning) return;
@@ -495,6 +534,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
 
   // ----- tick -----
 
+  /** Một nhịp tick: `SpaceSim.tick` cho từng xóm rồi phát kết quả (lỗi một xóm không cản xóm khác). Mỗi giây dọn dẹp: đóng connection chờ join quá lâu hoặc im quá `IDLE_TIMEOUT_MS`, giải phóng xóm trống, quét bộ khử trùng. Định kỳ kích hoạt {@link recheckMembership}; xả sớm khi hàng đợi fact đầy. */
   const tickOnce = (at: number = now()) => {
     for (const rt of ready.values()) {
       try {
@@ -533,6 +573,7 @@ export async function startWorld(opts: WorldOptions): Promise<World> {
 
   const server = Bun.serve<Conn>({
     port: config.port,
+    /** Cổng HTTP của world: `/health` trả `ok`; `/ws` là nâng cấp WebSocket. Trước khi nâng cấp phải qua lần lượt: có header `Upgrade: websocket` (426), không đang tắt (503), `Origin` đúng `WEB_ORIGIN` (403, chống Cross-Site WebSocket Hijacking), có `token` không quá 256 ký tự và connection token hợp lệ, dùng một lần (401; lỗi khác 503). */
     async fetch(req, srv) {
       const url = new URL(req.url);
       if (url.pathname === "/health") return Response.json({ status: "ok" });

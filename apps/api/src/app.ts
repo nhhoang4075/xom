@@ -13,7 +13,7 @@ import { MeController } from "./me.controller.ts";
 import { SpacesController } from "./spaces.controller.ts";
 import { CONFIG, DEPS } from "./tokens.ts";
 
-/** `AppModule` wires ports by DI token (spec/03 §4); controllers only call use cases in @xom/services. */
+/** Dựng `AppModule` của NestJS: nối cấu hình và `Deps` qua token DI ({@link CONFIG}, {@link DEPS}); controller chỉ gọi use case trong `@xom/services` (spec/03 §4). */
 export function appModule(config: ApiConfig, deps: Deps) {
   @Module({
     controllers: [AuthController, MeController, SpacesController],
@@ -23,7 +23,10 @@ export function appModule(config: ApiConfig, deps: Deps) {
   return AppModule;
 }
 
-/** Build the Nest app from explicit config and deps (tests pass fakes). Not listening yet. */
+/**
+ * Dựng ứng dụng Nest từ cấu hình và `Deps` truyền vào (test truyền bản giả), chưa lắng nghe.
+ * Gắn tiền tố `/v1`, CORS đúng một origin có cookie, `writeGuard` chống CSRF, và `ErrorFilter` đổi lỗi sang dạng `{ error }` (spec/05 §1, §3).
+ */
 export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(appModule(config, deps), {
     logger: config.appEnv === "test" ? false : ["error", "warn", "log"],
@@ -37,7 +40,7 @@ export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpr
   return app;
 }
 
-/** Real runtime: env → config, db, adapters. Throws at boot on anything missing or unsafe. */
+/** Dựng runtime thật từ biến môi trường: cấu hình, kết nối DB và adapter; trả `config`, `deps` và hàm `close` để đóng DB. Ném lỗi khi khởi động nếu thiếu hoặc không an toàn. */
 export function buildFromEnv(env: Env = process.env) {
   const config = loadConfig(env);
   const adapters = createAdapters(env);

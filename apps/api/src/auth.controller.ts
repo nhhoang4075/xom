@@ -17,6 +17,7 @@ import { contract } from "./contract.ts";
 import { OAUTH_COOKIE, readCookie, Session } from "./http.ts";
 import { CONFIG, DEPS } from "./tokens.ts";
 
+/** Controller `/v1/auth`: đăng nhập bằng email magic link hoặc Google, làm mới phiên, đăng xuất (spec/05 §2, §8 nhóm auth). */
 @Controller("auth")
 export class AuthController {
   constructor(
@@ -25,6 +26,7 @@ export class AuthController {
     @Inject(Session) private session: Session,
   ) {}
 
+  /** `POST /auth/email/start`: gửi magic link tới email. Luôn trả 202 để không ai dò được địa chỉ có tồn tại, kể cả khi vượt giới hạn theo địa chỉ (lúc đó không gửi thêm thư). */
   @Post("email/start")
   @HttpCode(202)
   async startEmail(@Req() req: Request) {
@@ -34,6 +36,7 @@ export class AuthController {
     await requestMagicLink(this.deps, body);
   }
 
+  /** `POST /auth/email/verify`: đổi token trong magic link lấy phiên; đặt cookie phiên và trả `AuthResult` (access token và người dùng). */
   @Post("email/verify")
   @HttpCode(200)
   async verifyEmail(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -43,6 +46,7 @@ export class AuthController {
     return contract("verifyEmailLogin").response<AuthResult>(out.auth);
   }
 
+  /** `GET /auth/google/start`: bắt đầu đăng nhập Google. Lưu `nonce` vào cookie {@link OAUTH_COOKIE} rồi chuyển hướng 302 sang Google. */
   @Get("google/start")
   async startGoogle(@Req() req: Request, @Res() res: Response) {
     const q = contract("startGoogleLogin").query<{ redirectPath?: string }>(req.query);
@@ -57,6 +61,7 @@ export class AuthController {
     res.redirect(302, url);
   }
 
+  /** `GET /auth/google/callback`: Google gọi lại sau khi người dùng đồng ý. Thành công thì đặt cookie phiên và chuyển hướng về web; lỗi thì chuyển về `/login?error=<mã>` vì đây là điều hướng trình duyệt, không phải JSON. */
   @Get("google/callback")
   async finishGoogle(@Req() req: Request, @Res() res: Response) {
     res.clearCookie(OAUTH_COOKIE, { path: "/v1/auth/google" });
@@ -79,6 +84,7 @@ export class AuthController {
     }
   }
 
+  /** `POST /auth/refresh`: dùng cookie phiên để cấp lại access token (và cookie phiên mới); thiếu cookie thì 401. */
   @Post("refresh")
   @HttpCode(200)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -89,6 +95,7 @@ export class AuthController {
     return contract("refreshToken").response<AuthResult>(auth);
   }
 
+  /** `POST /auth/logout`: thu hồi phiên và xoá cookie; trả 204. */
   @Post("logout")
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {

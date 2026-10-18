@@ -18,15 +18,24 @@ function frame(msg: ClientMessage): Uint8Array<ArrayBuffer> {
   return encodeClientMessage(msg) as Uint8Array<ArrayBuffer>;
 }
 
+/** Trạng thái kết nối tới world: `connecting` (lần nối đầu), `open` (đã nhận `space:snapshot`), `reconnecting` (đang chờ nối lại), `closed` (dừng hẳn). */
 export type ConnStatus = "connecting" | "open" | "reconnecting" | "closed";
 
+/** Các hàm gọi lại của {@link WorldClient} cho giao diện. */
 export interface WorldClientEvents {
+  /** Gọi với mỗi message server gửi đã giải mã và kiểm tra. */
   onMessage: (msg: ServerMessage) => void;
+  /** Gọi khi trạng thái đổi; `detail` khi `closed` là `forbidden`, `not_found` hoặc `not_retryable`. */
   onStatus: (status: ConnStatus, detail?: string) => void;
 }
 
+/** Chu kỳ (ms) gửi `connection:ping` để world không đóng vì `idle_timeout` (45 giây, spec/04 §2). */
 const PING_MS = 15_000;
 
+/**
+ * Kết nối WebSocket tới apps/world: xin connection token (REST) -> mở socket -> `space:join` -> nhận snapshot và delta.
+ * Mọi frame là MessagePack nhị phân qua codec của protocol. Khi socket đóng mà server cho thử lại (hoặc rớt bất ngờ) thì xin token mới và vào lại với backoff; lỗi 401/403/404 từ API thì dừng hẳn.
+ */
 export class WorldClient {
   private ws: WebSocket | null = null;
   private seq = 0;
@@ -42,10 +51,12 @@ export class WorldClient {
     private events: WorldClientEvents,
   ) {}
 
+  /** Bắt đầu kết nối. */
   start(): void {
     void this.connect();
   }
 
+  /** Dừng hẳn: gửi `space:leave` nếu socket đang mở, đóng socket, không nối lại. */
   stop(): void {
     this.stopped = true;
     clearTimeout(this.reconnectTimer);
@@ -63,37 +74,44 @@ export class WorldClient {
     this.events.onStatus("closed");
   }
 
-  /** Send a client message; false when the socket is not open. */
+  /** Gửi một message client->server; trả `false` nếu socket chưa mở. */
   send(msg: ClientMessage): boolean {
     if (this.ws?.readyState !== WebSocket.OPEN) return false;
     this.ws.send(frame(msg));
     return true;
   }
 
+  /** Gửi ý định di chuyển `avatar:move` (số thứ tự `seq` tăng dần); `dx`, `dy` là -1, 0 hoặc 1. */
   move(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void {
     this.send({ type: "avatar:move", seq: ++this.seq, dx, dy });
   }
 
+  /** Gửi `chat:send` vào kênh cả xóm (`space`) hoặc phòng đang đứng (`zone`). */
   chat(channel: "space" | "zone", text: string): void {
     this.send({ type: "chat:send", clientMsgId: crypto.randomUUID(), channel, text });
   }
 
+  /** Gửi `zone:lock`: khoá phòng đang đứng, người ngoài phải xin vào. */
   lockZone(): void {
     this.send({ type: "zone:lock", clientMsgId: crypto.randomUUID() });
   }
 
+  /** Gửi `zone:unlock`: mở khoá phòng đang đứng. */
   unlockZone(): void {
     this.send({ type: "zone:unlock", clientMsgId: crypto.randomUUID() });
   }
 
+  /** Gửi `zone:knock`: xin vào phòng đang khoá `zoneId`. */
   knock(zoneId: string): void {
     this.send({ type: "zone:knock", clientMsgId: crypto.randomUUID(), zoneId });
   }
 
+  /** Gửi `zone:cancel_knock`: huỷ lời xin vào đang chờ. */
   cancelKnock(zoneId: string): void {
     this.send({ type: "zone:cancel_knock", zoneId });
   }
 
+  /** Gửi `zone:answer`: người trong phòng chấp nhận (`accept = true`) hoặc từ chối lời xin vào của `userId`. */
   answerKnock(userId: string, accept: boolean): void {
     this.send({ type: "zone:answer", clientMsgId: crypto.randomUUID(), userId, accept });
   }
