@@ -68,7 +68,7 @@
   <a href="#catch">@Catch: ErrorFilter</a>
   <a href="#khongdung">Nest có, Xóm không dùng</a>
   <a href="#them">Thêm một endpoint</a>
-  <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="symbols.html">Bảng tra symbol</a></div>
+  <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="symbols.html">Bảng tra symbol</a><a href="contracts.html">Contract trong Xóm</a></div>
 </nav>
 <main>
 <h1>NestJS trong Xóm</h1>
@@ -160,7 +160,7 @@ class MeController {
 <p class="say"><b>Đọc thành lời:</b> "Gửi link đăng nhập trả <b>202 Accepted</b> (đã nhận, mail gửi sau), không phải 201 vì không tạo ra tài nguyên nào." Tương tự <code>POST /auth/email/verify</code> và <code>/auth/refresh</code> dùng <code>@HttpCode(200)</code>; các endpoint 204 (không có body) cũng khai báo bằng decorator này.</p></div>
 
 <h2 id="req"><code>@Req()</code> và <code>@Param()</code></h2>
-<p><code>@Req()</code> đưa nguyên object <code>Request</code> của Express vào tham số: <code>req.body</code>, <code>req.params</code>, <code>req.query</code>, <code>req.headers</code>. Xóm gần như chỉ dùng <code>@Req()</code> rồi tự đưa từng phần qua <a href="symbols.html#contract"><code>contract(...)</code></a>, vì <code>contract</code> kiểm tra bằng đúng schema zod trong <code>@xom/protocol</code> (cùng nguồn sinh <code>openapi.yaml</code>), nên route không thể kiểm tra khác contract.</p>
+<p><code>@Req()</code> đưa nguyên object <code>Request</code> của Express vào tham số: <code>req.body</code>, <code>req.params</code>, <code>req.query</code>, <code>req.headers</code>. Xóm gần như chỉ dùng <code>@Req()</code> rồi tự đưa từng phần qua <a href="symbols.html#contract"><code>contract(...)</code></a>, vì <code>contract</code> kiểm tra bằng đúng schema zod trong <code>@xom/protocol</code> (cùng nguồn sinh <code>openapi.yaml</code>, xem <a href="contracts.html">Contract trong Xóm</a>), nên route không thể kiểm tra khác contract.</p>
 <p><code>@Param("handle")</code> lấy riêng một tham số URL. Chỉ <code>UsersController</code> dùng, và giá trị vẫn đi qua <code>contract().params</code>:</p>
 <div class="real"><div class="path"><code>apps/api/src/users.controller.ts</code></div>
 <pre><code>  async profile(@Req() req: Request, @Param("handle") handle: string) {

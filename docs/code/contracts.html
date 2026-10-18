@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contract trong Xóm</title>
+<meta name="description" content="Thư mục contracts/ của Xóm: openapi.yaml, asyncapi.yaml và schemas/*.json là gì, sinh từ packages/protocol thế nào, đọc từng phần ra sao và khi sửa contract cần làm gì.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f5f1; --bg2:#ecebe5; --card:#fff; --ink:#1d1c1a; --ink2:#55534d; --ink3:#8a877e; --line:#e3e1d9; --accent:#b4532a;
+    --t-type:#3d6fb6; --t-const:#2f7d4f; --t-fn:#8a4fb0; --t-class:#b4532a; --code:#f1f0ea; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141412; --bg2:#1d1c1a; --card:#1b1a18; --ink:#efede6; --ink2:#b9b6ac; --ink3:#86837a; --line:#2c2b27;
+    --accent:#e08a5f; --t-type:#7fa6e0; --t-const:#6cc08e; --t-fn:#c49ae0; --t-class:#e08a5f; --code:#23221f; } }
+  :root[data-theme="dark"] { --bg:#141412; --bg2:#1d1c1a; --card:#1b1a18; --ink:#efede6; --ink2:#b9b6ac; --ink3:#86837a; --line:#2c2b27;
+    --accent:#e08a5f; --t-type:#7fa6e0; --t-const:#6cc08e; --t-fn:#c49ae0; --t-class:#e08a5f; --code:#23221f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 "Be Vietnam Pro", system-ui, sans-serif; }
+  .wrap { display:grid; grid-template-columns:240px minmax(0,1fr); gap:32px; max-width:1240px; margin:0 auto; padding:0 16px; }
+  nav { position:sticky; top:0; align-self:start; padding:32px 0; max-height:100vh; overflow-y:auto; }
+  nav b { display:block; font:600 12px "JetBrains Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); margin-bottom:10px; }
+  nav a { display:flex; justify-content:space-between; gap:8px; padding:5px 10px; border-radius:8px; color:var(--ink2); text-decoration:none; font-size:14px; }
+  nav a:hover { background:var(--bg2); color:var(--ink); }
+  nav a span { color:var(--ink3); font-size:12px; }
+  nav .links { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  main { padding:32px 0 80px; min-width:0; max-width:900px; }
+  h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 6px; }
+  .lead { color:var(--ink2); max-width:72ch; margin:0 0 18px; }
+  h2 { font-size:22px; margin:44px 0 2px; scroll-margin-top:16px; }
+  h2 small { color:var(--ink3); font-weight:500; font-size:13px; }
+  h4 { font:600 12px "JetBrains Mono", monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--ink3); margin:16px 0 4px; }
+  p { max-width:80ch; margin:8px 0; }
+  pre { margin:6px 0; background:var(--code); border-radius:8px; padding:8px 10px; overflow-x:auto; }
+  pre code { font:12.5px/1.5 "JetBrains Mono", monospace; background:none; padding:0; }
+  code { font:13px "JetBrains Mono", monospace; background:var(--code); padding:0 4px; border-radius:4px; }
+  .real { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:10px 0; min-width:0; }
+  .real .path { font:12px "JetBrains Mono", monospace; color:var(--ink3); word-break:break-all; }
+  .real .path code { background:none; padding:0; color:var(--ink3); }
+  .say { margin:6px 0 0; color:var(--ink2); }
+  .say b { color:var(--accent); font-weight:600; }
+  a code { color:var(--accent); }
+  a { color:var(--accent); }
+  .tw { overflow-x:auto; margin:10px 0; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:7px 10px; border-bottom:1px solid var(--line); }
+  th { font:600 12px "JetBrains Mono", monospace; text-transform:uppercase; letter-spacing:.04em; color:var(--ink3); background:var(--bg2); }
+  td:first-child { white-space:nowrap; }
+  .note { background:var(--bg2); border-radius:10px; padding:10px 14px; color:var(--ink2); max-width:80ch; }
+  .cnt { font:12px "JetBrains Mono", monospace; color:var(--ink3); font-weight:400; }
+  @media (max-width:860px) { .wrap { grid-template-columns:1fr; gap:0; } nav { position:static; padding:20px 0 0; max-height:none; } td:first-child { white-space:normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>Contract trong Xóm</b>
+  <a href="#lagi">Contract là gì</a>
+  <a href="#nguon">Nguồn và bản xuất</a>
+  <a href="#ba">Ba loại hợp đồng</a>
+  <a href="#openapi">openapi.yaml <span>129</span></a>
+  <a href="#asyncapi">asyncapi.yaml <span>65 + 43</span></a>
+  <a href="#schemas">schemas/*.json <span>260</span></a>
+  <a href="#named">Tên schema: named()</a>
+  <a href="#xxom">Trường x-xom-*</a>
+  <a href="#dungo">Ai dùng contract</a>
+  <a href="#sua">Khi sửa contract</a>
+  <a href="#lech">Lệch đã biết</a>
+  <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="symbols.html">Bảng tra symbol</a></div>
+</nav>
+<main>
+<h1>Contract trong Xóm</h1>
+<p class="lead">Thư mục <code>contracts/</code> có hai file YAML rất dài (khoảng 26 nghìn dòng) và 260 file JSON. Trang này giải thích chúng là gì, sinh ra từ đâu, đọc thế nào, và vì sao không bao giờ sửa tay.</p>
+
+<h2 id="lagi">Contract là gì</h2>
+<p>"Contract" (hợp đồng) là bản mô tả chính xác <strong>hai bên nói chuyện với nhau bằng dữ liệu gì</strong>: web gọi api với body nào và nhận về gì; trình duyệt gửi world message nào; service này báo service kia sự kiện gì. Bên nào gửi sai hình dạng thì bên kia từ chối ngay ở cửa, thay vì chạy tiếp với dữ liệu hỏng.</p>
+<p>Luật trong <code>AGENTS.md</code>: <b>"Contract trước, code sau"</b>. Muốn thêm endpoint hay message, trước hết phải khai báo schema trong <code>packages/protocol</code>, rồi app mới được dùng.</p>
+
+<h2 id="nguon">Nguồn và bản xuất</h2>
+<div class="tw"><table>
+<tr><th></th><th>Ở đâu</th><th>Viết bằng</th><th>Ai sửa</th></tr>
+<tr><td><b>Nguồn sự thật</b></td><td><code>packages/protocol/src/</code>: <code>rest/</code>, <code>realtime/</code>, <code>bus/</code>, <code>common.ts</code>, <code>enums.ts</code></td><td>TypeScript + schema <a href="typescript.html#zod">zod</a></td><td>Người (và agent)</td></tr>
+<tr><td><b>Bản xuất</b></td><td><code>contracts/openapi.yaml</code>, <code>contracts/asyncapi.yaml</code>, <code>contracts/schemas/*.json</code></td><td>Chuẩn công nghiệp: OpenAPI 3.1, AsyncAPI 3.0, JSON Schema 2020-12</td><td><strong>Chỉ máy</strong>: <code>bun run contracts</code></td></tr>
+</table></div>
+<pre><code>packages/protocol (zod)
+   │  bun run contracts  →  packages/protocol/scripts/gen-contracts.ts
+   ├──► contracts/openapi.yaml      REST: mọi endpoint /v1/…
+   ├──► contracts/asyncapi.yaml     WebSocket world + EventBus
+   └──► contracts/schemas/*.json    mỗi schema có tên → một file</code></pre>
+<p>Dòng đầu mỗi file YAML ghi <code># SINH TỰ ĐỘNG từ packages/protocol (bun run contracts). Không sửa tay.</code> Test <code>packages/protocol/test/contracts.test.ts</code> sinh lại toàn bộ trong bộ nhớ và so với file trên đĩa: lệch một ký tự là đỏ, nên CI chặn được việc quên chạy lệnh hay sửa tay.</p>
+<p class="note"><b>Tại sao cần bản xuất khi đã có zod?</b> Zod chỉ đọc được trong TypeScript. YAML/JSON theo chuẩn thì mọi công cụ đọc được: xem tài liệu API đẹp (Swagger UI, Redocly, AsyncAPI Studio), sinh client cho ngôn ngữ khác (Go, Python, Swift), kiểm tra request trong công cụ test. Và khi review PR, diff của YAML cho thấy ngay contract đổi gì.</p>
+
+<h2 id="ba">Ba loại hợp đồng</h2>
+<div class="tw"><table>
+<tr><th>Loại</th><th>Giữa ai</th><th>Đi bằng</th><th>Khai báo bằng</th><th>Số lượng</th><th>File xuất</th></tr>
+<tr><td><b>REST endpoint</b></td><td>web ↔ api</td><td>HTTP, JSON</td><td><code>defineEndpoint</code> (<code>rest/*.ts</code>)</td><td>129</td><td><code>openapi.yaml</code></td></tr>
+<tr><td><b>Message realtime</b></td><td>trình duyệt ↔ world</td><td>WebSocket, MessagePack (nhị phân)</td><td><code>defineMessage</code> (<code>realtime/*.ts</code>)</td><td>65: 23 client→server (13 cần ack), 42 server→client</td><td><code>asyncapi.yaml</code>, kênh <code>world</code></td></tr>
+<tr><td><b>BusEvent</b></td><td>service ↔ service (api, world, worker…)</td><td>Redis Stream <code>bus:activity</code>, JSON</td><td><code>bus/index.ts</code></td><td>43</td><td><code>asyncapi.yaml</code>, kênh <code>bus</code></td></tr>
+</table></div>
+<p class="note"><b>Contract là bản thiết kế của cả sản phẩm, không phải danh sách việc đã làm.</b> 129 endpoint đã được khai báo, nhưng <code>apps/api</code> hiện mới có 23 route (đăng nhập, hồ sơ, cài đặt, xóm, thành viên, lời mời). Phần còn lại (tủ tài liệu, lịch, ví Xu, bảng tin…) chờ các sprint sau; khi làm thì contract đã sẵn.</p>
+<p>Tên đặt theo quy ước: message realtime <code>entity:verb</code> (<code>avatar:move</code>, <code>zone:entered</code>), BusEvent <code>entity.pastTense</code> (<code>zone.entered</code>), endpoint có <code>operationId</code> camelCase (<code>updateMe</code>).</p>
+
+<h2 id="openapi"><code>openapi.yaml</code>: REST</h2>
+<p>Mỗi <code>defineEndpoint(...)</code> trong TypeScript thành một mục dưới <code>paths:</code> trong YAML. Cùng một endpoint, hai cách viết:</p>
+<div class="real"><div class="path"><code>packages/protocol/src/rest/users.ts</code> (nguồn)</div>
+<pre><code>defineEndpoint({
+  operationId: "updateMe",
+  method: "PATCH",
+  path: "/me",
+  tag: tagMe,
+  summary: "Sửa handle, tên hiển thị, bio, ảnh đại diện",
+  auth: "user",
+  permission: "chính mình",
+  body: UpdateMeRequest,
+  response: Me,
+  notes: "409 handle_taken nếu trùng handle.",
+});</code></pre></div>
+<div class="real"><div class="path"><code>contracts/openapi.yaml</code> (bản xuất, rút gọn)</div>
+<pre><code>  /v1/me:
+    patch:
+      operationId: updateMe
+      tags:
+        - me
+      summary: "Sửa handle, tên hiển thị, bio, ảnh đại diện"
+      description: "Quyền tối thiểu: chính mình.\n\n409 handle_taken nếu trùng handle."
+      x-xom-auth: user
+      x-xom-permission: chính mình
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "400":
+          $ref: "#/components/responses/E400"
+        ...</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>PATCH /v1/me</code> cần đăng nhập bằng Bearer, chỉ sửa được chính mình. Body có dạng <code>UpdateMeRequest</code>; thành công trả 200 với <code>Me</code>; lỗi trả một trong các dạng lỗi chung."</p></div>
+<h4>Từng trường của defineEndpoint đi đâu</h4>
+<div class="tw"><table>
+<tr><th>Trong <code>defineEndpoint</code></th><th>Trong <code>openapi.yaml</code></th><th>Nghĩa</th></tr>
+<tr><td><code>method</code> + <code>path</code></td><td><code>paths./v1/me.patch</code></td><td>Có tiền tố <code>/v1</code>, trừ khi <code>absolute: true</code>; <code>:spaceId</code> thành <code>{spaceId}</code></td></tr>
+<tr><td><code>operationId</code></td><td><code>operationId</code></td><td>Tên duy nhất. Controller dùng đúng tên này: <code>contract("updateMe")</code></td></tr>
+<tr><td><code>tag</code>, <code>summary</code></td><td><code>tags</code>, <code>summary</code></td><td>Nhóm và mô tả một dòng (18 nhóm: auth, me, users, spaces…)</td></tr>
+<tr><td><code>auth</code></td><td><code>x-xom-auth</code> + <code>security</code></td><td><code>public</code> / <code>optional</code> / <code>user</code> (Bearer) / <code>refresh</code> (cookie <code>xom_rt</code>) / <code>signature</code> (webhook LiveKit)</td></tr>
+<tr><td><code>permission</code></td><td><code>x-xom-permission</code> + đầu <code>description</code></td><td>Quyền tối thiểu, bằng chữ, theo <code>spec/02-domain.md</code></td></tr>
+<tr><td><code>params</code>, <code>query</code></td><td><code>parameters</code></td><td>Tham số trên đường dẫn và query string</td></tr>
+<tr><td><code>body</code></td><td><code>requestBody</code> → <code>$ref</code></td><td>Trỏ tới schema ở <code>components/schemas</code></td></tr>
+<tr><td><code>response</code>, <code>status</code></td><td><code>responses."200"</code> (hoặc 201/202/204)</td><td><code>response: null</code> nghĩa là 204, không có body</td></tr>
+<tr><td><code>idempotent: true</code></td><td>header bắt buộc <code>Idempotency-Key</code></td><td>Gửi lại cùng khoá thì không tạo hai lần (ví dụ tạo xóm, mua đồ)</td></tr>
+<tr><td><code>rateLimit</code>, <code>notes</code></td><td>nối vào <code>description</code></td><td>Giới hạn tần suất đề xuất, lỗi đặc thù, tác dụng phụ</td></tr>
+</table></div>
+<h4>Phần <code>components</code> ở cuối file</h4>
+<ul>
+<li><code>securitySchemes</code>: <code>bearer</code> (AccessToken trong header <code>Authorization</code>) và <code>refreshCookie</code> (cookie <code>xom_rt</code>).</li>
+<li><code>responses</code>: <code>E400</code>, <code>E401</code>, <code>E403</code>, <code>E404</code>, <code>E409</code>, <code>E429</code>, <code>E500</code>, cùng dạng <code>ErrorBody</code> <code>{ error: { code, message, details? } }</code>. Đây chính là dạng mà <a href="nestjs.html#catch"><code>ErrorFilter</code></a> trả về.</li>
+<li><code>schemas</code>: mọi schema có tên, mỗi cái một lần, các chỗ khác trỏ tới bằng <code>$ref</code>.</li>
+</ul>
+
+<h2 id="asyncapi"><code>asyncapi.yaml</code>: realtime và EventBus</h2>
+<p>OpenAPI chỉ tả được kiểu "hỏi, đáp". WebSocket và hàng sự kiện là luồng hai chiều, nên dùng chuẩn AsyncAPI. Cấu trúc file:</p>
+<div class="tw"><table>
+<tr><th>Mục</th><th>Có gì</th></tr>
+<tr><td><code>servers</code></td><td><code>world</code> (<code>wss://world.xom.app/ws?token=…</code>) và <code>bus</code> (Redis trong mạng riêng Railway)</td></tr>
+<tr><td><code>channels</code></td><td><code>world</code>: 65 message; <code>bus</code>: 43 BusEvent</td></tr>
+<tr><td><code>operations</code></td><td><code>receiveClientMessages</code> (world nhận từ client), các thao tác gửi và phát sự kiện</td></tr>
+<tr><td><code>components.messages</code></td><td>Từng message: <code>name</code> = <code>type</code>, <code>summary</code>, <code>payload</code> → <code>$ref</code> schema, <code>examples</code>, và các trường <a href="#xxom"><code>x-xom-*</code></a></td></tr>
+<tr><td><code>components.schemas</code></td><td>Schema của message và event</td></tr>
+</table></div>
+<div class="real"><div class="path"><code>packages/protocol/src/realtime/world.ts</code> (nguồn)</div>
+<pre><code>export const AvatarMove = defineMessage(
+  "avatar:move",
+  {
+    seq: z.int().positive(),
+    dx: z.int().min(-1).max(1),
+    dy: z.int().min(-1).max(1),
+    dir: Dir.optional(),
+  },
+  { direction: "c2s", summary: "Ý định di chuyển (hướng + seq). Tối đa 20 lần/giây.", rate: perSecond(20) },
+);</code></pre></div>
+<div class="real"><div class="path"><code>contracts/asyncapi.yaml</code> (bản xuất)</div>
+<pre><code>    AvatarMove:
+      name: avatar:move
+      title: avatar:move
+      summary: Ý định di chuyển (hướng + seq). Tối đa 20 lần/giây.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/AvatarMoveMessage"
+      examples:
+        - payload:
+            type: avatar:move
+            seq: 42
+            dx: 1
+            dy: 0
+      x-xom-direction: client→server
+      x-xom-rate:
+        max: 20
+        perMs: 1000</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Client gửi <code>avatar:move</code> (nhị phân MessagePack), có <code>type</code>, <code>seq</code>, <code>dx</code>, <code>dy</code>; tối đa 20 cái mỗi giây, quá thì world bỏ." Ví dụ trong <code>examples</code> lấy từ <code>packages/protocol/src/examples.ts</code>, và test kiểm tra mọi ví dụ đều đúng schema.</p></div>
+<p><b>BusEvent</b> trông tương tự, nhưng mã hoá JSON (để service viết bằng ngôn ngữ khác đọc dễ) và có thêm <code>x-xom-producer</code>: app nào phát sự kiện đó. Mọi BusEvent có chung phần đầu <code>busEventId</code>, <code>type</code>, <code>v</code> (phiên bản), <code>t</code> (thời điểm), <code>spaceId</code>, rồi đến <code>data</code> riêng của từng loại. Ví dụ <code>zone.entered</code> do world phát khi có người vào phòng; worker sẽ đọc để tính tụ họp và thưởng Xu.</p>
+
+<h2 id="schemas"><code>schemas/*.json</code>: từng schema một file</h2>
+<p>260 file JSON Schema 2020-12, mỗi schema có tên là một file. Chúng trỏ nhau bằng tên file:</p>
+<div class="real"><div class="path"><code>contracts/schemas/AuthResult.json</code> (rút gọn)</div>
+<pre><code>{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "AuthResult.json",
+  "type": "object",
+  "properties": {
+    "accessToken": { "type": "string" },
+    "accessTokenExpiresAt": { "type": "string", "format": "date-time", ... },
+    "user": { "$ref": "Me.json" }
+  },
+  "required": ["accessToken", "accessTokenExpiresAt", "user"],
+  "description": "Kết quả đăng nhập/làm mới. RefreshToken đi trong cookie httpOnly `xom_rt`, không nằm trong body."
+}</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Kết quả đăng nhập là object có đúng 3 trường bắt buộc; <code>user</code> có dạng như file <code>Me.json</code>."</p></div>
+<p>Các <code>pattern</code> dài ngoằng (regex) là do zod tự sinh cho kiểu ngày giờ và UUID v7. Không cần đọc, chỉ cần biết "chuỗi này phải là ngày giờ ISO" hay "phải là UUID v7".</p>
+<p>Tên file theo hậu tố: <code>…Message</code> là message realtime, <code>…BusEvent</code> là sự kiện nội bộ, <code>…Request</code> là body gửi lên, còn lại thường là dữ liệu trả về (<code>Me</code>, <code>Space</code>, <code>Member</code>…).</p>
+
+<h2 id="named">Tên schema đến từ đâu: <code>named()</code></h2>
+<p>Schema zod vốn không có tên. Hàm <a href="symbols.html#named"><code>named(id, schema, description)</code></a> trong <code>common.ts</code> gắn tên vào sổ đăng ký chung <a href="symbols.html#contractRegistry"><code>contractRegistry</code></a>. Generator đọc sổ này: tên thành tên component trong YAML và tên file JSON, <code>description</code> thành mô tả.</p>
+<pre><code>export const AuthResult = named("AuthResult", z.object({ ... }), "Kết quả đăng nhập/làm mới. …");</code></pre>
+<ul>
+<li><code>defineMessage("avatar:move", …)</code> tự gọi <code>named</code> với tên suy ra: <code>avatar:move</code> → <code>AvatarMoveMessage</code>.</li>
+<li>Body hay response chưa có tên thì generator đặt theo <code>operationId</code>: <code>…Body</code> / <code>…Response</code> (ví dụ <code>ListFollowersResponse</code>).</li>
+</ul>
+
+<h2 id="xxom">Các trường <code>x-xom-*</code></h2>
+<p>Chuẩn OpenAPI/AsyncAPI cho phép thêm trường riêng nếu bắt đầu bằng <code>x-</code>. Xóm dùng để ghi những thứ chuẩn không có chỗ:</p>
+<div class="tw"><table>
+<tr><th>Trường</th><th>File</th><th>Nghĩa</th></tr>
+<tr><td><code>x-xom-auth</code></td><td>openapi</td><td>Mức đăng nhập: <code>public</code> 11, <code>optional</code> 11, <code>user</code> 104, <code>refresh</code> 2, <code>signature</code> 1</td></tr>
+<tr><td><code>x-xom-permission</code></td><td>openapi</td><td>Quyền tối thiểu bằng chữ: "chính mình", "member", "owner/admin"…</td></tr>
+<tr><td><code>x-xom-direction</code></td><td>asyncapi</td><td><code>client→server</code> hoặc <code>server→client</code></td></tr>
+<tr><td><code>x-xom-rate</code></td><td>asyncapi</td><td>Giới hạn tần suất: <code>max</code> message trong <code>perMs</code> mili giây</td></tr>
+<tr><td><code>x-xom-ack</code></td><td>asyncapi</td><td>Client gửi kèm <code>clientMsgId</code>; world trả <code>message:acked</code> hoặc <code>message:rejected</code></td></tr>
+<tr><td><code>x-xom-audience</code></td><td>asyncapi</td><td>Message server gửi cho ai: một người, cả xóm, người trong zone…</td></tr>
+<tr><td><code>x-xom-producer</code></td><td>asyncapi</td><td>App phát BusEvent (api, world…)</td></tr>
+</table></div>
+
+<h2 id="dungo">Ai dùng contract, lúc chạy</h2>
+<p>Lúc chạy, app <em>không</em> đọc file YAML. Mọi app import thẳng schema zod từ <code>@xom/protocol</code>, cùng nguồn đã sinh ra YAML, nên không thể lệch:</p>
+<div class="tw"><table>
+<tr><th>App</th><th>Dùng gì</th><th>Để làm gì</th></tr>
+<tr><td><code>apps/api</code></td><td>bảng <code>endpoints</code> qua <a href="symbols.html#contract"><code>contract("operationId")</code></a></td><td>Kiểm tra params/query/body vào và response ra (<a href="nestjs.html#vaitro">xem trang NestJS</a>)</td></tr>
+<tr><td><code>apps/world</code></td><td><code>ClientMessage</code>, <code>ServerMessage</code> qua codec MessagePack</td><td>Frame nào sai schema thì bị bỏ với lý do <code>invalid</code></td></tr>
+<tr><td><code>apps/web</code></td><td>kiểu TypeScript suy từ schema (<code>MeDto = Out&lt;typeof Me&gt;</code>)</td><td>Gõ sai tên trường là lỗi ngay khi biên dịch</td></tr>
+<tr><td><code>packages/services</code></td><td>kiểu DTO (<code>z.infer&lt;typeof P.Me&gt;</code>)</td><td>Hàm service trả đúng hình dạng contract</td></tr>
+</table></div>
+
+<h2 id="sua">Khi sửa contract</h2>
+<ol>
+<li>Sửa hoặc thêm schema / <code>defineEndpoint</code> / <code>defineMessage</code> trong <code>packages/protocol/src</code>. Thêm ví dụ vào <code>examples.ts</code> nếu là message hoặc event mới.</li>
+<li>Chạy <code>bun run contracts</code>, commit cả thư mục <code>contracts/</code> trong <strong>cùng PR</strong>.</li>
+<li>Sửa spec liên quan (<code>spec/05-api.md</code>, <code>spec/04-realtime.md</code>) cùng PR.</li>
+<li>Đổi phá vỡ (đổi tên trường, bỏ trường, đổi kiểu): commit có <code>!</code>, ví dụ <code>feat(protocol)!: …</code>, và ghi <code>BREAKING CHANGE:</code>.</li>
+<li>Rebase gặp xung đột trong <code>contracts/</code>: đừng gỡ tay. Lấy bản nào cũng được, rồi chạy lại <code>bun run contracts</code> (quy ước trong <code>AGENTS.md</code>).</li>
+</ol>
+<p>Ví dụ thật: PR sửa lỗi chuyển hướng sau đăng nhập đã thêm <code>EmailLoginResult</code> vào <code>users.ts</code>, chạy <code>bun run contracts</code> (sinh <code>schemas/EmailLoginResult.json</code> và sửa hai file YAML), rồi sửa dòng tương ứng trong <code>spec/05-api.md</code>.</p>
+
+<h2 id="lech">Lệch đã biết</h2>
+<p class="note"><code>openapi.yaml</code> ghi <code>bearerFormat: "JWT (EdDSA, 15 phút)"</code>, và spec dự định có endpoint <code>/.well-known/jwks.json</code>. Hiện tại AccessToken thật được ký bằng <code>HmacTokenSigner</code>, dạng <code>base64url(JSON).base64url(HMAC-SHA256)</code>, chưa phải JWT EdDSA. Cái này chỉ cần khi có service khác tự kiểm tra token mà không hỏi api; khi đó sẽ đổi signer, hoặc sửa mô tả trong contract cho khớp.</p>
+</main>
+</div>
+</body>
+</html>
