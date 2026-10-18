@@ -8,3 +8,4 @@ dist/
 assets-private/
 .wrangler/
 .playwright-mcp/
+.claude/
