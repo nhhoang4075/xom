@@ -7,6 +7,8 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "bun run scripts/dev.ts",
+    "db:migrate": "bun run --filter @xom/db migrate",
     "check": "bun run typecheck && bun run lint && bun test",
     "typecheck": "bun run scripts/typecheck.ts",
     "lint": "bunx biome check .",

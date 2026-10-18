@@ -4,6 +4,8 @@
     "includes": [
       "**",
       "!**/node_modules",
+      "!**/.next",
+      "!**/next-env.d.ts",
       "!**/drizzle",
       "!contracts",
       "!!.claude",
