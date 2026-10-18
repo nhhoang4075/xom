@@ -459,23 +459,33 @@ Ba tầng (đã chốt). **Luật chọn tầng**: thứ gì phụ thuộc phầ
 
 ### 6.1 Cài đặt tài khoản (`UserSettings`, bảng `user_settings`)
 
-| Nhóm | Khoá (đề xuất) | Giá trị | Mặc định |
+Khoá và giá trị theo đúng contract `UserSettings` trong `packages/protocol/src/rest/users.ts`. Contract đổi thì sửa bảng này trong cùng PR.
+
+| Nhóm | Khoá | Giá trị | Mặc định |
 |---|---|---|---|
 | Giao diện | `theme` | `system` · `light` · `dark` | `system` |
-| | `language` | `vi` · `en` | `vi` |
-| | `timeZone` | IANA | `Asia/Ho_Chi_Minh` (chỉ để hiển thị; "ngày" của luật vẫn theo giờ VN) |
-| | `reduceMotion` | bool | `false` (theo `prefers-reduced-motion` nếu chưa đặt) |
-| Hiển thị trên bản đồ | `showChatBubbles` | bool | `true` |
-| | `namesAtMidZoom` | `all` · `friends` · `none` | `friends` |
-| Riêng tư | `dmFrom` | `everyone` · `shared_space` · `friends` · `nobody` | `shared_space` |
-| | `presenceVisibleTo` | `everyone` · `friends` · `nobody` | `friends` |
-| | `showFocusing` | bool | `true` |
-| | `appearInRecaps` | bool | `true` |
-| Tập trung | `defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
-| | `answerCheckViaPush` | bool | `true` |
-| | `autoUnmuteOnBreak` | bool | `false` |
-| | `autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask` |
-| Thông báo | `notify[type][channel]` | bool | bảng 6.4 |
+| | `locale` | `vi` · `en` | `vi` |
+| | `timeZone` | tên múi giờ IANA (server kiểm tra) | `Asia/Ho_Chi_Minh` (chỉ để hiển thị; "ngày" của luật vẫn theo giờ VN) |
+| | `reducedMotion` | `system` · `on` · `off` | `system` (theo `prefers-reduced-motion` của trình duyệt) |
+| Hiển thị trên bản đồ | `display.showChatBubbles` | bool | `true` |
+| | `display.showNamesAtMidZoom` | bool | `true` |
+| Riêng tư | `privacy.dmFrom` | `everyone` · `shared_spaces` · `following` · `nobody` | `shared_spaces` |
+| | `privacy.presenceVisibleTo` | `everyone` · `shared_spaces` · `nobody` | `shared_spaces` |
+| | `privacy.showFocusing` | bool | `true` |
+| Tập trung | `focus.defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
+| | `focus.checkViaPush` | bool | `true` |
+| | `focus.unmuteOnBreak` | bool | `false` |
+| Thông báo | `notifications[kind][channel]` | bool; `kind` thuộc `NOTIFICATION_KINDS`, `channel` là `in_app` · `push` · `email` | bảng 6.4 |
+
+Ngoài ra còn `version` (phiên bản schema, `USER_SETTINGS_VERSION`), `revision` (tăng mỗi lần lưu, là cột `user_settings.version` trong DB) và `updatedAt`.
+
+**Chưa có trong contract**, thêm vào `UserSettings` khi làm tính năng tương ứng (S18 đã có chỗ cho chúng):
+
+| Khoá đề xuất | Giá trị | Mặc định | Khi làm |
+|---|---|---|---|
+| `privacy.appearInRecaps` | bool | `true` | recap (F-SOC-05, F-ACC-06) |
+| `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask` | nhịp chung (F-FOC-03) |
+| `display.showNamesAtMidZoom` dạng ba mức | `all` · `following` · `none` | `following` | cài đặt hiển thị (F-ACC-04), sau khi có theo dõi (F-SOC-02); hiện là bool |
 
 ### 6.2 Cài đặt trong xóm (`MemberSettings`, cột `space_members.settings`)
 
@@ -506,7 +516,7 @@ Ba tầng (đã chốt). **Luật chọn tầng**: thứ gì phụ thuộc phầ
 | Loại | Trong app | Đẩy | Email |
 |---|---|---|---|
 | Nhắc sự kiện (10 phút) | ✅ | ✅ | ❌ |
-| Hỏi thăm phiên tập trung | ✅ | ✅ (theo `answerCheckViaPush`) | ❌ |
+| Hỏi thăm phiên tập trung | ✅ | ✅ (theo `focus.checkViaPush`) | ❌ |
 | Có người xin vào phòng mình đang ở | ✅ | ✅ | ❌ |
 | Tin nhắn riêng | ✅ | ✅ | ❌ |
 | Nhắc tên (@) trong chat | ✅ | ✅ | ❌ |
