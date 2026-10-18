@@ -17,7 +17,7 @@
 - Bun workspaces monorepo; TypeScript strict; Biome; `bun test`; Playwright E2E; k6.
 - Web: Next.js + React + Tailwind + TanStack Query + Zustand, chạy trên Cloudflare Workers (`@opennextjs/cloudflare`).
 - Game: **Phaser 4.2.1** + **Tiled** (map orthogonal JSON). Lớp nền dùng `TilemapGPULayer`; WebGL bắt buộc.
-- API: **NestJS chạy trên Bun** + Drizzle + nestjs-zod + @nestjs/swagger. Controller mỏng; use case là hàm thuần ở `packages/services`; port lắp bằng DI token (`{ provide: MEDIA, useFactory: createMedia }`).
+- API: **NestJS chạy trên Bun** + Drizzle + nestjs-zod + @nestjs/swagger (về sau thay nestjs-zod và @nestjs/swagger bằng hàm `contract()` và generator `contracts/`, xem `05-api.md`). Controller mỏng; use case là hàm thuần ở `packages/services`; port lắp bằng DI token (`{ provide: MEDIA, useFactory: createMedia }`).
 - World: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
 - Collab: Hocuspocus 4.7 (lớp `Hocuspocus` + `Bun.serve` + `crossws`), Yjs, tldraw, Tiptap. Lưu `collab_docs(name text pk, kind, yjs_state bytea, text_preview, updated_at)`; debounce 2000 ms, maxDebounce 10000 ms.
 - Worker: đọc Redis Streams (EventBus, consumer group); BullMQ chỉ cho job nội bộ.

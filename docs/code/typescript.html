@@ -143,9 +143,10 @@ export type ClientMessage = z.infer&lt;typeof ClientMessage&gt;;</code></pre>
 <div class="real"><div class="path"><code>packages/protocol/src/common.ts</code></div>
 <pre><code>export type Look = z.infer&lt;typeof Look&gt;;</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Kiểu <a href="symbols.html#Look"><code>Look</code></a> chính là những gì schema <code>Look</code> chấp nhận."</p></div>
-<div class="real"><div class="path"><code>apps/web/src/lib/api.ts</code> (web đọc thẳng <code>_output</code> của schema, cùng ý nghĩa)</div>
-<pre><code>type Out&lt;T extends { _output: unknown }&gt; = T["_output"];</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "<code>Out</code> của một schema là kiểu dữ liệu nó trả ra sau khi kiểm tra." Tương đương <code>z.infer</code>.</p></div>
+<div class="real"><div class="path"><code>apps/web/src/lib/api.ts</code></div>
+<pre><code>export type MeDto = z.output&lt;typeof Me&gt;;
+export type UpdateMeDto = z.input&lt;typeof UpdateMeRequest&gt;;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>MeDto</code> là kiểu dữ liệu sau khi qua schema <code>Me</code> (thứ web nhận về); <code>UpdateMeDto</code> là kiểu dữ liệu trước khi qua schema <code>UpdateMeRequest</code> (thứ web được phép gửi lên)." <code>z.output</code> chính là <code>z.infer</code>. Hai kiểu khác nhau khi schema có mặc định: <code>z.number().default(20)</code> cho input <code>number | undefined</code>, output <code>number</code>. Web chỉ <code>import type</code> từ zod nên không thêm byte nào vào bundle.</p></div>
 
 <h2 id="asconst">Mảng <code>as const</code> và <code>(typeof X)[number]</code> <span class="cnt">83 as const, 20 (typeof X)[number]</span></h2>
 <p>Mẫu này biến một danh sách giá trị thành union chuỗi, để danh sách và kiểu không bao giờ lệch nhau. <code>as const</code> bảo TypeScript giữ nguyên từng chuỗi cụ thể (thay vì nới ra thành <code>string[]</code>). <code>typeof DIRS</code> là kiểu của mảng, <code>[number]</code> nghĩa là "kiểu của một phần tử bất kỳ".</p>
