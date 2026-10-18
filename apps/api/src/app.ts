@@ -1,10 +1,10 @@
 import "reflect-metadata";
-import { Module } from "@nestjs/common";
+import { Module, VersioningType } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { createAdapters, type Env } from "@xom/adapters";
 import { createDb } from "@xom/db";
-import { API_BASE } from "@xom/protocol";
+import { DEFAULT_API_VERSION } from "@xom/protocol";
 import { DEFAULT_CONFIG, type Deps } from "@xom/services";
 import { AuthController } from "./auth.controller.ts";
 import { type ApiConfig, loadConfig } from "./config.ts";
@@ -14,10 +14,13 @@ import { SpacesController } from "./spaces.controller.ts";
 import { CONFIG, DEPS } from "./tokens.ts";
 import { UsersController } from "./users.controller.ts";
 
+/** Mọi controller của api. Test `routes.test.ts` đọc danh sách này để đối chiếu route với contract. */
+export const API_CONTROLLERS = [AuthController, MeController, SpacesController, UsersController];
+
 /** Dựng `AppModule` của NestJS: nối cấu hình và `Deps` qua token DI ({@link CONFIG}, {@link DEPS}); controller chỉ gọi use case trong `@xom/services` (spec/03 §4). */
 export function appModule(config: ApiConfig, deps: Deps) {
   @Module({
-    controllers: [AuthController, MeController, SpacesController, UsersController],
+    controllers: API_CONTROLLERS,
     providers: [{ provide: CONFIG, useValue: config }, { provide: DEPS, useValue: deps }, Session],
   })
   class AppModule {}
@@ -26,13 +29,14 @@ export function appModule(config: ApiConfig, deps: Deps) {
 
 /**
  * Dựng ứng dụng Nest từ cấu hình và `Deps` truyền vào (test truyền bản giả), chưa lắng nghe.
- * Gắn tiền tố `/v1`, CORS đúng một origin có cookie, `writeGuard` chống CSRF, và `ErrorFilter` đổi lỗi sang dạng `{ error }` (spec/05 §1, §3).
+ * Bật phiên bản theo URL (`/v1/...` mặc định, handler có `@Version("2")` ở `/v2/...`, `@Version(VERSION_NEUTRAL)` không tiền tố), CORS đúng một origin có cookie, `writeGuard` chống CSRF, và `ErrorFilter` đổi lỗi sang dạng `{ error }` (spec/05 §1, §3).
  */
 export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(appModule(config, deps), {
     logger: config.appEnv === "test" ? false : ["error", "warn", "log"],
   });
-  app.setGlobalPrefix(API_BASE.replace(/^\//, ""));
+  // URI versioning instead of a global /v1 prefix: v2 handlers and absolute paths (VERSION_NEUTRAL) fit in (spec/05 §10)
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: String(DEFAULT_API_VERSION) });
   app.enableCors({ origin: config.webOrigin, credentials: true });
   app.use(writeGuard(config.webOrigin));
   app.useGlobalFilters(new ErrorFilter());

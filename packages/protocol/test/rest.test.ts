@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { ErrorBody } from "#src/common.ts";
+import { defineEndpoint } from "#src/rest/define.ts";
 import {
+  apiPath,
+  DEFAULT_API_VERSION,
   DEFAULT_DEVICE_SETTINGS,
   DeviceSettings,
+  endpointPath,
   endpoints,
   PurchaseResult,
   UpdateMemberSettingsRequest,
@@ -19,10 +23,40 @@ describe("endpoint", () => {
       expect({ path: e.path, ok: idParams <= 2 }).toEqual({ path: e.path, ok: true });
     }
   });
-  test("method + path không trùng, operationId không trùng", () => {
-    const keys = endpoints.map((e) => `${e.method} ${e.path}`);
+  test("method + URL (gồm phiên bản) không trùng, operationId không trùng", () => {
+    const keys = endpoints.map((e) => `${e.method} ${endpointPath(e)}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(new Set(endpoints.map((e) => e.operationId)).size).toBe(endpoints.length);
+  });
+  test("phiên bản: deprecated trỏ tới endpoint thay thế có thật, cùng method, phiên bản không thấp hơn", () => {
+    for (const e of endpoints.filter((x) => x.deprecated)) {
+      const next = endpoints.find((x) => x.operationId === e.replacedBy);
+      expect({ id: e.operationId, found: Boolean(next) }).toEqual({ id: e.operationId, found: true });
+      expect(next?.method).toBe(e.method);
+      expect((next?.version ?? DEFAULT_API_VERSION) >= (e.version ?? DEFAULT_API_VERSION)).toBe(true);
+    }
+  });
+  test("endpointPath: v1 mặc định, v2 khi khai báo, absolute giữ nguyên", () => {
+    expect(endpointPath({ path: "/me" })).toBe("/v1/me");
+    expect(endpointPath({ path: "/me", version: 2 })).toBe("/v2/me");
+    expect(endpointPath({ path: "/.well-known/jwks.json", absolute: true })).toBe("/.well-known/jwks.json");
+    expect(apiPath("/me", 3)).toBe("/v3/me");
+  });
+  test("defineEndpoint chặn khai báo phiên bản sai", () => {
+    const base = {
+      method: "GET",
+      tag: "t",
+      summary: "s",
+      auth: "public",
+      permission: "p",
+      response: null,
+    } as const;
+    expect(() => defineEndpoint({ ...base, operationId: "xV0", path: "/x", version: 0 })).toThrow();
+    expect(() =>
+      defineEndpoint({ ...base, operationId: "xAbs", path: "/x", version: 2, absolute: true }),
+    ).toThrow();
+    expect(() => defineEndpoint({ ...base, operationId: "xDep", path: "/x", deprecated: true })).toThrow();
+    expect(() => defineEndpoint({ ...base, operationId: "xDup", path: "/me" })).toThrow();
   });
   test("tham số path khớp schema params", () => {
     for (const e of endpoints) {
