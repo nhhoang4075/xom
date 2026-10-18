@@ -157,14 +157,22 @@ const groups = GROUPS.map((g) => {
   return { ...g, syms };
 });
 
-// id duy nhất: tên nếu không trùng, ngược lại kèm đường dẫn file
+// id duy nhất. Tên chỉ khai báo trong một file (kể cả cặp schema zod + type cùng tên) thì khai báo đầu
+// lấy id = tên, các khai báo sau thêm hậu tố loại; tên có ở nhiều file thì kèm đường dẫn file.
+// Link `Tên` trong chú thích trỏ tới khai báo đầu nếu tên chỉ có ở một file.
 const all = groups.flatMap((g) => g.syms);
-const count = new Map<string, number>();
-for (const s of all) count.set(s.name, (count.get(s.name) ?? 0) + 1);
+const filesOf = new Map<string, Set<string>>();
+for (const s of all) filesOf.set(s.name, (filesOf.get(s.name) ?? new Set()).add(s.file));
 const ids = new Map<string, string>();
+const used = new Set<string>();
 for (const s of all) {
-  s.id = count.get(s.name) === 1 ? s.name : `${s.file.replace(/[^\w]+/g, "-")}--${s.name}`;
-  if (count.get(s.name) === 1) ids.set(s.name, s.id);
+  const oneFile = filesOf.get(s.name)?.size === 1;
+  let id = oneFile ? s.name : `${s.file.replace(/[^\w]+/g, "-")}--${s.name}`;
+  if (used.has(id)) id = `${id}--${s.kind}`;
+  for (let i = 2; used.has(id); i++) id = `${id}-${i}`;
+  used.add(id);
+  s.id = id;
+  if (oneFile && !ids.has(s.name)) ids.set(s.name, id);
 }
 
 const documented = all.filter((s) => s.doc).length;
