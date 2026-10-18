@@ -96,6 +96,10 @@
       }
     },
     {
+      "includes": ["packages/services/test/**"],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    },
+    {
       "includes": ["**/test/**", "**/*.test.ts"],
       "linter": {
         "rules": {

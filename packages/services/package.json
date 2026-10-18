@@ -1,0 +1,26 @@
+{
+  "name": "@xom/services",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Use cases. Take ports and db as parameters; no framework, no SDK. Called by apps/api, apps/world, apps/worker.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xom/core": "workspace:*",
+    "@xom/db": "workspace:*",
+    "@xom/protocol": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "@xom/adapters": "workspace:*",
+    "typescript": "7.0.2"
+  }
+}

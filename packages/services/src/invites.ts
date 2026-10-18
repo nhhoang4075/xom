@@ -1,0 +1,156 @@
+import type { Role } from "@xom/core/rules";
+import { can } from "@xom/core/rules";
+import { schema } from "@xom/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { addSeconds, type Deps } from "./deps.ts";
+import type { CreateInviteRequest, Invite, InvitePreview, Member } from "./dto.ts";
+import { forbidden, gone, notFound } from "./errors.ts";
+import { loadMember, toMember } from "./members.ts";
+import { findSpace, memberCount, requireMember } from "./spaces.ts";
+import { toUserSummary } from "./users.ts";
+
+const { spaceInvites, spaceMembers, spaceBans, users } = schema;
+type InviteRow = typeof spaceInvites.$inferSelect;
+
+function toInvite(deps: Deps, i: InviteRow, creator: typeof users.$inferSelect): Invite {
+  return {
+    inviteId: i.id,
+    code: i.code,
+    url: new URL(`/invite/${i.code}`, deps.config.webOrigin).toString(),
+    role: i.role as Exclude<Role, "owner">,
+    maxUses: i.maxUses,
+    useCount: i.useCount,
+    expiresAt: i.expiresAt?.toISOString() ?? null,
+    createdBy: toUserSummary(creator),
+    createdAt: i.createdAt.toISOString(),
+  };
+}
+
+export async function createInvite(
+  deps: Deps,
+  actorId: string,
+  spaceId: string,
+  input: CreateInviteRequest,
+): Promise<Invite> {
+  const { role: actorRole } = await requireMember(deps, spaceId, actorId);
+  if (!can(actorRole, "member.invite")) throw forbidden("Bạn không tạo được lời mời.");
+  // handing out admin is a role change: the same rule as member.set_role
+  if (input.role === "admin" && !can(actorRole, "member.set_role", { targetRole: "guest", newRole: "admin" }))
+    throw forbidden("Chỉ chủ xóm mới mời được quản trị viên.");
+  const [creator] = await deps.db.select().from(users).where(eq(users.id, actorId)).limit(1);
+  if (!creator) throw notFound();
+  const [row] = await deps.db
+    .insert(spaceInvites)
+    .values({
+      id: deps.ids.uuid(),
+      spaceId,
+      code: deps.ids.token(9),
+      role: input.role,
+      createdBy: actorId,
+      maxUses: input.maxUses,
+      expiresAt:
+        input.expiresInHours === null ? null : addSeconds(deps.clock.now(), input.expiresInHours * 3600),
+    })
+    .returning();
+  if (!row) throw new Error("invite insert failed");
+  return toInvite(deps, row, creator);
+}
+
+/** Active invites only (not revoked, not expired, not used up). */
+export async function listInvites(
+  deps: Deps,
+  actorId: string,
+  spaceId: string,
+): Promise<{ items: Invite[] }> {
+  const { role } = await requireMember(deps, spaceId, actorId);
+  if (!can(role, "space.update")) throw forbidden("Chỉ chủ xóm và quản trị viên xem được lời mời.");
+  const now = deps.clock.now();
+  const rows = await deps.db
+    .select({ invite: spaceInvites, creator: users })
+    .from(spaceInvites)
+    .innerJoin(users, eq(users.id, spaceInvites.createdBy))
+    .where(and(eq(spaceInvites.spaceId, spaceId), isNull(spaceInvites.revokedAt)));
+  return {
+    items: rows
+      .filter(
+        ({ invite: i }) =>
+          (!i.expiresAt || i.expiresAt > now) && (i.maxUses === null || i.useCount < i.maxUses),
+      )
+      .map(({ invite, creator }) => toInvite(deps, invite, creator)),
+  };
+}
+
+export async function revokeInvite(deps: Deps, actorId: string, spaceId: string, inviteId: string) {
+  const { role } = await requireMember(deps, spaceId, actorId);
+  if (!can(role, "space.update")) throw forbidden("Chỉ chủ xóm và quản trị viên thu hồi được lời mời.");
+  const rows = await deps.db
+    .update(spaceInvites)
+    .set({ revokedAt: deps.clock.now() })
+    .where(and(eq(spaceInvites.id, inviteId), eq(spaceInvites.spaceId, spaceId)))
+    .returning({ id: spaceInvites.id });
+  if (rows.length === 0) throw notFound("Không tìm thấy lời mời.");
+}
+
+function inviteUsable(i: InviteRow, now: Date): boolean {
+  return (
+    !i.revokedAt && (!i.expiresAt || i.expiresAt > now) && (i.maxUses === null || i.useCount < i.maxUses)
+  );
+}
+
+export async function previewInvite(deps: Deps, code: string): Promise<InvitePreview> {
+  const [i] = await deps.db.select().from(spaceInvites).where(eq(spaceInvites.code, code)).limit(1);
+  if (!i) throw notFound("Không tìm thấy lời mời.");
+  const space = await findSpace(deps, i.spaceId);
+  if (!space) throw notFound("Không tìm thấy lời mời.");
+  return {
+    spaceId: space.id,
+    spaceName: space.name,
+    photoKey: space.photoKey,
+    memberCount: await memberCount(deps, space.id),
+    role: i.role,
+    valid: inviteUsable(i, deps.clock.now()),
+  };
+}
+
+/** Idempotent for existing members (returns their row, does not burn a use). */
+export async function acceptInvite(deps: Deps, userId: string, code: string): Promise<Member> {
+  const now = deps.clock.now();
+  const spaceId = await deps.db.transaction(async (tx) => {
+    // lock the invite row so concurrent accepts cannot exceed max_uses
+    const [i] = await tx
+      .select()
+      .from(spaceInvites)
+      .where(eq(spaceInvites.code, code))
+      .for("update")
+      .limit(1);
+    if (!i) throw notFound("Không tìm thấy lời mời.");
+    const [space] = await tx
+      .select({ id: schema.spaces.id })
+      .from(schema.spaces)
+      .where(and(eq(schema.spaces.id, i.spaceId), isNull(schema.spaces.deletedAt)))
+      .limit(1);
+    if (!space) throw notFound("Không tìm thấy lời mời.");
+    const [existing] = await tx
+      .select({ role: spaceMembers.role })
+      .from(spaceMembers)
+      .where(and(eq(spaceMembers.spaceId, i.spaceId), eq(spaceMembers.userId, userId)))
+      .limit(1);
+    if (existing) return i.spaceId;
+    const [ban] = await tx
+      .select({ userId: spaceBans.userId })
+      .from(spaceBans)
+      .where(and(eq(spaceBans.spaceId, i.spaceId), eq(spaceBans.userId, userId)))
+      .limit(1);
+    if (ban) throw forbidden("Bạn đã bị cấm khỏi xóm này.");
+    if (!inviteUsable(i, now)) throw gone("Lời mời đã hết hạn, bị thu hồi hoặc hết lượt dùng.");
+    await tx.insert(spaceMembers).values({ spaceId: i.spaceId, userId, role: i.role, inviteId: i.id });
+    await tx
+      .update(spaceInvites)
+      .set({ useCount: sql`${spaceInvites.useCount} + 1` })
+      .where(eq(spaceInvites.id, i.id));
+    return i.spaceId;
+  });
+  const m = await loadMember(deps, spaceId, userId);
+  if (!m) throw notFound();
+  return toMember(m);
+}
