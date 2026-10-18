@@ -125,7 +125,6 @@
       summary: "Sửa handle, tên hiển thị, bio, ảnh đại diện"
       description: "Quyền tối thiểu: chính mình.\n\n409 handle_taken nếu trùng handle."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       requestBody:
@@ -152,7 +151,7 @@
 <tr><td><code>operationId</code></td><td><code>operationId</code></td><td>Tên duy nhất. Controller dùng đúng tên này: <code>contract("updateMe")</code></td></tr>
 <tr><td><code>tag</code>, <code>summary</code></td><td><code>tags</code>, <code>summary</code></td><td>Nhóm và mô tả một dòng (18 nhóm: auth, me, users, spaces…)</td></tr>
 <tr><td><code>auth</code></td><td><code>x-xom-auth</code> + <code>security</code></td><td><code>public</code> / <code>optional</code> / <code>user</code> (Bearer) / <code>refresh</code> (cookie <code>xom_rt</code>) / <code>signature</code> (webhook LiveKit)</td></tr>
-<tr><td><code>permission</code></td><td><code>x-xom-permission</code> + đầu <code>description</code></td><td>Quyền tối thiểu, bằng chữ, theo <code>spec/02-domain.md</code></td></tr>
+<tr><td><code>permission</code></td><td>câu đầu <code>description</code>: "Quyền tối thiểu: …"</td><td>Quyền tối thiểu, bằng chữ, theo <code>spec/02-domain.md</code>. Là câu cho người đọc nên không có trường <code>x-xom-*</code> riêng</td></tr>
 <tr><td><code>params</code>, <code>query</code></td><td><code>parameters</code></td><td>Tham số trên đường dẫn và query string</td></tr>
 <tr><td><code>body</code></td><td><code>requestBody</code> → <code>$ref</code></td><td>Trỏ tới schema ở <code>components/schemas</code></td></tr>
 <tr><td><code>response</code>, <code>status</code></td><td><code>responses."200"</code> (hoặc 201/202/204)</td><td><code>response: null</code> nghĩa là 204, không có body</td></tr>
@@ -202,7 +201,7 @@
             seq: 42
             dx: 1
             dy: 0
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 20
         perMs: 1000</code></pre>
@@ -237,16 +236,14 @@
 </ul>
 
 <h2 id="xxom">Các trường <code>x-xom-*</code></h2>
-<p>Chuẩn OpenAPI/AsyncAPI cho phép thêm trường riêng nếu bắt đầu bằng <code>x-</code>. Xóm dùng để ghi những thứ chuẩn không có chỗ:</p>
+<p>Chuẩn OpenAPI/AsyncAPI cho phép thêm trường riêng nếu bắt đầu bằng <code>x-</code>. Đây là ghi chú trong file tài liệu, không phải header HTTP và không được gửi qua mạng. Xóm dùng chúng cho những thứ chuẩn không có chỗ, với một luật: <strong>chỉ chứa giá trị máy đọc</strong> (mã ASCII ngắn, số, boolean). Câu chữ cho người đọc (ai được gọi, ai nhận message) nằm trong <code>description</code>. Test <code>contracts.test.ts</code> báo đỏ nếu một trường <code>x-xom-*</code> chứa câu chữ, dấu cách hay ký tự như <code>→</code>.</p>
 <div class="tw"><table>
 <tr><th>Trường</th><th>File</th><th>Nghĩa</th></tr>
 <tr><td><code>x-xom-auth</code></td><td>openapi</td><td>Mức đăng nhập: <code>public</code> 11, <code>optional</code> 11, <code>user</code> 104, <code>refresh</code> 2, <code>signature</code> 1</td></tr>
-<tr><td><code>x-xom-permission</code></td><td>openapi</td><td>Quyền tối thiểu bằng chữ: "chính mình", "member", "owner/admin"…</td></tr>
 <tr><td><code>x-xom-replaced-by</code></td><td>openapi</td><td>Endpoint đã <code>deprecated</code> thì ghi <code>operationId</code> của bản thay thế</td></tr>
-<tr><td><code>x-xom-direction</code></td><td>asyncapi</td><td><code>client→server</code> hoặc <code>server→client</code></td></tr>
+<tr><td><code>x-xom-direction</code></td><td>asyncapi</td><td><code>c2s</code> (client gửi lên world) hoặc <code>s2c</code> (world gửi xuống client)</td></tr>
 <tr><td><code>x-xom-rate</code></td><td>asyncapi</td><td>Giới hạn tần suất: <code>max</code> message trong <code>perMs</code> mili giây</td></tr>
 <tr><td><code>x-xom-ack</code></td><td>asyncapi</td><td>Client gửi kèm <code>clientMsgId</code>; world trả <code>message:acked</code> hoặc <code>message:rejected</code></td></tr>
-<tr><td><code>x-xom-audience</code></td><td>asyncapi</td><td>Message server gửi cho ai: một người, cả xóm, người trong zone…</td></tr>
 <tr><td><code>x-xom-producer</code></td><td>asyncapi</td><td>App phát BusEvent (api, world…)</td></tr>
 </table></div>
 

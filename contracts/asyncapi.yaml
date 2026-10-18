@@ -9302,7 +9302,7 @@ components:
             clientMsgId: c-0005-chat
             channel: zone
             text: Chào cả nhà
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 5
         perMs: 10000
@@ -9328,8 +9328,8 @@ components:
               text: Chào cả nhà
               fileId: null
               t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: "space: cả space; zone: người đang trong zone; dm: hai người"
+      description: "Ai nhận: space: cả space; zone: người đang trong zone; dm: hai người."
+      x-xom-direction: s2c
     ChatHistory:
       name: chat:history
       title: chat:history
@@ -9344,8 +9344,8 @@ components:
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             chatMessages:
               - *chatMessage
-      x-xom-direction: server→client
-      x-xom-audience: người vừa vào zone
+      description: "Ai nhận: người vừa vào zone."
+      x-xom-direction: s2c
     ChatRemoved:
       name: chat:removed
       title: chat:removed
@@ -9359,8 +9359,8 @@ components:
             chatMessageId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a06
             channel: zone
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: những ai đã nhận tin đó
+      description: "Ai nhận: những ai đã nhận tin đó."
+      x-xom-direction: s2c
     ConnectionPing:
       name: connection:ping
       title: connection:ping
@@ -9372,7 +9372,7 @@ components:
         - payload:
             type: connection:ping
             clientT: 1792224000000
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 1
         perMs: 1000
@@ -9388,8 +9388,8 @@ components:
             type: connection:pong
             clientT: 1792224000000
             t: 1792224000040
-      x-xom-direction: server→client
-      x-xom-audience: người gửi ping
+      description: "Ai nhận: người gửi ping."
+      x-xom-direction: s2c
     ConnectionClosing:
       name: connection:closing
       title: connection:closing
@@ -9402,8 +9402,8 @@ components:
             type: connection:closing
             reason: replaced
             retryable: false
-      x-xom-direction: server→client
-      x-xom-audience: connection bị đóng
+      description: "Ai nhận: connection bị đóng."
+      x-xom-direction: s2c
     MessageAcked:
       name: message:acked
       title: message:acked
@@ -9417,8 +9417,8 @@ components:
             clientMsgId: c-0005-chat
             refId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a06
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: người gửi
+      description: "Ai nhận: người gửi."
+      x-xom-direction: s2c
     MessageRejected:
       name: message:rejected
       title: message:rejected
@@ -9433,8 +9433,8 @@ components:
             refType: zone:knock
             code: rate_limited
             retryAfterMs: 8000
-      x-xom-direction: server→client
-      x-xom-audience: người gửi
+      description: "Ai nhận: người gửi."
+      x-xom-direction: s2c
     SpaceJoin:
       name: space:join
       title: space:join
@@ -9448,7 +9448,7 @@ components:
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
             protocolVersion: 1
             clientVersion: web-0.1.0
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 10000
@@ -9462,7 +9462,7 @@ components:
       examples:
         - payload:
             type: space:leave
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 1
         perMs: 1000
@@ -9555,8 +9555,8 @@ components:
                   startedAt: 1792224000000
                   volume: 60
             activeMeetups: []
-      x-xom-direction: server→client
-      x-xom-audience: người vừa join
+      description: "Ai nhận: người vừa join."
+      x-xom-direction: s2c
     AvatarMove:
       name: avatar:move
       title: avatar:move
@@ -9570,7 +9570,7 @@ components:
             seq: 42
             dx: 1
             dy: 0
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 20
         perMs: 1000
@@ -9602,11 +9602,11 @@ components:
                 - 120
                 - 80
                 - 4
-      x-xom-direction: server→client
+      description: "Ai nhận: cả space (giai đoạn 1) hoặc từng connection (giai đoạn 2)."
+      x-xom-direction: s2c
       x-xom-rate:
         max: 15
         perMs: 1000
-      x-xom-audience: cả space (giai đoạn 1) hoặc từng connection (giai đoạn 2)
     AvatarJoined:
       name: avatar:joined
       title: avatar:joined
@@ -9620,8 +9620,8 @@ components:
             avatar:
               *item0
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     AvatarLeft:
       name: avatar:left
       title: avatar:left
@@ -9635,8 +9635,8 @@ components:
             userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
             shortId: 7
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     AvatarLookChanged:
       name: avatar:look_changed
       title: avatar:look_changed
@@ -9651,8 +9651,8 @@ components:
             look:
               *look
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     CameraView:
       name: camera:view
       title: camera:view
@@ -9668,7 +9668,7 @@ components:
             tw: 40
             th: 24
             zoomLevel: near
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 4
         perMs: 1000
@@ -9683,7 +9683,7 @@ components:
         - payload:
             type: presence:set
             state: busy
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 1
         perMs: 1000
@@ -9702,8 +9702,8 @@ components:
               state: busy
               activity: focusing
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space (theo cài đặt riêng tư của user)
+      description: "Ai nhận: cả space (theo cài đặt riêng tư của user)."
+      x-xom-direction: s2c
     EmoteSend:
       name: emote:send
       title: emote:send
@@ -9715,7 +9715,7 @@ components:
         - payload:
             type: emote:send
             emoteKey: wave
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 3
         perMs: 3000
@@ -9732,8 +9732,8 @@ components:
             userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             emoteKey: wave
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     FocusStart:
       name: focus:start
       title: focus:start
@@ -9747,7 +9747,7 @@ components:
             clientMsgId: c-0006-focus
             rhythm: 25_5
             label: Ôn Giải tích
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 5000
@@ -9763,7 +9763,7 @@ components:
         - payload:
             type: focus:stop
             clientMsgId: c-0007-focus
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 5000
@@ -9785,8 +9785,8 @@ components:
               zoneRhythmZoneId: null
               nextCheckAt: 1792227600000
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: user đó
+      description: "Ai nhận: user đó."
+      x-xom-direction: s2c
     FocusCheck:
       name: focus:check
       title: focus:check
@@ -9801,8 +9801,8 @@ components:
             checkId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a08
             deadline: 1792224600000
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: user đó
+      description: "Ai nhận: user đó."
+      x-xom-direction: s2c
     FocusConfirm:
       name: focus:confirm
       title: focus:confirm
@@ -9815,7 +9815,7 @@ components:
             type: focus:confirm
             focusSessionId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a07
             checkId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a08
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 1
         perMs: 1000
@@ -9835,8 +9835,8 @@ components:
             endedAt: 1792224000000
             focusedMinutes: 50
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: user đó
+      description: "Ai nhận: user đó."
+      x-xom-direction: s2c
     RhythmStart:
       name: rhythm:start
       title: rhythm:start
@@ -9849,7 +9849,7 @@ components:
             type: rhythm:start
             clientMsgId: c-0008-rhythm
             rhythm: 50_10
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 5000
@@ -9865,7 +9865,7 @@ components:
         - payload:
             type: rhythm:stop
             clientMsgId: c-0009-rhythm
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 5000
@@ -9881,7 +9881,7 @@ components:
         - payload:
             type: rhythm:join
             clientMsgId: c-0010-rhythm
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 5000
@@ -9897,7 +9897,7 @@ components:
         - payload:
             type: rhythm:leave
             clientMsgId: c-0011-rhythm
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 5000
@@ -9916,8 +9916,8 @@ components:
             zoneRhythm:
               *zoneRhythm
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: người trong zone (bản rút gọn trong ZoneState cho cả space)
+      description: "Ai nhận: người trong zone (bản rút gọn trong ZoneState cho cả space)."
+      x-xom-direction: s2c
     ItemPlaced:
       name: item:placed
       title: item:placed
@@ -9931,8 +9931,8 @@ components:
             spaceItem:
               *item1
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     ItemMoved:
       name: item:moved
       title: item:moved
@@ -9949,8 +9949,8 @@ components:
             dir: left
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     ItemRemoved:
       name: item:removed
       title: item:removed
@@ -9963,8 +9963,8 @@ components:
             type: item:removed
             spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     ItemSetState:
       name: item:set_state
       title: item:set_state
@@ -9979,7 +9979,7 @@ components:
             spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
             state:
               *state
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 1000
@@ -9999,8 +9999,8 @@ components:
               *state
             byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     AreaUnlocked:
       name: area:unlocked
       title: area:unlocked
@@ -10014,8 +10014,8 @@ components:
             areaKey: terrace
             questId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0b
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     QuestProgressed:
       name: quest:progressed
       title: quest:progressed
@@ -10035,11 +10035,11 @@ components:
               focus_minutes: 2400
             completed: false
             t: 1792224000000
-      x-xom-direction: server→client
+      description: "Ai nhận: scope user: user đó; space: cả space."
+      x-xom-direction: s2c
       x-xom-rate:
         max: 1
         perMs: 5000
-      x-xom-audience: "scope user: user đó; space: cả space"
     SpaceLevelChanged:
       name: space:level_changed
       title: space:level_changed
@@ -10052,8 +10052,8 @@ components:
             type: space:level_changed
             spaceLevel: 3
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     WalletChanged:
       name: wallet:changed
       title: wallet:changed
@@ -10072,8 +10072,8 @@ components:
             reason: focus
             ledgerEntryId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0c
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: user đó hoặc cả space
+      description: "Ai nhận: user đó hoặc cả space."
+      x-xom-direction: s2c
     FilesChanged:
       name: files:changed
       title: files:changed
@@ -10088,8 +10088,8 @@ components:
             fileId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a09
             change: added
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: "tủ: cả space; kệ: người vào được zone"
+      description: "Ai nhận: tủ: cả space; kệ: người vào được zone."
+      x-xom-direction: s2c
     MeetupStarting:
       name: meetup:starting
       title: meetup:starting
@@ -10109,8 +10109,8 @@ components:
               startsAt: 1792224600000
               endsAt: 1792228200000
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: người trả lời yes/maybe đang online
+      description: "Ai nhận: người trả lời yes/maybe đang online."
+      x-xom-direction: s2c
     MeetupStarted:
       name: meetup:started
       title: meetup:started
@@ -10124,8 +10124,8 @@ components:
             meetup:
               *meetup
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     MeetupEnded:
       name: meetup:ended
       title: meetup:ended
@@ -10139,8 +10139,8 @@ components:
             meetupId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0a
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     ThanksSend:
       name: thanks:send
       title: thanks:send
@@ -10154,7 +10154,7 @@ components:
             clientMsgId: c-0013-thanks
             toUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
             fileId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a09
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 5
         perMs: 60000
@@ -10174,8 +10174,8 @@ components:
             toUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
             fileId: null
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: hai người + người cùng zone
+      description: "Ai nhận: hai người + người cùng zone."
+      x-xom-direction: s2c
     NotificationCreated:
       name: notification:created
       title: notification:created
@@ -10193,8 +10193,8 @@ components:
                 thanksId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0d
               t: 1792224000000
             unreadCount: 3
-      x-xom-direction: server→client
-      x-xom-audience: user đó (mọi tab)
+      description: "Ai nhận: user đó (mọi tab)."
+      x-xom-direction: s2c
     ZoneEntered:
       name: zone:entered
       title: zone:entered
@@ -10222,8 +10222,8 @@ components:
               activeMeetup:
                 *meetup
               pendingKnockUserIds: []
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     ZoneLeft:
       name: zone:left
       title: zone:left
@@ -10237,8 +10237,8 @@ components:
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     ZoneBlocked:
       name: zone:blocked
       title: zone:blocked
@@ -10253,11 +10253,11 @@ components:
             reason: locked
             canKnock: true
             t: 1792224000000
-      x-xom-direction: server→client
+      description: "Ai nhận: người bị chặn."
+      x-xom-direction: s2c
       x-xom-rate:
         max: 1
         perMs: 2000
-      x-xom-audience: người bị chặn
     ZoneLock:
       name: zone:lock
       title: zone:lock
@@ -10269,7 +10269,7 @@ components:
         - payload:
             type: zone:lock
             clientMsgId: c-0001-lock
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 5000
@@ -10285,7 +10285,7 @@ components:
         - payload:
             type: zone:unlock
             clientMsgId: c-0002-unlock
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 5000
@@ -10303,8 +10303,8 @@ components:
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     ZoneUnlocked:
       name: zone:unlocked
       title: zone:unlocked
@@ -10319,8 +10319,8 @@ components:
             byUserId: null
             reason: emptied
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     ZoneKnock:
       name: zone:knock
       title: zone:knock
@@ -10333,7 +10333,7 @@ components:
             type: zone:knock
             clientMsgId: c-0003-knock
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 1
         perMs: 10000
@@ -10349,7 +10349,7 @@ components:
         - payload:
             type: zone:cancel_knock
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 2
         perMs: 1000
@@ -10368,8 +10368,8 @@ components:
             displayName: Minh
             expiresAt: 1792224060000
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: mọi người trong zone + người xin
+      description: "Ai nhận: mọi người trong zone + người xin."
+      x-xom-direction: s2c
     ZoneAnswer:
       name: zone:answer
       title: zone:answer
@@ -10383,7 +10383,7 @@ components:
             clientMsgId: c-0004-answer
             userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
             accept: true
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 5
         perMs: 1000
@@ -10404,8 +10404,8 @@ components:
             byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             passUntil: 1792224060000
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: mọi người trong zone + người xin
+      description: "Ai nhận: mọi người trong zone + người xin."
+      x-xom-direction: s2c
     ZoneConfigured:
       name: zone:configured
       title: zone:configured
@@ -10421,8 +10421,8 @@ components:
             privacy: open
             mode: quiet
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: cả space
+      description: "Ai nhận: cả space."
+      x-xom-direction: s2c
     MediaGranted:
       name: media:granted
       title: media:granted
@@ -10439,8 +10439,8 @@ components:
             token: "eyJhbGciOi..."
             expiresAt: 1792227600000
             canPublish: true
-      x-xom-direction: server→client
-      x-xom-audience: một user
+      description: "Ai nhận: một user."
+      x-xom-direction: s2c
     MediaRenew:
       name: media:renew
       title: media:renew
@@ -10452,7 +10452,7 @@ components:
         - payload:
             type: media:renew
             mediaRoom: zone-019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
-      x-xom-direction: client→server
+      x-xom-direction: c2s
       x-xom-rate:
         max: 1
         perMs: 10000
@@ -10469,8 +10469,8 @@ components:
             mediaRoom: zone-019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             reason: left_zone
             t: 1792224000000
-      x-xom-direction: server→client
-      x-xom-audience: một user
+      description: "Ai nhận: một user."
+      x-xom-direction: s2c
     ZoneEnteredBusEvent:
       name: zone.entered
       title: zone.entered

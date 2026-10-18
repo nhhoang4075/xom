@@ -36,7 +36,6 @@ paths:
       summary: Gửi link đăng nhập (magic link) qua email
       description: "Quyền tối thiểu: ai cũng gọi được.\n\nRate limit: 5/giờ/email, 20/giờ/IP (đề xuất).\n\nKiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản."
       x-xom-auth: public
-      x-xom-permission: ai cũng gọi được
       security: []
       requestBody:
         required: true
@@ -69,7 +68,6 @@ paths:
       summary: Đổi token trong link email lấy AccessToken
       description: "Quyền tối thiểu: ai cũng gọi được.\n\nRate limit: 10/phút/IP.\n\nToken dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken."
       x-xom-auth: public
-      x-xom-permission: ai cũng gọi được
       security: []
       requestBody:
         required: true
@@ -106,7 +104,6 @@ paths:
       summary: Chuyển hướng sang Google OAuth
       description: "Quyền tối thiểu: ai cũng gọi được."
       x-xom-auth: public
-      x-xom-permission: ai cũng gọi được
       security: []
       parameters:
         - name: redirectPath
@@ -142,7 +139,6 @@ paths:
       summary: Google gọi lại; đặt cookie rồi chuyển về web
       description: "Quyền tối thiểu: Google."
       x-xom-auth: public
-      x-xom-permission: Google
       security: []
       parameters:
         - name: code
@@ -180,7 +176,6 @@ paths:
       summary: Cấp AccessToken mới từ cookie RefreshToken (xoay vòng)
       description: "Quyền tối thiểu: có RefreshToken hợp lệ.\n\nRate limit: 30/phút/IP.\n\nRefreshToken xoay vòng mỗi lần; dùng lại token cũ thì thu hồi cả chuỗi."
       x-xom-auth: refresh
-      x-xom-permission: có RefreshToken hợp lệ
       security:
         - refreshCookie: []
       responses:
@@ -212,7 +207,6 @@ paths:
       summary: "Thu hồi RefreshToken hiện tại, xoá cookie"
       description: "Quyền tối thiểu: có RefreshToken."
       x-xom-auth: refresh
-      x-xom-permission: có RefreshToken
       security:
         - refreshCookie: []
       responses:
@@ -240,7 +234,6 @@ paths:
       summary: Public key EdDSA kiểm tra AccessToken
       description: "Quyền tối thiểu: ai cũng gọi được.\n\nKhông có tiền tố /v1. Cache 1 giờ."
       x-xom-auth: public
-      x-xom-permission: ai cũng gọi được
       security: []
       responses:
         "200":
@@ -271,7 +264,6 @@ paths:
       summary: Xin token một lần để mở WebSocket tới world
       description: "Quyền tối thiểu: member/guest của space.\n\nRate limit: 20/phút/user."
       x-xom-auth: user
-      x-xom-permission: member/guest của space
       security:
         - bearer: []
       requestBody:
@@ -309,7 +301,6 @@ paths:
       summary: Thông tin tài khoản của tôi
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -340,7 +331,6 @@ paths:
       summary: "Sửa handle, tên hiển thị, bio, ảnh đại diện"
       description: "Quyền tối thiểu: chính mình.\n\n409 handle_taken nếu trùng handle."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       requestBody:
@@ -377,7 +367,6 @@ paths:
       summary: "Xoá tài khoản (xoá mềm 30 ngày, đề xuất)"
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -405,7 +394,6 @@ paths:
       summary: Đổi diện mạo
       description: "Quyền tối thiểu: chính mình; món wearable phải có trong user_items hoặc miễn phí.\n\nPhát look.changed → world gửi avatar:look_changed."
       x-xom-auth: user
-      x-xom-permission: chính mình; món wearable phải có trong user_items hoặc miễn phí
       security:
         - bearer: []
       requestBody:
@@ -443,7 +431,6 @@ paths:
       summary: Xin URL tải ảnh đại diện lên R2
       description: "Quyền tối thiểu: chính mình.\n\nSau khi PUT xong, gọi PATCH /me với photoKey."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       requestBody:
@@ -481,7 +468,6 @@ paths:
       summary: Cài đặt tài khoản (đã trộn mặc định)
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -512,7 +498,6 @@ paths:
       summary: Sửa một phần cài đặt tài khoản
       description: "Quyền tối thiểu: chính mình.\n\nDeep merge. revision lệch → 409 conflict kèm bản hiện tại trong details."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       requestBody:
@@ -550,7 +535,6 @@ paths:
       summary: Đồ của tôi (wearable đã sở hữu)
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -582,7 +566,6 @@ paths:
       summary: Hồ sơ công khai theo handle
       description: "Quyền tối thiểu: ai cũng xem được."
       x-xom-auth: optional
-      x-xom-permission: ai cũng xem được
       security:
         - bearer: []
         - {}
@@ -622,7 +605,6 @@ paths:
       summary: Người theo dõi user
       description: "Quyền tối thiểu: ai cũng xem được."
       x-xom-auth: optional
-      x-xom-permission: ai cũng xem được
       security:
         - bearer: []
         - {}
@@ -678,7 +660,6 @@ paths:
       summary: User đang theo dõi ai/space nào
       description: "Quyền tối thiểu: ai cũng xem được."
       x-xom-auth: optional
-      x-xom-permission: ai cũng xem được
       security:
         - bearer: []
         - {}
@@ -734,7 +715,6 @@ paths:
       summary: Theo dõi user hoặc space
       description: "Quyền tối thiểu: đã đăng nhập; space phải public/unlisted hoặc là thành viên.\n\nGọi lại khi đã theo dõi: vẫn 204."
       x-xom-auth: user
-      x-xom-permission: đã đăng nhập; space phải public/unlisted hoặc là thành viên
       security:
         - bearer: []
       requestBody:
@@ -767,7 +747,6 @@ paths:
       summary: Bỏ theo dõi
       description: "Quyền tối thiểu: đã đăng nhập."
       x-xom-auth: user
-      x-xom-permission: đã đăng nhập
       security:
         - bearer: []
       parameters:
@@ -811,7 +790,6 @@ paths:
       summary: Xin URL PUT ký sẵn để tải file lên R2 (5 phút)
       description: "Quyền tối thiểu: member; kệ: vào được zone.\n\nRate limit: 30/giờ/user.\n\n413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded."
       x-xom-auth: user
-      x-xom-permission: "member; kệ: vào được zone"
       security:
         - bearer: []
       parameters:
@@ -856,7 +834,6 @@ paths:
       summary: File trong tủ (zoneId trống) hoặc kệ của zone
       description: "Quyền tối thiểu: member/guest; kệ: vào được zone."
       x-xom-auth: user
-      x-xom-permission: "member/guest; kệ: vào được zone"
       security:
         - bearer: []
       parameters:
@@ -931,7 +908,6 @@ paths:
       summary: Báo đã tải lên xong; server kiểm tra kích thước thật và magic bytes
       description: "Quyền tối thiểu: người tải lên.\n\nPhát file.added → files:changed."
       x-xom-auth: user
-      x-xom-permission: người tải lên
       security:
         - bearer: []
       parameters:
@@ -971,7 +947,6 @@ paths:
       summary: Dung lượng đã dùng
       description: "Quyền tối thiểu: member."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
@@ -1018,7 +993,6 @@ paths:
       summary: Thông tin file
       description: "Quyền tối thiểu: xem được tủ/kệ chứa file."
       x-xom-auth: user
-      x-xom-permission: xem được tủ/kệ chứa file
       security:
         - bearer: []
       parameters:
@@ -1057,7 +1031,6 @@ paths:
       summary: Xoá file (xoá mềm 30 ngày)
       description: "Quyền tối thiểu: người tải lên hoặc owner/admin."
       x-xom-auth: user
-      x-xom-permission: người tải lên hoặc owner/admin
       security:
         - bearer: []
       parameters:
@@ -1093,7 +1066,6 @@ paths:
       summary: URL tải xuống ký ngắn hạn
       description: "Quyền tối thiểu: xem được tủ/kệ chứa file.\n\nGhi file_opens, phát file.opened."
       x-xom-auth: user
-      x-xom-permission: xem được tủ/kệ chứa file
       security:
         - bearer: []
       parameters:
@@ -1133,7 +1105,6 @@ paths:
       summary: "Ghim file lên tường zone (kệ cấp 2+, tối đa 3)"
       description: "Quyền tối thiểu: người trong zone; owner/admin (theo 02-domain)."
       x-xom-auth: user
-      x-xom-permission: người trong zone; owner/admin (theo 02-domain)
       security:
         - bearer: []
       parameters:
@@ -1172,7 +1143,6 @@ paths:
       summary: Bỏ ghim
       description: "Quyền tối thiểu: như ghim."
       x-xom-auth: user
-      x-xom-permission: như ghim
       security:
         - bearer: []
       parameters:
@@ -1212,7 +1182,6 @@ paths:
       summary: "Lịch sử chat kênh space hoặc zone, mới trước"
       description: "Quyền tối thiểu: member/guest; zone private: có quyền vào zone."
       x-xom-auth: user
-      x-xom-permission: "member/guest; zone private: có quyền vào zone"
       security:
         - bearer: []
       parameters:
@@ -1282,7 +1251,6 @@ paths:
       summary: Các cuộc trò chuyện riêng
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -1330,7 +1298,6 @@ paths:
       summary: "Tin riêng với một người, mới trước"
       description: "Quyền tối thiểu: một trong hai người."
       x-xom-auth: user
-      x-xom-permission: một trong hai người
       security:
         - bearer: []
       parameters:
@@ -1385,7 +1352,6 @@ paths:
       summary: Xoá tin (người gửi hoặc owner/admin)
       description: "Quyền tối thiểu: người gửi hoặc owner/admin.\n\nWorld gửi chat:removed."
       x-xom-auth: user
-      x-xom-permission: người gửi hoặc owner/admin
       security:
         - bearer: []
       parameters:
@@ -1421,7 +1387,6 @@ paths:
       summary: Bảng trắng và ghi chú của space
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -1483,7 +1448,6 @@ paths:
       summary: Tạo ghi chú/bảng trắng
       description: "Quyền tối thiểu: member.\n\nNội dung đồng bộ qua apps/collab (Hocuspocus), xác thực bằng AccessToken."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
@@ -1529,7 +1493,6 @@ paths:
       summary: Sự kiện trong khoảng thời gian (đã bung lặp lại)
       description: "Quyền tối thiểu: member/guest (sự kiện invited: người được mời)."
       x-xom-auth: user
-      x-xom-permission: "member/guest (sự kiện invited: người được mời)"
       security:
         - bearer: []
       parameters:
@@ -1582,7 +1545,6 @@ paths:
       summary: Tạo sự kiện
       description: "Quyền tối thiểu: member (giữ chỗ zone: owner/admin, theo 02-domain)."
       x-xom-auth: user
-      x-xom-permission: "member (giữ chỗ zone: owner/admin, theo 02-domain)"
       security:
         - bearer: []
       parameters:
@@ -1636,7 +1598,6 @@ paths:
       summary: Một sự kiện
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -1675,7 +1636,6 @@ paths:
       summary: Sửa sự kiện
       description: "Quyền tối thiểu: host hoặc owner/admin."
       x-xom-auth: user
-      x-xom-permission: host hoặc owner/admin
       security:
         - bearer: []
       parameters:
@@ -1720,7 +1680,6 @@ paths:
       summary: Huỷ sự kiện
       description: "Quyền tối thiểu: host hoặc owner/admin."
       x-xom-auth: user
-      x-xom-permission: host hoặc owner/admin
       security:
         - bearer: []
       parameters:
@@ -1756,7 +1715,6 @@ paths:
       summary: Trả lời tham gia / có thể / không
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -1802,7 +1760,6 @@ paths:
       summary: Ai trả lời gì
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -1842,7 +1799,6 @@ paths:
       summary: Danh sách có mặt thật (từ zone_visits)
       description: "Quyền tối thiểu: member."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
@@ -1882,7 +1838,6 @@ paths:
       summary: Link .ics của tôi
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -1914,7 +1869,6 @@ paths:
       summary: Đổi link .ics (link cũ hết hiệu lực)
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -1946,7 +1900,6 @@ paths:
       summary: Nội dung .ics cho Google/Apple Calendar
       description: "Quyền tối thiểu: có token bí mật trong link.\n\nRate limit: 60/giờ/token."
       x-xom-auth: public
-      x-xom-permission: có token bí mật trong link
       security: []
       parameters:
         - name: feedToken
@@ -1985,7 +1938,6 @@ paths:
       summary: Lịch sử phiên tập trung
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -2033,7 +1985,6 @@ paths:
       summary: Số phút tập trung theo ngày
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -2074,7 +2025,6 @@ paths:
       summary: Trả lời hỏi thăm từ thông báo đẩy
       description: "Quyền tối thiểu: chủ phiên.\n\napi phát focus.confirmed; world (chủ focus_sessions) áp vào phiên."
       x-xom-auth: user
-      x-xom-permission: chủ phiên
       security:
         - bearer: []
       requestBody:
@@ -2108,7 +2058,6 @@ paths:
       summary: Chuỗi và chuỗi đôi
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -2140,7 +2089,6 @@ paths:
       summary: Vườn của space
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -2195,7 +2143,6 @@ paths:
       summary: Sổ lưu bút
       description: "Quyền tối thiểu: space public."
       x-xom-auth: optional
-      x-xom-permission: space public
       security:
         - bearer: []
         - {}
@@ -2250,7 +2197,6 @@ paths:
       summary: Để lại lời nhắn
       description: "Quyền tối thiểu: đã đăng nhập; space public.\n\nRate limit: 1/ngày/space/user (đề xuất)."
       x-xom-auth: user
-      x-xom-permission: đã đăng nhập; space public
       security:
         - bearer: []
       parameters:
@@ -2296,7 +2242,6 @@ paths:
       summary: Xoá lời nhắn
       description: "Quyền tối thiểu: tác giả hoặc owner/admin."
       x-xom-auth: user
-      x-xom-permission: tác giả hoặc owner/admin
       security:
         - bearer: []
       parameters:
@@ -2332,7 +2277,6 @@ paths:
       summary: Ký MediaToken (dự phòng; bình thường world gửi media:granted)
       description: "Quyền tối thiểu: member/guest; zone-*: đang ở trong zone theo world.\n\nRate limit: 30/phút/user."
       x-xom-auth: user
-      x-xom-permission: "member/guest; zone-*: đang ở trong zone theo world"
       security:
         - bearer: []
       parameters:
@@ -2378,7 +2322,6 @@ paths:
       summary: "Webhook LiveKit (participant, egress)"
       description: "Quyền tối thiểu: chữ ký LiveKit."
       x-xom-auth: signature
-      x-xom-permission: chữ ký LiveKit
       security: []
       requestBody:
         required: true
@@ -2411,7 +2354,6 @@ paths:
       summary: Kiểm tra sống
       description: "Quyền tối thiểu: ai cũng gọi được."
       x-xom-auth: public
-      x-xom-permission: ai cũng gọi được
       security: []
       responses:
         "200":
@@ -2442,7 +2384,6 @@ paths:
       summary: "Bảng tin: bài từ user/space đang theo dõi, mới trước"
       description: "Quyền tối thiểu: đã đăng nhập."
       x-xom-auth: user
-      x-xom-permission: đã đăng nhập
       security:
         - bearer: []
       parameters:
@@ -2490,7 +2431,6 @@ paths:
       summary: Đăng bài (kèm recapSource thì đăng thành recap)
       description: "Quyền tối thiểu: đã đăng nhập; spaceId thì phải là member.\n\nRate limit: 10/giờ/user (đề xuất)."
       x-xom-auth: user
-      x-xom-permission: đã đăng nhập; spaceId thì phải là member
       security:
         - bearer: []
       requestBody:
@@ -2528,7 +2468,6 @@ paths:
       summary: Xem một bài
       description: "Quyền tối thiểu: theo quyền xem space của bài."
       x-xom-auth: optional
-      x-xom-permission: theo quyền xem space của bài
       security:
         - bearer: []
         - {}
@@ -2568,7 +2507,6 @@ paths:
       summary: Sửa bài
       description: "Quyền tối thiểu: tác giả."
       x-xom-auth: user
-      x-xom-permission: tác giả
       security:
         - bearer: []
       parameters:
@@ -2613,7 +2551,6 @@ paths:
       summary: Xoá bài
       description: "Quyền tối thiểu: tác giả hoặc owner/admin của space."
       x-xom-auth: user
-      x-xom-permission: tác giả hoặc owner/admin của space
       security:
         - bearer: []
       parameters:
@@ -2649,7 +2586,6 @@ paths:
       summary: Bài của một user
       description: "Quyền tối thiểu: ai cũng xem được (bài trong space riêng tư bị lọc)."
       x-xom-auth: optional
-      x-xom-permission: ai cũng xem được (bài trong space riêng tư bị lọc)
       security:
         - bearer: []
         - {}
@@ -2705,7 +2641,6 @@ paths:
       summary: Bài trong một space
       description: "Quyền tối thiểu: theo visibility của space."
       x-xom-auth: optional
-      x-xom-permission: theo visibility của space
       security:
         - bearer: []
         - {}
@@ -2761,7 +2696,6 @@ paths:
       summary: "Bản nháp recap chờ tôi đăng (nguồn tôi có mặt, chưa ai đăng, trong 7 ngày gần nhất)"
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -2809,7 +2743,6 @@ paths:
       summary: Dựng bản nháp recap của một nguồn
       description: "Quyền tối thiểu: người có mặt ở nguồn đó."
       x-xom-auth: user
-      x-xom-permission: người có mặt ở nguồn đó
       security:
         - bearer: []
       parameters:
@@ -2858,7 +2791,6 @@ paths:
       summary: "Bình luận của một post, meetup hoặc file (cũ trước)"
       description: "Quyền tối thiểu: theo quyền xem đối tượng."
       x-xom-auth: optional
-      x-xom-permission: theo quyền xem đối tượng
       security:
         - bearer: []
         - {}
@@ -2922,7 +2854,6 @@ paths:
       summary: Bình luận
       description: "Quyền tối thiểu: xem được đối tượng (meetup/file: member).\n\nRate limit: 30/giờ/user (đề xuất)."
       x-xom-auth: user
-      x-xom-permission: "xem được đối tượng (meetup/file: member)"
       security:
         - bearer: []
       requestBody:
@@ -2960,7 +2891,6 @@ paths:
       summary: Xoá bình luận
       description: "Quyền tối thiểu: tác giả, chủ đối tượng hoặc owner/admin."
       x-xom-auth: user
-      x-xom-permission: "tác giả, chủ đối tượng hoặc owner/admin"
       security:
         - bearer: []
       parameters:
@@ -2996,7 +2926,6 @@ paths:
       summary: Thả cảm xúc (idempotent)
       description: "Quyền tối thiểu: xem được đối tượng."
       x-xom-auth: user
-      x-xom-permission: xem được đối tượng
       security:
         - bearer: []
       requestBody:
@@ -3029,7 +2958,6 @@ paths:
       summary: Gỡ cảm xúc
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -3080,7 +3008,6 @@ paths:
       summary: "Thông báo của tôi, mới trước"
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -3133,7 +3060,6 @@ paths:
       summary: Số thông báo chưa đọc
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -3165,7 +3091,6 @@ paths:
       summary: Đánh dấu đã đọc
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       requestBody:
@@ -3199,7 +3124,6 @@ paths:
       summary: Đăng ký Web Push cho trình duyệt này
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       requestBody:
@@ -3232,7 +3156,6 @@ paths:
       summary: Huỷ Web Push
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -3267,7 +3190,6 @@ paths:
       summary: "Tìm user, space công khai, bài"
       description: "Quyền tối thiểu: ai cũng gọi được; kết quả lọc theo quyền.\n\nRate limit: 30/phút/user."
       x-xom-auth: optional
-      x-xom-permission: ai cũng gọi được; kết quả lọc theo quyền
       security:
         - bearer: []
         - {}
@@ -3332,7 +3254,6 @@ paths:
       summary: "Báo cáo file, bài, bình luận, tin nhắn, user, sổ lưu bút, space"
       description: "Quyền tối thiểu: xem được đối tượng.\n\nRate limit: 10/giờ/user."
       x-xom-auth: user
-      x-xom-permission: xem được đối tượng
       security:
         - bearer: []
       requestBody:
@@ -3370,7 +3291,6 @@ paths:
       summary: Báo cáo trong space chờ xử lý
       description: "Quyền tối thiểu: owner/admin (theo 02-domain)."
       x-xom-auth: user
-      x-xom-permission: owner/admin (theo 02-domain)
       security:
         - bearer: []
       parameters:
@@ -3434,7 +3354,6 @@ paths:
       summary: Xử lý báo cáo (gỡ nội dung hoặc bỏ qua)
       description: "Quyền tối thiểu: owner/admin của space chứa đối tượng."
       x-xom-auth: user
-      x-xom-permission: owner/admin của space chứa đối tượng
       security:
         - bearer: []
       parameters:
@@ -3480,7 +3399,6 @@ paths:
       summary: Mẫu xóm để tạo space
       description: "Quyền tối thiểu: ai cũng xem được."
       x-xom-auth: public
-      x-xom-permission: ai cũng xem được
       security: []
       responses:
         "200":
@@ -3511,7 +3429,6 @@ paths:
       summary: "Khám phá space public, hoặc tra theo slug"
       description: "Quyền tối thiểu: ai cũng gọi được (chỉ trả public; slug thì cả unlisted)."
       x-xom-auth: optional
-      x-xom-permission: ai cũng gọi được (chỉ trả public; slug thì cả unlisted)
       security:
         - bearer: []
         - {}
@@ -3573,7 +3490,6 @@ paths:
       summary: Tạo space từ mẫu xóm
       description: "Quyền tối thiểu: đã đăng nhập; tối đa 5 space làm owner (đề xuất).\n\nRate limit: 5/ngày/user."
       x-xom-auth: user
-      x-xom-permission: đã đăng nhập; tối đa 5 space làm owner (đề xuất)
       security:
         - bearer: []
       parameters:
@@ -3620,7 +3536,6 @@ paths:
       summary: Space tôi là thành viên (ghim lên đầu)
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -3652,7 +3567,6 @@ paths:
       summary: Thông tin space
       description: "Quyền tối thiểu: public/unlisted: ai cũng xem; private: member."
       x-xom-auth: optional
-      x-xom-permission: "public/unlisted: ai cũng xem; private: member"
       security:
         - bearer: []
         - {}
@@ -3692,7 +3606,6 @@ paths:
       summary: "Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3)"
       description: "Quyền tối thiểu: owner/admin (theo 02-domain)."
       x-xom-auth: user
-      x-xom-permission: owner/admin (theo 02-domain)
       security:
         - bearer: []
       parameters:
@@ -3737,7 +3650,6 @@ paths:
       summary: Xoá space
       description: "Quyền tối thiểu: owner."
       x-xom-auth: user
-      x-xom-permission: owner
       security:
         - bearer: []
       parameters:
@@ -3773,7 +3685,6 @@ paths:
       summary: "Bản đồ, zone, area, đồ vật để tải trước"
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -3813,7 +3724,6 @@ paths:
       summary: Thống kê hoạt động
       description: "Quyền tối thiểu: owner/admin."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -3862,7 +3772,6 @@ paths:
       summary: Thành viên
       description: "Quyền tối thiểu: member."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
@@ -3926,7 +3835,6 @@ paths:
       summary: Tự vào space public (thành member)
       description: "Quyền tối thiểu: space public."
       x-xom-auth: user
-      x-xom-permission: space public
       security:
         - bearer: []
       parameters:
@@ -3966,7 +3874,6 @@ paths:
       summary: Đổi vai trò
       description: "Quyền tối thiểu: owner; admin đổi được member/guest (theo 02-domain)."
       x-xom-auth: user
-      x-xom-permission: owner; admin đổi được member/guest (theo 02-domain)
       security:
         - bearer: []
       parameters:
@@ -4021,7 +3928,6 @@ paths:
       summary: Rời space (userId = me) hoặc mời ra
       description: "Quyền tối thiểu: chính mình; owner/admin với người có vai trò thấp hơn.\n\nOwner không tự rời được, phải chuyển quyền trước."
       x-xom-auth: user
-      x-xom-permission: chính mình; owner/admin với người có vai trò thấp hơn
       security:
         - bearer: []
       parameters:
@@ -4067,7 +3973,6 @@ paths:
       summary: Chuyển quyền chủ xóm
       description: "Quyền tối thiểu: owner."
       x-xom-auth: user
-      x-xom-permission: owner
       security:
         - bearer: []
       parameters:
@@ -4109,7 +4014,6 @@ paths:
       summary: Cài đặt của tôi trong xóm
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -4148,7 +4052,6 @@ paths:
       summary: Sửa một phần cài đặt trong xóm
       description: "Quyền tối thiểu: member/guest.\n\nrevision lệch → 409."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -4194,7 +4097,6 @@ paths:
       summary: Lời mời đang hiệu lực
       description: "Quyền tối thiểu: owner/admin."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -4233,7 +4135,6 @@ paths:
       summary: Tạo link/mã mời
       description: "Quyền tối thiểu: owner/admin (member nếu space cho phép, theo 02-domain)."
       x-xom-auth: user
-      x-xom-permission: "owner/admin (member nếu space cho phép, theo 02-domain)"
       security:
         - bearer: []
       parameters:
@@ -4279,7 +4180,6 @@ paths:
       summary: Thu hồi lời mời
       description: "Quyền tối thiểu: owner/admin."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -4322,7 +4222,6 @@ paths:
       summary: Xem trước lời mời
       description: "Quyền tối thiểu: có mã.\n\nRate limit: 30/phút/IP."
       x-xom-auth: public
-      x-xom-permission: có mã
       security: []
       parameters:
         - name: code
@@ -4361,7 +4260,6 @@ paths:
       summary: "Nhận lời mời, thành thành viên"
       description: "Quyền tối thiểu: có mã hợp lệ."
       x-xom-auth: user
-      x-xom-permission: có mã hợp lệ
       security:
         - bearer: []
       parameters:
@@ -4401,7 +4299,6 @@ paths:
       summary: Cấm một user khỏi space
       description: "Quyền tối thiểu: owner/admin."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -4443,7 +4340,6 @@ paths:
       summary: Bỏ cấm
       description: "Quyền tối thiểu: owner/admin."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -4486,7 +4382,6 @@ paths:
       summary: Zone và cài đặt
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -4526,7 +4421,6 @@ paths:
       summary: "Đổi tên, privacy, mode của zone"
       description: "Quyền tối thiểu: owner/admin.\n\nPhát zone.configured → world gửi zone:configured."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -4579,7 +4473,6 @@ paths:
       summary: Danh sách được vào zone private
       description: "Quyền tối thiểu: owner/admin."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -4618,7 +4511,6 @@ paths:
       summary: Thay danh sách được vào zone private
       description: "Quyền tối thiểu: owner/admin."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -4664,7 +4556,6 @@ paths:
       summary: "Nhiệm vụ của space, gồm công trình (kind = build)"
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -4713,7 +4604,6 @@ paths:
       summary: Nhiệm vụ tuần và nhiệm vụ cặp của tôi
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -4745,7 +4635,6 @@ paths:
       summary: "Góp Xu cho công trình (từ ví mình, hoặc từ quỹ xóm nếu là owner/admin)"
       description: "Quyền tối thiểu: self: member; fund: owner/admin.\n\napi ghi ledger (`purchase`, ref `build`) rồi phát build.contributed; worker cộng tiến độ. Đủ mọi mục: worker ghi space_areas, phát area.unlocked. 409 quest_not_active."
       x-xom-auth: user
-      x-xom-permission: "self: member; fund: owner/admin"
       security:
         - bearer: []
       parameters:
@@ -4799,7 +4688,6 @@ paths:
       summary: Catalog món (cửa hàng)
       description: "Quyền tối thiểu: ai cũng xem được."
       x-xom-auth: public
-      x-xom-permission: ai cũng xem được
       security: []
       parameters:
         - name: kind
@@ -4839,7 +4727,6 @@ paths:
       summary: Một món
       description: "Quyền tối thiểu: ai cũng xem được."
       x-xom-auth: public
-      x-xom-permission: ai cũng xem được
       security: []
       parameters:
         - name: itemKey
@@ -4878,7 +4765,6 @@ paths:
       summary: Đồ vật của space (cả trong kho)
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -4923,7 +4809,6 @@ paths:
       summary: Dời đồ vật (hoặc lấy từ kho ra đặt)
       description: "Quyền tối thiểu: owner/admin (theo 02-domain).\n\nPhát item.moved → item:moved."
       x-xom-auth: user
-      x-xom-permission: owner/admin (theo 02-domain)
       security:
         - bearer: []
       parameters:
@@ -4968,7 +4853,6 @@ paths:
       summary: "Cất đồ vật vào kho (đồ builtin như tủ, lịch không cất được)"
       description: "Quyền tối thiểu: owner/admin."
       x-xom-auth: user
-      x-xom-permission: owner/admin
       security:
         - bearer: []
       parameters:
@@ -5004,7 +4888,6 @@ paths:
       summary: Nâng cấp đồ vật (kệ tài liệu) bằng quỹ xóm
       description: "Quyền tối thiểu: owner/admin (theo 02-domain)."
       x-xom-auth: user
-      x-xom-permission: owner/admin (theo 02-domain)
       security:
         - bearer: []
       parameters:
@@ -5058,7 +4941,6 @@ paths:
       summary: Mua món cho space bằng quỹ xóm
       description: "Quyền tối thiểu: owner/admin; member đề xuất qua bình chọn (theo 02-domain).\n\n202 + vote_required nếu giá > 500 Xu (đề xuất). 409 insufficient_funds, slot_limit_reached, level_required."
       x-xom-auth: user
-      x-xom-permission: owner/admin; member đề xuất qua bình chọn (theo 02-domain)
       security:
         - bearer: []
       parameters:
@@ -5117,7 +4999,6 @@ paths:
       summary: Lịch sử mua của space
       description: "Quyền tối thiểu: member."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
@@ -5172,7 +5053,6 @@ paths:
       summary: Mua wearable bằng Xu cá nhân
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -5219,7 +5099,6 @@ paths:
       summary: Bình chọn mua đồ
       description: "Quyền tối thiểu: member."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
@@ -5285,7 +5164,6 @@ paths:
       summary: Một bình chọn
       description: "Quyền tối thiểu: member."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
@@ -5324,7 +5202,6 @@ paths:
       summary: Huỷ bình chọn đang mở
       description: "Quyền tối thiểu: người tạo hoặc owner/admin."
       x-xom-auth: user
-      x-xom-permission: người tạo hoặc owner/admin
       security:
         - bearer: []
       parameters:
@@ -5360,7 +5237,6 @@ paths:
       summary: Bỏ phiếu (bỏ lại thì ghi đè)
       description: "Quyền tối thiểu: member (guest không bỏ phiếu)."
       x-xom-auth: user
-      x-xom-permission: member (guest không bỏ phiếu)
       security:
         - bearer: []
       parameters:
@@ -5406,7 +5282,6 @@ paths:
       summary: "Xu, XP, cấp của tôi"
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       responses:
@@ -5438,7 +5313,6 @@ paths:
       summary: Sổ Xu cá nhân
       description: "Quyền tối thiểu: chính mình."
       x-xom-auth: user
-      x-xom-permission: chính mình
       security:
         - bearer: []
       parameters:
@@ -5494,7 +5368,6 @@ paths:
       summary: Quỹ xóm và cấp xóm
       description: "Quyền tối thiểu: member/guest."
       x-xom-auth: user
-      x-xom-permission: member/guest
       security:
         - bearer: []
       parameters:
@@ -5534,7 +5407,6 @@ paths:
       summary: Sổ quỹ (công khai cho thành viên)
       description: "Quyền tối thiểu: member."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
@@ -5589,7 +5461,6 @@ paths:
       summary: Góp Xu cá nhân vào quỹ xóm
       description: "Quyền tối thiểu: member."
       x-xom-auth: user
-      x-xom-permission: member
       security:
         - bearer: []
       parameters:
