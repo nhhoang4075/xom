@@ -12,6 +12,9 @@ const { spaceMembers, users } = schema;
 
 type MemberRow = { user: typeof users.$inferSelect; role: Role; joinedAt: Date };
 
+/**
+ * Đổi dòng thành viên (user + vai trò + ngày vào) thành DTO `Member`. `lastSeenAt` luôn null vì presence nằm ở world.
+ */
 export const toMember = (r: MemberRow): Member => ({
   user: toUserSummary(r.user),
   role: r.role,
@@ -19,6 +22,7 @@ export const toMember = (r: MemberRow): Member => ({
   lastSeenAt: null,
 });
 
+/** Đọc một thành viên của xóm (kèm hồ sơ user), hoặc `null` nếu không phải thành viên. */
 async function loadMember(deps: Deps, spaceId: string, userId: string): Promise<MemberRow | null> {
   const [r] = await deps.db
     .select({ user: users, role: spaceMembers.role, joinedAt: spaceMembers.createdAt })
@@ -31,7 +35,10 @@ async function loadMember(deps: Deps, spaceId: string, userId: string): Promise<
 
 export { loadMember };
 
-/** Oldest first. The cursor is an HMAC-signed `(joinedAt, userId)` so clients cannot forge it. */
+/**
+ * Liệt kê thành viên của xóm, cũ nhất trước, phân trang bằng cursor.
+ * Cursor là `(joinedAt, userId)` ký HMAC để client không giả được (hạn 1 giờ); cursor sai thì `bad_request`. Người gọi phải là thành viên.
+ */
 export async function listMembers(
   deps: Deps,
   actorId: string,
@@ -76,6 +83,10 @@ export async function listMembers(
   return { items: pageRows.map(toMember), nextCursor };
 }
 
+/**
+ * Đổi vai trò của một thành viên (không đổi thành `owner`).
+ * Kiểm tra quyền `member.set_role` theo vai trò người gọi và vai trò hiện tại/mới của đích; thiếu quyền thì `forbidden`, đích không có thì `not_found`.
+ */
 export async function updateMemberRole(
   deps: Deps,
   actorId: string,
@@ -97,7 +108,10 @@ export async function updateMemberRole(
   return toMember(updated);
 }
 
-/** Leave (target = actor) or kick. The owner cannot leave: transfer ownership first. */
+/**
+ * Rời xóm (đích là chính mình) hoặc mời ra (đích là người khác, cần quyền `member.kick`).
+ * Chủ xóm không rời được: phải chuyển quyền trước (`conflict`). Đích không có thì `not_found`; thiếu quyền thì `forbidden`. Không cấm vào lại (cấm là `space_bans`).
+ */
 export async function removeMember(
   deps: Deps,
   actorId: string,

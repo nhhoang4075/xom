@@ -6,11 +6,15 @@ import type { CreateSpaceRequest, Space } from "./dto.ts";
 import { AppError, forbidden, notFound } from "./errors.ts";
 
 const { spaces, spaceMembers } = schema;
+/** Một dòng bảng `spaces` đọc từ DB. */
 export type SpaceRow = typeof spaces.$inferSelect;
 
-/** Template keys that exist (spec/12-world.md §8). Maps are served by apps/web; the key is all api needs. */
+/**
+ * Các khoá mẫu xóm (Template) hiện có (spec/12 §8). Bản đồ do apps/web phục vụ; api chỉ cần kiểm tra khoá hợp lệ.
+ */
 export const TEMPLATE_KEYS = ["team_office", "club_house", "class_hall", "cozy_house"] as const;
 
+/** Đếm số thành viên của một xóm. */
 export async function memberCount(deps: Pick<Deps, "db">, spaceId: string): Promise<number> {
   const [r] = await deps.db
     .select({ n: count() })
@@ -19,6 +23,10 @@ export async function memberCount(deps: Pick<Deps, "db">, spaceId: string): Prom
   return r?.n ?? 0;
 }
 
+/**
+ * Đổi dòng `spaces` thành DTO `Space` cho người xem có vai trò `myRole` (null nếu không phải thành viên).
+ * Cấp xóm và sao hiện là giá trị tạm (cấp 1, sao tối thiểu) cho tới khi nối với phần kinh tế; `onlineCount` luôn 0 vì presence nằm ở world.
+ */
 export async function toSpace(deps: Pick<Deps, "db">, s: SpaceRow, myRole: Role | null): Promise<Space> {
   return {
     spaceId: s.id,
@@ -39,6 +47,7 @@ export async function toSpace(deps: Pick<Deps, "db">, s: SpaceRow, myRole: Role 
   };
 }
 
+/** Vai trò của user trong xóm, hoặc `null` nếu không phải thành viên. */
 export async function getRole(deps: Pick<Deps, "db">, spaceId: string, userId: string): Promise<Role | null> {
   const [m] = await deps.db
     .select({ role: spaceMembers.role })
@@ -48,6 +57,7 @@ export async function getRole(deps: Pick<Deps, "db">, spaceId: string, userId: s
   return m?.role ?? null;
 }
 
+/** Tìm xóm còn sống (chưa bị xoá mềm `deletedAt`), hoặc `null`. */
 export async function findSpace(deps: Pick<Deps, "db">, spaceId: string): Promise<SpaceRow | null> {
   const [s] = await deps.db
     .select()
@@ -57,7 +67,10 @@ export async function findSpace(deps: Pick<Deps, "db">, spaceId: string): Promis
   return s ?? null;
 }
 
-/** Space plus the caller's role; not a member of a live space → 403, missing space → 404. */
+/**
+ * Bắt buộc người gọi là thành viên của xóm: trả xóm và vai trò.
+ * Lỗi: xóm không có hoặc đã xoá thì `not_found` (404); có xóm nhưng không phải thành viên thì `forbidden` (403).
+ */
 export async function requireMember(
   deps: Pick<Deps, "db">,
   spaceId: string,
@@ -70,6 +83,10 @@ export async function requireMember(
   return { space, role };
 }
 
+/**
+ * Tạo xóm mới và đặt người tạo làm `owner`, trong một transaction (bảng `spaces` + `space_members`).
+ * Lỗi: khoá mẫu không có trong {@link TEMPLATE_KEYS} thì `validation_failed`; đã làm chủ đủ `maxOwnedSpaces` xóm thì `quota_exceeded`.
+ */
 export async function createSpace(deps: Deps, userId: string, input: CreateSpaceRequest): Promise<Space> {
   if (!(TEMPLATE_KEYS as readonly string[]).includes(input.templateKey))
     throw new AppError("validation_failed", "Mẫu xóm không tồn tại.", { templateKey: input.templateKey });
@@ -101,6 +118,9 @@ export async function createSpace(deps: Deps, userId: string, input: CreateSpace
   return toSpace(deps, row, "owner");
 }
 
+/**
+ * Danh sách xóm mà user là thành viên kèm cài đặt trong xóm (MemberSettings). Xóm ghim lên đầu, còn lại mới tham gia trước.
+ */
 export async function listMySpaces(deps: Deps, userId: string) {
   const rows = await deps.db
     .select({
@@ -135,7 +155,9 @@ function toMemberSettings(raw: Record<string, unknown>, updatedAt: Date) {
   };
 }
 
-/** public/unlisted: anyone; private: members only (404 otherwise, so existence is not leaked). */
+/**
+ * Xem một xóm. Xóm `public`/`unlisted`: ai cũng xem được; `private`: chỉ thành viên, người khác nhận `not_found` để không lộ xóm có tồn tại.
+ */
 export async function getSpace(deps: Deps, spaceId: string, viewerId: string | null): Promise<Space> {
   const space = await findSpace(deps, spaceId);
   if (!space) throw notFound("Không tìm thấy xóm.");

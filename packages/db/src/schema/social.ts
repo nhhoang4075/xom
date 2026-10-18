@@ -7,7 +7,10 @@ import { commentTargetEnum, followTargetEnum, postAudienceEnum, postKindEnum } f
 import { users } from "./identity.ts";
 import { spaces } from "./space.ts";
 
-/** Follow a user or a space; target_kind decides which target column is set. */
+/**
+ * Bảng `follows`: một Follow (theo dõi) một user hoặc một xóm. Ghi bởi api.
+ * `target_kind` quyết định cột đích nào được điền (`target_user_id` hoặc `target_space_id`); không tự theo dõi mình; mỗi người theo dõi một đích một lần.
+ */
 export const follows = pgTable(
   "follows",
   {
@@ -33,15 +36,17 @@ export const follows = pgTable(
   ],
 );
 
+/**
+ * Danh sách ảnh đính kèm bài đăng (`posts.media`): mỗi phần tử có `photoKey` và kích thước `w`, `h` (pixel) tuỳ chọn.
+ */
 export type PostMedia = { photoKey: string; w?: number; h?: number }[];
 
 /**
- * A published post. Recap drafts are not stored: api builds the draft on request and inserts
- * only when the user publishes. recap_ref_kind (đề xuất): 'gathering' | 'meetup' | 'focus_session'.
- * audience: space posts 'members' | 'public'; personal posts 'followers' | 'friends' | 'public'.
- * No DB default: api picks it ('members' in a space, 'followers' otherwise). A private space
- * cannot hold 'public' posts: checked in services (needs spaces.visibility), and readers treat
- * 'public' in a space that later turned private as 'members'.
+ * Bảng `posts`: một Post (bài đăng) đã đăng. Ghi bởi api. Bản nháp recap không lưu: api dựng khi cần và chỉ INSERT lúc người dùng đăng.
+ * - `space_id`: bài trong xóm (người xem `members`/`public`) hoặc null cho bài cá nhân (`followers`/`friends`/`public`); có CHECK
+ * - `audience`: không có mặc định ở DB, api chọn (`members` trong xóm, `followers` ngoài xóm). Xóm `private` không được có bài `public`: services kiểm (cần `spaces.visibility`), và khi đọc, bài `public` của xóm về sau chuyển `private` được đối xử như `members`
+ * - `kind`: `text` hoặc `recap`; recap cần `recap_ref_kind` (gathering / meetup / focus_session) và `recap_ref_id`, và mỗi nguồn chỉ một recap còn sống
+ * - `body` <= 5000 ký tự; `media`: mảng ảnh; `deleted_at`: xoá mềm
  */
 export const posts = pgTable(
   "posts",
@@ -87,7 +92,10 @@ export const posts = pgTable(
   ],
 );
 
-/** Comment under a post, meetup or file (target_kind decides which column is set). */
+/**
+ * Bảng `comments`: một Comment (bình luận) dưới bài đăng, sự kiện hoặc file. Ghi bởi api.
+ * `target_kind` quyết định đúng một trong ba cột `post_id`, `meetup_id`, `file_id` được điền; `body` 1-2000 ký tự; `deleted_at`: xoá mềm.
+ */
 export const comments = pgTable(
   "comments",
   {
@@ -119,7 +127,10 @@ export const comments = pgTable(
   ],
 );
 
-/** Reaction on a post or a comment (exactly one target). */
+/**
+ * Bảng `reactions`: một Reaction (cảm xúc) của user lên đúng một bài đăng hoặc một bình luận. Ghi bởi api.
+ * `emoji` 1-16 ký tự; mỗi người một emoji một lần trên mỗi đích.
+ */
 export const reactions = pgTable(
   "reactions",
   {
@@ -140,7 +151,12 @@ export const reactions = pgTable(
   ],
 );
 
-/** Notification for one user. kind is a snake_case key; payload validated by protocol schema. */
+/**
+ * Bảng `notifications`: một Notification (thông báo) cho một user. Worker tạo; api chỉ ghi `read_at` (đánh dấu đã đọc, spec/03 §5).
+ * - `kind`: khoá snake_case; `payload`: nội dung, protocol kiểm hợp lệ
+ * - `dedupe_key`: duy nhất, lấy từ BusEvent sinh ra thông báo vì worker xử lý at-least-once (có thể nhận trùng)
+ * - `read_at` null = chưa đọc
+ */
 export const notifications = pgTable(
   "notifications",
   {

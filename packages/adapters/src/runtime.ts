@@ -8,7 +8,11 @@ import { FakeIdentityProvider, GoogleIdentityProvider } from "./identity.ts";
 import { ConsoleMailer, ResendMailer } from "./mailer.ts";
 import { systemClock, systemIds } from "./system.ts";
 
+/** Biến môi trường dạng bản đồ tên → giá trị (thường là `process.env`). */
 export type Env = Record<string, string | undefined>;
+/**
+ * Môi trường chạy: `dev`, `test` hoặc `production`. Chỉ `dev` và `test` được dùng đồ giả (mailer console, identity giả).
+ */
 export type AppEnv = "dev" | "test" | "production";
 
 const MIN_SECRET_LENGTH = 32;
@@ -19,7 +23,7 @@ function need(env: Env, name: string, why: string): string {
   return v;
 }
 
-/** Fail closed: anything unset is production. */
+/** Đọc `APP_ENV`. Fail-closed: không đặt hoặc rỗng thì coi là `production`; giá trị lạ thì ném lỗi. */
 export function appEnv(env: Env): AppEnv {
   const v = env.APP_ENV;
   if (v === undefined || v === "") return "production";
@@ -29,7 +33,10 @@ export function appEnv(env: Env): AppEnv {
 
 const isLocal = (env: Env) => appEnv(env) !== "production";
 
-/** A secret must exist; in production it must also be long enough. */
+/**
+ * Đọc khoá bí mật `name` từ env: bắt buộc có.
+ * Tối thiểu 16 ký tự; ở `production` phải từ 32 ký tự. Thiếu hoặc ngắn thì ném lỗi, app không khởi động.
+ */
 export function requireSecret(env: Env, name: string): string {
   const v = need(env, name, "to sign tokens");
   if (!isLocal(env) && v.length < MIN_SECRET_LENGTH)
@@ -38,7 +45,10 @@ export function requireSecret(env: Env, name: string): string {
   return v;
 }
 
-/** MAILER must be set: `resend`, or `console` (only when APP_ENV is dev or test). */
+/**
+ * Chọn mailer theo `MAILER` (bắt buộc, không có mặc định): `resend` (cần `RESEND_API_KEY`, `MAIL_FROM`) hoặc `console`.
+ * `console` chỉ cho phép khi `APP_ENV` là dev/test vì nó in link đăng nhập; trái lại ném lỗi.
+ */
 export function createMailer(env: Env): Mailer {
   const kind = need(env, "MAILER", "(console | resend); there is no default");
   if (kind === "console") {
@@ -55,7 +65,10 @@ export function createMailer(env: Env): Mailer {
   throw new Error(`Unknown MAILER "${kind}" (expected console or resend)`);
 }
 
-/** IDENTITY must be set: `google`, or `fake` (only when APP_ENV is dev or test: it lets anyone log in as anyone). */
+/**
+ * Chọn nhà cung cấp danh tính theo `IDENTITY` (bắt buộc, không có mặc định): `google` (cần `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`) hoặc `fake`.
+ * `fake` chỉ cho phép khi `APP_ENV` là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi.
+ */
 export function createIdentityProvider(env: Env): IdentityProvider {
   const kind = need(env, "IDENTITY", "(google | fake); there is no default");
   if (kind === "fake") {
@@ -73,6 +86,9 @@ export function createIdentityProvider(env: Env): IdentityProvider {
   throw new Error(`Unknown IDENTITY "${kind}" (expected google or fake)`);
 }
 
+/**
+ * Bộ adapter đã dựng từ env, truyền cho `Deps` của services: đồng hồ, sinh ID, mailer, identity, ký token.
+ */
 export interface Adapters {
   appEnv: AppEnv;
   clock: Clock;
@@ -82,6 +98,10 @@ export interface Adapters {
   signer: TokenSigner;
 }
 
+/**
+ * Dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động.
+ * Kiểm `SESSION_SECRET` (dùng ký token) và `CONNECTION_TOKEN_SECRET`.
+ */
 export function createAdapters(env: Env): Adapters {
   const clock = systemClock;
   const env_ = appEnv(env);

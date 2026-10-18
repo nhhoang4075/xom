@@ -15,7 +15,15 @@ import { meetupKindEnum, meetupVisibilityEnum, rsvpAnswerEnum } from "./enums.ts
 import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
 
-/** A Meetup on the space calendar. Recurring meetups store an RRULE; occurrences are expanded in code. */
+/**
+ * Bảng `meetups`: một Meetup (sự kiện) trên lịch của xóm. Ghi bởi api.
+ * Sự kiện lặp lưu một `rrule`, các lần (occurrence) được trải ra trong code.
+ * - `starts_at` / `ends_at`: lần đầu tiên (kết thúc sau bắt đầu)
+ * - `rrule`: RRULE theo RFC 5545, tính theo `timezone` (mặc định `Asia/Ho_Chi_Minh`); `series_ends_at`: thời điểm muộn nhất có thể có lần nào đó (null = mãi mãi)
+ * - `zone_id`: zone tổ chức (cùng `space_id`); `reserve_zone`: giữ chỗ zone trong giờ sự kiện, cần có `zone_id`
+ * - `visibility`: members / invited; `notes_doc_name`: tên CollabDoc làm biên bản
+ * - `cancelled_at`: đã huỷ
+ */
 export const meetups = pgTable(
   "meetups",
   {
@@ -63,8 +71,8 @@ export const meetups = pgTable(
 );
 
 /**
- * One row per (meetup, user): the answer for the whole series. For `invited` meetups the
- * invite list is the rows with invited = true (answer NULL until they reply).
+ * Bảng `meetup_rsvps`: câu trả lời (Rsvp) của một user cho cả chuỗi sự kiện (khoá chính `(meetup_id, user_id)`). Ghi bởi api.
+ * Với sự kiện `invited`, danh sách mời là các dòng có `invited = true` (`answer` null cho tới khi trả lời).
  */
 export const meetupRsvps = pgTable(
   "meetup_rsvps",
@@ -86,7 +94,10 @@ export const meetupRsvps = pgTable(
   ],
 );
 
-/** Real attendance per occurrence, computed by worker from zone_visits. */
+/**
+ * Bảng `meetup_attendance`: ai thật sự có mặt (Attendance) ở từng lần của sự kiện, worker tính từ `zone_visits`. Ghi bởi worker.
+ * Khoá chính `(meetup_id, occurrence_starts_at, user_id)`; `on_time`: đến đúng giờ; `present_seconds`: số giây có mặt.
+ */
 export const meetupAttendance = pgTable(
   "meetup_attendance",
   {

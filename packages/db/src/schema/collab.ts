@@ -17,8 +17,10 @@ import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
 
 /**
- * Yjs snapshot. name = `space/{spaceId}/{kind}/{collabDocId}`. For a Board, collabDocId = the
- * whiteboard SpaceItem id. Written only by apps/collab (Hocuspocus onStoreDocument).
+ * Bảng `collab_docs`: ảnh chụp trạng thái Yjs của một CollabDoc (bảng trắng hoặc ghi chú). Chỉ apps/collab ghi (Hocuspocus `onStoreDocument`).
+ * - `name`: khoá chính, dạng `space/{spaceId}/{kind}/{collabDocId}`; với Board thì `collabDocId` là id SpaceItem `whiteboard`
+ * - `yjs_state`: trạng thái nhị phân Yjs
+ * - `text_preview`: văn bản thuần suy ra để tìm kiếm/recap, dựng lại được từ `yjs_state`
  */
 export const collabDocs = pgTable(
   "collab_docs",
@@ -44,8 +46,12 @@ export const collabDocs = pgTable(
 );
 
 /**
- * Uploaded file. zone_id IS NULL = in the space Cabinet; otherwise on that zone's Shelf.
- * Row is created at presign (completed_at NULL = upload pending), completed after size check.
+ * Bảng `files`: một tệp người dùng tải lên (File), lưu ở R2. Ghi bởi api.
+ * - `zone_id` null = ở tủ tài liệu (Cabinet) chung của xóm; có giá trị = ở kệ (Shelf) của zone đó
+ * - dòng tạo lúc cấp presign (`completed_at` null = đang chờ tải lên), hoàn tất sau khi kiểm kích thước
+ * - `object_key` (khoá R2, duy nhất), `size_bytes` > 0, `mime`, `sha256` (hex 64 ký tự, tuỳ chọn)
+ * - `source`: `upload` hoặc `chat` (tệp từ chat luôn ở tủ, không ghim được); `pinned` chỉ dùng trên kệ
+ * - `deleted_at`, `deleted_by`: xoá mềm
  */
 export const files = pgTable(
   "files",
@@ -90,7 +96,9 @@ export const files = pgTable(
   ],
 );
 
-/** First open of a file by a user: counts "opened by 3 other people" without duplicates. */
+/**
+ * Bảng `file_opens`: lần đầu một user mở một file (khoá chính `(file_id, user_id)`), để đếm "được mở bởi N người khác" không trùng. Ghi bởi api.
+ */
 export const fileOpens = pgTable(
   "file_opens",
   {
@@ -106,8 +114,12 @@ export const fileOpens = pgTable(
 );
 
 /**
- * Chat. channel decides which reference columns are set:
- *  space: space_id            zone: space_id + zone_id            dm: dm_user_low < dm_user_high (no space)
+ * Bảng `chat_messages`: một ChatMessage (tin nhắn) trong một kênh. Ghi bởi world.
+ * `channel` quyết định cột tham chiếu nào được điền:
+ * - `space`: `space_id`
+ * - `zone`: `space_id` + `zone_id`
+ * - `dm`: `dm_user_low < dm_user_high` (không có `space_id`), tác giả là một trong hai người
+ * `body` tối đa 2000 ký tự, được rỗng nếu có `file_id`; `edited_at`, `deleted_at` (xoá mềm).
  */
 export const chatMessages = pgTable(
   "chat_messages",

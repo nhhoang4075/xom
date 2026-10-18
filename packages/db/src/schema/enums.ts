@@ -38,33 +38,86 @@ import {
 } from "@xom/protocol/enums";
 import { pgEnum } from "drizzle-orm/pg-core";
 
+/** Enum Postgres `dir` (hướng avatar): `down`, `left`, `right`, `up`. */
 export const dirEnum = pgEnum("dir", DIRS);
+/**
+ * Enum `space_visibility` (chế độ hiển thị của xóm):
+ * - `public`: hiện ở Khám phá
+ * - `unlisted`: có link mới vào
+ * - `private`: chỉ người được mời
+ */
 export const spaceVisibilityEnum = pgEnum("space_visibility", SPACE_VISIBILITIES);
+/**
+ * Enum `role` (vai trò thành viên): `owner` (chủ xóm), `admin` (quản lý), `member` (thành viên), `guest` (khách).
+ */
 export const roleEnum = pgEnum("role", ROLES);
+/**
+ * Enum `zone_privacy`: `open` (thành viên nào cũng vào được) hoặc `private` (chỉ người có trong `zone_access`).
+ */
 export const zonePrivacyEnum = pgEnum("zone_privacy", ZONE_PRIVACIES);
+/**
+ * Enum `zone_mode`: `talk` (cả phòng nghe nhau), `quiet` (chỉ chat, không mic), `stage` (chỉ người trên sân khấu nói).
+ */
 export const zoneModeEnum = pgEnum("zone_mode", ZONE_MODES);
+/**
+ * Enum `look_layer`: các lớp diện mạo của avatar (`body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`).
+ */
 export const lookLayerEnum = pgEnum("look_layer", LOOK_LAYERS);
+/** Enum `item_kind`: `furniture` (đặt trong xóm) hoặc `wearable` (avatar mặc). */
 export const itemKindEnum = pgEnum("item_kind", ITEM_KINDS);
+/**
+ * Enum `item_function`: công dụng của món `furniture` (`whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`). Không có công dụng thì là đồ trang trí.
+ */
 export const itemFunctionEnum = pgEnum("item_function", ITEM_FUNCTIONS);
+/** Enum `currency`: `xu` (tiền, tiêu được) hoặc `xp` (điểm kinh nghiệm, không tiêu được). */
 export const currencyEnum = pgEnum("currency", CURRENCIES);
+/** Enum `wallet_owner`: ví của `user` hoặc của `space` (quỹ xóm). */
 export const walletOwnerEnum = pgEnum("wallet_owner", WALLET_OWNERS);
+/**
+ * Enum `ledger_reason`: lý do một dòng sổ tồn tại. Gồm các lý do thưởng (`focus`, `gathering`, `thanks`, `collab_contribution`, `file_shared`, `meetup_hosted`, `meetup_on_time`, `streak`, `quest`) và lý do không phải thưởng (`fund_share`, `fund_contribution`, `purchase`, `refund`, `adjustment`).
+ */
 export const ledgerReasonEnum = pgEnum("ledger_reason", LEDGER_REASONS);
+/** Enum `rhythm` (nhịp tập trung): `free` (tự do), `25_5`, `50_10`. */
 export const rhythmEnum = pgEnum("rhythm", RHYTHMS);
+/**
+ * Enum `focus_end_reason` (vì sao phiên tập trung kết thúc): `stopped` (người dùng dừng), `check_missed` (bỏ lỡ hỏi thăm), `disconnected` (mất kết nối), `replaced` (bị phiên mới thay).
+ */
 export const focusEndReasonEnum = pgEnum("focus_end_reason", FOCUS_END_REASONS);
+/** Enum `meetup_kind` (loại sự kiện): `meeting` (họp), `work` (làm việc), `fun` (giải trí), `other`. */
 export const meetupKindEnum = pgEnum("meetup_kind", MEETUP_KINDS);
+/** Enum `meetup_visibility`: `members` (mọi thành viên thấy) hoặc `invited` (chỉ người được mời). */
 export const meetupVisibilityEnum = pgEnum("meetup_visibility", MEETUP_VISIBILITIES);
+/** Enum `rsvp_answer`: `yes` (tham gia), `maybe` (có thể), `no` (không). */
 export const rsvpAnswerEnum = pgEnum("rsvp_answer", RSVP_ANSWERS);
+/** Enum `streak_kind`: `solo` (chuỗi của tôi) hoặc `pair` (chuỗi đôi). */
 export const streakKindEnum = pgEnum("streak_kind", STREAK_KINDS);
+/** Enum `quest_scope`: nhiệm vụ của `user`, của một cặp (`pair`) hoặc của cả xóm (`space`). */
 export const questScopeEnum = pgEnum("quest_scope", QUEST_SCOPES);
+/** Enum `quest_kind`: `weekly`, `pair`, `build` (công trình của xóm, mở một khu). */
 export const questKindEnum = pgEnum("quest_kind", QUEST_KINDS);
+/** Enum `tree_state` (trạng thái cây trong vườn): `growing`, `grown`, `wilted`. */
 export const treeStateEnum = pgEnum("tree_state", TREE_STATES);
+/** Enum `collab_doc_kind`: `board` (bảng trắng) hoặc `note` (ghi chú). */
 export const collabDocKindEnum = pgEnum("collab_doc_kind", COLLAB_DOC_KINDS);
+/** Enum `file_source` (tệp đến từ đâu): `upload` (tải lên tủ/kệ) hoặc `chat`. */
 export const fileSourceEnum = pgEnum("file_source", FILE_SOURCES);
+/** Enum `chat_channel`: `space` (cả xóm), `zone` (phòng), `dm` (tin riêng). */
 export const chatChannelEnum = pgEnum("chat_channel", CHAT_CHANNELS);
+/** Enum `post_kind`: `text` hoặc `recap` (tóm tắt tự sinh). */
 export const postKindEnum = pgEnum("post_kind", POST_KINDS);
+/**
+ * Enum `post_audience` (ai đọc được bài): `members` (thành viên xóm), `public`, `followers`, `friends`.
+ */
 export const postAudienceEnum = pgEnum("post_audience", POST_AUDIENCES);
+/** Enum `follow_target`: theo dõi một `user` hoặc một `space`. */
 export const followTargetEnum = pgEnum("follow_target", FOLLOW_TARGETS);
+/** Enum `comment_target`: bình luận dưới `post`, `meetup` hoặc `file`. */
 export const commentTargetEnum = pgEnum("comment_target", COMMENT_TARGETS);
+/**
+ * Enum `report_target`: thứ bị báo cáo (`file`, `post`, `comment`, `chat_message`, `user`, `guestbook_entry`, `space`).
+ */
 export const reportTargetEnum = pgEnum("report_target", REPORT_TARGETS);
+/** Enum `report_reason`: `spam`, `harassment`, `inappropriate`, `copyright`, `malware`, `other`. */
 export const reportReasonEnum = pgEnum("report_reason", REPORT_REASONS);
+/** Enum `report_state`: `open`, `resolved`, `dismissed`. */
 export const reportStateEnum = pgEnum("report_state", REPORT_STATES);

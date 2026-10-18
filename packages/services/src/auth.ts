@@ -9,6 +9,9 @@ import type { UserRow } from "./users.ts";
 
 const { users, authIdentities, loginTokens } = schema;
 
+/**
+ * Kết quả một lần đăng nhập thành công: user, phiên mới (để đặt cookie), `AuthResult` và đường dẫn web nên mở tiếp.
+ */
 export interface LoginOutcome {
   user: UserRow;
   session: IssuedSession;
@@ -21,8 +24,8 @@ export interface LoginOutcome {
 const UNSAFE_CHARS = /[\x00-\x1f\x7f\s]/;
 
 /**
- * Open-redirect guard. Resolves `p` against the web origin the way a browser would and accepts it only if it
- * stays on that origin; returns just `pathname + search + hash`.
+ * Chống open redirect: phân giải `p` theo origin của web như trình duyệt rồi chỉ chấp nhận nếu vẫn cùng origin.
+ * Trả `pathname + search + hash`, hoặc `null` nếu quá 200 ký tự, có ký tự điều khiển/khoảng trắng (kể cả dạng %-mã hoá), khác origin hoặc bắt đầu bằng `//`.
  */
 export function safeRedirectPath(p: string | null | undefined, webOrigin: string): string | null {
   if (!p || p.length > 200 || UNSAFE_CHARS.test(p)) return null;
@@ -132,7 +135,10 @@ async function finishLogin(
 
 // ---------- Google ----------
 
-/** Returns the Google URL and the nonce the HTTP layer must store in a short-lived cookie to bind `state` to this browser. */
+/**
+ * Bắt đầu đăng nhập Google: trả URL Google và `nonce`.
+ * HTTP layer phải lưu nonce trong cookie ngắn hạn để buộc `state` (ký, sống 10 phút) vào đúng trình duyệt này; `state` chứa nonce và đường dẫn chuyển hướng đã qua {@link safeRedirectPath}.
+ */
 export async function startGoogleLogin(
   deps: Deps,
   input: { redirectPath?: string | undefined },
@@ -145,6 +151,10 @@ export async function startGoogleLogin(
   return { url: deps.identity.authUrl(state), nonce };
 }
 
+/**
+ * Hoàn tất đăng nhập Google (callback): kiểm `state` ký đúng và khớp `nonce` cookie, đổi `code` lấy hồ sơ, rồi tìm hoặc tạo user và cấp phiên.
+ * Lỗi: state/nonce sai hoặc đổi code thất bại thì `bad_request`; email Google chưa xác minh thì `forbidden`.
+ */
 export async function finishGoogleLogin(
   deps: Deps,
   input: { code: string; state: string; nonce: string | null | undefined; userAgent?: string | null },
@@ -176,9 +186,8 @@ export async function finishGoogleLogin(
 // ---------- magic link ----------
 
 /**
- * Always succeeds from the caller's view (no account enumeration). Returns false, and sends nothing, once the
- * address has had `magicLinksPerHour` links in the last hour. Count and insert run under a per-address advisory
- * lock, so parallel requests cannot slip past the limit.
+ * Xin magic link đăng nhập bằng email. Với người gọi luôn như thành công (không lộ tài khoản có tồn tại); trả `false` và không gửi mail khi địa chỉ đã đủ `magicLinksPerHour` link trong 1 giờ qua.
+ * Đếm và thêm dòng chạy dưới advisory lock theo địa chỉ nên các yêu cầu song song không lách được giới hạn. Token ngẫu nhiên 256-bit, DB chỉ lưu SHA-256 (`login_tokens`), hạn `magicLinkTtlSeconds`.
  */
 export async function requestMagicLink(
   deps: Deps,
@@ -210,6 +219,10 @@ export async function requestMagicLink(
   return true;
 }
 
+/**
+ * Dùng magic link để đăng nhập: chỉ một lần và còn hạn.
+ * Một UPDATE duy nhất đặt `consumedAt` kèm điều kiện chưa dùng và chưa hết hạn, nên hai người bấm cùng lúc chỉ một thành công. Link sai, đã dùng hoặc hết hạn thì `gone`; thành công thì tìm hoặc tạo user (danh tính `email`) và cấp phiên.
+ */
 export async function consumeMagicLink(
   deps: Deps,
   input: { token: string; userAgent?: string | null },
@@ -237,6 +250,7 @@ export async function consumeMagicLink(
   return finishLogin(deps, user, input.userAgent, row.redirectPath);
 }
 
+/** Đăng xuất: thu hồi họ token của cookie phiên nếu có. */
 export async function logout(deps: Deps, sessionToken: string | null | undefined): Promise<void> {
   if (sessionToken) await revokeSession(deps, sessionToken);
 }

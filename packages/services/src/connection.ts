@@ -10,9 +10,9 @@ import { getRole, requireMember } from "./spaces.ts";
 const { connectionTokens, spaceBans } = schema;
 
 /**
- * api side. Opaque 256-bit token, only its SHA-256 is stored, valid 30 s, single use.
- * Why a DB row and not a signed token + jti table: consuming must be one atomic UPDATE shared by every
- * world process, and a signed token would need the same row anyway for single use.
+ * Cấp ConnectionToken để mở WebSocket tới world (phía api; spec/05 §2).
+ * Chỉ thành viên của xóm mới được cấp (không thì `forbidden`/`not_found` từ `requireMember`). Token là chuỗi ngẫu nhiên 256-bit, DB chỉ lưu SHA-256, sống 30 giây, dùng một lần.
+ * Lưu thành một dòng DB thay vì token ký + bảng jti: việc tiêu thụ phải là một UPDATE nguyên tử dùng chung cho mọi tiến trình world, nên token ký cũng cần dòng này để đảm bảo dùng một lần.
  */
 export async function issueConnectionToken(
   deps: Deps,
@@ -32,6 +32,7 @@ export async function issueConnectionToken(
   return { connectionToken: token, worldUrl: deps.config.worldUrl, expiresAt: expiresAt.toISOString() };
 }
 
+/** Kết quả xác thực ConnectionToken: user nào, vào xóm nào, với vai trò gì lúc đó. */
 export interface VerifiedConnection {
   userId: string;
   spaceId: string;
@@ -39,8 +40,8 @@ export interface VerifiedConnection {
 }
 
 /**
- * world side (needs only `db` and `clock`, no Nest). Consumes the token atomically: a second call, an expired
- * token, an unknown token, or a user who is no longer a member / is banned all fail with `unauthenticated`.
+ * Phía world (chỉ cần `db` và `clock`): tiêu thụ ConnectionToken nguyên tử bằng một UPDATE đặt `consumedAt`.
+ * Dùng lần hai, hết hạn, không tồn tại, người dùng không còn là thành viên hoặc đã bị cấm (`space_bans`) đều ném `unauthenticated` (đóng kết nối). Trả `userId`, `spaceId` và `role`.
  */
 export async function verifyConnectionToken(deps: WorldDeps, token: string): Promise<VerifiedConnection> {
   const now = deps.clock.now();

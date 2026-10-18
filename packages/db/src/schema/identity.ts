@@ -2,9 +2,18 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz, updatedAt } from "./_common.ts";
 
-/** Look = layer -> catalog itemKey (or base variant key). Validated by protocol schema. */
+/**
+ * JSON của `users.look`: bản đồ lớp diện mạo (Look) → `itemKey` hoặc khoá biến thể gốc. Protocol kiểm tra hợp lệ.
+ */
 export type LookJson = Partial<Record<string, string>>;
 
+/**
+ * Bảng `users`: một dòng là một tài khoản Xóm (hồ sơ nằm luôn ở đây). Ghi bởi api (spec/03 §5).
+ * - `handle`: duy nhất, 3-30 ký tự `[a-z0-9_]`
+ * - `email`: duy nhất, chữ thường; null chỉ sau khi xoá tài khoản (bia mộ)
+ * - `look`: diện mạo (jsonb), `{}` nghĩa là chưa chọn (cần onboarding)
+ * - `deletion_requested_at` / `deleted_at`: xoá tài khoản theo hai bước (yêu cầu, rồi xoá sau thời gian chờ)
+ */
 export const users = pgTable(
   "users",
   {
@@ -32,7 +41,10 @@ export const users = pgTable(
   ],
 );
 
-/** UserSettings: only values that differ from defaults (defaults live in code). */
+/**
+ * Bảng `user_settings`: UserSettings của một tài khoản, đi theo user sang mọi máy. Mỗi user một dòng; ghi bởi api.
+ * `settings` chỉ lưu giá trị khác mặc định (mặc định nằm trong code); `version` là phiên bản định dạng.
+ */
 export const userSettings = pgTable("user_settings", {
   userId: uuid("user_id")
     .primaryKey()
@@ -42,7 +54,12 @@ export const userSettings = pgTable("user_settings", {
   updatedAt: updatedAt(),
 });
 
-/** Login methods. provider (đề xuất): 'google' | 'email' (magic link). No passwords stored. */
+/**
+ * Bảng `auth_identities`: một cách đăng nhập của một user (Google hoặc magic link `email`). Không lưu mật khẩu. Ghi bởi api.
+ * - `provider`: `google` hoặc `email` (có CHECK)
+ * - `provider_subject`: `sub` của Google, hoặc email chữ thường với magic link
+ * - duy nhất theo `(provider, provider_subject)` và theo `(user_id, provider)`
+ */
 export const authIdentities = pgTable(
   "auth_identities",
   {
@@ -63,7 +80,11 @@ export const authIdentities = pgTable(
   ],
 );
 
-/** Rotating refresh tokens. Only the SHA-256 hash is stored. Reuse of a rotated token revokes the family. */
+/**
+ * Bảng `refresh_tokens`: mỗi dòng là một phiên đăng nhập (RefreshToken trong cookie `xom_rt`). Ghi bởi api (spec/05 §2).
+ * - `token_hash`: chỉ lưu SHA-256, không lưu token gốc
+ * - `family_id`: các lần xoay vòng của một phiên chung họ; dùng lại token đã xoay (`rotated_at`) thì thu hồi cả họ (`revoked_at`)
+ */
 export const refreshTokens = pgTable(
   "refresh_tokens",
   {
@@ -88,8 +109,11 @@ export const refreshTokens = pgTable(
 );
 
 /**
- * Magic-link tokens. Only the SHA-256 hash is stored; the link carries the raw token.
- * Single use (`consumed_at` set by an atomic UPDATE ... WHERE consumed_at IS NULL), short-lived.
+ * Bảng `login_tokens`: token magic link. Ghi bởi api.
+ * - chỉ lưu SHA-256 (`token_hash`); link mang token gốc
+ * - dùng một lần: `consumed_at` được đặt bằng UPDATE nguyên tử `WHERE consumed_at IS NULL`; sống ngắn (`expires_at`)
+ * - `redirect_path`: đường dẫn tương đối web mở tiếp sau khi đăng nhập
+ * - `(email, created_at)` có index để đếm giới hạn magic link mỗi giờ
  */
 export const loginTokens = pgTable(
   "login_tokens",
@@ -112,9 +136,10 @@ export const loginTokens = pgTable(
 );
 
 /**
- * Token for opening the world WebSocket (`?token=`). Opaque random value, only the SHA-256 hash is stored.
- * Single use + 30 s: world consumes it with an atomic UPDATE ... WHERE consumed_at IS NULL AND expires_at > now.
- * Written by api (insert); world sets `consumed_at` (column-level exception, spec/03 §5).
+ * Bảng `connection_tokens`: ConnectionToken để mở WebSocket tới world. Mỗi dòng một token, ngắn hạn.
+ * - api INSERT; world là app duy nhất ghi thêm cột `consumed_at` (ngoại lệ cấp cột, spec/03 §5)
+ * - chỉ lưu SHA-256; dùng một lần, sống 30 giây: world tiêu bằng UPDATE nguyên tử `WHERE consumed_at IS NULL AND expires_at > now`
+ * - `space_id` cố ý không có khoá ngoại: dòng nhỏ và sống ngắn, tư cách thành viên được kiểm lại lúc tiêu
  */
 export const connectionTokens = pgTable(
   "connection_tokens",

@@ -26,7 +26,15 @@ import {
 import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
 
-/** One FocusSession: start -> stop. At most one open session per user. */
+/**
+ * Bảng `focus_sessions`: một FocusSession, từ lúc bấm "Bắt đầu tập trung" tới khi dừng. Ghi bởi world.
+ * - mỗi user tối đa một phiên đang mở (index duy nhất từng phần `ended_at IS NULL`)
+ * - `rhythm`: nhịp (free / 25_5 / 50_10); `zone_id`: zone lúc bắt đầu (cùng `space_id`)
+ * - `last_confirmed_at`: lần trả lời hỏi thăm (FocusCheck) gần nhất; bỏ lỡ thì phiên kết thúc ở mốc này
+ * - `ended_at` và `end_reason` cùng null hoặc cùng có
+ * - `focused_seconds`: số giây được tính, do server tính khi kết thúc
+ * - `camera_focus_seconds`: đo tập trung bằng camera (tuỳ chọn, P1), chỉ lưu số giây, không lưu hình
+ */
 export const focusSessions = pgTable(
   "focus_sessions",
   {
@@ -67,7 +75,10 @@ export const focusSessions = pgTable(
   ],
 );
 
-/** Raw presence of an avatar inside a zone: source for gatherings and attendance. */
+/**
+ * Bảng `zone_visits`: một ZoneVisit, một lần avatar ở trong một zone từ lúc vào đến lúc ra. Dữ liệu gốc để tính tụ họp (Gathering) và điểm danh. Ghi bởi world.
+ * `left_at` null = đang ở trong; mỗi user chỉ một lần đang mở trong một xóm.
+ */
 export const zoneVisits = pgTable(
   "zone_visits",
   {
@@ -99,7 +110,10 @@ export const zoneVisits = pgTable(
   ],
 );
 
-/** >= 3 members in one zone for >= 30 minutes (computed by worker). */
+/**
+ * Bảng `gatherings`: một Gathering (tụ họp), khi từ 3 thành viên cùng ở một zone từ 30 phút trở lên. Worker tính và ghi.
+ * `peak_members` (>= 3) là số người đông nhất; mỗi zone chỉ một tụ họp đang mở (`ended_at IS NULL`).
+ */
 export const gatherings = pgTable(
   "gatherings",
   {
@@ -127,6 +141,9 @@ export const gatherings = pgTable(
   ],
 );
 
+/**
+ * Bảng `gathering_members`: ai tham gia một tụ họp (khoá chính `(gathering_id, user_id)`), vào/ra lúc nào và có mặt bao nhiêu giây (`present_seconds`). Ghi bởi worker.
+ */
 export const gatheringMembers = pgTable(
   "gathering_members",
   {
@@ -148,7 +165,9 @@ export const gatheringMembers = pgTable(
   ],
 );
 
-/** A user thanks another (optionally for a file). */
+/**
+ * Bảng `thanks`: một lần Thanks (cảm ơn) từ user này tới user khác, có thể kèm một file và ghi chú (<= 280 ký tự). Không tự cảm ơn mình (CHECK). Ghi bởi world.
+ */
 export const thanks = pgTable(
   "thanks",
   {
@@ -173,7 +192,12 @@ export const thanks = pgTable(
   ],
 );
 
-/** solo: user_id only. pair: user_id < partner_id. "Day" = Asia/Ho_Chi_Minh date. */
+/**
+ * Bảng `streaks`: Streak (chuỗi ngày liên tiếp có hoạt động). "Ngày" theo múi giờ `Asia/Ho_Chi_Minh`. Ghi bởi worker.
+ * - `solo`: chỉ có `user_id`; `pair`: có thêm `partner_id` và luôn `user_id < partner_id`
+ * - `current`, `best`: chuỗi hiện tại và dài nhất (`best >= current`); `last_day`: ngày hoạt động cuối
+ * - `freezes_left`: số phiếu nghỉ (StreakFreeze) còn lại
+ */
 export const streaks = pgTable(
   "streaks",
   {
@@ -201,7 +225,13 @@ export const streaks = pgTable(
   ],
 );
 
-/** A quest instance (definitions live in code by quest_key). Build = space quest that unlocks an area. */
+/**
+ * Bảng `quests`: một nhiệm vụ cụ thể (Quest); định nghĩa nằm trong code theo `quest_key`. Ghi bởi worker.
+ * - `scope`: `user` · `pair` · `space` quyết định cột nào được điền (`user_id`, `partner_id`, `space_id`)
+ * - `kind = 'build'` (công trình) luôn thuộc phạm vi `space` và có `area_key` là khu (`area:<key>` trong Tiled) sẽ mở; mỗi `(space_id, area_key)` chỉ một công trình
+ * - `goal`: mục tiêu theo từng chỉ số, ví dụ `{ "xu": 1500, "focus_minutes": 3000 }`
+ * - `reward_xu`; `completed_at` đặt khi đủ mục tiêu (thưởng và mở khu tự động)
+ */
 export const quests = pgTable(
   "quests",
   {
@@ -243,7 +273,9 @@ export const quests = pgTable(
   ],
 );
 
-/** Progress per quest per metric. */
+/**
+ * Bảng `quest_progress`: tiến độ của một nhiệm vụ theo từng chỉ số (khoá chính `(quest_id, metric)`), `value` không âm. Ghi bởi worker.
+ */
 export const questProgress = pgTable(
   "quest_progress",
   {
@@ -261,7 +293,10 @@ export const questProgress = pgTable(
   ],
 );
 
-/** Space areas that are unlocked (no row = locked; Lobby is always open). Group: Space. */
+/**
+ * Bảng `space_areas`: các khu (Area) đã mở của xóm (khoá chính `(space_id, area_key)`). Không có dòng nghĩa là khu còn khoá; Sảnh luôn mở. Ghi bởi worker.
+ * `area_key` là tên layer Tiled `area:<key>` bỏ tiền tố; `quest_id` là công trình đã mở khu.
+ */
 export const spaceAreas = pgTable(
   "space_areas",
   {
@@ -280,7 +315,10 @@ export const spaceAreas = pgTable(
   ],
 );
 
-/** One tree per FocusSession >= 25 minutes, in the space garden. */
+/**
+ * Bảng `trees`: một cây trong vườn (Garden) của xóm, mỗi FocusSession từ 25 phút trồng một cây (duy nhất theo `focus_session_id`). Ghi bởi worker.
+ * `state`: growing / grown / wilted; `tx`, `ty` là ô đặt cây (cùng null hoặc cùng có).
+ */
 export const trees = pgTable(
   "trees",
   {
@@ -309,6 +347,9 @@ export const trees = pgTable(
   ],
 );
 
+/**
+ * Bảng `guestbook_entries`: một lời nhắn trong sổ lưu bút (Guestbook) của xóm công khai (1-500 ký tự). `deleted_at` là xoá mềm. Ghi bởi api.
+ */
 export const guestbookEntries = pgTable(
   "guestbook_entries",
   {

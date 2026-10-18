@@ -2,10 +2,13 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { DbOrTx } from "#src/client.ts";
 import { follows, posts, spaceMembers, spaces } from "#src/schema/index.ts";
 
-/** Opaque cursor = base64url("<created_at ISO>|<id>") of the last post of the previous page. */
+/** Mã hoá cursor phân trang bảng tin: base64url của `<created_at ISO>|<id>` của bài cuối trang trước. */
 export function encodeCursor(p: { createdAt: Date; id: string }): string {
   return Buffer.from(`${p.createdAt.toISOString()}|${p.id}`).toString("base64url");
 }
+/**
+ * Giải mã cursor của {@link encodeCursor} thành `createdAt` và `id`; chuỗi hỏng thì ném `Error("bad cursor")`.
+ */
 export function decodeCursor(c: string): { createdAt: Date; id: string } {
   const [iso, id] = Buffer.from(c, "base64url").toString().split("|");
   const createdAt = new Date(iso ?? "");
@@ -14,10 +17,10 @@ export function decodeCursor(c: string): { createdAt: Date; id: string } {
 }
 
 /**
- * Who may read a post (besides its author), as SQL for viewer `userId`:
- * - in a space: 'public' if the space is not private (now), otherwise members only;
- * - personal: 'public' and 'followers' if the viewer follows the author, 'friends' if they follow each other.
- * The feed only reaches posts of followed authors/spaces; single-post reads also allow 'public' to anyone.
+ * Điều kiện SQL: người xem `userId` có đọc được một bài không (ngoài tác giả luôn đọc được).
+ * - bài trong xóm: `public` nếu xóm không `private` (tính lúc đọc), nếu không chỉ thành viên
+ * - bài cá nhân: `public`; `followers` nếu người xem theo dõi tác giả; `friends` nếu theo dõi nhau
+ * Bảng tin chỉ chạm tới bài của người/xóm đã theo dõi; đọc một bài riêng lẻ còn cho phép `public` với mọi người.
  */
 export function canReadPost(userId: string) {
   const isMember = sql`EXISTS (SELECT 1 FROM ${spaceMembers} m WHERE m.space_id = ${posts.spaceId} AND m.user_id = ${userId})`;
@@ -34,10 +37,8 @@ export function canReadPost(userId: string) {
 }
 
 /**
- * Feed: my posts + posts of users I follow + posts in spaces I am a member of or follow, newest first,
- * filtered by `canReadPost`.
- * Keyset pagination on (created_at, id); uses posts_author_time_idx / posts_space_time_idx.
- * (Redis feed:{userId} caches the first page; this is the source of truth.)
+ * Một trang bảng tin (Feed): bài của tôi + bài của người tôi theo dõi + bài trong xóm tôi là thành viên hoặc theo dõi, mới nhất trước, lọc qua {@link canReadPost}.
+ * Phân trang keyset theo `(created_at, id)`, `limit` kẹp trong 1-50 (mặc định 20). Trả `posts` và `nextCursor` (null nếu hết). Nguồn sự thật; Redis `feed:{userId}` chỉ cache trang đầu.
  */
 export async function feedPage(
   db: DbOrTx,

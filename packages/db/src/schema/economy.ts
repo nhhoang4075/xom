@@ -28,8 +28,13 @@ import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
 
 /**
- * Catalog. A copy of packages/core/src/catalog/{items,wearables}.ts, upserted by src/seed/items.ts.
- * Code is the source of truth; rows are never deleted (retired_at instead) so old space_items stay valid.
+ * Bảng `items`: catalog các món (Item), bản sao của `packages/core/src/catalog/{items,wearables}.ts`, upsert bởi `src/seed/items.ts`. Ghi bởi api (seed).
+ * Code là nguồn sự thật; không bao giờ xoá dòng mà đặt `retired_at` để `space_items` cũ vẫn hợp lệ.
+ * - `item_key`: khoá tĩnh, khoá chính
+ * - `kind`: `furniture` (cần `footprint_w/h`, không có `layer`) hoặc `wearable` (cần `layer`, không có `function`)
+ * - `price`: giá Xu; null = không bán (chỉ có sẵn trong template)
+ * - `utility`, `scenery`: điểm cho sao xóm; `min_space_level` 1-4; `max_level` 1-3
+ * - `data`: phần còn lại của catalog (sprite, giá nâng cấp, thẻ…)
  */
 export const items = pgTable(
   "items",
@@ -64,7 +69,12 @@ export const items = pgTable(
   ],
 );
 
-/** A wallet belongs to exactly one user or one space, per currency. Balance can never go negative. */
+/**
+ * Bảng `wallets`: ví Xu hoặc XP của đúng một user hoặc một xóm (quỹ xóm). Ghi bởi api và worker, chỉ qua hàm trong `packages/services/economy` (ngoại lệ duy nhất của quy tắc một service ghi, spec/03 §5).
+ * - `balance`: số dư, không bao giờ âm (CHECK)
+ * - `lifetime_earned`: tổng mọi lần cộng; với ví Xu của xóm, đây là cái quyết định cấp xóm
+ * - duy nhất `(user_id, currency)` và `(space_id, currency)`
+ */
 export const wallets = pgTable(
   "wallets",
   {
@@ -91,7 +101,14 @@ export const wallets = pgTable(
   ],
 );
 
-/** Append-only (UPDATE blocked by trigger, migration 0001). Correct mistakes with a reversing entry. */
+/**
+ * Bảng `ledger_entries`: sổ cái, mỗi dòng là một lần cộng/trừ ví (LedgerEntry). Chỉ ghi thêm: UPDATE bị trigger chặn (migration 0001); sửa lỗi bằng dòng đảo. Ghi bởi api và worker qua `packages/services/economy`.
+ * - `delta` khác 0; `balance_after` không âm
+ * - `idempotency_key`: duy nhất toàn bảng, chống ghi trùng khi thử lại
+ * - `reason`: lý do (thưởng, mua, hoàn…)
+ * - `ref_kind` + `ref_id`: nguyên nhân (cùng null hoặc cùng có)
+ * - `actor_id`: người gây ra (người mua, người cảm ơn…); null nếu hệ thống
+ */
 export const ledgerEntries = pgTable(
   "ledger_entries",
   {
@@ -125,7 +142,13 @@ export const ledgerEntries = pgTable(
   ],
 );
 
-/** Approval of a big purchase from the fund (> threshold). */
+/**
+ * Bảng `votes`: một lần bình chọn (Vote) duyệt mua lớn từ quỹ xóm (vượt ngưỡng). Ghi bởi api.
+ * - `status`: open / passed / rejected / expired / cancelled; `decided_at` có khi và chỉ khi không còn `open`
+ * - `required_yes`: số phiếu thuận cần có; `closes_at`: hạn bỏ phiếu
+ * - mỗi `(space_id, item_key)` chỉ một bình chọn `open` tại một thời điểm
+ * - `space_item_id`: đồ vật được tạo khi thông qua
+ */
 export const votes = pgTable(
   "votes",
   {
@@ -157,6 +180,9 @@ export const votes = pgTable(
   ],
 );
 
+/**
+ * Bảng `vote_ballots`: lá phiếu của một thành viên cho một bình chọn (khoá chính `(vote_id, user_id)`, mỗi người một phiếu). `approve` true là thuận. Ghi bởi api.
+ */
 export const voteBallots = pgTable(
   "vote_ballots",
   {
@@ -172,7 +198,14 @@ export const voteBallots = pgTable(
   (t) => [primaryKey({ columns: [t.voteId, t.userId] })],
 );
 
-/** A catalog item placed on a space's map. Builtin = came with the template (cabinet, calendar…). */
+/**
+ * Bảng `space_items`: một SpaceItem, món đã đặt (hoặc cất kho) trên bản đồ của một xóm. Ghi bởi api; riêng cột `state` world cũng được ghi (`item:set_state`, spec/03 §5).
+ * - `builtin`: có sẵn từ template (cần `template_object_key`, không có dòng sổ); đồ mua thì không
+ * - `tx`, `ty`: toạ độ ô; cả hai null khi đồ ở kho xóm (`stored_at` có giá trị; đồ builtin không cất được)
+ * - `zone_id`: zone chứa món (khoá ngoại ghép cùng `space_id`), null = ngoài mọi zone
+ * - `level` 1-3; `state`: trạng thái động (radio, máy chiếu…)
+ * - `ledger_entry_id`, `vote_id`: lần mua và bình chọn sinh ra nó
+ */
 export const spaceItems = pgTable(
   "space_items",
   {
@@ -225,7 +258,10 @@ export const spaceItems = pgTable(
   ],
 );
 
-/** Wearables a user owns. Which ones are worn lives in users.look. */
+/**
+ * Bảng `user_items`: món `wearable` mà một user sở hữu (UserItem). Món đang mặc nằm ở `users.look`. Ghi bởi api.
+ * Mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nhất).
+ */
 export const userItems = pgTable(
   "user_items",
   {
