@@ -4,16 +4,23 @@
  */
 import { MINUTE_MS } from "./time.ts";
 
+/** Một lần ở trong zone (ZoneVisit) làm đầu vào cho {@link detectGatherings}. */
 export interface ZoneVisitInput {
+  /** ID thành viên. */
   userId: string;
+  /** ID zone. */
   zoneId: string;
+  /** Lúc vào zone, epoch ms. */
   enteredAt: number;
-  /** null = vẫn đang ở trong zone. */
+  /** Lúc rời zone, epoch ms; `null` = vẫn đang ở trong zone. */
   leftAt: number | null;
 }
 
+/** Tham số phát hiện tụ họp. Thời gian tính bằng ms. */
 export interface GatheringOptions {
+  /** Số thành viên tối thiểu cùng ở một zone. */
   minPeople: number;
+  /** Thời lượng liên tục tối thiểu của một tụ họp. */
   minDurationMs: number;
   /** Số người tụt dưới ngưỡng trong khoảng này thì không làm đứt tụ họp. */
   dipToleranceMs: number;
@@ -23,7 +30,7 @@ export interface GatheringOptions {
   memberMinMs: number;
 }
 
-/** 3 người, 30 phút đã chốt; các khoảng dung sai là đề xuất. */
+/** Giá trị mặc định: 3 người, 30 phút (đã chốt); các khoảng dung sai 2 phút là đề xuất. */
 export const GATHERING_DEFAULTS: GatheringOptions = {
   minPeople: 3,
   minDurationMs: 30 * MINUTE_MS,
@@ -32,12 +39,17 @@ export const GATHERING_DEFAULTS: GatheringOptions = {
   memberMinMs: 30 * MINUTE_MS,
 };
 
+/** Một tụ họp (Gathering) phát hiện được từ các ZoneVisit. */
 export interface DetectedGathering {
+  /** ID zone. */
   zoneId: string;
+  /** Lúc bắt đầu, epoch ms. */
   startedAt: number;
+  /** Lúc kết thúc (hoặc tới nay nếu còn diễn ra), epoch ms. */
   endedAt: number;
   /** Còn có thể nối dài (kết thúc + dung sai > now). Worker chỉ chốt và thưởng khi `ongoing = false`. */
   ongoing: boolean;
+  /** Các thành viên đủ điều kiện, kèm tổng ms có mặt; sắp theo `presentMs` giảm dần. */
   members: { userId: string; presentMs: number }[];
 }
 
@@ -61,7 +73,7 @@ function overlapMs(list: Interval[], from: number, to: number): number {
 }
 
 /**
- * Hàm thuần: caller chỉ truyền visit của thành viên (không phải `guest`) trong cửa sổ cần xét.
+ * Phát hiện tụ họp từ các ZoneVisit. Worker gọi định kỳ. Hàm thuần: caller chỉ truyền visit của thành viên (không phải `guest`) trong cửa sổ cần xét.
  * Trả các tụ họp theo thứ tự thời gian, mỗi zone tính riêng.
  */
 export function detectGatherings(

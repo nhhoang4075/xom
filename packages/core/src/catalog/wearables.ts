@@ -9,13 +9,22 @@
 import type { LOOK_LAYERS } from "@xom/protocol/enums";
 import type { CatalogItemBase } from "./items.ts";
 
+/** Một lớp của diện mạo (Look): `body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`. Lấy từ `LOOK_LAYERS` của protocol. */
 export type LookLayer = (typeof LOOK_LAYERS)[number];
 
-/** Dải 4 sắc: sáng → đậm. Thay đúng từng màu khoá khi ghép lớp. */
+/** Dải 4 sắc (mã màu hex) từ sáng đến đậm. Thay đúng từng màu khoá khi ghép lớp. */
 export type Ramp = readonly [string, string, string, string];
 
+/**
+ * Kênh đổi màu của một món:
+ * - `skin`: màu da
+ * - `hair`: màu tóc
+ * - `iris`: màu mắt
+ * - `primary`: màu vải chính (áo, quần, giày, phụ kiện)
+ */
 export type PaletteChannel = "skin" | "hair" | "iris" | "primary";
 
+/** Một biến thể màu của món wearable. */
 export interface WearableVariant {
   /** Khoá màu, ổn định (lưu trong `users.look`). */
   key: string;
@@ -23,13 +32,16 @@ export interface WearableVariant {
   name: string;
 }
 
+/** Một món đồ mặc (wearable) trong catalog; giá trong ví cá nhân (Xu). Spec 13. */
 export interface WearableItem extends CatalogItemBase {
   kind: "wearable";
+  /** Lớp diện mạo mà món này thuộc về. */
   layer: LookLayer;
   /** Kênh đổi màu; `null` = màu cố định trong ảnh. */
   palette: PaletteChannel | null;
   /** Khoá biến thể dùng được. Rỗng khi `palette: null`. */
   variants: readonly string[];
+  /** Biến thể mặc định; `null` khi `palette: null`. */
   defaultVariant: string | null;
   /** `false` = có ảnh riêng cho hàng `right` (món không đối xứng). */
   mirrorRight: boolean;
@@ -45,7 +57,7 @@ export interface WearableItem extends CatalogItemBase {
 
 // --- Bảng màu --------------------------------------------------------------
 
-/** Màu khoá trong ảnh nguồn = biến thể mặc định của kênh. */
+/** Màu khoá trong ảnh nguồn của từng kênh, cũng là biến thể mặc định; khi ghép lớp thay từng màu khoá bằng màu của biến thể. */
 export const KEY_RAMPS: Readonly<Record<PaletteChannel, Ramp>> = {
   skin: ["#ffe0c7", "#f2c09b", "#d99a74", "#b0714f"],
   hair: ["#7a5a48", "#5c4033", "#43302a", "#2e211d"],
@@ -53,6 +65,7 @@ export const KEY_RAMPS: Readonly<Record<PaletteChannel, Ramp>> = {
   primary: ["#8fb3e0", "#6b93c9", "#4f76ad", "#3a5785"],
 };
 
+/** Bảng màu da: khoá `tone_1` đến `tone_8`, kèm tên hiện và {@link Ramp}. */
 export const SKIN_TONES: Readonly<Record<string, { name: string; ramp: Ramp }>> = {
   tone_1: { name: "Rất sáng", ramp: ["#fff0e4", "#fbd9c2", "#e9b89a", "#c99178"] },
   tone_2: { name: "Sáng", ramp: ["#ffe6d0", "#f6cba8", "#e0a882", "#bd8160"] },
@@ -64,6 +77,7 @@ export const SKIN_TONES: Readonly<Record<string, { name: string; ramp: Ramp }>> 
   tone_8: { name: "Rất đậm", ramp: ["#7f5238", "#643f2a", "#4b2e1f", "#331f15"] },
 };
 
+/** Bảng màu tóc: khoá màu, tên hiện và {@link Ramp}. */
 export const HAIR_COLORS: Readonly<Record<string, { name: string; ramp: Ramp }>> = {
   black: { name: "Đen", ramp: ["#4a4250", "#2f2a35", "#211d26", "#16131a"] },
   dark_brown: { name: "Nâu đen", ramp: ["#7a5a48", "#5c4033", "#43302a", "#2e211d"] },
@@ -77,6 +91,7 @@ export const HAIR_COLORS: Readonly<Record<string, { name: string; ramp: Ramp }>>
   green: { name: "Xanh lá", ramp: ["#9fcf98", "#78ae72", "#578c54", "#3c663b"] },
 };
 
+/** Bảng màu mắt (mống mắt): khoá màu, tên hiện và {@link Ramp} (4 sắc giống nhau). */
 export const IRIS_COLORS: Readonly<Record<string, { name: string; ramp: Ramp }>> = {
   brown: { name: "Nâu", ramp: ["#5c4033", "#5c4033", "#5c4033", "#5c4033"] },
   black: { name: "Đen", ramp: ["#2a2433", "#2a2433", "#2a2433", "#2a2433"] },
@@ -85,6 +100,7 @@ export const IRIS_COLORS: Readonly<Record<string, { name: string; ramp: Ramp }>>
   gray: { name: "Xám", ramp: ["#7b8190", "#7b8190", "#7b8190", "#7b8190"] },
 };
 
+/** Bảng màu vải (kênh `primary`): khoá màu, tên hiện và {@link Ramp}. */
 export const CLOTH_COLORS: Readonly<Record<string, { name: string; ramp: Ramp }>> = {
   white: { name: "Trắng", ramp: ["#ffffff", "#ecebef", "#cfcdd6", "#a8a5b3"] },
   black: { name: "Đen", ramp: ["#55505e", "#3b3743", "#2a2731", "#1c1a21"] },
@@ -157,6 +173,7 @@ function w(
   };
 }
 
+/** Toàn bộ catalog đồ mặc wearable; nguồn sự thật để seed bảng `items`. `price: 0` = miễn phí, ai cũng có. */
 export const WEARABLE_ITEMS: readonly WearableItem[] = [
   // body: dáng người, tô bằng màu khoá da (kênh skin lấy từ lớp `skin`)
   w("body_basic", "body", "Dáng chuẩn", 0, null, null),
@@ -226,18 +243,20 @@ export const WEARABLE_ITEMS: readonly WearableItem[] = [
   w("acc_flower_pin", "accessory", "Kẹp hoa", 200, null, null, { mirrorRight: false, priority: "P1" }),
 ];
 
+/** Tra nhanh món wearable theo `itemKey`. */
 export const WEARABLES_BY_KEY: ReadonlyMap<string, WearableItem> = new Map(
   WEARABLE_ITEMS.map((i) => [i.itemKey, i]),
 );
 
+/** Món wearable theo `itemKey`; `undefined` nếu không có. */
 export function getWearable(itemKey: string): WearableItem | undefined {
   return WEARABLES_BY_KEY.get(itemKey);
 }
 
-/** Lớp có thể để trống trong `Look`. `bottom` chỉ được trống khi `top` là `fullBody`. */
+/** Các lớp có thể để trống trong `Look`. `bottom` chỉ được trống khi `top` là `fullBody`. */
 export const OPTIONAL_LAYERS: readonly LookLayer[] = ["hair", "bottom", "shoes", "accessory"];
 
-/** Look mặc định (spec/13-avatar.md §6). Hình dạng chính thức do packages/protocol chốt. */
+/** Diện mạo mặc định của avatar mới (spec 13 §6). Hình dạng chính thức do packages/protocol chốt. */
 export const DEFAULT_LOOK = {
   v: 1,
   body: { itemKey: "body_basic" },

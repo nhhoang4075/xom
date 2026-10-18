@@ -7,30 +7,43 @@
  */
 import type { ITEM_FUNCTIONS, ITEM_KINDS } from "@xom/protocol/enums";
 
+/** Loại món: `furniture` (đặt trong xóm) hoặc `wearable` (avatar mặc). Lấy từ `ITEM_KINDS` của protocol. */
 export type ItemKind = (typeof ITEM_KINDS)[number];
+/** Công dụng của món furniture: `whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`. Món không có công dụng là đồ trang trí. Lấy từ `ITEM_FUNCTIONS` của protocol. */
 export type ItemFunction = (typeof ITEM_FUNCTIONS)[number];
+/** Mức ưu tiên làm món này: `P0` làm trước nhất, rồi `P1`, `P2`. */
 export type Priority = "P0" | "P1" | "P2";
-/** `floor`: đặt trên sàn; `wall`: treo lên mép tường trên của ô. */
+/**
+ * Cách đặt món (ItemPlacement):
+ * - `floor`: đặt trên sàn
+ * - `wall`: treo lên mép tường trên của ô
+ */
 export type ItemPlacement = "floor" | "wall";
 
-/** Phần chung với catalog wearable (`catalog/wearables.ts`). */
+/** Phần chung của mọi dòng catalog (furniture và wearable), dùng để seed bảng `items`. */
 export interface CatalogItemBase {
+  /** Khoá tĩnh `snake_case` của món, ổn định mãi mãi. */
   itemKey: string;
+  /** Loại món (furniture hay wearable). */
   kind: ItemKind;
   /** Tên hiện trên giao diện (tiếng Việt). */
   name: string;
   /** Giá Xu; `null` = không bán (chỉ có sẵn từ template). */
   price: number | null;
+  /** Mức ưu tiên làm. */
   priority: Priority;
+  /** `true` = ngừng bán, không dùng lại khoá; đồ đã có vẫn giữ. */
   retired?: boolean;
 }
 
+/** Một món đồ vật (furniture) trong catalog: kích thước, cách đặt, giá, điểm sao xóm và giới hạn số bản. */
 export interface FurnitureItem extends CatalogItemBase {
   kind: "furniture";
-  /** `null` = đồ trang trí. */
+  /** Công dụng; `null` = đồ trang trí. */
   function: ItemFunction | null;
   /** Kích thước chiếm chỗ, theo ô (1 ô = 32 px). */
   footprint: { w: number; h: number };
+  /** Đặt trên sàn hay treo tường. */
   placement: ItemPlacement;
   /** Avatar đi qua được (thảm). */
   walkable: boolean;
@@ -46,6 +59,7 @@ export interface FurnitureItem extends CatalogItemBase {
   removable: boolean;
   /** Chỉ đặt được bên trong một zone. */
   zoneOnly: boolean;
+  /** Giới hạn số bản: `perSpace` trong cả xóm, `perZone` trong mỗi phòng; thiếu = không giới hạn. */
   limit: { perSpace?: number; perZone?: number };
   /** Giá nâng cấp lên cấp 2, 3… (kệ tài liệu). */
   upgradePrices?: number[];
@@ -53,6 +67,7 @@ export interface FurnitureItem extends CatalogItemBase {
   hourlyPrice?: number;
 }
 
+/** Toàn bộ catalog đồ vật furniture; nguồn sự thật để seed bảng `items`. Giá (Xu) ghi "(đề xuất)" trong spec 02 §7, cân bằng lại sau beta. */
 export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
   // --- Có sẵn từ template ---------------------------------------------
   {
@@ -279,15 +294,17 @@ function decor(
   };
 }
 
+/** Tra nhanh món furniture theo `itemKey`. */
 export const ITEMS_BY_KEY: ReadonlyMap<string, FurnitureItem> = new Map(
   FURNITURE_ITEMS.map((i) => [i.itemKey, i]),
 );
 
+/** Món furniture theo `itemKey`; `undefined` nếu không có. */
 export function getFurniture(itemKey: string): FurnitureItem | undefined {
   return ITEMS_BY_KEY.get(itemKey);
 }
 
-/** Món bán được trong cửa hàng ở cấp xóm `level`. */
+/** Các món bán được trong cửa hàng ở cấp xóm `level` (có giá, chưa ngừng bán, đủ cấp). */
 export function shopItems(level: number): FurnitureItem[] {
   return FURNITURE_ITEMS.filter((i) => i.price !== null && !i.retired && i.minSpaceLevel <= level);
 }

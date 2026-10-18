@@ -8,8 +8,13 @@ import { NEW_ACCOUNT_DAYS } from "./economy.ts";
 import { requiresVote } from "./purchase.ts";
 import type { Role } from "./zone.ts";
 
+/** Vai trò trong xóm (`owner`, `admin`, `member`, `guest`), re-export từ `zone.ts` để dùng cùng ma trận quyền. */
 export type { Role };
 
+/**
+ * Danh sách mọi hành động có kiểm quyền, dạng `nhóm.hành_động`. Nhóm: `space` (xóm), `member` (thành viên), `zone` (phòng), `fund`/`vote`/`item`/`recorder` (kinh tế, đồ vật), `file` (tài liệu), `meetup` (sự kiện), `chat`, `guestbook` (sổ lưu bút).
+ * Bảng ai làm được gì: spec/02 §2; luật cụ thể nằm ở `RULES`, gọi qua {@link can}.
+ */
 export const PERMISSION_ACTIONS = [
   // space
   "space.update", // tên, mô tả, ảnh, visibility
@@ -70,13 +75,16 @@ export const PERMISSION_ACTIONS = [
   "guestbook.delete",
 ] as const;
 
+/** Một hành động trong {@link PERMISSION_ACTIONS}, ví dụ `zone.lock`, `item.place`. */
 export type PermissionAction = (typeof PERMISSION_ACTIONS)[number];
 
+/** Ngữ cảnh bổ sung cho {@link can}: các điều kiện ngoài vai trò (đang ở trong zone không, có phải tác giả không, vai trò người bị tác động…). Mọi trường đều tuỳ chọn; thiếu trường thì điều kiện coi là không thoả. */
 export interface PermissionCtx {
   /** Người làm là chủ của tài nguyên: người tải file, chủ sự kiện, người viết tin… */
   isAuthor?: boolean;
   /** Đang đứng trong zone liên quan (theo vị trí server giữ). */
   inZone?: boolean;
+  /** Quyền riêng tư của zone liên quan (`open` hoặc `private`). */
   zonePrivacy?: "open" | "private";
   /** Có trong `zone_access` của zone liên quan. */
   hasZoneAccess?: boolean;
@@ -84,15 +92,17 @@ export interface PermissionCtx {
   targetRole?: Role;
   /** Vai trò mới khi `member.set_role`. */
   newRole?: Role;
-  /** Tuổi tài khoản (ngày). */
+  /** Tuổi tài khoản (ngày). Dưới `NEW_ACCOUNT_DAYS` thì không được tạo/bỏ phiếu bình chọn. */
   accountAgeDays?: number;
-  /** Giá món khi `fund.purchase`. */
+  /** Giá món (Xu) khi `fund.purchase`; quá ngưỡng bình chọn thì không mua thẳng được. */
   price?: number;
   /** Là chủ/khách mời của sự kiện đang diễn ra ở zone này. */
   isLiveMeetupInvitee?: boolean;
+  /** Là chủ của sự kiện đang diễn ra ở zone này. */
   isLiveMeetupHost?: boolean;
-  /** Người bật nhịp chung, và họ còn trong zone không. */
+  /** Là người bật nhịp chung của zone. */
   isRhythmStarter?: boolean;
+  /** Người bật nhịp chung còn đang ở trong zone hay không. */
   rhythmStarterInZone?: boolean;
   /** Cài đặt space: cho thành viên tạo lời mời (mặc định bật, đề xuất). */
   membersCanInvite?: boolean;
@@ -106,6 +116,7 @@ export interface PermissionCtx {
 
 const RANK: Record<Role, number> = { owner: 3, admin: 2, member: 1, guest: 0 };
 
+/** Vai trò `a` có cao hơn `b` không (owner > admin > member > guest). Dùng để chặn kick/ban/mute người ngang hoặc cao hơn. */
 export function outranks(a: Role, b: Role): boolean {
   return RANK[a] > RANK[b];
 }
@@ -187,6 +198,7 @@ const RULES: Record<PermissionAction, Rule> = {
 };
 
 /**
+ * Vai trò `role` có được làm `action` trong ngữ cảnh `ctx` không. Server luôn gọi trước khi làm; client chỉ dùng để ẩn/hiện nút.
  * `role` là vai trò trong space; khách ghé space công khai (chưa là thành viên) truyền `guest` + `isVisitor`.
  * `meetup.view` với sự kiện riêng: caller truyền `zonePrivacy: "private"` để biểu thị "sự kiện riêng".
  */

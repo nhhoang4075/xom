@@ -1,16 +1,21 @@
+/** Hồ sơ người dùng do nhà cung cấp danh tính (Google) trả về sau khi đăng nhập. */
 export interface IdentityProfile {
-  /** Stable subject at the provider (Google `sub`). */
+  /** Mã định danh ổn định của người dùng ở nhà cung cấp (Google `sub`). */
   subject: string;
+  /** Email theo nhà cung cấp. */
   email: string;
+  /** Nhà cung cấp đã xác minh email này chưa. */
   emailVerified: boolean;
+  /** Tên hiển thị ở nhà cung cấp; `null` nếu không có. */
   name: string | null;
+  /** URL ảnh ở nhà cung cấp; `null` nếu không có. */
   pictureUrl: string | null;
 }
 
-/** External identity provider (Google OAuth 2.0 authorization-code flow). */
+/** Port nhà cung cấp danh tính ngoài (Google OAuth 2.0, luồng authorization-code). Api gọi khi đăng nhập bằng Google. */
 export interface IdentityProvider {
-  /** URL to send the browser to. `state` is opaque and echoed back to the callback. */
+  /** URL để chuyển trình duyệt tới trang đăng nhập. `state` là chuỗi mờ, được trả nguyên về callback. */
   authUrl(state: string): string;
-  /** Exchange the callback `code` for the user's profile. Throws on a bad code. */
+  /** Đổi `code` ở callback lấy hồ sơ người dùng. Ném lỗi nếu `code` sai. */
   exchange(code: string): Promise<IdentityProfile>;
 }
