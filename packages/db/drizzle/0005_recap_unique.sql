@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "posts_recap_source_uniq" ON "posts" USING btree ("recap_ref_kind","recap_ref_id") WHERE "posts"."kind" = 'recap' AND "posts"."deleted_at" IS NULL;
