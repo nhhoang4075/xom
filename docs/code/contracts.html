@@ -63,6 +63,7 @@
   <a href="#schemas">schemas/*.json <span>260</span></a>
   <a href="#named">Tên schema: named()</a>
   <a href="#xxom">Trường x-xom-*</a>
+  <a href="#phienban">Phiên bản: v1, v2</a>
   <a href="#dungo">Ai dùng contract</a>
   <a href="#sua">Khi sửa contract</a>
   <a href="#lech">Lệch đã biết</a>
@@ -84,7 +85,7 @@
 </table></div>
 <pre><code>packages/protocol (zod)
    │  bun run contracts  →  packages/protocol/scripts/gen-contracts.ts
-   ├──► contracts/openapi.yaml      REST: mọi endpoint /v1/…
+   ├──► contracts/openapi.yaml      REST: mọi endpoint /v1/… (và /v2/… khi có)
    ├──► contracts/asyncapi.yaml     WebSocket world + EventBus
    └──► contracts/schemas/*.json    mỗi schema có tên → một file</code></pre>
 <p>Dòng đầu mỗi file YAML ghi <code># SINH TỰ ĐỘNG từ packages/protocol (bun run contracts). Không sửa tay.</code> Test <code>packages/protocol/test/contracts.test.ts</code> sinh lại toàn bộ trong bộ nhớ và so với file trên đĩa: lệch một ký tự là đỏ, nên CI chặn được việc quên chạy lệnh hay sửa tay.</p>
@@ -147,7 +148,7 @@
 <h4>Từng trường của defineEndpoint đi đâu</h4>
 <div class="tw"><table>
 <tr><th>Trong <code>defineEndpoint</code></th><th>Trong <code>openapi.yaml</code></th><th>Nghĩa</th></tr>
-<tr><td><code>method</code> + <code>path</code></td><td><code>paths./v1/me.patch</code></td><td>Có tiền tố <code>/v1</code>, trừ khi <code>absolute: true</code>; <code>:spaceId</code> thành <code>{spaceId}</code></td></tr>
+<tr><td><code>method</code> + <code>path</code> + <code>version</code></td><td><code>paths./v1/me.patch</code></td><td>Tiền tố theo <code>version</code> (mặc định 1 → <code>/v1</code>, 2 → <code>/v2</code>), trừ khi <code>absolute: true</code>; <code>:spaceId</code> thành <code>{spaceId}</code>. Hàm <code>endpointPath(e)</code> tính URL này, dùng chung cho generator, api và test</td></tr>
 <tr><td><code>operationId</code></td><td><code>operationId</code></td><td>Tên duy nhất. Controller dùng đúng tên này: <code>contract("updateMe")</code></td></tr>
 <tr><td><code>tag</code>, <code>summary</code></td><td><code>tags</code>, <code>summary</code></td><td>Nhóm và mô tả một dòng (18 nhóm: auth, me, users, spaces…)</td></tr>
 <tr><td><code>auth</code></td><td><code>x-xom-auth</code> + <code>security</code></td><td><code>public</code> / <code>optional</code> / <code>user</code> (Bearer) / <code>refresh</code> (cookie <code>xom_rt</code>) / <code>signature</code> (webhook LiveKit)</td></tr>
@@ -156,6 +157,7 @@
 <tr><td><code>body</code></td><td><code>requestBody</code> → <code>$ref</code></td><td>Trỏ tới schema ở <code>components/schemas</code></td></tr>
 <tr><td><code>response</code>, <code>status</code></td><td><code>responses."200"</code> (hoặc 201/202/204)</td><td><code>response: null</code> nghĩa là 204, không có body</td></tr>
 <tr><td><code>idempotent: true</code></td><td>header bắt buộc <code>Idempotency-Key</code></td><td>Gửi lại cùng khoá thì không tạo hai lần (ví dụ tạo xóm, mua đồ)</td></tr>
+<tr><td><code>deprecated</code>, <code>replacedBy</code></td><td><code>deprecated: true</code>, <code>x-xom-replaced-by</code>, câu "Sắp bỏ…" trong <code>description</code></td><td>Bản cũ vẫn chạy nhưng client mới phải dùng bản thay thế (xem <a href="#phienban">Phiên bản</a>)</td></tr>
 <tr><td><code>rateLimit</code>, <code>notes</code></td><td>nối vào <code>description</code></td><td>Giới hạn tần suất đề xuất, lỗi đặc thù, tác dụng phụ</td></tr>
 </table></div>
 <h4>Phần <code>components</code> ở cuối file</h4>
@@ -240,12 +242,50 @@
 <tr><th>Trường</th><th>File</th><th>Nghĩa</th></tr>
 <tr><td><code>x-xom-auth</code></td><td>openapi</td><td>Mức đăng nhập: <code>public</code> 11, <code>optional</code> 11, <code>user</code> 104, <code>refresh</code> 2, <code>signature</code> 1</td></tr>
 <tr><td><code>x-xom-permission</code></td><td>openapi</td><td>Quyền tối thiểu bằng chữ: "chính mình", "member", "owner/admin"…</td></tr>
+<tr><td><code>x-xom-replaced-by</code></td><td>openapi</td><td>Endpoint đã <code>deprecated</code> thì ghi <code>operationId</code> của bản thay thế</td></tr>
 <tr><td><code>x-xom-direction</code></td><td>asyncapi</td><td><code>client→server</code> hoặc <code>server→client</code></td></tr>
 <tr><td><code>x-xom-rate</code></td><td>asyncapi</td><td>Giới hạn tần suất: <code>max</code> message trong <code>perMs</code> mili giây</td></tr>
 <tr><td><code>x-xom-ack</code></td><td>asyncapi</td><td>Client gửi kèm <code>clientMsgId</code>; world trả <code>message:acked</code> hoặc <code>message:rejected</code></td></tr>
 <tr><td><code>x-xom-audience</code></td><td>asyncapi</td><td>Message server gửi cho ai: một người, cả xóm, người trong zone…</td></tr>
 <tr><td><code>x-xom-producer</code></td><td>asyncapi</td><td>App phát BusEvent (api, world…)</td></tr>
 </table></div>
+
+<h2 id="phienban">Phiên bản: <code>/v1</code>, <code>/v2</code></h2>
+<p>Mọi endpoint hiện ở <code>/v1</code>. Quy tắc trong <code>spec/05-api.md</code> §10:</p>
+<div class="tw"><table>
+<tr><th>Thay đổi</th><th>Cần phiên bản mới?</th></tr>
+<tr><td>Thêm endpoint, thêm trường tuỳ chọn ở response, thêm giá trị enum ở response</td><td><b>Không.</b> Client phải bỏ qua trường lạ, giá trị lạ</td></tr>
+<tr><td>Xoá hoặc đổi tên trường, đổi kiểu, đổi nghĩa, thêm trường bắt buộc ở request</td><td><b>Có, chỉ cho endpoint đó.</b> Thêm bản <code>version: 2</code>, giữ bản cũ ít nhất một bản phát hành</td></tr>
+</table></div>
+<p>Phiên bản tính <strong>theo từng endpoint</strong>, không phải cả API: đổi <code>PATCH /me</code> thì chỉ có thêm <code>PATCH /v2/me</code>, mọi endpoint khác vẫn ở <code>/v1</code>. Phải giữ bản cũ vì web (Cloudflare) và api (Railway) không deploy cùng lúc, và tab mở từ hôm trước vẫn chạy code web cũ.</p>
+<h4>Các bước khi cần v2 (ví dụ giả định)</h4>
+<div class="real"><div class="path"><code>packages/protocol/src/rest/users.ts</code></div>
+<pre><code>defineEndpoint({
+  operationId: "updateMe",                 // bản cũ: PATCH /v1/me
+  method: "PATCH", path: "/me", ...
+  deprecated: true,
+  replacedBy: "updateMeV2",
+});
+defineEndpoint({
+  operationId: "updateMeV2",               // bản mới: PATCH /v2/me
+  method: "PATCH", path: "/me", version: 2, ...
+  body: UpdateMeRequestV2,
+  response: MeV2,
+});</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Cùng đường dẫn <code>/me</code>, hai phiên bản. Bản 1 vẫn chạy nhưng đánh dấu sắp bỏ, trỏ sang bản 2."</p></div>
+<ol>
+<li><b>Contract</b>: khai báo bản mới với <code>version: 2</code> và <code>operationId</code> mới, schema mới nếu hình dạng đổi (<code>…V2</code>). Bản cũ thêm <code>deprecated: true</code> và <code>replacedBy</code>. Chạy <code>bun run contracts</code>: <code>openapi.yaml</code> có thêm <code>/v2/me</code>, bản cũ có <code>deprecated: true</code>.</li>
+<li><b>api</b>: handler mới với <a href="nestjs.html#version"><code>@Version("2")</code></a> và <code>contract("updateMeV2")</code>. Handler cũ giữ nguyên.</li>
+<li><b>web</b>: gọi bản mới bằng tuỳ chọn <code>version</code>: <code>request("PATCH", "/me", patch, { version: 2 })</code>.</li>
+<li><b>Hết thời gian chuyển</b> (ít nhất một bản phát hành): xoá bản cũ ở contract và controller.</li>
+</ol>
+<h4>Những gì tự kiểm tra</h4>
+<ul>
+<li><code>defineEndpoint</code> ném lỗi nếu: <code>version</code> không phải số nguyên ≥ 1; dùng <code>version</code> cùng <code>absolute</code>; <code>deprecated</code> mà thiếu <code>replacedBy</code>; hai endpoint trùng method và URL (đã tính phiên bản).</li>
+<li>Test protocol: <code>replacedBy</code> phải trỏ tới endpoint có thật, cùng method, phiên bản không thấp hơn.</li>
+<li>Test api (<code>apps/api/test/routes.test.ts</code>): mọi route Nest phải trùng một endpoint trong contract theo method và URL có phiên bản. Gắn nhầm <code>@Version</code> là đỏ.</li>
+</ul>
+<p class="note">Endpoint <code>absolute</code> (như <code>/.well-known/jwks.json</code>) không có phiên bản. Khi làm thật, handler dùng <code>@Version(VERSION_NEUTRAL)</code> để Nest không thêm <code>/v1</code>; test route ở trên bắt được nếu quên. Realtime và BusEvent có cơ chế phiên bản riêng: <code>PROTOCOL_VERSION</code> gửi kèm <code>space:join</code> (sai thì world trả <code>protocol_mismatch</code>), và trường <code>v</code> của từng loại BusEvent (<code>spec/04-realtime.md</code> §14).</p>
 
 <h2 id="dungo">Ai dùng contract, lúc chạy</h2>
 <p>Lúc chạy, app <em>không</em> đọc file YAML. Mọi app import thẳng schema zod từ <code>@xom/protocol</code>, cùng nguồn đã sinh ra YAML, nên không thể lệch:</p>
@@ -262,7 +302,7 @@
 <li>Sửa hoặc thêm schema / <code>defineEndpoint</code> / <code>defineMessage</code> trong <code>packages/protocol/src</code>. Thêm ví dụ vào <code>examples.ts</code> nếu là message hoặc event mới.</li>
 <li>Chạy <code>bun run contracts</code>, commit cả thư mục <code>contracts/</code> trong <strong>cùng PR</strong>.</li>
 <li>Sửa spec liên quan (<code>spec/05-api.md</code>, <code>spec/04-realtime.md</code>) cùng PR.</li>
-<li>Đổi phá vỡ (đổi tên trường, bỏ trường, đổi kiểu): commit có <code>!</code>, ví dụ <code>feat(protocol)!: …</code>, và ghi <code>BREAKING CHANGE:</code>.</li>
+<li>Đổi phá vỡ (đổi tên trường, bỏ trường, đổi kiểu): đừng sửa endpoint đang chạy mà thêm bản <code>version: 2</code> theo <a href="#phienban">Phiên bản</a>. Khi xoá hẳn bản cũ, commit có <code>!</code>, ví dụ <code>feat(protocol)!: …</code>, và ghi <code>BREAKING CHANGE:</code>.</li>
 <li>Rebase gặp xung đột trong <code>contracts/</code>: đừng gỡ tay. Lấy bản nào cũng được, rồi chạy lại <code>bun run contracts</code> (quy ước trong <code>AGENTS.md</code>).</li>
 </ol>
 <p>Ví dụ thật: PR sửa lỗi chuyển hướng sau đăng nhập đã thêm <code>EmailLoginResult</code> vào <code>users.ts</code>, chạy <code>bun run contracts</code> (sinh <code>schemas/EmailLoginResult.json</code> và sửa hai file YAML), rồi sửa dòng tương ứng trong <code>spec/05-api.md</code>.</p>

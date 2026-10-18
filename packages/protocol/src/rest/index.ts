@@ -1,15 +1,23 @@
 /**
- * DTO và danh sách endpoint REST (apps/api, base `/v1`). Spec: spec/05-api.md.
+ * DTO và danh sách endpoint REST (apps/api, base `/v1`, endpoint `version: 2` ở `/v2`). Spec: spec/05-api.md §10.
  * Thứ tự import quyết định thứ tự endpoint trong openapi.yaml.
  */
 
 export * from "./activity.ts";
-export { type AuthKind, type Endpoint, endpoints, type HttpMethod } from "./define.ts";
+export {
+  type AuthKind,
+  apiPath,
+  DEFAULT_API_VERSION,
+  type Endpoint,
+  endpointPath,
+  endpoints,
+  type HttpMethod,
+} from "./define.ts";
 export * from "./social.ts";
 export * from "./spaces.ts";
 export * from "./users.ts";
 
-/** Hằng số: base path của REST (mọi endpoint nằm dưới `/v1`, trừ khi `absolute`). */
+/** Hằng số: base path của REST phiên bản 1 (`/v1`). Endpoint `version: 2` nằm dưới `/v2`; dùng {@link endpointPath} để lấy URL thật. */
 export const API_BASE = "/v1";
 /** Hằng số: tên header idempotency, bắt buộc cho endpoint có `idempotent: true`. */
 export const IDEMPOTENCY_HEADER = "Idempotency-Key";

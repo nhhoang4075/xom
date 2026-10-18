@@ -22,10 +22,21 @@ export type Endpoint = {
   operationId: string;
   /** Phương thức HTTP. */
   method: HttpMethod;
-  /** Path dưới `/v1` (trừ khi `absolute`), tham số dạng `:spaceId`. */
+  /** Path sau tiền tố phiên bản (`/v1`, `/v2`…; không có tiền tố nếu `absolute`), tham số dạng `:spaceId`. */
   path: string;
-  /** true = path tính từ gốc, không có tiền tố `/v1` (ví dụ `/.well-known/jwks.json`). */
+  /**
+   * Phiên bản API của endpoint, mặc định {@link DEFAULT_API_VERSION} (1) → URL `/v1/...`.
+   * Chỉ tăng khi đổi phá vỡ (xoá/đổi tên trường, đổi kiểu, thêm trường bắt buộc ở request): khai báo endpoint mới
+   * cùng `path`, `version: 2`, `operationId` mới (ví dụ `updateMeV2`), và đánh dấu bản cũ `deprecated` + `replacedBy`.
+   * Xem spec/05-api.md §10.
+   */
+  version?: number;
+  /** true = path tính từ gốc, không có tiền tố phiên bản (ví dụ `/.well-known/jwks.json`). Không dùng cùng `version`. */
   absolute?: boolean;
+  /** Bản cũ đang chờ bỏ: vẫn chạy, nhưng client mới phải dùng `replacedBy`. Xuất ra OpenAPI là `deprecated: true`. */
+  deprecated?: boolean;
+  /** `operationId` của endpoint thay thế (thường là bản `version` mới hơn). Bắt buộc khi `deprecated`. */
+  replacedBy?: string;
   /** Nhóm của endpoint trong tài liệu OpenAPI. */
   tag: string;
   /** Mô tả một dòng bằng tiếng Việt. */
@@ -54,13 +65,37 @@ export type Endpoint = {
   notes?: string;
 };
 
+/** Hằng số: phiên bản API mặc định của endpoint không khai báo `version`. */
+export const DEFAULT_API_VERSION = 1;
+
+/** Path đầy đủ theo phiên bản: `apiPath("/me")` → `/v1/me`, `apiPath("/me", 2)` → `/v2/me`. */
+export function apiPath(path: string, version: number = DEFAULT_API_VERSION): string {
+  return `/v${version}${path}`;
+}
+
+/** URL thật của một endpoint (chưa gồm host): `absolute` thì giữ nguyên `path`, còn lại thêm tiền tố phiên bản. */
+export function endpointPath(e: Pick<Endpoint, "path" | "version" | "absolute">): string {
+  return e.absolute ? e.path : apiPath(e.path, e.version);
+}
+
 /** Danh sách mọi endpoint đã khai báo, theo thứ tự import (quyết định thứ tự trong openapi.yaml). */
 export const endpoints: Endpoint[] = [];
 
-/** Đăng ký một endpoint vào {@link endpoints} và trả lại chính nó. Ném lỗi nếu `operationId` trùng. */
+/**
+ * Đăng ký một endpoint vào {@link endpoints} và trả lại chính nó.
+ * Ném lỗi nếu `operationId` trùng, `method` + URL trùng, `version` không phải số nguyên ≥ 1, dùng `version` cùng `absolute`,
+ * hoặc `deprecated` mà thiếu `replacedBy`. (`replacedBy` có tồn tại hay không được kiểm ở test, vì endpoint mới có thể khai báo sau.)
+ */
 export function defineEndpoint(e: Endpoint): Endpoint {
   if (endpoints.some((x) => x.operationId === e.operationId))
     throw new Error(`operationId trùng: ${e.operationId}`);
+  if (e.version !== undefined && (!Number.isInteger(e.version) || e.version < 1))
+    throw new Error(`${e.operationId}: version phải là số nguyên ≥ 1`);
+  if (e.absolute && e.version !== undefined)
+    throw new Error(`${e.operationId}: endpoint absolute không có phiên bản`);
+  if (e.deprecated && !e.replacedBy) throw new Error(`${e.operationId}: deprecated phải có replacedBy`);
+  const url = `${e.method} ${endpointPath(e)}`;
+  if (endpoints.some((x) => `${x.method} ${endpointPath(x)}` === url)) throw new Error(`URL trùng: ${url}`);
   endpoints.push(e);
   return e;
 }

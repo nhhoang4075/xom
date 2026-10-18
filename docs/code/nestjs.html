@@ -64,6 +64,7 @@
   <a href="#httpcode">@HttpCode <span>10</span></a>
   <a href="#req">@Req, @Param <span>24</span></a>
   <a href="#res">@Res <span>5</span></a>
+  <a href="#version">@Version: v1, v2</a>
   <a href="#di">@Injectable, @Inject <span>12</span></a>
   <a href="#catch">@Catch: ErrorFilter</a>
   <a href="#khongdung">Nest có, Xóm không dùng</a>
@@ -89,7 +90,7 @@
 <div class="tw"><table>
 <tr><th>#</th><th>Bước</th><th>Ở đâu</th><th>Sai thì</th></tr>
 <tr><td>1</td><td><code>writeGuard</code>: request ghi phải từ web Xóm hoặc có Bearer, body phải JSON</td><td><code>http.ts</code>, gắn bằng <code>app.use(...)</code> trong <code>app.ts</code> (middleware của Express, chạy trước Nest)</td><td>403 / 415, dừng luôn</td></tr>
-<tr><td>2</td><td>Nest tìm route: tiền tố <code>/v1</code> + đường dẫn trong <code>@Get</code>/<code>@Post</code>…</td><td><code>app.setGlobalPrefix</code>, các <code>@Controller</code></td><td>404</td></tr>
+<tr><td>2</td><td>Nest tìm route: phiên bản (<code>/v1</code> mặc định, <code>/v2</code> nếu handler có <code>@Version("2")</code>) + đường dẫn trong <code>@Get</code>/<code>@Post</code>…</td><td><code>app.enableVersioning</code>, <a href="#version"><code>@Version</code></a>, các <code>@Controller</code></td><td>404</td></tr>
 <tr><td>3</td><td>Nest dựng controller (một lần) và tiêm <code>deps</code>, <code>session</code></td><td><code>@Inject</code> trong constructor</td><td>lỗi lúc khởi động</td></tr>
 <tr><td>4</td><td>Handler chạy: <code>session.require</code> → <code>contract().body</code> → service → <code>contract().response</code></td><td>file <code>*.controller.ts</code></td><td>ném <code>AppError</code></td></tr>
 <tr><td>5</td><td>Giá trị <code>return</code> thành JSON, mã HTTP theo <code>@HttpCode</code> (mặc định GET 200, POST 201)</td><td>Nest</td><td></td></tr>
@@ -113,6 +114,7 @@ class MeController {
 <p class="note">Nest dùng kiểu decorator <em>cũ</em> của TypeScript (cần <code>"experimentalDecorators": true</code> trong <code>tsconfig.json</code> gốc và <code>apps/api/tsconfig.json</code>), vì chuẩn decorator mới của JavaScript chưa có decorator cho <em>tham số</em> như <code>@Req()</code>, <code>@Inject()</code>. Đây cũng là lý do api phải chạy từ thư mục gốc repo: Bun đọc cờ này từ <code>tsconfig.json</code> ở thư mục đang đứng.</p>
 
 <h2 id="bang">Bảng decorator Xóm dùng <span class="cnt">số lần trong apps/api/src</span></h2>
+<p><code>@Version</code> có trong bảng dù chưa được dùng lần nào: api đã bật sẵn cơ chế phiên bản để khi cần <code>/v2</code> thì chỉ việc thêm decorator này.</p>
 <div class="tw"><table>
 <tr><th>Decorator</th><th>Đặt ở</th><th>Nghĩa</th><th>Lần</th></tr>
 <tr><td><a href="#req"><code>@Req()</code></a></td><td>tham số</td><td>đưa object <code>Request</code> của Express vào tham số</td><td>23</td></tr>
@@ -123,6 +125,7 @@ class MeController {
 <tr><td><a href="#res"><code>@Res()</code></a></td><td>tham số</td><td>đưa object <code>Response</code> của Express vào (để đặt cookie, chuyển hướng)</td><td>5</td></tr>
 <tr><td><a href="#controller"><code>@Controller()</code></a></td><td>class</td><td>class này chứa các route</td><td>4</td></tr>
 <tr><td><a href="#controller"><code>@Patch</code>, <code>@Delete</code></a></td><td>phương thức</td><td>xử lý <code>PATCH</code>, <code>DELETE</code></td><td>3, 2</td></tr>
+<tr><td><a href="#version"><code>@Version(v)</code></a></td><td>phương thức hoặc class</td><td>route thuộc phiên bản <code>v</code> (<code>/v2/...</code>); chưa dùng, mặc định là 1</td><td>0</td></tr>
 <tr><td><a href="#req"><code>@Param(name)</code></a></td><td>tham số</td><td>lấy một tham số trên URL (<code>:handle</code>)</td><td>1</td></tr>
 <tr><td><a href="#module"><code>@Module({...})</code></a></td><td>class</td><td>khai báo controller và thứ được tiêm</td><td>1</td></tr>
 <tr><td><a href="#di"><code>@Injectable()</code></a></td><td>class</td><td>class này được Nest tạo và tiêm vào chỗ khác</td><td>1</td></tr>
@@ -144,7 +147,7 @@ class MeController {
 <p>Thêm controller mới thì phải thêm vào mảng <code>controllers</code>, nếu không route của nó không tồn tại (404).</p>
 
 <h2 id="controller"><code>@Controller</code>, <code>@Get</code>, <code>@Post</code>, <code>@Patch</code>, <code>@Delete</code></h2>
-<p><code>@Controller()</code> đánh dấu class chứa route. Có thể truyền tiền tố (<code>@Controller("auth")</code>) để mọi route trong class bắt đầu bằng nó. Các decorator HTTP đặt trên phương thức, nhận phần còn lại của đường dẫn; <code>:spaceId</code> là chỗ biến đổi. URL đầy đủ = <code>/v1</code> (từ <code>setGlobalPrefix</code>) + tiền tố controller + đường dẫn.</p>
+<p><code>@Controller()</code> đánh dấu class chứa route. Có thể truyền tiền tố (<code>@Controller("auth")</code>) để mọi route trong class bắt đầu bằng nó. Các decorator HTTP đặt trên phương thức, nhận phần còn lại của đường dẫn; <code>:spaceId</code> là chỗ biến đổi. URL đầy đủ = phiên bản (<code>/v1</code> mặc định, xem <a href="#version"><code>@Version</code></a>) + tiền tố controller + đường dẫn.</p>
 <div class="real"><div class="path"><code>apps/api/src/spaces.controller.ts</code></div>
 <pre><code>  @Get("spaces/:spaceId")
   async get(@Req() req: Request) {
@@ -185,6 +188,25 @@ class MeController {
     res.redirect(302, url);</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Tự điều khiển response: chuyển trình duyệt sang trang đăng nhập Google." Nếu dùng <code>@Res()</code> mà quên gọi <code>res.redirect</code>/<code>res.json</code> thì trình duyệt chờ mãi.</p></div>
 
+<h2 id="version"><code>@Version</code>: <code>/v1</code>, <code>/v2</code> cùng chạy</h2>
+<p>api không gắn cứng tiền tố <code>/v1</code> cho mọi route, mà bật tính năng <strong>phiên bản theo URL</strong> của Nest. Route nào không ghi gì thuộc phiên bản 1:</p>
+<div class="real"><div class="path"><code>apps/api/src/app.ts</code></div>
+<pre><code>  app.enableVersioning({ type: VersioningType.URI, defaultVersion: String(DEFAULT_API_VERSION) });</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Phiên bản nằm ngay trên URL; route không khai báo gì thì là phiên bản 1, tức <code>/v1/...</code>."</p></div>
+<p>Khi một endpoint buộc phải đổi phá vỡ (đổi tên trường, đổi kiểu, thêm trường bắt buộc ở request), không sửa bản cũ mà thêm bản mới bên cạnh. Ví dụ giả định đổi <code>PATCH /me</code>:</p>
+<pre><code>  @Patch("me")                       // PATCH /v1/me: bản cũ, giữ cho client cũ
+  async update(@Req() req: Request) { ... contract("updateMe") ... }
+
+  @Version("2")
+  @Patch("me")                       // PATCH /v2/me: bản mới
+  async updateV2(@Req() req: Request) { ... contract("updateMeV2") ... }</code></pre>
+<ul>
+<li><code>@Version("2")</code> đặt trên phương thức: chỉ route đó ở <code>/v2</code>. Đặt trên class: mọi route của controller ở <code>/v2</code>.</li>
+<li><code>@Version(VERSION_NEUTRAL)</code>: route không có tiền tố phiên bản. Dành cho endpoint <code>absolute</code> trong contract, như <code>/.well-known/jwks.json</code>.</li>
+<li>Mỗi phiên bản là một <code>operationId</code> riêng trong contract (<code>updateMe</code>, <code>updateMeV2</code>), khai báo bằng <code>version: 2</code>. Xem <a href="contracts.html#phienban">Contract trong Xóm › Phiên bản</a>.</li>
+</ul>
+<p class="note"><b>Test giữ route khớp contract.</b> <code>apps/api/test/routes.test.ts</code> đọc các decorator của mọi controller (<code>@Get</code>, <code>@Version</code>, <code>@Controller</code>…), tính ra URL thật như <code>PATCH /v2/me</code>, rồi đòi URL đó phải có trong contract với đúng method và phiên bản. Quên <code>@Version("2")</code>, hay gắn nhầm phiên bản, là test đỏ.</p>
+
 <h2 id="di"><code>@Injectable</code>, <code>@Inject</code>: tiêm phụ thuộc</h2>
 <p>"Tiêm phụ thuộc" (dependency injection, DI) nghĩa là class <em>không tự tạo</em> thứ nó cần (DB, cấu hình…), mà khai báo trong constructor và để Nest đưa vào. Nhờ vậy test thay được bản giả mà không sửa controller.</p>
 <ul>
@@ -222,6 +244,7 @@ export class ErrorFilter implements ExceptionFilter {
 <tr><td>Guard: <code>@UseGuards(AuthGuard)</code></td><td><code>await this.session.require(req)</code> đầu handler</td><td>Thấy ngay trong code endpoint nào cần đăng nhập; endpoint "tuỳ chọn" dùng <code>session.optional</code></td></tr>
 <tr><td>Middleware của Nest (<code>NestMiddleware</code>)</td><td>Middleware Express thường: <code>app.use(writeGuard(...))</code></td><td>Một hàm nhỏ, chạy trước mọi route, không cần class</td></tr>
 <tr><td>Interceptor (<code>@UseInterceptors</code>)</td><td>Không cần</td><td>Kiểm tra response làm thẳng bằng <code>contract().response</code></td></tr>
+<tr><td>Tiền tố cố định <code>app.setGlobalPrefix("v1")</code></td><td><code>app.enableVersioning</code> + <a href="#version"><code>@Version</code></a></td><td>Tiền tố cố định bắt mọi route vào <code>/v1</code>, kể cả route <code>/v2</code> hay route không được có tiền tố</td></tr>
 <tr><td>Nhiều module theo tính năng, <code>@Global</code>, <code>forRoot</code></td><td>Một <code>AppModule</code> dựng trong hàm</td><td>api nhỏ, logic nằm ở services; một module dễ đọc và dễ thay bản giả trong test</td></tr>
 <tr><td>Tiêm tự động theo kiểu</td><td><code>@Inject(token)</code> tường minh</td><td>Bun không phát metadata kiểu (xem <a href="#di">trên</a>)</td></tr>
 </table></div>
@@ -230,7 +253,7 @@ export class ErrorFilter implements ExceptionFilter {
 <ol>
 <li><b>Contract trước</b>: khai báo schema và <code>defineEndpoint({ operationId, method, path, ... })</code> trong <code>packages/protocol/src/rest/</code>, chạy <code>bun run contracts</code>.</li>
 <li><b>Service</b>: viết hàm trong <code>packages/services</code> nhận <code>deps</code>, ném <code>AppError</code> khi sai. Không import gì của Nest.</li>
-<li><b>Controller</b>: thêm phương thức với <code>@Get</code>/<code>@Post</code>… đúng <code>path</code> trong contract, <code>@HttpCode</code> nếu mã khác mặc định; thân hàm theo mẫu 3 dòng ở <a href="#vaitro">đầu trang</a>. Controller mới thì thêm vào <code>controllers</code> trong <code>appModule</code>.</li>
+<li><b>Controller</b>: thêm phương thức với <code>@Get</code>/<code>@Post</code>… đúng <code>path</code> trong contract, <code>@Version("2")</code> nếu contract khai báo <code>version: 2</code>, <code>@HttpCode</code> nếu mã khác mặc định; thân hàm theo mẫu 3 dòng ở <a href="#vaitro">đầu trang</a>. Controller mới thì thêm vào <code>controllers</code> trong <code>appModule</code>.</li>
 <li><b>Test</b> qua HTTP trong <code>apps/api/test/api.test.ts</code> (có sẵn hàm <code>login</code>, <code>client</code>).</li>
 </ol>
 <p>PR #6 (hồ sơ và cài đặt) là ví dụ đầy đủ: <code>users.controller.ts</code> mới, hai route thêm vào <code>me.controller.ts</code>, service trong <code>users.ts</code>, test trong <code>api.test.ts</code>.</p>

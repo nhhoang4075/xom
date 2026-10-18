@@ -349,8 +349,17 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | Thay đổi | Cần làm |
 |---|---|
 | Thêm endpoint, thêm trường tuỳ chọn ở response, thêm giá trị enum ở response | Không đổi `/v1`. Client phải bỏ qua trường lạ và giá trị enum lạ |
-| Xoá/đổi tên trường, đổi kiểu, thêm trường bắt buộc ở request | Thêm endpoint mới hoặc `/v2` cho nhóm đó; giữ bản cũ ít nhất một bản phát hành |
+| Xoá/đổi tên trường, đổi kiểu, thêm trường bắt buộc ở request | Thêm bản mới của **endpoint đó** ở `/v2` (không đổi cả API); giữ bản cũ ít nhất một bản phát hành |
 | Mọi thay đổi | Sửa zod trong `packages/protocol/src/rest` → `bun run contracts` → commit `contracts/openapi.yaml`, cập nhật bảng ở §8 |
+
+**Cách thêm bản `/v2` của một endpoint** (đã có sẵn cơ chế, chưa endpoint nào dùng):
+
+1. Contract: `defineEndpoint({ operationId: "updateMeV2", method: "PATCH", path: "/me", version: 2, ... })`, schema mới nếu hình dạng đổi. Bản cũ thêm `deprecated: true, replacedBy: "updateMeV2"` (OpenAPI ghi `deprecated: true`). URL thật tính bằng `endpointPath(e)`.
+2. api: handler mới có `@Version("2")` (api dùng `enableVersioning` kiểu URI, mặc định phiên bản 1). Endpoint `absolute` dùng `@Version(VERSION_NEUTRAL)`.
+3. web: `request(method, path, body, { version: 2 })`.
+4. Hết thời gian chuyển: xoá bản cũ ở contract và controller (commit có `!`).
+
+Test tự kiểm: `defineEndpoint` chặn `version` sai, `version` cùng `absolute`, `deprecated` thiếu `replacedBy`, trùng method + URL; test protocol kiểm `replacedBy` có thật; `apps/api/test/routes.test.ts` đòi mọi route Nest trùng một endpoint trong contract theo method và URL có phiên bản.
 
 ## Lịch sử thay đổi
 

@@ -2,6 +2,7 @@
  * REST client for apps/api. The session is the httpOnly cookie `xom_rt` (credentials: "include"); on a 401 we
  * try `POST /auth/refresh` once (refresh tokens rotate, so concurrent refreshes share one call) and retry.
  */
+
 import type {
   AuthResult,
   ConnectionTokenResponse,
@@ -16,6 +17,7 @@ import type {
   UpdateUserSettingsRequest,
   UserSettings,
 } from "@xom/protocol";
+import { apiPath } from "@xom/protocol";
 
 type Out<T extends { _output: unknown }> = T["_output"];
 type In<T extends { _input: unknown }> = T["_input"];
@@ -65,7 +67,7 @@ export class ApiError extends Error {
 let refreshing: Promise<boolean> | null = null;
 
 function refreshOnce(): Promise<boolean> {
-  refreshing ??= fetch(`${API_URL}/v1/auth/refresh`, { method: "POST", credentials: "include" })
+  refreshing ??= fetch(`${API_URL}${apiPath("/auth/refresh")}`, { method: "POST", credentials: "include" })
     .then((r) => r.ok)
     .catch(() => false)
     .finally(() => {
@@ -74,21 +76,28 @@ function refreshOnce(): Promise<boolean> {
   return refreshing;
 }
 
+/** Tuỳ chọn của một lời gọi API: header thêm, và `version` khi gọi endpoint `/v2` trở lên (mặc định 1, spec/05 §10). */
+interface RequestOptions {
+  headers?: Record<string, string>;
+  version?: number;
+}
+
 async function request<T>(
   method: string,
   path: string,
   body?: unknown,
-  headers: Record<string, string> = {},
+  opts: RequestOptions = {},
   retried = false,
 ): Promise<T> {
-  const res = await fetch(`${API_URL}/v1${path}`, {
+  const { headers = {}, version } = opts;
+  const res = await fetch(`${API_URL}${apiPath(path, version)}`, {
     method,
     credentials: "include",
     headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.status === 401 && !retried && !path.startsWith("/auth/")) {
-    if (await refreshOnce()) return request<T>(method, path, body, headers, true);
+    if (await refreshOnce()) return request<T>(method, path, body, opts, true);
   }
   if (!res.ok) {
     let code = "internal";
@@ -126,7 +135,7 @@ export const api = {
   logout: () => request<void>("POST", "/auth/logout"),
   /** URL để trình duyệt chuyển sang đăng nhập Google (`/auth/google/start`); `redirectPath` là nơi quay lại sau khi xong. */
   googleStartUrl: (redirectPath = "/") =>
-    `${API_URL}/v1/auth/google/start?redirectPath=${encodeURIComponent(redirectPath)}`,
+    `${API_URL}${apiPath("/auth/google/start")}?redirectPath=${encodeURIComponent(redirectPath)}`,
   /** `GET /me`: hồ sơ người đang đăng nhập. */
   me: () => request<MeDto>("GET", "/me"),
   /** `PATCH /me`: sửa hồ sơ (tên hiển thị, handle, bio...). */
@@ -139,7 +148,7 @@ export const api = {
       "POST",
       "/spaces",
       { name, templateKey: "team_office", visibility: "private" },
-      { "Idempotency-Key": crypto.randomUUID() },
+      { headers: { "Idempotency-Key": crypto.randomUUID() } },
     ),
   /** `GET /spaces/:spaceId`: thông tin một xóm. */
   space: (spaceId: string) => request<SpaceDto>("GET", `/spaces/${seg(spaceId)}`),

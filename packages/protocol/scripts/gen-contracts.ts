@@ -14,7 +14,7 @@ import { busEventDefs } from "#src/bus/index.ts";
 import { contractRegistry } from "#src/common.ts";
 import { busExamples, clientExamples, serverExamples } from "#src/examples.ts";
 import { messageDefs, PROTOCOL_VERSION } from "#src/realtime/index.ts";
-import { API_BASE, type Endpoint, endpoints, IDEMPOTENCY_HEADER } from "#src/rest/index.ts";
+import { type Endpoint, endpointPath, endpoints, IDEMPOTENCY_HEADER } from "#src/rest/index.ts";
 
 export const CONTRACTS_DIR = resolve(import.meta.dir, "../../../contracts");
 
@@ -143,12 +143,17 @@ function openApiOperation(e: Endpoint): Json {
       `Quyền tối thiểu: ${e.permission}.`,
       e.rateLimit ? `Rate limit: ${e.rateLimit}.` : "",
       e.notes ?? "",
+      e.deprecated ? `Sắp bỏ: dùng \`${e.replacedBy}\` thay thế.` : "",
     ]
       .filter(Boolean)
       .join("\n\n"),
     "x-xom-auth": e.auth,
     "x-xom-permission": e.permission,
   };
+  if (e.deprecated) {
+    op.deprecated = true;
+    op["x-xom-replaced-by"] = e.replacedBy;
+  }
   if (e.auth === "user") op.security = [{ bearer: [] }];
   else if (e.auth === "optional") op.security = [{ bearer: [] }, {}];
   else if (e.auth === "refresh") op.security = [{ refreshCookie: [] }];
@@ -163,7 +168,7 @@ function openApiOperation(e: Endpoint): Json {
 function buildOpenApi(schemas: Record<string, Json>): Json {
   const paths: Record<string, Json> = {};
   for (const e of endpoints) {
-    const p = (e.absolute ? e.path : API_BASE + e.path).replace(/:([A-Za-z]+)/g, "{$1}");
+    const p = endpointPath(e).replace(/:([A-Za-z]+)/g, "{$1}");
     paths[p] ??= {};
     (paths[p] as Json)[e.method.toLowerCase()] = openApiOperation(e);
   }
