@@ -31,6 +31,10 @@ import { defineEndpoint } from "./define.ts";
 
 // ---------- DTO ----------
 
+/**
+ * Tài khoản của chính người đăng nhập, gồm cả email và cờ onboarding.
+ * Trả về từ `GET /me`, `PATCH /me`, `PUT /me/look` và nằm trong {@link AuthResult}. Người khác chỉ thấy {@link Profile}.
+ */
 export const Me = named(
   "Me",
   z.object({
@@ -48,12 +52,20 @@ export const Me = named(
   }),
 );
 
+/**
+ * Kết quả đăng nhập hoặc làm mới phiên: AccessToken, hạn dùng và thông tin tài khoản.
+ * Trả về từ `/auth/email/verify` và `/auth/refresh` (spec/05 §3).
+ */
 export const AuthResult = named(
   "AuthResult",
   z.object({ accessToken: z.string(), accessTokenExpiresAt: IsoDateTime, user: Me }),
   "Kết quả đăng nhập/làm mới. RefreshToken đi trong cookie httpOnly `xom_rt`, không nằm trong body.",
 );
 
+/**
+ * Body của `POST /auth/email/start`: xin gửi link đăng nhập (magic link) qua email.
+ * `humanCheckToken` là token Turnstile; `redirectPath` là đường dẫn trong web để quay về sau khi đăng nhập.
+ */
 export const EmailStartRequest = named(
   "EmailStartRequest",
   z.object({
@@ -62,11 +74,16 @@ export const EmailStartRequest = named(
     redirectPath: z.string().startsWith("/").max(200).optional(),
   }),
 );
+/** Body của `POST /auth/email/verify`: token một lần lấy từ link trong email. */
 export const EmailVerifyRequest = named(
   "EmailVerifyRequest",
   z.object({ token: z.string().min(16).max(512) }),
 );
 
+/**
+ * Tập public key EdDSA mà `GET /.well-known/jwks.json` trả về.
+ * Service khác dùng để kiểm tra chữ ký AccessToken.
+ */
 export const Jwks = named(
   "Jwks",
   z.object({
@@ -84,7 +101,12 @@ export const Jwks = named(
   "Public key (EdDSA/Ed25519) để service khác kiểm tra AccessToken.",
 );
 
+/** Body của `POST /connection-tokens`: xin vào world của một xóm. */
 export const ConnectionTokenRequest = named("ConnectionTokenRequest", z.object({ spaceId: Id }));
+/**
+ * Token một lần để mở WebSocket tới world, kèm địa chỉ world.
+ * Trả về từ `POST /connection-tokens`; client mở WebSocket ngay sau đó.
+ */
 export const ConnectionTokenResponse = named(
   "ConnectionTokenResponse",
   z.object({
@@ -95,6 +117,10 @@ export const ConnectionTokenResponse = named(
   }),
 );
 
+/**
+ * Hồ sơ công khai của một user (trang cá nhân).
+ * Trả về từ `GET /users/:handle`; khác {@link Me} ở chỗ không có email và có số người theo dõi, `followedByMe`.
+ */
 export const Profile = named(
   "Profile",
   z.object({
@@ -110,6 +136,10 @@ export const Profile = named(
   }),
 );
 
+/**
+ * Body của `PATCH /me`: sửa từng phần handle, tên hiển thị, bio, ảnh đại diện.
+ * Trường nào không gửi thì giữ nguyên.
+ */
 export const UpdateMeRequest = named(
   "UpdateMeRequest",
   z
@@ -121,8 +151,10 @@ export const UpdateMeRequest = named(
     })
     .partial(),
 );
+/** Body của `PUT /me/look`: diện mạo mới của nhân vật (thay toàn bộ). */
 export const UpdateLookRequest = named("UpdateLookRequest", z.object({ look: Look }));
 
+/** Body của `POST /me/photo-uploads`: khai báo loại và dung lượng ảnh đại diện (tối đa 2 MB) trước khi tải lên. */
 export const PhotoUploadRequest = named(
   "PhotoUploadRequest",
   z.object({
@@ -133,6 +165,10 @@ export const PhotoUploadRequest = named(
       .max(2 * 1024 * 1024),
   }),
 );
+/**
+ * Vé tải file lên R2: URL ký sẵn, header phải gửi kèm khi PUT và hạn dùng.
+ * Dùng lại trong {@link PhotoUploadResponse} và `CreateFileResponse` (activity.ts).
+ */
 export const UploadTicket = named(
   "UploadTicket",
   z.object({
@@ -142,11 +178,16 @@ export const UploadTicket = named(
     expiresAt: IsoDateTime,
   }),
 );
+/** Phản hồi của `POST /me/photo-uploads`: {@link UploadTicket} cộng `photoKey` để gán vào hồ sơ sau khi PUT xong. */
 export const PhotoUploadResponse = named(
   "PhotoUploadResponse",
   z.object({ ...UploadTicket.shape, photoKey: PhotoKey }),
 );
 
+/**
+ * Một món wearable user đã sở hữu (bảng user_items).
+ * Trả về từ `GET /me/items`.
+ */
 export const UserItem = named(
   "UserItem",
   z.object({ userItemId: Id, itemKey: StaticKey, acquiredAt: IsoDateTime }),
@@ -157,8 +198,13 @@ export const UserItem = named(
 /** Bật/tắt theo kênh; khoá = NOTIFICATION_CHANNELS. */
 const ChannelPrefs = z.object({ in_app: z.boolean(), push: z.boolean(), email: z.boolean() });
 
+/** Hằng số: phiên bản hiện tại của schema {@link UserSettings}. */
 export const USER_SETTINGS_VERSION = 1;
 
+/**
+ * Cài đặt tài khoản lưu ở server (theme, ngôn ngữ, thông báo, riêng tư, tập trung, hiển thị).
+ * Trả về từ `GET/PATCH /me/settings`. Cài đặt riêng từng thiết bị không nằm ở đây mà ở {@link DeviceSettings}.
+ */
 export const UserSettings = named(
   "UserSettings",
   z.object({
@@ -190,6 +236,7 @@ export const UserSettings = named(
   "Cài đặt tài khoản (server, bảng user_settings). Server trả bản đầy đủ đã trộn mặc định.",
 );
 
+/** Body của `PATCH /me/settings`: các phần cài đặt cần đổi, mọi trường đều tuỳ chọn. */
 export const UpdateUserSettingsRequest = named(
   "UpdateUserSettingsRequest",
   z.object({
@@ -206,6 +253,10 @@ export const UpdateUserSettingsRequest = named(
   "PATCH từng phần (deep merge). Có `revision` thì server kiểm tra trùng khớp.",
 );
 
+/**
+ * Cài đặt của tôi trong một xóm: tắt thông báo, ghim.
+ * Lưu ở cột `space_members.settings`.
+ */
 export const MemberSettings = named(
   "MemberSettings",
   z.object({
@@ -221,6 +272,7 @@ export const MemberSettings = named(
   }),
   "Cài đặt của tôi trong một xóm (cột space_members.settings).",
 );
+/** Body sửa từng phần {@link MemberSettings}; `revision` để phát hiện ghi đè nhau (409 nếu lệch). */
 export const UpdateMemberSettingsRequest = named(
   "UpdateMemberSettingsRequest",
   z.object({
@@ -231,11 +283,13 @@ export const UpdateMemberSettingsRequest = named(
   }),
 );
 
+/** Hằng số: khoá localStorage chứa {@link DeviceSettings}. */
+export const DEVICE_SETTINGS_STORAGE_KEY = "xom:device-settings";
 /**
- * Cài đặt thiết bị: CHỈ lưu ở localStorage (khoá `DEVICE_SETTINGS_STORAGE_KEY`), không có API.
+ * Cài đặt riêng của thiết bị: camera, mic, loa, chất lượng video, âm lượng, mức zoom, trạng thái thanh bên.
+ * Chỉ lưu ở localStorage (khoá {@link DEVICE_SETTINGS_STORAGE_KEY}), không có API.
  * apps/web đọc bằng `DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse(...)`.
  */
-export const DEVICE_SETTINGS_STORAGE_KEY = "xom:device-settings";
 export const DeviceSettings = named(
   "DeviceSettings",
   z.object({
@@ -255,7 +309,9 @@ export const DeviceSettings = named(
   }),
   "Cài đặt thiết bị (chỉ localStorage, không gửi lên server).",
 );
+/** Kiểu của {@link DeviceSettings}. */
 export type DeviceSettings = z.infer<typeof DeviceSettings>;
+/** Hằng số: giá trị mặc định của {@link DeviceSettings} khi chưa lưu hoặc dữ liệu hỏng. */
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   version: 1,
   cameraDeviceId: null,
@@ -271,10 +327,12 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   panels: { sidebarOpen: true, sidebarTab: null },
 };
 
+/** Body của `POST /follows`: theo dõi một user hoặc một xóm (`targetKind` + `targetId`). */
 export const FollowRequest = named(
   "FollowRequest",
   z.object({ targetKind: z.enum(FOLLOW_TARGETS), targetId: Id }),
 );
+/** Query của `DELETE /follows`: cùng hình dạng với {@link FollowRequest}. */
 export const FollowTargetQuery = FollowRequest;
 
 // ---------- endpoint ----------
