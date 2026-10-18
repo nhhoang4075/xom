@@ -47,28 +47,20 @@ export default function SettingsPage() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  // Settings server state
-  const [serverSettings, setServerSettings] = useState<UserSettingsDto | null>(null);
+  // Settings state
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [settingsError, setSettingsError] = useState<string | null>(null);
 
   // Shared optimistic resource hook (§6.3)
-  const { value: settings, update: saveSettingChange } = useOptimisticResource<
-    UserSettingsDto | null,
-    UpdateUserSettingsDto
-  >({
-    value: serverSettings,
+  const {
+    value: settings,
+    update: saveSettingChange,
+    reset: resetSettings,
+  } = useOptimisticResource<UserSettingsDto | null, UpdateUserSettingsDto>({
+    value: null,
     apply: (base, patch) => (base ? deepMerge(base, patch as Record<string, unknown>) : base),
-    save: async (patch) => {
-      const updated = await api.updateSettings(patch);
-      setServerSettings(updated);
-      return updated;
-    },
-    reload: async () => {
-      const fresh = await api.settings();
-      setServerSettings(fresh);
-      return fresh;
-    },
+    save: (patch) => api.updateSettings(patch),
+    reload: () => api.settings(),
     onSaved: () => {
       toast("Đã lưu");
     },
@@ -97,14 +89,14 @@ export default function SettingsPage() {
     api
       .settings()
       .then((s) => {
-        setServerSettings(s);
+        resetSettings(s);
         setLoadingSettings(false);
       })
       .catch((err) => {
         setSettingsError(err instanceof Error ? err.message : "Không tải được cài đặt.");
         setLoadingSettings(false);
       });
-  }, []);
+  }, [resetSettings]);
 
   // Save profile info (PATCH /me)
   async function handleProfileSubmit(e: FormEvent) {

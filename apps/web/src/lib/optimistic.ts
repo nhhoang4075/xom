@@ -82,8 +82,8 @@ export class OptimisticQueue<T, P> {
     return computeOptimisticValue(this.serverValue, this.pending, this.options.apply);
   }
 
-  setServerValue(val: T): void {
-    if (this.serverValue === val) return;
+  /** Đặt lại giá trị server từ bên ngoài (ví dụ sau khi tải lần đầu). */
+  reset(val: T): void {
     this.serverValue = val;
     this.notify();
   }
@@ -165,6 +165,7 @@ export class OptimisticQueue<T, P> {
  * Hook quản lý trạng thái optimistic cho tài nguyên (spec/10-ui.md §6.3):
  * - Trả `value`: bản server + các patch đang chờ, áp theo thứ tự.
  * - Trả `update(patch)`: áp patch ngay và đưa vào hàng đợi lưu tuần tự.
+ * - Trả `reset(value)`: đặt lại bản server (ví dụ sau khi tải lần đầu).
  */
 export function useOptimisticResource<T, P>(options: OptimisticResourceOptions<T, P>) {
   const queueRef = useRef<OptimisticQueue<T, P> | null>(null);
@@ -177,12 +178,6 @@ export function useOptimisticResource<T, P>(options: OptimisticResourceOptions<T
     queue.updateOptions(options);
   }, [options, queue]);
 
-  useEffect(() => {
-    if (options.value !== undefined) {
-      queue.setServerValue(options.value);
-    }
-  }, [options.value, queue]);
-
   const value = useSyncExternalStore(
     useCallback((onStoreChange) => queue.subscribe(onStoreChange), [queue]),
     useCallback(() => queue.getValue(), [queue]),
@@ -190,6 +185,7 @@ export function useOptimisticResource<T, P>(options: OptimisticResourceOptions<T
   );
 
   const update = useCallback((patch: P) => queue.update(patch), [queue]);
+  const reset = useCallback((val: T) => queue.reset(val), [queue]);
 
-  return { value, update, queue };
+  return { value, update, reset, queue };
 }

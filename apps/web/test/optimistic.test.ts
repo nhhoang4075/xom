@@ -177,4 +177,29 @@ describe("OptimisticQueue", () => {
     // Bị rollback về bản server fresh từ reload
     expect(queue.getValue()).toEqual({ count: 1, rev: 2 });
   });
+
+  test("reset đặt lại giá trị ban đầu và save quản lý serverValue duy nhất", async () => {
+    type State = { text: string };
+    type Patch = Partial<State>;
+
+    const queue = new OptimisticQueue<State | null, Patch>({
+      value: null,
+      apply: (curr, patch) => (curr ? deepMerge(curr, patch) : curr),
+      save: async (patch) => ({ text: patch.text ?? "" }),
+    });
+
+    expect(queue.getValue()).toBeNull();
+
+    // Nạp dữ liệu lần đầu qua reset
+    queue.reset({ text: "initial" });
+    expect(queue.getValue()).toEqual({ text: "initial" });
+
+    // Lưu patch và xác nhận serverValue cập nhật tự động từ kết quả save
+    queue.update({ text: "updated" });
+    expect(queue.getValue()).toEqual({ text: "updated" });
+
+    await queue.flush();
+    expect(queue.getValue()).toEqual({ text: "updated" });
+    expect(queue.getServerValue()).toEqual({ text: "updated" });
+  });
 });

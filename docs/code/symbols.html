@@ -61,7 +61,7 @@
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1020 type, hằng số, hàm và class được export; 1010 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1020 type, hằng số, hàm và class được export; 1011 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
 <h2>@xom/protocol <small>386 symbol</small></h2>
@@ -6883,11 +6883,11 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <pre><code>class OptimisticQueue&lt;T, P&gt;</code></pre>
 <p>Lớp điều khiển hàng đợi lưu optimistic (logic thuần, có thể test độc lập với React).</p>
 </article>
-<article id="OptimisticQueue.setServerValue" class="sym" data-q="optimisticqueue.setservervalue  apps/web/src/lib/optimistic.ts">
-<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.setServerValue">OptimisticQueue.setServerValue</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:85" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:85</a></header>
-<pre><code>setServerValue(val: T): void</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<article id="OptimisticQueue.reset" class="sym" data-q="optimisticqueue.reset đặt lại giá trị server từ bên ngoài (ví dụ sau khi tải lần đầu). apps/web/src/lib/optimistic.ts">
+<header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.reset">OptimisticQueue.reset</a>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:86" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:86</a></header>
+<pre><code>reset(val: T): void</code></pre>
+<p>Đặt lại giá trị server từ bên ngoài (ví dụ sau khi tải lần đầu).</p>
 </article>
 <article id="OptimisticQueue.updateOptions" class="sym" data-q="optimisticqueue.updateoptions  apps/web/src/lib/optimistic.ts">
 <header><span class="k k-method">method</span><a class="name" href="#OptimisticQueue.updateOptions">OptimisticQueue.updateOptions</a>
@@ -6933,11 +6933,12 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 </article>
 <article id="useOptimisticResource" class="sym" data-q="useoptimisticresource hook quản lý trạng thái optimistic cho tài nguyên (spec/10-ui.md §6.3):
 - trả `value`: bản server + các patch đang chờ, áp theo thứ tự.
-- trả `update(patch)`: áp patch ngay và đưa vào hàng đợi lưu tuần tự. apps/web/src/lib/optimistic.ts">
+- trả `update(patch)`: áp patch ngay và đưa vào hàng đợi lưu tuần tự.
+- trả `reset(value)`: đặt lại bản server (ví dụ sau khi tải lần đầu). apps/web/src/lib/optimistic.ts">
 <header><span class="k k-function">function</span><a class="name" href="#useOptimisticResource">useOptimisticResource</a>
-<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:169" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:169</a></header>
+<a class="open" href="zed://file/Users/kieugiangbien/Downloads/Project/xom/apps/web/src/lib/optimistic.ts:170" title="Mở trong Zed">apps/web/src/lib/optimistic.ts:170</a></header>
 <pre><code>function useOptimisticResource&lt;T, P&gt;(options: OptimisticResourceOptions&lt;T, P&gt;)</code></pre>
-<p>Hook quản lý trạng thái optimistic cho tài nguyên (spec/10-ui.md §6.3):</p><ul><li>Trả <code>value</code>: bản server + các patch đang chờ, áp theo thứ tự.</li><li>Trả <code>update(patch)</code>: áp patch ngay và đưa vào hàng đợi lưu tuần tự.</li></ul>
+<p>Hook quản lý trạng thái optimistic cho tài nguyên (spec/10-ui.md §6.3):</p><ul><li>Trả <code>value</code>: bản server + các patch đang chờ, áp theo thứ tự.</li><li>Trả <code>update(patch)</code>: áp patch ngay và đưa vào hàng đợi lưu tuần tự.</li><li>Trả <code>reset(value)</code>: đặt lại bản server (ví dụ sau khi tải lần đầu).</li></ul>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/lib/paths.ts">
