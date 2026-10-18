@@ -1,0 +1,78 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/components/auth";
+import { ApiError, api } from "@/lib/api";
+
+/**
+ * Magic link landing page. It must NOT submit the token by itself: corporate mail scanners open links before the
+ * person does and would burn the one-time token. The token is only sent when the person clicks the button.
+ */
+export default function VerifyPage() {
+  const router = useRouter();
+  const { setMe, logout, toast } = useAuth();
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setToken(new URLSearchParams(window.location.search).get("token"));
+  }, []);
+
+  async function confirm() {
+    if (!token) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const out = await api.verifyEmail(token);
+      setMe(out.user);
+      // Defence against login CSRF: show whose account we just entered, with a way out.
+      toast(
+        <>
+          Đã đăng nhập: {out.user.email} · Không phải bạn?{" "}
+          <button type="button" onClick={() => void logout()}>
+            Đăng xuất
+          </button>
+        </>,
+      );
+      router.replace("/");
+    } catch (e) {
+      setError(
+        e instanceof ApiError && e.status === 410
+          ? "Link đăng nhập đã hết hạn hoặc đã được dùng. Hãy xin link mới."
+          : "Không đăng nhập được. Hãy thử lại.",
+      );
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="center">
+      <div className="card narrow stack">
+        <h1>Đăng nhập vào Xóm</h1>
+        {token === null ? (
+          <>
+            <p className="error">Link không hợp lệ.</p>
+            <a className="btn" href="/login">
+              Xin link mới
+            </a>
+          </>
+        ) : (
+          <>
+            <p className="muted">Bấm nút bên dưới để hoàn tất đăng nhập.</p>
+            <button type="button" className="btn primary" disabled={!token || busy} onClick={confirm}>
+              Đăng nhập vào Xóm
+            </button>
+            {error ? (
+              <>
+                <p className="error">{error}</p>
+                <a href="/login">Xin link mới</a>
+              </>
+            ) : null}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
