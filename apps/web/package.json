@@ -1,0 +1,29 @@
+{
+  "name": "@xom/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Next.js web app (Đợt 1: login, spaces, dot map, chat, zone lock/knock).",
+  "scripts": {
+    "dev": "bunx next dev --port ${WEB_PORT:-3000}",
+    "build": "bunx next build",
+    "start": "bunx next start --port ${WEB_PORT:-3000}",
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xom/core": "workspace:*",
+    "@xom/protocol": "workspace:*",
+    "@xom/ui": "workspace:*",
+    "next": "16.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}
