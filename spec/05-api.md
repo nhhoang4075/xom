@@ -112,7 +112,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
 |---|---|---|---|---|---|---|
 | POST | `/auth/email/start` | công khai | ai cũng gọi được | `EmailStartRequest` | — | Gửi link đăng nhập (magic link) qua email. 202; 5/giờ/email, 20/giờ/IP (đề xuất); Kiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản. |
-| POST | `/auth/email/verify` | công khai | ai cũng gọi được | `EmailVerifyRequest` | `AuthResult` | Đổi token trong link email lấy AccessToken. 10/phút/IP; Token dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken. |
+| POST | `/auth/email/verify` | công khai | ai cũng gọi được | `EmailVerifyRequest` | `EmailLoginResult` | Đổi token trong link email lấy AccessToken; trả kèm `redirectPath` (trang cần quay về, đã lọc). 10/phút/IP; Token dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken. |
 | GET | `/auth/google/start` | công khai | ai cũng gọi được | query | — | Chuyển hướng sang Google OAuth. 302 |
 | GET | `/auth/google/callback` | công khai | Google | query | — | Google gọi lại; đặt cookie rồi chuyển về web. 302 |
 | POST | `/auth/refresh` | cookie | có RefreshToken hợp lệ | — | `AuthResult` | Cấp AccessToken mới từ cookie RefreshToken (xoay vòng). 30/phút/IP; RefreshToken xoay vòng mỗi lần; dùng lại token cũ thì thu hồi cả chuỗi. |

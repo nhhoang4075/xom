@@ -224,6 +224,23 @@ describe("api over HTTP", () => {
     expect(sc).toContain("SameSite=Lax");
   });
 
+  test("magic link login returns the page to go back to, filtered against open redirect", async () => {
+    const http = client();
+    for (const [redirectPath, expected] of [
+      ["/invite/abc123", "/invite/abc123"],
+      ["//evil.test", null],
+    ] as const) {
+      await http("/auth/email/start", {
+        method: "POST",
+        json: { email: "back@ex.vn", humanCheckToken: "x", redirectPath },
+      });
+      const token = new URL(mailer.sent.at(-1)!.url).searchParams.get("token")!;
+      const res = await http("/auth/email/verify", { method: "POST", json: { token } });
+      expect(res.status).toBe(200);
+      expect(res.body.redirectPath).toBe(expected);
+    }
+  });
+
   test("writes must come from WEB_ORIGIN (or carry a Bearer token) and be JSON", async () => {
     const { http, auth } = await login("csrf@ex.vn");
     const create = { name: "Xóm lạ", templateKey: "team_office" };

@@ -5,6 +5,7 @@
 import type {
   AuthResult,
   ConnectionTokenResponse,
+  EmailLoginResult,
   Invite,
   InvitePreview,
   Me,
@@ -25,6 +26,8 @@ export type InviteDto = Out<typeof Invite>;
 export type InvitePreviewDto = Out<typeof InvitePreview>;
 /** Kiểu dữ liệu kết quả đăng nhập (access token và người dùng) mà API trả về. */
 export type AuthResultDto = Out<typeof AuthResult>;
+/** Kết quả đăng nhập bằng magic link: như `AuthResultDto`, thêm `redirectPath` (trang cần quay về, hoặc null). */
+export type EmailLoginResultDto = Out<typeof EmailLoginResult>;
 /** Kiểu dữ liệu trả về khi xin connection token: `connectionToken` dùng một lần và `worldUrl` để mở WebSocket. */
 export type ConnectionTokenDto = Out<typeof ConnectionTokenResponse>;
 
@@ -100,7 +103,7 @@ export const api = {
       ...(redirectPath ? { redirectPath } : {}),
     }),
   /** `POST /auth/email/verify`: đổi token trong magic link lấy phiên đăng nhập. */
-  verifyEmail: (token: string) => request<AuthResultDto>("POST", "/auth/email/verify", { token }),
+  verifyEmail: (token: string) => request<EmailLoginResultDto>("POST", "/auth/email/verify", { token }),
   /** `POST /auth/logout`: đăng xuất. */
   logout: () => request<void>("POST", "/auth/logout"),
   /** URL để trình duyệt chuyển sang đăng nhập Google (`/auth/google/start`); `redirectPath` là nơi quay lại sau khi xong. */

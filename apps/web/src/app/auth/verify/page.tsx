@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "#src/components/auth.tsx";
 import { ApiError, api } from "#src/lib/api.ts";
+import { safeNext } from "#src/lib/paths.ts";
 
 /**
  * Trang đích của magic link `/auth/verify?token=…` (S2, spec/11).
@@ -36,7 +37,8 @@ export default function VerifyPage() {
           </button>
         </>,
       );
-      router.replace("/");
+      // api đã lọc redirectPath; lọc lại ở đây cho chắc vì đây là chỗ thực sự chuyển trang
+      router.replace(safeNext(out.redirectPath));
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 410

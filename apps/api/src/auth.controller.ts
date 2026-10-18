@@ -43,7 +43,10 @@ export class AuthController {
     const { token } = contract("verifyEmailLogin").body<{ token: string }>(req.body);
     const out = await consumeMagicLink(this.deps, { token, userAgent: req.headers["user-agent"] });
     this.session.setSessionCookie(res, out.session.token, out.session.expiresAt);
-    return contract("verifyEmailLogin").response<AuthResult>(out.auth);
+    return contract("verifyEmailLogin").response<AuthResult & { redirectPath: string | null }>({
+      ...out.auth,
+      redirectPath: out.redirectPath,
+    });
   }
 
   /** `GET /auth/google/start`: bắt đầu đăng nhập Google. Lưu `nonce` vào cookie {@link OAUTH_COOKIE} rồi chuyển hướng 302 sang Google. */
