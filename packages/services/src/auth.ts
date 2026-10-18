@@ -17,10 +17,31 @@ export interface LoginOutcome {
   redirectPath: string | null;
 }
 
-/** Keep only a safe relative path (open-redirect guard). */
-export function safeRedirectPath(p: string | null | undefined): string | null {
-  if (!p || !p.startsWith("/") || p.startsWith("//") || p.includes("\\") || p.length > 200) return null;
-  return p;
+// biome-ignore lint/suspicious/noControlCharactersInRegex: rejecting control characters is the point
+const UNSAFE_CHARS = /[\x00-\x1f\x7f\s]/;
+
+/**
+ * Open-redirect guard. Resolves `p` against the web origin the way a browser would and accepts it only if it
+ * stays on that origin; returns just `pathname + search + hash`.
+ */
+export function safeRedirectPath(p: string | null | undefined, webOrigin: string): string | null {
+  if (!p || p.length > 200 || UNSAFE_CHARS.test(p)) return null;
+  let url: URL;
+  try {
+    url = new URL(p, webOrigin);
+  } catch {
+    return null;
+  }
+  if (url.origin !== new URL(webOrigin).origin) return null;
+  const out = url.pathname + url.search + url.hash;
+  // percent-encoded control chars / whitespace (e.g. "/%09/evil.com") and protocol-relative leftovers
+  try {
+    if (UNSAFE_CHARS.test(decodeURIComponent(out))) return null;
+  } catch {
+    return null;
+  }
+  if (!out.startsWith("/") || out.startsWith("//")) return null;
+  return out;
 }
 
 function handleBase(email: string, name: string | null): string {
@@ -118,7 +139,7 @@ export async function startGoogleLogin(
 ): Promise<{ url: string; nonce: string }> {
   const nonce = deps.ids.token(16);
   const state = await deps.signer.sign(
-    { k: "oauth", n: nonce, r: safeRedirectPath(input.redirectPath) },
+    { k: "oauth", n: nonce, r: safeRedirectPath(input.redirectPath, deps.config.webOrigin) },
     600,
   );
   return { url: deps.identity.authUrl(state), nonce };
@@ -144,7 +165,12 @@ export async function finishGoogleLogin(
     email: profile.email,
     name: profile.name,
   });
-  return finishLogin(deps, user, input.userAgent, typeof st.r === "string" ? safeRedirectPath(st.r) : null);
+  return finishLogin(
+    deps,
+    user,
+    input.userAgent,
+    typeof st.r === "string" ? safeRedirectPath(st.r, deps.config.webOrigin) : null,
+  );
 }
 
 // ---------- magic link ----------
@@ -158,7 +184,7 @@ export async function requestMagicLink(
   const now = deps.clock.now();
   const token = deps.ids.token(32);
   const expiresAt = addSeconds(now, deps.config.magicLinkTtlSeconds);
-  const redirectPath = safeRedirectPath(input.redirectPath);
+  const redirectPath = safeRedirectPath(input.redirectPath, deps.config.webOrigin);
   await deps.db.insert(loginTokens).values({
     id: deps.ids.uuid(),
     email,
