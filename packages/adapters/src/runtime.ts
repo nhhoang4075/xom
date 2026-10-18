@@ -100,13 +100,12 @@ export interface Adapters {
 
 /**
  * Dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động.
- * Kiểm `SESSION_SECRET` (dùng ký token) và `CONNECTION_TOKEN_SECRET`.
+ * Kiểm `SESSION_SECRET` (dùng ký token). Connection token không cần khoá: đó là chuỗi ngẫu nhiên, DB chỉ lưu hash.
  */
 export function createAdapters(env: Env): Adapters {
   const clock = systemClock;
   const env_ = appEnv(env);
   const sessionSecret = requireSecret(env, "SESSION_SECRET");
-  requireSecret(env, "CONNECTION_TOKEN_SECRET");
   return {
     appEnv: env_,
     clock,
