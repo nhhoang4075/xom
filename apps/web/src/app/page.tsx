@@ -51,9 +51,17 @@ export default function HomePage() {
     <main className="page stack">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h1 style={{ margin: 0 }}>Xóm của {me.displayName}</h1>
-        <button type="button" className="btn" onClick={() => void logout()}>
-          Đăng xuất
-        </button>
+        <div className="row">
+          <Link href={`/u/${me.handle}`} className="btn">
+            Hồ sơ
+          </Link>
+          <Link href="/settings" className="btn">
+            Cài đặt
+          </Link>
+          <button type="button" className="btn" onClick={() => void logout()}>
+            Đăng xuất
+          </button>
+        </div>
       </div>
       <p className="muted">{me.email}</p>
       {error ? <p className="error">{error}</p> : null}

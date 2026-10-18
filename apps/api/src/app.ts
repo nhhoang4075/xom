@@ -12,11 +12,12 @@ import { ErrorFilter, Session, writeGuard } from "./http.ts";
 import { MeController } from "./me.controller.ts";
 import { SpacesController } from "./spaces.controller.ts";
 import { CONFIG, DEPS } from "./tokens.ts";
+import { UsersController } from "./users.controller.ts";
 
 /** Dựng `AppModule` của NestJS: nối cấu hình và `Deps` qua token DI ({@link CONFIG}, {@link DEPS}); controller chỉ gọi use case trong `@xom/services` (spec/03 §4). */
 export function appModule(config: ApiConfig, deps: Deps) {
   @Module({
-    controllers: [AuthController, MeController, SpacesController],
+    controllers: [AuthController, MeController, SpacesController, UsersController],
     providers: [{ provide: CONFIG, useValue: config }, { provide: DEPS, useValue: deps }, Session],
   })
   class AppModule {}

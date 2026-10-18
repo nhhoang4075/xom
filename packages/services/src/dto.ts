@@ -28,3 +28,9 @@ export type CreateInviteRequest = z.infer<typeof P.CreateInviteRequest>;
  * Kiểu của `P.ConnectionTokenResponse`: ConnectionToken dùng một lần, URL của world và thời điểm hết hạn.
  */
 export type ConnectionTokenResponse = z.infer<typeof P.ConnectionTokenResponse>;
+/** Kiểu của `P.Profile`: hồ sơ công khai của một user (trang cá nhân). */
+export type Profile = z.infer<typeof P.Profile>;
+/** Kiểu của `P.UserSettings`: cài đặt tài khoản (server, bảng user_settings). */
+export type UserSettings = z.infer<typeof P.UserSettings>;
+/** Kiểu của `P.UpdateUserSettingsRequest`: PATCH từng phần cài đặt tài khoản. */
+export type UpdateUserSettingsRequest = z.infer<typeof P.UpdateUserSettingsRequest>;

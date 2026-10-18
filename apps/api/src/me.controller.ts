@@ -3,11 +3,15 @@ import {
   type ConnectionTokenResponse,
   type Deps,
   getMe,
+  getUserSettings,
   issueConnectionToken,
   listMySpaces,
   type Me,
   type UpdateMeRequest,
+  type UpdateUserSettingsRequest,
+  type UserSettings,
   updateMe,
+  updateUserSettings,
 } from "@xom/services";
 import type { Request } from "express";
 import { contract } from "./contract.ts";
@@ -34,6 +38,23 @@ export class MeController {
     const userId = await this.session.require(req);
     const body = contract("updateMe").body<UpdateMeRequest>(req.body);
     return contract("updateMe").response<Me>(await updateMe(this.deps, userId, body));
+  }
+
+  /** `GET /me/settings`: cài đặt tài khoản (đã trộn mặc định). */
+  @Get("me/settings")
+  async getSettings(@Req() req: Request) {
+    const userId = await this.session.require(req);
+    return contract("getMySettings").response<UserSettings>(await getUserSettings(this.deps, userId));
+  }
+
+  /** `PATCH /me/settings`: sửa một phần cài đặt tài khoản (deep merge). */
+  @Patch("me/settings")
+  async updateSettings(@Req() req: Request) {
+    const userId = await this.session.require(req);
+    const body = contract("updateMySettings").body<UpdateUserSettingsRequest>(req.body);
+    return contract("updateMySettings").response<UserSettings>(
+      await updateUserSettings(this.deps, userId, body),
+    );
   }
 
   /** `GET /me/spaces`: các xóm mà tôi là thành viên. */

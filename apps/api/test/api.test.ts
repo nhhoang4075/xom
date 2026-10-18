@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { ConsoleMailer, FakeClock, FakeIdentityProvider, HmacTokenSigner, systemIds } from "@xom/adapters";
-import { createDb, runMigrations } from "@xom/db";
+import { createDb, runMigrations, schema } from "@xom/db";
 import { DEFAULT_CONFIG, type Deps, verifyConnectionToken } from "@xom/services";
 import { SQL } from "bun";
 import { createApp } from "#src/app.ts";
@@ -306,6 +306,141 @@ describe("api over HTTP", () => {
     });
     expect(bad.status).toBe(400);
     expect((await bad.json()).error).toBeDefined();
+  });
+
+  test("profile: public view, follower counts, followedByMe, 404 for deleted/unknown", async () => {
+    const userA = await login("user_a@ex.vn");
+    await userA.http("/me", {
+      method: "PATCH",
+      json: { displayName: "User Alpha", handle: "user_alpha", bio: "Xin chào" },
+    });
+
+    const userB = await login("user_b@ex.vn");
+    await userB.http("/me", {
+      method: "PATCH",
+      json: { displayName: "User Beta", handle: "user_beta" },
+    });
+
+    // 404 for unknown handle
+    const notFoundRes = await client()("/users/non_existent_handle");
+    expect(notFoundRes.status).toBe(404);
+    expect(notFoundRes.body.error.code).toBe("not_found");
+
+    // Unauthenticated view of User Alpha
+    const publicProfile = await client()("/users/user_alpha");
+    expect(publicProfile.status).toBe(200);
+    expect(publicProfile.body).toMatchObject({
+      handle: "user_alpha",
+      displayName: "User Alpha",
+      bio: "Xin chào",
+      followerCount: 0,
+      followingCount: 0,
+      followedByMe: null,
+      userLevel: 1,
+    });
+    expect(publicProfile.body.email).toBeUndefined();
+
+    // Authenticated view of User Alpha from User Beta (not following yet)
+    const authProfile = await userB.http("/users/user_alpha");
+    expect(authProfile.status).toBe(200);
+    expect(authProfile.body.followedByMe).toBe(false);
+
+    // User Beta follows User Alpha
+    await deps.db.insert(schema.follows).values({
+      followerId: userB.auth.user.userId,
+      targetKind: "user",
+      targetUserId: userA.auth.user.userId,
+    });
+
+    // Now User Alpha has 1 follower, followedByMe is true for User Beta
+    const afterFollow = await userB.http("/users/user_alpha");
+    expect(afterFollow.status).toBe(200);
+    expect(afterFollow.body.followerCount).toBe(1);
+    expect(afterFollow.body.followedByMe).toBe(true);
+
+    // User Beta profile has followingCount = 1
+    const betaProfile = await client()("/users/user_beta");
+    expect(betaProfile.body.followingCount).toBe(1);
+  });
+
+  test("settings: get defaults, patch deep merge, optimistic lock conflict 409", async () => {
+    const user = await login("settings_user@ex.vn");
+
+    // GET /me/settings returns defaults
+    const s1 = await user.http("/me/settings");
+    expect(s1.status).toBe(200);
+    expect(s1.body).toMatchObject({
+      version: 1,
+      revision: 0,
+      theme: "system",
+      locale: "vi",
+      timeZone: "Asia/Ho_Chi_Minh",
+      privacy: {
+        dmFrom: "shared_spaces",
+        presenceVisibleTo: "shared_spaces",
+        showFocusing: true,
+      },
+      focus: {
+        defaultRhythm: "free",
+        checkViaPush: true,
+        unmuteOnBreak: false,
+      },
+      display: {
+        showChatBubbles: true,
+        showNamesAtMidZoom: true,
+      },
+      reducedMotion: "system",
+    });
+    expect(s1.body.notifications.meetup_starting).toEqual({
+      in_app: true,
+      push: true,
+      email: false,
+    });
+
+    // PATCH /me/settings with partial privacy (deep merge)
+    const patch1 = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { privacy: { dmFrom: "everyone" } },
+    });
+    expect(patch1.status).toBe(200);
+    expect(patch1.body.revision).toBe(1);
+    expect(patch1.body.privacy).toEqual({
+      dmFrom: "everyone",
+      presenceVisibleTo: "shared_spaces",
+      showFocusing: true,
+    });
+
+    // PATCH /me/settings updating another field with revision matching
+    const patch2 = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { revision: 1, privacy: { showFocusing: false }, theme: "dark" },
+    });
+    expect(patch2.status).toBe(200);
+    expect(patch2.body.revision).toBe(2);
+    expect(patch2.body.theme).toBe("dark");
+    expect(patch2.body.privacy).toEqual({
+      dmFrom: "everyone",
+      presenceVisibleTo: "shared_spaces",
+      showFocusing: false,
+    });
+
+    // Subsequent GET returns latest settings
+    const s2 = await user.http("/me/settings");
+    expect(s2.status).toBe(200);
+    expect(s2.body.revision).toBe(2);
+    expect(s2.body.theme).toBe("dark");
+    expect(s2.body.privacy.dmFrom).toBe("everyone");
+    expect(s2.body.privacy.showFocusing).toBe(false);
+
+    // Conflict when sending outdated revision
+    const conflictRes = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { revision: 1, theme: "light" },
+    });
+    expect(conflictRes.status).toBe(409);
+    expect(conflictRes.body.error.code).toBe("conflict");
+    expect(conflictRes.body.error.details).toBeDefined();
+    expect(conflictRes.body.error.details.revision).toBe(2);
   });
 });
 
