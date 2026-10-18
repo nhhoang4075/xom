@@ -1,0 +1,1659 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm v2 · Gamification</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f2ea; --bg2:#efe7da; --card:#fffdf9; --ink:#2a2420; --ink2:#5d544c; --ink3:#8b8178;
+  --line:#e2d8c9; --line2:#d3c6b3;
+  --clay:#c8553d; --clay-soft:#f6ded6; --leaf:#4f8a5b; --leaf-soft:#dcebdc; --sky:#3d7fb8; --sky-soft:#dae8f4;
+  --sun:#e0a526; --sun-soft:#f8ebc8; --plum:#8a5aa8; --plum-soft:#ece0f3;
+  --floor:#ead9bf; --floor2:#e2cead; --wall:#b98f6a; --wall2:#8f6a4c;
+  --shadow:0 1px 2px rgba(60,40,20,.06),0 6px 20px rgba(60,40,20,.06);
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1815; --bg2:#23201c; --card:#28241f; --ink:#f1e9de; --ink2:#c8bcae; --ink3:#958a7e;
+    --line:#3a342d; --line2:#4a433a;
+    --clay:#e3735a; --clay-soft:#4a2b23; --leaf:#78b884; --leaf-soft:#25392a; --sky:#6ea8dc; --sky-soft:#1f3245;
+    --sun:#f0bd4f; --sun-soft:#43361a; --plum:#b98bd6; --plum-soft:#382a42;
+    --floor:#4a3e30; --floor2:#423729; --wall:#6e5640; --wall2:#57432f;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1815; --bg2:#23201c; --card:#28241f; --ink:#f1e9de; --ink2:#c8bcae; --ink3:#958a7e;
+  --line:#3a342d; --line2:#4a433a;
+  --clay:#e3735a; --clay-soft:#4a2b23; --leaf:#78b884; --leaf-soft:#25392a; --sky:#6ea8dc; --sky-soft:#1f3245;
+  --sun:#f0bd4f; --sun-soft:#43361a; --plum:#b98bd6; --plum-soft:#382a42;
+  --floor:#4a3e30; --floor2:#423729; --wall:#6e5640; --wall2:#57432f;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Be Vietnam Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--clay)}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em}
+code{background:var(--bg2);padding:.1em .4em;border-radius:6px}
+
+/* ---------- top bar ---------- */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1480px;margin:0 auto;display:flex;align-items:center;gap:18px;padding:10px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;white-space:nowrap}
+.brand small{font-weight:500;font-size:12px;color:var(--ink3);border:1px solid var(--line2);padding:1px 8px;border-radius:99px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-size:14px;font-weight:600;color:var(--ink2);white-space:nowrap;display:flex;gap:7px;align-items:center}
+.tabs button .n{font:600 11px "JetBrains Mono";color:var(--ink3)}
+.tabs button:hover{background:var(--bg2)}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.tabs button[aria-selected="true"] .n{color:var(--bg);opacity:.6}
+.theme{all:unset;cursor:pointer;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;border:1px solid var(--line2);flex:none}
+.theme:hover{background:var(--bg2)}
+.btn-stack{flex:none;text-decoration:none;font-size:13px;font-weight:700;color:var(--ink);padding:8px 12px;border-radius:10px;border:1px solid var(--line2);white-space:nowrap}
+.btn-stack:hover{background:var(--bg2)}
+@media (max-width:620px){.btn-stack{display:none}}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1480px;margin:0 auto;display:grid;grid-template-columns:240px minmax(0,1fr) 220px;gap:40px;padding:28px 20px 80px}
+.side{position:sticky;top:84px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:14px;scrollbar-width:thin}
+.side h4{margin:0 0 10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.lnav .grp{margin-bottom:6px}
+.lnav .tb{all:unset;cursor:pointer;display:flex;gap:8px;align-items:center;width:100%;padding:7px 10px;border-radius:9px;font-weight:600;color:var(--ink2)}
+.lnav .tb:hover{background:var(--bg2)}
+.lnav .tb .dot{width:8px;height:8px;border-radius:3px;background:var(--line2);flex:none}
+.lnav .grp.on .tb{color:var(--ink);background:var(--card);box-shadow:var(--shadow)}
+.lnav .grp.on .tb .dot{background:var(--clay)}
+.lnav ul{list-style:none;margin:4px 0 8px 14px;padding:0 0 0 12px;border-left:1px solid var(--line);display:none}
+.lnav .grp.on ul{display:block}
+.lnav li a{display:block;padding:4px 8px;color:var(--ink3);text-decoration:none;border-radius:6px;line-height:1.4}
+.lnav li a:hover{color:var(--ink)}
+.lnav li a.cur{color:var(--clay);font-weight:600}
+.rnav ol{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.rnav li a{display:block;padding:5px 12px;margin-left:-2px;border-left:2px solid transparent;color:var(--ink3);text-decoration:none;line-height:1.4}
+.rnav li a:hover{color:var(--ink)}
+.rnav li a.cur{color:var(--ink);border-left-color:var(--clay);font-weight:600}
+.rnav .prog{margin-top:18px;height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.rnav .prog i{display:block;height:100%;width:0;background:var(--clay);transition:width .15s}
+.rnav .meta{margin-top:18px;padding:12px;border:1px dashed var(--line2);border-radius:12px;font-size:12.5px;color:var(--ink3);line-height:1.5}
+main{min-width:0}
+.tab{display:none}
+.tab.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (max-width:1180px){.wrap{grid-template-columns:220px minmax(0,1fr)}.rnav{display:none}}
+@media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);padding:20px 16px 60px;gap:0}.lnav{display:none}.brand small{display:none}.top-in{padding:10px 16px;gap:10px}}
+
+/* ---------- typography & blocks ---------- */
+.eyebrow{font:600 12px "JetBrains Mono";letter-spacing:.08em;color:var(--clay);text-transform:uppercase}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.12;margin:6px 0 14px;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.25;margin:56px 0 8px;letter-spacing:-.01em}
+h2:first-of-type{margin-top:36px}
+h3{font-size:18px;margin:26px 0 8px}
+.lead{font-size:18px;color:var(--ink2);max-width:72ch}
+.sub{color:var(--ink2);max-width:75ch;margin-top:0}
+p{max-width:78ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1000px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--bg2);color:var(--ink2);white-space:nowrap}
+.p-clay{background:var(--clay-soft);color:var(--clay)} .p-leaf{background:var(--leaf-soft);color:var(--leaf)}
+.p-sky{background:var(--sky-soft);color:var(--sky)} .p-sun{background:var(--sun-soft);color:color-mix(in srgb,var(--sun) 70%,var(--ink))}
+.p-plum{background:var(--plum-soft);color:var(--plum)}
+.note{border-left:4px solid var(--sun);background:var(--sun-soft);padding:14px 18px;border-radius:0 12px 12px 0;margin:18px 0;max-width:none}
+.note.clay{border-color:var(--clay);background:var(--clay-soft)}
+.note.leaf{border-color:var(--leaf);background:var(--leaf-soft)}
+.note.sky{border-color:var(--sky);background:var(--sky-soft)}
+.note b:first-child{display:block;margin-bottom:2px}
+.fig{margin:18px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);overflow:hidden}
+.fig svg{display:block;width:100%;height:auto}
+.fig figcaption{font-size:13px;color:var(--ink3);margin-top:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.tblw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow);margin:16px 0}
+.tbl th,.tbl td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);background:var(--bg2);font-weight:600;white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.c{text-align:center}
+.tbl .hl{background:color-mix(in srgb,var(--leaf-soft) 55%,transparent)}
+ul.clean{padding-left:18px;margin:8px 0} ul.clean li{margin:4px 0}
+.stat{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.stat small{font-size:13px;font-weight:500;color:var(--ink3);display:block;margin-top:4px;letter-spacing:0}
+.dots{display:inline-flex;gap:3px;vertical-align:middle}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line2)}
+.dots i.f{background:var(--leaf)}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.ic svg{width:26px;height:26px}
+.row{display:flex;gap:14px;align-items:flex-start}
+.next{display:flex;justify-content:space-between;gap:12px;margin-top:56px;padding-top:20px;border-top:1px solid var(--line)}
+.next button{all:unset;cursor:pointer;padding:12px 16px;border:1px solid var(--line2);border-radius:12px;font-size:14px;max-width:48%}
+.next button:hover{background:var(--card)}
+.next button span{display:block;font-size:12px;color:var(--ink3)}
+.next .nx{text-align:right;margin-left:auto}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:center}
+@media (max-width:1000px){.hero{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+
+/* inspiration cards */
+.insp{display:flex;flex-direction:column;gap:10px}
+.insp .hd{display:flex;gap:12px;align-items:center}
+.insp h3{margin:0;font-size:17px}
+.insp .src{font-size:12px;color:var(--ink3)}
+.insp .what{font-size:14px;color:var(--ink2);margin:0}
+.insp .to{font-size:14px;background:var(--bg2);border-radius:10px;padding:10px 12px;margin:0}
+.insp .to b{color:var(--clay)}
+.insp .ft{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+
+/* shop demo */
+.demo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media (max-width:1000px){.demo{grid-template-columns:1fr}}
+.wallet{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.coin{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:22px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btn{all:unset;cursor:pointer;font-size:13px;font-weight:600;padding:7px 11px;border-radius:9px;background:var(--bg2);color:var(--ink);border:1px solid var(--line)}
+.btn:hover{border-color:var(--ink3)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.shop{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.item .em{width:38px;height:38px;border-radius:10px;background:var(--bg2);display:grid;place-items:center;flex:none}
+.item .em svg{width:24px;height:24px}
+.item .tx{flex:1;min-width:0;font-size:13.5px;line-height:1.4}
+.item .tx b{display:block;font-size:14px}
+.item .tx span{color:var(--ink3)}
+.item button{all:unset;cursor:pointer;font:700 13px "Be Vietnam Pro";padding:6px 10px;border-radius:9px;background:var(--sun-soft);color:var(--ink);white-space:nowrap}
+.item button:disabled{opacity:.45;cursor:not-allowed}
+.item.own{background:var(--leaf-soft);border-color:transparent}
+.item.own button{background:transparent;color:var(--leaf)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;transition:.25s;pointer-events:none;z-index:40}
+.toast.on{opacity:1;transform:translateX(-50%)}
+#room .itm{opacity:0;transform-box:fill-box;transform-origin:center bottom;transform:scale(.6);transition:opacity .35s,transform .45s cubic-bezier(.3,1.6,.5,1)}
+#room .itm.on{opacity:1;transform:none}
+#room #lock{transition:opacity .4s}
+#room #ext{opacity:.0;transition:opacity .6s}
+#room.expanded #ext{opacity:1}
+#room.expanded #lock{opacity:0}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.bob{animation:bob 2.4s ease-in-out infinite}
+@keyframes floatc{0%{opacity:0;transform:translateY(6px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+.fc{animation:floatc 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.bob,.fc{animation:none}#room .itm{transition:none}}
+
+/* timeline / phases */
+.phase{display:grid;grid-template-columns:90px 1fr;gap:14px;padding:14px 0;border-bottom:1px dashed var(--line)}
+.phase:last-child{border-bottom:0}
+.phase .w{font:600 13px "JetBrains Mono";color:var(--clay)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.kv dt{color:var(--ink3)} .kv dd{margin:0}
+pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto;font:13px/1.6 "JetBrains Mono",monospace;margin:14px 0}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.cmp:last-child{border:0}
+.cmp .old{color:var(--ink3);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--clay) 60%,transparent)}
+.cmp .ar{text-align:center;color:var(--clay);font-weight:800}
+.cmp .new b{color:var(--ink)}
+@media (max-width:620px){.cmp{grid-template-columns:1fr}.cmp .ar{display:none}}
+code{overflow-wrap:anywhere}
+
+/* glossary + tooltips */
+.term{border-bottom:1.5px dotted color-mix(in srgb,var(--clay) 75%,transparent);cursor:help}
+.term:hover{background:var(--clay-soft);border-radius:3px}
+#tip{position:fixed;z-index:50;max-width:330px;background:var(--ink);color:var(--bg);padding:10px 13px;border-radius:11px;font-size:13.5px;line-height:1.5;box-shadow:0 8px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .12s;left:0;top:0}
+#tip.on{opacity:1;pointer-events:auto}
+#tip b{display:block;font-size:13px;margin-bottom:2px}
+#tip a{display:inline-block;margin-top:6px;color:var(--sun);font-weight:600;font-size:12.5px}
+.gl-tools{position:sticky;top:57px;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 0;padding:10px 0;background:var(--bg)}
+.gl-tools input{flex:1;min-width:200px;font:inherit;font-size:15px;padding:10px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--card);color:var(--ink)}
+.gl-tools input:focus{outline:2px solid var(--clay);outline-offset:1px}
+.gl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.gl-grid{grid-template-columns:minmax(0,1fr)}}
+.gl{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;scroll-margin-top:140px}
+.gl h3{margin:0;font-size:16px}
+.gl p{margin:6px 0 0;font-size:14px;color:var(--ink2)}
+.gl .x{font-size:13px;margin-top:8px;padding:8px 10px;background:var(--bg2);border-radius:8px;color:var(--ink2)}
+.gl .seen{margin-top:8px;font-size:12px;color:var(--ink3)}
+.gl .seen a{color:var(--ink3)}
+.gl.flash{animation:flash 1.8s ease}
+@keyframes flash{0%,45%{box-shadow:0 0 0 3px var(--clay)}100%{box-shadow:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="10" width="28" height="20" rx="4" fill="var(--clay)"/><path d="M0 13 16 2l16 11" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="13" y="19" width="6" height="11" rx="1.5" fill="var(--bg)"/><circle cx="24" cy="7" r="3" fill="var(--sun)"/></svg>
+      Xóm <small>v2 · ý tưởng mở rộng</small>
+    </div>
+    <nav class="tabs" role="tablist" id="tabs"></nav>
+    <a class="btn-stack" href="kien-truc.html" title="Kiến trúc lõi + adapter, cấu trúc thư mục">Kiến trúc ↗</a>
+    <a class="btn-stack" href="stack/index.html" title="Bộ tài liệu học từng công nghệ">Học stack ↗</a>
+    <button class="theme" id="theme" title="Đổi giao diện sáng/tối" aria-label="Đổi giao diện sáng/tối">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+  <aside class="side lnav" id="lnav" aria-label="Điều hướng giữa các phần"><h4>Nội dung</h4></aside>
+
+  <main id="main">
+
+<!-- =================================================================== -->
+<section class="tab" id="tong-quan" data-title="Tổng quan" data-n="01">
+  <div class="note clay"><b>Bản thiết kế chính thức nằm ở <code>spec/</code></b>Thiết kế chính thức, tên gọi chuẩn và các quyết định đã chốt nằm trong thư mục <code>spec/</code> của repo, bắt đầu từ <a href="../spec/README.md"><code>spec/README.md</code></a>. Tài liệu HTML này là phần giải thích và cảm hứng; nếu có chỗ lệch nhau thì theo <code>spec/</code>.</div>
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Ôn lại ý tưởng · cập nhật 17/10/2026</div>
+      <h1>Xóm: khu phố 2D để cả nhóm cùng sinh hoạt, làm việc và xây nên</h1>
+      <p class="lead">Bản PRD v1.0 đã có lõi sản phẩm: đi bằng avatar, lại gần là nói chuyện, cùng vẽ bảng, ghi chú và có mạng xã hội nhỏ. Xóm là không gian sinh hoạt của nhóm, không chỉ để học: tập trung làm việc, họp, làm dự án, giải trí, tổ chức sự kiện. Bản v2 thêm một lớp <b>gamification</b>: những lúc cùng nhau tập trung, tụ họp, giúp nhau biến thành <b>Xu</b>, góp lại để mua đồ, trang trí và mở rộng xóm của cả nhóm.</p>
+      <div class="chips">
+        <span class="pill p-sky">Chủ đề 8 · Mạng xã hội</span>
+        <span class="pill p-leaf">Chủ đề 13 · Cộng tác realtime</span>
+        <span class="pill p-plum">Chủ đề 14 · Streaming + xử lý ảnh</span>
+        <span class="pill p-clay">Mới · Gamification</span>
+      </div>
+    </div>
+    <figure class="fig" style="margin:0">
+      <svg viewBox="0 0 520 340" role="img" aria-label="Bản đồ Xóm nhìn từ trên xuống với sảnh, phòng họp, thư viện, vườn và các avatar">
+        <defs>
+          <pattern id="tile" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="var(--floor)"/><path d="M0 0H20V20" fill="none" stroke="var(--floor2)" stroke-width="1"/></pattern>
+          <pattern id="grass" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="var(--leaf-soft)"/><path d="M3 10l1-3 1 3M9 5l1-3 1 3" stroke="var(--leaf)" stroke-width="1" fill="none" opacity=".6"/></pattern>
+          <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="var(--bg2)"/><rect width="4" height="10" fill="var(--sun-soft)"/></pattern>
+        </defs>
+        <rect x="0" y="0" width="520" height="340" rx="12" fill="url(#grass)"/>
+        <!-- main building -->
+        <rect x="20" y="20" width="340" height="300" rx="8" fill="url(#tile)" stroke="var(--wall2)" stroke-width="6"/>
+        <!-- library -->
+        <rect x="20" y="20" width="130" height="120" fill="var(--sky-soft)" stroke="var(--wall2)" stroke-width="6"/>
+        <g fill="var(--wall)"><rect x="34" y="34" width="44" height="10" rx="2"/><rect x="34" y="52" width="44" height="10" rx="2"/><rect x="90" y="34" width="44" height="10" rx="2"/></g>
+        <text x="85" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="var(--sky)">THƯ VIỆN · yên lặng</text>
+        <!-- meeting room -->
+        <rect x="230" y="20" width="130" height="120" fill="var(--plum-soft)" stroke="var(--wall2)" stroke-width="6"/>
+        <rect x="262" y="58" width="66" height="38" rx="6" fill="var(--wall)"/>
+        <rect x="246" y="30" width="56" height="14" rx="3" fill="var(--card)" stroke="var(--ink3)"/>
+        <text x="295" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="var(--plum)">PHÒNG HỌP A</text>
+        <!-- doors -->
+        <rect x="70" y="134" width="30" height="12" fill="url(#tile)"/><rect x="280" y="134" width="30" height="12" fill="url(#tile)"/>
+        <!-- lobby label -->
+        <text x="190" y="300" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink3)">SẢNH CHÍNH · nói chuyện theo khoảng cách</text>
+        <!-- proximity -->
+        <circle cx="160" cy="215" r="46" fill="var(--clay)" opacity=".1" stroke="var(--clay)" stroke-dasharray="4 4"/>
+        <!-- new: construction / expansion -->
+        <rect x="372" y="20" width="128" height="140" rx="8" fill="url(#hatch)" stroke="var(--sun)" stroke-width="2" stroke-dasharray="6 5"/>
+        <g transform="translate(436 74)"><rect x="-14" y="-4" width="28" height="22" rx="4" fill="var(--sun)"/><path d="M-8-4v-6a8 8 0 0116 0v6" fill="none" stroke="var(--sun)" stroke-width="4"/></g>
+        <text x="436" y="124" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink2)">Khu mới</text>
+        <text x="436" y="140" text-anchor="middle" font-size="11" fill="var(--ink3)">780 / 1000 Xu</text>
+        <!-- garden -->
+        <rect x="372" y="176" width="128" height="144" rx="8" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/>
+        <g fill="var(--leaf)"><circle cx="398" cy="210" r="11"/><circle cx="432" cy="204" r="14"/><circle cx="470" cy="214" r="9"/><circle cx="404" cy="256" r="8"/><circle cx="452" cy="250" r="12"/></g>
+        <g fill="var(--wall2)"><rect x="396" y="218" width="4" height="8"/><rect x="430" y="215" width="4" height="10"/><rect x="450" y="259" width="4" height="9"/></g>
+        <text x="436" y="300" text-anchor="middle" font-size="11" font-weight="700" fill="var(--leaf)">VƯỜN</text>
+        <!-- avatars -->
+        <g class="bob"><circle cx="140" cy="210" r="11" fill="var(--sky)"/><circle cx="140" cy="200" r="7" fill="#f2c9a5"/></g>
+        <g class="bob" style="animation-delay:.6s"><circle cx="180" cy="222" r="11" fill="var(--clay)"/><circle cx="180" cy="212" r="7" fill="#e8b88f"/></g>
+        <g><circle cx="270" cy="80" r="9" fill="var(--leaf)"/><circle cx="320" cy="80" r="9" fill="var(--sun)"/><circle cx="295" cy="106" r="9" fill="var(--plum)"/></g>
+        <g><circle cx="60" cy="90" r="9" fill="var(--ink2)"/><path d="M53 80a8 8 0 0114 0" stroke="var(--ink)" stroke-width="3" fill="none"/></g>
+        <!-- coins -->
+        <g class="fc"><circle cx="160" cy="180" r="8" fill="var(--sun)"/><text x="160" y="184" text-anchor="middle" font-size="10" font-weight="800" fill="var(--wall2)">+10</text></g>
+        <g class="fc" style="animation-delay:1.4s"><circle cx="295" cy="52" r="8" fill="var(--sun)"/><text x="295" y="56" text-anchor="middle" font-size="10" font-weight="800" fill="var(--wall2)">+40</text></g>
+      </svg>
+      <figcaption>Mô phỏng một space trong Xóm v2. Vàng: khu đang xây bằng Xu cả nhóm góp. Xanh: vườn cây lớn lên theo các phiên tập trung.</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="tq-y-tuong">Ý tưởng gốc trong một phút</h2>
+  <p class="sub">Tóm tắt từ PRD v1.0 (12/10/2026), để không cần mở lại bản cũ.</p>
+  <div class="grid g4">
+    <div class="card"><div class="ic" style="background:var(--clay-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--clay)" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/><path d="M3 12a5 5 0 015-5M21 12a5 5 0 00-5-5" opacity=".5"/></svg></div><h3>Lại gần là nói chuyện</h3><p class="sub" style="font-size:14px">Video và âm thanh tự bật khi hai avatar dưới 3 ô, tự tắt khi xa hơn 3,6 ô.</p></div>
+    <div class="card"><div class="ic" style="background:var(--plum-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--plum)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="16" cy="12" r="1" fill="var(--plum)"/></svg></div><h3>Phòng riêng</h3><p class="sub" style="font-size:14px">Bước vào phòng họp là cả phòng nghe nhau, người ngoài không nghe được. Token do server cấp.</p></div>
+    <div class="card"><div class="ic" style="background:var(--leaf-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--leaf)" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M7 13l3-4 3 3 4-5M8 21h8"/></svg></div><h3>Làm việc chung</h3><p class="sub" style="font-size:14px">Bảng trắng tldraw và ghi chú Tiptap đồng bộ bằng Yjs, có con trỏ của từng người.</p></div>
+    <div class="card"><div class="ic" style="background:var(--sky-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--sky)" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="19" cy="15" r="2.5"/></svg></div><h3>Mạng xã hội nhỏ</h3><p class="sub" style="font-size:14px">Hồ sơ, follow, bảng tin, tóm tắt sau buổi tụ họp, thông báo realtime.</p></div>
+  </div>
+
+  <h2 id="tq-nguoi-dung">Bốn nhóm người dùng mẫu</h2>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Người dùng</th><th>Cần gì</th><th>Gamification thêm gì cho họ</th></tr>
+    <tr><td><b>An</b> · sinh viên ôn thi</td><td>Vào nhanh, thấy bạn online, bảng trắng giải bài</td><td>Lý do quay lại mỗi tối: chuỗi đôi với bạn, vườn cây lớn dần, góp Xu mở khu mới cho nhóm</td></tr>
+    <tr><td><b>Vy</b> · trưởng CLB</td><td>Sân khấu, chia nhóm nhỏ, lên lịch sự kiện</td><td>Công trình chung của CLB, nhiệm vụ mùa, đồ chức năng (máy quay ghi workshop, máy chiếu), Lịch để lên chương trình sự kiện</td></tr>
+    <tr><td><b>Thầy Hùng</b> · giảng viên</td><td>Giờ tiếp sinh viên, phòng có khoá và xin vào</td><td>Thấy lớp nào sinh hoạt đều nhờ cấp xóm và các buổi tụ họp; Lịch để đặt giờ tiếp sinh viên và buổi ôn trước kỳ thi</td></tr>
+    <tr><td><b>Team Mộc</b> · nhóm làm dự án, làm việc từ xa</td><td>Họp hằng tuần, chia sẻ màn hình, bảng trắng, làm việc tập trung cạnh nhau</td><td>Phiên tập trung chung và nhịp chung của phòng, tụ họp ra Xu, công trình mở khu "văn phòng" mới, tấm lịch cho họp tuần lặp lại</td></tr>
+  </table></div>
+
+  <h2 id="tq-thay-doi">Bản v2 thay đổi gì</h2>
+  <div class="grid g3">
+    <div class="card">
+      <span class="pill p-clay">Thêm mới</span>
+      <h3>Lớp gamification</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Hai loại tiền: <b>Xu</b> cá nhân và <b>Quỹ xóm</b> chung</li>
+        <li>Cửa hàng đồ có chức năng thật: máy quay, máy chiếu, radio lofi…</li>
+        <li>Mở rộng bản đồ theo từng khu</li>
+        <li>8 cơ chế lấy cảm hứng từ 9 sản phẩm</li>
+        <li><b>Lịch và sự kiện</b>: tấm lịch ở sảnh, họp/làm việc/giải trí, nhắc giờ, link <code>.ics</code></li>
+        <li><b>Khoá phòng và xin vào</b> cho lúc đang họp riêng</li>
+        <li><b>Phiên tập trung</b> độ dài tự do thay cho Pomodoro làm đơn vị tính thưởng; Pomodoro chỉ còn là một nhịp tuỳ chọn</li>
+        <li><b>Zoom ra nhìn toàn cảnh</b> cả space, thay cho "chỉ thấy 9 ô quanh mình" (sửa QĐ-4 của PRD)</li>
+        <li><b>Tủ tài liệu</b> chung của space (có sẵn) và <b>kệ tài liệu</b> cho từng zone (mua bằng quỹ xóm, nâng cấp được)</li>
+        <li>Chat còn <b>3 kênh: DM, zone, space</b>; bỏ chat "người ở gần" của PRD</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-sky">Đổi</span>
+      <h3>Tech stack</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>pnpm/Node → <b>Bun</b> workspaces</li>
+        <li>Giữ <b>NestJS</b> cho API, nhưng chạy trên <b>Bun</b> thay vì Node (đã thử: Nest 12 + nestjs-zod chạy được)</li>
+        <li>Phaser 3 → <b>Phaser 4</b> (4.2.1, renderer WebGL mới)</li>
+        <li>Không chuyển sang Go ngay, nhưng mọi service đều thay được bằng Go/Rust/Python nhờ hợp đồng trung lập</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-leaf">Đổi</span>
+      <h3>Hạ tầng</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>VPS + Docker Compose + Caddy → <b>Railway</b></li>
+        <li>Vercel → <b>Cloudflare Workers</b></li>
+        <li>LiveKit tự host → <b>LiveKit Cloud</b> (Railway không mở UDP)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="note clay"><b>Một điểm mâu thuẫn cần nhóm chốt</b>PRD v1.0 ghi rõ "Ghi hình và lưu video lên server" nằm <i>ngoài phạm vi</i>. Món "máy quay để record" trong ý tưởng gamification kéo nó vào lại. Đề xuất ở tab Gamification: đưa ghi hình vào dạng P2, có giới hạn phút mỗi tháng, chỉ ghi khi mọi người trong phòng đồng ý.</div>
+</section>
+
+<!-- =================================================================== -->
+<section class="tab" id="gamification" data-title="Gamification" data-n="02">
+  <div class="eyebrow">02 · Gamification</div>
+  <h1>Sinh hoạt cùng nhau ra Xu, Xu xây nên Xóm</h1>
+  <p class="lead">Mọi hoạt động có ích (tập trung, tụ họp, giúp nhau, tổ chức sự kiện) tạo ra Xu. Mỗi người tiêu Xu cho mình hoặc góp vào quỹ xóm. Quỹ xóm dùng để mua đồ có chức năng, trang trí và mở thêm không gian. Xóm đẹp hơn và nhiều tính năng hơn thì nhóm lại muốn ở bên nhau nhiều hơn.</p>
+
+  <h2 id="gm-vong-lap">Vòng lặp chính</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 860 330" role="img" aria-label="Vòng lặp: hoạt động chung tạo Xu, góp quỹ xóm, mua đồ và mở rộng, xóm tốt hơn kéo mọi người sinh hoạt nhiều hơn">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--ink3)"/></marker></defs>
+      <path d="M430 40 C 640 40, 800 90, 800 165" fill="none" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)" stroke-dasharray="1 0"/>
+      <path d="M800 190 C 800 260, 640 295, 470 295" fill="none" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)"/>
+      <path d="M390 295 C 220 295, 60 260, 60 190" fill="none" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)"/>
+      <path d="M60 165 C 60 90, 220 40, 380 40" fill="none" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)"/>
+      <!-- nodes -->
+      <g transform="translate(430 40)"><rect x="-140" y="-30" width="280" height="60" rx="14" fill="var(--sky-soft)" stroke="var(--sky)"/><text y="-5" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">1. Cùng sinh hoạt</text><text y="15" text-anchor="middle" font-size="12" fill="var(--ink2)">Tập trung, tụ họp, cảm ơn, sự kiện</text></g>
+      <g transform="translate(800 178)"><rect x="-120" y="-34" width="240" height="68" rx="14" fill="var(--sun-soft)" stroke="var(--sun)"/><text y="-8" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">2. Nhận Xu + XP</text><text y="12" text-anchor="middle" font-size="12" fill="var(--ink2)">Server tính, có giới hạn ngày</text><text y="27" text-anchor="middle" font-size="12" fill="var(--ink2)">Góp một phần vào quỹ xóm</text></g>
+      <g transform="translate(430 295)"><rect x="-150" y="-30" width="300" height="60" rx="14" fill="var(--clay-soft)" stroke="var(--clay)"/><text y="-5" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">3. Mua đồ, xây xóm</text><text y="15" text-anchor="middle" font-size="12" fill="var(--ink2)">Đồ chức năng, trang trí, mở khu mới</text></g>
+      <g transform="translate(60 178)"><rect x="-55" y="-50" width="170" height="100" rx="14" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="30" y="-20" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">4. Xóm tốt</text><text x="30" y="-2" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">hơn</text><text x="30" y="20" text-anchor="middle" font-size="12" fill="var(--ink2)">Tự hào, khoe lên</text><text x="30" y="35" text-anchor="middle" font-size="12" fill="var(--ink2)">bảng tin, mời bạn</text></g>
+      <!-- center -->
+      <g transform="translate(430 168)">
+        <circle r="62" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/>
+        <circle cx="-14" cy="-8" r="20" fill="var(--sun)"/><circle cx="-14" cy="-8" r="13" fill="none" stroke="var(--wall2)" stroke-width="2"/><text x="-14" y="-3" text-anchor="middle" font-weight="800" font-size="13" fill="var(--wall2)">X</text>
+        <rect x="6" y="-20" width="30" height="26" rx="3" fill="var(--clay)"/><path d="M2-18 21-34 40-18" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+        <text y="34" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink2)">Quỹ xóm</text>
+      </g>
+      <text x="430" y="120" text-anchor="middle" font-size="11" fill="var(--ink3)">mỗi vòng ≈ 1 tuần</text>
+    </svg>
+    <figcaption>Điểm khác với game thường: phần thưởng lớn nhất là của <b>cả nhóm</b> (phòng, khu mới), không phải của riêng ai. Thiết kế này bớt áp lực xếp hạng và khiến mọi người rủ nhau cùng vào sinh hoạt.</figcaption>
+  </figure>
+
+  <h2 id="gm-tien-te">Hai loại tiền và một loại điểm</h2>
+  <div class="grid g3">
+    <div class="card">
+      <div class="row"><div class="ic" style="background:var(--sun-soft)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="var(--sun)"/><circle cx="12" cy="12" r="6" fill="none" stroke="var(--wall2)" stroke-width="1.6"/><text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="800" fill="var(--wall2)">X</text></svg></div><div><h3 style="margin:0">Xu</h3><span class="pill p-sun">cá nhân · tiêu được</span></div></div>
+      <p style="font-size:14.5px">Kiếm từ hoạt động. Tiêu cho đồ cá nhân (trang phục avatar, emote, khung hồ sơ) hoặc <b>góp vào quỹ xóm</b> của space đang tham gia.</p>
+    </div>
+    <div class="card">
+      <div class="row"><div class="ic" style="background:var(--clay-soft)"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" fill="var(--clay)"/><path d="M2 11 12 3l10 8" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="7" fill="var(--card)"/></svg></div><div><h3 style="margin:0">Quỹ xóm</h3><span class="pill p-clay">của space · chung</span></div></div>
+      <p style="font-size:14.5px">Mỗi lần nhận Xu, <b>20% tự vào quỹ</b>, phần còn lại thành viên tự quyết góp thêm. Owner/Admin dùng quỹ để mua đồ, hoặc mở bình chọn khi món đắt.</p>
+    </div>
+    <div class="card">
+      <div class="row"><div class="ic" style="background:var(--plum-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--plum)" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></div><div><h3 style="margin:0">XP và cấp</h3><span class="pill p-plum">không tiêu được</span></div></div>
+      <p style="font-size:14.5px">Ghi nhận công sức lâu dài, hiện trên hồ sơ. Tách khỏi Xu để việc tiêu tiền không làm tụt cấp, và để cấp không mua được.</p>
+    </div>
+  </div>
+
+  <h3>Cách kiếm Xu (bảng đề xuất, sẽ cân bằng lại sau beta)</h3>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Hoạt động</th><th>Xu</th><th>Giới hạn</th><th>Cách server xác minh</th></tr>
+    <tr><td>Phiên tập trung (độ dài tự do)</td><td><b>1</b> mỗi 5 phút</td><td>giảm dần sau 3 giờ/ngày, có trần ngày</td><td>Server giữ giờ bắt đầu và dừng. Khoảng 60 phút hỏi thăm một lần ("Vẫn đang tập trung chứ?"); không trả lời trong 10 phút thì phiên kết thúc ở lần trả lời gần nhất. Không đo thao tác, không bắt tab phải hiện</td></tr>
+    <tr><td>Tụ họp: ≥ 3 người cùng một zone ≥ 30 phút, làm gì cũng được</td><td><b>+15</b> mỗi người</td><td>3 lần/ngày</td><td><code>zone_visits</code> ghi vào/ra từ gateway, worker tính <code>gatherings</code></td></tr>
+    <tr><td>Được người khác bấm "Cảm ơn"</td><td><b>3</b></td><td>nhận 10, cho 5 lượt/ngày</td><td>Hai người phải cùng ở một zone trong 5 phút gần nhất</td></tr>
+    <tr><td>Đóng góp bảng trắng / ghi chú trong một tụ họp</td><td><b>5</b></td><td>1 lần/tụ họp</td><td>Hocuspocus ghi số update của user trong tụ họp</td></tr>
+    <tr><td>File chia sẻ được 3 người khác mở</td><td><b>5</b></td><td>3 lần/tuần</td><td>Bảng <code>file_opens</code>, đếm người mở khác nhau trong 7 ngày</td></tr>
+    <tr><td>Tổ chức sự kiện có ≥ 5 người có mặt</td><td><b>30</b></td><td>2 lần/tuần</td><td>Có mặt thật tính từ <code>zone_visits</code> trong giờ sự kiện</td></tr>
+    <tr><td>Đến sự kiện đúng giờ</td><td><b>5</b></td><td>-</td><td><code>zone_visits</code> so với giờ bắt đầu</td></tr>
+    <tr><td>Giữ chuỗi hằng ngày</td><td><b>+5 → +20</b></td><td>tăng theo độ dài chuỗi</td><td>Trong ngày (giờ VN) có ít nhất 25 phút tập trung hoặc một tụ họp</td></tr>
+    <tr><td>Nhiệm vụ tuần / công trình</td><td>50 – 300</td><td>theo nhiệm vụ</td><td>Reward engine kiểm tra tiến độ</td></tr>
+  </table></div>
+  <p class="sub" style="font-size:14px">Ước lượng, sẽ cân bằng lại sau beta: một người tập trung khoảng 3 giờ/ngày kiếm khoảng 36 Xu từ phiên, cộng thêm tụ họp, cảm ơn và chuỗi thì chừng 60–90 Xu/ngày. Một nhóm 6 người sinh hoạt đều cả tuần, mỗi người góp thêm một phần ngoài 20% tự vào quỹ, đạt khoảng 1.000 Xu quỹ xóm, vừa đủ mở một khu nhỏ. Tốc độ này cho mỗi tuần một cột mốc.</p>
+
+  <h2 id="gm-cua-hang">Cửa hàng: đồ có chức năng thật</h2>
+  <p class="sub">Nguyên tắc: <b>tính năng cốt lõi luôn miễn phí</b> (proximity video, bảng trắng, ghi chú, phiên tập trung, Lịch). Đồ mua thêm chỉ mở <i>tiện ích</i>, <i>trải nghiệm</i> hoặc <i>trang trí</i>, để không nhóm nào bị chặn làm việc chung chỉ vì nghèo Xu.</p>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Món</th><th>Giá</th><th>Tác dụng</th><th>Kỹ thuật phía sau</th><th>Ưu tiên</th></tr>
+    <tr><td>🪴 Chậu cây, thảm, tranh, đèn</td><td>30–80</td><td>Trang trí, tăng điểm "Cảnh quan" của xóm</td><td>Đặt sprite lên map, lưu <code>space_items</code></td><td><span class="pill p-leaf">P0</span></td></tr>
+    <tr><td>📻 Radio lofi</td><td>120</td><td>Phát nhạc nền đồng bộ cho cả xóm, ai đứng gần nghe to hơn</td><td>Gateway phát <code>{track, startedAt}</code>, client tự tính vị trí phát</td><td><span class="pill p-sky">P1</span></td></tr>
+    <tr><td>🏆 Bảng danh vọng</td><td>250</td><td>Treo tường: ai được cảm ơn nhiều, ai tổ chức sự kiện (không xếp hạng theo giờ tập trung)</td><td>Đọc từ ledger, cache Redis</td><td><span class="pill p-sky">P1</span></td></tr>
+    <tr><td>📽️ Máy chiếu</td><td>300</td><td>Chia sẻ màn hình lên tường phòng ngay trên bản đồ, đi lại vẫn thấy</td><td>Render track screen share LiveKit thành texture Phaser</td><td><span class="pill p-sky">P1</span></td></tr>
+    <tr><td>📚 Kệ tài liệu zone</td><td>150 (nâng cấp 300 · 600)</td><td>Tài liệu riêng của zone, tự mở khi bước vào zone (xem mục bên dưới)</td><td>File ở R2, bảng <code>files</code> có <code>zone_id</code></td><td><span class="pill p-leaf">P0</span></td></tr>
+    <tr><td>🐈 Mèo xóm</td><td>400</td><td>Linh vật đi lang thang, vui khi xóm đông, ngủ khi vắng</td><td>NPC chạy ở client, trạng thái lấy từ presence</td><td><span class="pill p-sun">P2</span></td></tr>
+    <tr><td>🎥 Máy quay</td><td>600 + 50/giờ</td><td>Ghi lại buổi họp hoặc workshop, lưu 30 ngày</td><td>LiveKit Egress → Cloudflare R2. Hiện đèn REC đỏ trên đầu mọi người, chỉ ghi khi tất cả đồng ý</td><td><span class="pill p-sun">P2</span></td></tr>
+    <tr><td>🧱 Khu mới (phòng thảo luận, sân thượng, vườn)</td><td>1.000–2.000</td><td>Mở rộng bản đồ, thêm zone riêng tư</td><td>Map vẽ sẵn mọi khu trong Tiled, khu khóa bị phủ lớp "công trường"</td><td><span class="pill p-leaf">P0</span></td></tr>
+  </table></div>
+
+  <div class="note sky"><b>Về máy quay</b>Ghi hình tốn tiền thật (CPU cho Egress, dung lượng R2). Tính giá theo giờ ghi (50 Xu/giờ) vừa giữ cân bằng kinh tế trong game, vừa tự giới hạn chi phí hạ tầng. Có thể làm phương án rẻ hơn trước: <b>"Máy ảnh tua nhanh"</b> chỉ ghi timelapse bảng trắng từ lịch sử Yjs, không tốn băng thông video.</div>
+
+  <h2 id="gm-thu">Thử trang trí một xóm</h2>
+  <p class="sub">Bấm các hoạt động để kiếm Xu cho quỹ, rồi mua đồ và mở rộng xóm. Mô phỏng chạy ngay trong trang này, không lưu lại.</p>
+  <div class="demo">
+    <div class="fig" style="margin:0">
+      <div class="wallet">
+        <div><div style="font-size:12px;color:var(--ink3)">Quỹ xóm · Nhóm CTDL</div>
+          <span class="coin"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="var(--sun)"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="var(--wall2)" stroke-width="1.6"/></svg><span id="bal">600</span></span></div>
+        <div class="btns">
+          <button class="btn" data-earn="12">Tập trung 1 giờ +12</button>
+          <button class="btn" data-earn="90">Tụ họp 6 người +90</button>
+          <button class="btn" data-earn="300">Hoàn thành công trình +300</button>
+        </div>
+      </div>
+      <svg id="room" viewBox="0 0 640 380" role="img" aria-label="Xóm nhìn từ trên xuống, đồ mua sẽ xuất hiện ở đây">
+        <defs>
+          <pattern id="tile2" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="var(--floor)"/><path d="M0 0H32V32" fill="none" stroke="var(--floor2)"/></pattern>
+          <pattern id="hatch2" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="var(--bg2)"/><rect width="6" height="14" fill="var(--sun-soft)"/></pattern>
+          <pattern id="grass2" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="var(--leaf-soft)"/><path d="M4 12l1-3 1 3M11 6l1-3 1 3" stroke="var(--leaf)" fill="none" opacity=".6"/></pattern>
+        </defs>
+        <rect width="640" height="380" fill="var(--bg2)"/>
+        <!-- main room -->
+        <rect x="16" y="16" width="400" height="348" rx="6" fill="url(#tile2)" stroke="var(--wall2)" stroke-width="8"/>
+        <rect x="16" y="16" width="400" height="40" fill="var(--wall)"/>
+        <rect x="190" y="356" width="52" height="12" fill="url(#tile2)"/>
+        <!-- base furniture: table + chairs -->
+        <rect x="150" y="160" width="130" height="70" rx="8" fill="var(--wall2)"/>
+        <g fill="var(--wall)"><rect x="160" y="140" width="22" height="16" rx="4"/><rect x="204" y="140" width="22" height="16" rx="4"/><rect x="248" y="140" width="22" height="16" rx="4"/><rect x="160" y="234" width="22" height="16" rx="4"/><rect x="204" y="234" width="22" height="16" rx="4"/><rect x="248" y="234" width="22" height="16" rx="4"/></g>
+        <rect x="56" y="22" width="90" height="28" rx="3" fill="var(--card)" stroke="var(--ink3)"/><text x="101" y="41" text-anchor="middle" font-size="11" fill="var(--ink3)">bảng trắng</text>
+        <!-- avatars -->
+        <g class="bob"><circle cx="171" cy="132" r="11" fill="var(--sky)"/><circle cx="171" cy="122" r="7" fill="#f2c9a5"/></g>
+        <g class="bob" style="animation-delay:.8s"><circle cx="259" cy="262" r="11" fill="var(--clay)"/><circle cx="259" cy="252" r="7" fill="#e8b88f"/></g>
+        <g class="bob" style="animation-delay:1.3s"><circle cx="215" cy="262" r="11" fill="var(--leaf)"/><circle cx="215" cy="252" r="7" fill="#d9a77c"/></g>
+
+        <!-- items (hidden until bought) -->
+        <g class="itm" data-item="plant"><circle cx="44" cy="330" r="16" fill="var(--leaf)"/><circle cx="56" cy="318" r="10" fill="var(--leaf)" opacity=".8"/><rect x="36" y="336" width="18" height="14" rx="3" fill="var(--clay)"/><circle cx="388" cy="330" r="14" fill="var(--leaf)"/><rect x="380" y="336" width="16" height="13" rx="3" fill="var(--clay)"/></g>
+        <g class="itm" data-item="rug"><rect x="120" y="270" width="190" height="60" rx="30" fill="var(--plum)" opacity=".35"/><rect x="132" y="280" width="166" height="40" rx="20" fill="none" stroke="var(--plum)" stroke-dasharray="5 4" opacity=".7"/></g>
+        <g class="itm" data-item="radio"><rect x="350" y="70" width="44" height="28" rx="6" fill="var(--sky)"/><circle cx="362" cy="84" r="7" fill="var(--card)"/><rect x="374" y="78" width="14" height="3" fill="var(--card)"/><rect x="374" y="85" width="14" height="3" fill="var(--card)"/><g class="fc"><text x="400" y="74" font-size="16" fill="var(--sky)">♪</text></g><g class="fc" style="animation-delay:1.2s"><text x="340" y="70" font-size="13" fill="var(--sky)">♫</text></g></g>
+        <g class="itm" data-item="fame"><rect x="170" y="20" width="96" height="32" rx="4" fill="var(--sun)"/><text x="218" y="33" text-anchor="middle" font-size="9" font-weight="800" fill="var(--wall2)">DANH VỌNG</text><text x="218" y="45" text-anchor="middle" font-size="9" fill="var(--wall2)">Hà 14♥ · An 11♥</text></g>
+        <g class="itm" data-item="proj"><rect x="290" y="22" width="110" height="30" rx="2" fill="var(--ink)"/><rect x="294" y="25" width="102" height="24" fill="var(--sky-soft)"/><path d="M300 44l14-12 10 8 12-10 14 14" fill="none" stroke="var(--sky)" stroke-width="2"/><path d="M345 52 330 150M345 52 360 150" stroke="var(--sun)" stroke-width="1" opacity=".5"/><rect x="334" y="148" width="22" height="12" rx="3" fill="var(--ink2)"/></g>
+        <g class="itm" data-item="cat"><g class="bob"><ellipse cx="96" cy="200" rx="18" ry="11" fill="var(--sun)"/><circle cx="80" cy="192" r="9" fill="var(--sun)"/><path d="M74 186l2-8 4 6M82 184l4-6 1 8" fill="var(--sun)"/><circle cx="77" cy="191" r="1.4" fill="var(--ink)"/><circle cx="83" cy="191" r="1.4" fill="var(--ink)"/><path d="M114 198q10-8 6-16" stroke="var(--sun)" stroke-width="4" fill="none" stroke-linecap="round"/></g></g>
+        <g class="itm" data-item="cam"><path d="M366 300l-12 46M366 300l12 46M366 300v46" stroke="var(--ink2)" stroke-width="3"/><rect x="350" y="282" width="32" height="22" rx="4" fill="var(--ink)"/><circle cx="366" cy="293" r="6" fill="var(--sky)"/><circle cx="378" cy="286" r="3" fill="#e5484d"><animate attributeName="opacity" values="1;.2;1" dur="1.4s" repeatCount="indefinite"/></circle><text x="366" y="276" text-anchor="middle" font-size="9" font-weight="800" fill="#e5484d">● REC</text></g>
+
+        <!-- expansion -->
+        <g id="lock">
+          <rect x="432" y="16" width="192" height="348" rx="6" fill="url(#hatch2)" stroke="var(--sun)" stroke-width="3" stroke-dasharray="8 6"/>
+          <g transform="translate(528 160)"><rect x="-20" y="-6" width="40" height="32" rx="6" fill="var(--sun)"/><path d="M-12-6v-8a12 12 0 0124 0v8" fill="none" stroke="var(--sun)" stroke-width="5"/></g>
+          <text x="528" y="226" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink2)">Sân thượng</text>
+          <text x="528" y="246" text-anchor="middle" font-size="12" fill="var(--ink3)">Mở khóa: 1.000 Xu</text>
+        </g>
+        <g id="ext">
+          <rect x="432" y="16" width="192" height="348" rx="6" fill="url(#grass2)" stroke="var(--leaf)" stroke-width="4"/>
+          <rect x="412" y="170" width="28" height="44" fill="url(#tile2)"/>
+          <circle cx="480" cy="70" r="20" fill="var(--leaf)"/><circle cx="580" cy="100" r="26" fill="var(--leaf)"/><circle cx="500" cy="300" r="18" fill="var(--leaf)"/>
+          <rect x="500" y="170" width="70" height="40" rx="20" fill="var(--sun-soft)" stroke="var(--sun)"/>
+          <text x="535" y="195" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink2)">ghế đá</text>
+          <text x="528" y="350" text-anchor="middle" font-size="12" font-weight="800" fill="var(--leaf)">SÂN THƯỢNG · zone mới</text>
+        </g>
+      </svg>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;flex-wrap:wrap">
+        <span style="font-size:13px;color:var(--ink3)">Sao xóm: <b id="score" style="color:var(--ink)">★ 1</b> · <span id="owned">0</span>/8 món</span>
+        <button class="btn" id="reset">Làm lại</button>
+      </div>
+    </div>
+    <div class="shop" id="shop"></div>
+  </div>
+
+  <h2 id="gm-tai-lieu">Tủ tài liệu và kệ tài liệu</h2>
+  <p class="sub">Chia sẻ file là nhu cầu thật (đề cương, slide, báo cáo, tài liệu dự án), nên chỗ để tài liệu chung <b>luôn miễn phí</b>. Phần gắn với gamification là <b>tài liệu đặt đúng chỗ</b>: mỗi zone có kệ riêng, nhóm góp Xu để có và nâng cấp kệ.</p>
+  <div class="grid g2">
+    <div class="card">
+      <span class="pill p-leaf">Có sẵn · miễn phí</span>
+      <h3>🗄️ Tủ tài liệu của space</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Mọi space mới đều có sẵn một tủ đặt ở sảnh. Đây là vật phẩm như các món khác: Owner/Admin kéo đi chỗ khác được, nhưng không bán, không xoá được.</li>
+        <li>Đi tới gần, nhấn <kbd>X</kbd> (hoặc bấm biểu tượng tủ ở thanh bên) để mở: thư mục, file, tìm theo tên.</li>
+        <li>Mọi thành viên xem và tải lên. Người tải lên xoá được file của mình; Owner/Admin xoá được mọi file.</li>
+        <li>Dung lượng đề xuất: 1 GB mỗi space, mỗi file tối đa 25 MB. Cấp xóm 3 trở lên được 3 GB.</li>
+        <li>File gửi kèm trong chat (DM, zone, space) cũng lưu vào đây, trong thư mục <code>Từ chat</code>, để không mất khi tin nhắn trôi.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-sun">Gamification</span>
+      <h3>📚 Kệ tài liệu của zone</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Zone mới chưa có kệ. Owner/Admin mua bằng quỹ xóm (150 Xu) rồi đặt vào zone. Tài liệu trên kệ <b>thuộc về zone</b>: ai vào được zone thì xem được, zone riêng tư thì người ngoài không thấy.</li>
+        <li><b>Bước vào zone là thấy kệ</b>: thanh bên tự hiện "Kệ phòng Giải tích · 12 tài liệu", ra khỏi zone thì thu lại. Không ai phải hỏi "file ở đâu".</li>
+        <li><b>Nâng cấp kệ</b>: cấp 1 có 20 tài liệu; cấp 2 (300 Xu) có 60 tài liệu và <b>ghim</b> 3 tài liệu lên tường zone; cấp 3 (600 Xu) có không giới hạn số tài liệu và <b>chiếu</b> một tài liệu PDF lên máy chiếu của zone cho cả nhóm cùng xem trang đang mở.</li>
+        <li><b>Kệ đầy dần trên bản đồ</b>: sprite kệ có 4 trạng thái (trống, vài cuốn, đầy, đầy và có ánh sáng). Nhìn toàn cảnh Xóm là thấy zone nào đang nhộn nhịp.</li>
+        <li><b>Thưởng cho người chia sẻ</b>: tài liệu được 3 người khác mở trong 7 ngày thì người tải lên được 5 Xu, tối đa 3 lần mỗi tuần. Nút "Cảm ơn" trên tài liệu tính như "Cảm ơn" thường (3 Xu).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note"><b>Vì sao không vi phạm nguyên tắc "không chặn việc chung"</b>Không có kệ, nhóm vẫn chia sẻ đủ mọi file qua tủ chung và qua chat. Kệ chỉ thêm <i>tiện ích</i>: tài liệu tự hiện đúng nơi, ghim, chiếu cùng xem. Giá và giới hạn ở đây là đề xuất, cân bằng lại sau beta.</div>
+
+  <h2 id="gm-lich">Lịch và sự kiện</h2>
+  <p class="sub">Xóm không chỉ có học: họp, làm việc, giải trí, workshop đều cần một chỗ để hẹn giờ. Mỗi space có sẵn một <b>tấm lịch</b> treo ở sảnh, miễn phí. Tên đúng trong thiết kế là <b>sự kiện</b> (<code>meetup</code>).</p>
+  <div class="grid g2">
+    <div class="card">
+      <span class="pill p-leaf">Trước giờ</span>
+      <h3>🗓️ Tạo và hẹn</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Một sự kiện có tên, giờ bắt đầu và kết thúc, lặp lại (RRULE), loại (họp, làm việc, giải trí, khác), zone tổ chức và mô tả.</li>
+        <li>Tuỳ chọn <b>giữ chỗ zone</b>: zone hiện "Đang có lịch: …". Sự kiện riêng thì chỉ người được mời vào.</li>
+        <li>Người được mời trả lời <b>Tham gia / Có thể / Không</b>, bình luận dưới sự kiện.</li>
+        <li>Nhắc trước 10 phút, kèm nút <b>Đi tới</b>: avatar tự đi tới zone tổ chức.</li>
+        <li>Mỗi người có một link <code>.ics</code> riêng để thêm vào Google hoặc Apple Calendar (một chiều, từ Xóm sang lịch của bạn).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-sun">Trong và sau</span>
+      <h3>📍 Khi diễn ra và sau đó</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Có <b>biển sự kiện</b> trên bản đồ, thấy cả khi zoom ra toàn cảnh.</li>
+        <li>Có thể tự bật <b>nhịp chung</b> của zone, và tự mở một ghi chú làm biên bản.</li>
+        <li>Sau sự kiện: biên bản, file đính kèm (liên kết tới kệ của zone), danh sách <b>có mặt thật</b> lấy từ <code>zone_visits</code>.</li>
+        <li><b>Thưởng</b>: người tổ chức +30 Xu khi có ≥ 5 người có mặt (2 lần/tuần); người đến đúng giờ +5 Xu.</li>
+        <li>Tên phòng vẫn do Owner/Admin đặt, không đổi theo sự kiện.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="gm-tien-trinh">Xóm lớn lên theo thời gian</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 900 230" role="img" aria-label="Ba giai đoạn phát triển của một xóm">
+      <defs><pattern id="tile3" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="var(--floor)"/><path d="M0 0H16V16" fill="none" stroke="var(--floor2)"/></pattern></defs>
+      <g transform="translate(20 20)">
+        <rect width="240" height="160" rx="6" fill="url(#tile3)" stroke="var(--wall2)" stroke-width="5"/>
+        <rect x="80" y="60" width="80" height="40" rx="6" fill="var(--wall2)"/>
+        <text x="120" y="190" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">Tuần 1 · Xóm trống</text>
+        <text x="120" y="208" text-anchor="middle" font-size="12" fill="var(--ink3)">Cấp 1 · bàn, bảng trắng mặc định</text>
+      </g>
+      <path d="M275 100h40" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)"/>
+      <g transform="translate(330 20)">
+        <rect width="240" height="160" rx="6" fill="url(#tile3)" stroke="var(--wall2)" stroke-width="5"/>
+        <rect x="70" y="120" width="100" height="30" rx="15" fill="var(--plum)" opacity=".35"/>
+        <rect x="80" y="60" width="80" height="40" rx="6" fill="var(--wall2)"/>
+        <circle cx="22" cy="138" r="11" fill="var(--leaf)"/><circle cx="218" cy="138" r="11" fill="var(--leaf)"/>
+        <rect x="186" y="14" width="36" height="22" rx="5" fill="var(--sky)"/>
+        <rect x="70" y="6" width="100" height="22" rx="3" fill="var(--sun)"/>
+        <text x="120" y="190" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">Tuần 3 · Có không khí</text>
+        <text x="120" y="208" text-anchor="middle" font-size="12" fill="var(--ink3)">Cấp 2 · cây, thảm, radio, bảng danh vọng</text>
+      </g>
+      <path d="M585 100h40" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)"/>
+      <g transform="translate(640 20)">
+        <rect width="160" height="160" rx="6" fill="url(#tile3)" stroke="var(--wall2)" stroke-width="5"/>
+        <rect x="160" width="80" height="160" rx="6" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="4"/>
+        <circle cx="200" cy="40" r="14" fill="var(--leaf)"/><circle cx="210" cy="120" r="12" fill="var(--leaf)"/>
+        <rect x="40" y="60" width="80" height="40" rx="6" fill="var(--wall2)"/>
+        <rect x="30" y="6" width="100" height="22" rx="2" fill="var(--ink)"/><rect x="33" y="9" width="94" height="16" fill="var(--sky-soft)"/>
+        <ellipse cx="30" cy="130" rx="12" ry="7" fill="var(--sun)"/>
+        <text x="120" y="190" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">Tuần 6 · Mở rộng</text>
+        <text x="120" y="208" text-anchor="middle" font-size="12" fill="var(--ink3)">Cấp 3 · máy chiếu, mèo xóm, sân thượng</text>
+      </g>
+    </svg>
+  </figure>
+
+  <h3>Cấp xóm (giống Server Boost của Discord)</h3>
+  <p class="sub">Cấp xóm tính từ <b>tổng Xu cả nhóm đã góp</b>, không phải số dư, nên tiêu quỹ không làm tụt cấp. Mỗi cấp mở thêm ô đặt đồ và một đặc quyền nhỏ.</p>
+  <div class="grid g4">
+    <div class="card"><span class="pill">Cấp 1 · 0</span><p style="font-size:14px;margin-bottom:0">12 ô đặt đồ, 1 bảng trắng</p></div>
+    <div class="card"><span class="pill p-sky">Cấp 2 · 1.500</span><p style="font-size:14px;margin-bottom:0">24 ô, đổi màu tường/sàn, emote riêng của xóm</p></div>
+    <div class="card"><span class="pill p-plum">Cấp 3 · 5.000</span><p style="font-size:14px;margin-bottom:0">40 ô, mở khu mới thứ 2, link mời đẹp <code>xom.app/ctdl</code></p></div>
+    <div class="card"><span class="pill p-clay">Cấp 4 · 12.000</span><p style="font-size:14px;margin-bottom:0">Hiện ở mục "Xóm nổi bật", sân khấu cho 100 người</p></div>
+  </div>
+
+  <h2 id="gm-nguyen-tac">Nguyên tắc thiết kế</h2>
+  <div class="grid g2">
+    <div class="card"><b>1 · Hợp tác trước, cạnh tranh sau</b><p style="font-size:14.5px;margin:6px 0 0">Mục tiêu lớn là của nhóm. Bảng xếp hạng chỉ so giữa bạn bè hoặc giữa các space, không có bảng xếp hạng toàn hệ thống theo cá nhân.</p></div>
+    <div class="card"><b>2 · Không chặn việc chung</b><p style="font-size:14.5px;margin:6px 0 0">Mọi tính năng P0 của PRD v1.0 luôn miễn phí. Xu chỉ mở tiện ích và trang trí.</p></div>
+    <div class="card"><b>3 · Thưởng việc thật, không thưởng việc treo máy</b><p style="font-size:14.5px;margin:6px 0 0">Không đo thao tác của bạn. Chống gian bằng trần thưởng mỗi ngày, lợi ích giảm dần, câu hỏi thăm khoảng 60 phút một lần, và server tự tính mọi phần thưởng. Client không bao giờ tự báo "tôi được +10".</p></div>
+    <div class="card"><b>4 · Không có tiền thật</b><p style="font-size:14.5px;margin:6px 0 0">Đúng phạm vi PRD: không thanh toán, không mua Xu bằng tiền. Tránh pay-to-win và tránh rắc rối pháp lý.</p></div>
+    <div class="card"><b>5 · Lỡ một ngày không bị phạt nặng</b><p style="font-size:14.5px;margin:6px 0 0">Có "phiếu nghỉ" giữ chuỗi (mỗi tuần 1 lần miễn phí). Mùa thi bận vẫn không mất hết.</p></div>
+    <div class="card"><b>6 · Riêng tư như v1.0</b><p style="font-size:14.5px;margin:6px 0 0">Đo tập trung bằng camera chỉ là tuỳ chọn người dùng tự bật, và chỉ lưu số giây. Không bật vẫn kiếm đủ Xu từ phiên tập trung.</p></div>
+  </div>
+</section>
+
+<!-- =================================================================== -->
+<section class="tab" id="cam-hung" data-title="Cảm hứng" data-n="03">
+  <div class="eyebrow">03 · Nghiên cứu sản phẩm</div>
+  <h1>9 sản phẩm có gamification hay, và Xóm học được gì</h1>
+  <p class="lead">Mỗi thẻ gồm: sản phẩm đó làm gì, rồi cơ chế đề xuất cho Xóm. Những mục đánh dấu sao là những gì mình thấy hợp với Xóm nhất.</p>
+
+  <h2 id="ch-xay-dung">Nhóm 1: Xây dựng chung</h2>
+  <div class="grid g3">
+    <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--leaf-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--leaf)" stroke-width="2" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-6 7 6v11"/><path d="M9 21v-6h6v6"/></svg></div><div><h3>Stardew Valley ★</h3><div class="src">Community Center bundles</div></div></div>
+      <p class="what">Người chơi góp đủ các "bó" vật phẩm (cá, rau, khoáng sản…) để sửa lại từng phòng của nhà văn hóa. Mỗi bó yêu cầu nhiều <i>loại</i> đóng góp khác nhau.</p>
+      <p class="to"><b>→ Công trình:</b> muốn mở khu "Phòng thí nghiệm", nhóm phải gom đủ 20 giờ tập trung + 5 ghi chú chung + 3 tụ họp có ≥ 4 người. Mỗi kiểu thành viên đều có phần đóng góp riêng.</p>
+      <div class="ft"><span class="pill p-sky">P1</span><span class="pill">hợp tác</span></div>
+    </article>
+    <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--plum-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--plum)" stroke-width="2" stroke-linejoin="round"><path d="M12 2l3 6 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L3 9l6-1z"/></svg></div><div><h3>Discord ★</h3><div class="src">Server Boost</div></div></div>
+      <p class="what">Thành viên "boost" server. Đủ số boost thì cả server lên cấp, mở chất lượng âm thanh cao hơn, emoji riêng, banner…</p>
+      <p class="to"><b>→ Cấp xóm:</b> tổng Xu góp vào quỹ quyết định cấp xóm. Mỗi cấp mở thêm ô đặt đồ, màu sơn, emote riêng của xóm.</p>
+      <div class="ft"><span class="pill p-sky">P1</span><span class="pill">hợp tác</span></div>
+    </article>
+    <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--sun-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--sun)" stroke-width="2"><path d="M4 20c2-7 6-10 16-12-2 8-6 12-12 12"/><path d="M4 20l8-8"/></svg></div><div><h3>Animal Crossing</h3><div class="src">Nook Miles · đánh giá đảo</div></div></div>
+      <p class="what">Làm việc vặt hằng ngày nhận Nook Miles để nâng cấp nhà và đảo. Đảo được chấm sao theo hai trục: <i>Phát triển</i> (công trình) và <i>Cảnh quan</i> (cách bày trí).</p>
+      <p class="to"><b>→ Sao Xóm:</b> xóm có điểm Tiện ích (đồ chức năng) và Cảnh quan (trang trí, độ đa dạng). Đạt 5 sao thì được lên mục "Xóm đẹp tuần này".</p>
+      <div class="ft"><span class="pill p-sun">P2</span><span class="pill">khoe</span></div>
+    </article>
+    <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--sky-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--sky)" stroke-width="2"><path d="M3 12a9 9 0 0118 0z"/><path d="M12 12v8"/></svg></div><div><h3>Club Penguin · Habbo</h3><div class="src">Igloo, phòng riêng có đồ nội thất</div></div></div>
+      <p class="what">Ai cũng có phòng riêng để trang trí. Phần lớn niềm vui đến từ việc <i>đi thăm</i> phòng của người khác và để lại dấu vết.</p>
+      <p class="to"><b>→ Tham quan và sổ lưu bút:</b> space công khai mở cho khách ghé thăm. Khách để lại lời nhắn trên sổ, chủ xóm nhận thông báo.</p>
+      <div class="ft"><span class="pill p-sun">P2</span><span class="pill">xã hội</span></div>
+    </article>
+        <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--leaf-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--leaf)" stroke-width="2"><circle cx="12" cy="13" r="7"/><path d="M9 12h.01M15 12h.01M10 16q2 1.5 4 0M7 7L5 3M17 7l2-4"/></svg></div><div><h3>Finch · Tamagotchi</h3><div class="src">Thú cưng lớn lên theo thói quen</div></div></div>
+      <p class="what">Chăm sóc bản thân (uống nước, đi bộ…) thì chú chim lớn lên và đi phiêu lưu. Gắn bó cảm xúc với một sinh vật nhỏ.</p>
+      <p class="to"><b>→ Mèo xóm:</b> linh vật của xóm. Xóm đông thì mèo vui, vắng lâu thì mèo ngủ gật. Không bao giờ "chết", chỉ buồn.</p>
+      <div class="ft"><span class="pill p-sun">P2</span><span class="pill">cảm xúc</span></div>
+    </article>
+  </div>
+
+  <h2 id="ch-tap-trung">Nhóm 2: Tập trung và thói quen</h2>
+  <div class="grid g3">
+    <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--leaf-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--leaf)" stroke-width="2"><path d="M12 22V12"/><path d="M12 13c-4 0-6-3-6-6 3 0 6 2 6 6zM12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/></svg></div><div><h3>Forest ★</h3><div class="src">Cây lớn khi tập trung, chết khi rời app</div></div></div>
+      <p class="what">Bắt đầu hẹn giờ thì trồng một cây ảo. Thoát app giữa chừng thì cây chết. Xu kiếm được có thể đổi lấy việc trồng cây thật cùng tổ chức Trees for the Future.</p>
+      <p class="to"><b>→ Vườn:</b> mỗi phiên tập trung từ 25 phút trở lên trồng một cây trong vườn của space. Không đo việc rời tab: cây chỉ héo khi bạn tự dừng phiên sớm hoặc không trả lời câu hỏi thăm. Cuối tháng nhìn vườn là biết nhóm đã tập trung bao nhiêu.</p>
+      <div class="ft"><span class="pill p-sky">P1</span><span class="pill">tập trung</span></div>
+    </article>
+    <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--clay-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--clay)" stroke-width="2"><path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-3 2-4 2-6 2 1 3 3 3-4z"/></svg></div><div><h3>Duolingo ★</h3><div class="src">Friend Streak · Friends Quest · League</div></div></div>
+      <p class="what">Giữ chuỗi chung với tối đa 5 bạn, cả hai phải học mỗi ngày. Nhiệm vụ đôi ghép ngẫu nhiên hai người trong 5 ngày. Theo blog của Duolingo, người có ít nhất một chuỗi chung có khả năng hoàn thành bài học hằng ngày cao hơn 22%.</p>
+      <p class="to"><b>→ Chuỗi đôi</b> giữa hai bạn trong space, và <b>Nhiệm vụ cặp</b> mỗi tuần (ví dụ "hai bạn cùng tụ họp 3 lần" hoặc "cùng đủ 10 giờ tập trung"). Không làm League toàn hệ thống, vì dễ dẫn đến cày điểm.</p>
+      <div class="ft"><span class="pill p-sky">P1</span><span class="pill">thói quen</span></div>
+    </article>
+      </div>
+
+  <h2 id="ch-su-kien">Nhóm 3: Sự kiện và khoảnh khắc</h2>
+  <div class="grid g3">
+            <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--sky-soft)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--sky)" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M8 14l2 2 4-4"/></svg></div><div><h3>Focusmate · Study Together</h3><div class="src">Hẹn giờ làm việc cùng người lạ · bảng giờ ngồi phòng thoại Discord</div></div></div>
+      <p class="what">Cam kết trước với một người khác nên khó bỏ dở. Các server Discord học tập và làm việc dùng bot đếm giờ ngồi phòng thoại và chia "hạng" theo tháng.</p>
+      <p class="to"><b>→ Lịch và sự kiện:</b> hẹn giờ họp, làm việc hay giải trí cùng nhau trên tấm lịch của xóm; ai có mặt đúng giờ được +5 Xu (xem mục Lịch ở tab Gamification).</p>
+      <div class="ft"><span class="pill p-sky">P1</span><span class="pill">cam kết</span></div>
+    </article>
+    <article class="card insp">
+      <div class="hd"><div class="ic" style="background:var(--leaf-soft)"><svg viewBox="0 0 24 24" fill="var(--leaf)"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1" opacity=".4"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1" opacity=".4"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1" opacity=".4"/></svg></div><div><h3>Wordle · Spotify Wrapped</h3><div class="src">Thẻ chia sẻ kết quả</div></div></div>
+      <p class="what">Kết quả được gói thành một hình chia sẻ đẹp, không lộ chi tiết. Lan truyền tự nhiên trên mạng xã hội.</p>
+      <p class="to"><b>→ Thẻ chia sẻ</b> sau một tụ họp hay phiên tập trung dài, đẹp để đăng bảng tin hoặc Facebook (nối thẳng với Chủ đề 8). Cuối kỳ có <b>"Xóm Wrapped"</b>: tổng giờ tập trung, người cùng tụ họp nhiều nhất, món đầu tiên nhóm mua.</p>
+      <div class="ft"><span class="pill p-sky">P1</span><span class="pill">lan truyền</span></div>
+    </article>
+  </div>
+
+  <h2 id="ch-ma-tran">Ma trận chọn cơ chế</h2>
+  <p class="sub">Trục ngang là công sức làm, trục dọc là giá trị cho Xóm. Ưu tiên góc trên bên trái.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 400" role="img" aria-label="Ma trận công sức và giá trị của các cơ chế gamification">
+      <rect x="60" y="20" width="340" height="170" fill="var(--leaf-soft)" opacity=".7"/>
+      <rect x="400" y="20" width="340" height="170" fill="var(--sun-soft)" opacity=".7"/>
+      <rect x="60" y="190" width="340" height="170" fill="var(--bg2)"/>
+      <rect x="400" y="190" width="340" height="170" fill="var(--clay-soft)" opacity=".5"/>
+      <text x="70" y="40" font-size="12" font-weight="700" fill="var(--leaf)">LÀM TRƯỚC</text>
+      <text x="730" y="40" text-anchor="end" font-size="12" font-weight="700" fill="color-mix(in srgb,var(--sun) 70%,var(--ink))">ĐÁNG ĐẦU TƯ</text>
+      <text x="70" y="352" font-size="12" font-weight="700" fill="var(--ink3)">NẾU CÒN THỜI GIAN</text>
+      <text x="730" y="352" text-anchor="end" font-size="12" font-weight="700" fill="var(--clay)">ĐỂ SAU</text>
+      <path d="M60 360H745M60 360V15" stroke="var(--ink3)" stroke-width="1.5"/>
+      <text x="400" y="390" text-anchor="middle" font-size="12" fill="var(--ink3)">Công sức làm →</text>
+      <text x="22" y="190" font-size="12" fill="var(--ink3)" transform="rotate(-90 22 190)" text-anchor="middle">Giá trị cho Xóm →</text>
+      <g font-size="12.5" font-weight="600" fill="var(--ink)">
+        <circle cx="130" cy="60" r="7" fill="var(--leaf)"/><text x="142" y="64">Quỹ + cửa hàng trang trí</text>
+        <circle cx="210" cy="100" r="7" fill="var(--leaf)"/><text x="222" y="104">Cấp xóm</text>
+        <circle cx="160" cy="140" r="7" fill="var(--leaf)"/><text x="172" y="144">Chuỗi đôi</text>
+        <circle cx="300" cy="80" r="7" fill="var(--leaf)"/><text x="260" y="66">Vườn</text>
+        <circle cx="330" cy="160" r="7" fill="var(--leaf)"/><text x="230" y="178">Thẻ chia sẻ</text>
+        <circle cx="470" cy="60" r="7" fill="var(--sun)"/><text x="482" y="64">Mở rộng khu mới</text>
+        <circle cx="520" cy="110" r="7" fill="var(--sun)"/><text x="532" y="114">Công trình</text>
+        
+        <circle cx="380" cy="120" r="7" fill="var(--leaf)"/><text x="392" y="124">Lịch và sự kiện</text>
+        <circle cx="200" cy="250" r="7" fill="var(--ink3)"/><text x="212" y="254">Mèo xóm</text>
+        <circle cx="300" cy="300" r="7" fill="var(--ink3)"/><text x="190" y="320">Sổ lưu bút, tham quan</text>
+        
+        
+        <circle cx="660" cy="220" r="7" fill="var(--clay)"/><text x="600" y="210">Máy quay (Egress)</text>
+      </g>
+    </svg>
+  </figure>
+
+  <div class="note"><b>Về nguồn</b>Các số liệu về Forest, Duolingo và Animal Crossing lấy từ blog chính chủ, wiki cộng đồng và các bài phân tích UX (danh sách ở cuối tab Lộ trình). Số do công ty tự công bố (ví dụ "+22%" của Duolingo) là tương quan, không chứng minh nhân quả.</div>
+</section>
+
+<!-- =================================================================== -->
+<section class="tab" id="thiet-ke" data-title="Thiết kế hệ thống" data-n="04">
+  <div class="eyebrow">04 · Thiết kế kỹ thuật cho gamification</div>
+  <h1>Kinh tế Xu chạy như thế nào ở server</h1>
+  <p class="lead">Coi Xu như tiền: mọi thay đổi số dư đều là một dòng trong sổ cái chỉ-ghi-thêm (append-only ledger). Client chỉ gửi sự kiện, server quyết định thưởng.</p>
+
+  <h2 id="tk-luong">Luồng từ hoạt động đến Xu</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Luồng sự kiện: gateway và collab phát sự kiện vào hàng đợi, reward engine ghi sổ cái, gateway đẩy cập nhật về client">
+      <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--ink3)"/></marker></defs>
+      <g font-size="12.5">
+        <g transform="translate(20 30)"><rect width="160" height="64" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="80" y="27" text-anchor="middle" font-weight="800" fill="var(--ink)">Realtime Gateway</text><text x="80" y="46" text-anchor="middle" fill="var(--ink2)">focus:stop, zone</text></g>
+        <g transform="translate(20 118)"><rect width="160" height="64" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="80" y="27" text-anchor="middle" font-weight="800" fill="var(--ink)">Collab (Hocuspocus)</text><text x="80" y="46" text-anchor="middle" fill="var(--ink2)">doc:contributed</text></g>
+        <g transform="translate(20 206)"><rect width="160" height="64" rx="12" fill="var(--plum-soft)" stroke="var(--plum)"/><text x="80" y="27" text-anchor="middle" font-weight="800" fill="var(--ink)">API</text><text x="80" y="46" text-anchor="middle" fill="var(--ink2)">thanks, event:attended</text></g>
+        <path d="M180 62 C 230 62, 230 150, 262 150M180 150H262M180 238 C 230 238, 230 150, 262 150" fill="none" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah2)"/>
+        <g transform="translate(266 112)"><rect width="140" height="76" rx="12" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="70" y="30" text-anchor="middle" font-weight="800" fill="var(--ink)">Redis Streams</text><text x="70" y="50" text-anchor="middle" fill="var(--ink2)">bus:activity</text><text x="70" y="66" text-anchor="middle" fill="var(--ink3)" font-size="11">Redis · Railway</text></g>
+        <path d="M406 150H452" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah2)"/>
+        <g transform="translate(456 92)"><rect width="190" height="116" rx="12" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="95" y="28" text-anchor="middle" font-weight="800" fill="var(--ink)">Reward engine</text><text x="95" y="50" text-anchor="middle" fill="var(--ink2)">1. luật + giới hạn ngày</text><text x="95" y="68" text-anchor="middle" fill="var(--ink2)">2. trần ngày, chống trùng</text><text x="95" y="86" text-anchor="middle" fill="var(--ink2)">3. tiến độ nhiệm vụ</text><text x="95" y="104" text-anchor="middle" fill="var(--ink2)">4. chia 20% vào quỹ</text></g>
+        <path d="M646 130H700" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah2)"/>
+        <g transform="translate(704 92)"><rect width="176" height="76" rx="12" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="88" y="30" text-anchor="middle" font-weight="800" fill="var(--ink)">PostgreSQL</text><text x="88" y="50" text-anchor="middle" fill="var(--ink2)">ledger_entries (1 tx)</text><text x="88" y="66" text-anchor="middle" fill="var(--ink3)" font-size="11">idempotency_key unique</text></g>
+        <path d="M792 168 C 792 250, 500 270, 200 260" fill="none" stroke="var(--clay)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah2)"/>
+        <text x="560" y="262" text-anchor="middle" fill="var(--clay)" font-weight="700">Redis pub/sub → gateway → client: wallet:update, item:placed</text>
+      </g>
+    </svg>
+    <figcaption>Producer có thể viết bằng bất kỳ ngôn ngữ nào, vì Redis Streams không gắn với Node như BullMQ. Thưởng chạy bất đồng bộ qua worker (consumer group) nên không làm chậm đường đi của vị trí và chat. Trễ vài giây vẫn chấp nhận được, client hiện hiệu ứng Xu bay lên khi nhận <code>wallet:update</code>.</figcaption>
+  </figure>
+
+  <h2 id="tk-du-lieu">Bảng dữ liệu mới</h2>
+  <p class="sub">Thêm vào schema của PRD v1.0 (mục 07), không sửa bảng cũ.</p>
+  <div class="grid g3">
+    <div class="card"><code style="font-weight:700">ledger_entries</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · <b>idempotency_key</b> (unique) · account_type: user | space · account_id · currency: xu | xp · delta · reason · ref_type · ref_id · created_at</p></div>
+    <div class="card"><code style="font-weight:700">wallets</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">account_type · account_id · currency · balance · lifetime_earned · version. Cache số dư, có thể dựng lại từ ledger.</p></div>
+    <div class="card"><code style="font-weight:700">items</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">item_key · kind: furniture | wearable · function (whiteboard, calendar, cabinet, shelf, radio…; trống = trang trí) · price · footprint (w×h ô) · utility_score · scenery_score · min_space_level. Khu mới không phải item: xem <code>space_areas</code></p></div>
+    <div class="card"><code style="font-weight:700">space_items</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · space_id · item_id · zone_id · x · y · rotation · placed_by · purchased_entry_id</p></div>
+    <div class="card"><code style="font-weight:700">space_areas</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">space_id · area_key (layer <code>area:&lt;key&gt;</code> trong Tiled) · unlocked_at · unlocked_by_build_id</p></div>
+    <div class="card"><code style="font-weight:700">quests · quest_progress</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">quest: scope user | pair | space · kind: weekly | pair | build · goal (jsonb) · starts/ends. progress: quest_id · subject_id · value · completed_at</p></div>
+    <div class="card"><code style="font-weight:700">streaks</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">subject: user | pair(user_a,user_b) · current · best · last_day · freezes_left</p></div>
+    <div class="card"><code style="font-weight:700">daily_caps</code> <span class="pill">Redis</span><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)"><code>cap:{userId}:{yyyymmdd}:{reason}</code> → số lần, TTL 48h</p></div>
+    <div class="card"><code style="font-weight:700">files</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · space_id · <b>zone_id</b> (null = tủ chung) · folder · name · r2_key · size · mime · sha256 · uploaded_by · source: upload | chat · pinned · created_at · deleted_at</p></div>
+    <div class="card"><code style="font-weight:700">file_opens</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">file_id · user_id · first_opened_at. Khoá chính (file_id, user_id), để đếm "3 người khác đã mở" mà không đếm trùng.</p></div>
+    <div class="card"><code style="font-weight:700">chat_messages</code> <span class="pill">đổi</span><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · space_id · <b>channel: dm | zone | space</b> · channel_id (cặp user, zone_id hoặc space_id) · author_id · body · file_id · created_at. Index (channel, channel_id, created_at desc)</p></div>
+    <div class="card"><code style="font-weight:700">trees</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">space_id · user_id · species · x · y · state: growing | grown | wilted · focus_session_id</p></div>
+    <div class="card"><code style="font-weight:700">focus_sessions</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · user_id · space_id · zone_id? · rhythm: free | 25_5 | 50_10 · started_at · ended_at · counted_seconds · end_reason: stopped | no_reply</p></div>
+    <div class="card"><code style="font-weight:700">zone_visits</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">user_id · space_id · zone_id · entered_at · left_at. Dữ liệu gốc cho tụ họp và điểm danh sự kiện, ghi từ gateway.</p></div>
+    <div class="card"><code style="font-weight:700">gatherings</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">space_id · zone_id · started_at · ended_at · thành viên ở <code>gathering_members</code>. Worker tính từ <code>zone_visits</code>: ≥ 3 người, ≥ 30 phút.</p></div>
+    <div class="card"><code style="font-weight:700">meetups</code> <span class="pill">Lịch</span><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · space_id · zone_id · title · kind: meeting | work | fun | other · starts_at · ends_at · rrule · reserve_zone · description. Kèm <code>meetup_rsvps</code> và <code>meetup_attendance</code>.</p></div>
+  </div>
+
+  <h3>Mua một món: một transaction duy nhất</h3>
+<pre>BEGIN;
+  SELECT balance FROM wallets
+   WHERE account_type='space' AND account_id=$space AND currency='xu'
+   FOR UPDATE;                                   -- khóa dòng, chặn mua đồng thời
+  -- balance &lt; price → ROLLBACK, trả lỗi INSUFFICIENT_FUNDS
+  INSERT INTO ledger_entries (idempotency_key, account_type, account_id, currency, delta, reason, ref_type, ref_id)
+       VALUES ($clientRequestId, 'space', $space, 'xu', -$price, 'purchase', 'item', $item);
+  UPDATE wallets SET balance = balance - $price, version = version + 1 WHERE ...;
+  INSERT INTO space_items (...) VALUES (...);
+COMMIT;
+→ publish item:placed {spaceId, item, x, y}</pre>
+
+  <h2 id="tk-chong-gian">Chống gian lận và cày điểm</h2>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Cách gian</th><th>Cách chặn</th></tr>
+    <tr><td>Bật phiên tập trung rồi bỏ đi</td><td>Không đo thao tác hay trạng thái tab. Khoảng 60 phút server hỏi thăm một lần; không trả lời trong 10 phút thì phiên kết thúc ở lần trả lời gần nhất. Thêm trần thưởng mỗi ngày và lợi ích giảm dần sau 3 giờ, nên treo máy cả ngày cũng không kiếm được nhiều.</td></tr>
+    <tr><td>Sửa client để tự báo "tôi tập trung xong, cho tôi Xu"</td><td>Server tự tính Xu từ giờ bắt đầu và dừng nó đã ghi (<code>focus:start</code>, <code>focus:stop</code>), không nhận con số hay sự kiện "xong" từ client.</td></tr>
+    <tr><td>Hai người cảm ơn qua lại liên tục</td><td>Giới hạn cặp: A cảm ơn B tối đa 2 lần/ngày, phải cùng zone gần đây. Lợi ích giảm dần theo từng cặp.</td></tr>
+    <tr><td>Tạo tài khoản phụ để góp quỹ</td><td>Cloudflare Turnstile khi đăng ký. Tài khoản mới dưới 3 ngày có giới hạn Xu thấp hơn. Xu cá nhân không chuyển được giữa người với người.</td></tr>
+    <tr><td>Bấm mua hai lần do mạng lag</td><td><code>idempotency_key</code> unique, client sinh UUID mỗi lần bấm.</td></tr>
+    <tr><td>Admin rút quỹ chung cho riêng mình</td><td>Quỹ chỉ tiêu được vào đồ của xóm. Món trên 500 Xu cần bình chọn, mọi giao dịch hiện ở "Sổ quỹ" công khai cho thành viên.</td></tr>
+  </table></div>
+
+  <h2 id="tk-ban-do">Mở rộng bản đồ</h2>
+  <div class="grid g2">
+    <div>
+      <p>Không sinh map động. Mỗi mẫu space được vẽ sẵn <b>toàn bộ các khu</b> trong Tiled, mỗi khu là một layer có tên (<code>area:terrace</code>, <code>area:lab</code>…).</p>
+      <ul class="clean">
+        <li>Client: khu chưa mở được phủ layer "công trường" kèm thanh tiến độ góp Xu.</li>
+        <li>Server: tường chặn ở cửa khu khóa nằm trong collision map của gateway, nên sửa client cũng không đi vào được.</li>
+        <li>Mở khóa: ghi <code>space_areas</code>, gateway nạp lại collision và gửi <code>area:unlocked</code>, cả xóm thấy pháo hoa cùng lúc.</li>
+        <li>Khu mới có zone thì tự sinh phòng media LiveKit riêng như zone cũ (QĐ-2 trong PRD v1.0).</li>
+      </ul>
+    </div>
+    <figure class="fig" style="margin:0">
+      <svg viewBox="0 0 360 220" role="img" aria-label="Các layer Tiled: nền, khu đã mở, khu khóa phủ công trường">
+        <g transform="translate(40 150) skewX(-30)"><rect width="220" height="40" rx="6" fill="var(--floor)" stroke="var(--wall2)"/><text x="12" y="25" font-size="12" font-weight="700" fill="var(--ink)">base · sảnh + phòng họp</text></g>
+        <g transform="translate(60 100) skewX(-30)"><rect width="220" height="40" rx="6" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="12" y="25" font-size="12" font-weight="700" fill="var(--leaf)">area:terrace · đã mở</text></g>
+        <g transform="translate(80 50) skewX(-30)"><rect width="220" height="40" rx="6" fill="var(--sun-soft)" stroke="var(--sun)" stroke-dasharray="5 4"/><text x="12" y="25" font-size="12" font-weight="700" fill="var(--ink2)">area:lab · khóa 640/1500</text></g>
+        <g transform="translate(100 0) skewX(-30)"><rect width="220" height="40" rx="6" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="12" y="25" font-size="12" font-weight="700" fill="var(--sky)">items · đồ người dùng đặt</text></g>
+      </svg>
+    </figure>
+  </div>
+
+  <h2 id="tk-phong">Phòng: đặt tên, khoá phòng, xin vào</h2>
+  <p class="sub">Trên bản đồ, vùng có ranh giới gọi là <b>zone</b>; trên giao diện gọi là <b>phòng</b>. Chi tiết event nằm ở <code>spec/04-realtime.md</code>.</p>
+  <div class="grid g2">
+    <div class="card">
+      <span class="pill p-sky">Đặt tên</span>
+      <h3>Mỗi xóm đặt tên phòng riêng</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Tên mặc định lấy từ mẫu xóm (ví dụ "Phòng họp A"). <b>Chỉ Owner/Admin đổi được tên</b> và cài đặt của phòng (công khai hay riêng tư, chế độ trò chuyện, yên lặng hay sân khấu).</li>
+        <li>Tên phòng không đổi theo sự kiện hay bất cứ thứ gì khác.</li>
+        <li>Phòng <b>riêng tư</b> là cài đặt lâu dài, theo danh sách người được vào (<code>zone_access</code>).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill p-clay">Tạm thời</span>
+      <h3>🔒 Khoá phòng và xin vào</h3>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Đang họp, người trong một phòng công khai bấm <b>khoá</b>. Gateway coi ranh giới phòng là tường: người ngoài đi tới cửa bị chặn và thấy nút <b>Xin vào</b>.</li>
+        <li>Người trong phòng nhận thông báo "An muốn vào"; bất kỳ ai trong phòng chấp nhận hoặc từ chối. Không ai trả lời trong 60 giây thì coi như từ chối (đề xuất).</li>
+        <li>Owner/Admin và người được mời của sự kiện đang diễn ra ở đó vào thẳng được (đề xuất); Owner/Admin vào thì người trong phòng được báo.</li>
+        <li>Khoá tự mở khi người cuối cùng rời phòng. Phòng khoá hiện ổ khoá trên bản đồ, thấy cả khi zoom ra toàn cảnh.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="tk-cai-dat">Ba tầng cài đặt người dùng</h2>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Tầng</th><th>Lưu ở</th><th>Ví dụ</th></tr>
+    <tr><td><b>Tài khoản</b> (<code>UserSettings</code>)</td><td>Server, đi theo tài khoản sang mọi máy</td><td>Giao diện sáng/tối, ngôn ngữ, múi giờ; thông báo theo loại và kênh; riêng tư (ai nhắn DM được, có hiện "đang tập trung" không); tập trung (nhịp mặc định, tự mở mic giờ nghỉ); giảm chuyển động</td></tr>
+    <tr><td><b>Trong một xóm</b> (<code>MemberSettings</code>)</td><td>Server, gắn với thành viên của xóm</td><td>Tắt thông báo xóm này, tắt thông báo chat space, ghim xóm lên đầu</td></tr>
+    <tr><td><b>Thiết bị</b> (<code>DeviceSettings</code>)</td><td>Trình duyệt, không gửi lên server</td><td>Camera, mic, loa đang chọn; làm mờ nền; chất lượng video; âm lượng; mức zoom và bố cục lần cuối</td></tr>
+  </table></div>
+  <p class="sub" style="font-size:14px">Quy tắc: thứ gì phụ thuộc phần cứng hoặc mạng của máy đang dùng thì là cài đặt thiết bị; còn lại đi theo tài khoản.</p>
+
+  <h2 id="tk-chat">Chat: ba kênh</h2>
+  <p class="sub">PRD v1.0 có bốn kênh: người ở gần, zone, space, DM. Bản v2 <b>bỏ kênh "người ở gần"</b>. Người nhận thay đổi theo từng bước chân, nên người đi ngang chỉ thấy nửa câu chuyện, người vừa bước ra thì mất đoạn sau, và cùng một tin nhắn mỗi người lại nhận được một tập khác nhau. Zone có ranh giới rõ, nên cuộc trò chuyện của một nhóm nhỏ nằm ở chat zone.</p>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Kênh</th><th>Ai nhận</th><th>Lịch sử</th><th>Ghi chú</th></tr>
+    <tr><td><b>Space</b></td><td>Mọi thành viên đang online trong space</td><td>Lưu, cuộn ngược được</td><td>Thông báo chung, hỏi bài cả lớp</td></tr>
+    <tr><td><b>Zone</b></td><td>Người <i>đang đứng</i> trong zone, theo vị trí ở server</td><td>Lưu theo zone. Bước vào zone thấy 50 tin gần nhất trong 24 giờ</td><td>Nhờ có lịch sử nên người vào sau đọc lại được, không bị "nửa câu chuyện". Zone riêng tư: chỉ người có quyền vào mới đọc được lịch sử</td></tr>
+    <tr><td><b>DM</b></td><td>Hai người</td><td>Lưu</td><td>Không phụ thuộc vị trí, nhắn được cả khi người kia ở space khác</td></tr>
+  </table></div>
+  <ul class="clean">
+    <li>Client gửi <code>chat:send {channel, text, clientMsgId}</code>. Với kênh zone, client <b>không gửi zoneId</b>: gateway tự lấy zone từ vị trí nó đang giữ, nên không ai nhắn được vào zone mình không đứng trong.</li>
+    <li>Ra vào zone liên tục không làm rối: gateway chỉ đổi người đó sang nhóm nhận <code>zone:{id}</code> khác (vốn đã làm cho LiveKit), còn tin nhắn cũ nằm trong database.</li>
+    <li>Tin nhắn zone và space hiện thêm bong bóng ngắn trên đầu avatar trong 4 giây; khi zoom ra mức toàn cảnh thì ẩn bong bóng.</li>
+  </ul>
+
+  <h2 id="tk-tai-lieu">Tài liệu: tải lên và bảo mật</h2>
+  <div class="grid g2">
+    <div>
+      <ol>
+        <li>Client xin API <code>POST /spaces/:id/files</code> (tên, kích thước, loại, zoneId nếu là kệ zone). API kiểm tra quyền, dung lượng còn lại, loại file.</li>
+        <li>API trả <b>URL ký sẵn</b> (presigned PUT) tới R2, hết hạn sau 5 phút. File đi thẳng từ trình duyệt lên R2, không qua server của nhóm.</li>
+        <li>Client báo xong, API kiểm tra kích thước thật trên R2 rồi ghi <code>files</code>, gateway phát <code>files:changed</code> cho những người đang mở tủ hoặc đứng trong zone đó.</li>
+        <li>Tải xuống: API ký URL GET ngắn hạn sau khi kiểm tra quyền (tài liệu zone riêng tư được kiểm tra như quyền vào zone).</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>Giữ an toàn khi chưa có quét virus</b>
+      <ul class="clean" style="font-size:14px">
+        <li>Chỉ nhận PDF, ảnh, Office (docx, pptx, xlsx), txt/md, zip. Kiểm tra cả đuôi file lẫn vài byte đầu (magic bytes).</li>
+        <li>Phục vụ file từ tên miền riêng (<code>files.xom.app</code>) với <code>Content-Disposition: attachment</code>, trừ PDF và ảnh, để file HTML hay SVG độc không chạy được trong tên miền chính.</li>
+        <li>Nút "Báo cáo tài liệu"; Owner/Admin ẩn ngay được. Xoá mềm (<code>deleted_at</code>) 30 ngày rồi mới xoá khỏi R2.</li>
+        <li>Quét virus (ClamAV trong worker) để sau beta. Khi làm thì thêm một cổng mới <code>FileScanner</code> (cùng kiểu các cổng trong tài liệu Kiến trúc), worker quét sau khi tải lên, luồng tải lên không phải sửa.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="tk-toan-canh">Nhìn toàn cảnh Xóm</h2>
+  <p>PRD v1.0 (QĐ-4) cho mỗi người chỉ nhận vị trí trong 9 ô 16×16 tile quanh mình, nên chỉ thấy khu đang đứng. Bản v2 muốn <b>zoom ra thấy gần hết Xóm</b>, nên ai cũng phải nhận vị trí của cả space.</p>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Giai đoạn</th><th>Cách gửi</th><th>Khi nào</th></tr>
+    <tr><td><b>1 · Đề xuất hiện tại</b></td><td>Một topic <code>space:{id}</code>. Mỗi tick (15 lần/giây) gateway gửi <b>một message gộp</b> vị trí mọi người vừa di chuyển</td><td>Tới khoảng 100–150 người mỗi space</td></tr>
+    <tr><td><b>2 · Khi đông</b></td><td>Gateway ghép message riêng cho từng người: người trong khung camera mọi tick, người ở xa mỗi 3 tick, vị trí làm tròn</td><td>Space vượt khoảng 150–200 người, hoặc k6 đo thấy vượt ngân sách</td></tr>
+  </table></div>
+  <div class="grid g2">
+    <div class="card"><h3>Vì sao gửi cả space vẫn rẻ</h3><p>Nhờ <b>gộp</b>: một message mỗi tick chứ không phải mỗi người một message. Ước lượng với 50 người: mỗi người nhận khoảng 5 KB/s, server gửi khoảng 2 Mbps. Cần k6 xác nhận ở S2.</p></div>
+    <div class="card"><h3>Vì sao bỏ chia topic theo ô</h3><p>Chia 9 ô nghĩa là nhận tới 9 message mỗi tick, mỗi message tốn khoảng 80 byte vỏ. Với vài chục người, phần vỏ đắt hơn phần tiết kiệm: ước lượng khoảng 9–11 KB/s so với 5 KB/s.</p></div>
+  </div>
+  <p class="sub">Phía hiển thị, client tự giảm chi tiết khi zoom ra (ẩn tên, thu nhỏ avatar). Âm thanh và video vẫn theo vị trí avatar, không theo camera. Chi tiết và demo so sánh: <a href="stack/websocket-realtime.html#hoat-dong/hd-interest">WebSocket &amp; Gateway</a>; phần hiển thị: <a href="stack/phaser-tiled.html#trong-xom/tx-zoom">Phaser + Tiled</a>.</p>
+
+  <h2 id="tk-su-kien">Event realtime mới</h2>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Event</th><th>Chiều</th><th>Nội dung</th></tr>
+    <tr><td><code>focus:start</code> / <code>focus:stop</code></td><td>C → S</td><td>Bắt đầu/dừng phiên tập trung: rhythm (free, 25_5, 50_10), zoneId nếu có. Không có dữ liệu thao tác</td></tr>
+    <tr><td><code>focus:check</code></td><td>S → C, C → S</td><td>Server hỏi thăm khoảng 60 phút một lần ("Vẫn đang tập trung chứ?"), client trả lời bằng một phím hoặc từ thông báo</td></tr>
+    <tr><td><code>rhythm:*</code></td><td>cả hai chiều</td><td>Nhịp chung của zone: bật, nhập, rời, mốc bắt đầu do server giữ</td></tr>
+    <tr><td><code>wallet:update</code></td><td>S → C</td><td>currency, balance, delta, reason (để client hiện "+5 Xu tập trung")</td></tr>
+    <tr><td><code>item:placed</code> / <code>item:moved</code></td><td>S → C</td><td>spaceItemId, itemKey, x, y, by</td></tr>
+    <tr><td><code>area:unlocked</code></td><td>S → C</td><td>areaKey, collision patch</td></tr>
+    <tr><td><code>quest:progress</code></td><td>S → C</td><td>questId, value, goal (tiến độ công trình)</td></tr>
+    <tr><td><code>zone:lock</code> / <code>zone:locked</code></td><td>C → S / S → C</td><td>Khoá phòng và báo trạng thái khoá cho mọi người (tên dự kiến, xem spec/04-realtime.md)</td></tr>
+    <tr><td><code>zone:knock</code> và trả lời</td><td>cả hai chiều</td><td>Xin vào phòng khoá, báo cho người trong phòng, chấp nhận hoặc từ chối (tên dự kiến, xem spec/04-realtime.md)</td></tr>
+    <tr><td><code>meetup:*</code></td><td>S → C</td><td>Sự kiện sắp bắt đầu, đang diễn ra (biển trên bản đồ), kết thúc (tên dự kiến, xem spec/04-realtime.md)</td></tr>
+    <tr><td><code>garden:tree</code></td><td>S → C</td><td>treeId, state: growing | grown | wilted</td></tr>
+    <tr><td><code>thanks:send</code></td><td>C → S</td><td>toUserId</td></tr>
+    <tr><td><code>chat:send</code> (đổi)</td><td>C → S</td><td>channel: dm | zone | space, text, clientMsgId, toUserId (chỉ DM). Không có zoneId: server tự xác định</td></tr>
+    <tr><td><code>chat:message</code></td><td>S → C</td><td>id, channel, author, text, fileId?, at</td></tr>
+    <tr><td><code>zone:history</code></td><td>S → C</td><td>Khi bước vào zone: 50 tin gần nhất trong 24 giờ và tóm tắt kệ (số tài liệu, tài liệu ghim)</td></tr>
+    <tr><td><code>files:changed</code></td><td>S → C</td><td>scope: space | zone, zoneId, fileId, action: added | removed | pinned</td></tr>
+    <tr><td><code>avatars:delta</code> (đổi)</td><td>S → C</td><td>Một message gộp mỗi tick cho cả space, thay vì theo ô</td></tr>
+    <tr><td><code>camera:view</code></td><td>C → S</td><td>Chỉ ở giai đoạn 2: khung nhìn (tile) và zoom, để gateway ghép message riêng</td></tr>
+  </table></div>
+</section>
+
+<!-- =================================================================== -->
+<section class="tab" id="tech-stack" data-title="Tech stack" data-n="05">
+  <div class="eyebrow">05 · Tech stack</div>
+  <h1>Có nên dùng Go cho server?</h1>
+  <p class="lead">Trả lời ngắn: <b>chưa cần</b>. Ở quy mô của Xóm, phần nặng nhất (video) đã chạy bằng Go rồi, vì LiveKit viết bằng Go. Phần còn lại nên giữ TypeScript để cả nhóm dùng chung một ngôn ngữ, nhưng nên chuyển runtime sang <b>Bun</b>. Đồng thời giữ kiến trúc mở: các service chỉ giao tiếp qua hợp đồng trung lập, nên service nào cũng có thể viết lại bằng Go, Rust hay Python khi cần.</p>
+
+  <div class="note sky"><b>Muốn hiểu từng công nghệ?</b>Bộ <a href="stack/index.html">Học stack</a> có 15 bài, mỗi công nghệ một bài, kèm code mẫu và mô phỏng bấm thử được.</div>
+  <div class="note leaf"><b>Cấu trúc code và cách tổ chức</b>Xem <a href="kien-truc.html">Kiến trúc Xóm</a>: lõi thuần + cổng (ports) + adapter như radard, cây thư mục monorepo, code mẫu đã chạy thử.</div>
+
+  <h2 id="ts-cu">Stack cũ đã đề cập những gì</h2>
+  <p class="sub">PRD v1.0 dùng TypeScript cho toàn bộ code nhóm tự viết. <b>Go, Rust, Elixir hay Bun đều chưa được nhắc đến.</b></p>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Phần</th><th>PRD v1.0</th><th>Ngôn ngữ / runtime</th><th>v2 đề xuất</th></tr>
+    <tr><td>Frontend</td><td>Next.js, React, Tailwind, TanStack Query, Zustand</td><td>TS · trình duyệt</td><td>Giữ nguyên</td></tr>
+    <tr><td>Game 2D</td><td>Phaser 3, Tiled</td><td>TS · trình duyệt</td><td class="hl"><b>Phaser 4</b> (4.2.1, đã chốt) + Tiled. Map Tiled JSON nạp như cũ; khác v3 chủ yếu ở renderer, filter thay FX/mask, tint mode. Xem doc Phaser + Tiled</td></tr>
+    <tr><td>API</td><td>NestJS, Prisma, zod</td><td>TS · Node</td><td class="hl"><b>NestJS</b> (đã chốt) + <b>Drizzle</b> (đề xuất, xem tab Áp dụng của tài liệu Kiến trúc), nestjs-zod + <code>@nestjs/swagger</code> · chạy trên <b>Bun</b></td></tr>
+    <tr><td>Realtime</td><td>Socket.IO + Redis adapter</td><td>TS · Node</td><td class="hl">Bun.serve WebSocket, một topic mỗi space, message gộp mỗi tick, MessagePack · <b>Bun</b></td></tr>
+    <tr><td>Cộng tác</td><td>Yjs, Hocuspocus, tldraw, Tiptap</td><td>TS · Node</td><td>Giữ nguyên. Hocuspocus 4.7: class <code>Server</code> không chạy dưới Bun, nhưng lớp <code>Hocuspocus</code> + <code>Bun.serve</code> + <code>crossws</code> chạy được (đã thử). tldraw không có binding Yjs chính thức, cần thử sớm ở S0</td></tr>
+    <tr><td>Media</td><td>LiveKit Server + TURN</td><td><b>Go</b> (đã có sẵn)</td><td class="hl"><b>LiveKit Cloud</b></td></tr>
+    <tr><td>Xử lý ảnh</td><td>MediaPipe trong Web Worker</td><td>WASM · trình duyệt</td><td>Giữ nguyên</td></tr>
+    <tr><td>Worker</td><td>BullMQ</td><td>TS · Node</td><td class="hl"><b>Redis Streams</b> cho sự kiện giữa các service (ngôn ngữ nào cũng đọc được), BullMQ chỉ cho job nội bộ · <b>Bun</b></td></tr>
+    <tr><td>Monorepo</td><td>pnpm workspaces + Turborepo</td><td>Node</td><td class="hl"><b>Bun workspaces</b> + thư mục <code>contracts/</code> trung lập để thêm service Go/Rust/Python</td></tr>
+    <tr><td>Kiểm thử</td><td>Vitest, Playwright, k6</td><td>-</td><td><code>bun test</code> cho unit, giữ Playwright và k6</td></tr>
+  </table></div>
+
+  <h2 id="ts-tai-nang">Tải thật sự nằm ở đâu</h2>
+  <p class="sub">Muốn biết có cần ngôn ngữ nhanh hơn không, trước hết phải xem CPU và băng thông đi đâu. Ước lượng với mục tiêu của PRD: 200 người đồng thời, 50 người/space.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 820 280" role="img" aria-label="Biểu đồ ước lượng tải theo thành phần">
+      <g font-size="13">
+        <text x="0" y="20" font-weight="700" fill="var(--ink3)" font-size="11" letter-spacing="1">THÀNH PHẦN</text>
+        <text x="240" y="20" font-weight="700" fill="var(--ink3)" font-size="11" letter-spacing="1">PHẦN TẢI CỦA SERVER (ƯỚC LƯỢNG TƯƠNG ĐỐI)</text>
+        <g transform="translate(0 48)"><text y="5" fill="var(--ink)" font-weight="600">Video/âm thanh (SFU)</text><text y="22" fill="var(--ink3)" font-size="11.5">LiveKit · Go</text><rect x="240" y="-12" width="500" height="22" rx="5" fill="var(--plum)"/><text x="750" y="5" fill="var(--ink2)">~85%</text></g>
+        <g transform="translate(0 100)"><text y="5" fill="var(--ink)" font-weight="600">Đồng bộ vị trí, chat</text><text y="22" fill="var(--ink3)" font-size="11.5">Gateway · TS</text><rect x="240" y="-12" width="55" height="22" rx="5" fill="var(--sky)"/><text x="305" y="5" fill="var(--ink2)">~8% · ≈ 3.000 tin/s, ~10 Mbps</text></g>
+        <g transform="translate(0 152)"><text y="5" fill="var(--ink)" font-weight="600">Yjs, API, feed, thưởng</text><text y="22" fill="var(--ink3)" font-size="11.5">TS</text><rect x="240" y="-12" width="35" height="22" rx="5" fill="var(--leaf)"/><text x="285" y="5" fill="var(--ink2)">~5%</text></g>
+        <g transform="translate(0 204)"><text y="5" fill="var(--ink)" font-weight="600">Làm mờ nền, khuôn mặt</text><text y="22" fill="var(--ink3)" font-size="11.5">MediaPipe · máy người dùng</text><rect x="240" y="-12" width="6" height="22" rx="3" fill="var(--ink3)"/><text x="256" y="5" fill="var(--ink2)">0% (chạy ở trình duyệt)</text></g>
+      </g>
+      <path d="M240 236V30" stroke="var(--line2)"/>
+    </svg>
+    <figcaption>Gateway: 200 người × 15 tick/giây ≈ 3.000 tin gửi đi mỗi giây, mỗi tin gói vị trí của khoảng 20 người gần đó. Một tiến trình Bun hay Node xử lý mức này mà vẫn dư nhiều lần. Đây là ước lượng trên giấy, cần đo lại bằng k6 ở sprint 5.</figcaption>
+  </figure>
+
+  <h2 id="ts-so-sanh">So sánh các lựa chọn cho phần server nhóm tự viết</h2>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Tiêu chí</th><th>TS · Node<br><span style="font-weight:400;text-transform:none">(PRD v1.0)</span></th><th>TS · Bun<br><span style="font-weight:400;text-transform:none">(đề xuất)</span></th><th>Go</th><th>Elixir</th><th>Rust</th></tr>
+    <tr><td>Thông lượng WebSocket</td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td></tr>
+    <tr><td>Dùng nhiều nhân CPU</td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td></tr>
+    <tr><td>Hệ sinh thái cần dùng (Yjs, LiveKit SDK, Prisma)</td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></td></tr>
+    <tr><td>Dùng chung kiểu và schema với frontend</td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i></i><i></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i></i><i></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i></i><i></i><i></i><i></i></span></td></tr>
+    <tr><td>Học kịp trong 14 tuần</td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i></i><i></i><i></i><i></i></span></td></tr>
+    <tr><td>Bộ nhớ mỗi kết nối</td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td></tr>
+    <tr><td>Chạy trên Railway</td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></td><td class="c"><span class="dots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></td></tr>
+  </table></div>
+  <p class="sub" style="font-size:13.5px">Chấm điểm định tính theo kinh nghiệm chung, không phải benchmark đo trên Xóm. Các benchmark WebSocket công khai cho kết quả trái ngược nhau tùy thư viện và cách đo, có bài còn cho Node (uWebSockets) nhanh hơn Go. Vì vậy nhóm nên tự đo bằng k6 trên chính giao thức của mình.</p>
+
+  <h2 id="ts-khi-nao">Khi nào thì Go đáng dùng</h2>
+  <div class="grid g2">
+    <div class="card" style="border-color:var(--leaf)">
+      <span class="pill p-leaf">Nên dùng Go khi</span>
+      <ul class="clean" style="font-size:14.5px">
+        <li>k6 cho thấy gateway Bun không giữ được p95 dưới 150 ms ở 200 người (hoặc mục tiêu mới lớn hơn nhiều, ví dụ 2.000 người/instance)</li>
+        <li>Server phải mô phỏng nặng: NPC tìm đường, vật lý, kiểm tra va chạm phức tạp ở 30+ tick/giây</li>
+        <li>Nhóm có sẵn ít nhất 1 người viết Go thành thạo để làm riêng gateway</li>
+        <li>Muốn tự host SFU bằng Pion (PRD đã loại khỏi phạm vi)</li>
+      </ul>
+    </div>
+    <div class="card" style="border-color:var(--clay)">
+      <span class="pill p-clay">Không nên khi</span>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Lý do duy nhất là "Go nhanh hơn" mà chưa đo</li>
+        <li>Phải viết lại Hocuspocus/Yjs: hệ Yjs gốc là JS, bản port sang ngôn ngữ khác (yrs viết bằng Rust) chưa có server đầy đủ như Hocuspocus</li>
+        <li>Mất schema zod dùng chung giữa client và server, phải sinh code qua protobuf hoặc JSON Schema</li>
+        <li>Cả 5 người phải review hai ngôn ngữ trong 14 tuần</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 id="ts-da-ngon-ngu">Kiến trúc mở cho nhiều ngôn ngữ</h2>
+  <p class="sub">Mặc định là TypeScript, nhưng <b>bất kỳ service nào cũng có thể viết lại bằng Go, Rust hay Python</b> mà không phải sửa các service khác. Muốn vậy thì mọi chỗ các service giao tiếp với nhau đều không được phụ thuộc vào TypeScript.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 860 300" role="img" aria-label="Các service nhiều ngôn ngữ giao tiếp qua hợp đồng trung lập: OpenAPI, AsyncAPI, Redis Streams, SQL">
+      <g font-size="12.5">
+        <rect x="250" y="110" width="360" height="80" rx="14" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/>
+        <text x="430" y="138" text-anchor="middle" font-weight="800" fill="var(--ink)">contracts/ · hợp đồng trung lập</text>
+        <text x="430" y="158" text-anchor="middle" fill="var(--ink2)">OpenAPI · AsyncAPI + JSON Schema · MessagePack</text>
+        <text x="430" y="176" text-anchor="middle" fill="var(--ink2)">Redis Streams · SQL migrations · JWT</text>
+        <g transform="translate(30 30)"><rect width="170" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">web · game</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">TypeScript</text></g>
+        <g transform="translate(30 214)"><rect width="170" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">api · collab · worker</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">TypeScript · Bun</text></g>
+        <g transform="translate(345 6)"><rect width="170" height="56" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-dasharray="5 4"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">gateway</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">TS hôm nay · Go nếu cần</text></g>
+        <g transform="translate(660 30)"><rect width="170" height="56" rx="10" fill="var(--plum-soft)" stroke="var(--plum)" stroke-dasharray="5 4"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">insights</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Python · tóm tắt, thống kê</text></g>
+        <g transform="translate(660 214)"><rect width="170" height="56" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-dasharray="5 4"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">sim · tìm đường NPC</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Rust nếu cần</text></g>
+        <g transform="translate(345 240)"><rect width="170" height="50" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="85" y="22" text-anchor="middle" font-weight="700" fill="var(--ink)">PostgreSQL · Redis</text><text x="85" y="39" text-anchor="middle" fill="var(--ink3)" font-size="11">ai cũng đọc được</text></g>
+        <g stroke="var(--ink3)" stroke-width="1.6" fill="none" stroke-dasharray="3 4">
+          <path d="M200 58 L250 120"/><path d="M200 242 L250 180"/><path d="M430 62 V110"/><path d="M660 58 L610 120"/><path d="M660 242 L610 180"/><path d="M430 190 V240"/>
+        </g>
+      </g>
+    </svg>
+    <figcaption>Viền nét đứt là những service có thể viết bằng ngôn ngữ khác. Chúng chỉ biết đến hợp đồng ở giữa, không import code của nhau.</figcaption>
+  </figure>
+
+  <div class="tblw"><table class="tbl">
+    <tr><th>Chỗ giao tiếp</th><th>Dễ bị khóa vào TS ở đâu</th><th>Cách làm trung lập</th></tr>
+    <tr><td>REST API</td><td>DTO chỉ khai báo bằng zod hay class NestJS</td><td>Zod vẫn là nguồn gốc, nhưng CI sinh ra <code>contracts/openapi.yaml</code> và commit vào repo. Ngôn ngữ khác sinh client và server từ file này (oapi-codegen cho Go, openapi-python-client…)</td></tr>
+    <tr><td>Event WebSocket</td><td>Kiểu event chỉ có trong <code>packages/shared</code></td><td><code>contracts/asyncapi.yaml</code> + JSON Schema cho từng event. Payload mã hóa bằng MessagePack, có trường <code>v</code> để đánh số phiên bản</td></tr>
+    <tr><td>Sự kiện giữa các service</td><td><b>BullMQ chỉ dùng được trên Node</b></td><td><b>Redis Streams</b> cho sự kiện đi qua lại giữa các service (<code>events:activity</code>, <code>events:wallet</code>), có consumer group. BullMQ chỉ giữ cho job nội bộ của worker TS (gửi email, tạo ảnh)</td></tr>
+    <tr><td>Database</td><td>Schema và migration nằm trong ORM</td><td>Migration là file SQL trong <code>db/migrations</code>, chỉ một công cụ chạy migration. Service ngôn ngữ khác đọc và ghi bằng SQL thuần (sqlc cho Go, SQLAlchemy Core cho Python). Mỗi bảng chỉ có một service được ghi</td></tr>
+    <tr><td>Xác thực</td><td>Kiểm tra session bằng guard riêng của NestJS</td><td>Access token JWT ký bằng EdDSA, public key công khai qua <code>/.well-known/jwks.json</code>. Ngôn ngữ nào cũng tự kiểm tra được</td></tr>
+    <tr><td>Triển khai</td><td>Script build giả định có Bun</td><td>Mỗi service có Dockerfile riêng và tự khai báo cổng, health check <code>/healthz</code>, biến môi trường. Railway không cần biết service viết bằng gì</td></tr>
+    <tr><td>Quan sát</td><td>Log mỗi service một kiểu</td><td>Log JSON cùng trường (<code>service</code>, <code>trace_id</code>, <code>user_id</code>), dùng OpenTelemetry để một request đi qua nhiều ngôn ngữ vẫn nối được</td></tr>
+  </table></div>
+
+  <h3>Cấu trúc repo</h3>
+<pre>xom/
+├─ contracts/              # hợp đồng trung lập, nguồn sự thật giữa các service
+│  ├─ openapi.yaml         #   sinh từ zod, CI kiểm tra không lệch
+│  ├─ asyncapi.yaml        #   event WebSocket + Redis Streams
+│  └─ schemas/*.json       #   JSON Schema từng payload
+├─ db/migrations/          # SQL thuần, áp dụng cho mọi service
+├─ apps/
+│  ├─ web/                 # TS · Next.js
+│  ├─ api/                 # TS · Bun
+│  ├─ gateway/             # TS · Bun   (có thể thay bằng gateway-go/)
+│  ├─ collab/              # TS · Hocuspocus
+│  ├─ worker/              # TS · BullMQ nội bộ + consumer Redis Streams
+│  └─ insights/            # Python · uv (tùy chọn: tóm tắt phiên, thống kê)
+├─ packages/               # thư viện TS dùng chung (shared, game, media, ui)
+├─ tools/contract-test/    # test chạy được với mọi service, bất kể ngôn ngữ
+└─ package.json            # Bun workspaces cho phần TS; go.mod / pyproject nằm trong từng app</pre>
+
+  <h3>Thay một service bằng ngôn ngữ khác</h3>
+  <ol style="max-width:78ch">
+    <li>Viết service mới cạnh service cũ (ví dụ <code>apps/gateway-go</code>), sinh kiểu dữ liệu từ <code>contracts/</code>.</li>
+    <li>Chạy <code>tools/contract-test</code> với service mới. Bộ test này gửi và nhận đúng các event trong AsyncAPI, nên dùng chung được cho mọi ngôn ngữ.</li>
+    <li>Chạy cùng một kịch bản k6 với cả hai bản để so p95 và RAM.</li>
+    <li>Trên Railway đổi thư mục gốc của service sang bản mới. Client không phải sửa gì, vì giao thức vẫn giữ nguyên.</li>
+  </ol>
+  <div class="note leaf"><b>Ứng viên thực tế cho từng ngôn ngữ</b><b style="display:inline">Go:</b> gateway, nếu k6 cho thấy cần. <b style="display:inline">Python:</b> service <code>insights</code> làm biên bản và tóm tắt buổi tụ họp bằng LLM và phân tích số liệu kinh tế Xu, vì Python mạnh về hệ thư viện dữ liệu và AI. <b style="display:inline">Rust:</b> mô phỏng nặng phía server, hoặc dùng <code>yrs</code> nếu một ngày nào đó phải thay Hocuspocus. Riêng collab nên giữ Hocuspocus lâu nhất có thể.</div>
+  <p class="sub" style="font-size:14px">Viết k6 test cho gateway ngay ở S2, đừng đợi đến S5. Nếu số đo xấu thì vẫn còn 2 sprint để thay gateway theo các bước trên.</p>
+
+  <h2 id="ts-bun">Vì sao chọn Bun, NestJS và Phaser 4</h2>
+  <div class="grid g2">
+    <div class="card"><b>Bun.serve có WebSocket pub/sub sẵn</b><p style="font-size:14px;margin:6px 0 0">Dựa trên uWebSockets, có <code>ws.subscribe("space:ab12")</code> và <code>server.publish()</code>. Một <code>publish</code> mỗi tick là gửi xong vị trí cho cả space, không cần thư viện ngoài.</p></div>
+    <div class="card"><b>NestJS cho nhóm một khuôn chung</b><p style="font-size:14px;margin:6px 0 0">Module, controller, guard, pipe giúp 5 người viết API giống nhau; DI của Nest dùng luôn làm nơi lắp adapter cho các port. Chạy trên Bun với cờ <code>experimentalDecorators</code> + <code>emitDecoratorMetadata</code>; Swagger qua <code>nestjs-zod</code> + <code>@nestjs/swagger</code>. Hono vẫn có trong docs stack như kiến thức tham khảo.</p></div>
+    <div class="card"><b>Phaser 4 cho game</b><p style="font-size:14px;margin:6px 0 0">Bản chính thức hiện tại (4.2.1), renderer WebGL viết lại, có <code>TilemapGPULayer</code> vẽ cả layer nền bằng một lần gọi GPU, hợp với kiểu zoom ra nhìn toàn cảnh Xóm. Bắt đầu mới thì không có lý do học API v3 sắp cũ.</p></div>
+    <div class="card"><b>Một công cụ cho cả repo</b><p style="font-size:14px;margin:6px 0 0"><code>bun install</code>, <code>bun test</code>, <code>bun run</code>, workspaces. Bỏ pnpm, đúng thói quen của nhóm. Node 22 chỉ dùng cho Wrangler.</p></div>
+  </div>
+  <div class="note"><b>Đánh đổi khi bỏ Socket.IO</b>Socket.IO cho sẵn tự kết nối lại, room và Redis adapter. Viết thẳng trên Bun phải tự làm ba thứ đó, khoảng 200–300 dòng. Nếu nhóm muốn đi an toàn ở alpha thì giữ Socket.IO trước, nhưng vẫn để gateway tách riêng như trên.</div>
+</section>
+
+<!-- =================================================================== -->
+<section class="tab" id="ha-tang" data-title="Hạ tầng" data-n="06">
+  <div class="eyebrow">06 · Hạ tầng</div>
+  <h1>Railway cho backend, Cloudflare cho biên và lưu trữ</h1>
+  <p class="lead">Thay VPS, Docker Compose và Caddy bằng các dịch vụ được quản lý sẵn. Nhóm không phải tự lo HTTPS, sao lưu hay SSH deploy, nên TV5 có thêm thời gian cho test và đo đạc.</p>
+
+  <h2 id="ht-so-do">Sơ đồ mới</h2>
+  <figure class="fig">
+    <svg viewBox="0 0 920 470" role="img" aria-label="Kiến trúc: trình duyệt, Cloudflare, Railway, LiveKit Cloud">
+      <defs><marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--ink3)"/></marker></defs>
+      <g font-size="12.5">
+        <!-- browser -->
+        <rect x="20" y="20" width="880" height="64" rx="14" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/>
+        <text x="40" y="46" font-weight="800" fill="var(--ink)">Trình duyệt</text>
+        <text x="40" y="66" fill="var(--ink3)">Next.js · Phaser · Yjs · LiveKit client · MediaPipe</text>
+        <!-- cloudflare band -->
+        <rect x="20" y="118" width="600" height="110" rx="14" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/>
+        <text x="40" y="142" font-weight="800" fill="var(--ink)">Cloudflare</text>
+        <g transform="translate(40 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">DNS + Proxy</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">WAF, rate limit</text></g>
+        <g transform="translate(184 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">Workers</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Next.js (OpenNext)</text></g>
+        <g transform="translate(328 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">R2</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">ảnh, map, bản ghi</text></g>
+        <g transform="translate(472 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">Turnstile</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">chống bot đăng ký</text></g>
+        <!-- livekit -->
+        <rect x="650" y="118" width="250" height="110" rx="14" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/>
+        <text x="670" y="142" font-weight="800" fill="var(--ink)">LiveKit Cloud</text>
+        <text x="670" y="164" fill="var(--ink2)">SFU + TURN (UDP, TLS 443)</text>
+        <text x="670" y="184" fill="var(--ink2)">Egress → R2 (máy quay)</text>
+        <text x="670" y="210" fill="var(--ink3)" font-size="11">Dự phòng: Cloudflare Realtime SFU</text>
+        <!-- railway band -->
+        <rect x="20" y="262" width="880" height="190" rx="14" fill="var(--plum-soft)" opacity=".0"/>
+        <rect x="20" y="262" width="880" height="190" rx="14" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
+        <text x="200" y="286" font-weight="800" fill="var(--ink)">Railway · region Singapore · private network *.railway.internal</text>
+        <g transform="translate(40 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">api</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">NestJS · Bun</text></g>
+        <g transform="translate(204 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">gateway</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">WebSocket · Bun</text></g>
+        <g transform="translate(368 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">collab</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Hocuspocus</text></g>
+        <g transform="translate(532 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">worker</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Streams · rewards</text></g>
+        <g transform="translate(206 378)"><rect width="190" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="95" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">PostgreSQL</text><text x="95" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">ledger, social, space</text></g>
+        <g transform="translate(420 378)"><rect width="190" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="95" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">Redis</text><text x="95" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">presence, pub/sub, queue</text></g>
+        <g transform="translate(704 302)"><rect width="176" height="134" rx="10" fill="var(--card)" stroke="var(--line2)" stroke-dasharray="5 4"/><text x="88" y="26" text-anchor="middle" font-weight="700" fill="var(--ink)">Giám sát</text><text x="88" y="50" text-anchor="middle" fill="var(--ink2)">Railway logs + metrics</text><text x="88" y="70" text-anchor="middle" fill="var(--ink2)">Sentry</text><text x="88" y="90" text-anchor="middle" fill="var(--ink2)">Grafana Cloud (tùy chọn)</text><text x="88" y="110" text-anchor="middle" fill="var(--ink2)">Uptime Kuma trên Railway</text></g>
+        <!-- arrows -->
+        <path d="M105 84V150" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah3)"/>
+        <path d="M775 84V112" stroke="var(--plum)" stroke-width="2.5" marker-end="url(#ah3)"/>
+        <text x="782" y="104" fill="var(--plum)" font-weight="700" font-size="11">WebRTC đi thẳng</text>
+        <path d="M105 212V296" fill="none" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah3)"/>
+        <text x="114" y="250" fill="var(--ink3)" font-size="11">HTTPS + WSS (proxy qua Cloudflare)</text>
+        <path d="M680 230 C 680 260, 620 270, 610 296" fill="none" stroke="var(--plum)" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ah3)"/>
+        <text x="620" y="252" fill="var(--plum)" font-size="11">webhook</text>
+      </g>
+    </svg>
+    <figcaption>WebRTC không đi qua Cloudflare proxy hay Railway: trình duyệt nối thẳng tới LiveKit Cloud. API chỉ cấp token LiveKit, giống QĐ-2 của PRD.</figcaption>
+  </figure>
+
+  <h2 id="ht-doi">Đổi từ bản cũ sang bản mới</h2>
+  <div class="card">
+    <div class="cmp"><div class="old">Vercel host Next.js</div><div class="ar">→</div><div class="new"><b>Cloudflare Workers</b> qua adapter <code>@opennextjs/cloudflare</code>. Phần game Phaser vốn chạy ở client nên không bị ảnh hưởng.</div></div>
+    <div class="cmp"><div class="old">VPS 4 vCPU, Docker Compose</div><div class="ar">→</div><div class="new"><b>Railway</b>: mỗi app trong monorepo là một service, build từ Dockerfile hoặc Railpack, chọn thư mục gốc theo service.</div></div>
+    <div class="cmp"><div class="old">Caddy reverse proxy, HTTPS tự động</div><div class="ar">→</div><div class="new"><b>Railway domain + Cloudflare DNS</b>. Cloudflare proxy hỗ trợ WebSocket, Railway tự cấp chứng chỉ.</div></div>
+    <div class="cmp"><div class="old">PostgreSQL, Redis trong Compose</div><div class="ar">→</div><div class="new"><b>Railway Postgres + Redis</b>, nối qua private network, có volume và backup.</div></div>
+    <div class="cmp"><div class="old">Cloudflare R2 hoặc MinIO</div><div class="ar">→</div><div class="new"><b>Cloudflare R2</b> cho mọi môi trường. Local dùng <code>wrangler</code> hoặc một bucket dev riêng.</div></div>
+    <div class="cmp"><div class="old">LiveKit tự host trên VPS riêng</div><div class="ar">→</div><div class="new"><b>LiveKit Cloud</b>. Railway chỉ cho mở cổng TCP ra ngoài, không mở được dải UDP mà SFU cần.</div></div>
+    <div class="cmp"><div class="old">GHCR + GitHub Actions deploy qua SSH</div><div class="ar">→</div><div class="new"><b>Railway GitHub integration</b>: tự deploy theo nhánh, có môi trường staging và môi trường riêng cho từng PR. GitHub Actions chỉ còn lint, test, E2E.</div></div>
+    <div class="cmp"><div class="old">Prometheus, Grafana, Loki tự host</div><div class="ar">→</div><div class="new"><b>Railway observability</b> (log, CPU, RAM) + Sentry. Metric riêng như độ trễ vị trí thì đẩy sang Grafana Cloud để vẫn có dashboard lúc bảo vệ.</div></div>
+  </div>
+
+  <h2 id="ht-livekit">Media: chọn LiveKit Cloud hay Cloudflare Realtime</h2>
+  <div class="tblw"><table class="tbl">
+    <tr><th></th><th>LiveKit Cloud <span class="pill p-leaf">đề xuất</span></th><th>Cloudflare Realtime (SFU + TURN)</th></tr>
+    <tr><td>SDK React / chọn luồng subscribe</td><td>Có sẵn, đúng thứ proximity video cần (tắt auto-subscribe, chọn track)</td><td>API cấp thấp hơn: tự push/pull từng track. Linh hoạt nhưng tự viết nhiều hơn</td></tr>
+    <tr><td>Room, quyền, token</td><td>Có khái niệm room và token theo room, khớp QĐ-2</td><td>Không có "room", phải tự quản lý session ở API</td></tr>
+    <tr><td>Ghi hình (máy quay)</td><td>Egress có sẵn, ghi thẳng vào R2 qua S3 API</td><td>Phải tự dựng</td></tr>
+    <tr><td>Mạng trường chặn UDP</td><td>TURN qua TLS 443 có sẵn</td><td>Cloudflare TURN, dùng được cả với LiveKit nếu cần</td></tr>
+    <tr><td>Khóa chặt vào nhà cung cấp</td><td>Thấp: LiveKit mã nguồn mở, tự host được sau này</td><td>Cao hơn</td></tr>
+  </table></div>
+  <div class="note clay"><b>Cần kiểm tra trước khi chốt</b>Hạn mức gói miễn phí của LiveKit Cloud, Railway và Cloudflare thay đổi thường xuyên. TV5 nên xem bảng giá hiện tại ở sprint 0 và ước tính số phút người tham gia trong beta (ví dụ 100 người × 10 giờ/tuần). Gói GitHub Student Developer Pack có thể có thêm credit.</div>
+
+  <div class="note"><b>Lưu ý khi cấu hình Railway + Cloudflare</b>Các điểm này rút ra khi viết doc <a href="stack/railway.html">Railway</a> và <a href="stack/cloudflare.html">Cloudflare</a>; nên thử lại khi dựng thật.
+    <ul class="clean" style="margin:8px 0 0">
+      <li>Bật proxy Cloudflare (đám mây cam) thì đặt SSL/TLS là <b>Full</b>, không dùng Full (strict).</li>
+      <li>Subdomain lồng sâu (<code>api.staging.xom.app</code>) cần chứng chỉ trả phí; dùng một cấp: <code>api-staging.xom.app</code>.</li>
+      <li>Railway không nhận UDP chiều vào (nguồn: diễn đàn Railway, docs không nói thẳng), nên media dùng LiveKit Cloud.</li>
+      <li><code>railway.json</code> đã bị thay bằng cấu hình dạng code <code>.railway/railway.ts</code> (<code>railway config plan/apply</code>); file cũ dùng được đến 01/12/2026. Builder mặc định là Railpack.</li>
+      <li>Server trong private network nên lắng nghe trên <code>::</code> (IPv6).</li>
+    </ul></div>
+  <h2 id="ht-moi-truong">Ba môi trường</h2>
+  <div class="grid g3">
+    <div class="card"><span class="pill">Local</span><h3>Bun + Docker cho dữ liệu</h3><p style="font-size:14px;margin:0"><code>docker compose up</code> chỉ chạy Postgres, Redis và LiveKit dev server. Các app chạy bằng <code>bun run dev</code> để có hot reload. Wrangler (Node 22) chạy frontend.</p></div>
+    <div class="card"><span class="pill p-sky">Staging</span><h3>Railway env "staging"</h3><p style="font-size:14px;margin:0">Tự deploy từ nhánh <code>develop</code>. Mỗi PR có môi trường tạm với database riêng, đóng PR thì tự xóa.</p></div>
+    <div class="card"><span class="pill p-leaf">Production</span><h3>Railway env "production"</h3><p style="font-size:14px;margin:0">Deploy khi merge vào <code>main</code> hoặc gắn tag. Rollback bằng nút "Redeploy" bản trước trên Railway.</p></div>
+  </div>
+
+  <h3>Phương án nâng cao: Durable Objects cho gateway</h3>
+  <p>Cloudflare Durable Objects cho mỗi space một "đối tượng" sống ở biên, giữ WebSocket của mọi người trong space và có trạng thái riêng. Đây là cách làm khớp với mô hình "một space một phòng": không cần Redis adapter, tự co giãn. Đổi lại, code gateway phải viết cho runtime Workers thay vì Bun, và việc kiểm tra va chạm mỗi tick sẽ tính vào CPU time của Workers. Nên để cho phiên bản sau, không làm trong 14 tuần.</p>
+</section>
+
+<!-- =================================================================== -->
+<section class="tab" id="lo-trinh" data-title="Lộ trình" data-n="07">
+  <div class="eyebrow">07 · Lộ trình cập nhật</div>
+  <h1>Gắn gamification vào 7 sprint</h1>
+  <p class="lead">Không thêm sprint. Gamification chen vào từ S3, sau khi đi lại, gặp nhau và vào zone đã chạy, vì nó cần các sự kiện đó làm đầu vào.</p>
+
+  <h2 id="lt-sprint">Theo sprint</h2>
+  <div class="card">
+    <div class="phase"><div class="w">S0 · T1–2</div><div><b>Nền móng trên hạ tầng mới.</b> Monorepo Bun, Railway project với 2 môi trường, Cloudflare DNS + R2, tài khoản LiveKit Cloud. Thử Hocuspocus, NestJS và Drizzle trên Bun, thử tldraw + Yjs, dựng map Tiled đầu tiên trong Phaser 4.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--ink3)"></i></div></div></div>
+    <div class="phase"><div class="w">S1–S2 · T3–6</div><div><b>Giữ nguyên PRD v1.0.</b> Thêm: viết k6 test cho gateway ngay ở S2 để quyết định có cần Go không. Ghi <code>zone_visits</code> (vào/ra zone) đầy đủ vì sau này dùng để tính tụ họp, điểm danh sự kiện và thưởng.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--sky)"></i></div></div></div>
+    <div class="phase"><div class="w">S3 · T7–8</div><div><b>Kinh tế lõi.</b> Ledger, wallets, reward engine, phiên tập trung (hỏi thăm, trần thưởng), tụ họp, hiệu ứng "+5". Cửa hàng đồ trang trí, đặt đồ lên map.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--sun)"></i></div></div></div>
+    <div class="phase"><div class="w">S4 · T9–10</div><div><b>Xây dựng chung.</b> Mở rộng khu, cấp xóm, vườn, chuỗi đôi, Lịch và sự kiện, khoá phòng và xin vào, thẻ chia sẻ lên bảng tin. Có đủ để đưa vào beta.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--clay)"></i></div></div></div>
+    <div class="phase"><div class="w">S5 · T11–12</div><div><b>Beta và cân bằng.</b> Đo Xu kiếm/tiêu thực tế, chỉnh bảng giá. Thêm Công trình và nhịp chung của zone nếu P0 ổn. Đồ chức năng: radio lofi, máy chiếu.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--leaf)"></i></div></div></div>
+    <div class="phase"><div class="w">S6 · T13–14</div><div><b>Hoàn thiện.</b> P2 nếu còn thời gian: máy quay (Egress), mèo xóm, Xóm Wrapped. Chuẩn bị đoạn demo gamification.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--plum)"></i></div></div></div>
+  </div>
+
+  <h2 id="lt-phan-cong">Ai làm phần nào</h2>
+  <div class="tblw"><table class="tbl">
+    <tr><th>Thành viên</th><th>Việc gamification thêm vào</th></tr>
+    <tr><td><b>TV1</b> · Social, Backend</td><td>Schema ledger, wallets, items; API mua đồ (transaction, idempotency); API Lịch (<code>meetups</code>, RSVP, link <code>.ics</code>); sổ quỹ, bình chọn mua món đắt</td></tr>
+    <tr><td><b>TV2</b> · Thế giới 2D</td><td>Đặt và di chuyển đồ trên map, layer khu khóa/mở, vườn cây, ổ khoá phòng và biển sự kiện trên bản đồ, hiệu ứng Xu và pháo hoa, sprite đồ</td></tr>
+    <tr><td><b>TV3</b> · Realtime, Collab</td><td>Reward engine trong worker, phiên tập trung và hỏi thăm, nhịp chung của zone, trần thưởng chống gian, khoá phòng và xin vào, event <code>wallet:update</code>, radio đồng bộ</td></tr>
+    <tr><td><b>TV4</b> · Media</td><td>Máy chiếu (track màn hình thành texture), máy quay (Egress → R2, đèn REC, xin đồng ý)</td></tr>
+    <tr><td><b>TV5</b> · DevOps, QA, PM</td><td>Railway + Cloudflare, dashboard kinh tế (Xu vào/ra mỗi ngày), cân bằng giá sau beta, test gian lận</td></tr>
+  </table></div>
+
+  <h2 id="lt-chi-so">Chỉ số mới cho gamification</h2>
+  <div class="grid g4">
+    <div class="card"><div class="stat">≥ 40%<small>người dùng beta quay lại tuần 2 (v1.0 đặt 30%)</small></div></div>
+    <div class="card"><div class="stat">≥ 60%<small>space hoạt động mua ít nhất 1 món trong tuần đầu</small></div></div>
+    <div class="card"><div class="stat">≥ 1<small>khu mới được mở ở mỗi space hoạt động trước khi kết thúc beta</small></div></div>
+    <div class="card"><div class="stat">&lt; 5%<small>Xu đến từ hoạt động bị đánh dấu nghi gian lận (chạm trần ngày, tài khoản mới bất thường)</small></div></div>
+  </div>
+
+  <h2 id="lt-demo">Thêm vào kịch bản demo 8 phút</h2>
+  <div class="card">
+    <div class="phase"><div class="w">5:00</div><div>Kết thúc phiên, tóm tắt tự tạo như cũ, <b>kèm "+90 Xu vào quỹ"</b>. Quỹ vượt mốc, cả hội đồng thấy công trường biến thành sân thượng, có pháo hoa trên mọi máy cùng lúc.</div></div>
+    <div class="phase"><div class="w">5:40</div><div>Đặt máy chiếu vừa mua lên tường, chia sẻ màn hình hiện ngay trên bản đồ. Mở "Sổ quỹ" để cho thấy ledger và chống mua trùng.</div></div>
+  </div>
+
+  <h2 id="lt-cau-hoi">Câu hỏi nhóm cần chốt</h2>
+  <div class="grid g2">
+    <div class="card"><b>1. Có đưa máy quay vào phạm vi không?</b><p style="font-size:14px;margin:6px 0 0">PRD v1.0 loại ghi hình. Đề xuất: P2, giới hạn giờ, có thể thay bằng timelapse bảng trắng.</p></div>
+    <div class="card"><b>2. Quỹ xóm ai được tiêu?</b><p style="font-size:14px;margin:6px 0 0">Đề xuất: Owner/Admin mua món dưới 500 Xu, món đắt hơn cần quá nửa thành viên đồng ý.</p></div>
+    <div class="card"><b>3. Có ai trong nhóm đã viết Go?</b><p style="font-size:14px;margin:6px 0 0">Nếu có, người đó có thể nhận gateway và viết bằng Go ngay từ đầu, với điều kiện giữ giao thức dùng chung như tab Tech stack.</p></div>
+    <div class="card"><b>4. Tên đơn vị tiền?</b><p style="font-size:14px;margin:6px 0 0">"Xu" là tên tạm. Có thể đổi thành "Gạch" cho hợp với chuyện xây xóm, hoặc "Đậu".</p></div>
+  </div>
+
+  <h2 id="lt-nguon">Nguồn tham khảo</h2>
+  <ul class="clean" style="font-size:14px">
+    <li>PRD gốc: <a href="https://claude.ai/artifact/VgD9kcKwsQCc3TLtsebgQM">Kế hoạch dự án Xóm v1.0</a></li>
+    <li><a href="https://en.wikipedia.org/wiki/Forest_(application)">Forest (application), Wikipedia</a> · <a href="https://bootcamp.uxdesign.cc/how-a-top-rated-productivity-app-forest-uses-gamification-to-retain-users-9345f6867a2d">How Forest uses gamification to retain users</a></li>
+    <li><a href="https://blog.duolingo.com/friends-social-features/">Duolingo blog: Friends social features</a> · <a href="https://uxplanet.org/ux-and-gamification-in-duolingo-40d55ee09359">UX and Gamification in Duolingo</a></li>
+    <li><a href="https://habitica.fandom.com/wiki/Easy_Starter_Quests_for_Beginners">Habitica Wiki: Quests</a></li>
+    <li><a href="https://nintendolife.com/guides/animal-crossing-new-horizons-how-to-get-a-5-star-island-rating">Nintendo Life: 5-star island rating</a></li>
+    <li><a href="https://gizmodo.com/find-out-all-the-stories-from-reddits-massive-collabora-1794784713">Gizmodo: r/place stories</a></li>
+    <li><a href="https://eprints.whiterose.ac.uk/192749">Gather.Town như công cụ gamification trong học ngôn ngữ (RELC Journal)</a> · <a href="https://www.createwith.com/tool/gather-town/updates/gather-town-adds-interactive-whiteboards-and-board-games-to-virtual-office-platf">Gather thêm whiteboard và board game</a></li>
+    <li><a href="https://hashrocket.com/blog/posts/websocket-shootout">Hashrocket: WebSocket shootout</a> · <a href="https://matttomasetti.medium.com/websocket-performance-comparison-10dc89367055">WebSocket performance comparison</a> · <a href="https://benchmarksgame-team.pages.debian.net/benchmarksgame/fastest/go-node.html">Benchmarks Game: Go vs Node.js</a></li>
+    <li><a href="https://heroiclabs.com/blog/announcing-nakama/">Nakama: game server viết bằng Go, có ví, bảng xếp hạng</a></li>
+  </ul>
+</section>
+
+<!-- =================================================================== -->
+<section class="tab" id="thuat-ngu" data-title="Thuật ngữ" data-n="08">
+  <div class="eyebrow">08 · Thuật ngữ</div>
+  <h1>Giải thích các từ lạ</h1>
+  <p class="lead">Các từ <span class="term" style="cursor:default">gạch chân chấm</span> trong tài liệu đều được giải thích ở đây. Rê chuột (trên điện thoại thì chạm) vào từ đó để xem nhanh, bấm thêm một lần nữa để nhảy tới mục giải thích đầy đủ.</p>
+  <div class="gl-tools">
+    <input id="glq" type="search" placeholder="Tìm, ví dụ: độ trễ, SFU, sổ cái…" aria-label="Tìm thuật ngữ">
+    <span class="pill" id="glc"></span>
+  </div>
+  <div id="gl"></div>
+  <p id="gl-empty" class="sub" style="display:none">Không có thuật ngữ nào khớp. Thử gõ không dấu hoặc từ ngắn hơn.</p>
+</section>
+
+    <div class="next" id="pager"></div>
+  </main>
+
+  <aside class="side rnav" aria-label="Mục lục trong trang">
+    <h4>Trên trang này</h4>
+    <ol id="toc"></ol>
+    <div class="prog"><i id="prog"></i></div>
+    <div class="meta">Xóm v2 · bổ sung cho PRD v1.0<br>Cập nhật 17/10/2026<br>Phím <b>←</b> <b>→</b> để chuyển tab<br>Từ <span class="term" style="cursor:default">gạch chấm</span>: rê chuột để xem nghĩa</div>
+  </aside>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+  };
+
+  // ---------- glossary ----------
+  const GROUPS = {
+    sp: 'Sản phẩm và gamification', rt: 'Realtime và cộng tác', vd: 'Video và xử lý ảnh',
+    be: 'Backend và dữ liệu', ht: 'Hạ tầng và vận hành', dl: 'Đo lường và kiểm thử'
+  };
+  // g: nhóm · id · t: tên hiện · m: các cách viết sẽ được gạch chân trong bài · d: nghĩa · x: trong Xóm dùng thế nào
+  const GL = [
+    { g: 'sp', id: 'pomodoro', t: 'Pomodoro (nhịp)', d: 'Cách chia thời gian làm việc hay học: 25 phút tập trung rồi nghỉ 5 phút, sau 4 lượt thì nghỉ dài 15–30 phút. Mỗi lượt 25 phút gọi là "một Pomodoro" (tiếng Ý nghĩa là quả cà chua, theo hình chiếc đồng hồ bếp).', x: 'Chỉ là một nhịp tuỳ chọn (25/5) của phiên tập trung, không còn là đơn vị tính thưởng. Thưởng tính theo phút tập trung (1 Xu mỗi 5 phút).' },
+    { g: 'sp', id: 'gamification', t: 'Gamification', m: ['Gamification', 'gamification'], d: 'Đưa cơ chế của game (điểm, cấp, nhiệm vụ, phần thưởng) vào một sản phẩm không phải game, để người dùng có động lực quay lại.' },
+    { g: 'sp', id: 'xu', t: 'Xu', d: 'Đơn vị tiền trong Xóm (tên tạm), kiếm được từ hoạt động chung. Tiêu cho đồ cá nhân hoặc góp vào Quỹ xóm.' },
+    { g: 'sp', id: 'quy', t: 'Quỹ xóm', d: 'Ví chung của một space. 20% số Xu mỗi người kiếm được tự vào đây, dùng để mua đồ và mở khu mới cho cả nhóm.' },
+    { g: 'sp', id: 'xp', t: 'XP', d: 'Experience points, điểm kinh nghiệm. Chỉ tích lũy chứ không tiêu được, dùng để tính cấp của người dùng.' },
+    { g: 'sp', id: 'streak', t: 'Streak (chuỗi)', m: ['Friend Streak', 'Streak', 'streak', 'Chuỗi đôi', 'chuỗi đôi'], d: 'Số ngày liên tiếp làm một việc. Lỡ một ngày là chuỗi về 0, trừ khi có "phiếu nghỉ" giữ chuỗi.', x: 'Chuỗi đôi: hai bạn cùng giữ một chuỗi, ai bỏ thì cả hai mất.' },
+    { g: 'sp', id: 'quest', t: 'Quest (nhiệm vụ)', m: ['Friends Quest', 'Quest', 'quest', 'Nhiệm vụ cặp', 'nhiệm vụ tuần'], d: 'Nhiệm vụ có mục tiêu và hạn chót, làm xong thì có thưởng. Có thể của một người, một cặp hoặc cả space.' },
+    { g: 'sp', id: 'league', t: 'Leaderboard / League', m: ['bảng xếp hạng', 'Bảng xếp hạng', 'Leagues', 'League', 'leaderboard'], d: 'Bảng xếp hạng người chơi theo điểm. League là các bảng chia theo hạng (Đồng, Bạc, Vàng…), mỗi tuần người đứng đầu lên hạng, người cuối xuống hạng.' },
+    { g: 'sp', id: 'p2w', t: 'Pay-to-win', m: ['pay-to-win'], d: 'Dùng tiền thật mua lợi thế trong game. Xóm không cho mua Xu bằng tiền.' },
+    { g: 'sp', id: 'afk', t: 'AFK', d: '"Away from keyboard": treo máy, để máy chạy mà người không ngồi đó.', x: 'Xóm không đo thao tác để bắt treo máy. Chống gian bằng trần thưởng mỗi ngày và câu hỏi thăm khoảng 60 phút một lần.' },
+    { g: 'sp', id: 'heartbeat', t: 'Heartbeat', m: ['heartbeat'], d: 'Tín hiệu nhỏ client gửi định kỳ (ví dụ 30 giây/lần) để báo "tôi vẫn đang ở đây".', x: 'Phiên tập trung của Xóm không dùng heartbeat đo thao tác; thay bằng câu hỏi thăm (focus:check).' },
+    { g: 'sp', id: 'npc', t: 'NPC', d: 'Non-player character: nhân vật do máy điều khiển, không phải người thật.', x: 'Mèo xóm là một NPC.' },
+    { g: 'sp', id: 'prd', t: 'PRD', d: 'Product Requirements Document: tài liệu mô tả sản phẩm làm gì, cho ai, đo thành công thế nào.', x: 'PRD v1.0 là bản kế hoạch Xóm gốc ngày 12/10/2026.' },
+    { g: 'sp', id: 'prio', t: 'P0 / P1 / P2', m: ['P0', 'P1', 'P2'], d: 'Mức ưu tiên. P0 bắt buộc phải có, P1 nên có, P2 chỉ làm nếu còn thời gian.' },
+    { g: 'sp', id: 'sprint', t: 'Sprint', m: ['sprint', 'Sprint'], d: 'Một vòng làm việc ngắn (ở đây 2 tuần), kết thúc bằng demo và deploy.' },
+    { g: 'sp', id: 'beta', t: 'Alpha / Beta', m: ['Alpha', 'alpha', 'Beta', 'beta'], d: 'Alpha: bản thử nội bộ trong nhóm. Beta: bản thử với người dùng thật, còn lỗi, để thu phản hồi.' },
+    { g: 'sp', id: 'space', t: 'Space', m: ['Space', 'space'], d: 'Một "khu phố" riêng của một nhóm, lớp hay CLB: có bản đồ, các phòng, thành viên và quỹ chung. Trên giao diện gọi là "xóm".' },
+    { g: 'sp', id: 'zone', t: 'Zone', m: ['Zone', 'zone'], d: 'Một vùng trên bản đồ có luật riêng: phòng họp riêng tư, thư viện yên lặng, sân khấu. Trên giao diện gọi là "phòng".' },
+    { g: 'sp', id: 'proximity', t: 'Proximity video', m: ['Proximity video', 'proximity video'], d: 'Video và âm thanh tự bật khi hai avatar đứng gần nhau, tự tắt khi đi xa. Giống gặp nhau ngoài đời.' },
+
+    { g: 'rt', id: 'realtime', t: 'Realtime', m: ['realtime', 'Realtime'], d: 'Thời gian thực: thay đổi của người này hiện ngay trên máy người khác, gần như không phải chờ.' },
+    { g: 'rt', id: 'websocket', t: 'WebSocket', m: ['WebSocket', 'WSS'], d: 'Kết nối luôn mở giữa trình duyệt và server, gửi dữ liệu hai chiều ngay lập tức, không phải hỏi lại từng lần như HTTP thường. WSS là WebSocket có mã hóa.' },
+    { g: 'rt', id: 'socketio', t: 'Socket.IO', d: 'Thư viện dựng trên WebSocket, có sẵn tự kết nối lại, chia phòng và chạy nhiều server.' },
+    { g: 'rt', id: 'gateway', t: 'Gateway', m: ['Realtime Gateway', 'gateway', 'Gateway'], d: 'Service giữ kết nối WebSocket với mọi người: nhận vị trí, chat, rồi phát lại cho cả space.' },
+    { g: 'rt', id: 'presence', t: 'Presence', m: ['presence'], d: 'Thông tin ai đang online, đang ở đâu, trạng thái gì (bận, đang tập trung).' },
+    { g: 'rt', id: 'tick', t: 'Tick', m: ['tick'], d: 'Một nhịp cập nhật của server. 15 tick/giây nghĩa là server gửi trạng thái mới 15 lần mỗi giây.' },
+    { g: 'rt', id: 'interest', t: 'Ô vùng quan tâm', m: ['ô vùng quan tâm', 'vùng quan tâm'], d: 'Cách của PRD v1: chia bản đồ thành ô 16×16 tile, mỗi người chỉ nhận vị trí trong 9 ô quanh mình. Bản v2 bỏ cách này để zoom ra thấy được cả Xóm.', x: 'Xem mục Nhìn toàn cảnh Xóm ở tab Thiết kế.' },
+    { g: 'rt', id: 'lod', t: 'LOD (mức chi tiết)', m: ['LOD', 'mức chi tiết'], d: 'Level of detail: thứ ở xa hoặc hiện nhỏ trên màn hình thì vẽ và cập nhật ít chi tiết hơn, vì mắt không thấy khác biệt.', x: 'Zoom ra thấy cả Xóm: avatar ở xa ẩn tên, thu nhỏ. Khi space đông, người ở xa chỉ cập nhật 5 lần/giây.' },
+    { g: 'rt', id: 'batch', t: 'Gộp message', m: ['message gộp', 'gộp message'], d: 'Thay vì gửi mỗi thay đổi một message, gom nhiều thay đổi vào một message. Mỗi lần gửi đều tốn một phần vỏ (header WebSocket, TLS, TCP/IP) và CPU, nên gộp lại rẻ hơn nhiều.', x: 'avatars:delta: một message mỗi tick cho cả space.' },
+    { g: 'rt', id: 'interp', t: 'Nội suy', m: ['nội suy', 'Nội suy'], d: 'Vẽ avatar người khác chạy mượt giữa hai lần nhận vị trí thay vì nhảy cóc. Thường vẽ trễ khoảng 100 ms để có sẵn dữ liệu.' },
+    { g: 'rt', id: 'pubsub', t: 'Pub/sub', m: ['pub/sub'], d: 'Publish/subscribe: bên gửi phát tin vào một "kênh", ai đăng ký kênh đó đều nhận được. Hai bên không cần biết nhau.' },
+    { g: 'rt', id: 'crdt', t: 'CRDT', d: 'Kiểu dữ liệu cho phép nhiều máy sửa cùng lúc, kể cả khi offline, rồi gộp lại luôn ra cùng một kết quả, không ai bị ghi đè.' },
+    { g: 'rt', id: 'yjs', t: 'Yjs', d: 'Thư viện CRDT viết bằng JavaScript, nền tảng cho bảng trắng và ghi chú chung.' },
+    { g: 'rt', id: 'hocuspocus', t: 'Hocuspocus', d: 'Server WebSocket dựng sẵn cho Yjs: chuyển thay đổi giữa mọi người, lưu tài liệu vào database, kiểm tra quyền.', x: 'Chạy ở service collab.' },
+    { g: 'rt', id: 'tldraw', t: 'tldraw / Tiptap', m: ['tldraw', 'Tiptap'], d: 'tldraw là thư viện bảng trắng vẽ tay, Tiptap là trình soạn thảo văn bản. Cả hai có sẵn kết nối với Yjs.' },
+    { g: 'rt', id: 'phaser', t: 'Phaser / Tiled', m: ['Phaser', 'Tiled'], d: 'Phaser là thư viện làm game 2D trên trình duyệt; Xóm dùng Phaser 4. Tiled là phần mềm miễn phí để vẽ bản đồ dạng ô (tile).' },
+    { g: 'rt', id: 'msgpack', t: 'MessagePack', d: 'Định dạng giống JSON nhưng ở dạng nhị phân, nhỏ hơn và đọc nhanh hơn. Hầu hết ngôn ngữ đều có thư viện.' },
+    { g: 'rt', id: 'idem', t: 'Idempotency key', m: ['idempotency'], d: 'Mã duy nhất gắn vào mỗi yêu cầu. Gửi lại cùng mã thì server biết là trùng và chỉ xử lý một lần.', x: 'Bấm "Mua" hai lần do lag vẫn chỉ trừ Xu một lần.' },
+
+    { g: 'vd', id: 'webrtc', t: 'WebRTC', d: 'Chuẩn của trình duyệt để gửi video và âm thanh theo thời gian thực.' },
+    { g: 'vd', id: 'sfu', t: 'SFU', d: 'Selective Forwarding Unit: server chuyển tiếp video. Mỗi người chỉ gửi lên một luồng, server chia cho những ai cần nhận. Nhẹ hơn nhiều so với tự nối từng cặp khi quá 4 người.' },
+    { g: 'vd', id: 'livekit', t: 'LiveKit', m: ['LiveKit Cloud', 'LiveKit'], d: 'SFU mã nguồn mở, viết bằng Go, có SDK cho React. LiveKit Cloud là bản do chính họ vận hành hộ.' },
+    { g: 'vd', id: 'turn', t: 'TURN', d: 'Server trung gian chuyển video khi hai bên không nối thẳng được, ví dụ wifi trường chặn UDP. Chạy qua cổng 443 để trông như HTTPS bình thường.' },
+    { g: 'vd', id: 'udp', t: 'UDP / TCP', m: ['UDP', 'TCP'], d: 'Hai cách gửi dữ liệu qua mạng. TCP đảm bảo đủ và đúng thứ tự. UDP nhanh hơn nhưng có thể mất gói, hợp với video.', x: 'Railway chỉ mở TCP ra ngoài, nên không tự chạy SFU trên Railway được.' },
+    { g: 'vd', id: 'simulcast', t: 'Simulcast', m: ['simulcast', 'Simulcast'], d: 'Mỗi người gửi cùng lúc vài bản video ở độ phân giải khác nhau, ai xem ô nhỏ thì chỉ nhận bản nhỏ.' },
+    { g: 'vd', id: 'egress', t: 'Egress', d: 'Tính năng của LiveKit ghi cuộc gọi thành file video.', x: 'Dùng cho món "máy quay".' },
+    { g: 'vd', id: 'track', t: 'Track', m: ['track'], d: 'Một luồng media riêng lẻ: camera, mic và màn hình chia sẻ là ba track khác nhau.' },
+    { g: 'vd', id: 'mediapipe', t: 'MediaPipe', d: 'Bộ thư viện của Google để nhận diện khuôn mặt, tách nền… chạy ngay trên trình duyệt.' },
+    { g: 'vd', id: 'wasm', t: 'WASM', m: ['WASM', 'WebAssembly'], d: 'WebAssembly: chạy code viết bằng C++ hay Rust trong trình duyệt với tốc độ gần như ứng dụng cài máy.' },
+    { g: 'vd', id: 'webworker', t: 'Web Worker', d: 'Luồng chạy nền của trình duyệt, làm việc nặng mà không làm giật giao diện.' },
+    { g: 'vd', id: 'fps', t: 'FPS', d: 'Số khung hình mỗi giây. Dưới khoảng 24 FPS thì mắt thấy giật.' },
+
+    { g: 'be', id: 'ts', t: 'TypeScript (TS)', m: ['TypeScript', 'TS'], d: 'JavaScript có thêm kiểu dữ liệu để bắt lỗi sớm. Mặc định toàn bộ Xóm viết bằng TS.' },
+    { g: 'be', id: 'golang', t: 'Go / Rust / Elixir / Python', m: ['Go', 'Rust', 'Elixir', 'Python'], d: 'Các ngôn ngữ khác có thể dùng cho từng service. Go, Rust và Elixir mạnh về chạy song song trên nhiều nhân CPU. Python mạnh về dữ liệu và AI.' },
+    { g: 'be', id: 'runtime', t: 'Runtime', m: ['runtime'], d: 'Chương trình chạy code của bạn. Cùng là TypeScript nhưng có thể chạy bằng runtime Node hoặc Bun.' },
+    { g: 'be', id: 'bun', t: 'Bun', d: 'Runtime JavaScript/TypeScript mới thay cho Node: chạy TS trực tiếp, cài gói và chạy test rất nhanh.' },
+    { g: 'be', id: 'node', t: 'Node.js', m: ['Node.js', 'Node'], d: 'Runtime JavaScript phổ biến nhất ở phía server.' },
+    { g: 'be', id: 'nextjs', t: 'Next.js', d: 'Framework React để làm web, render được trang ở phía server.' },
+    { g: 'be', id: 'nest', t: 'NestJS / Hono', m: ['NestJS', 'Hono'], d: 'Framework để viết API. Xóm dùng NestJS (chạy trên Bun): đầy đủ, chia module chặt chẽ, có dependency injection. Hono nhẹ, chạy được cả trên Bun lẫn Cloudflare Workers; giữ trong docs như kiến thức tham khảo.' },
+    { g: 'be', id: 'api', t: 'API / REST', m: ['REST', 'API'], d: 'API là "cửa" để chương trình khác gọi vào server. REST là kiểu API phổ biến dùng HTTP với đường dẫn như GET /feed.' },
+    { g: 'be', id: 'openapi', t: 'OpenAPI / Swagger', m: ['OpenAPI', 'Swagger'], d: 'File mô tả toàn bộ API theo chuẩn chung. Swagger UI đọc file đó để hiện trang tài liệu bấm thử được.' },
+    { g: 'be', id: 'asyncapi', t: 'AsyncAPI', d: 'Giống OpenAPI nhưng dành cho event (WebSocket, hàng đợi): có những event nào, mỗi event chứa gì.' },
+    { g: 'be', id: 'jsonschema', t: 'JSON Schema', d: 'Chuẩn mô tả hình dạng dữ liệu JSON: có trường nào, kiểu gì, có bắt buộc không. Ngôn ngữ nào cũng đọc được.' },
+    { g: 'be', id: 'zod', t: 'zod', d: 'Thư viện TypeScript để khai báo và kiểm tra dữ liệu. Một khai báo vừa cho kiểu TS, vừa kiểm tra dữ liệu lúc chạy.' },
+    { g: 'be', id: 'contract', t: 'Hợp đồng (contract)', m: ['hợp đồng trung lập', 'hợp đồng'], d: 'Thỏa thuận chung giữa các service về API và event. Giữ đúng hợp đồng thì thay ruột một service không ảnh hưởng ai.' },
+    { g: 'be', id: 'service', t: 'Service', m: ['service'], d: 'Một chương trình chạy riêng và làm một việc (api, gateway, collab…). Hệ thống gồm nhiều service nói chuyện với nhau.' },
+    { g: 'be', id: 'monorepo', t: 'Monorepo', m: ['Monorepo', 'monorepo'], d: 'Một kho Git chứa code của mọi service và thư viện, thay vì mỗi thứ một kho riêng.' },
+    { g: 'be', id: 'prisma', t: 'Prisma / Drizzle (ORM)', m: ['Prisma', 'Drizzle', 'ORM'], d: 'Thư viện làm việc với database bằng TypeScript thay vì viết SQL tay. Loại thư viện này gọi là ORM.' },
+    { g: 'be', id: 'schema', t: 'Schema', m: ['schema', 'Schema'], d: 'Bản mô tả cấu trúc dữ liệu: có những bảng, trường nào, kiểu gì.' },
+    { g: 'be', id: 'migration', t: 'Migration', m: ['migration', 'Migration'], d: 'File ghi từng bước thay đổi cấu trúc database (thêm bảng, thêm cột), chạy lần lượt để mọi máy có cùng schema.' },
+    { g: 'be', id: 'ledger', t: 'Ledger (sổ cái)', m: ['sổ cái', 'Sổ quỹ', 'ledger', 'Ledger'], d: 'Bảng ghi lại từng lần cộng hoặc trừ Xu. Chỉ ghi thêm, không sửa hay xóa, nên luôn tra lại được tiền đi đâu, như sổ kế toán.' },
+    { g: 'be', id: 'tx', t: 'Transaction', m: ['transaction'], d: 'Nhóm thao tác database chạy theo kiểu "tất cả hoặc không gì cả".', x: 'Trừ Xu và đặt đồ vào xóm phải cùng thành công, không thể chỉ xong một nửa.' },
+    { g: 'be', id: 'postgres', t: 'PostgreSQL', m: ['PostgreSQL', 'Postgres'], d: 'Hệ quản trị cơ sở dữ liệu quan hệ, lưu dữ liệu chính: người dùng, bài đăng, sổ cái.' },
+    { g: 'be', id: 'redis', t: 'Redis', d: 'Database chạy trong RAM, cực nhanh. Dùng cho cache, presence, pub/sub và hàng đợi.' },
+    { g: 'be', id: 'streams', t: 'Redis Streams', d: 'Một kiểu dữ liệu của Redis hoạt động như hàng đợi sự kiện, đọc được từ mọi ngôn ngữ.', x: 'Dùng cho sự kiện đi giữa các service, để gateway viết bằng Go vẫn gửi được.' },
+    { g: 'be', id: 'bullmq', t: 'BullMQ', d: 'Thư viện hàng đợi job cho Node.js, chạy trên Redis. Chỉ dùng được từ code JS/TS.' },
+    { g: 'be', id: 'worker', t: 'Worker / hàng đợi', m: ['worker', 'Worker', 'hàng đợi'], d: 'Worker là service làm việc nền (gửi email, tính thưởng). Việc được bỏ vào hàng đợi rồi worker lấy ra làm dần.' },
+    { g: 'be', id: 'consumer', t: 'Consumer group', m: ['consumer group'], d: 'Nhóm các worker cùng đọc một stream. Mỗi sự kiện chỉ giao cho một worker trong nhóm.' },
+    { g: 'be', id: 'jwt', t: 'JWT', d: 'JSON Web Token: "vé" đăng nhập có chữ ký. Server nào có public key đều tự kiểm tra được vé thật hay giả.' },
+    { g: 'be', id: 'cache', t: 'Cache', m: ['cache', 'Cache'], d: 'Bản sao dữ liệu đặt ở chỗ đọc nhanh (thường là Redis) để khỏi phải tính hay truy vấn lại.' },
+    { g: 'be', id: 'fanout', t: 'Fan-out', m: ['fan-out'], d: 'Khi có bài mới thì đẩy ngay id bài vào bảng tin của từng người theo dõi, để lúc đọc chỉ việc lấy ra.' },
+
+    { g: 'ht', id: 'railway', t: 'Railway', d: 'Nền tảng chạy service và database được quản lý sẵn: đẩy code lên GitHub là tự build và deploy.' },
+    { g: 'ht', id: 'workers', t: 'Cloudflare Workers', m: ['Cloudflare Workers', 'Workers'], d: 'Chạy code ở hàng trăm trung tâm dữ liệu của Cloudflare, gần người dùng.', x: 'Dùng để host frontend Next.js.' },
+    { g: 'ht', id: 'r2', t: 'R2', d: 'Kho lưu file của Cloudflare, dùng được như S3: ảnh, bản đồ, bản ghi video.' },
+    { g: 'ht', id: 'do', t: 'Durable Objects', d: 'Tính năng của Cloudflare: một "đối tượng" có trạng thái riêng và giữ được WebSocket. Có thể dùng mỗi space một đối tượng.' },
+    { g: 'ht', id: 'turnstile', t: 'Turnstile', d: 'Bài kiểm tra "bạn có phải người không" của Cloudflare, thay cho CAPTCHA, chặn bot tạo tài khoản.' },
+    { g: 'ht', id: 'waf', t: 'WAF / rate limit', m: ['WAF', 'rate limit'], d: 'Tường lửa cho ứng dụng web và giới hạn số request mỗi phút, để chặn tấn công và spam.' },
+    { g: 'ht', id: 'dns', t: 'DNS / Proxy', m: ['DNS', 'Proxy', 'proxy'], d: 'DNS đổi tên miền thành địa chỉ server. Proxy đứng giữa người dùng và server để lọc, cache và che server thật.' },
+    { g: 'ht', id: 'opennext', t: 'OpenNext', d: 'Adapter để chạy Next.js ở ngoài Vercel, ví dụ trên Cloudflare Workers.' },
+    { g: 'ht', id: 'docker', t: 'Docker / Dockerfile', m: ['Docker Compose', 'Dockerfile', 'Docker'], d: 'Đóng gói service cùng mọi thứ nó cần thành một "image" chạy giống nhau trên mọi máy. Docker Compose chạy nhiều container cùng lúc.' },
+    { g: 'ht', id: 'cicd', t: 'CI/CD', m: ['CI/CD', 'CI'], d: 'CI: tự động kiểm tra (lint, test) mỗi lần đẩy code. CD: tự động deploy khi kiểm tra qua.' },
+    { g: 'ht', id: 'deploy', t: 'Deploy', m: ['deploy', 'Deploy'], d: 'Đưa phiên bản code mới lên server để người dùng dùng được.' },
+    { g: 'ht', id: 'env', t: 'Staging / Production', m: ['staging', 'Staging', 'production', 'Production'], d: 'Production là bản thật người dùng đang dùng. Staging là bản sao để thử trước khi đưa lên production.' },
+    { g: 'ht', id: 'region', t: 'Region', m: ['region'], d: 'Vị trí trung tâm dữ liệu. Chọn Singapore để gần Việt Nam, độ trễ thấp.' },
+    { g: 'ht', id: 'privnet', t: 'Private network', m: ['private network'], d: 'Mạng nội bộ giữa các service trên Railway, không lộ ra internet.' },
+    { g: 'ht', id: 'health', t: 'Health check', m: ['health check'], d: 'Đường dẫn như /healthz để nền tảng hỏi "service còn sống không". Không trả lời thì tự khởi động lại.' },
+    { g: 'ht', id: 'observ', t: 'Observability', m: ['observability'], d: 'Khả năng nhìn vào hệ thống đang chạy qua log, số đo (metrics) và dấu vết request (traces).' },
+    { g: 'ht', id: 'sentry', t: 'Sentry / Grafana', m: ['Grafana Cloud', 'Sentry', 'Grafana'], d: 'Sentry gom các lỗi xảy ra ở client và server. Grafana vẽ dashboard từ số đo.' },
+    { g: 'ht', id: 'otel', t: 'OpenTelemetry', d: 'Chuẩn chung để gắn mã theo dõi (trace_id) cho request, nhờ đó lần được một request đi qua nhiều service, kể cả khác ngôn ngữ.' },
+
+    { g: 'dl', id: 'p95', t: 'p95', d: '95% số lần đo nằm dưới mức này. "p95 < 150 ms" nghĩa là 95% lần đều nhanh hơn 150 ms, chỉ 5% chậm hơn. Dùng p95 vì số trung bình hay che mất những lần rất chậm.' },
+    { g: 'dl', id: 'latency', t: 'Độ trễ (latency)', m: ['độ trễ', 'Độ trễ'], d: 'Thời gian từ lúc một bên gửi đến lúc bên kia nhận, tính bằng mili giây (ms).' },
+    { g: 'dl', id: 'ccu', t: 'Người đồng thời (CCU)', m: ['người đồng thời'], d: 'Số người đang kết nối cùng một lúc, khác với tổng số tài khoản.' },
+    { g: 'dl', id: 'throughput', t: 'Thông lượng', m: ['Thông lượng', 'thông lượng'], d: 'Lượng việc xử lý được mỗi giây, ví dụ số tin nhắn WebSocket mỗi giây.' },
+    { g: 'dl', id: 'k6', t: 'k6 / load test', m: ['k6', 'load test', 'Load test'], d: 'k6 là công cụ giả lập hàng trăm người dùng ảo để đo xem server chịu tải đến đâu. Việc đo đó gọi là load test.' },
+    { g: 'dl', id: 'benchmark', t: 'Benchmark', m: ['benchmark', 'Benchmark'], d: 'Bài đo hiệu năng để so sánh. Kết quả phụ thuộc nhiều vào cách đo, nên chỉ dùng để tham khảo.' },
+    { g: 'dl', id: 'e2e', t: 'E2E test / Playwright', m: ['Playwright', 'E2E'], d: 'Test đầu cuối: điều khiển trình duyệt thật bấm qua app như người dùng. Playwright là công cụ để làm việc đó.' },
+    { g: 'dl', id: 'unit', t: 'Unit test', m: ['unit test', 'Unit test'], d: 'Test từng hàm nhỏ một cách riêng lẻ.' },
+    { g: 'dl', id: 'contracttest', t: 'Contract test', m: ['contract test', 'contract-test'], d: 'Bộ test kiểm tra một service có đúng hợp đồng (API, event) không. Dùng chung được cho mọi ngôn ngữ.' }
+  ];
+  const GLID = Object.fromEntries(GL.map(e => [e.id, e]));
+  const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const html = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // gạch chân lần xuất hiện đầu tiên của mỗi thuật ngữ trong từng tab
+  (function annotate() {
+    const bySpelling = new Map();
+    GL.forEach(e => (e.m || [e.t]).forEach(s => bySpelling.set(s, e)));
+    const spellings = [...bySpelling.keys()].sort((a, b) => b.length - a.length);
+    const re = new RegExp('(?<![\\p{L}\\p{N}_/.-])(' + spellings.map(esc).join('|') + ')(?![\\p{L}\\p{N}_])', 'gu');
+    const SKIP = 'svg,pre,code,script,style,h1,h2,h3,a,button,th,.pill,.btn,#shop,.term,.eyebrow,.next,figcaption .mono';
+    $$('.tab').forEach(tab => {
+      if (tab.id === 'thuat-ngu') return;
+      const seen = new Set();
+      const walker = document.createTreeWalker(tab, NodeFilter.SHOW_TEXT, {
+        acceptNode: n => n.parentElement.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(node => {
+        const text = node.nodeValue;
+        let last = 0, frag = null, m;
+        re.lastIndex = 0;
+        while ((m = re.exec(text))) {
+          const e = bySpelling.get(m[1]);
+          if (seen.has(e.id)) continue;
+          seen.add(e.id);
+          (e.tabs ||= []).includes(tab.id) || e.tabs.push(tab.id);
+          frag ||= document.createDocumentFragment();
+          frag.append(text.slice(last, m.index));
+          const span = document.createElement('span');
+          span.className = 'term';
+          span.dataset.gl = e.id;
+          span.textContent = m[1];
+          frag.append(span);
+          last = m.index + m[1].length;
+        }
+        if (frag) { frag.append(text.slice(last)); node.replaceWith(frag); }
+      });
+    });
+  })();
+
+  // dựng tab Thuật ngữ
+  const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  const tabTitle = id => document.getElementById(id).dataset.title;
+  $('#gl').innerHTML = Object.entries(GROUPS).map(([g, name]) => {
+    const cards = GL.filter(e => e.g === g).map(e => `
+      <article class="gl" id="gl-${e.id}" data-q="${html(plain(e.t + ' ' + (e.m || []).join(' ') + ' ' + e.d + ' ' + (e.x || '')))}">
+        <h3>${html(e.t)}</h3>
+        <p>${html(e.d)}</p>
+        ${e.x ? `<div class="x"><b>Trong Xóm:</b> ${html(e.x)}</div>` : ''}
+        ${e.tabs ? `<div class="seen">Gặp ở: ${e.tabs.map(t => `<a href="#${t}">${tabTitle(t)}</a>`).join(' · ')}</div>` : ''}
+      </article>`).join('');
+    return `<div class="gl-sec" data-g="${g}"><h2 id="gn-${g}">${name}</h2><div class="gl-grid">${cards}</div></div>`;
+  }).join('');
+  const glCount = n => { $('#glc').textContent = n + ' thuật ngữ'; };
+  glCount(GL.length);
+  $('#glq').addEventListener('input', e => {
+    const q = plain(e.target.value.trim());
+    let n = 0;
+    $$('.gl-sec').forEach(sec => {
+      let k = 0;
+      $$('.gl', sec).forEach(c => { const ok = !q || c.dataset.q.includes(q); c.style.display = ok ? '' : 'none'; k += ok; });
+      sec.style.display = k ? '' : 'none';
+      n += k;
+    });
+    glCount(n);
+    $('#gl-empty').style.display = n ? 'none' : '';
+  });
+
+  // tooltip
+  const tip = document.createElement('div');
+  tip.id = 'tip';
+  tip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tip);
+  let tipFor = null, tipAt = 0, hideTimer;
+  function showTip(el) {
+    const e = GLID[el.dataset.gl];
+    clearTimeout(hideTimer);
+    tip.innerHTML = `<b>${html(e.t)}</b>${html(e.d)}<br><a href="#thuat-ngu/gl-${e.id}">Xem trong bảng thuật ngữ →</a>`;
+    tip.classList.add('on');
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    let top = r.bottom + 8;
+    if (top + h > innerHeight - 8) top = r.top - h - 8;
+    tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
+    tipFor = el; tipAt = Date.now();
+  }
+  function hideTip(now) {
+    clearTimeout(hideTimer);
+    const h = () => { tip.classList.remove('on'); tipFor = null; };
+    now === true ? h() : (hideTimer = setTimeout(h, 180));
+  }
+  function flash(el) {
+    if (!el.classList.contains('gl')) return;
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch') return;
+    const t = e.target.closest('.term[data-gl]');
+    if (t) showTip(t);
+    else if (e.target.closest('#tip')) clearTimeout(hideTimer);
+  });
+  document.addEventListener('pointerout', e => {
+    if (e.pointerType === 'touch') return;
+    if (e.target.closest('.term[data-gl], #tip') && !e.relatedTarget?.closest?.('#tip, .term[data-gl]')) hideTip();
+  });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('.term[data-gl]');
+    if (t) {
+      if (tipFor === t && Date.now() - tipAt > 250) go('thuat-ngu', 'gl-' + t.dataset.gl);
+      else showTip(t);
+      return;
+    }
+    if (!e.target.closest('#tip')) hideTip(true);
+  });
+  addEventListener('scroll', () => tipFor && hideTip(true), { passive: true });
+
+  // theme
+  const t = store.get('xom-theme');
+  if (t) document.documentElement.dataset.theme = t;
+  $('#theme').onclick = () => {
+    const dark = getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0, 3).reduce((a, b) => a + +b, 0) < 200;
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    store.set('xom-theme', next);
+  };
+
+  // tabs + navs
+  const tabs = $$('.tab');
+  const tabBar = $('#tabs'), lnav = $('#lnav'), toc = $('#toc');
+  tabs.forEach(sec => {
+    const b = document.createElement('button');
+    b.setAttribute('role', 'tab');
+    b.dataset.tab = sec.id;
+    b.innerHTML = `<span class="n">${sec.dataset.n}</span>${sec.dataset.title}`;
+    b.onclick = () => go(sec.id);
+    tabBar.appendChild(b);
+
+    const g = document.createElement('div');
+    g.className = 'grp'; g.dataset.tab = sec.id;
+    const items = $$('h2[id]', sec).map(h => `<li><a href="#${sec.id}/${h.id}" data-sec="${h.id}">${h.textContent}</a></li>`).join('');
+    g.innerHTML = `<button class="tb"><span class="dot"></span>${sec.dataset.title}</button><ul>${items}</ul>`;
+    $('.tb', g).onclick = () => go(sec.id);
+    lnav.appendChild(g);
+  });
+
+  let observer, current;
+  function go(id, sec, push = true) {
+    const tab = document.getElementById(id) || tabs[0];
+    current = tab;
+    tabs.forEach(s => s.classList.toggle('on', s === tab));
+    $$('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab.id));
+    $$('.lnav .grp').forEach(g => g.classList.toggle('on', g.dataset.tab === tab.id));
+    $(`#tabs button[data-tab="${tab.id}"]`).scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    // right toc
+    const hs = $$('h2[id]', tab);
+    toc.innerHTML = hs.map(h => `<li><a href="#${tab.id}/${h.id}" data-sec="${h.id}">${h.textContent}</a></li>`).join('');
+    // pager
+    const i = tabs.indexOf(tab), p = tabs[i - 1], n = tabs[i + 1];
+    $('#pager').innerHTML = (p ? `<button data-go="${p.id}"><span>← Trước</span>${p.dataset.title}</button>` : '') +
+                            (n ? `<button class="nx" data-go="${n.id}"><span>Tiếp →</span>${n.dataset.title}</button>` : '');
+    $$('#pager button').forEach(b => b.onclick = () => go(b.dataset.go));
+    if (push) history.replaceState(null, '', '#' + tab.id + (sec ? '/' + sec : ''));
+    store.set('xom-tab', tab.id);
+    spy(hs);
+    hideTip(true);
+    if (sec) { const el = document.getElementById(sec); if (el) { el.scrollIntoView(); flash(el); return; } }
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  }
+
+  function mark(id) {
+    $$('#toc a, .lnav li a').forEach(a => a.classList.toggle('cur', a.dataset.sec === id));
+  }
+  function spy(hs) {
+    if (observer) observer.disconnect();
+    if (!hs.length) return;
+    mark(hs[0].id);
+    observer = new IntersectionObserver(es => {
+      const vis = es.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (vis[0]) mark(vis[0].target.id);
+    }, { rootMargin: '-90px 0px -65% 0px' });
+    hs.forEach(h => observer.observe(h));
+  }
+
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    const [tab, sec] = a.getAttribute('href').slice(1).split('/');
+    if (current && current.id === tab && sec) {
+      const el = document.getElementById(sec);
+      if (el) { el.scrollIntoView({ behavior: 'smooth' }); flash(el); }
+      hideTip(true);
+      history.replaceState(null, '', '#' + tab + '/' + sec);
+    } else go(tab, sec);
+  });
+
+  addEventListener('scroll', () => {
+    const h = document.documentElement;
+    $('#prog').style.width = Math.min(100, (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)) * 100) + '%';
+  }, { passive: true });
+
+  addEventListener('hashchange', () => { const [t, x] = location.hash.slice(1).split('/'); if (t) go(t, x, false); });
+
+  addEventListener('keydown', e => {
+    if (e.target.closest('input,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const i = tabs.indexOf(current);
+    if (e.key === 'ArrowRight' && tabs[i + 1]) go(tabs[i + 1].id);
+    if (e.key === 'ArrowLeft' && tabs[i - 1]) go(tabs[i - 1].id);
+  });
+
+  const [h0, h1] = location.hash.slice(1).split('/');
+  go(h0 || store.get('xom-tab') || tabs[0].id, h1, true);
+
+  // ---------- shop demo ----------
+  const icon = {
+    plant: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6" fill="var(--leaf)"/><rect x="8" y="14" width="8" height="7" rx="2" fill="var(--clay)"/></svg>',
+    rug: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="5" fill="var(--plum)" opacity=".6"/></svg>',
+    radio: '<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="3" fill="var(--sky)"/><circle cx="9" cy="14" r="3" fill="var(--card)"/><path d="M7 8l9-5" stroke="var(--ink2)" stroke-width="1.5"/></svg>',
+    fame: '<svg viewBox="0 0 24 24"><path d="M7 4h10v4a5 5 0 01-10 0z" fill="var(--sun)"/><rect x="10" y="13" width="4" height="4" fill="var(--sun)"/><rect x="7" y="17" width="10" height="3" rx="1" fill="var(--wall2)"/></svg>',
+    proj: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="11" rx="1" fill="var(--sky-soft)" stroke="var(--ink)" stroke-width="1.5"/><path d="M12 15v5M8 20h8" stroke="var(--ink2)" stroke-width="1.5"/></svg>',
+    cat: '<svg viewBox="0 0 24 24"><ellipse cx="13" cy="15" rx="8" ry="5" fill="var(--sun)"/><circle cx="7" cy="11" r="4" fill="var(--sun)"/><path d="M4 9l1-4 2 3M8 8l2-3 0 4" fill="var(--sun)"/></svg>',
+    cam: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="11" rx="2" fill="var(--ink)"/><path d="M17 10l4-2v8l-4-2z" fill="var(--ink2)"/><circle cx="7" cy="9" r="1.6" fill="#e5484d"/></svg>',
+    ext: '<svg viewBox="0 0 24 24"><rect x="2" y="6" width="9" height="14" rx="1" fill="var(--floor)" stroke="var(--wall2)"/><rect x="12" y="6" width="10" height="14" rx="1" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-dasharray="2 2"/><path d="M17 10v6M14 13h6" stroke="var(--leaf)" stroke-width="2"/></svg>'
+  };
+  const items = [
+    { id: 'plant', name: 'Chậu cây ×2', price: 60, desc: 'Trang trí · +2 Cảnh quan', pts: 2 },
+    { id: 'rug', name: 'Thảm tròn', price: 80, desc: 'Trang trí · +2 Cảnh quan', pts: 2 },
+    { id: 'radio', name: 'Radio lofi', price: 120, desc: 'Nhạc nền đồng bộ cả xóm', pts: 3 },
+    { id: 'fame', name: 'Bảng danh vọng', price: 250, desc: 'Ai được cảm ơn nhiều', pts: 3 },
+    { id: 'proj', name: 'Máy chiếu', price: 300, desc: 'Màn hình chia sẻ lên tường', pts: 4 },
+    { id: 'cat', name: 'Mèo xóm', price: 400, desc: 'Linh vật, vui khi xóm đông', pts: 3 },
+    { id: 'cam', name: 'Máy quay', price: 600, desc: 'Ghi buổi họp, đèn REC', pts: 4 },
+    { id: 'ext', name: 'Mở sân thượng', price: 1000, desc: 'Khu mới + zone riêng tư', pts: 6 }
+  ];
+  let bal = 600, owned = new Set();
+  const shop = $('#shop'), room = $('#room');
+  function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
+  function render() {
+    $('#bal').textContent = bal.toLocaleString('vi-VN');
+    shop.innerHTML = items.map(it => {
+      const own = owned.has(it.id);
+      return `<div class="item ${own ? 'own' : ''}"><div class="em">${icon[it.id]}</div>
+        <div class="tx"><b>${it.name}</b><span>${it.desc}</span></div>
+        <button data-buy="${it.id}" ${own || bal < it.price ? 'disabled' : ''}>${own ? '✓ Đã có' : it.price.toLocaleString('vi-VN') + ' Xu'}</button></div>`;
+    }).join('');
+    const pts = items.filter(i => owned.has(i.id)).reduce((a, i) => a + i.pts, 0);
+    $('#score').textContent = '★ ' + Math.min(5, 1 + Math.floor(pts / 6));
+    $('#owned').textContent = owned.size;
+    $$('#room .itm').forEach(g => g.classList.toggle('on', owned.has(g.dataset.item)));
+    room.classList.toggle('expanded', owned.has('ext'));
+  }
+  shop.addEventListener('click', e => {
+    const b = e.target.closest('[data-buy]'); if (!b) return;
+    const it = items.find(i => i.id === b.dataset.buy);
+    if (bal < it.price || owned.has(it.id)) return;
+    bal -= it.price; owned.add(it.id); render();
+    toast(it.id === 'ext' ? '🎉 Sân thượng đã mở cho cả xóm!' : `Đã đặt ${it.name} vào xóm`);
+  });
+  $$('[data-earn]').forEach(b => b.onclick = () => { bal += +b.dataset.earn; render(); toast(`+${b.dataset.earn} Xu vào quỹ xóm`); });
+  $('#reset').onclick = () => { bal = 600; owned.clear(); render(); };
+  render();
+})();
+</script>
+</body>
+</html>

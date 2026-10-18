@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NestJS / Hono · Xóm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/stack.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+/* ---- mô phỏng vòng đời request ---- */
+.lc-sc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.lc-sc label{display:flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--line2);border-radius:10px;font-size:13.5px;cursor:pointer;background:var(--card)}
+.lc-sc label:has(input:checked){border-color:var(--clay);background:var(--clay-soft)}
+.lc-req{font:12.5px/1.55 "JetBrains Mono",monospace;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:12px}
+.lc-pipe{display:grid;gap:6px;margin:12px 0}
+.lc-layer{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);transition:background .2s,border-color .2s,opacity .2s}
+.lc-layer .nm{font-weight:600;font-size:14px}
+.lc-layer .ds{display:block;font-weight:400;font-size:12.5px;color:var(--ink3)}
+.lc-layer .ix{font:600 12px "JetBrains Mono";color:var(--ink3);text-align:center}
+.lc-layer .st{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--bg2);color:var(--ink3)}
+.lc-layer.act{border-color:var(--sky);background:var(--sky-soft)}
+.lc-layer.pass{border-color:var(--leaf);background:var(--leaf-soft)}
+.lc-layer.pass .st{background:var(--leaf);color:var(--bg)}
+.lc-layer.stop{border-color:var(--clay);background:var(--clay-soft)}
+.lc-layer.stop .st{background:var(--clay);color:var(--bg)}
+.lc-layer.skip{opacity:.45}
+.lc-res{display:none;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;margin-top:10px;border:1px solid var(--line)}
+.lc-res.on{display:flex}
+.lc-res .code{font:800 26px "JetBrains Mono";margin:0}
+.lc-res.ok{background:var(--leaf-soft);border-color:var(--leaf)}
+.lc-res.bad{background:var(--clay-soft);border-color:var(--clay)}
+/* ---- thiết kế REST ---- */
+.rd-item{border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0;background:var(--card)}
+.rd-item .t{font-weight:700;margin-bottom:8px}
+.rd-item .f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rd-item input[type=text]{flex:1 1 200px;min-width:0;font-family:"JetBrains Mono",monospace;font-size:13px}
+.rd-item .fb{font-size:13.5px;margin-top:8px;display:none}
+.rd-item.ok{border-color:var(--leaf);background:var(--leaf-soft)}
+.rd-item.bad{border-color:var(--clay);background:var(--clay-soft)}
+.rd-item.ok .fb,.rd-item.bad .fb{display:block}
+/* ---- so sánh ---- */
+.cmp-sw{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.cmp-sw button{all:unset;cursor:pointer;padding:7px 16px;font-size:13.5px;font-weight:600;color:var(--ink2)}
+.cmp-sw button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.cmp-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font-size:13.5px;margin-top:6px}
+.cmp-map div{padding:6px 10px;border-radius:8px;background:var(--bg2)}
+@media (max-width:620px){.cmp-map{grid-template-columns:minmax(0,1fr)}}
+.sc{font-weight:700}
+</style>
+</head>
+<body data-doc="hono-nestjs">
+<main>
+
+<!-- ========== TAB 1 ========== -->
+<section class="tab" id="tong-quan" data-title="Tổng quan">
+  <div class="hero">
+    <div>
+      <div class="eyebrow">Học stack · NestJS / Hono</div>
+      <h1>Viết REST API: để trình duyệt hỏi, server trả lời</h1>
+      <p class="lead">API là cánh cửa để giao diện (và các service khác) nói chuyện với phần dữ liệu. Xóm viết API bằng <b>NestJS</b> chạy trên Bun (đã chốt): module, controller, dependency injection cho cả nhóm một khuôn chung. Bài vẫn giữ <b>Hono</b> làm kiến thức nền: nó nhỏ nên nhìn rõ từng lớp của một API, và là lựa chọn tốt khi cần chạy trên Cloudflare Workers. Cả hai đều dùng zod để kiểm tra dữ liệu đầu vào.</p>
+      <div class="chips"><span class="pill p-clay">Dùng ở: apps/api</span><span class="pill p-sky">NestJS 12 + nestjs-zod</span><span class="pill">Hono 4: tham khảo</span><span class="pill">Mức: cơ bản</span></div>
+    </div>
+    <figure class="fig" style="margin:0">
+      <svg viewBox="0 0 520 320" role="img" aria-label="Trình duyệt gửi request HTTP đến API NestJS, API hỏi PostgreSQL rồi trả response JSON về trình duyệt">
+        <rect x="14" y="110" width="120" height="100" rx="14" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
+        <text x="74" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">Trình duyệt</text>
+        <text x="74" y="170" text-anchor="middle" font-size="12" fill="var(--ink2)">apps/web</text>
+        <text x="74" y="190" text-anchor="middle" font-size="12" fill="var(--ink3)">fetch()</text>
+        <rect x="200" y="90" width="130" height="140" rx="14" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/>
+        <text x="265" y="125" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">API NestJS</text>
+        <text x="265" y="145" text-anchor="middle" font-size="12" fill="var(--ink2)">apps/api · Bun</text>
+        <rect x="216" y="160" width="98" height="22" rx="6" fill="var(--card)" stroke="var(--line2)"/>
+        <text x="265" y="176" text-anchor="middle" font-size="11" fill="var(--ink2)">kiểm tra · quyền</text>
+        <rect x="216" y="190" width="98" height="22" rx="6" fill="var(--card)" stroke="var(--line2)"/>
+        <text x="265" y="206" text-anchor="middle" font-size="11" fill="var(--ink2)">xử lý nghiệp vụ</text>
+        <ellipse cx="450" cy="130" rx="52" ry="14" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/>
+        <path d="M398 130v60c0 8 23 14 52 14s52-6 52-14v-60" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/>
+        <ellipse cx="450" cy="190" rx="52" ry="14" fill="none" stroke="var(--leaf)" stroke-width="1" opacity=".5"/>
+        <text x="450" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">PostgreSQL</text>
+        <path d="M136 140h62" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#a1)"/>
+        <path d="M198 190h-62" stroke="var(--leaf)" stroke-width="2.5" marker-end="url(#a2)"/>
+        <path d="M332 150h64" stroke="var(--ink)" stroke-width="2" marker-end="url(#a1)"/>
+        <path d="M396 180h-62" stroke="var(--leaf)" stroke-width="2" marker-end="url(#a2)"/>
+        <text x="167" y="130" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink)">POST /posts</text>
+        <text x="167" y="212" text-anchor="middle" font-size="11" font-weight="600" fill="var(--leaf)">201 + JSON</text>
+        <text x="365" y="142" text-anchor="middle" font-size="11" fill="var(--ink2)">SQL</text>
+        <text x="365" y="198" text-anchor="middle" font-size="11" fill="var(--ink2)">hàng</text>
+        <text x="260" y="276" text-anchor="middle" font-size="12" fill="var(--ink3)">Mỗi lần bấm "Đăng" là một vòng hỏi – đáp như thế này</text>
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
+          <marker id="a2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--leaf)"/></marker>
+        </defs>
+      </svg>
+      <figcaption>Trình duyệt không chạm trực tiếp vào database. Nó gửi request, API kiểm tra rồi mới hỏi database.</figcaption>
+    </figure>
+  </div>
+
+  <h2 id="tq-van-de">HTTP API là gì, vì sao cần</h2>
+  <p class="sub">Giao diện Xóm chạy trên máy người dùng nên không thể tin được. Ai cũng mở được DevTools, sửa request, giả vờ là người khác. Mọi thứ quan trọng (ai được xem gì, trừ bao nhiêu Xu) phải quyết định ở server. API là lớp server đó: nó nhận yêu cầu, kiểm tra, rồi trả kết quả.</p>
+  <p>Cách nói chuyện chung là <b>HTTP</b>: client gửi một <i>request</i> (gồm method, đường dẫn, header, có thể có body), server trả một <i>response</i> (gồm status code, header, body). Body thường là <b>JSON</b>, một định dạng văn bản mô tả dữ liệu.</p>
+  <div class="grid g2">
+    <div class="code"><div class="fname">Request</div><pre><code class="language-plaintext">POST /posts HTTP/1.1
+Host: api.xom.example
+Authorization: Bearer eyJhbGciOi...
+Content-Type: application/json
+
+{"body": "Hôm nay tập trung xong 4 giờ!"}</code></pre></div>
+    <div class="code"><div class="fname">Response</div><pre><code class="language-plaintext">HTTP/1.1 201 Created
+Content-Type: application/json
+
+{"id": "p_81", "body": "Hôm nay tập trung xong 4 giờ!",
+ "authorId": "u_an", "createdAt": "2026-10-17T09:30:00Z"}</code></pre></div>
+  </div>
+
+  <div class="analogy"><div class="big">🍜</div><div><b>Ví von đời thường: quán cơm</b>Bạn (client) không vào bếp. Bạn nói với nhân viên (API): "cho một cơm sườn" (request). Nhân viên kiểm tra món có trong thực đơn không (validation), bạn đã trả tiền chưa (xác thực), rồi mới báo bếp (database). Xong bưng ra kèm tờ phiếu "đã xong" hoặc "hết món" (status code). Thực đơn in sẵn chính là <b>OpenAPI</b>: danh sách món và cách gọi.</div></div>
+
+  <h2 id="tq-rest">REST: đặt tên theo tài nguyên</h2>
+  <p class="sub"><b>REST</b> là một quy ước thiết kế API. Ý chính: URL là <b>danh từ</b> chỉ tài nguyên (<code>/posts</code>, <code>/users/u_an</code>), còn <b>method</b> là động từ cho biết muốn làm gì với nó.</p>
+  <div class="tblw"><table class="tbl">
+    <thead><tr><th>Method</th><th>Ý nghĩa</th><th>Ví dụ trong Xóm</th><th>An toàn gọi lại?</th></tr></thead>
+    <tbody>
+      <tr><td><code>GET</code></td><td>Đọc, không đổi dữ liệu</td><td><code>GET /feed?cursor=abc</code></td><td>Có</td></tr>
+      <tr><td><code>POST</code></td><td>Tạo mới, hoặc làm một hành động</td><td><code>POST /posts</code></td><td>Không (gọi hai lần tạo hai bài)</td></tr>
+      <tr><td><code>PATCH</code></td><td>Sửa một phần</td><td><code>PATCH /me</code> (đổi bio)</td><td>Thường có</td></tr>
+      <tr><td><code>PUT</code></td><td>Thay thế hoặc đặt giá trị</td><td><code>PUT /posts/p_81/like</code></td><td>Có</td></tr>
+      <tr><td><code>DELETE</code></td><td>Xoá</td><td><code>DELETE /posts/p_81</code></td><td>Có</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Status code hay gặp</h3>
+  <p class="sub">Status code là con số ba chữ số server trả về để nói nhanh kết quả. Nhóm đầu: 2xx thành công, 4xx lỗi do client, 5xx lỗi do server.</p>
+  <div class="tblw"><table class="tbl">
+    <thead><tr><th>Mã</th><th>Tên</th><th>Dùng khi</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill p-leaf">200</span></td><td>OK</td><td>Đọc/sửa thành công, có trả dữ liệu</td></tr>
+      <tr><td><span class="pill p-leaf">201</span></td><td>Created</td><td>Vừa tạo tài nguyên mới (bài viết, giao dịch mua)</td></tr>
+      <tr><td><span class="pill p-sun">400</span></td><td>Bad Request</td><td>Request sai dạng: thiếu trường, sai kiểu (zod-validator của Hono mặc định trả 400)</td></tr>
+      <tr><td><span class="pill p-sun">401</span></td><td>Unauthorized</td><td>Chưa đăng nhập hoặc token sai/hết hạn</td></tr>
+      <tr><td><span class="pill p-sun">403</span></td><td>Forbidden</td><td>Đã đăng nhập nhưng không có quyền (vào zone riêng tư của người khác)</td></tr>
+      <tr><td><span class="pill p-sun">404</span></td><td>Not Found</td><td>Không có tài nguyên đó</td></tr>
+      <tr><td><span class="pill p-sun">409</span></td><td>Conflict</td><td>Xung đột trạng thái: quỹ xóm không đủ Xu, tên đã tồn tại</td></tr>
+      <tr><td><span class="pill p-sun">422</span></td><td>Unprocessable Content</td><td>Dạng đúng nhưng nội dung không hợp lệ về nghiệp vụ. Nhiều team dùng 422 cho lỗi validate thay cho 400; chọn một và ghi vào quy ước</td></tr>
+      <tr><td><span class="pill p-clay">429</span></td><td>Too Many Requests</td><td>Vượt rate limit</td></tr>
+      <tr><td><span class="pill p-clay">500</span></td><td>Internal Server Error</td><td>Lỗi không lường trước ở server. Đừng trả chi tiết lỗi cho client</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="tq-khai-niem">Khái niệm chính</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Hono</h3><p>Framework web nhỏ, xây trên chuẩn Web (<code>Request</code>/<code>Response</code>). Cùng một code chạy được trên Bun, Cloudflare Workers, Node. Xóm dùng nó cho <code>apps/api</code>.</p></div>
+    <div class="card"><h3>Middleware</h3><p>Hàm chạy <i>trước và sau</i> handler: ghi log, bật CORS, kiểm tra JWT, giới hạn tốc độ. Xếp thành chuỗi, mỗi lớp được quyền chặn request.</p></div>
+    <div class="card"><h3>Validation (zod)</h3><p>Mô tả hình dạng dữ liệu hợp lệ một lần bằng zod. Request sai bị chặn trước khi tới handler, nên handler luôn nhận dữ liệu đã đúng kiểu.</p></div>
+    <div class="card"><h3>JWT</h3><p>Một chuỗi đã ký chứa "tôi là u_an, hết hạn lúc X". Server kiểm tra chữ ký là biết token thật, không cần tra database mỗi request.</p></div>
+    <div class="card"><h3>OpenAPI</h3><p>File mô tả toàn bộ API (đường dẫn, tham số, mã trả về). Sinh ra từ zod, dùng để dựng trang Swagger UI và cho service Go/Python/Rust gọi API.</p></div>
+    <div class="card"><h3>NestJS</h3><p>Framework nhiều quy ước hơn: module, controller, service, dependency injection, decorator. Hợp khi nhiều người cần cùng một khuôn.</p></div>
+  </div>
+</section>
+
+<!-- ========== TAB 2 ========== -->
+<section class="tab" id="hoat-dong" data-title="Cách hoạt động">
+  <h2 id="hd-vong-doi">Một request đi qua những lớp nào</h2>
+  <p class="sub">Trong Hono, mỗi request chạy qua một chuỗi hàm. Mỗi hàm có hai lựa chọn: gọi <code>next()</code> để cho đi tiếp, hoặc trả luôn một response để chặn lại. Sau khi handler xong, response đi ngược qua các middleware (nên logger đo được thời gian và status).</p>
+  <figure class="fig">
+    <svg viewBox="0 0 800 270" role="img" aria-label="Request đi từ trái sang phải qua logger, cors, rate limit, jwt, zod validator, handler; response đi ngược lại">
+      <defs>
+        <marker id="b1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
+        <marker id="b2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--leaf)"/></marker>
+        <marker id="b3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--clay)"/></marker>
+      </defs>
+      <g font-size="12" text-anchor="middle" fill="var(--ink)">
+        <rect x="10" y="70" width="104" height="60" rx="10" fill="var(--bg2)" stroke="var(--line2)"/><text x="62" y="96" font-weight="700">logger</text><text x="62" y="114" fill="var(--ink3)">ghi log</text>
+        <rect x="130" y="70" width="104" height="60" rx="10" fill="var(--bg2)" stroke="var(--line2)"/><text x="182" y="96" font-weight="700">cors</text><text x="182" y="114" fill="var(--ink3)">cho web gọi</text>
+        <rect x="250" y="70" width="104" height="60" rx="10" fill="var(--sun-soft)" stroke="var(--sun)"/><text x="302" y="96" font-weight="700">rate limit</text><text x="302" y="114" fill="var(--ink3)">429 nếu spam</text>
+        <rect x="370" y="70" width="104" height="60" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="422" y="96" font-weight="700">jwt</text><text x="422" y="114" fill="var(--ink3)">401 nếu sai</text>
+        <rect x="490" y="70" width="104" height="60" rx="10" fill="var(--plum-soft)" stroke="var(--plum)"/><text x="542" y="96" font-weight="700">zValidator</text><text x="542" y="114" fill="var(--ink3)">400 nếu sai dạng</text>
+        <rect x="610" y="70" width="104" height="60" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="662" y="96" font-weight="700">handler</text><text x="662" y="114" fill="var(--ink3)">nghiệp vụ</text>
+      </g>
+      <path d="M0 100h8M116 100h12M236 100h12M356 100h12M476 100h12M596 100h12" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#b1)"/>
+      <path d="M662 140v40H62v-38" fill="none" stroke="var(--leaf)" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#b2)"/>
+      <text x="360" y="200" text-anchor="middle" font-size="12" fill="var(--leaf)" font-weight="600">response đi ngược lại qua từng lớp</text>
+      <path d="M422 132v34" stroke="var(--clay)" stroke-width="2" marker-end="url(#b3)"/>
+      <text x="520" y="232" text-anchor="middle" font-size="12" fill="var(--clay)">lớp nào trả response sớm thì các lớp phía sau không chạy</text>
+      <text x="28" y="44" font-size="12" fill="var(--ink3)">request vào</text>
+    </svg>
+    <figcaption>Thứ tự lớp = thứ tự bạn viết <code>app.use(...)</code> và các tham số của route.</figcaption>
+  </figure>
+
+  <div class="demo">
+    <div class="demo-h"><b>Mô phỏng vòng đời request</b><span class="pill">chạy ngay trong trang</span></div>
+    <div class="demo-b">
+      <p style="margin-top:0">Chọn một tình huống cho <code>POST /spaces/s1/purchases</code> (mua máy chiếu), bấm <b>Gửi</b> và xem request dừng ở lớp nào.</p>
+      <div class="lc-sc" id="lc-sc" role="radiogroup" aria-label="Chọn tình huống"></div>
+      <div class="lc-req" id="lc-req"></div>
+      <div class="ctrls"><button class="btn pri" id="lc-send">Gửi request</button><button class="btn" id="lc-reset">Làm lại</button><span class="pill" id="lc-state">sẵn sàng</span></div>
+      <div class="lc-pipe" id="lc-pipe"></div>
+      <div class="lc-res" id="lc-res"><div class="code" id="lc-code" style="border:0;padding:0">---</div><div id="lc-msg"></div></div>
+      <div class="log" id="lc-log" style="margin-top:10px" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="note"><b>Cùng các lớp đó trong NestJS (thứ Xóm dùng)</b>Nest chia chuỗi middleware thành các loại có tên riêng, chạy theo thứ tự cố định: <b>middleware</b> (logger, CORS) → <b>guard</b> (JWT, quyền vào space: trả 401/403) → <b>interceptor</b> trước handler (đo thời gian, kiểm tra Idempotency-Key) → <b>pipe</b> (<code>ZodValidationPipe</code>: trả 400) → <b>handler</b> trong controller → interceptor sau handler → <b>exception filter</b> (đổi lỗi thành JSON). Ý tưởng giống hệt mô phỏng trên; khác ở chỗ Nest đặt tên và chỗ cho từng lớp.</div>
+
+  <h2 id="hd-validation">Validation: zod đứng ở cổng</h2>
+  <p class="sub">Dữ liệu từ client là "không đáng tin". Thay vì tự <code>if (!body.text) ...</code> khắp nơi, ta khai báo schema zod một lần. <code>zValidator('json', schema)</code> chạy trước handler; nếu sai thì trả <code>400</code> luôn. Nếu đúng, <code>c.req.valid('json')</code> trả về dữ liệu <i>đã có kiểu TypeScript</i>.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Các "nguồn" dữ liệu</h3><p><code>json</code> (body), <code>query</code> (sau dấu <code>?</code>), <code>param</code> (đoạn trong đường dẫn), <code>header</code>, <code>form</code>, <code>cookie</code>. Mỗi nguồn một validator riêng.</p></div>
+    <div class="card"><h3>Query luôn là chuỗi</h3><p><code>?limit=20</code> đến server là <code>"20"</code>. Dùng <code>z.coerce.number()</code> để ép về số, kẻo so sánh sai.</p></div>
+    <div class="card"><h3>Một schema, nhiều nơi</h3><p>Schema nằm ở <code>packages/shared</code>: server dùng để kiểm tra, web dùng để suy ra kiểu, và dùng để sinh OpenAPI.</p></div>
+  </div>
+
+  <h2 id="hd-idem">Idempotency-Key: chống bấm hai lần</h2>
+  <p class="sub">Mạng chập chờn: người dùng bấm "Mua", không thấy phản hồi, bấm lần nữa. Nếu server làm hai lần thì mất 600 Xu thay vì 300. Giải pháp: client sinh một chuỗi ngẫu nhiên (UUID) gửi kèm trong header <code>Idempotency-Key</code>. Server nhớ key đã xử lý: lần hai chỉ trả lại kết quả cũ. Trong Xóm, "nhớ" nghĩa là cột <code>idempotency_key</code> có ràng buộc UNIQUE trong Postgres (xem doc PostgreSQL + Prisma).</p>
+
+  <h2 id="hd-rest-demo">Thử thiết kế REST</h2>
+  <div class="demo">
+    <div class="demo-h"><b>Thiết kế REST cho Xóm</b><span class="pill">9 hành động</span></div>
+    <div class="demo-b">
+      <p style="margin-top:0">Với mỗi hành động, chọn method, gõ đường dẫn và chọn status code khi thành công (hoặc khi lỗi nếu đề nói vậy). Đường dẫn dùng <code>:id</code> cho phần thay đổi, ví dụ <code>/posts/:id</code>. Có thể có nhiều cách đúng; demo chấp nhận các cách phổ biến.</p>
+      <div class="kpi" style="margin-bottom:6px"><div>Đúng<b id="rd-score">0 / 9</b></div></div>
+      <div id="rd-list"></div>
+      <div class="ctrls"><button class="btn pri" id="rd-all">Kiểm tra tất cả</button><button class="btn" id="rd-reset">Xoá hết</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TAB 3 ========== -->
+<section class="tab" id="code-mau" data-title="Code mẫu">
+  <h2 id="cm-cai-dat">Cài đặt và chạy</h2>
+  <div class="note"><b>Đọc tab này thế nào</b>Mục 1–6 viết bằng <b>Hono</b> trong thư mục thử <code>lab/hono-api</code>: Hono ít "phép màu" nên thấy rõ route, middleware, validation, JWT, OpenAPI hoạt động ra sao. Đó là kiến thức dùng được ở mọi framework. <code>apps/api</code> thật của Xóm viết bằng <b>NestJS</b>: xem mục 7, mục 8 và tab Trong Xóm.</div>
+  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">mkdir -p lab/hono-api && cd lab/hono-api
+bun init -y
+bun add hono zod @hono/zod-validator @hono/zod-openapi @hono/swagger-ui
+bun --watch src/index.ts      # chạy và tự khởi động lại khi sửa file</code></pre></div>
+  <p class="sub">Kiểm tra lần cuối ngày 17/10/2026 trên npm: <code>hono</code> 4.13, <code>zod</code> 4.6, <code>@hono/zod-validator</code> 0.9, <code>@hono/zod-openapi</code> 1.6 (cần zod 4 và hono ≥ 4.10), <code>@hono/swagger-ui</code> 0.6. Các ví dụ bên dưới đã được chạy thử bằng Bun 1.3.</p>
+
+  <h2 id="cm-hello">1. Hello world và route</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">lab/hono-api/src/index.ts</div><pre><code class="language-typescript">import { Hono } from 'hono'
+
+const app = new Hono()
+
+app.get('/health', (c) =&gt; c.json({ ok: true }))
+
+// :id là tham số đường dẫn, ?limit= là query
+app.get('/users/:id', (c) =&gt; {
+  const id = c.req.param('id')
+  const tab = c.req.query('tab') ?? 'posts'
+  return c.json({ id, tab })
+})
+
+export default app   // Bun tự gọi app.fetch ở cổng 3000</code></pre></div>
+    <ol>
+      <li><code>new Hono()</code> tạo ứng dụng. <code>app.get(đường dẫn, handler)</code> đăng ký route.</li>
+      <li><code>c</code> là <i>context</i>: chứa request (<code>c.req</code>) và các hàm tạo response (<code>c.json</code>, <code>c.text</code>).</li>
+      <li><code>c.json(obj, 201)</code>: tham số thứ hai là status code, mặc định 200.</li>
+      <li><code>export default app</code>: Bun thấy object có <code>fetch</code> nên tự mở server. Chạy <code>bun src/index.ts</code> rồi mở <code>localhost:3000/health</code>.</li>
+    </ol>
+  </div>
+  <div class="code"><div class="fname">lab/hono-api/src/serve.ts · cách viết tường minh (đổi cổng, tắt bằng tay)</div><pre><code class="language-typescript">import app from './index'
+
+Bun.serve({ port: Number(process.env.PORT ?? 3000), fetch: app.fetch })</code></pre></div>
+  <div class="note sky"><b>Cùng code chạy trên Cloudflare Workers</b>Hono chỉ dùng <code>Request</code>/<code>Response</code> chuẩn nên <code>export default app</code> cũng là định dạng Workers chấp nhận. Chỉ phần phụ thuộc runtime (đọc <code>process.env</code>, kết nối TCP tới Postgres) mới cần chú ý. Xóm chạy API trên Bun ở Railway vì cần nói chuyện trực tiếp với Postgres/Redis qua private network.</div>
+
+  <h2 id="cm-middleware">2. Middleware</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">lab/hono-api/src/index.ts</div><pre><code class="language-typescript">import { Hono } from 'hono'
+import { logger } from 'hono/logger'
+import { cors } from 'hono/cors'
+
+const app = new Hono()
+
+app.use(logger())
+app.use('*', cors({ origin: 'http://localhost:3000' }))
+
+// middleware tự viết: đo thời gian xử lý
+app.use(async (c, next) =&gt; {
+  const t0 = performance.now()
+  await next()                       // chạy các lớp phía sau + handler
+  c.header('X-Response-Time', `${(performance.now() - t0).toFixed(1)}ms`)
+})</code></pre></div>
+    <ol>
+      <li><code>app.use(mw)</code> áp dụng cho mọi route khai báo <i>sau</i> nó; <code>app.use('/feed', mw)</code> chỉ cho một đường dẫn.</li>
+      <li><code>logger()</code> và <code>cors()</code> là middleware có sẵn trong <code>hono</code>.</li>
+      <li>Trước <code>await next()</code> là phần "đi vào", sau nó là phần "đi ra". Muốn chặn request thì <code>return c.json(..., 429)</code> mà không gọi <code>next()</code>.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-zod">3. Validation bằng zod</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">lab/hono-api/src/routes/posts.ts</div><pre><code class="language-typescript">import { Hono } from 'hono'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
+
+export const posts = new Hono()
+
+const CreatePost = z.object({ body: z.string().min(1).max(500) })
+const FeedQuery = z.object({
+  cursor: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+})
+
+posts.post('/', zValidator('json', CreatePost), (c) =&gt; {
+  const { body } = c.req.valid('json')        // kiểu: { body: string }
+  return c.json({ id: 'p_1', body }, 201)
+})
+
+posts.get('/feed', zValidator('query', FeedQuery), (c) =&gt; {
+  const { cursor, limit } = c.req.valid('query')   // limit đã là number
+  return c.json({ items: [], nextCursor: null, cursor, limit })
+})</code></pre></div>
+    <ol>
+      <li><code>zValidator('json', schema)</code> đứng <i>trước</i> handler. Body rỗng (<code>{"body":""}</code>) bị trả <code>400</code> với danh sách lỗi.</li>
+      <li><code>z.coerce.number()</code> đổi chuỗi <code>"20"</code> thành số 20; <code>.default(20)</code> dùng khi client không gửi.</li>
+      <li>Muốn tự định dạng lỗi hoặc trả 422: truyền hook thứ ba, <code>zValidator('json', schema, (result, c) =&gt; { if (!result.success) return c.json({ error: 'invalid' }, 422) })</code>.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-jwt">4. Xác thực JWT và xử lý lỗi</h2>
+  <div class="explain">
+    <div class="code"><div class="fname">lab/hono-api/src/index.ts</div><pre><code class="language-typescript">import { Hono } from 'hono'
+import { jwt, sign } from 'hono/jwt'
+import type { JwtVariables } from 'hono/jwt'
+import { HTTPException } from 'hono/http-exception'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
+
+type Env = { Variables: JwtVariables }
+const SECRET = process.env.JWT_SECRET!        // dài, ngẫu nhiên, không commit lên git
+const auth = jwt({ secret: SECRET, alg: 'HS256' })   // alg là bắt buộc
+
+const app = new Hono&lt;Env&gt;()
+
+const Login = z.object({ email: z.string().email(), password: z.string().min(8) })
+app.post('/auth/login', zValidator('json', Login), async (c) =&gt; {
+  const { email } = c.req.valid('json')
+  // ... tra user trong DB, so mật khẩu băm (bản thật), rồi:
+  const token = await sign(
+    { sub: 'u_an', email, exp: Math.floor(Date.now() / 1000) + 60 * 60 },
+    SECRET, 'HS256')
+  return c.json({ token })
+})
+
+app.use('/feed', auth)
+app.get('/feed', (c) =&gt; {
+  const me = c.get('jwtPayload').sub          // id người dùng từ token
+  return c.json({ me, items: [] })
+})
+
+app.get('/users/:id', (c) =&gt; {
+  if (c.req.param('id') !== 'u_an') {
+    throw new HTTPException(404, { message: 'Không tìm thấy người dùng' })
+  }
+  return c.json({ id: 'u_an' })
+})
+
+app.onError((err, c) =&gt; {
+  if (err instanceof HTTPException) return c.json({ error: err.message }, err.status)
+  console.error(err)                           // ghi log đầy đủ ở server
+  return c.json({ error: 'Lỗi máy chủ' }, 500)   // client không thấy chi tiết
+})
+
+export default app</code></pre></div>
+    <ol>
+      <li><code>jwt({ secret, alg })</code> đọc header <code>Authorization: Bearer ...</code>, kiểm tra chữ ký và hạn <code>exp</code>. Sai thì ném <code>HTTPException</code> 401, đúng thì lưu payload vào <code>c.get('jwtPayload')</code>.</li>
+      <li><code>sign(payload, secret, 'HS256')</code> tạo token. Luôn đặt <code>exp</code>.</li>
+      <li>Trong handler, <code>throw new HTTPException(404, { message })</code> thay cho việc <code>return</code> ở mọi nhánh lỗi.</li>
+      <li><code>app.onError</code> là chỗ duy nhất quyết định hình dạng lỗi trả cho client. Lỗi lạ (bug) trả 500 chung chung, log chi tiết ở server.</li>
+    </ol>
+  </div>
+
+  <h2 id="cm-xom">5. Route của Xóm, có Idempotency-Key</h2>
+  <p class="sub">Phiên bản rút gọn, phần "nhớ key" đang để trong bộ nhớ cho dễ chạy thử. Bản thật ghi vào Postgres trong cùng transaction với việc trừ ví.</p>
+  <div class="code"><div class="fname">lab/hono-api/src/routes/spaces.ts</div><pre><code class="language-typescript">import { Hono } from 'hono'
+import { jwt } from 'hono/jwt'
+import type { JwtVariables } from 'hono/jwt'
+import { HTTPException } from 'hono/http-exception'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
+
+type Env = { Variables: JwtVariables }
+const auth = jwt({ secret: process.env.JWT_SECRET!, alg: 'HS256' })
+
+const PurchaseBody = z.object({ itemId: z.string().min(1) })
+// tên header trong zValidator('header') viết thường
+const IdemHeader = z.object({ 'idempotency-key': z.string().min(8).max(64) })
+
+const done = new Map&lt;string, unknown&gt;()      // CHỈ để chạy thử
+
+export const spaces = new Hono&lt;Env&gt;()
+spaces.use('*', auth)
+
+// Cấp token LiveKit sau khi kiểm tra quyền
+spaces.post('/:id/media-token', async (c) =&gt; {
+  const spaceId = c.req.param('id')
+  const userId = c.get('jwtPayload').sub as string
+  // TODO: kiểm tra userId có quyền vào space/zone, rồi ký token LiveKit
+  return c.json({ room: `space:${spaceId}`, token: 'livekit-token-o-day' })
+})
+
+spaces.post('/:id/purchases',
+  zValidator('header', IdemHeader),
+  zValidator('json', PurchaseBody),
+  async (c) =&gt; {
+    const key = c.req.valid('header')['idempotency-key']
+    const { itemId } = c.req.valid('json')
+
+    const seen = done.get(key)
+    if (seen) return c.json(seen, 201)              // gọi lại: trả kết quả cũ
+
+    if (itemId === 'projector') {
+      throw new HTTPException(409, { message: 'Quỹ xóm không đủ Xu' })
+    }
+    const result = { purchaseId: crypto.randomUUID(), itemId, spaceId: c.req.param('id') }
+    done.set(key, result)
+    return c.json(result, 201)
+  })</code></pre></div>
+  <div class="code"><div class="fname">lab/hono-api/src/index.ts · ghép các nhóm route</div><pre><code class="language-typescript">import { Hono } from 'hono'
+import { spaces } from './routes/spaces'
+
+const app = new Hono()
+app.route('/spaces', spaces)    // /spaces/:id/purchases, /spaces/:id/media-token
+export default app</code></pre></div>
+  <div class="steps">
+    <div class="step"><div><b>Thử bằng curl</b><div class="code"><pre><code class="language-bash">curl -i -X POST localhost:3000/spaces/s1/purchases \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Idempotency-Key: 7c1f0b52-3f1a-4a8e-9d2b-0a6c1e5d9f11" \
+  -H "Content-Type: application/json" \
+  -d '{"itemId":"radio"}'</code></pre></div></div></div>
+    <div class="step"><div><b>Gọi lại đúng lệnh đó</b>Kết quả giống hệt, không tạo giao dịch mới. Bỏ header <code>Idempotency-Key</code> thì nhận <code>400</code>; bỏ <code>Authorization</code> thì nhận <code>401</code>.</div></div>
+  </div>
+
+  <h2 id="cm-openapi">6. Sinh OpenAPI và Swagger UI</h2>
+  <p class="sub"><code>@hono/zod-openapi</code> bọc Hono: bạn khai báo route bằng <code>createRoute</code> (có schema zod cho request và response), nó vừa kiểm tra dữ liệu vừa sinh file OpenAPI. File đó là gốc của thư mục <code>contracts/</code> cho service Go/Python.</p>
+  <div class="explain">
+    <div class="code"><div class="fname">lab/hono-api/src/openapi.ts</div><pre><code class="language-typescript">import { OpenAPIHono, createRoute, z } from '@hono/zod-openapi'
+import { swaggerUI } from '@hono/swagger-ui'
+
+const Post = z.object({
+  id: z.string().openapi({ example: 'p_1' }),
+  body: z.string(),
+}).openapi('Post')                       // tên schema trong tài liệu
+
+const createPost = createRoute({
+  method: 'post',
+  path: '/posts',
+  request: {
+    body: {
+      content: { 'application/json': {
+        schema: z.object({ body: z.string().min(1).max(500) }),
+      } },
+      required: true,
+    },
+  },
+  responses: {
+    201: { content: { 'application/json': { schema: Post } }, description: 'Đã tạo bài' },
+    400: { description: 'Dữ liệu không hợp lệ' },
+  },
+})
+
+const app = new OpenAPIHono()
+
+app.openapi(createPost, (c) =&gt; {
+  const { body } = c.req.valid('json')
+  return c.json({ id: 'p_1', body }, 201)   // phải ghi rõ status, kể cả 200
+})
+
+app.doc('/doc', { openapi: '3.1.0', info: { title: 'Xóm API', version: '1.0.0' } })
+app.get('/ui', swaggerUI({ url: '/doc' }))
+
+export default app</code></pre></div>
+    <ol>
+      <li>Import <code>z</code> từ <code>@hono/zod-openapi</code> (đã thêm <code>.openapi()</code> cho schema) thay vì từ <code>zod</code>.</li>
+      <li>Đường dẫn trong <code>createRoute</code> dùng ngoặc nhọn: <code>/users/{id}</code>; Hono tự đổi sang <code>:id</code>.</li>
+      <li><code>app.openapi(route, handler)</code> thay cho <code>app.post(...)</code>. Kiểu trả về được TypeScript kiểm tra khớp với <code>responses</code>.</li>
+      <li>Chạy rồi mở <code>/doc</code> (JSON OpenAPI) và <code>/ui</code> (Swagger UI, bấm "Try it out" để gọi thử). Để xuất ra file: <code>curl localhost:3000/doc &gt; contracts/openapi.json</code> (hoặc chuyển sang YAML).</li>
+    </ol>
+  </div>
+  <div class="note"><b>Chọn cái nào?</b>Chỉ cần kiểm tra dữ liệu: <code>@hono/zod-validator</code> (đơn giản, đủ dùng). Cần tài liệu OpenAPI và hợp đồng cho service khác: <code>@hono/zod-openapi</code>. Nhóm có thể bắt đầu với zod-validator rồi chuyển các route quan trọng sang zod-openapi.</div>
+
+  <h2 id="cm-nest">7. NestJS: framework Xóm dùng cho apps/api</h2>
+  <p class="sub">NestJS tổ chức code thành <b>module</b> (nhóm tính năng), <b>controller</b> (nhận HTTP, giống route), <b>provider/service</b> (logic nghiệp vụ). <b>Dependency injection</b> (DI): bạn khai báo cần <code>PostsService</code> trong constructor, Nest tự tạo và truyền vào, nên dễ thay bằng bản giả khi test. <b>Decorator</b> (<code>@Controller</code>, <code>@Post</code>, <code>@Body</code>) là các chú thích gắn vào class/hàm để Nest biết route nào xử lý gì.</p>
+  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">bun add @nestjs/core @nestjs/common @nestjs/platform-express reflect-metadata rxjs zod nestjs-zod</code></pre></div>
+  <div class="code"><div class="fname">tsconfig.json · bắt buộc khi chạy Nest bằng Bun</div><pre><code class="language-json">{
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  }
+}</code></pre></div>
+  <div class="code"><div class="fname">apps/api/src/main.ts (gộp một file cho gọn)</div><pre><code class="language-typescript">import 'reflect-metadata'            // phải import đầu tiên
+import { Body, Controller, Injectable, Module, Post } from '@nestjs/common'
+import { APP_PIPE, NestFactory } from '@nestjs/core'
+import { createZodDto, ZodValidationPipe } from 'nestjs-zod'
+import { z } from 'zod'
+
+// DTO sinh từ schema zod: một nguồn sự thật cho cả kiểu lẫn validate
+class CreatePostDto extends createZodDto(z.object({ body: z.string().min(1).max(500) })) {}
+
+@Injectable()
+class PostsService {
+  create(userId: string, body: string) { return { id: 'p_1', authorId: userId, body } }
+}
+
+@Controller('posts')
+class PostsController {
+  constructor(private readonly posts: PostsService) {}   // DI: Nest truyền vào
+
+  @Post()                               // POST /posts, mặc định trả 201
+  create(@Body() dto: CreatePostDto) {
+    return this.posts.create('u_an', dto.body)
+  }
+}
+
+@Module({
+  controllers: [PostsController],
+  providers: [
+    PostsService,
+    { provide: APP_PIPE, useClass: ZodValidationPipe },   // pipe validate toàn cục
+  ],
+})
+class AppModule {}
+
+const app = await NestFactory.create(AppModule)
+await app.listen(3000)</code></pre></div>
+  <div class="note clay"><b>Lưu ý khi chạy Nest bằng Bun</b>(1) Phải bật <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>, nếu không sẽ lỗi <code>undefined is not an object (evaluating 'descriptor.value')</code> vì Bun dùng decorator chuẩn mới. (2) Plugin Swagger của Nest CLI (tự suy ra schema từ code lúc build) chỉ chạy khi build bằng <code>nest build</code>, không chạy khi chạy thẳng bằng <code>bun</code>; dùng <code>nestjs-zod</code> + <code>@nestjs/swagger</code> để khai báo tài liệu bằng tay. (3) Ví dụ trên đã được chạy thử với Bun 1.3, <code>@nestjs/*</code> 12.1 và <code>nestjs-zod</code> 5.5; tuy vậy <code>nestjs-zod</code> hiện khai báo hỗ trợ Nest 10/11 nên cần kiểm tra lại khi nâng cấp.</div>
+
+  <h2 id="cm-so-sanh">8. Cùng một endpoint, hai cách viết</h2>
+  <div class="demo">
+    <div class="demo-h"><b>Hono và NestJS cạnh nhau</b><div class="cmp-sw" role="group" aria-label="Chọn framework"><button id="cmp-h" aria-pressed="true">Hono</button><button id="cmp-n" aria-pressed="false">NestJS</button></div></div>
+    <div class="demo-b">
+      <p style="margin-top:0">Endpoint: <code>POST /posts</code> cần đăng nhập, body có <code>body</code> (1–500 ký tự), trả <code>201</code>.</p>
+      <div class="code"><div class="fname" id="cmp-fn">posts.ts</div><pre><code class="language-typescript" id="cmp-code"></code></pre></div>
+      <b style="font-size:14px">Các phần tương ứng</b>
+      <div class="cmp-map" id="cmp-map"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== TAB 4 ========== -->
+<section class="tab" id="trong-xom" data-title="Trong Xóm">
+  <h2 id="tx-vai-tro">Vai trò trong kiến trúc</h2>
+  <p class="sub"><code>apps/api</code> là cửa duy nhất cho các thao tác "có tiền, có quyền": đăng nhập, bảng tin, đăng bài, cấp token LiveKit, mua đồ. Realtime (vị trí, chat) đi qua <code>apps/gateway</code>, không qua API này.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 800 330" role="img" aria-label="apps/web gọi apps/api; apps/api đọc ghi PostgreSQL và Redis, cấp token cho LiveKit, đẩy sự kiện vào Redis Streams; apps/worker đọc stream">
+      <defs><marker id="c1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
+      <g font-size="12" text-anchor="middle" fill="var(--ink)">
+        <rect x="20" y="120" width="130" height="64" rx="12" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="85" y="148" font-weight="700">apps/web</text><text x="85" y="166" fill="var(--ink3)">Next.js · Workers</text>
+        <rect x="270" y="105" width="170" height="94" rx="14" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="3"/><text x="355" y="138" font-weight="800" font-size="15">apps/api</text><text x="355" y="158" fill="var(--ink2)">NestJS · Bun</text><text x="355" y="176" fill="var(--ink3)">zod · JWT · OpenAPI</text>
+        <rect x="580" y="20" width="190" height="56" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/><text x="675" y="45" font-weight="700">PostgreSQL</text><text x="675" y="62" fill="var(--ink3)">users, posts, wallets…</text>
+        <rect x="580" y="104" width="190" height="56" rx="12" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="675" y="129" font-weight="700">Redis</text><text x="675" y="146" fill="var(--ink3)">ratelimit, feed, stream</text>
+        <rect x="580" y="188" width="190" height="56" rx="12" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/><text x="675" y="213" font-weight="700">LiveKit Cloud</text><text x="675" y="230" fill="var(--ink3)">token vào phòng video</text>
+        <rect x="270" y="262" width="170" height="52" rx="12" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="355" y="285" font-weight="700">apps/worker</text><text x="355" y="302" fill="var(--ink3)">tính thưởng Xu</text>
+        <rect x="20" y="238" width="130" height="64" rx="12" fill="var(--bg2)" stroke="var(--line2)" stroke-width="2"/><text x="85" y="266" font-weight="700">Service Go/Py</text><text x="85" y="284" fill="var(--ink3)">đọc contracts/</text>
+      </g>
+      <g stroke="var(--ink2)" stroke-width="2" fill="none" marker-end="url(#c1)">
+        <path d="M152 152h116"/><path d="M442 130 C500 100 520 60 578 52"/><path d="M442 152h136"/><path d="M442 178 C500 200 520 214 578 216"/>
+        <path d="M355 201v58"/>
+      </g>
+      <text x="210" y="142" text-anchor="middle" font-size="11" fill="var(--ink2)">HTTPS + JWT</text>
+      <text x="397" y="248" font-size="11" fill="var(--ink2)">XADD events:activity</text>
+      <path d="M85 236 C85 210 200 230 268 190" stroke="var(--ink3)" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#c1)"/>
+      <text x="170" y="228" font-size="11" fill="var(--ink3)">dùng openapi.yaml</text>
+    </svg>
+    <figcaption>API là nơi kiểm tra quyền; nó không giữ trạng thái trong bộ nhớ (để chạy được nhiều bản sao).</figcaption>
+  </figure>
+
+  <h2 id="tx-route">Các route chính</h2>
+  <div class="tblw"><table class="tbl">
+    <thead><tr><th>Route</th><th>Làm gì</th><th>Điểm cần nhớ</th></tr></thead>
+    <tbody>
+      <tr><td><code>POST /auth/login</code></td><td>Đăng nhập, trả JWT</td><td>Có Turnstile ở lúc đăng ký; rate limit chặt hơn route thường</td></tr>
+      <tr><td><code>GET /feed?cursor=</code></td><td>Bảng tin theo trang</td><td>Phân trang cursor, không dùng số trang (xem doc PostgreSQL)</td></tr>
+      <tr><td><code>POST /posts</code></td><td>Đăng bài</td><td>Trả 201; có thể đẩy bài vào <code>feed:{userId}</code> của người follow</td></tr>
+      <tr><td><code>POST /spaces/:id/media-token</code></td><td>Cấp token LiveKit</td><td>Kiểm tra quyền vào space/zone <i>trước</i> khi ký token</td></tr>
+      <tr><td><code>POST /spaces/:id/purchases</code></td><td>Mua đồ bằng Xu của quỹ xóm</td><td>Bắt buộc header <code>Idempotency-Key</code>; chạy trong transaction có <code>SELECT … FOR UPDATE</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="tx-quyet-dinh">Quyết định kỹ thuật</h2>
+  <ul class="clean">
+    <li><b>Đã chốt NestJS</b> (10/2026) cho <code>apps/api</code>, chạy trên Bun. Hono vẫn ở trong bài như kiến thức và là lựa chọn nếu sau này có một API nhỏ cần chạy trên Cloudflare Workers.</li>
+    <li><b>Controller mỏng, logic nằm ngoài Nest</b>: controller chỉ nhận request, gọi hàm ở <code>packages/services</code>; các port (LiveKit, R2, Redis…) được lắp bằng DI của Nest (xem mục dưới).</li>
+    <li><b>Schema zod nằm ở <code>packages/shared</code></b>, API và web cùng import; <code>contracts/openapi.yaml</code> sinh từ đó.</li>
+    <li><b>Quy tắc "mỗi bảng chỉ một service được ghi"</b>: API ghi <code>users</code>, <code>posts</code>, <code>wallets</code>; các service khác đọc hoặc gửi event.</li>
+    <li><b>Xác thực bằng JWT</b> ngắn hạn. Gateway WebSocket cũng kiểm tra cùng loại token khi kết nối.</li>
+  </ul>
+
+  <h3>So sánh Hono và NestJS</h3>
+  <div class="tblw"><table class="tbl">
+    <thead><tr><th>Tiêu chí</th><th>Hono</th><th>NestJS</th></tr></thead>
+    <tbody>
+      <tr><td>Kích thước ý tưởng</td><td>Rất nhỏ, học trong một buổi</td><td>Lớn: module, DI, decorator, pipe, guard, interceptor</td></tr>
+      <tr><td>Cấu trúc code</td><td>Tự do, nhóm tự đặt quy ước</td><td>Có sẵn khuôn, mọi người viết giống nhau</td></tr>
+      <tr><td>Chạy trên Bun / Workers</td><td>Chạy trực tiếp, cả hai</td><td>Bun chạy được nếu bật cờ decorator; Workers không phải đích chính</td></tr>
+      <tr><td>Validation</td><td><code>@hono/zod-validator</code></td><td><code>nestjs-zod</code> (hoặc class-validator)</td></tr>
+      <tr><td>OpenAPI</td><td><code>@hono/zod-openapi</code> sinh từ schema</td><td><code>@nestjs/swagger</code>; plugin tự suy ra schema chỉ chạy khi build bằng Nest CLI</td></tr>
+      <tr><td>Test</td><td><code>app.request()</code>, không cần mở cổng</td><td><code>Test.createTestingModule</code> thay service bằng bản giả</td></tr>
+      <tr><td>Hợp khi</td><td>Nhóm nhỏ, cần nhẹ, muốn deploy nhiều nơi</td><td>Nhóm lớn, nhiều module, muốn khuôn chặt</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note leaf"><b>Quyết định của Xóm: NestJS</b>Đổi lại sự nặng hơn, nhóm có khuôn chung (module theo tính năng, DI, guard, pipe) nên 5 người viết code giống nhau, và DI của Nest khớp tự nhiên với kiến trúc port/adapter. Cái giá cần nhớ: phải bật cờ decorator khi chạy bằng Bun, plugin Swagger của Nest CLI không chạy, và Nest không nhắm tới Cloudflare Workers (API của Xóm chạy trên Railway nên không vướng).</div>
+
+  <h2 id="tx-nest-port">Nest lắp port bằng DI</h2>
+  <p class="sub">Kiến trúc của Xóm có lõi không phụ thuộc framework (xem <a href="../kien-truc.html">Kiến trúc</a>). Với Nest, <code>AppModule</code> chính là "nơi lắp ráp": khai báo port nào dùng adapter nào. Service trong lõi chỉ nhận port qua tham số, nên đổi LiveKit sang nhà cung cấp khác hay thay bằng bản giả khi test đều chỉ sửa một dòng <code>provide</code>.</p>
+  <div class="code"><div class="fname">apps/api/src/app.module.ts (rút gọn)</div><pre><code class="language-typescript">import 'reflect-metadata'
+import { Controller, Get, Inject, Injectable, Module, Param } from '@nestjs/common'
+import type { MediaPort } from '@xom/core'          // port: interface thuần
+import { joinRoom } from '@xom/services'            // logic: hàm thuần, không import Nest
+import { createLiveKitMedia } from '@xom/adapters'  // adapter thật
+
+export const MEDIA = Symbol('MEDIA')                // token DI cho port
+
+@Injectable()
+class RoomsService {
+  constructor(@Inject(MEDIA) private readonly media: MediaPort) {}
+  join(room: string, user: string) {
+    return joinRoom({ media: this.media })(room, user)
+  }
+}
+
+@Controller('rooms')
+class RoomsController {                             // mỏng: chỉ nhận HTTP rồi chuyển tiếp
+  constructor(private readonly rooms: RoomsService) {}
+  @Get(':id/join') join(@Param('id') id: string) { return this.rooms.join(id, 'u1') }
+}
+
+@Module({
+  controllers: [RoomsController],
+  providers: [
+    RoomsService,
+    { provide: MEDIA, useFactory: createLiveKitMedia },   // đổi adapter: sửa đúng dòng này
+  ],
+})
+export class AppModule {}</code></pre></div>
+  <div class="note"><b>Khi test</b><code>Test.createTestingModule({ imports: [AppModule] }).overrideProvider(MEDIA).useValue(fakeMedia)</code> thay adapter thật bằng bản giả. Bản rút gọn ở trên (với adapter giả trả <code>fake:r9:u1</code>) đã được chạy thử bằng Bun 1.3.11 và <code>@nestjs/core</code> 12.1.3.</div>
+
+  <h2 id="tx-loi">Lỗi thường gặp</h2>
+  <div class="grid g2">
+    <div class="note clay"><b>Quên <code>alg</code> trong <code>jwt()</code></b>Bản Hono hiện tại bắt buộc khai báo thuật toán (<code>alg: 'HS256'</code>). Thiếu thì TypeScript báo lỗi thiếu trường bắt buộc.</div>
+    <div class="note clay"><b>Query là chuỗi</b><code>?limit=20</code> không phải số. Quên <code>z.coerce.number()</code> thì validate báo lỗi kiểu dữ liệu.</div>
+    <div class="note clay"><b>Header trong zValidator viết thường</b><code>zValidator('header', ...)</code> dùng khoá <code>'idempotency-key'</code>, không phải <code>'Idempotency-Key'</code>.</div>
+    <div class="note clay"><b>Thứ tự <code>app.use</code></b>Middleware chỉ áp dụng cho route khai báo <i>sau</i> nó. Đặt <code>jwt</code> sau route thì route đó không được bảo vệ.</div>
+    <div class="note clay"><b>Trả lỗi lộ nội bộ</b>Để lỗi Postgres ném thẳng ra client là lộ tên bảng, cột. Dùng <code>app.onError</code> trả thông báo chung.</div>
+    <div class="note clay"><b>CORS khi web và API khác miền</b>Quên <code>cors()</code> hoặc để sai <code>origin</code> thì trình duyệt chặn dù server trả 200. Dùng <code>Authorization</code> header cần cho phép nó trong cấu hình.</div>
+    <div class="note clay"><b>Nest trên Bun thiếu cờ decorator</b>Lỗi <code>descriptor.value</code> ngay khi khởi động: bật <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>.</div>
+    <div class="note clay"><b>Mua hai lần vì không có Idempotency-Key</b>Thiếu key hoặc không có ràng buộc UNIQUE ở database thì retry của client sẽ trừ Xu hai lần.</div>
+  </div>
+
+  <h2 id="tx-quiz">Kiểm tra nhanh</h2>
+  <div class="quiz"><div class="q">Request thiếu header Authorization tới <code>GET /feed</code> (đã có <code>jwt()</code>) nhận status nào?</div>
+    <button>400 Bad Request</button><button data-ok>401 Unauthorized</button><button>403 Forbidden</button><button>500 Internal Server Error</button>
+    <div class="why">401: chưa xác thực được danh tính. 403 là đã biết bạn là ai nhưng bạn không có quyền.</div></div>
+  <div class="quiz"><div class="q">Người dùng bấm "Mua" hai lần liên tiếp vì mạng chậm. Cách nào ngăn trừ Xu hai lần?</div>
+    <button>Tắt nút "Mua" ở giao diện là đủ</button><button data-ok>Gửi Idempotency-Key và có ràng buộc UNIQUE ở database</button><button>Dùng GET thay cho POST</button><button>Tăng rate limit</button>
+    <div class="why">Giao diện có thể bị bỏ qua và retry tự động vẫn xảy ra. Chốt chặn thật nằm ở server/database.</div></div>
+  <div class="quiz"><div class="q">Vì sao handler nên đọc dữ liệu bằng <code>c.req.valid('json')</code> thay vì <code>await c.req.json()</code>?</div>
+    <button>Nhanh hơn</button><button data-ok>Dữ liệu đã qua zod nên đúng kiểu TypeScript và đúng ràng buộc</button><button>Vì <code>c.req.json()</code> bị cấm</button><button>Để tránh CORS</button>
+    <div class="why"><code>valid()</code> chỉ có sau khi validator thành công; <code>c.req.json()</code> trả dữ liệu thô, chưa ai kiểm tra.</div></div>
+  <div class="quiz"><div class="q">Vì sao Xóm (nhóm nhiều người, API chạy trên Railway) chọn NestJS thay vì Hono?</div>
+    <button>Khi muốn chạy trên Cloudflare Workers</button><button data-ok>Khi API lớn, nhiều người cùng sửa và cần khuôn module/DI rõ ràng</button><button>Khi muốn bỏ zod</button><button>Khi muốn bỏ TypeScript</button>
+    <div class="why">Hono mạnh ở sự nhỏ gọn và chạy nhiều runtime (kể cả Workers). Nest trả giá bằng độ phức tạp để đổi lấy cấu trúc; API của Xóm không chạy trên Workers nên điểm mạnh đó của Hono không cần.</div></div>
+</section>
+
+<!-- ========== TAB 5 ========== -->
+<section class="tab" id="hoc-tiep" data-title="Học tiếp">
+  <h2 id="ht-lo-trinh">Lộ trình tự học</h2>
+  <div class="steps">
+    <div class="step"><div><b>Chạy được hello world</b>Cài Bun, tạo <code>index.ts</code> với hai route, gọi bằng <code>curl</code> và trình duyệt. Nghịch <code>c.req.param</code>, <code>c.req.query</code>.</div></div>
+    <div class="step"><div><b>Thêm validation</b>Dùng <code>zValidator</code> cho body và query. Cố tình gửi sai để xem lỗi.</div></div>
+    <div class="step"><div><b>Thêm đăng nhập</b>Route <code>/auth/login</code> ký JWT; route được bảo vệ bằng <code>jwt()</code>. Dùng <code>app.request()</code> viết test bằng <code>bun test</code>.</div></div>
+    <div class="step"><div><b>Sinh tài liệu</b>Chuyển một route sang <code>@hono/zod-openapi</code> và mở Swagger UI.</div></div>
+    <div class="step"><div><b>Chuyển sang NestJS</b>Viết lại các route đã làm bằng Nest (module, controller, <code>nestjs-zod</code>, guard JWT). Dùng demo ở tab Code mẫu làm điểm xuất phát.</div></div>
+    <div class="step"><div><b>Lắp port như Xóm</b>Tách logic ra hàm thuần, khai báo token <code>MEDIA</code>, lắp adapter bằng <code>useFactory</code>, rồi viết test dùng <code>overrideProvider</code>.</div></div>
+  </div>
+
+  <h2 id="ht-bai-tap">Bài tập nhỏ</h2>
+  <div class="grid g3">
+    <div class="card"><h3>1. Route hồ sơ</h3><p>Viết <code>GET /users/:id</code> trả 404 khi không tồn tại và <code>PATCH /me</code> đổi bio (tối đa 160 ký tự).</p><p class="cap">Gợi ý: <code>HTTPException(404)</code>; schema <code>z.object({ bio: z.string().max(160) })</code>.</p></div>
+    <div class="card"><h3>2. Rate limit tự viết</h3><p>Middleware cho phép 5 request/giây/IP, vượt thì trả 429 và header <code>Retry-After</code>.</p><p class="cap">Gợi ý: <code>Map&lt;ip, number[]&gt;</code> lưu mốc thời gian. Bản thật dùng Redis key <code>ratelimit:*</code>.</p></div>
+    <div class="card"><h3>3. Test không mở cổng</h3><p>Dùng <code>app.request()</code> viết 4 test cho <code>/posts</code>: thiếu token, body rỗng, hợp lệ, body quá dài.</p><p class="cap">Gợi ý: gọi <code>await app.request("/posts", { method: "POST", headers, body })</code> rồi kiểm tra <code>res.status</code>.</p></div>
+  </div>
+
+  <h2 id="ht-nguon">Tài liệu chính thức</h2>
+  <ul class="clean">
+    <li><a href="https://hono.dev/docs/" target="_blank" rel="noopener">Hono: tài liệu</a>, đặc biệt <a href="https://hono.dev/docs/guides/validation" target="_blank" rel="noopener">Validation</a>, <a href="https://hono.dev/docs/middleware/builtin/jwt" target="_blank" rel="noopener">JWT</a>, <a href="https://hono.dev/docs/api/exception" target="_blank" rel="noopener">HTTPException</a>, <a href="https://hono.dev/docs/getting-started/bun" target="_blank" rel="noopener">chạy trên Bun</a></li>
+    <li><a href="https://github.com/honojs/middleware/tree/main/packages/zod-openapi" target="_blank" rel="noopener">@hono/zod-openapi (README)</a> và <a href="https://github.com/honojs/middleware/tree/main/packages/swagger-ui" target="_blank" rel="noopener">@hono/swagger-ui</a></li>
+    <li><a href="https://zod.dev" target="_blank" rel="noopener">zod</a></li>
+    <li><a href="https://docs.nestjs.com" target="_blank" rel="noopener">NestJS: tài liệu</a> và <a href="https://github.com/BenLorantfy/nestjs-zod" target="_blank" rel="noopener">nestjs-zod</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status" target="_blank" rel="noopener">MDN: HTTP status codes</a></li>
+    <li><a href="https://swagger.io/specification/" target="_blank" rel="noopener">OpenAPI Specification</a></li>
+  </ul>
+
+  <h2 id="ht-da-dung">Nguồn đã dùng khi viết doc này</h2>
+  <ul class="clean">
+    <li>context7: tài liệu Hono (hono.dev: validation, jwt, exception, api/hono) và README của <code>@hono/zod-openapi</code>, <code>@hono/swagger-ui</code> trong repo honojs/middleware.</li>
+    <li>npm registry, tra ngày 17/10/2026, để lấy phiên bản mới nhất và peerDependencies.</li>
+    <li>Chạy thử thật bằng Bun 1.3.11: các ví dụ Hono (login, jwt, zod-validator, onError, idempotency, zod-openapi + Swagger UI) và ví dụ NestJS + nestjs-zod.</li>
+  </ul>
+</section>
+
+</main>
+<script src="assets/stack.js"></script>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+
+  /* ================= Demo A: vòng đời request ================= */
+  const LAYERS = [
+    { id: 'waf', nm: 'Cloudflare WAF / rate limit', ds: 'chặn spam ngay ngoài rìa' },
+    { id: 'logger', nm: 'logger()', ds: 'ghi dòng log, đo thời gian' },
+    { id: 'cors', nm: 'cors()', ds: 'cho phép origin của web gọi' },
+    { id: 'jwt', nm: 'jwt({ secret, alg })', ds: 'có Authorization hợp lệ không?' },
+    { id: 'zv', nm: "zValidator('header' + 'json')", ds: 'đúng dạng, có Idempotency-Key không?' },
+    { id: 'idem', nm: 'kiểm tra Idempotency-Key', ds: 'key này đã xử lý chưa?' },
+    { id: 'handler', nm: 'handler: transaction mua đồ', ds: 'khoá ví, trừ Xu, ghi sổ cái' },
+  ];
+  const BASE = { auth: 'Bearer eyJhbGciOi…', key: '7c1f0b52-3f1a-4a8e', body: '{"itemId":"projector"}' };
+  const SC = [
+    { id: 'ok', label: 'Request đúng', req: {}, stop: null, status: 201, ok: true, msg: 'Đã tạo giao dịch mua, quỹ xóm bị trừ Xu.' },
+    { id: 'notoken', label: 'Thiếu token', req: { auth: '(không có)' }, stop: 'jwt', status: 401, msg: 'jwt() không thấy Authorization nên ném HTTPException 401. Validator và handler không chạy.' },
+    { id: 'badbody', label: 'Body sai', req: { body: '{"itemId":""}' }, stop: 'zv', status: 400, msg: 'itemId rỗng vi phạm z.string().min(1). zValidator trả 400 kèm danh sách lỗi.' },
+    { id: 'nokey', label: 'Thiếu Idempotency-Key', req: { key: '(không có)' }, stop: 'zv', status: 400, msg: 'Header idempotency-key là bắt buộc trong schema, thiếu thì bị chặn ở validator.' },
+    { id: 'dup', label: 'Trùng Idempotency-Key', req: { dup: true }, stop: 'idem', status: 201, ok: true, replay: true, msg: 'Key này đã được xử lý trước đó. Trả lại kết quả cũ, KHÔNG trừ Xu lần nữa (handler không chạy).' },
+    { id: 'rate', label: 'Quá rate limit', req: {}, stop: 'waf', status: 429, msg: 'Bị chặn ở rìa vì gửi quá nhiều request. Chưa tới API nên không tốn tài nguyên server.' },
+  ];
+  function initLifecycle() {
+    const sc = $('#lc-sc'); if (!sc || sc.dataset.ready) return; sc.dataset.ready = '1';
+    sc.innerHTML = SC.map((s, i) => `<label><input type="radio" name="lc-s" value="${s.id}" ${i === 0 ? 'checked' : ''}> ${s.label}</label>`).join('');
+    const pipe = $('#lc-pipe'), log = $('#lc-log'), res = $('#lc-res');
+    let running = false, token = 0;
+    const cur = () => SC.find(s => s.id === $('input[name=lc-s]:checked').value);
+    const reqText = s => {
+      const r = { ...BASE, ...s.req };
+      return `POST /spaces/s1/purchases HTTP/1.1\nAuthorization: ${r.auth}\nIdempotency-Key: ${r.key}\nContent-Type: application/json\n\n${r.body}`;
+    };
+    const say = (t, c) => { log.insertAdjacentHTML('beforeend', `<div class="${c || ''}">${esc(t)}</div>`); log.scrollTop = log.scrollHeight; };
+    const draw = () => {
+      pipe.innerHTML = LAYERS.map((l, i) => `<div class="lc-layer" id="ly-${l.id}"><span class="ix">${i + 1}</span><span class="nm">${esc(l.nm)}<span class="ds">${esc(l.ds)}</span></span><span class="st">chờ</span></div>`).join('');
+    };
+    const reset = () => {
+      token++; running = false; draw(); log.innerHTML = '';
+      res.className = 'lc-res'; $('#lc-state').textContent = 'sẵn sàng'; $('#lc-send').disabled = false;
+      $('#lc-req').textContent = reqText(cur());
+    };
+    const setL = (id, cls, st) => { const el = $('#ly-' + id); el.className = 'lc-layer ' + cls; $('.st', el).textContent = st; };
+    $$('input[name=lc-s]').forEach(i => i.addEventListener('change', reset));
+    $('#lc-reset').onclick = reset;
+    $('#lc-send').onclick = async () => {
+      if (running) return;
+      reset(); running = true; const my = token; $('#lc-send').disabled = true;
+      const s = cur(); $('#lc-state').textContent = 'đang chạy…';
+      say('→ client gửi POST /spaces/s1/purchases', 'dim');
+      const notes = {
+        waf: () => s.stop === 'waf' ? 'đếm số request/giây của IP này: vượt ngưỡng' : 'IP bình thường, cho qua',
+        logger: () => 'ghi: POST /spaces/s1/purchases, bắt đầu đo giờ',
+        cors: () => 'origin hợp lệ, thêm header Access-Control-*',
+        jwt: () => s.stop === 'jwt' ? 'không có header Authorization' : 'chữ ký đúng, chưa hết hạn, payload.sub = u_an',
+        zv: () => s.stop === 'zv' ? (s.id === 'nokey' ? 'thiếu header idempotency-key' : 'itemId: chuỗi rỗng, cần ≥ 1 ký tự') : 'header và body đều khớp schema',
+        idem: () => s.req.dup ? 'đã thấy key này, lấy kết quả đã lưu' : 'key mới, cho đi tiếp',
+        handler: () => 'BEGIN; SELECT … FOR UPDATE; trừ ví; ghi ledger_entries; COMMIT',
+      };
+      let reached = null;
+      for (const l of LAYERS) {
+        if (my !== token) return;
+        setL(l.id, 'act', 'đang kiểm tra');
+        await wait(520);
+        if (my !== token) return;
+        if (s.stop === l.id) {
+          const ok = s.ok;
+          setL(l.id, ok ? 'pass' : 'stop', ok ? 'trả sớm ' + s.status : 'CHẶN ' + s.status);
+          say(`[${l.nm}] ${notes[l.id]()}`, ok ? 'ok' : 'err');
+          reached = l.id; break;
+        }
+        setL(l.id, 'pass', 'qua');
+        say(`[${l.nm}] ${notes[l.id]()}`, 'ok');
+      }
+      if (reached) {
+        let skipping = false;
+        LAYERS.forEach(l => { if (skipping) setL(l.id, 'skip', 'không chạy'); if (l.id === reached) skipping = true; });
+      }
+      await wait(300);
+      if (my !== token) return;
+      const good = s.status < 300;
+      res.className = 'lc-res on ' + (good ? 'ok' : 'bad');
+      $('#lc-code').textContent = s.status;
+      $('#lc-msg').innerHTML = `<b>${esc(good ? (s.replay ? 'Trả lại kết quả cũ' : 'Thành công') : 'Bị từ chối')}</b><br>${esc(s.msg)}`;
+      say(`← response ${s.status} đi ngược qua logger (ghi status + thời gian)`, good ? 'ok' : 'err');
+      $('#lc-state').textContent = 'xong';
+      running = false; $('#lc-send').disabled = false;
+    };
+    reset();
+  }
+
+  /* ================= Demo B: thiết kế REST ================= */
+  const norm = p => p.trim().replace(/\?.*$/, '').replace(/\/+$/, '').replace(/\{[^}]+\}/g, ':id').replace(/\/:[a-zA-Z]+/g, '/:id');
+  const TASKS = [
+    { t: 'Tạo một bài viết mới', m: ['POST'], p: [/^\/posts$/], s: [201], hint: 'Tạo tài nguyên mới: POST /posts, trả 201 Created.' },
+    { t: 'Thích bài viết p_9 (gọi lại nhiều lần vẫn chỉ tính một lượt thích)', m: ['PUT', 'POST'], p: [/^\/posts\/[^/]+\/likes?$/], s: [200, 204, 201], hint: 'Ví dụ PUT /posts/:id/like. PUT hợp vì gọi lại không đổi kết quả. 204 (không có body) hoặc 200 đều ổn.' },
+    { t: 'Bỏ thích bài viết p_9', m: ['DELETE'], p: [/^\/posts\/[^/]+\/likes?$/], s: [204, 200], hint: 'DELETE /posts/:id/like, thường trả 204 No Content.' },
+    { t: 'Xem hồ sơ của người dùng u_an', m: ['GET'], p: [/^\/users\/[^/]+$/], s: [200], hint: 'Đọc dữ liệu: GET /users/:id, trả 200.' },
+    { t: 'Sửa một phần hồ sơ của chính mình (đổi bio)', m: ['PATCH'], p: [/^\/(me|users\/me|users\/[^/]+)$/], s: [200], hint: 'Sửa một phần dùng PATCH. Đường dẫn như /me hoặc /users/:id.' },
+    { t: 'Xoá bài viết p_9 của mình', m: ['DELETE'], p: [/^\/posts\/[^/]+$/], s: [204, 200], hint: 'DELETE /posts/:id, trả 204.' },
+    { t: 'Lấy trang tiếp theo của bảng tin (có cursor)', m: ['GET'], p: [/^\/feed$/], s: [200], needQuery: 'cursor', hint: 'GET /feed?cursor=... , trả 200. Đọc dữ liệu thì dùng GET, cursor để trong query.' },
+    { t: 'Mua món "radio" trong space s1 (thành công)', m: ['POST'], p: [/^\/spaces\/[^/]+\/purchases$/], s: [201], hint: 'Mua là tạo ra một giao dịch: POST /spaces/:id/purchases, 201 Created.' },
+    { t: 'Mua máy chiếu nhưng quỹ xóm không đủ Xu: server trả status nào?', m: ['POST'], p: [/^\/spaces\/[^/]+\/purchases$/], s: [409, 422], hint: 'Cùng route mua. Lỗi do trạng thái nghiệp vụ (không đủ Xu): 409 Conflict (hoặc 422).' },
+  ];
+  const CODES = [200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500];
+  function initRest() {
+    const list = $('#rd-list'); if (!list || list.dataset.ready) return; list.dataset.ready = '1';
+    list.innerHTML = TASKS.map((k, i) => `<div class="rd-item" id="rd-${i}">
+      <div class="t">${i + 1}. ${esc(k.t)}</div>
+      <div class="f">
+        <select aria-label="Method"><option value="">Method</option><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option></select>
+        <input type="text" placeholder="/đường/dẫn/:id" aria-label="Đường dẫn" autocomplete="off" spellcheck="false">
+        <select aria-label="Status"><option value="">Status</option>${CODES.map(c => `<option>${c}</option>`).join('')}</select>
+        <button class="btn">Kiểm tra</button>
+      </div>
+      <div class="fb"></div></div>`).join('');
+    const score = () => { const n = $$('.rd-item.ok', list).length; $('#rd-score').textContent = `${n} / ${TASKS.length}`; };
+    const check = i => {
+      const k = TASKS[i], box = $('#rd-' + i);
+      const [selM, inp, selS] = [$$('select', box)[0], $('input', box), $$('select', box)[1]];
+      const m = selM.value, raw = inp.value, st = Number(selS.value);
+      const fb = $('.fb', box);
+      const probs = [];
+      if (!m) probs.push('chưa chọn method'); else if (!k.m.includes(m)) probs.push('method chưa hợp lý');
+      const p = norm(raw);
+      if (!raw.trim()) probs.push('chưa nhập đường dẫn');
+      else if (!k.p.some(re => re.test(p))) probs.push('đường dẫn chưa khớp quy ước (danh từ số nhiều, :id cho phần thay đổi)');
+      if (k.needQuery && !new RegExp('[?&]' + k.needQuery + '=').test(raw)) probs.push('thiếu ?' + k.needQuery + '=…');
+      if (!st) probs.push('chưa chọn status'); else if (!k.s.includes(st)) probs.push('status chưa đúng');
+      const ok = probs.length === 0;
+      box.classList.toggle('ok', ok); box.classList.toggle('bad', !ok);
+      fb.innerHTML = ok ? `<b>Đúng.</b> ${esc(k.hint)}` : `<b>Chưa đúng:</b> ${esc(probs.join('; '))}. <span style="color:var(--ink2)">Gợi ý: ${esc(k.hint)}</span>`;
+      score();
+    };
+    $$('.rd-item', list).forEach((box, i) => $('button', box).onclick = () => check(i));
+    $('#rd-all').onclick = () => TASKS.forEach((_, i) => check(i));
+    $('#rd-reset').onclick = () => {
+      $$('.rd-item', list).forEach(b => { b.className = 'rd-item'; $$('select', b).forEach(s => s.value = ''); $('input', b).value = ''; });
+      score();
+    };
+  }
+
+  /* ================= Demo C: Hono vs NestJS ================= */
+  const CMP = {
+    hono: {
+      fn: 'lab/hono-api/src/routes/posts.ts  (Hono, tham khảo)',
+      code: `import { Hono } from 'hono'
+import { jwt } from 'hono/jwt'
+import type { JwtVariables } from 'hono/jwt'
+import { zValidator } from '@hono/zod-validator'
+import { z } from 'zod'
+
+const CreatePost = z.object({ body: z.string().min(1).max(500) })
+
+export const posts = new Hono<{ Variables: JwtVariables }>()
+
+posts.use('*', jwt({ secret: process.env.JWT_SECRET!, alg: 'HS256' }))
+
+posts.post('/', zValidator('json', CreatePost), async (c) => {
+  const { body } = c.req.valid('json')
+  const userId = c.get('jwtPayload').sub as string
+  const post = await createPost(userId, body)   // hàm thường
+  return c.json(post, 201)
+})`,
+      map: [['Route + method', 'posts.post(\'/\', …)'], ['Kiểm tra dữ liệu', 'zValidator(\'json\', schema)'], ['Xác thực', 'middleware jwt()'], ['Lấy dữ liệu đã hợp lệ', 'c.req.valid(\'json\')'], ['Trả 201', 'c.json(post, 201)'], ['Dùng logic', 'gọi hàm trực tiếp']]
+    },
+    nest: {
+      fn: 'apps/api/src/posts/posts.controller.ts  (NestJS, Xóm dùng)',
+      code: `import { Body, Controller, Injectable, Post, Req, UseGuards } from '@nestjs/common'
+import { createZodDto } from 'nestjs-zod'
+import { z } from 'zod'
+import { JwtAuthGuard } from '../auth/jwt-auth.guard'
+
+class CreatePostDto extends createZodDto(
+  z.object({ body: z.string().min(1).max(500) }),
+) {}
+
+@Injectable()
+export class PostsService {
+  create(userId: string, body: string) { /* … ghi DB … */ }
+}
+
+@Controller('posts')
+export class PostsController {
+  constructor(private readonly posts: PostsService) {}
+
+  @Post()                       // mặc định 201
+  @UseGuards(JwtAuthGuard)      // xác thực
+  create(@Body() dto: CreatePostDto, @Req() req: { user: { sub: string } }) {
+    return this.posts.create(req.user.sub, dto.body)
+  }
+}`,
+      map: [['Route + method', '@Controller(\'posts\') + @Post()'], ['Kiểm tra dữ liệu', 'ZodValidationPipe + DTO'], ['Xác thực', '@UseGuards(JwtAuthGuard)'], ['Lấy dữ liệu đã hợp lệ', '@Body() dto'], ['Trả 201', 'mặc định của @Post()'], ['Dùng logic', 'PostsService, DI qua constructor']]
+    },
+  };
+  function initCompare() {
+    const codeEl = $('#cmp-code'); if (!codeEl || codeEl.dataset.ready) return; codeEl.dataset.ready = '1';
+    const show = k => {
+      const d = CMP[k];
+      $('#cmp-h').setAttribute('aria-pressed', k === 'hono'); $('#cmp-n').setAttribute('aria-pressed', k === 'nest');
+      $('#cmp-fn').firstChild.nodeValue = d.fn;
+      codeEl.removeAttribute('data-highlighted'); codeEl.className = 'language-typescript';
+      codeEl.textContent = d.code;
+      if (window.hljs) window.hljs.highlightElement(codeEl);
+      $('#cmp-map').innerHTML = d.map.map(([a, b]) => `<div><b>${esc(a)}</b>: <code>${esc(b)}</code></div>`).join('');
+    };
+    $('#cmp-h').onclick = () => show('hono');
+    $('#cmp-n').onclick = () => show('nest');
+    show('hono');
+  }
+
+  Xom.onTab('hoat-dong', () => { initLifecycle(); initRest(); });
+  Xom.onTab('code-mau', () => { initCompare(); });
+})();
+</script>
+</body>
+</html>

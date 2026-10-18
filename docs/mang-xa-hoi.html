@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Mạng xã hội</title>
+<meta name="description" content="Cơ chế mạng xã hội của Xóm, so sánh với Facebook ở góc độ concept, kiến trúc, dữ liệu và thuật toán.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stack/assets/stack.css">
+<style>
+  body { background:var(--bg); }
+  .page { display:grid; grid-template-columns:220px minmax(0,1fr); gap:40px; max-width:1200px; margin:0 auto; padding:0 16px; }
+  .toc { position:sticky; top:0; align-self:start; padding:40px 0; font-size:14px; }
+  .toc b { display:block; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); margin-bottom:10px; }
+  .toc a { display:block; padding:5px 10px; border-radius:8px; color:var(--ink2); text-decoration:none; line-height:1.4; }
+  .toc a:hover { background:var(--bg2); color:var(--ink); }
+  .toc a.cur { background:var(--card); color:var(--ink); box-shadow:var(--shadow); font-weight:600; }
+  article { padding:40px 0 80px; min-width:0; max-width:900px; }
+  article > section { scroll-margin-top:16px; margin-bottom:48px; }
+  .eyebrow2 { font:600 12px "JetBrains Mono", monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--clay); }
+  .lead2 { font-size:18px; color:var(--ink2); max-width:70ch; }
+  .thesis { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--clay); border-radius:var(--r); padding:18px 22px; margin:20px 0; font-size:17px; }
+  .thesis p { margin:6px 0; }
+  .layers { display:grid; gap:10px; margin:16px 0; }
+  .layer { display:grid; grid-template-columns:52px minmax(0,1fr); gap:14px; background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; }
+  .layer .n { width:44px; height:44px; border-radius:12px; display:grid; place-items:center; font-weight:800; font-size:18px; }
+  .layer h3 { margin:0 0 4px; font-size:17px; }
+  .layer p { margin:4px 0; }
+  .layer .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .tag { font:600 12px "JetBrains Mono", monospace; padding:2px 8px; border-radius:6px; background:var(--bg2); color:var(--ink2); }
+  .l1 .n { background:var(--leaf-soft); color:var(--leaf); }
+  .l2 .n { background:var(--sky-soft); color:var(--sky); }
+  .l3 .n { background:var(--plum-soft); color:var(--plum); }
+  .twocol { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px 18px; }
+  .box h3 { margin:0 0 8px; font-size:16px; }
+  .box ul { margin:0; padding-left:18px; }
+  .box li { margin:4px 0; }
+  .box.same { border-top:4px solid var(--leaf); }
+  .box.diff { border-top:4px solid var(--clay); }
+  .tw { overflow-x:auto; border:1px solid var(--line); border-radius:var(--r); background:var(--card); margin:16px 0; }
+  .tw table { border-collapse:collapse; width:100%; font-size:14.5px; line-height:1.55; }
+  .tw th, .tw td { text-align:left; vertical-align:top; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .tw th { background:var(--bg2); font-weight:600; white-space:nowrap; }
+  .tw tr:last-child td { border-bottom:0; }
+  .tw td:first-child { font-weight:600; color:var(--ink); white-space:nowrap; }
+  .fig2 { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px; margin:16px 0; }
+  .fig2 svg { width:100%; height:auto; display:block; }
+  .fig2 figcaption { font-size:13px; color:var(--ink3); margin-top:8px; }
+  .callout { border-radius:12px; padding:12px 16px; margin:14px 0; background:var(--sun-soft); border:1px solid color-mix(in srgb,var(--sun) 40%,transparent); }
+  .callout.sky { background:var(--sky-soft); border-color:color-mix(in srgb,var(--sky) 40%,transparent); }
+  .callout.leaf { background:var(--leaf-soft); border-color:color-mix(in srgb,var(--leaf) 40%,transparent); }
+  .callout b:first-child { display:block; margin-bottom:2px; }
+  pre.c { background:var(--code-bg); color:var(--code-ink); border:1px solid var(--line); border-radius:12px; padding:14px 16px; overflow:auto; font:13px/1.6 "JetBrains Mono", monospace; }
+  .q { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card); margin:10px 0; }
+  .q .k { font:700 13px "JetBrains Mono", monospace; color:var(--clay); }
+  .q p { margin:3px 0; }
+  .q .rec { color:var(--ink2); font-size:14.5px; }
+  .src { font-size:13px; color:var(--ink3); }
+  @media (max-width:860px) {
+    .page { grid-template-columns:1fr; gap:0; }
+    .toc { position:static; padding:24px 0 0; display:flex; flex-wrap:wrap; gap:4px; }
+    .toc b { width:100%; }
+    .twocol { grid-template-columns:1fr; }
+    article { padding-top:16px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<nav class="toc" aria-label="Mục lục">
+  <b>Mạng xã hội của Xóm</b>
+  <a href="#tom-tat">Tóm tắt</a>
+  <a href="#co-che">1. Cơ chế: ba tầng</a>
+  <a href="#vong-lap">2. Vòng lặp xã hội</a>
+  <a href="#so-sanh">3. So với Facebook</a>
+  <a href="#ho-hang">4. Họ hàng gần hơn</a>
+  <a href="#kien-truc">5. Kiến trúc</a>
+  <a href="#du-lieu">6. Dữ liệu và đồ thị</a>
+  <a href="#thuat-toan">7. Thuật toán</a>
+  <a href="#can-chot">8. Cần chốt</a>
+  <a href="#da-chot">9. Đã chốt và để sau</a>
+</nav>
+
+<article>
+<section id="tom-tat">
+  <div class="eyebrow2">Xóm · Phân tích sản phẩm</div>
+  <h1>Mạng xã hội trong Xóm là gì, và khác Facebook ở đâu</h1>
+  <p class="lead2">Phân tích dựa trên spec hiện tại (<code>01-product</code>, <code>02-domain</code>, <code>03-architecture</code>, <code>05-api</code>, <code>06-data</code>). Chỗ nào là ý kiến hoặc đề xuất của tài liệu này thì ghi rõ.</p>
+
+  <div class="thesis">
+    <p><b>Một câu:</b> Facebook là mạng xã hội <b>của nội dung</b>: người ta kết nối qua những gì được đăng. Xóm là mạng xã hội <b>của sự có mặt</b>: người ta kết nối qua việc ở cùng một chỗ, cùng lúc. Bài đăng chỉ là dấu vết để lại sau khi đã ở cùng nhau.</p>
+  </div>
+
+  <div class="tw"><table>
+    <tr><th></th><th>Facebook</th><th>Xóm</th></tr>
+    <tr><td>Đơn vị trung tâm</td><td>Người và bài đăng</td><td>Nơi chốn (xóm, phòng) và thời gian ở cùng nhau</td></tr>
+    <tr><td>Tương tác chính</td><td>Lướt, thả cảm xúc, bình luận (không đồng bộ)</td><td>Đi lại gần, nói chuyện, làm cùng nhau (đồng bộ, realtime)</td></tr>
+    <tr><td>Bảng tin</td><td>Xếp hạng bằng máy học để tối đa tương tác</td><td>Mới nhất trước, không xếp hạng</td></tr>
+    <tr><td>Phần thưởng</td><td>Sự chú ý cho cá nhân (like, view)</td><td>Xu từ thời gian thật, phần lớn quy về nhóm (quỹ, khu mới, cấp xóm)</td></tr>
+    <tr><td>Quy mô một "phòng"</td><td>Không giới hạn, lan truyền tới người lạ</td><td>Nhóm nhỏ, mục tiêu 50 người/xóm</td></tr>
+  </table></div>
+</section>
+
+<section id="co-che">
+  <h2>1. Cơ chế mạng xã hội của Xóm: ba tầng</h2>
+  <p>Các tính năng xã hội trong spec không nằm hết ở nhóm <code>SOC</code>. Chúng rải khắp thế giới, chat, kinh tế và gamification. Gom lại thì thành ba tầng, từ "đang xảy ra" tới "được lưu lại":</p>
+
+  <div class="layers">
+    <div class="layer l1"><div class="n">1</div><div>
+      <h3>Hiện diện: ở cùng nhau ngay lúc này</h3>
+      <p>Tầng cốt lõi, và là thứ Facebook không có. Thấy avatar của nhau trên bản đồ, lại gần là nghe thấy nhau, bước vào phòng là cả phòng nghe nhau, khoá phòng và xin vào, chat theo phòng hoặc cả xóm, ngồi tập trung cạnh nhau, nhịp chung, cảm ơn người vừa giúp mình (chỉ được khi đã ở cùng phòng trong 5 phút gần nhất).</p>
+      <div class="tags"><span class="tag">F-WLD-*</span><span class="tag">F-MED-*</span><span class="tag">F-CHT-01/02</span><span class="tag">F-FOC</span><span class="tag">F-ECO-08 cảm ơn</span><span class="tag">presence</span></div>
+    </div></div>
+    <div class="layer l2"><div class="n">2</div><div>
+      <h3>Quan hệ: ai gắn với ai, lâu dài</h3>
+      <p>Theo dõi người hoặc xóm. Bạn bè là hai người theo dõi lẫn nhau (không có "lời mời kết bạn"). Thấy bạn "Đang ở &lt;xóm&gt;", nhắn riêng (DM), chuỗi đôi (hai người cùng giữ nhịp mỗi ngày), là thành viên của xóm với vai trò owner/admin/member/guest.</p>
+      <div class="tags"><span class="tag">F-SOC-02</span><span class="tag">F-CHT-03 DM</span><span class="tag">chuỗi đôi</span><span class="tag">space_members</span></div>
+    </div></div>
+    <div class="layer l3"><div class="n">3</div><div>
+      <h3>Dấu vết: những gì được lưu và lan ra ngoài</h3>
+      <p>Hồ sơ, bài đăng chữ và ảnh, cảm xúc, bình luận, bảng tin. Điểm riêng: <b>Recap</b>, bài tóm tắt tự sinh sau một tụ họp, sự kiện hoặc phiên tập trung dài; chỉ người có mặt thấy bản nháp, sửa rồi mới đăng. Thêm thẻ chia sẻ ảnh, khám phá xóm công khai, sổ lưu bút, Wrapped cuối kỳ.</p>
+      <div class="tags"><span class="tag">F-SOC-01/03/04</span><span class="tag">F-SOC-05 Recap</span><span class="tag">F-SOC-06–08</span><span class="tag">F-GAM-12/13</span></div>
+    </div></div>
+  </div>
+
+  <div class="callout sky"><b>Hệ quả quan trọng nhất</b>Ở Facebook, tầng 3 là sản phẩm, còn tầng 1 (Messenger, Live) là phụ. Ở Xóm thì ngược lại: tầng 1 là sản phẩm, tầng 3 tồn tại để kéo người quay lại tầng 1. Lộ trình cũng phản ánh điều này: hiện diện nằm ở S1–S2, bảng tin mãi tới S4.</div>
+</section>
+
+<section id="vong-lap">
+  <h2>2. Vòng lặp xã hội</h2>
+  <p>Cách các tầng nuôi nhau. Mỗi bước có cơ chế cụ thể trong spec:</p>
+  <figure class="fig2">
+    <svg viewBox="0 0 760 330" role="img" aria-label="Vòng lặp: ở cùng nhau, hệ thống ghi nhận, Xu vào quỹ, xóm lớn lên, recap lên bảng tin, người khác ghé và theo dõi, quay lại ở cùng nhau">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink3)"/></marker></defs>
+      <g font-family="Be Vietnam Pro, sans-serif" font-size="14">
+        <g>
+          <rect x="290" y="12" width="180" height="62" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)"/>
+          <text x="380" y="38" text-anchor="middle" font-weight="700" fill="var(--ink)">Ở cùng nhau</text>
+          <text x="380" y="58" text-anchor="middle" font-size="12" fill="var(--ink2)">lại gần, phòng, tập trung</text>
+        </g>
+        <g>
+          <rect x="540" y="78" width="200" height="62" rx="12" fill="var(--card)" stroke="var(--line2)"/>
+          <text x="640" y="104" text-anchor="middle" font-weight="700" fill="var(--ink)">Hệ thống ghi nhận</text>
+          <text x="640" y="124" text-anchor="middle" font-size="12" fill="var(--ink2)">tụ họp, phiên, chuỗi</text>
+        </g>
+        <g>
+          <rect x="540" y="200" width="200" height="62" rx="12" fill="var(--sun-soft)" stroke="var(--sun)"/>
+          <text x="640" y="226" text-anchor="middle" font-weight="700" fill="var(--ink)">Xu, 20% vào quỹ</text>
+          <text x="640" y="246" text-anchor="middle" font-size="12" fill="var(--ink2)">mua đồ, mở khu, lên cấp</text>
+        </g>
+        <g>
+          <rect x="290" y="256" width="180" height="62" rx="12" fill="var(--plum-soft)" stroke="var(--plum)"/>
+          <text x="380" y="282" text-anchor="middle" font-weight="700" fill="var(--ink)">Recap, thẻ chia sẻ</text>
+          <text x="380" y="302" text-anchor="middle" font-size="12" fill="var(--ink2)">lên bảng tin, ra mạng ngoài</text>
+        </g>
+        <g>
+          <rect x="20" y="200" width="200" height="62" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/>
+          <text x="120" y="226" text-anchor="middle" font-weight="700" fill="var(--ink)">Người khác thấy</text>
+          <text x="120" y="246" text-anchor="middle" font-size="12" fill="var(--ink2)">bạn, người theo dõi, khám phá</text>
+        </g>
+        <g>
+          <rect x="20" y="78" width="200" height="62" rx="12" fill="var(--card)" stroke="var(--line2)"/>
+          <text x="120" y="104" text-anchor="middle" font-weight="700" fill="var(--ink)">Ghé, theo dõi, vào xóm</text>
+          <text x="120" y="124" text-anchor="middle" font-size="12" fill="var(--ink2)">"Đang ở &lt;xóm&gt;", lời mời</text>
+        </g>
+        <g fill="none" stroke="var(--ink3)" stroke-width="1.6" marker-end="url(#ar)">
+          <path d="M470 50 C520 55 560 60 600 76"/>
+          <path d="M640 142 L640 196"/>
+          <path d="M600 262 C560 285 520 290 474 290"/>
+          <path d="M290 290 C240 290 190 280 150 264"/>
+          <path d="M120 198 L120 144"/>
+          <path d="M160 76 C200 60 240 52 286 46"/>
+        </g>
+      </g>
+    </svg>
+    <figcaption>Nửa phải (ghi nhận, Xu, quỹ) làm xóm đẹp lên cho người trong nhóm; nửa trái (recap, người khác thấy, ghé thăm) đưa người ngoài vào. Vòng nào cũng kết thúc bằng việc ở cùng nhau.</figcaption>
+  </figure>
+  <p>Điều đáng chú ý: <b>nội dung trên bảng tin được tạo ra từ hành vi, không phải từ ý muốn đăng bài.</b> Recap có sẵn thời lượng, ai có mặt, ảnh bảng trắng, link ghi chú, nên ngưỡng để "có gì đó để đăng" rất thấp. Cách này giống Strava (chạy xong là có bài) hơn là Facebook (phải nghĩ ra gì đó để nói).</p>
+</section>
+
+<section id="so-sanh">
+  <h2>3. So với Facebook: giống và khác ở tầng concept</h2>
+  <div class="twocol">
+    <div class="box same"><h3>Giống</h3><ul>
+      <li>Hồ sơ cá nhân có <code>@handle</code>, ảnh, giới thiệu</li>
+      <li>Theo dõi người và theo dõi "trang" (ở đây là xóm)</li>
+      <li>Bài chữ và ảnh, cảm xúc, bình luận, bảng tin</li>
+      <li>Nhóm có vai trò quản trị: xóm ≈ Facebook Group</li>
+      <li>Sự kiện có trả lời tham gia: meetup ≈ Facebook Events</li>
+      <li>Nhắn riêng: DM ≈ Messenger</li>
+      <li>Thông báo, chặn, báo cáo, tìm kiếm, gợi ý kết bạn</li>
+      <li>Nhìn lại: Wrapped ≈ "Kỷ niệm" / năm của bạn</li>
+    </ul></div>
+    <div class="box diff"><h3>Khác</h3><ul>
+      <li>Có <b>không gian</b>: vị trí, khoảng cách, phòng, cửa khoá. Facebook không có "ở đâu"</li>
+      <li>Tương tác <b>đồng bộ</b> là mặc định, không đồng bộ là phụ</li>
+      <li>Bảng tin <b>không thuật toán</b>, không quảng cáo, không chèn bài lạ</li>
+      <li>Phần thưởng thuộc về <b>nhóm</b>, không có bảng xếp hạng giờ tập trung</li>
+      <li>Có <b>kinh tế</b> (Xu từ thời gian thật, quỹ chung, bỏ phiếu khi tiêu)</li>
+      <li>Không có lời mời kết bạn: bạn = theo dõi lẫn nhau</li>
+      <li>Chặn không xoá được nhau khỏi không gian chung: cùng xóm vẫn thấy avatar</li>
+      <li>Không lan truyền: không có chia sẻ lại (share) bài người khác</li>
+    </ul></div>
+  </div>
+
+  <h3>So sánh chi tiết</h3>
+  <div class="tw"><table>
+    <tr><th>Khía cạnh</th><th>Facebook</th><th>Xóm</th><th>Vì sao Xóm chọn vậy</th></tr>
+    <tr><td>Đồ thị quan hệ</td><td>Bạn bè hai chiều (cần chấp nhận) + theo dõi một chiều + thành viên nhóm</td><td>Theo dõi một chiều (người, xóm) + thành viên xóm có vai trò. Bạn bè là suy ra, không lưu riêng</td><td>Một bảng <code>follows</code> là đủ; không có trạng thái "chờ chấp nhận" phải quản lý</td></tr>
+    <tr><td>Đồ thị ngầm</td><td>Suy từ tương tác với nội dung (like, xem, bình luận)</td><td>Suy từ <b>thời gian ở cùng nhau</b> (<code>zone_visits</code>, tụ họp, chuỗi đôi, cảm ơn)</td><td>Tín hiệu khó giả và gần với tình bạn thật hơn một cú like</td></tr>
+    <tr><td>Ai thấy bài của tôi</td><td>Chọn từng bài: công khai / bạn bè / tuỳ chỉnh / chỉ mình tôi</td><td>Bài cá nhân: ai cũng xem được. Bài trong xóm: theo visibility của xóm</td><td>Đơn giản cho v1. Xem mục 8: đây là chỗ nên chốt lại</td></tr>
+    <tr><td>Bảng tin</td><td>Xếp hạng theo dự đoán tương tác; trộn bài nhóm, gợi ý, quảng cáo</td><td>Bài của mình + người và xóm mình theo dõi, mới nhất trước, 20 bài/trang</td><td>Đồ thị nhỏ nên không cần lọc; minh bạch; không tối ưu thời gian lướt</td></tr>
+    <tr><td>Động lực quay lại</td><td>Thông báo, bài mới, sợ bỏ lỡ</td><td>Bạn đang online, chuỗi (có phiếu nghỉ), vườn, công trình chung, sự kiện sắp diễn ra</td><td>Kéo người về một hoạt động, không về một màn hình cuộn</td></tr>
+    <tr><td>Kinh doanh</td><td>Quảng cáo nhắm theo dữ liệu hành vi</td><td>Chưa có mô hình tiền thật. Xu không mua được bằng tiền thật</td><td>Ngoài phạm vi theo <code>01-product</code></td></tr>
+    <tr><td>Riêng tư hiện diện</td><td>"Đang hoạt động" trên Messenger, tắt được</td><td>"Ai thấy tôi online/đang ở xóm nào": mọi người · bạn bè · không ai (mặc định bạn bè), áp ở server</td><td>Vị trí là dữ liệu nhạy cảm hơn trạng thái online</td></tr>
+    <tr><td>Chống gian</td><td>Phát hiện bot, mạng lưới giả</td><td>Trần Xu ngày, giảm dần sau 3 giờ, idempotency, Turnstile. <b>Không</b> đo phím/chuột</td><td>"Không làm phạt người dùng" (luật trong <code>AGENTS.md</code>)</td></tr>
+  </table></div>
+</section>
+
+<section id="ho-hang">
+  <h2>4. Họ hàng gần hơn Facebook</h2>
+  <p>Đặt cạnh Facebook giúp thấy khác biệt, nhưng Xóm thật ra gần những sản phẩm này hơn. Mỗi cái đóng góp một mảnh:</p>
+  <div class="tw"><table>
+    <tr><th>Sản phẩm</th><th>Giống Xóm ở</th><th>Xóm thêm gì</th></tr>
+    <tr><td>Gather, ZEP</td><td>Bản đồ 2D, lại gần là nói chuyện, phòng riêng</td><td>Lớp mạng xã hội bền (theo dõi, bảng tin, recap), kinh tế nhóm. Gather thiên về công cụ văn phòng, ít lý do quay lại ngoài giờ làm</td></tr>
+    <tr><td>Discord</td><td>Server ≈ xóm, kênh thoại ≈ phòng, vai trò, "đang ở kênh nào"</td><td>Không gian có hình: thấy ai ngồi đâu, ai đang tập trung; bước vào phòng thay vì bấm vào kênh</td></tr>
+    <tr><td>Strava</td><td>Hoạt động thật tự sinh bài đăng; kudos ≈ cảm ơn; chuỗi</td><td>Hoạt động là của nhóm chứ không phải cá nhân; recap gắn nhiều người có mặt</td></tr>
+    <tr><td>Animal Crossing</td><td>Nơi chốn của riêng mình, sắm đồ, ghé thăm nhau, sổ lưu bút</td><td>Đồ được sắm bằng thời gian sinh hoạt thật của cả nhóm</td></tr>
+    <tr><td>Facebook Groups</td><td>Nhóm có quản trị, sự kiện, bài trong nhóm</td><td>Nhóm có "trụ sở" để ở, không chỉ có tường bài</td></tr>
+  </table></div>
+  <div class="callout leaf"><b>Vị trí của Xóm (nhận định của tài liệu này)</b>Discord + Gather ở tầng hiện diện, Strava ở cách sinh nội dung, Animal Crossing ở cảm giác sở hữu nơi chốn. Không cái nào ghép đủ cả ba; đó là chỗ đứng riêng của Xóm.</div>
+</section>
+
+<section id="kien-truc">
+  <h2>5. Kiến trúc phía sau</h2>
+  <p>Ba tầng xã hội đi qua <b>ba đường dữ liệu khác nhau</b>, vì tính chất của chúng khác nhau:</p>
+  <figure class="fig2">
+    <svg viewBox="0 0 780 400" role="img" aria-label="Sơ đồ: trình duyệt nối với gateway bằng WebSocket và api bằng REST; gateway ghi Redis và zone_visits, phát BusEvent; worker đọc stream, ghi tụ họp, chuỗi, thông báo; api ghi follows, posts; pub/sub đẩy về trình duyệt qua gateway">
+      <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink3)"/></marker></defs>
+      <g font-family="Be Vietnam Pro, sans-serif" font-size="13">
+        <rect x="300" y="10" width="180" height="50" rx="10" fill="var(--bg2)" stroke="var(--line2)"/>
+        <text x="390" y="40" text-anchor="middle" font-weight="700" fill="var(--ink)">Trình duyệt</text>
+
+        <rect x="40" y="110" width="210" height="84" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)"/>
+        <text x="145" y="134" text-anchor="middle" font-weight="700" fill="var(--ink)">gateway · WebSocket</text>
+        <text x="145" y="154" text-anchor="middle" font-size="12" fill="var(--ink2)">vị trí 15 Hz, zone, chat</text>
+        <text x="145" y="172" text-anchor="middle" font-size="12" fill="var(--ink2)">presence, cảm ơn</text>
+
+        <rect x="530" y="110" width="210" height="84" rx="10" fill="var(--plum-soft)" stroke="var(--plum)"/>
+        <text x="635" y="134" text-anchor="middle" font-weight="700" fill="var(--ink)">api · REST</text>
+        <text x="635" y="154" text-anchor="middle" font-size="12" fill="var(--ink2)">theo dõi, bài, bình luận</text>
+        <text x="635" y="172" text-anchor="middle" font-size="12" fill="var(--ink2)">cảm xúc, bảng tin</text>
+
+        <rect x="285" y="200" width="210" height="84" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/>
+        <text x="390" y="224" text-anchor="middle" font-weight="700" fill="var(--ink)">worker</text>
+        <text x="390" y="244" text-anchor="middle" font-size="12" fill="var(--ink2)">tụ họp, chuỗi, thưởng</text>
+        <text x="390" y="262" text-anchor="middle" font-size="12" fill="var(--ink2)">thông báo</text>
+
+        <rect x="40" y="320" width="210" height="64" rx="10" fill="var(--card)" stroke="var(--line2)"/>
+        <text x="145" y="346" text-anchor="middle" font-weight="700" fill="var(--ink)">Redis</text>
+        <text x="145" y="366" text-anchor="middle" font-size="12" fill="var(--ink2)">presence, bus:activity, feed cache</text>
+
+        <rect x="530" y="320" width="210" height="64" rx="10" fill="var(--card)" stroke="var(--line2)"/>
+        <text x="635" y="346" text-anchor="middle" font-weight="700" fill="var(--ink)">Postgres</text>
+        <text x="635" y="366" text-anchor="middle" font-size="12" fill="var(--ink2)">nguồn sự thật</text>
+
+        <g fill="none" stroke="var(--ink3)" stroke-width="1.5" marker-end="url(#ar2)">
+          <path d="M320 60 L200 108"/><path d="M460 60 L580 108"/>
+          <path d="M145 196 L145 316"/>
+          <path d="M210 196 C240 230 260 240 282 242"/>
+          <path d="M390 286 L590 318"/>
+          <path d="M635 196 L635 316"/>
+          <path d="M300 280 C260 310 250 330 254 344"/>
+        </g>
+        <text x="215" y="76" font-size="11" fill="var(--ink3)">WS</text>
+        <text x="540" y="76" font-size="11" fill="var(--ink3)">HTTPS</text>
+        <text x="236" y="212" font-size="11" fill="var(--ink3)">BusEvent</text>
+        <text x="272" y="346" font-size="11" fill="var(--ink3)">pub/sub về gateway</text>
+      </g>
+    </svg>
+    <figcaption>Rút gọn từ <code>03-architecture.md</code>. Mỗi bảng chỉ một app ghi; app khác phát sự kiện thay vì ghi chéo.</figcaption>
+  </figure>
+
+  <div class="tw"><table>
+    <tr><th>Tầng xã hội</th><th>Đường đi</th><th>Đặc điểm</th></tr>
+    <tr><td>1 · Hiện diện</td><td>gateway, giữ trong bộ nhớ và Redis</td><td>Nhanh (p95 &lt; 150 ms), <b>mất được</b>: Redis mất thì presence tự dựng lại khi client nối lại. Chỉ <code>zone_visits</code>, chat, phiên tập trung, cảm ơn được ghi xuống Postgres</td></tr>
+    <tr><td>2 · Quan hệ</td><td>api ghi <code>follows</code>, <code>space_members</code></td><td>Ít ghi, đọc nhiều; đổi theo dõi thì xoá cache bảng tin</td></tr>
+    <tr><td>3 · Dấu vết</td><td>api (bài, bình luận) + worker (tụ họp, chuỗi, thông báo)</td><td>Phần "tự sinh" không do người dùng gọi API mà do worker <b>suy ra từ luồng sự kiện</b> <code>bus:activity</code></td></tr>
+  </table></div>
+
+  <h3>Khác Facebook ở kiến trúc</h3>
+  <p>Facebook đã công bố khá rõ hai mảnh chính:</p>
+  <ul>
+    <li><b>Đồ thị: TAO</b> (<a href="https://www.usenix.org/biblio/tao-facebook%E2%80%99s-distributed-data-store-social-graph">USENIX ATC 2013</a>). Mọi thứ là <i>đối tượng</i> (nút: người, bài, ảnh) và <i>liên kết</i> (cạnh: bạn bè, like, tác giả). Dữ liệu vẫn nằm trong MySQL, nhưng mọi truy cập đi qua một lớp cache hiểu đồ thị, phân tán theo vùng địa lý. Hệ thống tối ưu cho đọc, chấp nhận nhất quán cuối cùng, và theo bài báo xử lý khoảng một tỷ lượt đọc mỗi giây trên hàng nghìn máy.</li>
+    <li><b>Bảng tin dựng lúc đọc: Multifeed</b> (<a href="https://qconnewyork.com/ny2016/ny2012/dl/qcon-newyork-2012/slides/facebook%20news-feed%20qcon%202012.pdf">QCon 2012</a>). Facebook chọn gom bài từ các nguồn <i>lúc người dùng mở</i> thay vì chép bài vào hộp thư từng người lúc đăng. Lý do họ nêu: chép lúc ghi làm phình dung lượng, còn gom lúc đọc dễ phát triển hơn. Số nguồn gom mỗi lần có giới hạn (dưới 10 nghìn).</li>
+    <li><b>Xếp hạng</b> (<a href="https://transparency.meta.com/en-us/features/ranking-and-content/">Meta Transparency Center</a>): gom <i>kho ứng viên</i> (bài mới hoặc có hoạt động mới từ bạn bè, trang, nhóm) → xét <i>hàng nghìn tín hiệu</i> → mô hình <i>dự đoán</i> khả năng bạn bình luận, khả năng bài khơi ra trò chuyện, cộng khảo sát "có đáng thời gian không" → gộp thành <i>điểm liên quan</i> và sắp xếp, có trộn để không liền nhiều bài cùng nguồn → chèn <i>bài gợi ý</i> từ ngoài mạng quan hệ → chèn <i>quảng cáo</i>.</li>
+  </ul>
+  <p>Đó là bài toán của hàng tỷ người, mỗi lần mở app có hàng nghìn ứng viên mà chỉ đọc được vài chục.</p>
+  <p>Xóm chọn ngược lại ở mọi điểm, và đúng với quy mô của mình:</p>
+  <ul>
+    <li><b>Bảng quan hệ thường</b> trong Postgres (<code>follows</code>, <code>posts</code>, <code>reactions</code>), không có kho đồ thị riêng. Truy vấn "bạn của bạn" vẫn làm được bằng SQL khi đồ thị còn nhỏ.</li>
+    <li><b>Cùng chọn dựng lúc đọc như Multifeed</b>, nhưng chỉ cần một truy vấn SQL vì mỗi người theo dõi ít nguồn.</li>
+    <li><b>Không có tầng xếp hạng, không bài gợi ý, không quảng cáo.</b> Bảng tin dừng ở bước đầu tiên trong năm bước của Facebook: chỉ có "kho ứng viên", sắp theo thời gian, có cache trang đầu.</li>
+    <li><b>Có một thứ Facebook không cần</b>: trình mô phỏng không gian realtime (gateway, tick 15 Hz, một space chỉ do một tiến trình giữ). Phần khó về hạ tầng của Xóm nằm ở đây, không nằm ở bảng tin.</li>
+    <li><b>Hướng sự kiện</b>: tầng hiện diện không gọi thẳng vào tầng xã hội. Gateway chỉ phát sự kiện thô (<code>zone.left</code>, <code>focus.ended</code>…); worker quyết định đó có phải tụ họp, có được thưởng, có cần thông báo. Thêm tính năng xã hội mới (ví dụ Wrapped) thì chỉ thêm một consumer, không đụng vào gateway.</li>
+  </ul>
+</section>
+
+<section id="du-lieu">
+  <h2>6. Dữ liệu và đồ thị</h2>
+  <div class="tw"><table>
+    <tr><th>Bảng</th><th>Vai trò xã hội</th><th>Ghi chú thiết kế</th></tr>
+    <tr><td><code>follows</code></td><td>Cạnh có hướng: người → người, người → xóm</td><td><code>target_kind</code> + đúng một cột đích; không tự theo dõi; unique theo cặp. Bạn bè = hai hàng ngược chiều</td></tr>
+    <tr><td><code>space_members</code></td><td>Cạnh thành viên có vai trò</td><td>Là "đồ thị nhóm"; quyền xem bài trong xóm suy ra từ đây</td></tr>
+    <tr><td><code>posts</code></td><td>Nút nội dung</td><td><code>kind</code>: <code>text</code> · <code>recap</code>. Recap trỏ về <code>gathering</code> · <code>meetup</code> · <code>focus_session</code>: <b>bài gắn với một sự kiện có thật</b></td></tr>
+    <tr><td><code>comments</code>, <code>reactions</code></td><td>Tương tác trên nội dung</td><td>Đa hình bằng nhiều cột khoá ngoại + <code>num_nonnulls(...) = 1</code> (giữ khoá ngoại thật thay vì cột <code>target_id</code> chung)</td></tr>
+    <tr><td><code>zone_visits</code></td><td>Nhật ký ai ở phòng nào, từ lúc nào tới lúc nào</td><td>Nguyên liệu của tầng xã hội ngầm. gateway ghi</td></tr>
+    <tr><td><code>gatherings</code>, <code>gathering_members</code></td><td>Sự kiện xã hội được phát hiện</td><td>worker ghi sau khi chốt; là đích của recap và nguồn của Xu</td></tr>
+    <tr><td><code>streaks</code></td><td>Chuỗi cá nhân và chuỗi đôi</td><td>Chuỗi đôi là một cạnh quan hệ có "sức khoẻ"</td></tr>
+    <tr><td><code>notifications</code></td><td>Kênh kéo người quay lại</td><td><code>dedupe_key</code> unique vì worker xử lý sự kiện ít nhất một lần</td></tr>
+  </table></div>
+
+  <h3>Đồ thị ngầm: tài sản dữ liệu riêng của Xóm</h3>
+  <p>Từ <code>zone_visits</code> có thể tính <b>số phút hai người ở cùng một phòng</b>. Đây là thước đo độ thân thực sự, khó làm giả hơn lượt like. Spec đã dùng gián tiếp ở vài chỗ (tụ họp, cảm ơn cần ở cùng phòng 5 phút, Wrapped "bạn sinh hoạt cùng nhiều nhất"), nhưng chưa gọi tên nó là một khái niệm.</p>
+  <pre class="c">-- Phút ở cùng phòng của từng cặp người trong một xóm (minh hoạ, không phải code trong repo)
+SELECT a.user_id AS u1, b.user_id AS u2,
+       SUM(EXTRACT(EPOCH FROM LEAST(a.left_at, b.left_at) - GREATEST(a.entered_at, b.entered_at)) / 60) AS minutes
+FROM zone_visits a
+JOIN zone_visits b ON a.zone_id = b.zone_id AND a.user_id &lt; b.user_id
+ AND a.entered_at &lt; b.left_at AND b.entered_at &lt; a.left_at
+WHERE a.space_id = $1 AND a.entered_at &gt; now() - interval '30 days'
+GROUP BY 1, 2;</pre>
+  <div class="callout"><b>Cẩn trọng</b>Dữ liệu "ai ở cạnh ai bao lâu" nhạy cảm hơn danh sách bạn bè. Nếu dùng nó (gợi ý bạn, Wrapped), nên tôn trọng cài đặt "hiện trong recap" và "ai thấy tôi đang ở đâu", và không bao giờ cho người khác xem con số thô.</div>
+</section>
+
+<section id="thuat-toan">
+  <h2>7. Thuật toán</h2>
+
+  <h3>Bảng tin: đọc lúc mở, mới nhất trước</h3>
+  <p><code>feedPage(db, userId, {cursor, limit})</code> lấy bài của mình + người mình theo dõi + xóm mình theo dõi, phân trang keyset theo <code>(created_at, id)</code>, lấy dư 1 hàng để biết còn trang. Trang đầu được cache ở Redis <code>feed:{userId}</code> (200 id, 10 phút) và bị xoá khi người đó theo dõi hoặc bỏ theo dõi. Đăng bài xong thì người theo dõi đang mở bảng tin nhận "Có bài mới" qua pub/sub trong ≤ 3 giây, không chèn bài vào giữa lúc đang đọc.</p>
+  <div class="tw"><table>
+    <tr><th>Cách</th><th>Làm gì</th><th>Hợp với</th></tr>
+    <tr><td>Đọc lúc mở (Xóm)</td><td>Truy vấn gộp từ <code>follows</code> mỗi lần mở; cache trang đầu</td><td>Mỗi người theo dõi ít nguồn; ghi rẻ; dễ đúng khi chặn hay xoá bài</td></tr>
+    <tr><td>Đẩy lúc ghi</td><td>Đăng bài thì chép id vào hộp thư của từng người theo dõi</td><td>Đọc rất nhiều, nhưng tốn khi một người có cả triệu người theo dõi</td></tr>
+    <tr><td>Xếp hạng (Facebook)</td><td>Gom hàng nghìn ứng viên rồi chấm điểm bằng máy học</td><td>Lượng nội dung vượt xa thời gian đọc của người dùng</td></tr>
+  </table></div>
+  <p>Với mục tiêu "p95 &lt; 500 ms với 10.000 bài", cách đọc lúc mở cộng chỉ mục <code>(author_id, created_at DESC, id DESC)</code> và <code>(space_id, …)</code> là đủ. Chỉ cần đổi khi một người theo dõi hàng nghìn nguồn. Với Xóm, việc đó khó xảy ra vì quan hệ gắn với nhóm nhỏ.</p>
+
+  <h3>Phát hiện tụ họp: quét theo thời gian</h3>
+  <p><code>detectGatherings</code> (đã có code và test trong <code>packages/core/src/rules/gathering.ts</code>) là trái tim của tầng xã hội ngầm. Đầu vào là <code>zone_visits</code> của thành viên (bỏ khách):</p>
+  <ol>
+    <li>Gộp các lần ở phòng của cùng một người cách nhau ≤ 2 phút (rớt mạng, ra lấy nước).</li>
+    <li>Biến mỗi khoảng thành hai mốc (+1 lúc vào, −1 lúc ra), sắp theo thời gian, quét để đếm số người khác nhau đang có mặt. Cùng một mốc thì xử lý "ra" trước "vào" để không đếm thừa.</li>
+    <li>Lấy các khúc có ≥ 3 người, nối hai khúc cách nhau ≤ 2 phút, giữ khúc dài ≥ 30 phút.</li>
+    <li>Người được tính là người có mặt tổng ≥ 30 phút trong khúc. Chỉ chốt và thưởng khi tụ họp đã kết thúc quá 2 phút.</li>
+  </ol>
+  <p>Độ phức tạp O(n log n) theo số lần vào phòng, chạy theo từng phòng. Luân phiên (A, B ở suốt; C ra đúng lúc D vào) vẫn là một tụ họp liên tục. Đây là kiểu luật Facebook không cần, vì Facebook không biết ai đang ngồi cạnh ai.</p>
+
+  <h3>Chuỗi và chuỗi đôi</h3>
+  <p>Một ngày được tính là đạt khi tập trung ≥ 25 phút hoặc có mặt trong ≥ 1 tụ họp. Lỡ đúng một ngày thì tự dùng phiếu nghỉ (1 phiếu/tuần, không cộng dồn). Chuỗi đôi cần cả hai người cùng đạt trong ngày. Đây là phiên bản "Snapstreak" nhưng đo bằng việc làm cùng nhau thay vì gửi ảnh, và có phiếu nghỉ để không biến thành áp lực.</p>
+
+  <h3>Khám phá và gợi ý: luật, không phải máy học</h3>
+  <ul>
+    <li><b>Khám phá</b> (P1): xóm công khai đang đông (đếm từ presence), "Xóm nổi bật" (cấp 4), "Xóm đẹp tuần này" (5 sao). Cập nhật ≤ 1 phút, chỉ xóm <code>public</code>.</li>
+    <li><b>Gợi ý kết bạn</b> (P2): bạn của bạn, cùng xóm; tối đa 10; không gợi ý người đã chặn. <i>Đề xuất của tài liệu này:</i> chấm điểm bằng số bạn chung cộng phút ở cùng phòng (đồ thị ngầm ở mục 6). Chỉ gợi ý người cùng xóm để không lộ hoạt động của ai với người lạ.</li>
+    <li><b>Bảng danh vọng</b>: ai được cảm ơn nhiều, ai tổ chức sự kiện. Cố ý <b>không</b> xếp hạng theo giờ tập trung, để không biến xóm thành cuộc đua cày giờ.</li>
+  </ul>
+</section>
+
+<section id="can-chot">
+  <h2>8. Những điểm nên chốt để làm rõ phần mạng xã hội</h2>
+  <p>Phát hiện khi đối chiếu spec. Mỗi điểm có một khuyến nghị để bạn duyệt nhanh.</p>
+  <div class="callout leaf"><b>Cập nhật 18/10/2026</b>Q1, Q2 đã chốt và đã đưa vào spec, code. Q4, Q5, Q6 chuyển vào danh sách "để sau" vì thứ tự mới là làm trải nghiệm trong xóm trước. Xem mục 9.</div>
+
+  <div class="q"><span class="k">Q1</span><div>
+    <p><b>Bản nháp recap có được lưu không?</b> <code>06-data.md</code> nói <i>không</i> lưu (api dựng nháp khi mở, chỉ <code>INSERT</code> khi đăng). Nhưng <code>05-api.md</code> có <code>PATCH /posts/:postId</code> "sửa cả bản nháp recap" và <code>POST /posts/:postId/publish</code>, tức là nháp có id và nằm trong <code>posts</code>. Hai file đang mâu thuẫn.</p>
+    <p class="rec">Khuyến nghị: theo <code>06-data</code>. Nháp dựng lúc mở (<code>GET /recap-drafts/:refKind/:refId</code>), đăng bằng <code>POST /posts</code> kèm <code>recapRef</code>; bỏ endpoint <code>/publish</code>. Bảng tin không bao giờ phải lọc bài nháp.</p>
+  </div></div>
+
+  <div class="q"><span class="k">Q2</span><div>
+    <p><b>Ai xem được bài cá nhân?</b> Hiện tại bài không gắn xóm thì "ai cũng xem được", không có lựa chọn người xem cho từng bài.</p>
+    <p class="rec">Khuyến nghị: thêm <code>audience</code> cho bài cá nhân: <code>public</code> · <code>followers</code> (mặc định) · <code>friends</code>. Với một sản phẩm cho lớp và CLB, mặc định công khai dễ làm người dùng ngại đăng.</p>
+  </div></div>
+
+  <div class="q"><span class="k">Q3</span><div>
+    <p><b>Bảng tin có hiện hoạt động tự động không?</b> Ví dụ "Xóm A vừa mở khu Sân thượng", "An và Bình đạt chuỗi đôi 30 ngày". Hiện chỉ có bài do người đăng.</p>
+    <p class="rec">Khuyến nghị: có, nhưng chỉ cho <b>sự kiện của xóm</b> mình theo dõi (lên cấp, mở khu, công trình xong), hiện dạng thẻ nhỏ, không có bình luận. Sự kiện cá nhân thì để người dùng tự chia sẻ bằng thẻ (F-SOC-06).</p>
+  </div></div>
+
+  <div class="q"><span class="k">Q4</span><div>
+    <p><b>Theo dõi một xóm nghĩa là gì?</b> Đã có: thấy bài của xóm. Chưa rõ: có được thông báo khi xóm tổ chức sự kiện công khai không, có được ghé xem không.</p>
+    <p class="rec">Khuyến nghị: người theo dõi (không phải thành viên) thấy bài và sự kiện công khai của xóm, được ghé xóm <code>public</code> với vai trò khách. Đây là phễu chính từ "người ngoài" thành "thành viên".</p>
+  </div></div>
+
+  <div class="q"><span class="k">Q5</span><div>
+    <p><b>Có gọi tên "đồ thị ở cùng nhau" (phút ở cùng phòng) thành một khái niệm trong glossary không?</b> Nó đang được dùng ngầm ở tụ họp, cảm ơn và Wrapped.</p>
+    <p class="rec">Khuyến nghị: có, ví dụ <code>Companionship</code> / "thời gian bên nhau". Tính bằng job của worker, lưu tổng theo cặp và theo tháng, không lưu chi tiết lâu hơn <code>zone_visits</code>. Dùng cho gợi ý bạn và Wrapped, không bao giờ hiện số thô cho người khác.</p>
+  </div></div>
+
+  <div class="q"><span class="k">Q6</span><div>
+    <p><b>Có chia sẻ lại (share) bài người khác không?</b> Spec hiện không có.</p>
+    <p class="rec">Khuyến nghị: giữ không có ở v1. Không có share thì không có lan truyền mất kiểm soát, đúng với tinh thần mạng xã hội của nhóm nhỏ.</p>
+  </div></div>
+
+  <p class="src">Nguồn: <code>spec/01-product.md</code> §1, §4 (SOC, CHT, ECO, GAM) · <code>spec/02-domain.md</code> §3.4, §4.5, §4.6, §4.11, §5 · <code>spec/03-architecture.md</code> §5, §6 · <code>spec/05-api.md</code> · <code>spec/06-data.md</code> §2, §4, §5. Về Facebook: <a href="https://www.usenix.org/biblio/tao-facebook%E2%80%99s-distributed-data-store-social-graph">TAO (USENIX ATC 2013)</a> · <a href="https://qconnewyork.com/ny2016/ny2012/dl/qcon-newyork-2012/slides/facebook%20news-feed%20qcon%202012.pdf">News Feed, QCon 2012</a> · <a href="https://transparency.meta.com/en-us/features/ranking-and-content/">Meta: cách xếp hạng Feed</a>. Chi tiết nội bộ không công bố (trọng số, công thức điểm) thì tài liệu này không đề cập.</p>
+</section>
+
+<section id="da-chot">
+  <h2>9. Đã chốt và để sau</h2>
+  <h3>Nguyên tắc: chuyện trong xóm ở trong xóm</h3>
+  <p>Những gì diễn ra trong xóm (tụ họp, sự kiện, ai đang ở phòng nào, bài đăng trong xóm) chỉ thành viên biết. Thứ ra ngoài phải do người dùng chủ động đưa ra. Ghi ở <code>spec/02-domain.md</code> §5.1.</p>
+  <div class="tw"><table>
+    <tr><th>Quyết định</th><th>Đã làm</th></tr>
+    <tr><td>Bản nháp recap không lưu</td><td>Bỏ <code>/posts/:postId/publish</code>, thêm <code>GET /recap-drafts/:sourceKind/:sourceId</code>, <code>POST /posts</code> nhận <code>recapSource</code></td></tr>
+    <tr><td>Mỗi buổi tối đa một bài recap</td><td>Index unique <code>posts_recap_source_uniq</code> (migration 0005); ai đăng trước, người có mặt khác thấy bài đó. Bài ghi "cùng với" những người có mặt</td></tr>
+    <tr><td>Người xem của bài (<code>PostAudience</code>)</td><td>Cột <code>posts.audience</code> (migration 0006): bài trong xóm <code>members</code> (mặc định) · <code>public</code>; bài cá nhân <code>followers</code> (mặc định) · <code>friends</code> · <code>public</code>. Server lọc bằng <code>canReadPost</code>. Bản v1 chưa có nút chọn: bài trong xóm luôn chỉ thành viên thấy</td></tr>
+    <tr><td>Bảng tin cho thành viên</td><td>Gồm bài của các xóm mình là thành viên (không cần bấm theo dõi xóm) và người mình theo dõi. Mới nhất trước, gộp cảm xúc, có dòng "Bạn đã xem hết bài mới". Bỏ ý gộp nhiều bài cùng xóm (chưa cần ở quy mô nhóm nhỏ)</td></tr>
+    <tr><td>Thẻ "Đang có người" (F-SOC-11)</td><td>Chỉ thành viên xóm thấy: phòng đang có tụ họp hoặc sự kiện, avatar, nút Vào. Người ngoài không bao giờ thấy. <i>Sửa lại đề xuất ban đầu, vốn cho cả người theo dõi xóm thấy.</i></td></tr>
+  </table></div>
+  <h3>Để sau: mở rộng ra người ngoài</h3>
+  <p>Danh sách đầy đủ ở <code>spec/01-product.md</code> §8: nút chọn người xem, theo dõi xóm khi không phải thành viên, thẻ chia sẻ, tìm kiếm, khám phá (xếp theo độ "đang sống"), gợi ý theo dõi từ thời gian ở cùng phòng, sổ lưu bút, "Mở cửa", xóm kết nghĩa, "thời gian bên nhau", lời cảm ơn trên hồ sơ.</p>
+</section>
+</article>
+</div>
+<script>
+  // đánh dấu mục đang đọc trong mục lục
+  const links = [...document.querySelectorAll(".toc a")];
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) for (const a of links) a.classList.toggle("cur", a.getAttribute("href") === "#" + e.target.id);
+  }, { rootMargin: "-20% 0px -70% 0px" });
+  for (const s of document.querySelectorAll("article > section")) io.observe(s);
+</script>
+</body>
+</html>
