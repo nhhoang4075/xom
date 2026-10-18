@@ -151,7 +151,7 @@ Ví dụ (mặc định):
 | Kiểm tra ở server | Mỗi phần: món tồn tại, `kind: 'wearable'`, `layer` khớp tên trường, `variant` có trong món; món `price > 0` phải có trong `user_items` của user. Sai thì thay bằng mặc định của lớp đó và trả lỗi |
 | Mặc định khi tạo tài khoản | Chọn ngẫu nhiên trong các món miễn phí (theo hash `userId`) để đám đông không giống hệt nhau; người dùng sửa ở màn hình Diện mạo |
 | Mua đồ | Mua món `wearable` bằng ví Xu cá nhân → `user_items`; **mua một lần, dùng mọi biến thể màu** (đề xuất) |
-| Gửi qua mạng | Look đi kèm avatar trong snapshot; khi đổi, gateway phát cho cả space (tên message do `04-realtime.md` chốt). Không gửi Look trong delta mỗi tick |
+| Gửi qua mạng | Look đi kèm avatar trong snapshot; khi đổi, world phát cho cả space (tên message do `04-realtime.md` chốt). Không gửi Look trong delta mỗi tick |
 | Khoá cache | `lookKey = "look:" + fnv1a(JSON chuẩn hoá của Look)`. Hai người cùng Look dùng chung texture |
 | Món bị gỡ khỏi catalog | Không xoá `itemKey` (khoá ổn định mãi mãi); đánh dấu `retired: true`, người đã có vẫn mặc được, không bán nữa |
 
@@ -197,7 +197,7 @@ Look ──► lookKey ──► đã có texture? ──có──► sprite.set
 | Thời gian ghép | ~2–5 ms mỗi Look trên laptop tầm trung (đo lại); có thể chuyển sang `OffscreenCanvas` trong worker sau |
 | Lọc | `pixelArt: true`: nearest. Sheet đã phóng ×2 ở build, không phóng lúc chạy |
 | Toàn cảnh | Không dùng texture Look; dùng chấm chung |
-| Màn hình Diện mạo (React) | Dùng cùng hàm ghép (thuần canvas, đặt ở `packages/game/src/look/bake.ts`), vẽ xem trước bằng canvas 2D, không cần Phaser |
+| Màn hình Diện mạo (React) | Dùng cùng hàm ghép (thuần canvas, đặt ở `packages/world-view/src/look/bake.ts`), vẽ xem trước bằng canvas 2D, không cần Phaser |
 
 Hàm ghép là canvas thuần, không phụ thuộc Phaser, để dùng cho cả bản xem trước, màn hình Diện mạo và thẻ chia sẻ (Recap).
 

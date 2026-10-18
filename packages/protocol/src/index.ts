@@ -1,5 +1,5 @@
 /**
- * @xom/protocol: contract dùng chung giữa web, api, gateway, collab, worker và ngôn ngữ khác.
+ * @xom/protocol: contract dùng chung giữa web, api, world, collab, worker và ngôn ngữ khác.
  * - realtime: message WebSocket (MessagePack) + PROTOCOL_VERSION
  * - bus: BusEvent trên Redis Streams
  * - rest: DTO và danh sách endpoint

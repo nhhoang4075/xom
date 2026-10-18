@@ -90,7 +90,7 @@ export const ConnectionTokenResponse = named(
   z.object({
     /** Dùng một lần, sống 30 giây (đề xuất). Gửi qua query `?token=` khi mở WebSocket. */
     connectionToken: z.string(),
-    gatewayUrl: Url,
+    worldUrl: Url,
     expiresAt: IsoDateTime,
   }),
 );
@@ -371,7 +371,7 @@ defineEndpoint({
   method: "POST",
   path: "/connection-tokens",
   tag: tagAuth,
-  summary: "Xin token một lần để mở WebSocket tới gateway",
+  summary: "Xin token một lần để mở WebSocket tới world",
   auth: "user",
   permission: "member/guest của space",
   body: ConnectionTokenRequest,
@@ -424,7 +424,7 @@ defineEndpoint({
   permission: "chính mình; món wearable phải có trong user_items hoặc miễn phí",
   body: UpdateLookRequest,
   response: Me,
-  notes: "Phát look.changed → gateway gửi avatar:look_changed.",
+  notes: "Phát look.changed → world gửi avatar:look_changed.",
 });
 defineEndpoint({
   operationId: "createPhotoUpload",

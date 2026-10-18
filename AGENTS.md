@@ -32,17 +32,17 @@ Xóm là không gian ảo 2D trên trình duyệt để một nhóm (lớp, CLB,
 ## Cấu trúc repo
 
 ```
-apps/web        Next.js: trang và giao diện
-apps/api        NestJS trên Bun: REST
-apps/gateway    Bun.serve WebSocket: vị trí, chat, presence
-apps/collab     Hocuspocus: Yjs cho bảng trắng và ghi chú
-apps/worker     Đọc EventBus: thưởng, nhắc lịch, tụ họp
+apps/web            Next.js: trang và giao diện
+apps/api            NestJS trên Bun: REST
+apps/world          Bun.serve WebSocket: vị trí, chat, presence
+apps/collab         Hocuspocus: Yjs cho bảng trắng và ghi chú
+apps/worker         Đọc EventBus: thưởng, nhắc lịch, tụ họp
 packages/core       Luật thuần (không dependency)
 packages/protocol   Schema zod: message realtime + DTO REST
 packages/services   Use case, nhận port qua tham số
 packages/db         Drizzle schema + migration
 packages/adapters   Mọi SDK bên thứ ba
-packages/game       Phaser 4: chỉ vẽ trạng thái
+packages/world-view Phaser 4: chỉ vẽ trạng thái
 packages/ui         Component React + design token
 contracts/          Sinh tự động: openapi, asyncapi, JSON Schema
 spec/               Bản thiết kế (nguồn sự thật)
@@ -58,9 +58,9 @@ Spec, tài liệu và chữ trên giao diện viết tiếng Việt có dấu đ
 Theo [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope>): <mô tả>`, tiếng Anh, ngắn gọn, viết thường, không chấm cuối, dòng đầu ≤ 72 ký tự.
 
 - `type`: `feat` · `fix` · `refactor` · `perf` · `test` · `docs` · `chore` · `build` · `ci` · `style`.
-- `scope`: tên app hoặc package (`core`, `protocol`, `db`, `ui`, `game`, `api`, `gateway`, `worker`, `collab`, `web`) hoặc `spec`, `design`.
+- `scope`: tên app hoặc package (`core`, `protocol`, `db`, `ui`, `world-view`, `api`, `world`, `worker`, `collab`, `web`) hoặc `spec`, `design`.
 - Đổi phá vỡ contract: thêm `!` (`feat(protocol)!: ...`) và ghi `BREAKING CHANGE:` ở thân.
-- Ví dụ: `feat(db): add post audience column`, `fix(gateway): close stale zone visits on restart`, `docs(spec): add privacy rules for posts`.
+- Ví dụ: `feat(db): add post audience column`, `fix(world): close stale zone visits on restart`, `docs(spec): add privacy rules for posts`.
 
 ## Xong nghĩa là
 

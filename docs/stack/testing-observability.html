@@ -156,7 +156,7 @@
         <label class="chk"><input type="checkbox" id="tr-pg"> Postgres chậm (khoá ví bị giữ lâu)</label>
         <label class="chk"><input type="checkbox" id="tr-wk"> Worker nghẽn (hàng đợi dồn)</label>
       </div>
-      <div class="lg"><span><i class="c-web"></i>web</span><span><i class="c-api"></i>api</span><span><i class="c-pg"></i>Postgres</span><span><i class="c-redis"></i>Redis</span><span><i class="c-worker"></i>worker</span><span><i class="c-gw"></i>gateway</span></div>
+      <div class="lg"><span><i class="c-web"></i>web</span><span><i class="c-api"></i>api</span><span><i class="c-pg"></i>Postgres</span><span><i class="c-redis"></i>Redis</span><span><i class="c-worker"></i>worker</span><span><i class="c-gw"></i>world</span></div>
       <div id="tr-view" role="list"></div>
       <div class="kpi" id="tr-kpi" style="margin-top:10px"></div>
       <div class="log" id="tr-detail" style="margin-top:10px">Bấm một hàng để xem thuộc tính của span.</div>
@@ -165,13 +165,13 @@
   <div class="note"><b>Đọc kết quả</b>Bật "Postgres chậm": cả span <code>web</code> lẫn <code>api</code> dài ra vì người dùng đang đợi giao dịch mua. Bật "Worker nghẽn": thời gian chờ của người dùng không đổi (việc này chạy nền) nhưng món đồ xuất hiện trong phòng muộn hơn. Hai lỗi khác nhau, cùng một trace cho thấy rõ.</div>
 
   <h2 id="hd-k6">k6 chạy thử: tải tăng dần và ngưỡng</h2>
-  <p class="sub">k6 tăng dần số <b>virtual user</b> (VU: một "người dùng ảo" chạy script lặp đi lặp lại) và đo. <b>Threshold</b> là điều kiện đạt/trượt; nếu vi phạm, k6 thoát với mã lỗi khác 0 nên CI biết là test đỏ. Mô phỏng dưới đây dùng công thức đơn giản tự chế để minh hoạ, không phải đo gateway thật.</p>
+  <p class="sub">k6 tăng dần số <b>virtual user</b> (VU: một "người dùng ảo" chạy script lặp đi lặp lại) và đo. <b>Threshold</b> là điều kiện đạt/trượt; nếu vi phạm, k6 thoát với mã lỗi khác 0 nên CI biết là test đỏ. Mô phỏng dưới đây dùng công thức đơn giản tự chế để minh hoạ, không phải đo world thật.</p>
   <div class="demo">
     <div class="demo-h"><b>Mô phỏng k6: 200 bot đi lại</b><span class="pill">công thức giả lập</span></div>
     <div class="demo-b">
       <div class="ctrls">
         <button class="btn pri" id="k-run">Chạy 60 giây (tua nhanh)</button>
-        <label>Gateway: <select id="k-gw"><option value="120">1 instance (chịu ~120 VU)</option><option value="260">2 instance (chịu ~260 VU)</option></select></label>
+        <label>World: <select id="k-gw"><option value="120">1 instance (chịu ~120 VU)</option><option value="260">2 instance (chịu ~260 VU)</option></select></label>
         <label class="chk"><input type="checkbox" id="k-abort"> abortOnFail</label>
       </div>
       <div class="chart" id="k-chart"></div>
@@ -390,7 +390,7 @@ export default function () {
 
   ws.onmessage = (e) =&gt; {
     const msg = JSON.parse(e.data);
-    // Giả định: gateway ở chế độ test trả { t: "move:ack", seq } cho người gửi
+    // Giả định: world ở chế độ test trả { t: "move:ack", seq } cho người gửi
     if (msg.t === "move:ack" &amp;&amp; sentAt.has(msg.seq)) {
       moveLatency.add(Date.now() - sentAt.get(msg.seq));
       sentAt.delete(msg.seq);
@@ -401,7 +401,7 @@ export default function () {
 }</code></pre></div>
   <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">brew install k6
 k6 run -e WS_URL=wss://staging.xom.example -e TOKEN=... load/ws-bots.js</code></pre></div>
-  <div class="note clay"><b>Điều cần biết</b>Gateway thật của Xóm dùng MessagePack, mà ví dụ này gửi JSON và giả định có thông điệp <code>move:ack</code>. Hai cách thực tế: thêm "chế độ JSON cho test" vào gateway, hoặc encode/decode MessagePack trong script k6. Cả hai là đề xuất, chưa có trong code. Tên thuộc tính <code>onopen/onmessage/send/close</code> lấy từ ví dụ trong tài liệu k6; việc <code>setInterval/setTimeout</code> dùng được trong script k6 và tên các metric WebSocket mặc định (<code>ws_*</code>) <b>cần kiểm tra lại</b> trên phiên bản k6 bạn cài. Chỉ chạy load test vào môi trường staging, đừng bắn vào production hay dịch vụ của người khác.</div>
+  <div class="note clay"><b>Điều cần biết</b>World thật của Xóm dùng MessagePack, mà ví dụ này gửi JSON và giả định có thông điệp <code>move:ack</code>. Hai cách thực tế: thêm "chế độ JSON cho test" vào world, hoặc encode/decode MessagePack trong script k6. Cả hai là đề xuất, chưa có trong code. Tên thuộc tính <code>onopen/onmessage/send/close</code> lấy từ ví dụ trong tài liệu k6; việc <code>setInterval/setTimeout</code> dùng được trong script k6 và tên các metric WebSocket mặc định (<code>ws_*</code>) <b>cần kiểm tra lại</b> trên phiên bản k6 bạn cài. Chỉ chạy load test vào môi trường staging, đừng bắn vào production hay dịch vụ của người khác.</div>
 
   <h2 id="cm-log">Log có cấu trúc kèm trace_id</h2>
   <div class="code"><div class="fname">packages/shared/src/log.ts</div><pre><code class="language-typescript">import { trace } from "@opentelemetry/api";
@@ -520,7 +520,7 @@ Sentry.init({
     <thead><tr><th>Thành phần</th><th>Unit (<code>bun test</code>)</th><th>Integration / contract</th><th>E2E / load</th></tr></thead>
     <tbody>
       <tr><td><b>Reward engine (worker)</b></td><td>Trần ngày, chống trùng, làm tròn</td><td>Ledger thật với Postgres: <code>idempotency_key</code> unique, <code>FOR UPDATE</code></td><td>Hoàn thành Pomodoro, thấy Xu tăng</td></tr>
-      <tr><td><b>Gateway</b></td><td>Tính ô vùng quan tâm 16×16, nội suy</td><td>Event khớp JSON Schema / AsyncAPI</td><td>k6: 200 bot, p95 &lt; 150 ms</td></tr>
+      <tr><td><b>World</b></td><td>Tính ô vùng quan tâm 16×16, nội suy</td><td>Event khớp JSON Schema / AsyncAPI</td><td>k6: 200 bot, p95 &lt; 150 ms</td></tr>
       <tr><td><b>API (NestJS)</b></td><td>Hàm kiểm tra quyền</td><td>Request thật tới app + DB test, so khớp OpenAPI</td><td>Mua máy chiếu từ giao diện</td></tr>
       <tr><td><b>Web (Next.js)</b></td><td>Hàm tiện ích, hook</td><td>-</td><td>Playwright: hai context thấy nhau</td></tr>
       <tr><td><b>Collab (Yjs)</b></td><td>-</td><td>Hai client đồng bộ cùng tài liệu</td><td>Hai trình duyệt cùng vẽ bảng</td></tr>
@@ -533,7 +533,7 @@ Sentry.init({
     <li><b>Grafana Cloud</b>: nhận traces/metrics qua OTLP, vẽ dashboard (p50/p95/p99 độ trễ vị trí, số người online, độ dài hàng đợi <code>events:activity</code> pending). Gói miễn phí có hạn mức; <b>cần kiểm tra</b> con số hiện hành trên trang giá của Grafana trước khi dựa vào.</li>
     <li><b>Sentry</b>: gom lỗi trùng thành một "issue", kèm stack trace, release, người dùng bị ảnh hưởng. Dùng cho cả web (trình duyệt) lẫn api/worker.</li>
     <li><b>Cảnh báo</b>: ít mà chắc. Gợi ý ban đầu: p95 vị trí &gt; 150 ms kéo dài 5 phút; số tin pending của group <code>reward</code> tăng liên tục; tỉ lệ lỗi 5xx vượt ngưỡng; service restart liên tục. Mỗi cảnh báo phải có người nhận và việc cần làm.</li>
-    <li><b>Metric riêng nên đo</b>: độ trễ từ lúc gửi <code>avatar:move</code> tới lúc nhận <code>avatars:delta</code>; số kết nối WebSocket; thời gian tick của gateway (mục tiêu 15 tick/giây nên mỗi tick phải xong trong khoảng 66 ms); độ dài stream.</li>
+    <li><b>Metric riêng nên đo</b>: độ trễ từ lúc gửi <code>avatar:move</code> tới lúc nhận <code>avatars:delta</code>; số kết nối WebSocket; thời gian tick của world (mục tiêu 15 tick/giây nên mỗi tick phải xong trong khoảng 66 ms); độ dài stream.</li>
   </ul>
 
   <div class="note clay"><b>Lỗi thường gặp</b>
@@ -552,11 +552,11 @@ Sentry.init({
   <div class="quiz"><div class="q">Trung bình độ trễ là 90 ms, p95 là 400 ms, mục tiêu là p95 &lt; 150 ms. Kết luận đúng?</div>
     <button>Đạt, vì trung bình thấp hơn 150 ms</button><button data-ok>Chưa đạt: cứ 20 request có khoảng 1 chậm hơn 400 ms</button><button>Chưa đạt, vì p95 phải bằng trung bình</button>
     <div class="why">Mục tiêu được định nghĩa theo p95 nên chỉ p95 quyết định. Trung bình bị các request nhanh kéo xuống và che mất nhóm chậm.</div></div>
-  <div class="quiz"><div class="q">Bạn muốn kiểm tra payload <code>avatar:move</code> của gateway (TS) luôn hợp lệ với client Python sau này. Dùng loại test nào?</div>
+  <div class="quiz"><div class="q">Bạn muốn kiểm tra payload <code>avatar:move</code> của world (TS) luôn hợp lệ với client Python sau này. Dùng loại test nào?</div>
     <button>E2E bằng Playwright</button><button data-ok>Contract test với JSON Schema / AsyncAPI dùng chung</button><button>k6</button>
     <div class="why">Hợp đồng ở dạng JSON Schema không phụ thuộc ngôn ngữ; cả hai phía kiểm với cùng một file. Rẻ hơn và chính xác hơn E2E.</div></div>
   <div class="quiz"><div class="q">Trace cho thấy span <code>postgres.tx</code> dài 480 ms, các span khác bình thường. Bạn nên xem gì trước?</div>
-    <button>Số instance gateway</button><button data-ok>Truy vấn/khoá trong giao dịch (ví dụ SELECT ... FOR UPDATE bị giữ lâu), rồi log cùng trace_id</button><button>Kích thước ảnh trên R2</button>
+    <button>Số instance world</button><button data-ok>Truy vấn/khoá trong giao dịch (ví dụ SELECT ... FOR UPDATE bị giữ lâu), rồi log cùng trace_id</button><button>Kích thước ảnh trên R2</button>
     <div class="why">Waterfall chỉ ra "chậm ở đâu". Từ trace_id mở log đúng request đó để biết câu SQL hay khoá nào chậm.</div></div>
 </section>
 
@@ -700,7 +700,7 @@ Sentry.init({
         { n: 'pg   tx: lock wallet + ledger', d: 2, c: 'c-pg', s: pgStart, e: pgEnd, svc: 'PostgreSQL', slow: slowPg, attr: { 'db.statement': 'SELECT … FOR UPDATE; INSERT ledger_entries', 'db.system': 'postgresql' } },
         { n: 'redis XADD events:activity', d: 2, c: 'c-redis', s: xadd, e: xadd + 3, svc: 'Redis', attr: { 'db.operation': 'XADD', 'messaging.destination': 'events:activity' } },
         { n: 'worker onItem', d: 1, c: 'c-worker', s: wkStart, e: wkEnd, svc: 'worker', slow: slowWk, attr: { 'messaging.operation': 'process', 'queue.wait_ms': lag, link: 'cùng trace qua traceparent trong tin' } },
-        { n: 'gateway push item:placed', d: 2, c: 'c-gw', s: gwStart, e: gwEnd, svc: 'gateway', attr: { 'ws.event': 'item:placed', 'recipients': 12 } }
+        { n: 'world push item:placed', d: 2, c: 'c-gw', s: gwStart, e: gwEnd, svc: 'world', attr: { 'ws.event': 'item:placed', 'recipients': 12 } }
       ];
       return { webEnd, total: gwEnd, wait: webEnd };
     }
@@ -771,7 +771,7 @@ Sentry.init({
         const pass = firstFail == null;
         logTo(log, `\n${pass ? '✓' : '✗'} move_latency ... p(95)&lt;150   (cao nhất trong mô phỏng: ${Math.round(worst)} ms)`, pass ? 'ok' : 'err');
         logTo(log, pass ? 'thresholds: đạt, k6 thoát với mã 0' : `thresholds: ${aborted ? 'bị huỷ sớm' : 'trượt'}, k6 thoát với mã khác 0 → CI báo đỏ`, pass ? 'ok' : 'err');
-        if (!pass) logTo(log, 'Gợi ý: thêm instance gateway, hoặc xem trace/metric của tick để biết vì sao chậm.', 'dim');
+        if (!pass) logTo(log, 'Gợi ý: thêm instance world, hoặc xem trace/metric của tick để biết vì sao chậm.', 'dim');
       };
       if (stepMs === 0) { while (t < T && btn.disabled) step(); }
       else timer = setInterval(step, stepMs);

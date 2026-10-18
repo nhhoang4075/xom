@@ -64,5 +64,5 @@
     "spaceId",
     "data"
   ],
-  "description": "User rời space, bị mời ra hoặc bị cấm. Gateway đóng connection."
+  "description": "User rời space, bị mời ra hoặc bị cấm. World đóng connection."
 }

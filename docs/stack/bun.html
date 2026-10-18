@@ -70,8 +70,8 @@
     <div>
       <div class="eyebrow">Học stack · Bun</div>
       <h1>Bun: một công cụ để chạy, cài, kiểm thử và dựng cả dự án JavaScript/TypeScript</h1>
-      <p class="lead">Bun là <b>runtime</b>: chương trình đọc code JS/TS của bạn rồi chạy nó. Nó đi kèm trình cài thư viện, test runner và máy chủ HTTP/WebSocket dựng sẵn. Xóm dùng Bun cho mọi thứ, từ <code>bun install</code> đến gateway realtime.</p>
-      <div class="chips"><span class="pill p-sky">Dùng ở: mọi apps/* và packages/*</span><span class="pill p-sun">apps/gateway: Bun.serve</span><span class="pill">Mức: cơ bản</span></div>
+      <p class="lead">Bun là <b>runtime</b>: chương trình đọc code JS/TS của bạn rồi chạy nó. Nó đi kèm trình cài thư viện, test runner và máy chủ HTTP/WebSocket dựng sẵn. Xóm dùng Bun cho mọi thứ, từ <code>bun install</code> đến world realtime.</p>
+      <div class="chips"><span class="pill p-sky">Dùng ở: mọi apps/* và packages/*</span><span class="pill p-sun">apps/world: Bun.serve</span><span class="pill">Mức: cơ bản</span></div>
     </div>
     <figure class="fig" style="margin:0"><svg viewBox="0 0 520 330" role="img" aria-label="Ba lớp: code của bạn ở trên, Bun runtime ở giữa gồm engine JavaScriptCore, API hệ thống và event loop, hệ điều hành ở dưới">
       <rect x="20" y="14" width="480" height="52" rx="12" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
@@ -126,7 +126,7 @@
     <div class="card"><h3>Chạy TypeScript trực tiếp</h3><p><code>bun run index.ts</code> chạy luôn, không cần bước biên dịch riêng. Bun chỉ <b>gỡ phần kiểu</b> ra rồi chạy. Nó <b>không kiểm tra</b> kiểu có đúng không. Việc kiểm tra là của <code>tsc</code>.</p></div>
     <div class="card"><h3>Workspaces</h3><p>Một repo chứa nhiều package (<code>apps/*</code>, <code>packages/*</code>). Package này dùng package kia qua <code>"workspace:*"</code>. <code>bun install</code> một lần ở gốc là cả repo dùng được nhau.</p></div>
     <div class="card"><h3>Lockfile</h3><p><code>bun.lock</code> ghi đúng phiên bản của mọi thư viện đã cài. Cả nhóm cài ra cùng một bộ, không có chuyện "máy tôi chạy được". Luôn commit file này.</p></div>
-    <div class="card"><h3>Bun.serve</h3><p>Hàm dựng sẵn để mở máy chủ HTTP, nâng cấp lên WebSocket, và có sẵn <b>pub/sub</b> theo topic. Gateway của Xóm viết trên đúng hàm này.</p></div>
+    <div class="card"><h3>Bun.serve</h3><p>Hàm dựng sẵn để mở máy chủ HTTP, nâng cấp lên WebSocket, và có sẵn <b>pub/sub</b> theo topic. World của Xóm viết trên đúng hàm này.</p></div>
     <div class="card"><h3>bunx</h3><p>Chạy một công cụ từ npm mà không cần cài cố định, ví dụ <code>bunx tsc --noEmit</code>. Giống <code>npx</code> của Node.</p></div>
   </div>
 
@@ -149,7 +149,7 @@
 <!-- ========== TAB 2 ========== -->
 <section class="tab" id="hoat-dong" data-title="Cách hoạt động">
   <h2 id="hd-event-loop">Một tiến trình, nhiều việc chờ</h2>
-  <p class="sub">Code JS của bạn chạy trên <b>một luồng</b>. Vậy sao gateway phục vụ được hàng trăm kết nối cùng lúc? Vì phần lớn thời gian là <b>chờ</b> (chờ gói tin mạng, chờ đọc file). Bun giao việc chờ cho hệ điều hành. Khi có kết quả, event loop xếp callback của bạn vào hàng đợi và gọi lần lượt.</p>
+  <p class="sub">Code JS của bạn chạy trên <b>một luồng</b>. Vậy sao world phục vụ được hàng trăm kết nối cùng lúc? Vì phần lớn thời gian là <b>chờ</b> (chờ gói tin mạng, chờ đọc file). Bun giao việc chờ cho hệ điều hành. Khi có kết quả, event loop xếp callback của bạn vào hàng đợi và gọi lần lượt.</p>
   <figure class="fig"><svg viewBox="0 0 800 300" role="img" aria-label="Sơ đồ event loop: code chạy trên call stack, việc chờ giao cho hệ điều hành, kết quả quay về hàng đợi rồi event loop đưa lên call stack">
     <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
     <g font-size="14">
@@ -200,7 +200,7 @@
   </div>
 
   <h2 id="hd-pubsub">Pub/sub trong Bun.serve</h2>
-  <p class="sub">Gateway của Xóm không gửi vị trí của mọi người cho mọi người. Mỗi <b>ô vùng quan tâm</b> (16×16 tile) là một <b>topic</b>, ví dụ <code>cell:2:0</code>. Client nào đang ở gần ô nào thì <code>subscribe</code> ô đó. Khi có người di chuyển trong ô, server <code>publish</code> vào topic và chỉ những ai đã đăng ký mới nhận được. Đây là bản mô phỏng thu nhỏ: 5 client, 20 ô.</p>
+  <p class="sub">World của Xóm không gửi vị trí của mọi người cho mọi người. Mỗi <b>ô vùng quan tâm</b> (16×16 tile) là một <b>topic</b>, ví dụ <code>cell:2:0</code>. Client nào đang ở gần ô nào thì <code>subscribe</code> ô đó. Khi có người di chuyển trong ô, server <code>publish</code> vào topic và chỉ những ai đã đăng ký mới nhận được. Đây là bản mô phỏng thu nhỏ: 5 client, 20 ô.</p>
   <div class="demo">
     <div class="demo-h"><b>Ai nhận tin khi publish?</b><span class="pill">chạy ngay trong trang</span></div>
     <div class="demo-b">
@@ -263,7 +263,7 @@ bun hello.ts</code></pre></div>
       <tr><td><code>bun add zod</code> / <code>bun add -d typescript</code></td><td>Thêm thư viện (runtime / chỉ để phát triển) và cập nhật lockfile.</td></tr>
       <tr><td><code>bun remove zod</code></td><td>Gỡ thư viện.</td></tr>
       <tr><td><code>bun run file.ts</code> / <code>bun run dev</code></td><td>Chạy file, hoặc chạy script trong mục <code>"scripts"</code> của package.json.</td></tr>
-      <tr><td><code>bun --watch file.ts</code></td><td>Tự khởi động lại tiến trình khi file đổi. Tiện cho dev gateway.</td></tr>
+      <tr><td><code>bun --watch file.ts</code></td><td>Tự khởi động lại tiến trình khi file đổi. Tiện cho dev world.</td></tr>
       <tr><td><code>bun --hot file.ts</code></td><td>Nạp lại code mà không tắt tiến trình (giữ trạng thái trong bộ nhớ). Hữu ích nhưng khó đoán hơn.</td></tr>
       <tr><td><code>bunx tsc --noEmit</code></td><td>Chạy một công cụ npm mà không cài cố định.</td></tr>
       <tr><td><code>bun test</code></td><td>Chạy mọi file <code>*.test.ts</code>.</td></tr>
@@ -277,7 +277,7 @@ bun hello.ts</code></pre></div>
     <div>
       <div class="code"><div class="fname">.env (không commit, thêm vào .gitignore)</div><pre><code class="language-bash">PORT=3001
 REDIS_URL=redis://localhost:6379</code></pre></div>
-      <div class="code"><div class="fname">apps/gateway/src/config.ts</div><pre><code class="language-typescript">export const config = {
+      <div class="code"><div class="fname">apps/world/src/config.ts</div><pre><code class="language-typescript">export const config = {
   port: Number(Bun.env.PORT ?? 3001),
   redisUrl: Bun.env.REDIS_URL ?? "redis://localhost:6379",
 };
@@ -312,10 +312,10 @@ console.log(`Nghe tại http://localhost:${server.port}`);</code></pre></div>
     </ol>
   </div>
 
-  <h2 id="cm-ws">WebSocket pub/sub: gateway thu nhỏ</h2>
-  <p class="sub">Đây là phiên bản rút gọn của <code>apps/gateway</code>. Nó đã chạy thử với hai client: một người di chuyển, người kia ở cùng ô thì nhận được tin. Bản thật dùng MessagePack và tick 15 lần/giây; ở đây dùng JSON cho dễ đọc.</p>
+  <h2 id="cm-ws">WebSocket pub/sub: world thu nhỏ</h2>
+  <p class="sub">Đây là phiên bản rút gọn của <code>apps/world</code>. Nó đã chạy thử với hai client: một người di chuyển, người kia ở cùng ô thì nhận được tin. Bản thật dùng MessagePack và tick 15 lần/giây; ở đây dùng JSON cho dễ đọc.</p>
   <div class="explain">
-    <div class="code"><div class="fname">apps/gateway/src/index.ts</div><pre><code class="language-typescript">import { ClientEvent, cellTopic } from "@xom/shared";
+    <div class="code"><div class="fname">apps/world/src/index.ts</div><pre><code class="language-typescript">import { ClientEvent, cellTopic } from "@xom/shared";
 
 type WsData = { userId: string; cell: string };
 
@@ -329,7 +329,7 @@ const server = Bun.serve({
       const ok = server.upgrade(req, { data: { userId, cell: "" } });
       return ok ? undefined : new Response("Upgrade failed", { status: 400 });
     }
-    return new Response("Xom gateway");
+    return new Response("Xom world");
   },
 
   websocket: {
@@ -364,7 +364,7 @@ const server = Bun.serve({
   },
 });
 
-console.log(`gateway on :${server.port}`);</code></pre></div>
+console.log(`world on :${server.port}`);</code></pre></div>
     <ol>
       <li><b><code>server.upgrade(req, { data })</code></b> biến yêu cầu HTTP thành kết nối WebSocket. Trả về <code>true</code> nếu thành công; khi đó <code>fetch</code> phải trả về <code>undefined</code>. Dữ liệu truyền vào <code>data</code> sẽ có ở mọi handler qua <code>ws.data</code>.</li>
       <li><b><code>data: {} as WsData</code></b> chỉ để TypeScript biết kiểu của <code>ws.data</code>.</li>
@@ -374,7 +374,7 @@ console.log(`gateway on :${server.port}`);</code></pre></div>
       <li><b><code>server.publish(topic, data)</code></b> gửi cho <b>tất cả</b> người đăng ký topic, kể cả người gửi. Còn <code>ws.publish(topic, data)</code> gửi cho mọi người <b>trừ chính socket đó</b>.</li>
     </ol>
   </div>
-  <div class="code"><div class="fname">client thử nhanh: client.ts</div><pre><code class="language-typescript">// Mở 2 terminal: PORT=3055 bun apps/gateway/src/index.ts   rồi   bun client.ts
+  <div class="code"><div class="fname">client thử nhanh: client.ts</div><pre><code class="language-typescript">// Mở 2 terminal: PORT=3055 bun apps/world/src/index.ts   rồi   bun client.ts
 const a = new WebSocket("ws://localhost:3055/ws?user=an");
 const b = new WebSocket("ws://localhost:3055/ws?user=binh");
 b.onmessage = (e) =&gt; console.log("binh nhận:", e.data);
@@ -400,8 +400,8 @@ process.exit(0);</code></pre></div>
   "exports": { ".": "./src/index.ts" },
   "dependencies": { "zod": "4.6.7" }
 }</code></pre></div>
-      <div class="code"><div class="fname">apps/gateway/package.json</div><pre><code class="language-json">{
-  "name": "@xom/gateway",
+      <div class="code"><div class="fname">apps/world/package.json</div><pre><code class="language-json">{
+  "name": "@xom/world",
   "private": true,
   "type": "module",
   "scripts": { "dev": "bun --watch src/index.ts", "typecheck": "tsc --noEmit" },
@@ -413,11 +413,11 @@ process.exit(0);</code></pre></div>
       <li><code>"private": true</code> ở gốc để không lỡ publish cả repo lên npm.</li>
       <li><code>"exports"</code> trỏ thẳng vào file <code>.ts</code>. Bun chạy TS trực tiếp nên không cần build package trước khi dùng.</li>
       <li><code>"workspace:*"</code> nghĩa là "lấy package này từ trong repo, bất kể phiên bản".</li>
-      <li>Trong <code>apps/gateway/src</code>, <code>import ... from "@xom/shared"</code> chạy được sau khi <code>bun install</code> ở gốc.</li>
+      <li>Trong <code>apps/world/src</code>, <code>import ... from "@xom/shared"</code> chạy được sau khi <code>bun install</code> ở gốc.</li>
       <li><code>latest</code> chỉ để ví dụ ngắn gọn; trong repo thật hãy ghim phiên bản cụ thể để lockfile và code khớp nhau.</li>
     </ol>
   </div>
-  <div class="code"><div class="fname">apps/gateway/tsconfig.json</div><pre><code class="language-json">{
+  <div class="code"><div class="fname">apps/world/tsconfig.json</div><pre><code class="language-json">{
   "compilerOptions": {
     "target": "ESNext",
     "module": "ESNext",
@@ -457,12 +457,12 @@ describe("ClientEvent", () =&gt; {
 <!-- ========== TAB 4 ========== -->
 <section class="tab" id="trong-xom" data-title="Trong Xóm">
   <h2 id="tx-vai-tro">Bun nằm ở đâu trong Xóm</h2>
-  <figure class="fig"><svg viewBox="0 0 800 340" role="img" aria-label="Kiến trúc: trình duyệt kết nối qua Cloudflare tới apps/gateway chạy Bun.serve, apps/api, apps/worker; mọi package dùng chung packages/shared; Node 22 chỉ dùng cho Wrangler">
+  <figure class="fig"><svg viewBox="0 0 800 340" role="img" aria-label="Kiến trúc: trình duyệt kết nối qua Cloudflare tới apps/world chạy Bun.serve, apps/api, apps/worker; mọi package dùng chung packages/shared; Node 22 chỉ dùng cho Wrangler">
     <defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
     <g font-size="13" text-anchor="middle">
       <rect x="20" y="20" width="140" height="60" rx="10" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="90" y="46" font-weight="700" fill="var(--ink)">Trình duyệt</text><text x="90" y="65" font-size="11.5" fill="var(--ink2)">apps/web</text>
       <rect x="210" y="20" width="140" height="60" rx="10" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="280" y="46" font-weight="700" fill="var(--ink)">Cloudflare</text><text x="280" y="65" font-size="11.5" fill="var(--ink2)">DNS + proxy</text>
-      <rect x="400" y="10" width="190" height="62" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="495" y="36" font-weight="700" fill="var(--ink)">apps/gateway</text><text x="495" y="55" font-size="11.5" fill="var(--ink2)">Bun.serve · WebSocket · topic ô</text>
+      <rect x="400" y="10" width="190" height="62" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="495" y="36" font-weight="700" fill="var(--ink)">apps/world</text><text x="495" y="55" font-size="11.5" fill="var(--ink2)">Bun.serve · WebSocket · topic ô</text>
       <rect x="400" y="86" width="190" height="52" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="495" y="108" font-weight="700" fill="var(--ink)">apps/api</text><text x="495" y="126" font-size="11.5" fill="var(--ink2)">NestJS chạy trên Bun</text>
       <rect x="400" y="152" width="190" height="52" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="495" y="174" font-weight="700" fill="var(--ink)">apps/worker</text><text x="495" y="192" font-size="11.5" fill="var(--ink2)">BullMQ · Redis Streams</text>
       <rect x="640" y="60" width="140" height="64" rx="10" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="710" y="86" font-weight="700" fill="var(--ink)">Railway</text><text x="710" y="105" font-size="11.5" fill="var(--ink2)">Postgres + Redis</text>
@@ -484,7 +484,7 @@ describe("ClientEvent", () =&gt; {
     <tbody>
       <tr><td><code>package.json</code> (gốc)</td><td>Khai báo <code>workspaces</code>, script dùng chung.</td></tr>
       <tr><td><code>bun.lock</code></td><td>Lockfile, luôn commit.</td></tr>
-      <tr><td><code>apps/gateway/src/index.ts</code></td><td><code>Bun.serve</code>: upgrade WebSocket, pub/sub theo ô 16×16 tile, server quyết định vị trí.</td></tr>
+      <tr><td><code>apps/world/src/index.ts</code></td><td><code>Bun.serve</code>: upgrade WebSocket, pub/sub theo ô 16×16 tile, server quyết định vị trí.</td></tr>
       <tr><td><code>apps/api</code>, <code>apps/worker</code>, <code>apps/collab</code></td><td>Service chạy bằng <code>bun run</code>.</td></tr>
       <tr><td><code>packages/shared</code></td><td>Schema zod cho event và API, dùng chung (xem doc TypeScript + zod).</td></tr>
       <tr><td><code>*.test.ts</code></td><td>Chạy bằng <code>bun test</code>.</td></tr>
@@ -495,19 +495,19 @@ describe("ClientEvent", () =&gt; {
   <div class="grid g2">
     <div class="card"><h3>Dùng Bun cho mọi thứ</h3><p>Cả nhóm dùng <code>bun install</code>, <code>bun run</code>, <code>bunx</code>. Không dùng npm, pnpm, yarn. Một công cụ nghĩa là một lockfile, một cách chạy, ít chuyện "máy tôi khác máy bạn".</p></div>
     <div class="card"><h3>Node 22 chỉ cho Wrangler</h3><p>Wrangler (công cụ của Cloudflare) và Astro dev với adapter Cloudflare cần Node vì Miniflare không chạy trên Bun. Node 22 LTS cài bằng bộ cài chính thức. Không cài nvm hay phiên bản Node khác.</p></div>
-    <div class="card"><h3>Pub/sub tích hợp sẵn</h3><p>Vùng quan tâm 16×16 tile map thẳng vào topic <code>cell:x:y</code>. Bun lo việc ghi nhớ ai đăng ký topic nào, nên gateway không phải tự duy trì bảng người nhận trong code.</p></div>
+    <div class="card"><h3>Pub/sub tích hợp sẵn</h3><p>Vùng quan tâm 16×16 tile map thẳng vào topic <code>cell:x:y</code>. Bun lo việc ghi nhớ ai đăng ký topic nào, nên world không phải tự duy trì bảng người nhận trong code.</p></div>
     <div class="card"><h3>Kiểm tra kiểu là việc riêng</h3><p>Bun không kiểm tra kiểu, nên CI phải có bước <code>bun run --filter '*' typecheck</code> (gọi <code>tsc --noEmit</code>). Nếu thiếu bước này, lỗi kiểu sẽ lọt vào nhánh chính mà không ai biết.</p></div>
   </div>
-  <div class="note sky"><b>Còn phải kiểm tra khi làm thật</b>Mục tiêu đo là 200 người đồng thời, p95 độ trễ vị trí dưới 150 ms. Tài liệu này không khẳng định Bun.serve đạt mức đó. Phải đo bằng k6 trên gateway thật, đừng suy ra từ bài viết trên mạng.</div>
+  <div class="note sky"><b>Còn phải kiểm tra khi làm thật</b>Mục tiêu đo là 200 người đồng thời, p95 độ trễ vị trí dưới 150 ms. Tài liệu này không khẳng định Bun.serve đạt mức đó. Phải đo bằng k6 trên world thật, đừng suy ra từ bài viết trên mạng.</div>
 
   <h2 id="tx-loi">Lỗi thường gặp</h2>
   <div class="note clay"><b>1. Tưởng Bun báo lỗi kiểu</b>Code sai kiểu vẫn chạy. Hãy chạy <code>bunx tsc --noEmit</code> (hoặc script <code>typecheck</code>) trước khi push, và để CI chạy nó.</div>
   <div class="note clay"><b>2. Lỡ dùng npm</b>Gõ <code>npm install</code> sẽ tạo <code>package-lock.json</code> và <code>node_modules</code> khác Bun. Xoá file đó, chạy lại <code>bun install</code>.</div>
   <div class="note clay"><b>3. Quên khai báo dependency</b>Package A import <code>zod</code> mà không ghi trong package.json của A. Có thể chạy được vì zod nằm ở package khác, rồi hỏng khi tách deploy. Mỗi package tự khai báo thứ nó dùng; dùng package trong repo thì ghi <code>"workspace:*"</code>.</div>
   <div class="note clay"><b>4. <code>server.upgrade</code> xong vẫn trả Response</b>Khi upgrade thành công, <code>fetch</code> phải trả <code>undefined</code>. Trả thêm một Response sẽ gây lỗi hoặc đóng kết nối.</div>
-  <div class="note clay"><b>5. Nhầm <code>ws.publish</code> và <code>server.publish</code></b>Hai hàm khác nhau ở chỗ người gửi có nhận lại tin của chính mình hay không. Gateway Xóm dùng <code>server.publish</code> để cả người di chuyển cũng nhận xác nhận vị trí do server quyết định.</div>
+  <div class="note clay"><b>5. Nhầm <code>ws.publish</code> và <code>server.publish</code></b>Hai hàm khác nhau ở chỗ người gửi có nhận lại tin của chính mình hay không. World Xóm dùng <code>server.publish</code> để cả người di chuyển cũng nhận xác nhận vị trí do server quyết định.</div>
   <div class="note clay"><b>6. Quên bỏ subscribe cũ</b>Chuyển ô mà không <code>unsubscribe</code> ô cũ thì client nhận tin của cả hai ô, băng thông tăng dần. Khi socket đóng, Bun tự gỡ đăng ký, nhưng cứ gỡ rõ ràng cho dễ đọc.</div>
-  <div class="note clay"><b>7. Chạy lệnh sai thư mục nên không thấy <code>.env</code></b>Bun đọc <code>.env</code> ở thư mục chạy lệnh. Chạy từ gốc hay từ <code>apps/gateway</code> có thể cho kết quả khác nhau. Thống nhất một cách chạy trong script.</div>
+  <div class="note clay"><b>7. Chạy lệnh sai thư mục nên không thấy <code>.env</code></b>Bun đọc <code>.env</code> ở thư mục chạy lệnh. Chạy từ gốc hay từ <code>apps/world</code> có thể cho kết quả khác nhau. Thống nhất một cách chạy trong script.</div>
 
   <h2 id="tx-quiz">Kiểm tra nhanh</h2>
   <div class="quiz"><div class="q">1. Bạn viết <code>const n: number = "abc"</code> rồi <code>bun run a.ts</code>. Điều gì xảy ra?</div>
@@ -515,12 +515,12 @@ describe("ClientEvent", () =&gt; {
     <button data-ok>Chạy bình thường vì Bun chỉ gỡ kiểu, không kiểm tra</button>
     <button>Bun tự sửa thành số</button>
     <div class="why">Bun gỡ phần chú thích kiểu rồi chạy. Việc kiểm tra thuộc về <code>tsc --noEmit</code>, vì vậy CI cần bước typecheck riêng.</div></div>
-  <div class="quiz"><div class="q">2. Package <code>apps/gateway</code> muốn dùng <code>packages/shared</code>. Dòng nào đúng trong package.json của gateway?</div>
+  <div class="quiz"><div class="q">2. Package <code>apps/world</code> muốn dùng <code>packages/shared</code>. Dòng nào đúng trong package.json của world?</div>
     <button data-ok><code>"@xom/shared": "workspace:*"</code></button>
     <button><code>"@xom/shared": "npm:latest"</code></button>
     <button><code>"shared": "../packages"</code></button>
     <div class="why"><code>workspace:*</code> nói Bun lấy package từ trong repo. Tên phải khớp trường <code>"name"</code> trong package.json của package kia.</div></div>
-  <div class="quiz"><div class="q">3. Người chơi A đi sang ô mới. Gateway nên làm gì để A nhận đúng tin của khu vực mới?</div>
+  <div class="quiz"><div class="q">3. Người chơi A đi sang ô mới. World nên làm gì để A nhận đúng tin của khu vực mới?</div>
     <button>Gửi mọi tin của toàn map cho A, A tự lọc</button>
     <button data-ok><code>ws.unsubscribe</code> topic ô cũ và <code>ws.subscribe</code> topic ô mới</button>
     <button>Tạo một server Bun.serve riêng cho mỗi ô</button>
@@ -528,7 +528,7 @@ describe("ClientEvent", () =&gt; {
   <div class="quiz"><div class="q">4. Vì sao repo vẫn cần Node 22 dù dùng Bun cho mọi thứ?</div>
     <button>Bun không chạy được TypeScript</button>
     <button data-ok>Wrangler/Miniflare của Cloudflare cần Node để chạy local</button>
-    <button>Node nhanh hơn cho gateway</button>
+    <button>Node nhanh hơn cho world</button>
     <div class="why">Node 22 chỉ làm runtime cho công cụ cần nó (Wrangler). Code ứng dụng của Xóm chạy trên Bun.</div></div>
 </section>
 
@@ -539,7 +539,7 @@ describe("ClientEvent", () =&gt; {
     <div class="step"><div><b>Cài Bun và chạy file đầu tiên</b>Làm theo tab Code mẫu: <code>hello.ts</code>, rồi <code>Bun.serve</code> với đường <code>/health</code>.</div></div>
     <div class="step"><div><b>Dựng monorepo nhỏ</b>Tạo gốc có <code>workspaces</code>, hai package, cho một package import package kia bằng <code>workspace:*</code>.</div></div>
     <div class="step"><div><b>Thêm kiểm tra kiểu</b>Cài <code>typescript</code> và <code>@types/bun</code>, viết tsconfig, chạy <code>bunx tsc --noEmit</code>.</div></div>
-    <div class="step"><div><b>WebSocket và pub/sub</b>Chạy gateway thu nhỏ, mở hai client, quan sát ai nhận tin.</div></div>
+    <div class="step"><div><b>WebSocket và pub/sub</b>Chạy world thu nhỏ, mở hai client, quan sát ai nhận tin.</div></div>
     <div class="step"><div><b>Test</b>Viết vài test với <code>bun:test</code> cho hàm thuần như <code>cellTopic</code>.</div></div>
   </div>
 
@@ -564,7 +564,7 @@ describe("ClientEvent", () =&gt; {
   <h2 id="ht-da-dung">Nguồn đã dùng để viết doc này</h2>
   <ul class="clean">
     <li>Tài liệu Bun qua context7 (<code>/websites/bun</code>) cho <code>Bun.serve</code>, <code>server.upgrade</code>, <code>server.publish</code>, <code>ws.subscribe</code>, <code>ws.data</code>; xác nhận <code>ws.publish</code> loại trừ chính socket gửi.</li>
-    <li>Chạy thử thật trong thư mục scratch với Bun 1.3.11: monorepo hai package, gateway thu nhỏ với hai client WebSocket, <code>bun test</code>, <code>bun run --filter</code>, <code>bunx tsc --noEmit</code>, đọc <code>.env</code>.</li>
+    <li>Chạy thử thật trong thư mục scratch với Bun 1.3.11: monorepo hai package, world thu nhỏ với hai client WebSocket, <code>bun test</code>, <code>bun run --filter</code>, <code>bunx tsc --noEmit</code>, đọc <code>.env</code>.</li>
     <li>Kiểm tra gói npm mới nhất ngày 17/10/2026: zod 4.6.7.</li>
     <li>Chưa kiểm chứng: hành vi chính xác của các bản Bun mới hơn 1.3.11 (context7 liệt kê nhánh 1.4), và việc Node 22 gỡ kiểu mặc định.</li>
   </ul>
@@ -709,16 +709,16 @@ describe("ClientEvent", () =&gt; {
   (() => {
     const svg = $('#ws-svg'), log = mkLog($('#ws-log'));
     const nodes = [
-      { id: 'apps/web', x: 20, y: 40 }, { id: 'apps/api', x: 168, y: 40 }, { id: 'apps/gateway', x: 316, y: 40 },
+      { id: 'apps/web', x: 20, y: 40 }, { id: 'apps/api', x: 168, y: 40 }, { id: 'apps/world', x: 316, y: 40 },
       { id: 'apps/collab', x: 464, y: 40 }, { id: 'apps/worker', x: 612, y: 40 },
-      { id: 'packages/ui', x: 20, y: 250 }, { id: 'packages/game', x: 220, y: 250 }, { id: 'packages/media', x: 420, y: 250 }, { id: 'packages/shared', x: 600, y: 250 }
+      { id: 'packages/ui', x: 20, y: 250 }, { id: 'packages/world-view', x: 220, y: 250 }, { id: 'packages/media', x: 420, y: 250 }, { id: 'packages/shared', x: 600, y: 250 }
     ];
     const W = 128, H = 44;
     // [từ, đến]: "từ" phụ thuộc vào "đến"
     const edges = [
-      ['apps/web', 'packages/ui'], ['apps/web', 'packages/game'], ['apps/web', 'packages/media'], ['apps/web', 'packages/shared'],
-      ['apps/api', 'packages/shared'], ['apps/gateway', 'packages/shared'], ['apps/collab', 'packages/shared'], ['apps/worker', 'packages/shared'],
-      ['packages/game', 'packages/shared']
+      ['apps/web', 'packages/ui'], ['apps/web', 'packages/world-view'], ['apps/web', 'packages/media'], ['apps/web', 'packages/shared'],
+      ['apps/api', 'packages/shared'], ['apps/world', 'packages/shared'], ['apps/collab', 'packages/shared'], ['apps/worker', 'packages/shared'],
+      ['packages/world-view', 'packages/shared']
     ];
     const by = Object.fromEntries(nodes.map(n => [n.id, n]));
     const NS = 'http://www.w3.org/2000/svg';

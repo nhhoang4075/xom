@@ -1,6 +1,6 @@
 /**
  * Vào zone, khoá phòng, xin vào. Nguồn: spec/02-domain.md §4.3.
- * Trạng thái khoá/xin vào sống ở Redis (gateway ghi); hàm ở đây chỉ quyết định.
+ * Trạng thái khoá/xin vào sống ở Redis (world ghi); hàm ở đây chỉ quyết định.
  */
 import type { KNOCK_OUTCOMES, ROLES, ZONE_PRIVACIES } from "../../../protocol/src/enums.ts";
 import { SECOND_MS } from "./limits.ts";
@@ -64,7 +64,7 @@ export type EntryDecision =
   | { allow: false; reason: "private" | "locked" | "meetup_invited_only"; canKnock: boolean };
 
 /**
- * Gateway gọi khi avatar chạm ranh giới zone.
+ * World gọi khi avatar chạm ranh giới zone.
  * Thứ tự: zone private → sự kiện riêng đang giữ chỗ → khoá phòng.
  */
 export function decideZoneEntry(input: {

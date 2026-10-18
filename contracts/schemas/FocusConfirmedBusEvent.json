@@ -67,5 +67,5 @@
     "spaceId",
     "data"
   ],
-  "description": "User trả lời hỏi thăm qua REST (từ thông báo đẩy); gateway áp vào phiên."
+  "description": "User trả lời hỏi thăm qua REST (từ thông báo đẩy); world áp vào phiên."
 }

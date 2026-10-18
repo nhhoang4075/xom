@@ -72,7 +72,7 @@ export const ZoneBlocked = defineMessage(
   {
     direction: "s2c",
     summary:
-      "Gateway chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).",
+      "World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).",
     rate: { max: 1, perMs: 2000 },
     audience: "người bị chặn",
   },

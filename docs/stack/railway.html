@@ -73,18 +73,18 @@
     <div>
       <div class="eyebrow">Học stack · Railway</div>
       <h1>Đẩy code lên là có server chạy, không phải tự quản máy chủ</h1>
-      <p class="lead">Railway là một <b>PaaS</b> (Platform as a Service, nền tảng chạy ứng dụng hộ bạn): bạn nối repo GitHub, nó tự build, chạy, cấp tên miền, nối mạng nội bộ giữa các service và cho thuê luôn PostgreSQL, Redis. Xóm dùng Railway cho mọi thứ cần chạy liên tục: api, gateway WebSocket, collab, worker và hai database.</p>
+      <p class="lead">Railway là một <b>PaaS</b> (Platform as a Service, nền tảng chạy ứng dụng hộ bạn): bạn nối repo GitHub, nó tự build, chạy, cấp tên miền, nối mạng nội bộ giữa các service và cho thuê luôn PostgreSQL, Redis. Xóm dùng Railway cho mọi thứ cần chạy liên tục: api, world WebSocket, collab, worker và hai database.</p>
       <div class="chips"><span class="pill p-plum">Dùng ở: toàn bộ backend</span><span class="pill">Region: Singapore</span><span class="pill">Mức: cơ bản</span></div>
     </div>
     <figure class="fig" style="margin:0">
-      <svg viewBox="0 0 520 330" role="img" aria-label="Minh hoạ project Railway: ba service api, gateway, collab và worker nối với Postgres và Redis bằng đường private network">
+      <svg viewBox="0 0 520 330" role="img" aria-label="Minh hoạ project Railway: ba service api, world, collab và worker nối với Postgres và Redis bằng đường private network">
         <rect x="6" y="6" width="508" height="318" rx="14" fill="var(--bg2)" stroke="var(--line2)" stroke-dasharray="6 5"/>
         <g stroke="var(--line2)" stroke-width="2" stroke-dasharray="5 4" fill="none">
           <path d="M100 82 L150 262"/><path d="M100 82 L370 262"/><path d="M260 82 L370 262"/><path d="M420 82 L150 262"/><path d="M260 170 L150 262"/><path d="M260 170 L370 262"/>
         </g>
         <g font-family="Be Vietnam Pro, sans-serif" font-size="13" font-weight="700">
           <rect x="30" y="46" width="140" height="56" rx="10" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="100" y="70" text-anchor="middle" fill="var(--ink)">api</text><text x="100" y="89" text-anchor="middle" fill="var(--ink3)" font-size="11" font-weight="500">api.xom.app</text>
-          <rect x="190" y="46" width="140" height="56" rx="10" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="260" y="70" text-anchor="middle" fill="var(--ink)">gateway</text><text x="260" y="89" text-anchor="middle" fill="var(--ink3)" font-size="11" font-weight="500">rt.xom.app</text>
+          <rect x="190" y="46" width="140" height="56" rx="10" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="260" y="70" text-anchor="middle" fill="var(--ink)">world</text><text x="260" y="89" text-anchor="middle" fill="var(--ink3)" font-size="11" font-weight="500">rt.xom.app</text>
           <rect x="350" y="46" width="140" height="56" rx="10" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="420" y="70" text-anchor="middle" fill="var(--ink)">collab</text><text x="420" y="89" text-anchor="middle" fill="var(--ink3)" font-size="11" font-weight="500">Hocuspocus</text>
           <rect x="190" y="142" width="140" height="56" rx="10" fill="var(--card)" stroke="var(--sun)" stroke-width="2"/><text x="260" y="166" text-anchor="middle" fill="var(--ink)">worker</text><text x="260" y="185" text-anchor="middle" fill="var(--ink3)" font-size="11" font-weight="500">không có domain</text>
           <rect x="60" y="238" width="180" height="58" rx="10" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/><text x="150" y="263" text-anchor="middle" fill="var(--ink)">Postgres</text><text x="150" y="282" text-anchor="middle" fill="var(--ink3)" font-size="11" font-weight="500">postgres.railway.internal</text>
@@ -130,7 +130,7 @@
 
   <h2 id="tq-khai-niem">Khái niệm chính</h2>
   <div class="grid g3">
-    <div class="card"><h3>Project</h3><p>Hộp chứa mọi thứ của một sản phẩm. Xóm có một project gồm api, gateway, collab, worker, Postgres, Redis.</p></div>
+    <div class="card"><h3>Project</h3><p>Hộp chứa mọi thứ của một sản phẩm. Xóm có một project gồm api, world, collab, worker, Postgres, Redis.</p></div>
     <div class="card"><h3>Service</h3><p>Một thứ chạy được trong project: app từ GitHub, từ Docker image, hoặc database. Mỗi service có biến, domain, cấu hình riêng.</p></div>
     <div class="card"><h3>Environment</h3><p>Bản sao của cả project để tách môi trường: <code>production</code>, <code>staging</code>. Mỗi environment cô lập: đổi biến ở đây không đụng chỗ kia. Có thể bật <b>PR environments</b>: mỗi pull request một môi trường tạm, đóng PR thì xoá.</p></div>
     <div class="card"><h3>Deployment</h3><p>Một lần chạy cụ thể của service (build + khởi động). Bản mới chỉ nhận traffic khi healthcheck qua. Có thể <b>rollback</b> về deployment cũ.</p></div>
@@ -184,7 +184,7 @@
   </div>
 
   <h2 id="hd-private">Private networking: gọi nhau không qua internet</h2>
-  <p class="sub">Trong cùng một environment, mỗi service có tên DNS dạng <code>&lt;tên-service&gt;.railway.internal</code>. Từ api, bạn gọi gateway bằng <code>http://gateway.railway.internal:PORT</code>. Docs nói dùng <code>http://</code> là đủ vì lưu lượng đã được mã hoá ở tầng dưới (WireGuard).</p>
+  <p class="sub">Trong cùng một environment, mỗi service có tên DNS dạng <code>&lt;tên-service&gt;.railway.internal</code>. Từ api, bạn gọi world bằng <code>http://world.railway.internal:PORT</code>. Docs nói dùng <code>http://</code> là đủ vì lưu lượng đã được mã hoá ở tầng dưới (WireGuard).</p>
   <figure class="fig">
     <svg viewBox="0 0 760 270" role="img" aria-label="Người dùng đi qua domain công khai tới api, còn api nói chuyện với Postgres và Redis qua mạng nội bộ railway.internal, không có đường công khai tới database">
       <defs><marker id="rw-arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink3)"/></marker></defs>
@@ -238,7 +238,7 @@
     <div class="card"><h3>Isolated monorepo</h3><p>Các phần không dùng chung code (vd frontend JS + backend Python). Mỗi service đặt <b>Root Directory</b> riêng (vd <code>/backend</code>); Railway chỉ lấy file trong thư mục đó khi build.</p></div>
     <div class="card"><h3>Shared monorepo</h3><p>Các phần dùng chung code (Bun/npm/pnpm workspaces). Build chạy từ <b>gốc repo</b> để thấy được <code>packages/shared</code>; mỗi service chỉ khác nhau ở <b>start command</b> (và build command nếu cần). Xóm thuộc kiểu này.</p></div>
   </div>
-  <p><b>Watch paths</b> là các mẫu kiểu <code>.gitignore</code> quyết định thay đổi file nào mới kích hoạt deploy service. Ví dụ service api chỉ build lại khi sửa <code>/apps/api/**</code> hoặc <code>/packages/shared/**</code>, nên sửa gateway không làm api build lại. Lưu ý: nếu có watch paths thì commit rỗng không kích hoạt deploy; dùng <i>Deploy Latest Commit</i> trong Command Palette (<kbd>Cmd</kbd>+<kbd>K</kbd>).</p>
+  <p><b>Watch paths</b> là các mẫu kiểu <code>.gitignore</code> quyết định thay đổi file nào mới kích hoạt deploy service. Ví dụ service api chỉ build lại khi sửa <code>/apps/api/**</code> hoặc <code>/packages/shared/**</code>, nên sửa world không làm api build lại. Lưu ý: nếu có watch paths thì commit rỗng không kích hoạt deploy; dùng <i>Deploy Latest Commit</i> trong Command Palette (<kbd>Cmd</kbd>+<kbd>K</kbd>).</p>
 
   <h2 id="hd-van-hanh">Vận hành: log, metrics, rollback, restart</h2>
   <div class="grid g2">
@@ -316,8 +316,8 @@ console.log(`api listening on ${await app.getUrl()}`);</code></pre></div>
   <div class="code"><div class="fname">Variables của service api (RAW Editor)</div><pre><code class="language-bash">DATABASE_URL=${{Postgres.DATABASE_URL}}
 REDIS_URL=${{Redis.REDIS_URL}}
 APP_ENV=${{shared.APP_ENV}}
-GATEWAY_INTERNAL_URL=http://${{gateway.RAILWAY_PRIVATE_DOMAIN}}:${{gateway.PORT}}</code></pre></div>
-  <p>Hai dòng đầu dùng biến mà template Postgres và Redis cung cấp sẵn (<code>DATABASE_URL</code>, <code>REDIS_URL</code>). Dòng cuối chỉ chạy đúng nếu service gateway thật sự có biến <code>PORT</code> được đặt tường minh; nếu không, hãy tự đặt một biến <code>PORT=8080</code> cho gateway. Code đọc biến như bình thường:</p>
+WORLD_INTERNAL_URL=http://${{world.RAILWAY_PRIVATE_DOMAIN}}:${{world.PORT}}</code></pre></div>
+  <p>Hai dòng đầu dùng biến mà template Postgres và Redis cung cấp sẵn (<code>DATABASE_URL</code>, <code>REDIS_URL</code>). Dòng cuối chỉ chạy đúng nếu service world thật sự có biến <code>PORT</code> được đặt tường minh; nếu không, hãy tự đặt một biến <code>PORT=8080</code> cho world. Code đọc biến như bình thường:</p>
   <div class="explain">
     <div class="code"><div class="fname">apps/api/src/db.ts</div><pre><code class="language-typescript">import { sql } from "bun";
 
@@ -382,7 +382,7 @@ CMD ["bun", "apps/api/src/index.ts"]</code></pre></div>
 railway environment edit --service-config backend source.rootDirectory /backend
 
 # Shared monorepo: mỗi service một start command riêng
-railway environment edit --service-config gateway deploy.startCommand "bun apps/gateway/src/index.ts"</code></pre></div>
+railway environment edit --service-config world deploy.startCommand "bun apps/world/src/index.ts"</code></pre></div>
   <p>Hai lệnh trên lấy từ trang Monorepo của docs (bản gốc dùng pnpm). Tên cờ có thể thay đổi, chạy <code>railway environment edit --help</code> để chắc chắn.</p>
 </section>
 
@@ -408,14 +408,14 @@ railway environment edit --service-config gateway deploy.startCommand "bun apps/
 <section class="tab" id="trong-xom" data-title="Trong Xóm">
   <h2 id="tx-vai-tro">Railway nằm đâu trong kiến trúc</h2>
   <figure class="fig">
-    <svg viewBox="0 0 800 300" role="img" aria-label="Kiến trúc hạ tầng Xóm: người dùng, Cloudflare, Railway chứa api gateway collab worker Postgres Redis, LiveKit Cloud riêng cho video">
+    <svg viewBox="0 0 800 300" role="img" aria-label="Kiến trúc hạ tầng Xóm: người dùng, Cloudflare, Railway chứa api world collab worker Postgres Redis, LiveKit Cloud riêng cho video">
       <defs><marker id="rw-arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink3)"/></marker></defs>
       <g font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="700" text-anchor="middle">
         <rect x="8" y="110" width="100" height="56" rx="10" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="58" y="143" fill="var(--ink)">Người dùng</text>
         <rect x="140" y="110" width="110" height="56" rx="10" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="195" y="133" fill="var(--ink)">Cloudflare</text><text x="195" y="150" fill="var(--ink3)" font-size="10" font-weight="500">DNS + proxy</text>
         <rect x="280" y="8" width="510" height="284" rx="14" fill="var(--bg2)" stroke="var(--plum)" stroke-width="2" stroke-dasharray="6 5"/><text x="535" y="28" fill="var(--plum)" font-size="11">Railway · project xom · Singapore</text>
         <rect x="300" y="46" width="110" height="46" rx="8" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="355" y="66" fill="var(--ink)">api</text><text x="355" y="82" fill="var(--ink3)" font-size="10" font-weight="500">api.</text>
-        <rect x="430" y="46" width="110" height="46" rx="8" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="485" y="66" fill="var(--ink)">gateway</text><text x="485" y="82" fill="var(--ink3)" font-size="10" font-weight="500">rt.</text>
+        <rect x="430" y="46" width="110" height="46" rx="8" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="485" y="66" fill="var(--ink)">world</text><text x="485" y="82" fill="var(--ink3)" font-size="10" font-weight="500">rt.</text>
         <rect x="560" y="46" width="110" height="46" rx="8" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="615" y="66" fill="var(--ink)">collab</text><text x="615" y="82" fill="var(--ink3)" font-size="10" font-weight="500">Hocuspocus</text>
         <rect x="690" y="46" width="90" height="46" rx="8" fill="var(--card)" stroke="var(--sun)" stroke-width="2"/><text x="735" y="66" fill="var(--ink)">worker</text><text x="735" y="82" fill="var(--ink3)" font-size="10" font-weight="500">BullMQ</text>
         <rect x="320" y="200" width="150" height="54" rx="8" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/><text x="395" y="224" fill="var(--ink)">PostgreSQL</text><text x="395" y="241" fill="var(--ink3)" font-size="10" font-weight="500">+ volume</text>
@@ -434,7 +434,7 @@ railway environment edit --service-config gateway deploy.startCommand "bun apps/
   <div class="tblw"><table class="tbl">
     <tr><th>Service</th><th>Start command (đề xuất)</th><th>Domain</th><th>Healthcheck</th><th>Ghi chú</th></tr>
     <tr><td><code>api</code></td><td><code>bun apps/api/src/index.ts</code></td><td><code>api.xom.app</code></td><td><code>/health</code></td><td>Có pre-deploy chạy migration</td></tr>
-    <tr><td><code>gateway</code></td><td><code>bun apps/gateway/src/index.ts</code></td><td><code>rt.xom.app</code></td><td><code>/health</code></td><td>WebSocket, giữ trạng thái trong RAM nên chưa nhân bản nhiều replica</td></tr>
+    <tr><td><code>world</code></td><td><code>bun apps/world/src/index.ts</code></td><td><code>rt.xom.app</code></td><td><code>/health</code></td><td>WebSocket, giữ trạng thái trong RAM nên chưa nhân bản nhiều replica</td></tr>
     <tr><td><code>collab</code></td><td><code>bun apps/collab/src/index.ts</code></td><td>riêng hoặc đi cùng cụm realtime (cần chốt)</td><td><code>/health</code> tự thêm</td><td>Hocuspocus</td></tr>
     <tr><td><code>worker</code></td><td><code>bun apps/worker/src/index.ts</code></td><td>không có</td><td>không có HTTP</td><td>BullMQ + consumer Redis Streams</td></tr>
     <tr><td><code>Postgres</code>, <code>Redis</code></td><td>template của Railway</td><td>không (private)</td><td>-</td><td>Chỉ nối qua <code>*.railway.internal</code></td></tr>
@@ -677,13 +677,13 @@ railway environment edit --service-config gateway deploy.startCommand "bun apps/
   /* ============ 3. canvas project ============ */
   (() => {
     const ENV = {
-      production: { branch: 'main', appEnv: 'production', dom: { api: 'api.xom.app', gateway: 'rt.xom.app', collab: 'collab.xom.app' } },
-      staging: { branch: 'develop', appEnv: 'staging', dom: { api: 'api-staging.xom.app', gateway: 'rt-staging.xom.app', collab: 'collab-staging.xom.app' } }
+      production: { branch: 'main', appEnv: 'production', dom: { api: 'api.xom.app', world: 'rt.xom.app', collab: 'collab.xom.app' } },
+      staging: { branch: 'develop', appEnv: 'staging', dom: { api: 'api-staging.xom.app', world: 'rt-staging.xom.app', collab: 'collab-staging.xom.app' } }
     };
     const REPO = 'Monorepo Bun (shared): gốc repo "/"';
     const NODES = {
-      api: { kind: 'svc', label: 'api', sub: 'NestJS · Bun', x: 17, y: 16, build: 'Dockerfile: apps/api/Dockerfile', start: 'bun apps/api/src/main.ts', watch: '/apps/api/**, /packages/shared/**, /db/migrations/**, /bun.lock', health: '/health', pre: 'bun run db:migrate', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}'], ['APP_ENV', '${{shared.APP_ENV}}'], ['TURNSTILE_SECRET_KEY', 'sealed'], ['LIVEKIT_API_SECRET', 'sealed']], vol: null, edges: ['postgres', 'redis', 'gateway'] },
-      gateway: { kind: 'svc', label: 'gateway', sub: 'Bun.serve · WS', x: 50, y: 16, build: 'Dockerfile: apps/gateway/Dockerfile', start: 'bun apps/gateway/src/index.ts', watch: '/apps/gateway/**, /packages/shared/**, /bun.lock', health: '/health', vars: [['REDIS_URL', '${{Redis.REDIS_URL}}'], ['API_INTERNAL_URL', 'http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}'], ['APP_ENV', '${{shared.APP_ENV}}']], vol: null, edges: ['redis', 'api'] },
+      api: { kind: 'svc', label: 'api', sub: 'NestJS · Bun', x: 17, y: 16, build: 'Dockerfile: apps/api/Dockerfile', start: 'bun apps/api/src/main.ts', watch: '/apps/api/**, /packages/shared/**, /db/migrations/**, /bun.lock', health: '/health', pre: 'bun run db:migrate', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}'], ['APP_ENV', '${{shared.APP_ENV}}'], ['TURNSTILE_SECRET_KEY', 'sealed'], ['LIVEKIT_API_SECRET', 'sealed']], vol: null, edges: ['postgres', 'redis', 'world'] },
+      world: { kind: 'svc', label: 'world', sub: 'Bun.serve · WS', x: 50, y: 16, build: 'Dockerfile: apps/world/Dockerfile', start: 'bun apps/world/src/index.ts', watch: '/apps/world/**, /packages/shared/**, /bun.lock', health: '/health', vars: [['REDIS_URL', '${{Redis.REDIS_URL}}'], ['API_INTERNAL_URL', 'http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}'], ['APP_ENV', '${{shared.APP_ENV}}']], vol: null, edges: ['redis', 'api'] },
       collab: { kind: 'svc', label: 'collab', sub: 'Hocuspocus', x: 83, y: 16, build: 'Dockerfile: apps/collab/Dockerfile', start: 'bun apps/collab/src/index.ts', watch: '/apps/collab/**, /packages/shared/**, /bun.lock', health: '/health (tự thêm vào server)', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}']], vol: null, edges: ['postgres'] },
       worker: { kind: 'svc', label: 'worker', sub: 'BullMQ · Streams', x: 50, y: 50, build: 'Dockerfile: apps/worker/Dockerfile', start: 'bun apps/worker/src/index.ts', watch: '/apps/worker/**, /packages/shared/**, /bun.lock', health: 'không có (không phục vụ HTTP)', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}']], vol: null, edges: ['postgres', 'redis'] },
       kuma: { kind: 'tool', label: 'uptime kuma', sub: 'giám sát', x: 83, y: 50, build: 'Docker image từ template', start: '(theo image)', watch: 'không áp dụng', health: '-', vars: [['UPTIME_KUMA_PORT', '3001']], vol: '/app/data', edges: [] },

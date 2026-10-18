@@ -152,7 +152,7 @@
   <ul class="clean">
     <li>Cloudflare quyết định cache theo <b>đuôi file</b>, không theo MIME type. Mặc định <b>không</b> cache HTML và JSON; không cache response có <code>Set-Cookie</code>, <code>Cache-Control: private/no-store</code>, hoặc request không phải GET. Vì vậy API của Xóm (JSON) không bị cache nhầm.</li>
     <li>Header phản hồi <code>cf-cache-status</code> cho biết kết quả: <code>HIT</code> (lấy từ cache), <code>MISS</code> (chưa có, lấy từ origin), <code>DYNAMIC</code> (loại không cache), <code>BYPASS</code>, <code>EXPIRED</code>.</li>
-    <li>WebSocket đi qua proxy được. Cloudflare đóng kết nối khi không có dữ liệu hai chiều trong một khoảng thời gian (docs không nêu con số) nên cần <b>ping/pong hoặc heartbeat</b>. Gateway của Xóm đã gửi tick liên tục; client cũng gửi <code>heartbeat</code>. Cloudflare có thể restart server khi phát hành bản mới, làm đứt kết nối, nên client phải có cơ chế tự kết nối lại.</li>
+    <li>WebSocket đi qua proxy được. Cloudflare đóng kết nối khi không có dữ liệu hai chiều trong một khoảng thời gian (docs không nêu con số) nên cần <b>ping/pong hoặc heartbeat</b>. World của Xóm đã gửi tick liên tục; client cũng gửi <code>heartbeat</code>. Cloudflare có thể restart server khi phát hành bản mới, làm đứt kết nối, nên client phải có cơ chế tự kết nối lại.</li>
     <li>Tuỳ cài đặt zone, bật công tắc <b>WebSockets</b> trong trang Network. Hãy kiểm tra ở zone của bạn.</li>
   </ul>
 
@@ -184,11 +184,11 @@
   <ul class="clean">
     <li>Worker chạy trong <b>isolate</b> (môi trường nhẹ của V8), khởi động rất nhanh. Dùng API web chuẩn (<code>Request</code>, <code>Response</code>, <code>fetch</code>, <code>URL</code>), không phải môi trường Node đầy đủ; bật cờ <code>nodejs_compat</code> để dùng nhiều API Node.</li>
     <li><b>Giới hạn CPU time</b>: Worker không phải nơi chạy việc nặng. Docs hiện ghi CPU time mỗi request là 10 ms ở gói Free và mặc định 30 giây ở gói trả phí (nâng được); bộ nhớ 128 MB mỗi isolate. Thời gian chờ I/O (gọi mạng) không tính là CPU time. Số liệu thay đổi, xem <a href="https://developers.cloudflare.com/workers/platform/limits/" target="_blank" rel="noopener">Workers limits</a>.</li>
-    <li>Vì thế vòng lặp game, tick 15 lần/giây, giữ trạng thái người chơi... ở Gateway trên Railway chứ không ở Workers.</li>
+    <li>Vì thế vòng lặp game, tick 15 lần/giây, giữ trạng thái người chơi... ở World trên Railway chứ không ở Workers.</li>
   </ul>
 
   <h2 id="hd-do">Durable Objects và WebSocket hibernation (hướng mở rộng)</h2>
-  <p><b>Durable Object</b> (DO) là một đối tượng có định danh. Mọi request cùng tên đều tới cùng một instance, có thể giữ trạng thái và nhiều kết nối WebSocket. Mô hình "mỗi space/phòng một DO" tự nhiên phân mảnh tải. Với <b>WebSocket Hibernation</b>, DO có thể ngủ khi không có tin nhắn mà vẫn giữ kết nối, và docs ghi thời gian tính phí (GB-s) không tăng trong lúc ngủ. Xóm chưa dùng DO: gateway chạy trên Railway. Nếu sau này cần mở rộng ngang, đây là ứng viên để thay một phần gateway.</p>
+  <p><b>Durable Object</b> (DO) là một đối tượng có định danh. Mọi request cùng tên đều tới cùng một instance, có thể giữ trạng thái và nhiều kết nối WebSocket. Mô hình "mỗi space/phòng một DO" tự nhiên phân mảnh tải. Với <b>WebSocket Hibernation</b>, DO có thể ngủ khi không có tin nhắn mà vẫn giữ kết nối, và docs ghi thời gian tính phí (GB-s) không tăng trong lúc ngủ. Xóm chưa dùng DO: world chạy trên Railway. Nếu sau này cần mở rộng ngang, đây là ứng viên để thay một phần world.</p>
 </section>
 
 <!-- ========== TAB 3 ========== -->
@@ -200,7 +200,7 @@
     <tr><td><code>xom.app</code>, <code>www</code></td><td>Workers Custom Domain</td><td>Worker <code>xom-web</code></td><td>có</td><td>Gắn domain cho Worker trong tab Settings của Worker</td></tr>
     <tr><td><code>api</code></td><td>CNAME</td><td>giá trị Railway cấp (dạng <code>xxxx.up.railway.app</code>)</td><td>có</td><td>SSL mode = Full</td></tr>
     <tr><td><code>_railway-verify.api</code> (tên do Railway cung cấp)</td><td>TXT</td><td>chuỗi Railway cung cấp</td><td>không (TXT luôn DNS only)</td><td>Thiếu TXT thì domain không xác minh, trả 404</td></tr>
-    <tr><td><code>rt</code></td><td>CNAME</td><td>Railway (service gateway)</td><td>có</td><td>WebSocket</td></tr>
+    <tr><td><code>rt</code></td><td>CNAME</td><td>Railway (service world)</td><td>có</td><td>WebSocket</td></tr>
     <tr><td><code>cdn</code></td><td>R2 custom domain</td><td>bucket <code>xom-media</code></td><td>có</td><td>Có cache. Domain phải nằm trong cùng tài khoản Cloudflare với bucket</td></tr>
   </table></div>
   <p class="cap">Tên bản ghi TXT thực tế do Railway hiển thị khi bạn thêm custom domain, đừng tự đoán. Chi tiết gắn domain ở phía Railway xem <a href="railway.html">doc Railway</a>.</p>
@@ -568,7 +568,7 @@ export class Room extends DurableObject {
         <rect x="360" y="70" width="170" height="52" rx="10" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="445" y="93" fill="var(--ink)">Workers: xom-web</text><text x="445" y="110" fill="var(--ink3)" font-size="10" font-weight="500">Next.js qua OpenNext</text>
         <rect x="360" y="132" width="170" height="86" rx="10" fill="var(--bg2)" stroke="var(--plum)" stroke-width="2" stroke-dasharray="6 5"/><text x="445" y="152" fill="var(--plum)">Railway (Singapore)</text>
         <rect x="372" y="162" width="68" height="44" rx="7" fill="var(--card)" stroke="var(--plum)"/><text x="406" y="189" fill="var(--ink)" font-size="11">api</text>
-        <rect x="450" y="162" width="68" height="44" rx="7" fill="var(--card)" stroke="var(--plum)"/><text x="484" y="189" fill="var(--ink)" font-size="11">gateway</text>
+        <rect x="450" y="162" width="68" height="44" rx="7" fill="var(--card)" stroke="var(--plum)"/><text x="484" y="189" fill="var(--ink)" font-size="11">world</text>
         <rect x="360" y="232" width="170" height="52" rx="10" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/><text x="445" y="255" fill="var(--ink)">R2: xom-media</text><text x="445" y="272" fill="var(--ink3)" font-size="10" font-weight="500">ảnh · map · bản ghi</text>
         <rect x="600" y="70" width="190" height="52" rx="10" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="695" y="93" fill="var(--ink)">Turnstile</text><text x="695" y="110" fill="var(--ink3)" font-size="10" font-weight="500">widget ở form đăng ký</text>
         <rect x="600" y="232" width="190" height="52" rx="10" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/><text x="695" y="255" fill="var(--ink)">LiveKit Cloud</text><text x="695" y="272" fill="var(--ink3)" font-size="10" font-weight="500">video · Egress → R2</text>
@@ -583,7 +583,7 @@ export class Room extends DurableObject {
     <tr><th>Tên</th><th>Đích</th><th>Vai trò</th></tr>
     <tr><td><code>xom.app</code></td><td>Workers (web Next.js)</td><td>Trang, tài nguyên tĩnh, SSR</td></tr>
     <tr><td><code>api.xom.app</code></td><td>Railway service api, qua proxy</td><td>REST API; có rate limit đăng ký, kiểm Turnstile ở server</td></tr>
-    <tr><td><code>rt.xom.app</code></td><td>Railway service gateway, qua proxy</td><td>WebSocket vị trí</td></tr>
+    <tr><td><code>rt.xom.app</code></td><td>Railway service world, qua proxy</td><td>WebSocket vị trí</td></tr>
     <tr><td><code>cdn.xom.app</code> (đề xuất)</td><td>R2 bucket qua custom domain</td><td>Ảnh avatar, tile map; có cache</td></tr>
   </table></div>
 
@@ -592,7 +592,7 @@ export class Room extends DurableObject {
     <div class="card"><h3>Frontend trên Workers, không trên Railway</h3><p>Phục vụ gần người dùng, tài nguyên tĩnh đi cùng mạng với R2. Đổi lại phải tuân giới hạn Workers (dung lượng Worker, CPU time) và adapter OpenNext theo kịp phiên bản Next.js.</p></div>
     <div class="card"><h3>Proxy trước API</h3><p>Lấy WAF, rate limit và che IP. Phải đặt SSL = Full (Railway không hỗ trợ Full strict cho domain proxied) và chấp nhận idle timeout của WebSocket bằng heartbeat.</p></div>
     <div class="card"><h3>R2 cho file lớn</h3><p>Ảnh, map, bản ghi không nằm trong Postgres: DB chỉ giữ key. Upload qua presigned URL để dữ liệu không đi qua API.</p></div>
-    <div class="card"><h3>Giữ gateway ở Railway</h3><p>Gateway cần vòng lặp tick liên tục và trạng thái trong RAM; mô hình Workers/Durable Objects là hướng khác, chưa chọn. Xem phần Durable Objects ở tab "Cách hoạt động".</p></div>
+    <div class="card"><h3>Giữ world ở Railway</h3><p>World cần vòng lặp tick liên tục và trạng thái trong RAM; mô hình Workers/Durable Objects là hướng khác, chưa chọn. Xem phần Durable Objects ở tab "Cách hoạt động".</p></div>
   </div>
 
   <h2 id="tx-loi">Lỗi thường gặp</h2>
@@ -710,7 +710,7 @@ export class Room extends DurableObject {
           [4, 'pass', 'Railway api', 'Chuyển tiếp tới Railway (Singapore) qua HTTPS. Chế độ SSL = Full.', 'ok']];
         case 'ws': return [dns('rt.xom.app', true), edge, waf,
           [3, 'skip', 'không cache', 'Cache: bỏ qua với kết nối Upgrade.', 'dim'],
-          [4, 'pass', 'Railway gateway', 'Cloudflare nâng cấp lên WebSocket và giữ kênh với gateway. Cần heartbeat để không bị đóng vì rảnh.', 'ok']];
+          [4, 'pass', 'Railway world', 'Cloudflare nâng cấp lên WebSocket và giữ kênh với world. Cần heartbeat để không bị đóng vì rảnh.', 'ok']];
       }
     }
     function runNormal(type) {

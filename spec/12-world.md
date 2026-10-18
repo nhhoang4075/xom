@@ -180,7 +180,7 @@ Bản Tiled tối thiểu: 1.10. Không dựa vào trường `type`/`class` củ
 |---|---|---|---|
 | `collides` | bool | tileset `walls`, `collision`, `decor` | Ô chặn đi lại |
 | `footprint` | string `"w,h"` | tile object ở `decor` | Số ô chặn tính từ đáy-trái hình (mặc định `1,1`); `"0,0"` = không chặn |
-| `zoneWall` | bool | tileset `walls` | Ô cửa của zone; gateway dùng khi zone khoá (tuỳ chọn, xem `door:<key>`) |
+| `zoneWall` | bool | tileset `walls` | Ô cửa của zone; world dùng khi zone khoá (tuỳ chọn, xem `door:<key>`) |
 
 ### 4.4 Object layer `zones`
 
@@ -197,7 +197,7 @@ Bản Tiled tối thiểu: 1.10. Không dựa vào trường `type`/`class` củ
 
 - `<key>` là kebab-case, ổn định mãi mãi trong template (bảng `zones` tham chiếu nó). Đổi tên hiển thị thì sửa `zones.name` ở DB, không sửa key.
 - Zone không chồng lên nhau. Sảnh là area, **không** phải zone: đứng ở sảnh thì dùng Proximity.
-- Khi zone bị **ZoneLock**, gateway coi cạnh zone là tường đối với người ngoài; ô `door:<key>` là chỗ hiện nút **Xin vào**.
+- Khi zone bị **ZoneLock**, world coi cạnh zone là tường đối với người ngoài; ô `door:<key>` là chỗ hiện nút **Xin vào**.
 
 ### 4.5 Object layer `items` và `spawns`
 
@@ -226,13 +226,13 @@ Mỗi khu là **group layer** `area:<key>` (ví dụ `area:terrace`). Phaser là
 | `meta` (object) | — | `bounds` (rect/polygon: phạm vi khu), `gate` (rect: ô bị chặn khi khoá, đặt ở cửa nối), thuộc tính `title` ("Sân thượng"), `cost` (Xu, đề xuất) |
 
 - Layer gốc không chứa gì bên trong `bounds` của area. Map xuất ra vẫn chứa mọi khu.
-- Khu chưa mở: client **không tạo** sub-layer, phủ lớp **công trường** (tileset `construction`: nền đất, rào chắn, biển báo) lên `bounds` kèm thanh tiến độ Công trình (Build). Gateway chặn mọi ô trong `bounds` và ô `gate`.
+- Khu chưa mở: client **không tạo** sub-layer, phủ lớp **công trường** (tileset `construction`: nền đất, rào chắn, biển báo) lên `bounds` kèm thanh tiến độ Công trình (Build). World chặn mọi ô trong `bounds` và ô `gate`.
 - Nhận `area:unlocked`: client tạo sub-layer (`TilemapLayer`, mở 1 lần), chạy pháo hoa, gỡ công trường. Sub-layer `floor` của area dùng `TilemapLayer` thường (không cần GPU vì nhỏ).
 - Khu đầu tiên (sảnh) **không** là `area:`; nó nằm ở layer gốc. Mỗi template có 2 area (cấp xóm 3 mở khu thứ 2 qua Công trình).
 
 ### 4.7 Build map
 
-`bun run maps:build` (đề xuất, nằm ở `packages/game/scripts`) đọc `map.json` và:
+`bun run maps:build` (đề xuất, nằm ở `packages/world-view/scripts`) đọc `map.json` và:
 1. Kiểm tra tên layer, khoá `zone:`/`door:`/`area:`, `itemKey` có trong catalog, mỗi layer một tileset, mỗi zone có `door`.
 2. Sinh `grid.json` cho `SpaceSim` (lõi thuần, không đọc Tiled): kích thước, mảng bit chặn của layer gốc, bit chặn từng area, đa giác zone, ô cửa, điểm spawn, footprint đồ có sẵn.
 3. Kiểm tra đường đi: từ spawn tới mọi `door:` (BFS, khi mọi area đã mở và khi chưa mở area nào).

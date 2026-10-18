@@ -540,7 +540,7 @@ await app.listen(3000)</code></pre></div>
 <!-- ========== TAB 4 ========== -->
 <section class="tab" id="trong-xom" data-title="Trong Xóm">
   <h2 id="tx-vai-tro">Vai trò trong kiến trúc</h2>
-  <p class="sub"><code>apps/api</code> là cửa duy nhất cho các thao tác "có tiền, có quyền": đăng nhập, bảng tin, đăng bài, cấp token LiveKit, mua đồ. Realtime (vị trí, chat) đi qua <code>apps/gateway</code>, không qua API này.</p>
+  <p class="sub"><code>apps/api</code> là cửa duy nhất cho các thao tác "có tiền, có quyền": đăng nhập, bảng tin, đăng bài, cấp token LiveKit, mua đồ. Realtime (vị trí, chat) đi qua <code>apps/world</code>, không qua API này.</p>
   <figure class="fig">
     <svg viewBox="0 0 800 330" role="img" aria-label="apps/web gọi apps/api; apps/api đọc ghi PostgreSQL và Redis, cấp token cho LiveKit, đẩy sự kiện vào Redis Streams; apps/worker đọc stream">
       <defs><marker id="c1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
@@ -583,7 +583,7 @@ await app.listen(3000)</code></pre></div>
     <li><b>Controller mỏng, logic nằm ngoài Nest</b>: controller chỉ nhận request, gọi hàm ở <code>packages/services</code>; các port (LiveKit, R2, Redis…) được lắp bằng DI của Nest (xem mục dưới).</li>
     <li><b>Schema zod nằm ở <code>packages/shared</code></b>, API và web cùng import; <code>contracts/openapi.yaml</code> sinh từ đó.</li>
     <li><b>Quy tắc "mỗi bảng chỉ một service được ghi"</b>: API ghi <code>users</code>, <code>posts</code>, <code>wallets</code>; các service khác đọc hoặc gửi event.</li>
-    <li><b>Xác thực bằng JWT</b> ngắn hạn. Gateway WebSocket cũng kiểm tra cùng loại token khi kết nối.</li>
+    <li><b>Xác thực bằng JWT</b> ngắn hạn. World WebSocket cũng kiểm tra cùng loại token khi kết nối.</li>
   </ul>
 
   <h3>So sánh Hono và NestJS</h3>

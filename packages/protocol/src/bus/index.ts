@@ -44,7 +44,7 @@ export const BUS_STREAM = "bus:activity";
 /** Phiên bản envelope BusEvent. */
 export const BUS_EVENT_VERSION = 1;
 
-export const BUS_PRODUCERS = ["api", "gateway", "collab", "worker"] as const;
+export const BUS_PRODUCERS = ["api", "world", "collab", "worker"] as const;
 
 export type BusEventDef = {
   type: string;
@@ -84,10 +84,10 @@ function defineBusEvent<const T extends string, S extends z.ZodRawShape>(
   return schema;
 }
 
-// ---------- gateway ----------
+// ---------- world ----------
 export const ZoneEnteredEvent = defineBusEvent(
   "zone.entered",
-  "gateway",
+  "world",
   "Avatar vào zone (mở một ZoneVisit).",
   {
     zoneVisitId: Id,
@@ -98,7 +98,7 @@ export const ZoneEnteredEvent = defineBusEvent(
 );
 export const ZoneLeftEvent = defineBusEvent(
   "zone.left",
-  "gateway",
+  "world",
   "Avatar ra khỏi zone (đóng ZoneVisit). Nguồn cho tụ họp, điểm danh.",
   {
     zoneVisitId: Id,
@@ -108,7 +108,7 @@ export const ZoneLeftEvent = defineBusEvent(
     leftAt: EpochMs,
   },
 );
-export const FocusStartedEvent = defineBusEvent("focus.started", "gateway", "Phiên tập trung bắt đầu.", {
+export const FocusStartedEvent = defineBusEvent("focus.started", "world", "Phiên tập trung bắt đầu.", {
   focusSessionId: Id,
   userId: Id,
   rhythm: Rhythm,
@@ -116,7 +116,7 @@ export const FocusStartedEvent = defineBusEvent("focus.started", "gateway", "Phi
 });
 export const FocusEndedEvent = defineBusEvent(
   "focus.ended",
-  "gateway",
+  "world",
   "Phiên tập trung kết thúc. Worker tính Xu, cây, chuỗi.",
   {
     focusSessionId: Id,
@@ -130,8 +130,8 @@ export const FocusEndedEvent = defineBusEvent(
 );
 export const ThanksSentEvent = defineBusEvent(
   "thanks.sent",
-  "gateway",
-  "Một lời cảm ơn (gateway ghi `thanks`).",
+  "world",
+  "Một lời cảm ơn (world ghi `thanks`).",
   {
     thanksId: Id,
     fromUserId: Id,
@@ -142,7 +142,7 @@ export const ThanksSentEvent = defineBusEvent(
 );
 export const ChatSentEvent = defineBusEvent(
   "chat.sent",
-  "gateway",
+  "world",
   "Một ChatMessage đã lưu. Không kèm nội dung (đề xuất), chỉ số ký tự.",
   {
     chatMessageId: Id,
@@ -172,7 +172,7 @@ export const CollabContributedEvent = defineBusEvent(
 export const FocusConfirmedEvent = defineBusEvent(
   "focus.confirmed",
   "api",
-  "User trả lời hỏi thăm qua REST (từ thông báo đẩy); gateway áp vào phiên.",
+  "User trả lời hỏi thăm qua REST (từ thông báo đẩy); world áp vào phiên.",
   {
     focusSessionId: Id,
     checkId: Id,
@@ -268,7 +268,7 @@ export const MemberUpdatedEvent = defineBusEvent("member.updated", "api", "Vai t
 export const MemberLeftEvent = defineBusEvent(
   "member.left",
   "api",
-  "User rời space, bị mời ra hoặc bị cấm. Gateway đóng connection.",
+  "User rời space, bị mời ra hoặc bị cấm. World đóng connection.",
   {
     userId: Id,
     reason: z.enum(["left", "removed", "banned"]),
@@ -277,7 +277,7 @@ export const MemberLeftEvent = defineBusEvent(
 export const SpaceDeletedEvent = defineBusEvent(
   "space.deleted",
   "api",
-  "Space bị xoá. Gateway đóng mọi connection.",
+  "Space bị xoá. World đóng mọi connection.",
   {},
 );
 export const LookChangedEvent = defineBusEvent("look.changed", "api", "User đổi diện mạo.", {
@@ -387,7 +387,7 @@ export const MeetupEndedEvent = defineBusEvent(
 export const MeetupRemindedEvent = defineBusEvent(
   "meetup.reminded",
   "worker",
-  "Job nhắc 10 phút trước đã chạy; gateway gửi meetup:starting.",
+  "Job nhắc 10 phút trước đã chạy; world gửi meetup:starting.",
   {
     meetupId: Id,
     userIds: z.array(Id),
@@ -409,7 +409,7 @@ export const RewardGrantedEvent = defineBusEvent(
 export const WalletChangedEvent = defineBusEvent(
   "wallet.changed",
   "worker",
-  "Số dư ví đổi (api hoặc worker phát); gateway gửi wallet:changed.",
+  "Số dư ví đổi (api hoặc worker phát); world gửi wallet:changed.",
   {
     owner: WalletOwner,
     ownerId: Id,
@@ -459,7 +459,7 @@ export const SpaceLevelChangedEvent = defineBusEvent("space.level_changed", "wor
 export const NotificationCreatedEvent = defineBusEvent(
   "notification.created",
   "worker",
-  "Đã ghi một Notification; gateway đẩy notification:created, Notifier gửi push/email.",
+  "Đã ghi một Notification; world đẩy notification:created, Notifier gửi push/email.",
   {
     notificationId: Id,
     userId: Id,

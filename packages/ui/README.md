@@ -44,7 +44,7 @@ bun test         # kiểm tra tương phản
 
 ## Dùng trong game (Phaser)
 
-Phaser không đọc CSS variable. `packages/game` import `@xom/ui/tokens.json` và lấy màu presence, màu vai trò, màu Xu, màu khoá phòng ở `color.light` / `color.dark` (đổi `#RRGGBB` sang số `0xRRGGBB`). Chữ vẽ trên canvas (tên nhân vật) dùng cùng `font.sans`.
+Phaser không đọc CSS variable. `packages/world-view` import `@xom/ui/tokens.json` và lấy màu presence, màu vai trò, màu Xu, màu khoá phòng ở `color.light` / `color.dark` (đổi `#RRGGBB` sang số `0xRRGGBB`). Chữ vẽ trên canvas (tên nhân vật) dùng cùng `font.sans`.
 
 ## Quy ước tên
 

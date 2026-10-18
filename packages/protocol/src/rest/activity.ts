@@ -452,7 +452,7 @@ defineEndpoint({
   params: z.object({ chatMessageId: Id }),
   response: null,
   status: 204,
-  notes: "Gateway gửi chat:removed.",
+  notes: "World gửi chat:removed.",
 });
 
 const tagD = "collab";
@@ -648,7 +648,7 @@ defineEndpoint({
   body: FocusConfirmRequest,
   response: null,
   status: 204,
-  notes: "api phát focus.confirmed; gateway (chủ focus_sessions) áp vào phiên.",
+  notes: "api phát focus.confirmed; world (chủ focus_sessions) áp vào phiên.",
 });
 defineEndpoint({
   operationId: "listMyStreaks",
@@ -717,9 +717,9 @@ defineEndpoint({
   method: "POST",
   path: "/spaces/:spaceId/media-tokens",
   tag: tagMedia,
-  summary: "Ký MediaToken (dự phòng; bình thường gateway gửi media:granted)",
+  summary: "Ký MediaToken (dự phòng; bình thường world gửi media:granted)",
   auth: "user",
-  permission: "member/guest; zone-*: đang ở trong zone theo gateway",
+  permission: "member/guest; zone-*: đang ở trong zone theo world",
   params: SpaceParams,
   body: MediaTokenRequest,
   response: MediaGrant,

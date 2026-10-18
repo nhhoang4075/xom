@@ -168,7 +168,7 @@ describe("codec", () => {
     const r = decodeClientMessage(encodeMessage({ type: "chat:send", text: "a".repeat(5000) }));
     expect(r).toEqual({ ok: false, reason: "too_large" });
   });
-  test("message sai trả về type để gateway gửi message:rejected", () => {
+  test("message sai trả về type để world gửi message:rejected", () => {
     const r = decodeClientMessage(encodeMessage({ type: "avatar:move", seq: -1, dx: 0, dy: 0 }));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.type).toBe("avatar:move");

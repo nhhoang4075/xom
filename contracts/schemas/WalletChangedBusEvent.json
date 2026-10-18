@@ -109,5 +109,5 @@
     "spaceId",
     "data"
   ],
-  "description": "Số dư ví đổi (api hoặc worker phát); gateway gửi wallet:changed."
+  "description": "Số dư ví đổi (api hoặc worker phát); world gửi wallet:changed."
 }

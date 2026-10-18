@@ -90,7 +90,7 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 | F-WLD-08 | P0 | **Xin vào**: người ngoài phòng khoá bấm "Xin vào", người trong phòng chấp nhận/từ chối | Mọi người trong zone nhận lời xin ≤ 1 s; không ai trả lời trong 60 s → hết hạn; được chấp nhận thì có 2 phút để bước vào; Owner/Admin và khách mời sự kiện đang diễn ra vào thẳng (người trong phòng được báo) | F-WLD-07 | |
 | F-WLD-09 | P0 | Đồ vật tương tác: đứng cạnh, nhấn X để mở (bảng trắng, ghi chú, tủ, kệ, lịch…) | Gợi ý "Nhấn X" hiện khi cách ≤ 1 ô; mở lớp phủ ≤ 500 ms, video vẫn chạy ở góc | F-COL-01 | B6 |
 | F-WLD-10 | P0 | Nhìn toàn cảnh: 3 mức zoom gần/vừa/toàn cảnh; ở toàn cảnh thấy ai ở đâu, zone đang họp "🎥 4", ổ khoá, biển sự kiện | Mọi avatar của space nhận được ở mọi mức zoom; chuyển zoom 60 FPS; âm thanh luôn theo vị trí avatar, không theo camera | F-WLD-03 | (sửa QĐ-4) |
-| F-WLD-11 | P0 | Khu (area) mở dần: khu chưa mở phủ "công trường" + thanh tiến độ, tường chặn ở cửa | Sửa client cũng không đi vào khu khoá (gateway chặn); mở khu → mọi người thấy pháo hoa cùng lúc ≤ 2 s | F-GAM-03 | |
+| F-WLD-11 | P0 | Khu (area) mở dần: khu chưa mở phủ "công trường" + thanh tiến độ, tường chặn ở cửa | Sửa client cũng không đi vào khu khoá (world chặn); mở khu → mọi người thấy pháo hoa cùng lúc ≤ 2 s | F-GAM-03 | |
 | F-WLD-12 | P1 | Biểu cảm (emote) trên đầu avatar: 👋 ❤️ 😂 ✋ 🎉 👏 | Hiện 3 s; tối đa 1 emote/s mỗi người; cấp xóm 2 mở bộ emote riêng của xóm | | B8 |
 | F-WLD-13 | P1 | Sân khấu: zone chế độ `stage`, chỉ người trên sân khấu nói, cả zone nghe | Khán giả tối đa 50 (cấp xóm 4: 100); người điều hành mời/hạ người nói ≤ 1 s; khán giả giơ tay | F-MED-02 | B7 |
 | F-WLD-14 | P1 | Trình chỉnh map: kéo thả đồ vật, đặt/đổi tên zone, quyền vào zone | Chỉ Owner/Admin; lưu xong mọi người thấy ≤ 2 s; không đặt đồ chồng tường/đồ khác | F-ECO-04 | B9 |
@@ -291,7 +291,7 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 |---|---|---|---|
 | S0 · Nền móng | 1–2 | Monorepo Bun, Railway + Cloudflare + LiveKit Cloud, contract đầu tiên, map Tiled đầu tiên trong Phaser 4, thử tldraw + Yjs | (hạ tầng), F-WLD-01 (nguyên mẫu) |
 | S1 · Đi lại được | 3–4 | Đăng nhập, hồ sơ, tạo xóm, đi lại cùng nhau | F-ACC-01, F-ACC-03, F-ACC-09, F-SOC-01, F-ADM-01, F-WLD-01, 02, 03, 04, 17, F-MED-03 |
-| S2 · Gặp nhau | 5–6 | Lại gần, zone, khoá phòng, chat; k6 cho gateway | F-MED-01, 02, 04, 06, 12, F-WLD-05, 06, 07, 08, 10, F-CHT-01, 02, 03, 04, F-ADM-02, 03 → **M1 (alpha nội bộ)** |
+| S2 · Gặp nhau | 5–6 | Lại gần, zone, khoá phòng, chat; k6 cho world | F-MED-01, 02, 04, 06, 12, F-WLD-05, 06, 07, 08, 10, F-CHT-01, 02, 03, 04, F-ADM-02, 03 → **M1 (alpha nội bộ)** |
 | S3 · Làm cùng nhau + kinh tế lõi | 7–8 | Bảng trắng, ghi chú, tủ tài liệu, phiên tập trung, ví/sổ, thưởng, cửa hàng | F-COL-01, 02, F-WLD-09, F-FIL-01, 02, 04, F-FOC-01, 02, F-ECO-01–06, F-GAM-02 |
 | S4 · Xây chung + mạng xã hội | 9–10 | Cấp xóm, khu, công trình, bảng tin | F-GAM-01, 03, F-WLD-11, F-SOC-02, 03, 04, F-ACC-02, 05, F-ACC-11 → **M2 (beta)**: xong toàn bộ P0 |
 | S5 · Beta, cân bằng | 11–12 | Lịch, nhịp chung, chuỗi, vườn, đồ chức năng, thông báo; đo Xu thực tế, chỉnh giá | F-CAL-01–06, F-FOC-03, 04, F-GAM-04, 05, 06, 08, 09, 10, F-MED-05, 07, F-NTF-01, 02, F-SOC-05, 10, 11, F-ADM-04, 05, 08, F-CHT-05, 06, F-FIL-03, 05, 06, F-ACC-04, 06, 07, 08, 10, F-ECO-07, 08, 09, F-WLD-12, 13, 14, 15, F-COL-03, 04 |

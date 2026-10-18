@@ -50,7 +50,7 @@ function decodeWith<T>(
   return { ok: false, reason: "invalid", type, issues: parsed.error.issues };
 }
 
-/** Gateway dùng: giải mã và kiểm tra message client gửi lên. */
+/** World dùng: giải mã và kiểm tra message client gửi lên. */
 export function decodeClientMessage(bytes: Uint8Array | ArrayBuffer): DecodeResult<ClientMessage> {
   return decodeWith(ClientMessage, bytes, MAX_CLIENT_FRAME_BYTES);
 }

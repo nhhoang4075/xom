@@ -423,7 +423,7 @@ code{overflow-wrap:anywhere}
   <div class="tblw"><table class="tbl">
     <tr><th>Hoạt động</th><th>Xu</th><th>Giới hạn</th><th>Cách server xác minh</th></tr>
     <tr><td>Phiên tập trung (độ dài tự do)</td><td><b>1</b> mỗi 5 phút</td><td>giảm dần sau 3 giờ/ngày, có trần ngày</td><td>Server giữ giờ bắt đầu và dừng. Khoảng 60 phút hỏi thăm một lần ("Vẫn đang tập trung chứ?"); không trả lời trong 10 phút thì phiên kết thúc ở lần trả lời gần nhất. Không đo thao tác, không bắt tab phải hiện</td></tr>
-    <tr><td>Tụ họp: ≥ 3 người cùng một zone ≥ 30 phút, làm gì cũng được</td><td><b>+15</b> mỗi người</td><td>3 lần/ngày</td><td><code>zone_visits</code> ghi vào/ra từ gateway, worker tính <code>gatherings</code></td></tr>
+    <tr><td>Tụ họp: ≥ 3 người cùng một zone ≥ 30 phút, làm gì cũng được</td><td><b>+15</b> mỗi người</td><td>3 lần/ngày</td><td><code>zone_visits</code> ghi vào/ra từ world, worker tính <code>gatherings</code></td></tr>
     <tr><td>Được người khác bấm "Cảm ơn"</td><td><b>3</b></td><td>nhận 10, cho 5 lượt/ngày</td><td>Hai người phải cùng ở một zone trong 5 phút gần nhất</td></tr>
     <tr><td>Đóng góp bảng trắng / ghi chú trong một tụ họp</td><td><b>5</b></td><td>1 lần/tụ họp</td><td>Hocuspocus ghi số update của user trong tụ họp</td></tr>
     <tr><td>File chia sẻ được 3 người khác mở</td><td><b>5</b></td><td>3 lần/tuần</td><td>Bảng <code>file_opens</code>, đếm người mở khác nhau trong 7 ngày</td></tr>
@@ -439,7 +439,7 @@ code{overflow-wrap:anywhere}
   <div class="tblw"><table class="tbl">
     <tr><th>Món</th><th>Giá</th><th>Tác dụng</th><th>Kỹ thuật phía sau</th><th>Ưu tiên</th></tr>
     <tr><td>🪴 Chậu cây, thảm, tranh, đèn</td><td>30–80</td><td>Trang trí, tăng điểm "Cảnh quan" của xóm</td><td>Đặt sprite lên map, lưu <code>space_items</code></td><td><span class="pill p-leaf">P0</span></td></tr>
-    <tr><td>📻 Radio lofi</td><td>120</td><td>Phát nhạc nền đồng bộ cho cả xóm, ai đứng gần nghe to hơn</td><td>Gateway phát <code>{track, startedAt}</code>, client tự tính vị trí phát</td><td><span class="pill p-sky">P1</span></td></tr>
+    <tr><td>📻 Radio lofi</td><td>120</td><td>Phát nhạc nền đồng bộ cho cả xóm, ai đứng gần nghe to hơn</td><td>World phát <code>{track, startedAt}</code>, client tự tính vị trí phát</td><td><span class="pill p-sky">P1</span></td></tr>
     <tr><td>🏆 Bảng danh vọng</td><td>250</td><td>Treo tường: ai được cảm ơn nhiều, ai tổ chức sự kiện (không xếp hạng theo giờ tập trung)</td><td>Đọc từ ledger, cache Redis</td><td><span class="pill p-sky">P1</span></td></tr>
     <tr><td>📽️ Máy chiếu</td><td>300</td><td>Chia sẻ màn hình lên tường phòng ngay trên bản đồ, đi lại vẫn thấy</td><td>Render track screen share LiveKit thành texture Phaser</td><td><span class="pill p-sky">P1</span></td></tr>
     <tr><td>📚 Kệ tài liệu zone</td><td>150 (nâng cấp 300 · 600)</td><td>Tài liệu riêng của zone, tự mở khi bước vào zone (xem mục bên dưới)</td><td>File ở R2, bảng <code>files</code> có <code>zone_id</code></td><td><span class="pill p-leaf">P0</span></td></tr>
@@ -743,10 +743,10 @@ code{overflow-wrap:anywhere}
 
   <h2 id="tk-luong">Luồng từ hoạt động đến Xu</h2>
   <figure class="fig">
-    <svg viewBox="0 0 900 300" role="img" aria-label="Luồng sự kiện: gateway và collab phát sự kiện vào hàng đợi, reward engine ghi sổ cái, gateway đẩy cập nhật về client">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Luồng sự kiện: world và collab phát sự kiện vào hàng đợi, reward engine ghi sổ cái, world đẩy cập nhật về client">
       <defs><marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--ink3)"/></marker></defs>
       <g font-size="12.5">
-        <g transform="translate(20 30)"><rect width="160" height="64" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="80" y="27" text-anchor="middle" font-weight="800" fill="var(--ink)">Realtime Gateway</text><text x="80" y="46" text-anchor="middle" fill="var(--ink2)">focus:stop, zone</text></g>
+        <g transform="translate(20 30)"><rect width="160" height="64" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="80" y="27" text-anchor="middle" font-weight="800" fill="var(--ink)">Realtime World</text><text x="80" y="46" text-anchor="middle" fill="var(--ink2)">focus:stop, zone</text></g>
         <g transform="translate(20 118)"><rect width="160" height="64" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="80" y="27" text-anchor="middle" font-weight="800" fill="var(--ink)">Collab (Hocuspocus)</text><text x="80" y="46" text-anchor="middle" fill="var(--ink2)">doc:contributed</text></g>
         <g transform="translate(20 206)"><rect width="160" height="64" rx="12" fill="var(--plum-soft)" stroke="var(--plum)"/><text x="80" y="27" text-anchor="middle" font-weight="800" fill="var(--ink)">API</text><text x="80" y="46" text-anchor="middle" fill="var(--ink2)">thanks, event:attended</text></g>
         <path d="M180 62 C 230 62, 230 150, 262 150M180 150H262M180 238 C 230 238, 230 150, 262 150" fill="none" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah2)"/>
@@ -756,7 +756,7 @@ code{overflow-wrap:anywhere}
         <path d="M646 130H700" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah2)"/>
         <g transform="translate(704 92)"><rect width="176" height="76" rx="12" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="88" y="30" text-anchor="middle" font-weight="800" fill="var(--ink)">PostgreSQL</text><text x="88" y="50" text-anchor="middle" fill="var(--ink2)">ledger_entries (1 tx)</text><text x="88" y="66" text-anchor="middle" fill="var(--ink3)" font-size="11">idempotency_key unique</text></g>
         <path d="M792 168 C 792 250, 500 270, 200 260" fill="none" stroke="var(--clay)" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah2)"/>
-        <text x="560" y="262" text-anchor="middle" fill="var(--clay)" font-weight="700">Redis pub/sub → gateway → client: wallet:update, item:placed</text>
+        <text x="560" y="262" text-anchor="middle" fill="var(--clay)" font-weight="700">Redis pub/sub → world → client: wallet:update, item:placed</text>
       </g>
     </svg>
     <figcaption>Producer có thể viết bằng bất kỳ ngôn ngữ nào, vì Redis Streams không gắn với Node như BullMQ. Thưởng chạy bất đồng bộ qua worker (consumer group) nên không làm chậm đường đi của vị trí và chat. Trễ vài giây vẫn chấp nhận được, client hiện hiệu ứng Xu bay lên khi nhận <code>wallet:update</code>.</figcaption>
@@ -778,7 +778,7 @@ code{overflow-wrap:anywhere}
     <div class="card"><code style="font-weight:700">chat_messages</code> <span class="pill">đổi</span><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · space_id · <b>channel: dm | zone | space</b> · channel_id (cặp user, zone_id hoặc space_id) · author_id · body · file_id · created_at. Index (channel, channel_id, created_at desc)</p></div>
     <div class="card"><code style="font-weight:700">trees</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">space_id · user_id · species · x · y · state: growing | grown | wilted · focus_session_id</p></div>
     <div class="card"><code style="font-weight:700">focus_sessions</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · user_id · space_id · zone_id? · rhythm: free | 25_5 | 50_10 · started_at · ended_at · counted_seconds · end_reason: stopped | no_reply</p></div>
-    <div class="card"><code style="font-weight:700">zone_visits</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">user_id · space_id · zone_id · entered_at · left_at. Dữ liệu gốc cho tụ họp và điểm danh sự kiện, ghi từ gateway.</p></div>
+    <div class="card"><code style="font-weight:700">zone_visits</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">user_id · space_id · zone_id · entered_at · left_at. Dữ liệu gốc cho tụ họp và điểm danh sự kiện, ghi từ world.</p></div>
     <div class="card"><code style="font-weight:700">gatherings</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">space_id · zone_id · started_at · ended_at · thành viên ở <code>gathering_members</code>. Worker tính từ <code>zone_visits</code>: ≥ 3 người, ≥ 30 phút.</p></div>
     <div class="card"><code style="font-weight:700">meetups</code> <span class="pill">Lịch</span><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · space_id · zone_id · title · kind: meeting | work | fun | other · starts_at · ends_at · rrule · reserve_zone · description. Kèm <code>meetup_rsvps</code> và <code>meetup_attendance</code>.</p></div>
   </div>
@@ -813,8 +813,8 @@ COMMIT;
       <p>Không sinh map động. Mỗi mẫu space được vẽ sẵn <b>toàn bộ các khu</b> trong Tiled, mỗi khu là một layer có tên (<code>area:terrace</code>, <code>area:lab</code>…).</p>
       <ul class="clean">
         <li>Client: khu chưa mở được phủ layer "công trường" kèm thanh tiến độ góp Xu.</li>
-        <li>Server: tường chặn ở cửa khu khóa nằm trong collision map của gateway, nên sửa client cũng không đi vào được.</li>
-        <li>Mở khóa: ghi <code>space_areas</code>, gateway nạp lại collision và gửi <code>area:unlocked</code>, cả xóm thấy pháo hoa cùng lúc.</li>
+        <li>Server: tường chặn ở cửa khu khóa nằm trong collision map của world, nên sửa client cũng không đi vào được.</li>
+        <li>Mở khóa: ghi <code>space_areas</code>, world nạp lại collision và gửi <code>area:unlocked</code>, cả xóm thấy pháo hoa cùng lúc.</li>
         <li>Khu mới có zone thì tự sinh phòng media LiveKit riêng như zone cũ (QĐ-2 trong PRD v1.0).</li>
       </ul>
     </div>
@@ -844,7 +844,7 @@ COMMIT;
       <span class="pill p-clay">Tạm thời</span>
       <h3>🔒 Khoá phòng và xin vào</h3>
       <ul class="clean" style="font-size:14.5px">
-        <li>Đang họp, người trong một phòng công khai bấm <b>khoá</b>. Gateway coi ranh giới phòng là tường: người ngoài đi tới cửa bị chặn và thấy nút <b>Xin vào</b>.</li>
+        <li>Đang họp, người trong một phòng công khai bấm <b>khoá</b>. World coi ranh giới phòng là tường: người ngoài đi tới cửa bị chặn và thấy nút <b>Xin vào</b>.</li>
         <li>Người trong phòng nhận thông báo "An muốn vào"; bất kỳ ai trong phòng chấp nhận hoặc từ chối. Không ai trả lời trong 60 giây thì coi như từ chối (đề xuất).</li>
         <li>Owner/Admin và người được mời của sự kiện đang diễn ra ở đó vào thẳng được (đề xuất); Owner/Admin vào thì người trong phòng được báo.</li>
         <li>Khoá tự mở khi người cuối cùng rời phòng. Phòng khoá hiện ổ khoá trên bản đồ, thấy cả khi zoom ra toàn cảnh.</li>
@@ -870,8 +870,8 @@ COMMIT;
     <tr><td><b>DM</b></td><td>Hai người</td><td>Lưu</td><td>Không phụ thuộc vị trí, nhắn được cả khi người kia ở space khác</td></tr>
   </table></div>
   <ul class="clean">
-    <li>Client gửi <code>chat:send {channel, text, clientMsgId}</code>. Với kênh zone, client <b>không gửi zoneId</b>: gateway tự lấy zone từ vị trí nó đang giữ, nên không ai nhắn được vào zone mình không đứng trong.</li>
-    <li>Ra vào zone liên tục không làm rối: gateway chỉ đổi người đó sang nhóm nhận <code>zone:{id}</code> khác (vốn đã làm cho LiveKit), còn tin nhắn cũ nằm trong database.</li>
+    <li>Client gửi <code>chat:send {channel, text, clientMsgId}</code>. Với kênh zone, client <b>không gửi zoneId</b>: world tự lấy zone từ vị trí nó đang giữ, nên không ai nhắn được vào zone mình không đứng trong.</li>
+    <li>Ra vào zone liên tục không làm rối: world chỉ đổi người đó sang nhóm nhận <code>zone:{id}</code> khác (vốn đã làm cho LiveKit), còn tin nhắn cũ nằm trong database.</li>
     <li>Tin nhắn zone và space hiện thêm bong bóng ngắn trên đầu avatar trong 4 giây; khi zoom ra mức toàn cảnh thì ẩn bong bóng.</li>
   </ul>
 
@@ -881,7 +881,7 @@ COMMIT;
       <ol>
         <li>Client xin API <code>POST /spaces/:id/files</code> (tên, kích thước, loại, zoneId nếu là kệ zone). API kiểm tra quyền, dung lượng còn lại, loại file.</li>
         <li>API trả <b>URL ký sẵn</b> (presigned PUT) tới R2, hết hạn sau 5 phút. File đi thẳng từ trình duyệt lên R2, không qua server của nhóm.</li>
-        <li>Client báo xong, API kiểm tra kích thước thật trên R2 rồi ghi <code>files</code>, gateway phát <code>files:changed</code> cho những người đang mở tủ hoặc đứng trong zone đó.</li>
+        <li>Client báo xong, API kiểm tra kích thước thật trên R2 rồi ghi <code>files</code>, world phát <code>files:changed</code> cho những người đang mở tủ hoặc đứng trong zone đó.</li>
         <li>Tải xuống: API ký URL GET ngắn hạn sau khi kiểm tra quyền (tài liệu zone riêng tư được kiểm tra như quyền vào zone).</li>
       </ol>
     </div>
@@ -900,14 +900,14 @@ COMMIT;
   <p>PRD v1.0 (QĐ-4) cho mỗi người chỉ nhận vị trí trong 9 ô 16×16 tile quanh mình, nên chỉ thấy khu đang đứng. Bản v2 muốn <b>zoom ra thấy gần hết Xóm</b>, nên ai cũng phải nhận vị trí của cả space.</p>
   <div class="tblw"><table class="tbl">
     <tr><th>Giai đoạn</th><th>Cách gửi</th><th>Khi nào</th></tr>
-    <tr><td><b>1 · Đề xuất hiện tại</b></td><td>Một topic <code>space:{id}</code>. Mỗi tick (15 lần/giây) gateway gửi <b>một message gộp</b> vị trí mọi người vừa di chuyển</td><td>Tới khoảng 100–150 người mỗi space</td></tr>
-    <tr><td><b>2 · Khi đông</b></td><td>Gateway ghép message riêng cho từng người: người trong khung camera mọi tick, người ở xa mỗi 3 tick, vị trí làm tròn</td><td>Space vượt khoảng 150–200 người, hoặc k6 đo thấy vượt ngân sách</td></tr>
+    <tr><td><b>1 · Đề xuất hiện tại</b></td><td>Một topic <code>space:{id}</code>. Mỗi tick (15 lần/giây) world gửi <b>một message gộp</b> vị trí mọi người vừa di chuyển</td><td>Tới khoảng 100–150 người mỗi space</td></tr>
+    <tr><td><b>2 · Khi đông</b></td><td>World ghép message riêng cho từng người: người trong khung camera mọi tick, người ở xa mỗi 3 tick, vị trí làm tròn</td><td>Space vượt khoảng 150–200 người, hoặc k6 đo thấy vượt ngân sách</td></tr>
   </table></div>
   <div class="grid g2">
     <div class="card"><h3>Vì sao gửi cả space vẫn rẻ</h3><p>Nhờ <b>gộp</b>: một message mỗi tick chứ không phải mỗi người một message. Ước lượng với 50 người: mỗi người nhận khoảng 5 KB/s, server gửi khoảng 2 Mbps. Cần k6 xác nhận ở S2.</p></div>
     <div class="card"><h3>Vì sao bỏ chia topic theo ô</h3><p>Chia 9 ô nghĩa là nhận tới 9 message mỗi tick, mỗi message tốn khoảng 80 byte vỏ. Với vài chục người, phần vỏ đắt hơn phần tiết kiệm: ước lượng khoảng 9–11 KB/s so với 5 KB/s.</p></div>
   </div>
-  <p class="sub">Phía hiển thị, client tự giảm chi tiết khi zoom ra (ẩn tên, thu nhỏ avatar). Âm thanh và video vẫn theo vị trí avatar, không theo camera. Chi tiết và demo so sánh: <a href="stack/websocket-realtime.html#hoat-dong/hd-interest">WebSocket &amp; Gateway</a>; phần hiển thị: <a href="stack/phaser-tiled.html#trong-xom/tx-zoom">Phaser + Tiled</a>.</p>
+  <p class="sub">Phía hiển thị, client tự giảm chi tiết khi zoom ra (ẩn tên, thu nhỏ avatar). Âm thanh và video vẫn theo vị trí avatar, không theo camera. Chi tiết và demo so sánh: <a href="stack/websocket-realtime.html#hoat-dong/hd-interest">WebSocket &amp; World</a>; phần hiển thị: <a href="stack/phaser-tiled.html#trong-xom/tx-zoom">Phaser + Tiled</a>.</p>
 
   <h2 id="tk-su-kien">Event realtime mới</h2>
   <div class="tblw"><table class="tbl">
@@ -929,7 +929,7 @@ COMMIT;
     <tr><td><code>zone:history</code></td><td>S → C</td><td>Khi bước vào zone: 50 tin gần nhất trong 24 giờ và tóm tắt kệ (số tài liệu, tài liệu ghim)</td></tr>
     <tr><td><code>files:changed</code></td><td>S → C</td><td>scope: space | zone, zoneId, fileId, action: added | removed | pinned</td></tr>
     <tr><td><code>avatars:delta</code> (đổi)</td><td>S → C</td><td>Một message gộp mỗi tick cho cả space, thay vì theo ô</td></tr>
-    <tr><td><code>camera:view</code></td><td>C → S</td><td>Chỉ ở giai đoạn 2: khung nhìn (tile) và zoom, để gateway ghép message riêng</td></tr>
+    <tr><td><code>camera:view</code></td><td>C → S</td><td>Chỉ ở giai đoạn 2: khung nhìn (tile) và zoom, để world ghép message riêng</td></tr>
   </table></div>
 </section>
 
@@ -966,13 +966,13 @@ COMMIT;
         <text x="0" y="20" font-weight="700" fill="var(--ink3)" font-size="11" letter-spacing="1">THÀNH PHẦN</text>
         <text x="240" y="20" font-weight="700" fill="var(--ink3)" font-size="11" letter-spacing="1">PHẦN TẢI CỦA SERVER (ƯỚC LƯỢNG TƯƠNG ĐỐI)</text>
         <g transform="translate(0 48)"><text y="5" fill="var(--ink)" font-weight="600">Video/âm thanh (SFU)</text><text y="22" fill="var(--ink3)" font-size="11.5">LiveKit · Go</text><rect x="240" y="-12" width="500" height="22" rx="5" fill="var(--plum)"/><text x="750" y="5" fill="var(--ink2)">~85%</text></g>
-        <g transform="translate(0 100)"><text y="5" fill="var(--ink)" font-weight="600">Đồng bộ vị trí, chat</text><text y="22" fill="var(--ink3)" font-size="11.5">Gateway · TS</text><rect x="240" y="-12" width="55" height="22" rx="5" fill="var(--sky)"/><text x="305" y="5" fill="var(--ink2)">~8% · ≈ 3.000 tin/s, ~10 Mbps</text></g>
+        <g transform="translate(0 100)"><text y="5" fill="var(--ink)" font-weight="600">Đồng bộ vị trí, chat</text><text y="22" fill="var(--ink3)" font-size="11.5">World · TS</text><rect x="240" y="-12" width="55" height="22" rx="5" fill="var(--sky)"/><text x="305" y="5" fill="var(--ink2)">~8% · ≈ 3.000 tin/s, ~10 Mbps</text></g>
         <g transform="translate(0 152)"><text y="5" fill="var(--ink)" font-weight="600">Yjs, API, feed, thưởng</text><text y="22" fill="var(--ink3)" font-size="11.5">TS</text><rect x="240" y="-12" width="35" height="22" rx="5" fill="var(--leaf)"/><text x="285" y="5" fill="var(--ink2)">~5%</text></g>
         <g transform="translate(0 204)"><text y="5" fill="var(--ink)" font-weight="600">Làm mờ nền, khuôn mặt</text><text y="22" fill="var(--ink3)" font-size="11.5">MediaPipe · máy người dùng</text><rect x="240" y="-12" width="6" height="22" rx="3" fill="var(--ink3)"/><text x="256" y="5" fill="var(--ink2)">0% (chạy ở trình duyệt)</text></g>
       </g>
       <path d="M240 236V30" stroke="var(--line2)"/>
     </svg>
-    <figcaption>Gateway: 200 người × 15 tick/giây ≈ 3.000 tin gửi đi mỗi giây, mỗi tin gói vị trí của khoảng 20 người gần đó. Một tiến trình Bun hay Node xử lý mức này mà vẫn dư nhiều lần. Đây là ước lượng trên giấy, cần đo lại bằng k6 ở sprint 5.</figcaption>
+    <figcaption>World: 200 người × 15 tick/giây ≈ 3.000 tin gửi đi mỗi giây, mỗi tin gói vị trí của khoảng 20 người gần đó. Một tiến trình Bun hay Node xử lý mức này mà vẫn dư nhiều lần. Đây là ước lượng trên giấy, cần đo lại bằng k6 ở sprint 5.</figcaption>
   </figure>
 
   <h2 id="ts-so-sanh">So sánh các lựa chọn cho phần server nhóm tự viết</h2>
@@ -993,9 +993,9 @@ COMMIT;
     <div class="card" style="border-color:var(--leaf)">
       <span class="pill p-leaf">Nên dùng Go khi</span>
       <ul class="clean" style="font-size:14.5px">
-        <li>k6 cho thấy gateway Bun không giữ được p95 dưới 150 ms ở 200 người (hoặc mục tiêu mới lớn hơn nhiều, ví dụ 2.000 người/instance)</li>
+        <li>k6 cho thấy world Bun không giữ được p95 dưới 150 ms ở 200 người (hoặc mục tiêu mới lớn hơn nhiều, ví dụ 2.000 người/instance)</li>
         <li>Server phải mô phỏng nặng: NPC tìm đường, vật lý, kiểm tra va chạm phức tạp ở 30+ tick/giây</li>
-        <li>Nhóm có sẵn ít nhất 1 người viết Go thành thạo để làm riêng gateway</li>
+        <li>Nhóm có sẵn ít nhất 1 người viết Go thành thạo để làm riêng world</li>
         <li>Muốn tự host SFU bằng Pion (PRD đã loại khỏi phạm vi)</li>
       </ul>
     </div>
@@ -1021,7 +1021,7 @@ COMMIT;
         <text x="430" y="176" text-anchor="middle" fill="var(--ink2)">Redis Streams · SQL migrations · JWT</text>
         <g transform="translate(30 30)"><rect width="170" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">web · game</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">TypeScript</text></g>
         <g transform="translate(30 214)"><rect width="170" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">api · collab · worker</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">TypeScript · Bun</text></g>
-        <g transform="translate(345 6)"><rect width="170" height="56" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-dasharray="5 4"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">gateway</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">TS hôm nay · Go nếu cần</text></g>
+        <g transform="translate(345 6)"><rect width="170" height="56" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-dasharray="5 4"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">world</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">TS hôm nay · Go nếu cần</text></g>
         <g transform="translate(660 30)"><rect width="170" height="56" rx="10" fill="var(--plum-soft)" stroke="var(--plum)" stroke-dasharray="5 4"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">insights</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Python · tóm tắt, thống kê</text></g>
         <g transform="translate(660 214)"><rect width="170" height="56" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-dasharray="5 4"/><text x="85" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">sim · tìm đường NPC</text><text x="85" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Rust nếu cần</text></g>
         <g transform="translate(345 240)"><rect width="170" height="50" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="85" y="22" text-anchor="middle" font-weight="700" fill="var(--ink)">PostgreSQL · Redis</text><text x="85" y="39" text-anchor="middle" fill="var(--ink3)" font-size="11">ai cũng đọc được</text></g>
@@ -1054,23 +1054,23 @@ COMMIT;
 ├─ apps/
 │  ├─ web/                 # TS · Next.js
 │  ├─ api/                 # TS · Bun
-│  ├─ gateway/             # TS · Bun   (có thể thay bằng gateway-go/)
+│  ├─ world/             # TS · Bun   (có thể thay bằng world-go/)
 │  ├─ collab/              # TS · Hocuspocus
 │  ├─ worker/              # TS · BullMQ nội bộ + consumer Redis Streams
 │  └─ insights/            # Python · uv (tùy chọn: tóm tắt phiên, thống kê)
-├─ packages/               # thư viện TS dùng chung (shared, game, media, ui)
+├─ packages/               # thư viện TS dùng chung (shared, world-view, media, ui)
 ├─ tools/contract-test/    # test chạy được với mọi service, bất kể ngôn ngữ
 └─ package.json            # Bun workspaces cho phần TS; go.mod / pyproject nằm trong từng app</pre>
 
   <h3>Thay một service bằng ngôn ngữ khác</h3>
   <ol style="max-width:78ch">
-    <li>Viết service mới cạnh service cũ (ví dụ <code>apps/gateway-go</code>), sinh kiểu dữ liệu từ <code>contracts/</code>.</li>
+    <li>Viết service mới cạnh service cũ (ví dụ <code>apps/world-go</code>), sinh kiểu dữ liệu từ <code>contracts/</code>.</li>
     <li>Chạy <code>tools/contract-test</code> với service mới. Bộ test này gửi và nhận đúng các event trong AsyncAPI, nên dùng chung được cho mọi ngôn ngữ.</li>
     <li>Chạy cùng một kịch bản k6 với cả hai bản để so p95 và RAM.</li>
     <li>Trên Railway đổi thư mục gốc của service sang bản mới. Client không phải sửa gì, vì giao thức vẫn giữ nguyên.</li>
   </ol>
-  <div class="note leaf"><b>Ứng viên thực tế cho từng ngôn ngữ</b><b style="display:inline">Go:</b> gateway, nếu k6 cho thấy cần. <b style="display:inline">Python:</b> service <code>insights</code> làm biên bản và tóm tắt buổi tụ họp bằng LLM và phân tích số liệu kinh tế Xu, vì Python mạnh về hệ thư viện dữ liệu và AI. <b style="display:inline">Rust:</b> mô phỏng nặng phía server, hoặc dùng <code>yrs</code> nếu một ngày nào đó phải thay Hocuspocus. Riêng collab nên giữ Hocuspocus lâu nhất có thể.</div>
-  <p class="sub" style="font-size:14px">Viết k6 test cho gateway ngay ở S2, đừng đợi đến S5. Nếu số đo xấu thì vẫn còn 2 sprint để thay gateway theo các bước trên.</p>
+  <div class="note leaf"><b>Ứng viên thực tế cho từng ngôn ngữ</b><b style="display:inline">Go:</b> world, nếu k6 cho thấy cần. <b style="display:inline">Python:</b> service <code>insights</code> làm biên bản và tóm tắt buổi tụ họp bằng LLM và phân tích số liệu kinh tế Xu, vì Python mạnh về hệ thư viện dữ liệu và AI. <b style="display:inline">Rust:</b> mô phỏng nặng phía server, hoặc dùng <code>yrs</code> nếu một ngày nào đó phải thay Hocuspocus. Riêng collab nên giữ Hocuspocus lâu nhất có thể.</div>
+  <p class="sub" style="font-size:14px">Viết k6 test cho world ngay ở S2, đừng đợi đến S5. Nếu số đo xấu thì vẫn còn 2 sprint để thay world theo các bước trên.</p>
 
   <h2 id="ts-bun">Vì sao chọn Bun, NestJS và Phaser 4</h2>
   <div class="grid g2">
@@ -1079,7 +1079,7 @@ COMMIT;
     <div class="card"><b>Phaser 4 cho game</b><p style="font-size:14px;margin:6px 0 0">Bản chính thức hiện tại (4.2.1), renderer WebGL viết lại, có <code>TilemapGPULayer</code> vẽ cả layer nền bằng một lần gọi GPU, hợp với kiểu zoom ra nhìn toàn cảnh Xóm. Bắt đầu mới thì không có lý do học API v3 sắp cũ.</p></div>
     <div class="card"><b>Một công cụ cho cả repo</b><p style="font-size:14px;margin:6px 0 0"><code>bun install</code>, <code>bun test</code>, <code>bun run</code>, workspaces. Bỏ pnpm, đúng thói quen của nhóm. Node 22 chỉ dùng cho Wrangler.</p></div>
   </div>
-  <div class="note"><b>Đánh đổi khi bỏ Socket.IO</b>Socket.IO cho sẵn tự kết nối lại, room và Redis adapter. Viết thẳng trên Bun phải tự làm ba thứ đó, khoảng 200–300 dòng. Nếu nhóm muốn đi an toàn ở alpha thì giữ Socket.IO trước, nhưng vẫn để gateway tách riêng như trên.</div>
+  <div class="note"><b>Đánh đổi khi bỏ Socket.IO</b>Socket.IO cho sẵn tự kết nối lại, room và Redis adapter. Viết thẳng trên Bun phải tự làm ba thứ đó, khoảng 200–300 dòng. Nếu nhóm muốn đi an toàn ở alpha thì giữ Socket.IO trước, nhưng vẫn để world tách riêng như trên.</div>
 </section>
 
 <!-- =================================================================== -->
@@ -1115,7 +1115,7 @@ COMMIT;
         <rect x="20" y="262" width="880" height="190" rx="14" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
         <text x="200" y="286" font-weight="800" fill="var(--ink)">Railway · region Singapore · private network *.railway.internal</text>
         <g transform="translate(40 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">api</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">NestJS · Bun</text></g>
-        <g transform="translate(204 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">gateway</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">WebSocket · Bun</text></g>
+        <g transform="translate(204 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">world</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">WebSocket · Bun</text></g>
         <g transform="translate(368 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">collab</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Hocuspocus</text></g>
         <g transform="translate(532 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">worker</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Streams · rewards</text></g>
         <g transform="translate(206 378)"><rect width="190" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="95" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">PostgreSQL</text><text x="95" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">ledger, social, space</text></g>
@@ -1172,8 +1172,8 @@ COMMIT;
     <div class="card"><span class="pill p-leaf">Production</span><h3>Railway env "production"</h3><p style="font-size:14px;margin:0">Deploy khi merge vào <code>main</code> hoặc gắn tag. Rollback bằng nút "Redeploy" bản trước trên Railway.</p></div>
   </div>
 
-  <h3>Phương án nâng cao: Durable Objects cho gateway</h3>
-  <p>Cloudflare Durable Objects cho mỗi space một "đối tượng" sống ở biên, giữ WebSocket của mọi người trong space và có trạng thái riêng. Đây là cách làm khớp với mô hình "một space một phòng": không cần Redis adapter, tự co giãn. Đổi lại, code gateway phải viết cho runtime Workers thay vì Bun, và việc kiểm tra va chạm mỗi tick sẽ tính vào CPU time của Workers. Nên để cho phiên bản sau, không làm trong 14 tuần.</p>
+  <h3>Phương án nâng cao: Durable Objects cho world</h3>
+  <p>Cloudflare Durable Objects cho mỗi space một "đối tượng" sống ở biên, giữ WebSocket của mọi người trong space và có trạng thái riêng. Đây là cách làm khớp với mô hình "một space một phòng": không cần Redis adapter, tự co giãn. Đổi lại, code world phải viết cho runtime Workers thay vì Bun, và việc kiểm tra va chạm mỗi tick sẽ tính vào CPU time của Workers. Nên để cho phiên bản sau, không làm trong 14 tuần.</p>
 </section>
 
 <!-- =================================================================== -->
@@ -1185,7 +1185,7 @@ COMMIT;
   <h2 id="lt-sprint">Theo sprint</h2>
   <div class="card">
     <div class="phase"><div class="w">S0 · T1–2</div><div><b>Nền móng trên hạ tầng mới.</b> Monorepo Bun, Railway project với 2 môi trường, Cloudflare DNS + R2, tài khoản LiveKit Cloud. Thử Hocuspocus, NestJS và Drizzle trên Bun, thử tldraw + Yjs, dựng map Tiled đầu tiên trong Phaser 4.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--ink3)"></i></div></div></div>
-    <div class="phase"><div class="w">S1–S2 · T3–6</div><div><b>Giữ nguyên PRD v1.0.</b> Thêm: viết k6 test cho gateway ngay ở S2 để quyết định có cần Go không. Ghi <code>zone_visits</code> (vào/ra zone) đầy đủ vì sau này dùng để tính tụ họp, điểm danh sự kiện và thưởng.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--sky)"></i></div></div></div>
+    <div class="phase"><div class="w">S1–S2 · T3–6</div><div><b>Giữ nguyên PRD v1.0.</b> Thêm: viết k6 test cho world ngay ở S2 để quyết định có cần Go không. Ghi <code>zone_visits</code> (vào/ra zone) đầy đủ vì sau này dùng để tính tụ họp, điểm danh sự kiện và thưởng.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--sky)"></i></div></div></div>
     <div class="phase"><div class="w">S3 · T7–8</div><div><b>Kinh tế lõi.</b> Ledger, wallets, reward engine, phiên tập trung (hỏi thăm, trần thưởng), tụ họp, hiệu ứng "+5". Cửa hàng đồ trang trí, đặt đồ lên map.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--sun)"></i></div></div></div>
     <div class="phase"><div class="w">S4 · T9–10</div><div><b>Xây dựng chung.</b> Mở rộng khu, cấp xóm, vườn, chuỗi đôi, Lịch và sự kiện, khoá phòng và xin vào, thẻ chia sẻ lên bảng tin. Có đủ để đưa vào beta.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--clay)"></i></div></div></div>
     <div class="phase"><div class="w">S5 · T11–12</div><div><b>Beta và cân bằng.</b> Đo Xu kiếm/tiêu thực tế, chỉnh bảng giá. Thêm Công trình và nhịp chung của zone nếu P0 ổn. Đồ chức năng: radio lofi, máy chiếu.<div class="bar" style="margin-top:8px"><i style="width:100%;background:var(--leaf)"></i></div></div></div>
@@ -1220,7 +1220,7 @@ COMMIT;
   <div class="grid g2">
     <div class="card"><b>1. Có đưa máy quay vào phạm vi không?</b><p style="font-size:14px;margin:6px 0 0">PRD v1.0 loại ghi hình. Đề xuất: P2, giới hạn giờ, có thể thay bằng timelapse bảng trắng.</p></div>
     <div class="card"><b>2. Quỹ xóm ai được tiêu?</b><p style="font-size:14px;margin:6px 0 0">Đề xuất: Owner/Admin mua món dưới 500 Xu, món đắt hơn cần quá nửa thành viên đồng ý.</p></div>
-    <div class="card"><b>3. Có ai trong nhóm đã viết Go?</b><p style="font-size:14px;margin:6px 0 0">Nếu có, người đó có thể nhận gateway và viết bằng Go ngay từ đầu, với điều kiện giữ giao thức dùng chung như tab Tech stack.</p></div>
+    <div class="card"><b>3. Có ai trong nhóm đã viết Go?</b><p style="font-size:14px;margin:6px 0 0">Nếu có, người đó có thể nhận world và viết bằng Go ngay từ đầu, với điều kiện giữ giao thức dùng chung như tab Tech stack.</p></div>
     <div class="card"><b>4. Tên đơn vị tiền?</b><p style="font-size:14px;margin:6px 0 0">"Xu" là tên tạm. Có thể đổi thành "Gạch" cho hợp với chuyện xây xóm, hoặc "Đậu".</p></div>
   </div>
 
@@ -1302,7 +1302,7 @@ COMMIT;
     { g: 'rt', id: 'realtime', t: 'Realtime', m: ['realtime', 'Realtime'], d: 'Thời gian thực: thay đổi của người này hiện ngay trên máy người khác, gần như không phải chờ.' },
     { g: 'rt', id: 'websocket', t: 'WebSocket', m: ['WebSocket', 'WSS'], d: 'Kết nối luôn mở giữa trình duyệt và server, gửi dữ liệu hai chiều ngay lập tức, không phải hỏi lại từng lần như HTTP thường. WSS là WebSocket có mã hóa.' },
     { g: 'rt', id: 'socketio', t: 'Socket.IO', d: 'Thư viện dựng trên WebSocket, có sẵn tự kết nối lại, chia phòng và chạy nhiều server.' },
-    { g: 'rt', id: 'gateway', t: 'Gateway', m: ['Realtime Gateway', 'gateway', 'Gateway'], d: 'Service giữ kết nối WebSocket với mọi người: nhận vị trí, chat, rồi phát lại cho cả space.' },
+    { g: 'rt', id: 'world', t: 'World', m: ['Realtime World', 'world', 'World'], d: 'Service giữ kết nối WebSocket với mọi người: nhận vị trí, chat, rồi phát lại cho cả space.' },
     { g: 'rt', id: 'presence', t: 'Presence', m: ['presence'], d: 'Thông tin ai đang online, đang ở đâu, trạng thái gì (bận, đang tập trung).' },
     { g: 'rt', id: 'tick', t: 'Tick', m: ['tick'], d: 'Một nhịp cập nhật của server. 15 tick/giây nghĩa là server gửi trạng thái mới 15 lần mỗi giây.' },
     { g: 'rt', id: 'interest', t: 'Ô vùng quan tâm', m: ['ô vùng quan tâm', 'vùng quan tâm'], d: 'Cách của PRD v1: chia bản đồ thành ô 16×16 tile, mỗi người chỉ nhận vị trí trong 9 ô quanh mình. Bản v2 bỏ cách này để zoom ra thấy được cả Xóm.', x: 'Xem mục Nhìn toàn cảnh Xóm ở tab Thiết kế.' },
@@ -1344,7 +1344,7 @@ COMMIT;
     { g: 'be', id: 'jsonschema', t: 'JSON Schema', d: 'Chuẩn mô tả hình dạng dữ liệu JSON: có trường nào, kiểu gì, có bắt buộc không. Ngôn ngữ nào cũng đọc được.' },
     { g: 'be', id: 'zod', t: 'zod', d: 'Thư viện TypeScript để khai báo và kiểm tra dữ liệu. Một khai báo vừa cho kiểu TS, vừa kiểm tra dữ liệu lúc chạy.' },
     { g: 'be', id: 'contract', t: 'Hợp đồng (contract)', m: ['hợp đồng trung lập', 'hợp đồng'], d: 'Thỏa thuận chung giữa các service về API và event. Giữ đúng hợp đồng thì thay ruột một service không ảnh hưởng ai.' },
-    { g: 'be', id: 'service', t: 'Service', m: ['service'], d: 'Một chương trình chạy riêng và làm một việc (api, gateway, collab…). Hệ thống gồm nhiều service nói chuyện với nhau.' },
+    { g: 'be', id: 'service', t: 'Service', m: ['service'], d: 'Một chương trình chạy riêng và làm một việc (api, world, collab…). Hệ thống gồm nhiều service nói chuyện với nhau.' },
     { g: 'be', id: 'monorepo', t: 'Monorepo', m: ['Monorepo', 'monorepo'], d: 'Một kho Git chứa code của mọi service và thư viện, thay vì mỗi thứ một kho riêng.' },
     { g: 'be', id: 'prisma', t: 'Prisma / Drizzle (ORM)', m: ['Prisma', 'Drizzle', 'ORM'], d: 'Thư viện làm việc với database bằng TypeScript thay vì viết SQL tay. Loại thư viện này gọi là ORM.' },
     { g: 'be', id: 'schema', t: 'Schema', m: ['schema', 'Schema'], d: 'Bản mô tả cấu trúc dữ liệu: có những bảng, trường nào, kiểu gì.' },
@@ -1353,7 +1353,7 @@ COMMIT;
     { g: 'be', id: 'tx', t: 'Transaction', m: ['transaction'], d: 'Nhóm thao tác database chạy theo kiểu "tất cả hoặc không gì cả".', x: 'Trừ Xu và đặt đồ vào xóm phải cùng thành công, không thể chỉ xong một nửa.' },
     { g: 'be', id: 'postgres', t: 'PostgreSQL', m: ['PostgreSQL', 'Postgres'], d: 'Hệ quản trị cơ sở dữ liệu quan hệ, lưu dữ liệu chính: người dùng, bài đăng, sổ cái.' },
     { g: 'be', id: 'redis', t: 'Redis', d: 'Database chạy trong RAM, cực nhanh. Dùng cho cache, presence, pub/sub và hàng đợi.' },
-    { g: 'be', id: 'streams', t: 'Redis Streams', d: 'Một kiểu dữ liệu của Redis hoạt động như hàng đợi sự kiện, đọc được từ mọi ngôn ngữ.', x: 'Dùng cho sự kiện đi giữa các service, để gateway viết bằng Go vẫn gửi được.' },
+    { g: 'be', id: 'streams', t: 'Redis Streams', d: 'Một kiểu dữ liệu của Redis hoạt động như hàng đợi sự kiện, đọc được từ mọi ngôn ngữ.', x: 'Dùng cho sự kiện đi giữa các service, để world viết bằng Go vẫn gửi được.' },
     { g: 'be', id: 'bullmq', t: 'BullMQ', d: 'Thư viện hàng đợi job cho Node.js, chạy trên Redis. Chỉ dùng được từ code JS/TS.' },
     { g: 'be', id: 'worker', t: 'Worker / hàng đợi', m: ['worker', 'Worker', 'hàng đợi'], d: 'Worker là service làm việc nền (gửi email, tính thưởng). Việc được bỏ vào hàng đợi rồi worker lấy ra làm dần.' },
     { g: 'be', id: 'consumer', t: 'Consumer group', m: ['consumer group'], d: 'Nhóm các worker cùng đọc một stream. Mỗi sự kiện chỉ giao cho một worker trong nhóm.' },

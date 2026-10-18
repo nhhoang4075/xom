@@ -6,7 +6,7 @@
     "connectionToken": {
       "type": "string"
     },
-    "gatewayUrl": {
+    "worldUrl": {
       "type": "string",
       "format": "uri"
     },
@@ -18,7 +18,7 @@
   },
   "required": [
     "connectionToken",
-    "gatewayUrl",
+    "worldUrl",
     "expiresAt"
   ]
 }

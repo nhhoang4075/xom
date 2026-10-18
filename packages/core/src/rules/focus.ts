@@ -1,6 +1,6 @@
 /**
  * Phiên tập trung, hỏi thăm, nhịp (25/5, 50/10), vườn. Nguồn: spec/02-domain.md §4.1–4.2.
- * Server (gateway) giữ đồng hồ; các hàm ở đây chỉ nhận mốc thời gian và trả trạng thái mới.
+ * Server (world) giữ đồng hồ; các hàm ở đây chỉ nhận mốc thời gian và trả trạng thái mới.
  */
 import type { FOCUS_END_REASONS, RHYTHM_PHASES, RHYTHMS } from "../../../protocol/src/enums.ts";
 import { HOUR_MS, MINUTE_MS, splitByVnDay } from "./time.ts";
@@ -100,7 +100,7 @@ export function startFocus(t: number): FocusState {
   return { status: "active", startedAt: t, lastConfirmedAt: t };
 }
 
-/** Mốc hẹn giờ kế tiếp gateway cần đánh thức (`null` nếu đã kết thúc). */
+/** Mốc hẹn giờ kế tiếp world cần đánh thức (`null` nếu đã kết thúc). */
 export function focusNextDeadline(s: FocusState): number | null {
   switch (s.status) {
     case "active":

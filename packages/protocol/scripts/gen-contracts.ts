@@ -1,7 +1,7 @@
 /**
  * Sinh contracts/ từ schema zod:
  * - contracts/openapi.yaml   (OpenAPI 3.1, REST)
- * - contracts/asyncapi.yaml  (AsyncAPI 3.0, WebSocket gateway + BusEvent)
+ * - contracts/asyncapi.yaml  (AsyncAPI 3.0, WebSocket world + BusEvent)
  * - contracts/schemas/*.json (JSON Schema 2020-12, mỗi schema có tên một file)
  *
  * Chạy: `bun run --filter @xom/protocol gen` hoặc `bun run contracts` ở gốc.
@@ -197,7 +197,7 @@ function buildOpenApi(schemas: Record<string, Json>): Json {
 function buildAsyncApi(schemas: Record<string, Json>): Json {
   const examples: Record<string, unknown> = { ...clientExamples, ...serverExamples };
   const messages: Record<string, Json> = {};
-  const gatewayMsgs: Record<string, Json> = {};
+  const worldMsgs: Record<string, Json> = {};
   const busMsgs: Record<string, Json> = {};
   for (const d of messageDefs) {
     const name = d.id.replace(/Message$/, "");
@@ -213,7 +213,7 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
       ...(d.ack ? { "x-xom-ack": true } : {}),
       ...(d.audience ? { "x-xom-audience": d.audience } : {}),
     };
-    gatewayMsgs[name] = { $ref: `#/components/messages/${name}` };
+    worldMsgs[name] = { $ref: `#/components/messages/${name}` };
   }
   for (const d of busEventDefs) {
     messages[d.id] = {
@@ -230,19 +230,19 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
   const opMsgs = (dir: "c2s" | "s2c") =>
     messageDefs
       .filter((d) => d.direction === dir)
-      .map((d) => ({ $ref: `#/channels/gateway/messages/${d.id.replace(/Message$/, "")}` }));
+      .map((d) => ({ $ref: `#/channels/world/messages/${d.id.replace(/Message$/, "")}` }));
   return {
     asyncapi: "3.0.0",
     info: {
       title: "Xóm realtime + EventBus",
       version: `${PROTOCOL_VERSION}.0.0`,
       description:
-        "Sinh tự động từ packages/protocol. Gateway: WebSocket binary, mỗi frame một message MessagePack, phân biệt bằng `type`. EventBus: Redis Stream `bus:activity`, field `type` + `payload` (JSON). Spec: spec/04-realtime.md.",
+        "Sinh tự động từ packages/protocol. World: WebSocket binary, mỗi frame một message MessagePack, phân biệt bằng `type`. EventBus: Redis Stream `bus:activity`, field `type` + `payload` (JSON). Spec: spec/04-realtime.md.",
     },
     defaultContentType: "application/msgpack",
     servers: {
-      gateway: {
-        host: "gw.xom.app",
+      world: {
+        host: "world.xom.app",
         protocol: "wss",
         pathname: "/ws",
         description: "Mở bằng ?token=<connectionToken> (POST /v1/connection-tokens).",
@@ -250,25 +250,25 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
       bus: { host: "redis.railway.internal:6379", protocol: "redis", description: "Mạng riêng Railway." },
     },
     channels: {
-      gateway: { address: "/ws", servers: [{ $ref: "#/servers/gateway" }], messages: gatewayMsgs },
+      world: { address: "/ws", servers: [{ $ref: "#/servers/world" }], messages: worldMsgs },
       busActivity: { address: "bus:activity", servers: [{ $ref: "#/servers/bus" }], messages: busMsgs },
     },
     operations: {
       receiveClientMessages: {
         action: "receive",
-        summary: "Gateway nhận từ client",
-        channel: { $ref: "#/channels/gateway" },
+        summary: "World nhận từ client",
+        channel: { $ref: "#/channels/world" },
         messages: opMsgs("c2s"),
       },
       sendServerMessages: {
         action: "send",
-        summary: "Gateway gửi xuống client",
-        channel: { $ref: "#/channels/gateway" },
+        summary: "World gửi xuống client",
+        channel: { $ref: "#/channels/world" },
         messages: opMsgs("s2c"),
       },
       publishBusEvents: {
         action: "send",
-        summary: "api/gateway/collab/worker ghi BusEvent (XADD)",
+        summary: "api/world/collab/worker ghi BusEvent (XADD)",
         channel: { $ref: "#/channels/busActivity" },
         messages: busEventDefs.map((d) => ({ $ref: `#/channels/busActivity/messages/${d.id}` })),
       },

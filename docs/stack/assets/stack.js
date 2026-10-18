@@ -9,7 +9,7 @@
     { g: 'Nền tảng', file: 'typescript-zod.html', title: 'TypeScript + zod', short: 'Kiểu dữ liệu, schema dùng chung', color: 'var(--sky)' },
     { g: 'Giao diện', file: 'nextjs-react.html', title: 'Next.js + React', short: 'Bảng tin, hồ sơ, vỏ ứng dụng', color: 'var(--ink2)' },
     { g: 'Giao diện', file: 'phaser-tiled.html', title: 'Phaser + Tiled', short: 'Bản đồ 2D, avatar, va chạm', color: 'var(--leaf)' },
-    { g: 'Realtime', file: 'websocket-realtime.html', title: 'WebSocket & Gateway', short: 'Đồng bộ vị trí, tick, nội suy', color: 'var(--sky)' },
+    { g: 'Realtime', file: 'websocket-realtime.html', title: 'WebSocket & World', short: 'Đồng bộ vị trí, tick, nội suy', color: 'var(--sky)' },
     { g: 'Realtime', file: 'yjs-crdt.html', title: 'Yjs + Hocuspocus', short: 'CRDT, bảng trắng, ghi chú chung', color: 'var(--leaf)' },
     { g: 'Video & ảnh', file: 'webrtc-livekit.html', title: 'WebRTC + LiveKit', short: 'SFU, proximity video, TURN', color: 'var(--plum)' },
     { g: 'Video & ảnh', file: 'video-codec.html', title: 'Codec & băng thông', short: 'VP8/VP9/AV1, simulcast, SVC, cấu hình', color: 'var(--plum)' },

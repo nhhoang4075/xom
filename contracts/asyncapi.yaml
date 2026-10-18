@@ -3,11 +3,11 @@ asyncapi: 3.0.0
 info: 
   title: Xóm realtime + EventBus
   version: 1.0.0
-  description: "Sinh tự động từ packages/protocol. Gateway: WebSocket binary, mỗi frame một message MessagePack, phân biệt bằng `type`. EventBus: Redis Stream `bus:activity`, field `type` + `payload` (JSON). Spec: spec/04-realtime.md."
+  description: "Sinh tự động từ packages/protocol. World: WebSocket binary, mỗi frame một message MessagePack, phân biệt bằng `type`. EventBus: Redis Stream `bus:activity`, field `type` + `payload` (JSON). Spec: spec/04-realtime.md."
 defaultContentType: application/msgpack
 servers: 
-  gateway: 
-    host: gw.xom.app
+  world: 
+    host: world.xom.app
     protocol: wss
     pathname: /ws
     description: Mở bằng ?token=<connectionToken> (POST /v1/connection-tokens).
@@ -16,10 +16,10 @@ servers:
     protocol: redis
     description: Mạng riêng Railway.
 channels: 
-  gateway: 
+  world: 
     address: /ws
     servers: 
-      - $ref: "#/servers/gateway"
+      - $ref: "#/servers/world"
     messages: 
       ChatSend: 
         $ref: "#/components/messages/ChatSend"
@@ -245,84 +245,84 @@ channels:
 operations: 
   receiveClientMessages: 
     action: receive
-    summary: Gateway nhận từ client
+    summary: World nhận từ client
     channel: 
-      $ref: "#/channels/gateway"
+      $ref: "#/channels/world"
     messages: 
-      - $ref: "#/channels/gateway/messages/ChatSend"
-      - $ref: "#/channels/gateway/messages/ConnectionPing"
-      - $ref: "#/channels/gateway/messages/SpaceJoin"
-      - $ref: "#/channels/gateway/messages/SpaceLeave"
-      - $ref: "#/channels/gateway/messages/AvatarMove"
-      - $ref: "#/channels/gateway/messages/CameraView"
-      - $ref: "#/channels/gateway/messages/PresenceSet"
-      - $ref: "#/channels/gateway/messages/EmoteSend"
-      - $ref: "#/channels/gateway/messages/FocusStart"
-      - $ref: "#/channels/gateway/messages/FocusStop"
-      - $ref: "#/channels/gateway/messages/FocusConfirm"
-      - $ref: "#/channels/gateway/messages/RhythmStart"
-      - $ref: "#/channels/gateway/messages/RhythmStop"
-      - $ref: "#/channels/gateway/messages/RhythmJoin"
-      - $ref: "#/channels/gateway/messages/RhythmLeave"
-      - $ref: "#/channels/gateway/messages/ItemSetState"
-      - $ref: "#/channels/gateway/messages/ThanksSend"
-      - $ref: "#/channels/gateway/messages/ZoneLock"
-      - $ref: "#/channels/gateway/messages/ZoneUnlock"
-      - $ref: "#/channels/gateway/messages/ZoneKnock"
-      - $ref: "#/channels/gateway/messages/ZoneCancelKnock"
-      - $ref: "#/channels/gateway/messages/ZoneAnswer"
-      - $ref: "#/channels/gateway/messages/MediaRenew"
+      - $ref: "#/channels/world/messages/ChatSend"
+      - $ref: "#/channels/world/messages/ConnectionPing"
+      - $ref: "#/channels/world/messages/SpaceJoin"
+      - $ref: "#/channels/world/messages/SpaceLeave"
+      - $ref: "#/channels/world/messages/AvatarMove"
+      - $ref: "#/channels/world/messages/CameraView"
+      - $ref: "#/channels/world/messages/PresenceSet"
+      - $ref: "#/channels/world/messages/EmoteSend"
+      - $ref: "#/channels/world/messages/FocusStart"
+      - $ref: "#/channels/world/messages/FocusStop"
+      - $ref: "#/channels/world/messages/FocusConfirm"
+      - $ref: "#/channels/world/messages/RhythmStart"
+      - $ref: "#/channels/world/messages/RhythmStop"
+      - $ref: "#/channels/world/messages/RhythmJoin"
+      - $ref: "#/channels/world/messages/RhythmLeave"
+      - $ref: "#/channels/world/messages/ItemSetState"
+      - $ref: "#/channels/world/messages/ThanksSend"
+      - $ref: "#/channels/world/messages/ZoneLock"
+      - $ref: "#/channels/world/messages/ZoneUnlock"
+      - $ref: "#/channels/world/messages/ZoneKnock"
+      - $ref: "#/channels/world/messages/ZoneCancelKnock"
+      - $ref: "#/channels/world/messages/ZoneAnswer"
+      - $ref: "#/channels/world/messages/MediaRenew"
   sendServerMessages: 
     action: send
-    summary: Gateway gửi xuống client
+    summary: World gửi xuống client
     channel: 
-      $ref: "#/channels/gateway"
+      $ref: "#/channels/world"
     messages: 
-      - $ref: "#/channels/gateway/messages/ChatMessage"
-      - $ref: "#/channels/gateway/messages/ChatHistory"
-      - $ref: "#/channels/gateway/messages/ChatRemoved"
-      - $ref: "#/channels/gateway/messages/ConnectionPong"
-      - $ref: "#/channels/gateway/messages/ConnectionClosing"
-      - $ref: "#/channels/gateway/messages/MessageAcked"
-      - $ref: "#/channels/gateway/messages/MessageRejected"
-      - $ref: "#/channels/gateway/messages/SpaceSnapshot"
-      - $ref: "#/channels/gateway/messages/AvatarsDelta"
-      - $ref: "#/channels/gateway/messages/AvatarJoined"
-      - $ref: "#/channels/gateway/messages/AvatarLeft"
-      - $ref: "#/channels/gateway/messages/AvatarLookChanged"
-      - $ref: "#/channels/gateway/messages/PresenceChanged"
-      - $ref: "#/channels/gateway/messages/EmoteShown"
-      - $ref: "#/channels/gateway/messages/FocusStarted"
-      - $ref: "#/channels/gateway/messages/FocusCheck"
-      - $ref: "#/channels/gateway/messages/FocusEnded"
-      - $ref: "#/channels/gateway/messages/RhythmState"
-      - $ref: "#/channels/gateway/messages/ItemPlaced"
-      - $ref: "#/channels/gateway/messages/ItemMoved"
-      - $ref: "#/channels/gateway/messages/ItemRemoved"
-      - $ref: "#/channels/gateway/messages/ItemStateChanged"
-      - $ref: "#/channels/gateway/messages/AreaUnlocked"
-      - $ref: "#/channels/gateway/messages/QuestProgressed"
-      - $ref: "#/channels/gateway/messages/SpaceLevelChanged"
-      - $ref: "#/channels/gateway/messages/WalletChanged"
-      - $ref: "#/channels/gateway/messages/FilesChanged"
-      - $ref: "#/channels/gateway/messages/MeetupStarting"
-      - $ref: "#/channels/gateway/messages/MeetupStarted"
-      - $ref: "#/channels/gateway/messages/MeetupEnded"
-      - $ref: "#/channels/gateway/messages/ThanksGiven"
-      - $ref: "#/channels/gateway/messages/NotificationCreated"
-      - $ref: "#/channels/gateway/messages/ZoneEntered"
-      - $ref: "#/channels/gateway/messages/ZoneLeft"
-      - $ref: "#/channels/gateway/messages/ZoneBlocked"
-      - $ref: "#/channels/gateway/messages/ZoneLocked"
-      - $ref: "#/channels/gateway/messages/ZoneUnlocked"
-      - $ref: "#/channels/gateway/messages/ZoneKnocked"
-      - $ref: "#/channels/gateway/messages/ZoneKnockAnswered"
-      - $ref: "#/channels/gateway/messages/ZoneConfigured"
-      - $ref: "#/channels/gateway/messages/MediaGranted"
-      - $ref: "#/channels/gateway/messages/MediaRevoked"
+      - $ref: "#/channels/world/messages/ChatMessage"
+      - $ref: "#/channels/world/messages/ChatHistory"
+      - $ref: "#/channels/world/messages/ChatRemoved"
+      - $ref: "#/channels/world/messages/ConnectionPong"
+      - $ref: "#/channels/world/messages/ConnectionClosing"
+      - $ref: "#/channels/world/messages/MessageAcked"
+      - $ref: "#/channels/world/messages/MessageRejected"
+      - $ref: "#/channels/world/messages/SpaceSnapshot"
+      - $ref: "#/channels/world/messages/AvatarsDelta"
+      - $ref: "#/channels/world/messages/AvatarJoined"
+      - $ref: "#/channels/world/messages/AvatarLeft"
+      - $ref: "#/channels/world/messages/AvatarLookChanged"
+      - $ref: "#/channels/world/messages/PresenceChanged"
+      - $ref: "#/channels/world/messages/EmoteShown"
+      - $ref: "#/channels/world/messages/FocusStarted"
+      - $ref: "#/channels/world/messages/FocusCheck"
+      - $ref: "#/channels/world/messages/FocusEnded"
+      - $ref: "#/channels/world/messages/RhythmState"
+      - $ref: "#/channels/world/messages/ItemPlaced"
+      - $ref: "#/channels/world/messages/ItemMoved"
+      - $ref: "#/channels/world/messages/ItemRemoved"
+      - $ref: "#/channels/world/messages/ItemStateChanged"
+      - $ref: "#/channels/world/messages/AreaUnlocked"
+      - $ref: "#/channels/world/messages/QuestProgressed"
+      - $ref: "#/channels/world/messages/SpaceLevelChanged"
+      - $ref: "#/channels/world/messages/WalletChanged"
+      - $ref: "#/channels/world/messages/FilesChanged"
+      - $ref: "#/channels/world/messages/MeetupStarting"
+      - $ref: "#/channels/world/messages/MeetupStarted"
+      - $ref: "#/channels/world/messages/MeetupEnded"
+      - $ref: "#/channels/world/messages/ThanksGiven"
+      - $ref: "#/channels/world/messages/NotificationCreated"
+      - $ref: "#/channels/world/messages/ZoneEntered"
+      - $ref: "#/channels/world/messages/ZoneLeft"
+      - $ref: "#/channels/world/messages/ZoneBlocked"
+      - $ref: "#/channels/world/messages/ZoneLocked"
+      - $ref: "#/channels/world/messages/ZoneUnlocked"
+      - $ref: "#/channels/world/messages/ZoneKnocked"
+      - $ref: "#/channels/world/messages/ZoneKnockAnswered"
+      - $ref: "#/channels/world/messages/ZoneConfigured"
+      - $ref: "#/channels/world/messages/MediaGranted"
+      - $ref: "#/channels/world/messages/MediaRevoked"
   publishBusEvents: 
     action: send
-    summary: api/gateway/collab/worker ghi BusEvent (XADD)
+    summary: api/world/collab/worker ghi BusEvent (XADD)
     channel: 
       $ref: "#/channels/busActivity"
     messages: 
@@ -1119,7 +1119,7 @@ components:
         - $ref: "#/components/schemas/RhythmLeaveMessage"
         - $ref: "#/components/schemas/ItemSetStateMessage"
         - $ref: "#/components/schemas/ThanksSendMessage"
-      description: Mọi message client gửi lên gateway.
+      description: Mọi message client gửi lên world.
     CollabContributedBusEvent: 
       type: object
       properties: 
@@ -1417,7 +1417,7 @@ components:
       properties: 
         connectionToken: 
           type: string
-        gatewayUrl: 
+        worldUrl: 
           type: string
           format: uri
         expiresAt: 
@@ -1426,7 +1426,7 @@ components:
           pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
       required: 
         - connectionToken
-        - gatewayUrl
+        - worldUrl
         - expiresAt
     CountUnreadNotificationsResponse: 
       type: object
@@ -2508,7 +2508,7 @@ components:
         - t
         - spaceId
         - data
-      description: User trả lời hỏi thăm qua REST (từ thông báo đẩy); gateway áp vào phiên.
+      description: User trả lời hỏi thăm qua REST (từ thông báo đẩy); world áp vào phiên.
     FocusEndedBusEvent: 
       type: object
       properties: 
@@ -5026,7 +5026,7 @@ components:
         - t
         - spaceId
         - data
-      description: Job nhắc 10 phút trước đã chạy; gateway gửi meetup:starting.
+      description: Job nhắc 10 phút trước đã chạy; world gửi meetup:starting.
     MeetupRsvp: 
       type: object
       properties: 
@@ -5305,7 +5305,7 @@ components:
         - t
         - spaceId
         - data
-      description: "User rời space, bị mời ra hoặc bị cấm. Gateway đóng connection."
+      description: "User rời space, bị mời ra hoặc bị cấm. World đóng connection."
     MemberSettings: 
       type: object
       properties: 
@@ -5621,7 +5621,7 @@ components:
         - t
         - spaceId
         - data
-      description: "Đã ghi một Notification; gateway đẩy notification:created, Notifier gửi push/email."
+      description: "Đã ghi một Notification; world đẩy notification:created, Notifier gửi push/email."
     NotificationCreatedMessage: 
       type: object
       properties: 
@@ -6824,7 +6824,7 @@ components:
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
-      description: Mọi message gateway gửi xuống client.
+      description: Mọi message world gửi xuống client.
     ShelfSummary: 
       type: object
       properties: 
@@ -6989,7 +6989,7 @@ components:
         - t
         - spaceId
         - data
-      description: Space bị xoá. Gateway đóng mọi connection.
+      description: Space bị xoá. World đóng mọi connection.
     SpaceItem: 
       type: object
       properties: 
@@ -7557,7 +7557,7 @@ components:
         - t
         - spaceId
         - data
-      description: "Một lời cảm ơn (gateway ghi `thanks`)."
+      description: "Một lời cảm ơn (world ghi `thanks`)."
     TransferOwnershipRequest: 
       type: object
       properties: 
@@ -8447,7 +8447,7 @@ components:
         - t
         - spaceId
         - data
-      description: Số dư ví đổi (api hoặc worker phát); gateway gửi wallet:changed.
+      description: Số dư ví đổi (api hoặc worker phát); world gửi wallet:changed.
     WalletChangedMessage: 
       type: object
       properties: 
@@ -8680,7 +8680,7 @@ components:
         - reason
         - canKnock
         - t
-      description: Gateway chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
+      description: World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
     ZoneCancelKnockMessage: 
       type: object
       properties: 
@@ -10232,7 +10232,7 @@ components:
     ZoneBlocked: 
       name: zone:blocked
       title: zone:blocked
-      summary: Gateway chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
+      summary: World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
       contentType: application/msgpack
       payload: 
         $ref: "#/components/schemas/ZoneBlockedMessage"
@@ -10480,7 +10480,7 @@ components:
               zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
               userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
               via: walk
-      x-xom-producer: gateway
+      x-xom-producer: world
     ZoneLeftBusEvent: 
       name: zone.left
       title: zone.left
@@ -10501,7 +10501,7 @@ components:
               userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
               enteredAt: 1792222200000
               leftAt: 1792224000000
-      x-xom-producer: gateway
+      x-xom-producer: world
     FocusStartedBusEvent: 
       name: focus.started
       title: focus.started
@@ -10521,7 +10521,7 @@ components:
               userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
               rhythm: 25_5
               zoneId: null
-      x-xom-producer: gateway
+      x-xom-producer: world
     FocusEndedBusEvent: 
       name: focus.ended
       title: focus.ended
@@ -10544,11 +10544,11 @@ components:
               endedAt: 1792224000000
               focusedMinutes: 50
               reason: stopped
-      x-xom-producer: gateway
+      x-xom-producer: world
     ThanksSentBusEvent: 
       name: thanks.sent
       title: thanks.sent
-      summary: "Một lời cảm ơn (gateway ghi `thanks`)."
+      summary: "Một lời cảm ơn (world ghi `thanks`)."
       contentType: application/json
       payload: 
         $ref: "#/components/schemas/ThanksSentBusEvent"
@@ -10565,7 +10565,7 @@ components:
               toUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
               fileId: null
               zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
-      x-xom-producer: gateway
+      x-xom-producer: world
     ChatSentBusEvent: 
       name: chat.sent
       title: chat.sent
@@ -10588,7 +10588,7 @@ components:
               toUserId: null
               fileId: null
               length: 11
-      x-xom-producer: gateway
+      x-xom-producer: world
     CollabContributedBusEvent: 
       name: collab.contributed
       title: collab.contributed
@@ -10612,7 +10612,7 @@ components:
     FocusConfirmedBusEvent: 
       name: focus.confirmed
       title: focus.confirmed
-      summary: User trả lời hỏi thăm qua REST (từ thông báo đẩy); gateway áp vào phiên.
+      summary: User trả lời hỏi thăm qua REST (từ thông báo đẩy); world áp vào phiên.
       contentType: application/json
       payload: 
         $ref: "#/components/schemas/FocusConfirmedBusEvent"
@@ -10865,7 +10865,7 @@ components:
     MemberLeftBusEvent: 
       name: member.left
       title: member.left
-      summary: "User rời space, bị mời ra hoặc bị cấm. Gateway đóng connection."
+      summary: "User rời space, bị mời ra hoặc bị cấm. World đóng connection."
       contentType: application/json
       payload: 
         $ref: "#/components/schemas/MemberLeftBusEvent"
@@ -10883,7 +10883,7 @@ components:
     SpaceDeletedBusEvent: 
       name: space.deleted
       title: space.deleted
-      summary: Space bị xoá. Gateway đóng mọi connection.
+      summary: Space bị xoá. World đóng mọi connection.
       contentType: application/json
       payload: 
         $ref: "#/components/schemas/SpaceDeletedBusEvent"
@@ -11158,7 +11158,7 @@ components:
     MeetupRemindedBusEvent: 
       name: meetup.reminded
       title: meetup.reminded
-      summary: Job nhắc 10 phút trước đã chạy; gateway gửi meetup:starting.
+      summary: Job nhắc 10 phút trước đã chạy; world gửi meetup:starting.
       contentType: application/json
       payload: 
         $ref: "#/components/schemas/MeetupRemindedBusEvent"
@@ -11200,7 +11200,7 @@ components:
     WalletChangedBusEvent: 
       name: wallet.changed
       title: wallet.changed
-      summary: Số dư ví đổi (api hoặc worker phát); gateway gửi wallet:changed.
+      summary: Số dư ví đổi (api hoặc worker phát); world gửi wallet:changed.
       contentType: application/json
       payload: 
         $ref: "#/components/schemas/WalletChangedBusEvent"
@@ -11302,7 +11302,7 @@ components:
     NotificationCreatedBusEvent: 
       name: notification.created
       title: notification.created
-      summary: "Đã ghi một Notification; gateway đẩy notification:created, Notifier gửi push/email."
+      summary: "Đã ghi một Notification; world đẩy notification:created, Notifier gửi push/email."
       contentType: application/json
       payload: 
         $ref: "#/components/schemas/NotificationCreatedBusEvent"
