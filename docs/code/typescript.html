@@ -74,7 +74,7 @@
   <a href="#subpath">Import #src/*</a>
   <a href="#absent">Không dùng</a>
   <a href="#cheat">Bảng tóm tắt</a>
-  <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="symbols.html">Bảng tra symbol</a></div>
+  <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="symbols.html">Bảng tra symbol</a><a href="nestjs.html">NestJS trong Xóm</a></div>
 </nav>
 <main>
 <h1>Mẫu TypeScript trong Xóm</h1>
@@ -335,6 +335,8 @@ class Repo { constructor(@Inject(DB) private db: Database) {} }</code></pre>
     @Inject(DEPS) private deps: Deps,
     @Inject(Session) private session: Session,</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Đây là một controller. Khi dựng nó, hãy tiêm vào <code>deps</code> thứ đăng ký dưới nhãn <code>DEPS</code>, và vào <code>session</code> thứ đăng ký dưới class <a href="symbols.html#Session"><code>Session</code></a>; <code>private</code> biến tham số thành thuộc tính của class luôn."</p></div>
+
+<p class="note">Giải thích đầy đủ từng decorator NestJS (<code>@Module</code>, <code>@Get</code>, <code>@HttpCode</code>, <code>@Res</code>, <code>@Catch</code>…) và một request đi qua đâu: xem trang <a href="nestjs.html">NestJS trong Xóm</a>.</p>
 
 <h2 id="subpath">Import <code>#src/*</code> và <code>@xom/*</code></h2>
 <p>Quy ước repo cấm <code>../</code>. Trong cùng package dùng <code>#src/...</code>, khai báo ở trường <code>imports</code> của <code>package.json</code> (<code>"#src/*": "./src/*"</code>); sang package khác dùng <code>@xom/...</code>; cùng thư mục dùng <code>./...</code>; luôn ghi đuôi <code>.ts</code> hoặc <code>.tsx</code>. <code>#src</code> xuất hiện ở cả code (apps/web, packages/core) lẫn test của từng package.</p>
