@@ -1,0 +1,19 @@
+{
+  "name": "@xom/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Design token và (sau này) component React của Xóm",
+  "exports": {
+    "./tokens.css": "./tokens/tokens.css",
+    "./tokens.json": "./tokens/tokens.json"
+  },
+  "files": [
+    "tokens"
+  ],
+  "scripts": {
+    "tokens": "bun run scripts/build-tokens.ts && bunx biome format --write tokens/tokens.css && bun run scripts/build-preview.ts",
+    "preview": "bun run scripts/build-preview.ts",
+    "test": "bun test"
+  }
+}
