@@ -64,6 +64,7 @@
   <a href="#controller">@Controller, @Get… <span>27</span></a>
   <a href="#httpcode">@HttpCode <span>10</span></a>
   <a href="#req">@Req, @Param <span>24</span></a>
+  <a href="#contractfn">contract(): kiểm tra vào, ra</a>
   <a href="#res">@Res <span>5</span></a>
   <a href="#version">@Version: v1, v2</a>
   <a href="#hangso">Hàm, hằng số của Nest</a>
@@ -227,6 +228,69 @@ class MeController {
 <pre><code>  async profile(@Req() req: Request, @Param("handle") handle: string) {
     const { handle: validHandle } = contract("getProfile").params&lt;{ handle: string }&gt;({ handle });</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Lấy <code>:handle</code> trên URL, nhưng chưa tin nó; kiểm tra theo schema <code>Handle</code> rồi mới dùng." Hai cách (<code>@Param</code> hay <code>req.params</code>) cho cùng kết quả; code mới nên theo cách số đông là <code>@Req()</code> + <code>contract().params(req.params)</code>.</p></div>
+
+<h2 id="contractfn"><code>contract()</code>: kiểm tra dữ liệu vào và ra <span class="cnt">38 lần</span></h2>
+<p>Nest thường kiểm tra input bằng <code>ValidationPipe</code> và class DTO. Xóm thay bằng một hàm nhỏ tự viết, <code>contract(operationId)</code>, để mọi route kiểm tra bằng <strong>đúng schema zod</strong> đã sinh ra <code>openapi.yaml</code> (xem <a href="contracts.html">Contract trong Xóm</a>). Toàn bộ hàm chỉ có 15 dòng:</p>
+<div class="real"><div class="path"><code>apps/api/src/contract.ts</code></div>
+<pre><code>export function contract(operationId: string) {
+  const e = endpoints.find((x) =&gt; x.operationId === operationId);
+  if (!e) throw new Error(`Unknown operationId ${operationId}: define it in packages/protocol first`);
+  const run = &lt;T&gt;(schema: z.ZodType | undefined, what: string, data: unknown): T =&gt; {
+    if (!schema) throw new Error(`${operationId} has no ${what} schema`);
+    return parse(schema, data) as T;
+  };
+  return {
+    params: &lt;T = Record&lt;string, string&gt;&gt;(data: unknown) =&gt; run&lt;T&gt;(e.params, "params", data),
+    query: &lt;T = Record&lt;string, string | undefined&gt;&gt;(data: unknown) =&gt; run&lt;T&gt;(e.query, "query", data),
+    body: &lt;T&gt;(data: unknown) =&gt; run&lt;T&gt;(e.body, "body", data),
+    response: &lt;T&gt;(data: T): T =&gt; (e.response ? (e.response.parse(data) as T) : data),
+  };
+}</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Tìm endpoint tên <code>operationId</code> trong bảng của <code>@xom/protocol</code>, không có thì báo lỗi. Trả về một object có bốn hàm kiểm tra, mỗi hàm dùng một schema của endpoint đó."</p></div>
+
+<h4>"Chaining" ở đây là gì</h4>
+<p><code>contract("updateMe").body(req.body)</code> trông như chuỗi, nhưng thật ra chỉ có hai bước:</p>
+<ol>
+<li><code>contract("updateMe")</code> chạy trước, trả về một object <code>{ params, query, body, response }</code>. Bốn hàm này <em>nhớ</em> endpoint <code>e</code> đã tìm được (gọi là <strong>closure</strong>: hàm tạo bên trong một hàm khác giữ được biến của hàm ngoài, kể cả khi hàm ngoài đã chạy xong).</li>
+<li><code>.body(req.body)</code> gọi một trong bốn hàm đó.</li>
+</ol>
+<p>Viết tách ra cũng y hệt: <code>const c = contract("updateMe"); const body = c.body(req.body); … return c.response(out);</code>. Không có "chuỗi dài" kiểu builder: mỗi hàm trả về <em>dữ liệu đã kiểm tra</em>, không trả về object để gọi tiếp.</p>
+
+<h4>Bốn hàm</h4>
+<div class="tw"><table>
+<tr><th>Hàm</th><th>Kiểm tra</th><th>Truyền vào</th><th>Sai thì</th><th>Lần</th></tr>
+<tr><td><code>.params&lt;T&gt;(data)</code></td><td>tham số trên URL (<code>:spaceId</code>, <code>:handle</code>)</td><td><code>req.params</code></td><td>400 <code>validation_failed</code></td><td>10</td></tr>
+<tr><td><code>.query&lt;T&gt;(data)</code></td><td>tham số sau <code>?</code> (<code>?cursor=…&amp;limit=50</code>)</td><td><code>req.query</code></td><td>400 <code>validation_failed</code></td><td>3</td></tr>
+<tr><td><code>.body&lt;T&gt;(data)</code></td><td>body JSON</td><td><code>req.body</code></td><td>400 <code>validation_failed</code></td><td>8</td></tr>
+<tr><td><code>.response&lt;T&gt;(data)</code></td><td>chính kết quả api sắp trả về</td><td>kết quả của service</td><td>500 <code>internal</code> (lỗi của server)</td><td>17</td></tr>
+</table></div>
+<p>Ba hàm đầu kiểm tra thứ <strong>client gửi lên</strong>: sai là lỗi của client, nên đi qua <code>parse</code> (<code>apps/api/src/http.ts</code>), ném <code>AppError("validation_failed")</code> kèm danh sách <code>issues</code> (trường nào sai, vì sao). <code>ErrorFilter</code> đổi nó thành 400:</p>
+<pre><code>{ "error": { "code": "validation_failed", "message": "Dữ liệu gửi lên không hợp lệ.",
+             "details": { "issues": [{ "path": "displayName", "message": "Too big: expected string to have &lt;=50 characters" }] } } }</code></pre>
+<p><code>.response</code> kiểm tra thứ <strong>api tự trả về</strong>: sai nghĩa là <code>@xom/services</code> lệch với contract, là lỗi của mình. Nó gọi thẳng <code>schema.parse</code>, ném <code>ZodError</code>; <code>ErrorFilter</code> không nhận ra loại lỗi này nên ghi log và trả 500. Thà báo lỗi rõ còn hơn lặng lẽ gửi dữ liệu sai hình dạng cho web.</p>
+
+<h4>Kết quả không chỉ là "đúng/sai"</h4>
+<p>Mỗi hàm trả về <strong>bản đã qua zod</strong>, không phải dữ liệu gốc. Vì thế phải dùng giá trị trả về, đừng dùng lại <code>req.body</code>:</p>
+<ul>
+<li><b>Bỏ trường lạ.</b> <code>z.object</code> mặc định bỏ khoá không có trong schema. Client gửi thêm <code>{ "role": "owner" }</code> thì service không bao giờ thấy. Với <code>.response</code>, trường nội bộ lỡ để trong kết quả service cũng bị bỏ trước khi ra mạng.</li>
+<li><b>Đổi kiểu, điền mặc định.</b> Trên URL mọi thứ là chuỗi: <code>?limit=50</code> tới dưới dạng <code>"50"</code>. Schema <code>CursorQuery</code> có <code>z.coerce.number().default(20)</code>, nên <code>.query()</code> trả về <code>limit: 50</code> (số), hoặc <code>20</code> nếu không gửi.</li>
+</ul>
+<div class="real"><div class="path"><code>apps/api/src/spaces.controller.ts</code></div>
+<pre><code>    const q = contract("listMembers").query&lt;{ role?: Member["role"]; cursor?: string; limit: number }&gt;(
+      req.query,
+    );</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Kiểm tra query của <code>listMembers</code>; được object có <code>role</code> tuỳ chọn, <code>cursor</code> tuỳ chọn, <code>limit</code> là số."</p></div>
+
+<h4><code>&lt;T&gt;</code> là gì</h4>
+<p><code>&lt;T&gt;</code> trong <code>.body&lt;UpdateMeRequest&gt;(…)</code> là <strong>kiểu mà người gọi khai báo cho kết quả</strong>, để phần code sau biết <code>body.displayName</code> là <code>string</code>. Lúc chạy, zod mới là thứ kiểm tra. Còn <code>T</code> chỉ là lời hứa với TypeScript (<code>as T</code>): TypeScript <em>không</em> đối chiếu <code>T</code> với schema. Ghi nhầm <code>T</code> thì TypeScript vẫn im lặng. Vì vậy hãy dùng đúng kiểu DTO cùng tên với schema (<code>UpdateMeRequest</code> cho body của <code>updateMe</code>…).</p>
+
+<h4>Dễ sai</h4>
+<ul>
+<li><b>Gõ sai <code>operationId</code></b> (<code>contract("updatMe")</code>): TypeScript không bắt vì tham số là <code>string</code>. Lỗi chỉ hiện khi route được gọi, thành 500. Chỉ test nào gọi tới đúng route đó mới bắt được, nên endpoint mới cần có test.</li>
+<li><b>Gọi hàm mà endpoint không có schema</b>, ví dụ <code>.body()</code> cho endpoint <code>GET</code>: ném lỗi "has no body schema". Hãy thêm schema vào contract trước, đừng bỏ bước kiểm tra.</li>
+<li><b><code>.response</code> với endpoint 204</b> (<code>response: null</code>): trả nguyên dữ liệu, không kiểm tra gì. Thường thì handler 204 không trả gì nên không cần gọi.</li>
+<li><b>Dùng <code>req.body</code> sau khi đã kiểm tra</b>: mất việc bỏ trường lạ và đổi kiểu ở trên.</li>
+</ul>
 
 <h2 id="res"><code>@Res()</code>: hai chế độ</h2>
 <p>Khi cần <code>Response</code> của Express (đặt cookie, chuyển hướng), có hai cách, và chọn sai là request bị treo:</p>
