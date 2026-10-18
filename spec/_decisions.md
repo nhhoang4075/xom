@@ -1,0 +1,131 @@
+# Các quyết định đã chốt (đầu vào cho spec v0.1)
+
+> File làm việc của điều phối viên: gom mọi quyết định đã chốt với chủ dự án (Hoàng) qua PRD v1.0, docs v2 và các cuộc trao đổi. Spec chính thức nằm ở các file `0x-…md`, `1x-…md`. Khi spec đã phản ánh hết, file này chỉ còn là lịch sử.
+> Số liệu có ghi "(đề xuất)" là mặc định hợp lý, cân bằng lại sau beta.
+
+## Phạm vi sản phẩm
+
+- Xóm là **không gian sinh hoạt của nhóm**, không chỉ để học: làm việc tập trung, họp, làm dự án, giải trí chung, sự kiện. **Không đặt tên hay tính năng bó hẹp vào việc học.**
+- Người dùng mẫu (PRD v1): An (sinh viên, nhóm bạn), Vy (trưởng CLB, workshop 30–40 người), Thầy Hùng (giảng viên, giờ tiếp sinh viên). Thêm: team làm dự án/làm việc.
+- Ngoài phạm vi: app native, 3D/VR, tự viết SFU, thanh toán tiền thật.
+- PRD v1 gốc (tóm tắt + HTML): `docs/_source/prd-v1.html`. PRD v2 (gamification, tech stack, hạ tầng): `docs/index.html`. Kiến trúc: `docs/kien-truc.html`. 16 doc học stack: `docs/stack/*.html`.
+- Mục tiêu PRD v1: vào phòng < 30 giây; 50 người/space, 200 đồng thời toàn hệ thống; p95 trễ vị trí < 150 ms; video hiện < 3 giây; 60 FPS với 50 avatar trên laptop tầm trung; ≥ 95% cuộc gọi kết nối.
+- Tính năng PRD v1 (P0/P1/P2) vẫn giữ, trừ những gì bị thay ở dưới: mạng xã hội (hồ sơ, follow user/space, post, recap, feed, thông báo, tìm kiếm), thế giới 2D (Tiled, va chạm, zone private/quiet, đồ vật tương tác, sân khấu, emote, trình chỉnh map, đi theo người khác), video (proximity, zone, prejoin, làm mờ nền MediaPipe, chia sẻ màn hình, filter AR P1, đo tập trung P1 tự bật), cộng tác (bảng trắng tldraw, ghi chú Tiptap, lịch sử phiên bản P2), quản lý space (tạo từ template, vai trò owner/admin/member/guest, kiểm duyệt, thống kê).
+
+## Stack (đã chốt)
+
+- Bun workspaces monorepo; TypeScript strict; Biome; `bun test`; Playwright E2E; k6.
+- Web: Next.js + React + Tailwind + TanStack Query + Zustand, chạy trên Cloudflare Workers (`@opennextjs/cloudflare`).
+- Game: **Phaser 4.2.1** + **Tiled** (map orthogonal JSON). Lớp nền dùng `TilemapGPULayer`; WebGL bắt buộc.
+- API: **NestJS chạy trên Bun** + Drizzle + nestjs-zod + @nestjs/swagger. Controller mỏng; use case là hàm thuần ở `packages/services`; port lắp bằng DI token (`{ provide: MEDIA, useFactory: createMedia }`).
+- Gateway: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
+- Collab: Hocuspocus 4.7 (lớp `Hocuspocus` + `Bun.serve` + `crossws`), Yjs, tldraw, Tiptap. Lưu `collab_docs(name text pk, kind, yjs_state bytea, text_preview, updated_at)`; debounce 2000 ms, maxDebounce 10000 ms.
+- Worker: đọc Redis Streams (EventBus, consumer group); BullMQ chỉ cho job nội bộ.
+- Dữ liệu: PostgreSQL 17, Redis, Cloudflare R2. Media: LiveKit Cloud (dự phòng Cloudflare Realtime). Turnstile chống bot.
+- Hạ tầng: Railway (api, gateway, collab, worker, Postgres, Redis; region Singapore; private network), Cloudflare DNS/proxy/R2, LiveKit Cloud. Sentry. 3 môi trường: local (adapter giả, không cần mạng), staging, production.
+- Port (12 + 1): MediaProvider, MediaClient, Recorder, ObjectStore, HumanCheck, IdentityProvider, Mailer, Notifier, EventBus, JobQueue, LlmProvider (tuỳ chọn), Clock, **FileScanner** (mới, làm sau beta).
+- Ngôn ngữ khác (Go/Python) tham gia qua `contracts/` (OpenAPI, AsyncAPI, JSON Schema); JWT EdDSA, public key ở `/.well-known/jwks.json`.
+
+## Thế giới, realtime, media
+
+- Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.
+- **Nhìn toàn cảnh**: ai cũng nhận vị trí cả space. Giai đoạn 1: một topic mỗi space, mỗi tick một message gộp (đến ~100–150 người/space). Giai đoạn 2 (> 150–200 người): gateway ghép message riêng cho từng connection, trong khung nhìn 15 Hz, ngoài khung 5 Hz làm tròn 1/4 ô; client gửi `camera:view`. **Bỏ chia topic theo ô 16×16** (QĐ-4 PRD v1).
+- Mức zoom: gần (≥ 24 px/ô, đủ chi tiết, tên), vừa (16–24 px/ô, tên chỉ bạn bè/nhóm, video thu thành chấm), toàn cảnh (< 16 px/ô, hình nhỏ màu theo trạng thái, zone đang họp hiện "🎥 4"). Âm thanh luôn theo vị trí avatar, không theo camera.
+- Proximity: bật khi < 3 ô, tắt khi > 3,6 ô; tối đa 12 luồng video nhận cùng lúc.
+- Media room: `space-{spaceId}` cho proximity, `zone-{zoneId}` cho mỗi zone; token do API ký sau khi kiểm tra quyền, hết hạn 1 giờ.
+- Video: VP8 + simulcast 180/360/720 mặc định; chia sẻ màn hình 1080p15 `contentHint: "detail"` (chế độ Văn bản) hoặc chế độ Video; Opus speech + DTX + RED; `adaptiveStream` + `dynacast`. Cài đặt người dùng: gửi Tự động/Tiết kiệm/Chuẩn/Cao; nhận Tự động/Tiết kiệm dữ liệu/Chỉ âm thanh.
+- Xử lý ảnh trên máy người dùng; tự tắt hiệu ứng nếu FPS < 24.
+
+## Phòng: đặt tên, khoá, xin vào (đã chốt hướng)
+
+- Mỗi zone có **tên do space đặt** (mặc định lấy từ template, ví dụ "Phòng họp A"); Owner/Admin đổi tên và cài đặt (privacy, mode). **Tên phòng không đổi theo sự kiện** hay bất cứ gì khác.
+- **Khoá phòng**: khi đang họp, người trong một zone `open` bấm khoá. Người ngoài đi tới cửa thì bị chặn (gateway coi ranh giới zone là tường) và thấy nút **Xin vào**. Người trong phòng nhận thông báo "An muốn vào", bất kỳ ai trong phòng chấp nhận hoặc từ chối; không ai trả lời trong 60 giây thì coi như từ chối (đề xuất). Được chấp nhận thì đi vào được.
+- Khoá tự mở khi người cuối cùng rời zone. Trên bản đồ zone khoá hiện biểu tượng ổ khoá (thấy cả ở mức toàn cảnh).
+- Đề xuất: Owner/Admin vào thẳng được (quyền điều hành), có thông báo cho người trong phòng; người được mời của sự kiện đang diễn ra ở zone đó cũng vào thẳng.
+- Khác với zone `private` (cài đặt lâu dài, theo danh sách `zone_access`): khoá là trạng thái tạm thời, do người đang ở trong quyết định.
+
+## Cài đặt người dùng (đã chốt hướng)
+
+Ba tầng, lưu ở ba chỗ:
+
+| Tầng | Lưu ở | Ví dụ |
+|---|---|---|
+| **Cài đặt tài khoản** (`UserSettings`) | Server (Postgres), đi theo tài khoản sang mọi máy | giao diện sáng/tối/theo hệ thống, ngôn ngữ, múi giờ; thông báo theo loại × kênh (trong app, đẩy, email); riêng tư (ai nhắn DM được, ai thấy mình online, hiện "đang tập trung" hay không); tập trung (nhịp mặc định, có trả lời hỏi thăm qua thông báo đẩy, tự mở mic giờ nghỉ); hiển thị (hiện bong bóng chat, tên trên bản đồ ở mức vừa); giảm chuyển động |
+| **Cài đặt trong một xóm** (`MemberSettings`) | Server, gắn với `space_members` | tắt thông báo xóm này, tắt thông báo chat space, ghim xóm lên đầu |
+| **Cài đặt thiết bị** (`DeviceSettings`) | Trình duyệt (localStorage), không gửi lên server | camera/mic/loa đang chọn, lật hình mình, làm mờ nền (phụ thuộc sức máy), chất lượng video gửi/nhận, âm lượng, mức zoom và bố cục panel lần cuối |
+
+Quy tắc: thứ gì phụ thuộc phần cứng hoặc mạng của máy đang dùng thì là cài đặt thiết bị; còn lại đi theo tài khoản. Cài đặt tài khoản có giá trị mặc định, chỉ lưu phần người dùng đã đổi; schema có `version` để thêm trường không phá dữ liệu cũ.
+
+## Chat (đã chốt)
+
+- **3 kênh: DM, zone, space. Bỏ chat "người ở gần".**
+- Kênh zone: người nhận là người đang đứng trong zone theo vị trí server giữ; client **không gửi zoneId**. Vào zone thấy lịch sử 50 tin gần nhất trong 24 giờ. Zone private: chỉ người có quyền vào mới đọc được lịch sử.
+- Tin zone và space hiện bong bóng trên đầu avatar 4 giây; ẩn ở mức toàn cảnh.
+- File gửi trong chat lưu vào tủ tài liệu, thư mục "Từ chat".
+
+## Tài liệu (đã chốt)
+
+- **Tủ tài liệu** (cabinet) của space: vật phẩm có sẵn ở sảnh, miễn phí, không bán/xoá được, Owner/Admin di chuyển được. Mọi thành viên xem và tải lên; người tải lên xoá file của mình; Owner/Admin xoá mọi file. 1 GB/space, 25 MB/file; cấp xóm 3 trở lên: 3 GB (đề xuất).
+- **Kệ tài liệu** (shelf) của zone: **gamification**. Mua bằng quỹ xóm 150 Xu, đặt trong zone; ai vào được zone thì xem được. Bước vào zone, thanh bên tự hiện kệ. Nâng cấp: cấp 1 = 20 file; cấp 2 (300 Xu) = 60 file + ghim 3 file lên tường zone; cấp 3 (600 Xu) = không giới hạn + chiếu một PDF lên máy chiếu của zone để cả nhóm xem cùng trang. Sprite kệ 4 trạng thái theo độ đầy (đề xuất).
+- Thưởng: file được 3 người khác mở trong 7 ngày → người tải lên +5 Xu, tối đa 3 lần/tuần. "Cảm ơn" trên file tính như cảm ơn thường.
+- Tải lên: API cấp presigned PUT tới R2 (5 phút), client báo xong, API kiểm tra kích thước thật rồi ghi bảng; tải xuống bằng URL GET ký ngắn hạn sau khi kiểm tra quyền. Chỉ nhận PDF, ảnh, docx/pptx/xlsx, txt/md, zip; kiểm tra đuôi + magic bytes. Phục vụ từ `files.xom.app`, `Content-Disposition: attachment` trừ PDF và ảnh. Báo cáo file; xoá mềm 30 ngày. Quét virus sau beta qua port FileScanner.
+
+## Tập trung, nhịp chung (đã chốt hướng)
+
+- Đơn vị là **phiên tập trung** độ dài tự do; Pomodoro chỉ là một nhịp (`free`, `25_5`, `50_10`).
+- **Không đo input, không bắt tab phải hiện.** Hỏi thăm ~60 phút một lần ("Vẫn đang tập trung chứ?"), trả lời bằng một phím hoặc từ thông báo; không trả lời trong 10 phút thì phiên kết thúc ở lần trả lời gần nhất, không mất phần trước.
+- Thưởng theo phút: 1 Xu / 5 phút; sau 3 giờ/ngày thì giảm dần; có trần ngày (đề xuất). Dừng giữa chừng vẫn giữ phần đã có.
+- **Nhịp chung của zone**: ai trong zone cũng bật được (25/5 hoặc 50/10); server giữ mốc bắt đầu, client tự tính; người vào zone thấy "Phòng đang theo nhịp 50/10, còn 23 phút" và tự chọn nhập hay không; vào giữa chừng thì nhập chu kỳ đang chạy, tính từ lúc vào. Giờ nghỉ: tự mở mic cho người đã nhập nhịp (nếu họ bật tuỳ chọn).
+
+## Kiếm Xu (bảng mới, đề xuất)
+
+| Nguồn | Xu | Giới hạn |
+|---|---|---|
+| Phiên tập trung | 1 / 5 phút | giảm dần sau 3 giờ/ngày, trần ngày |
+| Tụ họp (≥ 3 người cùng zone ≥ 30 phút, làm gì cũng được) | +15 mỗi người | 3 lần/ngày |
+| Được cảm ơn | 3 | nhận 10, cho 5 lượt/ngày; hai người cùng ở một zone trong 5 phút gần đây |
+| Đóng góp bảng trắng/ghi chú trong một tụ họp | 5 | 1 lần/tụ họp |
+| File chia sẻ được 3 người khác mở | 5 | 3 lần/tuần |
+| Tổ chức sự kiện có ≥ 5 người có mặt | 30 | 2 lần/tuần |
+| Đến sự kiện đúng giờ | 5 | |
+| Giữ chuỗi | +5 → +20 | tăng theo độ dài; điều kiện: ≥ 25 phút tập trung hoặc tụ họp trong ngày |
+| Nhiệm vụ tuần / công trình | 50–300 | theo nhiệm vụ |
+
+- 20% mỗi lần nhận tự vào quỹ xóm; phần còn lại thành viên tự quyết góp thêm. XP đi kèm, không tiêu được. Xu cá nhân không chuyển cho người khác. Không mua Xu bằng tiền.
+- Mọi phần thưởng do server tính (worker đọc EventBus). Chống gian: trần ngày, giảm dần, idempotencyKey, Turnstile khi đăng ký, tài khoản < 3 ngày có trần thấp hơn, quỹ chỉ tiêu cho đồ của space, món > 500 Xu cần bình chọn quá nửa thành viên, "Sổ quỹ" công khai cho thành viên.
+
+## Gamification khác
+
+- Cửa hàng (giá đề xuất): chậu cây/thảm/tranh/đèn 30–80 (P0); radio lofi 120 (P1, nhạc nền đồng bộ, đứng gần nghe to hơn); bảng danh vọng 250 (P1, **không xếp hạng theo giờ học**, đổi thành "ai được cảm ơn nhiều, ai tổ chức sự kiện"); máy chiếu 300 (P1, track chia sẻ màn hình thành texture trên tường); kệ tài liệu 150 (P0); linh vật (mèo) 400 (P2); máy quay 600 + 50/giờ (P2, Egress → R2, đèn REC, chỉ ghi khi tất cả đồng ý; phương án rẻ: timelapse bảng trắng); khu mới 1.000–2.000 (P0).
+- Cấp xóm theo tổng Xu từng góp: 1 (0: 12 ô đặt đồ, 1 bảng trắng), 2 (1.500: 24 ô, đổi màu tường/sàn, emote riêng), 3 (5.000: 40 ô, khu mới thứ 2, link đẹp `xom.app/<slug>`), 4 (12.000: "Xóm nổi bật", sân khấu 100 người).
+- Area: map vẽ sẵn mọi khu; khu khoá phủ "công trường" + thanh tiến độ; gateway có tường chặn ở cửa khu khoá; mở khoá → `area:unlocked`, pháo hoa cho cả space.
+- Công trình (Build): mở một area bằng Xu + hỗn hợp đóng góp (ví dụ số giờ tập trung, số ghi chú chung, số tụ họp ≥ 4 người).
+- Giữ: chuỗi + chuỗi đôi + phiếu nghỉ (1/tuần), nhiệm vụ cặp, vườn (cây mỗi phiên tập trung ≥ 25 phút; **không** héo khi rời tab, chỉ héo khi tự dừng sớm hoặc không trả lời hỏi thăm), sao xóm (tiện ích + cảnh quan), sổ lưu bút, linh vật, recap + thẻ chia sẻ, Xóm Wrapped.
+- **Bỏ**: Boss mùa thi, Đoàn tàu học, Bức tường pixel, chat người ở gần, Pomodoro làm đơn vị tính.
+- Nguyên tắc: hợp tác trước cạnh tranh sau (không bảng xếp hạng cá nhân toàn hệ thống); tính năng cốt lõi luôn miễn phí, Xu chỉ mở tiện ích/trải nghiệm/trang trí; không tiền thật; riêng tư (đo tập trung bằng camera chỉ là tuỳ chọn tự bật, chỉ lưu số giây); lỡ một ngày không bị phạt nặng.
+
+## Lịch (mới, đã chốt hướng)
+
+- Mỗi space có sẵn **tấm lịch** (SpaceItem `calendar`) treo ở sảnh, miễn phí.
+- Sự kiện (Meetup): tên, giờ bắt đầu/kết thúc, lặp lại (RRULE), loại (họp/làm việc/giải trí/khác), zone tổ chức, mô tả; tuỳ chọn giữ chỗ zone (zone hiện "Đang có lịch: …"; sự kiện riêng thì chỉ người được mời vào).
+- Trả lời Tham gia/Có thể/Không; nhắc trước 10 phút với nút "Đi tới" (avatar tự đi tới zone); bình luận dưới sự kiện.
+- Khi diễn ra: biển trên bản đồ (thấy cả ở mức toàn cảnh); có thể tự bật nhịp chung, tự mở một ghi chú làm biên bản.
+- Sau: biên bản, file đính kèm (liên kết kệ của zone), danh sách có mặt thật (từ zone_visits).
+- Link `.ics` riêng cho mỗi user để thêm vào Google/Apple Calendar (một chiều).
+- Thưởng: host +30 khi ≥ 5 người có mặt (2/tuần); đến đúng giờ +5.
+
+## Thẩm mỹ (đã chốt hướng)
+
+- **Thế giới**: nhìn từ trên xuống nhưng **nghiêng theo chiều dọc (kiểu 3/4, top-down oblique)** để thấy mặt trước đồ vật và nhân vật. Map vẫn là lưới orthogonal của Tiled (không isometric). Ô 32 px là mặc định trong docs hiện tại; người làm spec art cần đề xuất và lập luận (pixel art hay không, kích thước ô, kích thước nhân vật).
+- **Nhân vật**: **ghép từng lớp** (body, skin, eyes, hair, top, bottom, shoes, accessory); đồ mặc mua bằng Xu là một lớp. Spritesheet 4 hướng.
+- **Giao diện**: **hiện đại, tinh tế, tham khảo https://cap.so/home**. Docs hiện tại dùng tông ấm (kem, đỏ gạch, xanh lá, vàng); đó là tông của tài liệu, không bắt buộc cho sản phẩm.
+
+## Đối chiếu chéo contract (17/10/2026, do điều phối chốt; đổi được nếu chủ dự án muốn)
+
+- **Hướng đồ vật**: `dir` (`up`/`down`/`left`/`right`), không dùng `rotation` số. Khớp góc nhìn 3/4 và hướng của avatar.
+- **Kho xóm**: đồ đã cất có `stored = true`, `tx`/`ty` null (DB: `stored_at`). Mua mà không chọn chỗ đặt thì món vào kho. Đồ có sẵn (`builtin`) không cất được. Migration `0004_item_storage`.
+- **Nhiệm vụ và công trình**: không có bước "nhận thưởng"; worker tự trao thưởng / mở khu khi đủ mục tiêu. Góp Xu cho công trình qua `POST /v1/quests/:questId/contributions` (`source: self | fund`), api phát `build.contributed`. `QUEST_STATES` bỏ `claimed`.
+- **Cảm ơn** chỉ qua realtime `thanks:send` (cần biết hai người vừa cùng zone); bỏ REST `/spaces/:spaceId/thanks`.
+- **Ai ghi bảng**: `space_areas` → worker; `thanks` → gateway; `reports`, `space_bans`, `push_subscriptions` → api. Ngoại lệ cấp cột: `notifications.read_at` (api), `space_items.state` (gateway).
+- **Màu**: nhấn indigo `#3D53D3`; ổ khoá phòng đất nung `#B04520` (đỏ dành cho bận, lỗi, REC). Thế giới dùng cùng token với UI.
+- **Tên mẫu xóm**: `team_office`, `club_house`, `class_hall`, `cozy_house`; ví dụ trong tài liệu dùng `team_office`.
