@@ -387,6 +387,22 @@ describe("upgrade security", () => {
     expect(await refusedStatus(connectionToken)).toBe(401);
   });
 
+  test("a member removed or banned while connected is disconnected at the next recheck", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    await A.waitFor("avatar:joined", (m) => m.avatar.userId === env.b);
+    await deps.db
+      .delete(spaceMembers)
+      .where(and(eq(spaceMembers.spaceId, env.spaceId), eq(spaceMembers.userId, env.b)));
+    await world.recheckMembership();
+    const closing = await B.waitFor("connection:closing", () => true);
+    expect(closing.reason).toBe("removed");
+    expect(closing.retryable).toBe(false);
+    await A.waitFor("avatar:left", (m) => m.userId === env.b);
+    A.ws.close();
+  });
+
   test("wrong, missing or look-alike Origin is refused and does not burn the token", async () => {
     const env = await mkEnv();
     const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
