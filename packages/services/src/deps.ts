@@ -13,6 +13,8 @@ export interface ServiceConfig {
   sessionTtlSeconds: number;
   accessTokenTtlSeconds: number;
   magicLinkTtlSeconds: number;
+  /** Magic links one address can request per hour; past that the request still looks fine but no mail goes out. */
+  magicLinksPerHour: number;
   connectionTokenTtlSeconds: number;
   maxOwnedSpaces: number;
 }
@@ -21,6 +23,7 @@ export const DEFAULT_CONFIG: Omit<ServiceConfig, "webOrigin" | "worldUrl"> = {
   sessionTtlSeconds: 30 * 24 * 3600,
   accessTokenTtlSeconds: 15 * 60,
   magicLinkTtlSeconds: 15 * 60,
+  magicLinksPerHour: 5,
   connectionTokenTtlSeconds: 30,
   maxOwnedSpaces: 5,
 };

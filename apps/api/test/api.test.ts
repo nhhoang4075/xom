@@ -63,7 +63,10 @@ function client() {
     path: string,
     init: RequestInit & { json?: unknown; headers?: Record<string, string> } = {},
   ) => {
-    const headers: Record<string, string> = { ...(init.headers ?? {}) };
+    const headers: Record<string, string> = {
+      origin: ORIGIN,
+      ...((init.headers ?? {}) as Record<string, string>),
+    };
     if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
     if (init.json !== undefined) headers["content-type"] = "application/json";
     const res = await fetch(`${base}/v1${path}`, {
@@ -212,13 +215,39 @@ describe("api over HTTP", () => {
     const token = new URL(mailer.sent.at(-1)!.url).searchParams.get("token")!;
     const res = await fetch(`${base}/v1/auth/email/verify`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", origin: ORIGIN },
       body: JSON.stringify({ token }),
     });
     const sc = res.headers.getSetCookie()[0] ?? "";
     expect(sc).toStartWith("xom_rt=");
     expect(sc).toContain("HttpOnly");
     expect(sc).toContain("SameSite=Lax");
+  });
+
+  test("writes must come from WEB_ORIGIN (or carry a Bearer token) and be JSON", async () => {
+    const { http, auth } = await login("csrf@ex.vn");
+    const create = { name: "Xóm lạ", templateKey: "team_office" };
+    const foreign = await http("/spaces", {
+      method: "POST",
+      json: create,
+      headers: { origin: "http://evil.test", "idempotency-key": crypto.randomUUID() },
+    });
+    expect(foreign.status).toBe(403);
+    // cookie only, no Origin (not a browser request from the web): refused
+    const noOrigin = await http("/auth/logout", { method: "POST", headers: { origin: "" } });
+    expect(noOrigin.status).toBe(403);
+    const form = await http("/auth/email/start", {
+      method: "POST",
+      body: "email=a@b.vn",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    });
+    expect(form.status).toBe(415);
+    // Bearer without Origin is fine: a cross-site page cannot attach it
+    const viaBearer = await fetch(`${base}/v1/auth/logout`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${auth.accessToken}` },
+    });
+    expect(viaBearer.status).toBe(204);
   });
 
   test("CORS allows only WEB_ORIGIN, with credentials", async () => {
@@ -255,7 +284,7 @@ describe("api over HTTP", () => {
     expect((await r.json()).error.code).toBe("not_found");
     const bad = await fetch(`${base}/v1/auth/email/start`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", origin: ORIGIN },
       body: "{",
     });
     expect(bad.status).toBe(400);

@@ -95,6 +95,32 @@ export function readCookie(req: Request, name: string): string | null {
 
 export const OAUTH_COOKIE = "xom_oauth";
 
+const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/**
+ * CSRF guard for every write, since the session cookie authenticates all endpoints. A write must come from the
+ * web origin (browsers always send Origin on POST/PATCH/DELETE), or carry a Bearer token, which a cross-site page
+ * cannot attach. A body must be JSON, so a plain HTML form never reaches a handler.
+ */
+export function writeGuard(webOrigin: string) {
+  return (req: Request, res: Response, next: () => void) => {
+    if (!WRITE_METHODS.has(req.method)) return next();
+    const origin = req.headers.origin;
+    const bearer = req.headers.authorization?.startsWith("Bearer ") ?? false;
+    if (origin ? origin !== webOrigin : !bearer) {
+      res.status(403).json({ error: { code: "forbidden", message: "Yêu cầu không đến từ Xóm." } });
+      return;
+    }
+    const hasBody =
+      Number(req.headers["content-length"] ?? 0) > 0 || req.headers["transfer-encoding"] !== undefined;
+    if (hasBody && !req.is("application/json")) {
+      res.status(415).json({ error: { code: "bad_request", message: "Chỉ nhận JSON." } });
+      return;
+    }
+    next();
+  };
+}
+
 @Injectable()
 export class Session {
   constructor(

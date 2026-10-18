@@ -1,10 +1,9 @@
-import { Controller, Get, HttpCode, Inject, Post, Query, Req, Res } from "@nestjs/common";
+import { Controller, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
 import { REFRESH_COOKIE } from "@xom/protocol";
 import {
   AppError,
   type AuthResult,
   consumeMagicLink,
-  countRecentMagicLinks,
   type Deps,
   finishGoogleLogin,
   logout,
@@ -17,8 +16,6 @@ import type { ApiConfig } from "./config.ts";
 import { contract } from "./contract.ts";
 import { OAUTH_COOKIE, readCookie, Session } from "./http.ts";
 import { CONFIG, DEPS } from "./tokens.ts";
-
-const MAGIC_LINKS_PER_HOUR = 5;
 
 @Controller("auth")
 export class AuthController {
@@ -33,10 +30,8 @@ export class AuthController {
   async startEmail(@Req() req: Request) {
     const body = contract("startEmailLogin").body<{ email: string; redirectPath?: string }>(req.body);
     // TODO(HumanCheck): verify body.humanCheckToken (Turnstile) once the port exists
-    const since = new Date(this.deps.clock.now().getTime() - 3600_000);
-    // over the limit: still 202 so nobody can probe addresses, but no more mail goes out
-    if ((await countRecentMagicLinks(this.deps, body.email, since)) < MAGIC_LINKS_PER_HOUR)
-      await requestMagicLink(this.deps, body);
+    // over the per-address limit: still 202 so nobody can probe addresses, but no more mail goes out
+    await requestMagicLink(this.deps, body);
   }
 
   @Post("email/verify")
