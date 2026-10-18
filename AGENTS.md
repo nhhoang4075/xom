@@ -73,7 +73,7 @@ Theo [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope
 - Migration (`packages/db/drizzle`): chỉ thêm migration mới, không sửa migration đã vào `main`. Hai PR cùng thêm migration thì PR merge sau bỏ migration của mình, rebase, rồi chạy lại `bun run --filter @xom/db generate` để lấy số thứ tự kế tiếp.
 - `bun.lock` xung đột: lấy bản của `main` rồi chạy `bun install`.
 - PR được merge khi CI (`bun run check`) xanh và có một người duyệt (chủ dự án, hoặc điều phối với PR của agent).
-- Nhánh tự xoá sau khi merge. Đừng làm tiếp trên nhánh đã merge, hãy mở nhánh mới từ `main`.
+- Đừng làm tiếp trên nhánh đã merge, hãy mở nhánh mới từ `main`.
 
 ## Xong nghĩa là
 
