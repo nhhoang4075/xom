@@ -440,7 +440,23 @@ describe("api over HTTP", () => {
     expect(conflictRes.status).toBe(409);
     expect(conflictRes.body.error.code).toBe("conflict");
     expect(conflictRes.body.error.details).toBeDefined();
-    expect(conflictRes.body.error.details.revision).toBe(2);
+    expect(conflictRes.body.error.details.current.revision).toBe(2);
+
+    // Rejects invalid timeZone string
+    const invalidTzRes = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { timeZone: "abc" },
+    });
+    expect(invalidTzRes.status).toBe(400);
+    expect(invalidTzRes.body.error.code).toBe("validation_failed");
+
+    // Accepts valid timeZone string
+    const validTzRes = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { timeZone: "Asia/Bangkok" },
+    });
+    expect(validTzRes.status).toBe(200);
+    expect(validTzRes.body.timeZone).toBe("Asia/Bangkok");
   });
 });
 

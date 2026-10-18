@@ -346,3 +346,18 @@ input[type="email"] {
     border-left: none;
   }
 }
+
+/* ---- settings screen ---- */
+.settings-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: var(--xom-space-6);
+  align-items: start;
+  margin-top: var(--xom-space-4);
+}
+
+@media (max-width: 640px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+}

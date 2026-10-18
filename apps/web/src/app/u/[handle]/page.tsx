@@ -52,35 +52,22 @@ export default function UserProfilePage() {
     <main className="page stack">
       <div className="card stack">
         <div className="row" style={{ gap: "var(--xom-space-6)", alignItems: "flex-start" }}>
-          {profile.photoKey ? (
-            <img
-              src={`/photos/${profile.photoKey}`}
-              alt={profile.displayName}
-              style={{
-                width: 96,
-                height: 96,
-                borderRadius: "var(--xom-radius-full, 9999px)",
-                objectFit: "cover",
-              }}
-            />
-          ) : (
-            <div
-              style={{
-                width: 96,
-                height: 96,
-                borderRadius: "var(--xom-radius-full, 9999px)",
-                background: "var(--xom-color-accent)",
-                color: "var(--xom-color-on-accent)",
-                display: "grid",
-                placeItems: "center",
-                fontSize: "var(--xom-text-2xl)",
-                fontWeight: "bold",
-                flexShrink: 0,
-              }}
-            >
-              {initial}
-            </div>
-          )}
+          <div
+            style={{
+              width: 96,
+              height: 96,
+              borderRadius: "var(--xom-radius-full, 9999px)",
+              background: "var(--xom-color-accent)",
+              color: "var(--xom-color-on-accent)",
+              display: "grid",
+              placeItems: "center",
+              fontSize: "var(--xom-text-2xl)",
+              fontWeight: "bold",
+              flexShrink: 0,
+            }}
+          >
+            {initial}
+          </div>
 
           <div className="stack" style={{ flex: 1, gap: "var(--xom-space-1)" }}>
             <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>

@@ -18,16 +18,17 @@ import type {
 } from "@xom/protocol";
 
 type Out<T extends { _output: unknown }> = T["_output"];
+type In<T extends { _input: unknown }> = T["_input"];
 /** Kiểu dữ liệu `Me` (hồ sơ người đang đăng nhập) mà API trả về. */
 export type MeDto = Out<typeof Me>;
 /** Kiểu dữ liệu `UpdateMeRequest` để sửa hồ sơ cá nhân. */
-export type UpdateMeDto = Out<typeof UpdateMeRequest>;
+export type UpdateMeDto = In<typeof UpdateMeRequest>;
 /** Kiểu dữ liệu `Profile` (hồ sơ công khai) mà API trả về. */
 export type ProfileDto = Out<typeof Profile>;
 /** Kiểu dữ liệu `UserSettings` (cài đặt tài khoản) mà API trả về. */
 export type UserSettingsDto = Out<typeof UserSettings>;
 /** Kiểu dữ liệu `UpdateUserSettingsRequest` để sửa cài đặt tài khoản. */
-export type UpdateUserSettingsDto = Out<typeof UpdateUserSettingsRequest>;
+export type UpdateUserSettingsDto = In<typeof UpdateUserSettingsRequest>;
 /** Kiểu dữ liệu `Space` (một xóm) mà API trả về. */
 export type SpaceDto = Out<typeof Space>;
 /** Kiểu dữ liệu `Member` (một thành viên của xóm) mà API trả về. */

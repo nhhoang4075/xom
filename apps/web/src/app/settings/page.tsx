@@ -1,9 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useAuth, useRequireMe } from "#src/components/auth.tsx";
-import { ApiError, api, type UserSettingsDto } from "#src/lib/api.ts";
+import { ApiError, api, type UpdateUserSettingsDto, type UserSettingsDto } from "#src/lib/api.ts";
+
+const ALL_TIME_ZONES: string[] = (() => {
+  try {
+    const list =
+      typeof Intl !== "undefined" && typeof Intl.supportedValuesOf === "function"
+        ? Intl.supportedValuesOf("timeZone")
+        : [];
+    const set = new Set(["Asia/Ho_Chi_Minh", ...list]);
+    return Array.from(set).sort();
+  } catch {
+    return [
+      "America/Los_Angeles",
+      "America/New_York",
+      "Asia/Bangkok",
+      "Asia/Ho_Chi_Minh",
+      "Asia/Seoul",
+      "Asia/Singapore",
+      "Asia/Tokyo",
+      "Europe/London",
+      "Europe/Paris",
+      "UTC",
+    ];
+  }
+})();
+
+function applyPatch<T extends Record<string, unknown>>(base: T, patch: Record<string, unknown>): T {
+  const out = { ...base } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(patch)) {
+    if (v !== undefined) {
+      if (
+        v !== null &&
+        typeof v === "object" &&
+        !Array.isArray(v) &&
+        typeof out[k] === "object" &&
+        out[k] !== null &&
+        !Array.isArray(out[k])
+      ) {
+        out[k] = applyPatch(out[k] as Record<string, unknown>, v as Record<string, unknown>);
+      } else {
+        out[k] = v;
+      }
+    }
+  }
+  return out as T;
+}
 
 export default function SettingsPage() {
   const me = useRequireMe();
@@ -26,12 +71,18 @@ export default function SettingsPage() {
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [settingsError, setSettingsError] = useState<string | null>(null);
 
+  const saveQueueRef = useRef(Promise.resolve());
+
+  // Initialize profile form when user info is available
   useEffect(() => {
     if (!me) return;
     setDisplayName(me.displayName);
     setHandle(me.handle);
     setBio(me.bio ?? "");
+  }, [me]);
 
+  // Load user settings once
+  useEffect(() => {
     api
       .settings()
       .then((s) => {
@@ -42,7 +93,7 @@ export default function SettingsPage() {
         setSettingsError(err instanceof Error ? err.message : "Không tải được cài đặt.");
         setLoadingSettings(false);
       });
-  }, [me]);
+  }, []);
 
   // Save profile info (PATCH /me)
   async function handleProfileSubmit(e: FormEvent) {
@@ -69,27 +120,28 @@ export default function SettingsPage() {
     }
   }
 
-  // Auto-save setting changes (PATCH /me/settings)
-  async function saveSettingChange(patch: Partial<UserSettingsDto>) {
+  // Auto-save setting changes sequentially without revision conflicts
+  function saveSettingChange(patch: UpdateUserSettingsDto) {
     if (!settings) return;
-    const currentRev = settings.revision;
-    try {
-      const updated = await api.updateSettings({
-        ...patch,
-        revision: currentRev,
-      });
-      setSettings(updated);
-      toast("Đã lưu");
-    } catch (err) {
-      if (err instanceof ApiError && err.code === "conflict") {
-        toast("Cài đặt đã thay đổi trên thiết bị khác, đang đồng bộ lại…");
-        const fresh = await api.settings();
-        setSettings(fresh);
-      } else {
+    setSettings((prev) => (prev ? applyPatch(prev, patch as Record<string, unknown>) : null));
+
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      try {
+        const updated = await api.updateSettings(patch);
+        setSettings(updated);
+        toast("Đã lưu");
+      } catch (err) {
         toast(err instanceof Error ? err.message : "Lỗi khi lưu cài đặt.");
+        const fresh = await api.settings().catch(() => null);
+        if (fresh) setSettings(fresh);
       }
-    }
+    });
   }
+
+  const timeZoneOptions =
+    settings && !ALL_TIME_ZONES.includes(settings.timeZone)
+      ? [settings.timeZone, ...ALL_TIME_ZONES]
+      : ALL_TIME_ZONES;
 
   if (!me || loadingSettings) {
     return <main className="center">Đang tải…</main>;
@@ -109,15 +161,7 @@ export default function SettingsPage() {
         </Link>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "240px 1fr",
-          gap: "var(--xom-space-6)",
-          alignItems: "start",
-          marginTop: "var(--xom-space-4)",
-        }}
-      >
+      <div className="settings-grid">
         {/* Left Column: 3 Tiers (S18) */}
         <aside className="card stack" style={{ padding: "var(--xom-space-4)" }}>
           <div className="stack" style={{ gap: "var(--xom-space-1)" }}>
@@ -325,11 +369,23 @@ export default function SettingsPage() {
                 <span className="muted" style={{ fontSize: "var(--xom-text-sm)" }}>
                   Múi giờ
                 </span>
-                <input
-                  type="text"
+                <select
                   value={settings.timeZone}
                   onChange={(e) => void saveSettingChange({ timeZone: e.target.value })}
-                />
+                  style={{
+                    padding: "var(--xom-space-2) var(--xom-space-3)",
+                    borderRadius: "var(--xom-radius-sm)",
+                    border: "1px solid var(--xom-color-border-control)",
+                    background: "var(--xom-color-surface)",
+                    color: "var(--xom-color-text)",
+                  }}
+                >
+                  {timeZoneOptions.map((tz) => (
+                    <option key={tz} value={tz}>
+                      {tz}
+                    </option>
+                  ))}
+                </select>
               </label>
 
               <label className="stack" style={{ gap: "var(--xom-space-1)" }}>

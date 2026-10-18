@@ -316,6 +316,17 @@ export async function getUserSettings(deps: Pick<Deps, "db">, userId: string): P
   return mergeUserSettingsWithDefaults(stored, revision, updatedAt);
 }
 
+/** Kiểm tra chuỗi múi giờ IANA hợp lệ (hỗ trợ cả tên chuẩn và alias như Asia/Ho_Chi_Minh). */
+export function isValidTimeZone(tz: string): boolean {
+  if (!tz || typeof tz !== "string" || tz.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Sửa từng phần cài đặt tài khoản (deep merge).
  * Nếu gửi `revision` khác revision hiện tại thì ném `conflict` (HTTP 409) kèm bản hiện tại trong `details`.
@@ -325,6 +336,10 @@ export async function updateUserSettings(
   userId: string,
   patch: UpdateUserSettingsRequest,
 ): Promise<UserSettings> {
+  if (patch.timeZone !== undefined && !isValidTimeZone(patch.timeZone)) {
+    throw new AppError("validation_failed", "Múi giờ không hợp lệ.", { field: "timeZone" });
+  }
+
   return await deps.db.transaction(async (tx) => {
     const user = await getUserById(deps, userId);
     if (!user) throw notFound("Không tìm thấy tài khoản.");
@@ -338,7 +353,6 @@ export async function updateUserSettings(
 
     if (patch.revision !== undefined && patch.revision !== currentRev) {
       throw conflict("Cài đặt đã bị thay đổi trên thiết bị khác.", {
-        ...currentFull,
         current: currentFull,
       });
     }
@@ -361,7 +375,6 @@ export async function updateUserSettings(
 
       if (!updated) {
         throw conflict("Cài đặt đã bị thay đổi trên thiết bị khác.", {
-          ...currentFull,
           current: currentFull,
         });
       }
@@ -376,7 +389,6 @@ export async function updateUserSettings(
       } catch (e) {
         if (isUniqueViolation(e)) {
           throw conflict("Cài đặt đã bị thay đổi trên thiết bị khác.", {
-            ...currentFull,
             current: currentFull,
           });
         }
