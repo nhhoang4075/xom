@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { ApiError } from "./api.ts";
 
+/** Tuỳ chọn của {@link useOptimisticResource} / {@link OptimisticQueue}: `T` là tài nguyên (bản server), `P` là một thay đổi (patch). */
 export interface OptimisticResourceOptions<T, P> {
   /** Bản server gần nhất (hoặc null/undefined khi chưa tải xong). */
   value: T;
@@ -25,6 +26,7 @@ export interface OptimisticResourceOptions<T, P> {
   onSaved?: (patch: P, result: T) => void;
 }
 
+/** Một thay đổi đang chờ server trả lời, kèm `id` tăng dần để bỏ đúng nó khi xong hoặc lỗi. */
 export interface PendingPatch<P> {
   id: number;
   patch: P;
@@ -88,18 +90,22 @@ export class OptimisticQueue<T, P> {
     this.notify();
   }
 
+  /** Thay bộ tuỳ chọn (hàm `save`, `apply`, callback) bằng bản của lần render mới nhất; không đổi giá trị hay hàng đợi. */
   updateOptions(options: OptimisticResourceOptions<T, P>): void {
     this.options = options;
   }
 
+  /** Các thay đổi còn đang chờ server, theo thứ tự gửi (dùng cho test). */
   getPending(): readonly PendingPatch<P>[] {
     return this.pending;
   }
 
+  /** Bản server gần nhất, chưa áp thay đổi đang chờ. */
   getServerValue(): T {
     return this.serverValue;
   }
 
+  /** Giá trị hiển thị = bản server + các thay đổi đang chờ; tính lại khi có thay đổi, còn lại trả bản đã nhớ (cùng tham chiếu, để `useSyncExternalStore` không render thừa). */
   getValue(): T {
     if (this.isCacheDirty) {
       this.cachedDisplayValue = this.computeDisplayValue();
@@ -108,6 +114,7 @@ export class OptimisticQueue<T, P> {
     return this.cachedDisplayValue;
   }
 
+  /** Đăng ký nghe mỗi khi giá trị hiển thị đổi; trả hàm huỷ đăng ký (đúng chữ ký `useSyncExternalStore` cần). */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => {
@@ -122,6 +129,10 @@ export class OptimisticQueue<T, P> {
     }
   }
 
+  /**
+   * Áp `patch` lên giá trị hiển thị ngay, rồi xếp vào hàng đợi để `save` lần lượt.
+   * Xong thì bản server mới thay bản cũ; 409 thì `reload` và thử lại một lần; lỗi thì bỏ đúng patch này và gọi `onError` kèm `retry`.
+   */
   update(patch: P): void {
     const item: PendingPatch<P> = { id: this.nextId++, patch };
     this.pending.push(item);

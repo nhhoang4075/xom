@@ -31,6 +31,7 @@ const ALL_TIME_ZONES: string[] = (() => {
   }
 })();
 
+/** Trang `/settings` (S18): tầng Tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng Xóm và Thiết bị còn "Sắp có". */
 export default function SettingsPage() {
   const me = useRequireMe();
   const { toast, setMe } = useAuth();

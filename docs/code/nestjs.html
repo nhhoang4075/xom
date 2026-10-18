@@ -65,6 +65,7 @@
   <a href="#req">@Req, @Param <span>24</span></a>
   <a href="#res">@Res <span>5</span></a>
   <a href="#version">@Version: v1, v2</a>
+  <a href="#hangso">Hàm, hằng số của Nest</a>
   <a href="#di">@Injectable, @Inject <span>12</span></a>
   <a href="#catch">@Catch: ErrorFilter</a>
   <a href="#khongdung">Nest có, Xóm không dùng</a>
@@ -235,6 +236,19 @@ export class ErrorFilter implements ExceptionFilter {
       res.status(statusOf(e.code)).json(body(e.code, e.message, e.details));</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Lỗi nào cũng về đây. <a href="symbols.html#AppError"><code>AppError</code></a> từ services (ví dụ <code>handle_taken</code>) thành đúng mã HTTP và <code>{ error: { code, message } }</code>; lỗi của Nest (route không có, body hỏng) thành 400/401/404/413; lỗi lạ thành 500 và ghi log." <code>host</code> là "ngữ cảnh" chung của Nest (HTTP, WebSocket…); <code>switchToHttp()</code> lấy ra request/response HTTP.</p></div>
 <p>Nhờ filter này, service chỉ cần <code>throw notFound(...)</code> hay <code>throw conflict(...)</code>, không bao giờ đụng tới mã HTTP.</p>
+
+<h2 id="hangso">Hàm và hằng số của Nest (không phải decorator)</h2>
+<p>Ngoài decorator, Xóm import thêm vài thứ từ Nest. Đây là toàn bộ danh sách:</p>
+<div class="tw"><table>
+<tr><th>Tên</th><th>Từ</th><th>Là gì</th><th>Xóm dùng ở</th></tr>
+<tr><td><code>NestFactory</code></td><td><code>@nestjs/core</code></td><td>Hàm dựng app từ module gốc: <code>NestFactory.create(AppModule)</code> trả về app Express đã gắn mọi route</td><td><code>apps/api/src/app.ts</code> (<code>createApp</code>)</td></tr>
+<tr><td><code>VersioningType</code></td><td><code>@nestjs/common</code></td><td>Enum cách đọc phiên bản: <code>URI</code> (trên URL, <code>/v1/...</code>), <code>HEADER</code>, <code>MEDIA_TYPE</code>, <code>CUSTOM</code>. Xóm chọn <code>URI</code></td><td><code>app.enableVersioning</code> trong <code>app.ts</code></td></tr>
+<tr><td><code>VERSION_NEUTRAL</code></td><td><code>@nestjs/common</code></td><td>Giá trị đặc biệt cho <a href="#version"><code>@Version</code></a>: route không có tiền tố phiên bản</td><td>Chưa dùng; dành cho endpoint <code>absolute</code> như <code>/.well-known/jwks.json</code>. Test route có xét tới nó</td></tr>
+<tr><td><code>RequestMethod</code></td><td><code>@nestjs/common</code></td><td>Enum số của method HTTP (<code>GET = 0</code>, <code>POST = 1</code>…). <code>RequestMethod[n]</code> đổi số ra tên</td><td><code>apps/api/test/routes.test.ts</code></td></tr>
+<tr><td><code>PATH_METADATA</code>, <code>METHOD_METADATA</code>, <code>VERSION_METADATA</code></td><td><code>@nestjs/common/constants</code></td><td>Khoá mà <code>@Controller</code>/<code>@Get</code>…, và <code>@Version</code> dùng để ghi path, method, phiên bản lên class hoặc phương thức. Đọc lại bằng <code>Reflect.getMetadata(khoá, đích)</code></td><td><code>apps/api/test/routes.test.ts</code></td></tr>
+</table></div>
+<p class="say"><b>Decorator thật ra chỉ ghi chú.</b> <code>@Get("me")</code> không tự đăng ký route. Nó chỉ ghi "path = me, method = GET" lên phương thức dưới khoá <code>PATH_METADATA</code>/<code>METHOD_METADATA</code>. Lúc <code>NestFactory.create</code> chạy, Nest đọc các ghi chú đó rồi mới gắn route vào Express. Test route của Xóm đọc đúng những ghi chú này, nên biết route thật mà không cần khởi động server.</p>
+<p>Các symbol của chính Xóm (<a href="symbols.html#DEFAULT_API_VERSION"><code>DEFAULT_API_VERSION</code></a>, <a href="symbols.html#apiPath"><code>apiPath</code></a>, <a href="symbols.html#endpointPath"><code>endpointPath</code></a>, <a href="symbols.html#API_CONTROLLERS"><code>API_CONTROLLERS</code></a>…) nằm trong <a href="symbols.html">Bảng tra symbol</a>.</p>
 
 <h2 id="khongdung">Nest có, Xóm không dùng (và dùng gì thay)</h2>
 <p>Tài liệu và ví dụ Nest trên mạng hay dùng những thứ dưới đây. Gặp chúng trong bài hướng dẫn thì biết Xóm làm khác:</p>
