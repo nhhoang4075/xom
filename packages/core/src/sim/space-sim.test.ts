@@ -986,3 +986,71 @@ describe("proximity", () => {
     expect(h.sim.nearbyUserIds(uid(555))).toEqual([]);
   });
 });
+
+describe("quyền đổi giữa chừng", () => {
+  test("khách ghé (visitor) không chat, không khoá zone", () => {
+    const h = new Harness();
+    h.sim.join(
+      {
+        userId: BO,
+        handle: "bo",
+        displayName: "Bơ",
+        look,
+        role: "guest",
+        isVisitor: true,
+        savedPosition: { x: 15 * TILE_PX + 16, y: 3 * TILE_PX + 16 },
+      },
+      h.now,
+    );
+    h.tick();
+    const chat = h.sim.sendChat(BO, { clientMsgId: "visitor-chat-1", channel: "space", text: "hi" }, h.now);
+    expect(ofType(chat.out, "message:rejected")[0]?.message.code).toBe("forbidden");
+    expect(ofType(chat.out, "chat:message")).toHaveLength(0);
+    const lock = h.sim.lockZone(BO, "visitor-lock-1", h.now);
+    expect(ofType(lock.out, "message:rejected")[0]?.message.code).toBe("forbidden");
+  });
+
+  test("mất zone_access khi đang trong zone private: ra zone và về sảnh", () => {
+    const h = new Harness();
+    h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
+    h.tick();
+    expect(h.sim.occupantsOf(TEST_ZONE_LIBRARY)).toEqual([LAN]);
+    const r = h.sim.setZoneAccess(LAN, [], h.now);
+    expect(ofType(r.out, "zone:left")).toHaveLength(1);
+    expect(r.facts.some((f) => f.kind === "zone_left")).toBe(true);
+    expect(h.sim.occupantsOf(TEST_ZONE_LIBRARY)).toEqual([]);
+    expect(h.pos(LAN).zoneId).toBeNull();
+    // Tick sau không cho lọt lại vào zone.
+    h.ticks(3);
+    expect(h.pos(LAN).zoneId).toBeNull();
+  });
+
+  test("hạ vai trò admin → member khi đứng trong zone private không có quyền: bị đưa ra", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 9 }, "admin");
+    h.tick();
+    expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
+    const r = h.sim.setRole(AN, "member", h.now);
+    expect(ofType(r.out, "zone:left")).toHaveLength(1);
+    expect(h.pos(AN).zoneId).toBeNull();
+  });
+
+  test("vào lại trong ân hạn sau khi bị thu quyền: kiểm lại trước khi gửi snapshot", () => {
+    const h = new Harness();
+    h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
+    h.tick();
+    h.sim.disconnect(LAN, h.now);
+    const r = h.join(LAN, undefined, "member", []);
+    expect(ofType(r.out, "zone:left")).toHaveLength(1);
+    expect(h.pos(LAN).zoneId).toBeNull();
+  });
+
+  test("vẫn còn quyền thì không bị đụng tới", () => {
+    const h = new Harness();
+    h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
+    h.tick();
+    const r = h.sim.setRole(LAN, "admin", h.now);
+    expect(r.out).toHaveLength(0);
+    expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_LIBRARY);
+  });
+});

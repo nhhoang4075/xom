@@ -108,6 +108,8 @@ export interface JoinParams {
   displayName: string;
   look: Look;
   role: Role;
+  /** Khách ghé space công khai, chưa là thành viên: `can()` chặn mọi thao tác trừ sổ lưu bút. */
+  isVisitor?: boolean;
   /** Zone private mà user có trong `zone_access`. */
   zoneAccess?: readonly string[];
   /** Vị trí lưu lần trước (pixel); không hợp lệ thì spawn. */
@@ -141,6 +143,7 @@ interface Avatar {
   displayName: string;
   look: Look;
   role: Role;
+  isVisitor: boolean;
   /** Toạ độ thực (số thực); gửi ra ngoài làm tròn. x = giữa chân, y = đáy chân. */
   x: number;
   y: number;
@@ -177,6 +180,9 @@ interface Blocked {
   zoneId: string;
   reason: BlockReason;
 }
+
+/** Phần của JoinParams mà chọn chỗ đứng cần. */
+type SpawnParams = Pick<JoinParams, "role" | "zoneAccess" | "savedPosition">;
 
 /** Phần của avatar mà quyết định vào zone cần. */
 type Subject = Pick<Avatar, "role" | "zoneId" | "zoneAccess" | "passes">;
@@ -308,8 +314,11 @@ export class SpaceSim {
       }
       existing.look = p.look;
       existing.role = p.role;
+      existing.isVisitor = p.isVisitor ?? false;
       existing.zoneAccess = new Set(p.zoneAccess ?? []);
       existing.focusSession = p.focusSession ?? null;
+      // Quyền có thể đã đổi trong lúc mất kết nối: kiểm lại trước khi gửi snapshot.
+      this.enforceZoneAccess(existing, now, r);
       r.out.push({
         to: toUser(p.userId),
         message: this.snapshot(p.userId, now, resumed) as ServerMessage,
@@ -325,6 +334,7 @@ export class SpaceSim {
       displayName: p.displayName,
       look: p.look,
       role: p.role,
+      isVisitor: p.isVisitor ?? false,
       x: pos.x,
       y: pos.y,
       dir: "down",
@@ -722,14 +732,48 @@ export class SpaceSim {
   }
 
   /** Cập nhật danh sách zone private user được vào (`zone_access`). */
-  setZoneAccess(userId: string, zoneIds: readonly string[]): void {
+  setZoneAccess(userId: string, zoneIds: readonly string[], now: number): SimResult {
+    const r = emptyResult();
     const av = this.avatars.get(userId);
-    if (av) av.zoneAccess = new Set(zoneIds);
+    if (!av) return r;
+    av.zoneAccess = new Set(zoneIds);
+    this.enforceZoneAccess(av, now, r);
+    return r;
   }
 
-  setRole(userId: string, role: Role): void {
+  setRole(userId: string, role: Role, now: number): SimResult {
+    const r = emptyResult();
     const av = this.avatars.get(userId);
-    if (av) av.role = role;
+    if (!av) return r;
+    av.role = role;
+    this.enforceZoneAccess(av, now, r);
+    return r;
+  }
+
+  /**
+   * Bị thu quyền khi đang đứng trong zone private (đổi vai trò, mất `zone_access`): ra zone ngay và
+   * về spawn, để không còn nhận tin của zone. Khoá phòng không tính: người đã ở trong được ở lại.
+   */
+  private enforceZoneAccess(av: Avatar, now: number, r: SimResult): void {
+    const zoneId = av.zoneId;
+    const z = zoneId ? this.zones.get(zoneId) : undefined;
+    if (!zoneId || !z) return;
+    const d = decideZoneEntry({
+      role: av.role,
+      privacy: z.privacy,
+      hasZoneAccess: av.zoneAccess.has(zoneId),
+      locked: false,
+      admitted: this.hasPass(av, zoneId, now),
+      liveInvitedOnlyMeetup: false,
+      isLiveMeetupInvitee: false,
+    });
+    if (d.allow) return;
+    this.exitZone(av, now, r);
+    const pos = this.pickPosition({ role: av.role, zoneAccess: [...av.zoneAccess], savedPosition: null });
+    av.x = pos.x;
+    av.y = pos.y;
+    av.queue = [];
+    av.intent = { dx: 0, dy: 0, at: now };
   }
 
   lockZone(userId: string, clientMsgId: string, now: number): SimResult {
@@ -739,7 +783,7 @@ export class SpaceSim {
     if (!av) return this.reject(r, userId, ref, { code: "not_joined" }, clientMsgId);
     const z = av.zoneId ? this.zones.get(av.zoneId) : undefined;
     if (!z) return this.reject(r, userId, ref, { code: "not_in_zone" }, clientMsgId);
-    if (!can(av.role, "zone.lock", { inZone: true, zonePrivacy: z.privacy }))
+    if (!can(av.role, "zone.lock", { isVisitor: av.isVisitor, inZone: true, zonePrivacy: z.privacy }))
       return this.reject(r, userId, ref, { code: "forbidden" }, clientMsgId);
     if (z.locked)
       return this.reject(r, userId, ref, { code: "conflict", detail: "already_locked" }, clientMsgId);
@@ -759,7 +803,7 @@ export class SpaceSim {
     if (!av) return this.reject(r, userId, ref, { code: "not_joined" }, clientMsgId);
     const z = av.zoneId ? this.zones.get(av.zoneId) : undefined;
     if (!z) return this.reject(r, userId, ref, { code: "not_in_zone" }, clientMsgId);
-    if (!can(av.role, "zone.unlock", { inZone: true, zonePrivacy: z.privacy }))
+    if (!can(av.role, "zone.unlock", { isVisitor: av.isVisitor, inZone: true, zonePrivacy: z.privacy }))
       return this.reject(r, userId, ref, { code: "forbidden" }, clientMsgId);
     if (!z.locked)
       return this.reject(r, userId, ref, { code: "conflict", detail: "not_locked" }, clientMsgId);
@@ -783,7 +827,7 @@ export class SpaceSim {
     if (!av) return this.reject(r, userId, ref, { code: "not_joined" }, m.clientMsgId);
     const z = this.zones.get(m.zoneId);
     if (!z) return this.reject(r, userId, ref, { code: "not_found" }, m.clientMsgId);
-    if (!can(av.role, "zone.knock", { inZone: av.zoneId === z.zoneId }))
+    if (!can(av.role, "zone.knock", { isVisitor: av.isVisitor, inZone: av.zoneId === z.zoneId }))
       return this.reject(r, userId, ref, { code: "forbidden", detail: "already_inside" }, m.clientMsgId);
     if (z.privacy === "private") return this.reject(r, userId, ref, { code: "zone_private" }, m.clientMsgId);
     if (!z.locked)
@@ -849,7 +893,7 @@ export class SpaceSim {
     const av = this.avatars.get(userId);
     if (!av) return this.reject(r, userId, ref, { code: "not_joined" }, m.clientMsgId);
     if (!av.zoneId) return this.reject(r, userId, ref, { code: "not_in_zone" }, m.clientMsgId);
-    if (!can(av.role, "zone.answer_knock", { inZone: true }))
+    if (!can(av.role, "zone.answer_knock", { isVisitor: av.isVisitor, inZone: true }))
       return this.reject(r, userId, ref, { code: "forbidden" }, m.clientMsgId);
     const rec = this.activeKnocks.get(`${av.zoneId}|${m.userId}`);
     if (!rec)
@@ -982,12 +1026,12 @@ export class SpaceSim {
     let zoneId: string | null = null;
     let audience: Target;
     if (m.channel === "space") {
-      if (!can(av.role, "chat.send_space"))
+      if (!can(av.role, "chat.send_space", { isVisitor: av.isVisitor }))
         return this.reject(r, userId, ref, { code: "forbidden" }, m.clientMsgId);
       audience = { kind: "space" };
     } else if (m.channel === "zone") {
       zoneId = av.zoneId;
-      if (!zoneId || !can(av.role, "chat.send_zone", { inZone: true }))
+      if (!zoneId || !can(av.role, "chat.send_zone", { isVisitor: av.isVisitor, inZone: true }))
         return this.reject(r, userId, ref, { code: "not_in_zone" }, m.clientMsgId);
       audience = { kind: "users", userIds: this.occupantsOf(zoneId) };
     } else {
@@ -1095,7 +1139,7 @@ export class SpaceSim {
     };
   }
 
-  private standable(p: JoinParams, x: number, y: number): boolean {
+  private standable(p: SpawnParams, x: number, y: number): boolean {
     const subject: Subject = {
       role: p.role,
       zoneId: null,
@@ -1106,7 +1150,7 @@ export class SpaceSim {
   }
 
   /** Vị trí cũ nếu hợp lệ, không thì spawn: điểm trống nhất, rải trong bán kính 2 ô. */
-  private pickPosition(p: JoinParams): { x: number; y: number } {
+  private pickPosition(p: SpawnParams): { x: number; y: number } {
     const saved = p.savedPosition;
     if (saved && this.standable(p, saved.x, saved.y)) return { x: saved.x, y: saved.y };
 
