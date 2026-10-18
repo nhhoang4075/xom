@@ -68,7 +68,7 @@
   <a href="#res">@Res <span>5</span></a>
   <a href="#version">@Version: v1, v2</a>
   <a href="#di">@Injectable, @Inject <span>12</span></a>
-  <a href="#catch">@Catch: ErrorFilter</a>
+  <a href="#catch">@Catch, ArgumentsHost</a>
   <a href="#hangso">Hàm, hằng số của Nest</a>
   <a href="#khongdung">Nest có, Xóm không dùng</a>
   <a href="#them">Thêm một endpoint</a>
@@ -345,18 +345,88 @@ export class MeController {
 <p class="say"><b>Đọc thành lời:</b> "Khi tạo <code>MeController</code>, đưa vào <code>deps</code> thứ đăng ký dưới nhãn <code>DEPS</code>, và vào <code>session</code> object <code>Session</code>. Chữ <code>private</code> trước tham số là cú pháp TypeScript: tự biến tham số thành thuộc tính <code>this.deps</code>, <code>this.session</code>."</p></div>
 <p class="note"><b>Vì sao phải ghi <code>@Inject</code> ở mọi tham số?</b> Trong dự án Nest thông thường, chỉ cần viết <code>constructor(private session: Session)</code>: trình biên dịch TypeScript ghi lại kiểu của từng tham số (tuỳ chọn <code>emitDecoratorMetadata</code>) và Nest đọc kiểu đó để biết tiêm gì. Bun chạy TypeScript trực tiếp và <strong>không ghi lại kiểu</strong> (repo đặt rõ <code>"emitDecoratorMetadata": false</code>), nên Nest không biết gì. Quên <code>@Inject</code> thì tham số là <code>undefined</code> và lỗi chỉ hiện khi gọi tới. Còn <code>Deps</code> là <code>interface</code>, không tồn tại lúc chạy, nên dù có metadata cũng phải dùng token <code>Symbol</code>.</p>
 
-<h2 id="catch"><code>@Catch()</code>: <code>ErrorFilter</code></h2>
-<p>Exception filter là class bắt lỗi ném ra từ handler. <code>@Catch()</code> không tham số nghĩa là bắt <em>mọi</em> lỗi; filter được gắn cho toàn app bằng <code>app.useGlobalFilters(new ErrorFilter())</code> trong <code>app.ts</code>.</p>
+<h4 id="symbol"><code>Symbol</code> là gì, khác chuỗi thế nào</h4>
+<p><code>Symbol</code> là một kiểu giá trị nguyên thuỷ của JavaScript, đứng cạnh <code>string</code>, <code>number</code>, <code>boolean</code>. Mỗi lần gọi <code>Symbol(...)</code> tạo ra một giá trị <strong>mới và duy nhất</strong>: nó chỉ bằng chính nó, dù mô tả có giống hệt.</p>
+<pre><code>const a = Symbol("DEPS");
+const b = Symbol("DEPS");
+a === b              // false: hai symbol khác nhau, dù cùng mô tả
+"DEPS" === "DEPS"    // true: chuỗi so theo nội dung
+typeof a             // "symbol"
+a.description        // "DEPS": chữ trong ngoặc chỉ là nhãn để đọc log, không phải giá trị
+String(a)            // "Symbol(DEPS)"
+"" + a               // TypeError: không tự đổi sang chuỗi, tránh lẫn với chuỗi</code></pre>
+<div class="tw"><table>
+<tr><th></th><th>Chuỗi <code>"DEPS"</code></th><th><code>Symbol("DEPS")</code></th></tr>
+<tr><td>Bằng nhau khi</td><td>cùng nội dung</td><td>là <em>cùng một</em> giá trị (cùng lần tạo)</td></tr>
+<tr><td>Ai cũng tạo ra được?</td><td>có: gõ lại đúng chữ là được</td><td>không: phải <code>import</code> đúng biến đã tạo</td></tr>
+<tr><td>Làm khoá object</td><td>hiện trong <code>Object.keys</code>, <code>JSON.stringify</code></td><td>ẩn khỏi cả hai (chỉ <code>Object.getOwnPropertySymbols</code> thấy)</td></tr>
+</table></div>
+<p><b>Bản chất.</b> Một chuỗi là một dãy ký tự, nên hai chuỗi cùng ký tự là một. Một symbol thì không có "nội dung" nào để so: engine JavaScript cấp cho nó một <em>danh tính</em> riêng, giống địa chỉ của một ô nhớ, còn mô tả chỉ là ghi chú đính kèm. So sánh symbol là hỏi "có phải cùng một ô không", như so hai object bằng <code>===</code>, nhưng symbol là giá trị nguyên thuỷ nên không có thuộc tính nào để sửa. (Ngoại lệ: <code>Symbol.for("k")</code> lấy symbol từ một sổ đăng ký chung theo tên, nên <code>Symbol.for("k") === Symbol.for("k")</code>; Xóm không dùng cách này.)</p>
+<p><b>Vì sao Xóm dùng Symbol làm token DI.</b> Nest tìm thứ cần tiêm theo token: <code>{ provide: DEPS, useValue: deps }</code> trong <code>app.ts</code> đăng ký, <code>@Inject(DEPS)</code> lấy ra. Nest cho dùng chuỗi làm token (<code>@Inject("DEPS")</code>), nhưng khi đó gõ sai <code>"DPES"</code> thì TypeScript không bắt, và hai nơi vô tình cùng đặt tên <code>"CONFIG"</code> sẽ đè nhau. Với Symbol, muốn tiêm <code>DEPS</code> thì phải <code>import { DEPS } from "./tokens.ts"</code>: gõ sai tên biến là lỗi biên dịch, và không ai tạo trùng được. Class như <code>Session</code> thì tự nó đã là token duy nhất, nên <code>@Inject(Session)</code> dùng chính class.</p>
+<p class="note">"Symbol" ở đây là kiểu dữ liệu của JavaScript. Trang <a href="symbols.html">Bảng tra symbol</a> dùng chữ "symbol" theo nghĩa khác: mọi tên được export trong code (hàm, class, hằng số, kiểu).</p>
+
+<h2 id="catch"><code>@Catch()</code>: <code>ErrorFilter</code>, <code>ArgumentsHost</code></h2>
+<p><strong>Exception filter</strong> là class mà Nest gọi khi một handler ném lỗi, để biến lỗi đó thành response. Xóm có đúng một filter, bắt mọi lỗi của mọi route:</p>
 <div class="real"><div class="path"><code>apps/api/src/http.ts</code></div>
 <pre><code>@Catch()
 export class ErrorFilter implements ExceptionFilter {
   catch(e: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse&lt;Response&gt;();
-    ...
+    const body = (code: ErrorCode, message: string, details?: Record&lt;string, unknown&gt;) =&gt; ({
+      error: { code, message, ...(details ? { details } : {}) },
+    });
     if (e instanceof AppError) {
-      res.status(statusOf(e.code)).json(body(e.code, e.message, e.details));</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Lỗi nào cũng về đây. <a href="symbols.html#AppError"><code>AppError</code></a> từ services (ví dụ <code>handle_taken</code>) thành đúng mã HTTP và <code>{ error: { code, message } }</code>; lỗi của Nest (route không có, body hỏng) thành 400/401/404/413; lỗi lạ thành 500 và ghi log." <code>host</code> là "ngữ cảnh" chung của Nest (HTTP, WebSocket…); <code>switchToHttp()</code> lấy ra request/response HTTP.</p></div>
-<p>Nhờ filter này, service chỉ cần <code>throw notFound(...)</code> hay <code>throw conflict(...)</code>, không bao giờ đụng tới mã HTTP.</p>
+      res.status(statusOf(e.code)).json(body(e.code, e.message, e.details));
+    } else if (e instanceof HttpException) {
+      const status = e.getStatus();
+      ...                                  // 404 → not_found, 413 → payload_too_large, 401 → unauthenticated, còn lại bad_request
+      res.status(status).json(body(code, ...));
+    } else {
+      console.error(e);
+      res.status(500).json(body("internal", "Có lỗi ở phía máy chủ. Hãy thử lại sau."));
+    }
+  }
+}</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Lỗi nào cũng về đây. Lấy object response của Express ra, rồi tuỳ loại lỗi mà ghi mã HTTP và body <code>{ error: { code, message } }</code>."</p></div>
+
+<h4>Từng mảnh</h4>
+<div class="tw"><table>
+<tr><th>Mảnh</th><th>Là gì</th></tr>
+<tr><td><code>@Catch()</code></td><td>Decorator class: báo filter này bắt loại lỗi nào. Không tham số là bắt <em>mọi</em> lỗi. <code>@Catch(HttpException)</code> thì chỉ bắt lỗi thuộc class đó (và class con).</td></tr>
+<tr><td><code>implements ExceptionFilter</code></td><td>Interface của Nest, chỉ đòi một phương thức <code>catch(exception, host)</code>. <code>implements</code> chỉ để TypeScript kiểm tra chữ ký; lúc chạy không có tác dụng gì.</td></tr>
+<tr><td><code>catch(e, host)</code></td><td>Nest tự gọi, không ai gọi tay. <code>e</code> là thứ bị ném ra, kiểu <code>unknown</code> vì JavaScript cho ném bất cứ gì (kể cả chuỗi). <code>host</code> là <code>ArgumentsHost</code>, giải thích ngay dưới.</td></tr>
+<tr><td><code>app.useGlobalFilters(new ErrorFilter())</code></td><td>Trong <code>app.ts</code>: gắn filter cho toàn app. Nest cũng cho gắn riêng từng controller bằng <code>@UseFilters</code>, nhưng Xóm không dùng.</td></tr>
+</table></div>
+
+<h4><code>ArgumentsHost</code>: "các đối số của handler đang chạy"</h4>
+<p>Filter không nhận <code>req</code>, <code>res</code> trực tiếp. Lý do: Nest không chỉ làm server HTTP. Cùng một filter có thể bắt lỗi của handler HTTP, của handler WebSocket (gateway), hay của microservice (RPC). Mỗi loại handler nhận những đối số khác nhau:</p>
+<div class="tw"><table>
+<tr><th>Loại (<code>getType()</code>)</th><th>Đối số thật của handler</th><th>Lấy bằng</th></tr>
+<tr><td><code>"http"</code> (Xóm chỉ có loại này)</td><td><code>[req, res, next]</code> của Express</td><td><code>switchToHttp()</code> → <code>getRequest()</code>, <code>getResponse()</code>, <code>getNext()</code></td></tr>
+<tr><td><code>"ws"</code></td><td>socket của client, dữ liệu message</td><td><code>switchToWs()</code> → <code>getClient()</code>, <code>getData()</code></td></tr>
+<tr><td><code>"rpc"</code></td><td>dữ liệu message, ngữ cảnh transport</td><td><code>switchToRpc()</code> → <code>getData()</code>, <code>getContext()</code></td></tr>
+</table></div>
+<p>Nên Nest gói các đối số đó vào một hộp chung là <code>ArgumentsHost</code>. Ai dùng thì tự "mở hộp" đúng loại. Bên trong nó chỉ là một mảng đối số, và các hàm <code>switchTo…</code> chỉ là cách đặt tên cho từng ô:</p>
+<pre><code>host.getArgs()                        // [req, res, next]
+host.getArgByIndex(1)                 // res
+host.switchToHttp().getResponse()     // cũng là res, nhưng đọc rõ nghĩa hơn
+host.getType()                        // "http"</code></pre>
+<p>Xóm gọi <code>switchToHttp()</code> mà không hỏi <code>getType()</code> trước, vì api chỉ có route HTTP. WebSocket của Xóm nằm ở <code>apps/world</code> (Bun.serve), không đi qua Nest.</p>
+<p class="note"><b><code>getResponse&lt;Response&gt;()</code> không kiểm tra gì.</b> Nest khai báo <code>getResponse&lt;T = any&gt;(): T</code>, nên <code>&lt;Response&gt;</code> chỉ là lời hứa với TypeScript rằng đây là <code>Response</code> của Express (giống <code>&lt;T&gt;</code> của <a href="#contractfn"><code>contract()</code></a>). Hứa đúng vì Xóm dùng adapter Express (xem <a href="#tang">Ba tầng</a>); đổi sang Fastify thì object thật khác và <code>res.status(...).json(...)</code> sẽ hỏng.</p>
+<p><b>Họ hàng: <code>ExecutionContext</code>.</b> Đây là <code>ArgumentsHost</code> có thêm <code>getClass()</code> và <code>getHandler()</code> (controller nào, phương thức nào đang chạy). Guard và interceptor của Nest nhận loại này để đọc metadata của route, ví dụ "route này cần quyền gì". Xóm không dùng guard hay interceptor (xem <a href="#khongdung">Nest có, Xóm không dùng</a>), nên không gặp nó.</p>
+
+<h4>Ba nhánh lỗi</h4>
+<div class="tw"><table>
+<tr><th>Lỗi</th><th>Từ đâu ra</th><th>Thành</th></tr>
+<tr><td><a href="symbols.html#AppError"><code>AppError</code></a></td><td><code>@xom/services</code> ném (<code>throw notFound(...)</code>, <code>conflict(...)</code>), hoặc <a href="#contractfn"><code>contract()</code></a> báo <code>validation_failed</code></td><td>mã HTTP theo bảng <code>STATUS</code> (<code>handle_taken</code> → 409…), giữ nguyên <code>code</code>, <code>message</code>, <code>details</code></td></tr>
+<tr><td><code>HttpException</code></td><td>Nest tự ném: không có route khớp (<code>NotFoundException</code>), JSON hỏng, body quá lớn…</td><td>404 <code>not_found</code>, 413 <code>payload_too_large</code>, 401 <code>unauthenticated</code>, còn lại 400 <code>bad_request</code>. Thông điệp tiếng Việt chung, không lộ chữ tiếng Anh của Nest</td></tr>
+<tr><td>còn lại</td><td>bug: <code>ZodError</code> từ <code>contract().response</code>, lỗi DB, <code>TypeError</code>…</td><td>500 <code>internal</code>, ghi log đầy đủ ở server, client chỉ thấy câu chung (không lộ chi tiết)</td></tr>
+</table></div>
+<p>Thử trên api dev:</p>
+<pre><code>POST /v1/auth/email/start  body "{bad"   → 400 {"error":{"code":"bad_request","message":"Yêu cầu không hợp lệ."}}
+GET  /v1/khong-co                        → 404 {"error":{"code":"not_found","message":"Không tìm thấy."}}</code></pre>
+<p>Nhờ filter này, service chỉ cần <code>throw notFound(...)</code> hay <code>throw conflict(...)</code>, không bao giờ đụng tới mã HTTP. Đó là cách giữ luật "<code>packages/services</code> không import <code>@nestjs/*</code>".</p>
+<p class="note"><b>Middleware thì sao?</b> <code>writeGuard</code> gắn bằng <code>app.use</code>, chạy trước khi request vào tới controller. Nó tự ghi response 403/415 (cùng dạng <code>{ error: { code, message } }</code>) rồi dừng, không <code>throw</code>. Nhưng nếu một middleware <code>throw</code> thì lỗi <em>vẫn</em> tới <code>ErrorFilter</code>: đã thử bằng một app Nest nhỏ, lỗi ném trong <code>app.use</code> và lỗi ném trong handler đều vào filter, với <code>host.getType() === "http"</code> và <code>host.getArgs().length === 3</code> (<code>req</code>, <code>res</code>, <code>next</code>). Vì vậy middleware mới có thể <code>throw new AppError(...)</code> như service.</p>
 
 <h2 id="hangso">Hàm và hằng số của Nest (không phải decorator)</h2>
 <p>Ngoài decorator, Xóm import thêm vài thứ từ Nest. Đây là toàn bộ danh sách:</p>
