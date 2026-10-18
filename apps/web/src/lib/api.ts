@@ -21,6 +21,9 @@ export type InvitePreviewDto = Out<typeof InvitePreview>;
 export type AuthResultDto = Out<typeof AuthResult>;
 export type ConnectionTokenDto = Out<typeof ConnectionTokenResponse>;
 
+/** One URL path segment from a value that came from the URL bar: never lets it add `/` or `..` to the path. */
+const seg = (v: string) => encodeURIComponent(v);
+
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001").replace(/\/$/, "");
 
 export class ApiError extends Error {
@@ -98,10 +101,10 @@ export const api = {
       { name, templateKey: "team_office", visibility: "private" },
       { "Idempotency-Key": crypto.randomUUID() },
     ),
-  space: (spaceId: string) => request<SpaceDto>("GET", `/spaces/${spaceId}`),
+  space: (spaceId: string) => request<SpaceDto>("GET", `/spaces/${seg(spaceId)}`),
   members: (spaceId: string) =>
-    request<{ items: MemberDto[] }>("GET", `/spaces/${spaceId}/members?limit=100`),
-  createInvite: (spaceId: string) => request<InviteDto>("POST", `/spaces/${spaceId}/invites`, {}),
+    request<{ items: MemberDto[] }>("GET", `/spaces/${seg(spaceId)}/members?limit=100`),
+  createInvite: (spaceId: string) => request<InviteDto>("POST", `/spaces/${seg(spaceId)}/invites`, {}),
   invitePreview: (code: string) => request<InvitePreviewDto>("GET", `/invites/${encodeURIComponent(code)}`),
   acceptInvite: (code: string) => request<MemberDto>("POST", `/invites/${encodeURIComponent(code)}/accept`),
   connectionToken: (spaceId: string) =>

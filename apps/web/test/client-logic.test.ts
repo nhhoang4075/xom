@@ -279,6 +279,10 @@ describe("paths", () => {
     expect(safeNext("//evil.com")).toBe("/");
     expect(safeNext("https://evil.com")).toBe("/");
     expect(safeNext(null)).toBe("/");
+    expect(safeNext("/\\evil.com")).toBe("/");
+    expect(safeNext("/\t/evil.com")).toBe("/");
+    expect(safeNext("/s/abc?x=1#y")).toBe("/s/abc?x=1#y");
+    expect(safeNext("/a/../s/abc")).toBe("/s/abc");
   });
   test("inviteCodeFrom takes a code or a pasted link", () => {
     expect(inviteCodeFrom(" abc123 ")).toBe("abc123");
