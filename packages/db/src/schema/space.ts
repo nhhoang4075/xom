@@ -15,6 +15,13 @@ import { createdAt, id, jsonb, timestamps, tstz } from "./_common.ts";
 import { roleEnum, spaceVisibilityEnum, zoneModeEnum, zonePrivacyEnum } from "./enums.ts";
 import { users } from "./identity.ts";
 
+/**
+ * Bảng `spaces`: một dòng là một xóm (Space). Ghi bởi api.
+ * - `slug`: link đẹp `xom.app/<slug>` (cấp xóm 3+), null thì chỉ có `/s/<id>`; duy nhất, 3-40 ký tự `[a-z0-9-]`
+ * - `visibility`: public / unlisted / private (mặc định private)
+ * - `template_key` / `template_version`: mẫu xóm dùng để tạo
+ * - `deleted_at`: xoá mềm
+ */
 export const spaces = pgTable(
   "spaces",
   {
@@ -42,7 +49,12 @@ export const spaces = pgTable(
   ],
 );
 
-/** MemberSettings live in `settings` (only non-default values). Exactly one owner per space (trigger, migration 0001). */
+/**
+ * Bảng `space_members`: một user là thành viên của một xóm (khoá chính `(space_id, user_id)`). Ghi bởi api.
+ * - `role`: vai trò; mỗi xóm đúng một `owner` (index duy nhất từng phần + trigger ở migration 0001)
+ * - `settings`: MemberSettings, chỉ giá trị khác mặc định
+ * - `invite_id`: lời mời đã dùng để vào (null nếu xoá lời mời hoặc là chủ xóm)
+ */
 export const spaceMembers = pgTable(
   "space_members",
   {
@@ -64,6 +76,13 @@ export const spaceMembers = pgTable(
   ],
 );
 
+/**
+ * Bảng `space_invites`: lời mời (Invite) vào xóm bằng link hoặc mã. Ghi bởi api.
+ * - `code`: mã duy nhất
+ * - `role`: vai trò người nhận được, không bao giờ là `owner`
+ * - `max_uses` (null = không giới hạn) và `use_count`, luôn `use_count <= max_uses`
+ * - `expires_at`, `revoked_at`: hết hạn / thu hồi
+ */
 export const spaceInvites = pgTable(
   "space_invites",
   {
@@ -93,7 +112,13 @@ export const spaceInvites = pgTable(
   ],
 );
 
-/** Per-space settings of a zone drawn in the template (Tiled object `zone:<key>`). */
+/**
+ * Bảng `zones`: cài đặt theo từng xóm của một zone (phòng) vẽ trong template (object Tiled `zone:<key>`). Ghi bởi api.
+ * - `zone_key`: khoá zone trong bản đồ, duy nhất trong xóm
+ * - `name`: tên phòng do xóm đặt (1-40 ký tự)
+ * - `privacy`: open / private; `mode`: talk / quiet / stage
+ * - ràng buộc duy nhất `(id, space_id)` làm đích cho khoá ngoại ghép, để bảng con không trỏ nhầm sang zone của xóm khác
+ */
 export const zones = pgTable(
   "zones",
   {
@@ -116,7 +141,10 @@ export const zones = pgTable(
   ],
 );
 
-/** Allow-list for `private` zones. */
+/**
+ * Bảng `zone_access`: danh sách được phép vào zone `private` (khoá chính `(zone_id, user_id)`). Ghi bởi api.
+ * `granted_by` là người cấp quyền (null nếu người đó bị xoá).
+ */
 export const zoneAccess = pgTable(
   "zone_access",
   {

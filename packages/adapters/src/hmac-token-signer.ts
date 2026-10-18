@@ -5,7 +5,10 @@ import { fromBase64Url, toBase64Url } from "./system.ts";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
-/** `base64url(json payload with exp).base64url(HMAC-SHA256)`. Web Crypto only. */
+/**
+ * Ký và kiểm token tự chứa dạng `base64url(JSON kèm exp).base64url(HMAC-SHA256)`, chỉ dùng Web Crypto. Dùng cho AccessToken, cursor phân trang và `state` OAuth (spec/05 §2).
+ * Bí mật phải từ 16 ký tự. Hết hạn do `exp` (giây) so với {@link Clock} đã tiêm vào.
+ */
 export class HmacTokenSigner implements TokenSigner {
   private key: Promise<CryptoKey>;
 
@@ -20,6 +23,7 @@ export class HmacTokenSigner implements TokenSigner {
     ]);
   }
 
+  /** Ký `payload`, thêm `exp` = bây giờ + `ttlSeconds`. */
   async sign(payload: Record<string, unknown>, ttlSeconds: number): Promise<string> {
     const exp = Math.floor(this.clock.now().getTime() / 1000) + ttlSeconds;
     const body = toBase64Url(enc.encode(JSON.stringify({ ...payload, exp })));
@@ -27,6 +31,9 @@ export class HmacTokenSigner implements TokenSigner {
     return `${body}.${toBase64Url(new Uint8Array(sig))}`;
   }
 
+  /**
+   * Kiểm token: trả payload nếu chữ ký đúng (so sánh hằng thời gian) và chưa hết hạn; mọi trường hợp khác (sai dạng, sai chữ ký, hết hạn, JSON hỏng) trả `null`, không ném lỗi.
+   */
   async verify(token: string): Promise<Record<string, unknown> | null> {
     const parts = token.split(".");
     if (parts.length !== 2) return null;

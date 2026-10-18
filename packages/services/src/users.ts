@@ -7,6 +7,7 @@ import type { Me, UpdateMeRequest } from "./dto.ts";
 import { AppError, isUniqueViolation, notFound } from "./errors.ts";
 
 const { users } = schema;
+/** Một dòng bảng `users` đọc từ DB. */
 export type UserRow = typeof users.$inferSelect;
 
 const defaultLook: Look = {
@@ -20,13 +21,19 @@ const defaultLook: Look = {
   accessory: null,
 };
 
-/** `users/{userId}/photo/{uuidv7}.webp` */
+/**
+ * Đúng nếu `key` là ảnh đại diện nằm dưới tiền tố của chính `userId`, dạng `users/{userId}/photo/{uuidv7}.webp`.
+ * Chặn IDOR: không cho gắn ảnh của người khác làm `photoKey` (spec/06 §R2).
+ */
 export function isOwnPhotoKey(userId: string, key: string): boolean {
   return (
     key.startsWith(`users/${userId}/photo/`) && /^users\/[0-9a-f-]{36}\/photo\/[0-9a-f-]{36}\.webp$/.test(key)
   );
 }
 
+/**
+ * Đổi dòng `users` thành DTO `Me`. Diện mạo thiếu lớp nào thì lấy mặc định; `needsOnboarding` là true khi người dùng chưa lưu diện mạo nào.
+ */
 export function toMe(u: UserRow): Me {
   const stored = u.look ?? {};
   return {
@@ -43,21 +50,30 @@ export function toMe(u: UserRow): Me {
   };
 }
 
+/**
+ * Đổi dòng `users` thành hồ sơ tóm tắt công khai (`userId`, `handle`, `displayName`, `photoKey`), không lộ email.
+ */
 export function toUserSummary(u: Pick<UserRow, "id" | "handle" | "displayName" | "photoKey">): UserSummary {
   return { userId: u.id, handle: u.handle, displayName: u.displayName, photoKey: u.photoKey };
 }
 
+/** Lấy user theo id; trả `null` nếu không có hoặc tài khoản đã bị xoá (`deletedAt`). */
 export async function getUserById(deps: Pick<Deps, "db">, userId: string): Promise<UserRow | null> {
   const [u] = await deps.db.select().from(users).where(eq(users.id, userId)).limit(1);
   return u && !u.deletedAt ? u : null;
 }
 
+/** Lấy hồ sơ của chính người dùng. Ném `not_found` nếu tài khoản không còn. */
 export async function getMe(deps: Pick<Deps, "db">, userId: string): Promise<Me> {
   const u = await getUserById(deps, userId);
   if (!u) throw notFound("Không tìm thấy tài khoản.");
   return toMe(u);
 }
 
+/**
+ * Sửa hồ sơ của chính mình (`handle`, `displayName`, `bio`, `photoKey`); không có trường nào thì trả hồ sơ hiện tại.
+ * `photoKey` phải null hoặc nằm dưới tiền tố của chính user, không thì `validation_failed`. `handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`.
+ */
 export async function updateMe(deps: Pick<Deps, "db">, userId: string, patch: UpdateMeRequest): Promise<Me> {
   const set: Partial<typeof users.$inferInsert> = {};
   if (patch.handle !== undefined) set.handle = patch.handle;

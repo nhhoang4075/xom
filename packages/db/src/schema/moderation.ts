@@ -6,9 +6,11 @@ import { users } from "./identity.ts";
 import { spaces } from "./space.ts";
 
 /**
- * A report against any reportable thing. target_id is polymorphic (no FK) because targets live in
- * different tables and may be soft-deleted; space_id is set when the target belongs to a space so
- * Owner/Admin of that space can review it. Written by api.
+ * Bảng `reports`: một Report (báo cáo vi phạm) với bất kỳ thứ gì báo cáo được. Ghi bởi api.
+ * - `target_kind` + `target_id`: đa hình, `target_id` không có khoá ngoại vì đích nằm ở nhiều bảng và có thể bị xoá mềm
+ * - `space_id`: có khi đích thuộc một xóm, để Owner/Admin xóm đó xét
+ * - mỗi `(reporter_id, target_kind, target_id)` chỉ báo cáo một lần
+ * - `state`: open / resolved / dismissed; `resolved_at` có khi và chỉ khi không còn `open`
  */
 export const reports = pgTable(
   "reports",
@@ -36,7 +38,9 @@ export const reports = pgTable(
   ],
 );
 
-/** A user banned from a space: cannot join or be invited until unbanned. Written by api. */
+/**
+ * Bảng `space_bans`: user bị cấm khỏi một xóm (SpaceBan); không vào lại bằng lời mời cho tới khi được gỡ cấm (khoá chính `(space_id, user_id)`). Ghi bởi api.
+ */
 export const spaceBans = pgTable(
   "space_bans",
   {
@@ -56,7 +60,10 @@ export const spaceBans = pgTable(
   ],
 );
 
-/** One Web Push (VAPID) subscription per browser. Written by api; read by worker to send pushes. */
+/**
+ * Bảng `push_subscriptions`: một đăng ký Web Push (VAPID) của một trình duyệt. Api ghi, worker đọc để gửi push.
+ * `endpoint` duy nhất; `p256dh`, `auth`: khoá mã hoá của trình duyệt.
+ */
 export const pushSubscriptions = pgTable(
   "push_subscriptions",
   {

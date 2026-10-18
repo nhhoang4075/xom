@@ -26,6 +26,10 @@ function toInvite(deps: Deps, i: InviteRow, creator: typeof users.$inferSelect):
   };
 }
 
+/**
+ * Tạo lời mời vào xóm (mã ngẫu nhiên 9 byte, vai trò, số lượt và hạn tuỳ chọn).
+ * Cần quyền `member.invite`; mời với vai trò `admin` còn phải qua luật `member.set_role` (chỉ chủ xóm). Thiếu quyền thì `forbidden`.
+ */
 export async function createInvite(
   deps: Deps,
   actorId: string,
@@ -56,7 +60,10 @@ export async function createInvite(
   return toInvite(deps, row, creator);
 }
 
-/** Active invites only (not revoked, not expired, not used up). */
+/**
+ * Liệt kê lời mời còn hiệu lực (chưa thu hồi, chưa hết hạn, chưa hết lượt) của xóm.
+ * Chỉ người có quyền `space.update` (chủ xóm, quản trị viên) xem được, không thì `forbidden`.
+ */
 export async function listInvites(
   deps: Deps,
   actorId: string,
@@ -80,6 +87,9 @@ export async function listInvites(
   };
 }
 
+/**
+ * Thu hồi lời mời (đặt `revokedAt`). Cần quyền `space.update`; lời mời không thuộc xóm này thì `not_found`.
+ */
 export async function revokeInvite(deps: Deps, actorId: string, spaceId: string, inviteId: string) {
   const { role } = await requireMember(deps, spaceId, actorId);
   if (!can(role, "space.update")) throw forbidden("Chỉ chủ xóm và quản trị viên thu hồi được lời mời.");
@@ -97,6 +107,10 @@ function inviteUsable(i: InviteRow, now: Date): boolean {
   );
 }
 
+/**
+ * Xem trước lời mời theo mã cho người chưa vào xóm (tên xóm, số thành viên, vai trò) kèm cờ `valid`.
+ * Không cần đăng nhập thành viên; mã hoặc xóm không có thì `not_found`.
+ */
 export async function previewInvite(deps: Deps, code: string): Promise<InvitePreview> {
   const [i] = await deps.db.select().from(spaceInvites).where(eq(spaceInvites.code, code)).limit(1);
   if (!i) throw notFound("Không tìm thấy lời mời.");
@@ -112,7 +126,10 @@ export async function previewInvite(deps: Deps, code: string): Promise<InvitePre
   };
 }
 
-/** Idempotent for existing members (returns their row, does not burn a use). */
+/**
+ * Nhận lời mời: biến user thành thành viên của xóm và tăng `useCount`, trong một transaction khoá dòng lời mời (`FOR UPDATE`) để nhiều người nhận cùng lúc không vượt `maxUses`.
+ * Đã là thành viên thì trả luôn dòng của họ, không tốn lượt. Lỗi: mã/xóm không có `not_found`; bị cấm (`space_bans`) `forbidden`; thu hồi, hết hạn hoặc hết lượt `gone`.
+ */
 export async function acceptInvite(deps: Deps, userId: string, code: string): Promise<Member> {
   const now = deps.clock.now();
   const spaceId = await deps.db.transaction(async (tx) => {
