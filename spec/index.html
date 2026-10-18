@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Spec</title>
+<meta name="description" content="Đọc bộ spec của Xóm: trang tự đọc các file .md trong spec/, luôn khớp bản mới nhất.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f6f7; --card:#fff; --tray:#ececef; --fg:#111114; --muted:#5d5f68; --line:#e2e2e6; --accent:#3D53D3; --code:#f0f0f3; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e0e11; --card:#17171b; --tray:#121215; --fg:#f2f2f4; --muted:#a0a2ab; --line:#26262c; --accent:#7489F1; --code:#1f1f25; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.7 Geist, system-ui, sans-serif; }
+  .wrap { display:grid; grid-template-columns:260px minmax(0,1fr); max-width:1280px; margin:0 auto; gap:32px; padding:0 16px; }
+  nav { position:sticky; top:0; align-self:start; height:100vh; overflow:auto; padding:32px 0 24px; }
+  nav .brand { font:500 12px/1 "Geist Mono", monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:8px; margin-bottom:16px; }
+  nav .brand::before { content:""; width:7px; height:7px; background:var(--accent); }
+  nav a.doc { display:block; padding:6px 10px; border-radius:8px; color:var(--fg); text-decoration:none; font-size:14px; line-height:1.4; }
+  nav a.doc:hover { background:var(--tray); }
+  nav a.doc[aria-current="true"] { background:var(--card); box-shadow:0 0 0 1px var(--line); font-weight:500; }
+  nav .toc { margin:4px 0 10px 10px; border-left:1px solid var(--line); }
+  nav .toc a { display:block; padding:3px 10px; font-size:13px; color:var(--muted); text-decoration:none; line-height:1.4; }
+  nav .toc a:hover { color:var(--fg); }
+  article { padding:40px 0 80px; min-width:0; max-width:900px; }
+  h1 { font-weight:500; font-size:clamp(28px,4vw,38px); line-height:1.15; letter-spacing:-.03em; margin:0 0 16px; }
+  h2 { font-size:22px; font-weight:600; letter-spacing:-.01em; margin:40px 0 10px; padding-top:8px; scroll-margin-top:16px; }
+  h3 { font-size:17px; font-weight:600; margin:28px 0 8px; scroll-margin-top:16px; }
+  p, li { max-width:75ch; }
+  a { color:var(--accent); }
+  blockquote { margin:16px 0; padding:10px 16px; border-left:3px solid var(--accent); background:var(--card); border-radius:0 10px 10px 0; color:var(--muted); font-size:15px; }
+  blockquote p { margin:4px 0; }
+  code { font:13.5px "Geist Mono", monospace; background:var(--code); padding:1px 5px; border-radius:5px; }
+  pre { background:var(--code); padding:14px 16px; border-radius:12px; overflow:auto; }
+  pre code { background:none; padding:0; font-size:13px; line-height:1.55; }
+  .tbl { overflow-x:auto; margin:14px 0; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  table { border-collapse:collapse; width:100%; font-size:14px; line-height:1.5; }
+  th, td { text-align:left; vertical-align:top; padding:8px 12px; border-bottom:1px solid var(--line); }
+  th { font-weight:600; background:var(--tray); }
+  tr:last-child td { border-bottom:0; }
+  hr { border:0; border-top:1px solid var(--line); margin:32px 0; }
+  .menu { display:none; }
+  .err { color:#B04520; }
+  @media (max-width:860px) {
+    .wrap { grid-template-columns:1fr; gap:0; }
+    nav { position:static; height:auto; padding:20px 0 0; }
+    nav .toc { display:none; }
+    article { padding-top:20px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="Các file spec">
+    <div class="brand">Xóm · Spec</div>
+    <div id="docs"></div>
+  </nav>
+  <article id="doc" aria-live="polite"></article>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js" integrity="sha384-/TQbtLCAerC3jgaim+N78RZSDYV7ryeoBCVqTuzRrFec2akfBkHS7ACQ3PQhvMVi" crossorigin="anonymous"></script>
+<script>
+(() => {
+  const DOCS = [
+    ["README", "Bản đồ spec"], ["00-glossary", "00 · Bộ tên chuẩn"], ["01-product", "01 · Sản phẩm"], ["02-domain", "02 · Luật nghiệp vụ"],
+    ["03-architecture", "03 · Kiến trúc"], ["04-realtime", "04 · Giao thức realtime"], ["05-api", "05 · REST API"], ["06-data", "06 · Dữ liệu"],
+    ["10-ui", "10 · Design system"], ["11-screens", "11 · Màn hình và luồng"], ["12-world", "12 · Thế giới"], ["13-avatar", "13 · Nhân vật ghép lớp"],
+    ["_decisions", "Quyết định đã chốt"],
+  ];
+  const nav = document.getElementById("docs"), doc = document.getElementById("doc");
+  const slug = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  async function show(name, anchor) {
+    for (const a of nav.querySelectorAll("a.doc")) a.setAttribute("aria-current", String(a.dataset.n === name));
+    nav.querySelectorAll(".toc").forEach((e) => e.remove());
+    let md;
+    try { const r = await fetch(name + ".md", { cache: "no-store" }); if (!r.ok) throw 0; md = await r.text(); }
+    catch { doc.innerHTML = '<p class="err">Không đọc được file. Trang cần mở qua http, ví dụ chạy <code>python3 -m http.server</code> ở thư mục gốc repo rồi vào /spec/.</p>'; return; }
+    doc.innerHTML = marked.parse(md);
+    // bảng cuộn ngang trên màn hẹp; link .md trong spec mở ngay trong trang
+    for (const t of doc.querySelectorAll("table")) { const w = document.createElement("div"); w.className = "tbl"; t.replaceWith(w); w.append(t); }
+    for (const a of doc.querySelectorAll("a[href]")) {
+      const m = a.getAttribute("href").match(/^(?:\.\/)?([\w-]+)\.md(?:#(.*))?$/);
+      if (m && DOCS.some((d) => d[0] === m[1])) a.href = "#" + m[1] + (m[2] ? "/" + m[2] : "");
+    }
+    const toc = document.createElement("div"); toc.className = "toc";
+    for (const h of doc.querySelectorAll("h2")) {
+      h.id = slug(h.textContent);
+      const a = document.createElement("a"); a.href = "#" + name + "/" + h.id; a.textContent = h.textContent; toc.append(a);
+    }
+    for (const h of doc.querySelectorAll("h3")) h.id = slug(h.textContent);
+    nav.querySelector(`a.doc[data-n="${name}"]`).after(toc);
+    document.title = "Xóm · " + (DOCS.find((d) => d[0] === name)?.[1] || "Spec");
+    const target = anchor && (document.getElementById(anchor) || [...doc.querySelectorAll("h2,h3")].find((h) => h.id.startsWith(anchor)));
+    if (target) target.scrollIntoView(); else scrollTo(0, 0);
+  }
+
+  for (const [n, t] of DOCS) { const a = document.createElement("a"); a.className = "doc"; a.href = "#" + n; a.dataset.n = n; a.textContent = t; nav.append(a); }
+  const route = () => { const [n, anchor] = decodeURIComponent(location.hash.slice(1)).split("/"); show(DOCS.some((d) => d[0] === n) ? n : "README", anchor); };
+  addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>
