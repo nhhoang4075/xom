@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  appEnv,
   ConsoleMailer,
   createAdapters,
+  createIdentityProvider,
   createMailer,
   FakeClock,
   FakeIdentityProvider,
@@ -65,10 +67,17 @@ describe("mailers", () => {
     expect(new ResendMailer({ apiKey: "k", from: "f", fetch: f }).sendMagicLink(mail)).rejects.toThrow("422");
   });
 
-  test("createMailer stops at boot when resend is misconfigured", () => {
-    expect(() => createMailer({ MAILER: "resend" })).toThrow("RESEND_API_KEY");
-    expect(() => createMailer({ MAILER: "smtp" })).toThrow("Unknown MAILER");
-    expect(createMailer({})).toBeInstanceOf(ConsoleMailer);
+  test("createMailer boot rules", () => {
+    expect(() => createMailer({ MAILER: "resend", APP_ENV: "production" })).toThrow("RESEND_API_KEY");
+    expect(() => createMailer({ MAILER: "smtp", APP_ENV: "dev" })).toThrow("Unknown MAILER");
+    expect(() => createMailer({ APP_ENV: "dev" })).toThrow("MAILER is required");
+    expect(() => createMailer({ MAILER: "console" })).toThrow("only allowed when APP_ENV");
+    expect(() => createMailer({ MAILER: "console", APP_ENV: "production" })).toThrow("only allowed");
+    expect(createMailer({ MAILER: "console", APP_ENV: "dev" })).toBeInstanceOf(ConsoleMailer);
+    expect(createMailer({ MAILER: "console", APP_ENV: "test" })).toBeInstanceOf(ConsoleMailer);
+    expect(createMailer({ MAILER: "resend", RESEND_API_KEY: "k", MAIL_FROM: "a@b.c" })).toBeInstanceOf(
+      ResendMailer,
+    );
   });
 });
 
@@ -103,8 +112,53 @@ describe("identity", () => {
     expect(p).toMatchObject({ email: "bao@ex.vn", emailVerified: true });
   });
 
-  test("createAdapters needs SESSION_SECRET", () => {
-    expect(() => createAdapters({})).toThrow("SESSION_SECRET");
-    expect(createAdapters({ SESSION_SECRET: "x".repeat(32) }).mailer).toBeInstanceOf(ConsoleMailer);
+  test("createIdentityProvider boot rules", () => {
+    expect(() => createIdentityProvider({ APP_ENV: "dev" })).toThrow("IDENTITY is required");
+    // forgetting GOOGLE_CLIENT_ID must never fall back to fake
+    expect(() => createIdentityProvider({ IDENTITY: "google", APP_ENV: "production" })).toThrow(
+      "GOOGLE_CLIENT_ID",
+    );
+    expect(() => createIdentityProvider({ IDENTITY: "fake" })).toThrow("only allowed when APP_ENV");
+    expect(() => createIdentityProvider({ IDENTITY: "fake", APP_ENV: "production" })).toThrow("only allowed");
+    expect(createIdentityProvider({ IDENTITY: "fake", APP_ENV: "test" })).toBeInstanceOf(
+      FakeIdentityProvider,
+    );
+    expect(() => createIdentityProvider({ IDENTITY: "x", APP_ENV: "dev" })).toThrow("Unknown IDENTITY");
+  });
+
+  test("appEnv fails closed", () => {
+    expect(appEnv({})).toBe("production");
+    expect(appEnv({ APP_ENV: "" })).toBe("production");
+    expect(appEnv({ APP_ENV: "dev" })).toBe("dev");
+    expect(() => appEnv({ APP_ENV: "staging" })).toThrow("Unknown APP_ENV");
+  });
+
+  test("createAdapters needs both secrets, long in production", () => {
+    const ok = {
+      APP_ENV: "dev",
+      MAILER: "console",
+      IDENTITY: "fake",
+      SESSION_SECRET: "x".repeat(32),
+      CONNECTION_TOKEN_SECRET: "y".repeat(32),
+    };
+    expect(createAdapters(ok).mailer).toBeInstanceOf(ConsoleMailer);
+    expect(() => createAdapters({ ...ok, SESSION_SECRET: undefined })).toThrow("SESSION_SECRET");
+    expect(() => createAdapters({ ...ok, CONNECTION_TOKEN_SECRET: undefined })).toThrow(
+      "CONNECTION_TOKEN_SECRET",
+    );
+    const prod = {
+      APP_ENV: "production",
+      MAILER: "resend",
+      RESEND_API_KEY: "k",
+      MAIL_FROM: "a@b.c",
+      IDENTITY: "google",
+      GOOGLE_CLIENT_ID: "a",
+      GOOGLE_CLIENT_SECRET: "b",
+      GOOGLE_REDIRECT_URI: "http://x/cb",
+      SESSION_SECRET: "x".repeat(32),
+      CONNECTION_TOKEN_SECRET: "y".repeat(32),
+    };
+    expect(createAdapters(prod).appEnv).toBe("production");
+    expect(() => createAdapters({ ...prod, SESSION_SECRET: "short-secret-0123456" })).toThrow("at least 32");
   });
 });
