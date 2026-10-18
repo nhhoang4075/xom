@@ -40,12 +40,15 @@ import {
   ZONE_ENTRY_KINDS,
 } from "#src/enums.ts";
 
+/** Hằng số: tên Redis Stream chứa mọi BusEvent (`bus:activity`). Mỗi consumer group đọc theo app (`worker`, `world`). */
 export const BUS_STREAM = "bus:activity";
-/** Phiên bản envelope BusEvent. */
+/** Hằng số: phiên bản envelope của BusEvent (trường `v`). Tăng cho type nào có thay đổi phá vỡ tương thích. */
 export const BUS_EVENT_VERSION = 1;
 
+/** Hằng số: các app được phát BusEvent (nguồn phát): `api`, `world`, `collab`, `worker`. */
 export const BUS_PRODUCERS = ["api", "world", "collab", "worker"] as const;
 
+/** Một dòng trong {@link busEventDefs}: `type`, tên schema (`id`), nguồn phát (`producer`), mô tả và schema zod. */
 export type BusEventDef = {
   type: string;
   id: string;
@@ -53,6 +56,7 @@ export type BusEventDef = {
   summary: string;
   schema: z.ZodObject;
 };
+/** Bảng mọi BusEvent đã khai báo bằng `defineBusEvent`. Generator contracts (AsyncAPI) và test đọc bảng này. */
 export const busEventDefs: BusEventDef[] = [];
 
 function busEventId(type: string) {
@@ -85,6 +89,10 @@ function defineBusEvent<const T extends string, S extends z.ZodRawShape>(
 }
 
 // ---------- world ----------
+/**
+ * `zone.entered`: avatar vào zone (mở một ZoneVisit).
+ * Nguồn phát: world. Người nhận: worker (tụ họp, điểm danh sự kiện).
+ */
 export const ZoneEnteredEvent = defineBusEvent(
   "zone.entered",
   "world",
@@ -96,6 +104,10 @@ export const ZoneEnteredEvent = defineBusEvent(
     via: z.enum(ZONE_ENTRY_KINDS),
   },
 );
+/**
+ * `zone.left`: avatar ra khỏi zone (đóng ZoneVisit); nguồn dữ liệu cho tụ họp và điểm danh.
+ * Nguồn phát: world. Người nhận: worker.
+ */
 export const ZoneLeftEvent = defineBusEvent(
   "zone.left",
   "world",
@@ -108,12 +120,20 @@ export const ZoneLeftEvent = defineBusEvent(
     leftAt: EpochMs,
   },
 );
+/**
+ * `focus.started`: phiên tập trung bắt đầu.
+ * Nguồn phát: world. Người nhận: worker (vườn, chuỗi, nhiệm vụ).
+ */
 export const FocusStartedEvent = defineBusEvent("focus.started", "world", "Phiên tập trung bắt đầu.", {
   focusSessionId: Id,
   userId: Id,
   rhythm: Rhythm,
   zoneId: Id.nullable(),
 });
+/**
+ * `focus.ended`: phiên tập trung kết thúc; worker tính Xu, cây, chuỗi.
+ * Nguồn phát: world. Người nhận: worker.
+ */
 export const FocusEndedEvent = defineBusEvent(
   "focus.ended",
   "world",
@@ -128,6 +148,10 @@ export const FocusEndedEvent = defineBusEvent(
     reason: z.enum(FOCUS_END_REASONS),
   },
 );
+/**
+ * `thanks.sent`: một lời cảm ơn được ghi vào `thanks`. Chỉ world phát (cần biết ai cùng zone).
+ * Nguồn phát: world. Người nhận: worker (thưởng Xu theo luật và trần ngày).
+ */
 export const ThanksSentEvent = defineBusEvent(
   "thanks.sent",
   "world",
@@ -140,6 +164,10 @@ export const ThanksSentEvent = defineBusEvent(
     zoneId: Id.nullable(),
   },
 );
+/**
+ * `chat.sent`: một ChatMessage đã lưu; không kèm nội dung (đề xuất), chỉ số ký tự.
+ * Nguồn phát: world. Người nhận: worker.
+ */
 export const ChatSentEvent = defineBusEvent(
   "chat.sent",
   "world",
@@ -156,6 +184,10 @@ export const ChatSentEvent = defineBusEvent(
 );
 
 // ---------- collab ----------
+/**
+ * `collab.contributed`: một user sửa đổi đáng kể trên bảng trắng/ghi chú (gộp theo lần lưu).
+ * Nguồn phát: collab. Người nhận: worker (thưởng, nhiệm vụ).
+ */
 export const CollabContributedEvent = defineBusEvent(
   "collab.contributed",
   "collab",
@@ -169,6 +201,10 @@ export const CollabContributedEvent = defineBusEvent(
 );
 
 // ---------- api ----------
+/**
+ * `focus.confirmed`: user trả lời hỏi thăm qua REST (từ thông báo đẩy).
+ * Nguồn phát: api. Người nhận: world (áp vào phiên tập trung).
+ */
 export const FocusConfirmedEvent = defineBusEvent(
   "focus.confirmed",
   "api",
@@ -179,6 +215,10 @@ export const FocusConfirmedEvent = defineBusEvent(
     userId: Id,
   },
 );
+/**
+ * `file.added`: file tải lên xong và đã ghi vào `files`.
+ * Nguồn phát: api. Người nhận: world (gửi `files:changed`), worker (tiến độ, thông báo).
+ */
 export const FileAddedEvent = defineBusEvent("file.added", "api", "File tải lên xong và đã ghi `files`.", {
   fileId: Id,
   uploaderId: Id,
@@ -186,6 +226,10 @@ export const FileAddedEvent = defineBusEvent("file.added", "api", "File tải l�
   source: z.enum(FILE_SOURCES),
   sizeBytes: z.int().nonnegative(),
 });
+/**
+ * `file.opened`: một user mở hoặc tải một file (ghi `file_opens`).
+ * Nguồn phát: api. Người nhận: worker (thưởng người chia sẻ file).
+ */
 export const FileOpenedEvent = defineBusEvent(
   "file.opened",
   "api",
@@ -196,21 +240,37 @@ export const FileOpenedEvent = defineBusEvent(
     uploaderId: Id,
   },
 );
+/**
+ * `file.removed`: file bị xoá mềm.
+ * Nguồn phát: api. Người nhận: world (gửi `files:changed`).
+ */
 export const FileRemovedEvent = defineBusEvent("file.removed", "api", "File bị xoá mềm.", {
   fileId: Id,
   zoneId: Id.nullable(),
   byUserId: Id,
 });
+/**
+ * `file.pinned`: file được ghim lên tường zone.
+ * Nguồn phát: api. Người nhận: world (gửi `files:changed`).
+ */
 export const FilePinnedEvent = defineBusEvent("file.pinned", "api", "File được ghim lên tường zone.", {
   fileId: Id,
   zoneId: Id,
   byUserId: Id,
 });
+/**
+ * `file.unpinned`: file bị bỏ ghim.
+ * Nguồn phát: api. Người nhận: world (gửi `files:changed`).
+ */
 export const FileUnpinnedEvent = defineBusEvent("file.unpinned", "api", "File bị bỏ ghim.", {
   fileId: Id,
   zoneId: Id,
   byUserId: Id,
 });
+/**
+ * `item.purchased`: mua xong một món (bằng quỹ xóm hoặc ví user).
+ * Nguồn phát: api. Người nhận: world (gửi `item:placed`).
+ */
 export const ItemPurchasedEvent = defineBusEvent(
   "item.purchased",
   "api",
@@ -226,6 +286,10 @@ export const ItemPurchasedEvent = defineBusEvent(
     userItemId: Id.nullable(),
   },
 );
+/**
+ * `item.moved`: một SpaceItem đổi chỗ.
+ * Nguồn phát: api. Người nhận: world (nạp lại va chạm, gửi `item:moved`).
+ */
 export const ItemMovedEvent = defineBusEvent("item.moved", "api", "SpaceItem đổi chỗ.", {
   spaceItemId: Id,
   tx: Tile,
@@ -233,9 +297,17 @@ export const ItemMovedEvent = defineBusEvent("item.moved", "api", "SpaceItem đ�
   dir: Dir,
   zoneId: Id.nullable(),
 });
+/**
+ * `item.removed`: một SpaceItem bị cất hoặc xoá.
+ * Nguồn phát: api. Người nhận: world (gửi `item:removed`).
+ */
 export const ItemRemovedEvent = defineBusEvent("item.removed", "api", "SpaceItem bị cất/xoá.", {
   spaceItemId: Id,
 });
+/**
+ * `item.upgraded`: SpaceItem được nâng cấp (ví dụ kệ tài liệu).
+ * Nguồn phát: api. Người nhận: world (gửi `item:state_changed`).
+ */
 export const ItemUpgradedEvent = defineBusEvent(
   "item.upgraded",
   "api",
@@ -245,6 +317,10 @@ export const ItemUpgradedEvent = defineBusEvent(
     level: z.int().min(1).max(3),
   },
 );
+/**
+ * `zone.configured`: Owner/Admin đổi tên, privacy, mode hoặc danh sách `zone_access` của zone.
+ * Nguồn phát: api. Người nhận: world (gửi `zone:configured`, cập nhật quyền vào zone).
+ */
 export const ZoneConfiguredEvent = defineBusEvent(
   "zone.configured",
   "api",
@@ -257,14 +333,26 @@ export const ZoneConfiguredEvent = defineBusEvent(
     accessChanged: z.boolean(),
   },
 );
+/**
+ * `member.joined`: một user trở thành thành viên của xóm.
+ * Nguồn phát: api. Người nhận: worker (thông báo).
+ */
 export const MemberJoinedEvent = defineBusEvent("member.joined", "api", "User thành thành viên space.", {
   userId: Id,
   role: Role,
 });
+/**
+ * `member.updated`: vai trò thành viên đổi.
+ * Nguồn phát: api. Người nhận: world (cập nhật quyền của connection đang mở).
+ */
 export const MemberUpdatedEvent = defineBusEvent("member.updated", "api", "Vai trò thành viên đổi.", {
   userId: Id,
   role: Role,
 });
+/**
+ * `member.left`: user rời xóm, bị mời ra hoặc bị cấm.
+ * Nguồn phát: api. Người nhận: world (đóng connection với reason `removed`/`banned`).
+ */
 export const MemberLeftEvent = defineBusEvent(
   "member.left",
   "api",
@@ -274,16 +362,28 @@ export const MemberLeftEvent = defineBusEvent(
     reason: z.enum(["left", "removed", "banned"]),
   },
 );
+/**
+ * `space.deleted`: xóm bị xoá.
+ * Nguồn phát: api. Người nhận: world (đóng mọi connection với reason `space_deleted`).
+ */
 export const SpaceDeletedEvent = defineBusEvent(
   "space.deleted",
   "api",
   "Space bị xoá. World đóng mọi connection.",
   {},
 );
+/**
+ * `look.changed`: user đổi diện mạo.
+ * Nguồn phát: api. Người nhận: world (gửi `avatar:look_changed`).
+ */
 export const LookChangedEvent = defineBusEvent("look.changed", "api", "User đổi diện mạo.", {
   userId: Id,
   look: Look,
 });
+/**
+ * `post.created`: có bài đăng mới.
+ * Nguồn phát: api. Người nhận: worker (fan-out bảng tin, thông báo).
+ */
 export const PostCreatedEvent = defineBusEvent(
   "post.created",
   "api",
@@ -294,23 +394,39 @@ export const PostCreatedEvent = defineBusEvent(
     kind: z.enum(POST_KINDS),
   },
 );
+/**
+ * `comment.created`: có bình luận mới (dưới post, meetup hoặc file).
+ * Nguồn phát: api. Người nhận: worker (thông báo).
+ */
 export const CommentCreatedEvent = defineBusEvent("comment.created", "api", "Bình luận mới.", {
   commentId: Id,
   authorId: Id,
   targetKind: z.enum(COMMENT_TARGETS),
   targetId: Id,
 });
+/**
+ * `reaction.added`: một Reaction được thả vào post hoặc comment.
+ * Nguồn phát: api. Người nhận: worker (thông báo).
+ */
 export const ReactionAddedEvent = defineBusEvent("reaction.added", "api", "Thả cảm xúc.", {
   userId: Id,
   targetKind: z.enum(REACTION_TARGETS),
   targetId: Id,
   emoji: z.string().max(16),
 });
+/**
+ * `follow.created`: một user theo dõi user hoặc xóm.
+ * Nguồn phát: api. Người nhận: worker (thông báo).
+ */
 export const FollowCreatedEvent = defineBusEvent("follow.created", "api", "Theo dõi user hoặc space.", {
   followerId: Id,
   targetKind: z.enum(FOLLOW_TARGETS),
   targetId: Id,
 });
+/**
+ * `meetup.created`: tạo sự kiện.
+ * Nguồn phát: api. Người nhận: worker (đặt job nhắc 10 phút trước giờ bắt đầu).
+ */
 export const MeetupCreatedEvent = defineBusEvent(
   "meetup.created",
   "api",
@@ -323,6 +439,10 @@ export const MeetupCreatedEvent = defineBusEvent(
     endsAt: EpochMs,
   },
 );
+/**
+ * `meetup.updated`: sửa giờ hoặc zone của sự kiện.
+ * Nguồn phát: api. Người nhận: worker (đặt lại job nhắc).
+ */
 export const MeetupUpdatedEvent = defineBusEvent(
   "meetup.updated",
   "api",
@@ -334,9 +454,17 @@ export const MeetupUpdatedEvent = defineBusEvent(
     endsAt: EpochMs,
   },
 );
+/**
+ * `meetup.cancelled`: sự kiện bị huỷ.
+ * Nguồn phát: api. Người nhận: worker.
+ */
 export const MeetupCancelledEvent = defineBusEvent("meetup.cancelled", "api", "Huỷ sự kiện.", {
   meetupId: Id,
 });
+/**
+ * `vote.opened`: mở bình chọn mua món lớn từ quỹ.
+ * Nguồn phát: api. Người nhận: worker (thông báo).
+ */
 export const VoteOpenedEvent = defineBusEvent("vote.opened", "api", "Mở bình chọn mua món lớn từ quỹ.", {
   voteId: Id,
   itemKey: StaticKey,
@@ -344,6 +472,10 @@ export const VoteOpenedEvent = defineBusEvent("vote.opened", "api", "Mở bình 
   createdBy: Id,
   closesAt: EpochMs,
 });
+/**
+ * `vote.closed`: bình chọn kết thúc (đạt, bác, hết hạn hoặc huỷ).
+ * Nguồn phát: api. Người nhận: worker (thông báo).
+ */
 export const VoteClosedEvent = defineBusEvent("vote.closed", "api", "Bình chọn kết thúc.", {
   voteId: Id,
   state: z.enum(VOTE_STATES),
@@ -351,6 +483,10 @@ export const VoteClosedEvent = defineBusEvent("vote.closed", "api", "Bình chọ
 });
 
 // ---------- worker ----------
+/**
+ * `gathering.ended`: một tụ họp (≥ 3 người cùng zone ≥ 30 phút) kết thúc.
+ * Nguồn phát: worker. Người nhận: worker.
+ */
 export const GatheringEndedEvent = defineBusEvent(
   "gathering.ended",
   "worker",
@@ -363,6 +499,10 @@ export const GatheringEndedEvent = defineBusEvent(
     endedAt: EpochMs,
   },
 );
+/**
+ * `meetup.started`: sự kiện tới giờ bắt đầu (do job kích hoạt).
+ * Nguồn phát: worker. Người nhận: world (gửi `meetup:started`).
+ */
 export const MeetupStartedEvent = defineBusEvent(
   "meetup.started",
   "worker",
@@ -372,6 +512,10 @@ export const MeetupStartedEvent = defineBusEvent(
     zoneId: Id.nullable(),
   },
 );
+/**
+ * `meetup.ended`: sự kiện hết giờ; worker tính điểm danh và thưởng người tổ chức.
+ * Nguồn phát: worker. Người nhận: world (gửi `meetup:ended`), worker.
+ */
 export const MeetupEndedEvent = defineBusEvent(
   "meetup.ended",
   "worker",
@@ -384,6 +528,10 @@ export const MeetupEndedEvent = defineBusEvent(
     endsAt: EpochMs,
   },
 );
+/**
+ * `meetup.reminded`: job nhắc 10 phút trước giờ bắt đầu đã chạy.
+ * Nguồn phát: worker. Người nhận: world (gửi `meetup:starting` cho `userIds`).
+ */
 export const MeetupRemindedEvent = defineBusEvent(
   "meetup.reminded",
   "worker",
@@ -393,6 +541,10 @@ export const MeetupRemindedEvent = defineBusEvent(
     userIds: z.array(Id),
   },
 );
+/**
+ * `reward.granted`: worker đã ghi thưởng (sổ cái + 20% vào quỹ xóm).
+ * Nguồn phát: worker. Người nhận: worker (nhiệm vụ, thông báo `reward_granted`).
+ */
 export const RewardGrantedEvent = defineBusEvent(
   "reward.granted",
   "worker",
@@ -406,6 +558,10 @@ export const RewardGrantedEvent = defineBusEvent(
     sourceBusEventId: Id,
   },
 );
+/**
+ * `wallet.changed`: số dư ví đổi (api phát khi mua hoặc góp quỹ, worker phát khi thưởng).
+ * Nguồn phát: worker và api. Người nhận: world (gửi `wallet:changed`).
+ */
 export const WalletChangedEvent = defineBusEvent(
   "wallet.changed",
   "worker",
@@ -420,6 +576,10 @@ export const WalletChangedEvent = defineBusEvent(
     ledgerEntryId: Id,
   },
 );
+/**
+ * `quest.progressed`: tiến độ nhiệm vụ hoặc công trình đổi.
+ * Nguồn phát: worker. Người nhận: world (gửi `quest:progressed`).
+ */
 export const QuestProgressedEvent = defineBusEvent(
   "quest.progressed",
   "worker",
@@ -432,6 +592,10 @@ export const QuestProgressedEvent = defineBusEvent(
     completed: z.boolean(),
   },
 );
+/**
+ * `build.contributed`: góp Xu cho công trình (sổ cái đã ghi).
+ * Nguồn phát: api. Người nhận: worker (cộng vào tiến độ mục `xu`).
+ */
 export const BuildContributedEvent = defineBusEvent(
   "build.contributed",
   "api",
@@ -444,6 +608,10 @@ export const BuildContributedEvent = defineBusEvent(
     ledgerEntryId: Id,
   },
 );
+/**
+ * `area.unlocked`: một khu mở khoá (công trình hoàn tất, worker đã ghi `space_areas`).
+ * Nguồn phát: worker. Người nhận: world (nạp lại va chạm, gửi `area:unlocked`).
+ */
 export const AreaUnlockedEvent = defineBusEvent(
   "area.unlocked",
   "worker",
@@ -453,9 +621,17 @@ export const AreaUnlockedEvent = defineBusEvent(
     questId: Id.nullable(),
   },
 );
+/**
+ * `space.level_changed`: cấp xóm tăng.
+ * Nguồn phát: worker. Người nhận: world (gửi `space:level_changed`).
+ */
 export const SpaceLevelChangedEvent = defineBusEvent("space.level_changed", "worker", "Cấp xóm tăng.", {
   spaceLevel: z.int().min(1).max(4),
 });
+/**
+ * `notification.created`: đã ghi một Notification.
+ * Nguồn phát: worker. Người nhận: world (gửi `notification:created`), Notifier (push/email).
+ */
 export const NotificationCreatedEvent = defineBusEvent(
   "notification.created",
   "worker",
@@ -468,6 +644,10 @@ export const NotificationCreatedEvent = defineBusEvent(
   },
 );
 
+/**
+ * Union phân biệt theo `type` của mọi BusEvent trên stream `bus:activity`.
+ * Envelope: `{ busEventId, type, v, t, spaceId | null, data }`. Mã hoá JSON (không MessagePack). Spec/04 §13.
+ */
 export const BusEvent = named(
   "BusEvent",
   z.discriminatedUnion("type", [
@@ -517,14 +697,17 @@ export const BusEvent = named(
   ]),
   "Mọi BusEvent trên stream bus:activity.",
 );
+/** Kiểu TypeScript của {@link BusEvent}. */
 export type BusEvent = z.infer<typeof BusEvent>;
+/** Các giá trị `type` hợp lệ của BusEvent, ví dụ `"focus.ended"`. */
 export type BusEventType = BusEvent["type"];
 
-/** Chuyển BusEvent thành field của entry Redis Stream (XADD bus:activity * type <type> payload <json>). */
+/** Chuyển một BusEvent thành field của entry Redis Stream (`XADD bus:activity * type <type> payload <json>`); validate trước khi mã hoá. Bên phát dùng. */
 export function toStreamFields(event: BusEvent): { type: string; payload: string } {
   return { type: event.type, payload: JSON.stringify(BusEvent.parse(event)) };
 }
 
+/** Đọc field `payload` của entry Redis Stream và kiểm tra thành BusEvent. Consumer (world, worker) dùng. */
 export function parseStreamFields(fields: { payload: string }): BusEvent {
   return BusEvent.parse(JSON.parse(fields.payload));
 }

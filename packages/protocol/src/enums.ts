@@ -4,19 +4,82 @@
  * Chỉ khai báo mảng hằng; schema zod và pgEnum dựng từ các mảng này.
  */
 
+/**
+ * Hằng số: bốn hướng nhìn của avatar và đồ vật (`dir`).
+ * Thứ tự mảng cũng là chỉ số hướng trong `avatars:delta` (down=0, left=1, right=2, up=3).
+ */
 export const DIRS = ["down", "left", "right", "up"] as const;
 
+/**
+ * Hằng số: mức hiển thị của một xóm (Visibility). Xem spec/02 và glossary §2.
+ * - `public`: hiện ở Khám phá
+ * - `unlisted`: có link mới vào
+ * - `private`: chỉ người được mời
+ */
 export const SPACE_VISIBILITIES = ["public", "unlisted", "private"] as const;
+/**
+ * Hằng số: vai trò của thành viên trong xóm (Role).
+ * - `owner`: chủ xóm
+ * - `admin`: quản lý
+ * - `member`: thành viên
+ * - `guest`: khách
+ */
 export const ROLES = ["owner", "admin", "member", "guest"] as const;
+/**
+ * Hằng số: cài đặt lâu dài về ai được vào một zone (ZonePrivacy).
+ * - `open`: thành viên nào cũng vào được
+ * - `private`: chỉ người có trong `zone_access`
+ */
 export const ZONE_PRIVACIES = ["open", "private"] as const;
+/**
+ * Hằng số: chế độ âm thanh của zone (ZoneMode).
+ * - `talk`: cả zone nghe nhau
+ * - `quiet`: chỉ chat, không mic
+ * - `stage`: chỉ người trên sân khấu nói
+ */
 export const ZONE_MODES = ["talk", "quiet", "stage"] as const;
 
+/**
+ * Hằng số: trạng thái hiện diện của user (Presence.state).
+ * - `online`: đang online
+ * - `away`: không có thao tác hơn 10 phút
+ * - `busy`: tự đặt, không làm phiền
+ * - `offline`: mất kết nối (server tự đặt, client không được gửi)
+ */
 export const PRESENCE_STATES = ["online", "away", "busy", "offline"] as const;
+/**
+ * Hằng số: hoạt động kèm theo trạng thái hiện diện (Presence.activity).
+ * - `focusing`: đang trong phiên tập trung
+ * - `in_meetup`: đang dự sự kiện
+ * - `sharing_screen`: đang chia sẻ màn hình
+ */
 export const ACTIVITIES = ["focusing", "in_meetup", "sharing_screen"] as const;
 
+/**
+ * Hằng số: các lớp ghép nên diện mạo avatar (LookLayer), mỗi lớp là một spritesheet chồng lên nhau.
+ * `skin` chỉ là bảng màu áp lên `body`, không có ảnh riêng.
+ */
 export const LOOK_LAYERS = ["body", "skin", "eyes", "hair", "top", "bottom", "shoes", "accessory"] as const;
 
+/**
+ * Hằng số: loại món trong catalog (Item.kind).
+ * - `furniture`: đồ vật đặt trong xóm
+ * - `wearable`: đồ avatar mặc
+ */
 export const ITEM_KINDS = ["furniture", "wearable"] as const;
+/**
+ * Hằng số: công dụng của món `furniture` (ItemFunction). Món không có công dụng là đồ trang trí.
+ * - `whiteboard`: bảng trắng (tldraw)
+ * - `note_board`: bảng ghi chú
+ * - `calendar`: lịch sự kiện
+ * - `cabinet`: tủ tài liệu chung của xóm
+ * - `shelf`: kệ tài liệu riêng của một zone
+ * - `radio`: radio phát nhạc chung
+ * - `projector`: máy chiếu (PDF hoặc chia sẻ màn hình)
+ * - `fame_board`: bảng danh vọng
+ * - `recorder`: máy quay (ghi lại buổi họp)
+ * - `mascot`: linh vật (mặc định là mèo)
+ */
 export const ITEM_FUNCTIONS = [
   "whiteboard",
   "note_board",
@@ -30,8 +93,30 @@ export const ITEM_FUNCTIONS = [
   "mascot",
 ] as const;
 
+/**
+ * Hằng số: loại tiền trong ví và sổ cái.
+ * - `xu`: Xu, tiêu được, kiếm từ hoạt động
+ * - `xp`: điểm kinh nghiệm, không tiêu được, quyết định cấp của user
+ */
 export const CURRENCIES = ["xu", "xp"] as const;
+/**
+ * Hằng số: chủ của một ví (Wallet.owner).
+ * - `user`: ví cá nhân
+ * - `space`: quỹ xóm
+ */
 export const WALLET_OWNERS = ["user", "space"] as const;
+/**
+ * Hằng số: các lý do được thưởng (RewardReason). Worker áp luật ở `packages/core/rules` rồi ghi sổ.
+ * - `focus`: hoàn thành phiên tập trung
+ * - `gathering`: tham gia tụ họp
+ * - `thanks`: nhận lời cảm ơn
+ * - `collab_contribution`: góp vào bảng trắng/ghi chú chung
+ * - `file_shared`: chia sẻ tài liệu được người khác mở
+ * - `meetup_hosted`: tổ chức sự kiện
+ * - `meetup_on_time`: có mặt đúng giờ ở sự kiện
+ * - `streak`: giữ chuỗi
+ * - `quest`: hoàn thành nhiệm vụ
+ */
 export const REWARD_REASONS = [
   "focus",
   "gathering",
@@ -43,7 +128,14 @@ export const REWARD_REASONS = [
   "streak",
   "quest",
 ] as const;
-/** Mọi lý do một dòng sổ cái tồn tại: thưởng + các lý do không phải thưởng. */
+/**
+ * Hằng số: mọi lý do một dòng sổ cái (LedgerEntry) tồn tại: các lý do thưởng cộng thêm lý do không phải thưởng.
+ * - `fund_share`: 20% thưởng của user chảy vào quỹ xóm
+ * - `fund_contribution`: user góp Xu cá nhân vào quỹ
+ * - `purchase`: trừ tiền khi mua (hoặc chuyển quỹ vào công trình)
+ * - `refund`: hoàn tiền (lỗi sau khi trừ, huỷ công trình)
+ * - `adjustment`: điều chỉnh tay, ví dụ khi phát hiện gian lận
+ */
 export const LEDGER_REASONS = [
   ...REWARD_REASONS,
   "fund_share",
@@ -53,40 +145,129 @@ export const LEDGER_REASONS = [
   "adjustment",
 ] as const;
 
+/**
+ * Hằng số: nhịp chia thời gian của phiên tập trung (Rhythm). UI hiện "25/5 (Pomodoro)".
+ * - `free`: tự do, không chia nhịp
+ * - `25_5`: 25 phút làm, 5 phút nghỉ
+ * - `50_10`: 50 phút làm, 10 phút nghỉ
+ */
 export const RHYTHMS = ["free", "25_5", "50_10"] as const;
+/**
+ * Hằng số: vì sao một phiên tập trung kết thúc (`focus:ended.reason`). Quyết định cây trong vườn, xem spec/02 §4.8.
+ * - `stopped`: user tự dừng
+ * - `check_missed`: không trả lời hỏi thăm kịp
+ * - `disconnected`: mất kết nối quá ân hạn
+ * - `replaced`: user bắt đầu phiên khác (tab hoặc xóm khác)
+ */
 export const FOCUS_END_REASONS = ["stopped", "check_missed", "disconnected", "replaced"] as const;
+/**
+ * Hằng số: pha hiện tại của nhịp chung (ZoneRhythm.phase).
+ * - `work`: đang làm
+ * - `break`: đang nghỉ
+ */
 export const RHYTHM_PHASES = ["work", "break"] as const;
 
+/**
+ * Hằng số: loại sự kiện trên Lịch (MeetupKind).
+ * - `meeting`: họp
+ * - `work`: làm việc
+ * - `fun`: giải trí
+ * - `other`: khác
+ */
 export const MEETUP_KINDS = ["meeting", "work", "fun", "other"] as const;
+/**
+ * Hằng số: ai thấy một sự kiện.
+ * - `members`: mọi thành viên xóm
+ * - `invited`: chỉ người được mời
+ */
 export const MEETUP_VISIBILITIES = ["members", "invited"] as const;
+/**
+ * Hằng số: câu trả lời lời mời sự kiện (Rsvp).
+ * - `yes`: tham gia
+ * - `maybe`: có thể
+ * - `no`: không
+ */
 export const RSVP_ANSWERS = ["yes", "maybe", "no"] as const;
 
+/**
+ * Hằng số: loại chuỗi ngày liên tiếp (Streak.kind).
+ * - `solo`: chuỗi của riêng tôi
+ * - `pair`: chuỗi đôi với một người
+ */
 export const STREAK_KINDS = ["solo", "pair"] as const;
+/** Hằng số: phạm vi của nhiệm vụ (Quest.scope): `user` (cá nhân), `pair` (đôi), `space` (cả xóm). */
 export const QUEST_SCOPES = ["user", "pair", "space"] as const;
+/**
+ * Hằng số: loại nhiệm vụ (Quest.kind).
+ * - `weekly`: nhiệm vụ tuần
+ * - `pair`: nhiệm vụ đôi
+ * - `build`: công trình của xóm, gom đủ mục để mở một khu
+ */
 export const QUEST_KINDS = ["weekly", "pair", "build"] as const;
+/**
+ * Hằng số: trạng thái cây trong vườn (Tree), xem spec/02 §4.8.
+ * - `growing`: đang lớn trong lúc phiên chạy
+ * - `grown`: đã lớn (phiên ≥ 25 phút)
+ * - `wilted`: héo (dừng sớm hoặc lỡ hỏi thăm)
+ */
 export const TREE_STATES = ["growing", "grown", "wilted"] as const;
 
+/** Hằng số: loại tài liệu cộng tác Yjs (CollabDoc.kind): `board` (bảng trắng tldraw), `note` (ghi chú Tiptap). */
 export const COLLAB_DOC_KINDS = ["board", "note"] as const;
+/**
+ * Hằng số: file được tải lên từ đâu (File.source).
+ * - `upload`: tải thẳng vào tủ hoặc kệ
+ * - `chat`: đính kèm trong chat (vào thư mục "Từ chat")
+ */
 export const FILE_SOURCES = ["upload", "chat"] as const;
+/**
+ * Hằng số: các kênh chat (ChatChannel).
+ * - `space`: cả xóm
+ * - `zone`: người trong cùng phòng
+ * - `dm`: tin riêng giữa hai người
+ */
 export const CHAT_CHANNELS = ["space", "zone", "dm"] as const;
+/** Hằng số: loại bài đăng (Post.kind): `text` (bài thường), `recap` (tóm tắt tự sinh, người dùng sửa rồi mới đăng). */
 export const POST_KINDS = ["text", "recap"] as const;
 /**
- * Ai xem được một bài. Bài trong xóm: `members` (mặc định) · `public` (xóm `private` không được chọn).
- * Bài cá nhân: `followers` (mặc định) · `friends` · `public`.
+ * Hằng số: ai xem được một bài (PostAudience), xem spec/02 §5.1.
+ * - `members`: thành viên xóm (mặc định với bài trong xóm)
+ * - `public`: mọi người (xóm `private` không được chọn)
+ * - `followers`: người theo dõi (mặc định với bài cá nhân)
+ * - `friends`: bạn bè
+ * Bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`friends`/`public`.
  */
 export const POST_AUDIENCES = ["members", "public", "followers", "friends"] as const;
+/** Hằng số: đối tượng có thể theo dõi (Follow.target_kind): `user` hoặc `space`. */
 export const FOLLOW_TARGETS = ["user", "space"] as const;
+/** Hằng số: nơi có thể bình luận (Comment): `post`, `meetup`, `file`. */
 export const COMMENT_TARGETS = ["post", "meetup", "file"] as const;
 
+/** Hằng số: mức zoom camera client báo cho world (`camera:view.zoomLevel`) để lọc avatar theo khung nhìn (LOD, giai đoạn 2): `near` (gần), `mid` (vừa), `far` (xa, avatar thành chấm). */
 export const ZOOM_LEVELS = ["near", "mid", "far"] as const;
 
+/**
+ * Hằng số: kết quả một lượt xin vào zone (`zone:knock_answered.outcome`).
+ * - `accepted`: người trong zone chấp nhận
+ * - `declined`: bị từ chối
+ * - `expired`: hết 60 giây không ai trả lời
+ * - `cancelled`: người xin tự huỷ, hoặc khoá phòng mở nên lượt chờ bị huỷ
+ */
 export const KNOCK_OUTCOMES = ["accepted", "declined", "expired", "cancelled"] as const;
 
 // ---------------------------------------------------------------------------
 // thêm bởi protocol agent (spec/04-realtime.md, spec/05-api.md). Báo điều phối viên để đưa vào glossary.
 // ---------------------------------------------------------------------------
 
-/** Mã lỗi chung cho REST (`error.code`) và realtime (`message:rejected.code`). */
+/**
+ * Hằng số: mã lỗi chung cho REST (`error.code`) và realtime (`message:rejected.code`). Xem spec/05 §3 và spec/04 §5.
+ * - Chung: `bad_request`, `validation_failed` (sai schema), `unauthenticated`, `token_expired`, `forbidden` (thiếu quyền), `not_found`, `conflict`, `gone`, `payload_too_large`, `rate_limited`, `internal`, `unavailable`
+ * - Idempotency: `idempotency_key_missing`, `idempotency_conflict`
+ * - Xác thực/tài khoản: `human_check_failed`, `handle_taken`
+ * - Kinh tế: `insufficient_funds` (không đủ Xu), `vote_required` (cần bình chọn), `cap_reached` (vượt trần ngày), `level_required` (chưa đủ cấp xóm)
+ * - File/giới hạn: `quota_exceeded`, `file_too_large`, `file_type_not_allowed`, `slot_limit_reached`
+ * - Realtime: `protocol_mismatch`, `not_joined`, `not_in_zone`, `zone_locked`, `zone_private`, `knock_pending`, `focus_active`, `focus_not_active`, `rhythm_active`, `rhythm_not_active`
+ */
 export const ERROR_CODES = [
   "bad_request",
   "validation_failed",
@@ -124,7 +305,19 @@ export const ERROR_CODES = [
   "unavailable",
 ] as const;
 
-/** Lý do server đóng một connection (`connection:closing.reason`). */
+/**
+ * Hằng số: lý do world đóng một connection (`connection:closing.reason`). Xem spec/04 §2.
+ * - `normal`: rời chủ động (`space:leave`)
+ * - `protocol_mismatch`: sai `PROTOCOL_VERSION`
+ * - `unauthenticated`: token sai hoặc hết hạn
+ * - `replaced`: cùng user mở tab khác vào cùng xóm
+ * - `removed`: bị mời ra khỏi xóm
+ * - `banned`: bị cấm khỏi xóm
+ * - `space_deleted`: xóm bị xoá
+ * - `server_restart`: world khởi động lại, nối lại sau `retryAfterMs`
+ * - `idle_timeout`: 45 giây không nhận message nào
+ * - `rate_limited`: gửi vượt tần suất nặng
+ */
 export const CLOSE_REASONS = [
   "normal",
   "protocol_mismatch",
@@ -138,23 +331,76 @@ export const CLOSE_REASONS = [
   "rate_limited",
 ] as const;
 
-/** Vì sao world chặn avatar ở ranh giới zone (`zone:blocked.reason`). `reserved`: zone đang giữ chỗ cho một sự kiện riêng. */
+/**
+ * Hằng số: vì sao world chặn avatar ở ranh giới zone (`zone:blocked.reason`).
+ * - `locked`: zone đang khoá phòng
+ * - `private`: zone riêng tư và user không có trong `zone_access`
+ * - `reserved`: zone đang giữ chỗ cho một sự kiện riêng
+ */
 export const ZONE_BLOCK_REASONS = ["locked", "private", "reserved"] as const;
-/** Avatar vào zone bằng cách nào (`zone:entered.via`). */
+/**
+ * Hằng số: avatar vào zone bằng cách nào (`zone:entered.via`, `zone.entered.via`).
+ * - `walk`: đi vào bình thường
+ * - `knock`: được chấp nhận sau khi xin vào
+ * - `admin`: Owner/Admin vào thẳng zone đang khoá
+ * - `meetup_guest`: khách được mời vào zone của sự kiện
+ */
 export const ZONE_ENTRY_KINDS = ["walk", "knock", "admin", "meetup_guest"] as const;
+/**
+ * Hằng số: vì sao khoá phòng mở (`zone:unlocked.reason`).
+ * - `manual`: có người bấm mở
+ * - `emptied`: người cuối cùng đã rời zone
+ */
 export const ZONE_UNLOCK_REASONS = ["manual", "emptied"] as const;
+/**
+ * Hằng số: vì sao client phải rời media room (`media:revoked.reason`).
+ * - `left_zone`: đã ra khỏi zone
+ * - `mode_changed`: zone đổi sang chế độ không cho mic (ví dụ `quiet`)
+ * - `removed`: bị mời ra
+ * - `expired`: token hết hạn
+ */
 export const MEDIA_REVOKE_REASONS = ["left_zone", "mode_changed", "removed", "expired"] as const;
+/** Hằng số: kiểu thay đổi trên tủ/kệ tài liệu (`files:changed.change`): `added`, `removed`, `pinned`, `unpinned`, `restored`. */
 export const FILE_CHANGES = ["added", "removed", "pinned", "unpinned", "restored"] as const;
 
+/** Hằng số: cách đăng nhập (AuthIdentity.provider): `email` (link đăng nhập qua email), `google`. */
 export const AUTH_PROVIDERS = ["email", "google"] as const;
+/** Hằng số: nơi có thể thả cảm xúc (Reaction): `post` hoặc `comment`. */
 export const REACTION_TARGETS = ["post", "comment"] as const;
+/** Hằng số: loại kết quả tìm kiếm: `user`, `space`, `post`. */
 export const SEARCH_KINDS = ["user", "space", "post"] as const;
+/**
+ * Hằng số: trạng thái một bình chọn (VoteState).
+ * - `open`: đang mở
+ * - `passed`: đạt
+ * - `rejected`: bị bác
+ * - `expired`: hết hạn
+ * - `cancelled`: bị huỷ
+ */
 export const VOTE_STATES = ["open", "passed", "rejected", "expired", "cancelled"] as const;
+/** Hằng số: trạng thái một khu (Area): `locked` (chưa mở, phủ hình công trường) hoặc `unlocked`. */
 export const AREA_STATES = ["locked", "unlocked"] as const;
-/** Không có bước "nhận thưởng": worker tự trao thưởng / mở khu khi nhiệm vụ đủ mục tiêu. */
+/**
+ * Hằng số: trạng thái một nhiệm vụ: `active`, `completed`, `expired`.
+ * Không có bước "nhận thưởng": worker tự trao thưởng hoặc mở khu khi nhiệm vụ đủ mục tiêu.
+ */
 export const QUEST_STATES = ["active", "completed", "expired"] as const;
+/**
+ * Hằng số: nguồn Xu khi góp công trình (BuildContribution.source).
+ * - `self`: ví cá nhân
+ * - `fund`: quỹ xóm (chỉ Owner/Admin)
+ */
 export const BUILD_SOURCES = ["self", "fund"] as const;
 
+/**
+ * Hằng số: các loại thông báo (Notification.kind), gửi qua chuông, push hoặc email.
+ * - Xã hội: `followed`, `post_commented`, `post_reacted`, `comment_replied`, `thanks_received`
+ * - Thưởng/tiến độ: `reward_granted`, `quest_completed`, `area_unlocked`, `streak_at_risk`
+ * - Bình chọn: `vote_opened`, `vote_closed`
+ * - Sự kiện: `meetup_invited`, `meetup_starting`, `meetup_commented`
+ * - Xóm: `space_invited`, `member_joined`
+ * - Khác: `recap_ready`, `focus_check` (hỏi thăm qua push), `chat_dm`, `report_resolved`
+ */
 export const NOTIFICATION_KINDS = [
   "followed",
   "post_commented",
@@ -177,9 +423,10 @@ export const NOTIFICATION_KINDS = [
   "chat_dm",
   "report_resolved",
 ] as const;
+/** Hằng số: kênh gửi thông báo: `in_app` (chuông), `push` (Web Push), `email`. */
 export const NOTIFICATION_CHANNELS = ["in_app", "push", "email"] as const;
 
-/** Moderation. */
+/** Hằng số: loại đối tượng bị báo cáo (Report.target_kind), phục vụ kiểm duyệt. */
 export const REPORT_TARGETS = [
   "file",
   "post",
@@ -189,6 +436,7 @@ export const REPORT_TARGETS = [
   "guestbook_entry",
   "space",
 ] as const;
+/** Hằng số: lý do báo cáo vi phạm (Report.reason): `spam`, `harassment` (quấy rối), `inappropriate` (không phù hợp), `copyright` (bản quyền), `malware`, `other`. */
 export const REPORT_REASONS = [
   "spam",
   "harassment",
@@ -197,17 +445,32 @@ export const REPORT_REASONS = [
   "malware",
   "other",
 ] as const;
+/** Hằng số: trạng thái xử lý một báo cáo (ReportState): `open`, `resolved` (đã xử lý), `dismissed` (bác bỏ). */
 export const REPORT_STATES = ["open", "resolved", "dismissed"] as const;
 
-/** UserSettings. */
+/** Hằng số: giao diện sáng/tối trong UserSettings: `system` (theo hệ điều hành), `light`, `dark`. */
 export const THEMES = ["system", "light", "dark"] as const;
+/** Hằng số: ngôn ngữ giao diện trong UserSettings: `vi`, `en`. */
 export const LOCALES = ["vi", "en"] as const;
-/** Ai được nhắn DM cho mình. */
+/**
+ * Hằng số: ai được nhắn tin riêng (dm) cho user (UserSettings).
+ * - `everyone`: mọi người
+ * - `shared_spaces`: người chung xóm
+ * - `following`: người mình theo dõi
+ * - `nobody`: không ai
+ */
 export const DM_AUDIENCES = ["everyone", "shared_spaces", "following", "nobody"] as const;
-/** Ai thấy mình online. */
+/**
+ * Hằng số: ai thấy user đang online (UserSettings).
+ * - `everyone`: mọi người
+ * - `shared_spaces`: người chung xóm
+ * - `nobody`: không ai
+ */
 export const PRESENCE_AUDIENCES = ["everyone", "shared_spaces", "nobody"] as const;
 
-/** DeviceSettings (chỉ ở trình duyệt). */
+/** Hằng số: chất lượng video gửi đi (DeviceSettings.videoSend, chỉ lưu trong trình duyệt): `auto`, `saver` (tiết kiệm), `standard`, `high`. */
 export const VIDEO_SEND_QUALITIES = ["auto", "saver", "standard", "high"] as const;
+/** Hằng số: chất lượng video nhận về (DeviceSettings.videoReceive, chỉ lưu trong trình duyệt): `auto`, `data_saver` (tiết kiệm dữ liệu), `audio_only` (chỉ nghe). */
 export const VIDEO_RECEIVE_QUALITIES = ["auto", "data_saver", "audio_only"] as const;
+/** Hằng số: chế độ chia sẻ màn hình (DeviceSettings.screenShareMode): `text` hoặc `video` (tối ưu cho chữ hay cho chuyển động). */
 export const SCREEN_SHARE_MODES = ["text", "video"] as const;

@@ -5,11 +5,16 @@ import { CLOSE_REASONS } from "#src/enums.ts";
 import { ClientMsgId, defineMessage, perSecond } from "./define.ts";
 
 /**
- * Phiên bản giao thức realtime. Tăng khi có thay đổi phá vỡ tương thích
- * (xoá trường, đổi kiểu, đổi nghĩa). Thêm trường tuỳ chọn hoặc message mới thì không tăng.
+ * Hằng số: phiên bản giao thức realtime, gửi trong `space:join` và `space:snapshot`.
+ * Tăng khi có thay đổi phá vỡ tương thích (xoá trường, đổi kiểu, đổi nghĩa); thêm trường tuỳ chọn hoặc message mới thì không tăng. Xem spec/04 §14.
  */
 export const PROTOCOL_VERSION = 1;
 
+/**
+ * Nhịp sống tầng ứng dụng, client gửi mỗi 15 giây (đề xuất); dùng đo RTT và ước lượng lệch giờ server.
+ * Hướng: client → world.
+ * Gửi: client đã mở connection. Nhận: world, đáp `connection:pong`. Không nhận message nào trong 45 giây thì world đóng (`idle_timeout`). Spec/04 §2.
+ */
 export const ConnectionPing = defineMessage(
   "connection:ping",
   { clientT: EpochMs },
@@ -20,6 +25,11 @@ export const ConnectionPing = defineMessage(
   },
 );
 
+/**
+ * Trả lời `connection:ping`: lặp lại `clientT` và kèm giờ server `t`.
+ * Hướng: world → client.
+ * Gửi: world, ngay khi nhận ping. Nhận: chính connection đã gửi ping.
+ */
 export const ConnectionPong = defineMessage(
   "connection:pong",
   { clientT: EpochMs, t: EpochMs },
@@ -30,6 +40,11 @@ export const ConnectionPong = defineMessage(
   },
 );
 
+/**
+ * Báo trước rằng world sắp đóng connection (ngay sau là frame close), cho client biết có nên nối lại không.
+ * Hướng: world → client.
+ * Gửi: world, mọi lúc đóng chủ động (xem {@link CLOSE_REASONS}). Nhận: connection bị đóng. `retryable: false` thì client không tự nối lại.
+ */
 export const ConnectionClosing = defineMessage(
   "connection:closing",
   {
@@ -45,6 +60,11 @@ export const ConnectionClosing = defineMessage(
   },
 );
 
+/**
+ * Xác nhận đã xử lý một message client có `clientMsgId`.
+ * Hướng: world → client.
+ * Gửi: world, sau khi xử lý xong. Nhận: người gửi message. Gửi lại cùng `clientMsgId` thì nhận lại đúng ack cũ (khử trùng 5 phút). Spec/04 §4.
+ */
 export const MessageAcked = defineMessage(
   "message:acked",
   {
@@ -61,6 +81,11 @@ export const MessageAcked = defineMessage(
   },
 );
 
+/**
+ * Từ chối một message client: sai schema, thiếu quyền, vượt tần suất hoặc sai trạng thái.
+ * Hướng: world → client.
+ * Gửi: world, thay cho ack hoặc khi không đọc được message. Nhận: người gửi. `code` thuộc {@link ERROR_CODES}. Spec/04 §5.
+ */
 export const MessageRejected = defineMessage(
   "message:rejected",
   {

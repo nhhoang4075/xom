@@ -7,12 +7,16 @@ import { Decoder, Encoder } from "@msgpack/msgpack";
 import type { z } from "zod";
 import { ClientMessage, ServerMessage } from "./realtime/index.ts";
 
-/** Kích thước tối đa một frame client gửi lên (đề xuất). */
+/** Hằng số: kích thước tối đa (byte) của một frame client gửi lên world, 4 KB (đề xuất). Lớn hơn bị bỏ với reason `too_large`. */
 export const MAX_CLIENT_FRAME_BYTES = 4 * 1024;
 
 const encoder = new Encoder({ ignoreUndefined: true });
 const decoder = new Decoder();
 
+/**
+ * Kết quả giải mã một frame: `{ ok: true, message }` hoặc `{ ok: false, reason, type?, issues? }`.
+ * `reason`: `too_large` (quá cỡ), `not_msgpack` (không phải MessagePack), `invalid` (sai schema; kèm `type` nếu đọc được và `issues` của zod).
+ */
 export type DecodeResult<T> =
   | { ok: true; message: T }
   | {
@@ -22,8 +26,10 @@ export type DecodeResult<T> =
       issues?: z.core.$ZodIssue[];
     };
 
+/** Tuỳ chọn khi mã hoá: `validate: false` bỏ qua kiểm tra zod (dành cho đường nóng như `avatars:delta` mỗi tick). */
 export type EncodeOptions = { validate?: boolean };
 
+/** Mã hoá một giá trị thành MessagePack, không kiểm tra schema (hàm nền cho `encodeClientMessage`/`encodeServerMessage`). */
 export function encodeMessage(message: unknown): Uint8Array {
   return encoder.encode(message);
 }
@@ -50,20 +56,22 @@ function decodeWith<T>(
   return { ok: false, reason: "invalid", type, issues: parsed.error.issues };
 }
 
-/** World dùng: giải mã và kiểm tra message client gửi lên. */
+/** Giải mã và kiểm tra một frame binary client gửi lên. World dùng; giới hạn {@link MAX_CLIENT_FRAME_BYTES}. */
 export function decodeClientMessage(bytes: Uint8Array | ArrayBuffer): DecodeResult<ClientMessage> {
   return decodeWith(ClientMessage, bytes, MAX_CLIENT_FRAME_BYTES);
 }
 
-/** Client dùng: giải mã và kiểm tra message server gửi xuống. */
+/** Giải mã và kiểm tra một frame binary server gửi xuống. Client (web, world-view) dùng; không giới hạn cỡ. */
 export function decodeServerMessage(bytes: Uint8Array | ArrayBuffer): DecodeResult<ServerMessage> {
   return decodeWith(ServerMessage, bytes, Number.POSITIVE_INFINITY);
 }
 
+/** Mã hoá message client thành frame binary MessagePack, mặc định validate trước. Client dùng. */
 export function encodeClientMessage(message: ClientMessage, opts: EncodeOptions = {}): Uint8Array {
   return encodeMessage(opts.validate === false ? message : ClientMessage.parse(message));
 }
 
+/** Mã hoá message server thành frame binary MessagePack, mặc định validate trước; `validate: false` cho `avatars:delta`. World dùng. */
 export function encodeServerMessage(message: ServerMessage, opts: EncodeOptions = {}): Uint8Array {
   return encodeMessage(opts.validate === false ? message : ServerMessage.parse(message));
 }
