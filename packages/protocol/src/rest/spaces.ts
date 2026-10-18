@@ -40,6 +40,10 @@ const SpaceParams = z.object({ spaceId: Id });
 const Visibility = z.enum(SPACE_VISIBILITIES);
 const SpaceName = z.string().trim().min(2).max(60);
 
+/**
+ * Mẫu xóm (template) để chọn khi tạo xóm: tên, mô tả, ảnh xem trước và số thành viên tối đa.
+ * Khoá `templateKey` là khoá tĩnh, ví dụ `team_office`.
+ */
 export const Template = named(
   "Template",
   z.object({
@@ -51,6 +55,10 @@ export const Template = named(
   }),
 );
 
+/**
+ * Một xóm (space): thông tin chung, cấp xóm, sao xóm, số thành viên, số người đang online và vai trò của người xem.
+ * Trả về từ `GET /spaces`, `GET /spaces/:spaceId` và `GET /me/spaces`.
+ */
 export const Space = named(
   "Space",
   z.object({
@@ -75,6 +83,7 @@ export const Space = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Body của `POST /spaces`: tạo xóm mới từ một mẫu; mặc định `private`. */
 export const CreateSpaceRequest = named(
   "CreateSpaceRequest",
   z.object({
@@ -84,6 +93,7 @@ export const CreateSpaceRequest = named(
     description: z.string().max(500).default(""),
   }),
 );
+/** Body của `PATCH /spaces/:spaceId`: sửa từng phần thông tin xóm (owner/admin). */
 export const UpdateSpaceRequest = named(
   "UpdateSpaceRequest",
   z
@@ -97,6 +107,10 @@ export const UpdateSpaceRequest = named(
     .partial(),
 );
 
+/**
+ * Một zone (phòng trên bản đồ) của xóm: tên do xóm đặt, riêng tư, chế độ.
+ * Nằm trong {@link World} và trả về từ `GET /spaces/:spaceId/zones`.
+ */
 export const Zone = named(
   "Zone",
   z.object({
@@ -110,12 +124,15 @@ export const Zone = named(
     accessCount: z.int().nonnegative(),
   }),
 );
+/** Body sửa từng phần tên, mức riêng tư hoặc chế độ của zone (owner/admin). */
 export const UpdateZoneRequest = named(
   "UpdateZoneRequest",
   z.object({ name: z.string().trim().min(1).max(40), privacy: ZonePrivacy, mode: ZoneMode }).partial(),
 );
+/** Danh sách user được vào một zone riêng tư (bảng zone_access), tối đa 500 người. */
 export const ZoneAccess = named("ZoneAccess", z.object({ userIds: z.array(Id).max(500) }));
 
+/** Dữ liệu tĩnh hoặc ít đổi của xóm để client tải bản đồ trước khi mở WebSocket: URL bản đồ Tiled, zone, area, đồ vật và số ô đặt đồ. */
 export const World = named(
   "World",
   z.object({
@@ -134,13 +151,23 @@ export const World = named(
   "Dữ liệu tĩnh/ít đổi để tải bản đồ trước khi mở WebSocket.",
 );
 
+/**
+ * Một thành viên của xóm: user, vai trò, ngày vào và lần cuối online.
+ * Trả về từ `GET /spaces/:spaceId/members`.
+ */
 export const Member = named(
   "Member",
   z.object({ user: UserSummary, role: Role, joinedAt: IsoDateTime, lastSeenAt: IsoDateTime.nullable() }),
 );
+/** Body đổi vai trò của một thành viên (không đổi được thành `owner`; chuyển chủ dùng {@link TransferOwnershipRequest}). */
 export const UpdateMemberRequest = named("UpdateMemberRequest", z.object({ role: Role.exclude(["owner"]) }));
+/** Body chuyển quyền `owner` của xóm cho một thành viên khác (`userId`). */
 export const TransferOwnershipRequest = named("TransferOwnershipRequest", z.object({ userId: Id }));
 
+/**
+ * Lời mời vào xóm: mã, link, vai trò được cấp, số lượt dùng và hạn.
+ * Trả về từ `POST/GET /spaces/:spaceId/invites` (owner/admin).
+ */
 export const Invite = named(
   "Invite",
   z.object({
@@ -155,6 +182,7 @@ export const Invite = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Body tạo lời mời: vai trò (mặc định `member`), số lượt tối đa, hạn tính bằng giờ (mặc định 168 giờ = 7 ngày) và danh sách email mời thẳng. */
 export const CreateInviteRequest = named(
   "CreateInviteRequest",
   z.object({
@@ -170,6 +198,10 @@ export const CreateInviteRequest = named(
     emails: z.array(z.email()).max(50).optional(),
   }),
 );
+/**
+ * Xem trước một lời mời (tên xóm, ảnh, số thành viên, vai trò, còn hiệu lực không) trước khi người nhận quyết định vào xóm.
+ * Trả về từ `GET /invites/:code`.
+ */
 export const InvitePreview = named(
   "InvitePreview",
   z.object({
@@ -181,11 +213,16 @@ export const InvitePreview = named(
     valid: z.boolean(),
   }),
 );
+/** Body của `POST /spaces/:spaceId/bans`: cấm một user khỏi xóm, kèm lý do tuỳ chọn. */
 export const BanRequest = named(
   "BanRequest",
   z.object({ userId: Id, reason: z.string().max(500).optional() }),
 );
 
+/**
+ * Một món trong catalog đồ vật: giá (Xu), kích thước (ô), cấp xóm tối thiểu và đóng góp vào sao xóm.
+ * Trả về từ `GET /items` và `/items/:itemKey`; `itemKey` là khoá tĩnh.
+ */
 export const Item = named(
   "Item",
   z.object({
@@ -208,15 +245,20 @@ export const Item = named(
   }),
 );
 
+/** Vị trí đặt đồ: toạ độ ô `tx, ty` (1 ô = 32px) và hướng `dir` (mặc định `down`). */
 export const Placement = z.object({ tx: Tile, ty: Tile, dir: Dir.default("down") });
+/** Body của `PATCH /space-items/:spaceItemId`: dời hoặc xoay một đồ đã đặt trong xóm: vị trí mới ({@link Placement}). */
 export const MoveSpaceItemRequest = named("MoveSpaceItemRequest", Placement);
 
+/** Body mua món furniture bằng quỹ xóm. Không có placement thì cất vào kho của space. */
 export const SpacePurchaseRequest = named(
   "SpacePurchaseRequest",
   z.object({ itemKey: StaticKey, placement: Placement.optional() }),
   "Mua món furniture bằng quỹ xóm. Không có placement thì cất vào kho của space.",
 );
+/** Body mua món wearable cho cá nhân bằng Xu trong ví của mình. */
 export const UserPurchaseRequest = named("UserPurchaseRequest", z.object({ itemKey: StaticKey }));
+/** Một giao dịch mua đồ: món, giá (Xu), ví trả tiền (user hoặc xóm), người mua và đồ nhận được. */
 export const Purchase = named(
   "Purchase",
   z.object({
@@ -230,6 +272,7 @@ export const Purchase = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Một cuộc bình chọn mua món đắt tiền bằng quỹ xóm: đếm phiếu, số phiếu cần, phiếu của tôi và hạn đóng. */
 export const Vote = named(
   "Vote",
   z.object({
@@ -249,6 +292,10 @@ export const Vote = named(
     createdAt: IsoDateTime,
   }),
 );
+/**
+ * Kết quả mua bằng quỹ xóm, phân biệt theo `outcome`: `completed` (mua xong) hoặc `vote_required` (phải bình chọn).
+ * Món lớn hơn ngưỡng (500 Xu, đề xuất) thì tạo bình chọn thay vì mua ngay (202).
+ */
 export const PurchaseResult = named(
   "PurchaseResult",
   z.discriminatedUnion("outcome", [
@@ -257,12 +304,18 @@ export const PurchaseResult = named(
   ]),
   "Món lớn hơn ngưỡng (500 Xu, đề xuất) thì tạo bình chọn thay vì mua ngay (202).",
 );
+/** Body bỏ phiếu cho một {@link Vote}: `yes` (đồng ý) hoặc `no`. */
 export const BallotRequest = named("BallotRequest", z.object({ ballot: z.enum(["yes", "no"]) }));
 
+/** Số dư một ví: ví của user hoặc của xóm, theo loại tiền (Xu hoặc XP). */
 export const Wallet = named(
   "Wallet",
   z.object({ owner: WalletOwner, ownerId: Id, currency: Currency, balance: z.int(), updatedAt: IsoDateTime }),
 );
+/**
+ * Tóm tắt ví của tôi: Xu, XP, cấp user, XP cần cho cấp kế và số Xu đã kiếm hôm nay.
+ * Hiện ở thanh trên của giao diện.
+ */
 export const MyWallets = named(
   "MyWallets",
   z.object({
@@ -273,6 +326,7 @@ export const MyWallets = named(
     todayEarnedXu: z.int().nonnegative(),
   }),
 );
+/** Quỹ xóm (ví Xu chung): số dư, tổng đã góp, cấp xóm và mốc Xu để lên cấp kế (null nếu đã tối đa). */
 export const Fund = named(
   "Fund",
   z.object({
@@ -282,6 +336,10 @@ export const Fund = named(
     nextLevelAt: z.int().nonnegative().nullable(),
   }),
 );
+/**
+ * Một dòng sổ cái: thay đổi số dư (`delta`) của một ví, số dư sau đó, lý do và người gây ra.
+ * Trả về từ `GET /me/ledger` (ví cá nhân) và `GET /spaces/:spaceId/ledger` (quỹ xóm).
+ */
 export const LedgerEntry = named(
   "LedgerEntry",
   z.object({
@@ -298,11 +356,16 @@ export const LedgerEntry = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Body góp Xu từ ví của mình vào quỹ xóm (tối đa 100.000 Xu mỗi lần). */
 export const FundContributionRequest = named(
   "FundContributionRequest",
   z.object({ amount: z.int().positive().max(100_000) }),
 );
 
+/**
+ * Một nhiệm vụ (quest) của user hoặc xóm, gồm công trình (build): tiến độ, mục tiêu, thưởng Xu và trạng thái.
+ * Trả về từ `GET /me/quests`, `GET /spaces/:spaceId/quests` và `POST /quests/:questId/contributions`.
+ */
 export const Quest = named(
   "Quest",
   z.object({
@@ -323,10 +386,12 @@ export const Quest = named(
     endsAt: IsoDateTime.nullable(),
   }),
 );
+/** Body của `POST /quests/:questId/contributions`: góp Xu cho một công trình, số Xu (1–100.000) và nguồn `self` (ví mình) hoặc `fund` (quỹ xóm, owner/admin). */
 export const BuildContributionRequest = named(
   "BuildContributionRequest",
   z.object({ amount: z.int().min(1).max(100_000), source: z.enum(BUILD_SOURCES) }),
 );
+/** Thống kê hoạt động của xóm trong 7 hoặc 30 ngày: thành viên hoạt động, phút tập trung, tụ họp, sự kiện, file chia sẻ, Xu kiếm được và số liệu theo ngày. */
 export const SpaceStats = named(
   "SpaceStats",
   z.object({

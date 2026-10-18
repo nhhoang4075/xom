@@ -9,14 +9,14 @@ export * from "./social.ts";
 export * from "./spaces.ts";
 export * from "./users.ts";
 
-/** Base path của REST. */
+/** Hằng số: base path của REST (mọi endpoint nằm dưới `/v1`, trừ khi `absolute`). */
 export const API_BASE = "/v1";
-/** Header idempotency bắt buộc cho endpoint có `idempotent: true`. */
+/** Hằng số: tên header idempotency, bắt buộc cho endpoint có `idempotent: true`. */
 export const IDEMPOTENCY_HEADER = "Idempotency-Key";
 /**
- * Cookie chứa RefreshToken, đồng thời là phiên đăng nhập (httpOnly, SameSite=Lax, Path=/;
+ * Hằng số: tên cookie chứa RefreshToken, đồng thời là phiên đăng nhập (httpOnly, SameSite=Lax, Path=/;
  * Secure ở mọi môi trường trừ APP_ENV=dev|test). Path=/ để cookie cũng xác thực các endpoint khác, không chỉ /v1/auth.
  */
 export const REFRESH_COOKIE = "xom_rt";
-/** AccessToken sống 15 phút. */
+/** Hằng số: thời gian sống của AccessToken, 15 phút (tính bằng giây). */
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
