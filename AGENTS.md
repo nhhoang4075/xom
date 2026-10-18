@@ -63,6 +63,18 @@ Theo [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope
 - Đổi phá vỡ contract: thêm `!` (`feat(protocol)!: ...`) và ghi `BREAKING CHANGE:` ở thân.
 - Ví dụ: `feat(db): add post audience column`, `fix(world): close stale zone visits on restart`, `docs(spec): add privacy rules for posts`.
 
+## Nhánh và PR
+
+- `main` luôn xanh và không ai push thẳng lên đó, kể cả agent: mọi thay đổi đi qua PR.
+- Tên nhánh `<type>/<scope>-<mô-tả-ngắn>`, chữ thường, nối bằng gạch ngang, `type` và `scope` lấy như phần Commit: `feat/world-tiled-maps`, `fix/api-magic-link-redirect`, `docs/spec-branch-rules`. Nhánh của agent đặt cùng kiểu.
+- Một PR làm một việc. Tiêu đề PR viết theo Conventional Commits (sẽ thành commit trên `main`). Thân PR ghi mã tính năng (`F-WLD-01`…) và cách kiểm tra.
+- Gộp bằng **squash merge**. Cập nhật nhánh bằng `git rebase origin/main`, không merge `main` vào nhánh. Đã có người khác dùng nhánh thì `git push --force-with-lease`, không dùng `--force`.
+- File sinh tự động (`contracts/*`, `docs/code/symbols.html`) không sửa tay, kể cả khi gỡ xung đột: rebase xong chạy lại `bun run contracts` hoặc `bun run code-map` rồi commit kết quả.
+- Migration (`packages/db/drizzle`): chỉ thêm migration mới, không sửa migration đã vào `main`. Hai PR cùng thêm migration thì PR merge sau bỏ migration của mình, rebase, rồi chạy lại `bun run --filter @xom/db generate` để lấy số thứ tự kế tiếp.
+- `bun.lock` xung đột: lấy bản của `main` rồi chạy `bun install`.
+- PR được merge khi CI (`bun run check`) xanh và có một người duyệt (chủ dự án, hoặc điều phối với PR của agent).
+- Nhánh tự xoá sau khi merge. Đừng làm tiếp trên nhánh đã merge, hãy mở nhánh mới từ `main`.
+
 ## Xong nghĩa là
 
 - `bun run check` xanh.
