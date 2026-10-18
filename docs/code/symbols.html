@@ -56,15 +56,15 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>384</span></a><a href="#g--xom-core">@xom/core <span>240</span></a><a href="#g--xom-db">@xom/db <span>109</span></a><a href="#g--xom-services">@xom/services <span>70</span></a><a href="#g--xom-adapters">@xom/adapters <span>31</span></a><a href="#g-apps-api">apps/api <span>43</span></a><a href="#g-apps-world">apps/world <span>42</span></a><a href="#g-apps-web">apps/web <span>64</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>385</span></a><a href="#g--xom-core">@xom/core <span>240</span></a><a href="#g--xom-db">@xom/db <span>109</span></a><a href="#g--xom-services">@xom/services <span>70</span></a><a href="#g--xom-adapters">@xom/adapters <span>31</span></a><a href="#g-apps-api">apps/api <span>43</span></a><a href="#g-apps-world">apps/world <span>42</span></a><a href="#g-apps-web">apps/web <span>65</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">983 type, hằng số, hàm và class được export; 975 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">985 type, hằng số, hàm và class được export; 985 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
-<h2>@xom/protocol <small>384 symbol</small></h2>
+<h2>@xom/protocol <small>385 symbol</small></h2>
 <p class="gnote">Hợp đồng: tin realtime, DTO REST, sự kiện bus, enum.</p>
 <section class="file" data-file="packages/protocol/src/bus/index.ts">
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/bus/index.ts">bus/index.ts</a></h3>
@@ -1338,29 +1338,29 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 </section>
 <section class="file" data-file="packages/protocol/src/examples.ts">
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/examples.ts">examples.ts</a></h3>
-<article id="ids" class="sym" data-q="ids  packages/protocol/src/examples.ts">
+<article id="ids" class="sym" data-q="ids các uuidv7 cố định dùng trong ví dụ, để contracts sinh ra giống nhau mỗi lần. packages/protocol/src/examples.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ids">ids</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/examples.ts:10" title="Mở trong Zed">packages/protocol/src/examples.ts:10</a></header>
 <pre><code>const ids = {</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Các UUIDv7 cố định dùng trong ví dụ, để contracts sinh ra giống nhau mỗi lần.</p>
 </article>
-<article id="clientExamples" class="sym" data-q="clientexamples  packages/protocol/src/examples.ts">
+<article id="clientExamples" class="sym" data-q="clientexamples một ví dụ hợp lệ cho mỗi tin client → world; dùng trong test và trong asyncapi sinh ra. packages/protocol/src/examples.ts">
 <header><span class="k k-const">const</span><a class="name" href="#clientExamples">clientExamples</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/examples.ts:111" title="Mở trong Zed">packages/protocol/src/examples.ts:111</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/examples.ts:112" title="Mở trong Zed">packages/protocol/src/examples.ts:112</a></header>
 <pre><code>const clientExamples: ByType&lt;ClientMessage&gt; = {</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Một ví dụ hợp lệ cho mỗi tin client → world; dùng trong test và trong asyncapi sinh ra.</p>
 </article>
-<article id="serverExamples" class="sym" data-q="serverexamples  packages/protocol/src/examples.ts">
+<article id="serverExamples" class="sym" data-q="serverexamples một ví dụ hợp lệ cho mỗi tin world → client; dùng trong test và trong asyncapi sinh ra. packages/protocol/src/examples.ts">
 <header><span class="k k-const">const</span><a class="name" href="#serverExamples">serverExamples</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/examples.ts:142" title="Mở trong Zed">packages/protocol/src/examples.ts:142</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/examples.ts:144" title="Mở trong Zed">packages/protocol/src/examples.ts:144</a></header>
 <pre><code>const serverExamples: ByType&lt;ServerMessage&gt; = {</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Một ví dụ hợp lệ cho mỗi tin world → client; dùng trong test và trong asyncapi sinh ra.</p>
 </article>
-<article id="busExamples" class="sym" data-q="busexamples  packages/protocol/src/examples.ts">
+<article id="busExamples" class="sym" data-q="busexamples một ví dụ hợp lệ cho mỗi sự kiện eventbus; dùng trong test và trong contracts sinh ra. packages/protocol/src/examples.ts">
 <header><span class="k k-const">const</span><a class="name" href="#busExamples">busExamples</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/examples.ts:354" title="Mở trong Zed">packages/protocol/src/examples.ts:354</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/examples.ts:357" title="Mở trong Zed">packages/protocol/src/examples.ts:357</a></header>
 <pre><code>const busExamples: BusByType = {</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Một ví dụ hợp lệ cho mỗi sự kiện EventBus; dùng trong test và trong contracts sinh ra.</p>
 </article>
 </section>
 <section class="file" data-file="packages/protocol/src/realtime/chat.ts">
@@ -1986,11 +1986,11 @@ gửi: world, tối đa 1 lần/2 giây mỗi zone (đề xuất). nhận: ngư�
 </article>
 <article id="ZoneLock" class="sym" data-q="zonelock khoá phòng zone đang đứng (zone `open` đang có người). zone lấy theo vị trí server giữ, client không gửi `zoneid`.
 hướng: client → world.
-gửi: client; cần ack. nhận: world, ghi redis `zonelock:{zoneid}` rồi phát `zone:locked`. packages/protocol/src/realtime/zone.ts">
+gửi: client; cần ack. nhận: world, đặt khoá trong spacesim (bộ nhớ) rồi phát `zone:locked`. khi có nhiều tiến trình world, khoá sẽ chuyển sang redis `zonelock:{zoneid}` (spec/04 §8). packages/protocol/src/realtime/zone.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZoneLock">ZoneLock</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/realtime/zone.ts:102" title="Mở trong Zed">packages/protocol/src/realtime/zone.ts:102</a></header>
 <pre><code>const ZoneLock = defineMessage(</code></pre>
-<p>Khoá phòng zone đang đứng (zone <code>open</code> đang có người). Zone lấy theo vị trí server giữ, client không gửi <code>zoneId</code>. Hướng: client → world. Gửi: client; cần ack. Nhận: world, ghi Redis <code>zonelock:{zoneId}</code> rồi phát <code>zone:locked</code>.</p>
+<p>Khoá phòng zone đang đứng (zone <code>open</code> đang có người). Zone lấy theo vị trí server giữ, client không gửi <code>zoneId</code>. Hướng: client → world. Gửi: client; cần ack. Nhận: world, đặt khoá trong SpaceSim (bộ nhớ) rồi phát <code>zone:locked</code>. Khi có nhiều tiến trình world, khoá sẽ chuyển sang Redis <code>zonelock:{zoneId}</code> (spec/04 §8).</p>
 </article>
 <article id="ZoneUnlock" class="sym" data-q="zoneunlock mở khoá phòng zone đang đứng.
 hướng: client → world.
@@ -2654,120 +2654,127 @@ trả về từ `/auth/email/verify` và `/auth/refresh` (spec/05 §3). packages
 <pre><code>const AuthResult = named(</code></pre>
 <p>Kết quả đăng nhập hoặc làm mới phiên: AccessToken, hạn dùng và thông tin tài khoản. Trả về từ <code>/auth/email/verify</code> và <code>/auth/refresh</code> (spec/05 §3).</p>
 </article>
+<article id="EmailLoginResult" class="sym" data-q="emailloginresult kết quả của `post /auth/email/verify`: như {@link authresult}, thêm `redirectpath` là trang web người dùng đang
+muốn tới lúc xin link (đã lọc chống open redirect, null nếu không có). web chuyển tới đó sau khi đăng nhập. packages/protocol/src/rest/users.ts">
+<header><span class="k k-const">const</span><a class="name" href="#EmailLoginResult">EmailLoginResult</a>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:69" title="Mở trong Zed">packages/protocol/src/rest/users.ts:69</a></header>
+<pre><code>const EmailLoginResult = named(</code></pre>
+<p>Kết quả của <code>POST /auth/email/verify</code>: như <code>AuthResult</code>, thêm <code>redirectPath</code> là trang web người dùng đang muốn tới lúc xin link (đã lọc chống open redirect, null nếu không có). Web chuyển tới đó sau khi đăng nhập.</p>
+</article>
 <article id="EmailStartRequest" class="sym" data-q="emailstartrequest body của `post /auth/email/start`: xin gửi link đăng nhập (magic link) qua email.
 `humanchecktoken` là token turnstile; `redirectpath` là đường dẫn trong web để quay về sau khi đăng nhập. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#EmailStartRequest">EmailStartRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:69" title="Mở trong Zed">packages/protocol/src/rest/users.ts:69</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:79" title="Mở trong Zed">packages/protocol/src/rest/users.ts:79</a></header>
 <pre><code>const EmailStartRequest = named(</code></pre>
 <p>Body của <code>POST /auth/email/start</code>: xin gửi link đăng nhập (magic link) qua email. <code>humanCheckToken</code> là token Turnstile; <code>redirectPath</code> là đường dẫn trong web để quay về sau khi đăng nhập.</p>
 </article>
 <article id="EmailVerifyRequest" class="sym" data-q="emailverifyrequest body của `post /auth/email/verify`: token một lần lấy từ link trong email. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#EmailVerifyRequest">EmailVerifyRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:78" title="Mở trong Zed">packages/protocol/src/rest/users.ts:78</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:88" title="Mở trong Zed">packages/protocol/src/rest/users.ts:88</a></header>
 <pre><code>const EmailVerifyRequest = named(</code></pre>
 <p>Body của <code>POST /auth/email/verify</code>: token một lần lấy từ link trong email.</p>
 </article>
 <article id="Jwks" class="sym" data-q="jwks tập public key eddsa mà `get /.well-known/jwks.json` trả về.
 service khác dùng để kiểm tra chữ ký accesstoken. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Jwks">Jwks</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:87" title="Mở trong Zed">packages/protocol/src/rest/users.ts:87</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:97" title="Mở trong Zed">packages/protocol/src/rest/users.ts:97</a></header>
 <pre><code>const Jwks = named(</code></pre>
 <p>Tập public key EdDSA mà <code>GET /.well-known/jwks.json</code> trả về. Service khác dùng để kiểm tra chữ ký AccessToken.</p>
 </article>
 <article id="ConnectionTokenRequest" class="sym" data-q="connectiontokenrequest body của `post /connection-tokens`: xin vào world của một xóm. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ConnectionTokenRequest">ConnectionTokenRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:105" title="Mở trong Zed">packages/protocol/src/rest/users.ts:105</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:115" title="Mở trong Zed">packages/protocol/src/rest/users.ts:115</a></header>
 <pre><code>const ConnectionTokenRequest = named(&quot;ConnectionTokenRequest&quot;, z.object({ spaceId: Id }));</code></pre>
 <p>Body của <code>POST /connection-tokens</code>: xin vào world của một xóm.</p>
 </article>
 <article id="packages-protocol-src-rest-users-ts--ConnectionTokenResponse" class="sym" data-q="connectiontokenresponse token một lần để mở websocket tới world, kèm địa chỉ world.
 trả về từ `post /connection-tokens`; client mở websocket ngay sau đó. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-rest-users-ts--ConnectionTokenResponse">ConnectionTokenResponse</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:110" title="Mở trong Zed">packages/protocol/src/rest/users.ts:110</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:120" title="Mở trong Zed">packages/protocol/src/rest/users.ts:120</a></header>
 <pre><code>const ConnectionTokenResponse = named(</code></pre>
 <p>Token một lần để mở WebSocket tới world, kèm địa chỉ world. Trả về từ <code>POST /connection-tokens</code>; client mở WebSocket ngay sau đó.</p>
 </article>
 <article id="Profile" class="sym" data-q="profile hồ sơ công khai của một user (trang cá nhân).
 trả về từ `get /users/:handle`; khác {@link me} ở chỗ không có email và có số người theo dõi, `followedbyme`. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Profile">Profile</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:124" title="Mở trong Zed">packages/protocol/src/rest/users.ts:124</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:134" title="Mở trong Zed">packages/protocol/src/rest/users.ts:134</a></header>
 <pre><code>const Profile = named(</code></pre>
 <p>Hồ sơ công khai của một user (trang cá nhân). Trả về từ <code>GET /users/:handle</code>; khác <code>Me</code> ở chỗ không có email và có số người theo dõi, <code>followedByMe</code>.</p>
 </article>
 <article id="packages-protocol-src-rest-users-ts--UpdateMeRequest" class="sym" data-q="updatemerequest body của `patch /me`: sửa từng phần handle, tên hiển thị, bio, ảnh đại diện.
 trường nào không gửi thì giữ nguyên. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-rest-users-ts--UpdateMeRequest">UpdateMeRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:143" title="Mở trong Zed">packages/protocol/src/rest/users.ts:143</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:153" title="Mở trong Zed">packages/protocol/src/rest/users.ts:153</a></header>
 <pre><code>const UpdateMeRequest = named(</code></pre>
 <p>Body của <code>PATCH /me</code>: sửa từng phần handle, tên hiển thị, bio, ảnh đại diện. Trường nào không gửi thì giữ nguyên.</p>
 </article>
 <article id="UpdateLookRequest" class="sym" data-q="updatelookrequest body của `put /me/look`: diện mạo mới của nhân vật (thay toàn bộ). packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UpdateLookRequest">UpdateLookRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:155" title="Mở trong Zed">packages/protocol/src/rest/users.ts:155</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:165" title="Mở trong Zed">packages/protocol/src/rest/users.ts:165</a></header>
 <pre><code>const UpdateLookRequest = named(&quot;UpdateLookRequest&quot;, z.object({ look: Look }));</code></pre>
 <p>Body của <code>PUT /me/look</code>: diện mạo mới của nhân vật (thay toàn bộ).</p>
 </article>
 <article id="PhotoUploadRequest" class="sym" data-q="photouploadrequest body của `post /me/photo-uploads`: khai báo loại và dung lượng ảnh đại diện (tối đa 2 mb) trước khi tải lên. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#PhotoUploadRequest">PhotoUploadRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:158" title="Mở trong Zed">packages/protocol/src/rest/users.ts:158</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:168" title="Mở trong Zed">packages/protocol/src/rest/users.ts:168</a></header>
 <pre><code>const PhotoUploadRequest = named(</code></pre>
 <p>Body của <code>POST /me/photo-uploads</code>: khai báo loại và dung lượng ảnh đại diện (tối đa 2 MB) trước khi tải lên.</p>
 </article>
 <article id="UploadTicket" class="sym" data-q="uploadticket vé tải file lên r2: url ký sẵn, header phải gửi kèm khi put và hạn dùng.
 dùng lại trong {@link photouploadresponse} và `createfileresponse` (activity.ts). packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UploadTicket">UploadTicket</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:172" title="Mở trong Zed">packages/protocol/src/rest/users.ts:172</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:182" title="Mở trong Zed">packages/protocol/src/rest/users.ts:182</a></header>
 <pre><code>const UploadTicket = named(</code></pre>
 <p>Vé tải file lên R2: URL ký sẵn, header phải gửi kèm khi PUT và hạn dùng. Dùng lại trong <a href="#PhotoUploadResponse"><code>PhotoUploadResponse</code></a> và <a href="#CreateFileResponse"><code>CreateFileResponse</code></a> (activity.ts).</p>
 </article>
 <article id="PhotoUploadResponse" class="sym" data-q="photouploadresponse phản hồi của `post /me/photo-uploads`: {@link uploadticket} cộng `photokey` để gán vào hồ sơ sau khi put xong. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#PhotoUploadResponse">PhotoUploadResponse</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:182" title="Mở trong Zed">packages/protocol/src/rest/users.ts:182</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:192" title="Mở trong Zed">packages/protocol/src/rest/users.ts:192</a></header>
 <pre><code>const PhotoUploadResponse = named(</code></pre>
 <p>Phản hồi của <code>POST /me/photo-uploads</code>: <a href="#UploadTicket"><code>UploadTicket</code></a> cộng <code>photoKey</code> để gán vào hồ sơ sau khi PUT xong.</p>
 </article>
 <article id="UserItem" class="sym" data-q="useritem một món wearable user đã sở hữu (bảng user_items).
 trả về từ `get /me/items`. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UserItem">UserItem</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:191" title="Mở trong Zed">packages/protocol/src/rest/users.ts:191</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:201" title="Mở trong Zed">packages/protocol/src/rest/users.ts:201</a></header>
 <pre><code>const UserItem = named(</code></pre>
 <p>Một món wearable user đã sở hữu (bảng user_items). Trả về từ <code>GET /me/items</code>.</p>
 </article>
 <article id="USER_SETTINGS_VERSION" class="sym" data-q="user_settings_version hằng số: phiên bản hiện tại của schema {@link usersettings}. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#USER_SETTINGS_VERSION">USER_SETTINGS_VERSION</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:202" title="Mở trong Zed">packages/protocol/src/rest/users.ts:202</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:212" title="Mở trong Zed">packages/protocol/src/rest/users.ts:212</a></header>
 <pre><code>const USER_SETTINGS_VERSION = 1;</code></pre>
 <p>Hằng số: phiên bản hiện tại của schema <a href="#UserSettings"><code>UserSettings</code></a>.</p>
 </article>
 <article id="UserSettings" class="sym" data-q="usersettings cài đặt tài khoản lưu ở server (theme, ngôn ngữ, thông báo, riêng tư, tập trung, hiển thị).
 trả về từ `get/patch /me/settings`. cài đặt riêng từng thiết bị không nằm ở đây mà ở {@link devicesettings}. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UserSettings">UserSettings</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:208" title="Mở trong Zed">packages/protocol/src/rest/users.ts:208</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:218" title="Mở trong Zed">packages/protocol/src/rest/users.ts:218</a></header>
 <pre><code>const UserSettings = named(</code></pre>
 <p>Cài đặt tài khoản lưu ở server (theme, ngôn ngữ, thông báo, riêng tư, tập trung, hiển thị). Trả về từ <code>GET/PATCH /me/settings</code>. Cài đặt riêng từng thiết bị không nằm ở đây mà ở <a href="#DeviceSettings"><code>DeviceSettings</code></a>.</p>
 </article>
 <article id="UpdateUserSettingsRequest" class="sym" data-q="updateusersettingsrequest body của `patch /me/settings`: các phần cài đặt cần đổi, mọi trường đều tuỳ chọn. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UpdateUserSettingsRequest">UpdateUserSettingsRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:240" title="Mở trong Zed">packages/protocol/src/rest/users.ts:240</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:250" title="Mở trong Zed">packages/protocol/src/rest/users.ts:250</a></header>
 <pre><code>const UpdateUserSettingsRequest = named(</code></pre>
 <p>Body của <code>PATCH /me/settings</code>: các phần cài đặt cần đổi, mọi trường đều tuỳ chọn.</p>
 </article>
 <article id="MemberSettings" class="sym" data-q="membersettings cài đặt của tôi trong một xóm: tắt thông báo, ghim.
 lưu ở cột `space_members.settings`. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MemberSettings">MemberSettings</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:260" title="Mở trong Zed">packages/protocol/src/rest/users.ts:260</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:270" title="Mở trong Zed">packages/protocol/src/rest/users.ts:270</a></header>
 <pre><code>const MemberSettings = named(</code></pre>
 <p>Cài đặt của tôi trong một xóm: tắt thông báo, ghim. Lưu ở cột <code>space_members.settings</code>.</p>
 </article>
 <article id="UpdateMemberSettingsRequest" class="sym" data-q="updatemembersettingsrequest body sửa từng phần {@link membersettings}; `revision` để phát hiện ghi đè nhau (409 nếu lệch). packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UpdateMemberSettingsRequest">UpdateMemberSettingsRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:276" title="Mở trong Zed">packages/protocol/src/rest/users.ts:276</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:286" title="Mở trong Zed">packages/protocol/src/rest/users.ts:286</a></header>
 <pre><code>const UpdateMemberSettingsRequest = named(</code></pre>
 <p>Body sửa từng phần <a href="#MemberSettings"><code>MemberSettings</code></a>; <code>revision</code> để phát hiện ghi đè nhau (409 nếu lệch).</p>
 </article>
 <article id="DEVICE_SETTINGS_STORAGE_KEY" class="sym" data-q="device_settings_storage_key hằng số: khoá localstorage chứa {@link devicesettings}. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEVICE_SETTINGS_STORAGE_KEY">DEVICE_SETTINGS_STORAGE_KEY</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:287" title="Mở trong Zed">packages/protocol/src/rest/users.ts:287</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:297" title="Mở trong Zed">packages/protocol/src/rest/users.ts:297</a></header>
 <pre><code>const DEVICE_SETTINGS_STORAGE_KEY = &quot;xom:device-settings&quot;;</code></pre>
 <p>Hằng số: khoá localStorage chứa <a href="#DeviceSettings"><code>DeviceSettings</code></a>.</p>
 </article>
@@ -2775,31 +2782,31 @@ lưu ở cột `space_members.settings`. packages/protocol/src/rest/users.ts">
 chỉ lưu ở localstorage (khoá {@link device_settings_storage_key}), không có api.
 apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)`. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DeviceSettings">DeviceSettings</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:293" title="Mở trong Zed">packages/protocol/src/rest/users.ts:293</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:303" title="Mở trong Zed">packages/protocol/src/rest/users.ts:303</a></header>
 <pre><code>const DeviceSettings = named(</code></pre>
 <p>Cài đặt riêng của thiết bị: camera, mic, loa, chất lượng video, âm lượng, mức zoom, trạng thái thanh bên. Chỉ lưu ở localStorage (khoá <a href="#DEVICE_SETTINGS_STORAGE_KEY"><code>DEVICE_SETTINGS_STORAGE_KEY</code></a>), không có API. apps/web đọc bằng <code>DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse(...)</code>.</p>
 </article>
 <article id="DeviceSettings--type" class="sym" data-q="devicesettings kiểu của {@link devicesettings}. packages/protocol/src/rest/users.ts">
 <header><span class="k k-type">type</span><a class="name" href="#DeviceSettings--type">DeviceSettings</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:313" title="Mở trong Zed">packages/protocol/src/rest/users.ts:313</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:323" title="Mở trong Zed">packages/protocol/src/rest/users.ts:323</a></header>
 <pre><code>type DeviceSettings = z.infer&lt;typeof DeviceSettings&gt;;</code></pre>
 <p>Kiểu của <a href="#DeviceSettings"><code>DeviceSettings</code></a>.</p>
 </article>
 <article id="DEFAULT_DEVICE_SETTINGS" class="sym" data-q="default_device_settings hằng số: giá trị mặc định của {@link devicesettings} khi chưa lưu hoặc dữ liệu hỏng. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_DEVICE_SETTINGS">DEFAULT_DEVICE_SETTINGS</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:315" title="Mở trong Zed">packages/protocol/src/rest/users.ts:315</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:325" title="Mở trong Zed">packages/protocol/src/rest/users.ts:325</a></header>
 <pre><code>const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {</code></pre>
 <p>Hằng số: giá trị mặc định của <a href="#DeviceSettings"><code>DeviceSettings</code></a> khi chưa lưu hoặc dữ liệu hỏng.</p>
 </article>
 <article id="FollowRequest" class="sym" data-q="followrequest body của `post /follows`: theo dõi một user hoặc một xóm (`targetkind` + `targetid`). packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FollowRequest">FollowRequest</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:331" title="Mở trong Zed">packages/protocol/src/rest/users.ts:331</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:341" title="Mở trong Zed">packages/protocol/src/rest/users.ts:341</a></header>
 <pre><code>const FollowRequest = named(</code></pre>
 <p>Body của <code>POST /follows</code>: theo dõi một user hoặc một xóm (<code>targetKind</code> + <code>targetId</code>).</p>
 </article>
 <article id="FollowTargetQuery" class="sym" data-q="followtargetquery query của `delete /follows`: cùng hình dạng với {@link followrequest}. packages/protocol/src/rest/users.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FollowTargetQuery">FollowTargetQuery</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:336" title="Mở trong Zed">packages/protocol/src/rest/users.ts:336</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/protocol/src/rest/users.ts:346" title="Mở trong Zed">packages/protocol/src/rest/users.ts:346</a></header>
 <pre><code>const FollowTargetQuery = FollowRequest;</code></pre>
 <p>Query của <code>DELETE /follows</code>: cùng hình dạng với <a href="#FollowRequest"><code>FollowRequest</code></a>.</p>
 </article>
@@ -5731,17 +5738,17 @@ nguy hiểm: cho ai đăng nhập thành ai, nên `createidentityprovider` chỉ
 <pre><code>class FakeIdentityProvider implements IdentityProvider</code></pre>
 <p>Nhà cung cấp giả cho dev/test (&quot;chọn người dùng có sẵn&quot;): <code>authUrl</code> trỏ thẳng về callback với <code>code=&lt;email&gt;</code>, <code>exchange</code> đổi code đó thành hồ sơ đã xác minh. Nguy hiểm: cho ai đăng nhập thành ai, nên <a href="#createIdentityProvider"><code>createIdentityProvider</code></a> chỉ cho dùng khi <code>APP_ENV</code> là dev hoặc test.</p>
 </article>
-<article id="FakeIdentityProvider.authUrl" class="sym" data-q="fakeidentityprovider.authurl  packages/adapters/src/identity.ts">
+<article id="FakeIdentityProvider.authUrl" class="sym" data-q="fakeidentityprovider.authurl không đi qua google: trả thẳng url callback với `code` là một email giả, như thể google đã đồng ý. packages/adapters/src/identity.ts">
 <header><span class="k k-method">method</span><a class="name" href="#FakeIdentityProvider.authUrl">FakeIdentityProvider.authUrl</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/identity.ts:84" title="Mở trong Zed">packages/adapters/src/identity.ts:84</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/identity.ts:85" title="Mở trong Zed">packages/adapters/src/identity.ts:85</a></header>
 <pre><code>authUrl(state: string): string</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Không đi qua Google: trả thẳng URL callback với <code>code</code> là một email giả, như thể Google đã đồng ý.</p>
 </article>
-<article id="FakeIdentityProvider.exchange" class="sym" data-q="fakeidentityprovider.exchange  packages/adapters/src/identity.ts">
+<article id="FakeIdentityProvider.exchange" class="sym" data-q="fakeidentityprovider.exchange đổi `code` thành hồ sơ: lấy hồ sơ đặt sẵn, nếu không có thì coi `code` là email (đã xác minh). packages/adapters/src/identity.ts">
 <header><span class="k k-method">method</span><a class="name" href="#FakeIdentityProvider.exchange">FakeIdentityProvider.exchange</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/identity.ts:88" title="Mở trong Zed">packages/adapters/src/identity.ts:88</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/identity.ts:90" title="Mở trong Zed">packages/adapters/src/identity.ts:90</a></header>
 <pre><code>async exchange(code: string): Promise&lt;IdentityProfile&gt;</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Đổi <code>code</code> thành hồ sơ: lấy hồ sơ đặt sẵn, nếu không có thì coi <code>code</code> là email (đã xác minh).</p>
 </article>
 </section>
 <section class="file" data-file="packages/adapters/src/mailer.ts">
@@ -5847,39 +5854,39 @@ kiểm `session_secret` (dùng ký token). connection token không cần khoá: 
 <pre><code>class FakeClock implements Clock</code></pre>
 <p>Đồng hồ cho test, chỉnh được bằng <code>set</code> và <code>advance</code>. Mặc định đứng ở 2026-10-18 03:00 UTC.</p>
 </article>
-<article id="FakeClock.now" class="sym" data-q="fakeclock.now  packages/adapters/src/system.ts">
+<article id="FakeClock.now" class="sym" data-q="fakeclock.now thời điểm hiện tại của đồng hồ giả (bản sao, sửa không ảnh hưởng đồng hồ). packages/adapters/src/system.ts">
 <header><span class="k k-method">method</span><a class="name" href="#FakeClock.now">FakeClock.now</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:10" title="Mở trong Zed">packages/adapters/src/system.ts:10</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:11" title="Mở trong Zed">packages/adapters/src/system.ts:11</a></header>
 <pre><code>now(): Date</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Thời điểm hiện tại của đồng hồ giả (bản sao, sửa không ảnh hưởng đồng hồ).</p>
 </article>
 <article id="FakeClock.set" class="sym" data-q="fakeclock.set đặt đồng hồ về thời điểm `d`. packages/adapters/src/system.ts">
 <header><span class="k k-method">method</span><a class="name" href="#FakeClock.set">FakeClock.set</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:14" title="Mở trong Zed">packages/adapters/src/system.ts:14</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:15" title="Mở trong Zed">packages/adapters/src/system.ts:15</a></header>
 <pre><code>set(d: Date): void</code></pre>
 <p>Đặt đồng hồ về thời điểm <code>d</code>.</p>
 </article>
 <article id="FakeClock.advance" class="sym" data-q="fakeclock.advance tua đồng hồ tới trước `ms` mili giây. packages/adapters/src/system.ts">
 <header><span class="k k-method">method</span><a class="name" href="#FakeClock.advance">FakeClock.advance</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:18" title="Mở trong Zed">packages/adapters/src/system.ts:18</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:19" title="Mở trong Zed">packages/adapters/src/system.ts:19</a></header>
 <pre><code>advance(ms: number): void</code></pre>
 <p>Tua đồng hồ tới trước <code>ms</code> mili giây.</p>
 </article>
 <article id="toBase64Url" class="sym" data-q="tobase64url mã hoá byte thành base64url (`-` `_`, không có `=`). packages/adapters/src/system.ts">
 <header><span class="k k-function">function</span><a class="name" href="#toBase64Url">toBase64Url</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:24" title="Mở trong Zed">packages/adapters/src/system.ts:24</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:25" title="Mở trong Zed">packages/adapters/src/system.ts:25</a></header>
 <pre><code>function toBase64Url(bytes: Uint8Array): string</code></pre>
 <p>Mã hoá byte thành base64url (<code>-</code> <code>_</code>, không có <code>=</code>).</p>
 </article>
 <article id="fromBase64Url" class="sym" data-q="frombase64url giải mã base64url thành byte. packages/adapters/src/system.ts">
 <header><span class="k k-function">function</span><a class="name" href="#fromBase64Url">fromBase64Url</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:31" title="Mở trong Zed">packages/adapters/src/system.ts:31</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:32" title="Mở trong Zed">packages/adapters/src/system.ts:32</a></header>
 <pre><code>function fromBase64Url(s: string): Uint8Array&lt;ArrayBuffer&gt;</code></pre>
 <p>Giải mã base64url thành byte.</p>
 </article>
 <article id="systemIds" class="sym" data-q="systemids bộ sinh id thật: `uuid()` là uuidv7; `token(bytes)` là chuỗi base64url của `bytes` byte ngẫu nhiên mật mã (mặc định 32 byte = 256 bit). packages/adapters/src/system.ts">
 <header><span class="k k-const">const</span><a class="name" href="#systemIds">systemIds</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:42" title="Mở trong Zed">packages/adapters/src/system.ts:42</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/adapters/src/system.ts:43" title="Mở trong Zed">packages/adapters/src/system.ts:43</a></header>
 <pre><code>const systemIds: IdGenerator = {</code></pre>
 <p>Bộ sinh ID thật: <code>uuid()</code> là UUIDv7; <code>token(bytes)</code> là chuỗi base64url của <code>bytes</code> byte ngẫu nhiên mật mã (mặc định 32 byte = 256 bit).</p>
 </article>
@@ -5932,25 +5939,25 @@ gắn tiền tố `/v1`, cors đúng một origin có cookie, `writeguard` chố
 </article>
 <article id="AuthController.startGoogle" class="sym" data-q="authcontroller.startgoogle `get /auth/google/start`: bắt đầu đăng nhập google. lưu `nonce` vào cookie {@link oauth_cookie} rồi chuyển hướng 302 sang google. apps/api/src/auth.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#AuthController.startGoogle">AuthController.startGoogle</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/auth.controller.ts:50" title="Mở trong Zed">apps/api/src/auth.controller.ts:50</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/auth.controller.ts:53" title="Mở trong Zed">apps/api/src/auth.controller.ts:53</a></header>
 <pre><code>@Get(&quot;google/start&quot;)</code></pre>
 <p><code>GET /auth/google/start</code>: bắt đầu đăng nhập Google. Lưu <code>nonce</code> vào cookie <a href="#OAUTH_COOKIE"><code>OAUTH_COOKIE</code></a> rồi chuyển hướng 302 sang Google.</p>
 </article>
 <article id="AuthController.finishGoogle" class="sym" data-q="authcontroller.finishgoogle `get /auth/google/callback`: google gọi lại sau khi người dùng đồng ý. thành công thì đặt cookie phiên và chuyển hướng về web; lỗi thì chuyển về `/login?error=&lt;mã&gt;` vì đây là điều hướng trình duyệt, không phải json. apps/api/src/auth.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#AuthController.finishGoogle">AuthController.finishGoogle</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/auth.controller.ts:65" title="Mở trong Zed">apps/api/src/auth.controller.ts:65</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/auth.controller.ts:68" title="Mở trong Zed">apps/api/src/auth.controller.ts:68</a></header>
 <pre><code>@Get(&quot;google/callback&quot;)</code></pre>
 <p><code>GET /auth/google/callback</code>: Google gọi lại sau khi người dùng đồng ý. Thành công thì đặt cookie phiên và chuyển hướng về web; lỗi thì chuyển về <code>/login?error=&lt;mã&gt;</code> vì đây là điều hướng trình duyệt, không phải JSON.</p>
 </article>
 <article id="AuthController.refresh" class="sym" data-q="authcontroller.refresh `post /auth/refresh`: dùng cookie phiên để cấp lại access token (và cookie phiên mới); thiếu cookie thì 401. apps/api/src/auth.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#AuthController.refresh">AuthController.refresh</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/auth.controller.ts:88" title="Mở trong Zed">apps/api/src/auth.controller.ts:88</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/auth.controller.ts:91" title="Mở trong Zed">apps/api/src/auth.controller.ts:91</a></header>
 <pre><code>@Post(&quot;refresh&quot;)</code></pre>
 <p><code>POST /auth/refresh</code>: dùng cookie phiên để cấp lại access token (và cookie phiên mới); thiếu cookie thì 401.</p>
 </article>
 <article id="AuthController.logout" class="sym" data-q="authcontroller.logout `post /auth/logout`: thu hồi phiên và xoá cookie; trả 204. apps/api/src/auth.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#AuthController.logout">AuthController.logout</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/auth.controller.ts:99" title="Mở trong Zed">apps/api/src/auth.controller.ts:99</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/auth.controller.ts:102" title="Mở trong Zed">apps/api/src/auth.controller.ts:102</a></header>
 <pre><code>@Post(&quot;logout&quot;)</code></pre>
 <p><code>POST /auth/logout</code>: thu hồi phiên và xoá cookie; trả 204.</p>
 </article>
@@ -6002,58 +6009,58 @@ nhờ vậy route không bao giờ kiểm tra khác với contract (và `openapi
 <pre><code>@Catch()</code></pre>
 <p>Bộ lọc lỗi toàn cục của Nest: đổi mọi lỗi thành body <code>{ error: { code, message, details? } }</code> (spec/05 §3). <a href="#AppError"><code>AppError</code></a> dùng mã của nó; <code>HttpException</code> của Nest quy về <code>not_found</code>, <code>payload_too_large</code>, <a href="#unauthenticated"><code>unauthenticated</code></a> hoặc <code>bad_request</code>; lỗi lạ ghi log và trả 500 <code>internal</code>.</p>
 </article>
-<article id="ErrorFilter.catch" class="sym" data-q="errorfilter.catch  apps/api/src/http.ts">
+<article id="ErrorFilter.catch" class="sym" data-q="errorfilter.catch nest gọi khi một handler ném lỗi: `apperror` → mã http theo `code`; lỗi nest → 400/401/404/413; lỗi lạ → 500 và ghi log. apps/api/src/http.ts">
 <header><span class="k k-method">method</span><a class="name" href="#ErrorFilter.catch">ErrorFilter.catch</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:61" title="Mở trong Zed">apps/api/src/http.ts:61</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:62" title="Mở trong Zed">apps/api/src/http.ts:62</a></header>
 <pre><code>catch(e: unknown, host: ArgumentsHost)</code></pre>
-<p class="nodoc">Chưa có chú thích.</p>
+<p>Nest gọi khi một handler ném lỗi: <a href="#AppError"><code>AppError</code></a> → mã HTTP theo <code>code</code>; lỗi Nest → 400/401/404/413; lỗi lạ → 500 và ghi log.</p>
 </article>
 <article id="readCookie" class="sym" data-q="readcookie đọc giá trị cookie `name` từ header `cookie` của request; trả `null` nếu không có hoặc không giải mã được. apps/api/src/http.ts">
 <header><span class="k k-function">function</span><a class="name" href="#readCookie">readCookie</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:87" title="Mở trong Zed">apps/api/src/http.ts:87</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:88" title="Mở trong Zed">apps/api/src/http.ts:88</a></header>
 <pre><code>function readCookie(req: Request, name: string): string | null</code></pre>
 <p>Đọc giá trị cookie <code>name</code> từ header <code>Cookie</code> của request; trả <code>null</code> nếu không có hoặc không giải mã được.</p>
 </article>
 <article id="OAUTH_COOKIE" class="sym" data-q="oauth_cookie hằng số: tên cookie tạm giữ `nonce` trong luồng đăng nhập google (`/auth/google/start` đặt, `/auth/google/callback` đọc rồi xoá; sống 10 phút). apps/api/src/http.ts">
 <header><span class="k k-const">const</span><a class="name" href="#OAUTH_COOKIE">OAUTH_COOKIE</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:104" title="Mở trong Zed">apps/api/src/http.ts:104</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:105" title="Mở trong Zed">apps/api/src/http.ts:105</a></header>
 <pre><code>const OAUTH_COOKIE = &quot;xom_oauth&quot;;</code></pre>
 <p>Hằng số: tên cookie tạm giữ <code>nonce</code> trong luồng đăng nhập Google (<code>/auth/google/start</code> đặt, <code>/auth/google/callback</code> đọc rồi xoá; sống 10 phút).</p>
 </article>
 <article id="writeGuard" class="sym" data-q="writeguard middleware chống csrf cho mọi request ghi (post/put/patch/delete), vì cookie phiên xác thực cả mọi endpoint.
 request ghi phải đến từ origin web (trình duyệt luôn gửi `origin`) hoặc mang bearer token (trang khác không gắn được). body phải là json để form html thường không chạm được handler. sai thì trả 403 hoặc 415. apps/api/src/http.ts">
 <header><span class="k k-function">function</span><a class="name" href="#writeGuard">writeGuard</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:112" title="Mở trong Zed">apps/api/src/http.ts:112</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:113" title="Mở trong Zed">apps/api/src/http.ts:113</a></header>
 <pre><code>function writeGuard(webOrigin: string)</code></pre>
 <p>Middleware chống CSRF cho mọi request ghi (POST/PUT/PATCH/DELETE), vì cookie phiên xác thực cả mọi endpoint. Request ghi phải đến từ origin web (trình duyệt luôn gửi <code>Origin</code>) hoặc mang Bearer token (trang khác không gắn được). Body phải là JSON để form HTML thường không chạm được handler. Sai thì trả 403 hoặc 415.</p>
 </article>
 <article id="Session" class="sym" data-q="session dịch vụ xác thực request: lấy userid từ cookie phiên hoặc bearer access token, và đặt/xoá cookie phiên (`xom_rt`). apps/api/src/http.ts">
 <header><span class="k k-class">class</span><a class="name" href="#Session">Session</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:132" title="Mở trong Zed">apps/api/src/http.ts:132</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:133" title="Mở trong Zed">apps/api/src/http.ts:133</a></header>
 <pre><code>@Injectable()</code></pre>
 <p>Dịch vụ xác thực request: lấy userId từ cookie phiên hoặc Bearer access token, và đặt/xoá cookie phiên (<code>xom_rt</code>).</p>
 </article>
 <article id="Session.optional" class="sym" data-q="session.optional user id của request từ cookie phiên hoặc bearer access token, hoặc `null` nếu chưa đăng nhập (dùng cho endpoint xác thực &quot;tuỳ chọn&quot;). apps/api/src/http.ts">
 <header><span class="k k-method">method</span><a class="name" href="#Session.optional">Session.optional</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:140" title="Mở trong Zed">apps/api/src/http.ts:140</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:141" title="Mở trong Zed">apps/api/src/http.ts:141</a></header>
 <pre><code>async optional(req: Request): Promise&lt;string | null&gt;</code></pre>
 <p>User id của request từ cookie phiên hoặc Bearer access token, hoặc <code>null</code> nếu chưa đăng nhập (dùng cho endpoint xác thực &quot;tuỳ chọn&quot;).</p>
 </article>
 <article id="Session.require" class="sym" data-q="session.require như {@link session.optional} nhưng bắt buộc đăng nhập: chưa thì ném `unauthenticated` (401). apps/api/src/http.ts">
 <header><span class="k k-method">method</span><a class="name" href="#Session.require">Session.require</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:147" title="Mở trong Zed">apps/api/src/http.ts:147</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:148" title="Mở trong Zed">apps/api/src/http.ts:148</a></header>
 <pre><code>async require(req: Request): Promise&lt;string&gt;</code></pre>
 <p>Như <a href="#Session.optional"><code>Session.optional</code></a> nhưng bắt buộc đăng nhập: chưa thì ném <a href="#unauthenticated"><code>unauthenticated</code></a> (401).</p>
 </article>
 <article id="Session.setSessionCookie" class="sym" data-q="session.setsessioncookie đặt cookie phiên `httponly`, `samesite=lax`, `path=/` (để xác thực cả các endpoint khác), hết hạn vào `expiresat`. apps/api/src/http.ts">
 <header><span class="k k-method">method</span><a class="name" href="#Session.setSessionCookie">Session.setSessionCookie</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:154" title="Mở trong Zed">apps/api/src/http.ts:154</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:155" title="Mở trong Zed">apps/api/src/http.ts:155</a></header>
 <pre><code>setSessionCookie(res: Response, token: string, expiresAt: Date)</code></pre>
 <p>Đặt cookie phiên <code>httpOnly</code>, <code>SameSite=Lax</code>, <code>Path=/</code> (để xác thực cả các endpoint khác), hết hạn vào <code>expiresAt</code>.</p>
 </article>
 <article id="Session.clearSessionCookie" class="sym" data-q="session.clearsessioncookie xoá cookie phiên (đăng xuất). apps/api/src/http.ts">
 <header><span class="k k-method">method</span><a class="name" href="#Session.clearSessionCookie">Session.clearSessionCookie</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:166" title="Mở trong Zed">apps/api/src/http.ts:166</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/api/src/http.ts:167" title="Mở trong Zed">apps/api/src/http.ts:167</a></header>
 <pre><code>clearSessionCookie(res: Response)</code></pre>
 <p>Xoá cookie phiên (đăng xuất).</p>
 </article>
@@ -6470,14 +6477,14 @@ thin shell quanh `spacesim` (packages/core/sim): kiểm tra nâng cấp -&gt; gi
 </section>
 </section>
 <section class="group" id="g-apps-web">
-<h2>apps/web <small>64 symbol</small></h2>
+<h2>apps/web <small>65 symbol</small></h2>
 <p class="gnote">Giao diện (Next.js).</p>
 <section class="file" data-file="apps/web/src/app/auth/verify/page.tsx">
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/app/auth/verify/page.tsx">app/auth/verify/page.tsx</a></h3>
 <article id="VerifyPage" class="sym" data-q="verifypage trang đích của magic link `/auth/verify?token=…` (s2, spec/11).
 tuyệt đối không tự gửi token: bộ quét thư của công ty mở link trước người dùng và sẽ làm cháy token dùng một lần. chỉ gửi (`post /auth/email/verify`) khi người dùng bấm nút; thành công thì hiện toast &quot;đã đăng nhập: email · không phải bạn?&quot; kèm nút đăng xuất (chống login csrf). apps/web/src/app/auth/verify/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#VerifyPage">VerifyPage</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/app/auth/verify/page.tsx:12" title="Mở trong Zed">apps/web/src/app/auth/verify/page.tsx:12</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/app/auth/verify/page.tsx:13" title="Mở trong Zed">apps/web/src/app/auth/verify/page.tsx:13</a></header>
 <pre><code>default function VerifyPage()</code></pre>
 <p>Trang đích của magic link <code>/auth/verify?token=…</code> (S2, spec/11). TUYỆT ĐỐI không tự gửi token: bộ quét thư của công ty mở link trước người dùng và sẽ làm cháy token dùng một lần. Chỉ gửi (<code>POST /auth/email/verify</code>) khi người dùng bấm nút; thành công thì hiện toast &quot;Đã đăng nhập: email · Không phải bạn?&quot; kèm nút đăng xuất (chống login CSRF).</p>
 </article>
@@ -6569,61 +6576,67 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts">lib/api.ts</a></h3>
 <article id="MeDto" class="sym" data-q="medto kiểu dữ liệu `me` (hồ sơ người đang đăng nhập) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MeDto">MeDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:17" title="Mở trong Zed">apps/web/src/lib/api.ts:17</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:18" title="Mở trong Zed">apps/web/src/lib/api.ts:18</a></header>
 <pre><code>type MeDto = Out&lt;typeof Me&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Me</code> (hồ sơ người đang đăng nhập) mà API trả về.</p>
 </article>
 <article id="SpaceDto" class="sym" data-q="spacedto kiểu dữ liệu `space` (một xóm) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#SpaceDto">SpaceDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:19" title="Mở trong Zed">apps/web/src/lib/api.ts:19</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:20" title="Mở trong Zed">apps/web/src/lib/api.ts:20</a></header>
 <pre><code>type SpaceDto = Out&lt;typeof Space&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Space</code> (một xóm) mà API trả về.</p>
 </article>
 <article id="MemberDto" class="sym" data-q="memberdto kiểu dữ liệu `member` (một thành viên của xóm) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MemberDto">MemberDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:21" title="Mở trong Zed">apps/web/src/lib/api.ts:21</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:22" title="Mở trong Zed">apps/web/src/lib/api.ts:22</a></header>
 <pre><code>type MemberDto = Out&lt;typeof Member&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Member</code> (một thành viên của xóm) mà API trả về.</p>
 </article>
 <article id="InviteDto" class="sym" data-q="invitedto kiểu dữ liệu `invite` (một lời mời) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#InviteDto">InviteDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:23" title="Mở trong Zed">apps/web/src/lib/api.ts:23</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:24" title="Mở trong Zed">apps/web/src/lib/api.ts:24</a></header>
 <pre><code>type InviteDto = Out&lt;typeof Invite&gt;;</code></pre>
 <p>Kiểu dữ liệu <code>Invite</code> (một lời mời) mà API trả về.</p>
 </article>
 <article id="InvitePreviewDto" class="sym" data-q="invitepreviewdto kiểu dữ liệu xem trước lời mời (tên xóm, số thành viên, vai trò, còn hiệu lực không) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#InvitePreviewDto">InvitePreviewDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:25" title="Mở trong Zed">apps/web/src/lib/api.ts:25</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:26" title="Mở trong Zed">apps/web/src/lib/api.ts:26</a></header>
 <pre><code>type InvitePreviewDto = Out&lt;typeof InvitePreview&gt;;</code></pre>
 <p>Kiểu dữ liệu xem trước lời mời (tên xóm, số thành viên, vai trò, còn hiệu lực không) mà API trả về.</p>
 </article>
 <article id="AuthResultDto" class="sym" data-q="authresultdto kiểu dữ liệu kết quả đăng nhập (access token và người dùng) mà api trả về. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#AuthResultDto">AuthResultDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:27" title="Mở trong Zed">apps/web/src/lib/api.ts:27</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:28" title="Mở trong Zed">apps/web/src/lib/api.ts:28</a></header>
 <pre><code>type AuthResultDto = Out&lt;typeof AuthResult&gt;;</code></pre>
 <p>Kiểu dữ liệu kết quả đăng nhập (access token và người dùng) mà API trả về.</p>
 </article>
+<article id="EmailLoginResultDto" class="sym" data-q="emailloginresultdto kết quả đăng nhập bằng magic link: như `authresultdto`, thêm `redirectpath` (trang cần quay về, hoặc null). apps/web/src/lib/api.ts">
+<header><span class="k k-type">type</span><a class="name" href="#EmailLoginResultDto">EmailLoginResultDto</a>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:30" title="Mở trong Zed">apps/web/src/lib/api.ts:30</a></header>
+<pre><code>type EmailLoginResultDto = Out&lt;typeof EmailLoginResult&gt;;</code></pre>
+<p>Kết quả đăng nhập bằng magic link: như <a href="#AuthResultDto"><code>AuthResultDto</code></a>, thêm <code>redirectPath</code> (trang cần quay về, hoặc null).</p>
+</article>
 <article id="ConnectionTokenDto" class="sym" data-q="connectiontokendto kiểu dữ liệu trả về khi xin connection token: `connectiontoken` dùng một lần và `worldurl` để mở websocket. apps/web/src/lib/api.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ConnectionTokenDto">ConnectionTokenDto</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:29" title="Mở trong Zed">apps/web/src/lib/api.ts:29</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:32" title="Mở trong Zed">apps/web/src/lib/api.ts:32</a></header>
 <pre><code>type ConnectionTokenDto = Out&lt;typeof ConnectionTokenResponse&gt;;</code></pre>
 <p>Kiểu dữ liệu trả về khi xin connection token: <code>connectionToken</code> dùng một lần và <code>worldUrl</code> để mở WebSocket.</p>
 </article>
 <article id="API_URL" class="sym" data-q="api_url địa chỉ gốc của rest api (`next_public_api_url`, mặc định `http://localhost:3001`), không có dấu `/` cuối. apps/web/src/lib/api.ts">
 <header><span class="k k-const">const</span><a class="name" href="#API_URL">API_URL</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:35" title="Mở trong Zed">apps/web/src/lib/api.ts:35</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:38" title="Mở trong Zed">apps/web/src/lib/api.ts:38</a></header>
 <pre><code>const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? &quot;http://localhost:3001&quot;).replace(/\/$/, &quot;&quot;);</code></pre>
 <p>Địa chỉ gốc của REST API (<code>NEXT_PUBLIC_API_URL</code>, mặc định <code>http://localhost:3001</code>), không có dấu <code>/</code> cuối.</p>
 </article>
 <article id="ApiError" class="sym" data-q="apierror lỗi khi api trả mã không thành công: `status` là mã http, `code` là mã lỗi ứng dụng (ví dụ `not_found`), `message` là câu tiếng việt hiển thị được. apps/web/src/lib/api.ts">
 <header><span class="k k-class">class</span><a class="name" href="#ApiError">ApiError</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:38" title="Mở trong Zed">apps/web/src/lib/api.ts:38</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:41" title="Mở trong Zed">apps/web/src/lib/api.ts:41</a></header>
 <pre><code>class ApiError extends Error</code></pre>
 <p>Lỗi khi API trả mã không thành công: <code>status</code> là mã HTTP, <code>code</code> là mã lỗi ứng dụng (ví dụ <code>not_found</code>), <code>message</code> là câu tiếng Việt hiển thị được.</p>
 </article>
 <article id="api" class="sym" data-q="api máy khách rest gọi apps/api. phiên là cookie httponly `xom_rt` (`credentials: &quot;include&quot;`); gặp 401 thì thử `post /auth/refresh` một lần rồi gọi lại (các lần làm mới đồng thời dùng chung một lời gọi vì refresh token xoay vòng). apps/web/src/lib/api.ts">
 <header><span class="k k-const">const</span><a class="name" href="#api">api</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:93" title="Mở trong Zed">apps/web/src/lib/api.ts:93</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/api.ts:96" title="Mở trong Zed">apps/web/src/lib/api.ts:96</a></header>
 <pre><code>const api = {</code></pre>
 <p>Máy khách REST gọi apps/api. Phiên là cookie httpOnly <code>xom_rt</code> (<code>credentials: &quot;include&quot;</code>); gặp 401 thì thử <code>POST /auth/refresh</code> một lần rồi gọi lại (các lần làm mới đồng thời dùng chung một lời gọi vì refresh token xoay vòng).</p>
 </article>

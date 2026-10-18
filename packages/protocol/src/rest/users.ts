@@ -63,6 +63,16 @@ export const AuthResult = named(
 );
 
 /**
+ * Kết quả của `POST /auth/email/verify`: như {@link AuthResult}, thêm `redirectPath` là trang web người dùng đang
+ * muốn tới lúc xin link (đã lọc chống open redirect, null nếu không có). Web chuyển tới đó sau khi đăng nhập.
+ */
+export const EmailLoginResult = named(
+  "EmailLoginResult",
+  AuthResult.extend({ redirectPath: z.string().nullable() }),
+  "Kết quả đăng nhập bằng magic link, kèm trang cần quay về.",
+);
+
+/**
  * Body của `POST /auth/email/start`: xin gửi link đăng nhập (magic link) qua email.
  * `humanCheckToken` là token Turnstile; `redirectPath` là đường dẫn trong web để quay về sau khi đăng nhập.
  */
@@ -361,7 +371,7 @@ defineEndpoint({
   auth: "public",
   permission: "ai cũng gọi được",
   body: EmailVerifyRequest,
-  response: AuthResult,
+  response: EmailLoginResult,
   rateLimit: "10/phút/IP",
   notes: "Token dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken.",
 });
