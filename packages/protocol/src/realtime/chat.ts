@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ChatChannel, ChatText, EpochMs, Id, named } from "#src/common.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 
+/** Một tin chat trong realtime (ChatMessage), thời gian `t` là epoch ms. Dùng trong `chat:message` và `chat:history`. */
 export const RtChatMessage = named(
   "RtChatMessage",
   z.object({
@@ -22,6 +23,11 @@ export const RtChatMessage = named(
   "ChatMessage trong realtime (thời gian là epoch ms).",
 );
 
+/**
+ * Gửi một tin vào kênh space, zone (zone đang đứng) hoặc dm.
+ * Hướng: client → world.
+ * Gửi: client; cần ack (`refId` = `chatMessageId`). Nhận: world, lưu rồi phát `chat:message`. Tối đa 5 tin/10 giây. Spec/04 §9.
+ */
 export const ChatSend = defineMessage(
   "chat:send",
   {
@@ -41,6 +47,11 @@ export const ChatSend = defineMessage(
   },
 );
 
+/**
+ * Một tin chat mới; tin kênh space/zone hiện bong bóng 4 giây trên đầu avatar.
+ * Hướng: world → client.
+ * Gửi: world sau khi lưu. Nhận: space = cả xóm; zone = người đang trong zone; dm = hai người.
+ */
 export const ChatMessageMsg = defineMessage(
   "chat:message",
   { chatMessage: RtChatMessage },
@@ -51,6 +62,11 @@ export const ChatMessageMsg = defineMessage(
   },
 );
 
+/**
+ * Lịch sử chat của zone: 50 tin gần nhất trong 24 giờ, cũ trước mới sau (xem thêm bằng REST).
+ * Hướng: world → client.
+ * Gửi: world, ngay sau `zone:entered`. Nhận: người vừa vào zone.
+ */
 export const ChatHistory = defineMessage(
   "chat:history",
   {
@@ -66,6 +82,11 @@ export const ChatHistory = defineMessage(
   },
 );
 
+/**
+ * Một tin chat bị xoá (người gửi tự xoá hoặc kiểm duyệt).
+ * Hướng: world → client.
+ * Gửi: world. Nhận: những ai đã nhận tin đó.
+ */
 export const ChatRemoved = defineMessage(
   "chat:removed",
   { chatMessageId: Id, channel: ChatChannel, t: EpochMs },
