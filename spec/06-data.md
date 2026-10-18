@@ -80,18 +80,18 @@ Khoá idempotency: mua đồ dùng `Idempotency-Key` client gửi; thưởng dù
 
 | Bảng | Mục đích | Cột chính | Ràng buộc | Ghi |
 |---|---|---|---|---|
-| `focus_sessions` | Phiên tập trung | `user_id`, `space_id`, `zone_id?`, `rhythm`, `started_at`, `last_confirmed_at`, `ended_at`, `end_reason`, `focused_seconds`, `camera_focus_seconds?` | tối đa **một phiên mở mỗi user**; `ended_at` có ⇔ `end_reason` có | gateway |
-| `zone_visits` | Một lần ở trong zone | `space_id`, `zone_id`, `user_id`, `entered_at`, `left_at` | tối đa một lượt mở mỗi `(user, space)`; index `(zone_id, entered_at)`, `(user_id, entered_at DESC)` | gateway |
+| `focus_sessions` | Phiên tập trung | `user_id`, `space_id`, `zone_id?`, `rhythm`, `started_at`, `last_confirmed_at`, `ended_at`, `end_reason`, `focused_seconds`, `camera_focus_seconds?` | tối đa **một phiên mở mỗi user**; `ended_at` có ⇔ `end_reason` có | world |
+| `zone_visits` | Một lần ở trong zone | `space_id`, `zone_id`, `user_id`, `entered_at`, `left_at` | tối đa một lượt mở mỗi `(user, space)`; index `(zone_id, entered_at)`, `(user_id, entered_at DESC)` | world |
 | `gatherings` | Tụ họp | `zone_id`, `started_at`, `ended_at`, `peak_members ≥ 3` | tối đa một tụ họp mở mỗi zone | worker |
 | `gathering_members` | Ai có mặt trong tụ họp | PK `(gathering_id, user_id)`, `joined_at`, `left_at`, `present_seconds` | | worker |
-| `thanks` | Cảm ơn | `from_user_id`, `to_user_id`, `space_id?`, `file_id?`, `note` | không tự cảm ơn | gateway (`thanks:send`; gateway biết ai cùng zone 5 phút gần nhất) |
+| `thanks` | Cảm ơn | `from_user_id`, `to_user_id`, `space_id?`, `file_id?`, `note` | không tự cảm ơn | world (`thanks:send`; world biết ai cùng zone 5 phút gần nhất) |
 | `streaks` | Chuỗi | `kind`, `user_id`, `partner_id?`, `current`, `best`, `last_day` date, `freezes_left` | solo: một hàng mỗi user; pair: `user_id < partner_id`, unique cặp; `best ≥ current` | worker |
 | `quests` | Nhiệm vụ (định nghĩa trong code theo `quest_key`) | `scope`, `kind`, `space_id?`/`user_id?`/`partner_id?`, `area_key?`, `goal` jsonb `{metric: đích}`, `reward_xu`, `starts_at`, `ends_at`, `completed_at` | `scope` khớp cột chủ; `kind = build` ⇔ có `area_key` và `scope = space`; một công trình mỗi `(space, area)` | worker |
 | `quest_progress` | Tiến độ | PK `(quest_id, metric)`, `value` | `metric` `snake_case` | worker |
 | `trees` | Cây trong vườn | `space_id`, `user_id`, `focus_session_id` unique, `species`, `state`, `tx/ty?`, `grown_at` | một cây mỗi phiên | worker |
 | `guestbook_entries` | Sổ lưu bút | `space_id`, `author_id`, `body` ≤ 500 | | api |
 
-Gateway khởi động lại: đóng mọi `zone_visits`/`focus_sessions` còn mở của space nó phụ trách (`left_at`/`ended_at` = lần cuối thấy kết nối, `end_reason = 'disconnected'`) trước khi nhận kết nối mới.
+World khởi động lại: đóng mọi `zone_visits`/`focus_sessions` còn mở của space nó phụ trách (`left_at`/`ended_at` = lần cuối thấy kết nối, `end_reason = 'disconnected'`) trước khi nhận kết nối mới.
 
 ### Lịch
 
@@ -118,7 +118,7 @@ Chống trùng giờ giữ chỗ zone làm ở api; ràng buộc `EXCLUDE` cần
 | `collab_docs` | Ảnh chụp Yjs | PK `name` = `space/{spaceId}/{kind}/{collabDocId}`, `space_id`, `kind`, `yjs_state` bytea, `text_preview`, `updated_at` | `name` phải khớp `space_id` và `kind` (CHECK regex). Thêm `space_id`, `created_at` so với `_decisions.md` (đề xuất) để xoá theo space | collab |
 | `files` | Tài liệu tải lên | `space_id`, `zone_id?`, `folder?`, `name`, `object_key` unique, `size_bytes`, `mime`, `sha256?`, `source`, `pinned`, `uploaded_by`, `completed_at`, `deleted_at`, `deleted_by` | **`zone_id IS NULL` = tủ tài liệu**, có giá trị = kệ của zone đó (cùng space, FK ghép); `source = 'chat'` ⇒ ở tủ; `pinned` chỉ cho file trên kệ. Hàng tạo lúc cấp URL PUT (`completed_at` null = đang tải), xong khi api kiểm tra kích thước thật | api |
 | `file_opens` | Lần mở đầu tiên của mỗi người | PK `(file_id, user_id)`, `first_opened_at` | đếm "3 người khác mở" không trùng | api |
-| `chat_messages` | Tin nhắn | `channel`, `space_id?`, `zone_id?`, `dm_user_low?`, `dm_user_high?`, `author_id`, `body`, `file_id?`, `edited_at`, `deleted_at` | `space`: chỉ `space_id`; `zone`: `space_id` + `zone_id` (cùng space); `dm`: `dm_user_low < dm_user_high`, không có space, tác giả là một trong hai. Index một phần cho từng kênh `(…, created_at DESC, id DESC)` | gateway |
+| `chat_messages` | Tin nhắn | `channel`, `space_id?`, `zone_id?`, `dm_user_low?`, `dm_user_high?`, `author_id`, `body`, `file_id?`, `edited_at`, `deleted_at` | `space`: chỉ `space_id`; `zone`: `space_id` + `zone_id` (cùng space); `dm`: `dm_user_low < dm_user_high`, không có space, tác giả là một trong hai. Index một phần cho từng kênh `(…, created_at DESC, id DESC)` | world |
 
 DM không gắn với space (đề xuất): nhắn được từ hồ sơ lẫn trong xóm, lịch sử chung một chỗ.
 
@@ -130,7 +130,7 @@ Giới hạn dung lượng (1 GB/space, 25 MB/file, kệ 20/60/∞ file) kiểm 
 |---|---|
 | `wallets`, `ledger_entries` | api **trừ** (mua đồ, nâng cấp, góp quỹ), worker **cộng** (thưởng). Cả hai chỉ đi qua hàm trong `packages/services/economy` (mẫu: `packages/db/src/queries/economy.ts`): một transaction; `SELECT … FOR UPDATE` mọi ví liên quan **theo thứ tự `id` tăng dần** (tránh deadlock); kiểm tra `idempotency_key` **sau** khi khoá (yêu cầu trùng chờ khoá rồi thấy kết quả lần đầu, trả `replayed: true`); ghi ledger và số dư cùng transaction. Unique index và `CHECK (balance >= 0)` là lớp chặn cuối. |
 | `notifications` | worker tạo; api chỉ được đặt `read_at` và xoá theo yêu cầu người dùng (đề xuất). |
-| `space_items.state` | api sở hữu bảng; gateway chỉ được cập nhật cột `state` (`item:set_state`). |
+| `space_items.state` | api sở hữu bảng; world chỉ được cập nhật cột `state` (`item:set_state`). |
 | `items` | Chỉ script seed (`bun run --filter @xom/db seed`) chạy ở bước release, không có endpoint ghi. |
 | Hàng con khi xoá space/user | `ON DELETE CASCADE` do DB làm, không tính là app khác ghi. |
 
@@ -150,19 +150,19 @@ Redis chỉ giữ thứ **mất được** hoặc dựng lại được; sự th
 
 | Khoá | Kiểu | Nội dung | TTL | Ghi |
 |---|---|---|---|---|
-| `presence:{spaceId}` | hash | `userId` → JSON `{state, activity?, zoneId?, connectedAt}` | làm mới mỗi 30 s, `EXPIRE` 90 s; gateway xoá trường khi ngắt | gateway |
+| `presence:{spaceId}` | hash | `userId` → JSON `{state, activity?, zoneId?, connectedAt}` | làm mới mỗi 30 s, `EXPIRE` 90 s; world xoá trường khi ngắt | world |
 | `feed:{userId}` | list | id bài trang đầu bảng tin, mới nhất trước, giữ 200 (`LTRIM`) | 10 phút; xoá khi người đó theo dõi/bỏ theo dõi | api |
 | `cap:{userId}:{yyyymmdd}:{reason}` | string (số) | đếm lần/số Xu đã thưởng trong ngày theo lý do (ngày giờ VN) | 48 giờ | worker |
 | `cap:{userId}:{yyyyww}:{reason}` | string (số) | trần theo tuần (file chia sẻ 3/tuần, tổ chức sự kiện 2/tuần) (đề xuất) | 8 ngày | worker |
 | `ratelimit:{scope}:{key}` | string (số) | đếm request theo cửa sổ cố định, ví dụ `ratelimit:ip:{ip}:auth`, `ratelimit:user:{userId}:chat` | bằng độ dài cửa sổ | app nhận request |
-| `rhythm:{zoneId}` | hash | `rhythm`, `startedAt` (epoch ms), `startedBy` | hết khi zone trống + 10 phút, hoặc khi tắt | gateway |
-| `zonelock:{zoneId}` | hash | `lockedBy`, `lockedAt`; mở khi người cuối rời zone (đề xuất tên khoá) | không TTL; gateway xoá; quét dọn khi gateway khởi động | gateway |
-| `knock:{zoneId}:{userId}` | string | JSON `{knockId, t}` của một lần xin vào (đề xuất tên khoá) | 60 s (hết hạn = `expired`) | gateway |
-| `zonepass:{zoneId}:{userId}` | string | được chấp nhận vào zone đang khoá (đề xuất) | xoá khi rời zone; TTL dự phòng 12 giờ | gateway |
-| `bus:activity` | stream | `BusEvent` giữa các service; consumer group `worker` | `XADD … MAXLEN ~ 100000` | api, gateway, collab, worker |
+| `rhythm:{zoneId}` | hash | `rhythm`, `startedAt` (epoch ms), `startedBy` | hết khi zone trống + 10 phút, hoặc khi tắt | world |
+| `zonelock:{zoneId}` | hash | `lockedBy`, `lockedAt`; mở khi người cuối rời zone (đề xuất tên khoá) | không TTL; world xoá; quét dọn khi world khởi động | world |
+| `knock:{zoneId}:{userId}` | string | JSON `{knockId, t}` của một lần xin vào (đề xuất tên khoá) | 60 s (hết hạn = `expired`) | world |
+| `zonepass:{zoneId}:{userId}` | string | được chấp nhận vào zone đang khoá (đề xuất) | xoá khi rời zone; TTL dự phòng 12 giờ | world |
+| `bus:activity` | stream | `BusEvent` giữa các service; consumer group `worker` | `XADD … MAXLEN ~ 100000` | api, world, collab, worker |
 | `bull:*` | (BullMQ) | job nội bộ của worker | BullMQ tự quản lý | worker |
 
-Pub/sub cho đẩy realtime (worker → gateway: `wallet:changed`, thông báo) dùng kênh `pubsub:user:{userId}` và `pubsub:space:{spaceId}` (đề xuất). Redis mất dữ liệu: presence tự dựng lại khi client kết nối lại; khoá phòng và nhịp chung mất (chấp nhận được); trần thưởng mất ⇒ worker có thể thưởng dư trong ngày đó, `idempotency_key` vẫn chặn thưởng trùng.
+Pub/sub cho đẩy realtime (worker → world: `wallet:changed`, thông báo) dùng kênh `pubsub:user:{userId}` và `pubsub:space:{spaceId}` (đề xuất). Redis mất dữ liệu: presence tự dựng lại khi client kết nối lại; khoá phòng và nhịp chung mất (chấp nhận được); trần thưởng mất ⇒ worker có thể thưởng dư trong ngày đó, `idempotency_key` vẫn chặn thưởng trùng.
 
 ## 6. R2
 
@@ -237,7 +237,7 @@ Khi các enum trên vào `packages/protocol/src/enums.ts`, đổi cột sang `pg
 
 ## 10. Mâu thuẫn và việc cần chốt
 
-- Đã chốt (v0.2): `space_areas` → worker; `thanks` → gateway; `notifications.read_at` (api) và `space_items.state` (gateway) là ngoại lệ cấp cột, ghi trong `03` §5.
+- Đã chốt (v0.2): `space_areas` → worker; `thanks` → world; `notifications.read_at` (api) và `space_items.state` (world) là ngoại lệ cấp cột, ghi trong `03` §5.
 - Tài liệu cũ (`docs/index.html`) để `wallets` khoá theo `(account_type, account_id)` và có cột `version`; ở đây dùng hai cột FK + khoá dòng, không cần `version`. Ledger cũ có `currency` trên dòng; ở đây suy ra từ ví.
 - PRD v1 có đăng nhập mật khẩu (argon2); `03` §4 chỉ có Google + magic link, nên không có cột mật khẩu.
 - **Việc để sau (ghi 18/10/2026):** chưa có bảng lưu việc **chặn người dùng** (F-SOC-10, P1; luật ở `02-domain.md` §5). Khi làm: thêm bảng `user_blocks (blocker_id, blocked_id, created_at)` (api ghi, PK theo cặp, không tự chặn), rồi thêm điều kiện chặn hai chiều vào `canReadPost`, DM, theo dõi và gợi ý.

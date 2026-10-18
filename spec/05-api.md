@@ -26,7 +26,7 @@
 | Chống bot | `humanCheckToken` (Turnstile) bắt buộc ở `email/start` |
 | AccessToken | JWT ký **EdDSA (Ed25519)**, sống **15 phút** (`ACCESS_TOKEN_TTL_SECONDS`). Header `Authorization: Bearer <token>`. Claim: `sub` (userId), `iat`, `exp`, `iss: "https://api.xom.app"`, `aud: "xom"`, `kid` ở header. Không chứa vai trò trong space (vai trò đọc từ DB/cache mỗi request) |
 | RefreshToken | Chuỗi ngẫu nhiên, lưu băm ở `refresh_tokens`, gửi trong cookie `xom_rt` (`httpOnly; Secure; SameSite=Lax; Path=/v1/auth`), sống 30 ngày (đề xuất). **Xoay vòng** mỗi lần `POST /auth/refresh`; dùng lại token đã xoay → thu hồi cả chuỗi |
-| JWKS | `GET /.well-known/jwks.json` trả public key (`kty: OKP, crv: Ed25519, alg: EdDSA`). Service ngôn ngữ khác (Go/Python), apps/gateway và apps/collab tự kiểm tra AccessToken bằng JWKS, cache 1 giờ, xoay khoá bằng `kid` |
+| JWKS | `GET /.well-known/jwks.json` trả public key (`kty: OKP, crv: Ed25519, alg: EdDSA`). Service ngôn ngữ khác (Go/Python), apps/world và apps/collab tự kiểm tra AccessToken bằng JWKS, cache 1 giờ, xoay khoá bằng `kid` |
 | WebSocket | `POST /connection-tokens {spaceId}` → `connectionToken` dùng một lần, 30 giây (xem `04-realtime.md` §2) |
 | Collab | Hocuspocus nhận AccessToken trong `token` của provider; kiểm tra bằng JWKS + quyền space |
 | Mức xác thực trong bảng | **công khai**: không cần; **tuỳ chọn**: có token thì cá nhân hoá; **Bearer**: bắt buộc AccessToken; **cookie**: bắt buộc cookie RefreshToken; **chữ ký**: webhook LiveKit |
@@ -118,7 +118,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | POST | `/auth/refresh` | cookie | có RefreshToken hợp lệ | — | `AuthResult` | Cấp AccessToken mới từ cookie RefreshToken (xoay vòng). 30/phút/IP; RefreshToken xoay vòng mỗi lần; dùng lại token cũ thì thu hồi cả chuỗi. |
 | POST | `/auth/logout` | cookie | có RefreshToken | — | — | Thu hồi RefreshToken hiện tại, xoá cookie. 204 |
 | GET | `/.well-known/jwks.json` | công khai | ai cũng gọi được | — | `Jwks` | Public key EdDSA kiểm tra AccessToken. Không có tiền tố /v1. Cache 1 giờ. |
-| POST | `/connection-tokens` | Bearer | member/guest của space (theo 02-domain) | `ConnectionTokenRequest` | `ConnectionTokenResponse` | Xin token một lần để mở WebSocket tới gateway. 201; 20/phút/user |
+| POST | `/connection-tokens` | Bearer | member/guest của space (theo 02-domain) | `ConnectionTokenRequest` | `ConnectionTokenResponse` | Xin token một lần để mở WebSocket tới world. 201; 20/phút/user |
 
 #### me
 
@@ -127,7 +127,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | GET | `/me` | Bearer | chính mình | — | `Me` | Thông tin tài khoản của tôi |
 | PATCH | `/me` | Bearer | chính mình | `UpdateMeRequest` | `Me` | Sửa handle, tên hiển thị, bio, ảnh đại diện. 409 handle_taken nếu trùng handle. |
 | DELETE | `/me` | Bearer | chính mình | — | — | Xoá tài khoản (xoá mềm 30 ngày, đề xuất). 204 |
-| PUT | `/me/look` | Bearer | chính mình; món wearable phải có trong user_items hoặc miễn phí | `UpdateLookRequest` | `Me` | Đổi diện mạo. Phát look.changed → gateway gửi avatar:look_changed. |
+| PUT | `/me/look` | Bearer | chính mình; món wearable phải có trong user_items hoặc miễn phí | `UpdateLookRequest` | `Me` | Đổi diện mạo. Phát look.changed → world gửi avatar:look_changed. |
 | POST | `/me/photo-uploads` | Bearer | chính mình | `PhotoUploadRequest` | `PhotoUploadResponse` | Xin URL tải ảnh đại diện lên R2. 201; Sau khi PUT xong, gọi PATCH /me với photoKey. |
 | GET | `/me/settings` | Bearer | chính mình | — | `UserSettings` | Cài đặt tài khoản (đã trộn mặc định) |
 | PATCH | `/me/settings` | Bearer | chính mình | `UpdateUserSettingsRequest` | `UserSettings` | Sửa một phần cài đặt tài khoản. Deep merge. revision lệch → 409 conflict kèm bản hiện tại trong details. |
@@ -164,7 +164,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; zone private: có quyền vào zone (theo 02-domain) | query | `ListSpaceChatResponse` | Lịch sử chat kênh space hoặc zone, mới trước |
 | GET | `/me/dm-threads` | Bearer | chính mình | query | `ListDmThreadsResponse` | Các cuộc trò chuyện riêng |
 | GET | `/me/dm-threads/:userId` | Bearer | một trong hai người | query | `ListDmMessagesResponse` | Tin riêng với một người, mới trước |
-| DELETE | `/chat-messages/:chatMessageId` | Bearer | người gửi hoặc owner/admin (theo 02-domain) | — | — | Xoá tin (người gửi hoặc owner/admin). 204; Gateway gửi chat:removed. |
+| DELETE | `/chat-messages/:chatMessageId` | Bearer | người gửi hoặc owner/admin (theo 02-domain) | — | — | Xoá tin (người gửi hoặc owner/admin). 204; World gửi chat:removed. |
 
 #### collab
 
@@ -195,7 +195,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 |---|---|---|---|---|---|---|
 | GET | `/me/focus-sessions` | Bearer | chính mình | query | `ListMyFocusSessionsResponse` | Lịch sử phiên tập trung |
 | GET | `/me/focus-stats` | Bearer | chính mình | query | `FocusStats` | Số phút tập trung theo ngày |
-| POST | `/me/focus-confirmations` | Bearer | chủ phiên | `FocusConfirmRequest` | — | Trả lời hỏi thăm từ thông báo đẩy. 204; api phát focus.confirmed; gateway (chủ focus_sessions) áp vào phiên. |
+| POST | `/me/focus-confirmations` | Bearer | chủ phiên | `FocusConfirmRequest` | — | Trả lời hỏi thăm từ thông báo đẩy. 204; api phát focus.confirmed; world (chủ focus_sessions) áp vào phiên. |
 | GET | `/me/streaks` | Bearer | chính mình | — | `ListMyStreaksResponse` | Chuỗi và chuỗi đôi |
 | GET | `/spaces/:spaceId/trees` | Bearer | member/guest (theo 02-domain) | query | `ListTreesResponse` | Vườn của space |
 | GET | `/spaces/:spaceId/guestbook-entries` | tuỳ chọn | space public | query | `ListGuestbookResponse` | Sổ lưu bút |
@@ -206,7 +206,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 
 | Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
 |---|---|---|---|---|---|---|
-| POST | `/spaces/:spaceId/media-tokens` | Bearer | member/guest; zone-*: đang ở trong zone theo gateway (theo 02-domain) | `MediaTokenRequest` | `MediaGrant` | Ký MediaToken (dự phòng; bình thường gateway gửi media:granted). 201; 30/phút/user |
+| POST | `/spaces/:spaceId/media-tokens` | Bearer | member/guest; zone-*: đang ở trong zone theo world (theo 02-domain) | `MediaTokenRequest` | `MediaGrant` | Ký MediaToken (dự phòng; bình thường world gửi media:granted). 201; 30/phút/user |
 | POST | `/webhooks/livekit` | chữ ký | chữ ký LiveKit | `LivekitWebhookBody` | — | Webhook LiveKit (participant, egress). 204 |
 
 #### ops
@@ -291,7 +291,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/zones` | Bearer | member/guest (theo 02-domain) | — | `ListZonesResponse` | Zone và cài đặt |
-| PATCH | `/spaces/:spaceId/zones/:zoneId` | Bearer | owner/admin (theo 02-domain) | `UpdateZoneRequest` | `Zone` | Đổi tên, privacy, mode của zone. Phát zone.configured → gateway gửi zone:configured. |
+| PATCH | `/spaces/:spaceId/zones/:zoneId` | Bearer | owner/admin (theo 02-domain) | `UpdateZoneRequest` | `Zone` | Đổi tên, privacy, mode của zone. Phát zone.configured → world gửi zone:configured. |
 | GET | `/zones/:zoneId/access` | Bearer | owner/admin (theo 02-domain) | — | `ZoneAccess` | Danh sách được vào zone private |
 | PUT | `/zones/:zoneId/access` | Bearer | owner/admin (theo 02-domain) | `ZoneAccess` | `ZoneAccess` | Thay danh sách được vào zone private |
 

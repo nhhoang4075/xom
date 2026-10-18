@@ -37,7 +37,7 @@
       <div class="eyebrow">Học stack · Redis + Streams</div>
       <h1>Redis: cái "bảng đen" siêu nhanh nằm trong RAM</h1>
       <p class="lead">Redis là một kho dữ liệu dạng key-value chạy chủ yếu trong RAM nên trả lời trong chưa tới một phần nghìn giây. Xóm dùng nó cho thứ cần nhanh và hay đổi: ai đang ở space nào, bảng tin đã dựng sẵn, bộ đếm chống spam, và hàng đợi sự kiện để tính thưởng Xu.</p>
-      <div class="chips"><span class="pill p-clay">Dùng ở: apps/api, apps/gateway, apps/worker</span><span class="pill p-sky">Chạy trên Railway</span><span class="pill">Mức: cơ bản</span></div>
+      <div class="chips"><span class="pill p-clay">Dùng ở: apps/api, apps/world, apps/worker</span><span class="pill p-sky">Chạy trên Railway</span><span class="pill">Mức: cơ bản</span></div>
     </div>
     <figure class="fig" style="margin:0">
       <svg viewBox="0 0 520 320" role="img" aria-label="Redis nằm giữa ứng dụng và Postgres: ứng dụng hỏi Redis trước, Redis giữ dữ liệu trong RAM với nhiều kiểu như string, hash, list, set, sorted set, stream">
@@ -72,7 +72,7 @@
   <div class="grid g3">
     <div class="card"><h3>Đọc nhanh</h3><p>Bảng tin dựng một lần, cất vào Redis 30 giây. Hàng trăm người mở bảng tin chỉ tốn một lần truy vấn Postgres.</p></div>
     <div class="card"><h3>Đếm và hết hạn</h3><p>Chống spam: "mỗi IP 60 lần/phút". Cứ <code>INCR</code> một bộ đếm rồi cho nó tự xoá bằng TTL.</p></div>
-    <div class="card"><h3>Truyền tin giữa service</h3><p>Gateway nhiều instance báo nhau, worker nhận sự kiện học tập để tính Xu. Redis có pub/sub và Streams cho việc này.</p></div>
+    <div class="card"><h3>Truyền tin giữa service</h3><p>World nhiều instance báo nhau, worker nhận sự kiện học tập để tính Xu. Redis có pub/sub và Streams cho việc này.</p></div>
   </div>
 
   <div class="analogy"><div class="big">🧾</div><div><b>Ví von đời thường</b>Postgres là sổ sách kế toán trong tủ hồ sơ: chính xác, lưu mãi, nhưng lấy ra hơi lâu. Redis là cái bảng đen ngay trước quầy: ghi tạm "bàn 3 đang có 4 người", ai cần liếc là thấy. Hết ngày thì lau đi cũng không sao, vì sổ chính vẫn còn trong tủ.</div></div>
@@ -110,7 +110,7 @@
       <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--ink2)"/></marker></defs>
       <g font-size="12" fill="var(--ink)">
         <rect x="20" y="30" width="110" height="40" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="75" y="55" text-anchor="middle">API #1</text>
-        <rect x="20" y="110" width="110" height="40" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="75" y="135" text-anchor="middle">Gateway</text>
+        <rect x="20" y="110" width="110" height="40" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="75" y="135" text-anchor="middle">World</text>
         <rect x="20" y="190" width="110" height="40" rx="10" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="75" y="215" text-anchor="middle">Worker</text>
       </g>
       <path d="M130 50 L230 120" stroke="var(--ink2)" stroke-width="1.6" marker-end="url(#ar2)"/>
@@ -213,7 +213,7 @@
       <tr><td><b>Chia việc cho nhiều worker</b></td><td>Không (mọi người nghe đều nhận)</td><td>Có, bằng consumer group</td><td>Có, tự động</td></tr>
       <tr><td><b>Retry, backoff, job trì hoãn</b></td><td>Không</td><td>Tự viết</td><td>Có sẵn (<code>attempts</code>, <code>backoff</code>, <code>delay</code>)</td></tr>
       <tr><td><b>Ngôn ngữ</b></td><td>Mọi ngôn ngữ</td><td>Mọi ngôn ngữ</td><td>Chủ yếu Node/TS</td></tr>
-      <tr><td><b>Dùng trong Xóm</b></td><td><code>wallet:update</code>, đồng bộ nhiều gateway</td><td><code>events:activity</code> (sự kiện chéo service)</td><td>Job nội bộ của worker: gửi mail, dọn dẹp</td></tr>
+      <tr><td><b>Dùng trong Xóm</b></td><td><code>wallet:update</code>, đồng bộ nhiều world</td><td><code>events:activity</code> (sự kiện chéo service)</td><td>Job nội bộ của worker: gửi mail, dọn dẹp</td></tr>
     </tbody>
   </table></div>
   <div class="note leaf"><b>Quy tắc chọn nhanh</b>Mất tin cũng không sao (trạng thái tức thời)? Pub/Sub. Sự kiện phải xử lý chắc chắn, có thể service Go/Python đọc? Streams. Việc nội bộ Node/TS cần retry và hẹn giờ? BullMQ. BullMQ chạy trên chính Redis nên không cần hạ tầng mới.</div>
@@ -286,7 +286,7 @@
       <tr><td><b>ioredis</b><br><code>bun add ioredis</code></td><td>Thư viện phổ biến, có hàm cho Streams (<code>xadd</code>, <code>xreadgroup</code>, <code>xautoclaim</code>). <b>BullMQ dùng ioredis</b> làm kết nối.</td><td>Worker (Streams, BullMQ)</td></tr>
     </tbody>
   </table></div>
-  <div class="note sky"><b>Quyết định cho Xóm</b>API và gateway dùng <code>Bun.redis</code> cho việc đơn giản. Worker dùng <code>ioredis</code> vì BullMQ cần nó và kiểu trả về của Streams được tài liệu hoá rõ. Cần kiểm tra lại: định dạng trả về của <code>send("XREADGROUP", …)</code> trên client built-in trước khi dùng nó cho Streams (tài liệu Bun không liệt kê hàm Streams riêng).</div>
+  <div class="note sky"><b>Quyết định cho Xóm</b>API và world dùng <code>Bun.redis</code> cho việc đơn giản. Worker dùng <code>ioredis</code> vì BullMQ cần nó và kiểu trả về của Streams được tài liệu hoá rõ. Cần kiểm tra lại: định dạng trả về của <code>send("XREADGROUP", …)</code> trên client built-in trước khi dùng nó cho Streams (tài liệu Bun không liệt kê hàm Streams riêng).</div>
 
   <h2 id="cm-co-ban">Hello Redis</h2>
   <div class="explain">
@@ -381,11 +381,11 @@ export async function takeCap(userId: string, reason: string, want: number, dail
   <p class="cap">Hàm <code>incrby</code>/<code>decrby</code> của client Bun: chưa kiểm chứng tên hàm trong tài liệu (trang chỉ liệt kê <code>incr</code>, <code>decr</code>). Nếu thiếu, dùng <code>redis.send("INCRBY", [k, String(want)])</code>.</p>
 
   <h2 id="cm-pubsub">Pub/Sub: đẩy wallet:update</h2>
-  <div class="code"><div class="fname">apps/worker/src/publish-wallet.ts và apps/gateway/src/wallet-sub.ts</div><pre><code class="language-typescript">// --- Bên phát (worker/api): sau khi ledger đã ghi xong ---
+  <div class="code"><div class="fname">apps/worker/src/publish-wallet.ts và apps/world/src/wallet-sub.ts</div><pre><code class="language-typescript">// --- Bên phát (worker/api): sau khi ledger đã ghi xong ---
 import { redis } from "bun";
 await redis.publish("wallet:update", JSON.stringify({ userId: "u42", balance: 1280 }));
 
-// --- Bên nghe (mỗi instance gateway) ---
+// --- Bên nghe (mỗi instance world) ---
 import { RedisClient } from "bun";
 const sub = new RedisClient(process.env.REDIS_URL!);   // kết nối RIÊNG cho subscribe
 await sub.connect();
@@ -396,7 +396,7 @@ await sub.subscribe("wallet:update", (message, channel) =&gt; {
 });</code></pre></div>
   <div class="explain"><div></div><ol>
     <li>Một connection đã <code>subscribe</code> chỉ nhận thêm lệnh liên quan subscribe (theo tài liệu Bun), nên dùng connection riêng, đừng dùng chung với <code>redis</code> mặc định.</li>
-    <li>Mọi instance gateway đều nghe; chỉ instance đang giữ socket của người đó mới gửi tiếp. Đó là cách nhiều gateway "biết nhau".</li>
+    <li>Mọi instance world đều nghe; chỉ instance đang giữ socket của người đó mới gửi tiếp. Đó là cách nhiều world "biết nhau".</li>
     <li>Pub/Sub của Bun còn experimental: nếu gặp sự cố, dùng <code>ioredis</code> (<code>sub.subscribe(ch)</code> và <code>sub.on("message", (ch, msg) =&gt; …)</code>).</li>
   </ol></div>
 
@@ -485,10 +485,10 @@ new Worker("mail", async (job) =&gt; {
 <section class="tab" id="trong-xom" data-title="Trong Xóm">
   <h2 id="tx-vai-tro">Redis nằm ở đâu trong kiến trúc</h2>
   <figure class="fig">
-    <svg viewBox="0 0 800 340" role="img" aria-label="Sơ đồ: api, gateway, worker cùng nối vào Redis trên Railway. Redis giữ presence, feed, ratelimit, cap, stream events:activity và kênh wallet:update. Postgres giữ sổ cái">
+    <svg viewBox="0 0 800 340" role="img" aria-label="Sơ đồ: api, world, worker cùng nối vào Redis trên Railway. Redis giữ presence, feed, ratelimit, cap, stream events:activity và kênh wallet:update. Postgres giữ sổ cái">
       <defs><marker id="ar5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--ink2)"/></marker></defs>
       <rect x="20" y="30" width="150" height="56" rx="12" fill="var(--clay-soft)" stroke="var(--clay)"/><text x="95" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">apps/api</text><text x="95" y="73" text-anchor="middle" font-size="11" fill="var(--ink2)">cache, rate limit</text>
-      <rect x="20" y="140" width="150" height="56" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="95" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">apps/gateway ×N</text><text x="95" y="183" text-anchor="middle" font-size="11" fill="var(--ink2)">presence, subscribe</text>
+      <rect x="20" y="140" width="150" height="56" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="95" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">apps/world ×N</text><text x="95" y="183" text-anchor="middle" font-size="11" fill="var(--ink2)">presence, subscribe</text>
       <rect x="20" y="250" width="150" height="56" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="95" y="275" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">apps/worker</text><text x="95" y="293" text-anchor="middle" font-size="11" fill="var(--ink2)">XREADGROUP, BullMQ</text>
       <rect x="290" y="20" width="270" height="300" rx="16" fill="var(--bg2)" stroke="var(--line2)" stroke-width="2"/>
       <text x="425" y="46" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">Redis · Railway Singapore</text>
@@ -515,13 +515,13 @@ new Worker("mail", async (job) =&gt; {
   <div class="tblw"><table class="tbl">
     <thead><tr><th>Key / kênh</th><th>Kiểu</th><th>Ai ghi</th><th>Ai đọc</th><th>Hết hạn?</th></tr></thead>
     <tbody>
-      <tr><td><code>presence:space:{id}</code></td><td>hash</td><td>gateway (<code>HSET</code> khi vào, <code>HDEL</code> khi rời)</td><td>api (đếm người), gateway khác</td><td>Nên có cơ chế dọn khi gateway sập</td></tr>
+      <tr><td><code>presence:space:{id}</code></td><td>hash</td><td>world (<code>HSET</code> khi vào, <code>HDEL</code> khi rời)</td><td>api (đếm người), world khác</td><td>Nên có cơ chế dọn khi world sập</td></tr>
       <tr><td><code>feed:{userId}</code></td><td>list</td><td>worker (<code>LPUSH</code> + <code>LTRIM 0 499</code>)</td><td>api khi dựng bảng tin</td><td>Không, bị cắt ở 500</td></tr>
       <tr><td><code>cache:feed:{userId}:p{n}</code></td><td>string</td><td>api (cache-aside)</td><td>api</td><td>30 giây</td></tr>
       <tr><td><code>ratelimit:*</code></td><td>string</td><td>api</td><td>api</td><td>Theo cửa sổ (ví dụ 60 s)</td></tr>
       <tr><td><code>cap:{userId}:{yyyymmdd}:{reason}</code></td><td>string</td><td>worker</td><td>worker</td><td>Khoảng 2 ngày</td></tr>
-      <tr><td><code>events:activity</code></td><td>stream</td><td>api, gateway</td><td>worker (group <code>reward</code>)</td><td>Cắt bằng <code>MAXLEN</code></td></tr>
-      <tr><td><code>wallet:update</code></td><td>pub/sub</td><td>worker</td><td>mọi gateway</td><td>Không lưu</td></tr>
+      <tr><td><code>events:activity</code></td><td>stream</td><td>api, world</td><td>worker (group <code>reward</code>)</td><td>Cắt bằng <code>MAXLEN</code></td></tr>
+      <tr><td><code>wallet:update</code></td><td>pub/sub</td><td>worker</td><td>mọi world</td><td>Không lưu</td></tr>
     </tbody>
   </table></div>
 
@@ -546,9 +546,9 @@ new Worker("mail", async (job) =&gt; {
     </ul>
   </div>
 
-  <div class="quiz"><div class="q">Bạn gửi <code>wallet:update</code> bằng PUBLISH trong lúc gateway #2 đang khởi động lại. Chuyện gì xảy ra với gateway #2?</div>
+  <div class="quiz"><div class="q">Bạn gửi <code>wallet:update</code> bằng PUBLISH trong lúc world #2 đang khởi động lại. Chuyện gì xảy ra với world #2?</div>
     <button>Nhận bù khi khởi động xong</button><button data-ok>Không nhận được tin đó</button><button>Redis báo lỗi cho bên PUBLISH</button>
-    <div class="why">Pub/Sub không lưu tin. Gateway #2 chỉ nhận những tin phát khi nó đang subscribe. Bên PUBLISH nhận về số người đang nghe, không lỗi. Cần tin bền thì dùng Streams.</div></div>
+    <div class="why">Pub/Sub không lưu tin. World #2 chỉ nhận những tin phát khi nó đang subscribe. Bên PUBLISH nhận về số người đang nghe, không lỗi. Cần tin bền thì dùng Streams.</div></div>
   <div class="quiz"><div class="q">Worker A đọc một tin bằng XREADGROUP rồi bị kill trước khi XACK. Tin đó ở đâu?</div>
     <button>Bị xoá khỏi stream</button><button data-ok>Nằm trong PEL (pending) của group, thuộc về A</button><button>Quay lại hàng "chưa giao" ngay lập tức</button>
     <div class="why">Redis nhớ tin đã giao cho A. Nó chỉ được giao lại khi một worker khác gọi XAUTOCLAIM (hoặc XCLAIM) sau khi tin đã im quá min-idle-time.</div></div>
@@ -573,7 +573,7 @@ new Worker("mail", async (job) =&gt; {
 
   <h2 id="ht-bai-tap">Bài tập nhỏ</h2>
   <div class="grid g3">
-    <div class="card"><h3>1. Presence có TTL</h3><p>Dùng hash <code>presence:space:7</code> và một key riêng <code>alive:{userId}</code> TTL 30 s để biết ai đã thoát đột ngột.</p><p class="cap">Gợi ý: gateway gia hạn bằng <code>EXPIRE</code> mỗi 10 giây; job dọn so sánh hash với các key còn sống.</p></div>
+    <div class="card"><h3>1. Presence có TTL</h3><p>Dùng hash <code>presence:space:7</code> và một key riêng <code>alive:{userId}</code> TTL 30 s để biết ai đã thoát đột ngột.</p><p class="cap">Gợi ý: world gia hạn bằng <code>EXPIRE</code> mỗi 10 giây; job dọn so sánh hash với các key còn sống.</p></div>
     <div class="card"><h3>2. Trần Xu bằng Lua</h3><p>Viết script Lua cộng <code>cap:…</code> nhưng không vượt trần, trả về số được cộng. Một lệnh <code>EVAL</code>.</p><p class="cap">Gợi ý: <code>GET</code>, tính phần còn lại, <code>INCRBY</code>, đặt <code>EXPIRE</code> nếu key mới.</p></div>
     <div class="card"><h3>3. Dead letter</h3><p>Tin xử lý lỗi quá 3 lần thì chép sang stream <code>events:dead</code> rồi ACK.</p><p class="cap">Gợi ý: <code>XPENDING … - + 10</code> cho biết số lần giao của từng tin.</p></div>
   </div>

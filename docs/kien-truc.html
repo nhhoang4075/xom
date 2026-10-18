@@ -144,7 +144,7 @@
 │  └─ src/ai.ts · notify.ts · object-store.ts
 │         source.ts · ranking.ts · hash.ts…
 ├─ <span class="d">packages/adapters/</span> <span class="c"># mọi SDK nằm ở đây</span>
-│  ├─ src/telegram.ts · ai-gateway.ts
+│  ├─ src/telegram.ts · ai-world.ts
 │  ├─ src/object-store-r2.ts · object-store-fs.ts
 │  ├─ src/notify-fake.ts · ai-fake.ts
 │  └─ test/object-store-contract.ts
@@ -154,7 +154,7 @@
       <ul class="clean">
         <li><code>@radard/core</code> <b>không có dependency nào</b> trong <code>package.json</code>. Ai đọc cũng biết lõi không thể gọi SDK.</li>
         <li><code>@radard/adapters</code> xuất từng file riêng (<code>"./*": "./src/*.ts"</code>), nên app chỉ import adapter cần dùng: <code>@radard/adapters/telegram</code>.</li>
-        <li><code>runtime.ts</code> là nơi duy nhất ráp mọi thứ: đọc <code>OBJECT_STORE=fs|r2</code>, <code>EMBEDDER=gateway|fake|none</code> rồi trả về đúng adapter. Thiếu biến R2 thì dừng ngay, không âm thầm ghi ra đĩa.</li>
+        <li><code>runtime.ts</code> là nơi duy nhất ráp mọi thứ: đọc <code>OBJECT_STORE=fs|r2</code>, <code>EMBEDDER=world|fake|none</code> rồi trả về đúng adapter. Thiếu biến R2 thì dừng ngay, không âm thầm ghi ra đĩa.</li>
       </ul>
     </div>
   </div>
@@ -177,7 +177,7 @@
     <tr><td>Lõi chạy ở đâu</td><td>Chỉ server</td><td><b>Cả trình duyệt lẫn server</b> (luật di chuyển, proximity) → lõi phải tránh cả API của Bun</td></tr>
     <tr><td>Cổng chính</td><td>Source, LLM, Embedding, Decision, Notifier, ChatChannel, ObjectStore, JobQueue</td><td>Media, MediaClient, Recorder, ObjectStore, HumanCheck, Identity, Mailer, Notifier, EventBus, JobQueue, LLM, Clock</td></tr>
     <tr><td>Lấy lại được nguyên văn</td><td colspan="2"><code>ObjectStore</code> + contract test + adapter fs/R2 gần như chép sang được. Chỉ cần thêm hàm ký URL upload</td></tr>
-    <tr><td>Vai trò</td><td>Một image, <code>SERVICE_ROLE</code> = scheduler | worker | bot</td><td>Đề xuất tách app theo người phụ trách (api, gateway, collab, worker), dùng chung một Dockerfile</td></tr>
+    <tr><td>Vai trò</td><td>Một image, <code>SERVICE_ROLE</code> = scheduler | worker | bot</td><td>Đề xuất tách app theo người phụ trách (api, world, collab, worker), dùng chung một Dockerfile</td></tr>
     <tr><td>Hàng đợi</td><td>pg-boss (trên Postgres)</td><td>BullMQ (Redis đã có sẵn vì presence, pub/sub). pg-boss là adapter thay thế hợp lý</td></tr>
   </table></div>
 </section>
@@ -192,10 +192,10 @@
   <figure class="fig" id="layers-fig">
     <svg viewBox="0 0 860 420" role="img" aria-label="Bốn lớp đồng tâm: core, services, apps, adapters; mũi tên phụ thuộc chỉ vào trong">
       <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--ink3)"/></marker></defs>
-      <g class="layer" data-l="apps"><rect x="20" y="20" width="560" height="380" rx="26" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="44" y="52" font-weight="800" font-size="15" fill="var(--sky)">apps/*</text><text x="44" y="72" font-size="12" fill="var(--ink2)">api · gateway · collab · worker · web</text><text x="44" y="90" font-size="12" fill="var(--ink2)">transport (HTTP, WebSocket) + runtime.ts</text></g>
+      <g class="layer" data-l="apps"><rect x="20" y="20" width="560" height="380" rx="26" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="44" y="52" font-weight="800" font-size="15" fill="var(--sky)">apps/*</text><text x="44" y="72" font-size="12" fill="var(--ink2)">api · world · collab · worker · web</text><text x="44" y="90" font-size="12" fill="var(--ink2)">transport (HTTP, WebSocket) + runtime.ts</text></g>
       <g class="layer" data-l="services"><rect x="90" y="110" width="420" height="270" rx="22" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/><text x="112" y="140" font-weight="800" font-size="15" fill="var(--plum)">packages/services</text><text x="112" y="160" font-size="12" fill="var(--ink2)">use case: enterZone, purchaseItem,</text><text x="112" y="176" font-size="12" fill="var(--ink2)">endFocus… dùng db + ports</text></g>
       <g class="layer" data-l="core"><rect x="170" y="200" width="260" height="160" rx="18" fill="var(--card)" stroke="var(--ink2)" stroke-width="2"/><text x="300" y="232" text-anchor="middle" font-weight="800" font-size="16" fill="var(--ink)">packages/core</text><text x="300" y="256" text-anchor="middle" font-size="12" fill="var(--ink2)">luật thuần + ports</text><text x="300" y="276" text-anchor="middle" font-size="12" fill="var(--ink3)">0 dependency</text><text x="300" y="296" text-anchor="middle" font-size="12" fill="var(--ink3)">chạy ở trình duyệt, Bun, Workers</text><rect x="196" y="312" width="208" height="32" rx="8" fill="var(--sun-soft)" stroke="var(--sun)"/><text x="300" y="333" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">ports/ (interface)</text></g>
-      <g class="layer" data-l="adapters"><rect x="620" y="60" width="220" height="300" rx="20" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="730" y="92" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">packages/adapters</text><g font-size="12" fill="var(--ink2)" text-anchor="middle"><text x="730" y="124">media-livekit · media-fake</text><text x="730" y="148">store-r2 · store-fs · store-memory</text><text x="730" y="172">human-turnstile · human-off</text><text x="730" y="196">bus-redis · bus-memory</text><text x="730" y="220">queue-bullmq · queue-memory</text><text x="730" y="244">mail-http · mail-console</text><text x="730" y="268">push-webpush · llm-gateway…</text></g><text x="730" y="330" text-anchor="middle" font-size="12" font-weight="700" fill="var(--clay)">chỗ DUY NHẤT import SDK</text></g>
+      <g class="layer" data-l="adapters"><rect x="620" y="60" width="220" height="300" rx="20" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="730" y="92" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">packages/adapters</text><g font-size="12" fill="var(--ink2)" text-anchor="middle"><text x="730" y="124">media-livekit · media-fake</text><text x="730" y="148">store-r2 · store-fs · store-memory</text><text x="730" y="172">human-turnstile · human-off</text><text x="730" y="196">bus-redis · bus-memory</text><text x="730" y="220">queue-bullmq · queue-memory</text><text x="730" y="244">mail-http · mail-console</text><text x="730" y="268">push-webpush · llm-world…</text></g><text x="730" y="330" text-anchor="middle" font-size="12" font-weight="700" fill="var(--clay)">chỗ DUY NHẤT import SDK</text></g>
       <g class="layer" data-l="db"><rect x="620" y="374" width="220" height="36" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="730" y="397" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">packages/db · protocol (nền tảng)</text></g>
       <path d="M620 300 C 540 300, 470 330, 404 328" fill="none" stroke="var(--ink3)" stroke-width="2" marker-end="url(#ah)"/>
       <text x="520" y="292" font-size="11.5" fill="var(--ink3)">implements</text>
@@ -274,13 +274,13 @@
         <text x="470" y="68" fill="var(--ink3)">hợp đồng trung lập → đổi NGÔN NGỮ</text>
         <rect x="575" y="140" width="140" height="44" rx="10" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="645" y="160" text-anchor="middle" font-weight="700" fill="var(--ink)">contracts/</text><text x="645" y="176" text-anchor="middle" font-size="11" fill="var(--ink3)">OpenAPI · AsyncAPI · SQL</text>
         <rect x="475" y="90" width="90" height="34" rx="8" fill="var(--card)" stroke="var(--sky)"/><text x="520" y="112" text-anchor="middle" font-size="11.5" fill="var(--ink)">api · TS</text>
-        <rect x="725" y="90" width="100" height="34" rx="8" fill="var(--card)" stroke="var(--leaf)" stroke-dasharray="4 3"/><text x="775" y="112" text-anchor="middle" font-size="11.5" fill="var(--ink)">gateway · Go</text>
+        <rect x="725" y="90" width="100" height="34" rx="8" fill="var(--card)" stroke="var(--leaf)" stroke-dasharray="4 3"/><text x="775" y="112" text-anchor="middle" font-size="11.5" fill="var(--ink)">world · Go</text>
         <rect x="475" y="210" width="90" height="34" rx="8" fill="var(--card)" stroke="var(--sky)"/><text x="520" y="232" text-anchor="middle" font-size="11.5" fill="var(--ink)">worker · TS</text>
         <rect x="725" y="210" width="100" height="34" rx="8" fill="var(--card)" stroke="var(--plum)" stroke-dasharray="4 3"/><text x="775" y="232" text-anchor="middle" font-size="11.5" fill="var(--ink)">insights · Py</text>
         <path d="M565 112 L590 140M725 112 L700 140M565 226 L590 184M725 226 L700 184" stroke="var(--ink3)" stroke-dasharray="3 3"/>
       </g>
     </svg>
-    <figcaption>Mỗi service bên phải tự có lục giác của nó (mức 1). Một gateway viết lại bằng Go sẽ có lõi và adapter bằng Go, nhưng vẫn nói chuyện với phần còn lại qua <code>contracts/</code>.</figcaption>
+    <figcaption>Mỗi service bên phải tự có lục giác của nó (mức 1). Một world viết lại bằng Go sẽ có lõi và adapter bằng Go, nhưng vẫn nói chuyện với phần còn lại qua <code>contracts/</code>.</figcaption>
   </figure>
 </section>
 
@@ -299,7 +299,7 @@
 │  ├─ src/runtime.ts                <span class="c">#   chọn adapter theo env (AppModule gọi)</span>
 │  ├─ src/app.module.ts             <span class="c">#   lắp port → adapter bằng DI của Nest</span>
 │  └─ src/env.ts
-├─ <span class="d" data-p="gateway">apps/gateway/</span>               <span class="c"># Bun.serve WebSocket ↔ core/sim (SpaceSim)</span>
+├─ <span class="d" data-p="world">apps/world/</span>               <span class="c"># Bun.serve WebSocket ↔ core/sim (SpaceSim)</span>
 │  ├─ src/transport.ts              <span class="c">#   socket, MessagePack, pub/sub theo ô</span>
 │  └─ src/runtime.ts
 ├─ <span class="d" data-p="collab">apps/collab/</span>                <span class="c"># Hocuspocus ↔ db (yjs_state)</span>
@@ -319,13 +319,13 @@
 │  ├─ src/media-livekit.ts · media-livekit-client.ts · media-fake.ts
 │  ├─ src/recorder-egress.ts · store-r2.ts · store-fs.ts · store-memory.ts
 │  ├─ src/human-turnstile.ts · mail-http.ts · mail-console.ts · push-webpush.ts
-│  ├─ src/bus-redis.ts · bus-memory.ts · queue-bullmq.ts · llm-gateway.ts
+│  ├─ src/bus-redis.ts · bus-memory.ts · queue-bullmq.ts · llm-world.ts
 │  └─ test/*-contract.ts            <span class="c">#   một bộ test cho mọi adapter cùng cổng</span>
-├─ <span class="d" data-p="game">packages/game/</span>              <span class="c"># Phaser: chỉ VẼ state từ core, không chứa luật</span>
+├─ <span class="d" data-p="world-view">packages/world-view/</span>              <span class="c"># Phaser: chỉ VẼ state từ core, không chứa luật</span>
 ├─ <span class="d" data-p="ui">packages/ui/</span>                <span class="c"># component React dùng chung</span>
 ├─ <span class="d" data-p="contracts">contracts/</span>                  <span class="c"># sinh tự động: openapi.yaml · asyncapi.yaml · schemas/</span>
 ├─ <span class="d" data-p="tools">tools/</span>                      <span class="c"># contract-test (mọi ngôn ngữ) · k6 · seed</span>
-├─ Dockerfile                    <span class="c"># một image, ARG APP=api|gateway|collab|worker</span>
+├─ Dockerfile                    <span class="c"># một image, ARG APP=api|world|collab|worker</span>
 ├─ biome.json                    <span class="c"># lint + format, có luật chặn import sai lớp</span>
 └─ package.json                  <span class="c"># Bun workspaces: apps/*, packages/*</span></div>
 
@@ -336,9 +336,9 @@
     <tr><td><code>core/proximity, zones</code></td><td>Ai nghe ai, quyền vào zone</td><td>TV4 + TV2</td></tr>
     <tr><td><code>core/economy, focus</code></td><td>Xu, giới hạn, phiên tập trung</td><td>TV3 + TV1</td></tr>
     <tr><td><code>services</code>, <code>db</code>, <code>apps/api</code></td><td>Use case, schema, REST</td><td>TV1</td></tr>
-    <tr><td><code>apps/gateway</code>, <code>apps/collab</code>, <code>apps/worker</code></td><td>Realtime, Yjs, sự kiện</td><td>TV3</td></tr>
+    <tr><td><code>apps/world</code>, <code>apps/collab</code>, <code>apps/worker</code></td><td>Realtime, Yjs, sự kiện</td><td>TV3</td></tr>
     <tr><td><code>adapters/media-*</code>, <code>recorder-*</code></td><td>LiveKit server + client, Egress</td><td>TV4</td></tr>
-    <tr><td><code>apps/web</code>, <code>game</code>, <code>ui</code></td><td>Trang, bản đồ, component</td><td>TV2 (+ TV1 cho trang social)</td></tr>
+    <tr><td><code>apps/web</code>, <code>world-view</code>, <code>ui</code></td><td>Trang, bản đồ, component</td><td>TV2 (+ TV1 cho trang social)</td></tr>
     <tr><td><code>adapters</code> còn lại, <code>tools</code>, CI</td><td>R2, Turnstile, mail, push, contract test, k6</td><td>TV5</td></tr>
   </table></div>
 
@@ -583,7 +583,7 @@ export async function enterZone(
   });
   return { ok: true, ticket };
 }</code></pre></div>
-  <p class="sub">Gateway gọi <code>enterZone</code> khi nhận <code>zone:enter</code>, rồi gửi <code>zone:granted</code> kèm vé. Test use case này chỉ cần <code>fakeMedia()</code> và một database test; không đụng tới LiveKit.</p>
+  <p class="sub">World gọi <code>enterZone</code> khi nhận <code>zone:enter</code>, rồi gửi <code>zone:granted</code> kèm vé. Test use case này chỉ cần <code>fakeMedia()</code> và một database test; không đụng tới LiveKit.</p>
 
   <h2 id="cm-runtime">6 · runtime.ts: nơi duy nhất biết dùng adapter nào</h2>
   <div class="grid g2">
@@ -664,7 +664,7 @@ export class ZonesController {
   }
 }</code></pre></div>
   </div>
-  <div class="note"><b>Vì sao không viết use case thành <code>@Injectable()</code> class?</b>Vì gateway (Bun.serve thuần, không có Nest) và worker cũng gọi <code>enterZone</code>. Giữ use case là hàm nhận <code>deps</code> thì mọi app dùng chung được, test không cần dựng module Nest. Khi test controller: <code>Test.createTestingModule(...).overrideProvider(MEDIA).useValue(fakeMedia())</code>. Mẫu token + <code>useFactory</code> + <code>@Inject</code> này đã chạy thử trên Bun 1.3.11 với <code>@nestjs/core</code> 12.1.3 (cần bật <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>).</div>
+  <div class="note"><b>Vì sao không viết use case thành <code>@Injectable()</code> class?</b>Vì world (Bun.serve thuần, không có Nest) và worker cũng gọi <code>enterZone</code>. Giữ use case là hàm nhận <code>deps</code> thì mọi app dùng chung được, test không cần dựng module Nest. Khi test controller: <code>Test.createTestingModule(...).overrideProvider(MEDIA).useValue(fakeMedia())</code>. Mẫu token + <code>useFactory</code> + <code>@Inject</code> này đã chạy thử trên Bun 1.3.11 với <code>@nestjs/core</code> 12.1.3 (cần bật <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>).</div>
 
   <h2 id="cm-lint">7 · Luật lint chặn import sai lớp</h2>
   <div class="explain">
@@ -764,7 +764,7 @@ export class ZonesController {
       <tr><th>Khi nào</th><th>Việc</th></tr>
       <tr><td><b>S0 · tuần 1</b></td><td>Dựng khung repo như tab Cấu trúc thư mục. Biome với luật chặn import, CI chạy <code>bun run check</code> (typecheck + lint + test). Cổng <code>Clock</code>, <code>ObjectStore</code> (chép từ radard), <code>MediaProvider</code> kèm bản giả</td></tr>
       <tr><td><b>S0 · tuần 2</b></td><td><code>core/world</code> + <code>core/sim</code> chạy được trong test (2 người đi lại, va chạm). <code>protocol</code> với các event đầu tiên</td></tr>
-      <tr><td><b>S1–S2</b></td><td>Gateway nối <code>SpaceSim</code> với WebSocket. <code>core/proximity</code> + <code>MediaClient</code> (LiveKit và bản giả). <code>HumanCheck</code>, <code>IdentityProvider</code></td></tr>
+      <tr><td><b>S1–S2</b></td><td>World nối <code>SpaceSim</code> với WebSocket. <code>core/proximity</code> + <code>MediaClient</code> (LiveKit và bản giả). <code>HumanCheck</code>, <code>IdentityProvider</code></td></tr>
       <tr><td><b>S3</b></td><td><code>EventBus</code> (Redis Streams + bộ nhớ), <code>core/economy</code>, <code>services/purchaseItem</code></td></tr>
       <tr><td><b>S4–S6</b></td><td><code>Notifier</code>, <code>Mailer</code>, <code>JobQueue</code> khi tới tính năng cần. <code>Recorder</code> chỉ khi làm máy quay (P2)</td></tr>
     </table></div>
@@ -904,21 +904,21 @@ export class ZonesController {
   // ---------- demo: đổi nhà cung cấp ----------
   const FILES = [
     ['apps/web/src/runtime.client.ts', 'web'], ['apps/api/src/runtime.ts', 'api'], ['apps/api/src/modules/', 'api'],
-    ['apps/gateway/src/transport.ts', 'gateway'], ['apps/gateway/src/runtime.ts', 'gateway'], ['apps/worker/src/consumers/', 'worker'],
+    ['apps/world/src/transport.ts', 'world'], ['apps/world/src/runtime.ts', 'world'], ['apps/worker/src/consumers/', 'worker'],
     ['packages/core/src/ports/', 'core'], ['packages/core/src/proximity.ts', 'core'], ['packages/core/src/sim/', 'core'], ['packages/core/src/economy/', 'core'],
     ['packages/services/src/', 'services'], ['packages/db/', 'db'],
     ['packages/adapters/src/media-livekit.ts', 'adapters'], ['packages/adapters/src/media-livekit-client.ts', 'adapters'], ['packages/adapters/src/media-cf-realtime.ts', 'adapters', 'new'],
     ['packages/adapters/src/store-r2.ts', 'adapters'], ['packages/adapters/src/store-s3.ts', 'adapters', 'new'],
     ['packages/adapters/src/bus-redis.ts', 'adapters'], ['packages/adapters/src/bus-nats.ts', 'adapters', 'new'],
     ['packages/adapters/src/human-turnstile.ts', 'adapters'], ['packages/adapters/src/human-hcaptcha.ts', 'adapters', 'new'],
-    ['packages/adapters/test/*-contract.ts', 'adapters'], ['apps/gateway-go/ (mới)', 'gateway', 'new'], ['contracts/asyncapi.yaml', 'contracts']
+    ['packages/adapters/test/*-contract.ts', 'adapters'], ['apps/world-go/ (mới)', 'world', 'new'], ['contracts/asyncapi.yaml', 'contracts']
   ];
   const SWAPS = [
     { t: 'LiveKit → Cloudflare Realtime', hit: ['media-cf-realtime.ts', 'apps/api/src/runtime.ts', 'apps/web/src/runtime.client.ts'], note: 'Viết adapter mới (server + client) cho MediaProvider/MediaClient, chạy contract test, đổi MEDIA=cf-realtime. Lõi proximity, services và DB không đổi vì tên phòng là id của Xóm.' },
     { t: 'R2 → Amazon S3', hit: ['store-s3.ts', 'apps/api/src/runtime.ts'], note: 'Thực ra adapter R2 đã dùng S3 API nên có thể chỉ cần đổi endpoint. Nếu viết adapter riêng thì chỉ một file và một dòng trong runtime.' },
-    { t: 'Redis Streams → NATS', hit: ['bus-nats.ts', 'apps/api/src/runtime.ts', 'apps/gateway/src/runtime.ts', 'apps/worker/src/consumers/'], note: 'EventBus đổi ở mọi app có phát hoặc nhận sự kiện (runtime của từng app). Consumer chỉ đổi phần đăng ký, logic thưởng Xu trong core/economy giữ nguyên.' },
+    { t: 'Redis Streams → NATS', hit: ['bus-nats.ts', 'apps/api/src/runtime.ts', 'apps/world/src/runtime.ts', 'apps/worker/src/consumers/'], note: 'EventBus đổi ở mọi app có phát hoặc nhận sự kiện (runtime của từng app). Consumer chỉ đổi phần đăng ký, logic thưởng Xu trong core/economy giữ nguyên.' },
     { t: 'Turnstile → hCaptcha', hit: ['human-hcaptcha.ts', 'apps/api/src/runtime.ts', 'apps/web/src/runtime.client.ts'], note: 'Thêm adapter kiểm tra token ở server và đổi widget ở client. Route đăng ký chỉ gọi HumanCheck.verify nên không đổi.' },
-    { t: 'Gateway TS → Go', hit: ['apps/gateway-go/', 'contracts/asyncapi.yaml'], note: 'Mức 2: viết service mới theo contracts/asyncapi.yaml, chạy tools/contract-test. Lõi TS không dùng lại được bên Go: luật di chuyển phải viết lại, nên đây là thay đổi lớn nhất. Client và các app khác không đổi.' }
+    { t: 'World TS → Go', hit: ['apps/world-go/', 'contracts/asyncapi.yaml'], note: 'Mức 2: viết service mới theo contracts/asyncapi.yaml, chạy tools/contract-test. Lõi TS không dùng lại được bên Go: luật di chuyển phải viết lại, nên đây là thay đổi lớn nhất. Client và các app khác không đổi.' }
   ];
   function showSwap(i) {
     const s = SWAPS[i];
@@ -946,7 +946,7 @@ export class ZonesController {
     { from: 'packages/services/src/enter-zone.ts', imp: 'import { livekitMedia } from "@xom/adapters/media-livekit";', ok: false, why: 'Services nhận MediaProvider qua tham số. Chọn LiveKit hay bản giả là việc của runtime.ts trong app.' },
     { from: 'apps/api/src/runtime.ts', imp: 'import { livekitMedia } from "@xom/adapters/media-livekit";', ok: true, why: 'runtime.ts là nơi ráp: được import mọi adapter.' },
     { from: 'packages/core/src/sim/sim.ts', imp: 'import type { MapModel } from "../world/map.ts";', ok: true, why: 'Import trong cùng lõi thì thoải mái.' },
-    { from: 'packages/game/src/scenes/world.ts', imp: 'import { stepPlayer } from "@xom/core/world";', ok: true, why: 'Phaser gọi luật của lõi để đoán trước bước đi; lõi không biết Phaser.' }
+    { from: 'packages/world-view/src/scenes/world.ts', imp: 'import { stepPlayer } from "@xom/core/world";', ok: true, why: 'Phaser gọi luật của lõi để đoán trước bước đi; lõi không biết Phaser.' }
   ];
   let right = 0, done = 0;
   $('#imports').innerHTML = IMPS.map((x, i) => `<div class="imp" data-i="${i}"><div><div class="from">${x.from}</div><code>${x.imp.replace(/</g, '&lt;')}</code></div><div class="ans"><button class="btn" data-a="1">Được</button><button class="btn" data-a="0">Bị chặn</button></div><div class="why"></div></div>`).join('');

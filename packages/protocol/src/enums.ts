@@ -138,7 +138,7 @@ export const CLOSE_REASONS = [
   "rate_limited",
 ] as const;
 
-/** Vì sao gateway chặn avatar ở ranh giới zone (`zone:blocked.reason`). `reserved`: zone đang giữ chỗ cho một sự kiện riêng. */
+/** Vì sao world chặn avatar ở ranh giới zone (`zone:blocked.reason`). `reserved`: zone đang giữ chỗ cho một sự kiện riêng. */
 export const ZONE_BLOCK_REASONS = ["locked", "private", "reserved"] as const;
 /** Avatar vào zone bằng cách nào (`zone:entered.via`). */
 export const ZONE_ENTRY_KINDS = ["walk", "knock", "admin", "meetup_guest"] as const;

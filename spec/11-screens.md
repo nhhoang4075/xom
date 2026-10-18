@@ -276,7 +276,7 @@ Quy tắc: không bắt buộc onboarding đầy đủ trước khi vào; nhắc
 
 ### L2 · Vào phòng đang khoá → xin vào · F-WLD-07, F-WLD-08
 
-1. An đi tới cửa Phòng họp A (biển ổ khoá trên cửa). Gateway chặn ở ranh giới.
+1. An đi tới cửa Phòng họp A (biển ổ khoá trên cửa). World chặn ở ranh giới.
 2. HUD hiện thẻ "Phòng họp A đang khoá · 5 người" + "Xin vào".
 3. Bấm "Xin vào" → thẻ chuyển "Đang chờ người trong phòng trả lời…" + vạch 60 giây + "Huỷ".
 4. Người trong phòng thấy thẻ xin vào (âm báo nhẹ). Hà bấm "Chấp nhận" → thẻ biến mất ở mọi người.

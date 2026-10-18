@@ -1,5 +1,5 @@
 /**
- * Mọi message realtime (WebSocket, MessagePack) giữa client và apps/gateway.
+ * Mọi message realtime (WebSocket, MessagePack) giữa client và apps/world.
  * Phân biệt bằng trường `type` theo quy tắc `entity:verb` (glossary §1).
  * Spec: spec/04-realtime.md.
  */
@@ -56,7 +56,7 @@ export const ClientMessage = named(
     S.ItemSetState,
     S.ThanksSend,
   ]),
-  "Mọi message client gửi lên gateway.",
+  "Mọi message client gửi lên world.",
 );
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
@@ -107,7 +107,7 @@ export const ServerMessage = named(
     S.ThanksGiven,
     S.NotificationCreated,
   ]),
-  "Mọi message gateway gửi xuống client.",
+  "Mọi message world gửi xuống client.",
 );
 export type ServerMessage = z.infer<typeof ServerMessage>;
 

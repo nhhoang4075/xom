@@ -37,7 +37,7 @@
       <div class="eyebrow">Học stack · Phaser + Tiled</div>
       <h1>Vẽ bản đồ bằng Tiled, cho avatar đi trên đó bằng Phaser</h1>
       <p class="lead">Phaser là thư viện JavaScript làm game 2D trên trình duyệt: lo vòng lặp game, vẽ ảnh, hoạt ảnh, va chạm, camera, bàn phím. Tiled là phần mềm vẽ bản đồ ô vuông (tilemap). Xóm vẽ không gian sinh hoạt nhóm trong Tiled, xuất ra file JSON, rồi Phaser đọc file đó để dựng thế giới cho mọi người đi lại.</p>
-      <div class="chips"><span class="pill p-leaf">Dùng ở: packages/game</span><span class="pill p-sky">chạy trong apps/web</span><span class="pill">Mức: cơ bản</span></div>
+      <div class="chips"><span class="pill p-leaf">Dùng ở: packages/world-view</span><span class="pill p-sky">chạy trong apps/web</span><span class="pill">Mức: cơ bản</span></div>
     </div>
     <figure class="fig" style="margin:0">
       <svg viewBox="0 0 520 320" role="img" aria-label="Bản đồ ô vuông với tường, bàn, bảng trắng và một avatar đứng giữa phòng, đường đi nét đứt tới cửa">
@@ -230,9 +230,9 @@
 <section class="tab" id="code-mau" data-title="Code mẫu">
   <h2 id="cm-cai">Cài đặt</h2>
   <div class="code"><div class="fname">terminal (ở gốc monorepo)</div><pre><code class="language-bash"># Ghim phiên bản chính xác để cả nhóm dùng cùng một bản
-bun add --cwd packages/game phaser@4.2.1
+bun add --cwd packages/world-view phaser@4.2.1
 bun install</code></pre></div>
-  <div class="note clay"><b>Cần kiểm tra lại</b>Cờ <code>--cwd</code> của <code>bun add</code> mình chưa chạy thử trong repo thật; cách khác là <code>cd packages/game &amp;&amp; bun add phaser@4.2.1</code>. Gói đã có sẵn kiểu TypeScript (<code>types/phaser.d.ts</code>), không cần cài thêm.</div>
+  <div class="note clay"><b>Cần kiểm tra lại</b>Cờ <code>--cwd</code> của <code>bun add</code> mình chưa chạy thử trong repo thật; cách khác là <code>cd packages/world-view &amp;&amp; bun add phaser@4.2.1</code>. Gói đã có sẵn kiểu TypeScript (<code>types/phaser.d.ts</code>), không cần cài thêm.</div>
 
   <h2 id="cm-hello">Hello Phaser: một ô vuông chạy theo delta</h2>
   <p class="sub">File HTML đơn lẻ, không cần cài gì, mở thẳng bằng trình duyệt là chạy.</p>
@@ -279,7 +279,7 @@ new Phaser.Game({
 
   <h2 id="cm-scene">Scene với tilemap Tiled, nhân vật và va chạm</h2>
   <p class="sub">Giả sử bạn có <code>space-starter.json</code> (xuất từ Tiled), ảnh tileset <code>tiles.png</code> và spritesheet avatar <code>avatar.png</code> (mỗi khung 32×48, 4 hướng × 4 khung). Tên file và tên layer là ví dụ.</p>
-  <div class="code"><div class="fname">packages/game/src/SpaceScene.ts</div><pre><code class="language-typescript">import Phaser from 'phaser';
+  <div class="code"><div class="fname">packages/world-view/src/SpaceScene.ts</div><pre><code class="language-typescript">import Phaser from 'phaser';
 
 const TILE = 32;
 const SPEED = 140; // pixel mỗi giây
@@ -389,7 +389,7 @@ export class SpaceScene extends Phaser.Scene {
 
   <h2 id="cm-obj">Object layer: đồ vật tương tác và zone</h2>
   <p class="sub">Tile layer chỉ cho "ô nào là hình gì". Muốn "đây là bảng trắng, nhấn <kbd>X</kbd> để mở" thì dùng <b>object layer</b>: mỗi object có toạ độ, kích thước (hoặc đa giác), tên và thuộc tính tuỳ chỉnh do bạn thêm trong Tiled.</p>
-  <div class="code"><div class="fname">packages/game/src/objects.ts</div><pre><code class="language-typescript">import Phaser from 'phaser';
+  <div class="code"><div class="fname">packages/world-view/src/objects.ts</div><pre><code class="language-typescript">import Phaser from 'phaser';
 
 type Prop = { name: string; type: string; value: unknown };
 
@@ -439,7 +439,7 @@ this.input.keyboard!.on('keydown-X', () =&gt; {
 const inZone = zones.find((z) =&gt; z.polygon.contains(this.player.x, this.player.y));
 if (inZone?.name !== this.currentZone) {
   this.currentZone = inZone?.name;
-  this.events.emit('zone-change', this.currentZone); // UI gửi zone:enter tới gateway
+  this.events.emit('zone-change', this.currentZone); // UI gửi zone:enter tới world
 }</code></pre></div>
   <ul class="clean">
     <li>Scene chỉ <b>phát sự kiện</b> (<code>open-whiteboard</code>, <code>zone-change</code>). Phần React (trang <code>/s/[slug]</code>) lắng nghe để mở bảng trắng tldraw hoặc xin token LiveKit. Gọn hơn nhiều so với nhét UI vào trong Phaser.</li>
@@ -449,7 +449,7 @@ if (inZone?.name !== this.currentZone) {
 
   <h2 id="cm-area">Khu mở khoá bằng Xu và đồ đã mua</h2>
   <p class="sub">Theo PRD, mỗi mẫu space được vẽ sẵn mọi khu trong Tiled, mỗi khu là một layer tên <code>area:…</code> (ví dụ <code>area:terrace</code>). Server lưu khu nào đã mở (bảng <code>space_areas</code>). Client chỉ việc theo trạng thái đó.</p>
-  <div class="code"><div class="fname">packages/game/src/areas.ts</div><pre><code class="language-typescript">import Phaser from 'phaser';
+  <div class="code"><div class="fname">packages/world-view/src/areas.ts</div><pre><code class="language-typescript">import Phaser from 'phaser';
 
 export function applyAreas(
   scene: Phaser.Scene,
@@ -478,7 +478,7 @@ function placeItem(scene: Phaser.Scene, group: Phaser.Physics.Arcade.StaticGroup
   <div class="note clay"><b>Cần kiểm tra lại</b>Cách "khu khoá" hiển thị (lớp công trường + tường chặn ở cửa) là ý đồ thiết kế trong PRD, chưa có code. Các tên <code>space:snapshot</code>, <code>item:placed</code> là event có trong PRD; hình dạng payload ở trên là giả định của doc này. Quan trọng: tường chặn thật phải do <b>server</b> áp dụng (server quyết định vị trí), client chỉ vẽ cho khớp.</div>
 
   <h2 id="cm-remote">Avatar người khác với nội suy</h2>
-  <div class="code"><div class="fname">packages/game/src/RemoteAvatar.ts</div><pre><code class="language-typescript">import Phaser from 'phaser';
+  <div class="code"><div class="fname">packages/world-view/src/RemoteAvatar.ts</div><pre><code class="language-typescript">import Phaser from 'phaser';
 
 export type Snap = { t: number; x: number; y: number }; // t = giờ server (ms)
 
@@ -531,26 +531,26 @@ export class RemoteAvatar {
     <li><code>Clock</code> học "độ lệch giờ" từ chính các gói server gửi, rồi <code>renderT = now - 100 ms</code>. Đây là cách làm phổ biến: "entity interpolation" (xem bài của Gabriel Gambetta ở tab Học tiếp).</li>
     <li><code>k</code> bị chặn ở 1: khi hết gói mới, avatar đứng yên tại gói cuối thay vì bay đi theo suy đoán.</li>
     <li>Nhân vật <b>của mình</b> không nội suy: nó di chuyển ngay lập tức theo phím (dự đoán phía client) và server chỉ chỉnh lại nếu lệch. Trường <code>seq</code> trong <code>avatar:move</code> dùng để đối chiếu.</li>
-    <li>Gọi <code>avatar.update()</code> trong <code>update()</code> của scene cho mọi avatar từ xa. Chuyển <code>avatars:delta</code> từ gateway thành <code>push()</code>: xem doc WebSocket.</li>
+    <li>Gọi <code>avatar.update()</code> trong <code>update()</code> của scene cho mọi avatar từ xa. Chuyển <code>avatars:delta</code> từ world thành <code>push()</code>: xem doc WebSocket.</li>
   </ul>
 </section>
 
 <!-- ========== TAB 4 ========== -->
 <section class="tab" id="trong-xom" data-title="Trong Xóm">
   <h2 id="tx-vai-tro">Vai trò trong kiến trúc</h2>
-  <p class="sub"><code>packages/game</code> là "màn hình" của Xóm: nó hiển thị thế giới và gửi ý định của người chơi (<code>avatar:move</code>), nhưng <b>không</b> quyết định đúng sai. <code>apps/gateway</code> mới là nơi quyết định vị trí.</p>
+  <p class="sub"><code>packages/world-view</code> là "màn hình" của Xóm: nó hiển thị thế giới và gửi ý định của người chơi (<code>avatar:move</code>), nhưng <b>không</b> quyết định đúng sai. <code>apps/world</code> mới là nơi quyết định vị trí.</p>
   <figure class="fig">
-    <svg viewBox="0 0 800 330" role="img" aria-label="Phaser trong trình duyệt gửi avatar:move tới gateway, nhận avatars:delta, nội suy, và phát sự kiện cho React; map tải từ R2">
+    <svg viewBox="0 0 800 330" role="img" aria-label="Phaser trong trình duyệt gửi avatar:move tới world, nhận avatars:delta, nội suy, và phát sự kiện cho React; map tải từ R2">
       <defs><marker id="p3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
       <rect x="20" y="20" width="440" height="290" rx="16" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
       <text x="240" y="48" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">Trình duyệt (apps/web)</text>
       <g font-size="12.5" text-anchor="middle" fill="var(--ink)">
-        <rect x="40" y="66" width="400" height="76" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/><text x="240" y="90" font-weight="700">packages/game (Phaser)</text><text x="240" y="110" fill="var(--ink2)">SpaceScene · RemoteAvatar · tilemap · va chạm</text><text x="240" y="128" fill="var(--ink2)">gửi avatar:move ≤ 20/giây</text>
+        <rect x="40" y="66" width="400" height="76" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/><text x="240" y="90" font-weight="700">packages/world-view (Phaser)</text><text x="240" y="110" fill="var(--ink2)">SpaceScene · RemoteAvatar · tilemap · va chạm</text><text x="240" y="128" fill="var(--ink2)">gửi avatar:move ≤ 20/giây</text>
         <rect x="40" y="156" width="190" height="60" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="135" y="182" font-weight="700">React UI</text><text x="135" y="200" fill="var(--ink2)">chat, ví Xu, bảng trắng</text>
         <rect x="250" y="156" width="190" height="60" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="345" y="182" font-weight="700">packages/media</text><text x="345" y="200" fill="var(--ink2)">LiveKit, MediaPipe</text>
         <rect x="40" y="230" width="400" height="60" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="240" y="256" font-weight="700">Sự kiện: open-whiteboard, zone-change</text><text x="240" y="274" fill="var(--ink2)">Phaser phát → React lắng nghe</text>
       </g>
-      <rect x="560" y="20" width="220" height="64" rx="14" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="670" y="48" text-anchor="middle" font-weight="700" font-size="13.5" fill="var(--ink)">apps/gateway</text><text x="670" y="68" text-anchor="middle" font-size="11.5" fill="var(--ink2)">15 tick/giây, quyết định vị trí</text>
+      <rect x="560" y="20" width="220" height="64" rx="14" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="670" y="48" text-anchor="middle" font-weight="700" font-size="13.5" fill="var(--ink)">apps/world</text><text x="670" y="68" text-anchor="middle" font-size="11.5" fill="var(--ink2)">15 tick/giây, quyết định vị trí</text>
       <rect x="560" y="130" width="220" height="64" rx="14" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="670" y="158" text-anchor="middle" font-weight="700" font-size="13.5" fill="var(--ink)">Cloudflare R2</text><text x="670" y="178" text-anchor="middle" font-size="11.5" fill="var(--ink2)">map JSON, tileset, ảnh đồ vật</text>
       <rect x="560" y="240" width="220" height="64" rx="14" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="670" y="268" text-anchor="middle" font-weight="700" font-size="13.5" fill="var(--ink)">PostgreSQL</text><text x="670" y="288" text-anchor="middle" font-size="11.5" fill="var(--ink2)">space_areas, đồ đã đặt</text>
       <path d="M440 90C500 90 520 52 560 52" fill="none" stroke="var(--ink2)" stroke-width="2" marker-end="url(#p3)"/>
@@ -558,32 +558,32 @@ export class RemoteAvatar {
       <path d="M560 162H470" stroke="var(--ink2)" stroke-width="2" marker-end="url(#p3)"/>
       <text x="520" y="40" text-anchor="middle" font-size="10.5" fill="var(--ink2)">move</text><text x="510" y="112" text-anchor="middle" font-size="10.5" fill="var(--ink2)">delta</text><text x="515" y="154" text-anchor="middle" font-size="10.5" fill="var(--ink2)">map</text>
     </svg>
-    <figcaption>Nét liền: Phaser gửi ý định. Nét đứt: gateway trả trạng thái chung. Phaser vẽ và nội suy.</figcaption>
+    <figcaption>Nét liền: Phaser gửi ý định. Nét đứt: world trả trạng thái chung. Phaser vẽ và nội suy.</figcaption>
   </figure>
 
   <h2 id="tx-file">File và thư mục liên quan</h2>
   <div class="tblw"><table class="tbl">
     <thead><tr><th>Đường dẫn</th><th>Nội dung</th></tr></thead>
     <tbody>
-      <tr><td><code>packages/game/</code></td><td>Mọi code Phaser: scene, avatar, nội suy, đọc object. Không import React.</td></tr>
-      <tr><td><code>packages/game/src/SpaceScene.ts</code></td><td>Scene chính (đề xuất tên)</td></tr>
-      <tr><td><code>packages/game/src/RemoteAvatar.ts</code></td><td>Nội suy người khác</td></tr>
+      <tr><td><code>packages/world-view/</code></td><td>Mọi code Phaser: scene, avatar, nội suy, đọc object. Không import React.</td></tr>
+      <tr><td><code>packages/world-view/src/SpaceScene.ts</code></td><td>Scene chính (đề xuất tên)</td></tr>
+      <tr><td><code>packages/world-view/src/RemoteAvatar.ts</code></td><td>Nội suy người khác</td></tr>
       <tr><td><code>apps/web/app/s/[slug]/SpaceClient.tsx</code></td><td>Chỗ khởi động/huỷ game (xem doc Next.js + React)</td></tr>
       <tr><td><code>maps/*.tmj</code>, <code>*.json</code>, <code>tiles.png</code></td><td>File Tiled gốc, JSON xuất ra, ảnh tileset (vị trí thư mục cần thống nhất)</td></tr>
-      <tr><td><code>packages/shared</code></td><td>Schema zod của <code>avatar:move</code>, <code>avatars:delta</code>… để game và gateway cùng kiểu</td></tr>
+      <tr><td><code>packages/shared</code></td><td>Schema zod của <code>avatar:move</code>, <code>avatars:delta</code>… để game và world cùng kiểu</td></tr>
     </tbody>
   </table></div>
   <p class="cap">Các đường dẫn là đề xuất theo PRD, chưa phải code đã tồn tại.</p>
 
   <h2 id="tx-zoom">Zoom ra nhìn toàn cảnh Xóm</h2>
-  <p>Xóm cho người dùng cuộn chuột hoặc chụm hai ngón để zoom từ cận cảnh (một tile khoảng 32px) ra tới mức thấy cả bản đồ. Càng zoom ra, mỗi avatar càng nhỏ, nên vẽ ít chi tiết hơn (level of detail). Vị trí của cả space vẫn đến 15 lần/giây trong một message gộp; cách gateway gửi nằm ở doc <a href="websocket-realtime.html#hoat-dong/hd-interest">WebSocket &amp; Gateway</a>.</p>
+  <p>Xóm cho người dùng cuộn chuột hoặc chụm hai ngón để zoom từ cận cảnh (một tile khoảng 32px) ra tới mức thấy cả bản đồ. Càng zoom ra, mỗi avatar càng nhỏ, nên vẽ ít chi tiết hơn (level of detail). Vị trí của cả space vẫn đến 15 lần/giây trong một message gộp; cách world gửi nằm ở doc <a href="websocket-realtime.html#hoat-dong/hd-interest">WebSocket &amp; World</a>.</p>
   <div class="tblw"><table class="tbl">
     <tr><th>Mức zoom</th><th>Một tile trên màn hình</th><th>Avatar</th><th>Tên</th><th>Video, bong bóng chat</th></tr>
     <tr><td><b>Gần</b></td><td>≥ 24px</td><td>Đầy đủ, animation</td><td>Hiện</td><td>Hiện theo proximity</td></tr>
     <tr><td><b>Vừa</b></td><td>16–24px</td><td>Đầy đủ</td><td>Chỉ người trong nhóm, bạn bè</td><td>Thu thành chấm "đang nói"</td></tr>
     <tr><td><b>Toàn cảnh</b></td><td>&lt; 16px</td><td>Hình nhỏ, màu theo trạng thái (tập trung, vắng, họp)</td><td>Ẩn, rê chuột mới hiện</td><td>Ẩn; zone đang họp hiện "🎥 4 người"</td></tr>
   </table></div>
-  <div class="code"><div class="fname">packages/game/src/camera-zoom.ts (phác thảo)</div><pre><code class="language-typescript">const NEAR_PX = 24;                       // từ đây trở lên là mức "gần"
+  <div class="code"><div class="fname">packages/world-view/src/camera-zoom.ts (phác thảo)</div><pre><code class="language-typescript">const NEAR_PX = 24;                       // từ đây trở lên là mức "gần"
 const TILE = 32;
 
 export function setupZoom(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap,
@@ -597,7 +597,7 @@ export function setupZoom(scene: Phaser.Scene, map: Phaser.Tilemaps.Tilemap,
     const z = Phaser.Math.Clamp(cam.zoom * (dy &gt; 0 ? 0.9 : 1.1), fit(), 2);
     cam.setZoom(z);
     applyDetail(scene, z * TILE);
-    onView(cam.worldView, z);               // giai đoạn 2 mới cần báo gateway (throttle ~4 lần/giây)
+    onView(cam.worldView, z);               // giai đoạn 2 mới cần báo world (throttle ~4 lần/giây)
   });
   return { showAll: () =&gt; cam.zoomTo(fit(), 300) };   // nút "Xem toàn cảnh"
 }
@@ -665,7 +665,7 @@ function applyDetail(scene: Phaser.Scene, tilePx: number) {
   <div class="quiz"><div class="q">4. Ai quyết định avatar được phép đứng ở đâu trong Xóm?</div>
     <button>Phaser trên máy người chơi</button>
     <button>Tiled</button>
-    <button data-ok>apps/gateway (server). Phaser chỉ dự đoán cục bộ và vẽ</button>
+    <button data-ok>apps/world (server). Phaser chỉ dự đoán cục bộ và vẽ</button>
     <div class="why">Client có thể bị sửa. Server quyết định vị trí hợp lệ, client chỉnh lại khi lệch.</div></div>
 </section>
 

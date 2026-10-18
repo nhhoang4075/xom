@@ -129,5 +129,5 @@
       "$ref": "NotificationCreatedMessage.json"
     }
   ],
-  "description": "Mọi message gateway gửi xuống client."
+  "description": "Mọi message world gửi xuống client."
 }

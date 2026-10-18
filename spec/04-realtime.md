@@ -8,7 +8,7 @@
 
 | Mục | Quy ước |
 |---|---|
-| Kết nối | `wss://gw.xom.app/ws?token=<connectionToken>`; một connection = một tab = một space |
+| Kết nối | `wss://world.xom.app/ws?token=<connectionToken>`; một connection = một tab = một space |
 | Khung | Chỉ frame **binary**; mỗi frame đúng một message MessagePack. Frame text → đóng với mã 1003 |
 | Phân biệt | Trường `type` dạng `entity:verb` (discriminated union `ClientMessage` / `ServerMessage`) |
 | Tên | C→S: động từ mệnh lệnh (`chat:send`). S→C: quá khứ hoặc danh từ trạng thái (`chat:message`, `zone:entered`). Có test kiểm tra |
@@ -23,17 +23,17 @@ Codec dùng chung (`@xom/protocol/codec`):
 
 | Hàm | Ai dùng | Việc |
 |---|---|---|
-| `decodeClientMessage(bytes)` | gateway | kiểm tra cỡ → MessagePack → zod. Trả `{ok, message}` hoặc `{ok:false, reason, type?}` |
-| `encodeServerMessage(msg, {validate})` | gateway | validate rồi mã hoá; `validate:false` cho `avatars:delta` ở đường nóng |
-| `decodeServerMessage`, `encodeClientMessage` | web, game | chiều ngược lại |
+| `decodeClientMessage(bytes)` | world | kiểm tra cỡ → MessagePack → zod. Trả `{ok, message}` hoặc `{ok:false, reason, type?}` |
+| `encodeServerMessage(msg, {validate})` | world | validate rồi mã hoá; `validate:false` cho `avatars:delta` ở đường nóng |
+| `decodeServerMessage`, `encodeClientMessage` | web, world-view | chiều ngược lại |
 
 ## 2. Vòng đời connection
 
 ```
-Web                          api                         gateway
+Web                          api                         world
  │ POST /v1/connection-tokens  │                             │
  │────────────────────────────►│ ký token 1 lần, 30 giây     │
- │◄────────────────────────────│ {connectionToken, gatewayUrl}│
+ │◄────────────────────────────│ {connectionToken, worldUrl}│
  │ WS upgrade ?token=…         │                             │
  │──────────────────────────────────────────────────────────►│ kiểm tra token TRƯỚC khi upgrade (401 nếu sai)
  │ space:join {spaceId, protocolVersion}                     │
@@ -45,13 +45,13 @@ Web                          api                         gateway
 
 | Bước | Quy tắc |
 |---|---|
-| Xác thực | Trình duyệt không đặt được header `Authorization` cho WebSocket, nên api cấp `connectionToken` (dùng một lần, sống 30 giây, gắn `userId` + `spaceId`, đề xuất). Gateway kiểm tra trong `fetch` trước `server.upgrade`; sai thì trả 401, không mở WebSocket |
+| Xác thực | Trình duyệt không đặt được header `Authorization` cho WebSocket, nên api cấp `connectionToken` (dùng một lần, sống 30 giây, gắn `userId` + `spaceId`, đề xuất). World kiểm tra trong `fetch` trước `server.upgrade`; sai thì trả 401, không mở WebSocket |
 | `space:join` | Phải là message đầu tiên, trong 10 giây (đề xuất). `spaceId` phải khớp token. Message khác trước khi join → `message:rejected {code: not_joined}` |
 | Sai phiên bản | `protocolVersion` khác server → `message:rejected {code: protocol_mismatch}` + `connection:closing {reason: protocol_mismatch, retryable: false}`; web hiện "Có bản mới, tải lại trang" |
 | Snapshot | Gửi khi join, khi nối lại, khi dịch chuyển xa ("Đi tới" một người ở xa). Client xoá hết trạng thái cũ và các input `avatar:move` chưa xác nhận |
 | Nhiều tab | Cùng user mở tab thứ hai vào **cùng space**: tab cũ nhận `connection:closing {reason: replaced, retryable: false}`. Khác space thì giữ cả hai (đề xuất) |
 | Ping | Client gửi `connection:ping` mỗi 15 giây; server đáp `connection:pong {clientT, t}`. Không nhận message nào trong 45 giây → server đóng (`idle_timeout`). Bun `sendPings` vẫn bật ở tầng frame |
-| Ân hạn | Mất kết nối không chủ động: gateway giữ avatar (đứng yên, presence `away`), zone, phiên tập trung, lượt xin vào trong **30 giây** (đề xuất). Nối lại kịp → snapshot có `self.resumed = true` |
+| Ân hạn | Mất kết nối không chủ động: world giữ avatar (đứng yên, presence `away`), zone, phiên tập trung, lượt xin vào trong **30 giây** (đề xuất). Nối lại kịp → snapshot có `self.resumed = true` |
 | Rời chủ động | `space:leave` (hoặc đóng tab có `beforeunload`) → bỏ ân hạn, `avatar:left` ngay |
 | Nối lại | Exponential backoff + full jitter: chờ ngẫu nhiên 0..min(30 s, 500 ms × 2^n). Mỗi lần nối lại xin `connectionToken` mới, gửi `space:join`, nhận snapshot mới. Không có "resume delta": snapshot luôn đầy đủ |
 | Server đóng | Luôn gửi `connection:closing {reason, retryable, retryAfterMs?}` trước frame close. `retryable: false` thì client không tự nối lại |
@@ -104,7 +104,7 @@ Avatar dừng lại xuất hiện một lần với bit "đang đi" = 0, rồi k
 |---|---|
 | Message cần ack | Có `clientMsgId` (chuỗi 8–64 ký tự, client sinh UUID): `chat:send`, `zone:lock`, `zone:unlock`, `zone:knock`, `zone:answer`, `focus:start`, `focus:stop`, `rhythm:*`, `item:set_state`, `thanks:send` |
 | Kết quả | Thành công: `message:acked {clientMsgId, refId?}` (`refId` = ID bản ghi vừa tạo, ví dụ `chatMessageId`). Thất bại: `message:rejected {clientMsgId, refType, code}` |
-| Khử trùng | Gateway nhớ `clientMsgId` của mỗi user 5 phút (Redis, đề xuất). Gửi lại cùng id → trả lại đúng ack cũ, không làm lại. Client gửi lại khi chưa có ack sau 5 giây hoặc sau khi nối lại |
+| Khử trùng | World nhớ `clientMsgId` của mỗi user 5 phút (Redis, đề xuất). Gửi lại cùng id → trả lại đúng ack cũ, không làm lại. Client gửi lại khi chưa có ack sau 5 giây hoặc sau khi nối lại |
 | Không ack | `avatar:move` (đã có `seq`), `camera:view`, `presence:set`, `emote:send`, `connection:ping`, `zone:cancel_knock`, `focus:confirm`, `media:renew` (kết quả là message khác) |
 | Thứ tự | Trong một connection, server xử lý theo thứ tự nhận và gửi theo thứ tự phát. Giữa các connection không đảm bảo thứ tự; dùng `t` và `tick` để so |
 | Tin chat của chính mình | Client hiện ngay ở trạng thái "đang gửi", thay bằng bản `chat:message` (có cùng `chatMessageId` = `refId`) khi ack |
@@ -115,7 +115,7 @@ Avatar dừng lại xuất hiện một lần với bit "đang đi" = 0, rồi k
 
 | `code` | Khi nào |
 |---|---|
-| `validation_failed` | Sai schema (gateway có `type` thì điền `refType`, không thì `unknown`) |
+| `validation_failed` | Sai schema (world có `type` thì điền `refType`, không thì `unknown`) |
 | `payload_too_large` | Frame > 4 KB |
 | `rate_limited` | Vượt §6, kèm `retryAfterMs` |
 | `not_joined` | Chưa `space:join` |
@@ -214,7 +214,7 @@ Tần suất C→S là giới hạn theo connection (cửa sổ trượt), vư�
 
 1. Client chỉ gửi `avatar:move`. `SpaceSim` thấy avatar bước qua ranh giới zone.
 2. Không được vào (`private` mà không có trong `zone_access`, đang khoá, đang giữ chỗ cho sự kiện riêng): ranh giới thành tường, gửi `zone:blocked {reason, canKnock}`.
-3. Được vào: gateway ghi `zone_visits`, phát BusEvent `zone.entered`, rồi gửi theo thứ tự:
+3. Được vào: world ghi `zone_visits`, phát BusEvent `zone.entered`, rồi gửi theo thứ tự:
    - `zone:entered` cho cả space (bản cho chính người vào có `context`: nhịp chung, tóm tắt kệ, sự kiện đang diễn ra, người đang xin vào);
    - `chat:history` (50 tin gần nhất trong 24 giờ) cho người vào;
    - `media:granted` cho `zone-{zoneId}` (`canPublish = false` nếu zone `quiet`, hoặc `stage` mà không ở trên sân khấu).
@@ -235,11 +235,11 @@ Tần suất C→S là giới hạn theo connection (cửa sổ trượt), vư�
 | Được vào | `outcome: accepted, passUntil` | Có "vé đi qua" tới `passUntil` (60 giây, đề xuất) hoặc tới khi rời zone |
 | Mở khoá | `zone:unlock` → `zone:unlocked {reason: manual}` | Người cuối cùng rời zone → `zone:unlocked {reason: emptied, byUserId: null}`; các lượt đang chờ → `cancelled` |
 
-Trạng thái khoá và lượt xin vào nằm ở Redis do gateway ghi; snapshot có `ZoneState.locked` để bản đồ hiện ổ khoá ở mọi mức zoom.
+Trạng thái khoá và lượt xin vào nằm ở Redis do world ghi; snapshot có `ZoneState.locked` để bản đồ hiện ổ khoá ở mọi mức zoom.
 
 ### Đổi tên và cài đặt zone
 
-Chỉ Owner/Admin, qua REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **Tên phòng không đổi theo sự kiện.** api phát `zone.configured` → gateway gửi `zone:configured` cho cả space; nếu `mode` đổi sang `quiet`, gateway gửi `media:granted` mới (`canPublish: false`) cho người trong zone; nếu thành `private`, người không có quyền đang trong zone được để yên tới khi rời (đề xuất).
+Chỉ Owner/Admin, qua REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **Tên phòng không đổi theo sự kiện.** api phát `zone.configured` → world gửi `zone:configured` cho cả space; nếu `mode` đổi sang `quiet`, world gửi `media:granted` mới (`canPublish: false`) cho người trong zone; nếu thành `private`, người không có quyền đang trong zone được để yên tới khi rời (đề xuất).
 
 ### Media
 
@@ -248,7 +248,7 @@ Chỉ Owner/Admin, qua REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **Tên ph
 | `space-{spaceId}` | Ngay sau `space:snapshot` | `media:granted {zoneId: null}`; proximity tự nối < 3 ô, tắt > 3,6 ô, tối đa 12 luồng video nhận |
 | `zone-{zoneId}` | Khi vào zone | `media:granted {zoneId}` |
 
-Token hết hạn 1 giờ: client gửi `media:renew {mediaRoom}` khi còn ≤ 5 phút; server trả `media:granted` mới. Gateway ký token bằng hàm chung trong `packages/services` (cùng hàm với REST `POST /v1/spaces/:spaceId/media-tokens`).
+Token hết hạn 1 giờ: client gửi `media:renew {mediaRoom}` khi còn ≤ 5 phút; server trả `media:granted` mới. World ký token bằng hàm chung trong `packages/services` (cùng hàm với REST `POST /v1/spaces/:spaceId/media-tokens`).
 
 ## 9. Chat
 
@@ -258,7 +258,7 @@ Token hết hạn 1 giờ: client gửi `media:renew {mediaRoom}` khi còn ≤ 5
 | `zone` | `{channel: "zone", text}`, **không gửi `zoneId`** | người đang đứng trong zone theo vị trí server | `chat:history` khi vào; thêm qua REST (zone private: phải có quyền vào) |
 | `dm` | `{channel: "dm", toUserId, text}` | hai người, ở mọi tab và mọi space (qua Redis user topic) | REST `GET /v1/me/dm-threads/:userId` |
 
-- Gateway ghi `chat_messages`, phát `chat.sent` (không kèm nội dung), ack bằng `refId = chatMessageId`.
+- World ghi `chat_messages`, phát `chat.sent` (không kèm nội dung), ack bằng `refId = chatMessageId`.
 - `toUserId` cấm với kênh khác `dm`. DM bị chặn theo `UserSettings.privacy.dmFrom` → `forbidden`.
 - File đính kèm: tải lên trước qua REST với `source: chat` (lưu vào tủ, thư mục "Từ chat"), rồi gửi `fileId`.
 - Bong bóng: tin `space`/`zone` hiện 4 giây trên đầu avatar, ẩn ở mức toàn cảnh (client tự làm từ `chat:message`).
@@ -272,7 +272,7 @@ Token hết hạn 1 giờ: client gửi `media:renew {mediaRoom}` khi còn ≤ 5
 | Hỏi thăm | `focus:check {checkId, deadline}` | ~60 phút một lần. Không đo bàn phím/chuột, không bắt tab phải hiện |
 | Trả lời | `focus:confirm {focusSessionId, checkId}` hoặc REST `POST /v1/me/focus-confirmations` (từ thông báo đẩy) | Quá `deadline` (10 phút) → `focus:ended {reason: check_missed}`, tính tới lần trả lời gần nhất |
 | Dừng | `focus:stop` → `focus:ended {reason: stopped}` | Phần đã tập trung vẫn tính. Mất kết nối quá ân hạn → `disconnected` |
-| Thưởng | — | Gateway phát `focus.ended`; worker tính Xu (1 Xu/5 phút, giảm dần, trần) rồi gửi `wallet:changed` |
+| Thưởng | — | World phát `focus.ended`; worker tính Xu (1 Xu/5 phút, giảm dần, trần) rồi gửi `wallet:changed` |
 
 Nhịp chung (`ZoneRhythm`, Redis `rhythm:{zoneId}`):
 
@@ -289,11 +289,11 @@ Nhịp chung và phiên tập trung độc lập: nhập nhịp không tự bắ
 
 | Luồng | Message |
 |---|---|
-| Mua đồ | REST `POST /v1/spaces/:spaceId/purchases` (Idempotency-Key) → api ghi ledger + `space_items`, phát `item.purchased` (+ `wallet.changed`) → gateway gửi `item:placed` và `wallet:changed` (quỹ) cho cả space |
-| Dời/cất đồ | REST → `item.moved` / `item.removed` → `item:moved` / `item:removed`. Gateway cập nhật va chạm của `SpaceSim` |
-| Radio, máy chiếu | `item:set_state {spaceItemId, state}` → `item:state_changed`. Radio: `startedAt` để mọi client phát đồng bộ; máy chiếu: `fileId`, `page`. Trạng thái tạm ở Redis do gateway giữ |
+| Mua đồ | REST `POST /v1/spaces/:spaceId/purchases` (Idempotency-Key) → api ghi ledger + `space_items`, phát `item.purchased` (+ `wallet.changed`) → world gửi `item:placed` và `wallet:changed` (quỹ) cho cả space |
+| Dời/cất đồ | REST → `item.moved` / `item.removed` → `item:moved` / `item:removed`. World cập nhật va chạm của `SpaceSim` |
+| Radio, máy chiếu | `item:set_state {spaceItemId, state}` → `item:state_changed`. Radio: `startedAt` để mọi client phát đồng bộ; máy chiếu: `fileId`, `page`. Trạng thái tạm ở Redis do world giữ |
 | Nâng cấp kệ | REST → `item.upgraded` → `item:state_changed {state.function: shelf, level}` |
-| Mở area | Góp Xu qua REST `POST /v1/quests/:questId/contributions` → `build.contributed`; worker cộng tiến độ (cả các mục hoạt động từ BusEvent khác). Đủ **mọi** mục: worker ghi `space_areas`, phát `area.unlocked` → gateway nạp lại va chạm, gửi `area:unlocked` (bỏ tường chặn, pháo hoa). Không có bước "nhận thưởng" thủ công |
+| Mở area | Góp Xu qua REST `POST /v1/quests/:questId/contributions` → `build.contributed`; worker cộng tiến độ (cả các mục hoạt động từ BusEvent khác). Đủ **mọi** mục: worker ghi `space_areas`, phát `area.unlocked` → world nạp lại va chạm, gửi `area:unlocked` (bỏ tường chặn, pháo hoa). Không có bước "nhận thưởng" thủ công |
 | Nhiệm vụ | Worker phát `quest.progressed` → `quest:progressed` (gộp 1/5 giây) |
 | Ví | Worker/api phát `wallet.changed` → `wallet:changed` |
 | Tài liệu | `file.added` / `file.removed` / `file.pinned` / `file.unpinned` → `files:changed {zoneId, fileId, change}`; client tải lại danh sách bằng REST |
@@ -304,7 +304,7 @@ Nhịp chung và phiên tập trung độc lập: nhập nhịp không tự bắ
 ## 12. Luồng mẫu: vào zone đang khoá
 
 ```
-Minh (ngoài)            gateway                    An (trong zone)
+Minh (ngoài)            world                    An (trong zone)
  avatar:move ──────────►│ ranh giới zone đang khoá
  ◄── zone:blocked {locked, canKnock:true}
  zone:knock ───────────►│
@@ -320,7 +320,7 @@ Minh (ngoài)            gateway                    An (trong zone)
 
 | Mục | Quy ước |
 |---|---|
-| Stream | `bus:activity`, consumer group theo app (`worker`, `gateway`) |
+| Stream | `bus:activity`, consumer group theo app (`worker`, `world`) |
 | Entry | `XADD bus:activity * type <type> payload <json>`; `payload` là toàn bộ BusEvent (JSON, không MessagePack) |
 | Envelope | `{busEventId (UUIDv7), type, v: 1, t (epoch ms), spaceId \| null, data}` |
 | Tên | `entity.pastTense` |
@@ -329,19 +329,19 @@ Minh (ngoài)            gateway                    An (trong zone)
 
 | Nhóm | Event (nguồn) |
 |---|---|
-| gateway | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent` |
+| world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent` |
 | collab | `collab.contributed` |
 | api | `focus.confirmed`, `file.added`, `file.opened`, `file.removed`, `file.pinned`, `file.unpinned`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed` |
 | worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created` |
 
-`thanks.sent` chỉ do gateway phát (cảm ơn cần biết ai cùng zone, nên chỉ có đường `thanks:send`); `wallet.changed` do cả api (mua, góp quỹ) và worker (thưởng) phát.
+`thanks.sent` chỉ do world phát (cảm ơn cần biết ai cùng zone, nên chỉ có đường `thanks:send`); `wallet.changed` do cả api (mua, góp quỹ) và worker (thưởng) phát.
 
 ## 14. Phiên bản và thay đổi
 
 | Thay đổi | Cần làm |
 |---|---|
 | Thêm message mới, thêm trường **tuỳ chọn** | Không tăng `PROTOCOL_VERSION`. Bên nhận phải bỏ qua trường lạ (zod `object` mặc định bỏ trường không khai báo) và bỏ qua `type` lạ (client ghi log, không lỗi) |
-| Xoá trường, đổi kiểu, đổi nghĩa, đổi định dạng `avatars:delta` | Tăng `PROTOCOL_VERSION`, ghi vào Lịch sử thay đổi; gateway có thể nhận 2 phiên bản liền kề trong thời gian chuyển (đề xuất) |
+| Xoá trường, đổi kiểu, đổi nghĩa, đổi định dạng `avatars:delta` | Tăng `PROTOCOL_VERSION`, ghi vào Lịch sử thay đổi; world có thể nhận 2 phiên bản liền kề trong thời gian chuyển (đề xuất) |
 | BusEvent phá vỡ tương thích | Tăng `v` của envelope cho type đó |
 | Mọi thay đổi | Sửa zod → `bun run contracts` → commit `contracts/`. Test `contracts.test.ts` đỏ nếu quên |
 

@@ -238,14 +238,14 @@
   <h2>5. Kiến trúc phía sau</h2>
   <p>Ba tầng xã hội đi qua <b>ba đường dữ liệu khác nhau</b>, vì tính chất của chúng khác nhau:</p>
   <figure class="fig2">
-    <svg viewBox="0 0 780 400" role="img" aria-label="Sơ đồ: trình duyệt nối với gateway bằng WebSocket và api bằng REST; gateway ghi Redis và zone_visits, phát BusEvent; worker đọc stream, ghi tụ họp, chuỗi, thông báo; api ghi follows, posts; pub/sub đẩy về trình duyệt qua gateway">
+    <svg viewBox="0 0 780 400" role="img" aria-label="Sơ đồ: trình duyệt nối với world bằng WebSocket và api bằng REST; world ghi Redis và zone_visits, phát BusEvent; worker đọc stream, ghi tụ họp, chuỗi, thông báo; api ghi follows, posts; pub/sub đẩy về trình duyệt qua world">
       <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink3)"/></marker></defs>
       <g font-family="Be Vietnam Pro, sans-serif" font-size="13">
         <rect x="300" y="10" width="180" height="50" rx="10" fill="var(--bg2)" stroke="var(--line2)"/>
         <text x="390" y="40" text-anchor="middle" font-weight="700" fill="var(--ink)">Trình duyệt</text>
 
         <rect x="40" y="110" width="210" height="84" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)"/>
-        <text x="145" y="134" text-anchor="middle" font-weight="700" fill="var(--ink)">gateway · WebSocket</text>
+        <text x="145" y="134" text-anchor="middle" font-weight="700" fill="var(--ink)">world · WebSocket</text>
         <text x="145" y="154" text-anchor="middle" font-size="12" fill="var(--ink2)">vị trí 15 Hz, zone, chat</text>
         <text x="145" y="172" text-anchor="middle" font-size="12" fill="var(--ink2)">presence, cảm ơn</text>
 
@@ -278,7 +278,7 @@
         <text x="215" y="76" font-size="11" fill="var(--ink3)">WS</text>
         <text x="540" y="76" font-size="11" fill="var(--ink3)">HTTPS</text>
         <text x="236" y="212" font-size="11" fill="var(--ink3)">BusEvent</text>
-        <text x="272" y="346" font-size="11" fill="var(--ink3)">pub/sub về gateway</text>
+        <text x="272" y="346" font-size="11" fill="var(--ink3)">pub/sub về world</text>
       </g>
     </svg>
     <figcaption>Rút gọn từ <code>03-architecture.md</code>. Mỗi bảng chỉ một app ghi; app khác phát sự kiện thay vì ghi chéo.</figcaption>
@@ -286,7 +286,7 @@
 
   <div class="tw"><table>
     <tr><th>Tầng xã hội</th><th>Đường đi</th><th>Đặc điểm</th></tr>
-    <tr><td>1 · Hiện diện</td><td>gateway, giữ trong bộ nhớ và Redis</td><td>Nhanh (p95 &lt; 150 ms), <b>mất được</b>: Redis mất thì presence tự dựng lại khi client nối lại. Chỉ <code>zone_visits</code>, chat, phiên tập trung, cảm ơn được ghi xuống Postgres</td></tr>
+    <tr><td>1 · Hiện diện</td><td>world, giữ trong bộ nhớ và Redis</td><td>Nhanh (p95 &lt; 150 ms), <b>mất được</b>: Redis mất thì presence tự dựng lại khi client nối lại. Chỉ <code>zone_visits</code>, chat, phiên tập trung, cảm ơn được ghi xuống Postgres</td></tr>
     <tr><td>2 · Quan hệ</td><td>api ghi <code>follows</code>, <code>space_members</code></td><td>Ít ghi, đọc nhiều; đổi theo dõi thì xoá cache bảng tin</td></tr>
     <tr><td>3 · Dấu vết</td><td>api (bài, bình luận) + worker (tụ họp, chuỗi, thông báo)</td><td>Phần "tự sinh" không do người dùng gọi API mà do worker <b>suy ra từ luồng sự kiện</b> <code>bus:activity</code></td></tr>
   </table></div>
@@ -304,8 +304,8 @@
     <li><b>Bảng quan hệ thường</b> trong Postgres (<code>follows</code>, <code>posts</code>, <code>reactions</code>), không có kho đồ thị riêng. Truy vấn "bạn của bạn" vẫn làm được bằng SQL khi đồ thị còn nhỏ.</li>
     <li><b>Cùng chọn dựng lúc đọc như Multifeed</b>, nhưng chỉ cần một truy vấn SQL vì mỗi người theo dõi ít nguồn.</li>
     <li><b>Không có tầng xếp hạng, không bài gợi ý, không quảng cáo.</b> Bảng tin dừng ở bước đầu tiên trong năm bước của Facebook: chỉ có "kho ứng viên", sắp theo thời gian, có cache trang đầu.</li>
-    <li><b>Có một thứ Facebook không cần</b>: trình mô phỏng không gian realtime (gateway, tick 15 Hz, một space chỉ do một tiến trình giữ). Phần khó về hạ tầng của Xóm nằm ở đây, không nằm ở bảng tin.</li>
-    <li><b>Hướng sự kiện</b>: tầng hiện diện không gọi thẳng vào tầng xã hội. Gateway chỉ phát sự kiện thô (<code>zone.left</code>, <code>focus.ended</code>…); worker quyết định đó có phải tụ họp, có được thưởng, có cần thông báo. Thêm tính năng xã hội mới (ví dụ Wrapped) thì chỉ thêm một consumer, không đụng vào gateway.</li>
+    <li><b>Có một thứ Facebook không cần</b>: trình mô phỏng không gian realtime (world, tick 15 Hz, một space chỉ do một tiến trình giữ). Phần khó về hạ tầng của Xóm nằm ở đây, không nằm ở bảng tin.</li>
+    <li><b>Hướng sự kiện</b>: tầng hiện diện không gọi thẳng vào tầng xã hội. World chỉ phát sự kiện thô (<code>zone.left</code>, <code>focus.ended</code>…); worker quyết định đó có phải tụ họp, có được thưởng, có cần thông báo. Thêm tính năng xã hội mới (ví dụ Wrapped) thì chỉ thêm một consumer, không đụng vào world.</li>
   </ul>
 </section>
 
@@ -317,7 +317,7 @@
     <tr><td><code>space_members</code></td><td>Cạnh thành viên có vai trò</td><td>Là "đồ thị nhóm"; quyền xem bài trong xóm suy ra từ đây</td></tr>
     <tr><td><code>posts</code></td><td>Nút nội dung</td><td><code>kind</code>: <code>text</code> · <code>recap</code>. Recap trỏ về <code>gathering</code> · <code>meetup</code> · <code>focus_session</code>: <b>bài gắn với một sự kiện có thật</b></td></tr>
     <tr><td><code>comments</code>, <code>reactions</code></td><td>Tương tác trên nội dung</td><td>Đa hình bằng nhiều cột khoá ngoại + <code>num_nonnulls(...) = 1</code> (giữ khoá ngoại thật thay vì cột <code>target_id</code> chung)</td></tr>
-    <tr><td><code>zone_visits</code></td><td>Nhật ký ai ở phòng nào, từ lúc nào tới lúc nào</td><td>Nguyên liệu của tầng xã hội ngầm. gateway ghi</td></tr>
+    <tr><td><code>zone_visits</code></td><td>Nhật ký ai ở phòng nào, từ lúc nào tới lúc nào</td><td>Nguyên liệu của tầng xã hội ngầm. world ghi</td></tr>
     <tr><td><code>gatherings</code>, <code>gathering_members</code></td><td>Sự kiện xã hội được phát hiện</td><td>worker ghi sau khi chốt; là đích của recap và nguồn của Xu</td></tr>
     <tr><td><code>streaks</code></td><td>Chuỗi cá nhân và chuỗi đôi</td><td>Chuỗi đôi là một cạnh quan hệ có "sức khoẻ"</td></tr>
     <tr><td><code>notifications</code></td><td>Kênh kéo người quay lại</td><td><code>dedupe_key</code> unique vì worker xử lý sự kiện ít nhất một lần</td></tr>

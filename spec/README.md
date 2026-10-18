@@ -9,9 +9,9 @@ Tài liệu HTML trong `docs/` là tài liệu giải thích và học tập (l�
 |---|---|---|
 | [00-glossary.md](00-glossary.md) | Tên chuẩn của mọi thực thể, message, bảng; quy tắc đặt tên | Tất cả, bắt buộc |
 | [01-product.md](01-product.md) | Tầm nhìn, người dùng, danh mục tính năng có mã `F-…`, ưu tiên, tiêu chí nghiệm thu | Tất cả |
-| [02-domain.md](02-domain.md) | Luật nghiệp vụ: quyền, kinh tế Xu, giới hạn, vòng đời trạng thái | Backend, game, QA |
+| [02-domain.md](02-domain.md) | Luật nghiệp vụ: quyền, kinh tế Xu, giới hạn, vòng đời trạng thái | Backend, world-view, QA |
 | [03-architecture.md](03-architecture.md) | Service, port/adapter, ai sở hữu dữ liệu nào, luồng chính | Tất cả dev |
-| [04-realtime.md](04-realtime.md) | Giao thức WebSocket: message, tick, snapshot/delta, lỗi | Gateway, web, game |
+| [04-realtime.md](04-realtime.md) | Giao thức WebSocket: message, tick, snapshot/delta, lỗi | world, web, world-view |
 | [05-api.md](05-api.md) | Quy ước REST, xác thực, lỗi, phân trang, danh sách endpoint | API, web |
 | [06-data.md](06-data.md) | Schema Postgres, Redis, R2; quy tắc migration | Backend |
 | [10-ui.md](10-ui.md) | Design system: token, chữ, màu, component, chuyển động | Web, designer |
@@ -30,7 +30,7 @@ Contract quan trọng nhất là **code chạy được**, không phải văn b�
 | `contracts/asyncapi.yaml`, `contracts/openapi.yaml`, `contracts/schemas/*.json` | Sinh tự động từ `packages/protocol` (`bun run contracts`) | Service viết bằng ngôn ngữ khác (Go, Python…) |
 | `packages/db` | Schema Drizzle + migration SQL | Postgres |
 | `packages/core/src/ports` | Interface của các port | Adapter |
-| `packages/ui/tokens` | Design token (CSS variables + JSON) | Web, game UI |
+| `packages/ui/tokens` | Design token (CSS variables + JSON) | Web, world-view |
 
 Không sửa file trong `contracts/` bằng tay; sửa schema zod rồi chạy lại generator.
 

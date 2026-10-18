@@ -95,5 +95,5 @@
     "spaceId",
     "data"
   ],
-  "description": "Đã ghi một Notification; gateway đẩy notification:created, Notifier gửi push/email."
+  "description": "Đã ghi một Notification; world đẩy notification:created, Notifier gửi push/email."
 }

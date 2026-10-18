@@ -72,5 +72,5 @@
       "$ref": "ThanksSendMessage.json"
     }
   ],
-  "description": "Mọi message client gửi lên gateway."
+  "description": "Mọi message client gửi lên world."
 }

@@ -172,14 +172,15 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | Code | UI | Định nghĩa | Không dùng |
 |---|---|---|---|
 | `Message` | — | Một đơn vị gửi qua WebSocket, có trường `type` | event, packet |
-| `Tick` | — | Một nhịp mô phỏng của gateway (15 lần/giây) | frame |
+| `Tick` | — | Một nhịp mô phỏng của world (15 lần/giây) | frame |
 | `Snapshot` | — | Toàn bộ trạng thái space gửi một lần khi vào | full state |
 | `Delta` | — | Phần thay đổi gửi mỗi tick (`avatars:delta`) | update (trơn), state:delta |
 | `Connection` | — | Một kết nối WebSocket của một tab | socket session |
-| `ConnectionToken` | — | Token ngắn hạn api cấp để mở WebSocket tới gateway | ws ticket |
-| `shortId` | — | Số nguyên nhỏ gateway gán cho mỗi avatar trong một space để `avatars:delta` gọn | index, slot |
+| `ConnectionToken` | — | Token ngắn hạn api cấp để mở WebSocket tới world | ws ticket |
+| `shortId` | — | Số nguyên nhỏ world gán cho mỗi avatar trong một space để `avatars:delta` gọn | index, slot |
 | `clientMsgId` | — | Mã client sinh cho message cần ack; server trả `message:acked` hoặc `message:rejected` | requestId (cho WS) |
 | Khoá Redis | — | `zonelock:{zoneId}`, `knock:{zoneId}:{userId}`, `zonepass:{zoneId}:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `pubsub:user:{userId}`, `pubsub:space:{spaceId}`. Danh sách đầy đủ: `06-data.md` §5 | |
+| `world` (app) | — | App `apps/world`: server giữ và mô phỏng thế giới sống của từng xóm qua WebSocket. Phía trình duyệt vẽ nó là `packages/world-view` (Phaser) | gateway (dễ nhầm với API gateway), game server |
 | `SpaceSim` | — | Bộ mô phỏng thuần trong `packages/core` cho một space: vị trí, va chạm, zone | RoomSim, world sim |
 | `MediaRoom` | — | Một phòng LiveKit. Tên: `space-{spaceId}` (proximity) và `zone-{zoneId}` | room (trơn) |
 | `MediaToken` | — | Token LiveKit do server ký cho một user vào một media room | ticket (trơn) |

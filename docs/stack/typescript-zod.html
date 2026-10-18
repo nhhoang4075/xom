@@ -114,7 +114,7 @@
     <path d="M508 105H584" stroke="var(--ink2)" stroke-width="2.5" marker-end="url(#ar2)"/>
     <rect x="588" y="30" width="192" height="150" rx="14" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
     <text x="684" y="60" text-anchor="middle" font-size="14" font-weight="800" fill="var(--ink)">Bên trong</text>
-    <text x="684" y="88" text-anchor="middle" font-size="12.5" fill="var(--ink2)">gateway, api, worker</text>
+    <text x="684" y="88" text-anchor="middle" font-size="12.5" fill="var(--ink2)">world, api, worker</text>
     <text x="684" y="108" text-anchor="middle" font-size="12.5" fill="var(--ink2)">dữ liệu có kiểu rõ ràng</text>
     <text x="684" y="128" text-anchor="middle" font-size="12.5" fill="var(--ink2)">TypeScript lo phần còn lại</text>
     <text x="684" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="var(--sky)">tin được</text>
@@ -417,7 +417,7 @@ MoveStep.safeParse({ from: { x: 0, y: 0 }, to: { x: 5, y: 0 }, dtMs: 100 });</co
       <li>Con số 6 ô/giây là ví dụ để học. Giá trị thật do thiết kế gameplay quyết định, và <b>server vẫn phải tự tính vị trí</b> (server quyết định vị trí); zod chỉ là lớp lọc đầu vào.</li>
     </ol>
   </div>
-  <div class="note sky"><b>Giới hạn 20 tin/giây</b>Luật "client gửi tối đa 20 <code>avatar:move</code>/giây" là <b>giới hạn tần suất</b> (rate limit), không phải việc của schema. Schema chỉ nhìn một tin riêng lẻ. Rate limit nằm ở gateway/Redis.</div>
+  <div class="note sky"><b>Giới hạn 20 tin/giây</b>Luật "client gửi tối đa 20 <code>avatar:move</code>/giây" là <b>giới hạn tần suất</b> (rate limit), không phải việc của schema. Schema chỉ nhìn một tin riêng lẻ. Rate limit nằm ở world/Redis.</div>
 
   <h2 id="cm-coerce">coerce: chuỗi thành số</h2>
   <div class="explain">
@@ -442,7 +442,7 @@ export const env = Env.parse(Bun.env);
   <h2 id="cm-shared">Schema dùng chung cho client và server</h2>
   <div class="explain">
     <div>
-      <div class="code"><div class="fname">apps/gateway/src/index.ts (server)</div><pre><code class="language-typescript">import { ClientEvent } from "@xom/shared";
+      <div class="code"><div class="fname">apps/world/src/index.ts (server)</div><pre><code class="language-typescript">import { ClientEvent } from "@xom/shared";
 
 // ... trong handler message của Bun.serve:
 const r = ClientEvent.safeParse(JSON.parse(String(raw)));
@@ -451,7 +451,7 @@ if (!r.success) {
   return;
 }
 // r.data đã đúng kiểu ClientEvent</code></pre></div>
-      <div class="code"><div class="fname">packages/game/src/net.ts (client)</div><pre><code class="language-typescript">import type { ClientEvent } from "@xom/shared";
+      <div class="code"><div class="fname">packages/world-view/src/net.ts (client)</div><pre><code class="language-typescript">import type { ClientEvent } from "@xom/shared";
 
 export function send(ws: WebSocket, ev: ClientEvent) {
   ws.send(JSON.stringify(ev)); // TS bắt lỗi nếu ev thiếu trường
@@ -532,14 +532,14 @@ const ClientEvent = z.discriminatedUnion(
 <!-- ========== TAB 4 ========== -->
 <section class="tab" id="trong-xom" data-title="Trong Xóm">
   <h2 id="tx-vai-tro">Vai trò trong kiến trúc</h2>
-  <figure class="fig"><svg viewBox="0 0 800 330" role="img" aria-label="packages/shared chứa schema zod; apps/web và packages/game dùng kiểu; apps/gateway, apps/api, apps/worker dùng schema để kiểm tra; script sinh JSON Schema vào contracts cho service Go, Rust, Python">
+  <figure class="fig"><svg viewBox="0 0 800 330" role="img" aria-label="packages/shared chứa schema zod; apps/web và packages/world-view dùng kiểu; apps/world, apps/api, apps/worker dùng schema để kiểm tra; script sinh JSON Schema vào contracts cho service Go, Rust, Python">
     <defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
     <g font-size="13" text-anchor="middle">
       <rect x="250" y="120" width="300" height="84" rx="14" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="3"/>
       <text x="400" y="152" font-weight="800" font-size="15" fill="var(--ink)">packages/shared</text><text x="400" y="174" font-size="12" fill="var(--ink2)">schema zod cho event và API</text><text x="400" y="192" font-size="11.5" font-family="JetBrains Mono, monospace" fill="var(--ink3)">z.infer → kiểu TS</text>
       <rect x="20" y="20" width="150" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="95" y="44" font-weight="700" fill="var(--ink)">apps/web</text><text x="95" y="62" font-size="11.5" fill="var(--ink2)">kiểu (import type)</text>
-      <rect x="190" y="20" width="150" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="265" y="44" font-weight="700" fill="var(--ink)">packages/game</text><text x="265" y="62" font-size="11.5" fill="var(--ink2)">kiểu (import type)</text>
-      <rect x="460" y="20" width="150" height="56" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="535" y="44" font-weight="700" fill="var(--ink)">apps/gateway</text><text x="535" y="62" font-size="11.5" fill="var(--ink2)">safeParse tin socket</text>
+      <rect x="190" y="20" width="150" height="56" rx="10" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="265" y="44" font-weight="700" fill="var(--ink)">packages/world-view</text><text x="265" y="62" font-size="11.5" fill="var(--ink2)">kiểu (import type)</text>
+      <rect x="460" y="20" width="150" height="56" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="535" y="44" font-weight="700" fill="var(--ink)">apps/world</text><text x="535" y="62" font-size="11.5" fill="var(--ink2)">safeParse tin socket</text>
       <rect x="630" y="20" width="150" height="56" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="705" y="44" font-weight="700" fill="var(--ink)">apps/api</text><text x="705" y="62" font-size="11.5" fill="var(--ink2)">kiểm tra body, query</text>
       <rect x="20" y="250" width="200" height="60" rx="10" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="120" y="274" font-weight="700" fill="var(--ink)">apps/worker</text><text x="120" y="292" font-size="11.5" fill="var(--ink2)">kiểm tra event trong stream</text>
       <rect x="300" y="250" width="200" height="60" rx="10" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="400" y="274" font-weight="700" fill="var(--ink)">contracts/*.schema.json</text><text x="400" y="292" font-size="11.5" fill="var(--ink2)">z.toJSONSchema()</text>
@@ -558,7 +558,7 @@ const ClientEvent = z.discriminatedUnion(
     <thead><tr><th>Đường dẫn</th><th>Nội dung</th></tr></thead>
     <tbody>
       <tr><td><code>packages/shared/src</code></td><td>Schema zod: <code>avatar:move</code>, <code>chat:send</code>, <code>zone:entered</code>, <code>focus:start</code>, <code>focus:stop</code>, <code>focus:check</code>... và kiểu rút ra bằng <code>z.infer</code>.</td></tr>
-      <tr><td><code>apps/gateway/src</code></td><td>Kiểm tra mọi tin từ WebSocket trước khi xử lý.</td></tr>
+      <tr><td><code>apps/world/src</code></td><td>Kiểm tra mọi tin từ WebSocket trước khi xử lý.</td></tr>
       <tr><td><code>apps/api</code></td><td>Kiểm tra body, query, params của REST.</td></tr>
       <tr><td><code>contracts/</code></td><td>JSON Schema sinh từ zod (cùng openapi.yaml, asyncapi.yaml).</td></tr>
       <tr><td><code>tsconfig.json</code> ở mỗi package</td><td>Luôn <code>strict: true</code>.</td></tr>
@@ -572,7 +572,7 @@ const ClientEvent = z.discriminatedUnion(
     <div class="card"><h3>Chạy cả hai lớp trong CI</h3><p>Bun không kiểm tra kiểu, nên CI chạy <code>bunx tsc --noEmit</code> cho từng package. Lỗi kiểu phải làm đỏ CI.</p></div>
     <div class="card"><h3>Hợp đồng đa ngôn ngữ</h3><p>JSON Schema sinh từ zod trong <code>contracts/</code> cho phép service Go/Rust/Python kiểm tra cùng một hợp đồng. Luật kiểu <code>refine</code> không có trong JSON Schema, cần ghi thêm trong tài liệu.</p></div>
   </div>
-  <div class="note sky"><b>Còn phải quyết khi làm thật</b>Gateway gửi tin bằng MessagePack, còn các ví dụ ở đây dùng JSON. Sau khi giải mã MessagePack ra object, bước <code>safeParse</code> vẫn như nhau. Tuy nhiên chi phí kiểm tra zod ở 20 tin/giây cho mỗi người chơi chưa được đo, cần đo bằng k6 trước khi kết luận.</div>
+  <div class="note sky"><b>Còn phải quyết khi làm thật</b>World gửi tin bằng MessagePack, còn các ví dụ ở đây dùng JSON. Sau khi giải mã MessagePack ra object, bước <code>safeParse</code> vẫn như nhau. Tuy nhiên chi phí kiểm tra zod ở 20 tin/giây cho mỗi người chơi chưa được đo, cần đo bằng k6 trước khi kết luận.</div>
 
   <h2 id="tx-loi">Lỗi thường gặp</h2>
   <div class="note clay"><b>1. Ép kiểu thay vì kiểm tra</b><code>const m = JSON.parse(raw) as AvatarMove</code> chỉ bảo TS "tin tôi đi", không kiểm tra gì cả. Dữ liệu sai vẫn lọt. Luôn dùng <code>safeParse</code>. Đây là lỗi phổ biến nhất với người mới.</div>

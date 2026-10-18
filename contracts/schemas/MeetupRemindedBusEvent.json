@@ -64,5 +64,5 @@
     "spaceId",
     "data"
   ],
-  "description": "Job nhắc 10 phút trước đã chạy; gateway gửi meetup:starting."
+  "description": "Job nhắc 10 phút trước đã chạy; world gửi meetup:starting."
 }

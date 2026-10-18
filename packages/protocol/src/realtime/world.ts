@@ -24,7 +24,7 @@ import {
 import { AREA_STATES, ZOOM_LEVELS } from "../enums.ts";
 import { defineMessage, perSecond } from "./define.ts";
 
-/** Số ngắn (0–65535) gateway gán cho mỗi avatar khi vào space, dùng trong avatars:delta thay cho UUID. Chỉ tái dùng sau khi avatar rời. */
+/** Số ngắn (0–65535) world gán cho mỗi avatar khi vào space, dùng trong avatars:delta thay cho UUID. Chỉ tái dùng sau khi avatar rời. */
 export const ShortId = z.int().min(0).max(65_535);
 
 export const Avatar = named(

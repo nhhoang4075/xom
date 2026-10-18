@@ -18,18 +18,18 @@
 - Web: Next.js + React + Tailwind + TanStack Query + Zustand, chạy trên Cloudflare Workers (`@opennextjs/cloudflare`).
 - Game: **Phaser 4.2.1** + **Tiled** (map orthogonal JSON). Lớp nền dùng `TilemapGPULayer`; WebGL bắt buộc.
 - API: **NestJS chạy trên Bun** + Drizzle + nestjs-zod + @nestjs/swagger. Controller mỏng; use case là hàm thuần ở `packages/services`; port lắp bằng DI token (`{ provide: MEDIA, useFactory: createMedia }`).
-- Gateway: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
+- World: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
 - Collab: Hocuspocus 4.7 (lớp `Hocuspocus` + `Bun.serve` + `crossws`), Yjs, tldraw, Tiptap. Lưu `collab_docs(name text pk, kind, yjs_state bytea, text_preview, updated_at)`; debounce 2000 ms, maxDebounce 10000 ms.
 - Worker: đọc Redis Streams (EventBus, consumer group); BullMQ chỉ cho job nội bộ.
 - Dữ liệu: PostgreSQL 17, Redis, Cloudflare R2. Media: LiveKit Cloud (dự phòng Cloudflare Realtime). Turnstile chống bot.
-- Hạ tầng: Railway (api, gateway, collab, worker, Postgres, Redis; region Singapore; private network), Cloudflare DNS/proxy/R2, LiveKit Cloud. Sentry. 3 môi trường: local (adapter giả, không cần mạng), staging, production.
+- Hạ tầng: Railway (api, world, collab, worker, Postgres, Redis; region Singapore; private network), Cloudflare DNS/proxy/R2, LiveKit Cloud. Sentry. 3 môi trường: local (adapter giả, không cần mạng), staging, production.
 - Port (12 + 1): MediaProvider, MediaClient, Recorder, ObjectStore, HumanCheck, IdentityProvider, Mailer, Notifier, EventBus, JobQueue, LlmProvider (tuỳ chọn), Clock, **FileScanner** (mới, làm sau beta).
 - Ngôn ngữ khác (Go/Python) tham gia qua `contracts/` (OpenAPI, AsyncAPI, JSON Schema); JWT EdDSA, public key ở `/.well-known/jwks.json`.
 
 ## Thế giới, realtime, media
 
 - Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.
-- **Nhìn toàn cảnh**: ai cũng nhận vị trí cả space. Giai đoạn 1: một topic mỗi space, mỗi tick một message gộp (đến ~100–150 người/space). Giai đoạn 2 (> 150–200 người): gateway ghép message riêng cho từng connection, trong khung nhìn 15 Hz, ngoài khung 5 Hz làm tròn 1/4 ô; client gửi `camera:view`. **Bỏ chia topic theo ô 16×16** (QĐ-4 PRD v1).
+- **Nhìn toàn cảnh**: ai cũng nhận vị trí cả space. Giai đoạn 1: một topic mỗi space, mỗi tick một message gộp (đến ~100–150 người/space). Giai đoạn 2 (> 150–200 người): world ghép message riêng cho từng connection, trong khung nhìn 15 Hz, ngoài khung 5 Hz làm tròn 1/4 ô; client gửi `camera:view`. **Bỏ chia topic theo ô 16×16** (QĐ-4 PRD v1).
 - Mức zoom: gần (≥ 24 px/ô, đủ chi tiết, tên), vừa (16–24 px/ô, tên chỉ bạn bè/nhóm, video thu thành chấm), toàn cảnh (< 16 px/ô, hình nhỏ màu theo trạng thái, zone đang họp hiện "🎥 4"). Âm thanh luôn theo vị trí avatar, không theo camera.
 - Proximity: bật khi < 3 ô, tắt khi > 3,6 ô; tối đa 12 luồng video nhận cùng lúc.
 - Media room: `space-{spaceId}` cho proximity, `zone-{zoneId}` cho mỗi zone; token do API ký sau khi kiểm tra quyền, hết hạn 1 giờ.
@@ -39,7 +39,7 @@
 ## Phòng: đặt tên, khoá, xin vào (đã chốt hướng)
 
 - Mỗi zone có **tên do space đặt** (mặc định lấy từ template, ví dụ "Phòng họp A"); Owner/Admin đổi tên và cài đặt (privacy, mode). **Tên phòng không đổi theo sự kiện** hay bất cứ gì khác.
-- **Khoá phòng**: khi đang họp, người trong một zone `open` bấm khoá. Người ngoài đi tới cửa thì bị chặn (gateway coi ranh giới zone là tường) và thấy nút **Xin vào**. Người trong phòng nhận thông báo "An muốn vào", bất kỳ ai trong phòng chấp nhận hoặc từ chối; không ai trả lời trong 60 giây thì coi như từ chối (đề xuất). Được chấp nhận thì đi vào được.
+- **Khoá phòng**: khi đang họp, người trong một zone `open` bấm khoá. Người ngoài đi tới cửa thì bị chặn (world coi ranh giới zone là tường) và thấy nút **Xin vào**. Người trong phòng nhận thông báo "An muốn vào", bất kỳ ai trong phòng chấp nhận hoặc từ chối; không ai trả lời trong 60 giây thì coi như từ chối (đề xuất). Được chấp nhận thì đi vào được.
 - Khoá tự mở khi người cuối cùng rời zone. Trên bản đồ zone khoá hiện biểu tượng ổ khoá (thấy cả ở mức toàn cảnh).
 - Đề xuất: Owner/Admin vào thẳng được (quyền điều hành), có thông báo cho người trong phòng; người được mời của sự kiện đang diễn ra ở zone đó cũng vào thẳng.
 - Khác với zone `private` (cài đặt lâu dài, theo danh sách `zone_access`): khoá là trạng thái tạm thời, do người đang ở trong quyết định.
@@ -98,7 +98,7 @@ Quy tắc: thứ gì phụ thuộc phần cứng hoặc mạng của máy đang 
 
 - Cửa hàng (giá đề xuất): chậu cây/thảm/tranh/đèn 30–80 (P0); radio lofi 120 (P1, nhạc nền đồng bộ, đứng gần nghe to hơn); bảng danh vọng 250 (P1, **không xếp hạng theo giờ học**, đổi thành "ai được cảm ơn nhiều, ai tổ chức sự kiện"); máy chiếu 300 (P1, track chia sẻ màn hình thành texture trên tường); kệ tài liệu 150 (P0); linh vật (mèo) 400 (P2); máy quay 600 + 50/giờ (P2, Egress → R2, đèn REC, chỉ ghi khi tất cả đồng ý; phương án rẻ: timelapse bảng trắng); khu mới 1.000–2.000 (P0).
 - Cấp xóm theo tổng Xu từng góp: 1 (0: 12 ô đặt đồ, 1 bảng trắng), 2 (1.500: 24 ô, đổi màu tường/sàn, emote riêng), 3 (5.000: 40 ô, khu mới thứ 2, link đẹp `xom.app/<slug>`), 4 (12.000: "Xóm nổi bật", sân khấu 100 người).
-- Area: map vẽ sẵn mọi khu; khu khoá phủ "công trường" + thanh tiến độ; gateway có tường chặn ở cửa khu khoá; mở khoá → `area:unlocked`, pháo hoa cho cả space.
+- Area: map vẽ sẵn mọi khu; khu khoá phủ "công trường" + thanh tiến độ; world có tường chặn ở cửa khu khoá; mở khoá → `area:unlocked`, pháo hoa cho cả space.
 - Công trình (Build): mở một area bằng Xu + hỗn hợp đóng góp (ví dụ số giờ tập trung, số ghi chú chung, số tụ họp ≥ 4 người).
 - Giữ: chuỗi + chuỗi đôi + phiếu nghỉ (1/tuần), nhiệm vụ cặp, vườn (cây mỗi phiên tập trung ≥ 25 phút; **không** héo khi rời tab, chỉ héo khi tự dừng sớm hoặc không trả lời hỏi thăm), sao xóm (tiện ích + cảnh quan), sổ lưu bút, linh vật, recap + thẻ chia sẻ, Xóm Wrapped.
 - **Bỏ**: Boss mùa thi, Đoàn tàu học, Bức tường pixel, chat người ở gần, Pomodoro làm đơn vị tính.
@@ -126,6 +126,6 @@ Quy tắc: thứ gì phụ thuộc phần cứng hoặc mạng của máy đang 
 - **Kho xóm**: đồ đã cất có `stored = true`, `tx`/`ty` null (DB: `stored_at`). Mua mà không chọn chỗ đặt thì món vào kho. Đồ có sẵn (`builtin`) không cất được. Migration `0004_item_storage`.
 - **Nhiệm vụ và công trình**: không có bước "nhận thưởng"; worker tự trao thưởng / mở khu khi đủ mục tiêu. Góp Xu cho công trình qua `POST /v1/quests/:questId/contributions` (`source: self | fund`), api phát `build.contributed`. `QUEST_STATES` bỏ `claimed`.
 - **Cảm ơn** chỉ qua realtime `thanks:send` (cần biết hai người vừa cùng zone); bỏ REST `/spaces/:spaceId/thanks`.
-- **Ai ghi bảng**: `space_areas` → worker; `thanks` → gateway; `reports`, `space_bans`, `push_subscriptions` → api. Ngoại lệ cấp cột: `notifications.read_at` (api), `space_items.state` (gateway).
+- **Ai ghi bảng**: `space_areas` → worker; `thanks` → world; `reports`, `space_bans`, `push_subscriptions` → api. Ngoại lệ cấp cột: `notifications.read_at` (api), `space_items.state` (world).
 - **Màu**: nhấn indigo `#3D53D3`; ổ khoá phòng đất nung `#B04520` (đỏ dành cho bận, lỗi, REC). Thế giới dùng cùng token với UI.
 - **Tên mẫu xóm**: `team_office`, `club_house`, `class_hall`, `cozy_house`; ví dụ trong tài liệu dùng `team_office`.

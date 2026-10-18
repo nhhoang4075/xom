@@ -650,7 +650,7 @@ defineEndpoint({
   params: z.object({ spaceId: Id, zoneId: Id }),
   body: UpdateZoneRequest,
   response: Zone,
-  notes: "Phát zone.configured → gateway gửi zone:configured.",
+  notes: "Phát zone.configured → world gửi zone:configured.",
 });
 defineEndpoint({
   operationId: "getZoneAccess",

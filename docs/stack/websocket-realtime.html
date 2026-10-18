@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WebSocket &amp; Realtime Gateway · Xóm</title>
+<title>WebSocket &amp; Realtime World · Xóm</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -56,10 +56,10 @@ svg .mono{font-family:"JetBrains Mono",monospace}
 <section class="tab" id="tong-quan" data-title="Tổng quan">
   <div class="hero">
     <div>
-      <div class="eyebrow">Học stack · WebSocket &amp; Realtime Gateway</div>
+      <div class="eyebrow">Học stack · WebSocket &amp; Realtime World</div>
       <h1>Giữ một đường dây mở để cả Xóm thấy nhau di chuyển</h1>
       <p class="lead">WebSocket là một kết nối giữa trình duyệt và server được giữ mở lâu, hai bên gửi tin cho nhau bất cứ lúc nào. Xóm dùng nó để đồng bộ vị trí avatar, chat và số Xu. Điểm khó không nằm ở API (rất ngắn) mà ở chuyện mạng luôn trễ và rớt gói: người chơi vẫn phải thấy avatar mượt.</p>
-      <div class="chips"><span class="pill p-sky">Dùng ở: apps/gateway</span><span class="pill p-leaf">Bun.serve</span><span class="pill">Mức: cơ bản</span></div>
+      <div class="chips"><span class="pill p-sky">Dùng ở: apps/world</span><span class="pill p-leaf">Bun.serve</span><span class="pill">Mức: cơ bản</span></div>
     </div>
     <figure class="fig" style="margin:0">
       <svg viewBox="0 0 520 320" role="img" aria-label="So sánh HTTP, mỗi lần hỏi mới có trả lời, với WebSocket, một kết nối mở và hai bên gửi tin liên tục theo cả hai chiều">
@@ -76,7 +76,7 @@ svg .mono{font-family:"JetBrains Mono",monospace}
         <rect x="14" y="166" width="492" height="140" rx="14" fill="var(--sky-soft)" stroke="var(--sky)"/>
         <text x="30" y="190" font-weight="800" font-size="14" fill="var(--ink)">WebSocket: mở một lần, nói hai chiều</text>
         <rect x="30" y="206" width="92" height="82" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="76" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Trình duyệt</text>
-        <rect x="398" y="206" width="92" height="82" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="444" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Gateway</text>
+        <rect x="398" y="206" width="92" height="82" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="444" y="252" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">World</text>
         <line x1="126" y1="222" x2="394" y2="222" stroke="var(--clay)" stroke-width="2" marker-end="url(#hero-arc)"/><text x="260" y="216" text-anchor="middle" font-size="11.5" fill="var(--ink2)">avatar:move {seq: 41}</text>
         <line x1="394" y1="244" x2="126" y2="244" stroke="var(--ink2)" stroke-width="2" marker-end="url(#hero-ar)"/><text x="260" y="238" text-anchor="middle" font-size="11.5" fill="var(--ink2)">avatars:delta</text>
         <line x1="394" y1="266" x2="126" y2="266" stroke="var(--ink2)" stroke-width="2" marker-end="url(#hero-ar)"/><text x="260" y="260" text-anchor="middle" font-size="11.5" fill="var(--ink2)">chat:send của Lan</text>
@@ -109,8 +109,8 @@ svg .mono{font-family:"JetBrains Mono",monospace}
     <div class="card"><h3>Tick</h3><p>Server cập nhật thế giới theo nhịp cố định, ở Xóm là 15 lần mỗi giây (cứ ~67 ms một lần), không phải mỗi khi có tin đến.</p></div>
     <div class="card"><h3>Prediction + reconciliation</h3><p>Client đoán trước kết quả di chuyển của chính mình để không bị khựng, rồi sửa lại khi server báo vị trí thật.</p></div>
     <div class="card"><h3>Nội suy</h3><p>Người khác chỉ được báo vị trí 15 lần/giây. Client vẽ họ chậm khoảng 100 ms và trượt đều giữa hai bản báo để nhìn mượt.</p></div>
-    <div class="card"><h3>Gộp message</h3><p>Mỗi tick gateway gửi <b>một message</b> chứa vị trí của mọi người vừa di chuyển, không phải mỗi người một message. Ai trong space cũng hiện trên bản đồ, kể cả khi zoom ra xem toàn cảnh.</p></div>
-    <div class="card"><h3>MessagePack</h3><p>Định dạng nhị phân giống JSON nhưng gọn hơn. Gateway gửi <code>avatars:delta</code> bằng MessagePack để tiết kiệm băng thông.</p></div>
+    <div class="card"><h3>Gộp message</h3><p>Mỗi tick world gửi <b>một message</b> chứa vị trí của mọi người vừa di chuyển, không phải mỗi người một message. Ai trong space cũng hiện trên bản đồ, kể cả khi zoom ra xem toàn cảnh.</p></div>
+    <div class="card"><h3>MessagePack</h3><p>Định dạng nhị phân giống JSON nhưng gọn hơn. World gửi <code>avatars:delta</code> bằng MessagePack để tiết kiệm băng thông.</p></div>
   </div>
 </section>
 
@@ -125,7 +125,7 @@ svg .mono{font-family:"JetBrains Mono",monospace}
         <marker id="hs-arc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--clay)"/></marker>
       </defs>
       <rect x="60" y="12" width="180" height="36" rx="10" fill="var(--ink)"/><text x="150" y="35" text-anchor="middle" fill="var(--bg)" font-weight="700" font-size="14">Trình duyệt (client)</text>
-      <rect x="560" y="12" width="180" height="36" rx="10" fill="var(--ink)"/><text x="650" y="35" text-anchor="middle" fill="var(--bg)" font-weight="700" font-size="14">Gateway (server)</text>
+      <rect x="560" y="12" width="180" height="36" rx="10" fill="var(--ink)"/><text x="650" y="35" text-anchor="middle" fill="var(--bg)" font-weight="700" font-size="14">World (server)</text>
       <line x1="150" y1="48" x2="150" y2="370" stroke="var(--line2)" stroke-width="2" stroke-dasharray="4 4"/>
       <line x1="650" y1="48" x2="650" y2="370" stroke="var(--line2)" stroke-width="2" stroke-dasharray="4 4"/>
       <rect x="20" y="62" width="760" height="76" rx="12" fill="var(--sun-soft)" opacity=".7"/>
@@ -153,12 +153,12 @@ svg .mono{font-family:"JetBrains Mono",monospace}
   <div class="note sky"><b>Trình duyệt tự đáp ping, nhưng JS không thấy</b>API <code>WebSocket</code> trong trình duyệt không có hàm gửi hay nhận ping. Vì vậy muốn biết kết nối đã chết ngầm (ví dụ rớt Wi-Fi) thì game thường tự gửi tin <code>heartbeat</code> ở tầng ứng dụng. Xóm cũng đã có event <code>heartbeat</code> trong danh sách event. Phía Bun có tuỳ chọn <code>sendPings</code> (mặc định bật) và <code>idleTimeout</code> (mặc định 120 giây) để dọn kết nối chết.</div>
 
   <h2 id="hd-authoritative">Vòng lặp "server quyết định"</h2>
-  <p class="sub">Đây là xương sống của gateway. Client chỉ xin, server mới là nơi tính toán.</p>
+  <p class="sub">Đây là xương sống của world. Client chỉ xin, server mới là nơi tính toán.</p>
   <figure class="fig">
     <svg viewBox="0 0 800 270" role="img" aria-label="Vòng lặp: client gửi input kèm seq, server gom input và chạy tick 15 lần mỗi giây, publish avatars:delta theo ô, client nhận rồi reconcile và nội suy để vẽ">
       <defs><marker id="lp-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
       <g transform="translate(10 30)"><rect width="170" height="104" rx="12" fill="var(--card)" stroke="var(--line2)"/><text x="85" y="26" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">1. Client</text><text x="85" y="48" text-anchor="middle" font-size="12" fill="var(--ink2)">đọc phím, đoán trước</text><text x="85" y="66" text-anchor="middle" font-size="12" fill="var(--ink2)">vị trí của mình</text><text x="85" y="88" text-anchor="middle" font-size="12" class="mono" fill="var(--clay)">avatar:move {seq}</text></g>
-      <g transform="translate(220 30)"><rect width="170" height="104" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="85" y="26" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">2. Gateway</text><text x="85" y="48" text-anchor="middle" font-size="12" fill="var(--ink2)">xếp input vào hàng chờ,</text><text x="85" y="66" text-anchor="middle" font-size="12" fill="var(--ink2)">kiểm tra tốc độ, va chạm</text><text x="85" y="88" text-anchor="middle" font-size="12" class="mono" fill="var(--ink)">hàng chờ input</text></g>
+      <g transform="translate(220 30)"><rect width="170" height="104" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="85" y="26" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">2. World</text><text x="85" y="48" text-anchor="middle" font-size="12" fill="var(--ink2)">xếp input vào hàng chờ,</text><text x="85" y="66" text-anchor="middle" font-size="12" fill="var(--ink2)">kiểm tra tốc độ, va chạm</text><text x="85" y="88" text-anchor="middle" font-size="12" class="mono" fill="var(--ink)">hàng chờ input</text></g>
       <g transform="translate(430 30)"><rect width="170" height="104" rx="12" fill="var(--sun-soft)" stroke="var(--sun)"/><text x="85" y="26" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">3. Tick (15/giây)</text><text x="85" y="48" text-anchor="middle" font-size="12" fill="var(--ink2)">áp mọi input, tính vị trí</text><text x="85" y="66" text-anchor="middle" font-size="12" fill="var(--ink2)">thật, ghi lại seq cuối</text><text x="85" y="88" text-anchor="middle" font-size="12" class="mono" fill="var(--ink)">~67 ms / vòng</text></g>
       <g transform="translate(620 30)"><rect width="170" height="104" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="85" y="26" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">4. Phát gộp</text><text x="85" y="48" text-anchor="middle" font-size="12" fill="var(--ink2)">1 message gộp mỗi tick</text><text x="85" y="66" text-anchor="middle" font-size="12" fill="var(--ink2)">cho cả space</text><text x="85" y="88" text-anchor="middle" font-size="12" class="mono" fill="var(--ink)">avatars:delta</text></g>
       <line x1="182" y1="82" x2="218" y2="82" stroke="var(--ink2)" stroke-width="2" marker-end="url(#lp-ar)"/>
@@ -238,8 +238,8 @@ svg .mono{font-family:"JetBrains Mono",monospace}
   <div class="tblw"><table class="tbl">
     <thead><tr><th>Giai đoạn</th><th>Cách gửi</th><th>Khi nào</th></tr></thead>
     <tbody>
-      <tr><td><b>1 · Đề xuất hiện tại</b></td><td>Một topic <code>space:{id}</code>. Mỗi tick (15 lần/giây) gateway gửi <b>một message gộp</b> vị trí mọi người vừa di chuyển. Client tự chọn vẽ chi tiết tới đâu theo mức zoom</td><td>Tới khoảng 100–150 người mỗi space. Đủ cho cả đồ án</td></tr>
-      <tr><td><b>2 · Khi đông</b></td><td>Gateway <b>ghép message riêng cho từng người</b>: người trong khung camera có mặt ở mọi tick, người ở xa chỉ có mặt mỗi 3 tick (5 lần/giây) với vị trí làm tròn 1/4 tile. Vẫn chỉ một message mỗi tick mỗi người</td><td>Space vượt khoảng 150–200 người, hoặc k6 đo thấy gateway vượt ngân sách</td></tr>
+      <tr><td><b>1 · Đề xuất hiện tại</b></td><td>Một topic <code>space:{id}</code>. Mỗi tick (15 lần/giây) world gửi <b>một message gộp</b> vị trí mọi người vừa di chuyển. Client tự chọn vẽ chi tiết tới đâu theo mức zoom</td><td>Tới khoảng 100–150 người mỗi space. Đủ cho cả đồ án</td></tr>
+      <tr><td><b>2 · Khi đông</b></td><td>World <b>ghép message riêng cho từng người</b>: người trong khung camera có mặt ở mọi tick, người ở xa chỉ có mặt mỗi 3 tick (5 lần/giây) với vị trí làm tròn 1/4 tile. Vẫn chỉ một message mỗi tick mỗi người</td><td>Space vượt khoảng 150–200 người, hoặc k6 đo thấy world vượt ngân sách</td></tr>
     </tbody>
   </table></div>
   <div class="note clay"><b>Vì sao không chia topic theo ô 16×16 như PRD v1?</b>Mỗi ô là một topic, nên mỗi tick bạn nhận tới <b>9 message</b>, mỗi message tốn khoảng 80 byte vỏ. Với vài chục người, phần vỏ đó còn lớn hơn phần dữ liệu tiết kiệm được. Thử trong demo: 50 người, "Cả space 15 Hz" khoảng 5 KB/s, còn "Chỉ 9 ô" khoảng 9–11 KB/s (tuỳ chỗ đứng). Chia ô hợp với game có bản đồ rất rộng và hàng nghìn người, ai cũng chỉ thấy quanh mình. Xóm không phải trường hợp đó.</div>
@@ -254,7 +254,7 @@ send({id:12, x, y})  // 10 byte + ~80 byte vỏ
     <div class="card" style="border-color:var(--leaf)"><span class="pill p-leaf">Gộp: một message</span><pre style="margin:10px 0 0"><code>send([[7, x, y], [12, x, y], …])
 // 490 byte + ~80 byte vỏ</code></pre><p style="font-size:14px">1 lần gửi, khoảng <b>570 byte</b> mỗi tick. Dữ liệu cần gửi vẫn như nhau, chỉ trả tiền "vỏ" một lần.</p></div>
   </div>
-  <div class="analogy"><div class="big">✉️</div><div><b>Ví von: bưu thiếp và phong bì</b>Gửi 49 tấm bưu thiếp thì dán 49 con tem. Bỏ cả 49 tấm vào một phong bì thì chỉ một con tem. Gateway của Xóm làm kiểu phong bì: trong tick gom mọi thay đổi, cuối tick mã hoá MessagePack <b>một lần</b> rồi gọi <code>server.publish(topic, bytes)</code> <b>một lần cho mỗi topic</b>. Đó chính là <code>avatars:delta</code>.</div></div>
+  <div class="analogy"><div class="big">✉️</div><div><b>Ví von: bưu thiếp và phong bì</b>Gửi 49 tấm bưu thiếp thì dán 49 con tem. Bỏ cả 49 tấm vào một phong bì thì chỉ một con tem. World của Xóm làm kiểu phong bì: trong tick gom mọi thay đổi, cuối tick mã hoá MessagePack <b>một lần</b> rồi gọi <code>server.publish(topic, bytes)</code> <b>một lần cho mỗi topic</b>. Đó chính là <code>avatars:delta</code>.</div></div>
   <p class="sub">Hệ điều hành đôi khi tự gom vài lần gửi nhỏ vào một gói TCP, nên cách "mỗi người một message" ngoài đời có thể ít byte hơn con số trên. Nhưng vỏ WebSocket, TLS và chi phí CPU mỗi lần gửi và nhận thì vẫn còn, không nên trông vào điều đó.</p>
 
   <div class="demo">
@@ -283,12 +283,12 @@ send({id:12, x, y})  // 10 byte + ~80 byte vỏ
 
   <h2 id="hd-ria">Giai đoạn 2: ghép message theo khung camera</h2>
   <div class="steps">
-    <div class="step"><div><b>Client báo khung nhìn</b>Gửi <code>camera:view {x, y, w, h, zoom}</code> (tính bằng tile) khi kéo camera, zoom hoặc đổi cỡ cửa sổ, tối đa khoảng 4 lần/giây. Gateway giữ khung này cho từng kết nối.</div></div>
+    <div class="step"><div><b>Client báo khung nhìn</b>Gửi <code>camera:view {x, y, w, h, zoom}</code> (tính bằng tile) khi kéo camera, zoom hoặc đổi cỡ cửa sổ, tối đa khoảng 4 lần/giây. World giữ khung này cho từng kết nối.</div></div>
     <div class="step"><div><b>Mỗi tick, ghép riêng cho từng người</b>Người di chuyển nằm trong khung (cộng lề 1 ô) thì vào message tick này. Người ở ngoài khung chỉ vào message của mỗi 3 tick, toạ độ làm tròn 1/4 tile. Mã hoá MessagePack rồi <code>ws.send</code> một lần.</div></div>
     <div class="step"><div><b>Không có ai "xuất hiện đột ngột"</b>Người ở xa vẫn có trên bản đồ (5 lần/giây). Khi họ đi vào khung, chỉ là chuyển sang 15 lần/giây.</div></div>
     <div class="step"><div><b>Dịch chuyển, "Đi tới chỗ An"</b>Gửi lại <code>space:snapshot</code> để client có ngay vị trí chính xác quanh chỗ mới.</div></div>
   </div>
-  <div class="note leaf"><b>Cách thể hiện bằng Bun</b>Giai đoạn 1: mỗi người <code>ws.subscribe("space:main")</code>; cuối tick gateway gọi <code>server.publish("space:main", bytes)</code> <b>một lần</b>, Bun chuyển cho mọi người bằng mã C++ của uWebSockets. Giai đoạn 2 không dùng publish cho vị trí nữa mà lặp qua các kết nối và <code>ws.send</code> message riêng. Tốn CPU hơn (một lần mã hoá mỗi người mỗi tick), nên chỉ chuyển khi số đo cho thấy cần.</div>
+  <div class="note leaf"><b>Cách thể hiện bằng Bun</b>Giai đoạn 1: mỗi người <code>ws.subscribe("space:main")</code>; cuối tick world gọi <code>server.publish("space:main", bytes)</code> <b>một lần</b>, Bun chuyển cho mọi người bằng mã C++ của uWebSockets. Giai đoạn 2 không dùng publish cho vị trí nữa mà lặp qua các kết nối và <code>ws.send</code> message riêng. Tốn CPU hơn (một lần mã hoá mỗi người mỗi tick), nên chỉ chuyển khi số đo cho thấy cần.</div>
 </section>
 
 <!-- ========== TAB 4 ========== -->
@@ -324,7 +324,7 @@ ws.onerror = () =&gt; console.log("lỗi (chi tiết bị trình duyệt giấu)
       <li><code>binaryType = "arraybuffer"</code> để tin nhị phân đến dưới dạng <code>ArrayBuffer</code> (dễ đưa cho MessagePack) thay vì <code>Blob</code> (phải đọc bất đồng bộ).</li>
       <li>Chỉ gửi được sau <code>onopen</code>. Gọi <code>send</code> khi chưa mở sẽ báo lỗi.</li>
       <li><code>onerror</code> không cho biết lý do (trình duyệt cố tình giấu). Xem <code>onclose</code> để lấy mã đóng: 1000 là bình thường, 1006 là rớt bất thường.</li>
-      <li>Trình duyệt <b>không</b> cho đặt header tuỳ ý như <code>Authorization</code>. Xem phần xác thực ở ví dụ gateway bên dưới.</li>
+      <li>Trình duyệt <b>không</b> cho đặt header tuỳ ý như <code>Authorization</code>. Xem phần xác thực ở ví dụ world bên dưới.</li>
     </ol>
   </div>
 
@@ -339,7 +339,7 @@ ws.onerror = () =&gt; console.log("lỗi (chi tiết bị trình duyệt giấu)
       if (server.upgrade(req)) return; // thành công thì không trả Response
       return new Response("Upgrade thất bại", { status: 400 });
     }
-    return new Response("Xóm gateway đang chạy");
+    return new Response("Xóm world đang chạy");
   },
   websocket: {
     open(ws) {
@@ -405,9 +405,9 @@ const server = Bun.serve({
     </ol>
   </div>
 
-  <h2 id="cm-gateway">4 · Gateway giống Xóm: server quyết định + ô 16×16</h2>
-  <p class="sub">Phiên bản rút gọn của <code>apps/gateway/src/index.ts</code>: kiểm tra input bằng zod, giới hạn 20 move/giây, tick 15 lần/giây, phát <code>avatars:delta</code> theo ô bằng MessagePack (mỗi ô một message gộp mỗi tick). Ví dụ dùng topic theo ô để minh hoạ subscribe/publish; Xóm giai đoạn 1 đơn giản hơn: một topic cho cả space (xem tab "Cách hoạt động"). Chưa có va chạm, chat, kiểm tra quyền thật: những phần đó để bạn tự thêm ở bài tập.</p>
-  <div class="code"><div class="fname">apps/gateway/src/index.ts</div><pre><code class="language-typescript">import { z } from "zod";
+  <h2 id="cm-world">4 · World giống Xóm: server quyết định + ô 16×16</h2>
+  <p class="sub">Phiên bản rút gọn của <code>apps/world/src/index.ts</code>: kiểm tra input bằng zod, giới hạn 20 move/giây, tick 15 lần/giây, phát <code>avatars:delta</code> theo ô bằng MessagePack (mỗi ô một message gộp mỗi tick). Ví dụ dùng topic theo ô để minh hoạ subscribe/publish; Xóm giai đoạn 1 đơn giản hơn: một topic cho cả space (xem tab "Cách hoạt động"). Chưa có va chạm, chat, kiểm tra quyền thật: những phần đó để bạn tự thêm ở bài tập.</p>
+  <div class="code"><div class="fname">apps/world/src/index.ts</div><pre><code class="language-typescript">import { z } from "zod";
 import { encode, decode } from "@msgpack/msgpack";
 
 const CELL = 16;             // một ô vùng quan tâm = 16×16 tile
@@ -448,7 +448,7 @@ const server = Bun.serve({
   port: 3000,
   async fetch(req, server) {
     const url = new URL(req.url);
-    if (url.pathname !== "/ws") return new Response("Xóm gateway");
+    if (url.pathname !== "/ws") return new Response("Xóm world");
     // Trình duyệt không đặt được header Authorization cho WebSocket,
     // nên API cấp một vé ngắn hạn và client gửi qua query string.
     const userId = await verifyTicket(url.searchParams.get("ticket"));
@@ -548,13 +548,13 @@ async function verifyTicket(ticket: string | null): Promise&lt;string | null&gt;
   <div class="note clay"><b>Điều bản rút gọn này cố tình bỏ qua</b>Va chạm với tường, nhiều space, huỷ <code>setInterval</code> khi tắt server, chống input gửi dồn khi mạng nghẽn (tick này nhận 20 input liền thì nhân vật bước 20 bước), và kiểm tra tin <code>space:join</code> trùng. Đây là danh sách việc để tự làm khi học tiếp.</div>
 
   <h2 id="cm-client">5 · Client: seq, prediction, nối lại</h2>
-  <p class="sub">Phần nối lại và phân giải tin. Prediction và nội suy bạn đã thấy chạy ở tab "Cách hoạt động"; mã dưới đây là bộ khung tương ứng để đặt trong <code>packages/game</code> hoặc <code>apps/web</code>.</p>
-  <div class="code"><div class="fname">apps/web/src/net/gateway-client.ts</div><pre><code class="language-typescript">import { encode, decode } from "@msgpack/msgpack";
+  <p class="sub">Phần nối lại và phân giải tin. Prediction và nội suy bạn đã thấy chạy ở tab "Cách hoạt động"; mã dưới đây là bộ khung tương ứng để đặt trong <code>packages/world-view</code> hoặc <code>apps/web</code>.</p>
+  <div class="code"><div class="fname">apps/web/src/net/world-client.ts</div><pre><code class="language-typescript">import { encode, decode } from "@msgpack/msgpack";
 
 type Dir = "up" | "down" | "left" | "right";
 type Pending = { seq: number; dir: Dir };
 
-export class GatewayClient {
+export class WorldClient {
   private ws?: WebSocket;
   private attempt = 0;
   private seq = 0;
@@ -615,8 +615,8 @@ export class GatewayClient {
   <div class="note"><b>Lưu ý</b>Sau khi nối lại, <code>seq</code> và <code>pending</code> cũ thuộc về phiên cũ. Cách sạch nhất là xoá <code>pending</code> khi nhận snapshot mới. Đoạn mã này để bạn bổ sung.</div>
 
   <h2 id="cm-redis">6 · Nhiều instance: Redis pub/sub</h2>
-  <p class="sub">Pub/sub của Bun chỉ chạy trong một tiến trình. Khi chạy hai instance gateway (A và B), người ở A không nghe được tin publish ở B. Redis đứng giữa làm "bảng thông báo" chung. Bun có sẵn client Redis (<code>RedisClient</code>).</p>
-  <div class="code"><div class="fname">apps/gateway/src/redis-bridge.ts</div><pre><code class="language-typescript">import { RedisClient } from "bun";
+  <p class="sub">Pub/sub của Bun chỉ chạy trong một tiến trình. Khi chạy hai instance world (A và B), người ở A không nghe được tin publish ở B. Redis đứng giữa làm "bảng thông báo" chung. Bun có sẵn client Redis (<code>RedisClient</code>).</p>
+  <div class="code"><div class="fname">apps/world/src/redis-bridge.ts</div><pre><code class="language-typescript">import { RedisClient } from "bun";
 
 const url = process.env.REDIS_URL ?? "redis://localhost:6379";
 const pub = new RedisClient(url);
@@ -637,7 +637,7 @@ export function bridge(publish: (topic: string, data: string) => unknown) {
 export async function announceWallet(userId: string, balance: number) {
   await pub.publish("wallet:update", JSON.stringify({ userId, balance }));
 }</code></pre></div>
-  <div class="note sky"><b>Bản thân vị trí vẫn nên có một "chủ"</b>Redis pub/sub rất hợp để chuyển sự kiện (ví đổi, vật phẩm đặt, chat). Còn vòng tick vị trí cần đúng một nơi giữ trạng thái của một space. Cách đơn giản: mỗi space do đúng một instance gateway sở hữu (định tuyến theo <code>spaceId</code>), các instance khác chỉ nhận event qua Redis. Với mục tiêu 50 người/space và 200 người tổng, một instance là đủ cho giai đoạn đầu. Đây là gợi ý thiết kế của tài liệu này, chưa phải quyết định đã chốt của nhóm. Cần bàn lại khi đo bằng k6.</div>
+  <div class="note sky"><b>Bản thân vị trí vẫn nên có một "chủ"</b>Redis pub/sub rất hợp để chuyển sự kiện (ví đổi, vật phẩm đặt, chat). Còn vòng tick vị trí cần đúng một nơi giữ trạng thái của một space. Cách đơn giản: mỗi space do đúng một instance world sở hữu (định tuyến theo <code>spaceId</code>), các instance khác chỉ nhận event qua Redis. Với mục tiêu 50 người/space và 200 người tổng, một instance là đủ cho giai đoạn đầu. Đây là gợi ý thiết kế của tài liệu này, chưa phải quyết định đã chốt của nhóm. Cần bàn lại khi đo bằng k6.</div>
 </section>
 
 <!-- ========== TAB 3 ========== -->
@@ -662,7 +662,7 @@ export async function announceWallet(userId: string, balance: number) {
   <p class="sub">Vì độ dài ghi sẵn, chuỗi trong MessagePack chứa được bất kỳ ký tự nào, kể cả dấu ngoặc kép, mà không cần thoát (escape) như JSON. Xem bảng đầy đủ ở <a href="https://github.com/msgpack/msgpack/blob/master/spec.md">đặc tả MessagePack</a>. Demo dưới đây tự đọc từng byte của bản MessagePack theo đúng bảng này.</p>
 
   <h2 id="tt-msgpack">Máy đo kích thước: JSON hay MessagePack</h2>
-  <p class="sub">Mỗi tick gateway gửi <code>avatars:delta</code> cho từng người. Chọn số người di chuyển và cách đóng gói để xem số byte thật. Số byte được đo ngay trong trình duyệt của bạn, không phải số lấy từ bài benchmark nào.</p>
+  <p class="sub">Mỗi tick world gửi <code>avatars:delta</code> cho từng người. Chọn số người di chuyển và cách đóng gói để xem số byte thật. Số byte được đo ngay trong trình duyệt của bạn, không phải số lấy từ bài benchmark nào.</p>
   <div class="demo">
     <div class="demo-h"><b>So sánh kích thước avatars:delta</b><span class="pill" id="c-src">đang tải @msgpack/msgpack…</span></div>
     <div class="demo-b">
@@ -685,7 +685,7 @@ export async function announceWallet(userId: string, balance: number) {
     </div>
   </div>
   <div class="note"><b>Đừng chỉ nhìn "nhị phân so với chữ"</b>Thử đổi "Hình dạng" sang mảng và đổi "id" sang số nguyên ngắn: mức tiết kiệm lớn hơn nhiều so với việc chỉ đổi JSON sang MessagePack. MessagePack vẫn ghi tên khoá ("id", "x"...) vào từng object, còn id kiểu UUID chiếm 37 byte mỗi người. Tối ưu đúng là gửi ít dữ liệu hơn trước, rồi mới tính chuyện mã hoá.</div>
-  <div class="note sky"><b>Nếu không tải được thư viện</b>Demo này mã hoá bằng thư viện thật <code>@msgpack/msgpack</code> 3.1.3, tải từ CDN khi bạn mở trang. Nếu mạng chặn CDN, trang dùng tạm khoảng 30 dòng code tự viết <b>nằm ngay trong trang này</b> (chỉ hiểu số, chuỗi, mảng, object) để demo vẫn chạy, và ghi rõ trên dòng trạng thái. Đoạn code đó chỉ phục vụ demo, <b>không</b> phải một phần của Xóm: gateway và client của Xóm dùng thư viện <code>@msgpack/msgpack</code>.</div>
+  <div class="note sky"><b>Nếu không tải được thư viện</b>Demo này mã hoá bằng thư viện thật <code>@msgpack/msgpack</code> 3.1.3, tải từ CDN khi bạn mở trang. Nếu mạng chặn CDN, trang dùng tạm khoảng 30 dòng code tự viết <b>nằm ngay trong trang này</b> (chỉ hiểu số, chuỗi, mảng, object) để demo vẫn chạy, và ghi rõ trên dòng trạng thái. Đoạn code đó chỉ phục vụ demo, <b>không</b> phải một phần của Xóm: world và client của Xóm dùng thư viện <code>@msgpack/msgpack</code>.</div>
 
   <h2 id="tt-backoff">Tự kết nối lại: exponential backoff + jitter</h2>
   <p class="sub">Khi mạng rớt, client thử nối lại. Nếu thử ngay lập tức và liên tục, hàng trăm client sẽ cùng đập vào server vừa mới khởi động lại. Cách làm chuẩn: chờ lâu dần theo cấp số nhân (exponential backoff) và cộng ngẫu nhiên (jitter) để mọi người không thử cùng một lúc.</p>
@@ -720,9 +720,9 @@ export async function announceWallet(userId: string, balance: number) {
 
 <!-- ========== TAB 5 ========== -->
 <section class="tab" id="trong-xom" data-title="Trong Xóm">
-  <h2 id="tx-vai-tro">Gateway nằm đâu trong kiến trúc</h2>
+  <h2 id="tx-vai-tro">World nằm đâu trong kiến trúc</h2>
   <figure class="fig">
-    <svg viewBox="0 0 860 400" role="img" aria-label="Sơ đồ: trình duyệt kết nối wss qua proxy Cloudflare tới hai instance gateway trên Railway, gateway nối với Redis qua mạng riêng, apps/api và apps/worker cũng nối Redis">
+    <svg viewBox="0 0 860 400" role="img" aria-label="Sơ đồ: trình duyệt kết nối wss qua proxy Cloudflare tới hai instance world trên Railway, world nối với Redis qua mạng riêng, apps/api và apps/worker cũng nối Redis">
       <defs>
         <marker id="ax-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker>
         <marker id="ax-arc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--clay)"/></marker>
@@ -733,8 +733,8 @@ export async function announceWallet(userId: string, balance: number) {
       <g transform="translate(25 260)"><rect width="140" height="64" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="70" y="26" text-anchor="middle" font-weight="700" font-size="13" fill="var(--ink)">Trình duyệt Hà</text><text x="70" y="46" text-anchor="middle" font-size="11.5" fill="var(--ink2)">Phaser + WebSocket</text></g>
       <rect x="215" y="150" width="130" height="84" rx="12" fill="var(--sun-soft)" stroke="var(--sun)"/><text x="280" y="180" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">Cloudflare</text><text x="280" y="200" text-anchor="middle" font-size="11.5" fill="var(--ink2)">DNS + proxy</text><text x="280" y="217" text-anchor="middle" font-size="11.5" fill="var(--ink2)">TLS (wss)</text>
       <rect x="385" y="10" width="465" height="380" rx="14" fill="var(--bg2)" stroke="var(--line)"/><text x="617" y="34" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink3)">RAILWAY · SINGAPORE · mạng riêng *.railway.internal</text>
-      <g transform="translate(410 70)"><rect width="170" height="84" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="85" y="28" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">apps/gateway</text><text x="85" y="48" text-anchor="middle" font-size="11.5" fill="var(--ink2)">Bun.serve · instance A</text><text x="85" y="66" text-anchor="middle" font-size="11.5" fill="var(--ink2)">tick 15/s · ô 16×16</text></g>
-      <g transform="translate(410 190)"><rect width="170" height="84" rx="12" fill="var(--sky-soft)" stroke="var(--sky)" stroke-dasharray="5 4"/><text x="85" y="28" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">apps/gateway</text><text x="85" y="48" text-anchor="middle" font-size="11.5" fill="var(--ink2)">instance B (khi cần)</text></g>
+      <g transform="translate(410 70)"><rect width="170" height="84" rx="12" fill="var(--sky-soft)" stroke="var(--sky)"/><text x="85" y="28" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">apps/world</text><text x="85" y="48" text-anchor="middle" font-size="11.5" fill="var(--ink2)">Bun.serve · instance A</text><text x="85" y="66" text-anchor="middle" font-size="11.5" fill="var(--ink2)">tick 15/s · ô 16×16</text></g>
+      <g transform="translate(410 190)"><rect width="170" height="84" rx="12" fill="var(--sky-soft)" stroke="var(--sky)" stroke-dasharray="5 4"/><text x="85" y="28" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">apps/world</text><text x="85" y="48" text-anchor="middle" font-size="11.5" fill="var(--ink2)">instance B (khi cần)</text></g>
       <g transform="translate(640 70)"><rect width="190" height="64" rx="12" fill="var(--card)" stroke="var(--line2)"/><text x="95" y="28" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">apps/api (NestJS)</text><text x="95" y="48" text-anchor="middle" font-size="11.5" fill="var(--ink2)">cấp vé WebSocket</text></g>
       <g transform="translate(640 160)"><rect width="190" height="64" rx="12" fill="var(--card)" stroke="var(--line2)"/><text x="95" y="28" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">apps/worker</text><text x="95" y="48" text-anchor="middle" font-size="11.5" fill="var(--ink2)">tính Xu, phát wallet:update</text></g>
       <g transform="translate(500 316)"><rect width="260" height="56" rx="12" fill="var(--clay-soft)" stroke="var(--clay)"/><text x="130" y="24" text-anchor="middle" font-weight="800" font-size="14" fill="var(--ink)">Redis</text><text x="130" y="42" text-anchor="middle" font-size="11.5" fill="var(--ink2)">pub/sub · presence:space:{id} · events:activity</text></g>
@@ -750,28 +750,28 @@ export async function announceWallet(userId: string, balance: number) {
       <text x="300" y="310" text-anchor="middle" font-size="11.5" fill="var(--ink3)">đường cam: WebSocket (wss)</text>
       <text x="300" y="327" text-anchor="middle" font-size="11.5" fill="var(--ink3)">đường xám: mạng riêng, Redis</text>
     </svg>
-    <figcaption>Gateway là "tổng đài" của Xóm: giữ kết nối với mọi trình duyệt. Dịch vụ khác (api, worker) không giữ WebSocket mà nhờ Redis để gửi tin tới gateway.</figcaption>
+    <figcaption>World là "tổng đài" của Xóm: giữ kết nối với mọi trình duyệt. Dịch vụ khác (api, worker) không giữ WebSocket mà nhờ Redis để gửi tin tới world.</figcaption>
   </figure>
 
   <h2 id="tx-file">File và event liên quan</h2>
   <ul class="clean">
-    <li><code>apps/gateway/</code>: server Bun, vòng tick, quản lý ô, giới hạn tốc độ.</li>
-    <li><code>packages/shared/</code>: schema zod của các event. Client và gateway import chung để không lệch kiểu.</li>
-    <li><code>packages/game/</code>: Phaser scene, nơi đặt prediction và nội suy cho avatar.</li>
+    <li><code>apps/world/</code>: server Bun, vòng tick, quản lý ô, giới hạn tốc độ.</li>
+    <li><code>packages/shared/</code>: schema zod của các event. Client và world import chung để không lệch kiểu.</li>
+    <li><code>packages/world-view/</code>: Phaser scene, nơi đặt prediction và nội suy cho avatar.</li>
     <li><code>contracts/asyncapi.yaml</code>: mô tả event realtime cho service ngôn ngữ khác (Go, Rust...).</li>
   </ul>
   <div class="tblw"><table class="tbl">
     <thead><tr><th>Event</th><th>Hướng</th><th>Ý nghĩa</th></tr></thead>
     <tbody>
-      <tr><td><code>space:join</code></td><td>client → gateway</td><td>Vào space, xin snapshot đầu tiên (cũng dùng sau khi nối lại)</td></tr>
-      <tr><td><code>space:snapshot</code></td><td>gateway → client</td><td>Ảnh chụp vị trí mọi người trong space (lúc vào, nối lại, dịch chuyển)</td></tr>
-      <tr><td><code>camera:view {x,y,w,h,zoom}</code></td><td>client → gateway</td><td>Chỉ ở giai đoạn 2: khung nhìn theo tile, để gateway ghép message riêng</td></tr>
-      <tr><td><code>avatar:move {x,y,dir,seq}</code></td><td>client → gateway</td><td>Ý định đi, tối đa 20 lần/giây</td></tr>
-      <tr><td><code>avatars:delta</code></td><td>gateway → client</td><td>Vị trí mọi người vừa di chuyển trong space, gộp trong <b>một message</b> mỗi tick, 15 tick/giây</td></tr>
+      <tr><td><code>space:join</code></td><td>client → world</td><td>Vào space, xin snapshot đầu tiên (cũng dùng sau khi nối lại)</td></tr>
+      <tr><td><code>space:snapshot</code></td><td>world → client</td><td>Ảnh chụp vị trí mọi người trong space (lúc vào, nối lại, dịch chuyển)</td></tr>
+      <tr><td><code>camera:view {x,y,w,h,zoom}</code></td><td>client → world</td><td>Chỉ ở giai đoạn 2: khung nhìn theo tile, để world ghép message riêng</td></tr>
+      <tr><td><code>avatar:move {x,y,dir,seq}</code></td><td>client → world</td><td>Ý định đi, tối đa 20 lần/giây</td></tr>
+      <tr><td><code>avatars:delta</code></td><td>world → client</td><td>Vị trí mọi người vừa di chuyển trong space, gộp trong <b>một message</b> mỗi tick, 15 tick/giây</td></tr>
       <tr><td><code>zone:enter</code>, <code>zone:granted {token}</code></td><td>hai chiều</td><td>Vào vùng riêng tư, nhận token LiveKit sau khi API kiểm tra quyền</td></tr>
       <tr><td><code>chat:send</code> / <code>chat:message</code></td><td>C → S / S → C</td><td>Tin nhắn theo 3 kênh: DM, zone (server tự xác định zone từ vị trí), space</td></tr>
-      <tr><td><code>wallet:update</code>, <code>item:placed</code></td><td>gateway → client</td><td>Số Xu đổi, đồ đặt mới. Nguồn từ api/worker qua Redis</td></tr>
-      <tr><td><code>focus:start</code>, <code>focus:stop</code>, <code>focus:check</code></td><td>client → gateway (check: hai chiều)</td><td>Đồng hồ chạy ở server; server hỏi thăm khoảng 60 phút một lần, không đo thao tác (tên chính thức: spec/04-realtime.md)</td></tr>
+      <tr><td><code>wallet:update</code>, <code>item:placed</code></td><td>world → client</td><td>Số Xu đổi, đồ đặt mới. Nguồn từ api/worker qua Redis</td></tr>
+      <tr><td><code>focus:start</code>, <code>focus:stop</code>, <code>focus:check</code></td><td>client → world (check: hai chiều)</td><td>Đồng hồ chạy ở server; server hỏi thăm khoảng 60 phút một lần, không đo thao tác (tên chính thức: spec/04-realtime.md)</td></tr>
     </tbody>
   </table></div>
   <p class="cap">Trong <code>avatar:move {x,y,dir,seq}</code>, <code>x,y</code> là vị trí client dự đoán: server dùng để đo độ lệch, không dùng để đặt vị trí. Ví dụ ở tab "Code mẫu" rút gọn bằng cách chỉ gửi <code>dir</code> và <code>seq</code>.</p>
@@ -784,11 +784,11 @@ export async function announceWallet(userId: string, balance: number) {
     <div class="card"><h3>Vì sao MessagePack mà không phải JSON?</h3>
       <p>Vị trí được gửi 15 lần/giây tới nhiều người, mỗi byte nhân lên rất nhanh. MessagePack mã hoá nhị phân, bỏ dấu ngoặc, dấu phẩy và viết số nhỏ bằng 1 byte. Tuy vậy chênh lệch lớn nhất đến từ việc thiết kế payload gọn (mảng thay vì object, số nguyên thay vì số thực), như máy đo ở tab "Thử tay" cho thấy.</p>
       <p>Đánh đổi: không đọc được bằng mắt trong tab Network. Với tin ít gặp (chat, lỗi) có thể vẫn dùng JSON để dễ gỡ lỗi. Trộn hai loại thì phải đánh dấu rõ loại nào ở đầu tin.</p></div>
-    <div class="card"><h3>Cloudflare đứng trước gateway</h3>
+    <div class="card"><h3>Cloudflare đứng trước world</h3>
       <p>Proxy của Cloudflare cho WebSocket đi qua trên mọi gói. Cloudflare chỉ tính initial upgrade như một request HTTP, còn dữ liệu sau đó là băng thông. Họ khuyên đặt heartbeat vì Cloudflare đóng kết nối khi không có dữ liệu đi qua một thời gian (con số cụ thể tài liệu không nêu cho gói thường), và có thể ngắt kết nối khi triển khai bản mới lên mạng lưới của họ. Vì vậy client luôn phải có logic nối lại.</p>
       <p>Với nhiều instance sau Cloudflare Load Balancer, cần bật session affinity để kết nối lại về đúng instance giữ trạng thái.</p></div>
     <div class="card"><h3>Bun có đủ sức không?</h3>
-      <p>Mục tiêu đo là 200 người đồng thời, 50 người/space, p95 độ trễ vị trí dưới 150 ms. Ước tính trên giấy cho thấy dư sức, nhưng chưa có số đo thật. Nhóm sẽ dùng k6 để đo sớm. Nếu không đạt thì kế hoạch dự phòng là viết lại gateway bằng Go, giữ nguyên giao thức.</p></div>
+      <p>Mục tiêu đo là 200 người đồng thời, 50 người/space, p95 độ trễ vị trí dưới 150 ms. Ước tính trên giấy cho thấy dư sức, nhưng chưa có số đo thật. Nhóm sẽ dùng k6 để đo sớm. Nếu không đạt thì kế hoạch dự phòng là viết lại world bằng Go, giữ nguyên giao thức.</p></div>
   </div>
 
   <h2 id="tx-loi">Lỗi thường gặp</h2>
@@ -798,7 +798,7 @@ export async function announceWallet(userId: string, balance: number) {
   <div class="note clay"><b>4. Gửi nhiều hơn cần thiết</b>Phát vị trí của mọi người cho mọi người, hoặc gửi JSON với UUID dài. Dùng ô vùng quan tâm và payload gọn.</div>
   <div class="note clay"><b>5. Sau khi nối lại không xin snapshot</b>Client giữ trạng thái cũ, người khác đứng yên hoặc biến mất. Luôn gửi lại <code>space:join</code>.</div>
   <div class="note clay"><b>6. Đặt token trong URL ghi vào log</b>Nếu bắt buộc dùng query string để xác thực thì vé phải sống ngắn (vài chục giây) và dùng một lần, vì URL thường bị ghi vào log.</div>
-  <div class="note clay"><b>7. Không biết Origin</b>WebSocket không bị chính sách CORS chặn. Trang web của kẻ khác vẫn mở được kết nối tới gateway của bạn. Kiểm tra header <code>Origin</code> khi upgrade và đừng chỉ dựa vào cookie.</div>
+  <div class="note clay"><b>7. Không biết Origin</b>WebSocket không bị chính sách CORS chặn. Trang web của kẻ khác vẫn mở được kết nối tới world của bạn. Kiểm tra header <code>Origin</code> khi upgrade và đừng chỉ dựa vào cookie.</div>
 
   <h2 id="tx-quiz">Kiểm tra nhanh</h2>
   <div class="quiz"><div class="q">1. Vì sao avatar của bạn nên di chuyển ngay (prediction) thay vì chờ server báo?</div>
@@ -835,15 +835,15 @@ export async function announceWallet(userId: string, balance: number) {
     <div class="step"><div><b>Chạy được ví dụ echo</b>Làm đúng ví dụ 1 và 2 ở tab "Code mẫu". Mở hai tab trình duyệt, kiểm tra tab Network → WS để thấy từng frame.</div></div>
     <div class="step"><div><b>Làm phòng chat</b>Ví dụ 3 bằng topic. Thêm danh sách người trong phòng.</div></div>
     <div class="step"><div><b>Cho avatar di chuyển</b>Ví dụ 4 + một canvas đơn giản: chưa prediction, chưa nội suy. Cảm nhận độ trễ khi thêm <code>setTimeout</code> giả lập mạng chậm.</div></div>
-    <div class="step"><div><b>Thêm prediction và nội suy</b>Tự viết lại demo ở tab "Cách hoạt động" trên hai trang thật nối vào gateway.</div></div>
+    <div class="step"><div><b>Thêm prediction và nội suy</b>Tự viết lại demo ở tab "Cách hoạt động" trên hai trang thật nối vào world.</div></div>
     <div class="step"><div><b>Đo</b>Viết k6 script mở 200 kết nối, đo p95. Đây là kỹ năng sẽ cần ở sprint đo tải.</div></div>
   </div>
 
   <h2 id="ht-bai-tap">Bài tập nhỏ</h2>
   <div class="grid g3">
-    <div class="card"><h3>Bài 1 · Ping của riêng mình</h3><p>Thêm tin <code>ping {t}</code> client → gateway và <code>pong {t}</code> ngược lại. Hiển thị RTT trên màn hình.</p><p class="cap">Gợi ý: gửi <code>performance.now()</code> và khi nhận thì trừ.</p></div>
-    <div class="card"><h3>Bài 2 · Chặn đi nhanh</h3><p>Sửa gateway sao cho nếu client gửi quá 20 input/giây thì phần dư bị bỏ và ghi log cảnh báo kèm id người chơi.</p><p class="cap">Gợi ý: đoạn <code>winCount</code> trong ví dụ 4 đã làm một nửa.</p></div>
-    <div class="card"><h3>Bài 3 · Tường ở server</h3><p>Thêm mảng <code>blocked[y][x]</code> vào gateway. Nếu bước đi tới ô bị chặn thì giữ nguyên vị trí. Kiểm tra bằng demo "Tường ẩn".</p><p class="cap">Gợi ý: kiểm tra ô <code>Math.floor(x)</code>, <code>Math.floor(y)</code> trước khi gán.</p></div>
+    <div class="card"><h3>Bài 1 · Ping của riêng mình</h3><p>Thêm tin <code>ping {t}</code> client → world và <code>pong {t}</code> ngược lại. Hiển thị RTT trên màn hình.</p><p class="cap">Gợi ý: gửi <code>performance.now()</code> và khi nhận thì trừ.</p></div>
+    <div class="card"><h3>Bài 2 · Chặn đi nhanh</h3><p>Sửa world sao cho nếu client gửi quá 20 input/giây thì phần dư bị bỏ và ghi log cảnh báo kèm id người chơi.</p><p class="cap">Gợi ý: đoạn <code>winCount</code> trong ví dụ 4 đã làm một nửa.</p></div>
+    <div class="card"><h3>Bài 3 · Tường ở server</h3><p>Thêm mảng <code>blocked[y][x]</code> vào world. Nếu bước đi tới ô bị chặn thì giữ nguyên vị trí. Kiểm tra bằng demo "Tường ẩn".</p><p class="cap">Gợi ý: kiểm tra ô <code>Math.floor(x)</code>, <code>Math.floor(y)</code> trước khi gán.</p></div>
     <div class="card"><h3>Bài 4 · Một topic cho cả space</h3><p>Sửa ví dụ 4: bỏ topic theo ô, mọi người subscribe <code>space:main</code>, cuối tick publish một message gộp. Rồi thử giai đoạn 2: nhận <code>camera:view</code> và ghép message riêng, người ngoài khung chỉ gửi mỗi 3 tick.</p><p class="cap">Gợi ý: đếm tick, <code>if (tick % 3 === 0)</code>; chỉ gửi người có thay đổi.</p></div>
   </div>
 
@@ -870,7 +870,7 @@ export async function announceWallet(userId: string, balance: number) {
     <li>Bài của Gabriel Gambetta và Valve cho các khái niệm prediction, reconciliation, nội suy.</li>
     <li>Tài liệu tổng của dự án Xóm (<code>docs/index.html</code>) cho kiến trúc, mục tiêu đo, tick rate.</li>
   </ul>
-  <div class="note"><b>Chưa kiểm chứng bằng chạy thật</b>Ví dụ gateway ở tab "Code mẫu" chưa được chạy cùng trình duyệt thật khi viết trang này, chỉ được đối chiếu với tài liệu API. Hãy chạy thử và báo lại nếu có chỗ lỗi.</div>
+  <div class="note"><b>Chưa kiểm chứng bằng chạy thật</b>Ví dụ world ở tab "Code mẫu" chưa được chạy cùng trình duyệt thật khi viết trang này, chỉ được đối chiếu với tài liệu API. Hãy chạy thử và báo lại nếu có chỗ lỗi.</div>
 </section>
 
 </main>

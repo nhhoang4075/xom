@@ -275,7 +275,7 @@ paths:
       operationId: createConnectionToken
       tags: 
         - auth
-      summary: Xin token một lần để mở WebSocket tới gateway
+      summary: Xin token một lần để mở WebSocket tới world
       description: "Quyền tối thiểu: member/guest của space.\n\nRate limit: 20/phút/user."
       x-xom-auth: user
       x-xom-permission: member/guest của space
@@ -414,7 +414,7 @@ paths:
       tags: 
         - me
       summary: Đổi diện mạo
-      description: "Quyền tối thiểu: chính mình; món wearable phải có trong user_items hoặc miễn phí.\n\nPhát look.changed → gateway gửi avatar:look_changed."
+      description: "Quyền tối thiểu: chính mình; món wearable phải có trong user_items hoặc miễn phí.\n\nPhát look.changed → world gửi avatar:look_changed."
       x-xom-auth: user
       x-xom-permission: chính mình; món wearable phải có trong user_items hoặc miễn phí
       security: 
@@ -1416,7 +1416,7 @@ paths:
       tags: 
         - chat
       summary: Xoá tin (người gửi hoặc owner/admin)
-      description: "Quyền tối thiểu: người gửi hoặc owner/admin.\n\nGateway gửi chat:removed."
+      description: "Quyền tối thiểu: người gửi hoặc owner/admin.\n\nWorld gửi chat:removed."
       x-xom-auth: user
       x-xom-permission: người gửi hoặc owner/admin
       security: 
@@ -2121,7 +2121,7 @@ paths:
       tags: 
         - activity
       summary: Trả lời hỏi thăm từ thông báo đẩy
-      description: "Quyền tối thiểu: chủ phiên.\n\napi phát focus.confirmed; gateway (chủ focus_sessions) áp vào phiên."
+      description: "Quyền tối thiểu: chủ phiên.\n\napi phát focus.confirmed; world (chủ focus_sessions) áp vào phiên."
       x-xom-auth: user
       x-xom-permission: chủ phiên
       security: 
@@ -2384,10 +2384,10 @@ paths:
       operationId: createMediaToken
       tags: 
         - media
-      summary: Ký MediaToken (dự phòng; bình thường gateway gửi media:granted)
-      description: "Quyền tối thiểu: member/guest; zone-*: đang ở trong zone theo gateway.\n\nRate limit: 30/phút/user."
+      summary: Ký MediaToken (dự phòng; bình thường world gửi media:granted)
+      description: "Quyền tối thiểu: member/guest; zone-*: đang ở trong zone theo world.\n\nRate limit: 30/phút/user."
       x-xom-auth: user
-      x-xom-permission: "member/guest; zone-*: đang ở trong zone theo gateway"
+      x-xom-permission: "member/guest; zone-*: đang ở trong zone theo world"
       security: 
         - bearer: 
             []
@@ -4629,7 +4629,7 @@ paths:
       tags: 
         - zones
       summary: "Đổi tên, privacy, mode của zone"
-      description: "Quyền tối thiểu: owner/admin.\n\nPhát zone.configured → gateway gửi zone:configured."
+      description: "Quyền tối thiểu: owner/admin.\n\nPhát zone.configured → world gửi zone:configured."
       x-xom-auth: user
       x-xom-permission: owner/admin
       security: 
@@ -6566,7 +6566,7 @@ components:
         - $ref: "#/components/schemas/RhythmLeaveMessage"
         - $ref: "#/components/schemas/ItemSetStateMessage"
         - $ref: "#/components/schemas/ThanksSendMessage"
-      description: Mọi message client gửi lên gateway.
+      description: Mọi message client gửi lên world.
     CollabContributedBusEvent: 
       type: object
       properties: 
@@ -6864,7 +6864,7 @@ components:
       properties: 
         connectionToken: 
           type: string
-        gatewayUrl: 
+        worldUrl: 
           type: string
           format: uri
         expiresAt: 
@@ -6873,7 +6873,7 @@ components:
           pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
       required: 
         - connectionToken
-        - gatewayUrl
+        - worldUrl
         - expiresAt
     CountUnreadNotificationsResponse: 
       type: object
@@ -7954,7 +7954,7 @@ components:
         - t
         - spaceId
         - data
-      description: User trả lời hỏi thăm qua REST (từ thông báo đẩy); gateway áp vào phiên.
+      description: User trả lời hỏi thăm qua REST (từ thông báo đẩy); world áp vào phiên.
     FocusEndedBusEvent: 
       type: object
       properties: 
@@ -10472,7 +10472,7 @@ components:
         - t
         - spaceId
         - data
-      description: Job nhắc 10 phút trước đã chạy; gateway gửi meetup:starting.
+      description: Job nhắc 10 phút trước đã chạy; world gửi meetup:starting.
     MeetupRsvp: 
       type: object
       properties: 
@@ -10751,7 +10751,7 @@ components:
         - t
         - spaceId
         - data
-      description: "User rời space, bị mời ra hoặc bị cấm. Gateway đóng connection."
+      description: "User rời space, bị mời ra hoặc bị cấm. World đóng connection."
     MemberSettings: 
       type: object
       properties: 
@@ -11067,7 +11067,7 @@ components:
         - t
         - spaceId
         - data
-      description: "Đã ghi một Notification; gateway đẩy notification:created, Notifier gửi push/email."
+      description: "Đã ghi một Notification; world đẩy notification:created, Notifier gửi push/email."
     NotificationCreatedMessage: 
       type: object
       properties: 
@@ -12270,7 +12270,7 @@ components:
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
-      description: Mọi message gateway gửi xuống client.
+      description: Mọi message world gửi xuống client.
     ShelfSummary: 
       type: object
       properties: 
@@ -12435,7 +12435,7 @@ components:
         - t
         - spaceId
         - data
-      description: Space bị xoá. Gateway đóng mọi connection.
+      description: Space bị xoá. World đóng mọi connection.
     SpaceItem: 
       type: object
       properties: 
@@ -13002,7 +13002,7 @@ components:
         - t
         - spaceId
         - data
-      description: "Một lời cảm ơn (gateway ghi `thanks`)."
+      description: "Một lời cảm ơn (world ghi `thanks`)."
     TransferOwnershipRequest: 
       type: object
       properties: 
@@ -13892,7 +13892,7 @@ components:
         - t
         - spaceId
         - data
-      description: Số dư ví đổi (api hoặc worker phát); gateway gửi wallet:changed.
+      description: Số dư ví đổi (api hoặc worker phát); world gửi wallet:changed.
     WalletChangedMessage: 
       type: object
       properties: 
@@ -14125,7 +14125,7 @@ components:
         - reason
         - canKnock
         - t
-      description: Gateway chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
+      description: World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
     ZoneCancelKnockMessage: 
       type: object
       properties: 

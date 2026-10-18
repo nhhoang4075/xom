@@ -67,7 +67,7 @@ Mã hành động khớp `PERMISSION_ACTIONS` trong `rules/permissions.ts`; serv
 
 ### 2.2 Quyền vào zone (`decideZoneEntry`)
 
-Gateway xét theo thứ tự, dừng ở luật đầu tiên chặn:
+World xét theo thứ tự, dừng ở luật đầu tiên chặn:
 
 | Bước | Điều kiện | Kết quả |
 |---|---|---|
@@ -78,7 +78,7 @@ Gateway xét theo thứ tự, dừng ở luật đầu tiên chặn:
 | 5 | Zone đang khoá | Chặn `locked`, hiện nút **Xin vào** |
 | 6 | Còn lại | Vào |
 
-- `zone_access` lưu theo user (Owner/Admin luôn vào được). Bị gỡ quyền khi đang ở trong: gateway đưa avatar ra ô ngoài cửa gần nhất ≤ 2 s.
+- `zone_access` lưu theo user (Owner/Admin luôn vào được). Bị gỡ quyền khi đang ở trong: world đưa avatar ra ô ngoài cửa gần nhất ≤ 2 s.
 - Sự kiện `members` có giữ chỗ zone: chỉ hiện "Đang có lịch: …", không chặn ai.
 
 ## 3. Kinh tế Xu
@@ -254,7 +254,7 @@ Trần ngày; giảm dần sau 3 giờ; giới hạn số lần theo lý do; ide
 | Bấm dừng | Coi là một lần xác nhận: tính tới lúc dừng, kể cả khi đang chờ trả lời |
 | Tối đa | 12 giờ/phiên (đề xuất) |
 | Presence | Trong phiên: `activity: focusing` (nếu user cho hiện). `away` không ảnh hưởng phiên |
-| Sau khi kết thúc | Gateway ghi `focus_sessions`, phát `focus.ended`; worker tính Xu (§3.2), cây (§4.8), chuỗi (§4.6), recap nháp nếu ≥ 60 phút |
+| Sau khi kết thúc | World ghi `focus_sessions`, phát `focus.ended`; worker tính Xu (§3.2), cây (§4.8), chuỗi (§4.6), recap nháp nếu ≥ 60 phút |
 
 ### 4.2 Nhịp chung (`ZoneRhythm`)
 
@@ -272,7 +272,7 @@ Trần ngày; giảm dần sau 3 giờ; giới hạn số lần theo lý do; ide
 
 ### 4.3 Khoá phòng và xin vào (`rules/zone.ts`)
 
-**Khoá phòng** (`ZoneLock`, Redis, gateway ghi):
+**Khoá phòng** (`ZoneLock`, Redis, world ghi):
 
 | Từ | Sự kiện | Tới | Ghi chú |
 |---|---|---|---|
@@ -357,7 +357,7 @@ Luân phiên (A, B ở suốt; C ra, D vào cùng lúc) vẫn là một tụ h�
 | Tiến độ | Worker cộng vào `quest_progress` từ `BusEvent` (mục `xu` của công trình: từ `build.contributed`); phát `quest:progressed` |
 | Hoàn thành | Worker tự trao thưởng và đặt `completed_at` khi đủ mục tiêu; không có bước "nhận thưởng" thủ công |
 | Thưởng | 50–300 Xu cho mỗi người tham gia (weekly user/pair) hoặc vào quỹ (space); không tính trần ngày |
-| Công trình | Gắn với một `area` của mẫu. Bắt đầu cần bình chọn (Xu mục tiêu luôn > 500). Phần Xu: thành viên góp Xu cá nhân, Owner/Admin chuyển từ quỹ vào công trình (ledger `purchase` ref `build`). Đủ **mọi** mục → `area:unlocked`, ghi `space_areas`, gateway nạp lại va chạm, pháo hoa |
+| Công trình | Gắn với một `area` của mẫu. Bắt đầu cần bình chọn (Xu mục tiêu luôn > 500). Phần Xu: thành viên góp Xu cá nhân, Owner/Admin chuyển từ quỹ vào công trình (ledger `purchase` ref `build`). Đủ **mọi** mục → `area:unlocked`, ghi `space_areas`, world nạp lại va chạm, pháo hoa |
 | Ví dụ công trình (đề xuất) | Sân thượng: 1.000 Xu + 20 giờ tập trung + 5 ghi chú chung + 3 tụ họp ≥ 4 người |
 | Huỷ công trình | Owner/Admin huỷ: Xu đã góp trả về quỹ (`refund`) |
 | Giới hạn | 1 công trình đang mở/xóm; số khu mở thêm theo cấp xóm (§3.6) |
@@ -410,7 +410,7 @@ Luân phiên (A, B ở suốt; C ra, D vào cùng lúc) vẫn là một tụ h�
 
 | Trạng thái | Khi nào |
 |---|---|
-| `online` | Có kết nối gateway |
+| `online` | Có kết nối world |
 | `away` | Không có thao tác (phím, chuột, chạm) trên tab Xóm > 10 phút. **Chỉ để hiển thị**, không ảnh hưởng phiên tập trung hay thưởng |
 | `busy` | Tự đặt; tắt thông báo đẩy trừ nhắc sự kiện và DM của bạn bè (đề xuất) |
 | `offline` | Không còn kết nối nào (sau 30 giây chờ nối lại, đề xuất) |
