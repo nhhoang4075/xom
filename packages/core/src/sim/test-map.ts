@@ -1,9 +1,12 @@
 /** Bản đồ nhỏ dùng cho test và dev: 24 × 14 ô, 2 zone, 1 area khoá, 1 cột. */
 import type { MapData } from "./map.ts";
 
+/** ID zone "Phòng họp A" (mở) trong {@link TEST_MAP_DATA}. */
 export const TEST_ZONE_MEETING = "0198a000-0000-7000-8000-000000000001";
+/** ID zone "Thư viện" (riêng tư) trong {@link TEST_MAP_DATA}. */
 export const TEST_ZONE_LIBRARY = "0198a000-0000-7000-8000-000000000002";
 
+/** Dữ liệu bản đồ test: 24 × 14 ô, `#` là tường. Có phòng họp (mở), thư viện (riêng tư), khu `terrace` chưa mở khoá và 2 điểm spawn. */
 export const TEST_MAP_DATA: MapData = {
   mapKey: "test-office",
   width: 24,

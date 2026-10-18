@@ -2,6 +2,7 @@
  * Giới hạn và hằng số vận hành (chat, file, presence, lịch). Nguồn: spec/02-domain.md §4.
  */
 
+/** Số mili giây trong 1 giây. */
 export const SECOND_MS = 1_000;
 const MIN = 60 * SECOND_MS;
 const HOUR = 60 * MIN;
@@ -9,9 +10,10 @@ const DAY = 24 * HOUR;
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
-/** Presence chuyển `away` khi không có thao tác 10 phút; chỉ để hiển thị, không ảnh hưởng thưởng. */
+/** Presence chuyển `away` khi không có thao tác 10 phút (ms). Chỉ để hiển thị, không ảnh hưởng thưởng. Spec 02 §4. */
 export const PRESENCE_AWAY_AFTER_MS = 10 * MIN;
 
+/** Giới hạn chat. Thời gian tính bằng ms, độ dài tính bằng ký tự. Spec 02 §4. */
 export const CHAT = {
   /** Số ký tự tối đa mỗi tin (đề xuất). */
   maxLength: 2_000,
@@ -26,12 +28,14 @@ export const CHAT = {
   editWindowMs: 15 * MIN,
 } as const;
 
+/** User có được gửi thêm một tin lúc `now` không, dựa trên các mốc gửi gần đây (`sentAtHistory`, epoch ms). Chặn khi vượt `CHAT.burst` hoặc `CHAT.sustained`. */
 export function chatAllowed(sentAtHistory: readonly number[], now: number): boolean {
   const inBurst = sentAtHistory.filter((t) => now - t < CHAT.burst.windowMs).length;
   const inMinute = sentAtHistory.filter((t) => now - t < CHAT.sustained.windowMs).length;
   return inBurst < CHAT.burst.count && inMinute < CHAT.sustained.count;
 }
 
+/** Giới hạn tệp tải lên (tài liệu). Dung lượng tính bằng byte, thời gian bằng ms. Spec 02 §4. */
 export const FILES = {
   maxFileBytes: 25 * MB,
   /** 1 GB/space; cấp xóm ≥ 3: 3 GB (SPACE_LEVELS.storageBytes). */
@@ -49,6 +53,7 @@ export const FILES = {
   chatFolder: "Từ chat",
 } as const;
 
+/** Hằng số vòng đời sự kiện (meetup). Thời gian tính bằng ms. Spec 02 §4.4. */
 export const MEETUP = {
   reminderBeforeMs: 10 * MIN,
   minDurationMs: 5 * MIN,
@@ -63,8 +68,8 @@ export const MEETUP = {
   maxOccurrences: 52,
 } as const;
 
-/** Lời mời mặc định hết hạn sau 7 ngày, tối đa 100 lượt dùng (đề xuất). */
+/** Giá trị mặc định của lời mời: hết hạn sau 7 ngày (`defaultTtlMs`, ms), tối đa 100 lượt dùng (`maxUses`) (đề xuất). */
 export const INVITE = { defaultTtlMs: 7 * DAY, maxUses: 100 } as const;
 
-/** Xoá tài khoản: 14 ngày chờ (đăng nhập lại là huỷ), sau đó xoá cứng (đề xuất). */
+/** Xoá tài khoản: chờ 14 ngày (ms) trước khi xoá cứng; đăng nhập lại trong thời gian này là huỷ xoá (đề xuất). */
 export const ACCOUNT_DELETION_GRACE_MS = 14 * DAY;
