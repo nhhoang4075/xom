@@ -148,7 +148,6 @@ function openApiOperation(e: Endpoint): Json {
       .filter(Boolean)
       .join("\n\n"),
     "x-xom-auth": e.auth,
-    "x-xom-permission": e.permission,
   };
   if (e.deprecated) {
     op.deprecated = true;
@@ -213,10 +212,10 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
       contentType: "application/msgpack",
       payload: { $ref: `#/components/schemas/${d.id}` },
       examples: [{ payload: examples[d.type] }],
-      "x-xom-direction": d.direction === "c2s" ? "client→server" : "server→client",
+      ...(d.audience ? { description: `Ai nhận: ${d.audience}.` } : {}),
+      "x-xom-direction": d.direction,
       ...(d.rate ? { "x-xom-rate": d.rate } : {}),
       ...(d.ack ? { "x-xom-ack": true } : {}),
-      ...(d.audience ? { "x-xom-audience": d.audience } : {}),
     };
     worldMsgs[name] = { $ref: `#/components/messages/${name}` };
   }
