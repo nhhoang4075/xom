@@ -56,6 +56,7 @@
 <nav>
   <b>NestJS trong Xóm</b>
   <a href="#vaitro">Nest làm gì ở Xóm</a>
+  <a href="#tang">Bun, Express, Nest</a>
   <a href="#luong">Một request đi qua đâu</a>
   <a href="#decorator">Decorator là gì</a>
   <a href="#bang">Bảng decorator <span>13</span></a>
@@ -86,6 +87,52 @@
     const body = contract("updateMe").body&lt;UpdateMeRequest&gt;(req.body);
     return contract("updateMe").response&lt;Me&gt;(await updateMe(this.deps, userId, body));</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Khi có <code>PATCH /v1/me</code>: bắt buộc đăng nhập, lấy <code>userId</code>; kiểm tra body theo schema <code>updateMe</code> trong <code>@xom/protocol</code>; gọi service <code>updateMe</code>; kiểm tra kết quả theo schema rồi trả về làm JSON."</p></div>
+
+<h2 id="tang">Ba tầng: Bun, Express, Nest</h2>
+<p>Nest không tự nói chuyện với mạng. Một request đi qua ba tầng, mỗi tầng làm một việc:</p>
+<pre><code>Bun        runtime chạy JavaScript; mở cổng mạng qua module node:http
+ └ Express  nhận request, chạy middleware (writeGuard), khớp URL với route
+    └ Nest   lúc khởi động: đăng ký route vào Express từ các decorator
+             lúc chạy: gọi phương thức controller, tiêm phụ thuộc, đổi lỗi thành JSON</code></pre>
+
+<h4><code>node:http</code> là gì</h4>
+<p>Node có sẵn vài module không cần cài, gọi bằng tiền tố <code>node:</code>: <code>node:fs</code> đọc ghi file, <code>node:crypto</code> mã hoá, <code>node:http</code> làm server HTTP. <code>node:http</code> chỉ lo phần thấp nhất: mở cổng, đọc request thô, gửi response. Mỗi request gọi đúng một hàm của bạn, và mọi thứ còn lại bạn tự làm:</p>
+<pre><code>import { createServer } from "node:http";
+
+createServer((req, res) =&gt; {
+  if (req.method === "GET" &amp;&amp; req.url === "/v1/me") {   // tự khớp URL
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ handle: "an" }));          // tự đổi ra JSON
+  } else {
+    res.writeHead(404).end();
+  }
+}).listen(3001);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Mở cổng 3001; request nào tới cũng gọi hàm này; tự xem method và URL để quyết định trả gì." Body JSON, cookie, tham số <code>:spaceId</code> trong URL… đều phải tự đọc và tự tách.</p>
+
+<h4>Express viết cho <code>node:http</code> nghĩa là gì</h4>
+<p>Express là một thư viện xây trên <code>node:http</code>. Thứ <code>express()</code> trả về thực chất chính là một hàm <code>(req, res) =&gt; …</code> như trên. <code>app.listen(3001)</code> chỉ là cách viết gọn của <code>createServer(app).listen(3001)</code>. Express thêm vào:</p>
+<ul>
+<li>bảng route: <code>app.get("/v1/spaces/:spaceId", handler)</code>, tự tách <code>req.params.spaceId</code>;</li>
+<li>middleware: chuỗi hàm chạy trước handler, như <code>writeGuard</code> hay đọc body JSON thành <code>req.body</code>;</li>
+<li>tiện ích trên <code>req</code>/<code>res</code>: <code>req.query</code>, <code>res.json(...)</code>, <code>res.cookie(...)</code>, <code>res.redirect(...)</code>.</li>
+</ul>
+<p><code>req</code> và <code>res</code> của Express chính là object của <code>node:http</code>, được gắn thêm các tiện ích. Vì vậy Express <strong>cần runtime có <code>node:http</code></strong>.</p>
+
+<h4>Bun ở đâu</h4>
+<p>Xóm chạy bằng Bun chứ không phải Node. Bun có server HTTP riêng (<code>Bun.serve</code>), nhưng cũng làm lại các module <code>node:*</code> với cùng API để code viết cho Node chạy được không cần sửa. Express gọi <code>node:http</code>, Bun đáp ứng, nên Express (và Nest bên trên) chạy trên Bun. Vì vậy api không cần cài Node.</p>
+
+<h4>Nest đứng ở đâu</h4>
+<p>Nest không thay Express, mà <strong>dùng Express làm "adapter"</strong> (gói <code>@nestjs/platform-express</code>). Nest có hai adapter chính thức: Express (mặc định) và Fastify. Khi <code>NestFactory.create</code> chạy, Nest đọc ghi chú của các decorator (xem <a href="#hangso">Hàm, hằng số của Nest</a>) rồi gọi lệnh tương đương <code>expressApp.patch("/v1/me", handler)</code> cho từng route. Từ đó trở đi, Express là bên nhận và khớp request.</p>
+<div class="tw"><table>
+<tr><th>Dấu vết Express trong Xóm</th><th>Ở đâu</th></tr>
+<tr><td>Gói adapter <code>@nestjs/platform-express</code></td><td><code>apps/api/package.json</code></td></tr>
+<tr><td>App kiểu <code>NestExpressApplication</code></td><td><code>apps/api/src/app.ts</code></td></tr>
+<tr><td><code>app.use(writeGuard(...))</code>: middleware Express thuần</td><td><code>app.ts</code>, <code>http.ts</code></td></tr>
+<tr><td><code>@Req()</code>/<code>@Res()</code> trả <code>Request</code>/<code>Response</code> của Express (<code>import type … from "express"</code>)</td><td>các controller</td></tr>
+<tr><td><code>res.cookie</code>, <code>res.clearCookie</code>, <code>res.redirect</code></td><td><code>auth.controller.ts</code></td></tr>
+<tr><td><code>app.listen(config.port)</code>: Nest gọi xuống Express, Express gọi xuống <code>node:http</code></td><td><code>apps/api/src/main.ts</code></td></tr>
+</table></div>
+<p class="note">Đổi sang Fastify về lý thuyết chỉ là đổi adapter, nhưng phải viết lại <code>writeGuard</code> và mọi chỗ dùng kiểu <code>Request</code>/<code>Response</code> của Express. Hiện không có lý do để đổi: phần chậm của api là truy vấn Postgres, không phải tầng HTTP.</p>
 
 <h2 id="luong">Một request đi qua đâu</h2>
 <div class="tw"><table>
