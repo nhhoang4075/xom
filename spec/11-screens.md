@@ -43,6 +43,8 @@ Khung chung các trang ngoài xóm (S4–S8, S12, S14, S16–S19): thanh nổi t
 
 - Thẻ giữa màn hình rộng 400: "Tiếp tục với Google" (secondary), ngăn "hoặc", ô email + "Gửi link đăng nhập" (primary). Turnstile chạy ẩn khi đăng ký.
 - **Trạng thái**: đã gửi link ("Mở email để đăng nhập. Không thấy? Gửi lại sau 60 giây"); lỗi email; Turnstile thất bại ("Không xác minh được, thử lại").
+- **Mở link trong email** (`/auth/verify?token=`): trang không tự gửi token. Người dùng bấm "Đăng nhập vào Xóm" thì web mới gọi `POST /auth/email/verify`. Lý do: trình quét thư của email doanh nghiệp hay mở link trước, tự gửi thì link bị dùng mất.
+- **Sau khi vào**: toast hiện email vừa đăng nhập ("Đã đăng nhập: lan@ex.vn · Không phải bạn? Đăng xuất"). Đây là lớp phòng login CSRF (kẻ xấu gửi link của chính họ để nạn nhân vào nhầm tài khoản). Không gắn link với trình duyệt đã xin, vì xin trên máy tính rồi mở mail trên điện thoại là cách dùng phổ biến.
 
 ### S3 · Bắt đầu (onboarding)
 
