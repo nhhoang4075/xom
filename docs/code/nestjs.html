@@ -151,13 +151,23 @@ createServer((req, res) =&gt; {
 <h4>Ví dụ nhỏ: tự viết một "@Get" đồ chơi</h4>
 <pre><code>const routes: { path: string; method: string }[] = [];
 function Get(path: string) {
-  // hàm trả về decorator; decorator nhận (class, tên phương thức)
+  // hàm trả về decorator; decorator nhận (prototype của class, tên phương thức)
   return (_target: object, methodName: string) =&gt; { routes.push({ path, method: methodName }); };
 }
 class MeController {
   @Get("me") me() { return { name: "Lan" }; }
 }
 // routes = [{ path: "me", method: "me" }]: framework đọc mảng này để nối URL với hàm</code></pre>
+<h4>Decorator phương thức nhận gì</h4>
+<p>TypeScript tự gọi decorator phương thức với ba đối số; ta không truyền gì:</p>
+<div class="tw"><table>
+<tr><th>Đối số</th><th>Là gì</th><th>Với <code>@Get("me") me()</code></th></tr>
+<tr><td><code>target</code></td><td>Đối tượng chứa phương thức: <strong>prototype</strong> của class (với phương thức <code>static</code> thì là chính class)</td><td><code>MeController.prototype</code></td></tr>
+<tr><td><code>propertyKey</code></td><td>Tên phương thức</td><td><code>"me"</code></td></tr>
+<tr><td><code>descriptor</code></td><td>Mô tả thuộc tính; <code>descriptor.value</code> là chính hàm <code>me</code></td><td><code>{ value: me, writable: true, … }</code></td></tr>
+</table></div>
+<p>Ví dụ đồ chơi không cần <code>target</code> nên đặt tên <code>_target</code>. Dấu <code>_</code> ở đầu là <strong>quy ước "tham số có nhưng không dùng"</strong>: vẫn phải khai báo vì tham số đứng theo vị trí (muốn lấy tên phương thức ở vị trí thứ hai thì phải có chỗ cho vị trí thứ nhất), còn <code>_</code> báo cho người đọc và cho TypeScript/Biome đừng cảnh báo "biến không dùng". Ví dụ cũng bỏ hẳn <code>descriptor</code> vì không cần tới, và đối số thừa ở cuối thì bỏ được.</p>
+<p>Nest thật thì có dùng: <code>@Get</code> của Nest ghi path và method lên <code>descriptor.value</code> (chính hàm handler) dưới khoá <code>PATH_METADATA</code>, <code>METHOD_METADATA</code>. Vì thế test route của Xóm đọc lại bằng <code>Reflect.getMetadata(PATH_METADATA, ctrl.prototype[tên])</code>: <code>ctrl.prototype</code> chính là <code>target</code> ở trên, <code>ctrl.prototype[tên]</code> chính là hàm đó. Decorator class (<code>@Controller</code>) chỉ nhận một đối số là class; decorator tham số (<code>@Req()</code>) nhận <code>(target, tên phương thức, vị trí tham số)</code>.</p>
 <p>Nest làm đúng như vậy, chỉ là lưu vào "metadata" của class qua thư viện <code>reflect-metadata</code> (vì thế <code>app.ts</code> có dòng <code>import "reflect-metadata"</code> ở đầu).</p>
 <p class="note">Nest dùng kiểu decorator <em>cũ</em> của TypeScript (cần <code>"experimentalDecorators": true</code> trong <code>tsconfig.json</code> gốc và <code>apps/api/tsconfig.json</code>), vì chuẩn decorator mới của JavaScript chưa có decorator cho <em>tham số</em> như <code>@Req()</code>, <code>@Inject()</code>. Đây cũng là lý do api phải chạy từ thư mục gốc repo: Bun đọc cờ này từ <code>tsconfig.json</code> ở thư mục đang đứng.</p>
 
