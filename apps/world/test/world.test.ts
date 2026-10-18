@@ -1,0 +1,718 @@
+/**
+ * Real Postgres (database `${TEST_DB_NAME ?? "xom_world_test"}_world`, dropped and recreated each run) and a real
+ * Bun.serve on port 0. Time is a FakeClock and the tick loop is driven by hand (`tickOnce`), so nothing sleeps for
+ * game time; the only real waits are a few ms for loopback frames to be handled.
+ */
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { ConsoleMailer, FakeClock, FakeIdentityProvider, HmacTokenSigner, systemIds } from "@xom/adapters";
+import { TICK_MS } from "@xom/core/sim";
+import { createDb, runMigrations, schema } from "@xom/db";
+import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
+import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
+import { createSpace, DEFAULT_CONFIG, type Deps, issueConnectionToken } from "@xom/services";
+import { SQL } from "bun";
+import { and, eq, isNull } from "drizzle-orm";
+import type { WorldConfig } from "../src/config.ts";
+import { closeStaleZoneVisits } from "../src/persistence.ts";
+import { JOIN_TIMEOUT_MS, startWorld, type World } from "../src/world.ts";
+
+const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_world`;
+const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
+const ORIGIN = "http://web.test";
+const { users, spaceMembers, zones, chatMessages, zoneVisits, userSettings, connectionTokens } = schema;
+
+let deps: Deps;
+let world: World;
+let close: () => Promise<void>;
+const clock = new FakeClock(new Date("2026-10-18T03:00:00.000Z"));
+const quiet = { info() {}, warn() {}, error() {} };
+
+beforeAll(async () => {
+  const admin = new SQL(ADMIN, { max: 1 });
+  await admin.unsafe(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await admin.unsafe(`CREATE DATABASE ${DB}`);
+  await admin.close();
+  const url = ADMIN.replace(/\/[^/]*$/, `/${DB}`);
+  await runMigrations(url);
+  const c = createDb(url);
+  close = c.close;
+  deps = {
+    db: c.db,
+    clock,
+    ids: systemIds,
+    mailer: new ConsoleMailer(() => {}),
+    identity: new FakeIdentityProvider(),
+    signer: new HmacTokenSigner("world-test-secret-0123456789abcdef", clock),
+    config: { ...DEFAULT_CONFIG, webOrigin: ORIGIN, worldUrl: "ws://localhost/ws" },
+  };
+  let seed = 7;
+  world = await startWorld({
+    config: { appEnv: "test", databaseUrl: url, port: 0, webOrigin: ORIGIN } satisfies WorldConfig,
+    db: c.db,
+    clock,
+    timers: false,
+    logger: quiet,
+    random: () => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return seed / 2_147_483_648;
+    },
+  });
+});
+
+afterAll(async () => {
+  await world?.shutdown();
+  await close?.();
+});
+
+// ---------- helpers ----------
+
+const settle = (ms = 12) => Bun.sleep(ms);
+let n = 0;
+
+async function mkUser(label: string): Promise<string> {
+  n++;
+  const id = Bun.randomUUIDv7();
+  await deps.db.insert(users).values({
+    id,
+    handle: `${label}_${n}`,
+    email: `${label}${n}@ex.vn`,
+    displayName: `${label} ${n}`,
+  });
+  return id;
+}
+
+interface Env {
+  spaceId: string;
+  owner: string;
+  a: string;
+  b: string;
+  meeting: string;
+  library: string;
+}
+
+/** A fresh space with two extra members and the two fixture zones as real `zones` rows. */
+async function mkEnv(): Promise<Env> {
+  const owner = await mkUser("owner");
+  const [a, b] = [await mkUser("an"), await mkUser("minh")];
+  const space = await createSpace(deps, owner, {
+    name: "Xóm Test",
+    templateKey: "team_office",
+    visibility: "private",
+    description: "",
+  });
+  await deps.db.insert(spaceMembers).values([
+    { spaceId: space.spaceId, userId: a, role: "member" },
+    { spaceId: space.spaceId, userId: b, role: "member" },
+  ]);
+  const meeting = Bun.randomUUIDv7();
+  const library = Bun.randomUUIDv7();
+  await deps.db.insert(zones).values([
+    {
+      id: meeting,
+      spaceId: space.spaceId,
+      zoneKey: "meeting-a",
+      name: "Phòng họp A",
+      privacy: "open",
+      mode: "talk",
+    },
+    {
+      id: library,
+      spaceId: space.spaceId,
+      zoneKey: "library",
+      name: "Thư viện",
+      privacy: "private",
+      mode: "quiet",
+    },
+  ]);
+  return { spaceId: space.spaceId, owner, a, b, meeting, library };
+}
+
+const wsUrl = (token: string) => `ws://localhost:${world.port}/ws?token=${encodeURIComponent(token)}`;
+
+class Client {
+  readonly msgs: ServerMessage[] = [];
+  closed: { code: number; reason: string } | null = null;
+  seq = 0;
+  shortId = -1;
+  constructor(readonly ws: WebSocket) {
+    ws.binaryType = "arraybuffer";
+    ws.addEventListener("message", (ev) => {
+      const d = decodeServerMessage(new Uint8Array(ev.data as ArrayBuffer));
+      if (d.ok) this.msgs.push(d.message);
+    });
+    ws.addEventListener("close", (ev) => {
+      this.closed = { code: ev.code, reason: ev.reason };
+    });
+  }
+  send(msg: ClientMessage) {
+    this.ws.send(encodeClientMessage(msg) as Uint8Array<ArrayBuffer>);
+  }
+  raw(bytes: Uint8Array | string) {
+    this.ws.send(bytes as string | Uint8Array<ArrayBuffer>);
+  }
+  of<T extends ServerMessage["type"]>(type: T): Extract<ServerMessage, { type: T }>[] {
+    return this.msgs.filter((m) => m.type === type) as Extract<ServerMessage, { type: T }>[];
+  }
+  async until<T>(find: () => T | undefined, timeoutMs = 2000): Promise<T> {
+    const end = Date.now() + timeoutMs;
+    for (;;) {
+      const v = find();
+      if (v !== undefined) return v;
+      if (Date.now() > end) throw new Error(`timeout; got ${this.msgs.map((m) => m.type).join(",")}`);
+      await Bun.sleep(3);
+    }
+  }
+  waitFor<T extends ServerMessage["type"]>(
+    type: T,
+    pred: (m: Extract<ServerMessage, { type: T }>) => boolean = () => true,
+  ) {
+    return this.until(() => this.of(type).find(pred));
+  }
+  async waitClosed(timeoutMs = 2000) {
+    return this.until(() => this.closed ?? undefined, timeoutMs);
+  }
+  /** Last known position of `shortId`: newest delta, else the join snapshot. */
+  pos(shortId: number): { x: number; y: number } | undefined {
+    for (let i = this.msgs.length - 1; i >= 0; i--) {
+      const m = this.msgs[i];
+      if (m?.type === "avatars:delta") {
+        const row = m.avatars.find((r) => r[0] === shortId);
+        if (row) return { x: row[1], y: row[2] };
+      }
+      if (m?.type === "space:snapshot") {
+        const a = m.avatars.find((v) => v.shortId === shortId);
+        if (a) return { x: a.x, y: a.y };
+      }
+    }
+    return undefined;
+  }
+  move(dx: number, dy: number) {
+    this.send({ type: "avatar:move", seq: ++this.seq, dx, dy });
+  }
+}
+
+function openSocket(url: string, origin: string | null = ORIGIN): Promise<Client> {
+  return new Promise((resolve, reject) => {
+    const ws = origin === null ? new WebSocket(url) : new WebSocket(url, { headers: { origin } } as never);
+    ws.addEventListener("open", () => resolve(new Client(ws)), { once: true });
+    ws.addEventListener("error", () => reject(new Error("socket error")), { once: true });
+  });
+}
+
+/** Token + connect + `space:join` + wait for the snapshot. */
+async function enter(env: Env, userId: string): Promise<Client> {
+  const { connectionToken } = await issueConnectionToken(deps, userId, env.spaceId);
+  const c = await openSocket(wsUrl(connectionToken));
+  c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 1 });
+  const snap = await c.waitFor("space:snapshot");
+  c.shortId = snap.self.shortId;
+  return c;
+}
+
+/** Status of a WebSocket upgrade attempt that the server refuses (101 cannot be read through fetch). */
+async function refusedStatus(token: string | null, origin: string | null = ORIGIN): Promise<number> {
+  const headers: Record<string, string> = {
+    upgrade: "websocket",
+    connection: "Upgrade",
+    "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+    "sec-websocket-version": "13",
+  };
+  if (origin !== null) headers.origin = origin;
+  const q = token === null ? "" : `?token=${encodeURIComponent(token)}`;
+  const res = await fetch(`http://localhost:${world.port}/ws${q}`, { headers });
+  return res.status;
+}
+
+/** Advance one tick of game time on every space and give frames time to arrive. */
+async function tick(times = 1) {
+  for (let i = 0; i < times; i++) {
+    await settle(6);
+    clock.advance(Math.round(TICK_MS));
+    world.tickOnce();
+  }
+  await settle();
+}
+
+/** Hold (dx, dy) on `c` tick by tick until `done()` is true. */
+async function drive(c: Client, dx: number, dy: number, done: () => boolean, maxTicks = 120) {
+  for (let i = 0; i < maxTicks && !done(); i++) {
+    c.move(dx, dy);
+    await tick();
+  }
+  c.move(0, 0);
+  await tick();
+  expect(done()).toBe(true);
+}
+
+const cid = () => crypto.randomUUID();
+
+// ---------- tests ----------
+
+describe("health and config", () => {
+  test("GET /health answers 200 JSON", async () => {
+    const res = await fetch(`http://localhost:${world.port}/health`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status: "ok" });
+  });
+  test("loadConfig fails closed", async () => {
+    const { loadConfig } = await import("../src/config.ts");
+    const ok = { DATABASE_URL: "postgres://x/y", WEB_ORIGIN: "https://xom.app" };
+    expect(loadConfig(ok)).toMatchObject({ appEnv: "production", port: 3002, webOrigin: "https://xom.app" });
+    expect(() => loadConfig({ ...ok, WEB_ORIGIN: undefined })).toThrow(/WEB_ORIGIN/);
+    expect(() => loadConfig({ ...ok, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
+    expect(() => loadConfig({ ...ok, WEB_ORIGIN: "http://xom.app" })).toThrow(/https/);
+    expect(() => loadConfig({ ...ok, WEB_ORIGIN: "https://xom.app/" })).toThrow(/exact origin/);
+    expect(() => loadConfig({ ...ok, WEB_ORIGIN: "https://*.xom.app" })).toThrow();
+    expect(() => loadConfig({ ...ok, WORLD_PORT: "abc" })).toThrow(/WORLD_PORT/);
+    expect(() => loadConfig({ ...ok, APP_ENV: "staging" })).toThrow(/APP_ENV/);
+    expect(loadConfig({ ...ok, APP_ENV: "dev", WEB_ORIGIN: "http://localhost:3000" }).appEnv).toBe("dev");
+  });
+});
+
+describe("two members in one space", () => {
+  test("snapshots, movement deltas and space chat", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    expect(A.of("space:snapshot")[0]?.avatars).toHaveLength(1);
+    expect(B.of("space:snapshot")[0]?.avatars).toHaveLength(2);
+    expect(B.of("space:snapshot")[0]?.zones.find((z) => z.zoneId === env.meeting)?.name).toBe("Phòng họp A");
+    await A.waitFor("avatar:joined", (m) => m.avatar.userId === env.b);
+
+    const start = B.pos(A.shortId);
+    expect(start).toBeDefined();
+    A.move(1, 0);
+    await tick(3);
+    const delta = await B.waitFor("avatars:delta", (d) => d.avatars.some((r) => r[0] === A.shortId));
+    expect(delta.avatars.find((r) => r[0] === A.shortId)?.[1]).toBeGreaterThan(start?.x ?? 0);
+    expect(B.pos(A.shortId)?.x).toBeGreaterThan(start?.x ?? 0);
+
+    const id = cid();
+    A.send({ type: "chat:send", clientMsgId: id, channel: "space", text: "xin chào xóm" });
+    const [ca, cb] = await Promise.all([
+      A.waitFor("chat:message", (m) => m.chatMessage.text === "xin chào xóm"),
+      B.waitFor("chat:message", (m) => m.chatMessage.text === "xin chào xóm"),
+    ]);
+    expect(ca.chatMessage.chatMessageId).toBe(cb.chatMessage.chatMessageId);
+    const ack = await A.waitFor("message:acked", (m) => m.clientMsgId === id);
+    expect(ack.refId).toBe(ca.chatMessage.chatMessageId);
+    A.ws.close();
+    B.ws.close();
+  });
+
+  test("zone lock, knock and answer end to end", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+
+    // A walks into the meeting room
+    await drive(A, 0, 1, () => (A.pos(A.shortId)?.y ?? 0) >= 100);
+    await drive(A, 1, 0, () =>
+      A.of("zone:entered").some((m) => m.userId === env.a && m.zoneId === env.meeting),
+    );
+    const lockId = cid();
+    A.send({ type: "zone:lock", clientMsgId: lockId });
+    await A.waitFor("message:acked", (m) => m.clientMsgId === lockId);
+    await B.waitFor("zone:locked", (m) => m.zoneId === env.meeting);
+
+    // B walks to the locked door and is blocked
+    await drive(B, 0, 1, () => (B.pos(B.shortId)?.y ?? 0) >= 100);
+    await drive(B, 1, 0, () => B.of("zone:blocked").length > 0);
+    const blocked = B.of("zone:blocked")[0];
+    expect(blocked).toMatchObject({ zoneId: env.meeting, reason: "locked", canKnock: true });
+
+    const knockId = cid();
+    B.send({ type: "zone:knock", clientMsgId: knockId, zoneId: env.meeting });
+    await B.waitFor("message:acked", (m) => m.clientMsgId === knockId);
+    await A.waitFor("zone:knocked", (m) => m.userId === env.b);
+
+    const answerId = cid();
+    A.send({ type: "zone:answer", clientMsgId: answerId, userId: env.b, accept: true });
+    await A.waitFor("message:acked", (m) => m.clientMsgId === answerId);
+    const answered = await B.waitFor("zone:knock_answered", (m) => m.outcome === "accepted");
+    expect(answered.byUserId).toBe(env.a);
+
+    await drive(B, 1, 0, () => B.of("zone:entered").some((m) => m.userId === env.b && m.via === "knock"));
+
+    // facts reach the DB without the tick ever awaiting it
+    await world.flush();
+    const open = await deps.db
+      .select()
+      .from(zoneVisits)
+      .where(and(eq(zoneVisits.spaceId, env.spaceId), isNull(zoneVisits.leftAt)));
+    expect(open.map((v) => v.userId).sort()).toEqual([env.a, env.b].sort());
+    expect(open.every((v) => v.zoneId === env.meeting)).toBe(true);
+
+    // leaving closes the visit
+    A.send({ type: "space:leave" });
+    await A.waitClosed();
+    await world.flush();
+    const [va] = await deps.db
+      .select()
+      .from(zoneVisits)
+      .where(and(eq(zoneVisits.userId, env.a), eq(zoneVisits.spaceId, env.spaceId)));
+    expect(va?.leftAt).not.toBeNull();
+    B.ws.close();
+  });
+});
+
+describe("upgrade security", () => {
+  test("token is single use", async () => {
+    const env = await mkEnv();
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    const first = await openSocket(wsUrl(connectionToken));
+    expect(await refusedStatus(connectionToken)).toBe(401);
+    first.ws.close();
+  });
+
+  test("unknown, missing and oversized tokens get 401", async () => {
+    expect(await refusedStatus("nope")).toBe(401);
+    expect(await refusedStatus(null)).toBe(401);
+    expect(await refusedStatus("x".repeat(500))).toBe(401);
+  });
+
+  test("expired token is refused", async () => {
+    const env = await mkEnv();
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    clock.advance(31_000);
+    expect(await refusedStatus(connectionToken)).toBe(401);
+  });
+
+  test("a user who is no longer a member is refused", async () => {
+    const env = await mkEnv();
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    await deps.db
+      .delete(spaceMembers)
+      .where(and(eq(spaceMembers.spaceId, env.spaceId), eq(spaceMembers.userId, env.a)));
+    expect(await refusedStatus(connectionToken)).toBe(401);
+  });
+
+  test("wrong, missing or look-alike Origin is refused and does not burn the token", async () => {
+    const env = await mkEnv();
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    expect(await refusedStatus(connectionToken, "http://evil.test")).toBe(403);
+    expect(await refusedStatus(connectionToken, `${ORIGIN}.evil.test`)).toBe(403);
+    expect(await refusedStatus(connectionToken, `${ORIGIN}/`)).toBe(403);
+    expect(await refusedStatus(connectionToken, null)).toBe(403);
+    const ok = await openSocket(wsUrl(connectionToken));
+    ok.ws.close();
+  });
+
+  test("token for another space cannot join this one", async () => {
+    const env = await mkEnv();
+    const other = await mkEnv();
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    const c = await openSocket(wsUrl(connectionToken));
+    c.send({ type: "space:join", spaceId: other.spaceId, protocolVersion: 1 });
+    const r = await c.waitFor("message:rejected");
+    expect(r.code).toBe("forbidden");
+    await c.waitClosed();
+  });
+});
+
+describe("frames and abuse", () => {
+  test("oversized frame closes the socket (1009)", async () => {
+    const env = await mkEnv();
+    const c = await enter(env, env.a);
+    c.raw(new Uint8Array(20 * 1024));
+    const closed = await c.waitClosed();
+    // Bun reports the dropped connection as 1009 or 1006 depending on how fast the peer sees the close
+    expect([1006, 1009]).toContain(closed.code);
+  });
+
+  test("frame over 4 KB but under the hard cap is rejected as payload_too_large", async () => {
+    const env = await mkEnv();
+    const c = await enter(env, env.a);
+    c.raw(new Uint8Array(5 * 1024).fill(0xc0));
+    const r = await c.waitFor("message:rejected");
+    expect(r.code).toBe("payload_too_large");
+    expect(c.closed).toBeNull();
+    c.ws.close();
+  });
+
+  test("garbage bytes, unknown types and bad fields are rejected without crashing", async () => {
+    const env = await mkEnv();
+    const c = await enter(env, env.a);
+    c.raw(new Uint8Array([0xc1, 0xff, 0x00, 0x13]));
+    await c.waitFor("message:rejected", (m) => m.refType === "unknown" && m.code === "validation_failed");
+    c.raw(encodeMessage({ type: "totally:unknown" }));
+    await c.waitFor("message:rejected", (m) => m.refType === "totally:unknown");
+    c.raw(encodeMessage({ type: "avatar:move", seq: 1, dx: 7, dy: 0 }));
+    await c.waitFor("message:rejected", (m) => m.refType === "avatar:move");
+    c.raw(encodeMessage({ type: "chat:send", clientMsgId: "short" }));
+    await c.waitFor("message:rejected", (m) => m.refType === "chat:send");
+    // still alive and the world still serves
+    c.send({ type: "connection:ping", clientT: 5 });
+    await c.waitFor("connection:pong", (m) => m.clientT === 5);
+    expect((await fetch(`http://localhost:${world.port}/health`)).status).toBe(200);
+    c.ws.close();
+  });
+
+  test("text frames close with 1003", async () => {
+    const env = await mkEnv();
+    const c = await enter(env, env.a);
+    c.raw("hello");
+    expect((await c.waitClosed()).code).toBe(1003);
+  });
+
+  test("messages before space:join get not_joined", async () => {
+    const env = await mkEnv();
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    const c = await openSocket(wsUrl(connectionToken));
+    c.send({ type: "avatar:move", seq: 1, dx: 1, dy: 0 });
+    expect((await c.waitFor("message:rejected")).code).toBe("not_joined");
+    c.ws.close();
+  });
+
+  test("wrong protocol version is rejected and closed non-retryable", async () => {
+    const env = await mkEnv();
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    const c = await openSocket(wsUrl(connectionToken));
+    c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 99 });
+    expect((await c.waitFor("message:rejected")).code).toBe("protocol_mismatch");
+    expect((await c.waitFor("connection:closing")).retryable).toBe(false);
+    await c.waitClosed();
+  });
+
+  test("a connection that never joins is closed after 10 s", async () => {
+    const env = await mkEnv();
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    const c = await openSocket(wsUrl(connectionToken));
+    clock.advance(JOIN_TIMEOUT_MS + 2_000);
+    world.tickOnce();
+    expect((await c.waitFor("connection:closing")).reason).toBe("idle_timeout");
+    await c.waitClosed();
+  });
+
+  test("a silent joined connection is closed after 45 s", async () => {
+    const env = await mkEnv();
+    const c = await enter(env, env.a);
+    clock.advance(46_000);
+    world.tickOnce();
+    expect((await c.waitFor("connection:closing")).reason).toBe("idle_timeout");
+    await c.waitClosed();
+  });
+
+  test("rate limit rejects first, heavy abuse closes with rate_limited", async () => {
+    const env = await mkEnv();
+    const c = await enter(env, env.a);
+    c.send({ type: "connection:ping", clientT: 1 });
+    c.send({ type: "connection:ping", clientT: 2 });
+    const r = await c.waitFor("message:rejected", (m) => m.code === "rate_limited");
+    expect(r.refType).toBe("connection:ping");
+    expect(r.retryAfterMs).toBeGreaterThan(0);
+    for (let i = 0; i < 80; i++) c.send({ type: "connection:ping", clientT: 3 + i });
+    const closing = await c.waitFor("connection:closing");
+    expect(closing).toMatchObject({ reason: "rate_limited", retryable: true });
+    await c.waitClosed();
+  });
+});
+
+describe("clientMsgId dedup and persistence", () => {
+  test("same clientMsgId is handled once and the ack is replayed", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    const id = cid();
+    const msg = { type: "chat:send", clientMsgId: id, channel: "space", text: "chỉ một lần" } as const;
+    A.send(msg);
+    await A.waitFor("message:acked", (m) => m.clientMsgId === id);
+    A.send(msg);
+    await A.until(() =>
+      A.of("message:acked").filter((m) => m.clientMsgId === id).length >= 2 ? true : undefined,
+    );
+    const acks = A.of("message:acked").filter((m) => m.clientMsgId === id);
+    expect(acks[1]?.refId).toBe(acks[0]?.refId);
+    await settle(30);
+    expect(B.of("chat:message").filter((m) => m.chatMessage.text === "chỉ một lần")).toHaveLength(1);
+
+    await world.flush();
+    const rows = await deps.db.select().from(chatMessages).where(eq(chatMessages.spaceId, env.spaceId));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: acks[0]?.refId,
+      channel: "space",
+      authorId: env.a,
+      body: "chỉ một lần",
+    });
+    A.ws.close();
+    B.ws.close();
+  });
+
+  test("zone chat is delivered to people in the zone only and persisted with its zone", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    await drive(A, 0, 1, () => (A.pos(A.shortId)?.y ?? 0) >= 100);
+    await drive(A, 1, 0, () => A.of("zone:entered").some((m) => m.userId === env.a));
+    const id = cid();
+    A.send({ type: "chat:send", clientMsgId: id, channel: "zone", text: "chỉ trong phòng" });
+    await A.waitFor("chat:message", (m) => m.chatMessage.text === "chỉ trong phòng");
+    await settle(30);
+    expect(B.of("chat:message").some((m) => m.chatMessage.text === "chỉ trong phòng")).toBe(false);
+    await world.flush();
+    const [row] = await deps.db.select().from(chatMessages).where(eq(chatMessages.zoneId, env.meeting));
+    expect(row).toMatchObject({ channel: "zone", spaceId: env.spaceId, body: "chỉ trong phòng" });
+    A.ws.close();
+    B.ws.close();
+  });
+
+  test("stale open zone_visits are closed at startup", async () => {
+    const env = await mkEnv();
+    await deps.db.insert(zoneVisits).values({
+      id: Bun.randomUUIDv7(),
+      spaceId: env.spaceId,
+      zoneId: env.meeting,
+      userId: env.a,
+      enteredAt: new Date("2026-10-18T02:00:00Z"),
+    });
+    expect(await closeStaleZoneVisits(deps.db)).toBeGreaterThanOrEqual(1);
+    const [v] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.userId, env.a));
+    expect(v?.leftAt).not.toBeNull();
+  });
+});
+
+describe("direct messages", () => {
+  test("default shared_spaces lets members DM, reaches every tab; nobody blocks", async () => {
+    const env = await mkEnv();
+    const other = await mkEnv();
+    // B is also in another space, connected there too
+    await deps.db.insert(spaceMembers).values({ spaceId: other.spaceId, userId: env.b, role: "member" });
+    const A = await enter(env, env.a);
+    const B1 = await enter(env, env.b);
+    const B2 = await enter(other, env.b);
+
+    const id = cid();
+    A.send({ type: "chat:send", clientMsgId: id, channel: "dm", toUserId: env.b, text: "riêng" });
+    await A.waitFor("message:acked", (m) => m.clientMsgId === id);
+    for (const c of [A, B1, B2]) await c.waitFor("chat:message", (m) => m.chatMessage.text === "riêng");
+
+    await world.flush();
+    const [row] = await deps.db.select().from(chatMessages).where(eq(chatMessages.channel, "dm"));
+    expect(row).toMatchObject({ spaceId: null, zoneId: null, authorId: env.a, body: "riêng" });
+    expect((row?.dmUserLow ?? "") < (row?.dmUserHigh ?? "")).toBe(true);
+
+    await deps.db
+      .insert(userSettings)
+      .values({ userId: env.b, settings: { privacy: { dmFrom: "nobody" } } })
+      .onConflictDoNothing();
+    const id2 = cid();
+    clock.advance(1_000);
+    A.send({ type: "chat:send", clientMsgId: id2, channel: "dm", toUserId: env.b, text: "bị chặn" });
+    const rej = await A.waitFor("message:rejected", (m) => m.clientMsgId === id2);
+    expect(rej.code).toBe("forbidden");
+    await settle(30);
+    expect(B1.of("chat:message").some((m) => m.chatMessage.text === "bị chặn")).toBe(false);
+    for (const c of [A, B1, B2]) c.ws.close();
+  });
+});
+
+describe("second tab and reconnect", () => {
+  test("second tab in the same space replaces the first; another space keeps both", async () => {
+    const env = await mkEnv();
+    const other = await mkEnv();
+    await deps.db.insert(spaceMembers).values({ spaceId: other.spaceId, userId: env.a, role: "member" });
+    const first = await enter(env, env.a);
+    const elsewhere = await enter(other, env.a);
+    const second = await enter(env, env.a);
+    const closing = await first.waitFor("connection:closing");
+    expect(closing).toMatchObject({ reason: "replaced", retryable: false });
+    await first.waitClosed();
+    expect(second.of("space:snapshot")[0]?.self.resumed).toBe(true);
+    expect(second.shortId).toBe(first.shortId);
+    expect(elsewhere.closed).toBeNull();
+    // the replaced tab closing must not put the live avatar into grace
+    await settle(30);
+    world.tickOnce();
+    second.send({ type: "connection:ping", clientT: 1 });
+    await second.waitFor("connection:pong");
+    expect(second.closed).toBeNull();
+    second.ws.close();
+    elsewhere.ws.close();
+  });
+
+  test("reconnect with a new token inside the grace period resumes the same avatar", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    const shortId = A.shortId;
+    A.ws.close();
+    await A.waitClosed();
+    await settle(30);
+    await tick(2);
+    const away = await B.waitFor("presence:changed", (m) => m.userId === env.a);
+    expect(away.presence.state).toBe("away");
+
+    clock.advance(10_000); // well inside the 30 s grace
+    const A2 = await enter(env, env.a);
+    const snap = A2.of("space:snapshot")[0];
+    expect(snap?.self.resumed).toBe(true);
+    expect(snap?.self.shortId).toBe(shortId);
+    expect(snap?.avatars.filter((a) => a.userId === env.a)).toHaveLength(1);
+    A2.ws.close();
+    B.ws.close();
+  });
+
+  test("after the grace period the avatar is gone and a join starts fresh", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    A.ws.close();
+    await A.waitClosed();
+    await settle(30);
+    clock.advance(31_000);
+    world.tickOnce();
+    await B.waitFor("avatar:left", (m) => m.userId === env.a);
+    const A2 = await enter(env, env.a);
+    expect(A2.of("space:snapshot")[0]?.self.resumed).toBe(false);
+    A2.ws.close();
+    B.ws.close();
+  });
+});
+
+describe("space lifecycle and shutdown", () => {
+  test("an empty space runtime is disposed after the grace period", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const before = world.stats().spaces;
+    A.send({ type: "space:leave" });
+    await A.waitClosed();
+    world.tickOnce(); // starts the empty timer
+    clock.advance(61_000);
+    world.tickOnce();
+    expect(world.stats().spaces).toBeLessThan(before);
+  });
+
+  test("shutdown closes sockets with server_restart and flushes pending facts", async () => {
+    const env = await mkEnv();
+    const c = createDb(ADMIN.replace(/\/[^/]*$/, `/${DB}`));
+    const w = await startWorld({
+      config: { appEnv: "test", databaseUrl: "", port: 0, webOrigin: ORIGIN },
+      db: c.db,
+      clock,
+      timers: false,
+      logger: quiet,
+    });
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    const sock = await new Promise<Client>((resolve, reject) => {
+      const ws = new WebSocket(`ws://localhost:${w.port}/ws?token=${connectionToken}`, {
+        headers: { origin: ORIGIN },
+      } as never);
+      ws.addEventListener("open", () => resolve(new Client(ws)), { once: true });
+      ws.addEventListener("error", () => reject(new Error("socket error")), { once: true });
+    });
+    sock.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 1 });
+    await sock.waitFor("space:snapshot");
+    const id = cid();
+    sock.send({ type: "chat:send", clientMsgId: id, channel: "space", text: "trước khi tắt" });
+    await sock.waitFor("message:acked", (m) => m.clientMsgId === id);
+    await w.shutdown();
+    expect((await sock.waitFor("connection:closing")).reason).toBe("server_restart");
+    const rows = await deps.db.select().from(chatMessages).where(eq(chatMessages.spaceId, env.spaceId));
+    expect(rows.map((r) => r.body)).toEqual(["trước khi tắt"]);
+    expect(await fetch(`http://localhost:${w.port}/health`).catch(() => null)).toBeNull();
+    await c.close();
+  });
+});
+
+void connectionTokens;
