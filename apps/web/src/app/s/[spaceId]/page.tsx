@@ -131,7 +131,6 @@ export default function SpacePage() {
       </main>
     );
 
-  const client = clientRef.current;
   const zoneId = model.selfZoneId;
   const zone = zoneId ? model.zones.get(zoneId) : undefined;
   const blocked = model.blocked && performance.now() - model.blocked.at < 4000 ? model.blocked : null;
@@ -163,11 +162,11 @@ export default function SpacePage() {
                 {zone.locked ? " (đã khoá)" : ""}
               </span>
               {zone.locked ? (
-                <button type="button" className="btn" onClick={() => client?.unlockZone()}>
+                <button type="button" className="btn" onClick={() => clientRef.current?.unlockZone()}>
                   Mở khoá phòng
                 </button>
               ) : (
-                <button type="button" className="btn" onClick={() => client?.lockZone()}>
+                <button type="button" className="btn" onClick={() => clientRef.current?.lockZone()}>
                   Khoá phòng
                 </button>
               )}
@@ -182,7 +181,11 @@ export default function SpacePage() {
               {blocked.canKnock ? (
                 <>
                   <span>{blockedZone?.name ?? "Phòng này"} đang khoá.</span>
-                  <button type="button" className="btn accent" onClick={() => client?.knock(blocked.zoneId)}>
+                  <button
+                    type="button"
+                    className="btn accent"
+                    onClick={() => clientRef.current?.knock(blocked.zoneId)}
+                  >
                     Xin vào
                   </button>
                 </>
@@ -197,7 +200,11 @@ export default function SpacePage() {
           {myKnock?.status === "pending" ? (
             <div className="hud" style={{ position: "static", transform: "none" }}>
               <span>Đang chờ vào {myKnockZone?.name ?? "phòng"}…</span>
-              <button type="button" className="btn" onClick={() => client?.cancelKnock(myKnock.zoneId)}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => clientRef.current?.cancelKnock(myKnock.zoneId)}
+              >
                 Huỷ
               </button>
             </div>
@@ -225,11 +232,15 @@ export default function SpacePage() {
               <button
                 type="button"
                 className="btn accent"
-                onClick={() => client?.answerKnock(k.userId, true)}
+                onClick={() => clientRef.current?.answerKnock(k.userId, true)}
               >
                 Cho vào
               </button>
-              <button type="button" className="btn" onClick={() => client?.answerKnock(k.userId, false)}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => clientRef.current?.answerKnock(k.userId, false)}
+              >
                 Từ chối
               </button>
             </div>
@@ -242,7 +253,7 @@ export default function SpacePage() {
         <ChatPanel
           model={model}
           members={members}
-          onSend={(ch, text) => client?.chat(ch, text)}
+          onSend={(ch, text) => clientRef.current?.chat(ch, text)}
           zoneName={zone?.name}
         />
       </aside>
