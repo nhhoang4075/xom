@@ -6971,15 +6971,19 @@ xong thì bản server mới thay bản cũ; 409 thì `reload` và thử lại m
 <section class="file" data-file="apps/web/src/lib/paths.ts">
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/paths.ts">lib/paths.ts</a></h3>
 <article id="safeNext" class="sym" data-q="safenext làm sạch đường dẫn &quot;đi tiếp sau khi đăng nhập&quot; (`?next=`) để không bị chuyển hướng ra ngoài (open redirect).
-chỉ giữ đường dẫn cùng origin, dài tối đa 200 ký tự, không ký tự điều khiển/khoảng trắng; trả `pathname + search + hash`, hoặc `/` nếu không an toàn. apps/web/src/lib/paths.ts">
+chỉ giữ đường dẫn cùng origin, dài tối đa 200 ký tự, không ký tự điều khiển/khoảng trắng; trả `pathname + search + hash`, hoặc `/` nếu không an toàn.
+
+vì sao cần: kẻ xấu gửi link `https://xom.app/login?next=//evil.com`. người dùng thấy tên miền xóm nên tin,
+đăng nhập xong lại bị đưa sang `evil.com` (thường là trang giả để lừa nhập lại mật khẩu hay mã).
+hàm này đi qua từng lớp chặn bên dưới; gặp lớp nào không qua thì trả `/` (trang chủ) chứ không báo lỗi. apps/web/src/lib/paths.ts">
 <header><span class="k k-function">function</span><a class="name" href="#safeNext">safeNext</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/paths.ts:9" title="Mở trong Zed">apps/web/src/lib/paths.ts:9</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/paths.ts:24" title="Mở trong Zed">apps/web/src/lib/paths.ts:24</a></header>
 <pre><code>function safeNext(raw: string | null | undefined): string</code></pre>
-<p>Làm sạch đường dẫn &quot;đi tiếp sau khi đăng nhập&quot; (<code>?next=</code>) để không bị chuyển hướng ra ngoài (open redirect). Chỉ giữ đường dẫn cùng origin, dài tối đa 200 ký tự, không ký tự điều khiển/khoảng trắng; trả <code>pathname + search + hash</code>, hoặc <code>/</code> nếu không an toàn.</p>
+<p>Làm sạch đường dẫn &quot;đi tiếp sau khi đăng nhập&quot; (<code>?next=</code>) để không bị chuyển hướng ra ngoài (open redirect). Chỉ giữ đường dẫn cùng origin, dài tối đa 200 ký tự, không ký tự điều khiển/khoảng trắng; trả <code>pathname + search + hash</code>, hoặc <code>/</code> nếu không an toàn. Vì sao cần: kẻ xấu gửi link <code>https://xom.app/login?next=//evil.com</code>. Người dùng thấy tên miền Xóm nên tin, đăng nhập xong lại bị đưa sang <code>evil.com</code> (thường là trang giả để lừa nhập lại mật khẩu hay mã). Hàm này đi qua từng lớp chặn bên dưới; gặp lớp nào không qua thì trả <code>/</code> (trang chủ) chứ không báo lỗi.</p>
 </article>
 <article id="inviteCodeFrom" class="sym" data-q="invitecodefrom lấy mã lời mời từ ô nhập: nhận mã trơn hoặc link dán vào (`https://…/invite/&lt;mã&gt;`); trả chuỗi rỗng nếu không ra mã. apps/web/src/lib/paths.ts">
 <header><span class="k k-function">function</span><a class="name" href="#inviteCodeFrom">inviteCodeFrom</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/paths.ts:23" title="Mở trong Zed">apps/web/src/lib/paths.ts:23</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/paths.ts:59" title="Mở trong Zed">apps/web/src/lib/paths.ts:59</a></header>
 <pre><code>function inviteCodeFrom(input: string): string</code></pre>
 <p>Lấy mã lời mời từ ô nhập: nhận mã trơn hoặc link dán vào (<code>https://…/invite/&lt;mã&gt;</code>); trả chuỗi rỗng nếu không ra mã.</p>
 </article>
