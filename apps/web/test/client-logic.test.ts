@@ -61,19 +61,22 @@ function snapshot(): ServerMessage {
 }
 
 describe("reconnectDelay", () => {
-  test("grows exponentially, is capped and jittered into [50%, 100%]", () => {
+  test("full jitter: random in [0, min(30 s, 500 ms * 2^n)]", () => {
     const lo = (n: number) => reconnectDelay(n, { random: () => 0 });
+    const mid = (n: number) => reconnectDelay(n, { random: () => 0.5 });
     const hi = (n: number) => reconnectDelay(n, { random: () => 1 });
     expect(hi(0)).toBe(500);
-    expect(lo(0)).toBe(250);
+    expect(lo(0)).toBe(0);
     expect(hi(1)).toBe(1000);
     expect(hi(3)).toBe(4000);
-    expect(hi(20)).toBe(15_000);
-    expect(lo(20)).toBe(7500);
+    expect(mid(3)).toBe(2000);
+    expect(hi(6)).toBe(30_000);
+    expect(hi(20)).toBe(30_000);
+    expect(lo(20)).toBe(0);
   });
   test("retryAfterMs from the server is a floor", () => {
     expect(reconnectDelay(0, { random: () => 0, retryAfterMs: 5000 })).toBe(5000);
-    expect(reconnectDelay(10, { random: () => 1, retryAfterMs: 1000 })).toBe(15_000);
+    expect(reconnectDelay(10, { random: () => 1, retryAfterMs: 1000 })).toBe(30_000);
   });
 });
 
