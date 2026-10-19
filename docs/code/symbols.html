@@ -6812,12 +6812,12 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 </section>
 <section class="file" data-file="apps/web/src/lib/backoff.ts">
 <h3><a href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/backoff.ts">lib/backoff.ts</a></h3>
-<article id="reconnectDelay" class="sym" data-q="reconnectdelay thời gian chờ (ms) trước lần nối lại websocket thứ `attempt`: tăng gấp đôi theo cấp số nhân, có nhiễu ngẫu nhiên, bị chặn trên (mặc định 500 ms đến 15 giây).
+<article id="reconnectDelay" class="sym" data-q="reconnectdelay thời gian chờ (ms) trước lần nối lại websocket thứ `attempt`, theo `spec/04-realtime.md` §2: exponential backoff + full jitter, chờ ngẫu nhiên trong 0..min(30 giây, 500 ms × 2^attempt).
 `retryafterms` do server báo (trong `connection:closing`) là mức sàn: không bao giờ chờ ít hơn. apps/web/src/lib/backoff.ts">
 <header><span class="k k-function">function</span><a class="name" href="#reconnectDelay">reconnectDelay</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/apps/web/src/lib/backoff.ts:5" title="Mở trong Zed">apps/web/src/lib/backoff.ts:5</a></header>
 <pre><code>function reconnectDelay(</code></pre>
-<p>Thời gian chờ (ms) trước lần nối lại WebSocket thứ <code>attempt</code>: tăng gấp đôi theo cấp số nhân, có nhiễu ngẫu nhiên, bị chặn trên (mặc định 500 ms đến 15 giây). <code>retryAfterMs</code> do server báo (trong <code>connection:closing</code>) là mức sàn: không bao giờ chờ ít hơn.</p>
+<p>Thời gian chờ (ms) trước lần nối lại WebSocket thứ <code>attempt</code>, theo <code>spec/04-realtime.md</code> §2: exponential backoff + full jitter, chờ ngẫu nhiên trong 0..min(30 giây, 500 ms × 2^attempt). <code>retryAfterMs</code> do server báo (trong <code>connection:closing</code>) là mức sàn: không bao giờ chờ ít hơn.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/lib/input.ts">
