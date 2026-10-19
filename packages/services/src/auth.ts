@@ -1,5 +1,5 @@
 import { schema } from "@xom/db";
-import { and, count, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNull, max, sql } from "drizzle-orm";
 import { addSeconds, type Deps } from "./deps.ts";
 import type { AuthResult } from "./dto.ts";
 import { AppError, forbidden, gone, isUniqueViolation } from "./errors.ts";
@@ -186,7 +186,7 @@ export async function finishGoogleLogin(
 // ---------- magic link ----------
 
 /**
- * Xin magic link đăng nhập bằng email. Với người gọi luôn như thành công (không lộ tài khoản có tồn tại); trả `false` và không gửi mail khi địa chỉ đã đủ `magicLinksPerHour` link trong 1 giờ qua.
+ * Xin magic link đăng nhập bằng email. Với người gọi luôn như thành công (không lộ tài khoản có tồn tại); trả `false` và không gửi mail khi địa chỉ đã đủ `magicLinksPerHour` link trong 1 giờ qua, hoặc link gần nhất mới tạo chưa được `magicLinkCooldownSeconds` giây.
  * Đếm và thêm dòng chạy dưới advisory lock theo địa chỉ nên các yêu cầu song song không lách được giới hạn. Token ngẫu nhiên 256-bit, DB chỉ lưu SHA-256 (`login_tokens`), hạn `magicLinkTtlSeconds`.
  */
 export async function requestMagicLink(
@@ -203,10 +203,13 @@ export async function requestMagicLink(
   const allowed = await deps.db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`magic:${email}`}, 0))`);
     const [recent] = await tx
-      .select({ n: count() })
+      .select({ n: count(), last: max(loginTokens.createdAt) })
       .from(loginTokens)
       .where(and(eq(loginTokens.email, email), gt(loginTokens.createdAt, since)));
     if ((recent?.n ?? 0) >= deps.config.magicLinksPerHour) return false;
+    // still 202 to the caller: a 429 here would tell anyone that this address just asked for a link
+    if (recent?.last && now.getTime() - recent.last.getTime() < deps.config.magicLinkCooldownSeconds * 1000)
+      return false;
     await tx
       .insert(loginTokens)
       .values({ id: deps.ids.uuid(), email, tokenHash, redirectPath, expiresAt, createdAt: now });

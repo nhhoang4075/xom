@@ -226,19 +226,29 @@ describe("api over HTTP", () => {
 
   test("magic link login returns the page to go back to, filtered against open redirect", async () => {
     const http = client();
-    for (const [redirectPath, expected] of [
-      ["/invite/abc123", "/invite/abc123"],
-      ["//evil.test", null],
+    for (const [email, redirectPath, expected] of [
+      ["back1@ex.vn", "/invite/abc123", "/invite/abc123"],
+      ["back2@ex.vn", "//evil.test", null],
     ] as const) {
       await http("/auth/email/start", {
         method: "POST",
-        json: { email: "back@ex.vn", humanCheckToken: "x", redirectPath },
+        json: { email, humanCheckToken: "x", redirectPath },
       });
       const token = new URL(mailer.sent.at(-1)!.url).searchParams.get("token")!;
       const res = await http("/auth/email/verify", { method: "POST", json: { token } });
       expect(res.status).toBe(200);
       expect(res.body.redirectPath).toBe(expected);
     }
+  });
+
+  test("a second magic link within the cooldown still answers 202 but sends no mail", async () => {
+    const http = client();
+    const ask = () =>
+      http("/auth/email/start", { method: "POST", json: { email: "twice@ex.vn", humanCheckToken: "x" } });
+    expect((await ask()).status).toBe(202);
+    const before = mailer.sent.length;
+    expect((await ask()).status).toBe(202);
+    expect(mailer.sent.length).toBe(before);
   });
 
   test("writes must come from WEB_ORIGIN (or carry a Bearer token) and be JSON", async () => {
