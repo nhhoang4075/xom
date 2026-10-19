@@ -56,6 +56,7 @@
 <nav>
   <b>React trong Xóm</b>
   <a href="#render">Component và render</a>
+  <a href="#ngoai">Khai báo trong hay ngoài</a>
   <a href="#jsx">JSX</a>
   <a href="#props">Props, children</a>
   <a href="#state">useState <span>41</span></a>
@@ -82,7 +83,56 @@
 <pre><code>render lần 1 → React vẽ giao diện ra màn hình
 setX(...)    → React gọi lại hàm → so kết quả mới với cũ → chỉ sửa phần DOM khác nhau
                                  → chạy các useEffect có phụ thuộc vừa đổi</code></pre>
-<p class="note"><b>Luật của hook.</b> Hook (hàm bắt đầu bằng <code>use</code>) chỉ được gọi ở cấp ngoài cùng của component hoặc của hook khác: không trong <code>if</code>, vòng lặp hay hàm con. React nhận ra "hook nào là hook nào" nhờ <em>thứ tự gọi</em>, nên thứ tự phải giống hệt nhau ở mọi lần render. Vì vậy <code>SpacePage</code> gọi hết các hook rồi mới <code>if (!me) return …</code>.</p>
+<h4>Luật của hook: gọi đủ, đúng thứ tự, ở mọi lần render</h4>
+<p>Hook (hàm bắt đầu bằng <code>use</code>) chỉ được gọi ở cấp ngoài cùng của component hoặc của hook khác: không trong <code>if</code>, vòng lặp, hàm con, hay sau một <code>return</code> sớm. Lý do: <code>useState</code> <strong>không biết tên biến của bạn</strong>. Nó không thấy chữ <code>email</code> hay <code>busy</code>. React giữ cho mỗi component một dãy ô nhớ và phát ô theo <em>lượt gọi</em>:</p>
+<pre><code>const [email, setEmail] = useState("");     // lượt 1 → ô 0
+const [busy, setBusy] = useState(false);    // lượt 2 → ô 1</code></pre>
+<p>Lần render sau, lượt 1 lại nhận ô 0 và lượt 2 nhận ô 1, nên <code>email</code> ra đúng giá trị cũ. Giờ thử đặt hook trong <code>if</code>:</p>
+<pre><code>if (me) {
+  const [email, setEmail] = useState("");   // lúc có, lúc không
+}
+const [busy, setBusy] = useState(false);
+
+render 1 (có me):  useState("")    → ô 0 ("lan@ex.vn")
+                   useState(false) → ô 1 (false)
+render 2 (me null): useState(false) → ô 0   ← busy nhận nhầm "lan@ex.vn"</code></pre>
+<p>Một lượt gọi bị bỏ qua thì mọi hook phía sau lệch đi một ô. Vì vậy <code>SpacePage</code> gọi hết các hook rồi mới <code>if (!me) return …</code>. Biome có luật <code>useHookAtTopLevel</code> bắt lỗi này lúc lint.</p>
+
+<h2 id="ngoai">Khai báo trong hay ngoài component</h2>
+<p>Vì cả hàm component chạy lại ở mỗi lần render, chỗ đặt một khai báo quyết định nó được tạo <strong>bao nhiêu lần</strong> và <strong>nhìn thấy được gì</strong>:</p>
+<div class="tw"><table>
+<tr><th></th><th>Ngoài component (cấp file)</th><th>Trong component</th></tr>
+<tr><td>Chạy khi</td><td>Một lần, lúc file được import</td><td>Mỗi lần render</td></tr>
+<tr><td>Thấy props, state</td><td>Không</td><td>Có</td></tr>
+<tr><td>Object, mảng, hàm</td><td>Luôn là cùng một giá trị</td><td>Giá trị mới mỗi lần (<code>{} !== {}</code>)</td></tr>
+<tr><td>Làm phụ thuộc của effect</td><td>Không cần đưa vào mảng phụ thuộc</td><td>Phải đưa vào; nếu là object/hàm thì effect chạy lại mỗi render</td></tr>
+<tr><td>Dùng chung</td><td>Mọi chỗ dùng component, mọi lần render</td><td>Riêng lần render đó</td></tr>
+</table></div>
+
+<h4>Luật chọn</h4>
+<p><b>Không cần props hay state thì đặt ngoài.</b> Hằng số, bảng tra, hàm thuần đều thuộc loại này. Đặt trong component cũng chạy được, nhưng tạo lại vô ích ở mỗi lần render, và nếu effect dùng tới thì phải thêm vào mảng phụ thuộc.</p>
+<div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code> (ngoài <code>SpacePage</code>)</div>
+<pre><code>const STATUS_TEXT: Record&lt;ConnStatus, string&gt; = {
+  connecting: "Đang kết nối…",
+  open: "",
+  reconnecting: "Mất kết nối, đang nối lại…",
+  closed: "Đã ngắt kết nối.",
+};</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Bảng chữ cho từng trạng thái kết nối, không đổi theo người dùng hay xóm nào." Trong component chỉ tra: <code>STATUS_TEXT[status]</code>. Các ví dụ khác cùng loại: <code>RESEND_SECONDS = 60</code> (login), <code>TILE</code>, <code>DOT_R</code>, <code>hueOf()</code> (map-canvas), <code>ROLE_LABEL</code> (trang lời mời), <code>ALL_TIME_ZONES</code> (cài đặt: danh sách múi giờ tính một lần lúc tải file, thay vì mỗi lần gõ phím).</p></div>
+
+<p><b>Cần props hay state thì đặt trong.</b> Giá trị đó phải tính lại mỗi khi dữ liệu đổi, và tính lại ở mỗi lần render là đúng ý.</p>
+<div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code> (trong <code>ChatPanel</code>)</div>
+<pre><code>  const channel = tab === "zone" &amp;&amp; zoneId ? "zone" : "space";
+  const names = new Map(members.map((m) =&gt; [m.user.userId, m.user.displayName]));
+  const shown = model.chat.filter((c) =&gt; ...);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Kênh đang xem, bảng tên và danh sách tin hiện ra đều suy ra từ tab đang chọn, danh sách thành viên và model; tính lại mỗi lần render." Đây là cách đúng cho dữ liệu suy ra: không cần <code>useState</code> hay <code>useEffect</code>. Chỉ khi phép tính thật sự nặng mới bọc <a href="#memo"><code>useMemo</code></a>.</p></div>
+<p>Hàm xử lý sự kiện (<code>submit</code>, <code>confirm</code>) cũng đặt trong, vì chúng đọc state hiện tại (<code>email</code>, <code>token</code>) và gọi hàm đặt state.</p>
+
+<h4>Hai cái bẫy</h4>
+<ul>
+<li><b>Biến <code>let</code> ở cấp file là dùng chung.</b> Nó không phải state: đổi nó không làm render lại, và mọi component, mọi trang trong cùng tab trình duyệt thấy cùng một giá trị. Chỉ dùng khi cố ý chia sẻ. Ví dụ duy nhất trong web là <code>let refreshing</code> trong <code>lib/api.ts</code>: cố ý để nhiều lời gọi bị 401 cùng lúc dùng chung <em>một</em> lần làm mới token. Thứ thuộc về một component thì dùng <code>useState</code> (cần vẽ) hoặc <code>useRef</code> (không cần vẽ).</li>
+<li><b>Code chạy ở cấp file cũng chạy trên server.</b> Next.js render lần đầu trên server, nơi không có <code>window</code>, <code>document</code>. Khai báo hàm đọc <code>document</code> ở ngoài thì được, miễn là chỉ <em>gọi</em> nó trong effect: <code>readTheme()</code> của map-canvas đặt ngoài component nhưng chỉ được gọi trong <code>useEffect</code>. Còn <code>const theme = readTheme()</code> ở cấp file sẽ lỗi ngay khi server tải file.</li>
+</ul>
 
 <h2 id="jsx">JSX</h2>
 <p>JSX là cú pháp viết giao diện ngay trong TypeScript. Trình biên dịch đổi <code>&lt;p className="muted"&gt;…&lt;/p&gt;</code> thành lời gọi hàm tạo phần tử. Ba điều cần nhớ:</p>
@@ -119,10 +169,25 @@ setX(...)    → React gọi lại hàm → so kết quả mới với cũ → c
 <p>Trả về giá trị hiện tại và hàm đặt giá trị mới. Gọi <code>setEmail(...)</code> thì React render lại component với giá trị mới. Bốn điều hay quên:</p>
 <ul>
 <li><b>Giá trị là ảnh chụp của lần render đó.</b> Sau <code>setWait(5)</code>, biến <code>wait</code> trong cùng lần chạy hàm vẫn là giá trị cũ; giá trị mới chỉ có ở lần render sau.</li>
-<li><b>Cập nhật dựa trên giá trị cũ thì truyền hàm</b>: <code>setRev((n) =&gt; n + 1)</code>. React đưa vào giá trị mới nhất, kể cả khi nhiều lần cập nhật dồn lại hoặc hàm được gọi từ một callback cũ.</li>
-<li><b>Giá trị đầu tốn công thì truyền hàm</b>: <code>useState(() =&gt; Date.now())</code> chỉ gọi <code>Date.now()</code> ở lần render đầu, thay vì mỗi lần.</li>
+<li><b>Cập nhật dựa trên giá trị cũ thì truyền hàm</b>: <code>setRev((n) =&gt; n + 1)</code>. Xem giải thích bên dưới.</li>
+<li><b>Giá trị đầu tốn công thì truyền hàm</b>: <code>useState(() =&gt; tính())</code>. Xem bên dưới.</li>
 <li><b>Object và mảng: tạo bản mới, đừng sửa tại chỗ.</b> React so bằng <code>===</code>; sửa trong object cũ rồi đặt lại chính nó thì React coi là không đổi và không render.</li>
 </ul>
+<h4><code>setRev(rev + 1)</code> khác <code>setRev((n) =&gt; n + 1)</code> thế nào</h4>
+<p><code>rev</code> trong component là một con số cố định của lần render đó, không tự cập nhật. Hai cách viết cho kết quả khác nhau trong hai tình huống:</p>
+<pre><code>// 1. Gọi hai lần liên tiếp, đang có rev = 0
+setRev(rev + 1); setRev(rev + 1);              // cả hai đều đặt 0 + 1 → kết quả 1
+setRev((n) =&gt; n + 1); setRev((n) =&gt; n + 1);    // React đưa giá trị mới nhất vào: 0→1→2 → kết quả 2
+
+// 2. Hàm được tạo một lần rồi dùng mãi
+const rerender = useCallback(() =&gt; setRev(rev + 1), []);   // giữ hàm của lần render đầu, lúc rev = 0
+// lần gọi 1: đặt 1 → render. Lần gọi 2, 3…: vẫn đặt 0 + 1 = 1, không đổi → không render nữa</code></pre>
+<p>Tình huống 2 chính là <code>rerender</code> của trang xóm. Nếu viết <code>setRev(rev + 1)</code> thì sau message WebSocket đầu tiên, bản đồ và chat sẽ đứng im. Viết dạng hàm thì <code>rerender</code> không cần biết <code>rev</code> hiện là bao nhiêu: React đưa vào giá trị mới nhất. Quy tắc: giá trị mới <strong>tính từ giá trị cũ</strong> thì truyền hàm.</p>
+
+<h4><code>useState(tính())</code> khác <code>useState(() =&gt; tính())</code> thế nào</h4>
+<pre><code>useState(tínhDanhSáchDài())          // A: tínhDanhSáchDài() chạy ở MỌI lần render
+useState(() =&gt; tínhDanhSáchDài())    // B: React chỉ gọi ở lần render đầu</code></pre>
+<p>Giá trị đầu chỉ được dùng ở lần render đầu; các lần sau React bỏ qua và lấy giá trị trong ô. Nhưng ở cách A, JavaScript vẫn phải tính xong đối số rồi mới gọi <code>useState</code>, nên phép tính chạy mỗi lần render và kết quả bị vứt đi. Ở cách B bạn chỉ đưa "công thức", React tự quyết định khi nào gọi. Giá trị rẻ như <code>useState("")</code>, <code>useState(0)</code> thì viết thẳng; chỉ truyền hàm khi phép tính tốn công (đọc <code>localStorage</code>, dựng mảng lớn). Trang xóm dùng <code>useState(() =&gt; Date.now())</code>: <code>Date.now()</code> rẻ, nhưng cách viết này cũng nói rõ "chỉ lấy thời điểm lúc mở trang".</p>
 <div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code></div>
 <pre><code>  const [, setRev] = useState(0);
   const rerender = useCallback(() =&gt; setRev((n) =&gt; n + 1), []);</code></pre>
@@ -328,6 +393,7 @@ export function useAuth(): AuthValue {                     // 3. đọc, qua m�
 <h2 id="bang">Muốn… thì dùng…</h2>
 <div class="tw"><table>
 <tr><th>Muốn</th><th>Dùng</th></tr>
+<tr><td>Hằng số, bảng tra, hàm không dùng props/state</td><td>Khai báo ngoài component</td></tr>
 <tr><td>Hiện một giá trị thay đổi theo thao tác</td><td><code>useState</code></td></tr>
 <tr><td>Giá trị suy ra từ state/props (lọc, đếm, ghép chuỗi)</td><td>Tính thẳng trong thân component; tốn công lắm thì <code>useMemo</code></td></tr>
 <tr><td>Gọi api, mở kết nối, hẹn giờ, nghe sự kiện của <code>window</code></td><td><code>useEffect</code> + cleanup</td></tr>
