@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>React trong Xóm</title>
+<meta name="description" content="Ôn lại React qua code thật của apps/web: component và render, JSX, useState, useEffect (kỹ), useRef, useMemo, useCallback, context, hook tự viết, Next.js client component.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f5f1; --bg2:#ecebe5; --card:#fff; --ink:#1d1c1a; --ink2:#55534d; --ink3:#8a877e; --line:#e3e1d9; --accent:#b4532a;
+    --t-type:#3d6fb6; --t-const:#2f7d4f; --t-fn:#8a4fb0; --t-class:#b4532a; --code:#f1f0ea; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141412; --bg2:#1d1c1a; --card:#1b1a18; --ink:#efede6; --ink2:#b9b6ac; --ink3:#86837a; --line:#2c2b27;
+    --accent:#e08a5f; --t-type:#7fa6e0; --t-const:#6cc08e; --t-fn:#c49ae0; --t-class:#e08a5f; --code:#23221f; } }
+  :root[data-theme="dark"] { --bg:#141412; --bg2:#1d1c1a; --card:#1b1a18; --ink:#efede6; --ink2:#b9b6ac; --ink3:#86837a; --line:#2c2b27;
+    --accent:#e08a5f; --t-type:#7fa6e0; --t-const:#6cc08e; --t-fn:#c49ae0; --t-class:#e08a5f; --code:#23221f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 "Be Vietnam Pro", system-ui, sans-serif; }
+  .wrap { display:grid; grid-template-columns:240px minmax(0,1fr); gap:32px; max-width:1240px; margin:0 auto; padding:0 16px; }
+  nav { position:sticky; top:0; align-self:start; padding:32px 0; max-height:100vh; overflow-y:auto; }
+  nav b { display:block; font:600 12px "JetBrains Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--ink3); margin-bottom:10px; }
+  nav a { display:flex; justify-content:space-between; gap:8px; padding:5px 10px; border-radius:8px; color:var(--ink2); text-decoration:none; font-size:14px; }
+  nav a:hover { background:var(--bg2); color:var(--ink); }
+  nav a span { color:var(--ink3); font-size:12px; }
+  nav .links { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  main { padding:32px 0 80px; min-width:0; max-width:900px; }
+  h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 6px; }
+  .lead { color:var(--ink2); max-width:72ch; margin:0 0 18px; }
+  h2 { font-size:22px; margin:44px 0 2px; scroll-margin-top:16px; }
+  h2 small { color:var(--ink3); font-weight:500; font-size:13px; }
+  h4 { font:600 12px "JetBrains Mono", monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--ink3); margin:16px 0 4px; }
+  p { max-width:80ch; margin:8px 0; }
+  pre { margin:6px 0; background:var(--code); border-radius:8px; padding:8px 10px; overflow-x:auto; }
+  pre code { font:12.5px/1.5 "JetBrains Mono", monospace; background:none; padding:0; }
+  code { font:13px "JetBrains Mono", monospace; background:var(--code); padding:0 4px; border-radius:4px; }
+  .real { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:10px 0; min-width:0; }
+  .real .path { font:12px "JetBrains Mono", monospace; color:var(--ink3); word-break:break-all; }
+  .real .path code { background:none; padding:0; color:var(--ink3); }
+  .say { margin:6px 0 0; color:var(--ink2); }
+  .say b { color:var(--accent); font-weight:600; }
+  a code { color:var(--accent); }
+  a { color:var(--accent); }
+  .tw { overflow-x:auto; margin:10px 0; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:7px 10px; border-bottom:1px solid var(--line); }
+  th { font:600 12px "JetBrains Mono", monospace; text-transform:uppercase; letter-spacing:.04em; color:var(--ink3); background:var(--bg2); }
+  td:first-child { white-space:nowrap; }
+  .note { background:var(--bg2); border-radius:10px; padding:10px 14px; color:var(--ink2); max-width:80ch; }
+  .cnt { font:12px "JetBrains Mono", monospace; color:var(--ink3); font-weight:400; }
+  @media (max-width:860px) { .wrap { grid-template-columns:1fr; gap:0; } nav { position:static; padding:20px 0 0; max-height:none; } td:first-child { white-space:normal; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <b>React trong Xóm</b>
+  <a href="#render">Component và render</a>
+  <a href="#jsx">JSX</a>
+  <a href="#props">Props, children</a>
+  <a href="#state">useState <span>41</span></a>
+  <a href="#effect">useEffect <span>18</span></a>
+  <a href="#effect-mau">useEffect: 6 mẫu</a>
+  <a href="#effect-sai">useEffect: dễ sai</a>
+  <a href="#ref">useRef <span>4</span></a>
+  <a href="#memo">useMemo, useCallback <span>10</span></a>
+  <a href="#context">Context <span>1</span></a>
+  <a href="#customhook">Hook tự viết</a>
+  <a href="#store">useSyncExternalStore <span>1</span></a>
+  <a href="#event">Sự kiện, form</a>
+  <a href="#next">"use client" và Next.js</a>
+  <a href="#bang">Muốn… thì dùng…</a>
+  <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="symbols.html">Bảng tra symbol</a></div>
+</nav>
+<main>
+<h1>React trong Xóm</h1>
+<p class="lead">Ôn lại những phần React mà <code>apps/web</code> dùng (React 19, Next.js 16), mỗi phần kèm code thật trích từ repo. Số cạnh mục lục là số lần gọi trong <code>apps/web/src</code>. Phần <code>useEffect</code> viết kỹ nhất vì dễ sai nhất.</p>
+
+<h2 id="render">Component là một hàm, render là gọi lại hàm đó</h2>
+<p>Component React là một <strong>hàm trả về giao diện</strong>. Tên viết hoa chữ đầu, dùng như thẻ HTML: <code>&lt;MapCanvas model={model} /&gt;</code>.</p>
+<p>Ý quan trọng nhất: <strong>mỗi lần state hoặc props đổi, React gọi lại cả hàm từ dòng đầu</strong>. Đó là một lần "render". Mọi biến bình thường trong hàm được tạo mới mỗi lần render. Chỉ những thứ giữ bằng hook (<code>useState</code>, <code>useRef</code>…) mới còn lại giữa các lần.</p>
+<pre><code>render lần 1 → React vẽ giao diện ra màn hình
+setX(...)    → React gọi lại hàm → so kết quả mới với cũ → chỉ sửa phần DOM khác nhau
+                                 → chạy các useEffect có phụ thuộc vừa đổi</code></pre>
+<p class="note"><b>Luật của hook.</b> Hook (hàm bắt đầu bằng <code>use</code>) chỉ được gọi ở cấp ngoài cùng của component hoặc của hook khác: không trong <code>if</code>, vòng lặp hay hàm con. React nhận ra "hook nào là hook nào" nhờ <em>thứ tự gọi</em>, nên thứ tự phải giống hệt nhau ở mọi lần render. Vì vậy <code>SpacePage</code> gọi hết các hook rồi mới <code>if (!me) return …</code>.</p>
+
+<h2 id="jsx">JSX</h2>
+<p>JSX là cú pháp viết giao diện ngay trong TypeScript. Trình biên dịch đổi <code>&lt;p className="muted"&gt;…&lt;/p&gt;</code> thành lời gọi hàm tạo phần tử. Ba điều cần nhớ:</p>
+<ul>
+<li><code>{…}</code> chèn một biểu thức JavaScript: <code>{s.name}</code>, <code>{s.memberCount}</code>. Chỉ biểu thức, không viết được câu lệnh <code>if</code> hay <code>for</code>.</li>
+<li>Thuộc tính viết kiểu JavaScript: <code>className</code> thay cho <code>class</code>, <code>onClick</code> thay cho <code>onclick</code>.</li>
+<li>Rẽ nhánh bằng <code>a ? b : c</code>, lặp bằng <code>.map</code>. Mỗi phần tử trong danh sách cần <code>key</code> duy nhất và ổn định.</li>
+</ul>
+<div class="real"><div class="path"><code>apps/web/src/app/page.tsx</code></div>
+<pre><code>        {spaces === null ? (
+          &lt;p className="muted"&gt;Đang tải…&lt;/p&gt;
+        ) : spaces.length === 0 ? (
+          &lt;p className="muted"&gt;Bạn chưa ở trong xóm nào. Tạo xóm mới hoặc nhập mã mời.&lt;/p&gt;
+        ) : (
+          &lt;ul className="list"&gt;
+            {spaces.map((s) =&gt; (
+              &lt;li key={s.spaceId}&gt;
+                &lt;strong&gt;{s.name}&lt;/strong&gt; …</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Chưa tải xong thì hiện 'Đang tải…'; tải xong mà rỗng thì hiện lời mời tạo xóm; còn lại vẽ mỗi xóm một dòng, đánh dấu bằng <code>spaceId</code>."</p></div>
+<p><b>Vì sao cần <code>key</code>.</b> Khi danh sách đổi (thêm, xoá, đổi thứ tự), React dựa vào <code>key</code> để biết dòng nào là dòng nào, giữ đúng DOM và state của từng dòng. Dùng ID từ dữ liệu (<code>spaceId</code>, <code>chatMessageId</code>), đừng dùng chỉ số mảng: xoá một dòng ở giữa thì mọi chỉ số sau đó lệch đi. Hiển thị ba trạng thái <em>đang tải</em> (<code>null</code>), <em>rỗng</em> và <em>có dữ liệu</em> như trên là mẫu chung của web.</p>
+
+<h2 id="props">Props và <code>children</code></h2>
+<p>Props là tham số của component, truyền như thuộc tính và nhận như một object. <code>children</code> là prop đặc biệt: những gì nằm giữa thẻ mở và thẻ đóng.</p>
+<div class="real"><div class="path"><code>apps/web/src/app/layout.tsx</code></div>
+<pre><code>export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    &lt;html lang="vi"&gt;
+      &lt;body&gt;
+        &lt;AuthProvider&gt;{children}&lt;/AuthProvider&gt;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Bố cục gốc nhận trang hiện tại làm <code>children</code> và bọc nó trong <code>AuthProvider</code>." Props chỉ đọc: component con không sửa props, muốn đổi thì cha truyền xuống một hàm để con gọi (như <code>onSend</code> của khung chat).</p></div>
+
+<h2 id="state"><code>useState</code>: giá trị nhớ qua các lần render <span class="cnt">41 lần</span></h2>
+<pre><code>const [email, setEmail] = useState("");</code></pre>
+<p>Trả về giá trị hiện tại và hàm đặt giá trị mới. Gọi <code>setEmail(...)</code> thì React render lại component với giá trị mới. Bốn điều hay quên:</p>
+<ul>
+<li><b>Giá trị là ảnh chụp của lần render đó.</b> Sau <code>setWait(5)</code>, biến <code>wait</code> trong cùng lần chạy hàm vẫn là giá trị cũ; giá trị mới chỉ có ở lần render sau.</li>
+<li><b>Cập nhật dựa trên giá trị cũ thì truyền hàm</b>: <code>setRev((n) =&gt; n + 1)</code>. React đưa vào giá trị mới nhất, kể cả khi nhiều lần cập nhật dồn lại hoặc hàm được gọi từ một callback cũ.</li>
+<li><b>Giá trị đầu tốn công thì truyền hàm</b>: <code>useState(() =&gt; Date.now())</code> chỉ gọi <code>Date.now()</code> ở lần render đầu, thay vì mỗi lần.</li>
+<li><b>Object và mảng: tạo bản mới, đừng sửa tại chỗ.</b> React so bằng <code>===</code>; sửa trong object cũ rồi đặt lại chính nó thì React coi là không đổi và không render.</li>
+</ul>
+<div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code></div>
+<pre><code>  const [, setRev] = useState(0);
+  const rerender = useCallback(() =&gt; setRev((n) =&gt; n + 1), []);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Một bộ đếm chỉ để ép render lại." Dữ liệu thế giới (avatar, chat) nằm trong <code>WorldModel</code>, một object thường do WebSocket cập nhật liên tục, không phải state React. Khi model báo có thay đổi, trang tăng bộ đếm để React vẽ lại. Dấu phẩy đầu <code>[, setRev]</code> nghĩa là bỏ qua giá trị, chỉ lấy hàm đặt.</p></div>
+
+<h2 id="effect"><code>useEffect</code>: đồng bộ với thế giới bên ngoài React <span class="cnt">18 lần</span></h2>
+<p>Hàm component phải "thuần": chỉ tính ra giao diện từ props và state. Còn những việc <strong>chạm ra ngoài React</strong> thì đặt trong <code>useEffect</code>: gọi API, mở WebSocket, hẹn giờ, gắn sự kiện bàn phím vào <code>window</code>, vẽ canvas, đọc <code>window.location</code>.</p>
+<pre><code>useEffect(() =&gt; {
+  // 1. việc cần làm (chạy SAU khi React đã vẽ xong giao diện)
+  return () =&gt; {
+    // 2. dọn dẹp (tuỳ chọn): huỷ đúng những gì bước 1 đã tạo
+  };
+}, [a, b]); // 3. mảng phụ thuộc: chạy lại khi a hoặc b đổi</code></pre>
+
+<h4>Mảng phụ thuộc quyết định khi nào chạy</h4>
+<div class="tw"><table>
+<tr><th>Viết</th><th>Chạy khi</th><th>Ví dụ trong Xóm</th></tr>
+<tr><td><code>useEffect(fn, [])</code></td><td>Một lần, sau lần render đầu (component "gắn" vào trang)</td><td><code>AuthProvider</code> gọi <code>GET /me</code></td></tr>
+<tr><td><code>useEffect(fn, [a, b])</code></td><td>Sau lần render đầu, và sau mỗi lần render mà <code>a</code> hoặc <code>b</code> khác lần trước (so bằng <code>Object.is</code>)</td><td>Trang xóm mở WebSocket theo <code>[me, spaceId, …]</code></td></tr>
+<tr><td><code>useEffect(fn)</code></td><td>Sau <em>mọi</em> lần render</td><td>Không dùng: gần như luôn là nhầm</td></tr>
+</table></div>
+
+<h4>Vòng đời của một effect</h4>
+<pre><code>render đầu         → chạy effect (dùng a = 1)
+render, a vẫn = 1  → không làm gì
+render, a = 2      → chạy CLEANUP của lần trước (a = 1) → chạy effect mới (a = 2)
+component bị gỡ    → chạy CLEANUP lần cuối (a = 2)</code></pre>
+<p>Cleanup không chỉ chạy khi rời trang: nó chạy <strong>trước mỗi lần effect chạy lại</strong>. Vì thế cleanup phải huỷ đúng thứ mà lần chạy đó đã tạo. Thiếu cleanup là rò rỉ: hẹn giờ vẫn chạy, kết nối cũ vẫn mở, sự kiện bị gắn hai lần.</p>
+
+<h2 id="effect-mau">Sáu mẫu <code>useEffect</code> trong Xóm</h2>
+
+<h4>1. Tải dữ liệu một lần</h4>
+<div class="real"><div class="path"><code>apps/web/src/components/auth.tsx</code></div>
+<pre><code>  useEffect(() =&gt; {
+    api
+      .me()
+      .then(setMe)
+      .catch((e) =&gt; { ... setMe(null); });
+  }, []);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Khi ứng dụng mở, hỏi api xem ai đang đăng nhập; lỗi thì coi như chưa đăng nhập." Effect không được là hàm <code>async</code> (nó phải trả về cleanup hoặc không gì cả, không trả Promise), nên dùng <code>.then</code> hoặc khai báo một hàm async bên trong rồi gọi.</p></div>
+
+<h4>2. Phản ứng khi giá trị đổi</h4>
+<div class="real"><div class="path"><code>apps/web/src/app/login/page.tsx</code></div>
+<pre><code>  useEffect(() =&gt; {
+    if (me) router.replace(next);
+  }, [me, next, router]);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Hễ biết đã đăng nhập thì rời trang login, đi tới trang cần quay về." Mọi biến từ ngoài effect mà effect dùng (<code>me</code>, <code>next</code>, <code>router</code>) đều nằm trong mảng phụ thuộc. Biome có luật <code>useExhaustiveDependencies</code> nhắc khi thiếu.</p></div>
+
+<h4>3. Hẹn giờ, có dọn dẹp</h4>
+<div class="real"><div class="path"><code>apps/web/src/app/login/page.tsx</code></div>
+<pre><code>  useEffect(() =&gt; {
+    if (wait &lt;= 0) return;
+    const t = setTimeout(() =&gt; setWait(wait - 1), 1000);
+    return () =&gt; clearTimeout(t);
+  }, [wait]);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Còn chờ thì một giây sau giảm đi một." Chuỗi đếm ngược tự chạy: <code>wait</code> đổi → effect chạy lại → hẹn giờ mới. Cleanup huỷ hẹn giờ cũ nếu <code>wait</code> đổi vì lý do khác hoặc người dùng rời trang, tránh gọi <code>setWait</code> trên trang đã đóng.</p></div>
+
+<h4>4. Gắn sự kiện vào <code>window</code></h4>
+<div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code></div>
+<pre><code>  useEffect(() =&gt; {
+    const repeater = new InputRepeater(({ dx, dy }) =&gt; clientRef.current?.move(dx, dy));
+    const down = (e: KeyboardEvent) =&gt; { ... };
+    const up = (e: KeyboardEvent) =&gt; { ... };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    const timer = setInterval(() =&gt; repeater.tick(performance.now()), 50);
+    return () =&gt; {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      clearInterval(timer);
+    };
+  }, []);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Khi vào xóm, nghe phím di chuyển; khi rời xóm, gỡ đúng các hàm đó ra." <code>removeEventListener</code> phải nhận <em>đúng hàm</em> đã gắn, nên <code>down</code>, <code>up</code> khai báo trong effect và dùng chung cho cả hai bước. Effect dùng <code>clientRef.current</code> chứ không dùng thẳng <code>client</code>, nên không cần chạy lại khi kết nối đổi (xem <a href="#ref"><code>useRef</code></a>).</p></div>
+
+<h4>5. Mở kết nối ra ngoài</h4>
+<div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code></div>
+<pre><code>  useEffect(() =&gt; {
+    if (!me) return;
+    const client = new WorldClient(spaceId, { onMessage: ..., onStatus: ... });
+    clientRef.current = client;
+    client.start();
+    return () =&gt; {
+      client.stop();
+      clientRef.current = null;
+    };
+  }, [me, spaceId, model, rerender]);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Đã biết người dùng thì mở WebSocket tới world cho xóm này. Đổi sang xóm khác (<code>spaceId</code> đổi) thì đóng kết nối cũ trước, mở kết nối mới sau; rời trang thì đóng." Chưa có <code>me</code> thì <code>return</code> sớm, không có gì để dọn.</p></div>
+
+<h4>6. Vòng vẽ canvas</h4>
+<div class="real"><div class="path"><code>apps/web/src/components/map-canvas.tsx</code></div>
+<pre><code>  useEffect(() =&gt; {
+    const canvas = ref.current;
+    if (!canvas) return;
+    let raf = 0;
+    const draw = () =&gt; {
+      raf = requestAnimationFrame(draw);
+      ... // đọc model, vẽ sàn, phòng, avatar
+    };
+    raf = requestAnimationFrame(draw);
+    return () =&gt; cancelAnimationFrame(raf);
+  }, [model]);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Khi canvas đã có trên trang, mỗi khung hình đọc model và vẽ lại; gỡ canvas thì dừng vòng vẽ." Bản đồ 60 khung hình mỗi giây không đi qua state React: render React 60 lần mỗi giây sẽ rất chậm. Effect chỉ khởi động vòng vẽ một lần.</p></div>
+
+<h2 id="effect-sai"><code>useEffect</code>: những chỗ dễ sai</h2>
+<div class="tw"><table>
+<tr><th>Lỗi</th><th>Triệu chứng</th><th>Cách đúng</th></tr>
+<tr><td>Thiếu phụ thuộc</td><td>Effect dùng giá trị cũ ("stale closure"): ví dụ hẹn giờ luôn thấy <code>wait</code> của lần đầu</td><td>Đưa đủ biến vào mảng; nghe theo cảnh báo của Biome. Nếu cố ý bỏ, ghi <code>biome-ignore</code> kèm lý do như <code>ChatPanel</code></td></tr>
+<tr><td>Phụ thuộc là object/hàm tạo mới mỗi render</td><td>Effect chạy lại sau <em>mọi</em> render; nếu effect lại <code>setState</code> thì lặp vô hạn</td><td>Giữ ổn định bằng <a href="#memo"><code>useMemo</code>/<code>useCallback</code></a>, hoặc chỉ phụ thuộc vào giá trị nguyên thuỷ (<code>spaceId</code> chứ không phải cả object)</td></tr>
+<tr><td>Response về sai thứ tự</td><td>Đổi nhanh từ xóm A sang B: response của A về sau và đè dữ liệu của B</td><td>Cờ huỷ trong cleanup: <code>let stale = false; api.x().then(v =&gt; { if (!stale) setV(v) }); return () =&gt; { stale = true }</code>. Effect tải thông tin xóm của Xóm hiện chưa có cờ này</td></tr>
+<tr><td>Dùng effect để tính dữ liệu</td><td>Render thừa một lần, giao diện nháy giá trị cũ</td><td>Tính thẳng trong thân component: <code>ChatPanel</code> lọc <code>shown</code> từ <code>model.chat</code> mỗi lần render, không cần state hay effect</td></tr>
+<tr><td>Effect <code>async</code></td><td>Lỗi kiểu: effect trả Promise thay vì cleanup</td><td><code>.then(...)</code>, hoặc <code>const run = async () =&gt; {…}; void run();</code> bên trong</td></tr>
+</table></div>
+<p class="note"><b>Strict Mode.</b> Ở chế độ dev, React Strict Mode cố ý chạy mỗi effect hai lần (chạy, dọn, chạy lại) để lộ ra effect thiếu cleanup. <code>apps/web/next.config.ts</code> đang tắt nó (<code>reactStrictMode: false</code>) vì sẽ mở WebSocket hai lần. Effect của Xóm vẫn có cleanup đầy đủ, nên đó là để đỡ ồn log khi dev, không phải để che lỗi.</p>
+
+<h2 id="ref"><code>useRef</code>: hộp nhớ không gây render <span class="cnt">4 lần</span></h2>
+<p><code>useRef(x)</code> trả về object <code>{ current: x }</code> sống suốt đời component. Đổi <code>ref.current</code> <strong>không</strong> làm React render lại. Hai cách dùng:</p>
+<div class="tw"><table>
+<tr><th>Dùng để</th><th>Ví dụ</th></tr>
+<tr><td>Trỏ tới phần tử DOM</td><td><code>&lt;canvas ref={ref} /&gt;</code> trong <code>MapCanvas</code>: sau khi gắn vào trang, <code>ref.current</code> là thẻ canvas thật. <code>endRef.current?.scrollIntoView()</code> cuộn khung chat xuống cuối</td></tr>
+<tr><td>Giữ một giá trị thay đổi mà giao diện không cần biết</td><td><code>clientRef</code> giữ <code>WorldClient</code> đang mở để hàm gửi tin và effect bàn phím dùng; <code>queueRef</code> giữ hàng đợi của <code>useOptimisticResource</code></td></tr>
+</table></div>
+<p>Phân biệt nhanh: thứ hiện lên màn hình thì là <code>useState</code>; thứ chỉ code cần nhớ thì là <code>useRef</code>. Không đọc hay ghi <code>ref.current</code> trong lúc render (ngoài khởi tạo một lần như <code>queueRef</code>), vì React không biết để vẽ lại.</p>
+
+<h2 id="memo"><code>useMemo</code>, <code>useCallback</code>: giữ nguyên giá trị giữa các lần render <span class="cnt">2 + 8 lần</span></h2>
+<p>Mỗi lần render, object và hàm khai báo trong component là <em>mới</em> (<code>{} !== {}</code>). Thường thì không sao. Nhưng khi chúng là phụ thuộc của effect, hoặc được truyền qua context, "mới" nghĩa là kéo theo chạy lại hay render lại. Hai hook này giữ <strong>cùng một giá trị</strong> cho tới khi phụ thuộc đổi:</p>
+<pre><code>const v = useMemo(() =&gt; tínhToán(a), [a]);     // giữ KẾT QUẢ
+const f = useCallback((x) =&gt; làmGì(x, a), [a]); // giữ chính HÀM; = useMemo(() =&gt; (x) =&gt; ..., [a])</code></pre>
+<div class="real"><div class="path"><code>apps/web/src/components/auth.tsx</code></div>
+<pre><code>  const toast = useCallback((node: ReactNode) =&gt; setToastNode(node), []);
+  const value = useMemo(() =&gt; ({ me, setMe, logout, toast }), [me, logout, toast]);
+  return &lt;Ctx.Provider value={value}&gt;...</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Object chia sẻ cho cả app chỉ đổi khi người dùng đổi." Nếu không có <code>useMemo</code>, mỗi lần <code>AuthProvider</code> render (ví dụ khi hiện toast) sẽ tạo <code>value</code> mới, và mọi component gọi <code>useAuth()</code> render lại theo.</p></div>
+<p>Hai cách dùng khác trong Xóm: <code>useMemo(() =&gt; new WorldModel(), [])</code> tạo model đúng một lần cho trang xóm; <code>rerender</code> bọc <code>useCallback</code> để làm phụ thuộc của effect WebSocket mà không khiến kết nối mở lại sau mỗi render. Đừng bọc mọi thứ: hai hook này cũng tốn chi phí, chỉ dùng khi danh tính của giá trị có ý nghĩa.</p>
+
+<h2 id="context">Context: chia sẻ giá trị cho cả cây component <span class="cnt">1 lần</span></h2>
+<p>Truyền props qua năm tầng chỉ để tầng dưới cùng dùng thì rất mệt. Context cho mọi component bên trong một Provider đọc thẳng giá trị. Ba bước:</p>
+<div class="real"><div class="path"><code>apps/web/src/components/auth.tsx</code></div>
+<pre><code>const Ctx = createContext&lt;AuthValue | null&gt;(null);       // 1. tạo
+
+export function useAuth(): AuthValue {                     // 3. đọc, qua một hook tự viết
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useAuth outside AuthProvider");
+  return v;
+}
+
+  &lt;Ctx.Provider value={value}&gt;{children}&lt;/Ctx.Provider&gt;  // 2. cung cấp (trong AuthProvider)</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Ai nằm trong <code>AuthProvider</code> cũng gọi được <code>useAuth()</code> để biết người đang đăng nhập; gọi ở ngoài thì báo lỗi ngay." Khi <code>value</code> đổi, mọi component đang đọc context đó render lại, nên <code>value</code> được giữ ổn định bằng <code>useMemo</code>.</p></div>
+<p>Giá trị <code>me</code> có ba trạng thái và web dùng cả ba: <code>undefined</code> là đang hỏi api, <code>null</code> là chưa đăng nhập, object là đã đăng nhập.</p>
+
+<h2 id="customhook">Hook tự viết</h2>
+<p>Một hàm tên bắt đầu bằng <code>use</code> và gọi hook khác là một <strong>hook tự viết</strong>: cách đóng gói logic có state để dùng lại. Nó tuân theo luật của hook, và mỗi component gọi nó có state riêng.</p>
+<div class="real"><div class="path"><code>apps/web/src/components/auth.tsx</code></div>
+<pre><code>export function useRequireMe(): MeDto | null {
+  const { me } = useAuth();
+  const router = useRouter();
+  useEffect(() =&gt; {
+    if (me === null) {
+      const here = window.location.pathname + window.location.search;
+      router.replace(`/login?next=${encodeURIComponent(here)}`);
+    }
+  }, [me, router]);
+  return me ?? null;
+}</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Trang nào cần đăng nhập thì gọi hook này: chưa đăng nhập thì đưa sang trang login và nhớ chỗ đang đứng." Hook tự viết lớn hơn là <code>useOptimisticResource</code> (<code>apps/web/src/lib/optimistic.ts</code>), helper lưu kiểu optimistic theo <code>spec/10-ui.md</code> §6.3.</p></div>
+
+<h2 id="store"><code>useSyncExternalStore</code>: đọc dữ liệu nằm ngoài React <span class="cnt">1 lần</span></h2>
+<p>Khi dữ liệu sống trong một object bên ngoài (không phải state React) và object đó tự báo khi đổi, hook này nối nó vào React cho đúng cách. Nó nhận ba hàm: đăng ký nghe thay đổi, lấy giá trị hiện tại, và lấy giá trị khi render trên server.</p>
+<div class="real"><div class="path"><code>apps/web/src/lib/optimistic.ts</code></div>
+<pre><code>  const value = useSyncExternalStore(
+    useCallback((onStoreChange) =&gt; queue.subscribe(onStoreChange), [queue]),
+    useCallback(() =&gt; queue.getValue(), [queue]),
+    useCallback(() =&gt; options.value, [options.value]),
+  );</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Hàng đợi optimistic là nơi giữ giá trị; mỗi khi nó báo đổi, React đọc lại <code>getValue()</code> và render." <code>getValue()</code> phải trả <em>cùng một object</em> nếu không có gì đổi, nếu không React tưởng lúc nào cũng đổi và render mãi. Đó là lý do <code>OptimisticQueue</code> nhớ sẵn giá trị đã tính.</p></div>
+
+<h2 id="event">Sự kiện và form</h2>
+<div class="real"><div class="path"><code>apps/web/src/app/login/page.tsx</code></div>
+<pre><code>  function submit(e: SubmitEvent&lt;HTMLFormElement&gt;) {
+    e.preventDefault();
+    void sendLink();
+  }
+  ...
+  &lt;form className="stack" onSubmit={submit}&gt;
+    &lt;input value={email} onChange={(e) =&gt; setEmail(e.target.value)} /&gt;</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Gửi form thì chặn trình duyệt tải lại trang rồi tự gửi link. Ô email hiển thị đúng state <code>email</code>, gõ phím thì cập nhật state."</p></div>
+<ul>
+<li><b>Truyền hàm, đừng gọi hàm</b>: <code>onClick={confirm}</code> hoặc <code>onClick={() =&gt; confirm(x)}</code>. Viết <code>onClick={confirm()}</code> là gọi ngay lúc render.</li>
+<li><b><code>e.preventDefault()</code></b> trên <code>onSubmit</code>: mặc định trình duyệt gửi form bằng cách tải lại trang.</li>
+<li><b>Ô nhập "có kiểm soát"</b> (controlled): <code>value</code> lấy từ state, <code>onChange</code> ghi vào state. State là nguồn sự thật, nên đặt <code>setEmail("")</code> là ô tự xoá.</li>
+<li>Kiểu sự kiện: <code>SubmitEvent&lt;HTMLFormElement&gt;</code> cho <code>onSubmit</code> (<code>FormEvent</code> đã deprecated từ <code>@types/react</code> 19.3), <code>ChangeEvent&lt;HTMLInputElement&gt;</code> cho <code>onChange</code>, <code>MouseEvent</code> cho <code>onClick</code>.</li>
+</ul>
+
+<h2 id="next"><code>"use client"</code> và Next.js</h2>
+<p>Next.js App Router mặc định coi component là <strong>server component</strong>: chạy trên server, không có state, không có effect, không có <code>window</code>. Dòng <code>"use client"</code> ở đầu file đánh dấu đây là <strong>client component</strong>: được gửi xuống trình duyệt và dùng được hook. Trong web Xóm, 9 trên 10 file <code>.tsx</code> có <code>"use client"</code>: cả 7 trang và hai component <code>auth.tsx</code>, <code>map-canvas.tsx</code>, vì trang nào cũng cần đăng nhập và gọi api từ trình duyệt bằng cookie phiên. Chỉ <code>layout.tsx</code> là server component; nó vẫn bọc được <code>AuthProvider</code> (client) bên trong.</p>
+<div class="tw"><table>
+<tr><th>Thứ của Next</th><th>Dùng ở Xóm</th></tr>
+<tr><td><code>useRouter()</code> (<code>next/navigation</code>)</td><td><code>router.replace(url)</code> đổi trang không thêm vào lịch sử (sau đăng nhập), <code>router.push(url)</code> có thêm (sau đăng xuất)</td></tr>
+<tr><td><code>useParams()</code></td><td>Đọc phần động của URL: thư mục <code>s/[spaceId]</code> cho <code>{ spaceId }</code></td></tr>
+<tr><td><code>&lt;Link href&gt;</code> (<code>next/link</code>)</td><td>Chuyển trang không tải lại toàn bộ (nút "Vào xóm")</td></tr>
+</table></div>
+<p class="note"><b>Vì sao đọc <code>window.location</code> trong effect?</b> Kể cả client component, lần render đầu vẫn chạy trên server để tạo HTML sẵn, và ở đó không có <code>window</code>. Effect chỉ chạy trên trình duyệt, nên trang login và trang xác nhận đọc query string trong <code>useEffect(..., [])</code> rồi đặt vào state.</p>
+
+<h2 id="bang">Muốn… thì dùng…</h2>
+<div class="tw"><table>
+<tr><th>Muốn</th><th>Dùng</th></tr>
+<tr><td>Hiện một giá trị thay đổi theo thao tác</td><td><code>useState</code></td></tr>
+<tr><td>Giá trị suy ra từ state/props (lọc, đếm, ghép chuỗi)</td><td>Tính thẳng trong thân component; tốn công lắm thì <code>useMemo</code></td></tr>
+<tr><td>Gọi api, mở kết nối, hẹn giờ, nghe sự kiện của <code>window</code></td><td><code>useEffect</code> + cleanup</td></tr>
+<tr><td>Làm gì đó khi người dùng bấm</td><td>Hàm xử lý sự kiện (<code>onClick</code>, <code>onSubmit</code>), không phải effect</td></tr>
+<tr><td>Trỏ tới thẻ DOM, hoặc nhớ một thứ không cần vẽ</td><td><code>useRef</code></td></tr>
+<tr><td>Giữ object/hàm không đổi giữa các render (phụ thuộc của effect, giá trị context)</td><td><code>useMemo</code> / <code>useCallback</code></td></tr>
+<tr><td>Chia sẻ một giá trị cho nhiều tầng component</td><td>Context + hook đọc riêng (<code>useAuth</code>)</td></tr>
+<tr><td>Dùng lại một cụm logic có state</td><td>Hook tự viết <code>useXxx</code></td></tr>
+<tr><td>Đọc dữ liệu từ một object ngoài React có cơ chế báo đổi</td><td><code>useSyncExternalStore</code></td></tr>
+<tr><td>Lưu thay đổi ngay trên giao diện rồi mới chờ server</td><td><code>useOptimisticResource</code> (<code>spec/10-ui.md</code> §6.3)</td></tr>
+</table></div>
+</main>
+</div>
+</body>
+</html>
