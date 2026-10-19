@@ -21,6 +21,10 @@ export interface ServiceConfig {
    * Số magic link tối đa một địa chỉ được xin mỗi giờ; vượt mức thì yêu cầu vẫn trả thành công nhưng không gửi mail.
    */
   magicLinksPerHour: number;
+  /**
+   * Khoảng chờ tối thiểu (giây) giữa hai magic link của cùng một địa chỉ; xin sớm hơn thì yêu cầu vẫn trả thành công nhưng không gửi mail.
+   */
+  magicLinkCooldownSeconds: number;
   /** Thời gian sống của ConnectionToken, giây. */
   connectionTokenTtlSeconds: number;
   /** Số xóm tối đa một người được làm chủ (`owner`). */
@@ -29,13 +33,14 @@ export interface ServiceConfig {
 
 /**
  * Giá trị mặc định của {@link ServiceConfig} trừ `webOrigin` và `worldUrl` (bắt buộc app tự cung cấp).
- * Phiên 30 ngày, AccessToken 15 phút, magic link 15 phút và 5 link/giờ/địa chỉ, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.
+ * Phiên 30 ngày, AccessToken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.
  */
 export const DEFAULT_CONFIG: Omit<ServiceConfig, "webOrigin" | "worldUrl"> = {
   sessionTtlSeconds: 30 * 24 * 3600,
   accessTokenTtlSeconds: 15 * 60,
   magicLinkTtlSeconds: 15 * 60,
   magicLinksPerHour: 5,
+  magicLinkCooldownSeconds: 60,
   connectionTokenTtlSeconds: 30,
   maxOwnedSpaces: 5,
 };

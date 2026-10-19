@@ -5259,23 +5259,23 @@ lỗi: state/nonce sai hoặc đổi code thất bại thì `bad_request`; email
 <pre><code>async function finishGoogleLogin(</code></pre>
 <p>Hoàn tất đăng nhập Google (callback): kiểm <code>state</code> ký đúng và khớp <code>nonce</code> cookie, đổi <code>code</code> lấy hồ sơ, rồi tìm hoặc tạo user và cấp phiên. Lỗi: state/nonce sai hoặc đổi code thất bại thì <code>bad_request</code>; email Google chưa xác minh thì <a href="#forbidden"><code>forbidden</code></a>.</p>
 </article>
-<article id="requestMagicLink" class="sym" data-q="requestmagiclink xin magic link đăng nhập bằng email. với người gọi luôn như thành công (không lộ tài khoản có tồn tại); trả `false` và không gửi mail khi địa chỉ đã đủ `magiclinksperhour` link trong 1 giờ qua.
+<article id="requestMagicLink" class="sym" data-q="requestmagiclink xin magic link đăng nhập bằng email. với người gọi luôn như thành công (không lộ tài khoản có tồn tại); trả `false` và không gửi mail khi địa chỉ đã đủ `magiclinksperhour` link trong 1 giờ qua, hoặc link gần nhất mới tạo chưa được `magiclinkcooldownseconds` giây.
 đếm và thêm dòng chạy dưới advisory lock theo địa chỉ nên các yêu cầu song song không lách được giới hạn. token ngẫu nhiên 256-bit, db chỉ lưu sha-256 (`login_tokens`), hạn `magiclinkttlseconds`. packages/services/src/auth.ts">
 <header><span class="k k-function">function</span><a class="name" href="#requestMagicLink">requestMagicLink</a>
 <a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/auth.ts:192" title="Mở trong Zed">packages/services/src/auth.ts:192</a></header>
 <pre><code>async function requestMagicLink(</code></pre>
-<p>Xin magic link đăng nhập bằng email. Với người gọi luôn như thành công (không lộ tài khoản có tồn tại); trả <code>false</code> và không gửi mail khi địa chỉ đã đủ <code>magicLinksPerHour</code> link trong 1 giờ qua. Đếm và thêm dòng chạy dưới advisory lock theo địa chỉ nên các yêu cầu song song không lách được giới hạn. Token ngẫu nhiên 256-bit, DB chỉ lưu SHA-256 (<code>login_tokens</code>), hạn <code>magicLinkTtlSeconds</code>.</p>
+<p>Xin magic link đăng nhập bằng email. Với người gọi luôn như thành công (không lộ tài khoản có tồn tại); trả <code>false</code> và không gửi mail khi địa chỉ đã đủ <code>magicLinksPerHour</code> link trong 1 giờ qua, hoặc link gần nhất mới tạo chưa được <code>magicLinkCooldownSeconds</code> giây. Đếm và thêm dòng chạy dưới advisory lock theo địa chỉ nên các yêu cầu song song không lách được giới hạn. Token ngẫu nhiên 256-bit, DB chỉ lưu SHA-256 (<code>login_tokens</code>), hạn <code>magicLinkTtlSeconds</code>.</p>
 </article>
 <article id="consumeMagicLink" class="sym" data-q="consumemagiclink dùng magic link để đăng nhập: chỉ một lần và còn hạn.
 một update duy nhất đặt `consumedat` kèm điều kiện chưa dùng và chưa hết hạn, nên hai người bấm cùng lúc chỉ một thành công. link sai, đã dùng hoặc hết hạn thì `gone`; thành công thì tìm hoặc tạo user (danh tính `email`) và cấp phiên. packages/services/src/auth.ts">
 <header><span class="k k-function">function</span><a class="name" href="#consumeMagicLink">consumeMagicLink</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/auth.ts:226" title="Mở trong Zed">packages/services/src/auth.ts:226</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/auth.ts:229" title="Mở trong Zed">packages/services/src/auth.ts:229</a></header>
 <pre><code>async function consumeMagicLink(</code></pre>
 <p>Dùng magic link để đăng nhập: chỉ một lần và còn hạn. Một UPDATE duy nhất đặt <code>consumedAt</code> kèm điều kiện chưa dùng và chưa hết hạn, nên hai người bấm cùng lúc chỉ một thành công. Link sai, đã dùng hoặc hết hạn thì <a href="#gone"><code>gone</code></a>; thành công thì tìm hoặc tạo user (danh tính <code>email</code>) và cấp phiên.</p>
 </article>
 <article id="logout" class="sym" data-q="logout đăng xuất: thu hồi họ token của cookie phiên nếu có. packages/services/src/auth.ts">
 <header><span class="k k-function">function</span><a class="name" href="#logout">logout</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/auth.ts:254" title="Mở trong Zed">packages/services/src/auth.ts:254</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/auth.ts:257" title="Mở trong Zed">packages/services/src/auth.ts:257</a></header>
 <pre><code>async function logout(deps: Deps, sessionToken: string | null | undefined): Promise&lt;void&gt;</code></pre>
 <p>Đăng xuất: thu hồi họ token của cookie phiên nếu có.</p>
 </article>
@@ -5313,28 +5313,28 @@ dùng lần hai, hết hạn, không tồn tại, người dùng không còn là
 <p>Cấu hình runtime của các use case (TTL, giới hạn, URL), do app nạp từ biến môi trường.</p>
 </article>
 <article id="DEFAULT_CONFIG" class="sym" data-q="default_config giá trị mặc định của {@link serviceconfig} trừ `weborigin` và `worldurl` (bắt buộc app tự cung cấp).
-phiên 30 ngày, accesstoken 15 phút, magic link 15 phút và 5 link/giờ/địa chỉ, connectiontoken 30 giây, tối đa 5 xóm làm chủ. packages/services/src/deps.ts">
+phiên 30 ngày, accesstoken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, connectiontoken 30 giây, tối đa 5 xóm làm chủ. packages/services/src/deps.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_CONFIG">DEFAULT_CONFIG</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/deps.ts:34" title="Mở trong Zed">packages/services/src/deps.ts:34</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/deps.ts:38" title="Mở trong Zed">packages/services/src/deps.ts:38</a></header>
 <pre><code>const DEFAULT_CONFIG: Omit&lt;ServiceConfig, &quot;webOrigin&quot; | &quot;worldUrl&quot;&gt; = {</code></pre>
-<p>Giá trị mặc định của <a href="#ServiceConfig"><code>ServiceConfig</code></a> trừ <code>webOrigin</code> và <code>worldUrl</code> (bắt buộc app tự cung cấp). Phiên 30 ngày, AccessToken 15 phút, magic link 15 phút và 5 link/giờ/địa chỉ, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.</p>
+<p>Giá trị mặc định của <a href="#ServiceConfig"><code>ServiceConfig</code></a> trừ <code>webOrigin</code> và <code>worldUrl</code> (bắt buộc app tự cung cấp). Phiên 30 ngày, AccessToken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.</p>
 </article>
 <article id="Deps" class="sym" data-q="deps mọi thứ một use case được phép chạm: db, đồng hồ, sinh id, mailer, identity, ký token, cấu hình.
 truyền làm tham số đầu tiên (các port ở `packages/core/ports`), không import toàn cục, nên test thay được bằng bản giả. packages/services/src/deps.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#Deps">Deps</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/deps.ts:47" title="Mở trong Zed">packages/services/src/deps.ts:47</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/deps.ts:52" title="Mở trong Zed">packages/services/src/deps.ts:52</a></header>
 <pre><code>interface Deps</code></pre>
 <p>Mọi thứ một use case được phép chạm: DB, đồng hồ, sinh ID, mailer, identity, ký token, cấu hình. Truyền làm tham số đầu tiên (các port ở <code>packages/core/ports</code>), không import toàn cục, nên test thay được bằng bản giả.</p>
 </article>
 <article id="WorldDeps" class="sym" data-q="worlddeps phần tối thiểu mà world cần để tiêu thụ connectiontoken (chỉ `db` và `clock`, không kéo theo nest). packages/services/src/deps.ts">
 <header><span class="k k-type">type</span><a class="name" href="#WorldDeps">WorldDeps</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/deps.ts:58" title="Mở trong Zed">packages/services/src/deps.ts:58</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/deps.ts:63" title="Mở trong Zed">packages/services/src/deps.ts:63</a></header>
 <pre><code>type WorldDeps = Pick&lt;Deps, &quot;db&quot; | &quot;clock&quot;&gt;;</code></pre>
 <p>Phần tối thiểu mà world cần để tiêu thụ ConnectionToken (chỉ <code>db</code> và <code>clock</code>, không kéo theo Nest).</p>
 </article>
 <article id="addSeconds" class="sym" data-q="addseconds trả ngày mới bằng `d` cộng `s` giây. packages/services/src/deps.ts">
 <header><span class="k k-const">const</span><a class="name" href="#addSeconds">addSeconds</a>
-<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/deps.ts:61" title="Mở trong Zed">packages/services/src/deps.ts:61</a></header>
+<a class="open" href="zed://file/Users/nhh4075/Personal/xom/packages/services/src/deps.ts:66" title="Mở trong Zed">packages/services/src/deps.ts:66</a></header>
 <pre><code>const addSeconds = (d: Date, s: number) =&gt; new Date(d.getTime() + s * 1000);</code></pre>
 <p>Trả ngày mới bằng <code>d</code> cộng <code>s</code> giây.</p>
 </article>

@@ -359,7 +359,7 @@ defineEndpoint({
   body: EmailStartRequest,
   response: null,
   status: 202,
-  rateLimit: "5/giờ/email, 20/giờ/IP (đề xuất)",
+  rateLimit: "5/giờ/email, cách nhau ít nhất 60 giây; 20/giờ/IP (đề xuất, chưa làm)",
   notes: "Kiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản.",
 });
 defineEndpoint({
