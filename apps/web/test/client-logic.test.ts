@@ -282,6 +282,8 @@ describe("paths", () => {
     expect(safeNext("/\\evil.com")).toBe("/");
     expect(safeNext("/\t/evil.com")).toBe("/");
     expect(safeNext("/s/abc?x=1#y")).toBe("/s/abc?x=1#y");
+    // "/./" is collapsed while parsing, leaving "//evil.com": only the final check catches it
+    expect(safeNext("/.//evil.com")).toBe("/");
     expect(safeNext("/a/../s/abc")).toBe("/s/abc");
   });
   test("inviteCodeFrom takes a code or a pasted link", () => {
