@@ -19,6 +19,17 @@ Xóm là không gian ảo 2D trên trình duyệt để một nhóm (lớp, CLB,
 - **Import không dùng `../`.** Trong cùng package: `#src/...` (khai báo ở `imports` của `package.json`). Sang package khác: `@xom/...`. Cùng thư mục: `./...`. Luôn ghi đuôi file (`.ts`, `.tsx`).
 - **Không làm phạt người dùng.** Không đo thao tác bàn phím/chuột để chấm thưởng; chống gian bằng giới hạn và trần thưởng.
 
+## Spec là nguồn sự thật
+
+Code lệch spec là **lỗi của code**, kể cả khi code chạy được và test xanh. Đã có lần làm sai ở đây (ký HMAC thay EdDSA, dùng cookie làm phiên thay Bearer + refresh, backoff khác công thức) rồi sửa spec cho khớp code; đừng lặp lại.
+
+- **Không sửa spec cho khớp code.** Spec chỉ đổi khi chủ dự án quyết định đổi thiết kế; ghi quyết định và lý do vào `spec/_decisions.md` trong cùng PR. Báo lệch thì đề xuất sửa code, không đưa "sửa spec" thành lựa chọn ngang hàng.
+- **Trước khi code:** liệt kê yêu cầu cụ thể trong spec (con số, công thức, thuật toán, thư viện, giao thức, thuộc tính cookie, mã lỗi) và làm đúng như vậy. Chưa làm được thì hỏi, không tự thay bằng thứ "đơn giản hơn". Lối tắt đã được đồng ý phải có `TODO(spec/xx §y)` trong code và một issue.
+- **"Tối thiểu", "lát cắt dọc"** nghĩa là ít tính năng hơn, không phải hành vi khác spec.
+- **Giao việc cho agent:** trích nguyên văn yêu cầu của spec vào đề bài (không chỉ "đọc §2"); cấm tự lệch, gặp chỗ phải lệch thì báo lại.
+- **Nghiệm thu:** đối chiếu từng yêu cầu của spec với code. Test do chính người viết code tạo chỉ chứng minh code khớp chính nó; giá trị trong test lấy từ spec.
+- **Rà soát:** so với spec gốc cộng các thay đổi đã duyệt; xem `git log -p spec/` để tìm chỗ spec bị sửa cho khớp code.
+
 ## Công cụ
 
 - Bun cho mọi thứ: `bun install`, `bun run`, `bun test`, `bunx`. **Không dùng npm, pnpm, yarn.**
@@ -80,6 +91,7 @@ Theo [Conventional Commits](https://www.conventionalcommits.org): `<type>(<scope
 ## Xong nghĩa là
 
 - `bun run check` xanh.
+- Đã đối chiếu từng yêu cầu của spec liên quan với code (không chỉ nhìn test).
 - Contract và spec cập nhật cùng PR nếu hành vi đổi.
 - Có test cho luật nghiệp vụ mới (trong `packages/core`, không cần mạng).
 - Chữ trên giao diện khớp glossary.
