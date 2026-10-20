@@ -29,6 +29,7 @@
 | JWKS | `GET /.well-known/jwks.json` trả public key (`kty: OKP, crv: Ed25519, alg: EdDSA`). Service ngôn ngữ khác (Go/Python), apps/world và apps/collab tự kiểm tra AccessToken bằng JWKS, cache 1 giờ, xoay khoá bằng `kid` |
 | WebSocket | `POST /connection-tokens {spaceId}` → `connectionToken` dùng một lần, 30 giây (xem `04-realtime.md` §2) |
 | Collab | Hocuspocus nhận AccessToken trong `token` của provider; kiểm tra bằng JWKS + quyền space |
+| Chống CSRF | Endpoint nhận cookie `xom_rt` (`/auth/refresh`, `/auth/logout`) bắt buộc header `Origin` nằm trong danh sách cho phép (web của đúng môi trường), sai thì 403 `forbidden`. Cần cả khi đã có `SameSite=Lax` vì `staging.xom.app` và `xom.app` cùng site. Endpoint Bearer không cần kiểm vì trình duyệt không tự gửi Bearer |
 | Mức xác thực trong bảng | **công khai**: không cần; **tuỳ chọn**: có token thì cá nhân hoá; **Bearer**: bắt buộc AccessToken; **cookie**: bắt buộc cookie RefreshToken; **chữ ký**: webhook LiveKit |
 
 ## 3. Lỗi
@@ -60,7 +61,7 @@ Mọi lỗi trả `ErrorBody`:
 | Query | `?cursor=<chuỗi mờ>&limit=20` (`limit` 1–100, mặc định 20) |
 | Response | `{ "items": [...], "nextCursor": "…" \| null }`; `null` là hết |
 | Cursor | Base64url của `(sortKey, id)` cuối trang, server ký HMAC để client không sửa được (đề xuất). Không dùng `offset`/số trang |
-| Thứ tự | Mặc định mới trước (`createdAt desc, id desc`); bình luận và tin chat zone/space lấy cũ trước khi hiện, nhưng API vẫn trả mới trước để cuộn ngược |
+| Thứ tự | Mặc định mới trước (`createdAt desc, id desc`); bình luận và tin chat zone/space lấy cũ trước khi hiện, nhưng API vẫn trả mới trước để cuộn ngược. Ngoại lệ: danh sách thành viên xóm trả **cũ trước** (`joinedAt asc, userId asc`): đó là bảng tên, người lập xóm và người vào sớm đứng đầu |
 | Danh sách nhỏ, cố định | Trả `{ "items": [...] }` không có cursor (templates, zones, items, quests…) |
 
 ## 5. Idempotency-Key
@@ -336,7 +337,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 
 | Luồng | Các bước |
 |---|---|
-| Đăng nhập email | `POST /auth/email/start` (Turnstile) → user bấm link `https://xom.app/login/verify?token=…` → web gọi `POST /auth/email/verify` → nhận `AuthResult` + cookie. AccessToken giữ trong bộ nhớ, không localStorage |
+| Đăng nhập email | `POST /auth/email/start` (Turnstile) → user bấm link `https://xom.app/auth/verify?token=…` (trang phải bấm mới gửi token, xem `11-screens.md`) → web gọi `POST /auth/email/verify` → nhận `AuthResult` + cookie. AccessToken giữ trong bộ nhớ, không localStorage |
 | Hết hạn token | API trả 401 `token_expired` → web gọi `POST /auth/refresh` (cookie) → thử lại request một lần |
 | Vào space | `GET /spaces/:spaceId` → `GET /spaces/:spaceId/world` (tải map) → `POST /connection-tokens` → mở WebSocket (`04-realtime.md`) |
 | Mua đồ bằng quỹ | `POST /spaces/:spaceId/purchases` + `Idempotency-Key` → 201 `{outcome: completed, purchase, spaceItem}` hoặc 202 `{outcome: vote_required, vote}`; thành viên bỏ phiếu `PUT /votes/:voteId/ballot`; đủ phiếu thì worker/api mua và phát `item.purchased` |
@@ -371,3 +372,4 @@ Test tự kiểm: `defineEndpoint` chặn `version` sai, `version` cùng `absolu
 | 19/10/2026 | Kiểm tra đầu vào/ra bằng `contract()` thay cho nestjs-zod/`ZodValidationPipe` (chủ dự án chốt giữ ngày 20/10/2026, xem `_decisions.md`); phiên bản theo từng endpoint (§10) |
 | 19/10/2026 | `POST /auth/email/start`: hai link của cùng email cách nhau ít nhất 60 giây (`magicLinkCooldownSeconds`) |
 | 20/10/2026 | §2 RefreshToken: trả về bản đầu (`Path=/v1/auth`, cookie chỉ để refresh, AccessToken EdDSA), bỏ thay đổi `42d4811`; thêm ân hạn 30 giây khi dùng lại token vừa xoay (chủ dự án duyệt, xem `_decisions.md`) |
+| 20/10/2026 | §4 thứ tự thành viên là ngoại lệ (cũ trước); §2 kiểm `Origin` ở endpoint cookie; §9 đường dẫn `/auth/verify` (chủ dự án duyệt, xem `_decisions.md`) |

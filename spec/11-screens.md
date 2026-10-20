@@ -2,6 +2,7 @@
 
 > Danh sách màn hình, bố cục, trạng thái và luồng người dùng của Xóm. Component và token ở [`10-ui.md`](10-ui.md); bản xem trước ở [`design/ui-preview.html`](../design/ui-preview.html).
 > Mã tính năng `F-…` theo [`01-product.md`](01-product.md). Khoá cài đặt và mặc định theo [`02-domain.md`](02-domain.md) §6.
+> Trong xóm dùng `/s/:spaceId` (slug chỉ có từ cấp xóm 3; xóm có slug thì `xom.app/<slug>` chuyển hướng về `/s/:spaceId`, xem `_decisions.md`).
 > Đường dẫn (route) là đề xuất, theo PRD v1 và đổi tên theo glossary (ví dụ "phòng chờ" → **kiểm tra thiết bị**).
 
 ## 1. Bản đồ màn hình
@@ -16,13 +17,13 @@
 | S6 | Khám phá xóm | `/spaces` | User | F-SOC-07, F-SOC-08, F-SOC-02 | Đầy đủ |
 | S7 | Tạo xóm (chọn mẫu) | `/spaces/new` | User | F-ADM-01 | Đầy đủ |
 | S8 | Lời mời | `/invite/:code` | Ai có link | F-ADM-03 | Đầy đủ |
-| S9 | Kiểm tra thiết bị | `/s/:slug/prejoin` | Thành viên, khách được mời | F-MED-03, F-MED-04, F-ACC-09 | Đầy đủ |
-| S10 | **Trong xóm** | `/s/:slug` | Thành viên, khách | F-WLD-*, F-MED-*, F-CHT-*, F-FIL-*, F-FOC-*, F-ECO-*, F-GAM-* | Rút gọn (§4) |
-| S11 | Bảng trắng / ghi chú (lớp phủ) | `/s/:slug?board=:id` | Người trong phòng có đồ vật | F-COL-01, F-COL-02, F-COL-03 | Chỉ xem |
-| S12 | Sự kiện (xem) | panel trong xóm + `/s/:slug/meetups/:meetupId` | Thành viên | F-CAL-01, F-CAL-03, F-CAL-05, F-CAL-06 | Đầy đủ |
+| S9 | Kiểm tra thiết bị | `/s/:spaceId/prejoin` | Thành viên, khách được mời | F-MED-03, F-MED-04, F-ACC-09 | Đầy đủ |
+| S10 | **Trong xóm** | `/s/:spaceId` | Thành viên, khách | F-WLD-*, F-MED-*, F-CHT-*, F-FIL-*, F-FOC-*, F-ECO-*, F-GAM-* | Rút gọn (§4) |
+| S11 | Bảng trắng / ghi chú (lớp phủ) | `/s/:spaceId?board=:id` | Người trong phòng có đồ vật | F-COL-01, F-COL-02, F-COL-03 | Chỉ xem |
+| S12 | Sự kiện (xem) | panel trong xóm + `/s/:spaceId/meetups/:meetupId` | Thành viên | F-CAL-01, F-CAL-03, F-CAL-05, F-CAL-06 | Đầy đủ |
 | S13 | Tạo / sửa sự kiện | dialog trong xóm | Thành viên (tuỳ quyền) | F-CAL-01, F-CAL-02, F-CAL-05, F-CAL-08 | Đầy đủ |
-| S14 | Quản lý xóm | `/s/:slug/admin` | Chủ xóm, quản lý | F-ADM-02…08, F-WLD-06 | Xem + thao tác đơn giản |
-| S15 | Trình chỉnh map (P1) | `/s/:slug/edit` | Chủ xóm, quản lý | F-WLD-14 | Không |
+| S14 | Quản lý xóm | `/s/:spaceId/admin` | Chủ xóm, quản lý | F-ADM-02…08, F-WLD-06 | Xem + thao tác đơn giản |
+| S15 | Trình chỉnh map (P1) | `/s/:spaceId/edit` | Chủ xóm, quản lý | F-WLD-14 | Không |
 | S16 | Tóm tắt | `/recaps/:sourceKind/:sourceId` (chưa đăng: ô soạn từ nháp; đã đăng: bài recap) | Người tham gia; công khai khi đã đăng | F-SOC-05, F-SOC-06, F-COL-04 | Đầy đủ |
 | S17 | Thông báo | `/notifications` | User | F-NTF-01, F-NTF-02 | Đầy đủ |
 | S18 | Cài đặt | `/settings/*` | User | F-ACC-03…11 | Đầy đủ |

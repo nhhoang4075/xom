@@ -57,6 +57,20 @@ Stack giữ như mục "Stack (đã chốt)"; mục này chốt **khi nào** và
 - **`apps/worker`** dựng khi làm thưởng Xu (F-ECO-02, kéo theo Redis và EventBus); **`apps/collab`** khi làm bảng trắng và ghi chú.
 - **Playwright E2E, k6, Sentry**: để sau, tập trung xây tính năng trước. Trong lúc chưa có E2E, mỗi PR tái cấu trúc phải thử tay luồng chính (đăng nhập, tạo xóm, vào xóm và đi lại, F5 rồi đi tiếp).
 
+## Code lệch spec: quyết định từng mục (chủ dự án duyệt 20/10/2026, #46)
+
+Mục có "đổi spec" đã sửa spec trong cùng PR; mục "sửa code" có issue.
+- **A9 thứ tự thành viên**: đổi spec. Danh sách thành viên là ngoại lệ của quy ước "mới trước", trả **cũ trước** (bảng tên: người lập và người vào sớm đứng đầu). **Cursor**: sửa code theo `05-api.md` §4 (#65) (base64url `(sortKey, id)` ký HMAC bằng khoá riêng, không hết hạn); không dùng `TokenSigner` (sau #55 nó ký JWT xác thực).
+- **D13 `MemberSettings`, `DeviceSettings`**: spec tự mâu thuẫn từ bản đầu (02 §6.2–6.3 khác 05 §3). Lấy 05 §3 và contract làm chuẩn, giống `UserSettings`; `muteSpace` giữ nghĩa của `muted` cũ. Khoá có ý nghĩa sản phẩm còn thiếu (`micOnJoin`, `camOnJoin`, `skipPrejoin`, `noiseSuppression`, nền ảnh, âm lượng radio/hiệu ứng) thêm khi làm tính năng (bảng ở 02 §6.3).
+- **D14 đường dẫn**: trong xóm dùng `/s/:spaceId` (đổi spec 11): slug chỉ có từ cấp xóm 3 nên không làm đường dẫn chính được; xóm có slug thì `xom.app/<slug>` chuyển hướng. Trang `/` giữ theo spec (S1 giới thiệu, ai cũng vào): sửa code khi làm S1, phần đang ở `/` chuyển sang `/home`.
+- **D15 helper optimistic**: đổi spec 10 §6.3 thành "xây trên `useMutation` + `scope` của TanStack Query" thay `useOptimistic`: `useOptimistic` chỉ hiện giá trị tạm trong một action, không xếp hàng các lần lưu cùng tài nguyên (luật 2 của §6.3).
+- **A7 trang xác minh magic link**: spec tự mâu thuẫn (05 §9 `/login/verify`, 11 `/auth/verify`); chọn `/auth/verify` theo spec màn hình, sửa 05.
+- **D11 hạn vé đi qua**: spec tự mâu thuẫn (02 §4.3 2 phút, 04 §8 60 giây); chọn **60 giây**: người xin đứng sát cửa (≤ 2 ô), vé ngắn thì cửa khoá "mở" cho một người ít lâu. Sửa 02.
+- **Xin vào phải đứng gần cửa**: giữ như spec (bấm xin khi cách ranh giới ≤ 2 ô; đi xa > 4 ô thì lượt xin tự huỷ) để người trong phòng thấy ai đang chờ, chặn xin từ xa hàng loạt, và lời xin luôn ứng với người đang đứng chờ. Spec tự mâu thuẫn về khoảng tự huỷ (02 §4.3 > 3 ô, 04 §8 > 4 ô); chọn **4 ô** để người chờ nhích vài bước không bị huỷ oan. Sửa 02.
+- **R11 hạn ý định 300 ms**: bổ sung vào 04 §3 (rớt mạng thì avatar tự dừng; client khác cần biết để lặp ≤ 100 ms).
+- **R12**: bổ sung 04 §8 tối đa 3 lần xin vào mỗi 5 phút mỗi zone (mỗi lần xin báo cả phòng); bổ sung 04 §2 ngoại lệ frame > 16 KB bị runtime đóng (1009) không kèm `connection:closing`.
+- **A8 chống CSRF**: bỏ `writeGuard` cho mọi request; bổ sung 05 §2: endpoint nhận cookie (`/auth/refresh`, `/auth/logout`) bắt buộc `Origin` hợp lệ (`staging.xom.app` và `xom.app` cùng site nên `SameSite` không đủ). Body không phải JSON trả **400** `bad_request` theo bảng lỗi 05 §3 (sửa code, không phải 415). Làm trong #55.
+
 ## Thế giới, realtime, media
 
 - Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.

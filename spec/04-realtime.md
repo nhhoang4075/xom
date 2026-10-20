@@ -54,7 +54,7 @@ Web                          api                         world
 | Ân hạn | Mất kết nối không chủ động: world giữ avatar (đứng yên, presence `away`), zone, phiên tập trung, lượt xin vào trong **30 giây** (đề xuất). Nối lại kịp → snapshot có `self.resumed = true` |
 | Rời chủ động | `space:leave` (hoặc đóng tab có `beforeunload`) → bỏ ân hạn, `avatar:left` ngay |
 | Nối lại | Exponential backoff + full jitter: chờ ngẫu nhiên 0..min(30 s, 500 ms × 2^n). Mỗi lần nối lại xin `connectionToken` mới, gửi `space:join`, nhận snapshot mới. Không có "resume delta": snapshot luôn đầy đủ |
-| Server đóng | Luôn gửi `connection:closing {reason, retryable, retryAfterMs?}` trước frame close. `retryable: false` thì client không tự nối lại |
+| Server đóng | Luôn gửi `connection:closing {reason, retryable, retryAfterMs?}` trước frame close (ngoại lệ: frame > 16 KB bị runtime đóng ngay với mã 1009 để bảo vệ bộ nhớ; frame 4–16 KB vẫn nhận `message:rejected {code: payload_too_large}`). `retryable: false` thì client không tự nối lại |
 
 `connection:closing.reason` (`CLOSE_REASONS`): `normal`, `protocol_mismatch`, `unauthenticated`, `replaced`, `removed` (bị mời ra), `banned`, `space_deleted`, `server_restart` (nối lại sau `retryAfterMs`), `idle_timeout`, `rate_limited`.
 
@@ -67,6 +67,7 @@ Web                          api                         world
 | Tốc độ | Hằng số server, 4 ô/giây = 128 px/giây (đề xuất; chéo chuẩn hoá). Va chạm, ranh giới zone khoá/private, area khoá đều do `SpaceSim` (`packages/core/sim`) tính |
 | Dự đoán | Client chạy cùng `SpaceSim` cho avatar của mình, nhớ các input chưa xác nhận; nhận delta có `seq` của mình thì bỏ input `≤ seq`, đặt lại vị trí server, chạy lại phần còn lại |
 | Nội suy | Avatar người khác vẽ trễ ~100 ms, trượt giữa hai bản tin |
+| Hạn ý định | Server giữ ý định di chuyển 300 ms (`INTENT_TTL_MS`); quá hạn không có `avatar:move` mới thì avatar dừng (rớt mạng thì tự dừng). Client đang đi lặp `avatar:move` mỗi ≤ 100 ms |
 | Input dồn | Mỗi tick áp tối đa 2 input của một avatar (đề xuất); quá thì giữ input mới nhất, tránh "bước 20 bước một lần" khi mạng nghẽn |
 
 ### `avatars:delta` (định dạng gộp)
@@ -228,7 +229,7 @@ Tần suất C→S là giới hạn theo connection (cửa sổ trượt), vư�
 |---|---|---|
 | Khoá | `zone:lock` → `zone:locked` (cả space) | Chỉ người đang trong zone `open`. Zone `private` không cần khoá |
 | Bị chặn | `zone:blocked {reason: locked, canKnock: true}` | Client hiện nút **Xin vào** |
-| Xin vào | `zone:knock {zoneId}` → `zone:knocked` (người trong zone + người xin) | Phải đứng cách ranh giới ≤ 2 ô (đề xuất). Mỗi user một lượt đang chờ cho mỗi zone; sau `declined` chờ 30 giây mới xin lại (đề xuất) |
+| Xin vào | `zone:knock {zoneId}` → `zone:knocked` (người trong zone + người xin) | Phải đứng cách ranh giới ≤ 2 ô (đề xuất). Mỗi user một lượt đang chờ cho mỗi zone; sau `declined` chờ 30 giây mới xin lại (đề xuất); tối đa 3 lần xin mỗi 5 phút mỗi zone, quá thì `message:rejected {code: rate_limited, retryAfterMs}` (mỗi lần xin báo cả phòng nên phải chặn làm phiền) |
 | Trả lời | `zone:answer {userId, accept}` → `zone:knock_answered` | Bất kỳ ai trong zone; câu trả lời đầu tiên thắng, các câu sau nhận `message:rejected {code: conflict}` |
 | Hết hạn | `zone:knock_answered {outcome: expired}` | 60 giây không ai trả lời (đề xuất) |
 | Huỷ | `zone:cancel_knock` → `zone:knock_answered {outcome: cancelled}` | Người xin rời đi xa > 4 ô cũng tự huỷ (đề xuất) |
@@ -350,3 +351,4 @@ Minh (ngoài)            world                    An (trong zone)
 | Phiên bản | Ngày | Nội dung |
 |---|---|---|
 | 1 | 17/10/2026 | Bản đầu |
+| 2 | 20/10/2026 | §2 ngoại lệ frame > 16 KB; §3 hạn ý định 300 ms; §8 tối đa 3 lần xin vào mỗi 5 phút mỗi zone (chủ dự án duyệt, xem `_decisions.md`) |
