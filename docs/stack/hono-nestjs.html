@@ -61,7 +61,7 @@
       <div class="eyebrow">Học stack · NestJS / Hono</div>
       <h1>Viết REST API: để trình duyệt hỏi, server trả lời</h1>
       <p class="lead">API là cánh cửa để giao diện (và các service khác) nói chuyện với phần dữ liệu. Xóm viết API bằng <b>NestJS</b> chạy trên Bun (đã chốt): module, controller, dependency injection cho cả nhóm một khuôn chung. Bài vẫn giữ <b>Hono</b> làm kiến thức nền: nó nhỏ nên nhìn rõ từng lớp của một API, và là lựa chọn tốt khi cần chạy trên Cloudflare Workers. Cả hai đều dùng zod để kiểm tra dữ liệu đầu vào.</p>
-      <div class="chips"><span class="pill p-clay">Dùng ở: apps/api</span><span class="pill p-sky">NestJS 12 + nestjs-zod</span><span class="pill">Hono 4: tham khảo</span><span class="pill">Mức: cơ bản</span></div>
+      <div class="chips"><span class="pill p-clay">Dùng ở: apps/api</span><span class="pill p-sky">NestJS 12 + contract()</span><span class="pill">Hono 4: tham khảo</span><span class="pill">Mức: cơ bản</span></div>
     </div>
     <figure class="fig" style="margin:0">
       <svg viewBox="0 0 520 320" role="img" aria-label="Trình duyệt gửi request HTTP đến API NestJS, API hỏi PostgreSQL rồi trả response JSON về trình duyệt">
@@ -200,14 +200,14 @@ Content-Type: application/json
       <div class="log" id="lc-log" style="margin-top:10px" aria-live="polite"></div>
     </div>
   </div>
-  <div class="note"><b>Cùng các lớp đó trong NestJS (thứ Xóm dùng)</b>Nest chia chuỗi middleware thành các loại có tên riêng, chạy theo thứ tự cố định: <b>middleware</b> (logger, CORS) → <b>guard</b> (JWT, quyền vào space: trả 401/403) → <b>interceptor</b> trước handler (đo thời gian, kiểm tra Idempotency-Key) → <b>pipe</b> (<code>ZodValidationPipe</code>: trả 400) → <b>handler</b> trong controller → interceptor sau handler → <b>exception filter</b> (đổi lỗi thành JSON). Ý tưởng giống hệt mô phỏng trên; khác ở chỗ Nest đặt tên và chỗ cho từng lớp.</div>
+  <div class="note"><b>Cùng các lớp đó trong NestJS (thứ Xóm dùng)</b>Nest chia chuỗi middleware thành các loại có tên riêng, chạy theo thứ tự cố định: <b>middleware</b> (logger, CORS) → <b>guard</b> (JWT, quyền vào space: trả 401/403) → <b>interceptor</b> trước handler (đo thời gian, kiểm tra Idempotency-Key) → <b>pipe</b> (kiểm tra dữ liệu: trả 400; ở Xóm bước này là lời gọi <code>contract(...)</code> ngay trong handler thay vì pipe) → <b>handler</b> trong controller → interceptor sau handler → <b>exception filter</b> (đổi lỗi thành JSON). Ý tưởng giống hệt mô phỏng trên; khác ở chỗ Nest đặt tên và chỗ cho từng lớp.</div>
 
   <h2 id="hd-validation">Validation: zod đứng ở cổng</h2>
   <p class="sub">Dữ liệu từ client là "không đáng tin". Thay vì tự <code>if (!body.text) ...</code> khắp nơi, ta khai báo schema zod một lần. <code>zValidator('json', schema)</code> chạy trước handler; nếu sai thì trả <code>400</code> luôn. Nếu đúng, <code>c.req.valid('json')</code> trả về dữ liệu <i>đã có kiểu TypeScript</i>.</p>
   <div class="grid g3">
     <div class="card"><h3>Các "nguồn" dữ liệu</h3><p><code>json</code> (body), <code>query</code> (sau dấu <code>?</code>), <code>param</code> (đoạn trong đường dẫn), <code>header</code>, <code>form</code>, <code>cookie</code>. Mỗi nguồn một validator riêng.</p></div>
     <div class="card"><h3>Query luôn là chuỗi</h3><p><code>?limit=20</code> đến server là <code>"20"</code>. Dùng <code>z.coerce.number()</code> để ép về số, kẻo so sánh sai.</p></div>
-    <div class="card"><h3>Một schema, nhiều nơi</h3><p>Schema nằm ở <code>packages/shared</code>: server dùng để kiểm tra, web dùng để suy ra kiểu, và dùng để sinh OpenAPI.</p></div>
+    <div class="card"><h3>Một schema, nhiều nơi</h3><p>Schema nằm ở <code>packages/protocol</code>: server dùng để kiểm tra, web dùng để suy ra kiểu, và dùng để sinh OpenAPI.</p></div>
   </div>
 
   <h2 id="hd-idem">Idempotency-Key: chống bấm hai lần</h2>
@@ -481,49 +481,41 @@ export default app</code></pre></div>
 
   <h2 id="cm-nest">7. NestJS: framework Xóm dùng cho apps/api</h2>
   <p class="sub">NestJS tổ chức code thành <b>module</b> (nhóm tính năng), <b>controller</b> (nhận HTTP, giống route), <b>provider/service</b> (logic nghiệp vụ). <b>Dependency injection</b> (DI): bạn khai báo cần <code>PostsService</code> trong constructor, Nest tự tạo và truyền vào, nên dễ thay bằng bản giả khi test. <b>Decorator</b> (<code>@Controller</code>, <code>@Post</code>, <code>@Body</code>) là các chú thích gắn vào class/hàm để Nest biết route nào xử lý gì.</p>
-  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">bun add @nestjs/core @nestjs/common @nestjs/platform-express reflect-metadata rxjs zod nestjs-zod</code></pre></div>
+  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">bun add @nestjs/core @nestjs/common @nestjs/platform-express reflect-metadata rxjs zod</code></pre></div>
   <div class="code"><div class="fname">tsconfig.json · bắt buộc khi chạy Nest bằng Bun</div><pre><code class="language-json">{
   "compilerOptions": {
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true
   }
 }</code></pre></div>
-  <div class="code"><div class="fname">apps/api/src/main.ts (gộp một file cho gọn)</div><pre><code class="language-typescript">import 'reflect-metadata'            // phải import đầu tiên
-import { Body, Controller, Injectable, Module, Post } from '@nestjs/common'
-import { APP_PIPE, NestFactory } from '@nestjs/core'
-import { createZodDto, ZodValidationPipe } from 'nestjs-zod'
-import { z } from 'zod'
+  <div class="code"><div class="fname">apps/api/src/me/me.controller.ts (rút gọn từ code thật)</div><pre><code class="language-typescript">import { Controller, Inject, Patch, Req } from '@nestjs/common'
+import type { Db } from '@xom/db'
+import type { Me, UpdateMeRequest } from '@xom/protocol'
+import { updateMe } from '@xom/services'
+import type { Request } from 'express'
+import type { z } from 'zod'
+import { DB } from '#src/config/tokens.ts'
+import { contract } from '#src/shared/contract.ts'
+import { Session } from '#src/shared/session.ts'
 
-// DTO sinh từ schema zod: một nguồn sự thật cho cả kiểu lẫn validate
-class CreatePostDto extends createZodDto(z.object({ body: z.string().min(1).max(500) })) {}
+@Controller()
+export class MeController {
+  constructor(
+    @Inject(DB) private db: Db,                 // DI: Nest truyền vào, mỗi port một token
+    @Inject(Session) private session: Session,
+  ) {}
 
-@Injectable()
-class PostsService {
-  create(userId: string, body: string) { return { id: 'p_1', authorId: userId, body } }
-}
-
-@Controller('posts')
-class PostsController {
-  constructor(private readonly posts: PostsService) {}   // DI: Nest truyền vào
-
-  @Post()                               // POST /posts, mặc định trả 201
-  create(@Body() dto: CreatePostDto) {
-    return this.posts.create('u_an', dto.body)
+  @Patch('me')                                  // PATCH /v1/me
+  async update(@Req() req: Request) {
+    const userId = await this.session.require(req)   // 401 nếu chưa đăng nhập
+    // kiểm tra body theo contract "updateMe" của packages/protocol
+    const body = contract('updateMe').body&lt;z.output&lt;typeof UpdateMeRequest&gt;&gt;(req.body)
+    // use case nằm ở packages/services; response cũng được kiểm tra theo contract
+    return contract('updateMe').response&lt;Me&gt;(await updateMe({ db: this.db }, userId, body))
   }
-}
-
-@Module({
-  controllers: [PostsController],
-  providers: [
-    PostsService,
-    { provide: APP_PIPE, useClass: ZodValidationPipe },   // pipe validate toàn cục
-  ],
-})
-class AppModule {}
-
-const app = await NestFactory.create(AppModule)
-await app.listen(3000)</code></pre></div>
-  <div class="note clay"><b>Lưu ý khi chạy Nest bằng Bun</b>(1) Phải bật <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>, nếu không sẽ lỗi <code>undefined is not an object (evaluating 'descriptor.value')</code> vì Bun dùng decorator chuẩn mới. (2) Plugin Swagger của Nest CLI (tự suy ra schema từ code lúc build) chỉ chạy khi build bằng <code>nest build</code>, không chạy khi chạy thẳng bằng <code>bun</code>; dùng <code>nestjs-zod</code> + <code>@nestjs/swagger</code> để khai báo tài liệu bằng tay. (3) Ví dụ trên đã được chạy thử với Bun 1.3, <code>@nestjs/*</code> 12.1 và <code>nestjs-zod</code> 5.5; tuy vậy <code>nestjs-zod</code> hiện khai báo hỗ trợ Nest 10/11 nên cần kiểm tra lại khi nâng cấp.</div>
+}</code></pre></div>
+  <div class="note leaf"><b>Vì sao không dùng nestjs-zod</b>Xóm kiểm tra đầu vào và đầu ra bằng hàm <code>contract(operationId)</code> trong <code>apps/api/src/shared/contract.ts</code>: nó lấy schema zod từ bảng endpoint của <code>packages/protocol</code>, cùng nguồn với <code>contracts/openapi.yaml</code>, nên chỉ có một bản contract. Không dùng DTO class của nestjs-zod và không dùng <code>@nestjs/swagger</code>. Hai điểm yếu đã biết (kiểu còn ghi tay, handler có thể quên gọi <code>contract()</code>) nằm ở issue #54. Quyết định gốc: mục Stack trong <code>spec/_decisions.md</code>.</div>
+  <div class="note clay"><b>Lưu ý khi chạy Nest bằng Bun</b>(1) Phải bật <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>, nếu không sẽ lỗi <code>undefined is not an object (evaluating 'descriptor.value')</code> vì Bun dùng decorator chuẩn mới. (2) Plugin Swagger của Nest CLI (tự suy ra schema từ code lúc build) chỉ chạy khi build bằng <code>nest build</code>, không chạy khi chạy thẳng bằng <code>bun</code>; Xóm không cần vì OpenAPI sinh từ <code>packages/protocol</code>. (3) Phải dùng <code>@Inject(token)</code> tường minh cho từng tham số constructor vì Bun không phát metadata kiểu của decorator.</div>
 
   <h2 id="cm-so-sanh">8. Cùng một endpoint, hai cách viết</h2>
   <div class="demo">
@@ -545,7 +537,7 @@ await app.listen(3000)</code></pre></div>
     <svg viewBox="0 0 800 330" role="img" aria-label="apps/web gọi apps/api; apps/api đọc ghi PostgreSQL và Redis, cấp token cho LiveKit, đẩy sự kiện vào Redis Streams; apps/worker đọc stream">
       <defs><marker id="c1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
       <g font-size="12" text-anchor="middle" fill="var(--ink)">
-        <rect x="20" y="120" width="130" height="64" rx="12" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="85" y="148" font-weight="700">apps/web</text><text x="85" y="166" fill="var(--ink3)">Next.js · Workers</text>
+        <rect x="20" y="120" width="130" height="64" rx="12" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="85" y="148" font-weight="700">apps/web</text><text x="85" y="166" fill="var(--ink3)">Next.js · Railway</text>
         <rect x="270" y="105" width="170" height="94" rx="14" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="3"/><text x="355" y="138" font-weight="800" font-size="15">apps/api</text><text x="355" y="158" fill="var(--ink2)">NestJS · Bun</text><text x="355" y="176" fill="var(--ink3)">zod · JWT · OpenAPI</text>
         <rect x="580" y="20" width="190" height="56" rx="12" fill="var(--leaf-soft)" stroke="var(--leaf)" stroke-width="2"/><text x="675" y="45" font-weight="700">PostgreSQL</text><text x="675" y="62" fill="var(--ink3)">users, posts, wallets…</text>
         <rect x="580" y="104" width="190" height="56" rx="12" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/><text x="675" y="129" font-weight="700">Redis</text><text x="675" y="146" fill="var(--ink3)">ratelimit, feed, stream</text>
@@ -581,7 +573,7 @@ await app.listen(3000)</code></pre></div>
   <ul class="clean">
     <li><b>Đã chốt NestJS</b> (10/2026) cho <code>apps/api</code>, chạy trên Bun. Hono vẫn ở trong bài như kiến thức và là lựa chọn nếu sau này có một API nhỏ cần chạy trên Cloudflare Workers.</li>
     <li><b>Controller mỏng, logic nằm ngoài Nest</b>: controller chỉ nhận request, gọi hàm ở <code>packages/services</code>; các port (LiveKit, R2, Redis…) được lắp bằng DI của Nest (xem mục dưới).</li>
-    <li><b>Schema zod nằm ở <code>packages/shared</code></b>, API và web cùng import; <code>contracts/openapi.yaml</code> sinh từ đó.</li>
+    <li><b>Schema zod nằm ở <code>packages/protocol</code></b>, API và web cùng import; <code>contracts/openapi.yaml</code> sinh từ đó.</li>
     <li><b>Quy tắc "mỗi bảng chỉ một service được ghi"</b>: API ghi <code>users</code>, <code>posts</code>, <code>wallets</code>; các service khác đọc hoặc gửi event.</li>
     <li><b>Xác thực bằng JWT</b> ngắn hạn. World WebSocket cũng kiểm tra cùng loại token khi kết nối.</li>
   </ul>
@@ -593,13 +585,13 @@ await app.listen(3000)</code></pre></div>
       <tr><td>Kích thước ý tưởng</td><td>Rất nhỏ, học trong một buổi</td><td>Lớn: module, DI, decorator, pipe, guard, interceptor</td></tr>
       <tr><td>Cấu trúc code</td><td>Tự do, nhóm tự đặt quy ước</td><td>Có sẵn khuôn, mọi người viết giống nhau</td></tr>
       <tr><td>Chạy trên Bun / Workers</td><td>Chạy trực tiếp, cả hai</td><td>Bun chạy được nếu bật cờ decorator; Workers không phải đích chính</td></tr>
-      <tr><td>Validation</td><td><code>@hono/zod-validator</code></td><td><code>nestjs-zod</code> (hoặc class-validator)</td></tr>
-      <tr><td>OpenAPI</td><td><code>@hono/zod-openapi</code> sinh từ schema</td><td><code>@nestjs/swagger</code>; plugin tự suy ra schema chỉ chạy khi build bằng Nest CLI</td></tr>
+      <tr><td>Validation</td><td><code>@hono/zod-validator</code></td><td>Pipe có sẵn (class-validator, nestjs-zod). Xóm gọi <code>contract(operationId)</code> trong handler</td></tr>
+      <tr><td>OpenAPI</td><td><code>@hono/zod-openapi</code> sinh từ schema</td><td><code>@nestjs/swagger</code> (Xóm không dùng: OpenAPI sinh từ <code>packages/protocol</code> bằng <code>bun run contracts</code>)</td></tr>
       <tr><td>Test</td><td><code>app.request()</code>, không cần mở cổng</td><td><code>Test.createTestingModule</code> thay service bằng bản giả</td></tr>
       <tr><td>Hợp khi</td><td>Nhóm nhỏ, cần nhẹ, muốn deploy nhiều nơi</td><td>Nhóm lớn, nhiều module, muốn khuôn chặt</td></tr>
     </tbody>
   </table></div>
-  <div class="note leaf"><b>Quyết định của Xóm: NestJS</b>Đổi lại sự nặng hơn, nhóm có khuôn chung (module theo tính năng, DI, guard, pipe) nên 5 người viết code giống nhau, và DI của Nest khớp tự nhiên với kiến trúc port/adapter. Cái giá cần nhớ: phải bật cờ decorator khi chạy bằng Bun, plugin Swagger của Nest CLI không chạy, và Nest không nhắm tới Cloudflare Workers (API của Xóm chạy trên Railway nên không vướng).</div>
+  <div class="note leaf"><b>Quyết định của Xóm: NestJS</b>Đổi lại sự nặng hơn, nhóm có khuôn chung (module theo tính năng, DI, guard, pipe) nên 5 người viết code giống nhau, và DI của Nest khớp tự nhiên với kiến trúc port/adapter. Cái giá cần nhớ: phải bật cờ decorator khi chạy bằng Bun, và Nest không nhắm tới Cloudflare Workers (API của Xóm chạy trên Railway nên không vướng).</div>
 
   <h2 id="tx-nest-port">Nest lắp port bằng DI</h2>
   <p class="sub">Kiến trúc của Xóm có lõi không phụ thuộc framework (xem <a href="../kien-truc.html">Kiến trúc</a>). Với Nest, <code>AppModule</code> chính là "nơi lắp ráp": khai báo port nào dùng adapter nào. Service trong lõi chỉ nhận port qua tham số, nên đổi LiveKit sang nhà cung cấp khác hay thay bằng bản giả khi test đều chỉ sửa một dòng <code>provide</code>.</p>
@@ -670,7 +662,7 @@ export class AppModule {}</code></pre></div>
     <div class="step"><div><b>Thêm validation</b>Dùng <code>zValidator</code> cho body và query. Cố tình gửi sai để xem lỗi.</div></div>
     <div class="step"><div><b>Thêm đăng nhập</b>Route <code>/auth/login</code> ký JWT; route được bảo vệ bằng <code>jwt()</code>. Dùng <code>app.request()</code> viết test bằng <code>bun test</code>.</div></div>
     <div class="step"><div><b>Sinh tài liệu</b>Chuyển một route sang <code>@hono/zod-openapi</code> và mở Swagger UI.</div></div>
-    <div class="step"><div><b>Chuyển sang NestJS</b>Viết lại các route đã làm bằng Nest (module, controller, <code>nestjs-zod</code>, guard JWT). Dùng demo ở tab Code mẫu làm điểm xuất phát.</div></div>
+    <div class="step"><div><b>Chuyển sang NestJS</b>Viết lại các route đã làm bằng Nest (module, controller, guard JWT, <code>contract()</code> để kiểm tra dữ liệu). Dùng demo ở tab Code mẫu làm điểm xuất phát.</div></div>
     <div class="step"><div><b>Lắp port như Xóm</b>Tách logic ra hàm thuần, khai báo token <code>MEDIA</code>, lắp adapter bằng <code>useFactory</code>, rồi viết test dùng <code>overrideProvider</code>.</div></div>
   </div>
 
@@ -686,7 +678,7 @@ export class AppModule {}</code></pre></div>
     <li><a href="https://hono.dev/docs/" target="_blank" rel="noopener">Hono: tài liệu</a>, đặc biệt <a href="https://hono.dev/docs/guides/validation" target="_blank" rel="noopener">Validation</a>, <a href="https://hono.dev/docs/middleware/builtin/jwt" target="_blank" rel="noopener">JWT</a>, <a href="https://hono.dev/docs/api/exception" target="_blank" rel="noopener">HTTPException</a>, <a href="https://hono.dev/docs/getting-started/bun" target="_blank" rel="noopener">chạy trên Bun</a></li>
     <li><a href="https://github.com/honojs/middleware/tree/main/packages/zod-openapi" target="_blank" rel="noopener">@hono/zod-openapi (README)</a> và <a href="https://github.com/honojs/middleware/tree/main/packages/swagger-ui" target="_blank" rel="noopener">@hono/swagger-ui</a></li>
     <li><a href="https://zod.dev" target="_blank" rel="noopener">zod</a></li>
-    <li><a href="https://docs.nestjs.com" target="_blank" rel="noopener">NestJS: tài liệu</a> và <a href="https://github.com/BenLorantfy/nestjs-zod" target="_blank" rel="noopener">nestjs-zod</a></li>
+    <li><a href="https://docs.nestjs.com" target="_blank" rel="noopener">NestJS: tài liệu</a></li>
     <li><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status" target="_blank" rel="noopener">MDN: HTTP status codes</a></li>
     <li><a href="https://swagger.io/specification/" target="_blank" rel="noopener">OpenAPI Specification</a></li>
   </ul>
@@ -695,7 +687,7 @@ export class AppModule {}</code></pre></div>
   <ul class="clean">
     <li>context7: tài liệu Hono (hono.dev: validation, jwt, exception, api/hono) và README của <code>@hono/zod-openapi</code>, <code>@hono/swagger-ui</code> trong repo honojs/middleware.</li>
     <li>npm registry, tra ngày 17/10/2026, để lấy phiên bản mới nhất và peerDependencies.</li>
-    <li>Chạy thử thật bằng Bun 1.3.11: các ví dụ Hono (login, jwt, zod-validator, onError, idempotency, zod-openapi + Swagger UI) và ví dụ NestJS + nestjs-zod.</li>
+    <li>Chạy thử thật bằng Bun 1.3.11: các ví dụ Hono (login, jwt, zod-validator, onError, idempotency, zod-openapi + Swagger UI) và ví dụ NestJS.</li>
   </ul>
 </section>
 
@@ -872,32 +864,25 @@ posts.post('/', zValidator('json', CreatePost), async (c) => {
       map: [['Route + method', 'posts.post(\'/\', …)'], ['Kiểm tra dữ liệu', 'zValidator(\'json\', schema)'], ['Xác thực', 'middleware jwt()'], ['Lấy dữ liệu đã hợp lệ', 'c.req.valid(\'json\')'], ['Trả 201', 'c.json(post, 201)'], ['Dùng logic', 'gọi hàm trực tiếp']]
     },
     nest: {
-      fn: 'apps/api/src/posts/posts.controller.ts  (NestJS, Xóm dùng)',
-      code: `import { Body, Controller, Injectable, Post, Req, UseGuards } from '@nestjs/common'
-import { createZodDto } from 'nestjs-zod'
-import { z } from 'zod'
-import { JwtAuthGuard } from '../auth/jwt-auth.guard'
+      fn: 'apps/api/src/posts/posts.controller.ts  (NestJS, minh hoạ theo cách Xóm viết)',
+      code: `import { Controller, HttpCode, Inject, Post, Req } from '@nestjs/common'
+import type { Request } from 'express'
+import { contract } from '#src/shared/contract.ts'
+import { Session } from '#src/shared/session.ts'
 
-class CreatePostDto extends createZodDto(
-  z.object({ body: z.string().min(1).max(500) }),
-) {}
-
-@Injectable()
-export class PostsService {
-  create(userId: string, body: string) { /* … ghi DB … */ }
-}
-
-@Controller('posts')
+@Controller()
 export class PostsController {
-  constructor(private readonly posts: PostsService) {}
+  constructor(@Inject(Session) private session: Session) {}
 
-  @Post()                       // mặc định 201
-  @UseGuards(JwtAuthGuard)      // xác thực
-  create(@Body() dto: CreatePostDto, @Req() req: { user: { sub: string } }) {
-    return this.posts.create(req.user.sub, dto.body)
+  @Post('posts')                  // POST /v1/posts
+  @HttpCode(201)
+  async create(@Req() req: Request) {
+    const userId = await this.session.require(req)   // xác thực
+    const body = contract('createPost').body(req.body)   // kiểm tra theo contract
+    return contract('createPost').response(await createPost(/* port */, userId, body))
   }
 }`,
-      map: [['Route + method', '@Controller(\'posts\') + @Post()'], ['Kiểm tra dữ liệu', 'ZodValidationPipe + DTO'], ['Xác thực', '@UseGuards(JwtAuthGuard)'], ['Lấy dữ liệu đã hợp lệ', '@Body() dto'], ['Trả 201', 'mặc định của @Post()'], ['Dùng logic', 'PostsService, DI qua constructor']]
+      map: [['Route + method', '@Controller(\'posts\') + @Post()'], ['Kiểm tra dữ liệu', 'contract(\'createPost\').body(req.body)'], ['Xác thực', 'session.require(req)'], ['Lấy dữ liệu đã hợp lệ', 'giá trị contract() trả về'], ['Trả 201', '@HttpCode(201)'], ['Dùng logic', 'use case ở packages/services, port qua @Inject']]
     },
   };
   function initCompare() {

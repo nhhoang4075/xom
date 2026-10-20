@@ -90,9 +90,9 @@
 <tr><td><code>useSyncExternalStore</code></td><td>React</td><td>Đọc dữ liệu nằm trong một object ngoài React</td><td><a href="#store">useSyncExternalStore</a></td></tr>
 <tr><td><code>useRouter</code></td><td>Next.js</td><td>Chuyển trang bằng code: <code>router.push</code>, <code>router.replace</code></td><td><a href="#next">"use client" và Next.js</a></td></tr>
 <tr><td><code>useParams</code></td><td>Next.js</td><td>Đọc phần động của URL (<code>[spaceId]</code>)</td><td><a href="#next">"use client" và Next.js</a></td></tr>
-<tr><td><code>useAuth</code></td><td>Xóm (<code>components/auth.tsx</code>)</td><td>Người đang đăng nhập, <code>logout</code>, <code>toast</code></td><td><a href="#context">Context</a></td></tr>
-<tr><td><code>useRequireMe</code></td><td>Xóm (<code>components/auth.tsx</code>)</td><td>Trang cần đăng nhập: chưa đăng nhập thì sang <code>/login</code></td><td><a href="#customhook">Hook tự viết</a></td></tr>
-<tr><td><code>useOptimisticResource</code></td><td>Xóm (<code>lib/optimistic.ts</code>)</td><td>Lưu thay đổi kiểu optimistic theo <code>spec/10-ui.md</code> §6.3</td><td><a href="#customhook">Hook tự viết</a>, <a href="#store">useSyncExternalStore</a></td></tr>
+<tr><td><code>useAuth</code></td><td>Xóm (<code>providers/auth.tsx</code>)</td><td>Người đang đăng nhập, <code>logout</code>, <code>toast</code></td><td><a href="#context">Context</a></td></tr>
+<tr><td><code>useRequireMe</code></td><td>Xóm (<code>providers/auth.tsx</code>)</td><td>Trang cần đăng nhập: chưa đăng nhập thì sang <code>/login</code></td><td><a href="#customhook">Hook tự viết</a></td></tr>
+<tr><td><code>useOptimisticResource</code></td><td>Xóm (<code>hooks/use-optimistic-resource.ts</code>; phần logic thuần ở <code>lib/optimistic.ts</code>)</td><td>Lưu thay đổi kiểu optimistic theo <code>spec/10-ui.md</code> §6.3</td><td><a href="#customhook">Hook tự viết</a>, <a href="#store">useSyncExternalStore</a></td></tr>
 </table></div>
 <p>Hook của React và Next.js có tài liệu chính thức (react.dev, nextjs.org). Hook của Xóm thì đọc JSDoc trong code hoặc <a href="symbols.html">Bảng tra symbol</a>. Hook dự định làm, chưa có trong code (như <code>useStoredState</code> cho dữ liệu lưu trên máy), được ghi ở <code>spec/10-ui.md</code> §6.4.</p>
 
@@ -149,7 +149,7 @@ render 2 (me null): useState(false) → ô 0   ← busy nhận nhầm "lan@ex.vn
 
 <h4>Hai cái bẫy</h4>
 <ul>
-<li><b>Biến <code>let</code> ở cấp file là dùng chung.</b> Nó không phải state: đổi nó không làm render lại, và mọi component, mọi trang trong cùng tab trình duyệt thấy cùng một giá trị. Chỉ dùng khi cố ý chia sẻ. Ví dụ duy nhất trong web là <code>let refreshing</code> trong <code>lib/api.ts</code>: cố ý để nhiều lời gọi bị 401 cùng lúc dùng chung <em>một</em> lần làm mới token. Thứ thuộc về một component thì dùng <code>useState</code> (cần vẽ) hoặc <code>useRef</code> (không cần vẽ).</li>
+<li><b>Biến <code>let</code> ở cấp file là dùng chung.</b> Nó không phải state: đổi nó không làm render lại, và mọi component, mọi trang trong cùng tab trình duyệt thấy cùng một giá trị. Chỉ dùng khi cố ý chia sẻ. Ví dụ duy nhất trong web là <code>let refreshing</code> trong <code>lib/api/client.ts</code>: cố ý để nhiều lời gọi bị 401 cùng lúc dùng chung <em>một</em> lần làm mới token. Thứ thuộc về một component thì dùng <code>useState</code> (cần vẽ) hoặc <code>useRef</code> (không cần vẽ).</li>
 <li><b>Code chạy ở cấp file cũng chạy trên server.</b> Next.js render lần đầu trên server, nơi không có <code>window</code>, <code>document</code>. Khai báo hàm đọc <code>document</code> ở ngoài thì được, miễn là chỉ <em>gọi</em> nó trong effect: <code>readTheme()</code> của map-canvas đặt ngoài component nhưng chỉ được gọi trong <code>useEffect</code>. Còn <code>const theme = readTheme()</code> ở cấp file sẽ lỗi ngay khi server tải file.</li>
 </ul>
 
@@ -262,7 +262,7 @@ component bị gỡ    → chạy CLEANUP lần cuối (a = 2)</code></pre>
 <h2 id="effect-mau">Sáu mẫu <code>useEffect</code> trong Xóm</h2>
 
 <h4>1. Tải dữ liệu một lần</h4>
-<div class="real"><div class="path"><code>apps/web/src/components/auth.tsx</code></div>
+<div class="real"><div class="path"><code>apps/web/src/providers/auth.tsx</code></div>
 <pre><code>  useEffect(() =&gt; {
     api
       .me()
@@ -319,7 +319,7 @@ component bị gỡ    → chạy CLEANUP lần cuối (a = 2)</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Đã biết người dùng thì mở WebSocket tới world cho xóm này. Đổi sang xóm khác (<code>spaceId</code> đổi) thì đóng kết nối cũ trước, mở kết nối mới sau; rời trang thì đóng." Chưa có <code>me</code> thì <code>return</code> sớm, không có gì để dọn.</p></div>
 
 <h4>6. Vòng vẽ canvas</h4>
-<div class="real"><div class="path"><code>apps/web/src/components/map-canvas.tsx</code></div>
+<div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/_components/map-canvas.tsx</code></div>
 <pre><code>  useEffect(() =&gt; {
     const canvas = ref.current;
     if (!canvas) return;
@@ -435,7 +435,7 @@ const client = clientRef.current;
 &lt;button onClick={() =&gt; clientRef.current?.lockZone()}&gt;</code></pre>
 
 <h3 id="ref-lazy">Ngoại lệ: khởi tạo một lần (<code>queueRef</code>)</h3>
-<pre><code>// apps/web/src/lib/optimistic.ts
+<pre><code>// apps/web/src/hooks/use-optimistic-resource.ts
 const queueRef = useRef&lt;OptimisticQueue | null&gt;(null);
 if (!queueRef.current) {
   queueRef.current = new OptimisticQueue(options);   // chỉ chạy ở render đầu
@@ -452,7 +452,7 @@ if (!queueRef.current) {
 <p>Mỗi lần render, object và hàm khai báo trong component là <em>mới</em> (<code>{} !== {}</code>). Thường thì không sao. Nhưng khi chúng là phụ thuộc của effect, hoặc được truyền qua context, "mới" nghĩa là kéo theo chạy lại hay render lại. Hai hook này giữ <strong>cùng một giá trị</strong> cho tới khi phụ thuộc đổi:</p>
 <pre><code>const v = useMemo(() =&gt; tínhToán(a), [a]);     // giữ KẾT QUẢ
 const f = useCallback((x) =&gt; làmGì(x, a), [a]); // giữ chính HÀM; = useMemo(() =&gt; (x) =&gt; ..., [a])</code></pre>
-<div class="real"><div class="path"><code>apps/web/src/components/auth.tsx</code></div>
+<div class="real"><div class="path"><code>apps/web/src/providers/auth.tsx</code></div>
 <pre><code>  const toast = useCallback((node: ReactNode) =&gt; setToastNode(node), []);
   const value = useMemo(() =&gt; ({ me, setMe, logout, toast }), [me, logout, toast]);
   return &lt;Ctx.Provider value={value}&gt;...</code></pre>
@@ -461,7 +461,7 @@ const f = useCallback((x) =&gt; làmGì(x, a), [a]); // giữ chính HÀM; = use
 
 <h2 id="context">Context: chia sẻ giá trị cho cả cây component <span class="cnt">1 lần</span></h2>
 <p>Truyền props qua năm tầng chỉ để tầng dưới cùng dùng thì rất mệt. Context cho mọi component bên trong một Provider đọc thẳng giá trị. Ba bước:</p>
-<div class="real"><div class="path"><code>apps/web/src/components/auth.tsx</code></div>
+<div class="real"><div class="path"><code>apps/web/src/providers/auth.tsx</code></div>
 <pre><code>const Ctx = createContext&lt;AuthValue | null&gt;(null);       // 1. tạo
 
 export function useAuth(): AuthValue {                     // 3. đọc, qua một hook tự viết
@@ -476,8 +476,8 @@ export function useAuth(): AuthValue {                     // 3. đọc, qua m�
 
 <h2 id="customhook">Hook tự viết</h2>
 <p>Một hàm tên bắt đầu bằng <code>use</code> và gọi hook khác là một <strong>hook tự viết</strong>: cách đóng gói logic có state để dùng lại. Nó tuân theo luật của hook, và mỗi component gọi nó có state riêng.</p>
-<div class="real"><div class="path"><code>apps/web/src/components/auth.tsx</code></div>
-<pre><code>export function useRequireMe(): MeDto | null {
+<div class="real"><div class="path"><code>apps/web/src/providers/auth.tsx</code></div>
+<pre><code>export function useRequireMe(): Me | null {
   const { me } = useAuth();
   const router = useRouter();
   useEffect(() =&gt; {
@@ -488,7 +488,7 @@ export function useAuth(): AuthValue {                     // 3. đọc, qua m�
   }, [me, router]);
   return me ?? null;
 }</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Trang nào cần đăng nhập thì gọi hook này: chưa đăng nhập thì đưa sang trang login và nhớ chỗ đang đứng." Hook tự viết lớn hơn là <code>useOptimisticResource</code> (<code>apps/web/src/lib/optimistic.ts</code>), helper lưu kiểu optimistic theo <code>spec/10-ui.md</code> §6.3.</p></div>
+<p class="say"><b>Đọc thành lời:</b> "Trang nào cần đăng nhập thì gọi hook này: chưa đăng nhập thì đưa sang trang login và nhớ chỗ đang đứng." Hook tự viết lớn hơn là <code>useOptimisticResource</code> (<code>apps/web/src/hooks/use-optimistic-resource.ts</code>, dùng <code>OptimisticQueue</code> thuần ở <code>lib/optimistic.ts</code>), helper lưu kiểu optimistic theo <code>spec/10-ui.md</code> §6.3.</p></div>
 
 <h3 id="customhook-luat">Hook tự viết cũng là hook</h3>
 <p>Bên trong nó gọi hook, nên chính nó phải theo <a href="#luathook">luật của hook</a>. <code>useRequireMe</code> chứa ba hook (<code>useAuth</code>, <code>useRouter</code>, <code>useEffect</code>); gọi nó có lần có lần không thì cả ba ô nhớ lệch thứ tự:</p>
@@ -518,7 +518,7 @@ function B() { const c = useCounter(); … }   // n của B, khác hẳn
 
 <h2 id="store"><code>useSyncExternalStore</code>: đọc dữ liệu nằm ngoài React <span class="cnt">1 lần</span></h2>
 <p>Khi dữ liệu sống trong một object bên ngoài (không phải state React) và object đó tự báo khi đổi, hook này nối nó vào React cho đúng cách. Nó nhận ba hàm: đăng ký nghe thay đổi, lấy giá trị hiện tại, và lấy giá trị khi render trên server.</p>
-<div class="real"><div class="path"><code>apps/web/src/lib/optimistic.ts</code></div>
+<div class="real"><div class="path"><code>apps/web/src/hooks/use-optimistic-resource.ts</code></div>
 <pre><code>  const value = useSyncExternalStore(
     useCallback((onStoreChange) =&gt; queue.subscribe(onStoreChange), [queue]),
     useCallback(() =&gt; queue.getValue(), [queue]),

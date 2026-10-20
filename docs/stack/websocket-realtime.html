@@ -406,8 +406,8 @@ const server = Bun.serve({
   </div>
 
   <h2 id="cm-world">4 · World giống Xóm: server quyết định + ô 16×16</h2>
-  <p class="sub">Phiên bản rút gọn của <code>apps/world/src/index.ts</code>: kiểm tra input bằng zod, giới hạn 20 move/giây, tick 15 lần/giây, phát <code>avatars:delta</code> theo ô bằng MessagePack (mỗi ô một message gộp mỗi tick). Ví dụ dùng topic theo ô để minh hoạ subscribe/publish; Xóm giai đoạn 1 đơn giản hơn: một topic cho cả space (xem tab "Cách hoạt động"). Chưa có va chạm, chat, kiểm tra quyền thật: những phần đó để bạn tự thêm ở bài tập.</p>
-  <div class="code"><div class="fname">apps/world/src/index.ts</div><pre><code class="language-typescript">import { z } from "zod";
+  <p class="sub">Ví dụ gộp một file, rút gọn từ vòng lặp thật trong <code>apps/world/src/server.ts</code> và <code>space-runtime.ts</code>: kiểm tra input bằng zod, giới hạn 20 move/giây, tick 15 lần/giây, phát <code>avatars:delta</code> theo ô bằng MessagePack (mỗi ô một message gộp mỗi tick). Ví dụ dùng topic theo ô để minh hoạ subscribe/publish; Xóm giai đoạn 1 đơn giản hơn: một topic cho cả space (xem tab "Cách hoạt động"). Chưa có va chạm, chat, kiểm tra quyền thật: những phần đó để bạn tự thêm ở bài tập.</p>
+  <div class="code"><div class="fname">world-demo/index.ts (ví dụ, không có trong repo)</div><pre><code class="language-typescript">import { z } from "zod";
 import { encode, decode } from "@msgpack/msgpack";
 
 const CELL = 16;             // một ô vùng quan tâm = 16×16 tile
@@ -548,8 +548,8 @@ async function verifyTicket(ticket: string | null): Promise&lt;string | null&gt;
   <div class="note clay"><b>Điều bản rút gọn này cố tình bỏ qua</b>Va chạm với tường, nhiều space, huỷ <code>setInterval</code> khi tắt server, chống input gửi dồn khi mạng nghẽn (tick này nhận 20 input liền thì nhân vật bước 20 bước), và kiểm tra tin <code>space:join</code> trùng. Đây là danh sách việc để tự làm khi học tiếp.</div>
 
   <h2 id="cm-client">5 · Client: seq, prediction, nối lại</h2>
-  <p class="sub">Phần nối lại và phân giải tin. Prediction và nội suy bạn đã thấy chạy ở tab "Cách hoạt động"; mã dưới đây là bộ khung tương ứng để đặt trong <code>packages/world-view</code> hoặc <code>apps/web</code>.</p>
-  <div class="code"><div class="fname">apps/web/src/net/world-client.ts</div><pre><code class="language-typescript">import { encode, decode } from "@msgpack/msgpack";
+  <p class="sub">Phần nối lại và phân giải tin. Prediction và nội suy bạn đã thấy chạy ở tab "Cách hoạt động"; mã dưới đây là bộ khung tương ứng để đặt trong <code>packages/world-view</code> hoặc <code>apps/web/src/lib/world/</code>.</p>
+  <div class="code"><div class="fname">world-client.ts (ví dụ rút gọn; bản thật: apps/web/src/lib/world/client.ts)</div><pre><code class="language-typescript">import { encode, decode } from "@msgpack/msgpack";
 
 type Dir = "up" | "down" | "left" | "right";
 type Pending = { seq: number; dir: Dir };
@@ -756,7 +756,7 @@ export async function announceWallet(userId: string, balance: number) {
   <h2 id="tx-file">File và event liên quan</h2>
   <ul class="clean">
     <li><code>apps/world/</code>: server Bun, vòng tick, quản lý ô, giới hạn tốc độ.</li>
-    <li><code>packages/shared/</code>: schema zod của các event. Client và world import chung để không lệch kiểu.</li>
+    <li><code>packages/protocol/</code>: schema zod của các event. Client và world import chung để không lệch kiểu.</li>
     <li><code>packages/world-view/</code>: Phaser scene, nơi đặt prediction và nội suy cho avatar.</li>
     <li><code>contracts/asyncapi.yaml</code>: mô tả event realtime cho service ngôn ngữ khác (Go, Rust...).</li>
   </ul>
