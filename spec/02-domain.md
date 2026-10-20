@@ -286,10 +286,10 @@ Trần ngày; giảm dần sau 3 giờ; giới hạn số lần theo lý do; ide
 | Từ | Sự kiện | Tới |
 |---|---|---|
 | — | Người ngoài bấm Xin vào (`canKnock` cho phép) | `pending` (gửi `zone:knocked` cho mọi người trong zone) |
-| `pending` | Ai đó trong zone chấp nhận (người đầu tiên quyết định) | `accepted`; người xin có **2 phút** để bước vào (đề xuất), một lần |
+| `pending` | Ai đó trong zone chấp nhận (người đầu tiên quyết định) | `accepted`; người xin có **60 giây** để bước vào (đề xuất, khớp `04-realtime.md` §8), một lần |
 | `pending` | Ai đó từ chối | `declined` |
 | `pending` | 60 giây không ai trả lời | `expired` (= từ chối) |
-| `pending` | Người xin huỷ, đi xa khỏi cửa > 3 ô, mất kết nối, hoặc phòng mở khoá/hết người | `cancelled` |
+| `pending` | Người xin huỷ, đi xa khỏi cửa > 4 ô (khớp `04-realtime.md` §8), mất kết nối, hoặc phòng mở khoá/hết người | `cancelled` |
 
 | Giới hạn | Giá trị |
 |---|---|
@@ -489,27 +489,41 @@ Ngoài ra còn `version` (phiên bản schema, `USER_SETTINGS_VERSION`), `revisi
 
 ### 6.2 Cài đặt trong xóm (`MemberSettings`, cột `space_members.settings`)
 
-| Khoá (đề xuất) | Giá trị | Mặc định |
+Khoá theo contract `packages/protocol/src/rest/users.ts` (khớp `05-api.md` §3). Contract đổi thì sửa bảng này trong cùng PR.
+
+| Khoá | Giá trị | Mặc định |
 |---|---|---|
-| `muted` | tắt mọi thông báo của xóm này (trừ xin vào khi mình đang trong phòng, nhắc sự kiện mình trả lời Tham gia) | `false` |
+| `muteSpace` | tắt mọi thông báo của xóm này (trừ xin vào khi mình đang trong phòng, nhắc sự kiện mình trả lời Tham gia) | `false` |
 | `muteSpaceChat` | tắt thông báo kênh xóm | `false` |
 | `pinned` | ghim xóm lên đầu danh sách (tối đa 5) | `false` |
 
+Kèm `version`, `revision` (chống ghi đè, 409), `updatedAt` như `UserSettings`.
+
 ### 6.3 Cài đặt thiết bị (`DeviceSettings`, localStorage, không gửi server)
 
-| Khoá (đề xuất) | Giá trị | Mặc định |
+Khoá theo contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
+
+| Khoá | Giá trị | Mặc định |
 |---|---|---|
-| `cameraId`, `micId`, `speakerId` | id thiết bị | mặc định hệ thống |
+| `cameraDeviceId`, `micDeviceId`, `speakerDeviceId` | id thiết bị hoặc null | null (mặc định hệ thống) |
 | `mirrorSelf` | bool | `true` |
-| `background` | `none` · `blur` · `image:<key>` | `none` |
-| `sendQuality` | `auto` · `saver` · `standard` · `high` | `auto` |
-| `receiveQuality` | `auto` · `data_saver` · `audio_only` | `auto` |
-| `micOnJoin`, `camOnJoin` | bool | `true`, `false` (đề xuất) |
-| `skipPrejoin` | bool | `false` |
-| `masterVolume`, `radioVolume`, `effectsVolume` | 0–100 | 100, 40, 60 |
-| `noiseSuppression` | bool | `true` |
-| `lastZoom` | `near` · `mid` · `far` | `near` |
-| `panelLayout` | bố cục panel lần cuối | mặc định của giao diện |
+| `backgroundBlur` | `off` · `light` · `strong` | `off` |
+| `videoSend` | `auto` · `saver` · `standard` · `high` | `auto` |
+| `videoReceive` | `auto` · `data_saver` · `audio_only` | `auto` |
+| `screenShareMode` | `text` · `video` | `text` |
+| `volume` | 0–100 | 80 |
+| `lastZoomLevel` | `near` · `mid` · `far` | `near` |
+| `panels` | `sidebarOpen`, `sidebarTab` lần cuối | mặc định của giao diện |
+
+Chưa có trong contract, thêm khi làm tính năng tương ứng:
+
+| Khoá | Giá trị | Mặc định | Thêm khi làm |
+|---|---|---|---|
+| `micOnJoin`, `camOnJoin` | bool | `true`, `false` | màn kiểm tra thiết bị (S9) |
+| `skipPrejoin` | bool | `false` | màn kiểm tra thiết bị (S9) |
+| `noiseSuppression` | bool | `true` | màn kiểm tra thiết bị (S9) |
+| nền ảnh (`image:<key>` bên cạnh `backgroundBlur`) | | | nền ảo bằng ảnh |
+| âm lượng riêng cho radio và hiệu ứng (40, 60) | 0–100 | | radio, hiệu ứng âm thanh |
 
 ### 6.4 Ma trận thông báo mặc định (`notify[type][channel]`)
 
@@ -527,7 +541,7 @@ Ngoài ra còn `version` (phiên bản schema, `USER_SETTINGS_VERSION`), `revisi
 | Chuỗi sắp đứt (20:00 VN nếu hôm nay chưa đạt) | ✅ | ✅ | ❌ |
 | Tóm tắt tuần của xóm | ❌ | ❌ | ✅ |
 
-`busy`: chỉ còn nhắc sự kiện và DM của bạn bè ở kênh đẩy. `MemberSettings.muted` thắng cài đặt tài khoản cho thông báo thuộc xóm đó.
+`busy`: chỉ còn nhắc sự kiện và DM của bạn bè ở kênh đẩy. `MemberSettings.muteSpace` thắng cài đặt tài khoản cho thông báo thuộc xóm đó.
 
 ## 7. Catalog đồ vật (`packages/core/src/catalog/items.ts`)
 
@@ -581,3 +595,4 @@ Kích thước theo ô (32 px). "Giới hạn": `perSpace` / `perZone`. Giá đ�
 |---|---|---|
 | 0.1 | 17/10/2026 | Bản đầu |
 | 0.2 | 18/10/2026 | Thêm §5.1: chuyện trong xóm ở trong xóm, người xem của bài (`PostAudience`) |
+| 0.3 | 20/10/2026 | §4.3 hạn vé đi qua 60 giây; §6.2–6.3 khoá `MemberSettings`, `DeviceSettings` theo contract; §4.3 tự huỷ lượt xin vào khi đi xa > 4 ô (chủ dự án duyệt, xem `_decisions.md`) |
