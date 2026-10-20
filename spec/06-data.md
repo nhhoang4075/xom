@@ -83,7 +83,7 @@ Khoá idempotency: mua đồ dùng `Idempotency-Key` client gửi; thưởng dù
 | Bảng | Mục đích | Cột chính | Ràng buộc | Ghi |
 |---|---|---|---|---|
 | `focus_sessions` | Phiên tập trung | `user_id`, `space_id`, `zone_id?`, `rhythm`, `started_at`, `last_confirmed_at`, `ended_at`, `end_reason`, `focused_seconds`, `camera_focus_seconds?` | tối đa **một phiên mở mỗi user**; `ended_at` có ⇔ `end_reason` có | world |
-| `zone_visits` | Một lần ở trong zone | `space_id`, `zone_id`, `user_id`, `entered_at`, `left_at` | tối đa một lượt mở mỗi `(user, space)`; index `(zone_id, entered_at)`, `(user_id, entered_at DESC)` | world |
+| `zone_visits` | Một lần ở trong zone | `space_id`, `zone_id`, `user_id`, `entered_at`, `last_seen_at`, `left_at` | tối đa một lượt mở mỗi `(user, space)`; index `(zone_id, entered_at)`, `(user_id, entered_at DESC)` | world |
 | `gatherings` | Tụ họp | `zone_id`, `started_at`, `ended_at`, `peak_members ≥ 3` | tối đa một tụ họp mở mỗi zone | worker |
 | `gathering_members` | Ai có mặt trong tụ họp | PK `(gathering_id, user_id)`, `joined_at`, `left_at`, `present_seconds` | | worker |
 | `thanks` | Cảm ơn | `from_user_id`, `to_user_id`, `space_id?`, `file_id?`, `note` | không tự cảm ơn | world (`thanks:send`; world biết ai cùng zone 5 phút gần nhất) |
@@ -93,7 +93,7 @@ Khoá idempotency: mua đồ dùng `Idempotency-Key` client gửi; thưởng dù
 | `trees` | Cây trong vườn | `space_id`, `user_id`, `focus_session_id` unique, `species`, `state`, `tx/ty?`, `grown_at` | một cây mỗi phiên | worker |
 | `guestbook_entries` | Sổ lưu bút | `space_id`, `author_id`, `body` ≤ 500 | | api |
 
-World khởi động lại: đóng mọi `zone_visits`/`focus_sessions` còn mở của space nó phụ trách (`left_at`/`ended_at` = lần cuối thấy kết nối, `end_reason = 'disconnected'`) trước khi nhận kết nối mới.
+World cập nhật `zone_visits.last_seen_at` của các lượt đang mở theo lô, tối đa 30 giây một lần. World khởi động lại: đóng mọi `zone_visits`/`focus_sessions` còn mở của space nó phụ trách (`left_at` = `last_seen_at`, không nhỏ hơn `entered_at`; `ended_at` = lần cuối thấy kết nối, `end_reason = 'disconnected'`) trước khi nhận kết nối mới.
 
 ### Lịch
 
