@@ -1,0 +1,68 @@
+import type {
+  ConnectionTokenResponse,
+  EmailLoginResult,
+  Invite,
+  InvitePreview,
+  Me,
+  Member,
+  Profile,
+  Space,
+  UpdateMeRequest,
+  UpdateUserSettingsRequest,
+  UserSettings,
+} from "@xom/protocol";
+import { apiPath } from "@xom/protocol";
+import { API_URL, request, seg } from "#src/lib/api/client.ts";
+
+/** Máy khách REST gọi apps/api. Phiên là cookie httpOnly `xom_rt` (`credentials: "include"`); gặp 401 thì thử `POST /auth/refresh` một lần rồi gọi lại (các lần làm mới đồng thời dùng chung một lời gọi vì refresh token xoay vòng). */
+export const api = {
+  /** `POST /auth/email/start`: gửi magic link đăng nhập tới email (`humanCheckToken` tạm là `dev`). */
+  startEmail: (email: string, redirectPath?: string) =>
+    request<void>("POST", "/auth/email/start", {
+      email,
+      // TODO(HumanCheck): Turnstile widget; the API does not verify it yet
+      humanCheckToken: "dev",
+      ...(redirectPath ? { redirectPath } : {}),
+    }),
+  /** `POST /auth/email/verify`: đổi token trong magic link lấy phiên đăng nhập. */
+  verifyEmail: (token: string) => request<EmailLoginResult>("POST", "/auth/email/verify", { token }),
+  /** `POST /auth/logout`: đăng xuất. */
+  logout: () => request<void>("POST", "/auth/logout"),
+  /** URL để trình duyệt chuyển sang đăng nhập Google (`/auth/google/start`); `redirectPath` là nơi quay lại sau khi xong. */
+  googleStartUrl: (redirectPath = "/") =>
+    `${API_URL}${apiPath("/auth/google/start")}?redirectPath=${encodeURIComponent(redirectPath)}`,
+  /** `GET /me`: hồ sơ người đang đăng nhập. */
+  me: () => request<Me>("GET", "/me"),
+  /** `PATCH /me`: sửa hồ sơ (tên hiển thị, handle, bio...). */
+  updateMe: (patch: UpdateMeRequest) => request<Me>("PATCH", "/me", patch),
+  /** `GET /me/spaces`: các xóm tôi tham gia. */
+  mySpaces: () => request<{ items: { space: Space }[] }>("GET", "/me/spaces"),
+  /** `POST /spaces`: tạo xóm riêng tư từ mẫu `team_office`, kèm `Idempotency-Key` ngẫu nhiên. */
+  createSpace: (name: string) =>
+    request<Space>(
+      "POST",
+      "/spaces",
+      { name, templateKey: "team_office", visibility: "private" },
+      { headers: { "Idempotency-Key": crypto.randomUUID() } },
+    ),
+  /** `GET /spaces/:spaceId`: thông tin một xóm. */
+  space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
+  /** `GET /spaces/:spaceId/members`: tối đa 100 thành viên của xóm. */
+  members: (spaceId: string) =>
+    request<{ items: Member[] }>("GET", `/spaces/${seg(spaceId)}/members?limit=100`),
+  /** `POST /spaces/:spaceId/invites`: tạo lời mời vào xóm. */
+  createInvite: (spaceId: string) => request<Invite>("POST", `/spaces/${seg(spaceId)}/invites`, {}),
+  /** `GET /invites/:code`: xem trước lời mời. */
+  invitePreview: (code: string) => request<InvitePreview>("GET", `/invites/${encodeURIComponent(code)}`),
+  /** `POST /invites/:code/accept`: chấp nhận lời mời, thành thành viên. */
+  acceptInvite: (code: string) => request<Member>("POST", `/invites/${encodeURIComponent(code)}/accept`),
+  /** `POST /connection-tokens`: xin connection token dùng một lần để mở WebSocket tới world cho xóm `spaceId`. */
+  connectionToken: (spaceId: string) =>
+    request<ConnectionTokenResponse>("POST", "/connection-tokens", { spaceId }),
+  /** `GET /users/:handle`: hồ sơ công khai theo handle. */
+  profile: (handle: string) => request<Profile>("GET", `/users/${seg(handle)}`),
+  /** `GET /me/settings`: cài đặt tài khoản (đã trộn mặc định). */
+  settings: () => request<UserSettings>("GET", "/me/settings"),
+  /** `PATCH /me/settings`: sửa cài đặt tài khoản (deep merge). */
+  updateSettings: (patch: UpdateUserSettingsRequest) => request<UserSettings>("PATCH", "/me/settings", patch),
+};

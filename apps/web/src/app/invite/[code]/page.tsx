@@ -1,10 +1,12 @@
 "use client";
 
+import type { InvitePreview } from "@xom/protocol";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useRequireMe } from "#src/components/auth.tsx";
-import { ApiError, api, type InvitePreviewDto } from "#src/lib/api.ts";
+import { ApiError } from "#src/lib/api/client.ts";
+import { api } from "#src/lib/api/endpoints.ts";
+import { useRequireMe } from "#src/providers/auth.tsx";
 
 /** Tên tiếng Việt của vai trò trong lời mời. */
 const ROLE_LABEL: Record<string, string> = {
@@ -18,7 +20,7 @@ export default function InvitePage() {
   const { code } = useParams<{ code: string }>();
   const me = useRequireMe();
   const router = useRouter();
-  const [preview, setPreview] = useState<InvitePreviewDto | null>(null);
+  const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

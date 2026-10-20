@@ -1,15 +1,16 @@
 "use client";
 
+import type { Profile } from "@xom/protocol";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { api, type ProfileDto } from "#src/lib/api.ts";
+import { api } from "#src/lib/api/endpoints.ts";
 
 /** Trang hồ sơ công khai `/u/:handle` (S5). */
 export default function UserProfilePage() {
   const params = useParams<{ handle: string }>();
   const handle = params?.handle;
-  const [profile, setProfile] = useState<ProfileDto | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 

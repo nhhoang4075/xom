@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useAuth } from "#src/components/auth.tsx";
-import { ApiError, api } from "#src/lib/api.ts";
+import { ApiError } from "#src/lib/api/client.ts";
+import { api } from "#src/lib/api/endpoints.ts";
 import { safeNext } from "#src/lib/paths.ts";
+import { useAuth } from "#src/providers/auth.tsx";
 
 /**
  * Trang đích của magic link `/auth/verify?token=…` (S2, spec/11).
