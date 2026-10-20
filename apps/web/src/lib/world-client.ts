@@ -142,7 +142,6 @@ export class WorldClient {
     const ws = new WebSocket(url);
     ws.binaryType = "arraybuffer";
     this.ws = ws;
-    this.seq = 0;
     ws.onopen = () => {
       ws.send(frame({ type: "space:join", spaceId: this.spaceId, protocolVersion: PROTOCOL_VERSION }));
     };
@@ -155,6 +154,8 @@ export class WorldClient {
       }
       const msg = r.message;
       if (msg.type === "space:snapshot") {
+        // Server giữ lastSeq của avatar trong 30 giây ân hạn (spec/04 §2): move kế tiếp phải có seq > lastSeq.
+        this.seq = msg.self.lastSeq;
         this.attempt = 0;
         this.events.onStatus("open");
       } else if (msg.type === "connection:closing") {
