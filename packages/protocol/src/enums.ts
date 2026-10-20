@@ -95,10 +95,10 @@ export const ITEM_FUNCTIONS = [
 
 /**
  * Hằng số: loại tiền trong ví và sổ cái.
- * - `xu`: Xu, tiêu được, kiếm từ hoạt động
+ * - `coin`: Xu, tiêu được, kiếm từ hoạt động
  * - `xp`: điểm kinh nghiệm, không tiêu được, quyết định cấp của user
  */
-export const CURRENCIES = ["xu", "xp"] as const;
+export const CURRENCIES = ["coin", "xp"] as const;
 /**
  * Hằng số: chủ của một ví (Wallet.owner).
  * - `user`: ví cá nhân

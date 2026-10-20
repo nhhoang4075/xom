@@ -367,11 +367,11 @@ export type Wallet = z.output<typeof Wallet>;
 export const MyWallets = named(
   "MyWallets",
   z.object({
-    xu: z.int(),
+    coins: z.int(),
     xp: z.int().nonnegative(),
     userLevel: z.int().min(1),
     nextLevelXp: z.int().nonnegative(),
-    todayEarnedXu: z.int().nonnegative(),
+    todayEarnedCoins: z.int().nonnegative(),
   }),
 );
 /** Kiểu của {@link MyWallets}. */
@@ -433,7 +433,7 @@ export const Quest = named(
     description: z.string(),
     progress: z.record(z.string(), z.number()),
     target: z.record(z.string(), z.number()),
-    rewardXu: z.int().nonnegative(),
+    rewardCoins: z.int().nonnegative(),
     /** Công trình: area sẽ mở. */
     areaKey: MapKey.nullable(),
     /** Nhiệm vụ cặp: người kia. */
@@ -461,7 +461,7 @@ export const SpaceStats = named(
     gatherings: z.int().nonnegative(),
     meetups: z.int().nonnegative(),
     filesShared: z.int().nonnegative(),
-    xuEarned: z.int().nonnegative(),
+    coinsEarned: z.int().nonnegative(),
     daily: z.array(
       z.object({
         date: z.iso.date(),

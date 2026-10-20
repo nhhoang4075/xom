@@ -69,7 +69,7 @@ export const itemKindEnum = pgEnum("item_kind", ITEM_KINDS);
  * Enum `item_function`: công dụng của món `furniture` (`whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`). Không có công dụng thì là đồ trang trí.
  */
 export const itemFunctionEnum = pgEnum("item_function", ITEM_FUNCTIONS);
-/** Enum `currency`: `xu` (tiền, tiêu được) hoặc `xp` (điểm kinh nghiệm, không tiêu được). */
+/** Enum `currency`: `coin` (tiền, tiêu được) hoặc `xp` (điểm kinh nghiệm, không tiêu được). */
 export const currencyEnum = pgEnum("currency", CURRENCIES);
 /** Enum `wallet_owner`: ví của `user` hoặc của `space` (quỹ xóm). */
 export const walletOwnerEnum = pgEnum("wallet_owner", WALLET_OWNERS);

@@ -23,7 +23,7 @@
     "currency": {
       "type": "string",
       "enum": [
-        "xu",
+        "coin",
         "xp"
       ]
     },

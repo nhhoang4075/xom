@@ -5322,7 +5322,7 @@ paths:
           schema:
             type: string
             enum:
-              - xu
+              - coin
               - xp
         - name: cursor
           in: query
@@ -5946,7 +5946,7 @@ components:
         - t
         - spaceId
         - data
-      description: "Góp Xu cho công trình (ledger đã ghi). Worker cộng vào tiến độ mục `xu`."
+      description: "Góp Xu cho công trình (ledger đã ghi). Worker cộng vào tiến độ mục `coins`."
     BuildContributionRequest:
       type: object
       properties:
@@ -8984,7 +8984,7 @@ components:
         currency:
           type: string
           enum:
-            - xu
+            - coin
             - xp
         delta:
           type: integer
@@ -10661,7 +10661,7 @@ components:
     MyWallets:
       type: object
       properties:
-        xu:
+        coins:
           type: integer
           minimum: -9007199254740991
           maximum: 9007199254740991
@@ -10677,16 +10677,16 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
-        todayEarnedXu:
+        todayEarnedCoins:
           type: integer
           minimum: 0
           maximum: 9007199254740991
       required:
-        - xu
+        - coins
         - xp
         - userLevel
         - nextLevelXp
-        - todayEarnedXu
+        - todayEarnedCoins
     Notification:
       type: object
       properties:
@@ -11312,7 +11312,7 @@ components:
             type: string
           additionalProperties:
             type: number
-        rewardXu:
+        rewardCoins:
           type: integer
           minimum: 0
           maximum: 9007199254740991
@@ -11347,7 +11347,7 @@ components:
         - description
         - progress
         - target
-        - rewardXu
+        - rewardCoins
         - areaKey
         - partner
         - state
@@ -11721,7 +11721,7 @@ components:
                 - meetup_on_time
                 - streak
                 - quest
-            xu:
+            coins:
               type: integer
               minimum: 0
               maximum: 9007199254740991
@@ -11729,7 +11729,7 @@ components:
               type: integer
               minimum: 0
               maximum: 9007199254740991
-            fundXu:
+            fundCoins:
               type: integer
               minimum: 0
               maximum: 9007199254740991
@@ -11740,9 +11740,9 @@ components:
           required:
             - userId
             - reason
-            - xu
+            - coins
             - xp
-            - fundXu
+            - fundCoins
             - sourceBusEventId
       required:
         - busEventId
@@ -12511,7 +12511,7 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
-        xuEarned:
+        coinsEarned:
           type: integer
           minimum: 0
           maximum: 9007199254740991
@@ -12543,7 +12543,7 @@ components:
         - gatherings
         - meetups
         - filesShared
-        - xuEarned
+        - coinsEarned
         - daily
     Streak:
       type: object
@@ -13520,7 +13520,7 @@ components:
         currency:
           type: string
           enum:
-            - xu
+            - coin
             - xp
         balance:
           type: integer
@@ -13551,7 +13551,7 @@ components:
         currency:
           type: string
           enum:
-            - xu
+            - coin
             - xp
         balance:
           type: integer
@@ -13600,7 +13600,7 @@ components:
             currency:
               type: string
               enum:
-                - xu
+                - coin
                 - xp
             balance:
               type: integer
@@ -13665,7 +13665,7 @@ components:
         currency:
           type: string
           enum:
-            - xu
+            - coin
             - xp
         balance:
           type: integer

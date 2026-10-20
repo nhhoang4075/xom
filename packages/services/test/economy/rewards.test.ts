@@ -12,7 +12,7 @@ import { useServices } from "#test/setup.ts";
 const { deps } = useServices("economy_rewards");
 const uid = () => Bun.randomUUIDv7();
 
-/** Balances of the user's wallets and of the space fund, keyed `user:xu`, `user:xp`, `space:xu`. */
+/** Balances of the user's wallets and of the space fund, keyed `user:coin`, `user:xp`, `space:coin`. */
 async function balances(userId: string, spaceId: string | null) {
   const cond = spaceId ? sql`user_id = ${userId} OR space_id = ${spaceId}` : sql`user_id = ${userId}`;
   const ws = await deps.db.select().from(schema.wallets).where(cond);
@@ -25,22 +25,22 @@ describe("grantReward", () => {
     [15, 12, 3],
     [3, 2, 1],
     [2, 2, 0],
-  ])("in a space: %d Xu gives user %d, fund %d, XP %d", async (xu, user, fund) => {
+  ])("in a space: %d coins gives user %d, fund %d, XP %d", async (coins, user, fund) => {
     const a = await makeUser(deps.db, "rw");
     const spaceId = await makeSpace(deps.db, a);
     const r = await grantReward(deps, {
       userId: a,
       spaceId,
       reason: "gathering",
-      xu,
-      xp: xu,
+      coins,
+      xp: coins,
       idempotencyKey: `gathering:${uid()}:${a}`,
     });
-    expect(r).toEqual({ userXu: user, fundXu: fund, xp: xu, replayed: false });
+    expect(r).toEqual({ userCoins: user, fundCoins: fund, xp: coins, replayed: false });
     const bal = await balances(a, spaceId);
-    expect(bal["user:xu"]).toBe(user);
-    expect(bal["user:xp"]).toBe(xu);
-    expect(bal["space:xu"] ?? 0).toBe(fund);
+    expect(bal["user:coin"]).toBe(user);
+    expect(bal["user:xp"]).toBe(coins);
+    expect(bal["space:coin"] ?? 0).toBe(fund);
     expect((await findUnbalancedWallets(deps)).length).toBe(0);
   });
 
@@ -48,7 +48,14 @@ describe("grantReward", () => {
     const a = await makeUser(deps.db, "rw");
     const spaceId = await makeSpace(deps.db, a);
     const key = `gathering:${uid()}:${a}`;
-    await grantReward(deps, { userId: a, spaceId, reason: "gathering", xu: 15, xp: 15, idempotencyKey: key });
+    await grantReward(deps, {
+      userId: a,
+      spaceId,
+      reason: "gathering",
+      coins: 15,
+      xp: 15,
+      idempotencyKey: key,
+    });
     const rows = await deps.db
       .select()
       .from(schema.ledgerEntries)
@@ -67,12 +74,12 @@ describe("grantReward", () => {
       userId: a,
       spaceId: null,
       reason: "gathering",
-      xu: 15,
+      coins: 15,
       xp: 15,
       idempotencyKey: `gathering:${uid()}:${a}`,
     });
-    expect(r).toEqual({ userXu: 15, fundXu: 0, xp: 15, replayed: false });
-    expect(await balances(a, null)).toEqual({ "user:xu": 15, "user:xp": 15 });
+    expect(r).toEqual({ userCoins: 15, fundCoins: 0, xp: 15, replayed: false });
+    expect(await balances(a, null)).toEqual({ "user:coin": 15, "user:xp": 15 });
     const fundRows = await deps.db
       .select()
       .from(schema.ledgerEntries)
@@ -87,7 +94,7 @@ describe("grantReward", () => {
       userId: a,
       spaceId,
       reason: "gathering" as const,
-      xu: 15,
+      coins: 15,
       xp: 15,
       idempotencyKey: `gathering:${uid()}:${a}`,
     };
@@ -95,7 +102,7 @@ describe("grantReward", () => {
     const again = await grantReward(deps, input);
     expect(first.replayed).toBe(false);
     expect(again).toEqual({ ...first, replayed: true });
-    expect(await balances(a, spaceId)).toEqual({ "user:xu": 12, "user:xp": 15, "space:xu": 3 });
+    expect(await balances(a, spaceId)).toEqual({ "user:coin": 12, "user:xp": 15, "space:coin": 3 });
   });
 
   test("concurrent calls with one key: one applies", async () => {
@@ -105,13 +112,13 @@ describe("grantReward", () => {
       userId: a,
       spaceId,
       reason: "gathering" as const,
-      xu: 15,
+      coins: 15,
       xp: 15,
       idempotencyKey: `gathering:${uid()}:${a}`,
     };
     const [x, y] = await Promise.all([grantReward(deps, input), grantReward(deps, input)]);
     expect([x.replayed, y.replayed].sort()).toEqual([false, true]);
-    expect(await balances(a, spaceId)).toEqual({ "user:xu": 12, "user:xp": 15, "space:xu": 3 });
+    expect(await balances(a, spaceId)).toEqual({ "user:coin": 12, "user:xp": 15, "space:coin": 3 });
     expect((await findUnbalancedWallets(deps)).length).toBe(0);
   });
 });

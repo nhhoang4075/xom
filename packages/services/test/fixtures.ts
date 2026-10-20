@@ -27,7 +27,7 @@ export async function makeSpace(db: Db, ownerId: string): Promise<string> {
   return spaceId;
 }
 
-/** Furniture rows the purchase tests buy: `shelf` 150 Xu and `projector` 300 Xu. */
+/** Furniture rows the purchase tests buy: `shelf` 150 coins and `projector` 300 coins. */
 export async function seedTestItems(db: Db): Promise<void> {
   const base = { kind: "furniture" as const, footprintW: 1, footprintH: 1 };
   await db
