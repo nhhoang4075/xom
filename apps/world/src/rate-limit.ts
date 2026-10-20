@@ -1,9 +1,6 @@
+import { ABUSE_FACTOR, ABUSE_WINDOW_MS } from "@xom/core/rules";
 import { messageDefByType } from "@xom/protocol/realtime";
 
-/** Hằng số: gửi quá `ABUSE_FACTOR` lần mức cho phép trong `ABUSE_WINDOW_MS` bị coi là lạm dụng nặng và world đóng connection (spec/04 §5). */
-export const ABUSE_FACTOR = 5;
-/** Hằng số: độ dài cửa sổ (ms) để đếm lạm dụng nặng và frame lỗi, xem {@link ABUSE_FACTOR}. */
-export const ABUSE_WINDOW_MS = 10_000;
 /** Hằng số: số frame không giải mã được (rác, `type` lạ, sai schema) chịu được trong mỗi `ABUSE_WINDOW_MS` trước khi đóng connection. */
 export const MAX_INVALID_PER_WINDOW = 30;
 

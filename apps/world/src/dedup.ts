@@ -1,7 +1,6 @@
+import { DEDUP_TTL_MS } from "@xom/core/rules";
 import type { ServerMessage } from "@xom/protocol/realtime";
 
-/** Hằng số: world nhớ `clientMsgId` của mỗi người dùng trong 5 phút (ms) để khử trùng (spec/04 §4). */
-export const DEDUP_TTL_MS = 5 * 60_000;
 /** Hằng số: số ack tối đa nhớ cho mỗi người dùng, để client lỗi không làm phình bộ nhớ. */
 export const DEDUP_MAX_PER_USER = 256;
 

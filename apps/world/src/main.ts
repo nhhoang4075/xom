@@ -1,7 +1,7 @@
 import { systemClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
-import { loadConfig } from "./config.ts";
-import { startWorld } from "./world.ts";
+import { loadConfig } from "#src/config/config.ts";
+import { startWorld } from "./server.ts";
 
 const config = loadConfig(process.env);
 const { db, close } = createDb(config.databaseUrl);
