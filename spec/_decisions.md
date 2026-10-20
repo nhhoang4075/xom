@@ -17,7 +17,7 @@
 - Bun workspaces monorepo; TypeScript strict; Biome; `bun test`; Playwright E2E; k6.
 - Web: Next.js + React + Tailwind + TanStack Query + Zustand, chạy trên Cloudflare Workers (`@opennextjs/cloudflare`).
 - Game: **Phaser 4.2.1** + **Tiled** (map orthogonal JSON). Lớp nền dùng `TilemapGPULayer`; WebGL bắt buộc.
-- API: **NestJS chạy trên Bun** + Drizzle + nestjs-zod + @nestjs/swagger (về sau thay nestjs-zod và @nestjs/swagger bằng hàm `contract()` và generator `contracts/`, xem `05-api.md`). Controller mỏng; use case là hàm thuần ở `packages/services`; port lắp bằng DI token (`{ provide: MEDIA, useFactory: createMedia }`).
+- API: **NestJS chạy trên Bun** + Drizzle. Kiểm tra đầu vào/ra bằng hàm `contract(operationId)` (`apps/api/src/contract.ts`) đọc bảng endpoint của `packages/protocol`; OpenAPI/AsyncAPI/JSON Schema sinh từ `packages/protocol` bằng generator `contracts/`. **Không dùng nestjs-zod và @nestjs/swagger** (chủ dự án chốt 20/10/2026; bản đầu chọn hai thư viện này). Lý do: giữ một nguồn contract duy nhất là `packages/protocol` (swagger sinh từ controller sẽ thành nguồn thứ hai); nestjs-zod 5.5 chỉ hỗ trợ Nest 10–11 trong khi api chạy Nest 12; định dạng lỗi `validation_failed` theo `05-api.md` §3 có sẵn. Điểm yếu phải sửa (#54): kiểu đang ghi tay `<T>`, và handler có thể quên gọi `contract()`. Controller mỏng; use case là hàm thuần ở `packages/services`; port lắp bằng DI token (`{ provide: MEDIA, useFactory: createMedia }`).
 - World: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
 - Collab: Hocuspocus 4.7 (lớp `Hocuspocus` + `Bun.serve` + `crossws`), Yjs, tldraw, Tiptap. Lưu `collab_docs(name text pk, kind, yjs_state bytea, text_preview, updated_at)`; debounce 2000 ms, maxDebounce 10000 ms.
 - Worker: đọc Redis Streams (EventBus, consumer group); BullMQ chỉ cho job nội bộ.
@@ -55,6 +55,24 @@ Ba tầng, lưu ở ba chỗ:
 | **Cài đặt thiết bị** (`DeviceSettings`) | Trình duyệt (localStorage), không gửi lên server | camera/mic/loa đang chọn, lật hình mình, làm mờ nền (phụ thuộc sức máy), chất lượng video gửi/nhận, âm lượng, mức zoom và bố cục panel lần cuối |
 
 Quy tắc: thứ gì phụ thuộc phần cứng hoặc mạng của máy đang dùng thì là cài đặt thiết bị; còn lại đi theo tài khoản. Cài đặt tài khoản có giá trị mặc định, chỉ lưu phần người dùng đã đổi; schema có `version` để thêm trường không phá dữ liệu cũ.
+
+**Khoá `UserSettings` (chủ dự án chốt 20/10/2026).** Giữ bộ khoá theo contract `packages/protocol/src/rest/users.ts`, đang ghi ở `02-domain.md` §6.1, thay cho bộ khoá ở bản spec đầu (`646cfd5`). Bộ khoá này do code đặt trước rồi spec mới sửa theo (commit `751c1dc`); chủ dự án đã xem lại từng khoá và giữ. Khác bản đầu:
+- Gom nhóm `privacy.*`, `focus.*`, `display.*`; đổi tên `language` → `locale`, `answerCheckViaPush` → `focus.checkViaPush`, `autoUnmuteOnBreak` → `focus.unmuteOnBreak`, `notify` → `notifications`.
+- `reducedMotion`: `system` · `on` · `off`, mặc định `system` (theo `prefers-reduced-motion` của máy), thay bool.
+- Riêng tư không dùng mức "bạn bè": `privacy.dmFrom` có `following` (người mình theo dõi); `privacy.presenceVisibleTo` là `everyone` · `shared_spaces` · `nobody`, **mặc định `shared_spaces`** (người cùng xóm thấy mình online).
+- `display.showNamesAtMidZoom` là bool (mặc định `true`).
+- `privacy.appearInRecaps` và `focus.autoJoinZoneRhythm` thêm khi làm recap và nhịp chung (bảng "Chưa có trong contract" ở 02 §6.1).
+- Có thêm `version`, `revision` (chống ghi đè, 409) và `updatedAt`.
+
+**Xác thực theo bản spec đầu (chủ dự án chốt 20/10/2026).** Bỏ thay đổi ở commit `42d4811` (cookie `xom_rt` có `Path=/` và là phiên cho mọi endpoint, AccessToken HMAC): thay đổi đó do code làm lệch rồi sửa spec cho khớp, không được duyệt. Giữ đúng `05-api.md` §2: AccessToken JWT EdDSA 15 phút gửi bằng `Authorization: Bearer`, JWKS ở `/.well-known/jwks.json`, cookie `xom_rt` chỉ là RefreshToken với `Path=/v1/auth`, xoay vòng mỗi lần refresh. Việc sửa code: #55.
+
+**Ân hạn khi xoay RefreshToken (chủ dự án duyệt 20/10/2026).** Bản đầu: "dùng lại token đã xoay → thu hồi cả chuỗi", không có ngoại lệ. Vì web giữ AccessToken trong bộ nhớ và refresh mỗi lần tải trang, nhiều tab cùng tải (trình duyệt khôi phục phiên, mở nhiều tab) hoặc response refresh bị mất sẽ gửi lại token vừa xoay, và người dùng bị đăng xuất ở mọi nơi dù không bị đánh cắp (đã tái hiện ở mức services, #52). Quyết định:
+- Server: trong **30 giây** sau `rotated_at` (cấu hình được), dùng lại token đó **trả về đúng token kế tiếp đã cấp** (không cấp thêm token mới, chuỗi không phân nhánh). Quá 30 giây mới coi là đánh cắp và thu hồi cả chuỗi như bản đầu.
+- Web: các tab dùng chung một lần refresh bằng Web Locks API (`navigator.locks`), để va chạm hiếm xảy ra.
+- Rủi ro chấp nhận: kẻ gian cầm token cũ và dùng đúng trong 30 giây quanh lúc người thật refresh thì không bị phát hiện.
+Làm cùng #55 (theo dõi ở #52).
+
+**Các bổ sung spec ngày 18–19/10/2026 được duyệt (chủ dự án, 20/10/2026):** đổi tên gateway → world, game → world-view và lý do Mailer dùng HTTPS API (`2162278`); bảng `login_tokens`, `connection_tokens` và ngoại lệ cột cho world (`8b37d91`, trừ câu "cũng là phiên" đã bỏ); trang xác minh magic link phải bấm mới gửi token và toast tài khoản (`9e1e167`); `/auth/email/verify` trả `redirectPath` (`d8fb5cf`); luật lưu optimistic (`4dcc7af`); phiên bản API theo từng endpoint (`92f4313`); hai magic link cách nhau 60 giây (`b10f579`).
 
 ## Chat (đã chốt)
 
