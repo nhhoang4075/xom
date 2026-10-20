@@ -5,8 +5,8 @@ import {
   PROTOCOL_VERSION,
   type ServerMessage,
 } from "@xom/protocol";
-import { api } from "#src/lib/api.ts";
-import { WorldClient } from "#src/lib/world-client.ts";
+import { api } from "#src/lib/api/endpoints.ts";
+import { WorldClient } from "#src/lib/world/client.ts";
 
 const SPACE_ID = "0198a000-0000-7000-8000-0000000000c3";
 const ME = "0198a000-0000-7000-8000-0000000000a1";

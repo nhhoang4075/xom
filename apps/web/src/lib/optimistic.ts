@@ -7,10 +7,9 @@
  * - Khi lỗi: loại bỏ đúng patch lỗi, khôi phục giá trị trước đó, và gọi `onError` kèm callback `retry`.
  * - Khi gặp lỗi 409 conflict: nếu có `reload`, tải lại bản fresh từ server và thử áp lại patch 1 lần. Nếu lần 2 vẫn lỗi thì báo lỗi.
  */
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import { ApiError } from "./api.ts";
+import { ApiError } from "#src/lib/api/client.ts";
 
-/** Tuỳ chọn của {@link useOptimisticResource} / {@link OptimisticQueue}: `T` là tài nguyên (bản server), `P` là một thay đổi (patch). */
+/** Tuỳ chọn của {@link OptimisticQueue}: `T` là tài nguyên (bản server), `P` là một thay đổi (patch). */
 export interface OptimisticResourceOptions<T, P> {
   /** Bản server gần nhất (hoặc null/undefined khi chưa tải xong). */
   value: T;
@@ -170,33 +169,4 @@ export class OptimisticQueue<T, P> {
   async flush(): Promise<void> {
     await this.queue;
   }
-}
-
-/**
- * Hook quản lý trạng thái optimistic cho tài nguyên (spec/10-ui.md §6.3):
- * - Trả `value`: bản server + các patch đang chờ, áp theo thứ tự.
- * - Trả `update(patch)`: áp patch ngay và đưa vào hàng đợi lưu tuần tự.
- * - Trả `reset(value)`: đặt lại bản server (ví dụ sau khi tải lần đầu).
- */
-export function useOptimisticResource<T, P>(options: OptimisticResourceOptions<T, P>) {
-  const queueRef = useRef<OptimisticQueue<T, P> | null>(null);
-  if (!queueRef.current) {
-    queueRef.current = new OptimisticQueue(options);
-  }
-  const queue = queueRef.current;
-
-  useEffect(() => {
-    queue.updateOptions(options);
-  }, [options, queue]);
-
-  const value = useSyncExternalStore(
-    useCallback((onStoreChange) => queue.subscribe(onStoreChange), [queue]),
-    useCallback(() => queue.getValue(), [queue]),
-    useCallback(() => options.value, [options.value]),
-  );
-
-  const update = useCallback((patch: P) => queue.update(patch), [queue]);
-  const reset = useCallback((val: T) => queue.reset(val), [queue]);
-
-  return { value, update, reset, queue };
 }

@@ -10,8 +10,8 @@ import {
   PROTOCOL_VERSION,
   type ServerMessage,
 } from "@xom/protocol";
-import { api } from "./api.ts";
-import { reconnectDelay } from "./backoff.ts";
+import { api } from "#src/lib/api/endpoints.ts";
+import { reconnectDelay } from "#src/lib/world/backoff.ts";
 
 /** Encode with the protocol codec; the cast narrows the buffer type that DOM typings insist on. */
 function frame(msg: ClientMessage): Uint8Array<ArrayBuffer> {

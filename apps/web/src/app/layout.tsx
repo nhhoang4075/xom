@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { AuthProvider } from "#src/components/auth.tsx";
+import { AuthProvider } from "#src/providers/auth.tsx";
 import "./globals.css";
 
 /** Tiêu đề và mô tả trang (SEO) của Xóm. */

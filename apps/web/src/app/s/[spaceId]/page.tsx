@@ -1,14 +1,17 @@
 "use client";
 
+import type { Member, Space } from "@xom/protocol";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { type SubmitEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRequireMe } from "#src/components/auth.tsx";
-import { MapCanvas } from "#src/components/map-canvas.tsx";
-import { api, type MemberDto, type SpaceDto } from "#src/lib/api.ts";
-import { InputRepeater, moveKey } from "#src/lib/input.ts";
-import { type ConnStatus, WorldClient } from "#src/lib/world-client.ts";
-import { WorldModel } from "#src/lib/world-model.ts";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api } from "#src/lib/api/endpoints.ts";
+import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
+import { InputRepeater, moveKey } from "#src/lib/world/input.ts";
+import { WorldModel } from "#src/lib/world/model.ts";
+import { useRequireMe } from "#src/providers/auth.tsx";
+import { ChatPanel } from "./_components/chat-panel.tsx";
+import { MapCanvas } from "./_components/map-canvas.tsx";
+import { MemberPanel } from "./_components/member-panel.tsx";
 
 /** Chữ hiển thị trên thanh đầu cho từng {@link ConnStatus}. */
 const STATUS_TEXT: Record<ConnStatus, string> = {
@@ -30,8 +33,8 @@ export default function SpacePage() {
   const [, setRev] = useState(0);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
-  const [space, setSpace] = useState<SpaceDto | null>(null);
-  const [members, setMembers] = useState<MemberDto[]>([]);
+  const [space, setSpace] = useState<Space | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
@@ -257,145 +260,6 @@ export default function SpacePage() {
           zoneName={zone?.name}
         />
       </aside>
-    </div>
-  );
-}
-
-/** Khung danh sách thành viên: người đang online (có avatar) xếp trước và hiện phòng đang đứng; nút "Tạo lời mời" gọi `POST /spaces/:id/invites` và hiện link. */
-function MemberPanel({
-  spaceId,
-  model,
-  members,
-}: {
-  spaceId: string;
-  model: WorldModel;
-  members: MemberDto[];
-}) {
-  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const online = new Map([...model.avatars.values()].map((a) => [a.userId, a]));
-  const rows = members
-    .map((m) => ({ m, a: online.get(m.user.userId) }))
-    .sort(
-      (x, y) =>
-        Number(!!y.a) - Number(!!x.a) || x.m.user.displayName.localeCompare(y.m.user.displayName, "vi"),
-    );
-
-  async function invite() {
-    setError(null);
-    try {
-      setInviteUrl((await api.createInvite(spaceId)).url);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Không tạo được lời mời.");
-    }
-  }
-
-  return (
-    <div className="panel">
-      <h2>
-        Thành viên ({online.size} đang online / {members.length})
-      </h2>
-      <ul className="members" data-testid="members">
-        {rows.map(({ m, a }) => (
-          <li key={m.user.userId}>
-            <span className={`dot ${a ? a.presence : ""}`} />
-            <span>{m.user.displayName}</span>
-            {a?.zoneId ? <span className="muted">· {model.zones.get(a.zoneId)?.name}</span> : null}
-          </li>
-        ))}
-      </ul>
-      <div className="stack" style={{ marginTop: 8 }}>
-        <button type="button" className="btn" onClick={invite}>
-          Tạo lời mời
-        </button>
-        {inviteUrl ? (
-          <input type="text" readOnly value={inviteUrl} onFocus={(e) => e.currentTarget.select()} />
-        ) : null}
-        {error ? <p className="error">{error}</p> : null}
-      </div>
-    </div>
-  );
-}
-
-/** Khung chat với hai tab: "Cả xóm" và phòng đang đứng (chỉ bật khi ở trong phòng). Hiện các `chat:message` trong {@link WorldModel}; gửi bằng `chat:send`, hiện lỗi nếu bị `message:rejected`. */
-function ChatPanel({
-  model,
-  members,
-  onSend,
-  zoneName,
-}: {
-  model: WorldModel;
-  members: MemberDto[];
-  onSend: (channel: "space" | "zone", text: string) => void;
-  zoneName: string | undefined;
-}) {
-  const [tab, setTab] = useState<"space" | "zone">("space");
-  const [text, setText] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
-  const zoneId = model.selfZoneId;
-  const channel = tab === "zone" && zoneId ? "zone" : "space";
-
-  const names = new Map(members.map((m) => [m.user.userId, m.user.displayName]));
-  for (const a of model.avatars.values()) names.set(a.userId, a.displayName);
-
-  const shown = model.chat.filter((c) =>
-    channel === "zone" ? c.channel === "zone" && c.zoneId === zoneId : c.channel === "space",
-  );
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when the visible list grows
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [shown.length, channel]);
-
-  function submit(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const t = text.trim();
-    if (!t) return;
-    onSend(channel, t);
-    setText("");
-  }
-
-  const rejected = model.lastRejected?.refType === "chat:send" ? model.lastRejected : null;
-
-  return (
-    <div className="panel grow">
-      <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={channel === "space"} onClick={() => setTab("space")}>
-          Cả xóm
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={channel === "zone"}
-          disabled={!zoneId}
-          onClick={() => setTab("zone")}
-        >
-          {zoneName ?? "Phòng"}
-        </button>
-      </div>
-      <div className="messages" data-testid="messages">
-        {shown.length === 0 ? <p className="muted">Chưa có tin nhắn.</p> : null}
-        {shown.map((c) => (
-          <p key={c.chatMessageId}>
-            <strong>{names.get(c.senderId) ?? "Ai đó"}</strong>: {c.text}
-          </p>
-        ))}
-        <div ref={endRef} />
-      </div>
-      {rejected ? <p className="error">Không gửi được tin ({rejected.code}).</p> : null}
-      <form className="row" onSubmit={submit}>
-        <input
-          type="text"
-          value={text}
-          maxLength={2000}
-          placeholder={channel === "zone" ? "Nhắn trong phòng" : "Nhắn cả xóm"}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button type="submit" className="btn primary" disabled={!text.trim()}>
-          Gửi
-        </button>
-      </form>
     </div>
   );
 }

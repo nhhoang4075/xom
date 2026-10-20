@@ -1,18 +1,19 @@
 "use client";
 
+import type { Space } from "@xom/protocol";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useEffect, useState } from "react";
-import { useAuth, useRequireMe } from "#src/components/auth.tsx";
-import { api, type SpaceDto } from "#src/lib/api.ts";
+import { api } from "#src/lib/api/endpoints.ts";
 import { inviteCodeFrom } from "#src/lib/paths.ts";
+import { useAuth, useRequireMe } from "#src/providers/auth.tsx";
 
 /** Trang chủ `/` sau khi đăng nhập: danh sách xóm của tôi (`GET /me/spaces`), tạo xóm mới (`POST /spaces`) và nhập mã hoặc link lời mời (chuyển sang `/invite/<mã>`). Chưa đăng nhập thì chuyển về `/login`. Bản rút gọn của S7, S8 trong spec/11. */
 export default function HomePage() {
   const me = useRequireMe();
   const { logout } = useAuth();
   const router = useRouter();
-  const [spaces, setSpaces] = useState<SpaceDto[] | null>(null);
+  const [spaces, setSpaces] = useState<Space[] | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
