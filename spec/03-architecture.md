@@ -18,7 +18,7 @@ apps/api (NestJS)   apps/world (Bun.serve)  apps/collab       LiveKit Cloud
                     apps/worker: thưởng, tụ họp, chuỗi, nhắc lịch, thông báo
 ```
 
-Web chạy trên Cloudflare Workers. api, world, collab, worker, Postgres, Redis chạy trên Railway (Singapore, private network). WebRTC đi thẳng từ trình duyệt tới LiveKit Cloud.
+Web, api, world, collab, worker, Postgres, Redis chạy trên Railway (Singapore, private network). WebRTC đi thẳng từ trình duyệt tới LiveKit Cloud.
 
 ## 2. Các app
 

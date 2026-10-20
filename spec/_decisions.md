@@ -15,14 +15,14 @@
 ## Stack (đã chốt)
 
 - Bun workspaces monorepo; TypeScript strict; Biome; `bun test`; Playwright E2E; k6.
-- Web: Next.js + React + Tailwind + TanStack Query + Zustand, chạy trên Cloudflare Workers (`@opennextjs/cloudflare`).
+- Web: Next.js + React + Tailwind + TanStack Query + Zustand, chạy trên **Railway** (Singapore, cùng private network với api và world), Cloudflare proxy phía trước cache file tĩnh. **Chủ dự án đổi ngày 20/10/2026**; bản đầu chọn Cloudflare Workers (`@opennextjs/cloudflare`). Lý do: web của Xóm chủ yếu chạy ở trình duyệt, phần nặng (WebSocket tới world, REST tới api) vẫn đi về Railway Singapore, nên chạy web ở biên lợi ít; Railway cho môi trường Node/Bun đầy đủ, không cần adapter OpenNext và Wrangler, một nền tảng cho mọi app. Đổi lại: chi phí cố định hằng tháng thay vì gói theo request.
 - Game: **Phaser 4.2.1** + **Tiled** (map orthogonal JSON). Lớp nền dùng `TilemapGPULayer`; WebGL bắt buộc.
 - API: **NestJS chạy trên Bun** + Drizzle. Kiểm tra đầu vào/ra bằng hàm `contract(operationId)` (`apps/api/src/contract.ts`) đọc bảng endpoint của `packages/protocol`; OpenAPI/AsyncAPI/JSON Schema sinh từ `packages/protocol` bằng generator `contracts/`. **Không dùng nestjs-zod và @nestjs/swagger** (chủ dự án chốt 20/10/2026; bản đầu chọn hai thư viện này). Lý do: giữ một nguồn contract duy nhất là `packages/protocol` (swagger sinh từ controller sẽ thành nguồn thứ hai); nestjs-zod 5.5 chỉ hỗ trợ Nest 10–11 trong khi api chạy Nest 12; định dạng lỗi `validation_failed` theo `05-api.md` §3 có sẵn. Điểm yếu phải sửa (#54): kiểu đang ghi tay `<T>`, và handler có thể quên gọi `contract()`. Controller mỏng; use case là hàm thuần ở `packages/services`; port lắp bằng DI token (`{ provide: MEDIA, useFactory: createMedia }`).
 - World: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
 - Collab: Hocuspocus 4.7 (lớp `Hocuspocus` + `Bun.serve` + `crossws`), Yjs, tldraw, Tiptap. Lưu `collab_docs(name text pk, kind, yjs_state bytea, text_preview, updated_at)`; debounce 2000 ms, maxDebounce 10000 ms.
 - Worker: đọc Redis Streams (EventBus, consumer group); BullMQ chỉ cho job nội bộ.
 - Dữ liệu: PostgreSQL 17, Redis, Cloudflare R2. Media: LiveKit Cloud (dự phòng Cloudflare Realtime). Turnstile chống bot.
-- Hạ tầng: Railway (api, world, collab, worker, Postgres, Redis; region Singapore; private network), Cloudflare DNS/proxy/R2, LiveKit Cloud. Sentry. 3 môi trường: local (adapter giả, không cần mạng), staging, production.
+- Hạ tầng: Railway (web, api, world, collab, worker, Postgres, Redis; region Singapore; private network), Cloudflare DNS/proxy/R2, LiveKit Cloud. Sentry. 3 môi trường: local (adapter giả, không cần mạng), staging, production.
 - Port (12 + 1): MediaProvider, MediaClient, Recorder, ObjectStore, HumanCheck, IdentityProvider, Mailer, Notifier, EventBus, JobQueue, LlmProvider (tuỳ chọn), Clock, **FileScanner** (mới, làm sau beta).
 - Ngôn ngữ khác (Go/Python) tham gia qua `contracts/` (OpenAPI, AsyncAPI, JSON Schema); JWT EdDSA, public key ở `/.well-known/jwks.json`.
 
@@ -46,6 +46,16 @@ Luật đặt file chi tiết ở `AGENTS.md` ("Đặt file ở đâu"). Việc 
 - **Adapter**: thư mục theo port, file theo cách làm (`mailer/resend.ts`, `mailer/console.ts`, `token-signer/eddsa.ts`, `clock/system.ts`, `clock/fake.ts`).
 - **Một tên, một nguồn**: enum, hằng số luật, mã lỗi, kiểu chỉ định nghĩa một lần, nơi khác import.
 - **Tên file** kebab-case (`member-panel.tsx`), component PascalCase. Test ở `test/` với thư mục con trùng `src/`.
+
+## Thứ tự làm stack web (chủ dự án chốt 20/10/2026, #44)
+
+Stack giữ như mục "Stack (đã chốt)"; mục này chốt **khi nào** và **dùng tới đâu**.
+- **TanStack Query** cho dữ liệu REST, làm ngay sau phần web của #42 và trước #49. Helper optimistic (10-ui §6.3) viết trên `useMutation` có `scope` (các lần lưu cùng tài nguyên chạy lần lượt); câu "xây trên `useOptimistic`" quyết ở D15 (#46).
+- **Zustand** cho state giao diện đổi thưa (panel, chat, trạng thái kết nối, thẻ xin vào, online), ở `apps/web/src/stores/`. Vị trí avatar (15 Hz) **không đi qua React**: Phaser đọc thẳng từ model thế giới mỗi frame. Làm cùng Phaser.
+- **Phaser 4 + Tiled** (`packages/world-view`, map Tiled đầu tiên, `maps:build`): làm sau tái cấu trúc #42. Art đã mua chưa nhận được (thanh toán đang treo), nên dùng hình tạm (ô màu, sprite đơn giản) có cùng kích thước và cấu trúc lớp để thay art thật sau, không đổi code.
+- **Deploy**: dựng staging sau #55; web, api và world đều lên Railway (xem mục Stack).
+- **`apps/worker`** dựng khi làm thưởng Xu (F-ECO-02, kéo theo Redis và EventBus); **`apps/collab`** khi làm bảng trắng và ghi chú.
+- **Playwright E2E, k6, Sentry**: để sau, tập trung xây tính năng trước. Trong lúc chưa có E2E, mỗi PR tái cấu trúc phải thử tay luồng chính (đăng nhập, tạo xóm, vào xóm và đi lại, F5 rồi đi tiếp).
 
 ## Thế giới, realtime, media
 
