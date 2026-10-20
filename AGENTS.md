@@ -24,6 +24,7 @@ Xóm là không gian ảo 2D trên trình duyệt để một nhóm (lớp, CLB,
 Code lệch spec là **lỗi của code**, kể cả khi code chạy được và test xanh. Đã có lần làm sai ở đây (ký HMAC thay EdDSA, dùng cookie làm phiên thay Bearer + refresh, backoff khác công thức) rồi sửa spec cho khớp code; đừng lặp lại.
 
 - **Không sửa spec cho khớp code.** Spec chỉ đổi khi chủ dự án quyết định đổi thiết kế; ghi quyết định và lý do vào `spec/_decisions.md` trong cùng PR. Báo lệch thì đề xuất sửa code, không đưa "sửa spec" thành lựa chọn ngang hàng.
+- **Spec là bản thiết kế ban đầu, có thể có chỗ mâu thuẫn hoặc chưa tốt.** Thấy spec nên đổi vì lý do chính đáng (mâu thuẫn giữa các file, điểm yếu thiết kế, có cách tốt hơn rõ ràng) thì **đề xuất cho chủ dự án**: spec đang ghi gì, đổi thành gì, vì sao, được mất gì. "Code đang làm vậy" không phải lý do. Chờ duyệt rồi mới code theo đề xuất. Được duyệt thì ghi vào `spec/_decisions.md` (ai quyết, ngày, lựa chọn gốc, lý do) rồi sửa spec, kèm dòng lịch sử nếu file có.
 - **Trước khi code:** liệt kê yêu cầu cụ thể trong spec (con số, công thức, thuật toán, thư viện, giao thức, thuộc tính cookie, mã lỗi) và làm đúng như vậy. Chưa làm được thì hỏi, không tự thay bằng thứ "đơn giản hơn". Lối tắt đã được đồng ý phải có `TODO(spec/xx §y)` trong code và một issue.
 - **"Tối thiểu", "lát cắt dọc"** nghĩa là ít tính năng hơn, không phải hành vi khác spec.
 - **Giao việc cho agent:** trích nguyên văn yêu cầu của spec vào đề bài (không chỉ "đọc §2"); cấm tự lệch, gặp chỗ phải lệch thì báo lại.
@@ -61,6 +62,29 @@ contracts/          Sinh tự động: openapi, asyncapi, JSON Schema
 spec/               Bản thiết kế (nguồn sự thật)
 docs/               Tài liệu giải thích và học stack (HTML)
 ```
+
+## Đặt file ở đâu
+
+Quyết định gốc: `spec/_decisions.md` ("Cấu trúc và đặt tên code"). Chưa biết đặt đâu thì hỏi, không tạo chỗ mới.
+
+| Loại code | Chỗ |
+|---|---|
+| Luật nghiệp vụ thuần (con số, công thức, quyền) | `packages/core/src/rules` |
+| Kiểu DTO, message, enum | `packages/protocol` (export kiểu cùng tên schema; response `z.output`, request `z.input`) |
+| Use case (đọc/ghi DB, gọi port) | `packages/services/src/<miền>/`; nhận `Pick<Deps, …>` đúng phần cần |
+| Truy vấn không có luật | `packages/db/src/queries` |
+| Cài đặt port bằng SDK hoặc bản giả | `packages/adapters/src/<port>/<cách-làm>.ts` |
+| Route REST | `apps/api/src/<tính-năng>/` (controller + module); hạ tầng ở `apps/api/src/shared/`; port lắp bằng DI token riêng (`apps/api/src/config/tokens.ts`) |
+| World | gọi `packages/services` cho mọi truy cập DB, không import `drizzle-orm` |
+| Web: trang | `apps/web/src/app/`; không khai báo component khác trong file trang; component riêng của trang ở `_components/` |
+| Web: có JSX, dùng ở nhiều trang | `apps/web/src/components/`; nguyên tố không biết Xóm thì `packages/ui` |
+| Web: Context + hook đi kèm | `apps/web/src/providers/` |
+| Web: hook dùng lại, không Context | `apps/web/src/hooks/` |
+| Web: không dính React | `apps/web/src/lib/` (`lib/api/`, `lib/world/`, hàm thuần) |
+
+- Thư mục dùng chung tên `shared/`. Tên file nói đúng trách nhiệm; không dùng `common.ts`, `utils.ts`, `helpers.ts`, `http.ts`, `system.ts`, `runtime.ts`. Một file một trách nhiệm.
+- Một tên, một nguồn: không định nghĩa lại kiểu, enum, hằng số đã có ở package khác; import nó.
+- Tên file kebab-case; component PascalCase. Test ở `test/`, thư mục con trùng `src/`.
 
 ## Ngôn ngữ
 
