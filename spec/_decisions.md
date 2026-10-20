@@ -26,6 +26,27 @@
 - Port (12 + 1): MediaProvider, MediaClient, Recorder, ObjectStore, HumanCheck, IdentityProvider, Mailer, Notifier, EventBus, JobQueue, LlmProvider (tuỳ chọn), Clock, **FileScanner** (mới, làm sau beta).
 - Ngôn ngữ khác (Go/Python) tham gia qua `contracts/` (OpenAPI, AsyncAPI, JSON Schema); JWT EdDSA, public key ở `/.well-known/jwks.json`.
 
+## Cấu trúc và đặt tên code (chủ dự án chốt 20/10/2026)
+
+Luật đặt file chi tiết ở `AGENTS.md` ("Đặt file ở đâu"). Việc di chuyển: #42.
+
+- **Module của `packages/core`** (chủ dự án chọn 20/10/2026, mục S9 ở #46): luật theo miền nằm chung trong `core/src/rules/` (`zone.ts`, `focus.ts`, `economy.ts`, `permissions.ts`…), không tách thư mục `zones/`, `focus/`, `economy/`, `proximity/` như bản đầu của `03-architecture.md` §3. Lý do: `02-domain.md` đã chỉ `core/src/rules/*` là contract máy đọc được của các bảng luật, nên mọi luật ở một chỗ cho dễ đối chiếu; tầm gần là việc của `sim`. Đã sửa bảng ở 03 §3.
+- **Chọn adapter theo env** (chủ dự án chọn 20/10/2026, mục S7 ở #46): một factory dùng chung trong `packages/adapters` (đọc env, chọn adapter thật hay giả); app chỉ gọi factory. Bản đầu của `03-architecture.md` §3 ghi mỗi app có `runtime.ts` riêng. Lý do: api, world (và sau này worker) cần cùng một cách chọn; mỗi app một bản là lặp code và dễ lệch. Đã sửa bảng ở 03 §3.
+- **Helper optimistic của web** ở `apps/web/src/hooks/` (theo cây thư mục web ở trên); đã sửa đường dẫn ở `10-ui.md` §6.3. Câu "xây trên `useOptimistic`" chưa đổi, chờ quyết mục D15 ở #46.
+- **Thư mục dùng chung** của mọi package tên là `shared/`. Không đặt tên file chung chung (`common.ts`, `utils.ts`, `helpers.ts`, `http.ts`, `system.ts`, `runtime.ts`); tên file nói đúng trách nhiệm. `packages/protocol/src/common.ts` tách thành `primitives.ts` (kiểu cơ bản) và `registry.ts` (`named`, `contractRegistry`).
+- **`apps/api/src`** chia theo tính năng, mỗi tính năng một NestJS module: `auth/`, `me/`, `spaces/`, `users/`… (controller + `*.module.ts`); hạ tầng ở `shared/` (`errors.ts`, `contract.ts`, `cookies.ts`, `write-guard.ts`, guard xác thực). `main.ts`, `app.ts` ở gốc; `config.ts`, `tokens.ts` ở `config/`. `http.ts` bị tách hết.
+- **Lắp port trong api theo `03-architecture.md` §4**: mỗi port một DI token (`DB`, `CLOCK`, `IDS`, `MAILER`, `IDENTITY`, `TOKEN_SIGNER`…), bỏ token gộp `DEPS`; controller `@Inject` đúng port cần rồi ghép object đưa cho use case. Use case trong `packages/services` vẫn nhận port qua một object tham số (services không import Nest; world và worker gọi cùng use case), nhưng khai báo **đúng phần cần dùng** (`Pick<Deps, …>`), không nhận cả `Deps`.
+- **`packages/services/src`** chia theo miền: `auth/`, `users/` (hồ sơ, cài đặt tách file), `spaces/` (xóm, thành viên, lời mời), `world/` (use case world gọi), `economy/`, `social/`, `shared/` (`deps.ts`, `errors.ts`).
+- **World đọc và ghi DB qua `packages/services`** (theo `03-architecture.md` §4), bỏ `apps/world/src/persistence.ts` và phần truy vấn của `profile.ts`. Luật quyền (như `checkDm`) ở `packages/core/src/rules`.
+- **`packages/db/src/queries`** chỉ giữ truy vấn không có luật nghiệp vụ. Luật về `core`; use case khoá ví, mua, thưởng (`services/economy`) và đọc feed (`services/social`) chuyển khỏi `db`. `splitReward` chỉ còn bản ở core.
+- **`apps/world/src/world.ts`** tách: `server.ts` (kết nối), `space-runtime.ts` (SpaceSim từng xóm, tick, delta), `membership.ts` (kiểm tra lại thành viên). Class runtime đổi tên `WorldServer` (không trùng DTO `World`). Hằng số có con số trong spec chuyển vào `packages/core/src/rules`; hằng kỹ thuật để đầu file dùng nó.
+- **`apps/web/src`**: `app/` (trang), `providers/` (Context + hook đi kèm), `hooks/` (hook dùng lại không gắn provider), `components/` (component của Xóm dùng ở nhiều trang), `lib/api/` (client REST), `lib/world/` (client WebSocket, model, input), `lib/` (hàm thuần không React). Chừa chỗ cho `stores/` (nếu dùng Zustand), hook truy vấn trong `hooks/` (nếu dùng TanStack Query), `packages/world-view` thay `map-canvas.tsx` (Phaser), theo quyết định stack web.
+- **File trang** chỉ chứa JSX bố cục của chính nó, không khai báo component khác. Component riêng của một trang ở `app/<route>/_components/`; khi trang thứ hai dùng thì chuyển lên `components/`.
+- **Kiểu DTO** do `@xom/protocol` export, cùng tên schema: response và message server gửi là `z.output`, request và message client gửi là `z.input`. Bỏ `packages/services/src/dto.ts` và hậu tố `Dto` ở web.
+- **Adapter**: thư mục theo port, file theo cách làm (`mailer/resend.ts`, `mailer/console.ts`, `token-signer/eddsa.ts`, `clock/system.ts`, `clock/fake.ts`).
+- **Một tên, một nguồn**: enum, hằng số luật, mã lỗi, kiểu chỉ định nghĩa một lần, nơi khác import.
+- **Tên file** kebab-case (`member-panel.tsx`), component PascalCase. Test ở `test/` với thư mục con trùng `src/`.
+
 ## Thế giới, realtime, media
 
 - Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.

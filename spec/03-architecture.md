@@ -36,14 +36,14 @@ Một space chỉ do **một** tiến trình world mô phỏng tại một thờ
 
 | Package | Chứa | Được import |
 |---|---|---|
-| `packages/core` | Luật thuần: `sim`, `proximity`, `zones`, `focus`, `economy`, `rules`, `catalog`, `ports` | Không gì cả, trừ hằng enum từ `@xom/protocol/enums` (`import type` hoặc hằng thuần) |
+| `packages/core` | Luật thuần: `rules` (luật theo miền, mỗi miền một file: `zone`, `focus`, `economy`, `permissions`…; hằng số + hàm thuần, xem `02-domain.md`), `sim` (mô phỏng di chuyển, va chạm, zone, tầm gần), `catalog`, `ports` | Không gì cả, trừ hằng enum từ `@xom/protocol/enums` (`import type` hoặc hằng thuần) |
 | `packages/protocol` | Schema zod message realtime, `BusEvent`, DTO REST, codec MessagePack, generator `contracts/` | `zod`, `@msgpack/msgpack` |
 | `packages/services` | Use case: `enterZone`, `purchaseItem`, `grantReward`, `startFocus`, `uploadFile`… nhận port và `db` qua tham số | `core`, `protocol`, `db` |
 | `packages/db` | Drizzle schema, migration, truy vấn | `drizzle-orm`, `protocol/enums` |
 | `packages/adapters` | Cài đặt port bằng SDK thật và bản giả | `core` (interface), SDK |
 | `packages/world-view` | Phaser 4: vẽ trạng thái, gửi ý định | `core`, `protocol`, `phaser` |
 | `packages/ui` | Token và component React | React |
-| `apps/*` | Ráp mọi thứ; `runtime.ts` chọn adapter theo env | Tất cả, trừ app khác |
+| `apps/*` | Ráp mọi thứ; gọi factory của `packages/adapters` để chọn adapter theo env | Tất cả, trừ app khác |
 
 Biome `noRestrictedImports` chặn: SDK, `drizzle-orm`, `@nestjs/*`, `hono`, `bun`, `node:*` trong `packages/core`; SDK, `@nestjs/*`, `@xom/adapters` trong `packages/services`.
 
