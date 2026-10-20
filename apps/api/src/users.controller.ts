@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, Param, Req } from "@nestjs/common";
-import { type Deps, getProfile, type Profile } from "@xom/services";
+import type { Profile } from "@xom/protocol";
+import { type Deps, getProfile } from "@xom/services";
 import type { Request } from "express";
 import { contract } from "./contract.ts";
 import { Session } from "./http.ts";

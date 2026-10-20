@@ -1,19 +1,22 @@
 import { Controller, Get, HttpCode, Inject, Patch, Post, Req } from "@nestjs/common";
+import type {
+  ConnectionTokenResponse,
+  Me,
+  UpdateMeRequest,
+  UpdateUserSettingsRequest,
+  UserSettings,
+} from "@xom/protocol";
 import {
-  type ConnectionTokenResponse,
   type Deps,
   getMe,
   getUserSettings,
   issueConnectionToken,
   listMySpaces,
-  type Me,
-  type UpdateMeRequest,
-  type UpdateUserSettingsRequest,
-  type UserSettings,
   updateMe,
   updateUserSettings,
 } from "@xom/services";
 import type { Request } from "express";
+import type { z } from "zod";
 import { contract } from "./contract.ts";
 import { Session } from "./http.ts";
 import { DEPS } from "./tokens.ts";
@@ -36,7 +39,7 @@ export class MeController {
   @Patch("me")
   async update(@Req() req: Request) {
     const userId = await this.session.require(req);
-    const body = contract("updateMe").body<UpdateMeRequest>(req.body);
+    const body = contract("updateMe").body<z.output<typeof UpdateMeRequest>>(req.body);
     return contract("updateMe").response<Me>(await updateMe(this.deps, userId, body));
   }
 
@@ -51,7 +54,7 @@ export class MeController {
   @Patch("me/settings")
   async updateSettings(@Req() req: Request) {
     const userId = await this.session.require(req);
-    const body = contract("updateMySettings").body<UpdateUserSettingsRequest>(req.body);
+    const body = contract("updateMySettings").body<z.output<typeof UpdateUserSettingsRequest>>(req.body);
     return contract("updateMySettings").response<UserSettings>(
       await updateUserSettings(this.deps, userId, body),
     );

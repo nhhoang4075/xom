@@ -1,11 +1,12 @@
 import type { Role } from "@xom/core/rules";
 import { schema } from "@xom/db";
+import type { ConnectionTokenResponse } from "@xom/protocol";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { addSeconds, type Deps, type WorldDeps } from "./deps.ts";
-import type { ConnectionTokenResponse } from "./dto.ts";
-import { unauthenticated } from "./errors.ts";
-import { sha256Hex } from "./hash.ts";
-import { getRole, requireMember } from "./spaces.ts";
+import type { Deps, WorldDeps } from "#src/shared/deps.ts";
+import { unauthenticated } from "#src/shared/errors.ts";
+import { sha256Hex } from "#src/shared/hash.ts";
+import { addSeconds } from "#src/shared/time.ts";
+import { getRole, requireMember } from "#src/spaces/spaces.ts";
 
 const { connectionTokens, spaceBans } = schema;
 
@@ -15,7 +16,7 @@ const { connectionTokens, spaceBans } = schema;
  * Lưu thành một dòng DB thay vì token ký + bảng jti: việc tiêu thụ phải là một UPDATE nguyên tử dùng chung cho mọi tiến trình world, nên token ký cũng cần dòng này để đảm bảo dùng một lần.
  */
 export async function issueConnectionToken(
-  deps: Deps,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "config">,
   userId: string,
   spaceId: string,
 ): Promise<ConnectionTokenResponse> {

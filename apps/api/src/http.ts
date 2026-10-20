@@ -6,8 +6,8 @@ import {
   Inject,
   Injectable,
 } from "@nestjs/common";
-import { REFRESH_COOKIE } from "@xom/protocol";
-import { AppError, authenticate, type Deps, type ErrorCode } from "@xom/services";
+import { type ErrorCode, REFRESH_COOKIE } from "@xom/protocol";
+import { AppError, authenticate, type Deps } from "@xom/services";
 import type { Request, Response } from "express";
 import type { z } from "zod";
 import type { ApiConfig } from "./config.ts";

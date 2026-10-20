@@ -61,6 +61,3 @@ export interface Deps {
 
 /** Phần tối thiểu mà world cần để tiêu thụ ConnectionToken (chỉ `db` và `clock`, không kéo theo Nest). */
 export type WorldDeps = Pick<Deps, "db" | "clock">;
-
-/** Trả ngày mới bằng `d` cộng `s` giây. */
-export const addSeconds = (d: Date, s: number) => new Date(d.getTime() + s * 1000);

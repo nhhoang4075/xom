@@ -1,10 +1,12 @@
 import { schema } from "@xom/db";
+import type { AuthResult } from "@xom/protocol";
 import { and, eq, isNull } from "drizzle-orm";
-import { addSeconds, type Deps } from "./deps.ts";
-import type { AuthResult } from "./dto.ts";
-import { unauthenticated } from "./errors.ts";
-import { sha256Hex } from "./hash.ts";
-import { getUserById, toMe } from "./users.ts";
+import { authResult } from "#src/auth/access-tokens.ts";
+import type { Deps } from "#src/shared/deps.ts";
+import { unauthenticated } from "#src/shared/errors.ts";
+import { sha256Hex } from "#src/shared/hash.ts";
+import { addSeconds } from "#src/shared/time.ts";
+import { getUserById } from "#src/users/profile.ts";
 
 const { refreshTokens } = schema;
 
@@ -22,7 +24,7 @@ export interface IssuedSession {
  * Cấp phiên mới: sinh token ngẫu nhiên 256-bit, lưu băm SHA-256 vào `refresh_tokens` cùng `familyId` (cùng họ khi xoay), `userAgent` cắt còn 300 ký tự và hạn `sessionTtlSeconds`.
  */
 export async function createSession(
-  deps: Deps,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "config">,
   userId: string,
   opts: { userAgent?: string | null; familyId?: string } = {},
 ): Promise<IssuedSession> {
@@ -42,7 +44,10 @@ export async function createSession(
 /**
  * Id user đằng sau cookie phiên còn sống, hoặc `null` nếu token không có, đã xoay, đã thu hồi, hết hạn hoặc user đã bị xoá.
  */
-export async function getSessionUserId(deps: Deps, token: string): Promise<string | null> {
+export async function getSessionUserId(
+  deps: Pick<Deps, "db" | "clock">,
+  token: string,
+): Promise<string | null> {
   const [row] = await deps.db
     .select()
     .from(refreshTokens)
@@ -54,7 +59,7 @@ export async function getSessionUserId(deps: Deps, token: string): Promise<strin
 }
 
 /** Đăng xuất: thu hồi cả họ token (`familyId`) của token này. Token lạ thì bỏ qua, không lỗi. */
-export async function revokeSession(deps: Deps, token: string): Promise<void> {
+export async function revokeSession(deps: Pick<Deps, "db" | "clock">, token: string): Promise<void> {
   const [row] = await deps.db
     .select()
     .from(refreshTokens)
@@ -64,7 +69,7 @@ export async function revokeSession(deps: Deps, token: string): Promise<void> {
   await revokeFamily(deps, row.familyId);
 }
 
-async function revokeFamily(deps: Deps, familyId: string): Promise<void> {
+async function revokeFamily(deps: Pick<Deps, "db" | "clock">, familyId: string): Promise<void> {
   await deps.db
     .update(refreshTokens)
     .set({ revokedAt: deps.clock.now() })
@@ -76,7 +81,7 @@ async function revokeFamily(deps: Deps, familyId: string): Promise<void> {
  * Đánh dấu `rotatedAt` bằng một UPDATE nguyên tử nên chỉ một lệnh gọi đồng thời xoay được. Dùng lại token đã xoay thì thu hồi cả họ (nghi bị đánh cắp) rồi ném `unauthenticated`; token hết hạn, đã thu hồi hoặc user bị xoá cũng `unauthenticated`.
  */
 export async function refreshSession(
-  deps: Deps,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "config" | "signer">,
   token: string,
   userAgent?: string | null,
 ): Promise<{ session: IssuedSession; auth: AuthResult }> {
@@ -107,47 +112,4 @@ export async function refreshSession(
   if (!user) throw unauthenticated();
   const session = await createSession(deps, user.id, { userAgent, familyId: claimed.familyId });
   return { session, auth: await authResult(deps, user) };
-}
-
-/**
- * Ký AccessToken (HMAC, hạn `accessTokenTtlSeconds`) cho user; trả token và thời điểm hết hạn dạng ISO.
- */
-export async function issueAccessToken(
-  deps: Deps,
-  userId: string,
-): Promise<{ accessToken: string; accessTokenExpiresAt: string }> {
-  const ttl = deps.config.accessTokenTtlSeconds;
-  return {
-    accessToken: await deps.signer.sign({ k: "access", sub: userId }, ttl),
-    accessTokenExpiresAt: addSeconds(deps.clock.now(), ttl).toISOString(),
-  };
-}
-
-/**
- * Kiểm AccessToken: trả `userId` nếu chữ ký và hạn đúng, loại token là `access` và user còn tồn tại; không thì `null`.
- */
-export async function verifyAccessToken(deps: Deps, token: string): Promise<string | null> {
-  const p = await deps.signer.verify(token);
-  if (!p || p.k !== "access" || typeof p.sub !== "string") return null;
-  return (await getUserById(deps, p.sub)) ? p.sub : null;
-}
-
-/** Dựng `AuthResult` (AccessToken mới + hồ sơ `Me`) cho một user. */
-export async function authResult(deps: Deps, user: NonNullable<Awaited<ReturnType<typeof getUserById>>>) {
-  return { ...(await issueAccessToken(deps, user.id)), user: toMe(user) } satisfies AuthResult;
-}
-
-/**
- * Xác định người gọi: thử Bearer AccessToken trước, rồi tới cookie phiên. Trả `userId` hoặc `null` nếu không có thông tin hợp lệ.
- */
-export async function authenticate(
-  deps: Deps,
-  creds: { sessionToken?: string | null; bearer?: string | null },
-): Promise<string | null> {
-  if (creds.bearer) {
-    const id = await verifyAccessToken(deps, creds.bearer);
-    if (id) return id;
-  }
-  if (creds.sessionToken) return getSessionUserId(deps, creds.sessionToken);
-  return null;
 }

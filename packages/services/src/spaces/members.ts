@@ -1,12 +1,12 @@
 import type { Role } from "@xom/core/rules";
 import { can } from "@xom/core/rules";
 import { schema } from "@xom/db";
+import type { Member } from "@xom/protocol";
 import { and, asc, eq, sql } from "drizzle-orm";
-import type { Deps } from "./deps.ts";
-import type { Member } from "./dto.ts";
-import { AppError, conflict, forbidden, notFound } from "./errors.ts";
-import { requireMember } from "./spaces.ts";
-import { toUserSummary } from "./users.ts";
+import type { Deps } from "#src/shared/deps.ts";
+import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
+import { requireMember } from "#src/spaces/spaces.ts";
+import { toUserSummary } from "#src/users/profile.ts";
 
 const { spaceMembers, users } = schema;
 
@@ -23,7 +23,11 @@ export const toMember = (r: MemberRow): Member => ({
 });
 
 /** Đọc một thành viên của xóm (kèm hồ sơ user), hoặc `null` nếu không phải thành viên. */
-async function loadMember(deps: Deps, spaceId: string, userId: string): Promise<MemberRow | null> {
+async function loadMember(
+  deps: Pick<Deps, "db">,
+  spaceId: string,
+  userId: string,
+): Promise<MemberRow | null> {
   const [r] = await deps.db
     .select({ user: users, role: spaceMembers.role, joinedAt: spaceMembers.createdAt })
     .from(spaceMembers)
@@ -40,7 +44,7 @@ export { loadMember };
  * Cursor là `(joinedAt, userId)` ký HMAC để client không giả được (hạn 1 giờ); cursor sai thì `bad_request`. Người gọi phải là thành viên.
  */
 export async function listMembers(
-  deps: Deps,
+  deps: Pick<Deps, "db" | "signer">,
   actorId: string,
   spaceId: string,
   opts: { role?: Role | undefined; cursor?: string | undefined; limit: number },
@@ -88,7 +92,7 @@ export async function listMembers(
  * Kiểm tra quyền `member.set_role` theo vai trò người gọi và vai trò hiện tại/mới của đích; thiếu quyền thì `forbidden`, đích không có thì `not_found`.
  */
 export async function updateMemberRole(
-  deps: Deps,
+  deps: Pick<Deps, "db">,
   actorId: string,
   spaceId: string,
   targetId: string,
@@ -113,7 +117,7 @@ export async function updateMemberRole(
  * Chủ xóm không rời được: phải chuyển quyền trước (`conflict`). Đích không có thì `not_found`; thiếu quyền thì `forbidden`. Không cấm vào lại (cấm là `space_bans`).
  */
 export async function removeMember(
-  deps: Deps,
+  deps: Pick<Deps, "db">,
   actorId: string,
   spaceId: string,
   targetId: string,

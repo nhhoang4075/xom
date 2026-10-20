@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#src/*": "./src/*"
+    "#src/*": "./src/*",
+    "#test/*": "./test/*"
   },
   "description": "Use cases. Take ports and db as parameters; no framework, no SDK. Called by apps/api, apps/world, apps/worker.",
   "exports": {

@@ -1,9 +1,4 @@
-import type { ERROR_CODES } from "@xom/protocol/enums";
-
-/**
- * Mã lỗi nghiệp vụ hợp lệ, lấy từ `ERROR_CODES` của protocol (ví dụ `forbidden`, `not_found`, `conflict`).
- */
-export type ErrorCode = (typeof ERROR_CODES)[number];
+import type { ErrorCode } from "@xom/protocol";
 
 /**
  * Lỗi nghiệp vụ mà use case ném ra.
