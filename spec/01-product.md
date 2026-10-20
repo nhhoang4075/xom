@@ -64,7 +64,7 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 
 | Mã | Ưu tiên | Tính năng (theo người dùng) | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
 |---|---|---|---|---|---|
-| F-SOC-01 | P0 | Hồ sơ: ảnh đại diện, tên hiển thị, `@handle`, giới thiệu, trường/nơi làm, kỹ năng, cấp, chuỗi | `/u/:handle` tải < 1 s p95; `handle` duy nhất, chữ thường `[a-z0-9_]{3,20}`; đổi handle tối đa 1 lần/30 ngày (đề xuất) | F-ACC-01 | A2 |
+| F-SOC-01 | P0 | Hồ sơ: ảnh đại diện, tên hiển thị, `@handle`, giới thiệu, trường/nơi làm, kỹ năng, cấp, chuỗi | `/u/:handle` tải < 1 s p95; `handle` duy nhất, chữ thường `[a-z0-9_]{3,30}` (khớp `06-data.md`); đổi handle tối đa 1 lần/30 ngày (đề xuất) | F-ACC-01 | A2 |
 | F-SOC-02 | P0 | Theo dõi người; danh sách bạn bè (theo dõi lẫn nhau); thấy bạn đang ở xóm nào. Theo dõi xóm khi không phải thành viên: để sau (§8) | Bạn bè online hiện "Đang ở <xóm>" trong ≤ 5 s sau khi họ vào; người bật ẩn trạng thái (F-ACC-06) không hiện | F-SOC-01 | A3 |
 | F-SOC-03 | P0 | Bài đăng chữ + ảnh (tối đa 4 ảnh), cảm xúc, bình luận. Người xem theo `02-domain.md` §5.1; v1 bài trong xóm luôn chỉ thành viên thấy, chưa có nút chọn người xem | Đăng xong người đọc được bài đang mở bảng tin thấy "Có bài mới" ≤ 3 s; ảnh ≤ 10 MB, tự nén | F-SOC-01 | A4 |
 | F-SOC-04 | P0 | Bảng tin: bài của các xóm mình là thành viên và của người mình theo dõi (chỉ bài mình đọc được) | Mới nhất trước, không xếp hạng, 20 bài/trang, cursor; p95 < 500 ms với 10.000 bài; thanh "Có bài mới" không cần tải lại; cảm xúc gộp ("An, Bình và 3 người khác"); cuối phần bài mới có dòng "Bạn đã xem hết bài mới" | F-SOC-03 | A5 |
@@ -323,3 +323,4 @@ Thiếu thời gian: cắt P2 trước, rồi P1 của S5 theo thứ tự ngư�
 |---|---|---|
 | 0.1 | 17/10/2026 | Bản đầu, gộp PRD v1, PRD v2 và `_decisions.md` |
 | 0.2 | 18/10/2026 | Ưu tiên trải nghiệm trong xóm: bảng tin gồm xóm mình là thành viên, F-SOC-11 "Đang có người" (chỉ thành viên), recap ghi "cùng với"; F-SOC-06/07/08 xuống P2; thêm §8 "Để sau: mở rộng ra người ngoài" |
+| 0.3 | 20/10/2026 | F-SOC-01: `handle` 3–30 ký tự, khớp `06-data.md` (chủ dự án duyệt, xem `_decisions.md`) |
