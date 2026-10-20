@@ -137,12 +137,12 @@ Giới hạn dung lượng (1 GB/space, 25 MB/file, kệ 20/60/∞ file) kiểm 
 | `items` | Chỉ script seed (`bun run --filter @xom/db seed`) chạy ở bước release, không có endpoint ghi. |
 | Hàng con khi xoá space/user | `ON DELETE CASCADE` do DB làm, không tính là app khác ghi. |
 
-## 4. Truy vấn mẫu (`packages/db/src/queries`)
+## 4. Use case ghi ví và đọc feed (`packages/services/src/economy`, `packages/services/src/social`)
 
 | Hàm | Làm gì |
 |---|---|
 | `purchaseSpaceItem(db, { spaceId, itemKey, buyerId, idempotencyKey, placement?: { tx, ty, dir?, zoneId? } })` | Khoá ví quỹ → kiểm tra key → trừ giá → ghi ledger (`purchase`) → tạo `space_items` với `ledger_entry_id`; không có `placement` thì món vào kho xóm (`stored_at = now()`). Thiếu tiền: `InsufficientFundsError`. |
-| `grantReward(db, { userId, spaceId, reason, xu, xp, idempotencyKey })` | 80% Xu cho user, 20% (làm tròn xuống, đề xuất) vào quỹ (`fund_share`), XP cho user; một transaction. Trần và giảm dần tính trước ở `packages/core/rules`. |
+| `grantReward(db, { userId, spaceId, reason, xu, xp, idempotencyKey })` | Phần quỹ theo `fundShare` (02 §3.4: 20%, làm tròn nửa lên) vào quỹ (`fund_share`), phần còn lại cho user, XP cho user; một transaction. Trần và giảm dần tính trước ở `packages/core/rules`. |
 | `adjustWallet` | Điều chỉnh tay (`adjustment`), cùng luật khoá. |
 | `feedPage(db, userId, { cursor, limit })` | Bài của mình + người mình theo dõi + space mình theo dõi, keyset `(created_at, id) < cursor`, lấy dư 1 hàng để biết còn trang. Cursor mờ đục (base64url). |
 | `findUnbalancedWallets` | Đối soát `balance` với tổng ledger; chạy hằng đêm ở worker (đề xuất). |
