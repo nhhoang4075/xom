@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { ConsoleMailer, FakeClock, FakeIdentityProvider, HmacTokenSigner, systemIds } from "@xom/adapters";
-import { TICK_MS } from "@xom/core/sim";
+import { TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
 import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
@@ -14,6 +14,7 @@ import { SQL } from "bun";
 import { and, eq, isNull } from "drizzle-orm";
 import type { WorldConfig } from "#src/config.ts";
 import { closeStaleZoneVisits } from "#src/persistence.ts";
+import { loadSpaceMap } from "#src/profile.ts";
 import { JOIN_TIMEOUT_MS, startWorld, type World } from "#src/world.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_world`;
@@ -90,7 +91,7 @@ interface Env {
   library: string;
 }
 
-/** A fresh space with two extra members and the two fixture zones as real `zones` rows. */
+/** A fresh space with two extra members; its `zones` rows come from `createSpace`. */
 async function mkEnv(): Promise<Env> {
   const owner = await mkUser("owner");
   const [a, b] = [await mkUser("an"), await mkUser("minh")];
@@ -104,26 +105,15 @@ async function mkEnv(): Promise<Env> {
     { spaceId: space.spaceId, userId: a, role: "member" },
     { spaceId: space.spaceId, userId: b, role: "member" },
   ]);
-  const meeting = Bun.randomUUIDv7();
-  const library = Bun.randomUUIDv7();
-  await deps.db.insert(zones).values([
-    {
-      id: meeting,
-      spaceId: space.spaceId,
-      zoneKey: "meeting-a",
-      name: "Phòng họp A",
-      privacy: "open",
-      mode: "talk",
-    },
-    {
-      id: library,
-      spaceId: space.spaceId,
-      zoneKey: "library",
-      name: "Thư viện",
-      privacy: "private",
-      mode: "quiet",
-    },
-  ]);
+  // `createSpace` itself writes the `zones` rows (spec/06); read them back by key
+  const rows = await deps.db.select().from(zones).where(eq(zones.spaceId, space.spaceId));
+  const idOf = (key: string) => {
+    const row = rows.find((r) => r.zoneKey === key);
+    if (!row) throw new Error(`createSpace did not create zone ${key}`);
+    return row.id;
+  };
+  const meeting = idOf("meeting-a");
+  const library = idOf("library");
   return { spaceId: space.spaceId, owner, a, b, meeting, library };
 }
 
@@ -266,6 +256,20 @@ describe("health and config", () => {
     expect(() => loadConfig({ ...ok, WORLD_PORT: "abc" })).toThrow(/WORLD_PORT/);
     expect(() => loadConfig({ ...ok, APP_ENV: "staging" })).toThrow(/APP_ENV/);
     expect(loadConfig({ ...ok, APP_ENV: "dev", WEB_ORIGIN: "http://localhost:3000" }).appEnv).toBe("dev");
+  });
+});
+
+describe("zones created with the space", () => {
+  test("every map zone has a zones row, so entering one is persisted", async () => {
+    const env = await mkEnv();
+    const rows = await deps.db.select().from(zones).where(eq(zones.spaceId, env.spaceId));
+    expect(rows.map((r) => r.zoneKey).sort()).toEqual(
+      templateMap("team_office")
+        .zones.map((z) => z.mapKey)
+        .sort(),
+    );
+    const { persistedZoneIds } = await loadSpaceMap(deps.db, env.spaceId);
+    expect([...persistedZoneIds].sort()).toEqual(rows.map((r) => r.id).sort());
   });
 });
 

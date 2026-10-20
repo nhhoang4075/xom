@@ -1,13 +1,13 @@
 /** Read-side queries world needs to build a SpaceSim and join members (world never writes these tables). */
 import { DEFAULT_LOOK } from "@xom/core/catalog/wearables";
 import type { Role } from "@xom/core/rules";
-import { type JoinParams, type MapData, TEST_MAP_DATA } from "@xom/core/sim";
+import { type JoinParams, type MapData, templateMap } from "@xom/core/sim";
 import { type Db, schema } from "@xom/db";
 import { Look } from "@xom/protocol";
 import { and, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
-const { users, zones, zoneAccess, spaceMembers, spaceBans, userSettings, follows } = schema;
+const { users, spaces, zones, zoneAccess, spaceMembers, spaceBans, userSettings, follows } = schema;
 
 const defaultLook: Look = {
   body: DEFAULT_LOOK.body.itemKey,
@@ -29,16 +29,21 @@ export interface SpaceMap {
 }
 
 /**
- * Nạp bản đồ của một xóm. Hiện mọi xóm dùng `TEST_MAP_DATA` vì chưa có dữ liệu bản đồ theo từng xóm (template, `maps:build`, `grid.json`, spec/12).
+ * Nạp bản đồ của một xóm. Dùng `templateMap(template_key)` (hiện mọi mẫu trả `TEST_MAP_DATA`) vì chưa có dữ liệu bản đồ theo từng xóm (template, `maps:build`, `grid.json`, spec/12).
  * Zone trên bản đồ được ghép với dòng bảng `zones` của xóm qua `zone_key = mapKey`; dòng khớp cung cấp id, tên, `privacy`, `mode` thật. Zone không có dòng giữ id mẫu và không được ghi DB.
  */
 export async function loadSpaceMap(db: Db, spaceId: string): Promise<SpaceMap> {
+  const [space] = await db
+    .select({ templateKey: spaces.templateKey })
+    .from(spaces)
+    .where(eq(spaces.id, spaceId));
+  const base = templateMap(space?.templateKey ?? "");
   const rows = await db.select().from(zones).where(eq(zones.spaceId, spaceId));
   const byKey = new Map(rows.map((r) => [r.zoneKey, r]));
   const persistedZoneIds = new Set<string>();
   const data: MapData = {
-    ...TEST_MAP_DATA,
-    zones: TEST_MAP_DATA.zones.map((z) => {
+    ...base,
+    zones: base.zones.map((z) => {
       const row = byKey.get(z.mapKey);
       if (!row) return z;
       persistedZoneIds.add(row.id);
