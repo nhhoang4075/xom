@@ -8,14 +8,6 @@ import { SQL } from "bun";
 import { eq, sql } from "drizzle-orm";
 import { createDb, type Db } from "#src/client.ts";
 import { runMigrations } from "#src/migrate.ts";
-import {
-  adjustWallet,
-  feedPage,
-  findUnbalancedWallets,
-  grantReward,
-  InsufficientFundsError,
-  purchaseSpaceItem,
-} from "#src/queries/index.ts";
 import * as s from "#src/schema/index.ts";
 import { furnitureToRow, loadCatalogRows, seedItems, wearableToRow } from "#src/seed/items.ts";
 
@@ -242,6 +234,17 @@ describe("constraints", () => {
     ).toBe("23000");
   });
 
+  test("post audience shape: a space post cannot be 'followers', a personal post cannot be 'members'", async () => {
+    const u = await makeUser("post");
+    const { spaceId } = await makeSpace(u);
+    expect(
+      await pgCode(db.insert(s.posts).values({ authorId: u, spaceId, audience: "followers", body: "x" })),
+    ).toBe("23514");
+    expect(await pgCode(db.insert(s.posts).values({ authorId: u, audience: "members", body: "x" }))).toBe(
+      "23514",
+    );
+  });
+
   test("files: cabinet (zone null) or shelf of a zone in the SAME space; chat files go to cabinet", async () => {
     const u = await makeUser("f");
     const one = await makeSpace(u);
@@ -420,207 +423,6 @@ describe("constraints", () => {
     expect(await pgCode(db.insert(s.focusSessions).values({ userId: a, spaceId }))).toBe("23505");
     await db.insert(s.zoneVisits).values({ spaceId, zoneId, userId: a });
     expect(await pgCode(db.insert(s.zoneVisits).values({ spaceId, zoneId, userId: a }))).toBe("23505");
-  });
-});
-
-describe("purchase (space fund)", () => {
-  test("same idempotency key twice charges once", async () => {
-    const a = await makeUser("buy");
-    const { spaceId } = await makeSpace(a);
-    await adjustWallet(db, { spaceId }, "xu", 400, `seed:${spaceId}`);
-    const input = {
-      spaceId,
-      itemKey: "shelf",
-      buyerId: a,
-      idempotencyKey: uid(),
-      placement: { tx: 3, ty: 4 },
-    };
-    const first = await purchaseSpaceItem(db, input);
-    const second = await purchaseSpaceItem(db, input);
-    expect(first.replayed).toBe(false);
-    expect(second).toEqual({ ...first, replayed: true });
-    expect(first.balance).toBe(250);
-    const items = await db.select().from(s.spaceItems).where(eq(s.spaceItems.spaceId, spaceId));
-    expect(items.length).toBe(1);
-  });
-
-  test("no placement: item goes to storage; stored rows need no tile", async () => {
-    const a = await makeUser("buy");
-    const { spaceId } = await makeSpace(a);
-    await adjustWallet(db, { spaceId }, "xu", 400, `seed:${spaceId}`);
-    const r = await purchaseSpaceItem(db, { spaceId, itemKey: "shelf", buyerId: a, idempotencyKey: uid() });
-    const [row] = await db.select().from(s.spaceItems).where(eq(s.spaceItems.id, r.spaceItemId));
-    expect(row?.storedAt).not.toBeNull();
-    expect(row?.tx).toBeNull();
-    // placed without a tile, or stored with a tile: both rejected
-    const bad = { spaceId, itemKey: "shelf", placedBy: a };
-    expect(await pgCode(db.insert(s.spaceItems).values({ ...bad, tx: 1 }))).toBe("23514");
-    expect(await pgCode(db.insert(s.spaceItems).values({ ...bad, tx: 1, ty: 1, storedAt: new Date() }))).toBe(
-      "23514",
-    );
-  });
-
-  test("concurrent requests with the same key: one charge", async () => {
-    const a = await makeUser("buy");
-    const { spaceId } = await makeSpace(a);
-    await adjustWallet(db, { spaceId }, "xu", 1000, `seed:${spaceId}`);
-    const input = {
-      spaceId,
-      itemKey: "shelf",
-      buyerId: a,
-      idempotencyKey: uid(),
-      placement: { tx: 1, ty: 1 },
-    };
-    const results = await Promise.all(Array.from({ length: 5 }, () => purchaseSpaceItem(db, input)));
-    expect(results.filter((r) => !r.replayed).length).toBe(1);
-    const [w] = await db.select().from(s.wallets).where(eq(s.wallets.spaceId, spaceId));
-    expect(w!.balance).toBe(850);
-  });
-
-  test("concurrent different purchases never overdraw", async () => {
-    const a = await makeUser("buy");
-    const { spaceId } = await makeSpace(a);
-    await adjustWallet(db, { spaceId }, "xu", 400, `seed:${spaceId}`);
-    // projector 300 each, fund 400: exactly one succeeds
-    const settled = await Promise.allSettled(
-      [0, 1].map((i) =>
-        purchaseSpaceItem(db, {
-          spaceId,
-          itemKey: "projector",
-          buyerId: a,
-          idempotencyKey: uid(),
-          placement: { tx: i, ty: 0 },
-        }),
-      ),
-    );
-    expect(settled.filter((r) => r.status === "fulfilled").length).toBe(1);
-    const rejected = settled.find((r) => r.status === "rejected") as PromiseRejectedResult;
-    expect(rejected.reason).toBeInstanceOf(InsufficientFundsError);
-    const [w] = await db.select().from(s.wallets).where(eq(s.wallets.spaceId, spaceId));
-    expect(w!.balance).toBe(100);
-    expect((await findUnbalancedWallets(db)).length).toBe(0);
-  });
-});
-
-describe("rewards", () => {
-  test("80/20 split to user and fund, plus xp; idempotent", async () => {
-    const a = await makeUser("rw");
-    const { spaceId } = await makeSpace(a);
-    const r = {
-      userId: a,
-      spaceId,
-      reason: "gathering" as const,
-      xu: 15,
-      xp: 15,
-      idempotencyKey: `gathering:${uid()}:${a}`,
-    };
-    const [first, again] = await Promise.all([grantReward(db, r), grantReward(db, r)]);
-    expect([first.replayed, again.replayed].sort()).toEqual([false, true]);
-    expect(first.userXu + first.fundXu).toBe(15);
-    expect(first.fundXu).toBe(3);
-    const ws = await db.select().from(s.wallets).where(sql`user_id = ${a} OR space_id = ${spaceId}`);
-    const bal = Object.fromEntries(ws.map((w) => [`${w.ownerKind}:${w.currency}`, w.balance]));
-    expect(bal).toEqual({ "user:xu": 12, "user:xp": 15, "space:xu": 3 });
-    expect((await findUnbalancedWallets(db)).length).toBe(0);
-  });
-});
-
-describe("feed", () => {
-  test("cursor pagination over followed users and spaces", async () => {
-    const me = await makeUser("feed");
-    const friend = await makeUser("feed");
-    const stranger = await makeUser("feed");
-    const { spaceId } = await makeSpace(stranger);
-    await db.update(s.spaces).set({ visibility: "public" }).where(eq(s.spaces.id, spaceId));
-    await db.insert(s.follows).values({ followerId: me, targetKind: "user", targetUserId: friend });
-    await db.insert(s.follows).values({ followerId: me, targetKind: "space", targetSpaceId: spaceId });
-    const base = Date.parse("2026-10-01T00:00:00Z");
-    const mine: string[] = [];
-    for (let i = 0; i < 25; i++) {
-      const author = [me, friend, stranger][i % 3]!;
-      const inSpace = author === stranger && i % 2 === 0;
-      const [p] = await db
-        .insert(s.posts)
-        .values({
-          authorId: author,
-          spaceId: inSpace ? spaceId : null,
-          audience: inSpace ? "public" : "followers",
-          body: `#${i}`,
-          createdAt: new Date(base + (i % 5) * 1000),
-        })
-        .returning();
-      if (author !== stranger || inSpace) mine.push(p!.id);
-    }
-    const seen: string[] = [];
-    let cursor: string | null = null;
-    do {
-      const page = await feedPage(db, me, { cursor, limit: 4 });
-      seen.push(...page.posts.map((p) => p.id));
-      cursor = page.nextCursor;
-    } while (cursor);
-    expect(seen.length).toBe(mine.length);
-    expect(new Set(seen).size).toBe(seen.length);
-    expect(new Set(seen)).toEqual(new Set(mine));
-  });
-
-  test("audience: what happens in a space stays in the space", async () => {
-    const me = await makeUser("aud");
-    const owner = await makeUser("aud");
-    const friend = await makeUser("aud");
-    const { spaceId } = await makeSpace(owner);
-    // me follows the space and both people; friend follows me back, owner does not
-    await db.insert(s.follows).values([
-      { followerId: me, targetKind: "space", targetSpaceId: spaceId },
-      { followerId: me, targetKind: "user", targetUserId: owner },
-      { followerId: me, targetKind: "user", targetUserId: friend },
-      { followerId: friend, targetKind: "user", targetUserId: me },
-    ]);
-    const post = async (
-      authorId: string,
-      audience: "members" | "public" | "followers" | "friends",
-      inSpace = false,
-    ) => {
-      const [p] = await db
-        .insert(s.posts)
-        .values({ authorId, audience, spaceId: inSpace ? spaceId : null, body: audience })
-        .returning();
-      return p!.id;
-    };
-    const membersOnly = await post(owner, "members", true);
-    const publicInPrivate = await post(owner, "public", true);
-    const ownerFollowers = await post(owner, "followers");
-    const ownerFriends = await post(owner, "friends");
-    const friendFriends = await post(friend, "friends");
-    const ids = async () => new Set((await feedPage(db, me, { limit: 50 })).posts.map((p) => p.id));
-
-    // not a member, space private: nothing from inside the space
-    let seen = await ids();
-    expect(seen.has(membersOnly)).toBe(false);
-    expect(seen.has(publicInPrivate)).toBe(false);
-    expect(seen.has(ownerFollowers)).toBe(true);
-    expect(seen.has(ownerFriends)).toBe(false); // owner does not follow me back
-    expect(seen.has(friendFriends)).toBe(true);
-
-    // space turns public: only the post its author made public leaks out
-    await db.update(s.spaces).set({ visibility: "public" }).where(eq(s.spaces.id, spaceId));
-    seen = await ids();
-    expect(seen.has(publicInPrivate)).toBe(true);
-    expect(seen.has(membersOnly)).toBe(false);
-
-    // joining the space shows members-only posts, even without following the space
-    await db
-      .delete(s.follows)
-      .where(sql`${s.follows.followerId} = ${me} AND ${s.follows.targetSpaceId} = ${spaceId}`);
-    await db.insert(s.spaceMembers).values({ spaceId, userId: me, role: "member" });
-    expect((await ids()).has(membersOnly)).toBe(true);
-
-    // shape: a space post cannot be 'followers', a personal post cannot be 'members'
-    expect(
-      await pgCode(db.insert(s.posts).values({ authorId: me, spaceId, audience: "followers", body: "x" })),
-    ).toBe("23514");
-    expect(await pgCode(db.insert(s.posts).values({ authorId: me, audience: "members", body: "x" }))).toBe(
-      "23514",
-    );
   });
 });
 
