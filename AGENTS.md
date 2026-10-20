@@ -70,7 +70,7 @@ Quyết định gốc: `spec/_decisions.md` ("Cấu trúc và đặt tên code")
 | Loại code | Chỗ |
 |---|---|
 | Luật nghiệp vụ thuần (con số, công thức, quyền) | `packages/core/src/rules` |
-| Kiểu DTO, message, enum | `packages/protocol` (export kiểu cùng tên schema; response `z.output`, request `z.input`) |
+| Kiểu DTO, message, enum | `packages/protocol` (export kiểu cùng tên schema; response `z.output`, request `z.input`; nơi nhận request đã kiểm tra dùng `z.output<typeof X>`) |
 | Use case (đọc/ghi DB, gọi port) | `packages/services/src/<miền>/`; nhận `Pick<Deps, …>` đúng phần cần |
 | Truy vấn không có luật | `packages/db/src/queries` |
 | Cài đặt port bằng SDK hoặc bản giả | `packages/adapters/src/<port>/<cách-làm>.ts` |
