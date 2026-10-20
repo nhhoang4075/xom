@@ -6,7 +6,7 @@ import { createDb, runMigrations, schema } from "@xom/db";
 import { DEFAULT_CONFIG, type Deps, verifyConnectionToken } from "@xom/services";
 import { SQL } from "bun";
 import { createApp } from "#src/app.ts";
-import { type ApiConfig, loadConfig } from "#src/config.ts";
+import { type ApiConfig, loadConfig } from "#src/config/config.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_api_test"}_http`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
