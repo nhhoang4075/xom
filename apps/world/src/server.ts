@@ -5,12 +5,12 @@
  * Runtime từng xóm ở `space-runtime.ts`, kiểm tra lại thành viên ở `membership.ts`.
  */
 import type { Clock } from "@xom/core/ports/clock";
-import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES } from "@xom/core/rules";
+import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import { decodeClientMessage, encodeServerMessage } from "@xom/protocol/codec";
-import { AppError, closeStaleZoneVisits, verifyConnectionToken } from "@xom/services";
+import { AppError, closeStaleZoneVisits, touchOpenZoneVisits, verifyConnectionToken } from "@xom/services";
 import type { Server } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
 import { type CloseReason, Conn } from "./connection.ts";
@@ -70,6 +70,8 @@ export interface WorldServer {
   flush(): Promise<void>;
   /** Kiểm tra lại thành viên đang kết nối với `space_members` / `space_bans`; production chạy từ tick mỗi `MEMBERSHIP_RECHECK_MS`, test gọi trực tiếp. */
   recheckMembership(): Promise<void>;
+  /** Cập nhật `zone_visits.last_seen_at` của các lượt đang mở ở mọi xóm đang chạy (một câu lệnh); production chạy mỗi `ZONE_VISIT_TOUCH_MS`, test gọi trực tiếp. Lỗi chỉ ghi log. */
+  touchZoneVisits(): Promise<void>;
   /** Tắt êm: ngừng nhận kết nối, đóng mọi connection bằng `server_restart`, cho mọi avatar rời và xả hết fact. */
   shutdown(): Promise<void>;
   /** Số liệu nhanh: số xóm đang chạy, số connection và số fact chờ ghi. */
@@ -338,11 +340,24 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     },
   });
 
+  /** Spec 06: world cập nhật `last_seen_at` của lượt vào zone đang mở theo lô, tối đa 30 giây một lần. Không có xóm nào đang chạy thì không làm gì. */
+  const touchZoneVisits = async () => {
+    const spaceIds = [...runtimes.ready.keys()];
+    if (spaceIds.length === 0) return;
+    try {
+      await touchOpenZoneVisits({ db }, { spaceIds, at: clock.now() });
+    } catch (err) {
+      log.error("zone visit touch failed", err);
+    }
+  };
+
+  let touchTimer: ReturnType<typeof setInterval> | undefined;
   let tickTimer: ReturnType<typeof setInterval> | undefined;
   let flushTimer: ReturnType<typeof setInterval> | undefined;
   if (opts.timers !== false) {
     tickTimer = setInterval(() => tickOnce(), TICK_MS);
     flushTimer = setInterval(() => void writer.flush(), FLUSH_INTERVAL_MS);
+    touchTimer = setInterval(() => void touchZoneVisits(), ZONE_VISIT_TOUCH_MS);
   }
 
   const shutdown = async () => {
@@ -350,6 +365,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     shuttingDown = true;
     clearInterval(tickTimer);
     clearInterval(flushTimer);
+    clearInterval(touchTimer);
     const stopped = server.stop(); // no new connections; resolves once existing sockets are closed below
     for (const c of [...allConns]) closeConn(c, "server_restart", true, 5_000);
     runtimes.leaveAll(now());
@@ -366,6 +382,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     tickOnce,
     flush: () => writer.flush(),
     recheckMembership: membership.recheck,
+    touchZoneVisits,
     shutdown,
     stats: () => ({ spaces: runtimes.ready.size, connections: allConns.size, pendingFacts: writer.pending }),
   };
