@@ -92,6 +92,13 @@ Mục có "đổi spec" đã sửa spec trong cùng PR; mục "sửa code" có i
 - Chọn **làm tròn nửa lên theo 02 §3.4**: 02 là bảng luật gốc của kinh tế (công thức và ví dụ), `core/src/rules` là nơi định nghĩa luật (quyết định S9); tỉ lệ thực vào quỹ sát 20% hơn. Thưởng 1–2 Xu vào hết ví người nhận.
 - Sửa 06 §4 trỏ về `fundShare` của 02. `splitReward` chỉ còn bản ở core (quyết định "Cấu trúc và đặt tên code").
 
+## Tên đơn vị tiền trong code: `coin` (chủ dự án duyệt 21/10/2026)
+
+- Glossary tự mâu thuẫn: §1 "Code (TS, Go, Python…) | Tiếng Anh", nhưng mục tiền ghi `Xu` (`currency: 'xu'`) và cấm "coin". Đây là thực thể duy nhất có tên tiếng Việt trong code; chủ dự án không muốn trộn Việt và Anh trong tên thực thể.
+- Trong code đổi thành **`coin`**: `currency: 'coin'`, số lượng là `coins` (`reward_coins`, `rewardCoins`, `userCoins`, `fundCoins`, metric `coins`), token màu `coin` / `coin-soft` / `coin-text`. Giao diện vẫn hiện **"Xu"**, như `Space` hiện "Xóm". Lệnh cấm chuyển thành: không dùng `xu` trong code, không hiện "coin"/"point" trên giao diện.
+- Giữ nguyên hai trường hợp cận biên: `xom` (tên sản phẩm: `@xom/*`, cookie `xom_rt`, hàm DB `xom_*`) và mã đồ `top_ao_dai` (tên riêng của trang phục, tiếng Anh cũng gọi "ao dai").
+- Sửa 00, 02, 06, 10 cùng PR với code (theo quy định của glossary).
+
 ## Thế giới, realtime, media
 
 - Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.

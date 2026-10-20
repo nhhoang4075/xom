@@ -89,7 +89,7 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | `ItemPlacement` | — | Món đặt ở đâu: `floor` (sàn) hoặc `wall` (treo tường; footprint là hàng sàn sát chân tường) | |
 | `stored` / `storedAt` | **kho xóm** | SpaceItem đã cất khỏi bản đồ, chưa đặt lại (`tx`, `ty` null). Đồ có sẵn (`builtin`) không cất được | inventory, kho (trơn) |
 | `UserItem` | đồ của tôi | Món `wearable` mà user sở hữu | inventory item |
-| `Xu` (`currency: 'xu'`) | **Xu** | Tiền trong Xóm, kiếm từ hoạt động, không mua bằng tiền thật | coin, point |
+| `Coin` (`currency: 'coin'`; số lượng: `coins`) | **Xu** | Tiền trong Xóm, kiếm từ hoạt động, không mua bằng tiền thật | `xu` trong code; "coin", "point" trên giao diện |
 | `XP` (`currency: 'xp'`) | điểm kinh nghiệm | Đi cùng Xu, không tiêu được, quyết định cấp của user | |
 | `Fund` | **quỹ xóm** | Ví Xu chung của một space (`Wallet` với `owner: 'space'`) | quỹ phòng, treasury |
 | `Wallet` | ví | Số dư của một chủ sở hữu (user hoặc space) theo một loại tiền | balance (cho cả ví) |

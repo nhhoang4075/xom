@@ -88,7 +88,7 @@ Khoá idempotency: mua đồ dùng `Idempotency-Key` client gửi; thưởng dù
 | `gathering_members` | Ai có mặt trong tụ họp | PK `(gathering_id, user_id)`, `joined_at`, `left_at`, `present_seconds` | | worker |
 | `thanks` | Cảm ơn | `from_user_id`, `to_user_id`, `space_id?`, `file_id?`, `note` | không tự cảm ơn | world (`thanks:send`; world biết ai cùng zone 5 phút gần nhất) |
 | `streaks` | Chuỗi | `kind`, `user_id`, `partner_id?`, `current`, `best`, `last_day` date, `freezes_left` | solo: một hàng mỗi user; pair: `user_id < partner_id`, unique cặp; `best ≥ current` | worker |
-| `quests` | Nhiệm vụ (định nghĩa trong code theo `quest_key`) | `scope`, `kind`, `space_id?`/`user_id?`/`partner_id?`, `area_key?`, `goal` jsonb `{metric: đích}`, `reward_xu`, `starts_at`, `ends_at`, `completed_at` | `scope` khớp cột chủ; `kind = build` ⇔ có `area_key` và `scope = space`; một công trình mỗi `(space, area)` | worker |
+| `quests` | Nhiệm vụ (định nghĩa trong code theo `quest_key`) | `scope`, `kind`, `space_id?`/`user_id?`/`partner_id?`, `area_key?`, `goal` jsonb `{metric: đích}`, `reward_coins`, `starts_at`, `ends_at`, `completed_at` | `scope` khớp cột chủ; `kind = build` ⇔ có `area_key` và `scope = space`; một công trình mỗi `(space, area)` | worker |
 | `quest_progress` | Tiến độ | PK `(quest_id, metric)`, `value` | `metric` `snake_case` | worker |
 | `trees` | Cây trong vườn | `space_id`, `user_id`, `focus_session_id` unique, `species`, `state`, `tx/ty?`, `grown_at` | một cây mỗi phiên | worker |
 | `guestbook_entries` | Sổ lưu bút | `space_id`, `author_id`, `body` ≤ 500 | | api |
@@ -142,7 +142,7 @@ Giới hạn dung lượng (1 GB/space, 25 MB/file, kệ 20/60/∞ file) kiểm 
 | Hàm | Làm gì |
 |---|---|
 | `purchaseSpaceItem(db, { spaceId, itemKey, buyerId, idempotencyKey, placement?: { tx, ty, dir?, zoneId? } })` | Khoá ví quỹ → kiểm tra key → trừ giá → ghi ledger (`purchase`) → tạo `space_items` với `ledger_entry_id`; không có `placement` thì món vào kho xóm (`stored_at = now()`). Thiếu tiền: `InsufficientFundsError`. |
-| `grantReward(db, { userId, spaceId, reason, xu, xp, idempotencyKey })` | Phần quỹ theo `fundShare` (02 §3.4: 20%, làm tròn nửa lên) vào quỹ (`fund_share`), phần còn lại cho user, XP cho user; một transaction. Trần và giảm dần tính trước ở `packages/core/rules`. |
+| `grantReward(db, { userId, spaceId, reason, coins, xp, idempotencyKey })` | Phần quỹ theo `fundShare` (02 §3.4: 20%, làm tròn nửa lên) vào quỹ (`fund_share`), phần còn lại cho user, XP cho user; một transaction. Trần và giảm dần tính trước ở `packages/core/rules`. |
 | `adjustWallet` | Điều chỉnh tay (`adjustment`), cùng luật khoá. |
 | `feedPage(db, userId, { cursor, limit })` | Bài của mình + người mình theo dõi + space mình theo dõi, keyset `(created_at, id) < cursor`, lấy dư 1 hàng để biết còn trang. Cursor mờ đục (base64url). |
 | `findUnbalancedWallets` | Đối soát `balance` với tổng ledger; chạy hằng đêm ở worker (đề xuất). |
