@@ -4,6 +4,8 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { ConsoleMailer, FakeClock, FakeIdentityProvider, HmacTokenSigner, systemIds } from "@xom/adapters";
+import { templateMap } from "@xom/core/sim";
+import { eq } from "drizzle-orm";
 import {
   AppError,
   acceptInvite,
@@ -314,6 +316,17 @@ describe("spaces, invites, members", () => {
       description: "",
     });
     expect(s).toMatchObject({ myRole: "owner", memberCount: 1, spaceLevel: 1 });
+    // spec/06: one zones row per map zone, default name and settings from the template
+    const zoneRows = await deps.db.select().from(schema.zones).where(eq(schema.zones.spaceId, s.spaceId));
+    const mapZones = templateMap("team_office").zones;
+    expect(mapZones.length).toBeGreaterThan(0);
+    expect(zoneRows.map((z) => z.zoneKey).sort()).toEqual(mapZones.map((z) => z.mapKey).sort());
+    for (const mz of mapZones)
+      expect(zoneRows.find((z) => z.zoneKey === mz.mapKey)).toMatchObject({
+        name: mz.name,
+        privacy: mz.privacy,
+        mode: mz.mode,
+      });
     const mine = await listMySpaces(deps, o.user.id);
     expect(mine.items.map((i) => i.space.spaceId)).toContain(s.spaceId);
     expect(

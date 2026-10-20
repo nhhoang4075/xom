@@ -1,11 +1,12 @@
 import type { Role } from "@xom/core/rules";
+import { templateMap } from "@xom/core/sim";
 import { schema } from "@xom/db";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import type { Deps } from "./deps.ts";
 import type { CreateSpaceRequest, Space } from "./dto.ts";
 import { AppError, forbidden, notFound } from "./errors.ts";
 
-const { spaces, spaceMembers } = schema;
+const { spaces, spaceMembers, zones } = schema;
 /** Một dòng bảng `spaces` đọc từ DB. */
 export type SpaceRow = typeof spaces.$inferSelect;
 
@@ -84,7 +85,7 @@ export async function requireMember(
 }
 
 /**
- * Tạo xóm mới và đặt người tạo làm `owner`, trong một transaction (bảng `spaces` + `space_members`).
+ * Tạo xóm mới và đặt người tạo làm `owner`, trong một transaction (bảng `spaces` + `space_members` + một hàng `zones` cho mỗi zone của bản đồ mẫu).
  * Lỗi: khoá mẫu không có trong {@link TEMPLATE_KEYS} thì `validation_failed`; đã làm chủ đủ `maxOwnedSpaces` xóm thì `quota_exceeded`.
  */
 export async function createSpace(deps: Deps, userId: string, input: CreateSpaceRequest): Promise<Space> {
@@ -112,6 +113,19 @@ export async function createSpace(deps: Deps, userId: string, input: CreateSpace
       })
       .returning();
     await tx.insert(spaceMembers).values({ spaceId, userId, role: "owner" });
+    // spec/06: one `zones` row per `zone:<key>` in the template map, default name from the template
+    const mapZones = templateMap(input.templateKey).zones;
+    if (mapZones.length > 0)
+      await tx.insert(zones).values(
+        mapZones.map((z) => ({
+          id: deps.ids.uuid(),
+          spaceId,
+          zoneKey: z.mapKey,
+          name: z.name,
+          privacy: z.privacy,
+          mode: z.mode,
+        })),
+      );
     if (!s) throw new Error("space insert failed");
     return s;
   });
