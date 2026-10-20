@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { ConsoleMailer, FakeClock, FakeIdentityProvider, HmacTokenSigner, systemIds } from "@xom/adapters";
+import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
 import { TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
@@ -12,10 +13,10 @@ import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
 import { createSpace, DEFAULT_CONFIG, type Deps, issueConnectionToken } from "@xom/services";
 import { SQL } from "bun";
 import { and, eq, isNull } from "drizzle-orm";
-import type { WorldConfig } from "#src/config.ts";
+import type { WorldConfig } from "#src/config/config.ts";
 import { closeStaleZoneVisits } from "#src/persistence.ts";
 import { loadSpaceMap } from "#src/profile.ts";
-import { JOIN_TIMEOUT_MS, startWorld, type World } from "#src/world.ts";
+import { startWorld, type WorldServer } from "#src/server.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_world`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
@@ -23,7 +24,7 @@ const ORIGIN = "http://web.test";
 const { users, spaceMembers, zones, chatMessages, zoneVisits, userSettings, connectionTokens } = schema;
 
 let deps: Deps;
-let world: World;
+let world: WorldServer;
 let close: () => Promise<void>;
 const clock = new FakeClock(new Date("2026-10-18T03:00:00.000Z"));
 const quiet = { info() {}, warn() {}, error() {} };
@@ -245,7 +246,7 @@ describe("health and config", () => {
     expect(await res.json()).toEqual({ status: "ok" });
   });
   test("loadConfig fails closed", async () => {
-    const { loadConfig } = await import("#src/config.ts");
+    const { loadConfig } = await import("#src/config/config.ts");
     const ok = { DATABASE_URL: "postgres://x/y", WEB_ORIGIN: "https://xom.app" };
     expect(loadConfig(ok)).toMatchObject({ appEnv: "production", port: 3002, webOrigin: "https://xom.app" });
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: undefined })).toThrow(/WEB_ORIGIN/);

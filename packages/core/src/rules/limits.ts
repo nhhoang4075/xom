@@ -73,3 +73,18 @@ export const INVITE = { defaultTtlMs: 7 * DAY, maxUses: 100 } as const;
 
 /** Xoá tài khoản: chờ 14 ngày (ms) trước khi xoá cứng; đăng nhập lại trong thời gian này là huỷ xoá (đề xuất). */
 export const ACCOUNT_DELETION_GRACE_MS = 14 * DAY;
+
+/** Kết nối realtime của world. Nguồn: spec/04-realtime.md §2, §4, §5. */
+
+/** `space:join` phải đến trong 10 giây (ms) kể từ khi mở WebSocket, nếu không đóng với `idle_timeout`. Spec 04 §2. */
+export const JOIN_TIMEOUT_MS = 10 * SECOND_MS;
+/** Không nhận frame nào trong 45 giây (ms) thì đóng với `idle_timeout`. Spec 04 §2. */
+export const IDLE_TIMEOUT_MS = 45 * SECOND_MS;
+/** Frame lớn nhất (byte) runtime nhận trước khi đóng socket ngay với mã 1009; frame 4-16 KB vẫn nhận `payload_too_large`. Spec 04 §2. */
+export const MAX_FRAME_BYTES = 16 * 1024;
+/** World nhớ `clientMsgId` của mỗi người dùng trong 5 phút (ms) để khử trùng. Spec 04 §4. */
+export const DEDUP_TTL_MS = 5 * MIN;
+/** Gửi quá `ABUSE_FACTOR` lần mức cho phép trong `ABUSE_WINDOW_MS` là lạm dụng nặng, world đóng connection. Spec 04 §5. */
+export const ABUSE_FACTOR = 5;
+/** Độ dài cửa sổ (ms) đếm lạm dụng nặng: 10 giây. Spec 04 §5. */
+export const ABUSE_WINDOW_MS = 10 * SECOND_MS;
