@@ -1,5 +1,6 @@
 /** Vào space, snapshot, di chuyển, delta, camera, presence, emote. Xem spec/04-realtime.md §3, §6, §7. */
 import { z } from "zod";
+import { AREA_STATES, ZOOM_LEVELS } from "#src/enums.ts";
 import {
   Dir,
   DisplayName,
@@ -9,7 +10,6 @@ import {
   Id,
   Look,
   MapKey,
-  named,
   Presence,
   PresenceState,
   Px,
@@ -20,8 +20,8 @@ import {
   ZoneMode,
   ZonePrivacy,
   ZoneRhythm,
-} from "#src/common.ts";
-import { AREA_STATES, ZOOM_LEVELS } from "#src/enums.ts";
+} from "#src/primitives.ts";
+import { named } from "#src/registry.ts";
 import { defineMessage, perSecond } from "./define.ts";
 
 /** Số ngắn (0–65535) world gán cho mỗi avatar khi vào xóm, dùng trong `avatars:delta` thay cho UUID cho gọn. Chỉ được tái dùng sau khi avatar rời. */

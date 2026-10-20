@@ -1,7 +1,6 @@
 /**
- * Kiểu dùng chung cho realtime, BusEvent và REST.
- * Tên theo spec/00-glossary.md. Mọi schema có tên công khai đều đăng ký vào `contractRegistry`
- * để generator (scripts/gen-contracts.ts) xuất ra contracts/.
+ * Kiểu cơ bản dùng chung cho realtime, BusEvent và REST.
+ * Tên theo spec/00-glossary.md. Schema có tên công khai đăng ký qua `named` (xem registry.ts).
  */
 import { z } from "zod";
 import {
@@ -17,27 +16,12 @@ import {
   RHYTHM_PHASES,
   RHYTHMS,
   ROLES,
+  TILE_PX,
   WALLET_OWNERS,
   ZONE_MODES,
   ZONE_PRIVACIES,
 } from "./enums.ts";
-
-/** Metadata của một schema trong `contractRegistry`: `id` là tên công khai (component OpenAPI/AsyncAPI, tên file JSON Schema), `description` là mô tả tuỳ chọn. */
-export type ContractMeta = { id: string; description?: string };
-/**
- * Registry zod chứa các schema có tên công khai của Xóm (đăng ký qua {@link named}).
- * Dùng riêng, không dùng `z.globalRegistry`, để `contracts/` chỉ chứa schema của Xóm. Generator `scripts/gen-contracts.ts` đọc nó.
- */
-export const contractRegistry = z.registry<ContractMeta>();
-
-/**
- * Đăng ký một schema với tên công khai vào {@link contractRegistry} và trả lại chính schema đó.
- * `id` là tên component trong OpenAPI/AsyncAPI và tên file JSON Schema; `description` hiện trong tài liệu sinh ra.
- */
-export function named<T extends z.ZodType>(id: string, schema: T, description?: string): T {
-  contractRegistry.add(schema, description ? { id, description } : { id });
-  return schema;
-}
+import { named } from "./registry.ts";
 
 // ---------- ID, thời gian, toạ độ ----------
 
@@ -57,8 +41,6 @@ export const EpochMs = z.int().nonnegative();
 export const Px = z.int().min(0).max(1_000_000);
 /** Toạ độ ô trên bản đồ (số nguyên, `tx`/`ty`). 1 ô = {@link TILE_PX} px. */
 export const Tile = z.int().min(0).max(10_000);
-/** Hằng số: cạnh một ô bản đồ, 32 pixel (đổi giữa `Tile` và `Px`). */
-export const TILE_PX = 32;
 
 /** Khoá tĩnh ổn định mãi mãi (catalog, template, area, emote…), dạng `snake_case`, ví dụ `fame_board`, `team_office`. */
 export const StaticKey = z
@@ -123,6 +105,8 @@ export const ItemKind = z.enum(ITEM_KINDS);
 export const ItemFunction = z.enum(ITEM_FUNCTIONS);
 /** Mã lỗi chung cho REST (`error.code`) và realtime (`message:rejected.code`), xem {@link ERROR_CODES}. */
 export const ErrorCode = named("ErrorCode", z.enum(ERROR_CODES), "Mã lỗi chung cho REST và realtime.");
+/** Kiểu của {@link ErrorCode}. */
+export type ErrorCode = z.output<typeof ErrorCode>;
 
 // ---------- Look, Presence ----------
 
@@ -321,6 +305,8 @@ export const WalletBalance = named(
   "WalletBalance",
   z.object({ owner: WalletOwner, ownerId: Id, currency: Currency, balance: z.int() }),
 );
+/** Kiểu của {@link WalletBalance}. */
+export type WalletBalance = z.output<typeof WalletBalance>;
 
 /** Nội dung một tin chat: đã cắt khoảng trắng hai đầu, 1–2000 ký tự. */
 export const ChatText = z.string().trim().min(1).max(2000);

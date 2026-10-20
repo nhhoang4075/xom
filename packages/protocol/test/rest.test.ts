@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ErrorBody } from "#src/common.ts";
+import { ErrorBody } from "#src/primitives.ts";
 import { defineEndpoint } from "#src/rest/define.ts";
 import {
   apiPath,

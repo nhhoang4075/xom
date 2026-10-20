@@ -6,24 +6,6 @@
  */
 import { z } from "zod";
 import {
-  ChatChannel,
-  Currency,
-  Dir,
-  EpochMs,
-  Id,
-  LedgerReason,
-  Look,
-  MapKey,
-  named,
-  Rhythm,
-  Role,
-  StaticKey,
-  Tile,
-  WalletOwner,
-  ZoneMode,
-  ZonePrivacy,
-} from "#src/common.ts";
-import {
   BUILD_SOURCES,
   COLLAB_DOC_KINDS,
   COMMENT_TARGETS,
@@ -39,6 +21,24 @@ import {
   VOTE_STATES,
   ZONE_ENTRY_KINDS,
 } from "#src/enums.ts";
+import {
+  ChatChannel,
+  Currency,
+  Dir,
+  EpochMs,
+  Id,
+  LedgerReason,
+  Look,
+  MapKey,
+  Rhythm,
+  Role,
+  StaticKey,
+  Tile,
+  WalletOwner,
+  ZoneMode,
+  ZonePrivacy,
+} from "#src/primitives.ts";
+import { named } from "#src/registry.ts";
 
 /** Hằng số: tên Redis Stream chứa mọi BusEvent (`bus:activity`). Mỗi consumer group đọc theo app (`worker`, `world`). */
 export const BUS_STREAM = "bus:activity";

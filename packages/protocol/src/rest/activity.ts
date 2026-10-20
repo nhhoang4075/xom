@@ -1,19 +1,6 @@
 /** Tài liệu, chat, cộng tác, sự kiện, tập trung, chuỗi, vườn, sổ lưu bút, media, cảm ơn. */
 import { z } from "zod";
 import {
-  ChatChannel,
-  CursorQuery,
-  Id,
-  IsoDate,
-  IsoDateTime,
-  MediaRoomName,
-  named,
-  page,
-  Rhythm,
-  Url,
-  UserSummary,
-} from "#src/common.ts";
-import {
   COLLAB_DOC_KINDS,
   FILE_SOURCES,
   FOCUS_END_REASONS,
@@ -23,6 +10,19 @@ import {
   STREAK_KINDS,
   TREE_STATES,
 } from "#src/enums.ts";
+import {
+  ChatChannel,
+  CursorQuery,
+  Id,
+  IsoDate,
+  IsoDateTime,
+  MediaRoomName,
+  page,
+  Rhythm,
+  Url,
+  UserSummary,
+} from "#src/primitives.ts";
+import { named } from "#src/registry.ts";
 import { defineEndpoint } from "./define.ts";
 import { UploadTicket } from "./users.ts";
 
@@ -68,6 +68,8 @@ export const FileDto = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link FileDto}. */
+export type FileDto = z.output<typeof FileDto>;
 /** Body của `POST /spaces/:spaceId/files`: khai báo file sắp tải lên, tên, MIME, dung lượng, zone (null = tủ tài liệu) và nguồn. */
 export const CreateFileRequest = named(
   "CreateFileRequest",
@@ -79,17 +81,23 @@ export const CreateFileRequest = named(
     source: z.enum(FILE_SOURCES).default("upload"),
   }),
 );
+/** Kiểu của {@link CreateFileRequest}. */
+export type CreateFileRequest = z.input<typeof CreateFileRequest>;
 /** Phản hồi của `POST /spaces/:spaceId/files`: `fileId` mới và {@link UploadTicket} để PUT nội dung lên R2. */
 export const CreateFileResponse = named(
   "CreateFileResponse",
   z.object({ fileId: Id, ...UploadTicket.shape }),
 );
+/** Kiểu của {@link CreateFileResponse}. */
+export type CreateFileResponse = z.output<typeof CreateFileResponse>;
 /** URL GET ký ngắn hạn (5 phút, đề xuất) tại files.xom.app để tải một file. */
 export const DownloadUrl = named(
   "DownloadUrl",
   z.object({ url: Url, expiresAt: IsoDateTime }),
   "URL GET ký ngắn hạn (5 phút, đề xuất) tại files.xom.app.",
 );
+/** Kiểu của {@link DownloadUrl}. */
+export type DownloadUrl = z.output<typeof DownloadUrl>;
 /** Hạn mức file: dung lượng đã dùng và tối đa, số file trên kệ và sức chứa của kệ (null nếu không áp dụng). */
 export const FileQuota = named(
   "FileQuota",
@@ -100,6 +108,8 @@ export const FileQuota = named(
     shelfCapacity: z.int().positive().nullable(),
   }),
 );
+/** Kiểu của {@link FileQuota}. */
+export type FileQuota = z.output<typeof FileQuota>;
 
 /**
  * Một tin nhắn chat (kênh xóm, zone hoặc tin nhắn riêng).
@@ -119,11 +129,15 @@ export const ChatMessageDto = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link ChatMessageDto}. */
+export type ChatMessageDto = z.output<typeof ChatMessageDto>;
 /** Một cuộc trò chuyện riêng: người kia, tin nhắn cuối và số tin chưa đọc. */
 export const DmThread = named(
   "DmThread",
   z.object({ withUser: UserSummary, lastMessage: ChatMessageDto, unreadCount: z.int().nonnegative() }),
 );
+/** Kiểu của {@link DmThread}. */
+export type DmThread = z.output<typeof DmThread>;
 
 /**
  * Một tài liệu soạn chung (Yjs) gắn với xóm, đồ vật hoặc zone.
@@ -143,6 +157,8 @@ export const CollabDoc = named(
     updatedAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link CollabDoc}. */
+export type CollabDoc = z.output<typeof CollabDoc>;
 /** Body của `POST /spaces/:spaceId/collab-docs`: loại, tiêu đề và nơi gắn (đồ vật, zone hoặc sự kiện). */
 export const CreateCollabDocRequest = named(
   "CreateCollabDocRequest",
@@ -154,6 +170,8 @@ export const CreateCollabDocRequest = named(
     meetupId: Id.optional(),
   }),
 );
+/** Kiểu của {@link CreateCollabDocRequest}. */
+export type CreateCollabDocRequest = z.input<typeof CreateCollabDocRequest>;
 
 /**
  * Một sự kiện (meetup) trong xóm: lịch, người tổ chức, zone, đếm RSVP và trạng thái huỷ.
@@ -190,6 +208,8 @@ export const Meetup = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link Meetup}. */
+export type Meetup = z.output<typeof Meetup>;
 /** Body của `POST /spaces/:spaceId/meetups`: tiêu đề, loại, quyền xem, giờ bắt đầu/kết thúc, zone, lặp lại và danh sách người được mời. */
 export const CreateMeetupRequest = named(
   "CreateMeetupRequest",
@@ -209,15 +229,23 @@ export const CreateMeetupRequest = named(
     inviteeIds: z.array(Id).max(500).default([]),
   }),
 );
+/** Kiểu của {@link CreateMeetupRequest}. */
+export type CreateMeetupRequest = z.input<typeof CreateMeetupRequest>;
 /** Body sửa từng phần sự kiện: mọi trường của {@link CreateMeetupRequest} đều tuỳ chọn. */
 export const UpdateMeetupRequest = named("UpdateMeetupRequest", CreateMeetupRequest.partial());
+/** Kiểu của {@link UpdateMeetupRequest}. */
+export type UpdateMeetupRequest = z.input<typeof UpdateMeetupRequest>;
 /** Body của `PUT /meetups/:meetupId/rsvp`: trả lời tham dự sự kiện, có (`yes`), có thể (`maybe`) hoặc không (`no`). */
 export const RsvpRequest = named("RsvpRequest", z.object({ answer: z.enum(RSVP_ANSWERS) }));
+/** Kiểu của {@link RsvpRequest}. */
+export type RsvpRequest = z.input<typeof RsvpRequest>;
 /** Câu trả lời tham dự của một người cho sự kiện. */
 export const MeetupRsvp = named(
   "MeetupRsvp",
   z.object({ user: UserSummary, answer: z.enum(RSVP_ANSWERS), updatedAt: IsoDateTime }),
 );
+/** Kiểu của {@link MeetupRsvp}. */
+export type MeetupRsvp = z.output<typeof MeetupRsvp>;
 /** Điểm danh thực tế của một người ở sự kiện: lúc đầu tiên có mặt, số phút và có đến đúng giờ không. */
 export const MeetupAttendance = named(
   "MeetupAttendance",
@@ -228,12 +256,16 @@ export const MeetupAttendance = named(
     onTime: z.boolean(),
   }),
 );
+/** Kiểu của {@link MeetupAttendance}. */
+export type MeetupAttendance = z.output<typeof MeetupAttendance>;
 /** Link lịch .ics riêng của user (một chiều, chứa token bí mật) để thêm vào ứng dụng lịch. */
 export const CalendarFeed = named(
   "CalendarFeed",
   z.object({ url: Url }),
   "Link .ics riêng của user (một chiều, chứa token bí mật).",
 );
+/** Kiểu của {@link CalendarFeed}. */
+export type CalendarFeed = z.output<typeof CalendarFeed>;
 
 /** Một phiên tập trung của user: nhịp, nhãn, thời gian, số phút tập trung thực và lý do kết thúc. */
 export const FocusSession = named(
@@ -250,6 +282,8 @@ export const FocusSession = named(
     endReason: z.enum(FOCUS_END_REASONS).nullable(),
   }),
 );
+/** Kiểu của {@link FocusSession}. */
+export type FocusSession = z.output<typeof FocusSession>;
 /** Thống kê tập trung của tôi: phút hôm nay, phút tuần này và số phút theo từng ngày. */
 export const FocusStats = named(
   "FocusStats",
@@ -259,11 +293,15 @@ export const FocusStats = named(
     daily: z.array(z.object({ date: IsoDate, minutes: z.int().nonnegative() })),
   }),
 );
+/** Kiểu của {@link FocusStats}. */
+export type FocusStats = z.output<typeof FocusStats>;
 /** Body của `POST /me/focus-confirmations`: xác nhận "còn ở đây" khi được hỏi thăm trong phiên tập trung (`checkId` là lần hỏi thăm). */
 export const FocusConfirmRequest = named(
   "FocusConfirmRequest",
   z.object({ focusSessionId: Id, checkId: Id }),
 );
+/** Kiểu của {@link FocusConfirmRequest}. */
+export type FocusConfirmRequest = z.input<typeof FocusConfirmRequest>;
 
 /** Một chuỗi ngày liên tiếp (của riêng tôi hoặc cặp với một bạn): chuỗi hiện tại, dài nhất, đã đạt hôm nay chưa và số lượt đóng băng còn lại. */
 export const Streak = named(
@@ -279,6 +317,8 @@ export const Streak = named(
     freezesLeft: z.int().nonnegative(),
   }),
 );
+/** Kiểu của {@link Streak}. */
+export type Streak = z.output<typeof Streak>;
 /** Một cây trong vườn, mọc từ một phiên tập trung: chủ cây, loài, trạng thái và ngày trồng. */
 export const Tree = named(
   "Tree",
@@ -291,19 +331,27 @@ export const Tree = named(
     plantedAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link Tree}. */
+export type Tree = z.output<typeof Tree>;
 /** Một lời nhắn trong sổ lưu bút của xóm. */
 export const GuestbookEntry = named(
   "GuestbookEntry",
   z.object({ guestbookEntryId: Id, author: UserSummary, text: z.string().max(500), createdAt: IsoDateTime }),
 );
+/** Kiểu của {@link GuestbookEntry}. */
+export type GuestbookEntry = z.output<typeof GuestbookEntry>;
 /** Body của `POST /spaces/:spaceId/guestbook-entries`: viết lời nhắn vào sổ lưu bút (tối đa 500 ký tự). */
 export const CreateGuestbookEntryRequest = named(
   "CreateGuestbookEntryRequest",
   z.object({ text: z.string().trim().min(1).max(500) }),
 );
+/** Kiểu của {@link CreateGuestbookEntryRequest}. */
+export type CreateGuestbookEntryRequest = z.input<typeof CreateGuestbookEntryRequest>;
 
 /** Body của `POST /spaces/:spaceId/media-tokens`: tên phòng media (LiveKit) muốn vào. */
 export const MediaTokenRequest = named("MediaTokenRequest", z.object({ mediaRoom: MediaRoomName }));
+/** Kiểu của {@link MediaTokenRequest}. */
+export type MediaTokenRequest = z.input<typeof MediaTokenRequest>;
 /** MediaToken LiveKit cho một phòng media, hết hạn 1 giờ: địa chỉ, token, hạn và quyền phát (`canPublish`). */
 export const MediaGrant = named(
   "MediaGrant",
@@ -316,6 +364,8 @@ export const MediaGrant = named(
   }),
   "MediaToken LiveKit, hết hạn 1 giờ.",
 );
+/** Kiểu của {@link MediaGrant}. */
+export type MediaGrant = z.output<typeof MediaGrant>;
 /**
  * Một lượt cảm ơn từ người này gửi người kia, có thể kèm file được cảm ơn.
  * Cảm ơn có thể thưởng Xu theo giới hạn mỗi ngày.
@@ -330,6 +380,8 @@ export const Thanks = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link Thanks}. */
+export type Thanks = z.output<typeof Thanks>;
 
 // ---------- endpoint ----------
 const tagF = "files";
