@@ -25,7 +25,7 @@
 | Đăng nhập | Email magic link (`POST /auth/email/start` → link trong email → `POST /auth/email/verify`) hoặc Google OAuth (`/auth/google/start` → `/auth/google/callback`). Không có mật khẩu (port `IdentityProvider`) |
 | Chống bot | `humanCheckToken` (Turnstile) bắt buộc ở `email/start` |
 | AccessToken | JWT ký **EdDSA (Ed25519)**, sống **15 phút** (`ACCESS_TOKEN_TTL_SECONDS`). Header `Authorization: Bearer <token>`. Claim: `sub` (userId), `iat`, `exp`, `iss: "https://api.xom.app"`, `aud: "xom"`, `kid` ở header. Không chứa vai trò trong space (vai trò đọc từ DB/cache mỗi request) |
-| RefreshToken | Chuỗi ngẫu nhiên, lưu băm ở `refresh_tokens`, gửi trong cookie `xom_rt` (`httpOnly; Secure; SameSite=Lax; Path=/`; `Secure` bật mọi nơi trừ `APP_ENV=dev|test`), sống 30 ngày (đề xuất). Cookie này cũng là **phiên**: api chấp nhận nó (hoặc Bearer AccessToken) cho mọi endpoint cần đăng nhập, nên `Path=/`. AccessToken hiện là token HMAC-SHA256 ký bằng `SESSION_SECRET` (đổi sang EdDSA + JWKS khi world/collab cần tự kiểm tra). **Xoay vòng** mỗi lần `POST /auth/refresh`; dùng lại token đã xoay → thu hồi cả chuỗi |
+| RefreshToken | Chuỗi ngẫu nhiên, lưu băm ở `refresh_tokens`, gửi trong cookie `xom_rt` (`httpOnly; Secure; SameSite=Lax; Path=/v1/auth`), sống 30 ngày (đề xuất). **Xoay vòng** mỗi lần `POST /auth/refresh`; dùng lại token đã xoay **trong 30 giây** (ân hạn, cấu hình được) → trả lại đúng token kế tiếp đã cấp; quá 30 giây → thu hồi cả chuỗi (xem `_decisions.md`) |
 | JWKS | `GET /.well-known/jwks.json` trả public key (`kty: OKP, crv: Ed25519, alg: EdDSA`). Service ngôn ngữ khác (Go/Python), apps/world và apps/collab tự kiểm tra AccessToken bằng JWKS, cache 1 giờ, xoay khoá bằng `kid` |
 | WebSocket | `POST /connection-tokens {spaceId}` → `connectionToken` dùng một lần, 30 giây (xem `04-realtime.md` §2) |
 | Collab | Hocuspocus nhận AccessToken trong `token` của provider; kiểm tra bằng JWKS + quyền space |
@@ -115,7 +115,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | POST | `/auth/email/verify` | công khai | ai cũng gọi được | `EmailVerifyRequest` | `EmailLoginResult` | Đổi token trong link email lấy AccessToken; trả kèm `redirectPath` (trang cần quay về, đã lọc). 10/phút/IP; Token dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken. |
 | GET | `/auth/google/start` | công khai | ai cũng gọi được | query | — | Chuyển hướng sang Google OAuth. 302 |
 | GET | `/auth/google/callback` | công khai | Google | query | — | Google gọi lại; đặt cookie rồi chuyển về web. 302 |
-| POST | `/auth/refresh` | cookie | có RefreshToken hợp lệ | — | `AuthResult` | Cấp AccessToken mới từ cookie RefreshToken (xoay vòng). 30/phút/IP; RefreshToken xoay vòng mỗi lần; dùng lại token cũ thì thu hồi cả chuỗi. |
+| POST | `/auth/refresh` | cookie | có RefreshToken hợp lệ | — | `AuthResult` | Cấp AccessToken mới từ cookie RefreshToken (xoay vòng). 30/phút/IP; RefreshToken xoay vòng mỗi lần; dùng lại token cũ trong 30 giây thì trả lại token kế tiếp, quá 30 giây thì thu hồi cả chuỗi. |
 | POST | `/auth/logout` | cookie | có RefreshToken | — | — | Thu hồi RefreshToken hiện tại, xoá cookie. 204 |
 | GET | `/.well-known/jwks.json` | công khai | ai cũng gọi được | — | `Jwks` | Public key EdDSA kiểm tra AccessToken. Không có tiền tố /v1. Cache 1 giờ. |
 | POST | `/connection-tokens` | Bearer | member/guest của space (theo 02-domain) | `ConnectionTokenRequest` | `ConnectionTokenResponse` | Xin token một lần để mở WebSocket tới world. 201; 20/phút/user |
@@ -368,5 +368,6 @@ Test tự kiểm: `defineEndpoint` chặn `version` sai, `version` cùng `absolu
 | 17/10/2026 | Bản đầu (v1) |
 | 18/10/2026 | `Post.audience`, `CreatePostRequest.audience` (mặc định `members` trong xóm, `followers` nếu không), `UpdatePostRequest.audience`; quyền đọc bài theo 02-domain §5.1 |
 | 18/10/2026 | Bỏ `POST /posts/:postId/publish`; thêm `GET /recap-drafts/:sourceKind/:sourceId`; `POST /posts` nhận `recapSource`; `/me/recaps` trả `RecapDraft` |
-| 19/10/2026 | Kiểm tra đầu vào/ra bằng `contract()` thay cho nestjs-zod/`ZodValidationPipe` (khớp code); phiên bản theo từng endpoint (§10) |
+| 19/10/2026 | Kiểm tra đầu vào/ra bằng `contract()` thay cho nestjs-zod/`ZodValidationPipe` (chủ dự án chốt giữ ngày 20/10/2026, xem `_decisions.md`); phiên bản theo từng endpoint (§10) |
 | 19/10/2026 | `POST /auth/email/start`: hai link của cùng email cách nhau ít nhất 60 giây (`magicLinkCooldownSeconds`) |
+| 20/10/2026 | §2 RefreshToken: trả về bản đầu (`Path=/v1/auth`, cookie chỉ để refresh, AccessToken EdDSA), bỏ thay đổi `42d4811`; thêm ân hạn 30 giây khi dùng lại token vừa xoay (chủ dự án duyệt, xem `_decisions.md`) |
