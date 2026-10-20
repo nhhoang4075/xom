@@ -78,6 +78,7 @@ export const focusSessions = pgTable(
 /**
  * Bảng `zone_visits`: một ZoneVisit, một lần avatar ở trong một zone từ lúc vào đến lúc ra. Dữ liệu gốc để tính tụ họp (Gathering) và điểm danh. Ghi bởi world.
  * `left_at` null = đang ở trong; mỗi user chỉ một lần đang mở trong một xóm.
+ * `last_seen_at`: lần cuối world xác nhận lượt còn mở (cập nhật theo lô); khi world khởi động lại, `left_at = last_seen_at`.
  */
 export const zoneVisits = pgTable(
   "zone_visits",
@@ -91,6 +92,7 @@ export const zoneVisits = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     enteredAt: tstz("entered_at").notNull().defaultNow(),
+    lastSeenAt: tstz("last_seen_at").notNull().defaultNow(),
     leftAt: tstz("left_at"),
     createdAt: createdAt(),
   },

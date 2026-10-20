@@ -18,11 +18,11 @@
     "@xom/core": "workspace:*",
     "@xom/db": "workspace:*",
     "@xom/protocol": "workspace:*",
-    "@xom/services": "workspace:*",
-    "drizzle-orm": "0.45.4"
+    "@xom/services": "workspace:*"
   },
   "devDependencies": {
     "@types/bun": "1.4.3",
+    "drizzle-orm": "0.45.4",
     "typescript": "7.0.2"
   }
 }

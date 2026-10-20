@@ -17,6 +17,7 @@ import {
   type Deps,
   issueConnectionToken,
   loadSpaceMap,
+  touchOpenZoneVisits,
 } from "@xom/services";
 import { SQL } from "bun";
 import { and, eq, isNull } from "drizzle-orm";
@@ -595,6 +596,72 @@ describe("clientMsgId dedup and persistence", () => {
     expect(await closeStaleZoneVisits(deps)).toBeGreaterThanOrEqual(1);
     const [v] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.userId, env.a));
     expect(v?.leftAt).not.toBeNull();
+  });
+
+  test("restart closes an open visit at last_seen_at, not at restart time", async () => {
+    const env = await mkEnv();
+    const T = new Date("2026-10-18T02:00:00Z");
+    await deps.db.insert(zoneVisits).values({
+      id: Bun.randomUUIDv7(),
+      spaceId: env.spaceId,
+      zoneId: env.meeting,
+      userId: env.a,
+      enteredAt: T,
+      lastSeenAt: T,
+    });
+    const at = new Date(T.getTime() + 60_000);
+    await touchOpenZoneVisits(deps, { spaceIds: [env.spaceId], at });
+    await closeStaleZoneVisits(deps);
+    const [v] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.userId, env.a));
+    expect(v?.leftAt?.toISOString()).toBe("2026-10-18T02:01:00.000Z");
+  });
+
+  test("a never-touched visit closes at entered_at", async () => {
+    const env = await mkEnv();
+    const T = new Date("2026-10-18T02:00:00Z");
+    await deps.db.insert(zoneVisits).values({
+      id: Bun.randomUUIDv7(),
+      spaceId: env.spaceId,
+      zoneId: env.meeting,
+      userId: env.a,
+      enteredAt: T,
+      lastSeenAt: T,
+    });
+    await closeStaleZoneVisits(deps);
+    const [v] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.userId, env.a));
+    expect(v?.leftAt?.toISOString()).toBe(T.toISOString());
+  });
+
+  test("touchZoneVisits advances last_seen_at of open visits only", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a); // keeps the space runtime alive
+    const openId = Bun.randomUUIDv7();
+    const old = new Date("2026-10-18T01:00:00Z");
+    await deps.db.insert(zoneVisits).values({
+      id: openId,
+      spaceId: env.spaceId,
+      zoneId: env.meeting,
+      userId: env.a,
+      enteredAt: old,
+      lastSeenAt: old,
+    });
+    const closedId = Bun.randomUUIDv7();
+    await deps.db.insert(zoneVisits).values({
+      id: closedId,
+      spaceId: env.spaceId,
+      zoneId: env.library,
+      userId: env.b,
+      enteredAt: old,
+      lastSeenAt: old,
+      leftAt: old,
+    });
+    clock.advance(30_000);
+    await world.touchZoneVisits();
+    const [after] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.id, openId));
+    expect(after?.lastSeenAt.getTime()).toBe(clock.now().getTime());
+    const [closed] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.id, closedId));
+    expect(closed?.lastSeenAt.getTime()).toBe(old.getTime());
+    A.ws.close();
   });
 });
 

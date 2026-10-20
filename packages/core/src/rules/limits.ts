@@ -88,3 +88,6 @@ export const DEDUP_TTL_MS = 5 * MIN;
 export const ABUSE_FACTOR = 5;
 /** Độ dài cửa sổ (ms) đếm lạm dụng nặng: 10 giây. Spec 04 §5. */
 export const ABUSE_WINDOW_MS = 10 * SECOND_MS;
+
+/** World cập nhật `zone_visits.last_seen_at` của các lượt đang mở theo lô, tối đa 30 giây (ms) một lần. Spec 06 (`zone_visits`), spec/_decisions.md "Đóng lượt `zone_visits` khi world khởi động lại". */
+export const ZONE_VISIT_TOUCH_MS = 30 * SECOND_MS;
