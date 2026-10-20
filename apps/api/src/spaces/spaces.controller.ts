@@ -3,14 +3,6 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
-import type {
-  CreateInviteRequest,
-  CreateSpaceRequest,
-  Invite,
-  InvitePreview,
-  Member,
-  Space,
-} from "@xom/protocol";
 import {
   AppError,
   acceptInvite,
@@ -26,7 +18,6 @@ import {
   updateMemberRole,
 } from "@xom/services";
 import type { Request } from "express";
-import type { z } from "zod";
 import { CLOCK, DB, IDS, SERVICE_CONFIG, TOKEN_SIGNER } from "#src/config/tokens.ts";
 import { contract } from "#src/shared/contract.ts";
 import { Session } from "#src/shared/session.ts";
@@ -51,8 +42,8 @@ export class SpacesController {
     // TODO: replay stored responses for a repeated key (spec/05 §5); for now the key is only required
     if (!req.header("idempotency-key"))
       throw new AppError("idempotency_key_missing", "Thiếu header Idempotency-Key.");
-    const body = contract("createSpace").body<z.output<typeof CreateSpaceRequest>>(req.body);
-    return contract("createSpace").response<Space>(
+    const body = contract("createSpace").body(req.body);
+    return contract("createSpace").response(
       await createSpace({ db: this.db, ids: this.ids, config: this.serviceConfig }, userId, body),
     );
   }
@@ -62,7 +53,7 @@ export class SpacesController {
   async get(@Req() req: Request) {
     const { spaceId } = contract("getSpace").params(req.params);
     const viewer = await this.session.optional(req);
-    return contract("getSpace").response<Space>(await getSpace({ db: this.db }, spaceId as string, viewer));
+    return contract("getSpace").response(await getSpace({ db: this.db }, spaceId, viewer));
   }
 
   // ---------- members ----------
@@ -72,10 +63,8 @@ export class SpacesController {
   async members(@Req() req: Request) {
     const userId = await this.session.require(req);
     const { spaceId } = contract("listMembers").params(req.params);
-    const q = contract("listMembers").query<{ role?: Member["role"]; cursor?: string; limit: number }>(
-      req.query,
-    );
-    const out = await listMembers({ db: this.db, signer: this.signer }, userId, spaceId as string, q);
+    const q = contract("listMembers").query(req.query);
+    const out = await listMembers({ db: this.db, signer: this.signer }, userId, spaceId, q);
     return contract("listMembers").response(out);
   }
 
@@ -84,10 +73,10 @@ export class SpacesController {
   async updateMember(@Req() req: Request) {
     const actor = await this.session.require(req);
     const p = contract("updateMember").params(req.params);
-    const { role } = contract("updateMember").body<{ role: "admin" | "member" | "guest" }>(req.body);
-    const target = p.userId === "me" ? actor : (p.userId as string);
-    return contract("updateMember").response<Member>(
-      await updateMemberRole({ db: this.db }, actor, p.spaceId as string, target, role),
+    const { role } = contract("updateMember").body(req.body);
+    const target = p.userId === "me" ? actor : p.userId;
+    return contract("updateMember").response(
+      await updateMemberRole({ db: this.db }, actor, p.spaceId, target, role),
     );
   }
 
@@ -97,8 +86,8 @@ export class SpacesController {
   async remove(@Req() req: Request) {
     const actor = await this.session.require(req);
     const p = contract("removeMember").params(req.params);
-    const target = p.userId === "me" ? actor : (p.userId as string);
-    await removeMember({ db: this.db }, actor, p.spaceId as string, target);
+    const target = p.userId === "me" ? actor : p.userId;
+    await removeMember({ db: this.db }, actor, p.spaceId, target);
   }
 
   // ---------- invites ----------
@@ -109,11 +98,7 @@ export class SpacesController {
     const actor = await this.session.require(req);
     const { spaceId } = contract("listInvites").params(req.params);
     return contract("listInvites").response(
-      await listInvites(
-        { db: this.db, clock: this.clock, config: this.serviceConfig },
-        actor,
-        spaceId as string,
-      ),
+      await listInvites({ db: this.db, clock: this.clock, config: this.serviceConfig }, actor, spaceId),
     );
   }
 
@@ -123,12 +108,12 @@ export class SpacesController {
   async createInvite(@Req() req: Request) {
     const actor = await this.session.require(req);
     const { spaceId } = contract("createInvite").params(req.params);
-    const body = contract("createInvite").body<z.output<typeof CreateInviteRequest>>(req.body ?? {});
-    return contract("createInvite").response<Invite>(
+    const body = contract("createInvite").body(req.body ?? {});
+    return contract("createInvite").response(
       await createInvite(
         { db: this.db, ids: this.ids, clock: this.clock, config: this.serviceConfig },
         actor,
-        spaceId as string,
+        spaceId,
         body,
       ),
     );
@@ -140,16 +125,14 @@ export class SpacesController {
   async revoke(@Req() req: Request) {
     const actor = await this.session.require(req);
     const p = contract("revokeInvite").params(req.params);
-    await revokeInvite({ db: this.db, clock: this.clock }, actor, p.spaceId as string, p.inviteId as string);
+    await revokeInvite({ db: this.db, clock: this.clock }, actor, p.spaceId, p.inviteId);
   }
 
   /** `GET /invites/:code`: xem trước lời mời (tên xóm...) trước khi chấp nhận; không cần đăng nhập. */
   @Get("invites/:code")
   async preview(@Req() req: Request) {
     const { code } = contract("previewInvite").params(req.params);
-    return contract("previewInvite").response<InvitePreview>(
-      await previewInvite({ db: this.db, clock: this.clock }, code as string),
-    );
+    return contract("previewInvite").response(await previewInvite({ db: this.db, clock: this.clock }, code));
   }
 
   /** `POST /invites/:code/accept`: chấp nhận lời mời, người đăng nhập thành thành viên của xóm. */
@@ -158,8 +141,8 @@ export class SpacesController {
   async accept(@Req() req: Request) {
     const actor = await this.session.require(req);
     const { code } = contract("acceptInvite").params(req.params);
-    return contract("acceptInvite").response<Member>(
-      await acceptInvite({ db: this.db, clock: this.clock }, actor, code as string),
+    return contract("acceptInvite").response(
+      await acceptInvite({ db: this.db, clock: this.clock }, actor, code),
     );
   }
 }

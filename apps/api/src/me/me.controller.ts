@@ -2,13 +2,6 @@ import { Controller, Get, HttpCode, Inject, Patch, Post, Req } from "@nestjs/com
 import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { Db } from "@xom/db";
-import type {
-  ConnectionTokenResponse,
-  Me,
-  UpdateMeRequest,
-  UpdateUserSettingsRequest,
-  UserSettings,
-} from "@xom/protocol";
 import {
   getMe,
   getUserSettings,
@@ -19,7 +12,6 @@ import {
   updateUserSettings,
 } from "@xom/services";
 import type { Request } from "express";
-import type { z } from "zod";
 import { CLOCK, DB, IDS, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { contract } from "#src/shared/contract.ts";
 import { Session } from "#src/shared/session.ts";
@@ -38,30 +30,30 @@ export class MeController {
   /** `GET /me`: hồ sơ của người đang đăng nhập. */
   @Get("me")
   async me(@Req() req: Request) {
-    return contract("getMe").response<Me>(await getMe({ db: this.db }, await this.session.require(req)));
+    return contract("getMe").response(await getMe({ db: this.db }, await this.session.require(req)));
   }
 
   /** `PATCH /me`: sửa một phần hồ sơ (tên hiển thị, handle...). */
   @Patch("me")
   async update(@Req() req: Request) {
     const userId = await this.session.require(req);
-    const body = contract("updateMe").body<z.output<typeof UpdateMeRequest>>(req.body);
-    return contract("updateMe").response<Me>(await updateMe({ db: this.db }, userId, body));
+    const body = contract("updateMe").body(req.body);
+    return contract("updateMe").response(await updateMe({ db: this.db }, userId, body));
   }
 
   /** `GET /me/settings`: cài đặt tài khoản (đã trộn mặc định). */
   @Get("me/settings")
   async getSettings(@Req() req: Request) {
     const userId = await this.session.require(req);
-    return contract("getMySettings").response<UserSettings>(await getUserSettings({ db: this.db }, userId));
+    return contract("getMySettings").response(await getUserSettings({ db: this.db }, userId));
   }
 
   /** `PATCH /me/settings`: sửa một phần cài đặt tài khoản (deep merge). */
   @Patch("me/settings")
   async updateSettings(@Req() req: Request) {
     const userId = await this.session.require(req);
-    const body = contract("updateMySettings").body<z.output<typeof UpdateUserSettingsRequest>>(req.body);
-    return contract("updateMySettings").response<UserSettings>(
+    const body = contract("updateMySettings").body(req.body);
+    return contract("updateMySettings").response(
       await updateUserSettings({ db: this.db, clock: this.clock }, userId, body),
     );
   }
@@ -78,8 +70,8 @@ export class MeController {
   @HttpCode(201)
   async connectionToken(@Req() req: Request) {
     const userId = await this.session.require(req);
-    const { spaceId } = contract("createConnectionToken").body<{ spaceId: string }>(req.body);
-    return contract("createConnectionToken").response<ConnectionTokenResponse>(
+    const { spaceId } = contract("createConnectionToken").body(req.body);
+    return contract("createConnectionToken").response(
       await issueConnectionToken(
         { db: this.db, clock: this.clock, ids: this.ids, config: this.serviceConfig },
         userId,

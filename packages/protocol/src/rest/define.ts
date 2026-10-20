@@ -85,8 +85,9 @@ export const endpoints: Endpoint[] = [];
  * Đăng ký một endpoint vào {@link endpoints} và trả lại chính nó.
  * Ném lỗi nếu `operationId` trùng, `method` + URL trùng, `version` không phải số nguyên ≥ 1, dùng `version` cùng `absolute`,
  * hoặc `deprecated` mà thiếu `replacedBy`. (`replacedBy` có tồn tại hay không được kiểm ở test, vì endpoint mới có thể khai báo sau.)
+ * Giữ nguyên kiểu được khai báo (`operationId` literal, kiểu của từng schema) để `EndpointMap` suy ra kiểu theo `operationId`.
  */
-export function defineEndpoint(e: Endpoint): Endpoint {
+export function defineEndpoint<const E extends Endpoint>(e: E): E {
   if (endpoints.some((x) => x.operationId === e.operationId))
     throw new Error(`operationId trùng: ${e.operationId}`);
   if (e.version !== undefined && (!Number.isInteger(e.version) || e.version < 1))

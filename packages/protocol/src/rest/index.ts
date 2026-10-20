@@ -13,6 +13,7 @@ export {
   endpoints,
   type HttpMethod,
 } from "./define.ts";
+export { type EndpointMap, endpointById, type OperationId } from "./endpoint-map.ts";
 export * from "./social.ts";
 export * from "./spaces.ts";
 export * from "./users.ts";
