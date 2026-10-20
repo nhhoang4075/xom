@@ -1,8 +1,7 @@
 import { Controller, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
-import { REFRESH_COOKIE } from "@xom/protocol";
+import { type AuthResult, REFRESH_COOKIE } from "@xom/protocol";
 import {
   AppError,
-  type AuthResult,
   consumeMagicLink,
   type Deps,
   finishGoogleLogin,

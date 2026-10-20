@@ -1,18 +1,20 @@
 import type { Role } from "@xom/core/rules";
 import { can } from "@xom/core/rules";
 import { schema } from "@xom/db";
+import type { CreateInviteRequest, Invite, InvitePreview, Member } from "@xom/protocol";
 import { and, eq, isNull, sql } from "drizzle-orm";
-import { addSeconds, type Deps } from "./deps.ts";
-import type { CreateInviteRequest, Invite, InvitePreview, Member } from "./dto.ts";
-import { forbidden, gone, notFound } from "./errors.ts";
-import { loadMember, toMember } from "./members.ts";
-import { findSpace, memberCount, requireMember } from "./spaces.ts";
-import { toUserSummary } from "./users.ts";
+import type { z } from "zod";
+import type { Deps } from "#src/shared/deps.ts";
+import { forbidden, gone, notFound } from "#src/shared/errors.ts";
+import { addSeconds } from "#src/shared/time.ts";
+import { loadMember, toMember } from "#src/spaces/members.ts";
+import { findSpace, memberCount, requireMember } from "#src/spaces/spaces.ts";
+import { toUserSummary } from "#src/users/profile.ts";
 
 const { spaceInvites, spaceMembers, spaceBans, users } = schema;
 type InviteRow = typeof spaceInvites.$inferSelect;
 
-function toInvite(deps: Deps, i: InviteRow, creator: typeof users.$inferSelect): Invite {
+function toInvite(deps: Pick<Deps, "config">, i: InviteRow, creator: typeof users.$inferSelect): Invite {
   return {
     inviteId: i.id,
     code: i.code,
@@ -31,10 +33,10 @@ function toInvite(deps: Deps, i: InviteRow, creator: typeof users.$inferSelect):
  * Cần quyền `member.invite`; mời với vai trò `admin` còn phải qua luật `member.set_role` (chỉ chủ xóm). Thiếu quyền thì `forbidden`.
  */
 export async function createInvite(
-  deps: Deps,
+  deps: Pick<Deps, "db" | "ids" | "clock" | "config">,
   actorId: string,
   spaceId: string,
-  input: CreateInviteRequest,
+  input: z.output<typeof CreateInviteRequest>,
 ): Promise<Invite> {
   const { role: actorRole } = await requireMember(deps, spaceId, actorId);
   if (!can(actorRole, "member.invite")) throw forbidden("Bạn không tạo được lời mời.");
@@ -65,7 +67,7 @@ export async function createInvite(
  * Chỉ người có quyền `space.update` (chủ xóm, quản trị viên) xem được, không thì `forbidden`.
  */
 export async function listInvites(
-  deps: Deps,
+  deps: Pick<Deps, "db" | "clock" | "config">,
   actorId: string,
   spaceId: string,
 ): Promise<{ items: Invite[] }> {
@@ -90,7 +92,12 @@ export async function listInvites(
 /**
  * Thu hồi lời mời (đặt `revokedAt`). Cần quyền `space.update`; lời mời không thuộc xóm này thì `not_found`.
  */
-export async function revokeInvite(deps: Deps, actorId: string, spaceId: string, inviteId: string) {
+export async function revokeInvite(
+  deps: Pick<Deps, "db" | "clock">,
+  actorId: string,
+  spaceId: string,
+  inviteId: string,
+) {
   const { role } = await requireMember(deps, spaceId, actorId);
   if (!can(role, "space.update")) throw forbidden("Chỉ chủ xóm và quản trị viên thu hồi được lời mời.");
   const rows = await deps.db
@@ -111,7 +118,7 @@ function inviteUsable(i: InviteRow, now: Date): boolean {
  * Xem trước lời mời theo mã cho người chưa vào xóm (tên xóm, số thành viên, vai trò) kèm cờ `valid`.
  * Không cần đăng nhập thành viên; mã hoặc xóm không có thì `not_found`.
  */
-export async function previewInvite(deps: Deps, code: string): Promise<InvitePreview> {
+export async function previewInvite(deps: Pick<Deps, "db" | "clock">, code: string): Promise<InvitePreview> {
   const [i] = await deps.db.select().from(spaceInvites).where(eq(spaceInvites.code, code)).limit(1);
   if (!i) throw notFound("Không tìm thấy lời mời.");
   const space = await findSpace(deps, i.spaceId);
@@ -130,7 +137,11 @@ export async function previewInvite(deps: Deps, code: string): Promise<InvitePre
  * Nhận lời mời: biến user thành thành viên của xóm và tăng `useCount`, trong một transaction khoá dòng lời mời (`FOR UPDATE`) để nhiều người nhận cùng lúc không vượt `maxUses`.
  * Đã là thành viên thì trả luôn dòng của họ, không tốn lượt. Lỗi: mã/xóm không có `not_found`; bị cấm (`space_bans`) `forbidden`; thu hồi, hết hạn hoặc hết lượt `gone`.
  */
-export async function acceptInvite(deps: Deps, userId: string, code: string): Promise<Member> {
+export async function acceptInvite(
+  deps: Pick<Deps, "db" | "clock">,
+  userId: string,
+  code: string,
+): Promise<Member> {
   const now = deps.clock.now();
   const spaceId = await deps.db.transaction(async (tx) => {
     // lock the invite row so concurrent accepts cannot exceed max_uses

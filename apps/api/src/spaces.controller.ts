@@ -1,25 +1,28 @@
 import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Req } from "@nestjs/common";
+import type {
+  CreateInviteRequest,
+  CreateSpaceRequest,
+  Invite,
+  InvitePreview,
+  Member,
+  Space,
+} from "@xom/protocol";
 import {
   AppError,
   acceptInvite,
-  type CreateInviteRequest,
-  type CreateSpaceRequest,
   createInvite,
   createSpace,
   type Deps,
   getSpace,
-  type Invite,
-  type InvitePreview,
   listInvites,
   listMembers,
-  type Member,
   previewInvite,
   removeMember,
   revokeInvite,
-  type Space,
   updateMemberRole,
 } from "@xom/services";
 import type { Request } from "express";
+import type { z } from "zod";
 import { contract } from "./contract.ts";
 import { Session } from "./http.ts";
 import { DEPS } from "./tokens.ts";
@@ -40,7 +43,7 @@ export class SpacesController {
     // TODO: replay stored responses for a repeated key (spec/05 §5); for now the key is only required
     if (!req.header("idempotency-key"))
       throw new AppError("idempotency_key_missing", "Thiếu header Idempotency-Key.");
-    const body = contract("createSpace").body<CreateSpaceRequest>(req.body);
+    const body = contract("createSpace").body<z.output<typeof CreateSpaceRequest>>(req.body);
     return contract("createSpace").response<Space>(await createSpace(this.deps, userId, body));
   }
 
@@ -104,7 +107,7 @@ export class SpacesController {
   async createInvite(@Req() req: Request) {
     const actor = await this.session.require(req);
     const { spaceId } = contract("createInvite").params(req.params);
-    const body = contract("createInvite").body<CreateInviteRequest>(req.body ?? {});
+    const body = contract("createInvite").body<z.output<typeof CreateInviteRequest>>(req.body ?? {});
     return contract("createInvite").response<Invite>(
       await createInvite(this.deps, actor, spaceId as string, body),
     );

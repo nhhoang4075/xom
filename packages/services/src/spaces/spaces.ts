@@ -1,10 +1,11 @@
 import type { Role } from "@xom/core/rules";
 import { templateMap } from "@xom/core/sim";
 import { schema } from "@xom/db";
+import type { CreateSpaceRequest, Space } from "@xom/protocol";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
-import type { Deps } from "./deps.ts";
-import type { CreateSpaceRequest, Space } from "./dto.ts";
-import { AppError, forbidden, notFound } from "./errors.ts";
+import type { z } from "zod";
+import type { Deps } from "#src/shared/deps.ts";
+import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 
 const { spaces, spaceMembers, zones } = schema;
 /** Một dòng bảng `spaces` đọc từ DB. */
@@ -88,7 +89,11 @@ export async function requireMember(
  * Tạo xóm mới và đặt người tạo làm `owner`, trong một transaction (bảng `spaces` + `space_members` + một hàng `zones` cho mỗi zone của bản đồ mẫu).
  * Lỗi: khoá mẫu không có trong {@link TEMPLATE_KEYS} thì `validation_failed`; đã làm chủ đủ `maxOwnedSpaces` xóm thì `quota_exceeded`.
  */
-export async function createSpace(deps: Deps, userId: string, input: CreateSpaceRequest): Promise<Space> {
+export async function createSpace(
+  deps: Pick<Deps, "db" | "ids" | "config">,
+  userId: string,
+  input: z.output<typeof CreateSpaceRequest>,
+): Promise<Space> {
   if (!(TEMPLATE_KEYS as readonly string[]).includes(input.templateKey))
     throw new AppError("validation_failed", "Mẫu xóm không tồn tại.", { templateKey: input.templateKey });
   const [owned] = await deps.db
@@ -135,7 +140,7 @@ export async function createSpace(deps: Deps, userId: string, input: CreateSpace
 /**
  * Danh sách xóm mà user là thành viên kèm cài đặt trong xóm (MemberSettings). Xóm ghim lên đầu, còn lại mới tham gia trước.
  */
-export async function listMySpaces(deps: Deps, userId: string) {
+export async function listMySpaces(deps: Pick<Deps, "db">, userId: string) {
   const rows = await deps.db
     .select({
       space: spaces,
@@ -172,7 +177,11 @@ function toMemberSettings(raw: Record<string, unknown>, updatedAt: Date) {
 /**
  * Xem một xóm. Xóm `public`/`unlisted`: ai cũng xem được; `private`: chỉ thành viên, người khác nhận `not_found` để không lộ xóm có tồn tại.
  */
-export async function getSpace(deps: Deps, spaceId: string, viewerId: string | null): Promise<Space> {
+export async function getSpace(
+  deps: Pick<Deps, "db">,
+  spaceId: string,
+  viewerId: string | null,
+): Promise<Space> {
   const space = await findSpace(deps, spaceId);
   if (!space) throw notFound("Không tìm thấy xóm.");
   const role = viewerId ? await getRole(deps, spaceId, viewerId) : null;
