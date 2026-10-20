@@ -6,23 +6,25 @@ import { createAdapters, type Env } from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { DEFAULT_API_VERSION } from "@xom/protocol";
 import { DEFAULT_CONFIG, type Deps } from "@xom/services";
-import { AuthController } from "./auth.controller.ts";
-import { type ApiConfig, loadConfig } from "./config.ts";
-import { ErrorFilter, Session, writeGuard } from "./http.ts";
-import { MeController } from "./me.controller.ts";
-import { SpacesController } from "./spaces.controller.ts";
-import { CONFIG, DEPS } from "./tokens.ts";
-import { UsersController } from "./users.controller.ts";
+import { AuthController } from "#src/auth/auth.controller.ts";
+import { AuthModule } from "#src/auth/auth.module.ts";
+import { type ApiConfig, loadConfig } from "#src/config/config.ts";
+import { portsModule } from "#src/config/ports.module.ts";
+import { MeController } from "#src/me/me.controller.ts";
+import { MeModule } from "#src/me/me.module.ts";
+import { ErrorFilter } from "#src/shared/errors.ts";
+import { writeGuard } from "#src/shared/write-guard.ts";
+import { SpacesController } from "#src/spaces/spaces.controller.ts";
+import { SpacesModule } from "#src/spaces/spaces.module.ts";
+import { UsersController } from "#src/users/users.controller.ts";
+import { UsersModule } from "#src/users/users.module.ts";
 
 /** Mọi controller của api. Test `routes.test.ts` đọc danh sách này để đối chiếu route với contract. */
 export const API_CONTROLLERS = [AuthController, MeController, SpacesController, UsersController];
 
-/** Dựng `AppModule` của NestJS: nối cấu hình và `Deps` qua token DI ({@link CONFIG}, {@link DEPS}); controller chỉ gọi use case trong `@xom/services` (spec/03 §4). */
+/** Dựng `AppModule` của NestJS: module toàn cục lắp từng port và cấu hình bằng token DI riêng ({@link portsModule}), cộng bốn module tính năng; controller chỉ gọi use case trong `@xom/services` (spec/03 §4). */
 export function appModule(config: ApiConfig, deps: Deps) {
-  @Module({
-    controllers: API_CONTROLLERS,
-    providers: [{ provide: CONFIG, useValue: config }, { provide: DEPS, useValue: deps }, Session],
-  })
+  @Module({ imports: [portsModule(config, deps), AuthModule, MeModule, SpacesModule, UsersModule] })
   class AppModule {}
   return AppModule;
 }

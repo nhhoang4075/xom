@@ -1,26 +1,51 @@
 import { Controller, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
+import type { Clock } from "@xom/core/ports/clock";
+import type { IdGenerator } from "@xom/core/ports/id";
+import type { IdentityProvider } from "@xom/core/ports/identity";
+import type { Mailer } from "@xom/core/ports/mailer";
+import type { TokenSigner } from "@xom/core/ports/token-signer";
+import type { Db } from "@xom/db";
 import { type AuthResult, REFRESH_COOKIE } from "@xom/protocol";
 import {
   AppError,
   consumeMagicLink,
-  type Deps,
   finishGoogleLogin,
   logout,
   refreshSession,
   requestMagicLink,
+  type ServiceConfig,
   startGoogleLogin,
 } from "@xom/services";
 import type { Request, Response } from "express";
-import type { ApiConfig } from "./config.ts";
-import { contract } from "./contract.ts";
-import { OAUTH_COOKIE, readCookie, Session } from "./http.ts";
-import { CONFIG, DEPS } from "./tokens.ts";
+import type { ApiConfig } from "#src/config/config.ts";
+import {
+  CLOCK,
+  CONFIG,
+  DB,
+  IDENTITY,
+  IDS,
+  MAILER,
+  SERVICE_CONFIG,
+  TOKEN_SIGNER,
+} from "#src/config/tokens.ts";
+import { contract } from "#src/shared/contract.ts";
+import { readCookie } from "#src/shared/cookies.ts";
+import { Session } from "#src/shared/session.ts";
+
+/** Hằng số: tên cookie tạm giữ `nonce` trong luồng đăng nhập Google (`/auth/google/start` đặt, `/auth/google/callback` đọc rồi xoá; sống 10 phút). */
+export const OAUTH_COOKIE = "xom_oauth";
 
 /** Controller `/v1/auth`: đăng nhập bằng email magic link hoặc Google, làm mới phiên, đăng xuất (spec/05 §2, §8 nhóm auth). */
 @Controller("auth")
 export class AuthController {
   constructor(
-    @Inject(DEPS) private deps: Deps,
+    @Inject(DB) private db: Db,
+    @Inject(CLOCK) private clock: Clock,
+    @Inject(IDS) private ids: IdGenerator,
+    @Inject(MAILER) private mailer: Mailer,
+    @Inject(IDENTITY) private identity: IdentityProvider,
+    @Inject(TOKEN_SIGNER) private signer: TokenSigner,
+    @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
     @Inject(CONFIG) private config: ApiConfig,
     @Inject(Session) private session: Session,
   ) {}
@@ -32,7 +57,10 @@ export class AuthController {
     const body = contract("startEmailLogin").body<{ email: string; redirectPath?: string }>(req.body);
     // TODO(HumanCheck): verify body.humanCheckToken (Turnstile) once the port exists
     // over the per-address limit: still 202 so nobody can probe addresses, but no more mail goes out
-    await requestMagicLink(this.deps, body);
+    await requestMagicLink(
+      { db: this.db, clock: this.clock, ids: this.ids, mailer: this.mailer, config: this.serviceConfig },
+      body,
+    );
   }
 
   /** `POST /auth/email/verify`: đổi token trong magic link lấy phiên; đặt cookie phiên và trả `AuthResult` (access token và người dùng). */
@@ -40,7 +68,10 @@ export class AuthController {
   @HttpCode(200)
   async verifyEmail(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const { token } = contract("verifyEmailLogin").body<{ token: string }>(req.body);
-    const out = await consumeMagicLink(this.deps, { token, userAgent: req.headers["user-agent"] });
+    const out = await consumeMagicLink(
+      { db: this.db, clock: this.clock, ids: this.ids, config: this.serviceConfig, signer: this.signer },
+      { token, userAgent: req.headers["user-agent"] },
+    );
     this.session.setSessionCookie(res, out.session.token, out.session.expiresAt);
     return contract("verifyEmailLogin").response<AuthResult & { redirectPath: string | null }>({
       ...out.auth,
@@ -52,7 +83,10 @@ export class AuthController {
   @Get("google/start")
   async startGoogle(@Req() req: Request, @Res() res: Response) {
     const q = contract("startGoogleLogin").query<{ redirectPath?: string }>(req.query);
-    const { url, nonce } = await startGoogleLogin(this.deps, q);
+    const { url, nonce } = await startGoogleLogin(
+      { ids: this.ids, signer: this.signer, identity: this.identity, config: this.serviceConfig },
+      q,
+    );
     res.cookie(OAUTH_COOKIE, nonce, {
       httpOnly: true,
       secure: this.config.cookieSecure,
@@ -69,11 +103,21 @@ export class AuthController {
     res.clearCookie(OAUTH_COOKIE, { path: "/v1/auth/google" });
     try {
       const q = contract("finishGoogleLogin").query<{ code: string; state: string }>(req.query);
-      const out = await finishGoogleLogin(this.deps, {
-        ...q,
-        nonce: readCookie(req, OAUTH_COOKIE),
-        userAgent: req.headers["user-agent"],
-      });
+      const out = await finishGoogleLogin(
+        {
+          db: this.db,
+          clock: this.clock,
+          ids: this.ids,
+          config: this.serviceConfig,
+          signer: this.signer,
+          identity: this.identity,
+        },
+        {
+          ...q,
+          nonce: readCookie(req, OAUTH_COOKIE),
+          userAgent: req.headers["user-agent"],
+        },
+      );
       this.session.setSessionCookie(res, out.session.token, out.session.expiresAt);
       res.redirect(302, new URL(out.redirectPath ?? "/", this.config.webOrigin).toString());
     } catch (e) {
@@ -92,7 +136,11 @@ export class AuthController {
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = readCookie(req, REFRESH_COOKIE);
     if (!token) throw new AppError("unauthenticated", "Bạn cần đăng nhập.");
-    const { session, auth } = await refreshSession(this.deps, token, req.headers["user-agent"]);
+    const { session, auth } = await refreshSession(
+      { db: this.db, clock: this.clock, ids: this.ids, config: this.serviceConfig, signer: this.signer },
+      token,
+      req.headers["user-agent"],
+    );
     this.session.setSessionCookie(res, session.token, session.expiresAt);
     return contract("refreshToken").response<AuthResult>(auth);
   }
@@ -101,7 +149,7 @@ export class AuthController {
   @Post("logout")
   @HttpCode(204)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await logout(this.deps, readCookie(req, REFRESH_COOKIE));
+    await logout({ db: this.db, clock: this.clock }, readCookie(req, REFRESH_COOKIE));
     this.session.clearSessionCookie(res);
   }
 }

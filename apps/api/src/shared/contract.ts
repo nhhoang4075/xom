@@ -1,6 +1,6 @@
 import { endpoints } from "@xom/protocol";
+import { AppError } from "@xom/services";
 import type { z } from "zod";
-import { parse } from "./http.ts";
 
 /**
  * Lấy bộ kiểm tra `params` / `query` / `body` / `response` của một endpoint theo `operationId` trong bảng endpoint của `@xom/protocol`.
@@ -20,4 +20,13 @@ export function contract(operationId: string) {
     /** Kiểm tra chính response của mình theo contract, để phát hiện lệch giữa services và protocol. */
     response: <T>(data: T): T => (e.response ? (e.response.parse(data) as T) : data),
   };
+}
+
+/** Kiểm tra dữ liệu bằng schema zod của protocol; sai thì ném `validation_failed` (HTTP 400) kèm danh sách lỗi `issues` (đường dẫn và thông điệp). */
+export function parse<S extends z.ZodType>(schema: S, data: unknown): z.infer<S> {
+  const r = schema.safeParse(data);
+  if (r.success) return r.data;
+  throw new AppError("validation_failed", "Dữ liệu gửi lên không hợp lệ.", {
+    issues: r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+  });
 }
