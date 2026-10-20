@@ -49,14 +49,14 @@ Code lệch spec là **lỗi của code**, kể cả khi code chạy được v�
 apps/web            Next.js: trang và giao diện
 apps/api            NestJS trên Bun: REST
 apps/world          Bun.serve WebSocket: vị trí, chat, presence
-apps/collab         Hocuspocus: Yjs cho bảng trắng và ghi chú
-apps/worker         Đọc EventBus: thưởng, nhắc lịch, tụ họp
+apps/collab         Hocuspocus: Yjs cho bảng trắng và ghi chú (chưa có)
+apps/worker         Đọc EventBus: thưởng, nhắc lịch, tụ họp (chưa có)
 packages/core       Luật thuần (không dependency)
 packages/protocol   Schema zod: message realtime + DTO REST
 packages/services   Use case, nhận port qua tham số
 packages/db         Drizzle schema + migration
 packages/adapters   Mọi SDK bên thứ ba
-packages/world-view Phaser 4: chỉ vẽ trạng thái
+packages/world-view Phaser 4: chỉ vẽ trạng thái (chưa có)
 packages/ui         Component React + design token
 contracts/          Sinh tự động: openapi, asyncapi, JSON Schema
 spec/               Bản thiết kế (nguồn sự thật)
