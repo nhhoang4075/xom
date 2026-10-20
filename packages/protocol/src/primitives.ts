@@ -85,7 +85,7 @@ export const ZoneMode = z.enum(ZONE_MODES);
 export const PresenceState = z.enum(PRESENCE_STATES);
 /** Hoạt động kèm trạng thái hiện diện: `focusing`, `in_meetup`, `sharing_screen` (xem {@link ACTIVITIES}). */
 export const Activity = z.enum(ACTIVITIES);
-/** Loại tiền: `xu` hoặc `xp` (xem {@link CURRENCIES}). */
+/** Loại tiền: `coin` hoặc `xp` (xem {@link CURRENCIES}). */
 export const Currency = z.enum(CURRENCIES);
 /** Chủ ví: `user` hoặc `space` (quỹ xóm) (xem {@link WALLET_OWNERS}). */
 export const WalletOwner = z.enum(WALLET_OWNERS);

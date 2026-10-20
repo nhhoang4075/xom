@@ -114,7 +114,7 @@ export const QuestProgressed = defineMessage(
   "quest:progressed",
   {
     questId: Id,
-    /** Tiến độ theo từng tiêu chí, ví dụ { xu: 1200, focus_minutes: 1800 }. */
+    /** Tiến độ theo từng tiêu chí, ví dụ { coins: 1200, focus_minutes: 1800 }. */
     progress: z.record(z.string(), z.number()),
     target: z.record(z.string(), z.number()),
     completed: z.boolean(),

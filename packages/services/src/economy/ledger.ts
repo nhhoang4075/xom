@@ -14,7 +14,7 @@ import { InsufficientFundsError } from "#src/economy/errors.ts";
 const { ledgerEntries, wallets } = schema;
 
 /** Tiền tệ của ví: Xu hoặc XP. */
-export type Currency = "xu" | "xp";
+export type Currency = "coin" | "xp";
 /** Chủ ví: user hoặc xóm. */
 export type WalletOwner = { userId: string } | { spaceId: string };
 type LedgerReason = (typeof LEDGER_REASONS)[number];

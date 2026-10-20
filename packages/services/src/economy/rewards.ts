@@ -19,8 +19,8 @@ export type RewardInput = {
   /** space where it was earned; null = no fund share (e.g. earned outside any space) */
   spaceId: string | null;
   reason: RewardReason;
-  /** total Xu earned before the fund split, already capped by packages/core/rules */
-  xu: number;
+  /** total coins earned before the fund split, already capped by packages/core/rules */
+  coins: number;
   xp: number;
   /** derived from the BusEvent, e.g. `focus:{focusSessionId}` */
   idempotencyKey: string;
@@ -30,24 +30,24 @@ export type RewardInput = {
 /**
  * Kết quả thưởng: Xu cho user, Xu vào quỹ, XP, và `replayed` (true = đã xử lý trước đó, không cộng lại).
  */
-export type RewardResult = { userXu: number; fundXu: number; xp: number; replayed: boolean };
+export type RewardResult = { userCoins: number; fundCoins: number; xp: number; replayed: boolean };
 
 /**
  * Cộng thưởng nguyên tử: Xu cho user + Xu vào quỹ xóm (lý do `fund_share`, phần chia do `splitReward` của core: 20% làm tròn nửa lên) + XP cho user, trong một transaction.
  * Khoá các ví theo thứ tự id tăng dần; khoá idempotency của dòng sổ là `${key}:user`, `${key}:fund`, `${key}:xp`, nếu đã có thì trả `replayed: true` mà không cộng lại.
  */
 export async function grantReward(deps: Pick<Deps, "db">, r: RewardInput): Promise<RewardResult> {
-  const { userXu, fundXu } = splitReward(r.xu, Boolean(r.spaceId));
+  const { userCoins, fundCoins } = splitReward(r.coins, Boolean(r.spaceId));
   const { db } = deps;
-  await ensureWallet(deps, { userId: r.userId }, "xu");
+  await ensureWallet(deps, { userId: r.userId }, "coin");
   await ensureWallet(deps, { userId: r.userId }, "xp");
-  if (r.spaceId && fundXu > 0) await ensureWallet(deps, { spaceId: r.spaceId }, "xu");
+  if (r.spaceId && fundCoins > 0) await ensureWallet(deps, { spaceId: r.spaceId }, "coin");
 
   return db.transaction(async (tx) => {
-    const userXuId = await walletIdOf(tx, { userId: r.userId }, "xu");
+    const userCoinsId = await walletIdOf(tx, { userId: r.userId }, "coin");
     const userXpId = await walletIdOf(tx, { userId: r.userId }, "xp");
-    const fundId = r.spaceId && fundXu > 0 ? await walletIdOf(tx, { spaceId: r.spaceId }, "xu") : null;
-    const locked = await lockWallets(tx, [userXuId, userXpId, ...(fundId ? [fundId] : [])]);
+    const fundId = r.spaceId && fundCoins > 0 ? await walletIdOf(tx, { spaceId: r.spaceId }, "coin") : null;
+    const locked = await lockWallets(tx, [userCoinsId, userXpId, ...(fundId ? [fundId] : [])]);
 
     const [prior] = await tx
       .select({ id: ledgerEntries.id })
@@ -60,7 +60,7 @@ export async function grantReward(deps: Pick<Deps, "db">, r: RewardInput): Promi
         ]),
       )
       .limit(1);
-    if (prior) return { userXu, fundXu, xp: r.xp, replayed: true };
+    if (prior) return { userCoins, fundCoins, xp: r.xp, replayed: true };
 
     const base = { refKind: r.refKind, refId: r.refId };
     const get = (id: string) => {
@@ -68,17 +68,17 @@ export async function grantReward(deps: Pick<Deps, "db">, r: RewardInput): Promi
       if (!w) throw new Error("wallet vanished");
       return w;
     };
-    if (userXu > 0)
-      await post(tx, get(userXuId), {
+    if (userCoins > 0)
+      await post(tx, get(userCoinsId), {
         ...base,
-        delta: userXu,
+        delta: userCoins,
         reason: r.reason,
         idempotencyKey: `${r.idempotencyKey}:user`,
       });
     if (fundId)
       await post(tx, get(fundId), {
         ...base,
-        delta: fundXu,
+        delta: fundCoins,
         reason: "fund_share",
         idempotencyKey: `${r.idempotencyKey}:fund`,
         actorId: r.userId,
@@ -90,6 +90,6 @@ export async function grantReward(deps: Pick<Deps, "db">, r: RewardInput): Promi
         reason: r.reason,
         idempotencyKey: `${r.idempotencyKey}:xp`,
       });
-    return { userXu, fundXu, xp: r.xp, replayed: false };
+    return { userCoins, fundCoins, xp: r.xp, replayed: false };
   });
 }

@@ -552,9 +552,9 @@ export const RewardGrantedEvent = defineBusEvent(
   {
     userId: Id,
     reason: z.enum(REWARD_REASONS),
-    xu: z.int().nonnegative(),
+    coins: z.int().nonnegative(),
     xp: z.int().nonnegative(),
-    fundXu: z.int().nonnegative(),
+    fundCoins: z.int().nonnegative(),
     sourceBusEventId: Id,
   },
 );
@@ -594,12 +594,12 @@ export const QuestProgressedEvent = defineBusEvent(
 );
 /**
  * `build.contributed`: góp Xu cho công trình (sổ cái đã ghi).
- * Nguồn phát: api. Người nhận: worker (cộng vào tiến độ mục `xu`).
+ * Nguồn phát: api. Người nhận: worker (cộng vào tiến độ mục `coins`).
  */
 export const BuildContributedEvent = defineBusEvent(
   "build.contributed",
   "api",
-  "Góp Xu cho công trình (ledger đã ghi). Worker cộng vào tiến độ mục `xu`.",
+  "Góp Xu cho công trình (ledger đã ghi). Worker cộng vào tiến độ mục `coins`.",
   {
     questId: Id,
     userId: Id,

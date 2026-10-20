@@ -231,8 +231,8 @@ export const streaks = pgTable(
  * Bảng `quests`: một nhiệm vụ cụ thể (Quest); định nghĩa nằm trong code theo `quest_key`. Ghi bởi worker.
  * - `scope`: `user` · `pair` · `space` quyết định cột nào được điền (`user_id`, `partner_id`, `space_id`)
  * - `kind = 'build'` (công trình) luôn thuộc phạm vi `space` và có `area_key` là khu (`area:<key>` trong Tiled) sẽ mở; mỗi `(space_id, area_key)` chỉ một công trình
- * - `goal`: mục tiêu theo từng chỉ số, ví dụ `{ "xu": 1500, "focus_minutes": 3000 }`
- * - `reward_xu`; `completed_at` đặt khi đủ mục tiêu (thưởng và mở khu tự động)
+ * - `goal`: mục tiêu theo từng chỉ số, ví dụ `{ "coins": 1500, "focus_minutes": 3000 }`
+ * - `reward_coins`; `completed_at` đặt khi đủ mục tiêu (thưởng và mở khu tự động)
  */
 export const quests = pgTable(
   "quests",
@@ -246,9 +246,9 @@ export const quests = pgTable(
     partnerId: uuid("partner_id").references(() => users.id, { onDelete: "cascade" }),
     // Build: Tiled layer `area:<key>` it unlocks
     areaKey: text("area_key"),
-    // { metric: target } e.g. { "xu": 1500, "focus_minutes": 3000 }
+    // { metric: target } e.g. { "coins": 1500, "focus_minutes": 3000 }
     goal: jsonb<Record<string, number>>("goal").notNull(),
-    rewardXu: integer("reward_xu").notNull().default(0),
+    rewardCoins: integer("reward_coins").notNull().default(0),
     startsAt: tstz("starts_at").notNull(),
     endsAt: tstz("ends_at"),
     completedAt: tstz("completed_at"),
@@ -271,7 +271,7 @@ export const quests = pgTable(
       "quests_build_shape",
       sql`(${t.kind} = 'build') = (${t.areaKey} IS NOT NULL) AND (${t.kind} <> 'build' OR ${t.scope} = 'space')`,
     ),
-    check("quests_reward_nonneg", sql`${t.rewardXu} >= 0`),
+    check("quests_reward_nonneg", sql`${t.rewardCoins} >= 0`),
   ],
 );
 

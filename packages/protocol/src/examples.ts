@@ -303,8 +303,8 @@ export const serverExamples: ByType<ServerMessage> = {
   "quest:progressed": {
     type: "quest:progressed",
     questId: ids.quest,
-    progress: { xu: 1200, focus_minutes: 1800 },
-    target: { xu: 1500, focus_minutes: 2400 },
+    progress: { coins: 1200, focus_minutes: 1800 },
+    target: { coins: 1500, focus_minutes: 2400 },
     completed: false,
     t: T,
   },
@@ -313,7 +313,7 @@ export const serverExamples: ByType<ServerMessage> = {
     type: "wallet:changed",
     owner: "user",
     ownerId: ids.an,
-    currency: "xu",
+    currency: "coin",
     balance: 250,
     delta: 8,
     reason: "focus",
@@ -563,7 +563,7 @@ export const busExamples: BusByType = {
   "reward.granted": {
     ...env("reward.granted"),
     type: "reward.granted",
-    data: { userId: ids.an, reason: "focus", xu: 10, xp: 10, fundXu: 2, sourceBusEventId: ids.bus },
+    data: { userId: ids.an, reason: "focus", coins: 10, xp: 10, fundCoins: 2, sourceBusEventId: ids.bus },
   },
   "wallet.changed": {
     ...env("wallet.changed"),
@@ -571,7 +571,7 @@ export const busExamples: BusByType = {
     data: {
       owner: "user",
       ownerId: ids.an,
-      currency: "xu",
+      currency: "coin",
       balance: 250,
       delta: 8,
       reason: "focus",
@@ -584,8 +584,8 @@ export const busExamples: BusByType = {
     data: {
       questId: ids.quest,
       scope: "space",
-      progress: { xu: 1200 },
-      target: { xu: 1500 },
+      progress: { coins: 1200 },
+      target: { coins: 1500 },
       completed: false,
     },
   },

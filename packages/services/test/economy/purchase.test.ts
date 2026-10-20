@@ -18,13 +18,13 @@ beforeAll(async () => {
   await seedTestItems(deps.db);
 });
 
-async function fundedSpace(xu: number) {
+async function fundedSpace(coins: number) {
   const a = await makeUser(deps.db, "buy");
   const spaceId = await makeSpace(deps.db, a);
   await adjustWallet(deps, {
     owner: { spaceId },
-    currency: "xu",
-    delta: xu,
+    currency: "coin",
+    delta: coins,
     idempotencyKey: `seed:${spaceId}`,
   });
   return { a, spaceId };

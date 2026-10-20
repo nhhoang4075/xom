@@ -43,9 +43,9 @@ export async function purchaseSpaceItem(
   deps: Pick<Deps, "db">,
   input: PurchaseInput,
 ): Promise<PurchaseResult> {
-  await ensureWallet(deps, { spaceId: input.spaceId }, "xu");
+  await ensureWallet(deps, { spaceId: input.spaceId }, "coin");
   return deps.db.transaction(async (tx) => {
-    const walletId = await walletIdOf(tx, { spaceId: input.spaceId }, "xu");
+    const walletId = await walletIdOf(tx, { spaceId: input.spaceId }, "coin");
     const locked = await lockWallets(tx, [walletId]);
     const wallet = locked.get(walletId);
     if (!wallet) throw new Error("wallet vanished");

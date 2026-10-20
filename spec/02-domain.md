@@ -353,8 +353,8 @@ Luân phiên (A, B ở suốt; C ra, D vào cùng lúc) vẫn là một tụ h�
 |---|---|
 | Phạm vi | `user` · `pair` · `space` |
 | Loại | `weekly` (mỗi tuần, thứ Hai → Chủ nhật VN) · `pair` (nhiệm vụ cặp, 5 ngày) · `build` (công trình) |
-| Mục tiêu | `goal` jsonb: danh sách `{ metric, target }`; metric: `focus_minutes`, `gatherings` (có thể `minPeople`), `notes_edited`, `meetups_attended`, `thanks_given`, `xu` |
-| Tiến độ | Worker cộng vào `quest_progress` từ `BusEvent` (mục `xu` của công trình: từ `build.contributed`); phát `quest:progressed` |
+| Mục tiêu | `goal` jsonb: danh sách `{ metric, target }`; metric: `focus_minutes`, `gatherings` (có thể `minPeople`), `notes_edited`, `meetups_attended`, `thanks_given`, `coins` |
+| Tiến độ | Worker cộng vào `quest_progress` từ `BusEvent` (mục `coins` của công trình: từ `build.contributed`); phát `quest:progressed` |
 | Hoàn thành | Worker tự trao thưởng và đặt `completed_at` khi đủ mục tiêu; không có bước "nhận thưởng" thủ công |
 | Thưởng | 50–300 Xu cho mỗi người tham gia (weekly user/pair) hoặc vào quỹ (space); không tính trần ngày |
 | Công trình | Gắn với một `area` của mẫu. Bắt đầu cần bình chọn (Xu mục tiêu luôn > 500). Phần Xu: thành viên góp Xu cá nhân, Owner/Admin chuyển từ quỹ vào công trình (ledger `purchase` ref `build`). Đủ **mọi** mục → `area:unlocked`, ghi `space_areas`, world nạp lại va chạm, pháo hoa |

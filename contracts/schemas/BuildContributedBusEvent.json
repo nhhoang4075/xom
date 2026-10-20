@@ -81,5 +81,5 @@
     "spaceId",
     "data"
   ],
-  "description": "Góp Xu cho công trình (ledger đã ghi). Worker cộng vào tiến độ mục `xu`."
+  "description": "Góp Xu cho công trình (ledger đã ghi). Worker cộng vào tiến độ mục `coins`."
 }

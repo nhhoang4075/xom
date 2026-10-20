@@ -19,26 +19,26 @@ export type CapPeriod = "day" | "week" | "gathering";
 /** Luật thưởng của một {@link RewardReason}: mức Xu, giới hạn số lần, có tính vào trần ngày không. */
 export interface RewardRule {
   /** Xu cho một lần; `null` nghĩa là số Xu tính bằng hàm riêng (focus, streak, quest). */
-  xu: number | null;
+  coins: number | null;
   /** Số lần tối đa trong một chu kỳ; `null` = không giới hạn số lần. */
   limit: { count: number; per: CapPeriod } | null;
-  /** Có tính vào trần Xu ngày chung ({@link DAILY_XU_CAP}) hay không. */
+  /** Có tính vào trần Xu ngày chung ({@link DAILY_COIN_CAP}) hay không. */
   countsTowardDailyCap: boolean;
 }
 
 /** Bảng luật thưởng theo từng {@link RewardReason}. Số liệu là mặc định, cân bằng lại sau beta (spec 02 §3). */
 export const REWARD_RULES: Record<RewardReason, RewardRule> = {
-  focus: { xu: null, limit: null, countsTowardDailyCap: true },
-  gathering: { xu: 15, limit: { count: 3, per: "day" }, countsTowardDailyCap: true },
+  focus: { coins: null, limit: null, countsTowardDailyCap: true },
+  gathering: { coins: 15, limit: { count: 3, per: "day" }, countsTowardDailyCap: true },
   /** Người nhận. Người cho: THANKS_GIVE_PER_DAY; cặp: THANKS_PAIR_PER_DAY. */
-  thanks: { xu: 3, limit: { count: 10, per: "day" }, countsTowardDailyCap: true },
-  collab_contribution: { xu: 5, limit: { count: 1, per: "gathering" }, countsTowardDailyCap: true },
-  file_shared: { xu: 5, limit: { count: 3, per: "week" }, countsTowardDailyCap: true },
-  meetup_hosted: { xu: 30, limit: { count: 2, per: "week" }, countsTowardDailyCap: true },
+  thanks: { coins: 3, limit: { count: 10, per: "day" }, countsTowardDailyCap: true },
+  collab_contribution: { coins: 5, limit: { count: 1, per: "gathering" }, countsTowardDailyCap: true },
+  file_shared: { coins: 5, limit: { count: 3, per: "week" }, countsTowardDailyCap: true },
+  meetup_hosted: { coins: 30, limit: { count: 2, per: "week" }, countsTowardDailyCap: true },
   /** Giới hạn 3 lần/ngày (đề xuất). */
-  meetup_on_time: { xu: 5, limit: { count: 3, per: "day" }, countsTowardDailyCap: true },
-  streak: { xu: null, limit: { count: 1, per: "day" }, countsTowardDailyCap: false },
-  quest: { xu: null, limit: null, countsTowardDailyCap: false },
+  meetup_on_time: { coins: 5, limit: { count: 3, per: "day" }, countsTowardDailyCap: true },
+  streak: { coins: null, limit: { count: 1, per: "day" }, countsTowardDailyCap: false },
+  quest: { coins: null, limit: null, countsTowardDailyCap: false },
 };
 
 /** Một user được cảm ơn người khác tối đa 5 lần mỗi ngày (đề xuất). */
@@ -55,9 +55,9 @@ export const FILE_SHARED_WINDOW_MS = 7 * 24 * 3_600_000;
 export const MEETUP_HOSTED_MIN_ATTENDEES = 5;
 
 /** Trần Xu mỗi ngày VN cho các lý do có `countsTowardDailyCap`: 150 Xu (đề xuất). */
-export const DAILY_XU_CAP = 150;
+export const DAILY_COIN_CAP = 150;
 /** Trần Xu mỗi ngày của tài khoản mới: 60 Xu (đề xuất). */
-export const DAILY_XU_CAP_NEW_ACCOUNT = 60;
+export const DAILY_COIN_CAP_NEW_ACCOUNT = 60;
 /** Tài khoản mới nhận cảm ơn tính thưởng tối đa 5 lần mỗi ngày (đề xuất). */
 export const THANKS_RECEIVE_PER_DAY_NEW_ACCOUNT = 5;
 
@@ -73,40 +73,40 @@ export interface FocusRate {
   /** Số phút đầu trong ngày tính đủ giá (phút). */
   fullMinutes: number;
   /** Ở bậc đủ giá: 1 Xu mỗi bấy nhiêu phút. */
-  fullMinutesPerXu: number;
+  fullMinutesPerCoin: number;
   /** Mốc phút (trong ngày) mà sau đó không còn Xu nào. */
   taperUntilMinutes: number;
   /** Ở bậc giảm dần: 1 Xu mỗi bấy nhiêu phút. */
-  taperMinutesPerXu: number;
+  taperMinutesPerCoin: number;
 }
 
 /** Biểu giá Xu tập trung thường: 1 Xu mỗi 5 phút trong 3 giờ đầu, rồi 1 Xu mỗi 10 phút tới 5 giờ, sau đó 0. Mốc 5 phút/3 giờ đã chốt; mức giảm và trần là đề xuất. */
 export const FOCUS_RATE: FocusRate = {
   fullMinutes: 180,
-  fullMinutesPerXu: 5,
+  fullMinutesPerCoin: 5,
   taperUntilMinutes: 300,
-  taperMinutesPerXu: 10,
+  taperMinutesPerCoin: 10,
 };
 
 /** Biểu giá của tài khoản mới (< 3 ngày): chỉ 2 giờ đầu, 1 Xu mỗi 5 phút, không có bậc giảm dần (đề xuất). */
 export const FOCUS_RATE_NEW_ACCOUNT: FocusRate = {
   fullMinutes: 120,
-  fullMinutesPerXu: 5,
+  fullMinutesPerCoin: 5,
   taperUntilMinutes: 120,
-  taperMinutesPerXu: 10,
+  taperMinutesPerCoin: 10,
 };
 
 /** Tổng Xu tập trung của cả ngày khi đã có `minutes` phút được tính. Tăng dần theo phút, không vượt {@link focusDailyCap}. */
-export function focusXuForDayMinutes(minutes: number, rate: FocusRate = FOCUS_RATE): number {
+export function focusCoinsForDayMinutes(minutes: number, rate: FocusRate = FOCUS_RATE): number {
   const m = Math.max(0, Math.floor(minutes));
-  const full = Math.floor(Math.min(m, rate.fullMinutes) / rate.fullMinutesPerXu);
+  const full = Math.floor(Math.min(m, rate.fullMinutes) / rate.fullMinutesPerCoin);
   const taperMinutes = Math.max(0, Math.min(m, rate.taperUntilMinutes) - rate.fullMinutes);
-  return full + Math.floor(taperMinutes / rate.taperMinutesPerXu);
+  return full + Math.floor(taperMinutes / rate.taperMinutesPerCoin);
 }
 
 /** Trần Xu tập trung một ngày theo biểu giá `rate`: 36 + 12 = 48 Xu (thường), 24 Xu (tài khoản mới). */
 export function focusDailyCap(rate: FocusRate = FOCUS_RATE): number {
-  return focusXuForDayMinutes(rate.taperUntilMinutes, rate);
+  return focusCoinsForDayMinutes(rate.taperUntilMinutes, rate);
 }
 
 /**
@@ -121,7 +121,7 @@ export function focusReward(input: {
   const rate = input.newAccount ? FOCUS_RATE_NEW_ACCOUNT : FOCUS_RATE;
   const before = Math.max(0, Math.floor(input.minutesBeforeToday));
   const after = before + Math.max(0, Math.floor(input.minutes));
-  return focusXuForDayMinutes(after, rate) - focusXuForDayMinutes(before, rate);
+  return focusCoinsForDayMinutes(after, rate) - focusCoinsForDayMinutes(before, rate);
 }
 
 // ---------------------------------------------------------------- chia quỹ, XP
@@ -135,9 +135,9 @@ export function fundShare(amount: number): number {
 /** Kết quả chia một lần thưởng giữa ví user, quỹ xóm và XP, do {@link splitReward} trả về. */
 export interface RewardSplit {
   /** Xu vào ví user. */
-  userXu: number;
+  userCoins: number;
   /** Xu vào quỹ xóm (0 nếu thưởng không gắn với space nào). */
-  fundXu: number;
+  fundCoins: number;
   /** XP của user = toàn bộ Xu gộp, không bị trừ phần quỹ. */
   xp: number;
 }
@@ -145,8 +145,8 @@ export interface RewardSplit {
 /** Chia `amount` Xu gộp thành phần user, phần quỹ xóm (nếu `hasSpace`) và XP. Worker gọi khi ghi sổ thưởng. */
 export function splitReward(amount: number, hasSpace: boolean): RewardSplit {
   const gross = Math.max(0, Math.floor(amount));
-  const fundXu = hasSpace ? fundShare(gross) : 0;
-  return { userXu: gross - fundXu, fundXu, xp: gross };
+  const fundCoins = hasSpace ? fundShare(gross) : 0;
+  return { userCoins: gross - fundCoins, fundCoins, xp: gross };
 }
 
 /**
@@ -161,7 +161,7 @@ export function applyDailyCap(input: {
 }): number {
   const amount = Math.max(0, Math.floor(input.amount));
   if (!REWARD_RULES[input.reason].countsTowardDailyCap) return amount;
-  const cap = input.newAccount ? DAILY_XU_CAP_NEW_ACCOUNT : DAILY_XU_CAP;
+  const cap = input.newAccount ? DAILY_COIN_CAP_NEW_ACCOUNT : DAILY_COIN_CAP;
   return Math.max(0, Math.min(amount, cap - input.earnedToday));
 }
 

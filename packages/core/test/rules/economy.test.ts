@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
   applyDailyCap,
-  DAILY_XU_CAP,
+  DAILY_COIN_CAP,
   FOCUS_RATE_NEW_ACCOUNT,
+  focusCoinsForDayMinutes,
   focusDailyCap,
   focusReward,
-  focusXuForDayMinutes,
   fundShare,
   isNewAccount,
   rewardIdempotencyKey,
@@ -17,7 +17,7 @@ describe("focusReward", () => {
   test("1 Xu / 5 phút trong 3 giờ đầu", () => {
     expect(focusReward({ minutesBeforeToday: 0, minutes: 25 })).toBe(5);
     expect(focusReward({ minutesBeforeToday: 0, minutes: 4 })).toBe(0);
-    expect(focusXuForDayMinutes(180)).toBe(36);
+    expect(focusCoinsForDayMinutes(180)).toBe(36);
   });
   test("phút lẻ cộng dồn qua nhiều phiên, không mất do làm tròn", () => {
     const a = focusReward({ minutesBeforeToday: 0, minutes: 4 });
@@ -29,7 +29,7 @@ describe("focusReward", () => {
     expect(focusReward({ minutesBeforeToday: 170, minutes: 20 })).toBe(2 + 1);
     expect(focusReward({ minutesBeforeToday: 300, minutes: 120 })).toBe(0);
     expect(focusDailyCap()).toBe(48);
-    expect(focusXuForDayMinutes(10_000)).toBe(48);
+    expect(focusCoinsForDayMinutes(10_000)).toBe(48);
   });
   test("tài khoản mới: trần 24 Xu (2 giờ)", () => {
     expect(focusDailyCap(FOCUS_RATE_NEW_ACCOUNT)).toBe(24);
@@ -47,15 +47,15 @@ describe("fundShare / splitReward", () => {
     expect(fundShare(-3)).toBe(0);
   });
   test("XP = Xu gộp; user + quỹ = gộp", () => {
-    expect(splitReward(15, true)).toEqual({ userXu: 12, fundXu: 3, xp: 15 });
-    expect(splitReward(15, false)).toEqual({ userXu: 15, fundXu: 0, xp: 15 });
+    expect(splitReward(15, true)).toEqual({ userCoins: 12, fundCoins: 3, xp: 15 });
+    expect(splitReward(15, false)).toEqual({ userCoins: 15, fundCoins: 0, xp: 15 });
   });
 });
 
 describe("trần", () => {
   test("trần ngày chung cắt phần vượt", () => {
-    expect(applyDailyCap({ amount: 15, reason: "gathering", earnedToday: DAILY_XU_CAP - 10 })).toBe(10);
-    expect(applyDailyCap({ amount: 15, reason: "gathering", earnedToday: DAILY_XU_CAP })).toBe(0);
+    expect(applyDailyCap({ amount: 15, reason: "gathering", earnedToday: DAILY_COIN_CAP - 10 })).toBe(10);
+    expect(applyDailyCap({ amount: 15, reason: "gathering", earnedToday: DAILY_COIN_CAP })).toBe(0);
     expect(applyDailyCap({ amount: 15, reason: "gathering", earnedToday: 50, newAccount: true })).toBe(10);
   });
   test("quest và streak không tính trần ngày", () => {

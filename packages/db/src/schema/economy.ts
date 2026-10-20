@@ -84,7 +84,7 @@ export const wallets = pgTable(
     spaceId: uuid("space_id").references(() => spaces.id, { onDelete: "cascade" }),
     currency: currencyEnum("currency").notNull(),
     balance: bigint("balance", { mode: "number" }).notNull().default(0),
-    // sum of all positive deltas; for a space xu wallet this drives SpaceLevel
+    // sum of all positive deltas; for a space coin wallet this drives SpaceLevel
     lifetimeEarned: bigint("lifetime_earned", { mode: "number" }).notNull().default(0),
     ...timestamps(),
   },

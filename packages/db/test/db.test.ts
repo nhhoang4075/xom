@@ -211,7 +211,7 @@ describe("constraints", () => {
     const u = await makeUser("w");
     const [w] = await db
       .insert(s.wallets)
-      .values({ ownerKind: "user", userId: u, currency: "xu" })
+      .values({ ownerKind: "user", userId: u, currency: "coin" })
       .returning();
     expect(await pgCode(db.update(s.wallets).set({ balance: -1 }).where(eq(s.wallets.id, w!.id)))).toBe(
       "23514",

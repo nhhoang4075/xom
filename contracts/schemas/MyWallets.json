@@ -3,7 +3,7 @@
   "$id": "MyWallets.json",
   "type": "object",
   "properties": {
-    "xu": {
+    "coins": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
@@ -23,17 +23,17 @@
       "minimum": 0,
       "maximum": 9007199254740991
     },
-    "todayEarnedXu": {
+    "todayEarnedCoins": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
     }
   },
   "required": [
-    "xu",
+    "coins",
     "xp",
     "userLevel",
     "nextLevelXp",
-    "todayEarnedXu"
+    "todayEarnedCoins"
   ]
 }
