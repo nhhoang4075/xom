@@ -1,8 +1,8 @@
 /** Kiểm tra lại định kỳ người đang kết nối còn là thành viên chưa bị cấm không. Spec: spec/04-realtime.md §2. */
 import type { Db } from "@xom/db";
+import { currentMembers } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
-import type { Logger } from "./persistence.ts";
-import { currentMembers } from "./profile.ts";
+import type { Logger } from "./logger.ts";
 import type { SpaceRuntimes } from "./space-runtime.ts";
 
 /** Hằng số: chu kỳ (ms) kiểm tra lại người đang kết nối còn là thành viên, chưa bị cấm không (tạm thay BusEvent cho tới khi có Redis). */
@@ -32,7 +32,7 @@ export function createMembershipCheck({ db, log, now, runtimes, closeConn }: Mem
     try {
       for (const rt of [...runtimes.ready.values()]) {
         const userIds = [...rt.conns.keys()];
-        const roles = await currentMembers(db, rt.spaceId, userIds);
+        const roles = await currentMembers({ db }, rt.spaceId, userIds);
         for (const userId of userIds) {
           const conn = rt.conns.get(userId);
           if (!conn || isDead(conn)) continue;

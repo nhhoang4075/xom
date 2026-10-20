@@ -99,6 +99,26 @@
       }
     },
     {
+      "includes": ["apps/world/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["drizzle-orm", "drizzle-orm/*"],
+                    "message": "apps/world không truy cập DB trực tiếp: gọi hàm trong packages/services/src/world."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/services/test/**"],
       "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
     },

@@ -5,10 +5,10 @@
 import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
+import { checkDm, loadMemberProfile } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
-import type { Logger } from "./persistence.ts";
-import { checkDm, loadMemberProfile } from "./profile.ts";
+import type { Logger } from "./logger.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-runtime.ts";
 
 /** Các message client->server mà world chưa làm (tập trung, nhịp chung, đồ vật, cảm ơn, media); trả `message:rejected` với `unavailable`. */
@@ -75,7 +75,7 @@ export function createMessageHandler({
     try {
       rt = await runtimes.runtimeFor(conn.spaceId);
       rt.pendingJoins++;
-      const profile = await loadMemberProfile(db, conn.spaceId, conn.userId, conn.role);
+      const profile = await loadMemberProfile({ db }, conn.spaceId, conn.userId, conn.role);
       if (isDead(conn)) return;
       if (!profile) {
         reject(conn, msg.type, "unauthenticated");
@@ -118,7 +118,7 @@ export function createMessageHandler({
       if (msg.fileId !== undefined)
         return reject(conn, msg.type, "unavailable", { clientMsgId, detail: "fileId not supported yet" });
       if (msg.channel === "dm" && msg.toUserId) {
-        const verdict = await checkDm(db, conn.userId, msg.toUserId);
+        const verdict = await checkDm({ db }, conn.userId, msg.toUserId);
         if (verdict !== "ok")
           return reject(conn, msg.type, verdict === "not_found" ? "not_found" : "forbidden", { clientMsgId });
         if (isDead(conn)) return;

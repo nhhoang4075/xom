@@ -10,12 +10,17 @@ import { TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
 import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
-import { createSpace, DEFAULT_CONFIG, type Deps, issueConnectionToken } from "@xom/services";
+import {
+  closeStaleZoneVisits,
+  createSpace,
+  DEFAULT_CONFIG,
+  type Deps,
+  issueConnectionToken,
+  loadSpaceMap,
+} from "@xom/services";
 import { SQL } from "bun";
 import { and, eq, isNull } from "drizzle-orm";
 import type { WorldConfig } from "#src/config/config.ts";
-import { closeStaleZoneVisits } from "#src/persistence.ts";
-import { loadSpaceMap } from "#src/profile.ts";
 import { startWorld, type WorldServer } from "#src/server.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_world`;
@@ -269,7 +274,7 @@ describe("zones created with the space", () => {
         .zones.map((z) => z.mapKey)
         .sort(),
     );
-    const { persistedZoneIds } = await loadSpaceMap(deps.db, env.spaceId);
+    const { persistedZoneIds } = await loadSpaceMap(deps, env.spaceId);
     expect([...persistedZoneIds].sort()).toEqual(rows.map((r) => r.id).sort());
   });
 });
@@ -587,7 +592,7 @@ describe("clientMsgId dedup and persistence", () => {
       userId: env.a,
       enteredAt: new Date("2026-10-18T02:00:00Z"),
     });
-    expect(await closeStaleZoneVisits(deps.db)).toBeGreaterThanOrEqual(1);
+    expect(await closeStaleZoneVisits(deps)).toBeGreaterThanOrEqual(1);
     const [v] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.userId, env.a));
     expect(v?.leftAt).not.toBeNull();
   });

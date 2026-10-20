@@ -10,14 +10,15 @@ import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import { decodeClientMessage, encodeServerMessage } from "@xom/protocol/codec";
-import { AppError, verifyConnectionToken } from "@xom/services";
+import { AppError, closeStaleZoneVisits, verifyConnectionToken } from "@xom/services";
 import type { Server } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
 import { type CloseReason, Conn } from "./connection.ts";
 import { DedupCache } from "./dedup.ts";
+import { FactWriter } from "./fact-writer.ts";
+import { consoleLogger, type Logger } from "./logger.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
-import { closeStaleZoneVisits, consoleLogger, FactWriter, type Logger } from "./persistence.ts";
 import { createSpaceRuntimes } from "./space-runtime.ts";
 
 // ---------- constants ----------
@@ -96,7 +97,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   let shuttingDown = false;
   let lastHousekeeping = 0;
 
-  const closed = await closeStaleZoneVisits(db);
+  const closed = await closeStaleZoneVisits({ db });
   if (closed > 0) log.warn(`closed ${closed} stale zone_visits left open by a previous run`);
 
   // ----- sending -----

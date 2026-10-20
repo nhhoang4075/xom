@@ -6,10 +6,11 @@ import type { Outgoing, SimFact, SimResult } from "@xom/core/sim";
 import { SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
+import { loadSpaceMap, loadZoneHistory } from "@xom/services";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
-import { type FactWriter, type Logger, loadZoneHistory } from "./persistence.ts";
-import { loadSpaceMap } from "./profile.ts";
+import type { FactWriter } from "./fact-writer.ts";
+import type { Logger } from "./logger.ts";
 
 /** Hằng số: runtime của xóm trống được giải phóng sau chừng này ms kể từ khi avatar cuối biến mất (30 giây ân hạn nằm trong `SpaceSim`). */
 export const SPACE_DISPOSE_GRACE_MS = 60_000;
@@ -100,11 +101,11 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
 
   /** Dựng runtime của một xóm: nạp bản đồ, tạo `SpaceSim`, gieo lịch sử chat 24 giờ cho từng zone. */
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
-    const { data, persistedZoneIds } = await loadSpaceMap(db, spaceId);
+    const { data, persistedZoneIds } = await loadSpaceMap({ db }, spaceId);
     const sim = new SpaceSim({ spaceId, map: data, newId, random });
     const t = now();
     for (const zoneId of persistedZoneIds)
-      sim.seedZoneHistory(zoneId, await loadZoneHistory(db, spaceId, zoneId, t));
+      sim.seedZoneHistory(zoneId, await loadZoneHistory({ db }, spaceId, zoneId, t));
     const rt: SpaceRuntime = {
       spaceId,
       sim,
