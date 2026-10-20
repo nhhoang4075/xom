@@ -79,6 +79,13 @@ Mục có "đổi spec" đã sửa spec trong cùng PR; mục "sửa code" có i
 - **IP người dùng**: lấy theo cấu hình proxy; qua Cloudflare thì đọc `CF-Connecting-IP` chỉ khi request thật sự đi qua Cloudflare. Kiểm trên staging trước khi bật giới hạn.
 - **Turnstile** theo spec, làm khi dựng staging (cần site key thật).
 
+## Đóng lượt `zone_visits` khi world khởi động lại (chủ dự án duyệt 21/10/2026)
+
+- Spec 06 đã ghi `left_at` = "lần cuối thấy kết nối", nhưng chưa nói lưu mốc đó ở đâu; code đang điền giờ world bật lại, nên mỗi lần deploy hoặc sập, người đang trong zone bị tính thêm khoảng world tắt (sai `meetup_attendance`, Xóm Wrapped).
+- Chọn **cột `last_seen_at` trên từng lượt `zone_visits`** (phương án A), không chọn bảng heartbeat chung cho mỗi world (B): gắn mốc vào từng lượt, dễ hiểu, `focus_sessions` dùng lại được cùng cách; sai lệch tối đa một chu kỳ cho từng người.
+- World cập nhật `last_seen_at` của các lượt đang mở theo lô, **tối đa 30 giây một lần**; khi khởi động lại, `left_at = last_seen_at` (không nhỏ hơn `entered_at`).
+- Sửa 06 (cột của `zone_visits`, câu về world khởi động lại).
+
 ## Thế giới, realtime, media
 
 - Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.
