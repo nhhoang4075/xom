@@ -37,7 +37,7 @@ export type RewardResult = { userXu: number; fundXu: number; xp: number; replaye
  * Khoá các ví theo thứ tự id tăng dần; khoá idempotency của dòng sổ là `${key}:user`, `${key}:fund`, `${key}:xp`, nếu đã có thì trả `replayed: true` mà không cộng lại.
  */
 export async function grantReward(deps: Pick<Deps, "db">, r: RewardInput): Promise<RewardResult> {
-  const { userXu, fundXu } = splitReward(r.xu, r.spaceId !== null);
+  const { userXu, fundXu } = splitReward(r.xu, Boolean(r.spaceId));
   const { db } = deps;
   await ensureWallet(deps, { userId: r.userId }, "xu");
   await ensureWallet(deps, { userId: r.userId }, "xp");
