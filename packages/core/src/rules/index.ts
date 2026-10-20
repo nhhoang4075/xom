@@ -5,6 +5,7 @@ export * from "./gathering.ts";
 export * from "./limits.ts";
 export * from "./meetup.ts";
 export * from "./permissions.ts";
+export * from "./posts.ts";
 export * from "./progression.ts";
 export * from "./purchase.ts";
 export * from "./streak.ts";

@@ -8,8 +8,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema/index.ts",
-    "./queries": "./src/queries/index.ts"
+    "./schema": "./src/schema/index.ts"
   },
   "scripts": {
     "generate": "bunx --bun drizzle-kit generate",
