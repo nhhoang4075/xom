@@ -1,21 +1,6 @@
 /** Xác thực, tôi (me), hồ sơ, diện mạo, cài đặt, theo dõi. */
 import { z } from "zod";
 import {
-  CursorQuery,
-  DisplayName,
-  Handle,
-  Id,
-  IsoDateTime,
-  Look,
-  named,
-  PhotoKey,
-  page,
-  Rhythm,
-  StaticKey,
-  Url,
-  UserSummary,
-} from "#src/common.ts";
-import {
   DM_AUDIENCES,
   FOLLOW_TARGETS,
   LOCALES,
@@ -27,6 +12,21 @@ import {
   VIDEO_SEND_QUALITIES,
   ZOOM_LEVELS,
 } from "#src/enums.ts";
+import {
+  CursorQuery,
+  DisplayName,
+  Handle,
+  Id,
+  IsoDateTime,
+  Look,
+  PhotoKey,
+  page,
+  Rhythm,
+  StaticKey,
+  Url,
+  UserSummary,
+} from "#src/primitives.ts";
+import { named } from "#src/registry.ts";
 import { defineEndpoint } from "./define.ts";
 
 // ---------- DTO ----------
@@ -51,6 +51,8 @@ export const Me = named(
     needsOnboarding: z.boolean(),
   }),
 );
+/** Kiểu của {@link Me}. */
+export type Me = z.output<typeof Me>;
 
 /**
  * Kết quả đăng nhập hoặc làm mới phiên: AccessToken, hạn dùng và thông tin tài khoản.
@@ -61,6 +63,8 @@ export const AuthResult = named(
   z.object({ accessToken: z.string(), accessTokenExpiresAt: IsoDateTime, user: Me }),
   "Kết quả đăng nhập/làm mới. RefreshToken đi trong cookie httpOnly `xom_rt`, không nằm trong body.",
 );
+/** Kiểu của {@link AuthResult}. */
+export type AuthResult = z.output<typeof AuthResult>;
 
 /**
  * Kết quả của `POST /auth/email/verify`: như {@link AuthResult}, thêm `redirectPath` là trang web người dùng đang
@@ -71,6 +75,8 @@ export const EmailLoginResult = named(
   AuthResult.extend({ redirectPath: z.string().nullable() }),
   "Kết quả đăng nhập bằng magic link, kèm trang cần quay về.",
 );
+/** Kiểu của {@link EmailLoginResult}. */
+export type EmailLoginResult = z.output<typeof EmailLoginResult>;
 
 /**
  * Body của `POST /auth/email/start`: xin gửi link đăng nhập (magic link) qua email.
@@ -84,11 +90,15 @@ export const EmailStartRequest = named(
     redirectPath: z.string().startsWith("/").max(200).optional(),
   }),
 );
+/** Kiểu của {@link EmailStartRequest}. */
+export type EmailStartRequest = z.input<typeof EmailStartRequest>;
 /** Body của `POST /auth/email/verify`: token một lần lấy từ link trong email. */
 export const EmailVerifyRequest = named(
   "EmailVerifyRequest",
   z.object({ token: z.string().min(16).max(512) }),
 );
+/** Kiểu của {@link EmailVerifyRequest}. */
+export type EmailVerifyRequest = z.input<typeof EmailVerifyRequest>;
 
 /**
  * Tập public key EdDSA mà `GET /.well-known/jwks.json` trả về.
@@ -110,9 +120,13 @@ export const Jwks = named(
   }),
   "Public key (EdDSA/Ed25519) để service khác kiểm tra AccessToken.",
 );
+/** Kiểu của {@link Jwks}. */
+export type Jwks = z.output<typeof Jwks>;
 
 /** Body của `POST /connection-tokens`: xin vào world của một xóm. */
 export const ConnectionTokenRequest = named("ConnectionTokenRequest", z.object({ spaceId: Id }));
+/** Kiểu của {@link ConnectionTokenRequest}. */
+export type ConnectionTokenRequest = z.input<typeof ConnectionTokenRequest>;
 /**
  * Token một lần để mở WebSocket tới world, kèm địa chỉ world.
  * Trả về từ `POST /connection-tokens`; client mở WebSocket ngay sau đó.
@@ -126,6 +140,8 @@ export const ConnectionTokenResponse = named(
     expiresAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link ConnectionTokenResponse}. */
+export type ConnectionTokenResponse = z.output<typeof ConnectionTokenResponse>;
 
 /**
  * Hồ sơ công khai của một user (trang cá nhân).
@@ -145,6 +161,8 @@ export const Profile = named(
     createdAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link Profile}. */
+export type Profile = z.output<typeof Profile>;
 
 /**
  * Body của `PATCH /me`: sửa từng phần handle, tên hiển thị, bio, ảnh đại diện.
@@ -161,8 +179,12 @@ export const UpdateMeRequest = named(
     })
     .partial(),
 );
+/** Kiểu của {@link UpdateMeRequest}. */
+export type UpdateMeRequest = z.input<typeof UpdateMeRequest>;
 /** Body của `PUT /me/look`: diện mạo mới của nhân vật (thay toàn bộ). */
 export const UpdateLookRequest = named("UpdateLookRequest", z.object({ look: Look }));
+/** Kiểu của {@link UpdateLookRequest}. */
+export type UpdateLookRequest = z.input<typeof UpdateLookRequest>;
 
 /** Body của `POST /me/photo-uploads`: khai báo loại và dung lượng ảnh đại diện (tối đa 2 MB) trước khi tải lên. */
 export const PhotoUploadRequest = named(
@@ -175,6 +197,8 @@ export const PhotoUploadRequest = named(
       .max(2 * 1024 * 1024),
   }),
 );
+/** Kiểu của {@link PhotoUploadRequest}. */
+export type PhotoUploadRequest = z.input<typeof PhotoUploadRequest>;
 /**
  * Vé tải file lên R2: URL ký sẵn, header phải gửi kèm khi PUT và hạn dùng.
  * Dùng lại trong {@link PhotoUploadResponse} và `CreateFileResponse` (activity.ts).
@@ -188,11 +212,15 @@ export const UploadTicket = named(
     expiresAt: IsoDateTime,
   }),
 );
+/** Kiểu của {@link UploadTicket}. */
+export type UploadTicket = z.output<typeof UploadTicket>;
 /** Phản hồi của `POST /me/photo-uploads`: {@link UploadTicket} cộng `photoKey` để gán vào hồ sơ sau khi PUT xong. */
 export const PhotoUploadResponse = named(
   "PhotoUploadResponse",
   z.object({ ...UploadTicket.shape, photoKey: PhotoKey }),
 );
+/** Kiểu của {@link PhotoUploadResponse}. */
+export type PhotoUploadResponse = z.output<typeof PhotoUploadResponse>;
 
 /**
  * Một món wearable user đã sở hữu (bảng user_items).
@@ -202,6 +230,8 @@ export const UserItem = named(
   "UserItem",
   z.object({ userItemId: Id, itemKey: StaticKey, acquiredAt: IsoDateTime }),
 );
+/** Kiểu của {@link UserItem}. */
+export type UserItem = z.output<typeof UserItem>;
 
 // ---------- cài đặt ----------
 
@@ -245,6 +275,8 @@ export const UserSettings = named(
   }),
   "Cài đặt tài khoản (server, bảng user_settings). Server trả bản đầy đủ đã trộn mặc định.",
 );
+/** Kiểu của {@link UserSettings}. */
+export type UserSettings = z.output<typeof UserSettings>;
 
 /** Body của `PATCH /me/settings`: các phần cài đặt cần đổi, mọi trường đều tuỳ chọn. */
 export const UpdateUserSettingsRequest = named(
@@ -262,6 +294,8 @@ export const UpdateUserSettingsRequest = named(
   }),
   "PATCH từng phần (deep merge). Có `revision` thì server kiểm tra trùng khớp.",
 );
+/** Kiểu của {@link UpdateUserSettingsRequest}. */
+export type UpdateUserSettingsRequest = z.input<typeof UpdateUserSettingsRequest>;
 
 /**
  * Cài đặt của tôi trong một xóm: tắt thông báo, ghim.
@@ -282,6 +316,8 @@ export const MemberSettings = named(
   }),
   "Cài đặt của tôi trong một xóm (cột space_members.settings).",
 );
+/** Kiểu của {@link MemberSettings}. */
+export type MemberSettings = z.output<typeof MemberSettings>;
 /** Body sửa từng phần {@link MemberSettings}; `revision` để phát hiện ghi đè nhau (409 nếu lệch). */
 export const UpdateMemberSettingsRequest = named(
   "UpdateMemberSettingsRequest",
@@ -292,6 +328,8 @@ export const UpdateMemberSettingsRequest = named(
     pinned: z.boolean().optional(),
   }),
 );
+/** Kiểu của {@link UpdateMemberSettingsRequest}. */
+export type UpdateMemberSettingsRequest = z.input<typeof UpdateMemberSettingsRequest>;
 
 /** Hằng số: khoá localStorage chứa {@link DeviceSettings}. */
 export const DEVICE_SETTINGS_STORAGE_KEY = "xom:device-settings";
@@ -342,6 +380,8 @@ export const FollowRequest = named(
   "FollowRequest",
   z.object({ targetKind: z.enum(FOLLOW_TARGETS), targetId: Id }),
 );
+/** Kiểu của {@link FollowRequest}. */
+export type FollowRequest = z.input<typeof FollowRequest>;
 /** Query của `DELETE /follows`: cùng hình dạng với {@link FollowRequest}. */
 export const FollowTargetQuery = FollowRequest;
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { named } from "#src/common.ts";
+import { named } from "#src/registry.ts";
 
 /** Chiều của một message realtime: `c2s` (client → world) hoặc `s2c` (world → client). */
 export type Direction = "c2s" | "s2c";

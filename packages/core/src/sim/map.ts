@@ -3,15 +3,14 @@
  * Dữ liệu thuần (plain object), sinh từ `grid.json` của `maps:build` (spec/12-world.md §4.7).
  * Đa giác zone chưa hỗ trợ (TODO): hiện chỉ hình chữ nhật theo ô.
  */
-import type { ZONE_MODES, ZONE_PRIVACIES } from "@xom/protocol/enums";
+import { TILE_PX, type ZONE_MODES } from "@xom/protocol/enums";
+import type { ZonePrivacy } from "#src/rules/zone.ts";
 
-/** Kích thước một ô (tile) = 32 px thế giới (glossary). */
-export const TILE_PX = 32;
+/** Kích thước một ô (tile) = 32 px thế giới (glossary). Nguồn duy nhất ở `@xom/protocol/enums`. */
+export { TILE_PX };
 
 /** Chế độ zone: `talk` (cả zone nghe nhau), `quiet` (chỉ chat, không mic), `stage` (chỉ người trên sân khấu nói). Lấy từ `ZONE_MODES` của protocol. */
 export type ZoneMode = (typeof ZONE_MODES)[number];
-/** Quyền riêng tư zone: `open` (thành viên nào cũng vào) hoặc `private` (chỉ người có trong `zone_access`). */
-export type ZonePrivacy = (typeof ZONE_PRIVACIES)[number];
 
 /** Hình chữ nhật theo toạ độ ô (không phải pixel). */
 export interface TileRect {

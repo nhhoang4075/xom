@@ -8,8 +8,9 @@
 
 export * from "./bus/index.ts";
 export * from "./codec.ts";
-export * from "./common.ts";
 export * from "./enums.ts";
 export * from "./patch.ts";
+export * from "./primitives.ts";
 export * from "./realtime/index.ts";
+export * from "./registry.ts";
 export * from "./rest/index.ts";

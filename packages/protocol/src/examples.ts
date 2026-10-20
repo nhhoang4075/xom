@@ -3,7 +3,7 @@
  * Thêm message mới thì thêm ví dụ ở đây (test sẽ báo nếu thiếu).
  */
 import type { BusEvent } from "./bus/index.ts";
-import type { ZoneRhythm } from "./common.ts";
+import type { ZoneRhythm } from "./primitives.ts";
 import type { ClientMessage, ServerMessage } from "./realtime/index.ts";
 
 /** Các UUIDv7 cố định dùng trong ví dụ, để contracts sinh ra giống nhau mỗi lần. */

@@ -1,5 +1,6 @@
 /** Đồ vật, area, nhiệm vụ, ví, tài liệu, sự kiện, cảm ơn, thông báo. Xem spec/04-realtime.md §11. */
 import { z } from "zod";
+import { FILE_CHANGES, NOTIFICATION_KINDS } from "#src/enums.ts";
 import {
   Currency,
   Dir,
@@ -11,8 +12,7 @@ import {
   SpaceItem,
   Tile,
   WalletOwner,
-} from "#src/common.ts";
-import { FILE_CHANGES, NOTIFICATION_KINDS } from "#src/enums.ts";
+} from "#src/primitives.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 import { MeetupBrief } from "./world.ts";
 

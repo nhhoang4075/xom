@@ -1,6 +1,6 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
-import { fromBase64Url, toBase64Url } from "./system.ts";
+import { fromBase64Url, toBase64Url } from "#src/base64url.ts";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

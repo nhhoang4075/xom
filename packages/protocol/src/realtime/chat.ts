@@ -1,6 +1,7 @@
 /** Chat 3 kênh: space, zone, dm. Xem spec/04-realtime.md §9. */
 import { z } from "zod";
-import { ChatChannel, ChatText, EpochMs, Id, named } from "#src/common.ts";
+import { ChatChannel, ChatText, EpochMs, Id } from "#src/primitives.ts";
+import { named } from "#src/registry.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 
 /** Một tin chat trong realtime (ChatMessage), thời gian `t` là epoch ms. Dùng trong `chat:message` và `chat:history`. */

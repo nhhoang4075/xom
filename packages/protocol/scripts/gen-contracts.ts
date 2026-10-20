@@ -11,9 +11,9 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { busEventDefs } from "#src/bus/index.ts";
-import { contractRegistry } from "#src/common.ts";
 import { busExamples, clientExamples, serverExamples } from "#src/examples.ts";
 import { messageDefs, PROTOCOL_VERSION } from "#src/realtime/index.ts";
+import { contractRegistry } from "#src/registry.ts";
 import { type Endpoint, endpointPath, endpoints, IDEMPOTENCY_HEADER } from "#src/rest/index.ts";
 
 export const CONTRACTS_DIR = resolve(import.meta.dir, "../../../contracts");
