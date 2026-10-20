@@ -55,6 +55,7 @@
 <div class="wrap">
 <nav>
   <b>React trong Xóm</b>
+  <a href="#cachook">Hook nào của ai</a>
   <a href="#render">Component và render</a>
   <a href="#ngoai">Khai báo trong hay ngoài</a>
   <a href="#jsx">JSX</a>
@@ -77,13 +78,31 @@
 <h1>React trong Xóm</h1>
 <p class="lead">Ôn lại những phần React mà <code>apps/web</code> dùng (React 19, Next.js 16), mỗi phần kèm code thật trích từ repo. Số cạnh mục lục là số lần gọi trong <code>apps/web/src</code>. Phần <code>useEffect</code> viết kỹ nhất vì dễ sai nhất.</p>
 
+<h2 id="cachook">Hook nào của ai</h2>
+<p>Tên bắt đầu bằng <code>use</code> là hook, nhưng chúng đến từ ba nơi khác nhau. Gặp một tên lạ thì tra bảng này trước:</p>
+<div class="tw"><table>
+<tr><th>Hook</th><th>Của ai</th><th>Dùng để</th><th>Đọc ở</th></tr>
+<tr><td><code>useState</code></td><td>React</td><td>Giá trị hiện lên màn hình, đổi thì vẽ lại</td><td><a href="#state">useState</a></td></tr>
+<tr><td><code>useEffect</code></td><td>React</td><td>Việc chạm ra ngoài React: gọi api, kết nối, hẹn giờ, sự kiện của <code>window</code></td><td><a href="#effect">useEffect</a></td></tr>
+<tr><td><code>useRef</code></td><td>React</td><td>Trỏ tới thẻ DOM, hoặc nhớ thứ không cần vẽ</td><td><a href="#ref">useRef</a></td></tr>
+<tr><td><code>useMemo</code>, <code>useCallback</code></td><td>React</td><td>Giữ nguyên object, hàm giữa các lần render</td><td><a href="#memo">useMemo, useCallback</a></td></tr>
+<tr><td><code>useContext</code></td><td>React</td><td>Đọc giá trị một Provider phía trên chia sẻ</td><td><a href="#context">Context</a></td></tr>
+<tr><td><code>useSyncExternalStore</code></td><td>React</td><td>Đọc dữ liệu nằm trong một object ngoài React</td><td><a href="#store">useSyncExternalStore</a></td></tr>
+<tr><td><code>useRouter</code></td><td>Next.js</td><td>Chuyển trang bằng code: <code>router.push</code>, <code>router.replace</code></td><td><a href="#next">"use client" và Next.js</a></td></tr>
+<tr><td><code>useParams</code></td><td>Next.js</td><td>Đọc phần động của URL (<code>[spaceId]</code>)</td><td><a href="#next">"use client" và Next.js</a></td></tr>
+<tr><td><code>useAuth</code></td><td>Xóm (<code>components/auth.tsx</code>)</td><td>Người đang đăng nhập, <code>logout</code>, <code>toast</code></td><td><a href="#context">Context</a></td></tr>
+<tr><td><code>useRequireMe</code></td><td>Xóm (<code>components/auth.tsx</code>)</td><td>Trang cần đăng nhập: chưa đăng nhập thì sang <code>/login</code></td><td><a href="#customhook">Hook tự viết</a></td></tr>
+<tr><td><code>useOptimisticResource</code></td><td>Xóm (<code>lib/optimistic.ts</code>)</td><td>Lưu thay đổi kiểu optimistic theo <code>spec/10-ui.md</code> §6.3</td><td><a href="#customhook">Hook tự viết</a>, <a href="#store">useSyncExternalStore</a></td></tr>
+</table></div>
+<p>Hook của React và Next.js có tài liệu chính thức (react.dev, nextjs.org). Hook của Xóm thì đọc JSDoc trong code hoặc <a href="symbols.html">Bảng tra symbol</a>. Hook dự định làm, chưa có trong code (như <code>useStoredState</code> cho dữ liệu lưu trên máy), được ghi ở <code>spec/10-ui.md</code> §6.4.</p>
+
 <h2 id="render">Component là một hàm, render là gọi lại hàm đó</h2>
 <p>Component React là một <strong>hàm trả về giao diện</strong>. Tên viết hoa chữ đầu, dùng như thẻ HTML: <code>&lt;MapCanvas model={model} /&gt;</code>.</p>
 <p>Ý quan trọng nhất: <strong>mỗi lần state hoặc props đổi, React gọi lại cả hàm từ dòng đầu</strong>. Đó là một lần "render". Mọi biến bình thường trong hàm được tạo mới mỗi lần render. Chỉ những thứ giữ bằng hook (<code>useState</code>, <code>useRef</code>…) mới còn lại giữa các lần.</p>
 <pre><code>render lần 1 → React vẽ giao diện ra màn hình
 setX(...)    → React gọi lại hàm → so kết quả mới với cũ → chỉ sửa phần DOM khác nhau
                                  → chạy các useEffect có phụ thuộc vừa đổi</code></pre>
-<h4>Luật của hook: gọi đủ, đúng thứ tự, ở mọi lần render</h4>
+<h4 id="luathook">Luật của hook: gọi đủ, đúng thứ tự, ở mọi lần render</h4>
 <p>Hook (hàm bắt đầu bằng <code>use</code>) chỉ được gọi ở cấp ngoài cùng của component hoặc của hook khác: không trong <code>if</code>, vòng lặp, hàm con, hay sau một <code>return</code> sớm. Lý do: <code>useState</code> <strong>không biết tên biến của bạn</strong>. Nó không thấy chữ <code>email</code> hay <code>busy</code>. React giữ cho mỗi component một dãy ô nhớ và phát ô theo <em>lượt gọi</em>:</p>
 <pre><code>const [email, setEmail] = useState("");     // lượt 1 → ô 0
 const [busy, setBusy] = useState(false);    // lượt 2 → ô 1</code></pre>
@@ -171,8 +190,23 @@ render 2 (me null): useState(false) → ô 0   ← busy nhận nhầm "lan@ex.vn
 <li><b>Giá trị là ảnh chụp của lần render đó.</b> Sau <code>setWait(5)</code>, biến <code>wait</code> trong cùng lần chạy hàm vẫn là giá trị cũ; giá trị mới chỉ có ở lần render sau.</li>
 <li><b>Cập nhật dựa trên giá trị cũ thì truyền hàm</b>: <code>setRev((n) =&gt; n + 1)</code>. Xem giải thích bên dưới.</li>
 <li><b>Giá trị đầu tốn công thì truyền hàm</b>: <code>useState(() =&gt; tính())</code>. Xem bên dưới.</li>
-<li><b>Object và mảng: tạo bản mới, đừng sửa tại chỗ.</b> React so bằng <code>===</code>; sửa trong object cũ rồi đặt lại chính nó thì React coi là không đổi và không render.</li>
+<li><b>Object và mảng: tạo bản mới, đừng sửa tại chỗ.</b> Xem giải thích bên dưới.</li>
 </ul>
+<h4>Vì sao object và mảng phải tạo bản mới</h4>
+<p>Khi gọi <code>setX(mới)</code>, React so <code>mới</code> với giá trị cũ bằng <code>Object.is</code> (gần như <code>===</code>). Với object và mảng, phép so này <strong>không nhìn vào bên trong</strong>, chỉ hỏi "có phải cùng một object trong bộ nhớ không": giống hỏi có phải cùng cái hộp, chứ không mở hộp xem đồ.</p>
+<pre><code>// ✗ sửa tại chỗ: vẫn là cái hộp cũ → React thấy "không đổi" → không render
+members.push(m);
+setMembers(members);
+
+// ✓ hộp mới, chứa đồ cũ + m
+setMembers([...members, m]);
+
+// object cũng vậy
+settings.locale = "en"; setSettings(settings);   // ✗
+setSettings({ ...settings, locale: "en" });      // ✓</code></pre>
+<p>React chọn cách so này vì nó tức thì: so hai địa chỉ bộ nhớ, bất kể object to cỡ nào. So từng trường bên trong thì với dữ liệu lớn, lồng nhiều tầng sẽ chậm. Đổi lại, người viết phải giữ quy ước: <strong>đổi nội dung thì phải là object mới</strong>.</p>
+<p><b>Lồng nhiều tầng thì chép đủ từng tầng trên đường đi:</b> <code>setSettings({ ...settings, privacy: { ...settings.privacy, showFocusing: false } })</code>. <code>{ ...settings }</code> chỉ chép tầng ngoài; <code>privacy</code> bên trong vẫn là object cũ. <code>deepMerge</code> trong <code>packages/protocol/src/patch.ts</code> (trang cài đặt dùng) làm đúng việc này cho mọi tầng: mỗi tầng tạo bản mới bằng <code>{ ...base }</code>, không sửa <code>base</code>.</p>
+<p class="note"><b>Chỗ Xóm cố ý làm ngược lại.</b> <code>WorldModel</code> được <em>sửa tại chỗ</em> mỗi khi có message WebSocket (avatar di chuyển, chat đến), vì tạo bản mới nhiều lần mỗi giây thì quá tốn. Chính vì sửa tại chỗ nên React không tự biết có thay đổi, và trang xóm phải tự gọi <code>setRev((n) =&gt; n + 1)</code> để báo React vẽ lại. Bộ đếm <code>rev</code> tồn tại để bù cho việc không tạo bản mới.</p>
 <h4><code>setRev(rev + 1)</code> khác <code>setRev((n) =&gt; n + 1)</code> thế nào</h4>
 <p><code>rev</code> trong component là một con số cố định của lần render đó, không tự cập nhật. Hai cách viết cho kết quả khác nhau trong hai tình huống:</p>
 <pre><code>// 1. Gọi hai lần liên tiếp, đang có rev = 0
@@ -188,6 +222,14 @@ const rerender = useCallback(() =&gt; setRev(rev + 1), []);   // giữ hàm củ
 <pre><code>useState(tínhDanhSáchDài())          // A: tínhDanhSáchDài() chạy ở MỌI lần render
 useState(() =&gt; tínhDanhSáchDài())    // B: React chỉ gọi ở lần render đầu</code></pre>
 <p>Giá trị đầu chỉ được dùng ở lần render đầu; các lần sau React bỏ qua và lấy giá trị trong ô. Nhưng ở cách A, JavaScript vẫn phải tính xong đối số rồi mới gọi <code>useState</code>, nên phép tính chạy mỗi lần render và kết quả bị vứt đi. Ở cách B bạn chỉ đưa "công thức", React tự quyết định khi nào gọi. Giá trị rẻ như <code>useState("")</code>, <code>useState(0)</code> thì viết thẳng; chỉ truyền hàm khi phép tính tốn công (đọc <code>localStorage</code>, dựng mảng lớn). Trang xóm dùng <code>useState(() =&gt; Date.now())</code>: <code>Date.now()</code> rẻ, nhưng cách viết này cũng nói rõ "chỉ lấy thời điểm lúc mở trang".</p>
+<p><b>Phần nào là JavaScript, phần nào là React.</b> Việc cách A tính lại mỗi lần là luật của JavaScript, đúng với mọi hàm: đối số luôn được tính xong <em>trước khi</em> hàm được gọi. <code>console.log(tính())</code> cũng chạy <code>tính()</code> trước. Lúc <code>useState</code> bắt đầu chạy thì <code>tính()</code> đã chạy xong, nó không ngăn được. Còn việc cách B chỉ chạy một lần là do React thiết kế: <code>useState</code> nhận được cả giá trị lẫn hàm, và tự kiểm tra kiểu của thứ được truyền vào, đại ý:</p>
+<pre><code>// lần render đầu
+const đầu = typeof initial === "function" ? initial() : initial;
+// các lần render sau: không đụng tới initial nữa, lấy giá trị trong ô</code></pre>
+<p>Tạo ra hàm <code>() =&gt; tính()</code> gần như không tốn gì: đó chỉ là "công thức", chưa chạy. Cách này gọi là <strong>khởi tạo lười</strong> (lazy initialization). Hàm đặt state cũng theo cùng thiết kế: <code>setRev(5)</code> đặt thẳng giá trị, <code>setRev((n) =&gt; n + 1)</code> thì React gọi hàm với giá trị mới nhất.</p>
+<p class="note"><b>Bẫy: muốn lưu chính một hàm vào state.</b> Vì React hiểu "thứ truyền vào là hàm" thành "hãy gọi nó", nên phải bọc thêm một lớp:<br>
+<code>useState(handler)</code>: sai, React gọi <code>handler()</code> và lưu <em>kết quả</em>.<br>
+<code>useState(() =&gt; handler)</code>: đúng, React gọi lớp ngoài, nhận lại <code>handler</code> và lưu nó. Đặt lại cũng vậy: <code>setFn(() =&gt; handler)</code>.</p>
 <div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code></div>
 <pre><code>  const [, setRev] = useState(0);
   const rerender = useCallback(() =&gt; setRev((n) =&gt; n + 1), []);</code></pre>
@@ -227,7 +269,7 @@ component bị gỡ    → chạy CLEANUP lần cuối (a = 2)</code></pre>
       .then(setMe)
       .catch((e) =&gt; { ... setMe(null); });
   }, []);</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Khi ứng dụng mở, hỏi api xem ai đang đăng nhập; lỗi thì coi như chưa đăng nhập." Effect không được là hàm <code>async</code> (nó phải trả về cleanup hoặc không gì cả, không trả Promise), nên dùng <code>.then</code> hoặc khai báo một hàm async bên trong rồi gọi.</p></div>
+<p class="say"><b>Đọc thành lời:</b> "Khi ứng dụng mở, hỏi api xem ai đang đăng nhập; lỗi thì coi như chưa đăng nhập." Effect không được là hàm <code>async</code> (nó phải trả về cleanup hoặc không gì cả, không trả Promise), nên dùng <code>.then</code> hoặc khai báo một hàm async bên trong rồi gọi (xem <a href="#effect-async"><code>async</code> trong effect</a>).</p></div>
 
 <h4>2. Phản ứng khi giá trị đổi</h4>
 <div class="real"><div class="path"><code>apps/web/src/app/login/page.tsx</code></div>
@@ -297,9 +339,74 @@ component bị gỡ    → chạy CLEANUP lần cuối (a = 2)</code></pre>
 <tr><td>Thiếu phụ thuộc</td><td>Effect dùng giá trị cũ ("stale closure"): ví dụ hẹn giờ luôn thấy <code>wait</code> của lần đầu</td><td>Đưa đủ biến vào mảng; nghe theo cảnh báo của Biome. Nếu cố ý bỏ, ghi <code>biome-ignore</code> kèm lý do như <code>ChatPanel</code></td></tr>
 <tr><td>Phụ thuộc là object/hàm tạo mới mỗi render</td><td>Effect chạy lại sau <em>mọi</em> render; nếu effect lại <code>setState</code> thì lặp vô hạn</td><td>Giữ ổn định bằng <a href="#memo"><code>useMemo</code>/<code>useCallback</code></a>, hoặc chỉ phụ thuộc vào giá trị nguyên thuỷ (<code>spaceId</code> chứ không phải cả object)</td></tr>
 <tr><td>Response về sai thứ tự</td><td>Đổi nhanh từ xóm A sang B: response của A về sau và đè dữ liệu của B</td><td>Cờ huỷ trong cleanup: <code>let stale = false; api.x().then(v =&gt; { if (!stale) setV(v) }); return () =&gt; { stale = true }</code>. Effect tải thông tin xóm của Xóm hiện chưa có cờ này</td></tr>
-<tr><td>Dùng effect để tính dữ liệu</td><td>Render thừa một lần, giao diện nháy giá trị cũ</td><td>Tính thẳng trong thân component: <code>ChatPanel</code> lọc <code>shown</code> từ <code>model.chat</code> mỗi lần render, không cần state hay effect</td></tr>
-<tr><td>Effect <code>async</code></td><td>Lỗi kiểu: effect trả Promise thay vì cleanup</td><td><code>.then(...)</code>, hoặc <code>const run = async () =&gt; {…}; void run();</code> bên trong</td></tr>
+<tr><td>Dùng effect để tính dữ liệu</td><td>Render thừa một lần, giao diện nháy giá trị cũ</td><td>Tính thẳng trong thân component: <code>ChatPanel</code> lọc <code>shown</code> từ <code>model.chat</code> mỗi lần render, không cần state hay effect. Xem <a href="#effect-tinh">ngay dưới</a></td></tr>
+<tr><td>Effect <code>async</code></td><td>Lỗi kiểu: effect trả Promise thay vì cleanup</td><td><code>.then(...)</code>, hoặc khai báo hàm <code>async</code> bên trong rồi <code>void load()</code>: xem <a href="#effect-async">ngay dưới</a></td></tr>
 </table></div>
+<h4 id="effect-tinh">Vì sao tính dữ liệu trong effect thì render thừa</h4>
+<p><code>useEffect</code> chạy <strong>sau khi</strong> React đã vẽ xong. So hai cách viết khi người dùng chuyển tab chat từ "Xóm" sang "Phòng":</p>
+<pre><code>// ✗ tính trong effect
+const [shown, setShown] = useState&lt;ChatMsg[]&gt;([]);
+useEffect(() =&gt; {
+  setShown(model.chat.filter((c) =&gt; c.channel === channel));
+}, [model.chat, channel]);
+
+bấm tab "Phòng" → setTab("zone")
+render 1        → channel = "zone", nhưng shown vẫn là danh sách CŨ (tin của "Xóm")
+vẽ ra màn hình  → tab "Phòng" sáng mà bên dưới là tin của "Xóm"   ← nháy giá trị cũ
+effect chạy     → setShown(danh sách mới)
+render 2        → shown đúng
+vẽ lại          → giờ mới đúng</code></pre>
+<pre><code>// ✓ tính thẳng trong component (ChatPanel của Xóm)
+const shown = model.chat.filter((c) =&gt; c.channel === channel);
+
+bấm tab "Phòng" → setTab("zone")
+render 1        → shown tính ngay từ channel mới → đúng
+vẽ ra màn hình  → đúng ngay lần đầu</code></pre>
+<p>Ở cách đầu, render 1 là <strong>thừa</strong>: nó vẽ ra một trạng thái sai (tab mới, dữ liệu cũ) rồi phải render thêm lần nữa để sửa. Gốc của vấn đề là <code>shown</code> không phải dữ liệu mới, nó <em>suy ra được</em> từ thứ đã có (<code>model.chat</code>, <code>channel</code>). Cất vào state riêng nghĩa là giữ hai bản của cùng một sự thật, và luôn có lúc chúng lệch nhau: ở đây là giữa render 1 và render 2; quên một phụ thuộc trong mảng thì lệch luôn, không tự sửa.</p>
+<p>Quy tắc: thứ gì <strong>tính được</strong> từ props và state thì tính thẳng trong thân component. Tốn công thì bọc <a href="#memo"><code>useMemo</code></a>, vẫn tính trong lúc render chứ không phải sau. <code>useEffect</code> chỉ dành cho việc chạm ra ngoài React.</p>
+
+<h4 id="effect-async"><code>async</code> trong effect</h4>
+<p>Hàm truyền cho <code>useEffect</code> chỉ được trả về <em>không gì cả</em> hoặc <em>hàm cleanup</em>. Hàm <code>async</code> thì luôn trả về Promise, nên <code>useEffect(async () =&gt; …)</code> sai: TypeScript báo lỗi kiểu, React cảnh báo lúc chạy. Cách đúng là khai báo một hàm <code>async</code> <strong>bên trong</strong> effect rồi gọi nó; effect vẫn là hàm thường nên vẫn trả được cleanup:</p>
+<pre><code>useEffect(() =&gt; {
+  let stale = false;
+  async function load() {              // 1. khai báo hàm async bên trong
+    try {
+      const space = await api.space(spaceId);
+      if (!stale) setSpace(space);     // spaceId đã đổi thì bỏ kết quả cũ
+    } catch {
+      if (!stale) setLoadError("Không mở được xóm này.");
+    }
+  }
+  void load();                         // 2. gọi nó, không chờ
+  return () =&gt; { stale = true; };      // 3. vẫn trả được cleanup
+}, [spaceId]);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Mỗi khi <code>spaceId</code> đổi, tải thông tin xóm; nếu trong lúc chờ mà đã đổi sang xóm khác thì bỏ kết quả về muộn." Code thật trong Xóm viết bằng <code>.then().catch()</code>, kết quả như nhau; <code>async/await</code> dễ đọc hơn khi có nhiều bước nối nhau.</p>
+
+<p><b>Code viết sau <code>void load()</code> chạy ngay, không chờ <code>load</code> xong.</b> Chạy thử bằng Bun, với <code>api.me()</code> giả mất 100 ms:</p>
+<pre><code>async function load() {
+  console.log("2. load bắt đầu");
+  me = await api.me();
+  console.log("5. load xong, me =", me);
+}
+console.log("1. trước khi gọi");
+void load();
+console.log("3. ngay sau void load(), me =", me);
+setTimeout(() =&gt; console.log("4. 50ms sau, me =", me), 50);
+
+// in ra:
+// 1. trước khi gọi
+// 2. load bắt đầu
+// 3. ngay sau void load(), me = null
+// 4. 50ms sau, me = null
+// 5. load xong, me = lan</code></pre>
+<p>Gọi <code>load()</code> thì phần đầu của nó chạy ngay tới chữ <code>await</code> đầu tiên. Tới đó <code>load</code> tạm dừng và trả quyền chạy về chỗ gọi, nên dòng 3 chạy luôn khi <code>me</code> vẫn là <code>null</code>. Khi <code>api.me()</code> xong, <code>load</code> mới chạy tiếp dòng 5. <code>void</code> không đổi hành vi gì: nó chỉ nói rõ "cố ý không chờ Promise này", để người đọc và lint biết đây không phải quên <code>await</code>.</p>
+<p>Vì vậy viết thêm code sau lời gọi được, với hai điều kiện:</p>
+<ul>
+<li><b>Code đó không cần kết quả của <code>load</code>.</b> Gắn sự kiện, hẹn giờ, trả cleanup thì đặt ngoài được. Thứ cần dữ liệu đã tải (như <code>setSpace(space)</code>) phải nằm <em>trong</em> <code>load</code>, sau <code>await</code>.</li>
+<li><b>Lỗi phải được bắt trong <code>load</code></b> bằng <code>try/catch</code>. Không ai <code>await</code> nó nên lỗi không ra được chỗ gọi; ném mà không bắt thì thành "unhandled promise rejection" trên console, không ai xử lý.</li>
+</ul>
+<p>Trong effect thì bắt buộc không chờ, vì effect không được là <code>async</code>. Ở chỗ khác, như hàm xử lý sự kiện, việc cần chạy theo thứ tự thì cứ <code>await</code> bình thường: <code>async function submit() { await save(); router.push("/"); }</code>.</p>
+
 <p class="note"><b>Strict Mode.</b> Ở chế độ dev, React Strict Mode cố ý chạy mỗi effect hai lần (chạy, dọn, chạy lại) để lộ ra effect thiếu cleanup. <code>apps/web/next.config.ts</code> đang tắt nó (<code>reactStrictMode: false</code>) vì sẽ mở WebSocket hai lần. Effect của Xóm vẫn có cleanup đầy đủ, nên đó là để đỡ ồn log khi dev, không phải để che lỗi.</p>
 
 <h2 id="ref"><code>useRef</code>: hộp nhớ không gây render <span class="cnt">4 lần</span></h2>
@@ -309,7 +416,37 @@ component bị gỡ    → chạy CLEANUP lần cuối (a = 2)</code></pre>
 <tr><td>Trỏ tới phần tử DOM</td><td><code>&lt;canvas ref={ref} /&gt;</code> trong <code>MapCanvas</code>: sau khi gắn vào trang, <code>ref.current</code> là thẻ canvas thật. <code>endRef.current?.scrollIntoView()</code> cuộn khung chat xuống cuối</td></tr>
 <tr><td>Giữ một giá trị thay đổi mà giao diện không cần biết</td><td><code>clientRef</code> giữ <code>WorldClient</code> đang mở để hàm gửi tin và effect bàn phím dùng; <code>queueRef</code> giữ hàng đợi của <code>useOptimisticResource</code></td></tr>
 </table></div>
-<p>Phân biệt nhanh: thứ hiện lên màn hình thì là <code>useState</code>; thứ chỉ code cần nhớ thì là <code>useRef</code>. Không đọc hay ghi <code>ref.current</code> trong lúc render (ngoài khởi tạo một lần như <code>queueRef</code>), vì React không biết để vẽ lại.</p>
+<p>Phân biệt nhanh: thứ hiện lên màn hình thì là <code>useState</code>; thứ chỉ code cần nhớ thì là <code>useRef</code>.</p>
+
+<h3 id="ref-render">Không đọc, ghi <code>ref.current</code> trong lúc render</h3>
+<p>"Trong lúc render" là trong <strong>thân hàm component</strong>, phần chạy từ trên xuống mỗi lần React tính giao diện. Đọc, ghi ref trong effect hay trong hàm xử lý sự kiện (<code>onClick</code>…) thì bình thường.</p>
+<p><strong>Đọc để hiển thị thì giao diện không theo kịp</strong>, vì đổi ref không làm React vẽ lại:</p>
+<pre><code>const clicks = useRef(0);
+return &lt;button onClick={() =&gt; clicks.current++}&gt;Đã bấm {clicks.current} lần&lt;/button&gt;;
+// bấm 5 lần: ref là 5, màn hình vẫn "Đã bấm 0 lần". Muốn hiện thì dùng useState</code></pre>
+<p><strong>Ghi trong lúc render thì có thể ghi từ một lần render không bao giờ hiện ra.</strong> Thân component phải thuần: React có thể gọi nó nhiều lần (Strict Mode cố ý gọi hai lần) hoặc bỏ dở một lần render.</p>
+<p><strong>Đọc vào biến lúc render rồi dùng trong hàm xử lý</strong> là lỗi dễ mắc nhất. Trang xóm từng viết vậy (sửa ở PR #38):</p>
+<pre><code>// ✗ đọc lúc render: clientRef được gán trong effect, tức là SAU render đầu,
+//   nên ở render đó client là null; chuyển xóm thì có thể giữ client cũ đã đóng
+const client = clientRef.current;
+&lt;button onClick={() =&gt; client?.lockZone()}&gt;
+
+// ✓ đọc đúng lúc bấm: luôn là client đang mở
+&lt;button onClick={() =&gt; clientRef.current?.lockZone()}&gt;</code></pre>
+
+<h3 id="ref-lazy">Ngoại lệ: khởi tạo một lần (<code>queueRef</code>)</h3>
+<pre><code>// apps/web/src/lib/optimistic.ts
+const queueRef = useRef&lt;OptimisticQueue | null&gt;(null);
+if (!queueRef.current) {
+  queueRef.current = new OptimisticQueue(options);   // chỉ chạy ở render đầu
+}</code></pre>
+<p>Ghi trong lúc render ở đây vẫn an toàn vì chạy lại cũng không sao: lần sau <code>queueRef.current</code> đã có giá trị nên không làm gì. Kết quả luôn là đúng một queue.</p>
+<p><strong>Vì sao không viết <code>useRef(new OptimisticQueue(options))</code>?</strong> Vì JavaScript tính đối số <em>trước</em> khi gọi hàm (giống <a href="#state">khởi tạo lười của useState</a>). Mỗi lần render, <code>new OptimisticQueue(options)</code> đều chạy, tạo một queue mới, rồi <code>useRef</code> bỏ nó đi và trả queue của lần đầu. Kết quả vẫn đúng nhưng:</p>
+<ul>
+<li><strong>lãng phí</strong>: trang cài đặt render lại sau mỗi lần bấm công tắc, lần nào cũng tạo queue và tính lại giá trị hiển thị (constructor gọi <code>computeDisplayValue()</code>) để vứt đi;</li>
+<li><strong>nguy hiểm</strong> nếu sau này constructor có tác dụng phụ (mở kết nối, đặt hẹn giờ, đăng ký sự kiện): mỗi lần render để lại một cái thừa không ai dọn.</li>
+</ul>
+<p><code>useRef</code> không có dạng truyền hàm như <code>useState</code>: <code>useRef(() =&gt; new X())</code> chỉ cất chính cái hàm. Nên mẫu <code>if (!ref.current) ref.current = …</code> là cách tự làm khởi tạo lười cho ref. Cách tương đương, ngắn hơn: <code>const [queue] = useState(() =&gt; new OptimisticQueue(options));</code>. Dùng <code>useRef</code> thì nói rõ ý "để giữ, không để vẽ".</p>
 
 <h2 id="memo"><code>useMemo</code>, <code>useCallback</code>: giữ nguyên giá trị giữa các lần render <span class="cnt">2 + 8 lần</span></h2>
 <p>Mỗi lần render, object và hàm khai báo trong component là <em>mới</em> (<code>{} !== {}</code>). Thường thì không sao. Nhưng khi chúng là phụ thuộc của effect, hoặc được truyền qua context, "mới" nghĩa là kéo theo chạy lại hay render lại. Hai hook này giữ <strong>cùng một giá trị</strong> cho tới khi phụ thuộc đổi:</p>
@@ -352,6 +489,32 @@ export function useAuth(): AuthValue {                     // 3. đọc, qua m�
   return me ?? null;
 }</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Trang nào cần đăng nhập thì gọi hook này: chưa đăng nhập thì đưa sang trang login và nhớ chỗ đang đứng." Hook tự viết lớn hơn là <code>useOptimisticResource</code> (<code>apps/web/src/lib/optimistic.ts</code>), helper lưu kiểu optimistic theo <code>spec/10-ui.md</code> §6.3.</p></div>
+
+<h3 id="customhook-luat">Hook tự viết cũng là hook</h3>
+<p>Bên trong nó gọi hook, nên chính nó phải theo <a href="#luathook">luật của hook</a>. <code>useRequireMe</code> chứa ba hook (<code>useAuth</code>, <code>useRouter</code>, <code>useEffect</code>); gọi nó có lần có lần không thì cả ba ô nhớ lệch thứ tự:</p>
+<pre><code>if (cầnĐăngNhập) useRequireMe();   // ✗ có lần gọi, có lần không
+const me = useRequireMe();         // ✓ luôn gọi, ở cấp trên cùng</code></pre>
+<p>Chỉ gọi từ component hoặc từ hook khác, không gọi trong hàm thường hay trong <code>onClick</code>. Tên phải bắt đầu bằng <code>use</code> để Biome (<code>useHookAtTopLevel</code>) nhận ra và kiểm tra giúp.</p>
+
+<h3 id="customhook-rieng">State riêng hay dùng chung</h3>
+<p>Hook tự viết <strong>dùng chung code, không dùng chung dữ liệu</strong>. Gọi một hook giống như dán thân nó vào chỗ gọi: state bên trong thuộc về component đang gọi.</p>
+<pre><code>function useCounter() {
+  const [n, setN] = useState(0);
+  return { n, inc: () =&gt; setN((x) =&gt; x + 1) };
+}
+
+function A() { const c = useCounter(); … }   // n của A
+function B() { const c = useCounter(); … }   // n của B, khác hẳn
+// bấm tăng ở A: n của A là 1, n của B vẫn là 0</code></pre>
+<p>Trong Xóm, trang cài đặt gọi <code>useOptimisticResource</code>: queue và thay đổi đang chờ thuộc về trang đó. Trang khác gọi thì có queue riêng, không thấy thay đổi đang chờ của nhau.</p>
+<p><strong>Muốn dùng chung dữ liệu</strong> thì đặt dữ liệu ở <em>một chỗ</em> rồi cho các component đọc từ đó:</p>
+<div class="tw"><table>
+<tr><th>Cách</th><th>Ví dụ trong Xóm</th></tr>
+<tr><td><a href="#context">Context</a></td><td><code>useAuth()</code> dùng chung được <code>me</code> vì <code>me</code> nằm trong <code>AuthProvider</code>; <code>useAuth</code> chỉ đọc context, không tự tạo state</td></tr>
+<tr><td>Store ngoài React + <a href="#store"><code>useSyncExternalStore</code></a></td><td><code>WorldModel</code> của trang xóm</td></tr>
+<tr><td>Server</td><td>Mỗi trang tự tải về (<code>api.me()</code>, <code>api.settings()</code>…)</td></tr>
+</table></div>
+<p>Tóm lại: <strong>hook tự viết chia sẻ cách làm; context hoặc store mới chia sẻ dữ liệu.</strong></p>
 
 <h2 id="store"><code>useSyncExternalStore</code>: đọc dữ liệu nằm ngoài React <span class="cnt">1 lần</span></h2>
 <p>Khi dữ liệu sống trong một object bên ngoài (không phải state React) và object đó tự báo khi đổi, hook này nối nó vào React cho đúng cách. Nó nhận ba hàm: đăng ký nghe thay đổi, lấy giá trị hiện tại, và lấy giá trị khi render trên server.</p>
