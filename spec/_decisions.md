@@ -86,6 +86,12 @@ Mục có "đổi spec" đã sửa spec trong cùng PR; mục "sửa code" có i
 - World cập nhật `last_seen_at` của các lượt đang mở theo lô, **tối đa 30 giây một lần**; khi khởi động lại, `left_at = last_seen_at` (không nhỏ hơn `entered_at`).
 - Sửa 06 (cột của `zone_visits`, câu về world khởi động lại).
 
+## Làm tròn phần Xu vào quỹ xóm (chủ dự án duyệt 21/10/2026)
+
+- Spec tự mâu thuẫn: 02 §3.4 ghi `fundShare(x) = ⌊(20x + 50)/100⌋` (20%, làm tròn nửa lên), 06 §4 ghi `grantReward` "20% (làm tròn xuống, đề xuất)". Code có hai bản `splitReward` theo hai cách, bản đang cộng tiền thật (`db/queries`) làm tròn xuống.
+- Chọn **làm tròn nửa lên theo 02 §3.4**: 02 là bảng luật gốc của kinh tế (công thức và ví dụ), `core/src/rules` là nơi định nghĩa luật (quyết định S9); tỉ lệ thực vào quỹ sát 20% hơn. Thưởng 1–2 Xu vào hết ví người nhận.
+- Sửa 06 §4 trỏ về `fundShare` của 02. `splitReward` chỉ còn bản ở core (quyết định "Cấu trúc và đặt tên code").
+
 ## Thế giới, realtime, media
 
 - Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.

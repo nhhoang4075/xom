@@ -451,7 +451,7 @@ Luân phiên (A, B ở suốt; C ra, D vào cùng lúc) vẫn là một tụ h�
 
 - Xóm `private` không đăng được bài `public` (api trả 422). Tác giả đổi `audience` được sau khi đăng.
 - **Bản v1 chỉ làm trải nghiệm trong xóm:** giao diện chưa có nút chọn người xem; bài trong xóm luôn `members`. Các giá trị khác có sẵn trong schema để mở rộng sau (`01-product.md` §8).
-- Server lọc theo luật này ở mọi chỗ đọc bài (`canReadPost` trong `packages/db/src/queries/feed.ts`), client không tự lọc. Bình luận, cảm xúc theo quyền đọc của bài.
+- Server lọc theo luật này ở mọi chỗ đọc bài (luật `canReadPost` trong `packages/core/src/rules`, áp ở truy vấn của `packages/services/src/social`), client không tự lọc. Bình luận, cảm xúc theo quyền đọc của bài.
 
 ## 6. Cài đặt người dùng
 
