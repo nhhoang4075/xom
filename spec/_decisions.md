@@ -71,6 +71,14 @@ Mục có "đổi spec" đã sửa spec trong cùng PR; mục "sửa code" có i
 - **R12**: bổ sung 04 §8 tối đa 3 lần xin vào mỗi 5 phút mỗi zone (mỗi lần xin báo cả phòng); bổ sung 04 §2 ngoại lệ frame > 16 KB bị runtime đóng (1009) không kèm `connection:closing`.
 - **A8 chống CSRF**: bỏ `writeGuard` cho mọi request; bổ sung 05 §2: endpoint nhận cookie (`/auth/refresh`, `/auth/logout`) bắt buộc `Origin` hợp lệ (`staging.xom.app` và `xom.app` cùng site nên `SameSite` không đủ). Body không phải JSON trả **400** `bad_request` theo bảng lỗi 05 §3 (sửa code, không phải 415). Làm trong #55.
 
+## Handle và giới hạn theo IP (chủ dự án duyệt 20/10/2026)
+
+- **`handle`** 3–30 ký tự `^[a-z0-9_]{3,30}$`: spec tự mâu thuẫn (01 F-SOC-01 ghi 3–20, 06 ghi 3–30); chọn 30 vì handle tự sinh cần chỗ cho đuôi chống trùng và DB đã ràng buộc 3–30. Sửa 01. Zod đang cho phép dấu chấm là lỗi code (#51).
+- **Magic link theo IP**: bản đầu 05 ghi "20/giờ/IP". Đổi thành **tối đa 50 email khác nhau mỗi giờ từ một IP**: người dùng là lớp học, CLB dùng chung Wi-Fi (chung IP), 20 request/giờ chặn cả một buổi workshop; giới hạn IP chỉ để chặn bot rải thư tới nhiều địa chỉ, còn spam một hộp thư đã có giới hạn theo email.
+- **Đếm rate limit** bằng Redis như 05 §6 (port `RateLimiter`); adapter bộ nhớ chỉ cho local và test.
+- **IP người dùng**: lấy theo cấu hình proxy; qua Cloudflare thì đọc `CF-Connecting-IP` chỉ khi request thật sự đi qua Cloudflare. Kiểm trên staging trước khi bật giới hạn.
+- **Turnstile** theo spec, làm khi dựng staging (cần site key thật).
+
 ## Thế giới, realtime, media
 
 - Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.

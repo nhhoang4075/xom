@@ -84,7 +84,7 @@ Mọi lỗi trả `ErrorBody`:
 | Auth | Theo từng endpoint (bảng §8), chặt hơn |
 | Ghi nội dung | Theo cột "Ghi chú" (post, comment, file, report…) |
 
-Đếm bằng Redis `ratelimit:{scope}:{id}:{window}`. Mọi response có `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (đề xuất). Vượt: 429 + `Retry-After`.
+Đếm bằng Redis `ratelimit:{scope}:{id}:{window}`. Adapter bộ nhớ chỉ dùng cho local và test. IP người dùng lấy theo cấu hình proxy (qua Cloudflare thì đọc `CF-Connecting-IP`, chỉ khi request thật sự đi qua Cloudflare); kiểm trên staging trước khi bật. Mọi response có `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (đề xuất). Vượt: 429 + `Retry-After`.
 
 ## 7. Cài đặt người dùng (3 tầng)
 
@@ -112,7 +112,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 
 | Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
 |---|---|---|---|---|---|---|
-| POST | `/auth/email/start` | công khai | ai cũng gọi được | `EmailStartRequest` | — | Gửi link đăng nhập (magic link) qua email. 202; 5/giờ/email, cách nhau ít nhất 60 giây (vượt vẫn 202, không gửi thư); 20/giờ/IP (đề xuất, chưa làm, #36); Kiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản. |
+| POST | `/auth/email/start` | công khai | ai cũng gọi được | `EmailStartRequest` | — | Gửi link đăng nhập (magic link) qua email. 202; 5/giờ/email, cách nhau ít nhất 60 giây (vượt vẫn 202, không gửi thư); tối đa 50 email khác nhau/giờ/IP (đề xuất, chưa làm, #36); Kiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản. |
 | POST | `/auth/email/verify` | công khai | ai cũng gọi được | `EmailVerifyRequest` | `EmailLoginResult` | Đổi token trong link email lấy AccessToken; trả kèm `redirectPath` (trang cần quay về, đã lọc). 10/phút/IP; Token dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken. |
 | GET | `/auth/google/start` | công khai | ai cũng gọi được | query | — | Chuyển hướng sang Google OAuth. 302 |
 | GET | `/auth/google/callback` | công khai | Google | query | — | Google gọi lại; đặt cookie rồi chuyển về web. 302 |
@@ -373,3 +373,4 @@ Test tự kiểm: `defineEndpoint` chặn `version` sai, `version` cùng `absolu
 | 19/10/2026 | `POST /auth/email/start`: hai link của cùng email cách nhau ít nhất 60 giây (`magicLinkCooldownSeconds`) |
 | 20/10/2026 | §2 RefreshToken: trả về bản đầu (`Path=/v1/auth`, cookie chỉ để refresh, AccessToken EdDSA), bỏ thay đổi `42d4811`; thêm ân hạn 30 giây khi dùng lại token vừa xoay (chủ dự án duyệt, xem `_decisions.md`) |
 | 20/10/2026 | §4 thứ tự thành viên là ngoại lệ (cũ trước); §2 kiểm `Origin` ở endpoint cookie; §9 đường dẫn `/auth/verify` (chủ dự án duyệt, xem `_decisions.md`) |
+| 20/10/2026 | `POST /auth/email/start`: giới hạn theo IP đếm số email khác nhau (50/giờ) thay 20 request/giờ; §6 adapter bộ nhớ chỉ cho local/test, cách lấy IP (chủ dự án duyệt, xem `_decisions.md`) |
