@@ -175,29 +175,116 @@ input[type="email"] {
   border-bottom: 1px solid var(--xom-color-border);
 }
 
-.toast {
+/* ---- toast system (spec/10-ui.md §6.1, §4.5, §4.7) ---- */
+
+.toast-container {
   position: fixed;
-  left: 50%;
-  bottom: var(--xom-space-6);
-  transform: translateX(-50%);
-  z-index: var(--xom-z-toast, 100);
-  background: var(--xom-color-surface-inverse);
-  color: var(--xom-color-bg);
-  padding: var(--xom-space-3) var(--xom-space-4);
-  border-radius: var(--xom-radius-md);
+  right: var(--xom-space-6, 24px);
+  /* Chừa chỗ cho Dock ở góc dưới theo spec/10-ui.md §6.1: TODO(spec/10 §6.1) */
+  bottom: calc(var(--xom-dock-height, 64px) + var(--xom-space-4, 16px));
+  z-index: var(--xom-z-toast, 600);
   display: flex;
-  gap: var(--xom-space-3);
-  align-items: center;
-  max-width: calc(100vw - 32px);
+  flex-direction: column-reverse;
+  gap: var(--xom-space-2, 8px);
+  pointer-events: none;
 }
 
-.toast button {
+@media (max-width: 639px) {
+  .toast-container {
+    top: var(--xom-space-4, 16px);
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(390px, calc(100vw - 32px));
+    align-items: stretch;
+  }
+}
+
+.toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xom-space-3, 12px);
+  padding: var(--xom-space-3, 12px) var(--xom-space-4, 16px);
+  border-radius: var(--xom-radius-md, 8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  font-size: var(--xom-text-sm, 14px);
+  line-height: 1.4;
+  animation: toast-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-item {
+    animation: none;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-info {
+  background: var(--xom-color-surface-raised, #ffffff);
+  color: var(--xom-color-text, #141417);
+  border: 1px solid var(--xom-color-border-strong, #c3c3c9);
+}
+
+.toast-success {
+  background: var(--xom-color-success-soft, #eef9f2);
+  color: var(--xom-color-success-text, #1b6338);
+  border: 1px solid var(--xom-color-success, #22c55e);
+}
+
+.toast-error {
+  background: var(--xom-color-danger-soft, #fef2f2);
+  color: var(--xom-color-danger-text, #991b1b);
+  border: 1px solid var(--xom-color-danger, #ef4444);
+}
+
+.toast-message {
+  flex: 1;
+}
+
+.toast-action {
   background: none;
   border: none;
   color: inherit;
+  font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
   padding: 0;
+  font-size: inherit;
+}
+
+.toast-action:hover {
+  opacity: 0.8;
+}
+
+.toast-close {
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toast-close:hover {
+  opacity: 1;
 }
 
 /* ---- space screen ---- */

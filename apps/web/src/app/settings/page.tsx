@@ -8,6 +8,7 @@ import { useOptimisticResource } from "#src/hooks/use-optimistic-resource.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useAuth, useRequireMe } from "#src/providers/auth.tsx";
+import { useToast } from "#src/providers/toast.tsx";
 import { AppearanceSection } from "./_components/appearance-section.tsx";
 import { DisplaySection } from "./_components/display-section.tsx";
 import { FocusSection } from "./_components/focus-section.tsx";
@@ -18,7 +19,8 @@ import { SettingsNav, type SettingsTab } from "./_components/settings-nav.tsx";
 /** Trang `/settings` (S18): tầng Tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng Xóm và Thiết bị còn "Sắp có". */
 export default function SettingsPage() {
   const me = useRequireMe();
-  const { toast, setMe } = useAuth();
+  const { setMe } = useAuth();
+  const { toast } = useToast();
 
   // Active section inside Account settings
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
@@ -45,17 +47,14 @@ export default function SettingsPage() {
     save: (patch) => api.updateSettings(patch),
     reload: () => api.settings(),
     onSaved: () => {
-      toast("Đã lưu");
+      toast.success("Đã lưu");
     },
     onError: (_err, _patch, retry) => {
-      toast(
-        <span>
-          Chưa lưu được. Đã trả lại như cũ.{" "}
-          <button type="button" onClick={retry}>
-            Thử lại
-          </button>
-        </span>,
-      );
+      toast({
+        kind: "error",
+        message: "Chưa lưu được. Đã trả lại như cũ.",
+        action: { label: "Thử lại", onClick: retry },
+      });
     },
   });
 
@@ -94,7 +93,7 @@ export default function SettingsPage() {
         bio: bio.trim(),
       });
       setMe(updated);
-      toast("Đã lưu hồ sơ");
+      toast.success("Đã lưu hồ sơ");
     } catch (err) {
       if (err instanceof ApiError && err.code === "handle_taken") {
         setProfileError("Tên người dùng này đã có người dùng.");
