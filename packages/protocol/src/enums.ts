@@ -422,6 +422,9 @@ export const NOTIFICATION_KINDS = [
   "focus_check",
   "chat_dm",
   "report_resolved",
+  "knock",
+  "mention",
+  "weekly_digest",
 ] as const;
 /** Hằng số: kênh gửi thông báo: `in_app` (chuông), `push` (Web Push), `email`. */
 export const NOTIFICATION_CHANNELS = ["in_app", "push", "email"] as const;

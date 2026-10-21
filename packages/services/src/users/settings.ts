@@ -24,9 +24,13 @@ const defaultNotifications = Object.fromEntries(
       case "streak_at_risk":
       case "focus_check":
       case "chat_dm":
+      case "knock":
+      case "mention":
         return [kind, { in_app: true, push: true, email: false }];
       case "space_invited":
         return [kind, { in_app: true, push: true, email: true }];
+      case "weekly_digest":
+        return [kind, { in_app: false, push: false, email: true }];
       default:
         return [kind, { in_app: true, push: false, email: false }];
     }
