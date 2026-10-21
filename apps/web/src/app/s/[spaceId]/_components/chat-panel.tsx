@@ -2,6 +2,7 @@
 
 import type { Member } from "@xom/protocol";
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
+import { formatChatError } from "#src/lib/world/chat-error.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 
 /** Khung chat với hai tab: "Cả xóm" và phòng đang đứng (chỉ bật khi ở trong phòng). Hiện các `chat:message` trong {@link WorldModel}; gửi bằng `chat:send`, hiện lỗi nếu bị `message:rejected`. */
@@ -69,7 +70,7 @@ export function ChatPanel({
         ))}
         <div ref={endRef} />
       </div>
-      {rejected ? <p className="error">Không gửi được tin ({rejected.code}).</p> : null}
+      {rejected ? <p className="error">{formatChatError(rejected)}</p> : null}
       <form className="row" onSubmit={submit}>
         <input
           type="text"

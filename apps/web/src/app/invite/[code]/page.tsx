@@ -10,7 +10,7 @@ import { useRequireMe } from "#src/providers/auth.tsx";
 
 /** Tên tiếng Việt của vai trò trong lời mời. */
 const ROLE_LABEL: Record<string, string> = {
-  admin: "quản trị viên",
+  admin: "quản lý",
   member: "thành viên",
   guest: "khách",
 };
