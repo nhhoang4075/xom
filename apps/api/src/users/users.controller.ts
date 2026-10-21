@@ -1,14 +1,24 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query } from "@nestjs/common";
 import type { Db } from "@xom/db";
-import { follow, getProfile, listFollowers, listFollowing, unfollow } from "@xom/services";
-import { DB } from "#src/config/tokens.ts";
+import {
+  follow,
+  getProfile,
+  listFollowers,
+  listFollowing,
+  type ServiceConfig,
+  unfollow,
+} from "@xom/services";
+import { DB, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
 /** Controller người dùng: hồ sơ công khai và quan hệ theo dõi (spec/05 §8 nhóm users). */
 @Controller()
 export class UsersController {
-  constructor(@Inject(DB) private db: Db) {}
+  constructor(
+    @Inject(DB) private db: Db,
+    @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
+  ) {}
 
   /** `GET /users/:handle`: hồ sơ công khai theo handle. Xác thực tuỳ chọn. */
   @Get("users/:handle")
@@ -23,7 +33,7 @@ export class UsersController {
     const { userId: validUserId } = contract("listFollowers").params({ userId });
     const query = contract("listFollowers").query(rawQuery);
     return contract("listFollowers").response(
-      await listFollowers({ db: this.db }, validUserId, {
+      await listFollowers({ db: this.db, config: this.serviceConfig }, validUserId, {
         cursor: query.cursor,
         limit: query.limit ?? 20,
       }),
@@ -36,7 +46,7 @@ export class UsersController {
     const { userId: validUserId } = contract("listFollowing").params({ userId });
     const query = contract("listFollowing").query(rawQuery);
     return contract("listFollowing").response(
-      await listFollowing({ db: this.db }, validUserId, {
+      await listFollowing({ db: this.db, config: this.serviceConfig }, validUserId, {
         cursor: query.cursor,
         limit: query.limit ?? 20,
       }),
