@@ -1,7 +1,7 @@
 // `bun run dev`: starts apps/api, apps/world and apps/web together for local development.
 // Safe defaults for a laptop (APP_ENV=dev, fake Google login, magic links printed in the api log); anything
 // already set in the environment (or .env, which Bun loads) wins. Needs Postgres and migrated DATABASE_URL:
-//   createdb xom_dev && DATABASE_URL=postgresql://localhost:5432/xom_dev bun run db:migrate
+//   createdb xom_dev && bun run db:migrate   (reads DATABASE_URL from the root .env or the environment)
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
