@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz, updatedAt } from "./_common.ts";
 
 /**
@@ -160,3 +160,34 @@ export const connectionTokens = pgTable(
     index("connection_tokens_expires_idx").on(t.expiresAt),
   ],
 );
+
+/**
+ * Bảng `idempotency_keys`: lưu kết quả request có `Idempotency-Key` (spec/05 §5, spec/06 §2), trừ thao tác Xu (dùng `ledger_entries.idempotency_key`).
+ * Ghi bởi api.
+ * - PK `(user_id, key)`: INSERT giữ chỗ trước khi chạy thao tác, ghi `status_code`/`response`/`completed_at` trong cùng transaction.
+ * - `operation_id`: endpoint gắn với key (cùng key, endpoint khác trả 409 `idempotency_conflict`).
+ * - `body_hash`: SHA-256 của body đã chuẩn hoá (cùng key, body khác trả 409 `idempotency_conflict`).
+ * - `status_code`, `response`: mã HTTP và body JSON phát lại khi client gọi lại cùng key.
+ * - `completed_at`: thời điểm hoàn thành (null = đang chạy).
+ */
+export const idempotencyKeys = pgTable(
+  "idempotency_keys",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    operationId: text("operation_id").notNull(),
+    bodyHash: text("body_hash").notNull(),
+    statusCode: integer("status_code"),
+    response: jsonb<unknown>("response"),
+    createdAt: createdAt(),
+    completedAt: tstz("completed_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.key] }),
+    index("idempotency_keys_created_idx").on(t.createdAt),
+    check("idempotency_keys_key_len", sql`char_length(${t.key}) BETWEEN 8 AND 64`),
+  ],
+);
+

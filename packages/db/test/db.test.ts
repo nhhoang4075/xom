@@ -86,6 +86,7 @@ describe("migrations", () => {
       "refresh_tokens",
       "login_tokens",
       "connection_tokens",
+      "idempotency_keys",
       "follows",
       "posts",
       "comments",
@@ -426,6 +427,38 @@ describe("constraints", () => {
     expect(await pgCode(db.insert(s.focusSessions).values({ userId: a, spaceId }))).toBe("23505");
     await db.insert(s.zoneVisits).values({ spaceId, zoneId, userId: a });
     expect(await pgCode(db.insert(s.zoneVisits).values({ spaceId, zoneId, userId: a }))).toBe("23505");
+  });
+
+  test("idempotency_keys: composite PK (user_id, key) and key length check", async () => {
+    const u = await makeUser("idem_user");
+    await db.insert(s.idempotencyKeys).values({
+      userId: u,
+      key: "idem-key-12345",
+      operationId: "createSpace",
+      bodyHash: "hash-123",
+    });
+    // Duplicate PK (same user, same key) -> 23505
+    expect(
+      await pgCode(
+        db.insert(s.idempotencyKeys).values({
+          userId: u,
+          key: "idem-key-12345",
+          operationId: "createSpace",
+          bodyHash: "hash-456",
+        }),
+      ),
+    ).toBe("23505");
+    // Short key (< 8 chars) -> 23514
+    expect(
+      await pgCode(
+        db.insert(s.idempotencyKeys).values({
+          userId: u,
+          key: "short",
+          operationId: "createSpace",
+          bodyHash: "hash-789",
+        }),
+      ),
+    ).toBe("23514");
   });
 });
 
