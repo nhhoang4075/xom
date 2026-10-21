@@ -44,11 +44,14 @@ let nextId = 1;
  */
 export class ToastStore {
   private items: ToastItem[] = [];
+  /** Bản chụp cho `useSyncExternalStore`: chỉ đổi khi danh sách đổi, nên đọc nhiều lần trả cùng một mảng. */
+  private snapshot: ToastItem[] = [];
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
   private listeners = new Set<() => void>();
 
+  /** Danh sách toast hiện tại; trả cùng một mảng cho tới lần đổi kế tiếp (React so bằng tham chiếu). */
   getToasts(): ToastItem[] {
-    return [...this.items];
+    return this.snapshot;
   }
 
   subscribe(listener: () => void): () => void {
@@ -59,6 +62,7 @@ export class ToastStore {
   }
 
   private notify() {
+    this.snapshot = [...this.items];
     for (const listener of this.listeners) {
       listener();
     }

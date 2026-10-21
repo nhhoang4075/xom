@@ -147,4 +147,22 @@ describe("ToastStore", () => {
     store.clear();
     expect(store.getToasts()).toHaveLength(0);
   });
+
+  test("getToasts returns the same array until the list changes (useSyncExternalStore snapshot)", () => {
+    const empty = store.getToasts();
+    expect(store.getToasts()).toBe(empty);
+
+    const id = store.add("A");
+    const one = store.getToasts();
+    expect(one).not.toBe(empty);
+    expect(store.getToasts()).toBe(one);
+
+    // coalescing a duplicate does not change the list, so the snapshot stays the same
+    store.add("A");
+    expect(store.getToasts()).toBe(one);
+
+    store.dismiss(id);
+    expect(store.getToasts()).not.toBe(one);
+    expect(store.getToasts()).toHaveLength(0);
+  });
 });
