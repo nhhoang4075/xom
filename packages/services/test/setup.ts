@@ -5,7 +5,7 @@
 import { afterAll, beforeAll } from "bun:test";
 import { ConsoleMailer, EddsaTokenSigner, FakeClock, FakeIdentityProvider, systemIds } from "@xom/adapters";
 import { AppError, consumeMagicLink, DEFAULT_CONFIG, type Deps, requestMagicLink } from "#src/index.ts";
-import { createDb, runMigrationsFor } from "#test/db.ts";
+import { createDb, dropDatabaseFor, runMigrationsFor } from "#test/db.ts";
 
 /**
  * Registers beforeAll/afterAll for one suite. `deps` is filled in by beforeAll, so read it only inside tests.
@@ -39,6 +39,7 @@ export function useServices(suffix: string) {
   });
   afterAll(async () => {
     await close?.();
+    await dropDatabaseFor(suffix);
   });
 
   /** The `AppError` code a promise rejects with, `other:...` for anything else, or "no error". */
