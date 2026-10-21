@@ -30,6 +30,7 @@ Cột "Ghi" là app duy nhất được `INSERT/UPDATE/DELETE`. App khác chỉ 
 | `auth_identities` | Cách đăng nhập | `provider` (`google` · `email` magic link, đề xuất), `provider_subject` | unique `(provider, provider_subject)`, unique `(user_id, provider)`; không lưu mật khẩu | api |
 | `refresh_tokens` | Token làm mới xoay vòng | `token_hash` (SHA-256), `family_id`, `expires_at`, `rotated_at`, `revoked_at` | `token_hash` unique; dùng lại token đã xoay ⇒ thu hồi cả `family_id` | api |
 | `login_tokens` | Token magic link, dùng một lần | `email`, `token_hash` (SHA-256), `redirect_path?`, `expires_at` (15 phút), `consumed_at` | `token_hash` unique; `email` chữ thường; tiêu bằng một câu UPDATE nguyên tử `WHERE consumed_at IS NULL AND expires_at > now` | api |
+| `idempotency_keys` | Kết quả request có `Idempotency-Key` (05 §5), trừ thao tác Xu (dùng `ledger_entries.idempotency_key`) | `user_id`, `key`, `operation_id`, `body_hash` (SHA-256 của body đã chuẩn hoá), `status_code?`, `response?` (jsonb), `created_at`, `completed_at?` | PK `(user_id, key)`; INSERT giữ chỗ trước khi chạy thao tác, ghi `status_code`/`response`/`completed_at` trong cùng transaction | api |
 | `connection_tokens` | Token mở WebSocket tới world, dùng một lần | `token_hash` (SHA-256), `user_id`, `space_id`, `expires_at` (30 giây), `consumed_at` | `token_hash` unique; tiêu nguyên tử như trên; không FK `space_id` (hàng sống rất ngắn, quyền thành viên kiểm lại khi tiêu) | api INSERT; world đặt `consumed_at` (ngoại lệ cấp cột, `03` §5) |
 
 ### Mạng xã hội
@@ -225,6 +226,7 @@ Vòng đời:
 | `notifications` | 90 ngày |
 | `refresh_tokens` hết hạn/thu hồi | xoá sau 30 ngày |
 | `login_tokens`, `connection_tokens` hết hạn hoặc đã dùng | xoá sau 1 ngày |
+| `idempotency_keys` | xoá sau 24 giờ (`created_at`) |
 | `ledger_entries`, `wallets` | vĩnh viễn (trừ khi xoá tài khoản/space) |
 | Nội dung xoá mềm (posts, comments, files…) | xoá cứng sau 30 ngày |
 
@@ -252,3 +254,4 @@ Khi các enum trên vào `packages/protocol/src/enums.ts`, đổi cột sang `pg
 - v0.2 (17/10/2026): thêm `reports`, `space_bans`, `push_subscriptions` (`0003_moderation`); `space_items` có kho xóm: `stored_at`, `tx`/`ty` được null (`0004_item_storage`). Tổng 42 bảng.
 - v0.3 (18/10/2026): bản nháp recap không lưu (đã chốt); mỗi nguồn tối đa một bài recap (`0005_recap_unique`).
 - v0.4 (18/10/2026): `posts.audience` (`post_audience`), ràng buộc `posts_audience_shape`, `posts.space_id` đổi sang `ON DELETE CASCADE` (`0006_post_audience`, điền giá trị cho bài cũ).
+- v0.5 (22/10/2026): thêm `idempotency_keys` cho Idempotency-Key ngoài thao tác Xu (05 §5; chủ dự án duyệt, xem `_decisions.md`). Migration làm cùng PR của issue #50.

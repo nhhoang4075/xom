@@ -622,6 +622,8 @@ export const usersEndpoints = [
         targetKind: z.enum(FOLLOW_TARGETS),
         targetId: Id,
         name: z.string(),
+        /** Handle của user được theo dõi để dựng link `/u/:handle`; `null` khi `targetKind = space`. */
+        handle: Handle.nullable(),
         photoKey: PhotoKey.nullable(),
       }),
     ),

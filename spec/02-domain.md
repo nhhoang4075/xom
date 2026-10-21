@@ -27,7 +27,7 @@ Mã hành động khớp `PERMISSION_ACTIONS` trong `rules/permissions.ts`; serv
 | Xoá xóm, chuyển chủ, đổi mẫu | `space.delete` `space.transfer` `space.change_template` | ✅ | ❌ | ❌ | ❌ | |
 | Xem thống kê | `space.view_stats` | ✅ | ✅ | ❌ | ❌ | |
 | Xem sổ quỹ | `space.view_ledger` | ✅ | ✅ | ✅ | ❌ | |
-| Tạo lời mời | `member.invite` | ✅ | ✅ | ◐ | ❌ | Cài đặt xóm "Thành viên được mời" bật (mặc định bật, đề xuất) |
+| Tạo lời mời | `member.invite` | ✅ | ✅ | ◐ | ❌ | Cài đặt xóm "Thành viên được mời" bật (mặc định bật, đề xuất). Mặc định tối đa 100 lượt dùng (`INVITE.maxUses`) và hạn 7 ngày; người tạo chọn được số khác (tối đa 1000) hoặc không giới hạn |
 | Đổi vai trò | `member.set_role` | ◐ | ◐ | ❌ | ❌ | Owner: mọi vai trò trừ owner (chuyển chủ dùng `space.transfer`). Admin: chỉ member ↔ guest |
 | Mời ra, chặn khỏi xóm | `member.kick` `member.ban` | ◐ | ◐ | ❌ | ❌ | Chỉ với người vai trò thấp hơn mình |
 | Tắt mic người khác | `member.mute` | ◐ | ◐ | ◐ | ◐ | Owner/Admin: người thấp hơn. Chủ sự kiện đang diễn ra: member/guest trong zone của sự kiện |
@@ -596,3 +596,4 @@ Kích thước theo ô (32 px). "Giới hạn": `perSpace` / `perZone`. Giá đ�
 | 0.1 | 17/10/2026 | Bản đầu |
 | 0.2 | 18/10/2026 | Thêm §5.1: chuyện trong xóm ở trong xóm, người xem của bài (`PostAudience`) |
 | 0.3 | 20/10/2026 | §4.3 hạn vé đi qua 60 giây; §6.2–6.3 khoá `MemberSettings`, `DeviceSettings` theo contract; §4.3 tự huỷ lượt xin vào khi đi xa > 4 ô (chủ dự án duyệt, xem `_decisions.md`) |
+| 0.4 | 22/10/2026 | Bảng quyền: mặc định lời mời 100 lượt, hạn 7 ngày (chủ dự án duyệt, xem `_decisions.md`) |
