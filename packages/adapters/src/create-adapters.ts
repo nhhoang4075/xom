@@ -2,14 +2,17 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
+import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import { systemClock } from "#src/clock/system.ts";
-import { type AppEnv, appEnv, type Env, isLocal, need } from "#src/env.ts";
+import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
 import { FakeIdentityProvider } from "#src/identity/fake.ts";
 import { GoogleIdentityProvider } from "#src/identity/google.ts";
 import { systemIds } from "#src/ids/system.ts";
 import { ConsoleMailer } from "#src/mailer/console.ts";
 import { ResendMailer } from "#src/mailer/resend.ts";
+import { DiskObjectStore } from "#src/object-store/disk.ts";
+import { R2ObjectStore } from "#src/object-store/r2.ts";
 import { accessTokenSignerFromEnv } from "#src/token-signer/eddsa.ts";
 
 /**
@@ -54,7 +57,27 @@ export function createIdentityProvider(env: Env): IdentityProvider {
 }
 
 /**
- * Bộ adapter đã dựng từ env, truyền cho `Deps` của services: đồng hồ, sinh ID, mailer, identity, ký token.
+ * Chọn kho lưu trữ file theo `OBJECT_STORE` (bắt buộc, không có mặc định): `disk` hoặc `r2`.
+ * `disk` chỉ cho phép khi `APP_ENV` là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi.
+ */
+export function createObjectStore(env: Env, clock: Clock): ObjectStore {
+  const kind = need(env, "OBJECT_STORE", "(disk | r2); there is no default");
+  if (kind === "disk") {
+    if (!isLocal(env))
+      throw new Error("OBJECT_STORE=disk is only allowed when APP_ENV is dev or test (stores files locally)");
+    const secret = requireSecret(env, "OBJECT_STORE_SECRET");
+    const baseDir = env.OBJECT_STORE_DIR || ".data/objects";
+    const apiOrigin = env.API_ORIGIN || "http://localhost:3001";
+    return new DiskObjectStore({ baseDir, apiOrigin, secret, clock });
+  }
+  if (kind === "r2") {
+    return new R2ObjectStore();
+  }
+  throw new Error(`Unknown OBJECT_STORE "${kind}" (expected disk or r2)`);
+}
+
+/**
+ * Bộ adapter đã dựng từ env, truyền cho `Deps` của services: đồng hồ, sinh ID, mailer, identity, ký token, kho file.
  */
 export interface Adapters {
   appEnv: AppEnv;
@@ -63,6 +86,7 @@ export interface Adapters {
   mailer: Mailer;
   identity: IdentityProvider;
   signer: TokenSigner;
+  objectStore: ObjectStore;
 }
 
 /**
@@ -79,5 +103,6 @@ export function createAdapters(env: Env): Adapters {
     mailer: createMailer(env),
     identity: createIdentityProvider(env),
     signer: accessTokenSignerFromEnv(env, clock),
+    objectStore: createObjectStore(env, clock),
   };
 }
