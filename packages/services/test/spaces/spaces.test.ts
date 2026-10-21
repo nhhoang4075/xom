@@ -1,6 +1,8 @@
 /** Spaces, invites, members. Real Postgres, own database suffix `spaces` (see ./setup.ts). */
 import { describe, expect, test } from "bun:test";
+import { INVITE } from "@xom/core/rules";
 import { templateMap } from "@xom/core/sim";
+import { CreateInviteRequest } from "@xom/protocol";
 import { eq } from "drizzle-orm";
 import {
   acceptInvite,
@@ -246,5 +248,11 @@ describe("spaces, invites, members", () => {
     await removeMember(deps, mem2.user.id, s.spaceId, mem2.user.id); // leave
     expect((await getSpace(deps, s.spaceId, owner.user.id)).memberCount).toBe(3);
     expect(await codeOf(removeMember(deps, owner.user.id, s.spaceId, guest.user.id))).toBe("not_found");
+  });
+
+  test("invite defaults lock to core INVITE rules (100 uses, 7 days)", () => {
+    const parsed = CreateInviteRequest.parse({});
+    expect(parsed.maxUses).toBe(INVITE.maxUses);
+    expect(parsed.expiresInHours).toBe(INVITE.defaultTtlMs / (3600 * 1000));
   });
 });
