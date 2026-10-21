@@ -114,7 +114,8 @@ function client() {
       else jar.set(name, { value: pair.slice(i + 1), path: cookiePath });
     }
     const text = await res.text();
-    let body: unknown = null;
+    // biome-ignore lint/suspicious/noExplicitAny: test response body helper
+    let body: any = null;
     try {
       body = text ? JSON.parse(text) : null;
     } catch {

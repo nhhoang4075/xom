@@ -85,6 +85,7 @@ export function buildFromEnv(env: Env = process.env) {
     mailer: adapters.mailer,
     identity: adapters.identity,
     signer: adapters.signer,
+    objectStore: adapters.objectStore,
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: config.webOrigin,

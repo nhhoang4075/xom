@@ -102,7 +102,11 @@ describe("cropAndCompressAvatar", () => {
     } finally {
       (globalThis as unknown as Record<string, unknown>).Image = originalImage;
       (globalThis as unknown as Record<string, unknown>).URL = originalUrl;
-      (globalThis as unknown as Record<string, unknown>).document.createElement = originalCreateElement;
+      (
+        globalThis as unknown as {
+          document: { createElement: typeof originalCreateElement };
+        }
+      ).document.createElement = originalCreateElement;
     }
   });
 
@@ -157,7 +161,11 @@ describe("cropAndCompressAvatar", () => {
     } finally {
       (globalThis as unknown as Record<string, unknown>).Image = originalImage;
       (globalThis as unknown as Record<string, unknown>).URL = originalUrl;
-      (globalThis as unknown as Record<string, unknown>).document.createElement = originalCreateElement;
+      (
+        globalThis as unknown as {
+          document: { createElement: typeof originalCreateElement };
+        }
+      ).document.createElement = originalCreateElement;
     }
   });
 });

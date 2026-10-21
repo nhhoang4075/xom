@@ -26,6 +26,7 @@ describe("profile photo", () => {
   test("createPhotoUpload issues presigned tickets for webp and jpeg", async () => {
     const webpRes = await createPhotoUpload(deps, userId, {
       contentType: "image/webp",
+      sizeBytes: 100_000,
     });
     expect(webpRes.photoKey).toMatch(new RegExp(`^users/${userId}/photo/[0-9a-f-]{36}\\.webp$`));
     expect(webpRes.uploadUrl).toStartWith(`http://localhost:3001/dev/objects/${webpRes.photoKey}`);
@@ -34,6 +35,7 @@ describe("profile photo", () => {
 
     const jpegRes = await createPhotoUpload(deps, userId, {
       contentType: "image/jpeg",
+      sizeBytes: 200_000,
     });
     expect(jpegRes.photoKey).toMatch(new RegExp(`^users/${userId}/photo/[0-9a-f-]{36}\\.jpg$`));
     expect(jpegRes.uploadHeaders).toEqual({ "Content-Type": "image/jpeg" });
