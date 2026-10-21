@@ -2,6 +2,7 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
+import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import { systemClock } from "#src/clock/system.ts";
@@ -11,6 +12,8 @@ import { GoogleIdentityProvider } from "#src/identity/google.ts";
 import { systemIds } from "#src/ids/system.ts";
 import { ConsoleMailer } from "#src/mailer/console.ts";
 import { ResendMailer } from "#src/mailer/resend.ts";
+import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
+import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
 import { DiskObjectStore } from "#src/object-store/disk.ts";
 import { R2ObjectStore } from "#src/object-store/r2.ts";
 import { accessTokenSignerFromEnv } from "#src/token-signer/eddsa.ts";
@@ -77,7 +80,28 @@ export function createObjectStore(env: Env, clock: Clock): ObjectStore {
 }
 
 /**
- * Bộ adapter đã dựng từ env, truyền cho `Deps` của services: đồng hồ, sinh ID, mailer, identity, ký token, kho file.
+ * Chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi Redis (spec/05 §6).
+ */
+export function createRateLimiter(env: Env, clock: Clock = systemClock): RateLimiter {
+  const kind = env.RATE_LIMITER ?? (isLocal(env) ? "memory" : undefined);
+  if (!kind) {
+    need(env, "RATE_LIMITER", "(memory | redis); there is no default in production");
+  }
+  if (kind === "memory") {
+    if (!isLocal(env))
+      throw new Error("RATE_LIMITER=memory is only allowed when APP_ENV is dev or test");
+    return new MemoryRateLimiter(clock);
+  }
+  if (kind === "redis") {
+    const url = need(env, "REDIS_URL", "when RATE_LIMITER=redis");
+    return new RedisRateLimiter(url);
+  }
+  throw new Error(`Unknown RATE_LIMITER "${kind}" (expected memory or redis)`);
+}
+
+/**
+ * Bộ adapter đã dựng từ env, truyền cho `Deps` của services: đồng hồ, sinh ID, mailer, identity, ký token,
+ * kho file và rate limiter.
  */
 export interface Adapters {
   appEnv: AppEnv;
@@ -87,6 +111,7 @@ export interface Adapters {
   identity: IdentityProvider;
   signer: TokenSigner;
   objectStore: ObjectStore;
+  rateLimiter: RateLimiter;
 }
 
 /**
@@ -104,5 +129,6 @@ export function createAdapters(env: Env): Adapters {
     identity: createIdentityProvider(env),
     signer: accessTokenSignerFromEnv(env, clock),
     objectStore: createObjectStore(env, clock),
+    rateLimiter: createRateLimiter(env, clock),
   };
 }
