@@ -4,7 +4,7 @@ import type { UpdateUserSettingsRequest, UserSettings } from "@xom/protocol";
 import { deepMerge } from "@xom/protocol";
 import Link from "next/link";
 import { type SubmitEvent, useEffect, useState } from "react";
-import { useOptimisticResource } from "#src/hooks/use-optimistic-resource.ts";
+import { useOptimisticPatch } from "#src/hooks/use-optimistic-patch.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useAuth, useRequireMe } from "#src/providers/auth.tsx";
@@ -32,31 +32,20 @@ export default function SettingsPage() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  // Settings state
-  const [loadingSettings, setLoadingSettings] = useState(true);
-  const [settingsError, setSettingsError] = useState<string | null>(null);
-
-  // Shared optimistic resource hook (§6.3)
+  // Shared optimistic hook (§6.3): PATCH từng phần, nối tiếp; `revision` lấy từ bản server lúc gửi.
   const {
     value: settings,
     update: saveSettingChange,
-    reset: resetSettings,
-  } = useOptimisticResource<UserSettings | null, UpdateUserSettingsRequest>({
-    value: null,
-    apply: (base, patch) => (base ? deepMerge(base, patch as Record<string, unknown>) : base),
-    save: (patch) => api.updateSettings(patch),
-    reload: () => api.settings(),
-    onSaved: () => {
-      toast.success("Đã lưu");
-    },
-    onError: (_err, _patch, retry) => {
-      toast({
-        kind: "error",
-        message: "Chưa lưu được. Đã trả lại như cũ.",
-        action: { label: "Thử lại", onClick: retry },
-      });
-    },
+    isLoading: loadingSettings,
+    error: settingsLoadError,
+  } = useOptimisticPatch<UserSettings, UpdateUserSettingsRequest>({
+    queryKey: ["me", "settings"],
+    load: () => api.settings(),
+    apply: (base, patch) => deepMerge(base, patch as Record<string, unknown>),
+    save: (patch, server) => api.updateSettings({ ...patch, revision: server.revision }),
+    successMessage: "Đã lưu",
   });
+  const settingsError = settingsLoadError ? settingsLoadError.message || "Không tải được cài đặt." : null;
 
   // Initialize profile form when user info is available
   useEffect(() => {
@@ -65,20 +54,6 @@ export default function SettingsPage() {
     setHandle(me.handle);
     setBio(me.bio ?? "");
   }, [me]);
-
-  // Load user settings once
-  useEffect(() => {
-    api
-      .settings()
-      .then((s) => {
-        resetSettings(s);
-        setLoadingSettings(false);
-      })
-      .catch((err) => {
-        setSettingsError(err instanceof Error ? err.message : "Không tải được cài đặt.");
-        setLoadingSettings(false);
-      });
-  }, [resetSettings]);
 
   // Save profile info (PATCH /me)
   async function handleProfileSubmit(e: SubmitEvent<HTMLFormElement>) {
