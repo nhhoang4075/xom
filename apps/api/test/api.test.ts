@@ -1,7 +1,13 @@
 /** HTTP smoke test: real Nest app on Bun, real Postgres (database `${TEST_DB_NAME ?? "xom_api_test"}_http`). */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { ConsoleMailer, EddsaTokenSigner, FakeIdentityProvider, systemIds } from "@xom/adapters";
+import {
+  ConsoleMailer,
+  DiskObjectStore,
+  EddsaTokenSigner,
+  FakeIdentityProvider,
+  systemIds,
+} from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
 import { DEFAULT_CONFIG, type Deps, verifyConnectionToken } from "@xom/services";
 import { SQL } from "bun";
@@ -28,6 +34,12 @@ beforeAll(async () => {
   const c = createDb(url);
   close = c.close;
   const clock = { now: () => new Date() };
+  const diskStore = new DiskObjectStore({
+    baseDir: ".data/test-api-objects",
+    apiOrigin: "http://localhost:3001",
+    secret: "api-test-secret-0123456789abcdef",
+    clock,
+  });
   deps = {
     db: c.db,
     clock,
@@ -35,6 +47,7 @@ beforeAll(async () => {
     mailer,
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),
+    objectStore: diskStore,
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,
@@ -54,6 +67,7 @@ beforeAll(async () => {
   app = await createApp(config, deps);
   await app.listen(0);
   base = `${await app.getUrl()}`.replace("[::1]", "localhost").replace("0.0.0.0", "localhost");
+  (diskStore as unknown as { apiOrigin: string }).apiOrigin = base;
 });
 
 afterAll(async () => {
@@ -100,7 +114,7 @@ function client() {
       else jar.set(name, { value: pair.slice(i + 1), path: cookiePath });
     }
     const text = await res.text();
-    let body: any = null;
+    let body: unknown = null;
     try {
       body = text ? JSON.parse(text) : null;
     } catch {
@@ -595,6 +609,148 @@ describe("api over HTTP", () => {
     });
     expect(validTzRes.status).toBe(200);
     expect(validTzRes.body.timeZone).toBe("Asia/Bangkok");
+  });
+
+  test("profile photo upload, dev object store and photoKey lifecycle", async () => {
+    const userA = await login("photo-a@ex.vn");
+    const userB = await login("photo-b@ex.vn");
+
+    // 1. Request PNG upload is rejected (only webp, jpeg allowed)
+    const pngRes = await userA.http("/me/photo-uploads", {
+      method: "POST",
+      json: { contentType: "image/png", sizeBytes: 5000 },
+    });
+    expect(pngRes.status).toBe(400);
+    expect(pngRes.body.error.code).toBe("validation_failed");
+
+    // 2. Request WebP upload
+    const webpTicket = await userA.http("/me/photo-uploads", {
+      method: "POST",
+      json: { contentType: "image/webp", sizeBytes: 10_000 },
+    });
+    expect(webpTicket.status).toBe(201);
+    expect(webpTicket.body.photoKey).toMatch(
+      new RegExp(`^users/${userA.auth.user.userId}/photo/[0-9a-f-]{36}\\.webp$`),
+    );
+
+    // Trying to attach before PUT returns 400
+    const earlyPatch = await userA.http("/me", {
+      method: "PATCH",
+      json: { photoKey: webpTicket.body.photoKey },
+    });
+    expect(earlyPatch.status).toBe(400);
+    expect(earlyPatch.body.error.code).toBe("validation_failed");
+
+    // PUT the WebP file to uploadUrl
+    const webpData = Buffer.from("simulated-webp-binary-content");
+    const putWebpRes = await fetch(webpTicket.body.uploadUrl, {
+      method: "PUT",
+      headers: webpTicket.body.uploadHeaders,
+      body: webpData,
+    });
+    expect(putWebpRes.status).toBe(200);
+
+    // User B trying to attach User A's photoKey returns 400 (IDOR)
+    const stealPatch = await userB.http("/me", {
+      method: "PATCH",
+      json: { photoKey: webpTicket.body.photoKey },
+    });
+    expect(stealPatch.status).toBe(400);
+    expect(stealPatch.body.error.code).toBe("validation_failed");
+
+    // User A attaches photoKey
+    const patchA = await userA.http("/me", {
+      method: "PATCH",
+      json: { photoKey: webpTicket.body.photoKey },
+    });
+    expect(patchA.status).toBe(200);
+    expect(patchA.body.photoKey).toBe(webpTicket.body.photoKey);
+
+    // Public GET /dev/objects/* serves the WebP image
+    const getWebp = await fetch(`${base}/dev/objects/${webpTicket.body.photoKey}`);
+    expect(getWebp.status).toBe(200);
+    expect(getWebp.headers.get("content-type")).toBe("image/webp");
+    expect(await getWebp.text()).toBe("simulated-webp-binary-content");
+
+    // 3. Request JPEG upload (change photo)
+    const jpegTicket = await userA.http("/me/photo-uploads", {
+      method: "POST",
+      json: { contentType: "image/jpeg", sizeBytes: 20_000 },
+    });
+    expect(jpegTicket.status).toBe(201);
+    expect(jpegTicket.body.photoKey).toMatch(
+      new RegExp(`^users/${userA.auth.user.userId}/photo/[0-9a-f-]{36}\\.jpg$`),
+    );
+
+    const jpegData = Buffer.from("simulated-jpeg-binary-content");
+    const putJpegRes = await fetch(jpegTicket.body.uploadUrl, {
+      method: "PUT",
+      headers: jpegTicket.body.uploadHeaders,
+      body: jpegData,
+    });
+    expect(putJpegRes.status).toBe(200);
+
+    // Update to JPEG
+    const patchJpeg = await userA.http("/me", {
+      method: "PATCH",
+      json: { photoKey: jpegTicket.body.photoKey },
+    });
+    expect(patchJpeg.status).toBe(200);
+    expect(patchJpeg.body.photoKey).toBe(jpegTicket.body.photoKey);
+
+    // Old WebP is deleted from storage
+    const getOldWebp = await fetch(`${base}/dev/objects/${webpTicket.body.photoKey}`);
+    expect(getOldWebp.status).toBe(404);
+
+    // New JPEG is accessible
+    const getJpeg = await fetch(`${base}/dev/objects/${jpegTicket.body.photoKey}`);
+    expect(getJpeg.status).toBe(200);
+    expect(getJpeg.headers.get("content-type")).toBe("image/jpeg");
+
+    // 4. Remove photo: photoKey: null
+    const removePhoto = await userA.http("/me", {
+      method: "PATCH",
+      json: { photoKey: null },
+    });
+    expect(removePhoto.status).toBe(200);
+    expect(removePhoto.body.photoKey).toBeNull();
+
+    // JPEG is now deleted from storage
+    const getDeletedJpeg = await fetch(`${base}/dev/objects/${jpegTicket.body.photoKey}`);
+    expect(getDeletedJpeg.status).toBe(404);
+  });
+
+  test("dev/objects routes do NOT exist in production (returns 404)", async () => {
+    const prodConfig: ApiConfig = {
+      appEnv: "production",
+      databaseUrl: "postgres://localhost:5432/postgres",
+      port: 0,
+      webOrigin: "https://xom.app",
+      worldUrl: "wss://world.xom.app/ws",
+      version: "test",
+    };
+    const prodApp = await createApp(prodConfig, deps);
+    await prodApp.listen(0);
+    const prodBase = `${await prodApp.getUrl()}`
+      .replace("[::1]", "localhost")
+      .replace("0.0.0.0", "localhost");
+
+    try {
+      const getRes = await fetch(`${prodBase}/dev/objects/users/test.webp`);
+      expect(getRes.status).toBe(404);
+
+      const putRes = await fetch(
+        `${prodBase}/dev/objects/users/test.webp?expires=9999999999&maxBytes=1000&sig=abc`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "image/webp" },
+          body: Buffer.from("test"),
+        },
+      );
+      expect(putRes.status).toBe(404);
+    } finally {
+      await prodApp.close();
+    }
   });
 });
 

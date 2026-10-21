@@ -1,8 +1,10 @@
 import { Controller, Get, HttpCode, Inject, Patch, Post, Req } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
+import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { Db } from "@xom/db";
 import {
+  createPhotoUpload,
   getMe,
   getUserSettings,
   issueConnectionToken,
@@ -12,7 +14,7 @@ import {
   updateUserSettings,
 } from "@xom/services";
 import type { Request } from "express";
-import { CLOCK, DB, IDS, SERVICE_CONFIG } from "#src/config/tokens.ts";
+import { CLOCK, DB, IDS, OBJECT_STORE, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -23,6 +25,7 @@ export class MeController {
     @Inject(DB) private db: Db,
     @Inject(CLOCK) private clock: Clock,
     @Inject(IDS) private ids: IdGenerator,
+    @Inject(OBJECT_STORE) private objectStore: ObjectStore,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
   ) {}
 
@@ -32,11 +35,26 @@ export class MeController {
     return contract("getMe").response(await getMe({ db: this.db }, userId));
   }
 
-  /** `PATCH /me`: sửa một phần hồ sơ (tên hiển thị, handle...). */
+  /** `PATCH /me`: sửa một phần hồ sơ (tên hiển thị, handle, ảnh đại diện...). */
   @Patch("me")
   async update(@Req() req: Request, @AuthUserId() userId: string) {
     const body = contract("updateMe").body(req.body);
-    return contract("updateMe").response(await updateMe({ db: this.db }, userId, body));
+    return contract("updateMe").response(
+      await updateMe({ db: this.db, objectStore: this.objectStore }, userId, body),
+    );
+  }
+
+  /** `POST /me/photo-uploads`: xin URL có chữ ký để tải ảnh đại diện lên kho lưu trữ (spec/05 §8). */
+  @Post("me/photo-uploads")
+  @HttpCode(201)
+  async photoUpload(@Req() req: Request, @AuthUserId() userId: string) {
+    const body = contract("createPhotoUpload").body(req.body);
+    const out = await createPhotoUpload(
+      { ids: this.ids, objectStore: this.objectStore, clock: this.clock },
+      userId,
+      body,
+    );
+    return contract("createPhotoUpload").response(out);
   }
 
   /** `GET /me/settings`: cài đặt tài khoản (đã trộn mặc định). */

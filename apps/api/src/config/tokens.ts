@@ -16,6 +16,8 @@ export const MAILER = Symbol("MAILER");
 export const IDENTITY = Symbol("IDENTITY");
 /** Token của port `TokenSigner`. */
 export const TOKEN_SIGNER = Symbol("TOKEN_SIGNER");
+/** Token của port `ObjectStore`. */
+export const OBJECT_STORE = Symbol("OBJECT_STORE");
 /** Token của `ServiceConfig` (TTL, giới hạn, URL) mà use case trong `@xom/services` nhận. */
 export const SERVICE_CONFIG = Symbol("SERVICE_CONFIG");
 /** Token của {@link ApiConfig} đã kiểm tra (origin web, cookie secure...). */
