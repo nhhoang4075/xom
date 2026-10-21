@@ -1,6 +1,14 @@
 import { DEFAULT_LOOK } from "@xom/core/catalog/wearables";
 import { schema } from "@xom/db";
-import type { Look, Me, Profile, UpdateMeRequest, UserSummary } from "@xom/protocol";
+import type {
+  Look,
+  Me,
+  PhotoUploadRequest,
+  PhotoUploadResponse,
+  Profile,
+  UpdateMeRequest,
+  UserSummary,
+} from "@xom/protocol";
 import { and, count, eq } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
@@ -22,13 +30,47 @@ const defaultLook: Look = {
 };
 
 /**
- * Đúng nếu `key` là ảnh đại diện nằm dưới tiền tố của chính `userId`, dạng `users/{userId}/photo/{uuidv7}.webp`.
+ * Đúng nếu `key` là ảnh đại diện nằm dưới tiền tố của chính `userId`, dạng `users/{userId}/photo/{uuidv7}.webp` hoặc `users/{userId}/photo/{uuidv7}.jpg`.
  * Chặn IDOR: không cho gắn ảnh của người khác làm `photoKey` (spec/06 §R2).
  */
 export function isOwnPhotoKey(userId: string, key: string): boolean {
   return (
-    key.startsWith(`users/${userId}/photo/`) && /^users\/[0-9a-f-]{36}\/photo\/[0-9a-f-]{36}\.webp$/.test(key)
+    key.startsWith(`users/${userId}/photo/`) &&
+    /^users\/[0-9a-f-]{36}\/photo\/[0-9a-f-]{36}\.(webp|jpg)$/.test(key)
   );
+}
+
+/** Dung lượng tối đa của ảnh đại diện: 2 MB (spec/05, spec/06 §6). */
+export const PHOTO_MAX_BYTES = 2 * 1024 * 1024;
+/** Thời gian sống của vé tải ảnh đại diện lên kho lưu trữ: 5 phút (300 giây). */
+export const PHOTO_UPLOAD_TTL_SECONDS = 5 * 60;
+
+/**
+ * Xin vé tải ảnh đại diện lên kho lưu trữ (R2 hoặc disk).
+ * Sinh key `users/{userId}/photo/{uuidv7}.{webp|jpg}`, trả vé có hạn 5 phút (300s), giới hạn 2 MB.
+ */
+export async function createPhotoUpload(
+  deps: Pick<Deps, "ids" | "objectStore"> & Partial<Pick<Deps, "clock">>,
+  userId: string,
+  input: z.output<typeof PhotoUploadRequest>,
+): Promise<PhotoUploadResponse> {
+  const ext = input.contentType === "image/webp" ? "webp" : "jpg";
+  const photoId = deps.ids.uuid();
+  const photoKey = `users/${userId}/photo/${photoId}.${ext}`;
+  const signed = await deps.objectStore.presignPut(
+    photoKey,
+    input.contentType,
+    PHOTO_MAX_BYTES,
+    PHOTO_UPLOAD_TTL_SECONDS,
+  );
+  const now = deps.clock ? deps.clock.now() : new Date();
+  const expiresAt = new Date(now.getTime() + PHOTO_UPLOAD_TTL_SECONDS * 1000).toISOString();
+  return {
+    uploadUrl: signed.url,
+    uploadHeaders: signed.headers,
+    expiresAt,
+    photoKey,
+  };
 }
 
 /**
@@ -72,27 +114,64 @@ export async function getMe(deps: Pick<Deps, "db">, userId: string): Promise<Me>
 
 /**
  * Sửa hồ sơ của chính mình (`handle`, `displayName`, `bio`, `photoKey`); không có trường nào thì trả hồ sơ hiện tại.
- * `photoKey` phải null hoặc nằm dưới tiền tố của chính user, không thì `validation_failed`. `handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`.
+ * `photoKey` phải null hoặc nằm dưới tiền tố của chính user, không thì `validation_failed`.
+ * Khi đổi `photoKey`, dùng `head` kiểm tra object có thật, không quá 2 MB, và loại ảnh khớp đuôi key.
+ * Ghi DB xong thì xoá object cũ; `photoKey: null` thì gỡ ảnh và xoá object cũ.
+ * `handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`.
  */
 export async function updateMe(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db"> & Partial<Pick<Deps, "objectStore">>,
   userId: string,
   patch: z.output<typeof UpdateMeRequest>,
 ): Promise<Me> {
+  const currentUser = await getUserById(deps, userId);
+  if (!currentUser) throw notFound("Không tìm thấy tài khoản.");
+  const oldPhotoKey = currentUser.photoKey;
+
   const set: Partial<typeof users.$inferInsert> = {};
   if (patch.handle !== undefined) set.handle = patch.handle;
   if (patch.displayName !== undefined) set.displayName = patch.displayName;
   if (patch.bio !== undefined) set.bio = patch.bio;
   if (patch.photoKey !== undefined) {
-    // IDOR guard: only keys under this user's own prefix (spec/06-data.md, R2 layout) may be attached
-    if (patch.photoKey !== null && !isOwnPhotoKey(userId, patch.photoKey))
-      throw new AppError("validation_failed", "Ảnh đại diện không hợp lệ.", { field: "photoKey" });
-    set.photoKey = patch.photoKey;
+    if (!deps.objectStore) {
+      throw new Error("objectStore is required when patch.photoKey is provided");
+    }
+    if (patch.photoKey !== null) {
+      if (!isOwnPhotoKey(userId, patch.photoKey))
+        throw new AppError("validation_failed", "Ảnh đại diện không hợp lệ.", { field: "photoKey" });
+      const meta = await deps.objectStore.head(patch.photoKey);
+      if (!meta)
+        throw new AppError("validation_failed", "Ảnh đại diện chưa được tải lên kho lưu trữ.", {
+          field: "photoKey",
+        });
+      if (meta.sizeBytes > PHOTO_MAX_BYTES)
+        throw new AppError("validation_failed", "Dung lượng ảnh vượt quá 2 MB.", { field: "photoKey" });
+      if (patch.photoKey.endsWith(".webp") && meta.contentType !== "image/webp")
+        throw new AppError("validation_failed", "Loại ảnh không khớp đuôi file .webp.", {
+          field: "photoKey",
+        });
+      if (patch.photoKey.endsWith(".jpg") && meta.contentType !== "image/jpeg")
+        throw new AppError("validation_failed", "Loại ảnh không khớp đuôi file .jpg.", { field: "photoKey" });
+      set.photoKey = patch.photoKey;
+    } else {
+      set.photoKey = null;
+    }
   }
-  if (Object.keys(set).length === 0) return getMe(deps, userId);
+
+  if (Object.keys(set).length === 0) return toMe(currentUser);
+
   try {
     const [u] = await deps.db.update(users).set(set).where(eq(users.id, userId)).returning();
     if (!u) throw notFound("Không tìm thấy tài khoản.");
+
+    if (deps.objectStore && patch.photoKey !== undefined && oldPhotoKey && oldPhotoKey !== patch.photoKey) {
+      try {
+        await deps.objectStore.delete(oldPhotoKey);
+      } catch (err) {
+        console.warn(`Failed to delete old photo ${oldPhotoKey}:`, err);
+      }
+    }
+
     return toMe(u);
   } catch (e) {
     if (isUniqueViolation(e)) throw new AppError("handle_taken", "Tên người dùng này đã có người dùng.");
