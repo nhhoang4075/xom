@@ -446,6 +446,14 @@
   --xom-duration-slower: 1ms;
   --xom-duration-reward: 1ms;
 }
+:root[data-motion="normal"] {
+  --xom-duration-instant: 80ms;
+  --xom-duration-fast: 140ms;
+  --xom-duration-base: 200ms;
+  --xom-duration-slow: 320ms;
+  --xom-duration-slower: 480ms;
+  --xom-duration-reward: 1200ms;
+}
 
 /* Giảm trong suốt: HUD gần như đặc để chữ luôn đọc rõ trên bản đồ. */
 @media (prefers-reduced-transparency: reduce) {
