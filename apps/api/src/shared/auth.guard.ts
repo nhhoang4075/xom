@@ -16,7 +16,7 @@ import { readCookie } from "#src/shared/cookies.ts";
 import { endpointOfRoute } from "#src/shared/route-endpoint.ts";
 
 /** userId của người gọi mà {@link AuthGuard} gắn vào request (chỉ có khi đã kiểm AccessToken). */
-const USER_ID = Symbol("userId");
+export const USER_ID = Symbol("userId");
 type AuthedRequest = Request & { [USER_ID]?: string };
 
 /**

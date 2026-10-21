@@ -1,11 +1,12 @@
 /** HTTP smoke test: real Nest app on Bun, real Postgres (database `${TEST_DB_NAME ?? "xom_api_test"}_http`). */
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import {
   ConsoleMailer,
   DiskObjectStore,
   EddsaTokenSigner,
   FakeIdentityProvider,
+  MemoryRateLimiter,
   systemIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
@@ -48,6 +49,7 @@ beforeAll(async () => {
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore: diskStore,
+    rateLimiter: new MemoryRateLimiter(clock),
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,
@@ -68,6 +70,10 @@ beforeAll(async () => {
   await app.listen(0);
   base = `${await app.getUrl()}`.replace("[::1]", "localhost").replace("0.0.0.0", "localhost");
   (diskStore as unknown as { apiOrigin: string }).apiOrigin = base;
+});
+
+beforeEach(() => {
+  (deps.rateLimiter as MemoryRateLimiter)?.clear();
 });
 
 afterAll(async () => {
@@ -114,7 +120,7 @@ function client() {
       else jar.set(name, { value: pair.slice(i + 1), path: cookiePath });
     }
     const text = await res.text();
-    // biome-ignore lint/suspicious/noExplicitAny: test response body helper
+    // biome-ignore lint/suspicious/noExplicitAny: test helper accepts any response shape
     let body: any = null;
     try {
       body = text ? JSON.parse(text) : null;
@@ -844,6 +850,150 @@ describe("api over HTTP", () => {
     } finally {
       await prodApp.close();
     }
+  test("spec 05 REST conventions: requestId, idempotency replay/conflict/parallel, rate limits, private space 404", async () => {
+    const user = await login("conventions@ex.vn");
+
+    // 1. requestId: Client custom header preserved, and error body includes it
+    const customReqId = "custom-client-req-id-12345";
+    const resWithCustomId = await user.http("/spaces", {
+      method: "POST",
+      headers: { "x-request-id": customReqId },
+      json: {},
+    });
+    expect(resWithCustomId.status).toBe(400);
+    expect(resWithCustomId.headers.get("x-request-id")).toBe(customReqId);
+    expect(resWithCustomId.body.error.requestId).toBe(customReqId);
+
+    // requestId: Generated if missing or invalid format
+    const resWithInvalidId = await user.http("/spaces", {
+      method: "POST",
+      headers: { "x-request-id": "invalid@format!" },
+      json: {},
+    });
+    expect(resWithInvalidId.status).toBe(400);
+    const genId = resWithInvalidId.headers.get("x-request-id");
+    expect(genId).toBeDefined();
+    expect(genId).not.toBe("invalid@format!");
+    expect(resWithInvalidId.body.error.requestId).toBe(genId);
+
+    // 2. Idempotency-Key missing or short
+    const missingKeyRes = await user.http("/spaces", {
+      method: "POST",
+      json: { name: "Xóm Thiếu Key", templateKey: "team_office" },
+    });
+    expect(missingKeyRes.status).toBe(400);
+    expect(missingKeyRes.body.error.code).toBe("idempotency_key_missing");
+
+    const shortKeyRes = await user.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "short" },
+      json: { name: "Xóm Key Ngắn", templateKey: "team_office" },
+    });
+    expect(shortKeyRes.status).toBe(400);
+    expect(shortKeyRes.body.error.code).toBe("idempotency_key_missing");
+
+    // 3. Create space with valid Idempotency-Key
+    (deps.rateLimiter as MemoryRateLimiter)?.clear();
+    const idemKey = "test-idem-key-12345678";
+    const createBody = { name: "Xóm Idem Chuẩn", templateKey: "team_office" };
+    const res1 = await user.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": idemKey },
+      json: createBody,
+    });
+    expect(res1.status).toBe(201);
+    const spaceId = res1.body.spaceId;
+    expect(spaceId).toBeDefined();
+
+    // 4. Same key, same body: replays response with 201 and identical spaceId
+    const resReplay = await user.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": idemKey },
+      json: createBody,
+    });
+    expect(resReplay.status).toBe(201);
+    expect(resReplay.body.spaceId).toBe(spaceId);
+
+    // 5. Same key, different body: 409 idempotency_conflict
+    const resConflict = await user.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": idemKey },
+      json: { name: "Xóm Tên Khác", templateKey: "team_office" },
+    });
+    expect(resConflict.status).toBe(409);
+    expect(resConflict.body.error.code).toBe("idempotency_conflict");
+
+    // 6. Concurrent parallel requests with same key: both succeed with same spaceId
+    const parallelUser = await login("parallel_user@ex.vn");
+    const parallelKey = "test-idem-parallel-123456";
+    const parallelBody = { name: "Xóm Song Song", templateKey: "team_office" };
+    const [p1, p2] = await Promise.all([
+      parallelUser.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": parallelKey },
+        json: parallelBody,
+      }),
+      parallelUser.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": parallelKey },
+        json: parallelBody,
+      }),
+    ]);
+    expect(p1.status).toBe(201);
+    expect(p2.status).toBe(201);
+    expect(p1.body.spaceId).toBe(p2.body.spaceId);
+
+    // 7. Private space 404 for non-members
+    const privateUser = await login("private_space_owner@ex.vn");
+    const privateSpaceRes = await privateUser.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "test-idem-private-12345" },
+      json: { name: "Xóm Kín", templateKey: "team_office" },
+    });
+    expect(privateSpaceRes.status).toBe(201);
+    const privId = privateSpaceRes.body.spaceId;
+    await privateUser.http(`/spaces/${privId}`, {
+      method: "PATCH",
+      json: { visibility: "private" },
+    });
+
+    const outsider = await login("outsider_rest@ex.vn");
+    const outsiderMembers = await outsider.http(`/spaces/${privId}/members`);
+    expect(outsiderMembers.status).toBe(404);
+    expect(outsiderMembers.body.error.code).toBe("not_found");
+
+    // 8. Rate limit headers (draft-11 structured fields)
+    const meRes = await user.http("/me");
+    expect(meRes.status).toBe(200);
+    expect(meRes.headers.get("RateLimit-Policy")).toBe('"user";q=120;w=60');
+    expect(meRes.headers.get("RateLimit")).toMatch(/^"user";r=\d+;t=\d+$/);
+
+    // /health bypasses rate limiting
+    const healthRes = await user.http("/health");
+    expect(healthRes.status).toBe(200);
+    expect(healthRes.headers.get("RateLimit-Policy")).toBeNull();
+
+    // Exceeding endpoint rate limit (POST /spaces: 5/ngày/user)
+    const rateLimitUser = await login("rate_limit_user@ex.vn");
+    let lastCreateRes = await rateLimitUser.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "rate-limit-space-0" },
+      json: { name: "Xóm 0", templateKey: "team_office" },
+    });
+    expect(lastCreateRes.status).toBe(201);
+
+    for (let i = 1; i <= 6; i++) {
+      lastCreateRes = await rateLimitUser.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": `rate-limit-space-${i}` },
+        json: { name: `Xóm ${i}`, templateKey: "team_office" },
+      });
+      if (lastCreateRes.status === 429) break;
+    }
+    expect(lastCreateRes.status).toBe(429);
+    expect(lastCreateRes.body.error.code).toBe("rate_limited");
+    expect(lastCreateRes.headers.get("Retry-After")).toBeDefined();
+    expect(lastCreateRes.body.error.retryAfterMs).toBeGreaterThan(0);
   });
 });
 

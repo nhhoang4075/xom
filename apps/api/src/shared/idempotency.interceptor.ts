@@ -1,0 +1,79 @@
+import {
+  type CallHandler,
+  type ExecutionContext,
+  Inject,
+  Injectable,
+  type NestInterceptor,
+} from "@nestjs/common";
+import type { Db } from "@xom/db";
+import { AppError, clearIdempotency, completeIdempotency, reserveIdempotency } from "@xom/services";
+import type { Request, Response } from "express";
+import { of, tap } from "rxjs";
+import { DB } from "#src/config/tokens.ts";
+import { USER_ID } from "#src/shared/auth.guard.ts";
+import { endpointOfRoute } from "#src/shared/route-endpoint.ts";
+
+/**
+ * Interceptor idempotency toàn cục (spec/05 §5):
+ * - Áp dụng tự động cho mọi endpoint có cờ `idempotent: true` trong contract.
+ * - Yêu cầu header `Idempotency-Key` (hoặc `idempotency-key`) từ 8 đến 64 ký tự.
+ * - Lưu giữ chỗ trong Postgres trước khi chạy thao tác; phát lại response nếu đã hoàn thành; chờ khoá nếu đang có request song song cùng key.
+ * - Ghi kết quả vào Postgres khi handler hoàn thành; xoá giữ chỗ nếu handler gặp lỗi để cho phép thử lại.
+ */
+@Injectable()
+export class IdempotencyInterceptor implements NestInterceptor {
+  constructor(@Inject(DB) private db: Db) {}
+
+  async intercept(context: ExecutionContext, next: CallHandler) {
+    if (context.getType() !== "http") return next.handle();
+
+    const endpoint = endpointOfRoute(context.getClass(), context.getHandler());
+    if (!endpoint?.idempotent) {
+      return next.handle();
+    }
+
+    const http = context.switchToHttp();
+    const req = http.getRequest<Request & { [USER_ID]?: string }>();
+    const res = http.getResponse<Response>();
+
+    const key = req.header("idempotency-key");
+    if (!key) {
+      throw new AppError("idempotency_key_missing", "Thiếu header Idempotency-Key.");
+    }
+    if (key.length < 8 || key.length > 64) {
+      throw new AppError("idempotency_key_missing", "Header Idempotency-Key phải từ 8 đến 64 ký tự.");
+    }
+
+    const userId = req[USER_ID];
+    if (!userId) {
+      throw new AppError("unauthenticated", "Chưa đăng nhập.");
+    }
+
+    const stored = await reserveIdempotency({
+      db: this.db,
+      userId,
+      key,
+      operationId: endpoint.operationId,
+      body: req.body,
+    });
+
+    if (stored) {
+      // Phát lại response cũ
+      res.status(stored.statusCode);
+      return of(stored.response);
+    }
+
+    // Request đầu tiên: chạy handler và ghi lại kết quả
+    return next.handle().pipe(
+      tap({
+        next: async (responseBody) => {
+          const status = res.statusCode || endpoint.status || 200;
+          await completeIdempotency(this.db, userId, key, status, responseBody);
+        },
+        error: async () => {
+          await clearIdempotency(this.db, userId, key);
+        },
+      }),
+    );
+  }
+}
