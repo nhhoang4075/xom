@@ -193,14 +193,14 @@ const body = groups
     const files = [...byFile]
       .map(
         ([file, syms]) => `<section class="file" data-file="${esc(file)}">
-<h3><a href="zed://file${esc(join(root, file))}">${esc(file.slice(g.dir.length + 1))}</a></h3>
+<h3><a data-zed="${esc(file)}">${esc(file.slice(g.dir.length + 1))}</a></h3>
 ${syms
   .map(
     (
       s,
     ) => `<article id="${esc(s.id)}" class="sym" data-q="${esc(`${s.name} ${s.doc} ${s.file}`.toLowerCase())}">
 <header><span class="k k-${s.kind}">${KIND_LABEL[s.kind]}</span><a class="name" href="#${esc(s.id)}">${esc(s.name)}</a>
-<a class="open" href="zed://file${esc(join(root, s.file))}:${s.line}" title="Mở trong Zed">${esc(s.file)}:${s.line}</a></header>
+<a class="open" data-zed="${esc(s.file)}:${s.line}" title="Mở trong Zed">${esc(s.file)}:${s.line}</a></header>
 <pre><code>${esc(s.signature)}</code></pre>
 ${docHtml(s.doc, ids)}
 </article>`,
@@ -256,6 +256,9 @@ const html = `<!doctype html>
   .search { position:sticky; top:0; z-index:2; background:var(--bg); padding:10px 0 14px; }
   .search input { width:100%; font:inherit; padding:10px 14px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
   .search small { color:var(--ink3); display:block; margin-top:6px; }
+  .zedroot { color:var(--ink2); font-size:14px; }
+  .zedroot input { font:inherit; font-family:"JetBrains Mono",monospace; font-size:13px; width:min(100%,420px); padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  .zedroot small { color:var(--ink3); }
   h2 { font-size:22px; margin:36px 0 2px; } h2 small { color:var(--ink3); font-weight:500; font-size:13px; }
   .gnote { color:var(--ink2); margin:0 0 10px; }
   h3 { font:600 14px "JetBrains Mono", monospace; margin:22px 0 8px; } h3 a { color:var(--ink2); text-decoration:none; }
@@ -288,11 +291,32 @@ const html = `<!doctype html>
 <main>
   <h1>Bảng tra symbol</h1>
   <p class="lead">${all.length} type, hằng số, hàm và class được export; ${documented} có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   ${body}
 </main>
 </div>
 <script>
+  // File sinh ra chỉ chứa đường dẫn trong repo (data-zed); link zed:// ghép ở trình duyệt từ thư mục repo của người xem,
+  // nên trang giống nhau trên mọi máy và mọi worktree. Mở bằng file:// thì tự suy ra; qua http thì nhập một lần (lưu trong trình duyệt).
+  const rootInput = document.getElementById("root"), rootNote = document.getElementById("rootnote");
+  const ROOT_KEY = "xom.codeMap.repoRoot";
+  const fromFileUrl = location.protocol === "file:" ? decodeURIComponent(location.pathname).replace(/[/]docs[/]code[/][^/]*$/, "") : "";
+  let saved = "";
+  try { saved = localStorage.getItem(ROOT_KEY) || ""; } catch {}
+  function applyRoot(root) {
+    root = root.trim().replace(/[/]+$/, "");
+    for (const a of document.querySelectorAll("a[data-zed]")) {
+      if (root) a.href = "zed://file" + root + "/" + a.dataset.zed; else a.removeAttribute("href");
+    }
+    rootNote.textContent = root ? "" : "Chưa có: đường dẫn hiện ở dạng chữ, không bấm được.";
+  }
+  rootInput.value = saved || fromFileUrl;
+  applyRoot(rootInput.value);
+  rootInput.addEventListener("change", () => {
+    try { localStorage.setItem(ROOT_KEY, rootInput.value.trim()); } catch {}
+    applyRoot(rootInput.value);
+  });
   const q = document.getElementById("q"), hits = document.getElementById("hits");
   const syms = [...document.querySelectorAll(".sym")], files = [...document.querySelectorAll(".file")], groups = [...document.querySelectorAll(".group")];
   q.addEventListener("input", () => {
