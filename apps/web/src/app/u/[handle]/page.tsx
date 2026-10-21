@@ -6,14 +6,23 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
+import { useAuth } from "#src/providers/auth.tsx";
+import { FollowButton } from "./_components/follow-button.tsx";
+import { FollowListDialog } from "./_components/follow-list-dialog.tsx";
 
 /** Trang hồ sơ công khai `/u/:handle` (S5). */
 export default function UserProfilePage() {
   const params = useParams<{ handle: string }>();
   const handle = params?.handle;
+  const { me } = useAuth();
+
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [followerCount, setFollowerCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Modal danh sách followers / following
+  const [dialogType, setDialogType] = useState<"followers" | "following" | null>(null);
 
   useEffect(() => {
     if (!handle) return;
@@ -23,6 +32,7 @@ export default function UserProfilePage() {
       .profile(handle)
       .then((p) => {
         setProfile(p);
+        setFollowerCount(p.followerCount);
         setLoading(false);
       })
       .catch((err) => {
@@ -48,6 +58,7 @@ export default function UserProfilePage() {
     );
   }
 
+  const isMe = me ? me.userId === profile.userId : false;
   return (
     <main className="page stack">
       <div className="card stack">
@@ -76,22 +87,64 @@ export default function UserProfilePage() {
               </p>
             ) : null}
 
-            <div className="row muted" style={{ gap: "var(--xom-space-4)", fontSize: "var(--xom-text-sm)" }}>
-              <span>
-                <strong>{profile.followerCount}</strong> người theo dõi
-              </span>
-              <span>
+            <div
+              className="row muted"
+              style={{
+                gap: "var(--xom-space-4)",
+                fontSize: "var(--xom-text-sm)",
+                alignItems: "center",
+                marginTop: "var(--xom-space-2)",
+              }}
+            >
+              <button
+                type="button"
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  color: "inherit",
+                  font: "inherit",
+                }}
+                onClick={() => setDialogType("followers")}
+              >
+                <strong>{followerCount}</strong> người theo dõi
+              </button>
+              <button
+                type="button"
+                style={{
+                  background: "none",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  color: "inherit",
+                  font: "inherit",
+                }}
+                onClick={() => setDialogType("following")}
+              >
                 <strong>{profile.followingCount}</strong> đang theo dõi
-              </span>
+              </button>
+
+              <FollowButton
+                targetUserId={profile.userId}
+                initialFollowedByMe={Boolean(profile.followedByMe)}
+                isMe={isMe}
+                onCountChange={(delta) => setFollowerCount((prev) => Math.max(0, prev + delta))}
+              />
             </div>
           </div>
         </div>
       </div>
+
       <div>
         <Link href="/" className="btn">
           ← Về trang chủ
         </Link>
       </div>
+
+      {dialogType && (
+        <FollowListDialog type={dialogType} userId={profile.userId} onClose={() => setDialogType(null)} />
+      )}
     </main>
   );
 }
