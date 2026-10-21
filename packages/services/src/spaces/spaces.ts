@@ -71,7 +71,8 @@ export async function findSpace(deps: Pick<Deps, "db">, spaceId: string): Promis
 
 /**
  * Bắt buộc người gọi là thành viên của xóm: trả xóm và vai trò.
- * Lỗi: xóm không có hoặc đã xoá thì `not_found` (404); có xóm nhưng không phải thành viên thì `forbidden` (403).
+ * Lỗi: xóm không có hoặc đã xoá thì `not_found` (404).
+ * Có xóm nhưng không phải thành viên: nếu xóm riêng tư (`private`) thì `not_found` (404) để không lộ sự tồn tại của xóm (spec/05 §3); xóm công khai/unlisted thì `forbidden` (403).
  */
 export async function requireMember(
   deps: Pick<Deps, "db">,
@@ -81,7 +82,10 @@ export async function requireMember(
   const space = await findSpace(deps, spaceId);
   if (!space) throw notFound("Không tìm thấy xóm.");
   const role = await getRole(deps, spaceId, userId);
-  if (!role) throw forbidden("Bạn không phải thành viên của xóm này.");
+  if (!role) {
+    if (space.visibility === "private") throw notFound("Không tìm thấy xóm.");
+    throw forbidden("Bạn không phải thành viên của xóm này.");
+  }
   return { space, role };
 }
 

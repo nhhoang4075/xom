@@ -210,9 +210,9 @@ describe("spaces, invites, members", () => {
     ).toBe("forbidden");
     await createInvite(deps, mem.user.id, s.spaceId, { role: "member", maxUses: null, expiresInHours: 1 });
 
-    // outsiders see nothing
+    // outsiders see nothing (spec/05 §3: private space returns not_found to avoid leaking existence)
     const outsider = await signUp("r-out");
-    expect(await codeOf(listMembers(deps, outsider.user.id, s.spaceId, { limit: 10 }))).toBe("forbidden");
+    expect(await codeOf(listMembers(deps, outsider.user.id, s.spaceId, { limit: 10 }))).toBe("not_found");
 
     // set role: owner can promote, admin only member<->guest, member never
     await updateMemberRole(deps, owner.user.id, s.spaceId, mem2.user.id, "admin");
