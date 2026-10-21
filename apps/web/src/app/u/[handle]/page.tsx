@@ -17,7 +17,7 @@ export default function UserProfilePage() {
   const { me } = useAuth();
 
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [followerCount, setFollowerCount] = useState(0);
+  const [isFollowed, setIsFollowed] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,7 +32,7 @@ export default function UserProfilePage() {
       .profile(handle)
       .then((p) => {
         setProfile(p);
-        setFollowerCount(p.followerCount);
+        setIsFollowed(p.followedByMe ?? false);
         setLoading(false);
       })
       .catch((err) => {
@@ -59,6 +59,9 @@ export default function UserProfilePage() {
   }
 
   const isMe = me ? me.userId === profile.userId : false;
+  const currentFollowed = isFollowed ?? Boolean(profile.followedByMe);
+  const displayFollowerCount =
+    profile.followerCount + (currentFollowed ? 1 : 0) - (profile.followedByMe ? 1 : 0);
   return (
     <main className="page stack">
       <div className="card stack">
@@ -108,7 +111,7 @@ export default function UserProfilePage() {
                 }}
                 onClick={() => setDialogType("followers")}
               >
-                <strong>{followerCount}</strong> người theo dõi
+                <strong>{displayFollowerCount}</strong> người theo dõi
               </button>
               <button
                 type="button"
@@ -129,7 +132,7 @@ export default function UserProfilePage() {
                 targetUserId={profile.userId}
                 initialFollowedByMe={Boolean(profile.followedByMe)}
                 isMe={isMe}
-                onCountChange={(delta) => setFollowerCount((prev) => Math.max(0, prev + delta))}
+                onFollowChange={setIsFollowed}
               />
             </div>
           </div>
