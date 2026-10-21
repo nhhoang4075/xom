@@ -174,7 +174,7 @@ Một bucket mỗi môi trường (`xom-staging`, `xom-prod`), phục vụ qua `
 
 | Loại | Object key | Ghi chú |
 |---|---|---|
-| Ảnh đại diện user | `users/{userId}/photo/{uuidv7}.webp` | `users.photo_key` trỏ tới; ảnh mới = key mới (cache vĩnh viễn được) |
+| Ảnh đại diện user | `users/{userId}/photo/{uuidv7}.webp` (hoặc `.jpg`) | `users.photo_key` trỏ tới; ảnh mới = key mới (cache vĩnh viễn được). Trình duyệt cắt vuông 512×512, xuất WebP; trình duyệt không xuất được WebP thì xuất JPEG và key đuôi `.jpg`. Đuôi key phải khớp `Content-Type` của object |
 | Ảnh xóm | `spaces/{spaceId}/photo/{uuidv7}.webp` | `spaces.photo_key` |
 | File trong tủ/kệ | `spaces/{spaceId}/files/{fileId}` | không đuôi; `Content-Type` và `Content-Disposition` đặt lúc ký URL |
 | Ảnh trong bài đăng | `users/{userId}/posts/{uuidv7}.webp` | trong `posts.media` |
@@ -255,3 +255,4 @@ Khi các enum trên vào `packages/protocol/src/enums.ts`, đổi cột sang `pg
 - v0.3 (18/10/2026): bản nháp recap không lưu (đã chốt); mỗi nguồn tối đa một bài recap (`0005_recap_unique`).
 - v0.4 (18/10/2026): `posts.audience` (`post_audience`), ràng buộc `posts_audience_shape`, `posts.space_id` đổi sang `ON DELETE CASCADE` (`0006_post_audience`, điền giá trị cho bài cũ).
 - v0.5 (22/10/2026): thêm `idempotency_keys` cho Idempotency-Key ngoài thao tác Xu (05 §5; chủ dự án duyệt, xem `_decisions.md`). Migration làm cùng PR của issue #50.
+- v0.6 (22/10/2026): ảnh đại diện nhận thêm key `.jpg` khi trình duyệt không xuất được WebP (§6; chủ dự án duyệt, xem `_decisions.md`).
