@@ -17,6 +17,7 @@ const env: Record<string, string> = {
   DATABASE_URL: "postgresql://localhost:5432/xom_dev",
   // ACCESS_TOKEN_KEYS unset: the api signs AccessTokens with an ephemeral Ed25519 key (dev/test only)
   REFRESH_TOKEN_SECRET: "dev-refresh-token-secret-0123456789abcdef",
+  CURSOR_SECRET: "dev-cursor-secret-0123456789abcdef0123",
   API_PORT: apiPort,
   WORLD_PORT: worldPort,
   WEB_PORT: webPort,

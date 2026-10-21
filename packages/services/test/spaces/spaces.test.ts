@@ -237,7 +237,7 @@ describe("spaces, invites, members", () => {
       (await listMembers(deps, owner.user.id, s.spaceId, { role: "guest", limit: 10 })).items,
     ).toHaveLength(1);
     expect(await codeOf(listMembers(deps, owner.user.id, s.spaceId, { limit: 10, cursor: "bogus" }))).toBe(
-      "bad_request",
+      "validation_failed",
     );
 
     // kick: admin can kick member/guest, not owner; member cannot kick; owner cannot leave

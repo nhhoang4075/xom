@@ -34,6 +34,7 @@ export function useServices(suffix: string) {
         webOrigin: "http://web.test",
         worldUrl: "ws://world.test/ws",
         refreshTokenSecret: "test-refresh-secret-0123456789abcdef",
+        cursorSecret: "test-cursor-secret-0123456789abcdef01",
       },
     } satisfies Deps);
   });

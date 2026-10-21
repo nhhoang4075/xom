@@ -1,7 +1,6 @@
 import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Req } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
-import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
 import {
   AppError,
@@ -18,7 +17,7 @@ import {
   updateMemberRole,
 } from "@xom/services";
 import type { Request } from "express";
-import { CLOCK, DB, IDS, SERVICE_CONFIG, TOKEN_SIGNER } from "#src/config/tokens.ts";
+import { CLOCK, DB, IDS, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -29,7 +28,6 @@ export class SpacesController {
     @Inject(DB) private db: Db,
     @Inject(CLOCK) private clock: Clock,
     @Inject(IDS) private ids: IdGenerator,
-    @Inject(TOKEN_SIGNER) private signer: TokenSigner,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
   ) {}
 
@@ -60,7 +58,7 @@ export class SpacesController {
   async members(@Req() req: Request, @AuthUserId() userId: string) {
     const { spaceId } = contract("listMembers").params(req.params);
     const q = contract("listMembers").query(req.query);
-    const out = await listMembers({ db: this.db, signer: this.signer }, userId, spaceId, q);
+    const out = await listMembers({ db: this.db, config: this.serviceConfig }, userId, spaceId, q);
     return contract("listMembers").response(out);
   }
 

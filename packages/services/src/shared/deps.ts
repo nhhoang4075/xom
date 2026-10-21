@@ -18,6 +18,10 @@ export interface ServiceConfig {
    * Khoá bí mật (`REFRESH_TOKEN_SECRET`) để suy ra RefreshToken kế tiếp: `next = HMAC-SHA256(khoá, token cũ)` (spec/05 §2, `_decisions.md` "Cách lấy lại token kế tiếp trong ân hạn").
    */
   refreshTokenSecret: string;
+  /**
+   * Khoá bí mật (`CURSOR_SECRET`) để ký cursor phân trang bằng HMAC-SHA256 (spec/05 §4, `_decisions.md` A9). Riêng với khoá của AccessToken và `refreshTokenSecret`; cursor không hết hạn.
+   */
+  cursorSecret: string;
   /** Ân hạn (giây) sau `rotated_at`: dùng lại RefreshToken vừa xoay trong khoảng này thì nhận lại đúng token kế tiếp; quá thì thu hồi cả chuỗi. */
   refreshTokenGraceSeconds: number;
   /** Thời gian sống của AccessToken, giây. */
@@ -39,10 +43,13 @@ export interface ServiceConfig {
 }
 
 /**
- * Giá trị mặc định của {@link ServiceConfig} trừ `webOrigin`, `worldUrl` và `refreshTokenSecret` (bắt buộc app tự cung cấp).
+ * Giá trị mặc định của {@link ServiceConfig} trừ `webOrigin`, `worldUrl`, `refreshTokenSecret` và `cursorSecret` (bắt buộc app tự cung cấp).
  * Phiên 30 ngày, ân hạn xoay RefreshToken 30 giây, AccessToken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.
  */
-export const DEFAULT_CONFIG: Omit<ServiceConfig, "webOrigin" | "worldUrl" | "refreshTokenSecret"> = {
+export const DEFAULT_CONFIG: Omit<
+  ServiceConfig,
+  "webOrigin" | "worldUrl" | "refreshTokenSecret" | "cursorSecret"
+> = {
   sessionTtlSeconds: 30 * 24 * 3600,
   refreshTokenGraceSeconds: 30,
   accessTokenTtlSeconds: ACCESS_TOKEN_TTL_SECONDS,
