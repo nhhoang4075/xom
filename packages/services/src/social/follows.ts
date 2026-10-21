@@ -1,29 +1,12 @@
 import { schema } from "@xom/db";
 import type { UserSummary } from "@xom/protocol";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, notFound } from "#src/shared/errors.ts";
 import { getUserById, toUserSummary } from "#src/users/profile.ts";
 
 const { follows, users } = schema;
-
-// TODO(spec/05 §4, #65): chuyển sang helper cursor HMAC dùng chung từ Issue #65 sau khi merge.
-function encodeCursor(sortKey: string, id: string): string {
-  return Buffer.from(JSON.stringify([sortKey, id]), "utf8").toString("base64url");
-}
-
-function decodeCursor(cursor: string): { sortKey: string; id: string } | null {
-  try {
-    const raw = Buffer.from(cursor, "base64url").toString("utf8");
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && typeof parsed[0] === "string" && typeof parsed[1] === "string") {
-      return { sortKey: parsed[0], id: parsed[1] };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Theo dõi một user hoặc space (`POST /follows`).
@@ -90,7 +73,7 @@ export async function unfollow(
  * User đã xoá mềm không hiện trong danh sách.
  */
 export async function listFollowers(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "config">,
   targetUserId: string,
   opts: { cursor?: string; limit: number },
 ): Promise<{ items: UserSummary[]; nextCursor: string | null }> {
@@ -99,13 +82,7 @@ export async function listFollowers(
     throw notFound("Không tìm thấy người dùng.");
   }
 
-  let after: { sortKey: string; id: string } | null = null;
-  if (opts.cursor) {
-    after = decodeCursor(opts.cursor);
-    if (!after) {
-      throw new AppError("bad_request", "Cursor không hợp lệ.");
-    }
-  }
+  const after = opts.cursor ? await decodeCursor(deps.config.cursorSecret, "followers", opts.cursor) : null;
 
   const rows = await deps.db
     .select({
@@ -130,7 +107,13 @@ export async function listFollowers(
 
   const pageRows = rows.slice(0, opts.limit);
   const last = pageRows.at(-1);
-  const nextCursor = rows.length > opts.limit && last ? encodeCursor(last.createdAtRaw, last.user.id) : null;
+  const nextCursor =
+    rows.length > opts.limit && last
+      ? await encodeCursor(deps.config.cursorSecret, "followers", {
+          sortKey: last.createdAtRaw,
+          id: last.user.id,
+        })
+      : null;
 
   return { items: pageRows.map((r) => toUserSummary(r.user)), nextCursor };
 }
@@ -141,7 +124,7 @@ export async function listFollowers(
  * Trả kèm `handle` khi targetKind là `user` theo quyết định #84.
  */
 export async function listFollowing(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "config">,
   followerId: string,
   opts: { cursor?: string; limit: number },
 ): Promise<{
@@ -159,13 +142,7 @@ export async function listFollowing(
     throw notFound("Không tìm thấy người dùng.");
   }
 
-  let after: { sortKey: string; id: string } | null = null;
-  if (opts.cursor) {
-    after = decodeCursor(opts.cursor);
-    if (!after) {
-      throw new AppError("bad_request", "Cursor không hợp lệ.");
-    }
-  }
+  const after = opts.cursor ? await decodeCursor(deps.config.cursorSecret, "following", opts.cursor) : null;
 
   const rows = await deps.db
     .select({
@@ -190,7 +167,13 @@ export async function listFollowing(
 
   const pageRows = rows.slice(0, opts.limit);
   const last = pageRows.at(-1);
-  const nextCursor = rows.length > opts.limit && last ? encodeCursor(last.createdAtRaw, last.user.id) : null;
+  const nextCursor =
+    rows.length > opts.limit && last
+      ? await encodeCursor(deps.config.cursorSecret, "following", {
+          sortKey: last.createdAtRaw,
+          id: last.user.id,
+        })
+      : null;
 
   return {
     items: pageRows.map((r) => ({

@@ -113,5 +113,13 @@ describe("follows", () => {
 
     const profileAAfterDelete = await getProfile(deps, userA!.handle);
     expect(profileAAfterDelete.followerCount).toBe(2);
+
+    // Invalid cursor or tampered cursor throws validation_failed
+    expect(await codeOf(listFollowers(deps, aId, { limit: 10, cursor: "invalid.cursor" }))).toBe(
+      "validation_failed",
+    );
+    expect(
+      await codeOf(listFollowers(deps, aId, { limit: 10, cursor: `${followersP1.nextCursor!}tampered` })),
+    ).toBe("validation_failed");
   });
 });
