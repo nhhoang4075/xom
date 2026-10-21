@@ -1,4 +1,4 @@
-export type SettingsTab = "profile" | "appearance" | "privacy" | "focus" | "display";
+export type SettingsTab = "profile" | "appearance" | "privacy" | "focus" | "display" | "spaces";
 
 /** Cột trái của trang cài đặt (S18): ba tầng Tài khoản (chọn mục), Xóm và Thiết bị này (Sắp có). */
 export function SettingsNav({
@@ -58,9 +58,14 @@ export function SettingsNav({
 
       <div className="stack" style={{ gap: "var(--xom-space-1)" }}>
         <h2>Xóm</h2>
-        <div className="muted" style={{ fontSize: "var(--xom-text-sm)", padding: "0 var(--xom-space-2)" }}>
-          Cài đặt trong xóm (Sắp có)
-        </div>
+        <button
+          type="button"
+          className={`btn ${activeTab === "spaces" ? "primary" : ""}`}
+          style={{ justifyContent: "flex-start", width: "100%" }}
+          onClick={() => onSelect("spaces")}
+        >
+          Xóm
+        </button>
       </div>
 
       <div className="divider" style={{ margin: "var(--xom-space-2) 0" }} />

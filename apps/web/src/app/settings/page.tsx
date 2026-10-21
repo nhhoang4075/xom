@@ -15,6 +15,7 @@ import { FocusSection } from "./_components/focus-section.tsx";
 import { PrivacySection } from "./_components/privacy-section.tsx";
 import { ProfileSection } from "./_components/profile-section.tsx";
 import { SettingsNav, type SettingsTab } from "./_components/settings-nav.tsx";
+import { SpaceSection } from "./_components/space-section.tsx";
 
 /** Trang `/settings` (S18): tầng Tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng Xóm và Thiết bị còn "Sắp có". */
 export default function SettingsPage() {
@@ -134,6 +135,7 @@ export default function SettingsPage() {
           {activeTab === "display" && settings && (
             <DisplaySection settings={settings} saveSettingChange={saveSettingChange} />
           )}
+          {activeTab === "spaces" && <SpaceSection />}
         </section>
       </div>
     </main>

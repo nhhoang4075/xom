@@ -5,10 +5,12 @@ import type {
   InvitePreview,
   Me,
   Member,
+  MemberSettings,
   PhotoUploadRequest,
   PhotoUploadResponse,
   Profile,
   Space,
+  UpdateMemberSettingsRequest,
   UpdateMeRequest,
   UpdateUserSettingsRequest,
   UserSettings,
@@ -53,8 +55,14 @@ export const api = {
   /** `POST /me/photo-uploads`: xin URL có chữ ký để tải ảnh đại diện lên kho lưu trữ. */
   createPhotoUpload: (req: PhotoUploadRequest) =>
     request<PhotoUploadResponse>("POST", "/me/photo-uploads", req),
-  /** `GET /me/spaces`: các xóm tôi tham gia. */
-  mySpaces: () => request<{ items: { space: Space }[] }>("GET", "/me/spaces"),
+  /** `GET /me/spaces`: các xóm tôi tham gia kèm cài đặt trong xóm. */
+  mySpaces: () => request<{ items: { space: Space; memberSettings: MemberSettings }[] }>("GET", "/me/spaces"),
+  /** `GET /spaces/:spaceId/members/me/settings`: cài đặt của tôi trong xóm (MemberSettings). */
+  memberSettings: (spaceId: string) =>
+    request<MemberSettings>("GET", `/spaces/${seg(spaceId)}/members/me/settings`),
+  /** `PATCH /spaces/:spaceId/members/me/settings`: sửa từng phần cài đặt trong xóm (tắt thông báo, ghim). */
+  updateMemberSettings: (spaceId: string, patch: UpdateMemberSettingsRequest) =>
+    request<MemberSettings>("PATCH", `/spaces/${seg(spaceId)}/members/me/settings`, patch),
   /** `POST /spaces`: tạo xóm riêng tư từ mẫu `team_office`, kèm `Idempotency-Key` ngẫu nhiên. */
   createSpace: (name: string) =>
     request<Space>(
