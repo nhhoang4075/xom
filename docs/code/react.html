@@ -92,7 +92,7 @@
 <tr><td><code>useParams</code></td><td>Next.js</td><td>Đọc phần động của URL (<code>[spaceId]</code>)</td><td><a href="#next">"use client" và Next.js</a></td></tr>
 <tr><td><code>useAuth</code></td><td>Xóm (<code>providers/auth.tsx</code>)</td><td>Người đang đăng nhập, <code>logout</code>, <code>toast</code></td><td><a href="#context">Context</a></td></tr>
 <tr><td><code>useRequireMe</code></td><td>Xóm (<code>providers/auth.tsx</code>)</td><td>Trang cần đăng nhập: chưa đăng nhập thì sang <code>/login</code></td><td><a href="#customhook">Hook tự viết</a></td></tr>
-<tr><td><code>useOptimisticResource</code></td><td>Xóm (<code>hooks/use-optimistic-resource.ts</code>; phần logic thuần ở <code>lib/optimistic.ts</code>)</td><td>Lưu thay đổi kiểu optimistic theo <code>spec/10-ui.md</code> §6.3</td><td><a href="#customhook">Hook tự viết</a>, <a href="#store">useSyncExternalStore</a></td></tr>
+<tr><td><code>useOptimisticPatch</code></td><td>Xóm (<code>hooks/use-optimistic-patch.ts</code>; phần logic thuần ở <code>lib/optimistic-patch.ts</code>)</td><td>Lưu thay đổi kiểu optimistic theo <code>spec/10-ui.md</code> §6.3, xây trên <code>useQuery</code> + <code>useMutation</code> của TanStack Query</td><td><a href="#customhook">Hook tự viết</a>, <a href="#ref">useRef</a></td></tr>
 </table></div>
 <p>Hook của React và Next.js có tài liệu chính thức (react.dev, nextjs.org). Hook của Xóm thì đọc JSDoc trong code hoặc <a href="symbols.html">Bảng tra symbol</a>. Hook dự định làm, chưa có trong code (như <code>useStoredState</code> cho dữ liệu lưu trên máy), được ghi ở <code>spec/10-ui.md</code> §6.4.</p>
 
@@ -414,7 +414,7 @@ setTimeout(() =&gt; console.log("4. 50ms sau, me =", me), 50);
 <div class="tw"><table>
 <tr><th>Dùng để</th><th>Ví dụ</th></tr>
 <tr><td>Trỏ tới phần tử DOM</td><td><code>&lt;canvas ref={ref} /&gt;</code> trong <code>MapCanvas</code>: sau khi gắn vào trang, <code>ref.current</code> là thẻ canvas thật. <code>endRef.current?.scrollIntoView()</code> cuộn khung chat xuống cuối</td></tr>
-<tr><td>Giữ một giá trị thay đổi mà giao diện không cần biết</td><td><code>clientRef</code> giữ <code>WorldClient</code> đang mở để hàm gửi tin và effect bàn phím dùng; <code>queueRef</code> giữ hàng đợi của <code>useOptimisticResource</code></td></tr>
+<tr><td>Giữ một giá trị thay đổi mà giao diện không cần biết</td><td><code>clientRef</code> giữ <code>WorldClient</code> đang mở để hàm gửi tin và effect bàn phím dùng; <code>latest</code> trong <code>useOptimisticPatch</code> giữ <code>options</code> và <code>toast</code> mới nhất cho callback chạy sau khi request xong; <code>storeRef</code> giữ <code>ToastStore</code> của <code>ToastProvider</code></td></tr>
 </table></div>
 <p>Phân biệt nhanh: thứ hiện lên màn hình thì là <code>useState</code>; thứ chỉ code cần nhớ thì là <code>useRef</code>.</p>
 
@@ -434,19 +434,19 @@ const client = clientRef.current;
 // ✓ đọc đúng lúc bấm: luôn là client đang mở
 &lt;button onClick={() =&gt; clientRef.current?.lockZone()}&gt;</code></pre>
 
-<h3 id="ref-lazy">Ngoại lệ: khởi tạo một lần (<code>queueRef</code>)</h3>
-<pre><code>// apps/web/src/hooks/use-optimistic-resource.ts
-const queueRef = useRef&lt;OptimisticQueue | null&gt;(null);
-if (!queueRef.current) {
-  queueRef.current = new OptimisticQueue(options);   // chỉ chạy ở render đầu
+<h3 id="ref-lazy">Ngoại lệ: khởi tạo một lần (<code>storeRef</code>)</h3>
+<pre><code>// apps/web/src/providers/toast.tsx
+const storeRef = useRef&lt;ToastStore | null&gt;(null);
+if (!storeRef.current) {
+  storeRef.current = new ToastStore();   // chỉ chạy ở render đầu
 }</code></pre>
-<p>Ghi trong lúc render ở đây vẫn an toàn vì chạy lại cũng không sao: lần sau <code>queueRef.current</code> đã có giá trị nên không làm gì. Kết quả luôn là đúng một queue.</p>
-<p><strong>Vì sao không viết <code>useRef(new OptimisticQueue(options))</code>?</strong> Vì JavaScript tính đối số <em>trước</em> khi gọi hàm (giống <a href="#state">khởi tạo lười của useState</a>). Mỗi lần render, <code>new OptimisticQueue(options)</code> đều chạy, tạo một queue mới, rồi <code>useRef</code> bỏ nó đi và trả queue của lần đầu. Kết quả vẫn đúng nhưng:</p>
+<p>Ghi trong lúc render ở đây vẫn an toàn vì chạy lại cũng không sao: lần sau <code>storeRef.current</code> đã có giá trị nên không làm gì. Kết quả luôn là đúng một store.</p>
+<p><strong>Vì sao không viết <code>useRef(new ToastStore())</code>?</strong> Vì JavaScript tính đối số <em>trước</em> khi gọi hàm (giống <a href="#state">khởi tạo lười của useState</a>). Mỗi lần render, <code>new ToastStore()</code> đều chạy, tạo một store mới, rồi <code>useRef</code> bỏ nó đi và trả store của lần đầu. Kết quả vẫn đúng nhưng:</p>
 <ul>
-<li><strong>lãng phí</strong>: trang cài đặt render lại sau mỗi lần bấm công tắc, lần nào cũng tạo queue và tính lại giá trị hiển thị (constructor gọi <code>computeDisplayValue()</code>) để vứt đi;</li>
+<li><strong>lãng phí</strong>: <code>ToastProvider</code> bọc cả ứng dụng và render lại mỗi khi có toast, lần nào cũng tạo một store để vứt đi;</li>
 <li><strong>nguy hiểm</strong> nếu sau này constructor có tác dụng phụ (mở kết nối, đặt hẹn giờ, đăng ký sự kiện): mỗi lần render để lại một cái thừa không ai dọn.</li>
 </ul>
-<p><code>useRef</code> không có dạng truyền hàm như <code>useState</code>: <code>useRef(() =&gt; new X())</code> chỉ cất chính cái hàm. Nên mẫu <code>if (!ref.current) ref.current = …</code> là cách tự làm khởi tạo lười cho ref. Cách tương đương, ngắn hơn: <code>const [queue] = useState(() =&gt; new OptimisticQueue(options));</code>. Dùng <code>useRef</code> thì nói rõ ý "để giữ, không để vẽ".</p>
+<p><code>useRef</code> không có dạng truyền hàm như <code>useState</code>: <code>useRef(() =&gt; new X())</code> chỉ cất chính cái hàm. Nên mẫu <code>if (!ref.current) ref.current = …</code> là cách tự làm khởi tạo lười cho ref. Cách tương đương, ngắn hơn: <code>const [store] = useState(() =&gt; new ToastStore());</code> (<code>QueryProvider</code> tạo <code>QueryClient</code> theo cách này). Dùng <code>useRef</code> thì nói rõ ý "để giữ, không để vẽ".</p>
 
 <h2 id="memo"><code>useMemo</code>, <code>useCallback</code>: giữ nguyên giá trị giữa các lần render <span class="cnt">2 + 8 lần</span></h2>
 <p>Mỗi lần render, object và hàm khai báo trong component là <em>mới</em> (<code>{} !== {}</code>). Thường thì không sao. Nhưng khi chúng là phụ thuộc của effect, hoặc được truyền qua context, "mới" nghĩa là kéo theo chạy lại hay render lại. Hai hook này giữ <strong>cùng một giá trị</strong> cho tới khi phụ thuộc đổi:</p>
@@ -488,7 +488,7 @@ export function useAuth(): AuthValue {                     // 3. đọc, qua m�
   }, [me, router]);
   return me ?? null;
 }</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Trang nào cần đăng nhập thì gọi hook này: chưa đăng nhập thì đưa sang trang login và nhớ chỗ đang đứng." Hook tự viết lớn hơn là <code>useOptimisticResource</code> (<code>apps/web/src/hooks/use-optimistic-resource.ts</code>, dùng <code>OptimisticQueue</code> thuần ở <code>lib/optimistic.ts</code>), helper lưu kiểu optimistic theo <code>spec/10-ui.md</code> §6.3.</p></div>
+<p class="say"><b>Đọc thành lời:</b> "Trang nào cần đăng nhập thì gọi hook này: chưa đăng nhập thì đưa sang trang login và nhớ chỗ đang đứng." Hook tự viết lớn hơn là <code>useOptimisticPatch</code> (<code>apps/web/src/hooks/use-optimistic-patch.ts</code>, phần thuần ở <code>lib/optimistic-patch.ts</code>), helper lưu kiểu optimistic theo <code>spec/10-ui.md</code> §6.3: bản server nằm trong cache của TanStack Query (<code>useQuery</code>), mỗi lần lưu là một <code>useMutation</code> cùng <code>scope</code> nên chạy nối tiếp.</p></div>
 
 <h3 id="customhook-luat">Hook tự viết cũng là hook</h3>
 <p>Bên trong nó gọi hook, nên chính nó phải theo <a href="#luathook">luật của hook</a>. <code>useRequireMe</code> chứa ba hook (<code>useAuth</code>, <code>useRouter</code>, <code>useEffect</code>); gọi nó có lần có lần không thì cả ba ô nhớ lệch thứ tự:</p>
@@ -506,25 +506,28 @@ const me = useRequireMe();         // ✓ luôn gọi, ở cấp trên cùng</co
 function A() { const c = useCounter(); … }   // n của A
 function B() { const c = useCounter(); … }   // n của B, khác hẳn
 // bấm tăng ở A: n của A là 1, n của B vẫn là 0</code></pre>
-<p>Trong Xóm, trang cài đặt gọi <code>useOptimisticResource</code>: queue và thay đổi đang chờ thuộc về trang đó. Trang khác gọi thì có queue riêng, không thấy thay đổi đang chờ của nhau.</p>
+<p>Trong Xóm, trang cài đặt gọi <code>useOptimisticPatch</code>: danh sách thay đổi đang chờ là state của trang đó. Trang khác gọi thì có danh sách riêng, không thấy thay đổi đang chờ của nhau. Riêng bản server thì dùng chung, vì nó nằm trong cache của TanStack Query theo <code>queryKey</code>, không nằm trong hook.</p>
 <p><strong>Muốn dùng chung dữ liệu</strong> thì đặt dữ liệu ở <em>một chỗ</em> rồi cho các component đọc từ đó:</p>
 <div class="tw"><table>
 <tr><th>Cách</th><th>Ví dụ trong Xóm</th></tr>
 <tr><td><a href="#context">Context</a></td><td><code>useAuth()</code> dùng chung được <code>me</code> vì <code>me</code> nằm trong <code>AuthProvider</code>; <code>useAuth</code> chỉ đọc context, không tự tạo state</td></tr>
 <tr><td>Store ngoài React + <a href="#store"><code>useSyncExternalStore</code></a></td><td><code>WorldModel</code> của trang xóm</td></tr>
-<tr><td>Server</td><td>Mỗi trang tự tải về (<code>api.me()</code>, <code>api.settings()</code>…)</td></tr>
+<tr><td>Cache của TanStack Query</td><td><code>useQuery</code> cùng <code>queryKey</code> (ví dụ <code>["me", "settings"]</code>) đọc cùng một bản server; <code>QueryProvider</code> giữ cache cho cả ứng dụng</td></tr>
 </table></div>
 <p>Tóm lại: <strong>hook tự viết chia sẻ cách làm; context hoặc store mới chia sẻ dữ liệu.</strong></p>
 
 <h2 id="store"><code>useSyncExternalStore</code>: đọc dữ liệu nằm ngoài React <span class="cnt">1 lần</span></h2>
 <p>Khi dữ liệu sống trong một object bên ngoài (không phải state React) và object đó tự báo khi đổi, hook này nối nó vào React cho đúng cách. Nó nhận ba hàm: đăng ký nghe thay đổi, lấy giá trị hiện tại, và lấy giá trị khi render trên server.</p>
-<div class="real"><div class="path"><code>apps/web/src/hooks/use-optimistic-resource.ts</code></div>
-<pre><code>  const value = useSyncExternalStore(
-    useCallback((onStoreChange) =&gt; queue.subscribe(onStoreChange), [queue]),
-    useCallback(() =&gt; queue.getValue(), [queue]),
-    useCallback(() =&gt; options.value, [options.value]),
+<div class="real"><div class="path"><code>apps/web/src/providers/toast.tsx</code></div>
+<pre><code>const NO_TOASTS: ToastItem[] = [];   // ngoài component: một hằng
+
+  const toasts = useSyncExternalStore(
+    (onStoreChange) =&gt; store.subscribe(onStoreChange),
+    () =&gt; store.getToasts(),
+    () =&gt; NO_TOASTS,
   );</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Hàng đợi optimistic là nơi giữ giá trị; mỗi khi nó báo đổi, React đọc lại <code>getValue()</code> và render." <code>getValue()</code> phải trả <em>cùng một object</em> nếu không có gì đổi, nếu không React tưởng lúc nào cũng đổi và render mãi. Đó là lý do <code>OptimisticQueue</code> nhớ sẵn giá trị đã tính.</p></div>
+<p class="say"><b>Đọc thành lời:</b> "<code>ToastStore</code> là nơi giữ danh sách toast; mỗi khi nó báo đổi, React đọc lại <code>getToasts()</code> và render." Hai hàm lấy giá trị phải trả <em>cùng một mảng</em> nếu không có gì đổi, nếu không React tưởng lúc nào cũng đổi và render mãi.</p></div>
+<p><strong>Lỗi đã gặp (#95):</strong> bản đầu viết <code>getToasts() { return [...this.items]; }</code> và <code>() =&gt; []</code>. Mỗi lần gọi ra một mảng mới, React báo "The result of getServerSnapshot should be cached to avoid an infinite loop" rồi "Maximum update depth exceeded", và vì <code>ToastProvider</code> bọc cả ứng dụng nên mọi trang sập. Test và render phía server không bắt được, chỉ lộ khi mở trình duyệt. Cách sửa: store giữ sẵn một mảng <code>snapshot</code>, chỉ tạo mảng mới khi danh sách thật sự đổi; phía server trả một hằng.</p>
 
 <h2 id="event">Sự kiện và form</h2>
 <div class="real"><div class="path"><code>apps/web/src/app/login/page.tsx</code></div>
@@ -566,7 +569,7 @@ function B() { const c = useCounter(); … }   // n của B, khác hẳn
 <tr><td>Chia sẻ một giá trị cho nhiều tầng component</td><td>Context + hook đọc riêng (<code>useAuth</code>)</td></tr>
 <tr><td>Dùng lại một cụm logic có state</td><td>Hook tự viết <code>useXxx</code></td></tr>
 <tr><td>Đọc dữ liệu từ một object ngoài React có cơ chế báo đổi</td><td><code>useSyncExternalStore</code></td></tr>
-<tr><td>Lưu thay đổi ngay trên giao diện rồi mới chờ server</td><td><code>useOptimisticResource</code> (<code>spec/10-ui.md</code> §6.3)</td></tr>
+<tr><td>Lưu thay đổi ngay trên giao diện rồi mới chờ server</td><td><code>useOptimisticPatch</code> (<code>spec/10-ui.md</code> §6.3)</td></tr>
 </table></div>
 </main>
 </div>
