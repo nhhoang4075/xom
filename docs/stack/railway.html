@@ -349,9 +349,9 @@ WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile
 # Biến Railway chỉ có lúc build nếu khai báo ARG tương ứng
-CMD ["bun", "apps/api/src/index.ts"]</code></pre></div>
+CMD ["bun", "apps/api/src/main.ts"]</code></pre></div>
   <div class="code"><div class="fname">Variables của service api</div><pre><code class="language-bash">RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile</code></pre></div>
-  <div class="note"><b>Không muốn viết Dockerfile?</b>Railpack nhận ra Bun từ <code>bun.lock</code> và cài bằng Bun. Với shared monorepo bạn đặt lại <b>Custom Start Command</b> ở Settings, ví dụ <code>bun apps/api/src/index.ts</code>. Docs Railpack không nêu lệnh start riêng cho Bun, nên đặt lệnh start tường minh là an toàn nhất.</div>
+  <div class="note"><b>Không muốn viết Dockerfile?</b>Railpack nhận ra Bun từ <code>bun.lock</code> và cài bằng Bun. Với shared monorepo bạn đặt lại <b>Custom Start Command</b> ở Settings, ví dụ <code>bun apps/api/src/main.ts</code>. Docs Railpack không nêu lệnh start riêng cho Bun, nên đặt lệnh start tường minh là an toàn nhất.</div>
 
   <h2 id="cm-config">Cấu hình dưới dạng file: railway.json và Infrastructure as Code</h2>
   <p>Bạn có thể lưu cấu hình build/deploy trong repo. Dạng lâu đời là <code>railway.json</code> hoặc <code>railway.toml</code>:</p>
@@ -382,7 +382,7 @@ CMD ["bun", "apps/api/src/index.ts"]</code></pre></div>
 railway environment edit --service-config backend source.rootDirectory /backend
 
 # Shared monorepo: mỗi service một start command riêng
-railway environment edit --service-config world deploy.startCommand "bun apps/world/src/index.ts"</code></pre></div>
+railway environment edit --service-config world deploy.startCommand "bun apps/world/src/main.ts"</code></pre></div>
   <p>Hai lệnh trên lấy từ trang Monorepo của docs (bản gốc dùng pnpm). Tên cờ có thể thay đổi, chạy <code>railway environment edit --help</code> để chắc chắn.</p>
 </section>
 
@@ -433,10 +433,10 @@ railway environment edit --service-config world deploy.startCommand "bun apps/wo
   <h2 id="tx-service">Các service và cấu hình đề xuất</h2>
   <div class="tblw"><table class="tbl">
     <tr><th>Service</th><th>Start command (đề xuất)</th><th>Domain</th><th>Healthcheck</th><th>Ghi chú</th></tr>
-    <tr><td><code>api</code></td><td><code>bun apps/api/src/index.ts</code></td><td><code>api.xom.app</code></td><td><code>/health</code></td><td>Có pre-deploy chạy migration</td></tr>
-    <tr><td><code>world</code></td><td><code>bun apps/world/src/index.ts</code></td><td><code>rt.xom.app</code></td><td><code>/health</code></td><td>WebSocket, giữ trạng thái trong RAM nên chưa nhân bản nhiều replica</td></tr>
-    <tr><td><code>collab</code></td><td><code>bun apps/collab/src/index.ts</code></td><td>riêng hoặc đi cùng cụm realtime (cần chốt)</td><td><code>/health</code> tự thêm</td><td>Hocuspocus</td></tr>
-    <tr><td><code>worker</code></td><td><code>bun apps/worker/src/index.ts</code></td><td>không có</td><td>không có HTTP</td><td>BullMQ + consumer Redis Streams</td></tr>
+    <tr><td><code>api</code></td><td><code>bun apps/api/src/main.ts</code></td><td><code>api.xom.app</code></td><td><code>/health</code></td><td>Có pre-deploy chạy migration</td></tr>
+    <tr><td><code>world</code></td><td><code>bun apps/world/src/main.ts</code></td><td><code>rt.xom.app</code></td><td><code>/health</code></td><td>WebSocket, giữ trạng thái trong RAM nên chưa nhân bản nhiều replica</td></tr>
+    <tr><td><code>collab</code></td><td><code>bun apps/collab/src/main.ts</code></td><td>riêng hoặc đi cùng cụm realtime (cần chốt)</td><td><code>/health</code> tự thêm</td><td>Hocuspocus</td></tr>
+    <tr><td><code>worker</code></td><td><code>bun apps/worker/src/main.ts</code></td><td>không có</td><td>không có HTTP</td><td>BullMQ + consumer Redis Streams</td></tr>
     <tr><td><code>Postgres</code>, <code>Redis</code></td><td>template của Railway</td><td>không (private)</td><td>-</td><td>Chỉ nối qua <code>*.railway.internal</code></td></tr>
     <tr><td>uptime kuma</td><td>template cộng đồng</td><td>nội bộ nhóm</td><td>-</td><td>Cần volume để giữ dữ liệu</td></tr>
   </table></div>
@@ -683,9 +683,9 @@ railway environment edit --service-config world deploy.startCommand "bun apps/wo
     const REPO = 'Monorepo Bun (shared): gốc repo "/"';
     const NODES = {
       api: { kind: 'svc', label: 'api', sub: 'NestJS · Bun', x: 17, y: 16, build: 'Dockerfile: apps/api/Dockerfile', start: 'bun apps/api/src/main.ts', watch: '/apps/api/**, /packages/shared/**, /db/migrations/**, /bun.lock', health: '/health', pre: 'bun run db:migrate', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}'], ['APP_ENV', '${{shared.APP_ENV}}'], ['TURNSTILE_SECRET_KEY', 'sealed'], ['LIVEKIT_API_SECRET', 'sealed']], vol: null, edges: ['postgres', 'redis', 'world'] },
-      world: { kind: 'svc', label: 'world', sub: 'Bun.serve · WS', x: 50, y: 16, build: 'Dockerfile: apps/world/Dockerfile', start: 'bun apps/world/src/index.ts', watch: '/apps/world/**, /packages/shared/**, /bun.lock', health: '/health', vars: [['REDIS_URL', '${{Redis.REDIS_URL}}'], ['API_INTERNAL_URL', 'http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}'], ['APP_ENV', '${{shared.APP_ENV}}']], vol: null, edges: ['redis', 'api'] },
-      collab: { kind: 'svc', label: 'collab', sub: 'Hocuspocus', x: 83, y: 16, build: 'Dockerfile: apps/collab/Dockerfile', start: 'bun apps/collab/src/index.ts', watch: '/apps/collab/**, /packages/shared/**, /bun.lock', health: '/health (tự thêm vào server)', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}']], vol: null, edges: ['postgres'] },
-      worker: { kind: 'svc', label: 'worker', sub: 'BullMQ · Streams', x: 50, y: 50, build: 'Dockerfile: apps/worker/Dockerfile', start: 'bun apps/worker/src/index.ts', watch: '/apps/worker/**, /packages/shared/**, /bun.lock', health: 'không có (không phục vụ HTTP)', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}']], vol: null, edges: ['postgres', 'redis'] },
+      world: { kind: 'svc', label: 'world', sub: 'Bun.serve · WS', x: 50, y: 16, build: 'Dockerfile: apps/world/Dockerfile', start: 'bun apps/world/src/main.ts', watch: '/apps/world/**, /packages/shared/**, /bun.lock', health: '/health', vars: [['REDIS_URL', '${{Redis.REDIS_URL}}'], ['API_INTERNAL_URL', 'http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}'], ['APP_ENV', '${{shared.APP_ENV}}']], vol: null, edges: ['redis', 'api'] },
+      collab: { kind: 'svc', label: 'collab', sub: 'Hocuspocus', x: 83, y: 16, build: 'Dockerfile: apps/collab/Dockerfile', start: 'bun apps/collab/src/main.ts', watch: '/apps/collab/**, /packages/shared/**, /bun.lock', health: '/health (tự thêm vào server)', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}']], vol: null, edges: ['postgres'] },
+      worker: { kind: 'svc', label: 'worker', sub: 'BullMQ · Streams', x: 50, y: 50, build: 'Dockerfile: apps/worker/Dockerfile', start: 'bun apps/worker/src/main.ts', watch: '/apps/worker/**, /packages/shared/**, /bun.lock', health: 'không có (không phục vụ HTTP)', vars: [['DATABASE_URL', '${{Postgres.DATABASE_URL}}'], ['REDIS_URL', '${{Redis.REDIS_URL}}']], vol: null, edges: ['postgres', 'redis'] },
       kuma: { kind: 'tool', label: 'uptime kuma', sub: 'giám sát', x: 83, y: 50, build: 'Docker image từ template', start: '(theo image)', watch: 'không áp dụng', health: '-', vars: [['UPTIME_KUMA_PORT', '3001']], vol: '/app/data', edges: [] },
       postgres: { kind: 'db', label: 'Postgres', sub: 'postgres.railway.internal', x: 25, y: 84, build: 'Template PostgreSQL (image có SSL)', start: '(theo template)', watch: 'không áp dụng', health: '-', vars: [['DATABASE_URL', 'tạo sẵn bởi template'], ['PGUSER / PGPASSWORD / PGDATABASE', 'tạo sẵn']], vol: 'volume của template (kiểm tra trong tab Volumes)', edges: [] },
       redis: { kind: 'db', label: 'Redis', sub: 'redis.railway.internal', x: 75, y: 84, build: 'Template Redis', start: '(theo template)', watch: 'không áp dụng', health: '-', vars: [['REDIS_URL', 'tạo sẵn bởi template']], vol: 'kiểm tra trong cấu hình template', edges: [] }

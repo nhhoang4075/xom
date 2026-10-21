@@ -122,7 +122,7 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <h3>Hai &quot;chìa khoá&quot; để không lạc</h3>
 <ul>
-<li><b>Tên message là chuỗi literal.</b> Mọi message realtime có dạng <code>entity:verb</code> (<code>avatar:move</code>, <code>zone:knock</code>). Muốn biết ai gửi, ai nhận: tìm chuỗi đó trong toàn repo (Cmd+Shift+F). Bạn sẽ thấy chủ yếu 4 nơi: schema trong <code>packages/protocol/src/realtime</code>, client gửi trong <code>world-client.ts</code>, <code>SpaceSim</code> xử lý, <code>WorldModel</code> áp dụng.</li>
+<li><b>Tên message là chuỗi literal.</b> Mọi message realtime có dạng <code>entity:verb</code> (<code>avatar:move</code>, <code>zone:knock</code>). Muốn biết ai gửi, ai nhận: tìm chuỗi đó trong toàn repo (Cmd+Shift+F). Bạn sẽ thấy chủ yếu 4 nơi: schema trong <code>packages/protocol/src/realtime</code>, client gửi trong <code>lib/world/client.ts</code>, <code>SpaceSim</code> xử lý, <code>WorldModel</code> áp dụng.</li>
 <li><b>Server quyết định.</b> Client chỉ gửi <em>ý định</em> (hướng đi, &quot;tôi muốn khoá phòng&quot;). Vị trí, quyền, kết quả đều do server tính rồi báo ngược xuống. Gặp chỗ nào client &quot;tự tính&quot; thì đó chỉ là làm mượt để vẽ.</li>
 </ul>
 <p>Phía protocol có hai union lớn: <a href="symbols.html#ClientMessage"><code>ClientMessage</code></a> (mọi thứ client gửi) và <a href="symbols.html#ServerMessage"><code>ServerMessage</code></a> (mọi thứ server gửi), phân biệt bằng trường <code>type</code>. Mỗi message được khai báo bằng <a href="symbols.html#defineMessage"><code>defineMessage</code></a> và nằm trong bảng <a href="symbols.html#messageDefs"><code>messageDefs</code></a>. Đây là một <i>discriminated union</i>, xem <a href="typescript.html">typescript.html</a>.</p>
@@ -143,14 +143,14 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">2</span>Client REST gửi POST</h3>
-<p class="file"><code>apps/web/src/lib/api.ts</code></p>
+<p class="file"><code>apps/web/src/lib/api/client.ts</code> &middot; <code>apps/web/src/lib/api/endpoints.ts</code></p>
 <p>Mọi lời gọi REST đi qua một hàm <code>request()</code>: thêm tiền tố phiên bản bằng <code>apiPath</code> (mặc định <code>/v1</code>, xem <a href="contracts.html#phienban">Phiên bản</a>), bật <code>credentials: "include"</code> để trình duyệt tự gửi cookie phiên, đặt <code>Content-Type: application/json</code>. Nếu gặp 401 ở endpoint không phải <code>/auth/*</code> thì thử <code>POST /auth/refresh</code> đúng một lần rồi gọi lại. Đáng chú ý: <code>humanCheckToken</code> hiện đang gửi cố định <code>"dev"</code> vì Turnstile chưa làm (có <code>TODO(HumanCheck)</code> ở cả hai phía).</p>
 <ul class="syms"><li><a href="symbols.html#api"><code>api</code></a>: đối tượng gom mọi lời gọi REST (<code>startEmail</code>, <code>verifyEmail</code>, <code>connectionToken</code>…).</li><li><a href="symbols.html#API_URL"><code>API_URL</code></a>: địa chỉ gốc của api.</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">3</span>api: cổng chống CSRF, rồi controller</h3>
-<p class="file"><code>apps/api/src/app.ts</code> &middot; <code>apps/api/src/http.ts</code> &middot; <code>apps/api/src/auth.controller.ts</code></p>
+<p class="file"><code>apps/api/src/app.ts</code> &middot; <code>apps/api/src/shared/write-guard.ts</code> &middot; <code>apps/api/src/shared/contract.ts</code> &middot; <code>apps/api/src/shared/errors.ts</code> &middot; <code>apps/api/src/auth/auth.controller.ts</code></p>
 <p><code>createApp</code> lắp các lớp theo thứ tự: phiên bản theo URL (<code>/v1</code> mặc định, xem <a href="nestjs.html#version"><code>@Version</code></a>), CORS đúng một origin, rồi <code>writeGuard</code>. Vì cookie phiên xác thực mọi endpoint, một trang lạ có thể bắt trình duyệt của bạn gửi POST giả (CSRF); <code>writeGuard</code> chặn bằng cách đòi header <code>Origin</code> đúng origin web (hoặc Bearer token) và body phải là JSON. Sau đó <code>startEmail</code> chạy: nó gọi <code>contract("startEmailLogin").body(...)</code> để kiểm body bằng chính schema zod trong protocol, nên route không bao giờ &quot;kiểm khác&quot; contract. Sai dữ liệu thì <code>parse</code> ném <code>validation_failed</code> (HTTP 400), và <code>ErrorFilter</code> đổi mọi lỗi thành dạng <code>{ error: { code, message } }</code>.</p>
 <ul class="syms">
 <li><a href="symbols.html#createApp"><code>createApp</code></a>: dựng ứng dụng Nest, gắn <code>writeGuard</code>, CORS, <code>ErrorFilter</code>.</li>
@@ -164,19 +164,19 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">4</span>requestMagicLink: giới hạn, băm, lưu</h3>
-<p class="file"><code>packages/services/src/auth.ts</code></p>
+<p class="file"><code>packages/services/src/auth/magic-link.ts</code></p>
 <p>Use case này sinh token ngẫu nhiên 256-bit nhưng <b>chỉ lưu SHA-256 của nó</b> vào bảng <code>login_tokens</code>, nên kể cả lộ DB cũng không dựng lại được link. Việc đếm &quot;đã gửi bao nhiêu link cho email này trong 1 giờ&quot; và việc chèn dòng mới chạy trong một transaction có <b>advisory lock theo email</b>; nếu không có khoá, 10 request song song cùng thấy &quot;chưa vượt giới hạn&quot; và lách được. Đường dẫn quay lại cũng đi qua <code>safeRedirectPath</code>. Kết quả luôn là 202 dù đã vượt giới hạn hay chưa, để không ai dò được email nào có tài khoản.</p>
 <ul class="syms">
 <li><a href="symbols.html#requestMagicLink"><code>requestMagicLink</code></a>: hàm chính của bước này; trả <code>false</code> (không gửi thư) khi vượt <code>magicLinksPerHour</code>.</li>
 <li><a href="symbols.html#safeRedirectPath"><code>safeRedirectPath</code></a>: kiểm đường dẫn quay lại có cùng origin web, không ký tự điều khiển.</li>
 <li><a href="symbols.html#sha256Hex"><code>sha256Hex</code></a>: băm token trước khi lưu/tra cứu.</li>
-<li><a href="symbols.html#Deps"><code>Deps</code></a>: gói phụ thuộc (db, đồng hồ, mailer, signer, config) truyền vào mọi use case; xem <a href="symbols.html#DEFAULT_CONFIG"><code>DEFAULT_CONFIG</code></a> cho các hạn mặc định.</li>
+<li><a href="symbols.html#Deps"><code>Deps</code></a>: gói phụ thuộc (db, đồng hồ, mailer, signer, config); mỗi use case chỉ nhận <code>Pick&lt;Deps, …&gt;</code> đúng phần nó dùng; xem <a href="symbols.html#DEFAULT_CONFIG"><code>DEFAULT_CONFIG</code></a> cho các hạn mặc định.</li>
 </ul>
 </div>
 
 <div class="step">
 <h3><span class="n">5</span>Mailer gửi thư</h3>
-<p class="file"><code>packages/adapters/src/mailer.ts</code> &middot; <code>packages/adapters/src/runtime.ts</code></p>
+<p class="file"><code>packages/adapters/src/mailer/console.ts</code> &middot; <code>packages/adapters/src/mailer/resend.ts</code> &middot; <code>packages/adapters/src/create-adapters.ts</code></p>
 <p>Use case chỉ biết giao diện <a href="symbols.html#Mailer"><code>Mailer</code></a> (thuộc <code>packages/core/src/ports</code>), không biết Resend hay SMTP. Adapter thật là <a href="symbols.html#ResendMailer"><code>ResendMailer</code></a> (gọi API Resend qua HTTPS); trong dev dùng <a href="symbols.html#ConsoleMailer"><code>ConsoleMailer</code></a> chỉ in link ra console, nên bạn copy link từ terminal. <code>createMailer</code> từ chối <code>MAILER=console</code> khi <code>APP_ENV=production</code>, tránh việc vô tình in link đăng nhập ở môi trường thật. URL trong thư là <code>{webOrigin}/auth/verify?token=…</code>: nó trỏ về <b>trang web</b>, không trỏ thẳng về api.</p>
 <ul class="syms"><li><a href="symbols.html#MagicLinkMail"><code>MagicLinkMail</code></a>: nội dung một thư (<code>to</code>, <code>url</code>, <code>expiresAt</code>).</li><li><a href="symbols.html#createMailer"><code>createMailer</code></a>, <a href="symbols.html#createAdapters"><code>createAdapters</code></a>: chọn adapter theo biến môi trường, fail-closed khi cấu hình thiếu.</li></ul>
 </div>
@@ -190,28 +190,28 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">7</span>consumeMagicLink: dùng token một lần</h3>
-<p class="file"><code>apps/api/src/auth.controller.ts</code> &middot; <code>packages/services/src/auth.ts</code></p>
+<p class="file"><code>apps/api/src/auth/auth.controller.ts</code> &middot; <code>packages/services/src/auth/magic-link.ts</code></p>
 <p>Điểm mấu chốt nằm ở <b>một câu UPDATE duy nhất</b>: <code>UPDATE login_tokens SET consumed_at = now WHERE token_hash = … AND consumed_at IS NULL AND expires_at &gt; now RETURNING</code>. Hai người (hoặc hai tab) bấm cùng lúc thì Postgres chỉ cho một câu thắng; câu còn lại không có dòng trả về nên bị <code>gone</code> (HTTP 410, &quot;link đã hết hạn hoặc đã được dùng&quot;). Làm kiểu &quot;SELECT rồi UPDATE&quot; sẽ có khe hở; gộp điều kiện vào cùng câu lệnh thì không.</p>
 <ul class="syms"><li><a href="symbols.html#consumeMagicLink"><code>consumeMagicLink</code></a>: hàm chính; trả <a href="symbols.html#LoginOutcome"><code>LoginOutcome</code></a>.</li><li><a href="symbols.html#AppError"><code>AppError</code></a>: lỗi nghiệp vụ có <code>code</code> (ở đây <code>gone</code>) mà ErrorFilter đổi thành HTTP.</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">8</span>upsertUser, createSession, cookie xom_rt, access token</h3>
-<p class="file"><code>packages/services/src/auth.ts</code> &middot; <code>packages/services/src/sessions.ts</code> &middot; <code>apps/api/src/http.ts</code></p>
+<p class="file"><code>packages/services/src/auth/login.ts</code> &middot; <code>packages/services/src/auth/refresh-tokens.ts</code> &middot; <code>packages/services/src/auth/access-tokens.ts</code> &middot; <code>apps/api/src/shared/session.ts</code> &middot; <code>apps/api/src/shared/cookies.ts</code></p>
 <p><code>upsertUser</code> (hàm nội bộ, không export) tìm hoặc tạo user trong một transaction: nối danh tính theo email đã xác minh, từ chối tài khoản đã xoá, và nếu hai lần đăng nhập đầu tiên đua nhau thì bên thua bắt lỗi trùng khoá rồi thử lại. Tiếp theo <code>createSession</code> sinh token phiên 256-bit, lưu băm vào <code>refresh_tokens</code>. Controller đặt token đó vào cookie <code>xom_rt</code> (<code>httpOnly</code>, <code>SameSite=Lax</code>, JavaScript không đọc được) và trả body <code>AuthResult</code> gồm access token ngắn hạn ký HMAC cùng hồ sơ <code>Me</code>. Hai loại token có hai vai: cookie sống lâu để <em>xin lại</em> phiên, access token sống ngắn để gọi API.</p>
 <ul class="syms">
 <li><a href="symbols.html#createSession"><code>createSession</code></a>: tạo dòng <code>refresh_tokens</code> (có <code>familyId</code> để thu hồi cả họ khi nghi bị đánh cắp).</li>
 <li><a href="symbols.html#authResult"><code>authResult</code></a>, <a href="symbols.html#issueAccessToken"><code>issueAccessToken</code></a>: dựng và ký access token.</li>
 <li><a href="symbols.html#Session"><code>Session</code></a>: dịch vụ của api: <code>setSessionCookie</code>, <code>require</code>/<code>optional</code> đọc lại người gọi ở các request sau.</li>
 <li><a href="symbols.html#authenticate"><code>authenticate</code></a>, <a href="symbols.html#getSessionUserId"><code>getSessionUserId</code></a>, <a href="symbols.html#refreshSession"><code>refreshSession</code></a>: tra cookie, xoay token, phát hiện dùng lại.</li>
-<li><a href="symbols.html#REFRESH_COOKIE"><code>REFRESH_COOKIE</code></a>: tên cookie <code>xom_rt</code>. <a href="symbols.html#packages-protocol-src-rest-users-ts--AuthResult"><code>AuthResult</code></a> là schema trong protocol; bản DTO cùng tên ở <a href="symbols.html#packages-services-src-dto-ts--AuthResult"><code>services/dto.ts</code></a>.</li>
+<li><a href="symbols.html#REFRESH_COOKIE"><code>REFRESH_COOKIE</code></a>: tên cookie <code>xom_rt</code>. <a href="symbols.html#AuthResult"><code>AuthResult</code></a> là schema (và kiểu cùng tên) trong protocol; services và web dùng thẳng kiểu đó.</li>
 </ul>
 </div>
 
 <div class="step">
 <h3><span class="n">9</span>Quay về trình duyệt</h3>
-<p class="file"><code>apps/web/src/app/auth/verify/page.tsx</code> &middot; <code>apps/web/src/components/auth.tsx</code></p>
-<p>Trang nhận <code>AuthResult</code>, gọi <code>setMe(out.user)</code> rồi <code>router.replace("/")</code>. Từ giờ mọi request kèm cookie tự động; khi access token hết hạn và api trả 401, <code>api.ts</code> sẽ gọi <code>/auth/refresh</code> để xoay cookie. Trang cần đăng nhập dùng <code>useRequireMe</code>: chưa đăng nhập thì chuyển sang <code>/login?next=…</code>, đóng vòng lại về bước 1.</p>
+<p class="file"><code>apps/web/src/app/auth/verify/page.tsx</code> &middot; <code>apps/web/src/providers/auth.tsx</code></p>
+<p>Trang nhận <code>AuthResult</code>, gọi <code>setMe(out.user)</code> rồi <code>router.replace("/")</code>. Từ giờ mọi request kèm cookie tự động; khi access token hết hạn và api trả 401, <code>lib/api/client.ts</code> sẽ gọi <code>/auth/refresh</code> để xoay cookie. Trang cần đăng nhập dùng <code>useRequireMe</code>: chưa đăng nhập thì chuyển sang <code>/login?next=…</code>, đóng vòng lại về bước 1.</p>
 <ul class="syms"><li><a href="symbols.html#AuthProvider"><code>AuthProvider</code></a>: bao cả app, gọi <code>GET /me</code> lúc đầu để biết đã đăng nhập chưa.</li><li><a href="symbols.html#useRequireMe"><code>useRequireMe</code></a>: hook cho trang bắt buộc đăng nhập.</li></ul>
 </div>
 </section>
@@ -231,43 +231,43 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">2</span>Xin connection token</h3>
-<p class="file"><code>apps/web/src/lib/world-client.ts</code> &middot; <code>apps/api/src/me.controller.ts</code> &middot; <code>packages/services/src/connection.ts</code></p>
+<p class="file"><code>apps/web/src/lib/world/client.ts</code> &middot; <code>apps/api/src/me/me.controller.ts</code> &middot; <code>packages/services/src/world/connection-token.ts</code></p>
 <p><code>WorldClient.connect()</code> gọi <code>api.connectionToken(spaceId)</code> = <code>POST /v1/connection-tokens</code>. Controller bắt buộc đã đăng nhập (<code>session.require</code>), kiểm body bằng contract, rồi gọi <code>issueConnectionToken</code>. Use case này kiểm bạn có phải <b>thành viên</b> của xóm (không thì từ chối), sinh token ngẫu nhiên 256-bit, lưu băm vào <code>connection_tokens</code>, hạn 30 giây. Trả về <code>{ connectionToken, worldUrl, expiresAt }</code>. Token là một dòng DB chứ không phải token tự ký, vì &quot;dùng một lần&quot; cần một UPDATE nguyên tử mà mọi tiến trình world dùng chung.</p>
-<ul class="syms"><li><a href="symbols.html#issueConnectionToken"><code>issueConnectionToken</code></a>: cấp vé (phía api).</li><li><a href="symbols.html#packages-protocol-src-rest-users-ts--ConnectionTokenResponse"><code>ConnectionTokenResponse</code></a>: hình dạng phản hồi.</li><li>Lỗi 401/403/404 ở bước này làm client dừng hẳn thay vì thử lại mãi.</li></ul>
+<ul class="syms"><li><a href="symbols.html#issueConnectionToken"><code>issueConnectionToken</code></a>: cấp vé (phía api).</li><li><a href="symbols.html#ConnectionTokenResponse"><code>ConnectionTokenResponse</code></a>: hình dạng phản hồi.</li><li>Lỗi 401/403/404 ở bước này làm client dừng hẳn thay vì thử lại mãi.</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">3</span>Mở WebSocket kèm token</h3>
-<p class="file"><code>apps/web/src/lib/world-client.ts</code></p>
+<p class="file"><code>apps/web/src/lib/world/client.ts</code></p>
 <p>Client dựng URL <code>wss://…/ws?token=…</code> rồi <code>new WebSocket(url)</code> với <code>binaryType = "arraybuffer"</code>. Token nằm trong query vì <code>WebSocket</code> của trình duyệt không cho tự đặt header. Chấp nhận được vì token chỉ sống 30 giây và chỉ dùng được một lần, nên có bị lọt vào log cũng vô dụng.</p>
 </div>
 
 <div class="step">
 <h3><span class="n">4</span>world: hàm fetch() kiểm trước khi nâng cấp</h3>
-<p class="file"><code>apps/world/src/world.ts</code> (trong <code>Bun.serve({ async fetch })</code>)</p>
+<p class="file"><code>apps/world/src/server.ts</code> (trong <code>Bun.serve({ async fetch })</code>)</p>
 <p>Trước khi biến request HTTP thành WebSocket, world kiểm lần lượt: đường dẫn <code>/ws</code>, header <code>Upgrade: websocket</code> (426), không đang tắt máy (503), rồi <b><code>Origin</code> phải đúng <code>WEB_ORIGIN</code></b> (403). Trình duyệt luôn gửi Origin cho WebSocket; kiểm nó chống <i>Cross-Site WebSocket Hijacking</i>: nếu không, một trang độc hại bắt trình duyệt của bạn mở WebSocket tới world rồi hành động nhân danh bạn. Cuối cùng token (≤ 256 ký tự) được đưa cho <code>verifyConnectionToken</code>; hỏng thì 401 và <b>chưa</b> nâng cấp. Chỉ khi mọi thứ đạt, <code>srv.upgrade(req, { data: conn })</code> mới chạy, kèm một <code>Conn</code> mới mang <code>userId</code>, <code>spaceId</code>, <code>role</code>.</p>
 <ul class="syms"><li><a href="symbols.html#startWorld"><code>startWorld</code></a>: dựng toàn bộ world; nội dung bước này nằm trong đó.</li><li><a href="symbols.html#MAX_FRAME_BYTES"><code>MAX_FRAME_BYTES</code></a>, <a href="symbols.html#JOIN_TIMEOUT_MS"><code>JOIN_TIMEOUT_MS</code></a>, <a href="symbols.html#IDLE_TIMEOUT_MS"><code>IDLE_TIMEOUT_MS</code></a>: các giới hạn của connection. Hết 10 giây mà chưa <code>space:join</code> thì bị đóng.</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">5</span>verifyConnectionToken: tiêu thụ nguyên tử</h3>
-<p class="file"><code>packages/services/src/connection.ts</code></p>
+<p class="file"><code>packages/services/src/world/connection-token.ts</code></p>
 <p>Giống magic link: một UPDATE đặt <code>consumed_at</code> kèm điều kiện chưa dùng và chưa hết hạn, nên token xài lại hoặc quá 30 giây đều thất bại. Sau đó nó kiểm thêm hai điều ở thời điểm <em>hiện tại</em>: bạn vẫn còn là thành viên (lấy <code>role</code> mới nhất) và không nằm trong <code>space_bans</code>. Mọi thất bại đều thành <code>unauthenticated</code> và world trả 401. Hàm nhận <code>WorldDeps</code> (chỉ cần <code>db</code> và <code>clock</code>), nên world không phải kéo cả mailer hay signer.</p>
 <ul class="syms"><li><a href="symbols.html#verifyConnectionToken"><code>verifyConnectionToken</code></a>: trả <a href="symbols.html#VerifiedConnection"><code>VerifiedConnection</code></a> (<code>userId</code>, <code>spaceId</code>, <code>role</code>).</li><li><a href="symbols.html#WorldDeps"><code>WorldDeps</code></a>: tập con nhỏ của <a href="symbols.html#Deps"><code>Deps</code></a> mà world cần.</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">6</span>Client gửi space:join</h3>
-<p class="file"><code>apps/web/src/lib/world-client.ts</code> &middot; <code>packages/protocol/src/codec.ts</code></p>
+<p class="file"><code>apps/web/src/lib/world/client.ts</code> &middot; <code>packages/protocol/src/codec.ts</code></p>
 <p>Khi <code>onopen</code> chạy, client gửi message đầu tiên: <code>{ type: "space:join", spaceId, protocolVersion: PROTOCOL_VERSION }</code>. Mọi frame là <b>MessagePack nhị phân</b> qua codec: <code>encodeClientMessage</code> kiểm bằng zod rồi mã hoá; phía nhận <code>decodeClientMessage</code> làm ngược lại và kiểm lần nữa (không bao giờ tin dữ liệu từ mạng). Frame text bị đóng bằng mã 1003. <code>protocolVersion</code> cho phép world từ chối client quá cũ thay vì xử lý sai.</p>
 <ul class="syms"><li><a href="symbols.html#SpaceJoin"><code>SpaceJoin</code></a>: schema message <code>space:join</code>. <a href="symbols.html#PROTOCOL_VERSION"><code>PROTOCOL_VERSION</code></a>: số phiên bản giao thức.</li><li><a href="symbols.html#encodeClientMessage"><code>encodeClientMessage</code></a>, <a href="symbols.html#decodeClientMessage"><code>decodeClientMessage</code></a>, <a href="symbols.html#encodeServerMessage"><code>encodeServerMessage</code></a>, <a href="symbols.html#decodeServerMessage"><code>decodeServerMessage</code></a>: bốn hàm codec. <a href="symbols.html#DecodeResult"><code>DecodeResult</code></a> là kết quả <code>ok</code> hoặc lý do lỗi.</li><li><a href="symbols.html#MAX_CLIENT_FRAME_BYTES"><code>MAX_CLIENT_FRAME_BYTES</code></a>: frame client lớn nhất (4 KB).</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">7</span>join(): dựng runtime và nạp hồ sơ</h3>
-<p class="file"><code>apps/world/src/world.ts</code> (hàm <code>join</code>, <code>runtimeFor</code>, <code>createRuntime</code>) &middot; <code>apps/world/src/profile.ts</code></p>
+<p class="file"><code>apps/world/src/message-handler.ts</code> (hàm <code>join</code>) &middot; <code>apps/world/src/space-runtime.ts</code> (<code>runtimeFor</code>, <code>createRuntime</code>) &middot; <code>packages/services/src/world/members.ts</code> (<code>loadMemberProfile</code>)</p>
 <p><code>join</code> kiểm: connection đang ở trạng thái chờ join; <code>protocolVersion</code> khớp; <code>spaceId</code> trong message <b>khớp với spaceId trong token</b> (chặn dùng token của xóm A để vào xóm B). Rồi <code>runtimeFor</code> lấy hoặc tạo <code>SpaceRuntime</code> của xóm: lần đầu có người vào sẽ nạp bản đồ (<code>loadSpaceMap</code>), tạo một <code>SpaceSim</code> và gieo lịch sử chat; nhiều người vào cùng lúc dùng chung một lần tạo. <code>loadMemberProfile</code> đọc tên, diện mạo, danh sách zone được phép vào. Nếu bạn mở tab thứ hai trong cùng xóm, tab cũ nhận <code>connection:closing</code> lý do <code>replaced</code>.</p>
-<ul class="syms"><li><a href="symbols.html#loadSpaceMap"><code>loadSpaceMap</code></a>, <a href="symbols.html#loadMemberProfile"><code>loadMemberProfile</code></a>, <a href="symbols.html#MemberProfile"><code>MemberProfile</code></a>: đọc DB để dựng sim và hồ sơ.</li><li><code>Conn</code>, <code>SpaceRuntime</code> (nội bộ <code>world.ts</code>, không có trong bảng symbol): một kết nối / trạng thái sống của một xóm.</li><li><a href="symbols.html#SpaceSim"><code>SpaceSim</code></a>: mô phỏng thuần của một xóm; <a href="symbols.html#JoinParams"><code>JoinParams</code></a> là đầu vào của <code>join</code>.</li></ul>
+<ul class="syms"><li><a href="symbols.html#loadSpaceMap"><code>loadSpaceMap</code></a>, <a href="symbols.html#loadMemberProfile"><code>loadMemberProfile</code></a>, <a href="symbols.html#MemberProfile"><code>MemberProfile</code></a>: đọc DB để dựng sim và hồ sơ.</li><li><a href="symbols.html#Conn"><code>Conn</code></a> (<code>connection.ts</code>), <a href="symbols.html#SpaceRuntime"><code>SpaceRuntime</code></a> (<code>space-runtime.ts</code>): một kết nối / trạng thái sống của một xóm.</li><li><a href="symbols.html#SpaceSim"><code>SpaceSim</code></a>: mô phỏng thuần của một xóm; <a href="symbols.html#JoinParams"><code>JoinParams</code></a> là đầu vào của <code>join</code>.</li></ul>
 </div>
 
 <div class="step">
@@ -283,7 +283,7 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">9</span>route() gửi tin, WorldModel áp dụng snapshot</h3>
-<p class="file"><code>apps/world/src/world.ts</code> (hàm <code>emit</code>, <code>route</code>) &middot; <code>apps/web/src/lib/world-model.ts</code></p>
+<p class="file"><code>apps/world/src/space-runtime.ts</code> (hàm <code>emit</code>, <code>route</code>) &middot; <code>apps/web/src/lib/world/model.ts</code></p>
 <p>World nhận <code>SimResult</code>, với mỗi <code>Outgoing</code> nó mã hoá <b>một lần</b> rồi gửi theo <code>Target</code>: <code>kind: "space"</code> thì tới mọi connection (trừ <code>except</code>), <code>kind: "users"</code> thì tới đúng những người liệt kê. Phía client, <code>onmessage</code> giải mã bằng <code>decodeServerMessage</code>; thấy <code>space:snapshot</code> thì đổi trạng thái sang <code>open</code> và đặt lại bộ đếm nối lại. <code>WorldModel.apply</code> xoá dữ liệu cũ, nạp danh sách avatar và zone, đặt <code>ready = true</code>; React vẽ lại và <code>MapCanvas</code> bắt đầu thấy avatar.</p>
 <ul class="syms"><li><a href="symbols.html#WorldModel"><code>WorldModel</code></a>: <code>apply(msg, now)</code> là điểm vào duy nhất; trả <code>"state"</code>, <code>"positions"</code> hoặc <code>"none"</code> để giao diện biết cần vẽ lại gì.</li><li><a href="symbols.html#AvatarView"><code>AvatarView</code></a>: avatar như client thấy (kèm đoạn nội suy để vẽ mượt).</li></ul>
 </div>
@@ -297,21 +297,21 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">1</span>Phím D thành ý định</h3>
-<p class="file"><code>apps/web/src/app/s/[spaceId]/page.tsx</code> &middot; <code>apps/web/src/lib/input.ts</code></p>
+<p class="file"><code>apps/web/src/app/s/[spaceId]/page.tsx</code> &middot; <code>apps/web/src/lib/world/input.ts</code></p>
 <p>Trang nghe <code>keydown</code>/<code>keyup</code>. <code>moveKey</code> đổi phím (WASD hoặc mũi tên) thành tên chuẩn, bỏ qua khi đang gõ trong ô input. <code>InputRepeater</code> gộp các phím đang giữ thành một ý định <code>{ dx, dy }</code> bằng <code>intentFromKeys</code> (hai phím ngược chiều triệt tiêu nhau). Nó gửi ngay khi đổi hướng, và vì server chỉ giữ ý định 300 ms, nó <b>gửi lại mỗi 100 ms</b> khi còn giữ phím (một bộ hẹn giờ 50 ms gọi <code>tick</code> để kiểm). Mất focus cửa sổ hoặc ẩn tab thì nhả hết phím để nhân vật dừng.</p>
 <ul class="syms"><li><a href="symbols.html#InputRepeater"><code>InputRepeater</code></a>: nhấn/nhả phím thành các <a href="symbols.html#Intent"><code>Intent</code></a>.</li><li><a href="symbols.html#REPEAT_MS"><code>REPEAT_MS</code></a> (100 ms), <a href="symbols.html#moveKey"><code>moveKey</code></a>, <a href="symbols.html#intentFromKeys"><code>intentFromKeys</code></a>.</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">2</span>WorldClient gửi avatar:move</h3>
-<p class="file"><code>apps/web/src/lib/world-client.ts</code> &middot; <code>packages/protocol/src/realtime/world.ts</code></p>
+<p class="file"><code>apps/web/src/lib/world/client.ts</code> &middot; <code>packages/protocol/src/realtime/world.ts</code></p>
 <p><code>move(dx, dy)</code> gửi <code>{ type: "avatar:move", seq: ++this.seq, dx, dy }</code>. <code>seq</code> tăng dần trong một connection để server bỏ input cũ đến muộn. Frame đi qua <code>encodeClientMessage</code> (zod kiểm <code>dx</code>, <code>dy</code> ∈ {-1, 0, 1}) rồi thành MessagePack nhị phân. Metadata của message khai báo giới hạn <code>perSecond(20)</code>, và chính con số này sẽ được world dùng để giới hạn tần suất.</p>
 <ul class="syms"><li><a href="symbols.html#AvatarMove"><code>AvatarMove</code></a>: schema message, có <code>seq</code>, <code>dx</code>, <code>dy</code>, tuỳ chọn <code>dir</code>.</li><li><a href="symbols.html#perSecond"><code>perSecond</code></a>, <a href="symbols.html#MessageMeta"><code>MessageMeta</code></a>: khai báo tần suất ngay cạnh schema.</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">3</span>world: onFrame giải mã, kiểm, giới hạn tốc độ</h3>
-<p class="file"><code>apps/world/src/world.ts</code> (<code>onFrame</code>, <code>handleMessage</code>, <code>handleJoined</code>) &middot; <code>apps/world/src/rate-limit.ts</code></p>
+<p class="file"><code>apps/world/src/server.ts</code> (<code>onFrame</code>, <code>run</code>) &middot; <code>apps/world/src/message-handler.ts</code> (<code>handleMessage</code>, <code>handleJoined</code>) &middot; <code>apps/world/src/rate-limit.ts</code></p>
 <p><code>onFrame</code> là cổng của mọi frame. Frame text thì đóng 1003. Frame binary đi qua <code>decodeClientMessage</code>: quá 4 KB, không phải MessagePack hoặc sai schema đều bị từ chối bằng <code>message:rejected</code>, và gửi quá nhiều frame hỏng thì connection bị đóng. Tiếp theo <code>ConnectionLimiter.check</code> tra tần suất từ bảng message: vượt 20/giây thì <code>rate_limited</code>, vượt gấp 5 lần trong 10 giây thì coi là lạm dụng và đóng. Qua cửa thì <code>run</code> xếp message của một connection vào hàng để xử lý đúng thứ tự, <code>handleMessage</code> rẽ nhánh theo <code>type</code>, và <code>handleJoined</code> đưa cho <code>rt.sim.handle(...)</code>. Nhờ <code>emit</code> mọi kết quả được định tuyến ở một chỗ.</p>
 <ul class="syms"><li><a href="symbols.html#ConnectionLimiter"><code>ConnectionLimiter</code></a>: <code>check</code> trả <code>ok</code>/<code>limited</code>/<code>abuse</code>; <code>noteInvalid</code> đếm frame hỏng.</li><li><a href="symbols.html#messageDefByType"><code>messageDefByType</code></a>: bảng tra metadata (gồm <code>rate</code>) theo <code>type</code>.</li><li><a href="symbols.html#DedupCache"><code>DedupCache</code></a>: nhớ ack theo <code>clientMsgId</code> để message gửi lại không bị xử lý hai lần (<code>avatar:move</code> không cần vì đã có <code>seq</code>).</li></ul>
 </div>
@@ -324,9 +324,9 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">5</span>Vòng tick 15 lần mỗi giây</h3>
-<p class="file"><code>apps/world/src/world.ts</code> (<code>tickOnce</code>, <code>setInterval(…, TICK_MS)</code>)</p>
+<p class="file"><code>apps/world/src/server.ts</code> (<code>tickOnce</code>, <code>setInterval(…, TICK_MS)</code>)</p>
 <p>World chạy <code>setInterval</code> mỗi <a href="symbols.html#TICK_MS"><code>TICK_MS</code></a> (1000/15 ≈ 67 ms). Mỗi nhịp, <code>tickOnce</code> gọi <code>rt.sim.tick(at)</code> cho từng xóm đang chạy rồi <code>emit</code> kết quả; một xóm lỗi không làm xóm khác dừng. Cũng ở đây mỗi giây một lần world dọn dẹp: đóng connection im quá 45 giây, giải phóng xóm trống. Trong test, <code>timers: false</code> tắt vòng lặp để test tự gọi <code>tickOnce</code>, nhờ đó xác định được thời gian.</p>
-<ul class="syms"><li><a href="symbols.html#TICK_HZ"><code>TICK_HZ</code></a>, <a href="symbols.html#TICK_MS"><code>TICK_MS</code></a>: nhịp mô phỏng.</li><li><code>World</code>: tay cầm trả về từ <a href="symbols.html#startWorld"><code>startWorld</code></a> (<code>tickOnce</code>, <code>flush</code>, <code>shutdown</code>…).</li></ul>
+<ul class="syms"><li><a href="symbols.html#TICK_HZ"><code>TICK_HZ</code></a>, <a href="symbols.html#TICK_MS"><code>TICK_MS</code></a>: nhịp mô phỏng.</li><li><a href="symbols.html#WorldServer"><code>WorldServer</code></a>: tay cầm trả về từ <a href="symbols.html#startWorld"><code>startWorld</code></a> (<code>tickOnce</code>, <code>flush</code>, <code>shutdown</code>…).</li></ul>
 </div>
 
 <div class="step">
@@ -336,7 +336,7 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 <ul class="syms">
 <li><a href="symbols.html#SPEED_PX_PER_S"><code>SPEED_PX_PER_S</code></a>, <a href="symbols.html#STEP_PX"><code>STEP_PX</code></a>, <a href="symbols.html#INTENT_TTL_MS"><code>INTENT_TTL_MS</code></a>, <a href="symbols.html#HITBOX_W"><code>HITBOX_W</code></a>: hằng số mô phỏng. Thiết kế cho phép client dùng cùng hằng số để dự đoán; web hiện chưa làm, chỉ nội suy.</li>
 <li><a href="symbols.html#decideZoneEntry"><code>decideZoneEntry</code></a>: luật thuần quyết định cho vào hay không (xem Luồng 4).</li>
-<li><a href="symbols.html#createMap"><code>createMap</code></a>, <a href="symbols.html#SimMap"><code>SimMap</code></a>, <a href="symbols.html#MapData"><code>MapData</code></a>, <a href="symbols.html#TEST_MAP_DATA"><code>TEST_MAP_DATA</code></a>: bản đồ lưới ô; <a href="symbols.html#packages-core-src-sim-map-ts--TILE_PX"><code>TILE_PX</code></a> là kích thước ô.</li>
+<li><a href="symbols.html#createMap"><code>createMap</code></a>, <a href="symbols.html#SimMap"><code>SimMap</code></a>, <a href="symbols.html#MapData"><code>MapData</code></a>, <a href="symbols.html#TEST_MAP_DATA"><code>TEST_MAP_DATA</code></a>: bản đồ lưới ô; <a href="symbols.html#TILE_PX"><code>TILE_PX</code></a> là kích thước ô.</li>
 </ul>
 </div>
 
@@ -349,20 +349,20 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">8</span>route() gửi tới mọi connection</h3>
-<p class="file"><code>apps/world/src/world.ts</code> (<code>encode</code>, <code>route</code>, <code>sendBytes</code>)</p>
+<p class="file"><code>apps/world/src/server.ts</code> (<code>encode</code>, <code>sendBytes</code>) &middot; <code>apps/world/src/space-runtime.ts</code> (<code>route</code>)</p>
 <p>Với <code>Target</code> kiểu <code>space</code>, world mã hoá gói <b>một lần</b> rồi gửi cùng dãy byte tới từng connection trong xóm. Đường nóng này <b>bỏ qua kiểm zod</b> (<code>validate: false</code>) cho <code>avatars:delta</code> vì sim tự dựng từ dữ liệu có kiểu, mỗi giây 15 lần; mọi message khác vẫn được kiểm trước khi gửi. Người tự đi cũng nhận lại vị trí của chính mình qua delta này (không có dự đoán phía client ở phiên bản hiện tại).</p>
 </div>
 
 <div class="step">
 <h3><span class="n">9</span>Client khác nhận delta và nội suy</h3>
-<p class="file"><code>apps/web/src/lib/world-model.ts</code></p>
+<p class="file"><code>apps/web/src/lib/world/model.ts</code></p>
 <p>Với <code>avatars:delta</code>, <code>WorldModel.apply</code> tra avatar theo <code>shortId</code> và gọi <code>retarget(a, x, y, now)</code>: đặt điểm đầu là chỗ <em>đang vẽ</em> và điểm cuối là vị trí server vừa báo. Hàm trả <code>"positions"</code>, nghĩa là không cần React vẽ lại, canvas tự đọc. Vị trí trên màn hình lướt đều giữa hai gói trong <a href="symbols.html#DELTA_INTERVAL_MS"><code>DELTA_INTERVAL_MS</code></a> (67 ms); nếu nhảy xa hơn <a href="symbols.html#SNAP_DISTANCE_PX"><code>SNAP_DISTANCE_PX</code></a> (96 px, tức dịch chuyển) thì đặt luôn chỗ mới thay vì lướt xuyên tường.</p>
 <ul class="syms"><li><a href="symbols.html#retarget"><code>retarget</code></a>, <a href="symbols.html#positionAt"><code>positionAt</code></a>: nội suy tuyến tính giữa hai vị trí server.</li><li><a href="symbols.html#AvatarView"><code>AvatarView</code></a>: <code>fromX/fromY/toX/toY/t0</code> là đoạn nội suy.</li></ul>
 </div>
 
 <div class="step">
 <h3><span class="n">10</span>MapCanvas vẽ</h3>
-<p class="file"><code>apps/web/src/components/map-canvas.tsx</code></p>
+<p class="file"><code>apps/web/src/app/s/[spaceId]/_components/map-canvas.tsx</code></p>
 <p><code>MapCanvas</code> chạy vòng <code>requestAnimationFrame</code>, mỗi khung hình đọc thẳng <code>model</code> (không qua state của React, vì 60 lần/giây qua state sẽ rất phí). Nó vẽ sàn, tường, khung từng zone (đỏ liền nét khi khoá), rồi mỗi avatar là một chấm màu tính từ <code>userId</code>, kèm chấm trắng chỉ hướng nhìn và tên, tại <code>positionAt(a, now)</code>. Phaser sẽ thay phần này sau (<code>packages/world-view</code>).</p>
 <ul class="syms"><li><a href="symbols.html#MapCanvas"><code>MapCanvas</code></a>: component vẽ.</li></ul>
 </div>
@@ -376,7 +376,7 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">1</span>Bấm Khoá phòng gửi zone:lock</h3>
-<p class="file"><code>apps/web/src/app/s/[spaceId]/page.tsx</code> &middot; <code>apps/web/src/lib/world-client.ts</code></p>
+<p class="file"><code>apps/web/src/app/s/[spaceId]/page.tsx</code> &middot; <code>apps/web/src/lib/world/client.ts</code></p>
 <p>HUD chỉ hiện nút khi <code>model.selfZoneId</code> khác null. Nút gọi <code>client.lockZone()</code>, gửi <code>{ type: "zone:lock", clientMsgId }</code>. Để ý: <b>không có <code>zoneId</code></b> trong message. Server tự biết bạn đang đứng ở zone nào từ vị trí nó giữ, nên không ai khoá được phòng mình không đứng trong. <code>clientMsgId</code> (UUID do client sinh) giúp server khử trùng nếu gửi lặp, và ghép với <code>message:acked</code>/<code>message:rejected</code>.</p>
 <ul class="syms"><li><a href="symbols.html#ZoneLock"><code>ZoneLock</code></a>: schema message. <a href="symbols.html#ClientMsgId"><code>ClientMsgId</code></a>: kiểu của mã khử trùng.</li></ul>
 </div>
@@ -390,7 +390,7 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">3</span>Mọi client cập nhật khoá</h3>
-<p class="file"><code>apps/web/src/lib/world-model.ts</code> &middot; <code>apps/web/src/components/map-canvas.tsx</code></p>
+<p class="file"><code>apps/web/src/lib/world/model.ts</code> &middot; <code>apps/web/src/app/s/[spaceId]/_components/map-canvas.tsx</code></p>
 <p><code>apply</code> với <code>zone:locked</code> đặt <code>ZoneView.locked = true</code> và <code>lockedBy</code>. Canvas vẽ viền zone đỏ liền nét kèm chữ &quot;đã khoá&quot;, HUD đổi nút thành &quot;Mở khoá phòng&quot;.</p>
 </div>
 
@@ -410,7 +410,7 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 
 <div class="step">
 <h3><span class="n">6</span>Người trong phòng thấy yêu cầu và trả lời</h3>
-<p class="file"><code>apps/web/src/lib/world-model.ts</code> &middot; <code>packages/core/src/sim/space-sim.ts</code> (<code>answerKnock</code>, <code>resolveKnock</code>)</p>
+<p class="file"><code>apps/web/src/lib/world/model.ts</code> &middot; <code>packages/core/src/sim/space-sim.ts</code> (<code>answerKnock</code>, <code>resolveKnock</code>)</p>
 <p>Client của người trong phòng thêm vào <code>model.knocks</code>, HUD hiện &quot;X muốn vào&quot; với hai nút. Bấm &quot;Cho vào&quot; gửi <code>zone:answer { userId, accept: true }</code>. <a href="symbols.html#SpaceSim.answerKnock"><code>SpaceSim.answerKnock</code></a> kiểm người trả lời <b>đang ở trong zone</b> và có quyền <code>zone.answer_knock</code>, lời xin còn hiệu lực. Chấp nhận thì <code>resolveKnock</code> cấp cho người xin một <b>vé đi qua</b> hạn <a href="symbols.html#KNOCK_ADMIT_TTL_MS"><code>KNOCK_ADMIT_TTL_MS</code></a> = 60 giây (lưu trong <code>av.passes</code>) rồi phát <code>zone:knock_answered { outcome, passUntil }</code>. Từ chối thì không có vé, và người xin phải chờ trước khi xin lại.</p>
 <ul class="syms"><li><a href="symbols.html#ZoneAnswer"><code>ZoneAnswer</code></a>, <a href="symbols.html#ZoneKnockAnswered"><code>ZoneKnockAnswered</code></a>: hai message. <a href="symbols.html#KNOCK_OUTCOMES"><code>KNOCK_OUTCOMES</code></a>: <code>accepted</code>, <code>declined</code>, <code>expired</code>, <code>cancelled</code>.</li></ul>
 </div>
@@ -438,8 +438,8 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 <ol>
 <li>Tìm <b>chuỗi literal</b> của tính năng (<code>"zone:knock"</code>, <code>"/connection-tokens"</code>, <code>"login_tokens"</code>) bằng tìm kiếm toàn dự án. Chuỗi literal xuyên qua mọi lớp mà tên biến thì không.</li>
 <li>Bắt đầu từ <b>contract</b> trong <code>packages/protocol</code>: schema cho biết dữ liệu hình dạng ra sao và JSDoc cho biết ai gửi, ai nhận.</li>
-<li>Đi tới nơi <b>xử lý</b>: <code>apps/api/src/auth.controller.ts</code> &rarr; <code>packages/services</code>, hoặc <code>apps/world/src/world.ts</code> &rarr; <code>packages/core/src/sim</code>.</li>
-<li>Cuối cùng xem <b>phía hiển thị</b>: <code>world-model.ts</code> (dữ liệu) rồi component.</li>
+<li>Đi tới nơi <b>xử lý</b>: <code>apps/api/src/auth/auth.controller.ts</code> &rarr; <code>packages/services</code>, hoặc <code>apps/world/src/message-handler.ts</code> &rarr; <code>packages/core/src/sim</code>.</li>
+<li>Cuối cùng xem <b>phía hiển thị</b>: <code>lib/world/model.ts</code> (dữ liệu) rồi component.</li>
 </ol>
 
 <h3>Phím tắt trong Zed</h3>
@@ -463,7 +463,7 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 <li><code>packages/core/test/sim/space-sim.test.ts</code>: <code>SpaceSim</code> không cần mạng; xem cách join, đi, khoá phòng, xin vào được mô phỏng bằng thời gian giả.</li>
 <li><code>packages/core/test/rules/zone.test.ts</code> và <code>permissions.test.ts</code>: các luật thuần.</li>
 <li><code>apps/world/test/world.test.ts</code>: world thật nối WebSocket thật.</li>
-<li><code>apps/api/test/api.test.ts</code> và <code>packages/services/test/services.test.ts</code>: đăng nhập, phiên, connection token.</li>
+<li><code>apps/api/test/api.test.ts</code>, <code>packages/services/test/auth/</code> và <code>packages/services/test/world/connection-token.test.ts</code>: đăng nhập, phiên, connection token.</li>
 <li><code>packages/protocol/test/realtime.test.ts</code>: các message hợp lệ và không hợp lệ.</li>
 <li><code>apps/web/test/client-logic.test.ts</code>: <code>WorldModel</code>, <code>InputRepeater</code>, backoff.</li>
 </ul>
@@ -482,7 +482,7 @@ import { ClientMessage } from "@xom/protocol";       // sang package khác</code
 <ul>
 <li>Đổi <code>REPEAT_MS</code> trong thử nghiệm và xem nhân vật có bị khựng khi giữ phím không (nhớ <code>INTENT_TTL_MS</code> = 300 ms).</li>
 <li>Tìm tất cả nơi tạo ra <code>message:rejected</code> với code <code>forbidden</code> trong <code>space-sim.ts</code> và đọc điều kiện của từng nơi.</li>
-<li>Lần theo một message chưa làm (<code>thanks:send</code>): tìm nó trong <code>UNIMPLEMENTED</code> ở <code>world.ts</code> và xem world trả gì.</li>
+<li>Lần theo một message chưa làm (<code>thanks:send</code>): tìm nó trong <code>UNIMPLEMENTED</code> ở <code>message-handler.ts</code> và xem world trả gì.</li>
 </ul>
 </section>
 </main>

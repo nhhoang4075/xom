@@ -116,7 +116,7 @@
     <tr><th>#</th><th>Đề xuất</th><th>Lý do ngắn</th></tr>
     <tr><td>1</td><td><b>Tách <code>packages/core</code> thuần</b>: không import SDK, DB hay API riêng của Bun/Node. Chạy được ở trình duyệt, Bun và Workers</td><td>Luật game dùng chung client/server; test nhanh, không cần mạng</td></tr>
     <tr><td>2</td><td><b>12 cổng</b> cho dịch vụ bên ngoài (tab Lõi và cổng), mỗi cổng có adapter thật + adapter giả</td><td>Đổi nhà cung cấp bằng cấu hình, dev offline</td></tr>
-    <tr><td>3</td><td><b>Mỗi app có một <code>runtime.ts</code></b> chọn adapter theo biến môi trường, như radard</td><td>Một chỗ duy nhất biết "đang dùng LiveKit hay bản giả"</td></tr>
+    <tr><td>3</td><td><b>Một factory dùng chung <code>createAdapters</code></b> (<code>packages/adapters/src/create-adapters.ts</code>) chọn adapter theo biến môi trường; app chỉ gọi factory. radard để mỗi app một <code>runtime.ts</code>, Xóm gom lại vì api, world và worker cần cùng một cách chọn (chủ dự án chọn 20/10/2026, <code>spec/_decisions.md</code>)</td><td>Một chỗ duy nhất biết "đang dùng LiveKit hay bản giả"</td></tr>
     <tr><td>4</td><td><b>Contract test</b> cho mỗi cổng: một bộ test chạy với mọi adapter</td><td>Bản giả và bản thật cư xử giống nhau, test lõi mới đáng tin</td></tr>
     <tr><td>5</td><td><b>Luật lint chặn import sai lớp</b> (Biome <code>noRestrictedImports</code>)</td><td>Quy tắc không chỉ nằm trên giấy; CI đỏ khi lõi import SDK</td></tr>
     <tr><td>6</td><td><b>Dữ liệu lưu dạng trung lập</b>, id phía nhà cung cấp chỉ nằm ở cột riêng</td><td>Đổi nhà cung cấp không phải migrate dữ liệu</td></tr>
@@ -145,7 +145,7 @@
 │         source.ts · ranking.ts · hash.ts…
 ├─ <span class="d">packages/adapters/</span> <span class="c"># mọi SDK nằm ở đây</span>
 │  ├─ src/telegram.ts · ai-world.ts
-│  ├─ src/object-store-r2.ts · object-store-fs.ts
+│  ├─ src/object-object-store/r2.ts · object-object-store/fs.ts
 │  ├─ src/notify-fake.ts · ai-fake.ts
 │  └─ test/object-store-contract.ts
 └─ <span class="d">packages/db/</span>       <span class="c"># Drizzle schema + migration SQL</span></div>
@@ -192,7 +192,7 @@
   <figure class="fig" id="layers-fig">
     <svg viewBox="0 0 860 420" role="img" aria-label="Bốn lớp đồng tâm: core, services, apps, adapters; mũi tên phụ thuộc chỉ vào trong">
       <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--ink3)"/></marker></defs>
-      <g class="layer" data-l="apps"><rect x="20" y="20" width="560" height="380" rx="26" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="44" y="52" font-weight="800" font-size="15" fill="var(--sky)">apps/*</text><text x="44" y="72" font-size="12" fill="var(--ink2)">api · world · collab · worker · web</text><text x="44" y="90" font-size="12" fill="var(--ink2)">transport (HTTP, WebSocket) + runtime.ts</text></g>
+      <g class="layer" data-l="apps"><rect x="20" y="20" width="560" height="380" rx="26" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/><text x="44" y="52" font-weight="800" font-size="15" fill="var(--sky)">apps/*</text><text x="44" y="72" font-size="12" fill="var(--ink2)">api · world · collab · worker · web</text><text x="44" y="90" font-size="12" fill="var(--ink2)">transport (HTTP, WebSocket) + gọi createAdapters</text></g>
       <g class="layer" data-l="services"><rect x="90" y="110" width="420" height="270" rx="22" fill="var(--plum-soft)" stroke="var(--plum)" stroke-width="2"/><text x="112" y="140" font-weight="800" font-size="15" fill="var(--plum)">packages/services</text><text x="112" y="160" font-size="12" fill="var(--ink2)">use case: enterZone, purchaseItem,</text><text x="112" y="176" font-size="12" fill="var(--ink2)">endFocus… dùng db + ports</text></g>
       <g class="layer" data-l="core"><rect x="170" y="200" width="260" height="160" rx="18" fill="var(--card)" stroke="var(--ink2)" stroke-width="2"/><text x="300" y="232" text-anchor="middle" font-weight="800" font-size="16" fill="var(--ink)">packages/core</text><text x="300" y="256" text-anchor="middle" font-size="12" fill="var(--ink2)">luật thuần + ports</text><text x="300" y="276" text-anchor="middle" font-size="12" fill="var(--ink3)">0 dependency</text><text x="300" y="296" text-anchor="middle" font-size="12" fill="var(--ink3)">chạy ở trình duyệt, Bun, Workers</text><rect x="196" y="312" width="208" height="32" rx="8" fill="var(--sun-soft)" stroke="var(--sun)"/><text x="300" y="333" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">ports/ (interface)</text></g>
       <g class="layer" data-l="adapters"><rect x="620" y="60" width="220" height="300" rx="20" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="730" y="92" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">packages/adapters</text><g font-size="12" fill="var(--ink2)" text-anchor="middle"><text x="730" y="124">media-livekit · media-fake</text><text x="730" y="148">store-r2 · store-fs · store-memory</text><text x="730" y="172">human-turnstile · human-off</text><text x="730" y="196">bus-redis · bus-memory</text><text x="730" y="220">queue-bullmq · queue-memory</text><text x="730" y="244">mail-http · mail-console</text><text x="730" y="268">push-webpush · llm-world…</text></g><text x="730" y="330" text-anchor="middle" font-size="12" font-weight="700" fill="var(--clay)">chỗ DUY NHẤT import SDK</text></g>
@@ -220,9 +220,9 @@
   <div class="grid g3">
     <div class="card"><h3>world/</h3><p>Mô hình bản đồ trung lập (lưới va chạm, zone, khu khoá) parse từ Tiled. Bước đi hợp lệ, tốc độ tối đa, va chạm, chia ô vùng quan tâm.</p></div>
     <div class="card"><h3>sim/</h3><p><code>SpaceSim</code>: nhận input, chạy tick, sinh <code>avatars:delta</code> cho từng người. Không biết WebSocket là gì.</p></div>
-    <div class="card"><h3>proximity/</h3><p>Ai nghe/thấy ai, âm lượng, khoảng đệm 3 → 3,6 ô, tối đa 12 luồng video.</p></div>
+    <div class="card"><h3>sim/proximity</h3><p>Ai nghe/thấy ai, âm lượng, khoảng đệm 3 → 3,6 ô, tối đa 12 luồng video.</p></div>
     <div class="card"><h3>zones/</h3><p>Ai được vào zone nào theo vai trò; quy tắc vùng yên lặng.</p></div>
-    <div class="card"><h3>economy/</h3><p>Luật thưởng Xu, giới hạn ngày, trần thưởng, chia 20% vào quỹ, giá đồ, cấp xóm.</p></div>
+    <div class="card"><h3>rules/economy</h3><p>Luật thưởng Xu, giới hạn ngày, trần thưởng, chia 20% vào quỹ, giá đồ, cấp xóm.</p></div>
     <div class="card"><h3>focus/ · social/</h3><p>Máy trạng thái phiên tập trung và nhịp (tự do, 25/5, 50/10) theo đồng hồ server, hỏi thăm khoảng 60 phút; bảng tin.</p></div>
   </div>
   <div class="note leaf"><b>"Functional core, imperative shell"</b>Lõi chỉ nhận dữ liệu và trả dữ liệu. Mọi việc có tác dụng phụ (ghi DB, gọi LiveKit, gửi socket) nằm ở vỏ ngoài (services, apps). Nhờ vậy gần như toàn bộ luật của Xóm test được bằng <code>bun test</code> trong vài mili giây, không cần mạng hay database.</div>
@@ -293,33 +293,33 @@
   <h2 id="tm-cay">Cây thư mục</h2>
 <div class="tree" id="tree"><span class="d">xom/</span>
 ├─ <span class="d" data-p="web">apps/web/</span>                   <span class="c"># Next.js: trang, UI, ráp adapter phía trình duyệt</span>
-│  └─ src/runtime.client.ts         <span class="c">#   MediaClient = livekit | fake</span>
+│  └─ src/app · providers · hooks · lib   <span class="c">#   trang · Context · hook · client REST/WebSocket</span>
 ├─ <span class="d" data-p="api">apps/api/</span>                   <span class="c"># NestJS: controller → services</span>
-│  ├─ src/modules/                  <span class="c">#   auth · feed · spaces · purchases · media-token</span>
-│  ├─ src/runtime.ts                <span class="c">#   chọn adapter theo env (AppModule gọi)</span>
-│  ├─ src/app.module.ts             <span class="c">#   lắp port → adapter bằng DI của Nest</span>
-│  └─ src/env.ts
+│  ├─ src/auth · me · spaces · users   <span class="c">#   mỗi tính năng: controller + module</span>
+│  ├─ src/shared/                   <span class="c">#   errors · contract · cookies · write-guard · session</span>
+│  └─ src/config/                   <span class="c">#   config · tokens (mỗi port một DI token) · ports.module</span>
 ├─ <span class="d" data-p="world">apps/world/</span>               <span class="c"># Bun.serve WebSocket ↔ core/sim (SpaceSim)</span>
-│  ├─ src/transport.ts              <span class="c">#   socket, MessagePack, pub/sub theo ô</span>
-│  └─ src/runtime.ts
+│  ├─ src/server.ts · connection.ts <span class="c">#   socket, MessagePack</span>
+│  └─ src/space-runtime.ts · message-handler.ts   <span class="c">#   SpaceSim từng xóm, tick, xử lý message</span>
 ├─ <span class="d" data-p="collab">apps/collab/</span>                <span class="c"># Hocuspocus ↔ db (yjs_state)</span>
 ├─ <span class="d" data-p="worker">apps/worker/</span>                <span class="c"># consumer EventBus, job nền, webhook LiveKit</span>
 │  └─ src/consumers/                <span class="c">#   activity → reward · egress-ended · reminders</span>
 ├─ <span class="d" data-p="core">packages/core/</span>              <span class="c"># LÕI THUẦN · 0 dependency</span>
 │  ├─ src/ports/                    <span class="c">#   media · object-store · human-check · mailer</span>
 │  │                                <span class="c">#   notifier · event-bus · job-queue · clock…</span>
-│  ├─ src/world/ · sim/ · proximity/
-│  ├─ src/zones/ · economy/ · focus/ · social/
+│  ├─ src/sim/ (gồm proximity) · catalog/
+│  ├─ src/rules/ (zone · economy · focus · …)
 │  └─ test/                         <span class="c">#   bun test, không mạng, không DB</span>
 ├─ <span class="d" data-p="protocol">packages/protocol/</span>          <span class="c"># zod: event + API DTO, codec MessagePack</span>
 │  └─ scripts/gen-contracts.ts      <span class="c">#   → contracts/*.yaml, *.json</span>
 ├─ <span class="d" data-p="services">packages/services/</span>          <span class="c"># use case: enterZone · purchaseItem · endFocus…</span>
-├─ <span class="d" data-p="db">packages/db/</span>                <span class="c"># Drizzle schema · drizzle/*.sql · truy vấn</span>
+├─ <span class="d" data-p="db">packages/db/</span>                <span class="c"># Drizzle schema · drizzle/*.sql</span>
 ├─ <span class="d" data-p="adapters">packages/adapters/</span>          <span class="c"># MỌI SDK NẰM Ở ĐÂY</span>
-│  ├─ src/media-livekit.ts · media-livekit-client.ts · media-fake.ts
-│  ├─ src/recorder-egress.ts · store-r2.ts · store-fs.ts · store-memory.ts
-│  ├─ src/human-turnstile.ts · mail-http.ts · mail-console.ts · push-webpush.ts
-│  ├─ src/bus-redis.ts · bus-memory.ts · queue-bullmq.ts · llm-world.ts
+│  ├─ src/media-provider/livekit.ts · media-client/livekit.ts · media-provider/fake.ts
+│  ├─ src/recorder/egress.ts · object-store/r2.ts · object-store/fs.ts · object-store/memory.ts
+│  ├─ src/create-adapters.ts        <span class="c">#   chọn adapter theo env, dùng chung mọi app</span>
+│  ├─ src/human-check/turnstile.ts · mailer/resend.ts · mailer/console.ts · notifier/webpush.ts
+│  ├─ src/event-bus/redis.ts · event-bus/memory.ts · job-queue/bullmq.ts · llm-provider/world.ts
 │  └─ test/*-contract.ts            <span class="c">#   một bộ test cho mọi adapter cùng cổng</span>
 ├─ <span class="d" data-p="world-view">packages/world-view/</span>              <span class="c"># Phaser: chỉ VẼ state từ core, không chứa luật</span>
 ├─ <span class="d" data-p="ui">packages/ui/</span>                <span class="c"># component React dùng chung</span>
@@ -333,8 +333,8 @@
   <div class="tblw"><table class="tbl">
     <tr><th>Gói</th><th>Trách nhiệm</th><th>Phụ trách chính</th></tr>
     <tr><td><code>core/world, sim</code></td><td>Bản đồ, va chạm, tick, delta</td><td>TV2 + TV3</td></tr>
-    <tr><td><code>core/proximity, zones</code></td><td>Ai nghe ai, quyền vào zone</td><td>TV4 + TV2</td></tr>
-    <tr><td><code>core/economy, focus</code></td><td>Xu, giới hạn, phiên tập trung</td><td>TV3 + TV1</td></tr>
+    <tr><td><code>core/sim (proximity), rules/zone</code></td><td>Ai nghe ai, quyền vào zone</td><td>TV4 + TV2</td></tr>
+    <tr><td><code>core/rules (economy, focus)</code></td><td>Xu, giới hạn, phiên tập trung</td><td>TV3 + TV1</td></tr>
     <tr><td><code>services</code>, <code>db</code>, <code>apps/api</code></td><td>Use case, schema, REST</td><td>TV1</td></tr>
     <tr><td><code>apps/world</code>, <code>apps/collab</code>, <code>apps/worker</code></td><td>Realtime, Yjs, sự kiện</td><td>TV3</td></tr>
     <tr><td><code>adapters/media-*</code>, <code>recorder-*</code></td><td>LiveKit server + client, Egress</td><td>TV4</td></tr>
@@ -357,7 +357,7 @@
 
   <h2 id="cm-port">1 · Cổng nằm trong lõi</h2>
   <div class="explain">
-    <div class="code"><div class="fname">packages/core/src/ports/media.ts</div><pre><code class="language-typescript">/**
+    <div class="code"><div class="fname">packages/core/src/ports/media-provider.ts</div><pre><code class="language-typescript">/**
  * Cổng video/âm thanh phía server. Lõi và services chỉ biết interface này;
  * LiveKit Cloud, LiveKit tự host hay Cloudflare Realtime đều là adapter.
  * Tên phòng và danh tính dùng id của Xóm, không dùng id phía nhà cung cấp.
@@ -396,7 +396,7 @@ export interface MediaProvider {
 
   <h2 id="cm-loi">2 · Luật thuần trong lõi</h2>
   <div class="explain">
-    <div class="code"><div class="fname">packages/core/src/proximity.ts</div><pre><code class="language-typescript">export interface Vec { x: number; y: number }
+    <div class="code"><div class="fname">packages/core/src/sim/proximity.ts</div><pre><code class="language-typescript">export interface Vec { x: number; y: number }
 
 export interface Peer {
   id: string;
@@ -439,8 +439,8 @@ export function computeLinks(
       <li>Phía trình duyệt: lấy kết quả này rồi gọi <code>MediaClient.setSubscribed</code> / <code>setVolume</code> qua adapter. Lõi không biết LiveKit tồn tại.</li>
     </ol>
   </div>
-<div class="code"><div class="fname">packages/core/test/proximity.test.ts</div><pre><code class="language-typescript">import { expect, test } from "bun:test";
-import { computeLinks, type Peer } from "../src/proximity.ts";
+<div class="code"><div class="fname">packages/core/test/sim/proximity.test.ts</div><pre><code class="language-typescript">import { expect, test } from "bun:test";
+import { computeLinks, type Peer } from "#src/sim/proximity.ts";
 
 const an: Peer = { id: "an", pos: { x: 10, y: 10 }, zoneId: null };
 const at = (id: string, x: number, zoneId: string | null = null): Peer =&gt; ({ id, pos: { x, y: 10 }, zoneId });
@@ -459,8 +459,8 @@ test("trong zone riêng tư: cả phòng nghe nhau, người ngoài không", () 
 
   <h2 id="cm-adapter">3 · Adapter thật và adapter giả</h2>
   <div class="grid g2">
-<div class="code" style="margin:0"><div class="fname">packages/adapters/src/media-livekit.ts</div><pre><code class="language-typescript">/** Chỉ file này import SDK LiveKit. Cloud hay tự host: cùng API. */
-import type { MediaProvider } from "@xom/core/ports/media";
+<div class="code" style="margin:0"><div class="fname">packages/adapters/src/media-provider/livekit.ts</div><pre><code class="language-typescript">/** Chỉ file này import SDK LiveKit. Cloud hay tự host: cùng API. */
+import type { MediaProvider } from "@xom/core/ports/media-provider";
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
 
 export function livekitMedia(opts: {
@@ -488,8 +488,8 @@ export function livekitMedia(opts: {
     },
   };
 }</code></pre></div>
-<div class="code" style="margin:0"><div class="fname">packages/adapters/src/media-fake.ts</div><pre><code class="language-typescript">/** Dev không cần tài khoản LiveKit; test đọc `issued`. */
-import type { MediaGrant, MediaProvider } from "@xom/core/ports/media";
+<div class="code" style="margin:0"><div class="fname">packages/adapters/src/media-provider/fake.ts</div><pre><code class="language-typescript">/** Dev không cần tài khoản LiveKit; test đọc `issued`. */
+import type { MediaGrant, MediaProvider } from "@xom/core/ports/media-provider";
 
 export interface FakeMedia extends MediaProvider {
   issued: MediaGrant[];
@@ -519,7 +519,7 @@ export function fakeMedia(): FakeMedia {
 
   <h2 id="cm-contract">4 · Contract test: một bộ test, mọi adapter</h2>
 <div class="code"><div class="fname">packages/adapters/test/media-contract.ts</div><pre><code class="language-typescript">import { expect, test } from "bun:test";
-import type { MediaProvider } from "@xom/core/ports/media";
+import type { MediaProvider } from "@xom/core/ports/media-provider";
 
 export function mediaContract(name: string, make: () =&gt; MediaProvider): void {
   test(`${name}: vé có url, token và hết hạn đúng ttl`, async () =&gt; {
@@ -544,8 +544,8 @@ export function mediaContract(name: string, make: () =&gt; MediaProvider): void 
   });
 }</code></pre></div>
 <div class="code"><div class="fname">packages/adapters/test/media.test.ts</div><pre><code class="language-typescript">import { describe } from "bun:test";
-import { fakeMedia } from "../src/media-fake.ts";
-import { livekitMedia } from "../src/media-livekit.ts";
+import { fakeMedia } from "#src/media-provider/fake.ts";
+import { livekitMedia } from "#src/media-provider/livekit.ts";
 import { mediaContract } from "./media-contract.ts";
 
 describe("fakeMedia", () =&gt; mediaContract("fake", fakeMedia));
@@ -557,8 +557,8 @@ describe("livekitMedia", () =&gt;
   <div class="note sky"><b>Adapter cần mạng thật thì sao?</b>Làm như radard với R2: bộ contract test giống hệt, nhưng <code>describe.skipIf(!process.env.R2_TEST_ENDPOINT)</code>. Mặc định bỏ qua; muốn chạy thì bật một server S3 local (radard dùng SeaweedFS) rồi đặt biến môi trường.</div>
 
   <h2 id="cm-use-case">5 · Use case chỉ nhận cổng qua tham số</h2>
-<div class="code"><div class="fname">packages/services/src/enter-zone.ts</div><pre><code class="language-typescript">import { canEnterZone } from "@xom/core/zones";
-import type { MediaProvider, MediaTicket } from "@xom/core/ports/media";
+<div class="code"><div class="fname">packages/services/src/world/enter-zone.ts</div><pre><code class="language-typescript">import { canEnterZone } from "@xom/core/rules";
+import type { MediaProvider, MediaTicket } from "@xom/core/ports/media-provider";
 import { type Db, findZoneAccess } from "@xom/db";
 
 export interface EnterZoneDeps { db: Db; media: MediaProvider }
@@ -585,9 +585,10 @@ export async function enterZone(
 }</code></pre></div>
   <p class="sub">World gọi <code>enterZone</code> khi nhận <code>zone:enter</code>, rồi gửi <code>zone:granted</code> kèm vé. Test use case này chỉ cần <code>fakeMedia()</code> và một database test; không đụng tới LiveKit.</p>
 
-  <h2 id="cm-runtime">6 · runtime.ts: nơi duy nhất biết dùng adapter nào</h2>
+  <h2 id="cm-runtime">6 · create-adapters: nơi duy nhất biết dùng adapter nào</h2>
+  <p class="sub">Hai khối dưới đây là ví dụ rút gọn với <code>MediaProvider</code> (chưa có trong repo). Bản thật nằm ở <code>packages/adapters/src/env.ts</code> và <code>create-adapters.ts</code>, hiện có <code>createMailer</code>, <code>createIdentityProvider</code>, <code>createAdapters</code>: biến bắt buộc, thiếu thì ném lỗi, đồ giả chỉ cho phép khi <code>APP_ENV</code> là dev/test.</p>
   <div class="grid g2">
-<div class="code" style="margin:0"><div class="fname">apps/api/src/env.ts</div><pre><code class="language-typescript">/** Mọi biến môi trường một chỗ. Bun tự đọc .env */
+<div class="code" style="margin:0"><div class="fname">packages/adapters/src/env.ts (ví dụ với MEDIA)</div><pre><code class="language-typescript">/** Mọi biến môi trường một chỗ. Bun tự đọc .env */
 export type MediaKind = "livekit" | "fake";
 export type StoreKind = "r2" | "fs" | "memory";
 export type HumanKind = "turnstile" | "off";
@@ -604,10 +605,10 @@ export const env = {
   dataDir: process.env.DATA_DIR ?? "./data",
   human: (process.env.HUMAN_CHECK ?? "off") as HumanKind,
 };</code></pre></div>
-<div class="code" style="margin:0"><div class="fname">apps/api/src/runtime.ts</div><pre><code class="language-typescript">import { fakeMedia } from "@xom/adapters/media-fake";
-import { livekitMedia } from "@xom/adapters/media-livekit";
-import type { MediaProvider } from "@xom/core/ports/media";
-import { env } from "./env.ts";
+<div class="code" style="margin:0"><div class="fname">packages/adapters/src/create-adapters.ts (ví dụ với MEDIA)</div><pre><code class="language-typescript">import { fakeMedia } from "#src/media-provider/fake.ts";
+import { livekitMedia } from "#src/media-provider/livekit.ts";
+import type { MediaProvider } from "@xom/core/ports/media-provider";
+import { env } from "#src/env.ts";
 
 /** Thiếu biến LiveKit thì dừng ngay,
  *  không âm thầm quay về bản giả trên production. */
@@ -624,47 +625,40 @@ export function createMedia(): MediaProvider {
   </div>
 
   <h3 id="cm-nest">Lắp vào NestJS</h3>
-  <p class="sub"><code>apps/api</code> dùng NestJS. DI của Nest làm đúng việc của "nơi lắp ráp": mỗi cổng có một <b>token</b>, <code>AppModule</code> khai báo token đó lấy từ hàm nào trong <code>runtime.ts</code>. Controller nhận cổng qua constructor rồi đưa cho use case. Use case vẫn là hàm thuần, không biết Nest tồn tại.</p>
+  <p class="sub"><code>apps/api</code> dùng NestJS. DI của Nest làm đúng việc của "nơi lắp ráp": mỗi cổng có một <b>token</b> riêng, <code>PortsModule</code> khai báo token đó lấy giá trị từ đâu (các adapter do <code>createAdapters</code> chọn). Controller nhận cổng qua constructor rồi đưa cho use case. Use case vẫn là hàm thuần, không biết Nest tồn tại.</p>
   <div class="grid g2">
-<div class="code" style="margin:0"><div class="fname">apps/api/src/app.module.ts</div><pre><code class="language-typescript">import { Module } from "@nestjs/common";
-import { createDb, createMedia } from "./runtime.ts";
-import { DB, MEDIA } from "./tokens.ts";       // export const MEDIA = Symbol("MEDIA")
-import { ZonesController } from "./modules/zones/zones.controller.ts";
+<div class="code" style="margin:0"><div class="fname">apps/api/src/config/ports.module.ts (rút gọn, thêm MEDIA làm ví dụ)</div><pre><code class="language-typescript">export function portsModule(config: ApiConfig, deps: Deps) {
+  const providers = [
+    { provide: DB, useValue: deps.db },
+    { provide: CLOCK, useValue: deps.clock },
+    { provide: MEDIA, useValue: deps.media },   // ví dụ: MEDIA chưa có trong repo
+    // ... mỗi port một token
+  ];
+  @Global()
+  @Module({ providers, exports: providers.map((p) =&gt; p.provide) })
+  class PortsModule {}
+  return PortsModule;
+}</code></pre></div>
+<div class="code" style="margin:0"><div class="fname">apps/api/src/spaces/media.controller.ts (minh hoạ)</div><pre><code class="language-typescript">@Controller()
+export class MediaController {
+  constructor(
+    @Inject(DB) private db: Db,
+    @Inject(MEDIA) private media: MediaProvider,
+    @Inject(Session) private session: Session,
+  ) {}
 
-@Module({
-  controllers: [ZonesController],
-  providers: [
-    { provide: DB, useFactory: createDb },
-    { provide: MEDIA, useFactory: createMedia },  // runtime.ts chọn livekit | fake
-  ],
-})
-export class AppModule {}</code></pre></div>
-<div class="code" style="margin:0"><div class="fname">apps/api/src/modules/zones/zones.controller.ts</div><pre><code class="language-typescript">import { Controller, ForbiddenException, Inject,
-  NotFoundException, Param, Post, UseGuards } from "@nestjs/common";
-import type { MediaProvider } from "@xom/core/ports/media";
-import type { Db } from "@xom/db";
-import { enterZone } from "@xom/services/enter-zone";
-import { CurrentUser, JwtGuard, type User } from "../auth";
-import { DB, MEDIA } from "../../tokens.ts";
-
-@Controller("spaces/:spaceId/zones")
-@UseGuards(JwtGuard)
-export class ZonesController {
-  constructor(@Inject(DB) private readonly db: Db,
-              @Inject(MEDIA) private readonly media: MediaProvider) {}
-
-  @Post(":zoneId/media-token")       // mỏng: đổi HTTP ↔ use case
-  async token(@Param("spaceId") spaceId: string,
-              @Param("zoneId") zoneId: string, @CurrentUser() user: User) {
-    const r = await enterZone({ db: this.db, media: this.media },
-      { userId: user.id, displayName: user.name, spaceId, zoneId });
-    if (!r.ok) throw r.reason === "not_found"
-      ? new NotFoundException() : new ForbiddenException();
-    return r.ticket;
+  @Post("spaces/:spaceId/media-tokens")   // mỏng: đổi HTTP ↔ use case
+  async token(@Req() req: Request) {
+    const userId = await this.session.require(req);      // 401 nếu chưa đăng nhập
+    const { spaceId } = contract("createMediaToken").params(req.params);
+    const { mediaRoom } = contract("createMediaToken").body(req.body);
+    const r = await enterZone({ db: this.db, media: this.media }, { userId, spaceId, mediaRoom });
+    if (!r.ok) throw r.reason === "not_found" ? notFound() : forbidden();   // AppError
+    return contract("createMediaToken").response(r.ticket);
   }
 }</code></pre></div>
   </div>
-  <div class="note"><b>Vì sao không viết use case thành <code>@Injectable()</code> class?</b>Vì world (Bun.serve thuần, không có Nest) và worker cũng gọi <code>enterZone</code>. Giữ use case là hàm nhận <code>deps</code> thì mọi app dùng chung được, test không cần dựng module Nest. Khi test controller: <code>Test.createTestingModule(...).overrideProvider(MEDIA).useValue(fakeMedia())</code>. Mẫu token + <code>useFactory</code> + <code>@Inject</code> này đã chạy thử trên Bun 1.3.11 với <code>@nestjs/core</code> 12.1.3 (cần bật <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>).</div>
+  <div class="note"><b>Vì sao không viết use case thành <code>@Injectable()</code> class?</b>Vì world (Bun.serve thuần, không có Nest) và worker cũng gọi <code>enterZone</code>. Giữ use case là hàm nhận <code>deps</code> thì mọi app dùng chung được, test không cần dựng module Nest. Khi test controller: <code>Test.createTestingModule(...).overrideProvider(MEDIA).useValue(fakeMedia())</code>. Mẫu một token mỗi cổng + <code>@Inject</code> tường minh đã chạy thử trên Bun với <code>@nestjs/core</code> 12.1.3 (cần bật <code>experimentalDecorators</code>; Bun không phát metadata kiểu nên phải ghi <code>@Inject</code>).</div>
 
   <h2 id="cm-lint">7 · Luật lint chặn import sai lớp</h2>
   <div class="explain">
@@ -764,8 +758,8 @@ export class ZonesController {
       <tr><th>Khi nào</th><th>Việc</th></tr>
       <tr><td><b>S0 · tuần 1</b></td><td>Dựng khung repo như tab Cấu trúc thư mục. Biome với luật chặn import, CI chạy <code>bun run check</code> (typecheck + lint + test). Cổng <code>Clock</code>, <code>ObjectStore</code> (chép từ radard), <code>MediaProvider</code> kèm bản giả</td></tr>
       <tr><td><b>S0 · tuần 2</b></td><td><code>core/world</code> + <code>core/sim</code> chạy được trong test (2 người đi lại, va chạm). <code>protocol</code> với các event đầu tiên</td></tr>
-      <tr><td><b>S1–S2</b></td><td>World nối <code>SpaceSim</code> với WebSocket. <code>core/proximity</code> + <code>MediaClient</code> (LiveKit và bản giả). <code>HumanCheck</code>, <code>IdentityProvider</code></td></tr>
-      <tr><td><b>S3</b></td><td><code>EventBus</code> (Redis Streams + bộ nhớ), <code>core/economy</code>, <code>services/purchaseItem</code></td></tr>
+      <tr><td><b>S1–S2</b></td><td>World nối <code>SpaceSim</code> với WebSocket. <code>core/sim/proximity</code> + <code>MediaClient</code> (LiveKit và bản giả). <code>HumanCheck</code>, <code>IdentityProvider</code></td></tr>
+      <tr><td><b>S3</b></td><td><code>EventBus</code> (Redis Streams + bộ nhớ), <code>core/rules/economy</code>, <code>services/economy/purchase</code></td></tr>
       <tr><td><b>S4–S6</b></td><td><code>Notifier</code>, <code>Mailer</code>, <code>JobQueue</code> khi tới tính năng cần. <code>Recorder</code> chỉ khi làm máy quay (P2)</td></tr>
     </table></div>
   </div>
@@ -869,7 +863,7 @@ export class ZonesController {
   const LAYER = {
     core: 'Lõi: luật thuần và interface. Không import gì. Chạy được ở trình duyệt, Bun và Workers.',
     services: 'Use case: ráp luật của lõi với database và các cổng. Nhận adapter qua tham số, không tự tạo.',
-    apps: 'Vỏ ngoài: nhận request/socket, gọi services, và runtime.ts chọn adapter theo biến môi trường.',
+    apps: 'Vỏ ngoài: nhận request/socket, gọi services, và gọi createAdapters (packages/adapters) để chọn adapter theo biến môi trường.',
     adapters: 'Hiện thực các interface trong core/ports. Chỗ duy nhất được import SDK của nhà cung cấp.',
     db: 'Nền tảng không bọc: schema Drizzle, migration SQL; protocol là schema zod cho event và API.'
   };
@@ -903,21 +897,21 @@ export class ZonesController {
 
   // ---------- demo: đổi nhà cung cấp ----------
   const FILES = [
-    ['apps/web/src/runtime.client.ts', 'web'], ['apps/api/src/runtime.ts', 'api'], ['apps/api/src/modules/', 'api'],
-    ['apps/world/src/transport.ts', 'world'], ['apps/world/src/runtime.ts', 'world'], ['apps/worker/src/consumers/', 'worker'],
-    ['packages/core/src/ports/', 'core'], ['packages/core/src/proximity.ts', 'core'], ['packages/core/src/sim/', 'core'], ['packages/core/src/economy/', 'core'],
+    ['apps/web/src/lib/', 'web'], ['apps/api/src/config/', 'api'], ['apps/api/src/spaces/', 'api'],
+    ['apps/world/src/server.ts', 'world'], ['packages/adapters/src/create-adapters.ts', 'adapters'], ['apps/worker/src/consumers/', 'worker'],
+    ['packages/core/src/ports/', 'core'], ['packages/core/src/sim/proximity.ts', 'core'], ['packages/core/src/sim/', 'core'], ['packages/core/src/rules/', 'core'],
     ['packages/services/src/', 'services'], ['packages/db/', 'db'],
-    ['packages/adapters/src/media-livekit.ts', 'adapters'], ['packages/adapters/src/media-livekit-client.ts', 'adapters'], ['packages/adapters/src/media-cf-realtime.ts', 'adapters', 'new'],
-    ['packages/adapters/src/store-r2.ts', 'adapters'], ['packages/adapters/src/store-s3.ts', 'adapters', 'new'],
-    ['packages/adapters/src/bus-redis.ts', 'adapters'], ['packages/adapters/src/bus-nats.ts', 'adapters', 'new'],
-    ['packages/adapters/src/human-turnstile.ts', 'adapters'], ['packages/adapters/src/human-hcaptcha.ts', 'adapters', 'new'],
+    ['packages/adapters/src/media-provider/livekit.ts', 'adapters'], ['packages/adapters/src/media-client/livekit.ts', 'adapters'], ['packages/adapters/src/media-provider/cf-realtime.ts', 'adapters', 'new'],
+    ['packages/adapters/src/object-store/r2.ts', 'adapters'], ['packages/adapters/src/object-store/s3.ts', 'adapters', 'new'],
+    ['packages/adapters/src/event-bus/redis.ts', 'adapters'], ['packages/adapters/src/event-bus/nats.ts', 'adapters', 'new'],
+    ['packages/adapters/src/human-check/turnstile.ts', 'adapters'], ['packages/adapters/src/human-check/hcaptcha.ts', 'adapters', 'new'],
     ['packages/adapters/test/*-contract.ts', 'adapters'], ['apps/world-go/ (mới)', 'world', 'new'], ['contracts/asyncapi.yaml', 'contracts']
   ];
   const SWAPS = [
-    { t: 'LiveKit → Cloudflare Realtime', hit: ['media-cf-realtime.ts', 'apps/api/src/runtime.ts', 'apps/web/src/runtime.client.ts'], note: 'Viết adapter mới (server + client) cho MediaProvider/MediaClient, chạy contract test, đổi MEDIA=cf-realtime. Lõi proximity, services và DB không đổi vì tên phòng là id của Xóm.' },
-    { t: 'R2 → Amazon S3', hit: ['store-s3.ts', 'apps/api/src/runtime.ts'], note: 'Thực ra adapter R2 đã dùng S3 API nên có thể chỉ cần đổi endpoint. Nếu viết adapter riêng thì chỉ một file và một dòng trong runtime.' },
-    { t: 'Redis Streams → NATS', hit: ['bus-nats.ts', 'apps/api/src/runtime.ts', 'apps/world/src/runtime.ts', 'apps/worker/src/consumers/'], note: 'EventBus đổi ở mọi app có phát hoặc nhận sự kiện (runtime của từng app). Consumer chỉ đổi phần đăng ký, logic thưởng Xu trong core/economy giữ nguyên.' },
-    { t: 'Turnstile → hCaptcha', hit: ['human-hcaptcha.ts', 'apps/api/src/runtime.ts', 'apps/web/src/runtime.client.ts'], note: 'Thêm adapter kiểm tra token ở server và đổi widget ở client. Route đăng ký chỉ gọi HumanCheck.verify nên không đổi.' },
+    { t: 'LiveKit → Cloudflare Realtime', hit: ['media-provider/cf-realtime.ts', 'create-adapters.ts', 'apps/web/src/lib/'], note: 'Viết adapter mới (server + client) cho MediaProvider/MediaClient, chạy contract test, đổi MEDIA=cf-realtime. Lõi proximity, services và DB không đổi vì tên phòng là id của Xóm.' },
+    { t: 'R2 → Amazon S3', hit: ['object-store/s3.ts', 'create-adapters.ts'], note: 'Thực ra adapter R2 đã dùng S3 API nên có thể chỉ cần đổi endpoint. Nếu viết adapter riêng thì chỉ một file và một dòng trong create-adapters.' },
+    { t: 'Redis Streams → NATS', hit: ['event-bus/nats.ts', 'create-adapters.ts', 'apps/worker/src/consumers/'], note: 'EventBus đổi ở factory dùng chung, nên api, world và worker đổi theo cùng lúc. Consumer chỉ đổi phần đăng ký, logic thưởng Xu trong core/economy giữ nguyên.' },
+    { t: 'Turnstile → hCaptcha', hit: ['human-check/hcaptcha.ts', 'create-adapters.ts', 'apps/web/src/lib/'], note: 'Thêm adapter kiểm tra token ở server và đổi widget ở client. Route đăng ký chỉ gọi HumanCheck.verify nên không đổi.' },
     { t: 'World TS → Go', hit: ['apps/world-go/', 'contracts/asyncapi.yaml'], note: 'Mức 2: viết service mới theo contracts/asyncapi.yaml, chạy tools/contract-test. Lõi TS không dùng lại được bên Go: luật di chuyển phải viết lại, nên đây là thay đổi lớn nhất. Client và các app khác không đổi.' }
   ];
   function showSwap(i) {
@@ -939,14 +933,14 @@ export class ZonesController {
 
   // ---------- demo: import ----------
   const IMPS = [
-    { from: 'packages/core/src/proximity.ts', imp: 'import { Room } from "livekit-client";', ok: false, why: 'Lõi không import SDK. Proximity chỉ trả danh sách Link; adapter MediaClient mới gọi LiveKit.' },
-    { from: 'packages/adapters/src/media-livekit.ts', imp: 'import { AccessToken } from "livekit-server-sdk";', ok: true, why: 'Đúng chỗ: adapter là nơi duy nhất được import SDK.' },
-    { from: 'packages/core/src/economy/caps.ts', imp: 'import { readFile } from "node:fs/promises";', ok: false, why: 'Lõi phải chạy được trên trình duyệt. Dữ liệu cần đọc thì bên ngoài đọc rồi truyền vào.' },
-    { from: 'packages/services/src/purchase-item.ts', imp: 'import { db, wallets } from "@xom/db";', ok: true, why: 'Services dùng thẳng Postgres/Drizzle: nền tảng không bọc.' },
-    { from: 'packages/services/src/enter-zone.ts', imp: 'import { livekitMedia } from "@xom/adapters/media-livekit";', ok: false, why: 'Services nhận MediaProvider qua tham số. Chọn LiveKit hay bản giả là việc của runtime.ts trong app.' },
-    { from: 'apps/api/src/runtime.ts', imp: 'import { livekitMedia } from "@xom/adapters/media-livekit";', ok: true, why: 'runtime.ts là nơi ráp: được import mọi adapter.' },
-    { from: 'packages/core/src/sim/sim.ts', imp: 'import type { MapModel } from "../world/map.ts";', ok: true, why: 'Import trong cùng lõi thì thoải mái.' },
-    { from: 'packages/world-view/src/scenes/world.ts', imp: 'import { stepPlayer } from "@xom/core/world";', ok: true, why: 'Phaser gọi luật của lõi để đoán trước bước đi; lõi không biết Phaser.' }
+    { from: 'packages/core/src/sim/proximity.ts', imp: 'import { Room } from "livekit-client";', ok: false, why: 'Lõi không import SDK. Proximity chỉ trả danh sách Link; adapter MediaClient mới gọi LiveKit.' },
+    { from: 'packages/adapters/src/media-provider/livekit.ts', imp: 'import { AccessToken } from "livekit-server-sdk";', ok: true, why: 'Đúng chỗ: adapter là nơi duy nhất được import SDK.' },
+    { from: 'packages/core/src/rules/economy.ts', imp: 'import { readFile } from "node:fs/promises";', ok: false, why: 'Lõi phải chạy được trên trình duyệt. Dữ liệu cần đọc thì bên ngoài đọc rồi truyền vào.' },
+    { from: 'packages/services/src/economy/purchase.ts', imp: 'import { db, wallets } from "@xom/db";', ok: true, why: 'Services dùng thẳng Postgres/Drizzle: nền tảng không bọc.' },
+    { from: 'packages/services/src/world/enter-zone.ts', imp: 'import { livekitMedia } from "@xom/adapters";', ok: false, why: 'Services nhận MediaProvider qua tham số. Chọn LiveKit hay bản giả là việc của create-adapters.ts trong packages/adapters.' },
+    { from: 'packages/adapters/src/create-adapters.ts', imp: 'import { livekitMedia } from "#src/media-provider/livekit.ts";', ok: true, why: 'create-adapters.ts là nơi ráp: được import mọi adapter.' },
+    { from: 'packages/core/src/sim/space-sim.ts', imp: 'import type { MapModel } from "#src/sim/map.ts";', ok: true, why: 'Import trong cùng lõi thì thoải mái.' },
+    { from: 'packages/world-view/src/scenes/world.ts', imp: 'import { stepPlayer } from "@xom/core/sim";', ok: true, why: 'Phaser gọi luật của lõi để đoán trước bước đi; lõi không biết Phaser.' }
   ];
   let right = 0, done = 0;
   $('#imports').innerHTML = IMPS.map((x, i) => `<div class="imp" data-i="${i}"><div><div class="from">${x.from}</div><code>${x.imp.replace(/</g, '&lt;')}</code></div><div class="ans"><button class="btn" data-a="1">Được</button><button class="btn" data-a="0">Bị chặn</button></div><div class="why"></div></div>`).join('');

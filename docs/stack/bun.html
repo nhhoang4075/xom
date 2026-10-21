@@ -277,7 +277,7 @@ bun hello.ts</code></pre></div>
     <div>
       <div class="code"><div class="fname">.env (không commit, thêm vào .gitignore)</div><pre><code class="language-bash">PORT=3001
 REDIS_URL=redis://localhost:6379</code></pre></div>
-      <div class="code"><div class="fname">apps/world/src/config.ts</div><pre><code class="language-typescript">export const config = {
+      <div class="code"><div class="fname">apps/world/src/config/config.ts</div><pre><code class="language-typescript">export const config = {
   port: Number(Bun.env.PORT ?? 3001),
   redisUrl: Bun.env.REDIS_URL ?? "redis://localhost:6379",
 };
@@ -315,7 +315,7 @@ console.log(`Nghe tại http://localhost:${server.port}`);</code></pre></div>
   <h2 id="cm-ws">WebSocket pub/sub: world thu nhỏ</h2>
   <p class="sub">Đây là phiên bản rút gọn của <code>apps/world</code>. Nó đã chạy thử với hai client: một người di chuyển, người kia ở cùng ô thì nhận được tin. Bản thật dùng MessagePack và tick 15 lần/giây; ở đây dùng JSON cho dễ đọc.</p>
   <div class="explain">
-    <div class="code"><div class="fname">apps/world/src/index.ts</div><pre><code class="language-typescript">import { ClientEvent, cellTopic } from "@xom/shared";
+    <div class="code"><div class="fname">apps/world/src/main.ts</div><pre><code class="language-typescript">import { ClientEvent, cellTopic } from "@xom/shared";
 
 type WsData = { userId: string; cell: string };
 
@@ -374,7 +374,7 @@ console.log(`world on :${server.port}`);</code></pre></div>
       <li><b><code>server.publish(topic, data)</code></b> gửi cho <b>tất cả</b> người đăng ký topic, kể cả người gửi. Còn <code>ws.publish(topic, data)</code> gửi cho mọi người <b>trừ chính socket đó</b>.</li>
     </ol>
   </div>
-  <div class="code"><div class="fname">client thử nhanh: client.ts</div><pre><code class="language-typescript">// Mở 2 terminal: PORT=3055 bun apps/world/src/index.ts   rồi   bun client.ts
+  <div class="code"><div class="fname">client thử nhanh: client.ts</div><pre><code class="language-typescript">// Mở 2 terminal: PORT=3055 bun apps/world/src/main.ts   rồi   bun client.ts
 const a = new WebSocket("ws://localhost:3055/ws?user=an");
 const b = new WebSocket("ws://localhost:3055/ws?user=binh");
 b.onmessage = (e) =&gt; console.log("binh nhận:", e.data);
@@ -474,9 +474,7 @@ describe("ClientEvent", () =&gt; {
     <path d="M592 112C620 112 620 100 638 98" stroke="var(--ink2)" stroke-width="2" fill="none" marker-end="url(#ar3)"/>
     <path d="M592 178C620 178 630 120 660 126" stroke="var(--ink2)" stroke-width="2" fill="none" marker-end="url(#ar3)"/>
     <path d="M495 206V248" stroke="var(--ink2)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ar3)"/>
-    <path d="M710 250V210" stroke="var(--ink3)" stroke-width="2" stroke-dasharray="3 4"/>
-    <text x="722" y="226" font-size="11" fill="var(--ink3)">deploy apps/web</text>
-  </svg><figcaption>Mọi service phía server chạy trên Bun. Chỉ việc chạy Wrangler (dev/deploy frontend lên Cloudflare Workers) cần Node.</figcaption></figure>
+  </svg><figcaption>Mọi service phía server chạy trên Bun. Chỉ việc chạy Wrangler (công cụ Cloudflare, ví dụ dev R2 ở máy) cần Node. Web cũng chạy trên Railway, không qua Wrangler.</figcaption></figure>
 
   <h2 id="tx-file">File và thư mục liên quan</h2>
   <div class="tblw"><table class="tbl">
@@ -484,7 +482,7 @@ describe("ClientEvent", () =&gt; {
     <tbody>
       <tr><td><code>package.json</code> (gốc)</td><td>Khai báo <code>workspaces</code>, script dùng chung.</td></tr>
       <tr><td><code>bun.lock</code></td><td>Lockfile, luôn commit.</td></tr>
-      <tr><td><code>apps/world/src/index.ts</code></td><td><code>Bun.serve</code>: upgrade WebSocket, pub/sub theo ô 16×16 tile, server quyết định vị trí.</td></tr>
+      <tr><td><code>apps/world/src/main.ts</code></td><td><code>Bun.serve</code>: upgrade WebSocket, pub/sub theo ô 16×16 tile, server quyết định vị trí.</td></tr>
       <tr><td><code>apps/api</code>, <code>apps/worker</code>, <code>apps/collab</code></td><td>Service chạy bằng <code>bun run</code>.</td></tr>
       <tr><td><code>packages/shared</code></td><td>Schema zod cho event và API, dùng chung (xem doc TypeScript + zod).</td></tr>
       <tr><td><code>*.test.ts</code></td><td>Chạy bằng <code>bun test</code>.</td></tr>

@@ -44,11 +44,11 @@
     <div>
       <div class="eyebrow">Học stack · Cloudflare</div>
       <h1>Cổng vào của Xóm: tên miền, lá chắn, và chỗ chạy code gần người dùng</h1>
-      <p class="lead">Cloudflare là một mạng lưới máy chủ khắp thế giới. Xóm dùng nó ở ba vai: <b>DNS + proxy</b> (đứng trước mọi request, lọc tấn công, cache), <b>Workers</b> (chạy frontend Next.js ở "rìa mạng") và <b>R2</b> (kho lưu ảnh, bản đồ, bản ghi, tương thích S3). Thêm <b>Turnstile</b> để chặn bot đăng ký.</p>
+      <p class="lead">Cloudflare là một mạng lưới máy chủ khắp thế giới. Xóm dùng nó ở ba vai: <b>DNS + proxy</b> (đứng trước mọi request, lọc tấn công, cache), <b>R2</b> (kho lưu ảnh, bản đồ, bản ghi, tương thích S3). Thêm <b>Turnstile</b> để chặn bot đăng ký. Web Next.js của Xóm chạy trên Railway, Cloudflare chỉ đứng phía trước cache file tĩnh; phần Workers và Durable Objects bên dưới là kiến thức tham khảo.</p>
       <div class="chips"><span class="pill p-sun">Dùng ở: apps/web, hạ tầng</span><span class="pill">Tên miền ví dụ: xom.app</span><span class="pill">Mức: cơ bản</span></div>
     </div>
     <figure class="fig" style="margin:0">
-      <svg viewBox="0 0 520 320" role="img" aria-label="Request từ người dùng đi qua Cloudflare edge rồi tới Workers, R2 hoặc Railway">
+      <svg viewBox="0 0 520 320" role="img" aria-label="Request từ người dùng đi qua Cloudflare edge rồi tới Railway (web, api) hoặc R2">
         <defs><marker id="cf-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink3)"/></marker></defs>
         <g font-family="Be Vietnam Pro, sans-serif" font-size="13" font-weight="700" text-anchor="middle">
           <rect x="10" y="130" width="90" height="58" rx="10" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="55" y="164" fill="var(--ink)">Người dùng</text>
@@ -57,7 +57,7 @@
           <rect x="156" y="82" width="118" height="30" rx="7" fill="var(--card)" stroke="var(--line2)"/><text x="215" y="102" fill="var(--ink)" font-size="12">DNS + TLS</text>
           <rect x="156" y="122" width="118" height="30" rx="7" fill="var(--card)" stroke="var(--clay)"/><text x="215" y="142" fill="var(--ink)" font-size="12">WAF / rate limit</text>
           <rect x="156" y="162" width="118" height="30" rx="7" fill="var(--card)" stroke="var(--line2)"/><text x="215" y="182" fill="var(--ink)" font-size="12">Cache</text>
-          <rect x="156" y="202" width="118" height="60" rx="7" fill="var(--card)" stroke="var(--sky)"/><text x="215" y="228" fill="var(--ink)" font-size="12">Workers</text><text x="215" y="246" fill="var(--ink3)" font-size="10" font-weight="500">Next.js (OpenNext)</text>
+          <rect x="156" y="202" width="118" height="60" rx="7" fill="var(--card)" stroke="var(--sky)"/><text x="215" y="228" fill="var(--ink)" font-size="12">Railway: web</text><text x="215" y="246" fill="var(--ink3)" font-size="10" font-weight="500">Next.js (origin)</text>
           <rect x="360" y="36" width="140" height="56" rx="10" fill="var(--card)" stroke="var(--leaf)" stroke-width="2"/><text x="430" y="60" fill="var(--ink)">R2</text><text x="430" y="78" fill="var(--ink3)" font-size="11" font-weight="500">ảnh, map, bản ghi</text>
           <rect x="360" y="132" width="140" height="56" rx="10" fill="var(--card)" stroke="var(--plum)" stroke-width="2"/><text x="430" y="156" fill="var(--ink)">Railway</text><text x="430" y="174" fill="var(--ink3)" font-size="11" font-weight="500">api. · rt.</text>
           <rect x="360" y="228" width="140" height="56" rx="10" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="430" y="252" fill="var(--ink)">Turnstile</text><text x="430" y="270" fill="var(--ink3)" font-size="11" font-weight="500">chống bot</text>
@@ -119,7 +119,7 @@
     <tr><td>Full</td><td>HTTPS, không kiểm chứng chứng chỉ origin</td><td>Railway yêu cầu chế độ này khi bật proxy</td></tr>
     <tr><td>Full (strict)</td><td>HTTPS, kiểm chứng chứng chỉ origin</td><td>Cloudflare khuyên dùng khi được; nhưng <b>Railway không hỗ trợ</b> chế độ này cho domain proxied</td></tr>
   </table></div>
-  <div class="note"><b>Lưu ý riêng cho Xóm</b>Docs Railway nói rõ: custom domain bật mây cam phải đặt SSL/TLS = <b>Full</b>, "Full (strict)" không được hỗ trợ. Trong khi docs Cloudflare lại khuyên Full (strict) nếu có thể. Với <code>api.</code> và <code>rt.</code> trỏ vào Railway, chọn <b>Full</b>. Với Workers và R2 (cùng hệ Cloudflare) không gặp vấn đề này.</div>
+  <div class="note"><b>Lưu ý riêng cho Xóm</b>Docs Railway nói rõ: custom domain bật mây cam phải đặt SSL/TLS = <b>Full</b>, "Full (strict)" không được hỗ trợ. Trong khi docs Cloudflare lại khuyên Full (strict) nếu có thể. Với <code>api.</code> và <code>rt.</code> trỏ vào Railway, chọn <b>Full</b>. Với R2 (cùng hệ Cloudflare) không gặp vấn đề này.</div>
 
   <h2 id="hd-hanh-trinh">Hành trình một request</h2>
   <p>Mỗi loại request đi qua cùng một chuỗi trạm nhưng dừng ở chỗ khác nhau. Chọn loại request và bấm gửi. Mô hình đã đơn giản hoá.</p>
@@ -197,7 +197,7 @@
   <p class="sub">Cấu hình trong Cloudflare Dashboard → DNS → Records. Giá trị bên phải là ví dụ minh hoạ.</p>
   <div class="tblw"><table class="tbl">
     <tr><th>Tên</th><th>Loại</th><th>Đích</th><th>Proxy</th><th>Ghi chú</th></tr>
-    <tr><td><code>xom.app</code>, <code>www</code></td><td>Workers Custom Domain</td><td>Worker <code>xom-web</code></td><td>có</td><td>Gắn domain cho Worker trong tab Settings của Worker</td></tr>
+    <tr><td><code>xom.app</code>, <code>www</code></td><td>CNAME</td><td>giá trị Railway cấp cho service web (dạng <code>xxxx.up.railway.app</code>)</td><td>có</td><td>SSL mode = Full; thêm TXT xác minh như dòng <code>api</code> bên dưới</td></tr>
     <tr><td><code>api</code></td><td>CNAME</td><td>giá trị Railway cấp (dạng <code>xxxx.up.railway.app</code>)</td><td>có</td><td>SSL mode = Full</td></tr>
     <tr><td><code>_railway-verify.api</code> (tên do Railway cung cấp)</td><td>TXT</td><td>chuỗi Railway cung cấp</td><td>không (TXT luôn DNS only)</td><td>Thiếu TXT thì domain không xác minh, trả 404</td></tr>
     <tr><td><code>rt</code></td><td>CNAME</td><td>Railway (service world)</td><td>có</td><td>WebSocket</td></tr>
@@ -456,41 +456,6 @@ export async function verifyTurnstile(token: string | undefined, ip?: string) {
 # Đặc tính đếm: IP    Ngưỡng: 5 request / 10 giây    Hành động: Block (thời gian chặn theo gói)</code></pre></div>
   <p class="cap">Giá trị 5 và 10 giây là minh hoạ. Gói Free hiện chỉ cho chu kỳ 10 giây, cần kiểm tra lại.</p>
 
-  <h2 id="cm-opennext">Next.js trên Workers với OpenNext</h2>
-  <p><code>@opennextjs/cloudflare</code> là adapter biến build Next.js thành một Worker. Docs hiện hỗ trợ Next.js 16 và bản mới nhất của 14, 15; dùng Node.js runtime, không dùng Edge runtime (phải xoá <code>export const runtime = "edge"</code>). Docs ghi Node Middleware (từ Next 15.2) chưa được hỗ trợ: nếu dùng middleware kiểu mới hãy xem lại trang tương thích.</p>
-  <div class="code"><div class="fname">terminal</div><pre><code class="language-bash">cd apps/web
-bun add @opennextjs/cloudflare@latest
-bun add -d wrangler@latest          # cần Wrangler &gt;= 3.99.0
-bunx @opennextjs/cloudflare migrate # tự thêm cấu hình cho app Next.js có sẵn (hoặc làm tay như dưới)</code></pre></div>
-  <div class="code"><div class="fname">apps/web/wrangler.jsonc</div><pre><code class="language-json">{
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
-  "name": "xom-web",
-  "compatibility_date": "2024-12-30",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "services": [
-    { "binding": "WORKER_SELF_REFERENCE", "service": "xom-web" }
-  ],
-  "images": { "binding": "IMAGES" }
-}</code></pre></div>
-  <div class="code"><div class="fname">apps/web/package.json (scripts)</div><pre><code class="language-json">{
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "preview": "opennextjs-cloudflare build &amp;&amp; opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build &amp;&amp; opennextjs-cloudflare deploy",
-    "upload": "opennextjs-cloudflare build &amp;&amp; opennextjs-cloudflare upload",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
-  }
-}</code></pre></div>
-  <ol class="clean" style="padding-left:20px">
-    <li>Khối <code>wrangler.jsonc</code> ở trên được ghép từ các mục trang Get started của OpenNext (ngày kiểm tra 17/10/2026), không phải bản sao nguyên văn. Nếu <code>opennextjs-cloudflare migrate</code> sinh ra file khác, hãy tin file đó.</li>
-    <li>Chạy <code>bun run preview</code> để thử trong runtime Workers thật, <code>bun run deploy</code> để phát hành. Bản thân <code>opennextjs-cloudflare</code> chạy bằng Node (có shebang Node) nên vẫn cần Node 22.</li>
-    <li>Kích thước Worker bị giới hạn (docs ghi 3 MiB gói Free, 10 MiB gói trả phí, tính theo dung lượng nén gzip). App Next lớn có thể chạm trần: theo dõi dung lượng Wrangler báo sau build.</li>
-    <li>Khi dev nội bộ, thêm <code>initOpenNextCloudflareForDev()</code> vào <code>next.config.ts</code> để dùng được binding trong <code>next dev</code>.</li>
-  </ol>
-
   <h2 id="cm-do">Durable Object tối thiểu (tham khảo)</h2>
   <div class="code"><div class="fname">src/room.ts (từ docs Cloudflare)</div><pre><code class="language-typescript">import { DurableObject } from "cloudflare:workers";
 
@@ -556,7 +521,7 @@ export class Room extends DurableObject {
 <section class="tab" id="trong-xom" data-title="Trong Xóm">
   <h2 id="tx-vai-tro">Cloudflare nằm đâu trong kiến trúc</h2>
   <figure class="fig">
-    <svg viewBox="0 0 800 310" role="img" aria-label="Bản đồ tên miền Xóm: xom.app tới Workers, api và rt tới Railway qua proxy, cdn tới R2, Turnstile ở form đăng ký">
+    <svg viewBox="0 0 800 310" role="img" aria-label="Bản đồ tên miền Xóm: xom.app, api và rt tới Railway qua proxy, cdn tới R2, Turnstile ở form đăng ký">
       <defs><marker id="cf-d" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink3)"/></marker></defs>
       <g font-family="Be Vietnam Pro, sans-serif" font-size="12" font-weight="700" text-anchor="middle">
         <rect x="8" y="110" width="96" height="56" rx="10" fill="var(--card)" stroke="var(--line2)" stroke-width="2"/><text x="56" y="143" fill="var(--ink)">Trình duyệt</text>
@@ -565,7 +530,7 @@ export class Room extends DurableObject {
         <rect x="156" y="124" width="118" height="36" rx="7" fill="var(--card)" stroke="var(--plum)"/><text x="215" y="147" fill="var(--ink)">api.xom.app</text>
         <rect x="156" y="170" width="118" height="36" rx="7" fill="var(--card)" stroke="var(--plum)"/><text x="215" y="193" fill="var(--ink)">rt.xom.app</text>
         <rect x="156" y="216" width="118" height="36" rx="7" fill="var(--card)" stroke="var(--leaf)"/><text x="215" y="239" fill="var(--ink)">cdn.xom.app</text>
-        <rect x="360" y="70" width="170" height="52" rx="10" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="445" y="93" fill="var(--ink)">Workers: xom-web</text><text x="445" y="110" fill="var(--ink3)" font-size="10" font-weight="500">Next.js qua OpenNext</text>
+        <rect x="360" y="70" width="170" height="52" rx="10" fill="var(--card)" stroke="var(--sky)" stroke-width="2"/><text x="445" y="93" fill="var(--ink)">Railway: web</text><text x="445" y="110" fill="var(--ink3)" font-size="10" font-weight="500">Next.js (Singapore)</text>
         <rect x="360" y="132" width="170" height="86" rx="10" fill="var(--bg2)" stroke="var(--plum)" stroke-width="2" stroke-dasharray="6 5"/><text x="445" y="152" fill="var(--plum)">Railway (Singapore)</text>
         <rect x="372" y="162" width="68" height="44" rx="7" fill="var(--card)" stroke="var(--plum)"/><text x="406" y="189" fill="var(--ink)" font-size="11">api</text>
         <rect x="450" y="162" width="68" height="44" rx="7" fill="var(--card)" stroke="var(--plum)"/><text x="484" y="189" fill="var(--ink)" font-size="11">world</text>
@@ -581,7 +546,7 @@ export class Room extends DurableObject {
   <h2 id="tx-bang">Ai trỏ đi đâu</h2>
   <div class="tblw"><table class="tbl">
     <tr><th>Tên</th><th>Đích</th><th>Vai trò</th></tr>
-    <tr><td><code>xom.app</code></td><td>Workers (web Next.js)</td><td>Trang, tài nguyên tĩnh, SSR</td></tr>
+    <tr><td><code>xom.app</code></td><td>Railway service web, qua proxy</td><td>Trang và SSR; file tĩnh được cache ở edge</td></tr>
     <tr><td><code>api.xom.app</code></td><td>Railway service api, qua proxy</td><td>REST API; có rate limit đăng ký, kiểm Turnstile ở server</td></tr>
     <tr><td><code>rt.xom.app</code></td><td>Railway service world, qua proxy</td><td>WebSocket vị trí</td></tr>
     <tr><td><code>cdn.xom.app</code> (đề xuất)</td><td>R2 bucket qua custom domain</td><td>Ảnh avatar, tile map; có cache</td></tr>
@@ -589,7 +554,7 @@ export class Room extends DurableObject {
 
   <h2 id="tx-quyet-dinh">Quyết định kỹ thuật</h2>
   <div class="grid g2">
-    <div class="card"><h3>Frontend trên Workers, không trên Railway</h3><p>Phục vụ gần người dùng, tài nguyên tĩnh đi cùng mạng với R2. Đổi lại phải tuân giới hạn Workers (dung lượng Worker, CPU time) và adapter OpenNext theo kịp phiên bản Next.js.</p></div>
+    <div class="card"><h3>Frontend trên Railway, không trên Workers</h3><p>Chủ dự án chốt ngày 20/10/2026 (mục Stack của <code>spec/_decisions.md</code>; bản đầu chọn Workers + OpenNext). Phần nặng của web (WebSocket tới world, REST tới api) vẫn đi về Railway Singapore nên chạy web ở biên lợi ít; Railway cho môi trường Node/Bun đầy đủ, không cần adapter OpenNext và Wrangler. Cloudflare proxy phía trước cache file tĩnh.</p></div>
     <div class="card"><h3>Proxy trước API</h3><p>Lấy WAF, rate limit và che IP. Phải đặt SSL = Full (Railway không hỗ trợ Full strict cho domain proxied) và chấp nhận idle timeout của WebSocket bằng heartbeat.</p></div>
     <div class="card"><h3>R2 cho file lớn</h3><p>Ảnh, map, bản ghi không nằm trong Postgres: DB chỉ giữ key. Upload qua presigned URL để dữ liệu không đi qua API.</p></div>
     <div class="card"><h3>Giữ world ở Railway</h3><p>World cần vòng lặp tick liên tục và trạng thái trong RAM; mô hình Workers/Durable Objects là hướng khác, chưa chọn. Xem phần Durable Objects ở tab "Cách hoạt động".</p></div>
@@ -652,13 +617,12 @@ export class Room extends DurableObject {
     <li><a href="https://developers.cloudflare.com/cache/concepts/default-cache-behavior/" target="_blank" rel="noopener">Default cache behavior</a></li>
     <li><a href="https://developers.cloudflare.com/waf/" target="_blank" rel="noopener">WAF</a> và <a href="https://developers.cloudflare.com/waf/rate-limiting-rules/" target="_blank" rel="noopener">Rate limiting rules</a></li>
     <li><a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener">Workers</a>, <a href="https://developers.cloudflare.com/workers/wrangler/" target="_blank" rel="noopener">Wrangler</a>, <a href="https://developers.cloudflare.com/workers/platform/limits/" target="_blank" rel="noopener">Limits</a></li>
-    <li><a href="https://opennext.js.org/cloudflare" target="_blank" rel="noopener">OpenNext cho Cloudflare</a></li>
     <li><a href="https://developers.cloudflare.com/r2/" target="_blank" rel="noopener">R2</a>, <a href="https://developers.cloudflare.com/r2/api/s3/presigned-urls/" target="_blank" rel="noopener">Presigned URLs</a>, <a href="https://developers.cloudflare.com/r2/buckets/public-buckets/" target="_blank" rel="noopener">Public buckets</a></li>
     <li><a href="https://developers.cloudflare.com/turnstile/" target="_blank" rel="noopener">Turnstile</a></li>
     <li><a href="https://developers.cloudflare.com/durable-objects/" target="_blank" rel="noopener">Durable Objects</a></li>
     <li><a href="https://developers.cloudflare.com/realtime/turn/" target="_blank" rel="noopener">Realtime TURN</a></li>
   </ul>
-  <div class="note sky"><b>Nguồn đã dùng khi viết doc này (kiểm tra 17/10/2026)</b>developers.cloudflare.com: dns/proxy-status, dns record types, ssl/origin-configuration/ssl-modes, cache default behavior, waf, waf/rate-limiting-rules, network/websockets, workers handlers/fetch, workers limits, wrangler install và configuration, r2 presigned-urls, r2 examples aws4fetch, r2 cors, r2 public buckets, r2 workers-api, turnstile server-side validation, client-side rendering và testing, durable-objects websockets, realtime/turn; opennext.js.org/cloudflare và /get-started; docs.railway.com (custom domain với Cloudflare). Giá và hạn mức của Cloudflare đổi thường xuyên: kiểm tra lại trên trang chính thức.</div>
+  <div class="note sky"><b>Nguồn đã dùng khi viết doc này (kiểm tra 17/10/2026)</b>developers.cloudflare.com: dns/proxy-status, dns record types, ssl/origin-configuration/ssl-modes, cache default behavior, waf, waf/rate-limiting-rules, network/websockets, workers handlers/fetch, workers limits, wrangler install và configuration, r2 presigned-urls, r2 examples aws4fetch, r2 cors, r2 public buckets, r2 workers-api, turnstile server-side validation, client-side rendering và testing, durable-objects websockets, realtime/turn; docs.railway.com (custom domain với Cloudflare). Giá và hạn mức của Cloudflare đổi thường xuyên: kiểm tra lại trên trang chính thức.</div>
 </section>
 
 </main>
@@ -697,11 +661,11 @@ export class Room extends DurableObject {
       switch (type) {
         case 'html': return [dns('xom.app', true), edge, waf,
           [3, 'skip', 'không cache', 'Cache: HTML mặc định không được cache → đi tiếp (cf-cache-status: DYNAMIC).', 'dim'],
-          [4, 'pass', 'Workers', 'Worker xom-web chạy Next.js (SSR) và trả HTML. Không chạm tới Railway.', 'ok']];
+          [4, 'pass', 'Railway web', 'Service web trên Railway chạy Next.js (SSR) và trả HTML.', 'ok']];
         case 'static': return [dns('xom.app', true), edge, waf,
           hit ? [3, 'pass', 'HIT', 'Cache: .js được cache theo đuôi file. HIT, trả ngay tại edge (cf-cache-status: HIT).', 'ok']
-              : [3, 'pass', 'MISS', 'Cache: chưa có (MISS), lấy từ Worker/assets rồi lưu lại cho lần sau.', 'dim'],
-          hit ? [4, 'skip', 'không cần', 'Nơi xử lý: không cần, đã trả từ cache.', 'dim'] : [4, 'pass', 'Workers assets', 'Worker trả file tĩnh trong .open-next/assets.', 'ok']];
+              : [3, 'pass', 'MISS', 'Cache: chưa có (MISS), lấy từ service web trên Railway rồi lưu lại cho lần sau.', 'dim'],
+          hit ? [4, 'skip', 'không cần', 'Nơi xử lý: không cần, đã trả từ cache.', 'dim'] : [4, 'pass', 'Railway web', 'Service web trả file tĩnh của Next.js.', 'ok']];
         case 'avatar': return [dns('cdn.xom.app', true), edge, waf,
           hit ? [3, 'pass', 'HIT', 'Cache: ảnh .webp được cache. HIT.', 'ok'] : [3, 'pass', 'MISS', 'Cache: MISS, đọc từ R2 rồi lưu.', 'dim'],
           hit ? [4, 'skip', 'không cần', 'R2 không bị gọi.', 'dim'] : [4, 'pass', 'R2', 'R2 trả object. Custom domain nên có cache; r2.dev thì không.', 'ok']];

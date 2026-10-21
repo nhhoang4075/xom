@@ -353,7 +353,7 @@ code{overflow-wrap:anywhere}
       <h3>Tech stack</h3>
       <ul class="clean" style="font-size:14.5px">
         <li>pnpm/Node → <b>Bun</b> workspaces</li>
-        <li>Giữ <b>NestJS</b> cho API, nhưng chạy trên <b>Bun</b> thay vì Node (đã thử: Nest 12 + nestjs-zod chạy được)</li>
+        <li>Giữ <b>NestJS</b> cho API, nhưng chạy trên <b>Bun</b> thay vì Node (đã thử: Nest 12 chạy được; kiểm tra dữ liệu bằng hàm <code>contract()</code> của repo, không dùng nestjs-zod)</li>
         <li>Phaser 3 → <b>Phaser 4</b> (4.2.1, renderer WebGL mới)</li>
         <li>Không chuyển sang Go ngay, nhưng mọi service đều thay được bằng Go/Rust/Python nhờ hợp đồng trung lập</li>
       </ul>
@@ -363,7 +363,7 @@ code{overflow-wrap:anywhere}
       <h3>Hạ tầng</h3>
       <ul class="clean" style="font-size:14.5px">
         <li>VPS + Docker Compose + Caddy → <b>Railway</b></li>
-        <li>Vercel → <b>Cloudflare Workers</b></li>
+        <li>Vercel → <b>Railway</b> (web cùng private network với api và world; Cloudflare proxy cache file tĩnh)</li>
         <li>LiveKit tự host → <b>LiveKit Cloud</b> (Railway không mở UDP)</li>
       </ul>
     </div>
@@ -765,7 +765,7 @@ code{overflow-wrap:anywhere}
   <h2 id="tk-du-lieu">Bảng dữ liệu mới</h2>
   <p class="sub">Thêm vào schema của PRD v1.0 (mục 07), không sửa bảng cũ.</p>
   <div class="grid g3">
-    <div class="card"><code style="font-weight:700">ledger_entries</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · <b>idempotency_key</b> (unique) · account_type: user | space · account_id · currency: xu | xp · delta · reason · ref_type · ref_id · created_at</p></div>
+    <div class="card"><code style="font-weight:700">ledger_entries</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · <b>idempotency_key</b> (unique) · account_type: user | space · account_id · currency: coin | xp (<code>coin</code> là tên trong code; giao diện gọi là Xu) · delta · reason · ref_type · ref_id · created_at</p></div>
     <div class="card"><code style="font-weight:700">wallets</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">account_type · account_id · currency · balance · lifetime_earned · version. Cache số dư, có thể dựng lại từ ledger.</p></div>
     <div class="card"><code style="font-weight:700">items</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">item_key · kind: furniture | wearable · function (whiteboard, calendar, cabinet, shelf, radio…; trống = trang trí) · price · footprint (w×h ô) · utility_score · scenery_score · min_space_level. Khu mới không phải item: xem <code>space_areas</code></p></div>
     <div class="card"><code style="font-weight:700">space_items</code><p style="font-size:13.5px;margin:8px 0 0;color:var(--ink2)">id · space_id · item_id · zone_id · x · y · rotation · placed_by · purchased_entry_id</p></div>
@@ -786,11 +786,11 @@ code{overflow-wrap:anywhere}
   <h3>Mua một món: một transaction duy nhất</h3>
 <pre>BEGIN;
   SELECT balance FROM wallets
-   WHERE account_type='space' AND account_id=$space AND currency='xu'
+   WHERE account_type='space' AND account_id=$space AND currency='coin'
    FOR UPDATE;                                   -- khóa dòng, chặn mua đồng thời
   -- balance &lt; price → ROLLBACK, trả lỗi INSUFFICIENT_FUNDS
   INSERT INTO ledger_entries (idempotency_key, account_type, account_id, currency, delta, reason, ref_type, ref_id)
-       VALUES ($clientRequestId, 'space', $space, 'xu', -$price, 'purchase', 'item', $item);
+       VALUES ($clientRequestId, 'space', $space, 'coin', -$price, 'purchase', 'item', $item);
   UPDATE wallets SET balance = balance - $price, version = version + 1 WHERE ...;
   INSERT INTO space_items (...) VALUES (...);
 COMMIT;
@@ -948,7 +948,7 @@ COMMIT;
     <tr><th>Phần</th><th>PRD v1.0</th><th>Ngôn ngữ / runtime</th><th>v2 đề xuất</th></tr>
     <tr><td>Frontend</td><td>Next.js, React, Tailwind, TanStack Query, Zustand</td><td>TS · trình duyệt</td><td>Giữ nguyên</td></tr>
     <tr><td>Game 2D</td><td>Phaser 3, Tiled</td><td>TS · trình duyệt</td><td class="hl"><b>Phaser 4</b> (4.2.1, đã chốt) + Tiled. Map Tiled JSON nạp như cũ; khác v3 chủ yếu ở renderer, filter thay FX/mask, tint mode. Xem doc Phaser + Tiled</td></tr>
-    <tr><td>API</td><td>NestJS, Prisma, zod</td><td>TS · Node</td><td class="hl"><b>NestJS</b> (đã chốt) + <b>Drizzle</b> (đề xuất, xem tab Áp dụng của tài liệu Kiến trúc), nestjs-zod + <code>@nestjs/swagger</code> · chạy trên <b>Bun</b></td></tr>
+    <tr><td>API</td><td>NestJS, Prisma, zod</td><td>TS · Node</td><td class="hl"><b>NestJS</b> (đã chốt) + <b>Drizzle</b> (đề xuất, xem tab Áp dụng của tài liệu Kiến trúc), <code>contract(operationId)</code> đọc schema của <code>packages/protocol</code> (không dùng nestjs-zod và <code>@nestjs/swagger</code>) · chạy trên <b>Bun</b></td></tr>
     <tr><td>Realtime</td><td>Socket.IO + Redis adapter</td><td>TS · Node</td><td class="hl">Bun.serve WebSocket, một topic mỗi space, message gộp mỗi tick, MessagePack · <b>Bun</b></td></tr>
     <tr><td>Cộng tác</td><td>Yjs, Hocuspocus, tldraw, Tiptap</td><td>TS · Node</td><td>Giữ nguyên. Hocuspocus 4.7: class <code>Server</code> không chạy dưới Bun, nhưng lớp <code>Hocuspocus</code> + <code>Bun.serve</code> + <code>crossws</code> chạy được (đã thử). tldraw không có binding Yjs chính thức, cần thử sớm ở S0</td></tr>
     <tr><td>Media</td><td>LiveKit Server + TURN</td><td><b>Go</b> (đã có sẵn)</td><td class="hl"><b>LiveKit Cloud</b></td></tr>
@@ -1036,7 +1036,7 @@ COMMIT;
   <div class="tblw"><table class="tbl">
     <tr><th>Chỗ giao tiếp</th><th>Dễ bị khóa vào TS ở đâu</th><th>Cách làm trung lập</th></tr>
     <tr><td>REST API</td><td>DTO chỉ khai báo bằng zod hay class NestJS</td><td>Zod vẫn là nguồn gốc, nhưng CI sinh ra <code>contracts/openapi.yaml</code> và commit vào repo. Ngôn ngữ khác sinh client và server từ file này (oapi-codegen cho Go, openapi-python-client…)</td></tr>
-    <tr><td>Event WebSocket</td><td>Kiểu event chỉ có trong <code>packages/shared</code></td><td><code>contracts/asyncapi.yaml</code> + JSON Schema cho từng event. Payload mã hóa bằng MessagePack, có trường <code>v</code> để đánh số phiên bản</td></tr>
+    <tr><td>Event WebSocket</td><td>Kiểu event chỉ có trong <code>packages/protocol</code></td><td><code>contracts/asyncapi.yaml</code> + JSON Schema cho từng event. Payload mã hóa bằng MessagePack, có trường <code>v</code> để đánh số phiên bản</td></tr>
     <tr><td>Sự kiện giữa các service</td><td><b>BullMQ chỉ dùng được trên Node</b></td><td><b>Redis Streams</b> cho sự kiện đi qua lại giữa các service (<code>events:activity</code>, <code>events:wallet</code>), có consumer group. BullMQ chỉ giữ cho job nội bộ của worker TS (gửi email, tạo ảnh)</td></tr>
     <tr><td>Database</td><td>Schema và migration nằm trong ORM</td><td>Migration là file SQL trong <code>db/migrations</code>, chỉ một công cụ chạy migration. Service ngôn ngữ khác đọc và ghi bằng SQL thuần (sqlc cho Go, SQLAlchemy Core cho Python). Mỗi bảng chỉ có một service được ghi</td></tr>
     <tr><td>Xác thực</td><td>Kiểm tra session bằng guard riêng của NestJS</td><td>Access token JWT ký bằng EdDSA, public key công khai qua <code>/.well-known/jwks.json</code>. Ngôn ngữ nào cũng tự kiểm tra được</td></tr>
@@ -1075,7 +1075,7 @@ COMMIT;
   <h2 id="ts-bun">Vì sao chọn Bun, NestJS và Phaser 4</h2>
   <div class="grid g2">
     <div class="card"><b>Bun.serve có WebSocket pub/sub sẵn</b><p style="font-size:14px;margin:6px 0 0">Dựa trên uWebSockets, có <code>ws.subscribe("space:ab12")</code> và <code>server.publish()</code>. Một <code>publish</code> mỗi tick là gửi xong vị trí cho cả space, không cần thư viện ngoài.</p></div>
-    <div class="card"><b>NestJS cho nhóm một khuôn chung</b><p style="font-size:14px;margin:6px 0 0">Module, controller, guard, pipe giúp 5 người viết API giống nhau; DI của Nest dùng luôn làm nơi lắp adapter cho các port. Chạy trên Bun với cờ <code>experimentalDecorators</code> + <code>emitDecoratorMetadata</code>; Swagger qua <code>nestjs-zod</code> + <code>@nestjs/swagger</code>. Hono vẫn có trong docs stack như kiến thức tham khảo.</p></div>
+    <div class="card"><b>NestJS cho nhóm một khuôn chung</b><p style="font-size:14px;margin:6px 0 0">Module, controller, guard, pipe giúp 5 người viết API giống nhau; DI của Nest dùng luôn làm nơi lắp adapter cho các port. Chạy trên Bun với cờ <code>experimentalDecorators</code> + <code>emitDecoratorMetadata</code>; Kiểm tra dữ liệu bằng hàm <code>contract(operationId)</code>, OpenAPI sinh từ <code>packages/protocol</code> (không dùng nestjs-zod và Swagger của Nest). Hono vẫn có trong docs stack như kiến thức tham khảo.</p></div>
     <div class="card"><b>Phaser 4 cho game</b><p style="font-size:14px;margin:6px 0 0">Bản chính thức hiện tại (4.2.1), renderer WebGL viết lại, có <code>TilemapGPULayer</code> vẽ cả layer nền bằng một lần gọi GPU, hợp với kiểu zoom ra nhìn toàn cảnh Xóm. Bắt đầu mới thì không có lý do học API v3 sắp cũ.</p></div>
     <div class="card"><b>Một công cụ cho cả repo</b><p style="font-size:14px;margin:6px 0 0"><code>bun install</code>, <code>bun test</code>, <code>bun run</code>, workspaces. Bỏ pnpm, đúng thói quen của nhóm. Node 22 chỉ dùng cho Wrangler.</p></div>
   </div>
@@ -1101,7 +1101,7 @@ COMMIT;
         <rect x="20" y="118" width="600" height="110" rx="14" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/>
         <text x="40" y="142" font-weight="800" fill="var(--ink)">Cloudflare</text>
         <g transform="translate(40 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">DNS + Proxy</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">WAF, rate limit</text></g>
-        <g transform="translate(184 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">Workers</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Next.js (OpenNext)</text></g>
+        <g transform="translate(184 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">Cache</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">file tĩnh của web</text></g>
         <g transform="translate(328 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">R2</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">ảnh, map, bản ghi</text></g>
         <g transform="translate(472 156)"><rect width="130" height="56" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="65" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">Turnstile</text><text x="65" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">chống bot đăng ký</text></g>
         <!-- livekit -->
@@ -1113,7 +1113,7 @@ COMMIT;
         <!-- railway band -->
         <rect x="20" y="262" width="880" height="190" rx="14" fill="var(--plum-soft)" opacity=".0"/>
         <rect x="20" y="262" width="880" height="190" rx="14" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
-        <text x="200" y="286" font-weight="800" fill="var(--ink)">Railway · region Singapore · private network *.railway.internal</text>
+        <text x="200" y="286" font-weight="800" fill="var(--ink)">Railway · web + backend · region Singapore · private network *.railway.internal</text>
         <g transform="translate(40 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">api</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">NestJS · Bun</text></g>
         <g transform="translate(204 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">world</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">WebSocket · Bun</text></g>
         <g transform="translate(368 302)"><rect width="150" height="58" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="75" y="24" text-anchor="middle" font-weight="700" fill="var(--ink)">collab</text><text x="75" y="42" text-anchor="middle" fill="var(--ink3)" font-size="11">Hocuspocus</text></g>
@@ -1136,7 +1136,7 @@ COMMIT;
 
   <h2 id="ht-doi">Đổi từ bản cũ sang bản mới</h2>
   <div class="card">
-    <div class="cmp"><div class="old">Vercel host Next.js</div><div class="ar">→</div><div class="new"><b>Cloudflare Workers</b> qua adapter <code>@opennextjs/cloudflare</code>. Phần game Phaser vốn chạy ở client nên không bị ảnh hưởng.</div></div>
+    <div class="cmp"><div class="old">Vercel host Next.js</div><div class="ar">→</div><div class="new"><b>Railway</b>: web là một service cạnh api và world (cùng private network, Singapore), Cloudflare proxy cache file tĩnh phía trước. Phần game Phaser vốn chạy ở client nên không bị ảnh hưởng.</div></div>
     <div class="cmp"><div class="old">VPS 4 vCPU, Docker Compose</div><div class="ar">→</div><div class="new"><b>Railway</b>: mỗi app trong monorepo là một service, build từ Dockerfile hoặc Railpack, chọn thư mục gốc theo service.</div></div>
     <div class="cmp"><div class="old">Caddy reverse proxy, HTTPS tự động</div><div class="ar">→</div><div class="new"><b>Railway domain + Cloudflare DNS</b>. Cloudflare proxy hỗ trợ WebSocket, Railway tự cấp chứng chỉ.</div></div>
     <div class="cmp"><div class="old">PostgreSQL, Redis trong Compose</div><div class="ar">→</div><div class="new"><b>Railway Postgres + Redis</b>, nối qua private network, có volume và backup.</div></div>
@@ -1362,13 +1362,13 @@ COMMIT;
     { g: 'be', id: 'fanout', t: 'Fan-out', m: ['fan-out'], d: 'Khi có bài mới thì đẩy ngay id bài vào bảng tin của từng người theo dõi, để lúc đọc chỉ việc lấy ra.' },
 
     { g: 'ht', id: 'railway', t: 'Railway', d: 'Nền tảng chạy service và database được quản lý sẵn: đẩy code lên GitHub là tự build và deploy.' },
-    { g: 'ht', id: 'workers', t: 'Cloudflare Workers', m: ['Cloudflare Workers', 'Workers'], d: 'Chạy code ở hàng trăm trung tâm dữ liệu của Cloudflare, gần người dùng.', x: 'Dùng để host frontend Next.js.' },
+    { g: 'ht', id: 'workers', t: 'Cloudflare Workers', m: ['Cloudflare Workers', 'Workers'], d: 'Chạy code ở hàng trăm trung tâm dữ liệu của Cloudflare, gần người dùng.', x: 'Xóm không host web ở đây: web chạy trên Railway.' },
     { g: 'ht', id: 'r2', t: 'R2', d: 'Kho lưu file của Cloudflare, dùng được như S3: ảnh, bản đồ, bản ghi video.' },
     { g: 'ht', id: 'do', t: 'Durable Objects', d: 'Tính năng của Cloudflare: một "đối tượng" có trạng thái riêng và giữ được WebSocket. Có thể dùng mỗi space một đối tượng.' },
     { g: 'ht', id: 'turnstile', t: 'Turnstile', d: 'Bài kiểm tra "bạn có phải người không" của Cloudflare, thay cho CAPTCHA, chặn bot tạo tài khoản.' },
     { g: 'ht', id: 'waf', t: 'WAF / rate limit', m: ['WAF', 'rate limit'], d: 'Tường lửa cho ứng dụng web và giới hạn số request mỗi phút, để chặn tấn công và spam.' },
     { g: 'ht', id: 'dns', t: 'DNS / Proxy', m: ['DNS', 'Proxy', 'proxy'], d: 'DNS đổi tên miền thành địa chỉ server. Proxy đứng giữa người dùng và server để lọc, cache và che server thật.' },
-    { g: 'ht', id: 'opennext', t: 'OpenNext', d: 'Adapter để chạy Next.js ở ngoài Vercel, ví dụ trên Cloudflare Workers.' },
+    { g: 'ht', id: 'opennext', t: 'OpenNext', d: 'Adapter để chạy Next.js ở ngoài Vercel, ví dụ trên Cloudflare Workers. Xóm không dùng (web chạy trên Railway).' },
     { g: 'ht', id: 'docker', t: 'Docker / Dockerfile', m: ['Docker Compose', 'Dockerfile', 'Docker'], d: 'Đóng gói service cùng mọi thứ nó cần thành một "image" chạy giống nhau trên mọi máy. Docker Compose chạy nhiều container cùng lúc.' },
     { g: 'ht', id: 'cicd', t: 'CI/CD', m: ['CI/CD', 'CI'], d: 'CI: tự động kiểm tra (lint, test) mỗi lần đẩy code. CD: tự động deploy khi kiểm tra qua.' },
     { g: 'ht', id: 'deploy', t: 'Deploy', m: ['deploy', 'Deploy'], d: 'Đưa phiên bản code mới lên server để người dùng dùng được.' },

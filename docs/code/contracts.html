@@ -80,7 +80,7 @@
 <h2 id="nguon">Nguồn và bản xuất</h2>
 <div class="tw"><table>
 <tr><th></th><th>Ở đâu</th><th>Viết bằng</th><th>Ai sửa</th></tr>
-<tr><td><b>Nguồn sự thật</b></td><td><code>packages/protocol/src/</code>: <code>rest/</code>, <code>realtime/</code>, <code>bus/</code>, <code>common.ts</code>, <code>enums.ts</code></td><td>TypeScript + schema <a href="typescript.html#zod">zod</a></td><td>Người (và agent)</td></tr>
+<tr><td><b>Nguồn sự thật</b></td><td><code>packages/protocol/src/</code>: <code>rest/</code>, <code>realtime/</code>, <code>bus/</code>, <code>registry.ts</code>, <code>primitives.ts</code>, <code>enums.ts</code></td><td>TypeScript + schema <a href="typescript.html#zod">zod</a></td><td>Người (và agent)</td></tr>
 <tr><td><b>Bản xuất</b></td><td><code>contracts/openapi.yaml</code>, <code>contracts/asyncapi.yaml</code>, <code>contracts/schemas/*.json</code></td><td>Chuẩn công nghiệp: OpenAPI 3.1, AsyncAPI 3.0, JSON Schema 2020-12</td><td><strong>Chỉ máy</strong>: <code>bun run contracts</code></td></tr>
 </table></div>
 <pre><code>packages/protocol (zod)
@@ -228,7 +228,7 @@
 <p>Tên file theo hậu tố: <code>…Message</code> là message realtime, <code>…BusEvent</code> là sự kiện nội bộ, <code>…Request</code> là body gửi lên, còn lại thường là dữ liệu trả về (<code>Me</code>, <code>Space</code>, <code>Member</code>…).</p>
 
 <h2 id="named">Tên schema đến từ đâu: <code>named()</code></h2>
-<p>Schema zod vốn không có tên. Hàm <a href="symbols.html#named"><code>named(id, schema, description)</code></a> trong <code>common.ts</code> gắn tên vào sổ đăng ký chung <a href="symbols.html#contractRegistry"><code>contractRegistry</code></a>. Generator đọc sổ này: tên thành tên component trong YAML và tên file JSON, <code>description</code> thành mô tả.</p>
+<p>Schema zod vốn không có tên. Hàm <a href="symbols.html#named"><code>named(id, schema, description)</code></a> trong <code>registry.ts</code> gắn tên vào sổ đăng ký chung <a href="symbols.html#contractRegistry"><code>contractRegistry</code></a>. Generator đọc sổ này: tên thành tên component trong YAML và tên file JSON, <code>description</code> thành mô tả.</p>
 <pre><code>export const AuthResult = named("AuthResult", z.object({ ... }), "Kết quả đăng nhập/làm mới. …");</code></pre>
 <ul>
 <li><code>defineMessage("avatar:move", …)</code> tự gọi <code>named</code> với tên suy ra: <code>avatar:move</code> → <code>AvatarMoveMessage</code>.</li>
@@ -254,7 +254,7 @@
 <tr><td>Thêm endpoint, thêm trường tuỳ chọn ở response, thêm giá trị enum ở response</td><td><b>Không.</b> Client phải bỏ qua trường lạ, giá trị lạ</td></tr>
 <tr><td>Xoá hoặc đổi tên trường, đổi kiểu, đổi nghĩa, thêm trường bắt buộc ở request</td><td><b>Có, chỉ cho endpoint đó.</b> Thêm bản <code>version: 2</code>, giữ bản cũ ít nhất một bản phát hành</td></tr>
 </table></div>
-<p>Phiên bản tính <strong>theo từng endpoint</strong>, không phải cả API: đổi <code>PATCH /me</code> thì chỉ có thêm <code>PATCH /v2/me</code>, mọi endpoint khác vẫn ở <code>/v1</code>. Phải giữ bản cũ vì web (Cloudflare) và api (Railway) không deploy cùng lúc, và tab mở từ hôm trước vẫn chạy code web cũ.</p>
+<p>Phiên bản tính <strong>theo từng endpoint</strong>, không phải cả API: đổi <code>PATCH /me</code> thì chỉ có thêm <code>PATCH /v2/me</code>, mọi endpoint khác vẫn ở <code>/v1</code>. Phải giữ bản cũ vì web và api là hai service Railway deploy riêng, không đúng cùng một lúc, và tab mở từ hôm trước vẫn chạy code web cũ.</p>
 <h4>Các bước khi cần v2 (ví dụ giả định)</h4>
 <div class="real"><div class="path"><code>packages/protocol/src/rest/users.ts</code></div>
 <pre><code>defineEndpoint({
@@ -290,8 +290,8 @@ defineEndpoint({
 <tr><th>App</th><th>Dùng gì</th><th>Để làm gì</th></tr>
 <tr><td><code>apps/api</code></td><td>bảng <code>endpoints</code> qua <a href="symbols.html#contract"><code>contract("operationId")</code></a></td><td>Kiểm tra params/query/body vào và response ra (<a href="nestjs.html#vaitro">xem trang NestJS</a>)</td></tr>
 <tr><td><code>apps/world</code></td><td><code>ClientMessage</code>, <code>ServerMessage</code> qua codec MessagePack</td><td>Frame nào sai schema thì bị bỏ với lý do <code>invalid</code></td></tr>
-<tr><td><code>apps/web</code></td><td>kiểu TypeScript suy từ schema (<code>MeDto = Out&lt;typeof Me&gt;</code>)</td><td>Gõ sai tên trường là lỗi ngay khi biên dịch</td></tr>
-<tr><td><code>packages/services</code></td><td>kiểu DTO (<code>z.infer&lt;typeof P.Me&gt;</code>)</td><td>Hàm service trả đúng hình dạng contract</td></tr>
+<tr><td><code>apps/web</code></td><td>kiểu TypeScript suy từ schema và export từ <code>@xom/protocol</code> (<code>Me = z.output&lt;typeof Me&gt;</code>)</td><td>Gõ sai tên trường là lỗi ngay khi biên dịch</td></tr>
+<tr><td><code>packages/services</code></td><td>kiểu protocol (response <code>z.output</code>; request đã kiểm tra <code>z.output&lt;typeof X&gt;</code>)</td><td>Hàm service trả đúng hình dạng contract</td></tr>
 </table></div>
 
 <h2 id="sua">Khi sửa contract</h2>

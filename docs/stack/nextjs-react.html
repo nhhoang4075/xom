@@ -169,8 +169,8 @@
       <rect x="40" y="195" width="150" height="46" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="115" y="223" text-anchor="middle" font-size="12.5" fill="var(--ink)">Hydrate: gắn onClick</text>
       <text x="115" y="272" text-anchor="middle" font-size="11.5" fill="var(--ink2)">Phaser chỉ chạy ở đây</text>
       <rect x="300" y="30" width="200" height="270" rx="16" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/>
-      <text x="400" y="58" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">Cloudflare Worker</text>
-      <text x="400" y="76" text-anchor="middle" font-size="11.5" fill="var(--ink2)">(apps/web qua OpenNext)</text>
+      <text x="400" y="58" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">Railway: apps/web</text>
+      <text x="400" y="76" text-anchor="middle" font-size="11.5" fill="var(--ink2)">(Next.js, cùng private network với api)</text>
       <rect x="320" y="92" width="160" height="50" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="400" y="113" text-anchor="middle" font-size="12.5" fill="var(--ink)">Server Component</text><text x="400" y="130" text-anchor="middle" font-size="11" fill="var(--ink3)">await fetch(...)</text>
       <rect x="320" y="160" width="160" height="50" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="400" y="181" text-anchor="middle" font-size="12.5" fill="var(--ink)">Render ra HTML</text><text x="400" y="198" text-anchor="middle" font-size="11" fill="var(--ink3)">+ chừa chỗ Client</text>
       <rect x="590" y="30" width="190" height="270" rx="16" fill="var(--clay-soft)" stroke="var(--clay)" stroke-width="2"/>
@@ -483,31 +483,19 @@ export function FeedClient() {
 }</code></pre></div>
   <p><code>queryKey</code> là "tên ngăn tủ" trong cache. Hai component dùng cùng key sẽ chia sẻ dữ liệu, không gọi API hai lần.</p>
 
-  <h2 id="cm-deploy">Deploy lên Cloudflare Workers (OpenNext)</h2>
-  <p class="sub">Next.js mặc định chạy tốt nhất trên Vercel. Để chạy trên Cloudflare Workers, Xóm dùng adapter <b>OpenNext</b> (<code>@opennextjs/cloudflare</code>): nó biên dịch kết quả <code>next build</code> thành một Worker + file tĩnh. Đây là phần giới thiệu; đọc kỹ tài liệu OpenNext khi làm thật.</p>
-  <div class="code"><div class="fname">terminal (trong apps/web)</div><pre><code class="language-bash">bun add @opennextjs/cloudflare@latest
-bun add -d wrangler@latest
-
-# xem thử trong môi trường Workers cục bộ (cần Node 22 cho Wrangler)
-bunx opennextjs-cloudflare build
-bunx opennextjs-cloudflare preview
-
-# deploy thật
-bunx opennextjs-cloudflare build &amp;&amp; bunx opennextjs-cloudflare deploy</code></pre></div>
-  <div class="code"><div class="fname">apps/web/wrangler.jsonc (theo hướng dẫn của OpenNext)</div><pre><code class="language-json">{
-  "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
-  "name": "xom-web",
-  "compatibility_date": "2025-03-01",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" }
+  <h2 id="cm-deploy">Deploy lên Railway</h2>
+  <p class="sub">Xóm chạy <code>apps/web</code> như một service Node/Bun bình thường trên <b>Railway</b> (region Singapore, cùng private network với api và world), không cần adapter như OpenNext hay Wrangler. Cloudflare chỉ đứng phía trước làm DNS/proxy và cache file tĩnh. Bản đầu từng chọn Cloudflare Workers (OpenNext); chủ dự án đổi sang Railway ngày 20/10/2026, lý do ghi ở mục Stack của <code>spec/_decisions.md</code>. Cách tạo service và đặt watch paths: xem <a href="railway.html">Railway</a>.</p>
+  <div class="code"><div class="fname">apps/web/package.json (scripts thật)</div><pre><code class="language-json">{
+  "scripts": {
+    "dev": "bunx next dev --port ${WEB_PORT:-3000}",
+    "build": "bunx next build",
+    "start": "bunx next start --port ${WEB_PORT:-3000}"
+  }
 }</code></pre></div>
   <ul class="clean">
-    <li>Cần <code>nodejs_compat</code> và ngày tương thích từ 2024-09-23 trở đi (theo tài liệu OpenNext). <code>main</code> và <code>assets</code> giữ nguyên.</li>
-    <li>Không dùng <code>export const runtime = "edge"</code> (OpenNext chưa hỗ trợ).</li>
-    <li>Trong <code>package.json</code> thường thêm script <code>"preview"</code> và <code>"deploy"</code> gọi hai lệnh trên; vẫn dùng <code>next dev</code> khi phát triển hằng ngày.</li>
+    <li>Lệnh dựng và chạy là hai script <code>build</code> và <code>start</code> ở trên; hằng ngày vẫn dùng <code>bun run dev</code>.</li>
+    <li>Vì web chạy trên Node/Bun đầy đủ, <code>export const runtime = "edge"</code> không cần thiết và các API Node dùng bình thường ở Server Component.</li>
   </ul>
-  <div class="note clay"><b>Cần kiểm tra lại</b>Mình đã đối chiếu lệnh và cấu hình với trang get-started của OpenNext (bản <code>@opennextjs/cloudflare</code> 1.20.12 trên npm), nhưng chưa deploy thử. Chưa kiểm tra <code>bunx opennextjs-cloudflare</code> có chạy trơn tru dưới Bun không (tài liệu chính thức viết cho npm); nếu lỗi, chạy qua script của <code>package.json</code> bằng <code>bun run</code>. <code>compatibility_date</code> ở trên là ví dụ, hãy dùng ngày hiện tại hoặc cái <code>create-cloudflare</code> sinh ra.</div>
 </section>
 
 <!-- ========== TAB 4 ========== -->
@@ -515,14 +503,14 @@ bunx opennextjs-cloudflare build &amp;&amp; bunx opennextjs-cloudflare deploy</c
   <h2 id="tx-vai-tro">Vai trò trong kiến trúc</h2>
   <p class="sub"><code>apps/web</code> là cửa trước của Xóm. Nó phục vụ giao diện, nhưng <b>không</b> chạy logic game: vị trí do <code>apps/world</code> quyết, video do LiveKit, bảng trắng do <code>apps/collab</code>. Trình duyệt nói chuyện thẳng với các dịch vụ đó; <code>apps/web</code> chỉ nạp mã client và dựng khung.</p>
   <figure class="fig">
-    <svg viewBox="0 0 800 340" role="img" aria-label="Kiến trúc: trình duyệt chứa React và Phaser; apps/web trên Cloudflare Workers trả HTML; trình duyệt gọi api, world WebSocket, collab và LiveKit">
+    <svg viewBox="0 0 800 340" role="img" aria-label="Kiến trúc: trình duyệt chứa React và Phaser; apps/web trên Railway trả HTML; trình duyệt gọi api, world WebSocket, collab và LiveKit">
       <defs><marker id="a3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
       <rect x="20" y="40" width="300" height="260" rx="16" fill="var(--sky-soft)" stroke="var(--sky)" stroke-width="2"/>
       <text x="170" y="68" text-anchor="middle" font-weight="800" font-size="15" fill="var(--ink)">Trình duyệt</text>
       <rect x="40" y="86" width="260" height="62" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="170" y="110" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">React (Client Components)</text><text x="170" y="130" text-anchor="middle" font-size="11.5" fill="var(--ink2)">bảng tin, hồ sơ, chat, ví Xu</text>
       <rect x="40" y="160" width="260" height="62" rx="10" fill="var(--leaf-soft)" stroke="var(--leaf)"/><text x="170" y="184" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Phaser (packages/world-view)</text><text x="170" y="204" text-anchor="middle" font-size="11.5" fill="var(--ink2)">canvas trong trang /s/[slug]</text>
       <rect x="40" y="234" width="260" height="50" rx="10" fill="var(--card)" stroke="var(--line2)"/><text x="170" y="256" text-anchor="middle" font-size="12.5" fill="var(--ink)">Zustand · TanStack Query</text><text x="170" y="274" text-anchor="middle" font-size="11" fill="var(--ink3)">packages/media: LiveKit, MediaPipe</text>
-      <rect x="400" y="20" width="190" height="70" rx="14" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="495" y="48" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--ink)">apps/web</text><text x="495" y="68" text-anchor="middle" font-size="11.5" fill="var(--ink2)">Cloudflare Workers (OpenNext)</text>
+      <rect x="400" y="20" width="190" height="70" rx="14" fill="var(--sun-soft)" stroke="var(--sun)" stroke-width="2"/><text x="495" y="48" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--ink)">apps/web</text><text x="495" y="68" text-anchor="middle" font-size="11.5" fill="var(--ink2)">Railway (Singapore)</text>
       <rect x="620" y="20" width="160" height="50" rx="14" fill="var(--clay-soft)" stroke="var(--clay)"/><text x="700" y="50" text-anchor="middle" font-size="12.5" fill="var(--ink)">apps/api (REST)</text>
       <rect x="400" y="130" width="190" height="46" rx="14" fill="var(--clay-soft)" stroke="var(--clay)"/><text x="495" y="158" text-anchor="middle" font-size="12.5" fill="var(--ink)">apps/world (WebSocket)</text>
       <rect x="400" y="196" width="190" height="46" rx="14" fill="var(--clay-soft)" stroke="var(--clay)"/><text x="495" y="224" text-anchor="middle" font-size="12.5" fill="var(--ink)">apps/collab (Hocuspocus)</text>
@@ -556,7 +544,7 @@ bunx opennextjs-cloudflare build &amp;&amp; bunx opennextjs-cloudflare deploy</c
     <li><b>Hồ sơ và bảng tin tải ban đầu ở server</b> để trang hiện nhanh và tốt cho chia sẻ link. Tương tác sau đó (thích, bình luận, tải thêm) dùng TanStack Query ở client.</li>
     <li><b>Bản đồ game luôn là Client Component</b> và được nạp động, để bundle các trang khác (hồ sơ, bảng tin) không phải gánh Phaser.</li>
     <li><b>Zustand cho trạng thái UI</b>, không nhét dữ liệu server vào đó (tránh hai nguồn sự thật).</li>
-    <li><b>Hosting trên Cloudflare Workers</b> cùng DNS/WAF/Turnstile, chọn OpenNext thay vì Vercel để gom hạ tầng về một nhà.</li>
+    <li><b>Hosting trên Railway</b> cùng api và world (private network, Singapore); Cloudflare proxy phía trước lo DNS/WAF/Turnstile và cache file tĩnh. Không dùng Vercel và không dùng OpenNext.</li>
     <li><b>Token LiveKit và quyền vào zone</b> do <code>apps/api</code> cấp. <code>apps/web</code> không giữ khoá bí mật nào ở Client Component.</li>
   </ul>
 
@@ -600,7 +588,7 @@ bunx opennextjs-cloudflare build &amp;&amp; bunx opennextjs-cloudflare deploy</c
     <div class="step"><div><b>useEffect đúng cách</b>Đọc "Synchronizing with Effects" và "You Might Not Need an Effect". Tập viết effect có cleanup.</div></div>
     <div class="step"><div><b>Next.js App Router</b>Làm khoá Learn của Next.js hoặc đọc phần Getting Started: layout, page, route động, loading, Server/Client Component.</div></div>
     <div class="step"><div><b>Gọi API</b>Dùng TanStack Query để làm bảng tin; Zustand cho trạng thái chat.</div></div>
-    <div class="step"><div><b>Deploy thử</b>Đưa một app Next nhỏ lên Cloudflare Workers bằng OpenNext trước khi đụng tới code Xóm.</div></div>
+    <div class="step"><div><b>Deploy thử</b>Đưa một app Next nhỏ lên Railway trước khi đụng tới code Xóm.</div></div>
   </div>
 
   <h2 id="ht-bai-tap">Bài tập nhỏ</h2>
@@ -620,7 +608,6 @@ bunx opennextjs-cloudflare build &amp;&amp; bunx opennextjs-cloudflare deploy</c
     <li><a href="https://nextjs.org/docs/app/getting-started/server-and-client-components" target="_blank" rel="noopener">Next.js: Server and Client Components</a></li>
     <li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/dynamic-routes" target="_blank" rel="noopener">Next.js: Dynamic Routes</a></li>
     <li><a href="https://nextjs.org/docs/app/api-reference/file-conventions/loading" target="_blank" rel="noopener">Next.js: loading.js</a></li>
-    <li><a href="https://opennext.js.org/cloudflare" target="_blank" rel="noopener">OpenNext cho Cloudflare</a></li>
     <li><a href="https://zustand.docs.pmnd.rs/" target="_blank" rel="noopener">Zustand</a></li>
     <li><a href="https://tanstack.com/query/latest/docs/framework/react/overview" target="_blank" rel="noopener">TanStack Query (React)</a></li>
   </ul>
@@ -628,8 +615,7 @@ bunx opennextjs-cloudflare build &amp;&amp; bunx opennextjs-cloudflare deploy</c
   <h2 id="ht-nguon-da-dung">Nguồn đã dùng khi viết doc này</h2>
   <ul class="clean">
     <li>Tài liệu Next.js qua context7 (<code>/vercel/next.js</code>): <code>params</code> là Promise, <code>loading.tsx</code>, <code>next/dynamic</code> với <code>ssr: false</code> trong Client Component. Tra ngày 17/10/2026.</li>
-    <li>Trang get-started của OpenNext Cloudflare (opennext.js.org/cloudflare/get-started): lệnh, <code>wrangler.jsonc</code>, <code>nodejs_compat</code>.</li>
-    <li>Registry npm: phiên bản <code>next</code> 16.4.2, <code>react</code> 19.3.1, <code>@opennextjs/cloudflare</code> 1.20.12, <code>zustand</code> 5.0.15, <code>@tanstack/react-query</code> 5.104.3 (tra ngày 17/10/2026).</li>
+    <li>Registry npm: phiên bản <code>next</code> 16.4.2, <code>react</code> 19.3.1, <code>zustand</code> 5.0.15, <code>@tanstack/react-query</code> 5.104.3 (tra ngày 17/10/2026).</li>
     <li>PRD Xóm v2 (<code>docs/index.html</code>) cho kiến trúc và danh sách công nghệ.</li>
   </ul>
 </section>
