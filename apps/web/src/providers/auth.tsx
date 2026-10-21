@@ -13,8 +13,6 @@ interface AuthValue {
   setMe: (me: Me | null) => void;
   /** Gọi `POST /auth/logout`, xoá người dùng và chuyển về `/login`. */
   logout: () => Promise<void>;
-  /** Hiện một thông báo nổi cho tới khi người dùng bấm Đóng. */
-  toast: (node: ReactNode) => void;
 }
 
 const Ctx = createContext<AuthValue | null>(null);
@@ -26,11 +24,10 @@ export function useAuth(): AuthValue {
   return v;
 }
 
-/** Component bao ngoài cả ứng dụng: lúc tải trang gọi `POST /auth/refresh` để lấy AccessToken (giữ trong bộ nhớ) và biết đã đăng nhập chưa, cấp {@link useAuth} và vẽ thông báo nổi (toast). */
+/** Component bao ngoài cả ứng dụng: lúc tải trang gọi `POST /auth/refresh` để lấy AccessToken (giữ trong bộ nhớ) và biết đã đăng nhập chưa, cấp {@link useAuth}. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [me, setMe] = useState<Me | null | undefined>(undefined);
-  const [toastNode, setToastNode] = useState<ReactNode>(null);
 
   useEffect(() => {
     api
@@ -44,27 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.logout();
     } finally {
       setMe(null);
-      setToastNode(null);
       router.push("/login");
     }
   }, [router]);
 
-  const toast = useCallback((node: ReactNode) => setToastNode(node), []);
-  const value = useMemo(() => ({ me, setMe, logout, toast }), [me, logout, toast]);
+  const value = useMemo(() => ({ me, setMe, logout }), [me, logout]);
 
-  return (
-    <Ctx.Provider value={value}>
-      {children}
-      {toastNode ? (
-        <div className="toast" role="status">
-          <span>{toastNode}</span>
-          <button type="button" onClick={() => setToastNode(null)}>
-            Đóng
-          </button>
-        </div>
-      ) : null}
-    </Ctx.Provider>
-  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 /** Hook cho trang cần đăng nhập: nếu chưa đăng nhập thì chuyển sang `/login?next=…` (nhớ trang hiện tại). Trả người dùng khi đã biết, `null` khi đang tải hoặc chưa đăng nhập. */

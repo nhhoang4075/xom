@@ -6,6 +6,7 @@ import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { safeNext } from "#src/lib/paths.ts";
 import { useAuth } from "#src/providers/auth.tsx";
+import { useToast } from "#src/providers/toast.tsx";
 
 /**
  * Trang đích của magic link `/auth/verify?token=…` (S2, spec/11).
@@ -13,7 +14,8 @@ import { useAuth } from "#src/providers/auth.tsx";
  */
 export default function VerifyPage() {
   const router = useRouter();
-  const { setMe, logout, toast } = useAuth();
+  const { setMe, logout } = useAuth();
+  const { toast } = useToast();
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,14 +32,14 @@ export default function VerifyPage() {
       const out = await api.verifyEmail(token);
       setMe(out.user);
       // Defence against login CSRF: show whose account we just entered, with a way out.
-      toast(
-        <>
-          Đã đăng nhập: {out.user.email} · Không phải bạn?{" "}
-          <button type="button" onClick={() => void logout()}>
-            Đăng xuất
-          </button>
-        </>,
-      );
+      toast({
+        kind: "info",
+        message: `Đã đăng nhập: ${out.user.email} · Không phải bạn?`,
+        action: {
+          label: "Đăng xuất",
+          onClick: () => void logout(),
+        },
+      });
       // api đã lọc redirectPath; lọc lại ở đây cho chắc vì đây là chỗ thực sự chuyển trang
       router.replace(safeNext(out.redirectPath));
     } catch (e) {
