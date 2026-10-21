@@ -119,6 +119,7 @@ Quyết định rút ra khi soát 8 PR của BienKieu1411 (#15, #16, #19, #20, #
 - **Route giả kho file `/dev/objects/*` (#13, #16)**: khai báo trong contract mức `public` (vẫn kiểm chữ ký HMAC và hạn của URL), `requireJsonBody` bỏ qua đúng tiền tố này, route chỉ đăng ký khi `APP_ENV` là `dev`/`test` (có test production không có route). Không nới `AuthGuard` theo kiểu ngoại lệ ẩn.
 - **Thứ tự**: chuyển helper optimistic sang TanStack Query (như mục "Thứ tự làm stack web") **trước** khi merge #19, #20, #59; #20 dùng helper cursor của #65 (A9), không tự ký cursor.
 - **Thư mục công cụ `.agenthub/`** của teammate: thêm vào `.gitignore` và `biome.json` (Biome không đọc `.gitignore`) trong một PR `chore` riêng, như `.claude/`.
+- **Ảnh đại diện nhận JPEG làm dự phòng** (06 §6, #16). Bản đầu: key `users/{userId}/photo/{uuidv7}.webp`, chỉ WebP. Chọn: trình duyệt xuất WebP; nếu không xuất được (canvas trả về loại khác, ví dụ Safari cũ) thì xuất JPEG, key đuôi `.jpg`. `PhotoUploadRequest.contentType` chỉ nhận `image/webp` hoặc `image/jpeg` (ảnh luôn được cắt và chuyển trên máy trước khi tải lên). api kiểm đuôi key khớp `Content-Type` của object. Lý do: không phải trình duyệt nào cũng mã hoá được WebP từ canvas; chặn hẳn thì người dùng đó không đặt được ảnh. Cái giá: hai định dạng trong kho, JPEG nặng hơn WebP cùng chất lượng.
 
 ## Thế giới, realtime, media
 
