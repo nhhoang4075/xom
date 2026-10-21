@@ -9,6 +9,7 @@ import {
   EddsaTokenSigner,
   FakeClock,
   FakeIdentityProvider,
+  MemoryRateLimiter,
   systemIds,
 } from "@xom/adapters";
 import { AppError, consumeMagicLink, DEFAULT_CONFIG, type Deps, requestMagicLink } from "#src/index.ts";
@@ -43,6 +44,7 @@ export function useServices(suffix: string) {
       identity,
       signer: EddsaTokenSigner.ephemeral(clock),
       objectStore,
+      rateLimiter: new MemoryRateLimiter(clock),
       config: {
         ...DEFAULT_CONFIG,
         webOrigin: "http://web.test",

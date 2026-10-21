@@ -67,7 +67,7 @@ export async function purchaseSpaceItem(
     }
 
     const [item] = await tx.select().from(items).where(eq(items.itemKey, input.itemKey));
-    if (!item || item.kind !== "furniture" || item.price == null || item.retiredAt)
+    if (item?.kind !== "furniture" || item.price == null || item.retiredAt)
       throw new NotForSaleError(input.itemKey);
 
     const spaceItemId = Bun.randomUUIDv7();

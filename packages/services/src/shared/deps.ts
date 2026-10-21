@@ -2,6 +2,7 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
+import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
@@ -62,7 +63,7 @@ export const DEFAULT_CONFIG: Omit<
 };
 
 /**
- * Mọi thứ một use case được phép chạm: DB, đồng hồ, sinh ID, mailer, identity, ký token, cấu hình.
+ * Mọi thứ một use case được phép chạm: DB, đồng hồ, sinh ID, mailer, identity, ký token, kho file, rate limiter và cấu hình.
  * Truyền làm tham số đầu tiên (các port ở `packages/core/ports`), không import toàn cục, nên test thay được bằng bản giả.
  */
 export interface Deps {
@@ -73,6 +74,7 @@ export interface Deps {
   identity: IdentityProvider;
   signer: TokenSigner;
   objectStore: ObjectStore;
+  rateLimiter: RateLimiter;
   config: ServiceConfig;
 }
 

@@ -88,8 +88,7 @@ export function createRateLimiter(env: Env, clock: Clock = systemClock): RateLim
     need(env, "RATE_LIMITER", "(memory | redis); there is no default in production");
   }
   if (kind === "memory") {
-    if (!isLocal(env))
-      throw new Error("RATE_LIMITER=memory is only allowed when APP_ENV is dev or test");
+    if (!isLocal(env)) throw new Error("RATE_LIMITER=memory is only allowed when APP_ENV is dev or test");
     return new MemoryRateLimiter(clock);
   }
   if (kind === "redis") {

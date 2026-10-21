@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  clearIdempotency,
-  completeIdempotency,
-  reserveIdempotency,
-} from "#src/index.ts";
+import { clearIdempotency, completeIdempotency, reserveIdempotency } from "#src/index.ts";
 import { makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 

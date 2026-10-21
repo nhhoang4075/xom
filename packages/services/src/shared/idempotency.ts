@@ -1,6 +1,6 @@
-import { and, eq, isNull } from "drizzle-orm";
 import type { Db } from "@xom/db";
 import { idempotencyKeys } from "@xom/db/schema";
+import { and, eq, isNull } from "drizzle-orm";
 import { AppError } from "./errors.ts";
 import { canonicalJson, sha256Hex } from "./hash.ts";
 
@@ -67,7 +67,10 @@ export async function reserveIdempotency(params: IdempotencyParams): Promise<Sto
 
     // Kiểm tra conflict: khác operationId hoặc khác bodyHash
     if (existing.operationId !== operationId || existing.bodyHash !== bodyHash) {
-      throw new AppError("idempotency_conflict", "Khoá Idempotency-Key đã được dùng cho thao tác khác hoặc nội dung khác.");
+      throw new AppError(
+        "idempotency_conflict",
+        "Khoá Idempotency-Key đã được dùng cho thao tác khác hoặc nội dung khác.",
+      );
     }
 
     // Nếu đã hoàn thành: phát lại response
@@ -128,5 +131,11 @@ export async function completeIdempotency(
 export async function clearIdempotency(db: Db, userId: string, key: string): Promise<void> {
   await db
     .delete(idempotencyKeys)
-    .where(and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, key), isNull(idempotencyKeys.completedAt)));
+    .where(
+      and(
+        eq(idempotencyKeys.userId, userId),
+        eq(idempotencyKeys.key, key),
+        isNull(idempotencyKeys.completedAt),
+      ),
+    );
 }

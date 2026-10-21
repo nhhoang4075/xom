@@ -190,4 +190,3 @@ export const idempotencyKeys = pgTable(
     check("idempotency_keys_key_len", sql`char_length(${t.key}) BETWEEN 8 AND 64`),
   ],
 );
-
