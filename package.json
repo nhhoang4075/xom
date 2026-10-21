@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "dev": "bun run scripts/dev.ts",
-    "db:migrate": "bun run --filter @xom/db migrate",
+    "db:migrate": "bun packages/db/src/migrate.ts",
     "check": "bun run typecheck && bun run lint && bun test",
     "typecheck": "bun run scripts/typecheck.ts",
     "lint": "bunx biome check .",
