@@ -14,6 +14,11 @@ const env: Record<string, string> = {
   APP_ENV: "dev",
   IDENTITY: "fake",
   MAILER: "console",
+  OBJECT_STORE: "disk",
+  OBJECT_STORE_SECRET: "dev-object-store-secret-0123456789abcdef",
+  OBJECT_STORE_DIR: ".data/objects",
+  API_ORIGIN: `http://localhost:${apiPort}`,
+  PUBLIC_FILES_URL: `http://localhost:${apiPort}/dev/objects`,
   DATABASE_URL: "postgresql://localhost:5432/xom_dev",
   // ACCESS_TOKEN_KEYS unset: the api signs AccessTokens with an ephemeral Ed25519 key (dev/test only)
   REFRESH_TOKEN_SECRET: "dev-refresh-token-secret-0123456789abcdef",
@@ -25,6 +30,7 @@ const env: Record<string, string> = {
   WORLD_URL: `ws://localhost:${worldPort}/ws`,
   GOOGLE_REDIRECT_URI: `http://localhost:${apiPort}/v1/auth/google/callback`,
   NEXT_PUBLIC_API_URL: `http://localhost:${apiPort}`,
+  NEXT_PUBLIC_FILES_URL: `http://localhost:${apiPort}/dev/objects`,
 };
 for (const [k, v] of Object.entries(env)) env[k] = process.env[k] ?? v;
 

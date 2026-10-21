@@ -10,3 +10,4 @@ assets-private/
 .playwright-mcp/
 .claude/
 .agenthub/
+.data/
