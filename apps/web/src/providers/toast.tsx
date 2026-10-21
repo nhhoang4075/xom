@@ -34,6 +34,8 @@ export interface ToastContextValue {
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
+/** Bản chụp phía server: một hằng, vì `useSyncExternalStore` cần cùng tham chiếu mỗi lần gọi. */
+const NO_TOASTS: ToastItem[] = [];
 
 /** Hook sử dụng hệ thống thông báo nổi (toast); chỉ dùng được trong `<ToastProvider>`. */
 export function useToast(): ToastContextValue {
@@ -55,7 +57,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toasts = useSyncExternalStore(
     (onStoreChange) => store.subscribe(onStoreChange),
     () => store.getToasts(),
-    () => [],
+    () => NO_TOASTS,
   );
 
   const dismiss = useCallback((id: string) => store.dismiss(id), [store]);
