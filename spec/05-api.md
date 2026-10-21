@@ -70,7 +70,8 @@ Mọi lỗi trả `ErrorBody`:
 |---|---|
 | Bắt buộc với | Mọi endpoint tiêu Xu hoặc tạo thứ khó hoàn tác: `POST /spaces`, `/spaces/:spaceId/purchases`, `/me/purchases`, `/space-items/:spaceItemId/upgrades`, `/spaces/:spaceId/fund/contributions`, `/quests/:questId/contributions`, `/spaces/:spaceId/meetups` (cột "Ghi chú" có **Idempotency-Key**) |
 | Giá trị | UUID do client sinh **một lần cho mỗi ý định** (giữ nguyên khi thử lại), 8–64 ký tự |
-| Lưu | Postgres: `ledger_entries.idempotency_key` UNIQUE cho thao tác Xu; bảng/Redis `idem:{userId}:{key}` giữ response 24 giờ cho thao tác khác (đề xuất) |
+| Lưu | Postgres: `ledger_entries.idempotency_key` UNIQUE cho thao tác Xu; bảng `idempotency_keys` (06 §2) UNIQUE `(user_id, key)` giữ response 24 giờ cho thao tác khác. Dòng được INSERT **trước** khi chạy thao tác và ghi kết quả trong cùng transaction, nên hai request song song cùng key không chạy thao tác hai lần: request sau chờ khoá rồi phát lại response đã lưu |
+| Cùng key, endpoint khác | 409 `idempotency_conflict` (key gắn với `operationId`) |
 | Gửi lại cùng key, cùng body | Trả lại đúng response cũ (cùng mã HTTP) |
 | Cùng key, body khác | 409 `idempotency_conflict` |
 | Thiếu key | 400 `idempotency_key_missing` |
@@ -84,7 +85,7 @@ Mọi lỗi trả `ErrorBody`:
 | Auth | Theo từng endpoint (bảng §8), chặt hơn |
 | Ghi nội dung | Theo cột "Ghi chú" (post, comment, file, report…) |
 
-Đếm bằng Redis `ratelimit:{scope}:{id}:{window}`. Adapter bộ nhớ chỉ dùng cho local và test. IP người dùng lấy theo cấu hình proxy (qua Cloudflare thì đọc `CF-Connecting-IP`, chỉ khi request thật sự đi qua Cloudflare); kiểm trên staging trước khi bật. Mọi response có `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset` (đề xuất). Vượt: 429 + `Retry-After`.
+Đếm bằng Redis `ratelimit:{scope}:{id}:{window}`. Adapter bộ nhớ chỉ dùng cho local và test. IP người dùng lấy theo cấu hình proxy (qua Cloudflare thì đọc `CF-Connecting-IP`, chỉ khi request thật sự đi qua Cloudflare); kiểm trên staging trước khi bật. Mọi response có `RateLimit-Policy` và `RateLimit` theo draft-ietf-httpapi-ratelimit-headers bản -11 (Structured Fields, RFC 9651): `RateLimit-Policy` liệt kê luật đang áp (`q` hạn mức, `w` cửa sổ tính bằng giây), `RateLimit` báo tình trạng của từng luật (`r` còn lại, `t` số giây của cửa sổ hiệu lực), cùng tên luật. Ví dụ `RateLimit-Policy: "user";q=120;w=60` và `RateLimit: "user";r=87;t=34`; nhiều luật thì cách nhau bằng dấu phẩy. Không dùng `RateLimit-Limit`/`-Remaining`/`-Reset` của các bản nháp cũ. Vượt: 429 + `Retry-After` (giây).
 
 ## 7. Cài đặt người dùng (3 tầng)
 
@@ -140,7 +141,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 |---|---|---|---|---|---|---|
 | GET | `/users/:handle` | tuỳ chọn | ai cũng xem được | — | `Profile` | Hồ sơ công khai theo handle |
 | GET | `/users/:userId/followers` | tuỳ chọn | ai cũng xem được | query | `ListFollowersResponse` | Người theo dõi user |
-| GET | `/users/:userId/following` | tuỳ chọn | ai cũng xem được | query | `ListFollowingResponse` | User đang theo dõi ai/space nào |
+| GET | `/users/:userId/following` | tuỳ chọn | ai cũng xem được | query | `ListFollowingResponse` | User đang theo dõi ai/space nào; mỗi mục có `handle` khi `targetKind = user` (để dựng link `/u/:handle`), `null` khi là space |
 | POST | `/follows` | Bearer | đã đăng nhập; space phải public/unlisted hoặc là thành viên | `FollowRequest` | — | Theo dõi user hoặc space. 204; Gọi lại khi đã theo dõi: vẫn 204. |
 | DELETE | `/follows` | Bearer | đã đăng nhập | query | — | Bỏ theo dõi. 204 |
 
@@ -374,3 +375,4 @@ Test tự kiểm: `defineEndpoint` chặn `version` sai, `version` cùng `absolu
 | 20/10/2026 | §2 RefreshToken: trả về bản đầu (`Path=/v1/auth`, cookie chỉ để refresh, AccessToken EdDSA), bỏ thay đổi `42d4811`; thêm ân hạn 30 giây khi dùng lại token vừa xoay (chủ dự án duyệt, xem `_decisions.md`) |
 | 20/10/2026 | §4 thứ tự thành viên là ngoại lệ (cũ trước); §2 kiểm `Origin` ở endpoint cookie; §9 đường dẫn `/auth/verify` (chủ dự án duyệt, xem `_decisions.md`) |
 | 20/10/2026 | `POST /auth/email/start`: giới hạn theo IP đếm số email khác nhau (50/giờ) thay 20 request/giờ; §6 adapter bộ nhớ chỉ cho local/test, cách lấy IP (chủ dự án duyệt, xem `_decisions.md`) |
+| 22/10/2026 | §5 Idempotency-Key lưu ở bảng `idempotency_keys`, giữ chỗ trước khi chạy, key gắn `operationId`; §6 header `RateLimit-Policy` + `RateLimit` (draft -11) thay ba header cũ; `ListFollowingResponse` có `handle` (chủ dự án duyệt, xem `_decisions.md`) |

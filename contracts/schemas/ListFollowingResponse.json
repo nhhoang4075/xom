@@ -23,6 +23,17 @@
           "name": {
             "type": "string"
           },
+          "handle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9_.]{3,30}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "photoKey": {
             "anyOf": [
               {
@@ -40,6 +51,7 @@
           "targetKind",
           "targetId",
           "name",
+          "handle",
           "photoKey"
         ]
       }

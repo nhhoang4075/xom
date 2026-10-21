@@ -106,6 +106,20 @@ Mục có "đổi spec" đã sửa spec trong cùng PR; mục "sửa code" có i
 - Lý do: repo chỉ có `main`, mọi PR squash merge vào `main` và rebase theo `origin/main` (AGENTS.md); thêm `develop` là thêm một bước merge và phải đổi đích các PR đang mở, trong khi chưa có production nên nhánh thứ hai chưa mang lại gì. Railway không tự deploy theo tag (chỉ theo nhánh), nên tag cần một workflow GitHub Actions.
 - Tag phiên bản không xoá hay dời sau khi đã đẩy; lỗi thì gắn tag mới. Khi có production thì bật ruleset chặn xoá/ghi đè tag `v*`.
 
+## Rà soát PR của teammate, 22/10/2026 (chủ dự án duyệt 22/10/2026)
+
+Quyết định rút ra khi soát 8 PR của BienKieu1411 (#15, #16, #19, #20, #59, #61, #62, #63) so với `main` sau #82.
+
+- **Idempotency-Key lưu ở Postgres.** Bản đầu (05 §5): "bảng/Redis `idem:{userId}:{key}` … (đề xuất)". Chọn: bảng `idempotency_keys` (06 §2), PK `(user_id, key)`, INSERT giữ chỗ **trước** khi chạy thao tác, kết quả ghi trong cùng transaction; key gắn `operationId` (cùng key, endpoint khác: 409). Lý do: #63 lưu trong bộ nhớ và kiểm rồi mới ghi, nên hai request song song cùng key vẫn tạo hai xóm, mất khi khởi động lại và không chia sẻ giữa các tiến trình; chưa có Redis. Cơ chế chung đọc cờ `idempotent` của contract, không viết riêng trong từng controller.
+- **Rate limit qua port `RateLimiter`**, giữ như mục "Handle và giới hạn theo IP": adapter bộ nhớ cho local/test, Redis cho staging/production. Đọc cờ `rateLimit` của contract.
+- **Header rate limit theo draft-ietf-httpapi-ratelimit-headers bản -11**: `RateLimit-Policy` + `RateLimit` (05 §6). Bản đầu: `RateLimit-Limit`/`-Remaining`/`-Reset` (đề xuất), không ghi đơn vị của `-Reset`. Lý do: ba header đó đã bị bỏ khỏi bản nháp hiện tại; kiểu mới báo được nhiều luật cùng lúc (theo IP, theo user, riêng từng endpoint), đúng với 05 §6. Cái giá: client phải đọc Structured Fields, bản nháp còn có thể đổi (ghim bản -11).
+- **`ListFollowingResponse` có `handle`** (nullable: có khi `targetKind = user`, `null` khi là space). Bản đầu thiếu trường này nên giao diện không dựng được link `/u/:handle` trong danh sách "đang theo dõi".
+- **Phím tắt xin vào Alt + Y / Alt + N nhận theo `event.code`** và `preventDefault()` (10 §7.1). Bản đầu ghi "không đụng phím gõ chữ", nhưng trên macOS Option + chữ có gõ ra ký tự ("¥", phím chết) nên `event.key` không dùng được. Cái giá: theo vị trí phím, bàn phím QWERTZ phải bấm phím in chữ Z.
+- **Mặc định lời mời: 100 lượt, hạn 7 ngày** (02, bảng quyền). Trước đó `rules/limits.ts` có `INVITE.maxUses = 100` (đề xuất) nhưng contract mặc định không giới hạn và spec không ghi số. Lý do: link lộ ra ngoài không dùng được vô hạn; người tạo vẫn chọn số khác (tối đa 1000) hoặc không giới hạn.
+- **Route giả kho file `/dev/objects/*` (#13, #16)**: khai báo trong contract mức `public` (vẫn kiểm chữ ký HMAC và hạn của URL), `requireJsonBody` bỏ qua đúng tiền tố này, route chỉ đăng ký khi `APP_ENV` là `dev`/`test` (có test production không có route). Không nới `AuthGuard` theo kiểu ngoại lệ ẩn.
+- **Thứ tự**: chuyển helper optimistic sang TanStack Query (như mục "Thứ tự làm stack web") **trước** khi merge #19, #20, #59; #20 dùng helper cursor của #65 (A9), không tự ký cursor.
+- **Thư mục công cụ `.agenthub/`** của teammate: thêm vào `.gitignore` và `biome.json` (Biome không đọc `.gitignore`) trong một PR `chore` riêng, như `.claude/`.
+
 ## Thế giới, realtime, media
 
 - Server quyết định vị trí; client dự đoán cho avatar của mình, nội suy người khác trễ ~100 ms. `avatar:move` tối đa 20 lần/giây.
