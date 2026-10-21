@@ -453,8 +453,10 @@ export const REPORT_STATES = ["open", "resolved", "dismissed"] as const;
 
 /** Hằng số: giao diện sáng/tối trong UserSettings: `system` (theo hệ điều hành), `light`, `dark`. */
 export const THEMES = ["system", "light", "dark"] as const;
+export type Theme = (typeof THEMES)[number];
 /** Hằng số: ngôn ngữ giao diện trong UserSettings: `vi`, `en`. */
 export const LOCALES = ["vi", "en"] as const;
+export type Locale = (typeof LOCALES)[number];
 /**
  * Hằng số: ai được nhắn tin riêng (dm) cho user (UserSettings).
  * - `everyone`: mọi người
