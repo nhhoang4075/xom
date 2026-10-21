@@ -53,7 +53,7 @@ export const MapKey = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .max(64);
 /** Tên người dùng `@handle`: chữ thường, số, `_`, `.`; 3–30 ký tự (đề xuất). Không gồm ký tự `@`. */
-export const Handle = z.string().regex(/^[a-z0-9_.]{3,30}$/);
+export const Handle = z.string().regex(/^[a-z0-9_]{3,30}$/);
 /** Tên hiển thị của user (trên avatar và hồ sơ), 1–50 ký tự, đã cắt khoảng trắng hai đầu. */
 export const DisplayName = z.string().trim().min(1).max(50);
 /** Khoá object trong R2 của ảnh đại diện (không phải URL). */
