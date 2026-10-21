@@ -57,9 +57,19 @@ function hueOf(id: string): number {
  * Bản đồ xóm vẽ bằng `<canvas>` thường cho đợt 1: sàn có lưới, khu chưa mở, phòng (zone) kèm trạng thái khoá, tường, avatar là chấm có tên và chấm nhỏ chỉ hướng nhìn.
  * Đọc `WorldModel` ở mỗi khung hình (không qua state React). Sprite và Phaser sẽ thay bằng `packages/world-view` sau.
  */
-export function MapCanvas({ model }: { model: WorldModel }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+export function MapCanvas({
+  model,
+  spaceName,
+  canvasRef,
+}: {
+  model: WorldModel;
+  spaceName?: string | undefined;
+  canvasRef?: React.RefObject<HTMLCanvasElement | null> | undefined;
+}) {
+  const innerRef = useRef<HTMLCanvasElement>(null);
+  const ref = canvasRef ?? innerRef;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: canvas ref is attached on mount
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -173,5 +183,34 @@ export function MapCanvas({ model }: { model: WorldModel }) {
     return () => cancelAnimationFrame(raf);
   }, [model]);
 
-  return <canvas ref={ref} aria-label="Bản đồ xóm" />;
+  const zoneList = [...model.zones.values()];
+  const avatarList = [...model.avatars.values()];
+
+  return (
+    <>
+      {/* biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: spec/10-ui.md §7.1 defines role application on map canvas */}
+      <canvas
+        ref={ref}
+        tabIndex={0}
+        role="application"
+        aria-label={`Bản đồ xóm ${spaceName ?? ""}`.trim() || "Bản đồ xóm"}
+      />
+      <section className="sr-only" aria-label="Nội dung thay thế của bản đồ">
+        <h3>Các phòng trong xóm</h3>
+        <ul>
+          {zoneList.map((z) => (
+            <li key={z.zoneId}>
+              {z.name} {z.locked ? "(đã khoá)" : ""}
+            </li>
+          ))}
+        </ul>
+        <h3>Người đang có mặt</h3>
+        <ul>
+          {avatarList.map((a) => (
+            <li key={a.userId}>{a.displayName}</li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
 }
