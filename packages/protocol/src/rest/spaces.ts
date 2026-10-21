@@ -211,7 +211,7 @@ export const CreateInviteRequest = named(
   "CreateInviteRequest",
   z.object({
     role: z.enum(["admin", "member", "guest"]).default("member"),
-    maxUses: z.int().positive().max(1000).nullable().default(null),
+    maxUses: z.int().positive().max(1000).nullable().default(100),
     expiresInHours: z
       .int()
       .positive()

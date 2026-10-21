@@ -12,8 +12,14 @@ import {
   generateAccessTokenKey,
   ResendMailer,
   requireSecret,
+  systemClock,
   systemIds,
 } from "#src/index.ts";
+import { testClockContract } from "./clock-contract.ts";
+import { testIdGeneratorContract } from "./id-generator-contract.ts";
+import { testIdentityProviderContract } from "./identity-contract.ts";
+import { testMailerContract } from "./mailer-contract.ts";
+import { testTokenSignerContract } from "./token-signer-contract.ts";
 
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
 
@@ -225,4 +231,68 @@ describe("identity", () => {
     expect(() => requireSecret({ APP_ENV: "production", S: "x".repeat(31) }, "S")).toThrow("at least 32");
     expect(requireSecret({ APP_ENV: "production", S: "x".repeat(32) }, "S")).toBe("x".repeat(32));
   });
+});
+
+describe("Port contract tests", () => {
+  testClockContract("systemClock", () => systemClock);
+  testClockContract("FakeClock", () => new FakeClock());
+
+  testIdGeneratorContract("systemIds", () => systemIds);
+
+  testMailerContract("ConsoleMailer", () => new ConsoleMailer());
+
+  let lastResendSent: { to: string; url: string; expiresAt: Date } | undefined;
+  const mockResendFetch = (async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(init.body as string);
+    lastResendSent = { to: body.to[0], url: body.html, expiresAt: new Date() };
+    return new Response("{}", { status: 200 });
+  }) as unknown as typeof fetch;
+
+  testMailerContract(
+    "ResendMailer",
+    () => new ResendMailer({ apiKey: "re_mock", from: "Xóm <a@xom.app>", fetch: mockResendFetch }),
+    () => lastResendSent,
+  );
+
+  testIdentityProviderContract("FakeIdentityProvider", () => new FakeIdentityProvider(), "test@xom.app");
+
+  const mockGoogleFetch = (async (url: string, init?: RequestInit) => {
+    if (url.includes("oauth2.googleapis.com")) {
+      const body = new URLSearchParams(init?.body as string);
+      if (body.get("code") !== "valid-google-code") {
+        return new Response("Invalid code", { status: 400 });
+      }
+      return new Response(JSON.stringify({ access_token: "mock-token" }), { status: 200 });
+    }
+    return new Response(
+      JSON.stringify({
+        sub: "google-sub-contract-1",
+        email: "user@gmail.com",
+        email_verified: true,
+        name: "Google User",
+        picture: "https://photo.jpg",
+      }),
+      { status: 200 },
+    );
+  }) as unknown as typeof fetch;
+
+  testIdentityProviderContract(
+    "GoogleIdentityProvider",
+    () =>
+      new GoogleIdentityProvider({
+        clientId: "cid",
+        clientSecret: "csec",
+        redirectUri: "https://xom.app/cb",
+        fetch: mockGoogleFetch,
+      }),
+    "valid-google-code",
+    { expectedSubject: "google-sub-contract-1" },
+  );
+
+  const fakeClockForSigner = new FakeClock();
+  testTokenSignerContract(
+    "EddsaTokenSigner",
+    () => EddsaTokenSigner.ephemeral(fakeClockForSigner),
+    (sec) => fakeClockForSigner.advance(sec * 1000),
+  );
 });

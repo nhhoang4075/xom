@@ -68,7 +68,10 @@
             "streak_at_risk",
             "focus_check",
             "chat_dm",
-            "report_resolved"
+            "report_resolved",
+            "knock",
+            "mention",
+            "weekly_digest"
           ]
         },
         "data": {

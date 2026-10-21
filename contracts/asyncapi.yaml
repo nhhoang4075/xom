@@ -473,7 +473,7 @@ components:
           maximum: 65535
         handle:
           type: string
-          pattern: "^[a-z0-9_.]{3,30}$"
+          pattern: "^[a-z0-9_]{3,30}$"
         displayName:
           type: string
           minLength: 1
@@ -1572,7 +1572,7 @@ components:
             - member
             - guest
         maxUses:
-          default: null
+          default: 100
           anyOf:
             - type: integer
               exclusiveMinimum: 0
@@ -3967,7 +3967,7 @@ components:
               handle:
                 anyOf:
                   - type: string
-                    pattern: "^[a-z0-9_.]{3,30}$"
+                    pattern: "^[a-z0-9_]{3,30}$"
                   - type: "null"
               photoKey:
                 anyOf:
@@ -4487,7 +4487,7 @@ components:
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         handle:
           type: string
-          pattern: "^[a-z0-9_.]{3,30}$"
+          pattern: "^[a-z0-9_]{3,30}$"
         displayName:
           type: string
           minLength: 1
@@ -5535,6 +5535,9 @@ components:
             - focus_check
             - chat_dm
             - report_resolved
+            - knock
+            - mention
+            - weekly_digest
         actor:
           anyOf:
             - $ref: "#/components/schemas/UserSummary"
@@ -5625,6 +5628,9 @@ components:
                 - focus_check
                 - chat_dm
                 - report_resolved
+                - knock
+                - mention
+                - weekly_digest
             data:
               type: object
               propertyNames:
@@ -5679,6 +5685,9 @@ components:
                 - focus_check
                 - chat_dm
                 - report_resolved
+                - knock
+                - mention
+                - weekly_digest
             data:
               type: object
               propertyNames:
@@ -5948,7 +5957,7 @@ components:
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         handle:
           type: string
-          pattern: "^[a-z0-9_.]{3,30}$"
+          pattern: "^[a-z0-9_]{3,30}$"
         displayName:
           type: string
           minLength: 1
@@ -7630,7 +7639,7 @@ components:
       properties:
         handle:
           type: string
-          pattern: "^[a-z0-9_.]{3,30}$"
+          pattern: "^[a-z0-9_]{3,30}$"
         displayName:
           type: string
           minLength: 1
@@ -7832,6 +7841,9 @@ components:
               - focus_check
               - chat_dm
               - report_resolved
+              - knock
+              - mention
+              - weekly_digest
           additionalProperties:
             type: object
             properties:
@@ -8003,6 +8015,9 @@ components:
               - focus_check
               - chat_dm
               - report_resolved
+              - knock
+              - mention
+              - weekly_digest
           additionalProperties:
             type: object
             properties:
@@ -8037,6 +8052,9 @@ components:
             - focus_check
             - chat_dm
             - report_resolved
+            - knock
+            - mention
+            - weekly_digest
         privacy:
           type: object
           properties:
@@ -8118,7 +8136,7 @@ components:
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         handle:
           type: string
-          pattern: "^[a-z0-9_.]{3,30}$"
+          pattern: "^[a-z0-9_]{3,30}$"
         displayName:
           type: string
           minLength: 1

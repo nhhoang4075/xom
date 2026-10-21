@@ -80,6 +80,7 @@ export interface RejectedView {
   refType: string;
   code: string;
   detail?: string | undefined;
+  retryAfterMs?: number | undefined;
 }
 
 /** Kết quả của {@link WorldModel.apply} để giao diện biết có cần vẽ lại danh sách không: `none` (không đổi), `positions` (chỉ vị trí, canvas tự vẽ), `state` (danh sách/trạng thái đổi). */
@@ -298,7 +299,12 @@ export class WorldModel {
         return "state";
       }
       case "message:rejected": {
-        this.lastRejected = { refType: msg.refType, code: msg.code, detail: msg.detail };
+        this.lastRejected = {
+          refType: msg.refType,
+          code: msg.code,
+          detail: msg.detail,
+          retryAfterMs: msg.retryAfterMs,
+        };
         return "state";
       }
       default:

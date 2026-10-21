@@ -5,7 +5,7 @@
   "properties": {
     "handle": {
       "type": "string",
-      "pattern": "^[a-z0-9_.]{3,30}$"
+      "pattern": "^[a-z0-9_]{3,30}$"
     },
     "displayName": {
       "type": "string",

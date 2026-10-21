@@ -13,7 +13,7 @@
       ]
     },
     "maxUses": {
-      "default": null,
+      "default": 100,
       "anyOf": [
         {
           "type": "integer",

@@ -71,7 +71,7 @@ export default function LoginPage() {
         {sent ? (
           <div className="stack">
             <p>
-              Mở email để đăng nhập. Chúng tôi đã gửi link tới <strong>{email}</strong>.
+              Mở email để đăng nhập. Link đã được gửi tới <strong>{email}</strong>.
             </p>
             <button type="button" className="btn" disabled={wait > 0 || busy} onClick={sendLink}>
               {wait > 0 ? `Gửi lại sau ${wait} giây` : "Gửi lại link"}

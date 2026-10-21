@@ -42,7 +42,7 @@ export async function createInvite(
   if (!can(actorRole, "member.invite")) throw forbidden("Bạn không tạo được lời mời.");
   // handing out admin is a role change: the same rule as member.set_role
   if (input.role === "admin" && !can(actorRole, "member.set_role", { targetRole: "guest", newRole: "admin" }))
-    throw forbidden("Chỉ chủ xóm mới mời được quản trị viên.");
+    throw forbidden("Chỉ chủ xóm mới mời được quản lý.");
   const [creator] = await deps.db.select().from(users).where(eq(users.id, actorId)).limit(1);
   if (!creator) throw notFound();
   const [row] = await deps.db
