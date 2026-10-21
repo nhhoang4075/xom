@@ -15,7 +15,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@xom/core": "workspace:*"
+    "@xom/core": "workspace:*",
+    "jose": "6.2.12"
   },
   "devDependencies": {
     "@types/bun": "1.4.3",

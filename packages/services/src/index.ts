@@ -1,5 +1,4 @@
 export * from "#src/auth/access-tokens.ts";
-export * from "#src/auth/authenticate.ts";
 export * from "#src/auth/google.ts";
 export * from "#src/auth/login.ts";
 export * from "#src/auth/logout.ts";

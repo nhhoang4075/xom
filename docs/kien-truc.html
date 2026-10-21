@@ -296,7 +296,7 @@
 │  └─ src/app · providers · hooks · lib   <span class="c">#   trang · Context · hook · client REST/WebSocket</span>
 ├─ <span class="d" data-p="api">apps/api/</span>                   <span class="c"># NestJS: controller → services</span>
 │  ├─ src/auth · me · spaces · users   <span class="c">#   mỗi tính năng: controller + module</span>
-│  ├─ src/shared/                   <span class="c">#   errors · contract · cookies · write-guard · session</span>
+│  ├─ src/shared/                   <span class="c">#   errors · contract · cookies · json-body · auth.guard</span>
 │  └─ src/config/                   <span class="c">#   config · tokens (mỗi port một DI token) · ports.module</span>
 ├─ <span class="d" data-p="world">apps/world/</span>               <span class="c"># Bun.serve WebSocket ↔ core/sim (SpaceSim)</span>
 │  ├─ src/server.ts · connection.ts <span class="c">#   socket, MessagePack</span>
@@ -644,12 +644,10 @@ export class MediaController {
   constructor(
     @Inject(DB) private db: Db,
     @Inject(MEDIA) private media: MediaProvider,
-    @Inject(Session) private session: Session,
   ) {}
 
   @Post("spaces/:spaceId/media-tokens")   // mỏng: đổi HTTP ↔ use case
-  async token(@Req() req: Request) {
-    const userId = await this.session.require(req);      // 401 nếu chưa đăng nhập
+  async token(@Req() req: Request, @AuthUserId() userId: string) {   // AuthGuard: 401 nếu thiếu Bearer
     const { spaceId } = contract("createMediaToken").params(req.params);
     const { mediaRoom } = contract("createMediaToken").body(req.body);
     const r = await enterZone({ db: this.db, media: this.media }, { userId, spaceId, mediaRoom });

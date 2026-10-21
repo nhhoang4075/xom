@@ -1,5 +1,8 @@
-import { REFRESH_COOKIE } from "@xom/protocol";
+import { apiPath, REFRESH_COOKIE } from "@xom/protocol";
 import type { Request, Response } from "express";
+
+/** Path của cookie RefreshToken: chỉ gửi tới `/v1/auth` (`/auth/refresh`, `/auth/logout`), spec/05 §2. */
+export const REFRESH_COOKIE_PATH = apiPath("/auth");
 
 /** Đọc giá trị cookie `name` từ header `Cookie` của request; trả `null` nếu không có hoặc không giải mã được. */
 export function readCookie(req: Request, name: string): string | null {
@@ -18,24 +21,20 @@ export function readCookie(req: Request, name: string): string | null {
   return null;
 }
 
-/** Đặt cookie phiên `httpOnly`, `SameSite=Lax`, `Path=/` (để xác thực cả các endpoint khác), hết hạn vào `expiresAt`. */
-export function setSessionCookie(res: Response, secure: boolean, token: string, expiresAt: Date) {
-  // Path=/ (not /v1/auth) so the cookie also authenticates every other endpoint
-  res.cookie(REFRESH_COOKIE, token, {
-    httpOnly: true,
-    secure,
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-  });
+/** Thuộc tính cookie `xom_rt` theo spec/05 §2: `HttpOnly; Secure; SameSite=Lax; Path=/v1/auth`. `Secure` ở mọi môi trường, kể cả dev/test (`_decisions.md`). */
+const REFRESH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "lax",
+  path: REFRESH_COOKIE_PATH,
+} as const;
+
+/** Đặt cookie RefreshToken `xom_rt`, hết hạn vào `expiresAt`. */
+export function setRefreshCookie(res: Response, token: string, expiresAt: Date) {
+  res.cookie(REFRESH_COOKIE, token, { ...REFRESH_COOKIE_OPTIONS, expires: expiresAt });
 }
 
-/** Xoá cookie phiên (đăng xuất). */
-export function clearSessionCookie(res: Response, secure: boolean) {
-  res.clearCookie(REFRESH_COOKIE, {
-    httpOnly: true,
-    secure,
-    sameSite: "lax",
-    path: "/",
-  });
+/** Xoá cookie RefreshToken (đăng xuất). */
+export function clearRefreshCookie(res: Response) {
+  res.clearCookie(REFRESH_COOKIE, REFRESH_COOKIE_OPTIONS);
 }

@@ -13,7 +13,8 @@
     "typecheck": "bun run scripts/typecheck.ts",
     "lint": "bunx biome check .",
     "contracts": "bun run --filter @xom/protocol gen",
-    "code-map": "bun run scripts/code-map.ts"
+    "code-map": "bun run scripts/code-map.ts",
+    "keys:access-token": "bun run packages/adapters/scripts/gen-access-token-key.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

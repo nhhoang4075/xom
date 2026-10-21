@@ -4,6 +4,7 @@ import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
+import { ACCESS_TOKEN_TTL_SECONDS } from "@xom/protocol";
 
 /** Cấu hình runtime của các use case (TTL, giới hạn, URL), do app nạp từ biến môi trường. */
 export interface ServiceConfig {
@@ -13,6 +14,12 @@ export interface ServiceConfig {
   worldUrl: string;
   /** Thời gian sống của phiên (RefreshToken), giây. */
   sessionTtlSeconds: number;
+  /**
+   * Khoá bí mật (`REFRESH_TOKEN_SECRET`) để suy ra RefreshToken kế tiếp: `next = HMAC-SHA256(khoá, token cũ)` (spec/05 §2, `_decisions.md` "Cách lấy lại token kế tiếp trong ân hạn").
+   */
+  refreshTokenSecret: string;
+  /** Ân hạn (giây) sau `rotated_at`: dùng lại RefreshToken vừa xoay trong khoảng này thì nhận lại đúng token kế tiếp; quá thì thu hồi cả chuỗi. */
+  refreshTokenGraceSeconds: number;
   /** Thời gian sống của AccessToken, giây. */
   accessTokenTtlSeconds: number;
   /** Thời gian sống của magic link, giây. */
@@ -32,12 +39,13 @@ export interface ServiceConfig {
 }
 
 /**
- * Giá trị mặc định của {@link ServiceConfig} trừ `webOrigin` và `worldUrl` (bắt buộc app tự cung cấp).
- * Phiên 30 ngày, AccessToken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.
+ * Giá trị mặc định của {@link ServiceConfig} trừ `webOrigin`, `worldUrl` và `refreshTokenSecret` (bắt buộc app tự cung cấp).
+ * Phiên 30 ngày, ân hạn xoay RefreshToken 30 giây, AccessToken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.
  */
-export const DEFAULT_CONFIG: Omit<ServiceConfig, "webOrigin" | "worldUrl"> = {
+export const DEFAULT_CONFIG: Omit<ServiceConfig, "webOrigin" | "worldUrl" | "refreshTokenSecret"> = {
   sessionTtlSeconds: 30 * 24 * 3600,
-  accessTokenTtlSeconds: 15 * 60,
+  refreshTokenGraceSeconds: 30,
+  accessTokenTtlSeconds: ACCESS_TOKEN_TTL_SECONDS,
   magicLinkTtlSeconds: 15 * 60,
   magicLinksPerHour: 5,
   magicLinkCooldownSeconds: 60,

@@ -305,7 +305,7 @@ defineEndpoint({
 <p>Ví dụ thật: PR sửa lỗi chuyển hướng sau đăng nhập đã thêm <code>EmailLoginResult</code> vào <code>users.ts</code>, chạy <code>bun run contracts</code> (sinh <code>schemas/EmailLoginResult.json</code> và sửa hai file YAML), rồi sửa dòng tương ứng trong <code>spec/05-api.md</code>.</p>
 
 <h2 id="lech">Lệch đã biết</h2>
-<p class="note"><code>openapi.yaml</code> ghi <code>bearerFormat: "JWT (EdDSA, 15 phút)"</code>, và spec dự định có endpoint <code>/.well-known/jwks.json</code>. Hiện tại AccessToken thật được ký bằng <code>HmacTokenSigner</code>, dạng <code>base64url(JSON).base64url(HMAC-SHA256)</code>, chưa phải JWT EdDSA. Cái này chỉ cần khi có service khác tự kiểm tra token mà không hỏi api; khi đó sẽ đổi signer, hoặc sửa mô tả trong contract cho khớp.</p>
+<p class="note">Đã hết lệch về xác thực (#55): <code>openapi.yaml</code> ghi <code>bearerFormat: "JWT (EdDSA, 15 phút)"</code> và AccessToken thật đúng là JWT ký EdDSA (Ed25519) bằng <code>EddsaTokenSigner</code>, public key ở <code>GET /.well-known/jwks.json</code>. Mức <code>x-xom-auth</code> của từng endpoint cũng là thứ <code>AuthGuard</code> của api đọc để xác thực, nên contract và code không lệch được.</p>
 </main>
 </div>
 </body>
