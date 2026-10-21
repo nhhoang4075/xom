@@ -9,3 +9,4 @@ assets-private/
 .wrangler/
 .playwright-mcp/
 .claude/
+.agenthub/
