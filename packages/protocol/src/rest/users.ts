@@ -453,7 +453,8 @@ export const usersEndpoints = [
     permission: "có RefreshToken hợp lệ",
     response: AuthResult,
     rateLimit: "30/phút/IP",
-    notes: "RefreshToken xoay vòng mỗi lần; dùng lại token cũ thì thu hồi cả chuỗi.",
+    notes:
+      "RefreshToken xoay vòng mỗi lần; dùng lại token cũ trong 30 giây thì trả lại token kế tiếp, quá 30 giây thì thu hồi cả chuỗi.",
   }),
   defineEndpoint({
     operationId: "logout",

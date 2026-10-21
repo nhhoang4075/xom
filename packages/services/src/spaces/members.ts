@@ -10,6 +10,9 @@ import { toUserSummary } from "#src/users/profile.ts";
 
 const { spaceMembers, users } = schema;
 
+/** `aud` của cursor danh sách thành viên (JWT do `TokenSigner` ký): khác AccessToken nên không dùng thay nhau được. Cursor theo spec/05 §4 làm ở #65. */
+const MEMBER_CURSOR_AUDIENCE = "xom:cursor";
+
 type MemberRow = { user: typeof users.$inferSelect; role: Role; joinedAt: Date };
 
 /**
@@ -41,7 +44,7 @@ export { loadMember };
 
 /**
  * Liệt kê thành viên của xóm, cũ nhất trước, phân trang bằng cursor.
- * Cursor là `(joinedAt, userId)` ký HMAC để client không giả được (hạn 1 giờ); cursor sai thì `bad_request`. Người gọi phải là thành viên.
+ * Cursor là `(joinedAt, userId)` ký bằng `TokenSigner` để client không giả được (hạn 1 giờ); cursor sai thì `bad_request`. Người gọi phải là thành viên.
  */
 export async function listMembers(
   deps: Pick<Deps, "db" | "signer">,
@@ -53,8 +56,9 @@ export async function listMembers(
   // the cursor carries the timestamp as Postgres text: a JS Date would drop microseconds and repeat rows
   let after: { at: string; id: string } | null = null;
   if (opts.cursor) {
-    const c = await deps.signer.verify(opts.cursor);
-    if (!c || c.k !== "cur" || typeof c.at !== "string" || typeof c.id !== "string")
+    const checked = await deps.signer.verify(opts.cursor, MEMBER_CURSOR_AUDIENCE);
+    const c = checked.ok ? checked.claims : null;
+    if (!c || typeof c.at !== "string" || typeof c.id !== "string")
       throw new AppError("bad_request", "Cursor không hợp lệ.");
     after = { at: c.at, id: c.id };
   }
@@ -82,7 +86,10 @@ export async function listMembers(
   const last = pageRows.at(-1);
   const nextCursor =
     rows.length > opts.limit && last
-      ? await deps.signer.sign({ k: "cur", at: last.joinedAtRaw, id: last.user.id }, 3600)
+      ? await deps.signer.sign(
+          { at: last.joinedAtRaw, id: last.user.id },
+          { audience: MEMBER_CURSOR_AUDIENCE, ttlSeconds: 3600 },
+        )
       : null;
   return { items: pageRows.map(toMember), nextCursor };
 }

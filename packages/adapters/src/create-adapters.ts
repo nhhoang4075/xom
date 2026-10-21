@@ -4,13 +4,13 @@ import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import { systemClock } from "#src/clock/system.ts";
-import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
+import { type AppEnv, appEnv, type Env, isLocal, need } from "#src/env.ts";
 import { FakeIdentityProvider } from "#src/identity/fake.ts";
 import { GoogleIdentityProvider } from "#src/identity/google.ts";
 import { systemIds } from "#src/ids/system.ts";
 import { ConsoleMailer } from "#src/mailer/console.ts";
 import { ResendMailer } from "#src/mailer/resend.ts";
-import { HmacTokenSigner } from "#src/token-signer/hmac.ts";
+import { accessTokenSignerFromEnv } from "#src/token-signer/eddsa.ts";
 
 /**
  * Chọn mailer theo `MAILER` (bắt buộc, không có mặc định): `resend` (cần `RESEND_API_KEY`, `MAIL_FROM`) hoặc `console`.
@@ -67,18 +67,17 @@ export interface Adapters {
 
 /**
  * Dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động.
- * Kiểm `SESSION_SECRET` (dùng ký token). Connection token không cần khoá: đó là chuỗi ngẫu nhiên, DB chỉ lưu hash.
+ * Signer AccessToken là JWT EdDSA từ `ACCESS_TOKEN_KEYS` + `ACCESS_TOKEN_CURRENT_KID` (xem {@link accessTokenSignerFromEnv}). Connection token không cần khoá: đó là chuỗi ngẫu nhiên, DB chỉ lưu hash.
  */
 export function createAdapters(env: Env): Adapters {
   const clock = systemClock;
   const env_ = appEnv(env);
-  const sessionSecret = requireSecret(env, "SESSION_SECRET");
   return {
     appEnv: env_,
     clock,
     ids: systemIds,
     mailer: createMailer(env),
     identity: createIdentityProvider(env),
-    signer: new HmacTokenSigner(sessionSecret, clock),
+    signer: accessTokenSignerFromEnv(env, clock),
   };
 }

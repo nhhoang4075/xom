@@ -12,8 +12,8 @@ export interface ApiConfig {
   webOrigin: string;
   /** Địa chỉ WebSocket của app world (`ws://` hoặc `wss://`) để trả cho client khi cấp connection token. Từ `WORLD_URL`. */
   worldUrl: string;
-  /** Cookie có cờ `Secure` ở mọi nơi trừ `APP_ENV=dev|test` (tức chỉ khi production). */
-  cookieSecure: boolean;
+  /** Phiên bản đang chạy trả ở `GET /health`, từ `APP_VERSION` (mặc định `dev`). */
+  version: string;
 }
 
 function need(env: Env, name: string): string {
@@ -55,6 +55,6 @@ export function loadConfig(env: Env): ApiConfig {
     port,
     webOrigin,
     worldUrl,
-    cookieSecure: kind === "production",
+    version: env.APP_VERSION || "dev",
   };
 }

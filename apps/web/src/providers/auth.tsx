@@ -3,7 +3,6 @@
 import type { Me } from "@xom/protocol";
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 
 /** Giá trị mà {@link AuthProvider} chia sẻ cho cả ứng dụng. */
@@ -27,7 +26,7 @@ export function useAuth(): AuthValue {
   return v;
 }
 
-/** Component bao ngoài cả ứng dụng: lúc đầu gọi `GET /me` để biết đã đăng nhập chưa (lỗi thì coi như chưa), cấp {@link useAuth} và vẽ thông báo nổi (toast). */
+/** Component bao ngoài cả ứng dụng: lúc tải trang gọi `POST /auth/refresh` để lấy AccessToken (giữ trong bộ nhớ) và biết đã đăng nhập chưa, cấp {@link useAuth} và vẽ thông báo nổi (toast). */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [me, setMe] = useState<Me | null | undefined>(undefined);
@@ -35,12 +34,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     api
-      .me()
-      .then(setMe)
-      .catch((e) => {
-        if (e instanceof ApiError && e.status === 401) setMe(null);
-        else setMe(null);
-      });
+      .refresh()
+      .then((out) => setMe(out?.user ?? null))
+      .catch(() => setMe(null));
   }, []);
 
   const logout = useCallback(async () => {

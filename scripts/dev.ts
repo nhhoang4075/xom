@@ -15,7 +15,8 @@ const env: Record<string, string> = {
   IDENTITY: "fake",
   MAILER: "console",
   DATABASE_URL: "postgresql://localhost:5432/xom_dev",
-  SESSION_SECRET: "dev-session-secret-0123456789abcdef",
+  // ACCESS_TOKEN_KEYS unset: the api signs AccessTokens with an ephemeral Ed25519 key (dev/test only)
+  REFRESH_TOKEN_SECRET: "dev-refresh-token-secret-0123456789abcdef",
   API_PORT: apiPort,
   WORLD_PORT: worldPort,
   WEB_PORT: webPort,

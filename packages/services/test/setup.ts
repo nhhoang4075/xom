@@ -3,7 +3,7 @@
  * TEST_DATABASE_ADMIN_URL (default postgres://localhost:5432/postgres) must be able to CREATE DATABASE.
  */
 import { afterAll, beforeAll } from "bun:test";
-import { ConsoleMailer, FakeClock, FakeIdentityProvider, HmacTokenSigner, systemIds } from "@xom/adapters";
+import { ConsoleMailer, EddsaTokenSigner, FakeClock, FakeIdentityProvider, systemIds } from "@xom/adapters";
 import { AppError, consumeMagicLink, DEFAULT_CONFIG, type Deps, requestMagicLink } from "#src/index.ts";
 import { createDb, runMigrationsFor } from "#test/db.ts";
 
@@ -28,8 +28,13 @@ export function useServices(suffix: string) {
       ids: systemIds,
       mailer,
       identity,
-      signer: new HmacTokenSigner("test-signing-secret-0123456789abcdef", clock),
-      config: { ...DEFAULT_CONFIG, webOrigin: "http://web.test", worldUrl: "ws://world.test/ws" },
+      signer: EddsaTokenSigner.ephemeral(clock),
+      config: {
+        ...DEFAULT_CONFIG,
+        webOrigin: "http://web.test",
+        worldUrl: "ws://world.test/ws",
+        refreshTokenSecret: "test-refresh-secret-0123456789abcdef",
+      },
     } satisfies Deps);
   });
   afterAll(async () => {

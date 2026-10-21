@@ -1,9 +1,12 @@
 /**
- * REST client for apps/api: base URL, `ApiError`, and the request function. The session is the httpOnly cookie `xom_rt` (credentials: "include"); on a 401 we
- * try `POST /auth/refresh` once (refresh tokens rotate, so concurrent refreshes share one call) and retry.
+ * REST client for apps/api (spec/05 §2): every request carries `Authorization: Bearer <AccessToken>` from memory ({@link accessTokens});
+ * the httpOnly cookie `xom_rt` (Path=/v1/auth) is sent only to `/auth/*`. On a 401 the client refreshes once (shared within the tab and,
+ * through Web Locks, across tabs) and retries.
  */
 
+import type { AuthResult } from "@xom/protocol";
 import { apiPath } from "@xom/protocol";
+import { AccessTokenStore } from "#src/lib/api/access-token.ts";
 
 /** One URL path segment from a value that came from the URL bar: never lets it add `/` or `..` to the path. */
 export const seg = (v: string) => encodeURIComponent(v);
@@ -23,17 +26,25 @@ export class ApiError extends Error {
   }
 }
 
-let refreshing: Promise<boolean> | null = null;
-
-function refreshOnce(): Promise<boolean> {
-  refreshing ??= fetch(`${API_URL}${apiPath("/auth/refresh")}`, { method: "POST", credentials: "include" })
-    .then((r) => r.ok)
-    .catch(() => false)
-    .finally(() => {
-      refreshing = null;
-    });
-  return refreshing;
+/** `POST /auth/refresh` bằng cookie `xom_rt`: trả `AuthResult` mới, hoặc `null` khi không còn phiên. */
+async function postRefresh(): Promise<AuthResult | null> {
+  const res = await fetch(`${API_URL}${apiPath("/auth/refresh")}`, {
+    method: "POST",
+    credentials: "include",
+  });
+  return res.ok ? ((await res.json()) as AuthResult) : null;
 }
+
+/** AccessToken của tab này (chỉ trong bộ nhớ) và điều phối refresh. */
+export const accessTokens = new AccessTokenStore<AuthResult>({
+  refresh: postRefresh,
+  get locks() {
+    return typeof navigator !== "undefined" ? navigator.locks : undefined;
+  },
+  now: () => Date.now(),
+  setTimer: (fn, ms) => setTimeout(fn, ms),
+  clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+});
 
 /** Tuỳ chọn của một lời gọi API: header thêm, và `version` khi gọi endpoint `/v2` trở lên (mặc định 1, spec/05 §10). */
 interface RequestOptions {
@@ -41,6 +52,10 @@ interface RequestOptions {
   version?: number;
 }
 
+/**
+ * Gọi một endpoint: gắn Bearer (chờ lần refresh đang chạy nếu có), parse JSON, đổi lỗi thành {@link ApiError}.
+ * 401 ở endpoint không thuộc `/auth/*`: nếu token đã đổi trong lúc chờ thì thử lại ngay, không thì refresh một lần rồi thử lại một lần.
+ */
 export async function request<T>(
   method: string,
   path: string,
@@ -49,14 +64,23 @@ export async function request<T>(
   retried = false,
 ): Promise<T> {
   const { headers = {}, version } = opts;
+  const isAuth = path.startsWith("/auth/");
+  const token = isAuth ? null : await accessTokens.ready();
   const res = await fetch(`${API_URL}${apiPath(path, version)}`, {
     method,
-    credentials: "include",
-    headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...headers },
+    // the refresh cookie only matters on /auth/* (its Path is /v1/auth); Bearer endpoints never read it
+    credentials: isAuth ? "include" : "omit",
+    headers: {
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (res.status === 401 && !retried && !path.startsWith("/auth/")) {
-    if (await refreshOnce()) return request<T>(method, path, body, opts, true);
+  if (res.status === 401 && !retried && !isAuth) {
+    const now = accessTokens.current;
+    if ((now && now !== token) || (await accessTokens.refresh()))
+      return request<T>(method, path, body, opts, true);
   }
   if (!res.ok) {
     let code = "internal";

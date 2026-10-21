@@ -174,7 +174,7 @@ paths:
       tags:
         - auth
       summary: Cấp AccessToken mới từ cookie RefreshToken (xoay vòng)
-      description: "Quyền tối thiểu: có RefreshToken hợp lệ.\n\nRate limit: 30/phút/IP.\n\nRefreshToken xoay vòng mỗi lần; dùng lại token cũ thì thu hồi cả chuỗi."
+      description: "Quyền tối thiểu: có RefreshToken hợp lệ.\n\nRate limit: 30/phút/IP.\n\nRefreshToken xoay vòng mỗi lần; dùng lại token cũ trong 30 giây thì trả lại token kế tiếp, quá 30 giây thì thu hồi cả chuỗi."
       x-xom-auth: refresh
       security:
         - refreshCookie: []

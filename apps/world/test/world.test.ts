@@ -4,7 +4,7 @@
  * game time; the only real waits are a few ms for loopback frames to be handled.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { ConsoleMailer, FakeClock, FakeIdentityProvider, HmacTokenSigner, systemIds } from "@xom/adapters";
+import { ConsoleMailer, EddsaTokenSigner, FakeClock, FakeIdentityProvider, systemIds } from "@xom/adapters";
 import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
 import { TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
@@ -50,8 +50,13 @@ beforeAll(async () => {
     ids: systemIds,
     mailer: new ConsoleMailer(() => {}),
     identity: new FakeIdentityProvider(),
-    signer: new HmacTokenSigner("world-test-secret-0123456789abcdef", clock),
-    config: { ...DEFAULT_CONFIG, webOrigin: ORIGIN, worldUrl: "ws://localhost/ws" },
+    signer: EddsaTokenSigner.ephemeral(clock),
+    config: {
+      ...DEFAULT_CONFIG,
+      webOrigin: ORIGIN,
+      worldUrl: "ws://localhost/ws",
+      refreshTokenSecret: "world-refresh-secret-0123456789abcdef",
+    },
   };
   let seed = 7;
   world = await startWorld({

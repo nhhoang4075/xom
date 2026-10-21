@@ -12,9 +12,9 @@ import type {
   UserSettings,
 } from "@xom/protocol";
 import { apiPath } from "@xom/protocol";
-import { API_URL, request, seg } from "#src/lib/api/client.ts";
+import { API_URL, accessTokens, request, seg } from "#src/lib/api/client.ts";
 
-/** Máy khách REST gọi apps/api. Phiên là cookie httpOnly `xom_rt` (`credentials: "include"`); gặp 401 thì thử `POST /auth/refresh` một lần rồi gọi lại (các lần làm mới đồng thời dùng chung một lời gọi vì refresh token xoay vòng). */
+/** Máy khách REST gọi apps/api. Mọi request gắn `Authorization: Bearer <AccessToken>` (giữ trong bộ nhớ); cookie `xom_rt` chỉ đi tới `/auth/*`. Gặp 401 thì refresh một lần (chung cho cả tab và giữa các tab) rồi gọi lại. */
 export const api = {
   /** `POST /auth/email/start`: gửi magic link đăng nhập tới email (`humanCheckToken` tạm là `dev`). */
   startEmail: (email: string, redirectPath?: string) =>
@@ -24,10 +24,22 @@ export const api = {
       humanCheckToken: "dev",
       ...(redirectPath ? { redirectPath } : {}),
     }),
-  /** `POST /auth/email/verify`: đổi token trong magic link lấy phiên đăng nhập. */
-  verifyEmail: (token: string) => request<EmailLoginResult>("POST", "/auth/email/verify", { token }),
-  /** `POST /auth/logout`: đăng xuất. */
-  logout: () => request<void>("POST", "/auth/logout"),
+  /** `POST /auth/email/verify`: đổi token trong magic link lấy phiên đăng nhập; giữ AccessToken trả về trong bộ nhớ. */
+  verifyEmail: async (token: string) => {
+    const out = await request<EmailLoginResult>("POST", "/auth/email/verify", { token });
+    accessTokens.set(out);
+    return out;
+  },
+  /** `POST /auth/refresh`: lấy AccessToken từ cookie (lúc tải trang); trả `AuthResult` hoặc `null` nếu chưa đăng nhập. */
+  refresh: () => accessTokens.refresh(),
+  /** `POST /auth/logout`: đăng xuất; quên AccessToken trong bộ nhớ dù server trả gì. */
+  logout: async () => {
+    try {
+      await request<void>("POST", "/auth/logout");
+    } finally {
+      accessTokens.clear();
+    }
+  },
   /** URL để trình duyệt chuyển sang đăng nhập Google (`/auth/google/start`); `redirectPath` là nơi quay lại sau khi xong. */
   googleStartUrl: (redirectPath = "/") =>
     `${API_URL}${apiPath("/auth/google/start")}?redirectPath=${encodeURIComponent(redirectPath)}`,

@@ -85,16 +85,15 @@
 <p>Vì vậy một controller của Xóm gần như luôn có 3 dòng: <b>xác thực</b> → <b>kiểm tra input theo contract</b> → <b>gọi service rồi kiểm tra output theo contract</b>.</p>
 <div class="real"><div class="path"><code>apps/api/src/me/me.controller.ts</code></div>
 <pre><code>  @Patch("me")
-  async update(@Req() req: Request) {
-    const userId = await this.session.require(req);
+  async update(@Req() req: Request, @AuthUserId() userId: string) {
     const body = contract("updateMe").body(req.body);
     return contract("updateMe").response(await updateMe({ db: this.db }, userId, body));</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Khi có <code>PATCH /v1/me</code>: bắt buộc đăng nhập, lấy <code>userId</code>; kiểm tra body theo schema <code>updateMe</code> trong <code>@xom/protocol</code>; gọi service <code>updateMe</code> rồi trả kết quả." Kết quả được <a href="#vongdoi"><code>ResponseContractInterceptor</code></a> kiểm tra theo schema response trước khi thành JSON.</p></div>
+<p class="say"><b>Đọc thành lời:</b> "Khi có <code>PATCH /v1/me</code>: <a href="#vongdoi"><code>AuthGuard</code></a> đã kiểm AccessToken trong <code>Authorization: Bearer</code> (contract ghi endpoint này mức <code>user</code>), <code>@AuthUserId()</code> đưa <code>userId</code> vào; kiểm tra body theo schema <code>updateMe</code> trong <code>@xom/protocol</code>; gọi service <code>updateMe</code> rồi trả kết quả." Kết quả được <a href="#vongdoi"><code>ResponseContractInterceptor</code></a> kiểm tra theo schema response trước khi thành JSON.</p></div>
 
 <h2 id="tang">Ba tầng: Bun, Express, Nest</h2>
 <p>Nest không tự nói chuyện với mạng. Một request đi qua ba tầng, mỗi tầng làm một việc:</p>
 <pre><code>Bun        runtime chạy JavaScript; mở cổng mạng qua module node:http
- └ Express  nhận request, chạy middleware (writeGuard), khớp URL với route
+ └ Express  nhận request, chạy middleware (requireJsonBody), khớp URL với route
     └ Nest   lúc khởi động: đăng ký route vào Express từ các decorator
              lúc chạy: gọi phương thức controller, tiêm phụ thuộc, đổi lỗi thành JSON</code></pre>
 
@@ -116,7 +115,7 @@ createServer((req, res) =&gt; {
 <p>Express là một thư viện xây trên <code>node:http</code>. Thứ <code>express()</code> trả về thực chất chính là một hàm <code>(req, res) =&gt; …</code> như trên. <code>app.listen(3001)</code> chỉ là cách viết gọn của <code>createServer(app).listen(3001)</code>. Express thêm vào:</p>
 <ul>
 <li>bảng route: <code>app.get("/v1/spaces/:spaceId", handler)</code>, tự tách <code>req.params.spaceId</code>;</li>
-<li>middleware: chuỗi hàm chạy trước handler, như <code>writeGuard</code> hay đọc body JSON thành <code>req.body</code>;</li>
+<li>middleware: chuỗi hàm chạy trước handler, như <code>requireJsonBody</code> hay đọc body JSON thành <code>req.body</code>;</li>
 <li>tiện ích trên <code>req</code>/<code>res</code>: <code>req.query</code>, <code>res.json(...)</code>, <code>res.cookie(...)</code>, <code>res.redirect(...)</code>.</li>
 </ul>
 <p><code>req</code> và <code>res</code> của Express chính là object của <code>node:http</code>, được gắn thêm các tiện ích. Vì vậy Express <strong>cần runtime có <code>node:http</code></strong>.</p>
@@ -130,22 +129,23 @@ createServer((req, res) =&gt; {
 <tr><th>Dấu vết Express trong Xóm</th><th>Ở đâu</th></tr>
 <tr><td>Gói adapter <code>@nestjs/platform-express</code></td><td><code>apps/api/package.json</code></td></tr>
 <tr><td>App kiểu <code>NestExpressApplication</code></td><td><code>apps/api/src/app.ts</code></td></tr>
-<tr><td><code>app.use(writeGuard(...))</code>: middleware Express thuần</td><td><code>app.ts</code>, <code>shared/write-guard.ts</code></td></tr>
+<tr><td><code>app.use(requireJsonBody())</code>: middleware Express thuần</td><td><code>app.ts</code>, <code>shared/json-body.ts</code></td></tr>
 <tr><td><code>@Req()</code>/<code>@Res()</code> trả <code>Request</code>/<code>Response</code> của Express (<code>import type … from "express"</code>)</td><td>các controller</td></tr>
 <tr><td><code>res.cookie</code>, <code>res.clearCookie</code>, <code>res.redirect</code></td><td><code>auth/auth.controller.ts</code></td></tr>
 <tr><td><code>app.listen(config.port)</code>: Nest gọi xuống Express, Express gọi xuống <code>node:http</code></td><td><code>apps/api/src/main.ts</code></td></tr>
 </table></div>
-<p class="note">Đổi sang Fastify về lý thuyết chỉ là đổi adapter, nhưng phải viết lại <code>writeGuard</code> và mọi chỗ dùng kiểu <code>Request</code>/<code>Response</code> của Express. Hiện không có lý do để đổi: phần chậm của api là truy vấn Postgres, không phải tầng HTTP.</p>
+<p class="note">Đổi sang Fastify về lý thuyết chỉ là đổi adapter, nhưng phải viết lại <code>requireJsonBody</code> và mọi chỗ dùng kiểu <code>Request</code>/<code>Response</code> của Express. Hiện không có lý do để đổi: phần chậm của api là truy vấn Postgres, không phải tầng HTTP.</p>
 
 <h2 id="luong">Một request đi qua đâu</h2>
 <div class="tw"><table>
 <tr><th>#</th><th>Bước</th><th>Ở đâu</th><th>Sai thì</th></tr>
-<tr><td>1</td><td><code>writeGuard</code>: request ghi phải từ web Xóm hoặc có Bearer, body phải JSON</td><td><code>shared/write-guard.ts</code>, gắn bằng <code>app.use(...)</code> trong <code>app.ts</code> (middleware của Express, chạy trước Nest)</td><td>403 / 415, dừng luôn</td></tr>
+<tr><td>1</td><td><code>requireJsonBody</code>: có body thì body phải là JSON</td><td><code>shared/json-body.ts</code>, gắn bằng <code>app.use(...)</code> trong <code>app.ts</code> (middleware của Express, chạy trước Nest)</td><td>ném <code>AppError</code> → 400 <code>bad_request</code> (qua <code>ErrorFilter</code>)</td></tr>
 <tr><td>2</td><td>Nest tìm route: phiên bản (<code>/v1</code> mặc định, <code>/v2</code> nếu handler có <code>@Version("2")</code>) + đường dẫn trong <code>@Get</code>/<code>@Post</code>…</td><td><code>app.enableVersioning</code>, <a href="#version"><code>@Version</code></a>, các <code>@Controller</code></td><td>404</td></tr>
-<tr><td>3</td><td>Nest dựng controller (một lần) và tiêm các port (<code>db</code>, <code>clock</code>…) và <code>session</code></td><td><code>@Inject</code> trong constructor</td><td>lỗi lúc khởi động</td></tr>
-<tr><td>4</td><td>Handler chạy: <code>session.require</code> → <code>contract().params/query/body</code> → service → <code>return</code></td><td>file <code>*.controller.ts</code></td><td>ném <code>AppError</code></td></tr>
+<tr><td>3</td><td>Nest dựng controller (một lần) và tiêm các port (<code>db</code>, <code>clock</code>…)</td><td><code>@Inject</code> trong constructor</td><td>lỗi lúc khởi động</td></tr>
+<tr><td>3b</td><td><code>AuthGuard</code> xác thực theo mức <code>auth</code> của endpoint trong contract: Bearer cho <code>user</code>/<code>optional</code>, <code>Origin</code> + cookie <code>xom_rt</code> cho <code>refresh</code></td><td><code>shared/auth.guard.ts</code>, gắn bằng provider <code>APP_GUARD</code> trong <code>app.ts</code></td><td>401 / 403</td></tr>
+<tr><td>4</td><td>Handler chạy: <code>contract().params/query/body</code> → service → <code>return</code> (<code>userId</code> lấy bằng <code>@AuthUserId()</code>)</td><td>file <code>*.controller.ts</code></td><td>ném <code>AppError</code></td></tr>
 <tr><td>5</td><td>Giá trị <code>return</code> được kiểm tra theo schema response của contract (bỏ trường thừa), rồi thành JSON, mã HTTP theo <code>@HttpCode</code> (mặc định GET 200, POST 201)</td><td><a href="#vongdoi"><code>ResponseContractInterceptor</code></a>, gắn bằng <code>app.useGlobalInterceptors</code>; rồi Nest</td><td>500 <code>internal</code></td></tr>
-<tr><td>6</td><td>Lỗi bị ném ở bước 2–5 → <code>ErrorFilter</code> đổi thành <code>{ error: { code, message } }</code></td><td><code>shared/errors.ts</code>, gắn bằng <code>app.useGlobalFilters</code></td><td></td></tr>
+<tr><td>6</td><td>Lỗi bị ném ở bước 1–5 → <code>ErrorFilter</code> đổi thành <code>{ error: { code, message } }</code></td><td><code>shared/errors.ts</code>, gắn bằng <code>app.useGlobalFilters</code></td><td></td></tr>
 </table></div>
 <p>Luồng đăng nhập trong <a href="luong.html">Đọc code theo luồng</a> đi qua đúng các bước này.</p>
 
@@ -216,9 +216,9 @@ class MeController {
   class PortsModule {}</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Mỗi port và mỗi cấu hình là một provider riêng, đăng ký dưới token của nó (<code>useValue</code> = dùng nguyên giá trị có sẵn). <code>@Global()</code> cho mọi module khác tiêm được mà không cần <code>imports</code> lại."</p></div>
 <div class="real"><div class="path"><code>apps/api/src/me/me.module.ts</code></div>
-<pre><code>@Module({ controllers: [MeController], providers: [Session] })
+<pre><code>@Module({ controllers: [MeController] })
 export class MeModule {}</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Module <code>me</code> có một controller và class <code>Session</code> (Nest tự <code>new</code> một lần)."</p></div>
+<p class="say"><b>Đọc thành lời:</b> "Module <code>me</code> có một controller; các port nó cần lấy từ <code>PortsModule</code> toàn cục."</p></div>
 <p>Thêm controller mới thì phải có module của nó và đưa module đó vào <code>imports</code> của <code>AppModule</code>, nếu không route của nó không tồn tại (404).</p>
 
 <h2 id="controller"><code>@Controller</code>, <code>@Get</code>, <code>@Post</code>, <code>@Patch</code>, <code>@Delete</code></h2>
@@ -313,8 +313,8 @@ export class MeModule {}</code></pre>
 <div class="real"><div class="path"><code>apps/api/src/auth/auth.controller.ts</code></div>
 <pre><code>  async verifyEmail(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     ...
-    this.session.setSessionCookie(res, out.session.token, out.session.expiresAt);</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Đặt cookie phiên vào response, rồi vẫn để Nest gửi JSON kết quả đăng nhập."</p></div>
+    setRefreshCookie(res, out.session.token, out.session.expiresAt);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Đặt cookie RefreshToken <code>xom_rt</code> (<code>HttpOnly; Secure; SameSite=Lax; Path=/v1/auth</code>) vào response, rồi vẫn để Nest gửi JSON kết quả đăng nhập (có AccessToken)."</p></div>
 <div class="real"><div class="path"><code>apps/api/src/auth/auth.controller.ts</code></div>
 <pre><code>  async startGoogle(@Req() req: Request, @Res() res: Response) {
     ...
@@ -343,8 +343,8 @@ export class MeModule {}</code></pre>
 <h2 id="di"><code>@Injectable</code>, <code>@Inject</code>: tiêm phụ thuộc</h2>
 <p>"Tiêm phụ thuộc" (dependency injection, DI) nghĩa là class <em>không tự tạo</em> thứ nó cần (DB, cấu hình…), mà khai báo trong constructor và để Nest đưa vào. Nhờ vậy test thay được bản giả mà không sửa controller.</p>
 <ul>
-<li><code>@Injectable()</code> trên class <a href="symbols.html#Session"><code>Session</code></a>: Nest được phép tạo class này (một lần) và tiêm nó vào chỗ khác. Nó cũng phải có trong <code>providers</code> của module.</li>
-<li><code>@Inject(token)</code> trên từng tham số constructor: tiêm thứ đăng ký dưới <code>token</code>. Token là <code>Symbol</code> trong <code>config/tokens.ts</code>, mỗi port một token (<a href="symbols.html#DB"><code>DB</code></a>, <a href="symbols.html#CLOCK"><code>CLOCK</code></a>, <a href="symbols.html#IDS"><code>IDS</code></a>, <a href="symbols.html#MAILER"><code>MAILER</code></a>, <a href="symbols.html#IDENTITY"><code>IDENTITY</code></a>, <a href="symbols.html#TOKEN_SIGNER"><code>TOKEN_SIGNER</code></a>) cộng hai token cấu hình (<a href="symbols.html#SERVICE_CONFIG"><code>SERVICE_CONFIG</code></a>, <a href="symbols.html#CONFIG"><code>CONFIG</code></a>) hoặc chính class (<code>Session</code>).</li>
+<li><code>@Injectable()</code> trên class <a href="symbols.html#AuthGuard"><code>AuthGuard</code></a>: Nest được phép tạo class này (một lần) và tiêm port vào nó. Nó cũng phải có trong <code>providers</code> của một module (ở đây là <code>{ provide: APP_GUARD, useClass: AuthGuard }</code> của <code>AppModule</code>).</li>
+<li><code>@Inject(token)</code> trên từng tham số constructor: tiêm thứ đăng ký dưới <code>token</code>. Token là <code>Symbol</code> trong <code>config/tokens.ts</code>, mỗi port một token (<a href="symbols.html#DB"><code>DB</code></a>, <a href="symbols.html#CLOCK"><code>CLOCK</code></a>, <a href="symbols.html#IDS"><code>IDS</code></a>, <a href="symbols.html#MAILER"><code>MAILER</code></a>, <a href="symbols.html#IDENTITY"><code>IDENTITY</code></a>, <a href="symbols.html#TOKEN_SIGNER"><code>TOKEN_SIGNER</code></a>) cộng hai token cấu hình (<a href="symbols.html#SERVICE_CONFIG"><code>SERVICE_CONFIG</code></a>, <a href="symbols.html#CONFIG"><code>CONFIG</code></a>).</li>
 </ul>
 <div class="real"><div class="path"><code>apps/api/src/me/me.controller.ts</code></div>
 <pre><code>@Controller()
@@ -354,10 +354,9 @@ export class MeController {
     @Inject(CLOCK) private clock: Clock,
     @Inject(IDS) private ids: IdGenerator,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
-    @Inject(Session) private session: Session,
   ) {}</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Khi tạo <code>MeController</code>, đưa vào <code>db</code> thứ đăng ký dưới nhãn <code>DB</code>, <code>clock</code> dưới nhãn <code>CLOCK</code>… và vào <code>session</code> object <code>Session</code>. Chữ <code>private</code> trước tham số là cú pháp TypeScript: tự biến tham số thành thuộc tính <code>this.db</code>, <code>this.session</code>. Controller chỉ xin đúng port nó dùng; use case nhận lại đúng phần đó, ví dụ <code>updateMe({ db: this.db }, …)</code>."</p></div>
-<p class="note"><b>Vì sao phải ghi <code>@Inject</code> ở mọi tham số?</b> Trong dự án Nest thông thường, chỉ cần viết <code>constructor(private session: Session)</code>: trình biên dịch TypeScript ghi lại kiểu của từng tham số (tuỳ chọn <code>emitDecoratorMetadata</code>) và Nest đọc kiểu đó để biết tiêm gì. Bun chạy TypeScript trực tiếp và <strong>không ghi lại kiểu</strong> (repo đặt rõ <code>"emitDecoratorMetadata": false</code>), nên Nest không biết gì. Quên <code>@Inject</code> thì tham số là <code>undefined</code> và lỗi chỉ hiện khi gọi tới. Còn các port (<code>Db</code>, <code>Clock</code>…) là <code>interface</code> hay kiểu, không tồn tại lúc chạy, nên dù có metadata cũng phải dùng token <code>Symbol</code>.</p>
+<p class="say"><b>Đọc thành lời:</b> "Khi tạo <code>MeController</code>, đưa vào <code>db</code> thứ đăng ký dưới nhãn <code>DB</code>, <code>clock</code> dưới nhãn <code>CLOCK</code>… Chữ <code>private</code> trước tham số là cú pháp TypeScript: tự biến tham số thành thuộc tính <code>this.db</code>, <code>this.clock</code>. Controller chỉ xin đúng port nó dùng; use case nhận lại đúng phần đó, ví dụ <code>updateMe({ db: this.db }, …)</code>."</p></div>
+<p class="note"><b>Vì sao phải ghi <code>@Inject</code> ở mọi tham số?</b> Trong dự án Nest thông thường, chỉ cần viết <code>constructor(private users: UsersService)</code>: trình biên dịch TypeScript ghi lại kiểu của từng tham số (tuỳ chọn <code>emitDecoratorMetadata</code>) và Nest đọc kiểu đó để biết tiêm gì. Bun chạy TypeScript trực tiếp và <strong>không ghi lại kiểu</strong> (repo đặt rõ <code>"emitDecoratorMetadata": false</code>), nên Nest không biết gì. Quên <code>@Inject</code> thì tham số là <code>undefined</code> và lỗi chỉ hiện khi gọi tới. Còn các port (<code>Db</code>, <code>Clock</code>…) là <code>interface</code> hay kiểu, không tồn tại lúc chạy, nên dù có metadata cũng phải dùng token <code>Symbol</code>.</p>
 
 <h4 id="symbol"><code>Symbol</code> là gì, khác chuỗi thế nào</h4>
 <p><code>Symbol</code> là một kiểu giá trị nguyên thuỷ của JavaScript, đứng cạnh <code>string</code>, <code>number</code>, <code>boolean</code>. Mỗi lần gọi <code>Symbol(...)</code> tạo ra một giá trị <strong>mới và duy nhất</strong>: nó chỉ bằng chính nó, dù mô tả có giống hệt.</p>
@@ -382,7 +381,7 @@ String(a)            // "Symbol(DB)"
 <tr><td>Một module khai báo hai provider cùng token, ví dụ gộp danh sách provider của mình với một danh sách lấy từ thư viện</td><td>Cái khai báo sau <b>đè lặng lẽ</b> cái trước; controller nhận nhầm giá trị, không lỗi, không cảnh báo</td><td>Không xảy ra: hai symbol do hai nơi tạo là hai giá trị khác nhau</td></tr>
 <tr><td><code>imports</code> một module thư viện có export provider <code>"CONFIG"</code> của nó, còn app quên đăng ký <code>"CONFIG"</code> của mình</td><td>Controller nhận <b>cấu hình của thư viện</b>, app vẫn khởi động bình thường</td><td>Lỗi ngay lúc khởi động: <code>Nest can't resolve dependencies of the C3 (?) … Symbol(CONFIG)</code></td></tr>
 </table></div>
-<p>Cả hai đều là lỗi khó tìm: chạy được, chỉ sai giá trị. Với Symbol, muốn tiêm <code>DB</code> thì phải <code>import { DB } from "#src/config/tokens.ts"</code>: gõ sai tên biến là lỗi biên dịch, không ai tạo trùng được, và thiếu provider thì app không khởi động. Xóm có sáu module và tám token; dùng Symbol là để thêm module hay thư viện cũng không gặp chuyện này. Class như <code>Session</code> thì tự nó đã là token duy nhất, nên <code>@Inject(Session)</code> dùng chính class.</p>
+<p>Cả hai đều là lỗi khó tìm: chạy được, chỉ sai giá trị. Với Symbol, muốn tiêm <code>DB</code> thì phải <code>import { DB } from "#src/config/tokens.ts"</code>: gõ sai tên biến là lỗi biên dịch, không ai tạo trùng được, và thiếu provider thì app không khởi động. Xóm có bảy module và tám token; dùng Symbol là để thêm module hay thư viện cũng không gặp chuyện này. Class như <code>AuthGuard</code> thì tự nó đã là token duy nhất, nên <code>useClass: AuthGuard</code> dùng chính class.</p>
 <p class="note">"Symbol" ở đây là kiểu dữ liệu của JavaScript. Trang <a href="symbols.html">Bảng tra symbol</a> dùng chữ "symbol" theo nghĩa khác: mọi tên được export trong code (hàm, class, hằng số, kiểu).</p>
 
 <h2 id="catch"><code>@Catch()</code>: <code>ErrorFilter</code>, <code>ArgumentsHost</code></h2>
@@ -433,7 +432,7 @@ host.switchToHttp().getResponse()     // cũng là res, nhưng đọc rõ nghĩa
 host.getType()                        // "http"</code></pre>
 <p>Xóm gọi <code>switchToHttp()</code> mà không hỏi <code>getType()</code> trước, vì api chỉ có route HTTP. WebSocket của Xóm nằm ở <code>apps/world</code> (Bun.serve), không đi qua Nest.</p>
 <p class="note"><b><code>getResponse&lt;Response&gt;()</code> không kiểm tra gì.</b> Nest khai báo <code>getResponse&lt;T = any&gt;(): T</code>, nên <code>&lt;Response&gt;</code> chỉ là lời hứa với TypeScript rằng đây là <code>Response</code> của Express (giống <code>&lt;T&gt;</code> ghi tay của <code>contract()</code> bản cũ, đã bỏ ở issue #54). Hứa đúng vì Xóm dùng adapter Express (xem <a href="#tang">Ba tầng</a>); đổi sang Fastify thì object thật khác và <code>res.status(...).json(...)</code> sẽ hỏng.</p>
-<p><b>Họ hàng: <code>ExecutionContext</code>.</b> Đây là <code>ArgumentsHost</code> có thêm <code>getClass()</code> và <code>getHandler()</code> (controller nào, phương thức nào đang chạy). Guard và interceptor của Nest nhận loại này để đọc metadata của route, ví dụ "route này cần quyền gì". Xóm không dùng guard hay interceptor (xem <a href="#khongdung">Nest có, Xóm không dùng</a>), nên không gặp nó.</p>
+<p><b>Họ hàng: <code>ExecutionContext</code>.</b> Đây là <code>ArgumentsHost</code> có thêm <code>getClass()</code> và <code>getHandler()</code> (controller nào, phương thức nào đang chạy). Guard và interceptor của Nest nhận loại này để đọc metadata của route, ví dụ "route này cần quyền gì". Ở Xóm, <code>AuthGuard</code> dùng <code>context.getClass()</code> và <code>context.getHandler()</code> để tìm endpoint của route trong contract, rồi làm đúng mức <code>auth</code> của nó (xem <a href="#vongdoi">Guard</a>).</p>
 
 <h4>Ba nhánh lỗi</h4>
 <div class="tw"><table>
@@ -446,7 +445,7 @@ host.getType()                        // "http"</code></pre>
 <pre><code>POST /v1/auth/email/start  body "{bad"   → 400 {"error":{"code":"bad_request","message":"Yêu cầu không hợp lệ."}}
 GET  /v1/khong-co                        → 404 {"error":{"code":"not_found","message":"Không tìm thấy."}}</code></pre>
 <p>Nhờ filter này, service chỉ cần <code>throw notFound(...)</code> hay <code>throw conflict(...)</code>, không bao giờ đụng tới mã HTTP. Đó là cách giữ luật "<code>packages/services</code> không import <code>@nestjs/*</code>".</p>
-<p class="note"><b>Middleware thì sao?</b> <code>writeGuard</code> gắn bằng <code>app.use</code>, chạy trước khi request vào tới controller. Nó tự ghi response 403/415 (cùng dạng <code>{ error: { code, message } }</code>) rồi dừng, không <code>throw</code>. Nhưng nếu một middleware <code>throw</code> thì lỗi <em>vẫn</em> tới <code>ErrorFilter</code>: đã thử bằng một app Nest nhỏ, lỗi ném trong <code>app.use</code> và lỗi ném trong handler đều vào filter, với <code>host.getType() === "http"</code> và <code>host.getArgs().length === 3</code> (<code>req</code>, <code>res</code>, <code>next</code>). Vì vậy middleware mới có thể <code>throw new AppError(...)</code> như service.</p>
+<p class="note"><b>Middleware thì sao?</b> <code>requireJsonBody</code> (<code>shared/json-body.ts</code>) gắn bằng <code>app.use</code>, chạy trước khi request vào tới controller. Body không phải JSON thì nó <code>throw new AppError("bad_request", …)</code> (đồng bộ, không gọi <code>next</code>) và <code>ErrorFilter</code> trả 400 <code>{ error: { code: "bad_request", message } }</code> như mọi lỗi khác (spec/05 §3: 400, không phải 415). Lỗi ném trong <code>app.use</code> tới được filter: lỗi ở middleware và lỗi ở handler đều vào filter, với <code>host.getType() === "http"</code> và <code>host.getArgs().length === 3</code> (<code>req</code>, <code>res</code>, <code>next</code>); test "a body that is not JSON is 400 bad_request" trong <code>apps/api/test/api.test.ts</code> giữ điều này. Middleware không còn chống CSRF: trước đây <code>writeGuard</code> kiểm <code>Origin</code> cho mọi request ghi vì cookie là phiên; nay chỉ <code>/auth/refresh</code> và <code>/auth/logout</code> nhận cookie, nên <code>AuthGuard</code> kiểm <code>Origin</code> riêng ở hai endpoint đó (spec/05 §2, quyết định A8).</p>
 
 <h2 id="vongdoi">Decorator, pipe, guard, interceptor, filter <small>năm khái niệm của Nest và thứ tự chạy</small></h2>
 <p>Ngoài controller và module, Nest có thêm bốn "móc" (hook) để chen code vào trước hoặc sau handler mà không phải sửa thân handler: <b>pipe</b>, <b>guard</b>, <b>interceptor</b> và <b>exception filter</b>. Cả bốn đều là class bình thường, gắn vào route bằng một decorator. Mục này giải thích từng thứ bằng ví dụ trong repo, rồi giải thích vì sao Xóm dùng interceptor để kiểm tra response nhưng <em>không</em> dùng decorator <code>@Contract</code> để kiểm tra request.</p>
@@ -455,7 +454,7 @@ GET  /v1/khong-co                        → 404 {"error":{"code":"not_found","m
 <p>Như đã nói ở <a href="#decorator">Decorator là gì</a>, decorator chỉ <b>ghi chú</b> (metadata) lên đích; Nest đọc ghi chú lúc dựng app. Các decorator Xóm đang dùng:</p>
 <div class="tw"><table>
 <tr><th>Decorator</th><th>Ghi chú gì</th><th>Ví dụ trong repo</th></tr>
-<tr><td><code>@Module({...})</code></td><td>class này là module: có những controller, provider, module con nào</td><td><code>@Module({ controllers: [MeController], providers: [Session] })</code> trong <code>me/me.module.ts</code></td></tr>
+<tr><td><code>@Module({...})</code></td><td>class này là module: có những controller, provider, module con nào</td><td><code>@Module({ controllers: [AuthController, JwksController] })</code> trong <code>auth/auth.module.ts</code></td></tr>
 <tr><td><code>@Global()</code></td><td>provider của module này tiêm được ở mọi module khác, không cần <code>imports</code></td><td><code>PortsModule</code> trong <code>config/ports.module.ts</code></td></tr>
 <tr><td><code>@Controller(prefix)</code></td><td>class chứa route, mọi route bắt đầu bằng <code>prefix</code></td><td><code>@Controller("auth")</code> → <code>/v1/auth/...</code></td></tr>
 <tr><td><code>@Get(path)</code>, <code>@Post</code>…</td><td>phương thức này xử lý method + path đó</td><td><code>@Patch("me")</code> → <code>PATCH /v1/me</code></td></tr>
@@ -485,15 +484,27 @@ const op = this.reflector.get&lt;string&gt;("operationId", context.getHandler())
 
 <h4>Guard: cho request đi tiếp hay không</h4>
 <p>Guard là class có hàm <code>canActivate(context)</code> (giao diện <code>CanActivate</code>) trả <code>true</code> (đi tiếp) hoặc <code>false</code>/ném lỗi (chặn, thường là 401/403). Gắn bằng <code>@UseGuards(...)</code> trên route hay controller, hoặc <code>app.useGlobalGuards</code>. Guard chạy <em>trước</em> pipe và handler, nên hợp với xác thực và phân quyền.</p>
-<pre><code>@Injectable()
-class AuthGuard implements CanActivate {
-  async canActivate(context: ExecutionContext) {
-    const req = context.switchToHttp().getRequest&lt;Request&gt;();
-    return Boolean(await verifyAccessToken(req.headers.authorization));
-  }
-}
-@Get("me") @UseGuards(AuthGuard) me() { ... }</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Chỉ cho vào <code>me</code> khi header <code>Authorization</code> có AccessToken hợp lệ." Hiện Xóm xác thực bằng <code>await this.session.require(req)</code> ở đầu handler (xem <a href="#khongdung">bảng bên dưới</a>); việc chuyển sang AccessToken EdDSA qua Bearer (issue #55) có thể dùng một guard như trên.</p>
+<div class="real"><div class="path"><code>apps/api/src/shared/auth.guard.ts</code></div>
+<pre><code>async canActivate(context: ExecutionContext): Promise&lt;boolean&gt; {
+  const endpoint = endpointOfRoute(context.getClass(), context.getHandler());
+  if (!endpoint) throw new Error(...);           // route not in the contract
+  const req = context.switchToHttp().getRequest&lt;AuthedRequest&gt;();
+  switch (endpoint.auth) {
+    case "public":
+      return true;
+    case "optional": { ... }                     // Bearer if present
+    case "user": {
+      const token = bearerOf(req);
+      if (token === null) throw unauthenticated();
+      req[USER_ID] = await verifyAccessToken({ db: this.db, signer: this.signer }, token);
+      return true;
+    }
+    case "refresh":
+      if (req.headers.origin !== this.config.webOrigin) throw forbidden("Yêu cầu không đến từ Xóm.");
+      if (!readCookie(req, REFRESH_COOKIE)) throw unauthenticated();
+      return true;
+    ...</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Trước mỗi handler, tìm endpoint của route trong contract và làm đúng mức <code>auth</code> của nó (spec/05 §2): <code>user</code> bắt buộc AccessToken (JWT EdDSA) trong <code>Authorization: Bearer</code>, không bao giờ đọc cookie; <code>refresh</code> (chỉ <code>/auth/refresh</code>, <code>/auth/logout</code>) bắt buộc header <code>Origin</code> đúng web của môi trường (chống CSRF, sai thì 403) và có cookie <code>xom_rt</code>." Guard gắn cho mọi route bằng provider <code>{ provide: APP_GUARD, useClass: AuthGuard }</code> trong <code>AppModule</code>; handler đọc người gọi bằng tham số <code>@AuthUserId() userId</code>. Mức xác thực vì vậy chỉ có một nguồn là contract, giống cách interceptor bên dưới đọc schema response.</p></div>
 
 <h4>Interceptor: bọc quanh handler, trước và sau</h4>
 <p>Interceptor là class có hàm <code>intercept(context, next)</code> (giao diện <code>NestInterceptor</code>). Code trước <code>next.handle()</code> chạy <b>trước</b> handler; <code>next.handle()</code> trả một <code>Observable</code> (luồng dữ liệu của thư viện rxjs) chứa giá trị handler <code>return</code>, và <code>.pipe(map(...))</code> trên luồng đó chạy <b>sau</b> handler, đổi được giá trị trước khi Nest gửi đi. Gắn bằng <code>@UseInterceptors(...)</code> hoặc <code>app.useGlobalInterceptors</code>. Xóm có đúng một interceptor, gắn cho mọi route:</p>
@@ -522,8 +533,8 @@ class AuthGuard implements CanActivate {
 <h4>Thứ tự chạy của một request</h4>
 <div class="tw"><table>
 <tr><th>#</th><th>Bước</th><th>Ở Xóm</th></tr>
-<tr><td>1</td><td>Middleware (Express)</td><td><code>writeGuard</code> (<code>app.use</code>)</td></tr>
-<tr><td>2</td><td>Guard (<code>canActivate</code>)</td><td>chưa có; xác thực đang ở đầu handler (<code>session.require</code>)</td></tr>
+<tr><td>1</td><td>Middleware (Express)</td><td><code>requireJsonBody</code> (<code>app.use</code>)</td></tr>
+<tr><td>2</td><td>Guard (<code>canActivate</code>)</td><td><code>AuthGuard</code> (<code>APP_GUARD</code>): xác thực theo mức <code>auth</code> của contract</td></tr>
 <tr><td>3</td><td>Interceptor, phần <em>trước</em> <code>next.handle()</code></td><td><code>ResponseContractInterceptor</code> tìm endpoint của route</td></tr>
 <tr><td>4</td><td>Pipe (<code>transform</code> từng tham số)</td><td>không dùng</td></tr>
 <tr><td>5</td><td>Handler</td><td><code>contract("…").params/query/body(...)</code> → service → <code>return</code></td></tr>
@@ -552,7 +563,7 @@ return contract("updateMe").response(await updateMe({ db: this.db }, userId, bod
 <tr><th>Tên</th><th>Từ</th><th>Là gì</th><th>Xóm dùng ở</th></tr>
 <tr><td><code>NestFactory</code></td><td><code>@nestjs/core</code></td><td>Hàm dựng app từ module gốc: <code>NestFactory.create(AppModule)</code> trả về app Express đã gắn mọi route</td><td><code>apps/api/src/app.ts</code> (<code>createApp</code>)</td></tr>
 <tr><td><code>VersioningType</code></td><td><code>@nestjs/common</code></td><td>Enum cách đọc phiên bản: <code>URI</code> (trên URL, <code>/v1/...</code>), <code>HEADER</code>, <code>MEDIA_TYPE</code>, <code>CUSTOM</code>. Xóm chọn <code>URI</code></td><td><code>app.enableVersioning</code> trong <code>app.ts</code></td></tr>
-<tr><td><code>VERSION_NEUTRAL</code></td><td><code>@nestjs/common</code></td><td>Giá trị đặc biệt cho <a href="#version"><code>@Version</code></a>: route không có tiền tố phiên bản</td><td>Chưa dùng; dành cho endpoint <code>absolute</code> như <code>/.well-known/jwks.json</code>. Test route có xét tới nó</td></tr>
+<tr><td><code>VERSION_NEUTRAL</code></td><td><code>@nestjs/common</code></td><td>Giá trị đặc biệt cho <a href="#version"><code>@Version</code></a>: route không có tiền tố phiên bản</td><td><code>JwksController</code> (<code>/.well-known/jwks.json</code>, endpoint <code>absolute</code>). Test route có xét tới nó</td></tr>
 <tr><td><code>RequestMethod</code></td><td><code>@nestjs/common</code></td><td>Enum số của method HTTP (<code>GET = 0</code>, <code>POST = 1</code>…). <code>RequestMethod[n]</code> đổi số ra tên</td><td><code>apps/api/test/routes.test.ts</code></td></tr>
 <tr><td><code>PATH_METADATA</code>, <code>METHOD_METADATA</code>, <code>VERSION_METADATA</code></td><td><code>@nestjs/common/constants</code></td><td>Khoá mà <code>@Controller</code>/<code>@Get</code>…, và <code>@Version</code> dùng để ghi path, method, phiên bản lên class hoặc phương thức. Đọc lại bằng <code>Reflect.getMetadata(khoá, đích)</code></td><td><code>apps/api/test/routes.test.ts</code></td></tr>
 </table></div>
@@ -564,8 +575,8 @@ return contract("updateMe").response(await updateMe({ db: this.db }, userId, bod
 <div class="tw"><table>
 <tr><th>Nest thường dùng</th><th>Xóm dùng thay</th><th>Vì sao</th></tr>
 <tr><td><code>@Body() dto: CreateDto</code> + <code>ValidationPipe</code> + class-validator</td><td><code>contract("…").body(req.body)</code> với schema zod</td><td>Một nguồn sự thật: schema trong <code>@xom/protocol</code> vừa kiểm tra, vừa sinh <code>openapi.yaml</code>, vừa cho kiểu TypeScript ở web</td></tr>
-<tr><td>Guard: <code>@UseGuards(AuthGuard)</code></td><td><code>await this.session.require(req)</code> đầu handler</td><td>Thấy ngay trong code endpoint nào cần đăng nhập; endpoint "tuỳ chọn" dùng <code>session.optional</code></td></tr>
-<tr><td>Middleware của Nest (<code>NestMiddleware</code>)</td><td>Middleware Express thường: <code>app.use(writeGuard(...))</code></td><td>Một hàm nhỏ, chạy trước mọi route, không cần class</td></tr>
+<tr><td>Guard riêng từng route: <code>@UseGuards(AuthGuard)</code></td><td>Một guard toàn cục (<code>APP_GUARD</code>) đọc mức <code>auth</code> của endpoint trong contract</td><td>Mức xác thực chỉ ghi một chỗ (contract, cũng là <code>openapi.yaml</code>); không route nào quên gắn guard</td></tr>
+<tr><td>Middleware của Nest (<code>NestMiddleware</code>)</td><td>Middleware Express thường: <code>app.use(requireJsonBody())</code></td><td>Một hàm nhỏ, chạy trước mọi route, không cần class</td></tr>
 <tr><td>Interceptor riêng từng route (<code>@UseInterceptors</code>)</td><td>Một interceptor toàn cục: <a href="#vongdoi"><code>ResponseContractInterceptor</code></a></td><td>Mọi response JSON đều phải qua schema của contract, không route nào được quên</td></tr>
 <tr><td>Tiền tố cố định <code>app.setGlobalPrefix("v1")</code></td><td><code>app.enableVersioning</code> + <a href="#version"><code>@Version</code></a></td><td>Tiền tố cố định bắt mọi route vào <code>/v1</code>, kể cả route <code>/v2</code> hay route không được có tiền tố</td></tr>
 <tr><td><code>forRoot</code> và module động</td><td><code>AppModule</code> dựng trong hàm, một <code>@Global</code> <code>PortsModule</code> với một token cho mỗi port, mỗi tính năng một module nhỏ</td><td>Controller chỉ khai báo đúng port nó cần; logic nằm ở services; test thay bản giả bằng cách truyền <code>Deps</code> vào hàm dựng</td></tr>

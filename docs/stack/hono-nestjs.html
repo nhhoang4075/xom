@@ -502,12 +502,11 @@ import { Session } from '#src/shared/session.ts'
 export class MeController {
   constructor(
     @Inject(DB) private db: Db,                 // DI: Nest truyền vào, mỗi port một token
-    @Inject(Session) private session: Session,
   ) {}
 
   @Patch('me')                                  // PATCH /v1/me
-  async update(@Req() req: Request) {
-    const userId = await this.session.require(req)   // 401 nếu chưa đăng nhập
+  // AuthGuard toàn cục đã kiểm Bearer AccessToken theo mức "user" của contract (401 nếu thiếu)
+  async update(@Req() req: Request, @AuthUserId() userId: string) {
     // kiểm tra body theo contract "updateMe" của packages/protocol; kiểu tự suy ra từ "updateMe"
     const body = contract('updateMe').body(req.body)
     // use case nằm ở packages/services; .response() chỉ kiểm kiểu lúc biên dịch,
@@ -869,21 +868,18 @@ posts.post('/', zValidator('json', CreatePost), async (c) => {
       code: `import { Controller, HttpCode, Inject, Post, Req } from '@nestjs/common'
 import type { Request } from 'express'
 import { contract } from '#src/shared/contract.ts'
-import { Session } from '#src/shared/session.ts'
+import { AuthUserId } from '#src/shared/auth.guard.ts'
 
 @Controller()
 export class PostsController {
-  constructor(@Inject(Session) private session: Session) {}
-
   @Post('posts')                  // POST /v1/posts
   @HttpCode(201)
-  async create(@Req() req: Request) {
-    const userId = await this.session.require(req)   // xác thực
+  async create(@Req() req: Request, @AuthUserId() userId: string) {   // AuthGuard đã xác thực
     const body = contract('createPost').body(req.body)   // kiểm tra theo contract
     return contract('createPost').response(await createPost(/* port */, userId, body))
   }
 }`,
-      map: [['Route + method', '@Controller(\'posts\') + @Post()'], ['Kiểm tra dữ liệu', 'contract(\'createPost\').body(req.body)'], ['Xác thực', 'session.require(req)'], ['Lấy dữ liệu đã hợp lệ', 'giá trị contract() trả về'], ['Trả 201', '@HttpCode(201)'], ['Dùng logic', 'use case ở packages/services, port qua @Inject']]
+      map: [['Route + method', '@Controller(\'posts\') + @Post()'], ['Kiểm tra dữ liệu', 'contract(\'createPost\').body(req.body)'], ['Xác thực', 'AuthGuard toàn cục (mức auth trong contract) + @AuthUserId()'], ['Lấy dữ liệu đã hợp lệ', 'giá trị contract() trả về'], ['Trả 201', '@HttpCode(201)'], ['Dùng logic', 'use case ở packages/services, port qua @Inject']]
     },
   };
   function initCompare() {

@@ -1,7 +1,7 @@
 /** HTTP smoke test: real Nest app on Bun, real Postgres (database `${TEST_DB_NAME ?? "xom_api_test"}_http`). */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { ConsoleMailer, FakeClock, FakeIdentityProvider, HmacTokenSigner, systemIds } from "@xom/adapters";
+import { ConsoleMailer, EddsaTokenSigner, FakeIdentityProvider, systemIds } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
 import { DEFAULT_CONFIG, type Deps, verifyConnectionToken } from "@xom/services";
 import { SQL } from "bun";
@@ -27,24 +27,28 @@ beforeAll(async () => {
   await runMigrations(url);
   const c = createDb(url);
   close = c.close;
-  const clock = new FakeClock(new Date());
+  const clock = { now: () => new Date() };
   deps = {
     db: c.db,
-    clock: { now: () => new Date() },
+    clock,
     ids: systemIds,
     mailer,
     identity: new FakeIdentityProvider(),
-    signer: new HmacTokenSigner("api-test-secret-0123456789abcdef", clock),
-    config: { ...DEFAULT_CONFIG, webOrigin: ORIGIN, worldUrl: "ws://world.test/ws" },
+    signer: EddsaTokenSigner.ephemeral(clock),
+    config: {
+      ...DEFAULT_CONFIG,
+      webOrigin: ORIGIN,
+      worldUrl: "ws://world.test/ws",
+      refreshTokenSecret: "api-test-refresh-secret-0123456789abcdef",
+    },
   };
-  // the signer's clock is fixed at start; tokens last far longer than this test
   const config: ApiConfig = {
     appEnv: "test",
     databaseUrl: url,
     port: 0,
     webOrigin: ORIGIN,
     worldUrl: "ws://world.test/ws",
-    cookieSecure: false,
+    version: "test",
   };
   app = await createApp(config, deps);
   await app.listen(0);
@@ -56,20 +60,28 @@ afterAll(async () => {
   await close?.();
 });
 
-/** Tiny cookie jar around fetch. */
+/**
+ * A tiny browser around fetch: a cookie jar that honours each cookie's `Path`, and the AccessToken kept in memory
+ * (taken from any response carrying `accessToken`) sent as `Authorization: Bearer` like the web does.
+ */
 function client() {
-  const jar = new Map<string, string>();
-  return async (
+  const jar = new Map<string, { value: string; path: string }>();
+  const state = { accessToken: null as string | null };
+  const http = async (
     path: string,
-    init: RequestInit & { json?: unknown; headers?: Record<string, string> } = {},
+    init: RequestInit & { json?: unknown; headers?: Record<string, string>; bearer?: boolean } = {},
   ) => {
+    const url = `/v1${path}`;
     const headers: Record<string, string> = {
       origin: ORIGIN,
       ...((init.headers ?? {}) as Record<string, string>),
     };
-    if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    if (init.bearer !== false && state.accessToken && headers.authorization === undefined)
+      headers.authorization = `Bearer ${state.accessToken}`;
+    const cookies = [...jar].filter(([, c]) => url === c.path || url.startsWith(`${c.path}/`));
+    if (cookies.length) headers.cookie = cookies.map(([k, c]) => `${k}=${c.value}`).join("; ");
     if (init.json !== undefined) headers["content-type"] = "application/json";
-    const res = await fetch(`${base}/v1${path}`, {
+    const res = await fetch(`${base}${url}`, {
       ...init,
       headers,
       redirect: "manual",
@@ -79,8 +91,9 @@ function client() {
       const [pair = ""] = sc.split(";");
       const i = pair.indexOf("=");
       const name = pair.slice(0, i);
+      const cookiePath = /;\s*Path=([^;]+)/i.exec(sc)?.[1] ?? "/";
       if (/Expires=Thu, 01 Jan 1970/.test(sc)) jar.delete(name);
-      else jar.set(name, pair.slice(i + 1));
+      else jar.set(name, { value: pair.slice(i + 1), path: cookiePath });
     }
     const text = await res.text();
     let body: any = null;
@@ -89,8 +102,10 @@ function client() {
     } catch {
       body = text; // redirects have a plain-text body
     }
+    if (typeof body?.accessToken === "string") state.accessToken = body.accessToken;
     return { status: res.status, headers: res.headers, body };
   };
+  return Object.assign(http, { state, jar });
 }
 
 async function login(email: string) {
@@ -120,7 +135,7 @@ describe("api over HTTP", () => {
     expect(me.status).toBe(200);
     expect(me.body.needsOnboarding).toBe(true);
 
-    // Bearer access token works without the cookie
+    // Bearer AccessToken alone works: no cookie, no Origin
     const bearer = await fetch(`${base}/v1/me`, {
       headers: { authorization: `Bearer ${owner.auth.accessToken}` },
     });
@@ -196,17 +211,23 @@ describe("api over HTTP", () => {
     expect((await owner.http(`/spaces/${spaceId}/members/me`, { method: "DELETE" })).status).toBe(409);
     expect((await friend.http(`/spaces/${spaceId}/members/me`, { method: "DELETE" })).status).toBe(204);
 
-    // refresh rotates the cookie; logout kills the session
+    // refresh rotates the cookie and hands out a new AccessToken; logout revokes the chain
+    const oldCookie = owner.http.jar.get("xom_rt")?.value;
     const refreshed = await owner.http("/auth/refresh", { method: "POST" });
     expect(refreshed.status).toBe(200);
+    expect(owner.http.jar.get("xom_rt")?.value).not.toBe(oldCookie);
     expect((await owner.http("/me")).status).toBe(200);
     expect((await owner.http("/auth/logout", { method: "POST" })).status).toBe(204);
-    const after = await owner.http("/me");
+    expect(owner.http.jar.has("xom_rt")).toBe(false);
+    const after = await fetch(`${base}/v1/auth/refresh`, {
+      method: "POST",
+      headers: { origin: ORIGIN, cookie: `xom_rt=${oldCookie}` },
+    });
     expect(after.status).toBe(401);
-    expect(after.body.error.code).toBe("unauthenticated");
+    expect((await after.json()).error.code).toBe("unauthenticated");
   });
 
-  test("session cookie is httpOnly + SameSite=Lax", async () => {
+  test("refresh cookie is exactly HttpOnly; Secure; SameSite=Lax; Path=/v1/auth (APP_ENV=test too)", async () => {
     const http = client();
     await http("/auth/email/start", {
       method: "POST",
@@ -218,10 +239,96 @@ describe("api over HTTP", () => {
       headers: { "content-type": "application/json", origin: ORIGIN },
       body: JSON.stringify({ token }),
     });
-    const sc = res.headers.getSetCookie()[0] ?? "";
-    expect(sc).toStartWith("xom_rt=");
-    expect(sc).toContain("HttpOnly");
-    expect(sc).toContain("SameSite=Lax");
+    const attrsOf = (sc: string) =>
+      sc
+        .split(";")
+        .slice(1)
+        .map((a) => a.trim())
+        .filter((a) => !/^Expires=/i.test(a))
+        .sort();
+    const expected = ["HttpOnly", "Path=/v1/auth", "SameSite=Lax", "Secure"];
+    const sc = res.headers.getSetCookie().find((c) => c.startsWith("xom_rt=")) ?? "";
+    expect(attrsOf(sc)).toEqual(expected);
+    // rotated and cleared cookies carry the same attributes
+    const refreshed = await fetch(`${base}/v1/auth/refresh`, {
+      method: "POST",
+      headers: { origin: ORIGIN, cookie: sc.split(";")[0] ?? "" },
+    });
+    expect(refreshed.status).toBe(200);
+    const rotated = refreshed.headers.getSetCookie().find((c) => c.startsWith("xom_rt=")) ?? "";
+    expect(attrsOf(rotated)).toEqual(expected);
+    const out = await fetch(`${base}/v1/auth/logout`, {
+      method: "POST",
+      headers: { origin: ORIGIN, cookie: rotated.split(";")[0] ?? "" },
+    });
+    expect(out.status).toBe(204);
+    const cleared = out.headers.getSetCookie().find((c) => c.startsWith("xom_rt=")) ?? "";
+    expect(attrsOf(cleared)).toEqual(expected);
+  });
+
+  test("AccessToken is a JWT EdDSA with kid, claims sub/iat/exp/iss/aud, verifiable with the JWKS", async () => {
+    const { auth } = await login("jwt@ex.vn");
+    const [h = "", p = "", s = ""] = (auth.accessToken as string).split(".");
+    const dec = (x: string) => JSON.parse(Buffer.from(x, "base64url").toString("utf8"));
+    const header = dec(h);
+    const claims = dec(p);
+    expect(header.alg).toBe("EdDSA");
+    expect(header.kid).toBeString();
+    expect(Object.keys(claims).sort()).toEqual(["aud", "exp", "iat", "iss", "sub"]);
+    expect(claims.sub).toBe(auth.user.userId);
+    expect(claims.iss).toBe("https://api.xom.app");
+    expect(claims.aud).toBe("xom");
+    expect(claims.exp).toBe(claims.iat + 900);
+    expect(Date.parse(auth.accessTokenExpiresAt) / 1000).toBeCloseTo(claims.exp, -1);
+
+    const res = await fetch(`${base}/.well-known/jwks.json`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=3600");
+    const jwks = await res.json();
+    const jwk = jwks.keys.find((k: { kid: string }) => k.kid === header.kid);
+    expect(jwk).toMatchObject({ kty: "OKP", crv: "Ed25519", alg: "EdDSA", use: "sig", kid: header.kid });
+    expect(jwk.d).toBeUndefined(); // never the private part
+    // verified with WebCrypto directly, independent of the signing library
+    const key = await crypto.subtle.importKey(
+      "jwk",
+      { kty: "OKP", crv: "Ed25519", x: jwk.x },
+      "Ed25519",
+      false,
+      ["verify"],
+    );
+    const ok = await crypto.subtle.verify(
+      "Ed25519",
+      key,
+      Buffer.from(s, "base64url"),
+      new TextEncoder().encode(`${h}.${p}`),
+    );
+    expect(ok).toBe(true);
+    // a JWKS outside /v1 only
+    expect((await fetch(`${base}/v1/.well-known/jwks.json`)).status).toBe(404);
+  });
+
+  test("Bearer endpoints ignore the cookie: cookie-only is 401; bad or foreign tokens are 401", async () => {
+    const { http } = await login("bearer-only@ex.vn");
+    const rt = http.jar.get("xom_rt")?.value;
+    expect(rt).toBeString();
+    const cookieOnly = await fetch(`${base}/v1/me`, { headers: { origin: ORIGIN, cookie: `xom_rt=${rt}` } });
+    expect(cookieOnly.status).toBe(401);
+    expect((await cookieOnly.json()).error.code).toBe("unauthenticated");
+    for (const authorization of ["Bearer garbage", "Basic abc", `Bearer ${rt}`]) {
+      const r = await fetch(`${base}/v1/me`, { headers: { authorization } });
+      expect(r.status).toBe(401);
+    }
+    // optional endpoints: anonymous without a token, 401 with a broken one
+    expect((await fetch(`${base}/v1/users/nobody_here`)).status).toBe(404);
+    expect(
+      (await fetch(`${base}/v1/users/nobody_here`, { headers: { authorization: "Bearer garbage" } })).status,
+    ).toBe(401);
+  });
+
+  test("health is public", async () => {
+    const r = await fetch(`${base}/v1/health`);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ ok: true, version: "test" });
   });
 
   test("magic link login returns the page to go back to, filtered against open redirect", async () => {
@@ -251,30 +358,45 @@ describe("api over HTTP", () => {
     expect(mailer.sent.length).toBe(before);
   });
 
-  test("writes must come from WEB_ORIGIN (or carry a Bearer token) and be JSON", async () => {
-    const { http, auth } = await login("csrf@ex.vn");
-    const create = { name: "Xóm lạ", templateKey: "team_office" };
-    const foreign = await http("/spaces", {
+  test("cookie endpoints need an allowed Origin (403 forbidden); Bearer endpoints do not check it", async () => {
+    const { http } = await login("csrf@ex.vn");
+    for (const path of ["/auth/refresh", "/auth/logout"]) {
+      for (const origin of ["http://evil.test", ""]) {
+        const r = await http(path, { method: "POST", headers: { origin } });
+        expect(r.status).toBe(403);
+        expect(r.body.error.code).toBe("forbidden");
+      }
+    }
+    // the chain is untouched by the refused calls
+    expect((await http("/auth/refresh", { method: "POST" })).status).toBe(200);
+    // Bearer endpoints: a foreign or missing Origin is fine (a cross-site page cannot attach the header)
+    const created = await http("/spaces", {
       method: "POST",
-      json: create,
+      json: { name: "Xóm lạ", templateKey: "team_office" },
       headers: { origin: "http://evil.test", "idempotency-key": crypto.randomUUID() },
     });
-    expect(foreign.status).toBe(403);
-    // cookie only, no Origin (not a browser request from the web): refused
-    const noOrigin = await http("/auth/logout", { method: "POST", headers: { origin: "" } });
-    expect(noOrigin.status).toBe(403);
+    expect(created.status).toBe(201);
+    const noOrigin = await fetch(`${base}/v1/me`, {
+      headers: { authorization: `Bearer ${http.state.accessToken}` },
+    });
+    expect(noOrigin.status).toBe(200);
+    // cookie endpoints without the cookie: 401
+    const noCookie = await fetch(`${base}/v1/auth/refresh`, { method: "POST", headers: { origin: ORIGIN } });
+    expect(noCookie.status).toBe(401);
+  });
+
+  test("a body that is not JSON is 400 bad_request", async () => {
+    const { http } = await login("form@ex.vn");
     const form = await http("/auth/email/start", {
       method: "POST",
       body: "email=a@b.vn",
       headers: { "content-type": "application/x-www-form-urlencoded" },
     });
-    expect(form.status).toBe(415);
-    // Bearer without Origin is fine: a cross-site page cannot attach it
-    const viaBearer = await fetch(`${base}/v1/auth/logout`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${auth.accessToken}` },
-    });
-    expect(viaBearer.status).toBe(204);
+    expect(form.status).toBe(400);
+    expect(form.body.error.code).toBe("bad_request");
+    const text = await http("/me", { method: "PATCH", body: "x", headers: { "content-type": "text/plain" } });
+    expect(text.status).toBe(400);
+    expect(text.body.error.code).toBe("bad_request");
   });
 
   test("CORS allows only WEB_ORIGIN, with credentials", async () => {
@@ -295,6 +417,8 @@ describe("api over HTTP", () => {
     );
     expect(cb.status).toBe(302);
     expect(cb.headers.get("location")).toBe(`${ORIGIN}/s/x`);
+    // the web loads the page and gets its AccessToken from the refresh cookie
+    expect((await http("/auth/refresh", { method: "POST" })).status).toBe(200);
     expect((await http("/me")).body.email).toBe("g@ex.vn");
 
     const stranger = client(); // no oauth cookie
@@ -477,7 +601,7 @@ describe("loadConfig fails closed", () => {
     WORLD_URL: "wss://world.xom.app/ws",
   };
   test("defaults to production rules", () => {
-    expect(loadConfig(ok).cookieSecure).toBe(true);
+    expect(loadConfig(ok).appEnv).toBe("production");
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "http://xom.app" })).toThrow("https");
     expect(() => loadConfig({ ...ok, WORLD_URL: "ws://w/ws" })).toThrow("wss");
     expect(
@@ -486,8 +610,8 @@ describe("loadConfig fails closed", () => {
         APP_ENV: "dev",
         WEB_ORIGIN: "http://localhost:3000",
         WORLD_URL: "ws://localhost:3002/ws",
-      }).cookieSecure,
-    ).toBe(false);
+      }).appEnv,
+    ).toBe("dev");
   });
   test("rejects wildcard or sloppy origins and missing vars", () => {
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "*" })).toThrow();

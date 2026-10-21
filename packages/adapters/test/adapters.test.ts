@@ -5,27 +5,111 @@ import {
   createAdapters,
   createIdentityProvider,
   createMailer,
+  EddsaTokenSigner,
   FakeClock,
   FakeIdentityProvider,
   GoogleIdentityProvider,
-  HmacTokenSigner,
+  generateAccessTokenKey,
   ResendMailer,
+  requireSecret,
   systemIds,
 } from "#src/index.ts";
 
-describe("HmacTokenSigner", () => {
-  const clock = new FakeClock();
-  const signer = new HmacTokenSigner("test-secret-0123456789", clock);
+const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
 
-  test("round trip, tamper and expiry", async () => {
-    const t = await signer.sign({ sub: "u1" }, 60);
-    expect((await signer.verify(t))?.sub).toBe("u1");
-    const [body, sig] = t.split(".") as [string, string];
-    expect(await signer.verify(`${body}x.${sig}`)).toBeNull();
-    expect(await signer.verify("garbage")).toBeNull();
-    expect(await new HmacTokenSigner("another-secret-0123456", clock).verify(t)).toBeNull();
-    clock.advance(61_000);
-    expect(await signer.verify(t)).toBeNull();
+describe("EddsaTokenSigner", () => {
+  test("JWT EdDSA with kid, iss/aud/iat/exp; round trip, tamper, audience and expiry", async () => {
+    const clock = new FakeClock();
+    const signer = EddsaTokenSigner.ephemeral(clock);
+    const t = await signer.sign({ sub: "u1" }, { audience: "xom", ttlSeconds: 900 });
+    const [h = "", p = "", s = ""] = t.split(".");
+    const header = decode(h);
+    const claims = decode(p);
+    const [jwk] = await signer.publicKeys();
+    expect(header).toEqual({ alg: "EdDSA", typ: "JWT", kid: jwk?.kid });
+    const iat = Math.floor(clock.now().getTime() / 1000);
+    expect(claims).toEqual({ sub: "u1", iss: "https://api.xom.app", aud: "xom", iat, exp: iat + 900 });
+
+    expect(await signer.verify(t, "xom")).toEqual({ ok: true, claims });
+    expect(await signer.verify(`${h}.${p}x.${s}`, "xom")).toEqual({ ok: false, reason: "invalid" });
+    expect(await signer.verify("garbage", "xom")).toEqual({ ok: false, reason: "invalid" });
+    expect(await signer.verify(t, "xom:cursor")).toEqual({ ok: false, reason: "invalid" });
+    expect(await EddsaTokenSigner.ephemeral(clock).verify(t, "xom")).toEqual({
+      ok: false,
+      reason: "invalid",
+    });
+    // an unsigned token (alg none) is refused
+    const none = `${Buffer.from(JSON.stringify({ alg: "none", kid: jwk?.kid })).toString("base64url")}.${p}.`;
+    expect(await signer.verify(none, "xom")).toEqual({ ok: false, reason: "invalid" });
+    clock.advance(901_000);
+    expect(await signer.verify(t, "xom")).toEqual({ ok: false, reason: "expired" });
+  });
+
+  test("several keys: signs with the current kid, verifies and publishes all (rotation)", async () => {
+    const clock = new FakeClock();
+    const oldKey = await generateAccessTokenKey("k1");
+    const newKey = await generateAccessTokenKey("k2");
+    const before = new EddsaTokenSigner([oldKey], "k1", clock);
+    const t1 = await before.sign({ sub: "u" }, { audience: "xom", ttlSeconds: 60 });
+    const after = new EddsaTokenSigner([oldKey, newKey], "k2", clock);
+    const t2 = await after.sign({ sub: "u" }, { audience: "xom", ttlSeconds: 60 });
+    expect(decode(t2.split(".")[0] ?? "").kid).toBe("k2");
+    expect((await after.verify(t1, "xom")).ok).toBe(true);
+    expect((await after.verify(t2, "xom")).ok).toBe(true);
+    const keys = await after.publicKeys();
+    expect(keys.map((k) => k.kid)).toEqual(["k1", "k2"]);
+    for (const k of keys) {
+      expect(k).toMatchObject({ kty: "OKP", crv: "Ed25519", alg: "EdDSA", use: "sig" });
+      expect("d" in k).toBe(false);
+    }
+  });
+
+  test("ACCESS_TOKEN_KEYS from env: ephemeral in dev/test, required and validated in production", async () => {
+    const k1 = await generateAccessTokenKey("k1");
+    const base = {
+      MAILER: "console",
+      IDENTITY: "fake",
+    };
+    expect(createAdapters({ ...base, APP_ENV: "test" }).signer).toBeInstanceOf(EddsaTokenSigner);
+    const prod = {
+      APP_ENV: "production",
+      MAILER: "resend",
+      RESEND_API_KEY: "k",
+      MAIL_FROM: "a@b.c",
+      IDENTITY: "google",
+      GOOGLE_CLIENT_ID: "a",
+      GOOGLE_CLIENT_SECRET: "b",
+      GOOGLE_REDIRECT_URI: "http://x/cb",
+    };
+    expect(() => createAdapters(prod)).toThrow("ACCESS_TOKEN_KEYS is required");
+    const keys = JSON.stringify([k1]);
+    const signer = createAdapters({
+      ...prod,
+      ACCESS_TOKEN_KEYS: keys,
+      ACCESS_TOKEN_CURRENT_KID: "k1",
+    }).signer;
+    expect((await signer.publicKeys())[0]?.kid).toBe("k1");
+    expect(() => createAdapters({ ...prod, ACCESS_TOKEN_KEYS: keys })).toThrow("ACCESS_TOKEN_CURRENT_KID");
+    expect(() =>
+      createAdapters({ ...prod, ACCESS_TOKEN_KEYS: keys, ACCESS_TOKEN_CURRENT_KID: "nope" }),
+    ).toThrow("not in ACCESS_TOKEN_KEYS");
+    expect(() =>
+      createAdapters({ ...prod, ACCESS_TOKEN_KEYS: "not json", ACCESS_TOKEN_CURRENT_KID: "k1" }),
+    ).toThrow("JSON array");
+    expect(() =>
+      createAdapters({
+        ...prod,
+        ACCESS_TOKEN_KEYS: JSON.stringify([{ ...k1, crv: "P-256" }]),
+        ACCESS_TOKEN_CURRENT_KID: "k1",
+      }),
+    ).toThrow("Ed25519 private JWK");
+    expect(() =>
+      createAdapters({
+        ...prod,
+        ACCESS_TOKEN_KEYS: JSON.stringify([k1, k1]),
+        ACCESS_TOKEN_CURRENT_KID: "k1",
+      }),
+    ).toThrow("duplicate kid");
   });
 });
 
@@ -133,27 +217,12 @@ describe("identity", () => {
     expect(() => appEnv({ APP_ENV: "staging" })).toThrow("Unknown APP_ENV");
   });
 
-  test("createAdapters needs both secrets, long in production", () => {
-    const ok = {
-      APP_ENV: "dev",
-      MAILER: "console",
-      IDENTITY: "fake",
-      SESSION_SECRET: "x".repeat(32),
-    };
+  test("createAdapters builds the local set; requireSecret is long in production", () => {
+    const ok = { APP_ENV: "dev", MAILER: "console", IDENTITY: "fake" };
     expect(createAdapters(ok).mailer).toBeInstanceOf(ConsoleMailer);
-    expect(() => createAdapters({ ...ok, SESSION_SECRET: undefined })).toThrow("SESSION_SECRET");
-    const prod = {
-      APP_ENV: "production",
-      MAILER: "resend",
-      RESEND_API_KEY: "k",
-      MAIL_FROM: "a@b.c",
-      IDENTITY: "google",
-      GOOGLE_CLIENT_ID: "a",
-      GOOGLE_CLIENT_SECRET: "b",
-      GOOGLE_REDIRECT_URI: "http://x/cb",
-      SESSION_SECRET: "x".repeat(32),
-    };
-    expect(createAdapters(prod).appEnv).toBe("production");
-    expect(() => createAdapters({ ...prod, SESSION_SECRET: "short-secret-0123456" })).toThrow("at least 32");
+    expect(() => requireSecret({ APP_ENV: "dev" }, "REFRESH_TOKEN_SECRET")).toThrow("REFRESH_TOKEN_SECRET");
+    expect(requireSecret({ APP_ENV: "dev", S: "x".repeat(16) }, "S")).toBe("x".repeat(16));
+    expect(() => requireSecret({ APP_ENV: "production", S: "x".repeat(31) }, "S")).toThrow("at least 32");
+    expect(requireSecret({ APP_ENV: "production", S: "x".repeat(32) }, "S")).toBe("x".repeat(32));
   });
 });

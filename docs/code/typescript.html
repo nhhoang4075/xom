@@ -290,8 +290,8 @@ xs.push(3); // lỗi biên dịch</code></pre>
 }</code></pre>
 <h4>Code thật</h4>
 <div class="real"><div class="path"><code>packages/core/src/ports/token-signer.ts</code></div>
-<pre><code>  verify(token: string): Promise&lt;Record&lt;string, unknown&gt; | null&gt;;</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Xác minh token: trả về một object có khoá chuỗi và giá trị chưa rõ kiểu, hoặc <code>null</code> nếu token hỏng."</p></div>
+<pre><code>  | { ok: true; claims: Record&lt;string, unknown&gt; }</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Khi token hợp lệ, <code>claims</code> là một object có khoá chuỗi và giá trị chưa rõ kiểu (người dùng phải tự kiểm, ví dụ <code>typeof claims.sub === "string"</code>)."</p></div>
 <div class="real"><div class="path"><code>apps/web/src/app/s/[spaceId]/page.tsx</code></div>
 <pre><code>      (window as unknown as { __xom?: unknown }).__xom = { model, client };</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Gắn tạm một thuộc tính <code>__xom</code> lên <code>window</code> để gỡ lỗi; phải ép hai bước vì <code>window</code> không có thuộc tính này."</p></div>
@@ -304,9 +304,9 @@ xs.push(3); // lỗi biên dịch</code></pre>
 <div class="real"><div class="path"><code>packages/core/src/rules/gathering.ts</code></div>
 <pre><code>    const end = v.leftAt ?? now;</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Thời điểm kết thúc là lúc rời đi; nếu chưa rời thì tính đến bây giờ."</p></div>
-<div class="real"><div class="path"><code>apps/api/src/shared/session.ts</code></div>
-<pre><code>    const bearer = auth?.startsWith("Bearer ") ? auth.slice(7) : null;</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Nếu có header authorization và nó bắt đầu bằng <code>Bearer </code> thì cắt lấy token, không thì <code>null</code>."</p></div>
+<div class="real"><div class="path"><code>apps/api/src/shared/auth.guard.ts</code></div>
+<pre><code>  if (!m?.[1]) throw unauthenticated();</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Nếu header <code>Authorization</code> không khớp dạng <code>Bearer &lt;token&gt;</code> (<code>m</code> là <code>null</code>) hoặc không có token thì báo chưa đăng nhập."</p></div>
 <div class="real"><div class="path"><code>apps/api/test/api.test.ts</code></div>
 <pre><code>  const token = new URL(mailer.sent.at(-1)!.url).searchParams.get("token")!;</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Lấy mail gửi cuối cùng (chắc chắn có trong test), đọc đường link, rút tham số <code>token</code> (chắc chắn có)."</p></div>
@@ -334,8 +334,8 @@ class Repo { constructor(@Inject(DB) private db: Database) {} }</code></pre>
 <div class="real"><div class="path"><code>apps/api/src/me/me.controller.ts</code></div>
 <pre><code>@Controller()
     @Inject(DB) private db: Db,
-    @Inject(Session) private session: Session,</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Đây là một controller. Khi dựng nó, hãy tiêm vào <code>db</code> thứ đăng ký dưới nhãn <code>DB</code>, và vào <code>session</code> thứ đăng ký dưới class <a href="symbols.html#Session"><code>Session</code></a>; <code>private</code> biến tham số thành thuộc tính của class luôn."</p></div>
+    @Inject(CLOCK) private clock: Clock,</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Đây là một controller. Khi dựng nó, hãy tiêm vào <code>db</code> thứ đăng ký dưới nhãn <code>DB</code>, và vào <code>clock</code> thứ đăng ký dưới nhãn <a href="symbols.html#CLOCK"><code>CLOCK</code></a>; <code>private</code> biến tham số thành thuộc tính của class luôn."</p></div>
 
 <p class="note">Giải thích đầy đủ từng decorator NestJS (<code>@Module</code>, <code>@Get</code>, <code>@HttpCode</code>, <code>@Res</code>, <code>@Catch</code>…) và một request đi qua đâu: xem trang <a href="nestjs.html">NestJS trong Xóm</a>.</p>
 
