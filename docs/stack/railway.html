@@ -156,7 +156,7 @@
           <rect x="530" y="40" width="108" height="56" rx="10" stroke="var(--sun)"/><rect x="660" y="40" width="130" height="56" rx="10" stroke="var(--leaf)"/>
         </g>
         <g fill="var(--ink)"><text x="64" y="64">Push</text><text x="194" y="64">Build</text><text x="324" y="64">Pre-deploy</text><text x="454" y="64">Khởi động</text><text x="584" y="64">Healthcheck</text><text x="725" y="64">Chuyển traffic</text></g>
-        <g fill="var(--ink3)" font-weight="500" font-size="11"><text x="64" y="82">nhánh develop/main</text><text x="194" y="82">Railpack/Dockerfile</text><text x="324" y="82">vd: migration</text><text x="454" y="82">container mới</text><text x="584" y="82">GET /health → 2xx?</text><text x="725" y="82">gỡ bản cũ</text></g>
+        <g fill="var(--ink3)" font-weight="500" font-size="11"><text x="64" y="82">nhánh main / tag</text><text x="194" y="82">Railpack/Dockerfile</text><text x="324" y="82">vd: migration</text><text x="454" y="82">container mới</text><text x="584" y="82">GET /health → 2xx?</text><text x="725" y="82">gỡ bản cũ</text></g>
         <g stroke="var(--ink3)" stroke-width="2" marker-end="url(#rw-arr)"><path d="M118 68H136"/><path d="M248 68H266"/><path d="M378 68H396"/><path d="M508 68H526"/><path d="M638 68H656"/></g>
         <path d="M584 98 V150 H194" fill="none" stroke="var(--clay)" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#rw-arr)"/>
         <text x="390" y="142" fill="var(--clay)" font-size="11">không qua trong thời gian chờ → deploy Failed, bản cũ vẫn chạy</text>
@@ -444,9 +444,9 @@ railway environment edit --service-config world deploy.startCommand "bun apps/wo
 
   <h2 id="tx-moi-truong">Staging và production</h2>
   <ul class="clean">
-    <li>Hai environment trong cùng project. <code>staging</code> tự deploy khi push lên nhánh <code>develop</code>, <code>production</code> khi push lên <code>main</code>. Trigger branch chọn trong Settings của từng service.</li>
+    <li>Hai environment trong cùng project. <code>staging</code> tự deploy khi có commit mới trên <code>main</code> (mọi PR squash merge vào <code>main</code>). <code>production</code> tắt tự deploy theo nhánh và chỉ deploy khi đẩy tag phiên bản <code>v*</code>: Railway không có trigger theo tag, nên một workflow GitHub Actions bắt sự kiện tag rồi chạy <code>railway up</code> vào environment production (quyết định 22/10/2026, xem <code>spec/_decisions.md</code>). Trigger branch chọn trong Settings của từng service.</li>
     <li>Môi trường cô lập: staging có Postgres/Redis riêng, biến riêng. Không bao giờ trỏ staging vào database production.</li>
-    <li>Có thể bật <b>Wait for CI</b>: deployment đứng ở trạng thái <code>WAITING</code> cho tới khi các check suite của GitHub Actions trên commit chạy xong; nếu workflow fail thì bỏ qua deploy. Cần workflow có trigger <code>on: push</code>.</li>
+    <li>Staging bật <b>Wait for CI</b>: deployment đứng ở trạng thái <code>WAITING</code> cho tới khi các check suite của GitHub Actions trên commit chạy xong; nếu workflow fail thì bỏ qua deploy. Cần workflow có trigger <code>on: push</code>.</li>
     <li>PR environments (bật ở Project Settings, tab Environments) hữu ích để xem thử một PR; chú ý secret dạng sealed không được chép sang.</li>
     <li>Domain staging nên là <code>api-staging.xom.app</code> thay vì <code>api.staging.xom.app</code>: theo docs, domain lồng sâu hơn tầng subdomain đầu tiên cần Advanced Certificate Manager của Cloudflare khi bật proxy.</li>
   </ul>
@@ -504,7 +504,7 @@ railway environment edit --service-config world deploy.startCommand "bun apps/wo
   <h2 id="ht-bai-tap">Bài tập nhỏ</h2>
   <div class="grid g3">
     <div class="card"><h3>Bài 1: Bẫy healthcheck</h3><p>Cố tình để <code>/health</code> trả 500, deploy, quan sát bản cũ còn chạy. Sửa lại và deploy.</p><details><summary>Gợi ý</summary>Xem tab Deployments, đọc log, bản mới có trạng thái Failed.</details></div>
-    <div class="card"><h3>Bài 2: Tách staging</h3><p>Tạo environment staging từ production (Duplicate), đổi biến <code>APP_ENV</code>, gán trigger branch <code>develop</code>.</p><details><summary>Gợi ý</summary>Environment nhân bản đưa service vào trạng thái staged, phải duyệt thay đổi rồi mới deploy.</details></div>
+    <div class="card"><h3>Bài 2: Tách staging</h3><p>Tạo environment staging từ production (Duplicate), đổi biến <code>APP_ENV</code>, gán trigger branch <code>main</code> và bật Wait for CI.</p><details><summary>Gợi ý</summary>Environment nhân bản đưa service vào trạng thái staged, phải duyệt thay đổi rồi mới deploy.</details></div>
     <div class="card"><h3>Bài 3: Watch paths</h3><p>Đặt watch path cho hai service, sửa file của service A và xác nhận service B không build lại.</p><details><summary>Gợi ý</summary>Mẫu giống <code>.gitignore</code>, bắt đầu bằng <code>/</code>, ví dụ <code>/apps/a/**</code>.</details></div>
   </div>
 
@@ -566,7 +566,7 @@ railway environment edit --service-config world deploy.startCommand "bun apps/wo
       if (i === -1) failBox.disabled = true;
       i++;
       switch (i) {
-        case 0: log('git push origin develop → Railway nhận webhook từ GitHub, tạo deployment #42 (Initializing).'); break;
+        case 0: log('PR merge vào main → Railway nhận webhook từ GitHub, tạo deployment #42 (Initializing).'); break;
         case 1: log('Build: Railway thấy Dockerfile (hoặc dùng Railpack) và dựng image. Bản #41 vẫn phục vụ.', 'ok'); break;
         case 2: log('Pre-deploy command chạy (ví dụ migration). Lỗi ở đây cũng làm deploy fail.', 'dim'); break;
         case 3: log('Khởi động container mới. Chưa có traffic nào vào nó.'); break;
@@ -677,8 +677,8 @@ railway environment edit --service-config world deploy.startCommand "bun apps/wo
   /* ============ 3. canvas project ============ */
   (() => {
     const ENV = {
-      production: { branch: 'main', appEnv: 'production', dom: { api: 'api.xom.app', world: 'rt.xom.app', collab: 'collab.xom.app' } },
-      staging: { branch: 'develop', appEnv: 'staging', dom: { api: 'api-staging.xom.app', world: 'rt-staging.xom.app', collab: 'collab-staging.xom.app' } }
+      production: { src: 'tag v* (GitHub Actions chạy railway up; tắt tự deploy theo nhánh)', appEnv: 'production', dom: { api: 'api.xom.app', world: 'rt.xom.app', collab: 'collab.xom.app' } },
+      staging: { src: 'GitHub, nhánh main (Wait for CI)', appEnv: 'staging', dom: { api: 'api-staging.xom.app', world: 'rt-staging.xom.app', collab: 'collab-staging.xom.app' } }
     };
     const REPO = 'Monorepo Bun (shared): gốc repo "/"';
     const NODES = {
@@ -719,7 +719,7 @@ railway environment edit --service-config world deploy.startCommand "bun apps/wo
       panel.append(el('h4', null, n.label + '  ·  ' + env));
       const dl = el('dl');
       if (n.kind === 'svc') {
-        row(dl, 'Nguồn', 'GitHub, nhánh ' + E.branch);
+        row(dl, 'Nguồn', E.src);
         row(dl, 'Root dir', REPO);
         row(dl, 'Build', n.build, true);
         row(dl, 'Start', n.start, true);

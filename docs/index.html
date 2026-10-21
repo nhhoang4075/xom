@@ -1168,8 +1168,8 @@ COMMIT;
   <h2 id="ht-moi-truong">Ba môi trường</h2>
   <div class="grid g3">
     <div class="card"><span class="pill">Local</span><h3>Bun + Docker cho dữ liệu</h3><p style="font-size:14px;margin:0"><code>docker compose up</code> chỉ chạy Postgres, Redis và LiveKit dev server. Các app chạy bằng <code>bun run dev</code> để có hot reload. Wrangler (Node 22) chạy frontend.</p></div>
-    <div class="card"><span class="pill p-sky">Staging</span><h3>Railway env "staging"</h3><p style="font-size:14px;margin:0">Tự deploy từ nhánh <code>develop</code>. Mỗi PR có môi trường tạm với database riêng, đóng PR thì tự xóa.</p></div>
-    <div class="card"><span class="pill p-leaf">Production</span><h3>Railway env "production"</h3><p style="font-size:14px;margin:0">Deploy khi merge vào <code>main</code> hoặc gắn tag. Rollback bằng nút "Redeploy" bản trước trên Railway.</p></div>
+    <div class="card"><span class="pill p-sky">Staging</span><h3>Railway env "staging"</h3><p style="font-size:14px;margin:0">Tự deploy từ nhánh <code>main</code> (bật Wait for CI). Mỗi PR có môi trường tạm với database riêng, đóng PR thì tự xóa.</p></div>
+    <div class="card"><span class="pill p-leaf">Production</span><h3>Railway env "production"</h3><p style="font-size:14px;margin:0">Deploy khi đẩy tag phiên bản <code>v*</code> (GitHub Actions chạy <code>railway up</code>). Rollback bằng nút "Redeploy" bản trước trên Railway.</p></div>
   </div>
 
   <h3>Phương án nâng cao: Durable Objects cho world</h3>

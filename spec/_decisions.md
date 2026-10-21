@@ -53,7 +53,7 @@ Stack giữ như mục "Stack (đã chốt)"; mục này chốt **khi nào** và
 - **TanStack Query** cho dữ liệu REST, làm ngay sau phần web của #42 và trước #49. Helper optimistic (10-ui §6.3) viết trên `useMutation` có `scope` (các lần lưu cùng tài nguyên chạy lần lượt); câu "xây trên `useOptimistic`" quyết ở D15 (#46).
 - **Zustand** cho state giao diện đổi thưa (panel, chat, trạng thái kết nối, thẻ xin vào, online), ở `apps/web/src/stores/`. Vị trí avatar (15 Hz) **không đi qua React**: Phaser đọc thẳng từ model thế giới mỗi frame. Làm cùng Phaser.
 - **Phaser 4 + Tiled** (`packages/world-view`, map Tiled đầu tiên, `maps:build`): làm sau tái cấu trúc #42. Art đã mua chưa nhận được (thanh toán đang treo), nên dùng hình tạm (ô màu, sprite đơn giản) có cùng kích thước và cấu trúc lớp để thay art thật sau, không đổi code.
-- **Deploy**: dựng staging sau #55; web, api và world đều lên Railway (xem mục Stack).
+- **Deploy**: dựng staging sau #55; web, api và world đều lên Railway (xem mục Stack). Nhánh deploy: xem mục "Nhánh deploy staging và production".
 - **`apps/worker`** dựng khi làm thưởng Xu (F-ECO-02, kéo theo Redis và EventBus); **`apps/collab`** khi làm bảng trắng và ghi chú.
 - **Playwright E2E, k6, Sentry**: để sau, tập trung xây tính năng trước. Trong lúc chưa có E2E, mỗi PR tái cấu trúc phải thử tay luồng chính (đăng nhập, tạo xóm, vào xóm và đi lại, F5 rồi đi tiếp).
 
@@ -98,6 +98,13 @@ Mục có "đổi spec" đã sửa spec trong cùng PR; mục "sửa code" có i
 - Trong code đổi thành **`coin`**: `currency: 'coin'`, số lượng là `coins` (`reward_coins`, `rewardCoins`, `userCoins`, `fundCoins`, metric `coins`), token màu `coin` / `coin-soft` / `coin-text`. Giao diện vẫn hiện **"Xu"**, như `Space` hiện "Xóm". Lệnh cấm chuyển thành: không dùng `xu` trong code, không hiện "coin"/"point" trên giao diện.
 - Giữ nguyên hai trường hợp cận biên: `xom` (tên sản phẩm: `@xom/*`, cookie `xom_rt`, hàm DB `xom_*`) và mã đồ `top_ao_dai` (tên riêng của trang phục, tiếng Anh cũng gọi "ao dai").
 - Sửa 00, 02, 06, 10 cùng PR với code (theo quy định của glossary).
+
+## Nhánh deploy staging và production (chủ dự án duyệt 22/10/2026)
+
+- Bản đầu (PRD v1, `docs/stack/railway.html`, `docs/index.html`): staging tự deploy từ nhánh `develop`, production từ `main`.
+- Chọn: **staging tự deploy từ `main`**, bật **Wait for CI** (CI thất bại thì Railway bỏ qua lần deploy đó); migration chạy bằng pre-deploy command, không dựa vào Wait for CI. **Production deploy theo tag `v*`**: GitHub Actions bắt sự kiện đẩy tag rồi chạy `railway up` vào environment production; production tắt tự deploy theo nhánh. Phần production làm khi có production.
+- Lý do: repo chỉ có `main`, mọi PR squash merge vào `main` và rebase theo `origin/main` (AGENTS.md); thêm `develop` là thêm một bước merge và phải đổi đích các PR đang mở, trong khi chưa có production nên nhánh thứ hai chưa mang lại gì. Railway không tự deploy theo tag (chỉ theo nhánh), nên tag cần một workflow GitHub Actions.
+- Tag phiên bản không xoá hay dời sau khi đã đẩy; lỗi thì gắn tag mới. Khi có production thì bật ruleset chặn xoá/ghi đè tag `v*`.
 
 ## Thế giới, realtime, media
 
