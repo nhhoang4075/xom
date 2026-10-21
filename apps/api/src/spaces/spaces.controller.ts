@@ -7,6 +7,7 @@ import {
   acceptInvite,
   createInvite,
   createSpace,
+  getMemberSettings,
   getSpace,
   listInvites,
   listMembers,
@@ -15,6 +16,7 @@ import {
   revokeInvite,
   type ServiceConfig,
   updateMemberRole,
+  updateMemberSettings,
 } from "@xom/services";
 import type { Request } from "express";
 import { CLOCK, DB, IDS, SERVICE_CONFIG } from "#src/config/tokens.ts";
@@ -60,6 +62,25 @@ export class SpacesController {
     const q = contract("listMembers").query(req.query);
     const out = await listMembers({ db: this.db, config: this.serviceConfig }, userId, spaceId, q);
     return contract("listMembers").response(out);
+  }
+
+  /** `GET /spaces/:spaceId/members/me/settings`: cài đặt của tôi trong xóm (MemberSettings). */
+  @Get("spaces/:spaceId/members/me/settings")
+  async getMySettings(@Req() req: Request, @AuthUserId() userId: string) {
+    const { spaceId } = contract("getMyMemberSettings").params(req.params);
+    return contract("getMyMemberSettings").response(
+      await getMemberSettings({ db: this.db }, spaceId, userId),
+    );
+  }
+
+  /** `PATCH /spaces/:spaceId/members/me/settings`: sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim). */
+  @Patch("spaces/:spaceId/members/me/settings")
+  async updateMySettings(@Req() req: Request, @AuthUserId() userId: string) {
+    const { spaceId } = contract("updateMyMemberSettings").params(req.params);
+    const body = contract("updateMyMemberSettings").body(req.body ?? {});
+    return contract("updateMyMemberSettings").response(
+      await updateMemberSettings({ db: this.db, clock: this.clock }, spaceId, userId, body),
+    );
   }
 
   /** `PATCH /spaces/:spaceId/members/:userId`: đổi vai trò (`admin`/`member`/`guest`) của một thành viên; `userId = me` nghĩa là chính mình. */

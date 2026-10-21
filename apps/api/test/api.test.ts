@@ -218,6 +218,39 @@ describe("api over HTTP", () => {
     });
     expect(promoted.body.role).toBe("admin");
 
+    // member settings: get defaults, patch, check revision conflict, 404 for outsider
+    const outsider = await login("outsider@ex.vn");
+    expect((await outsider.http(`/spaces/${spaceId}/members/me/settings`)).status).toBe(404);
+
+    const initSettings = await friend.http(`/spaces/${spaceId}/members/me/settings`);
+    expect(initSettings.status).toBe(200);
+    expect(initSettings.body).toMatchObject({
+      version: 1,
+      revision: 0,
+      muteSpace: false,
+      muteSpaceChat: false,
+      pinned: false,
+    });
+
+    const patchedSettings = await friend.http(`/spaces/${spaceId}/members/me/settings`, {
+      method: "PATCH",
+      json: { revision: 0, muteSpace: true, pinned: true },
+    });
+    expect(patchedSettings.status).toBe(200);
+    expect(patchedSettings.body).toMatchObject({
+      version: 1,
+      revision: 1,
+      muteSpace: true,
+      pinned: true,
+    });
+
+    // conflict when sending outdated revision
+    const stalePatch = await friend.http(`/spaces/${spaceId}/members/me/settings`, {
+      method: "PATCH",
+      json: { revision: 0, muteSpace: false },
+    });
+    expect(stalePatch.status).toBe(409);
+
     // connection token: shape from the contract, consumed once by "world"
     const ct = await friend.http("/connection-tokens", { method: "POST", json: { spaceId } });
     expect(ct.status).toBe(201);
