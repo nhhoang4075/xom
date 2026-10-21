@@ -1,5 +1,5 @@
 /**
- * Real Postgres (database `${TEST_DB_NAME ?? "xom_world_test"}_world`, dropped and recreated each run) and a real
+ * Real Postgres (database `${TEST_DB_NAME ?? "xom_world_test"}_world`, recreated each run and dropped when the suite ends) and a real
  * Bun.serve on port 0. Time is a FakeClock and the tick loop is driven by hand (`tickOnce`), so nothing sleeps for
  * game time; the only real waits are a few ms for loopback frames to be handled.
  */
@@ -75,6 +75,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await world?.shutdown();
   await close?.();
+  const admin = new SQL(ADMIN, { max: 1 });
+  await admin.unsafe(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await admin.close();
 });
 
 // ---------- helpers ----------

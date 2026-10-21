@@ -1,5 +1,5 @@
 /**
- * Real Postgres tests. Owns the database `xom_contract_test` (dropped and recreated each run).
+ * Real Postgres tests. Owns the database `xom_contract_test` (recreated each run and dropped when the suite ends).
  * TEST_DATABASE_ADMIN_URL (default postgres://localhost:5432/postgres) must be able to CREATE DATABASE.
  * TEST_DB_NAME (default xom_contract_test): use a different name per worktree when tests run in parallel.
  */
@@ -69,6 +69,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await close?.();
   await raw?.close();
+  const admin = new SQL(ADMIN_URL, { max: 1 });
+  await admin.unsafe(`DROP DATABASE IF EXISTS ${DB_NAME} WITH (FORCE)`);
+  await admin.close();
 });
 
 describe("migrations", () => {

@@ -58,6 +58,9 @@ beforeAll(async () => {
 afterAll(async () => {
   await app?.close();
   await close?.();
+  const admin = new SQL(ADMIN, { max: 1 });
+  await admin.unsafe(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await admin.close();
 });
 
 /**
