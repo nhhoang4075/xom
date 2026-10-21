@@ -145,6 +145,10 @@ Quy tắc: thứ gì phụ thuộc phần cứng hoặc mạng của máy đang 
 - Rủi ro chấp nhận: kẻ gian cầm token cũ và dùng đúng trong 30 giây quanh lúc người thật refresh thì không bị phát hiện.
 Làm cùng #55 (theo dõi ở #52).
 
+**Cách lấy lại token kế tiếp trong ân hạn (chủ dự án duyệt 22/10/2026).** DB chỉ lưu băm SHA-256 của RefreshToken, nên không dựng lại được token kế tiếp ở dạng gốc để trả cho tab gửi lại token cũ. Chọn: token kế tiếp **không ngẫu nhiên mà suy ra** `next = HMAC-SHA256(REFRESH_TOKEN_SECRET, token cũ)`; khi token cũ được dùng lại trong 30 giây, server tính lại `next`, đối chiếu băm với dòng kế tiếp trong DB rồi trả về. Không thêm cột, DB không bao giờ giữ token gốc. Không chọn: lưu token kế tiếp đã mã hoá trong 30 giây (thêm cột, migration, việc dọn và DB tạm giữ token); cấp token mới cùng chuỗi (trái quyết định "chuỗi không phân nhánh"). Cái giá: thêm biến môi trường bí mật `REFRESH_TOKEN_SECRET`; ai có cả token cũ lẫn khoá này mới tính được token kế tiếp. Token đầu chuỗi (lúc đăng nhập) vẫn ngẫu nhiên.
+
+**Cookie `xom_rt` luôn `Secure`, kể cả khi chạy local (chủ dự án xác nhận 22/10/2026).** Giữ đúng 05 §2, không có ngoại lệ cho `APP_ENV=dev|test`; Chrome và Firefox coi `http://localhost` là ngữ cảnh an toàn nên vẫn nhận cookie. Gặp trình duyệt không nhận thì đề xuất lại.
+
 **Các bổ sung spec ngày 18–19/10/2026 được duyệt (chủ dự án, 20/10/2026):** đổi tên gateway → world, game → world-view và lý do Mailer dùng HTTPS API (`2162278`); bảng `login_tokens`, `connection_tokens` và ngoại lệ cột cho world (`8b37d91`, trừ câu "cũng là phiên" đã bỏ); trang xác minh magic link phải bấm mới gửi token và toast tài khoản (`9e1e167`); `/auth/email/verify` trả `redirectPath` (`d8fb5cf`); luật lưu optimistic (`4dcc7af`); phiên bản API theo từng endpoint (`92f4313`); hai magic link cách nhau 60 giây (`b10f579`).
 
 ## Chat (đã chốt)
