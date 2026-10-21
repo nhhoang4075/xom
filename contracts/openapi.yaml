@@ -782,6 +782,57 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  /dev/objects/*:
+    put:
+      operationId: devPutObject
+      tags:
+        - users
+      summary: Giả lập kho tải file lên qua presigned URL (dev/test)
+      description: "Quyền tối thiểu: kiểm tra chữ ký HMAC trên URL."
+      x-xom-auth: public
+      security: []
+      responses:
+        "200":
+          description: OK
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+    get:
+      operationId: devGetObject
+      tags:
+        - users
+      summary: Giả lập phục vụ file tĩnh từ kho đĩa (dev/test)
+      description: "Quyền tối thiểu: ai cũng gọi được."
+      x-xom-auth: public
+      security: []
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/spaces/{spaceId}/files":
     post:
       operationId: createFile
@@ -10905,9 +10956,8 @@ components:
         contentType:
           type: string
           enum:
-            - image/png
-            - image/jpeg
             - image/webp
+            - image/jpeg
         sizeBytes:
           type: integer
           exclusiveMinimum: 0
