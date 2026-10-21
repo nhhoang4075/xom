@@ -71,6 +71,13 @@
       "when": 1792535274026,
       "tag": "0009_currency_coin",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792626066561,
+      "tag": "0010_member_settings_version",
+      "breakpoints": true
     }
   ]
 }

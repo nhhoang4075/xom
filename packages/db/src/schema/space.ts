@@ -66,6 +66,7 @@ export const spaceMembers = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     role: roleEnum("role").notNull().default("member"),
     settings: jsonb<Record<string, unknown>>("settings").notNull().default(sql`'{}'::jsonb`),
+    settingsVersion: integer("settings_version").notNull().default(0),
     inviteId: uuid("invite_id").references((): AnyPgColumn => spaceInvites.id, { onDelete: "set null" }),
     ...timestamps(),
   },
