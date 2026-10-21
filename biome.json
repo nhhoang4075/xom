@@ -9,6 +9,7 @@
       "!**/drizzle",
       "!contracts",
       "!!.claude",
+      "!.agenthub",
       "!assets-private",
       "!docs",
       "!design",
