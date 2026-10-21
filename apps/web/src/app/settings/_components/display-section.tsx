@@ -30,7 +30,6 @@ export function DisplaySection({
           onChange={(e) =>
             void saveSettingChange({
               display: {
-                ...settings.display,
                 showChatBubbles: e.target.checked,
               },
             })
@@ -46,7 +45,6 @@ export function DisplaySection({
           onChange={(e) =>
             void saveSettingChange({
               display: {
-                ...settings.display,
                 showNamesAtMidZoom: e.target.checked,
               },
             })
