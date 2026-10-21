@@ -69,6 +69,8 @@
   <a href="#version">@Version: v1, v2</a>
   <a href="#di">@Injectable, @Inject <span>27</span></a>
   <a href="#catch">@Catch, ArgumentsHost</a>
+  <a href="#vongdoi">Pipe, guard, interceptor, filter</a>
+  <a href="#contractdeco">Vì sao không @Contract</a>
   <a href="#hangso">Hàm, hằng số của Nest</a>
   <a href="#khongdung">Nest có, Xóm không dùng</a>
   <a href="#them">Thêm một endpoint</a>
@@ -85,9 +87,9 @@
 <pre><code>  @Patch("me")
   async update(@Req() req: Request) {
     const userId = await this.session.require(req);
-    const body = contract("updateMe").body&lt;z.output&lt;typeof UpdateMeRequest&gt;&gt;(req.body);
-    return contract("updateMe").response&lt;Me&gt;(await updateMe({ db: this.db }, userId, body));</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Khi có <code>PATCH /v1/me</code>: bắt buộc đăng nhập, lấy <code>userId</code>; kiểm tra body theo schema <code>updateMe</code> trong <code>@xom/protocol</code>; gọi service <code>updateMe</code>; kiểm tra kết quả theo schema rồi trả về làm JSON."</p></div>
+    const body = contract("updateMe").body(req.body);
+    return contract("updateMe").response(await updateMe({ db: this.db }, userId, body));</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Khi có <code>PATCH /v1/me</code>: bắt buộc đăng nhập, lấy <code>userId</code>; kiểm tra body theo schema <code>updateMe</code> trong <code>@xom/protocol</code>; gọi service <code>updateMe</code> rồi trả kết quả." Kết quả được <a href="#vongdoi"><code>ResponseContractInterceptor</code></a> kiểm tra theo schema response trước khi thành JSON.</p></div>
 
 <h2 id="tang">Ba tầng: Bun, Express, Nest</h2>
 <p>Nest không tự nói chuyện với mạng. Một request đi qua ba tầng, mỗi tầng làm một việc:</p>
@@ -141,8 +143,8 @@ createServer((req, res) =&gt; {
 <tr><td>1</td><td><code>writeGuard</code>: request ghi phải từ web Xóm hoặc có Bearer, body phải JSON</td><td><code>shared/write-guard.ts</code>, gắn bằng <code>app.use(...)</code> trong <code>app.ts</code> (middleware của Express, chạy trước Nest)</td><td>403 / 415, dừng luôn</td></tr>
 <tr><td>2</td><td>Nest tìm route: phiên bản (<code>/v1</code> mặc định, <code>/v2</code> nếu handler có <code>@Version("2")</code>) + đường dẫn trong <code>@Get</code>/<code>@Post</code>…</td><td><code>app.enableVersioning</code>, <a href="#version"><code>@Version</code></a>, các <code>@Controller</code></td><td>404</td></tr>
 <tr><td>3</td><td>Nest dựng controller (một lần) và tiêm các port (<code>db</code>, <code>clock</code>…) và <code>session</code></td><td><code>@Inject</code> trong constructor</td><td>lỗi lúc khởi động</td></tr>
-<tr><td>4</td><td>Handler chạy: <code>session.require</code> → <code>contract().body</code> → service → <code>contract().response</code></td><td>file <code>*.controller.ts</code></td><td>ném <code>AppError</code></td></tr>
-<tr><td>5</td><td>Giá trị <code>return</code> thành JSON, mã HTTP theo <code>@HttpCode</code> (mặc định GET 200, POST 201)</td><td>Nest</td><td></td></tr>
+<tr><td>4</td><td>Handler chạy: <code>session.require</code> → <code>contract().params/query/body</code> → service → <code>return</code></td><td>file <code>*.controller.ts</code></td><td>ném <code>AppError</code></td></tr>
+<tr><td>5</td><td>Giá trị <code>return</code> được kiểm tra theo schema response của contract (bỏ trường thừa), rồi thành JSON, mã HTTP theo <code>@HttpCode</code> (mặc định GET 200, POST 201)</td><td><a href="#vongdoi"><code>ResponseContractInterceptor</code></a>, gắn bằng <code>app.useGlobalInterceptors</code>; rồi Nest</td><td>500 <code>internal</code></td></tr>
 <tr><td>6</td><td>Lỗi bị ném ở bước 2–5 → <code>ErrorFilter</code> đổi thành <code>{ error: { code, message } }</code></td><td><code>shared/errors.ts</code>, gắn bằng <code>app.useGlobalFilters</code></td><td></td></tr>
 </table></div>
 <p>Luồng đăng nhập trong <a href="luong.html">Đọc code theo luồng</a> đi qua đúng các bước này.</p>
@@ -240,27 +242,26 @@ export class MeModule {}</code></pre>
 <p><code>@Param("handle")</code> lấy riêng một tham số URL. Chỉ <code>UsersController</code> dùng, và giá trị vẫn đi qua <code>contract().params</code>:</p>
 <div class="real"><div class="path"><code>apps/api/src/users/users.controller.ts</code></div>
 <pre><code>  async profile(@Req() req: Request, @Param("handle") handle: string) {
-    const { handle: validHandle } = contract("getProfile").params&lt;{ handle: string }&gt;({ handle });</code></pre>
+    const { handle: validHandle } = contract("getProfile").params({ handle });</code></pre>
 <p class="say"><b>Đọc thành lời:</b> "Lấy <code>:handle</code> trên URL, nhưng chưa tin nó; kiểm tra theo schema <code>Handle</code> rồi mới dùng." Hai cách (<code>@Param</code> hay <code>req.params</code>) cho cùng kết quả; code mới nên theo cách số đông là <code>@Req()</code> + <code>contract().params(req.params)</code>.</p></div>
 
 <h2 id="contractfn"><code>contract()</code>: kiểm tra dữ liệu vào và ra <span class="cnt">38 lần</span></h2>
-<p>Nest thường kiểm tra input bằng <code>ValidationPipe</code> và class DTO. Xóm thay bằng một hàm nhỏ tự viết, <code>contract(operationId)</code>, để mọi route kiểm tra bằng <strong>đúng schema zod</strong> đã sinh ra <code>openapi.yaml</code> (xem <a href="contracts.html">Contract trong Xóm</a>). Toàn bộ hàm chỉ có 15 dòng:</p>
+<p>Nest thường kiểm tra input bằng <code>ValidationPipe</code> và class DTO. Xóm thay bằng một hàm nhỏ tự viết, <code>contract(operationId)</code>, để mọi route kiểm tra bằng <strong>đúng schema zod</strong> đã sinh ra <code>openapi.yaml</code> (xem <a href="contracts.html">Contract trong Xóm</a>). Phần chạy của hàm chỉ có vài dòng:</p>
 <div class="real"><div class="path"><code>apps/api/src/shared/contract.ts</code></div>
-<pre><code>export function contract(operationId: string) {
-  const e = endpoints.find((x) =&gt; x.operationId === operationId);
-  if (!e) throw new Error(`Unknown operationId ${operationId}: define it in packages/protocol first`);
-  const run = &lt;T&gt;(schema: z.ZodType | undefined, what: string, data: unknown): T =&gt; {
+<pre><code>export function contract&lt;Op extends OperationId&gt;(operationId: Op): ContractOf&lt;EndpointMap[Op]&gt; {
+  const e: Endpoint = endpointById(operationId);
+  const run = (schema: z.ZodType | undefined, what: RequestPart, data: unknown) =&gt; {
     if (!schema) throw new Error(`${operationId} has no ${what} schema`);
-    return parse(schema, data) as T;
+    return parse(schema, data);
   };
   return {
-    params: &lt;T = Record&lt;string, string&gt;&gt;(data: unknown) =&gt; run&lt;T&gt;(e.params, "params", data),
-    query: &lt;T = Record&lt;string, string | undefined&gt;&gt;(data: unknown) =&gt; run&lt;T&gt;(e.query, "query", data),
-    body: &lt;T&gt;(data: unknown) =&gt; run&lt;T&gt;(e.body, "body", data),
-    response: &lt;T&gt;(data: T): T =&gt; (e.response ? (e.response.parse(data) as T) : data),
-  };
+    params: (data: unknown) =&gt; run(e.params, "params", data),
+    query: (data: unknown) =&gt; run(e.query, "query", data),
+    body: (data: unknown) =&gt; run(e.body, "body", data),
+    response: (data: unknown) =&gt; data,
+  } as unknown as ContractOf&lt;EndpointMap[Op]&gt;;
 }</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Tìm endpoint tên <code>operationId</code> trong bảng của <code>@xom/protocol</code>, không có thì báo lỗi. Trả về một object có bốn hàm kiểm tra, mỗi hàm dùng một schema của endpoint đó."</p></div>
+<p class="say"><b>Đọc thành lời:</b> "Lấy endpoint tên <code>operationId</code> trong bảng của <code>@xom/protocol</code>. Trả về một object có ba hàm kiểm tra request, mỗi hàm dùng một schema của endpoint đó, và hàm <code>response</code> trả lại nguyên giá trị." Kiểu của object này (<code>ContractOf</code>) do TypeScript suy ra từ <code>operationId</code>; xem <a href="#contractdeco">Vì sao không @Contract</a>.</p></div>
 
 <h4>"Chaining" ở đây là gì</h4>
 <p><code>contract("updateMe").body(req.body)</code> trông như chuỗi, nhưng thật ra chỉ có hai bước:</p>
@@ -273,36 +274,32 @@ export class MeModule {}</code></pre>
 <h4>Bốn hàm</h4>
 <div class="tw"><table>
 <tr><th>Hàm</th><th>Kiểm tra</th><th>Truyền vào</th><th>Sai thì</th><th>Lần</th></tr>
-<tr><td><code>.params&lt;T&gt;(data)</code></td><td>tham số trên URL (<code>:spaceId</code>, <code>:handle</code>)</td><td><code>req.params</code></td><td>400 <code>validation_failed</code></td><td>10</td></tr>
-<tr><td><code>.query&lt;T&gt;(data)</code></td><td>tham số sau <code>?</code> (<code>?cursor=…&amp;limit=50</code>)</td><td><code>req.query</code></td><td>400 <code>validation_failed</code></td><td>3</td></tr>
-<tr><td><code>.body&lt;T&gt;(data)</code></td><td>body JSON</td><td><code>req.body</code></td><td>400 <code>validation_failed</code></td><td>8</td></tr>
-<tr><td><code>.response&lt;T&gt;(data)</code></td><td>chính kết quả api sắp trả về</td><td>kết quả của service</td><td>500 <code>internal</code> (lỗi của server)</td><td>17</td></tr>
+<tr><td><code>.params(data)</code></td><td>tham số trên URL (<code>:spaceId</code>, <code>:handle</code>)</td><td><code>req.params</code></td><td>400 <code>validation_failed</code></td><td>10</td></tr>
+<tr><td><code>.query(data)</code></td><td>tham số sau <code>?</code> (<code>?cursor=…&amp;limit=50</code>)</td><td><code>req.query</code></td><td>400 <code>validation_failed</code></td><td>3</td></tr>
+<tr><td><code>.body(data)</code></td><td>body JSON</td><td><code>req.body</code></td><td>400 <code>validation_failed</code></td><td>8</td></tr>
+<tr><td><code>.response(data)</code></td><td>không kiểm tra lúc chạy; chỉ kiểm kiểu lúc biên dịch</td><td>kết quả của service</td><td>lỗi <code>bun run typecheck</code></td><td>17</td></tr>
 </table></div>
+<p>Hàm chỉ có khi endpoint khai báo schema tương ứng: gọi <code>.body</code> cho endpoint không có body là lỗi biên dịch. Mỗi hàm trả kiểu <code>z.output</code> của đúng schema, <code>.response</code> nhận <code>z.input</code> của schema response.</p>
 <p>Ba hàm đầu kiểm tra thứ <strong>client gửi lên</strong>: sai là lỗi của client, nên đi qua <code>parse</code> (cùng file <code>shared/contract.ts</code>), ném <code>AppError("validation_failed")</code> kèm danh sách <code>issues</code> (trường nào sai, vì sao). <code>ErrorFilter</code> đổi nó thành 400:</p>
 <pre><code>{ "error": { "code": "validation_failed", "message": "Dữ liệu gửi lên không hợp lệ.",
              "details": { "issues": [{ "path": "displayName", "message": "Too big: expected string to have &lt;=50 characters" }] } } }</code></pre>
-<p><code>.response</code> kiểm tra thứ <strong>api tự trả về</strong>: sai nghĩa là <code>@xom/services</code> lệch với contract, là lỗi của mình. Nó gọi thẳng <code>schema.parse</code>, ném <code>ZodError</code>; <code>ErrorFilter</code> không nhận ra loại lỗi này nên ghi log và trả 500. Thà báo lỗi rõ còn hơn lặng lẽ gửi dữ liệu sai hình dạng cho web.</p>
+<p>Thứ <strong>api tự trả về</strong> không do <code>.response</code> kiểm tra lúc chạy mà do <a href="#vongdoi"><code>ResponseContractInterceptor</code></a>, cho mọi route, kể cả handler không gọi <code>.response</code>. Sai nghĩa là <code>@xom/services</code> lệch với contract, là lỗi của mình: <code>ErrorFilter</code> ghi log và trả 500. Thà báo lỗi rõ còn hơn lặng lẽ gửi dữ liệu sai hình dạng cho web.</p>
 
 <h4>Kết quả không chỉ là "đúng/sai"</h4>
 <p>Mỗi hàm trả về <strong>bản đã qua zod</strong>, không phải dữ liệu gốc. Vì thế phải dùng giá trị trả về, đừng dùng lại <code>req.body</code>:</p>
 <ul>
-<li><b>Bỏ trường lạ.</b> <code>z.object</code> mặc định bỏ khoá không có trong schema. Client gửi thêm <code>{ "role": "owner" }</code> thì service không bao giờ thấy. Với <code>.response</code>, trường nội bộ lỡ để trong kết quả service cũng bị bỏ trước khi ra mạng.</li>
+<li><b>Bỏ trường lạ.</b> <code>z.object</code> mặc định bỏ khoá không có trong schema. Client gửi thêm <code>{ "role": "owner" }</code> thì service không bao giờ thấy. Với response, interceptor gửi bản đã parse, nên trường nội bộ lỡ để trong kết quả service cũng bị bỏ trước khi ra mạng.</li>
 <li><b>Đổi kiểu, điền mặc định.</b> Trên URL mọi thứ là chuỗi: <code>?limit=50</code> tới dưới dạng <code>"50"</code>. Schema <code>CursorQuery</code> có <code>z.coerce.number().default(20)</code>, nên <code>.query()</code> trả về <code>limit: 50</code> (số), hoặc <code>20</code> nếu không gửi.</li>
 </ul>
 <div class="real"><div class="path"><code>apps/api/src/spaces/spaces.controller.ts</code></div>
-<pre><code>    const q = contract("listMembers").query&lt;{ role?: Member["role"]; cursor?: string; limit: number }&gt;(
-      req.query,
-    );</code></pre>
-<p class="say"><b>Đọc thành lời:</b> "Kiểm tra query của <code>listMembers</code>; được object có <code>role</code> tuỳ chọn, <code>cursor</code> tuỳ chọn, <code>limit</code> là số."</p></div>
-
-<h4><code>&lt;T&gt;</code> là gì</h4>
-<p><code>&lt;T&gt;</code> trong <code>.body&lt;z.output&lt;typeof UpdateMeRequest&gt;&gt;(…)</code> là <strong>kiểu mà người gọi khai báo cho kết quả</strong>, để phần code sau biết <code>body.displayName</code> là <code>string</code>. Lúc chạy, zod mới là thứ kiểm tra. Còn <code>T</code> chỉ là lời hứa với TypeScript (<code>as T</code>): TypeScript <em>không</em> đối chiếu <code>T</code> với schema. Ghi nhầm <code>T</code> thì TypeScript vẫn im lặng. Vì vậy hãy dùng đúng kiểu suy ra từ schema cùng tên trong <code>@xom/protocol</code> (<code>z.output&lt;typeof UpdateMeRequest&gt;</code> cho body của <code>updateMe</code>; kiểu sau khi kiểm tra, nên dùng <code>z.output</code>). Đây là điểm yếu đã biết, theo dõi ở issue #54: kiểu đang ghi tay, và handler có thể quên gọi <code>contract()</code>.</p>
+<pre><code>    const q = contract("listMembers").query(req.query);</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Kiểm tra query của <code>listMembers</code>; được object có <code>role</code> tuỳ chọn, <code>cursor</code> tuỳ chọn, <code>limit</code> là số." Kiểu đó TypeScript tự suy ra từ schema query của <code>listMembers</code>, không ghi tay.</p></div>
 
 <h4>Dễ sai</h4>
 <ul>
-<li><b>Gõ sai <code>operationId</code></b> (<code>contract("updatMe")</code>): TypeScript không bắt vì tham số là <code>string</code>. Lỗi chỉ hiện khi route được gọi, thành 500. Chỉ test nào gọi tới đúng route đó mới bắt được, nên endpoint mới cần có test (issue #54 đề xuất để TypeScript bắt lỗi này).</li>
-<li><b>Gọi hàm mà endpoint không có schema</b>, ví dụ <code>.body()</code> cho endpoint <code>GET</code>: ném lỗi "has no body schema". Hãy thêm schema vào contract trước, đừng bỏ bước kiểm tra.</li>
-<li><b><code>.response</code> với endpoint 204</b> (<code>response: null</code> trong contract): không có schema để so, nên <code>.response(x)</code> trả lại đúng <code>x</code> bạn đưa vào, không kiểm tra. Đây chỉ là giá trị trả về của hàm trong code, không phải thứ gửi cho client. Handler 204 của Xóm (<code>logout</code>, xoá thành viên, thu hồi lời mời) không gọi <code>.response</code> và không <code>return</code> gì. Lỡ <code>return</code> một object thì client vẫn không nhận được: Express bỏ body của mọi response 204.</li>
+<li><b>Gõ sai <code>operationId</code></b> (<code>contract("updatMe")</code>), gọi <code>.body</code> cho endpoint không có body, hay đưa <code>.response</code> dữ liệu sai kiểu: đều là lỗi của <code>bun run typecheck</code> (xem <a href="#contractdeco">Vì sao không @Contract</a>).</li>
+<li><b>Quên gọi <code>contract()</code></b> cho params, query hoặc body mà contract có khai báo: <code>apps/api/test/contract-guard.test.ts</code> đỏ.</li>
+<li><b>Endpoint 204 hoặc 302</b> (<code>response: null</code> trong contract): không có <code>.response</code> và interceptor để nguyên. Handler 204 của Xóm (<code>logout</code>, xoá thành viên, thu hồi lời mời) không <code>return</code> gì. Lỡ <code>return</code> một object thì client vẫn không nhận được: Express bỏ body của mọi response 204.</li>
 <li><b>Dùng <code>req.body</code> sau khi đã kiểm tra</b>: mất việc bỏ trường lạ và đổi kiểu ở trên.</li>
 </ul>
 
@@ -435,7 +432,7 @@ host.getArgByIndex(1)                 // res
 host.switchToHttp().getResponse()     // cũng là res, nhưng đọc rõ nghĩa hơn
 host.getType()                        // "http"</code></pre>
 <p>Xóm gọi <code>switchToHttp()</code> mà không hỏi <code>getType()</code> trước, vì api chỉ có route HTTP. WebSocket của Xóm nằm ở <code>apps/world</code> (Bun.serve), không đi qua Nest.</p>
-<p class="note"><b><code>getResponse&lt;Response&gt;()</code> không kiểm tra gì.</b> Nest khai báo <code>getResponse&lt;T = any&gt;(): T</code>, nên <code>&lt;Response&gt;</code> chỉ là lời hứa với TypeScript rằng đây là <code>Response</code> của Express (giống <code>&lt;T&gt;</code> của <a href="#contractfn"><code>contract()</code></a>). Hứa đúng vì Xóm dùng adapter Express (xem <a href="#tang">Ba tầng</a>); đổi sang Fastify thì object thật khác và <code>res.status(...).json(...)</code> sẽ hỏng.</p>
+<p class="note"><b><code>getResponse&lt;Response&gt;()</code> không kiểm tra gì.</b> Nest khai báo <code>getResponse&lt;T = any&gt;(): T</code>, nên <code>&lt;Response&gt;</code> chỉ là lời hứa với TypeScript rằng đây là <code>Response</code> của Express (giống <code>&lt;T&gt;</code> ghi tay của <code>contract()</code> bản cũ, đã bỏ ở issue #54). Hứa đúng vì Xóm dùng adapter Express (xem <a href="#tang">Ba tầng</a>); đổi sang Fastify thì object thật khác và <code>res.status(...).json(...)</code> sẽ hỏng.</p>
 <p><b>Họ hàng: <code>ExecutionContext</code>.</b> Đây là <code>ArgumentsHost</code> có thêm <code>getClass()</code> và <code>getHandler()</code> (controller nào, phương thức nào đang chạy). Guard và interceptor của Nest nhận loại này để đọc metadata của route, ví dụ "route này cần quyền gì". Xóm không dùng guard hay interceptor (xem <a href="#khongdung">Nest có, Xóm không dùng</a>), nên không gặp nó.</p>
 
 <h4>Ba nhánh lỗi</h4>
@@ -443,13 +440,111 @@ host.getType()                        // "http"</code></pre>
 <tr><th>Lỗi</th><th>Từ đâu ra</th><th>Thành</th></tr>
 <tr><td><a href="symbols.html#AppError"><code>AppError</code></a></td><td><code>@xom/services</code> ném (<code>throw notFound(...)</code>, <code>conflict(...)</code>), hoặc <a href="#contractfn"><code>contract()</code></a> báo <code>validation_failed</code></td><td>mã HTTP theo bảng <code>STATUS</code> (<code>handle_taken</code> → 409…), giữ nguyên <code>code</code>, <code>message</code>, <code>details</code></td></tr>
 <tr><td><code>HttpException</code></td><td>Nest tự ném: không có route khớp (<code>NotFoundException</code>), JSON hỏng, body quá lớn…</td><td>404 <code>not_found</code>, 413 <code>payload_too_large</code>, 401 <code>unauthenticated</code>, còn lại 400 <code>bad_request</code>. Thông điệp tiếng Việt chung, không lộ chữ tiếng Anh của Nest</td></tr>
-<tr><td>còn lại</td><td>bug: <code>ZodError</code> từ <code>contract().response</code>, lỗi DB, <code>TypeError</code>…</td><td>500 <code>internal</code>, ghi log đầy đủ ở server, client chỉ thấy câu chung (không lộ chi tiết)</td></tr>
+<tr><td>còn lại</td><td>bug: response lệch contract (lỗi do <a href="#vongdoi"><code>ResponseContractInterceptor</code></a> ném), lỗi DB, <code>TypeError</code>…</td><td>500 <code>internal</code>, ghi log đầy đủ ở server, client chỉ thấy câu chung (không lộ chi tiết)</td></tr>
 </table></div>
 <p>Thử trên api dev:</p>
 <pre><code>POST /v1/auth/email/start  body "{bad"   → 400 {"error":{"code":"bad_request","message":"Yêu cầu không hợp lệ."}}
 GET  /v1/khong-co                        → 404 {"error":{"code":"not_found","message":"Không tìm thấy."}}</code></pre>
 <p>Nhờ filter này, service chỉ cần <code>throw notFound(...)</code> hay <code>throw conflict(...)</code>, không bao giờ đụng tới mã HTTP. Đó là cách giữ luật "<code>packages/services</code> không import <code>@nestjs/*</code>".</p>
 <p class="note"><b>Middleware thì sao?</b> <code>writeGuard</code> gắn bằng <code>app.use</code>, chạy trước khi request vào tới controller. Nó tự ghi response 403/415 (cùng dạng <code>{ error: { code, message } }</code>) rồi dừng, không <code>throw</code>. Nhưng nếu một middleware <code>throw</code> thì lỗi <em>vẫn</em> tới <code>ErrorFilter</code>: đã thử bằng một app Nest nhỏ, lỗi ném trong <code>app.use</code> và lỗi ném trong handler đều vào filter, với <code>host.getType() === "http"</code> và <code>host.getArgs().length === 3</code> (<code>req</code>, <code>res</code>, <code>next</code>). Vì vậy middleware mới có thể <code>throw new AppError(...)</code> như service.</p>
+
+<h2 id="vongdoi">Decorator, pipe, guard, interceptor, filter <small>năm khái niệm của Nest và thứ tự chạy</small></h2>
+<p>Ngoài controller và module, Nest có thêm bốn "móc" (hook) để chen code vào trước hoặc sau handler mà không phải sửa thân handler: <b>pipe</b>, <b>guard</b>, <b>interceptor</b> và <b>exception filter</b>. Cả bốn đều là class bình thường, gắn vào route bằng một decorator. Mục này giải thích từng thứ bằng ví dụ trong repo, rồi giải thích vì sao Xóm dùng interceptor để kiểm tra response nhưng <em>không</em> dùng decorator <code>@Contract</code> để kiểm tra request.</p>
+
+<h4>Decorator: ghi chú gắn lên class, phương thức, tham số</h4>
+<p>Như đã nói ở <a href="#decorator">Decorator là gì</a>, decorator chỉ <b>ghi chú</b> (metadata) lên đích; Nest đọc ghi chú lúc dựng app. Các decorator Xóm đang dùng:</p>
+<div class="tw"><table>
+<tr><th>Decorator</th><th>Ghi chú gì</th><th>Ví dụ trong repo</th></tr>
+<tr><td><code>@Module({...})</code></td><td>class này là module: có những controller, provider, module con nào</td><td><code>@Module({ controllers: [MeController], providers: [Session] })</code> trong <code>me/me.module.ts</code></td></tr>
+<tr><td><code>@Global()</code></td><td>provider của module này tiêm được ở mọi module khác, không cần <code>imports</code></td><td><code>PortsModule</code> trong <code>config/ports.module.ts</code></td></tr>
+<tr><td><code>@Controller(prefix)</code></td><td>class chứa route, mọi route bắt đầu bằng <code>prefix</code></td><td><code>@Controller("auth")</code> → <code>/v1/auth/...</code></td></tr>
+<tr><td><code>@Get(path)</code>, <code>@Post</code>…</td><td>phương thức này xử lý method + path đó</td><td><code>@Patch("me")</code> → <code>PATCH /v1/me</code></td></tr>
+<tr><td><code>@Body()</code>, <code>@Param(name)</code>, <code>@Query()</code></td><td>tham số này nhận <code>req.body</code>, một tham số URL, <code>req.query</code></td><td>chỉ <code>@Param("handle")</code> trong <code>users/users.controller.ts</code>; <code>@Body</code>, <code>@Query</code> chưa dùng</td></tr>
+<tr><td><code>@Req()</code>, <code>@Res()</code></td><td>tham số nhận nguyên <code>Request</code>/<code>Response</code> của Express</td><td>mọi handler (xem <a href="#req">@Req</a>, <a href="#res">@Res</a>)</td></tr>
+<tr><td><code>@Inject(token)</code></td><td>tham số constructor nhận thứ đăng ký dưới <code>token</code></td><td><code>@Inject(DB) private db: Db</code></td></tr>
+</table></div>
+<p><b>Decorator tự viết.</b> Nest cho tự tạo decorator bằng <code>SetMetadata</code> (ghi một cặp khoá/giá trị) và gộp nhiều decorator thành một bằng <code>applyDecorators</code>. Chỗ khác (guard, interceptor) đọc lại ghi chú bằng <code>Reflector</code>. Ví dụ minh hoạ (Xóm chưa có):</p>
+<pre><code>// a custom decorator: write "operationId = updateMe" on the method
+export const Contract = (operationId: string) =&gt; SetMetadata("operationId", operationId);
+// or bundle several decorators into one
+export const Authed = () =&gt; applyDecorators(UseGuards(AuthGuard), HttpCode(200));
+
+// later, a guard or interceptor reads it back
+const op = this.reflector.get&lt;string&gt;("operationId", context.getHandler());</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "<code>@Contract("updateMe")</code> chỉ dán nhãn lên phương thức; ai cần thì hỏi <code>Reflector</code> nhãn đó là gì." Xóm đọc ghi chú của chính Nest theo cách tương tự, chỉ khác là gọi thẳng <code>Reflect.getMetadata(PATH_METADATA, handler)</code> trong <code>shared/route-endpoint.ts</code> (xem <a href="#hangso">Hàm và hằng số của Nest</a>).</p>
+
+<h4>Pipe: biến đổi hoặc kiểm tra một tham số</h4>
+<p>Pipe là class có hàm <code>transform(value, metadata)</code> (giao diện <code>PipeTransform</code>): nhận giá trị của <em>một</em> tham số (ví dụ thứ <code>@Body()</code> lấy ra), trả giá trị mới, hoặc ném lỗi để chặn request. Gắn bằng <code>@UsePipes(...)</code> trên route, hoặc ngay trong decorator tham số: <code>@Param("id", ParseIntPipe)</code>. <code>ValidationPipe</code> của Nest và <code>ZodValidationPipe</code> của nestjs-zod đều là pipe.</p>
+<pre><code>class TrimPipe implements PipeTransform {
+  transform(value: unknown) {
+    return typeof value === "string" ? value.trim() : value;
+  }
+}
+@Post("notes") @UsePipes(TrimPipe) create(@Body() text: string) { ... }</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Trước khi gọi <code>create</code>, đưa body qua <code>TrimPipe</code>; handler nhận chuỗi đã cắt khoảng trắng." Xóm <b>không dùng pipe</b>: việc kiểm tra request do <code>contract("…").body(req.body)</code> làm ngay trong handler (lý do ở <a href="#contractdeco">mục sau</a>).</p>
+
+<h4>Guard: cho request đi tiếp hay không</h4>
+<p>Guard là class có hàm <code>canActivate(context)</code> (giao diện <code>CanActivate</code>) trả <code>true</code> (đi tiếp) hoặc <code>false</code>/ném lỗi (chặn, thường là 401/403). Gắn bằng <code>@UseGuards(...)</code> trên route hay controller, hoặc <code>app.useGlobalGuards</code>. Guard chạy <em>trước</em> pipe và handler, nên hợp với xác thực và phân quyền.</p>
+<pre><code>@Injectable()
+class AuthGuard implements CanActivate {
+  async canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest&lt;Request&gt;();
+    return Boolean(await verifyAccessToken(req.headers.authorization));
+  }
+}
+@Get("me") @UseGuards(AuthGuard) me() { ... }</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Chỉ cho vào <code>me</code> khi header <code>Authorization</code> có AccessToken hợp lệ." Hiện Xóm xác thực bằng <code>await this.session.require(req)</code> ở đầu handler (xem <a href="#khongdung">bảng bên dưới</a>); việc chuyển sang AccessToken EdDSA qua Bearer (issue #55) có thể dùng một guard như trên.</p>
+
+<h4>Interceptor: bọc quanh handler, trước và sau</h4>
+<p>Interceptor là class có hàm <code>intercept(context, next)</code> (giao diện <code>NestInterceptor</code>). Code trước <code>next.handle()</code> chạy <b>trước</b> handler; <code>next.handle()</code> trả một <code>Observable</code> (luồng dữ liệu của thư viện rxjs) chứa giá trị handler <code>return</code>, và <code>.pipe(map(...))</code> trên luồng đó chạy <b>sau</b> handler, đổi được giá trị trước khi Nest gửi đi. Gắn bằng <code>@UseInterceptors(...)</code> hoặc <code>app.useGlobalInterceptors</code>. Xóm có đúng một interceptor, gắn cho mọi route:</p>
+<div class="real"><div class="path"><code>apps/api/src/shared/response-contract.interceptor.ts</code></div>
+<pre><code>intercept(context: ExecutionContext, next: CallHandler): Observable&lt;unknown&gt; {
+  if (context.getType() !== "http") return next.handle();
+  const endpoint = endpointOfRoute(context.getClass(), context.getHandler());
+  if (!endpoint) throw new Error(...);       // route not in the contract
+  const schema = endpoint.response;
+  if (!schema || endpoint.contentType) return next.handle();
+  return next.handle().pipe(
+    map((data) =&gt; {
+      const r = schema.safeParse(data);
+      if (r.success) return r.data;
+      ...
+      throw new Error(`Response of ${endpoint.operationId} does not match the contract: ...`);
+    }),
+  );
+}</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Trước handler: từ class và phương thức đang chạy, đọc method + URL của route, tìm endpoint cùng method + URL trong <code>@xom/protocol</code>. Endpoint không có schema response (204, 302) hoặc không trả JSON thì để nguyên. Sau handler: kiểm tra giá trị trả về bằng schema response; đúng thì gửi bản đã parse (zod bỏ trường thừa), sai thì ném lỗi."</p></div>
+<p>Lỗi ở đây là lỗi của <em>server</em> (service trả dữ liệu lệch contract), nên ném <code>Error</code> thường: <code>ErrorFilter</code> ghi log (kèm danh sách trường sai, không kèm dữ liệu) và trả 500 <code>internal</code>. Interceptor gắn trong <code>createApp</code> bằng <code>app.useGlobalInterceptors(new ResponseContractInterceptor())</code>. Hàm tìm endpoint của route (<code>shared/route-endpoint.ts</code>) cũng là hàm mà <code>test/routes.test.ts</code> dùng, nên interceptor và test luôn khớp route với contract theo cùng một cách.</p>
+
+<h4>Exception filter: đổi lỗi thành response</h4>
+<p>Filter là class có <code>@Catch(...)</code> và hàm <code>catch(error, host)</code> (giao diện <code>ExceptionFilter</code>). Lỗi ném ở guard, pipe, handler hay interceptor đều tới đây. <code>@Catch()</code> không tham số bắt mọi loại lỗi; <code>@Catch(HttpException)</code> chỉ bắt một loại. Xóm có một filter toàn cục là <code>ErrorFilter</code> (<code>shared/errors.ts</code>), gắn bằng <code>app.useGlobalFilters</code>; chi tiết ở <a href="#catch">@Catch</a>.</p>
+
+<h4>Thứ tự chạy của một request</h4>
+<div class="tw"><table>
+<tr><th>#</th><th>Bước</th><th>Ở Xóm</th></tr>
+<tr><td>1</td><td>Middleware (Express)</td><td><code>writeGuard</code> (<code>app.use</code>)</td></tr>
+<tr><td>2</td><td>Guard (<code>canActivate</code>)</td><td>chưa có; xác thực đang ở đầu handler (<code>session.require</code>)</td></tr>
+<tr><td>3</td><td>Interceptor, phần <em>trước</em> <code>next.handle()</code></td><td><code>ResponseContractInterceptor</code> tìm endpoint của route</td></tr>
+<tr><td>4</td><td>Pipe (<code>transform</code> từng tham số)</td><td>không dùng</td></tr>
+<tr><td>5</td><td>Handler</td><td><code>contract("…").params/query/body(...)</code> → service → <code>return</code></td></tr>
+<tr><td>6</td><td>Interceptor, phần <em>sau</em> (<code>map</code> trên <code>Observable</code>)</td><td>kiểm tra response bằng schema, gửi bản đã parse</td></tr>
+<tr><td>7</td><td>Filter, khi bất kỳ bước 2–6 ném lỗi</td><td><code>ErrorFilter</code> → <code>{ error: { code, message } }</code></td></tr>
+</table></div>
+<p class="note">Handler dùng <code>@Res()</code> không có <code>passthrough</code> (như <code>/auth/google/start</code>) tự gửi response, nên giá trị <code>return</code> không có ý nghĩa; các endpoint đó có <code>response: null</code> (302), nên interceptor để nguyên, cookie và chuyển hướng không bị đụng tới. Logout (204) cũng vậy.</p>
+
+<h2 id="contractdeco">Vì sao <code>contract()</code> tường minh + interceptor, không phải <code>@Contract</code></h2>
+<p>Issue #54 nêu hai điểm yếu của <code>contract()</code> bản đầu: kiểu ghi tay <code>&lt;T&gt;</code> có thể lệch schema, và handler có thể quên gọi <code>contract()</code>. Có hai hướng sửa: một decorator <code>@Contract("updateMe")</code> kiểm tra request trước handler và response sau handler, hoặc giữ lời gọi tường minh trong handler rồi thêm cơ chế bắt quên. Chủ dự án chọn hướng thứ hai (21/10/2026). Quyết định gốc về <code>contract()</code> nằm ở <a href="../../spec/_decisions.md">spec/_decisions.md</a>, mục Stack.</p>
+<p><b>Lý do: decorator không gán được kiểu cho tham số của handler.</b> TypeScript suy ra kiểu từ lời gọi hàm, không từ decorator. Với <code>@Contract("updateMe")</code>, tham số <code>body</code> của handler vẫn phải ghi kiểu bằng tay (<code>@Body() body: UpdateMeRequest</code>), tức là quay lại đúng điểm yếu thứ nhất. Còn với lời gọi <code>contract("updateMe").body(req.body)</code>, TypeScript biết <code>"updateMe"</code> là literal, tra ra endpoint đó trong <code>EndpointMap</code> (<code>packages/protocol/src/rest/endpoint-map.ts</code>) và trả đúng <code>z.output</code> của schema body:</p>
+<div class="real"><div class="path"><code>apps/api/src/me/me.controller.ts</code></div>
+<pre><code>const body = contract("updateMe").body(req.body);   // type: z.output&lt;typeof UpdateMeRequest&gt;, not written by hand
+return contract("updateMe").response(await updateMe({ db: this.db }, userId, body));</code></pre>
+<p class="say"><b>Đọc thành lời:</b> "Kiểm tra body theo schema của <code>updateMe</code>; TypeScript tự biết <code>body</code> có những trường nào." Gõ sai <code>operationId</code> (<code>"updatMe"</code>), gọi <code>.body</code> trên endpoint không có body, hay truyền response sai kiểu đều làm <code>bun run typecheck</code> báo lỗi.</p></div>
+<p>Hai việc còn lại được bù như sau:</p>
+<div class="tw"><table>
+<tr><th>Việc</th><th>Cách làm</th></tr>
+<tr><td>Response mọi endpoint đi qua schema</td><td><code>ResponseContractInterceptor</code> (ở trên) chạy cho mọi route, kể cả handler không gọi <code>.response()</code>. <code>contract("…").response(x)</code> trong handler giờ chỉ để kiểm kiểu lúc biên dịch (nhận <code>z.input</code> của schema, trả lại nguyên giá trị), không kiểm tra lúc chạy nữa.</td></tr>
+<tr><td>Handler không quên kiểm tra request</td><td><code>apps/api/test/contract-guard.test.ts</code>: với mỗi handler, tìm endpoint cùng method + URL; nếu endpoint có schema <code>params</code>/<code>query</code>/<code>body</code> thì mã nguồn của handler (<code>handler.toString()</code>) phải có <code>contract("&lt;đúng operationId đó&gt;").params(</code> / <code>.query(</code> / <code>.body(</code>. Bỏ một lời gọi, hoặc gọi nhầm <code>operationId</code> của route khác, là test đỏ.</td></tr>
+</table></div>
 
 <h2 id="hangso">Hàm và hằng số của Nest (không phải decorator)</h2>
 <p>Ngoài decorator, Xóm import thêm vài thứ từ Nest. Đây là toàn bộ danh sách:</p>
@@ -471,7 +566,7 @@ GET  /v1/khong-co                        → 404 {"error":{"code":"not_found","m
 <tr><td><code>@Body() dto: CreateDto</code> + <code>ValidationPipe</code> + class-validator</td><td><code>contract("…").body(req.body)</code> với schema zod</td><td>Một nguồn sự thật: schema trong <code>@xom/protocol</code> vừa kiểm tra, vừa sinh <code>openapi.yaml</code>, vừa cho kiểu TypeScript ở web</td></tr>
 <tr><td>Guard: <code>@UseGuards(AuthGuard)</code></td><td><code>await this.session.require(req)</code> đầu handler</td><td>Thấy ngay trong code endpoint nào cần đăng nhập; endpoint "tuỳ chọn" dùng <code>session.optional</code></td></tr>
 <tr><td>Middleware của Nest (<code>NestMiddleware</code>)</td><td>Middleware Express thường: <code>app.use(writeGuard(...))</code></td><td>Một hàm nhỏ, chạy trước mọi route, không cần class</td></tr>
-<tr><td>Interceptor (<code>@UseInterceptors</code>)</td><td>Không cần</td><td>Kiểm tra response làm thẳng bằng <code>contract().response</code></td></tr>
+<tr><td>Interceptor riêng từng route (<code>@UseInterceptors</code>)</td><td>Một interceptor toàn cục: <a href="#vongdoi"><code>ResponseContractInterceptor</code></a></td><td>Mọi response JSON đều phải qua schema của contract, không route nào được quên</td></tr>
 <tr><td>Tiền tố cố định <code>app.setGlobalPrefix("v1")</code></td><td><code>app.enableVersioning</code> + <a href="#version"><code>@Version</code></a></td><td>Tiền tố cố định bắt mọi route vào <code>/v1</code>, kể cả route <code>/v2</code> hay route không được có tiền tố</td></tr>
 <tr><td><code>forRoot</code> và module động</td><td><code>AppModule</code> dựng trong hàm, một <code>@Global</code> <code>PortsModule</code> với một token cho mỗi port, mỗi tính năng một module nhỏ</td><td>Controller chỉ khai báo đúng port nó cần; logic nằm ở services; test thay bản giả bằng cách truyền <code>Deps</code> vào hàm dựng</td></tr>
 <tr><td>Tiêm tự động theo kiểu</td><td><code>@Inject(token)</code> tường minh</td><td>Bun không phát metadata kiểu (xem <a href="#di">trên</a>)</td></tr>

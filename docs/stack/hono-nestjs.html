@@ -200,7 +200,7 @@ Content-Type: application/json
       <div class="log" id="lc-log" style="margin-top:10px" aria-live="polite"></div>
     </div>
   </div>
-  <div class="note"><b>Cùng các lớp đó trong NestJS (thứ Xóm dùng)</b>Nest chia chuỗi middleware thành các loại có tên riêng, chạy theo thứ tự cố định: <b>middleware</b> (logger, CORS) → <b>guard</b> (JWT, quyền vào space: trả 401/403) → <b>interceptor</b> trước handler (đo thời gian, kiểm tra Idempotency-Key) → <b>pipe</b> (kiểm tra dữ liệu: trả 400; ở Xóm bước này là lời gọi <code>contract(...)</code> ngay trong handler thay vì pipe) → <b>handler</b> trong controller → interceptor sau handler → <b>exception filter</b> (đổi lỗi thành JSON). Ý tưởng giống hệt mô phỏng trên; khác ở chỗ Nest đặt tên và chỗ cho từng lớp.</div>
+  <div class="note"><b>Cùng các lớp đó trong NestJS (thứ Xóm dùng)</b>Nest chia chuỗi middleware thành các loại có tên riêng, chạy theo thứ tự cố định: <b>middleware</b> (logger, CORS) → <b>guard</b> (JWT, quyền vào space: trả 401/403) → <b>interceptor</b> trước handler (đo thời gian, kiểm tra Idempotency-Key) → <b>pipe</b> (kiểm tra dữ liệu: trả 400; ở Xóm bước này là lời gọi <code>contract(...)</code> ngay trong handler thay vì pipe) → <b>handler</b> trong controller → interceptor sau handler (ở Xóm: <code>ResponseContractInterceptor</code> kiểm tra response theo contract) → <b>exception filter</b> (đổi lỗi thành JSON). Ý tưởng giống hệt mô phỏng trên; khác ở chỗ Nest đặt tên và chỗ cho từng lớp.</div>
 
   <h2 id="hd-validation">Validation: zod đứng ở cổng</h2>
   <p class="sub">Dữ liệu từ client là "không đáng tin". Thay vì tự <code>if (!body.text) ...</code> khắp nơi, ta khai báo schema zod một lần. <code>zValidator('json', schema)</code> chạy trước handler; nếu sai thì trả <code>400</code> luôn. Nếu đúng, <code>c.req.valid('json')</code> trả về dữ liệu <i>đã có kiểu TypeScript</i>.</p>
@@ -508,13 +508,14 @@ export class MeController {
   @Patch('me')                                  // PATCH /v1/me
   async update(@Req() req: Request) {
     const userId = await this.session.require(req)   // 401 nếu chưa đăng nhập
-    // kiểm tra body theo contract "updateMe" của packages/protocol
-    const body = contract('updateMe').body&lt;z.output&lt;typeof UpdateMeRequest&gt;&gt;(req.body)
-    // use case nằm ở packages/services; response cũng được kiểm tra theo contract
-    return contract('updateMe').response&lt;Me&gt;(await updateMe({ db: this.db }, userId, body))
+    // kiểm tra body theo contract "updateMe" của packages/protocol; kiểu tự suy ra từ "updateMe"
+    const body = contract('updateMe').body(req.body)
+    // use case nằm ở packages/services; .response() chỉ kiểm kiểu lúc biên dịch,
+    // ResponseContractInterceptor kiểm tra response lúc chạy cho mọi route
+    return contract('updateMe').response(await updateMe({ db: this.db }, userId, body))
   }
 }</code></pre></div>
-  <div class="note leaf"><b>Vì sao không dùng nestjs-zod</b>Xóm kiểm tra đầu vào và đầu ra bằng hàm <code>contract(operationId)</code> trong <code>apps/api/src/shared/contract.ts</code>: nó lấy schema zod từ bảng endpoint của <code>packages/protocol</code>, cùng nguồn với <code>contracts/openapi.yaml</code>, nên chỉ có một bản contract. Không dùng DTO class của nestjs-zod và không dùng <code>@nestjs/swagger</code>. Hai điểm yếu đã biết (kiểu còn ghi tay, handler có thể quên gọi <code>contract()</code>) nằm ở issue #54. Quyết định gốc: mục Stack trong <code>spec/_decisions.md</code>.</div>
+  <div class="note leaf"><b>Vì sao không dùng nestjs-zod</b>Xóm kiểm tra đầu vào và đầu ra bằng hàm <code>contract(operationId)</code> trong <code>apps/api/src/shared/contract.ts</code>: nó lấy schema zod từ bảng endpoint của <code>packages/protocol</code>, cùng nguồn với <code>contracts/openapi.yaml</code>, nên chỉ có một bản contract. Không dùng DTO class của nestjs-zod và không dùng <code>@nestjs/swagger</code>. Kiểu của <code>params</code>/<code>query</code>/<code>body</code> tự suy ra từ <code>operationId</code> (không ghi tay); một interceptor toàn cục kiểm tra response của mọi route, và một test bắt handler quên gọi <code>contract()</code> (issue #54, xem <a href="../code/nestjs.html#contractdeco">NestJS trong Xóm</a>). Quyết định gốc: mục Stack trong <code>spec/_decisions.md</code>.</div>
   <div class="note clay"><b>Lưu ý khi chạy Nest bằng Bun</b>(1) Phải bật <code>experimentalDecorators</code> và <code>emitDecoratorMetadata</code>, nếu không sẽ lỗi <code>undefined is not an object (evaluating 'descriptor.value')</code> vì Bun dùng decorator chuẩn mới. (2) Plugin Swagger của Nest CLI (tự suy ra schema từ code lúc build) chỉ chạy khi build bằng <code>nest build</code>, không chạy khi chạy thẳng bằng <code>bun</code>; Xóm không cần vì OpenAPI sinh từ <code>packages/protocol</code>. (3) Phải dùng <code>@Inject(token)</code> tường minh cho từng tham số constructor vì Bun không phát metadata kiểu của decorator.</div>
 
   <h2 id="cm-so-sanh">8. Cùng một endpoint, hai cách viết</h2>

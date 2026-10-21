@@ -5,7 +5,7 @@ import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
-import { type AuthResult, REFRESH_COOKIE } from "@xom/protocol";
+import { REFRESH_COOKIE } from "@xom/protocol";
 import {
   AppError,
   consumeMagicLink,
@@ -54,7 +54,7 @@ export class AuthController {
   @Post("email/start")
   @HttpCode(202)
   async startEmail(@Req() req: Request) {
-    const body = contract("startEmailLogin").body<{ email: string; redirectPath?: string }>(req.body);
+    const body = contract("startEmailLogin").body(req.body);
     // TODO(HumanCheck): verify body.humanCheckToken (Turnstile) once the port exists
     // over the per-address limit: still 202 so nobody can probe addresses, but no more mail goes out
     await requestMagicLink(
@@ -67,13 +67,13 @@ export class AuthController {
   @Post("email/verify")
   @HttpCode(200)
   async verifyEmail(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const { token } = contract("verifyEmailLogin").body<{ token: string }>(req.body);
+    const { token } = contract("verifyEmailLogin").body(req.body);
     const out = await consumeMagicLink(
       { db: this.db, clock: this.clock, ids: this.ids, config: this.serviceConfig, signer: this.signer },
       { token, userAgent: req.headers["user-agent"] },
     );
     this.session.setSessionCookie(res, out.session.token, out.session.expiresAt);
-    return contract("verifyEmailLogin").response<AuthResult & { redirectPath: string | null }>({
+    return contract("verifyEmailLogin").response({
       ...out.auth,
       redirectPath: out.redirectPath,
     });
@@ -82,7 +82,7 @@ export class AuthController {
   /** `GET /auth/google/start`: bắt đầu đăng nhập Google. Lưu `nonce` vào cookie {@link OAUTH_COOKIE} rồi chuyển hướng 302 sang Google. */
   @Get("google/start")
   async startGoogle(@Req() req: Request, @Res() res: Response) {
-    const q = contract("startGoogleLogin").query<{ redirectPath?: string }>(req.query);
+    const q = contract("startGoogleLogin").query(req.query);
     const { url, nonce } = await startGoogleLogin(
       { ids: this.ids, signer: this.signer, identity: this.identity, config: this.serviceConfig },
       q,
@@ -102,7 +102,7 @@ export class AuthController {
   async finishGoogle(@Req() req: Request, @Res() res: Response) {
     res.clearCookie(OAUTH_COOKIE, { path: "/v1/auth/google" });
     try {
-      const q = contract("finishGoogleLogin").query<{ code: string; state: string }>(req.query);
+      const q = contract("finishGoogleLogin").query(req.query);
       const out = await finishGoogleLogin(
         {
           db: this.db,
@@ -142,7 +142,7 @@ export class AuthController {
       req.headers["user-agent"],
     );
     this.session.setSessionCookie(res, session.token, session.expiresAt);
-    return contract("refreshToken").response<AuthResult>(auth);
+    return contract("refreshToken").response(auth);
   }
 
   /** `POST /auth/logout`: thu hồi phiên và xoá cookie; trả 204. */
