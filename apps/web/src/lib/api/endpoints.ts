@@ -5,6 +5,8 @@ import type {
   InvitePreview,
   Me,
   Member,
+  PhotoUploadRequest,
+  PhotoUploadResponse,
   Profile,
   Space,
   UpdateMeRequest,
@@ -47,6 +49,9 @@ export const api = {
   me: () => request<Me>("GET", "/me"),
   /** `PATCH /me`: sửa hồ sơ (tên hiển thị, handle, bio...). */
   updateMe: (patch: UpdateMeRequest) => request<Me>("PATCH", "/me", patch),
+  /** `POST /me/photo-uploads`: xin URL có chữ ký để tải ảnh đại diện lên kho lưu trữ. */
+  createPhotoUpload: (req: PhotoUploadRequest) =>
+    request<PhotoUploadResponse>("POST", "/me/photo-uploads", req),
   /** `GET /me/spaces`: các xóm tôi tham gia. */
   mySpaces: () => request<{ items: { space: Space }[] }>("GET", "/me/spaces"),
   /** `POST /spaces`: tạo xóm riêng tư từ mẫu `team_office`, kèm `Idempotency-Key` ngẫu nhiên. */

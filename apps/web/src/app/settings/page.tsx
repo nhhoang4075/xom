@@ -108,6 +108,9 @@ export default function SettingsPage() {
 
           {activeTab === "profile" && (
             <ProfileSection
+              me={me}
+              setMe={setMe}
+              toast={toast}
               displayName={displayName}
               setDisplayName={setDisplayName}
               handle={handle}

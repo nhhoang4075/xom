@@ -4,6 +4,7 @@ import type { Space } from "@xom/protocol";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useEffect, useState } from "react";
+import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { inviteCodeFrom } from "#src/lib/paths.ts";
 import { useAuth, useRequireMe } from "#src/providers/auth.tsx";
@@ -51,7 +52,10 @@ export default function HomePage() {
   return (
     <main className="page stack">
       <div className="row" style={{ justifyContent: "space-between" }}>
-        <h1 style={{ margin: 0 }}>Xóm của {me.displayName}</h1>
+        <div className="row" style={{ gap: "var(--xom-space-3)", alignItems: "center" }}>
+          <Avatar photoKey={me.photoKey} displayName={me.displayName} userId={me.userId} size={40} />
+          <h1 style={{ margin: 0 }}>Xóm của {me.displayName}</h1>
+        </div>
         <div className="row">
           <Link href={`/u/${me.handle}`} className="btn">
             Hồ sơ
