@@ -7,9 +7,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { InputRepeater, moveKey } from "#src/lib/world/input.ts";
+import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
+import { KnockCard } from "./_components/knock-card.tsx";
 import { MapCanvas } from "./_components/map-canvas.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
 
@@ -30,6 +32,7 @@ export default function SpacePage() {
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const clientRef = useRef<WorldClient | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [, setRev] = useState(0);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
@@ -84,16 +87,13 @@ export default function SpacePage() {
     };
   }, [me, spaceId, model, rerender]);
 
-  // keyboard → movement intents
+  // keyboard → movement intents (chỉ khi bản đồ đang có focus theo spec/10-ui.md §7.1)
   useEffect(() => {
     const repeater = new InputRepeater(({ dx, dy }) => clientRef.current?.move(dx, dy));
-    const typing = (e: KeyboardEvent) => {
-      const t = e.target;
-      return t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
-    };
     const down = (e: KeyboardEvent) => {
       const k = moveKey(e.key);
-      if (!k || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
       e.preventDefault();
       if (!e.repeat) repeater.press(k, performance.now());
     };
@@ -156,7 +156,20 @@ export default function SpacePage() {
       </header>
 
       <div className="stage">
-        <MapCanvas model={model} />
+        <MapCanvas model={model} spaceName={space?.name} canvasRef={canvasRef} />
+        <div aria-live="assertive" className="sr-only">
+          {status === "closed" && statusDetail
+            ? statusDetail === "forbidden"
+              ? "Bạn không phải thành viên của xóm này."
+              : statusDetail === "kicked"
+                ? "Bạn đã bị mời ra khỏi xóm."
+                : "Không vào được xóm."
+            : status === "reconnecting"
+              ? "Mất kết nối, đang nối lại…"
+              : knocksForMe.length > 0 && zone
+                ? formatKnockSummary(knocksForMe, zone.name)
+                : ""}
+        </div>
         <div className="hud" aria-live="polite">
           {zone ? (
             <>
@@ -225,29 +238,14 @@ export default function SpacePage() {
               </span>
             </div>
           ) : null}
-          {knocksForMe.map((k) => (
-            <div
-              key={`${k.zoneId}:${k.userId}`}
-              className="hud"
-              style={{ position: "static", transform: "none" }}
-            >
-              <span>{k.displayName} muốn vào</span>
-              <button
-                type="button"
-                className="btn accent"
-                onClick={() => clientRef.current?.answerKnock(k.userId, true)}
-              >
-                Cho vào
-              </button>
-              <button
-                type="button"
-                className="btn"
-                onClick={() => clientRef.current?.answerKnock(k.userId, false)}
-              >
-                Từ chối
-              </button>
-            </div>
-          ))}
+          {knocksForMe.length > 0 && zone ? (
+            <KnockCard
+              knocks={knocksForMe}
+              zoneName={zone.name}
+              now={now}
+              onAnswer={(userId, accept) => clientRef.current?.answerKnock(userId, accept)}
+            />
+          ) : null}
         </div>
       </div>
 
