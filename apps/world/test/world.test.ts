@@ -56,6 +56,7 @@ beforeAll(async () => {
       webOrigin: ORIGIN,
       worldUrl: "ws://localhost/ws",
       refreshTokenSecret: "world-refresh-secret-0123456789abcdef",
+      cursorSecret: "world-cursor-secret-0123456789abcdef",
     },
   };
   let seed = 7;

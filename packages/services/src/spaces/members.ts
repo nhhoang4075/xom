@@ -3,15 +3,13 @@ import { can } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { Member } from "@xom/protocol";
 import { and, asc, eq, sql } from "drizzle-orm";
+import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
-import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
+import { conflict, forbidden, notFound } from "#src/shared/errors.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
 const { spaceMembers, users } = schema;
-
-/** `aud` của cursor danh sách thành viên (JWT do `TokenSigner` ký): khác AccessToken nên không dùng thay nhau được. Cursor theo spec/05 §4 làm ở #65. */
-const MEMBER_CURSOR_AUDIENCE = "xom:cursor";
 
 type MemberRow = { user: typeof users.$inferSelect; role: Role; joinedAt: Date };
 
@@ -44,10 +42,10 @@ export { loadMember };
 
 /**
  * Liệt kê thành viên của xóm, cũ nhất trước, phân trang bằng cursor.
- * Cursor là `(joinedAt, userId)` ký bằng `TokenSigner` để client không giả được (hạn 1 giờ); cursor sai thì `bad_request`. Người gọi phải là thành viên.
+ * Cursor là `(joinedAt, userId)` ký HMAC bằng `cursorSecret`, không hết hạn (spec/05 §4); cursor sai thì `validation_failed`. Người gọi phải là thành viên.
  */
 export async function listMembers(
-  deps: Pick<Deps, "db" | "signer">,
+  deps: { db: Deps["db"]; config: Pick<Deps["config"], "cursorSecret"> },
   actorId: string,
   spaceId: string,
   opts: { role?: Role | undefined; cursor?: string | undefined; limit: number },
@@ -56,11 +54,8 @@ export async function listMembers(
   // the cursor carries the timestamp as Postgres text: a JS Date would drop microseconds and repeat rows
   let after: { at: string; id: string } | null = null;
   if (opts.cursor) {
-    const checked = await deps.signer.verify(opts.cursor, MEMBER_CURSOR_AUDIENCE);
-    const c = checked.ok ? checked.claims : null;
-    if (!c || typeof c.at !== "string" || typeof c.id !== "string")
-      throw new AppError("bad_request", "Cursor không hợp lệ.");
-    after = { at: c.at, id: c.id };
+    const c = await decodeCursor(deps.config.cursorSecret, "members", opts.cursor);
+    after = { at: c.sortKey, id: c.id };
   }
   const rows = await deps.db
     .select({
@@ -86,10 +81,10 @@ export async function listMembers(
   const last = pageRows.at(-1);
   const nextCursor =
     rows.length > opts.limit && last
-      ? await deps.signer.sign(
-          { at: last.joinedAtRaw, id: last.user.id },
-          { audience: MEMBER_CURSOR_AUDIENCE, ttlSeconds: 3600 },
-        )
+      ? await encodeCursor(deps.config.cursorSecret, "members", {
+          sortKey: last.joinedAtRaw,
+          id: last.user.id,
+        })
       : null;
   return { items: pageRows.map(toMember), nextCursor };
 }

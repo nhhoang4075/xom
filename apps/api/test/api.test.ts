@@ -40,6 +40,7 @@ beforeAll(async () => {
       webOrigin: ORIGIN,
       worldUrl: "ws://world.test/ws",
       refreshTokenSecret: "api-test-refresh-secret-0123456789abcdef",
+      cursorSecret: "api-test-cursor-secret-0123456789abcdef",
     },
   };
   const config: ApiConfig = {

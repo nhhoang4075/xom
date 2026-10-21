@@ -84,6 +84,7 @@ export function buildFromEnv(env: Env = process.env) {
       webOrigin: config.webOrigin,
       worldUrl: config.worldUrl,
       refreshTokenSecret: requireSecret(env, "REFRESH_TOKEN_SECRET"),
+      cursorSecret: requireSecret(env, "CURSOR_SECRET"),
     },
   };
   return { config, deps, close };
