@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { applyDisplaySettings, applyReducedMotion, applyTheme } from "#src/lib/theme.ts";
+import { applyReducedMotion, applyTheme, clearThemeCookie, setThemeCookie } from "#src/lib/theme.ts";
 
 describe("Theme and Display Settings", () => {
   let attributes: Record<string, string> = {};
+  let cookie = "";
 
   beforeEach(() => {
     attributes = {};
+    cookie = "";
 
     globalThis.document = {
+      set cookie(value: string) {
+        cookie = value;
+      },
       documentElement: {
         setAttribute: (key: string, val: string) => {
           attributes[key] = val;
@@ -52,21 +57,11 @@ describe("Theme and Display Settings", () => {
     expect(attributes["data-motion"]).toBeUndefined();
   });
 
-  test("applyDisplaySettings gộp chủ đề và giảm chuyển động", () => {
-    applyDisplaySettings({
-      theme: "dark",
-      reducedMotion: "on",
-    });
+  test("theme cookie uses server-readable attributes and can be cleared on logout", () => {
+    setThemeCookie("dark");
+    expect(cookie).toBe("xom_theme=dark; Path=/; SameSite=Lax; Secure");
 
-    expect(attributes["data-theme"]).toBe("dark");
-    expect(attributes["data-motion"]).toBe("reduce");
-
-    applyDisplaySettings({
-      theme: "system",
-      reducedMotion: "off",
-    });
-
-    expect(attributes["data-theme"]).toBeUndefined();
-    expect(attributes["data-motion"]).toBe("normal");
+    clearThemeCookie();
+    expect(cookie).toBe("xom_theme=; Path=/; Max-Age=0; SameSite=Lax; Secure");
   });
 });

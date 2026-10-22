@@ -4,6 +4,7 @@ import type { Me } from "@xom/protocol";
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import { clearThemeCookie } from "#src/lib/theme.ts";
 
 /** Giá trị mà {@link AuthProvider} chia sẻ cho cả ứng dụng. */
 interface AuthValue {
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await api.logout();
     } finally {
+      clearThemeCookie();
       setMe(null);
       router.push("/login");
     }

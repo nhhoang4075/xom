@@ -20,6 +20,20 @@ export function applyTheme(theme: Theme | undefined): void {
   }
 }
 
+/** Ghi theme để server đặt data-theme trước lần vẽ kế tiếp (spec/_decisions.md, quyết định cookie xom_theme). */
+export function setThemeCookie(theme: Theme): void {
+  if (typeof document === "undefined") return;
+  // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in every supported browser.
+  document.cookie = `xom_theme=${theme}; Path=/; SameSite=Lax; Secure`;
+}
+
+/** Xoá theme đã lưu trên trình duyệt khi đăng xuất. */
+export function clearThemeCookie(): void {
+  if (typeof document === "undefined") return;
+  // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in every supported browser.
+  document.cookie = "xom_theme=; Path=/; Max-Age=0; SameSite=Lax; Secure";
+}
+
 /**
  * Áp dụng cài đặt giảm chuyển động lên thẻ `<html>` (spec/10-ui.md §7.2).
  * - "system": theo hệ thống (không có thuộc tính data-motion).
@@ -37,12 +51,4 @@ export function applyReducedMotion(motion: ReducedMotion | undefined): void {
   }
 }
 
-// TODO(spec/02 §6.1): chỉ đổi <html lang> khi ứng dụng hỗ trợ đa ngôn ngữ (i18n). Hiện giữ nguyên lang="vi".
-
-/**
- * Áp dụng toàn bộ cài đặt hiển thị (chủ đề, giảm chuyển động).
- */
-export function applyDisplaySettings(settings: { theme?: Theme; reducedMotion?: ReducedMotion }): void {
-  if (settings.theme !== undefined) applyTheme(settings.theme);
-  if (settings.reducedMotion !== undefined) applyReducedMotion(settings.reducedMotion);
-}
+// TODO(spec/02 §6.1, #49): chỉ đổi <html lang> khi ứng dụng có bản dịch tương ứng; hiện giữ nguyên lang="vi".

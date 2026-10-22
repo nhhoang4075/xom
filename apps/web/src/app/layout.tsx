@@ -1,7 +1,8 @@
+import { THEMES } from "@xom/protocol";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { AuthProvider } from "#src/providers/auth.tsx";
-import { DisplaySettingsProvider } from "#src/providers/display-settings.tsx";
 import { QueryProvider } from "#src/providers/query.tsx";
 import { ToastProvider } from "#src/providers/toast.tsx";
 import "./globals.css";
@@ -12,16 +13,17 @@ export const metadata: Metadata = {
   description: "Một góc chung cho cả nhóm",
 };
 
-/** Bố cục gốc của mọi trang: `<html lang="vi">` và các provider chia sẻ trạng thái cho cả ứng dụng. */
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** Bố cục gốc của mọi trang: áp chủ đề từ cookie lên `<html>` trước khi vẽ, rồi bọc các provider dùng chung. */
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const themeCookie = (await cookies()).get("xom_theme")?.value;
+  const theme = THEMES.find((candidate) => candidate === themeCookie);
+
   return (
-    <html lang="vi" suppressHydrationWarning>
+    <html lang="vi" data-theme={theme === "light" || theme === "dark" ? theme : undefined}>
       <body>
         <QueryProvider>
           <AuthProvider>
-            <DisplaySettingsProvider>
-              <ToastProvider>{children}</ToastProvider>
-            </DisplaySettingsProvider>
+            <ToastProvider>{children}</ToastProvider>
           </AuthProvider>
         </QueryProvider>
       </body>
