@@ -4,7 +4,9 @@ import {
   appEnv,
   ConsoleMailer,
   createAdapters,
+  createEventBus,
   createIdentityProvider,
+  createJobQueue,
   createMailer,
   createObjectStore,
   createRateLimiter,
@@ -267,6 +269,8 @@ describe("identity", () => {
     expect(createAdapters(ok).mailer).toBeInstanceOf(ConsoleMailer);
     expect(createAdapters(ok).rateLimiter).toBeInstanceOf(MemoryRateLimiter);
     expect(createAdapters(ok).objectStore).toBeInstanceOf(DiskObjectStore);
+    expect(createAdapters(ok).eventBus).toBeInstanceOf(MemoryEventBus);
+    expect(createAdapters(ok).jobQueue).toBeInstanceOf(MemoryJobQueue);
     expect(() => requireSecret({ APP_ENV: "dev" }, "REFRESH_TOKEN_SECRET")).toThrow("REFRESH_TOKEN_SECRET");
     expect(requireSecret({ APP_ENV: "dev", S: "x".repeat(16) }, "S")).toBe("x".repeat(16));
     expect(() => requireSecret({ APP_ENV: "production", S: "x".repeat(31) }, "S")).toThrow("at least 32");
@@ -391,6 +395,44 @@ describe("Port contract tests", () => {
     () => EddsaTokenSigner.ephemeral(fakeClockForSigner),
     (sec) => fakeClockForSigner.advance(sec * 1000),
   );
+});
+
+describe("EventBus and JobQueue boot rules", () => {
+  test("createEventBus: memory by default only in dev/test; staging/production must choose a real one", () => {
+    expect(createEventBus({ APP_ENV: "dev" })).toBeInstanceOf(MemoryEventBus);
+    expect(createEventBus({ APP_ENV: "test", EVENT_BUS: "memory" })).toBeInstanceOf(MemoryEventBus);
+    expect(() => createEventBus({ APP_ENV: "production" })).toThrow("EVENT_BUS is required");
+    expect(() => createEventBus({})).toThrow("EVENT_BUS is required"); // APP_ENV unset = production
+    expect(() => createEventBus({ APP_ENV: "production", EVENT_BUS: "memory" })).toThrow(
+      "only allowed when APP_ENV",
+    );
+    expect(() => createEventBus({ APP_ENV: "production", EVENT_BUS: "redis" })).toThrow(
+      "REDIS_URL is required",
+    );
+    expect(() =>
+      createEventBus({ APP_ENV: "production", EVENT_BUS: "redis", REDIS_URL: "redis://127.0.0.1:6379" }),
+    ).toThrow("not implemented yet (issue #104 phần Redis)");
+    expect(() => createEventBus({ APP_ENV: "dev", EVENT_BUS: "redis" })).toThrow("REDIS_URL is required");
+    expect(() => createEventBus({ APP_ENV: "dev", EVENT_BUS: "kafka" })).toThrow('Unknown EVENT_BUS "kafka"');
+  });
+
+  test("createJobQueue: memory by default only in dev/test; staging/production must choose a real one", () => {
+    expect(createJobQueue({ APP_ENV: "dev" })).toBeInstanceOf(MemoryJobQueue);
+    expect(createJobQueue({ APP_ENV: "test", JOB_QUEUE: "memory" })).toBeInstanceOf(MemoryJobQueue);
+    expect(() => createJobQueue({ APP_ENV: "production" })).toThrow("JOB_QUEUE is required");
+    expect(() => createJobQueue({ APP_ENV: "production", JOB_QUEUE: "memory" })).toThrow(
+      "only allowed when APP_ENV",
+    );
+    expect(() => createJobQueue({ APP_ENV: "production", JOB_QUEUE: "bullmq" })).toThrow(
+      "REDIS_URL is required",
+    );
+    expect(() =>
+      createJobQueue({ APP_ENV: "production", JOB_QUEUE: "bullmq", REDIS_URL: "redis://127.0.0.1:6379" }),
+    ).toThrow("not implemented yet (issue #104 phần Redis)");
+    expect(() => createJobQueue({ APP_ENV: "dev", JOB_QUEUE: "sidekiq" })).toThrow(
+      'Unknown JOB_QUEUE "sidekiq"',
+    );
+  });
 });
 
 describe("MemoryEventBus options", () => {
