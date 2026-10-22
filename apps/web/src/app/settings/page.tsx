@@ -7,7 +7,6 @@ import { type SubmitEvent, useEffect, useState } from "react";
 import { useOptimisticPatch } from "#src/hooks/use-optimistic-patch.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import { setThemeCookie } from "#src/lib/theme.ts";
 import { useAuth, useRequireMe } from "#src/providers/auth.tsx";
 import { useToast } from "#src/providers/toast.tsx";
 import { AppearanceSection } from "./_components/appearance-section.tsx";
@@ -45,9 +44,7 @@ export default function SettingsPage() {
     load: () => api.settings(),
     apply: (base, patch) => deepMerge(base, patch as Record<string, unknown>),
     save: async (patch, server) => {
-      const saved = await api.updateSettings({ ...patch, revision: server.revision });
-      if (patch.theme !== undefined) setThemeCookie(saved.theme);
-      return saved;
+      return api.updateSettings({ ...patch, revision: server.revision });
     },
     successMessage: "Đã lưu",
   });

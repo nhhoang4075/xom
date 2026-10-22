@@ -7,6 +7,20 @@ import type { Theme, UserSettings } from "@xom/protocol";
 
 export type ReducedMotion = UserSettings["reducedMotion"];
 
+/** Áp cài đặt hiển thị lấy từ server sau khi tải tài khoản. */
+export function applyAccountDisplaySettings(settings: Pick<UserSettings, "theme" | "reducedMotion">): void {
+  applyTheme(settings.theme);
+  applyReducedMotion(settings.reducedMotion);
+  setThemeCookie(settings.theme);
+}
+
+/** Xoá cài đặt hiển thị trên trình duyệt khi phiên đăng nhập kết thúc. */
+export function resetAccountDisplaySettings(): void {
+  applyTheme(undefined);
+  applyReducedMotion(undefined);
+  clearThemeCookie();
+}
+
 /**
  * Áp dụng chủ đề sáng/tối lên thẻ `<html>` (spec/10-ui.md §8).
  * Mặc định theo hệ thống (không có thuộc tính); "light" hoặc "dark" đặt thuộc tính data-theme.

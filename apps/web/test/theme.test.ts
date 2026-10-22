@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { applyReducedMotion, applyTheme, clearThemeCookie, setThemeCookie } from "#src/lib/theme.ts";
+import {
+  applyAccountDisplaySettings,
+  applyReducedMotion,
+  applyTheme,
+  clearThemeCookie,
+  resetAccountDisplaySettings,
+  setThemeCookie,
+} from "#src/lib/theme.ts";
 
 describe("Theme and Display Settings", () => {
   let attributes: Record<string, string> = {};
@@ -62,6 +69,26 @@ describe("Theme and Display Settings", () => {
     expect(cookie).toBe("xom_theme=dark; Path=/; SameSite=Lax; Secure");
 
     clearThemeCookie();
+    expect(cookie).toBe("xom_theme=; Path=/; Max-Age=0; SameSite=Lax; Secure");
+  });
+
+  test("server display settings apply dark theme and write the missing cookie", () => {
+    expect(cookie).toBe("");
+
+    applyAccountDisplaySettings({ theme: "dark", reducedMotion: "on" });
+
+    expect(attributes["data-theme"]).toBe("dark");
+    expect(attributes["data-motion"]).toBe("reduce");
+    expect(cookie).toBe("xom_theme=dark; Path=/; SameSite=Lax; Secure");
+  });
+
+  test("resetting account display settings clears theme, motion, and cookie", () => {
+    applyAccountDisplaySettings({ theme: "dark", reducedMotion: "on" });
+
+    resetAccountDisplaySettings();
+
+    expect(attributes["data-theme"]).toBeUndefined();
+    expect(attributes["data-motion"]).toBeUndefined();
     expect(cookie).toBe("xom_theme=; Path=/; Max-Age=0; SameSite=Lax; Secure");
   });
 });
