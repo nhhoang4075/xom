@@ -195,7 +195,7 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 | F-GAM-02 | P0 | Tụ họp: ≥ 3 thành viên cùng ở một zone ≥ 30 phút (làm gì cũng được) → +15 Xu mỗi người | Worker phát hiện từ `zone_visits` đúng như `detectGatherings`; tối đa 3 lần/ngày/người | F-WLD-05 |
 | F-GAM-03 | P0 | Công trình: mở một khu bằng Xu + hỗn hợp đóng góp (giờ tập trung, ghi chú chung, tụ họp ≥ 4 người) | Thanh tiến độ cập nhật ≤ 5 s; đủ mọi mục → khu mở, pháo hoa | F-WLD-11, F-ECO-05 |
 | F-GAM-04 | P1 | Chuỗi (solo) + phiếu nghỉ 1/tuần: ngày có ≥ 25 phút tập trung hoặc 1 tụ họp | +5 → +20 Xu theo độ dài; lỡ 1 ngày tự dùng phiếu | F-FOC-01 |
-| F-GAM-05 | P1 | Chuỗi đôi với một người trong xóm (tối đa 5) + nhiệm vụ cặp mỗi tuần | Cả hai cùng đạt trong ngày mới tăng; thưởng mốc 7/30/100 ngày | F-GAM-04 |
+| F-GAM-05 | — | **Đã bỏ** (23/10/2026): chuỗi đôi và nhiệm vụ cặp. Nhiệm vụ cá nhân và nhiệm vụ cả xóm (F-GAM-08) thay thế | — | — |
 | F-GAM-06 | P1 | Vườn: mỗi phiên tập trung ≥ 25 phút trồng một cây trong vườn của xóm | Cây héo chỉ khi tự dừng sớm hoặc lỡ hỏi thăm; rời tab không héo; cây héo được "tưới lại" bằng phiên ≥ 25 phút kế tiếp | F-FOC-01 |
 | F-GAM-07 | P2 | Sao xóm 1–5 từ tiện ích + cảnh quan | Công thức `spaceStars`; 5 sao vào "Xóm đẹp tuần này" | F-ECO-04 |
 | F-GAM-08 | P1 | Nhiệm vụ tuần (user, xóm): ví dụ "cả xóm 20 giờ tập trung", "3 sự kiện có ≥ 5 người" | 50–300 Xu; tiến độ hiện ≤ 5 s | F-ECO-02 |

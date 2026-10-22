@@ -12,7 +12,7 @@
 | 2 | Không phạt người dùng | Không đo phím/chuột, không bắt tab hiện. Chống gian bằng trần, giảm dần, idempotency, tài khoản mới trần thấp |
 | 3 | Hợp tác trước cạnh tranh sau | Thưởng lớn nhất là của xóm. Không bảng xếp hạng cá nhân toàn hệ thống |
 | 4 | Cốt lõi miễn phí | Proximity, zone, bảng trắng, ghi chú, chat, tủ tài liệu, lịch, phiên tập trung không bao giờ cần Xu |
-| 5 | Ngày = giờ VN | "Ngày" và "tuần" (thứ Hai đầu tuần) tính theo `Asia/Ho_Chi_Minh` (`rules/time.ts`) |
+| 5 | Ngày = múi giờ của người đó | "Ngày" và "tuần" (thứ Hai đầu tuần) của luật cá nhân tính theo múi giờ hiệu lực của user (`UserSettings.timeZone`, §6.1); luật của cả xóm tính theo múi giờ của xóm (`spaces.timezone`, §6.5). Mặc định `Asia/Ho_Chi_Minh`. Hàm thuần nhận múi giờ làm tham số (`rules/time.ts`) |
 
 ## 2. Quyền
 
@@ -105,7 +105,7 @@ Thứ tự worker áp luật cho một lần thưởng: (1) điều kiện ngu�
 
 Đã chốt: 1 Xu / 5 phút, giảm dần sau 3 giờ/ngày, có trần ngày. Mức giảm và trần là đề xuất.
 
-| Phút được tính trong ngày (giờ VN) | Tốc độ | Xu tối đa của bậc |
+| Phút được tính trong ngày (múi giờ của user) | Tốc độ | Xu tối đa của bậc |
 |---|---|---|
 | 0 – 180 | 1 Xu / 5 phút | 36 |
 | 180 – 300 | 1 Xu / 10 phút | 12 |
@@ -115,7 +115,7 @@ Thứ tự worker áp luật cho một lần thưởng: (1) điều kiện ngu�
 
 - `focusXuForDayMinutes(m) = ⌊min(m,180)/5⌋ + ⌊max(0, min(m,300) − 180)/10⌋`.
 - Thưởng một phiên = `f(trước + phiên) − f(trước)` (luỹ kế theo ngày, nên phút lẻ của nhiều phiên cộng dồn, không mất do làm tròn).
-- "Phút được tính" = phút pha **work** trong [bắt đầu, kết thúc được tính] (§4.1). Giờ nghỉ của nhịp 25/5, 50/10 không tính (đề xuất). Phiên qua nửa đêm chia theo ngày (`focusMinutesByDay`).
+- "Phút được tính" = phút pha **work** trong [bắt đầu, kết thúc được tính] (§4.1). Giờ nghỉ của nhịp 25/5, 50/10 không tính (đề xuất). Phiên qua nửa đêm chia theo ngày của user (`focusMinutesByDay`, theo múi giờ hiệu lực của user tại thời điểm từng đoạn).
 - Phút đo tập trung bằng camera (F-MED-08) **không** ảnh hưởng Xu.
 
 ### 3.3 Trần ngày chung và tài khoản mới
@@ -328,7 +328,7 @@ Trạng thái suy ra từ giờ, không lưu cột riêng (đề xuất `MeetupS
 | 3 | Lấy các khúc có ≥ 3 người; nối hai khúc cách nhau ≤ 2 phút (đề xuất) |
 | 4 | Khúc dài ≥ 30 phút là một tụ họp |
 | 5 | Thành viên được tính: có mặt trong khúc đó tổng ≥ 30 phút (đề xuất) |
-| Chốt | Worker chỉ chốt (ghi `gatherings`, thưởng) khi `ongoing = false` (đã kết thúc quá 2 phút). Ngày thưởng = ngày VN lúc kết thúc |
+| Chốt | Worker chỉ chốt (ghi `gatherings`, thưởng) khi `ongoing = false` (đã kết thúc quá 2 phút). Ngày thưởng của mỗi thành viên = ngày lúc kết thúc theo múi giờ hiệu lực của chính thành viên đó (trần ngày và "3/ngày" đếm theo ngày của người nhận, không theo xóm) |
 | Thưởng | +15 Xu mỗi thành viên được tính, 3 lần/ngày; `collab_contribution` xét trong cùng khúc |
 
 Luân phiên (A, B ở suốt; C ra, D vào cùng lúc) vẫn là một tụ họp liên tục.
@@ -337,26 +337,24 @@ Luân phiên (A, B ở suốt; C ra, D vào cùng lúc) vẫn là một tụ h�
 
 | Luật | Giá trị |
 |---|---|
-| Ngày đạt | ≥ 25 phút tập trung được tính, hoặc có mặt ≥ 1 tụ họp (ngày VN) |
+| Ngày đạt | ≥ 25 phút tập trung được tính, hoặc có mặt ≥ 1 tụ họp (ngày theo múi giờ của user) |
 | Ngày liên tiếp | `current + 1` |
 | Lỡ đúng 1 ngày, còn phiếu | Tự dùng phiếu, `current + 1` (ngày lỡ không tính thêm) |
 | Lỡ ≥ 2 ngày, hoặc hết phiếu | `current = 1`, giữ `best` |
-| Phiếu nghỉ | 1/tuần, nạp thứ Hai 00:00 VN, không cộng dồn (đề xuất) |
+| Phiếu nghỉ | 1/tuần, nạp thứ Hai 00:00 theo múi giờ của user, không cộng dồn (đề xuất) |
 | Hiển thị | Còn sống nếu đạt hôm nay/hôm qua, hoặc lỡ đúng 1 ngày mà còn phiếu |
 | Thưởng solo/ngày | ngày 2–7: 5 · 8–14: 10 · 15–21: 15 · ≥ 22: 20 (ngày 1: 0) |
-| Chuỗi đôi | Cả hai cùng đạt trong cùng ngày; phiếu 1/tuần cho cặp; tối đa 5 chuỗi đôi/user; thưởng mốc 7 ngày: 20, 30: 50, 100: 100 Xu mỗi người (đề xuất) |
-| Lập chuỗi đôi | Một người mời, người kia chấp nhận; cùng thuộc ít nhất một xóm |
 
 ### 4.7 Nhiệm vụ và công trình
 
 | Luật | Giá trị |
 |---|---|
-| Phạm vi | `user` · `pair` · `space` |
-| Loại | `weekly` (mỗi tuần, thứ Hai → Chủ nhật VN) · `pair` (nhiệm vụ cặp, 5 ngày) · `build` (công trình) |
+| Phạm vi | `user` · `space` (đã bỏ `pair`, xem `_decisions.md` 23/10/2026) |
+| Loại | `weekly` (mỗi tuần, thứ Hai → Chủ nhật; theo múi giờ của user nếu `scope = user`, của xóm nếu `scope = space`) · `build` (công trình) |
 | Mục tiêu | `goal` jsonb: danh sách `{ metric, target }`; metric: `focus_minutes`, `gatherings` (có thể `minPeople`), `notes_edited`, `meetups_attended`, `thanks_given`, `coins` |
 | Tiến độ | Worker cộng vào `quest_progress` từ `BusEvent` (mục `coins` của công trình: từ `build.contributed`); phát `quest:progressed` |
 | Hoàn thành | Worker tự trao thưởng và đặt `completed_at` khi đủ mục tiêu; không có bước "nhận thưởng" thủ công |
-| Thưởng | 50–300 Xu cho mỗi người tham gia (weekly user/pair) hoặc vào quỹ (space); không tính trần ngày |
+| Thưởng | 50–300 Xu cho mỗi người tham gia, vào ví cá nhân; không tính trần ngày. Nhiệm vụ `space`: chỉ người **tham gia** nhận thưởng, tức người có đóng góp tiến độ > 0 trong kỳ của nhiệm vụ; người không tham gia không nhận gì. Worker ghi người tham gia vào `quest_participants` (06-data) |
 | Công trình | Gắn với một `area` của mẫu. Bắt đầu cần bình chọn (Xu mục tiêu luôn > 500). Phần Xu: thành viên góp Xu cá nhân, Owner/Admin chuyển từ quỹ vào công trình (ledger `purchase` ref `build`). Đủ **mọi** mục → `area:unlocked`, ghi `space_areas`, world nạp lại va chạm, pháo hoa |
 | Ví dụ công trình (đề xuất) | Sân thượng: 1.000 Xu + 20 giờ tập trung + 5 ghi chú chung + 3 tụ họp ≥ 4 người |
 | Huỷ công trình | Owner/Admin huỷ: Xu đã góp trả về quỹ (`refund`) |
@@ -465,7 +463,7 @@ Khoá và giá trị theo đúng contract `UserSettings` trong `packages/protoco
 |---|---|---|---|
 | Giao diện | `theme` | `system` · `light` · `dark` | `system` |
 | | `locale` | `vi` · `en` | `vi` |
-| | `timeZone` | tên múi giờ IANA (server kiểm tra) | `Asia/Ho_Chi_Minh` (chỉ để hiển thị; "ngày" của luật vẫn theo giờ VN) |
+| | `timeZone` | tên múi giờ IANA (server kiểm tra) | `Asia/Ho_Chi_Minh`. "Ngày" và "tuần" của luật cá nhân tính theo múi giờ này (§6.5) |
 | | `reducedMotion` | `system` · `on` · `off` | `system` (theo `prefers-reduced-motion` của trình duyệt) |
 | Hiển thị trên bản đồ | `display.showChatBubbles` | bool | `true` |
 | | `display.showNamesAtMidZoom` | bool | `true` |
@@ -538,10 +536,21 @@ Chưa có trong contract, thêm khi làm tính năng tương ứng:
 | Theo dõi mới, bình luận, cảm xúc | ✅ | ❌ | ❌ |
 | Bình chọn mới, kết quả bình chọn | ✅ | ❌ | ❌ |
 | Lên cấp xóm, mở khu | ✅ | ❌ | ❌ |
-| Chuỗi sắp đứt (20:00 VN nếu hôm nay chưa đạt) | ✅ | ✅ | ❌ |
+| Chuỗi sắp đứt (20:00 giờ của user nếu hôm nay chưa đạt) | ✅ | ✅ | ❌ |
 | Tóm tắt tuần của xóm | ❌ | ❌ | ✅ |
 
 `busy`: chỉ còn nhắc sự kiện và DM của bạn bè ở kênh đẩy. `MemberSettings.muteSpace` thắng cài đặt tài khoản cho thông báo thuộc xóm đó.
+
+### 6.5 Múi giờ của "ngày" và "tuần" (chủ dự án chốt 23/10/2026)
+
+| Mục | Quy tắc |
+|---|---|
+| Luật cá nhân | Trần Xu/ngày, giới hạn "lần/ngày", chuỗi, phiếu nghỉ, biểu giá phút tập trung (§3.2), thưởng tụ họp và nhiệm vụ `user`: theo múi giờ hiệu lực của chính user |
+| Luật của cả xóm | Nhiệm vụ `space`, công trình, thống kê xóm: theo `spaces.timezone` |
+| Đổi múi giờ của user | User tự đổi trong cài đặt, không tự đổi theo thiết bị. Tối đa 1 lần mỗi ngày (vượt → 409 `quota_exceeded`). Múi giờ mới có hiệu lực từ 00:00 kế tiếp theo múi giờ đang hiệu lực (đề xuất cách lưu: giá trị đã chọn và giá trị hiệu lực, worker/server chuyển lúc đến hạn) |
+| Banner | Khi múi giờ của thiết bị khác múi giờ trong cài đặt, web hiện banner gợi ý đổi; user tự quyết, có thể tắt |
+| Múi giờ của xóm | Cột `spaces.timezone`, mặc định là múi giờ hiệu lực của người tạo lúc tạo. Owner đổi được; cùng giới hạn 1 lần/ngày và hiệu lực từ 00:00 kế tiếp |
+| Giờ mùa hè | "Ngày" có thể dài 23 hoặc 25 giờ; mọi phép tính ngày dùng thư viện múi giờ, không cộng offset cố định |
 
 ## 7. Catalog đồ vật (`packages/core/src/catalog/items.ts`)
 
@@ -577,12 +586,12 @@ Kích thước theo ô (32 px). "Giới hạn": `perSpace` / `perZone`. Giá đ�
 
 | Luật | Hàm/hằng (`packages/core/src`) |
 |---|---|
-| Ngày, tuần VN | `rules/time.ts`: `vnDayIndex`, `vnDayKey`, `vnWeekIndex`, `splitByVnDay` |
+| Ngày, tuần theo múi giờ | `rules/time.ts`: `dayIndex(t, tz)`, `dayKey(t, tz)`, `weekIndex(t, tz)`, `splitByDay(from, to, tz)` (dùng `Intl`, đúng cả ngày chuyển giờ mùa hè) |
 | Bảng thưởng, trần, chia quỹ | `rules/economy.ts`: `REWARD_RULES`, `focusReward`, `focusXuForDayMinutes`, `fundShare`, `splitReward`, `applyDailyCap`, `withinCountLimit`, `isNewAccount`, `rewardIdempotencyKey` |
 | Cấp, sao | `rules/progression.ts`: `userLevel`, `xpForLevel`, `SPACE_LEVELS`, `spaceLevel`, `contributedToNextLevel`, `spaceStars` |
 | Mua, bình chọn | `rules/purchase.ts`: `requiresVote`, `votesNeeded`, `voteOutcome`, `checkPurchase`, `shelfUpgradePrice`, `SHELF_CAPACITY`, `recorderCharge` |
 | Phiên tập trung, nhịp, vườn | `rules/focus.ts`: `startFocus`, `focusApply`, `focusAdvance`, `focusNextDeadline`, `rhythmPhaseAt`, `workMsBetween`, `focusMinutesByDay`, `treeOutcome`, `zoneRhythmShouldStop` |
-| Chuỗi | `rules/streak.ts`: `dayQualifies`, `applyStreakDay`, `displayedStreak`, `streakReward`, `pairStreakReward` |
+| Chuỗi | `rules/streak.ts`: `dayQualifies`, `applyStreakDay`, `displayedStreak`, `streakReward` |
 | Tụ họp | `rules/gathering.ts`: `detectGatherings`, `GATHERING_DEFAULTS` |
 | Vào zone, khoá, xin vào | `rules/zone.ts`: `decideZoneEntry`, `knockStatus`, `canKnock`, `KNOCK_TTL_MS`, `lockSurvives` |
 | Sự kiện | `rules/meetup.ts`: `meetupStatus`, `reminderAt`, `validDuration`, `overlaps`, `isAttendee`, `isOnTime` |
@@ -597,3 +606,4 @@ Kích thước theo ô (32 px). "Giới hạn": `perSpace` / `perZone`. Giá đ�
 | 0.2 | 18/10/2026 | Thêm §5.1: chuyện trong xóm ở trong xóm, người xem của bài (`PostAudience`) |
 | 0.3 | 20/10/2026 | §4.3 hạn vé đi qua 60 giây; §6.2–6.3 khoá `MemberSettings`, `DeviceSettings` theo contract; §4.3 tự huỷ lượt xin vào khi đi xa > 4 ô (chủ dự án duyệt, xem `_decisions.md`) |
 | 0.4 | 22/10/2026 | Bảng quyền: mặc định lời mời 100 lượt, hạn 7 ngày (chủ dự án duyệt, xem `_decisions.md`) |
+| 0.5 | 23/10/2026 | "Ngày"/"tuần" theo múi giờ của user và của xóm (§1, §6.5); bỏ chuỗi đôi và nhiệm vụ cặp; thưởng nhiệm vụ xóm chia cho người tham gia (chủ dự án duyệt, xem `_decisions.md`) |

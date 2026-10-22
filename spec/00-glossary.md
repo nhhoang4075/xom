@@ -20,7 +20,7 @@
 | File asset | `kebab-case`, không dấu | `hair-bob-brown.png` |
 | ID | UUIDv7 dạng chuỗi; trường tham chiếu là `<entity>Id` | `meetupId` |
 | Khoá tĩnh (catalog, template) | `snake_case`, ổn định mãi mãi | `item: fame_board`, `template: team_office` |
-| Thời gian | REST: ISO 8601 UTC. Realtime: `t` = epoch ms theo giờ server. DB: `timestamptz`. "Ngày" (giới hạn, chuỗi): theo `Asia/Ho_Chi_Minh` | |
+| Thời gian | REST: ISO 8601 UTC. Realtime: `t` = epoch ms theo giờ server. DB: `timestamptz`. "Ngày" (giới hạn, chuỗi): theo múi giờ của user (luật cá nhân) hoặc của xóm (luật của xóm), xem 02 §6.5 | |
 | Toạ độ | `x, y` = pixel thế giới (số nguyên). `tx, ty` = toạ độ ô. 1 ô = 32px | |
 | Hướng | `dir: 'down' \| 'left' \| 'right' \| 'up'` | |
 
@@ -119,9 +119,9 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | `Rsvp` | trả lời | `yes` (tham gia), `maybe` (có thể), `no` (không) | |
 | `Attendance` | có mặt | Người thật sự vào zone tổ chức trong giờ sự kiện, tính từ `ZoneVisit` | check-in |
 | `Thanks` | cảm ơn | Một user cảm ơn user khác (có thể kèm một file) | like, kudos |
-| `Streak` | chuỗi | Số ngày liên tiếp có hoạt động. `kind`: `solo` (chuỗi của tôi) hoặc `pair` (chuỗi đôi với một người) | |
+| `Streak` | chuỗi | Số ngày liên tiếp có hoạt động. Chuỗi của tôi (chỉ có chuỗi cá nhân; đã bỏ chuỗi đôi) | |
 | `StreakFreeze` | phiếu nghỉ | Giữ chuỗi khi lỡ một ngày | |
-| `Quest` | nhiệm vụ | Mục tiêu có thưởng. `scope`: `user` · `pair` · `space`. `kind`: `weekly` · `pair` · `build` | challenge, boss |
+| `Quest` | nhiệm vụ | Mục tiêu có thưởng. `scope`: `user` · `space`. `kind`: `weekly` · `build` | challenge, boss |
 | `Build` | **công trình** | Quest `kind: 'build'` của space: gom đủ Xu và các loại đóng góp để mở một area. Đủ mục thì tự mở, không có bước nhận thưởng | dự án xây dựng chung, project |
 | `BuildContribution` | góp công trình | Một lần góp Xu cho công trình, `source`: `self` (ví mình) hoặc `fund` (quỹ xóm, owner/admin) | donate |
 | `Garden` / `Tree` | vườn / cây | Mỗi phiên tập trung ≥ 25 phút trồng một cây trong vườn của space | |
@@ -229,7 +229,7 @@ Gặp tên cũ trong tài liệu hay code thì đổi theo bảng này.
 | Quỹ phòng, cấp phòng | Quỹ xóm, cấp xóm |
 | Dự án xây dựng chung | Công trình (`Build`) |
 | Phiên học nhóm, học nhóm | Tụ họp (`Gathering`) |
-| Chuỗi học, chuỗi học đôi | Chuỗi, chuỗi đôi |
+| Chuỗi học | Chuỗi |
 | Phòng chờ (trước khi vào) | Kiểm tra thiết bị (`Prejoin`) |
 | `RoomSim`, `core/room`, `core/pomodoro` | `SpaceSim`, `core/sim`, `core/focus` |
 | Vườn tập trung | Vườn |
