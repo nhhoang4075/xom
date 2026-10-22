@@ -2,8 +2,8 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
-import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { ObjectStore } from "@xom/core/ports/object-store";
+import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import { systemClock } from "#src/clock/system.ts";
 import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
@@ -12,10 +12,10 @@ import { GoogleIdentityProvider } from "#src/identity/google.ts";
 import { systemIds } from "#src/ids/system.ts";
 import { ConsoleMailer } from "#src/mailer/console.ts";
 import { ResendMailer } from "#src/mailer/resend.ts";
-import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
-import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
 import { DiskObjectStore } from "#src/object-store/disk.ts";
 import { R2ObjectStore } from "#src/object-store/r2.ts";
+import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
+import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
 import { accessTokenSignerFromEnv } from "#src/token-signer/eddsa.ts";
 
 /**

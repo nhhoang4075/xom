@@ -14,12 +14,22 @@ export interface ApiConfig {
   worldUrl: string;
   /** Phiên bản đang chạy trả ở `GET /health`, từ `APP_VERSION` (mặc định `dev`). */
   version: string;
+  /** Chỉ tin `CF-Connecting-IP` khi request chắc chắn đã qua Cloudflare; mặc định tắt. */
+  trustCfConnectingIp: boolean;
 }
 
 function need(env: Env, name: string): string {
   const v = env[name];
   if (!v) throw new Error(`${name} is required`);
   return v;
+}
+
+function optionalBoolean(env: Env, name: string, fallback: boolean): boolean {
+  const value = env[name];
+  if (value === undefined || value === "") return fallback;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  throw new Error(`${name} must be true or false`);
 }
 
 /**
@@ -56,5 +66,6 @@ export function loadConfig(env: Env): ApiConfig {
     webOrigin,
     worldUrl,
     version: env.APP_VERSION || "dev",
+    trustCfConnectingIp: optionalBoolean(env, "TRUST_CF_CONNECTING_IP", false),
   };
 }

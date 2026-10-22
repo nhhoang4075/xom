@@ -72,7 +72,11 @@ export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpr
   });
   // URI versioning instead of a global /v1 prefix: v2 handlers and absolute paths (VERSION_NEUTRAL) fit in (spec/05 §10)
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: String(DEFAULT_API_VERSION) });
-  app.enableCors({ origin: config.webOrigin, credentials: true });
+  app.enableCors({
+    origin: config.webOrigin,
+    credentials: true,
+    exposedHeaders: ["RateLimit", "RateLimit-Policy", "Retry-After", "x-request-id"],
+  });
   app.use(requestIdMiddleware());
   app.use(requireJsonBody());
   app.useGlobalFilters(new ErrorFilter());

@@ -10,10 +10,18 @@ import {
   systemIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
-import { DEFAULT_CONFIG, type Deps, verifyConnectionToken } from "@xom/services";
+import {
+  completeIdempotency,
+  DEFAULT_CONFIG,
+  type Deps,
+  reserveIdempotency,
+  verifyConnectionToken,
+} from "@xom/services";
 import { SQL } from "bun";
 import { createApp } from "#src/app.ts";
 import { type ApiConfig, loadConfig } from "#src/config/config.ts";
+import { getClientIp } from "#src/shared/rate-limit.guard.ts";
+import { transactionAwareDb } from "#src/shared/transaction-aware-db.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_api_test"}_http`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
@@ -65,6 +73,7 @@ beforeAll(async () => {
     webOrigin: ORIGIN,
     worldUrl: "ws://world.test/ws",
     version: "test",
+    trustCfConnectingIp: false,
   };
   app = await createApp(config, deps);
   await app.listen(0);
@@ -827,6 +836,7 @@ describe("api over HTTP", () => {
       webOrigin: "https://xom.app",
       worldUrl: "wss://world.xom.app/ws",
       version: "test",
+      trustCfConnectingIp: false,
     };
     const prodApp = await createApp(prodConfig, deps);
     await prodApp.listen(0);
@@ -850,6 +860,8 @@ describe("api over HTTP", () => {
     } finally {
       await prodApp.close();
     }
+  });
+
   test("spec 05 REST conventions: requestId, idempotency replay/conflict/parallel, rate limits, private space 404", async () => {
     const user = await login("conventions@ex.vn");
 
@@ -942,6 +954,10 @@ describe("api over HTTP", () => {
     expect(p1.status).toBe(201);
     expect(p2.status).toBe(201);
     expect(p1.body.spaceId).toBe(p2.body.spaceId);
+    const parallelSpaces = (await deps.db.select().from(schema.spaces)).filter(
+      (space) => space.createdBy === parallelUser.auth.user.userId,
+    );
+    expect(parallelSpaces).toHaveLength(1);
 
     // 7. Private space 404 for non-members
     const privateUser = await login("private_space_owner@ex.vn");
@@ -967,6 +983,8 @@ describe("api over HTTP", () => {
     expect(meRes.status).toBe(200);
     expect(meRes.headers.get("RateLimit-Policy")).toBe('"user";q=120;w=60');
     expect(meRes.headers.get("RateLimit")).toMatch(/^"user";r=\d+;t=\d+$/);
+    expect(meRes.headers.get("Access-Control-Expose-Headers")).toContain("RateLimit-Policy");
+    expect(meRes.headers.get("Access-Control-Expose-Headers")).toContain("x-request-id");
 
     // /health bypasses rate limiting
     const healthRes = await user.http("/health");
@@ -992,8 +1010,43 @@ describe("api over HTTP", () => {
     }
     expect(lastCreateRes.status).toBe(429);
     expect(lastCreateRes.body.error.code).toBe("rate_limited");
-    expect(lastCreateRes.headers.get("Retry-After")).toBeDefined();
     expect(lastCreateRes.body.error.retryAfterMs).toBeGreaterThan(0);
+    expect(lastCreateRes.headers.get("Retry-After")).toBe(
+      String(Math.max(1, Math.ceil(lastCreateRes.body.error.retryAfterMs / 1000))),
+    );
+  });
+
+  test("idempotency completion failure rolls back the handler's database writes", async () => {
+    const owner = await login("idempotency-rollback@ex.vn");
+    const db = transactionAwareDb(deps.db);
+    const spaceId = Bun.randomUUIDv7();
+    const key = "handler-rollback-key";
+
+    await expect(
+      db.transaction(async (tx) => {
+        await reserveIdempotency({
+          db: tx,
+          userId: owner.auth.user.userId,
+          key,
+          operationId: "createSpace",
+          body: { name: "Xóm rollback", templateKey: "team_office" },
+        });
+        await db.insert(schema.spaces).values({
+          id: spaceId,
+          name: "Xóm rollback",
+          templateKey: "team_office",
+          createdBy: owner.auth.user.userId,
+        });
+        await completeIdempotency(tx, owner.auth.user.userId, key, 201, { invalidJson: 1n });
+      }),
+    ).rejects.toThrow();
+
+    expect((await deps.db.select().from(schema.spaces)).some((space) => space.id === spaceId)).toBe(false);
+    expect(
+      (await deps.db.select().from(schema.idempotencyKeys)).some(
+        (entry) => entry.userId === owner.auth.user.userId && entry.key === key,
+      ),
+    ).toBe(false);
   });
 });
 
@@ -1005,6 +1058,7 @@ describe("loadConfig fails closed", () => {
   };
   test("defaults to production rules", () => {
     expect(loadConfig(ok).appEnv).toBe("production");
+    expect(loadConfig(ok).trustCfConnectingIp).toBe(false);
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "http://xom.app" })).toThrow("https");
     expect(() => loadConfig({ ...ok, WORLD_URL: "ws://w/ws" })).toThrow("wss");
     expect(
@@ -1015,6 +1069,10 @@ describe("loadConfig fails closed", () => {
         WORLD_URL: "ws://localhost:3002/ws",
       }).appEnv,
     ).toBe("dev");
+    expect(loadConfig({ ...ok, TRUST_CF_CONNECTING_IP: "true" }).trustCfConnectingIp).toBe(true);
+    expect(() => loadConfig({ ...ok, TRUST_CF_CONNECTING_IP: "yes" })).toThrow(
+      "TRUST_CF_CONNECTING_IP must be true or false",
+    );
   });
   test("rejects wildcard or sloppy origins and missing vars", () => {
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "*" })).toThrow();
@@ -1022,5 +1080,15 @@ describe("loadConfig fails closed", () => {
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "https://xom.app/" })).toThrow();
     expect(() => loadConfig({ ...ok, DATABASE_URL: undefined })).toThrow("DATABASE_URL");
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: undefined })).toThrow("WEB_ORIGIN");
+  });
+
+  test("CF-Connecting-IP is ignored unless explicitly trusted", () => {
+    const req = {
+      header: (name: string) => (name === "cf-connecting-ip" ? "198.51.100.10" : undefined),
+      ip: "10.0.0.5",
+      socket: { remoteAddress: "127.0.0.1" },
+    } as Parameters<typeof getClientIp>[0];
+    expect(getClientIp(req, false)).toBe("10.0.0.5");
+    expect(getClientIp(req, true)).toBe("198.51.100.10");
   });
 });

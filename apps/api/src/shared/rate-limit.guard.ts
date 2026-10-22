@@ -1,31 +1,51 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@nestjs/common";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
+import { RATE_LIMIT_WINDOW_SECONDS, type RateLimitRule } from "@xom/protocol";
 import { AppError } from "@xom/services";
 import type { Request, Response } from "express";
-import { RATE_LIMITER } from "#src/config/tokens.ts";
+import type { ApiConfig } from "#src/config/config.ts";
+import { CONFIG, RATE_LIMITER } from "#src/config/tokens.ts";
 import { USER_ID } from "#src/shared/auth.guard.ts";
 import { endpointOfRoute } from "#src/shared/route-endpoint.ts";
 
-function getClientIp(req: Request): string {
+export function getClientIp(req: Request, trustCfConnectingIp: boolean): string {
   const cfIp = req.header("cf-connecting-ip");
-  if (cfIp) return cfIp.trim();
+  if (trustCfConnectingIp && cfIp?.trim()) return cfIp.trim();
   return req.ip || req.socket.remoteAddress || "127.0.0.1";
 }
 
-type ParsedRule = {
-  limit: number;
-  windowSeconds: number;
-  scope: "user" | "ip" | "token";
-};
+function valueAt(source: unknown, key: string): string | null {
+  if (typeof source !== "object" || source === null) return null;
+  const value = (source as Record<string, unknown>)[key];
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
 
-export function parseRateLimit(rateLimitStr: string): ParsedRule | null {
-  const match = /(\d+)\/(ngày|giờ|phút)\/(user|ip|token)/i.exec(rateLimitStr);
-  if (!match) return null;
-  const limit = Number.parseInt(match[1] ?? "0", 10);
-  const unit = (match[2] ?? "").toLowerCase();
-  const scope = (match[3] ?? "").toLowerCase() as "user" | "ip" | "token";
-  const windowSeconds = unit === "ngày" ? 86400 : unit === "giờ" ? 3600 : 60;
-  return { limit, windowSeconds, scope };
+function subjectFor(
+  scope: RateLimitRule["scope"],
+  req: Request,
+  userId: string | null,
+  clientIp: string,
+): string {
+  switch (scope) {
+    case "user":
+      return userId ? `user:${userId}` : `ip:${clientIp}`;
+    case "ip":
+      return `ip:${clientIp}`;
+    case "email": {
+      const email = valueAt(req.body, "email")?.trim().toLowerCase();
+      return email ? `email:${email}` : `ip:${clientIp}`;
+    }
+    case "token": {
+      const token =
+        valueAt(req.params, "feedToken") ?? valueAt(req.query, "feedToken") ?? valueAt(req.body, "feedToken");
+      return token ? `token:${token}` : `ip:${clientIp}`;
+    }
+    case "user_in_space": {
+      const spaceId = valueAt(req.params, "spaceId") ?? valueAt(req.body, "spaceId");
+      if (userId && spaceId) return `user:${userId}:space:${spaceId}`;
+      return `ip:${clientIp}:space:${spaceId ?? "unknown"}`;
+    }
+  }
 }
 
 /**
@@ -38,7 +58,10 @@ export function parseRateLimit(rateLimitStr: string): ParsedRule | null {
  */
 @Injectable()
 export class RateLimitGuard implements CanActivate {
-  constructor(@Inject(RATE_LIMITER) private limiter: RateLimiter) {}
+  constructor(
+    @Inject(RATE_LIMITER) private limiter: RateLimiter,
+    @Inject(CONFIG) private config: ApiConfig,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== "http") return true;
@@ -56,38 +79,29 @@ export class RateLimitGuard implements CanActivate {
     const res = http.getResponse<Response>();
 
     const userId = req[USER_ID] ?? null;
-    const clientIp = getClientIp(req);
+    const clientIp = getClientIp(req, this.config.trustCfConnectingIp);
+    const rules: readonly RateLimitRule[] = endpoint.rateLimit?.length
+      ? endpoint.rateLimit
+      : [{ limit: userId ? 120 : 60, window: "minute", scope: userId ? "user" : "ip" }];
+    const results = await Promise.all(
+      rules.map((rule) =>
+        this.limiter.consume({
+          key: `endpoint:${endpoint.operationId}:${rule.scope}:${subjectFor(rule.scope, req, userId, clientIp)}`,
+          policyName: rule.scope,
+          limit: rule.limit,
+          windowSeconds: RATE_LIMIT_WINDOW_SECONDS[rule.window],
+        }),
+      ),
+    );
 
-    // Xác định luật cần áp dụng
-    let policyName = userId ? "user" : "ip";
-    let limit = userId ? 120 : 60;
-    let windowSeconds = 60;
-    let key = userId ? `user:${userId}` : `ip:${clientIp}`;
+    res.setHeader("RateLimit-Policy", results.map((result) => result.policyHeader).join(", "));
+    res.setHeader("RateLimit", results.map((result) => result.limitHeader).join(", "));
 
-    if (endpoint.rateLimit) {
-      const parsed = parseRateLimit(endpoint.rateLimit);
-      if (parsed) {
-        limit = parsed.limit;
-        windowSeconds = parsed.windowSeconds;
-        policyName = endpoint.operationId;
-        const subject = parsed.scope === "user" && userId ? userId : clientIp;
-        key = `endpoint:${endpoint.operationId}:${parsed.scope}:${subject}`;
-      }
-    }
-
-    const result = await this.limiter.consume({
-      key,
-      policyName,
-      limit,
-      windowSeconds,
-    });
-
-    res.setHeader("RateLimit-Policy", result.policyHeader);
-    res.setHeader("RateLimit", result.limitHeader);
-
-    if (!result.allowed) {
+    const denied = results.filter((result) => !result.allowed);
+    if (denied.length > 0) {
+      const retryAfterMs = Math.max(...denied.map((result) => result.retryAfterMs));
       throw new AppError("rate_limited", "Bạn đang thao tác quá nhanh. Hãy thử lại sau.", {
-        retryAfterMs: result.retryAfterMs,
+        retryAfterMs,
       });
     }
 
