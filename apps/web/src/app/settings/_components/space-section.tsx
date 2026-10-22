@@ -20,31 +20,27 @@ function SpaceCard({
   initialSettings: MemberSettings;
   onSettingSaved?: (saved: MemberSettings) => void;
 }) {
-  const { value, update } = useOptimisticPatch<
-    MemberSettings,
-    Omit<UpdateMemberSettingsRequest, "revision">
-  >({
-    queryKey: ["spaces", space.spaceId, "memberSettings"],
-    load: () => api.memberSettings(space.spaceId),
-    apply: (base, patch) => ({
-      ...base,
-      ...patch,
-    }),
-    save: (patch, server) =>
-      api.updateMemberSettings(space.spaceId, {
+  const { value, update } = useOptimisticPatch<MemberSettings, Omit<UpdateMemberSettingsRequest, "revision">>(
+    {
+      queryKey: ["spaces", space.spaceId, "memberSettings"],
+      load: () => api.memberSettings(space.spaceId),
+      apply: (base, patch) => ({
+        ...base,
         ...patch,
-        revision: server.revision,
       }),
-    successMessage: "Đã lưu",
-  });
+      save: async (patch, server) => {
+        const saved = await api.updateMemberSettings(space.spaceId, {
+          ...patch,
+          revision: server.revision,
+        });
+        onSettingSaved?.(saved);
+        return saved;
+      },
+      successMessage: "Đã lưu",
+    },
+  );
 
   const settings = value ?? initialSettings;
-
-  useEffect(() => {
-    if (value) {
-      onSettingSaved?.(value);
-    }
-  }, [value, onSettingSaved]);
 
   return (
     <div
@@ -191,9 +187,7 @@ export function SpaceSection() {
                 setSpaces((prev) =>
                   prev
                     ? prev.map((it) =>
-                        it.space.spaceId === item.space.spaceId
-                          ? { ...it, memberSettings: newSettings }
-                          : it,
+                        it.space.spaceId === item.space.spaceId ? { ...it, memberSettings: newSettings } : it,
                       )
                     : null,
                 );
