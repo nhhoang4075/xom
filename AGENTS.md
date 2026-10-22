@@ -50,7 +50,7 @@ apps/web            Next.js: trang và giao diện
 apps/api            NestJS trên Bun: REST
 apps/world          Bun.serve WebSocket: vị trí, chat, presence
 apps/collab         Hocuspocus: Yjs cho bảng trắng và ghi chú (chưa có)
-apps/worker         Đọc EventBus: thưởng, nhắc lịch, tụ họp (chưa có)
+apps/worker         Đọc EventBus: thưởng, nhắc lịch, tụ họp (mới có khung consumer)
 packages/core       Luật thuần (không dependency)
 packages/protocol   Schema zod: message realtime + DTO REST
 packages/services   Use case, nhận port qua tham số
