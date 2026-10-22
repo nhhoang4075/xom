@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>495</span></a><a href="#g--xom-core">@xom/core <span>258</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>116</span></a><a href="#g--xom-adapters">@xom/adapters <span>53</span></a><a href="#g-apps-api">apps/api <span>82</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>126</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>495</span></a><a href="#g--xom-core">@xom/core <span>258</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>119</span></a><a href="#g--xom-adapters">@xom/adapters <span>53</span></a><a href="#g-apps-api">apps/api <span>84</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>127</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1261 type, hằng số, hàm và class được export; 1229 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1267 type, hằng số, hàm và class được export; 1235 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -5839,7 +5839,7 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 - `max_uses` (null = không giới hạn) và `use_count`, luôn `use_count &lt;= max_uses`
 - `expires_at`, `revoked_at`: hết hạn / thu hồi packages/db/src/schema/space.ts">
 <header><span class="k k-const">const</span><a class="name" href="#spaceInvites">spaceInvites</a>
-<a class="open" data-zed="packages/db/src/schema/space.ts:86" title="Mở trong Zed">packages/db/src/schema/space.ts:86</a></header>
+<a class="open" data-zed="packages/db/src/schema/space.ts:87" title="Mở trong Zed">packages/db/src/schema/space.ts:87</a></header>
 <pre><code>const spaceInvites = pgTable(</code></pre>
 <p>Bảng <code>space_invites</code>: lời mời (Invite) vào xóm bằng link hoặc mã. Ghi bởi api.</p><ul><li><code>code</code>: mã duy nhất</li><li><code>role</code>: vai trò người nhận được, không bao giờ là <code>owner</code></li><li><code>max_uses</code> (null = không giới hạn) và <code>use_count</code>, luôn <code>use_count &lt;= max_uses</code></li><li><code>expires_at</code>, <code>revoked_at</code>: hết hạn / thu hồi</li></ul>
 </article>
@@ -5849,14 +5849,14 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 - `privacy`: open / private; `mode`: talk / quiet / stage
 - ràng buộc duy nhất `(id, space_id)` làm đích cho khoá ngoại ghép, để bảng con không trỏ nhầm sang zone của xóm khác packages/db/src/schema/space.ts">
 <header><span class="k k-const">const</span><a class="name" href="#zones">zones</a>
-<a class="open" data-zed="packages/db/src/schema/space.ts:122" title="Mở trong Zed">packages/db/src/schema/space.ts:122</a></header>
+<a class="open" data-zed="packages/db/src/schema/space.ts:123" title="Mở trong Zed">packages/db/src/schema/space.ts:123</a></header>
 <pre><code>const zones = pgTable(</code></pre>
 <p>Bảng <a href="#zones"><code>zones</code></a>: cài đặt theo từng xóm của một zone (phòng) vẽ trong template (object Tiled <code>zone:&lt;key&gt;</code>). Ghi bởi api.</p><ul><li><code>zone_key</code>: khoá zone trong bản đồ, duy nhất trong xóm</li><li><code>name</code>: tên phòng do xóm đặt (1-40 ký tự)</li><li><code>privacy</code>: open / private; <code>mode</code>: talk / quiet / stage</li><li>ràng buộc duy nhất <code>(id, space_id)</code> làm đích cho khoá ngoại ghép, để bảng con không trỏ nhầm sang zone của xóm khác</li></ul>
 </article>
 <article id="zoneAccess" class="sym" data-q="zoneaccess bảng `zone_access`: danh sách được phép vào zone `private` (khoá chính `(zone_id, user_id)`). ghi bởi api.
 `granted_by` là người cấp quyền (null nếu người đó bị xoá). packages/db/src/schema/space.ts">
 <header><span class="k k-const">const</span><a class="name" href="#zoneAccess">zoneAccess</a>
-<a class="open" data-zed="packages/db/src/schema/space.ts:148" title="Mở trong Zed">packages/db/src/schema/space.ts:148</a></header>
+<a class="open" data-zed="packages/db/src/schema/space.ts:149" title="Mở trong Zed">packages/db/src/schema/space.ts:149</a></header>
 <pre><code>const zoneAccess = pgTable(</code></pre>
 <p>Bảng <code>zone_access</code>: danh sách được phép vào zone <code>private</code> (khoá chính <code>(zone_id, user_id)</code>). Ghi bởi api. <code>granted_by</code> là người cấp quyền (null nếu người đó bị xoá).</p>
 </article>
@@ -5896,7 +5896,7 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 </section>
 </section>
 <section class="group" id="g--xom-services">
-<h2>@xom/services <small>116 symbol</small></h2>
+<h2>@xom/services <small>119 symbol</small></h2>
 <p class="gnote">Use case: nhận port và db qua tham số.</p>
 <section class="file" data-file="packages/services/src/auth/access-tokens.ts">
 <h3><a data-zed="packages/services/src/auth/access-tokens.ts">auth/access-tokens.ts</a></h3>
@@ -6474,15 +6474,38 @@ lỗi: khoá mẫu không có trong {@link template_keys} thì `validation_faile
 <pre><code>async function createSpace(</code></pre>
 <p>Tạo xóm mới và đặt người tạo làm <code>owner</code>, trong một transaction (bảng <a href="#spaces"><code>spaces</code></a> + <code>space_members</code> + một hàng <a href="#zones"><code>zones</code></a> cho mỗi zone của bản đồ mẫu). Lỗi: khoá mẫu không có trong <a href="#TEMPLATE_KEYS"><code>TEMPLATE_KEYS</code></a> thì <code>validation_failed</code>; đã làm chủ đủ <code>maxOwnedSpaces</code> xóm thì <code>quota_exceeded</code>.</p>
 </article>
+<article id="toMemberSettings" class="sym" data-q="tomembersettings đổi dữ liệu cài đặt thành viên (jsonb settings + settings_version + updatedat) thành dto `membersettings`. packages/services/src/spaces/spaces.ts">
+<header><span class="k k-function">function</span><a class="name" href="#toMemberSettings">toMemberSettings</a>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:143" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:143</a></header>
+<pre><code>function toMemberSettings(</code></pre>
+<p>Đổi dữ liệu cài đặt thành viên (jsonb settings + settings_version + updatedAt) thành DTO <a href="#MemberSettings"><code>MemberSettings</code></a>.</p>
+</article>
 <article id="listMySpaces" class="sym" data-q="listmyspaces danh sách xóm mà user là thành viên kèm cài đặt trong xóm (membersettings). xóm ghim lên đầu, còn lại mới tham gia trước. packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#listMySpaces">listMySpaces</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:143" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:143</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:161" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:161</a></header>
 <pre><code>async function listMySpaces(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string)</code></pre>
 <p>Danh sách xóm mà user là thành viên kèm cài đặt trong xóm (MemberSettings). Xóm ghim lên đầu, còn lại mới tham gia trước.</p>
 </article>
+<article id="getMemberSettings" class="sym" data-q="getmembersettings lấy cài đặt của tôi trong một xóm (`get /spaces/:spaceid/members/me/settings`).
+ném `not_found` nếu không tìm thấy thành viên hoặc xóm đã xoá. packages/services/src/spaces/spaces.ts">
+<header><span class="k k-function">function</span><a class="name" href="#getMemberSettings">getMemberSettings</a>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:190" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:190</a></header>
+<pre><code>async function getMemberSettings(</code></pre>
+<p>Lấy cài đặt của tôi trong một xóm (<code>GET /spaces/:spaceId/members/me/settings</code>). Ném <code>not_found</code> nếu không tìm thấy thành viên hoặc xóm đã xoá.</p>
+</article>
+<article id="updateMemberSettings" class="sym" data-q="updatemembersettings sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim xóm) (`patch /spaces/:spaceid/members/me/settings`).
+- kiểm tra optimistic concurrency qua `revision` (409 nếu không khớp).
+- giới hạn ghim tối đa 5 xóm cho mỗi user (400 `validation_failed`).
+- khắc phục race condition bằng transaction khoá mọi dòng `space_members` của user (`for update of spacemembers`).
+- jsonb `settings` chỉ lưu phần khác giá trị mặc định. packages/services/src/spaces/spaces.ts">
+<header><span class="k k-function">function</span><a class="name" href="#updateMemberSettings">updateMemberSettings</a>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:215" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:215</a></header>
+<pre><code>async function updateMemberSettings(</code></pre>
+<p>Sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim xóm) (<code>PATCH /spaces/:spaceId/members/me/settings</code>).</p><ul><li>Kiểm tra optimistic concurrency qua <code>revision</code> (409 nếu không khớp).</li><li>Giới hạn ghim tối đa 5 xóm cho mỗi user (400 <code>validation_failed</code>).</li><li>Khắc phục race condition bằng transaction khoá mọi dòng <code>space_members</code> của user (<code>FOR UPDATE OF spaceMembers</code>).</li><li>jsonb <code>settings</code> chỉ lưu phần khác giá trị mặc định.</li></ul>
+</article>
 <article id="getSpace" class="sym" data-q="getspace xem một xóm. xóm `public`/`unlisted`: ai cũng xem được; `private`: chỉ thành viên, người khác nhận `not_found` để không lộ xóm có tồn tại. packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getSpace">getSpace</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:180" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:180</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:310" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:310</a></header>
 <pre><code>async function getSpace(</code></pre>
 <p>Xem một xóm. Xóm <code>public</code>/<code>unlisted</code>: ai cũng xem được; <code>private</code>: chỉ thành viên, người khác nhận <code>not_found</code> để không lộ xóm có tồn tại.</p>
 </article>
@@ -7138,7 +7161,7 @@ thiếu cả hai: dev/test dùng khoá tạm ({@link eddsatokensigner.ephemeral}
 </section>
 </section>
 <section class="group" id="g-apps-api">
-<h2>apps/api <small>82 symbol</small></h2>
+<h2>apps/api <small>84 symbol</small></h2>
 <p class="gnote">REST (NestJS).</p>
 <section class="file" data-file="apps/api/src/app.ts">
 <h3><a data-zed="apps/api/src/app.ts">app.ts</a></h3>
@@ -7581,67 +7604,79 @@ phiên bản mặc định là {@link default_api_version}, khớp `enableversio
 <h3><a data-zed="apps/api/src/spaces/spaces.controller.ts">spaces/spaces.controller.ts</a></h3>
 <article id="SpacesController" class="sym" data-q="spacescontroller controller xóm: tạo xóm, xem xóm, quản lý thành viên và lời mời (spec/05 §8 nhóm spaces, members). apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-class">class</span><a class="name" href="#SpacesController">SpacesController</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:25" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:25</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:27" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:27</a></header>
 <pre><code>@Controller()</code></pre>
 <p>Controller xóm: tạo xóm, xem xóm, quản lý thành viên và lời mời (spec/05 §8 nhóm spaces, members).</p>
 </article>
 <article id="SpacesController.create" class="sym" data-q="spacescontroller.create `post /spaces`: tạo xóm mới, người tạo thành chủ xóm (`owner`). bắt buộc header `idempotency-key` (chưa phát lại response cũ, spec/05 §5). apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.create">SpacesController.create</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:35" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:35</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:37" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:37</a></header>
 <pre><code>@Post(&quot;spaces&quot;)</code></pre>
 <p><code>POST /spaces</code>: tạo xóm mới, người tạo thành chủ xóm (<code>owner</code>). Bắt buộc header <code>Idempotency-Key</code> (chưa phát lại response cũ, spec/05 §5).</p>
 </article>
 <article id="SpacesController.get" class="sym" data-q="spacescontroller.get `get /spaces/:spaceid`: thông tin xóm; xác thực tuỳ chọn, mức xem phụ thuộc `visibility` và người xem. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.get">SpacesController.get</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:48" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:48</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:50" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:50</a></header>
 <pre><code>@Get(&quot;spaces/:spaceId&quot;)</code></pre>
 <p><code>GET /spaces/:spaceId</code>: thông tin xóm; xác thực tuỳ chọn, mức xem phụ thuộc <code>visibility</code> và người xem.</p>
 </article>
 <article id="SpacesController.members" class="sym" data-q="spacescontroller.members `get /spaces/:spaceid/members`: danh sách thành viên, lọc theo `role`, phân trang bằng cursor. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.members">SpacesController.members</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:57" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:57</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:59" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:59</a></header>
 <pre><code>@Get(&quot;spaces/:spaceId/members&quot;)</code></pre>
 <p><code>GET /spaces/:spaceId/members</code>: danh sách thành viên, lọc theo <code>role</code>, phân trang bằng cursor.</p>
 </article>
+<article id="SpacesController.getMySettings" class="sym" data-q="spacescontroller.getmysettings `get /spaces/:spaceid/members/me/settings`: cài đặt của tôi trong xóm (membersettings). apps/api/src/spaces/spaces.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#SpacesController.getMySettings">SpacesController.getMySettings</a>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:68" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:68</a></header>
+<pre><code>@Get(&quot;spaces/:spaceId/members/me/settings&quot;)</code></pre>
+<p><code>GET /spaces/:spaceId/members/me/settings</code>: cài đặt của tôi trong xóm (MemberSettings).</p>
+</article>
+<article id="SpacesController.updateMySettings" class="sym" data-q="spacescontroller.updatemysettings `patch /spaces/:spaceid/members/me/settings`: sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim). apps/api/src/spaces/spaces.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#SpacesController.updateMySettings">SpacesController.updateMySettings</a>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:77" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:77</a></header>
+<pre><code>@Patch(&quot;spaces/:spaceId/members/me/settings&quot;)</code></pre>
+<p><code>PATCH /spaces/:spaceId/members/me/settings</code>: sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim).</p>
+</article>
 <article id="SpacesController.updateMember" class="sym" data-q="spacescontroller.updatemember `patch /spaces/:spaceid/members/:userid`: đổi vai trò (`admin`/`member`/`guest`) của một thành viên; `userid = me` nghĩa là chính mình. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.updateMember">SpacesController.updateMember</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:66" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:66</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:87" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:87</a></header>
 <pre><code>@Patch(&quot;spaces/:spaceId/members/:userId&quot;)</code></pre>
 <p><code>PATCH /spaces/:spaceId/members/:userId</code>: đổi vai trò (<code>admin</code>/<code>member</code>/<code>guest</code>) của một thành viên; <code>userId = me</code> nghĩa là chính mình.</p>
 </article>
 <article id="SpacesController.remove" class="sym" data-q="spacescontroller.remove `delete /spaces/:spaceid/members/:userid`: mời một thành viên ra khỏi xóm hoặc tự rời (`userid = me`); trả 204. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.remove">SpacesController.remove</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:77" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:77</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:98" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:98</a></header>
 <pre><code>@Delete(&quot;spaces/:spaceId/members/:userId&quot;)</code></pre>
 <p><code>DELETE /spaces/:spaceId/members/:userId</code>: mời một thành viên ra khỏi xóm hoặc tự rời (<code>userId = me</code>); trả 204.</p>
 </article>
 <article id="SpacesController.invites" class="sym" data-q="spacescontroller.invites `get /spaces/:spaceid/invites`: danh sách lời mời của xóm (cần quyền quản lý). apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.invites">SpacesController.invites</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:88" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:88</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:109" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:109</a></header>
 <pre><code>@Get(&quot;spaces/:spaceId/invites&quot;)</code></pre>
 <p><code>GET /spaces/:spaceId/invites</code>: danh sách lời mời của xóm (cần quyền quản lý).</p>
 </article>
 <article id="SpacesController.createInvite" class="sym" data-q="spacescontroller.createinvite `post /spaces/:spaceid/invites`: tạo lời mời (link/mã) vào xóm. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.createInvite">SpacesController.createInvite</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:97" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:97</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:118" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:118</a></header>
 <pre><code>@Post(&quot;spaces/:spaceId/invites&quot;)</code></pre>
 <p><code>POST /spaces/:spaceId/invites</code>: tạo lời mời (link/mã) vào xóm.</p>
 </article>
 <article id="SpacesController.revoke" class="sym" data-q="spacescontroller.revoke `delete /spaces/:spaceid/invites/:inviteid`: thu hồi một lời mời; trả 204. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.revoke">SpacesController.revoke</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:113" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:113</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:134" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:134</a></header>
 <pre><code>@Delete(&quot;spaces/:spaceId/invites/:inviteId&quot;)</code></pre>
 <p><code>DELETE /spaces/:spaceId/invites/:inviteId</code>: thu hồi một lời mời; trả 204.</p>
 </article>
 <article id="SpacesController.preview" class="sym" data-q="spacescontroller.preview `get /invites/:code`: xem trước lời mời (tên xóm...) trước khi chấp nhận; không cần đăng nhập. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.preview">SpacesController.preview</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:121" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:121</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:142" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:142</a></header>
 <pre><code>@Get(&quot;invites/:code&quot;)</code></pre>
 <p><code>GET /invites/:code</code>: xem trước lời mời (tên xóm...) trước khi chấp nhận; không cần đăng nhập.</p>
 </article>
 <article id="SpacesController.accept" class="sym" data-q="spacescontroller.accept `post /invites/:code/accept`: chấp nhận lời mời, người đăng nhập thành thành viên của xóm. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.accept">SpacesController.accept</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:128" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:128</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:149" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:149</a></header>
 <pre><code>@Post(&quot;invites/:code/accept&quot;)</code></pre>
 <p><code>POST /invites/:code/accept</code>: chấp nhận lời mời, người đăng nhập thành thành viên của xóm.</p>
 </article>
@@ -8002,7 +8037,7 @@ thin shell quanh `spacesim` (packages/core/sim): kiểm tra nâng cấp -&gt; gi
 </section>
 </section>
 <section class="group" id="g-apps-web">
-<h2>apps/web <small>126 symbol</small></h2>
+<h2>apps/web <small>127 symbol</small></h2>
 <p class="gnote">Giao diện (Next.js).</p>
 <section class="file" data-file="apps/web/src/app/auth/verify/page.tsx">
 <h3><a data-zed="apps/web/src/app/auth/verify/page.tsx">app/auth/verify/page.tsx</a></h3>
@@ -8051,7 +8086,7 @@ tuyệt đối không tự gửi token: bộ quét thư của công ty mở link
 <h3><a data-zed="apps/web/src/app/page.tsx">app/page.tsx</a></h3>
 <article id="HomePage" class="sym" data-q="homepage trang chủ `/` sau khi đăng nhập: danh sách xóm của tôi (`get /me/spaces`), tạo xóm mới (`post /spaces`) và nhập mã hoặc link lời mời (chuyển sang `/invite/&lt;mã&gt;`). chưa đăng nhập thì chuyển về `/login`. bản rút gọn của s7, s8 trong spec/11. apps/web/src/app/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#HomePage">HomePage</a>
-<a class="open" data-zed="apps/web/src/app/page.tsx:13" title="Mở trong Zed">apps/web/src/app/page.tsx:13</a></header>
+<a class="open" data-zed="apps/web/src/app/page.tsx:18" title="Mở trong Zed">apps/web/src/app/page.tsx:18</a></header>
 <pre><code>default function HomePage()</code></pre>
 <p>Trang chủ <code>/</code> sau khi đăng nhập: danh sách xóm của tôi (<code>GET /me/spaces</code>), tạo xóm mới (<code>POST /spaces</code>) và nhập mã hoặc link lời mời (chuyển sang <code>/invite/&lt;mã&gt;</code>). Chưa đăng nhập thì chuyển về <code>/login</code>. Bản rút gọn của S7, S8 trong spec/11.</p>
 </article>
@@ -8159,7 +8194,7 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <article id="SettingsTab" class="sym" data-q="settingstab  apps/web/src/app/settings/_components/settings-nav.tsx">
 <header><span class="k k-type">type</span><a class="name" href="#SettingsTab">SettingsTab</a>
 <a class="open" data-zed="apps/web/src/app/settings/_components/settings-nav.tsx:1" title="Mở trong Zed">apps/web/src/app/settings/_components/settings-nav.tsx:1</a></header>
-<pre><code>type SettingsTab = &quot;profile&quot; | &quot;appearance&quot; | &quot;privacy&quot; | &quot;focus&quot; | &quot;display&quot;;</code></pre>
+<pre><code>type SettingsTab = &quot;profile&quot; | &quot;appearance&quot; | &quot;privacy&quot; | &quot;focus&quot; | &quot;display&quot; | &quot;spaces&quot;;</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 <article id="SettingsNav" class="sym" data-q="settingsnav cột trái của trang cài đặt (s18): ba tầng tài khoản (chọn mục), xóm và thiết bị này (sắp có). apps/web/src/app/settings/_components/settings-nav.tsx">
@@ -8169,11 +8204,20 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <p>Cột trái của trang cài đặt (S18): ba tầng Tài khoản (chọn mục), Xóm và Thiết bị này (Sắp có).</p>
 </article>
 </section>
+<section class="file" data-file="apps/web/src/app/settings/_components/space-section.tsx">
+<h3><a data-zed="apps/web/src/app/settings/_components/space-section.tsx">app/settings/_components/space-section.tsx</a></h3>
+<article id="SpaceSection" class="sym" data-q="spacesection tab &quot;xóm&quot; trong cài đặt (s18): tắt thông báo, tắt chat, ghim xóm (tối đa 5). apps/web/src/app/settings/_components/space-section.tsx">
+<header><span class="k k-function">function</span><a class="name" href="#SpaceSection">SpaceSection</a>
+<a class="open" data-zed="apps/web/src/app/settings/_components/space-section.tsx:137" title="Mở trong Zed">apps/web/src/app/settings/_components/space-section.tsx:137</a></header>
+<pre><code>function SpaceSection()</code></pre>
+<p>Tab &quot;Xóm&quot; trong cài đặt (S18): tắt thông báo, tắt chat, ghim xóm (tối đa 5).</p>
+</article>
+</section>
 <section class="file" data-file="apps/web/src/app/settings/page.tsx">
 <h3><a data-zed="apps/web/src/app/settings/page.tsx">app/settings/page.tsx</a></h3>
 <article id="SettingsPage" class="sym" data-q="settingspage trang `/settings` (s18): tầng tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng xóm và thiết bị còn &quot;sắp có&quot;. apps/web/src/app/settings/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#SettingsPage">SettingsPage</a>
-<a class="open" data-zed="apps/web/src/app/settings/page.tsx:20" title="Mở trong Zed">apps/web/src/app/settings/page.tsx:20</a></header>
+<a class="open" data-zed="apps/web/src/app/settings/page.tsx:21" title="Mở trong Zed">apps/web/src/app/settings/page.tsx:21</a></header>
 <pre><code>default function SettingsPage()</code></pre>
 <p>Trang <code>/settings</code> (S18): tầng Tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng Xóm và Thiết bị còn &quot;Sắp có&quot;.</p>
 </article>
@@ -8350,7 +8394,7 @@ thành công thì lưu token mới; thất bại thì xoá token và trả `null
 <h3><a data-zed="apps/web/src/lib/api/endpoints.ts">lib/api/endpoints.ts</a></h3>
 <article id="api" class="sym" data-q="api máy khách rest gọi apps/api. mọi request gắn `authorization: bearer &lt;accesstoken&gt;` (giữ trong bộ nhớ); cookie `xom_rt` chỉ đi tới `/auth/*`. gặp 401 thì refresh một lần (chung cho cả tab và giữa các tab) rồi gọi lại. apps/web/src/lib/api/endpoints.ts">
 <header><span class="k k-const">const</span><a class="name" href="#api">api</a>
-<a class="open" data-zed="apps/web/src/lib/api/endpoints.ts:21" title="Mở trong Zed">apps/web/src/lib/api/endpoints.ts:21</a></header>
+<a class="open" data-zed="apps/web/src/lib/api/endpoints.ts:23" title="Mở trong Zed">apps/web/src/lib/api/endpoints.ts:23</a></header>
 <pre><code>const api = {</code></pre>
 <p>Máy khách REST gọi apps/api. Mọi request gắn <code>Authorization: Bearer &lt;AccessToken&gt;</code> (giữ trong bộ nhớ); cookie <code>xom_rt</code> chỉ đi tới <code>/auth/*</code>. Gặp 401 thì refresh một lần (chung cho cả tab và giữa các tab) rồi gọi lại.</p>
 </article>
