@@ -24,6 +24,7 @@ const GROUPS: { dir: string; title: string; note: string }[] = [
   },
   { dir: "apps/api/src", title: "apps/api", note: "REST (NestJS)." },
   { dir: "apps/world/src", title: "apps/world", note: "WebSocket, chạy SpaceSim." },
+  { dir: "apps/worker/src", title: "apps/worker", note: "Đọc EventBus, áp luật thưởng và nhắc lịch." },
   { dir: "apps/web/src", title: "apps/web", note: "Giao diện (Next.js)." },
 ];
 

@@ -1,15 +1,19 @@
 import type { Clock } from "@xom/core/ports/clock";
+import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
+import type { JobQueue } from "@xom/core/ports/job-queue";
 import type { Mailer } from "@xom/core/ports/mailer";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import { systemClock } from "#src/clock/system.ts";
 import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
+import { MemoryEventBus } from "#src/event-bus/memory.ts";
 import { FakeIdentityProvider } from "#src/identity/fake.ts";
 import { GoogleIdentityProvider } from "#src/identity/google.ts";
 import { systemIds } from "#src/ids/system.ts";
+import { MemoryJobQueue } from "#src/job-queue/memory.ts";
 import { ConsoleMailer } from "#src/mailer/console.ts";
 import { ResendMailer } from "#src/mailer/resend.ts";
 import { DiskObjectStore } from "#src/object-store/disk.ts";
@@ -99,8 +103,50 @@ export function createRateLimiter(env: Env, clock: Clock = systemClock): RateLim
 }
 
 /**
+ * Chọn EventBus theo `EVENT_BUS`: `memory` (mặc định chỉ khi `APP_ENV` là dev/test) hoặc `redis` (Redis Streams, spec/03 §4).
+ * Staging/production phải đặt `EVENT_BUS` tường minh; `memory` ở đó bị cấm để không âm thầm quay về bản giả.
+ */
+export function createEventBus(env: Env): EventBus {
+  const kind = env.EVENT_BUS ?? (isLocal(env) ? "memory" : undefined);
+  if (!kind) {
+    need(env, "EVENT_BUS", "(memory | redis); there is no default in production");
+  }
+  if (kind === "memory") {
+    if (!isLocal(env)) throw new Error("EVENT_BUS=memory is only allowed when APP_ENV is dev or test");
+    return new MemoryEventBus();
+  }
+  if (kind === "redis") {
+    need(env, "REDIS_URL", "when EVENT_BUS=redis");
+    throw new Error(
+      "EVENT_BUS=redis: the Redis Streams EventBus is not implemented yet (issue #104 phần Redis)",
+    );
+  }
+  throw new Error(`Unknown EVENT_BUS "${kind}" (expected memory or redis)`);
+}
+
+/**
+ * Chọn JobQueue theo `JOB_QUEUE`: `memory` (chạy ngay; mặc định chỉ khi `APP_ENV` là dev/test) hoặc `bullmq` (spec/03 §4).
+ * Staging/production phải đặt `JOB_QUEUE` tường minh; `memory` ở đó bị cấm.
+ */
+export function createJobQueue(env: Env): JobQueue {
+  const kind = env.JOB_QUEUE ?? (isLocal(env) ? "memory" : undefined);
+  if (!kind) {
+    need(env, "JOB_QUEUE", "(memory | bullmq); there is no default in production");
+  }
+  if (kind === "memory") {
+    if (!isLocal(env)) throw new Error("JOB_QUEUE=memory is only allowed when APP_ENV is dev or test");
+    return new MemoryJobQueue();
+  }
+  if (kind === "bullmq") {
+    need(env, "REDIS_URL", "when JOB_QUEUE=bullmq");
+    throw new Error("JOB_QUEUE=bullmq: the BullMQ JobQueue is not implemented yet (issue #104 phần Redis)");
+  }
+  throw new Error(`Unknown JOB_QUEUE "${kind}" (expected memory or bullmq)`);
+}
+
+/**
  * Bộ adapter đã dựng từ env, truyền cho `Deps` của services: đồng hồ, sinh ID, mailer, identity, ký token,
- * kho file và rate limiter.
+ * kho file, rate limiter, bus sự kiện và hàng đợi job.
  */
 export interface Adapters {
   appEnv: AppEnv;
@@ -111,6 +157,8 @@ export interface Adapters {
   signer: TokenSigner;
   objectStore: ObjectStore;
   rateLimiter: RateLimiter;
+  eventBus: EventBus;
+  jobQueue: JobQueue;
 }
 
 /**
@@ -129,5 +177,7 @@ export function createAdapters(env: Env): Adapters {
     signer: accessTokenSignerFromEnv(env, clock),
     objectStore: createObjectStore(env, clock),
     rateLimiter: createRateLimiter(env, clock),
+    eventBus: createEventBus(env),
+    jobQueue: createJobQueue(env),
   };
 }

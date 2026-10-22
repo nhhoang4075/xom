@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>261</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>59</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>269</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>74</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1302 type, hằng số, hàm và class được export; 1260 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1339 type, hằng số, hàm và class được export; 1293 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -3503,7 +3503,7 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 </section>
 </section>
 <section class="group" id="g--xom-core">
-<h2>@xom/core <small>261 symbol</small></h2>
+<h2>@xom/core <small>269 symbol</small></h2>
 <p class="gnote">Luật thuần, SpaceSim, catalog, port. Không I/O.</p>
 <section class="file" data-file="packages/core/src/catalog/items.ts">
 <h3><a data-zed="packages/core/src/catalog/items.ts">catalog/items.ts</a></h3>
@@ -3683,6 +3683,35 @@ service lấy giờ qua port này thay vì gọi `date.now()` trực tiếp. pac
 <p>Port nguồn thời gian: adapter thật dùng đồng hồ hệ thống, bản giả cho test tua thời gian được. Service lấy giờ qua port này thay vì gọi <code>Date.now()</code> trực tiếp.</p>
 </article>
 </section>
+<section class="file" data-file="packages/core/src/ports/event-bus.ts">
+<h3><a data-zed="packages/core/src/ports/event-bus.ts">ports/event-bus.ts</a></h3>
+<article id="EventBusSubscription" class="sym" data-q="eventbussubscription cách một nhóm đọc eventbus (spec/04 §13: consumer group theo app, ví dụ `worker`, `world`). packages/core/src/ports/event-bus.ts">
+<header><span class="k k-type">type</span><a class="name" href="#EventBusSubscription">EventBusSubscription</a>
+<a class="open" data-zed="packages/core/src/ports/event-bus.ts:4" title="Mở trong Zed">packages/core/src/ports/event-bus.ts:4</a></header>
+<pre><code>type EventBusSubscription = {</code></pre>
+<p>Cách một nhóm đọc EventBus (spec/04 §13: consumer group theo app, ví dụ <code>worker</code>, <code>world</code>).</p>
+</article>
+<article id="EventBusHandler" class="sym" data-q="eventbushandler hàm xử lý một event. trả về bình thường = đã xử lý xong (ack); ném lỗi = chưa xong, event sẽ được giao lại. packages/core/src/ports/event-bus.ts">
+<header><span class="k k-type">type</span><a class="name" href="#EventBusHandler">EventBusHandler</a>
+<a class="open" data-zed="packages/core/src/ports/event-bus.ts:14" title="Mở trong Zed">packages/core/src/ports/event-bus.ts:14</a></header>
+<pre><code>type EventBusHandler = (event: BusEvent) =&gt; Promise&lt;void&gt;;</code></pre>
+<p>Hàm xử lý một event. Trả về bình thường = đã xử lý xong (ack); ném lỗi = chưa xong, event sẽ được giao lại.</p>
+</article>
+<article id="EventBusHandle" class="sym" data-q="eventbushandle tay cầm để dừng đăng ký. packages/core/src/ports/event-bus.ts">
+<header><span class="k k-type">type</span><a class="name" href="#EventBusHandle">EventBusHandle</a>
+<a class="open" data-zed="packages/core/src/ports/event-bus.ts:17" title="Mở trong Zed">packages/core/src/ports/event-bus.ts:17</a></header>
+<pre><code>type EventBusHandle = {</code></pre>
+<p>Tay cầm để dừng đăng ký.</p>
+</article>
+<article id="EventBus" class="sym" data-q="eventbus port bus sự kiện nội bộ (spec/03 §4: redis streams `bus:activity`, bản giả trong bộ nhớ; spec/04 §13).
+giao ít nhất một lần (at-least-once): handler phải chống xử lý trùng, dùng `event.buseventid` (hoặc khoá suy ra từ nó)
+làm `idempotencykey` khi ghi sổ (spec/04 §13 &quot;khử trùng&quot;). packages/core/src/ports/event-bus.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#EventBus">EventBus</a>
+<a class="open" data-zed="packages/core/src/ports/event-bus.ts:27" title="Mở trong Zed">packages/core/src/ports/event-bus.ts:27</a></header>
+<pre><code>interface EventBus</code></pre>
+<p>Port bus sự kiện nội bộ (spec/03 §4: Redis Streams <code>bus:activity</code>, bản giả trong bộ nhớ; spec/04 §13). Giao ít nhất một lần (at-least-once): handler phải chống xử lý trùng, dùng <code>event.busEventId</code> (hoặc khoá suy ra từ nó) làm <code>idempotencyKey</code> khi ghi sổ (spec/04 §13 &quot;Khử trùng&quot;).</p>
+</article>
+</section>
 <section class="file" data-file="packages/core/src/ports/id.ts">
 <h3><a data-zed="packages/core/src/ports/id.ts">ports/id.ts</a></h3>
 <article id="IdGenerator" class="sym" data-q="idgenerator port sinh định danh và bí mật khó đoán, để service không tự gọi crypto/random. packages/core/src/ports/id.ts">
@@ -3705,6 +3734,35 @@ service lấy giờ qua port này thay vì gọi `date.now()` trực tiếp. pac
 <a class="open" data-zed="packages/core/src/ports/identity.ts:16" title="Mở trong Zed">packages/core/src/ports/identity.ts:16</a></header>
 <pre><code>interface IdentityProvider</code></pre>
 <p>Port nhà cung cấp danh tính ngoài (Google OAuth 2.0, luồng authorization-code). Api gọi khi đăng nhập bằng Google.</p>
+</article>
+</section>
+<section class="file" data-file="packages/core/src/ports/job-queue.ts">
+<h3><a data-zed="packages/core/src/ports/job-queue.ts">ports/job-queue.ts</a></h3>
+<article id="JobOptions" class="sym" data-q="joboptions một job đã xếp hàng: tên hàng (`queue`), dữ liệu json và (tuỳ chọn) khoá chống trùng. packages/core/src/ports/job-queue.ts">
+<header><span class="k k-type">type</span><a class="name" href="#JobOptions">JobOptions</a>
+<a class="open" data-zed="packages/core/src/ports/job-queue.ts:2" title="Mở trong Zed">packages/core/src/ports/job-queue.ts:2</a></header>
+<pre><code>type JobOptions = {</code></pre>
+<p>Một job đã xếp hàng: tên hàng (<code>queue</code>), dữ liệu JSON và (tuỳ chọn) khoá chống trùng.</p>
+</article>
+<article id="JobHandler" class="sym" data-q="jobhandler hàm xử lý job. ném lỗi = job thất bại và được thử lại theo cấu hình của adapter. packages/core/src/ports/job-queue.ts">
+<header><span class="k k-type">type</span><a class="name" href="#JobHandler">JobHandler</a>
+<a class="open" data-zed="packages/core/src/ports/job-queue.ts:10" title="Mở trong Zed">packages/core/src/ports/job-queue.ts:10</a></header>
+<pre><code>type JobHandler = (data: unknown, job: { id: string; attempt: number }) =&gt; Promise&lt;void&gt;;</code></pre>
+<p>Hàm xử lý job. Ném lỗi = job thất bại và được thử lại theo cấu hình của adapter.</p>
+</article>
+<article id="JobWorkerHandle" class="sym" data-q="jobworkerhandle tay cầm để dừng worker xử lý hàng. packages/core/src/ports/job-queue.ts">
+<header><span class="k k-type">type</span><a class="name" href="#JobWorkerHandle">JobWorkerHandle</a>
+<a class="open" data-zed="packages/core/src/ports/job-queue.ts:13" title="Mở trong Zed">packages/core/src/ports/job-queue.ts:13</a></header>
+<pre><code>type JobWorkerHandle = {</code></pre>
+<p>Tay cầm để dừng worker xử lý hàng.</p>
+</article>
+<article id="JobQueue" class="sym" data-q="jobqueue port hàng đợi job hẹn giờ cho việc nội bộ của worker (spec/03 §4: bullmq, bản giả chạy ngay;
+spec/_decisions.md: &quot;bullmq chỉ cho job nội bộ&quot;, luồng sự kiện đi qua eventbus).
+ví dụ: nhắc sự kiện 10 phút trước giờ bắt đầu (spec/03 §7), dọn file xoá mềm. packages/core/src/ports/job-queue.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#JobQueue">JobQueue</a>
+<a class="open" data-zed="packages/core/src/ports/job-queue.ts:23" title="Mở trong Zed">packages/core/src/ports/job-queue.ts:23</a></header>
+<pre><code>interface JobQueue</code></pre>
+<p>Port hàng đợi job hẹn giờ cho việc nội bộ của worker (spec/03 §4: BullMQ, bản giả chạy ngay; spec/_decisions.md: &quot;BullMQ chỉ cho job nội bộ&quot;, luồng sự kiện đi qua EventBus). Ví dụ: nhắc sự kiện 10 phút trước giờ bắt đầu (spec/03 §7), dọn file xoá mềm.</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/ports/mailer.ts">
@@ -6866,7 +6924,7 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 </section>
 </section>
 <section class="group" id="g--xom-adapters">
-<h2>@xom/adapters <small>59 symbol</small></h2>
+<h2>@xom/adapters <small>74 symbol</small></h2>
 <p class="gnote">Cài đặt port bằng dịch vụ thật hoặc bản giả.</p>
 <section class="file" data-file="packages/adapters/src/base64url.ts">
 <h3><a data-zed="packages/adapters/src/base64url.ts">base64url.ts</a></h3>
@@ -6924,41 +6982,55 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 <article id="createMailer" class="sym" data-q="createmailer chọn mailer theo `mailer` (bắt buộc, không có mặc định): `resend` (cần `resend_api_key`, `mail_from`) hoặc `console`.
 `console` chỉ cho phép khi `app_env` là dev/test vì nó in link đăng nhập; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createMailer">createMailer</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:25" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:25</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:29" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:29</a></header>
 <pre><code>function createMailer(env: Env): Mailer</code></pre>
 <p>Chọn mailer theo <a href="#MAILER"><code>MAILER</code></a> (bắt buộc, không có mặc định): <code>resend</code> (cần <code>RESEND_API_KEY</code>, <code>MAIL_FROM</code>) hoặc <code>console</code>. <code>console</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó in link đăng nhập; trái lại ném lỗi.</p>
 </article>
 <article id="createIdentityProvider" class="sym" data-q="createidentityprovider chọn nhà cung cấp danh tính theo `identity` (bắt buộc, không có mặc định): `google` (cần `google_client_id`, `google_client_secret`, `google_redirect_uri`) hoặc `fake`.
 `fake` chỉ cho phép khi `app_env` là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createIdentityProvider">createIdentityProvider</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:45" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:45</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:49" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:49</a></header>
 <pre><code>function createIdentityProvider(env: Env): IdentityProvider</code></pre>
 <p>Chọn nhà cung cấp danh tính theo <a href="#IDENTITY"><code>IDENTITY</code></a> (bắt buộc, không có mặc định): <code>google</code> (cần <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code>) hoặc <code>fake</code>. <code>fake</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi.</p>
 </article>
 <article id="createObjectStore" class="sym" data-q="createobjectstore chọn kho lưu trữ file theo `object_store` (bắt buộc, không có mặc định): `disk` hoặc `r2`.
 `disk` chỉ cho phép khi `app_env` là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createObjectStore">createObjectStore</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:66" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:66</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:70" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:70</a></header>
 <pre><code>function createObjectStore(env: Env, clock: Clock): ObjectStore</code></pre>
 <p>Chọn kho lưu trữ file theo <a href="#OBJECT_STORE"><code>OBJECT_STORE</code></a> (bắt buộc, không có mặc định): <code>disk</code> hoặc <code>r2</code>. <code>disk</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi.</p>
 </article>
 <article id="createRateLimiter" class="sym" data-q="createratelimiter chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi redis (spec/05 §6). packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createRateLimiter">createRateLimiter</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:85" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:85</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:89" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:89</a></header>
 <pre><code>function createRateLimiter(env: Env, clock: Clock = systemClock): RateLimiter</code></pre>
 <p>Chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi Redis (spec/05 §6).</p>
 </article>
+<article id="createEventBus" class="sym" data-q="createeventbus chọn eventbus theo `event_bus`: `memory` (mặc định chỉ khi `app_env` là dev/test) hoặc `redis` (redis streams, spec/03 §4).
+staging/production phải đặt `event_bus` tường minh; `memory` ở đó bị cấm để không âm thầm quay về bản giả. packages/adapters/src/create-adapters.ts">
+<header><span class="k k-function">function</span><a class="name" href="#createEventBus">createEventBus</a>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:109" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:109</a></header>
+<pre><code>function createEventBus(env: Env): EventBus</code></pre>
+<p>Chọn EventBus theo <code>EVENT_BUS</code>: <code>memory</code> (mặc định chỉ khi <code>APP_ENV</code> là dev/test) hoặc <code>redis</code> (Redis Streams, spec/03 §4). Staging/production phải đặt <code>EVENT_BUS</code> tường minh; <code>memory</code> ở đó bị cấm để không âm thầm quay về bản giả.</p>
+</article>
+<article id="createJobQueue" class="sym" data-q="createjobqueue chọn jobqueue theo `job_queue`: `memory` (chạy ngay; mặc định chỉ khi `app_env` là dev/test) hoặc `bullmq` (spec/03 §4).
+staging/production phải đặt `job_queue` tường minh; `memory` ở đó bị cấm. packages/adapters/src/create-adapters.ts">
+<header><span class="k k-function">function</span><a class="name" href="#createJobQueue">createJobQueue</a>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:131" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:131</a></header>
+<pre><code>function createJobQueue(env: Env): JobQueue</code></pre>
+<p>Chọn JobQueue theo <code>JOB_QUEUE</code>: <code>memory</code> (chạy ngay; mặc định chỉ khi <code>APP_ENV</code> là dev/test) hoặc <code>bullmq</code> (spec/03 §4). Staging/production phải đặt <code>JOB_QUEUE</code> tường minh; <code>memory</code> ở đó bị cấm.</p>
+</article>
 <article id="Adapters" class="sym" data-q="adapters bộ adapter đã dựng từ env, truyền cho `deps` của services: đồng hồ, sinh id, mailer, identity, ký token,
-kho file và rate limiter. packages/adapters/src/create-adapters.ts">
+kho file, rate limiter, bus sự kiện và hàng đợi job. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#Adapters">Adapters</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:105" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:105</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:151" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:151</a></header>
 <pre><code>interface Adapters</code></pre>
-<p>Bộ adapter đã dựng từ env, truyền cho <a href="#Deps"><code>Deps</code></a> của services: đồng hồ, sinh ID, mailer, identity, ký token, kho file và rate limiter.</p>
+<p>Bộ adapter đã dựng từ env, truyền cho <a href="#Deps"><code>Deps</code></a> của services: đồng hồ, sinh ID, mailer, identity, ký token, kho file, rate limiter, bus sự kiện và hàng đợi job.</p>
 </article>
 <article id="createAdapters" class="sym" data-q="createadapters dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động.
 signer accesstoken là jwt eddsa từ `access_token_keys` + `access_token_current_kid` (xem {@link accesstokensignerfromenv}). connection token không cần khoá: đó là chuỗi ngẫu nhiên, db chỉ lưu hash. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createAdapters">createAdapters</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:120" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:120</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:168" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:168</a></header>
 <pre><code>function createAdapters(env: Env): Adapters</code></pre>
 <p>Dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động. Signer AccessToken là JWT EdDSA từ <code>ACCESS_TOKEN_KEYS</code> + <code>ACCESS_TOKEN_CURRENT_KID</code> (xem <a href="#accessTokenSignerFromEnv"><code>accessTokenSignerFromEnv</code></a>). Connection token không cần khoá: đó là chuỗi ngẫu nhiên, DB chỉ lưu hash.</p>
 </article>
@@ -7001,6 +7073,46 @@ tối thiểu 16 ký tự; ở `production` phải từ 32 ký tự. thiếu ho�
 <a class="open" data-zed="packages/adapters/src/env.ts:30" title="Mở trong Zed">packages/adapters/src/env.ts:30</a></header>
 <pre><code>function requireSecret(env: Env, name: string): string</code></pre>
 <p>Đọc khoá bí mật <code>name</code> từ env: bắt buộc có. Tối thiểu 16 ký tự; ở <code>production</code> phải từ 32 ký tự. Thiếu hoặc ngắn thì ném lỗi, app không khởi động.</p>
+</article>
+</section>
+<section class="file" data-file="packages/adapters/src/event-bus/memory.ts">
+<h3><a data-zed="packages/adapters/src/event-bus/memory.ts">event-bus/memory.ts</a></h3>
+<article id="MemoryEventBusOptions" class="sym" data-q="memoryeventbusoptions tuỳ chọn của {@link memoryeventbus}. packages/adapters/src/event-bus/memory.ts">
+<header><span class="k k-type">type</span><a class="name" href="#MemoryEventBusOptions">MemoryEventBusOptions</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:10" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:10</a></header>
+<pre><code>type MemoryEventBusOptions = {</code></pre>
+<p>Tuỳ chọn của <a href="#MemoryEventBus"><code>MemoryEventBus</code></a>.</p>
+</article>
+<article id="MemoryEventBus" class="sym" data-q="memoryeventbus eventbus trong bộ nhớ cho dev/test (spec/03 §4: `eventbus` | redis streams | bộ nhớ). bắt chước ngữ nghĩa redis streams
+consumer group của spec/04 §13 để mọi bộ contract test chạy được trên cả hai adapter:
+
+- cùng khuôn entry với stream `bus:activity`: `publish` mã hoá bằng `tostreamfields` (field `type` + `payload` json, validate
+  schema busevent, event sai thì ném và không được phát), người nhận đọc lại bằng `parsestreamfields`, nên handler luôn nhận
+  một bản sao đã qua schema chứ không phải chính object của bên phát.
+- mỗi group nhận mọi event; các consumer trong cùng group chia nhau (mỗi event đúng một consumer tại một thời điểm, mỗi
+  consumer xử lý tuần tự từng event một). group mới thấy cả các event còn giữ trong stream từ trước (như `xgroup create ... 0`),
+  nên event phát trước khi worker khởi động không bị mất.
+- ack sau khi handler resolve. handler ném lỗi thì event quay lại hàng chờ của group và được giao lại (cho consumer nào rảnh,
+  có thể là chính nó) sau ít nhất `retrydelayms`. giao ít nhất một lần, nên bên nhận phải khử trùng bằng `buseventid`.
+- `types` lọc theo consumer; event bị lọc vẫn được ack để group không kẹt. các consumer cùng group nên dùng cùng `types`
+  (event nào bị consumer lọc đi là đã ack cho cả group).
+- `stop()` ngừng nhận event mới và chờ event đang xử lý của consumer đó xong. packages/adapters/src/event-bus/memory.ts">
+<header><span class="k k-class">class</span><a class="name" href="#MemoryEventBus">MemoryEventBus</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:51" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:51</a></header>
+<pre><code>class MemoryEventBus implements EventBus</code></pre>
+<p>EventBus trong bộ nhớ cho dev/test (spec/03 §4: <a href="#EventBus"><code>EventBus</code></a> | Redis Streams | bộ nhớ). Bắt chước ngữ nghĩa Redis Streams consumer group của spec/04 §13 để mọi bộ contract test chạy được trên cả hai adapter:</p><ul><li>Cùng khuôn entry với stream <code>bus:activity</code>: <code>publish</code> mã hoá bằng <a href="#toStreamFields"><code>toStreamFields</code></a> (field <code>type</code> + <code>payload</code> JSON, validate</li></ul><p>  schema BusEvent, event sai thì ném và không được phát), người nhận đọc lại bằng <a href="#parseStreamFields"><code>parseStreamFields</code></a>, nên handler luôn nhận   một bản sao đã qua schema chứ không phải chính object của bên phát.</p><ul><li>Mỗi group nhận mọi event; các consumer trong cùng group chia nhau (mỗi event đúng một consumer tại một thời điểm, mỗi</li></ul><p>  consumer xử lý tuần tự từng event một). Group mới thấy cả các event còn giữ trong stream từ trước (như <code>XGROUP CREATE ... 0</code>),   nên event phát trước khi worker khởi động không bị mất.</p><ul><li>Ack sau khi handler resolve. Handler ném lỗi thì event quay lại hàng chờ của group và được giao lại (cho consumer nào rảnh,</li></ul><p>  có thể là chính nó) sau ít nhất <code>retryDelayMs</code>. Giao ít nhất một lần, nên bên nhận phải khử trùng bằng <code>busEventId</code>.</p><ul><li><code>types</code> lọc theo consumer; event bị lọc vẫn được ack để group không kẹt. Các consumer cùng group nên dùng cùng <code>types</code></li></ul><p>  (event nào bị consumer lọc đi là đã ack cho cả group).</p><ul><li><code>stop()</code> ngừng nhận event mới và chờ event đang xử lý của consumer đó xong.</li></ul>
+</article>
+<article id="MemoryEventBus.publish" class="sym" data-q="memoryeventbus.publish  packages/adapters/src/event-bus/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryEventBus.publish">MemoryEventBus.publish</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:62" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:62</a></header>
+<pre><code>async publish(event: BusEvent): Promise&lt;void&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="MemoryEventBus.subscribe" class="sym" data-q="memoryeventbus.subscribe  packages/adapters/src/event-bus/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryEventBus.subscribe">MemoryEventBus.subscribe</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:72" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:72</a></header>
+<pre><code>async subscribe(sub: EventBusSubscription, handler: EventBusHandler): Promise&lt;EventBusHandle&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
 </article>
 </section>
 <section class="file" data-file="packages/adapters/src/identity/fake.ts">
@@ -7060,6 +7172,71 @@ nguy hiểm: cho ai đăng nhập thành ai, nên `createidentityprovider` chỉ
 <a class="open" data-zed="packages/adapters/src/ids/system.ts:7" title="Mở trong Zed">packages/adapters/src/ids/system.ts:7</a></header>
 <pre><code>const systemIds: IdGenerator = {</code></pre>
 <p>Bộ sinh ID thật: <code>uuid()</code> là UUIDv7; <code>token(bytes)</code> là chuỗi base64url của <code>bytes</code> byte ngẫu nhiên mật mã (mặc định 32 byte = 256 bit).</p>
+</article>
+</section>
+<section class="file" data-file="packages/adapters/src/job-queue/memory.ts">
+<h3><a data-zed="packages/adapters/src/job-queue/memory.ts">job-queue/memory.ts</a></h3>
+<article id="MemoryJobQueueOptions" class="sym" data-q="memoryjobqueueoptions tuỳ chọn của {@link memoryjobqueue}. packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-type">type</span><a class="name" href="#MemoryJobQueueOptions">MemoryJobQueueOptions</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:4" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:4</a></header>
+<pre><code>type MemoryJobQueueOptions = {</code></pre>
+<p>Tuỳ chọn của <a href="#MemoryJobQueue"><code>MemoryJobQueue</code></a>.</p>
+</article>
+<article id="EnqueuedJob" class="sym" data-q="enqueuedjob bản ghi một job đã xếp hàng, để test kiểm tra (ví dụ `delayms` đã được truyền). packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-type">type</span><a class="name" href="#EnqueuedJob">EnqueuedJob</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:10" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:10</a></header>
+<pre><code>type EnqueuedJob = {</code></pre>
+<p>Bản ghi một job đã xếp hàng, để test kiểm tra (ví dụ <code>delayMs</code> đã được truyền).</p>
+</article>
+<article id="FailedJob" class="sym" data-q="failedjob một job đã dùng hết số lần thử mà vẫn lỗi. packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-type">type</span><a class="name" href="#FailedJob">FailedJob</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:19" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:19</a></header>
+<pre><code>type FailedJob = EnqueuedJob &amp; { attempts: number; error: unknown };</code></pre>
+<p>Một job đã dùng hết số lần thử mà vẫn lỗi.</p>
+</article>
+<article id="MemoryJobQueue" class="sym" data-q="memoryjobqueue jobqueue trong bộ nhớ cho dev/test (spec/03 §4: `jobqueue` | bullmq | chạy ngay).
+
+- &quot;chạy ngay&quot;: `enqueue` xếp job rồi chạy handler của hàng đó ở microtask kế tiếp, không chờ `delayms`. `delayms` vẫn
+  được ghi nhận trong {@link memoryjobqueue.enqueued} để test thấy bên gọi đã truyền giờ hẹn đúng. chưa có handler cho hàng
+  thì job chờ tới khi `process` đăng ký.
+- `jobid` chống trùng khi job còn chờ (chưa xong, chưa thất bại hẳn); xong rồi thì xếp lại được.
+- handler ném lỗi thì thử lại ngay, tối đa `maxattempts` lần chạy (mặc định 3); hết lần mà vẫn lỗi thì job vào
+  {@link memoryjobqueue.failed}.
+- mỗi hàng chạy tuần tự từng job. {@link memoryjobqueue.drain} chờ mọi job đang chạy xong. packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-class">class</span><a class="name" href="#MemoryJobQueue">MemoryJobQueue</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:34" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:34</a></header>
+<pre><code>class MemoryJobQueue implements JobQueue</code></pre>
+<p>JobQueue trong bộ nhớ cho dev/test (spec/03 §4: <a href="#JobQueue"><code>JobQueue</code></a> | BullMQ | chạy ngay).</p><ul><li>&quot;Chạy ngay&quot;: <code>enqueue</code> xếp job rồi chạy handler của hàng đó ở microtask kế tiếp, không chờ <code>delayMs</code>. <code>delayMs</code> vẫn</li></ul><p>  được ghi nhận trong <a href="#MemoryJobQueue.enqueued"><code>MemoryJobQueue.enqueued</code></a> để test thấy bên gọi đã truyền giờ hẹn đúng. Chưa có handler cho hàng   thì job chờ tới khi <code>process</code> đăng ký.</p><ul><li><code>jobId</code> chống trùng khi job còn chờ (chưa xong, chưa thất bại hẳn); xong rồi thì xếp lại được.</li><li>Handler ném lỗi thì thử lại ngay, tối đa <code>maxAttempts</code> lần chạy (mặc định 3); hết lần mà vẫn lỗi thì job vào</li></ul><p>  <a href="#MemoryJobQueue.failed"><code>MemoryJobQueue.failed</code></a>.</p><ul><li>Mỗi hàng chạy tuần tự từng job. <a href="#MemoryJobQueue.drain"><code>MemoryJobQueue.drain</code></a> chờ mọi job đang chạy xong.</li></ul>
+</article>
+<article id="MemoryJobQueue.enqueued" class="sym" data-q="memoryjobqueue.enqueued mọi job đã được nhận (không tính job bị bỏ vì trùng `jobid`), theo thứ tự xếp. packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryJobQueue.enqueued">MemoryJobQueue.enqueued</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:49" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:49</a></header>
+<pre><code>enqueued(): readonly EnqueuedJob[]</code></pre>
+<p>Mọi job đã được nhận (không tính job bị bỏ vì trùng <code>jobId</code>), theo thứ tự xếp.</p>
+</article>
+<article id="MemoryJobQueue.failed" class="sym" data-q="memoryjobqueue.failed các job đã hết số lần thử mà vẫn lỗi. packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryJobQueue.failed">MemoryJobQueue.failed</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:54" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:54</a></header>
+<pre><code>failed(): readonly FailedJob[]</code></pre>
+<p>Các job đã hết số lần thử mà vẫn lỗi.</p>
+</article>
+<article id="MemoryJobQueue.drain" class="sym" data-q="memoryjobqueue.drain chờ mọi job đã xếp và đang có handler chạy xong (kể cả lần thử lại). packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryJobQueue.drain">MemoryJobQueue.drain</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:59" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:59</a></header>
+<pre><code>async drain(): Promise&lt;void&gt;</code></pre>
+<p>Chờ mọi job đã xếp và đang có handler chạy xong (kể cả lần thử lại).</p>
+</article>
+<article id="MemoryJobQueue.enqueue" class="sym" data-q="memoryjobqueue.enqueue  packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryJobQueue.enqueue">MemoryJobQueue.enqueue</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:63" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:63</a></header>
+<pre><code>async enqueue(queue: string, data: unknown, options: JobOptions = {}): Promise&lt;void&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="MemoryJobQueue.process" class="sym" data-q="memoryjobqueue.process  packages/adapters/src/job-queue/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryJobQueue.process">MemoryJobQueue.process</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/memory.ts:76" title="Mở trong Zed">packages/adapters/src/job-queue/memory.ts:76</a></header>
+<pre><code>async process(queue: string, handler: JobHandler): Promise&lt;JobWorkerHandle&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
 </article>
 </section>
 <section class="file" data-file="packages/adapters/src/mailer/console.ts">
@@ -8100,17 +8277,17 @@ tick không bao giờ chờ db. lỗi vi phạm ràng buộc thì bỏ fact đó
 </section>
 <section class="file" data-file="apps/world/src/logger.ts">
 <h3><a data-zed="apps/world/src/logger.ts">logger.ts</a></h3>
-<article id="Logger" class="sym" data-q="logger giao diện ghi log tối giản của world (thay được trong test). apps/world/src/logger.ts">
-<header><span class="k k-interface">interface</span><a class="name" href="#Logger">Logger</a>
+<article id="apps-world-src-logger-ts--Logger" class="sym" data-q="logger giao diện ghi log tối giản của world (thay được trong test). apps/world/src/logger.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#apps-world-src-logger-ts--Logger">Logger</a>
 <a class="open" data-zed="apps/world/src/logger.ts:2" title="Mở trong Zed">apps/world/src/logger.ts:2</a></header>
 <pre><code>interface Logger</code></pre>
 <p>Giao diện ghi log tối giản của world (thay được trong test).</p>
 </article>
-<article id="consoleLogger" class="sym" data-q="consolelogger {@link logger} mặc định, in ra console với tiền tố `[world]`. apps/world/src/logger.ts">
-<header><span class="k k-const">const</span><a class="name" href="#consoleLogger">consoleLogger</a>
+<article id="apps-world-src-logger-ts--consoleLogger" class="sym" data-q="consolelogger {@link logger} mặc định, in ra console với tiền tố `[world]`. apps/world/src/logger.ts">
+<header><span class="k k-const">const</span><a class="name" href="#apps-world-src-logger-ts--consoleLogger">consoleLogger</a>
 <a class="open" data-zed="apps/world/src/logger.ts:9" title="Mở trong Zed">apps/world/src/logger.ts:9</a></header>
 <pre><code>const consoleLogger: Logger = {</code></pre>
-<p><a href="#Logger"><code>Logger</code></a> mặc định, in ra console với tiền tố <code>[world]</code>.</p>
+<p><code>Logger</code> mặc định, in ra console với tiền tố <code>[world]</code>.</p>
 </article>
 </section>
 <section class="file" data-file="apps/world/src/membership.ts">
@@ -8245,6 +8422,111 @@ thin shell quanh `spacesim` (packages/core/sim): kiểm tra nâng cấp -&gt; gi
 <a class="open" data-zed="apps/world/src/space-runtime.ts:170" title="Mở trong Zed">apps/world/src/space-runtime.ts:170</a></header>
 <pre><code>type SpaceRuntimes = ReturnType&lt;typeof createSpaceRuntimes&gt;;</code></pre>
 <p>Tập các runtime đang chạy của world.</p>
+</article>
+</section>
+</section>
+<section class="group" id="g-apps-worker">
+<h2>apps/worker <small>14 symbol</small></h2>
+<p class="gnote">Đọc EventBus, áp luật thưởng và nhắc lịch.</p>
+<section class="file" data-file="apps/worker/src/config/config.ts">
+<h3><a data-zed="apps/worker/src/config/config.ts">config/config.ts</a></h3>
+<article id="WorkerConfig" class="sym" data-q="workerconfig cấu hình đã kiểm tra của app worker, đọc từ biến môi trường bởi {@link loadconfig}. apps/worker/src/config/config.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#WorkerConfig">WorkerConfig</a>
+<a class="open" data-zed="apps/worker/src/config/config.ts:4" title="Mở trong Zed">apps/worker/src/config/config.ts:4</a></header>
+<pre><code>interface WorkerConfig</code></pre>
+<p>Cấu hình đã kiểm tra của app worker, đọc từ biến môi trường bởi <code>loadConfig</code>.</p>
+</article>
+<article id="apps-worker-src-config-config-ts--loadConfig" class="sym" data-q="loadconfig đọc và kiểm tra biến môi trường thành {@link workerconfig}; thiếu thì ném lỗi ngay lúc khởi động. apps/worker/src/config/config.ts">
+<header><span class="k k-function">function</span><a class="name" href="#apps-worker-src-config-config-ts--loadConfig">loadConfig</a>
+<a class="open" data-zed="apps/worker/src/config/config.ts:14" title="Mở trong Zed">apps/worker/src/config/config.ts:14</a></header>
+<pre><code>function loadConfig(env: Env): WorkerConfig</code></pre>
+<p>Đọc và kiểm tra biến môi trường thành <a href="#WorkerConfig"><code>WorkerConfig</code></a>; thiếu thì ném lỗi ngay lúc khởi động.</p>
+</article>
+</section>
+<section class="file" data-file="apps/worker/src/consumer.ts">
+<h3><a data-zed="apps/worker/src/consumer.ts">consumer.ts</a></h3>
+<article id="WORKER_GROUP" class="sym" data-q="worker_group tên consumer group của worker trên stream `bus:activity` (spec/04 §13). apps/worker/src/consumer.ts">
+<header><span class="k k-const">const</span><a class="name" href="#WORKER_GROUP">WORKER_GROUP</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:14" title="Mở trong Zed">apps/worker/src/consumer.ts:14</a></header>
+<pre><code>const WORKER_GROUP = &quot;worker&quot;;</code></pre>
+<p>Tên consumer group của worker trên stream <code>bus:activity</code> (spec/04 §13).</p>
+</article>
+<article id="WorkerDeps" class="sym" data-q="workerdeps thứ consumer được dùng: db (qua `packages/services`), đồng hồ, log. apps/worker/src/consumer.ts">
+<header><span class="k k-type">type</span><a class="name" href="#WorkerDeps">WorkerDeps</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:17" title="Mở trong Zed">apps/worker/src/consumer.ts:17</a></header>
+<pre><code>type WorkerDeps = { db: Db; clock: Clock; logger: Logger };</code></pre>
+<p>Thứ consumer được dùng: DB (qua <code>packages/services</code>), đồng hồ, log.</p>
+</article>
+<article id="BusEventOf" class="sym" data-q="buseventof event của một `type` cụ thể, ví dụ `buseventof&lt;&quot;focus.ended&quot;&gt;`. apps/worker/src/consumer.ts">
+<header><span class="k k-type">type</span><a class="name" href="#BusEventOf">BusEventOf</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:20" title="Mở trong Zed">apps/worker/src/consumer.ts:20</a></header>
+<pre><code>type BusEventOf&lt;T extends BusEventType&gt; = Extract&lt;BusEvent, { type: T }&gt;;</code></pre>
+<p>Event của một <code>type</code> cụ thể, ví dụ <code>BusEventOf&lt;&quot;focus.ended&quot;&gt;</code>.</p>
+</article>
+<article id="Consumer" class="sym" data-q="consumer một consumer: `name` (duy nhất), `types` nó nhận, và `handle`. giao ít nhất một lần nên `handle` phải khử trùng bằng
+`event.buseventid` (hoặc khoá suy ra từ nó) khi ghi sổ (spec/04 §13 &quot;khử trùng&quot;). `handle` ném lỗi thì event được giao lại. apps/worker/src/consumer.ts">
+<header><span class="k k-type">type</span><a class="name" href="#Consumer">Consumer</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:26" title="Mở trong Zed">apps/worker/src/consumer.ts:26</a></header>
+<pre><code>type Consumer&lt;T extends BusEventType = BusEventType&gt; = {</code></pre>
+<p>Một consumer: <code>name</code> (duy nhất), <code>types</code> nó nhận, và <code>handle</code>. Giao ít nhất một lần nên <code>handle</code> phải khử trùng bằng <code>event.busEventId</code> (hoặc khoá suy ra từ nó) khi ghi sổ (spec/04 §13 &quot;Khử trùng&quot;). <code>handle</code> ném lỗi thì event được giao lại.</p>
+</article>
+<article id="AnyConsumer" class="sym" data-q="anyconsumer consumer đã xoá kiểu event cụ thể, để gom nhiều consumer khác `types` vào một danh sách. mọi {@link consumer} gán được vào đây. apps/worker/src/consumer.ts">
+<header><span class="k k-type">type</span><a class="name" href="#AnyConsumer">AnyConsumer</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:33" title="Mở trong Zed">apps/worker/src/consumer.ts:33</a></header>
+<pre><code>type AnyConsumer = {</code></pre>
+<p>Consumer đã xoá kiểu event cụ thể, để gom nhiều consumer khác <code>types</code> vào một danh sách. Mọi <a href="#Consumer"><code>Consumer</code></a> gán được vào đây.</p>
+</article>
+<article id="defineConsumer" class="sym" data-q="defineconsumer khai báo một consumer có kiểu event suy ra từ `types` (không cần ép kiểu ở nơi gọi). apps/worker/src/consumer.ts">
+<header><span class="k k-function">function</span><a class="name" href="#defineConsumer">defineConsumer</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:40" title="Mở trong Zed">apps/worker/src/consumer.ts:40</a></header>
+<pre><code>function defineConsumer&lt;const T extends BusEventType&gt;(consumer: Consumer&lt;T&gt;): Consumer&lt;T&gt;</code></pre>
+<p>Khai báo một consumer có kiểu event suy ra từ <code>types</code> (không cần ép kiểu ở nơi gọi).</p>
+</article>
+<article id="ConsumerRegistry" class="sym" data-q="consumerregistry bộ consumer đã đăng ký: tên duy nhất, và `types` gộp để subscribe. apps/worker/src/consumer.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ConsumerRegistry">ConsumerRegistry</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:45" title="Mở trong Zed">apps/worker/src/consumer.ts:45</a></header>
+<pre><code>type ConsumerRegistry = {</code></pre>
+<p>Bộ consumer đã đăng ký: tên duy nhất, và <code>types</code> gộp để subscribe.</p>
+</article>
+<article id="registerConsumers" class="sym" data-q="registerconsumers gom các consumer thành một registry; trùng tên hoặc `types` rỗng thì ném lỗi (types rỗng sẽ bị bus hiểu là &quot;nhận mọi type&quot;). apps/worker/src/consumer.ts">
+<header><span class="k k-function">function</span><a class="name" href="#registerConsumers">registerConsumers</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:52" title="Mở trong Zed">apps/worker/src/consumer.ts:52</a></header>
+<pre><code>function registerConsumers(list: readonly AnyConsumer[]): ConsumerRegistry</code></pre>
+<p>Gom các consumer thành một registry; trùng tên hoặc <code>types</code> rỗng thì ném lỗi (types rỗng sẽ bị bus hiểu là &quot;nhận mọi type&quot;).</p>
+</article>
+<article id="startConsumers" class="sym" data-q="startconsumers bắt đầu đọc eventbus cho registry: một subscription của group `worker`. mỗi event đi tới mọi consumer có `type` đó, lần
+lượt; một consumer lỗi không chặn các consumer khác, nhưng sau khi chạy hết thì ném lỗi đầu tiên để bus giao lại event
+(các consumer đã xong sẽ được gọi lại, nên chúng phải idempotent). registry rỗng thì không subscribe. apps/worker/src/consumer.ts">
+<header><span class="k k-function">function</span><a class="name" href="#startConsumers">startConsumers</a>
+<a class="open" data-zed="apps/worker/src/consumer.ts:69" title="Mở trong Zed">apps/worker/src/consumer.ts:69</a></header>
+<pre><code>async function startConsumers(</code></pre>
+<p>Bắt đầu đọc EventBus cho registry: một subscription của group <code>worker</code>. Mỗi event đi tới mọi consumer có <code>type</code> đó, lần lượt; một consumer lỗi không chặn các consumer khác, nhưng sau khi chạy hết thì ném lỗi đầu tiên để bus giao lại event (các consumer đã xong sẽ được gọi lại, nên chúng phải idempotent). Registry rỗng thì không subscribe.</p>
+</article>
+</section>
+<section class="file" data-file="apps/worker/src/consumers/index.ts">
+<h3><a data-zed="apps/worker/src/consumers/index.ts">consumers/index.ts</a></h3>
+<article id="consumers" class="sym" data-q="consumers mọi consumer của worker, mỗi consumer một file trong thư mục này.
+todo(spec/03 §6, spec/02 §3.4; issue #104): chưa có consumer nào. `focus.ended` cần dữ liệu trần ngày (redis `cap:*`) mà
+đề bài chưa cho dựng; xem `.claude/impl104-p1.md`. apps/worker/src/consumers/index.ts">
+<header><span class="k k-const">const</span><a class="name" href="#consumers">consumers</a>
+<a class="open" data-zed="apps/worker/src/consumers/index.ts:8" title="Mở trong Zed">apps/worker/src/consumers/index.ts:8</a></header>
+<pre><code>const consumers: readonly AnyConsumer[] = [];</code></pre>
+<p>Mọi consumer của worker, mỗi consumer một file trong thư mục này. TODO(spec/03 §6, spec/02 §3.4; issue #104): chưa có consumer nào. <code>focus.ended</code> cần dữ liệu trần ngày (Redis <code>cap:*</code>) mà đề bài chưa cho dựng; xem <code>.claude/impl104-p1.md</code>.</p>
+</article>
+</section>
+<section class="file" data-file="apps/worker/src/logger.ts">
+<h3><a data-zed="apps/worker/src/logger.ts">logger.ts</a></h3>
+<article id="apps-worker-src-logger-ts--Logger" class="sym" data-q="logger giao diện ghi log tối giản của worker (thay được trong test). apps/worker/src/logger.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#apps-worker-src-logger-ts--Logger">Logger</a>
+<a class="open" data-zed="apps/worker/src/logger.ts:2" title="Mở trong Zed">apps/worker/src/logger.ts:2</a></header>
+<pre><code>interface Logger</code></pre>
+<p>Giao diện ghi log tối giản của worker (thay được trong test).</p>
+</article>
+<article id="apps-worker-src-logger-ts--consoleLogger" class="sym" data-q="consolelogger {@link logger} mặc định, in ra console với tiền tố `[worker]`. apps/worker/src/logger.ts">
+<header><span class="k k-const">const</span><a class="name" href="#apps-worker-src-logger-ts--consoleLogger">consoleLogger</a>
+<a class="open" data-zed="apps/worker/src/logger.ts:9" title="Mở trong Zed">apps/worker/src/logger.ts:9</a></header>
+<pre><code>const consoleLogger: Logger = {</code></pre>
+<p><code>Logger</code> mặc định, in ra console với tiền tố <code>[worker]</code>.</p>
 </article>
 </section>
 </section>

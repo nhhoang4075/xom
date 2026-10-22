@@ -1,0 +1,27 @@
+{
+  "name": "@xom/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "description": "Reads the EventBus (consumer group `worker`) and applies the rules: rewards, reminders, gatherings. Calls packages/services for every DB write.",
+  "scripts": {
+    "dev": "bun --watch src/main.ts",
+    "start": "bun src/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xom/adapters": "workspace:*",
+    "@xom/core": "workspace:*",
+    "@xom/db": "workspace:*",
+    "@xom/protocol": "workspace:*",
+    "@xom/services": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "typescript": "7.0.2"
+  }
+}
