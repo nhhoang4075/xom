@@ -23,9 +23,7 @@ export function formatChatError(rejected: RejectedView): string {
       return "Yêu cầu xin vào phòng đang chờ duyệt.";
     case "forbidden":
       return "Chưa có quyền gửi tin nhắn trong kênh này.";
-    case "chat_disabled":
-      return "Kênh chat này đang tạm tắt.";
     default:
-      return `Chưa gửi được tin nhắn (${rejected.code}). Vui lòng thử lại.`;
+      return "Chưa gửi được tin nhắn. Vui lòng thử lại sau.";
   }
 }

@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  runToastAction,
   type ToastAction,
   type ToastInput,
   type ToastItem,
@@ -78,34 +79,31 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-container" aria-live="polite">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`toast-item toast-${t.kind}`}
-            role={t.kind === "error" ? "alert" : "status"}
-          >
-            <span className="toast-message">{t.message}</span>
-            {t.action ? (
-              <button
-                type="button"
-                className="toast-action"
-                onClick={async () => {
-                  try {
-                    await t.action?.onClick();
-                  } finally {
-                    dismiss(t.id);
-                  }
-                }}
-              >
-                {t.action.label}
+      <div className="toast-container">
+        {toasts.map((t) => {
+          const action = t.action;
+          return (
+            <div
+              key={t.id}
+              className={`toast-item toast-${t.kind}`}
+              role={t.kind === "error" ? "alert" : "status"}
+            >
+              <span className="toast-message">{t.message}</span>
+              {action ? (
+                <button
+                  type="button"
+                  className="toast-action"
+                  onClick={() => void runToastAction(action, () => dismiss(t.id))}
+                >
+                  {action.label}
+                </button>
+              ) : null}
+              <button type="button" className="toast-close" aria-label="Đóng" onClick={() => dismiss(t.id)}>
+                ✕
               </button>
-            ) : null}
-            <button type="button" className="toast-close" aria-label="Đóng" onClick={() => dismiss(t.id)}>
-              ✕
-            </button>
-          </div>
-        ))}
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

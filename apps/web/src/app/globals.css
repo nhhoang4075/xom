@@ -222,10 +222,10 @@ input[type="email"]:where(:not(.xom-field-control)) {
   gap: var(--xom-space-3, 12px);
   padding: var(--xom-space-3, 12px) var(--xom-space-4, 16px);
   border-radius: var(--xom-radius-md, 8px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--xom-shadow-md);
   font-size: var(--xom-text-sm, 14px);
   line-height: 1.4;
-  animation: toast-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: toast-in var(--xom-duration-base) var(--xom-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {

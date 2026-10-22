@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { ToastStore } from "#src/providers/toast-store.ts";
+import { runToastAction, ToastStore } from "#src/providers/toast-store.ts";
 
 describe("ToastStore", () => {
   let store: ToastStore;
@@ -85,6 +85,15 @@ describe("ToastStore", () => {
     expect(store.getToasts()).toHaveLength(0);
   });
 
+  test("a persistent duplicate clears an earlier dismiss timer", async () => {
+    const id = store.add({ kind: "info", message: "Đã đăng nhập", timeout: 30 });
+    store.add({ kind: "info", message: "Đã đăng nhập", timeout: 0 });
+    await new Promise((r) => setTimeout(r, 40));
+
+    expect(store.getToasts()).toHaveLength(1);
+    expect(store.getToasts()[0]).toMatchObject({ id, timeout: 0 });
+  });
+
   test("auto-dismisses info/success toasts by default but keeps error toasts", async () => {
     store.add({ kind: "info", message: "Info quick", timeout: 30 });
     store.add({ kind: "error", message: "Error stay", timeout: 0 });
@@ -108,7 +117,7 @@ describe("ToastStore", () => {
   });
 
   test("action execution followed by dismiss even if onClick throws", async () => {
-    let dismissedId: string | null = null;
+    const dismissedIds: string[] = [];
     let clicked = false;
 
     const action = {
@@ -120,22 +129,21 @@ describe("ToastStore", () => {
     };
 
     const id = store.add({ kind: "error", message: "Lỗi kết nối", action });
-
-    // Giả lập logic onClick trong UI component
     const toast = store.getToasts()[0];
     expect(toast).toBeDefined();
 
     try {
-      await toast?.action?.onClick();
+      if (!toast?.action) throw new Error("toast action is missing");
+      await runToastAction(toast.action, () => {
+        dismissedIds.push(id);
+        store.dismiss(id);
+      });
     } catch {
       // Bỏ qua lỗi ném ra từ onClick
-    } finally {
-      dismissedId = id;
-      store.dismiss(id);
     }
 
     expect(clicked).toBe(true);
-    expect(dismissedId).toBe(id);
+    expect(dismissedIds).toEqual([id]);
     expect(store.getToasts()).toHaveLength(0);
   });
 

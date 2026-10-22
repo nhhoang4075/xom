@@ -2,13 +2,13 @@ import { api } from "#src/lib/api/endpoints.ts";
 
 /**
  * Trả về URL đọc ảnh đại diện công khai từ `photoKey` (spec/06 §6).
- * Đọc biến môi trường `PUBLIC_FILES_URL` (hoặc `NEXT_PUBLIC_FILES_URL`).
+ * Đọc biến môi trường `PUBLIC_FILES_URL`.
  * Không fallback về localhost ngoài dev/test.
  * Nếu `photoKey` null/undefined thì trả về `null`.
  */
 export function photoUrl(photoKey: string | null | undefined): string | null {
   if (!photoKey) return null;
-  const configured = process.env.PUBLIC_FILES_URL ?? process.env.NEXT_PUBLIC_FILES_URL;
+  const configured = process.env.PUBLIC_FILES_URL;
   const baseUrl =
     configured ||
     (process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test"

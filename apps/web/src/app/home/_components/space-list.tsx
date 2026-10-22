@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Badge, Button, EmptyState, Icon, ProfilePhoto, Skeleton } from "@xom/ui";
+import { Button, EmptyState, Icon, ProfilePhoto, Skeleton } from "@xom/ui";
 import { House, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormError } from "#src/components/form-message.tsx";
 import page from "#src/components/page.module.css";
+import { SpacePinnedBadge } from "#src/components/space-pinned-badge.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { InviteEntry } from "./invite-entry.tsx";
 import styles from "./space-list.module.css";
@@ -52,7 +53,7 @@ export function SpaceList({ userId }: { userId: string }) {
         <Link key={space.spaceId} href={`/s/${space.spaceId}`} className={styles.item}>
           <ProfilePhoto userId={space.spaceId} name={space.name} size={24} />
           <span className={styles.name}>{space.name}</span>
-          {memberSettings.pinned ? <Badge>Đã ghim</Badge> : null}
+          <SpacePinnedBadge pinned={memberSettings.pinned} />
           <span className={styles.count} title={`${space.memberCount} thành viên`}>
             {space.memberCount}
           </span>

@@ -141,3 +141,14 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
     expect(messages).not.toContain("connection:pong");
   });
 });
+
+describe("WorldClient close reason (spec/04 §2)", () => {
+  test.each(["removed", "banned"] as const)("passes %s on as the closed detail", async (reason) => {
+    const statuses: [string, string | undefined][] = [];
+    const ws = await joinWithSnapshot({ onStatus: (status, detail) => statuses.push([status, detail]) });
+    ws.onmessage?.({ data: serverFrame({ type: "connection:closing", reason, retryable: false }) });
+    ws.readyState = 3;
+    ws.onclose?.();
+    expect(statuses.at(-1)).toEqual(["closed", reason]);
+  });
+});
