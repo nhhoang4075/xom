@@ -14,6 +14,8 @@ import {
   FakeIdentityProvider,
   GoogleIdentityProvider,
   generateAccessTokenKey,
+  MemoryEventBus,
+  MemoryJobQueue,
   MemoryRateLimiter,
   ResendMailer,
   requireSecret,
@@ -21,8 +23,10 @@ import {
   systemIds,
 } from "#src/index.ts";
 import { testClockContract } from "./clock-contract.ts";
+import { focusEnded, testEventBusContract } from "./event-bus-contract.ts";
 import { testIdGeneratorContract } from "./id-generator-contract.ts";
 import { testIdentityProviderContract } from "./identity-contract.ts";
+import { testJobQueueContract } from "./job-queue-contract.ts";
 import { testMailerContract } from "./mailer-contract.ts";
 import { testObjectStoreContract } from "./object-store-contract.ts";
 import { testTokenSignerContract } from "./token-signer-contract.ts";
@@ -374,12 +378,37 @@ describe("Port contract tests", () => {
     { expectedSubject: "google-sub-contract-1" },
   );
 
+  testEventBusContract("MemoryEventBus", () => new MemoryEventBus({ retryDelayMs: 20 }));
+
+  testJobQueueContract("MemoryJobQueue", () => {
+    const queue = new MemoryJobQueue({ maxAttempts: 3 });
+    return { queue, inspect: queue };
+  });
+
   const fakeClockForSigner = new FakeClock();
   testTokenSignerContract(
     "EddsaTokenSigner",
     () => EddsaTokenSigner.ephemeral(fakeClockForSigner),
     (sec) => fakeClockForSigner.advance(sec * 1000),
   );
+});
+
+describe("MemoryEventBus options", () => {
+  test("retryDelayMs: a failed event is not redelivered before the configured delay", async () => {
+    const bus = new MemoryEventBus({ retryDelayMs: 80 });
+    const times: number[] = [];
+    const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
+      times.push(Date.now());
+      if (times.length === 1) throw new Error("boom");
+    });
+    await bus.publish(focusEnded());
+    await new Promise((r) => setTimeout(r, 40));
+    expect(times.length).toBe(1);
+    await new Promise((r) => setTimeout(r, 120));
+    expect(times.length).toBe(2);
+    expect((times[1] ?? 0) - (times[0] ?? 0)).toBeGreaterThanOrEqual(75);
+    await h.stop();
+  });
 });
 
 describe("objectStore", () => {
