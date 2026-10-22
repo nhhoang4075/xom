@@ -13,6 +13,7 @@ export * from "#src/economy/wallets.ts";
 export * from "#src/shared/deps.ts";
 export * from "#src/shared/errors.ts";
 export * from "#src/social/feed.ts";
+export * from "#src/social/follows.ts";
 export * from "#src/spaces/invites.ts";
 export * from "#src/spaces/members.ts";
 export * from "#src/spaces/spaces.ts";

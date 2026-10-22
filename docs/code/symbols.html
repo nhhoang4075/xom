@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>495</span></a><a href="#g--xom-core">@xom/core <span>258</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>112</span></a><a href="#g--xom-adapters">@xom/adapters <span>53</span></a><a href="#g-apps-api">apps/api <span>78</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>123</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>495</span></a><a href="#g--xom-core">@xom/core <span>258</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>116</span></a><a href="#g--xom-adapters">@xom/adapters <span>53</span></a><a href="#g-apps-api">apps/api <span>82</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>126</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1250 type, hằng số, hàm và class được export; 1219 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1261 type, hằng số, hàm và class được export; 1229 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -5896,7 +5896,7 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 </section>
 </section>
 <section class="group" id="g--xom-services">
-<h2>@xom/services <small>112 symbol</small></h2>
+<h2>@xom/services <small>116 symbol</small></h2>
 <p class="gnote">Use case: nhận port và db qua tham số.</p>
 <section class="file" data-file="packages/services/src/auth/access-tokens.ts">
 <h3><a data-zed="packages/services/src/auth/access-tokens.ts">auth/access-tokens.ts</a></h3>
@@ -6174,7 +6174,7 @@ khoá các ví theo thứ tự id tăng dần; khoá idempotency của dòng s�
 <article id="CursorKind" class="sym" data-q="cursorkind loại danh sách của cursor: nằm trong phần được ký nên cursor của danh sách này không dùng được cho danh sách khác. packages/services/src/shared/cursor.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CursorKind">CursorKind</a>
 <a class="open" data-zed="packages/services/src/shared/cursor.ts:5" title="Mở trong Zed">packages/services/src/shared/cursor.ts:5</a></header>
-<pre><code>type CursorKind = &quot;members&quot; | &quot;feed&quot;;</code></pre>
+<pre><code>type CursorKind = &quot;members&quot; | &quot;feed&quot; | &quot;followers&quot; | &quot;following&quot;;</code></pre>
 <p>Loại danh sách của cursor: nằm trong phần được ký nên cursor của danh sách này không dùng được cho danh sách khác.</p>
 </article>
 <article id="encodeCursor" class="sym" data-q="encodecursor mã hoá cursor phân trang (spec/05 §4): `base64url(json [sortkey, id]) &quot;.&quot; hmac-sha256(secret, kind &quot;.&quot; payload)`.
@@ -6316,6 +6316,42 @@ phân trang keyset theo `(created_at, id)`, cursor ký hmac bằng `cursorsecret
 <a class="open" data-zed="packages/services/src/social/feed.ts:35" title="Mở trong Zed">packages/services/src/social/feed.ts:35</a></header>
 <pre><code>async function feedPage(</code></pre>
 <p>Một trang bảng tin (Feed): bài của tôi + bài của người tôi theo dõi + bài trong xóm tôi là thành viên hoặc theo dõi, mới nhất trước, lọc qua <a href="#readablePostCondition"><code>readablePostCondition</code></a>. Phân trang keyset theo <code>(created_at, id)</code>, cursor ký HMAC bằng <code>cursorSecret</code> (spec/05 §4; cursor sai thì <code>validation_failed</code>), <code>limit</code> kẹp trong 1-50 (mặc định 20). Trả <a href="#posts"><code>posts</code></a> và <code>nextCursor</code> (null nếu hết). Nguồn sự thật; Redis <code>feed:{userId}</code> chỉ cache trang đầu.</p>
+</article>
+</section>
+<section class="file" data-file="packages/services/src/social/follows.ts">
+<h3><a data-zed="packages/services/src/social/follows.ts">social/follows.ts</a></h3>
+<article id="follow" class="sym" data-q="follow theo dõi một user hoặc space (`post /follows`).
+- `targetkind = &quot;space&quot;` chưa hỗ trợ -&gt; ném `validation_failed` kèm thông báo &quot;chưa hỗ trợ.&quot;
+- tự theo dõi chính mình -&gt; ném `validation_failed` kèm thông báo &quot;không thể tự theo dõi chính mình.&quot;
+- target user không tồn tại hoặc đã bị xoá mềm -&gt; ném `not_found`.
+- dùng insert ... on conflict do nothing để idempotent. gọi lại khi đã theo dõi vẫn thành công (204). packages/services/src/social/follows.ts">
+<header><span class="k k-function">function</span><a class="name" href="#follow">follow</a>
+<a class="open" data-zed="packages/services/src/social/follows.ts:18" title="Mở trong Zed">packages/services/src/social/follows.ts:18</a></header>
+<pre><code>async function follow(</code></pre>
+<p>Theo dõi một user hoặc space (<code>POST /follows</code>).</p><ul><li><code>targetKind = &quot;space&quot;</code> chưa hỗ trợ -&gt; ném <code>validation_failed</code> kèm thông báo &quot;Chưa hỗ trợ.&quot;</li><li>Tự theo dõi chính mình -&gt; ném <code>validation_failed</code> kèm thông báo &quot;Không thể tự theo dõi chính mình.&quot;</li><li>Target user không tồn tại hoặc đã bị xoá mềm -&gt; ném <code>not_found</code>.</li><li>Dùng INSERT ... ON CONFLICT DO NOTHING để idempotent. Gọi lại khi đã theo dõi vẫn thành công (204).</li></ul>
+</article>
+<article id="unfollow" class="sym" data-q="unfollow bỏ theo dõi (`delete /follows`).
+- `targetkind = &quot;space&quot;` chưa hỗ trợ -&gt; ném `validation_failed` kèm thông báo &quot;chưa hỗ trợ.&quot;
+- xoá dòng follow nếu có. nếu chưa theo dõi vẫn thành công (204). packages/services/src/social/follows.ts">
+<header><span class="k k-function">function</span><a class="name" href="#unfollow">unfollow</a>
+<a class="open" data-zed="packages/services/src/social/follows.ts:50" title="Mở trong Zed">packages/services/src/social/follows.ts:50</a></header>
+<pre><code>async function unfollow(</code></pre>
+<p>Bỏ theo dõi (<code>DELETE /follows</code>).</p><ul><li><code>targetKind = &quot;space&quot;</code> chưa hỗ trợ -&gt; ném <code>validation_failed</code> kèm thông báo &quot;Chưa hỗ trợ.&quot;</li><li>Xoá dòng follow nếu có. Nếu chưa theo dõi vẫn thành công (204).</li></ul>
+</article>
+<article id="listFollowers" class="sym" data-q="listfollowers danh sách người theo dõi user (`get /users/:userid/followers`), mới nhất trước, phân trang bằng cursor.
+user đã xoá mềm không hiện trong danh sách. packages/services/src/social/follows.ts">
+<header><span class="k k-function">function</span><a class="name" href="#listFollowers">listFollowers</a>
+<a class="open" data-zed="packages/services/src/social/follows.ts:75" title="Mở trong Zed">packages/services/src/social/follows.ts:75</a></header>
+<pre><code>async function listFollowers(</code></pre>
+<p>Danh sách người theo dõi user (<code>GET /users/:userId/followers</code>), mới nhất trước, phân trang bằng cursor. User đã xoá mềm không hiện trong danh sách.</p>
+</article>
+<article id="listFollowing" class="sym" data-q="listfollowing danh sách đích mà user đang theo dõi (`get /users/:userid/following`), mới nhất trước, phân trang bằng cursor.
+user đã xoá mềm không hiện trong danh sách.
+trả kèm `handle` khi targetkind là `user` theo quyết định #84. packages/services/src/social/follows.ts">
+<header><span class="k k-function">function</span><a class="name" href="#listFollowing">listFollowing</a>
+<a class="open" data-zed="packages/services/src/social/follows.ts:126" title="Mở trong Zed">packages/services/src/social/follows.ts:126</a></header>
+<pre><code>async function listFollowing(</code></pre>
+<p>Danh sách đích mà user đang theo dõi (<code>GET /users/:userId/following</code>), mới nhất trước, phân trang bằng cursor. User đã xoá mềm không hiện trong danh sách. Trả kèm <code>handle</code> khi targetKind là <code>user</code> theo quyết định #84.</p>
 </article>
 </section>
 <section class="file" data-file="packages/services/src/spaces/invites.ts">
@@ -7102,7 +7138,7 @@ thiếu cả hai: dev/test dùng khoá tạm ({@link eddsatokensigner.ephemeral}
 </section>
 </section>
 <section class="group" id="g-apps-api">
-<h2>apps/api <small>78 symbol</small></h2>
+<h2>apps/api <small>82 symbol</small></h2>
 <p class="gnote">REST (NestJS).</p>
 <section class="file" data-file="apps/api/src/app.ts">
 <h3><a data-zed="apps/api/src/app.ts">app.ts</a></h3>
@@ -7646,17 +7682,41 @@ cung cấp:
 </section>
 <section class="file" data-file="apps/api/src/users/users.controller.ts">
 <h3><a data-zed="apps/api/src/users/users.controller.ts">users/users.controller.ts</a></h3>
-<article id="UsersController" class="sym" data-q="userscontroller controller người dùng: hồ sơ công khai (spec/05 §8 nhóm users). apps/api/src/users/users.controller.ts">
+<article id="UsersController" class="sym" data-q="userscontroller controller người dùng: hồ sơ công khai và quan hệ theo dõi (spec/05 §8 nhóm users). apps/api/src/users/users.controller.ts">
 <header><span class="k k-class">class</span><a class="name" href="#UsersController">UsersController</a>
-<a class="open" data-zed="apps/api/src/users/users.controller.ts:9" title="Mở trong Zed">apps/api/src/users/users.controller.ts:9</a></header>
+<a class="open" data-zed="apps/api/src/users/users.controller.ts:16" title="Mở trong Zed">apps/api/src/users/users.controller.ts:16</a></header>
 <pre><code>@Controller()</code></pre>
-<p>Controller người dùng: hồ sơ công khai (spec/05 §8 nhóm users).</p>
+<p>Controller người dùng: hồ sơ công khai và quan hệ theo dõi (spec/05 §8 nhóm users).</p>
 </article>
 <article id="UsersController.profile" class="sym" data-q="userscontroller.profile `get /users/:handle`: hồ sơ công khai theo handle. xác thực tuỳ chọn. apps/api/src/users/users.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#UsersController.profile">UsersController.profile</a>
-<a class="open" data-zed="apps/api/src/users/users.controller.ts:14" title="Mở trong Zed">apps/api/src/users/users.controller.ts:14</a></header>
+<a class="open" data-zed="apps/api/src/users/users.controller.ts:24" title="Mở trong Zed">apps/api/src/users/users.controller.ts:24</a></header>
 <pre><code>@Get(&quot;users/:handle&quot;)</code></pre>
 <p><code>GET /users/:handle</code>: hồ sơ công khai theo handle. Xác thực tuỳ chọn.</p>
+</article>
+<article id="UsersController.followers" class="sym" data-q="userscontroller.followers `get /users/:userid/followers`: danh sách người theo dõi. xác thực tuỳ chọn. apps/api/src/users/users.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#UsersController.followers">UsersController.followers</a>
+<a class="open" data-zed="apps/api/src/users/users.controller.ts:31" title="Mở trong Zed">apps/api/src/users/users.controller.ts:31</a></header>
+<pre><code>@Get(&quot;users/:userId/followers&quot;)</code></pre>
+<p><code>GET /users/:userId/followers</code>: danh sách người theo dõi. Xác thực tuỳ chọn.</p>
+</article>
+<article id="UsersController.following" class="sym" data-q="userscontroller.following `get /users/:userid/following`: danh sách người hoặc xóm đang theo dõi. xác thực tuỳ chọn. apps/api/src/users/users.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#UsersController.following">UsersController.following</a>
+<a class="open" data-zed="apps/api/src/users/users.controller.ts:44" title="Mở trong Zed">apps/api/src/users/users.controller.ts:44</a></header>
+<pre><code>@Get(&quot;users/:userId/following&quot;)</code></pre>
+<p><code>GET /users/:userId/following</code>: danh sách người hoặc xóm đang theo dõi. Xác thực tuỳ chọn.</p>
+</article>
+<article id="UsersController.followTarget" class="sym" data-q="userscontroller.followtarget `post /follows`: theo dõi một user hoặc một xóm. bắt buộc đăng nhập. apps/api/src/users/users.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#UsersController.followTarget">UsersController.followTarget</a>
+<a class="open" data-zed="apps/api/src/users/users.controller.ts:57" title="Mở trong Zed">apps/api/src/users/users.controller.ts:57</a></header>
+<pre><code>@Post(&quot;follows&quot;)</code></pre>
+<p><code>POST /follows</code>: theo dõi một user hoặc một xóm. Bắt buộc đăng nhập.</p>
+</article>
+<article id="UsersController.unfollowTarget" class="sym" data-q="userscontroller.unfollowtarget `delete /follows`: bỏ theo dõi một user hoặc một xóm. bắt buộc đăng nhập. apps/api/src/users/users.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#UsersController.unfollowTarget">UsersController.unfollowTarget</a>
+<a class="open" data-zed="apps/api/src/users/users.controller.ts:65" title="Mở trong Zed">apps/api/src/users/users.controller.ts:65</a></header>
+<pre><code>@Delete(&quot;follows&quot;)</code></pre>
+<p><code>DELETE /follows</code>: bỏ theo dõi một user hoặc một xóm. Bắt buộc đăng nhập.</p>
 </article>
 </section>
 <section class="file" data-file="apps/api/src/users/users.module.ts">
@@ -7942,7 +8002,7 @@ thin shell quanh `spacesim` (packages/core/sim): kiểm tra nâng cấp -&gt; gi
 </section>
 </section>
 <section class="group" id="g-apps-web">
-<h2>apps/web <small>123 symbol</small></h2>
+<h2>apps/web <small>126 symbol</small></h2>
 <p class="gnote">Giao diện (Next.js).</p>
 <section class="file" data-file="apps/web/src/app/auth/verify/page.tsx">
 <h3><a data-zed="apps/web/src/app/auth/verify/page.tsx">app/auth/verify/page.tsx</a></h3>
@@ -8118,11 +8178,38 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <p>Trang <code>/settings</code> (S18): tầng Tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng Xóm và Thiết bị còn &quot;Sắp có&quot;.</p>
 </article>
 </section>
+<section class="file" data-file="apps/web/src/app/u/[handle]/_components/follow-button.tsx">
+<h3><a data-zed="apps/web/src/app/u/[handle]/_components/follow-button.tsx">app/u/[handle]/_components/follow-button.tsx</a></h3>
+<article id="FollowButton" class="sym" data-q="followbutton nút theo dõi / đang theo dõi trên trang hồ sơ người dùng (spec/10-ui.md §6.3).
+dùng useoptimisticpatch (tanstack query), không toast thành công khi theo dõi.
+ẩn trên hồ sơ chính mình. khách chưa đăng nhập bấm nút sẽ chuyển tới /login?next=... apps/web/src/app/u/[handle]/_components/follow-button.tsx">
+<header><span class="k k-function">function</span><a class="name" href="#FollowButton">FollowButton</a>
+<a class="open" data-zed="apps/web/src/app/u/[handle]/_components/follow-button.tsx:21" title="Mở trong Zed">apps/web/src/app/u/[handle]/_components/follow-button.tsx:21</a></header>
+<pre><code>function FollowButton({ targetUserId, initialFollowedByMe, isMe, onFollowChange }: FollowButtonProps)</code></pre>
+<p>Nút theo dõi / đang theo dõi trên trang hồ sơ người dùng (spec/10-ui.md §6.3). Dùng useOptimisticPatch (TanStack Query), không toast thành công khi theo dõi. Ẩn trên hồ sơ chính mình. Khách chưa đăng nhập bấm nút sẽ chuyển tới /login?next=...</p>
+</article>
+</section>
+<section class="file" data-file="apps/web/src/app/u/[handle]/_components/follow-list-dialog.tsx">
+<h3><a data-zed="apps/web/src/app/u/[handle]/_components/follow-list-dialog.tsx">app/u/[handle]/_components/follow-list-dialog.tsx</a></h3>
+<article id="FollowListItem" class="sym" data-q="followlistitem  apps/web/src/app/u/[handle]/_components/follow-list-dialog.tsx">
+<header><span class="k k-interface">interface</span><a class="name" href="#FollowListItem">FollowListItem</a>
+<a class="open" data-zed="apps/web/src/app/u/[handle]/_components/follow-list-dialog.tsx:8" title="Mở trong Zed">apps/web/src/app/u/[handle]/_components/follow-list-dialog.tsx:8</a></header>
+<pre><code>interface FollowListItem</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="FollowListDialog" class="sym" data-q="followlistdialog hộp thoại hiển thị danh sách người theo dõi hoặc đang theo dõi (spec/10-ui.md §7.2).
+hỗ trợ phân trang cursor, phím esc để đóng, giữ focus bên trong và trả focus về nút mở. apps/web/src/app/u/[handle]/_components/follow-list-dialog.tsx">
+<header><span class="k k-function">function</span><a class="name" href="#FollowListDialog">FollowListDialog</a>
+<a class="open" data-zed="apps/web/src/app/u/[handle]/_components/follow-list-dialog.tsx:28" title="Mở trong Zed">apps/web/src/app/u/[handle]/_components/follow-list-dialog.tsx:28</a></header>
+<pre><code>function FollowListDialog({ type, userId, onClose }: FollowListDialogProps)</code></pre>
+<p>Hộp thoại hiển thị danh sách người theo dõi hoặc đang theo dõi (spec/10-ui.md §7.2). Hỗ trợ phân trang cursor, phím Esc để đóng, giữ focus bên trong và trả focus về nút mở.</p>
+</article>
+</section>
 <section class="file" data-file="apps/web/src/app/u/[handle]/page.tsx">
 <h3><a data-zed="apps/web/src/app/u/[handle]/page.tsx">app/u/[handle]/page.tsx</a></h3>
 <article id="UserProfilePage" class="sym" data-q="userprofilepage trang hồ sơ công khai `/u/:handle` (s5). apps/web/src/app/u/[handle]/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#UserProfilePage">UserProfilePage</a>
-<a class="open" data-zed="apps/web/src/app/u/[handle]/page.tsx:11" title="Mở trong Zed">apps/web/src/app/u/[handle]/page.tsx:11</a></header>
+<a class="open" data-zed="apps/web/src/app/u/[handle]/page.tsx:14" title="Mở trong Zed">apps/web/src/app/u/[handle]/page.tsx:14</a></header>
 <pre><code>default function UserProfilePage()</code></pre>
 <p>Trang hồ sơ công khai <code>/u/:handle</code> (S5).</p>
 </article>
@@ -8263,7 +8350,7 @@ thành công thì lưu token mới; thất bại thì xoá token và trả `null
 <h3><a data-zed="apps/web/src/lib/api/endpoints.ts">lib/api/endpoints.ts</a></h3>
 <article id="api" class="sym" data-q="api máy khách rest gọi apps/api. mọi request gắn `authorization: bearer &lt;accesstoken&gt;` (giữ trong bộ nhớ); cookie `xom_rt` chỉ đi tới `/auth/*`. gặp 401 thì refresh một lần (chung cho cả tab và giữa các tab) rồi gọi lại. apps/web/src/lib/api/endpoints.ts">
 <header><span class="k k-const">const</span><a class="name" href="#api">api</a>
-<a class="open" data-zed="apps/web/src/lib/api/endpoints.ts:20" title="Mở trong Zed">apps/web/src/lib/api/endpoints.ts:20</a></header>
+<a class="open" data-zed="apps/web/src/lib/api/endpoints.ts:21" title="Mở trong Zed">apps/web/src/lib/api/endpoints.ts:21</a></header>
 <pre><code>const api = {</code></pre>
 <p>Máy khách REST gọi apps/api. Mọi request gắn <code>Authorization: Bearer &lt;AccessToken&gt;</code> (giữ trong bộ nhớ); cookie <code>xom_rt</code> chỉ đi tới <code>/auth/*</code>. Gặp 401 thì refresh một lần (chung cho cả tab và giữa các tab) rồi gọi lại.</p>
 </article>

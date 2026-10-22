@@ -12,6 +12,7 @@ import type {
   UpdateMeRequest,
   UpdateUserSettingsRequest,
   UserSettings,
+  UserSummary,
 } from "@xom/protocol";
 import { apiPath } from "@xom/protocol";
 import { API_URL, accessTokens, request, seg } from "#src/lib/api/client.ts";
@@ -82,4 +83,31 @@ export const api = {
   settings: () => request<UserSettings>("GET", "/me/settings"),
   /** `PATCH /me/settings`: sửa cài đặt tài khoản (deep merge). */
   updateSettings: (patch: UpdateUserSettingsRequest) => request<UserSettings>("PATCH", "/me/settings", patch),
+  /** `POST /follows`: theo dõi một user hoặc một xóm. */
+  follow: (targetKind: "user" | "space", targetId: string) =>
+    request<void>("POST", "/follows", { targetKind, targetId }),
+  /** `DELETE /follows`: bỏ theo dõi một user hoặc một xóm. */
+  unfollow: (targetKind: "user" | "space", targetId: string) =>
+    request<void>(
+      "DELETE",
+      `/follows?targetKind=${encodeURIComponent(targetKind)}&targetId=${encodeURIComponent(targetId)}`,
+    ),
+  /** `GET /users/:userId/followers`: danh sách người theo dõi. */
+  followers: (userId: string, cursor?: string) =>
+    request<{ items: UserSummary[]; nextCursor: string | null }>(
+      "GET",
+      `/users/${seg(userId)}/followers${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`,
+    ),
+  /** `GET /users/:userId/following`: danh sách đang theo dõi. */
+  following: (userId: string, cursor?: string) =>
+    request<{
+      items: {
+        targetKind: "user" | "space";
+        targetId: string;
+        name: string;
+        handle: string | null;
+        photoKey: string | null;
+      }[];
+      nextCursor: string | null;
+    }>("GET", `/users/${seg(userId)}/following${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
 };

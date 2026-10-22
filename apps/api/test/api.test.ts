@@ -498,12 +498,35 @@ describe("api over HTTP", () => {
     expect(authProfile.status).toBe(200);
     expect(authProfile.body.followedByMe).toBe(false);
 
-    // User Beta follows User Alpha
-    await deps.db.insert(schema.follows).values({
-      followerId: userB.auth.user.userId,
-      targetKind: "user",
-      targetUserId: userA.auth.user.userId,
+    // User Beta follows User Alpha via POST /follows
+    const followRes = await userB.http("/follows", {
+      method: "POST",
+      json: { targetKind: "user", targetId: userA.auth.user.userId },
     });
+    expect(followRes.status).toBe(204);
+
+    // Following again is idempotent (204)
+    const repeatFollow = await userB.http("/follows", {
+      method: "POST",
+      json: { targetKind: "user", targetId: userA.auth.user.userId },
+    });
+    expect(repeatFollow.status).toBe(204);
+
+    // Self follow rejected (400 validation_failed)
+    const selfFollow = await userA.http("/follows", {
+      method: "POST",
+      json: { targetKind: "user", targetId: userA.auth.user.userId },
+    });
+    expect(selfFollow.status).toBe(400);
+    expect(selfFollow.body.error.code).toBe("validation_failed");
+
+    // Space follow rejected (400 validation_failed)
+    const spaceFollow = await userB.http("/follows", {
+      method: "POST",
+      json: { targetKind: "space", targetId: userA.auth.user.userId },
+    });
+    expect(spaceFollow.status).toBe(400);
+    expect(spaceFollow.body.error.code).toBe("validation_failed");
 
     // Now User Alpha has 1 follower, followedByMe is true for User Beta
     const afterFollow = await userB.http("/users/user_alpha");
@@ -514,6 +537,42 @@ describe("api over HTTP", () => {
     // User Beta profile has followingCount = 1
     const betaProfile = await client()("/users/user_beta");
     expect(betaProfile.body.followingCount).toBe(1);
+
+    // Check listFollowers
+    const followers = await client()(`/users/${userA.auth.user.userId}/followers`);
+    expect(followers.status).toBe(200);
+    expect(followers.body.items).toHaveLength(1);
+    expect(followers.body.items[0]).toMatchObject({
+      userId: userB.auth.user.userId,
+      handle: "user_beta",
+    });
+
+    // Check listFollowing
+    const following = await client()(`/users/${userB.auth.user.userId}/following`);
+    expect(following.status).toBe(200);
+    expect(following.body.items).toHaveLength(1);
+    expect(following.body.items[0]).toMatchObject({
+      targetKind: "user",
+      targetId: userA.auth.user.userId,
+      name: "User Alpha",
+      handle: "user_alpha",
+    });
+
+    // Unfollow via DELETE /follows?targetKind=user&targetId=...
+    const unfollowRes = await userB.http(`/follows?targetKind=user&targetId=${userA.auth.user.userId}`, {
+      method: "DELETE",
+    });
+    expect(unfollowRes.status).toBe(204);
+
+    // Unfollow again when not following is also 204
+    const repeatUnfollow = await userB.http(`/follows?targetKind=user&targetId=${userA.auth.user.userId}`, {
+      method: "DELETE",
+    });
+    expect(repeatUnfollow.status).toBe(204);
+
+    // Now follower count is 0
+    const afterUnfollow = await client()("/users/user_alpha");
+    expect(afterUnfollow.body.followerCount).toBe(0);
   });
 
   test("settings: get defaults, patch deep merge, optimistic lock conflict 409", async () => {

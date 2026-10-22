@@ -9,7 +9,7 @@ import type {
   UpdateMeRequest,
   UserSummary,
 } from "@xom/protocol";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, isUniqueViolation, notFound } from "#src/shared/errors.ts";
@@ -204,12 +204,14 @@ export async function getProfile(
   const [followersRes] = await deps.db
     .select({ count: count() })
     .from(follows)
-    .where(and(eq(follows.targetKind, "user"), eq(follows.targetUserId, u.id)));
+    .innerJoin(users, eq(users.id, follows.followerId))
+    .where(and(eq(follows.targetKind, "user"), eq(follows.targetUserId, u.id), isNull(users.deletedAt)));
 
   const [followingRes] = await deps.db
     .select({ count: count() })
     .from(follows)
-    .where(and(eq(follows.targetKind, "user"), eq(follows.followerId, u.id)));
+    .innerJoin(users, eq(users.id, follows.targetUserId))
+    .where(and(eq(follows.targetKind, "user"), eq(follows.followerId, u.id), isNull(users.deletedAt)));
 
   let followedByMe: boolean | null = null;
   if (viewerUserId) {
