@@ -34,7 +34,7 @@ paths:
       tags:
         - auth
       summary: Gửi link đăng nhập (magic link) qua email
-      description: "Quyền tối thiểu: ai cũng gọi được.\n\nRate limit: 5/giờ/email, cách nhau ít nhất 60 giây; 20/giờ/IP (đề xuất, chưa làm).\n\nKiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản."
+      description: "Quyền tối thiểu: ai cũng gọi được.\n\nRate limit: 5/hour/email; 20/hour/ip.\n\nKiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản. Cùng một email cách nhau ít nhất 60 giây (chưa làm)."
       x-xom-auth: public
       security: []
       requestBody:
@@ -66,7 +66,7 @@ paths:
       tags:
         - auth
       summary: Đổi token trong link email lấy AccessToken
-      description: "Quyền tối thiểu: ai cũng gọi được.\n\nRate limit: 10/phút/IP.\n\nToken dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken."
+      description: "Quyền tối thiểu: ai cũng gọi được.\n\nRate limit: 10/minute/ip.\n\nToken dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken."
       x-xom-auth: public
       security: []
       requestBody:
@@ -174,7 +174,7 @@ paths:
       tags:
         - auth
       summary: Cấp AccessToken mới từ cookie RefreshToken (xoay vòng)
-      description: "Quyền tối thiểu: có RefreshToken hợp lệ.\n\nRate limit: 30/phút/IP.\n\nRefreshToken xoay vòng mỗi lần; dùng lại token cũ trong 30 giây thì trả lại token kế tiếp, quá 30 giây thì thu hồi cả chuỗi."
+      description: "Quyền tối thiểu: có RefreshToken hợp lệ.\n\nRate limit: 30/minute/ip.\n\nRefreshToken xoay vòng mỗi lần; dùng lại token cũ trong 30 giây thì trả lại token kế tiếp, quá 30 giây thì thu hồi cả chuỗi."
       x-xom-auth: refresh
       security:
         - refreshCookie: []
@@ -262,7 +262,7 @@ paths:
       tags:
         - auth
       summary: Xin token một lần để mở WebSocket tới world
-      description: "Quyền tối thiểu: member/guest của space.\n\nRate limit: 20/phút/user."
+      description: "Quyền tối thiểu: member/guest của space.\n\nRate limit: 20/minute/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -839,7 +839,7 @@ paths:
       tags:
         - files
       summary: Xin URL PUT ký sẵn để tải file lên R2 (5 phút)
-      description: "Quyền tối thiểu: member; kệ: vào được zone.\n\nRate limit: 30/giờ/user.\n\n413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded."
+      description: "Quyền tối thiểu: member; kệ: vào được zone.\n\nRate limit: 30/hour/user.\n\n413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1949,7 +1949,7 @@ paths:
       tags:
         - meetups
       summary: Nội dung .ics cho Google/Apple Calendar
-      description: "Quyền tối thiểu: có token bí mật trong link.\n\nRate limit: 60/giờ/token."
+      description: "Quyền tối thiểu: có token bí mật trong link.\n\nRate limit: 60/hour/token."
       x-xom-auth: public
       security: []
       parameters:
@@ -2246,7 +2246,7 @@ paths:
       tags:
         - activity
       summary: Để lại lời nhắn
-      description: "Quyền tối thiểu: đã đăng nhập; space public.\n\nRate limit: 1/ngày/space/user (đề xuất)."
+      description: "Quyền tối thiểu: đã đăng nhập; space public.\n\nRate limit: 1/day/user_in_space."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2326,7 +2326,7 @@ paths:
       tags:
         - media
       summary: Ký MediaToken (dự phòng; bình thường world gửi media:granted)
-      description: "Quyền tối thiểu: member/guest; zone-*: đang ở trong zone theo world.\n\nRate limit: 30/phút/user."
+      description: "Quyền tối thiểu: member/guest; zone-*: đang ở trong zone theo world.\n\nRate limit: 30/minute/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2480,7 +2480,7 @@ paths:
       tags:
         - social
       summary: Đăng bài (kèm recapSource thì đăng thành recap)
-      description: "Quyền tối thiểu: đã đăng nhập; spaceId thì phải là member.\n\nRate limit: 10/giờ/user (đề xuất)."
+      description: "Quyền tối thiểu: đã đăng nhập; spaceId thì phải là member.\n\nRate limit: 10/hour/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2903,7 +2903,7 @@ paths:
       tags:
         - social
       summary: Bình luận
-      description: "Quyền tối thiểu: xem được đối tượng (meetup/file: member).\n\nRate limit: 30/giờ/user (đề xuất)."
+      description: "Quyền tối thiểu: xem được đối tượng (meetup/file: member).\n\nRate limit: 30/hour/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3239,7 +3239,7 @@ paths:
       tags:
         - social
       summary: "Tìm user, space công khai, bài"
-      description: "Quyền tối thiểu: ai cũng gọi được; kết quả lọc theo quyền.\n\nRate limit: 30/phút/user."
+      description: "Quyền tối thiểu: ai cũng gọi được; kết quả lọc theo quyền.\n\nRate limit: 30/minute/user."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -3303,7 +3303,7 @@ paths:
       tags:
         - moderation
       summary: "Báo cáo file, bài, bình luận, tin nhắn, user, sổ lưu bút, space"
-      description: "Quyền tối thiểu: xem được đối tượng.\n\nRate limit: 10/giờ/user."
+      description: "Quyền tối thiểu: xem được đối tượng.\n\nRate limit: 10/hour/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3539,7 +3539,7 @@ paths:
       tags:
         - spaces
       summary: Tạo space từ mẫu xóm
-      description: "Quyền tối thiểu: đã đăng nhập; tối đa 5 space làm owner (đề xuất).\n\nRate limit: 5/ngày/user."
+      description: "Quyền tối thiểu: đã đăng nhập; tối đa 5 space làm owner (đề xuất).\n\nRate limit: 5/day/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4271,7 +4271,7 @@ paths:
       tags:
         - members
       summary: Xem trước lời mời
-      description: "Quyền tối thiểu: có mã.\n\nRate limit: 30/phút/IP."
+      description: "Quyền tối thiểu: có mã.\n\nRate limit: 30/minute/ip."
       x-xom-auth: public
       security: []
       parameters:

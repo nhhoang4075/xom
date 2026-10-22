@@ -405,7 +405,7 @@ export const activityEndpoints = [
     body: CreateFileRequest,
     response: CreateFileResponse,
     status: 201,
-    rateLimit: "30/giờ/user",
+    rateLimit: [{ limit: 30, window: "hour", scope: "user" }],
     notes: "413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded.",
   }),
   defineEndpoint({
@@ -709,7 +709,7 @@ export const activityEndpoints = [
     params: z.object({ feedToken: z.string().min(16).max(128) }),
     response: z.string(),
     contentType: "text/calendar",
-    rateLimit: "60/giờ/token",
+    rateLimit: [{ limit: 60, window: "hour", scope: "token" }],
   }),
 
   defineEndpoint({
@@ -793,7 +793,7 @@ export const activityEndpoints = [
     body: CreateGuestbookEntryRequest,
     response: GuestbookEntry,
     status: 201,
-    rateLimit: "1/ngày/space/user (đề xuất)",
+    rateLimit: [{ limit: 1, window: "day", scope: "user_in_space" }],
   }),
   defineEndpoint({
     operationId: "deleteGuestbookEntry",
@@ -820,7 +820,7 @@ export const activityEndpoints = [
     body: MediaTokenRequest,
     response: MediaGrant,
     status: 201,
-    rateLimit: "30/phút/user",
+    rateLimit: [{ limit: 30, window: "minute", scope: "user" }],
   }),
   defineEndpoint({
     operationId: "livekitWebhook",

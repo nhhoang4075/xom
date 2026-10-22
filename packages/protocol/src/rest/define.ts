@@ -1,5 +1,16 @@
 import type { z } from "zod";
 
+/** Cửa sổ tính của một luật rate limit, và số giây tương ứng (khớp tham số `w` của header `RateLimit-Policy`). */
+export const RATE_LIMIT_WINDOW_SECONDS = { minute: 60, hour: 3600, day: 86400 } as const;
+export type RateLimitWindow = keyof typeof RATE_LIMIT_WINDOW_SECONDS;
+
+/** Chủ thể bị đếm: user, địa chỉ IP, email gửi tới, token trong link, hoặc một user trong một space. */
+export const RATE_LIMIT_SCOPES = ["user", "ip", "email", "token", "user_in_space"] as const;
+export type RateLimitScope = (typeof RATE_LIMIT_SCOPES)[number];
+
+/** Một luật: tối đa `limit` request mỗi `window` cho mỗi `scope`. */
+export type RateLimitRule = { limit: number; window: RateLimitWindow; scope: RateLimitScope };
+
 /** Phương thức HTTP mà một {@link Endpoint} dùng. */
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -59,8 +70,8 @@ export type Endpoint = {
   idempotent?: boolean;
   /** Kiểu nội dung trả về khác JSON (ví dụ text/calendar). */
   contentType?: string;
-  /** Rate limit riêng (đề xuất), ví dụ "5/phút/IP". */
-  rateLimit?: string;
+  /** Luật rate limit riêng của endpoint (05 §6); nhiều luật thì áp tất cả, request vượt bất kỳ luật nào đều bị 429. */
+  rateLimit?: readonly RateLimitRule[];
   /** Ghi chú thêm: lỗi đặc thù, tác dụng phụ, sự kiện phát ra. */
   notes?: string;
 };

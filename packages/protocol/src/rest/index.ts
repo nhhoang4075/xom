@@ -12,6 +12,11 @@ export {
   endpointPath,
   endpoints,
   type HttpMethod,
+  RATE_LIMIT_SCOPES,
+  RATE_LIMIT_WINDOW_SECONDS,
+  type RateLimitRule,
+  type RateLimitScope,
+  type RateLimitWindow,
 } from "./define.ts";
 export { type EndpointMap, endpointById, type OperationId } from "./endpoint-map.ts";
 export * from "./social.ts";
