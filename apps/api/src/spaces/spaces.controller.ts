@@ -3,7 +3,6 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { Db } from "@xom/db";
 import {
-  AppError,
   acceptInvite,
   createInvite,
   createSpace,
@@ -33,13 +32,10 @@ export class SpacesController {
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
   ) {}
 
-  /** `POST /spaces`: tạo xóm mới, người tạo thành chủ xóm (`owner`). Bắt buộc header `Idempotency-Key` (chưa phát lại response cũ, spec/05 §5). */
+  /** `POST /spaces`: tạo xóm mới, người tạo thành chủ xóm (`owner`). Yêu cầu Idempotency-Key xử lý qua IdempotencyInterceptor (spec/05 §5). */
   @Post("spaces")
   @HttpCode(201)
   async create(@Req() req: Request, @AuthUserId() userId: string) {
-    // TODO: replay stored responses for a repeated key (spec/05 §5); for now the key is only required
-    if (!req.header("idempotency-key"))
-      throw new AppError("idempotency_key_missing", "Thiếu header Idempotency-Key.");
     const body = contract("createSpace").body(req.body);
     return contract("createSpace").response(
       await createSpace({ db: this.db, ids: this.ids, config: this.serviceConfig }, userId, body),

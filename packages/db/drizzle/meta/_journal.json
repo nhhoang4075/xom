@@ -78,6 +78,13 @@
       "when": 1792626066561,
       "tag": "0010_member_settings_version",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792680881070,
+      "tag": "0011_idempotency_keys",
+      "breakpoints": true
     }
   ]
 }

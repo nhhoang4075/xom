@@ -23,3 +23,13 @@ export async function hmacSha256Base64Url(secret: string, input: string): Promis
   for (const b of mac) s += String.fromCharCode(b);
   return btoa(s).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
+
+/**
+ * Chuẩn hoá JSON theo thứ tự khoá alphabet (canonical JSON) để băm nhất quán giữa các lần gọi.
+ */
+export function canonicalJson(obj: unknown): string {
+  if (obj === null || typeof obj !== "object") return JSON.stringify(obj);
+  if (Array.isArray(obj)) return `[${obj.map(canonicalJson).join(",")}]`;
+  const keys = Object.keys(obj as Record<string, unknown>).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson((obj as Record<string, unknown>)[k])}`).join(",")}}`;
+}

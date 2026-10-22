@@ -7,12 +7,14 @@ import {
   createIdentityProvider,
   createMailer,
   createObjectStore,
+  createRateLimiter,
   DiskObjectStore,
   EddsaTokenSigner,
   FakeClock,
   FakeIdentityProvider,
   GoogleIdentityProvider,
   generateAccessTokenKey,
+  MemoryRateLimiter,
   ResendMailer,
   requireSecret,
   systemClock,
@@ -92,6 +94,8 @@ describe("EddsaTokenSigner", () => {
       GOOGLE_CLIENT_ID: "a",
       GOOGLE_CLIENT_SECRET: "b",
       GOOGLE_REDIRECT_URI: "http://x/cb",
+      RATE_LIMITER: "redis",
+      REDIS_URL: "redis://127.0.0.1:6379",
       OBJECT_STORE: "disk",
       OBJECT_STORE_SECRET: "s".repeat(32),
     };
@@ -257,11 +261,60 @@ describe("identity", () => {
       OBJECT_STORE_SECRET: "s".repeat(32),
     };
     expect(createAdapters(ok).mailer).toBeInstanceOf(ConsoleMailer);
+    expect(createAdapters(ok).rateLimiter).toBeInstanceOf(MemoryRateLimiter);
     expect(createAdapters(ok).objectStore).toBeInstanceOf(DiskObjectStore);
     expect(() => requireSecret({ APP_ENV: "dev" }, "REFRESH_TOKEN_SECRET")).toThrow("REFRESH_TOKEN_SECRET");
     expect(requireSecret({ APP_ENV: "dev", S: "x".repeat(16) }, "S")).toBe("x".repeat(16));
     expect(() => requireSecret({ APP_ENV: "production", S: "x".repeat(31) }, "S")).toThrow("at least 32");
     expect(requireSecret({ APP_ENV: "production", S: "x".repeat(32) }, "S")).toBe("x".repeat(32));
+  });
+
+  test("MemoryRateLimiter: tracks limits, formats RFC 9651 structured headers, and resets after window", async () => {
+    const clock = new FakeClock();
+    const limiter = new MemoryRateLimiter(clock);
+    const req = {
+      key: "user:123",
+      policyName: "user",
+      limit: 2,
+      windowSeconds: 60,
+    };
+
+    // 1st request
+    const r1 = await limiter.consume(req);
+    expect(r1.allowed).toBe(true);
+    expect(r1.remaining).toBe(1);
+    expect(r1.limit).toBe(2);
+    expect(r1.policyHeader).toBe('"user";q=2;w=60');
+    expect(r1.limitHeader).toMatch(/^"user";r=1;t=\d+$/);
+
+    // 2nd request
+    const r2 = await limiter.consume(req);
+    expect(r2.allowed).toBe(true);
+    expect(r2.remaining).toBe(0);
+
+    // 3rd request (exceeded)
+    const r3 = await limiter.consume(req);
+    expect(r3.allowed).toBe(false);
+    expect(r3.remaining).toBe(0);
+    expect(r3.retryAfterMs).toBeGreaterThan(0);
+
+    // Advance clock past window
+    clock.advance(61_000);
+    const r4 = await limiter.consume(req);
+    expect(r4.allowed).toBe(true);
+    expect(r4.remaining).toBe(1);
+  });
+
+  test("createRateLimiter boot rules: fails in staging and production without Redis", () => {
+    expect(createRateLimiter({ APP_ENV: "dev" })).toBeInstanceOf(MemoryRateLimiter);
+    expect(createRateLimiter({ APP_ENV: "test" })).toBeInstanceOf(MemoryRateLimiter);
+    expect(() => createRateLimiter({ APP_ENV: "production" })).toThrow("RATE_LIMITER is required");
+    expect(() => createRateLimiter({ APP_ENV: "production", RATE_LIMITER: "memory" })).toThrow(
+      "only allowed when APP_ENV",
+    );
+    expect(() => createRateLimiter({ APP_ENV: "production", RATE_LIMITER: "redis" })).toThrow(
+      "REDIS_URL is required",
+    );
   });
 });
 

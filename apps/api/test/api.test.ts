@@ -1,18 +1,27 @@
 /** HTTP smoke test: real Nest app on Bun, real Postgres (database `${TEST_DB_NAME ?? "xom_api_test"}_http`). */
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import {
   ConsoleMailer,
   DiskObjectStore,
   EddsaTokenSigner,
   FakeIdentityProvider,
+  MemoryRateLimiter,
   systemIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
-import { DEFAULT_CONFIG, type Deps, verifyConnectionToken } from "@xom/services";
+import {
+  completeIdempotency,
+  DEFAULT_CONFIG,
+  type Deps,
+  reserveIdempotency,
+  verifyConnectionToken,
+} from "@xom/services";
 import { SQL } from "bun";
 import { createApp } from "#src/app.ts";
 import { type ApiConfig, loadConfig } from "#src/config/config.ts";
+import { getClientIp } from "#src/shared/rate-limit.guard.ts";
+import { transactionAwareDb } from "#src/shared/transaction-aware-db.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_api_test"}_http`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
@@ -48,6 +57,7 @@ beforeAll(async () => {
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore: diskStore,
+    rateLimiter: new MemoryRateLimiter(clock),
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,
@@ -63,11 +73,16 @@ beforeAll(async () => {
     webOrigin: ORIGIN,
     worldUrl: "ws://world.test/ws",
     version: "test",
+    trustCfConnectingIp: false,
   };
   app = await createApp(config, deps);
   await app.listen(0);
   base = `${await app.getUrl()}`.replace("[::1]", "localhost").replace("0.0.0.0", "localhost");
   (diskStore as unknown as { apiOrigin: string }).apiOrigin = base;
+});
+
+beforeEach(() => {
+  (deps.rateLimiter as MemoryRateLimiter)?.clear();
 });
 
 afterAll(async () => {
@@ -114,7 +129,7 @@ function client() {
       else jar.set(name, { value: pair.slice(i + 1), path: cookiePath });
     }
     const text = await res.text();
-    // biome-ignore lint/suspicious/noExplicitAny: test response body helper
+    // biome-ignore lint/suspicious/noExplicitAny: test helper accepts any response shape
     let body: any = null;
     try {
       body = text ? JSON.parse(text) : null;
@@ -821,6 +836,7 @@ describe("api over HTTP", () => {
       webOrigin: "https://xom.app",
       worldUrl: "wss://world.xom.app/ws",
       version: "test",
+      trustCfConnectingIp: false,
     };
     const prodApp = await createApp(prodConfig, deps);
     await prodApp.listen(0);
@@ -845,6 +861,193 @@ describe("api over HTTP", () => {
       await prodApp.close();
     }
   });
+
+  test("spec 05 REST conventions: requestId, idempotency replay/conflict/parallel, rate limits, private space 404", async () => {
+    const user = await login("conventions@ex.vn");
+
+    // 1. requestId: Client custom header preserved, and error body includes it
+    const customReqId = "custom-client-req-id-12345";
+    const resWithCustomId = await user.http("/spaces", {
+      method: "POST",
+      headers: { "x-request-id": customReqId },
+      json: {},
+    });
+    expect(resWithCustomId.status).toBe(400);
+    expect(resWithCustomId.headers.get("x-request-id")).toBe(customReqId);
+    expect(resWithCustomId.body.error.requestId).toBe(customReqId);
+
+    // requestId: Generated if missing or invalid format
+    const resWithInvalidId = await user.http("/spaces", {
+      method: "POST",
+      headers: { "x-request-id": "invalid@format!" },
+      json: {},
+    });
+    expect(resWithInvalidId.status).toBe(400);
+    const genId = resWithInvalidId.headers.get("x-request-id");
+    expect(genId).toBeDefined();
+    expect(genId).not.toBe("invalid@format!");
+    expect(resWithInvalidId.body.error.requestId).toBe(genId);
+
+    // 2. Idempotency-Key missing or short
+    const missingKeyRes = await user.http("/spaces", {
+      method: "POST",
+      json: { name: "Xóm Thiếu Key", templateKey: "team_office" },
+    });
+    expect(missingKeyRes.status).toBe(400);
+    expect(missingKeyRes.body.error.code).toBe("idempotency_key_missing");
+
+    const shortKeyRes = await user.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "short" },
+      json: { name: "Xóm Key Ngắn", templateKey: "team_office" },
+    });
+    expect(shortKeyRes.status).toBe(400);
+    expect(shortKeyRes.body.error.code).toBe("idempotency_key_missing");
+
+    // 3. Create space with valid Idempotency-Key
+    (deps.rateLimiter as MemoryRateLimiter)?.clear();
+    const idemKey = "test-idem-key-12345678";
+    const createBody = { name: "Xóm Idem Chuẩn", templateKey: "team_office" };
+    const res1 = await user.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": idemKey },
+      json: createBody,
+    });
+    expect(res1.status).toBe(201);
+    const spaceId = res1.body.spaceId;
+    expect(spaceId).toBeDefined();
+
+    // 4. Same key, same body: replays response with 201 and identical spaceId
+    const resReplay = await user.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": idemKey },
+      json: createBody,
+    });
+    expect(resReplay.status).toBe(201);
+    expect(resReplay.body.spaceId).toBe(spaceId);
+
+    // 5. Same key, different body: 409 idempotency_conflict
+    const resConflict = await user.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": idemKey },
+      json: { name: "Xóm Tên Khác", templateKey: "team_office" },
+    });
+    expect(resConflict.status).toBe(409);
+    expect(resConflict.body.error.code).toBe("idempotency_conflict");
+
+    // 6. Concurrent parallel requests with same key: both succeed with same spaceId
+    const parallelUser = await login("parallel_user@ex.vn");
+    const parallelKey = "test-idem-parallel-123456";
+    const parallelBody = { name: "Xóm Song Song", templateKey: "team_office" };
+    const [p1, p2] = await Promise.all([
+      parallelUser.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": parallelKey },
+        json: parallelBody,
+      }),
+      parallelUser.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": parallelKey },
+        json: parallelBody,
+      }),
+    ]);
+    expect(p1.status).toBe(201);
+    expect(p2.status).toBe(201);
+    expect(p1.body.spaceId).toBe(p2.body.spaceId);
+    const parallelSpaces = (await deps.db.select().from(schema.spaces)).filter(
+      (space) => space.createdBy === parallelUser.auth.user.userId,
+    );
+    expect(parallelSpaces).toHaveLength(1);
+
+    // 7. Private space 404 for non-members
+    const privateUser = await login("private_space_owner@ex.vn");
+    const privateSpaceRes = await privateUser.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "test-idem-private-12345" },
+      json: { name: "Xóm Kín", templateKey: "team_office" },
+    });
+    expect(privateSpaceRes.status).toBe(201);
+    const privId = privateSpaceRes.body.spaceId;
+    await privateUser.http(`/spaces/${privId}`, {
+      method: "PATCH",
+      json: { visibility: "private" },
+    });
+
+    const outsider = await login("outsider_rest@ex.vn");
+    const outsiderMembers = await outsider.http(`/spaces/${privId}/members`);
+    expect(outsiderMembers.status).toBe(404);
+    expect(outsiderMembers.body.error.code).toBe("not_found");
+
+    // 8. Rate limit headers (draft-11 structured fields)
+    const meRes = await user.http("/me");
+    expect(meRes.status).toBe(200);
+    expect(meRes.headers.get("RateLimit-Policy")).toBe('"user";q=120;w=60');
+    expect(meRes.headers.get("RateLimit")).toMatch(/^"user";r=\d+;t=\d+$/);
+    expect(meRes.headers.get("Access-Control-Expose-Headers")).toContain("RateLimit-Policy");
+    expect(meRes.headers.get("Access-Control-Expose-Headers")).toContain("x-request-id");
+
+    // /health bypasses rate limiting
+    const healthRes = await user.http("/health");
+    expect(healthRes.status).toBe(200);
+    expect(healthRes.headers.get("RateLimit-Policy")).toBeNull();
+
+    // Exceeding endpoint rate limit (POST /spaces: 5/ngày/user)
+    const rateLimitUser = await login("rate_limit_user@ex.vn");
+    let lastCreateRes = await rateLimitUser.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "rate-limit-space-0" },
+      json: { name: "Xóm 0", templateKey: "team_office" },
+    });
+    expect(lastCreateRes.status).toBe(201);
+
+    for (let i = 1; i <= 6; i++) {
+      lastCreateRes = await rateLimitUser.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": `rate-limit-space-${i}` },
+        json: { name: `Xóm ${i}`, templateKey: "team_office" },
+      });
+      if (lastCreateRes.status === 429) break;
+    }
+    expect(lastCreateRes.status).toBe(429);
+    expect(lastCreateRes.body.error.code).toBe("rate_limited");
+    expect(lastCreateRes.body.error.retryAfterMs).toBeGreaterThan(0);
+    expect(lastCreateRes.headers.get("Retry-After")).toBe(
+      String(Math.max(1, Math.ceil(lastCreateRes.body.error.retryAfterMs / 1000))),
+    );
+  });
+
+  test("idempotency completion failure rolls back the handler's database writes", async () => {
+    const owner = await login("idempotency-rollback@ex.vn");
+    const db = transactionAwareDb(deps.db);
+    const spaceId = Bun.randomUUIDv7();
+    const key = "handler-rollback-key";
+
+    await expect(
+      db.transaction(async (tx) => {
+        await reserveIdempotency({
+          db: tx,
+          userId: owner.auth.user.userId,
+          key,
+          operationId: "createSpace",
+          body: { name: "Xóm rollback", templateKey: "team_office" },
+        });
+        await db.insert(schema.spaces).values({
+          id: spaceId,
+          name: "Xóm rollback",
+          templateKey: "team_office",
+          createdBy: owner.auth.user.userId,
+        });
+        await completeIdempotency(tx, owner.auth.user.userId, key, 201, { invalidJson: 1n });
+      }),
+    ).rejects.toThrow();
+
+    expect((await deps.db.select().from(schema.spaces)).some((space) => space.id === spaceId)).toBe(false);
+    expect(
+      (await deps.db.select().from(schema.idempotencyKeys)).some(
+        (entry) => entry.userId === owner.auth.user.userId && entry.key === key,
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("loadConfig fails closed", () => {
@@ -855,6 +1058,7 @@ describe("loadConfig fails closed", () => {
   };
   test("defaults to production rules", () => {
     expect(loadConfig(ok).appEnv).toBe("production");
+    expect(loadConfig(ok).trustCfConnectingIp).toBe(false);
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "http://xom.app" })).toThrow("https");
     expect(() => loadConfig({ ...ok, WORLD_URL: "ws://w/ws" })).toThrow("wss");
     expect(
@@ -865,6 +1069,10 @@ describe("loadConfig fails closed", () => {
         WORLD_URL: "ws://localhost:3002/ws",
       }).appEnv,
     ).toBe("dev");
+    expect(loadConfig({ ...ok, TRUST_CF_CONNECTING_IP: "true" }).trustCfConnectingIp).toBe(true);
+    expect(() => loadConfig({ ...ok, TRUST_CF_CONNECTING_IP: "yes" })).toThrow(
+      "TRUST_CF_CONNECTING_IP must be true or false",
+    );
   });
   test("rejects wildcard or sloppy origins and missing vars", () => {
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "*" })).toThrow();
@@ -872,5 +1080,15 @@ describe("loadConfig fails closed", () => {
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "https://xom.app/" })).toThrow();
     expect(() => loadConfig({ ...ok, DATABASE_URL: undefined })).toThrow("DATABASE_URL");
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: undefined })).toThrow("WEB_ORIGIN");
+  });
+
+  test("CF-Connecting-IP is ignored unless explicitly trusted", () => {
+    const req = {
+      header: (name: string) => (name === "cf-connecting-ip" ? "198.51.100.10" : undefined),
+      ip: "10.0.0.5",
+      socket: { remoteAddress: "127.0.0.1" },
+    } as Parameters<typeof getClientIp>[0];
+    expect(getClientIp(req, false)).toBe("10.0.0.5");
+    expect(getClientIp(req, true)).toBe("198.51.100.10");
   });
 });

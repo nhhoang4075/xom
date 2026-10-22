@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { Module, VersioningType } from "@nestjs/common";
-import { APP_GUARD, NestFactory } from "@nestjs/core";
+import { APP_GUARD, APP_INTERCEPTOR, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { createAdapters, type Env, requireSecret } from "@xom/adapters";
 import { createDb } from "@xom/db";
@@ -17,7 +17,10 @@ import { MeController } from "#src/me/me.controller.ts";
 import { MeModule } from "#src/me/me.module.ts";
 import { AuthGuard } from "#src/shared/auth.guard.ts";
 import { ErrorFilter } from "#src/shared/errors.ts";
+import { IdempotencyInterceptor } from "#src/shared/idempotency.interceptor.ts";
 import { requireJsonBody } from "#src/shared/json-body.ts";
+import { RateLimitGuard } from "#src/shared/rate-limit.guard.ts";
+import { requestIdMiddleware } from "#src/shared/request-id.middleware.ts";
 import { ResponseContractInterceptor } from "#src/shared/response-contract.interceptor.ts";
 import { SpacesController } from "#src/spaces/spaces.controller.ts";
 import { SpacesModule } from "#src/spaces/spaces.module.ts";
@@ -47,7 +50,12 @@ export function appModule(config: ApiConfig, deps: Deps) {
   @Module({
     imports: [portsModule(config, deps), AuthModule, HealthModule, MeModule, SpacesModule, UsersModule],
     controllers,
-    providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
+    providers: [
+      { provide: APP_GUARD, useClass: AuthGuard },
+      { provide: APP_GUARD, useClass: RateLimitGuard },
+      { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+      { provide: APP_INTERCEPTOR, useClass: ResponseContractInterceptor },
+    ],
   })
   class AppModule {}
   return AppModule;
@@ -64,10 +72,14 @@ export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpr
   });
   // URI versioning instead of a global /v1 prefix: v2 handlers and absolute paths (VERSION_NEUTRAL) fit in (spec/05 §10)
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: String(DEFAULT_API_VERSION) });
-  app.enableCors({ origin: config.webOrigin, credentials: true });
+  app.enableCors({
+    origin: config.webOrigin,
+    credentials: true,
+    exposedHeaders: ["RateLimit", "RateLimit-Policy", "Retry-After", "x-request-id"],
+  });
+  app.use(requestIdMiddleware());
   app.use(requireJsonBody());
   app.useGlobalFilters(new ErrorFilter());
-  app.useGlobalInterceptors(new ResponseContractInterceptor());
   app.set("trust proxy", 1); // Railway terminates TLS in front of us
   app.disable("x-powered-by");
   return app;
@@ -86,6 +98,7 @@ export function buildFromEnv(env: Env = process.env) {
     identity: adapters.identity,
     signer: adapters.signer,
     objectStore: adapters.objectStore,
+    rateLimiter: adapters.rateLimiter,
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: config.webOrigin,

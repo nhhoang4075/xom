@@ -10,6 +10,7 @@ import {
   EddsaTokenSigner,
   FakeClock,
   FakeIdentityProvider,
+  MemoryRateLimiter,
   systemIds,
 } from "@xom/adapters";
 import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
@@ -64,6 +65,7 @@ beforeAll(async () => {
       secret: "world-test-object-secret-123456",
       clock,
     }),
+    rateLimiter: new MemoryRateLimiter(clock),
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,

@@ -58,7 +58,14 @@ describe("connection token", () => {
   test("non-members cannot get a token; removed or banned members cannot use one", async () => {
     const { o, s } = await setup();
     const out = await signUp("ct-out");
-    expect(await codeOf(issueConnectionToken(deps, out.user.id, s.spaceId))).toBe("forbidden");
+    expect(await codeOf(issueConnectionToken(deps, out.user.id, s.spaceId))).toBe("not_found");
+    const pubSpace = await createSpace(deps, o.user.id, {
+      name: "Xóm công khai",
+      templateKey: "team_office",
+      visibility: "public",
+      description: "",
+    });
+    expect(await codeOf(issueConnectionToken(deps, out.user.id, pubSpace.spaceId))).toBe("forbidden");
     expect(await codeOf(issueConnectionToken(deps, o.user.id, "0194d6c0-0000-7000-8000-000000000000"))).toBe(
       "not_found",
     );
