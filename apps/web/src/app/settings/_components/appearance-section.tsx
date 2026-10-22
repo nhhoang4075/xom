@@ -1,4 +1,6 @@
 import type { UpdateUserSettingsRequest, UserSettings } from "@xom/protocol";
+import { useEffect } from "react";
+import { applyReducedMotion, applyTheme } from "#src/lib/theme.ts";
 
 const ALL_TIME_ZONES: string[] = (() => {
   try {
@@ -35,6 +37,11 @@ export function AppearanceSection({
   settings: UserSettings;
   saveSettingChange: SaveSettingChange;
 }) {
+  useEffect(() => {
+    applyTheme(settings.theme);
+    applyReducedMotion(settings.reducedMotion);
+  }, [settings.theme, settings.reducedMotion]);
+
   const timeZoneOptions = !ALL_TIME_ZONES.includes(settings.timeZone)
     ? [settings.timeZone, ...ALL_TIME_ZONES]
     : ALL_TIME_ZONES;

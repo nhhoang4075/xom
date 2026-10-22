@@ -67,6 +67,11 @@ out.push("}");
 out.push(':root[data-motion="reduce"] {');
 for (const k of Object.keys(tokens.motion.duration)) out.push(`  --xom-duration-${k}: 1ms;`);
 out.push("}");
+out.push(':root[data-motion="normal"] {');
+for (const [k, v] of Object.entries(tokens.motion.duration)) {
+  out.push(`  --xom-duration-${k}: ${v};`);
+}
+out.push("}");
 out.push("");
 out.push("/* Giảm trong suốt: HUD gần như đặc để chữ luôn đọc rõ trên bản đồ. */");
 out.push("@media (prefers-reduced-transparency: reduce) {");

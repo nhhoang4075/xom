@@ -32,7 +32,6 @@ export function PrivacySection({
           onChange={(e) =>
             void saveSettingChange({
               privacy: {
-                ...settings.privacy,
                 dmFrom: e.target.value as UserSettings["privacy"]["dmFrom"],
               },
             })
@@ -61,7 +60,6 @@ export function PrivacySection({
           onChange={(e) =>
             void saveSettingChange({
               privacy: {
-                ...settings.privacy,
                 presenceVisibleTo: e.target.value as UserSettings["privacy"]["presenceVisibleTo"],
               },
             })
@@ -90,7 +88,6 @@ export function PrivacySection({
           onChange={(e) =>
             void saveSettingChange({
               privacy: {
-                ...settings.privacy,
                 showFocusing: e.target.checked,
               },
             })

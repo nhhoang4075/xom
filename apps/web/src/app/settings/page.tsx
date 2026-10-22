@@ -43,7 +43,9 @@ export default function SettingsPage() {
     queryKey: ["me", "settings"],
     load: () => api.settings(),
     apply: (base, patch) => deepMerge(base, patch as Record<string, unknown>),
-    save: (patch, server) => api.updateSettings({ ...patch, revision: server.revision }),
+    save: async (patch, server) => {
+      return api.updateSettings({ ...patch, revision: server.revision });
+    },
     successMessage: "Đã lưu",
   });
   const settingsError = settingsLoadError ? settingsLoadError.message || "Không tải được cài đặt." : null;

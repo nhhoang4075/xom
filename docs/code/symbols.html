@@ -59,16 +59,16 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>495</span></a><a href="#g--xom-core">@xom/core <span>261</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>59</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>127</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>261</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>59</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1292 type, hằng số, hàm và class được export; 1252 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1302 type, hằng số, hàm và class được export; 1260 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
-<h2>@xom/protocol <small>495 symbol</small></h2>
+<h2>@xom/protocol <small>497 symbol</small></h2>
 <p class="gnote">Hợp đồng: tin realtime, DTO REST, sự kiện bus, enum.</p>
 <section class="file" data-file="packages/protocol/src/bus/index.ts">
 <h3><a data-zed="packages/protocol/src/bus/index.ts">bus/index.ts</a></h3>
@@ -941,11 +941,23 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 <pre><code>const THEMES = [&quot;system&quot;, &quot;light&quot;, &quot;dark&quot;] as const;</code></pre>
 <p>Hằng số: giao diện sáng/tối trong UserSettings: <code>system</code> (theo hệ điều hành), <code>light</code>, <code>dark</code>.</p>
 </article>
+<article id="Theme" class="sym" data-q="theme  packages/protocol/src/enums.ts">
+<header><span class="k k-type">type</span><a class="name" href="#Theme">Theme</a>
+<a class="open" data-zed="packages/protocol/src/enums.ts:456" title="Mở trong Zed">packages/protocol/src/enums.ts:456</a></header>
+<pre><code>type Theme = (typeof THEMES)[number];</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
 <article id="LOCALES" class="sym" data-q="locales hằng số: ngôn ngữ giao diện trong usersettings: `vi`, `en`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#LOCALES">LOCALES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:457" title="Mở trong Zed">packages/protocol/src/enums.ts:457</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:458" title="Mở trong Zed">packages/protocol/src/enums.ts:458</a></header>
 <pre><code>const LOCALES = [&quot;vi&quot;, &quot;en&quot;] as const;</code></pre>
 <p>Hằng số: ngôn ngữ giao diện trong UserSettings: <code>vi</code>, <code>en</code>.</p>
+</article>
+<article id="Locale" class="sym" data-q="locale  packages/protocol/src/enums.ts">
+<header><span class="k k-type">type</span><a class="name" href="#Locale">Locale</a>
+<a class="open" data-zed="packages/protocol/src/enums.ts:459" title="Mở trong Zed">packages/protocol/src/enums.ts:459</a></header>
+<pre><code>type Locale = (typeof LOCALES)[number];</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
 </article>
 <article id="DM_AUDIENCES" class="sym" data-q="dm_audiences hằng số: ai được nhắn tin riêng (dm) cho user (usersettings).
 - `everyone`: mọi người
@@ -953,7 +965,7 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 - `following`: người mình theo dõi
 - `nobody`: không ai packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DM_AUDIENCES">DM_AUDIENCES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:465" title="Mở trong Zed">packages/protocol/src/enums.ts:465</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:467" title="Mở trong Zed">packages/protocol/src/enums.ts:467</a></header>
 <pre><code>const DM_AUDIENCES = [&quot;everyone&quot;, &quot;shared_spaces&quot;, &quot;following&quot;, &quot;nobody&quot;] as const;</code></pre>
 <p>Hằng số: ai được nhắn tin riêng (dm) cho user (UserSettings).</p><ul><li><code>everyone</code>: mọi người</li><li><code>shared_spaces</code>: người chung xóm</li><li><code>following</code>: người mình theo dõi</li><li><code>nobody</code>: không ai</li></ul>
 </article>
@@ -962,31 +974,31 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 - `shared_spaces`: người chung xóm
 - `nobody`: không ai packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#PRESENCE_AUDIENCES">PRESENCE_AUDIENCES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:472" title="Mở trong Zed">packages/protocol/src/enums.ts:472</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:474" title="Mở trong Zed">packages/protocol/src/enums.ts:474</a></header>
 <pre><code>const PRESENCE_AUDIENCES = [&quot;everyone&quot;, &quot;shared_spaces&quot;, &quot;nobody&quot;] as const;</code></pre>
 <p>Hằng số: ai thấy user đang online (UserSettings).</p><ul><li><code>everyone</code>: mọi người</li><li><code>shared_spaces</code>: người chung xóm</li><li><code>nobody</code>: không ai</li></ul>
 </article>
 <article id="VIDEO_SEND_QUALITIES" class="sym" data-q="video_send_qualities hằng số: chất lượng video gửi đi (devicesettings.videosend, chỉ lưu trong trình duyệt): `auto`, `saver` (tiết kiệm), `standard`, `high`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#VIDEO_SEND_QUALITIES">VIDEO_SEND_QUALITIES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:475" title="Mở trong Zed">packages/protocol/src/enums.ts:475</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:477" title="Mở trong Zed">packages/protocol/src/enums.ts:477</a></header>
 <pre><code>const VIDEO_SEND_QUALITIES = [&quot;auto&quot;, &quot;saver&quot;, &quot;standard&quot;, &quot;high&quot;] as const;</code></pre>
 <p>Hằng số: chất lượng video gửi đi (DeviceSettings.videoSend, chỉ lưu trong trình duyệt): <code>auto</code>, <code>saver</code> (tiết kiệm), <code>standard</code>, <code>high</code>.</p>
 </article>
 <article id="VIDEO_RECEIVE_QUALITIES" class="sym" data-q="video_receive_qualities hằng số: chất lượng video nhận về (devicesettings.videoreceive, chỉ lưu trong trình duyệt): `auto`, `data_saver` (tiết kiệm dữ liệu), `audio_only` (chỉ nghe). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#VIDEO_RECEIVE_QUALITIES">VIDEO_RECEIVE_QUALITIES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:477" title="Mở trong Zed">packages/protocol/src/enums.ts:477</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:479" title="Mở trong Zed">packages/protocol/src/enums.ts:479</a></header>
 <pre><code>const VIDEO_RECEIVE_QUALITIES = [&quot;auto&quot;, &quot;data_saver&quot;, &quot;audio_only&quot;] as const;</code></pre>
 <p>Hằng số: chất lượng video nhận về (DeviceSettings.videoReceive, chỉ lưu trong trình duyệt): <code>auto</code>, <code>data_saver</code> (tiết kiệm dữ liệu), <code>audio_only</code> (chỉ nghe).</p>
 </article>
 <article id="SCREEN_SHARE_MODES" class="sym" data-q="screen_share_modes hằng số: chế độ chia sẻ màn hình (devicesettings.screensharemode): `text` hoặc `video` (tối ưu cho chữ hay cho chuyển động). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SCREEN_SHARE_MODES">SCREEN_SHARE_MODES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:479" title="Mở trong Zed">packages/protocol/src/enums.ts:479</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:481" title="Mở trong Zed">packages/protocol/src/enums.ts:481</a></header>
 <pre><code>const SCREEN_SHARE_MODES = [&quot;text&quot;, &quot;video&quot;] as const;</code></pre>
 <p>Hằng số: chế độ chia sẻ màn hình (DeviceSettings.screenShareMode): <code>text</code> hoặc <code>video</code> (tối ưu cho chữ hay cho chuyển động).</p>
 </article>
 <article id="TILE_PX" class="sym" data-q="tile_px hằng số: cạnh một ô bản đồ, 32 pixel (đổi giữa `tile` và `px`). nguồn duy nhất; core và protocol import từ đây. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#TILE_PX">TILE_PX</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:482" title="Mở trong Zed">packages/protocol/src/enums.ts:482</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:484" title="Mở trong Zed">packages/protocol/src/enums.ts:484</a></header>
 <pre><code>const TILE_PX = 32;</code></pre>
 <p>Hằng số: cạnh một ô bản đồ, 32 pixel (đổi giữa <a href="#Tile"><code>Tile</code></a> và <a href="#Px"><code>Px</code></a>). Nguồn duy nhất; core và protocol import từ đây.</p>
 </article>
@@ -8237,7 +8249,7 @@ thin shell quanh `spacesim` (packages/core/sim): kiểm tra nâng cấp -&gt; gi
 </section>
 </section>
 <section class="group" id="g-apps-web">
-<h2>apps/web <small>127 symbol</small></h2>
+<h2>apps/web <small>135 symbol</small></h2>
 <p class="gnote">Giao diện (Next.js).</p>
 <section class="file" data-file="apps/web/src/app/auth/verify/page.tsx">
 <h3><a data-zed="apps/web/src/app/auth/verify/page.tsx">app/auth/verify/page.tsx</a></h3>
@@ -8262,15 +8274,15 @@ tuyệt đối không tự gửi token: bộ quét thư của công ty mở link
 <h3><a data-zed="apps/web/src/app/layout.tsx">app/layout.tsx</a></h3>
 <article id="metadata" class="sym" data-q="metadata tiêu đề và mô tả trang (seo) của xóm. apps/web/src/app/layout.tsx">
 <header><span class="k k-const">const</span><a class="name" href="#metadata">metadata</a>
-<a class="open" data-zed="apps/web/src/app/layout.tsx:9" title="Mở trong Zed">apps/web/src/app/layout.tsx:9</a></header>
+<a class="open" data-zed="apps/web/src/app/layout.tsx:12" title="Mở trong Zed">apps/web/src/app/layout.tsx:12</a></header>
 <pre><code>const metadata: Metadata = {</code></pre>
 <p>Tiêu đề và mô tả trang (SEO) của Xóm.</p>
 </article>
-<article id="RootLayout" class="sym" data-q="rootlayout bố cục gốc của mọi trang: `&lt;html lang=&quot;vi&quot;&gt;` và {@link authprovider} bao quanh nội dung. apps/web/src/app/layout.tsx">
+<article id="RootLayout" class="sym" data-q="rootlayout bố cục gốc của mọi trang: áp chủ đề từ cookie lên `&lt;html&gt;` trước khi vẽ, rồi bọc các provider dùng chung. apps/web/src/app/layout.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#RootLayout">RootLayout</a>
-<a class="open" data-zed="apps/web/src/app/layout.tsx:15" title="Mở trong Zed">apps/web/src/app/layout.tsx:15</a></header>
-<pre><code>default function RootLayout({ children }: { children: ReactNode })</code></pre>
-<p>Bố cục gốc của mọi trang: <code>&lt;html lang=&quot;vi&quot;&gt;</code> và <a href="#AuthProvider"><code>AuthProvider</code></a> bao quanh nội dung.</p>
+<a class="open" data-zed="apps/web/src/app/layout.tsx:18" title="Mở trong Zed">apps/web/src/app/layout.tsx:18</a></header>
+<pre><code>default async function RootLayout({ children }: { children: ReactNode })</code></pre>
+<p>Bố cục gốc của mọi trang: áp chủ đề từ cookie lên <code>&lt;html&gt;</code> trước khi vẽ, rồi bọc các provider dùng chung.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/app/login/page.tsx">
@@ -8348,7 +8360,7 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <h3><a data-zed="apps/web/src/app/settings/_components/appearance-section.tsx">app/settings/_components/appearance-section.tsx</a></h3>
 <article id="AppearanceSection" class="sym" data-q="appearancesection mục giao diện: chủ đề, ngôn ngữ, múi giờ, giảm chuyển động. apps/web/src/app/settings/_components/appearance-section.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#AppearanceSection">AppearanceSection</a>
-<a class="open" data-zed="apps/web/src/app/settings/_components/appearance-section.tsx:31" title="Mở trong Zed">apps/web/src/app/settings/_components/appearance-section.tsx:31</a></header>
+<a class="open" data-zed="apps/web/src/app/settings/_components/appearance-section.tsx:33" title="Mở trong Zed">apps/web/src/app/settings/_components/appearance-section.tsx:33</a></header>
 <pre><code>function AppearanceSection(</code></pre>
 <p>Mục Giao diện: chủ đề, ngôn ngữ, múi giờ, giảm chuyển động.</p>
 </article>
@@ -8725,6 +8737,56 @@ trả về `photokey` sẵn sàng để patch /me. apps/web/src/lib/photo.ts">
 <p>Tải ảnh đại diện đã cắt và xem trước lên kho lưu trữ: 1. Xin vé tải lên từ POST /me/photo-uploads. 2. PUT nhị phân trực tiếp lên R2 / dev store. Trả về <code>photoKey</code> sẵn sàng để PATCH /me.</p>
 </article>
 </section>
+<section class="file" data-file="apps/web/src/lib/theme.ts">
+<h3><a data-zed="apps/web/src/lib/theme.ts">lib/theme.ts</a></h3>
+<article id="ReducedMotion" class="sym" data-q="reducedmotion áp dụng cài đặt hiển thị (chủ đề, giảm chuyển động) lên thẻ `&lt;html&gt;` (spec/10-ui.md §7.2, §8).
+thuộc tính được suy từ cài đặt người dùng đang hiển thị và cập nhật qua effect để luôn đồng bộ. apps/web/src/lib/theme.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ReducedMotion">ReducedMotion</a>
+<a class="open" data-zed="apps/web/src/lib/theme.ts:8" title="Mở trong Zed">apps/web/src/lib/theme.ts:8</a></header>
+<pre><code>type ReducedMotion = UserSettings[&quot;reducedMotion&quot;];</code></pre>
+<p>Áp dụng cài đặt hiển thị (chủ đề, giảm chuyển động) lên thẻ <code>&lt;html&gt;</code> (spec/10-ui.md §7.2, §8). Thuộc tính được suy từ cài đặt người dùng đang hiển thị và cập nhật qua effect để luôn đồng bộ.</p>
+</article>
+<article id="applyAccountDisplaySettings" class="sym" data-q="applyaccountdisplaysettings áp cài đặt hiển thị lấy từ server sau khi tải tài khoản. apps/web/src/lib/theme.ts">
+<header><span class="k k-function">function</span><a class="name" href="#applyAccountDisplaySettings">applyAccountDisplaySettings</a>
+<a class="open" data-zed="apps/web/src/lib/theme.ts:11" title="Mở trong Zed">apps/web/src/lib/theme.ts:11</a></header>
+<pre><code>function applyAccountDisplaySettings(settings: Pick&lt;UserSettings, &quot;theme&quot; | &quot;reducedMotion&quot;&gt;): void</code></pre>
+<p>Áp cài đặt hiển thị lấy từ server sau khi tải tài khoản.</p>
+</article>
+<article id="resetAccountDisplaySettings" class="sym" data-q="resetaccountdisplaysettings xoá cài đặt hiển thị trên trình duyệt khi phiên đăng nhập kết thúc. apps/web/src/lib/theme.ts">
+<header><span class="k k-function">function</span><a class="name" href="#resetAccountDisplaySettings">resetAccountDisplaySettings</a>
+<a class="open" data-zed="apps/web/src/lib/theme.ts:18" title="Mở trong Zed">apps/web/src/lib/theme.ts:18</a></header>
+<pre><code>function resetAccountDisplaySettings(): void</code></pre>
+<p>Xoá cài đặt hiển thị trên trình duyệt khi phiên đăng nhập kết thúc.</p>
+</article>
+<article id="applyTheme" class="sym" data-q="applytheme áp dụng chủ đề sáng/tối lên thẻ `&lt;html&gt;` (spec/10-ui.md §8).
+mặc định theo hệ thống (không có thuộc tính); &quot;light&quot; hoặc &quot;dark&quot; đặt thuộc tính data-theme. apps/web/src/lib/theme.ts">
+<header><span class="k k-function">function</span><a class="name" href="#applyTheme">applyTheme</a>
+<a class="open" data-zed="apps/web/src/lib/theme.ts:28" title="Mở trong Zed">apps/web/src/lib/theme.ts:28</a></header>
+<pre><code>function applyTheme(theme: Theme | undefined): void</code></pre>
+<p>Áp dụng chủ đề sáng/tối lên thẻ <code>&lt;html&gt;</code> (spec/10-ui.md §8). Mặc định theo hệ thống (không có thuộc tính); &quot;light&quot; hoặc &quot;dark&quot; đặt thuộc tính data-theme.</p>
+</article>
+<article id="setThemeCookie" class="sym" data-q="setthemecookie ghi theme một năm để server đặt data-theme trước lần vẽ kế tiếp (spec/_decisions.md, cookie xom_theme). apps/web/src/lib/theme.ts">
+<header><span class="k k-function">function</span><a class="name" href="#setThemeCookie">setThemeCookie</a>
+<a class="open" data-zed="apps/web/src/lib/theme.ts:38" title="Mở trong Zed">apps/web/src/lib/theme.ts:38</a></header>
+<pre><code>function setThemeCookie(theme: Theme): void</code></pre>
+<p>Ghi theme một năm để server đặt data-theme trước lần vẽ kế tiếp (spec/_decisions.md, cookie xom_theme).</p>
+</article>
+<article id="clearThemeCookie" class="sym" data-q="clearthemecookie xoá theme đã lưu trên trình duyệt khi đăng xuất. apps/web/src/lib/theme.ts">
+<header><span class="k k-function">function</span><a class="name" href="#clearThemeCookie">clearThemeCookie</a>
+<a class="open" data-zed="apps/web/src/lib/theme.ts:45" title="Mở trong Zed">apps/web/src/lib/theme.ts:45</a></header>
+<pre><code>function clearThemeCookie(): void</code></pre>
+<p>Xoá theme đã lưu trên trình duyệt khi đăng xuất.</p>
+</article>
+<article id="applyReducedMotion" class="sym" data-q="applyreducedmotion áp dụng cài đặt giảm chuyển động lên thẻ `&lt;html&gt;` (spec/10-ui.md §7.2).
+- &quot;system&quot;: theo hệ thống (không có thuộc tính data-motion).
+- &quot;on&quot;: ép giảm rung lắc / hiệu ứng nhanh (data-motion=&quot;reduce&quot;).
+- &quot;off&quot;: ghi đè prefers-reduced-motion của hệ thống để chạy hiệu ứng bình thường (data-motion=&quot;normal&quot;). apps/web/src/lib/theme.ts">
+<header><span class="k k-function">function</span><a class="name" href="#applyReducedMotion">applyReducedMotion</a>
+<a class="open" data-zed="apps/web/src/lib/theme.ts:57" title="Mở trong Zed">apps/web/src/lib/theme.ts:57</a></header>
+<pre><code>function applyReducedMotion(motion: ReducedMotion | undefined): void</code></pre>
+<p>Áp dụng cài đặt giảm chuyển động lên thẻ <code>&lt;html&gt;</code> (spec/10-ui.md §7.2).</p><ul><li>&quot;system&quot;: theo hệ thống (không có thuộc tính data-motion).</li><li>&quot;on&quot;: ép giảm rung lắc / hiệu ứng nhanh (data-motion=&quot;reduce&quot;).</li><li>&quot;off&quot;: ghi đè prefers-reduced-motion của hệ thống để chạy hiệu ứng bình thường (data-motion=&quot;normal&quot;).</li></ul>
+</article>
+</section>
 <section class="file" data-file="apps/web/src/lib/world/backoff.ts">
 <h3><a data-zed="apps/web/src/lib/world/backoff.ts">lib/world/backoff.ts</a></h3>
 <article id="reconnectDelay" class="sym" data-q="reconnectdelay thời gian chờ (ms) trước lần nối lại websocket thứ `attempt`, theo `spec/04-realtime.md` §2: exponential backoff + full jitter, chờ ngẫu nhiên trong 0..min(30 giây, 500 ms × 2^attempt).
@@ -9034,21 +9096,30 @@ server quyết định mọi thứ; lớp này chỉ lưu những gì server nó
 <h3><a data-zed="apps/web/src/providers/auth.tsx">providers/auth.tsx</a></h3>
 <article id="useAuth" class="sym" data-q="useauth hook lấy trạng thái đăng nhập và các hàm {@link authvalue}; chỉ dùng được bên trong {@link authprovider}. apps/web/src/providers/auth.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#useAuth">useAuth</a>
-<a class="open" data-zed="apps/web/src/providers/auth.tsx:21" title="Mở trong Zed">apps/web/src/providers/auth.tsx:21</a></header>
+<a class="open" data-zed="apps/web/src/providers/auth.tsx:23" title="Mở trong Zed">apps/web/src/providers/auth.tsx:23</a></header>
 <pre><code>function useAuth(): AuthValue</code></pre>
 <p>Hook lấy trạng thái đăng nhập và các hàm <code>AuthValue</code>; chỉ dùng được bên trong <a href="#AuthProvider"><code>AuthProvider</code></a>.</p>
 </article>
 <article id="AuthProvider" class="sym" data-q="authprovider component bao ngoài cả ứng dụng: lúc tải trang gọi `post /auth/refresh` để lấy accesstoken (giữ trong bộ nhớ) và biết đã đăng nhập chưa, cấp {@link useauth}. apps/web/src/providers/auth.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#AuthProvider">AuthProvider</a>
-<a class="open" data-zed="apps/web/src/providers/auth.tsx:28" title="Mở trong Zed">apps/web/src/providers/auth.tsx:28</a></header>
+<a class="open" data-zed="apps/web/src/providers/auth.tsx:30" title="Mở trong Zed">apps/web/src/providers/auth.tsx:30</a></header>
 <pre><code>function AuthProvider({ children }: { children: ReactNode })</code></pre>
 <p>Component bao ngoài cả ứng dụng: lúc tải trang gọi <code>POST /auth/refresh</code> để lấy AccessToken (giữ trong bộ nhớ) và biết đã đăng nhập chưa, cấp <a href="#useAuth"><code>useAuth</code></a>.</p>
 </article>
 <article id="useRequireMe" class="sym" data-q="userequireme hook cho trang cần đăng nhập: nếu chưa đăng nhập thì chuyển sang `/login?next=…` (nhớ trang hiện tại). trả người dùng khi đã biết, `null` khi đang tải hoặc chưa đăng nhập. apps/web/src/providers/auth.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#useRequireMe">useRequireMe</a>
-<a class="open" data-zed="apps/web/src/providers/auth.tsx:54" title="Mở trong Zed">apps/web/src/providers/auth.tsx:54</a></header>
+<a class="open" data-zed="apps/web/src/providers/auth.tsx:76" title="Mở trong Zed">apps/web/src/providers/auth.tsx:76</a></header>
 <pre><code>function useRequireMe(): Me | null</code></pre>
 <p>Hook cho trang cần đăng nhập: nếu chưa đăng nhập thì chuyển sang <code>/login?next=…</code> (nhớ trang hiện tại). Trả người dùng khi đã biết, <code>null</code> khi đang tải hoặc chưa đăng nhập.</p>
+</article>
+</section>
+<section class="file" data-file="apps/web/src/providers/display-settings-sync.tsx">
+<h3><a data-zed="apps/web/src/providers/display-settings-sync.tsx">providers/display-settings-sync.tsx</a></h3>
+<article id="DisplaySettingsSync" class="sym" data-q="displaysettingssync tải và áp cài đặt hiển thị của tài khoản trên mọi trang đã đăng nhập. apps/web/src/providers/display-settings-sync.tsx">
+<header><span class="k k-function">function</span><a class="name" href="#DisplaySettingsSync">DisplaySettingsSync</a>
+<a class="open" data-zed="apps/web/src/providers/display-settings-sync.tsx:10" title="Mở trong Zed">apps/web/src/providers/display-settings-sync.tsx:10</a></header>
+<pre><code>function DisplaySettingsSync()</code></pre>
+<p>Tải và áp cài đặt hiển thị của tài khoản trên mọi trang đã đăng nhập.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/providers/query.tsx">

@@ -32,7 +32,6 @@ export function FocusSection({
           onChange={(e) =>
             void saveSettingChange({
               focus: {
-                ...settings.focus,
                 defaultRhythm: e.target.value as UserSettings["focus"]["defaultRhythm"],
               },
             })
@@ -58,7 +57,6 @@ export function FocusSection({
           onChange={(e) =>
             void saveSettingChange({
               focus: {
-                ...settings.focus,
                 checkViaPush: e.target.checked,
               },
             })
@@ -74,7 +72,6 @@ export function FocusSection({
           onChange={(e) =>
             void saveSettingChange({
               focus: {
-                ...settings.focus,
                 unmuteOnBreak: e.target.checked,
               },
             })

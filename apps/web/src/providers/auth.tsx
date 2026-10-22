@@ -1,9 +1,11 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import type { Me } from "@xom/protocol";
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import { resetAccountDisplaySettings } from "#src/lib/theme.ts";
 
 /** Giá trị mà {@link AuthProvider} chia sẻ cho cả ứng dụng. */
 interface AuthValue {
@@ -27,7 +29,19 @@ export function useAuth(): AuthValue {
 /** Component bao ngoài cả ứng dụng: lúc tải trang gọi `POST /auth/refresh` để lấy AccessToken (giữ trong bộ nhớ) và biết đã đăng nhập chưa, cấp {@link useAuth}. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [me, setMe] = useState<Me | null | undefined>(undefined);
+
+  const setCurrentUser = useCallback(
+    (nextMe: Me | null) => {
+      if (me?.userId !== nextMe?.userId) {
+        void queryClient.cancelQueries({ queryKey: ["me", "settings"] });
+        queryClient.removeQueries({ queryKey: ["me", "settings"] });
+      }
+      setMe(nextMe);
+    },
+    [me, queryClient],
+  );
 
   useEffect(() => {
     api
@@ -36,16 +50,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => setMe(null));
   }, []);
 
+  useEffect(() => {
+    if (me !== null) return;
+    resetAccountDisplaySettings();
+    void queryClient.cancelQueries({ queryKey: ["me", "settings"] });
+    queryClient.removeQueries({ queryKey: ["me", "settings"] });
+  }, [me, queryClient]);
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
     } finally {
-      setMe(null);
+      resetAccountDisplaySettings();
+      setCurrentUser(null);
       router.push("/login");
     }
-  }, [router]);
+  }, [router, setCurrentUser]);
 
-  const value = useMemo(() => ({ me, setMe, logout }), [me, logout]);
+  const value = useMemo(() => ({ me, setMe: setCurrentUser, logout }), [me, setCurrentUser, logout]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
