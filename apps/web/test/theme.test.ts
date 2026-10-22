@@ -66,7 +66,7 @@ describe("Theme and Display Settings", () => {
 
   test("theme cookie uses server-readable attributes and can be cleared on logout", () => {
     setThemeCookie("dark");
-    expect(cookie).toBe("xom_theme=dark; Path=/; SameSite=Lax; Secure");
+    expect(cookie).toBe("xom_theme=dark; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
 
     clearThemeCookie();
     expect(cookie).toBe("xom_theme=; Path=/; Max-Age=0; SameSite=Lax; Secure");
@@ -79,7 +79,7 @@ describe("Theme and Display Settings", () => {
 
     expect(attributes["data-theme"]).toBe("dark");
     expect(attributes["data-motion"]).toBe("reduce");
-    expect(cookie).toBe("xom_theme=dark; Path=/; SameSite=Lax; Secure");
+    expect(cookie).toBe("xom_theme=dark; Path=/; Max-Age=31536000; SameSite=Lax; Secure");
   });
 
   test("resetting account display settings clears theme, motion, and cookie", () => {
