@@ -9,7 +9,7 @@
 |---|---|
 | Công cụ | PostgreSQL 17, Drizzle ORM `0.45.4`, drizzle-kit `0.31.11`, driver `drizzle-orm/bun-sql` (Bun.sql, không thêm gói). |
 | Khoá chính | `id uuid` UUIDv7. App sinh bằng `Bun.randomUUIDv7()`; DB có `DEFAULT uuidv7()` (hàm SQL ở migration `0000_extensions`, PG 18 có sẵn hàm cùng tên) cho service viết bằng ngôn ngữ khác. Bảng nối thuần dùng khoá chính ghép, không có `id`: `space_members`, `zone_access`, `space_areas`, `vote_ballots`, `gathering_members`, `quest_progress`, `meetup_rsvps`, `meetup_attendance`, `file_opens`. `items` dùng `item_key`, `collab_docs` dùng `name`. |
-| Thời gian | `timestamptz`. Mọi bảng có `created_at`; bảng có sửa thì thêm `updated_at` (Drizzle `$onUpdate`). Bảng chỉ ghi thêm (`ledger_entries`, `thanks`, `chat_messages`, `file_opens`…) không có `updated_at`. "Ngày" (chuỗi, trần thưởng) tính theo `Asia/Ho_Chi_Minh`, lưu kiểu `date`. |
+| Thời gian | `timestamptz`. Mọi bảng có `created_at`; bảng có sửa thì thêm `updated_at` (Drizzle `$onUpdate`). Bảng chỉ ghi thêm (`ledger_entries`, `thanks`, `chat_messages`, `file_opens`…) không có `updated_at`. "Ngày" (chuỗi, trần thưởng) tính theo múi giờ của user hoặc của xóm (02 §6.5), lưu kiểu `date`. |
 | Enum | `pgEnum` dựng từ mảng trong `@xom/protocol/enums` (`packages/db/src/schema/enums.ts`), không gõ lại giá trị. Tên kiểu: số ít, `snake_case` (`role`, `ledger_reason`, `chat_channel`…). Tập giá trị mở hoặc chưa có trong glossary dùng `text` + `CHECK` (ghi ở §9). |
 | JSON | Cột `jsonb` khai báo bằng `customType` (`_common.ts`): `jsonb()` gốc của Drizzle bị stringify hai lần với bun-sql. Test kiểm tra `jsonb_typeof = 'object'`. Thứ cần lọc thường xuyên phải là cột riêng. |
 | Xoá | Nội dung người dùng xoá mềm bằng `deleted_at` (posts, comments, files, chat_messages, guestbook_entries, spaces). Quan hệ con dùng `ON DELETE CASCADE` theo chủ (space, user) để xoá cứng chạy được khi dọn dữ liệu. |
@@ -49,7 +49,7 @@ Bản nháp recap **không** lưu (đã chốt 18/10/2026): api dựng nháp khi
 
 | Bảng | Mục đích | Cột chính | Ràng buộc | Ghi |
 |---|---|---|---|---|
-| `spaces` | Xóm | `slug?` (link đẹp từ cấp 3), `name`, `visibility`, `template_key`, `template_version`, `created_by`, `deleted_at` | `slug` unique `^[a-z0-9-]{3,40}$`; **đúng một owner** (xem dưới) | api |
+| `spaces` | Xóm | `slug?` (link đẹp từ cấp 3), `name`, `visibility`, `template_key`, `template_version`, `timezone` (IANA, mặc định múi giờ người tạo), `timezone_changed_at`, `created_by`, `deleted_at` | `slug` unique `^[a-z0-9-]{3,40}$`; **đúng một owner** (xem dưới) | api |
 | `space_members` | Thành viên + vai trò | PK `(space_id, user_id)`, `role`, `settings` jsonb (`MemberSettings`, chỉ phần khác mặc định), `settings_version` integer, `invite_id?` | index unique một phần `(space_id) WHERE role = 'owner'` (tối đa một) + constraint trigger hoãn tới COMMIT (ít nhất một). Chuyển chủ trong một transaction được | api |
 | `space_invites` | Lời mời | `code` unique, `role` (không được `owner`), `max_uses`, `use_count`, `expires_at`, `revoked_at` | `use_count ≤ max_uses` | api |
 | `space_areas` | Khu đã mở | PK `(space_id, area_key)`, `unlocked_at`, `quest_id?` | **Chỉ có hàng cho khu đã mở**; sảnh luôn mở, không cần hàng (đề xuất) | worker (công trình xong ở worker) |
@@ -88,9 +88,10 @@ Khoá idempotency: mua đồ dùng `Idempotency-Key` client gửi; thưởng dù
 | `gatherings` | Tụ họp | `zone_id`, `started_at`, `ended_at`, `peak_members ≥ 3` | tối đa một tụ họp mở mỗi zone | worker |
 | `gathering_members` | Ai có mặt trong tụ họp | PK `(gathering_id, user_id)`, `joined_at`, `left_at`, `present_seconds` | | worker |
 | `thanks` | Cảm ơn | `from_user_id`, `to_user_id`, `space_id?`, `file_id?`, `note` | không tự cảm ơn | world (`thanks:send`; world biết ai cùng zone 5 phút gần nhất) |
-| `streaks` | Chuỗi | `kind`, `user_id`, `partner_id?`, `current`, `best`, `last_day` date, `freezes_left` | solo: một hàng mỗi user; pair: `user_id < partner_id`, unique cặp; `best ≥ current` | worker |
-| `quests` | Nhiệm vụ (định nghĩa trong code theo `quest_key`) | `scope`, `kind`, `space_id?`/`user_id?`/`partner_id?`, `area_key?`, `goal` jsonb `{metric: đích}`, `reward_coins`, `starts_at`, `ends_at`, `completed_at` | `scope` khớp cột chủ; `kind = build` ⇔ có `area_key` và `scope = space`; một công trình mỗi `(space, area)` | worker |
+| `streaks` | Chuỗi | `user_id`, `current`, `best`, `last_day` date, `freezes_left` | một hàng mỗi user; `best ≥ current` | worker |
+| `quests` | Nhiệm vụ (định nghĩa trong code theo `quest_key`) | `scope` (`user`/`space`), `kind` (`weekly`/`build`), `space_id?`/`user_id?`, `area_key?`, `goal` jsonb `{metric: đích}`, `reward_coins`, `starts_at`, `ends_at`, `completed_at` | `scope` khớp cột chủ; `kind = build` ⇔ có `area_key` và `scope = space`; một công trình mỗi `(space, area)` | worker |
 | `quest_progress` | Tiến độ | PK `(quest_id, metric)`, `value` | `metric` `snake_case` | worker |
+| `quest_participants` | Người tham gia nhiệm vụ `space` (có đóng góp tiến độ > 0 trong kỳ); thưởng chỉ chia cho họ | PK `(quest_id, user_id)`, `first_contributed_at` | chỉ ghi thêm (đề xuất) | worker |
 | `trees` | Cây trong vườn | `space_id`, `user_id`, `focus_session_id` unique, `species`, `state`, `tx/ty?`, `grown_at` | một cây mỗi phiên | worker |
 | `guestbook_entries` | Sổ lưu bút | `space_id`, `author_id`, `body` ≤ 500 | | api |
 
@@ -156,7 +157,7 @@ Redis chỉ giữ thứ **mất được** hoặc dựng lại được; sự th
 |---|---|---|---|---|
 | `presence:{spaceId}` | hash | `userId` → JSON `{state, activity?, zoneId?, connectedAt}` | làm mới mỗi 30 s, `EXPIRE` 90 s; world xoá trường khi ngắt | world |
 | `feed:{userId}` | list | id bài trang đầu bảng tin, mới nhất trước, giữ 200 (`LTRIM`) | 10 phút; xoá khi người đó theo dõi/bỏ theo dõi | api |
-| `cap:{userId}:{yyyymmdd}:{reason}` | string (số) | đếm lần/số Xu đã thưởng trong ngày theo lý do (ngày giờ VN) | 48 giờ | worker |
+| `cap:{userId}:{yyyymmdd}:{reason}` | string (số) | đếm lần/số Xu đã thưởng trong ngày theo lý do (ngày theo múi giờ của user) | 48 giờ | worker |
 | `cap:{userId}:{yyyyww}:{reason}` | string (số) | trần theo tuần (file chia sẻ 3/tuần, tổ chức sự kiện 2/tuần) (đề xuất) | 8 ngày | worker |
 | `ratelimit:{scope}:{key}` | string (số) | đếm request theo cửa sổ cố định, ví dụ `ratelimit:ip:{ip}:auth`, `ratelimit:user:{userId}:chat` | bằng độ dài cửa sổ | app nhận request |
 | `rhythm:{zoneId}` | hash | `rhythm`, `startedAt` (epoch ms), `startedBy` | hết khi zone trống + 10 phút, hoặc khi tắt | world |

@@ -220,7 +220,7 @@ Làm cùng #55 (theo dõi ở #52).
 - Cấp xóm theo tổng Xu từng góp: 1 (0: 12 ô đặt đồ, 1 bảng trắng), 2 (1.500: 24 ô, đổi màu tường/sàn, emote riêng), 3 (5.000: 40 ô, khu mới thứ 2, link đẹp `xom.app/<slug>`), 4 (12.000: "Xóm nổi bật", sân khấu 100 người).
 - Area: map vẽ sẵn mọi khu; khu khoá phủ "công trường" + thanh tiến độ; world có tường chặn ở cửa khu khoá; mở khoá → `area:unlocked`, pháo hoa cho cả space.
 - Công trình (Build): mở một area bằng Xu + hỗn hợp đóng góp (ví dụ số giờ tập trung, số ghi chú chung, số tụ họp ≥ 4 người).
-- Giữ: chuỗi + chuỗi đôi + phiếu nghỉ (1/tuần), nhiệm vụ cặp, vườn (cây mỗi phiên tập trung ≥ 25 phút; **không** héo khi rời tab, chỉ héo khi tự dừng sớm hoặc không trả lời hỏi thăm), sao xóm (tiện ích + cảnh quan), sổ lưu bút, linh vật, recap + thẻ chia sẻ, Xóm Wrapped.
+- Giữ: chuỗi + phiếu nghỉ (1/tuần) (chuỗi đôi và nhiệm vụ cặp đã bỏ 23/10/2026, xem mục cuối), vườn (cây mỗi phiên tập trung ≥ 25 phút; **không** héo khi rời tab, chỉ héo khi tự dừng sớm hoặc không trả lời hỏi thăm), sao xóm (tiện ích + cảnh quan), sổ lưu bút, linh vật, recap + thẻ chia sẻ, Xóm Wrapped.
 - **Bỏ**: Boss mùa thi, Đoàn tàu học, Bức tường pixel, chat người ở gần, Pomodoro làm đơn vị tính.
 - Nguyên tắc: hợp tác trước cạnh tranh sau (không bảng xếp hạng cá nhân toàn hệ thống); tính năng cốt lõi luôn miễn phí, Xu chỉ mở tiện ích/trải nghiệm/trang trí; không tiền thật; riêng tư (đo tập trung bằng camera chỉ là tuỳ chọn tự bật, chỉ lưu số giây); lỡ một ngày không bị phạt nặng.
 
@@ -249,3 +249,13 @@ Làm cùng #55 (theo dõi ở #52).
 - **Ai ghi bảng**: `space_areas` → worker; `thanks` → world; `reports`, `space_bans`, `push_subscriptions` → api. Ngoại lệ cấp cột: `notifications.read_at` (api), `space_items.state` (world).
 - **Màu**: nhấn indigo `#3D53D3`; ổ khoá phòng đất nung `#B04520` (đỏ dành cho bận, lỗi, REC). Thế giới dùng cùng token với UI.
 - **Tên mẫu xóm**: `team_office`, `club_house`, `class_hall`, `cozy_house`; ví dụ trong tài liệu dùng `team_office`.
+
+## Ngày theo múi giờ, bỏ chuỗi đôi và nhiệm vụ cặp (chủ dự án chốt 23/10/2026)
+
+- **Bản đầu**: mọi "ngày" và "tuần" của luật tính theo `Asia/Ho_Chi_Minh`; `UserSettings.timeZone` chỉ để hiển thị. **Đổi thành**: luật cá nhân (trần Xu/ngày, giới hạn lần/ngày, chuỗi, phiếu nghỉ, biểu giá phút tập trung, thưởng tụ họp, nhiệm vụ `user`) theo múi giờ hiệu lực của user; luật của cả xóm (nhiệm vụ `space`, công trình, thống kê) theo `spaces.timezone`. Chi tiết: 02 §6.5.
+- **User**: tự đổi, không tự theo thiết bị; tối đa 1 lần/ngày; hiệu lực từ 00:00 kế tiếp; banner gợi ý khi múi giờ thiết bị khác cài đặt. Lý do không tự đổi theo thiết bị: đổi múi giờ liên tục để mở trần ngày nhiều lần; server không kiểm chứng được múi giờ do máy khách báo. Cái giá: người đi xa phải tự đổi (banner giảm nhẹ).
+- **Xóm**: có `spaces.timezone`, mặc định là múi giờ của người tạo, owner đổi được với cùng giới hạn và quy tắc hiệu lực (không lấy theo múi giờ chủ xóm mỗi lúc).
+- **Tụ họp**: ngày thưởng, trần ngày và "3/ngày" theo múi giờ của **người nhận**, để mọi trần ngày của một user dùng cùng một mốc ngày.
+- **Lý do chung**: người dùng ngoài giờ VN có "ngày" lệch giờ nên trần và chuỗi tính sai trải nghiệm. Tham khảo sản phẩm khác (Duolingo, Anki, Habitica, Focusmate): phần lớn dùng múi giờ của người dùng; nguồn là bài của người dùng/blog, không phải tài liệu chính thức. Cái giá: phải dùng thư viện múi giờ (ngày chuyển giờ mùa hè dài 23/25 giờ), worker lập lịch theo múi giờ (nạp phiếu nghỉ, nhắc chuỗi).
+- **Bỏ** chuỗi đôi (`streaks.kind = pair`) và nhiệm vụ cặp (`quests.scope = pair`, `kind = pair`). Lý do: chuỗi đôi lệch múi giờ khó định nghĩa và không có chuẩn chung; giao diện chọn cặp, nhiều cặp phức tạp so với một xóm toàn tương tác chung. Thay bằng nhiệm vụ cá nhân và nhiệm vụ cả xóm. Sửa dòng "Giữ: chuỗi + chuỗi đôi + ... nhiệm vụ cặp" ở mục Gamification khác: chỉ còn chuỗi cá nhân + phiếu nghỉ, nhiệm vụ cá nhân và nhiệm vụ xóm.
+- **Thưởng nhiệm vụ xóm**: chia cho từng người tham gia (ví cá nhân), không vào quỹ như bản đầu. "Tham gia" = có đóng góp tiến độ > 0 trong kỳ của nhiệm vụ; không tham gia thì không có thưởng. Cần bảng `quest_participants` (đề xuất).

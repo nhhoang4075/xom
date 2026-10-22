@@ -12,7 +12,7 @@
 | Định dạng | JSON UTF-8, khoá `camelCase` giống TS. Không trả trường `undefined`; trường không có giá trị là `null` |
 | Path | Danh từ số nhiều, `kebab-case`, tối đa 2 tham số ID trong path (`/spaces/:spaceId/zones/:zoneId`). Tài nguyên có ID toàn cục thì đi thẳng (`/files/:fileId`, `/meetups/:meetupId`) |
 | ID | UUIDv7 dạng chuỗi; `itemKey`, `templateKey` là khoá tĩnh `snake_case`; `areaKey`, `mapKey` theo Tiled (`kebab-case`) |
-| Thời gian | ISO 8601 UTC (`2026-10-17T08:30:00.000Z`). "Ngày" (trần, chuỗi, thống kê) tính theo `Asia/Ho_Chi_Minh`, dạng `YYYY-MM-DD` |
+| Thời gian | ISO 8601 UTC (`2026-10-17T08:30:00.000Z`). "Ngày" (trần, chuỗi, thống kê) tính theo múi giờ của user hoặc của xóm (02 §6.5), dạng `YYYY-MM-DD` |
 | Method | `GET` đọc; `POST` tạo hoặc hành động; `PATCH` sửa một phần; `PUT` thay toàn bộ hoặc đặt trạng thái idempotent (`/reactions`, `/meetups/:id/rsvp`, `/votes/:id/ballot`); `DELETE` xoá |
 | Mã thành công | 200 (có body), 201 (tạo mới), 202 (đã nhận, xử lý sau hoặc cần bình chọn), 204 (không body), 302 (OAuth) |
 | Kiểm tra đầu vào | `contract(operationId).params/query/body(...)` với đúng schema của endpoint trong `packages/protocol`; sai thì 400 `validation_failed` kèm `issues`. Trường lạ bị bỏ qua. Response cũng đi qua `contract(...).response(...)` trước khi trả về |
@@ -198,7 +198,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | GET | `/me/focus-sessions` | Bearer | chính mình | query | `ListMyFocusSessionsResponse` | Lịch sử phiên tập trung |
 | GET | `/me/focus-stats` | Bearer | chính mình | query | `FocusStats` | Số phút tập trung theo ngày |
 | POST | `/me/focus-confirmations` | Bearer | chủ phiên | `FocusConfirmRequest` | — | Trả lời hỏi thăm từ thông báo đẩy. 204; api phát focus.confirmed; world (chủ focus_sessions) áp vào phiên. |
-| GET | `/me/streaks` | Bearer | chính mình | — | `ListMyStreaksResponse` | Chuỗi và chuỗi đôi |
+| GET | `/me/streaks` | Bearer | chính mình | — | `ListMyStreaksResponse` | Chuỗi của tôi |
 | GET | `/spaces/:spaceId/trees` | Bearer | member/guest (theo 02-domain) | query | `ListTreesResponse` | Vườn của space |
 | GET | `/spaces/:spaceId/guestbook-entries` | tuỳ chọn | space public | query | `ListGuestbookResponse` | Sổ lưu bút |
 | POST | `/spaces/:spaceId/guestbook-entries` | Bearer | đã đăng nhập; space public | `CreateGuestbookEntryRequest` | `GuestbookEntry` | Để lại lời nhắn. 201; 1/ngày/space/user (đề xuất) |
@@ -259,7 +259,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | GET | `/me/spaces` | Bearer | chính mình | — | `ListMySpacesResponse` | Space tôi là thành viên (ghim lên đầu) |
 | POST | `/spaces` | Bearer | đã đăng nhập; tối đa 5 space làm owner (đề xuất) (theo 02-domain) | `CreateSpaceRequest` | `Space` | Tạo space từ mẫu xóm. **Idempotency-Key**; 201; 5/ngày/user |
 | GET | `/spaces/:spaceId` | tuỳ chọn | public/unlisted: ai cũng xem; private: member (theo 02-domain) | — | `Space` | Thông tin space |
-| PATCH | `/spaces/:spaceId` | Bearer | owner/admin (theo 02-domain) | `UpdateSpaceRequest` | `Space` | Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3) |
+| PATCH | `/spaces/:spaceId` | Bearer | owner/admin (theo 02-domain) | `UpdateSpaceRequest` | `Space` | Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3), `timezone` (chỉ owner; tối đa 1 lần/ngày, hiệu lực từ 00:00 kế tiếp, đổi quá giới hạn → 409 `quota_exceeded`) |
 | DELETE | `/spaces/:spaceId` | Bearer | owner (theo 02-domain) | — | — | Xoá space. 204 |
 | GET | `/spaces/:spaceId/world` | Bearer | member/guest (theo 02-domain) | — | `World` | Bản đồ, zone, area, đồ vật để tải trước |
 | GET | `/spaces/:spaceId/stats` | Bearer | owner/admin (theo 02-domain) | query | `SpaceStats` | Thống kê hoạt động |
@@ -302,7 +302,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/quests` | Bearer | member/guest (theo 02-domain) | query | `ListSpaceQuestsResponse` | Nhiệm vụ của space, gồm công trình (kind = build) |
-| GET | `/me/quests` | Bearer | chính mình | — | `ListMyQuestsResponse` | Nhiệm vụ tuần và nhiệm vụ cặp của tôi |
+| GET | `/me/quests` | Bearer | chính mình | — | `ListMyQuestsResponse` | Nhiệm vụ tuần của tôi và của các xóm tôi tham gia |
 | POST | `/quests/:questId/contributions` | Bearer | self: member; fund: owner/admin | `BuildContributionRequest` | `Quest` | Góp Xu cho công trình. **Idempotency-Key**; 201. api ghi ledger (`purchase`, ref `build`), phát build.contributed; worker cộng tiến độ, đủ mục thì mở area. Cảm ơn không có REST: dùng `thanks:send`. |
 
 #### items
