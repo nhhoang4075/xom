@@ -1,3 +1,4 @@
+import type { Logger } from "@xom/core/ports/logger";
 import { schema } from "@xom/db";
 import type {
   Me,
@@ -38,7 +39,7 @@ export const PHOTO_UPLOAD_TTL_SECONDS = 5 * 60;
  * Sinh key `users/{userId}/photo/{uuidv7}.{webp|jpg}`, trả vé có hạn 5 phút (300s), giới hạn 2 MB.
  */
 export async function createPhotoUpload(
-  deps: Pick<Deps, "ids" | "objectStore"> & Partial<Pick<Deps, "clock">>,
+  deps: Pick<Deps, "clock" | "ids" | "objectStore">,
   userId: string,
   input: z.output<typeof PhotoUploadRequest>,
 ): Promise<PhotoUploadResponse> {
@@ -51,7 +52,7 @@ export async function createPhotoUpload(
     PHOTO_MAX_BYTES,
     PHOTO_UPLOAD_TTL_SECONDS,
   );
-  const now = deps.clock ? deps.clock.now() : new Date();
+  const now = deps.clock.now();
   const expiresAt = new Date(now.getTime() + PHOTO_UPLOAD_TTL_SECONDS * 1000).toISOString();
   return {
     uploadUrl: signed.url,
@@ -108,7 +109,7 @@ export async function getMe(deps: Pick<Deps, "db">, userId: string): Promise<Me>
  * `handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`.
  */
 export async function updateMe(
-  deps: Pick<Deps, "db"> & Partial<Pick<Deps, "objectStore">>,
+  deps: Pick<Deps, "db"> & Partial<Pick<Deps, "objectStore">> & { logger: Pick<Logger, "warn"> },
   userId: string,
   patch: z.output<typeof UpdateMeRequest>,
 ): Promise<Me> {
@@ -156,7 +157,7 @@ export async function updateMe(
       try {
         await deps.objectStore.delete(oldPhotoKey);
       } catch (err) {
-        console.warn(`Failed to delete old photo ${oldPhotoKey}:`, err);
+        deps.logger.warn(`Failed to delete old photo ${oldPhotoKey}`, err);
       }
     }
 

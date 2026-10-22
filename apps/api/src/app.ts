@@ -88,7 +88,7 @@ export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpr
     credentials: true,
     exposedHeaders: ["RateLimit", "RateLimit-Policy", "Retry-After", "x-request-id"],
   });
-  app.use(requestIdMiddleware());
+  app.use(requestIdMiddleware(deps.ids));
   app.use(requireJsonBody());
   app.useGlobalFilters(new ErrorFilter());
   app.set("trust proxy", 1); // Railway terminates TLS in front of us

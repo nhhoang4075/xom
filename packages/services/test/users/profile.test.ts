@@ -1,10 +1,26 @@
 /** Profile. Real Postgres, own database suffix `users_profile` (see ./setup.ts). */
 import { describe, expect, test } from "bun:test";
 import { randomIds } from "@xom/adapters";
-import { createPhotoUpload, getMe, isOwnPhotoKey, PHOTO_MAX_BYTES, updateMe } from "#src/index.ts";
+import {
+  createPhotoUpload,
+  getMe,
+  isOwnPhotoKey,
+  PHOTO_MAX_BYTES,
+  updateMe as updateMeService,
+} from "#src/index.ts";
 import { useServices } from "#test/setup.ts";
 
 const { deps, objectStore, signUp, codeOf } = useServices("users_profile");
+const quietLogger: { warn: (message: string, extra?: unknown) => void } = { warn: () => {} };
+
+function updateMe(
+  allDeps: typeof deps,
+  userId: string,
+  patch: Parameters<typeof updateMeService>[2],
+  logger: typeof quietLogger = quietLogger,
+) {
+  return updateMeService({ db: allDeps.db, objectStore: allDeps.objectStore, logger }, userId, patch);
+}
 
 describe("profile photo", () => {
   const userId = "0194d6c0-0000-7000-8000-000000000001";
@@ -28,6 +44,7 @@ describe("profile photo", () => {
       contentType: "image/webp",
       sizeBytes: 100_000,
     });
+    expect(webpRes.expiresAt).toBe(new Date(deps.clock.now().getTime() + 5 * 60 * 1000).toISOString());
     expect(webpRes.photoKey).toMatch(new RegExp(`^users/${userId}/photo/[0-9a-f-]{36}\\.webp$`));
     expect(webpRes.uploadUrl).toStartWith(`http://localhost:3001/dev/objects/${webpRes.photoKey}`);
     expect(webpRes.uploadUrl).toContain("sig=");
@@ -85,8 +102,7 @@ describe("profile photo", () => {
   test("updateMe fails closed if deps.objectStore is missing when patch.photoKey is provided", async () => {
     const u = await signUp("photo-failclosed");
     const key = `users/${u.user.id}/photo/${randomIds.uuid()}.webp`;
-    const depsNoStore = { db: deps.db };
-    expect(() => updateMe(depsNoStore, u.user.id, { photoKey: key })).toThrow(
+    expect(() => updateMeService({ db: deps.db, logger: quietLogger }, u.user.id, { photoKey: key })).toThrow(
       "objectStore is required when patch.photoKey is provided",
     );
   });
@@ -101,13 +117,16 @@ describe("profile photo", () => {
     objectStore.saveObject(p2, Buffer.from("data2"), "image/webp");
 
     // Mock delete to throw
+    const warnings: string[] = [];
+    const logger = { warn: (message: string) => warnings.push(message) };
     const origDelete = objectStore.delete.bind(objectStore);
     objectStore.delete = async () => {
       throw new Error("Disk write error or permission denied");
     };
     try {
-      const updated = await updateMe(deps, u.user.id, { photoKey: p2 });
+      const updated = await updateMe(deps, u.user.id, { photoKey: p2 }, logger);
       expect(updated.photoKey).toBe(p2);
+      expect(warnings).toEqual([`Failed to delete old photo ${p1}`]);
     } finally {
       objectStore.delete = origDelete;
     }
