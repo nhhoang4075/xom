@@ -75,6 +75,7 @@
       "version": "0.1.0",
       "dependencies": {
         "@xom/core": "workspace:*",
+        "@xom/protocol": "workspace:*",
         "jose": "6.2.12",
       },
       "devDependencies": {
