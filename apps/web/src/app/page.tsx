@@ -1,6 +1,6 @@
 "use client";
 
-import type { Space } from "@xom/protocol";
+import type { MemberSettings, Space } from "@xom/protocol";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useEffect, useState } from "react";
@@ -9,12 +9,17 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { inviteCodeFrom } from "#src/lib/paths.ts";
 import { useAuth, useRequireMe } from "#src/providers/auth.tsx";
 
+interface MySpaceItem {
+  space: Space;
+  memberSettings: MemberSettings;
+}
+
 /** Trang chủ `/` sau khi đăng nhập: danh sách xóm của tôi (`GET /me/spaces`), tạo xóm mới (`POST /spaces`) và nhập mã hoặc link lời mời (chuyển sang `/invite/<mã>`). Chưa đăng nhập thì chuyển về `/login`. Bản rút gọn của S7, S8 trong spec/11. */
 export default function HomePage() {
   const me = useRequireMe();
   const { logout } = useAuth();
   const router = useRouter();
-  const [spaces, setSpaces] = useState<Space[] | null>(null);
+  const [spaces, setSpaces] = useState<MySpaceItem[] | null>(null);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,7 +29,7 @@ export default function HomePage() {
     if (!me) return;
     api
       .mySpaces()
-      .then((r) => setSpaces(r.items.map((i) => i.space)))
+      .then((r) => setSpaces(r.items))
       .catch(() => setError("Không tải được danh sách xóm."));
   }, [me]);
 
@@ -79,10 +84,25 @@ export default function HomePage() {
           <p className="muted">Bạn chưa ở trong xóm nào. Tạo xóm mới hoặc nhập mã mời.</p>
         ) : (
           <ul className="list">
-            {spaces.map((s) => (
+            {spaces.map(({ space: s, memberSettings: ms }) => (
               <li key={s.spaceId}>
                 <span>
-                  <strong>{s.name}</strong> <span className="muted">· {s.memberCount} thành viên</span>
+                  <strong>{s.name}</strong>{" "}
+                  {ms?.pinned && (
+                    <span
+                      className="muted"
+                      style={{
+                        fontSize: "var(--xom-text-xs)",
+                        padding: "1px 6px",
+                        borderRadius: "var(--xom-radius-sm)",
+                        background: "var(--xom-color-border)",
+                        marginRight: "var(--xom-space-1)",
+                      }}
+                    >
+                      Đã ghim
+                    </span>
+                  )}
+                  <span className="muted">· {s.memberCount} thành viên</span>
                 </span>
                 <Link className="btn" href={`/s/${s.spaceId}`}>
                   Vào xóm

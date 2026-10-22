@@ -1,11 +1,11 @@
 import type { Role } from "@xom/core/rules";
 import { templateMap } from "@xom/core/sim";
 import { schema } from "@xom/db";
-import type { CreateSpaceRequest, Space } from "@xom/protocol";
-import { and, count, desc, eq, isNull } from "drizzle-orm";
+import type { CreateSpaceRequest, MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
+import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
-import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
+import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
 
 const { spaces, spaceMembers, zones } = schema;
 /** Một dòng bảng `spaces` đọc từ DB. */
@@ -138,6 +138,24 @@ export async function createSpace(
 }
 
 /**
+ * Đổi dữ liệu cài đặt thành viên (jsonb settings + settings_version + updatedAt) thành DTO `MemberSettings`.
+ */
+export function toMemberSettings(
+  raw: Record<string, unknown>,
+  version: number,
+  updatedAt: Date | string,
+): MemberSettings {
+  return {
+    version: 1,
+    revision: version,
+    muteSpace: raw.muteSpace === true,
+    muteSpaceChat: raw.muteSpaceChat === true,
+    pinned: raw.pinned === true,
+    updatedAt: updatedAt instanceof Date ? updatedAt.toISOString() : (updatedAt ?? new Date().toISOString()),
+  };
+}
+
+/**
  * Danh sách xóm mà user là thành viên kèm cài đặt trong xóm (MemberSettings). Xóm ghim lên đầu, còn lại mới tham gia trước.
  */
 export async function listMySpaces(deps: Pick<Deps, "db">, userId: string) {
@@ -146,7 +164,9 @@ export async function listMySpaces(deps: Pick<Deps, "db">, userId: string) {
       space: spaces,
       role: spaceMembers.role,
       settings: spaceMembers.settings,
+      settingsVersion: spaceMembers.settingsVersion,
       joined: spaceMembers.createdAt,
+      updatedAt: spaceMembers.updatedAt,
     })
     .from(spaceMembers)
     .innerJoin(spaces, eq(spaces.id, spaceMembers.spaceId))
@@ -155,7 +175,7 @@ export async function listMySpaces(deps: Pick<Deps, "db">, userId: string) {
   const items = await Promise.all(
     rows.map(async (r) => ({
       space: await toSpace(deps, r.space, r.role),
-      memberSettings: toMemberSettings(r.settings, r.joined),
+      memberSettings: toMemberSettings(r.settings, r.settingsVersion, r.updatedAt),
     })),
   );
   // pinned first, then newest
@@ -163,15 +183,125 @@ export async function listMySpaces(deps: Pick<Deps, "db">, userId: string) {
   return { items };
 }
 
-function toMemberSettings(raw: Record<string, unknown>, updatedAt: Date) {
-  return {
-    version: 1,
-    revision: typeof raw.revision === "number" ? raw.revision : 0,
-    muteSpace: raw.muteSpace === true,
-    muteSpaceChat: raw.muteSpaceChat === true,
-    pinned: raw.pinned === true,
-    updatedAt: updatedAt.toISOString(),
-  };
+/**
+ * Lấy cài đặt của tôi trong một xóm (`GET /spaces/:spaceId/members/me/settings`).
+ * Ném `not_found` nếu không tìm thấy thành viên hoặc xóm đã xoá.
+ */
+export async function getMemberSettings(
+  deps: Pick<Deps, "db">,
+  spaceId: string,
+  userId: string,
+): Promise<MemberSettings> {
+  const [member] = await deps.db
+    .select({
+      settings: spaceMembers.settings,
+      settingsVersion: spaceMembers.settingsVersion,
+      updatedAt: spaceMembers.updatedAt,
+    })
+    .from(spaceMembers)
+    .innerJoin(spaces, eq(spaces.id, spaceMembers.spaceId))
+    .where(and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, userId), isNull(spaces.deletedAt)));
+  if (!member) throw notFound("Không tìm thấy thành viên.");
+  return toMemberSettings(member.settings, member.settingsVersion, member.updatedAt);
+}
+
+/**
+ * Sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim xóm) (`PATCH /spaces/:spaceId/members/me/settings`).
+ * - Kiểm tra optimistic concurrency qua `revision` (409 nếu không khớp).
+ * - Giới hạn ghim tối đa 5 xóm cho mỗi user (400 `validation_failed`).
+ * - Khắc phục race condition bằng transaction khoá mọi dòng `space_members` của user (`FOR UPDATE OF spaceMembers`).
+ * - jsonb `settings` chỉ lưu phần khác giá trị mặc định.
+ */
+export async function updateMemberSettings(
+  deps: Pick<Deps, "db" | "clock">,
+  spaceId: string,
+  userId: string,
+  patch: z.output<typeof UpdateMemberSettingsRequest>,
+): Promise<MemberSettings> {
+  return await deps.db.transaction(async (tx) => {
+    // 1. Khoá mọi dòng space_members của user này để tuần tự hoá và chống race condition ghim quá 5 xóm
+    await tx
+      .select({ spaceId: spaceMembers.spaceId })
+      .from(spaceMembers)
+      .where(eq(spaceMembers.userId, userId))
+      .orderBy(asc(spaceMembers.spaceId))
+      .for("update", { of: spaceMembers });
+
+    // 2. Đọc dòng cài đặt thành viên của xóm cần cập nhật
+    const [row] = await tx
+      .select({
+        settings: spaceMembers.settings,
+        settingsVersion: spaceMembers.settingsVersion,
+        updatedAt: spaceMembers.updatedAt,
+      })
+      .from(spaceMembers)
+      .innerJoin(spaces, eq(spaces.id, spaceMembers.spaceId))
+      .where(
+        and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, userId), isNull(spaces.deletedAt)),
+      );
+
+    if (!row) throw notFound("Không tìm thấy thành viên.");
+
+    const currentRev = row.settingsVersion;
+    const currentStored = (row.settings ?? {}) as Record<string, unknown>;
+    const currentFull = toMemberSettings(currentStored, currentRev, row.updatedAt);
+
+    // Kiểm tra optimistic locking
+    if (patch.revision !== undefined && patch.revision !== currentRev) {
+      throw conflict("Cài đặt đã bị thay đổi trên thiết bị khác.", {
+        current: currentFull,
+      });
+    }
+
+    const currentPinned = currentStored.pinned === true;
+    if (patch.pinned === true && !currentPinned) {
+      const [pinnedCount] = await tx
+        .select({ n: count() })
+        .from(spaceMembers)
+        .innerJoin(spaces, eq(spaces.id, spaceMembers.spaceId))
+        .where(
+          and(
+            eq(spaceMembers.userId, userId),
+            sql`coalesce((${spaceMembers.settings}->>'pinned')::boolean, false) = true`,
+            isNull(spaces.deletedAt),
+          ),
+        );
+      if ((pinnedCount?.n ?? 0) >= 5) {
+        throw new AppError("validation_failed", "Chỉ ghim được tối đa 5 xóm.");
+      }
+    }
+
+    // Tính toán giá trị mới: chỉ lưu phần khác mặc định vào jsonb
+    const newMuteSpace = patch.muteSpace !== undefined ? patch.muteSpace : currentStored.muteSpace === true;
+    const newMuteSpaceChat =
+      patch.muteSpaceChat !== undefined ? patch.muteSpaceChat : currentStored.muteSpaceChat === true;
+    const newPinned = patch.pinned !== undefined ? patch.pinned : currentPinned;
+
+    const newJsonb: Record<string, unknown> = {};
+    if (newMuteSpace) newJsonb.muteSpace = true;
+    if (newMuteSpaceChat) newJsonb.muteSpaceChat = true;
+    if (newPinned) newJsonb.pinned = true;
+
+    const newRev = currentRev + 1;
+    const now = deps.clock.now();
+
+    const [updated] = await tx
+      .update(spaceMembers)
+      .set({
+        settings: newJsonb,
+        settingsVersion: newRev,
+        updatedAt: now,
+      })
+      .where(and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, userId)))
+      .returning({
+        settings: spaceMembers.settings,
+        settingsVersion: spaceMembers.settingsVersion,
+        updatedAt: spaceMembers.updatedAt,
+      });
+
+    if (!updated) throw notFound("Không tìm thấy thành viên.");
+    return toMemberSettings(updated.settings, updated.settingsVersion, updated.updatedAt);
+  });
 }
 
 /**

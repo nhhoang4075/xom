@@ -5,16 +5,19 @@ import { templateMap } from "@xom/core/sim";
 import { CreateInviteRequest } from "@xom/protocol";
 import { eq } from "drizzle-orm";
 import {
+  AppError,
   acceptInvite,
   createInvite,
   createSpace,
   DEFAULT_CONFIG,
+  getMemberSettings,
   getSpace,
   listMembers,
   listMySpaces,
   removeMember,
   revokeInvite,
   updateMemberRole,
+  updateMemberSettings,
 } from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
@@ -254,5 +257,136 @@ describe("spaces, invites, members", () => {
     const parsed = CreateInviteRequest.parse({});
     expect(parsed.maxUses).toBe(INVITE.maxUses);
     expect(parsed.expiresInHours).toBe(INVITE.defaultTtlMs / (3600 * 1000));
+  });
+
+  test("member settings: defaults, partial update, conflict, 404 outsider, max 5 pinned concurrent safe", async () => {
+    const user = await signUp("ms-user");
+    const outsider = await signUp("ms-outsider");
+    const s = await createSpace(deps, user.user.id, {
+      name: "Xóm Settings",
+      templateKey: "team_office",
+      visibility: "private",
+      description: "",
+    });
+
+    // 1. Default settings
+    const initial = await getMemberSettings(deps, s.spaceId, user.user.id);
+    expect(initial).toMatchObject({
+      version: 1,
+      revision: 0,
+      muteSpace: false,
+      muteSpaceChat: false,
+      pinned: false,
+    });
+
+    // 2. Non-member receives not_found
+    expect(await codeOf(getMemberSettings(deps, s.spaceId, outsider.user.id))).toBe("not_found");
+    expect(await codeOf(updateMemberSettings(deps, s.spaceId, outsider.user.id, { pinned: true }))).toBe(
+      "not_found",
+    );
+
+    // 3. Update settings and increment revision
+    const updated1 = await updateMemberSettings(deps, s.spaceId, user.user.id, {
+      revision: 0,
+      muteSpace: true,
+      pinned: true,
+    });
+    expect(updated1).toMatchObject({
+      version: 1,
+      revision: 1,
+      muteSpace: true,
+      muteSpaceChat: false,
+      pinned: true,
+    });
+
+    // 4. Stale revision triggers conflict
+    expect(
+      await codeOf(
+        updateMemberSettings(deps, s.spaceId, user.user.id, {
+          revision: 0,
+          muteSpaceChat: true,
+        }),
+      ),
+    ).toBe("conflict");
+
+    // 5. Successful partial update
+    const updated2 = await updateMemberSettings(deps, s.spaceId, user.user.id, {
+      revision: 1,
+      muteSpaceChat: true,
+    });
+    expect(updated2).toMatchObject({
+      version: 1,
+      revision: 2,
+      muteSpace: true,
+      muteSpaceChat: true,
+      pinned: true,
+    });
+
+    // 6. Max 5 pinned spaces per user with concurrent race safety
+    // User already has 1 pinned space (s). Create 3 more and pin them -> total 4 pinned.
+    const spaceIds: string[] = [];
+    for (let i = 2; i <= 4; i++) {
+      const extraSpace = await createSpace(deps, user.user.id, {
+        name: `Xóm ${i}`,
+        templateKey: "team_office",
+        visibility: "private",
+        description: "",
+      });
+      spaceIds.push(extraSpace.spaceId);
+      await updateMemberSettings(deps, extraSpace.spaceId, user.user.id, { pinned: true });
+    }
+
+    // Outsider creates space5 and space6, invites user
+    const space5 = await createSpace(deps, outsider.user.id, {
+      name: "Xóm 5",
+      templateKey: "team_office",
+      visibility: "private",
+      description: "",
+    });
+    const inv5 = await createInvite(deps, outsider.user.id, space5.spaceId, {
+      role: "member",
+      maxUses: 10,
+      expiresInHours: 24,
+    });
+    await acceptInvite(deps, user.user.id, inv5.code);
+
+    const space6 = await createSpace(deps, outsider.user.id, {
+      name: "Xóm 6",
+      templateKey: "team_office",
+      visibility: "private",
+      description: "",
+    });
+    const inv6 = await createInvite(deps, outsider.user.id, space6.spaceId, {
+      role: "member",
+      maxUses: 10,
+      expiresInHours: 24,
+    });
+    await acceptInvite(deps, user.user.id, inv6.code);
+
+    // Concurrent requests trying to pin both space5 and space6 when 4 are already pinned
+    // Exactly one must succeed and one must fail with validation_failed (max 5)
+    const results = await Promise.allSettled([
+      updateMemberSettings(deps, space5.spaceId, user.user.id, { pinned: true }),
+      updateMemberSettings(deps, space6.spaceId, user.user.id, { pinned: true }),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === "fulfilled");
+    const rejected = results.filter((r) => r.status === "rejected");
+
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    const err = (rejected[0] as PromiseRejectedResult).reason;
+    expect(err).toBeInstanceOf(AppError);
+    expect((err as AppError).code).toBe("validation_failed");
+    expect((err as AppError).message).toBe("Chỉ ghim được tối đa 5 xóm.");
+
+    // Check listMySpaces puts pinned spaces first
+    const mySpaces = await listMySpaces(deps, user.user.id);
+    const pinnedCount = mySpaces.items.filter((item) => item.memberSettings.pinned).length;
+    expect(pinnedCount).toBe(5);
+    for (let i = 0; i < 5; i++) {
+      expect(mySpaces.items[i]?.memberSettings.pinned).toBe(true);
+    }
+    expect(mySpaces.items[5]?.memberSettings.pinned).toBe(false);
   });
 });

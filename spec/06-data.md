@@ -50,7 +50,7 @@ Bản nháp recap **không** lưu (đã chốt 18/10/2026): api dựng nháp khi
 | Bảng | Mục đích | Cột chính | Ràng buộc | Ghi |
 |---|---|---|---|---|
 | `spaces` | Xóm | `slug?` (link đẹp từ cấp 3), `name`, `visibility`, `template_key`, `template_version`, `created_by`, `deleted_at` | `slug` unique `^[a-z0-9-]{3,40}$`; **đúng một owner** (xem dưới) | api |
-| `space_members` | Thành viên + vai trò | PK `(space_id, user_id)`, `role`, `settings` jsonb (`MemberSettings`, chỉ phần khác mặc định), `invite_id?` | index unique một phần `(space_id) WHERE role = 'owner'` (tối đa một) + constraint trigger hoãn tới COMMIT (ít nhất một). Chuyển chủ trong một transaction được | api |
+| `space_members` | Thành viên + vai trò | PK `(space_id, user_id)`, `role`, `settings` jsonb (`MemberSettings`, chỉ phần khác mặc định), `settings_version` integer, `invite_id?` | index unique một phần `(space_id) WHERE role = 'owner'` (tối đa một) + constraint trigger hoãn tới COMMIT (ít nhất một). Chuyển chủ trong một transaction được | api |
 | `space_invites` | Lời mời | `code` unique, `role` (không được `owner`), `max_uses`, `use_count`, `expires_at`, `revoked_at` | `use_count ≤ max_uses` | api |
 | `space_areas` | Khu đã mở | PK `(space_id, area_key)`, `unlocked_at`, `quest_id?` | **Chỉ có hàng cho khu đã mở**; sảnh luôn mở, không cần hàng (đề xuất) | worker (công trình xong ở worker) |
 | `zones` | Cài đặt zone theo space | `zone_key` (từ Tiled `zone:<key>`), `name`, `privacy`, `mode` | unique `(space_id, zone_key)`; unique `(id, space_id)` làm đích FK ghép. Chỉ Owner/Admin đổi `name` và cài đặt; **không** đổi tên theo sự kiện | api |
