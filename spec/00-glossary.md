@@ -158,6 +158,9 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `Follow` | theo dõi | Following a user or a space | subscribe |
 | `Feed` | bảng tin | The list of posts from what you follow | timeline, newsfeed |
 | `Notification` | thông báo | One notification for one user | alert, notify (for the record) |
+| `knock` | có người xin vào | Notification that someone asks to enter the locked room you are in (`02-domain.md` §6.4) | |
+| `mention` | nhắc tên (@) | Notification that you were mentioned in a chat message (`02-domain.md` §6.4) | |
+| `weekly_digest` | tóm tắt tuần | Weekly summary of the xóm's activity, sent by email (`02-domain.md` §6.4) | |
 | `PushSubscription` | — | The Web Push subscription of one browser | |
 | `Report` | báo cáo | A violation report on a user, message, post, file… `ReportState`: `open` · `resolved` · `dismissed` | flag, complaint |
 | `SpaceBan` | cấm khỏi xóm | A user banned from a space by the Owner/Admin; cannot come back with an invite | kick (that is removal, and the person can come back) |
@@ -199,6 +202,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `BusEvent` | — | An internal event between services over `EventBus` (Redis Streams) | message, job |
 | `Job` | — | Background work through `JobQueue` (calendar reminders, file cleanup…) | task |
 | `Port` / `Adapter` | — | An interface in `packages/core/ports` and its implementation in `packages/adapters` | provider (bare), driver |
+| `Logger` | — | Port for operational logging, passed by the app into use cases that log | |
 
 ## 8. Entity catalogue
 
