@@ -278,7 +278,7 @@ export const socialEndpoints = [
     body: CreatePostRequest,
     response: Post,
     status: 201,
-    rateLimit: "10/giờ/user (đề xuất)",
+    rateLimit: [{ limit: 10, window: "hour", scope: "user" }],
   }),
   defineEndpoint({
     operationId: "getPost",
@@ -383,7 +383,7 @@ export const socialEndpoints = [
     body: CreateCommentRequest,
     response: Comment,
     status: 201,
-    rateLimit: "30/giờ/user (đề xuất)",
+    rateLimit: [{ limit: 30, window: "hour", scope: "user" }],
   }),
   defineEndpoint({
     operationId: "deleteComment",
@@ -492,7 +492,7 @@ export const socialEndpoints = [
       ...CursorQuery.shape,
     }),
     response: page(SearchResult),
-    rateLimit: "30/phút/user",
+    rateLimit: [{ limit: 30, window: "minute", scope: "user" }],
   }),
 
   defineEndpoint({
@@ -506,7 +506,7 @@ export const socialEndpoints = [
     body: CreateReportRequest,
     response: Report,
     status: 201,
-    rateLimit: "10/giờ/user",
+    rateLimit: [{ limit: 10, window: "hour", scope: "user" }],
   }),
   defineEndpoint({
     operationId: "listSpaceReports",

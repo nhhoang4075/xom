@@ -59,16 +59,16 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>490</span></a><a href="#g--xom-core">@xom/core <span>258</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>112</span></a><a href="#g--xom-adapters">@xom/adapters <span>53</span></a><a href="#g-apps-api">apps/api <span>78</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>123</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>495</span></a><a href="#g--xom-core">@xom/core <span>258</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>112</span></a><a href="#g--xom-adapters">@xom/adapters <span>53</span></a><a href="#g-apps-api">apps/api <span>78</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>123</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1245 type, hằng số, hàm và class được export; 1216 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1250 type, hằng số, hàm và class được export; 1219 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
-<h2>@xom/protocol <small>490 symbol</small></h2>
+<h2>@xom/protocol <small>495 symbol</small></h2>
 <p class="gnote">Hợp đồng: tin realtime, DTO REST, sự kiện bus, enum.</p>
 <section class="file" data-file="packages/protocol/src/bus/index.ts">
 <h3><a data-zed="packages/protocol/src/bus/index.ts">bus/index.ts</a></h3>
@@ -2459,9 +2459,39 @@ cảm ơn có thể thưởng xu theo giới hạn mỗi ngày. packages/protoco
 </section>
 <section class="file" data-file="packages/protocol/src/rest/define.ts">
 <h3><a data-zed="packages/protocol/src/rest/define.ts">rest/define.ts</a></h3>
+<article id="RATE_LIMIT_WINDOW_SECONDS" class="sym" data-q="rate_limit_window_seconds cửa sổ tính của một luật rate limit, và số giây tương ứng (khớp tham số `w` của header `ratelimit-policy`). packages/protocol/src/rest/define.ts">
+<header><span class="k k-const">const</span><a class="name" href="#RATE_LIMIT_WINDOW_SECONDS">RATE_LIMIT_WINDOW_SECONDS</a>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:4" title="Mở trong Zed">packages/protocol/src/rest/define.ts:4</a></header>
+<pre><code>const RATE_LIMIT_WINDOW_SECONDS = { minute: 60, hour: 3600, day: 86400 } as const;</code></pre>
+<p>Cửa sổ tính của một luật rate limit, và số giây tương ứng (khớp tham số <code>w</code> của header <code>RateLimit-Policy</code>).</p>
+</article>
+<article id="RateLimitWindow" class="sym" data-q="ratelimitwindow  packages/protocol/src/rest/define.ts">
+<header><span class="k k-type">type</span><a class="name" href="#RateLimitWindow">RateLimitWindow</a>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:5" title="Mở trong Zed">packages/protocol/src/rest/define.ts:5</a></header>
+<pre><code>type RateLimitWindow = keyof typeof RATE_LIMIT_WINDOW_SECONDS;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="RATE_LIMIT_SCOPES" class="sym" data-q="rate_limit_scopes chủ thể bị đếm: user, địa chỉ ip, email gửi tới, token trong link, hoặc một user trong một space. packages/protocol/src/rest/define.ts">
+<header><span class="k k-const">const</span><a class="name" href="#RATE_LIMIT_SCOPES">RATE_LIMIT_SCOPES</a>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:8" title="Mở trong Zed">packages/protocol/src/rest/define.ts:8</a></header>
+<pre><code>const RATE_LIMIT_SCOPES = [&quot;user&quot;, &quot;ip&quot;, &quot;email&quot;, &quot;token&quot;, &quot;user_in_space&quot;] as const;</code></pre>
+<p>Chủ thể bị đếm: user, địa chỉ IP, email gửi tới, token trong link, hoặc một user trong một space.</p>
+</article>
+<article id="RateLimitScope" class="sym" data-q="ratelimitscope  packages/protocol/src/rest/define.ts">
+<header><span class="k k-type">type</span><a class="name" href="#RateLimitScope">RateLimitScope</a>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:9" title="Mở trong Zed">packages/protocol/src/rest/define.ts:9</a></header>
+<pre><code>type RateLimitScope = (typeof RATE_LIMIT_SCOPES)[number];</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="RateLimitRule" class="sym" data-q="ratelimitrule một luật: tối đa `limit` request mỗi `window` cho mỗi `scope`. packages/protocol/src/rest/define.ts">
+<header><span class="k k-type">type</span><a class="name" href="#RateLimitRule">RateLimitRule</a>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:12" title="Mở trong Zed">packages/protocol/src/rest/define.ts:12</a></header>
+<pre><code>type RateLimitRule = { limit: number; window: RateLimitWindow; scope: RateLimitScope };</code></pre>
+<p>Một luật: tối đa <code>limit</code> request mỗi <code>window</code> cho mỗi <code>scope</code>.</p>
+</article>
 <article id="HttpMethod" class="sym" data-q="httpmethod phương thức http mà một {@link endpoint} dùng. packages/protocol/src/rest/define.ts">
 <header><span class="k k-type">type</span><a class="name" href="#HttpMethod">HttpMethod</a>
-<a class="open" data-zed="packages/protocol/src/rest/define.ts:4" title="Mở trong Zed">packages/protocol/src/rest/define.ts:4</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:15" title="Mở trong Zed">packages/protocol/src/rest/define.ts:15</a></header>
 <pre><code>type HttpMethod = &quot;GET&quot; | &quot;POST&quot; | &quot;PUT&quot; | &quot;PATCH&quot; | &quot;DELETE&quot;;</code></pre>
 <p>Phương thức HTTP mà một <a href="#Endpoint"><code>Endpoint</code></a> dùng.</p>
 </article>
@@ -2472,38 +2502,38 @@ cảm ơn có thể thưởng xu theo giới hạn mỗi ngày. packages/protoco
 - `refresh`: cần cookie refreshtoken.
 - `signature`: chữ ký webhook (livekit). packages/protocol/src/rest/define.ts">
 <header><span class="k k-type">type</span><a class="name" href="#AuthKind">AuthKind</a>
-<a class="open" data-zed="packages/protocol/src/rest/define.ts:14" title="Mở trong Zed">packages/protocol/src/rest/define.ts:14</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:25" title="Mở trong Zed">packages/protocol/src/rest/define.ts:25</a></header>
 <pre><code>type AuthKind = &quot;public&quot; | &quot;optional&quot; | &quot;user&quot; | &quot;refresh&quot; | &quot;signature&quot;;</code></pre>
 <p>Mức xác thực tối thiểu của một endpoint:</p><ul><li><code>public</code>: không cần đăng nhập.</li><li><code>optional</code>: có token thì cá nhân hoá, không có vẫn trả.</li><li><code>user</code>: cần AccessToken (Bearer).</li><li><code>refresh</code>: cần cookie RefreshToken.</li><li><code>signature</code>: chữ ký webhook (LiveKit).</li></ul>
 </article>
 <article id="Endpoint" class="sym" data-q="endpoint khai báo một endpoint rest: nguồn sự thật để sinh openapi.yaml và kiểm tra request/response.
 tạo bằng {@link defineendpoint}; xem spec/05-api.md. packages/protocol/src/rest/define.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Endpoint">Endpoint</a>
-<a class="open" data-zed="packages/protocol/src/rest/define.ts:20" title="Mở trong Zed">packages/protocol/src/rest/define.ts:20</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:31" title="Mở trong Zed">packages/protocol/src/rest/define.ts:31</a></header>
 <pre><code>type Endpoint = {</code></pre>
 <p>Khai báo một endpoint REST: nguồn sự thật để sinh openapi.yaml và kiểm tra request/response. Tạo bằng <a href="#defineEndpoint"><code>defineEndpoint</code></a>; xem spec/05-api.md.</p>
 </article>
 <article id="DEFAULT_API_VERSION" class="sym" data-q="default_api_version hằng số: phiên bản api mặc định của endpoint không khai báo `version`. packages/protocol/src/rest/define.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_API_VERSION">DEFAULT_API_VERSION</a>
-<a class="open" data-zed="packages/protocol/src/rest/define.ts:69" title="Mở trong Zed">packages/protocol/src/rest/define.ts:69</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:80" title="Mở trong Zed">packages/protocol/src/rest/define.ts:80</a></header>
 <pre><code>const DEFAULT_API_VERSION = 1;</code></pre>
 <p>Hằng số: phiên bản API mặc định của endpoint không khai báo <code>version</code>.</p>
 </article>
 <article id="apiPath" class="sym" data-q="apipath path đầy đủ theo phiên bản: `apipath(&quot;/me&quot;)` → `/v1/me`, `apipath(&quot;/me&quot;, 2)` → `/v2/me`. packages/protocol/src/rest/define.ts">
 <header><span class="k k-function">function</span><a class="name" href="#apiPath">apiPath</a>
-<a class="open" data-zed="packages/protocol/src/rest/define.ts:72" title="Mở trong Zed">packages/protocol/src/rest/define.ts:72</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:83" title="Mở trong Zed">packages/protocol/src/rest/define.ts:83</a></header>
 <pre><code>function apiPath(path: string, version: number = DEFAULT_API_VERSION): string</code></pre>
 <p>Path đầy đủ theo phiên bản: <code>apiPath(&quot;/me&quot;)</code> → <code>/v1/me</code>, <code>apiPath(&quot;/me&quot;, 2)</code> → <code>/v2/me</code>.</p>
 </article>
 <article id="endpointPath" class="sym" data-q="endpointpath url thật của một endpoint (chưa gồm host): `absolute` thì giữ nguyên `path`, còn lại thêm tiền tố phiên bản. packages/protocol/src/rest/define.ts">
 <header><span class="k k-function">function</span><a class="name" href="#endpointPath">endpointPath</a>
-<a class="open" data-zed="packages/protocol/src/rest/define.ts:77" title="Mở trong Zed">packages/protocol/src/rest/define.ts:77</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:88" title="Mở trong Zed">packages/protocol/src/rest/define.ts:88</a></header>
 <pre><code>function endpointPath(e: Pick&lt;Endpoint, &quot;path&quot; | &quot;version&quot; | &quot;absolute&quot;&gt;): string</code></pre>
 <p>URL thật của một endpoint (chưa gồm host): <code>absolute</code> thì giữ nguyên <code>path</code>, còn lại thêm tiền tố phiên bản.</p>
 </article>
 <article id="endpoints" class="sym" data-q="endpoints danh sách mọi endpoint đã khai báo, theo thứ tự import (quyết định thứ tự trong openapi.yaml). packages/protocol/src/rest/define.ts">
 <header><span class="k k-const">const</span><a class="name" href="#endpoints">endpoints</a>
-<a class="open" data-zed="packages/protocol/src/rest/define.ts:82" title="Mở trong Zed">packages/protocol/src/rest/define.ts:82</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:93" title="Mở trong Zed">packages/protocol/src/rest/define.ts:93</a></header>
 <pre><code>const endpoints: Endpoint[] = [];</code></pre>
 <p>Danh sách mọi endpoint đã khai báo, theo thứ tự import (quyết định thứ tự trong openapi.yaml).</p>
 </article>
@@ -2512,7 +2542,7 @@ ném lỗi nếu `operationid` trùng, `method` + url trùng, `version` không p
 hoặc `deprecated` mà thiếu `replacedby`. (`replacedby` có tồn tại hay không được kiểm ở test, vì endpoint mới có thể khai báo sau.)
 giữ nguyên kiểu được khai báo (`operationid` literal, kiểu của từng schema) để `endpointmap` suy ra kiểu theo `operationid`. packages/protocol/src/rest/define.ts">
 <header><span class="k k-function">function</span><a class="name" href="#defineEndpoint">defineEndpoint</a>
-<a class="open" data-zed="packages/protocol/src/rest/define.ts:90" title="Mở trong Zed">packages/protocol/src/rest/define.ts:90</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/define.ts:101" title="Mở trong Zed">packages/protocol/src/rest/define.ts:101</a></header>
 <pre><code>function defineEndpoint&lt;const E extends Endpoint&gt;(e: E): E</code></pre>
 <p>Đăng ký một endpoint vào <a href="#endpoints"><code>endpoints</code></a> và trả lại chính nó. Ném lỗi nếu <code>operationId</code> trùng, <code>method</code> + URL trùng, <code>version</code> không phải số nguyên ≥ 1, dùng <code>version</code> cùng <code>absolute</code>, hoặc <code>deprecated</code> mà thiếu <code>replacedBy</code>. (<code>replacedBy</code> có tồn tại hay không được kiểm ở test, vì endpoint mới có thể khai báo sau.) Giữ nguyên kiểu được khai báo (<code>operationId</code> literal, kiểu của từng schema) để <a href="#EndpointMap"><code>EndpointMap</code></a> suy ra kiểu theo <code>operationId</code>.</p>
 </article>
@@ -2542,26 +2572,26 @@ giữ nguyên kiểu được khai báo (`operationid` literal, kiểu của t�
 <h3><a data-zed="packages/protocol/src/rest/index.ts">rest/index.ts</a></h3>
 <article id="API_BASE" class="sym" data-q="api_base hằng số: base path của rest phiên bản 1 (`/v1`). endpoint `version: 2` nằm dưới `/v2`; dùng {@link endpointpath} để lấy url thật. packages/protocol/src/rest/index.ts">
 <header><span class="k k-const">const</span><a class="name" href="#API_BASE">API_BASE</a>
-<a class="open" data-zed="packages/protocol/src/rest/index.ts:22" title="Mở trong Zed">packages/protocol/src/rest/index.ts:22</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/index.ts:27" title="Mở trong Zed">packages/protocol/src/rest/index.ts:27</a></header>
 <pre><code>const API_BASE = &quot;/v1&quot;;</code></pre>
 <p>Hằng số: base path của REST phiên bản 1 (<code>/v1</code>). Endpoint <code>version: 2</code> nằm dưới <code>/v2</code>; dùng <a href="#endpointPath"><code>endpointPath</code></a> để lấy URL thật.</p>
 </article>
 <article id="IDEMPOTENCY_HEADER" class="sym" data-q="idempotency_header hằng số: tên header idempotency, bắt buộc cho endpoint có `idempotent: true`. packages/protocol/src/rest/index.ts">
 <header><span class="k k-const">const</span><a class="name" href="#IDEMPOTENCY_HEADER">IDEMPOTENCY_HEADER</a>
-<a class="open" data-zed="packages/protocol/src/rest/index.ts:24" title="Mở trong Zed">packages/protocol/src/rest/index.ts:24</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/index.ts:29" title="Mở trong Zed">packages/protocol/src/rest/index.ts:29</a></header>
 <pre><code>const IDEMPOTENCY_HEADER = &quot;Idempotency-Key&quot;;</code></pre>
 <p>Hằng số: tên header idempotency, bắt buộc cho endpoint có <code>idempotent: true</code>.</p>
 </article>
 <article id="REFRESH_COOKIE" class="sym" data-q="refresh_cookie hằng số: tên cookie chứa refreshtoken (`httponly; secure; samesite=lax; path=/v1/auth`, secure ở mọi môi trường).
 chỉ dùng cho `/auth/refresh` và `/auth/logout`; endpoint khác xác thực bằng `authorization: bearer &lt;accesstoken&gt;` (spec/05 §2). packages/protocol/src/rest/index.ts">
 <header><span class="k k-const">const</span><a class="name" href="#REFRESH_COOKIE">REFRESH_COOKIE</a>
-<a class="open" data-zed="packages/protocol/src/rest/index.ts:29" title="Mở trong Zed">packages/protocol/src/rest/index.ts:29</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/index.ts:34" title="Mở trong Zed">packages/protocol/src/rest/index.ts:34</a></header>
 <pre><code>const REFRESH_COOKIE = &quot;xom_rt&quot;;</code></pre>
 <p>Hằng số: tên cookie chứa RefreshToken (<code>HttpOnly; Secure; SameSite=Lax; Path=/v1/auth</code>, Secure ở mọi môi trường). Chỉ dùng cho <code>/auth/refresh</code> và <code>/auth/logout</code>; endpoint khác xác thực bằng <code>Authorization: Bearer &lt;AccessToken&gt;</code> (spec/05 §2).</p>
 </article>
 <article id="ACCESS_TOKEN_TTL_SECONDS" class="sym" data-q="access_token_ttl_seconds hằng số: thời gian sống của accesstoken, 15 phút (tính bằng giây). packages/protocol/src/rest/index.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ACCESS_TOKEN_TTL_SECONDS">ACCESS_TOKEN_TTL_SECONDS</a>
-<a class="open" data-zed="packages/protocol/src/rest/index.ts:31" title="Mở trong Zed">packages/protocol/src/rest/index.ts:31</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/index.ts:36" title="Mở trong Zed">packages/protocol/src/rest/index.ts:36</a></header>
 <pre><code>const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;</code></pre>
 <p>Hằng số: thời gian sống của AccessToken, 15 phút (tính bằng giây).</p>
 </article>

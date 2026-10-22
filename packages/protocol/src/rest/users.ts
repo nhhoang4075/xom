@@ -403,8 +403,12 @@ export const usersEndpoints = [
     body: EmailStartRequest,
     response: null,
     status: 202,
-    rateLimit: "5/giờ/email, cách nhau ít nhất 60 giây; 20/giờ/IP (đề xuất, chưa làm)",
-    notes: "Kiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản.",
+    rateLimit: [
+      { limit: 5, window: "hour", scope: "email" },
+      { limit: 20, window: "hour", scope: "ip" },
+    ],
+    notes:
+      "Kiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản. Cùng một email cách nhau ít nhất 60 giây (chưa làm).",
   }),
   defineEndpoint({
     operationId: "verifyEmailLogin",
@@ -416,7 +420,7 @@ export const usersEndpoints = [
     permission: "ai cũng gọi được",
     body: EmailVerifyRequest,
     response: EmailLoginResult,
-    rateLimit: "10/phút/IP",
+    rateLimit: [{ limit: 10, window: "minute", scope: "ip" }],
     notes: "Token dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken.",
   }),
   defineEndpoint({
@@ -452,7 +456,7 @@ export const usersEndpoints = [
     auth: "refresh",
     permission: "có RefreshToken hợp lệ",
     response: AuthResult,
-    rateLimit: "30/phút/IP",
+    rateLimit: [{ limit: 30, window: "minute", scope: "ip" }],
     notes:
       "RefreshToken xoay vòng mỗi lần; dùng lại token cũ trong 30 giây thì trả lại token kế tiếp, quá 30 giây thì thu hồi cả chuỗi.",
   }),
@@ -490,7 +494,7 @@ export const usersEndpoints = [
     body: ConnectionTokenRequest,
     response: ConnectionTokenResponse,
     status: 201,
-    rateLimit: "20/phút/user",
+    rateLimit: [{ limit: 20, window: "minute", scope: "user" }],
   }),
 
   defineEndpoint({

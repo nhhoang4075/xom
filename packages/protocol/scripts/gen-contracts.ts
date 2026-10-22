@@ -141,7 +141,9 @@ function openApiOperation(e: Endpoint): Json {
     summary: e.summary,
     description: [
       `Quyền tối thiểu: ${e.permission}.`,
-      e.rateLimit ? `Rate limit: ${e.rateLimit}.` : "",
+      e.rateLimit
+        ? `Rate limit: ${e.rateLimit.map((r) => `${r.limit}/${r.window}/${r.scope}`).join("; ")}.`
+        : "",
       e.notes ?? "",
       e.deprecated ? `Sắp bỏ: dùng \`${e.replacedBy}\` thay thế.` : "",
     ]

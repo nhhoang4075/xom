@@ -527,7 +527,7 @@ export const spacesEndpoints = [
     response: Space,
     status: 201,
     idempotent: true,
-    rateLimit: "5/ngày/user",
+    rateLimit: [{ limit: 5, window: "day", scope: "user" }],
   }),
   defineEndpoint({
     operationId: "getSpace",
@@ -720,7 +720,7 @@ export const spacesEndpoints = [
     permission: "có mã",
     params: z.object({ code: z.string().min(6).max(32) }),
     response: InvitePreview,
-    rateLimit: "30/phút/IP",
+    rateLimit: [{ limit: 30, window: "minute", scope: "ip" }],
   }),
   defineEndpoint({
     operationId: "acceptInvite",
