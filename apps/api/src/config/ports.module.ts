@@ -8,6 +8,7 @@ import {
   IDENTITY,
   IDS,
   MAILER,
+  OBJECT_STORE,
   SERVICE_CONFIG,
   TOKEN_SIGNER,
 } from "#src/config/tokens.ts";
@@ -26,6 +27,7 @@ export function portsModule(config: ApiConfig, deps: Deps) {
     { provide: MAILER, useValue: deps.mailer },
     { provide: IDENTITY, useValue: deps.identity },
     { provide: TOKEN_SIGNER, useValue: deps.signer },
+    { provide: OBJECT_STORE, useValue: deps.objectStore },
   ];
   @Global()
   @Module({ providers, exports: providers.map((p) => p.provide) })

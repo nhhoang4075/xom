@@ -4,6 +4,7 @@ import type { Profile } from "@xom/protocol";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 
 /** Trang hồ sơ công khai `/u/:handle` (S5). */
@@ -47,28 +48,16 @@ export default function UserProfilePage() {
     );
   }
 
-  const initial = profile.displayName.trim().charAt(0).toUpperCase() || "?";
-
   return (
     <main className="page stack">
       <div className="card stack">
         <div className="row" style={{ gap: "var(--xom-space-6)", alignItems: "flex-start" }}>
-          <div
-            style={{
-              width: 96,
-              height: 96,
-              borderRadius: "var(--xom-radius-full, 9999px)",
-              background: "var(--xom-color-accent)",
-              color: "var(--xom-color-on-accent)",
-              display: "grid",
-              placeItems: "center",
-              fontSize: "var(--xom-text-2xl)",
-              fontWeight: "bold",
-              flexShrink: 0,
-            }}
-          >
-            {initial}
-          </div>
+          <Avatar
+            photoKey={profile.photoKey}
+            displayName={profile.displayName}
+            userId={profile.userId}
+            size={96}
+          />
 
           <div className="stack" style={{ flex: 1, gap: "var(--xom-space-1)" }}>
             <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>

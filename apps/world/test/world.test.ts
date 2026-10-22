@@ -4,7 +4,14 @@
  * game time; the only real waits are a few ms for loopback frames to be handled.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { ConsoleMailer, EddsaTokenSigner, FakeClock, FakeIdentityProvider, systemIds } from "@xom/adapters";
+import {
+  ConsoleMailer,
+  DiskObjectStore,
+  EddsaTokenSigner,
+  FakeClock,
+  FakeIdentityProvider,
+  systemIds,
+} from "@xom/adapters";
 import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
 import { TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
@@ -51,6 +58,12 @@ beforeAll(async () => {
     mailer: new ConsoleMailer(() => {}),
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),
+    objectStore: new DiskObjectStore({
+      baseDir: ".data/test-world-objects",
+      apiOrigin: "http://localhost:3001",
+      secret: "world-test-object-secret-123456",
+      clock,
+    }),
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,

@@ -5717,9 +5717,8 @@ components:
         contentType:
           type: string
           enum:
-            - image/png
-            - image/jpeg
             - image/webp
+            - image/jpeg
         sizeBytes:
           type: integer
           exclusiveMinimum: 0

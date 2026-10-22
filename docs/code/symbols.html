@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>490</span></a><a href="#g--xom-core">@xom/core <span>256</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>109</span></a><a href="#g--xom-adapters">@xom/adapters <span>39</span></a><a href="#g-apps-api">apps/api <span>73</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>118</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>490</span></a><a href="#g--xom-core">@xom/core <span>258</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>112</span></a><a href="#g--xom-adapters">@xom/adapters <span>53</span></a><a href="#g-apps-api">apps/api <span>78</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>123</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1216 type, hằng số, hàm và class được export; 1195 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1245 type, hằng số, hàm và class được export; 1216 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -1803,17 +1803,17 @@ gửi: world, khi nhận busevent `notification.created` từ worker. nhận: us
 <pre><code>const ShortId = z.int().min(0).max(65_535);</code></pre>
 <p>Số ngắn (0–65535) world gán cho mỗi avatar khi vào xóm, dùng trong <code>avatars:delta</code> thay cho UUID cho gọn. Chỉ được tái dùng sau khi avatar rời.</p>
 </article>
-<article id="Avatar" class="sym" data-q="avatar avatar của một user trong xóm (nhân vật trên bản đồ): vị trí pixel, hướng, diện mạo, presence và zone hiện tại. có trong `space:snapshot` và `avatar:joined`. packages/protocol/src/realtime/world.ts">
-<header><span class="k k-const">const</span><a class="name" href="#Avatar">Avatar</a>
+<article id="packages-protocol-src-realtime-world-ts--Avatar" class="sym" data-q="avatar avatar của một user trong xóm (nhân vật trên bản đồ): vị trí pixel, hướng, diện mạo, presence và zone hiện tại. có trong `space:snapshot` và `avatar:joined`. packages/protocol/src/realtime/world.ts">
+<header><span class="k k-const">const</span><a class="name" href="#packages-protocol-src-realtime-world-ts--Avatar">Avatar</a>
 <a class="open" data-zed="packages/protocol/src/realtime/world.ts:31" title="Mở trong Zed">packages/protocol/src/realtime/world.ts:31</a></header>
 <pre><code>const Avatar = named(</code></pre>
 <p>Avatar của một user trong xóm (nhân vật trên bản đồ): vị trí pixel, hướng, diện mạo, presence và zone hiện tại. Có trong <code>space:snapshot</code> và <code>avatar:joined</code>.</p>
 </article>
-<article id="Avatar--type" class="sym" data-q="avatar kiểu của {@link avatar}. packages/protocol/src/realtime/world.ts">
-<header><span class="k k-type">type</span><a class="name" href="#Avatar--type">Avatar</a>
+<article id="packages-protocol-src-realtime-world-ts--Avatar--type" class="sym" data-q="avatar kiểu của {@link avatar}. packages/protocol/src/realtime/world.ts">
+<header><span class="k k-type">type</span><a class="name" href="#packages-protocol-src-realtime-world-ts--Avatar--type">Avatar</a>
 <a class="open" data-zed="packages/protocol/src/realtime/world.ts:49" title="Mở trong Zed">packages/protocol/src/realtime/world.ts:49</a></header>
 <pre><code>type Avatar = z.infer&lt;typeof Avatar&gt;;</code></pre>
-<p>Kiểu của <a href="#Avatar"><code>Avatar</code></a>.</p>
+<p>Kiểu của <code>Avatar</code>.</p>
 </article>
 <article id="ZoneState" class="sym" data-q="zonestate trạng thái hiện tại của một zone: cài đặt (`privacy`, `mode`), khoá phòng (`locked`, `lockedby`), nhịp chung và sự kiện đang diễn ra. có trong `space:snapshot`. packages/protocol/src/realtime/world.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZoneState">ZoneState</a>
@@ -3461,7 +3461,7 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 </section>
 </section>
 <section class="group" id="g--xom-core">
-<h2>@xom/core <small>256 symbol</small></h2>
+<h2>@xom/core <small>258 symbol</small></h2>
 <p class="gnote">Luật thuần, SpaceSim, catalog, port. Không I/O.</p>
 <section class="file" data-file="packages/core/src/catalog/items.ts">
 <h3><a data-zed="packages/core/src/catalog/items.ts">catalog/items.ts</a></h3>
@@ -3679,6 +3679,22 @@ adapter thật: resend. bản giả: in link ra console. packages/core/src/ports
 <a class="open" data-zed="packages/core/src/ports/mailer.ts:15" title="Mở trong Zed">packages/core/src/ports/mailer.ts:15</a></header>
 <pre><code>interface Mailer</code></pre>
 <p>Port gửi email giao dịch qua HTTPS API (không dùng SMTP vì Railway chặn). Adapter thật: Resend. Bản giả: in link ra console.</p>
+</article>
+</section>
+<section class="file" data-file="packages/core/src/ports/object-store.ts">
+<h3><a data-zed="packages/core/src/ports/object-store.ts">ports/object-store.ts</a></h3>
+<article id="ObjectMeta" class="sym" data-q="objectmeta metadata của một object trong store khi kiểm tra bằng `head()`. packages/core/src/ports/object-store.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#ObjectMeta">ObjectMeta</a>
+<a class="open" data-zed="packages/core/src/ports/object-store.ts:2" title="Mở trong Zed">packages/core/src/ports/object-store.ts:2</a></header>
+<pre><code>interface ObjectMeta</code></pre>
+<p>Metadata của một object trong store khi kiểm tra bằng <code>head()</code>.</p>
+</article>
+<article id="ObjectStore" class="sym" data-q="objectstore port kho lưu trữ file nhị phân (ảnh đại diện, tệp đính kèm) qua cloudflare r2 hoặc đĩa cục bộ (spec/06 §6).
+service sinh vé tải lên presigned url cho client; sau khi client tải lên xong, service kiểm tra qua `head()`. packages/core/src/ports/object-store.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#ObjectStore">ObjectStore</a>
+<a class="open" data-zed="packages/core/src/ports/object-store.ts:11" title="Mở trong Zed">packages/core/src/ports/object-store.ts:11</a></header>
+<pre><code>interface ObjectStore</code></pre>
+<p>Port kho lưu trữ file nhị phân (ảnh đại diện, tệp đính kèm) qua Cloudflare R2 hoặc đĩa cục bộ (spec/06 §6). Service sinh vé tải lên presigned URL cho client; sau khi client tải lên xong, service kiểm tra qua <code>head()</code>.</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/ports/token-signer.ts">
@@ -5850,7 +5866,7 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 </section>
 </section>
 <section class="group" id="g--xom-services">
-<h2>@xom/services <small>109 symbol</small></h2>
+<h2>@xom/services <small>112 symbol</small></h2>
 <p class="gnote">Use case: nhận port và db qua tham số.</p>
 <section class="file" data-file="packages/services/src/auth/access-tokens.ts">
 <h3><a data-zed="packages/services/src/auth/access-tokens.ts">auth/access-tokens.ts</a></h3>
@@ -6150,27 +6166,27 @@ cursor bị sửa, giả, hỏng hoặc của danh sách khác thì ném `valida
 <h3><a data-zed="packages/services/src/shared/deps.ts">shared/deps.ts</a></h3>
 <article id="ServiceConfig" class="sym" data-q="serviceconfig cấu hình runtime của các use case (ttl, giới hạn, url), do app nạp từ biến môi trường. packages/services/src/shared/deps.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#ServiceConfig">ServiceConfig</a>
-<a class="open" data-zed="packages/services/src/shared/deps.ts:10" title="Mở trong Zed">packages/services/src/shared/deps.ts:10</a></header>
+<a class="open" data-zed="packages/services/src/shared/deps.ts:11" title="Mở trong Zed">packages/services/src/shared/deps.ts:11</a></header>
 <pre><code>interface ServiceConfig</code></pre>
 <p>Cấu hình runtime của các use case (TTL, giới hạn, URL), do app nạp từ biến môi trường.</p>
 </article>
 <article id="DEFAULT_CONFIG" class="sym" data-q="default_config giá trị mặc định của {@link serviceconfig} trừ `weborigin`, `worldurl`, `refreshtokensecret` và `cursorsecret` (bắt buộc app tự cung cấp).
 phiên 30 ngày, ân hạn xoay refreshtoken 30 giây, accesstoken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, connectiontoken 30 giây, tối đa 5 xóm làm chủ. packages/services/src/shared/deps.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_CONFIG">DEFAULT_CONFIG</a>
-<a class="open" data-zed="packages/services/src/shared/deps.ts:49" title="Mở trong Zed">packages/services/src/shared/deps.ts:49</a></header>
+<a class="open" data-zed="packages/services/src/shared/deps.ts:50" title="Mở trong Zed">packages/services/src/shared/deps.ts:50</a></header>
 <pre><code>const DEFAULT_CONFIG: Omit&lt;</code></pre>
 <p>Giá trị mặc định của <a href="#ServiceConfig"><code>ServiceConfig</code></a> trừ <code>webOrigin</code>, <code>worldUrl</code>, <code>refreshTokenSecret</code> và <code>cursorSecret</code> (bắt buộc app tự cung cấp). Phiên 30 ngày, ân hạn xoay RefreshToken 30 giây, AccessToken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.</p>
 </article>
 <article id="Deps" class="sym" data-q="deps mọi thứ một use case được phép chạm: db, đồng hồ, sinh id, mailer, identity, ký token, cấu hình.
 truyền làm tham số đầu tiên (các port ở `packages/core/ports`), không import toàn cục, nên test thay được bằng bản giả. packages/services/src/shared/deps.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#Deps">Deps</a>
-<a class="open" data-zed="packages/services/src/shared/deps.ts:67" title="Mở trong Zed">packages/services/src/shared/deps.ts:67</a></header>
+<a class="open" data-zed="packages/services/src/shared/deps.ts:68" title="Mở trong Zed">packages/services/src/shared/deps.ts:68</a></header>
 <pre><code>interface Deps</code></pre>
 <p>Mọi thứ một use case được phép chạm: DB, đồng hồ, sinh ID, mailer, identity, ký token, cấu hình. Truyền làm tham số đầu tiên (các port ở <code>packages/core/ports</code>), không import toàn cục, nên test thay được bằng bản giả.</p>
 </article>
 <article id="WorldDeps" class="sym" data-q="worlddeps phần tối thiểu mà world cần để tiêu thụ connectiontoken (chỉ `db` và `clock`, không kéo theo nest). packages/services/src/shared/deps.ts">
 <header><span class="k k-type">type</span><a class="name" href="#WorldDeps">WorldDeps</a>
-<a class="open" data-zed="packages/services/src/shared/deps.ts:78" title="Mở trong Zed">packages/services/src/shared/deps.ts:78</a></header>
+<a class="open" data-zed="packages/services/src/shared/deps.ts:80" title="Mở trong Zed">packages/services/src/shared/deps.ts:80</a></header>
 <pre><code>type WorldDeps = Pick&lt;Deps, &quot;db&quot; | &quot;clock&quot;&gt;;</code></pre>
 <p>Phần tối thiểu mà world cần để tiêu thụ ConnectionToken (chỉ <code>db</code> và <code>clock</code>, không kéo theo Nest).</p>
 </article>
@@ -6409,51 +6425,73 @@ lỗi: khoá mẫu không có trong {@link template_keys} thì `validation_faile
 <h3><a data-zed="packages/services/src/users/profile.ts">users/profile.ts</a></h3>
 <article id="UserRow" class="sym" data-q="userrow một dòng bảng `users` đọc từ db. packages/services/src/users/profile.ts">
 <header><span class="k k-type">type</span><a class="name" href="#UserRow">UserRow</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:11" title="Mở trong Zed">packages/services/src/users/profile.ts:11</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:19" title="Mở trong Zed">packages/services/src/users/profile.ts:19</a></header>
 <pre><code>type UserRow = typeof users.$inferSelect;</code></pre>
 <p>Một dòng bảng <a href="#users"><code>users</code></a> đọc từ DB.</p>
 </article>
-<article id="isOwnPhotoKey" class="sym" data-q="isownphotokey đúng nếu `key` là ảnh đại diện nằm dưới tiền tố của chính `userid`, dạng `users/{userid}/photo/{uuidv7}.webp`.
+<article id="isOwnPhotoKey" class="sym" data-q="isownphotokey đúng nếu `key` là ảnh đại diện nằm dưới tiền tố của chính `userid`, dạng `users/{userid}/photo/{uuidv7}.webp` hoặc `users/{userid}/photo/{uuidv7}.jpg`.
 chặn idor: không cho gắn ảnh của người khác làm `photokey` (spec/06 §r2). packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#isOwnPhotoKey">isOwnPhotoKey</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:28" title="Mở trong Zed">packages/services/src/users/profile.ts:28</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:36" title="Mở trong Zed">packages/services/src/users/profile.ts:36</a></header>
 <pre><code>function isOwnPhotoKey(userId: string, key: string): boolean</code></pre>
-<p>Đúng nếu <code>key</code> là ảnh đại diện nằm dưới tiền tố của chính <code>userId</code>, dạng <code>users/{userId}/photo/{uuidv7}.webp</code>. Chặn IDOR: không cho gắn ảnh của người khác làm <code>photoKey</code> (spec/06 §R2).</p>
+<p>Đúng nếu <code>key</code> là ảnh đại diện nằm dưới tiền tố của chính <code>userId</code>, dạng <code>users/{userId}/photo/{uuidv7}.webp</code> hoặc <code>users/{userId}/photo/{uuidv7}.jpg</code>. Chặn IDOR: không cho gắn ảnh của người khác làm <code>photoKey</code> (spec/06 §R2).</p>
+</article>
+<article id="PHOTO_MAX_BYTES" class="sym" data-q="photo_max_bytes dung lượng tối đa của ảnh đại diện: 2 mb (spec/05, spec/06 §6). packages/services/src/users/profile.ts">
+<header><span class="k k-const">const</span><a class="name" href="#PHOTO_MAX_BYTES">PHOTO_MAX_BYTES</a>
+<a class="open" data-zed="packages/services/src/users/profile.ts:44" title="Mở trong Zed">packages/services/src/users/profile.ts:44</a></header>
+<pre><code>const PHOTO_MAX_BYTES = 2 * 1024 * 1024;</code></pre>
+<p>Dung lượng tối đa của ảnh đại diện: 2 MB (spec/05, spec/06 §6).</p>
+</article>
+<article id="PHOTO_UPLOAD_TTL_SECONDS" class="sym" data-q="photo_upload_ttl_seconds thời gian sống của vé tải ảnh đại diện lên kho lưu trữ: 5 phút (300 giây). packages/services/src/users/profile.ts">
+<header><span class="k k-const">const</span><a class="name" href="#PHOTO_UPLOAD_TTL_SECONDS">PHOTO_UPLOAD_TTL_SECONDS</a>
+<a class="open" data-zed="packages/services/src/users/profile.ts:46" title="Mở trong Zed">packages/services/src/users/profile.ts:46</a></header>
+<pre><code>const PHOTO_UPLOAD_TTL_SECONDS = 5 * 60;</code></pre>
+<p>Thời gian sống của vé tải ảnh đại diện lên kho lưu trữ: 5 phút (300 giây).</p>
+</article>
+<article id="createPhotoUpload" class="sym" data-q="createphotoupload xin vé tải ảnh đại diện lên kho lưu trữ (r2 hoặc disk).
+sinh key `users/{userid}/photo/{uuidv7}.{webp|jpg}`, trả vé có hạn 5 phút (300s), giới hạn 2 mb. packages/services/src/users/profile.ts">
+<header><span class="k k-function">function</span><a class="name" href="#createPhotoUpload">createPhotoUpload</a>
+<a class="open" data-zed="packages/services/src/users/profile.ts:52" title="Mở trong Zed">packages/services/src/users/profile.ts:52</a></header>
+<pre><code>async function createPhotoUpload(</code></pre>
+<p>Xin vé tải ảnh đại diện lên kho lưu trữ (R2 hoặc disk). Sinh key <code>users/{userId}/photo/{uuidv7}.{webp|jpg}</code>, trả vé có hạn 5 phút (300s), giới hạn 2 MB.</p>
 </article>
 <article id="toMe" class="sym" data-q="tome đổi dòng `users` thành dto `me`. diện mạo thiếu lớp nào thì lấy mặc định; `needsonboarding` là true khi người dùng chưa lưu diện mạo nào. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#toMe">toMe</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:37" title="Mở trong Zed">packages/services/src/users/profile.ts:37</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:79" title="Mở trong Zed">packages/services/src/users/profile.ts:79</a></header>
 <pre><code>function toMe(u: UserRow): Me</code></pre>
 <p>Đổi dòng <a href="#users"><code>users</code></a> thành DTO <a href="#Me"><code>Me</code></a>. Diện mạo thiếu lớp nào thì lấy mặc định; <code>needsOnboarding</code> là true khi người dùng chưa lưu diện mạo nào.</p>
 </article>
 <article id="toUserSummary" class="sym" data-q="tousersummary đổi dòng `users` thành hồ sơ tóm tắt công khai (`userid`, `handle`, `displayname`, `photokey`), không lộ email. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#toUserSummary">toUserSummary</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:56" title="Mở trong Zed">packages/services/src/users/profile.ts:56</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:98" title="Mở trong Zed">packages/services/src/users/profile.ts:98</a></header>
 <pre><code>function toUserSummary(u: Pick&lt;UserRow, &quot;id&quot; | &quot;handle&quot; | &quot;displayName&quot; | &quot;photoKey&quot;&gt;): UserSummary</code></pre>
 <p>Đổi dòng <a href="#users"><code>users</code></a> thành hồ sơ tóm tắt công khai (<code>userId</code>, <code>handle</code>, <code>displayName</code>, <code>photoKey</code>), không lộ email.</p>
 </article>
 <article id="getUserById" class="sym" data-q="getuserbyid lấy user theo id; trả `null` nếu không có hoặc tài khoản đã bị xoá (`deletedat`). packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getUserById">getUserById</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:61" title="Mở trong Zed">packages/services/src/users/profile.ts:61</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:103" title="Mở trong Zed">packages/services/src/users/profile.ts:103</a></header>
 <pre><code>async function getUserById(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string): Promise&lt;UserRow | null&gt;</code></pre>
 <p>Lấy user theo id; trả <code>null</code> nếu không có hoặc tài khoản đã bị xoá (<code>deletedAt</code>).</p>
 </article>
 <article id="getMe" class="sym" data-q="getme lấy hồ sơ của chính người dùng. ném `not_found` nếu tài khoản không còn. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getMe">getMe</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:67" title="Mở trong Zed">packages/services/src/users/profile.ts:67</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:109" title="Mở trong Zed">packages/services/src/users/profile.ts:109</a></header>
 <pre><code>async function getMe(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string): Promise&lt;Me&gt;</code></pre>
 <p>Lấy hồ sơ của chính người dùng. Ném <code>not_found</code> nếu tài khoản không còn.</p>
 </article>
 <article id="updateMe" class="sym" data-q="updateme sửa hồ sơ của chính mình (`handle`, `displayname`, `bio`, `photokey`); không có trường nào thì trả hồ sơ hiện tại.
-`photokey` phải null hoặc nằm dưới tiền tố của chính user, không thì `validation_failed`. `handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`. packages/services/src/users/profile.ts">
+`photokey` phải null hoặc nằm dưới tiền tố của chính user, không thì `validation_failed`.
+khi đổi `photokey`, dùng `head` kiểm tra object có thật, không quá 2 mb, và loại ảnh khớp đuôi key.
+ghi db xong thì xoá object cũ; `photokey: null` thì gỡ ảnh và xoá object cũ.
+`handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#updateMe">updateMe</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:77" title="Mở trong Zed">packages/services/src/users/profile.ts:77</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:122" title="Mở trong Zed">packages/services/src/users/profile.ts:122</a></header>
 <pre><code>async function updateMe(</code></pre>
-<p>Sửa hồ sơ của chính mình (<code>handle</code>, <code>displayName</code>, <code>bio</code>, <code>photoKey</code>); không có trường nào thì trả hồ sơ hiện tại. <code>photoKey</code> phải null hoặc nằm dưới tiền tố của chính user, không thì <code>validation_failed</code>. <code>handle</code> trùng thì <code>handle_taken</code>; sai định dạng thì <code>validation_failed</code>.</p>
+<p>Sửa hồ sơ của chính mình (<code>handle</code>, <code>displayName</code>, <code>bio</code>, <code>photoKey</code>); không có trường nào thì trả hồ sơ hiện tại. <code>photoKey</code> phải null hoặc nằm dưới tiền tố của chính user, không thì <code>validation_failed</code>. Khi đổi <code>photoKey</code>, dùng <code>head</code> kiểm tra object có thật, không quá 2 MB, và loại ảnh khớp đuôi key. Ghi DB xong thì xoá object cũ; <code>photoKey: null</code> thì gỡ ảnh và xoá object cũ. <code>handle</code> trùng thì <code>handle_taken</code>; sai định dạng thì <code>validation_failed</code>.</p>
 </article>
 <article id="getUserByHandle" class="sym" data-q="getuserbyhandle lấy user theo handle; trả `null` nếu không có hoặc tài khoản đã bị xoá (`deletedat`). packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getUserByHandle">getUserByHandle</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:107" title="Mở trong Zed">packages/services/src/users/profile.ts:107</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:186" title="Mở trong Zed">packages/services/src/users/profile.ts:186</a></header>
 <pre><code>async function getUserByHandle(deps: Pick&lt;Deps, &quot;db&quot;&gt;, handle: string): Promise&lt;UserRow | null&gt;</code></pre>
 <p>Lấy user theo handle; trả <code>null</code> nếu không có hoặc tài khoản đã bị xoá (<code>deletedAt</code>).</p>
 </article>
@@ -6461,7 +6499,7 @@ chặn idor: không cho gắn ảnh của người khác làm `photokey` (spec/0
 đếm số người theo dõi và đang theo dõi. `followedbyme` trả null nếu người xem chưa đăng nhập.
 ném `not_found` nếu không tìm thấy hoặc tài khoản đã bị xoá. không bao giờ trả email. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getProfile">getProfile</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:117" title="Mở trong Zed">packages/services/src/users/profile.ts:117</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:196" title="Mở trong Zed">packages/services/src/users/profile.ts:196</a></header>
 <pre><code>async function getProfile(</code></pre>
 <p>Lấy hồ sơ công khai của một user theo handle. Đếm số người theo dõi và đang theo dõi. <code>followedByMe</code> trả null nếu người xem chưa đăng nhập. Ném <code>not_found</code> nếu không tìm thấy hoặc tài khoản đã bị xoá. Không bao giờ trả email.</p>
 </article>
@@ -6656,7 +6694,7 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 </section>
 </section>
 <section class="group" id="g--xom-adapters">
-<h2>@xom/adapters <small>39 symbol</small></h2>
+<h2>@xom/adapters <small>53 symbol</small></h2>
 <p class="gnote">Cài đặt port bằng dịch vụ thật hoặc bản giả.</p>
 <section class="file" data-file="packages/adapters/src/base64url.ts">
 <h3><a data-zed="packages/adapters/src/base64url.ts">base64url.ts</a></h3>
@@ -6714,27 +6752,34 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 <article id="createMailer" class="sym" data-q="createmailer chọn mailer theo `mailer` (bắt buộc, không có mặc định): `resend` (cần `resend_api_key`, `mail_from`) hoặc `console`.
 `console` chỉ cho phép khi `app_env` là dev/test vì nó in link đăng nhập; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createMailer">createMailer</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:19" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:19</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:22" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:22</a></header>
 <pre><code>function createMailer(env: Env): Mailer</code></pre>
 <p>Chọn mailer theo <a href="#MAILER"><code>MAILER</code></a> (bắt buộc, không có mặc định): <code>resend</code> (cần <code>RESEND_API_KEY</code>, <code>MAIL_FROM</code>) hoặc <code>console</code>. <code>console</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó in link đăng nhập; trái lại ném lỗi.</p>
 </article>
 <article id="createIdentityProvider" class="sym" data-q="createidentityprovider chọn nhà cung cấp danh tính theo `identity` (bắt buộc, không có mặc định): `google` (cần `google_client_id`, `google_client_secret`, `google_redirect_uri`) hoặc `fake`.
 `fake` chỉ cho phép khi `app_env` là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createIdentityProvider">createIdentityProvider</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:39" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:39</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:42" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:42</a></header>
 <pre><code>function createIdentityProvider(env: Env): IdentityProvider</code></pre>
 <p>Chọn nhà cung cấp danh tính theo <a href="#IDENTITY"><code>IDENTITY</code></a> (bắt buộc, không có mặc định): <code>google</code> (cần <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code>) hoặc <code>fake</code>. <code>fake</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi.</p>
 </article>
-<article id="Adapters" class="sym" data-q="adapters bộ adapter đã dựng từ env, truyền cho `deps` của services: đồng hồ, sinh id, mailer, identity, ký token. packages/adapters/src/create-adapters.ts">
+<article id="createObjectStore" class="sym" data-q="createobjectstore chọn kho lưu trữ file theo `object_store` (bắt buộc, không có mặc định): `disk` hoặc `r2`.
+`disk` chỉ cho phép khi `app_env` là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
+<header><span class="k k-function">function</span><a class="name" href="#createObjectStore">createObjectStore</a>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:63" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:63</a></header>
+<pre><code>function createObjectStore(env: Env, clock: Clock): ObjectStore</code></pre>
+<p>Chọn kho lưu trữ file theo <a href="#OBJECT_STORE"><code>OBJECT_STORE</code></a> (bắt buộc, không có mặc định): <code>disk</code> hoặc <code>r2</code>. <code>disk</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi.</p>
+</article>
+<article id="Adapters" class="sym" data-q="adapters bộ adapter đã dựng từ env, truyền cho `deps` của services: đồng hồ, sinh id, mailer, identity, ký token, kho file. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#Adapters">Adapters</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:59" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:59</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:82" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:82</a></header>
 <pre><code>interface Adapters</code></pre>
-<p>Bộ adapter đã dựng từ env, truyền cho <a href="#Deps"><code>Deps</code></a> của services: đồng hồ, sinh ID, mailer, identity, ký token.</p>
+<p>Bộ adapter đã dựng từ env, truyền cho <a href="#Deps"><code>Deps</code></a> của services: đồng hồ, sinh ID, mailer, identity, ký token, kho file.</p>
 </article>
 <article id="createAdapters" class="sym" data-q="createadapters dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động.
 signer accesstoken là jwt eddsa từ `access_token_keys` + `access_token_current_kid` (xem {@link accesstokensignerfromenv}). connection token không cần khoá: đó là chuỗi ngẫu nhiên, db chỉ lưu hash. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createAdapters">createAdapters</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:72" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:72</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:96" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:96</a></header>
 <pre><code>function createAdapters(env: Env): Adapters</code></pre>
 <p>Dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động. Signer AccessToken là JWT EdDSA từ <code>ACCESS_TOKEN_KEYS</code> + <code>ACCESS_TOKEN_CURRENT_KID</code> (xem <a href="#accessTokenSignerFromEnv"><code>accessTokenSignerFromEnv</code></a>). Connection token không cần khoá: đó là chuỗi ngẫu nhiên, DB chỉ lưu hash.</p>
 </article>
@@ -6875,6 +6920,94 @@ sdk bên thứ ba chỉ nằm ở `packages/adapters`. packages/adapters/src/mai
 <p>Gửi mail đăng nhập tới <code>to</code>, ghi số phút còn lại tính từ <code>expiresAt</code> (tối thiểu 1).</p>
 </article>
 </section>
+<section class="file" data-file="packages/adapters/src/object-store/disk.ts">
+<h3><a data-zed="packages/adapters/src/object-store/disk.ts">object-store/disk.ts</a></h3>
+<article id="DiskObjectStoreOptions" class="sym" data-q="diskobjectstoreoptions  packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#DiskObjectStoreOptions">DiskObjectStoreOptions</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:7" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:7</a></header>
+<pre><code>interface DiskObjectStoreOptions</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="assertSafeKey" class="sym" data-q="assertsafekey kiểm tra và chặn tấn công path traversal qua key. packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-function">function</span><a class="name" href="#assertSafeKey">assertSafeKey</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:19" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:19</a></header>
+<pre><code>function assertSafeKey(key: string): void</code></pre>
+<p>Kiểm tra và chặn tấn công path traversal qua key.</p>
+</article>
+<article id="DiskObjectStore" class="sym" data-q="diskobjectstore adapter `diskobjectstore` lưu file vào thư mục cục bộ cho môi trường dev và test (spec/06 §6).
+dùng kèm route dev `/dev/objects/*`.
+lưu kèm file `.meta` bên cạnh để giữ đúng `contenttype` đã tải lên (không chỉ đoán từ đuôi file). packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-class">class</span><a class="name" href="#DiskObjectStore">DiskObjectStore</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:40" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:40</a></header>
+<pre><code>class DiskObjectStore implements ObjectStore</code></pre>
+<p>Adapter <a href="#DiskObjectStore"><code>DiskObjectStore</code></a> lưu file vào thư mục cục bộ cho môi trường dev và test (spec/06 §6). Dùng kèm route dev <code>/dev/objects/*</code>. Lưu kèm file <code>.meta</code> bên cạnh để giữ đúng <code>contentType</code> đã tải lên (không chỉ đoán từ đuôi file).</p>
+</article>
+<article id="DiskObjectStore.presignPut" class="sym" data-q="diskobjectstore.presignput  packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-method">method</span><a class="name" href="#DiskObjectStore.presignPut">DiskObjectStore.presignPut</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:62" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:62</a></header>
+<pre><code>async presignPut(</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="DiskObjectStore.head" class="sym" data-q="diskobjectstore.head  packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-method">method</span><a class="name" href="#DiskObjectStore.head">DiskObjectStore.head</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:86" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:86</a></header>
+<pre><code>async head(key: string): Promise&lt;ObjectMeta | null&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="DiskObjectStore.delete" class="sym" data-q="diskobjectstore.delete  packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-method">method</span><a class="name" href="#DiskObjectStore.delete">DiskObjectStore.delete</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:121" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:121</a></header>
+<pre><code>async delete(key: string): Promise&lt;void&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="DiskObjectStore.verifyPutSignature" class="sym" data-q="diskobjectstore.verifyputsignature xác thực chữ ký hmac cho route dev put /dev/objects/*.
+trả về true nếu chữ ký hợp lệ và chưa hết hạn. packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-method">method</span><a class="name" href="#DiskObjectStore.verifyPutSignature">DiskObjectStore.verifyPutSignature</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:142" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:142</a></header>
+<pre><code>verifyPutSignature(</code></pre>
+<p>Xác thực chữ ký HMAC cho route dev PUT /dev/objects/*. Trả về true nếu chữ ký hợp lệ và chưa hết hạn.</p>
+</article>
+<article id="DiskObjectStore.saveObject" class="sym" data-q="diskobjectstore.saveobject lưu nội dung file lên đĩa (dùng bởi route dev put). packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-method">method</span><a class="name" href="#DiskObjectStore.saveObject">DiskObjectStore.saveObject</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:160" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:160</a></header>
+<pre><code>saveObject(key: string, data: Buffer, contentType?: string): void</code></pre>
+<p>Lưu nội dung file lên đĩa (dùng bởi route dev PUT).</p>
+</article>
+<article id="DiskObjectStore.getObject" class="sym" data-q="diskobjectstore.getobject đọc nội dung file từ đĩa (dùng bởi route dev get). packages/adapters/src/object-store/disk.ts">
+<header><span class="k k-method">method</span><a class="name" href="#DiskObjectStore.getObject">DiskObjectStore.getObject</a>
+<a class="open" data-zed="packages/adapters/src/object-store/disk.ts:171" title="Mở trong Zed">packages/adapters/src/object-store/disk.ts:171</a></header>
+<pre><code>getObject(key: string): { data: Buffer; contentType: string } | null</code></pre>
+<p>Đọc nội dung file từ đĩa (dùng bởi route dev GET).</p>
+</article>
+</section>
+<section class="file" data-file="packages/adapters/src/object-store/r2.ts">
+<h3><a data-zed="packages/adapters/src/object-store/r2.ts">object-store/r2.ts</a></h3>
+<article id="R2ObjectStore" class="sym" data-q="r2objectstore adapter cloudflare r2 / s3 cho môi trường staging và production (chưa triển khai).
+bị từ chối ngay lúc khởi động (fail-closed) cho tới khi có cài đặt đầy đủ. packages/adapters/src/object-store/r2.ts">
+<header><span class="k k-class">class</span><a class="name" href="#R2ObjectStore">R2ObjectStore</a>
+<a class="open" data-zed="packages/adapters/src/object-store/r2.ts:7" title="Mở trong Zed">packages/adapters/src/object-store/r2.ts:7</a></header>
+<pre><code>class R2ObjectStore implements ObjectStore</code></pre>
+<p>Adapter Cloudflare R2 / S3 cho môi trường staging và production (chưa triển khai). Bị từ chối ngay lúc khởi động (fail-closed) cho tới khi có cài đặt đầy đủ.</p>
+</article>
+<article id="R2ObjectStore.presignPut" class="sym" data-q="r2objectstore.presignput  packages/adapters/src/object-store/r2.ts">
+<header><span class="k k-method">method</span><a class="name" href="#R2ObjectStore.presignPut">R2ObjectStore.presignPut</a>
+<a class="open" data-zed="packages/adapters/src/object-store/r2.ts:12" title="Mở trong Zed">packages/adapters/src/object-store/r2.ts:12</a></header>
+<pre><code>async presignPut(): Promise&lt;{ url: string; headers: Record&lt;string, string&gt; }&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="R2ObjectStore.head" class="sym" data-q="r2objectstore.head  packages/adapters/src/object-store/r2.ts">
+<header><span class="k k-method">method</span><a class="name" href="#R2ObjectStore.head">R2ObjectStore.head</a>
+<a class="open" data-zed="packages/adapters/src/object-store/r2.ts:16" title="Mở trong Zed">packages/adapters/src/object-store/r2.ts:16</a></header>
+<pre><code>async head(): Promise&lt;ObjectMeta | null&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="R2ObjectStore.delete" class="sym" data-q="r2objectstore.delete  packages/adapters/src/object-store/r2.ts">
+<header><span class="k k-method">method</span><a class="name" href="#R2ObjectStore.delete">R2ObjectStore.delete</a>
+<a class="open" data-zed="packages/adapters/src/object-store/r2.ts:20" title="Mở trong Zed">packages/adapters/src/object-store/r2.ts:20</a></header>
+<pre><code>async delete(): Promise&lt;void&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+</section>
 <section class="file" data-file="packages/adapters/src/token-signer/eddsa.ts">
 <h3><a data-zed="packages/adapters/src/token-signer/eddsa.ts">token-signer/eddsa.ts</a></h3>
 <article id="ACCESS_TOKEN_ISSUER" class="sym" data-q="access_token_issuer hằng số: `iss` của mọi jwt do api ký (spec/05 §2). packages/adapters/src/token-signer/eddsa.ts">
@@ -6939,34 +7072,35 @@ thiếu cả hai: dev/test dùng khoá tạm ({@link eddsatokensigner.ephemeral}
 </section>
 </section>
 <section class="group" id="g-apps-api">
-<h2>apps/api <small>73 symbol</small></h2>
+<h2>apps/api <small>78 symbol</small></h2>
 <p class="gnote">REST (NestJS).</p>
 <section class="file" data-file="apps/api/src/app.ts">
 <h3><a data-zed="apps/api/src/app.ts">app.ts</a></h3>
 <article id="API_CONTROLLERS" class="sym" data-q="api_controllers mọi controller của api. test `routes.test.ts` và `contract-guard.test.ts` đọc danh sách này để đối chiếu route với contract. apps/api/src/app.ts">
 <header><span class="k k-const">const</span><a class="name" href="#API_CONTROLLERS">API_CONTROLLERS</a>
-<a class="open" data-zed="apps/api/src/app.ts:28" title="Mở trong Zed">apps/api/src/app.ts:28</a></header>
+<a class="open" data-zed="apps/api/src/app.ts:29" title="Mở trong Zed">apps/api/src/app.ts:29</a></header>
 <pre><code>const API_CONTROLLERS = [</code></pre>
 <p>Mọi controller của api. Test <code>routes.test.ts</code> và <code>contract-guard.test.ts</code> đọc danh sách này để đối chiếu route với contract.</p>
 </article>
 <article id="appModule" class="sym" data-q="appmodule dựng `appmodule` của nestjs: module toàn cục lắp từng port và cấu hình bằng token di riêng ({@link portsmodule}), các module tính năng, và {@link authguard} toàn cục (mức xác thực lấy từ contract).
-controller chỉ gọi use case trong `@xom/services` (spec/03 §4). apps/api/src/app.ts">
+controller chỉ gọi use case trong `@xom/services` (spec/03 §4).
+`devobjectscontroller` chỉ đăng ký khi `app_env !== &quot;production&quot;` (spec/06 §6). apps/api/src/app.ts">
 <header><span class="k k-function">function</span><a class="name" href="#appModule">appModule</a>
-<a class="open" data-zed="apps/api/src/app.ts:41" title="Mở trong Zed">apps/api/src/app.ts:41</a></header>
+<a class="open" data-zed="apps/api/src/app.ts:44" title="Mở trong Zed">apps/api/src/app.ts:44</a></header>
 <pre><code>function appModule(config: ApiConfig, deps: Deps)</code></pre>
-<p>Dựng <code>AppModule</code> của NestJS: module toàn cục lắp từng port và cấu hình bằng token DI riêng (<a href="#portsModule"><code>portsModule</code></a>), các module tính năng, và <a href="#AuthGuard"><code>AuthGuard</code></a> toàn cục (mức xác thực lấy từ contract). Controller chỉ gọi use case trong <code>@xom/services</code> (spec/03 §4).</p>
+<p>Dựng <code>AppModule</code> của NestJS: module toàn cục lắp từng port và cấu hình bằng token DI riêng (<a href="#portsModule"><code>portsModule</code></a>), các module tính năng, và <a href="#AuthGuard"><code>AuthGuard</code></a> toàn cục (mức xác thực lấy từ contract). Controller chỉ gọi use case trong <code>@xom/services</code> (spec/03 §4). <a href="#DevObjectsController"><code>DevObjectsController</code></a> chỉ đăng ký khi <code>APP_ENV !== &quot;production&quot;</code> (spec/06 §6).</p>
 </article>
 <article id="createApp" class="sym" data-q="createapp dựng ứng dụng nest từ cấu hình và `deps` truyền vào (test truyền bản giả), chưa lắng nghe.
 bật phiên bản theo url (`/v1/...` mặc định, handler có `@version(&quot;2&quot;)` ở `/v2/...`, `@version(version_neutral)` không tiền tố), cors đúng một origin có cookie, body chỉ nhận json (khác thì 400), `errorfilter` đổi lỗi sang dạng `{ error }` (spec/05 §1, §3), và `responsecontractinterceptor` kiểm tra mọi response json theo contract.
 xác thực và chống csrf (kiểm `origin` ở endpoint cookie) do {@link authguard} làm theo mức `auth` của từng endpoint (spec/05 §2). apps/api/src/app.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createApp">createApp</a>
-<a class="open" data-zed="apps/api/src/app.ts:55" title="Mở trong Zed">apps/api/src/app.ts:55</a></header>
+<a class="open" data-zed="apps/api/src/app.ts:61" title="Mở trong Zed">apps/api/src/app.ts:61</a></header>
 <pre><code>async function createApp(config: ApiConfig, deps: Deps): Promise&lt;NestExpressApplication&gt;</code></pre>
 <p>Dựng ứng dụng Nest từ cấu hình và <a href="#Deps"><code>Deps</code></a> truyền vào (test truyền bản giả), chưa lắng nghe. Bật phiên bản theo URL (<code>/v1/...</code> mặc định, handler có <code>@Version(&quot;2&quot;)</code> ở <code>/v2/...</code>, <code>@Version(VERSION_NEUTRAL)</code> không tiền tố), CORS đúng một origin có cookie, body chỉ nhận JSON (khác thì 400), <a href="#ErrorFilter"><code>ErrorFilter</code></a> đổi lỗi sang dạng <code>{ error }</code> (spec/05 §1, §3), và <a href="#ResponseContractInterceptor"><code>ResponseContractInterceptor</code></a> kiểm tra mọi response JSON theo contract. Xác thực và chống CSRF (kiểm <code>Origin</code> ở endpoint cookie) do <a href="#AuthGuard"><code>AuthGuard</code></a> làm theo mức <code>auth</code> của từng endpoint (spec/05 §2).</p>
 </article>
 <article id="buildFromEnv" class="sym" data-q="buildfromenv dựng runtime thật từ biến môi trường: cấu hình, kết nối db và adapter; trả `config`, `deps` và hàm `close` để đóng db. ném lỗi khi khởi động nếu thiếu hoặc không an toàn. apps/api/src/app.ts">
 <header><span class="k k-function">function</span><a class="name" href="#buildFromEnv">buildFromEnv</a>
-<a class="open" data-zed="apps/api/src/app.ts:71" title="Mở trong Zed">apps/api/src/app.ts:71</a></header>
+<a class="open" data-zed="apps/api/src/app.ts:77" title="Mở trong Zed">apps/api/src/app.ts:77</a></header>
 <pre><code>function buildFromEnv(env: Env = process.env)</code></pre>
 <p>Dựng runtime thật từ biến môi trường: cấu hình, kết nối DB và adapter; trả <code>config</code>, <code>deps</code> và hàm <code>close</code> để đóng DB. Ném lỗi khi khởi động nếu thiếu hoặc không an toàn.</p>
 </article>
@@ -7068,7 +7202,7 @@ production bắt buộc `web_origin` là https và `world_url` là wss. apps/api
 <article id="portsModule" class="sym" data-q="portsmodule dựng module toàn cục lắp mọi port và cấu hình, mỗi thứ một provider theo token riêng (spec/03 §4).
 nhận `deps` làm đầu vào cho gọn (test truyền bản giả), nhưng bên trong tách từng trường ra token của nó. apps/api/src/config/ports.module.ts">
 <header><span class="k k-function">function</span><a class="name" href="#portsModule">portsModule</a>
-<a class="open" data-zed="apps/api/src/config/ports.module.ts:19" title="Mở trong Zed">apps/api/src/config/ports.module.ts:19</a></header>
+<a class="open" data-zed="apps/api/src/config/ports.module.ts:20" title="Mở trong Zed">apps/api/src/config/ports.module.ts:20</a></header>
 <pre><code>function portsModule(config: ApiConfig, deps: Deps)</code></pre>
 <p>Dựng module toàn cục lắp mọi port và cấu hình, mỗi thứ một provider theo token riêng (spec/03 §4). Nhận <a href="#Deps"><code>Deps</code></a> làm đầu vào cho gọn (test truyền bản giả), nhưng bên trong tách từng trường ra token của nó.</p>
 </article>
@@ -7111,15 +7245,21 @@ nhận `deps` làm đầu vào cho gọn (test truyền bản giả), nhưng bê
 <pre><code>const TOKEN_SIGNER = Symbol(&quot;TOKEN_SIGNER&quot;);</code></pre>
 <p>Token của port <a href="#TokenSigner"><code>TokenSigner</code></a>.</p>
 </article>
+<article id="OBJECT_STORE" class="sym" data-q="object_store token của port `objectstore`. apps/api/src/config/tokens.ts">
+<header><span class="k k-const">const</span><a class="name" href="#OBJECT_STORE">OBJECT_STORE</a>
+<a class="open" data-zed="apps/api/src/config/tokens.ts:20" title="Mở trong Zed">apps/api/src/config/tokens.ts:20</a></header>
+<pre><code>const OBJECT_STORE = Symbol(&quot;OBJECT_STORE&quot;);</code></pre>
+<p>Token của port <a href="#ObjectStore"><code>ObjectStore</code></a>.</p>
+</article>
 <article id="SERVICE_CONFIG" class="sym" data-q="service_config token của `serviceconfig` (ttl, giới hạn, url) mà use case trong `@xom/services` nhận. apps/api/src/config/tokens.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SERVICE_CONFIG">SERVICE_CONFIG</a>
-<a class="open" data-zed="apps/api/src/config/tokens.ts:20" title="Mở trong Zed">apps/api/src/config/tokens.ts:20</a></header>
+<a class="open" data-zed="apps/api/src/config/tokens.ts:22" title="Mở trong Zed">apps/api/src/config/tokens.ts:22</a></header>
 <pre><code>const SERVICE_CONFIG = Symbol(&quot;SERVICE_CONFIG&quot;);</code></pre>
 <p>Token của <a href="#ServiceConfig"><code>ServiceConfig</code></a> (TTL, giới hạn, URL) mà use case trong <code>@xom/services</code> nhận.</p>
 </article>
 <article id="CONFIG" class="sym" data-q="config token của {@link apiconfig} đã kiểm tra (origin web, cookie secure...). apps/api/src/config/tokens.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CONFIG">CONFIG</a>
-<a class="open" data-zed="apps/api/src/config/tokens.ts:22" title="Mở trong Zed">apps/api/src/config/tokens.ts:22</a></header>
+<a class="open" data-zed="apps/api/src/config/tokens.ts:24" title="Mở trong Zed">apps/api/src/config/tokens.ts:24</a></header>
 <pre><code>const CONFIG = Symbol(&quot;CONFIG&quot;);</code></pre>
 <p>Token của <a href="#ApiConfig"><code>ApiConfig</code></a> đã kiểm tra (origin web, cookie secure...).</p>
 </article>
@@ -7152,43 +7292,49 @@ nhận `deps` làm đầu vào cho gọn (test truyền bản giả), nhưng bê
 <h3><a data-zed="apps/api/src/me/me.controller.ts">me/me.controller.ts</a></h3>
 <article id="MeController" class="sym" data-q="mecontroller controller của người đang đăng nhập: hồ sơ, danh sách xóm của tôi và cấp connection token để mở websocket tới world (spec/05 §8 nhóm me). apps/api/src/me/me.controller.ts">
 <header><span class="k k-class">class</span><a class="name" href="#MeController">MeController</a>
-<a class="open" data-zed="apps/api/src/me/me.controller.ts:20" title="Mở trong Zed">apps/api/src/me/me.controller.ts:20</a></header>
+<a class="open" data-zed="apps/api/src/me/me.controller.ts:22" title="Mở trong Zed">apps/api/src/me/me.controller.ts:22</a></header>
 <pre><code>@Controller()</code></pre>
 <p>Controller của người đang đăng nhập: hồ sơ, danh sách xóm của tôi và cấp connection token để mở WebSocket tới world (spec/05 §8 nhóm me).</p>
 </article>
 <article id="MeController.me" class="sym" data-q="mecontroller.me `get /me`: hồ sơ của người đang đăng nhập. apps/api/src/me/me.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#MeController.me">MeController.me</a>
-<a class="open" data-zed="apps/api/src/me/me.controller.ts:30" title="Mở trong Zed">apps/api/src/me/me.controller.ts:30</a></header>
+<a class="open" data-zed="apps/api/src/me/me.controller.ts:33" title="Mở trong Zed">apps/api/src/me/me.controller.ts:33</a></header>
 <pre><code>@Get(&quot;me&quot;)</code></pre>
 <p><code>GET /me</code>: hồ sơ của người đang đăng nhập.</p>
 </article>
-<article id="MeController.update" class="sym" data-q="mecontroller.update `patch /me`: sửa một phần hồ sơ (tên hiển thị, handle...). apps/api/src/me/me.controller.ts">
+<article id="MeController.update" class="sym" data-q="mecontroller.update `patch /me`: sửa một phần hồ sơ (tên hiển thị, handle, ảnh đại diện...). apps/api/src/me/me.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#MeController.update">MeController.update</a>
-<a class="open" data-zed="apps/api/src/me/me.controller.ts:36" title="Mở trong Zed">apps/api/src/me/me.controller.ts:36</a></header>
+<a class="open" data-zed="apps/api/src/me/me.controller.ts:39" title="Mở trong Zed">apps/api/src/me/me.controller.ts:39</a></header>
 <pre><code>@Patch(&quot;me&quot;)</code></pre>
-<p><code>PATCH /me</code>: sửa một phần hồ sơ (tên hiển thị, handle...).</p>
+<p><code>PATCH /me</code>: sửa một phần hồ sơ (tên hiển thị, handle, ảnh đại diện...).</p>
+</article>
+<article id="MeController.photoUpload" class="sym" data-q="mecontroller.photoupload `post /me/photo-uploads`: xin url có chữ ký để tải ảnh đại diện lên kho lưu trữ (spec/05 §8). apps/api/src/me/me.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MeController.photoUpload">MeController.photoUpload</a>
+<a class="open" data-zed="apps/api/src/me/me.controller.ts:48" title="Mở trong Zed">apps/api/src/me/me.controller.ts:48</a></header>
+<pre><code>@Post(&quot;me/photo-uploads&quot;)</code></pre>
+<p><code>POST /me/photo-uploads</code>: xin URL có chữ ký để tải ảnh đại diện lên kho lưu trữ (spec/05 §8).</p>
 </article>
 <article id="MeController.getSettings" class="sym" data-q="mecontroller.getsettings `get /me/settings`: cài đặt tài khoản (đã trộn mặc định). apps/api/src/me/me.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#MeController.getSettings">MeController.getSettings</a>
-<a class="open" data-zed="apps/api/src/me/me.controller.ts:43" title="Mở trong Zed">apps/api/src/me/me.controller.ts:43</a></header>
+<a class="open" data-zed="apps/api/src/me/me.controller.ts:61" title="Mở trong Zed">apps/api/src/me/me.controller.ts:61</a></header>
 <pre><code>@Get(&quot;me/settings&quot;)</code></pre>
 <p><code>GET /me/settings</code>: cài đặt tài khoản (đã trộn mặc định).</p>
 </article>
 <article id="MeController.updateSettings" class="sym" data-q="mecontroller.updatesettings `patch /me/settings`: sửa một phần cài đặt tài khoản (deep merge). apps/api/src/me/me.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#MeController.updateSettings">MeController.updateSettings</a>
-<a class="open" data-zed="apps/api/src/me/me.controller.ts:49" title="Mở trong Zed">apps/api/src/me/me.controller.ts:49</a></header>
+<a class="open" data-zed="apps/api/src/me/me.controller.ts:67" title="Mở trong Zed">apps/api/src/me/me.controller.ts:67</a></header>
 <pre><code>@Patch(&quot;me/settings&quot;)</code></pre>
 <p><code>PATCH /me/settings</code>: sửa một phần cài đặt tài khoản (deep merge).</p>
 </article>
 <article id="MeController.mySpaces" class="sym" data-q="mecontroller.myspaces `get /me/spaces`: các xóm mà tôi là thành viên. apps/api/src/me/me.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#MeController.mySpaces">MeController.mySpaces</a>
-<a class="open" data-zed="apps/api/src/me/me.controller.ts:58" title="Mở trong Zed">apps/api/src/me/me.controller.ts:58</a></header>
+<a class="open" data-zed="apps/api/src/me/me.controller.ts:76" title="Mở trong Zed">apps/api/src/me/me.controller.ts:76</a></header>
 <pre><code>@Get(&quot;me/spaces&quot;)</code></pre>
 <p><code>GET /me/spaces</code>: các xóm mà tôi là thành viên.</p>
 </article>
 <article id="MeController.connectionToken" class="sym" data-q="mecontroller.connectiontoken `post /connection-tokens {spaceid}`: cấp `connectiontoken` dùng một lần, ngắn hạn, để client mở websocket tới world cho xóm đó (spec/04 §2, spec/05 §2). apps/api/src/me/me.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#MeController.connectionToken">MeController.connectionToken</a>
-<a class="open" data-zed="apps/api/src/me/me.controller.ts:65" title="Mở trong Zed">apps/api/src/me/me.controller.ts:65</a></header>
+<a class="open" data-zed="apps/api/src/me/me.controller.ts:83" title="Mở trong Zed">apps/api/src/me/me.controller.ts:83</a></header>
 <pre><code>@Post(&quot;connection-tokens&quot;)</code></pre>
 <p><code>POST /connection-tokens {spaceId}</code>: cấp <code>ConnectionToken</code> dùng một lần, ngắn hạn, để client mở WebSocket tới world cho xóm đó (spec/04 §2, spec/05 §2).</p>
 </article>
@@ -7441,6 +7587,31 @@ phiên bản mặc định là {@link default_api_version}, khớp `enableversio
 <a class="open" data-zed="apps/api/src/spaces/spaces.module.ts:5" title="Mở trong Zed">apps/api/src/spaces/spaces.module.ts:5</a></header>
 <pre><code>@Module({ controllers: [SpacesController] })</code></pre>
 <p>Module tính năng <a href="#spaces"><code>spaces</code></a>: controller (các port lấy từ module toàn cục <code>PortsModule</code>).</p>
+</article>
+</section>
+<section class="file" data-file="apps/api/src/users/dev-objects.controller.ts">
+<h3><a data-zed="apps/api/src/users/dev-objects.controller.ts">users/dev-objects.controller.ts</a></h3>
+<article id="DevObjectsController" class="sym" data-q="devobjectscontroller controller giả lập kho lưu trữ file cho môi trường dev/test (spec/06 §6).
+chỉ được đăng ký khi `app_env !== &quot;production&quot;`.
+cung cấp:
+- put /dev/objects/*: nhận file tải lên qua presigned url có chữ ký hmac.
+- get /dev/objects/*: đọc file công khai trên đĩa (ảnh đại diện). apps/api/src/users/dev-objects.controller.ts">
+<header><span class="k k-class">class</span><a class="name" href="#DevObjectsController">DevObjectsController</a>
+<a class="open" data-zed="apps/api/src/users/dev-objects.controller.ts:15" title="Mở trong Zed">apps/api/src/users/dev-objects.controller.ts:15</a></header>
+<pre><code>@Controller(&quot;dev/objects&quot;)</code></pre>
+<p>Controller giả lập kho lưu trữ file cho môi trường dev/test (spec/06 §6). CHỈ được đăng ký khi <code>APP_ENV !== &quot;production&quot;</code>. Cung cấp:</p><ul><li>PUT /dev/objects/*: nhận file tải lên qua presigned URL có chữ ký HMAC.</li><li>GET /dev/objects/*: đọc file công khai trên đĩa (ảnh đại diện).</li></ul>
+</article>
+<article id="DevObjectsController.putObject" class="sym" data-q="devobjectscontroller.putobject `put /dev/objects/*`: lưu file sau khi kiểm tra chữ ký hmac và hạn dùng. apps/api/src/users/dev-objects.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#DevObjectsController.putObject">DevObjectsController.putObject</a>
+<a class="open" data-zed="apps/api/src/users/dev-objects.controller.ts:20" title="Mở trong Zed">apps/api/src/users/dev-objects.controller.ts:20</a></header>
+<pre><code>@Put(&quot;*&quot;)</code></pre>
+<p><code>PUT /dev/objects/*</code>: lưu file sau khi kiểm tra chữ ký HMAC và hạn dùng.</p>
+</article>
+<article id="DevObjectsController.getObject" class="sym" data-q="devobjectscontroller.getobject `get /dev/objects/*`: đọc file công khai từ đĩa. apps/api/src/users/dev-objects.controller.ts">
+<header><span class="k k-method">method</span><a class="name" href="#DevObjectsController.getObject">DevObjectsController.getObject</a>
+<a class="open" data-zed="apps/api/src/users/dev-objects.controller.ts:78" title="Mở trong Zed">apps/api/src/users/dev-objects.controller.ts:78</a></header>
+<pre><code>@Get(&quot;*&quot;)</code></pre>
+<p><code>GET /dev/objects/*</code>: đọc file công khai từ đĩa.</p>
 </article>
 </section>
 <section class="file" data-file="apps/api/src/users/users.controller.ts">
@@ -7741,7 +7912,7 @@ thin shell quanh `spacesim` (packages/core/sim): kiểm tra nâng cấp -&gt; gi
 </section>
 </section>
 <section class="group" id="g-apps-web">
-<h2>apps/web <small>118 symbol</small></h2>
+<h2>apps/web <small>123 symbol</small></h2>
 <p class="gnote">Giao diện (Next.js).</p>
 <section class="file" data-file="apps/web/src/app/auth/verify/page.tsx">
 <h3><a data-zed="apps/web/src/app/auth/verify/page.tsx">app/auth/verify/page.tsx</a></h3>
@@ -7790,7 +7961,7 @@ tuyệt đối không tự gửi token: bộ quét thư của công ty mở link
 <h3><a data-zed="apps/web/src/app/page.tsx">app/page.tsx</a></h3>
 <article id="HomePage" class="sym" data-q="homepage trang chủ `/` sau khi đăng nhập: danh sách xóm của tôi (`get /me/spaces`), tạo xóm mới (`post /spaces`) và nhập mã hoặc link lời mời (chuyển sang `/invite/&lt;mã&gt;`). chưa đăng nhập thì chuyển về `/login`. bản rút gọn của s7, s8 trong spec/11. apps/web/src/app/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#HomePage">HomePage</a>
-<a class="open" data-zed="apps/web/src/app/page.tsx:12" title="Mở trong Zed">apps/web/src/app/page.tsx:12</a></header>
+<a class="open" data-zed="apps/web/src/app/page.tsx:13" title="Mở trong Zed">apps/web/src/app/page.tsx:13</a></header>
 <pre><code>default function HomePage()</code></pre>
 <p>Trang chủ <code>/</code> sau khi đăng nhập: danh sách xóm của tôi (<code>GET /me/spaces</code>), tạo xóm mới (<code>POST /spaces</code>) và nhập mã hoặc link lời mời (chuyển sang <code>/invite/&lt;mã&gt;</code>). Chưa đăng nhập thì chuyển về <code>/login</code>. Bản rút gọn của S7, S8 trong spec/11.</p>
 </article>
@@ -7886,11 +8057,11 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 </section>
 <section class="file" data-file="apps/web/src/app/settings/_components/profile-section.tsx">
 <h3><a data-zed="apps/web/src/app/settings/_components/profile-section.tsx">app/settings/_components/profile-section.tsx</a></h3>
-<article id="ProfileSection" class="sym" data-q="profilesection mục hồ sơ: biểu mẫu tên hiển thị, handle, tiểu sử; trạng thái nằm ở trang để giữ nguyên khi đổi mục. apps/web/src/app/settings/_components/profile-section.tsx">
+<article id="ProfileSection" class="sym" data-q="profilesection mục hồ sơ: biểu mẫu ảnh đại diện, tên hiển thị, handle, tiểu sử. apps/web/src/app/settings/_components/profile-section.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#ProfileSection">ProfileSection</a>
-<a class="open" data-zed="apps/web/src/app/settings/_components/profile-section.tsx:4" title="Mở trong Zed">apps/web/src/app/settings/_components/profile-section.tsx:4</a></header>
+<a class="open" data-zed="apps/web/src/app/settings/_components/profile-section.tsx:8" title="Mở trong Zed">apps/web/src/app/settings/_components/profile-section.tsx:8</a></header>
 <pre><code>function ProfileSection(</code></pre>
-<p>Mục Hồ sơ: biểu mẫu tên hiển thị, handle, tiểu sử; trạng thái nằm ở trang để giữ nguyên khi đổi mục.</p>
+<p>Mục Hồ sơ: biểu mẫu ảnh đại diện, tên hiển thị, handle, tiểu sử.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/app/settings/_components/settings-nav.tsx">
@@ -7921,9 +8092,26 @@ rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldcli
 <h3><a data-zed="apps/web/src/app/u/[handle]/page.tsx">app/u/[handle]/page.tsx</a></h3>
 <article id="UserProfilePage" class="sym" data-q="userprofilepage trang hồ sơ công khai `/u/:handle` (s5). apps/web/src/app/u/[handle]/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#UserProfilePage">UserProfilePage</a>
-<a class="open" data-zed="apps/web/src/app/u/[handle]/page.tsx:10" title="Mở trong Zed">apps/web/src/app/u/[handle]/page.tsx:10</a></header>
+<a class="open" data-zed="apps/web/src/app/u/[handle]/page.tsx:11" title="Mở trong Zed">apps/web/src/app/u/[handle]/page.tsx:11</a></header>
 <pre><code>default function UserProfilePage()</code></pre>
 <p>Trang hồ sơ công khai <code>/u/:handle</code> (S5).</p>
+</article>
+</section>
+<section class="file" data-file="apps/web/src/components/avatar.tsx">
+<h3><a data-zed="apps/web/src/components/avatar.tsx">components/avatar.tsx</a></h3>
+<article id="AvatarProps" class="sym" data-q="avatarprops  apps/web/src/components/avatar.tsx">
+<header><span class="k k-interface">interface</span><a class="name" href="#AvatarProps">AvatarProps</a>
+<a class="open" data-zed="apps/web/src/components/avatar.tsx:38" title="Mở trong Zed">apps/web/src/components/avatar.tsx:38</a></header>
+<pre><code>interface AvatarProps</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="apps-web-src-components-avatar-tsx--Avatar" class="sym" data-q="avatar component hiển thị ảnh đại diện (spec/10-ui.md §3).
+tròn, kích thước 20/24/32/40/64/96 px.
+không có ảnh hoặc nạp lỗi: chữ cái đầu trên nền 1 trong 8 màu nhạt cố định sinh từ userid. apps/web/src/components/avatar.tsx">
+<header><span class="k k-function">function</span><a class="name" href="#apps-web-src-components-avatar-tsx--Avatar">Avatar</a>
+<a class="open" data-zed="apps/web/src/components/avatar.tsx:52" title="Mở trong Zed">apps/web/src/components/avatar.tsx:52</a></header>
+<pre><code>function Avatar(</code></pre>
+<p>Component hiển thị ảnh đại diện (spec/10-ui.md §3). Tròn, kích thước 20/24/32/40/64/96 px. Không có ảnh hoặc nạp lỗi: chữ cái đầu trên nền 1 trong 8 màu nhạt cố định sinh từ userId.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/hooks/use-optimistic-patch.ts">
@@ -8045,7 +8233,7 @@ thành công thì lưu token mới; thất bại thì xoá token và trả `null
 <h3><a data-zed="apps/web/src/lib/api/endpoints.ts">lib/api/endpoints.ts</a></h3>
 <article id="api" class="sym" data-q="api máy khách rest gọi apps/api. mọi request gắn `authorization: bearer &lt;accesstoken&gt;` (giữ trong bộ nhớ); cookie `xom_rt` chỉ đi tới `/auth/*`. gặp 401 thì refresh một lần (chung cho cả tab và giữa các tab) rồi gọi lại. apps/web/src/lib/api/endpoints.ts">
 <header><span class="k k-const">const</span><a class="name" href="#api">api</a>
-<a class="open" data-zed="apps/web/src/lib/api/endpoints.ts:18" title="Mở trong Zed">apps/web/src/lib/api/endpoints.ts:18</a></header>
+<a class="open" data-zed="apps/web/src/lib/api/endpoints.ts:20" title="Mở trong Zed">apps/web/src/lib/api/endpoints.ts:20</a></header>
 <pre><code>const api = {</code></pre>
 <p>Máy khách REST gọi apps/api. Mọi request gắn <code>Authorization: Bearer &lt;AccessToken&gt;</code> (giữ trong bộ nhớ); cookie <code>xom_rt</code> chỉ đi tới <code>/auth/*</code>. Gặp 401 thì refresh một lần (chung cho cả tab và giữa các tab) rồi gọi lại.</p>
 </article>
@@ -8144,6 +8332,36 @@ hàm này đi qua từng lớp chặn bên dưới; gặp lớp nào không qua 
 <a class="open" data-zed="apps/web/src/lib/paths.ts:59" title="Mở trong Zed">apps/web/src/lib/paths.ts:59</a></header>
 <pre><code>function inviteCodeFrom(input: string): string</code></pre>
 <p>Lấy mã lời mời từ ô nhập: nhận mã trơn hoặc link dán vào (<code>https://…/invite/&lt;mã&gt;</code>); trả chuỗi rỗng nếu không ra mã.</p>
+</article>
+</section>
+<section class="file" data-file="apps/web/src/lib/photo.ts">
+<h3><a data-zed="apps/web/src/lib/photo.ts">lib/photo.ts</a></h3>
+<article id="photoUrl" class="sym" data-q="photourl trả về url đọc ảnh đại diện công khai từ `photokey` (spec/06 §6).
+đọc biến môi trường `public_files_url` (hoặc `next_public_files_url`).
+không fallback về localhost ngoài dev/test.
+nếu `photokey` null/undefined thì trả về `null`. apps/web/src/lib/photo.ts">
+<header><span class="k k-function">function</span><a class="name" href="#photoUrl">photoUrl</a>
+<a class="open" data-zed="apps/web/src/lib/photo.ts:9" title="Mở trong Zed">apps/web/src/lib/photo.ts:9</a></header>
+<pre><code>function photoUrl(photoKey: string | null | undefined): string | null</code></pre>
+<p>Trả về URL đọc ảnh đại diện công khai từ <code>photoKey</code> (spec/06 §6). Đọc biến môi trường <code>PUBLIC_FILES_URL</code> (hoặc <code>NEXT_PUBLIC_FILES_URL</code>). Không fallback về localhost ngoài dev/test. Nếu <code>photoKey</code> null/undefined thì trả về <code>null</code>.</p>
+</article>
+<article id="cropAndCompressAvatar" class="sym" data-q="cropandcompressavatar cắt ảnh vuông ở giữa và thu về kích thước 512×512 qua html5 canvas, đồng thời loại bỏ toàn bộ exif.
+xuất webp (chất lượng 0.85); nếu trình duyệt không hỗ trợ hoặc trả về png thì đổi sang jpeg.
+tuyệt đối không gửi png (spec/05 và spec/06).
+trả về `blob`, `contenttype`, và `previewurl` (url.createobjecturl) để xem trước. apps/web/src/lib/photo.ts">
+<header><span class="k k-function">function</span><a class="name" href="#cropAndCompressAvatar">cropAndCompressAvatar</a>
+<a class="open" data-zed="apps/web/src/lib/photo.ts:27" title="Mở trong Zed">apps/web/src/lib/photo.ts:27</a></header>
+<pre><code>async function cropAndCompressAvatar(file: File | Blob): Promise&lt;</code></pre>
+<p>Cắt ảnh vuông ở giữa và thu về kích thước 512×512 qua HTML5 Canvas, đồng thời loại bỏ toàn bộ EXIF. Xuất WebP (chất lượng 0.85); nếu trình duyệt không hỗ trợ hoặc trả về PNG thì đổi sang JPEG. Tuyệt đối không gửi PNG (spec/05 và spec/06). Trả về <code>blob</code>, <code>contentType</code>, và <code>previewUrl</code> (URL.createObjectURL) để xem trước.</p>
+</article>
+<article id="uploadAvatar" class="sym" data-q="uploadavatar tải ảnh đại diện đã cắt và xem trước lên kho lưu trữ:
+1. xin vé tải lên từ post /me/photo-uploads.
+2. put nhị phân trực tiếp lên r2 / dev store.
+trả về `photokey` sẵn sàng để patch /me. apps/web/src/lib/photo.ts">
+<header><span class="k k-function">function</span><a class="name" href="#uploadAvatar">uploadAvatar</a>
+<a class="open" data-zed="apps/web/src/lib/photo.ts:97" title="Mở trong Zed">apps/web/src/lib/photo.ts:97</a></header>
+<pre><code>async function uploadAvatar(blob: Blob, contentType: &quot;image/webp&quot; | &quot;image/jpeg&quot;): Promise&lt;string&gt;</code></pre>
+<p>Tải ảnh đại diện đã cắt và xem trước lên kho lưu trữ: 1. Xin vé tải lên từ POST /me/photo-uploads. 2. PUT nhị phân trực tiếp lên R2 / dev store. Trả về <code>photoKey</code> sẵn sàng để PATCH /me.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/lib/world/backoff.ts">

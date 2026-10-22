@@ -3,7 +3,14 @@
  * TEST_DATABASE_ADMIN_URL (default postgres://localhost:5432/postgres) must be able to CREATE DATABASE.
  */
 import { afterAll, beforeAll } from "bun:test";
-import { ConsoleMailer, EddsaTokenSigner, FakeClock, FakeIdentityProvider, systemIds } from "@xom/adapters";
+import {
+  ConsoleMailer,
+  DiskObjectStore,
+  EddsaTokenSigner,
+  FakeClock,
+  FakeIdentityProvider,
+  systemIds,
+} from "@xom/adapters";
 import { AppError, consumeMagicLink, DEFAULT_CONFIG, type Deps, requestMagicLink } from "#src/index.ts";
 import { createDb, dropDatabaseFor, runMigrationsFor } from "#test/db.ts";
 
@@ -15,6 +22,12 @@ export function useServices(suffix: string) {
   const clock = new FakeClock();
   const mailer = new ConsoleMailer(() => {});
   const identity = new FakeIdentityProvider("http://localhost/cb");
+  const objectStore = new DiskObjectStore({
+    baseDir: `.data/test-services-${suffix}`,
+    apiOrigin: "http://localhost:3001",
+    secret: "test-object-secret-12345678901234",
+    clock,
+  });
   const deps = {} as Deps;
   let close: () => Promise<void>;
 
@@ -29,6 +42,7 @@ export function useServices(suffix: string) {
       mailer,
       identity,
       signer: EddsaTokenSigner.ephemeral(clock),
+      objectStore,
       config: {
         ...DEFAULT_CONFIG,
         webOrigin: "http://web.test",
@@ -64,5 +78,5 @@ export function useServices(suffix: string) {
     return { ...out, email };
   }
 
-  return { deps, clock, mailer, identity, signUp, codeOf };
+  return { deps, clock, mailer, identity, objectStore, signUp, codeOf };
 }

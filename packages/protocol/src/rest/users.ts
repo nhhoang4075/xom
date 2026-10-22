@@ -190,7 +190,7 @@ export type UpdateLookRequest = z.input<typeof UpdateLookRequest>;
 export const PhotoUploadRequest = named(
   "PhotoUploadRequest",
   z.object({
-    contentType: z.enum(["image/png", "image/jpeg", "image/webp"]),
+    contentType: z.enum(["image/webp", "image/jpeg"]),
     sizeBytes: z
       .int()
       .positive()
@@ -652,5 +652,28 @@ export const usersEndpoints = [
     query: FollowTargetQuery,
     response: null,
     status: 204,
+  }),
+  defineEndpoint({
+    operationId: "devPutObject",
+    method: "PUT",
+    path: "/dev/objects/*",
+    absolute: true,
+    tag: tagUsers,
+    summary: "Giả lập kho tải file lên qua presigned URL (dev/test)",
+    auth: "public",
+    permission: "kiểm tra chữ ký HMAC trên URL",
+    response: null,
+    status: 200,
+  }),
+  defineEndpoint({
+    operationId: "devGetObject",
+    method: "GET",
+    path: "/dev/objects/*",
+    absolute: true,
+    tag: tagUsers,
+    summary: "Giả lập phục vụ file tĩnh từ kho đĩa (dev/test)",
+    auth: "public",
+    permission: "ai cũng gọi được",
+    response: null,
   }),
 ];

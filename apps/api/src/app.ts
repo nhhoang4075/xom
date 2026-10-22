@@ -21,6 +21,7 @@ import { requireJsonBody } from "#src/shared/json-body.ts";
 import { ResponseContractInterceptor } from "#src/shared/response-contract.interceptor.ts";
 import { SpacesController } from "#src/spaces/spaces.controller.ts";
 import { SpacesModule } from "#src/spaces/spaces.module.ts";
+import { DevObjectsController } from "#src/users/dev-objects.controller.ts";
 import { UsersController } from "#src/users/users.controller.ts";
 import { UsersModule } from "#src/users/users.module.ts";
 
@@ -32,15 +33,20 @@ export const API_CONTROLLERS = [
   MeController,
   SpacesController,
   UsersController,
+  DevObjectsController,
 ];
 
 /**
  * Dựng `AppModule` của NestJS: module toàn cục lắp từng port và cấu hình bằng token DI riêng ({@link portsModule}), các module tính năng, và {@link AuthGuard} toàn cục (mức xác thực lấy từ contract).
  * Controller chỉ gọi use case trong `@xom/services` (spec/03 §4).
+ * `DevObjectsController` chỉ đăng ký khi `APP_ENV !== "production"` (spec/06 §6).
  */
 export function appModule(config: ApiConfig, deps: Deps) {
+  const isDevOrTest = config.appEnv !== "production";
+  const controllers = isDevOrTest ? [DevObjectsController] : [];
   @Module({
     imports: [portsModule(config, deps), AuthModule, HealthModule, MeModule, SpacesModule, UsersModule],
+    controllers,
     providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
   })
   class AppModule {}
@@ -79,6 +85,7 @@ export function buildFromEnv(env: Env = process.env) {
     mailer: adapters.mailer,
     identity: adapters.identity,
     signer: adapters.signer,
+    objectStore: adapters.objectStore,
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: config.webOrigin,

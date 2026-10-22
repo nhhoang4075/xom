@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
+  accessTokenSignerFromEnv,
   appEnv,
   ConsoleMailer,
   createAdapters,
   createIdentityProvider,
   createMailer,
+  createObjectStore,
+  DiskObjectStore,
   EddsaTokenSigner,
   FakeClock,
   FakeIdentityProvider,
@@ -19,6 +22,7 @@ import { testClockContract } from "./clock-contract.ts";
 import { testIdGeneratorContract } from "./id-generator-contract.ts";
 import { testIdentityProviderContract } from "./identity-contract.ts";
 import { testMailerContract } from "./mailer-contract.ts";
+import { testObjectStoreContract } from "./object-store-contract.ts";
 import { testTokenSignerContract } from "./token-signer-contract.ts";
 
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
@@ -75,6 +79,8 @@ describe("EddsaTokenSigner", () => {
     const base = {
       MAILER: "console",
       IDENTITY: "fake",
+      OBJECT_STORE: "disk",
+      OBJECT_STORE_SECRET: "s".repeat(32),
     };
     expect(createAdapters({ ...base, APP_ENV: "test" }).signer).toBeInstanceOf(EddsaTokenSigner);
     const prod = {
@@ -86,35 +92,54 @@ describe("EddsaTokenSigner", () => {
       GOOGLE_CLIENT_ID: "a",
       GOOGLE_CLIENT_SECRET: "b",
       GOOGLE_REDIRECT_URI: "http://x/cb",
+      OBJECT_STORE: "disk",
+      OBJECT_STORE_SECRET: "s".repeat(32),
     };
-    expect(() => createAdapters(prod)).toThrow("ACCESS_TOKEN_KEYS is required");
+    expect(() => accessTokenSignerFromEnv(prod, systemClock)).toThrow("ACCESS_TOKEN_KEYS is required");
     const keys = JSON.stringify([k1]);
-    const signer = createAdapters({
-      ...prod,
-      ACCESS_TOKEN_KEYS: keys,
-      ACCESS_TOKEN_CURRENT_KID: "k1",
-    }).signer;
+    const signer = accessTokenSignerFromEnv(
+      {
+        ...prod,
+        ACCESS_TOKEN_KEYS: keys,
+        ACCESS_TOKEN_CURRENT_KID: "k1",
+      },
+      systemClock,
+    );
     expect((await signer.publicKeys())[0]?.kid).toBe("k1");
-    expect(() => createAdapters({ ...prod, ACCESS_TOKEN_KEYS: keys })).toThrow("ACCESS_TOKEN_CURRENT_KID");
+    expect(() => accessTokenSignerFromEnv({ ...prod, ACCESS_TOKEN_KEYS: keys }, systemClock)).toThrow(
+      "ACCESS_TOKEN_CURRENT_KID",
+    );
     expect(() =>
-      createAdapters({ ...prod, ACCESS_TOKEN_KEYS: keys, ACCESS_TOKEN_CURRENT_KID: "nope" }),
+      accessTokenSignerFromEnv(
+        { ...prod, ACCESS_TOKEN_KEYS: keys, ACCESS_TOKEN_CURRENT_KID: "nope" },
+        systemClock,
+      ),
     ).toThrow("not in ACCESS_TOKEN_KEYS");
     expect(() =>
-      createAdapters({ ...prod, ACCESS_TOKEN_KEYS: "not json", ACCESS_TOKEN_CURRENT_KID: "k1" }),
+      accessTokenSignerFromEnv(
+        { ...prod, ACCESS_TOKEN_KEYS: "not json", ACCESS_TOKEN_CURRENT_KID: "k1" },
+        systemClock,
+      ),
     ).toThrow("JSON array");
     expect(() =>
-      createAdapters({
-        ...prod,
-        ACCESS_TOKEN_KEYS: JSON.stringify([{ ...k1, crv: "P-256" }]),
-        ACCESS_TOKEN_CURRENT_KID: "k1",
-      }),
+      accessTokenSignerFromEnv(
+        {
+          ...prod,
+          ACCESS_TOKEN_KEYS: JSON.stringify([{ ...k1, crv: "P-256" }]),
+          ACCESS_TOKEN_CURRENT_KID: "k1",
+        },
+        systemClock,
+      ),
     ).toThrow("Ed25519 private JWK");
     expect(() =>
-      createAdapters({
-        ...prod,
-        ACCESS_TOKEN_KEYS: JSON.stringify([k1, k1]),
-        ACCESS_TOKEN_CURRENT_KID: "k1",
-      }),
+      accessTokenSignerFromEnv(
+        {
+          ...prod,
+          ACCESS_TOKEN_KEYS: JSON.stringify([k1, k1]),
+          ACCESS_TOKEN_CURRENT_KID: "k1",
+        },
+        systemClock,
+      ),
     ).toThrow("duplicate kid");
   });
 });
@@ -224,8 +249,15 @@ describe("identity", () => {
   });
 
   test("createAdapters builds the local set; requireSecret is long in production", () => {
-    const ok = { APP_ENV: "dev", MAILER: "console", IDENTITY: "fake" };
+    const ok = {
+      APP_ENV: "dev",
+      MAILER: "console",
+      IDENTITY: "fake",
+      OBJECT_STORE: "disk",
+      OBJECT_STORE_SECRET: "s".repeat(32),
+    };
     expect(createAdapters(ok).mailer).toBeInstanceOf(ConsoleMailer);
+    expect(createAdapters(ok).objectStore).toBeInstanceOf(DiskObjectStore);
     expect(() => requireSecret({ APP_ENV: "dev" }, "REFRESH_TOKEN_SECRET")).toThrow("REFRESH_TOKEN_SECRET");
     expect(requireSecret({ APP_ENV: "dev", S: "x".repeat(16) }, "S")).toBe("x".repeat(16));
     expect(() => requireSecret({ APP_ENV: "production", S: "x".repeat(31) }, "S")).toThrow("at least 32");
@@ -294,5 +326,39 @@ describe("Port contract tests", () => {
     "EddsaTokenSigner",
     () => EddsaTokenSigner.ephemeral(fakeClockForSigner),
     (sec) => fakeClockForSigner.advance(sec * 1000),
+  );
+});
+
+describe("objectStore", () => {
+  test("createObjectStore boot rules", () => {
+    expect(() => createObjectStore({ APP_ENV: "dev" }, systemClock)).toThrow("OBJECT_STORE is required");
+    expect(() => createObjectStore({ OBJECT_STORE: "disk", APP_ENV: "production" }, systemClock)).toThrow(
+      "only allowed when APP_ENV",
+    );
+    expect(() => createObjectStore({ OBJECT_STORE: "r2", APP_ENV: "dev" }, systemClock)).toThrow(
+      "R2ObjectStore is not implemented yet",
+    );
+    expect(
+      createObjectStore(
+        { OBJECT_STORE: "disk", OBJECT_STORE_SECRET: "s".repeat(16), APP_ENV: "dev" },
+        systemClock,
+      ),
+    ).toBeInstanceOf(DiskObjectStore);
+  });
+
+  const testDir = `.data/test-objects-${Date.now()}`;
+  const diskStore = new DiskObjectStore({
+    baseDir: testDir,
+    apiOrigin: "http://localhost:3001",
+    secret: "test-secret-123",
+    clock: systemClock,
+  });
+
+  testObjectStoreContract(
+    "DiskObjectStore",
+    () => diskStore,
+    (store, key, data, contentType) => {
+      (store as DiskObjectStore).saveObject(key, data, contentType);
+    },
   );
 });

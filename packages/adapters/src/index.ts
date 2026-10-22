@@ -8,4 +8,6 @@ export * from "./identity/google.ts";
 export * from "./ids/system.ts";
 export * from "./mailer/console.ts";
 export * from "./mailer/resend.ts";
+export * from "./object-store/disk.ts";
+export * from "./object-store/r2.ts";
 export * from "./token-signer/eddsa.ts";

@@ -2,6 +2,7 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
+import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
 import { ACCESS_TOKEN_TTL_SECONDS } from "@xom/protocol";
@@ -71,6 +72,7 @@ export interface Deps {
   mailer: Mailer;
   identity: IdentityProvider;
   signer: TokenSigner;
+  objectStore: ObjectStore;
   config: ServiceConfig;
 }
 
