@@ -2,7 +2,7 @@ import type { Role } from "@xom/core/rules";
 import { templateMap } from "@xom/core/sim";
 import { schema } from "@xom/db";
 import type { CreateSpaceRequest, MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
-import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
@@ -224,6 +224,7 @@ export async function updateMemberSettings(
       .select({ spaceId: spaceMembers.spaceId })
       .from(spaceMembers)
       .where(eq(spaceMembers.userId, userId))
+      .orderBy(asc(spaceMembers.spaceId))
       .for("update", { of: spaceMembers });
 
     // 2. Đọc dòng cài đặt thành viên của xóm cần cập nhật
