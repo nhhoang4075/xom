@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>495</span></a><a href="#g--xom-core">@xom/core <span>258</span></a><a href="#g--xom-db">@xom/db <span>93</span></a><a href="#g--xom-services">@xom/services <span>119</span></a><a href="#g--xom-adapters">@xom/adapters <span>53</span></a><a href="#g-apps-api">apps/api <span>84</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>127</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>495</span></a><a href="#g--xom-core">@xom/core <span>261</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>59</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-web">apps/web <span>127</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1267 type, hằng số, hàm và class được export; 1235 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1292 type, hằng số, hàm và class được export; 1252 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -3491,7 +3491,7 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 </section>
 </section>
 <section class="group" id="g--xom-core">
-<h2>@xom/core <small>258 symbol</small></h2>
+<h2>@xom/core <small>261 symbol</small></h2>
 <p class="gnote">Luật thuần, SpaceSim, catalog, port. Không I/O.</p>
 <section class="file" data-file="packages/core/src/catalog/items.ts">
 <h3><a data-zed="packages/core/src/catalog/items.ts">catalog/items.ts</a></h3>
@@ -3725,6 +3725,27 @@ service sinh vé tải lên presigned url cho client; sau khi client tải lên 
 <a class="open" data-zed="packages/core/src/ports/object-store.ts:11" title="Mở trong Zed">packages/core/src/ports/object-store.ts:11</a></header>
 <pre><code>interface ObjectStore</code></pre>
 <p>Port kho lưu trữ file nhị phân (ảnh đại diện, tệp đính kèm) qua Cloudflare R2 hoặc đĩa cục bộ (spec/06 §6). Service sinh vé tải lên presigned URL cho client; sau khi client tải lên xong, service kiểm tra qua <code>head()</code>.</p>
+</article>
+</section>
+<section class="file" data-file="packages/core/src/ports/rate-limiter.ts">
+<h3><a data-zed="packages/core/src/ports/rate-limiter.ts">ports/rate-limiter.ts</a></h3>
+<article id="RateLimitRequest" class="sym" data-q="ratelimitrequest tham số một lần kiểm tra hoặc tiêu thụ rate limit (spec/05 §6). packages/core/src/ports/rate-limiter.ts">
+<header><span class="k k-type">type</span><a class="name" href="#RateLimitRequest">RateLimitRequest</a>
+<a class="open" data-zed="packages/core/src/ports/rate-limiter.ts:4" title="Mở trong Zed">packages/core/src/ports/rate-limiter.ts:4</a></header>
+<pre><code>type RateLimitRequest = {</code></pre>
+<p>Tham số một lần kiểm tra hoặc tiêu thụ rate limit (spec/05 §6).</p>
+</article>
+<article id="RateLimitResult" class="sym" data-q="ratelimitresult kết quả kiểm tra rate limit theo draft-ietf-httpapi-ratelimit-headers bản -11 (rfc 9651 structured fields). packages/core/src/ports/rate-limiter.ts">
+<header><span class="k k-type">type</span><a class="name" href="#RateLimitResult">RateLimitResult</a>
+<a class="open" data-zed="packages/core/src/ports/rate-limiter.ts:20" title="Mở trong Zed">packages/core/src/ports/rate-limiter.ts:20</a></header>
+<pre><code>type RateLimitResult = {</code></pre>
+<p>Kết quả kiểm tra rate limit theo draft-ietf-httpapi-ratelimit-headers bản -11 (RFC 9651 Structured Fields).</p>
+</article>
+<article id="RateLimiter" class="sym" data-q="ratelimiter port giới hạn tốc độ (rate limiter): adapter bộ nhớ cho local/test, redis cho staging/production (spec/05 §6). packages/core/src/ports/rate-limiter.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#RateLimiter">RateLimiter</a>
+<a class="open" data-zed="packages/core/src/ports/rate-limiter.ts:40" title="Mở trong Zed">packages/core/src/ports/rate-limiter.ts:40</a></header>
+<pre><code>interface RateLimiter</code></pre>
+<p>Port giới hạn tốc độ (rate limiter): adapter bộ nhớ cho local/test, Redis cho staging/production (spec/05 §6).</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/ports/token-signer.ts">
@@ -5178,7 +5199,7 @@ todo(spec/12): per-template maps. hiện mọi mẫu dùng {@link test_map_data}
 </section>
 </section>
 <section class="group" id="g--xom-db">
-<h2>@xom/db <small>93 symbol</small></h2>
+<h2>@xom/db <small>94 symbol</small></h2>
 <p class="gnote">Bảng Drizzle, query, seed.</p>
 <section class="file" data-file="packages/db/src/client.ts">
 <h3><a data-zed="packages/db/src/client.ts">client.ts</a></h3>
@@ -5736,6 +5757,18 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 <pre><code>const connectionTokens = pgTable(</code></pre>
 <p>Bảng <code>connection_tokens</code>: ConnectionToken để mở WebSocket tới world. Mỗi dòng một token, ngắn hạn.</p><ul><li>api INSERT; world là app duy nhất ghi thêm cột <code>consumed_at</code> (ngoại lệ cấp cột, spec/03 §5)</li><li>chỉ lưu SHA-256; dùng một lần, sống 30 giây: world tiêu bằng UPDATE nguyên tử <code>WHERE consumed_at IS NULL AND expires_at &gt; now</code></li><li><code>space_id</code> cố ý không có khoá ngoại: dòng nhỏ và sống ngắn, tư cách thành viên được kiểm lại lúc tiêu</li></ul>
 </article>
+<article id="idempotencyKeys" class="sym" data-q="idempotencykeys bảng `idempotency_keys`: lưu kết quả request có `idempotency-key` (spec/05 §5, spec/06 §2), trừ thao tác xu (dùng `ledger_entries.idempotency_key`).
+ghi bởi api.
+- pk `(user_id, key)`: insert giữ chỗ trước khi chạy thao tác, ghi `status_code`/`response`/`completed_at` trong cùng transaction.
+- `operation_id`: endpoint gắn với key (cùng key, endpoint khác trả 409 `idempotency_conflict`).
+- `body_hash`: sha-256 của body đã chuẩn hoá (cùng key, body khác trả 409 `idempotency_conflict`).
+- `status_code`, `response`: mã http và body json phát lại khi client gọi lại cùng key.
+- `completed_at`: thời điểm hoàn thành (null = đang chạy). packages/db/src/schema/identity.ts">
+<header><span class="k k-const">const</span><a class="name" href="#idempotencyKeys">idempotencyKeys</a>
+<a class="open" data-zed="packages/db/src/schema/identity.ts:173" title="Mở trong Zed">packages/db/src/schema/identity.ts:173</a></header>
+<pre><code>const idempotencyKeys = pgTable(</code></pre>
+<p>Bảng <code>idempotency_keys</code>: lưu kết quả request có <code>Idempotency-Key</code> (spec/05 §5, spec/06 §2), trừ thao tác Xu (dùng <code>ledger_entries.idempotency_key</code>). Ghi bởi api.</p><ul><li>PK <code>(user_id, key)</code>: INSERT giữ chỗ trước khi chạy thao tác, ghi <code>status_code</code>/<code>response</code>/<code>completed_at</code> trong cùng transaction.</li><li><code>operation_id</code>: endpoint gắn với key (cùng key, endpoint khác trả 409 <code>idempotency_conflict</code>).</li><li><code>body_hash</code>: SHA-256 của body đã chuẩn hoá (cùng key, body khác trả 409 <code>idempotency_conflict</code>).</li><li><code>status_code</code>, <code>response</code>: mã HTTP và body JSON phát lại khi client gọi lại cùng key.</li><li><code>completed_at</code>: thời điểm hoàn thành (null = đang chạy).</li></ul>
+</article>
 </section>
 <section class="file" data-file="packages/db/src/schema/moderation.ts">
 <h3><a data-zed="packages/db/src/schema/moderation.ts">schema/moderation.ts</a></h3>
@@ -5896,7 +5929,7 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 </section>
 </section>
 <section class="group" id="g--xom-services">
-<h2>@xom/services <small>119 symbol</small></h2>
+<h2>@xom/services <small>124 symbol</small></h2>
 <p class="gnote">Use case: nhận port và db qua tham số.</p>
 <section class="file" data-file="packages/services/src/auth/access-tokens.ts">
 <h3><a data-zed="packages/services/src/auth/access-tokens.ts">auth/access-tokens.ts</a></h3>
@@ -6196,27 +6229,27 @@ cursor bị sửa, giả, hỏng hoặc của danh sách khác thì ném `valida
 <h3><a data-zed="packages/services/src/shared/deps.ts">shared/deps.ts</a></h3>
 <article id="ServiceConfig" class="sym" data-q="serviceconfig cấu hình runtime của các use case (ttl, giới hạn, url), do app nạp từ biến môi trường. packages/services/src/shared/deps.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#ServiceConfig">ServiceConfig</a>
-<a class="open" data-zed="packages/services/src/shared/deps.ts:11" title="Mở trong Zed">packages/services/src/shared/deps.ts:11</a></header>
+<a class="open" data-zed="packages/services/src/shared/deps.ts:12" title="Mở trong Zed">packages/services/src/shared/deps.ts:12</a></header>
 <pre><code>interface ServiceConfig</code></pre>
 <p>Cấu hình runtime của các use case (TTL, giới hạn, URL), do app nạp từ biến môi trường.</p>
 </article>
 <article id="DEFAULT_CONFIG" class="sym" data-q="default_config giá trị mặc định của {@link serviceconfig} trừ `weborigin`, `worldurl`, `refreshtokensecret` và `cursorsecret` (bắt buộc app tự cung cấp).
 phiên 30 ngày, ân hạn xoay refreshtoken 30 giây, accesstoken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, connectiontoken 30 giây, tối đa 5 xóm làm chủ. packages/services/src/shared/deps.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_CONFIG">DEFAULT_CONFIG</a>
-<a class="open" data-zed="packages/services/src/shared/deps.ts:50" title="Mở trong Zed">packages/services/src/shared/deps.ts:50</a></header>
+<a class="open" data-zed="packages/services/src/shared/deps.ts:51" title="Mở trong Zed">packages/services/src/shared/deps.ts:51</a></header>
 <pre><code>const DEFAULT_CONFIG: Omit&lt;</code></pre>
 <p>Giá trị mặc định của <a href="#ServiceConfig"><code>ServiceConfig</code></a> trừ <code>webOrigin</code>, <code>worldUrl</code>, <code>refreshTokenSecret</code> và <code>cursorSecret</code> (bắt buộc app tự cung cấp). Phiên 30 ngày, ân hạn xoay RefreshToken 30 giây, AccessToken 15 phút, magic link 15 phút, 5 link/giờ/địa chỉ và cách nhau ít nhất 60 giây, ConnectionToken 30 giây, tối đa 5 xóm làm chủ.</p>
 </article>
-<article id="Deps" class="sym" data-q="deps mọi thứ một use case được phép chạm: db, đồng hồ, sinh id, mailer, identity, ký token, cấu hình.
+<article id="Deps" class="sym" data-q="deps mọi thứ một use case được phép chạm: db, đồng hồ, sinh id, mailer, identity, ký token, kho file, rate limiter và cấu hình.
 truyền làm tham số đầu tiên (các port ở `packages/core/ports`), không import toàn cục, nên test thay được bằng bản giả. packages/services/src/shared/deps.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#Deps">Deps</a>
-<a class="open" data-zed="packages/services/src/shared/deps.ts:68" title="Mở trong Zed">packages/services/src/shared/deps.ts:68</a></header>
+<a class="open" data-zed="packages/services/src/shared/deps.ts:69" title="Mở trong Zed">packages/services/src/shared/deps.ts:69</a></header>
 <pre><code>interface Deps</code></pre>
-<p>Mọi thứ một use case được phép chạm: DB, đồng hồ, sinh ID, mailer, identity, ký token, cấu hình. Truyền làm tham số đầu tiên (các port ở <code>packages/core/ports</code>), không import toàn cục, nên test thay được bằng bản giả.</p>
+<p>Mọi thứ một use case được phép chạm: DB, đồng hồ, sinh ID, mailer, identity, ký token, kho file, rate limiter và cấu hình. Truyền làm tham số đầu tiên (các port ở <code>packages/core/ports</code>), không import toàn cục, nên test thay được bằng bản giả.</p>
 </article>
 <article id="WorldDeps" class="sym" data-q="worlddeps phần tối thiểu mà world cần để tiêu thụ connectiontoken (chỉ `db` và `clock`, không kéo theo nest). packages/services/src/shared/deps.ts">
 <header><span class="k k-type">type</span><a class="name" href="#WorldDeps">WorldDeps</a>
-<a class="open" data-zed="packages/services/src/shared/deps.ts:80" title="Mở trong Zed">packages/services/src/shared/deps.ts:80</a></header>
+<a class="open" data-zed="packages/services/src/shared/deps.ts:82" title="Mở trong Zed">packages/services/src/shared/deps.ts:82</a></header>
 <pre><code>type WorldDeps = Pick&lt;Deps, &quot;db&quot; | &quot;clock&quot;&gt;;</code></pre>
 <p>Phần tối thiểu mà world cần để tiêu thụ ConnectionToken (chỉ <code>db</code> và <code>clock</code>, không kéo theo Nest).</p>
 </article>
@@ -6287,6 +6320,43 @@ chỉ dùng cho token ngẫu nhiên 256-bit nên băm nhanh là đủ, không c�
 <a class="open" data-zed="packages/services/src/shared/hash.ts:13" title="Mở trong Zed">packages/services/src/shared/hash.ts:13</a></header>
 <pre><code>async function hmacSha256Base64Url(secret: string, input: string): Promise&lt;string&gt;</code></pre>
 <p>HMAC-SHA256 của <code>input</code> bằng khoá <code>secret</code>, mã hoá base64url không padding (43 ký tự, cùng dạng token ngẫu nhiên 256-bit).</p>
+</article>
+<article id="canonicalJson" class="sym" data-q="canonicaljson chuẩn hoá json theo thứ tự khoá alphabet (canonical json) để băm nhất quán giữa các lần gọi. packages/services/src/shared/hash.ts">
+<header><span class="k k-function">function</span><a class="name" href="#canonicalJson">canonicalJson</a>
+<a class="open" data-zed="packages/services/src/shared/hash.ts:30" title="Mở trong Zed">packages/services/src/shared/hash.ts:30</a></header>
+<pre><code>function canonicalJson(obj: unknown): string</code></pre>
+<p>Chuẩn hoá JSON theo thứ tự khoá alphabet (canonical JSON) để băm nhất quán giữa các lần gọi.</p>
+</article>
+</section>
+<section class="file" data-file="packages/services/src/shared/idempotency.ts">
+<h3><a data-zed="packages/services/src/shared/idempotency.ts">shared/idempotency.ts</a></h3>
+<article id="IdempotencyParams" class="sym" data-q="idempotencyparams  packages/services/src/shared/idempotency.ts">
+<header><span class="k k-type">type</span><a class="name" href="#IdempotencyParams">IdempotencyParams</a>
+<a class="open" data-zed="packages/services/src/shared/idempotency.ts:7" title="Mở trong Zed">packages/services/src/shared/idempotency.ts:7</a></header>
+<pre><code>type IdempotencyParams = {</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="StoredResponse" class="sym" data-q="storedresponse  packages/services/src/shared/idempotency.ts">
+<header><span class="k k-type">type</span><a class="name" href="#StoredResponse">StoredResponse</a>
+<a class="open" data-zed="packages/services/src/shared/idempotency.ts:15" title="Mở trong Zed">packages/services/src/shared/idempotency.ts:15</a></header>
+<pre><code>type StoredResponse = {</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="reserveIdempotency" class="sym" data-q="reserveidempotency kiểm tra và giữ chỗ idempotency key trong postgres (spec/05 §5, spec/06 §2).
+trả về `storedresponse` nếu request đã hoàn thành trước đó (cần phát lại).
+trả về `null` nếu giữ chỗ thành công (request đầu tiên, được phép chạy handler).
+ném `idempotency_conflict` nếu cùng key nhưng khác endpoint hoặc khác body.
+request song song chờ ràng buộc khoá chính; khi request đầu commit, đọc và phát lại kết quả đã lưu. packages/services/src/shared/idempotency.ts">
+<header><span class="k k-function">function</span><a class="name" href="#reserveIdempotency">reserveIdempotency</a>
+<a class="open" data-zed="packages/services/src/shared/idempotency.ts:27" title="Mở trong Zed">packages/services/src/shared/idempotency.ts:27</a></header>
+<pre><code>async function reserveIdempotency(params: IdempotencyParams): Promise&lt;StoredResponse | null&gt;</code></pre>
+<p>Kiểm tra và giữ chỗ idempotency key trong Postgres (spec/05 §5, spec/06 §2). Trả về <a href="#StoredResponse"><code>StoredResponse</code></a> nếu request đã hoàn thành trước đó (cần phát lại). Trả về <code>null</code> nếu giữ chỗ thành công (request đầu tiên, được phép chạy handler). Ném <code>idempotency_conflict</code> nếu cùng key nhưng khác endpoint hoặc khác body. Request song song chờ ràng buộc khoá chính; khi request đầu commit, đọc và phát lại kết quả đã lưu.</p>
+</article>
+<article id="completeIdempotency" class="sym" data-q="completeidempotency cập nhật kết quả khi thao tác hoàn thành. packages/services/src/shared/idempotency.ts">
+<header><span class="k k-function">function</span><a class="name" href="#completeIdempotency">completeIdempotency</a>
+<a class="open" data-zed="packages/services/src/shared/idempotency.ts:79" title="Mở trong Zed">packages/services/src/shared/idempotency.ts:79</a></header>
+<pre><code>async function completeIdempotency(</code></pre>
+<p>Cập nhật kết quả khi thao tác hoàn thành.</p>
 </article>
 </section>
 <section class="file" data-file="packages/services/src/shared/time.ts">
@@ -6461,35 +6531,36 @@ cấp xóm và sao hiện là giá trị tạm (cấp 1, sao tối thiểu) cho 
 <p>Tìm xóm còn sống (chưa bị xoá mềm <code>deletedAt</code>), hoặc <code>null</code>.</p>
 </article>
 <article id="requireMember" class="sym" data-q="requiremember bắt buộc người gọi là thành viên của xóm: trả xóm và vai trò.
-lỗi: xóm không có hoặc đã xoá thì `not_found` (404); có xóm nhưng không phải thành viên thì `forbidden` (403). packages/services/src/spaces/spaces.ts">
+lỗi: xóm không có hoặc đã xoá thì `not_found` (404).
+có xóm nhưng không phải thành viên: nếu xóm riêng tư (`private`) thì `not_found` (404) để không lộ sự tồn tại của xóm (spec/05 §3); xóm công khai/unlisted thì `forbidden` (403). packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#requireMember">requireMember</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:76" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:76</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:77" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:77</a></header>
 <pre><code>async function requireMember(</code></pre>
-<p>Bắt buộc người gọi là thành viên của xóm: trả xóm và vai trò. Lỗi: xóm không có hoặc đã xoá thì <code>not_found</code> (404); có xóm nhưng không phải thành viên thì <a href="#forbidden"><code>forbidden</code></a> (403).</p>
+<p>Bắt buộc người gọi là thành viên của xóm: trả xóm và vai trò. Lỗi: xóm không có hoặc đã xoá thì <code>not_found</code> (404). Có xóm nhưng không phải thành viên: nếu xóm riêng tư (<code>private</code>) thì <code>not_found</code> (404) để không lộ sự tồn tại của xóm (spec/05 §3); xóm công khai/unlisted thì <a href="#forbidden"><code>forbidden</code></a> (403).</p>
 </article>
 <article id="createSpace" class="sym" data-q="createspace tạo xóm mới và đặt người tạo làm `owner`, trong một transaction (bảng `spaces` + `space_members` + một hàng `zones` cho mỗi zone của bản đồ mẫu).
 lỗi: khoá mẫu không có trong {@link template_keys} thì `validation_failed`; đã làm chủ đủ `maxownedspaces` xóm thì `quota_exceeded`. packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createSpace">createSpace</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:92" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:92</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:96" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:96</a></header>
 <pre><code>async function createSpace(</code></pre>
 <p>Tạo xóm mới và đặt người tạo làm <code>owner</code>, trong một transaction (bảng <a href="#spaces"><code>spaces</code></a> + <code>space_members</code> + một hàng <a href="#zones"><code>zones</code></a> cho mỗi zone của bản đồ mẫu). Lỗi: khoá mẫu không có trong <a href="#TEMPLATE_KEYS"><code>TEMPLATE_KEYS</code></a> thì <code>validation_failed</code>; đã làm chủ đủ <code>maxOwnedSpaces</code> xóm thì <code>quota_exceeded</code>.</p>
 </article>
 <article id="toMemberSettings" class="sym" data-q="tomembersettings đổi dữ liệu cài đặt thành viên (jsonb settings + settings_version + updatedat) thành dto `membersettings`. packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#toMemberSettings">toMemberSettings</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:143" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:143</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:147" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:147</a></header>
 <pre><code>function toMemberSettings(</code></pre>
 <p>Đổi dữ liệu cài đặt thành viên (jsonb settings + settings_version + updatedAt) thành DTO <a href="#MemberSettings"><code>MemberSettings</code></a>.</p>
 </article>
 <article id="listMySpaces" class="sym" data-q="listmyspaces danh sách xóm mà user là thành viên kèm cài đặt trong xóm (membersettings). xóm ghim lên đầu, còn lại mới tham gia trước. packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#listMySpaces">listMySpaces</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:161" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:161</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:165" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:165</a></header>
 <pre><code>async function listMySpaces(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string)</code></pre>
 <p>Danh sách xóm mà user là thành viên kèm cài đặt trong xóm (MemberSettings). Xóm ghim lên đầu, còn lại mới tham gia trước.</p>
 </article>
 <article id="getMemberSettings" class="sym" data-q="getmembersettings lấy cài đặt của tôi trong một xóm (`get /spaces/:spaceid/members/me/settings`).
 ném `not_found` nếu không tìm thấy thành viên hoặc xóm đã xoá. packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getMemberSettings">getMemberSettings</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:190" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:190</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:194" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:194</a></header>
 <pre><code>async function getMemberSettings(</code></pre>
 <p>Lấy cài đặt của tôi trong một xóm (<code>GET /spaces/:spaceId/members/me/settings</code>). Ném <code>not_found</code> nếu không tìm thấy thành viên hoặc xóm đã xoá.</p>
 </article>
@@ -6499,13 +6570,13 @@ ném `not_found` nếu không tìm thấy thành viên hoặc xóm đã xoá. pa
 - khắc phục race condition bằng transaction khoá mọi dòng `space_members` của user (`for update of spacemembers`).
 - jsonb `settings` chỉ lưu phần khác giá trị mặc định. packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#updateMemberSettings">updateMemberSettings</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:215" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:215</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:219" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:219</a></header>
 <pre><code>async function updateMemberSettings(</code></pre>
 <p>Sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim xóm) (<code>PATCH /spaces/:spaceId/members/me/settings</code>).</p><ul><li>Kiểm tra optimistic concurrency qua <code>revision</code> (409 nếu không khớp).</li><li>Giới hạn ghim tối đa 5 xóm cho mỗi user (400 <code>validation_failed</code>).</li><li>Khắc phục race condition bằng transaction khoá mọi dòng <code>space_members</code> của user (<code>FOR UPDATE OF spaceMembers</code>).</li><li>jsonb <code>settings</code> chỉ lưu phần khác giá trị mặc định.</li></ul>
 </article>
 <article id="getSpace" class="sym" data-q="getspace xem một xóm. xóm `public`/`unlisted`: ai cũng xem được; `private`: chỉ thành viên, người khác nhận `not_found` để không lộ xóm có tồn tại. packages/services/src/spaces/spaces.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getSpace">getSpace</a>
-<a class="open" data-zed="packages/services/src/spaces/spaces.ts:310" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:310</a></header>
+<a class="open" data-zed="packages/services/src/spaces/spaces.ts:314" title="Mở trong Zed">packages/services/src/spaces/spaces.ts:314</a></header>
 <pre><code>async function getSpace(</code></pre>
 <p>Xem một xóm. Xóm <code>public</code>/<code>unlisted</code>: ai cũng xem được; <code>private</code>: chỉ thành viên, người khác nhận <code>not_found</code> để không lộ xóm có tồn tại.</p>
 </article>
@@ -6783,7 +6854,7 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 </section>
 </section>
 <section class="group" id="g--xom-adapters">
-<h2>@xom/adapters <small>53 symbol</small></h2>
+<h2>@xom/adapters <small>59 symbol</small></h2>
 <p class="gnote">Cài đặt port bằng dịch vụ thật hoặc bản giả.</p>
 <section class="file" data-file="packages/adapters/src/base64url.ts">
 <h3><a data-zed="packages/adapters/src/base64url.ts">base64url.ts</a></h3>
@@ -6841,34 +6912,41 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 <article id="createMailer" class="sym" data-q="createmailer chọn mailer theo `mailer` (bắt buộc, không có mặc định): `resend` (cần `resend_api_key`, `mail_from`) hoặc `console`.
 `console` chỉ cho phép khi `app_env` là dev/test vì nó in link đăng nhập; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createMailer">createMailer</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:22" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:22</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:25" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:25</a></header>
 <pre><code>function createMailer(env: Env): Mailer</code></pre>
 <p>Chọn mailer theo <a href="#MAILER"><code>MAILER</code></a> (bắt buộc, không có mặc định): <code>resend</code> (cần <code>RESEND_API_KEY</code>, <code>MAIL_FROM</code>) hoặc <code>console</code>. <code>console</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó in link đăng nhập; trái lại ném lỗi.</p>
 </article>
 <article id="createIdentityProvider" class="sym" data-q="createidentityprovider chọn nhà cung cấp danh tính theo `identity` (bắt buộc, không có mặc định): `google` (cần `google_client_id`, `google_client_secret`, `google_redirect_uri`) hoặc `fake`.
 `fake` chỉ cho phép khi `app_env` là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createIdentityProvider">createIdentityProvider</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:42" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:42</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:45" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:45</a></header>
 <pre><code>function createIdentityProvider(env: Env): IdentityProvider</code></pre>
 <p>Chọn nhà cung cấp danh tính theo <a href="#IDENTITY"><code>IDENTITY</code></a> (bắt buộc, không có mặc định): <code>google</code> (cần <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code>) hoặc <code>fake</code>. <code>fake</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi.</p>
 </article>
 <article id="createObjectStore" class="sym" data-q="createobjectstore chọn kho lưu trữ file theo `object_store` (bắt buộc, không có mặc định): `disk` hoặc `r2`.
 `disk` chỉ cho phép khi `app_env` là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createObjectStore">createObjectStore</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:63" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:63</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:66" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:66</a></header>
 <pre><code>function createObjectStore(env: Env, clock: Clock): ObjectStore</code></pre>
 <p>Chọn kho lưu trữ file theo <a href="#OBJECT_STORE"><code>OBJECT_STORE</code></a> (bắt buộc, không có mặc định): <code>disk</code> hoặc <code>r2</code>. <code>disk</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi.</p>
 </article>
-<article id="Adapters" class="sym" data-q="adapters bộ adapter đã dựng từ env, truyền cho `deps` của services: đồng hồ, sinh id, mailer, identity, ký token, kho file. packages/adapters/src/create-adapters.ts">
+<article id="createRateLimiter" class="sym" data-q="createratelimiter chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi redis (spec/05 §6). packages/adapters/src/create-adapters.ts">
+<header><span class="k k-function">function</span><a class="name" href="#createRateLimiter">createRateLimiter</a>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:85" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:85</a></header>
+<pre><code>function createRateLimiter(env: Env, clock: Clock = systemClock): RateLimiter</code></pre>
+<p>Chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi Redis (spec/05 §6).</p>
+</article>
+<article id="Adapters" class="sym" data-q="adapters bộ adapter đã dựng từ env, truyền cho `deps` của services: đồng hồ, sinh id, mailer, identity, ký token,
+kho file và rate limiter. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#Adapters">Adapters</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:82" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:82</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:105" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:105</a></header>
 <pre><code>interface Adapters</code></pre>
-<p>Bộ adapter đã dựng từ env, truyền cho <a href="#Deps"><code>Deps</code></a> của services: đồng hồ, sinh ID, mailer, identity, ký token, kho file.</p>
+<p>Bộ adapter đã dựng từ env, truyền cho <a href="#Deps"><code>Deps</code></a> của services: đồng hồ, sinh ID, mailer, identity, ký token, kho file và rate limiter.</p>
 </article>
 <article id="createAdapters" class="sym" data-q="createadapters dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động.
 signer accesstoken là jwt eddsa từ `access_token_keys` + `access_token_current_kid` (xem {@link accesstokensignerfromenv}). connection token không cần khoá: đó là chuỗi ngẫu nhiên, db chỉ lưu hash. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createAdapters">createAdapters</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:96" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:96</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:120" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:120</a></header>
 <pre><code>function createAdapters(env: Env): Adapters</code></pre>
 <p>Dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động. Signer AccessToken là JWT EdDSA từ <code>ACCESS_TOKEN_KEYS</code> + <code>ACCESS_TOKEN_CURRENT_KID</code> (xem <a href="#accessTokenSignerFromEnv"><code>accessTokenSignerFromEnv</code></a>). Connection token không cần khoá: đó là chuỗi ngẫu nhiên, DB chỉ lưu hash.</p>
 </article>
@@ -7097,6 +7175,44 @@ bị từ chối ngay lúc khởi động (fail-closed) cho tới khi có cài �
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 </section>
+<section class="file" data-file="packages/adapters/src/rate-limiter/memory.ts">
+<h3><a data-zed="packages/adapters/src/rate-limiter/memory.ts">rate-limiter/memory.ts</a></h3>
+<article id="MemoryRateLimiter" class="sym" data-q="memoryratelimiter adapter giới hạn tốc độ bằng bộ nhớ: dùng cho môi trường local và test (spec/05 §6).
+đếm theo fixed-window đồng bộ (khớp cách đánh số cửa sổ của redis) kèm tự dọn dẹp định kỳ để tránh phình map. packages/adapters/src/rate-limiter/memory.ts">
+<header><span class="k k-class">class</span><a class="name" href="#MemoryRateLimiter">MemoryRateLimiter</a>
+<a class="open" data-zed="packages/adapters/src/rate-limiter/memory.ts:13" title="Mở trong Zed">packages/adapters/src/rate-limiter/memory.ts:13</a></header>
+<pre><code>class MemoryRateLimiter implements RateLimiter</code></pre>
+<p>Adapter giới hạn tốc độ bằng bộ nhớ: dùng cho môi trường local và test (spec/05 §6). Đếm theo fixed-window đồng bộ (khớp cách đánh số cửa sổ của Redis) kèm tự dọn dẹp định kỳ để tránh phình Map.</p>
+</article>
+<article id="MemoryRateLimiter.consume" class="sym" data-q="memoryratelimiter.consume  packages/adapters/src/rate-limiter/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryRateLimiter.consume">MemoryRateLimiter.consume</a>
+<a class="open" data-zed="packages/adapters/src/rate-limiter/memory.ts:34" title="Mở trong Zed">packages/adapters/src/rate-limiter/memory.ts:34</a></header>
+<pre><code>async consume(req: RateLimitRequest): Promise&lt;RateLimitResult&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="MemoryRateLimiter.clear" class="sym" data-q="memoryratelimiter.clear xoá toàn bộ bộ đếm (cho test). packages/adapters/src/rate-limiter/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryRateLimiter.clear">MemoryRateLimiter.clear</a>
+<a class="open" data-zed="packages/adapters/src/rate-limiter/memory.ts:72" title="Mở trong Zed">packages/adapters/src/rate-limiter/memory.ts:72</a></header>
+<pre><code>clear(): void</code></pre>
+<p>Xoá toàn bộ bộ đếm (cho test).</p>
+</article>
+</section>
+<section class="file" data-file="packages/adapters/src/rate-limiter/redis.ts">
+<h3><a data-zed="packages/adapters/src/rate-limiter/redis.ts">rate-limiter/redis.ts</a></h3>
+<article id="RedisRateLimiter" class="sym" data-q="redisratelimiter adapter giới hạn tốc độ bằng redis (spec/05 §6).
+stub ban đầu cho production/staging trước khi tích hợp client redis. packages/adapters/src/rate-limiter/redis.ts">
+<header><span class="k k-class">class</span><a class="name" href="#RedisRateLimiter">RedisRateLimiter</a>
+<a class="open" data-zed="packages/adapters/src/rate-limiter/redis.ts:7" title="Mở trong Zed">packages/adapters/src/rate-limiter/redis.ts:7</a></header>
+<pre><code>class RedisRateLimiter implements RateLimiter</code></pre>
+<p>Adapter giới hạn tốc độ bằng Redis (spec/05 §6). Stub ban đầu cho production/staging trước khi tích hợp client Redis.</p>
+</article>
+<article id="RedisRateLimiter.consume" class="sym" data-q="redisratelimiter.consume  packages/adapters/src/rate-limiter/redis.ts">
+<header><span class="k k-method">method</span><a class="name" href="#RedisRateLimiter.consume">RedisRateLimiter.consume</a>
+<a class="open" data-zed="packages/adapters/src/rate-limiter/redis.ts:10" title="Mở trong Zed">packages/adapters/src/rate-limiter/redis.ts:10</a></header>
+<pre><code>async consume(_req: RateLimitRequest): Promise&lt;RateLimitResult&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+</section>
 <section class="file" data-file="packages/adapters/src/token-signer/eddsa.ts">
 <h3><a data-zed="packages/adapters/src/token-signer/eddsa.ts">token-signer/eddsa.ts</a></h3>
 <article id="ACCESS_TOKEN_ISSUER" class="sym" data-q="access_token_issuer hằng số: `iss` của mọi jwt do api ký (spec/05 §2). packages/adapters/src/token-signer/eddsa.ts">
@@ -7161,13 +7277,13 @@ thiếu cả hai: dev/test dùng khoá tạm ({@link eddsatokensigner.ephemeral}
 </section>
 </section>
 <section class="group" id="g-apps-api">
-<h2>apps/api <small>84 symbol</small></h2>
+<h2>apps/api <small>94 symbol</small></h2>
 <p class="gnote">REST (NestJS).</p>
 <section class="file" data-file="apps/api/src/app.ts">
 <h3><a data-zed="apps/api/src/app.ts">app.ts</a></h3>
 <article id="API_CONTROLLERS" class="sym" data-q="api_controllers mọi controller của api. test `routes.test.ts` và `contract-guard.test.ts` đọc danh sách này để đối chiếu route với contract. apps/api/src/app.ts">
 <header><span class="k k-const">const</span><a class="name" href="#API_CONTROLLERS">API_CONTROLLERS</a>
-<a class="open" data-zed="apps/api/src/app.ts:29" title="Mở trong Zed">apps/api/src/app.ts:29</a></header>
+<a class="open" data-zed="apps/api/src/app.ts:32" title="Mở trong Zed">apps/api/src/app.ts:32</a></header>
 <pre><code>const API_CONTROLLERS = [</code></pre>
 <p>Mọi controller của api. Test <code>routes.test.ts</code> và <code>contract-guard.test.ts</code> đọc danh sách này để đối chiếu route với contract.</p>
 </article>
@@ -7175,7 +7291,7 @@ thiếu cả hai: dev/test dùng khoá tạm ({@link eddsatokensigner.ephemeral}
 controller chỉ gọi use case trong `@xom/services` (spec/03 §4).
 `devobjectscontroller` chỉ đăng ký khi `app_env !== &quot;production&quot;` (spec/06 §6). apps/api/src/app.ts">
 <header><span class="k k-function">function</span><a class="name" href="#appModule">appModule</a>
-<a class="open" data-zed="apps/api/src/app.ts:44" title="Mở trong Zed">apps/api/src/app.ts:44</a></header>
+<a class="open" data-zed="apps/api/src/app.ts:47" title="Mở trong Zed">apps/api/src/app.ts:47</a></header>
 <pre><code>function appModule(config: ApiConfig, deps: Deps)</code></pre>
 <p>Dựng <code>AppModule</code> của NestJS: module toàn cục lắp từng port và cấu hình bằng token DI riêng (<a href="#portsModule"><code>portsModule</code></a>), các module tính năng, và <a href="#AuthGuard"><code>AuthGuard</code></a> toàn cục (mức xác thực lấy từ contract). Controller chỉ gọi use case trong <code>@xom/services</code> (spec/03 §4). <a href="#DevObjectsController"><code>DevObjectsController</code></a> chỉ đăng ký khi <code>APP_ENV !== &quot;production&quot;</code> (spec/06 §6).</p>
 </article>
@@ -7183,13 +7299,13 @@ controller chỉ gọi use case trong `@xom/services` (spec/03 §4).
 bật phiên bản theo url (`/v1/...` mặc định, handler có `@version(&quot;2&quot;)` ở `/v2/...`, `@version(version_neutral)` không tiền tố), cors đúng một origin có cookie, body chỉ nhận json (khác thì 400), `errorfilter` đổi lỗi sang dạng `{ error }` (spec/05 §1, §3), và `responsecontractinterceptor` kiểm tra mọi response json theo contract.
 xác thực và chống csrf (kiểm `origin` ở endpoint cookie) do {@link authguard} làm theo mức `auth` của từng endpoint (spec/05 §2). apps/api/src/app.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createApp">createApp</a>
-<a class="open" data-zed="apps/api/src/app.ts:61" title="Mở trong Zed">apps/api/src/app.ts:61</a></header>
+<a class="open" data-zed="apps/api/src/app.ts:69" title="Mở trong Zed">apps/api/src/app.ts:69</a></header>
 <pre><code>async function createApp(config: ApiConfig, deps: Deps): Promise&lt;NestExpressApplication&gt;</code></pre>
 <p>Dựng ứng dụng Nest từ cấu hình và <a href="#Deps"><code>Deps</code></a> truyền vào (test truyền bản giả), chưa lắng nghe. Bật phiên bản theo URL (<code>/v1/...</code> mặc định, handler có <code>@Version(&quot;2&quot;)</code> ở <code>/v2/...</code>, <code>@Version(VERSION_NEUTRAL)</code> không tiền tố), CORS đúng một origin có cookie, body chỉ nhận JSON (khác thì 400), <a href="#ErrorFilter"><code>ErrorFilter</code></a> đổi lỗi sang dạng <code>{ error }</code> (spec/05 §1, §3), và <a href="#ResponseContractInterceptor"><code>ResponseContractInterceptor</code></a> kiểm tra mọi response JSON theo contract. Xác thực và chống CSRF (kiểm <code>Origin</code> ở endpoint cookie) do <a href="#AuthGuard"><code>AuthGuard</code></a> làm theo mức <code>auth</code> của từng endpoint (spec/05 §2).</p>
 </article>
 <article id="buildFromEnv" class="sym" data-q="buildfromenv dựng runtime thật từ biến môi trường: cấu hình, kết nối db và adapter; trả `config`, `deps` và hàm `close` để đóng db. ném lỗi khi khởi động nếu thiếu hoặc không an toàn. apps/api/src/app.ts">
 <header><span class="k k-function">function</span><a class="name" href="#buildFromEnv">buildFromEnv</a>
-<a class="open" data-zed="apps/api/src/app.ts:77" title="Mở trong Zed">apps/api/src/app.ts:77</a></header>
+<a class="open" data-zed="apps/api/src/app.ts:89" title="Mở trong Zed">apps/api/src/app.ts:89</a></header>
 <pre><code>function buildFromEnv(env: Env = process.env)</code></pre>
 <p>Dựng runtime thật từ biến môi trường: cấu hình, kết nối DB và adapter; trả <code>config</code>, <code>deps</code> và hàm <code>close</code> để đóng DB. Ném lỗi khi khởi động nếu thiếu hoặc không an toàn.</p>
 </article>
@@ -7281,7 +7397,7 @@ dùng lại token vừa xoay trong ân hạn thì nhận lại đúng token kế
 <article id="apps-api-src-config-config-ts--loadConfig" class="sym" data-q="loadconfig đọc và kiểm tra biến môi trường thành {@link apiconfig}; ném lỗi ngay lúc khởi động nếu thiếu hoặc không an toàn.
 production bắt buộc `web_origin` là https và `world_url` là wss. apps/api/src/config/config.ts">
 <header><span class="k k-function">function</span><a class="name" href="#apps-api-src-config-config-ts--loadConfig">loadConfig</a>
-<a class="open" data-zed="apps/api/src/config/config.ts:29" title="Mở trong Zed">apps/api/src/config/config.ts:29</a></header>
+<a class="open" data-zed="apps/api/src/config/config.ts:39" title="Mở trong Zed">apps/api/src/config/config.ts:39</a></header>
 <pre><code>function loadConfig(env: Env): ApiConfig</code></pre>
 <p>Đọc và kiểm tra biến môi trường thành <a href="#ApiConfig"><code>ApiConfig</code></a>; ném lỗi ngay lúc khởi động nếu thiếu hoặc không an toàn. Production bắt buộc <code>WEB_ORIGIN</code> là https và <code>WORLD_URL</code> là wss.</p>
 </article>
@@ -7291,7 +7407,7 @@ production bắt buộc `web_origin` là https và `world_url` là wss. apps/api
 <article id="portsModule" class="sym" data-q="portsmodule dựng module toàn cục lắp mọi port và cấu hình, mỗi thứ một provider theo token riêng (spec/03 §4).
 nhận `deps` làm đầu vào cho gọn (test truyền bản giả), nhưng bên trong tách từng trường ra token của nó. apps/api/src/config/ports.module.ts">
 <header><span class="k k-function">function</span><a class="name" href="#portsModule">portsModule</a>
-<a class="open" data-zed="apps/api/src/config/ports.module.ts:20" title="Mở trong Zed">apps/api/src/config/ports.module.ts:20</a></header>
+<a class="open" data-zed="apps/api/src/config/ports.module.ts:23" title="Mở trong Zed">apps/api/src/config/ports.module.ts:23</a></header>
 <pre><code>function portsModule(config: ApiConfig, deps: Deps)</code></pre>
 <p>Dựng module toàn cục lắp mọi port và cấu hình, mỗi thứ một provider theo token riêng (spec/03 §4). Nhận <a href="#Deps"><code>Deps</code></a> làm đầu vào cho gọn (test truyền bản giả), nhưng bên trong tách từng trường ra token của nó.</p>
 </article>
@@ -7340,15 +7456,21 @@ nhận `deps` làm đầu vào cho gọn (test truyền bản giả), nhưng bê
 <pre><code>const OBJECT_STORE = Symbol(&quot;OBJECT_STORE&quot;);</code></pre>
 <p>Token của port <a href="#ObjectStore"><code>ObjectStore</code></a>.</p>
 </article>
+<article id="RATE_LIMITER" class="sym" data-q="rate_limiter token của port `ratelimiter`. apps/api/src/config/tokens.ts">
+<header><span class="k k-const">const</span><a class="name" href="#RATE_LIMITER">RATE_LIMITER</a>
+<a class="open" data-zed="apps/api/src/config/tokens.ts:22" title="Mở trong Zed">apps/api/src/config/tokens.ts:22</a></header>
+<pre><code>const RATE_LIMITER = Symbol(&quot;RATE_LIMITER&quot;);</code></pre>
+<p>Token của port <a href="#RateLimiter"><code>RateLimiter</code></a>.</p>
+</article>
 <article id="SERVICE_CONFIG" class="sym" data-q="service_config token của `serviceconfig` (ttl, giới hạn, url) mà use case trong `@xom/services` nhận. apps/api/src/config/tokens.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SERVICE_CONFIG">SERVICE_CONFIG</a>
-<a class="open" data-zed="apps/api/src/config/tokens.ts:22" title="Mở trong Zed">apps/api/src/config/tokens.ts:22</a></header>
+<a class="open" data-zed="apps/api/src/config/tokens.ts:24" title="Mở trong Zed">apps/api/src/config/tokens.ts:24</a></header>
 <pre><code>const SERVICE_CONFIG = Symbol(&quot;SERVICE_CONFIG&quot;);</code></pre>
 <p>Token của <a href="#ServiceConfig"><code>ServiceConfig</code></a> (TTL, giới hạn, URL) mà use case trong <code>@xom/services</code> nhận.</p>
 </article>
 <article id="CONFIG" class="sym" data-q="config token của {@link apiconfig} đã kiểm tra (origin web, cookie secure...). apps/api/src/config/tokens.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CONFIG">CONFIG</a>
-<a class="open" data-zed="apps/api/src/config/tokens.ts:24" title="Mở trong Zed">apps/api/src/config/tokens.ts:24</a></header>
+<a class="open" data-zed="apps/api/src/config/tokens.ts:26" title="Mở trong Zed">apps/api/src/config/tokens.ts:26</a></header>
 <pre><code>const CONFIG = Symbol(&quot;CONFIG&quot;);</code></pre>
 <p>Token của <a href="#ApiConfig"><code>ApiConfig</code></a> đã kiểm tra (origin web, cookie secure...).</p>
 </article>
@@ -7439,6 +7561,12 @@ nhận `deps` làm đầu vào cho gọn (test truyền bản giả), nhưng bê
 </section>
 <section class="file" data-file="apps/api/src/shared/auth.guard.ts">
 <h3><a data-zed="apps/api/src/shared/auth.guard.ts">shared/auth.guard.ts</a></h3>
+<article id="USER_ID" class="sym" data-q="user_id userid của người gọi mà {@link authguard} gắn vào request (chỉ có khi đã kiểm accesstoken). apps/api/src/shared/auth.guard.ts">
+<header><span class="k k-const">const</span><a class="name" href="#USER_ID">USER_ID</a>
+<a class="open" data-zed="apps/api/src/shared/auth.guard.ts:19" title="Mở trong Zed">apps/api/src/shared/auth.guard.ts:19</a></header>
+<pre><code>const USER_ID = Symbol(&quot;userId&quot;);</code></pre>
+<p>userId của người gọi mà <a href="#AuthGuard"><code>AuthGuard</code></a> gắn vào request (chỉ có khi đã kiểm AccessToken).</p>
+</article>
 <article id="AuthGuard" class="sym" data-q="authguard guard xác thực toàn cục, theo mức `auth` của endpoint trong contract `@xom/protocol` (spec/05 §2 &quot;mức xác thực&quot;):
 - `public`: không kiểm;
 - `optional`: có `authorization: bearer` thì kiểm (sai/hết hạn thì 401), không có thì là khách;
@@ -7518,22 +7646,41 @@ nhờ vậy route không bao giờ kiểm tra khác với contract (và `openapi
 <h3><a data-zed="apps/api/src/shared/errors.ts">shared/errors.ts</a></h3>
 <article id="statusOf" class="sym" data-q="statusof mã http của một `errorcode`; mã lạ trả 400. apps/api/src/shared/errors.ts">
 <header><span class="k k-const">const</span><a class="name" href="#statusOf">statusOf</a>
-<a class="open" data-zed="apps/api/src/shared/errors.ts:34" title="Mở trong Zed">apps/api/src/shared/errors.ts:34</a></header>
+<a class="open" data-zed="apps/api/src/shared/errors.ts:35" title="Mở trong Zed">apps/api/src/shared/errors.ts:35</a></header>
 <pre><code>const statusOf = (code: ErrorCode) =&gt; STATUS[code] ?? 400;</code></pre>
 <p>Mã HTTP của một <a href="#ErrorCode"><code>ErrorCode</code></a>; mã lạ trả 400.</p>
 </article>
 <article id="ErrorFilter" class="sym" data-q="errorfilter bộ lọc lỗi toàn cục của nest: đổi mọi lỗi thành body `{ error: { code, message, details? } }` (spec/05 §3).
 `apperror` dùng mã của nó; `httpexception` của nest quy về `not_found`, `payload_too_large`, `unauthenticated` hoặc `bad_request`; lỗi lạ ghi log và trả 500 `internal`. apps/api/src/shared/errors.ts">
 <header><span class="k k-class">class</span><a class="name" href="#ErrorFilter">ErrorFilter</a>
-<a class="open" data-zed="apps/api/src/shared/errors.ts:40" title="Mở trong Zed">apps/api/src/shared/errors.ts:40</a></header>
+<a class="open" data-zed="apps/api/src/shared/errors.ts:41" title="Mở trong Zed">apps/api/src/shared/errors.ts:41</a></header>
 <pre><code>@Catch()</code></pre>
 <p>Bộ lọc lỗi toàn cục của Nest: đổi mọi lỗi thành body <code>{ error: { code, message, details? } }</code> (spec/05 §3). <a href="#AppError"><code>AppError</code></a> dùng mã của nó; <code>HttpException</code> của Nest quy về <code>not_found</code>, <code>payload_too_large</code>, <a href="#unauthenticated"><code>unauthenticated</code></a> hoặc <code>bad_request</code>; lỗi lạ ghi log và trả 500 <code>internal</code>.</p>
 </article>
 <article id="ErrorFilter.catch" class="sym" data-q="errorfilter.catch nest gọi khi một handler ném lỗi: `apperror` → mã http theo `code`; lỗi nest → 400/401/404/413; lỗi lạ → 500 và ghi log. apps/api/src/shared/errors.ts">
 <header><span class="k k-method">method</span><a class="name" href="#ErrorFilter.catch">ErrorFilter.catch</a>
-<a class="open" data-zed="apps/api/src/shared/errors.ts:43" title="Mở trong Zed">apps/api/src/shared/errors.ts:43</a></header>
+<a class="open" data-zed="apps/api/src/shared/errors.ts:44" title="Mở trong Zed">apps/api/src/shared/errors.ts:44</a></header>
 <pre><code>catch(e: unknown, host: ArgumentsHost)</code></pre>
 <p>Nest gọi khi một handler ném lỗi: <a href="#AppError"><code>AppError</code></a> → mã HTTP theo <code>code</code>; lỗi Nest → 400/401/404/413; lỗi lạ → 500 và ghi log.</p>
+</article>
+</section>
+<section class="file" data-file="apps/api/src/shared/idempotency.interceptor.ts">
+<h3><a data-zed="apps/api/src/shared/idempotency.interceptor.ts">shared/idempotency.interceptor.ts</a></h3>
+<article id="IdempotencyInterceptor" class="sym" data-q="idempotencyinterceptor interceptor idempotency toàn cục (spec/05 §5):
+- áp dụng tự động cho mọi endpoint có cờ `idempotent: true` trong contract.
+- yêu cầu header `idempotency-key` (hoặc `idempotency-key`) từ 8 đến 64 ký tự.
+- lưu giữ chỗ, chạy handler và ghi kết quả trong cùng transaction; request song song chờ khoá rồi phát lại response.
+- lỗi ở handler hoặc khi ghi response làm rollback cả thao tác và giữ chỗ. apps/api/src/shared/idempotency.interceptor.ts">
+<header><span class="k k-class">class</span><a class="name" href="#IdempotencyInterceptor">IdempotencyInterceptor</a>
+<a class="open" data-zed="apps/api/src/shared/idempotency.interceptor.ts:23" title="Mở trong Zed">apps/api/src/shared/idempotency.interceptor.ts:23</a></header>
+<pre><code>@Injectable()</code></pre>
+<p>Interceptor idempotency toàn cục (spec/05 §5):</p><ul><li>Áp dụng tự động cho mọi endpoint có cờ <code>idempotent: true</code> trong contract.</li><li>Yêu cầu header <code>Idempotency-Key</code> (hoặc <code>idempotency-key</code>) từ 8 đến 64 ký tự.</li><li>Lưu giữ chỗ, chạy handler và ghi kết quả trong cùng transaction; request song song chờ khoá rồi phát lại response.</li><li>Lỗi ở handler hoặc khi ghi response làm rollback cả thao tác và giữ chỗ.</li></ul>
+</article>
+<article id="IdempotencyInterceptor.intercept" class="sym" data-q="idempotencyinterceptor.intercept  apps/api/src/shared/idempotency.interceptor.ts">
+<header><span class="k k-method">method</span><a class="name" href="#IdempotencyInterceptor.intercept">IdempotencyInterceptor.intercept</a>
+<a class="open" data-zed="apps/api/src/shared/idempotency.interceptor.ts:27" title="Mở trong Zed">apps/api/src/shared/idempotency.interceptor.ts:27</a></header>
+<pre><code>async intercept(context: ExecutionContext, next: CallHandler)</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
 </article>
 </section>
 <section class="file" data-file="apps/api/src/shared/json-body.ts">
@@ -7544,6 +7691,50 @@ nhờ vậy form html thường cũng không chạm được handler. apps/api/s
 <a class="open" data-zed="apps/api/src/shared/json-body.ts:8" title="Mở trong Zed">apps/api/src/shared/json-body.ts:8</a></header>
 <pre><code>function requireJsonBody()</code></pre>
 <p>Middleware: request có body thì body phải là JSON (<code>Content-Type: application/json</code>), sai thì ném <a href="#AppError"><code>AppError</code></a> <code>bad_request</code> để <a href="#ErrorFilter"><code>ErrorFilter</code></a> trả 400 (spec/05 §1 &quot;Định dạng&quot;, §3; không dùng 415). Nhờ vậy form HTML thường cũng không chạm được handler.</p>
+</article>
+</section>
+<section class="file" data-file="apps/api/src/shared/rate-limit.guard.ts">
+<h3><a data-zed="apps/api/src/shared/rate-limit.guard.ts">shared/rate-limit.guard.ts</a></h3>
+<article id="getClientIp" class="sym" data-q="getclientip  apps/api/src/shared/rate-limit.guard.ts">
+<header><span class="k k-function">function</span><a class="name" href="#getClientIp">getClientIp</a>
+<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:11" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:11</a></header>
+<pre><code>function getClientIp(req: Request, trustCfConnectingIp: boolean): string</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="RateLimitGuard" class="sym" data-q="ratelimitguard guard giới hạn tốc độ (spec/05 §6):
+- bỏ qua `/health` và `/.well-known/jwks.json`.
+- nếu endpoint có `ratelimit` riêng: áp dụng luật riêng của endpoint.
+- nếu không có luật riêng: áp dụng luật mặc định (120 req/phút/user hoặc 60 req/phút/ip).
+- đính kèm headers `ratelimit-policy` và `ratelimit` (draft -11 rfc 9651).
+- vượt: ném `apperror(&quot;rate_limited&quot;)` kèm `retryafterms` để errorfilter trả 429 và header `retry-after`. apps/api/src/shared/rate-limit.guard.ts">
+<header><span class="k k-class">class</span><a class="name" href="#RateLimitGuard">RateLimitGuard</a>
+<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:59" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:59</a></header>
+<pre><code>@Injectable()</code></pre>
+<p>Guard giới hạn tốc độ (spec/05 §6):</p><ul><li>Bỏ qua <code>/health</code> và <code>/.well-known/jwks.json</code>.</li><li>Nếu endpoint có <code>rateLimit</code> riêng: áp dụng luật riêng của endpoint.</li><li>Nếu không có luật riêng: áp dụng luật mặc định (120 req/phút/user hoặc 60 req/phút/IP).</li><li>Đính kèm headers <code>RateLimit-Policy</code> và <a href="#RateLimit"><code>RateLimit</code></a> (draft -11 RFC 9651).</li><li>Vượt: ném <code>AppError(&quot;rate_limited&quot;)</code> kèm <code>retryAfterMs</code> để ErrorFilter trả 429 và header <code>Retry-After</code>.</li></ul>
+</article>
+<article id="RateLimitGuard.canActivate" class="sym" data-q="ratelimitguard.canactivate  apps/api/src/shared/rate-limit.guard.ts">
+<header><span class="k k-method">method</span><a class="name" href="#RateLimitGuard.canActivate">RateLimitGuard.canActivate</a>
+<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:66" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:66</a></header>
+<pre><code>async canActivate(context: ExecutionContext): Promise&lt;boolean&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+</section>
+<section class="file" data-file="apps/api/src/shared/request-id.middleware.ts">
+<h3><a data-zed="apps/api/src/shared/request-id.middleware.ts">shared/request-id.middleware.ts</a></h3>
+<article id="REQUEST_ID_HEADER" class="sym" data-q="request_id_header  apps/api/src/shared/request-id.middleware.ts">
+<header><span class="k k-const">const</span><a class="name" href="#REQUEST_ID_HEADER">REQUEST_ID_HEADER</a>
+<a class="open" data-zed="apps/api/src/shared/request-id.middleware.ts:3" title="Mở trong Zed">apps/api/src/shared/request-id.middleware.ts:3</a></header>
+<pre><code>const REQUEST_ID_HEADER = &quot;x-request-id&quot;;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="requestIdMiddleware" class="sym" data-q="requestidmiddleware middleware chuẩn hoá `x-request-id` (spec/05 §3):
+- nếu client gửi header `x-request-id` hợp lệ (1-64 ký tự alphanumeric, `-`, `_`), dùng giá trị đó.
+- nếu thiếu hoặc sai định dạng: sinh uuidv7 mới bằng bun.randomuuidv7().
+- đính kèm header `x-request-id` vào cả response để client theo dõi. apps/api/src/shared/request-id.middleware.ts">
+<header><span class="k k-function">function</span><a class="name" href="#requestIdMiddleware">requestIdMiddleware</a>
+<a class="open" data-zed="apps/api/src/shared/request-id.middleware.ts:12" title="Mở trong Zed">apps/api/src/shared/request-id.middleware.ts:12</a></header>
+<pre><code>function requestIdMiddleware()</code></pre>
+<p>Middleware chuẩn hoá <code>x-request-id</code> (spec/05 §3):</p><ul><li>Nếu client gửi header <code>x-request-id</code> hợp lệ (1-64 ký tự alphanumeric, <code>-</code>, <code>_</code>), dùng giá trị đó.</li><li>Nếu thiếu hoặc sai định dạng: sinh UUIDv7 mới bằng Bun.randomUUIDv7().</li><li>Đính kèm header <code>x-request-id</code> vào cả response để client theo dõi.</li></ul>
 </article>
 </section>
 <section class="file" data-file="apps/api/src/shared/response-contract.interceptor.ts">
@@ -7600,83 +7791,92 @@ phiên bản mặc định là {@link default_api_version}, khớp `enableversio
 <p>Endpoint của contract có cùng method + URL (gồm phiên bản) với handler; <code>undefined</code> nếu route không có trong contract.</p>
 </article>
 </section>
+<section class="file" data-file="apps/api/src/shared/transaction-aware-db.ts">
+<h3><a data-zed="apps/api/src/shared/transaction-aware-db.ts">shared/transaction-aware-db.ts</a></h3>
+<article id="transactionAwareDb" class="sym" data-q="transactionawaredb route db calls made by a handler to the idempotency transaction when one is active. apps/api/src/shared/transaction-aware-db.ts">
+<header><span class="k k-function">function</span><a class="name" href="#transactionAwareDb">transactionAwareDb</a>
+<a class="open" data-zed="apps/api/src/shared/transaction-aware-db.ts:7" title="Mở trong Zed">apps/api/src/shared/transaction-aware-db.ts:7</a></header>
+<pre><code>function transactionAwareDb(db: Db): Db</code></pre>
+<p>Route db calls made by a handler to the idempotency transaction when one is active.</p>
+</article>
+</section>
 <section class="file" data-file="apps/api/src/spaces/spaces.controller.ts">
 <h3><a data-zed="apps/api/src/spaces/spaces.controller.ts">spaces/spaces.controller.ts</a></h3>
 <article id="SpacesController" class="sym" data-q="spacescontroller controller xóm: tạo xóm, xem xóm, quản lý thành viên và lời mời (spec/05 §8 nhóm spaces, members). apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-class">class</span><a class="name" href="#SpacesController">SpacesController</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:27" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:27</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:26" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:26</a></header>
 <pre><code>@Controller()</code></pre>
 <p>Controller xóm: tạo xóm, xem xóm, quản lý thành viên và lời mời (spec/05 §8 nhóm spaces, members).</p>
 </article>
-<article id="SpacesController.create" class="sym" data-q="spacescontroller.create `post /spaces`: tạo xóm mới, người tạo thành chủ xóm (`owner`). bắt buộc header `idempotency-key` (chưa phát lại response cũ, spec/05 §5). apps/api/src/spaces/spaces.controller.ts">
+<article id="SpacesController.create" class="sym" data-q="spacescontroller.create `post /spaces`: tạo xóm mới, người tạo thành chủ xóm (`owner`). yêu cầu idempotency-key xử lý qua idempotencyinterceptor (spec/05 §5). apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.create">SpacesController.create</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:37" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:37</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:36" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:36</a></header>
 <pre><code>@Post(&quot;spaces&quot;)</code></pre>
-<p><code>POST /spaces</code>: tạo xóm mới, người tạo thành chủ xóm (<code>owner</code>). Bắt buộc header <code>Idempotency-Key</code> (chưa phát lại response cũ, spec/05 §5).</p>
+<p><code>POST /spaces</code>: tạo xóm mới, người tạo thành chủ xóm (<code>owner</code>). Yêu cầu Idempotency-Key xử lý qua IdempotencyInterceptor (spec/05 §5).</p>
 </article>
 <article id="SpacesController.get" class="sym" data-q="spacescontroller.get `get /spaces/:spaceid`: thông tin xóm; xác thực tuỳ chọn, mức xem phụ thuộc `visibility` và người xem. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.get">SpacesController.get</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:50" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:50</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:46" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:46</a></header>
 <pre><code>@Get(&quot;spaces/:spaceId&quot;)</code></pre>
 <p><code>GET /spaces/:spaceId</code>: thông tin xóm; xác thực tuỳ chọn, mức xem phụ thuộc <code>visibility</code> và người xem.</p>
 </article>
 <article id="SpacesController.members" class="sym" data-q="spacescontroller.members `get /spaces/:spaceid/members`: danh sách thành viên, lọc theo `role`, phân trang bằng cursor. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.members">SpacesController.members</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:59" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:59</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:55" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:55</a></header>
 <pre><code>@Get(&quot;spaces/:spaceId/members&quot;)</code></pre>
 <p><code>GET /spaces/:spaceId/members</code>: danh sách thành viên, lọc theo <code>role</code>, phân trang bằng cursor.</p>
 </article>
 <article id="SpacesController.getMySettings" class="sym" data-q="spacescontroller.getmysettings `get /spaces/:spaceid/members/me/settings`: cài đặt của tôi trong xóm (membersettings). apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.getMySettings">SpacesController.getMySettings</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:68" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:68</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:64" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:64</a></header>
 <pre><code>@Get(&quot;spaces/:spaceId/members/me/settings&quot;)</code></pre>
 <p><code>GET /spaces/:spaceId/members/me/settings</code>: cài đặt của tôi trong xóm (MemberSettings).</p>
 </article>
 <article id="SpacesController.updateMySettings" class="sym" data-q="spacescontroller.updatemysettings `patch /spaces/:spaceid/members/me/settings`: sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim). apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.updateMySettings">SpacesController.updateMySettings</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:77" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:77</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:73" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:73</a></header>
 <pre><code>@Patch(&quot;spaces/:spaceId/members/me/settings&quot;)</code></pre>
 <p><code>PATCH /spaces/:spaceId/members/me/settings</code>: sửa từng phần cài đặt của tôi trong xóm (tắt thông báo, ghim).</p>
 </article>
 <article id="SpacesController.updateMember" class="sym" data-q="spacescontroller.updatemember `patch /spaces/:spaceid/members/:userid`: đổi vai trò (`admin`/`member`/`guest`) của một thành viên; `userid = me` nghĩa là chính mình. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.updateMember">SpacesController.updateMember</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:87" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:87</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:83" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:83</a></header>
 <pre><code>@Patch(&quot;spaces/:spaceId/members/:userId&quot;)</code></pre>
 <p><code>PATCH /spaces/:spaceId/members/:userId</code>: đổi vai trò (<code>admin</code>/<code>member</code>/<code>guest</code>) của một thành viên; <code>userId = me</code> nghĩa là chính mình.</p>
 </article>
 <article id="SpacesController.remove" class="sym" data-q="spacescontroller.remove `delete /spaces/:spaceid/members/:userid`: mời một thành viên ra khỏi xóm hoặc tự rời (`userid = me`); trả 204. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.remove">SpacesController.remove</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:98" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:98</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:94" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:94</a></header>
 <pre><code>@Delete(&quot;spaces/:spaceId/members/:userId&quot;)</code></pre>
 <p><code>DELETE /spaces/:spaceId/members/:userId</code>: mời một thành viên ra khỏi xóm hoặc tự rời (<code>userId = me</code>); trả 204.</p>
 </article>
 <article id="SpacesController.invites" class="sym" data-q="spacescontroller.invites `get /spaces/:spaceid/invites`: danh sách lời mời của xóm (cần quyền quản lý). apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.invites">SpacesController.invites</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:109" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:109</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:105" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:105</a></header>
 <pre><code>@Get(&quot;spaces/:spaceId/invites&quot;)</code></pre>
 <p><code>GET /spaces/:spaceId/invites</code>: danh sách lời mời của xóm (cần quyền quản lý).</p>
 </article>
 <article id="SpacesController.createInvite" class="sym" data-q="spacescontroller.createinvite `post /spaces/:spaceid/invites`: tạo lời mời (link/mã) vào xóm. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.createInvite">SpacesController.createInvite</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:118" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:118</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:114" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:114</a></header>
 <pre><code>@Post(&quot;spaces/:spaceId/invites&quot;)</code></pre>
 <p><code>POST /spaces/:spaceId/invites</code>: tạo lời mời (link/mã) vào xóm.</p>
 </article>
 <article id="SpacesController.revoke" class="sym" data-q="spacescontroller.revoke `delete /spaces/:spaceid/invites/:inviteid`: thu hồi một lời mời; trả 204. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.revoke">SpacesController.revoke</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:134" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:134</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:130" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:130</a></header>
 <pre><code>@Delete(&quot;spaces/:spaceId/invites/:inviteId&quot;)</code></pre>
 <p><code>DELETE /spaces/:spaceId/invites/:inviteId</code>: thu hồi một lời mời; trả 204.</p>
 </article>
 <article id="SpacesController.preview" class="sym" data-q="spacescontroller.preview `get /invites/:code`: xem trước lời mời (tên xóm...) trước khi chấp nhận; không cần đăng nhập. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.preview">SpacesController.preview</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:142" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:142</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:138" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:138</a></header>
 <pre><code>@Get(&quot;invites/:code&quot;)</code></pre>
 <p><code>GET /invites/:code</code>: xem trước lời mời (tên xóm...) trước khi chấp nhận; không cần đăng nhập.</p>
 </article>
 <article id="SpacesController.accept" class="sym" data-q="spacescontroller.accept `post /invites/:code/accept`: chấp nhận lời mời, người đăng nhập thành thành viên của xóm. apps/api/src/spaces/spaces.controller.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpacesController.accept">SpacesController.accept</a>
-<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:149" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:149</a></header>
+<a class="open" data-zed="apps/api/src/spaces/spaces.controller.ts:145" title="Mở trong Zed">apps/api/src/spaces/spaces.controller.ts:145</a></header>
 <pre><code>@Post(&quot;invites/:code/accept&quot;)</code></pre>
 <p><code>POST /invites/:code/accept</code>: chấp nhận lời mời, người đăng nhập thành thành viên của xóm.</p>
 </article>
