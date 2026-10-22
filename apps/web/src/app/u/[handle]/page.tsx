@@ -3,7 +3,7 @@
 import type { Profile } from "@xom/protocol";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useAuth } from "#src/providers/auth.tsx";
@@ -23,6 +23,7 @@ export default function UserProfilePage() {
 
   // Modal danh sách followers / following
   const [dialogType, setDialogType] = useState<"followers" | "following" | null>(null);
+  const closeFollowDialog = useCallback(() => setDialogType(null), []);
 
   useEffect(() => {
     if (!handle) return;
@@ -146,7 +147,7 @@ export default function UserProfilePage() {
       </div>
 
       {dialogType && (
-        <FollowListDialog type={dialogType} userId={profile.userId} onClose={() => setDialogType(null)} />
+        <FollowListDialog type={dialogType} userId={profile.userId} onClose={closeFollowDialog} />
       )}
     </main>
   );

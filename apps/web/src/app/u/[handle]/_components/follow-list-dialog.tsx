@@ -18,9 +18,12 @@ interface FollowListDialogProps {
   onClose: () => void;
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * Hộp thoại hiển thị danh sách người theo dõi hoặc đang theo dõi (spec/10-ui.md §7.2).
- * Hỗ trợ phân trang cursor, phím Esc để đóng và bẫy focus cơ bản.
+ * Hỗ trợ phân trang cursor, phím Esc để đóng, giữ focus bên trong và trả focus về nút mở.
  */
 export function FollowListDialog({ type, userId, onClose }: FollowListDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -30,16 +33,51 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Đóng dialog khi bấm phím Escape (spec/10-ui.md §7.2)
+  // Focus vào hộp thoại, giữ Tab bên trong và trả focus về nút mở khi đóng.
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const activeDialog = dialog as HTMLDivElement;
+
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusableElements = () =>
+      Array.from(activeDialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+    const focusables = focusableElements();
+    (focusables[0] ?? activeDialog).focus();
+
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+
+      const currentFocusables = focusableElements();
+      const first = currentFocusables[0];
+      const last = currentFocusables.at(-1);
+      if (!first || !last) {
+        e.preventDefault();
+        activeDialog.focus();
+      } else if (
+        e.shiftKey &&
+        (document.activeElement === first || !activeDialog.contains(document.activeElement))
+      ) {
+        e.preventDefault();
+        last.focus();
+      } else if (
+        !e.shiftKey &&
+        (document.activeElement === last || !activeDialog.contains(document.activeElement))
+      ) {
+        e.preventDefault();
+        first.focus();
       }
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
+    };
   }, [onClose]);
 
   // Tải danh sách lần đầu
@@ -152,6 +190,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
         role="dialog"
         aria-modal="true"
         aria-labelledby="follow-dialog-title"
+        tabIndex={-1}
       >
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
           <h2 id="follow-dialog-title" style={{ margin: 0, fontSize: "var(--xom-text-lg)" }}>
