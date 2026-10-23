@@ -39,7 +39,7 @@ export function zoneEntered(busEventId: string = Bun.randomUUIDv7()): BusEvent {
   };
 }
 
-async function until(cond: () => boolean, what: string, timeoutMs = 2000): Promise<void> {
+export async function until(cond: () => boolean, what: string, timeoutMs = 2000): Promise<void> {
   const start = Date.now();
   while (!cond()) {
     if (Date.now() - start > timeoutMs) throw new Error(`timed out waiting for: ${what}`);
@@ -57,7 +57,14 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
  *
  * `makeBus` phải trả về bus mới, sạch, có `retryDelayMs` nhỏ (≤ 100 ms) để test không chờ lâu.
  */
-export function testEventBusContract(name: string, makeBus: () => EventBus) {
+export type DeadLetterProbe = {
+  /** Event đã vào danh sách lỗi của bus này (bản Redis: stream `<stream>:dead`, bản bộ nhớ: `deadLetters()`). */
+  deadLetters(bus: EventBus): Promise<{ type: string; payload: string; deliveries: number; group: string }[]>;
+  /** Nhét thẳng một entry hỏng (payload không parse được) vào hàng của bus, bỏ qua `publish`. */
+  injectCorrupt(bus: EventBus): Promise<void>;
+};
+
+export function testEventBusContract(name: string, makeBus: () => EventBus, dead?: DeadLetterProbe) {
   describe(`EventBus contract: ${name}`, () => {
     test("publish then a subscribed consumer receives the same event", async () => {
       const bus = makeBus();
@@ -160,6 +167,67 @@ export function testEventBusContract(name: string, makeBus: () => EventBus) {
       expect(calls).toEqual([1, 2, 3]); // acked after the third call, so no fourth
       await h.stop();
     });
+
+    // Decision 24/10/2026: at most 5 deliveries in total, then dead-letter (values come from the decision, not from the code).
+    if (dead) {
+      const untilDead = async (bus: EventBus, n: number) => {
+        const start = Date.now();
+        while ((await dead.deadLetters(bus)).length < n) {
+          if (Date.now() - start > 5000) throw new Error("timed out waiting for the dead letter");
+          await pause(10);
+        }
+      };
+
+      test("a handler that always throws gets exactly 5 deliveries, then the event is dead-lettered and not delivered again", async () => {
+        const bus = makeBus();
+        let calls = 0;
+        const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
+          calls++;
+          throw new Error("boom");
+        });
+        const event = focusEnded();
+        await bus.publish(event);
+        await untilDead(bus, 1);
+        await pause(300);
+        expect(calls).toBe(5);
+        const letters = await dead.deadLetters(bus);
+        expect(letters.length).toBe(1);
+        expect(letters[0]?.deliveries).toBe(5);
+        expect(letters[0]?.group).toBe("worker");
+        expect(letters[0]?.type).toBe("focus.ended");
+        expect(JSON.parse(letters[0]?.payload ?? "{}").busEventId).toBe(event.busEventId);
+        await h.stop();
+      });
+
+      test("a handler that fails twice and then succeeds is not dead-lettered", async () => {
+        const bus = makeBus();
+        let calls = 0;
+        let done = 0;
+        const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
+          if (++calls <= 2) throw new Error("boom");
+          done++;
+        });
+        await bus.publish(focusEnded());
+        await until(() => done === 1, "third delivery handled", 3000);
+        await pause(300);
+        expect(calls).toBe(3);
+        expect(await dead.deadLetters(bus)).toEqual([]);
+        await h.stop();
+      });
+
+      test("a corrupt payload is never handled and goes through the same 5 deliveries to the dead letters", async () => {
+        const bus = makeBus();
+        let calls = 0;
+        await dead.injectCorrupt(bus); // before subscribing: a new group sees what the stream already holds
+        const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => void calls++);
+        await untilDead(bus, 1);
+        const letters = await dead.deadLetters(bus);
+        expect(calls).toBe(0);
+        expect(letters[0]?.deliveries).toBe(5);
+        expect(letters[0]?.payload).toBe("{not json");
+        await h.stop();
+      });
+    }
 
     test("publish rejects an event that fails the BusEvent schema and delivers nothing", async () => {
       const bus = makeBus();

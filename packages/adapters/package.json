@@ -17,6 +17,8 @@
   "dependencies": {
     "@xom/core": "workspace:*",
     "@xom/protocol": "workspace:*",
+    "bullmq": "6.4.0",
+    "ioredis": "6.0.0",
     "jose": "6.2.12"
   },
   "devDependencies": {

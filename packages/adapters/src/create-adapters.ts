@@ -10,9 +10,11 @@ import type { TokenSigner } from "@xom/core/ports/token-signer";
 import { systemClock } from "#src/clock/system.ts";
 import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
 import { MemoryEventBus } from "#src/event-bus/memory.ts";
+import { RedisEventBus } from "#src/event-bus/redis.ts";
 import { FakeIdentityProvider } from "#src/identity/fake.ts";
 import { GoogleIdentityProvider } from "#src/identity/google.ts";
 import { systemIds } from "#src/ids/system.ts";
+import { BullMqJobQueue } from "#src/job-queue/bullmq.ts";
 import { MemoryJobQueue } from "#src/job-queue/memory.ts";
 import { ConsoleMailer } from "#src/mailer/console.ts";
 import { ResendMailer } from "#src/mailer/resend.ts";
@@ -20,7 +22,11 @@ import { DiskObjectStore } from "#src/object-store/disk.ts";
 import { R2ObjectStore } from "#src/object-store/r2.ts";
 import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
 import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
+import { SharedRedis } from "#src/redis/client.ts";
 import { accessTokenSignerFromEnv } from "#src/token-signer/eddsa.ts";
+
+/** Adapter giữ kết nối hoặc tiến trình nền cần đóng khi app tắt. */
+export type Closable = { close(): Promise<void> };
 
 /**
  * Chọn mailer theo `MAILER` (bắt buộc, không có mặc định): `resend` (cần `RESEND_API_KEY`, `MAIL_FROM`) hoặc `console`.
@@ -85,8 +91,14 @@ export function createObjectStore(env: Env, clock: Clock): ObjectStore {
 
 /**
  * Chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi Redis (spec/05 §6).
+ * `redis` là client dùng chung của tiến trình (do {@link createAdapters} tạo và đóng); không truyền thì dựng client riêng từ `REDIS_URL`
+ * và limiter đóng nó trong `close()`.
  */
-export function createRateLimiter(env: Env, clock: Clock = systemClock): RateLimiter {
+export function createRateLimiter(
+  env: Env,
+  clock: Clock = systemClock,
+  redis?: SharedRedis,
+): RateLimiter & Partial<Closable> {
   const kind = env.RATE_LIMITER ?? (isLocal(env) ? "memory" : undefined);
   if (!kind) {
     need(env, "RATE_LIMITER", "(memory | redis); there is no default in production");
@@ -97,7 +109,7 @@ export function createRateLimiter(env: Env, clock: Clock = systemClock): RateLim
   }
   if (kind === "redis") {
     const url = need(env, "REDIS_URL", "when RATE_LIMITER=redis");
-    return new RedisRateLimiter(url);
+    return new RedisRateLimiter(redis ?? new SharedRedis(url), clock, redis === undefined);
   }
   throw new Error(`Unknown RATE_LIMITER "${kind}" (expected memory or redis)`);
 }
@@ -105,8 +117,9 @@ export function createRateLimiter(env: Env, clock: Clock = systemClock): RateLim
 /**
  * Chọn EventBus theo `EVENT_BUS`: `memory` (mặc định chỉ khi `APP_ENV` là dev/test) hoặc `redis` (Redis Streams, spec/03 §4).
  * Staging/production phải đặt `EVENT_BUS` tường minh; `memory` ở đó bị cấm để không âm thầm quay về bản giả.
+ * `redis` là client dùng chung của tiến trình; không truyền thì bus dựng client riêng từ `REDIS_URL` và đóng nó trong `close()`.
  */
-export function createEventBus(env: Env): EventBus {
+export function createEventBus(env: Env, redis?: SharedRedis): EventBus & Partial<Closable> {
   const kind = env.EVENT_BUS ?? (isLocal(env) ? "memory" : undefined);
   if (!kind) {
     need(env, "EVENT_BUS", "(memory | redis); there is no default in production");
@@ -116,10 +129,8 @@ export function createEventBus(env: Env): EventBus {
     return new MemoryEventBus();
   }
   if (kind === "redis") {
-    need(env, "REDIS_URL", "when EVENT_BUS=redis");
-    throw new Error(
-      "EVENT_BUS=redis: the Redis Streams EventBus is not implemented yet (issue #104 phần Redis)",
-    );
+    const url = need(env, "REDIS_URL", "when EVENT_BUS=redis");
+    return new RedisEventBus(redis ?? new SharedRedis(url), { ownsRedis: redis === undefined });
   }
   throw new Error(`Unknown EVENT_BUS "${kind}" (expected memory or redis)`);
 }
@@ -127,8 +138,9 @@ export function createEventBus(env: Env): EventBus {
 /**
  * Chọn JobQueue theo `JOB_QUEUE`: `memory` (chạy ngay; mặc định chỉ khi `APP_ENV` là dev/test) hoặc `bullmq` (spec/03 §4).
  * Staging/production phải đặt `JOB_QUEUE` tường minh; `memory` ở đó bị cấm.
+ * `bullmq` dùng client dùng chung của tiến trình; không truyền thì hàng đợi dựng client riêng từ `REDIS_URL` và đóng nó trong `close()`.
  */
-export function createJobQueue(env: Env): JobQueue {
+export function createJobQueue(env: Env, redis?: SharedRedis): JobQueue & Partial<Closable> {
   const kind = env.JOB_QUEUE ?? (isLocal(env) ? "memory" : undefined);
   if (!kind) {
     need(env, "JOB_QUEUE", "(memory | bullmq); there is no default in production");
@@ -138,8 +150,8 @@ export function createJobQueue(env: Env): JobQueue {
     return new MemoryJobQueue();
   }
   if (kind === "bullmq") {
-    need(env, "REDIS_URL", "when JOB_QUEUE=bullmq");
-    throw new Error("JOB_QUEUE=bullmq: the BullMQ JobQueue is not implemented yet (issue #104 phần Redis)");
+    const url = need(env, "REDIS_URL", "when JOB_QUEUE=bullmq");
+    return new BullMqJobQueue(redis ?? new SharedRedis(url), { ownsRedis: redis === undefined });
   }
   throw new Error(`Unknown JOB_QUEUE "${kind}" (expected memory or bullmq)`);
 }
@@ -159,6 +171,8 @@ export interface Adapters {
   rateLimiter: RateLimiter;
   eventBus: EventBus;
   jobQueue: JobQueue;
+  /** Đóng mọi kết nối mà adapter đang giữ (client Redis dùng chung). Gọi khi app tắt; gọi nhiều lần vẫn an toàn. */
+  close(): Promise<void>;
 }
 
 /**
@@ -168,6 +182,10 @@ export interface Adapters {
 export function createAdapters(env: Env): Adapters {
   const clock = systemClock;
   const env_ = appEnv(env);
+  const redis = env.REDIS_URL ? new SharedRedis(env.REDIS_URL) : undefined; // lazy: không mở kết nối nếu không adapter nào dùng
+  const rateLimiter = createRateLimiter(env, clock, redis);
+  const eventBus = createEventBus(env, redis);
+  const jobQueue = createJobQueue(env, redis);
   return {
     appEnv: env_,
     clock,
@@ -176,8 +194,13 @@ export function createAdapters(env: Env): Adapters {
     identity: createIdentityProvider(env),
     signer: accessTokenSignerFromEnv(env, clock),
     objectStore: createObjectStore(env, clock),
-    rateLimiter: createRateLimiter(env, clock),
-    eventBus: createEventBus(env),
-    jobQueue: createJobQueue(env),
+    rateLimiter,
+    eventBus,
+    jobQueue,
+    close: async () => {
+      // Stop subscriptions, workers and queues first, then the shared client they all use.
+      await Promise.all([eventBus.close?.(), jobQueue.close?.()]);
+      await redis?.close();
+    },
   };
 }

@@ -9,19 +9,24 @@ async function until(cond: () => boolean, what: string, timeoutMs = 2000): Promi
   }
 }
 
-/** Phần chỉ adapter bộ nhớ có (spec/03 §4: JobQueue bộ nhớ "chạy ngay"): xem job đã nhận, job thất bại, chờ chạy xong. */
+/**
+ * Cách test nhìn vào một hàng đợi mà port không cho thấy. Mỗi adapter tự cài: bản bộ nhớ đọc danh sách của nó, bản BullMQ hỏi Redis.
+ * `queues` là tên các hàng mà test đã dùng.
+ */
 export type JobQueueInspector = {
-  enqueued(): readonly { queue: string; id: string; data: unknown; delayMs: number | undefined }[];
-  failed(): readonly { queue: string; id: string; attempts: number }[];
-  drain(): Promise<void>;
+  /** Chờ tới khi mọi job của các hàng đó đã chạy xong hẳn: không còn job chờ, đang chạy hay hẹn thử lại. */
+  settle(...queues: string[]): Promise<void>;
+  /** Các job của hàng `queue` đã dùng hết số lần thử mà vẫn lỗi. */
+  failed(queue: string): Promise<readonly { queue: string; id: string; attempts: number }[]>;
 };
 
 /**
  * Bộ contract test tái sử dụng cho port {@link JobQueue} (spec/03 §4: mỗi port có một bộ contract test chạy cho mọi adapter).
- * Theo đề bài issue #104: enqueue rồi handler nhận đúng dữ liệu; `delayMs` được ghi nhận; `jobId` chống trùng khi job còn chờ;
- * handler lỗi thì thử lại tối đa `maxAttempts` (3) lần chạy rồi vào danh sách thất bại.
+ * Phần chung của mọi adapter, theo đề bài issue #104: enqueue rồi handler nhận đúng dữ liệu; `jobId` chống trùng khi job còn chờ và
+ * cho xếp lại khi đã xong hay đã thất bại hẳn; handler lỗi thì thử lại tối đa `maxAttempts` (3) lần chạy rồi vào danh sách thất bại.
+ * Những gì khác nhau giữa "chạy ngay" (bộ nhớ) và hẹn giờ thật (BullMQ) với `delayMs` nằm ở test riêng của từng adapter.
  *
- * `makeQueue` trả về hàng đợi mới và bộ kiểm tra của nó, với `maxAttempts` bằng 3.
+ * `makeQueue` trả về hàng đợi mới và bộ kiểm tra của nó, với `maxAttempts` bằng 3 và khoảng chờ thử lại nhỏ (≤ 50 ms).
  */
 export function testJobQueueContract(
   name: string,
@@ -49,17 +54,20 @@ export function testJobQueueContract(
       await queue.enqueue("b", { x: 1 });
       await queue.enqueue("a", { x: 2 });
       await until(() => seen.length === 1, "job of queue a handled");
+      await new Promise((r) => setTimeout(r, 50));
       expect(seen).toEqual([{ x: 2 }]);
       await h.stop();
     });
 
-    test("delayMs is recorded (10 minutes before an event => 600000 ms)", async () => {
-      const { queue, inspect } = makeQueue();
-      await queue.enqueue("meetup-reminder", { meetupId: "m-2" }, { delayMs: 600_000 });
-      await queue.enqueue("meetup-reminder", { meetupId: "m-3" });
-      const jobs = inspect.enqueued();
-      expect(jobs.map((j) => j.delayMs)).toEqual([600_000, undefined]);
-      expect(jobs.map((j) => j.data)).toEqual([{ meetupId: "m-2" }, { meetupId: "m-3" }]);
+    test("job.id is the jobId given to enqueue, even when it contains a colon", async () => {
+      const { queue } = makeQueue();
+      const ids: string[] = [];
+      const h = await queue.process("meetup-reminder", async (_data, job) => void ids.push(job.id));
+      await queue.enqueue("meetup-reminder", { meetupId: "m-6" }, { jobId: "remind:m-6" });
+      await queue.enqueue("meetup-reminder", { meetupId: "m-7" }, { jobId: "12345" });
+      await until(() => ids.length === 2, "both jobs handled");
+      expect(ids).toEqual(["remind:m-6", "12345"]);
+      await h.stop();
     });
 
     test("jobId deduplicates while the job is still waiting", async () => {
@@ -68,11 +76,22 @@ export function testJobQueueContract(
       await queue.enqueue("meetup-reminder", { meetupId: "m-4" }, { jobId: "remind:m-4" });
       await queue.enqueue("meetup-reminder", { meetupId: "m-4" }, { jobId: "remind:m-4" });
       await queue.enqueue("meetup-reminder", { meetupId: "m-5" }, { jobId: "remind:m-5" });
-      expect(inspect.enqueued().length).toBe(2);
       const seen: unknown[] = [];
       const h = await queue.process("meetup-reminder", async (data) => void seen.push(data));
-      await inspect.drain();
+      await inspect.settle("meetup-reminder");
       expect(seen).toEqual([{ meetupId: "m-4" }, { meetupId: "m-5" }]);
+      await h.stop();
+    });
+
+    test("after a job with a jobId has finished, the same jobId can be enqueued again", async () => {
+      const { queue, inspect } = makeQueue();
+      const seen: unknown[] = [];
+      const h = await queue.process("meetup-reminder", async (data) => void seen.push(data));
+      await queue.enqueue("meetup-reminder", { n: 1 }, { jobId: "remind:m-8" });
+      await inspect.settle("meetup-reminder");
+      await queue.enqueue("meetup-reminder", { n: 2 }, { jobId: "remind:m-8" });
+      await inspect.settle("meetup-reminder");
+      expect(seen).toEqual([{ n: 1 }, { n: 2 }]);
       await h.stop();
     });
 
@@ -84,11 +103,27 @@ export function testJobQueueContract(
         throw new Error("boom");
       });
       await queue.enqueue("flaky", { n: 1 }, { jobId: "flaky-1" });
-      await inspect.drain();
+      await inspect.settle("flaky");
       expect(attempts).toEqual([1, 2, 3]);
-      expect(inspect.failed().map((f) => ({ queue: f.queue, id: f.id, attempts: f.attempts }))).toEqual([
-        { queue: "flaky", id: "flaky-1", attempts: 3 },
-      ]);
+      expect(await inspect.failed("flaky")).toEqual([{ queue: "flaky", id: "flaky-1", attempts: 3 }]);
+      await h.stop();
+    });
+
+    test("a job that used up its attempts does not block enqueueing the same jobId again", async () => {
+      const { queue, inspect } = makeQueue();
+      let fail = true;
+      const attempts: number[] = [];
+      const h = await queue.process("flaky", async (_data, job) => {
+        attempts.push(job.attempt);
+        if (fail) throw new Error("boom");
+      });
+      await queue.enqueue("flaky", { n: 1 }, { jobId: "flaky-2" });
+      await inspect.settle("flaky");
+      expect(attempts).toEqual([1, 2, 3]);
+      fail = false;
+      await queue.enqueue("flaky", { n: 1 }, { jobId: "flaky-2" });
+      await inspect.settle("flaky");
+      expect(attempts).toEqual([1, 2, 3, 1]);
       await h.stop();
     });
 
@@ -100,9 +135,10 @@ export function testJobQueueContract(
         if (job.attempt < 2) throw new Error("boom");
       });
       await queue.enqueue("flaky", { n: 2 });
-      await inspect.drain();
+      await inspect.settle("flaky");
+      await new Promise((r) => setTimeout(r, 100));
       expect(attempts).toEqual([1, 2]);
-      expect(inspect.failed()).toEqual([]);
+      expect(await inspect.failed("flaky")).toEqual([]);
       await h.stop();
     });
 

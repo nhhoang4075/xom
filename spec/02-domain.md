@@ -613,6 +613,7 @@ Kích thước theo ô (32 px). "Giới hạn": `perSpace` / `perZone`. Giá đ�
 | Vào zone, khoá, xin vào | `rules/zone.ts`: `decideZoneEntry`, `knockStatus`, `canKnock`, `KNOCK_TTL_MS`, `lockSurvives` |
 | Sự kiện | `rules/meetup.ts`: `meetupStatus`, `reminderAt`, `validDuration`, `overlaps`, `isAttendee`, `isOnTime` |
 | Quyền | `rules/permissions.ts`: `can`, `PERMISSION_ACTIONS`, `outranks` |
+| Backoff | `rules/backoff.ts`: `fullJitterDelay(attempt, {baseMs, capMs, random?})` (nối lại WebSocket, giao lại event của EventBus) |
 | Giới hạn | `rules/limits.ts`: `CHAT`, `FILES`, `MEETUP`, `INVITE`, `PRESENCE_AWAY_AFTER_MS`, `chatAllowed` |
 
 ## Lịch sử thay đổi

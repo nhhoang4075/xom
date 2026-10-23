@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   accessTokenSignerFromEnv,
   appEnv,
+  BullMqJobQueue,
   ConsoleMailer,
   createAdapters,
   createEventBus,
@@ -19,6 +20,8 @@ import {
   MemoryEventBus,
   MemoryJobQueue,
   MemoryRateLimiter,
+  RedisEventBus,
+  RedisRateLimiter,
   ResendMailer,
   requireSecret,
   systemClock,
@@ -31,6 +34,8 @@ import { testIdentityProviderContract } from "./identity-contract.ts";
 import { testJobQueueContract } from "./job-queue-contract.ts";
 import { testMailerContract } from "./mailer-contract.ts";
 import { testObjectStoreContract } from "./object-store-contract.ts";
+import { testRateLimiterContract } from "./rate-limiter-contract.ts";
+import { bullMqInspector, TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
 import { testTokenSignerContract } from "./token-signer-contract.ts";
 
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
@@ -323,6 +328,13 @@ describe("identity", () => {
     expect(() => createRateLimiter({ APP_ENV: "production", RATE_LIMITER: "redis" })).toThrow(
       "REDIS_URL is required",
     );
+    expect(
+      createRateLimiter({
+        APP_ENV: "production",
+        RATE_LIMITER: "redis",
+        REDIS_URL: "redis://127.0.0.1:6379",
+      }),
+    ).toBeInstanceOf(RedisRateLimiter);
   });
 });
 
@@ -382,12 +394,126 @@ describe("Port contract tests", () => {
     { expectedSubject: "google-sub-contract-1" },
   );
 
-  testEventBusContract("MemoryEventBus", () => new MemoryEventBus({ retryDelayMs: 20 }));
+  testRateLimiterContract(
+    "MemoryRateLimiter",
+    () => {
+      const clock = new FakeClock();
+      return { limiter: new MemoryRateLimiter(clock), advanceSeconds: (s) => clock.advance(s * 1000) };
+    },
+    `test-${Bun.randomUUIDv7()}`,
+  );
+
+  if (TEST_REDIS_URL) {
+    const { redis, namespace } = useTestRedis((ns) => [`ratelimit:${ns}:*`]);
+    testRateLimiterContract(
+      "RedisRateLimiter",
+      () => {
+        const clock = new FakeClock();
+        return {
+          limiter: new RedisRateLimiter(redis, clock),
+          advanceSeconds: (s) => clock.advance(s * 1000),
+        };
+      },
+      namespace,
+    );
+
+    describe("RedisRateLimiter storage", () => {
+      test("counts in ratelimit:{key}:{window} and the key expires at the end of its window", async () => {
+        const clock = new FakeClock(new Date("2026-10-18T03:00:26.000Z"));
+        const limiter = new RedisRateLimiter(redis, clock);
+        const key = `${namespace}:storage:user:1`;
+        await limiter.consume({ key, policyName: "user", limit: 120, windowSeconds: 60, cost: 3 });
+        await limiter.consume({ key, policyName: "user", limit: 120, windowSeconds: 60 });
+        const windowIndex = Math.floor(clock.now().getTime() / 60_000);
+        const redisKey = `ratelimit:${key}:${windowIndex}`;
+        expect(await redis.client.get(redisKey)).toBe("4");
+        const ttl = await redis.client.pttl(redisKey);
+        expect(ttl).toBeGreaterThan(30_000); // 34 s left of the window plus slack
+        expect(ttl).toBeLessThanOrEqual(35_000);
+      });
+    });
+  }
+
+  testEventBusContract("MemoryEventBus", () => new MemoryEventBus({ retryDelayMs: 20 }), {
+    deadLetters: async (bus) => (bus as MemoryEventBus).deadLetters(),
+    // Straight into the stream log (private), as a bad entry that bypassed publish().
+    injectCorrupt: async (bus) =>
+      void (bus as unknown as { log: { type: string; payload: string }[] }).log.push({
+        type: "focus.ended",
+        payload: "{not json",
+      }),
+  });
+
+  if (TEST_REDIS_URL) {
+    const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
+    let streams = 0;
+    // retryCapMs 100 (also the XAUTOCLAIM min-idle): longer than the contract's 20 ms handlers, so a consumer never reclaims an event another one is still running.
+    const streamOf = new WeakMap<object, string>();
+    testEventBusContract(
+      "RedisEventBus",
+      () => {
+        const stream = `${namespace}:bus:${++streams}`;
+        const bus = new RedisEventBus(redis, {
+          stream,
+          retryBaseMs: 20,
+          retryCapMs: 100,
+          blockMs: 50,
+          onDeadLetter: () => {},
+        });
+        streamOf.set(bus, stream);
+        return bus;
+      },
+      {
+        deadLetters: async (bus) => {
+          const entries = await redis.client.xrange(`${streamOf.get(bus)}:dead`, "-", "+");
+          return entries.map(([, flat]) => {
+            const o: Record<string, string> = {};
+            for (let i = 0; i + 1 < flat.length; i += 2) o[flat[i] as string] = flat[i + 1] as string;
+            return {
+              type: o.type ?? "",
+              payload: o.payload ?? "",
+              deliveries: Number(o.deliveries),
+              group: o.group ?? "",
+            };
+          });
+        },
+        injectCorrupt: async (bus) =>
+          void (await redis.client.xadd(
+            streamOf.get(bus) as string,
+            "*",
+            "type",
+            "focus.ended",
+            "payload",
+            "{not json",
+          )),
+      },
+    );
+  }
 
   testJobQueueContract("MemoryJobQueue", () => {
     const queue = new MemoryJobQueue({ maxAttempts: 3 });
-    return { queue, inspect: queue };
+    return {
+      queue,
+      inspect: {
+        settle: () => queue.drain(),
+        failed: async (name) =>
+          queue
+            .failed()
+            .filter((f) => f.queue === name)
+            .map((f) => ({ queue: f.queue, id: f.id, attempts: f.attempts })),
+      },
+    };
   });
+
+  if (TEST_REDIS_URL) {
+    const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
+    let n = 0;
+    testJobQueueContract("BullMqJobQueue", () => {
+      const prefix = `${namespace}:bull${++n}`;
+      const queue = new BullMqJobQueue(redis, { maxAttempts: 3, backoffMs: 20, prefix });
+      return { queue, inspect: bullMqInspector(redis, prefix) };
+    });
+  }
 
   const fakeClockForSigner = new FakeClock();
   testTokenSignerContract(
@@ -409,9 +535,9 @@ describe("EventBus and JobQueue boot rules", () => {
     expect(() => createEventBus({ APP_ENV: "production", EVENT_BUS: "redis" })).toThrow(
       "REDIS_URL is required",
     );
-    expect(() =>
+    expect(
       createEventBus({ APP_ENV: "production", EVENT_BUS: "redis", REDIS_URL: "redis://127.0.0.1:6379" }),
-    ).toThrow("not implemented yet (issue #104 phần Redis)");
+    ).toBeInstanceOf(RedisEventBus);
     expect(() => createEventBus({ APP_ENV: "dev", EVENT_BUS: "redis" })).toThrow("REDIS_URL is required");
     expect(() => createEventBus({ APP_ENV: "dev", EVENT_BUS: "kafka" })).toThrow('Unknown EVENT_BUS "kafka"');
   });
@@ -426,12 +552,36 @@ describe("EventBus and JobQueue boot rules", () => {
     expect(() => createJobQueue({ APP_ENV: "production", JOB_QUEUE: "bullmq" })).toThrow(
       "REDIS_URL is required",
     );
-    expect(() =>
+    expect(
       createJobQueue({ APP_ENV: "production", JOB_QUEUE: "bullmq", REDIS_URL: "redis://127.0.0.1:6379" }),
-    ).toThrow("not implemented yet (issue #104 phần Redis)");
+    ).toBeInstanceOf(BullMqJobQueue);
     expect(() => createJobQueue({ APP_ENV: "dev", JOB_QUEUE: "sidekiq" })).toThrow(
       'Unknown JOB_QUEUE "sidekiq"',
     );
+  });
+});
+
+describe("MemoryJobQueue runs jobs immediately (spec/03 §4: JobQueue | BullMQ | chạy ngay)", () => {
+  test("delayMs is recorded but not waited for (10 minutes before an event => 600000 ms)", async () => {
+    const queue = new MemoryJobQueue({ maxAttempts: 3 });
+    const seen: unknown[] = [];
+    const h = await queue.process("meetup-reminder", async (data) => void seen.push(data));
+    await queue.enqueue("meetup-reminder", { meetupId: "m-2" }, { delayMs: 600_000 });
+    await queue.enqueue("meetup-reminder", { meetupId: "m-3" });
+    await queue.drain();
+    expect(seen).toEqual([{ meetupId: "m-2" }, { meetupId: "m-3" }]);
+    const jobs = queue.enqueued();
+    expect(jobs.map((j) => j.delayMs)).toEqual([600_000, undefined]);
+    expect(jobs.map((j) => j.data)).toEqual([{ meetupId: "m-2" }, { meetupId: "m-3" }]);
+    await h.stop();
+  });
+
+  test("a duplicate jobId that is still waiting is not recorded", async () => {
+    const queue = new MemoryJobQueue({ maxAttempts: 3 });
+    await queue.enqueue("meetup-reminder", { meetupId: "m-4" }, { jobId: "remind:m-4" });
+    await queue.enqueue("meetup-reminder", { meetupId: "m-4" }, { jobId: "remind:m-4" });
+    await queue.enqueue("meetup-reminder", { meetupId: "m-5" }, { jobId: "remind:m-5" });
+    expect(queue.enqueued().length).toBe(2);
   });
 });
 

@@ -85,11 +85,11 @@ export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpr
   return app;
 }
 
-/** Dựng runtime thật từ biến môi trường: cấu hình, kết nối DB và adapter; trả `config`, `deps` và hàm `close` để đóng DB. Ném lỗi khi khởi động nếu thiếu hoặc không an toàn. */
+/** Dựng runtime thật từ biến môi trường: cấu hình, kết nối DB và adapter; trả `config`, `deps` và hàm `close` để đóng adapter và DB. Ném lỗi khi khởi động nếu thiếu hoặc không an toàn. */
 export function buildFromEnv(env: Env = process.env) {
   const config = loadConfig(env);
   const adapters = createAdapters(env);
-  const { db, close } = createDb(config.databaseUrl);
+  const { db, close: closeDb } = createDb(config.databaseUrl);
   const deps: Deps = {
     db,
     clock: adapters.clock,
@@ -106,6 +106,11 @@ export function buildFromEnv(env: Env = process.env) {
       refreshTokenSecret: requireSecret(env, "REFRESH_TOKEN_SECRET"),
       cursorSecret: requireSecret(env, "CURSOR_SECRET"),
     },
+  };
+  /** Đóng adapter (client Redis dùng chung, nếu có) rồi DB. */
+  const close = async () => {
+    await adapters.close();
+    await closeDb();
   };
   return { config, deps, close };
 }
