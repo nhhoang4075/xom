@@ -203,7 +203,7 @@ Bảng là tên chính thức; chi tiết cột nằm ở `packages/db`, chi ti�
 | Space | `spaces`, `space_members` (kèm cột `settings` jsonb),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` lưu cài đặt của zone theo từng space (zone vẽ ở template) |
 | Đồ vật | `items`, `space_items`, `user_items` | `items` là catalog, seed từ repo |
 | Kinh tế | `wallets`, `ledger_entries`, `votes`, `vote_ballots` | |
-| Hoạt động | `focus_sessions`, `zone_visits`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `trees`, `guestbook_entries` | |
+| Hoạt động | `focus_sessions`, `zone_visits`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Lịch | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
 | Cộng tác | `collab_docs`, `files`, `file_opens`, `chat_messages` | |
 | Kiểm duyệt, thông báo đẩy | `reports`, `space_bans`, `push_subscriptions` | `reports` đa hình theo `target_kind` |

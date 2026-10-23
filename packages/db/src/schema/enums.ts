@@ -30,7 +30,6 @@ import {
   ROLES,
   RSVP_ANSWERS,
   SPACE_VISIBILITIES,
-  STREAK_KINDS,
   TREE_STATES,
   WALLET_OWNERS,
   ZONE_MODES,
@@ -89,11 +88,9 @@ export const meetupKindEnum = pgEnum("meetup_kind", MEETUP_KINDS);
 export const meetupVisibilityEnum = pgEnum("meetup_visibility", MEETUP_VISIBILITIES);
 /** Enum `rsvp_answer`: `yes` (tham gia), `maybe` (có thể), `no` (không). */
 export const rsvpAnswerEnum = pgEnum("rsvp_answer", RSVP_ANSWERS);
-/** Enum `streak_kind`: `solo` (chuỗi của tôi) hoặc `pair` (chuỗi đôi). */
-export const streakKindEnum = pgEnum("streak_kind", STREAK_KINDS);
-/** Enum `quest_scope`: nhiệm vụ của `user`, của một cặp (`pair`) hoặc của cả xóm (`space`). */
+/** Enum `quest_scope`: nhiệm vụ của `user` (cá nhân) hoặc của cả xóm (`space`). */
 export const questScopeEnum = pgEnum("quest_scope", QUEST_SCOPES);
-/** Enum `quest_kind`: `weekly`, `pair`, `build` (công trình của xóm, mở một khu). */
+/** Enum `quest_kind`: `weekly`, `build` (công trình của xóm, mở một khu). */
 export const questKindEnum = pgEnum("quest_kind", QUEST_KINDS);
 /** Enum `tree_state` (trạng thái cây trong vườn): `growing`, `grown`, `wilted`. */
 export const treeStateEnum = pgEnum("tree_state", TREE_STATES);

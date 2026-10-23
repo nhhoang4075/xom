@@ -7,7 +7,6 @@ import {
   MEETUP_KINDS,
   MEETUP_VISIBILITIES,
   RSVP_ANSWERS,
-  STREAK_KINDS,
   TREE_STATES,
 } from "#src/enums.ts";
 import {
@@ -303,12 +302,10 @@ export const FocusConfirmRequest = named(
 /** Kiểu của {@link FocusConfirmRequest}. */
 export type FocusConfirmRequest = z.input<typeof FocusConfirmRequest>;
 
-/** Một chuỗi ngày liên tiếp (của riêng tôi hoặc cặp với một bạn): chuỗi hiện tại, dài nhất, đã đạt hôm nay chưa và số lượt đóng băng còn lại. */
+/** Một chuỗi ngày liên tiếp (của riêng tôi): chuỗi hiện tại, dài nhất, đã đạt hôm nay chưa và số lượt đóng băng còn lại. */
 export const Streak = named(
   "Streak",
   z.object({
-    kind: z.enum(STREAK_KINDS),
-    partner: UserSummary.nullable(),
     current: z.int().nonnegative(),
     longest: z.int().nonnegative(),
     lastActiveDate: IsoDate.nullable(),
@@ -752,7 +749,7 @@ export const activityEndpoints = [
     method: "GET",
     path: "/me/streaks",
     tag: tagA,
-    summary: "Chuỗi và chuỗi đôi",
+    summary: "Chuỗi của tôi",
     auth: "user",
     permission: "chính mình",
     response: z.object({ items: z.array(Streak) }),

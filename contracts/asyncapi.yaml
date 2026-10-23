@@ -6114,13 +6114,11 @@ components:
           type: string
           enum:
             - user
-            - pair
             - space
         kind:
           type: string
           enum:
             - weekly
-            - pair
             - build
         title:
           type: string
@@ -6148,10 +6146,6 @@ components:
               maxLength: 64
               pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
             - type: "null"
-        partner:
-          anyOf:
-            - $ref: "#/components/schemas/UserSummary"
-            - type: "null"
         state:
           type: string
           enum:
@@ -6175,7 +6169,6 @@ components:
         - target
         - rewardCoins
         - areaKey
-        - partner
         - state
         - endsAt
     QuestProgressedBusEvent:
@@ -6212,7 +6205,6 @@ components:
               type: string
               enum:
                 - user
-                - pair
                 - space
             progress:
               type: object
@@ -7375,15 +7367,6 @@ components:
     Streak:
       type: object
       properties:
-        kind:
-          type: string
-          enum:
-            - solo
-            - pair
-        partner:
-          anyOf:
-            - $ref: "#/components/schemas/UserSummary"
-            - type: "null"
         current:
           type: integer
           minimum: 0
@@ -7405,8 +7388,6 @@ components:
           minimum: 0
           maximum: 9007199254740991
       required:
-        - kind
-        - partner
         - current
         - longest
         - lastActiveDate

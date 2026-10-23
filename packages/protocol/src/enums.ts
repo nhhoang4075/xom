@@ -189,21 +189,14 @@ export const MEETUP_VISIBILITIES = ["members", "invited"] as const;
  */
 export const RSVP_ANSWERS = ["yes", "maybe", "no"] as const;
 
-/**
- * Hằng số: loại chuỗi ngày liên tiếp (Streak.kind).
- * - `solo`: chuỗi của riêng tôi
- * - `pair`: chuỗi đôi với một người
- */
-export const STREAK_KINDS = ["solo", "pair"] as const;
-/** Hằng số: phạm vi của nhiệm vụ (Quest.scope): `user` (cá nhân), `pair` (đôi), `space` (cả xóm). */
-export const QUEST_SCOPES = ["user", "pair", "space"] as const;
+/** Hằng số: phạm vi của nhiệm vụ (Quest.scope): `user` (cá nhân), `space` (cả xóm). */
+export const QUEST_SCOPES = ["user", "space"] as const;
 /**
  * Hằng số: loại nhiệm vụ (Quest.kind).
  * - `weekly`: nhiệm vụ tuần
- * - `pair`: nhiệm vụ đôi
  * - `build`: công trình của xóm, gom đủ mục để mở một khu
  */
-export const QUEST_KINDS = ["weekly", "pair", "build"] as const;
+export const QUEST_KINDS = ["weekly", "build"] as const;
 /**
  * Hằng số: trạng thái cây trong vườn (Tree), xem spec/02 §4.8.
  * - `growing`: đang lớn trong lúc phiên chạy
