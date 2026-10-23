@@ -59,7 +59,8 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | `Member` | thành viên | Một user thuộc một space, có `role` | participant |
 | `Role` | vai trò | `owner` (chủ xóm), `admin` (quản lý), `member` (thành viên), `guest` (khách) | moderator |
 | `Invite` | lời mời | Link hoặc mã để vào space | |
-| `Visibility` (của space) | công khai / không liệt kê / riêng tư | `public`: hiện ở Khám phá. `unlisted`: có link mới vào. `private`: chỉ người được mời | |
+| `Visibility` (của space) | công khai / không liệt kê / riêng tư | `public`: hiện ở Khám phá. `unlisted` (nhãn: "Chỉ ai có link"): có link mới vào. `private`: chỉ người được mời. Vào xóm thế nào: `JoinPolicy` |
+| `JoinPolicy` | chính sách vào xóm | `open` (tự vào) hoặc `approval` (phải duyệt); chỉ với xóm `public`/`unlisted` (`02-domain.md` §2.3) | | |
 
 ## 3. Con người và nhân vật
 

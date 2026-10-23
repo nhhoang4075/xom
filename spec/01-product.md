@@ -211,9 +211,9 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 | Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
 |---|---|---|---|---|---|
 | F-ADM-01 | P0 | Tạo xóm từ mẫu (văn phòng, lớp học, quán cà phê…); visibility công khai/không liệt kê/riêng tư | Tạo xong vào được ≤ 10 s; xóm có sẵn sảnh, tủ tài liệu, tấm lịch, bảng trắng | 12-world | E1 |
-| F-ADM-02 | P0 | Vai trò owner/admin/member/guest; quyền vào từng zone (`zone_access`) | Đúng ma trận `02-domain.md §2`; đổi quyền có hiệu lực ≤ 2 s (đang trong zone mất quyền thì bị đưa ra cửa) | | E2 |
-| F-ADM-03 | P0 | Lời mời: link/mã, hạn dùng, số lượt; duyệt người xin tham gia xóm | Mặc định 7 ngày, 100 lượt (đề xuất); thu hồi có hiệu lực ngay | F-ADM-02 | E1 |
-| F-ADM-04 | P1 | Cài đặt zone: privacy, mode, tên (F-WLD-06) | Chỉ Owner/Admin | F-WLD-06 | |
+| F-ADM-02 | P0 | Vai trò owner/admin/member/guest. Quyền vào từng zone (`zone_access`, zone `private`): hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`); mọi zone `open` với mọi thành viên | Đúng ma trận `02-domain.md §2` (vai trò) | | E2 |
+| F-ADM-03 | P0 | Lời mời: link/mã, hạn dùng, số lượt; chính sách vào xóm `joinPolicy` (tự vào hoặc phải duyệt, 02 §2.3); luồng xin/duyệt thiết kế riêng, chưa cài | Mặc định 7 ngày, 100 lượt (đề xuất); thu hồi có hiệu lực ngay | F-ADM-02 | E1 |
+| F-ADM-04 | P1 | Cài đặt zone: mode, tên (F-WLD-06); `privacy` hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`) | Chỉ Owner/Admin | F-WLD-06 | |
 | F-ADM-05 | P1 | Kiểm duyệt: mời ra, chặn khỏi xóm, tắt mic, xoá tin, ẩn file, xem báo cáo | Bị mời ra: rời xóm ≤ 2 s, vào lại được nếu còn lời mời; bị chặn: không vào lại được | F-ADM-02 | E3 |
 | F-ADM-06 | P2 | Thống kê xóm: số người online theo giờ, tổng giờ tập trung, số tụ họp, Xu vào/ra quỹ | Chỉ Owner/Admin; số liệu trễ ≤ 1 giờ | | E5 |
 | F-ADM-07 | P2 | Đổi mẫu xóm (giữ đồ vật đã mua vào kho) | Chỉ Owner; đồ không đặt được ở mẫu mới thì vào kho | F-ECO-09 | |
