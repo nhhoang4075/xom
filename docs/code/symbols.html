@@ -59,16 +59,16 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>266</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>496</span></a><a href="#g--xom-core">@xom/core <span>268</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a><a href="../bao-mat.html">Bảo mật trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1363 type, hằng số, hàm và class được export; 1312 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1364 type, hằng số, hàm và class được export; 1313 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
-<h2>@xom/protocol <small>497 symbol</small></h2>
+<h2>@xom/protocol <small>496 symbol</small></h2>
 <p class="gnote">Hợp đồng: tin realtime, DTO REST, sự kiện bus, enum.</p>
 <section class="file" data-file="packages/protocol/src/bus/index.ts">
 <h3><a data-zed="packages/protocol/src/bus/index.ts">bus/index.ts</a></h3>
@@ -678,41 +678,32 @@ thứ tự mảng cũng là chỉ số hướng trong `avatars:delta` (down=0, l
 <pre><code>const RSVP_ANSWERS = [&quot;yes&quot;, &quot;maybe&quot;, &quot;no&quot;] as const;</code></pre>
 <p>Hằng số: câu trả lời lời mời sự kiện (Rsvp).</p><ul><li><code>yes</code>: tham gia</li><li><code>maybe</code>: có thể</li><li><code>no</code>: không</li></ul>
 </article>
-<article id="STREAK_KINDS" class="sym" data-q="streak_kinds hằng số: loại chuỗi ngày liên tiếp (streak.kind).
-- `solo`: chuỗi của riêng tôi
-- `pair`: chuỗi đôi với một người packages/protocol/src/enums.ts">
-<header><span class="k k-const">const</span><a class="name" href="#STREAK_KINDS">STREAK_KINDS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:197" title="Mở trong Zed">packages/protocol/src/enums.ts:197</a></header>
-<pre><code>const STREAK_KINDS = [&quot;solo&quot;, &quot;pair&quot;] as const;</code></pre>
-<p>Hằng số: loại chuỗi ngày liên tiếp (Streak.kind).</p><ul><li><code>solo</code>: chuỗi của riêng tôi</li><li><code>pair</code>: chuỗi đôi với một người</li></ul>
-</article>
-<article id="QUEST_SCOPES" class="sym" data-q="quest_scopes hằng số: phạm vi của nhiệm vụ (quest.scope): `user` (cá nhân), `pair` (đôi), `space` (cả xóm). packages/protocol/src/enums.ts">
+<article id="QUEST_SCOPES" class="sym" data-q="quest_scopes hằng số: phạm vi của nhiệm vụ (quest.scope): `user` (cá nhân), `space` (cả xóm). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#QUEST_SCOPES">QUEST_SCOPES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:199" title="Mở trong Zed">packages/protocol/src/enums.ts:199</a></header>
-<pre><code>const QUEST_SCOPES = [&quot;user&quot;, &quot;pair&quot;, &quot;space&quot;] as const;</code></pre>
-<p>Hằng số: phạm vi của nhiệm vụ (Quest.scope): <code>user</code> (cá nhân), <code>pair</code> (đôi), <code>space</code> (cả xóm).</p>
+<a class="open" data-zed="packages/protocol/src/enums.ts:193" title="Mở trong Zed">packages/protocol/src/enums.ts:193</a></header>
+<pre><code>const QUEST_SCOPES = [&quot;user&quot;, &quot;space&quot;] as const;</code></pre>
+<p>Hằng số: phạm vi của nhiệm vụ (Quest.scope): <code>user</code> (cá nhân), <code>space</code> (cả xóm).</p>
 </article>
 <article id="QUEST_KINDS" class="sym" data-q="quest_kinds hằng số: loại nhiệm vụ (quest.kind).
 - `weekly`: nhiệm vụ tuần
-- `pair`: nhiệm vụ đôi
 - `build`: công trình của xóm, gom đủ mục để mở một khu packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#QUEST_KINDS">QUEST_KINDS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:206" title="Mở trong Zed">packages/protocol/src/enums.ts:206</a></header>
-<pre><code>const QUEST_KINDS = [&quot;weekly&quot;, &quot;pair&quot;, &quot;build&quot;] as const;</code></pre>
-<p>Hằng số: loại nhiệm vụ (Quest.kind).</p><ul><li><code>weekly</code>: nhiệm vụ tuần</li><li><code>pair</code>: nhiệm vụ đôi</li><li><code>build</code>: công trình của xóm, gom đủ mục để mở một khu</li></ul>
+<a class="open" data-zed="packages/protocol/src/enums.ts:199" title="Mở trong Zed">packages/protocol/src/enums.ts:199</a></header>
+<pre><code>const QUEST_KINDS = [&quot;weekly&quot;, &quot;build&quot;] as const;</code></pre>
+<p>Hằng số: loại nhiệm vụ (Quest.kind).</p><ul><li><code>weekly</code>: nhiệm vụ tuần</li><li><code>build</code>: công trình của xóm, gom đủ mục để mở một khu</li></ul>
 </article>
 <article id="TREE_STATES" class="sym" data-q="tree_states hằng số: trạng thái cây trong vườn (tree), xem spec/02 §4.8.
 - `growing`: đang lớn trong lúc phiên chạy
 - `grown`: đã lớn (phiên ≥ 25 phút)
 - `wilted`: héo (dừng sớm hoặc lỡ hỏi thăm) packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#TREE_STATES">TREE_STATES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:213" title="Mở trong Zed">packages/protocol/src/enums.ts:213</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:206" title="Mở trong Zed">packages/protocol/src/enums.ts:206</a></header>
 <pre><code>const TREE_STATES = [&quot;growing&quot;, &quot;grown&quot;, &quot;wilted&quot;] as const;</code></pre>
 <p>Hằng số: trạng thái cây trong vườn (Tree), xem spec/02 §4.8.</p><ul><li><code>growing</code>: đang lớn trong lúc phiên chạy</li><li><code>grown</code>: đã lớn (phiên ≥ 25 phút)</li><li><code>wilted</code>: héo (dừng sớm hoặc lỡ hỏi thăm)</li></ul>
 </article>
 <article id="COLLAB_DOC_KINDS" class="sym" data-q="collab_doc_kinds hằng số: loại tài liệu cộng tác yjs (collabdoc.kind): `board` (bảng trắng tldraw), `note` (ghi chú tiptap). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#COLLAB_DOC_KINDS">COLLAB_DOC_KINDS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:216" title="Mở trong Zed">packages/protocol/src/enums.ts:216</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:209" title="Mở trong Zed">packages/protocol/src/enums.ts:209</a></header>
 <pre><code>const COLLAB_DOC_KINDS = [&quot;board&quot;, &quot;note&quot;] as const;</code></pre>
 <p>Hằng số: loại tài liệu cộng tác Yjs (CollabDoc.kind): <code>board</code> (bảng trắng tldraw), <code>note</code> (ghi chú Tiptap).</p>
 </article>
@@ -720,7 +711,7 @@ thứ tự mảng cũng là chỉ số hướng trong `avatars:delta` (down=0, l
 - `upload`: tải thẳng vào tủ hoặc kệ
 - `chat`: đính kèm trong chat (vào thư mục &quot;từ chat&quot;) packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FILE_SOURCES">FILE_SOURCES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:222" title="Mở trong Zed">packages/protocol/src/enums.ts:222</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:215" title="Mở trong Zed">packages/protocol/src/enums.ts:215</a></header>
 <pre><code>const FILE_SOURCES = [&quot;upload&quot;, &quot;chat&quot;] as const;</code></pre>
 <p>Hằng số: file được tải lên từ đâu (File.source).</p><ul><li><code>upload</code>: tải thẳng vào tủ hoặc kệ</li><li><code>chat</code>: đính kèm trong chat (vào thư mục &quot;Từ chat&quot;)</li></ul>
 </article>
@@ -729,13 +720,13 @@ thứ tự mảng cũng là chỉ số hướng trong `avatars:delta` (down=0, l
 - `zone`: người trong cùng phòng
 - `dm`: tin riêng giữa hai người packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CHAT_CHANNELS">CHAT_CHANNELS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:229" title="Mở trong Zed">packages/protocol/src/enums.ts:229</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:222" title="Mở trong Zed">packages/protocol/src/enums.ts:222</a></header>
 <pre><code>const CHAT_CHANNELS = [&quot;space&quot;, &quot;zone&quot;, &quot;dm&quot;] as const;</code></pre>
 <p>Hằng số: các kênh chat (ChatChannel).</p><ul><li><code>space</code>: cả xóm</li><li><code>zone</code>: người trong cùng phòng</li><li><code>dm</code>: tin riêng giữa hai người</li></ul>
 </article>
 <article id="POST_KINDS" class="sym" data-q="post_kinds hằng số: loại bài đăng (post.kind): `text` (bài thường), `recap` (tóm tắt tự sinh, người dùng sửa rồi mới đăng). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#POST_KINDS">POST_KINDS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:231" title="Mở trong Zed">packages/protocol/src/enums.ts:231</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:224" title="Mở trong Zed">packages/protocol/src/enums.ts:224</a></header>
 <pre><code>const POST_KINDS = [&quot;text&quot;, &quot;recap&quot;] as const;</code></pre>
 <p>Hằng số: loại bài đăng (Post.kind): <code>text</code> (bài thường), <code>recap</code> (tóm tắt tự sinh, người dùng sửa rồi mới đăng).</p>
 </article>
@@ -746,25 +737,25 @@ thứ tự mảng cũng là chỉ số hướng trong `avatars:delta` (down=0, l
 - `friends`: bạn bè
 bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`friends`/`public`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#POST_AUDIENCES">POST_AUDIENCES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:240" title="Mở trong Zed">packages/protocol/src/enums.ts:240</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:233" title="Mở trong Zed">packages/protocol/src/enums.ts:233</a></header>
 <pre><code>const POST_AUDIENCES = [&quot;members&quot;, &quot;public&quot;, &quot;followers&quot;, &quot;friends&quot;] as const;</code></pre>
 <p>Hằng số: ai xem được một bài (PostAudience), xem spec/02 §5.1.</p><ul><li><code>members</code>: thành viên xóm (mặc định với bài trong xóm)</li><li><code>public</code>: mọi người (xóm <code>private</code> không được chọn)</li><li><code>followers</code>: người theo dõi (mặc định với bài cá nhân)</li><li><code>friends</code>: bạn bè</li></ul><p>Bài trong xóm dùng <code>members</code>/<code>public</code>; bài cá nhân dùng <code>followers</code>/<code>friends</code>/<code>public</code>.</p>
 </article>
 <article id="FOLLOW_TARGETS" class="sym" data-q="follow_targets hằng số: đối tượng có thể theo dõi (follow.target_kind): `user` hoặc `space`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FOLLOW_TARGETS">FOLLOW_TARGETS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:242" title="Mở trong Zed">packages/protocol/src/enums.ts:242</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:235" title="Mở trong Zed">packages/protocol/src/enums.ts:235</a></header>
 <pre><code>const FOLLOW_TARGETS = [&quot;user&quot;, &quot;space&quot;] as const;</code></pre>
 <p>Hằng số: đối tượng có thể theo dõi (Follow.target_kind): <code>user</code> hoặc <code>space</code>.</p>
 </article>
 <article id="COMMENT_TARGETS" class="sym" data-q="comment_targets hằng số: nơi có thể bình luận (comment): `post`, `meetup`, `file`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#COMMENT_TARGETS">COMMENT_TARGETS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:244" title="Mở trong Zed">packages/protocol/src/enums.ts:244</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:237" title="Mở trong Zed">packages/protocol/src/enums.ts:237</a></header>
 <pre><code>const COMMENT_TARGETS = [&quot;post&quot;, &quot;meetup&quot;, &quot;file&quot;] as const;</code></pre>
 <p>Hằng số: nơi có thể bình luận (Comment): <a href="#post"><code>post</code></a>, <code>meetup</code>, <code>file</code>.</p>
 </article>
 <article id="ZOOM_LEVELS" class="sym" data-q="zoom_levels hằng số: mức zoom camera client báo cho world (`camera:view.zoomlevel`) để lọc avatar theo khung nhìn (lod, giai đoạn 2): `near` (gần), `mid` (vừa), `far` (xa, avatar thành chấm). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZOOM_LEVELS">ZOOM_LEVELS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:247" title="Mở trong Zed">packages/protocol/src/enums.ts:247</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:240" title="Mở trong Zed">packages/protocol/src/enums.ts:240</a></header>
 <pre><code>const ZOOM_LEVELS = [&quot;near&quot;, &quot;mid&quot;, &quot;far&quot;] as const;</code></pre>
 <p>Hằng số: mức zoom camera client báo cho world (<code>camera:view.zoomLevel</code>) để lọc avatar theo khung nhìn (LOD, giai đoạn 2): <code>near</code> (gần), <code>mid</code> (vừa), <code>far</code> (xa, avatar thành chấm).</p>
 </article>
@@ -774,7 +765,7 @@ bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`frie
 - `expired`: hết 60 giây không ai trả lời
 - `cancelled`: người xin tự huỷ, hoặc khoá phòng mở nên lượt chờ bị huỷ packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#KNOCK_OUTCOMES">KNOCK_OUTCOMES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:256" title="Mở trong Zed">packages/protocol/src/enums.ts:256</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:249" title="Mở trong Zed">packages/protocol/src/enums.ts:249</a></header>
 <pre><code>const KNOCK_OUTCOMES = [&quot;accepted&quot;, &quot;declined&quot;, &quot;expired&quot;, &quot;cancelled&quot;] as const;</code></pre>
 <p>Hằng số: kết quả một lượt xin vào zone (<code>zone:knock_answered.outcome</code>).</p><ul><li><code>accepted</code>: người trong zone chấp nhận</li><li><code>declined</code>: bị từ chối</li><li><code>expired</code>: hết 60 giây không ai trả lời</li><li><code>cancelled</code>: người xin tự huỷ, hoặc khoá phòng mở nên lượt chờ bị huỷ</li></ul>
 </article>
@@ -786,7 +777,7 @@ bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`frie
 - file/giới hạn: `quota_exceeded`, `file_too_large`, `file_type_not_allowed`, `slot_limit_reached`
 - realtime: `protocol_mismatch`, `not_joined`, `not_in_zone`, `zone_locked`, `zone_private`, `knock_pending`, `focus_active`, `focus_not_active`, `rhythm_active`, `rhythm_not_active` packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ERROR_CODES">ERROR_CODES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:271" title="Mở trong Zed">packages/protocol/src/enums.ts:271</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:264" title="Mở trong Zed">packages/protocol/src/enums.ts:264</a></header>
 <pre><code>const ERROR_CODES = [</code></pre>
 <p>Hằng số: mã lỗi chung cho REST (<code>error.code</code>) và realtime (<code>message:rejected.code</code>). Xem spec/05 §3 và spec/04 §5.</p><ul><li>Chung: <code>bad_request</code>, <code>validation_failed</code> (sai schema), <a href="#unauthenticated"><code>unauthenticated</code></a>, <code>token_expired</code>, <a href="#forbidden"><code>forbidden</code></a> (thiếu quyền), <code>not_found</code>, <a href="#conflict"><code>conflict</code></a>, <a href="#gone"><code>gone</code></a>, <code>payload_too_large</code>, <code>rate_limited</code>, <code>internal</code>, <code>unavailable</code></li><li>Idempotency: <code>idempotency_key_missing</code>, <code>idempotency_conflict</code></li><li>Xác thực/tài khoản: <code>human_check_failed</code>, <code>handle_taken</code></li><li>Kinh tế: <code>insufficient_funds</code> (không đủ Xu), <code>vote_required</code> (cần bình chọn), <code>cap_reached</code> (vượt trần ngày), <code>level_required</code> (chưa đủ cấp xóm)</li><li>File/giới hạn: <code>quota_exceeded</code>, <code>file_too_large</code>, <code>file_type_not_allowed</code>, <code>slot_limit_reached</code></li><li>Realtime: <code>protocol_mismatch</code>, <code>not_joined</code>, <code>not_in_zone</code>, <code>zone_locked</code>, <code>zone_private</code>, <code>knock_pending</code>, <code>focus_active</code>, <code>focus_not_active</code>, <code>rhythm_active</code>, <code>rhythm_not_active</code></li></ul>
 </article>
@@ -802,7 +793,7 @@ bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`frie
 - `idle_timeout`: 45 giây không nhận message nào
 - `rate_limited`: gửi vượt tần suất nặng packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CLOSE_REASONS">CLOSE_REASONS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:321" title="Mở trong Zed">packages/protocol/src/enums.ts:321</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:314" title="Mở trong Zed">packages/protocol/src/enums.ts:314</a></header>
 <pre><code>const CLOSE_REASONS = [</code></pre>
 <p>Hằng số: lý do world đóng một connection (<code>connection:closing.reason</code>). Xem spec/04 §2.</p><ul><li><code>normal</code>: rời chủ động (<code>space:leave</code>)</li><li><code>protocol_mismatch</code>: sai <a href="#PROTOCOL_VERSION"><code>PROTOCOL_VERSION</code></a></li><li><a href="#unauthenticated"><code>unauthenticated</code></a>: token sai hoặc hết hạn</li><li><code>replaced</code>: cùng user mở tab khác vào cùng xóm</li><li><code>removed</code>: bị mời ra khỏi xóm</li><li><code>banned</code>: bị cấm khỏi xóm</li><li><code>space_deleted</code>: xóm bị xoá</li><li><code>server_restart</code>: world khởi động lại, nối lại sau <code>retryAfterMs</code></li><li><code>idle_timeout</code>: 45 giây không nhận message nào</li><li><code>rate_limited</code>: gửi vượt tần suất nặng</li></ul>
 </article>
@@ -811,7 +802,7 @@ bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`frie
 - `private`: zone riêng tư và user không có trong `zone_access`
 - `reserved`: zone đang giữ chỗ cho một sự kiện riêng packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZONE_BLOCK_REASONS">ZONE_BLOCK_REASONS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:340" title="Mở trong Zed">packages/protocol/src/enums.ts:340</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:333" title="Mở trong Zed">packages/protocol/src/enums.ts:333</a></header>
 <pre><code>const ZONE_BLOCK_REASONS = [&quot;locked&quot;, &quot;private&quot;, &quot;reserved&quot;] as const;</code></pre>
 <p>Hằng số: vì sao world chặn avatar ở ranh giới zone (<code>zone:blocked.reason</code>).</p><ul><li><code>locked</code>: zone đang khoá phòng</li><li><code>private</code>: zone riêng tư và user không có trong <code>zone_access</code></li><li><code>reserved</code>: zone đang giữ chỗ cho một sự kiện riêng</li></ul>
 </article>
@@ -821,7 +812,7 @@ bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`frie
 - `admin`: owner/admin vào thẳng zone đang khoá
 - `meetup_guest`: khách được mời vào zone của sự kiện packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZONE_ENTRY_KINDS">ZONE_ENTRY_KINDS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:348" title="Mở trong Zed">packages/protocol/src/enums.ts:348</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:341" title="Mở trong Zed">packages/protocol/src/enums.ts:341</a></header>
 <pre><code>const ZONE_ENTRY_KINDS = [&quot;walk&quot;, &quot;knock&quot;, &quot;admin&quot;, &quot;meetup_guest&quot;] as const;</code></pre>
 <p>Hằng số: avatar vào zone bằng cách nào (<code>zone:entered.via</code>, <code>zone.entered.via</code>).</p><ul><li><code>walk</code>: đi vào bình thường</li><li><code>knock</code>: được chấp nhận sau khi xin vào</li><li><code>admin</code>: Owner/Admin vào thẳng zone đang khoá</li><li><code>meetup_guest</code>: khách được mời vào zone của sự kiện</li></ul>
 </article>
@@ -829,7 +820,7 @@ bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`frie
 - `manual`: có người bấm mở
 - `emptied`: người cuối cùng đã rời zone packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZONE_UNLOCK_REASONS">ZONE_UNLOCK_REASONS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:354" title="Mở trong Zed">packages/protocol/src/enums.ts:354</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:347" title="Mở trong Zed">packages/protocol/src/enums.ts:347</a></header>
 <pre><code>const ZONE_UNLOCK_REASONS = [&quot;manual&quot;, &quot;emptied&quot;] as const;</code></pre>
 <p>Hằng số: vì sao khoá phòng mở (<code>zone:unlocked.reason</code>).</p><ul><li><code>manual</code>: có người bấm mở</li><li><code>emptied</code>: người cuối cùng đã rời zone</li></ul>
 </article>
@@ -839,31 +830,31 @@ bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`frie
 - `removed`: bị mời ra
 - `expired`: token hết hạn packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MEDIA_REVOKE_REASONS">MEDIA_REVOKE_REASONS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:362" title="Mở trong Zed">packages/protocol/src/enums.ts:362</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:355" title="Mở trong Zed">packages/protocol/src/enums.ts:355</a></header>
 <pre><code>const MEDIA_REVOKE_REASONS = [&quot;left_zone&quot;, &quot;mode_changed&quot;, &quot;removed&quot;, &quot;expired&quot;] as const;</code></pre>
 <p>Hằng số: vì sao client phải rời media room (<code>media:revoked.reason</code>).</p><ul><li><code>left_zone</code>: đã ra khỏi zone</li><li><code>mode_changed</code>: zone đổi sang chế độ không cho mic (ví dụ <code>quiet</code>)</li><li><code>removed</code>: bị mời ra</li><li><code>expired</code>: token hết hạn</li></ul>
 </article>
 <article id="FILE_CHANGES" class="sym" data-q="file_changes hằng số: kiểu thay đổi trên tủ/kệ tài liệu (`files:changed.change`): `added`, `removed`, `pinned`, `unpinned`, `restored`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FILE_CHANGES">FILE_CHANGES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:364" title="Mở trong Zed">packages/protocol/src/enums.ts:364</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:357" title="Mở trong Zed">packages/protocol/src/enums.ts:357</a></header>
 <pre><code>const FILE_CHANGES = [&quot;added&quot;, &quot;removed&quot;, &quot;pinned&quot;, &quot;unpinned&quot;, &quot;restored&quot;] as const;</code></pre>
 <p>Hằng số: kiểu thay đổi trên tủ/kệ tài liệu (<code>files:changed.change</code>): <code>added</code>, <code>removed</code>, <code>pinned</code>, <code>unpinned</code>, <code>restored</code>.</p>
 </article>
 <article id="AUTH_PROVIDERS" class="sym" data-q="auth_providers hằng số: cách đăng nhập (authidentity.provider): `email` (link đăng nhập qua email), `google`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#AUTH_PROVIDERS">AUTH_PROVIDERS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:367" title="Mở trong Zed">packages/protocol/src/enums.ts:367</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:360" title="Mở trong Zed">packages/protocol/src/enums.ts:360</a></header>
 <pre><code>const AUTH_PROVIDERS = [&quot;email&quot;, &quot;google&quot;] as const;</code></pre>
 <p>Hằng số: cách đăng nhập (AuthIdentity.provider): <code>email</code> (link đăng nhập qua email), <code>google</code>.</p>
 </article>
 <article id="REACTION_TARGETS" class="sym" data-q="reaction_targets hằng số: nơi có thể thả cảm xúc (reaction): `post` hoặc `comment`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#REACTION_TARGETS">REACTION_TARGETS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:369" title="Mở trong Zed">packages/protocol/src/enums.ts:369</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:362" title="Mở trong Zed">packages/protocol/src/enums.ts:362</a></header>
 <pre><code>const REACTION_TARGETS = [&quot;post&quot;, &quot;comment&quot;] as const;</code></pre>
 <p>Hằng số: nơi có thể thả cảm xúc (Reaction): <a href="#post"><code>post</code></a> hoặc <code>comment</code>.</p>
 </article>
 <article id="SEARCH_KINDS" class="sym" data-q="search_kinds hằng số: loại kết quả tìm kiếm: `user`, `space`, `post`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SEARCH_KINDS">SEARCH_KINDS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:371" title="Mở trong Zed">packages/protocol/src/enums.ts:371</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:364" title="Mở trong Zed">packages/protocol/src/enums.ts:364</a></header>
 <pre><code>const SEARCH_KINDS = [&quot;user&quot;, &quot;space&quot;, &quot;post&quot;] as const;</code></pre>
 <p>Hằng số: loại kết quả tìm kiếm: <code>user</code>, <code>space</code>, <a href="#post"><code>post</code></a>.</p>
 </article>
@@ -874,20 +865,20 @@ bài trong xóm dùng `members`/`public`; bài cá nhân dùng `followers`/`frie
 - `expired`: hết hạn
 - `cancelled`: bị huỷ packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#VOTE_STATES">VOTE_STATES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:380" title="Mở trong Zed">packages/protocol/src/enums.ts:380</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:373" title="Mở trong Zed">packages/protocol/src/enums.ts:373</a></header>
 <pre><code>const VOTE_STATES = [&quot;open&quot;, &quot;passed&quot;, &quot;rejected&quot;, &quot;expired&quot;, &quot;cancelled&quot;] as const;</code></pre>
 <p>Hằng số: trạng thái một bình chọn (VoteState).</p><ul><li><code>open</code>: đang mở</li><li><code>passed</code>: đạt</li><li><code>rejected</code>: bị bác</li><li><code>expired</code>: hết hạn</li><li><code>cancelled</code>: bị huỷ</li></ul>
 </article>
 <article id="AREA_STATES" class="sym" data-q="area_states hằng số: trạng thái một khu (area): `locked` (chưa mở, phủ hình công trường) hoặc `unlocked`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#AREA_STATES">AREA_STATES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:382" title="Mở trong Zed">packages/protocol/src/enums.ts:382</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:375" title="Mở trong Zed">packages/protocol/src/enums.ts:375</a></header>
 <pre><code>const AREA_STATES = [&quot;locked&quot;, &quot;unlocked&quot;] as const;</code></pre>
 <p>Hằng số: trạng thái một khu (Area): <code>locked</code> (chưa mở, phủ hình công trường) hoặc <code>unlocked</code>.</p>
 </article>
 <article id="QUEST_STATES" class="sym" data-q="quest_states hằng số: trạng thái một nhiệm vụ: `active`, `completed`, `expired`.
 không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng hoặc mở khu khi nhiệm vụ đủ mục tiêu. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#QUEST_STATES">QUEST_STATES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:387" title="Mở trong Zed">packages/protocol/src/enums.ts:387</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:380" title="Mở trong Zed">packages/protocol/src/enums.ts:380</a></header>
 <pre><code>const QUEST_STATES = [&quot;active&quot;, &quot;completed&quot;, &quot;expired&quot;] as const;</code></pre>
 <p>Hằng số: trạng thái một nhiệm vụ: <code>active</code>, <code>completed</code>, <code>expired</code>. Không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng hoặc mở khu khi nhiệm vụ đủ mục tiêu.</p>
 </article>
@@ -895,7 +886,7 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 - `self`: ví cá nhân
 - `fund`: quỹ xóm (chỉ owner/admin) packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#BUILD_SOURCES">BUILD_SOURCES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:393" title="Mở trong Zed">packages/protocol/src/enums.ts:393</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:386" title="Mở trong Zed">packages/protocol/src/enums.ts:386</a></header>
 <pre><code>const BUILD_SOURCES = [&quot;self&quot;, &quot;fund&quot;] as const;</code></pre>
 <p>Hằng số: nguồn Xu khi góp công trình (BuildContribution.source).</p><ul><li><code>self</code>: ví cá nhân</li><li><code>fund</code>: quỹ xóm (chỉ Owner/Admin)</li></ul>
 </article>
@@ -907,55 +898,55 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 - xóm: `space_invited`, `member_joined`
 - khác: `recap_ready`, `focus_check` (hỏi thăm qua push), `chat_dm`, `report_resolved` packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#NOTIFICATION_KINDS">NOTIFICATION_KINDS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:404" title="Mở trong Zed">packages/protocol/src/enums.ts:404</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:397" title="Mở trong Zed">packages/protocol/src/enums.ts:397</a></header>
 <pre><code>const NOTIFICATION_KINDS = [</code></pre>
 <p>Hằng số: các loại thông báo (Notification.kind), gửi qua chuông, push hoặc email.</p><ul><li>Xã hội: <code>followed</code>, <code>post_commented</code>, <code>post_reacted</code>, <code>comment_replied</code>, <code>thanks_received</code></li><li>Thưởng/tiến độ: <code>reward_granted</code>, <code>quest_completed</code>, <code>area_unlocked</code>, <code>streak_at_risk</code></li><li>Bình chọn: <code>vote_opened</code>, <code>vote_closed</code></li><li>Sự kiện: <code>meetup_invited</code>, <code>meetup_starting</code>, <code>meetup_commented</code></li><li>Xóm: <code>space_invited</code>, <code>member_joined</code></li><li>Khác: <code>recap_ready</code>, <code>focus_check</code> (hỏi thăm qua push), <code>chat_dm</code>, <code>report_resolved</code></li></ul>
 </article>
 <article id="NOTIFICATION_CHANNELS" class="sym" data-q="notification_channels hằng số: kênh gửi thông báo: `in_app` (chuông), `push` (web push), `email`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#NOTIFICATION_CHANNELS">NOTIFICATION_CHANNELS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:430" title="Mở trong Zed">packages/protocol/src/enums.ts:430</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:423" title="Mở trong Zed">packages/protocol/src/enums.ts:423</a></header>
 <pre><code>const NOTIFICATION_CHANNELS = [&quot;in_app&quot;, &quot;push&quot;, &quot;email&quot;] as const;</code></pre>
 <p>Hằng số: kênh gửi thông báo: <code>in_app</code> (chuông), <code>push</code> (Web Push), <code>email</code>.</p>
 </article>
 <article id="REPORT_TARGETS" class="sym" data-q="report_targets hằng số: loại đối tượng bị báo cáo (report.target_kind), phục vụ kiểm duyệt. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#REPORT_TARGETS">REPORT_TARGETS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:433" title="Mở trong Zed">packages/protocol/src/enums.ts:433</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:426" title="Mở trong Zed">packages/protocol/src/enums.ts:426</a></header>
 <pre><code>const REPORT_TARGETS = [</code></pre>
 <p>Hằng số: loại đối tượng bị báo cáo (Report.target_kind), phục vụ kiểm duyệt.</p>
 </article>
 <article id="REPORT_REASONS" class="sym" data-q="report_reasons hằng số: lý do báo cáo vi phạm (report.reason): `spam`, `harassment` (quấy rối), `inappropriate` (không phù hợp), `copyright` (bản quyền), `malware`, `other`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#REPORT_REASONS">REPORT_REASONS</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:443" title="Mở trong Zed">packages/protocol/src/enums.ts:443</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:436" title="Mở trong Zed">packages/protocol/src/enums.ts:436</a></header>
 <pre><code>const REPORT_REASONS = [</code></pre>
 <p>Hằng số: lý do báo cáo vi phạm (Report.reason): <code>spam</code>, <code>harassment</code> (quấy rối), <code>inappropriate</code> (không phù hợp), <code>copyright</code> (bản quyền), <code>malware</code>, <code>other</code>.</p>
 </article>
 <article id="REPORT_STATES" class="sym" data-q="report_states hằng số: trạng thái xử lý một báo cáo (reportstate): `open`, `resolved` (đã xử lý), `dismissed` (bác bỏ). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#REPORT_STATES">REPORT_STATES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:452" title="Mở trong Zed">packages/protocol/src/enums.ts:452</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:445" title="Mở trong Zed">packages/protocol/src/enums.ts:445</a></header>
 <pre><code>const REPORT_STATES = [&quot;open&quot;, &quot;resolved&quot;, &quot;dismissed&quot;] as const;</code></pre>
 <p>Hằng số: trạng thái xử lý một báo cáo (ReportState): <code>open</code>, <code>resolved</code> (đã xử lý), <code>dismissed</code> (bác bỏ).</p>
 </article>
 <article id="THEMES" class="sym" data-q="themes hằng số: giao diện sáng/tối trong usersettings: `system` (theo hệ điều hành), `light`, `dark`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#THEMES">THEMES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:455" title="Mở trong Zed">packages/protocol/src/enums.ts:455</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:448" title="Mở trong Zed">packages/protocol/src/enums.ts:448</a></header>
 <pre><code>const THEMES = [&quot;system&quot;, &quot;light&quot;, &quot;dark&quot;] as const;</code></pre>
 <p>Hằng số: giao diện sáng/tối trong UserSettings: <code>system</code> (theo hệ điều hành), <code>light</code>, <code>dark</code>.</p>
 </article>
 <article id="Theme" class="sym" data-q="theme  packages/protocol/src/enums.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Theme">Theme</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:456" title="Mở trong Zed">packages/protocol/src/enums.ts:456</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:449" title="Mở trong Zed">packages/protocol/src/enums.ts:449</a></header>
 <pre><code>type Theme = (typeof THEMES)[number];</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 <article id="LOCALES" class="sym" data-q="locales hằng số: ngôn ngữ giao diện trong usersettings: `vi`, `en`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#LOCALES">LOCALES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:458" title="Mở trong Zed">packages/protocol/src/enums.ts:458</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:451" title="Mở trong Zed">packages/protocol/src/enums.ts:451</a></header>
 <pre><code>const LOCALES = [&quot;vi&quot;, &quot;en&quot;] as const;</code></pre>
 <p>Hằng số: ngôn ngữ giao diện trong UserSettings: <code>vi</code>, <code>en</code>.</p>
 </article>
 <article id="Locale" class="sym" data-q="locale  packages/protocol/src/enums.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Locale">Locale</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:459" title="Mở trong Zed">packages/protocol/src/enums.ts:459</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:452" title="Mở trong Zed">packages/protocol/src/enums.ts:452</a></header>
 <pre><code>type Locale = (typeof LOCALES)[number];</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
@@ -965,7 +956,7 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 - `following`: người mình theo dõi
 - `nobody`: không ai packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DM_AUDIENCES">DM_AUDIENCES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:467" title="Mở trong Zed">packages/protocol/src/enums.ts:467</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:460" title="Mở trong Zed">packages/protocol/src/enums.ts:460</a></header>
 <pre><code>const DM_AUDIENCES = [&quot;everyone&quot;, &quot;shared_spaces&quot;, &quot;following&quot;, &quot;nobody&quot;] as const;</code></pre>
 <p>Hằng số: ai được nhắn tin riêng (dm) cho user (UserSettings).</p><ul><li><code>everyone</code>: mọi người</li><li><code>shared_spaces</code>: người chung xóm</li><li><code>following</code>: người mình theo dõi</li><li><code>nobody</code>: không ai</li></ul>
 </article>
@@ -974,31 +965,31 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 - `shared_spaces`: người chung xóm
 - `nobody`: không ai packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#PRESENCE_AUDIENCES">PRESENCE_AUDIENCES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:474" title="Mở trong Zed">packages/protocol/src/enums.ts:474</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:467" title="Mở trong Zed">packages/protocol/src/enums.ts:467</a></header>
 <pre><code>const PRESENCE_AUDIENCES = [&quot;everyone&quot;, &quot;shared_spaces&quot;, &quot;nobody&quot;] as const;</code></pre>
 <p>Hằng số: ai thấy user đang online (UserSettings).</p><ul><li><code>everyone</code>: mọi người</li><li><code>shared_spaces</code>: người chung xóm</li><li><code>nobody</code>: không ai</li></ul>
 </article>
 <article id="VIDEO_SEND_QUALITIES" class="sym" data-q="video_send_qualities hằng số: chất lượng video gửi đi (devicesettings.videosend, chỉ lưu trong trình duyệt): `auto`, `saver` (tiết kiệm), `standard`, `high`. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#VIDEO_SEND_QUALITIES">VIDEO_SEND_QUALITIES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:477" title="Mở trong Zed">packages/protocol/src/enums.ts:477</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:470" title="Mở trong Zed">packages/protocol/src/enums.ts:470</a></header>
 <pre><code>const VIDEO_SEND_QUALITIES = [&quot;auto&quot;, &quot;saver&quot;, &quot;standard&quot;, &quot;high&quot;] as const;</code></pre>
 <p>Hằng số: chất lượng video gửi đi (DeviceSettings.videoSend, chỉ lưu trong trình duyệt): <code>auto</code>, <code>saver</code> (tiết kiệm), <code>standard</code>, <code>high</code>.</p>
 </article>
 <article id="VIDEO_RECEIVE_QUALITIES" class="sym" data-q="video_receive_qualities hằng số: chất lượng video nhận về (devicesettings.videoreceive, chỉ lưu trong trình duyệt): `auto`, `data_saver` (tiết kiệm dữ liệu), `audio_only` (chỉ nghe). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#VIDEO_RECEIVE_QUALITIES">VIDEO_RECEIVE_QUALITIES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:479" title="Mở trong Zed">packages/protocol/src/enums.ts:479</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:472" title="Mở trong Zed">packages/protocol/src/enums.ts:472</a></header>
 <pre><code>const VIDEO_RECEIVE_QUALITIES = [&quot;auto&quot;, &quot;data_saver&quot;, &quot;audio_only&quot;] as const;</code></pre>
 <p>Hằng số: chất lượng video nhận về (DeviceSettings.videoReceive, chỉ lưu trong trình duyệt): <code>auto</code>, <code>data_saver</code> (tiết kiệm dữ liệu), <code>audio_only</code> (chỉ nghe).</p>
 </article>
 <article id="SCREEN_SHARE_MODES" class="sym" data-q="screen_share_modes hằng số: chế độ chia sẻ màn hình (devicesettings.screensharemode): `text` hoặc `video` (tối ưu cho chữ hay cho chuyển động). packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SCREEN_SHARE_MODES">SCREEN_SHARE_MODES</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:481" title="Mở trong Zed">packages/protocol/src/enums.ts:481</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:474" title="Mở trong Zed">packages/protocol/src/enums.ts:474</a></header>
 <pre><code>const SCREEN_SHARE_MODES = [&quot;text&quot;, &quot;video&quot;] as const;</code></pre>
 <p>Hằng số: chế độ chia sẻ màn hình (DeviceSettings.screenShareMode): <code>text</code> hoặc <code>video</code> (tối ưu cho chữ hay cho chuyển động).</p>
 </article>
 <article id="TILE_PX" class="sym" data-q="tile_px hằng số: cạnh một ô bản đồ, 32 pixel (đổi giữa `tile` và `px`). nguồn duy nhất; core và protocol import từ đây. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#TILE_PX">TILE_PX</a>
-<a class="open" data-zed="packages/protocol/src/enums.ts:484" title="Mở trong Zed">packages/protocol/src/enums.ts:484</a></header>
+<a class="open" data-zed="packages/protocol/src/enums.ts:477" title="Mở trong Zed">packages/protocol/src/enums.ts:477</a></header>
 <pre><code>const TILE_PX = 32;</code></pre>
 <p>Hằng số: cạnh một ô bản đồ, 32 pixel (đổi giữa <a href="#Tile"><code>Tile</code></a> và <a href="#Px"><code>Px</code></a>). Nguồn duy nhất; core và protocol import từ đây.</p>
 </article>
@@ -2135,336 +2126,336 @@ dùng riêng, không dùng `z.globalregistry`, để `contracts/` chỉ chứa s
 <h3><a data-zed="packages/protocol/src/rest/activity.ts">rest/activity.ts</a></h3>
 <article id="FILE_CONTENT_TYPES" class="sym" data-q="file_content_types hằng số: các mime được nhận khi tải file lên (kiểm tra cả đuôi và magic bytes): pdf, ảnh, word/powerpoint/excel, văn bản, markdown, zip. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FILE_CONTENT_TYPES">FILE_CONTENT_TYPES</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:33" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:33</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:32" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:32</a></header>
 <pre><code>const FILE_CONTENT_TYPES = [</code></pre>
 <p>Hằng số: các MIME được nhận khi tải file lên (kiểm tra cả đuôi và magic bytes): PDF, ảnh, Word/PowerPoint/Excel, văn bản, markdown, zip.</p>
 </article>
 <article id="MAX_FILE_BYTES" class="sym" data-q="max_file_bytes hằng số: dung lượng tối đa một file tải lên, 25 mb (tính bằng byte). packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MAX_FILE_BYTES">MAX_FILE_BYTES</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:47" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:47</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:46" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:46</a></header>
 <pre><code>const MAX_FILE_BYTES = 25 * 1024 * 1024;</code></pre>
 <p>Hằng số: dung lượng tối đa một file tải lên, 25 MB (tính bằng byte).</p>
 </article>
 <article id="FileDto" class="sym" data-q="filedto một file trong tủ tài liệu của xóm hoặc trên kệ của một zone.
 tên schema trong openapi là `file`; kèm người tải lên, đã ghim chưa, số lần mở và số lượt cảm ơn. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FileDto">FileDto</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:53" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:53</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:52" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:52</a></header>
 <pre><code>const FileDto = named(</code></pre>
 <p>Một file trong tủ tài liệu của xóm hoặc trên kệ của một zone. Tên schema trong OpenAPI là <code>File</code>; kèm người tải lên, đã ghim chưa, số lần mở và số lượt cảm ơn.</p>
 </article>
 <article id="FileDto--type" class="sym" data-q="filedto kiểu của {@link filedto}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#FileDto--type">FileDto</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:72" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:72</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:71" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:71</a></header>
 <pre><code>type FileDto = z.output&lt;typeof FileDto&gt;;</code></pre>
 <p>Kiểu của <a href="#FileDto"><code>FileDto</code></a>.</p>
 </article>
 <article id="CreateFileRequest" class="sym" data-q="createfilerequest body của `post /spaces/:spaceid/files`: khai báo file sắp tải lên, tên, mime, dung lượng, zone (null = tủ tài liệu) và nguồn. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CreateFileRequest">CreateFileRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:74" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:74</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:73" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:73</a></header>
 <pre><code>const CreateFileRequest = named(</code></pre>
 <p>Body của <code>POST /spaces/:spaceId/files</code>: khai báo file sắp tải lên, tên, MIME, dung lượng, zone (null = tủ tài liệu) và nguồn.</p>
 </article>
 <article id="CreateFileRequest--type" class="sym" data-q="createfilerequest kiểu của {@link createfilerequest}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CreateFileRequest--type">CreateFileRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:85" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:85</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:84" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:84</a></header>
 <pre><code>type CreateFileRequest = z.input&lt;typeof CreateFileRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#CreateFileRequest"><code>CreateFileRequest</code></a>.</p>
 </article>
 <article id="CreateFileResponse" class="sym" data-q="createfileresponse phản hồi của `post /spaces/:spaceid/files`: `fileid` mới và {@link uploadticket} để put nội dung lên r2. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CreateFileResponse">CreateFileResponse</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:87" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:87</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:86" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:86</a></header>
 <pre><code>const CreateFileResponse = named(</code></pre>
 <p>Phản hồi của <code>POST /spaces/:spaceId/files</code>: <code>fileId</code> mới và <a href="#UploadTicket"><code>UploadTicket</code></a> để PUT nội dung lên R2.</p>
 </article>
 <article id="CreateFileResponse--type" class="sym" data-q="createfileresponse kiểu của {@link createfileresponse}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CreateFileResponse--type">CreateFileResponse</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:92" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:92</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:91" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:91</a></header>
 <pre><code>type CreateFileResponse = z.output&lt;typeof CreateFileResponse&gt;;</code></pre>
 <p>Kiểu của <a href="#CreateFileResponse"><code>CreateFileResponse</code></a>.</p>
 </article>
 <article id="DownloadUrl" class="sym" data-q="downloadurl url get ký ngắn hạn (5 phút, đề xuất) tại files.xom.app để tải một file. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DownloadUrl">DownloadUrl</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:94" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:94</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:93" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:93</a></header>
 <pre><code>const DownloadUrl = named(</code></pre>
 <p>URL GET ký ngắn hạn (5 phút, đề xuất) tại files.xom.app để tải một file.</p>
 </article>
 <article id="DownloadUrl--type" class="sym" data-q="downloadurl kiểu của {@link downloadurl}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#DownloadUrl--type">DownloadUrl</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:100" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:100</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:99" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:99</a></header>
 <pre><code>type DownloadUrl = z.output&lt;typeof DownloadUrl&gt;;</code></pre>
 <p>Kiểu của <a href="#DownloadUrl"><code>DownloadUrl</code></a>.</p>
 </article>
 <article id="FileQuota" class="sym" data-q="filequota hạn mức file: dung lượng đã dùng và tối đa, số file trên kệ và sức chứa của kệ (null nếu không áp dụng). packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FileQuota">FileQuota</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:102" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:102</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:101" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:101</a></header>
 <pre><code>const FileQuota = named(</code></pre>
 <p>Hạn mức file: dung lượng đã dùng và tối đa, số file trên kệ và sức chứa của kệ (null nếu không áp dụng).</p>
 </article>
 <article id="FileQuota--type" class="sym" data-q="filequota kiểu của {@link filequota}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#FileQuota--type">FileQuota</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:112" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:112</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:111" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:111</a></header>
 <pre><code>type FileQuota = z.output&lt;typeof FileQuota&gt;;</code></pre>
 <p>Kiểu của <a href="#FileQuota"><code>FileQuota</code></a>.</p>
 </article>
 <article id="ChatMessageDto" class="sym" data-q="chatmessagedto một tin nhắn chat (kênh xóm, zone hoặc tin nhắn riêng).
 tên schema trong openapi là `chatmessage`; có thể đính kèm file. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ChatMessageDto">ChatMessageDto</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:118" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:118</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:117" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:117</a></header>
 <pre><code>const ChatMessageDto = named(</code></pre>
 <p>Một tin nhắn chat (kênh xóm, zone hoặc tin nhắn riêng). Tên schema trong OpenAPI là <a href="#ChatMessage"><code>ChatMessage</code></a>; có thể đính kèm file.</p>
 </article>
 <article id="ChatMessageDto--type" class="sym" data-q="chatmessagedto kiểu của {@link chatmessagedto}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ChatMessageDto--type">ChatMessageDto</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:133" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:133</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:132" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:132</a></header>
 <pre><code>type ChatMessageDto = z.output&lt;typeof ChatMessageDto&gt;;</code></pre>
 <p>Kiểu của <a href="#ChatMessageDto"><code>ChatMessageDto</code></a>.</p>
 </article>
 <article id="DmThread" class="sym" data-q="dmthread một cuộc trò chuyện riêng: người kia, tin nhắn cuối và số tin chưa đọc. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DmThread">DmThread</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:135" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:135</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:134" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:134</a></header>
 <pre><code>const DmThread = named(</code></pre>
 <p>Một cuộc trò chuyện riêng: người kia, tin nhắn cuối và số tin chưa đọc.</p>
 </article>
 <article id="DmThread--type" class="sym" data-q="dmthread kiểu của {@link dmthread}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#DmThread--type">DmThread</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:140" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:140</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:139" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:139</a></header>
 <pre><code>type DmThread = z.output&lt;typeof DmThread&gt;;</code></pre>
 <p>Kiểu của <a href="#DmThread"><code>DmThread</code></a>.</p>
 </article>
 <article id="CollabDoc" class="sym" data-q="collabdoc một tài liệu soạn chung (yjs) gắn với xóm, đồ vật hoặc zone.
 `name` là tên tài liệu yjs dùng để mở kết nối cộng tác; `textpreview` là đoạn xem trước. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CollabDoc">CollabDoc</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:146" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:146</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:145" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:145</a></header>
 <pre><code>const CollabDoc = named(</code></pre>
 <p>Một tài liệu soạn chung (Yjs) gắn với xóm, đồ vật hoặc zone. <code>name</code> là tên tài liệu Yjs dùng để mở kết nối cộng tác; <code>textPreview</code> là đoạn xem trước.</p>
 </article>
 <article id="CollabDoc--type" class="sym" data-q="collabdoc kiểu của {@link collabdoc}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CollabDoc--type">CollabDoc</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:161" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:161</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:160" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:160</a></header>
 <pre><code>type CollabDoc = z.output&lt;typeof CollabDoc&gt;;</code></pre>
 <p>Kiểu của <a href="#CollabDoc"><code>CollabDoc</code></a>.</p>
 </article>
 <article id="CreateCollabDocRequest" class="sym" data-q="createcollabdocrequest body của `post /spaces/:spaceid/collab-docs`: loại, tiêu đề và nơi gắn (đồ vật, zone hoặc sự kiện). packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CreateCollabDocRequest">CreateCollabDocRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:163" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:163</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:162" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:162</a></header>
 <pre><code>const CreateCollabDocRequest = named(</code></pre>
 <p>Body của <code>POST /spaces/:spaceId/collab-docs</code>: loại, tiêu đề và nơi gắn (đồ vật, zone hoặc sự kiện).</p>
 </article>
 <article id="CreateCollabDocRequest--type" class="sym" data-q="createcollabdocrequest kiểu của {@link createcollabdocrequest}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CreateCollabDocRequest--type">CreateCollabDocRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:174" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:174</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:173" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:173</a></header>
 <pre><code>type CreateCollabDocRequest = z.input&lt;typeof CreateCollabDocRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#CreateCollabDocRequest"><code>CreateCollabDocRequest</code></a>.</p>
 </article>
 <article id="Meetup" class="sym" data-q="meetup một sự kiện (meetup) trong xóm: lịch, người tổ chức, zone, đếm rsvp và trạng thái huỷ.
 có thể lặp theo rrule và tự bật nhịp chung khi bắt đầu. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Meetup">Meetup</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:180" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:180</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:179" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:179</a></header>
 <pre><code>const Meetup = named(</code></pre>
 <p>Một sự kiện (meetup) trong xóm: lịch, người tổ chức, zone, đếm RSVP và trạng thái huỷ. Có thể lặp theo RRULE và tự bật nhịp chung khi bắt đầu.</p>
 </article>
 <article id="Meetup--type" class="sym" data-q="meetup kiểu của {@link meetup}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Meetup--type">Meetup</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:212" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:212</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:211" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:211</a></header>
 <pre><code>type Meetup = z.output&lt;typeof Meetup&gt;;</code></pre>
 <p>Kiểu của <a href="#Meetup"><code>Meetup</code></a>.</p>
 </article>
 <article id="CreateMeetupRequest" class="sym" data-q="createmeetuprequest body của `post /spaces/:spaceid/meetups`: tiêu đề, loại, quyền xem, giờ bắt đầu/kết thúc, zone, lặp lại và danh sách người được mời. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CreateMeetupRequest">CreateMeetupRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:214" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:214</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:213" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:213</a></header>
 <pre><code>const CreateMeetupRequest = named(</code></pre>
 <p>Body của <code>POST /spaces/:spaceId/meetups</code>: tiêu đề, loại, quyền xem, giờ bắt đầu/kết thúc, zone, lặp lại và danh sách người được mời.</p>
 </article>
 <article id="CreateMeetupRequest--type" class="sym" data-q="createmeetuprequest kiểu của {@link createmeetuprequest}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CreateMeetupRequest--type">CreateMeetupRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:233" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:233</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:232" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:232</a></header>
 <pre><code>type CreateMeetupRequest = z.input&lt;typeof CreateMeetupRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#CreateMeetupRequest"><code>CreateMeetupRequest</code></a>.</p>
 </article>
 <article id="UpdateMeetupRequest" class="sym" data-q="updatemeetuprequest body sửa từng phần sự kiện: mọi trường của {@link createmeetuprequest} đều tuỳ chọn. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UpdateMeetupRequest">UpdateMeetupRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:235" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:235</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:234" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:234</a></header>
 <pre><code>const UpdateMeetupRequest = named(&quot;UpdateMeetupRequest&quot;, CreateMeetupRequest.partial());</code></pre>
 <p>Body sửa từng phần sự kiện: mọi trường của <a href="#CreateMeetupRequest"><code>CreateMeetupRequest</code></a> đều tuỳ chọn.</p>
 </article>
 <article id="UpdateMeetupRequest--type" class="sym" data-q="updatemeetuprequest kiểu của {@link updatemeetuprequest}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#UpdateMeetupRequest--type">UpdateMeetupRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:237" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:237</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:236" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:236</a></header>
 <pre><code>type UpdateMeetupRequest = z.input&lt;typeof UpdateMeetupRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#UpdateMeetupRequest"><code>UpdateMeetupRequest</code></a>.</p>
 </article>
 <article id="RsvpRequest" class="sym" data-q="rsvprequest body của `put /meetups/:meetupid/rsvp`: trả lời tham dự sự kiện, có (`yes`), có thể (`maybe`) hoặc không (`no`). packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#RsvpRequest">RsvpRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:239" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:239</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:238" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:238</a></header>
 <pre><code>const RsvpRequest = named(&quot;RsvpRequest&quot;, z.object({ answer: z.enum(RSVP_ANSWERS) }));</code></pre>
 <p>Body của <code>PUT /meetups/:meetupId/rsvp</code>: trả lời tham dự sự kiện, có (<code>yes</code>), có thể (<code>maybe</code>) hoặc không (<code>no</code>).</p>
 </article>
 <article id="RsvpRequest--type" class="sym" data-q="rsvprequest kiểu của {@link rsvprequest}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#RsvpRequest--type">RsvpRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:241" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:241</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:240" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:240</a></header>
 <pre><code>type RsvpRequest = z.input&lt;typeof RsvpRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#RsvpRequest"><code>RsvpRequest</code></a>.</p>
 </article>
 <article id="MeetupRsvp" class="sym" data-q="meetuprsvp câu trả lời tham dự của một người cho sự kiện. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MeetupRsvp">MeetupRsvp</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:243" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:243</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:242" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:242</a></header>
 <pre><code>const MeetupRsvp = named(</code></pre>
 <p>Câu trả lời tham dự của một người cho sự kiện.</p>
 </article>
 <article id="MeetupRsvp--type" class="sym" data-q="meetuprsvp kiểu của {@link meetuprsvp}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MeetupRsvp--type">MeetupRsvp</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:248" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:248</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:247" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:247</a></header>
 <pre><code>type MeetupRsvp = z.output&lt;typeof MeetupRsvp&gt;;</code></pre>
 <p>Kiểu của <a href="#MeetupRsvp"><code>MeetupRsvp</code></a>.</p>
 </article>
 <article id="MeetupAttendance" class="sym" data-q="meetupattendance điểm danh thực tế của một người ở sự kiện: lúc đầu tiên có mặt, số phút và có đến đúng giờ không. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MeetupAttendance">MeetupAttendance</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:250" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:250</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:249" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:249</a></header>
 <pre><code>const MeetupAttendance = named(</code></pre>
 <p>Điểm danh thực tế của một người ở sự kiện: lúc đầu tiên có mặt, số phút và có đến đúng giờ không.</p>
 </article>
 <article id="MeetupAttendance--type" class="sym" data-q="meetupattendance kiểu của {@link meetupattendance}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MeetupAttendance--type">MeetupAttendance</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:260" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:260</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:259" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:259</a></header>
 <pre><code>type MeetupAttendance = z.output&lt;typeof MeetupAttendance&gt;;</code></pre>
 <p>Kiểu của <a href="#MeetupAttendance"><code>MeetupAttendance</code></a>.</p>
 </article>
 <article id="CalendarFeed" class="sym" data-q="calendarfeed link lịch .ics riêng của user (một chiều, chứa token bí mật) để thêm vào ứng dụng lịch. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CalendarFeed">CalendarFeed</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:262" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:262</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:261" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:261</a></header>
 <pre><code>const CalendarFeed = named(</code></pre>
 <p>Link lịch .ics riêng của user (một chiều, chứa token bí mật) để thêm vào ứng dụng lịch.</p>
 </article>
 <article id="CalendarFeed--type" class="sym" data-q="calendarfeed kiểu của {@link calendarfeed}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CalendarFeed--type">CalendarFeed</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:268" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:268</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:267" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:267</a></header>
 <pre><code>type CalendarFeed = z.output&lt;typeof CalendarFeed&gt;;</code></pre>
 <p>Kiểu của <a href="#CalendarFeed"><code>CalendarFeed</code></a>.</p>
 </article>
 <article id="FocusSession" class="sym" data-q="focussession một phiên tập trung của user: nhịp, nhãn, thời gian, số phút tập trung thực và lý do kết thúc. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FocusSession">FocusSession</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:271" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:271</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:270" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:270</a></header>
 <pre><code>const FocusSession = named(</code></pre>
 <p>Một phiên tập trung của user: nhịp, nhãn, thời gian, số phút tập trung thực và lý do kết thúc.</p>
 </article>
 <article id="FocusSession--type" class="sym" data-q="focussession kiểu của {@link focussession}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#FocusSession--type">FocusSession</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:286" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:286</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:285" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:285</a></header>
 <pre><code>type FocusSession = z.output&lt;typeof FocusSession&gt;;</code></pre>
 <p>Kiểu của <a href="#FocusSession"><code>FocusSession</code></a>.</p>
 </article>
 <article id="FocusStats" class="sym" data-q="focusstats thống kê tập trung của tôi: phút hôm nay, phút tuần này và số phút theo từng ngày. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FocusStats">FocusStats</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:288" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:288</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:287" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:287</a></header>
 <pre><code>const FocusStats = named(</code></pre>
 <p>Thống kê tập trung của tôi: phút hôm nay, phút tuần này và số phút theo từng ngày.</p>
 </article>
 <article id="FocusStats--type" class="sym" data-q="focusstats kiểu của {@link focusstats}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#FocusStats--type">FocusStats</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:297" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:297</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:296" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:296</a></header>
 <pre><code>type FocusStats = z.output&lt;typeof FocusStats&gt;;</code></pre>
 <p>Kiểu của <a href="#FocusStats"><code>FocusStats</code></a>.</p>
 </article>
 <article id="FocusConfirmRequest" class="sym" data-q="focusconfirmrequest body của `post /me/focus-confirmations`: xác nhận &quot;còn ở đây&quot; khi được hỏi thăm trong phiên tập trung (`checkid` là lần hỏi thăm). packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FocusConfirmRequest">FocusConfirmRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:299" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:299</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:298" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:298</a></header>
 <pre><code>const FocusConfirmRequest = named(</code></pre>
 <p>Body của <code>POST /me/focus-confirmations</code>: xác nhận &quot;còn ở đây&quot; khi được hỏi thăm trong phiên tập trung (<code>checkId</code> là lần hỏi thăm).</p>
 </article>
 <article id="FocusConfirmRequest--type" class="sym" data-q="focusconfirmrequest kiểu của {@link focusconfirmrequest}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#FocusConfirmRequest--type">FocusConfirmRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:304" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:304</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:303" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:303</a></header>
 <pre><code>type FocusConfirmRequest = z.input&lt;typeof FocusConfirmRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#FocusConfirmRequest"><code>FocusConfirmRequest</code></a>.</p>
 </article>
-<article id="Streak" class="sym" data-q="streak một chuỗi ngày liên tiếp (của riêng tôi hoặc cặp với một bạn): chuỗi hiện tại, dài nhất, đã đạt hôm nay chưa và số lượt đóng băng còn lại. packages/protocol/src/rest/activity.ts">
+<article id="Streak" class="sym" data-q="streak một chuỗi ngày liên tiếp (của riêng tôi): chuỗi hiện tại, dài nhất, đã đạt hôm nay chưa và số lượt đóng băng còn lại. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Streak">Streak</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:307" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:307</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:306" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:306</a></header>
 <pre><code>const Streak = named(</code></pre>
-<p>Một chuỗi ngày liên tiếp (của riêng tôi hoặc cặp với một bạn): chuỗi hiện tại, dài nhất, đã đạt hôm nay chưa và số lượt đóng băng còn lại.</p>
+<p>Một chuỗi ngày liên tiếp (của riêng tôi): chuỗi hiện tại, dài nhất, đã đạt hôm nay chưa và số lượt đóng băng còn lại.</p>
 </article>
 <article id="Streak--type" class="sym" data-q="streak kiểu của {@link streak}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Streak--type">Streak</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:321" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:321</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:318" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:318</a></header>
 <pre><code>type Streak = z.output&lt;typeof Streak&gt;;</code></pre>
 <p>Kiểu của <a href="#Streak"><code>Streak</code></a>.</p>
 </article>
 <article id="Tree" class="sym" data-q="tree một cây trong vườn, mọc từ một phiên tập trung: chủ cây, loài, trạng thái và ngày trồng. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Tree">Tree</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:323" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:323</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:320" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:320</a></header>
 <pre><code>const Tree = named(</code></pre>
 <p>Một cây trong vườn, mọc từ một phiên tập trung: chủ cây, loài, trạng thái và ngày trồng.</p>
 </article>
 <article id="Tree--type" class="sym" data-q="tree kiểu của {@link tree}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Tree--type">Tree</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:335" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:335</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:332" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:332</a></header>
 <pre><code>type Tree = z.output&lt;typeof Tree&gt;;</code></pre>
 <p>Kiểu của <a href="#Tree"><code>Tree</code></a>.</p>
 </article>
 <article id="GuestbookEntry" class="sym" data-q="guestbookentry một lời nhắn trong sổ lưu bút của xóm. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#GuestbookEntry">GuestbookEntry</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:337" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:337</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:334" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:334</a></header>
 <pre><code>const GuestbookEntry = named(</code></pre>
 <p>Một lời nhắn trong sổ lưu bút của xóm.</p>
 </article>
 <article id="GuestbookEntry--type" class="sym" data-q="guestbookentry kiểu của {@link guestbookentry}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#GuestbookEntry--type">GuestbookEntry</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:342" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:342</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:339" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:339</a></header>
 <pre><code>type GuestbookEntry = z.output&lt;typeof GuestbookEntry&gt;;</code></pre>
 <p>Kiểu của <a href="#GuestbookEntry"><code>GuestbookEntry</code></a>.</p>
 </article>
 <article id="CreateGuestbookEntryRequest" class="sym" data-q="createguestbookentryrequest body của `post /spaces/:spaceid/guestbook-entries`: viết lời nhắn vào sổ lưu bút (tối đa 500 ký tự). packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CreateGuestbookEntryRequest">CreateGuestbookEntryRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:344" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:344</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:341" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:341</a></header>
 <pre><code>const CreateGuestbookEntryRequest = named(</code></pre>
 <p>Body của <code>POST /spaces/:spaceId/guestbook-entries</code>: viết lời nhắn vào sổ lưu bút (tối đa 500 ký tự).</p>
 </article>
 <article id="CreateGuestbookEntryRequest--type" class="sym" data-q="createguestbookentryrequest kiểu của {@link createguestbookentryrequest}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CreateGuestbookEntryRequest--type">CreateGuestbookEntryRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:349" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:349</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:346" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:346</a></header>
 <pre><code>type CreateGuestbookEntryRequest = z.input&lt;typeof CreateGuestbookEntryRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#CreateGuestbookEntryRequest"><code>CreateGuestbookEntryRequest</code></a>.</p>
 </article>
 <article id="MediaTokenRequest" class="sym" data-q="mediatokenrequest body của `post /spaces/:spaceid/media-tokens`: tên phòng media (livekit) muốn vào. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MediaTokenRequest">MediaTokenRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:352" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:352</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:349" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:349</a></header>
 <pre><code>const MediaTokenRequest = named(&quot;MediaTokenRequest&quot;, z.object({ mediaRoom: MediaRoomName }));</code></pre>
 <p>Body của <code>POST /spaces/:spaceId/media-tokens</code>: tên phòng media (LiveKit) muốn vào.</p>
 </article>
 <article id="MediaTokenRequest--type" class="sym" data-q="mediatokenrequest kiểu của {@link mediatokenrequest}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MediaTokenRequest--type">MediaTokenRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:354" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:354</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:351" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:351</a></header>
 <pre><code>type MediaTokenRequest = z.input&lt;typeof MediaTokenRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#MediaTokenRequest"><code>MediaTokenRequest</code></a>.</p>
 </article>
 <article id="MediaGrant" class="sym" data-q="mediagrant mediatoken livekit cho một phòng media, hết hạn 1 giờ: địa chỉ, token, hạn và quyền phát (`canpublish`). packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MediaGrant">MediaGrant</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:356" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:356</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:353" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:353</a></header>
 <pre><code>const MediaGrant = named(</code></pre>
 <p>MediaToken LiveKit cho một phòng media, hết hạn 1 giờ: địa chỉ, token, hạn và quyền phát (<code>canPublish</code>).</p>
 </article>
 <article id="MediaGrant--type" class="sym" data-q="mediagrant kiểu của {@link mediagrant}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MediaGrant--type">MediaGrant</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:368" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:368</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:365" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:365</a></header>
 <pre><code>type MediaGrant = z.output&lt;typeof MediaGrant&gt;;</code></pre>
 <p>Kiểu của <a href="#MediaGrant"><code>MediaGrant</code></a>.</p>
 </article>
 <article id="Thanks" class="sym" data-q="thanks một lượt cảm ơn từ người này gửi người kia, có thể kèm file được cảm ơn.
 cảm ơn có thể thưởng xu theo giới hạn mỗi ngày. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Thanks">Thanks</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:373" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:373</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:370" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:370</a></header>
 <pre><code>const Thanks = named(</code></pre>
 <p>Một lượt cảm ơn từ người này gửi người kia, có thể kèm file được cảm ơn. Cảm ơn có thể thưởng Xu theo giới hạn mỗi ngày.</p>
 </article>
 <article id="Thanks--type" class="sym" data-q="thanks kiểu của {@link thanks}. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Thanks--type">Thanks</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:384" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:384</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:381" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:381</a></header>
 <pre><code>type Thanks = z.output&lt;typeof Thanks&gt;;</code></pre>
 <p>Kiểu của <a href="#Thanks"><code>Thanks</code></a>.</p>
 </article>
 <article id="activityEndpoints" class="sym" data-q="activityendpoints các endpoint của file này theo thứ tự khai báo; giữ kiểu literal để `endpointmap` suy ra kiểu theo `operationid`. packages/protocol/src/rest/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#activityEndpoints">activityEndpoints</a>
-<a class="open" data-zed="packages/protocol/src/rest/activity.ts:395" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:395</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/activity.ts:392" title="Mở trong Zed">packages/protocol/src/rest/activity.ts:392</a></header>
 <pre><code>const activityEndpoints = [</code></pre>
 <p>Các endpoint của file này theo thứ tự khai báo; giữ kiểu literal để <a href="#EndpointMap"><code>EndpointMap</code></a> suy ra kiểu theo <code>operationId</code>.</p>
 </article>
@@ -3167,37 +3158,37 @@ trả về từ `get /me/quests`, `get /spaces/:spaceid/quests` và `post /quest
 </article>
 <article id="Quest--type" class="sym" data-q="quest kiểu của {@link quest}. packages/protocol/src/rest/spaces.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Quest--type">Quest</a>
-<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:446" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:446</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:444" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:444</a></header>
 <pre><code>type Quest = z.output&lt;typeof Quest&gt;;</code></pre>
 <p>Kiểu của <a href="#Quest"><code>Quest</code></a>.</p>
 </article>
 <article id="BuildContributionRequest" class="sym" data-q="buildcontributionrequest body của `post /quests/:questid/contributions`: góp xu cho một công trình, số xu (1–100.000) và nguồn `self` (ví mình) hoặc `fund` (quỹ xóm, owner/admin). packages/protocol/src/rest/spaces.ts">
 <header><span class="k k-const">const</span><a class="name" href="#BuildContributionRequest">BuildContributionRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:448" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:448</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:446" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:446</a></header>
 <pre><code>const BuildContributionRequest = named(</code></pre>
 <p>Body của <code>POST /quests/:questId/contributions</code>: góp Xu cho một công trình, số Xu (1–100.000) và nguồn <code>self</code> (ví mình) hoặc <code>fund</code> (quỹ xóm, owner/admin).</p>
 </article>
 <article id="BuildContributionRequest--type" class="sym" data-q="buildcontributionrequest kiểu của {@link buildcontributionrequest}. packages/protocol/src/rest/spaces.ts">
 <header><span class="k k-type">type</span><a class="name" href="#BuildContributionRequest--type">BuildContributionRequest</a>
-<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:453" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:453</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:451" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:451</a></header>
 <pre><code>type BuildContributionRequest = z.input&lt;typeof BuildContributionRequest&gt;;</code></pre>
 <p>Kiểu của <a href="#BuildContributionRequest"><code>BuildContributionRequest</code></a>.</p>
 </article>
 <article id="SpaceStats" class="sym" data-q="spacestats thống kê hoạt động của xóm trong 7 hoặc 30 ngày: thành viên hoạt động, phút tập trung, tụ họp, sự kiện, file chia sẻ, xu kiếm được và số liệu theo ngày. packages/protocol/src/rest/spaces.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SpaceStats">SpaceStats</a>
-<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:455" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:455</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:453" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:453</a></header>
 <pre><code>const SpaceStats = named(</code></pre>
 <p>Thống kê hoạt động của xóm trong 7 hoặc 30 ngày: thành viên hoạt động, phút tập trung, tụ họp, sự kiện, file chia sẻ, Xu kiếm được và số liệu theo ngày.</p>
 </article>
 <article id="SpaceStats--type" class="sym" data-q="spacestats kiểu của {@link spacestats}. packages/protocol/src/rest/spaces.ts">
 <header><span class="k k-type">type</span><a class="name" href="#SpaceStats--type">SpaceStats</a>
-<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:475" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:475</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:473" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:473</a></header>
 <pre><code>type SpaceStats = z.output&lt;typeof SpaceStats&gt;;</code></pre>
 <p>Kiểu của <a href="#SpaceStats"><code>SpaceStats</code></a>.</p>
 </article>
 <article id="spacesEndpoints" class="sym" data-q="spacesendpoints các endpoint của file này theo thứ tự khai báo; giữ kiểu literal để `endpointmap` suy ra kiểu theo `operationid`. packages/protocol/src/rest/spaces.ts">
 <header><span class="k k-const">const</span><a class="name" href="#spacesEndpoints">spacesEndpoints</a>
-<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:486" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:486</a></header>
+<a class="open" data-zed="packages/protocol/src/rest/spaces.ts:484" title="Mở trong Zed">packages/protocol/src/rest/spaces.ts:484</a></header>
 <pre><code>const spacesEndpoints = [</code></pre>
 <p>Các endpoint của file này theo thứ tự khai báo; giữ kiểu literal để <a href="#EndpointMap"><code>EndpointMap</code></a> suy ra kiểu theo <code>operationId</code>.</p>
 </article>
@@ -3503,7 +3494,7 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 </section>
 </section>
 <section class="group" id="g--xom-core">
-<h2>@xom/core <small>266 symbol</small></h2>
+<h2>@xom/core <small>268 symbol</small></h2>
 <p class="gnote">Luật thuần, SpaceSim, catalog, port. Không I/O.</p>
 <section class="file" data-file="packages/core/src/catalog/items.ts">
 <h3><a data-zed="packages/core/src/catalog/items.ts">catalog/items.ts</a></h3>
@@ -4630,6 +4621,22 @@ các số đếm do caller truyền vào từ `space_items` hiện tại. packag
 <p>Phí máy quay (Xu) cho <code>recordedMs</code> mili giây đã ghi: tính theo giá mỗi giờ (50 Xu), làm tròn lên theo giờ bắt đầu (đề xuất).</p>
 </article>
 </section>
+<section class="file" data-file="packages/core/src/rules/quest.ts">
+<h3><a data-zed="packages/core/src/rules/quest.ts">rules/quest.ts</a></h3>
+<article id="QuestContributions" class="sym" data-q="questcontributions đóng góp tiến độ theo từng user trong kỳ của nhiệm vụ: `map` hoặc object `{ userid: số }`. packages/core/src/rules/quest.ts">
+<header><span class="k k-type">type</span><a class="name" href="#QuestContributions">QuestContributions</a>
+<a class="open" data-zed="packages/core/src/rules/quest.ts:8" title="Mở trong Zed">packages/core/src/rules/quest.ts:8</a></header>
+<pre><code>type QuestContributions = ReadonlyMap&lt;string, number&gt; | Readonly&lt;Record&lt;string, number&gt;&gt;;</code></pre>
+<p>Đóng góp tiến độ theo từng user trong kỳ của nhiệm vụ: <code>Map</code> hoặc object <code>{ userId: số }</code>.</p>
+</article>
+<article id="packages-core-src-rules-quest-ts--questParticipants" class="sym" data-q="questparticipants những user tham gia một nhiệm vụ `space`: có đóng góp tiến độ &gt; 0 trong kỳ của nhiệm vụ (0, âm hoặc không phải số hữu hạn thì không).
+trả `userid` theo thứ tự tăng dần của chuỗi, ổn định với mọi thứ tự đầu vào. packages/core/src/rules/quest.ts">
+<header><span class="k k-function">function</span><a class="name" href="#packages-core-src-rules-quest-ts--questParticipants">questParticipants</a>
+<a class="open" data-zed="packages/core/src/rules/quest.ts:14" title="Mở trong Zed">packages/core/src/rules/quest.ts:14</a></header>
+<pre><code>function questParticipants(contributions: QuestContributions): string[]</code></pre>
+<p>Những user tham gia một nhiệm vụ <code>space</code>: có đóng góp tiến độ &gt; 0 trong kỳ của nhiệm vụ (0, âm hoặc không phải số hữu hạn thì không). Trả <code>userId</code> theo thứ tự tăng dần của chuỗi, ổn định với mọi thứ tự đầu vào.</p>
+</article>
+</section>
 <section class="file" data-file="packages/core/src/rules/streak.ts">
 <h3><a data-zed="packages/core/src/rules/streak.ts">rules/streak.ts</a></h3>
 <article id="STREAK_MIN_FOCUS_MINUTES" class="sym" data-q="streak_min_focus_minutes một ngày &quot;giữ chuỗi&quot; khi có ≥ 25 phút tập trung được tính (đơn vị: phút), hoặc có mặt trong ≥ 1 tụ họp (đã chốt). packages/core/src/rules/streak.ts">
@@ -5356,7 +5363,7 @@ dùng một kết nối và advisory lock để nhiều service khởi động c
 - `focused_seconds`: số giây được tính, do server tính khi kết thúc
 - `camera_focus_seconds`: đo tập trung bằng camera (tuỳ chọn, p1), chỉ lưu số giây, không lưu hình packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#focusSessions">focusSessions</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:38" title="Mở trong Zed">packages/db/src/schema/activity.ts:38</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:31" title="Mở trong Zed">packages/db/src/schema/activity.ts:31</a></header>
 <pre><code>const focusSessions = pgTable(</code></pre>
 <p>Bảng <code>focus_sessions</code>: một FocusSession, từ lúc bấm &quot;Bắt đầu tập trung&quot; tới khi dừng. Ghi bởi world.</p><ul><li>mỗi user tối đa một phiên đang mở (index duy nhất từng phần <code>ended_at IS NULL</code>)</li><li><code>rhythm</code>: nhịp (free / 25_5 / 50_10); <code>zone_id</code>: zone lúc bắt đầu (cùng <code>space_id</code>)</li><li><code>last_confirmed_at</code>: lần trả lời hỏi thăm (FocusCheck) gần nhất; bỏ lỡ thì phiên kết thúc ở mốc này</li><li><code>ended_at</code> và <code>end_reason</code> cùng null hoặc cùng có</li><li><code>focused_seconds</code>: số giây được tính, do server tính khi kết thúc</li><li><code>camera_focus_seconds</code>: đo tập trung bằng camera (tuỳ chọn, P1), chỉ lưu số giây, không lưu hình</li></ul>
 </article>
@@ -5364,71 +5371,78 @@ dùng một kết nối và advisory lock để nhiều service khởi động c
 `left_at` null = đang ở trong; mỗi user chỉ một lần đang mở trong một xóm.
 `last_seen_at`: lần cuối world xác nhận lượt còn mở (cập nhật theo lô); khi world khởi động lại, `left_at = last_seen_at`. packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#zoneVisits">zoneVisits</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:83" title="Mở trong Zed">packages/db/src/schema/activity.ts:83</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:76" title="Mở trong Zed">packages/db/src/schema/activity.ts:76</a></header>
 <pre><code>const zoneVisits = pgTable(</code></pre>
 <p>Bảng <code>zone_visits</code>: một ZoneVisit, một lần avatar ở trong một zone từ lúc vào đến lúc ra. Dữ liệu gốc để tính tụ họp (Gathering) và điểm danh. Ghi bởi world. <code>left_at</code> null = đang ở trong; mỗi user chỉ một lần đang mở trong một xóm. <code>last_seen_at</code>: lần cuối world xác nhận lượt còn mở (cập nhật theo lô); khi world khởi động lại, <code>left_at = last_seen_at</code>.</p>
 </article>
 <article id="gatherings" class="sym" data-q="gatherings bảng `gatherings`: một gathering (tụ họp), khi từ 3 thành viên cùng ở một zone từ 30 phút trở lên. worker tính và ghi.
 `peak_members` (&gt;= 3) là số người đông nhất; mỗi zone chỉ một tụ họp đang mở (`ended_at is null`). packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#gatherings">gatherings</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:119" title="Mở trong Zed">packages/db/src/schema/activity.ts:119</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:112" title="Mở trong Zed">packages/db/src/schema/activity.ts:112</a></header>
 <pre><code>const gatherings = pgTable(</code></pre>
 <p>Bảng <a href="#gatherings"><code>gatherings</code></a>: một Gathering (tụ họp), khi từ 3 thành viên cùng ở một zone từ 30 phút trở lên. Worker tính và ghi. <code>peak_members</code> (&gt;= 3) là số người đông nhất; mỗi zone chỉ một tụ họp đang mở (<code>ended_at IS NULL</code>).</p>
 </article>
 <article id="gatheringMembers" class="sym" data-q="gatheringmembers bảng `gathering_members`: ai tham gia một tụ họp (khoá chính `(gathering_id, user_id)`), vào/ra lúc nào và có mặt bao nhiêu giây (`present_seconds`). ghi bởi worker. packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#gatheringMembers">gatheringMembers</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:149" title="Mở trong Zed">packages/db/src/schema/activity.ts:149</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:142" title="Mở trong Zed">packages/db/src/schema/activity.ts:142</a></header>
 <pre><code>const gatheringMembers = pgTable(</code></pre>
 <p>Bảng <code>gathering_members</code>: ai tham gia một tụ họp (khoá chính <code>(gathering_id, user_id)</code>), vào/ra lúc nào và có mặt bao nhiêu giây (<code>present_seconds</code>). Ghi bởi worker.</p>
 </article>
 <article id="thanks" class="sym" data-q="thanks bảng `thanks`: một lần thanks (cảm ơn) từ user này tới user khác, có thể kèm một file và ghi chú (&lt;= 280 ký tự). không tự cảm ơn mình (check). ghi bởi world. packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#thanks">thanks</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:173" title="Mở trong Zed">packages/db/src/schema/activity.ts:173</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:166" title="Mở trong Zed">packages/db/src/schema/activity.ts:166</a></header>
 <pre><code>const thanks = pgTable(</code></pre>
 <p>Bảng <a href="#thanks"><code>thanks</code></a>: một lần Thanks (cảm ơn) từ user này tới user khác, có thể kèm một file và ghi chú (&lt;= 280 ký tự). Không tự cảm ơn mình (CHECK). Ghi bởi world.</p>
 </article>
-<article id="streaks" class="sym" data-q="streaks bảng `streaks`: streak (chuỗi ngày liên tiếp có hoạt động). &quot;ngày&quot; theo múi giờ `asia/ho_chi_minh`. ghi bởi worker.
-- `solo`: chỉ có `user_id`; `pair`: có thêm `partner_id` và luôn `user_id &lt; partner_id`
+<article id="streaks" class="sym" data-q="streaks bảng `streaks`: streak (chuỗi ngày liên tiếp có hoạt động). &quot;ngày&quot; theo múi giờ hiệu lực của user (spec/02 §6.5). ghi bởi worker.
+- một hàng mỗi user (`user_id` duy nhất)
 - `current`, `best`: chuỗi hiện tại và dài nhất (`best &gt;= current`); `last_day`: ngày hoạt động cuối
 - `freezes_left`: số phiếu nghỉ (streakfreeze) còn lại packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#streaks">streaks</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:203" title="Mở trong Zed">packages/db/src/schema/activity.ts:203</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:196" title="Mở trong Zed">packages/db/src/schema/activity.ts:196</a></header>
 <pre><code>const streaks = pgTable(</code></pre>
-<p>Bảng <a href="#streaks"><code>streaks</code></a>: Streak (chuỗi ngày liên tiếp có hoạt động). &quot;Ngày&quot; theo múi giờ <code>Asia/Ho_Chi_Minh</code>. Ghi bởi worker.</p><ul><li><code>solo</code>: chỉ có <code>user_id</code>; <code>pair</code>: có thêm <code>partner_id</code> và luôn <code>user_id &lt; partner_id</code></li><li><code>current</code>, <code>best</code>: chuỗi hiện tại và dài nhất (<code>best &gt;= current</code>); <code>last_day</code>: ngày hoạt động cuối</li><li><code>freezes_left</code>: số phiếu nghỉ (StreakFreeze) còn lại</li></ul>
+<p>Bảng <a href="#streaks"><code>streaks</code></a>: Streak (chuỗi ngày liên tiếp có hoạt động). &quot;Ngày&quot; theo múi giờ hiệu lực của user (spec/02 §6.5). Ghi bởi worker.</p><ul><li>một hàng mỗi user (<code>user_id</code> duy nhất)</li><li><code>current</code>, <code>best</code>: chuỗi hiện tại và dài nhất (<code>best &gt;= current</code>); <code>last_day</code>: ngày hoạt động cuối</li><li><code>freezes_left</code>: số phiếu nghỉ (StreakFreeze) còn lại</li></ul>
 </article>
 <article id="quests" class="sym" data-q="quests bảng `quests`: một nhiệm vụ cụ thể (quest); định nghĩa nằm trong code theo `quest_key`. ghi bởi worker.
-- `scope`: `user` · `pair` · `space` quyết định cột nào được điền (`user_id`, `partner_id`, `space_id`)
+- `scope`: `user` · `space` quyết định cột nào được điền (`user_id`, `space_id`)
 - `kind = 'build'` (công trình) luôn thuộc phạm vi `space` và có `area_key` là khu (`area:&lt;key&gt;` trong tiled) sẽ mở; mỗi `(space_id, area_key)` chỉ một công trình
 - `goal`: mục tiêu theo từng chỉ số, ví dụ `{ &quot;coins&quot;: 1500, &quot;focus_minutes&quot;: 3000 }`
 - `reward_coins`; `completed_at` đặt khi đủ mục tiêu (thưởng và mở khu tự động) packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#quests">quests</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:237" title="Mở trong Zed">packages/db/src/schema/activity.ts:237</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:222" title="Mở trong Zed">packages/db/src/schema/activity.ts:222</a></header>
 <pre><code>const quests = pgTable(</code></pre>
-<p>Bảng <a href="#quests"><code>quests</code></a>: một nhiệm vụ cụ thể (Quest); định nghĩa nằm trong code theo <code>quest_key</code>. Ghi bởi worker.</p><ul><li><code>scope</code>: <code>user</code> · <code>pair</code> · <code>space</code> quyết định cột nào được điền (<code>user_id</code>, <code>partner_id</code>, <code>space_id</code>)</li><li><code>kind = 'build'</code> (công trình) luôn thuộc phạm vi <code>space</code> và có <code>area_key</code> là khu (<code>area:&lt;key&gt;</code> trong Tiled) sẽ mở; mỗi <code>(space_id, area_key)</code> chỉ một công trình</li><li><code>goal</code>: mục tiêu theo từng chỉ số, ví dụ <code>{ &quot;coins&quot;: 1500, &quot;focus_minutes&quot;: 3000 }</code></li><li><code>reward_coins</code>; <code>completed_at</code> đặt khi đủ mục tiêu (thưởng và mở khu tự động)</li></ul>
+<p>Bảng <a href="#quests"><code>quests</code></a>: một nhiệm vụ cụ thể (Quest); định nghĩa nằm trong code theo <code>quest_key</code>. Ghi bởi worker.</p><ul><li><code>scope</code>: <code>user</code> · <code>space</code> quyết định cột nào được điền (<code>user_id</code>, <code>space_id</code>)</li><li><code>kind = 'build'</code> (công trình) luôn thuộc phạm vi <code>space</code> và có <code>area_key</code> là khu (<code>area:&lt;key&gt;</code> trong Tiled) sẽ mở; mỗi <code>(space_id, area_key)</code> chỉ một công trình</li><li><code>goal</code>: mục tiêu theo từng chỉ số, ví dụ <code>{ &quot;coins&quot;: 1500, &quot;focus_minutes&quot;: 3000 }</code></li><li><code>reward_coins</code>; <code>completed_at</code> đặt khi đủ mục tiêu (thưởng và mở khu tự động)</li></ul>
 </article>
 <article id="questProgress" class="sym" data-q="questprogress bảng `quest_progress`: tiến độ của một nhiệm vụ theo từng chỉ số (khoá chính `(quest_id, metric)`), `value` không âm. ghi bởi worker. packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#questProgress">questProgress</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:281" title="Mở trong Zed">packages/db/src/schema/activity.ts:281</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:264" title="Mở trong Zed">packages/db/src/schema/activity.ts:264</a></header>
 <pre><code>const questProgress = pgTable(</code></pre>
 <p>Bảng <code>quest_progress</code>: tiến độ của một nhiệm vụ theo từng chỉ số (khoá chính <code>(quest_id, metric)</code>), <code>value</code> không âm. Ghi bởi worker.</p>
+</article>
+<article id="packages-db-src-schema-activity-ts--questParticipants" class="sym" data-q="questparticipants bảng `quest_participants`: người tham gia một nhiệm vụ `space` (có đóng góp tiến độ &gt; 0 trong kỳ của nhiệm vụ); thưởng chỉ chia cho họ.
+khoá chính `(quest_id, user_id)`; `first_contributed_at` là lần đóng góp đầu. chỉ ghi thêm. ghi bởi worker. packages/db/src/schema/activity.ts">
+<header><span class="k k-const">const</span><a class="name" href="#packages-db-src-schema-activity-ts--questParticipants">questParticipants</a>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:285" title="Mở trong Zed">packages/db/src/schema/activity.ts:285</a></header>
+<pre><code>const questParticipants = pgTable(</code></pre>
+<p>Bảng <code>quest_participants</code>: người tham gia một nhiệm vụ <code>space</code> (có đóng góp tiến độ &gt; 0 trong kỳ của nhiệm vụ); thưởng chỉ chia cho họ. Khoá chính <code>(quest_id, user_id)</code>; <code>first_contributed_at</code> là lần đóng góp đầu. Chỉ ghi thêm. Ghi bởi worker.</p>
 </article>
 <article id="spaceAreas" class="sym" data-q="spaceareas bảng `space_areas`: các khu (area) đã mở của xóm (khoá chính `(space_id, area_key)`). không có dòng nghĩa là khu còn khoá; sảnh luôn mở. ghi bởi worker.
 `area_key` là tên layer tiled `area:&lt;key&gt;` bỏ tiền tố; `quest_id` là công trình đã mở khu. packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#spaceAreas">spaceAreas</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:302" title="Mở trong Zed">packages/db/src/schema/activity.ts:302</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:303" title="Mở trong Zed">packages/db/src/schema/activity.ts:303</a></header>
 <pre><code>const spaceAreas = pgTable(</code></pre>
 <p>Bảng <code>space_areas</code>: các khu (Area) đã mở của xóm (khoá chính <code>(space_id, area_key)</code>). Không có dòng nghĩa là khu còn khoá; Sảnh luôn mở. Ghi bởi worker. <code>area_key</code> là tên layer Tiled <code>area:&lt;key&gt;</code> bỏ tiền tố; <code>quest_id</code> là công trình đã mở khu.</p>
 </article>
 <article id="trees" class="sym" data-q="trees bảng `trees`: một cây trong vườn (garden) của xóm, mỗi focussession từ 25 phút trồng một cây (duy nhất theo `focus_session_id`). ghi bởi worker.
 `state`: growing / grown / wilted; `tx`, `ty` là ô đặt cây (cùng null hoặc cùng có). packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#trees">trees</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:324" title="Mở trong Zed">packages/db/src/schema/activity.ts:324</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:325" title="Mở trong Zed">packages/db/src/schema/activity.ts:325</a></header>
 <pre><code>const trees = pgTable(</code></pre>
 <p>Bảng <a href="#trees"><code>trees</code></a>: một cây trong vườn (Garden) của xóm, mỗi FocusSession từ 25 phút trồng một cây (duy nhất theo <code>focus_session_id</code>). Ghi bởi worker. <code>state</code>: growing / grown / wilted; <code>tx</code>, <code>ty</code> là ô đặt cây (cùng null hoặc cùng có).</p>
 </article>
 <article id="guestbookEntries" class="sym" data-q="guestbookentries bảng `guestbook_entries`: một lời nhắn trong sổ lưu bút (guestbook) của xóm công khai (1-500 ký tự). `deleted_at` là xoá mềm. ghi bởi api. packages/db/src/schema/activity.ts">
 <header><span class="k k-const">const</span><a class="name" href="#guestbookEntries">guestbookEntries</a>
-<a class="open" data-zed="packages/db/src/schema/activity.ts:355" title="Mở trong Zed">packages/db/src/schema/activity.ts:355</a></header>
+<a class="open" data-zed="packages/db/src/schema/activity.ts:356" title="Mở trong Zed">packages/db/src/schema/activity.ts:356</a></header>
 <pre><code>const guestbookEntries = pgTable(</code></pre>
 <p>Bảng <code>guestbook_entries</code>: một lời nhắn trong sổ lưu bút (Guestbook) của xóm công khai (1-500 ký tự). <code>deleted_at</code> là xoá mềm. Ghi bởi api.</p>
 </article>
@@ -5575,7 +5589,7 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 <h3><a data-zed="packages/db/src/schema/enums.ts">schema/enums.ts</a></h3>
 <article id="dirEnum" class="sym" data-q="direnum enum postgres `dir` (hướng avatar): `down`, `left`, `right`, `up`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#dirEnum">dirEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:42" title="Mở trong Zed">packages/db/src/schema/enums.ts:42</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:41" title="Mở trong Zed">packages/db/src/schema/enums.ts:41</a></header>
 <pre><code>const dirEnum = pgEnum(&quot;dir&quot;, DIRS);</code></pre>
 <p>Enum Postgres <code>dir</code> (hướng avatar): <code>down</code>, <code>left</code>, <code>right</code>, <code>up</code>.</p>
 </article>
@@ -5584,175 +5598,169 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 - `unlisted`: có link mới vào
 - `private`: chỉ người được mời packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#spaceVisibilityEnum">spaceVisibilityEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:49" title="Mở trong Zed">packages/db/src/schema/enums.ts:49</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:48" title="Mở trong Zed">packages/db/src/schema/enums.ts:48</a></header>
 <pre><code>const spaceVisibilityEnum = pgEnum(&quot;space_visibility&quot;, SPACE_VISIBILITIES);</code></pre>
 <p>Enum <code>space_visibility</code> (chế độ hiển thị của xóm):</p><ul><li><code>public</code>: hiện ở Khám phá</li><li><code>unlisted</code>: có link mới vào</li><li><code>private</code>: chỉ người được mời</li></ul>
 </article>
 <article id="roleEnum" class="sym" data-q="roleenum enum `role` (vai trò thành viên): `owner` (chủ xóm), `admin` (quản lý), `member` (thành viên), `guest` (khách). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#roleEnum">roleEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:53" title="Mở trong Zed">packages/db/src/schema/enums.ts:53</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:52" title="Mở trong Zed">packages/db/src/schema/enums.ts:52</a></header>
 <pre><code>const roleEnum = pgEnum(&quot;role&quot;, ROLES);</code></pre>
 <p>Enum <code>role</code> (vai trò thành viên): <code>owner</code> (chủ xóm), <code>admin</code> (quản lý), <code>member</code> (thành viên), <code>guest</code> (khách).</p>
 </article>
 <article id="zonePrivacyEnum" class="sym" data-q="zoneprivacyenum enum `zone_privacy`: `open` (thành viên nào cũng vào được) hoặc `private` (chỉ người có trong `zone_access`). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#zonePrivacyEnum">zonePrivacyEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:57" title="Mở trong Zed">packages/db/src/schema/enums.ts:57</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:56" title="Mở trong Zed">packages/db/src/schema/enums.ts:56</a></header>
 <pre><code>const zonePrivacyEnum = pgEnum(&quot;zone_privacy&quot;, ZONE_PRIVACIES);</code></pre>
 <p>Enum <code>zone_privacy</code>: <code>open</code> (thành viên nào cũng vào được) hoặc <code>private</code> (chỉ người có trong <code>zone_access</code>).</p>
 </article>
 <article id="zoneModeEnum" class="sym" data-q="zonemodeenum enum `zone_mode`: `talk` (cả phòng nghe nhau), `quiet` (chỉ chat, không mic), `stage` (chỉ người trên sân khấu nói). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#zoneModeEnum">zoneModeEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:61" title="Mở trong Zed">packages/db/src/schema/enums.ts:61</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:60" title="Mở trong Zed">packages/db/src/schema/enums.ts:60</a></header>
 <pre><code>const zoneModeEnum = pgEnum(&quot;zone_mode&quot;, ZONE_MODES);</code></pre>
 <p>Enum <code>zone_mode</code>: <code>talk</code> (cả phòng nghe nhau), <code>quiet</code> (chỉ chat, không mic), <code>stage</code> (chỉ người trên sân khấu nói).</p>
 </article>
 <article id="lookLayerEnum" class="sym" data-q="looklayerenum enum `look_layer`: các lớp diện mạo của avatar (`body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#lookLayerEnum">lookLayerEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:65" title="Mở trong Zed">packages/db/src/schema/enums.ts:65</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:64" title="Mở trong Zed">packages/db/src/schema/enums.ts:64</a></header>
 <pre><code>const lookLayerEnum = pgEnum(&quot;look_layer&quot;, LOOK_LAYERS);</code></pre>
 <p>Enum <code>look_layer</code>: các lớp diện mạo của avatar (<code>body</code>, <code>skin</code>, <code>eyes</code>, <code>hair</code>, <code>top</code>, <code>bottom</code>, <code>shoes</code>, <code>accessory</code>).</p>
 </article>
 <article id="itemKindEnum" class="sym" data-q="itemkindenum enum `item_kind`: `furniture` (đặt trong xóm) hoặc `wearable` (avatar mặc). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#itemKindEnum">itemKindEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:67" title="Mở trong Zed">packages/db/src/schema/enums.ts:67</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:66" title="Mở trong Zed">packages/db/src/schema/enums.ts:66</a></header>
 <pre><code>const itemKindEnum = pgEnum(&quot;item_kind&quot;, ITEM_KINDS);</code></pre>
 <p>Enum <code>item_kind</code>: <code>furniture</code> (đặt trong xóm) hoặc <code>wearable</code> (avatar mặc).</p>
 </article>
 <article id="itemFunctionEnum" class="sym" data-q="itemfunctionenum enum `item_function`: công dụng của món `furniture` (`whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`). không có công dụng thì là đồ trang trí. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#itemFunctionEnum">itemFunctionEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:71" title="Mở trong Zed">packages/db/src/schema/enums.ts:71</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:70" title="Mở trong Zed">packages/db/src/schema/enums.ts:70</a></header>
 <pre><code>const itemFunctionEnum = pgEnum(&quot;item_function&quot;, ITEM_FUNCTIONS);</code></pre>
 <p>Enum <code>item_function</code>: công dụng của món <code>furniture</code> (<code>whiteboard</code>, <code>note_board</code>, <code>calendar</code>, <code>cabinet</code>, <code>shelf</code>, <code>radio</code>, <code>projector</code>, <code>fame_board</code>, <code>recorder</code>, <code>mascot</code>). Không có công dụng thì là đồ trang trí.</p>
 </article>
 <article id="currencyEnum" class="sym" data-q="currencyenum enum `currency`: `coin` (tiền, tiêu được) hoặc `xp` (điểm kinh nghiệm, không tiêu được). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#currencyEnum">currencyEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:73" title="Mở trong Zed">packages/db/src/schema/enums.ts:73</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:72" title="Mở trong Zed">packages/db/src/schema/enums.ts:72</a></header>
 <pre><code>const currencyEnum = pgEnum(&quot;currency&quot;, CURRENCIES);</code></pre>
 <p>Enum <code>currency</code>: <code>coin</code> (tiền, tiêu được) hoặc <code>xp</code> (điểm kinh nghiệm, không tiêu được).</p>
 </article>
 <article id="walletOwnerEnum" class="sym" data-q="walletownerenum enum `wallet_owner`: ví của `user` hoặc của `space` (quỹ xóm). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#walletOwnerEnum">walletOwnerEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:75" title="Mở trong Zed">packages/db/src/schema/enums.ts:75</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:74" title="Mở trong Zed">packages/db/src/schema/enums.ts:74</a></header>
 <pre><code>const walletOwnerEnum = pgEnum(&quot;wallet_owner&quot;, WALLET_OWNERS);</code></pre>
 <p>Enum <code>wallet_owner</code>: ví của <code>user</code> hoặc của <code>space</code> (quỹ xóm).</p>
 </article>
 <article id="ledgerReasonEnum" class="sym" data-q="ledgerreasonenum enum `ledger_reason`: lý do một dòng sổ tồn tại. gồm các lý do thưởng (`focus`, `gathering`, `thanks`, `collab_contribution`, `file_shared`, `meetup_hosted`, `meetup_on_time`, `streak`, `quest`) và lý do không phải thưởng (`fund_share`, `fund_contribution`, `purchase`, `refund`, `adjustment`). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ledgerReasonEnum">ledgerReasonEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:79" title="Mở trong Zed">packages/db/src/schema/enums.ts:79</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:78" title="Mở trong Zed">packages/db/src/schema/enums.ts:78</a></header>
 <pre><code>const ledgerReasonEnum = pgEnum(&quot;ledger_reason&quot;, LEDGER_REASONS);</code></pre>
 <p>Enum <code>ledger_reason</code>: lý do một dòng sổ tồn tại. Gồm các lý do thưởng (<code>focus</code>, <code>gathering</code>, <a href="#thanks"><code>thanks</code></a>, <code>collab_contribution</code>, <code>file_shared</code>, <code>meetup_hosted</code>, <code>meetup_on_time</code>, <code>streak</code>, <code>quest</code>) và lý do không phải thưởng (<code>fund_share</code>, <code>fund_contribution</code>, <code>purchase</code>, <code>refund</code>, <code>adjustment</code>).</p>
 </article>
 <article id="rhythmEnum" class="sym" data-q="rhythmenum enum `rhythm` (nhịp tập trung): `free` (tự do), `25_5`, `50_10`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#rhythmEnum">rhythmEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:81" title="Mở trong Zed">packages/db/src/schema/enums.ts:81</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:80" title="Mở trong Zed">packages/db/src/schema/enums.ts:80</a></header>
 <pre><code>const rhythmEnum = pgEnum(&quot;rhythm&quot;, RHYTHMS);</code></pre>
 <p>Enum <code>rhythm</code> (nhịp tập trung): <code>free</code> (tự do), <code>25_5</code>, <code>50_10</code>.</p>
 </article>
 <article id="focusEndReasonEnum" class="sym" data-q="focusendreasonenum enum `focus_end_reason` (vì sao phiên tập trung kết thúc): `stopped` (người dùng dừng), `check_missed` (bỏ lỡ hỏi thăm), `disconnected` (mất kết nối), `replaced` (bị phiên mới thay). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#focusEndReasonEnum">focusEndReasonEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:85" title="Mở trong Zed">packages/db/src/schema/enums.ts:85</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:84" title="Mở trong Zed">packages/db/src/schema/enums.ts:84</a></header>
 <pre><code>const focusEndReasonEnum = pgEnum(&quot;focus_end_reason&quot;, FOCUS_END_REASONS);</code></pre>
 <p>Enum <code>focus_end_reason</code> (vì sao phiên tập trung kết thúc): <code>stopped</code> (người dùng dừng), <code>check_missed</code> (bỏ lỡ hỏi thăm), <code>disconnected</code> (mất kết nối), <code>replaced</code> (bị phiên mới thay).</p>
 </article>
 <article id="meetupKindEnum" class="sym" data-q="meetupkindenum enum `meetup_kind` (loại sự kiện): `meeting` (họp), `work` (làm việc), `fun` (giải trí), `other`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#meetupKindEnum">meetupKindEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:87" title="Mở trong Zed">packages/db/src/schema/enums.ts:87</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:86" title="Mở trong Zed">packages/db/src/schema/enums.ts:86</a></header>
 <pre><code>const meetupKindEnum = pgEnum(&quot;meetup_kind&quot;, MEETUP_KINDS);</code></pre>
 <p>Enum <code>meetup_kind</code> (loại sự kiện): <code>meeting</code> (họp), <code>work</code> (làm việc), <code>fun</code> (giải trí), <code>other</code>.</p>
 </article>
 <article id="meetupVisibilityEnum" class="sym" data-q="meetupvisibilityenum enum `meetup_visibility`: `members` (mọi thành viên thấy) hoặc `invited` (chỉ người được mời). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#meetupVisibilityEnum">meetupVisibilityEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:89" title="Mở trong Zed">packages/db/src/schema/enums.ts:89</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:88" title="Mở trong Zed">packages/db/src/schema/enums.ts:88</a></header>
 <pre><code>const meetupVisibilityEnum = pgEnum(&quot;meetup_visibility&quot;, MEETUP_VISIBILITIES);</code></pre>
 <p>Enum <code>meetup_visibility</code>: <code>members</code> (mọi thành viên thấy) hoặc <code>invited</code> (chỉ người được mời).</p>
 </article>
 <article id="rsvpAnswerEnum" class="sym" data-q="rsvpanswerenum enum `rsvp_answer`: `yes` (tham gia), `maybe` (có thể), `no` (không). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#rsvpAnswerEnum">rsvpAnswerEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:91" title="Mở trong Zed">packages/db/src/schema/enums.ts:91</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:90" title="Mở trong Zed">packages/db/src/schema/enums.ts:90</a></header>
 <pre><code>const rsvpAnswerEnum = pgEnum(&quot;rsvp_answer&quot;, RSVP_ANSWERS);</code></pre>
 <p>Enum <code>rsvp_answer</code>: <code>yes</code> (tham gia), <code>maybe</code> (có thể), <code>no</code> (không).</p>
 </article>
-<article id="streakKindEnum" class="sym" data-q="streakkindenum enum `streak_kind`: `solo` (chuỗi của tôi) hoặc `pair` (chuỗi đôi). packages/db/src/schema/enums.ts">
-<header><span class="k k-const">const</span><a class="name" href="#streakKindEnum">streakKindEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:93" title="Mở trong Zed">packages/db/src/schema/enums.ts:93</a></header>
-<pre><code>const streakKindEnum = pgEnum(&quot;streak_kind&quot;, STREAK_KINDS);</code></pre>
-<p>Enum <code>streak_kind</code>: <code>solo</code> (chuỗi của tôi) hoặc <code>pair</code> (chuỗi đôi).</p>
-</article>
-<article id="questScopeEnum" class="sym" data-q="questscopeenum enum `quest_scope`: nhiệm vụ của `user`, của một cặp (`pair`) hoặc của cả xóm (`space`). packages/db/src/schema/enums.ts">
+<article id="questScopeEnum" class="sym" data-q="questscopeenum enum `quest_scope`: nhiệm vụ của `user` (cá nhân) hoặc của cả xóm (`space`). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#questScopeEnum">questScopeEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:95" title="Mở trong Zed">packages/db/src/schema/enums.ts:95</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:92" title="Mở trong Zed">packages/db/src/schema/enums.ts:92</a></header>
 <pre><code>const questScopeEnum = pgEnum(&quot;quest_scope&quot;, QUEST_SCOPES);</code></pre>
-<p>Enum <code>quest_scope</code>: nhiệm vụ của <code>user</code>, của một cặp (<code>pair</code>) hoặc của cả xóm (<code>space</code>).</p>
+<p>Enum <code>quest_scope</code>: nhiệm vụ của <code>user</code> (cá nhân) hoặc của cả xóm (<code>space</code>).</p>
 </article>
-<article id="questKindEnum" class="sym" data-q="questkindenum enum `quest_kind`: `weekly`, `pair`, `build` (công trình của xóm, mở một khu). packages/db/src/schema/enums.ts">
+<article id="questKindEnum" class="sym" data-q="questkindenum enum `quest_kind`: `weekly`, `build` (công trình của xóm, mở một khu). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#questKindEnum">questKindEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:97" title="Mở trong Zed">packages/db/src/schema/enums.ts:97</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:94" title="Mở trong Zed">packages/db/src/schema/enums.ts:94</a></header>
 <pre><code>const questKindEnum = pgEnum(&quot;quest_kind&quot;, QUEST_KINDS);</code></pre>
-<p>Enum <code>quest_kind</code>: <code>weekly</code>, <code>pair</code>, <code>build</code> (công trình của xóm, mở một khu).</p>
+<p>Enum <code>quest_kind</code>: <code>weekly</code>, <code>build</code> (công trình của xóm, mở một khu).</p>
 </article>
 <article id="treeStateEnum" class="sym" data-q="treestateenum enum `tree_state` (trạng thái cây trong vườn): `growing`, `grown`, `wilted`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#treeStateEnum">treeStateEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:99" title="Mở trong Zed">packages/db/src/schema/enums.ts:99</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:96" title="Mở trong Zed">packages/db/src/schema/enums.ts:96</a></header>
 <pre><code>const treeStateEnum = pgEnum(&quot;tree_state&quot;, TREE_STATES);</code></pre>
 <p>Enum <code>tree_state</code> (trạng thái cây trong vườn): <code>growing</code>, <code>grown</code>, <code>wilted</code>.</p>
 </article>
 <article id="collabDocKindEnum" class="sym" data-q="collabdockindenum enum `collab_doc_kind`: `board` (bảng trắng) hoặc `note` (ghi chú). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#collabDocKindEnum">collabDocKindEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:101" title="Mở trong Zed">packages/db/src/schema/enums.ts:101</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:98" title="Mở trong Zed">packages/db/src/schema/enums.ts:98</a></header>
 <pre><code>const collabDocKindEnum = pgEnum(&quot;collab_doc_kind&quot;, COLLAB_DOC_KINDS);</code></pre>
 <p>Enum <code>collab_doc_kind</code>: <code>board</code> (bảng trắng) hoặc <code>note</code> (ghi chú).</p>
 </article>
 <article id="fileSourceEnum" class="sym" data-q="filesourceenum enum `file_source` (tệp đến từ đâu): `upload` (tải lên tủ/kệ) hoặc `chat`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#fileSourceEnum">fileSourceEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:103" title="Mở trong Zed">packages/db/src/schema/enums.ts:103</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:100" title="Mở trong Zed">packages/db/src/schema/enums.ts:100</a></header>
 <pre><code>const fileSourceEnum = pgEnum(&quot;file_source&quot;, FILE_SOURCES);</code></pre>
 <p>Enum <code>file_source</code> (tệp đến từ đâu): <code>upload</code> (tải lên tủ/kệ) hoặc <code>chat</code>.</p>
 </article>
 <article id="chatChannelEnum" class="sym" data-q="chatchannelenum enum `chat_channel`: `space` (cả xóm), `zone` (phòng), `dm` (tin riêng). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#chatChannelEnum">chatChannelEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:105" title="Mở trong Zed">packages/db/src/schema/enums.ts:105</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:102" title="Mở trong Zed">packages/db/src/schema/enums.ts:102</a></header>
 <pre><code>const chatChannelEnum = pgEnum(&quot;chat_channel&quot;, CHAT_CHANNELS);</code></pre>
 <p>Enum <code>chat_channel</code>: <code>space</code> (cả xóm), <code>zone</code> (phòng), <code>dm</code> (tin riêng).</p>
 </article>
 <article id="postKindEnum" class="sym" data-q="postkindenum enum `post_kind`: `text` hoặc `recap` (tóm tắt tự sinh). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#postKindEnum">postKindEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:107" title="Mở trong Zed">packages/db/src/schema/enums.ts:107</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:104" title="Mở trong Zed">packages/db/src/schema/enums.ts:104</a></header>
 <pre><code>const postKindEnum = pgEnum(&quot;post_kind&quot;, POST_KINDS);</code></pre>
 <p>Enum <code>post_kind</code>: <code>text</code> hoặc <code>recap</code> (tóm tắt tự sinh).</p>
 </article>
 <article id="postAudienceEnum" class="sym" data-q="postaudienceenum enum `post_audience` (ai đọc được bài): `members` (thành viên xóm), `public`, `followers`, `friends`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#postAudienceEnum">postAudienceEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:111" title="Mở trong Zed">packages/db/src/schema/enums.ts:111</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:108" title="Mở trong Zed">packages/db/src/schema/enums.ts:108</a></header>
 <pre><code>const postAudienceEnum = pgEnum(&quot;post_audience&quot;, POST_AUDIENCES);</code></pre>
 <p>Enum <code>post_audience</code> (ai đọc được bài): <code>members</code> (thành viên xóm), <code>public</code>, <code>followers</code>, <code>friends</code>.</p>
 </article>
 <article id="followTargetEnum" class="sym" data-q="followtargetenum enum `follow_target`: theo dõi một `user` hoặc một `space`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#followTargetEnum">followTargetEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:113" title="Mở trong Zed">packages/db/src/schema/enums.ts:113</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:110" title="Mở trong Zed">packages/db/src/schema/enums.ts:110</a></header>
 <pre><code>const followTargetEnum = pgEnum(&quot;follow_target&quot;, FOLLOW_TARGETS);</code></pre>
 <p>Enum <code>follow_target</code>: theo dõi một <code>user</code> hoặc một <code>space</code>.</p>
 </article>
 <article id="commentTargetEnum" class="sym" data-q="commenttargetenum enum `comment_target`: bình luận dưới `post`, `meetup` hoặc `file`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#commentTargetEnum">commentTargetEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:115" title="Mở trong Zed">packages/db/src/schema/enums.ts:115</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:112" title="Mở trong Zed">packages/db/src/schema/enums.ts:112</a></header>
 <pre><code>const commentTargetEnum = pgEnum(&quot;comment_target&quot;, COMMENT_TARGETS);</code></pre>
 <p>Enum <code>comment_target</code>: bình luận dưới <a href="#post"><code>post</code></a>, <code>meetup</code> hoặc <code>file</code>.</p>
 </article>
 <article id="reportTargetEnum" class="sym" data-q="reporttargetenum enum `report_target`: thứ bị báo cáo (`file`, `post`, `comment`, `chat_message`, `user`, `guestbook_entry`, `space`). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#reportTargetEnum">reportTargetEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:119" title="Mở trong Zed">packages/db/src/schema/enums.ts:119</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:116" title="Mở trong Zed">packages/db/src/schema/enums.ts:116</a></header>
 <pre><code>const reportTargetEnum = pgEnum(&quot;report_target&quot;, REPORT_TARGETS);</code></pre>
 <p>Enum <code>report_target</code>: thứ bị báo cáo (<code>file</code>, <a href="#post"><code>post</code></a>, <code>comment</code>, <code>chat_message</code>, <code>user</code>, <code>guestbook_entry</code>, <code>space</code>).</p>
 </article>
 <article id="reportReasonEnum" class="sym" data-q="reportreasonenum enum `report_reason`: `spam`, `harassment`, `inappropriate`, `copyright`, `malware`, `other`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#reportReasonEnum">reportReasonEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:121" title="Mở trong Zed">packages/db/src/schema/enums.ts:121</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:118" title="Mở trong Zed">packages/db/src/schema/enums.ts:118</a></header>
 <pre><code>const reportReasonEnum = pgEnum(&quot;report_reason&quot;, REPORT_REASONS);</code></pre>
 <p>Enum <code>report_reason</code>: <code>spam</code>, <code>harassment</code>, <code>inappropriate</code>, <code>copyright</code>, <code>malware</code>, <code>other</code>.</p>
 </article>
 <article id="reportStateEnum" class="sym" data-q="reportstateenum enum `report_state`: `open`, `resolved`, `dismissed`. packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#reportStateEnum">reportStateEnum</a>
-<a class="open" data-zed="packages/db/src/schema/enums.ts:123" title="Mở trong Zed">packages/db/src/schema/enums.ts:123</a></header>
+<a class="open" data-zed="packages/db/src/schema/enums.ts:120" title="Mở trong Zed">packages/db/src/schema/enums.ts:120</a></header>
 <pre><code>const reportStateEnum = pgEnum(&quot;report_state&quot;, REPORT_STATES);</code></pre>
 <p>Enum <code>report_state</code>: <code>open</code>, <code>resolved</code>, <code>dismissed</code>.</p>
 </article>
