@@ -434,21 +434,59 @@ describe("Port contract tests", () => {
     });
   }
 
-  testEventBusContract("MemoryEventBus", () => new MemoryEventBus({ retryDelayMs: 20 }));
+  testEventBusContract("MemoryEventBus", () => new MemoryEventBus({ retryDelayMs: 20 }), {
+    deadLetters: async (bus) => (bus as MemoryEventBus).deadLetters(),
+    // Straight into the stream log (private), as a bad entry that bypassed publish().
+    injectCorrupt: async (bus) =>
+      void (bus as unknown as { log: { type: string; payload: string }[] }).log.push({
+        type: "focus.ended",
+        payload: "{not json",
+      }),
+  });
 
   if (TEST_REDIS_URL) {
     const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
     let streams = 0;
     // retryCapMs 100 (also the XAUTOCLAIM min-idle): longer than the contract's 20 ms handlers, so a consumer never reclaims an event another one is still running.
+    const streamOf = new WeakMap<object, string>();
     testEventBusContract(
       "RedisEventBus",
-      () =>
-        new RedisEventBus(redis, {
-          stream: `${namespace}:bus:${++streams}`,
+      () => {
+        const stream = `${namespace}:bus:${++streams}`;
+        const bus = new RedisEventBus(redis, {
+          stream,
           retryBaseMs: 20,
           retryCapMs: 100,
           blockMs: 50,
-        }),
+          onDeadLetter: () => {},
+        });
+        streamOf.set(bus, stream);
+        return bus;
+      },
+      {
+        deadLetters: async (bus) => {
+          const entries = await redis.client.xrange(`${streamOf.get(bus)}:dead`, "-", "+");
+          return entries.map(([, flat]) => {
+            const o: Record<string, string> = {};
+            for (let i = 0; i + 1 < flat.length; i += 2) o[flat[i] as string] = flat[i + 1] as string;
+            return {
+              type: o.type ?? "",
+              payload: o.payload ?? "",
+              deliveries: Number(o.deliveries),
+              group: o.group ?? "",
+            };
+          });
+        },
+        injectCorrupt: async (bus) =>
+          void (await redis.client.xadd(
+            streamOf.get(bus) as string,
+            "*",
+            "type",
+            "focus.ended",
+            "payload",
+            "{not json",
+          )),
+      },
     );
   }
 
