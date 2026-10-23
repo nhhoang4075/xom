@@ -187,7 +187,7 @@ Bản Tiled tối thiểu: 1.10. Không dựa vào trường `type`/`class` củ
 | Object | Hình | Thuộc tính | Bắt buộc |
 |---|---|---|---|
 | `zone:<key>` (ví dụ `zone:meeting-a`) | rectangle hoặc polygon | `title` string: tên mặc định ("Phòng họp A") | có |
-| | | `privacy`: `open` \| `private` (mặc định `open`) | không |
+| | | `privacy`: `open` \| `private` (mặc định `open`; `private` hoãn, 02 §2.2) | không |
 | | | `mode`: `talk` \| `quiet` \| `stage` (mặc định `talk`) | không |
 | | | `capacity` int: sức chứa khuyến nghị (UI cảnh báo, không chặn cứng) | có |
 | | | `area` string: khoá area chứa zone (nếu zone thuộc khu chưa mở) | không |

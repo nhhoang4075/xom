@@ -254,12 +254,12 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 
 | Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
 |---|---|---|---|---|---|---|
-| GET | `/templates` | công khai | ai cũng xem được | — | `ListTemplatesResponse` | Mẫu xóm để tạo space |
+| GET | `/templates` | công khai | ai cũng xem được | — | `ListTemplatesResponse` | Mẫu xóm để tạo space. `maxMembers` = tổng số thành viên tối đa (50, đề xuất); `previewKey` = ảnh tĩnh `templates/{templateKey}.webp` của web (ảnh tạm đến khi có đồ hoạ) |
 | GET | `/spaces` | tuỳ chọn | ai cũng gọi được (chỉ trả public; slug thì cả unlisted) | query | `ListSpacesResponse` | Khám phá space public, hoặc tra theo slug |
 | GET | `/me/spaces` | Bearer | chính mình | — | `ListMySpacesResponse` | Space tôi là thành viên (ghim lên đầu) |
 | POST | `/spaces` | Bearer | đã đăng nhập; tối đa 5 space làm owner (đề xuất) (theo 02-domain) | `CreateSpaceRequest` | `Space` | Tạo space từ mẫu xóm. **Idempotency-Key**; 201; 5/ngày/user |
 | GET | `/spaces/:spaceId` | tuỳ chọn | public/unlisted: ai cũng xem; private: member (theo 02-domain) | — | `Space` | Thông tin space |
-| PATCH | `/spaces/:spaceId` | Bearer | owner/admin (theo 02-domain) | `UpdateSpaceRequest` | `Space` | Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3), `timezone` (chỉ owner; tối đa 1 lần/ngày, hiệu lực từ 00:00 kế tiếp, đổi quá giới hạn → 409 `quota_exceeded`) |
+| PATCH | `/spaces/:spaceId` | Bearer | owner/admin (theo 02-domain) | `UpdateSpaceRequest` | `Space` | Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3), `joinPolicy`, `timezone` (chỉ owner; tối đa 1 lần/ngày, hiệu lực từ 00:00 kế tiếp, đổi quá giới hạn → 409 `quota_exceeded`) |
 | DELETE | `/spaces/:spaceId` | Bearer | owner (theo 02-domain) | — | — | Xoá space. 204 |
 | GET | `/spaces/:spaceId/world` | Bearer | member/guest (theo 02-domain) | — | `World` | Bản đồ, zone, area, đồ vật để tải trước |
 | GET | `/spaces/:spaceId/stats` | Bearer | owner/admin (theo 02-domain) | query | `SpaceStats` | Thống kê hoạt động |
@@ -269,7 +269,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/members` | Bearer | member (theo 02-domain) | query | `ListMembersResponse` | Thành viên |
-| POST | `/spaces/:spaceId/members` | Bearer | space public | — | `Member` | Tự vào space public (thành member). 201 |
+| POST | `/spaces/:spaceId/members` | Bearer | space public | — | `Member` | Tự vào space `public`/`unlisted` có `joinPolicy = open` (thành member). 201. Xóm `approval`: luồng xin/duyệt chưa có (02 §2.3) |
 | PATCH | `/spaces/:spaceId/members/:userId` | Bearer | owner; admin đổi được member/guest (theo 02-domain) | `UpdateMemberRequest` | `Member` | Đổi vai trò |
 | DELETE | `/spaces/:spaceId/members/:userId` | Bearer | chính mình; owner/admin với người có vai trò thấp hơn | — | — | Rời space (userId = me) hoặc mời ra. 204; Owner không tự rời được, phải chuyển quyền trước. |
 | POST | `/spaces/:spaceId/owner-transfers` | Bearer | owner (theo 02-domain) | `TransferOwnershipRequest` | — | Chuyển quyền chủ xóm. 204 |
@@ -294,8 +294,8 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/zones` | Bearer | member/guest (theo 02-domain) | — | `ListZonesResponse` | Zone và cài đặt |
 | PATCH | `/spaces/:spaceId/zones/:zoneId` | Bearer | owner/admin (theo 02-domain) | `UpdateZoneRequest` | `Zone` | Đổi tên, privacy, mode của zone. Phát zone.configured → world gửi zone:configured. |
-| GET | `/zones/:zoneId/access` | Bearer | owner/admin (theo 02-domain) | — | `ZoneAccess` | Danh sách được vào zone private |
-| PUT | `/zones/:zoneId/access` | Bearer | owner/admin (theo 02-domain) | `ZoneAccess` | `ZoneAccess` | Thay danh sách được vào zone private |
+| GET | `/zones/:zoneId/access` | Bearer | owner/admin (theo 02-domain) | — | `ZoneAccess` | Danh sách được vào zone private. **Hoãn, chưa cài** (xem `_decisions.md` 23/10/2026) |
+| PUT | `/zones/:zoneId/access` | Bearer | owner/admin (theo 02-domain) | `ZoneAccess` | `ZoneAccess` | Thay danh sách được vào zone private. **Hoãn, chưa cài** |
 
 #### builds
 

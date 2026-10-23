@@ -33,13 +33,13 @@ Mã hành động khớp `PERMISSION_ACTIONS` trong `rules/permissions.ts`; serv
 | Tắt mic người khác | `member.mute` | ◐ | ◐ | ◐ | ◐ | Owner/Admin: người thấp hơn. Chủ sự kiện đang diễn ra: member/guest trong zone của sự kiện |
 | Báo cáo người, bài, file | `member.report` `file.report` | ✅ | ✅ | ✅ | ✅ | |
 | Đổi tên phòng, cài đặt phòng (privacy, mode) | `zone.rename` `zone.configure` | ✅ | ✅ | ❌ | ❌ | Tên phòng **không** đổi theo sự kiện |
-| Quản lý `zone_access`, trình chỉnh map | `zone.manage_access` `zone.edit_map` | ✅ | ✅ | ❌ | ❌ | |
+| Quản lý `zone_access`, trình chỉnh map | `zone.manage_access` `zone.edit_map` | ✅ | ✅ | ❌ | ❌ | `zone.manage_access`: hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`) |
 | Khoá phòng | `zone.lock` | ◐ | ◐ | ◐ | ❌ | Đang đứng trong zone; zone `open` |
 | Mở khoá | `zone.unlock` | ✅ | ✅ | ◐ | ❌ | Member: đang trong zone |
 | Xin vào | `zone.knock` | ✅ | ✅ | ✅ | ✅ | Đứng ngoài zone đang khoá |
 | Chấp nhận/từ chối xin vào | `zone.answer_knock` | ◐ | ◐ | ◐ | ◐ | Đang trong zone |
 | Vào thẳng phòng khoá | `zone.bypass_lock` | ✅ | ✅ | ◐ | ◐ | Chủ/khách mời của sự kiện đang diễn ra ở zone (sự kiện `members`: người trả lời Tham gia). Owner/Admin vào thẳng thì người trong phòng được báo |
-| Vào zone riêng tư | (`decideZoneEntry`) | ✅ | ✅ | ◐ | ◐ | Có trong `zone_access` |
+| Vào zone riêng tư | (`decideZoneEntry`) | ✅ | ✅ | ◐ | ◐ | Có trong `zone_access`. Zone `private`: hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`) |
 | Nói trên sân khấu | `zone.stage_speak` | ✅ | ✅ | ◐ | ◐ | Chủ sự kiện, hoặc được mời lên |
 | Điều hành sân khấu | `zone.stage_manage` | ✅ | ✅ | ◐ | ❌ | Chủ sự kiện đang diễn ra |
 | Bật nhịp chung | `zone.rhythm_start` | ◐ | ◐ | ◐ | ❌ | Đang trong zone |
@@ -67,6 +67,8 @@ Mã hành động khớp `PERMISSION_ACTIONS` trong `rules/permissions.ts`; serv
 
 ### 2.2 Quyền vào zone (`decideZoneEntry`)
 
+> Bước 1 (zone `private` và `zone_access`) hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`). Giai đoạn này mọi zone là `open`: ai là thành viên cũng vào được, trừ khi có sự kiện riêng (bước 2) hoặc zone đang bị khoá (bước 3-5). Nếu làm lại sau này, đề xuất đã bàn: không đưa người đang ở trong zone ra khi đổi quyền, và người ngoài danh sách được bấm Xin vào.
+
 World xét theo thứ tự, dừng ở luật đầu tiên chặn:
 
 | Bước | Điều kiện | Kết quả |
@@ -80,6 +82,21 @@ World xét theo thứ tự, dừng ở luật đầu tiên chặn:
 
 - `zone_access` lưu theo user (Owner/Admin luôn vào được). Bị gỡ quyền khi đang ở trong: world đưa avatar ra ô ngoài cửa gần nhất ≤ 2 s.
 - Sự kiện `members` có giữ chỗ zone: chỉ hiện "Đang có lịch: …", không chặn ai.
+
+### 2.3 Vào xóm (`visibility`, `joinPolicy`)
+
+Hai trục riêng (chủ dự án chốt 23/10/2026): `visibility` quyết định ai *thấy* xóm, `joinPolicy` quyết định vào *thế nào*.
+
+| `visibility` | Nhãn trên giao diện | Thấy ở đâu | Vào bằng |
+|---|---|---|---|
+| `public` | Công khai | Trang Khám phá | `joinPolicy` hoặc lời mời |
+| `unlisted` | Chỉ ai có link | Không hiện ở Khám phá; có link/slug mới thấy | `joinPolicy` hoặc lời mời |
+| `private` | Riêng tư | Chỉ thành viên và người được mời | **Chỉ lời mời** (không có `joinPolicy`, không có duyệt) |
+
+- `joinPolicy` (`public` và `unlisted`): `open` (tự vào ngay, mặc định) · `approval` (phải được Owner/Admin duyệt). Lời mời hợp lệ cho vào thẳng, không qua duyệt.
+- Lời mời (link/mã, hạn dùng, số lượt, thu hồi) dùng được ở cả ba loại `visibility`.
+- Luồng xin/duyệt của `approval` (yêu cầu tham gia, màn hình duyệt, thông báo) cần thiết kế riêng và chưa có; đến lúc đó `POST /spaces/:spaceId/members` ở xóm `approval` sẽ tạo yêu cầu thay vì thành thành viên.
+- Số thành viên tối đa của xóm: `Template.maxMembers` (mặc định 50 cho cả bốn mẫu, đề xuất). Đây là tổng số thành viên, khác số người đang ở cùng lúc trong bản đồ.
 
 ## 3. Kinh tế Xu
 
@@ -279,7 +296,7 @@ Trần ngày; giảm dần sau 3 giờ; giới hạn số lần theo lý do; ide
 | mở | Người trong zone `open` gửi `zone:lock` | khoá | Phát `zone:locked` cho cả space (ổ khoá ở mọi mức zoom) |
 | khoá | Người trong zone hoặc Owner/Admin gửi `zone:unlock` | mở | Mọi lời xin đang chờ → `cancelled` |
 | khoá | Người cuối cùng rời zone (kể cả mất kết nối quá 2 phút) | mở | Tự động ≤ 2 s |
-| khoá | Owner/Admin đổi zone sang `private` | mở | `private` thay thế khoá |
+| khoá | Owner/Admin đổi zone sang `private` | mở | `private` thay thế khoá (zone `private`: hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`)) |
 
 **Xin vào** (`Knock`):
 
@@ -606,4 +623,5 @@ Kích thước theo ô (32 px). "Giới hạn": `perSpace` / `perZone`. Giá đ�
 | 0.2 | 18/10/2026 | Thêm §5.1: chuyện trong xóm ở trong xóm, người xem của bài (`PostAudience`) |
 | 0.3 | 20/10/2026 | §4.3 hạn vé đi qua 60 giây; §6.2–6.3 khoá `MemberSettings`, `DeviceSettings` theo contract; §4.3 tự huỷ lượt xin vào khi đi xa > 4 ô (chủ dự án duyệt, xem `_decisions.md`) |
 | 0.4 | 22/10/2026 | Bảng quyền: mặc định lời mời 100 lượt, hạn 7 ngày (chủ dự án duyệt, xem `_decisions.md`) |
+| 0.6 | 23/10/2026 | Thêm §2.3 `joinPolicy`, `maxMembers`; hoãn zone `private` và `zone_access` (chủ dự án duyệt, xem `_decisions.md`) |
 | 0.5 | 23/10/2026 | "Ngày"/"tuần" theo múi giờ của user và của xóm (§1, §6.5); bỏ chuỗi đôi và nhiệm vụ cặp; thưởng nhiệm vụ xóm chia cho người tham gia (chủ dự án duyệt, xem `_decisions.md`) |

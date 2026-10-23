@@ -214,7 +214,7 @@ Tần suất C→S là giới hạn theo connection (cửa sổ trượt), vư�
 ### Vào/ra zone
 
 1. Client chỉ gửi `avatar:move`. `SpaceSim` thấy avatar bước qua ranh giới zone.
-2. Không được vào (`private` mà không có trong `zone_access`, đang khoá, đang giữ chỗ cho sự kiện riêng): ranh giới thành tường, gửi `zone:blocked {reason, canKnock}`.
+2. Không được vào (`private` mà không có trong `zone_access` (hoãn), đang khoá, đang giữ chỗ cho sự kiện riêng): ranh giới thành tường, gửi `zone:blocked {reason, canKnock}`.
 3. Được vào: world ghi `zone_visits`, phát BusEvent `zone.entered`, rồi gửi theo thứ tự:
    - `zone:entered` cho cả space (bản cho chính người vào có `context`: nhịp chung, tóm tắt kệ, sự kiện đang diễn ra, người đang xin vào);
    - `chat:history` (50 tin gần nhất trong 24 giờ) cho người vào;
