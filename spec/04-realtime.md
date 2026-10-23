@@ -323,6 +323,9 @@ Minh (ngoài)            world                    An (trong zone)
 |---|---|
 | Stream | `bus:activity`, consumer group theo app (`worker`, `world`) |
 | Entry | `XADD bus:activity * type <type> payload <json>`; `payload` là toàn bộ BusEvent (JSON, không MessagePack) |
+| Giữ event | Theo **tuổi 7 ngày** (cắt bằng `XADD … MINID ~ <now - 7 ngày>`), không theo số lượng, để worker chậm hay ngừng một thời gian không làm mất event thưởng. Trần an toàn **500 000 entry** (xấp xỉ): vì `XADD` chỉ nhận `MAXLEN` hoặc `MINID`, adapter đọc `XLEN` sau mỗi `XADD` và `XTRIM MAXLEN ~` khi vượt trần; chạm trần là **cảnh báo** (log/callback), không im lặng. Cả 7 ngày và 500 000 là tuỳ chọn có mặc định |
+| Giao lại | Handler ném lỗi hoặc payload hỏng thì event ở lại pending và được giao lại sau exponential backoff + full jitter: chờ ngẫu nhiên 0..min(10 phút, 30 giây × 2^n), n = số lần giao đã xảy ra - 1 (lần thử lại đầu n = 0). Công thức dùng chung `fullJitterDelay` (`packages/core/src/rules/backoff.ts`, cùng hàm với "Nối lại" ở §2). Giao ít nhất một lần, nên bên nhận khử trùng bằng `busEventId` |
+| Dead-letter | Tối đa **5 lần giao** (lần đầu + 4 lần lại). Lần giao thứ 5 vẫn lỗi thì ghi entry sang stream `<stream>:dead` (ví dụ `bus:activity:dead`) gồm field gốc + `error` (rút gọn) + `deliveries` + `failedAt`, rồi `XACK` ở stream chính. Stream lỗi có giới hạn số entry riêng (mặc định 5000) |
 | Envelope | `{busEventId (UUIDv7), type, v: 1, t (epoch ms), spaceId \| null, data}` |
 | Tên | `entity.pastTense` |
 | Khử trùng | Worker dùng `busEventId` (hoặc khoá suy ra từ nó) làm `idempotencyKey` khi ghi ledger |

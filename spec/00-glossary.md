@@ -207,7 +207,7 @@ Bảng là tên chính thức; chi tiết cột nằm ở `packages/db`, chi ti�
 | Cộng tác | `collab_docs`, `files`, `file_opens`, `chat_messages` | |
 | Kiểm duyệt, thông báo đẩy | `reports`, `space_bans`, `push_subscriptions` | `reports` đa hình theo `target_kind` |
 
-Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity`.
+Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (và `bus:activity:dead` cho event giao lỗi 5 lần).
 
 ## 9. Tên cũ → tên mới
 

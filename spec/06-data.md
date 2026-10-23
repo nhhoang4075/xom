@@ -164,7 +164,8 @@ Redis chỉ giữ thứ **mất được** hoặc dựng lại được; sự th
 | `zonelock:{zoneId}` | hash | `lockedBy`, `lockedAt`; mở khi người cuối rời zone (đề xuất tên khoá) | không TTL; world xoá; quét dọn khi world khởi động | world |
 | `knock:{zoneId}:{userId}` | string | JSON `{knockId, t}` của một lần xin vào (đề xuất tên khoá) | 60 s (hết hạn = `expired`) | world |
 | `zonepass:{zoneId}:{userId}` | string | được chấp nhận vào zone đang khoá (đề xuất) | xoá khi rời zone; TTL dự phòng 12 giờ | world |
-| `bus:activity` | stream | `BusEvent` giữa các service; consumer group `worker` | `XADD … MAXLEN ~ 100000` | api, world, collab, worker |
+| `bus:activity` | stream | `BusEvent` giữa các service; consumer group `worker` | giữ theo tuổi 7 ngày (`XADD … MINID ~`), trần an toàn 500 000 entry (`XTRIM MAXLEN ~`, chạm trần thì cảnh báo) | api, world, collab, worker |
+| `bus:activity:dead` | stream | event giao 5 lần vẫn lỗi (field gốc + `error`, `deliveries`, `failedAt`); xem `04-realtime.md` §13 | giới hạn số entry riêng (`XADD … MAXLEN ~`, mặc định 5000) | adapter EventBus (consumer đang xử lý) |
 | `bull:*` | (BullMQ) | job nội bộ của worker | BullMQ tự quản lý | worker |
 
 Pub/sub cho đẩy realtime (worker → world: `wallet:changed`, thông báo) dùng kênh `pubsub:user:{userId}` và `pubsub:space:{spaceId}` (đề xuất). Redis mất dữ liệu: presence tự dựng lại khi client kết nối lại; khoá phòng và nhịp chung mất (chấp nhận được); trần thưởng mất ⇒ worker có thể thưởng dư trong ngày đó, `idempotency_key` vẫn chặn thưởng trùng.
