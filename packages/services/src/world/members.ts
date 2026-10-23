@@ -64,7 +64,7 @@ export async function loadMemberProfile(
 
 /**
  * Vai trò hiện tại của những người trong `userIds` vẫn còn là thành viên xóm và không bị cấm. Ai vắng mặt trong kết quả là đã bị mời ra hoặc cấm từ lúc kết nối.
- * Tạm thay cho các BusEvent `member.*` cho tới khi có Redis.
+ * Lưới an toàn của world bên cạnh BusEvent `member.left` (world kiểm tra định kỳ mỗi `MEMBERSHIP_RECHECK_MS`).
  */
 export async function currentMembers(
   deps: Pick<Deps, "db">,

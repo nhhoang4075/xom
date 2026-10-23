@@ -82,6 +82,37 @@ describe("connection token", () => {
     expect(await codeOf(verifyConnectionToken(deps, "never-issued"))).toBe("unauthenticated");
   });
 
+  test("spec/01 §4.11: banned users cannot get back in; removed (not banned) users can once re-invited", async () => {
+    const { o, s } = await setup();
+    const banned = await signUp("ct-banned");
+    const kicked = await signUp("ct-kicked");
+    const mkInvite = () =>
+      createInvite(deps, o.user.id, s.spaceId, { role: "member", maxUses: null, expiresInHours: 1 });
+    await acceptInvite(deps, banned.user.id, (await mkInvite()).code);
+    await acceptInvite(deps, kicked.user.id, (await mkInvite()).code);
+
+    // Ban row while the member row is still there (the state between the two writes): an old token no longer works.
+    const stale = await issueConnectionToken(deps, banned.user.id, s.spaceId);
+    await deps.db
+      .insert(schema.spaceBans)
+      .values({ spaceId: s.spaceId, userId: banned.user.id, bannedBy: o.user.id });
+    expect(await codeOf(verifyConnectionToken(deps, stale.connectionToken))).toBe("unauthenticated");
+    // A token issued in that window is refused too (verify checks space_bans, not only space_members).
+    const window = await issueConnectionToken(deps, banned.user.id, s.spaceId);
+    expect(await codeOf(verifyConnectionToken(deps, window.connectionToken))).toBe("unauthenticated");
+    // After the member row is gone as well, no token is issued and an invite is refused.
+    await removeMember(deps, o.user.id, s.spaceId, banned.user.id);
+    expect(await codeOf(issueConnectionToken(deps, banned.user.id, s.spaceId))).toBe("not_found");
+    expect(await codeOf(acceptInvite(deps, banned.user.id, (await mkInvite()).code))).toBe("forbidden");
+
+    // Removed without a ban: refused until a valid invite brings them back.
+    await removeMember(deps, o.user.id, s.spaceId, kicked.user.id);
+    expect(await codeOf(issueConnectionToken(deps, kicked.user.id, s.spaceId))).toBe("not_found");
+    await acceptInvite(deps, kicked.user.id, (await mkInvite()).code);
+    const back = await issueConnectionToken(deps, kicked.user.id, s.spaceId);
+    expect((await verifyConnectionToken(deps, back.connectionToken)).userId).toBe(kicked.user.id);
+  });
+
   test("only the hash is stored", async () => {
     const { o, s } = await setup();
     const t = await issueConnectionToken(deps, o.user.id, s.spaceId);

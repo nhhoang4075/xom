@@ -293,3 +293,10 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Câu hỏi**: sau khi thêm `spaces.timezone` (nullable lúc đầu để merge contract trước producer), xóm đã tạo từ trước có giá trị `null`.
 - **Chốt**: PR producer điền xóm cũ bằng múi giờ hiệu lực của chủ xóm (`UserSettings.timeZone` của owner); owner chưa có múi giờ thì `Asia/Ho_Chi_Minh`. Xóm tạo mới lấy múi giờ hiệu lực của người tạo như đã chốt ở mục "Ngày theo múi giờ…". Chỉ bật tính năng múi giờ sau khi mọi xóm đã được điền.
 - **Lý do**: gần nhất với chủ xóm thật; không áp một múi giờ cố định sai cho chủ xóm ở nước khác.
+
+## World nhận `member.left` qua nhóm đọc riêng từng instance (chủ dự án giao quyền quyết chi tiết, 24/10/2026)
+
+- **Bản đầu** (`04-realtime.md` §13): consumer group theo app (`worker`, `world`).
+- **Đổi thành**: `worker` giữ một nhóm chung (các consumer chia việc); world dùng nhóm `world:<tên instance>`, mỗi instance một nhóm, để mọi instance đều nhận mọi `member.left` và tự đóng connection của mình (người bị mời ra/cấm bị đưa ra ≤ 2 giây, spec/01 §4.11).
+- **Lý do**: trong cùng một nhóm mỗi event chỉ tới một consumer, nên một nhóm `world` chung sẽ làm các instance world còn lại không biết. Vòng kiểm tra thành viên 30 giây vẫn là lưới an toàn.
+- **Cái giá**: instance đổi tên hoặc bỏ đi để lại nhóm mồ côi trong Redis (chưa có job dọn); mỗi instance mới đọc lại stream từ đầu một lần (lọc theo loại event, bỏ `member.left` cũ hơn 60 giây).
