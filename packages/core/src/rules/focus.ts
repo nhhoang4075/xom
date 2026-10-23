@@ -3,7 +3,7 @@
  * Server (world) giữ đồng hồ; các hàm ở đây chỉ nhận mốc thời gian và trả trạng thái mới.
  */
 import type { FOCUS_END_REASONS, RHYTHM_PHASES, RHYTHMS } from "@xom/protocol/enums";
-import { HOUR_MS, MINUTE_MS, splitByVnDay } from "./time.ts";
+import { HOUR_MS, MINUTE_MS, splitByDay } from "./time.ts";
 
 /** Nhịp tập trung: `free` (tự do), `25_5` (25 phút làm, 5 nghỉ), `50_10` (50 làm, 10 nghỉ). Lấy từ `RHYTHMS` của protocol. */
 export type Rhythm = (typeof RHYTHMS)[number];
@@ -75,14 +75,18 @@ export function workMsBetween(rhythm: Rhythm, anchor: number, from: number, to: 
   return workUntil(to) - workUntil(from);
 }
 
-/** Số phút được tính theo từng ngày VN trong [from, to), để áp {@link focusReward} cho từng ngày khi phiên qua nửa đêm. */
+/**
+ * Số phút được tính theo từng ngày trong [from, to) theo múi giờ IANA `tz` (múi giờ hiệu lực của user), để áp
+ * {@link focusReward} cho từng ngày khi phiên qua nửa đêm. `day` là `dayIndex` (rules/time.ts) theo `tz`.
+ */
 export function focusMinutesByDay(input: {
   rhythm: Rhythm;
   anchor: number;
   from: number;
   to: number;
+  tz: string;
 }): { day: number; minutes: number }[] {
-  return splitByVnDay(input.from, input.to).map((s) => ({
+  return splitByDay(input.from, input.to, input.tz).map((s) => ({
     day: s.day,
     minutes: Math.floor(workMsBetween(input.rhythm, input.anchor, s.from, s.to) / MINUTE_MS),
   }));
