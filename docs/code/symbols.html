@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>265</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>91</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>266</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>91</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1352 type, hằng số, hàm và class được export; 1302 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1355 type, hằng số, hàm và class được export; 1304 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -3503,7 +3503,7 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 </section>
 </section>
 <section class="group" id="g--xom-core">
-<h2>@xom/core <small>265 symbol</small></h2>
+<h2>@xom/core <small>266 symbol</small></h2>
 <p class="gnote">Luật thuần, SpaceSim, catalog, port. Không I/O.</p>
 <section class="file" data-file="packages/core/src/catalog/items.ts">
 <h3><a data-zed="packages/core/src/catalog/items.ts">catalog/items.ts</a></h3>
@@ -3839,6 +3839,18 @@ không dùng cho bí mật dùng một lần (những thứ đó là chuỗi ng�
 <a class="open" data-zed="packages/core/src/ports/token-signer.ts:25" title="Mở trong Zed">packages/core/src/ports/token-signer.ts:25</a></header>
 <pre><code>interface TokenSigner</code></pre>
 <p>Port ký token không trạng thái: JWT ký EdDSA (Ed25519) có <code>iss</code>, <code>aud</code>, <code>iat</code>, <code>exp</code> và <code>kid</code> ở header (spec/05 §2). Dùng cho AccessToken (<code>aud: &quot;xom&quot;</code>) và các token ngắn hạn khác của server (mỗi loại một <code>aud</code> riêng nên không dùng lẫn được). Không dùng cho bí mật dùng một lần (những thứ đó là chuỗi ngẫu nhiên, DB lưu băm).</p>
+</article>
+</section>
+<section class="file" data-file="packages/core/src/rules/backoff.ts">
+<h3><a data-zed="packages/core/src/rules/backoff.ts">rules/backoff.ts</a></h3>
+<article id="fullJitterDelay" class="sym" data-q="fulljitterdelay exponential backoff + full jitter (spec/04-realtime.md §2 &quot;nối lại&quot;): chờ ngẫu nhiên trong 0..min(capms, basems × 2^attempt).
+`attempt` đếm từ 0 (lần thử lại đầu tiên); số âm xem như 0. `random` trả số trong [0, 1) (mặc định `math.random`), tiêm được để test.
+dùng chung cho nối lại websocket (web) và giao lại event của eventbus (adapter redis). không có giá trị mặc định cho
+`basems`/`capms`: mỗi nơi dùng tự khai báo. packages/core/src/rules/backoff.ts">
+<header><span class="k k-function">function</span><a class="name" href="#fullJitterDelay">fullJitterDelay</a>
+<a class="open" data-zed="packages/core/src/rules/backoff.ts:7" title="Mở trong Zed">packages/core/src/rules/backoff.ts:7</a></header>
+<pre><code>function fullJitterDelay(</code></pre>
+<p>Exponential backoff + full jitter (spec/04-realtime.md §2 &quot;Nối lại&quot;): chờ ngẫu nhiên trong 0..min(capMs, baseMs × 2^attempt). <code>attempt</code> đếm từ 0 (lần thử lại đầu tiên); số âm xem như 0. <code>random</code> trả số trong [0, 1) (mặc định <code>Math.random</code>), tiêm được để test. Dùng chung cho nối lại WebSocket (web) và giao lại event của EventBus (adapter Redis). Không có giá trị mặc định cho <code>baseMs</code>/<code>capMs</code>: mỗi nơi dùng tự khai báo.</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/rules/dm.ts">
@@ -7108,42 +7120,46 @@ consumer group của spec/04 §13 để mọi bộ contract test chạy được
 <h3><a data-zed="packages/adapters/src/event-bus/redis.ts">event-bus/redis.ts</a></h3>
 <article id="RedisEventBusOptions" class="sym" data-q="rediseventbusoptions tuỳ chọn của {@link rediseventbus}. packages/adapters/src/event-bus/redis.ts">
 <header><span class="k k-type">type</span><a class="name" href="#RedisEventBusOptions">RedisEventBusOptions</a>
-<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:17" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:17</a></header>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:18" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:18</a></header>
 <pre><code>type RedisEventBusOptions = {</code></pre>
 <p>Tuỳ chọn của <a href="#RedisEventBus"><code>RedisEventBus</code></a>.</p>
 </article>
 <article id="RedisEventBus" class="sym" data-q="rediseventbus eventbus bằng redis streams (spec/03 §4: `eventbus` | redis streams; spec/04 §13), cùng hành vi với {@link memoryeventbus} và
 chạy chung bộ contract test.
 
-- `publish`: `xadd bus:activity * type &lt;type&gt; payload &lt;json&gt;`; `payload` là toàn bộ busevent, mã hoá bằng `tostreamfields` (validate
-  schema, event sai thì ném và không ghi gì).
+- `publish`: `xadd bus:activity minid [~] &lt;now - retentionms&gt; * type &lt;type&gt; payload &lt;json&gt;`; `payload` là toàn bộ busevent, mã hoá
+  bằng `tostreamfields` (validate schema, event sai thì ném và không ghi gì). event giữ theo tuổi (mặc định 7 ngày), không theo số
+  lượng, để worker chậm hay ngừng một thời gian không làm mất event thưởng. trần an toàn `maxentries` (500 000) là xtrim riêng
+  khi xlen vượt, và báo qua `onoverflow`.
 - `subscribe`: tạo consumer group nếu chưa có (`xgroup create ... 0 mkstream`, nên group mới thấy cả event đã có trong stream),
   mỗi consumer một vòng đọc tuần tự từng event một trên kết nối chặn riêng (`duplicate()` của client dùng chung), mỗi vòng:
-  `xautoclaim` event pending đã quá `retrydelayms`, nếu không có thì `xreadgroup ... block ... &gt;`.
-- ack (`xack`) sau khi handler resolve. handler ném lỗi (hoặc payload hỏng) thì event ở lại pending, đồng hồ chờ được đặt lại, và
-  `xautoclaim` giao lại cho một consumer của group sau `retrydelayms`. giao ít nhất một lần: bên nhận khử trùng bằng `buseventid`.
+  `xautoclaim` event pending đã quá `retrycapms` idle, nếu không có thì `xreadgroup ... block ... &gt;`.
+- ack (`xack`) sau khi handler resolve. handler ném lỗi (hoặc payload hỏng) thì event ở lại pending và được giao lại sau một khoảng
+  exponential backoff + full jitter (0..min(`retrycapms`, `retrybasems` × 2^n), n = số lần giao đã xảy ra - 1; hạn giao lại là
+  đồng hồ idle của entry bị dời, xem `fail`). tối đa `maxdeliveries` (5) lần giao; lần cuối vẫn lỗi thì entry được chép sang
+  `&lt;stream&gt;:dead` rồi ack. giao ít nhất một lần: bên nhận khử trùng bằng `buseventid`.
 - `types` lọc theo consumer; event bị lọc vẫn được ack không gọi handler.
 - `stop()` ngắt kết nối chặn, chờ event đang xử lý xong rồi thôi. entry đã đọc về mà chưa ack thì được giao lại như trên. packages/adapters/src/event-bus/redis.ts">
 <header><span class="k k-class">class</span><a class="name" href="#RedisEventBus">RedisEventBus</a>
-<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:61" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:61</a></header>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:98" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:98</a></header>
 <pre><code>class RedisEventBus implements EventBus</code></pre>
-<p>EventBus bằng Redis Streams (spec/03 §4: <a href="#EventBus"><code>EventBus</code></a> | Redis Streams; spec/04 §13), cùng hành vi với <a href="#MemoryEventBus"><code>MemoryEventBus</code></a> và chạy chung bộ contract test.</p><ul><li><code>publish</code>: <code>XADD bus:activity * type &lt;type&gt; payload &lt;json&gt;</code>; <code>payload</code> là toàn bộ BusEvent, mã hoá bằng <a href="#toStreamFields"><code>toStreamFields</code></a> (validate</li></ul><p>  schema, event sai thì ném và không ghi gì).</p><ul><li><code>subscribe</code>: tạo consumer group nếu chưa có (<code>XGROUP CREATE ... 0 MKSTREAM</code>, nên group mới thấy cả event đã có trong stream),</li></ul><p>  mỗi consumer một vòng đọc tuần tự từng event một trên kết nối chặn riêng (<code>duplicate()</code> của client dùng chung), mỗi vòng:   <code>XAUTOCLAIM</code> event pending đã quá <code>retryDelayMs</code>, nếu không có thì <code>XREADGROUP ... BLOCK ... &gt;</code>.</p><ul><li>Ack (<code>XACK</code>) sau khi handler resolve. Handler ném lỗi (hoặc payload hỏng) thì event ở lại pending, đồng hồ chờ được đặt lại, và</li></ul><p>  <code>XAUTOCLAIM</code> giao lại cho một consumer của group sau <code>retryDelayMs</code>. Giao ít nhất một lần: bên nhận khử trùng bằng <code>busEventId</code>.</p><ul><li><code>types</code> lọc theo consumer; event bị lọc vẫn được ack không gọi handler.</li><li><code>stop()</code> ngắt kết nối chặn, chờ event đang xử lý xong rồi thôi. Entry đã đọc về mà chưa ack thì được giao lại như trên.</li></ul>
+<p>EventBus bằng Redis Streams (spec/03 §4: <a href="#EventBus"><code>EventBus</code></a> | Redis Streams; spec/04 §13), cùng hành vi với <a href="#MemoryEventBus"><code>MemoryEventBus</code></a> và chạy chung bộ contract test.</p><ul><li><code>publish</code>: <code>XADD bus:activity MINID [~] &lt;now - retentionMs&gt; * type &lt;type&gt; payload &lt;json&gt;</code>; <code>payload</code> là toàn bộ BusEvent, mã hoá</li></ul><p>  bằng <a href="#toStreamFields"><code>toStreamFields</code></a> (validate schema, event sai thì ném và không ghi gì). Event giữ theo tuổi (mặc định 7 ngày), không theo số   lượng, để worker chậm hay ngừng một thời gian không làm mất event thưởng. Trần an toàn <code>maxEntries</code> (500 000) là XTRIM riêng   khi XLEN vượt, và báo qua <code>onOverflow</code>.</p><ul><li><code>subscribe</code>: tạo consumer group nếu chưa có (<code>XGROUP CREATE ... 0 MKSTREAM</code>, nên group mới thấy cả event đã có trong stream),</li></ul><p>  mỗi consumer một vòng đọc tuần tự từng event một trên kết nối chặn riêng (<code>duplicate()</code> của client dùng chung), mỗi vòng:   <code>XAUTOCLAIM</code> event pending đã quá <code>retryCapMs</code> idle, nếu không có thì <code>XREADGROUP ... BLOCK ... &gt;</code>.</p><ul><li>Ack (<code>XACK</code>) sau khi handler resolve. Handler ném lỗi (hoặc payload hỏng) thì event ở lại pending và được giao lại sau một khoảng</li></ul><p>  exponential backoff + full jitter (0..min(<code>retryCapMs</code>, <code>retryBaseMs</code> × 2^n), n = số lần giao đã xảy ra - 1; hạn giao lại là   đồng hồ idle của entry bị dời, xem <code>fail</code>). Tối đa <code>maxDeliveries</code> (5) lần giao; lần cuối vẫn lỗi thì entry được chép sang   <code>&lt;stream&gt;:dead</code> rồi ack. Giao ít nhất một lần: bên nhận khử trùng bằng <code>busEventId</code>.</p><ul><li><code>types</code> lọc theo consumer; event bị lọc vẫn được ack không gọi handler.</li><li><code>stop()</code> ngắt kết nối chặn, chờ event đang xử lý xong rồi thôi. Entry đã đọc về mà chưa ack thì được giao lại như trên.</li></ul>
 </article>
 <article id="RedisEventBus.publish" class="sym" data-q="rediseventbus.publish  packages/adapters/src/event-bus/redis.ts">
 <header><span class="k k-method">method</span><a class="name" href="#RedisEventBus.publish">RedisEventBus.publish</a>
-<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:80" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:80</a></header>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:151" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:151</a></header>
 <pre><code>async publish(event: BusEvent): Promise&lt;void&gt;</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 <article id="RedisEventBus.subscribe" class="sym" data-q="rediseventbus.subscribe  packages/adapters/src/event-bus/redis.ts">
 <header><span class="k k-method">method</span><a class="name" href="#RedisEventBus.subscribe">RedisEventBus.subscribe</a>
-<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:95" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:95</a></header>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:198" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:198</a></header>
 <pre><code>async subscribe(sub: EventBusSubscription, handler: EventBusHandler): Promise&lt;EventBusHandle&gt;</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 <article id="RedisEventBus.close" class="sym" data-q="rediseventbus.close dừng mọi đăng ký còn mở của bus này. client dùng chung chỉ bị đóng khi bus sở hữu nó (`ownsredis`); không thì đó là việc của {@link sharedredis.close}. packages/adapters/src/event-bus/redis.ts">
 <header><span class="k k-method">method</span><a class="name" href="#RedisEventBus.close">RedisEventBus.close</a>
-<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:127" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:127</a></header>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:230" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:230</a></header>
 <pre><code>async close(): Promise&lt;void&gt;</code></pre>
 <p>Dừng mọi đăng ký còn mở của bus này. Client dùng chung chỉ bị đóng khi bus sở hữu nó (<code>ownsRedis</code>); không thì đó là việc của <a href="#SharedRedis.close"><code>SharedRedis.close</code></a>.</p>
 </article>
@@ -7584,7 +7600,7 @@ thiếu cả hai: dev/test dùng khoá tạm ({@link eddsatokensigner.ephemeral}
 </section>
 </section>
 <section class="group" id="g-apps-api">
-<h2>apps/api <small>94 symbol</small></h2>
+<h2>apps/api <small>96 symbol</small></h2>
 <p class="gnote">REST (NestJS).</p>
 <section class="file" data-file="apps/api/src/app.ts">
 <h3><a data-zed="apps/api/src/app.ts">app.ts</a></h3>
@@ -8004,8 +8020,22 @@ nhờ vậy form html thường cũng không chạm được handler. apps/api/s
 <h3><a data-zed="apps/api/src/shared/rate-limit.guard.ts">shared/rate-limit.guard.ts</a></h3>
 <article id="getClientIp" class="sym" data-q="getclientip  apps/api/src/shared/rate-limit.guard.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getClientIp">getClientIp</a>
-<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:11" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:11</a></header>
+<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:12" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:12</a></header>
 <pre><code>function getClientIp(req: Request, trustCfConnectingIp: boolean): string</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="digestSubject" class="sym" data-q="digestsubject băm giá trị nhạy cảm (email, token) trước khi đưa vào khoá rate limit để redis không giữ email hay token thô
+(nhìn được qua `keys`, `monitor`, bản sao lưu). sha-256 không khoá nên email đoán được vẫn có thể dò ngược nếu kẻ xấu đã
+đọc được redis; token feed đủ dài, ngẫu nhiên nên an toàn. todo: dùng hmac khi api có khoá bí mật riêng cho việc này. apps/api/src/shared/rate-limit.guard.ts">
+<header><span class="k k-function">function</span><a class="name" href="#digestSubject">digestSubject</a>
+<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:29" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:29</a></header>
+<pre><code>function digestSubject(value: string): string</code></pre>
+<p>Băm giá trị nhạy cảm (email, token) trước khi đưa vào khoá rate limit để Redis không giữ email hay token thô (nhìn được qua <code>KEYS</code>, <code>MONITOR</code>, bản sao lưu). SHA-256 không khoá nên email đoán được vẫn có thể dò ngược nếu kẻ xấu đã đọc được Redis; token feed đủ dài, ngẫu nhiên nên an toàn. TODO: dùng HMAC khi API có khoá bí mật riêng cho việc này.</p>
+</article>
+<article id="subjectFor" class="sym" data-q="subjectfor  apps/api/src/shared/rate-limit.guard.ts">
+<header><span class="k k-function">function</span><a class="name" href="#subjectFor">subjectFor</a>
+<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:33" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:33</a></header>
+<pre><code>function subjectFor(</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 <article id="RateLimitGuard" class="sym" data-q="ratelimitguard guard giới hạn tốc độ (spec/05 §6):
@@ -8015,13 +8045,13 @@ nhờ vậy form html thường cũng không chạm được handler. apps/api/s
 - đính kèm headers `ratelimit-policy` và `ratelimit` (draft -11 rfc 9651).
 - vượt: ném `apperror(&quot;rate_limited&quot;)` kèm `retryafterms` để errorfilter trả 429 và header `retry-after`. apps/api/src/shared/rate-limit.guard.ts">
 <header><span class="k k-class">class</span><a class="name" href="#RateLimitGuard">RateLimitGuard</a>
-<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:59" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:59</a></header>
+<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:69" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:69</a></header>
 <pre><code>@Injectable()</code></pre>
 <p>Guard giới hạn tốc độ (spec/05 §6):</p><ul><li>Bỏ qua <code>/health</code> và <code>/.well-known/jwks.json</code>.</li><li>Nếu endpoint có <code>rateLimit</code> riêng: áp dụng luật riêng của endpoint.</li><li>Nếu không có luật riêng: áp dụng luật mặc định (120 req/phút/user hoặc 60 req/phút/IP).</li><li>Đính kèm headers <code>RateLimit-Policy</code> và <a href="#RateLimit"><code>RateLimit</code></a> (draft -11 RFC 9651).</li><li>Vượt: ném <code>AppError(&quot;rate_limited&quot;)</code> kèm <code>retryAfterMs</code> để ErrorFilter trả 429 và header <code>Retry-After</code>.</li></ul>
 </article>
 <article id="RateLimitGuard.canActivate" class="sym" data-q="ratelimitguard.canactivate  apps/api/src/shared/rate-limit.guard.ts">
 <header><span class="k k-method">method</span><a class="name" href="#RateLimitGuard.canActivate">RateLimitGuard.canActivate</a>
-<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:66" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:66</a></header>
+<a class="open" data-zed="apps/api/src/shared/rate-limit.guard.ts:76" title="Mở trong Zed">apps/api/src/shared/rate-limit.guard.ts:76</a></header>
 <pre><code>async canActivate(context: ExecutionContext): Promise&lt;boolean&gt;</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
@@ -9192,7 +9222,7 @@ mặc định theo hệ thống (không có thuộc tính); &quot;light&quot; ho
 <article id="reconnectDelay" class="sym" data-q="reconnectdelay thời gian chờ (ms) trước lần nối lại websocket thứ `attempt`, theo `spec/04-realtime.md` §2: exponential backoff + full jitter, chờ ngẫu nhiên trong 0..min(30 giây, 500 ms × 2^attempt).
 `retryafterms` do server báo (trong `connection:closing`) là mức sàn: không bao giờ chờ ít hơn. apps/web/src/lib/world/backoff.ts">
 <header><span class="k k-function">function</span><a class="name" href="#reconnectDelay">reconnectDelay</a>
-<a class="open" data-zed="apps/web/src/lib/world/backoff.ts:5" title="Mở trong Zed">apps/web/src/lib/world/backoff.ts:5</a></header>
+<a class="open" data-zed="apps/web/src/lib/world/backoff.ts:7" title="Mở trong Zed">apps/web/src/lib/world/backoff.ts:7</a></header>
 <pre><code>function reconnectDelay(</code></pre>
 <p>Thời gian chờ (ms) trước lần nối lại WebSocket thứ <code>attempt</code>, theo <code>spec/04-realtime.md</code> §2: exponential backoff + full jitter, chờ ngẫu nhiên trong 0..min(30 giây, 500 ms × 2^attempt). <code>retryAfterMs</code> do server báo (trong <code>connection:closing</code>) là mức sàn: không bao giờ chờ ít hơn.</p>
 </article>

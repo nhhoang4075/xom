@@ -13,7 +13,7 @@ export type MemoryEventBusOptions = {
    * chạy nhanh; adapter Redis dùng khoảng chờ `XAUTOCLAIM` riêng (cấu hình ở adapter đó).
    */
   retryDelayMs?: number;
-  /** Số entry tối đa giữ lại cho group sinh sau (mặc định 10 000), tương tự `XADD MAXLEN`; entry cũ hơn bị bỏ. */
+  /** Số entry tối đa giữ lại cho group sinh sau (mặc định 10 000); entry cũ hơn bị bỏ. Bản bộ nhớ chỉ cho dev/test nên vẫn cắt theo số lượng, không theo tuổi như adapter Redis. */
   maxLen?: number;
 };
 
