@@ -321,7 +321,7 @@ Minh (ngoài)            world                    An (trong zone)
 
 | Mục | Quy ước |
 |---|---|
-| Stream | `bus:activity`, consumer group theo app (`worker`, `world`) |
+| Stream | `bus:activity`, consumer group theo app: `worker`; `world:<tên instance>` (mỗi instance world một nhóm riêng, vì các consumer trong cùng nhóm chia nhau event còn mọi instance world cần thấy mọi `member.left`; tên instance từ `WORLD_INSTANCE`, mặc định `world-1`) |
 | Entry | `XADD bus:activity * type <type> payload <json>`; `payload` là toàn bộ BusEvent (JSON, không MessagePack) |
 | Giữ event | Theo **tuổi 7 ngày** (cắt bằng `XADD … MINID ~ <now - 7 ngày>`), không theo số lượng, để worker chậm hay ngừng một thời gian không làm mất event thưởng. Trần an toàn **500 000 entry** (xấp xỉ): vì `XADD` chỉ nhận `MAXLEN` hoặc `MINID`, adapter đọc `XLEN` sau mỗi `XADD` và `XTRIM MAXLEN ~` khi vượt trần; chạm trần là **cảnh báo** (log/callback), không im lặng. Cả 7 ngày và 500 000 là tuỳ chọn có mặc định |
 | Giao lại | Handler ném lỗi hoặc payload hỏng thì event ở lại pending và được giao lại sau exponential backoff + full jitter: chờ ngẫu nhiên 0..min(10 phút, 30 giây × 2^n), n = số lần giao đã xảy ra - 1 (lần thử lại đầu n = 0). Công thức dùng chung `fullJitterDelay` (`packages/core/src/rules/backoff.ts`, cùng hàm với "Nối lại" ở §2). Giao ít nhất một lần, nên bên nhận khử trùng bằng `busEventId` |

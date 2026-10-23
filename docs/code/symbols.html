@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>266</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>266</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a><a href="../bao-mat.html">Bảo mật trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1357 type, hằng số, hàm và class được export; 1306 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1363 type, hằng số, hàm và class được export; 1312 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -6860,11 +6860,11 @@ diện mạo (`look`) hỏng thì dùng diện mạo mặc định. packages/ser
 <p>Đọc hồ sơ để <a href="#SpaceSim.join"><code>SpaceSim.join</code></a> một thành viên; <code>role</code> lấy từ connection token vừa dùng. Trả <code>null</code> nếu tài khoản không còn (đã xoá). Diện mạo (<code>look</code>) hỏng thì dùng diện mạo mặc định.</p>
 </article>
 <article id="currentMembers" class="sym" data-q="currentmembers vai trò hiện tại của những người trong `userids` vẫn còn là thành viên xóm và không bị cấm. ai vắng mặt trong kết quả là đã bị mời ra hoặc cấm từ lúc kết nối.
-tạm thay cho các busevent `member.*` cho tới khi có redis. packages/services/src/world/members.ts">
+lưới an toàn của world bên cạnh busevent `member.left` (world kiểm tra định kỳ mỗi `membership_recheck_ms`). packages/services/src/world/members.ts">
 <header><span class="k k-function">function</span><a class="name" href="#currentMembers">currentMembers</a>
 <a class="open" data-zed="packages/services/src/world/members.ts:69" title="Mở trong Zed">packages/services/src/world/members.ts:69</a></header>
 <pre><code>async function currentMembers(</code></pre>
-<p>Vai trò hiện tại của những người trong <code>userIds</code> vẫn còn là thành viên xóm và không bị cấm. Ai vắng mặt trong kết quả là đã bị mời ra hoặc cấm từ lúc kết nối. Tạm thay cho các BusEvent <code>member.*</code> cho tới khi có Redis.</p>
+<p>Vai trò hiện tại của những người trong <code>userIds</code> vẫn còn là thành viên xóm và không bị cấm. Ai vắng mặt trong kết quả là đã bị mời ra hoặc cấm từ lúc kết nối. Lưới an toàn của world bên cạnh BusEvent <code>member.left</code> (world kiểm tra định kỳ mỗi <a href="#MEMBERSHIP_RECHECK_MS"><code>MEMBERSHIP_RECHECK_MS</code></a>).</p>
 </article>
 </section>
 <section class="file" data-file="packages/services/src/world/space-map.ts">
@@ -8317,7 +8317,7 @@ cung cấp:
 </section>
 </section>
 <section class="group" id="g-apps-world">
-<h2>apps/world <small>38 symbol</small></h2>
+<h2>apps/world <small>44 symbol</small></h2>
 <p class="gnote">WebSocket, chạy SpaceSim.</p>
 <section class="file" data-file="apps/world/src/config/config.ts">
 <h3><a data-zed="apps/world/src/config/config.ts">config/config.ts</a></h3>
@@ -8330,7 +8330,7 @@ cung cấp:
 <article id="apps-world-src-config-config-ts--loadConfig" class="sym" data-q="loadconfig đọc và kiểm tra biến môi trường thành {@link worldconfig}; ném lỗi ngay lúc khởi động nếu thiếu hoặc không an toàn.
 luật `web_origin` giống `apps/api`: đúng một origin, không wildcard, không path, và phải là https khi production. apps/world/src/config/config.ts">
 <header><span class="k k-function">function</span><a class="name" href="#apps-world-src-config-config-ts--loadConfig">loadConfig</a>
-<a class="open" data-zed="apps/world/src/config/config.ts:25" title="Mở trong Zed">apps/world/src/config/config.ts:25</a></header>
+<a class="open" data-zed="apps/world/src/config/config.ts:27" title="Mở trong Zed">apps/world/src/config/config.ts:27</a></header>
 <pre><code>function loadConfig(env: Env): WorldConfig</code></pre>
 <p>Đọc và kiểm tra biến môi trường thành <a href="#WorldConfig"><code>WorldConfig</code></a>; ném lỗi ngay lúc khởi động nếu thiếu hoặc không an toàn. Luật <code>WEB_ORIGIN</code> giống <code>apps/api</code>: đúng một origin, không wildcard, không path, và phải là https khi production.</p>
 </article>
@@ -8453,23 +8453,63 @@ tick không bao giờ chờ db. lỗi vi phạm ràng buộc thì bỏ fact đó
 <p><code>Logger</code> mặc định, in ra console với tiền tố <code>[world]</code>.</p>
 </article>
 </section>
+<section class="file" data-file="apps/world/src/member-eviction.ts">
+<h3><a data-zed="apps/world/src/member-eviction.ts">member-eviction.ts</a></h3>
+<article id="WORLD_GROUP_PREFIX" class="sym" data-q="world_group_prefix hằng số: tên nhóm đọc eventbus của world là `world:&lt;tên instance&gt;`; mỗi instance một nhóm riêng để mọi instance đều nhận mọi event (trong cùng nhóm các consumer chia nhau event). apps/world/src/member-eviction.ts">
+<header><span class="k k-const">const</span><a class="name" href="#WORLD_GROUP_PREFIX">WORLD_GROUP_PREFIX</a>
+<a class="open" data-zed="apps/world/src/member-eviction.ts:8" title="Mở trong Zed">apps/world/src/member-eviction.ts:8</a></header>
+<pre><code>const WORLD_GROUP_PREFIX = &quot;world&quot;;</code></pre>
+<p>Hằng số: tên nhóm đọc EventBus của world là <code>world:&lt;tên instance&gt;</code>; mỗi instance một nhóm riêng để MỌI instance đều nhận mọi event (trong cùng nhóm các consumer chia nhau event).</p>
+</article>
+<article id="MEMBER_LEFT_MAX_AGE_MS" class="sym" data-q="member_left_max_age_ms hằng số: event `member.left` cũ hơn bấy nhiêu mili-giây bị bỏ qua. nhóm mới đọc từ đầu stream nên instance mới khởi động sẽ thấy lại event cũ; người đã được mời vào lại không được bị đuổi nhầm. vòng kiểm tra `membership_recheck_ms` đỡ phần event bị bỏ. apps/world/src/member-eviction.ts">
+<header><span class="k k-const">const</span><a class="name" href="#MEMBER_LEFT_MAX_AGE_MS">MEMBER_LEFT_MAX_AGE_MS</a>
+<a class="open" data-zed="apps/world/src/member-eviction.ts:11" title="Mở trong Zed">apps/world/src/member-eviction.ts:11</a></header>
+<pre><code>const MEMBER_LEFT_MAX_AGE_MS = 60_000;</code></pre>
+<p>Hằng số: event <code>member.left</code> cũ hơn bấy nhiêu mili-giây bị bỏ qua. Nhóm mới đọc từ đầu stream nên instance mới khởi động sẽ thấy lại event cũ; người đã được mời vào lại không được bị đuổi nhầm. Vòng kiểm tra <a href="#MEMBERSHIP_RECHECK_MS"><code>MEMBERSHIP_RECHECK_MS</code></a> đỡ phần event bị bỏ.</p>
+</article>
+<article id="CLOSE_REASON_FOR_LEFT" class="sym" data-q="close_reason_for_left lý do đóng `connection:closing` ứng với `reason` của `member.left` (spec/04 dòng 59: `removed`, `banned`, `normal`). apps/world/src/member-eviction.ts">
+<header><span class="k k-const">const</span><a class="name" href="#CLOSE_REASON_FOR_LEFT">CLOSE_REASON_FOR_LEFT</a>
+<a class="open" data-zed="apps/world/src/member-eviction.ts:14" title="Mở trong Zed">apps/world/src/member-eviction.ts:14</a></header>
+<pre><code>const CLOSE_REASON_FOR_LEFT: Record&lt;&quot;left&quot; | &quot;removed&quot; | &quot;banned&quot;, CloseReason&gt; = {</code></pre>
+<p>Lý do đóng <code>connection:closing</code> ứng với <code>reason</code> của <code>member.left</code> (spec/04 dòng 59: <code>removed</code>, <code>banned</code>, <code>normal</code>).</p>
+</article>
+<article id="MemberEvictionDeps" class="sym" data-q="memberevictiondeps những thứ {@link createmembereviction} cần từ world. apps/world/src/member-eviction.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#MemberEvictionDeps">MemberEvictionDeps</a>
+<a class="open" data-zed="apps/world/src/member-eviction.ts:21" title="Mở trong Zed">apps/world/src/member-eviction.ts:21</a></header>
+<pre><code>interface MemberEvictionDeps</code></pre>
+<p>Những thứ <a href="#createMemberEviction"><code>createMemberEviction</code></a> cần từ world.</p>
+</article>
+<article id="evictConn" class="sym" data-q="evictconn cho avatar của `conn` rời xóm rồi đóng connection (`retryable: false`). dùng chung cho busevent `member.left`
+và vòng kiểm tra thành viên. connection chưa vào xóm thì chỉ đóng. apps/world/src/member-eviction.ts">
+<header><span class="k k-function">function</span><a class="name" href="#evictConn">evictConn</a>
+<a class="open" data-zed="apps/world/src/member-eviction.ts:34" title="Mở trong Zed">apps/world/src/member-eviction.ts:34</a></header>
+<pre><code>function evictConn(</code></pre>
+<p>Cho avatar của <code>conn</code> rời xóm rồi đóng connection (<code>retryable: false</code>). Dùng chung cho BusEvent <code>member.left</code> và vòng kiểm tra thành viên. Connection chưa vào xóm thì chỉ đóng.</p>
+</article>
+<article id="createMemberEviction" class="sym" data-q="createmembereviction dựng bộ xử lý `member.left`; trả hàm nhận busevent bất kỳ. không bao giờ ném lỗi (event hỏng chỉ được log), và nhận trùng event vẫn an toàn. apps/world/src/member-eviction.ts">
+<header><span class="k k-function">function</span><a class="name" href="#createMemberEviction">createMemberEviction</a>
+<a class="open" data-zed="apps/world/src/member-eviction.ts:51" title="Mở trong Zed">apps/world/src/member-eviction.ts:51</a></header>
+<pre><code>function createMemberEviction(deps: MemberEvictionDeps)</code></pre>
+<p>Dựng bộ xử lý <code>member.left</code>; trả hàm nhận BusEvent bất kỳ. Không bao giờ ném lỗi (event hỏng chỉ được log), và nhận trùng event vẫn an toàn.</p>
+</article>
+</section>
 <section class="file" data-file="apps/world/src/membership.ts">
 <h3><a data-zed="apps/world/src/membership.ts">membership.ts</a></h3>
-<article id="MEMBERSHIP_RECHECK_MS" class="sym" data-q="membership_recheck_ms hằng số: chu kỳ (ms) kiểm tra lại người đang kết nối còn là thành viên, chưa bị cấm không (tạm thay busevent cho tới khi có redis). apps/world/src/membership.ts">
+<article id="MEMBERSHIP_RECHECK_MS" class="sym" data-q="membership_recheck_ms hằng số: chu kỳ (ms) kiểm tra lại người đang kết nối còn là thành viên, chưa bị cấm không (lưới an toàn bên cạnh busevent `member.left`, xem `member-eviction.ts`; event bị mất thì tối đa sau chu kỳ này người đó vẫn bị mời ra). apps/world/src/membership.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MEMBERSHIP_RECHECK_MS">MEMBERSHIP_RECHECK_MS</a>
-<a class="open" data-zed="apps/world/src/membership.ts:9" title="Mở trong Zed">apps/world/src/membership.ts:9</a></header>
+<a class="open" data-zed="apps/world/src/membership.ts:10" title="Mở trong Zed">apps/world/src/membership.ts:10</a></header>
 <pre><code>const MEMBERSHIP_RECHECK_MS = 30_000;</code></pre>
-<p>Hằng số: chu kỳ (ms) kiểm tra lại người đang kết nối còn là thành viên, chưa bị cấm không (tạm thay BusEvent cho tới khi có Redis).</p>
+<p>Hằng số: chu kỳ (ms) kiểm tra lại người đang kết nối còn là thành viên, chưa bị cấm không (lưới an toàn bên cạnh BusEvent <code>member.left</code>, xem <code>member-eviction.ts</code>; event bị mất thì tối đa sau chu kỳ này người đó vẫn bị mời ra).</p>
 </article>
 <article id="MembershipDeps" class="sym" data-q="membershipdeps những thứ {@link createmembershipcheck} cần từ world. apps/world/src/membership.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#MembershipDeps">MembershipDeps</a>
-<a class="open" data-zed="apps/world/src/membership.ts:12" title="Mở trong Zed">apps/world/src/membership.ts:12</a></header>
+<a class="open" data-zed="apps/world/src/membership.ts:13" title="Mở trong Zed">apps/world/src/membership.ts:13</a></header>
 <pre><code>interface MembershipDeps</code></pre>
 <p>Những thứ <a href="#createMembershipCheck"><code>createMembershipCheck</code></a> cần từ world.</p>
 </article>
 <article id="createMembershipCheck" class="sym" data-q="createmembershipcheck dựng bộ kiểm tra thành viên; `recheck` chạy ngay, `tick` chỉ chạy khi đã qua `membership_recheck_ms`. apps/world/src/membership.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createMembershipCheck">createMembershipCheck</a>
-<a class="open" data-zed="apps/world/src/membership.ts:21" title="Mở trong Zed">apps/world/src/membership.ts:21</a></header>
+<a class="open" data-zed="apps/world/src/membership.ts:22" title="Mở trong Zed">apps/world/src/membership.ts:22</a></header>
 <pre><code>function createMembershipCheck({ db, log, now, runtimes, closeConn }: MembershipDeps)</code></pre>
 <p>Dựng bộ kiểm tra thành viên; <code>recheck</code> chạy ngay, <code>tick</code> chỉ chạy khi đã qua <a href="#MEMBERSHIP_RECHECK_MS"><code>MEMBERSHIP_RECHECK_MS</code></a>.</p>
 </article>
@@ -8530,26 +8570,26 @@ bộ nhớ bị chặn bởi ngưỡng lạm dụng: vượt ngưỡng thì conn
 <h3><a data-zed="apps/world/src/server.ts">server.ts</a></h3>
 <article id="FLUSH_INTERVAL_MS" class="sym" data-q="flush_interval_ms hằng số: chu kỳ (ms) xả hàng đợi fact xuống db. apps/world/src/server.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FLUSH_INTERVAL_MS">FLUSH_INTERVAL_MS</a>
-<a class="open" data-zed="apps/world/src/server.ts:27" title="Mở trong Zed">apps/world/src/server.ts:27</a></header>
+<a class="open" data-zed="apps/world/src/server.ts:29" title="Mở trong Zed">apps/world/src/server.ts:29</a></header>
 <pre><code>const FLUSH_INTERVAL_MS = 500;</code></pre>
 <p>Hằng số: chu kỳ (ms) xả hàng đợi fact xuống DB.</p>
 </article>
 <article id="WorldOptions" class="sym" data-q="worldoptions tuỳ chọn khởi động world cho {@link startworld}; ngoài `config`, `db`, `clock` đều có thể thay trong test. apps/world/src/server.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#WorldOptions">WorldOptions</a>
-<a class="open" data-zed="apps/world/src/server.ts:48" title="Mở trong Zed">apps/world/src/server.ts:48</a></header>
+<a class="open" data-zed="apps/world/src/server.ts:50" title="Mở trong Zed">apps/world/src/server.ts:50</a></header>
 <pre><code>interface WorldOptions</code></pre>
 <p>Tuỳ chọn khởi động world cho <a href="#startWorld"><code>startWorld</code></a>; ngoài <code>config</code>, <code>db</code>, <code>clock</code> đều có thể thay trong test.</p>
 </article>
 <article id="WorldServer" class="sym" data-q="worldserver tay cầm của world đang chạy do {@link startworld} trả về. apps/world/src/server.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#WorldServer">WorldServer</a>
-<a class="open" data-zed="apps/world/src/server.ts:63" title="Mở trong Zed">apps/world/src/server.ts:63</a></header>
+<a class="open" data-zed="apps/world/src/server.ts:67" title="Mở trong Zed">apps/world/src/server.ts:67</a></header>
 <pre><code>interface WorldServer</code></pre>
 <p>Tay cầm của world đang chạy do <a href="#startWorld"><code>startWorld</code></a> trả về.</p>
 </article>
 <article id="startWorld" class="sym" data-q="startworld khởi động world: nạp cấu hình, dọn `zone_visits` mồ côi, mở `bun.serve` (`/health`, `/ws`) và chạy vòng tick 15 hz cùng vòng xả fact.
 thin shell quanh `spacesim` (packages/core/sim): kiểm tra nâng cấp -&gt; giải mã/kiểm tra/giới hạn tốc độ -&gt; `spacesim.handle` -&gt; định tuyến `outgoing` theo `target` -&gt; xếp hàng fact. spec: spec/04, spec/03 §2. apps/world/src/server.ts">
 <header><span class="k k-function">function</span><a class="name" href="#startWorld">startWorld</a>
-<a class="open" data-zed="apps/world/src/server.ts:87" title="Mở trong Zed">apps/world/src/server.ts:87</a></header>
+<a class="open" data-zed="apps/world/src/server.ts:91" title="Mở trong Zed">apps/world/src/server.ts:91</a></header>
 <pre><code>async function startWorld(opts: WorldOptions): Promise&lt;WorldServer&gt;</code></pre>
 <p>Khởi động world: nạp cấu hình, dọn <code>zone_visits</code> mồ côi, mở <code>Bun.serve</code> (<code>/health</code>, <code>/ws</code>) và chạy vòng tick 15 Hz cùng vòng xả fact. Thin shell quanh <a href="#SpaceSim"><code>SpaceSim</code></a> (packages/core/sim): kiểm tra nâng cấp -&gt; giải mã/kiểm tra/giới hạn tốc độ -&gt; <a href="#SpaceSim.handle"><code>SpaceSim.handle</code></a> -&gt; định tuyến <a href="#Outgoing"><code>Outgoing</code></a> theo <a href="#Target"><code>Target</code></a> -&gt; xếp hàng fact. Spec: spec/04, spec/03 §2.</p>
 </article>
