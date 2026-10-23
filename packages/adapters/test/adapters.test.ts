@@ -492,9 +492,9 @@ describe("EventBus and JobQueue boot rules", () => {
     expect(() => createEventBus({ APP_ENV: "production", EVENT_BUS: "redis" })).toThrow(
       "REDIS_URL is required",
     );
-    expect(() =>
+    expect(
       createEventBus({ APP_ENV: "production", EVENT_BUS: "redis", REDIS_URL: "redis://127.0.0.1:6379" }),
-    ).toThrow("not implemented yet (issue #104 phần Redis)");
+    ).toBeInstanceOf(RedisEventBus);
     expect(() => createEventBus({ APP_ENV: "dev", EVENT_BUS: "redis" })).toThrow("REDIS_URL is required");
     expect(() => createEventBus({ APP_ENV: "dev", EVENT_BUS: "kafka" })).toThrow('Unknown EVENT_BUS "kafka"');
   });
@@ -509,9 +509,9 @@ describe("EventBus and JobQueue boot rules", () => {
     expect(() => createJobQueue({ APP_ENV: "production", JOB_QUEUE: "bullmq" })).toThrow(
       "REDIS_URL is required",
     );
-    expect(() =>
+    expect(
       createJobQueue({ APP_ENV: "production", JOB_QUEUE: "bullmq", REDIS_URL: "redis://127.0.0.1:6379" }),
-    ).toThrow("not implemented yet (issue #104 phần Redis)");
+    ).toBeInstanceOf(BullMqJobQueue);
     expect(() => createJobQueue({ APP_ENV: "dev", JOB_QUEUE: "sidekiq" })).toThrow(
       'Unknown JOB_QUEUE "sidekiq"',
     );

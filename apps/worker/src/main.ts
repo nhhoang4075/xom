@@ -24,7 +24,7 @@ console.log(`worker started as ${config.consumerName} (APP_ENV=${config.appEnv})
 process.on("unhandledRejection", (err) => console.error("[worker] unhandled rejection", err));
 process.on("uncaughtException", (err) => console.error("[worker] uncaught exception", err));
 
-// The in-memory bus holds no socket, so keep the process alive until a signal arrives (the Redis bus will hold its own).
+// The in-memory bus holds no socket, so keep the process alive until a signal arrives (the Redis bus holds its own sockets).
 const keepAlive = setInterval(() => {}, 60_000);
 
 let stopping = false;
@@ -34,6 +34,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     stopping = true;
     clearInterval(keepAlive);
     await handle.stop(); // waits for the event being handled
+    await bus.close?.(); // closes the Redis connection (the in-memory bus has none)
     await close();
     process.exit(0);
   });

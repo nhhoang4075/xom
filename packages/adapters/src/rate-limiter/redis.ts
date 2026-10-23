@@ -28,7 +28,13 @@ export class RedisRateLimiter implements RateLimiter {
   constructor(
     private readonly redis: SharedRedis,
     private readonly clock: Clock = systemClock,
+    private readonly ownsRedis = false,
   ) {}
+
+  /** Đóng client dùng chung nếu limiter sở hữu nó (`ownsRedis`); không thì không làm gì (việc của {@link SharedRedis.close}). */
+  async close(): Promise<void> {
+    if (this.ownsRedis) await this.redis.close();
+  }
 
   async consume(req: RateLimitRequest): Promise<RateLimitResult> {
     const nowMs = this.clock.now().getTime();

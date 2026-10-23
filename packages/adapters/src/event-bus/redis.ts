@@ -27,6 +27,8 @@ export type RedisEventBusOptions = {
   blockMs?: number;
   /** Độ dài stream tối đa xấp xỉ (XADD MAXLEN ~), mặc định 10 000, giống {@link MemoryEventBus}. Entry cũ hơn bị bỏ. */
   maxLen?: number;
+  /** Đóng luôn client dùng chung khi `close()` (khi bus tự dựng client riêng, không chia sẻ với adapter khác). Mặc định false. */
+  ownsRedis?: boolean;
 };
 
 type Fields = { type: string; payload: string };
@@ -61,6 +63,7 @@ export class RedisEventBus implements EventBus {
   private readonly retryDelayMs: number;
   private readonly blockMs: number;
   private readonly maxLen: number;
+  private readonly ownsRedis: boolean;
   private readonly active = new Map<string, EventBusHandle>();
 
   constructor(
@@ -71,6 +74,7 @@ export class RedisEventBus implements EventBus {
     this.retryDelayMs = options.retryDelayMs ?? 30_000;
     this.blockMs = options.blockMs ?? 2000;
     this.maxLen = options.maxLen ?? 10_000;
+    this.ownsRedis = options.ownsRedis ?? false;
   }
 
   async publish(event: BusEvent): Promise<void> {
@@ -119,9 +123,10 @@ export class RedisEventBus implements EventBus {
     return handle;
   }
 
-  /** Dừng mọi đăng ký còn mở của bus này. Không đóng client dùng chung (việc của {@link SharedRedis.close}). */
+  /** Dừng mọi đăng ký còn mở của bus này. Client dùng chung chỉ bị đóng khi bus sở hữu nó (`ownsRedis`); không thì đó là việc của {@link SharedRedis.close}. */
   async close(): Promise<void> {
     await Promise.all([...this.active.values()].map((h) => h.stop()));
+    if (this.ownsRedis) await this.redis.close();
   }
 
   private async run(

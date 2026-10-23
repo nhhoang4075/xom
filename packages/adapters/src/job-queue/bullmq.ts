@@ -10,6 +10,8 @@ export type BullMqJobQueueOptions = {
   backoffMs?: number;
   /** Tiền tố mọi key của BullMQ. Mặc định `bull` (của BullMQ); chỉ đổi trong test để mỗi test có key riêng. */
   prefix?: string;
+  /** Đóng luôn client dùng chung khi `close()` (khi hàng đợi tự dựng client riêng, không chia sẻ với adapter khác). Mặc định false. */
+  ownsRedis?: boolean;
 };
 
 /** Job thất bại hẳn được giữ lại bấy nhiêu giây (và tối đa bấy nhiêu job) để điều tra. */
@@ -45,6 +47,7 @@ export class BullMqJobQueue implements JobQueue {
   private readonly maxAttempts: number;
   private readonly backoffMs: number;
   private readonly prefix: string | undefined;
+  private readonly ownsRedis: boolean;
   private readonly queues = new Map<string, Queue>();
   private readonly workers = new Map<string, Worker>();
   private closed = false;
@@ -56,6 +59,7 @@ export class BullMqJobQueue implements JobQueue {
     this.maxAttempts = Math.max(1, options.maxAttempts ?? 3);
     this.backoffMs = options.backoffMs ?? 1000;
     this.prefix = options.prefix;
+    this.ownsRedis = options.ownsRedis ?? false;
   }
 
   async enqueue(queue: string, data: unknown, options: JobOptions = {}): Promise<void> {
@@ -103,13 +107,14 @@ export class BullMqJobQueue implements JobQueue {
     };
   }
 
-  /** Dừng mọi worker và đóng các hàng của adapter này. Không đóng client dùng chung (việc của {@link SharedRedis.close}). */
+  /** Dừng mọi worker và đóng các hàng của adapter này. Client dùng chung chỉ bị đóng khi adapter sở hữu nó (`ownsRedis`); không thì đó là việc của {@link SharedRedis.close}. */
   async close(): Promise<void> {
     this.closed = true;
     await Promise.all([...this.workers.values()].map((w) => w.close()));
     this.workers.clear();
     await Promise.all([...this.queues.values()].map((q) => q.close()));
     this.queues.clear();
+    if (this.ownsRedis) await this.redis.close();
   }
 
   private queue(name: string): Queue {
