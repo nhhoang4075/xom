@@ -305,54 +305,89 @@ if (TEST_REDIS_URL) {
     });
 
     describe("full jitter backoff between deliveries", () => {
-      test("with random = 1 the gaps follow min(cap, base × 2^(deliveries - 1)): 200, 400, 800 ms", async () => {
-        const { bus } = newBus({ retryBaseMs: 200, retryCapMs: 800, random: () => 1 });
-        const times: number[] = [];
+      // Deterministic: no millisecond timing. The schedule of an entry is its idle time in the pending list, which the adapter sets to
+      // retryCapMs - delay after each failure; so after failure k we read the idle time with XPENDING and compare it to the delay the
+      // decision gives: min(cap, base × 2^(k-1)) × random. Then we make the entry due ourselves (idle = cap) to get the next delivery.
+      type Row = [id: string, consumer: string, idle: number, deliveries: number];
+      const pendingRow = async (stream: string) =>
+        ((await redis.client.xpending(stream, "worker", "-", "+", 1)) as Row[])[0];
+
+      /** Fails `expectedDelays.length` times; after each failure checks deliveries and the idle shift, then forces the next delivery. */
+      const checkSchedule = async (opts: RedisEventBusOptions, random: number, expectedDelays: number[]) => {
+        const cap = opts.retryCapMs as number;
+        const { stream, bus } = newBus({ ...opts, random: () => random });
+        let calls = 0;
         const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
-          times.push(Date.now());
-          if (times.length < 4) throw new Error("boom");
+          calls++;
+          throw new Error("boom");
         });
         await bus.publish(focusEnded());
-        await until(() => times.length === 4, "4 deliveries", 8000);
-        const gaps = times.slice(1).map((t, i) => t - (times[i] ?? 0));
-        const want = [200, 400, 800];
-        for (const [i, w] of want.entries()) {
-          expect(gaps[i]).toBeGreaterThanOrEqual(w - 30);
-          expect(gaps[i]).toBeLessThan(w + 450); // + up to one XREADGROUP block (50 ms) and scheduling noise
+        for (const [i, delay] of expectedDelays.entries()) {
+          const k = i + 1;
+          await until(() => calls === k, `delivery ${k}`, 5000);
+          const wantIdle = cap - delay;
+          let row = await pendingRow(stream);
+          const start = Date.now();
+          while ((row?.[2] ?? -1) < wantIdle) {
+            if (Date.now() - start > 5000)
+              throw new Error(`idle never reached ${wantIdle} after failure ${k}`);
+            await wait(5);
+            row = await pendingRow(stream);
+          }
+          expect(row?.[3]).toBe(k); // deliveries counted by XPENDING; the idle shift (XCLAIM JUSTID) does not add one
+          expect(row?.[2]).toBeLessThan(wantIdle + 2000); // idle = cap - delay + the little time that has passed since
+          if (delay > 0) {
+            // Not due yet: the delay is still running, so the entry must not have been delivered again.
+            expect(calls).toBe(k);
+            await redis.client.xclaim(
+              stream,
+              "worker",
+              "worker-1",
+              0,
+              row?.[0] as string,
+              "IDLE",
+              cap,
+              "JUSTID",
+            );
+          }
         }
         await h.stop();
+      };
+
+      test("random = 1: the delay after failure k is min(cap, base × 2^(k-1)): 1000, 2000, 4000, 8000 ms", async () => {
+        await checkSchedule({ retryBaseMs: 1000, retryCapMs: 100_000 }, 1, [1000, 2000, 4000, 8000]);
       });
 
-      test("the cap holds: with base 200 and cap 300 the third gap is 300 ms, not 800", async () => {
-        const { bus } = newBus({ retryBaseMs: 200, retryCapMs: 300, random: () => 1 });
-        const times: number[] = [];
+      test("the cap holds: base 1000, cap 3000 gives 1000, 2000, 3000, 3000 (not 4000, 8000)", async () => {
+        await checkSchedule({ retryBaseMs: 1000, retryCapMs: 3000 }, 1, [1000, 2000, 3000, 3000]);
+      });
+
+      test("random = 0.5 halves the window: base 2000 gives 1000, 2000, 4000", async () => {
+        await checkSchedule({ retryBaseMs: 2000, retryCapMs: 100_000 }, 0.5, [1000, 2000, 4000]);
+      });
+
+      test("random = 0: no wait at all, the 5 deliveries follow each other and the event is dead-lettered", async () => {
+        const dead: number[] = [];
+        const { bus } = newBus({
+          retryBaseMs: 30_000,
+          retryCapMs: 600_000,
+          random: () => 0,
+          onDeadLetter: (i) => void dead.push(i.deliveries),
+        });
+        let calls = 0;
         const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
-          times.push(Date.now());
-          if (times.length < 4) throw new Error("boom");
+          calls++;
+          throw new Error("boom");
         });
         await bus.publish(focusEnded());
-        await until(() => times.length === 4, "4 deliveries", 8000);
-        const gaps = times.slice(1).map((t, i) => t - (times[i] ?? 0));
-        expect(gaps[2]).toBeGreaterThanOrEqual(270);
-        expect(gaps[2]).toBeLessThan(750);
+        await until(() => dead.length === 1, "dead-lettered", 10_000);
+        expect(calls).toBe(5);
+        expect(dead).toEqual([5]);
         await h.stop();
       });
 
-      test("with random = 0 the retry is immediate (waits only for the next poll)", async () => {
-        const { bus } = newBus({ retryBaseMs: 10_000, retryCapMs: 60_000, random: () => 0 });
-        const times: number[] = [];
-        const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
-          times.push(Date.now());
-          if (times.length < 4) throw new Error("boom");
-        });
-        await bus.publish(focusEnded());
-        await until(() => times.length === 4, "4 deliveries", 3000);
-        await h.stop();
-      });
-
-      test("the schedule lives in the pending entry: its idle time is moved to cap - delay", async () => {
-        // base 5 s, cap 10 s, random = 1: first failure => wait 5 s => idle is set to 10 s - 5 s = 5 s.
-        const { stream, bus } = newBus({ retryBaseMs: 5000, retryCapMs: 10_000, random: () => 1 });
+      test("with a real delay pending the event is not redelivered: base 600 s, random = 1, nothing comes back during 400 ms", async () => {
+        const { stream, bus } = newBus({ retryBaseMs: 600_000, retryCapMs: 600_000, random: () => 1 });
         let calls = 0;
         const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
           calls++;
@@ -360,16 +395,9 @@ if (TEST_REDIS_URL) {
         });
         await bus.publish(focusEnded());
         await until(() => calls === 1, "first call");
-        await wait(100);
-        const rows = (await redis.client.xpending(stream, "worker", "-", "+", 1)) as [
-          string,
-          string,
-          number,
-          number,
-        ][];
-        expect(rows[0]?.[3]).toBe(1); // delivery count is not raised by the idle shift (XCLAIM JUSTID)
-        expect(rows[0]?.[2]).toBeGreaterThanOrEqual(4900);
-        expect(rows[0]?.[2]).toBeLessThan(5600);
+        await wait(400); // many poll rounds of the 50 ms loop
+        expect(calls).toBe(1);
+        expect(await pendingCount(stream)).toBe(1);
         await h.stop();
       });
     });
