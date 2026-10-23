@@ -4,6 +4,7 @@
  * TEST_DB_NAME (default xom_contract_test): use a different name per worktree when tests run in parallel.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
 import { SQL } from "bun";
 import { eq, sql } from "drizzle-orm";
 import { createDb, type Db } from "#src/client.ts";
@@ -113,6 +114,7 @@ describe("migrations", () => {
       "streaks",
       "quests",
       "quest_progress",
+      "quest_participants",
       "trees",
       "guestbook_entries",
       "meetups",
@@ -128,6 +130,99 @@ describe("migrations", () => {
     ];
     for (const t of expected) expect(names).toContain(t);
     expect(names.length).toBe(expected.length);
+  });
+
+  test("quests and streaks: pair is gone; quest_participants keyed by (quest, user) and cascades from the quest", async () => {
+    const cols = await raw`SELECT column_name FROM information_schema.columns WHERE table_name = 'streaks'`;
+    const names = cols.map((r: { column_name: string }) => r.column_name);
+    expect(names).not.toContain("kind");
+    expect(names).not.toContain("partner_id");
+    const qcols = await raw`SELECT column_name FROM information_schema.columns WHERE table_name = 'quests'`;
+    expect(qcols.map((r: { column_name: string }) => r.column_name)).not.toContain("partner_id");
+    const enums = await raw`SELECT typname FROM pg_type WHERE typname = 'streak_kind'`;
+    expect(enums.length).toBe(0);
+
+    const a = await makeUser("qp");
+    const b = await makeUser("qp");
+    const { spaceId } = await makeSpace(a);
+    const base = { questKey: "weekly_focus", kind: "weekly" as const, startsAt: new Date(), goal: {} };
+    // 'pair' is no longer a quest scope or kind (invalid enum input: 22P02)
+    expect(
+      await pgCode(raw`INSERT INTO quests (quest_key, scope, kind, user_id, starts_at, goal)
+        VALUES ('x_pair', 'pair', 'weekly', ${a}, now(), '{}')`),
+    ).toBe("22P02");
+    expect(
+      await pgCode(raw`INSERT INTO quests (quest_key, scope, kind, user_id, starts_at, goal)
+        VALUES ('x_pair', 'user', 'pair', ${a}, now(), '{}')`),
+    ).toBe("22P02");
+    // a streak is one row per user
+    await db.insert(s.streaks).values({ userId: a });
+    expect(await pgCode(db.insert(s.streaks).values({ userId: a }))).toBe("23505");
+
+    const [q] = await db
+      .insert(s.quests)
+      .values({ ...base, scope: "space", spaceId })
+      .returning();
+    const questId = q!.id;
+    const at = new Date();
+    await db.insert(s.questParticipants).values({ questId, userId: a, firstContributedAt: at });
+    await db.insert(s.questParticipants).values({ questId, userId: b, firstContributedAt: at });
+    expect(
+      await pgCode(db.insert(s.questParticipants).values({ questId, userId: a, firstContributedAt: at })),
+    ).toBe("23505");
+    await db.delete(s.quests).where(eq(s.quests.id, questId));
+    const left = await db.select().from(s.questParticipants).where(eq(s.questParticipants.questId, questId));
+    expect(left.length).toBe(0);
+  });
+
+  test("upgrade 0011 -> 0012: pair rows are removed, solo rows survive", async () => {
+    const upName = `${DB_NAME}_upgrade`;
+    const upUrl = ADMIN_URL.replace(/\/[^/]*$/, `/${upName}`);
+    const admin = new SQL(ADMIN_URL, { max: 1 });
+    await admin.unsafe(`DROP DATABASE IF EXISTS ${upName} WITH (FORCE)`);
+    await admin.unsafe(`CREATE DATABASE ${upName}`);
+    await admin.close();
+    const up = new SQL(upUrl, { max: 1 });
+    try {
+      const dir = `${import.meta.dir}/../drizzle`;
+      const files = readdirSync(dir)
+        .filter((f) => /^\d{4}_.*\.sql$/.test(f))
+        .sort();
+      const apply = async (f: string) => {
+        const text = await Bun.file(`${dir}/${f}`).text();
+        await up.begin(async (tx) => {
+          for (const stmt of text.split("--> statement-breakpoint")) if (stmt.trim()) await tx.unsafe(stmt);
+        });
+      };
+      const target = files.findIndex((f) => f.startsWith("0012_"));
+      expect(target).toBeGreaterThan(0);
+      for (const f of files.slice(0, target)) await apply(f);
+
+      await up`INSERT INTO users (id, handle, email, display_name) VALUES
+        ('00000000-0000-7000-8000-000000000001', 'up_one', 'u1@ex.vn', 'U1'),
+        ('00000000-0000-7000-8000-000000000002', 'up_two', 'u2@ex.vn', 'U2')`;
+      await up`INSERT INTO streaks (kind, user_id, partner_id, current, best) VALUES
+        ('solo', '00000000-0000-7000-8000-000000000001', NULL, 3, 5),
+        ('pair', '00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000002', 2, 2)`;
+      await up`INSERT INTO quests (quest_key, scope, kind, user_id, partner_id, starts_at, goal) VALUES
+        ('q_solo', 'user', 'weekly', '00000000-0000-7000-8000-000000000001', NULL, now(), '{}'),
+        ('q_pair', 'pair', 'pair', '00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000002', now(), '{}')`;
+      await up`INSERT INTO quest_progress (quest_id, metric, value) SELECT id, 'focus_minutes', 4 FROM quests`;
+
+      await apply(files[target] as string);
+
+      const st = await up`SELECT current, best FROM streaks`;
+      expect(st.map((r: { current: number; best: number }) => [r.current, r.best])).toEqual([[3, 5]]);
+      const qs = await up`SELECT quest_key, scope::text AS scope, kind::text AS kind FROM quests`;
+      expect(qs).toEqual([{ quest_key: "q_solo", scope: "user", kind: "weekly" }]);
+      const pr = await up`SELECT count(*)::int AS n FROM quest_progress`;
+      expect(pr[0].n).toBe(1);
+    } finally {
+      await up.close();
+      const admin2 = new SQL(ADMIN_URL, { max: 1 });
+      await admin2.unsafe(`DROP DATABASE IF EXISTS ${upName} WITH (FORCE)`);
+      await admin2.close();
+    }
   });
 
   test("re-running migrations is a no-op", async () => {

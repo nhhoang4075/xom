@@ -15,14 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz } from "./_common.ts";
 import { files } from "./collab.ts";
-import {
-  focusEndReasonEnum,
-  questKindEnum,
-  questScopeEnum,
-  rhythmEnum,
-  streakKindEnum,
-  treeStateEnum,
-} from "./enums.ts";
+import { focusEndReasonEnum, questKindEnum, questScopeEnum, rhythmEnum, treeStateEnum } from "./enums.ts";
 import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
 
@@ -196,7 +189,7 @@ export const thanks = pgTable(
 
 /**
  * Bảng `streaks`: Streak (chuỗi ngày liên tiếp có hoạt động). "Ngày" theo múi giờ `Asia/Ho_Chi_Minh`. Ghi bởi worker.
- * - `solo`: chỉ có `user_id`; `pair`: có thêm `partner_id` và luôn `user_id < partner_id`
+ * - một hàng mỗi user (`user_id` duy nhất)
  * - `current`, `best`: chuỗi hiện tại và dài nhất (`best >= current`); `last_day`: ngày hoạt động cuối
  * - `freezes_left`: số phiếu nghỉ (StreakFreeze) còn lại
  */
@@ -204,11 +197,9 @@ export const streaks = pgTable(
   "streaks",
   {
     id: id(),
-    kind: streakKindEnum("kind").notNull(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    partnerId: uuid("partner_id").references(() => users.id, { onDelete: "cascade" }),
     current: integer("current").notNull().default(0),
     best: integer("best").notNull().default(0),
     lastDay: date("last_day"),
@@ -216,20 +207,14 @@ export const streaks = pgTable(
     ...timestamps(),
   },
   (t) => [
-    uniqueIndex("streaks_solo_key").on(t.userId).where(sql`${t.kind} = 'solo'`),
-    uniqueIndex("streaks_pair_key").on(t.userId, t.partnerId).where(sql`${t.kind} = 'pair'`),
-    index("streaks_partner_idx").on(t.partnerId).where(sql`${t.partnerId} IS NOT NULL`),
-    check(
-      "streaks_shape",
-      sql`(${t.kind} = 'solo' AND ${t.partnerId} IS NULL) OR (${t.kind} = 'pair' AND ${t.userId} < ${t.partnerId})`,
-    ),
+    uniqueIndex("streaks_user_key").on(t.userId),
     check("streaks_numbers", sql`${t.current} >= 0 AND ${t.best} >= ${t.current} AND ${t.freezesLeft} >= 0`),
   ],
 );
 
 /**
  * Bảng `quests`: một nhiệm vụ cụ thể (Quest); định nghĩa nằm trong code theo `quest_key`. Ghi bởi worker.
- * - `scope`: `user` · `pair` · `space` quyết định cột nào được điền (`user_id`, `partner_id`, `space_id`)
+ * - `scope`: `user` · `space` quyết định cột nào được điền (`user_id`, `space_id`)
  * - `kind = 'build'` (công trình) luôn thuộc phạm vi `space` và có `area_key` là khu (`area:<key>` trong Tiled) sẽ mở; mỗi `(space_id, area_key)` chỉ một công trình
  * - `goal`: mục tiêu theo từng chỉ số, ví dụ `{ "coins": 1500, "focus_minutes": 3000 }`
  * - `reward_coins`; `completed_at` đặt khi đủ mục tiêu (thưởng và mở khu tự động)
@@ -243,7 +228,6 @@ export const quests = pgTable(
     kind: questKindEnum("kind").notNull(),
     spaceId: uuid("space_id").references(() => spaces.id, { onDelete: "cascade" }),
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
-    partnerId: uuid("partner_id").references(() => users.id, { onDelete: "cascade" }),
     // Build: Tiled layer `area:<key>` it unlocks
     areaKey: text("area_key"),
     // { metric: target } e.g. { "coins": 1500, "focus_minutes": 3000 }
@@ -263,9 +247,8 @@ export const quests = pgTable(
     check("quests_key_format", sql`${t.questKey} ~ '^[a-z0-9_]+$'`),
     check(
       "quests_scope_shape",
-      sql`(${t.scope} = 'user' AND ${t.userId} IS NOT NULL AND ${t.partnerId} IS NULL)
-       OR (${t.scope} = 'pair' AND ${t.userId} < ${t.partnerId})
-       OR (${t.scope} = 'space' AND ${t.spaceId} IS NOT NULL AND ${t.userId} IS NULL AND ${t.partnerId} IS NULL)`,
+      sql`(${t.scope} = 'user' AND ${t.userId} IS NOT NULL AND ${t.spaceId} IS NULL)
+       OR (${t.scope} = 'space' AND ${t.spaceId} IS NOT NULL AND ${t.userId} IS NULL)`,
     ),
     check(
       "quests_build_shape",
@@ -293,6 +276,24 @@ export const questProgress = pgTable(
     check("quest_progress_metric_format", sql`${t.metric} ~ '^[a-z0-9_]+$'`),
     check("quest_progress_value_nonneg", sql`${t.value} >= 0`),
   ],
+);
+
+/**
+ * Bảng `quest_participants`: người tham gia một nhiệm vụ `space` (có đóng góp tiến độ > 0 trong kỳ của nhiệm vụ); thưởng chỉ chia cho họ.
+ * Khoá chính `(quest_id, user_id)`; `first_contributed_at` là lần đóng góp đầu. Chỉ ghi thêm. Ghi bởi worker.
+ */
+export const questParticipants = pgTable(
+  "quest_participants",
+  {
+    questId: uuid("quest_id")
+      .notNull()
+      .references(() => quests.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    firstContributedAt: tstz("first_contributed_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.questId, t.userId] }), index("quest_participants_user_idx").on(t.userId)],
 );
 
 /**
