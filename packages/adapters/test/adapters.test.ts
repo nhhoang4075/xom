@@ -19,6 +19,7 @@ import {
   MemoryEventBus,
   MemoryJobQueue,
   MemoryRateLimiter,
+  RedisEventBus,
   RedisRateLimiter,
   ResendMailer,
   requireSecret,
@@ -433,6 +434,17 @@ describe("Port contract tests", () => {
   }
 
   testEventBusContract("MemoryEventBus", () => new MemoryEventBus({ retryDelayMs: 20 }));
+
+  if (TEST_REDIS_URL) {
+    const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
+    let streams = 0;
+    // retryDelayMs 100: longer than the contract's 20 ms handlers, so a consumer never reclaims an event another one is still running.
+    testEventBusContract(
+      "RedisEventBus",
+      () =>
+        new RedisEventBus(redis, { stream: `${namespace}:bus:${++streams}`, retryDelayMs: 100, blockMs: 50 }),
+    );
+  }
 
   testJobQueueContract("MemoryJobQueue", () => {
     const queue = new MemoryJobQueue({ maxAttempts: 3 });

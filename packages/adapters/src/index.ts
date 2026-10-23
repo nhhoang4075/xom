@@ -4,6 +4,7 @@ export * from "./clock/system.ts";
 export * from "./create-adapters.ts";
 export { type AppEnv, appEnv, type Env, requireSecret } from "./env.ts";
 export * from "./event-bus/memory.ts";
+export * from "./event-bus/redis.ts";
 export * from "./identity/fake.ts";
 export * from "./identity/google.ts";
 export * from "./ids/system.ts";
