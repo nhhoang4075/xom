@@ -377,7 +377,7 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | Zone | `zone:group-2` | Phòng nhóm 2 | open · talk · 6 |
 | Zone | `zone:group-3` | Phòng nhóm 3 | open · talk · 6 |
 | Zone | `zone:reading` | Phòng đọc | open · quiet · 16 |
-| Zone | `zone:office` | Phòng tiếp | private · talk · 4 |
+| Zone | `zone:office` | Phòng tiếp | private · talk · 4 (`private` hoãn, giai đoạn này là `open`; 02 §2.2) |
 | Area 1 | `area:courtyard` | Sân (`zone:courtyard` talk · 20) | 1.000 Xu |
 | Area 2 | `area:lab` | Phòng thực hành (`zone:lab` talk · 12) | 2.000 Xu, cấp xóm 3 |
 | Đồ có sẵn | | Hành lang: `cabinet`, `calendar`. Phòng chung: `whiteboard`. Mỗi phòng nhóm: `note_board`. Layer `decor`: bục, bàn tròn, giá sách cố định | |
