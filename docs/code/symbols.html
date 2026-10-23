@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>265</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>74</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>265</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>91</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1335 type, hằng số, hàm và class được export; 1289 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1352 type, hằng số, hàm và class được export; 1302 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -6903,7 +6903,7 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 </section>
 </section>
 <section class="group" id="g--xom-adapters">
-<h2>@xom/adapters <small>74 symbol</small></h2>
+<h2>@xom/adapters <small>91 symbol</small></h2>
 <p class="gnote">Cài đặt port bằng dịch vụ thật hoặc bản giả.</p>
 <section class="file" data-file="packages/adapters/src/base64url.ts">
 <h3><a data-zed="packages/adapters/src/base64url.ts">base64url.ts</a></h3>
@@ -6958,58 +6958,68 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 </section>
 <section class="file" data-file="packages/adapters/src/create-adapters.ts">
 <h3><a data-zed="packages/adapters/src/create-adapters.ts">create-adapters.ts</a></h3>
+<article id="Closable" class="sym" data-q="closable adapter giữ kết nối hoặc tiến trình nền cần đóng khi app tắt. packages/adapters/src/create-adapters.ts">
+<header><span class="k k-type">type</span><a class="name" href="#Closable">Closable</a>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:29" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:29</a></header>
+<pre><code>type Closable = { close(): Promise&lt;void&gt; };</code></pre>
+<p>Adapter giữ kết nối hoặc tiến trình nền cần đóng khi app tắt.</p>
+</article>
 <article id="createMailer" class="sym" data-q="createmailer chọn mailer theo `mailer` (bắt buộc, không có mặc định): `resend` (cần `resend_api_key`, `mail_from`) hoặc `console`.
 `console` chỉ cho phép khi `app_env` là dev/test vì nó in link đăng nhập; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createMailer">createMailer</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:29" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:29</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:35" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:35</a></header>
 <pre><code>function createMailer(env: Env): Mailer</code></pre>
 <p>Chọn mailer theo <a href="#MAILER"><code>MAILER</code></a> (bắt buộc, không có mặc định): <code>resend</code> (cần <code>RESEND_API_KEY</code>, <code>MAIL_FROM</code>) hoặc <code>console</code>. <code>console</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó in link đăng nhập; trái lại ném lỗi.</p>
 </article>
 <article id="createIdentityProvider" class="sym" data-q="createidentityprovider chọn nhà cung cấp danh tính theo `identity` (bắt buộc, không có mặc định): `google` (cần `google_client_id`, `google_client_secret`, `google_redirect_uri`) hoặc `fake`.
 `fake` chỉ cho phép khi `app_env` là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createIdentityProvider">createIdentityProvider</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:49" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:49</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:55" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:55</a></header>
 <pre><code>function createIdentityProvider(env: Env): IdentityProvider</code></pre>
 <p>Chọn nhà cung cấp danh tính theo <a href="#IDENTITY"><code>IDENTITY</code></a> (bắt buộc, không có mặc định): <code>google</code> (cần <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>, <code>GOOGLE_REDIRECT_URI</code>) hoặc <code>fake</code>. <code>fake</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó cho đăng nhập bằng email bất kỳ; trái lại ném lỗi.</p>
 </article>
 <article id="createObjectStore" class="sym" data-q="createobjectstore chọn kho lưu trữ file theo `object_store` (bắt buộc, không có mặc định): `disk` hoặc `r2`.
 `disk` chỉ cho phép khi `app_env` là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createObjectStore">createObjectStore</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:70" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:70</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:76" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:76</a></header>
 <pre><code>function createObjectStore(env: Env, clock: Clock): ObjectStore</code></pre>
 <p>Chọn kho lưu trữ file theo <a href="#OBJECT_STORE"><code>OBJECT_STORE</code></a> (bắt buộc, không có mặc định): <code>disk</code> hoặc <code>r2</code>. <code>disk</code> chỉ cho phép khi <code>APP_ENV</code> là dev/test vì nó lưu file trên đĩa cục bộ; trái lại ném lỗi.</p>
 </article>
-<article id="createRateLimiter" class="sym" data-q="createratelimiter chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi redis (spec/05 §6). packages/adapters/src/create-adapters.ts">
+<article id="createRateLimiter" class="sym" data-q="createratelimiter chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi redis (spec/05 §6).
+`redis` là client dùng chung của tiến trình (do {@link createadapters} tạo và đóng); không truyền thì dựng client riêng từ `redis_url`
+và limiter đóng nó trong `close()`. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createRateLimiter">createRateLimiter</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:89" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:89</a></header>
-<pre><code>function createRateLimiter(env: Env, clock: Clock = systemClock): RateLimiter</code></pre>
-<p>Chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi Redis (spec/05 §6).</p>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:97" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:97</a></header>
+<pre><code>function createRateLimiter(</code></pre>
+<p>Chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi Redis (spec/05 §6). <code>redis</code> là client dùng chung của tiến trình (do <a href="#createAdapters"><code>createAdapters</code></a> tạo và đóng); không truyền thì dựng client riêng từ <code>REDIS_URL</code> và limiter đóng nó trong <code>close()</code>.</p>
 </article>
 <article id="createEventBus" class="sym" data-q="createeventbus chọn eventbus theo `event_bus`: `memory` (mặc định chỉ khi `app_env` là dev/test) hoặc `redis` (redis streams, spec/03 §4).
-staging/production phải đặt `event_bus` tường minh; `memory` ở đó bị cấm để không âm thầm quay về bản giả. packages/adapters/src/create-adapters.ts">
+staging/production phải đặt `event_bus` tường minh; `memory` ở đó bị cấm để không âm thầm quay về bản giả.
+`redis` là client dùng chung của tiến trình; không truyền thì bus dựng client riêng từ `redis_url` và đóng nó trong `close()`. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createEventBus">createEventBus</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:109" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:109</a></header>
-<pre><code>function createEventBus(env: Env): EventBus</code></pre>
-<p>Chọn EventBus theo <code>EVENT_BUS</code>: <code>memory</code> (mặc định chỉ khi <code>APP_ENV</code> là dev/test) hoặc <code>redis</code> (Redis Streams, spec/03 §4). Staging/production phải đặt <code>EVENT_BUS</code> tường minh; <code>memory</code> ở đó bị cấm để không âm thầm quay về bản giả.</p>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:122" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:122</a></header>
+<pre><code>function createEventBus(env: Env, redis?: SharedRedis): EventBus &amp; Partial&lt;Closable&gt;</code></pre>
+<p>Chọn EventBus theo <code>EVENT_BUS</code>: <code>memory</code> (mặc định chỉ khi <code>APP_ENV</code> là dev/test) hoặc <code>redis</code> (Redis Streams, spec/03 §4). Staging/production phải đặt <code>EVENT_BUS</code> tường minh; <code>memory</code> ở đó bị cấm để không âm thầm quay về bản giả. <code>redis</code> là client dùng chung của tiến trình; không truyền thì bus dựng client riêng từ <code>REDIS_URL</code> và đóng nó trong <code>close()</code>.</p>
 </article>
 <article id="createJobQueue" class="sym" data-q="createjobqueue chọn jobqueue theo `job_queue`: `memory` (chạy ngay; mặc định chỉ khi `app_env` là dev/test) hoặc `bullmq` (spec/03 §4).
-staging/production phải đặt `job_queue` tường minh; `memory` ở đó bị cấm. packages/adapters/src/create-adapters.ts">
+staging/production phải đặt `job_queue` tường minh; `memory` ở đó bị cấm.
+`bullmq` dùng client dùng chung của tiến trình; không truyền thì hàng đợi dựng client riêng từ `redis_url` và đóng nó trong `close()`. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createJobQueue">createJobQueue</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:131" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:131</a></header>
-<pre><code>function createJobQueue(env: Env): JobQueue</code></pre>
-<p>Chọn JobQueue theo <code>JOB_QUEUE</code>: <code>memory</code> (chạy ngay; mặc định chỉ khi <code>APP_ENV</code> là dev/test) hoặc <code>bullmq</code> (spec/03 §4). Staging/production phải đặt <code>JOB_QUEUE</code> tường minh; <code>memory</code> ở đó bị cấm.</p>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:143" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:143</a></header>
+<pre><code>function createJobQueue(env: Env, redis?: SharedRedis): JobQueue &amp; Partial&lt;Closable&gt;</code></pre>
+<p>Chọn JobQueue theo <code>JOB_QUEUE</code>: <code>memory</code> (chạy ngay; mặc định chỉ khi <code>APP_ENV</code> là dev/test) hoặc <code>bullmq</code> (spec/03 §4). Staging/production phải đặt <code>JOB_QUEUE</code> tường minh; <code>memory</code> ở đó bị cấm. <code>bullmq</code> dùng client dùng chung của tiến trình; không truyền thì hàng đợi dựng client riêng từ <code>REDIS_URL</code> và đóng nó trong <code>close()</code>.</p>
 </article>
 <article id="Adapters" class="sym" data-q="adapters bộ adapter đã dựng từ env, truyền cho `deps` của services: đồng hồ, sinh id, mailer, identity, ký token,
 kho file, rate limiter, bus sự kiện và hàng đợi job. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#Adapters">Adapters</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:151" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:151</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:163" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:163</a></header>
 <pre><code>interface Adapters</code></pre>
 <p>Bộ adapter đã dựng từ env, truyền cho <a href="#Deps"><code>Deps</code></a> của services: đồng hồ, sinh ID, mailer, identity, ký token, kho file, rate limiter, bus sự kiện và hàng đợi job.</p>
 </article>
 <article id="createAdapters" class="sym" data-q="createadapters dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động.
 signer accesstoken là jwt eddsa từ `access_token_keys` + `access_token_current_kid` (xem {@link accesstokensignerfromenv}). connection token không cần khoá: đó là chuỗi ngẫu nhiên, db chỉ lưu hash. packages/adapters/src/create-adapters.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createAdapters">createAdapters</a>
-<a class="open" data-zed="packages/adapters/src/create-adapters.ts:168" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:168</a></header>
+<a class="open" data-zed="packages/adapters/src/create-adapters.ts:182" title="Mở trong Zed">packages/adapters/src/create-adapters.ts:182</a></header>
 <pre><code>function createAdapters(env: Env): Adapters</code></pre>
 <p>Dựng toàn bộ adapter từ env; cấu hình thiếu hoặc không an toàn thì ném lỗi ngay lúc khởi động. Signer AccessToken là JWT EdDSA từ <code>ACCESS_TOKEN_KEYS</code> + <code>ACCESS_TOKEN_CURRENT_KID</code> (xem <a href="#accessTokenSignerFromEnv"><code>accessTokenSignerFromEnv</code></a>). Connection token không cần khoá: đó là chuỗi ngẫu nhiên, DB chỉ lưu hash.</p>
 </article>
@@ -7094,6 +7104,50 @@ consumer group của spec/04 §13 để mọi bộ contract test chạy được
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 </section>
+<section class="file" data-file="packages/adapters/src/event-bus/redis.ts">
+<h3><a data-zed="packages/adapters/src/event-bus/redis.ts">event-bus/redis.ts</a></h3>
+<article id="RedisEventBusOptions" class="sym" data-q="rediseventbusoptions tuỳ chọn của {@link rediseventbus}. packages/adapters/src/event-bus/redis.ts">
+<header><span class="k k-type">type</span><a class="name" href="#RedisEventBusOptions">RedisEventBusOptions</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:17" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:17</a></header>
+<pre><code>type RedisEventBusOptions = {</code></pre>
+<p>Tuỳ chọn của <a href="#RedisEventBus"><code>RedisEventBus</code></a>.</p>
+</article>
+<article id="RedisEventBus" class="sym" data-q="rediseventbus eventbus bằng redis streams (spec/03 §4: `eventbus` | redis streams; spec/04 §13), cùng hành vi với {@link memoryeventbus} và
+chạy chung bộ contract test.
+
+- `publish`: `xadd bus:activity * type &lt;type&gt; payload &lt;json&gt;`; `payload` là toàn bộ busevent, mã hoá bằng `tostreamfields` (validate
+  schema, event sai thì ném và không ghi gì).
+- `subscribe`: tạo consumer group nếu chưa có (`xgroup create ... 0 mkstream`, nên group mới thấy cả event đã có trong stream),
+  mỗi consumer một vòng đọc tuần tự từng event một trên kết nối chặn riêng (`duplicate()` của client dùng chung), mỗi vòng:
+  `xautoclaim` event pending đã quá `retrydelayms`, nếu không có thì `xreadgroup ... block ... &gt;`.
+- ack (`xack`) sau khi handler resolve. handler ném lỗi (hoặc payload hỏng) thì event ở lại pending, đồng hồ chờ được đặt lại, và
+  `xautoclaim` giao lại cho một consumer của group sau `retrydelayms`. giao ít nhất một lần: bên nhận khử trùng bằng `buseventid`.
+- `types` lọc theo consumer; event bị lọc vẫn được ack không gọi handler.
+- `stop()` ngắt kết nối chặn, chờ event đang xử lý xong rồi thôi. entry đã đọc về mà chưa ack thì được giao lại như trên. packages/adapters/src/event-bus/redis.ts">
+<header><span class="k k-class">class</span><a class="name" href="#RedisEventBus">RedisEventBus</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:61" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:61</a></header>
+<pre><code>class RedisEventBus implements EventBus</code></pre>
+<p>EventBus bằng Redis Streams (spec/03 §4: <a href="#EventBus"><code>EventBus</code></a> | Redis Streams; spec/04 §13), cùng hành vi với <a href="#MemoryEventBus"><code>MemoryEventBus</code></a> và chạy chung bộ contract test.</p><ul><li><code>publish</code>: <code>XADD bus:activity * type &lt;type&gt; payload &lt;json&gt;</code>; <code>payload</code> là toàn bộ BusEvent, mã hoá bằng <a href="#toStreamFields"><code>toStreamFields</code></a> (validate</li></ul><p>  schema, event sai thì ném và không ghi gì).</p><ul><li><code>subscribe</code>: tạo consumer group nếu chưa có (<code>XGROUP CREATE ... 0 MKSTREAM</code>, nên group mới thấy cả event đã có trong stream),</li></ul><p>  mỗi consumer một vòng đọc tuần tự từng event một trên kết nối chặn riêng (<code>duplicate()</code> của client dùng chung), mỗi vòng:   <code>XAUTOCLAIM</code> event pending đã quá <code>retryDelayMs</code>, nếu không có thì <code>XREADGROUP ... BLOCK ... &gt;</code>.</p><ul><li>Ack (<code>XACK</code>) sau khi handler resolve. Handler ném lỗi (hoặc payload hỏng) thì event ở lại pending, đồng hồ chờ được đặt lại, và</li></ul><p>  <code>XAUTOCLAIM</code> giao lại cho một consumer của group sau <code>retryDelayMs</code>. Giao ít nhất một lần: bên nhận khử trùng bằng <code>busEventId</code>.</p><ul><li><code>types</code> lọc theo consumer; event bị lọc vẫn được ack không gọi handler.</li><li><code>stop()</code> ngắt kết nối chặn, chờ event đang xử lý xong rồi thôi. Entry đã đọc về mà chưa ack thì được giao lại như trên.</li></ul>
+</article>
+<article id="RedisEventBus.publish" class="sym" data-q="rediseventbus.publish  packages/adapters/src/event-bus/redis.ts">
+<header><span class="k k-method">method</span><a class="name" href="#RedisEventBus.publish">RedisEventBus.publish</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:80" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:80</a></header>
+<pre><code>async publish(event: BusEvent): Promise&lt;void&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="RedisEventBus.subscribe" class="sym" data-q="rediseventbus.subscribe  packages/adapters/src/event-bus/redis.ts">
+<header><span class="k k-method">method</span><a class="name" href="#RedisEventBus.subscribe">RedisEventBus.subscribe</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:95" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:95</a></header>
+<pre><code>async subscribe(sub: EventBusSubscription, handler: EventBusHandler): Promise&lt;EventBusHandle&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="RedisEventBus.close" class="sym" data-q="rediseventbus.close dừng mọi đăng ký còn mở của bus này. client dùng chung chỉ bị đóng khi bus sở hữu nó (`ownsredis`); không thì đó là việc của {@link sharedredis.close}. packages/adapters/src/event-bus/redis.ts">
+<header><span class="k k-method">method</span><a class="name" href="#RedisEventBus.close">RedisEventBus.close</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/redis.ts:127" title="Mở trong Zed">packages/adapters/src/event-bus/redis.ts:127</a></header>
+<pre><code>async close(): Promise&lt;void&gt;</code></pre>
+<p>Dừng mọi đăng ký còn mở của bus này. Client dùng chung chỉ bị đóng khi bus sở hữu nó (<code>ownsRedis</code>); không thì đó là việc của <a href="#SharedRedis.close"><code>SharedRedis.close</code></a>.</p>
+</article>
+</section>
 <section class="file" data-file="packages/adapters/src/identity/fake.ts">
 <h3><a data-zed="packages/adapters/src/identity/fake.ts">identity/fake.ts</a></h3>
 <article id="FakeIdentityProvider" class="sym" data-q="fakeidentityprovider nhà cung cấp giả cho dev/test (&quot;chọn người dùng có sẵn&quot;): `authurl` trỏ thẳng về callback với `code=&lt;email&gt;`, `exchange` đổi code đó thành hồ sơ đã xác minh.
@@ -7151,6 +7205,48 @@ nguy hiểm: cho ai đăng nhập thành ai, nên `createidentityprovider` chỉ
 <a class="open" data-zed="packages/adapters/src/ids/system.ts:7" title="Mở trong Zed">packages/adapters/src/ids/system.ts:7</a></header>
 <pre><code>const systemIds: IdGenerator = {</code></pre>
 <p>Bộ sinh ID thật: <code>uuid()</code> là UUIDv7; <code>token(bytes)</code> là chuỗi base64url của <code>bytes</code> byte ngẫu nhiên mật mã (mặc định 32 byte = 256 bit).</p>
+</article>
+</section>
+<section class="file" data-file="packages/adapters/src/job-queue/bullmq.ts">
+<h3><a data-zed="packages/adapters/src/job-queue/bullmq.ts">job-queue/bullmq.ts</a></h3>
+<article id="BullMqJobQueueOptions" class="sym" data-q="bullmqjobqueueoptions tuỳ chọn của {@link bullmqjobqueue}. packages/adapters/src/job-queue/bullmq.ts">
+<header><span class="k k-type">type</span><a class="name" href="#BullMqJobQueueOptions">BullMqJobQueueOptions</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/bullmq.ts:6" title="Mở trong Zed">packages/adapters/src/job-queue/bullmq.ts:6</a></header>
+<pre><code>type BullMqJobQueueOptions = {</code></pre>
+<p>Tuỳ chọn của <a href="#BullMqJobQueue"><code>BullMqJobQueue</code></a>.</p>
+</article>
+<article id="BullMqJobQueue" class="sym" data-q="bullmqjobqueue jobqueue bằng bullmq trên redis (spec/03 §4: `jobqueue` | bullmq; spec/_decisions.md: bullmq chỉ cho job nội bộ), chạy chung bộ
+contract test với {@link memoryjobqueue}.
+
+- `enqueue`: `delayms` thành `opts.delay`; `jobid` thành `opts.jobid` (mã hoá, xem {@link tobulljobid}) nên cùng `jobid` trong một hàng
+  chỉ xếp một lần khi job còn chờ. job xong thì bị xoá (`removeoncomplete`), nên xếp lại cùng `jobid` được; job thất bại hẳn được giữ để
+  điều tra nhưng bị xoá khi xếp lại cùng `jobid`, giống bản bộ nhớ.
+- `maxattempts` thành `opts.attempts` (tổng số lần chạy gồm lần đầu), backoff luỹ thừa từ `backoffms`.
+- `process`: một `worker` bullmq cho mỗi hàng, chạy tuần tự từng job (concurrency 1) trên kết nối chặn riêng (bullmq tự `duplicate()`
+  client dùng chung). `stop()` đóng worker và chờ job đang chạy xong. mỗi hàng chỉ một handler trong một tiến trình.
+- tên hàng không được chứa dấu `:` (luật của bullmq). packages/adapters/src/job-queue/bullmq.ts">
+<header><span class="k k-class">class</span><a class="name" href="#BullMqJobQueue">BullMqJobQueue</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/bullmq.ts:46" title="Mở trong Zed">packages/adapters/src/job-queue/bullmq.ts:46</a></header>
+<pre><code>class BullMqJobQueue implements JobQueue</code></pre>
+<p>JobQueue bằng BullMQ trên Redis (spec/03 §4: <a href="#JobQueue"><code>JobQueue</code></a> | BullMQ; spec/_decisions.md: BullMQ chỉ cho job nội bộ), chạy chung bộ contract test với <a href="#MemoryJobQueue"><code>MemoryJobQueue</code></a>.</p><ul><li><code>enqueue</code>: <code>delayMs</code> thành <code>opts.delay</code>; <code>jobId</code> thành <code>opts.jobId</code> (mã hoá, xem <code>toBullJobId</code>) nên cùng <code>jobId</code> trong một hàng</li></ul><p>  chỉ xếp một lần khi job còn chờ. Job xong thì bị xoá (<code>removeOnComplete</code>), nên xếp lại cùng <code>jobId</code> được; job thất bại hẳn được giữ để   điều tra nhưng bị xoá khi xếp lại cùng <code>jobId</code>, giống bản bộ nhớ.</p><ul><li><code>maxAttempts</code> thành <code>opts.attempts</code> (tổng số lần chạy gồm lần đầu), backoff luỹ thừa từ <code>backoffMs</code>.</li><li><code>process</code>: một <code>Worker</code> BullMQ cho mỗi hàng, chạy tuần tự từng job (concurrency 1) trên kết nối chặn riêng (BullMQ tự <code>duplicate()</code></li></ul><p>  client dùng chung). <code>stop()</code> đóng worker và chờ job đang chạy xong. Mỗi hàng chỉ một handler trong một tiến trình.</p><ul><li>Tên hàng không được chứa dấu <code>:</code> (luật của BullMQ).</li></ul>
+</article>
+<article id="BullMqJobQueue.enqueue" class="sym" data-q="bullmqjobqueue.enqueue  packages/adapters/src/job-queue/bullmq.ts">
+<header><span class="k k-method">method</span><a class="name" href="#BullMqJobQueue.enqueue">BullMqJobQueue.enqueue</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/bullmq.ts:65" title="Mở trong Zed">packages/adapters/src/job-queue/bullmq.ts:65</a></header>
+<pre><code>async enqueue(queue: string, data: unknown, options: JobOptions = {}): Promise&lt;void&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="BullMqJobQueue.process" class="sym" data-q="bullmqjobqueue.process  packages/adapters/src/job-queue/bullmq.ts">
+<header><span class="k k-method">method</span><a class="name" href="#BullMqJobQueue.process">BullMqJobQueue.process</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/bullmq.ts:84" title="Mở trong Zed">packages/adapters/src/job-queue/bullmq.ts:84</a></header>
+<pre><code>async process(queue: string, handler: JobHandler): Promise&lt;JobWorkerHandle&gt;</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+<article id="BullMqJobQueue.close" class="sym" data-q="bullmqjobqueue.close dừng mọi worker và đóng các hàng của adapter này. client dùng chung chỉ bị đóng khi adapter sở hữu nó (`ownsredis`); không thì đó là việc của {@link sharedredis.close}. packages/adapters/src/job-queue/bullmq.ts">
+<header><span class="k k-method">method</span><a class="name" href="#BullMqJobQueue.close">BullMqJobQueue.close</a>
+<a class="open" data-zed="packages/adapters/src/job-queue/bullmq.ts:111" title="Mở trong Zed">packages/adapters/src/job-queue/bullmq.ts:111</a></header>
+<pre><code>async close(): Promise&lt;void&gt;</code></pre>
+<p>Dừng mọi worker và đóng các hàng của adapter này. Client dùng chung chỉ bị đóng khi adapter sở hữu nó (<code>ownsRedis</code>); không thì đó là việc của <a href="#SharedRedis.close"><code>SharedRedis.close</code></a>.</p>
 </article>
 </section>
 <section class="file" data-file="packages/adapters/src/job-queue/memory.ts">
@@ -7367,18 +7463,61 @@ bị từ chối ngay lúc khởi động (fail-closed) cho tới khi có cài �
 </section>
 <section class="file" data-file="packages/adapters/src/rate-limiter/redis.ts">
 <h3><a data-zed="packages/adapters/src/rate-limiter/redis.ts">rate-limiter/redis.ts</a></h3>
-<article id="RedisRateLimiter" class="sym" data-q="redisratelimiter adapter giới hạn tốc độ bằng redis (spec/05 §6).
-stub ban đầu cho production/staging trước khi tích hợp client redis. packages/adapters/src/rate-limiter/redis.ts">
+<article id="RedisRateLimiter" class="sym" data-q="redisratelimiter rate limiter bằng redis cho staging/production (spec/05 §6: &quot;đếm bằng redis `ratelimit:{scope}:{id}:{window}`&quot;).
+cửa sổ cố định như {@link memoryratelimiter}: số cửa sổ = floor(now / windowms), key `ratelimit:{req.key}:{số cửa sổ}`
+(`req.key` đã gồm scope và id), hạn sống của key = phần còn lại của cửa sổ. cộng và đặt hạn sống nguyên tử bằng lua. một lượt
+bị chặn vẫn được tính vào bộ đếm, giống bản bộ nhớ. header theo draft-ietf-httpapi-ratelimit-headers bản -11. packages/adapters/src/rate-limiter/redis.ts">
 <header><span class="k k-class">class</span><a class="name" href="#RedisRateLimiter">RedisRateLimiter</a>
-<a class="open" data-zed="packages/adapters/src/rate-limiter/redis.ts:7" title="Mở trong Zed">packages/adapters/src/rate-limiter/redis.ts:7</a></header>
+<a class="open" data-zed="packages/adapters/src/rate-limiter/redis.ts:27" title="Mở trong Zed">packages/adapters/src/rate-limiter/redis.ts:27</a></header>
 <pre><code>class RedisRateLimiter implements RateLimiter</code></pre>
-<p>Adapter giới hạn tốc độ bằng Redis (spec/05 §6). Stub ban đầu cho production/staging trước khi tích hợp client Redis.</p>
+<p>Rate limiter bằng Redis cho staging/production (spec/05 §6: &quot;Đếm bằng Redis <code>ratelimit:{scope}:{id}:{window}</code>&quot;). Cửa sổ cố định như <a href="#MemoryRateLimiter"><code>MemoryRateLimiter</code></a>: số cửa sổ = floor(now / windowMs), key <code>ratelimit:{req.key}:{số cửa sổ}</code> (<code>req.key</code> đã gồm scope và id), hạn sống của key = phần còn lại của cửa sổ. Cộng và đặt hạn sống nguyên tử bằng Lua. Một lượt bị chặn vẫn được tính vào bộ đếm, giống bản bộ nhớ. Header theo draft-ietf-httpapi-ratelimit-headers bản -11.</p>
+</article>
+<article id="RedisRateLimiter.close" class="sym" data-q="redisratelimiter.close đóng client dùng chung nếu limiter sở hữu nó (`ownsredis`); không thì không làm gì (việc của {@link sharedredis.close}). packages/adapters/src/rate-limiter/redis.ts">
+<header><span class="k k-method">method</span><a class="name" href="#RedisRateLimiter.close">RedisRateLimiter.close</a>
+<a class="open" data-zed="packages/adapters/src/rate-limiter/redis.ts:35" title="Mở trong Zed">packages/adapters/src/rate-limiter/redis.ts:35</a></header>
+<pre><code>async close(): Promise&lt;void&gt;</code></pre>
+<p>Đóng client dùng chung nếu limiter sở hữu nó (<code>ownsRedis</code>); không thì không làm gì (việc của <a href="#SharedRedis.close"><code>SharedRedis.close</code></a>).</p>
 </article>
 <article id="RedisRateLimiter.consume" class="sym" data-q="redisratelimiter.consume  packages/adapters/src/rate-limiter/redis.ts">
 <header><span class="k k-method">method</span><a class="name" href="#RedisRateLimiter.consume">RedisRateLimiter.consume</a>
-<a class="open" data-zed="packages/adapters/src/rate-limiter/redis.ts:10" title="Mở trong Zed">packages/adapters/src/rate-limiter/redis.ts:10</a></header>
-<pre><code>async consume(_req: RateLimitRequest): Promise&lt;RateLimitResult&gt;</code></pre>
+<a class="open" data-zed="packages/adapters/src/rate-limiter/redis.ts:39" title="Mở trong Zed">packages/adapters/src/rate-limiter/redis.ts:39</a></header>
+<pre><code>async consume(req: RateLimitRequest): Promise&lt;RateLimitResult&gt;</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
+</article>
+</section>
+<section class="file" data-file="packages/adapters/src/redis/client.ts">
+<h3><a data-zed="packages/adapters/src/redis/client.ts">redis/client.ts</a></h3>
+<article id="RedisClient" class="sym" data-q="redisclient client `ioredis` dùng chung cho eventbus, jobqueue và ratelimiter (spec/03 §4: cả ba cùng một redis). packages/adapters/src/redis/client.ts">
+<header><span class="k k-type">type</span><a class="name" href="#RedisClient">RedisClient</a>
+<a class="open" data-zed="packages/adapters/src/redis/client.ts:4" title="Mở trong Zed">packages/adapters/src/redis/client.ts:4</a></header>
+<pre><code>type RedisClient = Redis;</code></pre>
+<p>Client <code>ioredis</code> dùng chung cho EventBus, JobQueue và RateLimiter (spec/03 §4: cả ba cùng một Redis).</p>
+</article>
+<article id="createRedisClient" class="sym" data-q="createredisclient tạo client ioredis từ `redis_url`. `maxretriesperrequest: null` là điều kiện của bullmq (worker chặn chờ job), và cũng hợp với
+xreadgroup block; `lazyconnect` để dựng adapter không mở kết nối cho tới lệnh đầu tiên. packages/adapters/src/redis/client.ts">
+<header><span class="k k-function">function</span><a class="name" href="#createRedisClient">createRedisClient</a>
+<a class="open" data-zed="packages/adapters/src/redis/client.ts:10" title="Mở trong Zed">packages/adapters/src/redis/client.ts:10</a></header>
+<pre><code>function createRedisClient(url: string): RedisClient</code></pre>
+<p>Tạo client ioredis từ <code>REDIS_URL</code>. <code>maxRetriesPerRequest: null</code> là điều kiện của BullMQ (worker chặn chờ job), và cũng hợp với XREADGROUP BLOCK; <code>lazyConnect</code> để dựng adapter không mở kết nối cho tới lệnh đầu tiên.</p>
+</article>
+<article id="SharedRedis" class="sym" data-q="sharedredis giữ một client dùng chung cho mọi adapter redis của một tiến trình, và đóng nó đúng một lần khi app tắt.
+adapter cần kết nối chặn riêng (xreadgroup block, worker bullmq) gọi `client.duplicate()` thay vì tạo kết nối từ url. packages/adapters/src/redis/client.ts">
+<header><span class="k k-class">class</span><a class="name" href="#SharedRedis">SharedRedis</a>
+<a class="open" data-zed="packages/adapters/src/redis/client.ts:18" title="Mở trong Zed">packages/adapters/src/redis/client.ts:18</a></header>
+<pre><code>class SharedRedis</code></pre>
+<p>Giữ MỘT client dùng chung cho mọi adapter Redis của một tiến trình, và đóng nó đúng một lần khi app tắt. Adapter cần kết nối chặn riêng (XREADGROUP BLOCK, worker BullMQ) gọi <code>client.duplicate()</code> thay vì tạo kết nối từ URL.</p>
+</article>
+<article id="SharedRedis.client" class="sym" data-q="sharedredis.client client dùng chung, tạo ở lần gọi đầu. ném lỗi nếu đã đóng. packages/adapters/src/redis/client.ts">
+<header><span class="k k-method">method</span><a class="name" href="#SharedRedis.client">SharedRedis.client</a>
+<a class="open" data-zed="packages/adapters/src/redis/client.ts:25" title="Mở trong Zed">packages/adapters/src/redis/client.ts:25</a></header>
+<pre><code>get client(): RedisClient {</code></pre>
+<p>Client dùng chung, tạo ở lần gọi đầu. Ném lỗi nếu đã đóng.</p>
+</article>
+<article id="SharedRedis.close" class="sym" data-q="sharedredis.close đóng client dùng chung (chờ lệnh đang chạy xong rồi quit). gọi nhiều lần vẫn an toàn. packages/adapters/src/redis/client.ts">
+<header><span class="k k-method">method</span><a class="name" href="#SharedRedis.close">SharedRedis.close</a>
+<a class="open" data-zed="packages/adapters/src/redis/client.ts:32" title="Mở trong Zed">packages/adapters/src/redis/client.ts:32</a></header>
+<pre><code>async close(): Promise&lt;void&gt;</code></pre>
+<p>Đóng client dùng chung (chờ lệnh đang chạy xong rồi QUIT). Gọi nhiều lần vẫn an toàn.</p>
 </article>
 </section>
 <section class="file" data-file="packages/adapters/src/token-signer/eddsa.ts">
@@ -7471,11 +7610,11 @@ xác thực và chống csrf (kiểm `origin` ở endpoint cookie) do {@link aut
 <pre><code>async function createApp(config: ApiConfig, deps: Deps): Promise&lt;NestExpressApplication&gt;</code></pre>
 <p>Dựng ứng dụng Nest từ cấu hình và <a href="#Deps"><code>Deps</code></a> truyền vào (test truyền bản giả), chưa lắng nghe. Bật phiên bản theo URL (<code>/v1/...</code> mặc định, handler có <code>@Version(&quot;2&quot;)</code> ở <code>/v2/...</code>, <code>@Version(VERSION_NEUTRAL)</code> không tiền tố), CORS đúng một origin có cookie, body chỉ nhận JSON (khác thì 400), <a href="#ErrorFilter"><code>ErrorFilter</code></a> đổi lỗi sang dạng <code>{ error }</code> (spec/05 §1, §3), và <a href="#ResponseContractInterceptor"><code>ResponseContractInterceptor</code></a> kiểm tra mọi response JSON theo contract. Xác thực và chống CSRF (kiểm <code>Origin</code> ở endpoint cookie) do <a href="#AuthGuard"><code>AuthGuard</code></a> làm theo mức <code>auth</code> của từng endpoint (spec/05 §2).</p>
 </article>
-<article id="buildFromEnv" class="sym" data-q="buildfromenv dựng runtime thật từ biến môi trường: cấu hình, kết nối db và adapter; trả `config`, `deps` và hàm `close` để đóng db. ném lỗi khi khởi động nếu thiếu hoặc không an toàn. apps/api/src/app.ts">
+<article id="buildFromEnv" class="sym" data-q="buildfromenv dựng runtime thật từ biến môi trường: cấu hình, kết nối db và adapter; trả `config`, `deps` và hàm `close` để đóng adapter và db. ném lỗi khi khởi động nếu thiếu hoặc không an toàn. apps/api/src/app.ts">
 <header><span class="k k-function">function</span><a class="name" href="#buildFromEnv">buildFromEnv</a>
 <a class="open" data-zed="apps/api/src/app.ts:89" title="Mở trong Zed">apps/api/src/app.ts:89</a></header>
 <pre><code>function buildFromEnv(env: Env = process.env)</code></pre>
-<p>Dựng runtime thật từ biến môi trường: cấu hình, kết nối DB và adapter; trả <code>config</code>, <code>deps</code> và hàm <code>close</code> để đóng DB. Ném lỗi khi khởi động nếu thiếu hoặc không an toàn.</p>
+<p>Dựng runtime thật từ biến môi trường: cấu hình, kết nối DB và adapter; trả <code>config</code>, <code>deps</code> và hàm <code>close</code> để đóng adapter và DB. Ném lỗi khi khởi động nếu thiếu hoặc không an toàn.</p>
 </article>
 </section>
 <section class="file" data-file="apps/api/src/auth/auth.controller.ts">
