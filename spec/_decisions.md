@@ -287,3 +287,9 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Yêu cầu đang chờ khi có thay đổi**: người xin nhận lời mời hợp lệ hoặc xóm đổi sang `open` và họ tự vào thì yêu cầu kết thúc cùng giao dịch; bị ban, xóm chuyển `private` hoặc bị xoá thì `cancelled`; **không tự chấp nhận hàng loạt** khi chuyển sang `open` (đổi policy không là đồng ý với từng người đang chờ).
 - **Giới hạn 50 thành viên** (`Template.maxMembers`): tính mọi vai trò (owner, admin, member, guest) và áp cho mọi đường vào (tự vào, lời mời, duyệt); đầy thì 409 `quota_exceeded` (duyệt khi đầy: yêu cầu vẫn `pending`).
 - **Việc theo sau**: PR contract riêng (Bảo) merge trước code; thêm các thao tác vào `05-api.md` §8, enum/thông báo `join.requested`, `join.resolved` vào glossary và protocol cùng PR đó.
+
+## Múi giờ của xóm đang có (chủ dự án chốt 24/10/2026)
+
+- **Câu hỏi**: sau khi thêm `spaces.timezone` (nullable lúc đầu để merge contract trước producer), xóm đã tạo từ trước có giá trị `null`.
+- **Chốt**: PR producer điền xóm cũ bằng múi giờ hiệu lực của chủ xóm (`UserSettings.timeZone` của owner); owner chưa có múi giờ thì `Asia/Ho_Chi_Minh`. Xóm tạo mới lấy múi giờ hiệu lực của người tạo như đã chốt ở mục "Ngày theo múi giờ…". Chỉ bật tính năng múi giờ sau khi mọi xóm đã được điền.
+- **Lý do**: gần nhất với chủ xóm thật; không áp một múi giờ cố định sai cho chủ xóm ở nước khác.
