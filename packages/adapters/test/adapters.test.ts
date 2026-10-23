@@ -19,6 +19,7 @@ import {
   MemoryEventBus,
   MemoryJobQueue,
   MemoryRateLimiter,
+  RedisRateLimiter,
   ResendMailer,
   requireSecret,
   systemClock,
@@ -31,6 +32,8 @@ import { testIdentityProviderContract } from "./identity-contract.ts";
 import { testJobQueueContract } from "./job-queue-contract.ts";
 import { testMailerContract } from "./mailer-contract.ts";
 import { testObjectStoreContract } from "./object-store-contract.ts";
+import { testRateLimiterContract } from "./rate-limiter-contract.ts";
+import { TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
 import { testTokenSignerContract } from "./token-signer-contract.ts";
 
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
@@ -323,6 +326,13 @@ describe("identity", () => {
     expect(() => createRateLimiter({ APP_ENV: "production", RATE_LIMITER: "redis" })).toThrow(
       "REDIS_URL is required",
     );
+    expect(
+      createRateLimiter({
+        APP_ENV: "production",
+        RATE_LIMITER: "redis",
+        REDIS_URL: "redis://127.0.0.1:6379",
+      }),
+    ).toBeInstanceOf(RedisRateLimiter);
   });
 });
 
@@ -381,6 +391,46 @@ describe("Port contract tests", () => {
     "valid-google-code",
     { expectedSubject: "google-sub-contract-1" },
   );
+
+  testRateLimiterContract(
+    "MemoryRateLimiter",
+    () => {
+      const clock = new FakeClock();
+      return { limiter: new MemoryRateLimiter(clock), advanceSeconds: (s) => clock.advance(s * 1000) };
+    },
+    `test-${Bun.randomUUIDv7()}`,
+  );
+
+  if (TEST_REDIS_URL) {
+    const { redis, namespace } = useTestRedis((ns) => [`ratelimit:${ns}:*`]);
+    testRateLimiterContract(
+      "RedisRateLimiter",
+      () => {
+        const clock = new FakeClock();
+        return {
+          limiter: new RedisRateLimiter(redis, clock),
+          advanceSeconds: (s) => clock.advance(s * 1000),
+        };
+      },
+      namespace,
+    );
+
+    describe("RedisRateLimiter storage", () => {
+      test("counts in ratelimit:{key}:{window} and the key expires at the end of its window", async () => {
+        const clock = new FakeClock(new Date("2026-10-18T03:00:26.000Z"));
+        const limiter = new RedisRateLimiter(redis, clock);
+        const key = `${namespace}:storage:user:1`;
+        await limiter.consume({ key, policyName: "user", limit: 120, windowSeconds: 60, cost: 3 });
+        await limiter.consume({ key, policyName: "user", limit: 120, windowSeconds: 60 });
+        const windowIndex = Math.floor(clock.now().getTime() / 60_000);
+        const redisKey = `ratelimit:${key}:${windowIndex}`;
+        expect(await redis.client.get(redisKey)).toBe("4");
+        const ttl = await redis.client.pttl(redisKey);
+        expect(ttl).toBeGreaterThan(30_000); // 34 s left of the window plus slack
+        expect(ttl).toBeLessThanOrEqual(35_000);
+      });
+    });
+  }
 
   testEventBusContract("MemoryEventBus", () => new MemoryEventBus({ retryDelayMs: 20 }));
 

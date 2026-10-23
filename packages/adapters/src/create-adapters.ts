@@ -20,6 +20,7 @@ import { DiskObjectStore } from "#src/object-store/disk.ts";
 import { R2ObjectStore } from "#src/object-store/r2.ts";
 import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
 import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
+import { SharedRedis } from "#src/redis/client.ts";
 import { accessTokenSignerFromEnv } from "#src/token-signer/eddsa.ts";
 
 /**
@@ -85,8 +86,9 @@ export function createObjectStore(env: Env, clock: Clock): ObjectStore {
 
 /**
  * Chọn rate limiter theo môi trường: adapter bộ nhớ cho dev/test; staging/production đòi hỏi Redis (spec/05 §6).
+ * `redis` là client dùng chung của tiến trình (do {@link createAdapters} tạo và đóng); không truyền thì dựng client riêng từ `REDIS_URL`.
  */
-export function createRateLimiter(env: Env, clock: Clock = systemClock): RateLimiter {
+export function createRateLimiter(env: Env, clock: Clock = systemClock, redis?: SharedRedis): RateLimiter {
   const kind = env.RATE_LIMITER ?? (isLocal(env) ? "memory" : undefined);
   if (!kind) {
     need(env, "RATE_LIMITER", "(memory | redis); there is no default in production");
@@ -97,7 +99,7 @@ export function createRateLimiter(env: Env, clock: Clock = systemClock): RateLim
   }
   if (kind === "redis") {
     const url = need(env, "REDIS_URL", "when RATE_LIMITER=redis");
-    return new RedisRateLimiter(url);
+    return new RedisRateLimiter(redis ?? new SharedRedis(url), clock);
   }
   throw new Error(`Unknown RATE_LIMITER "${kind}" (expected memory or redis)`);
 }
@@ -159,6 +161,8 @@ export interface Adapters {
   rateLimiter: RateLimiter;
   eventBus: EventBus;
   jobQueue: JobQueue;
+  /** Đóng mọi kết nối mà adapter đang giữ (client Redis dùng chung). Gọi khi app tắt; gọi nhiều lần vẫn an toàn. */
+  close(): Promise<void>;
 }
 
 /**
@@ -168,6 +172,7 @@ export interface Adapters {
 export function createAdapters(env: Env): Adapters {
   const clock = systemClock;
   const env_ = appEnv(env);
+  const redis = env.REDIS_URL ? new SharedRedis(env.REDIS_URL) : undefined; // lazy: không mở kết nối nếu không adapter nào dùng
   return {
     appEnv: env_,
     clock,
@@ -176,8 +181,11 @@ export function createAdapters(env: Env): Adapters {
     identity: createIdentityProvider(env),
     signer: accessTokenSignerFromEnv(env, clock),
     objectStore: createObjectStore(env, clock),
-    rateLimiter: createRateLimiter(env, clock),
+    rateLimiter: createRateLimiter(env, clock, redis),
     eventBus: createEventBus(env),
     jobQueue: createJobQueue(env),
+    close: async () => {
+      await redis?.close();
+    },
   };
 }

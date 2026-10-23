@@ -14,4 +14,5 @@ export * from "./object-store/disk.ts";
 export * from "./object-store/r2.ts";
 export * from "./rate-limiter/memory.ts";
 export * from "./rate-limiter/redis.ts";
+export * from "./redis/client.ts";
 export * from "./token-signer/eddsa.ts";
