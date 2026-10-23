@@ -4,12 +4,11 @@ import {
   dayQualifies,
   displayedStreak,
   EMPTY_STREAK,
-  pairStreakReward,
   streakReward,
 } from "#src/rules/streak.ts";
-import { vnDayIndex } from "#src/rules/time.ts";
+import { dayIndex, weekIndexOfDay } from "#src/rules/time.ts";
 
-const tue = vnDayIndex(Date.parse("2026-10-13T05:00:00Z")); // thứ Ba
+const tue = dayIndex(Date.parse("2026-10-13T05:00:00Z"), "Asia/Ho_Chi_Minh"); // thứ Ba
 
 describe("chuỗi", () => {
   test("điều kiện ngày", () => {
@@ -61,7 +60,23 @@ describe("chuỗi", () => {
   });
   test("thưởng", () => {
     expect([1, 2, 7, 8, 14, 15, 22, 100].map(streakReward)).toEqual([0, 5, 5, 10, 10, 15, 20, 20]);
-    expect(pairStreakReward(7)).toBe(20);
-    expect(pairStreakReward(8)).toBe(0);
+  });
+  test("ngày theo múi giờ: chuỗi New_York qua ngày chuyển giờ 08/03/2026 (23 giờ) vẫn liên tiếp", () => {
+    const ny = "America/New_York";
+    const d = (iso: string) => dayIndex(Date.parse(iso), ny);
+    let s = applyStreakDay(EMPTY_STREAK, d("2026-03-08T04:30:00Z")).state; // 23:30 EST 07/03
+    s = applyStreakDay(s, d("2026-03-09T03:30:00Z")).state; // 23:30 EDT 08/03
+    s = applyStreakDay(s, d("2026-03-10T03:30:00Z")).state; // 23:30 EDT 09/03
+    expect(s.current).toBe(3);
+    expect(s.freezesLeft).toBe(1);
+  });
+  test("phiếu nghỉ nạp lúc thứ Hai 00:00 theo múi giờ của user", () => {
+    const vn = "Asia/Ho_Chi_Minh";
+    const ny = "America/New_York";
+    const t = Date.parse("2026-10-18T20:00:00Z"); // 03:00 thứ Hai 19/10 ở VN, 16:00 Chủ nhật 18/10 ở New_York
+    expect(weekIndexOfDay(dayIndex(t, vn))).toBe(weekIndexOfDay(dayIndex(t, ny)) + 1);
+    const sunNy = applyStreakDay(EMPTY_STREAK, dayIndex(t, ny)).state;
+    const monVn = applyStreakDay(EMPTY_STREAK, dayIndex(t, vn)).state;
+    expect(monVn.freezeWeek).toBe(sunNy.freezeWeek! + 1);
   });
 });

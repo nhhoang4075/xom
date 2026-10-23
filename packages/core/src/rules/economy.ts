@@ -13,7 +13,7 @@ export const FUND_SHARE_PERCENT = 20;
 /** Tài khoản tạo dưới số ngày này là "tài khoản mới", có trần thưởng thấp hơn (đã chốt: 3 ngày). */
 export const NEW_ACCOUNT_DAYS = 3;
 
-/** Chu kỳ tính giới hạn số lần thưởng: `day` (ngày VN), `week` (tuần VN, bắt đầu thứ Hai), `gathering` (mỗi tụ họp). */
+/** Chu kỳ tính giới hạn số lần thưởng: `day` (ngày theo múi giờ của người nhận), `week` (tuần theo múi giờ của người nhận, bắt đầu thứ Hai), `gathering` (mỗi tụ họp). */
 export type CapPeriod = "day" | "week" | "gathering";
 
 /** Luật thưởng của một {@link RewardReason}: mức Xu, giới hạn số lần, có tính vào trần ngày không. */
@@ -54,7 +54,7 @@ export const FILE_SHARED_WINDOW_MS = 7 * 24 * 3_600_000;
 /** Chủ sự kiện được thưởng `meetup_hosted` khi có ít nhất 5 người có mặt (không tính chủ). */
 export const MEETUP_HOSTED_MIN_ATTENDEES = 5;
 
-/** Trần Xu mỗi ngày VN cho các lý do có `countsTowardDailyCap`: 150 Xu (đề xuất). */
+/** Trần Xu mỗi ngày (theo múi giờ của người nhận) cho các lý do có `countsTowardDailyCap`: 150 Xu (đề xuất). */
 export const DAILY_COIN_CAP = 150;
 /** Trần Xu mỗi ngày của tài khoản mới: 60 Xu (đề xuất). */
 export const DAILY_COIN_CAP_NEW_ACCOUNT = 60;
@@ -68,7 +68,7 @@ export function isNewAccount(accountCreatedAt: number, now: number): boolean {
 
 // ---------------------------------------------------------------- focus
 
-/** Biểu giá Xu tập trung theo số phút được tính trong một ngày VN: bậc đủ rồi bậc giảm dần. */
+/** Biểu giá Xu tập trung theo số phút được tính trong một ngày (theo múi giờ của người nhận): bậc đủ rồi bậc giảm dần. */
 export interface FocusRate {
   /** Số phút đầu trong ngày tính đủ giá (phút). */
   fullMinutes: number;
@@ -110,7 +110,7 @@ export function focusDailyCap(rate: FocusRate = FOCUS_RATE): number {
 }
 
 /**
- * Xu cho một phiên tập trung (hoặc một lát phiên trong một ngày VN). `minutesBeforeToday` = phút đã được tính trước đó trong ngày, `minutes` = phút của lát này.
+ * Xu cho một phiên tập trung (hoặc một lát phiên trong một ngày theo múi giờ của người nhận). `minutesBeforeToday` = phút đã được tính trước đó trong ngày, `minutes` = phút của lát này.
  * Tính theo hiệu luỹ kế để không lệch do làm tròn khi một ngày có nhiều phiên.
  */
 export function focusReward(input: {

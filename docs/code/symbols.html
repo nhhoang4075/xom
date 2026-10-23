@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>269</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>74</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>265</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>74</span></a><a href="#g-apps-api">apps/api <span>94</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1339 type, hằng số, hàm và class được export; 1293 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1335 type, hằng số, hàm và class được export; 1289 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -3503,7 +3503,7 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 </section>
 </section>
 <section class="group" id="g--xom-core">
-<h2>@xom/core <small>269 symbol</small></h2>
+<h2>@xom/core <small>265 symbol</small></h2>
 <p class="gnote">Luật thuần, SpaceSim, catalog, port. Không I/O.</p>
 <section class="file" data-file="packages/core/src/catalog/items.ts">
 <h3><a data-zed="packages/core/src/catalog/items.ts">catalog/items.ts</a></h3>
@@ -3895,11 +3895,11 @@ không dùng cho bí mật dùng một lần (những thứ đó là chuỗi ng�
 <pre><code>const NEW_ACCOUNT_DAYS = 3;</code></pre>
 <p>Tài khoản tạo dưới số ngày này là &quot;tài khoản mới&quot;, có trần thưởng thấp hơn (đã chốt: 3 ngày).</p>
 </article>
-<article id="CapPeriod" class="sym" data-q="capperiod chu kỳ tính giới hạn số lần thưởng: `day` (ngày vn), `week` (tuần vn, bắt đầu thứ hai), `gathering` (mỗi tụ họp). packages/core/src/rules/economy.ts">
+<article id="CapPeriod" class="sym" data-q="capperiod chu kỳ tính giới hạn số lần thưởng: `day` (ngày theo múi giờ của người nhận), `week` (tuần theo múi giờ của người nhận, bắt đầu thứ hai), `gathering` (mỗi tụ họp). packages/core/src/rules/economy.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CapPeriod">CapPeriod</a>
 <a class="open" data-zed="packages/core/src/rules/economy.ts:17" title="Mở trong Zed">packages/core/src/rules/economy.ts:17</a></header>
 <pre><code>type CapPeriod = &quot;day&quot; | &quot;week&quot; | &quot;gathering&quot;;</code></pre>
-<p>Chu kỳ tính giới hạn số lần thưởng: <code>day</code> (ngày VN), <code>week</code> (tuần VN, bắt đầu thứ Hai), <code>gathering</code> (mỗi tụ họp).</p>
+<p>Chu kỳ tính giới hạn số lần thưởng: <code>day</code> (ngày theo múi giờ của người nhận), <code>week</code> (tuần theo múi giờ của người nhận, bắt đầu thứ Hai), <code>gathering</code> (mỗi tụ họp).</p>
 </article>
 <article id="RewardRule" class="sym" data-q="rewardrule luật thưởng của một {@link rewardreason}: mức xu, giới hạn số lần, có tính vào trần ngày không. packages/core/src/rules/economy.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#RewardRule">RewardRule</a>
@@ -3949,11 +3949,11 @@ không dùng cho bí mật dùng một lần (những thứ đó là chuỗi ng�
 <pre><code>const MEETUP_HOSTED_MIN_ATTENDEES = 5;</code></pre>
 <p>Chủ sự kiện được thưởng <code>meetup_hosted</code> khi có ít nhất 5 người có mặt (không tính chủ).</p>
 </article>
-<article id="DAILY_COIN_CAP" class="sym" data-q="daily_coin_cap trần xu mỗi ngày vn cho các lý do có `countstowarddailycap`: 150 xu (đề xuất). packages/core/src/rules/economy.ts">
+<article id="DAILY_COIN_CAP" class="sym" data-q="daily_coin_cap trần xu mỗi ngày (theo múi giờ của người nhận) cho các lý do có `countstowarddailycap`: 150 xu (đề xuất). packages/core/src/rules/economy.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DAILY_COIN_CAP">DAILY_COIN_CAP</a>
 <a class="open" data-zed="packages/core/src/rules/economy.ts:58" title="Mở trong Zed">packages/core/src/rules/economy.ts:58</a></header>
 <pre><code>const DAILY_COIN_CAP = 150;</code></pre>
-<p>Trần Xu mỗi ngày VN cho các lý do có <code>countsTowardDailyCap</code>: 150 Xu (đề xuất).</p>
+<p>Trần Xu mỗi ngày (theo múi giờ của người nhận) cho các lý do có <code>countsTowardDailyCap</code>: 150 Xu (đề xuất).</p>
 </article>
 <article id="DAILY_COIN_CAP_NEW_ACCOUNT" class="sym" data-q="daily_coin_cap_new_account trần xu mỗi ngày của tài khoản mới: 60 xu (đề xuất). packages/core/src/rules/economy.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DAILY_COIN_CAP_NEW_ACCOUNT">DAILY_COIN_CAP_NEW_ACCOUNT</a>
@@ -3973,11 +3973,11 @@ không dùng cho bí mật dùng một lần (những thứ đó là chuỗi ng�
 <pre><code>function isNewAccount(accountCreatedAt: number, now: number): boolean</code></pre>
 <p>Tài khoản có còn là &quot;tài khoản mới&quot; tại <code>now</code> không (tạo chưa quá <a href="#NEW_ACCOUNT_DAYS"><code>NEW_ACCOUNT_DAYS</code></a> ngày). Cả hai đối số là epoch ms.</p>
 </article>
-<article id="FocusRate" class="sym" data-q="focusrate biểu giá xu tập trung theo số phút được tính trong một ngày vn: bậc đủ rồi bậc giảm dần. packages/core/src/rules/economy.ts">
+<article id="FocusRate" class="sym" data-q="focusrate biểu giá xu tập trung theo số phút được tính trong một ngày (theo múi giờ của người nhận): bậc đủ rồi bậc giảm dần. packages/core/src/rules/economy.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#FocusRate">FocusRate</a>
 <a class="open" data-zed="packages/core/src/rules/economy.ts:72" title="Mở trong Zed">packages/core/src/rules/economy.ts:72</a></header>
 <pre><code>interface FocusRate</code></pre>
-<p>Biểu giá Xu tập trung theo số phút được tính trong một ngày VN: bậc đủ rồi bậc giảm dần.</p>
+<p>Biểu giá Xu tập trung theo số phút được tính trong một ngày (theo múi giờ của người nhận): bậc đủ rồi bậc giảm dần.</p>
 </article>
 <article id="FOCUS_RATE" class="sym" data-q="focus_rate biểu giá xu tập trung thường: 1 xu mỗi 5 phút trong 3 giờ đầu, rồi 1 xu mỗi 10 phút tới 5 giờ, sau đó 0. mốc 5 phút/3 giờ đã chốt; mức giảm và trần là đề xuất. packages/core/src/rules/economy.ts">
 <header><span class="k k-const">const</span><a class="name" href="#FOCUS_RATE">FOCUS_RATE</a>
@@ -4003,12 +4003,12 @@ không dùng cho bí mật dùng một lần (những thứ đó là chuỗi ng�
 <pre><code>function focusDailyCap(rate: FocusRate = FOCUS_RATE): number</code></pre>
 <p>Trần Xu tập trung một ngày theo biểu giá <code>rate</code>: 36 + 12 = 48 Xu (thường), 24 Xu (tài khoản mới).</p>
 </article>
-<article id="focusReward" class="sym" data-q="focusreward xu cho một phiên tập trung (hoặc một lát phiên trong một ngày vn). `minutesbeforetoday` = phút đã được tính trước đó trong ngày, `minutes` = phút của lát này.
+<article id="focusReward" class="sym" data-q="focusreward xu cho một phiên tập trung (hoặc một lát phiên trong một ngày theo múi giờ của người nhận). `minutesbeforetoday` = phút đã được tính trước đó trong ngày, `minutes` = phút của lát này.
 tính theo hiệu luỹ kế để không lệch do làm tròn khi một ngày có nhiều phiên. packages/core/src/rules/economy.ts">
 <header><span class="k k-function">function</span><a class="name" href="#focusReward">focusReward</a>
 <a class="open" data-zed="packages/core/src/rules/economy.ts:116" title="Mở trong Zed">packages/core/src/rules/economy.ts:116</a></header>
 <pre><code>function focusReward(input:</code></pre>
-<p>Xu cho một phiên tập trung (hoặc một lát phiên trong một ngày VN). <code>minutesBeforeToday</code> = phút đã được tính trước đó trong ngày, <code>minutes</code> = phút của lát này. Tính theo hiệu luỹ kế để không lệch do làm tròn khi một ngày có nhiều phiên.</p>
+<p>Xu cho một phiên tập trung (hoặc một lát phiên trong một ngày theo múi giờ của người nhận). <code>minutesBeforeToday</code> = phút đã được tính trước đó trong ngày, <code>minutes</code> = phút của lát này. Tính theo hiệu luỹ kế để không lệch do làm tròn khi một ngày có nhiều phiên.</p>
 </article>
 <article id="fundShare" class="sym" data-q="fundshare phần xu vào quỹ xóm: 20% làm tròn nửa lên (1 và 2 thành 0, 3 thành 1, 5 thành 1, 15 thành 3, 30 thành 6, 48 thành 10). packages/core/src/rules/economy.ts">
 <header><span class="k k-function">function</span><a class="name" href="#fundShare">fundShare</a>
@@ -4127,11 +4127,12 @@ dòng quỹ và dòng xp thêm hậu tố `:fund`, `:xp`. packages/core/src/rule
 <pre><code>function workMsBetween(rhythm: Rhythm, anchor: number, from: number, to: number): number</code></pre>
 <p>Tổng thời gian ở pha work trong [from, to) (ms). Giờ nghỉ của nhịp không được tính thưởng (đề xuất).</p>
 </article>
-<article id="focusMinutesByDay" class="sym" data-q="focusminutesbyday số phút được tính theo từng ngày vn trong [from, to), để áp {@link focusreward} cho từng ngày khi phiên qua nửa đêm. packages/core/src/rules/focus.ts">
+<article id="focusMinutesByDay" class="sym" data-q="focusminutesbyday số phút được tính theo từng ngày trong [from, to) theo múi giờ iana `tz` (múi giờ hiệu lực của user), để áp
+{@link focusreward} cho từng ngày khi phiên qua nửa đêm. `day` là `dayindex` (rules/time.ts) theo `tz`. packages/core/src/rules/focus.ts">
 <header><span class="k k-function">function</span><a class="name" href="#focusMinutesByDay">focusMinutesByDay</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:79" title="Mở trong Zed">packages/core/src/rules/focus.ts:79</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:82" title="Mở trong Zed">packages/core/src/rules/focus.ts:82</a></header>
 <pre><code>function focusMinutesByDay(input:</code></pre>
-<p>Số phút được tính theo từng ngày VN trong [from, to), để áp <a href="#focusReward"><code>focusReward</code></a> cho từng ngày khi phiên qua nửa đêm.</p>
+<p>Số phút được tính theo từng ngày trong [from, to) theo múi giờ IANA <code>tz</code> (múi giờ hiệu lực của user), để áp <a href="#focusReward"><code>focusReward</code></a> cho từng ngày khi phiên qua nửa đêm. <code>day</code> là <a href="#dayIndex"><code>dayIndex</code></a> (rules/time.ts) theo <code>tz</code>.</p>
 </article>
 <article id="FocusState" class="sym" data-q="focusstate máy trạng thái của một phiên tập trung (focussession):
 - `active`: đang tập trung
@@ -4140,7 +4141,7 @@ dòng quỹ và dòng xp thêm hậu tố `:fund`, `:xp`. packages/core/src/rule
 - `ended`: đã kết thúc, kèm `endedat` và `endreason`
 mọi mốc là epoch ms theo giờ server. packages/core/src/rules/focus.ts">
 <header><span class="k k-type">type</span><a class="name" href="#FocusState">FocusState</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:101" title="Mở trong Zed">packages/core/src/rules/focus.ts:101</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:105" title="Mở trong Zed">packages/core/src/rules/focus.ts:105</a></header>
 <pre><code>type FocusState =</code></pre>
 <p>Máy trạng thái của một phiên tập trung (FocusSession):</p><ul><li><code>active</code>: đang tập trung</li><li><code>checking</code>: đã gửi hỏi thăm, chờ trả lời (<code>checkSentAt</code>)</li><li><code>disconnected</code>: mất kết nối, đang chờ nối lại</li><li><code>ended</code>: đã kết thúc, kèm <code>endedAt</code> và <code>endReason</code></li></ul><p>Mọi mốc là epoch ms theo giờ server.</p>
 </article>
@@ -4150,49 +4151,49 @@ mọi mốc là epoch ms theo giờ server. packages/core/src/rules/focus.ts">
 - `disconnect` / `reconnect`: mất / có lại kết nối
 - `replaced`: phiên mới thay phiên này packages/core/src/rules/focus.ts">
 <header><span class="k k-type">type</span><a class="name" href="#FocusEvent">FocusEvent</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:120" title="Mở trong Zed">packages/core/src/rules/focus.ts:120</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:124" title="Mở trong Zed">packages/core/src/rules/focus.ts:124</a></header>
 <pre><code>type FocusEvent =</code></pre>
 <p>Sự kiện đưa vào <a href="#focusApply"><code>focusApply</code></a>, <code>t</code> là epoch ms:</p><ul><li><code>answer</code>: người dùng xác nhận &quot;vẫn đang tập trung&quot;</li><li><code>stop</code>: bấm dừng</li><li><code>disconnect</code> / <code>reconnect</code>: mất / có lại kết nối</li><li><code>replaced</code>: phiên mới thay phiên này</li></ul>
 </article>
 <article id="startFocus" class="sym" data-q="startfocus tạo trạng thái phiên mới `active` bắt đầu lúc `t` (epoch ms). packages/core/src/rules/focus.ts">
 <header><span class="k k-function">function</span><a class="name" href="#startFocus">startFocus</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:128" title="Mở trong Zed">packages/core/src/rules/focus.ts:128</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:132" title="Mở trong Zed">packages/core/src/rules/focus.ts:132</a></header>
 <pre><code>function startFocus(t: number): FocusState</code></pre>
 <p>Tạo trạng thái phiên mới <code>active</code> bắt đầu lúc <code>t</code> (epoch ms).</p>
 </article>
 <article id="focusNextDeadline" class="sym" data-q="focusnextdeadline mốc hẹn giờ kế tiếp (epoch ms) world cần đánh thức để gọi {@link focusadvance}; `null` nếu phiên đã kết thúc. packages/core/src/rules/focus.ts">
 <header><span class="k k-function">function</span><a class="name" href="#focusNextDeadline">focusNextDeadline</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:133" title="Mở trong Zed">packages/core/src/rules/focus.ts:133</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:137" title="Mở trong Zed">packages/core/src/rules/focus.ts:137</a></header>
 <pre><code>function focusNextDeadline(s: FocusState): number | null</code></pre>
 <p>Mốc hẹn giờ kế tiếp (epoch ms) world cần đánh thức để gọi <a href="#focusAdvance"><code>focusAdvance</code></a>; <code>null</code> nếu phiên đã kết thúc.</p>
 </article>
 <article id="focusAdvance" class="sym" data-q="focusadvance đưa trạng thái tới thời điểm `now`: gửi hỏi thăm, hết hạn hỏi thăm, hết thời gian chờ kết nối, quá 12 giờ. packages/core/src/rules/focus.ts">
 <header><span class="k k-function">function</span><a class="name" href="#focusAdvance">focusAdvance</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:147" title="Mở trong Zed">packages/core/src/rules/focus.ts:147</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:151" title="Mở trong Zed">packages/core/src/rules/focus.ts:151</a></header>
 <pre><code>function focusAdvance(s: FocusState, now: number): FocusState</code></pre>
 <p>Đưa trạng thái tới thời điểm <code>now</code>: gửi hỏi thăm, hết hạn hỏi thăm, hết thời gian chờ kết nối, quá 12 giờ.</p>
 </article>
 <article id="focusApply" class="sym" data-q="focusapply áp một {@link focusevent} vào trạng thái phiên và trả trạng thái mới (đã tự đưa tới `e.t` bằng {@link focusadvance}). phiên đã `ended` thì giữ nguyên. packages/core/src/rules/focus.ts">
 <header><span class="k k-function">function</span><a class="name" href="#focusApply">focusApply</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:192" title="Mở trong Zed">packages/core/src/rules/focus.ts:192</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:196" title="Mở trong Zed">packages/core/src/rules/focus.ts:196</a></header>
 <pre><code>function focusApply(state: FocusState, e: FocusEvent): FocusState</code></pre>
 <p>Áp một <a href="#FocusEvent"><code>FocusEvent</code></a> vào trạng thái phiên và trả trạng thái mới (đã tự đưa tới <code>e.t</code> bằng <a href="#focusAdvance"><code>focusAdvance</code></a>). Phiên đã <code>ended</code> thì giữ nguyên.</p>
 </article>
 <article id="treeOutcome" class="sym" data-q="treeoutcome kết quả cây của phiên trong vườn: `grown` (mọc), `wilted` (héo) hoặc `null` (không có cây). đã chốt: không héo khi rời tab; héo khi tự dừng sớm hoặc lỡ hỏi thăm. packages/core/src/rules/focus.ts">
 <header><span class="k k-function">function</span><a class="name" href="#treeOutcome">treeOutcome</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:245" title="Mở trong Zed">packages/core/src/rules/focus.ts:245</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:249" title="Mở trong Zed">packages/core/src/rules/focus.ts:249</a></header>
 <pre><code>function treeOutcome(endReason: FocusEndReason, creditedMinutes: number): &quot;grown&quot; | &quot;wilted&quot; | null</code></pre>
 <p>Kết quả cây của phiên trong vườn: <code>grown</code> (mọc), <code>wilted</code> (héo) hoặc <code>null</code> (không có cây). Đã chốt: không héo khi rời tab; héo khi tự dừng sớm hoặc lỡ hỏi thăm.</p>
 </article>
 <article id="ZONE_RHYTHM_MAX_MS" class="sym" data-q="zone_rhythm_max_ms nhịp chung (zonerhythm) tự dừng sau 8 giờ (ms), hoặc khi không còn ai nhập nhịp trong zone (đề xuất). packages/core/src/rules/focus.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZONE_RHYTHM_MAX_MS">ZONE_RHYTHM_MAX_MS</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:255" title="Mở trong Zed">packages/core/src/rules/focus.ts:255</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:259" title="Mở trong Zed">packages/core/src/rules/focus.ts:259</a></header>
 <pre><code>const ZONE_RHYTHM_MAX_MS = 8 * HOUR_MS;</code></pre>
 <p>Nhịp chung (ZoneRhythm) tự dừng sau 8 giờ (ms), hoặc khi không còn ai nhập nhịp trong zone (đề xuất).</p>
 </article>
 <article id="zoneRhythmShouldStop" class="sym" data-q="zonerhythmshouldstop nhịp chung của zone có nên dừng không: hết người nhập nhịp hoặc chạy quá {@link zone_rhythm_max_ms}. packages/core/src/rules/focus.ts">
 <header><span class="k k-function">function</span><a class="name" href="#zoneRhythmShouldStop">zoneRhythmShouldStop</a>
-<a class="open" data-zed="packages/core/src/rules/focus.ts:258" title="Mở trong Zed">packages/core/src/rules/focus.ts:258</a></header>
+<a class="open" data-zed="packages/core/src/rules/focus.ts:262" title="Mở trong Zed">packages/core/src/rules/focus.ts:262</a></header>
 <pre><code>function zoneRhythmShouldStop(input:</code></pre>
 <p>Nhịp chung của zone có nên dừng không: hết người nhập nhịp hoặc chạy quá <a href="#ZONE_RHYTHM_MAX_MS"><code>ZONE_RHYTHM_MAX_MS</code></a>.</p>
 </article>
@@ -4621,151 +4622,129 @@ các số đếm do caller truyền vào từ `space_items` hiện tại. packag
 <h3><a data-zed="packages/core/src/rules/streak.ts">rules/streak.ts</a></h3>
 <article id="STREAK_MIN_FOCUS_MINUTES" class="sym" data-q="streak_min_focus_minutes một ngày &quot;giữ chuỗi&quot; khi có ≥ 25 phút tập trung được tính (đơn vị: phút), hoặc có mặt trong ≥ 1 tụ họp (đã chốt). packages/core/src/rules/streak.ts">
 <header><span class="k k-const">const</span><a class="name" href="#STREAK_MIN_FOCUS_MINUTES">STREAK_MIN_FOCUS_MINUTES</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:7" title="Mở trong Zed">packages/core/src/rules/streak.ts:7</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:10" title="Mở trong Zed">packages/core/src/rules/streak.ts:10</a></header>
 <pre><code>const STREAK_MIN_FOCUS_MINUTES = 25;</code></pre>
 <p>Một ngày &quot;giữ chuỗi&quot; khi có ≥ 25 phút tập trung được tính (đơn vị: phút), hoặc có mặt trong ≥ 1 tụ họp (đã chốt).</p>
 </article>
 <article id="STREAK_FREEZES_PER_WEEK" class="sym" data-q="streak_freezes_per_week số phiếu nghỉ nạp mỗi tuần: 1 phiếu, không cộng dồn (đã chốt 1/tuần; không cộng dồn là đề xuất). packages/core/src/rules/streak.ts">
 <header><span class="k k-const">const</span><a class="name" href="#STREAK_FREEZES_PER_WEEK">STREAK_FREEZES_PER_WEEK</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:9" title="Mở trong Zed">packages/core/src/rules/streak.ts:9</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:12" title="Mở trong Zed">packages/core/src/rules/streak.ts:12</a></header>
 <pre><code>const STREAK_FREEZES_PER_WEEK = 1;</code></pre>
 <p>Số phiếu nghỉ nạp mỗi tuần: 1 phiếu, không cộng dồn (đã chốt 1/tuần; không cộng dồn là đề xuất).</p>
 </article>
-<article id="MAX_PAIR_STREAKS" class="sym" data-q="max_pair_streaks mỗi user có tối đa 5 chuỗi đôi (đề xuất, giống duolingo). packages/core/src/rules/streak.ts">
-<header><span class="k k-const">const</span><a class="name" href="#MAX_PAIR_STREAKS">MAX_PAIR_STREAKS</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:11" title="Mở trong Zed">packages/core/src/rules/streak.ts:11</a></header>
-<pre><code>const MAX_PAIR_STREAKS = 5;</code></pre>
-<p>Mỗi user có tối đa 5 chuỗi đôi (đề xuất, giống Duolingo).</p>
-</article>
 <article id="dayQualifies" class="sym" data-q="dayqualifies một ngày có đủ điều kiện giữ chuỗi không: `focusminutes` ≥ {@link streak_min_focus_minutes} hoặc `gatherings` ≥ 1. packages/core/src/rules/streak.ts">
 <header><span class="k k-function">function</span><a class="name" href="#dayQualifies">dayQualifies</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:14" title="Mở trong Zed">packages/core/src/rules/streak.ts:14</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:15" title="Mở trong Zed">packages/core/src/rules/streak.ts:15</a></header>
 <pre><code>function dayQualifies(input: { focusMinutes: number; gatherings: number }): boolean</code></pre>
 <p>Một ngày có đủ điều kiện giữ chuỗi không: <code>focusMinutes</code> ≥ <a href="#STREAK_MIN_FOCUS_MINUTES"><code>STREAK_MIN_FOCUS_MINUTES</code></a> hoặc <a href="#gatherings"><code>gatherings</code></a> ≥ 1.</p>
 </article>
-<article id="StreakState" class="sym" data-q="streakstate trạng thái chuỗi của một user (solo) hoặc một cặp (đôi). hàm thuần: nhận trạng thái cũ, trả trạng thái mới. packages/core/src/rules/streak.ts">
+<article id="StreakState" class="sym" data-q="streakstate trạng thái chuỗi của một user. hàm thuần: nhận trạng thái cũ, trả trạng thái mới. packages/core/src/rules/streak.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#StreakState">StreakState</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:19" title="Mở trong Zed">packages/core/src/rules/streak.ts:19</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:20" title="Mở trong Zed">packages/core/src/rules/streak.ts:20</a></header>
 <pre><code>interface StreakState</code></pre>
-<p>Trạng thái chuỗi của một user (solo) hoặc một cặp (đôi). Hàm thuần: nhận trạng thái cũ, trả trạng thái mới.</p>
+<p>Trạng thái chuỗi của một user. Hàm thuần: nhận trạng thái cũ, trả trạng thái mới.</p>
 </article>
-<article id="EMPTY_STREAK" class="sym" data-q="empty_streak trạng thái chuỗi ban đầu của user/cặp chưa có hoạt động nào. packages/core/src/rules/streak.ts">
+<article id="EMPTY_STREAK" class="sym" data-q="empty_streak trạng thái chuỗi ban đầu của user chưa có hoạt động nào. packages/core/src/rules/streak.ts">
 <header><span class="k k-const">const</span><a class="name" href="#EMPTY_STREAK">EMPTY_STREAK</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:33" title="Mở trong Zed">packages/core/src/rules/streak.ts:33</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:34" title="Mở trong Zed">packages/core/src/rules/streak.ts:34</a></header>
 <pre><code>const EMPTY_STREAK: StreakState = {</code></pre>
-<p>Trạng thái chuỗi ban đầu của user/cặp chưa có hoạt động nào.</p>
+<p>Trạng thái chuỗi ban đầu của user chưa có hoạt động nào.</p>
 </article>
-<article id="refillFreezes" class="sym" data-q="refillfreezes nạp phiếu nghỉ (về {@link streak_freezes_per_week}) nếu `day` đã sang tuần mới so với lần nạp trước (tuần bắt đầu thứ hai giờ vn). cùng tuần thì trả nguyên trạng thái. packages/core/src/rules/streak.ts">
+<article id="refillFreezes" class="sym" data-q="refillfreezes nạp phiếu nghỉ (về {@link streak_freezes_per_week}) nếu `day` đã sang tuần mới so với lần nạp trước (tuần bắt đầu thứ hai, theo lịch của múi giờ user). cùng tuần thì trả nguyên trạng thái. packages/core/src/rules/streak.ts">
 <header><span class="k k-function">function</span><a class="name" href="#refillFreezes">refillFreezes</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:42" title="Mở trong Zed">packages/core/src/rules/streak.ts:42</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:43" title="Mở trong Zed">packages/core/src/rules/streak.ts:43</a></header>
 <pre><code>function refillFreezes(s: StreakState, day: number): StreakState</code></pre>
-<p>Nạp phiếu nghỉ (về <a href="#STREAK_FREEZES_PER_WEEK"><code>STREAK_FREEZES_PER_WEEK</code></a>) nếu <code>day</code> đã sang tuần mới so với lần nạp trước (tuần bắt đầu thứ Hai giờ VN). Cùng tuần thì trả nguyên trạng thái.</p>
+<p>Nạp phiếu nghỉ (về <a href="#STREAK_FREEZES_PER_WEEK"><code>STREAK_FREEZES_PER_WEEK</code></a>) nếu <code>day</code> đã sang tuần mới so với lần nạp trước (tuần bắt đầu thứ Hai, theo lịch của múi giờ user). Cùng tuần thì trả nguyên trạng thái.</p>
 </article>
 <article id="StreakUpdate" class="sym" data-q="streakupdate kết quả của {@link applystreakday}: trạng thái mới và những gì vừa xảy ra. packages/core/src/rules/streak.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#StreakUpdate">StreakUpdate</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:49" title="Mở trong Zed">packages/core/src/rules/streak.ts:49</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:50" title="Mở trong Zed">packages/core/src/rules/streak.ts:50</a></header>
 <pre><code>interface StreakUpdate</code></pre>
 <p>Kết quả của <a href="#applyStreakDay"><code>applyStreakDay</code></a>: trạng thái mới và những gì vừa xảy ra.</p>
 </article>
-<article id="applyStreakDay" class="sym" data-q="applystreakday ghi nhận ngày `day` (`vndayindex`) đã đạt điều kiện. gọi nhiều lần trong cùng ngày không đổi gì.
+<article id="applyStreakDay" class="sym" data-q="applystreakday ghi nhận ngày `day` (`dayindex` theo múi giờ của user) đã đạt điều kiện. gọi nhiều lần trong cùng ngày không đổi gì.
 lỡ đúng 1 ngày và còn phiếu thì dùng phiếu, chuỗi vẫn tăng. lỡ từ 2 ngày thì về 1, giữ `best`. packages/core/src/rules/streak.ts">
 <header><span class="k k-function">function</span><a class="name" href="#applyStreakDay">applyStreakDay</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:64" title="Mở trong Zed">packages/core/src/rules/streak.ts:64</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:65" title="Mở trong Zed">packages/core/src/rules/streak.ts:65</a></header>
 <pre><code>function applyStreakDay(prev: StreakState, day: number): StreakUpdate</code></pre>
-<p>Ghi nhận ngày <code>day</code> (<a href="#vnDayIndex"><code>vnDayIndex</code></a>) đã đạt điều kiện. Gọi nhiều lần trong cùng ngày không đổi gì. Lỡ đúng 1 ngày và còn phiếu thì dùng phiếu, chuỗi vẫn tăng. Lỡ từ 2 ngày thì về 1, giữ <code>best</code>.</p>
+<p>Ghi nhận ngày <code>day</code> (<a href="#dayIndex"><code>dayIndex</code></a> theo múi giờ của user) đã đạt điều kiện. Gọi nhiều lần trong cùng ngày không đổi gì. Lỡ đúng 1 ngày và còn phiếu thì dùng phiếu, chuỗi vẫn tăng. Lỡ từ 2 ngày thì về 1, giữ <code>best</code>.</p>
 </article>
-<article id="displayedStreak" class="sym" data-q="displayedstreak chuỗi hiển thị hôm nay (`today` = `vndayindex`): còn sống nếu đạt hôm qua/hôm nay, hoặc lỡ đúng 1 ngày mà còn phiếu; ngược lại là 0. packages/core/src/rules/streak.ts">
+<article id="displayedStreak" class="sym" data-q="displayedstreak chuỗi hiển thị hôm nay (`today` = `dayindex` theo múi giờ của user): còn sống nếu đạt hôm qua/hôm nay, hoặc lỡ đúng 1 ngày mà còn phiếu; ngược lại là 0. packages/core/src/rules/streak.ts">
 <header><span class="k k-function">function</span><a class="name" href="#displayedStreak">displayedStreak</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:88" title="Mở trong Zed">packages/core/src/rules/streak.ts:88</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:89" title="Mở trong Zed">packages/core/src/rules/streak.ts:89</a></header>
 <pre><code>function displayedStreak(s: StreakState, today: number): number</code></pre>
-<p>Chuỗi hiển thị hôm nay (<code>today</code> = <a href="#vnDayIndex"><code>vnDayIndex</code></a>): còn sống nếu đạt hôm qua/hôm nay, hoặc lỡ đúng 1 ngày mà còn phiếu; ngược lại là 0.</p>
+<p>Chuỗi hiển thị hôm nay (<code>today</code> = <a href="#dayIndex"><code>dayIndex</code></a> theo múi giờ của user): còn sống nếu đạt hôm qua/hôm nay, hoặc lỡ đúng 1 ngày mà còn phiếu; ngược lại là 0.</p>
 </article>
-<article id="streakReward" class="sym" data-q="streakreward xu thưởng giữ chuỗi solo mỗi ngày theo chuỗi `current` (đã chốt +5 đến +20): ngày 2-7: 5, 8-14: 10, 15-21: 15, từ 22: 20. ngày 1: 0. packages/core/src/rules/streak.ts">
+<article id="streakReward" class="sym" data-q="streakreward xu thưởng giữ chuỗi mỗi ngày theo chuỗi `current` (đã chốt +5 đến +20): ngày 2-7: 5, 8-14: 10, 15-21: 15, từ 22: 20. ngày 1: 0. packages/core/src/rules/streak.ts">
 <header><span class="k k-function">function</span><a class="name" href="#streakReward">streakReward</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:97" title="Mở trong Zed">packages/core/src/rules/streak.ts:97</a></header>
+<a class="open" data-zed="packages/core/src/rules/streak.ts:98" title="Mở trong Zed">packages/core/src/rules/streak.ts:98</a></header>
 <pre><code>function streakReward(current: number): number</code></pre>
-<p>Xu thưởng giữ chuỗi solo mỗi ngày theo chuỗi <code>current</code> (đã chốt +5 đến +20): ngày 2-7: 5, 8-14: 10, 15-21: 15, từ 22: 20. Ngày 1: 0.</p>
-</article>
-<article id="PAIR_STREAK_MILESTONES" class="sym" data-q="pair_streak_milestones chuỗi đôi: xu thưởng mỗi người khi chạm mốc, khoá = số ngày, giá trị = xu (đề xuất): 7 ngày: 20, 30 ngày: 50, 100 ngày: 100. packages/core/src/rules/streak.ts">
-<header><span class="k k-const">const</span><a class="name" href="#PAIR_STREAK_MILESTONES">PAIR_STREAK_MILESTONES</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:103" title="Mở trong Zed">packages/core/src/rules/streak.ts:103</a></header>
-<pre><code>const PAIR_STREAK_MILESTONES: Record&lt;number, number&gt; = { 7: 20, 30: 50, 100: 100 };</code></pre>
-<p>Chuỗi đôi: Xu thưởng mỗi người khi chạm mốc, khoá = số ngày, giá trị = Xu (đề xuất): 7 ngày: 20, 30 ngày: 50, 100 ngày: 100.</p>
-</article>
-<article id="pairStreakReward" class="sym" data-q="pairstreakreward xu thưởng mỗi người cho chuỗi đôi `current` ngày; 0 nếu không phải mốc trong {@link pair_streak_milestones}. packages/core/src/rules/streak.ts">
-<header><span class="k k-function">function</span><a class="name" href="#pairStreakReward">pairStreakReward</a>
-<a class="open" data-zed="packages/core/src/rules/streak.ts:106" title="Mở trong Zed">packages/core/src/rules/streak.ts:106</a></header>
-<pre><code>function pairStreakReward(current: number): number</code></pre>
-<p>Xu thưởng mỗi người cho chuỗi đôi <code>current</code> ngày; 0 nếu không phải mốc trong <a href="#PAIR_STREAK_MILESTONES"><code>PAIR_STREAK_MILESTONES</code></a>.</p>
+<p>Xu thưởng giữ chuỗi mỗi ngày theo chuỗi <code>current</code> (đã chốt +5 đến +20): ngày 2-7: 5, 8-14: 10, 15-21: 15, từ 22: 20. Ngày 1: 0.</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/rules/time.ts">
 <h3><a data-zed="packages/core/src/rules/time.ts">rules/time.ts</a></h3>
 <article id="MINUTE_MS" class="sym" data-q="minute_ms số mili giây trong 1 phút. packages/core/src/rules/time.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MINUTE_MS">MINUTE_MS</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:8" title="Mở trong Zed">packages/core/src/rules/time.ts:8</a></header>
+<a class="open" data-zed="packages/core/src/rules/time.ts:12" title="Mở trong Zed">packages/core/src/rules/time.ts:12</a></header>
 <pre><code>const MINUTE_MS = 60_000;</code></pre>
 <p>Số mili giây trong 1 phút.</p>
 </article>
 <article id="HOUR_MS" class="sym" data-q="hour_ms số mili giây trong 1 giờ. packages/core/src/rules/time.ts">
 <header><span class="k k-const">const</span><a class="name" href="#HOUR_MS">HOUR_MS</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:10" title="Mở trong Zed">packages/core/src/rules/time.ts:10</a></header>
+<a class="open" data-zed="packages/core/src/rules/time.ts:14" title="Mở trong Zed">packages/core/src/rules/time.ts:14</a></header>
 <pre><code>const HOUR_MS = 60 * MINUTE_MS;</code></pre>
 <p>Số mili giây trong 1 giờ.</p>
 </article>
-<article id="DAY_MS" class="sym" data-q="day_ms số mili giây trong 1 ngày (24 giờ). packages/core/src/rules/time.ts">
+<article id="DAY_MS" class="sym" data-q="day_ms số mili giây trong 1 ngày lịch utc (24 giờ). chỉ dùng cho độ dài tính theo utc; một ngày theo múi giờ có thể dài 23 hoặc 25 giờ. packages/core/src/rules/time.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DAY_MS">DAY_MS</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:12" title="Mở trong Zed">packages/core/src/rules/time.ts:12</a></header>
+<a class="open" data-zed="packages/core/src/rules/time.ts:16" title="Mở trong Zed">packages/core/src/rules/time.ts:16</a></header>
 <pre><code>const DAY_MS = 24 * HOUR_MS;</code></pre>
-<p>Số mili giây trong 1 ngày (24 giờ).</p>
+<p>Số mili giây trong 1 ngày lịch UTC (24 giờ). Chỉ dùng cho độ dài tính theo UTC; một ngày theo múi giờ có thể dài 23 hoặc 25 giờ.</p>
 </article>
-<article id="VN_OFFSET_MS" class="sym" data-q="vn_offset_ms lệch múi giờ việt nam so với utc: +7 giờ, tính bằng ms (không có giờ mùa hè). packages/core/src/rules/time.ts">
-<header><span class="k k-const">const</span><a class="name" href="#VN_OFFSET_MS">VN_OFFSET_MS</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:14" title="Mở trong Zed">packages/core/src/rules/time.ts:14</a></header>
-<pre><code>const VN_OFFSET_MS = 7 * HOUR_MS;</code></pre>
-<p>Lệch múi giờ Việt Nam so với UTC: +7 giờ, tính bằng ms (không có giờ mùa hè).</p>
+<article id="dayIndex" class="sym" data-q="dayindex số thứ tự ngày của mốc `t` (epoch ms) theo múi giờ `tz`: số ngày lịch kể từ 01/01/1970 (= 0) tính theo lịch của
+chính múi giờ đó. dùng cho trần thưởng theo ngày và chuỗi. packages/core/src/rules/time.ts">
+<header><span class="k k-function">function</span><a class="name" href="#dayIndex">dayIndex</a>
+<a class="open" data-zed="packages/core/src/rules/time.ts:40" title="Mở trong Zed">packages/core/src/rules/time.ts:40</a></header>
+<pre><code>function dayIndex(t: number, tz: string): number</code></pre>
+<p>Số thứ tự ngày của mốc <code>t</code> (epoch ms) theo múi giờ <code>tz</code>: số ngày lịch kể từ 01/01/1970 (= 0) tính theo lịch của chính múi giờ đó. Dùng cho trần thưởng theo ngày và chuỗi.</p>
 </article>
-<article id="vnDayIndex" class="sym" data-q="vndayindex số thứ tự ngày theo giờ vn (0 = 01/01/1970 giờ vn) của mốc `t` (epoch ms). dùng cho trần thưởng theo ngày và chuỗi. packages/core/src/rules/time.ts">
-<header><span class="k k-function">function</span><a class="name" href="#vnDayIndex">vnDayIndex</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:17" title="Mở trong Zed">packages/core/src/rules/time.ts:17</a></header>
-<pre><code>function vnDayIndex(t: number): number</code></pre>
-<p>Số thứ tự ngày theo giờ VN (0 = 01/01/1970 giờ VN) của mốc <code>t</code> (epoch ms). Dùng cho trần thưởng theo ngày và chuỗi.</p>
+<article id="dayStart" class="sym" data-q="daystart mốc bắt đầu của ngày `day` ({@link dayindex}) theo múi giờ `tz`, dạng epoch ms: thời điểm sớm nhất có ngày lịch
+là `day`. thường là 00:00; nếu múi giờ nhảy qua nửa đêm (giờ mùa hè) thì là giờ hợp lệ đầu tiên của ngày. packages/core/src/rules/time.ts">
+<header><span class="k k-function">function</span><a class="name" href="#dayStart">dayStart</a>
+<a class="open" data-zed="packages/core/src/rules/time.ts:58" title="Mở trong Zed">packages/core/src/rules/time.ts:58</a></header>
+<pre><code>function dayStart(day: number, tz: string): number</code></pre>
+<p>Mốc bắt đầu của ngày <code>day</code> (<a href="#dayIndex"><code>dayIndex</code></a>) theo múi giờ <code>tz</code>, dạng epoch ms: thời điểm sớm nhất có ngày lịch là <code>day</code>. Thường là 00:00; nếu múi giờ nhảy qua nửa đêm (giờ mùa hè) thì là giờ hợp lệ đầu tiên của ngày.</p>
 </article>
-<article id="vnDayStart" class="sym" data-q="vndaystart mốc 00:00 giờ vn của ngày `dayindex`, dạng epoch ms. packages/core/src/rules/time.ts">
-<header><span class="k k-function">function</span><a class="name" href="#vnDayStart">vnDayStart</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:22" title="Mở trong Zed">packages/core/src/rules/time.ts:22</a></header>
-<pre><code>function vnDayStart(dayIndex: number): number</code></pre>
-<p>Mốc 00:00 giờ VN của ngày <code>dayIndex</code>, dạng epoch ms.</p>
+<article id="dayKey" class="sym" data-q="daykey chuỗi &quot;yyyy-mm-dd&quot; của ngày lịch chứa mốc `t` theo múi giờ `tz`. khoá redis `cap:{userid}:{yyyymmdd}:{reason}` dùng dạng bỏ dấu gạch. packages/core/src/rules/time.ts">
+<header><span class="k k-function">function</span><a class="name" href="#dayKey">dayKey</a>
+<a class="open" data-zed="packages/core/src/rules/time.ts:71" title="Mở trong Zed">packages/core/src/rules/time.ts:71</a></header>
+<pre><code>function dayKey(t: number, tz: string): string</code></pre>
+<p>Chuỗi &quot;YYYY-MM-DD&quot; của ngày lịch chứa mốc <code>t</code> theo múi giờ <code>tz</code>. Khoá Redis <code>cap:{userId}:{yyyymmdd}:{reason}</code> dùng dạng bỏ dấu gạch.</p>
 </article>
-<article id="vnDayKey" class="sym" data-q="vndaykey chuỗi &quot;yyyy-mm-dd&quot; theo giờ vn của mốc `t`. khoá redis `cap:{userid}:{yyyymmdd}:{reason}` dùng dạng bỏ dấu gạch. packages/core/src/rules/time.ts">
-<header><span class="k k-function">function</span><a class="name" href="#vnDayKey">vnDayKey</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:27" title="Mở trong Zed">packages/core/src/rules/time.ts:27</a></header>
-<pre><code>function vnDayKey(t: number): string</code></pre>
-<p>Chuỗi &quot;YYYY-MM-DD&quot; theo giờ VN của mốc <code>t</code>. Khoá Redis <code>cap:{userId}:{yyyymmdd}:{reason}</code> dùng dạng bỏ dấu gạch.</p>
+<article id="weekIndexOfDay" class="sym" data-q="weekindexofday số thứ tự tuần của ngày `day` (thứ hai là đầu tuần). 01/01/1970 là thứ năm. không phụ thuộc múi giờ vì `day` đã là ngày lịch. packages/core/src/rules/time.ts">
+<header><span class="k k-function">function</span><a class="name" href="#weekIndexOfDay">weekIndexOfDay</a>
+<a class="open" data-zed="packages/core/src/rules/time.ts:76" title="Mở trong Zed">packages/core/src/rules/time.ts:76</a></header>
+<pre><code>function weekIndexOfDay(day: number): number</code></pre>
+<p>Số thứ tự tuần của ngày <code>day</code> (thứ Hai là đầu tuần). 01/01/1970 là thứ Năm. Không phụ thuộc múi giờ vì <code>day</code> đã là ngày lịch.</p>
 </article>
-<article id="vnWeekIndexOfDay" class="sym" data-q="vnweekindexofday số thứ tự tuần của ngày `dayindex` (thứ hai là đầu tuần, giờ vn). 01/01/1970 là thứ năm. packages/core/src/rules/time.ts">
-<header><span class="k k-function">function</span><a class="name" href="#vnWeekIndexOfDay">vnWeekIndexOfDay</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:32" title="Mở trong Zed">packages/core/src/rules/time.ts:32</a></header>
-<pre><code>function vnWeekIndexOfDay(dayIndex: number): number</code></pre>
-<p>Số thứ tự tuần của ngày <code>dayIndex</code> (thứ Hai là đầu tuần, giờ VN). 01/01/1970 là thứ Năm.</p>
+<article id="weekIndex" class="sym" data-q="weekindex số thứ tự tuần (thứ hai là đầu tuần) của mốc `t` theo múi giờ `tz`. packages/core/src/rules/time.ts">
+<header><span class="k k-function">function</span><a class="name" href="#weekIndex">weekIndex</a>
+<a class="open" data-zed="packages/core/src/rules/time.ts:81" title="Mở trong Zed">packages/core/src/rules/time.ts:81</a></header>
+<pre><code>function weekIndex(t: number, tz: string): number</code></pre>
+<p>Số thứ tự tuần (thứ Hai là đầu tuần) của mốc <code>t</code> theo múi giờ <code>tz</code>.</p>
 </article>
-<article id="vnWeekIndex" class="sym" data-q="vnweekindex số thứ tự tuần (thứ hai là đầu tuần) của mốc `t` theo giờ vn. packages/core/src/rules/time.ts">
-<header><span class="k k-function">function</span><a class="name" href="#vnWeekIndex">vnWeekIndex</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:37" title="Mở trong Zed">packages/core/src/rules/time.ts:37</a></header>
-<pre><code>function vnWeekIndex(t: number): number</code></pre>
-<p>Số thứ tự tuần (thứ Hai là đầu tuần) của mốc <code>t</code> theo giờ VN.</p>
-</article>
-<article id="DaySlice" class="sym" data-q="dayslice một lát của khoảng thời gian nằm gọn trong một ngày vn, kết quả của {@link splitbyvnday}. packages/core/src/rules/time.ts">
+<article id="DaySlice" class="sym" data-q="dayslice một lát của khoảng thời gian nằm gọn trong một ngày theo múi giờ, kết quả của {@link splitbyday}. packages/core/src/rules/time.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#DaySlice">DaySlice</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:42" title="Mở trong Zed">packages/core/src/rules/time.ts:42</a></header>
+<a class="open" data-zed="packages/core/src/rules/time.ts:86" title="Mở trong Zed">packages/core/src/rules/time.ts:86</a></header>
 <pre><code>interface DaySlice</code></pre>
-<p>Một lát của khoảng thời gian nằm gọn trong một ngày VN, kết quả của <a href="#splitByVnDay"><code>splitByVnDay</code></a>.</p>
+<p>Một lát của khoảng thời gian nằm gọn trong một ngày theo múi giờ, kết quả của <a href="#splitByDay"><code>splitByDay</code></a>.</p>
 </article>
-<article id="splitByVnDay" class="sym" data-q="splitbyvnday cắt khoảng [from, to) (epoch ms) theo ranh giới ngày vn, trả các lát theo thứ tự thời gian. dùng để tính thưởng/chuỗi cho phiên qua nửa đêm. packages/core/src/rules/time.ts">
-<header><span class="k k-function">function</span><a class="name" href="#splitByVnDay">splitByVnDay</a>
-<a class="open" data-zed="packages/core/src/rules/time.ts:52" title="Mở trong Zed">packages/core/src/rules/time.ts:52</a></header>
-<pre><code>function splitByVnDay(from: number, to: number): DaySlice[]</code></pre>
-<p>Cắt khoảng [from, to) (epoch ms) theo ranh giới ngày VN, trả các lát theo thứ tự thời gian. Dùng để tính thưởng/chuỗi cho phiên qua nửa đêm.</p>
+<article id="splitByDay" class="sym" data-q="splitbyday cắt khoảng [from, to) (epoch ms) theo ranh giới ngày của múi giờ `tz`, trả các lát theo thứ tự thời gian. dùng để tính thưởng/chuỗi cho phiên qua nửa đêm. packages/core/src/rules/time.ts">
+<header><span class="k k-function">function</span><a class="name" href="#splitByDay">splitByDay</a>
+<a class="open" data-zed="packages/core/src/rules/time.ts:96" title="Mở trong Zed">packages/core/src/rules/time.ts:96</a></header>
+<pre><code>function splitByDay(from: number, to: number, tz: string): DaySlice[]</code></pre>
+<p>Cắt khoảng [from, to) (epoch ms) theo ranh giới ngày của múi giờ <code>tz</code>, trả các lát theo thứ tự thời gian. Dùng để tính thưởng/chuỗi cho phiên qua nửa đêm.</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/rules/zone.ts">

@@ -93,9 +93,43 @@ describe("nhịp", () => {
       anchor: midnight - 30 * M,
       from: midnight - 30 * M,
       to: midnight + 20 * M,
+      tz: "Asia/Ho_Chi_Minh",
     });
     expect(r.map((x) => x.minutes)).toEqual([30, 20]);
     expect(r[1]!.day).toBe(r[0]!.day + 1);
+  });
+  test("cùng phiên, múi giờ khác thì ranh giới ngày khác", () => {
+    const midnightVn = Date.parse("2026-10-17T17:00:00Z"); // 00:00 18/10 VN, 13:00 17/10 New_York
+    const base = {
+      rhythm: "free" as const,
+      anchor: midnightVn - 30 * M,
+      from: midnightVn - 30 * M,
+      to: midnightVn + 20 * M,
+    };
+    expect(focusMinutesByDay({ ...base, tz: "America/New_York" }).map((x) => x.minutes)).toEqual([50]);
+    expect(focusMinutesByDay({ ...base, tz: "UTC" }).map((x) => x.minutes)).toEqual([50]);
+    // 04:00Z = 00:00 EDT ngày 18/10
+    const mid = Date.parse("2026-10-18T04:00:00Z");
+    const r = focusMinutesByDay({
+      rhythm: "free",
+      anchor: mid - 40 * M,
+      from: mid - 40 * M,
+      to: mid + 15 * M,
+      tz: "America/New_York",
+    });
+    expect(r.map((x) => x.minutes)).toEqual([40, 15]);
+  });
+  test("phiên qua ngày 25 giờ ở New_York: tách đúng tại 00:00 địa phương", () => {
+    // 01/11/2026 00:00 EDT = 04:00Z; ngày dài 25 giờ nên 00:00 ngày kế là 05:00Z hôm sau
+    const from = Date.parse("2026-11-02T04:30:00Z"); // 23:30 EST 01/11
+    const r = focusMinutesByDay({
+      rhythm: "free",
+      anchor: from,
+      from,
+      to: from + 60 * M,
+      tz: "America/New_York",
+    });
+    expect(r.map((x) => x.minutes)).toEqual([30, 30]);
   });
   test("nhịp chung tự dừng", () => {
     expect(zoneRhythmShouldStop({ startedAt: 0, now: M, participantsInZone: 0 })).toBe(true);
