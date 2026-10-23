@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>266</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>91</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>497</span></a><a href="#g--xom-core">@xom/core <span>266</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>38</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1355 type, hằng số, hàm và class được export; 1304 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1357 type, hằng số, hàm và class được export; 1306 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -6915,7 +6915,7 @@ todo: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world qu�
 </section>
 </section>
 <section class="group" id="g--xom-adapters">
-<h2>@xom/adapters <small>91 symbol</small></h2>
+<h2>@xom/adapters <small>93 symbol</small></h2>
 <p class="gnote">Cài đặt port bằng dịch vụ thật hoặc bản giả.</p>
 <section class="file" data-file="packages/adapters/src/base64url.ts">
 <h3><a data-zed="packages/adapters/src/base64url.ts">base64url.ts</a></h3>
@@ -7084,6 +7084,12 @@ tối thiểu 16 ký tự; ở `production` phải từ 32 ký tự. thiếu ho�
 <pre><code>type MemoryEventBusOptions = {</code></pre>
 <p>Tuỳ chọn của <a href="#MemoryEventBus"><code>MemoryEventBus</code></a>.</p>
 </article>
+<article id="MemoryDeadLetter" class="sym" data-q="memorydeadletter một event đã giao hết số lần cho phép mà vẫn lỗi (tương ứng entry của stream `&lt;stream&gt;:dead` ở adapter redis). packages/adapters/src/event-bus/memory.ts">
+<header><span class="k k-type">type</span><a class="name" href="#MemoryDeadLetter">MemoryDeadLetter</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:25" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:25</a></header>
+<pre><code>type MemoryDeadLetter = {</code></pre>
+<p>Một event đã giao hết số lần cho phép mà vẫn lỗi (tương ứng entry của stream <code>&lt;stream&gt;:dead</code> ở adapter Redis).</p>
+</article>
 <article id="MemoryEventBus" class="sym" data-q="memoryeventbus eventbus trong bộ nhớ cho dev/test (spec/03 §4: `eventbus` | redis streams | bộ nhớ). bắt chước ngữ nghĩa redis streams
 consumer group của spec/04 §13 để mọi bộ contract test chạy được trên cả hai adapter:
 
@@ -7093,25 +7099,34 @@ consumer group của spec/04 §13 để mọi bộ contract test chạy được
 - mỗi group nhận mọi event; các consumer trong cùng group chia nhau (mỗi event đúng một consumer tại một thời điểm, mỗi
   consumer xử lý tuần tự từng event một). group mới thấy cả các event còn giữ trong stream từ trước (như `xgroup create ... 0`),
   nên event phát trước khi worker khởi động không bị mất.
-- ack sau khi handler resolve. handler ném lỗi thì event quay lại hàng chờ của group và được giao lại (cho consumer nào rảnh,
-  có thể là chính nó) sau ít nhất `retrydelayms`. giao ít nhất một lần, nên bên nhận phải khử trùng bằng `buseventid`.
+- ack sau khi handler resolve. handler ném lỗi (hoặc payload hỏng) thì event quay lại hàng chờ của group và được giao lại (cho
+  consumer nào rảnh, có thể là chính nó) sau ít nhất `retrydelayms` cố định (bản bộ nhớ chỉ cho dev/test nên không backoff).
+  giao ít nhất một lần, nên bên nhận phải khử trùng bằng `buseventid`.
+- dead-letter như adapter redis: tối đa `maxdeliveries` (5) lần giao tổng cộng cho mỗi event/group; lần cuối vẫn lỗi thì event
+  vào danh sách {@link deadletters} (field gốc + lỗi + số lần giao + thời điểm + group) và coi như đã ack.
 - `types` lọc theo consumer; event bị lọc vẫn được ack để group không kẹt. các consumer cùng group nên dùng cùng `types`
   (event nào bị consumer lọc đi là đã ack cho cả group).
 - `stop()` ngừng nhận event mới và chờ event đang xử lý của consumer đó xong. packages/adapters/src/event-bus/memory.ts">
 <header><span class="k k-class">class</span><a class="name" href="#MemoryEventBus">MemoryEventBus</a>
-<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:51" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:51</a></header>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:70" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:70</a></header>
 <pre><code>class MemoryEventBus implements EventBus</code></pre>
-<p>EventBus trong bộ nhớ cho dev/test (spec/03 §4: <a href="#EventBus"><code>EventBus</code></a> | Redis Streams | bộ nhớ). Bắt chước ngữ nghĩa Redis Streams consumer group của spec/04 §13 để mọi bộ contract test chạy được trên cả hai adapter:</p><ul><li>Cùng khuôn entry với stream <code>bus:activity</code>: <code>publish</code> mã hoá bằng <a href="#toStreamFields"><code>toStreamFields</code></a> (field <code>type</code> + <code>payload</code> JSON, validate</li></ul><p>  schema BusEvent, event sai thì ném và không được phát), người nhận đọc lại bằng <a href="#parseStreamFields"><code>parseStreamFields</code></a>, nên handler luôn nhận   một bản sao đã qua schema chứ không phải chính object của bên phát.</p><ul><li>Mỗi group nhận mọi event; các consumer trong cùng group chia nhau (mỗi event đúng một consumer tại một thời điểm, mỗi</li></ul><p>  consumer xử lý tuần tự từng event một). Group mới thấy cả các event còn giữ trong stream từ trước (như <code>XGROUP CREATE ... 0</code>),   nên event phát trước khi worker khởi động không bị mất.</p><ul><li>Ack sau khi handler resolve. Handler ném lỗi thì event quay lại hàng chờ của group và được giao lại (cho consumer nào rảnh,</li></ul><p>  có thể là chính nó) sau ít nhất <code>retryDelayMs</code>. Giao ít nhất một lần, nên bên nhận phải khử trùng bằng <code>busEventId</code>.</p><ul><li><code>types</code> lọc theo consumer; event bị lọc vẫn được ack để group không kẹt. Các consumer cùng group nên dùng cùng <code>types</code></li></ul><p>  (event nào bị consumer lọc đi là đã ack cho cả group).</p><ul><li><code>stop()</code> ngừng nhận event mới và chờ event đang xử lý của consumer đó xong.</li></ul>
+<p>EventBus trong bộ nhớ cho dev/test (spec/03 §4: <a href="#EventBus"><code>EventBus</code></a> | Redis Streams | bộ nhớ). Bắt chước ngữ nghĩa Redis Streams consumer group của spec/04 §13 để mọi bộ contract test chạy được trên cả hai adapter:</p><ul><li>Cùng khuôn entry với stream <code>bus:activity</code>: <code>publish</code> mã hoá bằng <a href="#toStreamFields"><code>toStreamFields</code></a> (field <code>type</code> + <code>payload</code> JSON, validate</li></ul><p>  schema BusEvent, event sai thì ném và không được phát), người nhận đọc lại bằng <a href="#parseStreamFields"><code>parseStreamFields</code></a>, nên handler luôn nhận   một bản sao đã qua schema chứ không phải chính object của bên phát.</p><ul><li>Mỗi group nhận mọi event; các consumer trong cùng group chia nhau (mỗi event đúng một consumer tại một thời điểm, mỗi</li></ul><p>  consumer xử lý tuần tự từng event một). Group mới thấy cả các event còn giữ trong stream từ trước (như <code>XGROUP CREATE ... 0</code>),   nên event phát trước khi worker khởi động không bị mất.</p><ul><li>Ack sau khi handler resolve. Handler ném lỗi (hoặc payload hỏng) thì event quay lại hàng chờ của group và được giao lại (cho</li></ul><p>  consumer nào rảnh, có thể là chính nó) sau ít nhất <code>retryDelayMs</code> cố định (bản bộ nhớ chỉ cho dev/test nên không backoff).   Giao ít nhất một lần, nên bên nhận phải khử trùng bằng <code>busEventId</code>.</p><ul><li>Dead-letter như adapter Redis: tối đa <code>maxDeliveries</code> (5) lần giao tổng cộng cho mỗi event/group; lần cuối vẫn lỗi thì event</li></ul><p>  vào danh sách <code>deadLetters</code> (field gốc + lỗi + số lần giao + thời điểm + group) và coi như đã ack.</p><ul><li><code>types</code> lọc theo consumer; event bị lọc vẫn được ack để group không kẹt. Các consumer cùng group nên dùng cùng <code>types</code></li></ul><p>  (event nào bị consumer lọc đi là đã ack cho cả group).</p><ul><li><code>stop()</code> ngừng nhận event mới và chờ event đang xử lý của consumer đó xong.</li></ul>
+</article>
+<article id="MemoryEventBus.deadLetters" class="sym" data-q="memoryeventbus.deadletters các event đã vào danh sách lỗi (bản sao), theo thứ tự thời gian. packages/adapters/src/event-bus/memory.ts">
+<header><span class="k k-method">method</span><a class="name" href="#MemoryEventBus.deadLetters">MemoryEventBus.deadLetters</a>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:87" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:87</a></header>
+<pre><code>deadLetters(): MemoryDeadLetter[]</code></pre>
+<p>Các event đã vào danh sách lỗi (bản sao), theo thứ tự thời gian.</p>
 </article>
 <article id="MemoryEventBus.publish" class="sym" data-q="memoryeventbus.publish  packages/adapters/src/event-bus/memory.ts">
 <header><span class="k k-method">method</span><a class="name" href="#MemoryEventBus.publish">MemoryEventBus.publish</a>
-<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:62" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:62</a></header>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:91" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:91</a></header>
 <pre><code>async publish(event: BusEvent): Promise&lt;void&gt;</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 <article id="MemoryEventBus.subscribe" class="sym" data-q="memoryeventbus.subscribe  packages/adapters/src/event-bus/memory.ts">
 <header><span class="k k-method">method</span><a class="name" href="#MemoryEventBus.subscribe">MemoryEventBus.subscribe</a>
-<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:72" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:72</a></header>
+<a class="open" data-zed="packages/adapters/src/event-bus/memory.ts:101" title="Mở trong Zed">packages/adapters/src/event-bus/memory.ts:101</a></header>
 <pre><code>async subscribe(sub: EventBusSubscription, handler: EventBusHandler): Promise&lt;EventBusHandle&gt;</code></pre>
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
