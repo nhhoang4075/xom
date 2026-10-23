@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from "@nestjs/common";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import { RATE_LIMIT_WINDOW_SECONDS, type RateLimitRule } from "@xom/protocol";
@@ -20,7 +21,16 @@ function valueAt(source: unknown, key: string): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-function subjectFor(
+/**
+ * Băm giá trị nhạy cảm (email, token) trước khi đưa vào khoá rate limit để Redis không giữ email hay token thô
+ * (nhìn được qua `KEYS`, `MONITOR`, bản sao lưu). SHA-256 không khoá nên email đoán được vẫn có thể dò ngược nếu kẻ xấu đã
+ * đọc được Redis; token feed đủ dài, ngẫu nhiên nên an toàn. TODO: dùng HMAC khi API có khoá bí mật riêng cho việc này.
+ */
+export function digestSubject(value: string): string {
+  return createHash("sha256").update(value).digest("hex").slice(0, 32);
+}
+
+export function subjectFor(
   scope: RateLimitRule["scope"],
   req: Request,
   userId: string | null,
@@ -33,12 +43,12 @@ function subjectFor(
       return `ip:${clientIp}`;
     case "email": {
       const email = valueAt(req.body, "email")?.trim().toLowerCase();
-      return email ? `email:${email}` : `ip:${clientIp}`;
+      return email ? `email:${digestSubject(email)}` : `ip:${clientIp}`;
     }
     case "token": {
       const token =
         valueAt(req.params, "feedToken") ?? valueAt(req.query, "feedToken") ?? valueAt(req.body, "feedToken");
-      return token ? `token:${token}` : `ip:${clientIp}`;
+      return token ? `token:${digestSubject(token)}` : `ip:${clientIp}`;
     }
     case "user_in_space": {
       const spaceId = valueAt(req.params, "spaceId") ?? valueAt(req.body, "spaceId");

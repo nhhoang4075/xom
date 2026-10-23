@@ -20,7 +20,7 @@ import {
 import { SQL } from "bun";
 import { createApp } from "#src/app.ts";
 import { type ApiConfig, loadConfig } from "#src/config/config.ts";
-import { getClientIp } from "#src/shared/rate-limit.guard.ts";
+import { digestSubject, getClientIp, subjectFor } from "#src/shared/rate-limit.guard.ts";
 import { transactionAwareDb } from "#src/shared/transaction-aware-db.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_api_test"}_http`;
@@ -1090,5 +1090,20 @@ describe("loadConfig fails closed", () => {
     } as Parameters<typeof getClientIp>[0];
     expect(getClientIp(req, false)).toBe("10.0.0.5");
     expect(getClientIp(req, true)).toBe("198.51.100.10");
+  });
+
+  test("rate limit keys never carry a raw email or feed token", () => {
+    const req = {
+      body: { email: " Lan@Example.vn " },
+      params: { feedToken: "feed-secret-token" },
+      query: {},
+    } as unknown as Parameters<typeof subjectFor>[1];
+    const email = subjectFor("email", req, null, "10.0.0.5");
+    const token = subjectFor("token", req, null, "10.0.0.5");
+    expect(email).toBe(`email:${digestSubject("lan@example.vn")}`);
+    expect(token).toBe(`token:${digestSubject("feed-secret-token")}`);
+    expect(email).not.toContain("lan@example.vn");
+    expect(token).not.toContain("feed-secret-token");
+    expect(digestSubject("a")).not.toBe(digestSubject("b"));
   });
 });
