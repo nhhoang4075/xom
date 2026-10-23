@@ -4,6 +4,7 @@ import type {
   EventBusHandler,
   EventBusSubscription,
 } from "@xom/core/ports/event-bus";
+import { fullJitterDelay } from "@xom/core/rules/backoff";
 import {
   BUS_STREAM,
   type BusEvent,
@@ -18,15 +19,47 @@ export type RedisEventBusOptions = {
   /** Tên stream. Mặc định `bus:activity` (spec/04 §13); chỉ đổi trong test để mỗi test có stream riêng. */
   stream?: string;
   /**
-   * Event handler đã ném lỗi (hoặc consumer đã chết giữa chừng) chỉ được giao lại sau ít nhất bấy nhiêu mili-giây kể từ lúc lỗi
-   * (mặc định 30 000). Đây là `min-idle-time` của XAUTOCLAIM. Handler chạy lâu hơn khoảng này thì consumer khác trong group có thể
-   * nhận lại chính event đó khi nó còn đang chạy, nên đặt lớn hơn thời gian xử lý dài nhất của handler.
+   * Nền (ms) của backoff giao lại: sau lần giao thứ `k` thất bại, event được giao lại sau một khoảng ngẫu nhiên (full jitter) trong
+   * 0..min(`retryCapMs`, `retryBaseMs` × 2^(k-1)) (mặc định 30 000, tức lần giao lại đầu trong 0..30 giây). Xem {@link fullJitterDelay}.
    */
-  retryDelayMs?: number;
+  retryBaseMs?: number;
+  /**
+   * Trần (ms) của backoff giao lại (mặc định 600 000 = 10 phút). Đây cũng là `min-idle-time` của XAUTOCLAIM, nên một event đang được
+   * xử lý (hoặc consumer đã chết giữa chừng) chỉ bị consumer khác giành lại sau chừng này thời gian: đặt lớn hơn thời gian xử lý dài
+   * nhất của handler.
+   */
+  retryCapMs?: number;
+  /** Số LẦN GIAO tối đa (lần đầu + giao lại) cho mỗi event, mặc định 5. Lần giao cuối vẫn lỗi thì event vào `<stream>:dead`. */
+  maxDeliveries?: number;
+  /** Giả lập nguồn ngẫu nhiên của jitter, trả số trong [0, 1). Chỉ để test. */
+  random?: () => number;
+  /** Đồng hồ (epoch ms) dùng để tính ngưỡng tuổi và dấu thời điểm của dead-letter. Mặc định `Date.now`. Chỉ đổi trong test. */
+  now?: () => number;
   /** Mỗi lần XREADGROUP chờ tối đa bấy nhiêu mili-giây (mặc định 2000). Cũng là độ trễ tối đa để thấy event pending đã đến hạn giao lại. */
   blockMs?: number;
-  /** Độ dài stream tối đa xấp xỉ (XADD MAXLEN ~), mặc định 10 000, giống {@link MemoryEventBus}. Entry cũ hơn bị bỏ. */
-  maxLen?: number;
+  /** Giữ event trong stream theo TUỔI, mili-giây (mặc định 7 ngày). Mỗi `publish` cắt entry cũ hơn (XADD MINID). */
+  retentionMs?: number;
+  /**
+   * Trần an toàn số entry của stream (mặc định 500 000, xấp xỉ). Redis không cho XADD đặt cả MINID lẫn MAXLEN, nên sau mỗi XADD
+   * adapter đọc XLEN và chỉ khi vượt trần mới XTRIM MAXLEN; entry bị cắt vì trần (khi chưa đến tuổi) được báo qua `onOverflow`.
+   */
+  maxEntries?: number;
+  /** Cắt chính xác (`=`) thay vì xấp xỉ (`~`). Mặc định false (xấp xỉ, rẻ hơn); test với số nhỏ cần true vì `~` chỉ bỏ cả nút (~100 entry). */
+  exactTrim?: boolean;
+  /** Gọi (tối đa mỗi `overflowWarnIntervalMs`) khi trần `maxEntries` làm mất entry chưa đến tuổi. Mặc định `console.warn`. */
+  onOverflow?: (info: { stream: string; maxEntries: number; removed: number; length: number }) => void;
+  /** Khoảng tối thiểu giữa hai lần gọi `onOverflow` (mặc định 60 000); số entry mất trong khoảng đó được cộng dồn vào `removed`. */
+  overflowWarnIntervalMs?: number;
+  /** Số entry tối đa (xấp xỉ) của stream lỗi `<stream>:dead` (XADD MAXLEN ~), mặc định 5000. */
+  deadMaxLen?: number;
+  /** Gọi mỗi khi một event bị đưa vào stream lỗi. Mặc định `console.warn`. */
+  onDeadLetter?: (info: {
+    stream: string;
+    group: string;
+    entryId: string;
+    deliveries: number;
+    error: string;
+  }) => void;
   /** Đóng luôn client dùng chung khi `close()` (khi bus tự dựng client riêng, không chia sẻ với adapter khác). Mặc định false. */
   ownsRedis?: boolean;
 };
@@ -48,21 +81,38 @@ type RawEntry = [id: string, flat: string[] | null];
  * EventBus bằng Redis Streams (spec/03 §4: `EventBus` | Redis Streams; spec/04 §13), cùng hành vi với {@link MemoryEventBus} và
  * chạy chung bộ contract test.
  *
- * - `publish`: `XADD bus:activity * type <type> payload <json>`; `payload` là toàn bộ BusEvent, mã hoá bằng `toStreamFields` (validate
- *   schema, event sai thì ném và không ghi gì).
+ * - `publish`: `XADD bus:activity MINID [~] <now - retentionMs> * type <type> payload <json>`; `payload` là toàn bộ BusEvent, mã hoá
+ *   bằng `toStreamFields` (validate schema, event sai thì ném và không ghi gì). Event giữ theo tuổi (mặc định 7 ngày), không theo số
+ *   lượng, để worker chậm hay ngừng một thời gian không làm mất event thưởng. Trần an toàn `maxEntries` (500 000) là XTRIM riêng
+ *   khi XLEN vượt, và báo qua `onOverflow`.
  * - `subscribe`: tạo consumer group nếu chưa có (`XGROUP CREATE ... 0 MKSTREAM`, nên group mới thấy cả event đã có trong stream),
  *   mỗi consumer một vòng đọc tuần tự từng event một trên kết nối chặn riêng (`duplicate()` của client dùng chung), mỗi vòng:
- *   `XAUTOCLAIM` event pending đã quá `retryDelayMs`, nếu không có thì `XREADGROUP ... BLOCK ... >`.
- * - Ack (`XACK`) sau khi handler resolve. Handler ném lỗi (hoặc payload hỏng) thì event ở lại pending, đồng hồ chờ được đặt lại, và
- *   `XAUTOCLAIM` giao lại cho một consumer của group sau `retryDelayMs`. Giao ít nhất một lần: bên nhận khử trùng bằng `busEventId`.
+ *   `XAUTOCLAIM` event pending đã quá `retryCapMs` idle, nếu không có thì `XREADGROUP ... BLOCK ... >`.
+ * - Ack (`XACK`) sau khi handler resolve. Handler ném lỗi (hoặc payload hỏng) thì event ở lại pending và được giao lại sau một khoảng
+ *   exponential backoff + full jitter (0..min(`retryCapMs`, `retryBaseMs` × 2^n), n = số lần giao đã xảy ra - 1; hạn giao lại là
+ *   đồng hồ idle của entry bị dời, xem `fail`). Tối đa `maxDeliveries` (5) lần giao; lần cuối vẫn lỗi thì entry được chép sang
+ *   `<stream>:dead` rồi ack. Giao ít nhất một lần: bên nhận khử trùng bằng `busEventId`.
  * - `types` lọc theo consumer; event bị lọc vẫn được ack không gọi handler.
  * - `stop()` ngắt kết nối chặn, chờ event đang xử lý xong rồi thôi. Entry đã đọc về mà chưa ack thì được giao lại như trên.
  */
 export class RedisEventBus implements EventBus {
   private readonly stream: string;
-  private readonly retryDelayMs: number;
+  private readonly deadStream: string;
+  private readonly retryBaseMs: number;
+  private readonly retryCapMs: number;
+  private readonly maxDeliveries: number;
+  private readonly random: () => number;
+  private readonly now: () => number;
   private readonly blockMs: number;
-  private readonly maxLen: number;
+  private readonly retentionMs: number;
+  private readonly maxEntries: number;
+  private readonly trimOp: "=" | "~";
+  private readonly onOverflow: NonNullable<RedisEventBusOptions["onOverflow"]>;
+  private readonly overflowWarnIntervalMs: number;
+  private readonly deadMaxLen: number;
+  private readonly onDeadLetter: NonNullable<RedisEventBusOptions["onDeadLetter"]>;
+  private overflowLost = 0;
+  private overflowWarnedAt = Number.NEGATIVE_INFINITY;
   private readonly ownsRedis: boolean;
   private readonly active = new Map<string, EventBusHandle>();
 
@@ -71,25 +121,78 @@ export class RedisEventBus implements EventBus {
     options: RedisEventBusOptions = {},
   ) {
     this.stream = options.stream ?? BUS_STREAM;
-    this.retryDelayMs = options.retryDelayMs ?? 30_000;
+    this.deadStream = `${this.stream}:dead`;
+    this.retryBaseMs = options.retryBaseMs ?? 30_000;
+    this.retryCapMs = options.retryCapMs ?? 600_000;
+    this.maxDeliveries = options.maxDeliveries ?? 5;
+    this.random = options.random ?? Math.random;
+    this.now = options.now ?? Date.now;
     this.blockMs = options.blockMs ?? 2000;
-    this.maxLen = options.maxLen ?? 10_000;
+    this.retentionMs = options.retentionMs ?? 7 * 24 * 3_600_000;
+    this.maxEntries = options.maxEntries ?? 500_000;
+    this.trimOp = options.exactTrim ? "=" : "~";
+    this.onOverflow =
+      options.onOverflow ??
+      ((i) =>
+        console.warn(
+          `[event-bus] ${i.stream} hit its safety ceiling of ${i.maxEntries} entries: ${i.removed} entries younger than the retention age were dropped (length now ${i.length})`,
+        ));
+    this.overflowWarnIntervalMs = options.overflowWarnIntervalMs ?? 60_000;
+    this.deadMaxLen = options.deadMaxLen ?? 5000;
+    this.onDeadLetter =
+      options.onDeadLetter ??
+      ((i) =>
+        console.warn(
+          `[event-bus] ${i.stream}/${i.group} entry ${i.entryId} dead-lettered after ${i.deliveries} deliveries: ${i.error}`,
+        ));
     this.ownsRedis = options.ownsRedis ?? false;
   }
 
   async publish(event: BusEvent): Promise<void> {
     const fields = toStreamFields(event); // throws on an invalid event, nothing is published
-    await this.redis.client.xadd(
-      this.stream,
-      "MAXLEN",
-      "~",
-      this.maxLen,
-      "*",
-      "type",
-      fields.type,
-      "payload",
-      fields.payload,
+    // Retention by age: XADD ... MINID drops entries older than `retentionMs`. XADD takes MAXLEN or MINID, never both, so the
+    // safety ceiling is a separate XTRIM below, run only when XLEN says the stream is over it.
+    const replies = await this.redis.client
+      .pipeline()
+      .xadd(
+        this.stream,
+        "MINID",
+        this.trimOp,
+        Math.max(0, this.now() - this.retentionMs),
+        "*",
+        "type",
+        fields.type,
+        "payload",
+        fields.payload,
+      )
+      .xlen(this.stream)
+      .exec();
+    for (const [error] of replies ?? []) if (error) throw error;
+    const length = Number(replies?.[1]?.[1] ?? 0);
+    if (length > this.maxEntries) await this.enforceCeiling();
+  }
+
+  /** Cắt stream về `maxEntries` (MAXLEN) và báo nếu thật sự đã bỏ entry (entry chưa quá tuổi nên có thể chưa ai xử lý). */
+  private async enforceCeiling(): Promise<void> {
+    const { client } = this.redis;
+    const removed = Number(
+      this.trimOp === "="
+        ? await client.xtrim(this.stream, "MAXLEN", "=", this.maxEntries)
+        : await client.xtrim(this.stream, "MAXLEN", "~", this.maxEntries),
     );
+    if (removed <= 0) return;
+    this.overflowLost += removed;
+    const now = this.now();
+    if (now - this.overflowWarnedAt < this.overflowWarnIntervalMs) return;
+    this.overflowWarnedAt = now;
+    const lost = this.overflowLost;
+    this.overflowLost = 0;
+    this.onOverflow({
+      stream: this.stream,
+      maxEntries: this.maxEntries,
+      removed: lost,
+      length: Number(await this.redis.client.xlen(this.stream)),
+    });
   }
 
   async subscribe(sub: EventBusSubscription, handler: EventBusHandler): Promise<EventBusHandle> {
@@ -150,7 +253,7 @@ export class RedisEventBus implements EventBus {
     }
   }
 
-  /** Lấy một event pending đã quá `retryDelayMs` (của consumer này hay của consumer khác đã chết), hoặc null. */
+  /** Lấy một event pending đã quá `retryCapMs` idle (đồng hồ idle đã được dời theo hạn giao lại, xem {@link handleEntry}; của consumer này hay của consumer khác đã chết), hoặc null. */
   private async autoclaim(sub: EventBusSubscription): Promise<RawEntry | null> {
     let cursor = "0-0";
     do {
@@ -158,7 +261,7 @@ export class RedisEventBus implements EventBus {
         this.stream,
         sub.group,
         sub.consumer,
-        this.retryDelayMs,
+        this.retryCapMs,
         cursor,
         "COUNT",
         1,
@@ -203,11 +306,83 @@ export class RedisEventBus implements EventBus {
       if (!sub.types || sub.types.includes(fields.type as BusEventType)) {
         await handler(parseStreamFields({ payload: fields.payload ?? "" }));
       }
-    } catch {
-      // Not acked: it stays pending. Restart its idle clock so it is redelivered `retryDelayMs` after this failure.
-      await client.xclaim(this.stream, sub.group, sub.consumer, 0, entryId, "JUSTID").catch(() => undefined);
+    } catch (error) {
+      await this.fail(sub, entryId, fields, error);
       return;
     }
     await client.xack(this.stream, sub.group, entryId);
+  }
+
+  /**
+   * Xử lý một lần giao thất bại (handler ném lỗi hoặc payload hỏng). Số lần giao đọc từ XPENDING (cột delivery count: XREADGROUP và
+   * XAUTOCLAIM/XCLAIM không JUSTID tăng nó, XCLAIM JUSTID thì không).
+   * - Đủ `maxDeliveries` lần: một MULTI ghi `<stream>:dead` (field gốc + `error`, `deliveries`, `failedAt`, `originalId`, `group`) và
+   *   XACK entry ở stream chính, nên không có khoảnh khắc nào event vừa mất khỏi pending vừa chưa nằm ở stream lỗi.
+   * - Chưa đủ: event ở lại pending và đồng hồ idle được dời bằng `XCLAIM ... IDLE (retryCapMs - delay) JUSTID`, với
+   *   delay = fullJitterDelay(giao - 1, {retryBaseMs, retryCapMs}). XAUTOCLAIM có một ngưỡng min-idle chung = `retryCapMs`; entry có
+   *   idle = cap - delay sẽ đạt ngưỡng đúng sau `delay` ms nữa (delay ≤ cap nên idle không âm). Hạn thử lại nằm ngay trong PEL,
+   *   không có cấu trúc phụ để lệch trạng thái; consumer chết giữa chừng cũng chỉ làm event giao lại chậm (≤ cap), không mất.
+   */
+  private async fail(
+    sub: EventBusSubscription,
+    entryId: string,
+    fields: Partial<Fields>,
+    error: unknown,
+  ): Promise<void> {
+    const { client } = this.redis;
+    const rows = (await client.xpending(this.stream, sub.group, entryId, entryId, 1)) as [
+      string,
+      string,
+      number,
+      number,
+    ][];
+    const deliveries = rows[0]?.[3];
+    if (deliveries === undefined) return; // no longer pending (acked or taken by someone else): nothing to schedule
+    if (deliveries >= this.maxDeliveries) {
+      const message = (error instanceof Error ? `${error.name}: ${error.message}` : String(error)).slice(
+        0,
+        500,
+      );
+      const res = await client
+        .multi()
+        .xadd(
+          this.deadStream,
+          "MAXLEN",
+          "~",
+          this.deadMaxLen,
+          "*",
+          ...Object.entries(fields).flat(),
+          "error",
+          message,
+          "deliveries",
+          deliveries,
+          "failedAt",
+          this.now(),
+          "originalId",
+          entryId,
+          "group",
+          sub.group,
+        )
+        .xack(this.stream, sub.group, entryId)
+        .exec();
+      for (const [e] of res ?? []) if (e) throw e;
+      this.onDeadLetter({ stream: this.stream, group: sub.group, entryId, deliveries, error: message });
+      return;
+    }
+    const delay = fullJitterDelay(deliveries - 1, {
+      baseMs: this.retryBaseMs,
+      capMs: this.retryCapMs,
+      random: this.random,
+    });
+    await client.xclaim(
+      this.stream,
+      sub.group,
+      sub.consumer,
+      0,
+      entryId,
+      "IDLE",
+      this.retryCapMs - delay,
+      "JUSTID",
+    );
   }
 }

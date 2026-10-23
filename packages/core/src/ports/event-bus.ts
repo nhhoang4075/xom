@@ -30,8 +30,8 @@ export interface EventBus {
 
   /**
    * Đăng ký đọc event cho một consumer trong một group. Mỗi event trong group được ack sau khi `handler` trả về.
-   * Handler ném lỗi thì event ở lại trạng thái chưa ack và được giao lại cho consumer của group (giao lại tối thiểu
-   * sau `retryDelayMs`, ghi ở mô tả adapter).
+   * Handler ném lỗi thì event ở lại trạng thái chưa ack và được giao lại cho consumer của group (giao lại sau một khoảng chờ do adapter
+   * quyết định, ghi ở mô tả adapter; adapter Redis giao lại theo backoff và đưa event lỗi mãi vào stream `<stream>:dead`).
    */
   subscribe(sub: EventBusSubscription, handler: EventBusHandler): Promise<EventBusHandle>;
 }

@@ -439,11 +439,16 @@ describe("Port contract tests", () => {
   if (TEST_REDIS_URL) {
     const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
     let streams = 0;
-    // retryDelayMs 100: longer than the contract's 20 ms handlers, so a consumer never reclaims an event another one is still running.
+    // retryCapMs 100 (also the XAUTOCLAIM min-idle): longer than the contract's 20 ms handlers, so a consumer never reclaims an event another one is still running.
     testEventBusContract(
       "RedisEventBus",
       () =>
-        new RedisEventBus(redis, { stream: `${namespace}:bus:${++streams}`, retryDelayMs: 100, blockMs: 50 }),
+        new RedisEventBus(redis, {
+          stream: `${namespace}:bus:${++streams}`,
+          retryBaseMs: 20,
+          retryCapMs: 100,
+          blockMs: 50,
+        }),
     );
   }
 
