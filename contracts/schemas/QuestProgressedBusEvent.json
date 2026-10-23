@@ -45,7 +45,6 @@
           "type": "string",
           "enum": [
             "user",
-            "pair",
             "space"
           ]
         },

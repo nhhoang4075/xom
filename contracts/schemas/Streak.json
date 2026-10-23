@@ -3,23 +3,6 @@
   "$id": "Streak.json",
   "type": "object",
   "properties": {
-    "kind": {
-      "type": "string",
-      "enum": [
-        "solo",
-        "pair"
-      ]
-    },
-    "partner": {
-      "anyOf": [
-        {
-          "$ref": "UserSummary.json"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "current": {
       "type": "integer",
       "minimum": 0,
@@ -52,8 +35,6 @@
     }
   },
   "required": [
-    "kind",
-    "partner",
     "current",
     "longest",
     "lastActiveDate",

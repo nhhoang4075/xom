@@ -436,8 +436,6 @@ export const Quest = named(
     rewardCoins: z.int().nonnegative(),
     /** Công trình: area sẽ mở. */
     areaKey: MapKey.nullable(),
-    /** Nhiệm vụ cặp: người kia. */
-    partner: UserSummary.nullable(),
     state: z.enum(QUEST_STATES),
     endsAt: IsoDateTime.nullable(),
   }),
@@ -825,7 +823,7 @@ export const spacesEndpoints = [
     method: "GET",
     path: "/me/quests",
     tag: tagB,
-    summary: "Nhiệm vụ tuần và nhiệm vụ cặp của tôi",
+    summary: "Nhiệm vụ tuần của tôi",
     auth: "user",
     permission: "chính mình",
     response: z.object({ items: z.array(Quest) }),
