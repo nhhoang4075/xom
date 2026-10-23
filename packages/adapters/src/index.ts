@@ -8,6 +8,7 @@ export * from "./event-bus/redis.ts";
 export * from "./identity/fake.ts";
 export * from "./identity/google.ts";
 export * from "./ids/system.ts";
+export * from "./job-queue/bullmq.ts";
 export * from "./job-queue/memory.ts";
 export * from "./mailer/console.ts";
 export * from "./mailer/resend.ts";

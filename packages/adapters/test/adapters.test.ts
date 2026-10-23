@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   accessTokenSignerFromEnv,
   appEnv,
+  BullMqJobQueue,
   ConsoleMailer,
   createAdapters,
   createEventBus,
@@ -34,7 +35,7 @@ import { testJobQueueContract } from "./job-queue-contract.ts";
 import { testMailerContract } from "./mailer-contract.ts";
 import { testObjectStoreContract } from "./object-store-contract.ts";
 import { testRateLimiterContract } from "./rate-limiter-contract.ts";
-import { TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
+import { bullMqInspector, TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
 import { testTokenSignerContract } from "./token-signer-contract.ts";
 
 const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
@@ -448,8 +449,28 @@ describe("Port contract tests", () => {
 
   testJobQueueContract("MemoryJobQueue", () => {
     const queue = new MemoryJobQueue({ maxAttempts: 3 });
-    return { queue, inspect: queue };
+    return {
+      queue,
+      inspect: {
+        settle: () => queue.drain(),
+        failed: async (name) =>
+          queue
+            .failed()
+            .filter((f) => f.queue === name)
+            .map((f) => ({ queue: f.queue, id: f.id, attempts: f.attempts })),
+      },
+    };
   });
+
+  if (TEST_REDIS_URL) {
+    const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
+    let n = 0;
+    testJobQueueContract("BullMqJobQueue", () => {
+      const prefix = `${namespace}:bull${++n}`;
+      const queue = new BullMqJobQueue(redis, { maxAttempts: 3, backoffMs: 20, prefix });
+      return { queue, inspect: bullMqInspector(redis, prefix) };
+    });
+  }
 
   const fakeClockForSigner = new FakeClock();
   testTokenSignerContract(
@@ -494,6 +515,30 @@ describe("EventBus and JobQueue boot rules", () => {
     expect(() => createJobQueue({ APP_ENV: "dev", JOB_QUEUE: "sidekiq" })).toThrow(
       'Unknown JOB_QUEUE "sidekiq"',
     );
+  });
+});
+
+describe("MemoryJobQueue runs jobs immediately (spec/03 §4: JobQueue | BullMQ | chạy ngay)", () => {
+  test("delayMs is recorded but not waited for (10 minutes before an event => 600000 ms)", async () => {
+    const queue = new MemoryJobQueue({ maxAttempts: 3 });
+    const seen: unknown[] = [];
+    const h = await queue.process("meetup-reminder", async (data) => void seen.push(data));
+    await queue.enqueue("meetup-reminder", { meetupId: "m-2" }, { delayMs: 600_000 });
+    await queue.enqueue("meetup-reminder", { meetupId: "m-3" });
+    await queue.drain();
+    expect(seen).toEqual([{ meetupId: "m-2" }, { meetupId: "m-3" }]);
+    const jobs = queue.enqueued();
+    expect(jobs.map((j) => j.delayMs)).toEqual([600_000, undefined]);
+    expect(jobs.map((j) => j.data)).toEqual([{ meetupId: "m-2" }, { meetupId: "m-3" }]);
+    await h.stop();
+  });
+
+  test("a duplicate jobId that is still waiting is not recorded", async () => {
+    const queue = new MemoryJobQueue({ maxAttempts: 3 });
+    await queue.enqueue("meetup-reminder", { meetupId: "m-4" }, { jobId: "remind:m-4" });
+    await queue.enqueue("meetup-reminder", { meetupId: "m-4" }, { jobId: "remind:m-4" });
+    await queue.enqueue("meetup-reminder", { meetupId: "m-5" }, { jobId: "remind:m-5" });
+    expect(queue.enqueued().length).toBe(2);
   });
 });
 
