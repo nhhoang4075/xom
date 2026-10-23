@@ -81,7 +81,7 @@
 <p class="lead">Trang này giải thích <b>vì sao</b> Xóm làm bảo mật theo cách hiện tại: mỗi khái niệm là gì, Xóm dùng ở đâu, và chọn như vậy để chống điều gì. Trang <b>không định nghĩa lại</b> giá trị hay quy tắc. Con số và quy ước chính thức nằm ở <code>spec/05-api.md</code> và <code>spec/_decisions.md</code>; trang này chỉ trỏ về đó. Nếu trang và spec khác nhau thì spec đúng.</p>
 
 <div class="callout">
-  <b>Trạng thái.</b> Phần xác thực (AccessToken EdDSA, JWKS, RefreshToken xoay vòng có ân hạn, Origin cho endpoint cookie) đã nằm trên <code>main</code> từ PR #82 (đóng #55). Các phần <b>chưa có code</b> (rate limit, Turnstile, bảng <code>idempotency_keys</code>) được đánh dấu khung vàng <span class="todo" style="display:inline;padding:0 6px;margin:0"><span class="tag" style="margin:0">PH</span></span> ở cuối mỗi mục và gom ở <a href="#cho-viet">Phần chờ viết</a>.
+  <b>Trạng thái.</b> Phần xác thực (AccessToken EdDSA, JWKS, RefreshToken xoay vòng có ân hạn, Origin cho endpoint cookie) đã nằm trên <code>main</code> từ PR #82 (đóng #55). Các phần <b>chưa có code</b> (rate limit, Turnstile) được đánh dấu khung vàng <span class="todo" style="display:inline;padding:0 6px;margin:0"><span class="tag" style="margin:0">PH</span></span> ở cuối mỗi mục và gom ở <a href="#cho-viet">Phần chờ viết</a>.
 </div>
 
 <!-- ======================= TỔNG QUAN ======================= -->
@@ -255,8 +255,23 @@
 
 <h3>Idempotency-Key</h3>
 <p>Client gửi một UUID cho mỗi <i>ý định</i> và giữ nguyên khi thử lại. Nhờ vậy mạng chập chờn làm client gửi lại thì server không tiêu Xu hay tạo thứ gì hai lần mà trả lại response cũ. Bắt buộc với mọi endpoint tiêu Xu hoặc tạo thứ khó hoàn tác (spec §5). Cùng key nhưng khác endpoint hoặc khác body thì 409 <code>idempotency_conflict</code>; thiếu key thì 400 <code>idempotency_key_missing</code>.</p>
-<p>Hiện đã có cho thao tác Xu: cột <code>ledger_entries.idempotency_key</code> UNIQUE (xem <code>packages/services/src/economy/ledger.ts</code>), tức là cách "unique + retry" ở mục 7. Thao tác ngoài Xu dùng bảng <code>idempotency_keys</code> riêng (spec 06), chưa có code.</p>
-<div class="todo" data-ph="PH-2"><span class="tag">PH-2 · chờ viết</span>Bảng <code>idempotency_keys</code> (PK <code>(user_id, key)</code>, cột <code>operation_id</code>, <code>body_hash</code>, <code>status_code?</code>, <code>response?</code>, xoá sau 24 giờ) cho các thao tác ngoài Xu: INSERT giữ chỗ trước khi chạy trong cùng transaction, request song song chờ khoá rồi phát lại response. <p>Viết khi: bảng và cơ chế này có code trên <code>main</code>. Code đang ở PR #63, chờ làm lại theo quyết định 22/10/2026.</p></div>
+<p>Có hai đường, chọn theo loại thao tác:</p>
+<ul>
+<li><b>Thao tác Xu:</b> cột <code>ledger_entries.idempotency_key</code> UNIQUE (<code>packages/services/src/economy/ledger.ts</code>). Đây là cách "unique + retry" ở mục 7.</li>
+<li><b>Mọi endpoint khác có cờ <code>idempotent: true</code> trong contract:</b> bảng <code>idempotency_keys</code>, do <code>IdempotencyInterceptor</code> áp tự động (mô tả dưới đây).</li>
+</ul>
+<h4>Một request đi qua interceptor thế nào</h4>
+<ol>
+<li>Kiểm header <code>Idempotency-Key</code> dài 8 đến 64 ký tự (cột cũng có <code>CHECK</code> cùng độ dài) và user đã đăng nhập.</li>
+<li>Mở <b>một transaction</b> bao quanh cả việc giữ chỗ, handler và ghi kết quả.</li>
+<li><code>reserveIdempotency</code> băm body: JSON được <b>chuẩn hoá</b> (<code>canonicalJson</code>, khoá xếp theo alphabet) rồi SHA-256, nên hai body cùng nội dung nhưng khác thứ tự khoá vẫn ra cùng <code>body_hash</code>. Sau đó <code>INSERT … ON CONFLICT DO NOTHING</code> dòng <code>(user_id, key, operation_id, body_hash)</code>.</li>
+<li><b>INSERT thành công</b> nghĩa là đây là request đầu tiên: chạy handler, rồi <code>completeIdempotency</code> ghi <code>status_code</code>, <code>response</code>, <code>completed_at</code> vào cùng dòng, trong cùng transaction.</li>
+<li><b>INSERT không thành công</b> nghĩa là key đã có: đọc dòng đó bằng <code>SELECT … FOR UPDATE</code> rồi so. Khác <code>operation_id</code> hoặc khác <code>body_hash</code> thì 409 <code>idempotency_conflict</code>. Trùng cả hai và đã hoàn tất thì <b>phát lại đúng status và response cũ</b>, không chạy lại handler.</li>
+</ol>
+<div class="why"><b>Vì sao đúng khi hai request song song.</b> Dòng giữ chỗ chưa commit nên request thứ hai, ở bước <code>ON CONFLICT</code>, phải <b>chờ</b> request đầu commit hoặc rollback (khoá của khoá chính). Request đầu commit thì request thứ hai thấy dòng đã hoàn tất và phát lại kết quả. Request đầu <b>rollback</b> (handler lỗi) thì giữ chỗ cũng mất theo, request thứ hai tự giữ chỗ và chạy lại. Đây là chính cơ chế của mục 7 (unique + chờ), cộng với <code>FOR UPDATE</code> để đọc dòng đã commit.</div>
+<p>Vì giữ chỗ, handler và ghi kết quả chung một transaction, handler lỗi sẽ rollback cả giữ chỗ. Để các lời gọi <code>db.transaction</code> bên trong handler dùng đúng transaction ngoài này, <code>transactionAwareDb</code> (<code>apps/api/src/shared/transaction-aware-db.ts</code>) dùng <code>AsyncLocalStorage</code> chuyển hướng mọi truy vấn của handler sang transaction đang mở.</p>
+<p>Bảng <code>idempotency_keys</code> theo spec 06 §2: PK <code>(user_id, key)</code>, các cột <code>operation_id</code>, <code>body_hash</code>, <code>status_code</code>, <code>response</code> (jsonb), <code>created_at</code>, <code>completed_at</code>; có index theo <code>created_at</code> để dọn. Spec ghi dòng xoá sau 24 giờ; hiện chưa thấy job dọn nào trong code, nên các dòng cũ chưa tự bị xoá.</p>
+<div class="where"><b>Code</b> <code>apps/api/src/shared/idempotency.interceptor.ts</code>, <code>packages/services/src/shared/idempotency.ts</code> (<code>reserveIdempotency</code>, <code>completeIdempotency</code>), <code>packages/db/src/schema/identity.ts</code> (<code>idempotencyKeys</code>) · <b>Spec</b> <code>05-api.md</code> §5, <code>06-data.md</code> §2</div>
 
 <h3>Chống bot (Turnstile)</h3>
 <p><code>POST /auth/email/start</code> bắt buộc <code>humanCheckToken</code> từ Cloudflare Turnstile, để bot không dùng endpoint này làm máy gửi mail hàng loạt. Server xác minh token với Cloudflare qua port <code>HumanCheck</code> (adapter thật và adapter giả, xem <a href="kien-truc.html">Kiến trúc Xóm</a>).</p>
@@ -278,7 +293,6 @@
 <thead><tr><th>Mã</th><th>Mục</th><th>Điều kiện để viết</th></tr></thead>
 <tbody>
 <tr><td>PH-1</td><td>Mục 9 · Rate limit</td><td>Rate limit có code (Redis, adapter bộ nhớ, middleware/guard) trên <code>main</code></td></tr>
-<tr><td>PH-2</td><td>Mục 9 · Idempotency-Key</td><td>Bảng <code>idempotency_keys</code> và cơ chế phát lại response có code trên <code>main</code></td></tr>
 <tr><td>PH-3</td><td>Mục 9 · Chống bot</td><td>Port <code>HumanCheck</code> và adapter Turnstile có code trên <code>main</code> (bỏ <code>TODO(HumanCheck)</code>)</td></tr>
 </tbody></table></div>
 <p>Khi spec <code>05-api.md</code> §2, §5, §6 hoặc <code>_decisions.md</code> đổi theo quyết định mới của chủ dự án, các mục tương ứng ở trên cũng cần rà lại.</p>
