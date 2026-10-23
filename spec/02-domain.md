@@ -609,6 +609,7 @@ Kích thước theo ô (32 px). "Giới hạn": `perSpace` / `perZone`. Giá đ�
 | Mua, bình chọn | `rules/purchase.ts`: `requiresVote`, `votesNeeded`, `voteOutcome`, `checkPurchase`, `shelfUpgradePrice`, `SHELF_CAPACITY`, `recorderCharge` |
 | Phiên tập trung, nhịp, vườn | `rules/focus.ts`: `startFocus`, `focusApply`, `focusAdvance`, `focusNextDeadline`, `rhythmPhaseAt`, `workMsBetween`, `focusMinutesByDay`, `treeOutcome`, `zoneRhythmShouldStop` |
 | Chuỗi | `rules/streak.ts`: `dayQualifies`, `applyStreakDay`, `displayedStreak`, `streakReward` |
+| Người tham gia nhiệm vụ xóm | `rules/quest.ts`: `questParticipants` |
 | Tụ họp | `rules/gathering.ts`: `detectGatherings`, `GATHERING_DEFAULTS` |
 | Vào zone, khoá, xin vào | `rules/zone.ts`: `decideZoneEntry`, `knockStatus`, `canKnock`, `KNOCK_TTL_MS`, `lockSurvives` |
 | Sự kiện | `rules/meetup.ts`: `meetupStatus`, `reminderAt`, `validDuration`, `overlaps`, `isAttendee`, `isOnTime` |

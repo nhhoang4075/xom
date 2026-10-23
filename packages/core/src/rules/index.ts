@@ -9,6 +9,7 @@ export * from "./permissions.ts";
 export * from "./posts.ts";
 export * from "./progression.ts";
 export * from "./purchase.ts";
+export * from "./quest.ts";
 export * from "./streak.ts";
 export * from "./time.ts";
 export * from "./zone.ts";
