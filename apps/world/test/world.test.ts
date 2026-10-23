@@ -76,7 +76,13 @@ beforeAll(async () => {
   };
   let seed = 7;
   world = await startWorld({
-    config: { appEnv: "test", databaseUrl: url, port: 0, webOrigin: ORIGIN } satisfies WorldConfig,
+    config: {
+      appEnv: "test",
+      databaseUrl: url,
+      port: 0,
+      webOrigin: ORIGIN,
+      instance: "world-test",
+    } satisfies WorldConfig,
     db: c.db,
     clock,
     timers: false,
@@ -278,7 +284,13 @@ describe("health and config", () => {
   test("loadConfig fails closed", async () => {
     const { loadConfig } = await import("#src/config/config.ts");
     const ok = { DATABASE_URL: "postgres://x/y", WEB_ORIGIN: "https://xom.app" };
-    expect(loadConfig(ok)).toMatchObject({ appEnv: "production", port: 3002, webOrigin: "https://xom.app" });
+    expect(loadConfig(ok)).toMatchObject({
+      appEnv: "production",
+      port: 3002,
+      webOrigin: "https://xom.app",
+      instance: "world-1",
+    });
+    expect(loadConfig({ ...ok, WORLD_INSTANCE: "world-7" }).instance).toBe("world-7");
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: undefined })).toThrow(/WEB_ORIGIN/);
     expect(() => loadConfig({ ...ok, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "http://xom.app" })).toThrow(/https/);
@@ -804,7 +816,7 @@ describe("space lifecycle and shutdown", () => {
     const env = await mkEnv();
     const c = createDb(ADMIN.replace(/\/[^/]*$/, `/${DB}`));
     const w = await startWorld({
-      config: { appEnv: "test", databaseUrl: "", port: 0, webOrigin: ORIGIN },
+      config: { appEnv: "test", databaseUrl: "", port: 0, webOrigin: ORIGIN, instance: "world-test" },
       db: c.db,
       clock,
       timers: false,

@@ -10,6 +10,8 @@ export interface WorldConfig {
   port: number;
   /** Origin duy nhất được phép mở WebSocket (chống Cross-Site WebSocket Hijacking), từ `WEB_ORIGIN`. */
   webOrigin: string;
+  /** Tên instance world, từ `WORLD_INSTANCE` (mặc định `world-1`). Mỗi bản world đang chạy phải một tên khác nhau: nó là tên consumer và hậu tố của nhóm đọc EventBus (`world:<tên>`). */
+  instance: string;
 }
 
 function need(env: Env, name: string): string {
@@ -39,5 +41,11 @@ export function loadConfig(env: Env): WorldConfig {
   const port = Number(env.WORLD_PORT ?? 3002);
   if (!Number.isInteger(port) || port < 0 || port > 65535)
     throw new Error("WORLD_PORT must be a port number");
-  return { appEnv: kind, databaseUrl: need(env, "DATABASE_URL"), port, webOrigin };
+  return {
+    appEnv: kind,
+    databaseUrl: need(env, "DATABASE_URL"),
+    port,
+    webOrigin,
+    instance: env.WORLD_INSTANCE || "world-1",
+  };
 }

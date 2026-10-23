@@ -3,9 +3,10 @@ import type { Db } from "@xom/db";
 import { currentMembers } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { Logger } from "./logger.ts";
+import { evictConn } from "./member-eviction.ts";
 import type { SpaceRuntimes } from "./space-runtime.ts";
 
-/** Hằng số: chu kỳ (ms) kiểm tra lại người đang kết nối còn là thành viên, chưa bị cấm không (tạm thay BusEvent cho tới khi có Redis). */
+/** Hằng số: chu kỳ (ms) kiểm tra lại người đang kết nối còn là thành viên, chưa bị cấm không (lưới an toàn bên cạnh BusEvent `member.left`, xem `member-eviction.ts`; event bị mất thì tối đa sau chu kỳ này người đó vẫn bị mời ra). */
 export const MEMBERSHIP_RECHECK_MS = 30_000;
 
 /** Những thứ {@link createMembershipCheck} cần từ world. */
@@ -39,10 +40,7 @@ export function createMembershipCheck({ db, log, now, runtimes, closeConn }: Mem
           const role = roles.get(userId);
           const t = now();
           if (!role) {
-            conn.leftExplicitly = true;
-            runtimes.emit(rt, rt.sim.leave(userId, t), t);
-            rt.conns.delete(userId);
-            closeConn(conn, "removed", false);
+            evictConn({ runtimes, now, closeConn }, conn, "removed");
           } else if (role !== conn.role) {
             conn.role = role;
             runtimes.emit(rt, rt.sim.setRole(userId, role, t), t);

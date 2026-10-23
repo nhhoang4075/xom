@@ -5,6 +5,7 @@
  * Runtime từng xóm ở `space-runtime.ts`, kiểm tra lại thành viên ở `membership.ts`.
  */
 import type { Clock } from "@xom/core/ports/clock";
+import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
@@ -17,6 +18,7 @@ import { type CloseReason, Conn } from "./connection.ts";
 import { DedupCache } from "./dedup.ts";
 import { FactWriter } from "./fact-writer.ts";
 import { consoleLogger, type Logger } from "./logger.ts";
+import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
 import { createSpaceRuntimes } from "./space-runtime.ts";
@@ -49,6 +51,8 @@ export interface WorldOptions {
   config: WorldConfig;
   db: Db;
   clock: Clock;
+  /** EventBus để nhận `member.left` (đóng connection người bị mời ra/cấm trong ≤ 2 giây). Không truyền thì world chỉ dựa vào vòng kiểm tra `MEMBERSHIP_RECHECK_MS`. `shutdown` ngừng đăng ký nhưng KHÔNG đóng bus: bên tạo bus tự đóng. */
+  bus?: EventBus;
   /** Hàm sinh id (mặc định UUIDv7). */
   newId?: () => string;
   /** Nguồn số ngẫu nhiên cho `SpaceSim` (mặc định `Math.random`). */
@@ -72,7 +76,7 @@ export interface WorldServer {
   recheckMembership(): Promise<void>;
   /** Cập nhật `zone_visits.last_seen_at` của các lượt đang mở ở mọi xóm đang chạy (một câu lệnh); production chạy mỗi `ZONE_VISIT_TOUCH_MS`, test gọi trực tiếp. Lỗi chỉ ghi log. */
   touchZoneVisits(): Promise<void>;
-  /** Tắt êm: ngừng nhận kết nối, đóng mọi connection bằng `server_restart`, cho mọi avatar rời và xả hết fact. */
+  /** Tắt êm: ngừng đăng ký EventBus, ngừng nhận kết nối, đóng mọi connection bằng `server_restart`, cho mọi avatar rời và xả hết fact. */
   shutdown(): Promise<void>;
   /** Số liệu nhanh: số xóm đang chạy, số connection và số fact chờ ghi. */
   stats(): { spaces: number; connections: number; pendingFacts: number };
@@ -360,9 +364,24 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     touchTimer = setInterval(() => void touchZoneVisits(), ZONE_VISIT_TOUCH_MS);
   }
 
+  // Every instance gets its own group so each one sees every event (consumers of one group split the events between them).
+  let busHandle: EventBusHandle | undefined;
+  if (opts.bus) {
+    const onMemberLeft = createMemberEviction({ log, now, runtimes, connections: () => allConns, closeConn });
+    busHandle = await opts.bus.subscribe(
+      {
+        group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
+        consumer: config.instance,
+        types: ["member.left"],
+      },
+      async (event) => onMemberLeft(event),
+    );
+  }
+
   const shutdown = async () => {
     if (shuttingDown) return;
     shuttingDown = true;
+    await busHandle?.stop();
     clearInterval(tickTimer);
     clearInterval(flushTimer);
     clearInterval(touchTimer);
