@@ -78,7 +78,7 @@ Mỗi bảng chỉ một app ghi; app khác đọc hoặc gửi `BusEvent`. Chi 
 | api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks` |
 | collab | `collab_docs` |
-| worker | `gatherings`, `gathering_members`, `streaks`, `quests`, `quest_progress`, `space_areas`, `trees`, `meetup_attendance`, `notifications` |
+| worker | `gatherings`, `gathering_members`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications` |
 | api **và** worker | `wallets`, `ledger_entries`: ngoại lệ duy nhất. api trừ khi mua, worker cộng khi thưởng; cả hai chỉ đi qua hàm trong `packages/services/economy` (khoá dòng ví bằng `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
 Ngoại lệ cấp cột (chỉ đúng cột đó, không hơn):
