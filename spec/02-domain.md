@@ -95,7 +95,7 @@ Hai trục riêng (chủ dự án chốt 23/10/2026): `visibility` quyết đị
 
 - `joinPolicy` (`public` và `unlisted`): `open` (tự vào ngay, mặc định) · `approval` (phải được Owner/Admin duyệt). Lời mời hợp lệ cho vào thẳng, không qua duyệt.
 - Lời mời (link/mã, hạn dùng, số lượt, thu hồi) dùng được ở cả ba loại `visibility`.
-- Luồng xin/duyệt của `approval` (yêu cầu tham gia, màn hình duyệt, thông báo) cần thiết kế riêng và chưa có; đến lúc đó `POST /spaces/:spaceId/members` ở xóm `approval` sẽ tạo yêu cầu thay vì thành thành viên.
+- Luồng xin/duyệt của `approval` (chủ dự án duyệt thiết kế 24/10/2026, xem `_decisions.md`): người xin gửi `JoinRequest` bằng `createJoinRequest` (`POST /spaces/:spaceId/join-requests`); `POST /spaces/:spaceId/members` (`joinSpace`) luôn trả `Member`/201 và ở xóm `approval` bị từ chối (403). Owner/Admin chấp nhận hoặc từ chối trong tab "Yêu cầu tham gia". Lời mời hợp lệ vẫn vào thẳng và kết thúc yêu cầu đang chờ của người đó.
 - Số thành viên tối đa của xóm: `Template.maxMembers` (mặc định 50 cho cả bốn mẫu, đề xuất). Đây là tổng số thành viên, khác số người đang ở cùng lúc trong bản đồ.
 
 ## 3. Kinh tế Xu

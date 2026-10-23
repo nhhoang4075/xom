@@ -61,6 +61,7 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | `Invite` | lời mời | Link hoặc mã để vào space | |
 | `Visibility` (của space) | công khai / không liệt kê / riêng tư | `public`: hiện ở Khám phá. `unlisted` (nhãn: "Chỉ ai có link"): có link mới vào. `private`: chỉ người được mời. Vào xóm thế nào: `JoinPolicy` |
 | `JoinPolicy` | chính sách vào xóm | `open` (tự vào) hoặc `approval` (phải duyệt); chỉ với xóm `public`/`unlisted` (`02-domain.md` §2.3) | | |
+| `JoinRequest` | yêu cầu tham gia | Yêu cầu vào xóm `approval` của một người. Trạng thái `pending` (chờ duyệt) · `approved` · `rejected` · `cancelled`. Một yêu cầu `pending` cho mỗi cặp xóm/người (`02-domain.md` §2.3) | | |
 
 ## 3. Con người và nhân vật
 

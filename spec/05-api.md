@@ -269,7 +269,7 @@ Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema t
 | Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/members` | Bearer | member (theo 02-domain) | query | `ListMembersResponse` | Thành viên |
-| POST | `/spaces/:spaceId/members` | Bearer | space public | — | `Member` | Tự vào space `public`/`unlisted` có `joinPolicy = open` (thành member). 201. Xóm `approval`: luồng xin/duyệt chưa có (02 §2.3) |
+| POST | `/spaces/:spaceId/members` | Bearer | space public | — | `Member` | Tự vào space `public`/`unlisted` có `joinPolicy = open` (thành member). 201. Xóm `approval`: 403, người xin dùng `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, 02 §2.3; các thao tác `JoinRequest` còn lại do PR contract của #124 thêm vào bảng này) |
 | PATCH | `/spaces/:spaceId/members/:userId` | Bearer | owner; admin đổi được member/guest (theo 02-domain) | `UpdateMemberRequest` | `Member` | Đổi vai trò |
 | DELETE | `/spaces/:spaceId/members/:userId` | Bearer | chính mình; owner/admin với người có vai trò thấp hơn | — | — | Rời space (userId = me) hoặc mời ra. 204; Owner không tự rời được, phải chuyển quyền trước. |
 | POST | `/spaces/:spaceId/owner-transfers` | Bearer | owner (theo 02-domain) | `TransferOwnershipRequest` | — | Chuyển quyền chủ xóm. 204 |

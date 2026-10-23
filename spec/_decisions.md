@@ -276,3 +276,14 @@ Làm cùng #55 (theo dõi ở #52).
   - Công thức backoff là **một hàm dùng chung** `fullJitterDelay` ở `packages/core/src/rules/backoff.ts`; web (nối lại WebSocket, nền 500 ms, trần 30 giây) và adapter Redis cùng gọi.
 - **Lý do**: worker chậm hoặc ngừng một thời gian không được làm mất im lặng event thưởng (cắt theo số lượng có thể bỏ event chưa xử lý, còn theo tuổi thì chỉ bỏ khi đã quá 7 ngày; trần là lưới an toàn bộ nhớ và có cảnh báo); event hỏng không được giao lại mãi (chặn tài nguyên, che lỗi thật) mà phải để lại chỗ con người xem; công thức backoff chỉ có một nguồn thay vì mỗi nơi tự viết.
 - **Cái giá**: stream lớn hơn (7 ngày event nằm lại); consumer chết giữa lúc xử lý thì event chỉ được giành lại sau tối đa 10 phút (vì ngưỡng idle của `XAUTOCLAIM` chung bằng trần backoff); event vào `:dead` cần người xem và xử lý tay.
+
+## Luồng xin/duyệt tham gia xóm `approval` (chủ dự án chốt 24/10/2026)
+
+Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
+
+- **Thực thể**: `JoinRequest` (bảng `join_requests`, API ghi), trạng thái `pending | approved | rejected | cancelled`; mỗi cặp xóm/người chỉ một yêu cầu `pending`. Yêu cầu kết thúc vì người xin vào được bằng đường khác (lời mời, xóm đã đổi `open`, tự vào) thì chuyển `cancelled` (chủ dự án chốt, không cần xác nhận thêm).
+- **Endpoint xin riêng** (bản đầu của #124: gộp vào `joinSpace`, trả `Member`/201 hoặc `JoinRequest`/202). **Đổi thành**: `joinSpace` giữ nguyên, luôn trả `Member`/201; xóm `approval` gọi `joinSpace` thì 403. Người xin dùng thao tác mới `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, tên do chủ dự án duyệt; Bảo chốt chi tiết trong PR contract). Lý do: không đổi kiểu trả về của `joinSpace`, không phải mở rộng bộ sinh contract cho "một thao tác, hai kiểu trả lời", client cũ không gặp mã 202 lạ. Các thao tác còn lại theo đề xuất: `listJoinRequests`, `getMyJoinRequest`, `resolveJoinRequest`, `cancelJoinRequest`.
+- **Gửi lại và giới hạn** (đề xuất của Bảo, chủ dự án chấp nhận cho bản đầu): bị từ chối thì chờ 24 giờ mới gửi lại; tối đa 5 yêu cầu mới mỗi phút mỗi người; yêu cầu **không tự hết hạn**; không lưu lý do từ chối. Giao diện người xin hiện thời gian đã chờ ("đã gửi N ngày trước") và nút Huỷ để họ tự quyết; không cần cột mới.
+- **Yêu cầu đang chờ khi có thay đổi**: người xin nhận lời mời hợp lệ hoặc xóm đổi sang `open` và họ tự vào thì yêu cầu kết thúc cùng giao dịch; bị ban, xóm chuyển `private` hoặc bị xoá thì `cancelled`; **không tự chấp nhận hàng loạt** khi chuyển sang `open` (đổi policy không là đồng ý với từng người đang chờ).
+- **Giới hạn 50 thành viên** (`Template.maxMembers`): tính mọi vai trò (owner, admin, member, guest) và áp cho mọi đường vào (tự vào, lời mời, duyệt); đầy thì 409 `quota_exceeded` (duyệt khi đầy: yêu cầu vẫn `pending`).
+- **Việc theo sau**: PR contract riêng (Bảo) merge trước code; thêm các thao tác vào `05-api.md` §8, enum/thông báo `join.requested`, `join.resolved` vào glossary và protocol cùng PR đó.
