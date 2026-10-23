@@ -188,7 +188,7 @@ export const thanks = pgTable(
 );
 
 /**
- * Bảng `streaks`: Streak (chuỗi ngày liên tiếp có hoạt động). "Ngày" theo múi giờ `Asia/Ho_Chi_Minh`. Ghi bởi worker.
+ * Bảng `streaks`: Streak (chuỗi ngày liên tiếp có hoạt động). "Ngày" theo múi giờ hiệu lực của user (spec/02 §6.5). Ghi bởi worker.
  * - một hàng mỗi user (`user_id` duy nhất)
  * - `current`, `best`: chuỗi hiện tại và dài nhất (`best >= current`); `last_day`: ngày hoạt động cuối
  * - `freezes_left`: số phiếu nghỉ (StreakFreeze) còn lại
