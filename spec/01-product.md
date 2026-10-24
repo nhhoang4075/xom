@@ -42,6 +42,7 @@ Xóm là không gian ảo 2D trên trình duyệt để một nhóm (lớp, CLB,
 
 Quy ước mã: `F-<NHÓM>-<số>`, **ổn định mãi mãi** (bỏ tính năng thì ghi "Đã bỏ", không tái dùng mã). Issue, PR, test E2E gắn mã này.
 P0: bắt buộc cho bản bảo vệ/beta. P1: nên có, làm khi P0 của mảng đã ổn. P2: nếu còn thời gian.
+Thứ tự làm thực tế theo **bản đầu (v1)** ở §4.15: chỉ 27 trong 51 P0 thuộc v1, 24 P0 còn lại làm ở các bản sau. Cột ưu tiên của từng tính năng không đổi.
 Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 
 | Nhóm | Mã | Spec liên quan |
@@ -262,6 +263,30 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 | ACC | 6 | 5 | 0 | 11 |
 | **Cộng** | **51** | **47** | **17** | **115** |
 
+### 4.15 Phạm vi bản đầu (v1) và các bản sau
+
+Chủ dự án chốt 24/10/2026 (xem `_decisions.md`): làm vòng cốt lõi để sớm thấy hình hài sản phẩm, tính năng chuyên sâu của từng mảng để các bản sau. Quy tắc §4 giữ nguyên: "tối thiểu" nghĩa là ít tính năng hơn, không phải hành vi khác spec; mỗi tính năng đã vào v1 làm đủ theo tiêu chí nghiệm thu của nó.
+
+**Vòng cốt lõi của v1**: vào xóm, đi lại và thấy nhau, nói chuyện (chat, gần nhau thì nghe), cùng làm (bảng trắng, tài liệu, tập trung). Chưa có Xu, quỹ, cửa hàng, cấp xóm.
+
+| Mảng | Thuộc v1 (27 P0) | P0 để bản sau (24) |
+|---|---|---|
+| ACC | 01, 03, 05, 09 | 02 khách vào thử, 11 xoá tài khoản (làm trước khi mở công khai) |
+| SOC | 01 | 02, 03, 04 (theo dõi, bài đăng, bảng tin) |
+| ADM | 01, 02, 03 | — |
+| WLD | 01, 02, 03, 04, 05, 09, 17 | 06 đặt tên phòng, 07 khoá phòng, 08 xin vào, 10 ba mức zoom, 11 khu mở dần |
+| MED | 01, 02, 03 | 04 làm mờ nền, 06 chất lượng, 12 tắt mic người khác |
+| COL | 01 bảng trắng | 02 ghi chú |
+| CHT | 01, 02, 03, 04 | — |
+| FIL | 01 tủ tài liệu, 04 xoá | 02 kệ phòng |
+| FOC | 01, 02 | — |
+| ECO | — | 01–06 (ví, thưởng, quỹ, cửa hàng, bình chọn, sổ quỹ) |
+| GAM | — | 01 cấp xóm, 02 tụ họp, 03 công trình |
+
+- **Không có kinh tế ở v1**: phiên tập trung (F-FOC-01) vẫn chạy nhưng chưa tính Xu; các tiêu chí nghiệm thu nhắc tới Xu, quỹ, thưởng chỉ áp dụng khi bản sau làm ECO/GAM.
+- **Mọi P1 và P2 mặc nhiên thuộc bản sau**, trừ phần đã làm xong và giữ nguyên trong code.
+- Phần đã làm rồi mà thuộc bản sau (ví và sổ cái, theo dõi và bảng tin, đồ thuần luật trong `packages/core`, kiểm duyệt, luồng xin/duyệt tham gia ở contract…) **giữ nguyên**, chưa nối vào giao diện v1.
+
 ## 5. Yêu cầu phi chức năng
 
 | Nhóm | Yêu cầu |
@@ -286,6 +311,8 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 - Đã bỏ: Boss mùa thi, Đoàn tàu, Bức tường pixel, chat người ở gần, Pomodoro làm đơn vị tính.
 
 ## 7. Lộ trình (14 tuần, 7 sprint)
+
+> Bảng dưới là lộ trình gốc. Từ 24/10/2026 thứ tự làm theo §4.15: hoàn thành v1 trước, các tính năng ECO, GAM và phần chuyên sâu còn lại của S2–S5 làm ở các bản sau, chưa gắn lịch.
 
 | Sprint | Tuần | Mục tiêu | Tính năng |
 |---|---|---|---|
@@ -324,3 +351,4 @@ Thiếu thời gian: cắt P2 trước, rồi P1 của S5 theo thứ tự ngư�
 | 0.1 | 17/10/2026 | Bản đầu, gộp PRD v1, PRD v2 và `_decisions.md` |
 | 0.2 | 18/10/2026 | Ưu tiên trải nghiệm trong xóm: bảng tin gồm xóm mình là thành viên, F-SOC-11 "Đang có người" (chỉ thành viên), recap ghi "cùng với"; F-SOC-06/07/08 xuống P2; thêm §8 "Để sau: mở rộng ra người ngoài" |
 | 0.3 | 20/10/2026 | F-SOC-01: `handle` 3–30 ký tự, khớp `06-data.md` (chủ dự án duyệt, xem `_decisions.md`) |
+| 0.4 | 24/10/2026 | Thêm §4.15 phạm vi bản đầu (v1): 27 trong 51 P0; kinh tế (ECO, GAM) và phần chuyên sâu để bản sau (chủ dự án duyệt, xem `_decisions.md`) |
