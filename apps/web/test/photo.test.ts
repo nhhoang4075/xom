@@ -34,18 +34,18 @@ describe("photoUrl", () => {
     }
   });
 
-  test("ignores NEXT_PUBLIC_FILES_URL and only reads PUBLIC_FILES_URL", () => {
+  test("reads NEXT_PUBLIC_FILES_URL in production client bundles", () => {
     const origEnv = process.env.NODE_ENV;
     const origUrl = process.env.PUBLIC_FILES_URL;
     const origNextUrl = process.env.NEXT_PUBLIC_FILES_URL;
 
     try {
       (process.env as Record<string, string | undefined>).NODE_ENV = "production";
-      delete process.env.PUBLIC_FILES_URL;
+      process.env.PUBLIC_FILES_URL = "https://server-only-files.example.test";
       process.env.NEXT_PUBLIC_FILES_URL = "https://files.example.test";
-      expect(photoUrl("users/1/photo/2.webp")).toBeNull();
+      expect(photoUrl("users/1/photo/2.webp")).toBe("https://files.example.test/users/1/photo/2.webp");
 
-      process.env.PUBLIC_FILES_URL = "https://public-files.example.test/";
+      process.env.NEXT_PUBLIC_FILES_URL = "https://public-files.example.test/";
       expect(photoUrl("users/1/photo/2.webp")).toBe("https://public-files.example.test/users/1/photo/2.webp");
     } finally {
       (process.env as Record<string, string | undefined>).NODE_ENV = origEnv;
