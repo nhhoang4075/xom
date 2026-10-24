@@ -419,6 +419,8 @@ Minh (outside)          world                    An (in the zone)
 
 `notification.created` remains the signal when in-app notifications are enabled, including when Push is also enabled. If Push is enabled while in-app notifications are disabled, worker emits `notification.push_requested` with `pushDeliveryId`, `userId`, `kind`, and `data`; `pushDeliveryId` is stable across redelivery and is used as the browser notification id. Push payloads keep `kind` and `data`, including the actual `focusSessionId` and `checkId` for a focus check. At-least-once push delivery is accepted; the browser collapses retries by that stable id.
 
+Per the #124 design (approved by the project owner on 24/10/2026), api also emits `join.requested` (`joinRequestId`, `userId`) and `join.resolved` (adds `state` approved/rejected/cancelled and a nullable `resolvedBy`) after commit; `spaceId` is the xóm of the request. Worker notifies the Owner/Admins or the requester, deduplicated by request, state and recipient. This adds BusEvents only; no existing WebSocket message changes.
+
 ## 14. Versioning and changes
 
 | Change | What to do |
@@ -476,3 +478,4 @@ After the snapshot and on availability changes World sends `npc:state` with the 
 | 36 | 14/12/2026 | §9 changes chat attachments from one image ID to ordered lists of up to five. Realtime message fields change type, so `PROTOCOL_VERSION = 6` under §14; `chat.sent` moves to envelope version 2 under §13 (project owner approved, see `_decisions.md`) |
 | 37 | 15/12/2026 | §6, §11 and §13 add live meetup RSVP counts through `meetup.rsvp_changed` → `meetup:rsvp_changed`; the new realtime message is additive, so `PROTOCOL_VERSION` stays 6 under §14 (project owner approved, see `_decisions.md`) |
 | 38 | 15/12/2026 | §11a clarifies consent, host eligibility, provider reports, recovery and stop failures (owner approval on #340, see `_decisions.md`). |
+| 39 | 15/12/2026 | §13: api publishes `join.requested` and `join.resolved` for requests to join an `approval` xóm (#124); new BusEvents only, so `PROTOCOL_VERSION` stays 6 |

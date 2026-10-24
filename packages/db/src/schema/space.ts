@@ -12,7 +12,14 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz } from "./_common.ts";
-import { joinPolicyEnum, roleEnum, spaceVisibilityEnum, zoneModeEnum, zonePrivacyEnum } from "./enums.ts";
+import {
+  joinPolicyEnum,
+  joinRequestStateEnum,
+  roleEnum,
+  spaceVisibilityEnum,
+  zoneModeEnum,
+  zonePrivacyEnum,
+} from "./enums.ts";
 import { users } from "./identity.ts";
 
 /**
@@ -83,6 +90,30 @@ export const spaceMembers = pgTable(
     primaryKey({ columns: [t.spaceId, t.userId] }),
     index("space_members_user_idx").on(t.userId),
     uniqueIndex("space_members_one_owner").on(t.spaceId).where(sql`${t.role} = 'owner'`),
+  ],
+);
+
+export const joinRequests = pgTable(
+  "join_requests",
+  {
+    id: id(),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    state: joinRequestStateEnum("state").notNull().default("pending"),
+    createdAt: createdAt(),
+    resolvedAt: tstz("resolved_at"),
+    resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    uniqueIndex("join_requests_one_pending").on(t.spaceId, t.userId).where(sql`${t.state} = 'pending'`),
+    index("join_requests_space_state_idx").on(t.spaceId, t.state, t.createdAt, t.id),
+    index("join_requests_user_space_idx").on(t.userId, t.spaceId, t.createdAt, t.id),
+    check("join_requests_resolved", sql`(${t.state} = 'pending') = (${t.resolvedAt} IS NULL)`),
+    check("join_requests_pending_actor", sql`${t.state} <> 'pending' OR ${t.resolvedBy} IS NULL`),
   ],
 );
 

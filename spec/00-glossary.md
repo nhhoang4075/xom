@@ -68,6 +68,10 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `TimeZone` | múi giờ | Schema shared by `UserSettings.timeZone` and `Space.timezone`: a name from the fixed list `TIMEZONES` or an alias from `TIMEZONE_ALIASES`, turned into the canonical name. Unknown names are rejected | |
 | `pending_timezone`, `timezone_effective_at` | múi giờ đang chờ hiệu lực | Pair of `spaces` columns: the new choice and the next 00:00 in the old time zone; both null or both set. Stored in the DB only, not yet a response field | |
 
+Supporting names for `JoinRequest`: `JoinRequestState` (`pending`, `approved`, `rejected`, `cancelled`); `ResolveJoinRequestRequest` takes `decision` (`approved`/`rejected`); `joinRequestId` is the request ID. The `join_requests` table is written by api. The DTO has `user` (UserSummary), `resolvedBy` (the ID of the person who resolved it, or null), `createdAt`, `resolvedAt`.
+
+Internal event and notification kind `join.requested` / `join.resolved`: a new request / a request has ended. api emits the event, worker writes a notification for the Owner/Admins on a new request, and for the requester when it is approved or rejected. The payload uses `joinRequestId`, `userId`; the result adds `state`, `resolvedBy`.
+
 ## 3. People and characters
 
 | Code | UI | Definition | Do not use |
@@ -255,7 +259,7 @@ The table names are official; column details are in `packages/db`, business deta
 |---|---|---|
 | Identity | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens` | The profile lives directly in `users` (handle, display_name, photo_key, bio, look) |
 | Social | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
-| Space | `spaces`, `space_members` (with a `settings` jsonb column),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
+| Space | `spaces`, `space_members` (with a `settings` jsonb column),  `space_invites`, `join_requests`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
 | Items | `items`, `space_items`, `user_items` | `items` is the catalog, seeded from the repo |
 | Economy | `wallets`, `ledger_entries`, `wallet_changes`, `reward_examinations`, `votes`, `vote_ballots`, `radio_discs`, `radio_disc_unlocks` | |
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |

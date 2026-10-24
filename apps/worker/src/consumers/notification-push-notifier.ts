@@ -256,6 +256,12 @@ function notificationText(
       return `Bạn được nhắc tên trong chat ${channel}`;
     case "weekly_digest":
       return "Bản tóm tắt tuần đã sẵn sàng";
+    case "join.requested":
+      return `${actor} xin vào xóm`;
+    case "join.resolved":
+      return data.state === "approved"
+        ? "Yêu cầu vào xóm của bạn đã được chấp nhận"
+        : "Yêu cầu vào xóm của bạn không được chấp nhận";
   }
 }
 

@@ -47,6 +47,8 @@ Recap drafts are **not** stored (decided 18/10/2026): api builds the draft when 
 
 ### Space
 
+`join_requests` (written by api): `id` UUIDv7, `space_id`, `user_id`, `state` (`pending` by default / `approved` / `rejected` / `cancelled`), `created_at`, `resolved_at?`, `resolved_by?`. Unique `(space_id, user_id)` while pending; a pending state means `resolved_at` is null and there is no `resolved_by`. A final state requires `resolved_at`; `resolved_by` may be null (an automatic cancel, or the resolver's account was deleted). FKs to the space and user cascade, `resolved_by` is set null; indexes serve the queue by space/state/created_at/id and the latest request by user/space/created_at/id. No TTL and no rejection reason; a cancel deletes no row. Project owner decision in #124.
+
 | Table | Purpose | Main columns | Constraints | Writes |
 |---|---|---|---|---|
 | `spaces` | Xóm | `slug?` (nice link from level 3), `name`, `visibility`, `template_key`, `template_version`, `join_policy` (`open`/`approval`, default `open`), `timezone` (IANA, default the creator's time zone; nullable for now, until #128 has filled every xóm), `timezone_changed_at`, `pending_timezone?` (time zone waiting to take effect), `timezone_effective_at?` (the next 00:00 in the old time zone), `created_by`, `deleted_at` | `slug` unique `^[a-z0-9-]{3,40}$`; **exactly one owner** (see below); `pending_timezone` and `timezone_effective_at` both null or both set | api |
@@ -341,3 +343,4 @@ The chat service owns `npc_turns` and `npc_memories`. Successful AI exchanges ex
 - v0.31 (14/12/2026): one chat message can have up to five ordered image attachments; `chat_message_files` and `chat_message_images` preserve existing references at position 0 (`0036_chat_message_attachments`), and `chat.sent` moves to event version 2 (project owner approved, see `_decisions.md`).
 - v0.32 (15/12/2026): link playlist entries to disc unlocks (0037).
 - v0.33 (15/12/2026): `0038_backfill_meeting_b_recorder` gives existing `team_office` xóm the built-in recorder of meeting room B (project owner decided on #340, see `_decisions.md`).
+- v0.34 (15/12/2026): added `join_requests` from the approved #124 design (`0040_space_join_requests`): one pending per pair, constraints on the state and end time, written by api.

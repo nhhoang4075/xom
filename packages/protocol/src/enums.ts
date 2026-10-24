@@ -18,6 +18,7 @@ export const DIRS = ["down", "left", "right", "up"] as const;
  */
 export const SPACE_VISIBILITIES = ["public", "unlisted", "private"] as const;
 export const JOIN_POLICIES = ["open", "approval"] as const;
+export const JOIN_REQUEST_STATES = ["pending", "approved", "rejected", "cancelled"] as const;
 /**
  * Hằng số: vai trò của thành viên trong xóm (Role).
  * - `owner`: chủ xóm
@@ -395,6 +396,8 @@ export const BUILD_SOURCES = ["self", "fund"] as const;
  * - Khác: `recap_ready`, `focus_check` (hỏi thăm qua push), `chat_dm`, `report_resolved`
  */
 export const NOTIFICATION_KINDS = [
+  "join.requested",
+  "join.resolved",
   "followed",
   "post_commented",
   "post_reacted",

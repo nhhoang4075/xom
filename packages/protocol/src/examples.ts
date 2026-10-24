@@ -607,6 +607,16 @@ export const busExamples: BusByType = {
     data: { userId: ids.minh, reason: "removed" },
   },
   "space.deleted": { ...env("space.deleted"), type: "space.deleted", data: {} },
+  "join.requested": {
+    ...env("join.requested"),
+    type: "join.requested",
+    data: { joinRequestId: ids.doc, userId: ids.minh },
+  },
+  "join.resolved": {
+    ...env("join.resolved"),
+    type: "join.resolved",
+    data: { joinRequestId: ids.doc, userId: ids.minh, state: "approved", resolvedBy: ids.an },
+  },
   "look.changed": { ...env("look.changed", null), type: "look.changed", data: { userId: ids.an, look } },
   "chat.removed": {
     ...env("chat.removed"),
