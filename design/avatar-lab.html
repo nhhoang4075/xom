@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Phòng ghép lớp nhân vật</title>
+<style>
+  :root { color-scheme: light; --bg:#f4f5f8; --card:#fff; --line:#d5d8e0; --ink:#20232b; --mute:#626878; --acc:#2f6fed; --warn:#c2410c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:10px 16px; background:#fff; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  header h1 { font-size:17px; margin:0 6px 0 0; }
+  button, select, input { font:inherit; }
+  button { background:#fff; border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  a.btn { text-decoration:none; color:inherit; background:#fff; border:1px solid var(--line); border-radius:6px; padding:4px 10px; }
+  main { display:grid; grid-template-columns: 340px 1fr; gap:14px; padding:14px; align-items:start; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:12px; }
+  .card h2 { font-size:14px; margin:0 0 8px; }
+  .hint { color:var(--mute); font-size:12.5px; margin:4px 0; }
+  .pick { margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid #eceef3; }
+  .pick:last-child { border-bottom:0; }
+  .pick label.t { display:flex; align-items:center; gap:6px; font-weight:600; margin-bottom:3px; }
+  .pick select { width:100%; }
+  .pick input[type=search] { width:100%; margin-bottom:3px; padding:2px 6px; border:1px solid var(--line); border-radius:4px; }
+  .two { display:grid; grid-template-columns: 1fr 1fr; gap:6px; }
+  .sl { display:grid; grid-template-columns: 52px 1fr 26px; gap:6px; align-items:center; }
+  #prev { border-collapse:collapse; }
+  #prev th { font-size:12px; color:var(--mute); font-weight:600; padding:2px 6px; text-align:center; }
+  #prev td { padding:4px 6px; vertical-align:bottom; text-align:center; }
+  #prev td.rl { text-align:right; font-weight:600; font-size:12.5px; white-space:nowrap; }
+  .cv { background:#f0f0f4; border:1px solid var(--line); image-rendering:pixelated; }
+  .pairs { display:flex; gap:6px; align-items:flex-end; justify-content:center; }
+  #sheetCv { image-rendering:pixelated; border:1px solid var(--line); background:#f3f3f6; display:block; }
+  #sheetBox { position:relative; display:inline-block; }
+  #status, #chk { color:var(--mute); font-size:12.5px; }
+  .warn { color:var(--warn); font-weight:600; }
+  .ok { color:#1a7f4b; }
+  .tg label { margin-right:8px; white-space:nowrap; }
+  .flex { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Phòng ghép lớp</h1>
+  <a class="btn" href="avatar-layout.html" target="_blank">Chỉnh gán hàng/khung (Bản đồ bố cục) →</a>
+  <button id="reloadMap" title="Đọc lại bản đồ đã lưu ở trang Bản đồ bố cục">Tải lại bản đồ gán</button>
+  <button id="dlSheet" class="primary">Tải sheet 6×13</button>
+  <button id="dlLayers">Tải từng lớp</button>
+  <span id="status"></span>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>Chọn lớp</h2>
+      <div class="pick"><label class="t"><input type="checkbox" data-vis="body" checked> Thân</label><select id="bodySel"></select></div>
+      <div class="pick"><label class="t"><input type="checkbox" data-vis="eyes" checked> Mắt</label><select id="eyesSel"></select></div>
+      <div class="pick"><label class="t"><input type="checkbox" data-vis="outfit" checked> Áo (kiểu + màu)</label>
+        <input type="search" id="outfitQ" placeholder="Lọc kiểu (gõ số, vd 12)…">
+        <div class="two"><select id="outfitStyle" size="6"></select><select id="outfitColor" size="6"></select></div>
+        <button id="scanRisk" style="margin-top:4px">Quét nguy cơ lặp hoạ tiết ở mọi áo</button> <span id="scanSt" class="hint"></span></div>
+      <div class="pick"><label class="t"><input type="checkbox" data-vis="hair" checked> Tóc (kiểu + màu)</label>
+        <input type="search" id="hairQ" placeholder="Lọc kiểu…">
+        <div class="two"><select id="hairStyle" size="6"></select><select id="hairColor" size="6"></select></div></div>
+      <div class="pick"><label class="t"><input type="checkbox" data-vis="acc" checked> Phụ kiện (một món hoặc không)</label>
+        <input type="search" id="accQ" placeholder="Lọc theo tên (vd bee)…">
+        <div class="two"><select id="accStyle" size="6"></select><select id="accColor" size="6"></select></div></div>
+      <button id="rand">Ngẫu nhiên</button>
+    </div>
+    <div class="card">
+      <h2>Đổi dáng người</h2>
+      <div class="sl"><span>Chân</span><input id="legs" type="range" min="0" max="3" value="2"><b id="legsV">+2</b></div>
+      <div class="sl"><span>Thân</span><input id="torso" type="range" min="0" max="2" value="1"><b id="torsoV">+1</b></div>
+      <label><input type="checkbox" id="outline" checked> Viền đều một màu (#3a3a50)</label>
+      <p class="hint">Mặc định theo chủ dự án chọn: Chân +2, Thân +1. Kế hoạch chèn hàng tính một lần từ ảnh chồng Thân + Mắt + một áo cố định, rồi áp y hệt cho từng lớp, nên bật/tắt lớp hay đổi áo không làm lệch dáng.</p>
+    </div>
+    <div class="card">
+      <h2>Kiểm tra sheet</h2>
+      <div id="chk"></div>
+      <div id="bob" class="hint"></div>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h2>Bốn hướng × hoạt ảnh (đang chạy, ×4 và ×2)</h2>
+      <table id="prev"></table>
+      <p class="hint">Tốc độ theo spec: đứng yên 4, đi 10, ngồi 2, vẫy tay 8 khung/giây (vẫy tay lặp lại ở đây để xem). Chưa thấy đúng hướng thì chỉnh ở Bản đồ bố cục.</p>
+    </div>
+    <div class="card">
+      <h2>Sheet 6×13 (96×416) sau đổi dáng</h2>
+      <div class="flex">
+        <div id="sheetBox"><canvas id="sheetCv"></canvas></div>
+        <div class="hint" style="max-width:340px">Chấm đỏ là khung có nguy cơ lặp hoạ tiết: hàng bị nhân đôi khác hẳn hàng kề của chính lớp áo/tóc/phụ kiện (caro, sọc, nút…). Những khung đó nên sửa tay sau. Chấm xám ở góc phải là hàng/khung theo bố cục spec (hàng×6+cột = chỉ số khung Phaser).
+          <div id="riskList" style="margin-top:6px"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="reshape.js"></script>
+<script src="avatar-common.js"></script>
+<script>
+(async function () {
+  const A = window.XomAvatar, R = window.XomReshape, $ = (id) => document.getElementById(id);
+  const LAYERS = ["body", "eyes", "outfit", "hair", "acc"];   // thứ tự vẽ dưới → trên (điều chỉnh vì dữ liệu LimeZu, xem báo cáo)
+  const LAYER_VI = { body: "than", eyes: "mat", outfit: "ao", hair: "toc", acc: "phukien" };
+  const PREF_KEY = "xom.avatar-lab.v1";
+  const status = (t) => { $("status").textContent = t; };
+  let map = await A.loadMap(), manifest;
+  try { manifest = await A.loadManifest(); } catch (e) { status("Chưa có manifest: chạy bun run scan:limezu"); return; }
+
+  const st = { body: manifest.bodies[0].id, eyes: manifest.eyes[0].id, outfit: manifest.outfits[0].id, hair: manifest.hairstyles[0].id, acc: null,
+    vis: { body: true, eyes: true, outfit: true, hair: true, acc: true }, legs: 2, torso: 1, outline: true };
+  try { const s = JSON.parse(localStorage.getItem(PREF_KEY) || "null"); if (s) Object.assign(st, s, { vis: Object.assign(st.vis, s.vis) }); } catch (e) { /* bỏ qua */ }
+  const byId = {
+    body: new Map(manifest.bodies.map((x) => [x.id, x])), eyes: new Map(manifest.eyes.map((x) => [x.id, x])),
+    outfit: new Map(manifest.outfits.map((x) => [x.id, x])), hair: new Map(manifest.hairstyles.map((x) => [x.id, x])),
+    acc: new Map(manifest.accessories.map((x) => [x.id, x])),
+  };
+  for (const l of LAYERS) if (st[l] && !byId[l].has(st[l])) st[l] = l === "acc" ? null : [...byId[l].keys()][0];
+  const save = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(st)); } catch (e) { /* bỏ qua */ } };
+
+  // ---------- bộ chọn ----------
+  const fill = (sel, items, cur, none) => {
+    sel.innerHTML = (none ? '<option value="">(không)</option>' : "") + items.map((i) => `<option value="${i.v}">${i.t}</option>`).join("");
+    sel.value = cur ?? ""; if (sel.selectedIndex < 0 && sel.options.length) sel.selectedIndex = none ? 0 : 0;
+  };
+  fill($("bodySel"), manifest.bodies.map((b) => ({ v: b.id, t: b.id.replace("_", " ") })), st.body);
+  fill($("eyesSel"), manifest.eyes.map((b) => ({ v: b.id, t: b.id.replace("_", " ") })), st.eyes);
+  const risk = new Map();                     // id áo -> số khung nguy cơ (sau khi quét)
+  const lists = { outfit: manifest.outfits, hair: manifest.hairstyles, acc: manifest.accessories };
+  const prefix = { outfit: "outfit", hair: "hair", acc: "acc" };
+  const styleName = (kind, s) => kind === "acc" ? s.replace(/^(\d+)_/, "$1 ") : "Kiểu " + s;
+  function refreshStyles(kind) {
+    const q = $(prefix[kind] + "Q").value.trim().toLowerCase();
+    const cur = st[kind] ? byId[kind].get(st[kind]) : null;
+    const styles = [...new Set(lists[kind].map((i) => i.style))].filter((s) => !q || styleName(kind, s).toLowerCase().includes(q) || s.toLowerCase().includes(q));
+    const sel = $(prefix[kind] + "Style");
+    sel.innerHTML = (kind === "outfit" ? "" : '<option value="">(không)</option>') + styles.map((s) => `<option value="${s}">${styleName(kind, s)}</option>`).join("");
+    sel.value = cur ? cur.style : ""; if (sel.selectedIndex < 0) sel.selectedIndex = kind === "outfit" ? 0 : 0;
+    refreshColors(kind);
+  }
+  function refreshColors(kind) {
+    const style = $(prefix[kind] + "Style").value, sel = $(prefix[kind] + "Color");
+    const cs = style ? lists[kind].filter((i) => i.style === style) : [];
+    sel.innerHTML = cs.map((i) => { const r = kind === "outfit" ? risk.get(i.id) : undefined; return `<option value="${i.id}">Màu ${i.color}${r ? " ⚠" + r : ""}</option>`; }).join("");
+    const cur = st[kind] ? byId[kind].get(st[kind]) : null;
+    if (cur && cur.style === style) sel.value = cur.id; else if (cs.length) sel.value = cs[0].id;
+  }
+  for (const kind of ["outfit", "hair", "acc"]) {
+    $(prefix[kind] + "Q").oninput = () => refreshStyles(kind);
+    $(prefix[kind] + "Style").onchange = () => { refreshColors(kind); const v = $(prefix[kind] + "Color").value; st[kind] = $(prefix[kind] + "Style").value ? v : null; changed(); };
+    $(prefix[kind] + "Color").onchange = () => { st[kind] = $(prefix[kind] + "Color").value || null; changed(); };
+  }
+  $("bodySel").onchange = (e) => { st.body = e.target.value; changed(); };
+  $("eyesSel").onchange = (e) => { st.eyes = e.target.value; changed(); };
+  document.querySelectorAll("[data-vis]").forEach((c) => { c.checked = st.vis[c.dataset.vis]; c.onchange = () => { st.vis[c.dataset.vis] = c.checked; changed(); }; });
+  $("legs").value = st.legs; $("torso").value = st.torso; $("outline").checked = st.outline;
+  const syncShape = () => { $("legsV").textContent = "+" + st.legs; $("torsoV").textContent = "+" + st.torso; };
+  $("legs").oninput = (e) => { st.legs = +e.target.value; syncShape(); changed(); };
+  $("torso").oninput = (e) => { st.torso = +e.target.value; syncShape(); changed(); };
+  $("outline").onchange = (e) => { st.outline = e.target.checked; changed(); };
+  syncShape();
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  $("rand").onclick = () => {
+    st.body = pick(manifest.bodies).id; st.eyes = pick(manifest.eyes).id; st.outfit = pick(manifest.outfits).id; st.hair = pick(manifest.hairstyles).id;
+    st.acc = Math.random() < 0.4 ? pick(manifest.accessories).id : null;
+    $("bodySel").value = st.body; $("eyesSel").value = st.eyes;
+    for (const k of ["outfit", "hair", "acc"]) { $(prefix[k] + "Q").value = ""; refreshStyles(k); }
+    changed();
+  };
+  for (const k of ["outfit", "hair", "acc"]) refreshStyles(k);
+
+  // ---------- ghép ----------
+  // bố cục sheet Xóm (spec/13 §3) cho thuật toán chèn hàng
+  const XOM_OPTS = {
+    dirOf: (row, col) => row < 4 ? (col < 4 ? row : -1) : row < 8 ? (col < 6 ? row - 4 : -1) : row < 12 ? (col < 2 ? row - 8 : -1) : row === 12 ? (col < 4 ? 0 : -1) : -1,
+    kind: (row) => row >= 4 && row < 8 ? "run" : row >= 8 && row < 12 ? "sit" : "stand",
+    anchor: (d) => [0, d * 32],                 // khung idle đầu tiên của hướng d (down,left,right,up)
+    splitDir: (d) => d === 0 || d === 3,        // nhìn thẳng/quay lưng: hai chân cạnh nhau
+  };
+  const W = 96, H = 416;
+  const sheetCache = new Map();
+  const rawSheet = async (id, layer) => {
+    const key = id + "|" + JSON.stringify(map.entries);
+    if (!sheetCache.has(key)) sheetCache.set(key, A.extractSheet(await A.loadSheet(byId[layer].get(id).file), map));
+    return sheetCache.get(key);
+  };
+  const dataOf = (cv) => cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height);
+  const toCv = (d) => R.toCanvas(d);
+  function stack(canvases) {
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    for (const x of canvases) g.drawImage(x, 0, 0);
+    return c;
+  }
+  // số cột khác nhau giữa hàng a và b của một khung (pixel RGBA)
+  function rowDiff(D, cx, cy, a, b) {
+    if (Math.min(a, b) < 0 || Math.max(a, b) > 31) return 16;
+    let n = 0;
+    for (let x = 0; x < 16; x++) {
+      const p = ((cy + a) * W + cx + x) * 4, q = ((cy + b) * W + cx + x) * 4;
+      if (D[p + 3] === 0 && D[q + 3] === 0) continue;
+      if (D[p] !== D[q] || D[p + 1] !== D[q + 1] || D[p + 2] !== D[q + 2] || D[p + 3] !== D[q + 3]) n++;
+    }
+    return n;
+  }
+  const RISK_COLS = 8;   // hàng nhân đôi khác CẢ hai hàng kề từ 8/16 cột trở lên thì coi là nguy cơ lặp hoạ tiết
+  // khung có hàng nhân đôi khác hàng kề (nguy cơ lặp hoạ tiết) của lớp có dữ liệu D
+  function riskFrames(D, plan) {
+    const out = [];
+    for (const c of plan.cells) {
+      let bad = false;
+      c.cnt.forEach((n, r) => { if (n > 1 && Math.min(rowDiff(D, c.cx, c.cy, r, r - 1), rowDiff(D, c.cx, c.cy, r, r + 1)) >= RISK_COLS) bad = true; });
+      if (bad) out.push([c.cx / 16, c.cy / 32]);
+    }
+    return out;
+  }
+  let final = null, plan = null, riskMap = new Map(), token = 0, layerShaped = {};
+  async function rebuild() {
+    const my = ++token;
+    const raw = {};
+    for (const l of LAYERS) if (st[l]) raw[l] = await rawSheet(st[l], l);
+    if (my !== token) return;
+    // kế hoạch chèn hàng: từ thân + mắt + áo mặc định cố định (không phụ thuộc áo đang chọn hay lớp đang tắt)
+    const refOutfit = await rawSheet(manifest.outfits[0].id, "outfit");
+    const refData = dataOf(stack([await rawSheet(st.body, "body"), await rawSheet(st.eyes, "eyes"), refOutfit]));
+    plan = R.planData(refData, st.legs, st.torso, XOM_OPTS);
+    layerShaped = {}; riskMap = new Map();
+    const parts = [];
+    for (const l of LAYERS) {
+      if (!raw[l]) continue;
+      const d = dataOf(raw[l]);
+      layerShaped[l] = toCv(R.applyPlan(d, plan));
+      if (st.vis[l]) parts.push(layerShaped[l]);
+      if (l === "outfit" || l === "hair" || l === "acc") for (const [c, r] of riskFrames(d.data, plan)) { const k = c + "," + r; riskMap.set(k, (riskMap.get(k) || []).concat(l)); }
+    }
+    let comp = dataOf(stack(parts));
+    if (st.outline) comp = R.outlineData(comp);
+    final = toCv(comp);
+    drawSheet(); report(comp);
+  }
+  let timer = 0;
+  function changed() { save(); clearTimeout(timer); timer = setTimeout(() => rebuild().catch((e) => status("Lỗi: " + e.message)), 30); }
+
+  // ---------- xem sheet + kiểm ----------
+  const sc = $("sheetCv"), SZ = 3;
+  function drawSheet() {
+    sc.width = W * SZ; sc.height = H * SZ;
+    const g = sc.getContext("2d"); A.checker(sc, 12); g.imageSmoothingEnabled = false;
+    g.drawImage(final, 0, 0, W * SZ, H * SZ);
+    g.strokeStyle = "#0003"; g.lineWidth = 1; g.beginPath();
+    for (let c = 0; c <= 6; c++) { g.moveTo(c * 16 * SZ + .5, 0); g.lineTo(c * 16 * SZ + .5, H * SZ); }
+    for (let r = 0; r <= 13; r++) { g.moveTo(0, r * 32 * SZ + .5); g.lineTo(W * SZ, r * 32 * SZ + .5); }
+    g.stroke();
+    for (const [k, ls] of riskMap) { const [c, r] = k.split(",").map(Number); g.fillStyle = "#e03131"; g.beginPath(); g.arc(c * 16 * SZ + 6, r * 32 * SZ + 6, 4, 0, 7); g.fill(); }
+    const rows = ["đứng↓", "đứng←", "đứng→", "đứng↑", "đi↓", "đi←", "đi→", "đi↑", "ngồi↓", "ngồi←", "ngồi→", "ngồi↑", "vẫy↓"];
+    g.fillStyle = "#555"; g.font = "10px system-ui"; g.textAlign = "right";
+    rows.forEach((t, r) => g.fillText(t, 6 * 16 * SZ - 3, r * 32 * SZ + 12));
+    const l = [...riskMap].map(([k, ls]) => { const [c, r] = k.split(",").map(Number); return `<span title="${ls.join(", ")}">hàng ${r} cột ${c} (khung ${r * 6 + c}: ${[...new Set(ls)].map((x) => LAYER_VI[x]).join("/")})</span>`; });
+    $("riskList").innerHTML = l.length ? `<b class="warn">${riskMap.size} khung nguy cơ:</b> ` + l.slice(0, 40).join("; ") + (l.length > 40 ? "…" : "") : '<span class="ok">Không có khung nguy cơ ở các lớp đang chọn.</span>';
+  }
+  const empty = (D, c, r) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) if (D.data[((r * 32 + y) * W + c * 16 + x) * 4 + 3]) return false; return true; };
+  const topOf = (D, c, r) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) if (D.data[((r * 32 + y) * W + c * 16 + x) * 4 + 3]) return y; return -1; };
+  function report(D) {
+    const want = [4, 4, 4, 4, 6, 6, 6, 6, 2, 2, 2, 2, 4], got = [];
+    for (let r = 0; r < 13; r++) { let n = 0, extra = 0; for (let c = 0; c < 6; c++) if (!empty(D, c, r)) { if (c < want[r]) n++; else extra++; } got.push([n, extra]); }
+    const ok = got.every(([n, ex], r) => n === want[r] && ex === 0);
+    $("chk").innerHTML = `${W}×${H} = 6 cột × 13 hàng khung 16×32 · khung dùng theo hàng: ${got.map((x) => x[0]).join(",")} (spec ${want.join(",")}) · ${ok ? '<span class="ok">khớp bố cục</span>' : '<span class="warn">LỆCH bố cục (hàng trống hoặc khung thừa)</span>'}`;
+    $("bob").innerHTML = "Đỉnh đầu (y của hàng pixel trên cùng) từng khung, nhìn xuống: đứng yên " + [0, 1, 2, 3].map((c) => topOf(D, c, 0)).join(",") + " · đi " + [0, 1, 2, 3, 4, 5].map((c) => topOf(D, c, 4)).join(",") + " · ngồi " + [0, 1].map((c) => topOf(D, c, 8)).join(",") + " (nhún do chính ảnh LimeZu; mọi lớp lấy cùng khung nên dịch như nhau).";
+  }
+
+  // ---------- xem trước 4 hướng × hoạt ảnh ----------
+  const pt = $("prev");
+  let h = "<tr><th></th>" + A.DIRS.map((d) => `<th>${A.DIR_VI[d]} (${d})</th>`).join("") + "</tr>";
+  for (const a of A.ANIMS) {
+    h += `<tr><td class="rl">${A.ANIM_VI[a]}<br><span class="hint">${A.FPS[a]} khung/giây</span></td>`;
+    for (const d of A.DIRS) h += a === "wave" && d !== "down" ? "<td>–</td>" : `<td><div class="pairs"><canvas class="cv" width="64" height="128" data-a="${a}" data-d="${d}" data-z="4"></canvas><canvas class="cv" width="32" height="64" data-a="${a}" data-d="${d}" data-z="2"></canvas></div></td>`;
+    h += "</tr>";
+  }
+  pt.innerHTML = h;
+  const pcs = [...pt.querySelectorAll("canvas")], t0 = performance.now();
+  function tick(now) {
+    if (final) for (const cv of pcs) {
+      const a = cv.dataset.a, d = cv.dataset.d, z = +cv.dataset.z, key = a + "." + d;
+      const e = map.entries[key]; const n = Math.max(1, Math.min(e ? e.frames : A.XOM_FRAMES[a], A.XOM_FRAMES[a]));
+      const f = Math.floor(((now - t0) / 1000) * A.FPS[a]) % n;
+      A.checker(cv, 8); A.drawFrame(cv.getContext("2d"), final, f, A.xomRow(key), 0, 0, z);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- quét nguy cơ mọi áo ----------
+  $("scanRisk").onclick = async () => {
+    const btn = $("scanRisk"); btn.disabled = true;
+    const keep = st.outfit;
+    try {
+      for (let i = 0; i < manifest.outfits.length; i++) {
+        const o = manifest.outfits[i];
+        const d = dataOf(await rawSheet(o.id, "outfit"));
+        risk.set(o.id, riskFrames(d.data, plan).length);
+        if (i % 10 === 0) $("scanSt").textContent = `${i + 1}/${manifest.outfits.length}`;
+      }
+      $("scanSt").textContent = "Xong: ⚠n = số khung nguy cơ (dùng kế hoạch của dáng hiện tại).";
+      st.outfit = keep; refreshColors("outfit");
+    } finally { btn.disabled = false; }
+  };
+
+  // ---------- xuất ----------
+  const nameOf = () => "xom-avatar-" + [st.body, st.eyes, st.outfit, st.hair, st.acc].filter(Boolean).join("-").replace(/[^A-Za-z0-9_-]/g, "") + `-l${st.legs}t${st.torso}`;
+  $("dlSheet").onclick = () => { if (final) { A.download(final, nameOf() + ".png"); status("Đã tạo sheet 96×416."); } };
+  $("dlLayers").onclick = async () => {
+    for (const l of LAYERS) if (layerShaped[l]) { A.download(layerShaped[l], `xom-layer-${l}-${st[l]}-l${st.legs}t${st.torso}.png`); await new Promise((r) => setTimeout(r, 250)); }
+    status("Đã tạo các lớp (đã đổi dáng, chưa viền; viền chỉ tính trên hình ghép).");
+  };
+  $("reloadMap").onclick = async () => { map = await A.loadMap(); sheetCache.clear(); await rebuild(); status("Đã tải lại bản đồ gán."); };
+  addEventListener("storage", async (e) => { if (e.key === A.MAP_KEY) { map = await A.loadMap(); sheetCache.clear(); rebuild(); } });
+
+  await rebuild();
+  requestAnimationFrame(tick);
+  window.__lab = { rawSheet, dataOf, rowDiff, st, get final() { return final; }, get plan() { return plan; }, get layers() { return layerShaped; }, get map() { return map; }, rebuild, byId };
+})().catch((e) => { document.getElementById("status").textContent = "Lỗi: " + e.message; console.error(e); });
+</script>
+</body>
+</html>

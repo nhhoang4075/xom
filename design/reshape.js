@@ -18,9 +18,22 @@
   // hướng của khung: hàng 0 đứng yên (cột = hướng), hàng 1 idle và hàng 2 chạy (6 khung mỗi hướng)
   const dirOf = (row, col) => row === 0 ? (col < 4 ? col : -1) : (row <= 2 && col < 24 ? Math.floor(col / 6) : -1);
 
-  function reshapeData(inp, legs, torso, outline) {
+  // Bố cục mặc định = sheet LimeZu bản Free: hàng 0 đứng yên (cột = hướng), hàng 1 idle, hàng 2 chạy.
+  // Bố cục khác (vd. sheet 6x13 của Xóm) truyền opts: dirOf(row,col)->hướng|-1, kind(row)->"run"|"sit"|"stand",
+  // anchor(d)->[cx,cy] (khung chuẩn của hướng d), splitDir(d)->true nếu hướng thấy hai chân cạnh nhau.
+  const DEFAULT_OPTS = {
+    dirOf,
+    kind: (row) => (row === 2 ? "run" : "stand"),
+    anchor: (d) => [d * 16, 0],
+    splitDir: (d) => d === 0 || d === 2,
+  };
+
+  // Bước 1: TÍNH kế hoạch chèn hàng cho từng khung (chỉ đọc ảnh tham chiếu inp). Kế hoạch gồm, mỗi khung:
+  // cnt[r] = số lần hàng r được lặp (1 = giữ nguyên), split = {r, mid} khi sải chân dạt chéo.
+  // Kế hoạch dùng được cho nhiều ảnh cùng bố cục (từng lớp riêng) để mọi lớp chèn đúng cùng các hàng.
+  function planData(inp, legs, torso, opts) {
+    opts = Object.assign({}, DEFAULT_OPTS, opts || {});
     const W = inp.width, H = inp.height, D = inp.data;
-    const out = new ImageData(W, H), O = out.data;
     const px = (x, y) => (y * W + x) * 4;
     const cell = (cx, cy) => {
       const op = (x, y) => D[px(cx + x, cy + y) + 3] > 0;
@@ -47,11 +60,13 @@
     };
     const nearClean = (c, m) => { for (const r of [m, m + 1, m - 1]) if (c.clean(r)) return r; return m; };
     const anchor = [0, 1, 2, 3].map((d) => {
-      const c = cell(d * 16, 0);
+      const [ax, ay] = opts.anchor(d);
+      const c = cell(ax, ay);
       return { top: c.top, bot: c.bot, torso: choose(c, c.bot - 8, c.bot - 5, Math.abs(torso)) };
     });
+    const cells = [];
     for (let cy = 0; cy + 32 <= H; cy += 32) for (let cx = 0; cx + 16 <= W; cx += 16) {
-      const c = cell(cx, cy), row = cy / 32, col = cx / 16, d = dirOf(row, col);
+      const c = cell(cx, cy), row = cy / 32, col = cx / 16, d = opts.dirOf(row, col), kind = opts.kind(row);
       const cnt = new Array(32).fill(1);
       let split = null;
       if (c.bot >= 8 && d >= 0) {
@@ -60,23 +75,36 @@
           const r = torso > 0 ? nearClean(c, m + sh) : m + sh;
           if (r >= 0 && r < 32) cnt[r] = torso > 0 ? cnt[r] + 1 : 0;
         }
-        let leg = c.bot - 2;                                    // đứng/nhún: ống quần ngay trên giày
-        if (row === 2) {                                        // chạy: hàng hẹp nhất của vùng quần (dời theo nảy)
-          const lo = Math.min(a.bot - 2 + sh, c.bot - 2);
-          for (let r = lo; r <= c.bot - 2; r++) if (c.width(r) < c.width(leg) || (c.width(r) === c.width(leg) && r > leg)) leg = r;
+        if (kind !== "sit") {                                   // ngồi: chân không dài ra
+          let leg = c.bot - 2;                                  // đứng/nhún: ống quần ngay trên giày
+          if (kind === "run") {                                 // chạy: hàng hẹp nhất của vùng quần (dời theo nảy)
+            const lo = Math.min(a.bot - 2 + sh, c.bot - 2);
+            for (let r = lo; r <= c.bot - 2; r++) if (c.width(r) < c.width(leg) || (c.width(r) === c.width(leg) && r > leg)) leg = r;
+          }
+          if (legs > 0) {
+            cnt[leg] += legs;
+            let x0 = -1, x1 = -1; for (let x = 0; x < 16; x++) if (c.op(x, leg)) { if (x0 < 0) x0 = x; x1 = x; }
+            if (kind === "run" && opts.splitDir(d) && x0 >= 0 && x1 - x0 >= 8) split = { r: leg, mid: (x0 + x1 + 1) >> 1 };
+          } else if (legs < 0) cnt[leg] = 0;
         }
-        if (legs > 0) {
-          cnt[leg] += legs;
-          let x0 = -1, x1 = -1; for (let x = 0; x < 16; x++) if (c.op(x, leg)) { if (x0 < 0) x0 = x; x1 = x; }
-          if (row === 2 && (d === 0 || d === 2) && x0 >= 0 && x1 - x0 >= 8) split = { r: leg, mid: (x0 + x1 + 1) >> 1 };
-        } else if (legs < 0) cnt[leg] = 0;
       }
       const rows = []; let spread = 0;
       for (let r = 0; r < 32; r++) for (let k = 0; k < cnt[r]; k++) {
         if (split && r === split.r && k > 0) spread = (k + 1) >> 1;   // sải chân: mỗi 2 hàng chèn dạt ra 1 px
         rows.push([r, spread]);
       }
-      const keep = rows.slice(Math.max(0, rows.length - 32)), off = 32 - keep.length;
+      const keep = rows.slice(Math.max(0, rows.length - 32));
+      cells.push({ cx, cy, keep, off: 32 - keep.length, split, cnt });
+    }
+    return { W, H, cells };
+  }
+
+  // Bước 2: ÁP kế hoạch lên một ảnh cùng bố cục (ảnh tham chiếu hoặc một lớp riêng). Không vẽ viền.
+  function applyPlan(inp, plan) {
+    const W = inp.width, D = inp.data;
+    const out = new ImageData(W, inp.height), O = out.data;
+    const px = (x, y) => (y * W + x) * 4;
+    for (const { cx, cy, keep, off, split } of plan.cells) {
       keep.forEach(([r, sp], i) => {
         for (let x = 0; x < 16; x++) {
           const a = px(cx + x, cy + r);
@@ -87,13 +115,22 @@
           O[b] = D[a]; O[b + 1] = D[a + 1]; O[b + 2] = D[a + 2]; O[b + 3] = D[a + 3];
         }
       });
-      if (!outline) continue;
+    }
+    return out;
+  }
+
+  // Bước 3: viền đều một màu quanh hình ghép (làm trên ảnh đã chồng, từng khung 16x32). Sửa tại chỗ.
+  function outlineData(out, outlineColor) {
+    const OL = outlineColor || OUTLINE;
+    const W = out.width, H = out.height, O = out.data;
+    const px = (x, y) => (y * W + x) * 4;
+    for (let cy = 0; cy + 32 <= H; cy += 32) for (let cx = 0; cx + 16 <= W; cx += 16) {
       const alpha = (x, y) => x < 0 || y < 0 || x > 15 || y > 31 ? 0 : O[px(cx + x, cy + y) + 3];
-      const isOut = (x, y) => { const p = px(cx + x, cy + y); return O[p + 3] && O[p] === OUTLINE[0] && O[p + 1] === OUTLINE[1] && O[p + 2] === OUTLINE[2]; };
+      const isOut = (x, y) => { const p = px(cx + x, cy + y); return O[p + 3] && O[p] === OL[0] && O[p + 1] === OL[1] && O[p + 2] === OL[2]; };
       const edge = [];
       for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++)
         if (alpha(x, y) && (!alpha(x + 1, y) || !alpha(x - 1, y) || !alpha(x, y + 1) || !alpha(x, y - 1))) edge.push(px(cx + x, cy + y));
-      for (const a of edge) { O[a] = OUTLINE[0]; O[a + 1] = OUTLINE[1]; O[a + 2] = OUTLINE[2]; O[a + 3] = 255; }
+      for (const a of edge) { O[a] = OL[0]; O[a + 1] = OL[1]; O[a + 2] = OL[2]; O[a + 3] = 255; }
       // viền dưới dày 2 px (dưới tay, gấu áo): điểm phía trong lấy màu điểm ngay trên
       for (let y = 1; y < 31; y++) for (let x = 0; x < 16; x++) {
         if (!isOut(x, y) || !isOut(x, y + 1) || alpha(x, y + 2) || !alpha(x, y - 1) || isOut(x, y - 1)) continue;
@@ -102,6 +139,11 @@
       }
     }
     return out;
+  }
+
+  function reshapeData(inp, legs, torso, outline) {
+    const out = applyPlan(inp, planData(inp, legs, torso));
+    return outline ? outlineData(out) : out;
   }
 
   // ---------- sửa tay ----------
@@ -138,5 +180,5 @@
     return toCanvas(data);
   }
 
-  window.XomReshape = { OUTLINE, EDITS_KEY, dirOf, pixelsOf, reshapeData, reshape, toCanvas, shapeKey, loadEdits, saveEdits, encodeFrame, decodeFrame, frameBytes, putFrame, applyEdits };
+  window.XomReshape = { OUTLINE, EDITS_KEY, dirOf, pixelsOf, planData, applyPlan, outlineData, reshapeData, reshape, toCanvas, shapeKey, loadEdits, saveEdits, encodeFrame, decodeFrame, frameBytes, putFrame, applyEdits };
 })();

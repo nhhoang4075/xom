@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Bản đồ bố cục nhân vật</title>
+<style>
+  :root { color-scheme: light; --bg:#f4f5f8; --card:#fff; --line:#d5d8e0; --ink:#20232b; --mute:#626878; --acc:#2f6fed; --warn:#b45309; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:12px 16px; background:#fff; border-bottom:1px solid var(--line); display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; }
+  header h1 { font-size:17px; margin:0 8px 0 0; }
+  button, select, input { font:inherit; }
+  button { background:#fff; border:1px solid var(--line); border-radius:6px; padding:4px 10px; cursor:pointer; }
+  button:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  a.btn { text-decoration:none; color:inherit; background:#fff; border:1px solid var(--line); border-radius:6px; padding:4px 10px; }
+  main { display:grid; grid-template-columns: minmax(470px, 580px) 1fr; gap:14px; padding:14px; align-items:start; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .card h2 { font-size:14px; margin:0 0 8px; }
+  .hint { color:var(--mute); font-size:12.5px; margin:4px 0; }
+  table { border-collapse:collapse; width:100%; }
+  td, th { padding:3px 4px; border-bottom:1px solid #eceef3; vertical-align:middle; text-align:left; font-weight:normal; }
+  th { color:var(--mute); font-size:12px; }
+  tr.active { background:#eaf1ff; }
+  tr.group td { background:#f6f7fa; font-weight:600; padding-top:6px; }
+  td input[type=number] { width:48px; padding:2px 3px; border:1px solid var(--line); border-radius:4px; }
+  .unsure { color:var(--warn); font-weight:600; font-size:11.5px; cursor:pointer; border:1px solid #f0c987; background:#fff7e6; border-radius:4px; padding:0 4px; }
+  .sure { color:#1a7f4b; font-size:11.5px; cursor:pointer; }
+  .pv { background:#f0f0f4; border:1px solid var(--line); image-rendering:pixelated; display:block; }
+  #gridWrap { overflow:auto; max-height: calc(100vh - 110px); border:1px solid var(--line); background:#fff; border-radius:8px; }
+  #grid { display:block; cursor:crosshair; image-rendering:pixelated; }
+  .legend span { display:inline-block; margin-right:10px; font-size:12.5px; }
+  .legend i { display:inline-block; width:12px; height:12px; vertical-align:-2px; margin-right:4px; border:1px solid #0003; }
+  #status { color:var(--mute); font-size:12.5px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bản đồ bố cục</h1>
+  <label>Sheet: <select id="sheetSel"></select></label>
+  <label>Phóng: <input id="zoom" type="range" min="2" max="6" value="3"> <span id="zoomV">×3</span></label>
+  <label class="row"><span>Mở PNG:</span><input id="file" type="file" accept="image/png"></label>
+  <a class="btn" href="avatar-lab.html">Mở Phòng ghép lớp →</a>
+  <span id="status"></span>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>Gán hàng LimeZu cho hoạt ảnh Xóm</h2>
+      <p class="hint">Chọn một dòng (nút tròn), rồi <b>kéo ngang trên lưới</b> để chọn dải khung (cùng một hàng), hoặc bấm một ô để đặt hàng và cột bắt đầu. Hoạt ảnh bên phải chạy đúng tốc độ spec: Đứng yên 4, Đi 10, Ngồi 2, Vẫy tay 8 khung/giây. Gán sai hướng thì thấy ngay. Tự lưu vào trình duyệt.</p>
+      <div class="row" style="margin-bottom:8px">
+        <button id="exp" class="primary">Xuất avatar-map.json</button>
+        <label><button id="impB" type="button">Nhập JSON…</button><input id="imp" type="file" accept="application/json" hidden></label>
+        <button id="reset">Về mặc định (avatar-map.json)</button>
+      </div>
+      <table id="tbl"></table>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Ghi chú</h2>
+      <p class="hint">Sheet LimeZu 896×656: lưới 56 cột × 20 hàng, khung 16×32. Hướng trong hàng dài 24 khung: phải, lên, trái, xuống (mỗi hướng 6 khung), xem trên lưới. Sheet Xóm chuẩn (96×416, xuất từ Phòng ghép lớp) cũng mở được ở đây: chọn “Mở PNG”, hoạt ảnh hiển thị theo bố cục chuẩn.</p>
+      <p class="hint">Ô trống/nhãn chữ (“sleep”, “loop”…) là hình hướng dẫn của LimeZu, không phải khung nhân vật.</p>
+    </div>
+  </section>
+  <section>
+    <div class="legend card" id="legend" style="margin-bottom:8px"></div>
+    <div id="gridWrap"><canvas id="grid"></canvas></div>
+  </section>
+</main>
+<script src="avatar-common.js"></script>
+<script>
+(async function () {
+  const A = window.XomAvatar, $ = (id) => document.getElementById(id);
+  const COLORS = { idle: "#2f9e44", walk: "#2f6fed", sit: "#e8590c", wave: "#ae3ec9" };
+  let map = await A.loadMap(), manifest = null, sheet = null, sheetName = "", zoom = 3, active = A.KEYS[0];
+  let isXom = false;
+
+  function status(t) { $("status").textContent = t; }
+  const persist = () => { if (!A.saveMap(map)) status("Không lưu được vào trình duyệt (dùng Xuất JSON)."); };
+
+  // ---------- chọn sheet ----------
+  try { manifest = await A.loadManifest(); } catch (e) { status("Chưa có manifest: chạy bun run scan:limezu"); }
+  const sel = $("sheetSel");
+  function group(label, items) {
+    if (!items || !items.length) return;
+    const g = document.createElement("optgroup"); g.label = label;
+    for (const it of items) { const o = document.createElement("option"); o.value = it.file; o.textContent = it.id; g.appendChild(o); }
+    sel.appendChild(g);
+  }
+  if (manifest) {
+    group("Nhân vật dựng sẵn", manifest.premades); group("Thân", manifest.bodies); group("Mắt", manifest.eyes);
+    group("Áo", manifest.outfits); group("Tóc", manifest.hairstyles); group("Phụ kiện", manifest.accessories);
+  }
+  async function pickSheet() {
+    const o = sel.selectedOptions[0]; if (!o) return;
+    sheet = await A.loadSheet(o.value); sheetName = o.textContent; isXom = false; drawGrid(); resetPreview();
+  }
+  sel.onchange = pickSheet;
+  $("file").onchange = (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0);
+      sheet = c; sheetName = f.name; isXom = im.width === 96 && im.height === 416;
+      status(isXom ? "Sheet Xóm 96×416: hoạt ảnh theo bố cục chuẩn." : "Đã mở " + f.name + " (" + im.width + "×" + im.height + ")");
+      drawGrid(); resetPreview();
+    };
+    im.src = URL.createObjectURL(f);
+  };
+  $("zoom").oninput = (e) => { zoom = +e.target.value; $("zoomV").textContent = "×" + zoom; drawGrid(); };
+
+  // ---------- lưới ----------
+  const grid = $("grid"), LM = 54, TM = 16;
+  const cellsOf = (key) => {
+    const e = map.entries[key], out = [];
+    for (let f = 0; f < e.frames; f++) out.push([e.row, e.col + f]);
+    return out;
+  };
+  function drawGrid() {
+    if (!sheet) return;
+    const cols = Math.floor(sheet.width / 16), rows = Math.floor(sheet.height / 32);
+    const cw = 16 * zoom, ch = 32 * zoom;
+    grid.width = LM + cols * cw + 1; grid.height = TM + rows * ch + 1;
+    const g = grid.getContext("2d"); g.imageSmoothingEnabled = false;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, grid.width, grid.height);
+    // nền caro nhẹ trong vùng sheet
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { g.fillStyle = (r + c) & 1 ? "#ececf1" : "#f6f6f9"; g.fillRect(LM + c * cw, TM + r * ch, cw, ch); }
+    g.drawImage(sheet, 0, 0, cols * 16, rows * 32, LM, TM, cols * cw, rows * ch);
+    if (!isXom) {
+      for (const key of A.KEYS) {
+        const [a] = key.split(".");
+        for (const [r, c] of cellsOf(key)) {
+          if (r >= rows || c >= cols) continue;
+          g.fillStyle = COLORS[a] + (key === active ? "66" : "33"); g.fillRect(LM + c * cw, TM + r * ch, cw, ch);
+          if (key === active) { g.strokeStyle = COLORS[a]; g.lineWidth = 2; g.strokeRect(LM + c * cw + 1, TM + r * ch + 1, cw - 2, ch - 2); }
+        }
+      }
+    }
+    g.strokeStyle = "#0002"; g.lineWidth = 1; g.beginPath();
+    for (let c = 0; c <= cols; c++) { g.moveTo(LM + c * cw + .5, TM); g.lineTo(LM + c * cw + .5, TM + rows * ch); }
+    for (let r = 0; r <= rows; r++) { g.moveTo(LM, TM + r * ch + .5); g.lineTo(LM + cols * cw, TM + r * ch + .5); }
+    g.stroke();
+    g.fillStyle = "#c92a2a"; g.font = "10px system-ui"; g.textAlign = "center";
+    for (let c = 0; c < cols; c++) g.fillText(c, LM + c * cw + cw / 2, 11);
+    g.fillStyle = "#1c4fd0"; g.textAlign = "right"; g.font = "11px system-ui";
+    for (let r = 0; r < rows; r++) g.fillText(isXom ? (["đứng↓","đứng←","đứng→","đứng↑","đi↓","đi←","đi→","đi↑","ngồi↓","ngồi←","ngồi→","ngồi↑","vẫy↓"][r] || r) : "h" + r, LM - 4, TM + r * ch + ch / 2 + 4);
+  }
+  const cellAt = (ev) => {
+    const b = grid.getBoundingClientRect(), sx = grid.width / b.width, sy = grid.height / b.height;
+    const x = (ev.clientX - b.left) * sx - LM, y = (ev.clientY - b.top) * sy - TM;
+    return { r: Math.floor(y / (32 * zoom)), c: Math.floor(x / (16 * zoom)) };
+  };
+  let drag = null;
+  grid.onmousedown = (ev) => { if (isXom) return; const p = cellAt(ev); if (p.r < 0 || p.c < 0) return; drag = { r: p.r, c0: p.c, c1: p.c }; };
+  grid.onmousemove = (ev) => {
+    if (!drag) return; const p = cellAt(ev); drag.c1 = Math.max(0, p.c);
+    const e = map.entries[active], a = active.split(".")[0], max = A.XOM_FRAMES[a];
+    const lo = Math.min(drag.c0, drag.c1), n = Math.min(max, Math.abs(drag.c1 - drag.c0) + 1);
+    Object.assign(e, { row: drag.r, col: lo, frames: n }); drawGrid(); renderTable(true);
+  };
+  addEventListener("mouseup", () => {
+    if (!drag) return;
+    const e = map.entries[active]; const a = active.split(".")[0], max = A.XOM_FRAMES[a];
+    if (drag.c0 === drag.c1) { e.row = drag.r; e.col = drag.c0; }
+    const lo = Math.min(drag.c0, drag.c1), span = Math.abs(drag.c1 - drag.c0) + 1;
+    if (span > max) status("Dải dài " + span + " khung, chỉ lấy " + max + " khung đầu (Xóm cần " + max + " khung cho " + A.ANIM_VI[a] + ").");
+    else status("Đã gán " + A.ANIM_VI[a] + " · " + A.DIR_VI[active.split(".")[1]] + ": hàng " + e.row + ", cột " + e.col + ", " + e.frames + " khung.");
+    e.sure = true; e.note = e.note.replace(/CHƯA CHẮC:?\s*/, "");
+    drag = null; persist(); drawGrid(); renderTable(); resetPreview();
+  });
+
+  // ---------- bảng gán ----------
+  function renderTable(keepFocus) {
+    const t = $("tbl");
+    let h = "<tr><th></th><th>Hoạt ảnh · hướng</th><th>Hàng</th><th>Cột</th><th>Khung</th><th>Lật</th><th>Xem thử</th></tr>";
+    let lastA = "";
+    for (const key of A.KEYS) {
+      const [a, d] = key.split("."), e = map.entries[key];
+      if (a !== lastA) { h += `<tr class="group"><td colspan="7"><i style="display:inline-block;width:10px;height:10px;background:${COLORS[a]};border-radius:2px"></i> ${A.ANIM_VI[a]} (${a}) · ${A.FPS[a]} khung/giây · ${A.XOM_FRAMES[a]} khung</td></tr>`; lastA = a; }
+      h += `<tr data-k="${key}" class="${key === active ? "active" : ""}">
+        <td><input type="radio" name="act" ${key === active ? "checked" : ""}></td>
+        <td>${A.DIR_VI[d]} <small style="color:#888">(${d})</small><br>${e.sure ? '<span class="sure" title="bấm để đánh dấu chưa chắc">đã chắc</span>' : '<span class="unsure" title="bấm để đánh dấu đã chắc">CHƯA CHẮC</span>'}${e.note ? `<br><small style="color:#777">${e.note.replace(/^CHƯA CHẮC:?\s*/, "")}</small>` : ""}</td>
+        <td><input type="number" min="0" max="19" data-f="row" value="${e.row}"></td>
+        <td><input type="number" min="0" max="55" data-f="col" value="${e.col}"></td>
+        <td><input type="number" min="1" max="${A.XOM_FRAMES[a]}" data-f="frames" value="${e.frames}"></td>
+        <td><input type="checkbox" data-f="flipX" ${e.flipX ? "checked" : ""}></td>
+        <td><canvas class="pv" width="64" height="128" data-k="${key}"></canvas></td></tr>`;
+    }
+    t.innerHTML = h;
+    t.querySelectorAll("tr[data-k]").forEach((tr) => {
+      const key = tr.dataset.k;
+      tr.onclick = (ev) => { if (ev.target.tagName === "INPUT" && ev.target.type !== "radio") { /* sửa số */ } if (active !== key) { active = key; renderTable(); drawGrid(); } };
+      tr.querySelectorAll("input[data-f]").forEach((inp) => {
+        inp.onclick = (ev) => ev.stopPropagation();
+        inp.onchange = () => {
+          const e = map.entries[key], f = inp.dataset.f;
+          e[f] = f === "flipX" ? inp.checked : Math.max(+inp.min, Math.min(+inp.max, +inp.value | 0));
+          persist(); drawGrid(); resetPreview(); status("Đã lưu.");
+        };
+      });
+      const flag = tr.querySelector(".sure, .unsure");
+      flag.onclick = (ev) => { ev.stopPropagation(); const e = map.entries[key]; e.sure = !e.sure; if (!e.sure && !e.note) e.note = "CHƯA CHẮC"; persist(); renderTable(); };
+    });
+    resetPreview();
+  }
+
+  // ---------- xem trước ----------
+  let pv = [], t0 = performance.now();
+  function resetPreview() { pv = [...document.querySelectorAll("canvas.pv")]; t0 = performance.now(); }
+  function effEntry(key) {
+    if (!isXom) return map.entries[key];
+    const a = key.split(".")[0]; return { row: A.xomRow(key), col: 0, frames: A.XOM_FRAMES[a], flipX: false };
+  }
+  function tick(now) {
+    if (sheet) for (const cv of pv) {
+      const key = cv.dataset.k, a = key.split(".")[0], e = effEntry(key);
+      const f = Math.floor(((now - t0) / 1000) * A.FPS[a]) % Math.max(1, e.frames);
+      const g = cv.getContext("2d"); A.checker(cv, 8);
+      const sx = (e.col + f) * 16, sy = e.row * 32;
+      if (sx + 16 <= sheet.width && sy + 32 <= sheet.height) {
+        g.imageSmoothingEnabled = false;
+        if (e.flipX) { g.save(); g.translate(64, 0); g.scale(-1, 1); g.drawImage(sheet, sx, sy, 16, 32, 0, 0, 64, 128); g.restore(); }
+        else g.drawImage(sheet, sx, sy, 16, 32, 0, 0, 64, 128);
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- xuất / nhập ----------
+  $("exp").onclick = () => {
+    const b = new Blob([JSON.stringify(map, null, 1) + "\n"], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "avatar-map.json"; a.click();
+    status("Đã xuất avatar-map.json. Chép đè vào design/avatar-map.json để thành mặc định.");
+  };
+  $("impB").onclick = () => $("imp").click();
+  $("imp").onchange = async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const m = JSON.parse(await f.text());
+      if (!m.entries || A.KEYS.some((k) => !m.entries[k])) throw new Error("thiếu mục hoạt ảnh");
+      map = m; persist(); drawGrid(); renderTable(); status("Đã nhập " + f.name);
+    } catch (e) { status("Không nhập được: " + e.message); }
+  };
+  $("reset").onclick = async () => { map = await A.defaultMap(); persist(); drawGrid(); renderTable(); status("Đã về mặc định."); };
+
+  // ---------- chú giải + khởi động ----------
+  $("legend").innerHTML = "<b>Màu theo gán hiện tại:</b> " + A.ANIMS.map((a) => `<span><i style="background:${COLORS[a]}"></i>${A.ANIM_VI[a]}</span>`).join("") + '<span style="color:#888">(dòng đang chọn có viền đậm)</span>';
+  renderTable();
+  if (sel.options.length) await pickSheet();
+  requestAnimationFrame(tick);
+  window.__layout = { get map() { return map; }, get sheet() { return sheet; }, setActive: (k) => { active = k; renderTable(); drawGrid(); } };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "frame": {
+  "w": 16,
+  "h": 32
+ },
+ "entries": {
+  "idle.down": {
+   "row": 1,
+   "col": 20,
+   "frames": 4,
+   "flipX": false,
+   "sure": true,
+   "note": "hàng 1 có 6 khung mỗi hướng; lấy khung 2-5 vì đỉnh đầu khi đó là a,a,a+1,a+1 đúng nhún idle của spec"
+  },
+  "idle.left": {
+   "row": 1,
+   "col": 14,
+   "frames": 4,
+   "flipX": false,
+   "sure": true,
+   "note": "hàng 1 có 6 khung mỗi hướng; lấy khung 2-5 vì đỉnh đầu khi đó là a,a,a+1,a+1 đúng nhún idle của spec"
+  },
+  "idle.right": {
+   "row": 1,
+   "col": 2,
+   "frames": 4,
+   "flipX": false,
+   "sure": true,
+   "note": "hàng 1 có 6 khung mỗi hướng; lấy khung 2-5 vì đỉnh đầu khi đó là a,a,a+1,a+1 đúng nhún idle của spec"
+  },
+  "idle.up": {
+   "row": 1,
+   "col": 8,
+   "frames": 4,
+   "flipX": false,
+   "sure": true,
+   "note": "hàng 1 có 6 khung mỗi hướng; lấy khung 2-5 vì đỉnh đầu khi đó là a,a,a+1,a+1 đúng nhún idle của spec"
+  },
+  "walk.down": {
+   "row": 2,
+   "col": 18,
+   "frames": 6,
+   "flipX": false,
+   "sure": true,
+   "note": ""
+  },
+  "walk.left": {
+   "row": 2,
+   "col": 12,
+   "frames": 6,
+   "flipX": false,
+   "sure": true,
+   "note": ""
+  },
+  "walk.right": {
+   "row": 2,
+   "col": 0,
+   "frames": 6,
+   "flipX": false,
+   "sure": true,
+   "note": ""
+  },
+  "walk.up": {
+   "row": 2,
+   "col": 6,
+   "frames": 6,
+   "flipX": false,
+   "sure": true,
+   "note": ""
+  },
+  "sit.down": {
+   "row": 4,
+   "col": 0,
+   "frames": 2,
+   "flipX": false,
+   "sure": false,
+   "note": "CHƯA CHẮC: LimeZu không có ngồi nhìn xuống/lên, tạm dùng ngồi nghiêng phải"
+  },
+  "sit.left": {
+   "row": 4,
+   "col": 6,
+   "frames": 2,
+   "flipX": false,
+   "sure": true,
+   "note": "đối xứng đúng với sit.right"
+  },
+  "sit.right": {
+   "row": 4,
+   "col": 0,
+   "frames": 2,
+   "flipX": false,
+   "sure": true,
+   "note": "hàng 4: cột 0-5 ngồi nhìn phải, cột 6-11 là bản lật đúng của chúng (nhìn trái); đã kiểm bằng so sánh điểm ảnh"
+  },
+  "sit.up": {
+   "row": 4,
+   "col": 6,
+   "frames": 2,
+   "flipX": false,
+   "sure": false,
+   "note": "CHƯA CHẮC: LimeZu không có ngồi nhìn xuống/lên, tạm dùng ngồi nghiêng trái"
+  },
+  "wave.down": {
+   "row": 14,
+   "col": 18,
+   "frames": 4,
+   "flipX": false,
+   "sure": false,
+   "note": "CHƯA CHẮC: LimeZu không có hoạt ảnh vẫy tay rõ ràng; tạm dùng hàng 14 (giơ tay, nhìn xuống), cần chọn lại hoặc vẽ tay"
+  }
+ }
+}
