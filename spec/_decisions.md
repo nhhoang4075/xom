@@ -300,3 +300,12 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Đổi thành**: `worker` giữ một nhóm chung (các consumer chia việc); world dùng nhóm `world:<tên instance>`, mỗi instance một nhóm, để mọi instance đều nhận mọi `member.left` và tự đóng connection của mình (người bị mời ra/cấm bị đưa ra ≤ 2 giây, spec/01 §4.11).
 - **Lý do**: trong cùng một nhóm mỗi event chỉ tới một consumer, nên một nhóm `world` chung sẽ làm các instance world còn lại không biết. Vòng kiểm tra thành viên 30 giây vẫn là lưới an toàn.
 - **Cái giá**: instance đổi tên hoặc bỏ đi để lại nhóm mồ côi trong Redis (chưa có job dọn); mỗi instance mới đọc lại stream từ đầu một lần (lọc theo loại event, bỏ `member.left` cũ hơn 60 giây).
+
+## Phạm vi bản đầu (v1): vòng cốt lõi trước, chuyên sâu để sau (chủ dự án chốt 24/10/2026)
+
+- **Bản gốc**: làm xong toàn bộ 51 P0 mới tới beta (`01-product.md` §7, S0–S4).
+- **Đổi thành**: bản đầu chỉ gồm 27 P0 thuộc vòng cốt lõi (đi lại, thấy nhau, chat, gọi, bảng trắng, tài liệu, tập trung); 24 P0 còn lại làm ở các bản sau. Danh sách đầy đủ ở `01-product.md` §4.15. Chủ dự án chọn phương án hẹp hơn đề xuất ban đầu: **dời cả kinh tế (ECO-01–06) và gamification P0 (GAM-01–03) sang bản sau**.
+- **Lý do**: làm trọn từng mảng khiến lâu ra sản phẩm chạy được; vòng cốt lõi nối được với nhau sớm thì thấy hình hài và sửa hướng sớm.
+- **Giữ nguyên**: ưu tiên P0/P1/P2 của từng tính năng và tiêu chí nghiệm thu; mọi thứ đã làm rồi mà thuộc bản sau vẫn giữ trong code (chưa nối giao diện). Đó là lịch làm, không phải bỏ tính năng.
+- **Tác động đang mở**: PR contract `JoinRequest` (#134), phần còn lại của #113 (#133) và các issue ví, quỹ, cửa hàng (#106–#108) tạm dừng cho tới bản sau; thiết kế #124 vẫn giữ.
+- **Cái giá**: v1 chưa có động lực quay lại (Xu, quỹ, công trình); lộ trình S3–S5 không còn đúng lịch.
