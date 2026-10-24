@@ -72,6 +72,12 @@
       "$ref": "MemberLeftBusEvent.json"
     },
     {
+      "$ref": "JoinRequestedBusEvent.json"
+    },
+    {
+      "$ref": "JoinResolvedBusEvent.json"
+    },
+    {
       "$ref": "SpaceDeletedBusEvent.json"
     },
     {

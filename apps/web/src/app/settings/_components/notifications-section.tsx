@@ -40,6 +40,8 @@ const KIND_LABELS: Record<NotificationKind, string> = {
   knock: "Xin vào, cần duyệt",
   mention: "Nhắc đến",
   weekly_digest: "Tổng kết tuần của xóm",
+  "join.requested": "Có người xin vào xóm",
+  "join.resolved": "Kết quả xin vào xóm",
 };
 
 export function NotificationsSection({

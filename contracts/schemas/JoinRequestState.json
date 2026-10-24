@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "JoinRequestState.json",
+  "type": "string",
+  "enum": [
+    "pending",
+    "approved",
+    "rejected",
+    "cancelled"
+  ]
+}
