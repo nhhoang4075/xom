@@ -1,0 +1,8 @@
+{
+  "note": "Danh mục lớp nhân vật bản đầu (v1), chủ dự án chọn 02/11/2026 từ avatar-catalog.html",
+  "bodies": ["Body_01", "Body_02", "Body_03"],
+  "eyes": ["Eyes_01", "Eyes_04"],
+  "outfits": ["Outfit_01_01", "Outfit_02_01", "Outfit_06_01", "Outfit_06_04", "Outfit_13_01", "Outfit_16_01", "Outfit_18_01", "Outfit_33_01", "Outfit_33_03"],
+  "hairstyles": ["Hairstyle_02_01", "Hairstyle_03_01", "Hairstyle_04_01", "Hairstyle_04_04", "Hairstyle_11_01", "Hairstyle_15_01", "Hairstyle_16_01", "Hairstyle_19_01", "Hairstyle_24_01"],
+  "accessories": []
+}

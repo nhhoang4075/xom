@@ -110,6 +110,14 @@
   const status = (t) => { $("status").textContent = t; };
   let map = await A.loadMap(), manifest;
   try { manifest = await A.loadManifest(); } catch (e) { status("Chưa có manifest: chạy bun run scan:limezu"); return; }
+  // Mặc định chỉ hiện danh mục v1 đã chọn (avatar-catalog-v1.json); thêm ?all để xem toàn bộ bộ LimeZu.
+  if (!new URLSearchParams(location.search).has("all")) {
+    try {
+      const cat = await (await fetch("avatar-catalog-v1.json", { cache: "no-store" })).json();
+      const only = (list, ids) => (ids ? list.filter((x) => ids.includes(x.id)) : list);
+      manifest = { ...manifest, bodies: only(manifest.bodies, cat.bodies), eyes: only(manifest.eyes, cat.eyes), outfits: only(manifest.outfits, cat.outfits), hairstyles: only(manifest.hairstyles, cat.hairstyles), accessories: only(manifest.accessories, cat.accessories) };
+    } catch (e) { /* không có danh mục thì dùng toàn bộ */ }
+  }
 
   const st = { body: manifest.bodies[0].id, eyes: manifest.eyes[0].id, outfit: manifest.outfits[0].id, hair: manifest.hairstyles[0].id, acc: null,
     vis: { body: true, eyes: true, outfit: true, hair: true, acc: true }, legs: 2, torso: 1, outline: true };
