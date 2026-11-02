@@ -56,7 +56,7 @@ packages/protocol   Schema zod: message realtime + DTO REST
 packages/services   Use case, nhận port qua tham số
 packages/db         Drizzle schema + migration
 packages/adapters   Mọi SDK bên thứ ba
-packages/world-view Phaser 4: chỉ vẽ trạng thái (chưa có)
+packages/world-view Phaser 4: chỉ vẽ trạng thái (mới có ghép avatar `look/`)
 packages/ui         Component React + design token
 contracts/          Sinh tự động: openapi, asyncapi, JSON Schema
 spec/               Bản thiết kế (nguồn sự thật)

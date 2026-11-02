@@ -1,0 +1,25 @@
+{
+  "name": "@xom/world-view",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "description": "Vẽ thế giới và avatar trong trình duyệt: chỉ vẽ trạng thái, không tính luật (spec/03 mục 3).",
+  "exports": {
+    "./look": "./src/look/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xom/core": "workspace:*",
+    "@xom/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "typescript": "7.0.2"
+  }
+}
