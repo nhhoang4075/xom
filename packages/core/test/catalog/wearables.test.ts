@@ -48,7 +48,7 @@ describe("wearable catalog", () => {
       if (layer === "v" || part === null) continue;
       const { itemKey, variant } = part as { itemKey: string; variant?: string };
       const item = getWearable(itemKey);
-      expect(item?.layer).toBe(layer);
+      expect<string | undefined>(item?.layer).toBe(layer);
       if (variant) expect(item?.variants.includes(variant)).toBe(true);
     }
     expect(OPTIONAL_LAYERS).not.toContain("outfit");
