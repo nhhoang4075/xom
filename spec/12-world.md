@@ -350,7 +350,7 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | Zone | `zone:meeting-b` | Phòng họp B | open · talk · 6 |
 | Zone | `zone:focus` | Góc yên lặng | open · quiet · 12 |
 | Zone | `zone:pantry` | Góc cà phê | open · talk · 8 |
-| Area 1 | `area:terrace` | Sân thượng (giải trí, có `zone:terrace-lounge` talk · 12) | Công trình 1.000 Xu |
+| Area 1 | `area:garden` | Vườn thư giãn (`zone:garden` talk · 12: nghỉ ngơi, trò chuyện ngoài trời) | Công trình 1.000 Xu |
 | Area 2 | `area:event-hall` | Phòng sự kiện (`zone:event-hall` stage · 50: workshop, buổi chia sẻ, họp toàn xóm; chỗ rộng hơn mọi phòng họp) | Công trình 2.000 Xu, cần cấp xóm 3 |
 | Đồ có sẵn | | Sảnh: `cabinet`, `calendar`. Phòng họp A: `whiteboard`. Phòng họp B: `note_board`. Layer `decor`: bàn làm việc × 6 (Góc yên lặng), bàn tròn, ghế (Góc cà phê), bàn họp (2 phòng họp) | |
 

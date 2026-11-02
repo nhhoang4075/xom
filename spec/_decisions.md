@@ -336,3 +336,10 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Đổi thành**: `area:event-hall` "Phòng sự kiện", `zone:event-hall` stage · 50, để tổ chức sự kiện (workshop, buổi chia sẻ, họp toàn xóm) với quy mô lớn hơn các phòng họp (10 và 6 người). Giá 2.000 Xu và điều kiện cấp xóm 3 giữ nguyên.
 - **Lý do**: chủ dự án muốn một khu dành cho sự kiện, đông người hơn phòng họp; 50 là mức tối đa của sân khấu (F-WLD-13) và bằng `Template.maxMembers` nên cả xóm vào vừa.
 - **Cái giá**: tên khoá `studio` đổi thành `event-hall`; chưa có code hay seed nào dùng khoá cũ. Ghi nhận: F-WLD-13 và `12-world.md` §9 nói sân khấu tới 100 người ở cấp 4, trong khi `maxMembers` là 50 (tổng thành viên mọi vai trò); chưa quyết, cần chủ dự án xem lại.
+
+## `team_office`: khu 1 là Vườn thư giãn thay cho Sân thượng (chủ dự án chốt 03/11/2026)
+
+- **Bản gốc** (`12-world.md` §8.1): `area:terrace` "Sân thượng" (giải trí), `zone:terrace-lounge` talk · 12.
+- **Đổi thành**: `area:garden` "Vườn thư giãn", `zone:garden` talk · 12. Giá 1.000 Xu giữ nguyên.
+- **Lý do**: chủ dự án chọn tên và ý tưởng vườn để khác chức năng các phòng đã có (họp, tập trung, cà phê).
+- **Cái giá**: khoá `terrace` và `terrace-lounge` đổi; chưa có code hay seed dùng khoá cũ. Bản `friends_house` (`area:rooftop`) không đổi.
