@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danh mục lớp nhân vật</title>
+<style>
+  :root { color-scheme: light; --bg:#f6f6f3; --fg:#1c1d22; --muted:#62646e; --line:#deded8; --card:#fff; --acc:#3d53d3; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui, sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:10px 16px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:17px; margin:0 12px 0 0; }
+  header a { color:var(--acc); }
+  main { padding:16px; max-width:1500px; margin:0 auto; }
+  h2 { font-size:16px; margin:28px 0 4px; }
+  p.hint { margin:0 0 10px; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px; }
+  .card.sel { outline:2px solid var(--acc); }
+  .card .name { font-weight:600; font-size:12.5px; word-break:break-all; }
+  .card .meta { color:var(--muted); font-size:12px; }
+  .main { display:flex; justify-content:center; background:repeating-conic-gradient(#ececec 0 25%, #f8f8f8 0 50%) 0 0/16px 16px; border-radius:6px; margin:4px 0; }
+  .main canvas { image-rendering:pixelated; }
+  .dots { display:flex; gap:3px; flex-wrap:wrap; }
+  .dots canvas { image-rendering:pixelated; border:1px solid var(--line); border-radius:3px; cursor:pointer; background:#f1f1ee; }
+  .dots canvas.on { border-color:var(--acc); }
+  .picked { margin-left:auto; color:var(--muted); font-size:13px; }
+  button { font:inherit; padding:4px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Danh mục lớp nhân vật</h1>
+  <a href="avatar-lab.html">Phòng ghép lớp</a>
+  <a href="avatar-layout.html">Bản đồ bố cục</a>
+  <span style="color:var(--muted)">Hình gốc LimeZu, chưa đổi dáng. Bấm hình để chọn/bỏ chọn.</span>
+  <span class="picked" id="picked"></span>
+  <button id="copy">Sao chép danh sách đã chọn</button>
+</header>
+<main id="root"><p>Đang nạp…</p></main>
+<script src="avatar-common.js"></script>
+<script>
+// Mỗi kiểu một ô: khung đứng yên nhìn xuống (hàng 1, cột 20) ghép trên nhân vật nền (Body_01 + Eyes_01), kèm các màu nhỏ bên dưới.
+const ROOT = "../assets-private/limezu-full/";
+const FW = 16, FH = 32, ROW = 1, COL = 20, SCALE = 4;
+const imgs = new Map();
+const load = (f) => { if (!imgs.has(f)) imgs.set(f, new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error(f)); i.src = ROOT + f; })); return imgs.get(f); };
+const picked = new Set();
+const $ = (id) => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+
+async function draw(canvas, files, scale) {
+  const g = canvas.getContext("2d"); g.imageSmoothingEnabled = false;
+  canvas.width = FW * scale; canvas.height = FH * scale;
+  for (const f of files) { if (!f) continue; const im = await load(f); g.drawImage(im, COL * FW, ROW * FH, FW, FH, 0, 0, FW * scale, FH * scale); }
+}
+
+async function main() {
+  const m = await (await fetch(ROOT + "manifest.json")).json();
+  const body = m.bodies[0].file, eyes = m.eyes[0].file;
+  const outfit = m.outfits[0].file, hair = m.hairstyles[0].file;
+  const root = $("root"); root.textContent = "";
+
+  const groups = (list) => { const g = new Map(); for (const x of list) { if (!g.has(x.style)) g.set(x.style, []); g.get(x.style).push(x); } return g; };
+  const sections = [
+    ["Thân (tông da)", "Chọn một.", m.bodies.map((b) => [b.id, [b]]), (b) => [b.file, eyes]],
+    ["Mắt", "Vẽ trên Body_01.", m.eyes.map((b) => [b.id, [b]]), (e) => [body, e.file]],
+    ["Áo (kiểu × màu)", "Mỗi ô là một kiểu; dải màu nhỏ bên dưới, bấm để đổi màu đang xem.", [...groups(m.outfits)], (o) => [body, eyes, o.file, hair]],
+    ["Tóc (kiểu × màu)", "Vẽ trên Body_01 + Eyes_01 + Outfit_01_01.", [...groups(m.hairstyles)], (h) => [body, eyes, outfit, h.file]],
+    ["Phụ kiện (kiểu × màu)", "Vẽ trên nhân vật đủ lớp.", [...groups(m.accessories)], (a) => [body, eyes, outfit, hair, a.file]],
+  ];
+  for (const [title, hint, entries, layers] of sections) {
+    root.append(el("h2", "", title + " (" + entries.length + ")"), el("p", "hint", hint));
+    const grid = el("div", "grid"); root.append(grid);
+    for (const [style, variants] of entries) {
+      const card = el("div", "card");
+      card.append(el("div", "name", title.startsWith("Thân") || title === "Mắt" ? style : "Kiểu " + style));
+      const main = el("div", "main"), cv = el("canvas"); main.append(cv); card.append(main);
+      const meta = el("div", "meta", variants.length + (variants.length > 1 ? " màu" : "")); card.append(meta);
+      let cur = 0;
+      const show = (i) => { cur = i; draw(cv, layers(variants[i]), SCALE); meta.textContent = variants[i].id; dots.querySelectorAll("canvas").forEach((d, j) => d.classList.toggle("on", j === i)); card.classList.toggle("sel", picked.has(variants[i].id)); };
+      const dots = el("div", "dots");
+      variants.forEach((v, i) => { if (variants.length < 2) return; const d = el("canvas"); draw(d, layers(v), 1); d.title = v.id; d.onclick = () => show(i); dots.append(d); });
+      card.append(dots);
+      cv.style.cursor = "pointer";
+      cv.onclick = () => { const id = variants[cur].id; picked.has(id) ? picked.delete(id) : picked.add(id); card.classList.toggle("sel", picked.has(id)); $("picked").textContent = "Đã chọn " + picked.size; };
+      show(0); grid.append(card);
+    }
+  }
+}
+$("copy").onclick = async () => { await navigator.clipboard.writeText([...picked].join("\n")); $("copy").textContent = "Đã chép " + picked.size; };
+main().catch((e) => { $("root").textContent = "Lỗi: " + e.message + ". Chạy bun run scan:limezu và mở trang qua static server ở thư mục gốc repo."; });
+</script>
+</body>
+</html>
