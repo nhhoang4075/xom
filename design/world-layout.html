@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Phác bố cục</title>
+<style>
+  :root { color-scheme: light; --bg:#f6f4fb; --card:#fff; --line:#e1dcef; --ink:#1d1b26; --muted:#6f6a82; --accent:#5b4fd6; --warn:#c2410c; --err:#b3261e; --ok:#1a7f4b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding:14px 20px 4px; }
+  h1 { margin:0; font-size:20px; }
+  header p { margin:2px 0 0; color:var(--muted); max-width:900px; }
+  main { display:flex; gap:16px; padding:12px 20px 24px; align-items:flex-start; flex-wrap:wrap; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; }
+  .stage { overflow:auto; max-width:100%; }
+  .side { width:340px; display:flex; flex-direction:column; gap:12px; }
+  .cap { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin:0 0 6px; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; }
+  .btn { font:inherit; border:1px solid var(--line); background:#fff; border-radius:8px; padding:5px 10px; cursor:pointer; }
+  .btn:hover { background:#f1eefb; }
+  .btn[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  kbd { background:#efecf6; border-radius:4px; padding:0 4px; font-size:12px; color:var(--ink); }
+  .btn[aria-pressed="true"] kbd { background:rgba(255,255,255,.25); color:#fff; }
+  canvas { display:block; cursor:crosshair; }
+  input, select, textarea { font:inherit; border:1px solid var(--line); border-radius:8px; padding:4px 8px; background:#fff; color:var(--ink); }
+  textarea { width:100%; min-height:64px; resize:vertical; }
+  label.f { display:flex; align-items:center; gap:6px; margin:4px 0; }
+  label.f span { width:86px; color:var(--muted); flex:none; }
+  label.f input, label.f select { flex:1; min-width:0; }
+  .info { font:12px ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--muted); min-height:18px; margin-bottom:6px; }
+  .issue { padding:5px 8px; border-radius:8px; margin:3px 0; cursor:pointer; font-size:13px; }
+  .issue.ok { background:#e9f7ef; color:var(--ok); } .issue.warn { background:#fff1e6; color:var(--warn); } .issue.err { background:#fdecea; color:var(--err); }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--muted); }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:4px; border:1px solid rgba(0,0,0,.15); }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#1d1b26; color:#fff; padding:8px 14px; border-radius:10px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.on { opacity:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Phác bố cục · Văn phòng nhóm (<code>team_office</code>)</h1>
+  <p>Bản phác 60 × 40 ô theo <code>spec/12-world.md</code> mục 4 và 8: tường, zone, cửa, khu mở dần, đồ có sẵn, điểm xuất hiện. Chưa phải bản đồ Tiled: chốt bố cục ở đây rồi mới dựng map. Mọi thay đổi tự lưu trong trình duyệt.</p>
+</header>
+<main>
+  <div class="panel stage">
+    <div class="info" id="info">Rê chuột vào bản đồ để xem tọa độ ô.</div>
+    <canvas id="map"></canvas>
+    <div class="legend" id="legend" style="margin-top:8px"></div>
+  </div>
+  <div class="side">
+    <div class="panel">
+      <div class="cap">Công cụ</div>
+      <div class="row" id="tools"></div>
+      <div class="cap" style="margin-top:10px">Đồ đặt lên bản đồ</div>
+      <div class="row" id="palette"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="undo">Hoàn tác <kbd>⌘Z</kbd></button>
+        <button class="btn" id="del" disabled>Xóa mục chọn <kbd>Del</kbd></button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="cap">Mục đang chọn</div>
+      <div id="props" class="muted" style="color:var(--muted)">Chưa chọn gì. Dùng công cụ Chọn rồi bấm vào một zone, cửa, khu hoặc đồ.</div>
+    </div>
+    <div class="panel">
+      <div class="cap">Kiểm tra theo spec</div>
+      <div id="issues"></div>
+    </div>
+    <div class="panel">
+      <div class="cap">Bối cảnh (ghi chú)</div>
+      <textarea id="story" placeholder="Văn phòng kiểu gì, không khí, ai dùng…"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="export">Sao chép JSON</button>
+        <button class="btn" id="import">Dán JSON…</button>
+        <button class="btn" id="reset">Về bản đề xuất</button>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const W = 60, H = 40, MX = 26, MY = 16, LS = "xom.world-layout.team_office.v1"; // MX, MY: lề cho thước
+  const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("on"), 1800); };
+
+  // ---- catalog đồ: builtin = món `builtin: true` của packages/core/src/catalog/items.ts; decor = đồ vẽ sẵn ở layer `decor` (spec 12 mục 7.1)
+  const TYPES = {
+    cabinet:       { label: "Tủ tài liệu", w: 2, h: 1, builtin: true,  wall: false, color: "#d9b98a" },
+    calendar:      { label: "Tấm lịch",    w: 1, h: 1, builtin: true,  wall: true,  color: "#f2a65a" },
+    whiteboard:    { label: "Bảng trắng",  w: 2, h: 1, builtin: true,  wall: true,  color: "#9fc5f8" },
+    note_board:    { label: "Bảng ghi chú",w: 1, h: 1, builtin: true,  wall: true,  color: "#f6d860" },
+    desk:          { label: "Bàn làm việc",w: 2, h: 1, color: "#c8b39a" },
+    meeting_table: { label: "Bàn họp",     w: 4, h: 2, color: "#b89b7a" },
+    round_table:   { label: "Bàn tròn",    w: 2, h: 2, color: "#c9a27e" },
+    counter:       { label: "Quầy",        w: 6, h: 1, color: "#a9b4c4" },
+    sofa:          { label: "Sofa",        w: 2, h: 1, color: "#e59a9a" },
+    chair:         { label: "Ghế",         w: 1, h: 1, color: "#d6c4ac" },
+    plant:         { label: "Cây",         w: 1, h: 1, color: "#8fcf9a" },
+    rug:           { label: "Thảm",        w: 2, h: 2, walkable: true, color: "#e9d5f0" },
+    platform:      { label: "Bục",         w: 8, h: 3, walkable: true, color: "#d8cfe8" },
+  };
+  const MODES = { talk: "Trò chuyện", quiet: "Yên lặng", stage: "Sân khấu" };
+  const ZONE_COLORS = ["#7aa2f7", "#f7768e", "#9ece6a", "#e0af68", "#bb9af7", "#73daca", "#ff9e64"];
+
+  // ---- dữ liệu. walls: mảng ô tường; items lưu góc TRÁI-TRÊN của footprint (xuất ra theo quy ước Tiled: góc trái-dưới)
+  let S, undoStack = [], seq = 1;
+  const blank = () => ({ story: "", walls: new Uint8Array(W * H), zones: [], doors: [], areas: [], items: [], spawns: [] });
+  const ser = (s) => JSON.stringify({ ...s, walls: Array.from(s.walls) });
+  const deser = (t) => { const o = JSON.parse(t); o.walls = Uint8Array.from(o.walls); return o; };
+  const id = () => `i${Date.now().toString(36)}${seq++}`;
+
+  function proposal() { // bố cục đề xuất: sảnh giữa + phòng họp phía trên, góc cà phê và góc yên lặng phía dưới, 2 khu mở dần bên phải
+    const s = blank(), wall = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) s.walls[y * W + x] = 1; }, gap = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) s.walls[j * W + i] = 0; };
+    wall(0, 0, 59, 0); wall(0, 39, 59, 39); wall(0, 0, 0, 39); wall(59, 0, 59, 39); // khung ngoài
+    wall(43, 0, 43, 39); gap(43, 15, 1, 2); gap(43, 22, 1, 2); wall(43, 20, 59, 20); // tường phải nhà, 2 cổng, tường ngăn sân thượng / phòng thuyết trình
+    wall(0, 13, 25, 13); wall(14, 0, 14, 13); wall(25, 0, 25, 13); gap(6, 13, 2, 1); gap(19, 13, 2, 1); // 2 phòng họp
+    wall(0, 25, 42, 25); wall(17, 25, 17, 39); gap(8, 25, 2, 1); gap(28, 25, 2, 1); // góc cà phê, góc yên lặng
+    s.zones = [
+      { key: "meeting-a", title: "Phòng họp A", mode: "talk", capacity: 10, x: 1, y: 1, w: 13, h: 12 },
+      { key: "meeting-b", title: "Phòng họp B", mode: "talk", capacity: 6, x: 15, y: 1, w: 10, h: 12 },
+      { key: "focus", title: "Góc yên lặng", mode: "quiet", capacity: 12, x: 18, y: 26, w: 25, h: 13 },
+      { key: "pantry", title: "Góc cà phê", mode: "talk", capacity: 8, x: 1, y: 26, w: 16, h: 13 },
+      { key: "terrace-lounge", title: "Khu thư giãn sân thượng", mode: "talk", capacity: 12, x: 46, y: 3, w: 12, h: 14, area: "terrace" },
+      { key: "studio", title: "Phòng thuyết trình", mode: "stage", capacity: 40, x: 45, y: 22, w: 13, h: 16, area: "studio" },
+    ];
+    s.doors = [
+      { key: "meeting-a", x: 6, y: 13, w: 2, h: 1 }, { key: "meeting-b", x: 19, y: 13, w: 2, h: 1 },
+      { key: "pantry", x: 8, y: 25, w: 2, h: 1 }, { key: "focus", x: 28, y: 25, w: 2, h: 1 },
+      { key: "terrace-lounge", x: 43, y: 15, w: 1, h: 2 }, { key: "studio", x: 43, y: 22, w: 1, h: 2 },
+    ];
+    s.areas = [
+      { key: "terrace", title: "Sân thượng", cost: 1000, x: 44, y: 1, w: 15, h: 19, gate: { x: 43, y: 15, w: 1, h: 2 } },
+      { key: "studio", title: "Phòng thuyết trình", cost: 2000, note: "cần cấp xóm 3", x: 44, y: 21, w: 15, h: 18, gate: { x: 43, y: 22, w: 1, h: 2 } },
+    ];
+    const it = (type, x, y, extra = {}) => s.items.push({ id: id(), type, x, y, ...extra });
+    it("cabinet", 30, 1, { name: "lobby-cabinet" }); it("calendar", 36, 1, { name: "lobby-calendar" });
+    it("plant", 27, 1); it("plant", 41, 1); it("sofa", 33, 9); it("sofa", 37, 9); it("round_table", 29, 6); it("rug", 33, 5);
+    it("whiteboard", 6, 1, { name: "meeting-a-whiteboard", zone: "meeting-a" }); it("meeting_table", 5, 6);
+    for (let x = 5; x <= 8; x++) { it("chair", x, 5); it("chair", x, 8); }
+    it("note_board", 19, 1, { name: "meeting-b-note-board", zone: "meeting-b" }); it("meeting_table", 18, 6);
+    for (let x = 18; x <= 20; x++) it("chair", x, 5); for (let x = 18; x <= 20; x++) it("chair", x, 8);
+    for (const [x, y] of [[20, 30], [24, 30], [32, 30], [36, 30], [20, 34], [36, 34]]) { it("desk", x, y); it("chair", x, y + 1); }
+    it("counter", 2, 27); it("round_table", 4, 32); it("round_table", 10, 32); it("plant", 15, 27);
+    it("sofa", 47, 6); it("sofa", 52, 6); it("rug", 49, 9); it("plant", 45, 2); it("plant", 57, 2);
+    it("platform", 45, 22);
+    s.spawns = [{ x: 18, y: 18 }, { x: 21, y: 18 }, { x: 24, y: 18 }, { x: 21, y: 20 }];
+    return s;
+  }
+
+  // ---- lưu / hoàn tác
+  const save = () => { try { localStorage.setItem(LS, ser(S)); } catch {} };
+  const push = () => { undoStack.push(ser(S)); if (undoStack.length > 100) undoStack.shift(); $("undo").disabled = false; };
+  const commit = () => { save(); draw(); validate(); };
+  try { const t = localStorage.getItem(LS); S = t ? deser(t) : proposal(); } catch { S = proposal(); }
+  $("story").value = S.story || "";
+  $("story").oninput = () => { S.story = $("story").value; save(); };
+
+  // ---- vẽ
+  const cv = $("map"), g = cv.getContext("2d"); let Z = 16, sel = null, tool = "select", place = null, hov = null, drag = null, marks = [];
+  function size() { const avail = Math.max(480, (document.querySelector(".stage").clientWidth || 1000) - 28); Z = Math.max(10, Math.min(20, Math.floor((avail - MX) / W))); cv.width = MX + W * Z + 2; cv.height = MY + H * Z + 2; }
+  const rectOf = (o) => [MX + o.x * Z, MY + o.y * Z, o.w * Z, o.h * Z];
+  const fp = (it) => { const t = TYPES[it.type]; return { x: it.x, y: it.y, w: t.w, h: t.h }; };
+  const zoneColor = (z) => ZONE_COLORS[S.zones.indexOf(z) % ZONE_COLORS.length];
+  function draw() {
+    g.clearRect(0, 0, cv.width, cv.height); g.font = `${Math.max(9, Z - 5)}px ui-monospace, Menlo, monospace`; g.textBaseline = "middle";
+    g.fillStyle = "#faf8ff"; g.fillRect(MX, MY, W * Z, H * Z);
+    for (const a of S.areas) { g.fillStyle = "rgba(232,134,42,.10)"; g.fillRect(...rectOf(a)); } // khu mở dần: nền cam nhạt
+    g.strokeStyle = "#ebe7f5"; g.lineWidth = 1; g.beginPath();
+    for (let x = 0; x <= W; x++) { g.moveTo(MX + x * Z + .5, MY); g.lineTo(MX + x * Z + .5, MY + H * Z); }
+    for (let y = 0; y <= H; y++) { g.moveTo(MX, MY + y * Z + .5); g.lineTo(MX + W * Z, MY + y * Z + .5); }
+    g.stroke(); g.strokeStyle = "#d3cde6"; g.beginPath();
+    for (let x = 0; x <= W; x += 5) { g.moveTo(MX + x * Z + .5, MY); g.lineTo(MX + x * Z + .5, MY + H * Z); }
+    for (let y = 0; y <= H; y += 5) { g.moveTo(MX, MY + y * Z + .5); g.lineTo(MX + W * Z, MY + y * Z + .5); }
+    g.stroke();
+    g.fillStyle = "#6f6a82"; g.textAlign = "center"; // thước
+    for (let x = 0; x < W; x += 5) g.fillText(String(x), MX + x * Z + Z / 2, MY - 8);
+    g.textAlign = "right"; for (let y = 0; y < H; y += 5) g.fillText(String(y), MX - 4, MY + y * Z + Z / 2);
+    for (const z of S.zones) { const c = zoneColor(z); g.fillStyle = c + "33"; g.fillRect(...rectOf(z)); g.strokeStyle = c; g.lineWidth = 2; g.strokeRect(...rectOf(z).map((v, i) => (i < 2 ? v + 1 : v - 2))); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (S.walls[y * W + x]) { g.fillStyle = "#3a3a50"; g.fillRect(MX + x * Z, MY + y * Z, Z, Z); }
+    for (const d of S.doors) { g.fillStyle = "#f2a65a"; g.fillRect(...rectOf(d)); g.strokeStyle = "#b25e0a"; g.lineWidth = 1; g.strokeRect(...rectOf(d).map((v, i) => (i < 2 ? v + .5 : v - 1))); }
+    for (const a of S.areas) { g.save(); g.setLineDash([6, 4]); g.strokeStyle = "#e8862a"; g.lineWidth = 2; g.strokeRect(...rectOf(a)); g.restore(); }
+    for (const it of S.items) { const t = TYPES[it.type], r = rectOf(fp(it)); g.fillStyle = t.color; g.fillRect(...r); g.strokeStyle = t.builtin ? "#2f2a55" : "rgba(0,0,0,.25)"; g.lineWidth = t.builtin ? 2 : 1; g.strokeRect(r[0] + .5, r[1] + .5, r[2] - 1, r[3] - 1); if (t.w * Z >= 28 || t.h > 1) { g.fillStyle = "#2a2433"; g.textAlign = "center"; g.fillText(t.label.length * (Z * .55) > r[2] ? t.label.slice(0, Math.max(1, Math.floor(r[2] / (Z * .55)))) : t.label, r[0] + r[2] / 2, r[1] + r[3] / 2); } }
+    for (const s of S.spawns) { g.fillStyle = "#1a7f4b"; g.beginPath(); g.arc(MX + s.x * Z + Z / 2, MY + s.y * Z + Z / 2, Z / 2.4, 0, 7); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText("S", MX + s.x * Z + Z / 2, MY + s.y * Z + Z / 2 + 1); }
+    for (const z of S.zones) { const r = rectOf(z); g.fillStyle = "#2a2433"; g.textAlign = "left"; g.font = `600 ${Math.max(10, Z - 3)}px system-ui, sans-serif`; g.fillText(`${z.title} · ${z.capacity}`, r[0] + 5, r[1] + 11); g.font = `${Math.max(9, Z - 5)}px ui-monospace, Menlo, monospace`; }
+    for (const a of S.areas) { const r = rectOf(a); g.fillStyle = "#b25e0a"; g.textAlign = "right"; g.font = `600 ${Math.max(10, Z - 3)}px system-ui, sans-serif`; g.fillText(`${a.title} · ${a.cost} Xu`, r[0] + r[2] - 6, r[1] + r[3] - 9); g.font = `${Math.max(9, Z - 5)}px ui-monospace, Menlo, monospace`; }
+    for (const [x, y] of marks) { g.strokeStyle = "#fff"; g.lineWidth = 5; g.strokeRect(MX + x * Z + 1, MY + y * Z + 1, Z - 2, Z - 2); g.strokeStyle = "#ff2d55"; g.lineWidth = 3; g.strokeRect(MX + x * Z + 1, MY + y * Z + 1, Z - 2, Z - 2); }
+    if (sel) { const r = rectOfSel(sel); if (r) { g.save(); g.setLineDash([5, 3]); g.strokeStyle = "#5b4fd6"; g.lineWidth = 2; g.strokeRect(r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2); g.restore(); if (resizable(sel)) { g.fillStyle = "#5b4fd6"; g.fillRect(r[0] + r[2] - 6, r[1] + r[3] - 6, 8, 8); } } }
+    if (place && hov) { const t = TYPES[place], r = rectOf({ x: hov[0], y: hov[1], w: t.w, h: t.h }); g.globalAlpha = .6; g.fillStyle = t.color; g.fillRect(...r); g.globalAlpha = 1; g.strokeStyle = "#5b4fd6"; g.lineWidth = 2; g.strokeRect(...r); }
+    if (drag && drag.kind === "new") { const r = rectOf(norm(drag.a, drag.b)); g.save(); g.setLineDash([5, 3]); g.strokeStyle = tool === "door" ? "#b25e0a" : "#5b4fd6"; g.lineWidth = 2; g.strokeRect(...r); g.restore(); }
+    if (hov) { g.strokeStyle = "rgba(91,79,214,.7)"; g.lineWidth = 1; g.strokeRect(MX + hov[0] * Z + .5, MY + hov[1] * Z + .5, Z - 1, Z - 1); }
+  }
+  const norm = (a, b) => ({ x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), w: Math.abs(a[0] - b[0]) + 1, h: Math.abs(a[1] - b[1]) + 1 });
+  const rectOfSel = (s) => (s.type === "spawn" ? rectOf({ x: s.ref.x, y: s.ref.y, w: 1, h: 1 }) : s.type === "item" ? rectOf(fp(s.ref)) : rectOf(s.ref));
+  const resizable = (s) => s.type === "zone" || s.type === "door" || s.type === "area";
+
+  // ---- chọn, di chuyển, vẽ
+  const cellAt = (e) => { const r = cv.getBoundingClientRect(), sx = cv.width / r.width, sy = cv.height / r.height; return [Math.floor(((e.clientX - r.left) * sx - MX) / Z), Math.floor(((e.clientY - r.top) * sy - MY) / Z)]; };
+  const inMap = ([x, y]) => x >= 0 && y >= 0 && x < W && y < H;
+  const inR = (o, x, y) => x >= o.x && y >= o.y && x < o.x + o.w && y < o.y + o.h;
+  function hit(x, y) {
+    const sp = S.spawns.find((s) => s.x === x && s.y === y); if (sp) return { type: "spawn", ref: sp };
+    const it = [...S.items].reverse().find((i) => inR(fp(i), x, y)); if (it) return { type: "item", ref: it };
+    const d = S.doors.find((o) => inR(o, x, y)); if (d) return { type: "door", ref: d };
+    const z = S.zones.filter((o) => inR(o, x, y)).sort((a, b) => a.w * a.h - b.w * b.h)[0]; if (z) return { type: "zone", ref: z };
+    const a = S.areas.find((o) => inR(o, x, y)); if (a) return { type: "area", ref: a };
+    return null;
+  }
+  const setTool = (t, p = null) => { tool = t; place = p; sel = t === "select" ? sel : null; for (const b of document.querySelectorAll("#tools .btn, #palette .btn")) b.setAttribute("aria-pressed", String(b.dataset.t === t && (b.dataset.p || null) === p)); cv.style.cursor = t === "select" ? "default" : "crosshair"; props(); draw(); };
+  cv.addEventListener("pointerdown", (e) => {
+    const c = cellAt(e); if (!inMap(c)) return; cv.setPointerCapture(e.pointerId);
+    if (tool === "select") {
+      if (sel && resizable(sel)) { const r = sel.ref, bx = r.x + r.w - 1, by = r.y + r.h - 1; if (Math.abs(c[0] - bx) <= 0 && Math.abs(c[1] - by) <= 0) { push(); drag = { kind: "resize" }; return; } }
+      sel = hit(c[0], c[1]); props(); draw(); if (sel) { push(); drag = { kind: "move", from: c, orig: { ...(sel.ref) } }; } return;
+    }
+    if (tool === "wall" || tool === "erase") { push(); drag = { kind: "paint", v: tool === "wall" ? 1 : 0 }; S.walls[c[1] * W + c[0]] = drag.v; draw(); return; }
+    if (tool === "zone" || tool === "door") { drag = { kind: "new", a: c, b: c }; draw(); return; }
+    if (tool === "spawn") { push(); S.spawns.push({ x: c[0], y: c[1] }); commit(); return; }
+    if (tool === "place") { const t = TYPES[place]; push(); const it = { id: id(), type: place, x: Math.min(c[0], W - t.w), y: Math.min(c[1], H - t.h) }; S.items.push(it); sel = { type: "item", ref: it }; props(); commit(); }
+  });
+  cv.addEventListener("pointermove", (e) => {
+    const c = cellAt(e); hov = inMap(c) ? c : null; hoverInfo();
+    if (drag && hov) {
+      if (drag.kind === "paint") S.walls[c[1] * W + c[0]] = drag.v;
+      else if (drag.kind === "new") drag.b = c;
+      else if (drag.kind === "resize") { sel.ref.w = Math.max(1, c[0] - sel.ref.x + 1); sel.ref.h = Math.max(1, c[1] - sel.ref.y + 1); }
+      else if (drag.kind === "move") { const dx = c[0] - drag.from[0], dy = c[1] - drag.from[1], r = sel.ref; r.x = Math.max(0, drag.orig.x + dx); r.y = Math.max(0, drag.orig.y + dy); if (sel.type === "area") { /* cổng đi theo khu */ } }
+    }
+    draw();
+  });
+  const end = () => {
+    if (!drag) return;
+    if (drag.kind === "new") {
+      const r = norm(drag.a, drag.b);
+      if (tool === "zone") { const key = uniqueKey("zone"); S.zones.push({ key, title: "Zone mới", mode: "talk", capacity: 8, ...r }); push(); sel = { type: "zone", ref: S.zones.at(-1) }; }
+      else { const key = S.zones.find((z) => !S.doors.some((d) => d.key === z.key))?.key || S.zones[0]?.key || "zone-1"; S.doors.push({ key, ...r }); push(); sel = { type: "door", ref: S.doors.at(-1) }; }
+      setTool("select"); sel = sel; props();
+    }
+    drag = null; commit(); props();
+  };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  cv.addEventListener("pointerleave", () => { hov = null; hoverInfo(); draw(); });
+  const uniqueKey = (p) => { let n = 1; while (S.zones.some((z) => z.key === `${p}-${n}`)) n++; return `${p}-${n}`; };
+  function hoverInfo() {
+    if (!hov) { $("info").textContent = "Rê chuột vào bản đồ để xem tọa độ ô."; return; }
+    const [x, y] = hov, h = hit(x, y), z = S.zones.find((o) => inR(o, x, y)), a = S.areas.find((o) => inR(o, x, y));
+    $("info").textContent = `cột ${x} · dòng ${y} · ${S.walls[y * W + x] ? "tường" : "sàn"}${z ? ` · zone ${z.key}` : a ? ` · khu ${a.key}` : " · sảnh"}${h && h.type === "item" ? ` · ${TYPES[h.ref.type].label}` : ""}`;
+  }
+
+  // ---- bảng thuộc tính của mục đang chọn
+  function props() {
+    const box = $("props"), s = sel; $("del").disabled = !s;
+    if (!s) { box.textContent = "Chưa chọn gì. Dùng công cụ Chọn rồi bấm vào một zone, cửa, khu hoặc đồ."; return; }
+    box.innerHTML = ""; const r = s.ref;
+    const field = (label, el) => { const l = document.createElement("label"); l.className = "f"; const sp = document.createElement("span"); sp.textContent = label; l.append(sp, el); box.append(l); return el; };
+    const input = (v, on, type = "text") => { const i = document.createElement("input"); i.type = type; i.value = v; i.onchange = () => { push(); on(i.value); commit(); props(); }; return i; };
+    const select = (opts, v, on) => { const i = document.createElement("select"); for (const [k, t] of opts) i.add(new Option(t, k)); i.value = v; i.onchange = () => { push(); on(i.value); commit(); props(); }; return i; };
+    const head = document.createElement("div"); head.style.cssText = "font-weight:600;margin-bottom:4px"; box.append(head);
+    if (s.type === "zone") {
+      head.textContent = `Zone · ${r.key}`;
+      field("Khoá", input(r.key, (v) => { const k = v.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-"); if (!k) return; for (const d of S.doors) if (d.key === r.key) d.key = k; for (const it of S.items) if (it.zone === r.key) it.zone = k; r.key = k; }));
+      field("Tên hiện", input(r.title, (v) => { r.title = v; }));
+      field("Chế độ", select(Object.entries(MODES), r.mode, (v) => { r.mode = v; }));
+      field("Sức chứa", input(r.capacity, (v) => { r.capacity = Math.max(1, parseInt(v, 10) || 1); }, "number"));
+      field("Thuộc khu", select([["", "Sảnh (không)"], ...S.areas.map((a) => [a.key, a.title])], r.area || "", (v) => { r.area = v || undefined; }));
+    } else if (s.type === "door") {
+      head.textContent = "Cửa";
+      field("Của zone", select(S.zones.map((z) => [z.key, z.title]), r.key, (v) => { r.key = v; }));
+    } else if (s.type === "area") {
+      head.textContent = `Khu mở dần · ${r.key}`; field("Tên", input(r.title, (v) => { r.title = v; })); field("Giá (Xu)", input(r.cost, (v) => { r.cost = Math.max(0, parseInt(v, 10) || 0); }, "number"));
+    } else if (s.type === "item") {
+      const t = TYPES[r.type]; head.textContent = `${t.label}${t.builtin ? " (SpaceItem có sẵn)" : " (decor, vẽ sẵn)"}`;
+      if (t.builtin) { field("Tên", input(r.name || "", (v) => { r.name = v.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-"); })); field("Zone", select([["", "Sảnh (không)"], ...S.zones.map((z) => [z.key, z.title])], r.zone || "", (v) => { r.zone = v || undefined; })); }
+    } else head.textContent = "Điểm xuất hiện (spawn)";
+    const pos = document.createElement("div"); pos.style.cssText = "color:var(--muted);font-size:12px;margin-top:4px"; pos.textContent = `Vị trí: cột ${r.x}, dòng ${r.y}${r.w ? ` · ${r.w} × ${r.h} ô` : s.type === "item" ? ` · ${TYPES[r.type].w} × ${TYPES[r.type].h} ô` : ""}. Kéo để di chuyển${resizable(s) ? ", kéo ô vuông ở góc dưới phải để đổi cỡ" : ""}.`; box.append(pos);
+  }
+  const del = () => { if (!sel) return; push(); const { type, ref } = sel, drop = (arr) => arr.splice(arr.indexOf(ref), 1); if (type === "zone") { drop(S.zones); S.doors = S.doors.filter((d) => d.key !== ref.key); } else if (type === "door") drop(S.doors); else if (type === "area") drop(S.areas); else if (type === "item") drop(S.items); else drop(S.spawns); sel = null; props(); commit(); };
+  $("del").onclick = del;
+  $("undo").onclick = () => { const t = undoStack.pop(); if (!t) return; S = deser(t); sel = null; $("undo").disabled = !undoStack.length; props(); commit(); };
+  addEventListener("keydown", (e) => {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return; const k = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && k === "z") { e.preventDefault(); $("undo").click(); return; }
+    if (k === "delete" || k === "backspace") { e.preventDefault(); del(); return; }
+    if (k === "escape") { setTool("select"); sel = null; props(); draw(); return; }
+    const map = { v: "select", w: "wall", e: "erase", z: "zone", d: "door", s: "spawn" }; if (map[k] && !e.metaKey && !e.ctrlKey) setTool(map[k]);
+  });
+
+  // ---- kiểm tra theo spec 12 mục 4.7 và 7.3
+  const nameOf = (k) => S.zones.find((z) => z.key === k)?.title || k;
+  function reach(openAreas) { // ô đi được từ spawn: không tường, không footprint đồ chặn, khu chưa mở thì chặn cả khu
+    const block = new Uint8Array(W * H); block.set(S.walls);
+    for (const it of S.items) { const t = TYPES[it.type]; if (t.walkable) continue; for (let y = it.y; y < it.y + t.h; y++) for (let x = it.x; x < it.x + t.w; x++) if (x < W && y < H) block[y * W + x] = 1; }
+    if (!openAreas) for (const a of S.areas) { for (let y = a.y; y < a.y + a.h; y++) for (let x = a.x; x < a.x + a.w; x++) block[y * W + x] = 1; for (let y = a.gate.y; y < a.gate.y + a.gate.h; y++) for (let x = a.gate.x; x < a.gate.x + a.gate.w; x++) block[y * W + x] = 1; }
+    const seen = new Uint8Array(W * H), q = [];
+    for (const s of S.spawns) if (!block[s.y * W + s.x]) { seen[s.y * W + s.x] = 1; q.push([s.x, s.y]); }
+    while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx] || block[ny * W + nx]) continue; seen[ny * W + nx] = 1; q.push([nx, ny]); } }
+    return seen;
+  }
+  const doorReached = (d, seen) => { for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) if (seen[y * W + x]) return true; return false; };
+  function validate() {
+    const out = [], add = (level, text, at) => out.push({ level, text, at });
+    // 1. zone không chồng nhau
+    for (let i = 0; i < S.zones.length; i++) for (let j = i + 1; j < S.zones.length; j++) { const a = S.zones[i], b = S.zones[j]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) add("err", `Zone "${a.title}" chồng lên "${b.title}" (spec 12 mục 4.4)`, [Math.max(a.x, b.x), Math.max(a.y, b.y)]); }
+    // 2. mỗi zone có ít nhất một cửa, cửa nằm sát zone, ô cửa không phải tường
+    for (const z of S.zones) {
+      const ds = S.doors.filter((d) => d.key === z.key);
+      if (!ds.length) add("err", `Zone "${z.title}" chưa có cửa (door:${z.key})`, [z.x, z.y]);
+      else if (!z.area && !ds.some((d) => d.x <= z.x + z.w && d.x + d.w >= z.x - 1 && d.y <= z.y + z.h && d.y + d.h >= z.y - 1)) add("warn", `Cửa của "${z.title}" nằm xa zone`, [ds[0].x, ds[0].y]);
+      const free = (() => { let n = 0; for (let y = z.y; y < z.y + z.h; y++) for (let x = z.x; x < z.x + z.w; x++) if (!S.walls[y * W + x]) n++; return n; })();
+      if (free / z.capacity < 3) add("warn", `Zone "${z.title}": ${free} ô cho ${z.capacity} người (dưới 3 ô mỗi người)`, [z.x, z.y]);
+    }
+    for (const d of S.doors) for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) if (S.walls[y * W + x]) { add("err", `Cửa "${nameOf(d.key)}" đang nằm trên ô tường`, [x, y]); y = d.y + d.h; break; }
+    // 3. đồ bắt buộc ở sảnh
+    const inZoneOrArea = (o) => S.zones.some((z) => inR(z, o.x, o.y)) || S.areas.some((a) => inR(a, o.x, o.y));
+    for (const need of ["cabinet", "calendar"]) if (!S.items.some((i) => i.type === need && !inZoneOrArea(i))) add("err", `Sảnh thiếu ${TYPES[need].label.toLowerCase()} (bắt buộc, spec 12 mục 4.5)`);
+    if (!S.items.some((i) => i.type === "whiteboard")) add("err", "Chưa có bảng trắng nào (cấp xóm 1 = 1 bảng trắng)");
+    if (!S.spawns.some((s) => !inZoneOrArea(s))) add("err", "Chưa có điểm xuất hiện nào ở sảnh");
+    // 4. đồ treo tường cần tường ngay phía trên
+    for (const i of S.items) { const t = TYPES[i.type]; if (!t.wall) continue; let ok = true; for (let x = i.x; x < i.x + t.w; x++) if (i.y < 1 || !S.walls[(i.y - 1) * W + x]) ok = false; if (!ok) add("err", `${t.label} treo tường nhưng không sát chân tường bắc`, [i.x, i.y]); }
+    // 5. đồ chồng nhau / đè lên tường
+    for (let a = 0; a < S.items.length; a++) { const A = S.items[a], TA = TYPES[A.type]; for (let y = A.y; y < A.y + TA.h; y++) for (let x = A.x; x < A.x + TA.w; x++) if (S.walls[y * W + x] && !TA.wall) { add("err", `${TA.label} đè lên tường`, [x, y]); y = A.y + TA.h; break; } if (TA.walkable) continue; for (let b = a + 1; b < S.items.length; b++) { const B = S.items[b], TB = TYPES[B.type]; if (TB.walkable) continue; if (A.x < B.x + TB.w && B.x < A.x + TA.w && A.y < B.y + TB.h && B.y < A.y + TA.h) { add("err", `${TA.label} chồng lên ${TB.label}`, [Math.max(A.x, B.x), Math.max(A.y, B.y)]); } } }
+    // 6. đường đi từ spawn tới mọi cửa: khi chưa mở khu nào, và khi đã mở hết
+    if (S.spawns.length) {
+      const locked = reach(false), open = reach(true);
+      for (const d of S.doors) { const z = S.zones.find((o) => o.key === d.key), inArea = z && z.area; if (!doorReached(d, open)) add("err", `Không đi từ điểm xuất hiện tới cửa "${nameOf(d.key)}" (khi mở hết khu)`, [d.x, d.y]); else if (!inArea && !doorReached(d, locked)) add("err", `Cửa "${nameOf(d.key)}" không tới được khi chưa mở khu nào`, [d.x, d.y]); }
+    }
+    if (!out.length) add("ok", "Đạt mọi kiểm tra: zone không chồng, mọi cửa tới được, đủ tủ, lịch, bảng trắng.");
+    else if (!out.some((o) => o.level === "err")) out.unshift({ level: "ok", text: "Không có lỗi chặn; còn vài cảnh báo." });
+    const box = $("issues"); box.innerHTML = "";
+    for (const o of out) { const d = document.createElement("div"); d.className = `issue ${o.level}`; d.textContent = (o.level === "ok" ? "✓ " : o.level === "warn" ? "⚠ " : "✕ ") + o.text + (o.at ? `  (${o.at[0]},${o.at[1]})` : ""); if (o.at) d.onclick = () => { marks = [o.at]; draw(); setTimeout(() => { marks = []; draw(); }, 2500); }; box.append(d); }
+  }
+
+  // ---- xuất / nhập (xuất theo quy ước Tiled: item ở góc trái-dưới footprint; tường là chuỗi ký tự)
+  const exportData = () => ({
+    template: "team_office", size: [W, H], story: S.story,
+    walls: Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => (S.walls[y * W + x] ? "#" : ".")).join("")),
+    zones: S.zones.map(({ key, title, mode, capacity, x, y, w, h, area }) => ({ key: `zone:${key}`, title, mode, privacy: "open", capacity, x, y, w, h, ...(area ? { area } : {}) })),
+    doors: S.doors.map(({ key, x, y, w, h }) => ({ key: `door:${key}`, x, y, w, h })),
+    areas: S.areas.map(({ key, title, cost, note, x, y, w, h, gate }) => ({ key: `area:${key}`, title, cost, ...(note ? { note } : {}), bounds: { x, y, w, h }, gate })),
+    items: S.items.filter((i) => TYPES[i.type].builtin).map((i) => ({ name: i.name || `${i.type}-${i.x}-${i.y}`, item: i.type, tx: i.x, ty: i.y + TYPES[i.type].h - 1, dir: "down", ...(i.zone ? { zone: i.zone } : {}) })),
+    decor: S.items.filter((i) => !TYPES[i.type].builtin).map((i) => ({ type: i.type, x: i.x, y: i.y, w: TYPES[i.type].w, h: TYPES[i.type].h })),
+    spawns: S.spawns,
+  });
+  $("export").onclick = async () => { const t = JSON.stringify(exportData(), null, 1); try { await navigator.clipboard.writeText(t); toast("Đã chép JSON vào clipboard"); } catch { prompt("Chép JSON:", t); } };
+  $("import").onclick = () => { const t = prompt("Dán JSON đã xuất:"); if (!t) return; try { const d = JSON.parse(t); push(); const s = blank(); s.story = d.story || ""; d.walls.forEach((row, y) => [...row].forEach((c, x) => { s.walls[y * W + x] = c === "#" ? 1 : 0; })); const key = (k) => k.replace(/^(zone|door|area):/, ""); s.zones = d.zones.map((z) => ({ ...z, key: key(z.key) })); s.doors = d.doors.map((o) => ({ ...o, key: key(o.key) })); s.areas = d.areas.map((a) => ({ key: key(a.key), title: a.title, cost: a.cost, note: a.note, ...a.bounds, gate: a.gate })); s.items = [...d.items.map((i) => ({ id: id(), type: i.item, name: i.name, x: i.tx, y: i.ty - TYPES[i.item].h + 1, zone: i.zone })), ...d.decor.map((i) => ({ id: id(), type: i.type, x: i.x, y: i.y }))]; s.spawns = d.spawns; S = s; $("story").value = S.story; sel = null; props(); commit(); toast("Đã nhập"); } catch { toast("JSON không hợp lệ"); } };
+  $("reset").onclick = () => { if (!$("reset").dataset.arm) { $("reset").dataset.arm = "1"; $("reset").textContent = "Bấm lần nữa để bỏ hết sửa đổi"; setTimeout(() => { delete $("reset").dataset.arm; $("reset").textContent = "Về bản đề xuất"; }, 3000); return; } delete $("reset").dataset.arm; $("reset").textContent = "Về bản đề xuất"; push(); S = proposal(); $("story").value = ""; sel = null; props(); commit(); };
+
+  // ---- dựng thanh công cụ và chú giải
+  const TOOLS = [["select", "Chọn", "V"], ["wall", "Tường", "W"], ["erase", "Xóa tường", "E"], ["zone", "Vẽ zone", "Z"], ["door", "Vẽ cửa", "D"], ["spawn", "Điểm xuất hiện", "S"]];
+  for (const [t, label, key] of TOOLS) { const b = document.createElement("button"); b.className = "btn"; b.dataset.t = t; b.innerHTML = `${label} <kbd>${key}</kbd>`; b.onclick = () => setTool(t); $("tools").append(b); }
+  for (const [k, t] of Object.entries(TYPES)) { const b = document.createElement("button"); b.className = "btn"; b.dataset.t = "place"; b.dataset.p = k; b.textContent = `${t.label} ${t.w}×${t.h}`; b.title = t.builtin ? "SpaceItem có sẵn (items.ts)" : "Đồ decor vẽ sẵn"; if (t.builtin) b.style.fontWeight = "600"; b.onclick = () => setTool("place", k); $("palette").append(b); }
+  $("legend").innerHTML = [["#3a3a50", "Tường"], ["#f2a65a", "Cửa"], ["rgba(232,134,42,.35)", "Khu mở dần (viền cam)"], ["#7aa2f7", "Zone (màu theo zone)"], ["#1a7f4b", "Điểm xuất hiện"], ["#d9b98a", "Đồ viền đậm = SpaceItem có sẵn"]].map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("");
+  $("undo").disabled = true;
+  addEventListener("resize", () => { size(); draw(); });
+  size(); setTool("select"); validate();
+})();
+</script>
+</body>
+</html>
