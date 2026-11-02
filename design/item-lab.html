@@ -36,6 +36,8 @@
   .fr .idx { position:absolute; left:6px; top:3px; font:500 10px ui-monospace, monospace; color:var(--muted); }
   .ed { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start; }
   .canvasbox { background:var(--stage); border-radius:12px; padding:10px; }
+  .stage .canvasbox { padding:18px 10px 10px 26px; } /* chỗ cho thước cột và dòng */
+  .cellinfo { font:12px ui-monospace, SFMono-Regular, Menlo, monospace; color:var(--muted); min-height:18px; margin-bottom:4px; }
   canvas { image-rendering:pixelated; display:block; }
   .pal { display:flex; flex-wrap:wrap; gap:4px; }
   .pal button { min-width:46px; height:28px; border-radius:6px; border:1px solid var(--line); cursor:pointer; font:500 11px ui-monospace, monospace; padding:0 6px; }
@@ -70,6 +72,7 @@
 
     <div class="panel stage">
       <div class="cap" id="edCap">Sửa</div>
+      <div class="cellinfo" id="cellInfo">Rê chuột vào lưới để xem tọa độ ô.</div>
       <div class="canvasbox"><canvas id="edit"></canvas></div>
     </div>
 
@@ -84,6 +87,7 @@
         <label class="muted" style="display:flex;gap:4px;align-items:center;margin-top:4px"><input type="checkbox" id="pasteEmpty"> Dán cả ô trống (xóa phần nền dưới vùng dán)</label>
         <div class="muted" style="margin-top:4px">Chọn: kéo chuột bôi vùng, <kbd>⌘C</kbd> chép, <kbd>⌘V</kbd> dán (bấm để đặt, <kbd>Esc</kbd> hủy), <kbd>Del</kbd> xóa vùng. Tẩy = pixel trống. Giữ gốc = lấy lại pixel LimeZu. Giữ <kbd>Alt</kbd> để hút mã nhanh.</div>
       </div>
+      <div class="group"><div class="cap">Định vị ô</div><div class="row"><input id="markIn" placeholder="cột,dòng  vd 2,21; 13,21" title="Nhập tọa độ cột,dòng (đếm từ 0); nhiều ô cách nhau bằng dấu ;" style="font:inherit;flex:1 1 100%;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:8px"><button class="btn" id="markGo" title="Đánh dấu đỏ các ô vừa nhập trên lưới">Đánh dấu</button><button class="btn" id="markClear">Xóa dấu</button></div><div class="muted" style="margin-top:4px">Thước hai bên đếm từ 0. Mở thẳng tới một ô bằng đường dẫn, thêm vào sau <code>item-lab.html</code>:<br><code style="word-break:break-all">?item=Outfit_02_01&amp;dir=xuong&amp;anim=nhun&amp;col=2&amp;mark=2,21;13,21</code></div></div>
       <div class="group"><div class="cap" id="curCap">Mã đang dùng</div><div class="row"><span id="curSw" style="width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:inline-block"></span><b id="curHex"></b><button class="btn" id="recolor" title="Đổi màu của mã đang dùng (mọi mã cùng màu đi theo)">Đổi màu</button><button class="btn" id="delCode" hidden>Xóa mã</button></div><input type="color" id="colorPick" style="position:absolute;opacity:0;width:0;height:0;pointer-events:none" tabindex="-1"></div>
       <div class="group"><div class="cap">Mã của món (mã → màu)</div><div class="pal" id="pal"></div><div class="row" style="margin-top:6px"><button class="btn" id="addCode">+ Màu mới</button></div>
         <div id="addForm" hidden style="margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#faf9fd">
@@ -141,6 +145,13 @@ if (location.protocol === "file:") location.replace("http://127.0.0.1:4794/desig
   } catch (e) { document.querySelector("main").insertAdjacentHTML("afterbegin", `<p style="color:#b3261e">${e.message}. Mở qua http ở thư mục gốc repo và chạy bun scripts/build-codes.ts, bun scripts/build-items.ts.</p>`); return; }
 
   const st = { item: "Outfit_01_01", hair: "Hairstyle_01_01", body: "Body_02", anim: 1, dir: 1, col: 0, tool: "pen", code: 301 };
+  { // mở thẳng tới một món/khung bằng đường dẫn: ?item=&dir=xuong|trai|phai|len&anim=nhun|chay&col=1..6&mark=cột,dòng;…
+    const q = new URLSearchParams(location.search), DIR_KEY = { xuong: 3, trai: 2, phai: 0, len: 1 }, ANIM_KEY = { nhun: 1, chay: 2 };
+    if ([...OUTFITS, ...HAIRS].includes(q.get("item"))) st.item = q.get("item");
+    if (q.get("dir") in DIR_KEY) st.dir = DIR_KEY[q.get("dir")];
+    if (q.get("anim") in ANIM_KEY) st.anim = ANIM_KEY[q.get("anim")];
+    if (q.get("col")) st.col = Math.max(0, Math.min(5, (parseInt(q.get("col"), 10) || 1) - 1));
+  }
   let grids = new Map(), hist = { undo: [], redo: [] }, clip = null, bodyFinal = null;
   const dirName = () => DIRS.find((d) => d[1] === st.dir)[0];
   const frames = () => [...Array(6)].map((_, i) => [st.dir * 6 + i, st.anim]);
@@ -236,7 +247,7 @@ if (location.protocol === "file:") location.replace("http://127.0.0.1:4794/desig
   const ref = $("ref"), ed = $("edit");
   // cỡ ô của khung sửa co theo cửa sổ để mọi thứ vừa một màn hình, không phải cuộn
   function layout() {
-    const stage = ed.closest(".panel"), availH = stage.clientHeight - 24 - 24 - 20, availW = stage.clientWidth - 24 - 20;
+    const stage = ed.closest(".panel"), availH = stage.clientHeight - 24 - 24 - 44, availW = stage.clientWidth - 24 - 40;
     Z = Math.max(8, Math.min(24, Math.floor(Math.min(availH / 32, availW / 16)))); ZR = Math.max(4, Math.floor(Z / 2.5));
     ed.width = 16 * Z; ed.height = 32 * Z; ref.width = 16 * ZR; ref.height = 32 * ZR;
   }
@@ -249,11 +260,23 @@ if (location.protocol === "file:") location.replace("http://127.0.0.1:4794/desig
   // bật/tắt hiện số mã trên từng pixel của món (khung sửa)
   let showCodes = false; try { showCodes = localStorage.getItem("xom.item-lab.showcodes") === "1"; } catch {}
   // ---- chọn vùng, chép, dán (chép giữ cả khi đổi khung / món / tải lại trang)
-  let sel = null, selDrag = null, pasting = false, ghostAt = null, clip2 = null;
+  let sel = null, selDrag = null, pasting = false, ghostAt = null, clip2 = null, hov = null, marks = [];
   try { const c = JSON.parse(localStorage.getItem("xom.item-lab.clip") || "null"); if (c && c.codes) clip2 = { w: c.w, h: c.h, codes: Int16Array.from(c.codes) }; } catch {}
   const ghostTL = () => [ghostAt[0] - (clip2.w >> 1), ghostAt[1] - (clip2.h >> 1)];
   // lớp chữ riêng đè lên khung sửa, vẽ ở độ phân giải thật của màn hình (canvas pixel-art bị phóng kiểu nearest nên chữ trên đó sẽ vỡ)
   const lab = document.createElement("canvas"); lab.style.cssText = "position:absolute;pointer-events:none;image-rendering:auto"; ed.parentNode.style.position = "relative"; ed.parentNode.append(lab);
+  // thước cột (trên) và dòng (trái), đếm từ 0; số của cột/dòng đang trỏ chuột hoặc đang đánh dấu được tô màu
+  const rul = document.createElement("canvas"); rul.style.cssText = "position:absolute;pointer-events:none;image-rendering:auto"; ed.parentNode.append(rul);
+  function drawRuler(z, dpr) {
+    const padL = 22, padT = 16;
+    rul.style.left = ed.offsetLeft - padL + "px"; rul.style.top = ed.offsetTop - padT + "px"; rul.style.width = ed.width + padL + "px"; rul.style.height = ed.height + padT + "px";
+    rul.width = Math.round((ed.width + padL) * dpr); rul.height = Math.round((ed.height + padT) * dpr);
+    const g = rul.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, ed.width + padL, ed.height + padT);
+    g.font = `600 ${Math.max(8, Math.min(11, Math.floor(z * .45)))}px ui-monospace, SFMono-Regular, Menlo, monospace`; g.textAlign = "center"; g.textBaseline = "middle";
+    const tone = (hit, marked) => (hit ? "#e8862a" : marked ? "#ff2d55" : "#7a7690");
+    for (let x = 0; x < 16; x++) { g.fillStyle = tone(hov && hov[0] === x, marks.some((m) => m[0] === x)); g.fillText(String(x), padL + x * z + z / 2, padT / 2); }
+    for (let y = 0; y < 32; y++) { g.fillStyle = tone(hov && hov[1] === y, marks.some((m) => m[1] === y)); g.fillText(String(y), padL / 2, padT + y * z + z / 2); }
+  }
   function overlayCodes(codes, p) {
     const dpr = window.devicePixelRatio || 1, z = ed.width / 16;
     lab.style.left = ed.offsetLeft + "px"; lab.style.top = ed.offsetTop + "px"; lab.style.width = ed.width + "px"; lab.style.height = ed.height + "px";
@@ -268,6 +291,14 @@ if (location.protocol === "file:") location.replace("http://127.0.0.1:4794/desig
       g.strokeStyle = dark ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.7)"; g.fillStyle = dark ? "#fff" : "#14121c";
       g.strokeText(t, x * z + z / 2, y * z + z / 2 + 1); g.fillText(t, x * z + z / 2, y * z + z / 2 + 1);
     }
+    if (hov && !pasting) { // dải cột/dòng và ô đang trỏ chuột
+      g.save(); g.fillStyle = "rgba(232,134,42,.10)"; g.fillRect(hov[0] * z, 0, z, ed.height); g.fillRect(0, hov[1] * z, ed.width, z);
+      g.lineWidth = 2; g.strokeStyle = "#e8862a"; g.strokeRect(hov[0] * z + 1, hov[1] * z + 1, z - 2, z - 2); g.restore();
+    }
+    for (const [mx, my] of marks) { // ô đánh dấu đỏ
+      g.save(); g.lineWidth = 5; g.strokeStyle = "#fff"; g.strokeRect(mx * z + 1, my * z + 1, z - 2, z - 2); g.lineWidth = 3; g.strokeStyle = "#ff2d55"; g.strokeRect(mx * z + 1, my * z + 1, z - 2, z - 2); g.restore();
+    }
+    drawRuler(z, dpr);
     if (sel) { // vùng bôi chọn
       const bx = sel.x0 * z, by = sel.y0 * z, bw = (sel.x1 - sel.x0 + 1) * z, bh = (sel.y1 - sel.y0 + 1) * z;
       g.save(); g.fillStyle = "rgba(91,79,214,.16)"; g.fillRect(bx, by, bw, bh); g.setLineDash([6, 4]); g.lineWidth = 2; g.strokeStyle = "#5b4fd6"; g.strokeRect(bx + 1, by + 1, bw - 2, bh - 2); g.restore();
@@ -277,6 +308,15 @@ if (location.protocol === "file:") location.replace("http://127.0.0.1:4794/desig
       for (let y = 0; y < clip2.h; y++) for (let x = 0; x < clip2.w; x++) { const c = clip2.codes[y * clip2.w + x], h = c >= 0 && p.colors[String(c).padStart(3, "0")]; if (h) { g.fillStyle = h.slice(0, 7); g.fillRect((tx + x) * z, (ty + y) * z, z, z); } }
       g.globalAlpha = 1; g.setLineDash([6, 4]); g.lineWidth = 2; g.strokeStyle = "#e8862a"; g.strokeRect(tx * z + 1, ty * z + 1, clip2.w * z - 2, clip2.h * z - 2); g.restore();
     }
+  }
+  function updateInfo() {
+    const box = $("cellInfo"); if (!hov) { box.textContent = "Rê chuột vào lưới để xem tọa độ ô."; return; }
+    const [fx, fy] = cur(), [x, y] = hov, v = framesCodes(fx, fy)[y * 16 + x];
+    box.textContent = `cột ${x} · dòng ${y} · ${v === EMPTY || v < 0 ? "trống" : `mã ${String(v).padStart(3, "0")}`} · khung ${fx},${fy} của sheet`;
+  }
+  function setMarks(text) {
+    marks = [...String(text).matchAll(/(\d+)\s*[, ]\s*(\d+)/g)].map((m) => [+m[1], +m[2]]).filter(([x, y]) => x < 16 && y < 32);
+    redrawLab(); toast(marks.length ? `Đã đánh dấu ${marks.length} ô` : "Nhập dạng cột,dòng. Ví dụ 2,21; 13,21");
   }
   const redrawLab = () => { const [fx, fy] = cur(); overlayCodes(showCodes ? framesCodes(fx, fy) : null, pal()); };
   function setShowCodes(v) { showCodes = v; $("showCodes").setAttribute("aria-pressed", String(v)); try { localStorage.setItem("xom.item-lab.showcodes", v ? "1" : "0"); } catch {} render(); }
@@ -346,6 +386,10 @@ if (location.protocol === "file:") location.replace("http://127.0.0.1:4794/desig
   ed.addEventListener("pointermove", (e) => { if (pasting) { ghostAt = clampCell(e); redrawLab(); return; } if (selDrag) { sel = rectOf(selDrag, clampCell(e)); redrawLab(); return; } if (!drawing) return; const [x, y] = cellOf(e); if (last && x === last[0] && y === last[1]) return; const [x0, y0] = last, n = Math.max(Math.abs(x - x0), Math.abs(y - y0)); for (let k = 1; k <= n; k++) applyAt(Math.round(x0 + (x - x0) * k / n), Math.round(y0 + (y - y0) * k / n), e); last = [x, y]; render(); });
   const end = () => { selDrag = null; if (drawing) { drawing = false; persist(); render(); } };
   ed.addEventListener("pointerup", end); ed.addEventListener("pointercancel", end);
+  ed.addEventListener("pointermove", (e) => { hov = clampCell(e); redrawLab(); updateInfo(); });
+  ed.addEventListener("pointerleave", () => { hov = null; redrawLab(); updateInfo(); });
+  $("markGo").onclick = () => setMarks($("markIn").value); $("markClear").onclick = () => { marks = []; $("markIn").value = ""; redrawLab(); };
+  $("markIn").addEventListener("keydown", (e) => { if (e.key === "Enter") setMarks($("markIn").value); });
 
   const ROLES = (c) => (c === 0 ? "viền" : c >= 800 ? "bóng" : c >= 600 ? "tóc" : c >= 500 ? "giày" : c >= 400 ? "quần" : c >= 300 ? "áo" : "");
   function setCode(c) { st.code = c; const h = pal().colors[String(c).padStart(3, "0")]; $("curSw").style.background = h || "transparent"; $("curHex").textContent = `${String(c).padStart(3, "0")} ${ROLES(c)}`; $("delCode").hidden = !isAdded(c); for (const b of $("pal").children) b.setAttribute("aria-pressed", String(b.dataset.codes.split(",").includes(String(c)))); }
@@ -495,6 +539,7 @@ if (location.protocol === "file:") location.replace("http://127.0.0.1:4794/desig
   $("hideBody").onclick = () => setHideBody(!hideBody); $("hideBody").setAttribute("aria-pressed", String(hideBody));
   $("showCodes").onclick = () => setShowCodes(!showCodes); $("showCodes").setAttribute("aria-pressed", String(showCodes));
   loadGrids(); buildBody(); buildPal(); setTool("pen"); layout(); render();
+  { const m = new URLSearchParams(location.search).get("mark"); if (m) { $("markIn").value = m; setMarks(m); } }
   addEventListener("resize", () => { layout(); render(); });
 })();
 </script>
