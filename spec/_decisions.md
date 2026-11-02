@@ -309,3 +309,23 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Giữ nguyên**: ưu tiên P0/P1/P2 của từng tính năng và tiêu chí nghiệm thu; mọi thứ đã làm rồi mà thuộc bản sau vẫn giữ trong code (chưa nối giao diện). Đó là lịch làm, không phải bỏ tính năng.
 - **Tác động đang mở**: PR contract `JoinRequest` (#134), phần còn lại của #113 (#133) và các issue ví, quỹ, cửa hàng (#106–#108) tạm dừng cho tới bản sau; thiết kế #124 vẫn giữ.
 - **Cái giá**: v1 chưa có động lực quay lại (Xu, quỹ, công trình); lộ trình S3–S5 không còn đúng lịch.
+
+## Avatar bản đầu: idle 6 khung, chưa làm ngồi và vẫy tay (chủ dự án chốt 02/11/2026)
+
+- **Bản gốc** (`13-avatar.md` §2–§3): `idle` 4 khung/hướng, bob `[0, 0, 1, 1]`; `sit` 2 khung và `wave` 4 khung đều có trong sheet.
+- **Đổi thành**: `idle` dùng đủ 6 khung/hướng của sheet LimeZu (cột 0–5 của hàng 0–3), bob `[1, 1, 0, 0, 1, 1]` (đo từ đỉnh đầu 7,7,6,6,7,7 sau khi đổi dáng); `sit` và `wave` để bản sau, hàng 8–12 của sheet vẫn giữ nhưng để trống (`TODO(spec/13 §2)`).
+- **Lý do**: khung idle của LimeZu có sẵn 6 khung, dùng đủ thì khớp với sheet gốc và với bản sửa tay trong Sprite Lab; LimeZu không có sprite vẫy tay, ngồi chưa cần ở vòng cốt lõi.
+- **Cái giá**: chưa có code build/vẽ avatar nào ngoài công cụ thiết kế (`design/avatar-*.html`, đã theo 6 khung), nên chưa phải sửa gì khác. Tốc độ idle vẫn 4 khung/giây nên một vòng lặp dài hơn (1,5 giây).
+- **Chưa quyết**: màu viền (`#3a3a50` trong công cụ so với `#2a2433` trong spec).
+
+## Avatar: một lớp áo gộp, xuất sẵn PNG từng biến thể màu (chủ dự án chốt 03/11/2026)
+
+- **Bản gốc** (`13-avatar.md` §4–§5, §9): lớp `top`/`bottom`/`shoes` riêng, `eyes` và `hair -back` có file riêng, đổi màu lúc chạy bằng palette swap từ màu khoá, một file mỗi kiểu; viền ngoài `#2a2433`.
+- **Đổi thành**:
+  1. Một lớp `outfit` gộp áo + quần + giày (một món = một bộ, 12 kiểu bật trong `design/outfits.json`). `top`/`bottom`/`shoes` không còn là lớp riêng ở v1.
+  2. Mắt nằm sẵn trong lớp `body` (`body-01..03`); không có `-back` cho tóc ở v1.
+  3. Xuất sẵn **mỗi biến thể màu một PNG** (`assets-private/avatars/<layer>/<kiểu>-<màu>.png`, 96×416; bản ×2 ở `avatars-build/`, 192×832), không đổi màu lúc chạy. Bảng màu từng món lấy từ `design/palettes/*.json` (mã nghĩa pixel).
+  4. Hàng `right` để trống, lúc ghép lật từ hàng `left` (đúng §3 `mirrorRight`). Chỉ dùng hàng idle (hàng 1) và walk (hàng 2) của LimeZu.
+  5. Viền ngoài đều `#3a3a50` (mã `000`), khớp §10; `#2a2433` ở §4 mục 4 bỏ.
+- **Lý do**: áo LimeZu mỗi kiểu có nhiều chi tiết màu cố định nên 4 sắc khoá không đủ; tách 3 lớp thì phải vẽ lại khớp từng cặp. Xuất sẵn PNG đơn giản hơn lúc chạy và bảo đảm hình đúng như đã chỉnh tay.
+- **Cái giá**: số file tăng (224 sheet gồm 3 thân, 53 áo và phần còn lại là tóc, mỗi sheet có hai cỡ); không còn đổi màu tự do, thêm màu là thêm file; mua/đổi từng lớp quần/giày riêng chưa có. Việc còn lại: sửa `13-avatar.md` §4/§5/§7/§9 và `Look` (§6) theo lớp `outfit`, glossary thêm tên `outfit`.

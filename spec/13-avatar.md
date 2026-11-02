@@ -24,14 +24,15 @@ Hướng theo `DIRS`: `down`, `left`, `right`, `up` (đúng thứ tự này tron
 
 | Hoạt ảnh | Hướng | Số khung | Tốc độ | Lặp | Dùng khi | Ưu tiên |
 |---|---|---|---|---|---|---|
-| `idle` | 4 | 4 | 4 khung/giây | có | Đứng yên (thở nhẹ 1 px) | P0 |
+| `idle` | 4 | 6 | 4 khung/giây | có | Đứng yên (thở nhẹ 1 px) | P0 |
 | `walk` | 4 | 6 | 10 khung/giây | có | Đang di chuyển | P0 |
 | `sit` | 4 | 2 | 2 khung/giây | có | Đứng trên ô ghế (thuộc tính `seat` của đồ) | P1 |
 | `wave` | `down` | 4 | 8 khung/giây | không | Đi kèm emote 👋 | P1 |
 
+- **Bản đầu (v1)** chỉ làm `idle` và `walk`; `sit` và `wave` để bản sau (hàng 8–12 của sheet để trống, xem `_decisions.md`).
 - **Nói chuyện** không có hoạt ảnh thân: vẽ vòng sáng ở chân (xem `12-world.md` mục 6), để mọi lớp không phải vẽ thêm khung.
 - **Biểu cảm** (Emote) là biểu tượng trên đầu, không phải hoạt ảnh thân.
-- Nhún khi đi (bob) áp cho mọi lớp như nhau: `walk` khung 1–6 dịch thân xuống `[0, 1, 0, 0, 1, 0]` px nét; `idle` khung 1–4: `[0, 0, 1, 1]`. Lớp nào cũng vẽ đúng độ dịch này, nếu không tóc sẽ "trôi".
+- Nhún khi đi (bob) áp cho mọi lớp như nhau: `walk` khung 1–6 dịch thân xuống `[0, 1, 0, 0, 1, 0]` px nét; `idle` khung 1–6: `[1, 1, 0, 0, 1, 1]` (đo từ đỉnh đầu của sheet LimeZu, xem `_decisions.md`). Lớp nào cũng vẽ đúng độ dịch này, nếu không tóc sẽ "trôi".
 - Ở mức zoom `mid` có thể chỉ phát khung 1 và 4 của `walk`; ở `far` avatar là chấm (`12-world.md` mục 6).
 
 ## 3. Bố cục spritesheet chuẩn
@@ -40,10 +41,10 @@ Mỗi lớp là **một file PNG cùng bố cục**: 6 cột × 13 hàng khung.
 
 | Hàng | Hoạt ảnh | Hướng | Số khung dùng (cột) |
 |---|---|---|---|
-| 0 | idle | down | 4 |
-| 1 | idle | left | 4 |
-| 2 | idle | right | 4 |
-| 3 | idle | up | 4 |
+| 0 | idle | down | 6 |
+| 1 | idle | left | 6 |
+| 2 | idle | right | 6 |
+| 3 | idle | up | 6 |
 | 4 | walk | down | 6 |
 | 5 | walk | left | 6 |
 | 6 | walk | right | 6 |
@@ -92,7 +93,7 @@ Thứ tự vẽ (dưới → trên), giống nhau cho mọi hướng; khác bi�
 1. Cùng bố cục 6 × 13, cùng khung 16 × 32, cùng điểm neo.
 2. Theo đúng bảng nhún (mục 2) và vị trí đầu, thân, chân của khung mẫu `assets-private/avatars/_template/body-guide.png` (đề xuất: nhóm vẽ từ `body` mặc định).
 3. Chỉ dùng màu khoá (mục 5) cho phần đổi màu; chi tiết không đổi màu (khoá kéo, viền) dùng màu thường.
-4. Viền ngoài nhân vật `#2a2433`, không phải màu khoá.
+4. Viền ngoài nhân vật `#3a3a50` (một màu, mã `000`), không phải màu khoá (`_decisions.md`, 03/11/2026).
 5. `maps:build` (hoặc `avatars:build`) kiểm tra kích thước file, khung trống ở hàng bắt buộc, màu lạ ngoài bảng cho phép.
 
 ## 5. Đổi màu (palette swap)
