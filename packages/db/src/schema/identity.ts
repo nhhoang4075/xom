@@ -3,9 +3,9 @@ import { check, index, integer, pgTable, primaryKey, text, uniqueIndex, uuid } f
 import { createdAt, id, jsonb, timestamps, tstz, updatedAt } from "./_common.ts";
 
 /**
- * JSON của `users.look`: bản đồ lớp diện mạo (Look) → `itemKey` hoặc khoá biến thể gốc. Protocol kiểm tra hợp lệ.
+ * JSON của `users.look`: diện mạo (Look, spec/13 mục 6), `{}` khi chưa chọn. Hình dạng do `Look` của protocol kiểm tra, DB chỉ lưu.
  */
-export type LookJson = Partial<Record<string, string>>;
+export type LookJson = Record<string, unknown>;
 
 /**
  * Bảng `users`: một dòng là một tài khoản Xóm (hồ sơ nằm luôn ở đây). Ghi bởi api (spec/03 §5).

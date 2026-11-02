@@ -32,15 +32,12 @@ export const ids = {
 
 const T = 1_792_224_000_000; // 2026-10-17T…Z
 const look = {
-  body: "body_a",
-  skin: "skin_3",
-  eyes: "eyes_round",
-  hair: "hair_bob_brown",
-  top: "top_tee_white",
-  bottom: "bottom_jeans",
-  shoes: "shoes_sneaker",
+  v: 1,
+  body: { itemKey: "body_01" },
+  hair: { itemKey: "hair_01", variant: "01" },
+  outfit: { itemKey: "outfit_01", variant: "01" },
   accessory: null,
-};
+} as const;
 const presence = { state: "online", activity: null } as const;
 const meetup = {
   meetupId: ids.meetup,

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "LookPart.json",
+  "type": "object",
+  "properties": {
+    "itemKey": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "variant": {
+      "type": "string",
+      "pattern": "^[0-9]{2}$"
+    }
+  },
+  "required": [
+    "itemKey"
+  ],
+  "description": "Một phần diện mạo: món và biến thể màu."
+}

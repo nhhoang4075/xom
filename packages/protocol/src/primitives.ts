@@ -110,23 +110,35 @@ export type ErrorCode = z.output<typeof ErrorCode>;
 
 // ---------- Look, Presence ----------
 
+/** Khoá biến thể màu của một món wearable: số thứ tự hai chữ số, trùng đuôi tên file ảnh (`"01"`, `"07"`). */
+export const LookVariant = z.string().regex(/^[0-9]{2}$/);
+
 /**
- * Diện mạo avatar: mỗi lớp (xem {@link LOOK_LAYERS}) là một khoá trong catalog wearables (`packages/core/src/catalog/wearables.ts`).
- * `accessory` là null khi không đeo gì.
+ * Một phần của diện mạo: món (`itemKey` trong catalog wearables) và biến thể màu của nó.
+ * Món không có màu để chọn (thân) bỏ `variant`.
+ */
+export const LookPart = named(
+  "LookPart",
+  z.object({ itemKey: StaticKey, variant: LookVariant.optional() }),
+  "Một phần diện mạo: món và biến thể màu.",
+);
+/** Kiểu của {@link LookPart}. */
+export type LookPart = z.infer<typeof LookPart>;
+
+/**
+ * Diện mạo avatar (spec/13 mục 6): mỗi lớp (xem {@link LOOK_LAYERS}) là một món trong catalog wearables
+ * (`packages/core/src/catalog/wearables.ts`). `hair` và `accessory` là null khi không có.
  */
 export const Look = named(
   "Look",
   z.object({
-    body: StaticKey,
-    skin: StaticKey,
-    eyes: StaticKey,
-    hair: StaticKey,
-    top: StaticKey,
-    bottom: StaticKey,
-    shoes: StaticKey,
-    accessory: StaticKey.nullable(),
+    v: z.literal(1),
+    body: LookPart,
+    hair: LookPart.nullable(),
+    outfit: LookPart,
+    accessory: LookPart.nullable(),
   }),
-  "Diện mạo avatar: khoá catalog cho từng lớp.",
+  "Diện mạo avatar: món và biến thể màu cho từng lớp.",
 );
 /** Kiểu của {@link Look}. */
 export type Look = z.infer<typeof Look>;

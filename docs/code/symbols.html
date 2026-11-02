@@ -59,16 +59,16 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>496</span></a><a href="#g--xom-core">@xom/core <span>268</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>499</span></a><a href="#g--xom-core">@xom/core <span>260</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>125</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a><a href="../bao-mat.html">Bảo mật trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1364 type, hằng số, hàm và class được export; 1313 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1360 type, hằng số, hàm và class được export; 1309 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
-<h2>@xom/protocol <small>496 symbol</small></h2>
+<h2>@xom/protocol <small>499 symbol</small></h2>
 <p class="gnote">Hợp đồng: tin realtime, DTO REST, sự kiện bus, enum.</p>
 <section class="file" data-file="packages/protocol/src/bus/index.ts">
 <h3><a data-zed="packages/protocol/src/bus/index.ts">bus/index.ts</a></h3>
@@ -551,12 +551,12 @@ thứ tự mảng cũng là chỉ số hướng trong `avatars:delta` (down=0, l
 <pre><code>const ACTIVITIES = [&quot;focusing&quot;, &quot;in_meetup&quot;, &quot;sharing_screen&quot;] as const;</code></pre>
 <p>Hằng số: hoạt động kèm theo trạng thái hiện diện (Presence.activity).</p><ul><li><code>focusing</code>: đang trong phiên tập trung</li><li><code>in_meetup</code>: đang dự sự kiện</li><li><code>sharing_screen</code>: đang chia sẻ màn hình</li></ul>
 </article>
-<article id="LOOK_LAYERS" class="sym" data-q="look_layers hằng số: các lớp ghép nên diện mạo avatar (looklayer), mỗi lớp là một spritesheet chồng lên nhau.
-`skin` chỉ là bảng màu áp lên `body`, không có ảnh riêng. packages/protocol/src/enums.ts">
+<article id="LOOK_LAYERS" class="sym" data-q="look_layers hằng số: các lớp ghép nên diện mạo avatar (looklayer), mỗi lớp là một spritesheet chồng lên nhau (spec/13 mục 4).
+`body` là thân kèm mắt (mỗi file một tông da), `outfit` gộp áo, quần, giày. packages/protocol/src/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#LOOK_LAYERS">LOOK_LAYERS</a>
 <a class="open" data-zed="packages/protocol/src/enums.ts:62" title="Mở trong Zed">packages/protocol/src/enums.ts:62</a></header>
-<pre><code>const LOOK_LAYERS = [&quot;body&quot;, &quot;skin&quot;, &quot;eyes&quot;, &quot;hair&quot;, &quot;top&quot;, &quot;bottom&quot;, &quot;shoes&quot;, &quot;accessory&quot;] as const;</code></pre>
-<p>Hằng số: các lớp ghép nên diện mạo avatar (LookLayer), mỗi lớp là một spritesheet chồng lên nhau. <code>skin</code> chỉ là bảng màu áp lên <code>body</code>, không có ảnh riêng.</p>
+<pre><code>const LOOK_LAYERS = [&quot;body&quot;, &quot;hair&quot;, &quot;outfit&quot;, &quot;accessory&quot;] as const;</code></pre>
+<p>Hằng số: các lớp ghép nên diện mạo avatar (LookLayer), mỗi lớp là một spritesheet chồng lên nhau (spec/13 mục 4). <code>body</code> là thân kèm mắt (mỗi file một tông da), <code>outfit</code> gộp áo, quần, giày.</p>
 </article>
 <article id="ITEM_KINDS" class="sym" data-q="item_kinds hằng số: loại món trong catalog (item.kind).
 - `furniture`: đồ vật đặt trong xóm
@@ -1004,19 +1004,19 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 </article>
 <article id="clientExamples" class="sym" data-q="clientexamples một ví dụ hợp lệ cho mỗi tin client → world; dùng trong test và trong asyncapi sinh ra. packages/protocol/src/examples.ts">
 <header><span class="k k-const">const</span><a class="name" href="#clientExamples">clientExamples</a>
-<a class="open" data-zed="packages/protocol/src/examples.ts:112" title="Mở trong Zed">packages/protocol/src/examples.ts:112</a></header>
+<a class="open" data-zed="packages/protocol/src/examples.ts:109" title="Mở trong Zed">packages/protocol/src/examples.ts:109</a></header>
 <pre><code>const clientExamples: ByType&lt;ClientMessage&gt; = {</code></pre>
 <p>Một ví dụ hợp lệ cho mỗi tin client → world; dùng trong test và trong asyncapi sinh ra.</p>
 </article>
 <article id="serverExamples" class="sym" data-q="serverexamples một ví dụ hợp lệ cho mỗi tin world → client; dùng trong test và trong asyncapi sinh ra. packages/protocol/src/examples.ts">
 <header><span class="k k-const">const</span><a class="name" href="#serverExamples">serverExamples</a>
-<a class="open" data-zed="packages/protocol/src/examples.ts:144" title="Mở trong Zed">packages/protocol/src/examples.ts:144</a></header>
+<a class="open" data-zed="packages/protocol/src/examples.ts:141" title="Mở trong Zed">packages/protocol/src/examples.ts:141</a></header>
 <pre><code>const serverExamples: ByType&lt;ServerMessage&gt; = {</code></pre>
 <p>Một ví dụ hợp lệ cho mỗi tin world → client; dùng trong test và trong asyncapi sinh ra.</p>
 </article>
 <article id="busExamples" class="sym" data-q="busexamples một ví dụ hợp lệ cho mỗi sự kiện eventbus; dùng trong test và trong contracts sinh ra. packages/protocol/src/examples.ts">
 <header><span class="k k-const">const</span><a class="name" href="#busExamples">busExamples</a>
-<a class="open" data-zed="packages/protocol/src/examples.ts:357" title="Mở trong Zed">packages/protocol/src/examples.ts:357</a></header>
+<a class="open" data-zed="packages/protocol/src/examples.ts:354" title="Mở trong Zed">packages/protocol/src/examples.ts:354</a></header>
 <pre><code>const busExamples: BusByType = {</code></pre>
 <p>Một ví dụ hợp lệ cho mỗi sự kiện EventBus; dùng trong test và trong contracts sinh ra.</p>
 </article>
@@ -1232,143 +1232,162 @@ không có bước &quot;nhận thưởng&quot;: worker tự trao thưởng ho�
 <pre><code>type ErrorCode = z.output&lt;typeof ErrorCode&gt;;</code></pre>
 <p>Kiểu của <a href="#ErrorCode"><code>ErrorCode</code></a>.</p>
 </article>
-<article id="Look" class="sym" data-q="look diện mạo avatar: mỗi lớp (xem {@link look_layers}) là một khoá trong catalog wearables (`packages/core/src/catalog/wearables.ts`).
-`accessory` là null khi không đeo gì. packages/protocol/src/primitives.ts">
+<article id="LookVariant" class="sym" data-q="lookvariant khoá biến thể màu của một món wearable: số thứ tự hai chữ số, trùng đuôi tên file ảnh (`&quot;01&quot;`, `&quot;07&quot;`). packages/protocol/src/primitives.ts">
+<header><span class="k k-const">const</span><a class="name" href="#LookVariant">LookVariant</a>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:114" title="Mở trong Zed">packages/protocol/src/primitives.ts:114</a></header>
+<pre><code>const LookVariant = z.string().regex(/^[0-9]{2}$/);</code></pre>
+<p>Khoá biến thể màu của một món wearable: số thứ tự hai chữ số, trùng đuôi tên file ảnh (<code>&quot;01&quot;</code>, <code>&quot;07&quot;</code>).</p>
+</article>
+<article id="LookPart" class="sym" data-q="lookpart một phần của diện mạo: món (`itemkey` trong catalog wearables) và biến thể màu của nó.
+món không có màu để chọn (thân) bỏ `variant`. packages/protocol/src/primitives.ts">
+<header><span class="k k-const">const</span><a class="name" href="#LookPart">LookPart</a>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:120" title="Mở trong Zed">packages/protocol/src/primitives.ts:120</a></header>
+<pre><code>const LookPart = named(</code></pre>
+<p>Một phần của diện mạo: món (<code>itemKey</code> trong catalog wearables) và biến thể màu của nó. Món không có màu để chọn (thân) bỏ <code>variant</code>.</p>
+</article>
+<article id="LookPart--type" class="sym" data-q="lookpart kiểu của {@link lookpart}. packages/protocol/src/primitives.ts">
+<header><span class="k k-type">type</span><a class="name" href="#LookPart--type">LookPart</a>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:126" title="Mở trong Zed">packages/protocol/src/primitives.ts:126</a></header>
+<pre><code>type LookPart = z.infer&lt;typeof LookPart&gt;;</code></pre>
+<p>Kiểu của <a href="#LookPart"><code>LookPart</code></a>.</p>
+</article>
+<article id="Look" class="sym" data-q="look diện mạo avatar (spec/13 mục 6): mỗi lớp (xem {@link look_layers}) là một món trong catalog wearables
+(`packages/core/src/catalog/wearables.ts`). `hair` và `accessory` là null khi không có. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Look">Look</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:117" title="Mở trong Zed">packages/protocol/src/primitives.ts:117</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:132" title="Mở trong Zed">packages/protocol/src/primitives.ts:132</a></header>
 <pre><code>const Look = named(</code></pre>
-<p>Diện mạo avatar: mỗi lớp (xem <a href="#LOOK_LAYERS"><code>LOOK_LAYERS</code></a>) là một khoá trong catalog wearables (<code>packages/core/src/catalog/wearables.ts</code>). <code>accessory</code> là null khi không đeo gì.</p>
+<p>Diện mạo avatar (spec/13 mục 6): mỗi lớp (xem <a href="#LOOK_LAYERS"><code>LOOK_LAYERS</code></a>) là một món trong catalog wearables (<code>packages/core/src/catalog/wearables.ts</code>). <code>hair</code> và <code>accessory</code> là null khi không có.</p>
 </article>
 <article id="Look--type" class="sym" data-q="look kiểu của {@link look}. packages/protocol/src/primitives.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Look--type">Look</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:132" title="Mở trong Zed">packages/protocol/src/primitives.ts:132</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:144" title="Mở trong Zed">packages/protocol/src/primitives.ts:144</a></header>
 <pre><code>type Look = z.infer&lt;typeof Look&gt;;</code></pre>
 <p>Kiểu của <a href="#Look"><code>Look</code></a>.</p>
 </article>
 <article id="Presence" class="sym" data-q="presence trạng thái hiện diện của một user: `state` kèm `activity` nếu có (ví dụ đang `focusing`).
 dùng trong `space:snapshot`, `presence:changed` và rest. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Presence">Presence</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:138" title="Mở trong Zed">packages/protocol/src/primitives.ts:138</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:150" title="Mở trong Zed">packages/protocol/src/primitives.ts:150</a></header>
 <pre><code>const Presence = named(</code></pre>
 <p>Trạng thái hiện diện của một user: <code>state</code> kèm <code>activity</code> nếu có (ví dụ đang <code>focusing</code>). Dùng trong <code>space:snapshot</code>, <code>presence:changed</code> và REST.</p>
 </article>
 <article id="Presence--type" class="sym" data-q="presence kiểu của {@link presence}. packages/protocol/src/primitives.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Presence--type">Presence</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:144" title="Mở trong Zed">packages/protocol/src/primitives.ts:144</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:156" title="Mở trong Zed">packages/protocol/src/primitives.ts:156</a></header>
 <pre><code>type Presence = z.infer&lt;typeof Presence&gt;;</code></pre>
 <p>Kiểu của <a href="#Presence"><code>Presence</code></a>.</p>
 </article>
 <article id="ErrorBody" class="sym" data-q="errorbody hình dạng lỗi chung của mọi endpoint rest: `{ error: { code, message, details?, requestid?, retryafterms? } }`.
 `message` là câu tiếng việt cho người dùng; `details` là chi tiết máy đọc được (ví dụ lỗi zod theo trường). packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ErrorBody">ErrorBody</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:152" title="Mở trong Zed">packages/protocol/src/primitives.ts:152</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:164" title="Mở trong Zed">packages/protocol/src/primitives.ts:164</a></header>
 <pre><code>const ErrorBody = named(</code></pre>
 <p>Hình dạng lỗi chung của mọi endpoint REST: <code>{ error: { code, message, details?, requestId?, retryAfterMs? } }</code>. <code>message</code> là câu tiếng Việt cho người dùng; <code>details</code> là chi tiết máy đọc được (ví dụ lỗi zod theo trường).</p>
 </article>
 <article id="ErrorBody--type" class="sym" data-q="errorbody kiểu của {@link errorbody}. packages/protocol/src/primitives.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ErrorBody--type">ErrorBody</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:168" title="Mở trong Zed">packages/protocol/src/primitives.ts:168</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:180" title="Mở trong Zed">packages/protocol/src/primitives.ts:180</a></header>
 <pre><code>type ErrorBody = z.infer&lt;typeof ErrorBody&gt;;</code></pre>
 <p>Kiểu của <a href="#ErrorBody"><code>ErrorBody</code></a>.</p>
 </article>
 <article id="Cursor" class="sym" data-q="cursor cursor mờ (opaque) do server cấp cho phân trang; client chỉ gửi lại nguyên văn. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#Cursor">Cursor</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:171" title="Mở trong Zed">packages/protocol/src/primitives.ts:171</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:183" title="Mở trong Zed">packages/protocol/src/primitives.ts:183</a></header>
 <pre><code>const Cursor = z.string().min(1).max(512);</code></pre>
 <p>Cursor mờ (opaque) do server cấp cho phân trang; client chỉ gửi lại nguyên văn.</p>
 </article>
 <article id="CursorQuery" class="sym" data-q="cursorquery tham số phân trang theo cursor cho query string rest: `cursor` (tuỳ chọn) và `limit` (1–100, mặc định 20). packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CursorQuery">CursorQuery</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:173" title="Mở trong Zed">packages/protocol/src/primitives.ts:173</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:185" title="Mở trong Zed">packages/protocol/src/primitives.ts:185</a></header>
 <pre><code>const CursorQuery = z.object({</code></pre>
 <p>Tham số phân trang theo cursor cho query string REST: <code>cursor</code> (tuỳ chọn) và <code>limit</code> (1–100, mặc định 20).</p>
 </article>
 <article id="page" class="sym" data-q="page dựng schema một trang kết quả phân trang theo cursor: `{ items, nextcursor }`.
 `nextcursor = null` nghĩa là hết dữ liệu. packages/protocol/src/primitives.ts">
 <header><span class="k k-function">function</span><a class="name" href="#page">page</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:182" title="Mở trong Zed">packages/protocol/src/primitives.ts:182</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:194" title="Mở trong Zed">packages/protocol/src/primitives.ts:194</a></header>
 <pre><code>function page&lt;T extends z.ZodType&gt;(item: T)</code></pre>
 <p>Dựng schema một trang kết quả phân trang theo cursor: <code>{ items, nextCursor }</code>. <code>nextCursor = null</code> nghĩa là hết dữ liệu.</p>
 </article>
 <article id="UserSummary" class="sym" data-q="usersummary thông tin rút gọn của một user để hiện tên và ảnh (`userid`, `handle`, `displayname`, `photokey`).
 dùng ở cả realtime và rest. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#UserSummary">UserSummary</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:192" title="Mở trong Zed">packages/protocol/src/primitives.ts:192</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:204" title="Mở trong Zed">packages/protocol/src/primitives.ts:204</a></header>
 <pre><code>const UserSummary = named(</code></pre>
 <p>Thông tin rút gọn của một user để hiện tên và ảnh (<code>userId</code>, <code>handle</code>, <code>displayName</code>, <code>photoKey</code>). Dùng ở cả realtime và REST.</p>
 </article>
 <article id="UserSummary--type" class="sym" data-q="usersummary kiểu của {@link usersummary}. packages/protocol/src/primitives.ts">
 <header><span class="k k-type">type</span><a class="name" href="#UserSummary--type">UserSummary</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:202" title="Mở trong Zed">packages/protocol/src/primitives.ts:202</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:214" title="Mở trong Zed">packages/protocol/src/primitives.ts:214</a></header>
 <pre><code>type UserSummary = z.infer&lt;typeof UserSummary&gt;;</code></pre>
 <p>Kiểu của <a href="#UserSummary"><code>UserSummary</code></a>.</p>
 </article>
 <article id="ZoneRhythm" class="sym" data-q="zonerhythm nhịp chung đang chạy của một zone (zonerhythm): server giữ mốc `startedat`, ai muốn thì nhập (`participantids`).
 client tự tính pha từ `startedat`; `phase`/`phaseendsat` chỉ để tiện hiển thị. gửi trong `rhythm:state`, `zone:entered.context`, `space:snapshot`. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZoneRhythm">ZoneRhythm</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:208" title="Mở trong Zed">packages/protocol/src/primitives.ts:208</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:220" title="Mở trong Zed">packages/protocol/src/primitives.ts:220</a></header>
 <pre><code>const ZoneRhythm = named(</code></pre>
 <p>Nhịp chung đang chạy của một zone (ZoneRhythm): server giữ mốc <code>startedAt</code>, ai muốn thì nhập (<code>participantIds</code>). Client tự tính pha từ <code>startedAt</code>; <code>phase</code>/<code>phaseEndsAt</code> chỉ để tiện hiển thị. Gửi trong <code>rhythm:state</code>, <code>zone:entered.context</code>, <code>space:snapshot</code>.</p>
 </article>
 <article id="ZoneRhythm--type" class="sym" data-q="zonerhythm kiểu của {@link zonerhythm}. packages/protocol/src/primitives.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ZoneRhythm--type">ZoneRhythm</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:221" title="Mở trong Zed">packages/protocol/src/primitives.ts:221</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:233" title="Mở trong Zed">packages/protocol/src/primitives.ts:233</a></header>
 <pre><code>type ZoneRhythm = z.infer&lt;typeof ZoneRhythm&gt;;</code></pre>
 <p>Kiểu của <a href="#ZoneRhythm"><code>ZoneRhythm</code></a>.</p>
 </article>
 <article id="ItemState" class="sym" data-q="itemstate trạng thái thay đổi được của một spaceitem có công dụng, phân biệt theo `function`.
 client đổi radio/máy chiếu bằng `item:set_state`; world báo cho cả xóm bằng `item:state_changed`. `shelf` và `mascot` do server cập nhật. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ItemState">ItemState</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:227" title="Mở trong Zed">packages/protocol/src/primitives.ts:227</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:239" title="Mở trong Zed">packages/protocol/src/primitives.ts:239</a></header>
 <pre><code>const ItemState = named(</code></pre>
 <p>Trạng thái thay đổi được của một SpaceItem có công dụng, phân biệt theo <code>function</code>. Client đổi radio/máy chiếu bằng <code>item:set_state</code>; world báo cho cả xóm bằng <code>item:state_changed</code>. <code>shelf</code> và <code>mascot</code> do server cập nhật.</p>
 </article>
 <article id="ItemState--type" class="sym" data-q="itemstate kiểu của {@link itemstate}. packages/protocol/src/primitives.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ItemState--type">ItemState</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:264" title="Mở trong Zed">packages/protocol/src/primitives.ts:264</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:276" title="Mở trong Zed">packages/protocol/src/primitives.ts:276</a></header>
 <pre><code>type ItemState = z.infer&lt;typeof ItemState&gt;;</code></pre>
 <p>Kiểu của <a href="#ItemState"><code>ItemState</code></a>.</p>
 </article>
 <article id="SpaceItem" class="sym" data-q="spaceitem một đồ vật đã đặt (hoặc đang cất trong kho xóm) trên bản đồ của một xóm (spaceitem).
 gồm cả đồ có sẵn từ template (`builtin: true`) và đồ mua. dùng chung cho realtime và rest. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SpaceItem">SpaceItem</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:270" title="Mở trong Zed">packages/protocol/src/primitives.ts:270</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:282" title="Mở trong Zed">packages/protocol/src/primitives.ts:282</a></header>
 <pre><code>const SpaceItem = named(</code></pre>
 <p>Một đồ vật đã đặt (hoặc đang cất trong kho xóm) trên bản đồ của một xóm (SpaceItem). Gồm cả đồ có sẵn từ template (<code>builtin: true</code>) và đồ mua. Dùng chung cho realtime và REST.</p>
 </article>
 <article id="SpaceItem--type" class="sym" data-q="spaceitem kiểu của {@link spaceitem}. packages/protocol/src/primitives.ts">
 <header><span class="k k-type">type</span><a class="name" href="#SpaceItem--type">SpaceItem</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:291" title="Mở trong Zed">packages/protocol/src/primitives.ts:291</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:303" title="Mở trong Zed">packages/protocol/src/primitives.ts:303</a></header>
 <pre><code>type SpaceItem = z.infer&lt;typeof SpaceItem&gt;;</code></pre>
 <p>Kiểu của <a href="#SpaceItem"><code>SpaceItem</code></a>.</p>
 </article>
 <article id="ZoneSettings" class="sym" data-q="zonesettings cài đặt riêng của một zone trong một xóm: tên hiển thị (`name`), `privacy`, `mode`, gắn với object tiled qua `mapkey`. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZoneSettings">ZoneSettings</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:294" title="Mở trong Zed">packages/protocol/src/primitives.ts:294</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:306" title="Mở trong Zed">packages/protocol/src/primitives.ts:306</a></header>
 <pre><code>const ZoneSettings = z.object({</code></pre>
 <p>Cài đặt riêng của một zone trong một xóm: tên hiển thị (<code>name</code>), <code>privacy</code>, <code>mode</code>, gắn với object Tiled qua <code>mapKey</code>.</p>
 </article>
 <article id="WalletBalance" class="sym" data-q="walletbalance số dư của một ví: chủ (`owner`, `ownerid`), loại tiền (`currency`) và `balance` hiện tại. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#WalletBalance">WalletBalance</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:304" title="Mở trong Zed">packages/protocol/src/primitives.ts:304</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:316" title="Mở trong Zed">packages/protocol/src/primitives.ts:316</a></header>
 <pre><code>const WalletBalance = named(</code></pre>
 <p>Số dư của một ví: chủ (<code>owner</code>, <code>ownerId</code>), loại tiền (<code>currency</code>) và <code>balance</code> hiện tại.</p>
 </article>
 <article id="WalletBalance--type" class="sym" data-q="walletbalance kiểu của {@link walletbalance}. packages/protocol/src/primitives.ts">
 <header><span class="k k-type">type</span><a class="name" href="#WalletBalance--type">WalletBalance</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:309" title="Mở trong Zed">packages/protocol/src/primitives.ts:309</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:321" title="Mở trong Zed">packages/protocol/src/primitives.ts:321</a></header>
 <pre><code>type WalletBalance = z.output&lt;typeof WalletBalance&gt;;</code></pre>
 <p>Kiểu của <a href="#WalletBalance"><code>WalletBalance</code></a>.</p>
 </article>
 <article id="ChatText" class="sym" data-q="chattext nội dung một tin chat: đã cắt khoảng trắng hai đầu, 1–2000 ký tự. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ChatText">ChatText</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:312" title="Mở trong Zed">packages/protocol/src/primitives.ts:312</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:324" title="Mở trong Zed">packages/protocol/src/primitives.ts:324</a></header>
 <pre><code>const ChatText = z.string().trim().min(1).max(2000);</code></pre>
 <p>Nội dung một tin chat: đã cắt khoảng trắng hai đầu, 1–2000 ký tự.</p>
 </article>
 <article id="MediaRoomName" class="sym" data-q="mediaroomname tên phòng livekit (mediaroom): `space-{spaceid}` (proximity) hoặc `zone-{zoneid}`. packages/protocol/src/primitives.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MediaRoomName">MediaRoomName</a>
-<a class="open" data-zed="packages/protocol/src/primitives.ts:314" title="Mở trong Zed">packages/protocol/src/primitives.ts:314</a></header>
+<a class="open" data-zed="packages/protocol/src/primitives.ts:326" title="Mở trong Zed">packages/protocol/src/primitives.ts:326</a></header>
 <pre><code>const MediaRoomName = z.string().regex(/^(space|zone)-[0-9a-f-]{36}$/);</code></pre>
 <p>Tên phòng LiveKit (MediaRoom): <code>space-{spaceId}</code> (proximity) hoặc <code>zone-{zoneId}</code>.</p>
 </article>
@@ -3494,7 +3513,7 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 </section>
 </section>
 <section class="group" id="g--xom-core">
-<h2>@xom/core <small>268 symbol</small></h2>
+<h2>@xom/core <small>260 symbol</small></h2>
 <p class="gnote">Luật thuần, SpaceSim, catalog, port. Không I/O.</p>
 <section class="file" data-file="packages/core/src/catalog/items.ts">
 <h3><a data-zed="packages/core/src/catalog/items.ts">catalog/items.ts</a></h3>
@@ -3563,105 +3582,53 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 </section>
 <section class="file" data-file="packages/core/src/catalog/wearables.ts">
 <h3><a data-zed="packages/core/src/catalog/wearables.ts">catalog/wearables.ts</a></h3>
-<article id="LookLayer" class="sym" data-q="looklayer một lớp của diện mạo (look): `body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`. lấy từ `look_layers` của protocol. packages/core/src/catalog/wearables.ts">
+<article id="LookLayer" class="sym" data-q="looklayer một lớp của diện mạo (look): `body`, `hair`, `outfit`, `accessory`. lấy từ `look_layers` của protocol. packages/core/src/catalog/wearables.ts">
 <header><span class="k k-type">type</span><a class="name" href="#LookLayer">LookLayer</a>
 <a class="open" data-zed="packages/core/src/catalog/wearables.ts:13" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:13</a></header>
 <pre><code>type LookLayer = (typeof LOOK_LAYERS)[number];</code></pre>
-<p>Một lớp của diện mạo (Look): <code>body</code>, <code>skin</code>, <code>eyes</code>, <code>hair</code>, <code>top</code>, <code>bottom</code>, <code>shoes</code>, <code>accessory</code>. Lấy từ <a href="#LOOK_LAYERS"><code>LOOK_LAYERS</code></a> của protocol.</p>
-</article>
-<article id="Ramp" class="sym" data-q="ramp dải 4 sắc (mã màu hex) từ sáng đến đậm. thay đúng từng màu khoá khi ghép lớp. packages/core/src/catalog/wearables.ts">
-<header><span class="k k-type">type</span><a class="name" href="#Ramp">Ramp</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:16" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:16</a></header>
-<pre><code>type Ramp = readonly [string, string, string, string];</code></pre>
-<p>Dải 4 sắc (mã màu hex) từ sáng đến đậm. Thay đúng từng màu khoá khi ghép lớp.</p>
-</article>
-<article id="PaletteChannel" class="sym" data-q="palettechannel kênh đổi màu của một món:
-- `skin`: màu da
-- `hair`: màu tóc
-- `iris`: màu mắt
-- `primary`: màu vải chính (áo, quần, giày, phụ kiện) packages/core/src/catalog/wearables.ts">
-<header><span class="k k-type">type</span><a class="name" href="#PaletteChannel">PaletteChannel</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:25" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:25</a></header>
-<pre><code>type PaletteChannel = &quot;skin&quot; | &quot;hair&quot; | &quot;iris&quot; | &quot;primary&quot;;</code></pre>
-<p>Kênh đổi màu của một món:</p><ul><li><code>skin</code>: màu da</li><li><code>hair</code>: màu tóc</li><li><code>iris</code>: màu mắt</li><li><code>primary</code>: màu vải chính (áo, quần, giày, phụ kiện)</li></ul>
-</article>
-<article id="WearableVariant" class="sym" data-q="wearablevariant một biến thể màu của món wearable. packages/core/src/catalog/wearables.ts">
-<header><span class="k k-interface">interface</span><a class="name" href="#WearableVariant">WearableVariant</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:28" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:28</a></header>
-<pre><code>interface WearableVariant</code></pre>
-<p>Một biến thể màu của món wearable.</p>
+<p>Một lớp của diện mạo (Look): <code>body</code>, <code>hair</code>, <code>outfit</code>, <code>accessory</code>. Lấy từ <a href="#LOOK_LAYERS"><code>LOOK_LAYERS</code></a> của protocol.</p>
 </article>
 <article id="WearableItem" class="sym" data-q="wearableitem một món đồ mặc (wearable) trong catalog; giá trong ví cá nhân (xu). spec 13. packages/core/src/catalog/wearables.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#WearableItem">WearableItem</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:36" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:36</a></header>
+<a class="open" data-zed="packages/core/src/catalog/wearables.ts:16" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:16</a></header>
 <pre><code>interface WearableItem extends CatalogItemBase</code></pre>
 <p>Một món đồ mặc (wearable) trong catalog; giá trong ví cá nhân (Xu). Spec 13.</p>
 </article>
-<article id="KEY_RAMPS" class="sym" data-q="key_ramps màu khoá trong ảnh nguồn của từng kênh, cũng là biến thể mặc định; khi ghép lớp thay từng màu khoá bằng màu của biến thể. packages/core/src/catalog/wearables.ts">
-<header><span class="k k-const">const</span><a class="name" href="#KEY_RAMPS">KEY_RAMPS</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:61" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:61</a></header>
-<pre><code>const KEY_RAMPS: Readonly&lt;Record&lt;PaletteChannel, Ramp&gt;&gt; = {</code></pre>
-<p>Màu khoá trong ảnh nguồn của từng kênh, cũng là biến thể mặc định; khi ghép lớp thay từng màu khoá bằng màu của biến thể.</p>
-</article>
-<article id="SKIN_TONES" class="sym" data-q="skin_tones bảng màu da: khoá `tone_1` đến `tone_8`, kèm tên hiện và {@link ramp}. packages/core/src/catalog/wearables.ts">
-<header><span class="k k-const">const</span><a class="name" href="#SKIN_TONES">SKIN_TONES</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:69" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:69</a></header>
-<pre><code>const SKIN_TONES: Readonly&lt;Record&lt;string, { name: string; ramp: Ramp }&gt;&gt; = {</code></pre>
-<p>Bảng màu da: khoá <code>tone_1</code> đến <code>tone_8</code>, kèm tên hiện và <a href="#Ramp"><code>Ramp</code></a>.</p>
-</article>
-<article id="HAIR_COLORS" class="sym" data-q="hair_colors bảng màu tóc: khoá màu, tên hiện và {@link ramp}. packages/core/src/catalog/wearables.ts">
-<header><span class="k k-const">const</span><a class="name" href="#HAIR_COLORS">HAIR_COLORS</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:81" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:81</a></header>
-<pre><code>const HAIR_COLORS: Readonly&lt;Record&lt;string, { name: string; ramp: Ramp }&gt;&gt; = {</code></pre>
-<p>Bảng màu tóc: khoá màu, tên hiện và <a href="#Ramp"><code>Ramp</code></a>.</p>
-</article>
-<article id="IRIS_COLORS" class="sym" data-q="iris_colors bảng màu mắt (mống mắt): khoá màu, tên hiện và {@link ramp} (4 sắc giống nhau). packages/core/src/catalog/wearables.ts">
-<header><span class="k k-const">const</span><a class="name" href="#IRIS_COLORS">IRIS_COLORS</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:95" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:95</a></header>
-<pre><code>const IRIS_COLORS: Readonly&lt;Record&lt;string, { name: string; ramp: Ramp }&gt;&gt; = {</code></pre>
-<p>Bảng màu mắt (mống mắt): khoá màu, tên hiện và <a href="#Ramp"><code>Ramp</code></a> (4 sắc giống nhau).</p>
-</article>
-<article id="CLOTH_COLORS" class="sym" data-q="cloth_colors bảng màu vải (kênh `primary`): khoá màu, tên hiện và {@link ramp}. packages/core/src/catalog/wearables.ts">
-<header><span class="k k-const">const</span><a class="name" href="#CLOTH_COLORS">CLOTH_COLORS</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:104" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:104</a></header>
-<pre><code>const CLOTH_COLORS: Readonly&lt;Record&lt;string, { name: string; ramp: Ramp }&gt;&gt; = {</code></pre>
-<p>Bảng màu vải (kênh <code>primary</code>): khoá màu, tên hiện và <a href="#Ramp"><code>Ramp</code></a>.</p>
-</article>
-<article id="PALETTES" class="sym" data-q="palettes bảng màu theo kênh, để client tra ramp từ `variant`. packages/core/src/catalog/wearables.ts">
-<header><span class="k k-const">const</span><a class="name" href="#PALETTES">PALETTES</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:123" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:123</a></header>
-<pre><code>const PALETTES: Readonly&lt;</code></pre>
-<p>Bảng màu theo kênh, để client tra ramp từ <code>variant</code>.</p>
+<article id="variantKeys" class="sym" data-q="variantkeys số thứ tự `1..count` thành khoá biến thể hai chữ số: `variantkeys(3)` → `[&quot;01&quot;, &quot;02&quot;, &quot;03&quot;]`. packages/core/src/catalog/wearables.ts">
+<header><span class="k k-function">function</span><a class="name" href="#variantKeys">variantKeys</a>
+<a class="open" data-zed="packages/core/src/catalog/wearables.ts:33" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:33</a></header>
+<pre><code>function variantKeys(count: number): readonly string[]</code></pre>
+<p>Số thứ tự <code>1..count</code> thành khoá biến thể hai chữ số: <code>variantKeys(3)</code> → <code>[&quot;01&quot;, &quot;02&quot;, &quot;03&quot;]</code>.</p>
 </article>
 <article id="WEARABLE_ITEMS" class="sym" data-q="wearable_items toàn bộ catalog đồ mặc wearable; nguồn sự thật để seed bảng `items`. `price: 0` = miễn phí, ai cũng có. packages/core/src/catalog/wearables.ts">
 <header><span class="k k-const">const</span><a class="name" href="#WEARABLE_ITEMS">WEARABLE_ITEMS</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:177" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:177</a></header>
+<a class="open" data-zed="packages/core/src/catalog/wearables.ts:115" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:115</a></header>
 <pre><code>const WEARABLE_ITEMS: readonly WearableItem[] = [</code></pre>
 <p>Toàn bộ catalog đồ mặc wearable; nguồn sự thật để seed bảng <a href="#items"><code>items</code></a>. <code>price: 0</code> = miễn phí, ai cũng có.</p>
 </article>
 <article id="WEARABLES_BY_KEY" class="sym" data-q="wearables_by_key tra nhanh món wearable theo `itemkey`. packages/core/src/catalog/wearables.ts">
 <header><span class="k k-const">const</span><a class="name" href="#WEARABLES_BY_KEY">WEARABLES_BY_KEY</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:247" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:247</a></header>
+<a class="open" data-zed="packages/core/src/catalog/wearables.ts:124" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:124</a></header>
 <pre><code>const WEARABLES_BY_KEY: ReadonlyMap&lt;string, WearableItem&gt; = new Map(</code></pre>
 <p>Tra nhanh món wearable theo <code>itemKey</code>.</p>
 </article>
 <article id="getWearable" class="sym" data-q="getwearable món wearable theo `itemkey`; `undefined` nếu không có. packages/core/src/catalog/wearables.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getWearable">getWearable</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:252" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:252</a></header>
+<a class="open" data-zed="packages/core/src/catalog/wearables.ts:129" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:129</a></header>
 <pre><code>function getWearable(itemKey: string): WearableItem | undefined</code></pre>
 <p>Món wearable theo <code>itemKey</code>; <code>undefined</code> nếu không có.</p>
 </article>
-<article id="OPTIONAL_LAYERS" class="sym" data-q="optional_layers các lớp có thể để trống trong `look`. `bottom` chỉ được trống khi `top` là `fullbody`. packages/core/src/catalog/wearables.ts">
+<article id="OPTIONAL_LAYERS" class="sym" data-q="optional_layers các lớp có thể để trống (`null`) trong `look`; `body` và `outfit` luôn có. packages/core/src/catalog/wearables.ts">
 <header><span class="k k-const">const</span><a class="name" href="#OPTIONAL_LAYERS">OPTIONAL_LAYERS</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:257" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:257</a></header>
-<pre><code>const OPTIONAL_LAYERS: readonly LookLayer[] = [&quot;hair&quot;, &quot;bottom&quot;, &quot;shoes&quot;, &quot;accessory&quot;];</code></pre>
-<p>Các lớp có thể để trống trong <a href="#Look"><code>Look</code></a>. <code>bottom</code> chỉ được trống khi <code>top</code> là <code>fullBody</code>.</p>
+<a class="open" data-zed="packages/core/src/catalog/wearables.ts:134" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:134</a></header>
+<pre><code>const OPTIONAL_LAYERS: readonly LookLayer[] = [&quot;hair&quot;, &quot;accessory&quot;];</code></pre>
+<p>Các lớp có thể để trống (<code>null</code>) trong <a href="#Look"><code>Look</code></a>; <code>body</code> và <code>outfit</code> luôn có.</p>
 </article>
-<article id="DEFAULT_LOOK" class="sym" data-q="default_look diện mạo mặc định của avatar mới (spec 13 §6). hình dạng chính thức do packages/protocol chốt. packages/core/src/catalog/wearables.ts">
+<article id="DEFAULT_LOOK" class="sym" data-q="default_look diện mạo mặc định của avatar mới (spec 13 mục 6). hình dạng chính thức (`look`) do packages/protocol chốt; core chỉ giữ giá trị. packages/core/src/catalog/wearables.ts">
 <header><span class="k k-const">const</span><a class="name" href="#DEFAULT_LOOK">DEFAULT_LOOK</a>
-<a class="open" data-zed="packages/core/src/catalog/wearables.ts:260" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:260</a></header>
+<a class="open" data-zed="packages/core/src/catalog/wearables.ts:137" title="Mở trong Zed">packages/core/src/catalog/wearables.ts:137</a></header>
 <pre><code>const DEFAULT_LOOK = {</code></pre>
-<p>Diện mạo mặc định của avatar mới (spec 13 §6). Hình dạng chính thức do packages/protocol chốt.</p>
+<p>Diện mạo mặc định của avatar mới (spec 13 mục 6). Hình dạng chính thức (<a href="#Look"><code>Look</code></a>) do packages/protocol chốt; core chỉ giữ giá trị.</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/ports/clock.ts">
@@ -5620,11 +5587,11 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 <pre><code>const zoneModeEnum = pgEnum(&quot;zone_mode&quot;, ZONE_MODES);</code></pre>
 <p>Enum <code>zone_mode</code>: <code>talk</code> (cả phòng nghe nhau), <code>quiet</code> (chỉ chat, không mic), <code>stage</code> (chỉ người trên sân khấu nói).</p>
 </article>
-<article id="lookLayerEnum" class="sym" data-q="looklayerenum enum `look_layer`: các lớp diện mạo của avatar (`body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`). packages/db/src/schema/enums.ts">
+<article id="lookLayerEnum" class="sym" data-q="looklayerenum enum `look_layer`: các lớp diện mạo của avatar (`body`, `hair`, `outfit`, `accessory`). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#lookLayerEnum">lookLayerEnum</a>
 <a class="open" data-zed="packages/db/src/schema/enums.ts:64" title="Mở trong Zed">packages/db/src/schema/enums.ts:64</a></header>
 <pre><code>const lookLayerEnum = pgEnum(&quot;look_layer&quot;, LOOK_LAYERS);</code></pre>
-<p>Enum <code>look_layer</code>: các lớp diện mạo của avatar (<code>body</code>, <code>skin</code>, <code>eyes</code>, <code>hair</code>, <code>top</code>, <code>bottom</code>, <code>shoes</code>, <code>accessory</code>).</p>
+<p>Enum <code>look_layer</code>: các lớp diện mạo của avatar (<code>body</code>, <code>hair</code>, <code>outfit</code>, <code>accessory</code>).</p>
 </article>
 <article id="itemKindEnum" class="sym" data-q="itemkindenum enum `item_kind`: `furniture` (đặt trong xóm) hoặc `wearable` (avatar mặc). packages/db/src/schema/enums.ts">
 <header><span class="k k-const">const</span><a class="name" href="#itemKindEnum">itemKindEnum</a>
@@ -5767,11 +5734,11 @@ mỗi `(user_id, item_key)` một dòng; `ledger_entry_id` là lần mua (duy nh
 </section>
 <section class="file" data-file="packages/db/src/schema/identity.ts">
 <h3><a data-zed="packages/db/src/schema/identity.ts">schema/identity.ts</a></h3>
-<article id="LookJson" class="sym" data-q="lookjson json của `users.look`: bản đồ lớp diện mạo (look) → `itemkey` hoặc khoá biến thể gốc. protocol kiểm tra hợp lệ. packages/db/src/schema/identity.ts">
+<article id="LookJson" class="sym" data-q="lookjson json của `users.look`: diện mạo (look, spec/13 mục 6), `{}` khi chưa chọn. hình dạng do `look` của protocol kiểm tra, db chỉ lưu. packages/db/src/schema/identity.ts">
 <header><span class="k k-type">type</span><a class="name" href="#LookJson">LookJson</a>
 <a class="open" data-zed="packages/db/src/schema/identity.ts:8" title="Mở trong Zed">packages/db/src/schema/identity.ts:8</a></header>
-<pre><code>type LookJson = Partial&lt;Record&lt;string, string&gt;&gt;;</code></pre>
-<p>JSON của <code>users.look</code>: bản đồ lớp diện mạo (Look) → <code>itemKey</code> hoặc khoá biến thể gốc. Protocol kiểm tra hợp lệ.</p>
+<pre><code>type LookJson = Record&lt;string, unknown&gt;;</code></pre>
+<p>JSON của <code>users.look</code>: diện mạo (Look, spec/13 mục 6), <code>{}</code> khi chưa chọn. Hình dạng do <a href="#Look"><code>Look</code></a> của protocol kiểm tra, DB chỉ lưu.</p>
 </article>
 <article id="users" class="sym" data-q="users bảng `users`: một dòng là một tài khoản xóm (hồ sơ nằm luôn ở đây). ghi bởi api (spec/03 §5).
 - `handle`: duy nhất, 3-30 ký tự `[a-z0-9_]`
@@ -5998,7 +5965,7 @@ ghi bởi api.
 </section>
 </section>
 <section class="group" id="g--xom-services">
-<h2>@xom/services <small>124 symbol</small></h2>
+<h2>@xom/services <small>125 symbol</small></h2>
 <p class="gnote">Use case: nhận port và db qua tham số.</p>
 <section class="file" data-file="packages/services/src/auth/access-tokens.ts">
 <h3><a data-zed="packages/services/src/auth/access-tokens.ts">auth/access-tokens.ts</a></h3>
@@ -6428,6 +6395,16 @@ request song song chờ ràng buộc khoá chính; khi request đầu commit, đ
 <p>Cập nhật kết quả khi thao tác hoàn thành.</p>
 </article>
 </section>
+<section class="file" data-file="packages/services/src/shared/look.ts">
+<h3><a data-zed="packages/services/src/shared/look.ts">shared/look.ts</a></h3>
+<article id="resolveLook" class="sym" data-q="resolvelook diện mạo hợp lệ từ giá trị lưu ở `users.look` (jsonb). thiếu, sai hình dạng (kể cả dữ liệu cũ trước khi
+đổi sang bốn lớp, spec/13 mục 6) thì dùng diện mạo mặc định; không trộn từng phần của hai bản. packages/services/src/shared/look.ts">
+<header><span class="k k-function">function</span><a class="name" href="#resolveLook">resolveLook</a>
+<a class="open" data-zed="packages/services/src/shared/look.ts:8" title="Mở trong Zed">packages/services/src/shared/look.ts:8</a></header>
+<pre><code>function resolveLook(stored: unknown): Look</code></pre>
+<p>Diện mạo hợp lệ từ giá trị lưu ở <code>users.look</code> (jsonb). Thiếu, sai hình dạng (kể cả dữ liệu cũ trước khi đổi sang bốn lớp, spec/13 mục 6) thì dùng diện mạo mặc định; không trộn từng phần của hai bản.</p>
+</article>
+</section>
 <section class="file" data-file="packages/services/src/shared/time.ts">
 <h3><a data-zed="packages/services/src/shared/time.ts">shared/time.ts</a></h3>
 <article id="addSeconds" class="sym" data-q="addseconds trả ngày mới bằng `d` cộng `s` giây. packages/services/src/shared/time.ts">
@@ -6654,57 +6631,57 @@ ném `not_found` nếu không tìm thấy thành viên hoặc xóm đã xoá. pa
 <h3><a data-zed="packages/services/src/users/profile.ts">users/profile.ts</a></h3>
 <article id="UserRow" class="sym" data-q="userrow một dòng bảng `users` đọc từ db. packages/services/src/users/profile.ts">
 <header><span class="k k-type">type</span><a class="name" href="#UserRow">UserRow</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:19" title="Mở trong Zed">packages/services/src/users/profile.ts:19</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:18" title="Mở trong Zed">packages/services/src/users/profile.ts:18</a></header>
 <pre><code>type UserRow = typeof users.$inferSelect;</code></pre>
 <p>Một dòng bảng <a href="#users"><code>users</code></a> đọc từ DB.</p>
 </article>
 <article id="isOwnPhotoKey" class="sym" data-q="isownphotokey đúng nếu `key` là ảnh đại diện nằm dưới tiền tố của chính `userid`, dạng `users/{userid}/photo/{uuidv7}.webp` hoặc `users/{userid}/photo/{uuidv7}.jpg`.
 chặn idor: không cho gắn ảnh của người khác làm `photokey` (spec/06 §r2). packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#isOwnPhotoKey">isOwnPhotoKey</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:36" title="Mở trong Zed">packages/services/src/users/profile.ts:36</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:24" title="Mở trong Zed">packages/services/src/users/profile.ts:24</a></header>
 <pre><code>function isOwnPhotoKey(userId: string, key: string): boolean</code></pre>
 <p>Đúng nếu <code>key</code> là ảnh đại diện nằm dưới tiền tố của chính <code>userId</code>, dạng <code>users/{userId}/photo/{uuidv7}.webp</code> hoặc <code>users/{userId}/photo/{uuidv7}.jpg</code>. Chặn IDOR: không cho gắn ảnh của người khác làm <code>photoKey</code> (spec/06 §R2).</p>
 </article>
 <article id="PHOTO_MAX_BYTES" class="sym" data-q="photo_max_bytes dung lượng tối đa của ảnh đại diện: 2 mb (spec/05, spec/06 §6). packages/services/src/users/profile.ts">
 <header><span class="k k-const">const</span><a class="name" href="#PHOTO_MAX_BYTES">PHOTO_MAX_BYTES</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:44" title="Mở trong Zed">packages/services/src/users/profile.ts:44</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:32" title="Mở trong Zed">packages/services/src/users/profile.ts:32</a></header>
 <pre><code>const PHOTO_MAX_BYTES = 2 * 1024 * 1024;</code></pre>
 <p>Dung lượng tối đa của ảnh đại diện: 2 MB (spec/05, spec/06 §6).</p>
 </article>
 <article id="PHOTO_UPLOAD_TTL_SECONDS" class="sym" data-q="photo_upload_ttl_seconds thời gian sống của vé tải ảnh đại diện lên kho lưu trữ: 5 phút (300 giây). packages/services/src/users/profile.ts">
 <header><span class="k k-const">const</span><a class="name" href="#PHOTO_UPLOAD_TTL_SECONDS">PHOTO_UPLOAD_TTL_SECONDS</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:46" title="Mở trong Zed">packages/services/src/users/profile.ts:46</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:34" title="Mở trong Zed">packages/services/src/users/profile.ts:34</a></header>
 <pre><code>const PHOTO_UPLOAD_TTL_SECONDS = 5 * 60;</code></pre>
 <p>Thời gian sống của vé tải ảnh đại diện lên kho lưu trữ: 5 phút (300 giây).</p>
 </article>
 <article id="createPhotoUpload" class="sym" data-q="createphotoupload xin vé tải ảnh đại diện lên kho lưu trữ (r2 hoặc disk).
 sinh key `users/{userid}/photo/{uuidv7}.{webp|jpg}`, trả vé có hạn 5 phút (300s), giới hạn 2 mb. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createPhotoUpload">createPhotoUpload</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:52" title="Mở trong Zed">packages/services/src/users/profile.ts:52</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:40" title="Mở trong Zed">packages/services/src/users/profile.ts:40</a></header>
 <pre><code>async function createPhotoUpload(</code></pre>
 <p>Xin vé tải ảnh đại diện lên kho lưu trữ (R2 hoặc disk). Sinh key <code>users/{userId}/photo/{uuidv7}.{webp|jpg}</code>, trả vé có hạn 5 phút (300s), giới hạn 2 MB.</p>
 </article>
-<article id="toMe" class="sym" data-q="tome đổi dòng `users` thành dto `me`. diện mạo thiếu lớp nào thì lấy mặc định; `needsonboarding` là true khi người dùng chưa lưu diện mạo nào. packages/services/src/users/profile.ts">
+<article id="toMe" class="sym" data-q="tome đổi dòng `users` thành dto `me`. diện mạo hỏng hoặc chưa có thì lấy mặc định; `needsonboarding` là true khi người dùng chưa lưu diện mạo nào. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#toMe">toMe</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:79" title="Mở trong Zed">packages/services/src/users/profile.ts:79</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:67" title="Mở trong Zed">packages/services/src/users/profile.ts:67</a></header>
 <pre><code>function toMe(u: UserRow): Me</code></pre>
-<p>Đổi dòng <a href="#users"><code>users</code></a> thành DTO <a href="#Me"><code>Me</code></a>. Diện mạo thiếu lớp nào thì lấy mặc định; <code>needsOnboarding</code> là true khi người dùng chưa lưu diện mạo nào.</p>
+<p>Đổi dòng <a href="#users"><code>users</code></a> thành DTO <a href="#Me"><code>Me</code></a>. Diện mạo hỏng hoặc chưa có thì lấy mặc định; <code>needsOnboarding</code> là true khi người dùng chưa lưu diện mạo nào.</p>
 </article>
 <article id="toUserSummary" class="sym" data-q="tousersummary đổi dòng `users` thành hồ sơ tóm tắt công khai (`userid`, `handle`, `displayname`, `photokey`), không lộ email. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#toUserSummary">toUserSummary</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:98" title="Mở trong Zed">packages/services/src/users/profile.ts:98</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:86" title="Mở trong Zed">packages/services/src/users/profile.ts:86</a></header>
 <pre><code>function toUserSummary(u: Pick&lt;UserRow, &quot;id&quot; | &quot;handle&quot; | &quot;displayName&quot; | &quot;photoKey&quot;&gt;): UserSummary</code></pre>
 <p>Đổi dòng <a href="#users"><code>users</code></a> thành hồ sơ tóm tắt công khai (<code>userId</code>, <code>handle</code>, <code>displayName</code>, <code>photoKey</code>), không lộ email.</p>
 </article>
 <article id="getUserById" class="sym" data-q="getuserbyid lấy user theo id; trả `null` nếu không có hoặc tài khoản đã bị xoá (`deletedat`). packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getUserById">getUserById</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:103" title="Mở trong Zed">packages/services/src/users/profile.ts:103</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:91" title="Mở trong Zed">packages/services/src/users/profile.ts:91</a></header>
 <pre><code>async function getUserById(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string): Promise&lt;UserRow | null&gt;</code></pre>
 <p>Lấy user theo id; trả <code>null</code> nếu không có hoặc tài khoản đã bị xoá (<code>deletedAt</code>).</p>
 </article>
 <article id="getMe" class="sym" data-q="getme lấy hồ sơ của chính người dùng. ném `not_found` nếu tài khoản không còn. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getMe">getMe</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:109" title="Mở trong Zed">packages/services/src/users/profile.ts:109</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:97" title="Mở trong Zed">packages/services/src/users/profile.ts:97</a></header>
 <pre><code>async function getMe(deps: Pick&lt;Deps, &quot;db&quot;&gt;, userId: string): Promise&lt;Me&gt;</code></pre>
 <p>Lấy hồ sơ của chính người dùng. Ném <code>not_found</code> nếu tài khoản không còn.</p>
 </article>
@@ -6714,13 +6691,13 @@ khi đổi `photokey`, dùng `head` kiểm tra object có thật, không quá 2 
 ghi db xong thì xoá object cũ; `photokey: null` thì gỡ ảnh và xoá object cũ.
 `handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#updateMe">updateMe</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:122" title="Mở trong Zed">packages/services/src/users/profile.ts:122</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:110" title="Mở trong Zed">packages/services/src/users/profile.ts:110</a></header>
 <pre><code>async function updateMe(</code></pre>
 <p>Sửa hồ sơ của chính mình (<code>handle</code>, <code>displayName</code>, <code>bio</code>, <code>photoKey</code>); không có trường nào thì trả hồ sơ hiện tại. <code>photoKey</code> phải null hoặc nằm dưới tiền tố của chính user, không thì <code>validation_failed</code>. Khi đổi <code>photoKey</code>, dùng <code>head</code> kiểm tra object có thật, không quá 2 MB, và loại ảnh khớp đuôi key. Ghi DB xong thì xoá object cũ; <code>photoKey: null</code> thì gỡ ảnh và xoá object cũ. <code>handle</code> trùng thì <code>handle_taken</code>; sai định dạng thì <code>validation_failed</code>.</p>
 </article>
 <article id="getUserByHandle" class="sym" data-q="getuserbyhandle lấy user theo handle; trả `null` nếu không có hoặc tài khoản đã bị xoá (`deletedat`). packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getUserByHandle">getUserByHandle</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:186" title="Mở trong Zed">packages/services/src/users/profile.ts:186</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:174" title="Mở trong Zed">packages/services/src/users/profile.ts:174</a></header>
 <pre><code>async function getUserByHandle(deps: Pick&lt;Deps, &quot;db&quot;&gt;, handle: string): Promise&lt;UserRow | null&gt;</code></pre>
 <p>Lấy user theo handle; trả <code>null</code> nếu không có hoặc tài khoản đã bị xoá (<code>deletedAt</code>).</p>
 </article>
@@ -6728,7 +6705,7 @@ ghi db xong thì xoá object cũ; `photokey: null` thì gỡ ảnh và xoá obje
 đếm số người theo dõi và đang theo dõi. `followedbyme` trả null nếu người xem chưa đăng nhập.
 ném `not_found` nếu không tìm thấy hoặc tài khoản đã bị xoá. không bao giờ trả email. packages/services/src/users/profile.ts">
 <header><span class="k k-function">function</span><a class="name" href="#getProfile">getProfile</a>
-<a class="open" data-zed="packages/services/src/users/profile.ts:196" title="Mở trong Zed">packages/services/src/users/profile.ts:196</a></header>
+<a class="open" data-zed="packages/services/src/users/profile.ts:184" title="Mở trong Zed">packages/services/src/users/profile.ts:184</a></header>
 <pre><code>async function getProfile(</code></pre>
 <p>Lấy hồ sơ công khai của một user theo handle. Đếm số người theo dõi và đang theo dõi. <code>followedByMe</code> trả null nếu người xem chưa đăng nhập. Ném <code>not_found</code> nếu không tìm thấy hoặc tài khoản đã bị xoá. Không bao giờ trả email.</p>
 </article>
@@ -6856,21 +6833,21 @@ mặc định `shared_spaces` (chung ít nhất một xóm); `everyone` cho tấ
 <h3><a data-zed="packages/services/src/world/members.ts">world/members.ts</a></h3>
 <article id="MemberProfile" class="sym" data-q="memberprofile hồ sơ thành viên để gọi `spacesim.join` (tên, diện mạo, vai trò, zone được phép vào); chưa gồm vị trí đã lưu và phiên tập trung. packages/services/src/world/members.ts">
 <header><span class="k k-type">type</span><a class="name" href="#MemberProfile">MemberProfile</a>
-<a class="open" data-zed="packages/services/src/world/members.ts:24" title="Mở trong Zed">packages/services/src/world/members.ts:24</a></header>
+<a class="open" data-zed="packages/services/src/world/members.ts:12" title="Mở trong Zed">packages/services/src/world/members.ts:12</a></header>
 <pre><code>type MemberProfile = Omit&lt;JoinParams, &quot;savedPosition&quot; | &quot;focusSession&quot;&gt;;</code></pre>
 <p>Hồ sơ thành viên để gọi <a href="#SpaceSim.join"><code>SpaceSim.join</code></a> (tên, diện mạo, vai trò, zone được phép vào); chưa gồm vị trí đã lưu và phiên tập trung.</p>
 </article>
 <article id="loadMemberProfile" class="sym" data-q="loadmemberprofile đọc hồ sơ để `spacesim.join` một thành viên; `role` lấy từ connection token vừa dùng. trả `null` nếu tài khoản không còn (đã xoá).
 diện mạo (`look`) hỏng thì dùng diện mạo mặc định. packages/services/src/world/members.ts">
 <header><span class="k k-function">function</span><a class="name" href="#loadMemberProfile">loadMemberProfile</a>
-<a class="open" data-zed="packages/services/src/world/members.ts:30" title="Mở trong Zed">packages/services/src/world/members.ts:30</a></header>
+<a class="open" data-zed="packages/services/src/world/members.ts:18" title="Mở trong Zed">packages/services/src/world/members.ts:18</a></header>
 <pre><code>async function loadMemberProfile(</code></pre>
 <p>Đọc hồ sơ để <a href="#SpaceSim.join"><code>SpaceSim.join</code></a> một thành viên; <code>role</code> lấy từ connection token vừa dùng. Trả <code>null</code> nếu tài khoản không còn (đã xoá). Diện mạo (<code>look</code>) hỏng thì dùng diện mạo mặc định.</p>
 </article>
 <article id="currentMembers" class="sym" data-q="currentmembers vai trò hiện tại của những người trong `userids` vẫn còn là thành viên xóm và không bị cấm. ai vắng mặt trong kết quả là đã bị mời ra hoặc cấm từ lúc kết nối.
 lưới an toàn của world bên cạnh busevent `member.left` (world kiểm tra định kỳ mỗi `membership_recheck_ms`). packages/services/src/world/members.ts">
 <header><span class="k k-function">function</span><a class="name" href="#currentMembers">currentMembers</a>
-<a class="open" data-zed="packages/services/src/world/members.ts:69" title="Mở trong Zed">packages/services/src/world/members.ts:69</a></header>
+<a class="open" data-zed="packages/services/src/world/members.ts:56" title="Mở trong Zed">packages/services/src/world/members.ts:56</a></header>
 <pre><code>async function currentMembers(</code></pre>
 <p>Vai trò hiện tại của những người trong <code>userIds</code> vẫn còn là thành viên xóm và không bị cấm. Ai vắng mặt trong kết quả là đã bị mời ra hoặc cấm từ lúc kết nối. Lưới an toàn của world bên cạnh BusEvent <code>member.left</code> (world kiểm tra định kỳ mỗi <a href="#MEMBERSHIP_RECHECK_MS"><code>MEMBERSHIP_RECHECK_MS</code></a>).</p>
 </article>

@@ -4370,50 +4370,28 @@ components:
     Look:
       type: object
       properties:
+        v:
+          type: number
+          const: 1
         body:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        skin:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        eyes:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
+          $ref: "#/components/schemas/LookPart"
         hair:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        top:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        bottom:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        shoes:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
+          anyOf:
+            - $ref: "#/components/schemas/LookPart"
+            - type: "null"
+        outfit:
+          $ref: "#/components/schemas/LookPart"
         accessory:
           anyOf:
-            - type: string
-              maxLength: 64
-              pattern: "^[a-z][a-z0-9_]*$"
+            - $ref: "#/components/schemas/LookPart"
             - type: "null"
       required:
+        - v
         - body
-        - skin
-        - eyes
         - hair
-        - top
-        - bottom
-        - shoes
+        - outfit
         - accessory
-      description: "Diện mạo avatar: khoá catalog cho từng lớp."
+      description: "Diện mạo avatar: món và biến thể màu cho từng lớp."
     LookChangedBusEvent:
       type: object
       properties:
@@ -4457,6 +4435,19 @@ components:
         - spaceId
         - data
       description: User đổi diện mạo.
+    LookPart:
+      type: object
+      properties:
+        itemKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z][a-z0-9_]*$"
+        variant:
+          type: string
+          pattern: "^[0-9]{2}$"
+      required:
+        - itemKey
+      description: "Một phần diện mạo: món và biến thể màu."
     MarkNotificationsReadRequest:
       anyOf:
         - type: object
@@ -9500,13 +9491,15 @@ components:
                 displayName: Minh
                 look:
                   &look
-                  body: body_a
-                  skin: skin_3
-                  eyes: eyes_round
-                  hair: hair_bob_brown
-                  top: top_tee_white
-                  bottom: bottom_jeans
-                  shoes: shoes_sneaker
+                  v: 1
+                  body:
+                    itemKey: body_01
+                  hair:
+                    itemKey: hair_01
+                    variant: "01"
+                  outfit:
+                    itemKey: outfit_01
+                    variant: "01"
                   accessory: null
                 x: 384
                 "y": 256

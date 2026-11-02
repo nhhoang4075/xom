@@ -1,24 +1,12 @@
 /** Đọc hồ sơ và vai trò thành viên cho world khi nhận kết nối (chỉ đọc). */
-import { DEFAULT_LOOK } from "@xom/core/catalog/wearables";
 import type { Role } from "@xom/core/rules";
 import type { JoinParams } from "@xom/core/sim";
 import { schema } from "@xom/db";
-import { Look } from "@xom/protocol";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
+import { resolveLook } from "#src/shared/look.ts";
 
 const { users, zones, zoneAccess, spaceMembers, spaceBans } = schema;
-
-const defaultLook: Look = {
-  body: DEFAULT_LOOK.body.itemKey,
-  skin: DEFAULT_LOOK.skin.itemKey,
-  eyes: DEFAULT_LOOK.eyes.itemKey,
-  hair: DEFAULT_LOOK.hair.itemKey,
-  top: DEFAULT_LOOK.top.itemKey,
-  bottom: DEFAULT_LOOK.bottom.itemKey,
-  shoes: DEFAULT_LOOK.shoes.itemKey,
-  accessory: null,
-};
 
 /** Hồ sơ thành viên để gọi `SpaceSim.join` (tên, diện mạo, vai trò, zone được phép vào); chưa gồm vị trí đã lưu và phiên tập trung. */
 export type MemberProfile = Omit<JoinParams, "savedPosition" | "focusSession">;
@@ -50,12 +38,11 @@ export async function loadMemberProfile(
     .from(zoneAccess)
     .innerJoin(zones, eq(zones.id, zoneAccess.zoneId))
     .where(and(eq(zoneAccess.userId, userId), eq(zones.spaceId, spaceId)));
-  const parsed = Look.safeParse({ ...defaultLook, ...(u.look as object) });
   return {
     userId,
     handle: u.handle,
     displayName: u.displayName,
-    look: parsed.success ? parsed.data : defaultLook,
+    look: resolveLook(u.look),
     role,
     zoneAccess: access.map((a) => a.zoneId),
     // TODO: saved position. No table stores it yet (spec/06), so every join spawns.

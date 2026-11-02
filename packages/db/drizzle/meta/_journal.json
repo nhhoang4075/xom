@@ -92,6 +92,13 @@
       "when": 1792780508631,
       "tag": "0012_drop_pair_add_quest_participants",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793651361600,
+      "tag": "0013_avatar_outfit_layer",
+      "breakpoints": true
     }
   ]
 }

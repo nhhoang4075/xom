@@ -3,47 +3,30 @@
   "$id": "Look.json",
   "type": "object",
   "properties": {
+    "v": {
+      "type": "number",
+      "const": 1
+    },
     "body": {
-      "type": "string",
-      "maxLength": 64,
-      "pattern": "^[a-z][a-z0-9_]*$"
-    },
-    "skin": {
-      "type": "string",
-      "maxLength": 64,
-      "pattern": "^[a-z][a-z0-9_]*$"
-    },
-    "eyes": {
-      "type": "string",
-      "maxLength": 64,
-      "pattern": "^[a-z][a-z0-9_]*$"
+      "$ref": "LookPart.json"
     },
     "hair": {
-      "type": "string",
-      "maxLength": 64,
-      "pattern": "^[a-z][a-z0-9_]*$"
+      "anyOf": [
+        {
+          "$ref": "LookPart.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
-    "top": {
-      "type": "string",
-      "maxLength": 64,
-      "pattern": "^[a-z][a-z0-9_]*$"
-    },
-    "bottom": {
-      "type": "string",
-      "maxLength": 64,
-      "pattern": "^[a-z][a-z0-9_]*$"
-    },
-    "shoes": {
-      "type": "string",
-      "maxLength": 64,
-      "pattern": "^[a-z][a-z0-9_]*$"
+    "outfit": {
+      "$ref": "LookPart.json"
     },
     "accessory": {
       "anyOf": [
         {
-          "type": "string",
-          "maxLength": 64,
-          "pattern": "^[a-z][a-z0-9_]*$"
+          "$ref": "LookPart.json"
         },
         {
           "type": "null"
@@ -52,14 +35,11 @@
     }
   },
   "required": [
+    "v",
     "body",
-    "skin",
-    "eyes",
     "hair",
-    "top",
-    "bottom",
-    "shoes",
+    "outfit",
     "accessory"
   ],
-  "description": "Diện mạo avatar: khoá catalog cho từng lớp."
+  "description": "Diện mạo avatar: món và biến thể màu cho từng lớp."
 }
