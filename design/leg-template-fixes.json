@@ -1,0 +1,99 @@
+{
+ "note": "Sửa viền ở phần trên hàng chân (cánh tay) mà chủ dự án vẽ tay trên Alex, tính từ file xuất so với bản tự động của Alex (Chân+2, Thân+1, viền). Chỉ lấy thay đổi viền; sửa họa tiết áo của Alex (khung 6,1, 2,1, 14,1) không áp lên thân trần. Khoá = khung gốc 'cột,hàng'; [x,y,op]: clear = bỏ viền, outline = thêm viền, shade = viền thành màu bóng da.",
+ "source": {
+  "name": "Alex",
+  "shape": "2,1,1"
+ },
+ "fixes": {
+  "1,2": [
+   [
+    12,
+    23,
+    "clear"
+   ],
+   [
+    12,
+    24,
+    "clear"
+   ]
+  ],
+  "13,2": [
+   [
+    3,
+    23,
+    "clear"
+   ],
+   [
+    3,
+    24,
+    "clear"
+   ]
+  ],
+  "15,2": [
+   [
+    3,
+    25,
+    "clear"
+   ]
+  ],
+  "16,2": [
+   [
+    12,
+    24,
+    "clear"
+   ]
+  ],
+  "18,2": [
+   [
+    15,
+    22,
+    "outline"
+   ]
+  ],
+  "20,1": [
+   [
+    2,
+    23,
+    "shade"
+   ],
+   [
+    13,
+    23,
+    "shade"
+   ]
+  ],
+  "21,2": [
+   [
+    0,
+    22,
+    "outline"
+   ]
+  ],
+  "3,2": [
+   [
+    12,
+    25,
+    "clear"
+   ]
+  ],
+  "4,2": [
+   [
+    3,
+    24,
+    "clear"
+   ]
+  ],
+  "8,1": [
+   [
+    2,
+    23,
+    "shade"
+   ],
+   [
+    13,
+    23,
+    "shade"
+   ]
+  ]
+ }
+}

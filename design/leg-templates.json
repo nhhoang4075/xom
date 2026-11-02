@@ -1,0 +1,404 @@
+{
+ "note": "Sinh bởi scripts/extract-leg-templates.ts từ phần vẽ tay của chủ dự án; không sửa tay",
+ "source": {
+  "name": "Alex",
+  "shape": "2,1,1"
+ },
+ "roles": "o viền; a-d quần tối→sáng; x-y giày tối→sáng",
+ "templates": {
+  "12,2": {
+   "r0": 26,
+   "rows": [
+    "...ocddcaaoo....",
+    "...ocdoccco.....",
+    "..ocddoocco.....",
+    "..oydo.ocxo.....",
+    "..oxxo..ooo.....",
+    "...oo..........."
+   ]
+  },
+  "13,2": {
+   "r0": 25,
+   "rows": [
+    "...oddddaao.....",
+    "..ocddoddcco....",
+    "..oddo.occcxo...",
+    ".oyddo..occxo...",
+    ".oxxo....ooo....",
+    "..oo............",
+    "................"
+   ]
+  },
+  "15,2": {
+   "r0": 26,
+   "rows": [
+    "....occddaoo....",
+    "...occocdddo....",
+    "...occoocdddo...",
+    "...oyxo.occxo...",
+    "....oo...oyxo...",
+    "..........oo...."
+   ]
+  },
+  "16,2": {
+   "r0": 25,
+   "rows": [
+    "....occcddoo....",
+    "...occcocdddo...",
+    "..occco.ocddxo..",
+    "..oycco..ocxxo..",
+    "..oxxo....ooo...",
+    "...oo...........",
+    "................"
+   ]
+  },
+  "10,2": {
+   "r0": 25,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddooooddo...",
+    "...odco...oo....",
+    "...oyyo.........",
+    "...oxxo.........",
+    "....oo.........."
+   ]
+  },
+  "7,2": {
+   "r0": 25,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddooooddo...",
+    "....oo...ocdo...",
+    ".........oyyo...",
+    ".........oxxo...",
+    "..........oo...."
+   ]
+  },
+  "18,2": {
+   "r0": 24,
+   "rows": [
+    "..ooaaobboaao...",
+    "...occcccccco...",
+    "...occbaabddo...",
+    "...occooobddo...",
+    "...oxxo..oddo...",
+    "....oo...oxxo...",
+    "..........oo....",
+    "................"
+   ]
+  },
+  "21,2": {
+   "r0": 24,
+   "rows": [
+    "...oaaobboaaoo..",
+    "...occcccccco...",
+    "...oddbaabcco...",
+    "...oddbooocco...",
+    "...oddo..oxxo...",
+    "...oxxo...oo....",
+    "....oo..........",
+    "................"
+   ]
+  },
+  "19,2": {
+   "r0": 26,
+   "rows": [
+    "...oocccccco....",
+    "...oxxoabddo....",
+    "....oo.obddo....",
+    "........oddo....",
+    "........oxxo....",
+    ".........oo....."
+   ]
+  },
+  "20,2": {
+   "r0": 24,
+   "rows": [
+    "..oaaaobboaaooo.",
+    "...occcccccco...",
+    "...occbaabddo...",
+    "...occooobddo...",
+    "...oxxo..oddo...",
+    "....oo...oxxo...",
+    "..........oo....",
+    "................"
+   ]
+  },
+  "22,2": {
+   "r0": 26,
+   "rows": [
+    "....occccccoo...",
+    "....oddbaoxxo...",
+    "....oddbo.oo....",
+    "....oddo........",
+    "....oxxo........",
+    ".....oo........."
+   ]
+  },
+  "23,2": {
+   "r0": 24,
+   "rows": [
+    ".oooaaobboaaao..",
+    "...occcccccco...",
+    "...oddbaabcco...",
+    "...oddbooocco...",
+    "...oddo..oxxo...",
+    "...oxxo...oo....",
+    "....oo..........",
+    "................"
+   ]
+  },
+  "0,2": {
+   "r0": 26,
+   "rows": [
+    "....ooaacddco...",
+    ".....occcodco...",
+    ".....occooddco..",
+    ".....oxco.odyo..",
+    ".....ooo..oxxo..",
+    "...........oo..."
+   ]
+  },
+  "1,2": {
+   "r0": 25,
+   "rows": [
+    ".....oaaddddo...",
+    "....occddoddco..",
+    "...oxccco.oddo..",
+    "...oxcco..oddyo.",
+    "....ooo....oxxo.",
+    "............oo..",
+    "................"
+   ]
+  },
+  "3,2": {
+   "r0": 26,
+   "rows": [
+    "....ooaddcco....",
+    "....odddcocco...",
+    "...odddcoocco...",
+    "...oxcco.oxyo...",
+    "...oxyo...oo....",
+    "....oo.........."
+   ]
+  },
+  "4,2": {
+   "r0": 25,
+   "rows": [
+    "....ooaaccco....",
+    "...odddcoccco...",
+    "..oxddco.occco..",
+    "..oxxco..occyo..",
+    "...ooo....oxxo..",
+    "...........oo...",
+    "................"
+   ]
+  },
+  "8,1": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "20,1": {
+   "r0": 25,
+   "rows": [
+    ".oooaaobboaaooo.",
+    "...occcccccco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "6,1": {
+   "r0": 26,
+   "rows": [
+    "...ocooooooco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "14,1": {
+   "r0": 26,
+   "rows": [
+    ".....ocaaooo....",
+    ".....odddco.....",
+    ".....odddco.....",
+    ".....odddco.....",
+    "......oxxxo.....",
+    ".......ooo......"
+   ]
+  },
+  "2,1": {
+   "r0": 26,
+   "rows": [
+    "....oooaaco.....",
+    ".....ocdddo.....",
+    ".....ocdddo.....",
+    ".....ocdddo.....",
+    ".....oxxxo......",
+    "......ooo......."
+   ]
+  },
+  "18,1": {
+   "r0": 25,
+   "rows": [
+    ".oooaaobboaaooo.",
+    "...occcccccco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "19,1": {
+   "r0": 25,
+   "rows": [
+    ".oooaaobboaaooo.",
+    "...occcccccco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "21,1": {
+   "r0": 25,
+   "rows": [
+    "...oaaobboaao...",
+    "...occcccccco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "22,1": {
+   "r0": 25,
+   "rows": [
+    ".oooaaobboaaooo.",
+    "...occcccccco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "23,1": {
+   "r0": 25,
+   "rows": [
+    ".oooaaobboaaooo.",
+    "...occcccccco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "11,1": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "10,1": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "9,1": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "7,1": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo..oxxo...",
+    "....oo....oo...."
+   ]
+  },
+  "9,2": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo...oo....",
+    "....oo.........."
+   ]
+  },
+  "8,2": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "....oo...oxxo...",
+    "..........oo...."
+   ]
+  },
+  "6,2": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "....oo...oxxo...",
+    "..........oo...."
+   ]
+  },
+  "11,2": {
+   "r0": 26,
+   "rows": [
+    "...ocaaaaaaco...",
+    "...oddbaabddo...",
+    "...oddboobddo...",
+    "...oddo..oddo...",
+    "...oxxo...oo....",
+    "....oo.........."
+   ]
+  }
+ }
+}

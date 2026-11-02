@@ -7,35 +7,35 @@
  "entries": {
   "idle.down": {
    "row": 1,
-   "col": 20,
-   "frames": 4,
+   "col": 18,
+   "frames": 6,
    "flipX": false,
    "sure": true,
-   "note": "hàng 1 có 6 khung mỗi hướng; lấy khung 2-5 vì đỉnh đầu khi đó là a,a,a+1,a+1 đúng nhún idle của spec"
+   "note": "hàng 1 có 6 khung mỗi hướng; dùng cả 6 (chủ dự án chọn 02/11/2026)"
   },
   "idle.left": {
    "row": 1,
-   "col": 14,
-   "frames": 4,
+   "col": 12,
+   "frames": 6,
    "flipX": false,
    "sure": true,
-   "note": "hàng 1 có 6 khung mỗi hướng; lấy khung 2-5 vì đỉnh đầu khi đó là a,a,a+1,a+1 đúng nhún idle của spec"
+   "note": "hàng 1 có 6 khung mỗi hướng; dùng cả 6 (chủ dự án chọn 02/11/2026)"
   },
   "idle.right": {
    "row": 1,
-   "col": 2,
-   "frames": 4,
+   "col": 0,
+   "frames": 6,
    "flipX": false,
    "sure": true,
-   "note": "hàng 1 có 6 khung mỗi hướng; lấy khung 2-5 vì đỉnh đầu khi đó là a,a,a+1,a+1 đúng nhún idle của spec"
+   "note": "hàng 1 có 6 khung mỗi hướng; dùng cả 6 (chủ dự án chọn 02/11/2026)"
   },
   "idle.up": {
    "row": 1,
-   "col": 8,
-   "frames": 4,
+   "col": 6,
+   "frames": 6,
    "flipX": false,
    "sure": true,
-   "note": "hàng 1 có 6 khung mỗi hướng; lấy khung 2-5 vì đỉnh đầu khi đó là a,a,a+1,a+1 đúng nhún idle của spec"
+   "note": "hàng 1 có 6 khung mỗi hướng; dùng cả 6 (chủ dự án chọn 02/11/2026)"
   },
   "walk.down": {
    "row": 2,

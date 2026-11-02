@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Xem người ghép từ mã</title>
+<style>
+  :root { color-scheme: light; --bg:#f6f4f9; --card:#fff; --ink:#1d1b26; --muted:#6b6878; --line:#e3e0ea; --accent:#5b4fd6; --stage:#e9e6f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, "Be Vietnam Pro", sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.lead { color:var(--muted); margin:0 0 18px; max-width:70ch; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px; }
+  .controls { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:14px; }
+  label { display:block; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+  .seg { display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 10px; font:inherit; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .stage { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; background:var(--stage); border-radius:12px; padding:16px; }
+  .stage figure { margin:0; text-align:center; }
+  .stage figcaption { font-size:12px; color:var(--muted); margin-top:4px; }
+  canvas { image-rendering:pixelated; display:block; background:#d9d5e6; border-radius:8px; }
+  .note { color:var(--muted); font-size:13px; }
+  code { background:#efecf6; padding:1px 5px; border-radius:5px; font-size:13px; }
+  .codes { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .codes span { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:8px; padding:2px 8px; font:12px ui-monospace, monospace; }
+  .codes i { width:14px; height:14px; border-radius:3px; border:1px solid rgba(0,0,0,.15); display:inline-block; }
+  #err { color:#b3261e; }
+  select { font:inherit; padding:5px 8px; border:1px solid var(--line, #e3e0ea); border-radius:8px; background:#fff; }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:8px; margin-top:6px; }
+  .gcard { background:#f1eff7; border:2px solid transparent; border-radius:10px; padding:6px; cursor:pointer; text-align:center; font:12px system-ui; }
+  .gcard[aria-current="true"] { border-color:#5b4fd6; }
+  .gcard canvas { image-rendering:pixelated; display:inline-block; vertical-align:bottom; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Người ghép từ mã nghĩa pixel</h1>
+  <p class="lead">Thân, mắt, áo, tóc đều được đọc từ <b>tờ mã</b> (mỗi pixel là một số ý nghĩa như <code>101</code> da, <code>302</code> áo, <code>603</code> tóc), rồi tô bằng <b>bảng màu</b> của từng món. Đổi bảng màu là đổi người, hình không đổi. Đây là kích thước gốc LimeZu, chưa qua bước đổi dáng Chân/Thân.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <div><label>Thân (bảng màu da)</label><div class="seg" id="body"></div></div>
+      <div><label>Kiểu áo</label><select id="outfitStyle"></select></div>
+      <div><label>Màu áo (bảng màu của kiểu)</label><div class="seg" id="outfitCol"></div></div>
+      <div><label>Kiểu tóc</label><select id="hairStyle"></select></div>
+      <div><label>Màu tóc (bảng màu của kiểu)</label><div class="seg" id="hair"></div></div>
+      <div><label>Động tác</label><div class="seg" id="anim"></div></div>
+      <div><label>Dáng</label><div class="seg" id="shape"></div></div>
+      <div><label>Thử ghép</label><div class="seg"><button id="rand">Ngẫu nhiên áo + tóc</button></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="stage" id="stage"></div>
+    <p class="note" id="err"></p>
+  </div>
+
+  <div class="panel">
+    <label>Tất cả kiểu áo với tóc, thân và màu đang chọn (Xuống, Trái, Lên; động tác đang chọn). Bấm một kiểu để chọn.</label>
+    <div class="gallery" id="gallery2"></div>
+  </div>
+
+  <div class="panel">
+    <label>Tất cả kiểu tóc ở dáng chuẩn (Xuống, Trái, Lên; theo thân, áo, màu tóc và động tác đang chọn). Bấm một kiểu để chọn.</label>
+    <div class="gallery" id="gallery"></div>
+  </div>
+
+  <div class="panel">
+    <label>Bảng mã đang dùng (mã → màu)</label>
+    <div class="codes" id="legend"></div>
+    <p class="note">Các bảng màu khác ngoài "gốc" do trang này đặt để minh hoạ, không lấy từ LimeZu. Áo, quần, giày là ba nhóm mã riêng (3xx, 4xx, 5xx) nên đổi màu độc lập; trong file LimeZu gốc giày tình cờ cùng màu tím với áo. Chỉ đổi màu của mã, không đổi hình.</p>
+  </div>
+</main>
+<script src="reshape.js"></script>
+<script src="leg-template.js"></script>
+<script src="codes.js"></script>
+<script>
+// Mở bằng file:// thì không đọc được các tờ mã (trình duyệt chặn fetch): chuyển sang server cục bộ
+if (location.protocol === "file:") location.replace("http://127.0.0.1:4794/design/code-preview.html");
+(async () => {
+  const C = window.XomCodes, $ = (id) => document.getElementById(id);
+  const CODES = "../assets-private/codes/", PAL = "palettes/";
+  const j = async (u) => { const r = await fetch(u, { cache: "no-store" }); if (!r.ok) throw new Error(`Không tải được ${u}`); return r.json(); };
+  // 29 kiểu tóc LimeZu; mỗi kiểu một tờ mã (id Hairstyle_<kiểu>_01) và bảng màu cho 6-7 màu (pal.variants)
+  const OFF_HAIRS = await fetch("hairs.json", { cache: "no-store" }).then((r) => r.json()).then((d) => d.disabled).catch(() => []); // kiểu tóc tạm chưa dùng: design/hairs.json
+  const HAIRS = Array.from({ length: 29 }, (_, i) => `Hairstyle_${String(i + 1).padStart(2, "0")}_01`).filter((id) => !OFF_HAIRS.includes(id.slice(10, 12)));
+  const OUTFITS = await fetch("outfits.json", { cache: "no-store" }).then((r) => r.json()).then((d) => d.enabled).catch(() => ["Outfit_01_01"]); // kiểu áo đang dùng: design/outfits.json
+  let sheets, pals, shapes;
+  const itemFiles = {}, itemLocal = () => { try { return JSON.parse(localStorage.getItem("xom.item-shapes.v1") || "{}"); } catch { return {}; } };
+  const itemShapes = (id) => C.snapShapes({ ...itemFiles[id], ...(itemLocal()[id] || {}) }, pals[id].colors);
+  try {
+    const names = ["Body_01", "Body_02", "Body_03", "Eyes_01", ...OUTFITS, ...HAIRS];
+    sheets = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await j(`${CODES}${n}.codes.json`)])));
+    shapes = (await j("shapes/body-hand.json")).shapes;
+    for (const id of [...OUTFITS, ...HAIRS]) itemFiles[id] = (await j(`shapes/${id}.json`)).shapes;
+    await window.XomLegs.load();
+    pals = Object.fromEntries(await Promise.all(["Body_01", "Body_02", "Body_03", ...OUTFITS, ...HAIRS].map(async (n) => [n, await j(`${PAL}${n}.json`)])));
+  } catch (e) { $("err").textContent = `${e.message}. Trang cần mở qua http ở thư mục gốc repo, và chạy bun scripts/build-codes.ts và bun scripts/build-items.ts trước.`; return; }
+
+  // bảng màu minh hoạ: đổi màu của mã, không đụng tới hình
+  const recolor = (base, map) => ({ ...base, colors: { ...base.colors, ...map } });
+  // áo (3xx), quần (4xx), giày (5xx) là ba nhóm mã riêng: mỗi nhóm có bảng chọn riêng, đổi nhóm này không đụng nhóm kia
+  const group = (base, codes, light, dark) => recolor(base, Object.fromEntries(codes.map((c, i) => [c, i === 0 ? light : dark])));
+  // màu áo = bảng màu thật của từng biến thể LimeZu (pal.variants), cùng một khung dáng
+  const outfitKeys = (id) => Object.keys(pals[id].variants || { "01": {} }).sort();
+  const outfitPalFor = (id, col = st.ocol) => { const v = pals[id].variants || {}; return recolor(pals[id], v[col] || v["01"] || {}); };
+  const outfitPal = () => outfitPalFor(st.outfit);
+  // màu tóc = bảng màu thật của từng biến thể trong LimeZu (pal.variants), cùng một tờ mã
+  const variantKeys = (style) => Object.keys(pals[style].variants || { "01": {} });
+  const hairPal = (style = st.hairStyle) => { const v = pals[style].variants || {}; return recolor(pals[style], v[st.hair] || v["01"] || {}); };
+  const st = { body: "Body_02", outfit: OUTFITS[0], ocol: "01", hairStyle: HAIRS[0], hair: "01", anim: 1, shape: "std" };
+  const DIRS = [["Xuống", 18], ["Trái", 12], ["Phải", 0], ["Lên", 6]];
+
+  function seg(id, items, key) {
+    const box = $(id); box.innerHTML = "";
+    for (const [label, v] of items) { const b = document.createElement("button"); b.textContent = label; b.setAttribute("aria-pressed", String(st[key] === v)); b.onclick = () => { st[key] = v; seg(id, items, key); draw(); legend(); }; box.append(b); }
+  }
+  seg("body", ["Body_01", "Body_02", "Body_03"].map((n, i) => [`Thân ${i + 1}`, n]), "body");
+  const outfitSel = $("outfitStyle"); OUTFITS.forEach((id) => outfitSel.append(new Option(`Kiểu ${id.slice(7, 9)}`, id)));
+  const outfitColors = () => { if (!outfitKeys(st.outfit).includes(st.ocol)) st.ocol = "01"; seg("outfitCol", outfitKeys(st.outfit).map((k) => [`Màu ${+k}`, k]), "ocol"); };
+  outfitSel.onchange = () => { st.outfit = outfitSel.value; outfitColors(); draw(); legend(); };
+  outfitColors();
+  const hairSel = $("hairStyle"); HAIRS.forEach((id) => hairSel.append(new Option(`Kiểu ${id.slice(10, 12)}`, id)));
+  const hairColors = () => { if (!variantKeys(st.hairStyle).includes(st.hair)) st.hair = "01"; seg("hair", variantKeys(st.hairStyle).map((k) => [`Màu ${+k}`, k]), "hair"); };
+  hairSel.onchange = () => { st.hairStyle = hairSel.value; hairColors(); draw(); legend(); };
+  hairColors();
+  seg("anim", [["Nhún", 1], ["Chạy", 2]], "anim");
+  seg("shape", [["Chuẩn (thân trần vẽ tay, áo và tóc sửa tay từng món)", "std"], ["Gốc LimeZu", "raw"]], "shape");
+
+  const R = window.XomReshape, L = window.XomLegs, W = 384, H = 96;
+  const layer = (sheet, pal) => ({ w: sheet.w, h: sheet.h, rgba: C.render(Int16Array.from(sheet.codes), pal, "") });
+  const toImage = (rgba) => new ImageData(new Uint8ClampedArray(rgba), W, H);
+  const canvasOf = (img) => { const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; c.getContext("2d").putImageData(img, 0, 0); return c; };
+  // mã mang trong kênh màu (R thấp, G cao) để reshape.js chèn hàng mà không pha màu; tô màu sau khi đổi dáng
+  const codeImage = (sheet) => { const img = new ImageData(W, H); sheet.codes.forEach((c, i) => { if (c >= 0) { img.data[i * 4] = c & 255; img.data[i * 4 + 1] = c >> 8; img.data[i * 4 + 3] = 255; } }); return img; };
+  const paint = (img, pal) => { const codes = new Int16Array(W * H); for (let i = 0; i < W * H; i++) codes[i] = img.data[i * 4 + 3] ? img.data[i * 4] | (img.data[i * 4 + 1] << 8) : C.EMPTY; return C.render(codes, pal, ""); };
+  const over = (dst, rgba) => { for (let i = 0; i < W * H; i++) { const a = rgba[i * 4 + 3]; if (!a) continue; const al = a / 255, ia = dst[i * 4 + 3] / 255, oa = al + ia * (1 - al); for (let k = 0; k < 3; k++) dst[i * 4 + k] = (rgba[i * 4 + k] * al + dst[i * 4 + k] * ia * (1 - al)) / oa; dst[i * 4 + 3] = oa * 255; } };
+  let layers;
+  function compose() {
+    const bp = pals[st.body];
+    if (st.shape === "raw") { layers = [layer(sheets[st.body], bp), layer(sheets.Eyes_01, bp), layer(sheets[st.outfit], outfitPal()), layer(sheets[st.hairStyle], hairPal())]; return; }
+    layers = compositeFor(st.hairStyle);
+  }
+  // thân trần dáng chuẩn, cùng các bước như Sprite Lab: thân+mắt (mã) → kế hoạch chèn hàng → thân trần (chân từ khung vẽ tay)
+  let bareCache = null;
+  function bareBody() {
+    if (bareCache && bareCache.key === st.body) return bareCache.data;
+    const bp = pals[st.body], src = toImage(layer(sheets[st.body], bp).rgba); over(src.data, layer(sheets.Eyes_01, bp).rgba);
+    const bare = R.reshapeData(src, 2, 1, true);
+    L.applyNative(bare, W, R.OUTLINE, L.bodyRamps(canvasOf(src)));
+    C.applyShapes(bare, W, shapes, bp, st.body);
+    L.mirrorRight(bare, W); L.unifyOutline(bare, R.OUTLINE);
+    bareCache = { key: st.body, data: bare.data }; return bare.data;
+  }
+  // áo và tóc ở dáng mới = khung sửa tay của từng món (Item Lab) đè lên tờ mã gốc; không có thuật toán đổi dáng
+  function compositeFor(style, oid = st.outfit) {
+    const fit = (id, pal) => ({ w: W, h: H, rgba: C.render(C.composeItem(Int16Array.from(sheets[id].codes), itemShapes(id), W), pal, "") });
+    const ls = [{ w: W, h: H, rgba: bareBody() }, fit(oid, oid === st.outfit ? outfitPal() : outfitPalFor(oid, outfitKeys(oid).includes(st.ocol) ? st.ocol : "01")), fit(style, hairPal(style))];
+    // chỉ xếp chồng các lớp, không sửa thêm pixel nào: viền đã nằm trong từng món vẽ tay (mã 000)
+    const all = new Uint8ClampedArray(W * H * 4); for (const l of ls) over(all, l.rgba);
+    return [{ w: W, h: H, rgba: all }];
+  }
+  const Z = 8, stage = $("stage"), cv = DIRS.map(([name]) => { const f = document.createElement("figure"), c = document.createElement("canvas"); c.width = 16 * Z; c.height = 32 * Z; f.append(c); const cap = document.createElement("figcaption"); cap.textContent = name; f.append(cap); stage.append(f); return c; });
+  let frame = 0;
+  // một khung 16x32 (ghép các lớp) thành canvas nhỏ
+  function frameCanvas(ls, col, row) {
+    const tmp = new ImageData(16, 32);
+    for (const L of ls) for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
+      const s = ((row * 32 + y) * L.w + col * 16 + x) * 4, a = L.rgba[s + 3]; if (!a) continue;
+      const p = (y * 16 + x) * 4, al = a / 255, ia = tmp.data[p + 3] / 255, oa = al + ia * (1 - al);
+      for (let k = 0; k < 3; k++) tmp.data[p + k] = (L.rgba[s + k] * al + tmp.data[p + k] * ia * (1 - al)) / oa;
+      tmp.data[p + 3] = oa * 255;
+    }
+    const off = document.createElement("canvas"); off.width = 16; off.height = 32; off.getContext("2d").putImageData(tmp, 0, 0); return off;
+  }
+  function draw(recompose = true) {
+    if (recompose || !layers) { compose(); gallery(); }
+    cv.forEach((c, d) => {
+      const g = c.getContext("2d"), off = frameCanvas(layers, DIRS[d][1] + frame % 6, st.anim);
+      g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, c.width, c.height);
+    });
+  }
+  // bảng tất cả kiểu tóc: Xuống, Trái, Lên ở khung đầu của động tác đang chọn (chỉ dáng chuẩn)
+  const GZ = 4, GDIRS = [18, 12, 6], cards = HAIRS.map((id) => {
+    const card = document.createElement("div"); card.className = "gcard"; card.onclick = () => { st.hairStyle = id; hairSel.value = id; hairColors(); draw(); legend(); };
+    const cs = GDIRS.map(() => { const c = document.createElement("canvas"); c.width = 16 * GZ; c.height = 32 * GZ; card.append(c); return c; });
+    const cap = document.createElement("div"); cap.textContent = `Kiểu ${id.slice(10, 12)}`; card.append(cap); $("gallery").append(card); return { id, card, cs };
+  });
+  const cards2 = OUTFITS.map((id) => {
+    const card = document.createElement("div"); card.className = "gcard"; card.onclick = () => { st.outfit = id; outfitSel.value = id; outfitColors(); draw(); legend(); };
+    const cs = GDIRS.map(() => { const c = document.createElement("canvas"); c.width = 16 * GZ; c.height = 32 * GZ; card.append(c); return c; });
+    const cap = document.createElement("div"); cap.textContent = `Áo kiểu ${id.slice(7, 9)}`; card.append(cap); $("gallery2").append(card); return { id, card, cs };
+  });
+  $("rand").onclick = () => {
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    st.outfit = pick(OUTFITS); outfitSel.value = st.outfit; st.ocol = pick(outfitKeys(st.outfit)); outfitColors();
+    st.hairStyle = pick(HAIRS); hairSel.value = st.hairStyle; st.hair = pick(variantKeys(st.hairStyle)); hairColors();
+    draw(); legend();
+  };
+  function gallery() {
+    $("gallery").hidden = $("gallery2").hidden = st.shape === "raw";
+    if (st.shape === "raw") return;
+    for (const { id, card, cs } of cards2) {
+      const ls = compositeFor(st.hairStyle, id); card.setAttribute("aria-current", String(id === st.outfit));
+      cs.forEach((c, k) => { const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(frameCanvas(ls, GDIRS[k], st.anim), 0, 0, c.width, c.height); });
+    }
+    for (const { id, card, cs } of cards) {
+      const ls = compositeFor(id); card.setAttribute("aria-current", String(id === st.hairStyle));
+      cs.forEach((c, k) => { const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(frameCanvas(ls, GDIRS[k], st.anim), 0, 0, c.width, c.height); });
+    }
+  }
+  function legend() {
+    const box = $("legend"); box.innerHTML = "";
+    const rows = [[st.body, pals[st.body]], [`áo kiểu ${st.outfit.slice(7, 9)} màu ${+st.ocol}`, outfitPal()], [`tóc kiểu ${st.hairStyle.slice(10, 12)} màu ${+st.hair}`, hairPal()]];
+    for (const [label, pal] of rows) for (const [code, hex] of Object.entries(pal.colors)) { const s = document.createElement("span"); s.innerHTML = `<i style="background:${hex}"></i>${code}`; s.title = `${label}: ${code} → ${hex}`; box.append(s); }
+  }
+  // ---- xuất asset (spec/13 §3): mỗi (món × màu) một PNG 96x416 (6 cột x 13 hàng khung 16x32; hàng 0-3 đứng yên Xuống/Trái/Phải/Lên, hàng 4-7 đi bộ).
+  // Hàng Phải để trống (mirrorRight: lúc ghép lật từ hàng Trái). Cần máy chủ của scripts/export-avatars.ts (mở trang từ cổng 4796).
+  const EXPORT_ROWS = [[1, 18], [1, 12], [1, 0], [1, 6], [2, 18], [2, 12], [2, 0], [2, 6]]; // [hàng sheet LimeZu, cột đầu của hướng] theo thứ tự Xuống, Trái, Phải, Lên
+  const kebab = (s) => s.toLowerCase().replace(/_/g, "-");
+  function sheetPng(rgba, scale) {
+    const src = new ImageData(new Uint8ClampedArray(rgba), W, H), full = canvasOf(src), out = document.createElement("canvas");
+    out.width = 96 * scale; out.height = 416 * scale; const g = out.getContext("2d"); g.imageSmoothingEnabled = false;
+    EXPORT_ROWS.forEach(([row, col0], i) => { if (i % 4 === 2) return; for (let c = 0; c < 6; c++) g.drawImage(full, (col0 + c) * 16, row * 32, 16, 32, c * 16 * scale, i * 32 * scale, 16 * scale, 32 * scale); });
+    return new Promise((res) => out.toBlob(res, "image/png"));
+  }
+  async function exportAll() {
+    const log = (m) => { $("err").style.color = "#1d1b26"; $("err").textContent = m; };
+    const post = async (path, blob) => { const r = await fetch(`${location.origin}/save?path=${path}`, { method: "POST", body: blob }); if (!r.ok) throw new Error(`${path}: ${await r.text()}`); };
+    const manifest = [], prevBody = st.body;
+    const put = async (layer, key, rgba, meta) => {
+      await post(`avatars/${layer}/${key}.png`, await sheetPng(rgba, 1)); await post(`avatars-build/${layer}/${key}.png`, await sheetPng(rgba, 2));
+      manifest.push({ layer, key, ...meta }); log(`Đã xuất ${manifest.length} sheet… (${layer}/${key})`);
+    };
+    try {
+      for (const b of ["Body_01", "Body_02", "Body_03"]) { st.body = b; await put("body", kebab(b), bareBody(), { source: b, note: "thân trần kèm mắt (một lớp)" }); }
+      st.body = prevBody;
+      const fit = (id, pal) => C.render(C.composeItem(Int16Array.from(sheets[id].codes), itemShapes(id), W), pal, "");
+      for (const id of OUTFITS) for (const v of outfitKeys(id)) { let rgba; try { rgba = fit(id, outfitPalFor(id, v)); } catch (e) { throw new Error(`${id} màu ${v}: ${e.message}`); } await put("outfit", `outfit-${id.slice(7, 9)}-${v}`, rgba, { source: id, style: id.slice(7, 9), variant: v }); }
+      for (const id of HAIRS) for (const v of variantKeys(id)) await put("hair", `hair-${id.slice(10, 12)}-${v}`, fit(id, recolor(pals[id], (pals[id].variants || {})[v] || {})), { source: id, style: id.slice(10, 12), variant: v });
+      await post("avatars/manifest.json", new Blob([JSON.stringify({ sheet: { cols: 6, rows: 13, frame: [16, 32], rows_layout: "0-3 idle Xuống,Trái,Phải,Lên; 4-7 walk; hàng Phải để trống (mirrorRight)" }, items: manifest }, null, 1)]));
+      log(`Xong: ${manifest.length} sheet, mỗi sheet có bản nguồn (96x416) và bản x2 (192x832). Ghi vào assets-private/avatars và avatars-build.`);
+    } catch (e) { $("err").style.color = "#b3261e"; $("err").textContent = `Lỗi xuất: ${e.message}`; }
+    bareCache = null; draw();
+  }
+  window.exportAvatars = exportAll;
+  if (new URLSearchParams(location.search).has("export")) exportAll();
+  draw(); legend();
+  setInterval(() => { frame++; draw(false); }, 140);
+})();
+</script>
+</body>
+</html>

@@ -75,6 +75,7 @@
       <div class="sl"><span>Chân</span><input id="legs" type="range" min="0" max="3" value="2"><b id="legsV">+2</b></div>
       <div class="sl"><span>Thân</span><input id="torso" type="range" min="0" max="2" value="1"><b id="torsoV">+1</b></div>
       <label><input type="checkbox" id="outline" checked> Viền đều một màu (#3a3a50)</label>
+      <label title="Chỉ đúng với Chân +2 / Thân +1"><input type="checkbox" id="legTpl" checked> Chân mẫu (vẽ tay)</label>
       <p class="hint">Mặc định theo chủ dự án chọn: Chân +2, Thân +1. Kế hoạch chèn hàng tính một lần từ ảnh chồng Thân + Mắt + một áo cố định, rồi áp y hệt cho từng lớp, nên bật/tắt lớp hay đổi áo không làm lệch dáng.</p>
     </div>
     <div class="card">
@@ -87,7 +88,7 @@
     <div class="card">
       <h2>Bốn hướng × hoạt ảnh (đang chạy, ×4 và ×2)</h2>
       <table id="prev"></table>
-      <p class="hint">Tốc độ theo spec: đứng yên 4, đi 10, ngồi 2, vẫy tay 8 khung/giây (vẫy tay lặp lại ở đây để xem). Chưa thấy đúng hướng thì chỉnh ở Bản đồ bố cục.</p>
+      <p class="hint">Tốc độ theo spec: đứng yên 4, đi 10 khung/giây (đứng yên dùng đủ 6 khung). Bản đầu chưa làm ngồi và vẫy tay: hàng 8-12 của sheet để trống. Chưa thấy đúng hướng thì chỉnh ở Bản đồ bố cục.</p>
     </div>
     <div class="card">
       <h2>Sheet 6×13 (96×416) sau đổi dáng</h2>
@@ -101,14 +102,15 @@
 </main>
 <script src="reshape.js"></script>
 <script src="avatar-common.js"></script>
+<script src="leg-template.js"></script>
 <script>
 (async function () {
-  const A = window.XomAvatar, R = window.XomReshape, $ = (id) => document.getElementById(id);
+  const A = window.XomAvatar, R = window.XomReshape, L = window.XomLegs, $ = (id) => document.getElementById(id);
   const LAYERS = ["body", "eyes", "outfit", "hair", "acc"];   // thứ tự vẽ dưới → trên (điều chỉnh vì dữ liệu LimeZu, xem báo cáo)
   const LAYER_VI = { body: "than", eyes: "mat", outfit: "ao", hair: "toc", acc: "phukien" };
   const PREF_KEY = "xom.avatar-lab.v1";
   const status = (t) => { $("status").textContent = t; };
-  let map = await A.loadMap(), manifest;
+  let map = await A.loadMap(), manifest; await L.load();
   try { manifest = await A.loadManifest(); } catch (e) { status("Chưa có manifest: chạy bun run scan:limezu"); return; }
   // Mặc định chỉ hiện danh mục v1 đã chọn (avatar-catalog-v1.json); thêm ?all để xem toàn bộ bộ LimeZu.
   if (!new URLSearchParams(location.search).has("all")) {
@@ -120,7 +122,7 @@
   }
 
   const st = { body: manifest.bodies[0].id, eyes: manifest.eyes[0].id, outfit: manifest.outfits[0].id, hair: manifest.hairstyles[0].id, acc: null,
-    vis: { body: true, eyes: true, outfit: true, hair: true, acc: true }, legs: 2, torso: 1, outline: true };
+    vis: { body: true, eyes: true, outfit: true, hair: true, acc: true }, legs: 2, torso: 1, outline: true, legTpl: true };
   try { const s = JSON.parse(localStorage.getItem(PREF_KEY) || "null"); if (s) Object.assign(st, s, { vis: Object.assign(st.vis, s.vis) }); } catch (e) { /* bỏ qua */ }
   const byId = {
     body: new Map(manifest.bodies.map((x) => [x.id, x])), eyes: new Map(manifest.eyes.map((x) => [x.id, x])),
@@ -165,11 +167,12 @@
   $("bodySel").onchange = (e) => { st.body = e.target.value; changed(); };
   $("eyesSel").onchange = (e) => { st.eyes = e.target.value; changed(); };
   document.querySelectorAll("[data-vis]").forEach((c) => { c.checked = st.vis[c.dataset.vis]; c.onchange = () => { st.vis[c.dataset.vis] = c.checked; changed(); }; });
-  $("legs").value = st.legs; $("torso").value = st.torso; $("outline").checked = st.outline;
+  $("legs").value = st.legs; $("torso").value = st.torso; $("outline").checked = st.outline; $("legTpl").checked = st.legTpl;
   const syncShape = () => { $("legsV").textContent = "+" + st.legs; $("torsoV").textContent = "+" + st.torso; };
   $("legs").oninput = (e) => { st.legs = +e.target.value; syncShape(); changed(); };
   $("torso").oninput = (e) => { st.torso = +e.target.value; syncShape(); changed(); };
   $("outline").onchange = (e) => { st.outline = e.target.checked; changed(); };
+  $("legTpl").onchange = (e) => { st.legTpl = e.target.checked; changed(); };
   syncShape();
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   $("rand").onclick = () => {
@@ -184,12 +187,12 @@
   // ---------- ghép ----------
   // bố cục sheet Xóm (spec/13 §3) cho thuật toán chèn hàng
   const XOM_OPTS = {
-    dirOf: (row, col) => row < 4 ? (col < 4 ? row : -1) : row < 8 ? (col < 6 ? row - 4 : -1) : row < 12 ? (col < 2 ? row - 8 : -1) : row === 12 ? (col < 4 ? 0 : -1) : -1,
+    dirOf: (row, col) => row < 4 ? (col < 6 ? row : -1) : row < 8 ? (col < 6 ? row - 4 : -1) : -1,   // idle và walk đều 6 khung; ngồi/vẫy chưa làm
     kind: (row) => row >= 4 && row < 8 ? "run" : row >= 8 && row < 12 ? "sit" : "stand",
-    anchor: (d) => [0, d * 32],                 // khung idle đầu tiên của hướng d (down,left,right,up)
-    splitDir: (d) => d === 0 || d === 3,        // nhìn thẳng/quay lưng: hai chân cạnh nhau
+    anchor: (d) => [d * 16, STAND_Y],           // khung đứng yên hàng 0 của sheet LimeZu gốc, đặt thêm dưới sheet (như sprite-lab)
+    splitDir: (d) => d === 1 || d === 2,        // nhìn ngang (trái/phải): hai chân sải ra hai bên, giống sprite-lab
   };
-  const W = 96, H = 416;
+  const W = 96, H = 416, STAND_Y = H;   // hàng tham chiếu phụ ngay dưới sheet
   const sheetCache = new Map();
   const rawSheet = async (id, layer) => {
     const key = id + "|" + JSON.stringify(map.entries);
@@ -225,15 +228,19 @@
     }
     return out;
   }
-  let final = null, plan = null, riskMap = new Map(), token = 0, layerShaped = {};
+  let legNote = "", final = null, plan = null, riskMap = new Map(), token = 0, layerShaped = {};
   async function rebuild() {
     const my = ++token;
     const raw = {};
     for (const l of LAYERS) if (st[l]) raw[l] = await rawSheet(st[l], l);
     if (my !== token) return;
-    // kế hoạch chèn hàng: từ thân + mắt + áo mặc định cố định (không phụ thuộc áo đang chọn hay lớp đang tắt)
-    const refOutfit = await rawSheet(manifest.outfits[0].id, "outfit");
-    const refData = dataOf(stack([await rawSheet(st.body, "body"), await rawSheet(st.eyes, "eyes"), refOutfit]));
+    // kế hoạch chèn hàng: tính một lần trên lớp thân rồi áp y hệt cho mọi lớp (spec/13 §10 bước 2); không phụ thuộc áo hay lớp đang tắt
+    // sheet tham chiếu = thân đã ghép (96x416) + một hàng phụ chứa khung đứng yên của thân gốc cho 4 hướng (down,left,right,up)
+    const nativeBody = await A.loadSheet(byId.body.get(st.body).file), refCv = document.createElement("canvas");
+    refCv.width = W; refCv.height = H + 32;
+    const rg = refCv.getContext("2d"); rg.drawImage(await rawSheet(st.body, "body"), 0, 0);
+    [3, 2, 0, 1].forEach((nc, d) => rg.drawImage(nativeBody, nc * 16, 0, 16, 32, d * 16, STAND_Y, 16, 32));   // hàng 0 gốc: phải, lên, trái, xuống
+    const refData = dataOf(refCv);
     plan = R.planData(refData, st.legs, st.torso, XOM_OPTS);
     layerShaped = {}; riskMap = new Map();
     const parts = [];
@@ -244,10 +251,24 @@
       if (st.vis[l]) parts.push(layerShaped[l]);
       if (l === "outfit" || l === "hair" || l === "acc") for (const [c, r] of riskFrames(d.data, plan)) { const k = c + "," + r; riskMap.set(k, (riskMap.get(k) || []).concat(l)); }
     }
+    // chân mẫu: thay phần chân của thân + áo bằng khung vẽ tay tô theo màu quần/giày của áo (chỉ quần dài; váy giữ tự động)
+    legNote = "";
+    if (st.legTpl && st.legs === 2 && st.torso === 1 && raw.outfit && st.vis.outfit) {
+      const ramps = L.rampsOf(await A.loadSheet(byId.outfit.get(st.outfit).file));
+      if (ramps && ramps.kind === "pants") {
+        const frames = L.framesFor(map, A), body = dataOf(layerShaped.body), outf = dataOf(layerShaped.outfit);
+        L.clear(body, frames); L.clear(outf, frames);
+        const legs = L.paint(frames, ramps, R.OUTLINE, H);
+        layerShaped.body = toCv(body); layerShaped.outfit = toCv(outf);
+        parts.length = 0;
+        for (const l of LAYERS) if (layerShaped[l] && st.vis[l]) { parts.push(layerShaped[l]); if (l === "outfit") parts.push(toCv(legs)); }
+        legNote = `Chân mẫu: ${frames.length} khung`;
+      } else legNote = ramps ? "Chân mẫu: áo này là váy/đầm, dùng chân tự động" : "Chân mẫu: không đọc được màu quần";
+    } else if (st.legTpl) legNote = "Chân mẫu chỉ áp cho Chân +2 / Thân +1 và khi áo đang hiện";
     let comp = dataOf(stack(parts));
     if (st.outline) comp = R.outlineData(comp);
     final = toCv(comp);
-    drawSheet(); report(comp);
+    drawSheet(); report(comp); if (legNote) status(legNote);
   }
   let timer = 0;
   function changed() { save(); clearTimeout(timer); timer = setTimeout(() => rebuild().catch((e) => status("Lỗi: " + e.message)), 30); }
@@ -272,11 +293,11 @@
   const empty = (D, c, r) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) if (D.data[((r * 32 + y) * W + c * 16 + x) * 4 + 3]) return false; return true; };
   const topOf = (D, c, r) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) if (D.data[((r * 32 + y) * W + c * 16 + x) * 4 + 3]) return y; return -1; };
   function report(D) {
-    const want = [4, 4, 4, 4, 6, 6, 6, 6, 2, 2, 2, 2, 4], got = [];
+    const want = [6, 6, 6, 6, 6, 6, 6, 6, 0, 0, 0, 0, 0], got = [];
     for (let r = 0; r < 13; r++) { let n = 0, extra = 0; for (let c = 0; c < 6; c++) if (!empty(D, c, r)) { if (c < want[r]) n++; else extra++; } got.push([n, extra]); }
     const ok = got.every(([n, ex], r) => n === want[r] && ex === 0);
     $("chk").innerHTML = `${W}×${H} = 6 cột × 13 hàng khung 16×32 · khung dùng theo hàng: ${got.map((x) => x[0]).join(",")} (spec ${want.join(",")}) · ${ok ? '<span class="ok">khớp bố cục</span>' : '<span class="warn">LỆCH bố cục (hàng trống hoặc khung thừa)</span>'}`;
-    $("bob").innerHTML = "Đỉnh đầu (y của hàng pixel trên cùng) từng khung, nhìn xuống: đứng yên " + [0, 1, 2, 3].map((c) => topOf(D, c, 0)).join(",") + " · đi " + [0, 1, 2, 3, 4, 5].map((c) => topOf(D, c, 4)).join(",") + " · ngồi " + [0, 1].map((c) => topOf(D, c, 8)).join(",") + " (nhún do chính ảnh LimeZu; mọi lớp lấy cùng khung nên dịch như nhau).";
+    $("bob").innerHTML = "Đỉnh đầu (y của hàng pixel trên cùng) từng khung, nhìn xuống: đứng yên " + [0, 1, 2, 3, 4, 5].map((c) => topOf(D, c, 0)).join(",") + " · đi " + [0, 1, 2, 3, 4, 5].map((c) => topOf(D, c, 4)).join(",") + " · ngồi " + [0, 1].map((c) => topOf(D, c, 8)).join(",") + " (nhún do chính ảnh LimeZu; mọi lớp lấy cùng khung nên dịch như nhau).";
   }
 
   // ---------- xem trước 4 hướng × hoạt ảnh ----------

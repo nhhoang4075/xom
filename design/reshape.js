@@ -120,7 +120,8 @@
   }
 
   // Bước 3: viền đều một màu quanh hình ghép (làm trên ảnh đã chồng, từng khung 16x32). Sửa tại chỗ.
-  function outlineData(out, outlineColor) {
+  // skipThick: bỏ quy tắc "viền dưới dày 2 px" (dành cho hình ghép từ món đã vẽ tay: viền trong của món là chủ ý, quy tắc này sẽ xoá cả viền trong chân quần)
+  function outlineData(out, outlineColor, skipThick) {
     const OL = outlineColor || OUTLINE;
     const W = out.width, H = out.height, O = out.data;
     const px = (x, y) => (y * W + x) * 4;
@@ -132,7 +133,7 @@
         if (alpha(x, y) && (!alpha(x + 1, y) || !alpha(x - 1, y) || !alpha(x, y + 1) || !alpha(x, y - 1))) edge.push(px(cx + x, cy + y));
       for (const a of edge) { O[a] = OL[0]; O[a + 1] = OL[1]; O[a + 2] = OL[2]; O[a + 3] = 255; }
       // viền dưới dày 2 px (dưới tay, gấu áo): điểm phía trong lấy màu điểm ngay trên
-      for (let y = 1; y < 31; y++) for (let x = 0; x < 16; x++) {
+      if (!skipThick) for (let y = 1; y < 31; y++) for (let x = 0; x < 16; x++) {
         if (!isOut(x, y) || !isOut(x, y + 1) || alpha(x, y + 2) || !alpha(x, y - 1) || isOut(x, y - 1)) continue;
         const a = px(cx + x, cy + y - 1), b = px(cx + x, cy + y);
         O[b] = O[a]; O[b + 1] = O[a + 1]; O[b + 2] = O[a + 2]; O[b + 3] = O[a + 3];

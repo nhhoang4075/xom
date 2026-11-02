@@ -1,0 +1,10 @@
+{
+ "note": "Kiểu tóc tạm thời chưa dùng (số kiểu, 2 chữ số). Chỉ ẩn khỏi Item Lab và trang xem; dữ liệu mã, bảng màu, khung vẫn còn. Muốn dùng lại thì xóa số khỏi danh sách.",
+ "disabled": [
+  "05",
+  "22",
+  "27",
+  "28",
+  "29"
+ ]
+}

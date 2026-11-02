@@ -44,6 +44,9 @@
   .fr[aria-current="true"] { border-color:var(--accent); }
   .fr .dot { position:absolute; top:5px; right:5px; width:8px; height:8px; border-radius:50%; background:var(--warn); }
   .fr .idx { position:absolute; left:6px; top:3px; font:500 10px "Geist Mono", monospace; color:var(--muted); }
+  .versions { flex-wrap:nowrap; overflow-x:auto; gap:8px; padding:4px 0; }
+  .ver { flex:none; background:var(--stage); border:2px solid transparent; border-radius:10px; padding:6px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; font:500 10px "Geist Mono", monospace; color:var(--muted); }
+  .ver:hover { border-color:var(--accent); }
   .rowlbl { width:44px; flex:none; align-self:center; font:500 11px "Geist Mono", monospace; color:var(--muted); text-transform:uppercase; }
   .ed { display:grid; grid-template-columns:auto auto 1fr; gap:18px; align-items:start; margin-top:12px; }
   @media (max-width:860px) { .ed { grid-template-columns:1fr; } }
@@ -52,6 +55,7 @@
   .tools { display:flex; flex-direction:column; gap:12px; min-width:0; }
   .pal { display:flex; flex-wrap:wrap; gap:4px; }
   .pal button { width:24px; height:24px; border-radius:6px; border:1px solid var(--line); cursor:pointer; padding:0; }
+  .pal button.code { width:auto; min-width:44px; padding:0 6px; height:26px; font:500 11px "Geist Mono", monospace; }
   .pal button[aria-pressed="true"] { outline:2px solid var(--accent); outline-offset:1px; }
   .cur { display:flex; align-items:center; gap:10px; font:500 12px "Geist Mono", monospace; }
   .cur .sw { width:32px; height:32px; border-radius:8px; border:1px solid var(--line); background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%); background-size:8px 8px; background-position:0 0,4px 4px; position:relative; overflow:hidden; }
@@ -84,7 +88,7 @@
     <div class="bar" style="justify-content:space-between">
       <div>
         <h2>Các khung</h2>
-        <div class="muted">Hàng trên là Gốc, hàng dưới là Sau. Chấm cam: khung đã sửa tay. Bấm khung Sau để sửa.</div>
+        <div class="muted">Ba hàng: Gốc (sheet chưa chỉnh), Tự động (thuật toán, chưa có nét sửa tay), Sau (đã gồm nét sửa tay). Chấm cam: khung đã sửa tay. Bấm khung Sau để sửa.</div>
       </div>
       <div class="row">
         <div class="seg" id="anim" role="group" aria-label="Động tác"></div>
@@ -92,11 +96,12 @@
       </div>
     </div>
     <div class="strip" id="stripO"></div>
+    <div class="strip" id="stripM" style="padding-top:0"></div>
     <div class="strip" id="stripA" style="padding-top:0"></div>
 
     <div class="ed">
       <div class="canvasbox">
-        <div class="cap" style="margin-bottom:6px">Gốc</div>
+        <div class="cap" style="margin-bottom:6px">Tự động (chưa sửa tay)</div>
         <canvas id="ref"></canvas>
       </div>
       <div class="canvasbox">
@@ -111,15 +116,17 @@
             <button data-t="erase">Tẩy <kbd>E</kbd></button>
             <button data-t="pick">Hút màu <kbd>I</kbd></button>
             <button data-t="fill">Đổ màu <kbd>G</kbd></button>
+            <button data-t="keep" id="keepBtn" hidden title="Pixel này giữ kết quả tự động (***)">Tự động <kbd>K</kbd></button>
           </div>
           <div class="muted" style="margin-top:4px">Giữ <kbd>Alt</kbd> khi bấm để hút màu nhanh. <kbd>←</kbd> <kbd>→</kbd> đổi khung.</div>
         </div>
         <div>
-          <div class="cap">Màu đang dùng</div>
+          <div class="cap" id="curCap">Màu đang dùng</div>
           <div class="cur"><span class="sw"><i id="curSw"></i></span><span id="curHex"></span><input type="color" id="picker" aria-label="Chọn màu khác"></div>
+          <div class="muted" id="codeTip" hidden>Đang vẽ bằng mã: mỗi pixel lưu ý nghĩa, không lưu màu. Tẩy = pixel trống, Tự động = giữ kết quả tự động. Hướng Phải lấy từ hướng Trái.</div>
         </div>
         <div>
-          <div class="cap">Bảng màu của nhân vật</div>
+          <div class="cap" id="palCap">Bảng màu của nhân vật</div>
           <div class="pal" id="pal"></div>
         </div>
         <div>
@@ -127,7 +134,10 @@
           <div class="row">
             <label class="sl"><input type="checkbox" id="grid" checked> Lưới</label>
             <label class="sl"><input type="checkbox" id="onion"> Bóng khung trước</label>
+            <label class="sl"><input type="checkbox" id="showCodes"> Hiện mã</label>
+            <label class="sl">Tô theo <select id="viewPal"><option value="">Bảng của thân đang chọn</option><option>Body_01</option><option>Body_02</option><option>Body_03</option></select></label>
           </div>
+          <div class="muted" id="codeHint" hidden>Chỉ xem: mã nghĩa pixel của khung (000 viền, 101 da, 102 da tối…). Chọn bảng khác để thấy cùng một hình tô bằng màu thân khác. Bút vẫn vẽ bằng màu.</div>
         </div>
         <div>
           <div class="cap">Khung này</div>
@@ -138,6 +148,8 @@
             <button class="btn" id="paste" disabled>Dán khung</button>
             <button class="btn" id="reset">Về bản tự động</button>
           </div>
+          <div class="cap" id="versionsCap" style="margin-top:10px">Bản trước đây của khung này</div>
+          <div class="row versions" id="versions"></div>
         </div>
         <div>
           <div class="cap">Cả hướng</div>
@@ -151,6 +163,8 @@
           <div class="row">
             <button class="btn primary" id="png">Tải sheet PNG</button>
             <button class="btn" id="exp">Xuất phần sửa (JSON)</button>
+            <button class="btn" id="expCode" hidden>Xuất khung mã (JSON)</button>
+            <button class="btn" id="resetCode" hidden>Xóa phần sửa mã</button>
             <button class="btn" id="imp">Nhập JSON</button>
             <input type="file" id="impFile" accept="application/json" hidden>
           </div>
@@ -163,11 +177,16 @@
 </main>
 <div class="toast" id="toast"></div>
 <script src="reshape.js"></script>
+<script src="leg-template.js"></script>
+<script src="codes.js"></script>
 <script>
 (() => {
   const R = window.XomReshape;
   const BASE = "../assets-private/modern-interiors-free/Modern tiles_Free/Characters_free/";
-  const NAMES = ["Adam", "Alex", "Amelia", "Bob"];
+  const NAMES = ["Adam", "Alex", "Amelia", "Bob", "Body_01", "Body_02", "Body_03"];
+  // thân trần (lớp thân + mắt) của bộ Character Generator, cắt về 384x224 như sheet nhân vật miễn phí; sửa tay để làm "bản base"
+  const LIMEZU = "../assets-private/limezu-full/2_Characters/Character_Generator/";
+  const EYES = "Eyes_01";
   const DIRS = [["Phải", 0], ["Lên", 1], ["Trái", 2], ["Xuống", 3]];
   const ANIMS = [["Đứng", 0], ["Nhún", 1], ["Chạy", 2]];
   const SPEED = { 1: 150, 2: 100 };
@@ -177,6 +196,44 @@
   const savePref = () => { try { localStorage.setItem("xom.sprite-lab.ui", JSON.stringify({ name: st.name, legs: st.legs, torso: st.torso, outline: st.outline, anim: st.anim, dir: st.dir })); } catch {} };
   const orig = {}, origData = {};
   let auto = null, data = null, clip = null;
+  // mã nghĩa pixel: khung thân trần vẽ tay (shapes) và bảng màu của từng thân (palettes)
+  const codeSet = { shapes: null, pal: {} };
+  const LS_SHAPES = "xom.sprite-shapes.v1";
+  const loadLocal = () => { try { return JSON.parse(localStorage.getItem(LS_SHAPES) || "{}"); } catch { return {}; } };
+  const ROLES = { "000": "viền", 101: "da", 102: "da tối", 103: "da sáng", 104: "má", 105: "mũi, tai", 106: "điểm tím", 201: "mắt" };
+  let grids = new Map(), base = null, pre = null; // lưới mã từng khung, kết quả tự động (chưa áp mã), và sheet lúc mới ghép
+  const codeMode = () => !!codeSet.shapes && st.name.startsWith("Body_") && st.legs === 2 && st.torso === 1 && st.outline;
+  const gridOf = (fx, fy) => { const k = `${fx},${fy}`; if (!grids.has(k)) grids.set(k, new Int16Array(512).fill(window.XomCodes.KEEP)); return grids.get(k); };
+  // khung bị suy ra: hướng Phải lấy từ hướng Trái lật ngang
+  const isDerived = (fx, fy) => (fy === 0 ? fx === 0 : fy > 0 && fx < 6);
+  function paintCell(col, row, x, y, code) {
+    const C = window.XomCodes, p = ((row * 32 + y) * data.width + col * 16 + x) * 4, d = data.data;
+    if (code === C.KEEP) for (let k = 0; k < 4; k++) d[p + k] = base.data[p + k];
+    else if (code === C.EMPTY) for (let k = 0; k < 4; k++) d[p + k] = 0;
+    else { const h = codeSet.pal[st.name].colors[C.token(code)]; if (!h) return; const [r, g, b] = C.rgbOf(h); d[p] = r; d[p + 1] = g; d[p + 2] = b; d[p + 3] = 255; }
+  }
+  function paintGrid(fx, fy) { const g = gridOf(fx, fy); for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) paintCell(fx, fy, x, y, g[y * 16 + x]); }
+  // sau khi dữ liệu khung đổi bằng cách khác (dán, khôi phục): suy lại lưới mã từ màu hiện có
+  function regrid(fx, fy) {
+    const C = window.XomCodes, rev = C.reverse(codeSet.pal[st.name]), g = gridOf(fx, fy);
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
+      const p = ((fy * 32 + y) * data.width + fx * 16 + x) * 4, d = data.data, same = [0, 1, 2, 3].every((k) => d[p + k] === base.data[p + k]);
+      g[y * 16 + x] = same ? C.KEEP : !d[p + 3] ? C.EMPTY : (rev.get(C.hexOf(d[p], d[p + 1], d[p + 2])) ?? C.KEEP);
+    }
+  }
+  function syncRight(fx, fy) { // khung Trái vừa đổi → khung Phải tương ứng
+    const dst = fy === 0 ? (fx === 2 ? [0, 0] : null) : fy > 0 && fx >= 12 ? [fx - 12, fy] : null; if (!dst) return;
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
+      const s = ((fy * 32 + y) * data.width + fx * 16 + x) * 4, p = ((dst[1] * 32 + y) * data.width + dst[0] * 16 + (15 - x)) * 4;
+      for (let k = 0; k < 4; k++) data.data[p + k] = data.data[s + k];
+    }
+  }
+  function setCode(c) { st.code = c; const h = codeSet.pal[st.name].colors[String(c).padStart(3, "0")]; $("curSw").style.background = h || "transparent"; $("curHex").textContent = `${String(c).padStart(3, "0")} · ${ROLES[c] || ""}`; for (const b of $("pal").children) b.setAttribute("aria-pressed", String(+b.dataset.code === c)); }
+  async function loadCodes() {
+    const j = async (u) => (await fetch(u, { cache: "no-store" })).json();
+    codeSet.shapes = (await j("shapes/body-hand.json")).shapes;
+    for (const n of ["Body_01", "Body_02", "Body_03"]) codeSet.pal[n] = await j(`palettes/${n}.json`);
+  }
   const hist = { undo: [], redo: [] };
 
   const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove("on"), 1600); };
@@ -190,12 +247,27 @@
   function rebuild() {
     auto = R.reshapeData(origData[st.name], st.legs, st.torso, st.outline);
     data = new ImageData(new Uint8ClampedArray(auto.data), auto.width, auto.height);
-    R.applyEdits(data, st.name, st.legs, st.torso, st.outline);
+    // thân trần: lấy dáng chân từ các khung Alex đã vẽ tay (leg-templates.json), tô bằng màu da; bản sửa tay riêng của thân đè lên sau
+    if (st.name.startsWith("Body_") && st.legs === 2 && st.torso === 1 && st.outline) window.XomLegs.applyNative(data, data.width, R.OUTLINE, window.XomLegs.bodyRamps(orig[st.name]));
+    const bare = st.name.startsWith("Body_") && st.legs === 2 && st.torso === 1 && st.outline;
+    if (codeMode()) {
+      // khung vẽ tay bằng mã (file + phần sửa trong trình duyệt) tô bằng bảng màu của thân; phần sửa màu cũ của thân trần không còn dùng
+      base = new ImageData(new Uint8ClampedArray(data.data), data.width, data.height);
+      const merged = { ...codeSet.shapes, ...loadLocal() };
+      grids = new Map(Object.entries(merged).map(([k, rows]) => [k, window.XomCodes.shapeToCodes(rows)]));
+      for (const k of grids.keys()) paintGrid(...k.split(",").map(Number));
+    } else R.applyEdits(data, st.name, st.legs, st.torso, st.outline);
+    // hướng phải = hướng trái lật ngang; viền chỉ một màu
+    if (bare) { window.XomLegs.mirrorRight(data, data.width); window.XomLegs.unifyOutline(data, R.OUTLINE); }
+    pre = new ImageData(new Uint8ClampedArray(data.data), data.width, data.height);
     hist.undo = []; hist.redo = [];
+    for (const [id, show] of [["keepBtn", codeMode()], ["expCode", codeMode()], ["resetCode", codeMode()], ["codeTip", codeMode()]]) $(id).hidden = !show;
+    $("picker").hidden = codeMode(); $("curCap").textContent = codeMode() ? "Mã đang dùng" : "Màu đang dùng"; $("palCap").textContent = codeMode() ? "Mã nghĩa pixel của thân" : "Bảng màu của nhân vật";
+    if (!codeMode() && st.tool === "keep") setTool("pen");
     buildPalette(); renderAll();
   }
-  const sheetCanvas = { o: null, a: null };
-  function refreshSheets() { sheetCanvas.o = orig[st.name]; sheetCanvas.a = R.toCanvas(data); }
+  const sheetCanvas = { o: null, m: null, a: null };
+  function refreshSheets() { sheetCanvas.o = orig[st.name]; sheetCanvas.m = R.toCanvas(auto); sheetCanvas.a = R.toCanvas(data); }
 
   function heightOf(d, fx, fy) {
     let t = -1, b = -1;
@@ -212,12 +284,12 @@
       const el = document.createElement("div"); el.className = "anim";
       const pair = document.createElement("div"); pair.className = "pair";
       const mk = (cap) => { const f = document.createElement("figure"); const c = document.createElement("canvas"); c.width = 16 * S; c.height = 32 * S; f.append(c); const fc = document.createElement("figcaption"); fc.textContent = cap; f.append(fc); pair.append(f); return c; };
-      const co = mk("Gốc"), ca = mk("Sau");
+      const co = mk("Gốc"), cm = mk("Tự động"), ca = mk("Sau");
       const t = document.createElement("div"); t.className = "t"; t.textContent = `${an} · ${dn}`;
       el.append(pair, t); box.append(el);
       el.style.cursor = "pointer"; el.title = "Mở các khung này để sửa";
       el.onclick = () => { st.anim = a; st.dir = d; st.col = 0; savePref(); renderStrips(); renderEditor(); $("stripA").scrollIntoView({ behavior: "smooth", block: "center" }); };
-      animCells.push({ a, d, co, ca, S });
+      animCells.push({ a, d, co, cm, ca, S });
     }
   }
   function drawFrame(g, sheet, fx, fy, S, dx = 0) {
@@ -227,7 +299,7 @@
   function tick(now) {
     for (const c of animCells) {
       const i = Math.floor(now / SPEED[c.a]) % 6, fx = c.d * 6 + i;
-      for (const [cv, sh] of [[c.co, sheetCanvas.o], [c.ca, sheetCanvas.a]]) {
+      for (const [cv, sh] of [[c.co, sheetCanvas.o], [c.cm, sheetCanvas.m], [c.ca, sheetCanvas.a]]) {
         const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
         if (sh) drawFrame(g, sh, fx, c.a, c.S);
       }
@@ -239,11 +311,11 @@
   function renderStrips() {
     for (const b of $("anim").children) b.setAttribute("aria-pressed", String(+b.dataset.v === st.anim));
     for (const b of $("dir").children) b.setAttribute("aria-pressed", String(+b.dataset.v === st.dir));
-    const edits = ((R.loadEdits()[st.name] || {})[key()]) || {};
+    const edits = codeMode() ? loadLocal() : ((R.loadEdits()[st.name] || {})[key()]) || {};
     const fr = framesOf(st.anim, st.dir), S = 3;
-    for (const [id, sheet, isAfter] of [["stripO", sheetCanvas.o, false], ["stripA", sheetCanvas.a, true]]) {
+    for (const [id, sheet, isAfter, name] of [["stripO", sheetCanvas.o, false, "Gốc"], ["stripM", sheetCanvas.m, false, "Tự động"], ["stripA", sheetCanvas.a, true, "Sau"]]) {
       const box = $(id); box.innerHTML = "";
-      const lbl = document.createElement("div"); lbl.className = "rowlbl"; lbl.textContent = isAfter ? "Sau" : "Gốc"; box.append(lbl);
+      const lbl = document.createElement("div"); lbl.className = "rowlbl"; lbl.textContent = name; box.append(lbl);
       fr.forEach(([fx, fy], i) => {
         const el = document.createElement(isAfter ? "button" : "div"); el.className = "fr";
         if (isAfter) { el.setAttribute("aria-current", String(i === Math.min(st.col, fr.length - 1))); el.setAttribute("aria-label", `Sửa khung ${i + 1}`); el.onclick = () => { st.col = i; renderStrips(); renderEditor(); }; }
@@ -262,11 +334,21 @@
   function paintBig(cv, d, fx, fy, under) {
     const g = cv.getContext("2d"); g.clearRect(0, 0, cv.width, cv.height);
     if (under) { g.globalAlpha = .25; g.imageSmoothingEnabled = false; g.drawImage(under, 0, 0, cv.width, cv.height); g.globalAlpha = 1; }
+    // xem theo mã: pixel → mã (bảng của thân đang sửa) → màu của bảng chọn xem; chỉ để xem, dữ liệu không đổi
+    const C = window.XomCodes, own = codeSet.pal[st.name], view = codeSet.pal[st.viewPal || st.name], coded = own && (st.showCodes || (st.viewPal && st.viewPal !== st.name));
+    const rev = coded ? C.reverse(own) : null;
+    if (st.showCodes) { g.font = `500 ${Math.round(Z * .44)}px "Geist Mono", monospace`; g.textAlign = "center"; g.textBaseline = "middle"; }
     for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
       const p = ((fy * 32 + y) * d.width + fx * 16 + x) * 4;
       if (!d.data[p + 3]) continue;
-      g.fillStyle = `rgba(${d.data[p]},${d.data[p + 1]},${d.data[p + 2]},${d.data[p + 3] / 255})`;
+      let r = d.data[p], gg = d.data[p + 1], b = d.data[p + 2], code;
+      if (coded) {
+        code = rev.get(C.hexOf(r, gg, b));
+        if (code !== undefined && view.colors[C.token(code)]) [r, gg, b] = C.rgbOf(view.colors[C.token(code)]);
+      }
+      g.fillStyle = `rgba(${r},${gg},${b},${d.data[p + 3] / 255})`;
       g.fillRect(x * Z, y * Z, Z, Z);
+      if (st.showCodes) { g.fillStyle = 0.3 * r + 0.59 * gg + 0.11 * b > 140 ? "#1d1b26" : "#f4f2fa"; g.fillText(code === undefined ? "?" : C.token(code), x * Z + Z / 2, y * Z + Z / 2 + 1); }
     }
     if (st.grid) {
       g.strokeStyle = getComputedStyle(document.body).getPropertyValue("--grid"); g.lineWidth = 1; g.beginPath();
@@ -286,16 +368,18 @@
   function renderEditor() {
     const [fx, fy] = cur();
     const od = origData[st.name];
-    paintBig(ref, od, fx, fy);
+    paintBig(ref, auto, fx, fy);
     paintBig(ed, data, fx, fy, onionCanvas());
     const fr = framesOf(st.anim, st.dir);
     $("edCap").textContent = `Sửa · ${ANIMS[st.anim][0]} ${DIRS.find((d) => d[1] === st.dir)[0]} · khung ${Math.min(st.col, fr.length - 1) + 1}/${fr.length}`;
     $("undo").disabled = !hist.undo.length; $("redo").disabled = !hist.redo.length;
     $("paste").disabled = !clip;
+    renderVersions();
   }
   function renderStats() {
     const ho = heightOf(origData[st.name], 3, 0), ha = heightOf(data, 3, 0);
     $("stat").textContent = `Cao ${ho} → ${ha} px`;
+    if (codeMode()) { $("editStat").textContent = `${Object.keys(loadLocal()).length} khung mã đã sửa trong trình duyệt (cùng dùng cho cả 3 thân). Khung vẽ tay có sẵn: ${Object.keys(codeSet.shapes).length}.`; return; }
     const all = R.loadEdits(); let n = 0; for (const s of Object.values(all[st.name] || {})) n += Object.keys(s).length;
     const here = Object.keys(((all[st.name] || {})[key()]) || {}).length;
     $("editStat").textContent = here ? `${here} khung đã sửa ở dáng này (${n} khung với mọi dáng của ${st.name}).` : "Chưa sửa khung nào ở dáng này. Phần sửa gắn với từng mức Chân/Thân.";
@@ -303,17 +387,55 @@
   function renderAll() { refreshSheets(); renderStrips(); renderEditor(); renderStats(); }
 
   // lưu các khung (mặc định khung hiện tại) thành bản sửa tay; khung trùng bản tự động thì bỏ
-  function commit(frames = [cur()]) {
-    const all = R.loadEdits(), sh = ((all[st.name] ||= {})[key()] ||= {});
+  function commitCode(frames) {
+    const C = window.XomCodes, local = loadLocal(), hs = loadHist(), hk = ((hs[st.name] ||= {})[key()] ||= {});
     for (const [fx, fy] of frames) {
-      const a = R.frameBytes(data, fx, fy), b = R.frameBytes(auto, fx, fy);
-      if (a.every((v, i) => v === b[i])) delete sh[`${fx},${fy}`]; else sh[`${fx},${fy}`] = R.encodeFrame(a);
+      const id = `${fx},${fy}`, g = gridOf(fx, fy), rows = C.codesToShape(g), file = codeSet.shapes[id];
+      const prev = R.encodeFrame(committed(fx, fy)), now = R.encodeFrame(R.frameBytes(data, fx, fy));
+      if (prev !== now) { const l = (hk[id] ||= []); if (!l.length || l[l.length - 1].b !== prev) l.push({ t: Date.now(), b: prev }); if (l.length > HIST_MAX) l.splice(0, l.length - HIST_MAX); }
+      committedMap.set(id, R.frameBytes(data, fx, fy));
+      if ((file && file.join() === rows.join()) || (!file && g.every((v) => v === C.KEEP))) delete local[id]; else local[id] = rows;
+      syncRight(fx, fy);
+    }
+    try { localStorage.setItem(LS_SHAPES, JSON.stringify(local)); localStorage.setItem(HIST_KEY, JSON.stringify(hs)); } catch { toast("Không lưu được vào trình duyệt"); }
+    refreshSheets(); renderStrips(); renderStats(); renderVersions();
+  }
+  const committedMap = new Map();
+  const committed = (fx, fy) => committedMap.get(`${fx},${fy}`) || R.frameBytes(pre, fx, fy);
+  function commit(frames = [cur()]) {
+    if (codeMode()) return commitCode(frames);
+    const all = R.loadEdits(), sh = ((all[st.name] ||= {})[key()] ||= {}), hs = loadHist(), hk = ((hs[st.name] ||= {})[key()] ||= {});
+    for (const [fx, fy] of frames) {
+      const a = R.frameBytes(data, fx, fy), b = R.frameBytes(auto, fx, fy), id = `${fx},${fy}`;
+      // bản đã lưu trước đó (hoặc bản tự động nếu chưa sửa) vào lịch sử trước khi bị ghi đè
+      const prev = sh[id] || R.encodeFrame(b), now = R.encodeFrame(a);
+      if (prev !== now) { const l = (hk[id] ||= []); if (!l.length || l[l.length - 1].b !== prev) l.push({ t: Date.now(), b: prev }); if (l.length > HIST_MAX) l.splice(0, l.length - HIST_MAX); }
+      if (a.every((v, i) => v === b[i])) delete sh[id]; else sh[id] = now;
     }
     if (!R.saveEdits(all)) toast("Không lưu được vào trình duyệt");
-    refreshSheets(); renderStrips(); renderStats();
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(hs)); } catch { toast("Không lưu được lịch sử khung"); }
+    refreshSheets(); renderStrips(); renderStats(); renderVersions();
   }
-  function snapshot() { const [fx, fy] = cur(); return { fx, fy, bytes: R.frameBytes(data, fx, fy) }; }
-  function restore(s) { R.putFrame(data, s.fx, s.fy, s.bytes); }
+  // lịch sử từng khung: các bản đã lưu trước mỗi lần ghi đè, để xem lại và khôi phục
+  const HIST_KEY = "xom.sprite-history.v1", HIST_MAX = 30;
+  const loadHist = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || "{}"); } catch { return {}; } };
+  function renderVersions() {
+    const box = $("versions"); box.textContent = "";
+    const [fx, fy] = cur(), list = (((loadHist()[st.name] || {})[key()] || {})[`${fx},${fy}`] || []).slice().reverse();
+    $("versionsCap").textContent = list.length ? `Bản trước đây của khung này (${list.length})` : "Bản trước đây của khung này";
+    if (!list.length) { const m = document.createElement("span"); m.className = "muted"; m.textContent = "Chưa có. Mỗi lần sửa xong, bản trước đó được giữ ở đây."; box.append(m); return; }
+    for (const v of list) {
+      const b = document.createElement("button"); b.className = "ver"; b.title = "Khôi phục bản này";
+      const c = document.createElement("canvas"); c.width = 16; c.height = 32; c.style.width = "48px"; c.style.height = "96px";
+      c.getContext("2d").putImageData(new ImageData(R.decodeFrame(v.b), 16, 32), 0, 0);
+      const t = document.createElement("span"); t.textContent = new Date(v.t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      b.append(c, t);
+      b.onclick = () => { hist.undo.push(snapshot()); hist.redo = []; R.putFrame(data, fx, fy, R.decodeFrame(v.b)); if (codeMode()) regrid(fx, fy); renderEditor(); commit(); toast("Đã khôi phục bản lúc " + t.textContent); };
+      box.append(b);
+    }
+  }
+  function snapshot() { const [fx, fy] = cur(); return { fx, fy, bytes: R.frameBytes(data, fx, fy), grid: codeMode() ? gridOf(fx, fy).slice() : null }; }
+  function restore(s) { R.putFrame(data, s.fx, s.fy, s.bytes); if (s.grid) grids.set(`${s.fx},${s.fy}`, s.grid.slice()); }
 
   const at = (x, y) => { const [fx, fy] = cur(); return ((fy * 32 + y) * data.width + fx * 16 + x) * 4; };
   function setPx(x, y, c) { const p = at(x, y); for (let k = 0; k < 4; k++) data.data[p + k] = c[k]; }
@@ -333,6 +455,17 @@
     for (const b of $("pal").children) b.setAttribute("aria-pressed", String(b.dataset.c === c.join()));
   }
   function buildPalette() {
+    if (codeMode()) {
+      const box = $("pal"); box.innerHTML = "";
+      for (const [code, h] of Object.entries(codeSet.pal[st.name].colors).sort(([a], [b]) => (a === "000" ? -1 : b === "000" ? 1 : a - b))) {
+        const b = document.createElement("button"); b.className = "code"; b.textContent = code; b.dataset.code = +code; b.style.background = h; b.title = `${code} · ${ROLES[+code] || ""} ${h}`;
+        const [r, g, bl] = window.XomCodes.rgbOf(h); b.style.color = 0.3 * r + 0.59 * g + 0.11 * bl > 140 ? "#1d1b26" : "#f4f2fa";
+        b.onclick = () => { setCode(+code); if (st.tool === "erase" || st.tool === "pick" || st.tool === "keep") setTool("pen"); };
+        box.append(b);
+      }
+      setCode(st.code && codeSet.pal[st.name].colors[String(st.code).padStart(3, "0")] ? st.code : 101);
+      return;
+    }
     const seen = new Map(), d = origData[st.name].data;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) seen.set(`${d[i]},${d[i + 1]},${d[i + 2]},255`, [d[i], d[i + 1], d[i + 2], 255]);
     seen.set(R.OUTLINE.join() + ",255", [...R.OUTLINE, 255]);
@@ -349,14 +482,31 @@
 
   let drawing = false, last = null;
   const cellOf = (e) => { const r = ed.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * 16), Math.floor((e.clientY - r.top) / r.height * 32)]; };
+  function applyCode(x, y, e) {
+    const C = window.XomCodes, [fx, fy] = cur(), g = gridOf(fx, fy), tool = e.altKey ? "pick" : st.tool;
+    if (tool === "pick") {
+      let v = g[y * 16 + x];
+      if (v === C.KEEP) { const p = at(x, y); v = data.data[p + 3] ? (C.reverse(codeSet.pal[st.name]).get(C.hexOf(data.data[p], data.data[p + 1], data.data[p + 2])) ?? -3) : C.EMPTY; }
+      if (v === C.EMPTY) { if (!e.altKey) setTool("erase"); } else if (v >= 0) { setCode(v); if (!e.altKey) setTool("pen"); } else toast("Pixel này chưa có mã");
+      return "pick";
+    }
+    const val = tool === "erase" ? C.EMPTY : tool === "keep" ? C.KEEP : st.code;
+    if (tool === "fill") {
+      const keyOf = (i) => { if (g[i] !== C.KEEP) return g[i]; const p = at(i % 16, (i / 16) | 0); return "k" + [...data.data.slice(p, p + 4)].join(); };
+      const t = keyOf(y * 16 + x), q = [[x, y]], seen = new Set(); if (t === val) return;
+      while (q.length) { const [a, b] = q.pop(); if (a < 0 || b < 0 || a > 15 || b > 31 || seen.has(a + b * 16)) continue; seen.add(a + b * 16); if (keyOf(b * 16 + a) !== t) continue; g[b * 16 + a] = val; paintCell(fx, fy, a, b, val); q.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
+    } else { g[y * 16 + x] = val; paintCell(fx, fy, x, y, val); }
+  }
   function apply(x, y, e) {
     if (x < 0 || y < 0 || x > 15 || y > 31) return;
+    if (codeMode()) return applyCode(x, y, e);
     const tool = e.altKey ? "pick" : st.tool;
     if (tool === "pick") { const c = getPx(x, y); setColor(c[3] ? c : [0, 0, 0, 0]); if (!e.altKey) setTool(c[3] ? "pen" : "erase"); return "pick"; }
     if (tool === "fill") fill(x, y, st.color);
     else setPx(x, y, tool === "erase" ? [0, 0, 0, 0] : st.color);
   }
   ed.addEventListener("pointerdown", (e) => {
+    if (codeMode() && isDerived(...cur())) { toast("Hướng Phải lấy từ hướng Trái lật ngang: sửa ở hướng Trái"); return; }
     const [x, y] = cellOf(e);
     const snap = snapshot();
     if (apply(x, y, e) === "pick") return;
@@ -378,7 +528,7 @@
   // một bước lịch sử là một khung hoặc một nhóm khung (lật cả hướng)
   function step(from, to) {
     const e = from.pop(); if (!e) return; const list = [].concat(e);
-    to.push(list.map((s) => ({ fx: s.fx, fy: s.fy, bytes: R.frameBytes(data, s.fx, s.fy) })));
+    to.push(list.map((s) => ({ fx: s.fx, fy: s.fy, bytes: R.frameBytes(data, s.fx, s.fy), grid: codeMode() ? gridOf(s.fx, s.fy).slice() : null })));
     list.forEach(restore); goTo(list[0]); commit(list.map((s) => [s.fx, s.fy])); renderEditor();
   }
   function undo() { step(hist.undo, hist.redo); }
@@ -404,12 +554,17 @@
   $("outline").onchange = (e) => { st.outline = e.target.checked; savePref(); rebuild(); };
   $("grid").onchange = (e) => { st.grid = e.target.checked; renderEditor(); };
   $("onion").onchange = (e) => { st.onion = e.target.checked; renderEditor(); };
+  const syncCodeView = () => { $("codeHint").hidden = !(st.showCodes || st.viewPal); renderEditor(); };
+  $("showCodes").onchange = (e) => { st.showCodes = e.target.checked; syncCodeView(); };
+  $("viewPal").onchange = (e) => { st.viewPal = e.target.value; syncCodeView(); };
   $("picker").oninput = (e) => { const v = e.target.value; setColor([parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16), 255]); if (st.tool !== "fill") setTool("pen"); };
   $("undo").onclick = undo; $("redo").onclick = redo;
   $("copy").onclick = () => { clip = R.frameBytes(data, ...cur()); renderEditor(); toast("Đã chép khung"); };
-  $("paste").onclick = () => { if (!clip) return; hist.undo.push(snapshot()); hist.redo = []; R.putFrame(data, ...cur(), clip); renderEditor(); commit(); };
+  $("paste").onclick = () => { if (!clip) return; hist.undo.push(snapshot()); hist.redo = []; R.putFrame(data, ...cur(), clip); if (codeMode()) regrid(...cur()); renderEditor(); commit(); };
   // Hướng phải của LimeZu là ảnh lật ngang của hướng trái (khung k ↔ khung k), nên lật cả hướng một lần
   $("mirror").onclick = () => {
+    if (codeMode()) { toast("Thân trần: hướng Phải đã tự lật từ hướng Trái"); return; }
+    if (!confirm("Ghi đè 13 khung hướng Phải bằng ảnh lật của hướng Trái, kể cả chỗ đã sửa? (Các bản cũ vẫn giữ trong lịch sử từng khung.)")) return;
     const pairs = [[[2, 0], [0, 0]]];
     for (const r of [1, 2]) for (let k = 0; k < 6; k++) pairs.push([[12 + k, r], [k, r]]);
     hist.undo.push(pairs.map(([, [fx, fy]]) => ({ fx, fy, bytes: R.frameBytes(data, fx, fy) }))); hist.redo = [];
@@ -420,7 +575,11 @@
     }
     commit(pairs.map(([, d]) => d)); renderEditor(); toast("Đã lật 13 khung hướng Trái sang Phải");
   };
-  $("reset").onclick = () => { hist.undo.push(snapshot()); hist.redo = []; R.putFrame(data, ...cur(), R.frameBytes(auto, ...cur())); renderEditor(); commit(); toast("Khung đã về bản tự động"); };
+  $("reset").onclick = () => {
+    hist.undo.push(snapshot()); hist.redo = [];
+    if (codeMode()) { gridOf(...cur()).fill(window.XomCodes.KEEP); paintGrid(...cur()); } else R.putFrame(data, ...cur(), R.frameBytes(auto, ...cur()));
+    renderEditor(); commit(); toast("Khung đã về bản tự động");
+  };
   $("png").onclick = () => {
     const a = document.createElement("a"); a.download = `${st.name}_16x16_l${st.legs}_t${st.torso}.png`;
     a.href = R.toCanvas(data).toDataURL("image/png"); a.click();
@@ -429,6 +588,11 @@
     const blob = new Blob([JSON.stringify(R.loadEdits(), null, 1)], { type: "application/json" });
     const a = document.createElement("a"); a.download = "xom-sprite-edits.json"; a.href = URL.createObjectURL(blob); a.click();
   };
+  $("expCode").onclick = () => {
+    const blob = new Blob([JSON.stringify({ note: "Khung vẽ tay bằng mã nghĩa pixel (xuất từ Sprite Lab). Chép đè design/shapes/body-hand.json.", shapes: { ...codeSet.shapes, ...loadLocal() } }, null, 1)], { type: "application/json" });
+    const a = document.createElement("a"); a.download = "body-hand.json"; a.href = URL.createObjectURL(blob); a.click();
+  };
+  $("resetCode").onclick = () => { if (!confirm("Xóa mọi phần sửa mã trong trình duyệt, về lại khung vẽ tay trong file?")) return; localStorage.removeItem(LS_SHAPES); rebuild(); toast("Đã xóa phần sửa mã"); };
   $("imp").onclick = () => $("impFile").click();
   $("impFile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
@@ -443,7 +607,7 @@
     const k = e.key.toLowerCase();
     if ((e.metaKey || e.ctrlKey) && k === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); renderEditor(); return; }
     if (e.metaKey || e.ctrlKey) return;
-    if (k === "b") setTool("pen"); else if (k === "e") setTool("erase"); else if (k === "i") setTool("pick"); else if (k === "g") setTool("fill");
+    if (k === "b") setTool("pen"); else if (k === "e") setTool("erase"); else if (k === "i") setTool("pick"); else if (k === "g") setTool("fill"); else if (k === "k" && codeMode()) setTool("keep");
     else if (k === "arrowright" || k === "arrowleft") {
       const n = framesOf(st.anim, st.dir).length; st.col = (Math.min(st.col, n - 1) + (k === "arrowright" ? 1 : n - 1)) % n;
       renderStrips(); renderEditor(); e.preventDefault();
@@ -452,8 +616,14 @@
   addEventListener("storage", (e) => { if (e.key === R.EDITS_KEY) rebuild(); });
 
   // ---------- tải ----------
-  const load = (n) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => { orig[n] = i; ok(); }; i.onerror = () => bad(n); i.src = BASE + n + "_16x16.png"; });
-  Promise.all(NAMES.map(load)).then(() => {
+  const img = (src, n) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(n); i.src = src; });
+  const load = async (n) => {
+    if (!n.startsWith("Body_")) { orig[n] = await img(BASE + n + "_16x16.png", n); return; }
+    const c = document.createElement("canvas"); c.width = 384; c.height = 224; const g = c.getContext("2d");
+    for (const src of [LIMEZU + "Bodies/16x16/" + n + ".png", LIMEZU + "Eyes/16x16/" + EYES + ".png"]) g.drawImage(await img(src, n), 0, 0);
+    orig[n] = c;
+  };
+  Promise.all([...NAMES.map(load), window.XomLegs.load(), loadCodes()]).then(() => {
     try { for (const n of NAMES) origData[n] = R.pixelsOf(orig[n]); }
     catch { $("msg").innerHTML = '<span class="err">Trình duyệt chặn đọc pixel khi mở bằng file://. Hãy mở trang qua http, ví dụ chạy <code>python3 -m http.server</code> ở thư mục gốc repo rồi vào /design/sprite-lab.html.</span>'; return; }
     syncChars(); syncSliders(); setTool("pen"); buildAnims(); rebuild(); requestAnimationFrame(tick);

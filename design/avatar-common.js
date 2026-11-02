@@ -5,13 +5,14 @@
   const MAP_KEY = "xom.avatar-map.v1";
   const DIRS = ["down", "left", "right", "up"];                 // thứ tự trong spritesheet (spec/13 §2)
   const DIR_VI = { down: "xuống", left: "trái", right: "phải", up: "lên" };
-  const ANIMS = ["idle", "walk", "sit", "wave"];
+  // v1 chỉ làm idle và walk; ngồi/vẫy tay bỏ khỏi công cụ, hàng 8-12 của sheet để trống (TODO(spec/13 §2))
+  const ANIMS = ["idle", "walk"];
   const ANIM_VI = { idle: "Đứng yên", walk: "Đi", sit: "Ngồi", wave: "Vẫy tay" };
   const FPS = { idle: 4, walk: 10, sit: 2, wave: 8 };           // khung/giây (spec/13 §2)
   const COLS = 6, ROWS = 13, FW = 16, FH = 32;
   // hàng bắt đầu của từng hoạt ảnh trong sheet Xóm (spec/13 §3); wave chỉ có hướng down
   const XOM_ROW0 = { idle: 0, walk: 4, sit: 8, wave: 12 };
-  const XOM_FRAMES = { idle: 4, walk: 6, sit: 2, wave: 4 };
+  const XOM_FRAMES = { idle: 6, walk: 6, sit: 2, wave: 4 };
   const KEYS = [];
   for (const a of ANIMS) for (const d of a === "wave" ? ["down"] : DIRS) KEYS.push(a + "." + d);
   const xomRow = (key) => { const [a, d] = key.split("."); return XOM_ROW0[a] + DIRS.indexOf(d); };
