@@ -329,3 +329,10 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
   5. Viền ngoài đều `#3a3a50` (mã `000`), khớp §10; `#2a2433` ở §4 mục 4 bỏ.
 - **Lý do**: áo LimeZu mỗi kiểu có nhiều chi tiết màu cố định nên 4 sắc khoá không đủ; tách 3 lớp thì phải vẽ lại khớp từng cặp. Xuất sẵn PNG đơn giản hơn lúc chạy và bảo đảm hình đúng như đã chỉnh tay.
 - **Cái giá**: số file tăng (224 sheet gồm 3 thân, 53 áo và phần còn lại là tóc, mỗi sheet có hai cỡ); không còn đổi màu tự do, thêm màu là thêm file; mua/đổi từng lớp quần/giày riêng chưa có. Mọi món v1 giá 0 (kinh tế dời sang bản sau). `Look` đổi thành `{v:1, body, hair|null, outfit, accessory|null}` (mỗi phần `{itemKey, variant?}` đúng §6), tông da chọn bằng `body_01..03` (3 thân hiện có); `13-avatar.md` §3–§9 và glossary đã viết lại theo đó (03/11/2026). Contract (`LOOK_LAYERS`, `Look`, enum `look_layer`, catalog) đổi cùng đợt.
+
+## `team_office`: khu 2 là Phòng sự kiện thay cho Phòng thuyết trình (chủ dự án chốt 03/11/2026)
+
+- **Bản gốc** (`12-world.md` §8.1): `area:studio` "Phòng thuyết trình", `zone:studio` stage · 40.
+- **Đổi thành**: `area:event-hall` "Phòng sự kiện", `zone:event-hall` stage · 50, để tổ chức sự kiện (workshop, buổi chia sẻ, họp toàn xóm) với quy mô lớn hơn các phòng họp (10 và 6 người). Giá 2.000 Xu và điều kiện cấp xóm 3 giữ nguyên.
+- **Lý do**: chủ dự án muốn một khu dành cho sự kiện, đông người hơn phòng họp; 50 là mức tối đa của sân khấu (F-WLD-13) và bằng `Template.maxMembers` nên cả xóm vào vừa.
+- **Cái giá**: tên khoá `studio` đổi thành `event-hall`; chưa có code hay seed nào dùng khoá cũ. Ghi nhận: F-WLD-13 và `12-world.md` §9 nói sân khấu tới 100 người ở cấp 4, trong khi `maxMembers` là 50 (tổng thành viên mọi vai trò); chưa quyết, cần chủ dự án xem lại.

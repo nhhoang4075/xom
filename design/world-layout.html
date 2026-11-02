@@ -101,6 +101,8 @@
     plant:         { label: "Cây",         w: 1, h: 1, color: "#8fcf9a" },
     rug:           { label: "Thảm",        w: 2, h: 2, walkable: true, color: "#e9d5f0" },
     platform:      { label: "Bục",         w: 8, h: 3, walkable: true, color: "#d8cfe8" },
+    screen:        { label: "Màn chiếu",   w: 6, h: 1, color: "#8f8aa8" },
+    seats:         { label: "Hàng ghế",    w: 10, h: 1, color: "#e0b7b7" },
   };
   const MODES = { talk: "Trò chuyện", quiet: "Yên lặng", stage: "Sân khấu" };
   const ZONE_COLORS = ["#7aa2f7", "#f7768e", "#9ece6a", "#e0af68", "#bb9af7", "#73daca", "#ff9e64"];
@@ -124,16 +126,16 @@
       { key: "focus", title: "Góc yên lặng", mode: "quiet", capacity: 12, x: 18, y: 26, w: 25, h: 13 },
       { key: "pantry", title: "Góc cà phê", mode: "talk", capacity: 8, x: 1, y: 26, w: 16, h: 13 },
       { key: "terrace-lounge", title: "Khu thư giãn sân thượng", mode: "talk", capacity: 12, x: 46, y: 3, w: 12, h: 14, area: "terrace" },
-      { key: "studio", title: "Phòng thuyết trình", mode: "stage", capacity: 40, x: 45, y: 22, w: 13, h: 16, area: "studio" },
+      { key: "event-hall", title: "Phòng sự kiện", mode: "stage", capacity: 50, x: 45, y: 22, w: 13, h: 16, area: "event-hall" },
     ];
     s.doors = [
       { key: "meeting-a", x: 6, y: 13, w: 2, h: 1 }, { key: "meeting-b", x: 19, y: 13, w: 2, h: 1 },
       { key: "pantry", x: 8, y: 25, w: 2, h: 1 }, { key: "focus", x: 28, y: 25, w: 2, h: 1 },
-      { key: "terrace-lounge", x: 43, y: 15, w: 1, h: 2 }, { key: "studio", x: 43, y: 22, w: 1, h: 2 },
+      { key: "terrace-lounge", x: 43, y: 15, w: 1, h: 2 }, { key: "event-hall", x: 43, y: 22, w: 1, h: 2 },
     ];
     s.areas = [
       { key: "terrace", title: "Sân thượng", cost: 1000, x: 44, y: 1, w: 15, h: 19, gate: { x: 43, y: 15, w: 1, h: 2 } },
-      { key: "studio", title: "Phòng thuyết trình", cost: 2000, note: "cần cấp xóm 3", x: 44, y: 21, w: 15, h: 18, gate: { x: 43, y: 22, w: 1, h: 2 } },
+      { key: "event-hall", title: "Phòng sự kiện", cost: 2000, note: "cần cấp xóm 3", x: 44, y: 21, w: 15, h: 18, gate: { x: 43, y: 22, w: 1, h: 2 } },
     ];
     const it = (type, x, y, extra = {}) => s.items.push({ id: id(), type, x, y, ...extra });
     it("cabinet", 30, 1, { name: "lobby-cabinet" }); it("calendar", 36, 1, { name: "lobby-calendar" });
@@ -145,7 +147,9 @@
     for (const [x, y] of [[20, 30], [24, 30], [32, 30], [36, 30], [20, 34], [36, 34]]) { it("desk", x, y); it("chair", x, y + 1); }
     it("counter", 2, 27); it("round_table", 4, 32); it("round_table", 10, 32); it("plant", 15, 27);
     it("sofa", 47, 6); it("sofa", 52, 6); it("rug", 49, 9); it("plant", 45, 2); it("plant", 57, 2);
-    it("platform", 45, 22);
+    it("screen", 48, 22); it("platform", 47, 23); // bục và màn chiếu ở đầu phòng sự kiện
+    for (const y of [27, 29, 31, 33]) { it("seats", 46, y); } // các hàng ghế khán giả, chừa lối đi giữa
+    it("counter", 45, 36); it("plant", 45, 23); it("plant", 57, 23);
     s.spawns = [{ x: 18, y: 18 }, { x: 21, y: 18 }, { x: 24, y: 18 }, { x: 21, y: 20 }];
     return s;
   }
@@ -309,7 +313,7 @@
       if (!ds.length) add("err", `Zone "${z.title}" chưa có cửa (door:${z.key})`, [z.x, z.y]);
       else if (!z.area && !ds.some((d) => d.x <= z.x + z.w && d.x + d.w >= z.x - 1 && d.y <= z.y + z.h && d.y + d.h >= z.y - 1)) add("warn", `Cửa của "${z.title}" nằm xa zone`, [ds[0].x, ds[0].y]);
       const free = (() => { let n = 0; for (let y = z.y; y < z.y + z.h; y++) for (let x = z.x; x < z.x + z.w; x++) if (!S.walls[y * W + x]) n++; return n; })();
-      if (free / z.capacity < 3) add("warn", `Zone "${z.title}": ${free} ô cho ${z.capacity} người (dưới 3 ô mỗi người)`, [z.x, z.y]);
+      if (free / z.capacity < 3) add("warn", `Zone "${z.title}": ${free} ô cho ${z.capacity} người (dưới 3 ô mỗi người; mốc này là ước lượng của bản phác, spec chỉ ghi sức chứa khuyến nghị)`, [z.x, z.y]);
     }
     for (const d of S.doors) for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) if (S.walls[y * W + x]) { add("err", `Cửa "${nameOf(d.key)}" đang nằm trên ô tường`, [x, y]); y = d.y + d.h; break; }
     // 3. đồ bắt buộc ở sảnh
@@ -345,7 +349,7 @@
   });
   $("export").onclick = async () => { const t = JSON.stringify(exportData(), null, 1); try { await navigator.clipboard.writeText(t); toast("Đã chép JSON vào clipboard"); } catch { prompt("Chép JSON:", t); } };
   $("import").onclick = () => { const t = prompt("Dán JSON đã xuất:"); if (!t) return; try { const d = JSON.parse(t); push(); const s = blank(); s.story = d.story || ""; d.walls.forEach((row, y) => [...row].forEach((c, x) => { s.walls[y * W + x] = c === "#" ? 1 : 0; })); const key = (k) => k.replace(/^(zone|door|area):/, ""); s.zones = d.zones.map((z) => ({ ...z, key: key(z.key) })); s.doors = d.doors.map((o) => ({ ...o, key: key(o.key) })); s.areas = d.areas.map((a) => ({ key: key(a.key), title: a.title, cost: a.cost, note: a.note, ...a.bounds, gate: a.gate })); s.items = [...d.items.map((i) => ({ id: id(), type: i.item, name: i.name, x: i.tx, y: i.ty - TYPES[i.item].h + 1, zone: i.zone })), ...d.decor.map((i) => ({ id: id(), type: i.type, x: i.x, y: i.y }))]; s.spawns = d.spawns; S = s; $("story").value = S.story; sel = null; props(); commit(); toast("Đã nhập"); } catch { toast("JSON không hợp lệ"); } };
-  $("reset").onclick = () => { if (!$("reset").dataset.arm) { $("reset").dataset.arm = "1"; $("reset").textContent = "Bấm lần nữa để bỏ hết sửa đổi"; setTimeout(() => { delete $("reset").dataset.arm; $("reset").textContent = "Về bản đề xuất"; }, 3000); return; } delete $("reset").dataset.arm; $("reset").textContent = "Về bản đề xuất"; push(); S = proposal(); $("story").value = ""; sel = null; props(); commit(); };
+  $("reset").onclick = () => { if (!$("reset").dataset.arm) { $("reset").dataset.arm = "1"; $("reset").textContent = "Bấm lần nữa để bỏ hết sửa đổi"; setTimeout(() => { delete $("reset").dataset.arm; $("reset").textContent = "Về bản đề xuất"; }, 3000); return; } delete $("reset").dataset.arm; $("reset").textContent = "Về bản đề xuất"; push(); { const story = $("story").value; S = proposal(); S.story = story; } sel = null; props(); commit(); };
 
   // ---- dựng thanh công cụ và chú giải
   const TOOLS = [["select", "Chọn", "V"], ["wall", "Tường", "W"], ["erase", "Xóa tường", "E"], ["zone", "Vẽ zone", "Z"], ["door", "Vẽ cửa", "D"], ["spawn", "Điểm xuất hiện", "S"]];
