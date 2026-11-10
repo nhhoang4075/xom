@@ -1,14 +1,16 @@
-import { createEventBus, wallClock } from "@xom/adapters";
+import { createEventBus, createJobQueue, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
+import { startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
 import { consoleLogger } from "#src/logger.ts";
 
 const config = loadConfig(process.env);
 const { db, close } = createDb(config.databaseUrl);
 // Throws at boot when staging/production has no real EVENT_BUS (never falls back to the in-memory bus there).
 const bus = createEventBus(process.env);
+const jobQueue = createJobQueue(process.env);
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
   consoleLogger.warn("EVENT_BUS=memory: only events published inside this process are seen");
 
@@ -17,6 +19,12 @@ const handle = await startConsumers(
   registerConsumers(consumers),
   { db, clock: wallClock, logger: consoleLogger },
   config.consumerName,
+);
+const idempotencyCleanupHandle = await startIdempotencyCleanup(
+  jobQueue,
+  { db, clock: wallClock },
+  consoleLogger,
+  config.appEnv === "production",
 );
 console.log(`worker started as ${config.consumerName} (APP_ENV=${config.appEnv})`);
 
@@ -33,8 +41,9 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     if (stopping) return;
     stopping = true;
     clearInterval(keepAlive);
-    await handle.stop(); // waits for the event being handled
+    await Promise.all([handle.stop(), idempotencyCleanupHandle.stop()]); // waits for active event and job handlers
     await bus.close?.(); // closes the Redis connection (the in-memory bus has none)
+    await jobQueue.close?.();
     await close();
     process.exit(0);
   });

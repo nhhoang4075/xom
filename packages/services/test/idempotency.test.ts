@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { schema } from "@xom/db";
 import { and, eq } from "drizzle-orm";
-import { completeIdempotency, reserveIdempotency } from "#src/index.ts";
+import { completeIdempotency, deleteExpiredIdempotencyKeys, reserveIdempotency } from "#src/index.ts";
 import { makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -112,5 +112,41 @@ describe("idempotency services", () => {
     await first;
     expect(await second).toEqual({ statusCode: 201, response: { id: "space-concurrent" } });
     expect(secondFinished).toBe(true);
+  });
+
+  test("deletes keys older than 24 hours and retains the exact boundary", async () => {
+    const userId = await makeUser(deps.db, "user_idem_cleanup");
+    const now = deps.clock.now();
+    const cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    await deps.db.insert(schema.idempotencyKeys).values([
+      {
+        userId,
+        key: "idem-cleanup-old",
+        operationId: "createSpace",
+        bodyHash: "a".repeat(64),
+        createdAt: new Date(cutoff.getTime() - 1),
+      },
+      {
+        userId,
+        key: "idem-cleanup-boundary",
+        operationId: "createSpace",
+        bodyHash: "b".repeat(64),
+        createdAt: cutoff,
+      },
+      {
+        userId,
+        key: "idem-cleanup-newer",
+        operationId: "createSpace",
+        bodyHash: "c".repeat(64),
+        createdAt: new Date(cutoff.getTime() + 1),
+      },
+    ]);
+
+    expect(await deleteExpiredIdempotencyKeys(deps)).toBe(1);
+    const remaining = await deps.db
+      .select({ key: schema.idempotencyKeys.key })
+      .from(schema.idempotencyKeys)
+      .where(eq(schema.idempotencyKeys.userId, userId));
+    expect(remaining.map(({ key }) => key).sort()).toEqual(["idem-cleanup-boundary", "idem-cleanup-newer"]);
   });
 });
