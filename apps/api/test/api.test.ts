@@ -995,29 +995,52 @@ describe("api over HTTP", () => {
     expect(healthRes.status).toBe(200);
     expect(healthRes.headers.get("RateLimit-Policy")).toBeNull();
 
-    // Exceeding endpoint rate limit (POST /spaces: 5/ngày/user)
+    // POST /spaces counts non-replays, including 400 validation responses, but exact idempotency replays are free.
     const rateLimitUser = await login("rate_limit_user@ex.vn");
+    const firstCreateBody = { name: "Xóm 0", templateKey: "team_office" };
     let lastCreateRes = await rateLimitUser.http("/spaces", {
       method: "POST",
       headers: { "Idempotency-Key": "rate-limit-space-0" },
-      json: { name: "Xóm 0", templateKey: "team_office" },
+      json: firstCreateBody,
     });
     expect(lastCreateRes.status).toBe(201);
+    const firstSpaceId = lastCreateRes.body.spaceId;
 
-    for (let i = 1; i <= 6; i++) {
-      lastCreateRes = await rateLimitUser.http("/spaces", {
+    const replayBeforeLimit = await rateLimitUser.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "rate-limit-space-0" },
+      json: firstCreateBody,
+    });
+    expect(replayBeforeLimit.status).toBe(201);
+
+    for (let i = 1; i <= 4; i++) {
+      const invalidCreateRes = await rateLimitUser.http("/spaces", {
         method: "POST",
         headers: { "Idempotency-Key": `rate-limit-space-${i}` },
-        json: { name: `Xóm ${i}`, templateKey: "team_office" },
+        json: {},
       });
-      if (lastCreateRes.status === 429) break;
+      expect(invalidCreateRes.status).toBe(400);
     }
+
+    lastCreateRes = await rateLimitUser.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "rate-limit-space-over-limit" },
+      json: { name: "Xóm vượt hạn", templateKey: "team_office" },
+    });
     expect(lastCreateRes.status).toBe(429);
     expect(lastCreateRes.body.error.code).toBe("rate_limited");
     expect(lastCreateRes.body.error.retryAfterMs).toBeGreaterThan(0);
     expect(lastCreateRes.headers.get("Retry-After")).toBe(
       String(Math.max(1, Math.ceil(lastCreateRes.body.error.retryAfterMs / 1000))),
     );
+
+    const replayAfterLimit = await rateLimitUser.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "rate-limit-space-0" },
+      json: firstCreateBody,
+    });
+    expect(replayAfterLimit.status).toBe(201);
+    expect(replayAfterLimit.body.spaceId).toBe(firstSpaceId);
   });
 
   test("idempotency completion failure rolls back the handler's database writes", async () => {
