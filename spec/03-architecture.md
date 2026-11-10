@@ -28,7 +28,7 @@ Web, api, world, collab, worker, Postgres, Redis run on Railway (Singapore, priv
 | `apps/api` | REST: accounts, social, spaces, zones, items, buying and selling, files, calendar, signing `MediaToken`, LiveKit webhooks | Keeps no state in memory (can run multiple replicas) |
 | `apps/world` | WebSocket: one `SpaceSim` per space (positions, collision, zones), tick 15 Hz, presence, chat, room lock/asking to enter, focus sessions, shared rhythms; emits `BusEvent` | Does not sign LiveKit tokens (asks api or uses the shared function in services), does not add Xu |
 | `apps/collab` | Hocuspocus: syncs and stores `collab_docs`; emits `collab.contributed` | Handles no permissions beyond checking the token on connection |
-| `apps/worker` | Reads EventBus (consumer group): writes rewards, detects gatherings, streaks, quests, gardens, event attendance, notifications; calendar reminder jobs, cleanup of soft-deleted files | Takes no requests from users |
+| `apps/worker` | Reads EventBus (consumer group): writes rewards, detects gatherings, streaks, quests, gardens, event attendance, notifications; calendar reminder jobs, cleanup of soft-deleted files; cleanup of expired `idempotency_keys` | Takes no requests from users |
 
 A space is simulated by only **one** world process at a time (routed by `spaceId`). In the first phase only one world instance runs.
 
@@ -75,17 +75,18 @@ Each table is written by only one app; other apps read or send a `BusEvent`. Col
 
 | App | Writes |
 |---|---|
-| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
+| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks` |
 | collab | `collab_docs` |
-| worker | `gatherings`, `gathering_members`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications` |
-| api **and** worker | `wallets`, `ledger_entries`: the only exception. api debits on purchase, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
+| worker | `gatherings`, `gathering_members`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only) |
+| api **and** worker | `wallets`, `ledger_entries`: api debits on purchase, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
 Column-level exceptions (only that column, nothing more):
 
 | Column | Additional writer app | Reason |
 |---|---|---|
 | `notifications.read_at` | api (mark as read, delete on user request) | worker creates notifications, users read them over REST |
+| `idempotency_keys` | api inserts and updates the response; worker only deletes rows older than 24 hours | both go through `packages/services/src/shared/idempotency.ts`; worker never inserts or edits a response |
 | `space_items.state` | world (`item:set_state`: turn on the radio, turn projector pages…) | the state changes constantly and must go with the tick; api still owns all other columns |
 | `connection_tokens.consumed_at` | world (consumes the `connectionToken` when the WebSocket opens, through `verifyConnectionToken` in `packages/services`) | a single-use token must be consumed atomically at the moment of connecting; api only INSERTs |
 | `focus_sessions` when confirming over REST | none: api emits `focus.confirmed`, world applies it to the session | keeps exactly one writer app |

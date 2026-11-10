@@ -30,7 +30,7 @@ The "Writes" column is the only app allowed to `INSERT/UPDATE/DELETE`. Other app
 | `auth_identities` | Sign-in methods | `provider` (`google` · `email` magic link, proposed), `provider_subject` | unique `(provider, provider_subject)`, unique `(user_id, provider)`; no password stored | api |
 | `refresh_tokens` | Rotating refresh tokens | `token_hash` (SHA-256), `family_id`, `expires_at`, `rotated_at`, `revoked_at` | `token_hash` unique; reusing a rotated token ⇒ revoke the whole `family_id` | api |
 | `login_tokens` | Magic link token, single use | `email`, `token_hash` (SHA-256), `redirect_path?`, `expires_at` (15 minutes), `consumed_at` | `token_hash` unique; `email` lowercase; consumed with one atomic UPDATE statement `WHERE consumed_at IS NULL AND expires_at > now` | api |
-| `idempotency_keys` | Results of requests with `Idempotency-Key` (05 §5), except Xu operations (which use `ledger_entries.idempotency_key`) | `user_id`, `key`, `operation_id`, `body_hash` (SHA-256 of the normalised body), `status_code?`, `response?` (jsonb), `created_at`, `completed_at?` | PK `(user_id, key)`; INSERT reserves the slot before running the operation, writes `status_code`/`response`/`completed_at` in the same transaction | api |
+| `idempotency_keys` | Results of requests with `Idempotency-Key` (05 §5), except Xu operations (which use `ledger_entries.idempotency_key`) | `user_id`, `key`, `operation_id`, `body_hash` (SHA-256 of the normalised body), `status_code?`, `response?` (jsonb), `created_at`, `completed_at?` | PK `(user_id, key)`; INSERT reserves the slot before running the operation, writes `status_code`/`response`/`completed_at` in the same transaction | api INSERT/UPDATE; worker DELETE of expired rows only (03 §5) |
 | `connection_tokens` | Token for opening the WebSocket to world, single use | `token_hash` (SHA-256), `user_id`, `space_id`, `expires_at` (30 seconds), `consumed_at` | `token_hash` unique; consumed atomically as above; no FK on `space_id` (rows live very briefly, membership is re-checked on consumption) | api INSERTs; world sets `consumed_at` (column-level exception, `03` §5) |
 
 ### Social
@@ -133,6 +133,7 @@ Capacity limits (1 GB/space, 25 MB/file, shelf 20/60/∞ files) are checked in a
 | Case | Rule |
 |---|---|
 | `wallets`, `ledger_entries` | api **debits** (buying items, upgrades, fund contributions), worker **credits** (rewards). Both go only through the functions in `packages/services/economy` (template: `packages/db/src/queries/economy.ts`): one transaction; `SELECT … FOR UPDATE` on every related wallet **in ascending `id` order** (avoids deadlock); check `idempotency_key` **after** locking (a duplicate request waits for the lock then sees the first result, returns `replayed: true`); write the ledger and the balance in the same transaction. The unique index and `CHECK (balance >= 0)` are the last line of defence. |
+| `idempotency_keys` | api inserts and updates the response; worker only deletes rows whose `created_at` is older than 24 hours. Both call the single service `packages/services/src/shared/idempotency.ts`. |
 | `notifications` | worker creates; api may only set `read_at` and delete on user request (proposed). |
 | `space_items.state` | api owns the table; world may only update the `state` column (`item:set_state`). |
 | `connection_tokens.consumed_at` | api INSERTs; world only sets `consumed_at` when consuming the token (function `verifyConnectionToken`). |
@@ -228,7 +229,7 @@ Lifecycle:
 | `notifications` | 90 days |
 | expired/revoked `refresh_tokens` | deleted after 30 days |
 | expired or used `login_tokens`, `connection_tokens` | deleted after 1 day |
-| `idempotency_keys` | deleted after 24 hours (`created_at`) |
+| `idempotency_keys` | worker deletes rows older than 24 hours (`created_at`); it sweeps hourly, so a row can live for almost 25 hours |
 | `ledger_entries`, `wallets` | forever (unless the account/space is deleted) |
 | Soft-deleted content (posts, comments, files…) | hard-deleted after 30 days |
 
@@ -262,3 +263,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.8 (03/12/2026): the `zone_access` row is no longer "postponed": world already reads this table and sends the list to the client (no schema change; approved by the project owner, see `_decisions.md`).
 - v0.9 (03/12/2026): account deletion waits 14 days instead of 7; the header no longer says to follow the code when the two diverge (approved by the project owner, see `_decisions.md`).
 - v0.10 (07/12/2026): `zones` gains unique `(space_id, lower(name))` (`0015_zone_name_unique`, F-WLD-06).
+- v0.7 (10/11/2026): worker may only delete `idempotency_keys` older than 24 hours; api keeps INSERT/UPDATE of responses (03 §5; see `_decisions.md`).
