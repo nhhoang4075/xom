@@ -343,3 +343,33 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Đổi thành**: `area:garden` "Vườn thư giãn", `zone:garden` talk · 12. Giá 1.000 Xu giữ nguyên.
 - **Lý do**: chủ dự án chọn tên và ý tưởng vườn để khác chức năng các phòng đã có (họp, tập trung, cà phê).
 - **Cái giá**: khoá `terrace` và `terrace-lounge` đổi; chưa có code hay seed dùng khoá cũ. Bản `friends_house` (`area:rooftop`) không đổi.
+
+## Trạng thái của spec thế giới: bản nháp viết trước khi có asset (chủ dự án chốt 04/11/2026)
+
+- **Điều chốt**: các spec về thế giới (`12-world.md`, phần thế giới trong `04-realtime.md`) và catalog `packages/core/src/catalog/items.ts` (`footprint`, `walkable`, `placement`) được viết **lúc chưa có asset thật**. Chúng là **bản nháp tốt nhất lúc đó, không phải chân lý**. Khi asset và dữ liệu thật (bộ LimeZu, các đồ chủ dự án đã đặt trong `design/`) lệch với chúng, **dựa vào những gì đang có**, không làm theo chữ của spec một cách máy móc.
+- **Cách xử lý khi lệch**: nêu chỗ lệch kèm bằng chứng từ asset/dữ liệu thật, đề xuất sửa cho chủ dự án duyệt, rồi ghi vào file này. Luật cũ vẫn giữ: **không sửa spec lặng lẽ cho khớp code** và không lệch spec mà không báo; khác ở chỗ spec thế giới không còn được coi là đích đúng tuyệt đối.
+- **Lý do**: làm đúng chữ spec đã dẫn tới việc thiết kế va chạm theo `footprint` ô và `walkable`, trong khi đồ thật là các mảnh ghép nhiều ô, có đồ treo tường, đồ có chức năng.
+- **Cái giá**: người đọc phải xem file này kèm spec để biết điều gì đã đổi. Mỗi lần đổi được ghi ở đây, nên không có thay đổi ngầm.
+
+## Va chạm và vùng tương tác của thế giới (chủ dự án chốt 04/11/2026)
+
+- **Bản gốc**: `12-world.md` §2.1 (tường bắc 3 hàng đều chặn), §4.3 (`collides` theo ô, `footprint` `"w,h"` theo ô), §7 (footprint của món), bảng số liệu (hộp va chạm nhân vật 20 × 12 px); `grid.json` mang bit chặn theo ô và footprint đồ.
+- **Đổi thành**:
+  1. **Nhân vật đi xuyên nhau**, không va chạm giữa người với người.
+  2. **Hình va chạm tuỳ ý**: hình chữ nhật hoặc đa giác, đơn vị **px thế giới (32 px/ô)**, neo ở góc **đáy-trái** của đồ vật. Danh sách hình rỗng nghĩa là đi xuyên qua được (thảm, đồ treo tường).
+  3. **Va chạm thuộc về đồ vật (`SpaceItem`), không thuộc về từng mảnh hình.** Một đồ vật gồm một hoặc nhiều mảnh hình (ví dụ bàn họp là 16 mảnh) và mang: danh sách mảnh, `collider[]` (chặn đường), `interact[]` (vùng tương tác, không chặn). Hình va chạm không phụ thuộc đồ thuộc loại nào.
+  4. **Phân loại dùng tên có sẵn**: có chức năng hay trang trí là trường `function` (`null` = trang trí); có sẵn từ template hay mua là cờ `builtin`. Đồ chủ dự án đã đặt (145 vật) là `SpaceItem` có `builtin: true` (đúng bảng đổi tên của glossary: `map_objects` → `space_items` với `builtin: true`). Layer Tiled `decor` chỉ giữ cho phần hình trang trí thuần, không va chạm, không tương tác. **Không dùng `decor`, `prop`, `asset` để gọi đồ vật.**
+  5. **Tường bám chân tường như đã vẽ**; bỏ ràng buộc "luôn 3 hàng chặn" của §2.1. Chiều cao tường chỉ là hình vẽ.
+  6. **Hỗ trợ lọt khe**: lấn tối đa 6 px vào mép ô chắn thì tự đẩy nhẹ cho lọt cửa.
+  7. **Không làm ngồi**: ghế là đồ trang trí hoặc đồ đi cùng, không có động tác ngồi, không có bit `SEAT`.
+  8. **Vùng tương tác ở v1**: chỉ vẽ, lưu và vẽ debug; chưa chạy hành vi.
+  9. **Hộp va chạm nhân vật 20 × 12 px là hằng số tạm**, chốt sau khi chủ dự án đi thử bằng thanh kéo trong prototype; con số cuối ghi lại kèm lý do.
+  10. **Tổ chức theo registry**: tên loại (`COLLIDER_KINDS`, `INTERACT_KINDS`) đặt ở file riêng `packages/protocol/src/world/collision.ts` (**không** thêm vào `enums.ts`); mỗi loại va chạm một file trong `packages/core/src/sim/collider-kinds/`, đăng ký một dòng, kiểm bằng `satisfies Record<ColliderKind, …>`. `SpaceSim` chỉ nhận danh sách phẳng hình + cờ, không rẽ nhánh theo tên đồ.
+  11. **Phạm vi v1**: chỉ đồ vật có sẵn của template. Đồ cửa hàng (`items.ts`) làm sau, và sẽ tham chiếu hình đã vẽ.
+- **Lý do**: dữ liệu thật cho thấy 145 vật chỉ có 74 hình khác nhau, 133 vật là mảnh cắt từ một sheet không tên, và đồ ghép từ nhiều mảnh (hai bàn họp: 16 và 15 mảnh) nên `footprint` theo ô của từng mảnh không mô tả đúng va chạm. Có cả đồ có chức năng (bảng trắng, bảng đen, bảng ghim, kệ sách, máy tính) lẫn đồ trang trí.
+- **Cái giá và việc chưa chốt**:
+  - Tên mới cần vào `00-glossary.md` trong cùng PR đầu tiên: `collider`, `interact`, và tên cho "đồ ghép nhiều mảnh" (**chưa đặt**, chờ chủ dự án duyệt). Spec `12-world.md` §2.1, §4.3, §7 và bảng số liệu chưa được sửa; sửa trong PR `docs(spec)`.
+  - `SpaceSim` hiện chỉ hiểu ô và hộp 20 × 12; hỗ trợ hình tuỳ ý ở server là PR riêng, nặng hơn phần vẽ.
+  - Cần chốt cách đồ ghép nhiều mảnh lưu trong DB hay trong file dữ liệu template (chưa đọc kỹ `02-domain.md` về cột của `space_items`).
+  - Chưa đối chiếu định dạng xuất của Tiled; sẽ làm trước khi chốt schema.
+- **Đã loại**: `prop`/`props`, `asset` (glossary cấm cho món đồ); `ObjectDef` và `props.ts` (thêm danh mục thứ ba); dùng `decor` cho đồ có chức năng (sai nghĩa); gắn hình va chạm vào `items.ts` (trường viết trước khi có asset).
