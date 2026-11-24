@@ -309,3 +309,67 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Giữ nguyên**: ưu tiên P0/P1/P2 của từng tính năng và tiêu chí nghiệm thu; mọi thứ đã làm rồi mà thuộc bản sau vẫn giữ trong code (chưa nối giao diện). Đó là lịch làm, không phải bỏ tính năng.
 - **Tác động đang mở**: PR contract `JoinRequest` (#134), phần còn lại của #113 (#133) và các issue ví, quỹ, cửa hàng (#106–#108) tạm dừng cho tới bản sau; thiết kế #124 vẫn giữ.
 - **Cái giá**: v1 chưa có động lực quay lại (Xu, quỹ, công trình); lộ trình S3–S5 không còn đúng lịch.
+
+## Avatar bản đầu: idle 6 khung, chưa làm ngồi và vẫy tay (chủ dự án chốt 02/11/2026)
+
+- **Bản gốc** (`13-avatar.md` §2–§3): `idle` 4 khung/hướng, bob `[0, 0, 1, 1]`; `sit` 2 khung và `wave` 4 khung đều có trong sheet.
+- **Đổi thành**: `idle` dùng đủ 6 khung/hướng của sheet LimeZu (cột 0–5 của hàng 0–3), bob `[1, 1, 0, 0, 1, 1]` (đo từ đỉnh đầu 7,7,6,6,7,7 sau khi đổi dáng); `sit` và `wave` để bản sau, hàng 8–12 của sheet vẫn giữ nhưng để trống (`TODO(spec/13 §2)`).
+- **Lý do**: khung idle của LimeZu có sẵn 6 khung, dùng đủ thì khớp với sheet gốc và với bản sửa tay trong Sprite Lab; LimeZu không có sprite vẫy tay, ngồi chưa cần ở vòng cốt lõi.
+- **Cái giá**: chưa có code build/vẽ avatar nào ngoài công cụ thiết kế (`design/avatar-*.html`, đã theo 6 khung), nên chưa phải sửa gì khác. Tốc độ idle vẫn 4 khung/giây nên một vòng lặp dài hơn (1,5 giây).
+- **Chưa quyết**: màu viền (`#3a3a50` trong công cụ so với `#2a2433` trong spec).
+
+## Avatar: một lớp áo gộp, xuất sẵn PNG từng biến thể màu (chủ dự án chốt 03/11/2026)
+
+- **Bản gốc** (`13-avatar.md` §4–§5, §9): lớp `top`/`bottom`/`shoes` riêng, `eyes` và `hair -back` có file riêng, đổi màu lúc chạy bằng palette swap từ màu khoá, một file mỗi kiểu; viền ngoài `#2a2433`.
+- **Đổi thành**:
+  1. Một lớp `outfit` gộp áo + quần + giày (một món = một bộ, 12 kiểu bật trong `design/outfits.json`). `top`/`bottom`/`shoes` không còn là lớp riêng ở v1.
+  2. Mắt nằm sẵn trong lớp `body` (`body-01..03`); không có `-back` cho tóc ở v1.
+  3. Xuất sẵn **mỗi biến thể màu một PNG** (`assets-private/avatars/<layer>/<kiểu>-<màu>.png`, 96×416; bản ×2 ở `avatars-build/`, 192×832), không đổi màu lúc chạy. Bảng màu từng món lấy từ `design/palettes/*.json` (mã nghĩa pixel).
+  4. Hàng `right` để trống, lúc ghép lật từ hàng `left` (đúng §3 `mirrorRight`). Chỉ dùng hàng idle (hàng 1) và walk (hàng 2) của LimeZu.
+  5. Viền ngoài đều `#3a3a50` (mã `000`), khớp §10; `#2a2433` ở §4 mục 4 bỏ.
+- **Lý do**: áo LimeZu mỗi kiểu có nhiều chi tiết màu cố định nên 4 sắc khoá không đủ; tách 3 lớp thì phải vẽ lại khớp từng cặp. Xuất sẵn PNG đơn giản hơn lúc chạy và bảo đảm hình đúng như đã chỉnh tay.
+- **Cái giá**: số file tăng (224 sheet gồm 3 thân, 53 áo và phần còn lại là tóc, mỗi sheet có hai cỡ); không còn đổi màu tự do, thêm màu là thêm file; mua/đổi từng lớp quần/giày riêng chưa có. Mọi món v1 giá 0 (kinh tế dời sang bản sau). `Look` đổi thành `{v:1, body, hair|null, outfit, accessory|null}` (mỗi phần `{itemKey, variant?}` đúng §6), tông da chọn bằng `body_01..03` (3 thân hiện có); `13-avatar.md` §3–§9 và glossary đã viết lại theo đó (03/11/2026). Contract (`LOOK_LAYERS`, `Look`, enum `look_layer`, catalog) đổi cùng đợt.
+
+## `team_office`: khu 2 là Phòng sự kiện thay cho Phòng thuyết trình (chủ dự án chốt 03/11/2026)
+
+- **Bản gốc** (`12-world.md` §8.1): `area:studio` "Phòng thuyết trình", `zone:studio` stage · 40.
+- **Đổi thành**: `area:event-hall` "Phòng sự kiện", `zone:event-hall` stage · 50, để tổ chức sự kiện (workshop, buổi chia sẻ, họp toàn xóm) với quy mô lớn hơn các phòng họp (10 và 6 người). Giá 2.000 Xu và điều kiện cấp xóm 3 giữ nguyên.
+- **Lý do**: chủ dự án muốn một khu dành cho sự kiện, đông người hơn phòng họp; 50 là mức tối đa của sân khấu (F-WLD-13) và bằng `Template.maxMembers` nên cả xóm vào vừa.
+- **Cái giá**: tên khoá `studio` đổi thành `event-hall`; chưa có code hay seed nào dùng khoá cũ. Ghi nhận: F-WLD-13 và `12-world.md` §9 nói sân khấu tới 100 người ở cấp 4, trong khi `maxMembers` là 50 (tổng thành viên mọi vai trò); chưa quyết, cần chủ dự án xem lại.
+
+## `team_office`: khu 1 là Vườn thư giãn thay cho Sân thượng (chủ dự án chốt 03/11/2026)
+
+- **Bản gốc** (`12-world.md` §8.1): `area:terrace` "Sân thượng" (giải trí), `zone:terrace-lounge` talk · 12.
+- **Đổi thành**: `area:garden` "Vườn thư giãn", `zone:garden` talk · 12. Giá 1.000 Xu giữ nguyên.
+- **Lý do**: chủ dự án chọn tên và ý tưởng vườn để khác chức năng các phòng đã có (họp, tập trung, cà phê).
+- **Cái giá**: khoá `terrace` và `terrace-lounge` đổi; chưa có code hay seed dùng khoá cũ. Bản `friends_house` (`area:rooftop`) không đổi.
+
+## Trạng thái của spec thế giới: bản nháp viết trước khi có asset (chủ dự án chốt 04/11/2026)
+
+- **Điều chốt**: các spec về thế giới (`12-world.md`, phần thế giới trong `04-realtime.md`) và catalog `packages/core/src/catalog/items.ts` (`footprint`, `walkable`, `placement`) được viết **lúc chưa có asset thật**. Chúng là **bản nháp tốt nhất lúc đó, không phải chân lý**. Khi asset và dữ liệu thật (bộ LimeZu, các đồ chủ dự án đã đặt trong `design/`) lệch với chúng, **dựa vào những gì đang có**, không làm theo chữ của spec một cách máy móc.
+- **Cách xử lý khi lệch**: nêu chỗ lệch kèm bằng chứng từ asset/dữ liệu thật, đề xuất sửa cho chủ dự án duyệt, rồi ghi vào file này. Luật cũ vẫn giữ: **không sửa spec lặng lẽ cho khớp code** và không lệch spec mà không báo; khác ở chỗ spec thế giới không còn được coi là đích đúng tuyệt đối.
+- **Lý do**: làm đúng chữ spec đã dẫn tới việc thiết kế va chạm theo `footprint` ô và `walkable`, trong khi đồ thật là các mảnh ghép nhiều ô, có đồ treo tường, đồ có chức năng.
+- **Cái giá**: người đọc phải xem file này kèm spec để biết điều gì đã đổi. Mỗi lần đổi được ghi ở đây, nên không có thay đổi ngầm.
+
+## Va chạm và vùng tương tác của thế giới (chủ dự án chốt 04/11/2026)
+
+- **Bản gốc**: `12-world.md` §2.1 (tường bắc 3 hàng đều chặn), §4.3 (`collides` theo ô, `footprint` `"w,h"` theo ô), §7 (footprint của món), bảng số liệu (hộp va chạm nhân vật 20 × 12 px); `grid.json` mang bit chặn theo ô và footprint đồ.
+- **Đổi thành**:
+  1. **Nhân vật đi xuyên nhau**, không va chạm giữa người với người.
+  2. **Hình va chạm tuỳ ý**: hình chữ nhật hoặc đa giác, đơn vị **px thế giới (32 px/ô)**, neo ở góc **đáy-trái** của đồ vật. Danh sách hình rỗng nghĩa là đi xuyên qua được (thảm, đồ treo tường).
+  3. **Va chạm thuộc về đồ vật (`SpaceItem`), không thuộc về từng mảnh hình.** Một đồ vật gồm một hoặc nhiều mảnh hình (ví dụ bàn họp là 16 mảnh) và mang: danh sách mảnh, `collider[]` (chặn đường), `interact[]` (vùng tương tác, không chặn). Hình va chạm không phụ thuộc đồ thuộc loại nào.
+  4. **Phân loại dùng tên có sẵn**: có chức năng hay trang trí là trường `function` (`null` = trang trí); có sẵn từ template hay mua là cờ `builtin`. Đồ chủ dự án đã đặt (145 vật) là `SpaceItem` có `builtin: true` (đúng bảng đổi tên của glossary: `map_objects` → `space_items` với `builtin: true`). Layer Tiled `decor` chỉ giữ cho phần hình trang trí thuần, không va chạm, không tương tác. **Không dùng `decor`, `prop`, `asset` để gọi đồ vật.**
+  5. **Tường bám chân tường như đã vẽ**; bỏ ràng buộc "luôn 3 hàng chặn" của §2.1. Chiều cao tường chỉ là hình vẽ.
+  6. **Hỗ trợ lọt khe**: lấn tối đa 6 px vào mép ô chắn thì tự đẩy nhẹ cho lọt cửa.
+  7. **Không làm ngồi**: ghế là đồ trang trí hoặc đồ đi cùng, không có động tác ngồi, không có bit `SEAT`.
+  8. **Vùng tương tác ở v1**: chỉ vẽ, lưu và vẽ debug; chưa chạy hành vi.
+  9. **Hộp va chạm nhân vật 20 × 12 px là hằng số tạm**, chốt sau khi chủ dự án đi thử bằng thanh kéo trong prototype; con số cuối ghi lại kèm lý do.
+  10. **Tổ chức theo registry**: tên loại (`COLLIDER_KINDS`, `INTERACT_KINDS`) đặt ở file riêng `packages/protocol/src/world/collision.ts` (**không** thêm vào `enums.ts`); mỗi loại va chạm một file trong `packages/core/src/sim/collider-kinds/`, đăng ký một dòng, kiểm bằng `satisfies Record<ColliderKind, …>`. `SpaceSim` chỉ nhận danh sách phẳng hình + cờ, không rẽ nhánh theo tên đồ.
+  11. **Phạm vi v1**: chỉ đồ vật có sẵn của template. Đồ cửa hàng (`items.ts`) làm sau, và sẽ tham chiếu hình đã vẽ.
+- **Lý do**: dữ liệu thật cho thấy 145 vật chỉ có 74 hình khác nhau, 133 vật là mảnh cắt từ một sheet không tên, và đồ ghép từ nhiều mảnh (hai bàn họp: 16 và 15 mảnh) nên `footprint` theo ô của từng mảnh không mô tả đúng va chạm. Có cả đồ có chức năng (bảng trắng, bảng đen, bảng ghim, kệ sách, máy tính) lẫn đồ trang trí.
+- **Cái giá và việc chưa chốt**:
+  - Tên mới cần vào `00-glossary.md` trong cùng PR đầu tiên: `collider`, `interact`, và tên cho "đồ ghép nhiều mảnh" (**chưa đặt**, chờ chủ dự án duyệt). Spec `12-world.md` §2.1, §4.3, §7 và bảng số liệu chưa được sửa; sửa trong PR `docs(spec)`.
+  - `SpaceSim` hiện chỉ hiểu ô và hộp 20 × 12; hỗ trợ hình tuỳ ý ở server là PR riêng, nặng hơn phần vẽ.
+  - Cần chốt cách đồ ghép nhiều mảnh lưu trong DB hay trong file dữ liệu template (chưa đọc kỹ `02-domain.md` về cột của `space_items`).
+  - Chưa đối chiếu định dạng xuất của Tiled; sẽ làm trước khi chốt schema.
+- **Đã loại**: `prop`/`props`, `asset` (glossary cấm cho món đồ); `ObjectDef` và `props.ts` (thêm danh mục thứ ba); dùng `decor` cho đồ có chức năng (sai nghĩa); gắn hình va chạm vào `items.ts` (trường viết trước khi có asset).

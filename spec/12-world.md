@@ -3,6 +3,7 @@
 > Phạm vi: mọi thứ vẽ trong canvas Phaser (bản đồ, đồ vật, chỉ báo trên bản đồ). Giao diện React nằm trên canvas thuộc `10-ui.md`; nhân vật thuộc `13-avatar.md`.
 > Tên gọi theo `00-glossary.md`. Số liệu ghi "(đề xuất)" là mặc định hợp lý, chỉnh sau khi vẽ map đầu tiên.
 > Bản xem trước tương tác: `design/world-preview.html` (mở thẳng trong trình duyệt, không cần mạng).
+> **Trạng thái (04/11/2026):** spec thế giới này viết lúc chưa có asset thật nên là bản nháp, không phải chân lý. Chỗ nào lệch với asset và dữ liệu thật thì xem `_decisions.md` (mục "Trạng thái của spec thế giới" và "Va chạm và vùng tương tác của thế giới"), nơi ghi các điều đã đổi.
 
 ## 1. Hướng nghệ thuật: phương án và khuyến nghị
 
@@ -70,8 +71,8 @@ Nguồn đã đọc (17/10/2026):
 | Góc | 3/4 từ trên xuống: thấy mặt trên và mặt trước; không thấy mặt bên trái/phải của đồ (trừ đồ tròn) |
 | Lưới | Orthogonal, ô vuông 32 px thế giới (16 px nét) |
 | Mặt trước đồ vật | Cao bằng chiều cao thật quy theo nhân vật: bàn 1 ô; kệ, tủ cao 2 ô; cây lớn 3 ô; ghế 1 ô |
-| Footprint | Phần chạm sàn (ô bị chiếm). Hình vẽ trồi lên trên footprint, không tràn xuống dưới |
-| Tường phía bắc (trên) | 1 hàng **gờ** (mặt trên tường, màu đậm) + **2 hàng mặt tường** (giấy dán tường/sơn). Cả 3 hàng đều chặn |
+| Footprint | Phần chạm sàn (ô bị chiếm). Hình vẽ trồi lên trên footprint, không tràn xuống dưới. **Chỉ dùng cho bắt dính và luật đặt đồ (§7.3); không phải hình va chạm** (xem §4.3a) |
+| Tường phía bắc (trên) | 1 hàng **gờ** (mặt trên tường, màu đậm) + **2 hàng mặt tường** (giấy dán tường/sơn) là hình vẽ mặc định; chỗ cần (sự kiện, hành lang) vẽ cao hơn. **Va chạm bám chân tường như đã vẽ**, không ràng buộc số hàng |
 | Tường trái/phải | Chỉ thấy gờ, dày 1 ô |
 | Tường phía nam (dưới) | Chỉ thấy gờ 1 ô; phần vượt lên đầu nhân vật (nếu có) vẽ ở layer `over` |
 | Tường ngăn giữa hai phòng theo chiều ngang | Như tường bắc: gờ 1 + mặt 2, mặt quay xuống phòng phía dưới |
@@ -122,7 +123,9 @@ Thế giới dịu và hơi trung tính để UI (nền tối/sáng tối giản
 | Ô (nét vẽ) | 16 × 16 px, build phóng ×2 nearest | (đề xuất) |
 | Khung nhân vật | 32 × 64 px thế giới (16 × 32 nét), 1 × 2 ô | Chi tiết ở `13-avatar.md` |
 | Chiều cao nhìn thấy của nhân vật | ~54 px (~1,7 ô), đầu to (~2,7 đầu) | |
-| Hộp va chạm nhân vật | 20 × 12 px ở chân, tâm dưới khung | Lọt cửa 1 ô thoải mái |
+| Hộp va chạm nhân vật | **Tạm** 20 × 12 px ở chân, tâm dưới khung | Chưa có phép đo. Chốt sau khi chủ dự án đi thử bằng thanh kéo trong prototype; ghi con số cuối và lý do vào `_decisions.md` |
+| Va chạm giữa nhân vật | Không: đi xuyên nhau | `_decisions.md` 04/11/2026 |
+| Lọt khe | Lấn tối đa 6 px vào mép vật chắn thì tự đẩy nhẹ cho lọt | Tránh kẹt ở khung cửa và góc đồ vật |
 | Vị trí avatar `x, y` | Điểm giữa chân (đáy khung) | Server, Tiled và Phaser cùng quy ước (đề xuất; khớp `04-realtime.md`) |
 | Kích thước map mẫu | 50–80 × 35–50 ô kể cả mọi area | Vừa toàn cảnh trên laptop ở ~10–14 px/ô |
 | Bắt dính đồ vật | Theo ô; góc trái-dưới footprint là `tx, ty` | |
@@ -179,8 +182,17 @@ Bản Tiled tối thiểu: 1.10. Không dựa vào trường `type`/`class` củ
 | Thuộc tính | Kiểu | Đặt ở | Ý nghĩa |
 |---|---|---|---|
 | `collides` | bool | tileset `walls`, `collision`, `decor` | Ô chặn đi lại |
-| `footprint` | string `"w,h"` | tile object ở `decor` | Số ô chặn tính từ đáy-trái hình (mặc định `1,1`); `"0,0"` = không chặn |
+| `footprint` | string `"w,h"` | tile object ở `decor` | Số ô **chiếm khi bắt dính** tính từ đáy-trái hình (mặc định `1,1`). Chỉ cho luật đặt đồ (§7.3), **không quyết định va chạm** (§4.3a) |
 | `zoneWall` | bool | tileset `walls` | Ô cửa của zone; world dùng khi zone khoá (tuỳ chọn, xem `door:<key>`) |
+
+### 4.3a Hình va chạm và vùng tương tác của đồ vật
+
+Theo `_decisions.md` mục "Va chạm và vùng tương tác của thế giới" (04/11/2026):
+
+- Va chạm thuộc về **đồ vật (`SpaceItem`)**, không thuộc từng mảnh hình. Một đồ vật gồm một hoặc nhiều mảnh hình (bàn họp có thể là nhiều mảnh) và mang `collider[]` (chặn đường) và `interact[]` (vùng tương tác, không chặn).
+- Mỗi hình là chữ nhật hoặc đa giác, đơn vị **px thế giới** (32 px/ô), toạ độ tính từ góc **đáy-trái** của đồ vật. `collider` rỗng nghĩa là đi xuyên qua được (thảm, đồ treo tường).
+- Phân loại dùng trường có sẵn: `function` (`null` = trang trí) và `builtin`. Hình va chạm không phụ thuộc loại. Vùng tương tác ở v1 chỉ vẽ, lưu và vẽ debug, chưa chạy hành vi.
+- Tile ở layer `walls`/`collision` vẫn dùng `collides` theo ô.
 
 ### 4.4 Object layer `zones`
 
@@ -234,7 +246,7 @@ Mỗi khu là **group layer** `area:<key>` (ví dụ `area:terrace`). Phaser là
 
 `bun run maps:build` (đề xuất, nằm ở `packages/world-view/scripts`) đọc `map.json` và:
 1. Kiểm tra tên layer, khoá `zone:`/`door:`/`area:`, `itemKey` có trong catalog, mỗi layer một tileset, mỗi zone có `door`.
-2. Sinh `grid.json` cho `SpaceSim` (lõi thuần, không đọc Tiled): kích thước, mảng bit chặn của layer gốc, bit chặn từng area, đa giác zone, ô cửa, điểm spawn, footprint đồ có sẵn.
+2. Sinh `grid.json` cho `SpaceSim` (lõi thuần, không đọc Tiled): kích thước, mảng bit chặn của layer gốc, bit chặn từng area, đa giác zone, ô cửa, điểm spawn, hình va chạm (`collider`) và vùng tương tác (`interact`) của đồ có sẵn.
 3. Kiểm tra đường đi: từ spawn tới mọi `door:` (BFS, khi mọi area đã mở và khi chưa mở area nào).
 
 ## 5. Sắp xếp độ sâu (depth sorting)
@@ -251,7 +263,7 @@ Mỗi khu là **group layer** `area:<key>` (ví dụ `area:terrace`). Phaser là
 | Bóng mờ nhân vật bị che | 100 001 | Xem dưới |
 | Chỉ báo bản đồ (tên, bong bóng, ổ khoá, biển) | 200 000+ | Kích thước không đổi theo zoom |
 
-- Đồ có footprint nhiều hàng (bàn họp 4×2) dùng `y` = đáy footprint. Nhân vật đứng ở hàng trên của bàn vẫn bị bàn che vì chân nhân vật không thể nằm trong footprint (bị chặn).
+- Đồ có footprint nhiều hàng (bàn họp 4×2) dùng `y` = đáy footprint. Nhân vật đứng ở hàng trên của bàn vẫn bị bàn che vì chân nhân vật không thể nằm trong hình va chạm của bàn.
 - Đồ treo tường không sắp theo y.
 - **Vùng che khuất**: khi hộp thân avatar của mình (hoặc avatar đang theo dõi) giao với ô không rỗng của `over`, vẽ thêm bản sao avatar đó tô một màu (`setTint(c).setTintMode(Phaser.TintModes.FILL)`, alpha 0,35) ở depth 100 001. Chỉ áp dụng cho tối đa 1–3 avatar (của mình, người đang nói chuyện) để tiết kiệm.
 - Tán cây lớn tách 2 phần: thân là object `decor` (sắp theo y), tán ở `over`.
@@ -280,10 +292,10 @@ Chỉ báo bản đồ vẽ trong Phaser bằng chữ/biểu tượng vector (kh
 
 ### 7.1 Kích thước và hình (khớp `packages/core/src/catalog/items.ts`)
 
-`items.ts` là nguồn sự thật về `itemKey`, footprint, `placement`, `walkable`, giá. Bảng dưới chỉ thêm phần hình.
+`items.ts` là nguồn sự thật về `itemKey`, giá, `function`. Các trường `footprint`, `placement`, `walkable` trong đó viết trước khi có asset nên là **bản nháp**; **hình va chạm không lấy từ đây** mà từ `collider` của đồ vật (§4.3a). Bảng dưới chỉ thêm phần hình.
 
 - `placement: 'floor'`: footprint là ô sàn bị chiếm; hình trồi lên phía trên footprint.
-- `placement: 'wall'`: footprint là **hàng ô sàn sát chân tường bắc** (h = 1, w = số ô dọc tường); hình treo trên **mặt tường** ngay phía trên (2 hàng mặt tường). Ô footprint bị chặn (`walkable: false`), người đứng trước nó để dùng.
+- `placement: 'wall'`: footprint là **hàng ô sàn sát chân tường bắc** (h = 1, w = số ô dọc tường); hình treo trên **mặt tường** ngay phía trên (2 hàng mặt tường). Đồ treo tường **không có `collider` trên sàn** (đi xuyên qua được); người đứng ở hàng sàn trước nó để dùng, vùng đó là `interact`.
 
 | `itemKey` | `function` | Footprint (items.ts) | placement | Hình (ô, rộng × cao) | Hướng | Trạng thái hình |
 |---|---|---|---|---|---|---|
@@ -306,7 +318,7 @@ Chỉ báo bản đồ vẽ trong Phaser bằng chữ/biểu tượng vector (kh
 | `wall_clock` | — | 1 × 1 | wall | 1 × 1 | `down` | |
 | `painting` | — | 1 × 1 | wall | 1 × 1 | `down` | |
 
-- Bàn làm việc, bàn họp, bục, quầy, ghế cố định **không** có trong catalog: người vẽ map đặt chúng ở object layer `decor` (không mua, không di chuyển được). Nếu sau này cần bán, agent sản phẩm thêm vào `items.ts` trước.
+- Bàn làm việc, bàn họp, bục, quầy, ghế cố định **không** có trong catalog bán: đặt chúng thành `SpaceItem` có sẵn của template (`builtin: true`), không mua, không cất được; mỗi đồ gồm một hoặc nhiều mảnh hình và mang `collider`/`interact` (§4.3a). Layer `decor` chỉ giữ phần hình trang trí thuần, không va chạm, không tương tác. Nếu sau này cần bán, thêm vào `items.ts` trước.
 - Sprite đồ vật: nét 16 px/ô, điểm neo **đáy-trái footprint**. Trạng thái là các khung nằm ngang trong một spritesheet `<item-key-kebab>.png` (ví dụ `mascot-cat.png`), cột = trạng thái, hàng = hướng (thứ tự `DIRS`).
 - Hướng: chỉ món có nhiều hướng mới xoay được (`left`/`right` có thể lật ngang nếu món đối xứng). Không xoay tự do.
 
@@ -325,7 +337,7 @@ Ghim 3 file lên tường (kệ cấp 2): 3 tờ giấy nhỏ trên mặt tườ
 
 1. Footprint nằm trọn trên ô sàn của layer gốc hoặc area **đã mở**, không chồng ô chặn, không chồng footprint đồ khác.
 2. Không chặn cửa: cấm đặt trong ô `door:*`, ô `gate` và 1 ô liền trước/sau mỗi cửa.
-3. Không cắt đường: sau khi đặt, BFS từ spawn vẫn tới được mọi `door:` (dùng `grid.json` + footprint hiện có).
+3. Không cắt đường: sau khi đặt, BFS từ spawn vẫn tới được mọi `door:` (dùng `grid.json` + hình va chạm hiện có).
 4. Món `placement: 'wall'` chỉ đặt khi cả hàng footprint nằm sát chân một tường bắc (ô ngay trên là mặt tường); không chồng đồ treo khác hay `wall-decor`.
 5. Món `zoneOnly` (`shelf`, `projector`, `recorder`) phải nằm trọn trong một zone (gán `zoneId`); giới hạn số lượng theo `limit` trong `items.ts`.
 6. Số ô đặt đồ theo cấp xóm (12 · 24 · 40 · …) đếm tổng footprint của đồ mua, không tính đồ có sẵn.
@@ -425,3 +437,4 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | Ngày | Thay đổi |
 |---|---|
 | 17/10/2026 | v0.1: bản đầu |
+| 04/11/2026 | Spec thế giới là bản nháp viết trước khi có asset. Va chạm theo hình của đồ vật (`collider`, `interact`, §4.3a), `footprint` chỉ còn cho bắt dính và luật đặt đồ; tường bám chân tường; nhân vật đi xuyên nhau; lọt khe 6 px; hitbox nhân vật là hằng số tạm. Xem `_decisions.md` |

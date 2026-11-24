@@ -13,7 +13,7 @@
 | Vị trí avatar `x, y` | — | Trùng điểm neo (giữa chân) |
 | Phần nhìn thấy | ~ y 4 → 31 (27 px), rộng ~ 10–12 px | ~ 54 px cao (~1,7 ô) |
 | Đầu | x 3–12, y 5–15 (10 × 11) | Đầu to, ~ 2,7 đầu chiều cao |
-| Hộp va chạm (chân) | 10 × 6 | 20 × 12: `body.setSize(20, 12).setOffset(6, 52)` |
+| Hộp va chạm (chân) | 10 × 6 | **Tạm** 20 × 12 (chưa đo, chốt sau khi thử; `12-world.md` §3): `body.setSize(20, 12).setOffset(6, 52)` |
 | Vùng mũ, tóc cao | y 0 → 4 | Được phép, không tràn khung |
 
 Không có khung quá cỡ ở v1. Món không vừa 16 × 32 thì vẽ lại cho vừa.
