@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Thiết kế va chạm</title>
+<meta name="description" content="Thiết kế tổ chức va chạm và vùng tương tác cho thế giới Xóm theo mô hình registry: sơ đồ, quy trình thêm mới, việc cần chốt.">
+<style>
+  :root { color-scheme: light; --bg:#f6f6fa; --card:#fff; --fg:#1b1b22; --muted:#5d6070; --line:#e3e3ec; --accent:#3D53D3; --accent-bg:#eceffd; --ok:#177a48; --ok-bg:#e6f6ee; --warn:#a85a00; --warn-bg:#fff4e0; --bad:#b3261e; --bad-bg:#fdeceb; --code:#f0f0f6; --pr:#3D53D3; --co:#177a48; --sv:#a85a00; --ap:#6b3fb5; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 16px 90px; }
+  h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; margin: 30px 0 6px; }
+  h2 { font-size: 22px; margin: 50px 0 4px; letter-spacing: -.01em; }
+  h2 small { font-weight: 500; color: var(--muted); font-size: 15px; margin-left: 8px; }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  p { margin: 6px 0; }
+  .muted { color: var(--muted); }
+  .lead { font-size: 17px; color: var(--muted); max-width: 72ch; }
+  code { background: var(--code); border-radius: 5px; padding: 1px 6px; font: 13px ui-monospace, Menlo, monospace; }
+  pre { background: #fbfbfe; border: 1px solid var(--line); border-radius: 12px; padding: 14px; overflow: auto; font: 13px/1.55 ui-monospace, Menlo, monospace; margin: 8px 0; }
+  .k { color: #3D53D3; } .s { color: #177a48; } .c { color: #8a8da0; }
+  .chip { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); white-space: nowrap; }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); } .chip.bad { background: var(--bad-bg); color: var(--bad); } .chip.rec { background: var(--accent); color: #fff; } .chip.blue { background: var(--accent-bg); color: var(--accent); }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 10px; padding: 6px 14px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  .bar { position: sticky; top: 0; z-index: 20; background: rgba(246,246,250,.95); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 10px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .bar nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; } .bar nav a { color: var(--muted); text-decoration: none; } .bar nav a:hover { color: var(--accent); }
+  .spacer { flex: 1; } .progress { font-weight: 600; font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 12px 0; }
+  .grid3 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+  .grid2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); }
+  svg { max-width: 100%; height: auto; display: block; }
+  svg text { font: 12.5px system-ui, sans-serif; fill: #25262f; } svg .t2 { fill: #5d6070; font-size: 11.5px; } svg .b { font-weight: 700; }
+  .scroll { overflow-x: auto; }
+
+  /* quy trình thêm mới */
+  .flow h3 { display: flex; gap: 8px; align-items: center; }
+  .step { display: grid; grid-template-columns: 28px 1fr; gap: 10px; margin: 10px 0; }
+  .step .n { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+  .step .f { font: 12.5px ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all; }
+  .untouched { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 14px; }
+  .untouched .chip { margin: 2px 4px 2px 0; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); } th { background: #f0f0f6; } tr:last-child td { border-bottom: 0; }
+  .rules { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .rule { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--bad); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; }
+  .rule b { display: block; }
+  .rule.do { border-left-color: var(--ok); }
+
+  /* quyết định */
+  .dec { border-left: 5px solid var(--line); } .dec.done { border-left-color: var(--ok); }
+  .dec header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .dec .num { color: var(--accent); font-weight: 700; font-size: 14px; } .dec h3 { margin: 0; font-size: 18px; }
+  .dec .why { color: var(--muted); font-size: 14.5px; margin: 4px 0 10px; }
+  .opts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .opt { text-align: left; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; width: 100%; background: #fff; }
+  .opt:hover { border-color: #b9c2f3; } .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
+  .opt .t { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+  .opt ul { list-style: none; margin: 0; padding: 0; font-size: 14px; } .opt li { padding-left: 18px; position: relative; margin: 2px 0; }
+  .opt li.g::before { content: "＋"; position: absolute; left: 0; color: var(--ok); font-weight: 700; } .opt li.b::before { content: "－"; position: absolute; left: 0; color: var(--bad); font-weight: 700; }
+  textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 64px; background: #fff; color: var(--fg); }
+  .result { white-space: pre-wrap; background: var(--code); border-radius: 10px; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; margin-top: 10px; display: none; } .result.on { display: block; }
+
+  .roadmap { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); counter-reset: pr; }
+  .roadmap > div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 13.5px; position: relative; counter-increment: pr; }
+  .roadmap > div::before { content: counter(pr); position: absolute; top: -10px; left: 10px; background: var(--accent); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .roadmap b { display: block; margin: 4px 0 2px; } .roadmap code { font-size: 11.5px; }
+  @media (max-width: 560px) { h1 { font-size: 25px; } .bar nav { display: none; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <nav><a href="#tong-the">Tổng thể</a><a href="#goi">Ai giữ gì</a><a href="#them-moi">Thêm mới</a><a href="#du-lieu">Dữ liệu</a><a href="#luat">Luật</a><a href="#chot">Cần chốt</a><a href="#pr">Lộ trình</a></nav>
+    <span class="spacer"></span><span class="progress" id="progress">Đã chọn 0/5</span><button class="primary" id="copy" disabled>Sao chép quyết định</button>
+  </div>
+
+  <h1>Thiết kế va chạm và vùng tương tác</h1>
+  <p class="lead"><span class="chip">Bản nháp · chờ duyệt</span> Mọi thứ thêm sau này đều đi qua <b>một khuôn đăng ký</b> giống nhau: khai báo tên trong <code>enums.ts</code>, viết một file theo mẫu, đăng ký một dòng. Engine không bao giờ viết <code>if (loại === ...)</code>. Chưa sửa spec, code hay glossary.</p>
+
+  <div class="card" style="border-left:5px solid var(--warn)">
+    <b>Ba chỗ tôi sửa so với bản trước, sau khi đọc repo:</b>
+    <ol style="margin:6px 0 0;padding-left:20px;font-size:14.5px">
+      <li>Danh sách tên loại (enum) nằm ở <b><code>packages/protocol/src/enums.ts</code></b>, không sinh từ registry ở core. Core được phép <code>import type</code> từ đó, còn protocol không được phụ thuộc core (<code>spec/03</code> §3). Đây là khuôn có sẵn của <code>ITEM_FUNCTIONS</code>, <code>ZONE_MODES</code>.</li>
+      <li><b>Không gắn hình vào <code>items.ts</code>.</b> Các trường <code>footprint</code>, <code>walkable</code>, <code>placement</code> trong đó viết từ lúc chưa có asset nên chỉ là bản nháp. Hình va chạm và vùng tương tác nằm trong <b>một định nghĩa riêng theo từng hình vẽ</b>; <code>items.ts</code> chỉ tham chiếu nó. Cùng định nghĩa đó dùng cho cả đồ cửa hàng lẫn đồ cố định <code>decor</code> của bản đồ. Tên của định nghĩa này <b>chờ bạn duyệt</b> (glossary đang cấm <code>asset</code> và <code>prop</code>).</li>
+      <li>Không thêm trường <code>kind: floor|wall|overlay</code>: "không chắn" chỉ là danh sách <code>collider</code> rỗng.</li>
+    </ol>
+  </div>
+
+  <!-- ============ 1. TỔNG THỂ ============ -->
+  <h2 id="tong-the">1. Đường đi của dữ liệu <small>từ lúc bạn vẽ đến lúc nhân vật va vào</small></h2>
+  <div class="card scroll">
+    <svg viewBox="0 0 1000 250" width="1000" role="img" aria-label="Đường đi của dữ liệu va chạm">
+      <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a8da0"/></marker></defs>
+      <g>
+        <rect x="6" y="40" width="170" height="120" rx="14" fill="#f3ecfb" stroke="#6b3fb5"/><text x="20" y="64" class="b">① Công cụ vẽ</text><text x="20" y="84" class="t2">world-team-office.html</text><text x="20" y="108">Bạn vẽ hình va chạm</text><text x="20" y="126">và vùng tương tác</text><text x="20" y="144" class="t2">xuất JSON cùng khuôn</text>
+        <rect x="216" y="40" width="190" height="120" rx="14" fill="#e6f6ee" stroke="#177a48"/><text x="230" y="64" class="b">② Định nghĩa hình</text><text x="230" y="84" class="t2">tên chờ duyệt (glossary)</text><text x="230" y="108">Mỗi hình vẽ có</text><text x="230" y="126"><tspan class="b">collider[]</tspan> và <tspan class="b">interact[]</tspan></text><text x="230" y="144" class="t2">khoá ổn định theo hình vẽ</text>
+        <rect x="446" y="40" width="170" height="120" rx="14" fill="#fff4e0" stroke="#a85a00"/><text x="460" y="64" class="b">③ maps:build</text><text x="460" y="84" class="t2">script dựng + kiểm tra</text><text x="460" y="108">Gộp bản đồ + đồ đặt</text><text x="460" y="126">+ catalog thành lưới</text><text x="460" y="144" class="t2">lỗi nếu khoá lạ / thiếu</text>
+        <rect x="656" y="40" width="150" height="120" rx="14" fill="#eceffd" stroke="#3D53D3"/><text x="670" y="64" class="b">④ grid.json</text><text x="670" y="84" class="t2">sinh tự động</text><text x="670" y="108">Danh sách phẳng:</text><text x="670" y="126">hình + cờ + vùng</text><text x="670" y="144" class="t2">không có tên đồ</text>
+        <rect x="846" y="40" width="148" height="120" rx="14" fill="#eceffd" stroke="#3D53D3" stroke-width="2.5"/><text x="860" y="64" class="b">⑤ SpaceSim</text><text x="860" y="84" class="t2">core/sim</text><text x="860" y="108">Server quyết định,</text><text x="860" y="126">client chạy cùng</text><text x="860" y="144" class="t2">để dự đoán</text>
+      </g>
+      <g stroke="#8a8da0" stroke-width="2" marker-end="url(#ar)"><line x1="178" y1="100" x2="212" y2="100"/><line x1="408" y1="100" x2="442" y2="100"/><line x1="618" y1="100" x2="652" y2="100"/><line x1="808" y1="100" x2="842" y2="100"/></g>
+      <rect x="216" y="184" width="778" height="48" rx="12" fill="#fdeceb" stroke="#b3261e" stroke-dasharray="5 4"/>
+      <text x="232" y="204"><tspan class="b">Ranh giới cứng:</tspan> SpaceSim chỉ biết hình + cờ, không nhận tên đồ, không biết "bàn" hay "ghế" là gì.</text><text x="232" y="222">Muốn hành vi riêng thì khai trong registry (mục 3).</text>
+    </svg>
+  </div>
+
+  <!-- ============ 2. GÓI ============ -->
+  <h2 id="goi">2. Ai giữ cái gì <small>theo đúng hướng phụ thuộc của spec/03 §3</small></h2>
+  <div class="card scroll">
+    <svg viewBox="0 0 1000 330" width="1000" role="img" aria-label="Các gói và hướng phụ thuộc">
+      <rect x="10" y="10" width="300" height="300" rx="16" fill="#eceffd" stroke="#3D53D3"/><text x="26" y="36" class="b" style="font-size:15px">protocol</text><text x="26" y="54" class="t2">hợp đồng: tên và hình dạng dữ liệu</text>
+      <rect x="26" y="70" width="268" height="62" rx="10" fill="#fff" stroke="#3D53D3"/><text x="38" y="92" class="b">enums.ts</text><text x="38" y="110" class="t2">COLLIDER_KINDS · INTERACT_KINDS</text><text x="38" y="124" class="t2">(danh sách tên, một nơi duy nhất)</text>
+      <rect x="26" y="142" width="268" height="62" rx="10" fill="#fff" stroke="#3D53D3"/><text x="38" y="164" class="b">schema zod</text><text x="38" y="182" class="t2">ShapeDef: rect | polygon</text><text x="38" y="196" class="t2">AreaDef · GridFile</text>
+      <rect x="26" y="214" width="268" height="84" rx="10" fill="#fff" stroke="#3D53D3" stroke-dasharray="4 3"/><text x="38" y="236" class="b">contracts/</text><text x="38" y="254" class="t2">sinh tự động, không sửa tay</text><text x="38" y="270" class="t2">JSON Schema cho công cụ vẽ</text><text x="38" y="286" class="t2">và dịch vụ khác</text>
+
+      <rect x="350" y="10" width="300" height="300" rx="16" fill="#e6f6ee" stroke="#177a48"/><text x="366" y="36" class="b" style="font-size:15px">core</text><text x="366" y="54" class="t2">luật thuần, không I/O</text>
+      <rect x="366" y="70" width="268" height="62" rx="10" fill="#fff" stroke="#177a48"/><text x="378" y="92" class="b">sim/collider-kinds/</text><text x="378" y="110" class="t2">solid.ts · gate.ts · soft.ts …</text><text x="378" y="124" class="t2">mỗi loại một file + index.ts</text>
+      <rect x="366" y="142" width="268" height="62" rx="10" fill="#fff" stroke="#177a48"/><text x="378" y="164" class="b">định nghĩa hình (tên chờ duyệt)</text><text x="378" y="182" class="t2">dùng chung cho đồ cửa hàng</text><text x="378" y="196" class="t2">và đồ decor; items.ts chỉ tham chiếu</text>
+      <rect x="366" y="214" width="268" height="84" rx="10" fill="#fff" stroke="#177a48"/><text x="378" y="236" class="b">sim/space-sim.ts</text><text x="378" y="254" class="t2">đi, trượt, lọt khe, A*</text><text x="378" y="270" class="t2">chỉ gọi hook của registry,</text><text x="378" y="286" class="t2">không rẽ nhánh theo tên</text>
+
+      <rect x="690" y="10" width="300" height="140" rx="16" fill="#fff4e0" stroke="#a85a00"/><text x="706" y="36" class="b" style="font-size:15px">services</text><text x="706" y="54" class="t2">có DB, có sự kiện</text>
+      <rect x="706" y="68" width="268" height="68" rx="10" fill="#fff" stroke="#a85a00"/><text x="718" y="90" class="b">world/interact/</text><text x="718" y="108" class="t2">board.ts · door.ts …</text><text x="718" y="122" class="t2">hành vi theo INTERACT_KINDS</text>
+      <rect x="690" y="170" width="300" height="140" rx="16" fill="#f3ecfb" stroke="#6b3fb5"/><text x="706" y="196" class="b" style="font-size:15px">apps · world-view</text><text x="706" y="214" class="t2">chỉ gọi core và services</text>
+      <rect x="706" y="228" width="268" height="68" rx="10" fill="#fff" stroke="#6b3fb5"/><text x="718" y="250" class="b">world · web</text><text x="718" y="268" class="t2">nạp grid.json, chạy SpaceSim,</text><text x="718" y="282" class="t2">vẽ hộp va chạm khi bật debug</text>
+
+      <g stroke="#8a8da0" stroke-width="2" marker-end="url(#ar)"><line x1="348" y1="100" x2="296" y2="100"/><line x1="348" y1="173" x2="296" y2="173"/><line x1="688" y1="100" x2="636" y2="100"/><line x1="688" y1="250" x2="636" y2="250"/></g>
+      <text x="304" y="94" class="t2" text-anchor="middle">import</text>
+    </svg>
+    <p class="muted" style="font-size:14px;margin-top:8px">Mũi tên chỉ hướng <b>"import từ"</b>. Protocol không import ai. Core chỉ <code>import type</code> hằng enum từ protocol. Services và apps dùng core.</p>
+  </div>
+
+  <!-- ============ 3. THÊM MỚI ============ -->
+  <h2 id="them-moi">3. Thêm mới thì làm gì <small>và quan trọng hơn: không phải đụng vào gì</small></h2>
+  <div class="grid3 flow">
+    <div class="card">
+      <h3><span class="chip blue">A</span> Thêm một món đồ / sprite mới</h3>
+      <div class="step"><span class="n">1</span><div>Vẽ hình bằng công cụ, lưu một định nghĩa cho hình vẽ mới<div class="f">nơi lưu và tên: chờ chốt<br>(items.ts chỉ tham chiếu khoá hình)</div></div></div>
+      <div class="step"><span class="n">2</span><div>Chạy <code>maps:build</code>. Thiếu hình hoặc sai schema thì báo lỗi.</div></div>
+      <div class="untouched"><b>Không đụng:</b><br><span class="chip ok">SpaceSim</span><span class="chip ok">registry</span><span class="chip ok">enums</span><span class="chip ok">protocol</span></div>
+    </div>
+    <div class="card">
+      <h3><span class="chip blue">B</span> Thêm một loại va chạm mới <small class="muted">(vd. nước, băng trơn)</small></h3>
+      <div class="step"><span class="n">1</span><div>Thêm tên vào enum<div class="f">protocol/src/enums.ts → COLLIDER_KINDS</div></div></div>
+      <div class="step"><span class="n">2</span><div>Viết một file theo mẫu<div class="f">core/src/sim/collider-kinds/water.ts</div></div></div>
+      <div class="step"><span class="n">3</span><div>Đăng ký một dòng<div class="f">collider-kinds/index.ts</div></div></div>
+      <div class="untouched"><b>Không đụng:</b><br><span class="chip ok">SpaceSim</span><span class="chip ok">items.ts</span><span class="chip ok">các loại khác</span><br><span class="muted">Quên bước 2 hoặc 3: TypeScript báo lỗi ngay (<code>satisfies Record&lt;ColliderKind,…&gt;</code>).</span></div>
+    </div>
+    <div class="card">
+      <h3><span class="chip blue">C</span> Thêm một vùng tương tác mới <small class="muted">(vd. bảng nhắn)</small></h3>
+      <div class="step"><span class="n">1</span><div>Thêm tên vào enum<div class="f">protocol/src/enums.ts → INTERACT_KINDS</div></div></div>
+      <div class="step"><span class="n">2</span><div>Viết handler (có DB, có sự kiện)<div class="f">services/src/world/interact/board.ts</div></div></div>
+      <div class="step"><span class="n">3</span><div>Đăng ký một dòng<div class="f">interact/index.ts</div></div></div>
+      <div class="untouched"><b>Không đụng:</b><br><span class="chip ok">SpaceSim</span><span class="chip ok">core</span><span class="chip ok">các handler khác</span><br><span class="muted">v1 chỉ làm công cụ vẽ + lưu; handler chưa chạy.</span></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:12px">
+    <div>
+      <h3 style="margin-top:8px">Khuôn của một loại va chạm <span class="muted" style="font-weight:400;font-size:14px">(chỉ điền, không tự chế)</span></h3>
+<pre><span class="c">// packages/core/src/sim/collider-kinds/water.ts</span>
+<span class="k">export default</span> defineColliderKind({
+  key: <span class="s">"water"</span>,          <span class="c">// phải có trong COLLIDER_KINDS</span>
+  bit: <span class="s">5</span>,                 <span class="c">// cố định mãi mãi, không tái dùng</span>
+  layer: <span class="s">"static"</span>,        <span class="c">// static | dynamic</span>
+  blocks: () =&gt; <span class="k">false</span>,    <span class="c">// bắt buộc</span>
+  speedFactor: () =&gt; <span class="s">0.5</span>, <span class="c">// hook tuỳ chọn</span>
+});</pre>
+<pre><span class="c">// collider-kinds/index.ts  (một dòng mỗi loại)</span>
+<span class="k">export const</span> COLLIDER_KINDS_REGISTRY = {
+  solid, gate, soft, water,
+} <span class="k">satisfies</span> Record&lt;ColliderKind, ColliderKindDef&gt;;
+<span class="c">// thiếu một loại trong enum → lỗi biên dịch</span></pre>
+    </div>
+    <div>
+      <h3 style="margin-top:8px">Các hook cố định <span class="muted" style="font-weight:400;font-size:14px">(hợp đồng chung)</span></h3>
+      <table>
+        <tr><th>Hook</th><th>Việc</th><th>Bắt buộc</th></tr>
+        <tr><td><code>blocks(ctx, actor)</code></td><td>Có chặn nhân vật này không</td><td><span class="chip">có</span></td></tr>
+        <tr><td><code>speedFactor(ctx)</code></td><td>Nhân hệ số tốc độ khi đứng trong</td><td>không</td></tr>
+        <tr><td><code>onEnter / onExit</code></td><td>Trả về <b>sự kiện</b> khi vào/ra</td><td>không</td></tr>
+      </table>
+      <p class="muted" style="font-size:14px;margin-top:8px">Hook <b>trả về sự kiện, không ghi DB</b>: lõi vẫn thuần như AGENTS.md. Cần hành vi chưa có hook? Thêm hook vào hợp đồng chung bằng một PR nhỏ, không thêm nhánh riêng trong engine.</p>
+    </div>
+  </div>
+
+  <!-- ============ 4. DỮ LIỆU ============ -->
+  <h2 id="du-lieu">4. Hình dạng dữ liệu <small>một cái bàn, nhìn thấy được</small></h2>
+  <div class="grid2">
+    <div class="card">
+      <svg viewBox="0 0 360 250" width="360" role="img" aria-label="Minh hoạ hình va chạm và vùng tương tác của một cái bàn">
+        <rect x="20" y="10" width="320" height="224" rx="10" fill="#f6f7fb" stroke="#e3e3ec"/>
+        <rect x="70" y="30" width="180" height="120" rx="6" fill="#f2dfb8" stroke="#a9884f"/><text x="160" y="70" text-anchor="middle" class="t2">sprite (hình vẽ)</text>
+        <rect x="70" y="96" width="180" height="54" rx="4" fill="#e0554f" fill-opacity=".35" stroke="#e0554f" stroke-width="2"/><text x="160" y="128" text-anchor="middle" class="b" style="fill:#b3261e">collider (chặn)</text>
+        <polygon points="70,150 250,150 262,196 58,196" fill="#2d8cf0" fill-opacity=".14" stroke="#2d8cf0" stroke-width="2" stroke-dasharray="6 4"/><text x="160" y="178" text-anchor="middle" class="b" style="fill:#1d6fc4">interact (không chặn)</text>
+        <circle cx="70" cy="150" r="5" fill="#f4c20d" stroke="#8a6d00"/><text x="30" y="168" class="t2">neo</text>
+        <line x1="70" y1="222" x2="250" y2="222" stroke="#8a8da0" marker-end="url(#ar)"/><text x="160" y="216" text-anchor="middle" class="t2">toạ độ tính từ điểm neo, đơn vị px thế giới</text>
+      </svg>
+    </div>
+    <div>
+<pre><span class="c">// một định nghĩa hình (xuất từ công cụ vẽ)</span>
+{
+  key: <span class="s">"meeting_table"</span>,  <span class="c">// khoá ổn định theo hình vẽ</span>
+  collider: [
+    { kind: <span class="s">"solid"</span>,
+      shape: { type: <span class="s">"rect"</span>,
+               x: <span class="s">0</span>, y: <span class="s">-52</span>, w: <span class="s">180</span>, h: <span class="s">52</span> } }
+  ],
+  interact: [
+    { kind: <span class="s">"none"</span>,
+      shape: { type: <span class="s">"polygon"</span>,
+        points: [[<span class="s">0</span>,<span class="s">0</span>],[<span class="s">180</span>,<span class="s">0</span>],[<span class="s">192</span>,<span class="s">46</span>],[<span class="s">-12</span>,<span class="s">46</span>]] } }
+  ]
+}</pre>
+      <ul style="font-size:14.5px;margin:6px 0 0;padding-left:18px">
+        <li><code>collider: []</code> (rỗng) = đi xuyên qua được: thảm, đồ treo tường, đồ lớp trên.</li>
+        <li>Nhiều hình trong một mảng: ghế có thể có hộp nhỏ ở chân, bàn có thêm góc xiên.</li>
+        <li>Đồ cùng loại <b>dùng chung</b> hình. Từng cái ghi đè riêng được nếu cần.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============ 5. LUẬT ============ -->
+  <h2 id="luat">5. Luật giữ cho tổ chức không bị lệch</h2>
+  <div class="rules">
+    <div class="rule do"><b>Một khuôn cho mọi loại</b>Va chạm, tương tác, và sau này loại nào khác cũng đi qua: enum → file → đăng ký.</div>
+    <div class="rule do"><b>Khoá ổn định mãi mãi</b><code>key</code>, <code>bit</code>, khoá hình vẽ không đổi tên, không tái dùng. Bỏ thì đánh dấu <code>retired</code> (đúng khuôn của <code>items.ts</code> hiện có).</div>
+    <div class="rule do"><b>Hình lưu theo loại đồ, không theo toạ độ sheet</b>Đổi hoặc ghép lại sheet LimeZu không làm lệch hình đã vẽ. Bảng ánh xạ sprite → khoá làm một lần.</div>
+    <div class="rule do"><b>Có phiên bản dữ liệu</b><code>schemaVersion</code> trong file. Mở rộng là thêm trường, không phá cũ.</div>
+    <div class="rule"><b>Cấm <code>if (kind === "…")</code> trong SpaceSim</b>Hành vi riêng đi qua hook của registry.</div>
+    <div class="rule"><b>Cấm hook ghi DB hoặc gọi mạng trong core</b>Trả về sự kiện, <code>services</code> xử lý.</div>
+    <div class="rule"><b>Cấm mẹo suy đoán trong code</b>Bản thử đang suy "z&gt;0 thì không chắn". Phải thành dữ liệu <code>collider: []</code>, không thành luật ngầm.</div>
+    <div class="rule"><b>Cấm đặt tên ngoài glossary</b><code>collider</code>, <code>interact</code>, <code>occupancy</code> vào glossary cùng PR đầu tiên.</div>
+  </div>
+
+  <!-- ============ 6. CHỐT ============ -->
+  <h2 id="chot">6. Cần bạn chốt <small>bốn điều đã chốt, còn bốn điều dưới đây</small></h2>
+  <div class="card" style="font-size:14.5px">
+    <b>Đã chốt:</b> nhân vật đi xuyên nhau · hình va chạm tuỳ ý (hộp/đa giác) · lọt khe ≤ 6 px · không làm ngồi (ghế là đồ trang trí).
+  </div>
+  <div id="decisions"></div>
+  <div class="card"><h3>Ghi chú thêm (không bắt buộc)</h3><textarea id="note" placeholder="Ví dụ: muốn ghế đi xuyên qua được…"></textarea><div class="result" id="result"></div></div>
+
+  <!-- ============ 7. PR ============ -->
+  <h2 id="pr">7. Lộ trình <small>mỗi PR một việc, contract trước code</small></h2>
+  <div class="roadmap">
+    <div><b>Công cụ vẽ</b><code>design/</code><br>Vẽ + xuất JSON. Chưa vào repo chính.</div>
+    <div><b>docs(spec)</b>Ghi quyết định vào <code>_decisions.md</code>, sửa §2.1/§4, glossary.</div>
+    <div><b>feat(protocol)</b><code>COLLIDER_KINDS</code>, <code>INTERACT_KINDS</code>, <code>ShapeDef</code>, <code>GridFile</code>.</div>
+    <div><b>feat(core)</b>Registry + định nghĩa hình + <code>SpaceSim</code> dùng hình.</div>
+    <div><b>feat(world)</b>Nạp <code>grid.json</code>, lớp động, từ chối bước sai.</div>
+    <div><b>feat(web)</b>Client chạy cùng sim; vẽ hộp khi bật debug.</div>
+  </div>
+  <p class="muted" style="margin-top:12px;font-size:14px"><b>Chưa kiểm chứng:</b> định dạng xuất của Tiled (sẽ đối chiếu trước khi chốt schema); SpaceSim hiện có hỗ trợ đa giác hay không (đa giác ở server là PR riêng, nặng hơn phần vẽ); khối lượng sửa <code>core/sim/space-sim.ts</code> hiện có để bỏ giả định "ô". Hitbox nhân vật 20×12 px vẫn là hằng số tạm, chốt sau khi đi thử trong prototype.</p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id), KEY = "xom.collision-design.v1";
+  const D = [
+    { id: "wall", title: "Tường bắc: va chạm bám chân tường như đã vẽ", why: "Chiều cao tường chỉ là hình vẽ; nhân vật đi sát tới chân tường. Spec §2.1 đang ghi 3 hàng đều chặn.", rec: "A", opts: [
+      { k: "A", t: "Bám chân tường như đã vẽ; sửa câu chữ spec §2.1", g: ["Tường cao/thấp tự đúng", "Không còn hàng sàn nhìn được mà không bước vào"], b: ["Phải ghi quyết định vào _decisions.md"] },
+      { k: "B", t: "Giữ nguyên 3 hàng chặn của spec", g: ["Không sửa spec"], b: ["Chỗ tường cao phải chỉnh lại cách vẽ", "Mất dải sàn sát tường"] }] },
+    { id: "unit", title: "Đơn vị toạ độ của hình", why: "Spec: toạ độ thế giới 32 px/ô; art vẽ 16 px/ô (nhân đôi). Phải chọn một đơn vị lưu.", rec: "A", opts: [
+      { k: "A", t: "px thế giới (32 px/ô), neo đáy-trái như spec", g: ["Khớp spec và SpaceSim", "Không phải quy đổi ở server"], b: ["Công cụ vẽ hiển thị ×2 so với art"] },
+      { k: "B", t: "px art (16 px/ô)", g: ["Khớp hình đang vẽ"], b: ["Mọi nơi dùng phải nhân đôi, dễ sai lệch"] }] },
+    { id: "interact", title: "Vùng tương tác ở v1 làm đến đâu?", why: "Đã bỏ ngồi. Vùng tương tác chỉ để bảng trắng, cửa, bảng nhắn.", rec: "A", opts: [
+      { k: "A", t: "Chỉ vẽ + lưu + vẽ debug; chưa chạy hành vi", g: ["Khớp phạm vi v1", "Khuôn sẵn cho sau"], b: ["Chưa bấm được vào bảng trắng"] },
+      { k: "B", t: "Làm luôn handler cho bảng trắng", g: ["Có tính năng dùng được"], b: ["Kéo theo UI, đồng bộ, quyền", "Ngược với phạm vi v1"] }] },
+    { id: "hitbox", title: "Nhân vật chiếm bao nhiêu chỗ khi đi? (hộp va chạm của nhân vật)", rec: "A",
+      why: `<p style="margin:0 0 8px"><b>Hộp va chạm</b> là một hình chữ nhật vô hình dưới <b>chân</b> nhân vật. Game dùng nó để biết nhân vật có đụng tường hay đồ vật không. Hộp càng to thì nhân vật càng dễ kẹt ở cửa và khe hẹp; càng nhỏ thì nhân vật càng dễ "đi xuyên" mép đồ.</p>
+        <p style="margin:0 0 8px">Spec đang ghi <b>rộng 20 × sâu 12 px</b> (1 ô = 32 px, nên bằng khoảng 0,6 × 0,4 ô). Con số này được đặt từ lúc viết spec, chưa ai đo hay thử, nên chưa đáng tin.</p>
+        <svg viewBox="0 0 440 150" width="440" role="img" aria-label="Hộp va chạm nằm dưới chân nhân vật" style="margin:4px 0 8px">
+          <rect x="1" y="1" width="438" height="148" rx="8" fill="#f6f7fb" stroke="#e3e3ec"/>
+          <g stroke="#d9dbe6"><line x1="110" y1="1" x2="110" y2="149"/><line x1="206" y1="1" x2="206" y2="149"/></g>
+          <rect x="140" y="26" width="36" height="92" rx="10" fill="#c9d0f5" stroke="#8d97d6"/><text x="158" y="22" text-anchor="middle" class="t2">nhân vật</text>
+          <rect x="133" y="104" width="50" height="14" rx="2" fill="#e0554f" fill-opacity=".45" stroke="#e0554f" stroke-width="2"/>
+          <text x="196" y="116" style="fill:#b3261e;font-weight:700">hộp va chạm (chỉ ở chân)</text>
+          <text x="114" y="143" class="t2">1 ô</text><line x1="110" y1="132" x2="206" y2="132" stroke="#8a8da0"/>
+        </svg>
+        <p style="margin:0"><b>Bạn cần chốt:</b> chốt con số này bằng cách nào. Chưa phải chốt chính con số.</p>`,
+      opts: [
+      { k: "A", t: "Làm thanh kéo trong trang thử, bạn tự đi thử rồi chọn số", g: ["Bạn thấy bằng mắt: có lọt cửa không, có đi sát được bàn không", "Số cuối cùng được ghi lại kèm lý do"], b: ["Cần một lượt bạn đi thử"] },
+      { k: "B", t: "Giữ nguyên 20 × 12 như spec", g: ["Không tốn công"], b: ["Chưa ai đo hay thử", "Nếu sau thấy vướng thì phải đổi khi code và test đã dựa vào nó"] }] },
+  ];
+  let st = {}; try { st = JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { st = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+  function render() {
+    const box = $("decisions"); box.replaceChildren();
+    D.forEach((d, i) => {
+      const s = document.createElement("section"); s.className = "card dec" + (st[d.id] ? " done" : "");
+      s.innerHTML = `<header><span class="num">${i + 1}/${D.length}</span><h3>${d.title}</h3></header><div class="why">${d.why}</div><div class="opts"></div>`;
+      for (const o of d.opts) {
+        const b = document.createElement("button"); b.className = "opt"; b.setAttribute("aria-pressed", String(st[d.id] === o.k));
+        b.innerHTML = `<span class="t"><span>${o.k}. ${o.t}</span>${o.k === d.rec ? '<span class="chip rec">Đề xuất</span>' : ""}</span><ul>${o.g.map((x) => `<li class="g">${x}</li>`).join("")}${o.b.map((x) => `<li class="b">${x}</li>`).join("")}</ul>`;
+        b.onclick = () => { st[d.id] === o.k ? delete st[d.id] : (st[d.id] = o.k); save(); render(); };
+        s.querySelector(".opts").append(b);
+      }
+      box.append(s);
+    });
+    const n = D.filter((d) => st[d.id]).length; $("progress").textContent = `Đã chọn ${n}/${D.length}`; $("copy").disabled = n === 0;
+  }
+  $("copy").onclick = async () => {
+    const lines = D.map((d, i) => { const k = st[d.id], o = d.opts.find((x) => x.k === k); return `${i + 1}. ${d.title} → ${k ? `${k}. ${o.t}${k === d.rec ? " (theo đề xuất)" : " (khác đề xuất)"}` : "(chưa chọn)"}`; });
+    const note = $("note").value.trim(), text = `Quyết định thiết kế va chạm (${new Date().toLocaleDateString("vi-VN")}):\n${lines.join("\n")}${note ? `\nGhi chú: ${note}` : ""}`;
+    const r = $("result"); r.textContent = text; r.classList.add("on");
+    try { await navigator.clipboard.writeText(text); $("copy").textContent = "Đã sao chép ✓"; setTimeout(() => ($("copy").textContent = "Sao chép quyết định"), 1800); } catch { $("copy").textContent = "Chọn đoạn bên dưới để sao chép"; }
+  };
+  render();
+})();
+</script>
+</body>
+</html>

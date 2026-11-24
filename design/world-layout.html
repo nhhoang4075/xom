@@ -99,6 +99,7 @@
     sofa:          { label: "Sofa",        w: 2, h: 1, color: "#e59a9a" },
     chair:         { label: "Ghế",         w: 1, h: 1, color: "#d6c4ac" },
     plant:         { label: "Cây",         w: 1, h: 1, color: "#8fcf9a" },
+    bush:          { label: "Cây lớn",     w: 2, h: 1, color: "#5fae6e" },
     rug:           { label: "Thảm",        w: 2, h: 2, walkable: true, color: "#e9d5f0" },
     platform:      { label: "Bục",         w: 8, h: 3, walkable: true, color: "#d8cfe8" },
     screen:        { label: "Màn chiếu",   w: 6, h: 1, color: "#8f8aa8" },
@@ -114,28 +115,28 @@
   const deser = (t) => { const o = JSON.parse(t); o.walls = Uint8Array.from(o.walls); return o; };
   const id = () => `i${Date.now().toString(36)}${seq++}`;
 
-  function proposal() { // bố cục đề xuất: sảnh giữa + phòng họp phía trên, góc cà phê và góc yên lặng phía dưới, 2 khu mở dần bên phải
+  function proposal() { // bố cục đề xuất: sảnh giữa + phòng họp phía trên, góc cà phê và góc yên lặng phía dưới, 2 khu mở dần bên phải (phòng sự kiện ở trên, vườn ở dưới)
     const s = blank(), wall = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) s.walls[y * W + x] = 1; }, gap = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) s.walls[j * W + i] = 0; };
     wall(0, 0, 59, 0); wall(0, 39, 59, 39); wall(0, 0, 0, 39); wall(59, 0, 59, 39); // khung ngoài
-    wall(43, 0, 43, 39); gap(43, 15, 1, 2); gap(43, 22, 1, 2); wall(43, 20, 59, 20); // tường phải nhà, 2 cổng, tường ngăn vườn / phòng sự kiện
+    wall(43, 0, 43, 19); gap(43, 15, 1, 2); wall(41, 20, 59, 20); wall(41, 21, 41, 39); gap(41, 22, 1, 2); // tường phải nhà, 2 cổng, tường ngăn vườn / phòng sự kiện
     wall(0, 13, 25, 13); wall(14, 0, 14, 13); wall(25, 0, 25, 13); gap(6, 13, 2, 1); gap(19, 13, 2, 1); // 2 phòng họp
-    wall(0, 25, 42, 25); wall(17, 25, 17, 39); gap(8, 25, 2, 1); gap(28, 25, 2, 1); // góc cà phê, góc yên lặng
+    wall(0, 25, 41, 25); wall(17, 25, 17, 39); gap(8, 25, 2, 1); gap(28, 25, 2, 1); gap(17, 32, 1, 2); // góc cà phê, góc yên lặng
     s.zones = [
       { key: "meeting-a", title: "Phòng họp A", mode: "talk", capacity: 10, x: 1, y: 1, w: 13, h: 12 },
       { key: "meeting-b", title: "Phòng họp B", mode: "talk", capacity: 6, x: 15, y: 1, w: 10, h: 12 },
-      { key: "focus", title: "Góc yên lặng", mode: "quiet", capacity: 12, x: 18, y: 26, w: 25, h: 13 },
+      { key: "focus", title: "Góc yên lặng", mode: "quiet", capacity: 12, x: 18, y: 26, w: 23, h: 13 },
       { key: "pantry", title: "Góc cà phê", mode: "talk", capacity: 8, x: 1, y: 26, w: 16, h: 13 },
-      { key: "garden", title: "Vườn thư giãn", mode: "talk", capacity: 12, x: 46, y: 3, w: 12, h: 14, area: "garden" },
-      { key: "event-hall", title: "Phòng sự kiện", mode: "stage", capacity: 50, x: 45, y: 22, w: 13, h: 16, area: "event-hall" },
+      { key: "garden", title: "Vườn thư giãn", mode: "talk", capacity: 12, x: 44, y: 23, w: 14, h: 14, area: "garden" },
+      { key: "event-hall", title: "Phòng sự kiện", mode: "stage", capacity: 50, x: 45, y: 2, w: 13, h: 16, area: "event-hall" },
     ];
     s.doors = [
       { key: "meeting-a", x: 6, y: 13, w: 2, h: 1 }, { key: "meeting-b", x: 19, y: 13, w: 2, h: 1 },
-      { key: "pantry", x: 8, y: 25, w: 2, h: 1 }, { key: "focus", x: 28, y: 25, w: 2, h: 1 },
-      { key: "garden", x: 43, y: 15, w: 1, h: 2 }, { key: "event-hall", x: 43, y: 22, w: 1, h: 2 },
+      { key: "pantry", x: 8, y: 25, w: 2, h: 1 }, { key: "focus", x: 28, y: 25, w: 2, h: 1 }, { key: "pantry-focus", x: 17, y: 32, w: 1, h: 2 },
+      { key: "garden", x: 41, y: 22, w: 1, h: 2 }, { key: "event-hall", x: 43, y: 15, w: 1, h: 2 },
     ];
     s.areas = [
-      { key: "garden", title: "Vườn thư giãn", cost: 1000, x: 44, y: 1, w: 15, h: 19, gate: { x: 43, y: 15, w: 1, h: 2 } },
-      { key: "event-hall", title: "Phòng sự kiện", cost: 2000, note: "cần cấp xóm 3", x: 44, y: 21, w: 15, h: 18, gate: { x: 43, y: 22, w: 1, h: 2 } },
+      { key: "garden", title: "Vườn thư giãn", cost: 1000, x: 42, y: 21, w: 17, h: 18, gate: { x: 41, y: 22, w: 1, h: 2 } },
+      { key: "event-hall", title: "Phòng sự kiện", cost: 2000, note: "cần cấp xóm 3", x: 44, y: 1, w: 15, h: 19, gate: { x: 43, y: 15, w: 1, h: 2 } },
     ];
     const it = (type, x, y, extra = {}) => s.items.push({ id: id(), type, x, y, ...extra });
     it("cabinet", 30, 1, { name: "lobby-cabinet" }); it("calendar", 36, 1, { name: "lobby-calendar" });
@@ -146,10 +147,11 @@
     for (let x = 18; x <= 20; x++) it("chair", x, 5); for (let x = 18; x <= 20; x++) it("chair", x, 8);
     for (const [x, y] of [[20, 30], [24, 30], [32, 30], [36, 30], [20, 34], [36, 34]]) { it("desk", x, y); it("chair", x, y + 1); }
     it("counter", 2, 27); it("round_table", 4, 32); it("round_table", 10, 32); it("plant", 15, 27);
-    it("sofa", 47, 6); it("sofa", 52, 6); it("rug", 49, 9); it("plant", 45, 2); it("plant", 57, 2);
-    it("screen", 48, 22); it("platform", 47, 23); // bục và màn chiếu ở đầu phòng sự kiện
-    for (const y of [27, 29, 31, 33]) { it("seats", 46, y); } // các hàng ghế khán giả, chừa lối đi giữa
-    it("counter", 45, 36); it("plant", 45, 23); it("plant", 57, 23);
+    for (const [x, y] of [[47, 24], [52, 24], [47, 30], [53, 30], [49, 34], [54, 34]]) it("bush", x, y); // vườn: cây lớn
+    for (const [x, y] of [[45, 25], [57, 22], [50, 27], [55, 27], [46, 28], [57, 32], [46, 35], [51, 36]]) it("plant", x, y); // vườn: cây nhỏ
+    it("screen", 48, 2); it("platform", 47, 3); // bục và màn chiếu ở đầu phòng sự kiện
+    for (const y of [7, 9, 11, 13]) { it("seats", 46, y); } // các hàng ghế khán giả, chừa lối đi giữa
+    it("counter", 45, 18); it("plant", 45, 3); it("plant", 57, 3);
     s.spawns = [{ x: 18, y: 18 }, { x: 21, y: 18 }, { x: 24, y: 18 }, { x: 21, y: 20 }];
     return s;
   }

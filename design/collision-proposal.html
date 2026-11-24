@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Đề xuất va chạm</title>
+<meta name="description" content="Đề xuất cơ chế va chạm (collision) cho thế giới Xóm: 6 quyết định cần chủ dự án chốt, kèm giải thích và bản đồ minh hoạ.">
+<style>
+  :root { color-scheme: light; --bg:#f6f6fa; --card:#fff; --fg:#1b1b22; --muted:#5d6070; --line:#e3e3ec; --accent:#3D53D3; --accent-bg:#eceffd; --ok:#177a48; --ok-bg:#e6f6ee; --warn:#a85a00; --warn-bg:#fff4e0; --bad:#b3261e; --bad-bg:#fdeceb; --code:#f0f0f6; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 0 16px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; margin: 32px 0 8px; }
+  h2 { font-size: 22px; letter-spacing: -.01em; margin: 48px 0 6px; }
+  h3 { font-size: 17px; margin: 24px 0 6px; }
+  p { margin: 8px 0; }
+  .lead { font-size: 18px; color: var(--muted); max-width: 70ch; }
+  .muted { color: var(--muted); }
+  code { background: var(--code); border-radius: 5px; padding: 1px 6px; font: 13.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  a { color: var(--accent); }
+  .chip { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); }
+  .chip.rec { background: var(--accent); color: #fff; }
+
+  /* thanh tiến độ cố định */
+  .bar { position: sticky; top: 0; z-index: 20; background: rgba(246,246,250,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .bar nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+  .bar nav a { text-decoration: none; color: var(--muted); }
+  .bar nav a:hover { color: var(--accent); }
+  .bar .spacer { flex: 1; }
+  .progress { font-size: 14px; font-weight: 600; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 10px; padding: 6px 14px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 14px 0; }
+  .summary { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 16px; }
+  .summary div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .summary b { display: block; font-size: 15px; margin-bottom: 2px; }
+  .summary span { color: var(--muted); font-size: 14.5px; }
+
+  /* thẻ quyết định */
+  .dec { border-left: 5px solid var(--line); }
+  .dec.done { border-left-color: var(--ok); }
+  .dec header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .dec .num { font-weight: 700; color: var(--accent); font-size: 14px; }
+  .dec h3 { margin: 0; font-size: 19px; }
+  .dec .why { color: var(--muted); font-size: 15px; margin: 6px 0 12px; }
+  .opts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .opt { text-align: left; border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; display: block; width: 100%; }
+  .opt:hover { border-color: #b9c2f3; }
+  .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
+  .opt .t { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 700; margin-bottom: 4px; }
+  .opt ul { margin: 4px 0 0; padding-left: 0; list-style: none; font-size: 14.5px; }
+  .opt li { padding-left: 18px; position: relative; margin: 2px 0; }
+  .opt li.g::before { content: "＋"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+  .opt li.b::before { content: "－"; position: absolute; left: 0; color: var(--bad); font-weight: 700; }
+  .rec-note { background: var(--accent-bg); border-radius: 10px; padding: 8px 12px; font-size: 14.5px; margin-top: 10px; }
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 14.5px; }
+  details > div { font-size: 14.5px; color: var(--muted); padding: 6px 0 0 4px; }
+  textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 70px; background: #fff; color: var(--fg); }
+  .result { white-space: pre-wrap; background: var(--code); border-radius: 10px; padding: 12px; font: 13.5px/1.5 ui-monospace, Menlo, monospace; margin-top: 10px; display: none; }
+  .result.on { display: block; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { background: #f0f0f6; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  .callout { border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
+  .callout.warn { background: var(--warn-bg); border: 1px solid #f0d49b; }
+  .callout.info { background: var(--accent-bg); border: 1px solid #c9d1f7; }
+
+  /* bản đồ minh hoạ */
+  .mapwrap { overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; margin: 10px 0 0; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1px solid rgba(0,0,0,.15); }
+  .stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 12px; }
+  .stats div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .stats b { font-size: 22px; display: block; line-height: 1.2; }
+  .stats span { font-size: 13.5px; color: var(--muted); }
+
+  .two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 12px 0; }
+  .flow > div { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; flex: 1 1 150px; }
+  .flow > .arrow { flex: 0 0 auto; border: 0; background: none; align-self: center; padding: 0; color: var(--muted); font-size: 20px; }
+  .flow b { display: block; }
+  .bits { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+  .bit { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+  .bit b { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  .bit.dyn { border-color: #f0c273; background: var(--warn-bg); }
+  .bit.later { opacity: .6; }
+  svg text { font: 12px system-ui, sans-serif; fill: #333; }
+  @media (max-width: 560px) { h1 { font-size: 25px; } .bar nav { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar" role="navigation" aria-label="Điều hướng">
+    <nav><a href="#chot">Cần chốt</a><a href="#ban-do">Trên bản đồ</a><a href="#co-che">Cơ chế</a><a href="#godot">Học từ Godot</a><a href="#spec">Với spec</a><a href="#pr">Lộ trình</a></nav>
+    <span class="spacer"></span>
+    <span class="progress" id="progress">Đã chọn 0/6</span>
+    <button class="primary" id="copy" disabled>Sao chép quyết định</button>
+  </div>
+
+  <h1>Cơ chế va chạm cho thế giới Xóm</h1>
+  <p class="lead"><span class="chip">Bản nháp · chờ chủ dự án duyệt</span> Chưa phải spec. Chưa sửa <code>spec/</code>, <code>packages/</code> hay glossary. Bạn chọn ở mục 1, bấm <b>Sao chép quyết định</b> rồi dán lại cho tôi; tôi sẽ ghi vào <code>spec/_decisions.md</code> và mở PR đầu tiên.</p>
+
+  <div class="summary">
+    <div><b>Đã có trong spec</b><span>Server quyết va chạm, hộp nhân vật 20×12 px, <code>footprint</code> theo ô, <code>grid.json</code>. Đề xuất này giữ nguyên, chỉ điền chỗ trống.</span></div>
+    <div><b>Đề xuất thêm</b><span>Lưới cờ theo ô, danh mục đồ vật mang sẵn footprint, trượt dọc tường + lọt khe, kiểm tra tự động khi build.</span></div>
+    <div><b>Học từ Godot</b><span>Collision layer/mask, TileSet physics, <code>move_and_slide</code>, A* trên lưới. Bỏ vật lý động và navmesh.</span></div>
+    <div><b>Tình trạng bản đồ</b><span id="sumline">Đang tính từ dữ liệu của bạn…</span></div>
+  </div>
+
+  <!-- ================== 1. CẦN CHỐT ================== -->
+  <h2 id="chot">1. Sáu điều cần bạn chốt</h2>
+  <p class="muted">Mỗi thẻ có một đề xuất (nhãn <span class="chip rec">Đề xuất</span>). Không chọn thì tôi không làm theo hướng nào. Bấm lại lựa chọn để bỏ chọn.</p>
+  <div id="decisions"></div>
+
+  <div class="card">
+    <h3 style="margin-top:0">Ghi chú thêm (không bắt buộc)</h3>
+    <textarea id="note" placeholder="Ví dụ: muốn nhân vật đụng nhau ở sân khấu, còn lại thì đi xuyên…"></textarea>
+    <div class="result" id="result" aria-live="polite"></div>
+  </div>
+
+  <!-- ================== 2. BẢN ĐỒ ================== -->
+  <h2 id="ban-do">2. Nó trông thế nào trên bản đồ của bạn</h2>
+  <p class="muted">Vẽ trực tiếp từ <code>world-layout.team_office.json</code> và <code>world-objects.team_office.json</code> (không dùng hình LimeZu), theo quy tắc mặc định của bản thử. Muốn xem trên hình thật: mở <a href="world-team-office.html">world-team-office.html</a> → <b>Đặt vật thể</b> → tick <b>Hiện va chạm</b>.</p>
+  <div class="mapwrap"><div id="map">Đang vẽ…</div></div>
+  <div class="legend">
+    <span><i style="background:#2e3047"></i>Tường / ngoài nhà (chặn)</span>
+    <span><i style="background:#e0554f"></i>Ô chân vật chắn</span>
+    <span><i style="background:#fff;border:2px solid #2d8cf0"></i>Vật không chắn (treo tường, đặt lớp trên)</span>
+    <span><i style="background:#9b4de0"></i>Ô trống nhưng vật chắn làm không tới được</span>
+    <span><i style="background:#fff;border:2px solid #1fa75a"></i>Cửa</span>
+    <span><i style="background:#f4c20d"></i>Điểm xuất hiện</span>
+  </div>
+  <div class="stats" id="stats"></div>
+
+  <!-- ================== 3. CƠ CHẾ ================== -->
+  <h2 id="co-che">3. Cơ chế hoạt động</h2>
+
+  <h3>3.1 Lưới cờ theo ô: mỗi ô có vài "bit" cho biết nó là gì</h3>
+  <p>Giống <i>collision layer</i> của Godot: thêm loại chắn mới chỉ là thêm một bit, code di chuyển không phải sửa. Ô nào <b>chắn thật</b> = có bit <code>SOLID</code>, <code>FACE</code> hoặc <code>GATED</code>.</p>
+  <div class="bits">
+    <div class="bit"><b>SOLID</b> · tĩnh<br>Tường, đồ chắn, ô <code>collision</code></div>
+    <div class="bit"><b>FACE</b> · tĩnh<br>Hàng mặt tường (vẽ như tường, vẫn chặn)</div>
+    <div class="bit"><b>DOOR</b> · tĩnh<br>Ô cửa, để biết cửa nào bị khoá</div>
+    <div class="bit dyn"><b>GATED</b> · <u>động</u><br>Chặn tạm: zone khoá/private, area chưa mở</div>
+    <div class="bit later"><b>SEAT</b> · để sau<br>Ô ghế (chừa chỗ, chưa làm ở v1)</div>
+    <div class="bit"><b>SOFT</b> · tĩnh<br>Không chắn nhưng có vật (thảm) cho hiệu ứng</div>
+  </div>
+  <p class="muted">Lớp <b>tĩnh</b> dựng một lần từ bản đồ + đồ. Lớp <b>động</b> (<code>GATED</code>) bật/tắt khi khoá zone, mở area, dời đồ, không dựng lại cả lưới.</p>
+
+  <h3>3.2 Danh mục đồ vật: hình vẽ nào thì hành xử thế nào</h3>
+  <p>Bạn đã đặt 145 vật. Nhập tay "chắn hay không, chiếm mấy ô" cho từng cái là không bền. Mỗi hình vẽ có một <b>định nghĩa</b> mang sẵn: ô chiếm tính từ đáy-trái, loại (đồ chắn / thảm / treo tường / ghế), tương tác. Đặt vật = chọn định nghĩa + vị trí, vẫn ghi đè được từng cái.</p>
+  <div class="card" style="font-size:14.5px">
+    <b>Quy tắc mặc định đang chạy trong bản thử</b> (khi chưa có định nghĩa):
+    <ol style="margin:6px 0 0;padding-left:20px">
+      <li>Chân vật = ô thấp nhất của mỗi cột ô mà vật chiếm (tôn trọng mặt nạ bạn đã bôi).</li>
+      <li>Mặc định <b>chắn</b>, trừ khi vật ở <b>lớp z &gt; 0</b> (đặt trên vật khác) hoặc chân nằm trên <b>tường / hàng mặt tường</b> (đồ treo tường).</li>
+      <li>Nút <b>Va chạm</b> trên từng vật: tự động → chắn → không chắn.</li>
+    </ol>
+  </div>
+
+  <h3>3.3 Di chuyển: trượt dọc tường và lọt khe</h3>
+  <p>Hộp va chạm nhân vật là 20×12 px ở chân (spec đã chốt). Mỗi tick đi theo trục X rồi Y; chạm tường thì chỉ mất phần đang đâm vào, nên nhân vật <b>trượt dọc tường</b> thay vì khựng lại (như <code>move_and_slide</code> của Godot). Đề xuất thêm <b>hỗ trợ lọt khe</b>: lấn tối đa 6 px vào mép ô chắn thì tự đẩy nhẹ cho lọt cửa.</p>
+  <div class="two">
+    <figure style="margin:0" class="card">
+      <svg viewBox="0 0 300 150" width="100%" role="img" aria-label="Trượt dọc tường">
+        <rect x="0" y="0" width="300" height="150" fill="#f6f7fb"/>
+        <rect x="150" y="0" width="150" height="150" fill="#2e3047"/>
+        <rect x="40" y="95" width="60" height="36" rx="3" fill="#7b8cff" opacity=".35"/>
+        <line x1="70" y1="113" x2="190" y2="53" stroke="#e0554f" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="160" y="38" fill="#e0554f">ý muốn: đi chéo vào tường</text>
+        <rect x="100" y="45" width="60" height="36" rx="3" fill="#3D53D3" opacity=".85"/>
+        <line x1="70" y1="113" x2="100" y2="63" stroke="#1fa75a" stroke-width="3"/>
+        <text x="8" y="145">kết quả: chỉ đi thành phần dọc, trượt dọc tường</text>
+      </svg>
+      <figcaption class="muted" style="font-size:14px">Chạm tường: giữ phần chuyển động còn lại thay vì dừng hẳn.</figcaption>
+    </figure>
+    <figure style="margin:0" class="card">
+      <svg viewBox="0 0 300 150" width="100%" role="img" aria-label="Lọt khe">
+        <rect x="0" y="0" width="300" height="150" fill="#f6f7fb"/>
+        <rect x="0" y="62" width="110" height="26" fill="#2e3047"/><rect x="190" y="62" width="110" height="26" fill="#2e3047"/>
+        <rect x="110" y="62" width="80" height="26" fill="#d9f4e6" stroke="#1fa75a"/>
+        <text x="120" y="79" fill="#177a48">cửa 2 ô</text>
+        <rect x="177" y="112" width="40" height="24" rx="3" fill="#3D53D3" opacity=".35"/>
+        <rect x="165" y="112" width="40" height="24" rx="3" fill="none" stroke="#3D53D3" stroke-dasharray="4 3"/>
+        <text x="8" y="40">nhân vật lệch mép cửa ≤ 6 px</text>
+        <text x="8" y="56">→ tự đẩy vào giữa, không kẹt</text>
+        <line x1="197" y1="110" x2="185" y2="110" stroke="#1fa75a" stroke-width="3"/>
+      </svg>
+      <figcaption class="muted" style="font-size:14px">Không phải mở rộng mọi khe cửa chỉ để người chơi khỏi kẹt.</figcaption>
+    </figure>
+  </div>
+  <p>Bấm điểm đến dùng <b>A*</b> trên cùng lưới, có tính độ phồng theo hộp 20×12; đường đi rút gọn rồi vẫn giao cho bộ di chuyển trên, nên mọi bước vẫn do <code>SpaceSim</code> kiểm. Mọi phép tính dùng <b>số nguyên px</b> để client và server ra cùng kết quả.</p>
+
+  <h3>3.4 Ba thứ phải tách riêng</h3>
+  <div class="two">
+    <div class="card"><b>Va chạm</b><br><span class="muted">Đi được hay không. Lưới cờ ở 3.1.</span></div>
+    <div class="card"><b>Zone / area</b><br><span class="muted">Quyền vào, âm thanh, thưởng. Khoá zone chỉ bật bit <code>GATED</code> ở ô cửa của zone đó.</span></div>
+    <div class="card"><b>Tương tác</b><br><span class="muted">Ngồi, mở bảng trắng. Dùng ô trước vật + bán kính, không dùng footprint. <u>Chừa chỗ, chưa làm ở v1</u> (khớp quyết định hoãn tính năng sâu, commit <code>a8d979b</code>).</span></div>
+  </div>
+
+  <h3>3.5 Từ dữ liệu của bạn tới lưới va chạm, và kiểm tra tự động</h3>
+  <div class="flow">
+    <div><b>Layout</b>tường, void, cửa, zone, area</div><div class="arrow">+</div>
+    <div><b>Đồ đã đặt</b>vị trí, lớp, ghi đè</div><div class="arrow">+</div>
+    <div><b>Danh mục</b>footprint, loại</div><div class="arrow">→</div>
+    <div><b><code>buildCollisionGrid()</code></b>hàm thuần trong <code>packages/core</code></div><div class="arrow">→</div>
+    <div><b><code>grid.json</code></b>cho <code>SpaceSim</code></div>
+  </div>
+  <table>
+    <tr><th>Kiểm tra khi build</th><th>Mức</th></tr>
+    <tr><td>BFS từ <b>mọi</b> điểm xuất hiện tới được mọi cửa và mọi ô sàn của zone</td><td><span class="chip" style="background:var(--bad-bg);color:var(--bad)">Lỗi, chặn merge</span></td></tr>
+    <tr><td>Không vật chắn nào đè lên ô cửa hoặc ô liền kề cửa (cả hai phía)</td><td><span class="chip" style="background:var(--bad-bg);color:var(--bad)">Lỗi</span></td></tr>
+    <tr><td>Chân vật không nằm trên tường / ngoài nhà (trừ đồ treo tường có cờ riêng)</td><td><span class="chip" style="background:var(--bad-bg);color:var(--bad)">Lỗi</span></td></tr>
+    <tr><td>Hai vật chắn chung ô chân (không phải khác lớp có chủ ý)</td><td><span class="chip">Cảnh báo</span></td></tr>
+    <tr><td>Ô sàn trong nhà bị vật chắn làm không tới được</td><td><span class="chip">Cảnh báo, liệt kê ô</span></td></tr>
+  </table>
+
+  <!-- ================== 4. GODOT ================== -->
+  <h2 id="godot">4. Học từ Godot: lấy gì, bỏ gì</h2>
+  <table>
+    <tr><th>Ý tưởng của engine</th><th>Lấy cho Xóm</th><th>Không lấy, vì sao</th></tr>
+    <tr><td><b>Collision layer / mask</b></td><td>Bit cờ theo ô (3.1). Thêm loại chắn = thêm bit.</td><td>Không cần 32 lớp, 8 bit đủ.</td></tr>
+    <tr><td><b>TileSet physics layer</b> (hình va chạm gắn vào tile)</td><td>Danh mục đồ vật mang sẵn footprint (3.2). Đặt vật là tự có va chạm.</td><td>Không dùng đa giác tuỳ ý: lưới ô đủ cho nhìn 3/4 và rẻ cho server.</td></tr>
+    <tr><td><b>Custom data layers</b></td><td>Cờ ngữ nghĩa (<code>SEAT</code>, <code>DOOR</code>, <code>SOFT</code>) cho gameplay đọc.</td><td>—</td></tr>
+    <tr><td><b>move_and_slide</b></td><td>Trượt dọc tường + lọt khe (3.3).</td><td>Không dùng vật lý động (rigid body): nặng, khó đồng bộ client–server.</td></tr>
+    <tr><td><b>AStarGrid2D / Navigation</b></td><td>Bấm điểm đến bằng A* trên lưới có độ phồng.</td><td>Không dùng navmesh: bản đồ là lưới.</td></tr>
+    <tr><td><b>Area2D</b> (vùng kích hoạt, không chặn)</td><td>Đã có tương đương: <code>zones</code>, <code>door:</code>, <code>stage:</code>. Giữ tách khỏi va chạm (3.4).</td><td>—</td></tr>
+    <tr><td><b>Y-sort</b></td><td>Thứ tự vẽ theo hàng chân của footprint.</td><td>—</td></tr>
+  </table>
+
+  <!-- ================== 5. SPEC ================== -->
+  <h2 id="spec">5. So với spec hiện tại</h2>
+  <div class="two">
+    <div class="card">
+      <b>Giữ nguyên (đã chốt trong spec)</b>
+      <ul style="margin:6px 0 0;padding-left:18px;font-size:14.5px">
+        <li><code>SpaceSim</code> thuần trong <code>packages/core</code>; client chạy cùng để dự đoán</li>
+        <li>4 ô/giây (128 px/s), tick 15 Hz</li>
+        <li>Hộp nhân vật 20×12 px ở chân</li>
+        <li><code>footprint "w,h"</code> từ đáy-trái; <code>"0,0"</code> = không chặn</li>
+        <li><code>grid.json</code> do <code>maps:build</code> sinh; bit chặn từng area</li>
+        <li>BFS từ spawn phải tới mọi <code>door:</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <b>Mới <span class="chip">[ĐỀ XUẤT]</span>, cần duyệt</b>
+      <ul style="margin:6px 0 0;padding-left:18px;font-size:14.5px">
+        <li>Định nghĩa rõ các bit cờ (<code>grid.json</code>)</li>
+        <li>Danh mục <code>ObjectDef</code> (tên mới → vào glossary)</li>
+        <li>Hỗ trợ lọt khe ≤ 6 px</li>
+        <li>Lớp tĩnh / động (<code>GATED</code>)</li>
+        <li>Bộ kiểm tra khi build (mục 3.5)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ================== 6. PR ================== -->
+  <h2 id="pr">6. Lộ trình PR (mỗi PR một việc, contract trước code)</h2>
+  <table>
+    <tr><th>#</th><th>PR</th><th>Nội dung</th></tr>
+    <tr><td>1</td><td><code>docs(spec)</code></td><td>Ghi các quyết định ở mục 1 vào <code>_decisions.md</code>; cập nhật <code>12-world.md</code> §4.3, §4.7 và glossary</td></tr>
+    <tr><td>2</td><td><code>feat(protocol)</code></td><td>Schema zod: <code>ObjectDef</code>, placement, <code>grid.json</code></td></tr>
+    <tr><td>3</td><td><code>feat(core)</code></td><td><code>buildCollisionGrid</code>, trượt + lọt khe, A*; test lấy số từ spec (20×12, 128 px/s, 15 Hz)</td></tr>
+    <tr><td>4</td><td><code>feat(world)</code></td><td>Nạp lưới, lớp động <code>GATED</code>, từ chối bước sai</td></tr>
+    <tr><td>5</td><td><code>feat(web)</code></td><td>Client chạy cùng <code>SpaceSim</code> để dự đoán</td></tr>
+    <tr><td>6</td><td><code>feat(db)</code>/<code>feat(api)</code></td><td>Chỉ khi đồ người chơi đặt cần lưu footprint</td></tr>
+  </table>
+  <p class="muted" style="margin-top:24px">Nguồn: <code>spec/12-world.md</code> (§2.1, §2.3, §4.2–4.7), <code>spec/04-realtime.md</code>, <code>spec/03-architecture.md</code>, <code>AGENTS.md</code>. Bản chữ thuần: <a href="collision-proposal.md">collision-proposal.md</a>.</p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const KEY = "xom.collision.decisions.v1";
+
+  // ---------- 6 quyết định ----------
+  const DECISIONS = [
+    { id: "peers", title: "Nhân vật có đụng nhau không?", why: "Quyết định cảm giác khi đông người và có làm kẹt cửa, hành lang hay không.",
+      rec: "A", opts: [
+      { k: "A", t: "Không, đi xuyên nhau", g: ["Không bao giờ kẹt cửa, hành lang", "Không ai cản được người khác", "Server nhẹ nhất"], b: ["Nhân vật chồng lên nhau khi đông", "Mất cảm giác chen chúc"] },
+      { k: "B", t: "Có, đẩy nhẹ nhau", g: ["Có cảm giác đông đúc"], b: ["Phức tạp, khó đồng bộ client–server", "Vẫn dễ chặn lối khi đông"] },
+      { k: "C", t: "Có, chặn cứng", g: ["Giống đời thật"], b: ["Dễ kẹt cửa, dễ bị bạn cản đường", "Cần nhiều luật chống kẹt"] }],
+      more: "Xóm là không gian xã hội nhiều người (tối đa 50 người cùng xóm). Va chạm giữa người là nguồn gây kẹt và trêu nhau, nên đề xuất không làm. Chỗ cần 'chen chúc' có thể làm hiệu ứng thị giác riêng." },
+    { id: "shape", title: "Đồ vật chặn theo hình dạng nào?", why: "Quyết định độ chính xác của va chạm và công sức làm dữ liệu.",
+      rec: "A", opts: [
+      { k: "A", t: "Theo ô (footprint ô vuông)", g: ["Đủ cho nhìn 3/4", "Rẻ, dễ đồng bộ", "Khớp spec hiện tại"], b: ["Ghế tròn, bàn xiên không khít từng pixel"] },
+      { k: "B", t: "Hộp / đa giác tuỳ ý", g: ["Khít từng đồ"], b: ["Dữ liệu và kiểm tra phức tạp hơn nhiều", "Lệch spec (footprint theo ô)"] }],
+      more: "Chừa đường thêm trường <code>shape</code> sau này nếu có đồ cần (ghế tròn). Không tốn gì bây giờ." },
+    { id: "catalog", title: "Làm danh mục đồ vật (ObjectDef) khi nào?", why: "Danh mục là nơi ghi 'hình vẽ này chiếm mấy ô, có chắn không'.",
+      rec: "B", opts: [
+      { k: "A", t: "Làm ngay", g: ["Dữ liệu sạch từ đầu"], b: ["Bộ asset v1 chưa chốt, dễ phải làm lại", "Chậm các việc khác"] },
+      { k: "B", t: "Tạm dùng quy tắc mặc định + ghi đè từng vật; làm danh mục sau khi chốt bộ asset v1", g: ["Đang chạy được ngay (bản thử)", "Không mất công làm lại"], b: ["Chưa có chỗ gắn tương tác cho vật"] }],
+      more: "Bản thử đã chạy theo cách B trên 145 vật của bạn (121 chắn, 24 không chắn). Khi bộ asset chốt, chuyển quy tắc mặc định thành danh mục." },
+    { id: "nudge", title: "Có hỗ trợ lọt khe (tự đẩy ≤ 6 px)?", why: "Tránh người chơi bị kẹt ở khung cửa mà không phải nới mọi cửa.",
+      rec: "A", opts: [
+      { k: "A", t: "Có", g: ["Rẻ, mượt hơn nhiều", "Cửa 2 ô giữ nguyên"], b: ["Thêm một hằng số cần giữ giống nhau ở client và server"] },
+      { k: "B", t: "Không, chỉ dựa cửa rộng 2 ô", g: ["Đơn giản nhất"], b: ["Lệch vài px là kẹt, dễ bực"] }],
+      more: "Hộp nhân vật 20 px so với cửa 64 px (2 ô) vốn đã thoải mái; lọt khe chủ yếu cứu các khe 1 ô và góc đồ vật." },
+    { id: "seat", title: "Chỗ ngồi và tương tác có làm ở bản đầu?", why: "Ghế, bảng trắng, máy tính có thể dùng chung cơ chế va chạm.",
+      rec: "A", opts: [
+      { k: "A", t: "Chừa dữ liệu, chưa làm", g: ["Khớp quyết định hoãn tính năng sâu", "Không phình v1"], b: ["Người chơi chưa ngồi được"] },
+      { k: "B", t: "Làm ghế ngồi cơ bản", g: ["Trải nghiệm sống động hơn"], b: ["Kéo theo hoạt ảnh, đồng bộ, hướng nhìn", "Ngược với phạm vi v1 đã chốt"] }],
+      more: "Commit <code>a8d979b</code> đã hoãn các tính năng sâu khỏi bản đầu. Chỉ chừa bit <code>SEAT</code> và trường <code>interact</code>." },
+    { id: "wall", title: "Tường bắc: 2 hàng hay 3 hàng?", why: "Phát hiện thêm: bản dựng đang lệch spec, ảnh hưởng cách đánh dấu ô chặn.",
+      rec: "A", opts: [
+      { k: "A", t: "Sửa bản dựng cho đúng spec (1 gờ + 2 mặt, cả 3 hàng chặn)", g: ["Đúng nguyên tắc 'code lệch spec là lỗi của code'", "Va chạm rõ ràng, không có hàng 'thân' mập mờ"], b: ["Phải chỉnh lại cách vẽ tường, cửa, tường cao"] },
+      { k: "B", t: "Đổi spec thành 2 hàng", g: ["Không phải sửa bản dựng"], b: ["Phải ghi quyết định + lý do vào <code>_decisions.md</code>", "Mất 1 hàng đồ treo tường"] }],
+      more: "<code>spec/12-world.md</code> §2.1: 'Tường phía bắc: 1 hàng gờ + 2 hàng mặt tường. Cả 3 hàng đều chặn.' Bản dựng hiện vẽ mặt tường 2 ô (nóc ở ô tường + thân ở ô sàn kế), nên hàng thân đó nằm trong dữ liệu như ô sàn." },
+  ];
+
+  let state = {}; try { state = JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { state = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+  function render() {
+    const box = $("decisions"); box.replaceChildren();
+    DECISIONS.forEach((d, i) => {
+      const sec = document.createElement("section"); sec.className = "card dec" + (state[d.id] ? " done" : "");
+      sec.innerHTML = `<header><span class="num">Quyết định ${i + 1}/6</span><h3>${d.title}</h3></header><p class="why">${d.why}</p><div class="opts"></div>`;
+      const opts = sec.querySelector(".opts");
+      for (const o of d.opts) {
+        const b = document.createElement("button"); b.className = "opt"; b.setAttribute("aria-pressed", String(state[d.id] === o.k));
+        b.innerHTML = `<span class="t"><span>${o.k}. ${o.t}</span>${o.k === d.rec ? '<span class="chip rec">Đề xuất</span>' : ""}</span><ul>${o.g.map((x) => `<li class="g">${x}</li>`).join("")}${o.b.map((x) => `<li class="b">${x}</li>`).join("")}</ul>`;
+        b.addEventListener("click", () => { if (state[d.id] === o.k) delete state[d.id]; else state[d.id] = o.k; save(); render(); });
+        opts.append(b);
+      }
+      const det = document.createElement("details"); det.innerHTML = `<summary>Vì sao đề xuất ${d.rec}?</summary><div>${d.more}</div>`; sec.append(det);
+      box.append(sec);
+    });
+    const n = DECISIONS.filter((d) => state[d.id]).length;
+    $("progress").textContent = `Đã chọn ${n}/6`; $("copy").disabled = n === 0;
+  }
+  $("copy").addEventListener("click", async () => {
+    const lines = DECISIONS.map((d, i) => { const k = state[d.id], o = d.opts.find((x) => x.k === k); return `${i + 1}. ${d.title} → ${k ? `${k}. ${o.t.replace(/<[^>]+>/g, "")}${k === d.rec ? " (theo đề xuất)" : " (khác đề xuất)"}` : "(chưa chọn)"}`; });
+    const note = $("note").value.trim(), text = `Quyết định collision (ngày ${new Date().toLocaleDateString("vi-VN")}):\n${lines.join("\n")}${note ? `\nGhi chú: ${note}` : ""}`;
+    const r = $("result"); r.textContent = text; r.classList.add("on");
+    try { await navigator.clipboard.writeText(text); $("copy").textContent = "Đã sao chép ✓"; setTimeout(() => { $("copy").textContent = "Sao chép quyết định"; }, 1800); } catch { $("copy").textContent = "Chọn đoạn bên dưới để sao chép"; }
+  });
+  render();
+
+  // ---------- bản đồ minh hoạ, tính từ dữ liệu thật ----------
+  async function drawMap() {
+    try {
+      const [L, objs] = await Promise.all([fetch("world-layout.team_office.json").then((r) => r.json()), fetch("world-objects.team_office.json").then((r) => r.json())]);
+      const [W, H] = L.size, T = 16, S = 10;
+      const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+      const wall = (x, y) => inb(x, y) && L.walls[y][x] === "#";
+      const void_ = (x, y) => !inb(x, y) || (L.void ?? []).some((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+      const faceBody = (x, y) => inb(x, y) && !wall(x, y) && wall(x, y - 1);
+      const cells = (o) => { const c = Math.ceil(o.w / T), r = Math.ceil(o.h / T), y0 = o.ty - r + 1; return o.m ? o.m.map(([a, b]) => [o.tx + a, y0 + b]) : Array.from({ length: c * r }, (_, i) => [o.tx + (i % c), y0 + Math.floor(i / c)]); };
+      const foot = (o) => { const low = new Map(); for (const [x, y] of cells(o)) low.set(x, Math.max(low.get(x) ?? -99, y)); return [...low]; };
+      const solid = (o) => o.solid ?? !((o.z ?? 0) > 0 || foot(o).some(([x, y]) => inb(x, y) && (wall(x, y) || faceBody(x, y))));
+      const grid = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (wall(x, y) || void_(x, y)) grid[y * W + x] = 1;
+      const soft = []; let nSolid = 0, nSoft = 0;
+      for (const o of objs) { const s = solid(o); s ? nSolid++ : nSoft++; for (const [x, y] of foot(o)) if (inb(x, y)) { if (s) { if (!grid[y * W + x]) grid[y * W + x] = 2; } else soft.push([x, y]); } }
+      const reach = (block) => { const seen = new Uint8Array(W * H), sp = L.spawns[0], st = [[sp.x, sp.y]]; seen[sp.y * W + sp.x] = 1; while (st.length) { const [x, y] = st.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (!inb(nx, ny) || seen[ny * W + nx]) continue; const v = grid[ny * W + nx]; if (v === 1 || (block && v === 2)) continue; seen[ny * W + nx] = 1; st.push([nx, ny]); } } return seen; };
+      const free = reach(false), walk = reach(true), lost = [];
+      for (let i = 0; i < W * H; i++) if (free[i] && !walk[i] && grid[i] === 0) lost.push([i % W, Math.floor(i / W)]);
+      const solidCells = grid.reduce((n, v) => n + (v === 2 ? 1 : 0), 0);
+      const doorsOk = L.doors.filter((d) => { for (let x = d.x; x < d.x + d.w; x++) for (let y = d.y; y < d.y + d.h; y++) if (walk[y * W + x]) return true; return false; }).length;
+
+      let svg = `<svg viewBox="0 0 ${W * S} ${H * S}" width="${W * S}" height="${H * S}" role="img" aria-label="Bản đồ va chạm">`;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = grid[y * W + x]; svg += `<rect x="${x * S}" y="${y * S}" width="${S}" height="${S}" fill="${v === 1 ? "#2e3047" : v === 2 ? "#e0554f" : "#eef0f7"}" stroke="${v === 1 ? "none" : "#fff"}" stroke-width=".6"/>`; }
+      for (const [x, y] of soft) svg += `<rect x="${x * S + 1}" y="${y * S + 1}" width="${S - 2}" height="${S - 2}" fill="none" stroke="#2d8cf0" stroke-width="1.4"/>`;
+      for (const [x, y] of lost) svg += `<rect x="${x * S + 1}" y="${y * S + 1}" width="${S - 2}" height="${S - 2}" fill="#9b4de0"/>`;
+      for (const d of L.doors) svg += `<rect x="${d.x * S}" y="${d.y * S}" width="${d.w * S}" height="${d.h * S}" fill="none" stroke="#1fa75a" stroke-width="2"/>`;
+      for (const p of L.spawns) svg += `<circle cx="${p.x * S + S / 2}" cy="${p.y * S + S / 2}" r="3.4" fill="#f4c20d" stroke="#8a6d00" stroke-width=".8"/>`;
+      for (const z of L.zones) svg += `<text x="${(z.x + z.w / 2) * S}" y="${(z.y + 0.9) * S}" text-anchor="middle" style="font-size:9px;fill:#9aa0b8">${z.title ?? z.key.split(":")[1]}</text>`;
+      svg += "</svg>"; $("map").innerHTML = svg;
+
+      $("stats").innerHTML = [[objs.length, "vật đã đặt"], [nSolid, "vật chắn (tự động)"], [nSoft, "vật không chắn"], [solidCells, "ô bị vật chắn"], [`${doorsOk}/${L.doors.length}`, "cửa tới được từ điểm xuất hiện"], [lost.length, "ô trống không tới được"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
+      $("sumline").textContent = `${objs.length} vật: ${nSolid} chắn, ${nSoft} không chắn. ${doorsOk}/${L.doors.length} cửa tới được; ${lost.length} ô trống bị vật chắn mất lối.`;
+    } catch (e) { $("map").innerHTML = `<span style="color:#b3261e">Không tải được dữ liệu bản đồ (${e}). Mở trang này qua máy chủ cục bộ cùng thư mục <code>design/</code>.</span>`; $("sumline").textContent = "Chưa có dữ liệu bản đồ."; }
+  }
+  drawMap();
+})();
+</script>
+</body>
+</html>

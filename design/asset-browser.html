@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Duyệt asset LimeZu</title>
+<meta name="description" content="Duyệt bộ Modern Interiors trả phí (16x16) để chọn đồ dùng cho bối cảnh Xóm.">
+<style>
+  :root { color-scheme: light; --bg:#f4f4f7; --card:#fff; --fg:#1b1b22; --muted:#62646e; --line:#e1e1e8; --accent:#3D53D3; --pick:#fff4d6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; }
+  header { padding: 14px 16px 0; }
+  h1 { font-size: 20px; margin: 0 0 2px; font-weight: 600; letter-spacing: -.02em; }
+  header p { margin: 0 0 10px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; padding: 0 16px 10px; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: var(--bg); position: sticky; top: 0; z-index: 3; }
+  button, select, input { font: inherit; }
+  button, select, input[type=search], input[type=text] { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; color: var(--fg); }
+  button { cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .layout { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 14px 16px 40px; }
+  .layout.nav { grid-template-columns: 230px 1fr; }
+  .cell.anim { width: 190px; align-content: start; grid-template-columns: minmax(0, 1fr); overflow: hidden; align-self: stretch; }
+  .cell.anim img, .cell.anim canvas { justify-self: center; }
+  nav.side { position: sticky; top: 52px; align-self: start; max-height: calc(100vh - 70px); overflow: auto; display: grid; gap: 2px; }
+  nav.side button { text-align: left; display: flex; justify-content: space-between; gap: 8px; border-color: transparent; background: transparent; }
+  nav.side button[aria-pressed="true"] { background: var(--accent); }
+  nav.side span { color: inherit; opacity: .65; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  .cell { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px; cursor: pointer; display: grid; gap: 4px; justify-items: center; align-content: end; }
+  .cell:hover { border-color: var(--accent); }
+  .cell.on { background: var(--pick); border-color: #d9a400; box-shadow: 0 0 0 1px #d9a400; }
+  .cell canvas { max-width: 100%; }
+  .cell img { image-rendering: pixelated; display: block; background: repeating-conic-gradient(#f0f0f4 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+  .cell small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .sheet { position: relative; display: inline-block; background: var(--card); border: 1px solid var(--line); }
+  .sheet img { display: block; image-rendering: pixelated; }
+  .sheet .grid16 { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(61,83,211,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(61,83,211,.18) 1px, transparent 1px); pointer-events: none; }
+  .hint { position: sticky; top: 52px; z-index: 2; background: var(--fg); color: #fff; border-radius: 6px; padding: 2px 10px; display: inline-block; font: 12px ui-monospace, monospace; }
+  .picks { display: grid; gap: 8px; }
+  .pick { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .pick img { image-rendering: pixelated; max-height: 96px; }
+  .pick .path { font: 12px ui-monospace, monospace; color: var(--muted); word-break: break-all; }
+  .muted { color: var(--muted); }
+  .count { background: #d9a400; color: #fff; border-radius: 9px; padding: 0 7px; margin-left: 4px; font-size: 12px; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } nav.side { position: static; max-height: none; grid-auto-flow: column; overflow-x: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Duyệt asset LimeZu (Modern Interiors, 16×16)</h1>
+  <p>Bấm vào một món để chọn hoặc bỏ chọn; danh sách chọn tự lưu trong trình duyệt và xem ở tab "Đã chọn". Chỉ để xem nội bộ, asset không vào repo.</p>
+</header>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="layout" id="layout">
+  <nav class="side" id="side" aria-label="Danh mục"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const BASE = window.XOM_ASSET_BASE || "../assets-private/limezu-full/";
+  const LS = "xom.asset-browser.picks.v1";
+  const TABS = [["objects", "Đồ vật theo chủ đề"], ["builder", "Sàn, tường, viền"], ["sheets", "Bảng gộp"], ["anim", "Vật chuyển động"], ["picks", "Đã chọn"]];
+  const PAGE = 240; // số món vẽ mỗi lần ở tab đồ vật
+  const SIZES = [["", "Mọi cỡ"], ["1x1", "1×1 ô"], ["1x2", "1×2 ô (cao)"], ["2x1", "2×1 ô"], ["2x2", "2×2 ô"], ["big", "Từ 3 ô trở lên"]];
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+  const tilesOf = (v) => Math.ceil(v / 16);
+  const sizeKey = (it) => { const w = tilesOf(it.w), h = tilesOf(it.h); return w >= 3 || h >= 3 ? "big" : `${w}x${h}`; };
+
+  let data, tab = "objects", theme = 0, sizeFilter = "", scale = 2, shown = PAGE, sheetIdx = 0, builderIdx = 0;
+  let picks = [];
+  try { picks = JSON.parse(localStorage.getItem(LS) || "[]"); } catch {}
+  const savePicks = () => { try { localStorage.setItem(LS, JSON.stringify(picks)); } catch {} };
+  const pickId = (f, c) => (c ? `${f}#${c[0]},${c[1]}` : f);
+  const isPicked = (id) => picks.some((p) => p.id === id);
+  function toggle(entry) {
+    const i = picks.findIndex((p) => p.id === entry.id);
+    if (i >= 0) picks.splice(i, 1); else picks.push({ note: "", ...entry });
+    savePicks(); updateCount();
+  }
+  function updateCount() { const b = document.querySelector('[data-tab="picks"]'); if (b) b.innerHTML = `Đã chọn<span class="count">${picks.length}</span>`; }
+
+  function renderTabs() {
+    const box = $("tabs"); box.replaceChildren();
+    for (const [k, label] of TABS) {
+      const b = el("button", { textContent: label, onclick: () => { tab = k; shown = PAGE; render(); } });
+      b.dataset.tab = k;
+      b.setAttribute("aria-pressed", String(k === tab));
+      box.append(b);
+    }
+    updateCount();
+  }
+  function renderSide(items, current, onPick) {
+    const s = $("side"); s.replaceChildren();
+    items.forEach(([name, n], i) => { const b = el("button", { onclick: () => { onPick(i); shown = PAGE; render(); } }, name, el("span", { textContent: n ?? "" })); b.setAttribute("aria-pressed", String(i === current)); s.append(b); });
+    s.style.display = items.length ? "" : "none";
+    $("layout").classList.toggle("nav", items.length > 0);
+  }
+
+  function cell(it, id, opts = {}) {
+    const c = el("div", { className: `cell${isPicked(id) ? " on" : ""}`, title: it.f, onclick: () => { toggle({ id, f: it.f, w: it.w, h: it.h, ...(opts.cell ? { cell: opts.cell } : {}) }); c.classList.toggle("on"); } });
+    c.append(el("img", { src: BASE + it.f, loading: "lazy", width: it.w * scale, height: it.h * scale, alt: "" }), el("small", { textContent: `${tilesOf(it.w)}×${tilesOf(it.h)} ô · ${it.f.split("/").pop().replace(/\.png$/, "")}` }));
+    return c;
+  }
+
+  function viewObjects() {
+    const t = data.themes[theme];
+    renderSide(data.themes.map((x) => [x.name, x.items.length]), theme, (i) => { theme = i; });
+    const list = t.items.filter((it) => !sizeFilter || sizeKey(it) === sizeFilter);
+    const tools = el("div", { className: "tools" },
+      el("b", { textContent: t.name }), el("span", { className: "muted", textContent: `${list.length} món` }),
+      Object.assign(el("select"), { onchange: (e) => { sizeFilter = e.target.value; shown = PAGE; render(); } }),
+      Object.assign(el("select"), { onchange: (e) => { scale = Number(e.target.value); render(); } }));
+    const [sel1, sel2] = tools.querySelectorAll("select");
+    for (const [v, l] of SIZES) sel1.append(el("option", { value: v, textContent: l, selected: v === sizeFilter }));
+    for (const s of [1, 2, 3, 4]) sel2.append(el("option", { value: s, textContent: `Phóng ${s}×`, selected: s === scale }));
+    const grid = el("div", { className: "grid" });
+    for (const it of list.slice(0, shown)) grid.append(cell(it, pickId(it.f)));
+    const more = shown < list.length ? el("p", {}, el("button", { textContent: `Hiện thêm (${list.length - shown} món nữa)`, onclick: () => { shown += PAGE; render(); } })) : "";
+    $("main").replaceChildren(tools, grid, more);
+  }
+
+  // Bảng gộp: rê chuột xem toạ độ ô; bấm để chọn một ô (ghi cột, hàng)
+  function viewSheet(item, label) {
+    const w = item.w * scale, h = item.h * scale, box = el("div", { className: "sheet" });
+    const hint = el("div", { className: "hint", textContent: "Rê chuột vào bảng để xem ô (cột, hàng)" });
+    const img = el("img", { src: BASE + item.f, width: w, height: h, alt: label });
+    const sel = el("div"); sel.style.cssText = "position:absolute;pointer-events:none;border:2px solid #e0245e";
+    const at = (e) => { const r = img.getBoundingClientRect(), s = 16 * scale; return [Math.floor((e.clientX - r.left) / s), Math.floor((e.clientY - r.top) / s)]; };
+    img.addEventListener("mousemove", (e) => { const [c, r] = at(e), s = 16 * scale; hint.textContent = `${label}  ·  cột ${c}, hàng ${r}`; sel.style.cssText += `;left:${c * s}px;top:${r * s}px;width:${s}px;height:${s}px`; });
+    img.addEventListener("click", (e) => { const c = at(e); toggle({ id: pickId(item.f, c), f: item.f, w: 16, h: 16, cell: c }); hint.textContent = `${label}  ·  cột ${c[0]}, hàng ${c[1]}  ·  ${isPicked(pickId(item.f, c)) ? "đã chọn" : "đã bỏ"}`; });
+    box.append(img, el("div", { className: "grid16" }), sel);
+    $("main").replaceChildren(el("div", { className: "tools" }, Object.assign(el("select"), { onchange: (e) => { scale = Number(e.target.value); render(); } })), hint, el("div", {}, box));
+    const sc = $("main").querySelector("select");
+    for (const s of [1, 2, 3]) sc.append(el("option", { value: s, textContent: `Phóng ${s}×`, selected: s === scale }));
+    box.querySelector(".grid16").style.backgroundSize = `${16 * scale}px ${16 * scale}px`;
+  }
+  const short = (f) => f.split("/").pop().replace(/_16x16\.png$/, "").replace(/\.png$/, "");
+
+  function viewAnim() {
+    renderSide([], 0, () => {});
+    const grid = el("div", { className: "grid" });
+    for (const it of data.animations) grid.append(animCell(it));
+    $("main").replaceChildren(el("div", { className: "tools" }, el("b", { textContent: "Vật chuyển động" }), el("span", { className: "muted", textContent: `${data.animations.length} bảng, mỗi bảng là các khung nối ngang; đoán số khung từ tỉ lệ ảnh, sai thì sửa ở ô số khung` })), grid);
+  }
+
+  // Ô vật chuyển động: bản xem động ở trên (6 khung/giây), dải khung hình đầy đủ ở dưới
+  const ANIM_ZOOM = 3;
+  function animCell(it) {
+    let frames = Math.max(1, Math.round(it.w / it.h)), n = 0;
+    const id = pickId(it.f), c = el("div", { className: `cell anim${isPicked(id) ? " on" : ""}`, title: it.f });
+    const cv = el("canvas"), im = new Image(), input = el("input", { type: "number", min: 1, max: 64, value: frames, title: "Số khung" });
+    input.style.cssText = "width:56px;padding:2px 6px";
+    const paint = () => {
+      const fw = it.w / frames; cv.width = fw; cv.height = it.h;
+      cv.style.cssText = `width:${fw * ANIM_ZOOM}px;height:${it.h * ANIM_ZOOM}px;max-width:100%;object-fit:contain;image-rendering:pixelated;background:repeating-conic-gradient(#f0f0f4 0 25%,#fff 0 50%) 0 0/16px 16px`;
+      const g = cv.getContext("2d"); g.clearRect(0, 0, fw, it.h); g.drawImage(im, Math.floor(n % frames) * fw, 0, fw, it.h, 0, 0, fw, it.h);
+    };
+    im.onload = paint; im.src = BASE + it.f;
+    setInterval(() => { if (document.body.contains(c)) { n++; paint(); } }, 166);
+    input.onclick = (e) => e.stopPropagation();
+    input.oninput = () => { frames = Math.max(1, Number(input.value) || 1); n = 0; paint(); };
+    const strip = el("img", { src: BASE + it.f, width: it.w, height: it.h, alt: "" });
+    strip.style.cssText = "image-rendering:pixelated;max-width:100%;height:auto";
+    c.append(cv, strip, el("small", { textContent: `${it.f.split("/").pop().replace(/\.png$/, "")} · ${it.w}×${it.h}px` }), el("label", { className: "muted" }, "Số khung ", input));
+    c.onclick = () => { toggle({ id, f: it.f, w: it.w, h: it.h }); c.classList.toggle("on"); };
+    return c;
+  }
+
+  function viewPicks() {
+    renderSide([], 0, () => {});
+    const box = el("div", { className: "picks" });
+    for (const p of picks) {
+      const row = el("div", { className: "pick" });
+      const thumb = el("img", { src: BASE + p.f, alt: "" });
+      if (p.cell) { const c = el("canvas", { width: 16, height: 16 }); c.style.cssText = "width:64px;height:64px;image-rendering:pixelated"; const im = new Image(); im.onload = () => c.getContext("2d").drawImage(im, p.cell[0] * 16, p.cell[1] * 16, 16, 16, 0, 0, 16, 16); im.src = BASE + p.f; row.append(c); }
+      else { thumb.style.width = `${Math.min(p.w * 3, 200)}px`; row.append(thumb); }
+      const note = el("input", { type: "text", value: p.note, placeholder: "Dùng cho… (ví dụ: ghế khán giả phòng sự kiện)", oninput: (e) => { p.note = e.target.value; savePicks(); } });
+      row.append(el("div", {}, el("div", { className: "path", textContent: p.f + (p.cell ? `  ·  ô (${p.cell[0]}, ${p.cell[1]})` : "") }), note), el("button", { textContent: "Bỏ", onclick: () => { toggle(p); render(); } }));
+      box.append(row);
+    }
+    const copy = el("button", { textContent: "Chép danh sách (JSON)", onclick: async () => { const t = JSON.stringify(picks.map(({ f, cell, note, w, h }) => ({ file: f, ...(cell ? { cell } : { size: [w, h] }), note })), null, 1); try { await navigator.clipboard.writeText(t); copy.textContent = "Đã chép"; } catch { prompt("Chép:", t); } } });
+    $("main").replaceChildren(el("div", { className: "tools" }, el("b", { textContent: `${picks.length} mục đã chọn` }), picks.length ? copy : ""), picks.length ? box : el("p", { className: "muted", textContent: "Chưa chọn gì. Qua các tab khác và bấm vào món bạn muốn dùng." }));
+  }
+
+  function render() {
+    renderTabs();
+    if (tab === "objects") viewObjects();
+    else if (tab === "builder") { renderSide(data.builder.map((b) => [short(b.f).replace("Room_Builder_", "")]), builderIdx, (i) => { builderIdx = i; }); viewSheet(data.builder[builderIdx], short(data.builder[builderIdx].f)); }
+    else if (tab === "sheets") { renderSide(data.sheets.map((b) => [short(b.f)]), sheetIdx, (i) => { sheetIdx = i; }); viewSheet(data.sheets[sheetIdx], short(data.sheets[sheetIdx].f)); }
+    else if (tab === "anim") viewAnim();
+    else viewPicks();
+  }
+
+  fetch(BASE + "index.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => { data = d; render(); })
+    .catch((e) => { $("main").textContent = `Không tải được ${BASE}index.json (${e.message}). Chạy: bun scripts/build-asset-index.ts`; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóm · Kế hoạch tách file</title>
+<meta name="description" content="Rà soát file dài trong repo Xóm, đề xuất cách tách và tổ chức, rủi ro, thứ tự làm. Chưa thực hiện, ghi lại để làm sau.">
+<style>
+  :root { color-scheme: light; --bg:#f6f6fa; --card:#fff; --fg:#1b1b22; --muted:#5d6070; --line:#e3e3ec; --accent:#3D53D3; --accent-bg:#eceffd; --ok:#177a48; --ok-bg:#e6f6ee; --warn:#a85a00; --warn-bg:#fff4e0; --bad:#b3261e; --bad-bg:#fdeceb; --code:#f0f0f6; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 0 16px 90px; }
+  h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.02em; margin: 30px 0 6px; }
+  h2 { font-size: 22px; margin: 48px 0 4px; letter-spacing: -.01em; } h2 small { font-weight: 500; color: var(--muted); font-size: 15px; margin-left: 8px; }
+  h3 { font-size: 16px; margin: 0 0 6px; }
+  p { margin: 6px 0; } .muted { color: var(--muted); } .lead { font-size: 17px; color: var(--muted); max-width: 74ch; }
+  code { background: var(--code); border-radius: 5px; padding: 1px 6px; font: 13px ui-monospace, Menlo, monospace; }
+  pre { background: #fbfbfe; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; overflow: auto; font: 13px/1.55 ui-monospace, Menlo, monospace; margin: 8px 0; }
+  .chip { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); white-space: nowrap; }
+  .chip.ok { background: var(--ok-bg); color: var(--ok); } .chip.bad { background: var(--bad-bg); color: var(--bad); } .chip.blue { background: var(--accent-bg); color: var(--accent); } .chip.grey { background: #ececf2; color: #555868; } .chip.rec { background: var(--accent); color: #fff; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 10px; padding: 6px 14px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; } button:disabled { opacity: .5; cursor: default; }
+  .bar { position: sticky; top: 0; z-index: 20; background: rgba(246,246,250,.95); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); margin: 0 -16px; padding: 10px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .bar nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; } .bar nav a { color: var(--muted); text-decoration: none; } .bar nav a:hover { color: var(--accent); }
+  .spacer { flex: 1; } .progress { font-weight: 600; font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 12px 0; }
+  .stats { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-top: 14px; }
+  .stats div { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; } .stats b { font-size: 26px; display: block; line-height: 1.15; } .stats span { color: var(--muted); font-size: 13.5px; }
+  .grid2 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); } .grid3 { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  svg { max-width: 100%; height: auto; display: block; } svg text { font: 12.5px system-ui, sans-serif; fill: #25262f; } svg .t2 { fill: #5d6070; font-size: 11.5px; } svg .b { font-weight: 700; } .scroll { overflow-x: auto; }
+  .principles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); }
+  .pr { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--ok); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; } .pr b { display: block; } .pr.no { border-left-color: var(--bad); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 11px; border-bottom: 1px solid var(--line); } th { background: #f0f0f6; position: sticky; top: 0; } tr:last-child td { border-bottom: 0; } td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } td.f { font: 12.5px ui-monospace, Menlo, monospace; word-break: break-all; }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; } .filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; margin: 8px 0 0; } .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .egroups { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .eg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; } .eg b { font-size: 14px; } .eg b span { float: right; color: var(--accent); }
+  .eg code { font-size: 11.5px; padding: 0 4px; margin: 1px 1px; display: inline-block; }
+  .waves { display: grid; gap: 12px; }
+  .wave { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; grid-template-columns: 42px 1fr; gap: 12px; }
+  .wave .n { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; }
+  .wave ul { margin: 6px 0 0; padding-left: 18px; font-size: 14.5px; } .wave h3 { margin: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .dec { border-left: 5px solid var(--line); } .dec.done { border-left-color: var(--ok); }
+  .dec header { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; } .dec .num { color: var(--accent); font-weight: 700; font-size: 14px; } .dec h3 { margin: 0; font-size: 18px; } .dec .why { color: var(--muted); font-size: 14.5px; margin: 4px 0 10px; }
+  .opts { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .opt { text-align: left; border: 2px solid var(--line); border-radius: 12px; padding: 10px 14px; width: 100%; background: #fff; } .opt:hover { border-color: #b9c2f3; } .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); }
+  .opt .t { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; font-weight: 700; margin-bottom: 4px; } .opt ul { list-style: none; margin: 0; padding: 0; font-size: 14px; } .opt li { padding-left: 18px; position: relative; margin: 2px 0; }
+  .opt li.g::before { content: "＋"; position: absolute; left: 0; color: var(--ok); font-weight: 700; } .opt li.b::before { content: "－"; position: absolute; left: 0; color: var(--bad); font-weight: 700; }
+  textarea { width: 100%; font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-height: 64px; background: #fff; color: var(--fg); }
+  .result { white-space: pre-wrap; background: var(--code); border-radius: 10px; padding: 12px; font: 13px/1.5 ui-monospace, Menlo, monospace; margin-top: 10px; display: none; } .result.on { display: block; }
+  ul.plain { margin: 6px 0 0; padding-left: 18px; font-size: 14.5px; } ul.plain li { margin: 3px 0; }
+  @media (max-width: 560px) { h1 { font-size: 25px; } .bar nav { display: none; } .grid2 { grid-template-columns: 1fr; } .wave { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <nav><a href="#tong-quan">Tổng quan</a><a href="#nguyen-tac">Nguyên tắc</a><a href="#bang">Từng file</a><a href="#chi-tiet">Chi tiết</a><a href="#rui-ro">Rủi ro</a><a href="#lo-trinh">Lộ trình</a><a href="#chot">Cần chốt</a></nav>
+    <span class="spacer"></span><span class="progress" id="progress">Đã chọn 0/5</span><button class="primary" id="copy" disabled>Sao chép quyết định</button>
+  </div>
+
+  <h1>Kế hoạch tách file dài</h1>
+  <p class="lead"><span class="chip">Chưa làm · ghi lại để làm sau</span> Bốn sub-agent đã đọc toàn bộ file dài trong repo và đề xuất cách tách. Trang này gom kết quả: file nào nên tách, file nào <b>không nên</b>, rủi ro nào có thật, làm theo thứ tự nào. Không file nào trong repo bị sửa.</p>
+
+  <!-- ===== 1. TỔNG QUAN ===== -->
+  <h2 id="tong-quan">1. Tổng quan</h2>
+  <div class="stats" id="stats"></div>
+  <div class="card" style="font-size:14.5px;margin-top:14px"><b>Cách đọc:</b> ngưỡng khảo sát là 250 dòng với file nguồn. File dài chưa chắc cần tách: <code>redis.ts</code> dài 388 dòng nhưng gần nửa là JSDoc của một class một trách nhiệm; <code>economy.ts</code> dài nhưng có hai bảng tham chiếu vòng nhau. Mỗi file ở mục 3 có kết luận riêng kèm lý do.</div>
+
+  <!-- ===== 2. NGUYÊN TẮC ===== -->
+  <h2 id="nguyen-tac">2. Nguyên tắc chung <small>áp dụng cho mọi lần tách</small></h2>
+  <div class="principles">
+    <div class="pr"><b>Tách theo miền, không theo số dòng</b>Mỗi file mới có một trách nhiệm gọi được tên. Không dùng <code>utils / helpers / common</code> (AGENTS.md).</div>
+    <div class="pr"><b>Giữ cổng cũ</b>Giữ <code>index.ts</code> với <code>export *</code> để import bên ngoài không đổi. Đã kiểm: không file nào ngoài <code>protocol</code> import <code>rest/*</code>; ngoài <code>core</code> không ai import <code>space-sim.ts</code> trực tiếp.</div>
+    <div class="pr"><b>Bám tiền lệ có sẵn</b><code>protocol/realtime/</code> và <code>db/schema/</code> đã tách theo miền với <code>index.ts</code>; làm đúng khuôn đó.</div>
+    <div class="pr"><b>DTO tách khỏi endpoint</b>File chỉ khai báo schema (<code>named()</code>) riêng, file <code>*-endpoints.ts</code> riêng. Giữ được thứ tự đăng ký (mục 4).</div>
+    <div class="pr"><b>Không đổi hành vi</b>Mỗi PR chỉ di chuyển code. <code>contracts/</code> không được đổi một dòng, <code>bun run check</code> xanh.</div>
+    <div class="pr"><b>Mỗi PR một việc</b><code>refactor(&lt;scope&gt;): split …</code>, nhánh riêng, rebase từ <code>main</code>. Chạy lại <code>bun run code-map</code> khi tách.</div>
+    <div class="pr no"><b>Không tách khi lợi ít hơn hại</b>Dài vì JSDoc, dữ liệu, hoặc có vòng tham chiếu thì để nguyên (<code>redis.ts</code>, <code>economy.ts</code>, <code>code-map.ts</code>).</div>
+    <div class="pr no"><b>Không sửa spec để khớp việc tách</b>Spec và docs còn nhắc đường dẫn cũ (<code>rest/users.ts</code>, <code>enums.ts</code>…). Đó là tham chiếu, nhưng spec là nguồn sự thật nên cập nhật phải qua chủ dự án.</div>
+  </div>
+
+  <!-- ===== 3. BẢNG ===== -->
+  <h2 id="bang">3. Từng file <small>lọc theo gói hoặc kết luận</small></h2>
+  <div class="filters" id="filters"></div>
+  <div class="scroll"><table><thead><tr><th>File</th><th>Dòng</th><th>Kết luận</th><th>Cách tách / lý do</th><th>Cỡ</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="muted" style="font-size:13.5px;margin-top:6px">Cỡ: <b>S</b> dưới 1 giờ · <b>M</b> vài giờ · <b>L</b> nửa ngày trở lên (ước lượng của agent). Số dòng đo trên nhánh <code>feat/design-avatar-lab</code>, có thể lệch nhẹ so với <code>main</code>.</p>
+
+  <!-- ===== 4. CHI TIẾT ===== -->
+  <h2 id="chi-tiet">4. Ba chỗ đáng nhìn kỹ</h2>
+
+  <h3 style="margin-top:14px">4.1 <code>space-sim.ts</code> (1250 dòng): một class, mười phần</h3>
+  <div class="card scroll"><div id="simbar"></div>
+    <div class="legend" id="simleg"></div>
+    <div class="grid2" style="margin-top:14px">
+      <div><b>Bước A · an toàn</b> <span class="chip ok">S–M</span>
+        <ul class="plain"><li><code>sim-constants.ts</code>: 17 hằng số công khai</li><li><code>sim-types.ts</code>: kiểu công khai và nội bộ</li><li><code>sim-result.ts</code>: <code>emptyResult</code>, <code>toUser</code>, <code>ack</code>, <code>reject</code> (hàm thuần)</li><li><code>avatar-dto.ts</code>: <code>toAvatarDto</code>, <code>dirFromInput</code>, tính delta</li></ul></div>
+      <div><b>Bước B · khó</b> <span class="chip bad">L</span>
+        <ul class="plain"><li>Cắt class thành <code>movement</code>, <code>zones</code>, <code>knocks</code>, <code>chat</code>, <code>spawn</code>, mỗi module nhận một <code>SimState</code> chung (composition, không kế thừa)</li><li><code>space-sim.ts</code> còn ~450 dòng làm cổng: join/leave, <code>handle</code>, <code>tick</code>, presence</li><li>Phần <b>zone ↔ knock ↔ join/leave</b> gọi chéo nhau qua cùng các <code>Map</code> state. Đó là lý do bước này khó.</li></ul></div>
+    </div>
+    <p class="muted" style="font-size:14px;margin-top:10px"><b>Liên quan va chạm:</b> công việc va chạm sẽ sửa chính file này (hằng <code>HITBOX_W/H</code>, <code>canStand</code>, <code>moveAxis</code>). Nên làm bước A và tách test <b>trước</b>, để PR va chạm không đụng 1250 dòng cùng lúc.</p>
+  </div>
+
+  <h3 style="margin-top:22px">4.2 <code>protocol/rest</code> (4 file, 3129 dòng): thứ tự đánh giá module là một phần của contract</h3>
+  <div class="card scroll">
+    <svg viewBox="0 0 960 190" width="960" role="img" aria-label="Thứ tự đánh giá module rest">
+      <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#8a8da0"/></marker></defs>
+      <text x="10" y="18" class="b">Thứ tự file trong rest/index.ts (chữ cái)</text>
+      <g><rect x="10" y="28" width="130" height="34" rx="8" fill="#ececf2" stroke="#c8cad6"/><text x="75" y="50" text-anchor="middle">activity</text>
+         <rect x="150" y="28" width="130" height="34" rx="8" fill="#ececf2" stroke="#c8cad6"/><text x="215" y="50" text-anchor="middle">social</text>
+         <rect x="290" y="28" width="130" height="34" rx="8" fill="#ececf2" stroke="#c8cad6"/><text x="355" y="50" text-anchor="middle">spaces</text>
+         <rect x="430" y="28" width="130" height="34" rx="8" fill="#ececf2" stroke="#c8cad6"/><text x="495" y="50" text-anchor="middle">users</text></g>
+      <text x="10" y="98" class="b">Thứ tự chạy thật (quyết định thứ tự endpoint trong openapi.yaml)</text>
+      <g><rect x="10" y="108" width="130" height="34" rx="8" fill="#eceffd" stroke="#3D53D3"/><text x="75" y="130" text-anchor="middle" class="b">① users</text>
+         <rect x="190" y="108" width="130" height="34" rx="8" fill="#eceffd" stroke="#3D53D3"/><text x="255" y="130" text-anchor="middle" class="b">② activity</text>
+         <rect x="370" y="108" width="130" height="34" rx="8" fill="#eceffd" stroke="#3D53D3"/><text x="435" y="130" text-anchor="middle" class="b">③ social</text>
+         <rect x="550" y="108" width="130" height="34" rx="8" fill="#eceffd" stroke="#3D53D3"/><text x="615" y="130" text-anchor="middle" class="b">④ spaces</text></g>
+      <g stroke="#8a8da0" stroke-width="2" marker-end="url(#ar)"><line x1="142" y1="125" x2="186" y2="125"/><line x1="322" y1="125" x2="366" y2="125"/><line x1="502" y1="125" x2="546" y2="125"/></g>
+      <text x="700" y="118" class="t2">Vì sao: activity.ts:26 và spaces.ts:37</text><text x="700" y="134" class="t2">import GIÁ TRỊ từ users.ts, nên users</text><text x="700" y="150" class="t2">được đánh giá trước nhất.</text>
+      <text x="10" y="176" class="t2">131 endpoint: users 23 · social 23 · spaces 48 · activity 37. Đổi thứ tự thì <tspan class="b">contracts/openapi.yaml</tspan> đổi.</text>
+    </svg>
+    <div class="grid2" style="margin-top:12px">
+      <div><b>Cách tách đề xuất</b>
+        <ul class="plain"><li>Mỗi file trở thành thư mục <code>rest/&lt;miền&gt;/</code>: các file DTO (chỉ <code>named()</code>) + các <code>*-endpoints.ts</code> + <code>index.ts</code></li><li><code>users/</code>: <code>profile</code>, <code>photo</code>, <code>auth</code>, <code>settings</code> + 4 file endpoint</li><li><code>activity/</code>: <code>file</code>, <code>chat</code>, <code>collab</code>, <code>meetup</code>, <code>focus</code>, <code>media</code> + endpoint</li><li><code>spaces/</code>: <code>space</code>, <code>zone</code>, <code>member</code>, <code>item</code>, <code>wallet</code>, <code>build</code> + endpoint</li><li><code>social/</code>: <code>post</code>, <code>comment</code>, <code>reaction</code>, <code>notification</code>, <code>search</code>, <code>report</code> + endpoint</li></ul></div>
+      <div><b>Cũng nên dọn trong lúc tách</b>
+        <ul class="plain"><li><code>SpaceParams</code> bị khai báo trùng ở <code>spaces.ts:39</code> và <code>activity.ts:28</code> → gom vào <code>rest/shared/space-params.ts</code> (đúng luật "một tên, một nguồn")</li><li><code>endpoint-map.ts</code> phải thêm mọi mảng endpoint mới vào union, không thì <code>OperationId</code> mất</li><li>Comment đầu <code>rest/index.ts</code> ("thứ tự import quyết định…") cập nhật cho đúng</li></ul></div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:22px">4.3 <code>enums.ts</code> (477 dòng, 59 hằng): mười nhóm theo miền</h3>
+  <div class="egroups" id="egroups"></div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card"><b>Hai cách làm</b><ul class="plain"><li><b>Thư mục <code>enums/</code></b> + <code>enums/index.ts</code>, sửa <code>exports</code> và 12 import trong protocol. Đúng khuôn <code>realtime/</code>, <code>rest/</code>, <code>bus/</code>.</li><li><b>Giữ <code>enums.ts</code> làm barrel</b> re-export các file nhóm. Không đụng import nào, nhưng có đồng thời <code>enums.ts</code> và <code>enums/</code>.</li></ul></div>
+    <div class="card"><b>Ràng buộc đã kiểm</b><ul class="plain"><li><code>./enums</code> phải vẫn là <b>một</b> điểm vào: luật Biome (<code>biome.json:63</code>) chỉ cho <code>core</code> import từ đó</li><li>Giữ nguyên thứ tự phần tử mảng (ví dụ <code>DIRS</code> là chỉ số hướng) → <code>contracts/</code> và enum Postgres không đổi</li><li><code>AUTH_PROVIDERS</code> chưa code nào dùng (chỉ có trong spec 06)</li></ul></div>
+  </div>
+
+  <!-- ===== 5. RỦI RO ===== -->
+  <h2 id="rui-ro">5. Rủi ro thật sự <small>không phải mọi rủi ro đều ngang nhau</small></h2>
+  <div class="grid3">
+    <div class="card" style="border-left:5px solid var(--bad)"><h3>R1 · Thứ tự đăng ký <span class="chip bad">cao nhất</span></h3><p style="font-size:14.5px"><code>defineEndpoint</code>, <code>defineBusEvent</code>, <code>defineMessage</code> đẩy vào mảng khi module được chạy. Generator duyệt mảng đó nên đổi thứ tự là đổi <code>openapi.yaml</code> / <code>asyncapi.yaml</code>.</p><p style="font-size:14.5px"><b>Cái bẫy:</b> test <code>bus</code> sắp xếp trước khi so, nên <b>không bắt được</b> lỗi thứ tự. Chỉ <code>contracts.test.ts</code> và <code>git diff contracts/</code> bắt được.</p></div>
+    <div class="card" style="border-left:5px solid var(--warn)"><h3>R2 · Biome sắp lại import <span class="chip">chưa kiểm</span></h3><p style="font-size:14.5px"><code>organizeImports</code> có thể ép import/export theo chữ cái và vô tình đảo thứ tự ở R1. Cần chạy thử Biome trên một file tách mẫu trước khi làm hàng loạt.</p></div>
+    <div class="card" style="border-left:5px solid var(--warn)"><h3>R3 · Thứ tự push trong <code>SpaceSim</code> <span class="chip">trung bình</span></h3><p style="font-size:14.5px">Thứ tự đẩy vào <code>r.out</code> trong <code>tick</code>, <code>join</code>, <code>removeAvatar</code> được test kiểm. Cắt class (bước B) phải giữ nguyên chuỗi gọi.</p></div>
+    <div class="card" style="border-left:5px solid var(--warn)"><h3>R4 · Vòng import <span class="chip">thấp</span></h3><p style="font-size:14.5px">Hiện không có vòng trong protocol. Khi tách phải giữ một chiều: DTO không import endpoint; <code>auth</code> import <code>profile</code>; <code>member-endpoints</code> import <code>users/settings</code>.</p></div>
+    <div class="card" style="border-left:5px solid var(--warn)"><h3>R5 · Tham chiếu trong spec/docs <span class="chip">trung bình</span></h3><p style="font-size:14.5px">Còn nhắc đường dẫn cũ: <code>spec/02-domain.md:477,507</code>, <code>_decisions.md:157</code>, <code>05-api.md:43</code>, <code>06-data.md:13,244</code>. Cập nhật qua chủ dự án; <code>docs/code/symbols.html</code> sinh lại bằng <code>bun run code-map</code>.</p></div>
+    <div class="card" style="border-left:5px solid var(--warn)"><h3>R6 · Test cần Postgres <span class="chip">thấp–trung</span></h3><p style="font-size:14.5px">Tách <code>world/server.ts</code> được lưới an toàn bởi 847 dòng test, nhưng các test đó cần Postgres. Mỗi file test tách ra cũng thêm một lần migrate.</p></div>
+  </div>
+  <div class="card"><b>Kiểm tra bắt buộc cho mỗi PR tách</b>
+<pre>bun run check                          # typecheck + lint + test toàn repo
+bun run contracts &amp;&amp; git diff --stat -- contracts/   # PHẢI rỗng
+cd packages/protocol &amp;&amp; bun test       # baseline 212 pass, gồm contracts.test.ts
+bun run code-map                       # sinh lại docs/code/symbols.html
+
+# so danh sách export và thứ tự endpoint trước/sau (kỳ vọng diff rỗng)
+bun -e 'import * as p from "@xom/protocol"; console.log(Object.keys(p).sort().join("\n"))'
+bun -e 'import {endpoints} from "@xom/protocol"; console.log(endpoints.map(e=>e.operationId).join("\n"))'   # 131 dòng</pre></div>
+
+  <!-- ===== 6. LỘ TRÌNH ===== -->
+  <h2 id="lo-trinh">6. Thứ tự làm <small>để làm sau, mỗi bước là một hoặc vài PR riêng</small></h2>
+  <div class="waves">
+    <div class="wave"><div class="n">0</div><div><h3>Chuẩn bị <span class="chip ok">S</span></h3><ul><li>Thử Biome <code>organizeImports</code> trên một file tách mẫu (R2)</li><li>Quyết định chỗ đặt harness test và hook riêng của trang (mục 7)</li><li>Thêm kiểm tra độ dài file vào <code>bun run check</code> (mức cảnh báo)</li></ul></div></div>
+    <div class="wave"><div class="n">1</div><div><h3>Tách test <span class="chip">S–L</span> <span class="chip blue">lưới an toàn</span></h3><ul><li><code>space-sim.test.ts</code> → <code>harness.ts</code> + 7 file (map, membership, movement, zones, knock, chat, dispatch). Làm đầu tiên.</li><li><code>world.test.ts</code> + <code>member-left.test.ts</code>: gom <code>Client/mkUser/enter</code> trùng vào harness chung</li><li><code>api.test.ts</code> (~7 file), <code>adapters.test.ts</code>, <code>db.test.ts</code>, <code>spaces.test.ts</code>, <code>client-logic.test.ts</code></li></ul></div></div>
+    <div class="wave"><div class="n">2</div><div><h3>Protocol nhỏ <span class="chip ok">S–M</span></h3><ul><li><code>enums.ts</code> → 10 nhóm</li><li><code>scripts/gen-contracts.ts</code> → <code>scripts/contracts/{json-schema,openapi,asyncapi}.ts</code></li><li><code>examples.ts</code> → <code>examples/{fixtures,client,server,bus}.ts</code> (giữ 3 tên export, sửa 3 dòng import)</li></ul></div></div>
+    <div class="wave"><div class="n">3</div><div><h3>Core: <code>space-sim.ts</code> bước A <span class="chip ok">S–M</span> <span class="chip blue">trước PR va chạm</span></h3><ul><li>Tách hằng, kiểu, hàm thuần. Giữ <code>sim/index.ts</code>.</li><li>Bước B (cắt class) để sau, hoặc làm cùng lúc với PR core của va chạm nếu bạn muốn</li></ul></div></div>
+    <div class="wave"><div class="n">4</div><div><h3>Protocol lớn <span class="chip">M mỗi file</span></h3><ul><li>Thứ tự: <code>users</code> → <code>activity</code> → <code>social</code> → <code>spaces</code> (đúng thứ tự đánh giá) rồi <code>endpoint-map.ts</code></li><li><code>bus/index.ts</code> (<code>define.ts</code> + file theo producer, <code>api</code> tách tiếp), rồi <code>realtime/world.ts</code></li></ul></div></div>
+    <div class="wave"><div class="n">5</div><div><h3>Apps, services, db, web <span class="chip">S–M mỗi file</span></h3><ul><li><code>db/schema/activity.ts</code> (S), <code>services/spaces/spaces.ts</code> (<code>member-settings.ts</code>), <code>world/server.ts</code> (3 factory)</li><li>Web: <code>profile-section.tsx</code>, <code>follow-list-dialog.tsx</code>, <code>s/[spaceId]/page.tsx</code></li></ul></div></div>
+  </div>
+
+  <!-- ===== 7. CHỐT ===== -->
+  <h2 id="chot">7. Cần bạn chốt <small>trước khi làm</small></h2>
+  <div id="decisions"></div>
+  <div class="card"><h3>Ghi chú thêm (không bắt buộc)</h3><textarea id="note" placeholder="Ví dụ: chưa làm web, chỉ làm protocol…"></textarea><div class="result" id="result"></div></div>
+
+  <!-- ===== 8. CHƯA KIỂM CHỨNG ===== -->
+  <h2 id="chua-kiem">8. Chưa kiểm chứng, và phát hiện phụ</h2>
+  <div class="grid2">
+    <div class="card"><b>Chưa kiểm chứng</b><ul class="plain">
+      <li>Chưa chạy <code>bun run check</code>, test, typecheck, <code>drizzle generate</code> sau khi tách: mọi nhận định "không đổi hành vi" là <b>suy luận từ đọc code</b>, chỉ baseline <code>bun test</code> của protocol (212 pass) và <code>bus</code> (47 pass) là đã chạy.</li>
+      <li>Chưa biết Biome <code>organizeImports</code> có đảo thứ tự import hay không (R2).</li>
+      <li>Chưa đọc thân từng test dài, nên chưa biết test nào dùng chung dữ liệu hoặc phụ thuộc thứ tự.</li>
+      <li>Chưa biết Bun có chia sẻ module giữa các file test không; chi phí migrate thêm mỗi file.</li>
+      <li>Chưa đọc glossary để chốt tên các file mới; chưa đọc kỹ <code>spec/03</code> §5 ("một service ghi" tính theo app hay module).</li>
+      <li>Số dòng ước lượng cho file mới chưa tính phần import đầu file.</li></ul></div>
+    <div class="card"><b>Phát hiện phụ (ngoài phạm vi tách)</b><ul class="plain">
+      <li><code>scripts/code-map.ts</code> sinh trang có khối <code>prefers-color-scheme: dark</code>, trái quy tắc "chỉ dùng giao diện sáng" của bạn cho các trang HTML.</li>
+      <li>Giới hạn ghim <code>5</code> viết cứng ở <code>services/spaces/spaces.ts:273</code>, trong khi con số nghiệp vụ nên ở <code>core/rules</code>.</li>
+      <li><code>chatRetryAfter</code> trong <code>space-sim.ts</code> là luật thuần, có thể chuyển sang <code>rules/limits.ts</code>.</li>
+      <li><code>follow-list-dialog.tsx</code> tự vẽ vòng chữ cái đầu dù đã có <code>components/avatar.tsx</code>; phép map followers/following bị lặp ở tải đầu và tải thêm.</li>
+      <li><code>FollowListItem</code>, <code>Thanks</code> (rest), <code>AUTH_PROVIDERS</code> được export nhưng chưa thấy nơi dùng; chưa kết luận là mã chết.</li>
+      <li><code>until</code> (helper test) nằm trong <code>event-bus-contract.ts</code> và bị file khác import.</li></ul></div>
+  </div>
+  <p class="muted" style="margin-top:20px;font-size:14px">Báo cáo thô của bốn agent nằm trong thư mục tạm của phiên này (<code>…/scratchpad/split-audit/</code>: <code>core.md</code>, <code>protocol-rest-enums.md</code>, <code>protocol-bus-examples.md</code>, <code>apps-services-db.md</code>). Thư mục tạm có thể bị xoá, nên trang này là bản lưu chính.</p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- dữ liệu từng file ----------
+  // v: split | opt | no   · pkg: core | protocol | apps | tests
+  const ROWS = [
+    ["packages/core/src/sim/space-sim.ts", 1250, "split", "core", "Bước A: tách hằng/kiểu/hàm thuần. Bước B: cắt class theo miền (movement, zones, knocks, chat, spawn), giữ index.ts.", "A: S–M · B: L"],
+    ["packages/core/test/sim/space-sim.test.ts", 1056, "split", "tests", "harness.ts + 7 file (map, membership, movement, zones, knock, chat, dispatch). Làm trước, là lưới an toàn.", "S–M"],
+    ["packages/core/src/catalog/items.ts", 310, "opt", "core", "Chủ yếu dữ liệu (185 dòng literal). Nếu tách: item-types.ts + furniture-data.ts, giữ items.ts làm cổng. Ưu tiên thấp.", "S"],
+    ["packages/core/src/rules/focus.ts", 268, "opt", "core", "Chỉ vượt ngưỡng 18 dòng. Có thể tách rhythm.ts. Chỗ đặt zoneRhythmShouldStop cần quyết.", "S"],
+    ["packages/protocol/src/rest/spaces.ts", 1067, "split", "protocol", "Thư mục spaces/: 6 file DTO (space, zone, member, item, wallet, build) + 6 file endpoint. 48 endpoint.", "M"],
+    ["packages/protocol/src/rest/activity.ts", 844, "split", "protocol", "Thư mục activity/: file, chat, collab, meetup, focus, media + endpoint. 37 endpoint.", "M"],
+    ["packages/protocol/src/bus/index.ts", 713, "split", "protocol", "define.ts + file theo producer (world, collab, api, worker); api tách tiếp (~282 dòng). Giữ thứ tự world, collab, api, worker.", "M"],
+    ["packages/protocol/src/rest/users.ts", 683, "split", "protocol", "Thư mục users/: profile, photo, auth, settings + 4 file endpoint. File đầu tiên được đánh giá.", "M"],
+    ["packages/protocol/src/examples.ts", 614, "split", "protocol", "Giữ tập trung, tách examples/{fixtures,client,server,bus}.ts, giữ 3 tên export. Đặt cạnh schema: cỡ L, không khuyến nghị.", "S–M"],
+    ["packages/protocol/src/rest/social.ts", 535, "split", "protocol", "Thư mục social/: post, comment, reaction, notification, search, report + endpoint. Độc lập, đơn giản nhất.", "S–M"],
+    ["packages/protocol/src/enums.ts", 477, "split", "protocol", "10 nhóm theo miền (mục 4.3). ./enums vẫn là một điểm vào.", "S–M"],
+    ["packages/protocol/src/realtime/world.ts", 338, "split", "protocol", "Tách shapes / vào-rời / di chuyển / presence. Điểm dễ sai: thứ tự messageDefs với focus.ts.", "M"],
+    ["packages/protocol/src/primitives.ts", 326, "opt", "protocol", "File lá, 13 nơi import. Tách phải thêm file vào index và duyệt tên. Ưu tiên thấp.", "M"],
+    ["packages/protocol/scripts/gen-contracts.ts", 323, "split", "protocol", "scripts/contracts/{json-schema,openapi,asyncapi}.ts; file cũ còn ~60 dòng.", "S"],
+    ["packages/protocol/src/realtime/zone.ts", 304, "opt", "protocol", "Vượt nhẹ. Cắt theo đoạn liền kề (ZoneConfigured nằm giữa nhóm khoá và media) để giữ thứ tự.", "S–M"],
+    ["packages/protocol/src/realtime/space-state.ts", 281, "opt", "protocol", "Vượt nhẹ, chưa cần.", "S–M"],
+    ["apps/world/src/server.ts", 408, "split", "apps", "startWorld dài ~318 dòng, trộn 5 mối quan tâm. Tách connection-io, frame-handler, upgrade-handler (factory như space-runtime).", "M"],
+    ["packages/db/src/schema/activity.ts", 378, "split", "apps", "12 bảng, 4 cụm: focus, gathering, quests, còn lại. Không vòng import. Cần chắc generate không sinh migration mới.", "S"],
+    ["packages/services/src/spaces/spaces.ts", 324, "split", "apps", "Tách member-settings.ts (~135 dòng); tuỳ chọn space-access.ts.", "S–M"],
+    ["apps/web/.../follow-list-dialog.tsx", 287, "split", "apps", "Bỏ phép map lặp (~40 dòng), tách hook bẫy focus; cân nhắc dùng lại components/avatar.tsx.", "M"],
+    ["apps/web/.../profile-section.tsx", 276, "split", "apps", "Tách khối ảnh đại diện thành avatar-photo-editor.tsx.", "S"],
+    ["apps/web/src/app/s/[spaceId]/page.tsx", 263, "split", "apps", "Tách hook (use-space-session, use-move-keys) và khối thẻ xin vào. Chỗ đặt hook cần quyết.", "M"],
+    ["packages/adapters/src/event-bus/redis.ts", 388, "no", "apps", "Một class một trách nhiệm; gần nửa là JSDoc. Tách phải truyền lại toàn bộ cấu hình. Không làm.", "—"],
+    ["packages/db/src/schema/economy.ts", 282, "no", "apps", "votes.space_item_id ↔ space_items.vote_id tham chiếu vòng nhau. Tách file sẽ thành import vòng. Chỉ tách an toàn được items.", "—"],
+    ["apps/web/src/lib/world/model.ts", 320, "no", "apps", "Đúng chỗ, một trách nhiệm. Tách avatar-motion.ts là tuỳ chọn.", "—"],
+    ["scripts/code-map.ts", 337, "no", "apps", "Script một lần chạy, một nhiệm vụ.", "—"],
+    ["apps/api/test/api.test.ts", 1109, "split", "tests", "~7 file: auth, shared (HTTP conventions), users, me, spaces, dev-objects, config + shared/harness.ts. Nguy cơ: dữ liệu chung giữa các test.", "L"],
+    ["apps/world/test/world.test.ts + member-left.test.ts", 1248, "split", "tests", "Gom Client/mkUser/enter trùng lặp vào test/shared/world-harness.ts rồi chia theo chủ đề.", "M–L"],
+    ["packages/adapters/test/adapters.test.ts", 638, "split", "tests", "Chia theo thư mục con trùng src/. Describe \"identity\" đang chứa cả createAdapters và rate limiter (sai nhóm).", "M"],
+    ["packages/db/test/db.test.ts", 584, "split", "tests", "migrate, seed/items, schema/*, kèm db-harness.", "M"],
+    ["packages/services/test/spaces/spaces.test.ts", 392, "split", "tests", "4 file theo spaces / invites / members / member-settings. Dễ nhất (đã có useServices).", "S"],
+    ["packages/adapters/test/redis-event-bus.test.ts", 405, "opt", "tests", "Chia thành 3 file hoặc giữ vì chung newBus. Ưu tiên thấp.", "S"],
+    ["apps/web/test/client-logic.test.ts", 297, "split", "tests", "4 file: backoff, input, model, paths.", "S"],
+  ];
+  const VERDICT = { split: ["Nên tách", "ok"], opt: ["Tuỳ chọn / thấp", ""], no: ["Không nên tách", "bad"] };
+  const PKG = { all: "Tất cả", core: "core", protocol: "protocol", apps: "apps · services · db · web", tests: "test" };
+  const st = { pkg: "all", v: "all" };
+
+  function renderRows() {
+    const body = $("rows"); body.replaceChildren();
+    for (const [f, n, v, pkg, why, size] of ROWS) {
+      if ((st.pkg !== "all" && pkg !== st.pkg) || (st.v !== "all" && v !== st.v)) continue;
+      const tr = document.createElement("tr"), [label, cls] = VERDICT[v];
+      tr.innerHTML = `<td class="f">${f}</td><td class="n">${n}</td><td><span class="chip ${cls}">${label}</span></td><td>${why}</td><td class="n">${size}</td>`;
+      body.append(tr);
+    }
+  }
+  function renderFilters() {
+    const box = $("filters"); box.replaceChildren();
+    const mk = (group, key, text) => { const b = document.createElement("button"); b.textContent = text; b.setAttribute("aria-pressed", String(st[group] === key)); b.onclick = () => { st[group] = key; renderFilters(); renderRows(); }; box.append(b); };
+    for (const k of Object.keys(PKG)) mk("pkg", k, PKG[k]);
+    const sep = document.createElement("span"); sep.style.cssText = "width:14px"; box.append(sep);
+    mk("v", "all", "Mọi kết luận"); for (const k of Object.keys(VERDICT)) mk("v", k, VERDICT[k][0]);
+  }
+  renderFilters(); renderRows();
+
+  // ---------- số liệu tổng ----------
+  const nSplit = ROWS.filter((r) => r[2] === "split").length, nNo = ROWS.filter((r) => r[2] === "no").length, nOpt = ROWS.filter((r) => r[2] === "opt").length;
+  $("stats").innerHTML = [[19, "file code &gt; 300 dòng"], [7, "file code &gt; 500 dòng"], [nSplit, "mục nên tách"], [nOpt, "mục tuỳ chọn / ưu tiên thấp"], [nNo, "mục không nên tách"], [0, "file đã bị sửa"]].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join("");
+
+  // ---------- thanh space-sim ----------
+  const SEG = [
+    [1, 63, "Hằng số", "#8fb4ff", "sim-constants.ts"], [65, 243, "Kiểu + helper", "#7fd1b0", "sim-types · sim-result · avatar-dto"],
+    [245, 345, "Class đầu + truy vấn", "#c9ccd8", "giữ ở space-sim.ts"], [347, 502, "join / leave / handle", "#c9ccd8", "giữ ở space-sim.ts"],
+    [504, 668, "Di chuyển + tick", "#f4c27a", "movement.ts (tick ở lại)"], [670, 860, "Zone", "#f19a9a", "zones.ts"], [862, 1009, "Xin vào (knock)", "#d4a8f0", "knocks.ts"],
+    [1011, 1042, "Presence", "#c9ccd8", "giữ ở space-sim.ts"], [1044, 1141, "Chat", "#9ad0e8", "chat.ts"], [1143, 1250, "Nội bộ (spawn, dto, ack)", "#e8d27a", "spawn.ts + hàm thuần"],
+  ];
+  (() => {
+    const W = 960, total = 1250; let x = 0, svg = `<svg viewBox="0 0 ${W} 86" width="${W}" role="img" aria-label="Các phần của space-sim.ts theo số dòng">`;
+    for (const [a, b, name, col, to] of SEG) {
+      const w = ((b - a + 1) / total) * W; svg += `<rect x="${x.toFixed(1)}" y="8" width="${(w - 2).toFixed(1)}" height="44" rx="4" fill="${col}"/>`;
+      if (w > 62) svg += `<text x="${(x + 6).toFixed(1)}" y="28" class="b" style="font-size:11px">${name}</text><text x="${(x + 6).toFixed(1)}" y="44" class="t2" style="font-size:10.5px">${b - a + 1} dòng</text>`;
+      x += w;
+    }
+    svg += `<text x="0" y="76" class="t2">dòng 1</text><text x="${W}" y="76" class="t2" text-anchor="end">dòng 1250</text></svg>`;
+    $("simbar").innerHTML = svg;
+    $("simleg").innerHTML = SEG.map(([a, b, name, col, to]) => `<span><i style="background:${col}"></i>${name} <span class="muted">(${a}–${b}) → ${to}</span></span>`).join("");
+  })();
+
+  // ---------- nhóm enum ----------
+  const EG = [
+    ["world.ts", ["DIRS", "TILE_PX", "ZOOM_LEVELS", "LOOK_LAYERS", "PRESENCE_STATES", "ACTIVITIES", "AREA_STATES"]],
+    ["space.ts", ["SPACE_VISIBILITIES", "ROLES", "ZONE_PRIVACIES", "ZONE_MODES", "ZONE_BLOCK_REASONS", "ZONE_ENTRY_KINDS", "ZONE_UNLOCK_REASONS", "KNOCK_OUTCOMES", "MEDIA_REVOKE_REASONS"]],
+    ["economy.ts", ["ITEM_KINDS", "ITEM_FUNCTIONS", "CURRENCIES", "WALLET_OWNERS", "REWARD_REASONS", "LEDGER_REASONS", "VOTE_STATES", "QUEST_SCOPES", "QUEST_KINDS", "QUEST_STATES", "BUILD_SOURCES"]],
+    ["social.ts", ["POST_KINDS", "POST_AUDIENCES", "FOLLOW_TARGETS", "COMMENT_TARGETS", "REACTION_TARGETS", "SEARCH_KINDS", "NOTIFICATION_KINDS", "NOTIFICATION_CHANNELS", "REPORT_TARGETS", "REPORT_REASONS", "REPORT_STATES"]],
+    ["focus.ts", ["RHYTHMS", "FOCUS_END_REASONS", "RHYTHM_PHASES", "TREE_STATES"]],
+    ["files-chat.ts", ["COLLAB_DOC_KINDS", "FILE_SOURCES", "FILE_CHANGES", "CHAT_CHANNELS"]],
+    ["meetup.ts", ["MEETUP_KINDS", "MEETUP_VISIBILITIES", "RSVP_ANSWERS"]],
+    ["settings.ts", ["THEMES", "LOCALES", "DM_AUDIENCES", "PRESENCE_AUDIENCES", "VIDEO_SEND_QUALITIES", "VIDEO_RECEIVE_QUALITIES", "SCREEN_SHARE_MODES"]],
+    ["errors.ts", ["ERROR_CODES", "CLOSE_REASONS"]],
+    ["auth.ts", ["AUTH_PROVIDERS"]],
+  ];
+  $("egroups").innerHTML = EG.map(([f, names]) => `<div class="eg"><b>${f}<span>${names.length}</span></b><div>${names.map((n) => `<code>${n}</code>`).join(" ")}</div></div>`).join("");
+
+  // ---------- quyết định ----------
+  const KEY = "xom.refactor-plan.v1";
+  const D = [
+    { id: "limit", title: "Ngưỡng độ dài file cho bun run check", why: "Để chuyện file phình to không tái diễn sau khi dọn. Biome chưa rõ có luật này, sẽ phải viết script nhỏ.", rec: "A", opts: [
+      { k: "A", t: "Cảnh báo ở 500 dòng (chỉ cảnh báo, không làm CI đỏ)", g: ["Nhắc mà không chặn việc đang làm", "Ngoại lệ ghi rõ lý do trong file"], b: ["Dễ bị bỏ qua nếu không ai đọc cảnh báo"] },
+      { k: "B", t: "Chặn ở 600 dòng (CI đỏ), ngoại lệ có danh sách", g: ["Ngăn được tái phát"], b: ["Cần danh sách ngoại lệ (dữ liệu, test)", "Dễ gây phiền khi gấp"] },
+      { k: "C", t: "Không đặt ngưỡng", g: ["Không tốn công"], b: ["Sẽ phình lại"] }] },
+    { id: "hooks", title: "Hook riêng của một trang web đặt ở đâu?", why: "Bảng \"Đặt file ở đâu\" trong AGENTS.md không có dòng này (hooks/ dành cho hook dùng lại). Cần dòng mới thì phải thêm vào AGENTS.md.", rec: "A", opts: [
+      { k: "A", t: "app/<route>/_hooks/ cạnh _components/", g: ["Cùng khuôn với _components/", "Hook riêng ở sát trang dùng nó"], b: ["Thêm một dòng vào bảng AGENTS.md"] },
+      { k: "B", t: "Gom hết vào hooks/ chung", g: ["Không thêm quy ước"], b: ["hooks/ lẫn hook riêng một trang với hook dùng lại"] }] },
+    { id: "harness", title: "Chỗ đặt harness dùng chung của test", why: "services/test đã có shared/ và setup. Các package khác (core, api, world, db, adapters) còn phẳng.", rec: "A", opts: [
+      { k: "A", t: "test/shared/<tên>-harness.ts (theo tiền lệ services)", g: ["Đã có tiền lệ", "Tên nói đúng việc"], b: [] },
+      { k: "B", t: "test/harness.ts ở gốc thư mục test", g: ["Ngắn"], b: ["Không theo tiền lệ services"] }] },
+    { id: "enums", title: "Cách tách enums.ts", why: "Cả hai cách đều giữ ./enums là một điểm vào và không đổi contracts.", rec: "A", opts: [
+      { k: "A", t: "Thư mục enums/ + index.ts, sửa exports và 12 import", g: ["Đúng khuôn realtime/, rest/, bus/", "Không còn enums.ts lẫn enums/"], b: ["Đụng 12 điểm import trong protocol"] },
+      { k: "B", t: "Giữ enums.ts làm barrel, nhóm nằm trong enums/", g: ["Không đổi import nào"], b: ["Cùng lúc có enums.ts và enums/ gây khó hiểu"] }] },
+    { id: "order", title: "Thứ tự làm", why: "Công việc va chạm sẽ sửa space-sim.ts, nên tách trước sẽ giảm xung đột. Phần protocol có rủi ro contracts cao nhất.", rec: "A", opts: [
+      { k: "A", t: "Test + space-sim bước A trước, rồi protocol, rồi apps", g: ["Va chạm không đụng 1250 dòng cùng lúc", "Có lưới an toàn test từ sớm"], b: ["Protocol lớn đợi lâu hơn"] },
+      { k: "B", t: "Protocol trước (rủi ro contracts), space-sim sau", g: ["Giải quyết rủi ro lớn nhất sớm"], b: ["PR va chạm có thể phải đụng space-sim.ts nguyên khối"] }] },
+  ];
+  let sel = {}; try { sel = JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { sel = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(sel)); } catch {} };
+  function renderDec() {
+    const box = $("decisions"); box.replaceChildren();
+    D.forEach((d, i) => {
+      const s = document.createElement("section"); s.className = "card dec" + (sel[d.id] ? " done" : "");
+      s.innerHTML = `<header><span class="num">${i + 1}/${D.length}</span><h3>${d.title}</h3></header><p class="why">${d.why}</p><div class="opts"></div>`;
+      for (const o of d.opts) {
+        const b = document.createElement("button"); b.className = "opt"; b.setAttribute("aria-pressed", String(sel[d.id] === o.k));
+        b.innerHTML = `<span class="t"><span>${o.k}. ${o.t}</span>${o.k === d.rec ? '<span class="chip rec">Đề xuất</span>' : ""}</span><ul>${o.g.map((x) => `<li class="g">${x}</li>`).join("")}${o.b.map((x) => `<li class="b">${x}</li>`).join("")}</ul>`;
+        b.onclick = () => { sel[d.id] === o.k ? delete sel[d.id] : (sel[d.id] = o.k); save(); renderDec(); };
+        s.querySelector(".opts").append(b);
+      }
+      box.append(s);
+    });
+    const n = D.filter((d) => sel[d.id]).length; $("progress").textContent = `Đã chọn ${n}/${D.length}`; $("copy").disabled = n === 0;
+  }
+  $("copy").onclick = async () => {
+    const lines = D.map((d, i) => { const k = sel[d.id], o = d.opts.find((x) => x.k === k); return `${i + 1}. ${d.title} → ${k ? `${k}. ${o.t}${k === d.rec ? " (theo đề xuất)" : " (khác đề xuất)"}` : "(chưa chọn)"}`; });
+    const note = $("note").value.trim(), text = `Quyết định kế hoạch tách file (${new Date().toLocaleDateString("vi-VN")}):\n${lines.join("\n")}${note ? `\nGhi chú: ${note}` : ""}`;
+    const r = $("result"); r.textContent = text; r.classList.add("on");
+    try { await navigator.clipboard.writeText(text); $("copy").textContent = "Đã sao chép ✓"; setTimeout(() => ($("copy").textContent = "Sao chép quyết định"), 1800); } catch { $("copy").textContent = "Chọn đoạn bên dưới để sao chép"; }
+  };
+  renderDec();
+})();
+</script>
+</body>
+</html>
