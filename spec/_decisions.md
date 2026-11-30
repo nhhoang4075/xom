@@ -373,3 +373,37 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
   - Cần chốt cách đồ ghép nhiều mảnh lưu trong DB hay trong file dữ liệu template (chưa đọc kỹ `02-domain.md` về cột của `space_items`).
   - Chưa đối chiếu định dạng xuất của Tiled; sẽ làm trước khi chốt schema.
 - **Đã loại**: `prop`/`props`, `asset` (glossary cấm cho món đồ); `ObjectDef` và `props.ts` (thêm danh mục thứ ba); dùng `decor` cho đồ có chức năng (sai nghĩa); gắn hình va chạm vào `items.ts` (trường viết trước khi có asset).
+
+## Thứ tự che khuất của đồ vật (chủ dự án chốt 30/11/2026)
+
+- **Bản gốc**: chưa có quy tắc; prototype tạm sắp theo đáy ô của từng mảnh, rồi thêm quy tắc "đứng bên cạnh thì vẽ nhân vật lên trên".
+- **Đổi thành**: theo Godot. Mỗi đồ vật có `sortY` (đường sắp xếp, như `y_sort_origin`), mặc định tự tính từ đáy nhìn thấy thấp nhất của các mảnh, chỉnh tay được. `z` là lớp thô. Bỏ quy tắc "đứng bên cạnh".
+- **Lý do**: quy tắc riêng tự đặt dễ sai với đồ có hình lạ; Godot cho nhà thiết kế quyền đặt đường sắp xếp từng đồ.
+- **Cái giá**: tên `sortY` chưa vào `00-glossary.md`, chờ chủ dự án duyệt; phải vẽ tay đường này cho đồ nào tự tính chưa đẹp.
+
+## Hộp va chạm nhân vật (chủ dự án chốt 30/11/2026)
+
+- **Bản gốc**: hằng số tạm 20 × 12 px (mục "Va chạm và vùng tương tác", điểm 9).
+- **Đổi thành**: **28 × 14 px** ở chân.
+- **Lý do**: nhân vật rộng 32 px nên hộp 20 làm hình vẽ lấn khoảng 6 px mỗi bên vào đồ và bị che ngang; chủ dự án thử 28 và 32 trong prototype, chọn 28 × 14 vì đứng sát đồ không bị che mà vẫn còn lọt khe.
+- **Cái giá**: hẹp hơn 32 px chỉ 4 px nên cửa 1 ô vẫn phải dựa vào luật lọt khe 6 px; cần thử lại khi có hình va chạm thật của tường và cửa.
+
+
+## Hình tròn cho va chạm và vùng tương tác (chủ dự án chốt 30/11/2026)
+
+- **Bản gốc**: mỗi hình chỉ là `rect` hoặc `poly`; hình tròn trong công cụ vẽ được lưu thành đa giác 24 điểm.
+- **Đổi thành**: thêm loại `circle` (`x`, `y` là tâm, `r` là bán kính, px thế giới, gốc đáy-trái của đồ) cho cả `collider` và `interact`.
+- **Lý do**: đa giác 24 điểm khó sửa (24 cặp số), bán kính lệch do làm tròn; hình tròn chỉ cần 3 số và kiểm tra "điểm trong hình" bằng khoảng cách.
+- **Cái giá**: `packages/protocol`, `core` và `world` phải xử lý thêm một loại hình; với va chạm cần kiểm tra giao hình tròn với hộp chân nhân vật (28 × 14).
+
+## Hình va chạm theo trạng thái, tường theo sprite, bản đồ gọn (chủ dự án chốt 30/11/2026)
+
+- **Bản gốc**: `collider` là một danh sách hình; tường chặn theo ô; `team_office` cao 40 ô; cửa mở dùng cùng hình với cửa đóng.
+- **Đổi thành**:
+  1. `collider` là bản đồ trạng thái → hình, luôn có `default`; trạng thái thiếu hình thì dùng `default` (không dùng cờ `openable`). v1 chỉ có `open`, dùng cho cửa.
+  2. Mỗi ô tường là một đồ vật; ô có ảnh giống nhau là cùng loại và dùng chung hình và `sortY`.
+  3. Cửa mở khi chân nhân vật nằm trong `interact`.
+  4. `team_office` thu từ 60 × 40 xuống 60 × 35 ô (bỏ 5 hàng trống, giữ nguyên bố cục); vẫn nằm trong khoảng 50–80 × 35–50 của spec.
+- **Lý do**: cửa mở phải có lối đi nhưng khung cửa vẫn chặn; tường ngoài mỏng hơn tường giữa hai phòng nên không thể dùng chung một hình; đi dọc bản đồ quá lâu.
+- **Cái giá**: phải đăng ký tên trạng thái một chỗ; `SpaceSim` phải biết chọn hình theo trạng thái; dữ liệu đã đặt trên bản 60 × 40 phải dời hàng theo bản đồ cắt.
+- **Chưa chốt**: tên trạng thái ngoài `open`, kiểu kích hoạt vùng tương tác (`auto`/`press`), tên cho đồ ghép nhiều mảnh, nơi lưu dữ liệu hình (file template hay DB).

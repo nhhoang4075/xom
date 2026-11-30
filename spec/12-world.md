@@ -123,7 +123,7 @@ Thế giới dịu và hơi trung tính để UI (nền tối/sáng tối giản
 | Ô (nét vẽ) | 16 × 16 px, build phóng ×2 nearest | (đề xuất) |
 | Khung nhân vật | 32 × 64 px thế giới (16 × 32 nét), 1 × 2 ô | Chi tiết ở `13-avatar.md` |
 | Chiều cao nhìn thấy của nhân vật | ~54 px (~1,7 ô), đầu to (~2,7 đầu) | |
-| Hộp va chạm nhân vật | **Tạm** 20 × 12 px ở chân, tâm dưới khung | Chưa có phép đo. Chốt sau khi chủ dự án đi thử bằng thanh kéo trong prototype; ghi con số cuối và lý do vào `_decisions.md` |
+| Hộp va chạm nhân vật | 28 × 14 px ở chân, tâm dưới khung | Chủ dự án chốt 30/11/2026 sau khi thử bằng thanh kéo trong prototype: 20 × 12 làm nhân vật lấn vào hình đồ và bị che ngang; 32 bằng đúng bề ngang nhân vật. Xem `_decisions.md` |
 | Va chạm giữa nhân vật | Không: đi xuyên nhau | `_decisions.md` 04/11/2026 |
 | Lọt khe | Lấn tối đa 6 px vào mép vật chắn thì tự đẩy nhẹ cho lọt | Tránh kẹt ở khung cửa và góc đồ vật |
 | Vị trí avatar `x, y` | Điểm giữa chân (đáy khung) | Server, Tiled và Phaser cùng quy ước (đề xuất; khớp `04-realtime.md`) |
@@ -190,9 +190,13 @@ Bản Tiled tối thiểu: 1.10. Không dựa vào trường `type`/`class` củ
 Theo `_decisions.md` mục "Va chạm và vùng tương tác của thế giới" (04/11/2026):
 
 - Va chạm thuộc về **đồ vật (`SpaceItem`)**, không thuộc từng mảnh hình. Một đồ vật gồm một hoặc nhiều mảnh hình (bàn họp có thể là nhiều mảnh) và mang `collider[]` (chặn đường) và `interact[]` (vùng tương tác, không chặn).
-- Mỗi hình là chữ nhật hoặc đa giác, đơn vị **px thế giới** (32 px/ô), toạ độ tính từ góc **đáy-trái** của đồ vật. `collider` rỗng nghĩa là đi xuyên qua được (thảm, đồ treo tường).
+- Mỗi hình là chữ nhật (`rect`: x, y, w, h), đa giác (`poly`: points) hoặc hình tròn (`circle`: x, y là tâm, r là bán kính; chủ dự án chốt 30/11/2026), đơn vị **px thế giới** (32 px/ô), toạ độ tính từ góc **đáy-trái** của đồ vật. `collider` rỗng nghĩa là đi xuyên qua được (thảm, đồ treo tường).
 - Phân loại dùng trường có sẵn: `function` (`null` = trang trí) và `builtin`. Hình va chạm không phụ thuộc loại. Vùng tương tác ở v1 chỉ vẽ, lưu và vẽ debug, chưa chạy hành vi.
-- Tile ở layer `walls`/`collision` vẫn dùng `collides` theo ô.
+- **Thứ tự che khuất theo kiểu Godot** (chủ dự án chốt 30/11/2026): mỗi đồ vật có một **đường sắp xếp** (`sortY`, tương đương `y_sort_origin` của Godot), toạ độ cùng hệ với hình, tính từ đáy-trái của đồ. Không đặt tay thì tự tính từ đáy nhìn thấy thấp nhất của các mảnh. Nhân vật có chân phía trên đường này thì nằm sau đồ, phía dưới thì nằm trước. `z` chỉ là lớp thô, so sánh trước; không có quy tắc "đứng bên cạnh thì vẽ nhân vật lên trên".
+- **Va chạm theo trạng thái** (chủ dự án chốt 30/11/2026): `collider` là bản đồ tên trạng thái → danh sách hình, luôn có `default`. Trạng thái không có hình riêng thì dùng `default`; chỉ đồ có trạng thái khác nhau mới khai báo thêm (v1: cửa có `open`). Tên trạng thái khác `default` phải đăng ký một chỗ trong code.
+- **Tường theo loại sprite** (chủ dự án chốt 30/11/2026): mỗi ô tường là một đồ vật đặc biệt; các ô có ảnh giống hệt nhau là cùng một loại và dùng chung hình va chạm và `sortY` (như TileSet). Khoá loại tường tính từ ảnh, tên người đọc là tuỳ chọn.
+- **Vùng tương tác của cửa**: cửa mở khi chân nhân vật nằm trong `interact` của nó; đóng lại khi ra ngoài.
+- Dữ liệu hình đã vẽ cho `team_office` nằm ở `design/collision.team_office.json` (đồ và loại tường) cho tới khi chốt nơi lưu chính thức.
 
 ### 4.4 Object layer `zones`
 
@@ -438,3 +442,4 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 |---|---|
 | 17/10/2026 | v0.1: bản đầu |
 | 04/11/2026 | Spec thế giới là bản nháp viết trước khi có asset. Va chạm theo hình của đồ vật (`collider`, `interact`, §4.3a), `footprint` chỉ còn cho bắt dính và luật đặt đồ; tường bám chân tường; nhân vật đi xuyên nhau; lọt khe 6 px; hitbox nhân vật là hằng số tạm. Xem `_decisions.md` |
+| 30/11/2026 | §4.3a: hình `circle`, va chạm theo trạng thái, tường theo loại sprite, `sortY`; hộp chân 28 × 14 (xem `_decisions.md`). |
