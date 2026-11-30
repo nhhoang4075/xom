@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "scene": "team_office",
+  "units": "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line in the same coordinates as shapes; when absent the lowest visible row is used (auto). walls: keyed by sprite-hash id (wall_<pixel hash>h<height in art px>); items: keyed by item id.",
+  "hitbox": { "w": 28, "h": 14, "speed": 160 },
+  "walls": {
+    "wall_5a1ff985h16": { "default": [{ "type": "rect", "x": 18, "y": -30, "w": 14, "h": 64 }] },
+    "wall_93964e85h16": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 14, "h": 64 }] },
+    "wall_f8fcb2b1h16": { "default": [{ "type": "rect", "x": 18, "y": 2, "w": 14, "h": 22 }] },
+    "wall_e7280ca5h48": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 64 }] },
+    "wall_82c4911dh48": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 64 }] },
+    "wall_acf08dc1h48": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 64 }] },
+    "wall_e26a81a5h48": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 64 }] },
+    "wall_46a68e85h16": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 64 }] },
+    "wall_8b469e0dh32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 32 }] },
+    "wall_afb76173h32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 32 }] },
+    "wall_31426aa5h32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 32 }] },
+    "wall_db626dfdh32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 32 }] },
+    "wall_16d16aa1h32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 32 }] },
+    "wall_b37c6bc5h32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 32 }] },
+    "wall_f010aad9h32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 32 }] },
+    "wall_e635d125h32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 32 }] },
+    "wall_967631cdh32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 62 }] },
+    "wall_282a247dh32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 62 }] },
+    "wall_2df54e49h32": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 32, "h": 62 }] },
+    "wall_aae0a191h16": { "default": [{ "type": "rect", "x": 0, "y": 0, "w": 32, "h": 32 }] },
+    "wall_a1723b19h16": { "default": [{ "type": "rect", "x": 0, "y": 0, "w": 32, "h": 32 }] },
+    "wall_86f96691h16": { "default": [{ "type": "rect", "x": 0, "y": 0, "w": 32, "h": 32 }] },
+    "wall_5054ba3dh16": { "default": [{ "type": "rect", "x": 0, "y": 0, "w": 32, "h": 32 }] },
+    "wall_91b7dd21h16": { "default": [{ "type": "rect", "x": 0, "y": 0, "w": 32, "h": 20 }] },
+    "wall_7fd07139h16": { "default": [{ "type": "rect", "x": 0, "y": 2, "w": 32, "h": 32 }] },
+    "wall_77148a99h16": { "default": [{ "type": "rect", "x": 18, "y": 20, "w": 14, "h": 12 }] },
+    "wall_e2476605h16": { "default": [{ "type": "rect", "x": 2, "y": 20, "w": 30, "h": 12 }] },
+    "wall_c1bf7b19h16": { "default": [{ "type": "rect", "x": 0, "y": 20, "w": 14, "h": 12 }] }
+  },
+  "items": {
+    "item_03": { "colliders": { "default": [{ "type": "poly", "points": [[0, 70], [28, 70], [28, 40], [132, 40], [132, 70], [160, 70], [160, 6], [0, 6]] }] }, "interact": [] },
+    "item_04": { "colliders": { "default": [{ "type": "rect", "x": 26, "y": 24, "w": 140, "h": 60 }] }, "interact": [] },
+    "item_09": { "colliders": { "default": [] }, "interact": [{ "type": "rect", "x": -18, "y": -18, "w": 98, "h": 80 }] },
+    "item_12": { "colliders": { "default": [{ "type": "rect", "x": 14, "y": 4, "w": 64, "h": 28 }] }, "interact": [{ "type": "rect", "x": 2, "y": -16, "w": 92, "h": 78 }] },
+    "item_17": { "colliders": { "default": [{ "type": "rect", "x": 2, "y": 2, "w": 24, "h": 16 }] }, "interact": [{ "type": "circle", "x": 16, "y": 22, "r": 56 }] },
+    "item_31": { "sortY": 20, "colliders": { "default": [{ "type": "rect", "x": 26, "y": 24, "w": 204, "h": 60 }] }, "interact": [] },
+    "item_32": { "colliders": { "default": [{ "type": "rect", "x": 2, "y": 4, "w": 28, "h": 20 }] }, "interact": [] },
+    "item_75": {
+      "door": true,
+      "colliders": {
+        "default": [{ "type": "rect", "x": 0, "y": 2, "w": 64, "h": 24 }],
+        "open": [{ "type": "rect", "x": 0, "y": 2, "w": 10, "h": 24 }, { "type": "rect", "x": 54, "y": 2, "w": 10, "h": 24 }]
+      },
+      "interact": [{ "type": "circle", "x": 32, "y": 32, "r": 80 }]
+    },
+    "item_76": {
+      "door": true,
+      "sortY": 4,
+      "colliders": {
+        "default": [{ "type": "rect", "x": 0, "y": 6, "w": 64, "h": 24 }],
+        "open": [{ "type": "rect", "x": 0, "y": 6, "w": 2, "h": 36 }, { "type": "rect", "x": 62, "y": 6, "w": 2, "h": 36 }]
+      },
+      "interact": [{ "type": "circle", "x": 32, "y": 30, "r": 80 }]
+    },
+    "item_77": {
+      "door": true,
+      "colliders": {
+        "default": [{ "type": "rect", "x": 40, "y": 0, "w": 6, "h": 82 }],
+        "open": [{ "type": "poly", "points": [[46, 32], [28, 24], [28, 74], [46, 82]] }]
+      },
+      "interact": [{ "type": "circle", "x": 32, "y": 48, "r": 80 }]
+    }
+  }
+}
