@@ -117,7 +117,8 @@ async function mkUser(label: string): Promise<string> {
 async function mkSpace(owner: string, members: string[]): Promise<string> {
   const space = await createSpace(deps, owner, {
     name: "Xóm Test",
-    templateKey: "team_office",
+    // club_house still uses the shared test map; team_office has its own real map
+    templateKey: "club_house",
     visibility: "private",
     description: "",
   });

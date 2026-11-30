@@ -134,7 +134,8 @@ async function mkEnv(): Promise<Env> {
   const [a, b] = [await mkUser("an"), await mkUser("minh")];
   const space = await createSpace(deps, owner, {
     name: "Xóm Test",
-    templateKey: "team_office",
+    // club_house still uses the shared test map; team_office has its own real map
+    templateKey: "club_house",
     visibility: "private",
     description: "",
   });
@@ -307,7 +308,7 @@ describe("zones created with the space", () => {
     const env = await mkEnv();
     const rows = await deps.db.select().from(zones).where(eq(zones.spaceId, env.spaceId));
     expect(rows.map((r) => r.zoneKey).sort()).toEqual(
-      templateMap("team_office")
+      templateMap("club_house")
         .zones.map((z) => z.mapKey)
         .sort(),
     );
