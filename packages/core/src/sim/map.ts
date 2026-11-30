@@ -5,6 +5,7 @@
  */
 import { TILE_PX, type ZONE_MODES } from "@xom/protocol/enums";
 import type { ZonePrivacy } from "#src/rules/zone.ts";
+import { type Box, boxOverlapsShape, type PlacedShape, shapeBounds } from "#src/sim/shapes.ts";
 
 /** Kích thước một ô (tile) = 32 px thế giới (glossary). Nguồn duy nhất ở `@xom/protocol/enums`. */
 export { TILE_PX };
@@ -52,6 +53,27 @@ export interface MapAreaData {
   unlocked: boolean;
 }
 
+/** When an obstacle blocks: always, only while its door is closed, or only while its door is open. */
+export type ObstacleWhen = "always" | "closed" | "open";
+
+/** One blocking shape already placed in map coordinates (origin top-left, y down). */
+export interface MapObstacle {
+  /** Shape in map coordinates. */
+  shape: PlacedShape;
+  /** Door this obstacle belongs to; absent for static walls and items. */
+  doorKey?: string;
+  /** Door state in which the obstacle blocks; default `always`. Ignored without `doorKey`. */
+  when?: ObstacleWhen;
+}
+
+/** A door: it is open while a character foot point is inside any trigger shape, closed otherwise. */
+export interface MapDoor {
+  /** Door key, shared with {@link MapObstacle.doorKey}. */
+  doorKey: string;
+  /** Trigger (`interact`) shapes in map coordinates. */
+  triggers: readonly PlacedShape[];
+}
+
 /** Dữ liệu bản đồ thuần (plain object) mà SpaceSim nạp. Sinh từ `grid.json` của `maps:build` (spec 12 §4.7). */
 export interface MapData {
   /** Khoá bản đồ (template). */
@@ -68,6 +90,10 @@ export interface MapData {
   areas: readonly MapAreaData[];
   /** Điểm spawn (ô). */
   spawns: readonly { tx: number; ty: number }[];
+  /** Blocking shapes in map coordinates (walls and items with colliders). Items without shapes do not block. */
+  obstacles?: readonly MapObstacle[];
+  /** Doors referenced by `obstacles`. All doors start closed. */
+  doors?: readonly MapDoor[];
 }
 
 /** Bản đồ đã dựng sẵn để tra cứu nhanh (va chạm, zone, khoảng cách). Tạo bằng {@link createMap}; SpaceSim giữ một bản cho mỗi xóm. */
@@ -96,6 +122,14 @@ export interface SimMap {
   zone(zoneId: string): MapZoneData | undefined;
   /** Mở khoá khu (world nạp lại va chạm). Trả `false` nếu không có khu đó hoặc đã mở. */
   unlockArea(areaKey: string): boolean;
+  /** Doors of the map (trigger shapes in map coordinates). */
+  readonly doors: readonly MapDoor[];
+  /** Whether the box overlaps a blocking obstacle, given the current door states. Touching edges does not count. */
+  overlapsObstacle(box: Box): boolean;
+  /** Sets a door open or closed. Returns `false` if the door is unknown or already in that state. */
+  setDoorOpen(doorKey: string, open: boolean): boolean;
+  /** Whether the door is open; `false` for an unknown door. */
+  isDoorOpen(doorKey: string): boolean;
   /** Khoảng cách (px) từ điểm (`x`, `y`) tới hình chữ nhật của zone; 0 nếu nằm trong; vô cực nếu không có zone. */
   distanceToZonePx(zoneId: string, x: number, y: number): number;
 }
@@ -127,6 +161,30 @@ export function createMap(data: MapData): SimMap {
   }
   const areas = data.areas.map((a) => ({ ...a }));
 
+  // Obstacles are bucketed by the tiles their bounding box touches, so a foot-box query checks nearby ones only.
+  const doorOpen = new Map<string, boolean>((data.doors ?? []).map((d) => [d.doorKey, false]));
+  const obstacles = data.obstacles ?? [];
+  const buckets = new Map<number, number[]>();
+  const clampTx = (t: number) => Math.min(Math.max(t, 0), width - 1);
+  const clampTy = (t: number) => Math.min(Math.max(t, 0), height - 1);
+  obstacles.forEach((o, i) => {
+    const b = shapeBounds(o.shape);
+    const tx1 = clampTx(Math.floor(b.right / TILE_PX));
+    const ty1 = clampTy(Math.floor(b.bottom / TILE_PX));
+    for (let ty = clampTy(Math.floor(b.top / TILE_PX)); ty <= ty1; ty++)
+      for (let tx = clampTx(Math.floor(b.left / TILE_PX)); tx <= tx1; tx++) {
+        const key = ty * width + tx;
+        const list = buckets.get(key);
+        if (list) list.push(i);
+        else buckets.set(key, [i]);
+      }
+  });
+  const blocking = (o: MapObstacle): boolean => {
+    if (o.doorKey === undefined || o.when === undefined || o.when === "always") return true;
+    const open = doorOpen.get(o.doorKey) ?? false;
+    return o.when === "open" ? open : !open;
+  };
+
   return {
     mapKey: data.mapKey,
     width,
@@ -154,6 +212,31 @@ export function createMap(data: MapData): SimMap {
       a.unlocked = true;
       return true;
     },
+    doors: data.doors ?? [],
+    overlapsObstacle(box) {
+      if (obstacles.length === 0) return false;
+      const tx0 = clampTx(Math.floor(box.left / TILE_PX));
+      const tx1 = clampTx(Math.floor(box.right / TILE_PX));
+      const ty0 = clampTy(Math.floor(box.top / TILE_PX));
+      const ty1 = clampTy(Math.floor(box.bottom / TILE_PX));
+      const seen = new Set<number>();
+      for (let ty = ty0; ty <= ty1; ty++)
+        for (let tx = tx0; tx <= tx1; tx++)
+          for (const i of buckets.get(ty * width + tx) ?? []) {
+            if (seen.has(i)) continue;
+            seen.add(i);
+            const o = obstacles[i] as MapObstacle;
+            if (blocking(o) && boxOverlapsShape(box, o.shape)) return true;
+          }
+      return false;
+    },
+    setDoorOpen(doorKey, open) {
+      const cur = doorOpen.get(doorKey);
+      if (cur === undefined || cur === open) return false;
+      doorOpen.set(doorKey, open);
+      return true;
+    },
+    isDoorOpen: (doorKey) => doorOpen.get(doorKey) ?? false,
     distanceToZonePx(zoneId, x, y) {
       const z = zoneById.get(zoneId);
       if (!z) return Number.POSITIVE_INFINITY;
