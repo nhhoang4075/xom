@@ -26,6 +26,7 @@ import {
   type Role,
 } from "#src/rules/zone.ts";
 import { createMap, type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
+import { pointInShape } from "./shapes.ts";
 
 // ---------- hằng số ----------
 
@@ -43,10 +44,10 @@ export const MAX_INPUTS_PER_TICK = 2;
 export const INTENT_TTL_MS = 300;
 /** Ân hạn khi mất kết nối không chủ động: 30 giây (ms) (đề xuất, spec 04 §2). Hết hạn thì avatar rời hẳn. */
 export const GRACE_MS = 30_000;
-/** Chiều rộng hộp va chạm ở chân avatar: 20 px (spec 12 §3). */
-export const HITBOX_W = 20;
-/** Chiều cao hộp va chạm ở chân avatar: 12 px, tâm dưới khung (spec 12 §3). */
-export const HITBOX_H = 12;
+/** Foot box width: 28 px (spec 12 §3). The box spans x - 14 .. x + 14 around the foot point. */
+export const HITBOX_W = 28;
+/** Foot box height: 14 px (spec 12 §3). The box spans y - 14 .. y; the foot point is the bottom edge (y down). */
+export const HITBOX_H = 14;
 /** Xin vào (knock): phải đứng cách ranh giới zone tối đa 2 ô (64 px) (đề xuất, spec 04 §8). */
 export const KNOCK_MAX_DISTANCE_PX = 2 * TILE_PX;
 /** Người đang xin vào mà rời xa hơn 4 ô (128 px) khỏi zone thì lượt xin tự huỷ (đề xuất, spec 04 §8). */
@@ -530,6 +531,7 @@ export class SpaceSim {
 
     this.expireKnocks(now, r);
 
+    this.updateDoors();
     for (const av of this.avatars.values()) {
       this.applyInputs(av, now);
       this.stepAvatar(av, now, r);
@@ -564,6 +566,20 @@ export class SpaceSim {
         message: { type: "avatars:delta", tick: this.tickNo, t: now, avatars: delta },
       });
     return r;
+  }
+
+  /** A door is open while any avatar foot point (x, y - 1) is inside one of its trigger shapes, closed otherwise. */
+  private updateDoors(): void {
+    for (const door of this.map.doors) {
+      let open = false;
+      for (const av of this.avatars.values()) {
+        if (door.triggers.some((t) => pointInShape(t, av.x, av.y - 1))) {
+          open = true;
+          break;
+        }
+      }
+      this.map.setDoorOpen(door.doorKey, open);
+    }
   }
 
   private applyInputs(av: Avatar, now: number): void {
@@ -625,6 +641,15 @@ export class SpaceSim {
     for (let ty = ty0; ty <= ty1; ty++)
       for (let tx = tx0; tx <= tx1; tx++)
         if (this.map.isBlockedTile(tx, ty)) return { zoneId: null, reason: "wall" };
+    if (
+      this.map.overlapsObstacle({
+        left: x - HITBOX_W / 2,
+        right: x + HITBOX_W / 2,
+        top: y - HITBOX_H,
+        bottom: y,
+      })
+    )
+      return { zoneId: null, reason: "wall" };
     const zoneId = this.map.zoneIdAt(footTx(x), footTy(y));
     if (zoneId && zoneId !== av.zoneId) {
       const d = this.entryDecision(av, zoneId, now);

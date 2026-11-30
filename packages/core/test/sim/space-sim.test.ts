@@ -3,6 +3,7 @@ import { KNOCK_ADMIT_TTL_MS, KNOCK_RETRY_AFTER_MS, KNOCK_TTL_MS } from "#src/rul
 import {
   createMap,
   GRACE_MS,
+  HITBOX_H,
   HITBOX_W,
   INTENT_TTL_MS,
   type Outgoing,
@@ -336,12 +337,12 @@ describe("di chuyển và va chạm", () => {
     h.join(AN, { tx: 2, ty: 3 });
     h.hold(AN, -1, 0, 60);
     const a = h.pos(AN);
-    // tường x < 32 px; nửa hộp chân = 10 px
+    // tường x < 32 px; nửa hộp chân = 14 px
     expect(a.x).toBeGreaterThanOrEqual(TILE_PX + HITBOX_W / 2 - 1);
     expect(a.x).toBeLessThanOrEqual(TILE_PX + HITBOX_W / 2 + 1);
     expect(a.moving).toBe(false);
     h.hold(AN, 0, -1, 60);
-    expect(h.pos(AN).y).toBeGreaterThanOrEqual(TILE_PX + 12 - 1);
+    expect(h.pos(AN).y).toBeGreaterThanOrEqual(TILE_PX + HITBOX_H - 1);
   });
   test("cột chặn đường, đi trượt dọc theo cột khi đi chéo", () => {
     const h = new Harness();
