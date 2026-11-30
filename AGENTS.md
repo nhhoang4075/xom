@@ -88,7 +88,9 @@ Quyết định gốc: `spec/_decisions.md` ("Cấu trúc và đặt tên code")
 
 ## Ngôn ngữ
 
-Spec, tài liệu và chữ trên giao diện viết tiếng Việt có dấu đầy đủ. Code, tên định danh, commit message bằng tiếng Anh.
+Spec, tài liệu (`spec/`, `docs/`, file markdown) và chữ trên giao diện người dùng viết tiếng Việt có dấu đầy đủ; file HTML thiết kế trong `design/` cũng được viết tiếng Việt.
+
+Mọi thứ còn lại bằng **tiếng Anh**: comment trong code (`//`, `/* */`, JSDoc, SQL `--`), tên file, tên định danh (biến, hàm, kiểu, bảng, cột), thông báo lỗi trong code và commit message. Quy tắc áp dụng cho mọi code mới và mọi code bạn sửa; không cần dịch hàng loạt code cũ trong một PR không liên quan. Mỗi đề bài giao cho sub-agent phải nêu lại quy tắc này.
 
 ## Commit
 
