@@ -6351,7 +6351,7 @@ components:
         - x
         - "y"
         - r
-      description: "Hình tròn va chạm, (x, y) là tâm."
+      description: "Collision circle; (x, y) is the center."
     ClientMessage:
       oneOf:
         - $ref: "#/components/schemas/ConnectionPingMessage"
@@ -6494,7 +6494,7 @@ components:
             $ref: "#/components/schemas/CollisionShape"
       required:
         - default
-      description: Collider của đồ vật theo trạng thái; thiếu trạng thái thì dùng default.
+      description: Item collider per state; a missing state falls back to default.
     CollisionData:
       type: object
       properties:
@@ -6534,13 +6534,13 @@ components:
         - hitbox
         - walls
         - items
-      description: "Dữ liệu va chạm của bản đồ: hộp chân nhân vật, tường và đồ vật."
+      description: "Collision data of a map: character foot box, walls and items."
     CollisionShape:
       oneOf:
         - $ref: "#/components/schemas/RectShape"
         - $ref: "#/components/schemas/PolyShape"
         - $ref: "#/components/schemas/CircleShape"
-      description: "Shape va chạm: hình chữ nhật, đa giác hoặc hình tròn."
+      description: "Collision shape: rectangle, polygon or circle."
     Comment:
       type: object
       properties:
@@ -8893,7 +8893,7 @@ components:
       required:
         - colliders
         - interact
-      description: Shape va chạm và vùng tương tác của một đồ vật.
+      description: Collision shapes and interaction areas of one item.
     ItemState:
       oneOf:
         - type: object
@@ -11103,7 +11103,7 @@ components:
       required:
         - type
         - points
-      description: "Đa giác va chạm, tối thiểu 3 đỉnh."
+      description: Collision polygon with at least 3 vertices.
     Post:
       type: object
       properties:
@@ -11786,7 +11786,7 @@ components:
         - "y"
         - w
         - h
-      description: "Hình chữ nhật va chạm, toạ độ px thế giới tính từ góc dưới-trái của đồ vật."
+      description: "Collision rectangle in world px, relative to the item bottom-left."
     Report:
       type: object
       properties:

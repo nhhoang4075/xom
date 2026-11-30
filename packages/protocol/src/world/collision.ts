@@ -1,26 +1,26 @@
 /**
- * Schema của dữ liệu va chạm (collision) cho đồ vật và tường trên bản đồ.
- * Đơn vị là px thế giới (32 px mỗi ô). Toạ độ shape tính từ góc dưới-trái của đồ vật:
- * x sang phải, y hướng lên trên. Spec: spec/12-world.md §4.3a.
+ * Schemas for collision data of items and walls on the map.
+ * Units are world px (32 px per tile). Shape coordinates are relative to the bottom-left of the item:
+ * x to the right, y up. Spec: spec/12-world.md §4.3a.
  */
 import { z } from "zod";
 import { named } from "#src/registry.ts";
 
-/** Các loại hình học của shape. Thứ tự mảng không mang nghĩa. */
+/** Shape geometry kinds. Array order carries no meaning. */
 export const SHAPE_KINDS = ["rect", "poly", "circle"] as const;
 
 /**
- * Tên các trạng thái đồ vật có collider riêng (ngoài `default`). Khai báo ở đây là một nơi duy nhất.
- * Trạng thái không có danh sách riêng thì dùng `default`.
+ * Item states that may have their own collider (besides `default`). The single registration point.
+ * A state without its own list uses `default`.
  */
 export const COLLIDER_STATES = ["open"] as const;
-/** Kiểu tên trạng thái collider, ví dụ `"open"`. */
+/** Collider state name, for example `"open"`. */
 export type ColliderState = (typeof COLLIDER_STATES)[number];
 
-/** Số thực hữu hạn (loại NaN và Infinity). */
+/** Finite number (rejects NaN and Infinity). */
 const Coord = z.number().finite();
 
-/** Hình chữ nhật: góc dưới-trái (x, y), rộng `w` và cao `h` (đều >= 0). */
+/** Rectangle: bottom-left corner (x, y), width `w` and height `h` (both >= 0). */
 export const RectShape = named(
   "RectShape",
   z.object({
@@ -30,24 +30,24 @@ export const RectShape = named(
     w: Coord.nonnegative(),
     h: Coord.nonnegative(),
   }),
-  "Hình chữ nhật va chạm, toạ độ px thế giới tính từ góc dưới-trái của đồ vật.",
+  "Collision rectangle in world px, relative to the item bottom-left.",
 );
-/** Kiểu của {@link RectShape}. */
+/** Type of {@link RectShape}. */
 export type RectShape = z.output<typeof RectShape>;
 
-/** Đa giác: danh sách đỉnh `[x, y]`, tối thiểu 3 đỉnh. */
+/** Polygon: list of `[x, y]` vertices, at least 3. */
 export const PolyShape = named(
   "PolyShape",
   z.object({
     type: z.literal("poly"),
     points: z.array(z.tuple([Coord, Coord])).min(3),
   }),
-  "Đa giác va chạm, tối thiểu 3 đỉnh.",
+  "Collision polygon with at least 3 vertices.",
 );
-/** Kiểu của {@link PolyShape}. */
+/** Type of {@link PolyShape}. */
 export type PolyShape = z.output<typeof PolyShape>;
 
-/** Hình tròn: tâm (x, y) và bán kính `r` (> 0). */
+/** Circle: center (x, y) and radius `r` (> 0). */
 export const CircleShape = named(
   "CircleShape",
   z.object({
@@ -56,31 +56,31 @@ export const CircleShape = named(
     y: Coord,
     r: Coord.positive(),
   }),
-  "Hình tròn va chạm, (x, y) là tâm.",
+  "Collision circle; (x, y) is the center.",
 );
-/** Kiểu của {@link CircleShape}. */
+/** Type of {@link CircleShape}. */
 export type CircleShape = z.output<typeof CircleShape>;
 
-/** Một shape va chạm, phân biệt theo `type` (`rect`, `poly`, `circle`). */
+/** One collision shape, discriminated by `type` (`rect`, `poly`, `circle`). */
 export const CollisionShape = named(
   "CollisionShape",
   z.discriminatedUnion("type", [RectShape, PolyShape, CircleShape]),
-  "Shape va chạm: hình chữ nhật, đa giác hoặc hình tròn.",
+  "Collision shape: rectangle, polygon or circle.",
 );
-/** Kiểu của {@link CollisionShape}. */
+/** Type of {@link CollisionShape}. */
 export type CollisionShape = z.output<typeof CollisionShape>;
 
-/** Danh sách shape của một trạng thái. */
+/** Shapes of one state. */
 const ShapeList = z.array(CollisionShape);
 
-/** Ánh xạ tên trạng thái sang trường tuỳ chọn, dựng từ {@link COLLIDER_STATES}. */
+/** Optional fields per state name, built from {@link COLLIDER_STATES}. */
 const optionalStates = Object.fromEntries(COLLIDER_STATES.map((s) => [s, ShapeList.optional()])) as {
   [K in ColliderState]: z.ZodOptional<typeof ShapeList>;
 };
 
 /**
- * Collider theo trạng thái. `default` bắt buộc. Mỗi trạng thái khác là tuỳ chọn;
- * trạng thái thiếu danh sách riêng nghĩa là dùng `default`.
+ * Collider per state. `default` is required. Every other state is optional;
+ * a state without its own list means "use `default`".
  */
 export const ColliderStates = named(
   "ColliderStates",
@@ -88,14 +88,14 @@ export const ColliderStates = named(
     default: ShapeList,
     ...optionalStates,
   }),
-  "Collider của đồ vật theo trạng thái; thiếu trạng thái thì dùng default.",
+  "Item collider per state; a missing state falls back to default.",
 );
-/** Kiểu của {@link ColliderStates}. */
+/** Type of {@link ColliderStates}. */
 export type ColliderStates = z.output<typeof ColliderStates>;
 
 /**
- * Shape của một đồ vật. `sortY` bỏ trống nghĩa là sắp xếp tự động.
- * Trường lạ (ví dụ `door` trong dữ liệu thiết kế) bị bỏ qua khi parse.
+ * Shapes of one item. A missing `sortY` means automatic depth sorting.
+ * Unknown keys (for example `door` in design data) are stripped when parsing.
  */
 export const ItemShapes = named(
   "ItemShapes",
@@ -104,14 +104,14 @@ export const ItemShapes = named(
     colliders: ColliderStates,
     interact: ShapeList,
   }),
-  "Shape va chạm và vùng tương tác của một đồ vật.",
+  "Collision shapes and interaction areas of one item.",
 );
-/** Kiểu của {@link ItemShapes}. */
+/** Type of {@link ItemShapes}. */
 export type ItemShapes = z.output<typeof ItemShapes>;
 
 /**
- * Toàn bộ dữ liệu va chạm của một bản thiết kế (file `design/collision.*.json`).
- * `hitbox` là kích thước hộp chân nhân vật và tốc độ; giá trị cụ thể do dữ liệu cung cấp.
+ * All collision data of one design (file `design/collision.*.json`).
+ * `hitbox` is the character foot box size and speed; the values come from the data.
  */
 export const CollisionData = named(
   "CollisionData",
@@ -125,7 +125,7 @@ export const CollisionData = named(
     walls: z.record(z.string(), ColliderStates),
     items: z.record(z.string(), ItemShapes),
   }),
-  "Dữ liệu va chạm của bản đồ: hộp chân nhân vật, tường và đồ vật.",
+  "Collision data of a map: character foot box, walls and items.",
 );
-/** Kiểu của {@link CollisionData}. */
+/** Type of {@link CollisionData}. */
 export type CollisionData = z.output<typeof CollisionData>;

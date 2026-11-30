@@ -20,5 +20,5 @@
     "colliders",
     "interact"
   ],
-  "description": "Shape va chạm và vùng tương tác của một đồ vật."
+  "description": "Collision shapes and interaction areas of one item."
 }

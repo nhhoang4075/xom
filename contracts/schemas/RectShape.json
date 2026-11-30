@@ -29,5 +29,5 @@
     "w",
     "h"
   ],
-  "description": "Hình chữ nhật va chạm, toạ độ px thế giới tính từ góc dưới-trái của đồ vật."
+  "description": "Collision rectangle in world px, relative to the item bottom-left."
 }

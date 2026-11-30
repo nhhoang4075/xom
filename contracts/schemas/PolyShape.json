@@ -30,5 +30,5 @@
     "type",
     "points"
   ],
-  "description": "Đa giác va chạm, tối thiểu 3 đỉnh."
+  "description": "Collision polygon with at least 3 vertices."
 }

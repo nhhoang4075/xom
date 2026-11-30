@@ -54,5 +54,5 @@
     "walls",
     "items"
   ],
-  "description": "Dữ liệu va chạm của bản đồ: hộp chân nhân vật, tường và đồ vật."
+  "description": "Collision data of a map: character foot box, walls and items."
 }

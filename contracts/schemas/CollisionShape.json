@@ -12,5 +12,5 @@
       "$ref": "CircleShape.json"
     }
   ],
-  "description": "Shape va chạm: hình chữ nhật, đa giác hoặc hình tròn."
+  "description": "Collision shape: rectangle, polygon or circle."
 }

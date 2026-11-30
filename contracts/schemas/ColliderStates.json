@@ -19,5 +19,5 @@
   "required": [
     "default"
   ],
-  "description": "Collider của đồ vật theo trạng thái; thiếu trạng thái thì dùng default."
+  "description": "Item collider per state; a missing state falls back to default."
 }
