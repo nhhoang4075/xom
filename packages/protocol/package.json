@@ -13,7 +13,8 @@
     "./realtime": "./src/realtime/index.ts",
     "./bus": "./src/bus/index.ts",
     "./rest": "./src/rest/index.ts",
-    "./codec": "./src/codec.ts"
+    "./codec": "./src/codec.ts",
+    "./world": "./src/world/collision.ts"
   },
   "scripts": {
     "gen": "bun run scripts/gen-contracts.ts",

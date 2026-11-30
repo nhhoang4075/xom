@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RectShape.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "rect"
+    },
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "w": {
+      "type": "number",
+      "minimum": 0
+    },
+    "h": {
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "type",
+    "x",
+    "y",
+    "w",
+    "h"
+  ],
+  "description": "Collision rectangle in world px, relative to the item bottom-left."
+}

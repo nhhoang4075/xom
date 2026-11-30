@@ -1094,6 +1094,25 @@ components:
         - spaceId
         - data
       description: "Một ChatMessage đã lưu. Không kèm nội dung (đề xuất), chỉ số ký tự."
+    CircleShape:
+      type: object
+      properties:
+        type:
+          type: string
+          const: circle
+        x:
+          type: number
+        "y":
+          type: number
+        r:
+          type: number
+          exclusiveMinimum: 0
+      required:
+        - type
+        - x
+        - "y"
+        - r
+      description: "Collision circle; (x, y) is the center."
     ClientMessage:
       oneOf:
         - $ref: "#/components/schemas/ConnectionPingMessage"
@@ -1223,6 +1242,66 @@ components:
         - zoneId
         - textPreview
         - updatedAt
+    ColliderStates:
+      type: object
+      properties:
+        default:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollisionShape"
+        open:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollisionShape"
+      required:
+        - default
+      description: Item collider per state; a missing state falls back to default.
+    CollisionData:
+      type: object
+      properties:
+        schemaVersion:
+          type: number
+          const: 1
+        hitbox:
+          type: object
+          properties:
+            w:
+              type: number
+              exclusiveMinimum: 0
+            h:
+              type: number
+              exclusiveMinimum: 0
+            speed:
+              type: number
+              exclusiveMinimum: 0
+          required:
+            - w
+            - h
+            - speed
+        walls:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            $ref: "#/components/schemas/ColliderStates"
+        items:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            $ref: "#/components/schemas/ItemShapes"
+      required:
+        - schemaVersion
+        - hitbox
+        - walls
+        - items
+      description: "Collision data of a map: character foot box, walls and items."
+    CollisionShape:
+      oneOf:
+        - $ref: "#/components/schemas/RectShape"
+        - $ref: "#/components/schemas/PolyShape"
+        - $ref: "#/components/schemas/CircleShape"
+      description: "Collision shape: rectangle, polygon or circle."
     Comment:
       type: object
       properties:
@@ -3562,6 +3641,21 @@ components:
         - spaceItemId
         - state
       description: "Đổi trạng thái đồ vật có công dụng (bật/tắt radio, đổi trang PDF trên máy chiếu…). Phải đứng gần hoặc cùng zone (đề xuất)."
+    ItemShapes:
+      type: object
+      properties:
+        sortY:
+          type: number
+        colliders:
+          $ref: "#/components/schemas/ColliderStates"
+        interact:
+          type: array
+          items:
+            $ref: "#/components/schemas/CollisionShape"
+      required:
+        - colliders
+        - interact
+      description: Collision shapes and interaction areas of one item.
     ItemState:
       oneOf:
         - type: object
@@ -5751,6 +5845,27 @@ components:
         - uploadHeaders
         - expiresAt
         - photoKey
+    PolyShape:
+      type: object
+      properties:
+        type:
+          type: string
+          const: poly
+        points:
+          minItems: 3
+          type: array
+          items:
+            type: array
+            items:
+              - type: number
+              - type: number
+            additionalItems: false
+            minItems: 2
+            maxItems: 2
+      required:
+        - type
+        - points
+      description: Collision polygon with at least 3 vertices.
     Post:
       type: object
       properties:
@@ -6411,6 +6526,29 @@ components:
       required:
         - kind
         - id
+    RectShape:
+      type: object
+      properties:
+        type:
+          type: string
+          const: rect
+        x:
+          type: number
+        "y":
+          type: number
+        w:
+          type: number
+          minimum: 0
+        h:
+          type: number
+          minimum: 0
+      required:
+        - type
+        - x
+        - "y"
+        - w
+        - h
+      description: "Collision rectangle in world px, relative to the item bottom-left."
     Report:
       type: object
       properties:
