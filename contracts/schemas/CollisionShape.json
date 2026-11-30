@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CollisionShape.json",
+  "oneOf": [
+    {
+      "$ref": "RectShape.json"
+    },
+    {
+      "$ref": "PolyShape.json"
+    },
+    {
+      "$ref": "CircleShape.json"
+    }
+  ],
+  "description": "Shape va chạm: hình chữ nhật, đa giác hoặc hình tròn."
+}

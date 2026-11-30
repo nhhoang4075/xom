@@ -14,3 +14,4 @@ export * from "./primitives.ts";
 export * from "./realtime/index.ts";
 export * from "./registry.ts";
 export * from "./rest/index.ts";
+export * from "./world/collision.ts";

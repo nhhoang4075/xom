@@ -59,16 +59,16 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>496</span></a><a href="#g--xom-core">@xom/core <span>268</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>513</span></a><a href="#g--xom-core">@xom/core <span>268</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a><a href="../bao-mat.html">Bảo mật trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1364 type, hằng số, hàm và class được export; 1313 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1381 type, hằng số, hàm và class được export; 1330 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
-<h2>@xom/protocol <small>496 symbol</small></h2>
+<h2>@xom/protocol <small>513 symbol</small></h2>
 <p class="gnote">Hợp đồng: tin realtime, DTO REST, sự kiện bus, enum.</p>
 <section class="file" data-file="packages/protocol/src/bus/index.ts">
 <h3><a data-zed="packages/protocol/src/bus/index.ts">bus/index.ts</a></h3>
@@ -3490,6 +3490,115 @@ apps/web đọc bằng `devicesettings.catch(default_device_settings).parse(...)
 <a class="open" data-zed="packages/protocol/src/rest/users.ts:394" title="Mở trong Zed">packages/protocol/src/rest/users.ts:394</a></header>
 <pre><code>const usersEndpoints = [</code></pre>
 <p>Các endpoint của file này theo thứ tự khai báo; giữ kiểu literal để <a href="#EndpointMap"><code>EndpointMap</code></a> suy ra kiểu theo <code>operationId</code>.</p>
+</article>
+</section>
+<section class="file" data-file="packages/protocol/src/world/collision.ts">
+<h3><a data-zed="packages/protocol/src/world/collision.ts">world/collision.ts</a></h3>
+<article id="SHAPE_KINDS" class="sym" data-q="shape_kinds các loại hình học của shape. thứ tự mảng không mang nghĩa. packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#SHAPE_KINDS">SHAPE_KINDS</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:10" title="Mở trong Zed">packages/protocol/src/world/collision.ts:10</a></header>
+<pre><code>const SHAPE_KINDS = [&quot;rect&quot;, &quot;poly&quot;, &quot;circle&quot;] as const;</code></pre>
+<p>Các loại hình học của shape. Thứ tự mảng không mang nghĩa.</p>
+</article>
+<article id="COLLIDER_STATES" class="sym" data-q="collider_states tên các trạng thái đồ vật có collider riêng (ngoài `default`). khai báo ở đây là một nơi duy nhất.
+trạng thái không có danh sách riêng thì dùng `default`. packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#COLLIDER_STATES">COLLIDER_STATES</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:16" title="Mở trong Zed">packages/protocol/src/world/collision.ts:16</a></header>
+<pre><code>const COLLIDER_STATES = [&quot;open&quot;] as const;</code></pre>
+<p>Tên các trạng thái đồ vật có collider riêng (ngoài <code>default</code>). Khai báo ở đây là một nơi duy nhất. Trạng thái không có danh sách riêng thì dùng <code>default</code>.</p>
+</article>
+<article id="ColliderState" class="sym" data-q="colliderstate kiểu tên trạng thái collider, ví dụ `&quot;open&quot;`. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ColliderState">ColliderState</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:18" title="Mở trong Zed">packages/protocol/src/world/collision.ts:18</a></header>
+<pre><code>type ColliderState = (typeof COLLIDER_STATES)[number];</code></pre>
+<p>Kiểu tên trạng thái collider, ví dụ <code>&quot;open&quot;</code>.</p>
+</article>
+<article id="RectShape" class="sym" data-q="rectshape hình chữ nhật: góc dưới-trái (x, y), rộng `w` và cao `h` (đều &gt;= 0). packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#RectShape">RectShape</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:24" title="Mở trong Zed">packages/protocol/src/world/collision.ts:24</a></header>
+<pre><code>const RectShape = named(</code></pre>
+<p>Hình chữ nhật: góc dưới-trái (x, y), rộng <code>w</code> và cao <code>h</code> (đều &gt;= 0).</p>
+</article>
+<article id="RectShape--type" class="sym" data-q="rectshape kiểu của {@link rectshape}. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#RectShape--type">RectShape</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:36" title="Mở trong Zed">packages/protocol/src/world/collision.ts:36</a></header>
+<pre><code>type RectShape = z.output&lt;typeof RectShape&gt;;</code></pre>
+<p>Kiểu của <a href="#RectShape"><code>RectShape</code></a>.</p>
+</article>
+<article id="PolyShape" class="sym" data-q="polyshape đa giác: danh sách đỉnh `[x, y]`, tối thiểu 3 đỉnh. packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#PolyShape">PolyShape</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:39" title="Mở trong Zed">packages/protocol/src/world/collision.ts:39</a></header>
+<pre><code>const PolyShape = named(</code></pre>
+<p>Đa giác: danh sách đỉnh <code>[x, y]</code>, tối thiểu 3 đỉnh.</p>
+</article>
+<article id="PolyShape--type" class="sym" data-q="polyshape kiểu của {@link polyshape}. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#PolyShape--type">PolyShape</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:48" title="Mở trong Zed">packages/protocol/src/world/collision.ts:48</a></header>
+<pre><code>type PolyShape = z.output&lt;typeof PolyShape&gt;;</code></pre>
+<p>Kiểu của <a href="#PolyShape"><code>PolyShape</code></a>.</p>
+</article>
+<article id="CircleShape" class="sym" data-q="circleshape hình tròn: tâm (x, y) và bán kính `r` (&gt; 0). packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#CircleShape">CircleShape</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:51" title="Mở trong Zed">packages/protocol/src/world/collision.ts:51</a></header>
+<pre><code>const CircleShape = named(</code></pre>
+<p>Hình tròn: tâm (x, y) và bán kính <code>r</code> (&gt; 0).</p>
+</article>
+<article id="CircleShape--type" class="sym" data-q="circleshape kiểu của {@link circleshape}. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#CircleShape--type">CircleShape</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:62" title="Mở trong Zed">packages/protocol/src/world/collision.ts:62</a></header>
+<pre><code>type CircleShape = z.output&lt;typeof CircleShape&gt;;</code></pre>
+<p>Kiểu của <a href="#CircleShape"><code>CircleShape</code></a>.</p>
+</article>
+<article id="CollisionShape" class="sym" data-q="collisionshape một shape va chạm, phân biệt theo `type` (`rect`, `poly`, `circle`). packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#CollisionShape">CollisionShape</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:65" title="Mở trong Zed">packages/protocol/src/world/collision.ts:65</a></header>
+<pre><code>const CollisionShape = named(</code></pre>
+<p>Một shape va chạm, phân biệt theo <code>type</code> (<code>rect</code>, <code>poly</code>, <code>circle</code>).</p>
+</article>
+<article id="CollisionShape--type" class="sym" data-q="collisionshape kiểu của {@link collisionshape}. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#CollisionShape--type">CollisionShape</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:71" title="Mở trong Zed">packages/protocol/src/world/collision.ts:71</a></header>
+<pre><code>type CollisionShape = z.output&lt;typeof CollisionShape&gt;;</code></pre>
+<p>Kiểu của <a href="#CollisionShape"><code>CollisionShape</code></a>.</p>
+</article>
+<article id="ColliderStates" class="sym" data-q="colliderstates collider theo trạng thái. `default` bắt buộc. mỗi trạng thái khác là tuỳ chọn;
+trạng thái thiếu danh sách riêng nghĩa là dùng `default`. packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#ColliderStates">ColliderStates</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:85" title="Mở trong Zed">packages/protocol/src/world/collision.ts:85</a></header>
+<pre><code>const ColliderStates = named(</code></pre>
+<p>Collider theo trạng thái. <code>default</code> bắt buộc. Mỗi trạng thái khác là tuỳ chọn; trạng thái thiếu danh sách riêng nghĩa là dùng <code>default</code>.</p>
+</article>
+<article id="ColliderStates--type" class="sym" data-q="colliderstates kiểu của {@link colliderstates}. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ColliderStates--type">ColliderStates</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:94" title="Mở trong Zed">packages/protocol/src/world/collision.ts:94</a></header>
+<pre><code>type ColliderStates = z.output&lt;typeof ColliderStates&gt;;</code></pre>
+<p>Kiểu của <a href="#ColliderStates"><code>ColliderStates</code></a>.</p>
+</article>
+<article id="ItemShapes" class="sym" data-q="itemshapes shape của một đồ vật. `sorty` bỏ trống nghĩa là sắp xếp tự động.
+trường lạ (ví dụ `door` trong dữ liệu thiết kế) bị bỏ qua khi parse. packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#ItemShapes">ItemShapes</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:100" title="Mở trong Zed">packages/protocol/src/world/collision.ts:100</a></header>
+<pre><code>const ItemShapes = named(</code></pre>
+<p>Shape của một đồ vật. <code>sortY</code> bỏ trống nghĩa là sắp xếp tự động. Trường lạ (ví dụ <code>door</code> trong dữ liệu thiết kế) bị bỏ qua khi parse.</p>
+</article>
+<article id="ItemShapes--type" class="sym" data-q="itemshapes kiểu của {@link itemshapes}. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ItemShapes--type">ItemShapes</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:110" title="Mở trong Zed">packages/protocol/src/world/collision.ts:110</a></header>
+<pre><code>type ItemShapes = z.output&lt;typeof ItemShapes&gt;;</code></pre>
+<p>Kiểu của <a href="#ItemShapes"><code>ItemShapes</code></a>.</p>
+</article>
+<article id="CollisionData" class="sym" data-q="collisiondata toàn bộ dữ liệu va chạm của một bản thiết kế (file `design/collision.*.json`).
+`hitbox` là kích thước hộp chân nhân vật và tốc độ; giá trị cụ thể do dữ liệu cung cấp. packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#CollisionData">CollisionData</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:116" title="Mở trong Zed">packages/protocol/src/world/collision.ts:116</a></header>
+<pre><code>const CollisionData = named(</code></pre>
+<p>Toàn bộ dữ liệu va chạm của một bản thiết kế (file <code>design/collision.*.json</code>). <code>hitbox</code> là kích thước hộp chân nhân vật và tốc độ; giá trị cụ thể do dữ liệu cung cấp.</p>
+</article>
+<article id="CollisionData--type" class="sym" data-q="collisiondata kiểu của {@link collisiondata}. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#CollisionData--type">CollisionData</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:131" title="Mở trong Zed">packages/protocol/src/world/collision.ts:131</a></header>
+<pre><code>type CollisionData = z.output&lt;typeof CollisionData&gt;;</code></pre>
+<p>Kiểu của <a href="#CollisionData"><code>CollisionData</code></a>.</p>
 </article>
 </section>
 </section>

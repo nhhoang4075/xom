@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CircleShape.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "circle"
+    },
+    "x": {
+      "type": "number"
+    },
+    "y": {
+      "type": "number"
+    },
+    "r": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  },
+  "required": [
+    "type",
+    "x",
+    "y",
+    "r"
+  ],
+  "description": "Hình tròn va chạm, (x, y) là tâm."
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "CollisionData.json",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "hitbox": {
+      "type": "object",
+      "properties": {
+        "w": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "h": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "speed": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "w",
+        "h",
+        "speed"
+      ]
+    },
+    "walls": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "$ref": "ColliderStates.json"
+      }
+    },
+    "items": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "$ref": "ItemShapes.json"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "hitbox",
+    "walls",
+    "items"
+  ],
+  "description": "Dữ liệu va chạm của bản đồ: hộp chân nhân vật, tường và đồ vật."
+}

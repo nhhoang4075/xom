@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ItemShapes.json",
+  "type": "object",
+  "properties": {
+    "sortY": {
+      "type": "number"
+    },
+    "colliders": {
+      "$ref": "ColliderStates.json"
+    },
+    "interact": {
+      "type": "array",
+      "items": {
+        "$ref": "CollisionShape.json"
+      }
+    }
+  },
+  "required": [
+    "colliders",
+    "interact"
+  ],
+  "description": "Shape va chạm và vùng tương tác của một đồ vật."
+}

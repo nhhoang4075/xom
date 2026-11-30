@@ -15,6 +15,8 @@ import { busExamples, clientExamples, serverExamples } from "#src/examples.ts";
 import { messageDefs, PROTOCOL_VERSION } from "#src/realtime/index.ts";
 import { contractRegistry } from "#src/registry.ts";
 import { type Endpoint, endpointPath, endpoints, IDEMPOTENCY_HEADER } from "#src/rest/index.ts";
+// Load the world collision schemas so `named` registers them (they are not reached from the modules above).
+import "#src/world/collision.ts";
 
 export const CONTRACTS_DIR = resolve(import.meta.dir, "../../../contracts");
 

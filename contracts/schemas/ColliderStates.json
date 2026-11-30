@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ColliderStates.json",
+  "type": "object",
+  "properties": {
+    "default": {
+      "type": "array",
+      "items": {
+        "$ref": "CollisionShape.json"
+      }
+    },
+    "open": {
+      "type": "array",
+      "items": {
+        "$ref": "CollisionShape.json"
+      }
+    }
+  },
+  "required": [
+    "default"
+  ],
+  "description": "Collider của đồ vật theo trạng thái; thiếu trạng thái thì dùng default."
+}

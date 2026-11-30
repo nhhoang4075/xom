@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "PolyShape.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "poly"
+    },
+    "points": {
+      "minItems": 3,
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "items": false,
+        "minItems": 2,
+        "maxItems": 2
+      }
+    }
+  },
+  "required": [
+    "type",
+    "points"
+  ],
+  "description": "Đa giác va chạm, tối thiểu 3 đỉnh."
+}
