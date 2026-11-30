@@ -89,6 +89,9 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | `ItemFunction` | công dụng | Món `furniture` có chức năng: `whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`. Không có `function` thì là đồ trang trí | |
 | `SpaceItem` | đồ vật | Một món đã đặt trên bản đồ của một space. Gồm cả đồ có sẵn từ template (`builtin: true`) và đồ mua | map object, prop, object, placement |
 | `ItemPlacement` | — | Món đặt ở đâu: `floor` (sàn) hoặc `wall` (treo tường; footprint là hàng sàn sát chân tường) | |
+| `collider` | va chạm | Danh sách hình chặn đường của một `SpaceItem`, theo trạng thái: `default` và các trạng thái đặt tên (v1 chỉ có `open`). Trạng thái không có hình riêng thì dùng `default`. Hình: `rect`, `poly`, `circle` | hitbox (trơn), blocker |
+| `interact` | vùng tương tác | Danh sách hình không chặn đường của một `SpaceItem`; ở v1 chỉ vẽ, lưu và dùng để cửa tự mở khi lại gần | trigger (trơn), hotspot |
+| `sortY` | đường sắp xếp | Đường chiều sâu của một `SpaceItem` (như `y_sort_origin` của Godot); vắng nghĩa là tự tính từ đáy nhìn thấy thấp nhất | depthY, zIndex (cho việc này) |
 | `stored` / `storedAt` | **kho xóm** | SpaceItem đã cất khỏi bản đồ, chưa đặt lại (`tx`, `ty` null). Đồ có sẵn (`builtin`) không cất được | inventory, kho (trơn) |
 | `UserItem` | đồ của tôi | Món `wearable` mà user sở hữu | inventory item |
 | `Coin` (`currency: 'coin'`; số lượng: `coins`) | **Xu** | Tiền trong Xóm, kiếm từ hoạt động, không mua bằng tiền thật | `xu` trong code; "coin", "point" trên giao diện |
