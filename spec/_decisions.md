@@ -406,4 +406,5 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
   4. `team_office` thu từ 60 × 40 xuống 60 × 35 ô (bỏ 5 hàng trống, giữ nguyên bố cục); vẫn nằm trong khoảng 50–80 × 35–50 của spec.
 - **Lý do**: cửa mở phải có lối đi nhưng khung cửa vẫn chặn; tường ngoài mỏng hơn tường giữa hai phòng nên không thể dùng chung một hình; đi dọc bản đồ quá lâu.
 - **Cái giá**: phải đăng ký tên trạng thái một chỗ; `SpaceSim` phải biết chọn hình theo trạng thái; dữ liệu đã đặt trên bản 60 × 40 phải dời hàng theo bản đồ cắt.
-- **Chưa chốt**: tên trạng thái ngoài `open`, kiểu kích hoạt vùng tương tác (`auto`/`press`), tên cho đồ ghép nhiều mảnh, nơi lưu dữ liệu hình (file template hay DB).
+- **Tên đã chốt (chủ dự án duyệt 30/11/2026)**: `collider`, `interact`, `sortY`, `circle`; trạng thái chỉ có `open` ở v1.
+- **Chưa chốt**: kiểu kích hoạt vùng tương tác (`auto`/`press`), tên cho đồ ghép nhiều mảnh, nơi lưu dữ liệu hình (file template hay DB).
