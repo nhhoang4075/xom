@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { CONTRACTS_DIR, generateContracts } from "#scripts/gen-contracts.ts";
 
-test("contracts/ khớp với schema (chạy `bun run contracts` nếu đỏ)", async () => {
+test("contracts/ matches the schemas (run `bun run contracts` if it is red)", async () => {
   const files = generateContracts();
   const onDisk = readdirSync(join(CONTRACTS_DIR, "schemas")).map((f) => `schemas/${f}`);
   expect(onDisk.sort()).toEqual([...files.keys()].filter((k) => k.startsWith("schemas/")).sort());
@@ -13,8 +13,7 @@ test("contracts/ khớp với schema (chạy `bun run contracts` nếu đỏ)", 
   }
 });
 
-// x-xom-* fields are for machines: short ASCII codes, numbers or booleans. Prose belongs in summary/description.
-test("trường x-xom-* chỉ chứa giá trị máy đọc (mã ASCII, số, boolean), không chứa câu chữ", () => {
+test("x-xom-* fields hold only machine values (ASCII codes, numbers, booleans), no prose", () => {
   const bad: string[] = [];
   const check = (path: string, v: unknown) => {
     if (typeof v === "number" || typeof v === "boolean") return;

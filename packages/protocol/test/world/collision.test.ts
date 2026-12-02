@@ -10,7 +10,6 @@ import {
   SHAPE_KINDS,
 } from "#src/world/collision.ts";
 
-/** Trimmed copy of design/collision.team_office.json. */
 const sample = {
   schemaVersion: 1,
   hitbox: { w: 28, h: 14, speed: 160 },

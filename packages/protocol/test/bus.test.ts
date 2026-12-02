@@ -5,7 +5,7 @@ import { busExamples } from "#src/examples.ts";
 const IRREGULAR_PAST = new Set(["left", "sent"]);
 
 describe("BusEvent", () => {
-  test("tên entity.pastTense, không trùng", () => {
+  test("entity.pastTense names, no duplicates", () => {
     const seen = new Set<string>();
     for (const d of busEventDefs) {
       expect(d.type).toMatch(/^[a-z]+\.[a-z]+(?:_[a-z]+)*$/);
@@ -18,14 +18,14 @@ describe("BusEvent", () => {
       seen.add(d.type);
     }
   });
-  test("union phủ mọi định nghĩa, mỗi event có ví dụ", () => {
+  test("the union covers every definition, each event has an example", () => {
     expect(BusEvent.options.map((o): string => o.shape.type.value).sort()).toEqual(
       busEventDefs.map((d) => d.type).sort(),
     );
     expect(Object.keys(busExamples).sort()).toEqual(busEventDefs.map((d) => d.type).sort());
   });
   for (const d of busEventDefs) {
-    test(`${d.type}: hợp lệ, khứ hồi qua field Redis Stream`, () => {
+    test(`${d.type}: valid, round-trips through the Redis Stream fields`, () => {
       const ex = (busExamples as Record<string, BusEvent>)[d.type] as BusEvent;
       expect(d.schema.safeParse(ex).success).toBe(true);
       const fields = toStreamFields(ex);

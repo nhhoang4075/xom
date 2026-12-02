@@ -1,0 +1,39 @@
+# @xom/protocol
+
+Purpose: the contract shared by web, api, world, collab and worker. It defines every realtime message (WebSocket, MessagePack), every EventBus event (Redis Streams, JSON), every REST DTO and endpoint declaration, and the shared enums and primitives they all use. Zod schemas here are the source of truth; `contracts/` is generated from them.
+
+## Current realtime contract
+
+The current realtime contract is `PROTOCOL_VERSION = 2` (`src/realtime/connection.ts`). Its main change is tick-tagged moves: `avatar:move` carries the server `tick` it targets, and the client never sends coordinates. See spec/04-realtime.md §3 (tick, movement, delta) and §14 (versions).
+
+## Layout
+
+| Path | Role | README |
+|---|---|---|
+| `src/` | entry point, codec, shared primitives, contract registry | `src/README.md` |
+| `src/realtime/` | WebSocket messages (client ↔ world) | `src/realtime/README.md` |
+| `src/bus/` | EventBus events (Redis Streams) | `src/bus/README.md` |
+| `src/rest/` | REST endpoint declarations and DTOs | `src/rest/README.md` |
+| `src/world/` | collision data schema for map items | `src/world/README.md` |
+| `scripts/` | generator for `contracts/` | `scripts/README.md` |
+| `test/` | contract tests | `test/README.md` |
+| `contracts/` (repo root, generated) | OpenAPI, AsyncAPI and JSON Schema output | do not edit by hand |
+
+## Commands
+
+- `bun run contracts` (repo root) or `bun run --filter @xom/protocol gen`: regenerate `contracts/`.
+- `bun test` and `bun run typecheck` inside this package; `bun run check` at the repo root runs everything.
+
+## Language of data strings
+
+Some strings are data that the generator turns into `contracts/*`. They stay in Vietnamese on purpose: `summary` and `audience` of every message and bus event, `summary`, `permission`, `notes` and `description` of REST endpoints, and `named(...)` descriptions. Keep them in the product language. Code identifiers, error messages thrown in code and test names are English.
+
+## Rules for changes
+
+- A changed message or endpoint is a contract change: update the schema here, then run `bun run contracts` and commit the output with the change (never edit `contracts/` by hand).
+- After any edit, `contracts/` must not change unless the schema data changed. The test `test/contracts.test.ts` fails when the files on disk differ from the generator output.
+- Breaking changes to realtime bump `PROTOCOL_VERSION`; adding optional fields or new messages does not.
+
+## Testing
+
+`bun test` runs the suites in `test/`: contract consistency, message and event naming, example validity, codec round trips and REST endpoint rules. None of them needs a database or network access.

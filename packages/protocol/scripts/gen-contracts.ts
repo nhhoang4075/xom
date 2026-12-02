@@ -1,12 +1,3 @@
-/**
- * Sinh contracts/ từ schema zod:
- * - contracts/openapi.yaml   (OpenAPI 3.1, REST)
- * - contracts/asyncapi.yaml  (AsyncAPI 3.0, WebSocket world + BusEvent)
- * - contracts/schemas/*.json (JSON Schema 2020-12, mỗi schema có tên một file)
- *
- * Chạy: `bun run --filter @xom/protocol gen` hoặc `bun run contracts` ở gốc.
- * Không sửa contracts/ bằng tay.
- */
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { z } from "zod";
@@ -15,7 +6,6 @@ import { busExamples, clientExamples, serverExamples } from "#src/examples.ts";
 import { messageDefs, PROTOCOL_VERSION } from "#src/realtime/index.ts";
 import { contractRegistry } from "#src/registry.ts";
 import { type Endpoint, endpointPath, endpoints, IDEMPOTENCY_HEADER } from "#src/rest/index.ts";
-// Load the world collision schemas so `named` registers them (they are not reached from the modules above).
 import "#src/world/collision.ts";
 
 export const CONTRACTS_DIR = resolve(import.meta.dir, "../../../contracts");
@@ -24,7 +14,6 @@ type Json = Record<string, unknown>;
 
 const pascal = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Đăng ký body/response chưa có tên với tên suy ra từ operationId, để mọi thứ đi qua $ref. */
 function registerAnonymous() {
   for (const e of endpoints) {
     if (e.body && !contractRegistry.has(e.body))
@@ -52,7 +41,6 @@ function registrySchemas(
 }
 
 function descriptionOf(id: string): { description?: string } | undefined {
-  // zod 4: registry giữ `_idmap` (id → schema) nội bộ.
   const idmap = (contractRegistry as unknown as { _idmap: Map<string, z.ZodType> })._idmap;
   const schema = idmap.get(id);
   return schema ? contractRegistry.get(schema) : undefined;
@@ -293,7 +281,6 @@ function yaml(doc: Json): string {
   return `${header}${Bun.YAML.stringify(doc, null, 2)}\n`;
 }
 
-/** Trả về map đường dẫn (tương đối với contracts/) → nội dung. Không ghi đĩa. */
 export function generateContracts(): Map<string, string> {
   registerAnonymous();
   const files = new Map<string, string>();

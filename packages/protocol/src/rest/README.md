@@ -1,0 +1,45 @@
+# src/rest
+
+Purpose: the REST contract for `apps/api`. Each endpoint is declared once with `defineEndpoint` (method, path, schemas, auth, permission, rate limit); the declaration drives `contracts/openapi.yaml`, request and response checks and the typed `EndpointMap`. The spec is spec/05-api.md.
+
+## Files
+
+| File | Responsibility |
+|---|---|
+| `index.ts` | constants (`API_BASE`, `IDEMPOTENCY_HEADER`, `REFRESH_COOKIE`, `ACCESS_TOKEN_TTL_SECONDS`) and the import order that sets the endpoint order in OpenAPI |
+| `define.ts` | `defineEndpoint`, the `Endpoint` type, rate limit types, `apiPath`, `endpointPath`, `endpoints` |
+| `endpoint-map.ts` | `EndpointMap`, `OperationId`, `endpointById` (types from `operationId` to the declaration) |
+| `users.ts` | auth, me, profile, look, settings, follows, JWKS, connection tokens |
+| `spaces.ts` | spaces, zones, members, invites, bans, items, purchases, votes, wallets, fund, quests, stats (still has its comments: an open teammate PR touches it) |
+| `activity.ts` | files, chat, collab docs, meetups, focus, streak, tree, guestbook, media tokens, thanks |
+| `social.ts` | posts, recap drafts, comments, reactions, notifications, push, search, reports |
+
+## Constants (`index.ts`)
+
+- The REST base is `/v1`. An endpoint with `version: 2` lives under `/v2`; use `endpointPath()` to build the real URL.
+- `IDEMPOTENCY_HEADER` is `Idempotency-Key`; required when `idempotent: true`.
+- `REFRESH_COOKIE` is `xom_rt`, an HttpOnly cookie with Secure, SameSite=Lax, Path=/v1/auth. Only `/auth/refresh` and `/auth/logout` read it. Other endpoints use `Authorization: Bearer <AccessToken>`.
+- `ACCESS_TOKEN_TTL_SECONDS` is 15 minutes.
+
+## How an endpoint is declared (`define.ts`)
+
+- `auth`: `public`, `optional` (personalised when a token is present), `user` (Bearer AccessToken), `refresh` (refresh cookie) or `signature` (LiveKit webhook signature).
+- `version` is raised only for a breaking change. The new declaration uses the same `path`, `version: 2` and a new `operationId`; the old one is marked `deprecated` with `replacedBy`.
+- `absolute: true` keeps the path without a version prefix (for example `/.well-known/jwks.json`). It cannot be combined with `version`.
+- `defineEndpoint` throws on a duplicate `operationId`, a duplicate method plus URL, an invalid version, `absolute` with `version`, or `deprecated` without `replacedBy`. Whether `replacedBy` exists is checked by the tests, because the replacement may be declared later.
+- `response: null` means 204 No Content. `status` defaults to 200 (201 for creates when declared).
+- `rateLimit` can list several rules; a request that exceeds any rule gets 429. Scopes: user, IP, target email, token in a link, or a user inside a space.
+- `contentType` overrides JSON (for example `text/calendar`).
+
+## Rules in the DTOs
+
+- Errors use `ErrorBody` from `primitives.ts`. Some endpoints return a conflict with extra data (for example a recap conflict returns the existing `postId`; a settings revision mismatch returns the current value in `details`).
+- Optimistic writes carry a `revision`; a mismatch is 409.
+- `users.ts`: the email start endpoint answers 202 even when the address has no account; `redirectPath` is filtered against open redirects; a refresh token rotates on every use, and reusing an old one within 30 seconds returns the next token, after 30 seconds the whole chain is revoked; connection tokens are one-time and last 30 seconds (proposed in the comments); JWKS publishes EdDSA (Ed25519) keys.
+- `activity.ts`: uploads are checked by extension and magic bytes against `FILE_CONTENT_TYPES` with a 25 MB cap; download URLs are signed for 5 minutes (proposed); media tokens last 1 hour.
+- `social.ts`: audience pairs are validated (wrong pairs are 422). A recap source can have at most one recap post.
+- `spaces.ts` (current comments): purchases above 500 Xu (proposed threshold) go to a vote (202); the fund contribution cap is 100 000 Xu per call; the default invite lasts 168 hours.
+
+## Testing
+
+`test/rest.test.ts` checks path naming, unique method plus URL and `operationId`, that `deprecated` points to a real replacement, `endpointPath` rules, parameter schemas, the idempotency requirement on purchases, partial PATCH bodies and device settings defaults.

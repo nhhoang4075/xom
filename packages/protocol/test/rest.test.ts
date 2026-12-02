@@ -14,7 +14,7 @@ import {
 } from "#src/rest/index.ts";
 
 describe("endpoint", () => {
-  test("path: danh từ số nhiều kebab-case, lồng tối đa 2 cấp tài nguyên", () => {
+  test("path: plural kebab-case nouns, nested at most 2 resource levels", () => {
     for (const e of endpoints) {
       if (e.absolute) continue;
       const segs = e.path.split("/").filter(Boolean);
@@ -23,12 +23,12 @@ describe("endpoint", () => {
       expect({ path: e.path, ok: idParams <= 2 }).toEqual({ path: e.path, ok: true });
     }
   });
-  test("method + URL (gồm phiên bản) không trùng, operationId không trùng", () => {
+  test("method + URL (including version) is unique, operationId is unique", () => {
     const keys = endpoints.map((e) => `${e.method} ${endpointPath(e)}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(new Set(endpoints.map((e) => e.operationId)).size).toBe(endpoints.length);
   });
-  test("phiên bản: deprecated trỏ tới endpoint thay thế có thật, cùng method, phiên bản không thấp hơn", () => {
+  test("version: deprecated points to a real replacement with the same method and no lower version", () => {
     for (const e of endpoints.filter((x) => x.deprecated)) {
       const next = endpoints.find((x) => x.operationId === e.replacedBy);
       expect({ id: e.operationId, found: Boolean(next) }).toEqual({ id: e.operationId, found: true });
@@ -36,13 +36,13 @@ describe("endpoint", () => {
       expect((next?.version ?? DEFAULT_API_VERSION) >= (e.version ?? DEFAULT_API_VERSION)).toBe(true);
     }
   });
-  test("endpointPath: v1 mặc định, v2 khi khai báo, absolute giữ nguyên", () => {
+  test("endpointPath: v1 by default, v2 when declared, absolute kept as is", () => {
     expect(endpointPath({ path: "/me" })).toBe("/v1/me");
     expect(endpointPath({ path: "/me", version: 2 })).toBe("/v2/me");
     expect(endpointPath({ path: "/.well-known/jwks.json", absolute: true })).toBe("/.well-known/jwks.json");
     expect(apiPath("/me", 3)).toBe("/v3/me");
   });
-  test("defineEndpoint chặn khai báo phiên bản sai", () => {
+  test("defineEndpoint rejects invalid version declarations", () => {
     const base = {
       method: "GET",
       tag: "t",
@@ -58,7 +58,7 @@ describe("endpoint", () => {
     expect(() => defineEndpoint({ ...base, operationId: "xDep", path: "/x", deprecated: true })).toThrow();
     expect(() => defineEndpoint({ ...base, operationId: "xDup", path: "/me" })).toThrow();
   });
-  test("tham số path khớp schema params", () => {
+  test("path params match the params schema", () => {
     for (const e of endpoints) {
       const names = [...e.path.matchAll(/:([A-Za-z]+)/g)].map((m) => m[1]).sort();
       expect({ path: e.path, names: Object.keys(e.params?.shape ?? {}).sort() }).toEqual({
@@ -67,7 +67,7 @@ describe("endpoint", () => {
       });
     }
   });
-  test("mua bằng Xu bắt buộc Idempotency-Key", () => {
+  test("purchases paid in Xu require Idempotency-Key", () => {
     for (const id of ["createSpacePurchase", "createUserPurchase", "contributeToFund", "upgradeSpaceItem"]) {
       expect(endpoints.find((e) => e.operationId === id)?.idempotent).toBe(true);
     }
@@ -81,7 +81,7 @@ describe("DTO", () => {
     ).toBe(true);
     expect(ErrorBody.safeParse({ error: { code: "oops", message: "x" } }).success).toBe(false);
   });
-  test("PATCH cài đặt là partial", () => {
+  test("PATCH settings is partial", () => {
     expect(UpdateUserSettingsRequest.safeParse({ theme: "dark" }).success).toBe(true);
     expect(
       UpdateUserSettingsRequest.safeParse({ revision: 3, notifications: { chat_dm: { email: false } } })
@@ -90,13 +90,13 @@ describe("DTO", () => {
     expect(UpdateUserSettingsRequest.safeParse({ theme: "pink" }).success).toBe(false);
     expect(UpdateMemberSettingsRequest.safeParse({ pinned: true }).success).toBe(true);
   });
-  test("DeviceSettings mặc định hợp lệ, dữ liệu hỏng thì quay về mặc định", () => {
+  test("DeviceSettings defaults are valid, broken data falls back to the defaults", () => {
     expect(DeviceSettings.parse(DEFAULT_DEVICE_SETTINGS)).toEqual(DEFAULT_DEVICE_SETTINGS);
     expect(DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse({ version: 9 })).toEqual(
       DEFAULT_DEVICE_SETTINGS,
     );
   });
-  test("PurchaseResult phân biệt completed / vote_required", () => {
+  test("PurchaseResult distinguishes completed / vote_required", () => {
     expect(PurchaseResult.safeParse({ outcome: "vote_required" }).success).toBe(false);
   });
 });

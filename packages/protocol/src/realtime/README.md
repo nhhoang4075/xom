@@ -1,0 +1,52 @@
+# src/realtime
+
+Purpose: every WebSocket message between the client and `apps/world` (MessagePack frames, discriminated by `type`). `index.ts` builds the `ClientMessage` and `ServerMessage` unions from the `defineMessage` calls in the other files. Messages are described in spec/04-realtime.md; this README only keeps what the code does not say.
+
+Current contract: `PROTOCOL_VERSION = 2` (`connection.ts`), with tick-tagged moves (spec/04 §3, §14). A `space:join` with another version is rejected with `protocol_mismatch`.
+
+## Files and messages
+
+| File | Messages (type) |
+|---|---|
+| `connection.ts` | `connection:ping`, `connection:pong`, `connection:closing`, `message:acked`, `message:rejected` (plus `PROTOCOL_VERSION`) |
+| `world.ts` | `space:join`, `space:leave`, `space:snapshot`, `avatar:move`, `avatars:delta`, `avatar:joined`, `avatar:left`, `avatar:look_changed`, `camera:view`, `presence:set`, `presence:changed`, `emote:send`, `emote:shown` |
+| `zone.ts` | `zone:entered`, `zone:left`, `zone:blocked`, `zone:lock`, `zone:unlock`, `zone:locked`, `zone:unlocked`, `zone:knock`, `zone:cancel_knock`, `zone:knocked`, `zone:answer`, `zone:knock_answered`, `zone:configured`, `media:granted`, `media:renew`, `media:revoked` |
+| `chat.ts` | `chat:send`, `chat:message`, `chat:history`, `chat:removed` |
+| `focus.ts` | `focus:start`, `focus:stop`, `focus:started`, `focus:check`, `focus:confirm`, `focus:ended`, `rhythm:start`, `rhythm:stop`, `rhythm:join`, `rhythm:leave`, `rhythm:state` |
+| `space-state.ts` | `item:placed`, `item:moved`, `item:removed`, `item:set_state`, `item:state_changed`, `area:unlocked`, `quest:progressed`, `space:level_changed`, `wallet:changed`, `files:changed`, `meetup:starting`, `meetup:started`, `meetup:ended`, `thanks:send`, `thanks:given`, `notification:created` |
+| `define.ts` | `defineMessage`, `messageDefs`, `messageSchemaId`, `perSecond`, `ClientMsgId` |
+| `index.ts` | the unions, `MessageOf`, `messageDefByType` |
+
+Naming rule: `entity:verb`. Client-to-server types are imperatives (`move`, `send`, `start`); server-to-client types are past tense or state nouns (`joined`, `snapshot`, `delta`). The test `test/realtime.test.ts` enforces this with word lists.
+
+## How a message is declared
+
+- `defineMessage(type, shape, meta)` adds `type: z.literal(type)` to the shape, registers the schema as `messageSchemaId(type)` (for example `avatar:move` becomes `AvatarMoveMessage`) and pushes its metadata to `messageDefs`. `meta.summary` becomes the schema description in the contracts.
+- `direction` is `c2s` or `s2c`. `ack: true` means the server answers with `message:acked` or `message:rejected` for the same `clientMsgId` (`ClientMsgId`, 8 to 64 characters).
+- `rate` is per connection. `perSecond(n)` is `{ max: n, perMs: 1000 }`. For server-to-client messages `rate` is only the maximum the server sends (`avatars:delta` is capped at 15 per second).
+
+## Rules that are easy to miss
+
+- Client positions are never sent. `avatar:move` sends a direction (`dx`, `dy` in -1..1) and the `tick` it targets; the world computes the position.
+- `avatars:delta` is a hot path: rows are tuples (`[shortId, x, y, state]`, far rows `[shortId, qx, qy, state]`); it is encoded with `validate: false`.
+- `chat:send` requires `toUserId` only for channel `dm` and forbids it for other channels; the client never sends `zoneId` for the zone channel (the server looks the zone up).
+- `zone:knock_answered` with `accepted` gives the knocker a window (`passUntil`) to enter; after it expires the knock must be repeated.
+- `focus:confirm` may also arrive through REST from a push notification; in that case the api publishes `focus.confirmed` on the bus instead.
+
+## Rate limits (declared in code)
+
+| Message | Limit | Source |
+|---|---|---|
+| `avatar:move` | 20 per second | `world.ts` |
+| `camera:view` | 4 per second | `world.ts` |
+| `emote:send` | 3 per 3 seconds | `world.ts` |
+| `chat:send` | 5 per 10 seconds | `chat.ts` |
+| `focus:start` | 2 per 5 seconds | `focus.ts` |
+| `thanks:send` | 5 per minute | `space-state.ts` |
+| `avatars:delta` (server to client) | at most 15 per second | `world.ts` |
+
+Other messages have limits in their own `rate` field; read the definition, do not copy the numbers elsewhere.
+
+## Testing
+
+`test/realtime.test.ts` checks naming, the unions covering every message, one valid example per message, rejection of invalid examples, MessagePack round trips, the `avatars:delta` size budget and that world can answer invalid input with `message:rejected`.
