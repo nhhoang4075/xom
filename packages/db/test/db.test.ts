@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
+import { templateMap } from "@xom/core/sim";
 import { SQL } from "bun";
 import { eq, sql } from "drizzle-orm";
 import { createDb, type Db } from "#src/client.ts";
@@ -580,5 +581,60 @@ describe("items seed", () => {
     const [h] = await db.select().from(s.items).where(eq(s.items.itemKey, "acc_test_hat"));
     expect(h?.retiredAt).not.toBeNull();
     expect(furnitureToRow).toBeDefined();
+  });
+});
+
+describe("migration 0013: backfill team_office zones", () => {
+  // No single-migration runner exists (runMigrations applies the whole folder), so the SQL file is run directly.
+  const sqlText = Bun.file(`${import.meta.dir}/../drizzle/0013_backfill_team_office_zones.sql`);
+  const runBackfill = async () => raw.unsafe(await sqlText.text());
+  const zonesOf = async (spaceId: string) => db.select().from(s.zones).where(eq(s.zones.spaceId, spaceId));
+
+  test("adds missing map zones once, leaves other rows and templates alone, and is idempotent", async () => {
+    const owner = await makeUser("backfill");
+    const mapZones = templateMap("team_office").zones;
+    expect(mapZones).toHaveLength(6);
+
+    // pre-migration shape: old test-map keys only
+    const old = await makeSpace(owner); // team_office with meeting-a
+    await db.insert(s.zones).values({ spaceId: old.spaceId, zoneKey: "library", name: "Thư viện" });
+    const bare = async (name: string, templateKey: string) => {
+      const id = uid();
+      await db.transaction(async (tx) => {
+        await tx.insert(s.spaces).values({ id, name, templateKey, createdBy: owner });
+        await tx.insert(s.spaceMembers).values({ spaceId: id, userId: owner, role: "owner" });
+      });
+      return id;
+    };
+    const empty = await bare("Xóm trống", "team_office"); // team_office without any zone
+    const other = await bare("Xóm khác", "classroom"); // other template must stay untouched
+
+    await runBackfill();
+    const snapshot = async () => ({
+      old: (await zonesOf(old.spaceId)).map((z) => z.id).sort(),
+      empty: (await zonesOf(empty)).map((z) => z.id).sort(),
+    });
+    const afterFirst = await snapshot();
+
+    for (const id of [old.spaceId, empty]) {
+      const rows = await zonesOf(id);
+      for (const mz of mapZones) {
+        const matches = rows.filter((r) => r.zoneKey === mz.mapKey);
+        expect(matches).toHaveLength(1);
+        expect(matches[0]).toMatchObject({ name: mz.name, privacy: mz.privacy, mode: mz.mode });
+      }
+    }
+    // existing rows kept: meeting-a keeps its id, orphan library stays
+    const oldRows = await zonesOf(old.spaceId);
+    expect(oldRows.find((r) => r.zoneKey === "meeting-a")?.id).toBe(old.zoneId);
+    expect(oldRows.map((r) => r.zoneKey).sort()).toEqual(
+      [...mapZones.map((z) => z.mapKey), "library"].sort(),
+    );
+    expect(await zonesOf(empty)).toHaveLength(6);
+    expect(await zonesOf(other)).toHaveLength(0);
+
+    await runBackfill();
+    expect(await snapshot()).toEqual(afterFirst);
+    expect(await zonesOf(other)).toHaveLength(0);
   });
 });
