@@ -73,7 +73,9 @@ export function addBaseLayers(scene: Phaser.Scene, map: RenderMap): boolean {
     });
     const tileset = tilemap.addTilesetImage(layer, key, TILE_PX, TILE_PX, TILESET_MARGIN, TILESET_SPACING);
     if (!tileset) throw new Error(`world-view: tileset ${key} could not be created`);
-    const created = tilemap.createLayer(0, tileset, origin, origin, true);
+    // Phaser 4.2.1's TilemapGPULayer submitter applies the layer position twice (once in the sprite matrix, once in
+    // the quad corners), so a layer lands at 2 * (x, y). Half the origin puts it at `origin` on screen.
+    const created = tilemap.createLayer(0, tileset, origin / 2, origin / 2, true);
     if (!created) throw new Error(`world-view: layer ${layer} could not be created`);
     created.setDepth(LAYER_DEPTH[layer]);
   }
