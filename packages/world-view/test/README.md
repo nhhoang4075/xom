@@ -10,7 +10,7 @@ Run: `bun test packages/world-view`.
 |---|---|---|
 | `avatar/` | `label-rules.test.ts` | Bubble lifetime of 4 s, lines and length per zoom level, name visibility, label expiry |
 | `camera/` | `zoom.test.ts` | Default zoom by screen width, indicator scale |
-| `items/` | `item-geometry.test.ts`, `door-states.test.ts`, `obstacle-active.test.ts` | Anchor and footprint-bottom sort key, door state from avatar feet, active obstacles against the simulation |
+| `items/` | `item-geometry.test.ts`, `door-states.test.ts`, `door-animation.test.ts`, `obstacle-active.test.ts` | Anchor and footprint-bottom sort key, door state from avatar feet, door animation frames, active obstacles against the simulation |
 | `look/` | `animations`, `palette-swap`, `layer-plan`, `look-key`, `sheet-files`, `bake`, `grey-default`, `bake-queue`, `texture-registry`, `look-cache` tests; `fake-canvas.ts` is the canvas double | Sheet and animation values, nine-step layer order, palette swap, row mirroring, bake budget of 2 per frame, texture reference count and 60 s expiry |
 | `maps/` | `flat-render-map.test.ts`, `team-office-render.test.ts`, `team-office-items.test.ts` | Flat fallback map; team_office render data built from the design files; item render data |
 | `scene/` | `depth.test.ts` | Depth values, y-sorting, item depth, indicator depth |

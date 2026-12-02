@@ -68,6 +68,7 @@ export interface ItemKind {
   key: string;
   frame: { w: number; h: number };
   states: readonly ItemState[];
+  doorFrames?: number;
 }
 
 export interface ItemFootprint {
@@ -126,11 +127,15 @@ export function gridOf(map: RenderMap, layer: BaseLayer): TileGrid {
   return layer === "floor" ? map.floor : layer === "shadows" ? map.floorShadows : map.walls;
 }
 
-export const itemStateColumn = (kind: ItemKind, name: ItemStateName): number =>
-  Math.max(
+export const itemFrameCount = (kind: ItemKind): number => kind.doorFrames ?? kind.states.length;
+
+export function itemStateColumn(kind: ItemKind, name: ItemStateName): number {
+  if (kind.doorFrames !== undefined) return name === "open" ? kind.doorFrames - 1 : 0;
+  return Math.max(
     0,
     kind.states.findIndex((s) => s.name === name),
   );
+}
 
 export const kebabKey = (key: string): string => key.replaceAll("_", "-");
 

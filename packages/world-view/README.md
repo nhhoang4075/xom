@@ -37,7 +37,7 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 2. The assets folder is searched in this order: `XOM_ASSETS_PRIVATE`, then `assets-private` in this checkout, then `assets-private` of the main worktree (from the git common dir).
 3. `assets:build` draws each distinct tile of the render JSON from its recipe, scales it 2x with nearest-neighbour (16 px art becomes 32 px), and lays the tiles out in a sheet with a 1 px extruded border. See `src/maps/render-map.ts` for the constants.
 4. Output goes to `apps/web/public/world/` and is served in dev only. Production upload to R2 under `world/` is still open: `TODO(spec/12 §1.3)` in `scripts/assets-build.ts`.
-5. The same run bakes one sheet per item kind to `apps/web/public/world/team_office/items/<item-key-kebab>.png`: the frames of the states side by side (column = state), art 16 px per tile scaled 2x, anchor bottom-left. The 67 kinds cover all 123 placed items, so nothing is drawn as a placeholder.
+5. The same run bakes one sheet per item kind to `apps/web/public/world/team_office/items/<item-key-kebab>.png`: the frames of the states side by side (column = state; a door kind with `doorFrames` has one column per animation frame), art 16 px per tile scaled 2x, anchor bottom-left. The 67 kinds cover all 123 placed items, so nothing is drawn as a placeholder.
 6. The same run bakes the avatar sheets: for every wearable of the catalog (`@xom/core` `WEARABLE_ITEMS`, except skin) it reads `assets-private/avatars/<layer>/<item-key-kebab>.png` (96 x 416, `spec/13-avatar.md` §3, §9), scales it 2x and writes `apps/web/public/world/avatars/<layer>/<item-key-kebab>.png`. A catalog file without source art is skipped and listed in the output; the build does not fail. A source of another size stops the build.
 7. Run `bun run assets:build` once per checkout before opening the map. If a tileset file is missing, the scene falls back to a flat-colour tileset built in code. If an item sheet is missing, that item and its shadow are not drawn and the scene logs `world-view: N of M items have no sheet, not drawn (run bun run assets:build)` (see `src/scene/README.md`).
 
@@ -52,7 +52,7 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 
 - Items are y-sorted with the world: depth `1000 + sortY + x / 100000`. Items hung on a wall are not sorted and draw at the wall-decor depth. See `src/scene/README.md` for the depth table.
 - Each item with a collider and a floor placement gets one soft ellipse shadow at the shadow depth. Doors and wall-hung items get none.
-- A door item has two states, `default` (closed) and `open`. The view switches the frame from the avatar foot positions with the core `syncDoors`; no new server message is needed.
+- A door item has two states, `default` (closed) and `open`. The view computes the state from the avatar foot positions with the core `syncDoors`; no new server message is needed. The surgery and vertical glass doors play their frames from 0 to the open frame (and back) at 12 frames per second; this is drawing only and colliders do not wait for it. The sliding glass door still switches instantly until its end frame is chosen.
 - The collision overlay draws the shapes of `@xom/core` collision data: blocking obstacles in red (for the current door state), door triggers in green, avatar foot boxes in cyan. It is hidden by default. Press the Backquote key (the key left of 1) while the map has focus, pass `collisionDebug: true` to `createWorldView`, or call `view.setCollisionDebug(true)`.
 
 ## Testing

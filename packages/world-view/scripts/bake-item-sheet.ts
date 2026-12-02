@@ -1,5 +1,12 @@
 import { PNG } from "pngjs";
-import { ART_SCALE, ART_TILE_PX, type ItemKind, type ItemPiece } from "#src/maps/render-map.ts";
+import {
+  ART_SCALE,
+  ART_TILE_PX,
+  type ItemKind,
+  type ItemPiece,
+  type ItemState,
+  itemFrameCount,
+} from "#src/maps/render-map.ts";
 import { compositeOver } from "./composite-pixel.ts";
 import { scalePng } from "./scale-png.ts";
 
@@ -35,13 +42,37 @@ function drawPiece(frame: PNG, source: PNG, piece: ItemPiece): void {
   for (const [column, row] of cells) blitCell(frame, source, piece, column, row);
 }
 
+function statePieces(kind: ItemKind, name: ItemState["name"]): readonly ItemPiece[] {
+  const state = kind.states.find((s) => s.name === name);
+  if (!state) throw new Error(`item ${kind.key} has no ${name} state`);
+  return state.pieces;
+}
+
+function doorFramePieces(kind: ItemKind, doorFrames: number, column: number): readonly ItemPiece[] {
+  const closed = statePieces(kind, "default");
+  const open = statePieces(kind, "open");
+  return closed.map((piece, index) => {
+    const opened = open[index] as ItemPiece;
+    if (opened.sx === piece.sx) return piece;
+    if (opened.sx !== piece.sx + (doorFrames - 1) * piece.w)
+      throw new Error(`item ${kind.key}: the open piece is not ${doorFrames - 1} frames after the closed one`);
+    return { ...piece, sx: piece.sx + column * piece.w };
+  });
+}
+
+function columnPieces(kind: ItemKind, column: number): readonly ItemPiece[] {
+  if (kind.doorFrames !== undefined) return doorFramePieces(kind, kind.doorFrames, column);
+  return (kind.states[column] as ItemState).pieces;
+}
+
 export function bakeItemSheet(kind: ItemKind, loadSheet: SheetLoader): PNG {
   const { w, h } = kind.frame;
-  const art = new PNG({ width: w * kind.states.length, height: h });
-  kind.states.forEach((state, column) => {
+  const columns = itemFrameCount(kind);
+  const art = new PNG({ width: w * columns, height: h });
+  for (let column = 0; column < columns; column++) {
     const frame = new PNG({ width: w, height: h });
-    for (const piece of state.pieces) drawPiece(frame, loadSheet(piece.file), piece);
+    for (const piece of columnPieces(kind, column)) drawPiece(frame, loadSheet(piece.file), piece);
     PNG.bitblt(frame, art, 0, 0, w, h, column * w, 0);
-  });
+  }
   return scalePng(art, ART_SCALE);
 }

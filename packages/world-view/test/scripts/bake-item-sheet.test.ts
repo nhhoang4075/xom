@@ -85,4 +85,50 @@ describe("bakeItemSheet", () => {
     expect(pixel(png, 5, 5)).toEqual(RED);
     expect(pixel(png, 32 + 5, 5)).toEqual(BLUE);
   });
+
+  test("an animated door has one column per frame and column c holds source frame c", () => {
+    const kind: ItemKind = {
+      key: "item_door",
+      frame: { w: 16, h: 16 },
+      doorFrames: 3,
+      states: [
+        { name: "default", pieces: [piece({})] },
+        { name: "open", pieces: [piece({ sx: 32 })] },
+      ],
+    };
+    const png = bakeItemSheet(kind, load);
+    expect([png.width, png.height]).toEqual([96, 32]);
+    expect(pixel(png, 5, 5)).toEqual(RED);
+    expect(pixel(png, 32 + 5, 5)).toEqual(BLUE);
+    expect(pixel(png, 64 + 5, 5)).toEqual(GREEN);
+  });
+
+  test("a piece that does not change between the door states stays on its source cell in every frame", () => {
+    const kind: ItemKind = {
+      key: "item_door",
+      frame: { w: 32, h: 16 },
+      doorFrames: 3,
+      states: [
+        { name: "default", pieces: [piece({}), piece({ left: 16 })] },
+        { name: "open", pieces: [piece({ sx: 32 }), piece({ left: 16 })] },
+      ],
+    };
+    const png = bakeItemSheet(kind, load);
+    expect(png.width).toBe(192);
+    for (let column = 0; column < 3; column++) expect(pixel(png, column * 64 + 40, 5)).toEqual(RED);
+    expect(pixel(png, 64 + 5, 5)).toEqual(BLUE);
+  });
+
+  test("an open piece that is not the last frame after the closed piece is an error", () => {
+    const kind: ItemKind = {
+      key: "item_door",
+      frame: { w: 16, h: 16 },
+      doorFrames: 3,
+      states: [
+        { name: "default", pieces: [piece({})] },
+        { name: "open", pieces: [piece({ sx: 16 })] },
+      ],
+    };
+    expect(() => bakeItemSheet(kind, load)).toThrow();
+  });
 });

@@ -1,4 +1,5 @@
 import type Phaser from "phaser";
+import { DoorAnimation } from "#src/items/door-animation.ts";
 import type { DoorStates } from "#src/items/door-states.ts";
 import {
   ART_SCALE,
@@ -15,9 +16,9 @@ import { ensureShadowTexture, SHADOW_TEXTURE_KEY } from "#src/scene/shadow-textu
 interface DoorSprite {
   sprite: Phaser.GameObjects.Image;
   doorKey: string;
-  closedFrame: number;
   openFrame: number;
-  open: boolean;
+  animation?: DoorAnimation;
+  shownFrame: number;
 }
 
 export function loadItemSheets(scene: Phaser.Scene, map: RenderMap, assetBase: string): void {
@@ -34,9 +35,11 @@ export function loadItemSheets(scene: Phaser.Scene, map: RenderMap, assetBase: s
 
 export class ItemSprites {
   readonly missing: number;
+  private readonly scene: Phaser.Scene;
   private readonly doorSprites: DoorSprite[] = [];
 
   constructor(scene: Phaser.Scene, map: RenderMap) {
+    this.scene = scene;
     ensureShadowTexture(scene);
     const kinds = new Map(map.itemKinds.map((kind) => [kind.key, kind]));
     let missing = 0;
@@ -66,18 +69,25 @@ export class ItemSprites {
     this.doorSprites.push({
       sprite,
       doorKey: item.doorKey,
-      closedFrame: itemStateColumn(kind, "default"),
       openFrame: itemStateColumn(kind, "open"),
-      open: false,
+      ...(kind.doorFrames === undefined ? {} : { animation: new DoorAnimation(kind.doorFrames) }),
+      shownFrame: 0,
     });
   }
 
   update(doors: DoorStates): void {
+    const now = this.scene.time.now;
     for (const door of this.doorSprites) {
-      const open = doors.isOpen(door.doorKey);
-      if (open === door.open) continue;
-      door.open = open;
-      door.sprite.setFrame(open ? door.openFrame : door.closedFrame);
+      const frame = this.frameOf(door, doors.isOpen(door.doorKey), now);
+      if (frame === door.shownFrame) continue;
+      door.shownFrame = frame;
+      door.sprite.setFrame(frame);
     }
+  }
+
+  private frameOf(door: DoorSprite, open: boolean, now: number): number {
+    if (!door.animation) return open ? door.openFrame : 0;
+    door.animation.setOpen(open);
+    return door.animation.advance(now);
   }
 }
