@@ -1,0 +1,156 @@
+import { describe, expect, test } from "bun:test";
+import { type Look, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol";
+import { WorldModel } from "#src/lib/world/model.ts";
+import { worldViewSource } from "#src/lib/world/world-view-source.ts";
+
+const ME = "0198a000-0000-7000-8000-0000000000a1";
+const YOU = "0198a000-0000-7000-8000-0000000000b2";
+
+const LOOK_A: Look = {
+  body: "body_basic",
+  skin: "skin_basic",
+  eyes: "eyes_round",
+  hair: "hair_short",
+  top: "top_tee",
+  bottom: "bottom_jeans",
+  shoes: "shoes_sneakers",
+  accessory: null,
+};
+const LOOK_B: Look = { ...LOOK_A, top: "top_hoodie", accessory: "acc_glasses" };
+
+function avatar(userId: string, shortId: number, look: Look) {
+  return {
+    userId,
+    shortId,
+    handle: `u${shortId}`,
+    displayName: `Người ${shortId}`,
+    look,
+    x: 100 * shortId,
+    y: 100,
+    dir: "down" as const,
+    moving: false,
+    presence: { state: "online" as const, activity: null },
+    zoneId: null,
+  };
+}
+
+const snapshot = (): ServerMessage =>
+  ({
+    type: "space:snapshot",
+    spaceId: "s",
+    tick: 1,
+    t: 1,
+    protocolVersion: PROTOCOL_VERSION,
+    self: { userId: ME, shortId: 1, role: "owner", resumed: false, focusSession: null },
+    spaceLevel: 1,
+    avatars: [avatar(ME, 1, LOOK_A), avatar(YOU, 2, LOOK_A)],
+    zones: [],
+    areas: [],
+    spaceItems: [],
+    activeMeetups: [],
+  }) as ServerMessage;
+
+const chat = (id: string, senderId: string, channel: "space" | "zone" | "dm", text: string) =>
+  ({
+    type: "chat:message",
+    chatMessage: {
+      chatMessageId: id,
+      channel,
+      spaceId: "s",
+      zoneId: null,
+      senderId,
+      toUserId: channel === "dm" ? ME : null,
+      text,
+      fileId: null,
+      t: 1,
+    },
+  }) as ServerMessage;
+
+describe("look in the client model", () => {
+  test("the look comes with the snapshot and with avatar:joined", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    expect(m.byUser(YOU)?.look).toEqual(LOOK_A);
+    m.apply(
+      {
+        type: "avatar:joined",
+        avatar: avatar("0198a000-0000-7000-8000-0000000000c3", 3, LOOK_B),
+      } as ServerMessage,
+      0,
+    );
+    expect(m.avatars.get(3)?.look).toEqual(LOOK_B);
+  });
+  test("avatar:look_changed replaces the look of that user only", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    const mine = m.self?.look;
+    m.apply({ type: "avatar:look_changed", userId: YOU, look: LOOK_B, t: 5 } as ServerMessage, 0);
+    expect(m.byUser(YOU)?.look).toEqual(LOOK_B);
+    expect(m.self?.look).toBe(mine);
+  });
+  test("the view source hands out the look, the walking flag, the presence and the zone", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[2, 210, 100, 4 | 1]] } as ServerMessage, 0);
+    const you = [...worldViewSource(m).avatars(0)].find((a) => a.userId === YOU);
+    expect(you).toMatchObject({
+      look: LOOK_A,
+      walking: true,
+      dir: "left",
+      presence: "online",
+      zoneId: null,
+      bubble: null,
+    });
+  });
+});
+
+describe("chat bubbles in the client model", () => {
+  test("a space or zone message gives its sender a bubble stamped with the local arrival time", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    m.apply(chat("a", YOU, "space", "xin chào"), 1234);
+    m.apply(chat("b", ME, "zone", "họp nào"), 2000);
+    expect(m.bubbles.get(YOU)).toEqual({ chatMessageId: "a", text: "xin chào", at: 1234 });
+    expect(m.bubbles.get(ME)).toEqual({ chatMessageId: "b", text: "họp nào", at: 2000 });
+    const you = [...worldViewSource(m).avatars(2000)].find((a) => a.userId === YOU);
+    expect(you?.bubble).toEqual({ text: "xin chào", at: 1234 });
+  });
+  test("a newer message replaces the bubble", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    m.apply(chat("a", YOU, "space", "một"), 100);
+    m.apply(chat("b", YOU, "space", "hai"), 900);
+    expect(m.bubbles.get(YOU)).toEqual({ chatMessageId: "b", text: "hai", at: 900 });
+  });
+  test("a direct message, a history replay and a repeated message make no bubble", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    m.apply(chat("d", YOU, "dm", "riêng tư"), 10);
+    expect(m.bubbles.size).toBe(0);
+    m.apply(
+      {
+        type: "chat:history",
+        chatMessages: [chat("h", YOU, "space", "cũ")],
+        hasMore: false,
+      } as unknown as ServerMessage,
+      20,
+    );
+    expect(m.bubbles.size).toBe(0);
+    m.apply(chat("a", YOU, "space", "một"), 100);
+    m.apply(chat("a", YOU, "space", "một"), 5000);
+    expect(m.bubbles.get(YOU)?.at).toBe(100);
+  });
+  test("removing the message, the sender leaving or a new snapshot drops the bubble", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    m.apply(chat("a", YOU, "space", "một"), 100);
+    m.apply({ type: "chat:removed", chatMessageId: "a", channel: "space", t: 2 } as ServerMessage, 200);
+    expect(m.bubbles.has(YOU)).toBe(false);
+    m.apply(chat("b", YOU, "space", "hai"), 300);
+    m.apply({ type: "avatar:left", shortId: 2, t: 3 } as ServerMessage, 400);
+    expect(m.bubbles.has(YOU)).toBe(false);
+    m.apply(chat("c", ME, "zone", "ba"), 500);
+    m.apply(snapshot(), 600);
+    expect(m.bubbles.size).toBe(0);
+  });
+});
