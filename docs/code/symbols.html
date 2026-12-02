@@ -59,12 +59,12 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>516</span></a><a href="#g--xom-core">@xom/core <span>289</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>516</span></a><a href="#g--xom-core">@xom/core <span>289</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>138</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a><a href="../bao-mat.html">Bảo mật trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1405 type, hằng số, hàm và class được export; 1353 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1408 type, hằng số, hàm và class được export; 1355 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
@@ -9007,7 +9007,7 @@ todo(spec/03 §6, spec/02 §3.4; issue #104): chưa có consumer nào. `focus.en
 </section>
 </section>
 <section class="group" id="g-apps-web">
-<h2>apps/web <small>135 symbol</small></h2>
+<h2>apps/web <small>138 symbol</small></h2>
 <p class="gnote">Giao diện (Next.js).</p>
 <section class="file" data-file="apps/web/src/app/auth/verify/page.tsx">
 <h3><a data-zed="apps/web/src/app/auth/verify/page.tsx">app/auth/verify/page.tsx</a></h3>
@@ -9085,14 +9085,13 @@ tuyệt đối không tự gửi token: bộ quét thư của công ty mở link
 <p class="nodoc">Chưa có chú thích.</p>
 </article>
 </section>
-<section class="file" data-file="apps/web/src/app/s/[spaceId]/_components/map-canvas.tsx">
-<h3><a data-zed="apps/web/src/app/s/[spaceId]/_components/map-canvas.tsx">app/s/[spaceId]/_components/map-canvas.tsx</a></h3>
-<article id="MapCanvas" class="sym" data-q="mapcanvas bản đồ xóm vẽ bằng `&lt;canvas&gt;` thường cho đợt 1: sàn có lưới, khu chưa mở, phòng (zone) kèm trạng thái khoá, tường, avatar là chấm có tên và chấm nhỏ chỉ hướng nhìn.
-đọc `worldmodel` ở mỗi khung hình (không qua state react). sprite và phaser sẽ thay bằng `packages/world-view` sau. apps/web/src/app/s/[spaceid]/_components/map-canvas.tsx">
-<header><span class="k k-function">function</span><a class="name" href="#MapCanvas">MapCanvas</a>
-<a class="open" data-zed="apps/web/src/app/s/[spaceId]/_components/map-canvas.tsx:60" title="Mở trong Zed">apps/web/src/app/s/[spaceId]/_components/map-canvas.tsx:60</a></header>
-<pre><code>function MapCanvas(</code></pre>
-<p>Bản đồ xóm vẽ bằng <code>&lt;canvas&gt;</code> thường cho đợt 1: sàn có lưới, khu chưa mở, phòng (zone) kèm trạng thái khoá, tường, avatar là chấm có tên và chấm nhỏ chỉ hướng nhìn. Đọc <a href="#WorldModel"><code>WorldModel</code></a> ở mỗi khung hình (không qua state React). Sprite và Phaser sẽ thay bằng <code>packages/world-view</code> sau.</p>
+<section class="file" data-file="apps/web/src/app/s/[spaceId]/_components/map-text-alternative.tsx">
+<h3><a data-zed="apps/web/src/app/s/[spaceId]/_components/map-text-alternative.tsx">app/s/[spaceId]/_components/map-text-alternative.tsx</a></h3>
+<article id="MapTextAlternative" class="sym" data-q="maptextalternative text alternative of the map for screen readers (spec/10-ui.md §7.2): the rooms and the people present. apps/web/src/app/s/[spaceid]/_components/map-text-alternative.tsx">
+<header><span class="k k-function">function</span><a class="name" href="#MapTextAlternative">MapTextAlternative</a>
+<a class="open" data-zed="apps/web/src/app/s/[spaceId]/_components/map-text-alternative.tsx:4" title="Mở trong Zed">apps/web/src/app/s/[spaceId]/_components/map-text-alternative.tsx:4</a></header>
+<pre><code>function MapTextAlternative({ model }: { model: WorldModel })</code></pre>
+<p>Text alternative of the map for screen readers (spec/10-ui.md §7.2): the rooms and the people present.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/app/s/[spaceId]/_components/member-panel.tsx">
@@ -9104,14 +9103,23 @@ tuyệt đối không tự gửi token: bộ quét thư của công ty mở link
 <p>Khung danh sách thành viên: người đang online (có avatar) xếp trước và hiện phòng đang đứng; nút &quot;Tạo lời mời&quot; gọi <code>POST /spaces/:id/invites</code> và hiện link.</p>
 </article>
 </section>
+<section class="file" data-file="apps/web/src/app/s/[spaceId]/_components/world-map.tsx">
+<h3><a data-zed="apps/web/src/app/s/[spaceId]/_components/world-map.tsx">app/s/[spaceId]/_components/world-map.tsx</a></h3>
+<article id="WorldMap" class="sym" data-q="worldmap  apps/web/src/app/s/[spaceid]/_components/world-map.tsx">
+<header><span class="k k-function">function</span><a class="name" href="#WorldMap">WorldMap</a>
+<a class="open" data-zed="apps/web/src/app/s/[spaceId]/_components/world-map.tsx:17" title="Mở trong Zed">apps/web/src/app/s/[spaceId]/_components/world-map.tsx:17</a></header>
+<pre><code>function WorldMap(</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+</section>
 <section class="file" data-file="apps/web/src/app/s/[spaceId]/page.tsx">
 <h3><a data-zed="apps/web/src/app/s/[spaceId]/page.tsx">app/s/[spaceId]/page.tsx</a></h3>
-<article id="SpacePage" class="sym" data-q="spacepage màn hình trong xóm `/s/&lt;spaceid&gt;` (s10, spec/11): bản đồ ({@link mapcanvas}), hud khoá phòng / xin vào, danh sách thành viên và chat.
+<article id="SpacePage" class="sym" data-q="spacepage màn hình trong xóm `/s/&lt;spaceid&gt;` (s10, spec/11): bản đồ ({@link worldmap}, phaser), hud khoá phòng / xin vào, danh sách thành viên và chat.
 rest: `get /spaces/:id`, `get /spaces/:id/members`. realtime qua {@link worldclient}: nhận `space:snapshot`, `avatars:delta`, `zone:*`, `chat:*` vào {@link worldmodel}; gửi `avatar:move` (phím wasd/mũi tên), `chat:send`, `zone:lock`/`unlock`, `zone:knock`/`cancel_knock`/`answer`. apps/web/src/app/s/[spaceid]/page.tsx">
 <header><span class="k k-function">function</span><a class="name" href="#SpacePage">SpacePage</a>
 <a class="open" data-zed="apps/web/src/app/s/[spaceId]/page.tsx:30" title="Mở trong Zed">apps/web/src/app/s/[spaceId]/page.tsx:30</a></header>
 <pre><code>default function SpacePage()</code></pre>
-<p>Màn hình trong xóm <code>/s/&lt;spaceId&gt;</code> (S10, spec/11): bản đồ (<a href="#MapCanvas"><code>MapCanvas</code></a>), HUD khoá phòng / xin vào, danh sách thành viên và chat. REST: <code>GET /spaces/:id</code>, <code>GET /spaces/:id/members</code>. Realtime qua <a href="#WorldClient"><code>WorldClient</code></a>: nhận <code>space:snapshot</code>, <code>avatars:delta</code>, <code>zone:*</code>, <code>chat:*</code> vào <a href="#WorldModel"><code>WorldModel</code></a>; gửi <code>avatar:move</code> (phím WASD/mũi tên), <code>chat:send</code>, <code>zone:lock</code>/<code>unlock</code>, <code>zone:knock</code>/<code>cancel_knock</code>/<code>answer</code>.</p>
+<p>Màn hình trong xóm <code>/s/&lt;spaceId&gt;</code> (S10, spec/11): bản đồ (<a href="#WorldMap"><code>WorldMap</code></a>, Phaser), HUD khoá phòng / xin vào, danh sách thành viên và chat. REST: <code>GET /spaces/:id</code>, <code>GET /spaces/:id/members</code>. Realtime qua <a href="#WorldClient"><code>WorldClient</code></a>: nhận <code>space:snapshot</code>, <code>avatars:delta</code>, <code>zone:*</code>, <code>chat:*</code> vào <a href="#WorldModel"><code>WorldModel</code></a>; gửi <code>avatar:move</code> (phím WASD/mũi tên), <code>chat:send</code>, <code>zone:lock</code>/<code>unlock</code>, <code>zone:knock</code>/<code>cancel_knock</code>/<code>answer</code>.</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/app/settings/_components/appearance-section.tsx">
@@ -9848,6 +9856,24 @@ server quyết định mọi thứ; lớp này chỉ lưu những gì server nó
 <a class="open" data-zed="apps/web/src/lib/world/model.ts:176" title="Mở trong Zed">apps/web/src/lib/world/model.ts:176</a></header>
 <pre><code>apply(msg: ServerMessage, now: number): Change</code></pre>
 <p>Áp một message server đã giải mã vào mô hình và cho biết thay đổi gì (<a href="#Change"><code>Change</code></a>). <code>now</code> là giờ cục bộ (ms), chỉ dùng để tính đoạn lướt.</p>
+</article>
+</section>
+<section class="file" data-file="apps/web/src/lib/world/world-colors.ts">
+<h3><a data-zed="apps/web/src/lib/world/world-colors.ts">lib/world/world-colors.ts</a></h3>
+<article id="readWorldColors" class="sym" data-q="readworldcolors colours of zones, labels and the own avatar outline, from the css variables of the page. apps/web/src/lib/world/world-colors.ts">
+<header><span class="k k-function">function</span><a class="name" href="#readWorldColors">readWorldColors</a>
+<a class="open" data-zed="apps/web/src/lib/world/world-colors.ts:5" title="Mở trong Zed">apps/web/src/lib/world/world-colors.ts:5</a></header>
+<pre><code>function readWorldColors(): WorldColors</code></pre>
+<p>Colours of zones, labels and the own avatar outline, from the CSS variables of the page.</p>
+</article>
+</section>
+<section class="file" data-file="apps/web/src/lib/world/world-view-source.ts">
+<h3><a data-zed="apps/web/src/lib/world/world-view-source.ts">lib/world/world-view-source.ts</a></h3>
+<article id="worldViewSource" class="sym" data-q="worldviewsource a {@link worldviewsource} over `model`. positions are interpolated for the frame time `now` (`performance.now()`). apps/web/src/lib/world/world-view-source.ts">
+<header><span class="k k-function">function</span><a class="name" href="#worldViewSource">worldViewSource</a>
+<a class="open" data-zed="apps/web/src/lib/world/world-view-source.ts:6" title="Mở trong Zed">apps/web/src/lib/world/world-view-source.ts:6</a></header>
+<pre><code>function worldViewSource(model: WorldModel): WorldViewSource</code></pre>
+<p>A <code>WorldViewSource</code> over <code>model</code>. Positions are interpolated for the frame time <code>now</code> (<code>performance.now()</code>).</p>
 </article>
 </section>
 <section class="file" data-file="apps/web/src/providers/auth.tsx">

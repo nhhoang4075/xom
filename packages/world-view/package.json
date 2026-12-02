@@ -1,0 +1,30 @@
+{
+  "name": "@xom/world-view",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "description": "Phaser 4: chỉ vẽ trạng thái thế giới (sàn, tường, phòng, avatar); không mạng, không DB, không React.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "maps:build": "bun run scripts/maps-build.ts",
+    "assets:build": "bun run scripts/assets-build.ts",
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@xom/core": "workspace:*",
+    "@xom/protocol": "workspace:*",
+    "phaser": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "@types/pngjs": "6.0.5",
+    "pngjs": "7.0.0",
+    "typescript": "7.0.2"
+  }
+}
