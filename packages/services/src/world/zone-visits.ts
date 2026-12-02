@@ -6,12 +6,7 @@ const { zoneVisits } = schema;
 
 type Writer = Pick<Deps["db"], "insert" | "update">;
 
-/**
- * Lúc khởi động: đóng mọi `zone_visits` còn mở do world sập lần trước (spec/06 "World khởi động lại"); trả số dòng đã đóng.
- * `left_at` = `last_seen_at` (lần world cập nhật cuối, xem {@link touchOpenZoneVisits}), không nhỏ hơn `entered_at`.
- * TODO(spec/06): spec nói "của space nó phụ trách"; hiện chỉ có một process world cho mọi xóm nên đóng hết, chờ khi có world chia xóm.
- * TODO: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world quản lý phiên tập trung.
- */
+/** TODO(spec/06): the spec says "the spaces this world is responsible for"; one world process serves every space today, so all open visits are closed. Revisit when worlds are split per space. */
 export async function closeStaleZoneVisits(deps: Pick<Deps, "db">): Promise<number> {
   const rows = await deps.db
     .update(zoneVisits)
