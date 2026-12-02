@@ -71,16 +71,16 @@ describe("team_office wall-hung items sort with their wall", () => {
   const lines = new Set(map.walls.sortY.flat().filter((line) => line !== EMPTY_TILE));
 
   test("every wall-hung item has the sort line of a wall and no other item has one", () => {
-    expect(hung.length).toBe(22);
+    expect(hung.length).toBe(21);
     for (const item of hung) expect(lines.has(item.wallSortY as number)).toBe(true);
     for (const item of map.items.filter((i) => i.group !== "wall-decor"))
       expect(item.wallSortY).toBeUndefined();
   });
 
   test("an item hung on the face of the wall at row 21 sorts at that wall's line, 736", () => {
-    const cell = exportedCells.find((c) => c.tx === 1 && c.ty === 21);
+    const cell = exportedCells.find((c) => c.tx === 3 && c.ty === 21);
     expect(cell?.line).toBe(736);
-    const onFace = hung.find((item) => item.x === 32 && item.y === 736);
+    const onFace = hung.find((item) => item.x === 96 && item.y === 736);
     expect(onFace?.wallSortY).toBe(736);
   });
 
@@ -94,8 +94,8 @@ describe("team_office wall-hung items sort with their wall", () => {
   });
 
   test("a tile of a wall that has an item hung on it is still sorted by the wall", () => {
-    const item = hung.find((i) => i.x === 32 && i.y === 736);
-    expect(tileAt(1, 22)).not.toBe(EMPTY_TILE);
-    expect(lineAt(1, 22)).toBe(item?.wallSortY);
+    const item = hung.find((i) => i.x === 96 && i.y === 736);
+    expect(tileAt(3, 22)).not.toBe(EMPTY_TILE);
+    expect(lineAt(3, 22)).toBe(item?.wallSortY);
   });
 });
