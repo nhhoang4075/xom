@@ -1,0 +1,104 @@
+import type { MapData, PlacedShape } from "@xom/core/sim";
+import type Phaser from "phaser";
+import type { DoorStates } from "#src/items/door-states.ts";
+import type { WorldPoint } from "#src/items/item-geometry.ts";
+import { obstacleActive } from "#src/items/obstacle-active.ts";
+import { DEPTH } from "#src/scene/depth.ts";
+
+const BLOCKING = { color: 0xff3b3b, fill: 0.3, line: 0.95 } as const;
+const TRIGGER = { color: 0x2fcf6a, fill: 0.08, line: 0.9 } as const;
+const FOOT_BOX = { color: 0x33c6ff, fill: 0.15, line: 1 } as const;
+
+type Style = { color: number; fill: number; line: number };
+
+function drawShape(g: Phaser.GameObjects.Graphics, shape: PlacedShape, style: Style): void {
+  g.fillStyle(style.color, style.fill);
+  g.lineStyle(1, style.color, style.line);
+  switch (shape.type) {
+    case "rect":
+      g.fillRect(shape.x, shape.y, shape.w, shape.h);
+      g.strokeRect(shape.x, shape.y, shape.w, shape.h);
+      return;
+    case "circle":
+      g.fillCircle(shape.x, shape.y, shape.r);
+      g.strokeCircle(shape.x, shape.y, shape.r);
+      return;
+    case "poly": {
+      const [first, ...rest] = shape.points;
+      if (!first) return;
+      g.beginPath();
+      g.moveTo(first[0], first[1]);
+      for (const [x, y] of rest) g.lineTo(x, y);
+      g.closePath();
+      g.fillPath();
+      g.strokePath();
+      return;
+    }
+  }
+}
+
+export class CollisionOverlay {
+  private readonly layout: Phaser.GameObjects.Graphics;
+  private readonly feet: Phaser.GameObjects.Graphics;
+  private shown = false;
+  private signature = "";
+
+  constructor(
+    scene: Phaser.Scene,
+    private readonly collision: MapData,
+    private readonly doors: DoorStates,
+    private readonly hitbox: { w: number; h: number },
+  ) {
+    this.layout = scene.add.graphics().setDepth(DEPTH.collisionDebug).setVisible(false);
+    this.feet = scene.add
+      .graphics()
+      .setDepth(DEPTH.collisionDebug + 1)
+      .setVisible(false);
+  }
+
+  get visible(): boolean {
+    return this.shown;
+  }
+
+  setVisible(visible: boolean): void {
+    this.shown = visible;
+    this.signature = "";
+    this.layout.setVisible(visible);
+    this.feet.setVisible(visible);
+    if (!visible) {
+      this.layout.clear();
+      this.feet.clear();
+    }
+  }
+
+  update(footPoints: Iterable<WorldPoint>): void {
+    if (!this.shown) return;
+    const signature = this.doors.signature();
+    if (signature !== this.signature) {
+      this.signature = signature;
+      this.redrawLayout();
+    }
+    this.feet.clear();
+    for (const p of footPoints)
+      drawShape(
+        this.feet,
+        {
+          type: "rect",
+          x: p.x - this.hitbox.w / 2,
+          y: p.y - this.hitbox.h,
+          w: this.hitbox.w,
+          h: this.hitbox.h,
+        },
+        FOOT_BOX,
+      );
+  }
+
+  private redrawLayout(): void {
+    this.layout.clear();
+    for (const obstacle of this.collision.obstacles ?? [])
+      if (obstacleActive(obstacle, (key) => this.doors.isOpen(key)))
+        drawShape(this.layout, obstacle.shape, BLOCKING);
+    for (const door of this.collision.doors ?? [])
+      for (const shape of door.triggers) drawShape(this.layout, shape, TRIGGER);
+  }
+}
