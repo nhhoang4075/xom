@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { PNG } from "pngjs";
+import { catalogSheetFiles } from "#src/look/sheet-files.ts";
 import {
   ART_SCALE,
   BASE_LAYERS,
@@ -17,6 +18,7 @@ import {
   tilesetFile,
 } from "#src/maps/render-map.ts";
 import teamOfficeJson from "#src/maps/team-office.render.json" with { type: "json" };
+import { bakeAvatarSheets } from "./bake-avatar-sheets.ts";
 import { bakeItemSheet } from "./bake-item-sheet.ts";
 import { compositeOver } from "./composite-pixel.ts";
 
@@ -144,3 +146,23 @@ for (const kind of map.itemKinds) {
   writeFileSync(target, PNG.sync.write(bakeItemSheet(kind, loadSheet)));
 }
 console.log(`${map.itemKinds.length} item sheets in ${join(outDir, map.mapKey, "items")}`);
+
+const avatarSource = join(assetsDir, "avatars");
+const avatarOut = join(outDir, "avatars");
+const avatars = bakeAvatarSheets(
+  catalogSheetFiles(),
+  (file) => {
+    const path = join(avatarSource, file);
+    return existsSync(path) ? PNG.sync.read(readFileSync(path)) : null;
+  },
+  (file, sheet) => {
+    const target = join(avatarOut, file);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, PNG.sync.write(sheet));
+  },
+);
+console.log(`${avatars.baked.length} avatar sheets in ${avatarOut}`);
+if (avatars.missing.length > 0)
+  console.warn(
+    `${avatars.missing.length} catalog avatar sheets have no source in ${avatarSource}, avatars that use them stay grey:\n${avatars.missing.join("\n")}`,
+  );

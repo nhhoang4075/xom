@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEPTH, itemDepth, LAYER_DEPTH_STEP, worldDepth } from "#src/scene/depth.ts";
+import { DEPTH, indicatorDepth, itemDepth, LAYER_DEPTH_STEP, worldDepth } from "#src/scene/depth.ts";
 
 const sorted = (x: number, sortY: number, layer = 0) => ({ group: "sorted" as const, x, sortY, layer });
 
@@ -54,5 +54,23 @@ describe("item depth", () => {
     expect(itemDepth(sorted(192, 1070, 1))).toBeGreaterThan(itemDepth(sorted(192, 1070, 0)));
     expect(itemDepth(sorted(192, 1070, 1))).toBeLessThan(worldDepth(0, 1071));
     expect(LAYER_DEPTH_STEP).toBeLessThan(1);
+  });
+});
+
+describe("avatar and indicator depth (spec/12 §5)", () => {
+  test("an avatar is sorted at 1000 + its foot y", () => {
+    expect(worldDepth(640, 1000)).toBeCloseTo(2000.0064, 6);
+  });
+  test("names and bubbles are indicators: 200000 and above, a bubble over every name, the own ones on top", () => {
+    expect(indicatorDepth("name", false)).toBe(200000);
+    expect(indicatorDepth("name", true)).toBe(200001);
+    expect(indicatorDepth("bubble", false)).toBe(200002);
+    expect(indicatorDepth("bubble", true)).toBe(200003);
+    expect(indicatorDepth("bubble", false)).toBeGreaterThan(indicatorDepth("name", true));
+  });
+  test("an avatar on the lowest row of a 60 x 40 map is still under the indicators and the collision overlay", () => {
+    const lowestFoot = worldDepth(1920, 40 * 32);
+    expect(lowestFoot).toBeLessThan(DEPTH.collisionDebug);
+    expect(lowestFoot).toBeLessThan(indicatorDepth("name", false));
   });
 });

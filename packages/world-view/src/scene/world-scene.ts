@@ -4,7 +4,7 @@ import Phaser from "phaser";
 import { defaultZoom } from "#src/camera/zoom.ts";
 import { DoorStates } from "#src/items/door-states.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
-import { AvatarPlaceholders } from "#src/scene/avatar-placeholders.ts";
+import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
 import { addBaseLayers, loadTilesets } from "#src/scene/tile-layers.ts";
@@ -22,7 +22,7 @@ export interface WorldSceneOptions {
 
 export class WorldScene extends Phaser.Scene {
   private zones!: ZoneOverlay;
-  private avatars!: AvatarPlaceholders;
+  private avatars!: AvatarSprites;
   private items!: ItemSprites;
   private doors!: DoorStates;
   private collisionOverlay!: CollisionOverlay;
@@ -56,7 +56,7 @@ export class WorldScene extends Phaser.Scene {
     this.collisionOverlay.setVisible(this.collisionDebug);
 
     this.zones = new ZoneOverlay(this, map, colors);
-    this.avatars = new AvatarPlaceholders(this, colors);
+    this.avatars = new AvatarSprites(this, colors, this.opts.assetBase);
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(map.outside);
@@ -88,12 +88,12 @@ export class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const { source } = this.opts;
     const avatars: AvatarSnapshot[] = [...source.avatars(performance.now())];
-    this.avatars.update(avatars, cam.zoom);
+    this.avatars.update(avatars, performance.now(), cam.zoom);
     this.zones.update(source.zones(), cam.zoom);
     this.doors.follow(avatars);
     this.items.update(this.doors);
     this.collisionOverlay.update(avatars);
-    const self = this.avatars.selfBody();
+    const self = this.avatars.selfSprite();
     if (self !== this.followed) {
       this.followed = self;
       if (self) this.follow(self);

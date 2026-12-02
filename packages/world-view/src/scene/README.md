@@ -1,6 +1,6 @@
 # scene
 
-Purpose: the Phaser scene of the world view: base layers, item sprites with shadows and doors, collision debug overlay, zones, placeholder avatars and camera follow. The scene reads state and never writes it.
+Purpose: the Phaser scene of the world view: base layers, item sprites with shadows and doors, collision debug overlay, zones, layered avatars with names and chat bubbles, and camera follow. The scene reads state and never writes it.
 
 ## Files
 
@@ -11,7 +11,10 @@ Purpose: the Phaser scene of the world view: base layers, item sprites with shad
 | `item-sprites.ts` | `loadItemSheets` queues the baked item sheets; `ItemSprites` adds one image per item at its depth, one shadow per item that has one, and switches door frames in `update(doors)` |
 | `shadow-texture.ts` | Builds the shared soft ellipse shadow texture on a canvas (once per game) |
 | `collision-overlay.ts` | `CollisionOverlay`: debug drawing of obstacles, door triggers and avatar foot boxes from `@xom/core` collision data |
-| `avatar-placeholders.ts` | One placeholder per avatar: a box whose bottom middle is the foot point, a facing dot and a name |
+| `avatar-sprites.ts` | `AvatarSprites`: one sprite per avatar (feet at the origin), its shadow, the far-zoom dot, texture and animation choice, own-avatar camera target |
+| `avatar-labels.ts` | `AvatarLabel`: name under the feet and chat bubble above the head, created when shown and destroyed when hidden |
+| `look-textures.ts` | Phaser side of the look cache: `publishLookTexture` (sprite sheet plus 13 animations), `retireLookTexture`, canvas factory, sheet fetch |
+| `dot-texture.ts` | The shared white dot texture of the far zoom level (tinted by presence) |
 | `zone-overlay.ts` | Zone tint and outline (floor level) and zone labels (indicators, constant on-screen size) |
 | `depth.ts` | `DEPTH` values of each layer group, `worldDepth(x, y, layer)` and `itemDepth(item)` |
 
@@ -24,9 +27,9 @@ Purpose: the Phaser scene of the world view: base layers, item sprites with shad
 | shadows | 2 |
 | walls | 3 |
 | wall-hung items (wall decor) | 4, not sorted by y |
-| y-sorted world (items, later avatars) | `1000 + y`, ties broken by `x / 100000` |
+| y-sorted world (items and avatars) | `1000 + y`, ties broken by `x / 100000` |
 | collision debug overlay | 150000 (foot boxes 150001), above the sorted world, below the indicators |
-| indicators (names, bubbles, lock icons) | 200000 and above, constant on-screen size |
+| indicators (names, bubbles, lock icons) | 200000 and above, constant on-screen size: name 200000, own name 200001, bubble 200002, own bubble 200003 (`indicatorDepth`) |
 
 The `over` layer (100000) and the occluded-avatar shadow (100001) are not built yet; they belong to the last step of the world-view plan.
 
@@ -41,10 +44,16 @@ The `over` layer (100000) and the occluded-avatar shadow (100001) are not built 
 - Doors: `DoorStates` follows the avatar foot points each frame with the core `syncDoors`, and `ItemSprites.update` switches the frame only when a door changed. The change is instant, with no opening animation. If the render data lists no door for a key, the sprite stays on the default frame.
 - Missing item sheets: `ItemSprites` skips an item and its shadow when its texture did not load, counts them in `missing`, and the scene logs one `console.info` line telling to run `bun run assets:build`. Tilesets use the flat fallback instead.
 - Collision overlay: hidden and not drawn until switched on. It redraws the static shapes only when the door signature changes and redraws the foot boxes every frame. Colours: red blocking obstacle (only those active in the current door state), green door trigger, cyan avatar foot box (`map.hitbox`).
-- Placeholder avatars are temporary: they are replaced when layered sprites exist, which is the third step of the world-view plan in `spec/_decisions.md` (02/12/2026).
+- Avatars (`spec/13-avatar.md` §1, §8): one `Sprite` per avatar with origin (0.5, 1), placed on the rounded foot point, depth `worldDepth(x, y)`. The texture is the baked sheet of its look, or the grey default while that waits. The animation is `<lookKey>:<idle|walk>-<dir>`, chosen from `walking` and `dir`. `sit` and `wave` are registered for every look but not played: no data says an avatar sits on a seat or waves.
+- `publishLookTexture` calls `textures.addSpriteSheet` with a canvas. Phaser 4.2.1 types allow only an image there, but its `TextureSource` accepts a canvas at run time, so the call is cast in this one place.
+- Every avatar also has a soft ellipse shadow (24 x 8 px, 1 px above the feet) at the shadow depth (`spec/12` §2.2, §5). The size is a choice of this code.
+- At far zoom the sprite and the shadow are hidden and one 8 px screen dot is drawn, tinted by presence (`WorldColors.presence`); the own avatar has a white ring. The camera uses zoom 1 or 0.75 today, so this path starts to matter with the zoom presets of step 4.
+- The look cache runs once per frame at the end of `AvatarSprites.update`: at most 2 bakes, then the 60 s texture expiry. A texture is acquired when a sprite shows it and released when the sprite changes look or the avatar leaves.
+- Missing avatar sheets print one `console.info` line per file and the avatar stays grey. `bun run assets:build` lists the catalog files that have no source art.
+- The bubble is a white rounded box (radius 10), at most 2 lines at `near`, 1 line at `mid`, none at `far`, 4 s (`src/avatar/README.md`). It is hidden and destroyed when it ends, not only made invisible.
 - Zone labels show the text `· đã khoá` ("locked") when a zone is locked. This is end-user UI text and stays in Vietnamese.
 - Zone overlay redraws only when the live zone state changed, and re-places the labels for the current zoom.
 
 ## Testing
 
-`test/scene/depth.test.ts` covers the depth values, `worldDepth` ordering, the tie-break by x, `itemDepth` for sorted, wall-hung and layered items, and the rule that a lower foot is drawn over a higher one. The scene, shadows, door frames and overlay need WebGL and are verified by hand in a browser.
+`test/scene/depth.test.ts` covers the depth values, `worldDepth` ordering, the tie-break by x, `itemDepth` for sorted, wall-hung and layered items, the rule that a lower foot is drawn over a higher one, and the indicator depths of names and bubbles. The scene, shadows, door frames, avatar sprites, labels and overlay need WebGL and are verified by hand in a browser.

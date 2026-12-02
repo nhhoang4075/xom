@@ -8,9 +8,9 @@ Purpose: the public entry of `@xom/world-view` and the boot of the Phaser game f
 |---|---|
 | `index.ts` | Public exports: `createWorldView`, `flatRenderMap`, `renderMapFor`, and the types of the render map and the scene input |
 | `create-world-view.ts` | Starts the Phaser game inside a parent element and returns the `WorldView` handle (`canvas`, `setCollisionDebug`, `destroy`) |
-| `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `ZoneSnapshot`, `WorldColors`, `WorldViewSource` |
+| `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `AvatarBubble`, `ZoneSnapshot`, `WorldColors`, `WorldViewSource` |
 
-Subfolders: `avatar/` (placeholder colour), `camera/` (zoom rules), `items/` (item geometry and door rules), `maps/` (render data), `scene/` (Phaser scene).
+Subfolders: `avatar/` (name and bubble rules), `camera/` (zoom rules), `items/` (item geometry and door rules), `look/` (layered avatar bake), `maps/` (render data), `scene/` (Phaser scene).
 
 ## Non-obvious rules
 
@@ -22,6 +22,8 @@ Subfolders: `avatar/` (placeholder colour), `camera/` (zoom rules), `items/` (it
 - `assetBase` defaults to `/world`. The tilesets are expected at `<assetBase>/team_office-floor.png` and the other sheets next to it; item sheets are at `<assetBase>/team_office/items/<item-key-kebab>.png`.
 - `collision` defaults to the `@xom/core` data of the map template (`collisionMapFor`). The overlay and the door states read it; nothing in the view writes it.
 - The collision overlay is off by default. Backquote toggles it while the canvas has focus (`COLLISION_DEBUG_KEY_CODE`); `collisionDebug: true` or `setCollisionDebug(true)` turns it on from the caller.
+- `AvatarSnapshot` carries what the avatar drawing needs and nothing else: `look` (item keys), `walking`, `dir`, `presence`, `zoneId` and `bubble` (`text` and the arrival time `at` on the same clock as `now`). The view never reads the network.
+- Avatar sheets are fetched lazily from `<assetBase>/avatars/<layer>/<item-key-kebab>.png` when a look first appears. A missing file is not an error: the avatar stays grey.
 - `scene-input.ts` contains only types, so importing it adds nothing at runtime.
 
 ## Testing

@@ -12,7 +12,7 @@ import {
   type SimMap,
   syncDoors,
 } from "@xom/core/sim";
-import { type Avatar, DIRS, type ServerMessage } from "@xom/protocol";
+import { type Avatar, DIRS, type Look, type ServerMessage } from "@xom/protocol";
 
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
@@ -39,6 +39,8 @@ export interface AvatarView {
   dir: Dir;
   /** Avatar đang đi hay đứng yên. */
   moving: boolean;
+  /** Diện mạo hiện tại: khoá catalog từng lớp (từ `space:snapshot`, `avatar:joined`, `avatar:look_changed`). */
+  look: Look;
   /** Đoạn nội suy: lướt từ (fromX, fromY) tới (toX, toY) trong `DELTA_INTERVAL_MS` bắt đầu tại `t0` (toạ độ px, `t0` là giờ cục bộ ms). */
   fromX: number;
   fromY: number;
@@ -85,6 +87,13 @@ export type MyKnock = {
   status: "pending" | "accepted" | "declined" | "expired" | "cancelled";
 };
 
+/** Tin space/zone mới nhất của một người, để vẽ bong bóng trên đầu avatar; `at` là giờ cục bộ (ms) lúc nhận. */
+export interface BubbleView {
+  chatMessageId: string;
+  text: string;
+  at: number;
+}
+
 /** Message `message:rejected` gần nhất: `refType` là loại message bị từ chối, `code` là lý do (ví dụ `rate_limited`). */
 export interface RejectedView {
   refType: string;
@@ -128,6 +137,7 @@ function viewOf(av: Avatar, now: number): AvatarView {
     zoneId: av.zoneId,
     dir: av.dir,
     moving: av.moving,
+    look: av.look,
     fromX: av.x,
     fromY: av.y,
     toX: av.x,
@@ -155,6 +165,8 @@ export class WorldModel {
   readonly zones = new Map<string, ZoneView>();
   /** Tin chat cả xóm và phòng đã nhận (tối đa 200 tin gần nhất). */
   chat: RtChatMessage[] = [];
+  /** Bong bóng chat theo `userId` người gửi: chỉ tin `space` và `zone` nhận trực tiếp (không phải lịch sử). */
+  readonly bubbles = new Map<string, BubbleView>();
   /** Các lời xin vào đang chờ mình trả lời (mình đang ở trong phòng đó). */
   knocks: KnockView[] = [];
   /** Lần bị chặn ở cửa phòng khoá gần nhất, hoặc `null`. */
@@ -260,6 +272,7 @@ export class WorldModel {
         this.role = msg.self.role;
         this.clock.recordTick(msg.t, msg.tick);
         this.avatars.clear();
+        this.bubbles.clear();
         for (const av of msg.avatars) this.avatars.set(av.shortId, viewOf(av, now));
         this.zones.clear();
         for (const z of msg.zones) this.zones.set(z.zoneId, { ...z });
@@ -293,7 +306,14 @@ export class WorldModel {
         return "state";
       }
       case "avatar:left": {
+        const gone = this.avatars.get(msg.shortId);
+        if (gone) this.bubbles.delete(gone.userId);
         this.avatars.delete(msg.shortId);
+        return "state";
+      }
+      case "avatar:look_changed": {
+        const a = this.byUser(msg.userId);
+        if (a) a.look = msg.look;
         return "state";
       }
       case "presence:changed": {
@@ -377,7 +397,11 @@ export class WorldModel {
         return "state";
       }
       case "chat:message": {
-        this.pushChat(msg.chatMessage);
+        const m = msg.chatMessage;
+        const fresh = !this.chat.some((c) => c.chatMessageId === m.chatMessageId);
+        this.pushChat(m);
+        if (fresh && (m.channel === "space" || m.channel === "zone") && m.text.length > 0)
+          this.bubbles.set(m.senderId, { chatMessageId: m.chatMessageId, text: m.text, at: now });
         return "state";
       }
       case "chat:history": {
@@ -386,6 +410,8 @@ export class WorldModel {
       }
       case "chat:removed": {
         this.chat = this.chat.filter((m) => m.chatMessageId !== msg.chatMessageId);
+        for (const [userId, bubble] of this.bubbles)
+          if (bubble.chatMessageId === msg.chatMessageId) this.bubbles.delete(userId);
         return "state";
       }
       case "message:rejected": {

@@ -7,8 +7,10 @@ Purpose: build steps that turn the owner's design files and the private LimeZu a
 | File | What it does | Reads | Writes |
 |---|---|---|---|
 | `maps-build.ts` | Builds the team_office render data (`bun run maps:build`) | `design/world-layout.team_office.compact.json`, `design/collision.team_office.json`, `design/collision-export.team_office.json` | `src/maps/team-office.render.json` |
-| `assets-build.ts` | Bakes the team_office tilesets and item sheets (`bun run assets:build`) | `assets-private/limezu-full/...` (gitignored), `src/maps/team-office.render.json` | `apps/web/public/world/*.png`, `apps/web/public/world/team_office/items/*.png` |
+| `assets-build.ts` | Bakes the team_office tilesets, item sheets and avatar sheets (`bun run assets:build`) | `assets-private/limezu-full/...` and `assets-private/avatars/<layer>/*.png` (gitignored), `src/maps/team-office.render.json` | `apps/web/public/world/*.png`, `apps/web/public/world/team_office/items/*.png`, `apps/web/public/world/avatars/<layer>/*.png` |
 | `bake-item-sheet.ts` | `bakeItemSheet(kind, loadSheet)`: draws the pieces of each state, puts the states side by side and scales 2x | an item kind and a sheet loader | a PNG in memory |
+| `bake-avatar-sheets.ts` | `bakeAvatarSheets(files, readSource, write)`: checks each source is 96 x 416, scales it 2x, reports baked and missing files | the catalog file list and a source reader | PNGs through the writer |
+| `scale-png.ts` | `scalePng(png, factor)`: nearest-neighbour scale shared by the item and avatar bakes | | |
 | `composite-pixel.ts` | `compositeOver`: alpha-over of one RGBA pixel, shared by the tile and item bakes | | |
 
 ## Non-obvious rules
@@ -22,6 +24,8 @@ Purpose: build steps that turn the owner's design files and the private LimeZu a
 - `maps-build.ts` prints the number of distinct wall tiles, floor tiles and shadow tiles, and the item and item kind counts, it wrote.
 - The render data comes from `design/`, not Tiled (`spec/_decisions.md`, entry of 02/12/2026).
 
+- Avatar sheets: the file list comes from the Look catalog (`catalogSheetFiles`), not from the folder, so a stray file in `assets-private/avatars/` is ignored. A missing source is a warning, not an error, because the art for the catalog is not complete (see `src/look/README.md`).
+
 ## Testing
 
-`test/scripts/bake-item-sheet.test.ts` covers the item bake with synthetic sheets (state columns, offsets, masks, 2x scale). `assets-build.ts` itself needs the private art and is run by hand. `test/maps/team-office-render.test.ts` checks that the committed render JSON equals what `maps:build` produces from the design files.
+`test/scripts/bake-item-sheet.test.ts` covers the item bake with synthetic sheets (state columns, offsets, masks, 2x scale). `test/scripts/bake-avatar-sheets.test.ts` covers the avatar bake: 2x scale, missing sources, wrong size. `assets-build.ts` itself needs the private art and is run by hand. `test/maps/team-office-render.test.ts` checks that the committed render JSON equals what `maps:build` produces from the design files.

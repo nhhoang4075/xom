@@ -1,4 +1,9 @@
-import type { DIRS } from "@xom/protocol";
+import type { DIRS, Look } from "@xom/protocol";
+
+export interface AvatarBubble {
+  text: string;
+  at: number;
+}
 
 export interface AvatarSnapshot {
   shortId: number;
@@ -8,6 +13,11 @@ export interface AvatarSnapshot {
   y: number;
   dir: (typeof DIRS)[number];
   isSelf: boolean;
+  look: Look;
+  walking: boolean;
+  presence: string;
+  zoneId: string | null;
+  bubble: AvatarBubble | null;
 }
 
 export interface ZoneSnapshot {
@@ -22,6 +32,13 @@ export interface WorldViewSource {
   zones(): Iterable<ZoneSnapshot>;
 }
 
+export interface PresenceColors {
+  online: string;
+  away: string;
+  busy: string;
+  offline: string;
+}
+
 export interface WorldColors {
   text: string;
   zone: string;
@@ -29,4 +46,5 @@ export interface WorldColors {
   zonePrivate: string;
   area: string;
   self: string;
+  presence: PresenceColors;
 }
