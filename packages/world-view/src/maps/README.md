@@ -42,7 +42,7 @@ Purpose: render data for one map: the tile grids of the base layers (floor, floo
 - `walls` is a `SortedTileGrid`: next to `rows` it holds `sortY`, the same grid of sort lines in map px (`EMPTY_TILE` where there is no tile). The scene draws each wall tile as an image at depth `1000 + sortY + x / 100000` (`spec/12-world.md` §4.3a: each wall cell is an item, sorted by its `sortY`).
 - `over` is optional and has no `sortY`: it is a plain tile layer drawn above the sorted world (`spec/12-world.md` §5). A map without the field has no over layer. team_office has none yet: the design files hold no lintel, roof or canopy tile, so nothing is drawn there. A map that has one gets a fourth tileset `<mapKey>-over.png` from `assets:build`.
 - `drawn: false` maps always use the flat fallback tileset.
-- The character foot box (`hitbox`, 28 x 14 world px for team_office) comes from the drawn collision file. The debug overlay uses it.
+- The character foot box (`hitbox`, 26 x 14 world px for team_office) comes from the drawn collision file. The debug overlay uses it.
 
 ## team_office build (`build-team-office-render.ts`)
 

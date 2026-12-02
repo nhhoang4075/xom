@@ -16,7 +16,7 @@ export const SPEED_PX_PER_S = 5 * TILE_PX;
 export const STEP_PX = SPEED_PX_PER_S / TICK_HZ;
 export const INTENT_TTL_TICKS = 4;
 export const MAX_INPUT_AHEAD_TICKS = 16;
-export const HITBOX_W = 28;
+export const HITBOX_W = 26;
 export const HITBOX_H = 14;
 export const SLIP_PX = 6;
 

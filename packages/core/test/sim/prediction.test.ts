@@ -53,12 +53,12 @@ describe("AvatarPredictor", () => {
     expect(end(a, t).x).toBeCloseTo(200 + 5 * PX_PER_TICK, 3);
   });
 
-  test("a wall stops the avatar: foot box 28 px wide against the tile at x = 0..32", () => {
+  test("a wall stops the avatar: foot box 26 px wide against the tile at x = 0..32", () => {
     const a = make();
     a.reset(60, 130, null, 0);
     const t = walk(a, -1, 0, 15);
-    expect(end(a, t).x).toBeGreaterThanOrEqual(46);
-    expect(end(a, t).x).toBeLessThan(47);
+    expect(end(a, t).x).toBeGreaterThanOrEqual(45);
+    expect(end(a, t).x).toBeLessThan(46);
   });
 
   test("a closed door blocks until its trigger opens it", () => {
@@ -80,8 +80,8 @@ describe("AvatarPredictor", () => {
     const closed = make(data(false));
     closed.reset(200, 130, null, 0);
     const t = walk(closed, 1, 0, 15);
-    expect(end(closed, t).x).toBeLessThanOrEqual(306);
-    expect(end(closed, t).x).toBeGreaterThan(305);
+    expect(end(closed, t).x).toBeLessThanOrEqual(307);
+    expect(end(closed, t).x).toBeGreaterThan(306);
     const opening = make(data(true));
     opening.reset(200, 130, null, 0);
     const t2 = walk(opening, 1, 0, 15);

@@ -202,7 +202,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
     },
   ],
   hitbox: {
-    w: 28,
+    w: 26,
     h: 14,
     speed: 160,
   },
@@ -1228,6 +1228,384 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       interact: [],
     },
     {
+      key: "item_47",
+      at: {
+        x: 416,
+        y: 768,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 2,
+            y: 2,
+            w: 90,
+            h: 24,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_49",
+      at: {
+        x: 768,
+        y: 768,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 4,
+            y: 20,
+            w: 56,
+            h: 24,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_52",
+      at: {
+        x: 1184,
+        y: 768,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 0,
+            y: 20,
+            w: 64,
+            h: 24,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_53",
+      at: {
+        x: 352,
+        y: 768,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 6,
+            y: 14,
+            w: 20,
+            h: 16,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_57",
+      at: {
+        x: 576,
+        y: 832,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 4,
+            y: 14,
+            w: 24,
+            h: 30,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_58",
+      at: {
+        x: 1280,
+        y: 864,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 8,
+            y: 4,
+            w: 20,
+            h: 56,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_59",
+      at: {
+        x: 96,
+        y: 832,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 0,
+            y: 2,
+            w: 96,
+            h: 32,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_60",
+      at: {
+        x: 192,
+        y: 864,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 2,
+            y: 16,
+            w: 26,
+            h: 16,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_61",
+      at: {
+        x: 640,
+        y: 832,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 32,
+            y: 28,
+            w: 26,
+            h: 24,
+          },
+          {
+            type: "rect",
+            x: 6,
+            y: 28,
+            w: 24,
+            h: 12,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_62",
+      at: {
+        x: 768,
+        y: 832,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 6,
+            y: 28,
+            w: 26,
+            h: 24,
+          },
+          {
+            type: "rect",
+            x: 34,
+            y: 28,
+            w: 24,
+            h: 12,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_63",
+      at: {
+        x: 1056,
+        y: 832,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 4,
+            y: 12,
+            w: 56,
+            h: 18,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_64",
+      at: {
+        x: 96,
+        y: 896,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 26,
+            y: 28,
+            w: 42,
+            h: 16,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_65",
+      at: {
+        x: 64,
+        y: 864,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 4,
+            y: 2,
+            w: 24,
+            h: 16,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_61",
+      at: {
+        x: 640,
+        y: 896,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 32,
+            y: 28,
+            w: 26,
+            h: 24,
+          },
+          {
+            type: "rect",
+            x: 6,
+            y: 28,
+            w: 24,
+            h: 12,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_62",
+      at: {
+        x: 768,
+        y: 896,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 6,
+            y: 28,
+            w: 26,
+            h: 24,
+          },
+          {
+            type: "rect",
+            x: 34,
+            y: 28,
+            w: 24,
+            h: 12,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_66",
+      at: {
+        x: 1184,
+        y: 928,
+      },
+      colliders: {
+        default: [
+          {
+            type: "poly",
+            points: [
+              [62, 16],
+              [32, 16],
+              [32, 28],
+              [14, 28],
+              [14, 40],
+              [32, 40],
+              [32, 58],
+              [62, 58],
+              [62, 58],
+              [62, 58],
+            ],
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_67",
+      at: {
+        x: 1280,
+        y: 960,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 10,
+            y: 4,
+            w: 20,
+            h: 44,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
+      key: "item_72",
+      at: {
+        x: 1280,
+        y: 1088,
+      },
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 14,
+            y: 4,
+            w: 16,
+            h: 46,
+          },
+        ],
+      },
+      interact: [],
+    },
+    {
       key: "item_75",
       at: {
         x: 1120,
@@ -1238,7 +1616,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           {
             type: "rect",
             x: 0,
-            y: 2,
+            y: 4,
             w: 64,
             h: 24,
           },
@@ -1247,14 +1625,14 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           {
             type: "rect",
             x: 0,
-            y: 2,
+            y: 4,
             w: 10,
             h: 24,
           },
           {
             type: "rect",
             x: 54,
-            y: 2,
+            y: 4,
             w: 10,
             h: 24,
           },
@@ -1387,8 +1765,8 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       interact: [
         {
           type: "circle",
-          x: 32,
-          y: 48,
+          x: 42,
+          y: 32,
           r: 80,
         },
       ],
@@ -1510,12 +1888,12 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           {
             type: "poly",
             points: [
-              [0, 70],
-              [28, 70],
+              [0, 66],
+              [26, 66],
               [28, 40],
               [132, 40],
-              [132, 70],
-              [160, 70],
+              [132, 66],
+              [160, 66],
               [160, 6],
               [0, 6],
             ],
