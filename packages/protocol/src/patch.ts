@@ -1,8 +1,3 @@
-/**
- * Trộn đệ quy hai object (deep merge).
- * - Bỏ qua trường có giá trị `undefined` trong patch.
- * - Object lồng nhau được trộn tiếp; mảng, null và giá trị nguyên thuỷ bị thay thế.
- */
 export function deepMerge<T extends Record<string, unknown>>(base: T, patch: Record<string, unknown>): T {
   const out: Record<string, unknown> = { ...base };
   for (const [key, val] of Object.entries(patch)) {

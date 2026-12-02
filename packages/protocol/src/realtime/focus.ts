@@ -1,21 +1,14 @@
-/** Phiên tập trung, hỏi thăm, nhịp chung của zone. Xem spec/04-realtime.md §10. */
 import { z } from "zod";
 import { FOCUS_END_REASONS } from "#src/enums.ts";
 import { EpochMs, Id, Rhythm, ZoneRhythm, ZoneRhythmKind } from "#src/primitives.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 import { FocusSessionBrief } from "./world.ts";
 
-/**
- * Bắt đầu một phiên tập trung. Mỗi user chỉ có một phiên; phiên cũ (tab khác) kết thúc với reason `replaced`.
- * Hướng: client → world.
- * Gửi: client; cần ack. Nhận: world, trả `focus:started` và phát BusEvent `focus.started`. Tối đa 2 lần/5 giây. Spec/04 §10.
- */
 export const FocusStart = defineMessage(
   "focus:start",
   {
     clientMsgId: ClientMsgId,
     rhythm: Rhythm,
-    /** Nhãn tự do ("Ôn Giải tích"), chỉ người đó thấy (đề xuất). */
     label: z.string().trim().max(80).optional(),
   },
   {
@@ -27,11 +20,6 @@ export const FocusStart = defineMessage(
   },
 );
 
-/**
- * Dừng phiên tập trung; phần đã tập trung vẫn được tính.
- * Hướng: client → world.
- * Gửi: client; cần ack. Nhận: world, trả `focus:ended` và phát BusEvent `focus.ended` cho worker tính thưởng.
- */
 export const FocusStop = defineMessage(
   "focus:stop",
   { clientMsgId: ClientMsgId },
@@ -43,11 +31,6 @@ export const FocusStop = defineMessage(
   },
 );
 
-/**
- * Phiên tập trung đã bắt đầu.
- * Hướng: world → client.
- * Gửi: world. Nhận: mọi tab của user đó.
- */
 export const FocusStarted = defineMessage(
   "focus:started",
   { focusSession: FocusSessionBrief, t: EpochMs },
@@ -58,17 +41,11 @@ export const FocusStarted = defineMessage(
   },
 );
 
-/**
- * Hỏi thăm "Vẫn đang tập trung chứ?" khoảng 60 phút một lần.
- * Hướng: world → client.
- * Gửi: world. Nhận: user đó. Không trả lời (`focus:confirm`) trước `deadline` (10 phút) thì phiên kết thúc `check_missed`.
- */
 export const FocusCheck = defineMessage(
   "focus:check",
   {
     focusSessionId: Id,
     checkId: Id,
-    /** Không trả lời trước mốc này (10 phút) thì phiên kết thúc ở lần trả lời gần nhất. */
     deadline: EpochMs,
     t: EpochMs,
   },
@@ -79,11 +56,6 @@ export const FocusCheck = defineMessage(
   },
 );
 
-/**
- * Trả lời hỏi thăm của `focus:check` (một phím).
- * Hướng: client → world.
- * Gửi: client (hoặc REST từ thông báo đẩy, khi đó api phát BusEvent `focus.confirmed`). Nhận: world. Không cần ack.
- */
 export const FocusConfirm = defineMessage(
   "focus:confirm",
   { focusSessionId: Id, checkId: Id },
@@ -94,11 +66,6 @@ export const FocusConfirm = defineMessage(
   },
 );
 
-/**
- * Phiên tập trung đã kết thúc, kèm số phút được tính (`focusedMinutes`).
- * Hướng: world → client.
- * Gửi: world. Nhận: user đó. Xu do worker cộng sau, báo bằng `wallet:changed`.
- */
 export const FocusEnded = defineMessage(
   "focus:ended",
   {
@@ -106,20 +73,12 @@ export const FocusEnded = defineMessage(
     reason: z.enum(FOCUS_END_REASONS),
     startedAt: EpochMs,
     endedAt: EpochMs,
-    /** Số phút được tính (không gồm phần sau lần trả lời hỏi thăm cuối nếu check_missed). Xu do worker cộng sau, báo bằng wallet:changed. */
     focusedMinutes: z.int().nonnegative(),
     t: EpochMs,
   },
   { direction: "s2c", summary: "Phiên tập trung kết thúc.", audience: "user đó" },
 );
 
-// ---------- nhịp chung ----------
-
-/**
- * Bật nhịp chung (ZoneRhythm) cho zone đang đứng; người bật tự nhập nhịp.
- * Hướng: client → world.
- * Gửi: client; cần ack. Nhận: world, phát `rhythm:state` cho zone.
- */
 export const RhythmStart = defineMessage(
   "rhythm:start",
   { clientMsgId: ClientMsgId, rhythm: ZoneRhythmKind },
@@ -131,11 +90,6 @@ export const RhythmStart = defineMessage(
   },
 );
 
-/**
- * Tắt nhịp chung của zone đang đứng (ai trong zone cũng tắt được, đề xuất).
- * Hướng: client → world.
- * Gửi: client; cần ack. Nhận: world, phát `rhythm:state` với `zoneRhythm: null`.
- */
 export const RhythmStop = defineMessage(
   "rhythm:stop",
   { clientMsgId: ClientMsgId },
@@ -147,11 +101,6 @@ export const RhythmStop = defineMessage(
   },
 );
 
-/**
- * Nhập nhịp chung đang chạy của zone đang đứng (vào giữa chừng thì nhập chu kỳ đang chạy).
- * Hướng: client → world.
- * Gửi: client; cần ack. Nhận: world, phát `rhythm:state`.
- */
 export const RhythmJoin = defineMessage(
   "rhythm:join",
   { clientMsgId: ClientMsgId },
@@ -163,11 +112,6 @@ export const RhythmJoin = defineMessage(
   },
 );
 
-/**
- * Rời nhịp chung nhưng vẫn ở trong zone (ra khỏi zone thì tự rời).
- * Hướng: client → world.
- * Gửi: client; cần ack. Nhận: world, phát `rhythm:state`.
- */
 export const RhythmLeave = defineMessage(
   "rhythm:leave",
   { clientMsgId: ClientMsgId },
@@ -179,16 +123,10 @@ export const RhythmLeave = defineMessage(
   },
 );
 
-/**
- * Trạng thái nhịp chung của zone đổi (bật, tắt, có người nhập/rời, đổi pha). `zoneRhythm: null` là zone không còn nhịp chung.
- * Hướng: world → client.
- * Gửi: world. Nhận: người trong zone (bản rút gọn nằm trong `ZoneState` cho cả xóm).
- */
 export const RhythmState = defineMessage(
   "rhythm:state",
   {
     zoneId: Id,
-    /** null = zone không còn nhịp chung. */
     zoneRhythm: ZoneRhythm.nullable(),
     t: EpochMs,
   },

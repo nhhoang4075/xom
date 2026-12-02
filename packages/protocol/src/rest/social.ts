@@ -1,4 +1,3 @@
-/** Bài đăng, bảng tin, tóm tắt, bình luận, cảm xúc, thông báo, tìm kiếm, báo cáo. */
 import { z } from "zod";
 import {
   COMMENT_TARGETS,
@@ -24,23 +23,14 @@ import {
 import { named } from "#src/registry.ts";
 import { defineEndpoint } from "./define.ts";
 
-/**
- * Nguồn sinh ra một bài recap: tụ họp (`gathering`), sự kiện (`meetup`) hoặc phiên tập trung (`focus_session`).
- * Mỗi nguồn có tối đa một bài recap (ai đăng trước thì người khác thấy bài đó).
- */
 export const RecapSource = named(
   "RecapSource",
   z.object({ kind: z.enum(["gathering", "meetup", "focus_session"]), id: Id }),
 );
-/** Kiểu của {@link RecapSource}. */
 export type RecapSource = z.output<typeof RecapSource>;
 
 const ReactionCount = z.object({ emoji: ReactionEmoji, count: z.int().nonnegative(), mine: z.boolean() });
 
-/**
- * Một bài đăng trên bảng tin hoặc trong xóm, kèm tác giả, ảnh, số bình luận và cảm xúc.
- * Trả về từ `GET /feed`, `/posts/:postId`, danh sách bài của user và của xóm; `recapSource` khác null khi là bài recap.
- */
 export const Post = named(
   "Post",
   z.object({
@@ -48,12 +38,9 @@ export const Post = named(
     kind: z.enum(POST_KINDS),
     author: UserSummary,
     spaceId: Id.nullable(),
-    /** Ai xem được bài (luật ở 02-domain §5.1). */
     audience: z.enum(POST_AUDIENCES),
     text: z.string().max(5000),
-    /** Khoá ảnh trong R2 (tối đa 4). */
     photoKeys: z.array(PhotoKey).max(4),
-    /** Với recap: nguồn sinh ra (gatheringId, meetupId hoặc focusSessionId). */
     recapSource: RecapSource.nullable(),
     commentCount: z.int().nonnegative(),
     reactions: z.array(ReactionCount),
@@ -61,49 +48,33 @@ export const Post = named(
     updatedAt: IsoDateTime,
   }),
 );
-/** Kiểu của {@link Post}. */
 export type Post = z.output<typeof Post>;
-/** Body của `POST /posts`: đăng bài mới, hoặc đăng recap nếu kèm `recapSource`. */
 export const CreatePostRequest = named(
   "CreatePostRequest",
   z.object({
     text: z.string().trim().min(1).max(5000),
     spaceId: Id.optional(),
-    /** Bỏ trống: `members` nếu có spaceId, `followers` nếu không. Sai cặp (spaceId, audience) thì 422. */
     audience: z.enum(POST_AUDIENCES).optional(),
     photoKeys: z.array(PhotoKey).max(4).default([]),
-    /** Có thì đăng thành recap của nguồn đó: phải là người có mặt; nguồn đã có bài recap thì 409 `conflict` kèm `postId`. */
     recapSource: RecapSource.optional(),
   }),
 );
-/** Kiểu của {@link CreatePostRequest}. */
 export type CreatePostRequest = z.input<typeof CreatePostRequest>;
-/**
- * Bản nháp recap: không lưu, api dựng từ dữ liệu của nguồn mỗi lần mở. Chỉ người có mặt xem được.
- * Trả về từ `GET /me/recaps` và `GET /recap-drafts/:sourceKind/:sourceId`; client hiện bản nháp trong ô soạn; đăng bằng `POST /posts` kèm `recapSource`.
- */
 export const RecapDraft = named(
   "RecapDraft",
   z.object({
     source: RecapSource,
     spaceId: Id,
-    /** Tên zone nơi diễn ra (tụ họp, phiên tập trung) hoặc tên sự kiện. */
     title: z.string().max(120),
     startedAt: IsoDateTime,
     endedAt: IsoDateTime,
-    /** Người có mặt, đã bỏ người tắt `appearInRecaps`. */
     participants: z.array(UserSummary),
-    /** Chữ gợi ý; người dùng sửa trước khi đăng. */
     suggestedText: z.string().max(5000),
-    /** Ảnh gợi ý (ảnh chụp bảng trắng lúc kết thúc…). */
     photoKeys: z.array(PhotoKey).max(4),
-    /** Bài recap đã có người khác đăng cho nguồn này; khác null thì client hiện bài đó thay vì ô soạn. */
     postedPostId: Id.nullable(),
   }),
 );
-/** Kiểu của {@link RecapDraft}. */
 export type RecapDraft = z.output<typeof RecapDraft>;
-/** Body của `PATCH /posts/:postId`: sửa từng phần nội dung, ảnh, đối tượng xem của bài. */
 export const UpdatePostRequest = named(
   "UpdatePostRequest",
   z
@@ -114,13 +85,8 @@ export const UpdatePostRequest = named(
     })
     .partial(),
 );
-/** Kiểu của {@link UpdatePostRequest}. */
 export type UpdatePostRequest = z.input<typeof UpdatePostRequest>;
 
-/**
- * Một bình luận dưới bài đăng hoặc đối tượng khác thuộc `COMMENT_TARGETS`.
- * Trả về từ `GET/POST /comments`; `editedAt` khác null nếu đã sửa.
- */
 export const Comment = named(
   "Comment",
   z.object({
@@ -134,27 +100,18 @@ export const Comment = named(
     editedAt: IsoDateTime.nullable(),
   }),
 );
-/** Kiểu của {@link Comment}. */
 export type Comment = z.output<typeof Comment>;
-/** Body của `POST /comments`: đối tượng được bình luận (`targetKind` + `targetId`) và nội dung. */
 export const CreateCommentRequest = named(
   "CreateCommentRequest",
   z.object({ targetKind: z.enum(COMMENT_TARGETS), targetId: Id, text: z.string().trim().min(1).max(2000) }),
 );
-/** Kiểu của {@link CreateCommentRequest}. */
 export type CreateCommentRequest = z.input<typeof CreateCommentRequest>;
-/** Body của `POST /reactions`: thêm cảm xúc (emoji) lên một đối tượng thuộc `REACTION_TARGETS`. */
 export const ReactionRequest = named(
   "ReactionRequest",
   z.object({ targetKind: z.enum(REACTION_TARGETS), targetId: Id, emoji: ReactionEmoji }),
 );
-/** Kiểu của {@link ReactionRequest}. */
 export type ReactionRequest = z.input<typeof ReactionRequest>;
 
-/**
- * Một thông báo trong hộp thông báo của user.
- * `data` là dữ liệu tuỳ theo `kind`; `readAt` null nghĩa là chưa đọc.
- */
 export const Notification = named(
   "Notification",
   z.object({
@@ -167,28 +124,19 @@ export const Notification = named(
     createdAt: IsoDateTime,
   }),
 );
-/** Kiểu của {@link Notification}. */
 export type Notification = z.output<typeof Notification>;
-/** Body của `POST /notifications/read`: danh sách `notificationIds` (1–100) hoặc `{ all: true }` cho tất cả. */
 export const MarkNotificationsReadRequest = named(
   "MarkNotificationsReadRequest",
   z.union([z.object({ notificationIds: z.array(Id).min(1).max(100) }), z.object({ all: z.literal(true) })]),
 );
-/** Kiểu của {@link MarkNotificationsReadRequest}. */
 export type MarkNotificationsReadRequest = z.input<typeof MarkNotificationsReadRequest>;
-/** Body của `POST /push-subscriptions`: subscription Web Push (VAPID) của trình duyệt. */
 export const PushSubscriptionRequest = named(
   "PushSubscriptionRequest",
   z.object({ endpoint: z.url(), keys: z.object({ p256dh: z.string(), auth: z.string() }) }),
   "Web Push (VAPID) subscription của trình duyệt.",
 );
-/** Kiểu của {@link PushSubscriptionRequest}. */
 export type PushSubscriptionRequest = z.input<typeof PushSubscriptionRequest>;
 
-/**
- * Một kết quả tìm kiếm, phân biệt theo `kind`: `user`, `space` hoặc `post`.
- * Trả về từ `GET /search`.
- */
 export const SearchResult = named(
   "SearchResult",
   z.discriminatedUnion("kind", [
@@ -203,13 +151,8 @@ export const SearchResult = named(
     z.object({ kind: z.literal("post"), postId: Id, excerpt: z.string(), author: UserSummary }),
   ]),
 );
-/** Kiểu của {@link SearchResult}. */
 export type SearchResult = z.output<typeof SearchResult>;
 
-/**
- * Một báo cáo vi phạm (user, bài, bình luận…) trong hàng chờ kiểm duyệt.
- * Người dùng gửi qua `POST /reports`; owner/admin xem ở `GET /spaces/:spaceId/reports` và xử lý ở `PATCH /reports/:reportId`.
- */
 export const Report = named(
   "Report",
   z.object({
@@ -225,9 +168,7 @@ export const Report = named(
     resolvedAt: IsoDateTime.nullable(),
   }),
 );
-/** Kiểu của {@link Report}. */
 export type Report = z.output<typeof Report>;
-/** Body của `POST /reports`: đối tượng, lý do và ghi chú tuỳ chọn. */
 export const CreateReportRequest = named(
   "CreateReportRequest",
   z.object({
@@ -237,9 +178,7 @@ export const CreateReportRequest = named(
     note: z.string().max(1000).optional(),
   }),
 );
-/** Kiểu của {@link CreateReportRequest}. */
 export type CreateReportRequest = z.input<typeof CreateReportRequest>;
-/** Body của `PATCH /reports/:reportId`: `resolved` (đã xử lý) hoặc `dismissed` (bỏ qua), có thể kèm gỡ đối tượng bị báo cáo. */
 export const ResolveReportRequest = named(
   "ResolveReportRequest",
   z.object({
@@ -248,13 +187,11 @@ export const ResolveReportRequest = named(
     note: z.string().max(1000).optional(),
   }),
 );
-/** Kiểu của {@link ResolveReportRequest}. */
 export type ResolveReportRequest = z.input<typeof ResolveReportRequest>;
 
 const P = { postId: z.object({ postId: Id }) };
 const tag = "social";
 const tagMod = "moderation";
-/** Các endpoint của file này theo thứ tự khai báo; giữ kiểu literal để `EndpointMap` suy ra kiểu theo `operationId`. */
 export const socialEndpoints = [
   defineEndpoint({
     operationId: "getFeed",

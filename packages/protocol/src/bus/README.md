@@ -1,0 +1,36 @@
+# src/bus
+
+Purpose: the internal events between services (EventBus on Redis Streams). Each event is declared with `defineBusEvent(type, producer, summary, shape)`; `busEventDefs` lists them all for the AsyncAPI generator and for the tests. The spec is spec/04-realtime.md §13 and spec/03-architecture.md.
+
+## Envelope and transport
+
+- Stream: `BUS_STREAM = "bus:activity"`. Every service reads with its own consumer group (`worker`, `world`).
+- Each entry has two fields: `type` (for cheap filtering) and `payload` (the JSON of the whole event). `toStreamFields` validates before encoding; `parseStreamFields` validates when reading.
+- Encoding is JSON, not MessagePack, so non-TypeScript services can read it.
+- Envelope: `{ busEventId, type, v, t, spaceId | null, data }`. `v` is `BUS_EVENT_VERSION` (1): raise it only for a breaking change of an event type. `t` is the server clock in epoch ms.
+- `busEventId` is a UUIDv7 and is the base idempotency key when the worker grants rewards.
+- Type names are `entity.pastTense` (`focus.ended`, `reward.granted`). The test checks names are unique and in that form.
+
+## Producers and consumers
+
+Producers are `api`, `world`, `collab` and `worker` (`BUS_PRODUCERS`). Each event has one producer. The consumer column is the service that acts on it.
+
+| Producer | Events (consumer) |
+|---|---|
+| world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent` (worker) |
+| collab | `collab.contributed` (worker) |
+| api | `focus.confirmed` (world); `file.added`, `file.removed`, `file.pinned`, `file.unpinned` (world); `file.added`, `file.opened` (worker); `item.purchased`, `item.moved`, `item.removed`, `item.upgraded` (world); `zone.configured` (world); `member.joined` (worker); `member.updated`, `member.left`, `space.deleted`, `look.changed` (world); `post.created`, `comment.created`, `reaction.added`, `follow.created` (worker); `meetup.created`, `meetup.updated`, `meetup.cancelled` (worker); `vote.opened`, `vote.closed` (worker); `build.contributed` (worker) |
+| api and worker | `wallet.changed` (world) |
+| worker | `gathering.ended` (worker); `meetup.started`, `meetup.reminded`, `meetup.ended` (world; `meetup.ended` also worker); `reward.granted` (worker); `quest.progressed`, `area.unlocked`, `space.level_changed` (world); `notification.created` (world and the notifier for push and email) |
+
+## Rules that are easy to miss
+
+- `zone.entered` and `zone.left` bracket a `ZoneVisit`; the worker uses them for gatherings and meetup attendance.
+- `thanks.sent` is published by world only, because world knows who is in the same zone. The worker applies the reward law and the daily cap.
+- `chat.sent` carries character counts, not the message text (proposal in the code comment).
+- `wallet.changed` has two producers: api for purchases and fund contributions, worker for rewards. World forwards it as `wallet:changed`.
+- `meetup.created` and `meetup.updated` make the worker schedule (or reschedule) the 10-minute reminder job.
+
+## Testing
+
+`test/bus.test.ts` checks name format and uniqueness, that the `BusEvent` union covers every definition, that each event has one example in `examples.ts`, and that every example round-trips through the Redis Stream fields.

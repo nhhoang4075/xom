@@ -11,7 +11,6 @@ import { ClientMessage, messageDefs, ServerMessage } from "#src/realtime/index.t
 
 const examples: Record<string, Record<string, unknown>> = { ...clientExamples, ...serverExamples };
 
-/** Động từ mệnh lệnh cho phép ở message client gửi. */
 const IMPERATIVE = new Set([
   "ping",
   "join",
@@ -31,7 +30,6 @@ const IMPERATIVE = new Set([
   "confirm",
   "set_state",
 ]);
-/** Danh từ trạng thái cho phép ở message server gửi (ngoài dạng quá khứ -ed / bất quy tắc). */
 const NOUNS = new Set([
   "pong",
   "closing",
@@ -46,8 +44,8 @@ const NOUNS = new Set([
 const IRREGULAR_PAST = new Set(["left", "sent", "shown", "given"]);
 const BANNED = /\b(room|player|event|session|chunk|pomodoro|state_delta)\b/;
 
-describe("tên message", () => {
-  test("type theo entity:verb, snake_case, không trùng", () => {
+describe("message names", () => {
+  test("type follows entity:verb in snake_case, no duplicates", () => {
     const seen = new Set<string>();
     for (const d of messageDefs) {
       expect(d.type).toMatch(/^[a-z]+(?:_[a-z]+)*:[a-z]+(?:_[a-z]+)*$/);
@@ -56,7 +54,7 @@ describe("tên message", () => {
       seen.add(d.type);
     }
   });
-  test("C→S dùng động từ mệnh lệnh, S→C dùng quá khứ hoặc danh từ trạng thái", () => {
+  test("C→S uses imperative verbs, S→C uses past tense or state nouns", () => {
     for (const d of messageDefs) {
       const verb = d.type.split(":")[1] as string;
       if (d.direction === "c2s")
@@ -68,7 +66,7 @@ describe("tên message", () => {
       }
     }
   });
-  test("union ClientMessage/ServerMessage phủ đúng mọi message theo chiều", () => {
+  test("the ClientMessage/ServerMessage unions cover exactly every message of their direction", () => {
     const c: string[] = ClientMessage.options.map((o) => o.shape.type.value).sort();
     const s: string[] = ServerMessage.options.map((o) => o.shape.type.value).sort();
     expect(c).toEqual(
@@ -84,7 +82,7 @@ describe("tên message", () => {
         .sort(),
     );
   });
-  test("mọi C→S có giới hạn tần suất; message ack có clientMsgId", () => {
+  test("every C→S has a rate limit; ack messages carry clientMsgId", () => {
     for (const d of messageDefs.filter((x) => x.direction === "c2s")) {
       expect(d.rate).toBeDefined();
       if (d.ack) expect(Object.keys(d.schema.shape)).toContain("clientMsgId");
@@ -92,12 +90,12 @@ describe("tên message", () => {
   });
 });
 
-describe("ví dụ hợp lệ", () => {
-  test("mỗi message có đúng một ví dụ", () => {
+describe("valid examples", () => {
+  test("each message has exactly one example", () => {
     expect(Object.keys(examples).sort()).toEqual(messageDefs.map((d) => d.type).sort());
   });
   for (const d of messageDefs) {
-    test(`${d.type}: parse được và MessagePack khứ hồi`, () => {
+    test(`${d.type}: parses and round-trips through MessagePack`, () => {
       const ex = examples[d.type];
       expect(d.schema.safeParse(ex).success).toBe(true);
       if (d.direction === "c2s") {
@@ -113,9 +111,9 @@ describe("ví dụ hợp lệ", () => {
   }
 });
 
-describe("ví dụ không hợp lệ bị từ chối", () => {
+describe("invalid examples are rejected", () => {
   for (const d of messageDefs) {
-    test(`${d.type}: thiếu trường bắt buộc, sai type`, () => {
+    test(`${d.type}: missing required field, wrong type`, () => {
       const ex = examples[d.type] as Record<string, unknown>;
       const union = d.direction === "c2s" ? ClientMessage : ServerMessage;
       expect(union.safeParse({ ...ex, type: "nope:nope" }).success).toBe(false);
@@ -133,26 +131,29 @@ describe("ví dụ không hợp lệ bị từ chối", () => {
     });
   }
   const bad: [string, Record<string, unknown>][] = [
-    ["avatar:move dx ngoài -1..1", { ...clientExamples["avatar:move"], dx: 2 }],
-    ["avatar:move tick âm", { ...clientExamples["avatar:move"], tick: -1 }],
-    ["avatar:move gửi toạ độ thay vì hướng", { type: "avatar:move", tick: 1, x: 10, y: 10 }],
-    ["chat:send text rỗng", { ...clientExamples["chat:send"], text: "   " }],
-    ["chat:send text quá dài", { ...clientExamples["chat:send"], text: "a".repeat(2001) }],
-    ["zone:knock zoneId không phải UUIDv7", { ...clientExamples["zone:knock"], zoneId: "123" }],
+    ["avatar:move dx outside -1..1", { ...clientExamples["avatar:move"], dx: 2 }],
+    ["avatar:move negative tick", { ...clientExamples["avatar:move"], tick: -1 }],
+    ["avatar:move sends coordinates instead of a direction", { type: "avatar:move", tick: 1, x: 10, y: 10 }],
+    ["chat:send empty text", { ...clientExamples["chat:send"], text: "   " }],
+    ["chat:send text too long", { ...clientExamples["chat:send"], text: "a".repeat(2001) }],
+    ["zone:knock zoneId is not a UUIDv7", { ...clientExamples["zone:knock"], zoneId: "123" }],
     ["space:join protocolVersion 0", { ...clientExamples["space:join"], protocolVersion: 0 }],
     ["presence:set offline", { type: "presence:set", state: "offline" }],
-    ["rhythm:start nhịp free", { ...clientExamples["rhythm:start"], rhythm: "free" }],
-    ["focus:start nhịp lạ", { ...clientExamples["focus:start"], rhythm: "pomodoro" }],
-    ["camera:view zoom lạ", { ...clientExamples["camera:view"], zoomLevel: "huge" }],
-    ["item:set_state function lạ", { ...clientExamples["item:set_state"], state: { function: "sofa" } }],
+    ["rhythm:start with the free rhythm", { ...clientExamples["rhythm:start"], rhythm: "free" }],
+    ["focus:start with an unknown rhythm", { ...clientExamples["focus:start"], rhythm: "pomodoro" }],
+    ["camera:view with an unknown zoom", { ...clientExamples["camera:view"], zoomLevel: "huge" }],
+    [
+      "item:set_state with an unknown function",
+      { ...clientExamples["item:set_state"], state: { function: "sofa" } },
+    ],
   ];
   for (const [name, msg] of bad) test(name, () => expect(ClientMessage.safeParse(msg).success).toBe(false));
-  test("avatars:delta tuple thiếu phần tử", () => {
+  test("avatars:delta tuple missing an element", () => {
     expect(
       ServerMessage.safeParse({ ...serverExamples["avatars:delta"], avatars: [[3, 400, 256]] }).success,
     ).toBe(false);
   });
-  test("chat:history quá 50 tin", () => {
+  test("chat:history over 50 messages", () => {
     const h = serverExamples["chat:history"];
     expect(ServerMessage.safeParse({ ...h, chatMessages: Array(51).fill(h.chatMessages[0]) }).success).toBe(
       false,
@@ -161,22 +162,22 @@ describe("ví dụ không hợp lệ bị từ chối", () => {
 });
 
 describe("codec", () => {
-  test("bytes không phải MessagePack", () => {
+  test("bytes that are not MessagePack", () => {
     expect(decodeClientMessage(new Uint8Array([0xc1])).ok).toBe(false);
   });
-  test("frame quá lớn bị từ chối trước khi decode", () => {
+  test("an oversized frame is rejected before decoding", () => {
     const r = decodeClientMessage(encodeMessage({ type: "chat:send", text: "a".repeat(5000) }));
     expect(r).toEqual({ ok: false, reason: "too_large" });
   });
-  test("message sai trả về type để world gửi message:rejected", () => {
+  test("an invalid message returns its type so the world can send message:rejected", () => {
     const r = decodeClientMessage(encodeMessage({ type: "avatar:move", tick: -1, dx: 0, dy: 0 }));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.type).toBe("avatar:move");
   });
-  test("encode từ chối message sai khi validate", () => {
+  test("encode rejects an invalid message when validating", () => {
     expect(() => encodeServerMessage({ type: "zone:left" } as never)).toThrow();
   });
-  test("avatars:delta gộp gọn: 50 avatar < 600 byte", () => {
+  test("avatars:delta stays compact: 50 avatars < 600 bytes", () => {
     const avatars = Array.from(
       { length: 50 },
       (_, i) => [i, 1000 + i * 7, 2000 + i * 3, 4] as [number, number, number, number],
