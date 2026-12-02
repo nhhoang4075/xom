@@ -1,6 +1,7 @@
 import { PNG } from "pngjs";
 import { ART_SCALE, ART_TILE_PX, type ItemKind, type ItemPiece } from "#src/maps/render-map.ts";
 import { compositeOver } from "./composite-pixel.ts";
+import { scalePng } from "./scale-png.ts";
 
 export type SheetLoader = (file: string) => PNG;
 
@@ -34,19 +35,6 @@ function drawPiece(frame: PNG, source: PNG, piece: ItemPiece): void {
   for (const [column, row] of cells) blitCell(frame, source, piece, column, row);
 }
 
-function scaleUp(art: PNG, factor: number): PNG {
-  const out = new PNG({ width: art.width * factor, height: art.height * factor });
-  for (let y = 0; y < out.height; y++)
-    for (let x = 0; x < out.width; x++)
-      art.data.copy(
-        out.data,
-        (y * out.width + x) * 4,
-        (Math.floor(y / factor) * art.width + Math.floor(x / factor)) * 4,
-        (Math.floor(y / factor) * art.width + Math.floor(x / factor)) * 4 + 4,
-      );
-  return out;
-}
-
 export function bakeItemSheet(kind: ItemKind, loadSheet: SheetLoader): PNG {
   const { w, h } = kind.frame;
   const art = new PNG({ width: w * kind.states.length, height: h });
@@ -55,5 +43,5 @@ export function bakeItemSheet(kind: ItemKind, loadSheet: SheetLoader): PNG {
     for (const piece of state.pieces) drawPiece(frame, loadSheet(piece.file), piece);
     PNG.bitblt(frame, art, 0, 0, w, h, column * w, 0);
   });
-  return scaleUp(art, ART_SCALE);
+  return scalePng(art, ART_SCALE);
 }
