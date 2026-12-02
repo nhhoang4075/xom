@@ -5826,9 +5826,9 @@ components:
         type:
           type: string
           const: avatar:move
-        seq:
+        tick:
           type: integer
-          exclusiveMinimum: 0
+          minimum: 0
           maximum: 9007199254740991
         dx:
           type: integer
@@ -5847,10 +5847,10 @@ components:
             - up
       required:
         - type
-        - seq
+        - tick
         - dx
         - dy
-      description: Ý định di chuyển (hướng + seq). Tối đa 20 lần/giây.
+      description: Ý định di chuyển (hướng + tick). Tối đa 20 lần/giây.
     AvatarsDeltaMessage:
       type: object
       properties:
@@ -5882,12 +5882,9 @@ components:
               - type: integer
                 minimum: 0
                 maximum: 15
-              - type: integer
-                minimum: 0
-                maximum: 9007199254740991
             items: false
-            minItems: 5
-            maxItems: 5
+            minItems: 4
+            maxItems: 4
         farAvatars:
           type: array
           items:
@@ -6701,7 +6698,7 @@ components:
       required:
         - type
         - clientT
-      description: "Nhịp sống tầng ứng dụng, mỗi 15 giây (đề xuất). Dùng để đo RTT và ước lượng giờ server."
+      description: "Nhịp sống tầng ứng dụng, mỗi 1 giây. Dùng để đo RTT và ước lượng giờ server."
     ConnectionPongMessage:
       type: object
       properties:
@@ -6716,11 +6713,23 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        tick:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        late:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        slackMs:
+          type: number
       required:
         - type
         - clientT
         - t
-      description: "Trả lời connection:ping: lặp lại clientT, kèm giờ server t."
+        - tick
+        - late
+      description: "Trả lời connection:ping: lặp lại clientT, kèm giờ server t, tick, late và slackMs."
     ConnectionTokenRequest:
       type: object
       properties:
@@ -12620,10 +12629,6 @@ components:
                 - guest
             resumed:
               type: boolean
-            lastSeq:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
             focusSession:
               anyOf:
                 - $ref: "#/components/schemas/FocusSessionBrief"
@@ -12633,7 +12638,6 @@ components:
             - shortId
             - role
             - resumed
-            - lastSeq
             - focusSession
         spaceLevel:
           type: integer

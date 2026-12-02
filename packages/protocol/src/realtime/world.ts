@@ -148,8 +148,6 @@ export const SpaceSnapshot = defineMessage(
       role: Role,
       /** true nếu nối lại trong thời gian ân hạn: giữ vị trí, zone, phiên tập trung. */
       resumed: z.boolean(),
-      /** Seq cuối của avatar:move server đã xử lý (0 nếu connection mới). */
-      lastSeq: z.int().nonnegative(),
       focusSession: FocusSessionBrief.nullable(),
     }),
     spaceLevel: z.int().min(1).max(4),
@@ -169,31 +167,30 @@ export const SpaceSnapshot = defineMessage(
 // ---------- di chuyển ----------
 
 /**
- * Ý định di chuyển: hướng (`dx`, `dy`) và số thứ tự `seq`; client không bao giờ gửi toạ độ.
+ * Ý định di chuyển: hướng (`dx`, `dy`) gắn với `tick` server mà input nhắm tới; client không bao giờ gửi toạ độ.
  * Client gửi khi hướng đổi (bắt đầu, đổi hướng, dừng) và lặp lại khi đang đi, tối đa 20 lần/giây.
  * Hướng: client → world.
- * Nhận: world, tự tính vị trí theo tốc độ cố định và va chạm rồi báo bằng `avatars:delta`. Không cần ack (đã có `seq`). Spec/04 §3.
+ * Nhận: world, tự tính vị trí theo tốc độ cố định và va chạm rồi báo bằng `avatars:delta`. Không cần ack (đã có `tick` của `avatars:delta`). Spec/04 §3.
  */
 export const AvatarMove = defineMessage(
   "avatar:move",
   {
-    /** Tăng dần trong một connection, bắt đầu từ 1. */
-    seq: z.int().positive(),
+    /** Tick server mà input nhắm tới. */
+    tick: z.int().nonnegative(),
     /** -1, 0, 1 theo trục x/y. dx = dy = 0 nghĩa là dừng. */
     dx: z.int().min(-1).max(1),
     dy: z.int().min(-1).max(1),
     /** Hướng mặt khi dừng hoặc quay tại chỗ; bỏ trống thì server suy ra từ dx, dy. */
     dir: Dir.optional(),
   },
-  { direction: "c2s", summary: "Ý định di chuyển (hướng + seq). Tối đa 20 lần/giây.", rate: perSecond(20) },
+  { direction: "c2s", summary: "Ý định di chuyển (hướng + tick). Tối đa 20 lần/giây.", rate: perSecond(20) },
 );
 
 /**
- * Một avatar trong delta, dạng mảng cho gọn: `[shortId, x, y, state, seq]`.
+ * Một avatar trong delta, dạng mảng cho gọn: `[shortId, x, y, state]`.
  * `state`: bit 0–1 = chỉ số hướng theo {@link DIRS} (down=0, left=1, right=2, up=3); bit 2 = đang đi.
- * `seq`: `avatar:move` cuối đã xử lý của avatar đó (client dùng để reconcile avatar của mình).
  */
-export const DeltaAvatar = z.tuple([ShortId, Px, Px, z.int().min(0).max(15), z.int().nonnegative()]);
+export const DeltaAvatar = z.tuple([ShortId, Px, Px, z.int().min(0).max(15)]);
 /** Avatar ở xa (giai đoạn 2, LOD): `[shortId, qx, qy, state]`, toạ độ làm tròn theo 1/4 ô: `qx = round(x / 8)`. */
 export const DeltaFarAvatar = z.tuple([ShortId, z.int().min(0), z.int().min(0), z.int().min(0).max(15)]);
 

@@ -134,8 +134,8 @@ describe("ví dụ không hợp lệ bị từ chối", () => {
   }
   const bad: [string, Record<string, unknown>][] = [
     ["avatar:move dx ngoài -1..1", { ...clientExamples["avatar:move"], dx: 2 }],
-    ["avatar:move seq 0", { ...clientExamples["avatar:move"], seq: 0 }],
-    ["avatar:move gửi toạ độ thay vì hướng", { type: "avatar:move", seq: 1, x: 10, y: 10 }],
+    ["avatar:move tick âm", { ...clientExamples["avatar:move"], tick: -1 }],
+    ["avatar:move gửi toạ độ thay vì hướng", { type: "avatar:move", tick: 1, x: 10, y: 10 }],
     ["chat:send text rỗng", { ...clientExamples["chat:send"], text: "   " }],
     ["chat:send text quá dài", { ...clientExamples["chat:send"], text: "a".repeat(2001) }],
     ["zone:knock zoneId không phải UUIDv7", { ...clientExamples["zone:knock"], zoneId: "123" }],
@@ -149,7 +149,7 @@ describe("ví dụ không hợp lệ bị từ chối", () => {
   for (const [name, msg] of bad) test(name, () => expect(ClientMessage.safeParse(msg).success).toBe(false));
   test("avatars:delta tuple thiếu phần tử", () => {
     expect(
-      ServerMessage.safeParse({ ...serverExamples["avatars:delta"], avatars: [[3, 400, 256, 6]] }).success,
+      ServerMessage.safeParse({ ...serverExamples["avatars:delta"], avatars: [[3, 400, 256]] }).success,
     ).toBe(false);
   });
   test("chat:history quá 50 tin", () => {
@@ -169,7 +169,7 @@ describe("codec", () => {
     expect(r).toEqual({ ok: false, reason: "too_large" });
   });
   test("message sai trả về type để world gửi message:rejected", () => {
-    const r = decodeClientMessage(encodeMessage({ type: "avatar:move", seq: -1, dx: 0, dy: 0 }));
+    const r = decodeClientMessage(encodeMessage({ type: "avatar:move", tick: -1, dx: 0, dy: 0 }));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.type).toBe("avatar:move");
   });
@@ -179,7 +179,7 @@ describe("codec", () => {
   test("avatars:delta gộp gọn: 50 avatar < 600 byte", () => {
     const avatars = Array.from(
       { length: 50 },
-      (_, i) => [i, 1000 + i * 7, 2000 + i * 3, 4, 100 + i] as [number, number, number, number, number],
+      (_, i) => [i, 1000 + i * 7, 2000 + i * 3, 4] as [number, number, number, number],
     );
     const bytes = encodeServerMessage(
       { type: "avatars:delta", tick: 123456, t: 1_792_224_000_000, avatars },
