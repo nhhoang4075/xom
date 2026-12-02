@@ -1041,45 +1041,44 @@ describe("permissions changed mid-session", () => {
     expect(ofType(lock.out, "message:rejected")[0]?.message.code).toBe("forbidden");
   });
 
-  test("losing zone_access while inside a private zone: the avatar leaves the zone and returns to the lobby", () => {
+  test("losing zone_access while inside a private zone: the avatar stays inside", () => {
     const h = new Harness();
     h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.tick();
     expect(h.sim.occupantsOf(TEST_ZONE_LIBRARY)).toEqual([LAN]);
     const r = h.sim.setZoneAccess(LAN, [], h.now);
-    expect(ofType(r.out, "zone:left")).toHaveLength(1);
-    expect(r.facts.some((f) => f.kind === "zone_left")).toBe(true);
-    expect(h.sim.occupantsOf(TEST_ZONE_LIBRARY)).toEqual([]);
-    expect(h.pos(LAN).zoneId).toBeNull();
+    expect(ofType(r.out, "zone:access_changed")).toHaveLength(1);
+    expect(ofType(r.out, "zone:left")).toHaveLength(0);
     h.ticks(3);
-    expect(h.pos(LAN).zoneId).toBeNull();
+    expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
 
-  test("demoting admin to member while standing in a private zone without access: the avatar is removed", () => {
+  test("demoting admin to member while standing in a private zone without access: the avatar stays inside", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 9 }, "admin");
     h.tick();
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
-    const r = h.sim.setRole(AN, "member", h.now);
-    expect(ofType(r.out, "zone:left")).toHaveLength(1);
-    expect(h.pos(AN).zoneId).toBeNull();
+    const r = h.sim.setRole(AN, "member");
+    expect(ofType(r.out, "zone:left")).toHaveLength(0);
+    h.ticks(3);
+    expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
 
-  test("reconnecting within grace after losing access: re-checked before the snapshot is sent", () => {
+  test("reconnecting within grace after losing access: the avatar is still inside", () => {
     const h = new Harness();
     h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.tick();
     h.sim.disconnect(LAN, h.now);
     const r = h.join(LAN, undefined, "member", []);
-    expect(ofType(r.out, "zone:left")).toHaveLength(1);
-    expect(h.pos(LAN).zoneId).toBeNull();
+    expect(ofType(r.out, "zone:left")).toHaveLength(0);
+    expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
 
   test("still has access: nothing changes", () => {
     const h = new Harness();
     h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.tick();
-    const r = h.sim.setRole(LAN, "admin", h.now);
+    const r = h.sim.setRole(LAN, "admin");
     expect(r.out).toHaveLength(0);
     expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_LIBRARY);
   });

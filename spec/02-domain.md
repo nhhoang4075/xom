@@ -67,7 +67,7 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 
 ### 2.2 Permission to enter a zone (`decideZoneEntry`)
 
-> Step 1 (`private` zones and `zone_access`) is postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`). In this phase every zone is `open`: any member can enter, unless there is a private event (step 2) or the zone is locked (steps 3-5). If redone later, the proposal discussed: do not remove people who are inside a zone when permissions change, and people not on the list may press "Xin vào" (Ask to enter).
+> Step 1 (`private` zones and `zone_access`) is postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`). In this phase every zone is `open`: any member can enter, unless there is a private event (step 2) or the zone is locked (steps 3-5). If redone later, the proposal discussed: people not on the list may press "Xin vào" (Ask to enter).
 
 The world checks in order and stops at the first rule that blocks:
 
@@ -80,7 +80,7 @@ The world checks in order and stops at the first rule that blocks:
 | 5 | Zone is locked | Block `locked`, show the **Xin vào** (Ask to enter) button |
 | 6 | Otherwise | Enter |
 
-- `zone_access` is stored per user (Owner/Admin can always enter). When access is removed while inside: the world moves the avatar to the nearest tile outside the door ≤ 2 s.
+- `zone_access` is stored per user (Owner/Admin can always enter). Nobody is moved out of a zone they are already in: when access or a role is removed, or the zone turns `private`, the person stays until they leave and cannot come back without permission.
 - A `members` event with a zone reservation: only shows "Đang có lịch: …" (Booked now: …), blocks nobody.
 
 ### 2.3 Joining a xóm (`visibility`, `joinPolicy`)
@@ -627,3 +627,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 0.4 | 22/10/2026 | Permission table: invite defaults 100 uses, 7-day expiry (approved by the project owner, see `_decisions.md`) |
 | 0.6 | 23/10/2026 | Added §2.3 `joinPolicy`, `maxMembers`; postponed `private` zones and `zone_access` (approved by the project owner, see `_decisions.md`) |
 | 0.5 | 23/10/2026 | "Day"/"week" by the user's and the xóm's time zone (§1, §6.5); dropped pair streak and pair quests; xóm quest rewards are given to participants (approved by the project owner, see `_decisions.md`) |
+| 0.7 | 03/12/2026 | §2.2: removing access or a role no longer moves a person out of the zone they are in (approved by the project owner, see `_decisions.md`) |

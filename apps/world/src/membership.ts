@@ -35,7 +35,7 @@ export function createMembershipCheck({ db, log, now, runtimes, closeConn }: Mem
             evictConn({ runtimes, now, closeConn }, conn, "removed");
           } else if (role !== conn.role) {
             conn.role = role;
-            runtimes.emit(rt, rt.sim.setRole(userId, role, t), t);
+            runtimes.emit(rt, rt.sim.setRole(userId, role), t);
           }
         }
       }

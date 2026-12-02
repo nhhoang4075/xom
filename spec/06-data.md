@@ -1,6 +1,6 @@
 # 06 · Data: Postgres, Redis, R2
 
-> Names follow `00-glossary.md`. The source of truth for columns and constraints is code: `packages/db/src/schema/*.ts` and the SQL migrations in `packages/db/drizzle/`. This file explains **why** and **who writes**; when they diverge, fix to match the code.
+> Names follow `00-glossary.md`. Columns and constraints are defined in `packages/db/src/schema/*.ts` and the SQL migrations in `packages/db/drizzle/`. This file explains **why** and **who writes**. Code that differs from this file is a bug in the code; this file changes only by a decision of the project owner (`AGENTS.md`).
 > Items marked "(proposed)" are designs set by the data agent on its own, awaiting the project owner's approval.
 
 ## 1. General conventions
@@ -207,7 +207,7 @@ Lifecycle:
 
 **Account deletion** (PRD v1: "Users can delete their account and all their data"), proposed:
 
-1. The user requests → `users.deletion_requested_at = now()`, revoke all `refresh_tokens`, hide the profile. Can change their mind within **7 days**.
+1. The user requests → `users.deletion_requested_at = now()`, revoke all `refresh_tokens`, hide the profile. Signing in again within **14 days** cancels the request (`02-domain.md` §5).
 2. When it expires, worker (a job) runs one transaction:
    - hard delete: `auth_identities`, `refresh_tokens`, `user_settings`, `follows` (both directions), `posts`, `comments`, `reactions`, `notifications`, `user_items`, the user's wallets (the ledger of those wallets is deleted by cascade: the only exception to the append-only ledger), `focus_sessions`, `zone_visits`, `trees`, `streaks`, personal `quest_progress`/`quests`, `meetup_rsvps`, `meetup_attendance`, `file_opens`, `thanks`, the user's `chat_messages`, `guestbook_entries`, `space_members`;
    - files the user uploaded: soft delete (enter the 30-day cycle);
@@ -260,3 +260,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.6 (22/10/2026): profile photos also accept a `.jpg` key when the browser cannot export WebP (§6; approved by the project owner, see `_decisions.md`).
 - v0.7 (02/12/2026): `look_layer` reduced from eight values to `body`, `outfit`, `hair`; `users.look` not in the three-layer form becomes `{}`; old `wearable` items are marked `retired_at` and moved to the nearest new layer, no row is deleted (`0014_avatar_look_layers`; approved by the project owner, see `_decisions.md`).
 - v0.8 (03/12/2026): the `zone_access` row is no longer "postponed": world already reads this table and sends the list to the client (no schema change; approved by the project owner, see `_decisions.md`).
+- v0.9 (03/12/2026): account deletion waits 14 days instead of 7; the header no longer says to follow the code when the two diverge (approved by the project owner, see `_decisions.md`).

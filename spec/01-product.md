@@ -321,7 +321,7 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 | S2 · Meeting each other | 5–6 | Proximity, zones, room lock, chat; k6 for the world | F-MED-01, 02, 04, 06, 12, F-WLD-05, 06, 07, 08, 10, F-CHT-01, 02, 03, 04, F-ADM-02, 03 → **M1 (internal alpha)** |
 | S3 · Doing things together + core economy | 7–8 | Whiteboard, notes, document cabinet, focus sessions, wallet/ledger, rewards, shop | F-COL-01, 02, F-WLD-09, F-FIL-01, 02, 04, F-FOC-01, 02, F-ECO-01–06, F-GAM-02 |
 | S4 · Building together + social | 9–10 | Xóm levels, areas, construction projects, feed | F-GAM-01, 03, F-WLD-11, F-SOC-02, 03, 04, F-ACC-02, 05, F-ACC-11 → **M2 (beta)**: all P0 done |
-| S5 · Beta, balancing | 11–12 | Calendar, shared rhythm, streak, garden, functional items, notifications; measure real Xu, tune prices | F-CAL-01–06, F-FOC-03, 04, F-GAM-04, 05, 06, 08, 09, 10, F-MED-05, 07, F-NTF-01, 02, F-SOC-05, 10, 11, F-ADM-04, 05, 08, F-CHT-05, 06, F-FIL-03, 05, 06, F-ACC-04, 06, 07, 08, 10, F-ECO-07, 08, 09, F-WLD-12, 13, 14, 15, F-COL-03, 04 |
+| S5 · Beta, balancing | 11–12 | Calendar, shared rhythm, streak, garden, functional items, notifications; measure real Xu, tune prices | F-CAL-01–06, F-FOC-03, 04, F-GAM-04, 06, 08, 09, 10, F-MED-05, 07, F-NTF-01, 02, F-SOC-05, 10, 11, F-ADM-04, 05, 08, F-CHT-05, 06, F-FIL-03, 05, 06, F-ACC-04, 06, 07, 08, 10, F-ECO-07, 08, 09, F-WLD-12, 13, 14, 15, F-COL-03, 04 |
 | S6 · Finishing | 13–14 | Remaining P1, P2 if there is time, load test with 200 people, demo | P2: F-SOC-06, 07, F-GAM-07, 11, 12, 13, F-MED-08–11, F-CAL-07, 08, F-COL-05, 06, F-ADM-06, 07, F-SOC-08, 09, F-WLD-16, F-FOC-05, F-NTF-03, F-FIL-07 → **M3** |
 
 Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all P0.
@@ -354,3 +354,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.4 | 24/10/2026 | Added §4.15 scope of the first version (v1): 27 of the 51 P0; the economy (ECO, GAM) and the in-depth parts left for later versions (approved by the project owner, see `_decisions.md`) |
 | 0.5 | 02/12/2026 | F-WLD-17: characters composed of three layers `body`, `outfit`, `hair` instead of eight layers (approved by the project owner, see `_decisions.md`) |
 | 0.6 | 03/12/2026 | F-WLD-08: once accepted there are 60 s to step in (was 2 minutes, matching `04-realtime.md` §8); F-MED-03: keys M, C (was M, V, matching `10-ui.md` §7.1). Decided by the project owner, see `_decisions.md` |
+| 0.7 | 03/12/2026 | Sprint S5 no longer lists F-GAM-05, dropped on 23/10/2026 |

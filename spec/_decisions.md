@@ -541,3 +541,14 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Changed to**: 60 seconds; M toggles the mic, C toggles the camera.
 - **Reason**: remove contradictions between spec files.
 - **Cost**: none in code: `KNOCK_ADMIT_TTL_MS` is already 60 s and media shortcuts are not built yet.
+
+## Spec contradictions resolved (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, accepting the coordinator's proposals.
+- **Account deletion**: original 14 days (`01`, `02`), 7 days (`06`), "soft delete 30 days" (`05`). Now 14 days, signing in again cancels. The 30 days stay for deleted files.
+- **Access lost while inside a zone**: original `02` §2.2 moved the avatar out within 2 s, `04` §8 left people inside when a zone turned private. Now nobody is moved out; they cannot come back without permission. Cost: someone without permission keeps hearing the zone until they leave. The sim no longer evicts on access or role changes.
+- **Stopping a shared rhythm**: `02` §2.1 applies (starter, Owner/Admin, or anyone in the zone once the starter has left), not "anyone in the zone".
+- **Reserving a zone for a meetup**: `02` §2.1 applies (a member with permission to enter the zone), not Owner/Admin only.
+- **Radio and projector state**: `space_items.state` in Postgres, not Redis, so it survives a restart.
+- **`06` header**: "fix to match the code" removed; the spec stays the source of truth.
+- **Stale text**: F-GAM-05 in the sprint plan, area names in `12` §8.1, look layer count in `12` §10, and the `cozy_house` whiteboard placed in a "reading corner" that the template does not have (now the living room).

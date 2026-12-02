@@ -128,7 +128,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 |---|---|---|---|---|---|---|
 | GET | `/me` | Bearer | oneself | — | `Me` | My account information |
 | PATCH | `/me` | Bearer | oneself | `UpdateMeRequest` | `Me` | Edits handle, display name, bio, profile photo. 409 handle_taken if the handle is taken. |
-| DELETE | `/me` | Bearer | oneself | — | — | Deletes the account (soft delete 30 days, proposed). 204 |
+| DELETE | `/me` | Bearer | oneself | — | — | Requests account deletion: 14 days of waiting, then hard delete (`02-domain.md` §5). 204 |
 | PUT | `/me/look` | Bearer | oneself; a wearable item must be in user_items or free | `UpdateLookRequest` | `Me` | Changes the appearance. Emits look.changed → world sends avatar:look_changed. |
 | POST | `/me/photo-uploads` | Bearer | oneself | `PhotoUploadRequest` | `PhotoUploadResponse` | Requests a URL to upload a profile photo to R2. 201; after the PUT is done, call PATCH /me with photoKey. |
 | GET | `/me/settings` | Bearer | oneself | — | `UserSettings` | Account settings (defaults merged) |
@@ -180,7 +180,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/meetups` | Bearer | member/guest (invited events: invitees) (per 02-domain) | query | `ListMeetupsResponse` | Events in a time range (repetitions expanded) |
-| POST | `/spaces/:spaceId/meetups` | Bearer | member (zone reservation: owner/admin, per 02-domain) | `CreateMeetupRequest` | `Meetup` | Creates an event. **Idempotency-Key**; 201 |
+| POST | `/spaces/:spaceId/meetups` | Bearer | member (reserving a zone also needs permission to enter it, per 02-domain) | `CreateMeetupRequest` | `Meetup` | Creates an event. **Idempotency-Key**; 201 |
 | GET | `/meetups/:meetupId` | Bearer | member/guest (per 02-domain) | — | `Meetup` | One event |
 | PATCH | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | `UpdateMeetupRequest` | `Meetup` | Edits an event |
 | DELETE | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | — | — | Cancels an event. 204 |
@@ -376,3 +376,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 20/10/2026 | §4 member order is an exception (oldest first); §2 `Origin` check on cookie endpoints; §9 the `/auth/verify` path (approved by the project owner, see `_decisions.md`) |
 | 20/10/2026 | `POST /auth/email/start`: the per-IP limit counts the number of different emails (50/hour) instead of 20 requests/hour; §6 the memory adapter is only for local/test, how the IP is obtained (approved by the project owner, see `_decisions.md`) |
 | 22/10/2026 | §5 Idempotency-Key is stored in table `idempotency_keys`, the slot is reserved before running, the key is tied to `operationId`; §6 headers `RateLimit-Policy` + `RateLimit` (draft -11) replace the three old headers; `ListFollowingResponse` has `handle` (approved by the project owner, see `_decisions.md`) |
+| 03/12/2026 | §8 `DELETE /me` waits 14 days; zone reservation needs permission to enter the zone, per `02-domain.md` (approved by the project owner, see `_decisions.md`) |

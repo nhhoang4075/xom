@@ -364,7 +364,7 @@ paths:
       operationId: deleteMe
       tags:
         - me
-      summary: "Delete the account (30-day soft delete, proposed)"
+      summary: "Delete the account (14 days of waiting, then hard delete)"
       description: "Minimum permission: self."
       x-xom-auth: user
       security:
@@ -1594,7 +1594,7 @@ paths:
       tags:
         - meetups
       summary: Create a meetup
-      description: "Minimum permission: member (reserving a zone: owner/admin, per 02-domain)."
+      description: "Minimum permission: member (reserving a zone also needs permission to enter it, per 02-domain)."
       x-xom-auth: user
       security:
         - bearer: []

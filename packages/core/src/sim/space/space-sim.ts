@@ -214,8 +214,8 @@ export class SpaceSim {
     return setZoneAccess(this.state, userId, zoneIds, now);
   }
 
-  setRole(userId: string, role: Role, now: number): SimResult {
-    return setRole(this.state, userId, role, now);
+  setRole(userId: string, role: Role): SimResult {
+    return setRole(this.state, userId, role);
   }
 
   lockZone(userId: string, clientMsgId: string, now: number): SimResult {
