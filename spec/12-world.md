@@ -197,7 +197,7 @@ Theo `_decisions.md` mục "Va chạm và vùng tương tác của thế giới"
 - **Thứ tự che khuất theo kiểu Godot** (chủ dự án chốt 30/11/2026): mỗi đồ vật có một **đường sắp xếp** (`sortY`, tương đương `y_sort_origin` của Godot), toạ độ cùng hệ với hình, tính từ đáy-trái của đồ. Không đặt tay thì tự tính từ đáy nhìn thấy thấp nhất của các mảnh. Nhân vật có chân phía trên đường này thì nằm sau đồ, phía dưới thì nằm trước. `z` chỉ là lớp thô, so sánh trước; không có quy tắc "đứng bên cạnh thì vẽ nhân vật lên trên".
 - **Va chạm theo trạng thái** (chủ dự án chốt 30/11/2026): `collider` là bản đồ tên trạng thái → danh sách hình, luôn có `default`. Trạng thái không có hình riêng thì dùng `default`; chỉ đồ có trạng thái khác nhau mới khai báo thêm (v1: cửa có `open`). Tên trạng thái khác `default` phải đăng ký một chỗ trong code.
 - **Tường theo loại sprite** (chủ dự án chốt 30/11/2026): mỗi ô tường là một đồ vật đặc biệt; các ô có ảnh giống hệt nhau là cùng một loại và dùng chung hình va chạm và `sortY` (như TileSet). Khoá loại tường tính từ ảnh, tên người đọc là tuỳ chọn.
-- **Vùng tương tác của cửa**: cửa có `trigger` là `auto`, mở khi chân nhân vật nằm trong `interact` của nó; đóng lại khi ra ngoài. Cửa có `trigger` là `press` không tự mở.
+- **Vùng tương tác của cửa**: cửa có `trigger` là `auto`, mở khi chân nhân vật nằm trong `interact` của nó; đóng lại khi ra ngoài. Cửa có `trigger` là `press` không tự mở. Hình cửa chạy hoạt ảnh qua các khung trung gian (§7.1, chủ dự án chốt 02/12/2026); hoạt ảnh chỉ là phần vẽ, trạng thái va chạm đổi ngay theo `interact` như trên.
 - Dữ liệu hình đã vẽ cho `team_office` nằm ở `design/collision.team_office.json` (đồ và loại tường) cho tới khi chốt nơi lưu chính thức.
 
 ### 4.4 Object layer `zones`
@@ -325,7 +325,7 @@ Chỉ báo bản đồ vẽ trong Phaser bằng chữ/biểu tượng vector (kh
 | `painting` | — | 1 × 1 | wall | 1 × 1 | `down` | |
 
 - Bàn làm việc, bàn họp, bục, quầy, ghế cố định **không** có trong catalog bán: đặt chúng thành `SpaceItem` có sẵn của template (`builtin: true`), không mua, không cất được; mỗi đồ gồm một hoặc nhiều mảnh hình và mang `collider`/`interact` (§4.3a). Layer `decor` chỉ giữ phần hình trang trí thuần, không va chạm, không tương tác. Nếu sau này cần bán, thêm vào `items.ts` trước.
-- Sprite đồ vật: nét 16 px/ô, điểm neo **đáy-trái footprint**. Trạng thái là các khung nằm ngang trong một spritesheet `<item-key-kebab>.png` (ví dụ `mascot-cat.png`), cột = trạng thái, hàng = hướng (thứ tự `DIRS`).
+- Sprite đồ vật: nét 16 px/ô, điểm neo **đáy-trái footprint**. Trạng thái là các khung nằm ngang trong một spritesheet `<item-key-kebab>.png` (ví dụ `mascot-cat.png`), cột = trạng thái, hàng = hướng (thứ tự `DIRS`). Riêng cửa: các cột là các khung của hoạt ảnh, từ khung 0 (`default`) đến khung `open`; cửa mở thì chạy tiến từ khung 0 đến khung `open`, cửa đóng thì chạy lùi về khung 0, đổi giữa chừng thì chạy tiếp từ khung hiện tại theo hướng mới, mặc định 12 khung mỗi giây (chủ dự án chốt 02/12/2026).
 - Hướng: chỉ món có nhiều hướng mới xoay được (`left`/`right` có thể lật ngang nếu món đối xứng). Không xoay tự do.
 
 ### 7.2 Kệ tài liệu: 4 trạng thái (đề xuất)
@@ -446,3 +446,4 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | 04/11/2026 | Spec thế giới là bản nháp viết trước khi có asset. Va chạm theo hình của đồ vật (`collider`, `interact`, §4.3a), `footprint` chỉ còn cho bắt dính và luật đặt đồ; tường bám chân tường; nhân vật đi xuyên nhau; lọt khe 6 px; hitbox nhân vật là hằng số tạm. Xem `_decisions.md` |
 | 30/11/2026 | §4.3a: hình `circle`, va chạm theo trạng thái, tường theo loại sprite, `sortY`; hộp chân 28 × 14 (xem `_decisions.md`). |
 | 02/12/2026 | §4.3a: `trigger` (`auto`/`press`) cho `interact`; §4.1: `team_office` v1 lấy dữ liệu vẽ từ công cụ `design/` thay Tiled (xem `_decisions.md`). |
+| 02/12/2026 | §4.3a, §7.1: cửa chạy hoạt ảnh qua các khung trung gian của sheet nguồn thay vì đổi khung tức thì; chỉ là phần vẽ (xem `_decisions.md`). |

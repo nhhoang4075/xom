@@ -6,7 +6,7 @@ Purpose: render data for one map: the tile grids of the three base layers, the i
 
 | File | What it does |
 |---|---|
-| `render-map.ts` | Types (`RenderMap`, `TileGrid`, `TileSpec`, `DrawOp`, `ItemKind`, `ItemPiece`, `ItemState`, `RenderItem`) and constants (tile sizes, tileset layout, base layers, `tilesetFile`, `gridOf`, `itemSheetFile`, `itemTextureKey`, `itemStateColumn`) |
+| `render-map.ts` | Types (`RenderMap`, `TileGrid`, `TileSpec`, `DrawOp`, `ItemKind`, `ItemPiece`, `ItemState`, `RenderItem`) and constants (tile sizes, tileset layout, base layers, `tilesetFile`, `gridOf`, `itemSheetFile`, `itemTextureKey`, `itemStateColumn`, `itemFrameCount`) |
 | `flat-render-map.ts` | `flatRenderMap(simMap)`: flat render data for maps without drawn art |
 | `format-render-map.ts` | `formatRenderMap(map)`: stable JSON text of `render.json` |
 | `render-map-for.ts` | `renderMapFor(templateKey)`: picks the drawn data for `team_office`, flat data for other templates |
@@ -28,7 +28,8 @@ Purpose: render data for one map: the tile grids of the three base layers, the i
 - An `ItemKind` is one sprite recipe per key: the states and, per state, the ordered pieces (source sheet, rectangle in the sheet, optional cell mask, offset from the anchor, layer). Placing the same key twice with different sprites is a build error.
 - A piece offset must be a whole number of art pixels; the build throws otherwise, so a half pixel cannot reach the baked sheet.
 - Pieces are drawn in order of layer, then bottom row, then export order.
-- A door item has the states `default` and `open`. The open frame is a known column of the three door sheets (surgery 5, vertical glass 3, sliding glass 9); an unknown door sheet is a build error.
+- A door item has the states `default` and `open`. The open frame is a known column of the three door sheets (surgery 5, vertical glass 3, sliding glass 5); an unknown door sheet is a build error. The design export used frame 9 for the sliding glass door; frame 9 is the same picture as frame 5, and frame 5 is on the way up, so the opening animation ends at frame 5.
+- `ItemKind.doorFrames` (door kinds only): the number of animation frames from frame 0 to the open frame, both included. The sliding glass and surgery doors have 6 (frames 0 to 5) and the vertical glass door 4 (frames 0 to 3). The baked sheet of such a kind has one column per frame, so column 0 is `default` and column `doorFrames - 1` is `open` (`itemStateColumn`, `itemFrameCount`). Kinds without the field keep one column per state.
 - `RenderItem`: `x, y` anchor (bottom-left, map px, y down), `footprint` (tile box of the collider, or one row if there is none), `placement` (`floor`, or `wall` when every piece stands on wall tiles), `group` (`sorted` or `wall-decor`; `floor-decor` is reserved), `sortY` (the sort line in map px), `layer`, optional `shadow` and `doorKey`.
 - `sortY` of an item: anchor y minus the exported `sortY` when the export has it, otherwise the bottom of the footprint. Items at layer 1 or higher take the largest sort line among the lower-layer items they overlap.
 - A shadow exists only for a floor item that has a collider and is not a door. Its width is the collider width, its height one sixth of that clamped to 5 to 12 px, and it sits 2 px above the collider bottom.
@@ -58,4 +59,4 @@ Purpose: render data for one map: the tile grids of the three base layers, the i
 
 ## Testing
 
-`test/maps/flat-render-map.test.ts` covers the flat fallback. `test/maps/team-office-render.test.ts` reads the design files and checks the committed `team-office.render.json` against a fresh build, the 60 x 35 size, the grid margin, floor and wall coverage, the entrance tile, tall walls and the hitbox. `test/maps/team-office-items.test.ts` checks that the render item count equals the design file count, that every item has a depth group and a sprite recipe, anchors, sort lines, layer lifting, wall items, door frames, shadows and the builder's error cases.
+`test/maps/flat-render-map.test.ts` covers the flat fallback. `test/maps/team-office-render.test.ts` reads the design files and checks the committed `team-office.render.json` against a fresh build, the 60 x 35 size, the grid margin, floor and wall coverage, the entrance tile, tall walls and the hitbox. `test/maps/team-office-items.test.ts` checks that the render item count equals the design file count, that every item has a depth group and a sprite recipe, anchors, sort lines, layer lifting, wall items, door frames and door frame counts, shadows and the builder's error cases.

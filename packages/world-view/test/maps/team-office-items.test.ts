@@ -116,6 +116,20 @@ describe("team_office items in the render map", () => {
     expect(surgery?.states[1]?.pieces[0]?.sx).toBe(5 * 32);
   });
 
+  test("every door kind animates frames 0 to open: sliding glass 6 (0 to 5), surgery 6 (0 to 5), vertical glass 4 (0 to 3)", () => {
+    expect(kindOf("item_75").doorFrames).toBe(6);
+    expect(kindOf("item_76").doorFrames).toBe(6);
+    expect(kindOf("item_77").doorFrames).toBe(4);
+    const nonDoors = map.itemKinds.filter((k) => !["item_75", "item_76", "item_77"].includes(k.key));
+    for (const kind of nonDoors) expect(kind.doorFrames).toBeUndefined();
+  });
+
+  test("the sliding glass door ends at frame 5, whose picture equals the exported open frame 9", () => {
+    const [closed, open] = kindOf("item_75").states.map((s) => s.pieces[0]);
+    expect(closed?.sx).toBe(0);
+    expect(open?.sx).toBe(5 * 32);
+  });
+
   test("only free-standing floor items with a collider have a shadow, centred on the collider foot", () => {
     for (const item of map.items) {
       const entry = exported.items[map.items.indexOf(item)] as ExportedItem;
@@ -185,6 +199,15 @@ describe("buildTeamOfficeItems", () => {
   test("a piece offset that is not a whole art pixel is an error", () => {
     const odd = entry({ pieces: [{ ...piece, dx: 3 }] });
     expect(() => buildTeamOfficeItems(openLayout, { items: [odd] })).toThrow();
+  });
+
+  test("an animated door sheet gets one frame per step from 0 to its open frame", () => {
+    const door = entry({
+      pieces: [{ ...piece, f: "x/animated_hospital_surgery_door.png", w: 32, h: 48, door: "door:x" }],
+    });
+    const { itemKinds } = buildTeamOfficeItems(openLayout, { items: [door] });
+    expect(itemKinds[0]?.doorFrames).toBe(6);
+    expect(itemKinds[0]?.states.map((s) => s.pieces[0]?.sx)).toEqual([0, 5 * 32]);
   });
 
   test("a door sheet without a known open frame is an error", () => {

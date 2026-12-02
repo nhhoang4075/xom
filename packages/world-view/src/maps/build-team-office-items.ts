@@ -53,7 +53,7 @@ export interface BuiltItems {
 const OPEN_FRAME_BY_DOOR_SHEET: Record<string, number> = {
   "animated_hospital_surgery_door.png": 5,
   "animated_door_glass_vertical_right.png": 3,
-  "animated_door_sliding_glass.png": 9,
+  "animated_door_sliding_glass.png": 5,
 };
 const EPS = 1e-6;
 const SHADOW_HEIGHT_RATIO = 1 / 6;
@@ -99,10 +99,23 @@ function pieceOf(piece: ExportedPiece, sx = piece.sx ?? 0): ItemPiece {
   };
 }
 
-function openFrameSx(piece: ExportedPiece): number {
+function openFrameOf(piece: ExportedPiece): number {
   const frame = OPEN_FRAME_BY_DOOR_SHEET[baseName(piece.f)];
   if (frame === undefined) throw new Error(`door sheet ${piece.f} has no known open frame`);
-  return frame * piece.w;
+  return frame;
+}
+
+function openFrameSx(piece: ExportedPiece): number {
+  return openFrameOf(piece) * piece.w;
+}
+
+function doorFramesOf(entry: ExportedItem): number | undefined {
+  const frames = entry.pieces.filter((p) => p.door).map(openFrameOf);
+  const [first] = frames;
+  if (first === undefined) return undefined;
+  if (frames.some((frame) => frame !== first))
+    throw new Error(`door pieces of ${entry.key} open at different frames`);
+  return first + 1;
 }
 
 function statesOf(entry: ExportedItem): ItemState[] {
@@ -133,14 +146,24 @@ function kindsOf(entries: readonly ExportedItem[]): Map<string, ItemKind> {
   const doors = new Map<string, boolean>();
   for (const entry of entries) {
     const states = statesOf(entry);
+    const doorFrames = doorFramesOf(entry);
     const known = kinds.get(entry.key);
     const isDoor = doorKeyOf(entry) !== undefined;
     if (!known) {
-      kinds.set(entry.key, { key: entry.key, frame: frameOf(states), states });
+      kinds.set(entry.key, {
+        key: entry.key,
+        frame: frameOf(states),
+        states,
+        ...(doorFrames === undefined ? {} : { doorFrames }),
+      });
       doors.set(entry.key, isDoor);
       continue;
     }
-    if (JSON.stringify(known.states) !== JSON.stringify(states) || doors.get(entry.key) !== isDoor)
+    if (
+      JSON.stringify(known.states) !== JSON.stringify(states) ||
+      known.doorFrames !== doorFrames ||
+      doors.get(entry.key) !== isDoor
+    )
       throw new Error(`item ${entry.key} is placed twice with different sprites`);
   }
   return kinds;

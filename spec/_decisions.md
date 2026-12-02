@@ -448,3 +448,14 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Đổi thành**: 5 ô/giây = 160 px/giây (đề xuất; chéo chuẩn hoá), tức mỗi tick 160 / 15 px (≈ 10,67 px).
 - **Lý do**: chủ dự án chọn tốc độ 160 khi chỉnh nhân vật trong công cụ design/ (`hitbox.speed` trong `design/collision-export.team_office.json`) và thấy 128 quá chậm. Giá trị này chưa được chép vào spec khi chốt hộp chân 28 × 14 (30/11/2026).
 - **Cái giá**: nhân vật đi nhanh hơn 25%; mỗi tick 10,67 px thay vì 8,53 px. Va chạm kiểm tra theo trục nên hộp chân 28 × 14 vẫn không xuyên tường mỏng (xác nhận bằng test hiện có). Nhịp hoạt ảnh đi (10 khung/giây) không đổi.
+
+## Cửa chạy hoạt ảnh qua các khung trung gian (chủ dự án chốt 02/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 02/12/2026: "ok, làm đi", sau câu hỏi "tại sao cửa chỉ nhảy giữa đóng và mở mà không có khung trung gian".
+- **Bản gốc** (spec/12 §4.3a và §7.1): cửa chỉ có hai trạng thái `default` và `open`, vẽ bằng cách đổi khung ngay lập tức, không có hoạt ảnh.
+- **Đổi thành**:
+  1. Cửa chạy hoạt ảnh qua các khung trung gian của sheet nguồn. Khi cửa mở, chạy tiến từ khung 0 đến khung `open`; khi đóng, chạy lùi từ khung hiện tại về khung 0. Trạng thái đổi giữa chừng thì chạy tiếp từ khung hiện tại theo hướng mới, không nhảy về đầu hay về cuối. Tốc độ mặc định 12 khung mỗi giây, là một hằng số ở một chỗ duy nhất.
+  2. Hoạt ảnh chỉ là phần vẽ. Trạng thái va chạm (`default` / `open`) và logic cửa phía server giữ nguyên: view vẫn tính trạng thái cửa từ chân nhân vật bằng `syncDoors` của `@xom/core`, và va chạm dùng trạng thái đó ngay, không đợi hoạt ảnh.
+  3. Dữ liệu vẽ của mỗi loại cửa ghi số khung từ khung 0 đến khung `open`; `assets:build` nướng đủ các khung đó vào sheet của đồ vật nên lúc chạy không cần thêm file. Đồ vật không phải cửa giữ nguyên quy ước cột = trạng thái.
+- **Lý do**: đổi khung tức thì trông đột ngột trong khi hình vẽ đã có sẵn các khung trung gian.
+- **Cái giá**: sheet của đồ vật loại cửa lớn hơn (một cột cho mỗi khung thay vì hai cột); dữ liệu vẽ có thêm một trường số khung; chỉ là phần vẽ, không đổi va chạm hay server.
