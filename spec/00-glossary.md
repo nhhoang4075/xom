@@ -90,7 +90,8 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | `SpaceItem` | đồ vật | Một món đã đặt trên bản đồ của một space. Gồm cả đồ có sẵn từ template (`builtin: true`) và đồ mua | map object, prop, object, placement |
 | `ItemPlacement` | — | Món đặt ở đâu: `floor` (sàn) hoặc `wall` (treo tường; footprint là hàng sàn sát chân tường) | |
 | `collider` | va chạm | Danh sách hình chặn đường của một `SpaceItem`, theo trạng thái: `default` và các trạng thái đặt tên (v1 chỉ có `open`). Trạng thái không có hình riêng thì dùng `default`. Hình: `rect`, `poly`, `circle` | hitbox (trơn), blocker |
-| `interact` | vùng tương tác | Danh sách hình không chặn đường của một `SpaceItem`; ở v1 chỉ vẽ, lưu và dùng để cửa tự mở khi lại gần | trigger (trơn), hotspot |
+| `interact` | vùng tương tác | Danh sách hình không chặn đường của một `SpaceItem`; ở v1 chỉ vẽ, lưu và dùng để cửa tự mở khi lại gần | trigger (cho vùng), hotspot |
+| `trigger` | kiểu kích hoạt | Trường của `SpaceItem` cho các `interact`: `auto` (có hiệu lực khi chân nhân vật nằm trong vùng) hoặc `press` (nằm trong vùng và bấm phím tương tác); mặc định `auto`. Ở v1 chỉ chạy `auto` | |
 | `sortY` | đường sắp xếp | Đường chiều sâu của một `SpaceItem` (như `y_sort_origin` của Godot); vắng nghĩa là tự tính từ đáy nhìn thấy thấp nhất | depthY, zIndex (cho việc này) |
 | `stored` / `storedAt` | **kho xóm** | SpaceItem đã cất khỏi bản đồ, chưa đặt lại (`tx`, `ty` null). Đồ có sẵn (`builtin`) không cất được | inventory, kho (trơn) |
 | `UserItem` | đồ của tôi | Món `wearable` mà user sở hữu | inventory item |

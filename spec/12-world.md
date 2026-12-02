@@ -191,11 +191,11 @@ Theo `_decisions.md` mục "Va chạm và vùng tương tác của thế giới"
 
 - Va chạm thuộc về **đồ vật (`SpaceItem`)**, không thuộc từng mảnh hình. Một đồ vật gồm một hoặc nhiều mảnh hình (bàn họp có thể là nhiều mảnh) và mang `collider[]` (chặn đường) và `interact[]` (vùng tương tác, không chặn).
 - Mỗi hình là chữ nhật (`rect`: x, y, w, h), đa giác (`poly`: points) hoặc hình tròn (`circle`: x, y là tâm, r là bán kính; chủ dự án chốt 30/11/2026), đơn vị **px thế giới** (32 px/ô), toạ độ tính từ góc **đáy-trái** của đồ vật. `collider` rỗng nghĩa là đi xuyên qua được (thảm, đồ treo tường).
-- Phân loại dùng trường có sẵn: `function` (`null` = trang trí) và `builtin`. Hình va chạm không phụ thuộc loại. Vùng tương tác ở v1 chỉ vẽ, lưu và vẽ debug, chưa chạy hành vi.
+- Phân loại dùng trường có sẵn: `function` (`null` = trang trí) và `builtin`. Hình va chạm không phụ thuộc loại. Mỗi đồ vật có một kiểu kích hoạt `trigger` cho các `interact` của nó (chủ dự án chốt 02/12/2026): `auto` (mặc định) có hiệu lực khi chân nhân vật nằm trong vùng; `press` có hiệu lực khi chân nhân vật nằm trong vùng **và** người chơi bấm phím tương tác (cần message realtime mới, chưa có). Ở v1 chỉ chạy `auto` (cửa); `press` mới được vẽ và lưu, chưa chạy hành vi.
 - **Thứ tự che khuất theo kiểu Godot** (chủ dự án chốt 30/11/2026): mỗi đồ vật có một **đường sắp xếp** (`sortY`, tương đương `y_sort_origin` của Godot), toạ độ cùng hệ với hình, tính từ đáy-trái của đồ. Không đặt tay thì tự tính từ đáy nhìn thấy thấp nhất của các mảnh. Nhân vật có chân phía trên đường này thì nằm sau đồ, phía dưới thì nằm trước. `z` chỉ là lớp thô, so sánh trước; không có quy tắc "đứng bên cạnh thì vẽ nhân vật lên trên".
 - **Va chạm theo trạng thái** (chủ dự án chốt 30/11/2026): `collider` là bản đồ tên trạng thái → danh sách hình, luôn có `default`. Trạng thái không có hình riêng thì dùng `default`; chỉ đồ có trạng thái khác nhau mới khai báo thêm (v1: cửa có `open`). Tên trạng thái khác `default` phải đăng ký một chỗ trong code.
 - **Tường theo loại sprite** (chủ dự án chốt 30/11/2026): mỗi ô tường là một đồ vật đặc biệt; các ô có ảnh giống hệt nhau là cùng một loại và dùng chung hình va chạm và `sortY` (như TileSet). Khoá loại tường tính từ ảnh, tên người đọc là tuỳ chọn.
-- **Vùng tương tác của cửa**: cửa mở khi chân nhân vật nằm trong `interact` của nó; đóng lại khi ra ngoài.
+- **Vùng tương tác của cửa**: cửa có `trigger` là `auto`, mở khi chân nhân vật nằm trong `interact` của nó; đóng lại khi ra ngoài. Cửa có `trigger` là `press` không tự mở.
 - Dữ liệu hình đã vẽ cho `team_office` nằm ở `design/collision.team_office.json` (đồ và loại tường) cho tới khi chốt nơi lưu chính thức.
 
 ### 4.4 Object layer `zones`

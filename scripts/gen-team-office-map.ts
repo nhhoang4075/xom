@@ -42,6 +42,7 @@ const data = {
       at: { x: number; y: number };
       colliders: { default: unknown[] };
       interact: unknown[];
+      trigger?: string;
       pieces: { door?: string }[];
     }[]
   )
@@ -50,6 +51,7 @@ const data = {
       at: i.at,
       colliders: i.colliders,
       interact: i.interact,
+      trigger: i.trigger,
       doorKey: i.pieces.find((p) => p.door)?.door,
     }))
     .filter((i) => i.colliders.default.length > 0 || i.doorKey !== undefined)
@@ -62,7 +64,7 @@ const header = `/**
  * Regenerate: bun run scripts/gen-team-office-map.ts
  * Shapes are in world px relative to the item or wall-cell bottom-left (x right, y up); \`at\` and wall cells are map positions (origin top-left, y down).
  */
-import type { ColliderStates, CollisionShape } from "@xom/protocol/world";
+import type { ColliderStates, CollisionShape, InteractTrigger } from "@xom/protocol/world";
 import type { MapAreaData, MapZoneData, TileRect } from "#src/sim/map.ts";
 
 /** A drawn wall kind: shared collider and every cell where it is placed (cell bottom-left in map px). */
@@ -78,6 +80,7 @@ export interface TeamOfficeItem {
   at: { x: number; y: number };
   colliders: ColliderStates;
   interact: readonly CollisionShape[];
+  trigger?: InteractTrigger;
   doorKey?: string;
 }
 

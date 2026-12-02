@@ -93,8 +93,20 @@ export const ColliderStates = named(
 /** Type of {@link ColliderStates}. */
 export type ColliderStates = z.output<typeof ColliderStates>;
 
+/** How an interact area takes effect: `auto` when the foot point is inside, `press` also needs an interact key. */
+export const INTERACT_TRIGGERS = ["auto", "press"] as const;
+
+/** Trigger kind of an item's interact areas. Spec: spec/12-world.md §4.3a. */
+export const InteractTrigger = named(
+  "InteractTrigger",
+  z.enum(INTERACT_TRIGGERS),
+  "How an interact area takes effect: auto (foot point inside) or press (inside plus an interact key).",
+);
+/** Type of {@link InteractTrigger}. */
+export type InteractTrigger = z.output<typeof InteractTrigger>;
+
 /**
- * Shapes of one item. A missing `sortY` means automatic depth sorting.
+ * Shapes of one item. A missing `sortY` means automatic depth sorting; a missing `trigger` means `auto`.
  * Unknown keys (for example `door` in design data) are stripped when parsing.
  */
 export const ItemShapes = named(
@@ -103,6 +115,7 @@ export const ItemShapes = named(
     sortY: Coord.optional(),
     colliders: ColliderStates,
     interact: ShapeList,
+    trigger: InteractTrigger.default("auto"),
   }),
   "Collision shapes and interaction areas of one item.",
 );

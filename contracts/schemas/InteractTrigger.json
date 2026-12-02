@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "InteractTrigger.json",
+  "type": "string",
+  "enum": [
+    "auto",
+    "press"
+  ],
+  "description": "How an interact area takes effect: auto (foot point inside) or press (inside plus an interact key)."
+}

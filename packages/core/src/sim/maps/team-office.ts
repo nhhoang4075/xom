@@ -1,4 +1,5 @@
 /** Builds the `team_office` map (F-WLD-02) from the generated drawn data. Pure: no I/O. */
+import type { InteractTrigger } from "@xom/protocol/world";
 import type { MapData, MapDoor, MapObstacle } from "#src/sim/map.ts";
 import { TEAM_OFFICE_DATA } from "#src/sim/maps/team-office.data.ts";
 import { colliderShapes, type PlacedShape, placeShape, placeShapes } from "#src/sim/shapes.ts";
@@ -15,6 +16,7 @@ export function buildTeamOfficeMap(): MapData {
   const d = TEAM_OFFICE_DATA;
   const obstacles: MapObstacle[] = [];
   const triggers = new Map<string, PlacedShape[]>();
+  const kinds = new Map<string, InteractTrigger>();
 
   // Each wall cell is a special item; cells of one kind share its shapes, placed at the cell bottom-left.
   for (const kind of d.walls)
@@ -34,9 +36,14 @@ export function buildTeamOfficeMap(): MapData {
     const list = triggers.get(item.doorKey) ?? [];
     for (const s of item.interact) list.push(placeShape(s, item.at));
     triggers.set(item.doorKey, list);
+    if (!kinds.has(item.doorKey)) kinds.set(item.doorKey, item.trigger ?? "auto");
   }
 
-  const doors: MapDoor[] = [...triggers].map(([doorKey, t]) => ({ doorKey, triggers: t }));
+  const doors: MapDoor[] = [...triggers].map(([doorKey, t]) => ({
+    doorKey,
+    triggers: t,
+    trigger: kinds.get(doorKey),
+  }));
   return {
     mapKey: d.mapKey,
     width: d.width,

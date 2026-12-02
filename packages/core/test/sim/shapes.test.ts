@@ -261,3 +261,50 @@ describe("SpaceSim with doors", () => {
 function createMapDoorOpen(s: SpaceSim): boolean {
   return (s as unknown as { map: { isDoorOpen(k: string): boolean } }).map.isDoorOpen(DOOR_KEY);
 }
+
+describe("SpaceSim door trigger kinds", () => {
+  const USER = "0198b000-0000-7000-8000-000000000003";
+  const look = {
+    body: "body_a",
+    skin: "skin_1",
+    eyes: "eyes_1",
+    hair: "hair_1",
+    top: "top_1",
+    bottom: "bottom_1",
+    shoes: "shoes_1",
+    accessory: null,
+  };
+  // Interact circle center (224, 450) r 80: foot (224, 499) is 49 away (inside), foot (224, 559) is 109 away (outside).
+  const run = (trigger: "auto" | "press", y: number) => {
+    let n = 0;
+    const base = doorMap();
+    const s = new SpaceSim({
+      spaceId: "0198b000-0000-7000-8000-000000000901",
+      map: { ...base, doors: base.doors?.map((d) => ({ ...d, trigger })) },
+      newId: () => `0198c000-0000-7000-8000-${String(++n).padStart(12, "0")}`,
+      random: () => 0.5,
+    });
+    const now = 1_000_000;
+    s.join(
+      {
+        userId: USER,
+        handle: "u",
+        displayName: "U",
+        look,
+        role: "member",
+        zoneAccess: [],
+        savedPosition: { x: 224, y },
+      },
+      now,
+    );
+    s.tick(now + TICK_MS);
+    return createMapDoorOpen(s);
+  };
+  test("auto: opens with the foot point inside interact, closed outside", () => {
+    expect(run("auto", 500)).toBe(true);
+    expect(run("auto", 559)).toBe(false);
+  });
+  test("press: stays closed with the foot point inside interact", () => {
+    expect(run("press", 500)).toBe(false);
+  });
+});

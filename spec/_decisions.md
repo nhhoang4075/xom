@@ -407,4 +407,14 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Lý do**: cửa mở phải có lối đi nhưng khung cửa vẫn chặn; tường ngoài mỏng hơn tường giữa hai phòng nên không thể dùng chung một hình; đi dọc bản đồ quá lâu.
 - **Cái giá**: phải đăng ký tên trạng thái một chỗ; `SpaceSim` phải biết chọn hình theo trạng thái; dữ liệu đã đặt trên bản 60 × 40 phải dời hàng theo bản đồ cắt.
 - **Tên đã chốt (chủ dự án duyệt 30/11/2026)**: `collider`, `interact`, `sortY`, `circle`; trạng thái chỉ có `open` ở v1.
-- **Chưa chốt**: kiểu kích hoạt vùng tương tác (`auto`/`press`), tên cho đồ ghép nhiều mảnh, nơi lưu dữ liệu hình (file template hay DB).
+- **Chưa chốt**: tên cho đồ ghép nhiều mảnh, nơi lưu dữ liệu hình (file template hay DB). Kiểu kích hoạt vùng tương tác đã chốt 02/12/2026 (mục dưới).
+
+## Kiểu kích hoạt vùng tương tác (chủ dự án chốt 02/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 02/12/2026: "chốt interact auto và press".
+- **Bản gốc**: chưa chốt kiểu kích hoạt vùng tương tác (`auto`/`press`).
+- **Đổi thành**: mỗi đồ vật có trường `trigger` cho các `interact` của nó, hai giá trị, mặc định `auto`:
+  1. `auto`: có hiệu lực khi chân nhân vật nằm trong vùng (hành vi cửa hiện nay: mở khi chân nằm trong `interact`, đóng khi ra ngoài).
+  2. `press`: có hiệu lực khi chân nhân vật nằm trong vùng **và** người chơi bấm phím tương tác.
+- **Lý do**: cửa cần `auto` ngay bây giờ; `press` cần cho các tương tác về sau như ngồi hoặc mở đồ.
+- **Cái giá**: phải thêm một message realtime mới (spec/04) trước khi `press` chạy được; tới lúc đó `SpaceSim` bỏ qua cửa `press` (không tự mở).

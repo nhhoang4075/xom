@@ -59,16 +59,16 @@
 <div class="wrap">
 <nav>
   <b>Package</b>
-  <a href="#g--xom-protocol">@xom/protocol <span>513</span></a><a href="#g--xom-core">@xom/core <span>268</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
+  <a href="#g--xom-protocol">@xom/protocol <span>516</span></a><a href="#g--xom-core">@xom/core <span>289</span></a><a href="#g--xom-db">@xom/db <span>94</span></a><a href="#g--xom-services">@xom/services <span>124</span></a><a href="#g--xom-adapters">@xom/adapters <span>93</span></a><a href="#g-apps-api">apps/api <span>96</span></a><a href="#g-apps-world">apps/world <span>44</span></a><a href="#g-apps-worker">apps/worker <span>14</span></a><a href="#g-apps-web">apps/web <span>135</span></a>
   <div class="links"><a href="luong.html">Đọc code theo luồng</a><a href="typescript.html">Mẫu TypeScript hay gặp</a><a href="nestjs.html">NestJS trong Xóm</a><a href="contracts.html">Contract trong Xóm</a><a href="react.html">React trong Xóm</a><a href="../bao-mat.html">Bảo mật trong Xóm</a></div>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">1381 type, hằng số, hàm và class được export; 1330 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">1405 type, hằng số, hàm và class được export; 1353 có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   <section class="group" id="g--xom-protocol">
-<h2>@xom/protocol <small>513 symbol</small></h2>
+<h2>@xom/protocol <small>516 symbol</small></h2>
 <p class="gnote">Hợp đồng: tin realtime, DTO REST, sự kiện bus, enum.</p>
 <section class="file" data-file="packages/protocol/src/bus/index.ts">
 <h3><a data-zed="packages/protocol/src/bus/index.ts">bus/index.ts</a></h3>
@@ -3574,36 +3574,54 @@ a state without its own list means &quot;use `default`&quot;. packages/protocol/
 <pre><code>type ColliderStates = z.output&lt;typeof ColliderStates&gt;;</code></pre>
 <p>Type of <a href="#ColliderStates"><code>ColliderStates</code></a>.</p>
 </article>
-<article id="ItemShapes" class="sym" data-q="itemshapes shapes of one item. a missing `sorty` means automatic depth sorting.
+<article id="INTERACT_TRIGGERS" class="sym" data-q="interact_triggers how an interact area takes effect: `auto` when the foot point is inside, `press` also needs an interact key. packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#INTERACT_TRIGGERS">INTERACT_TRIGGERS</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:97" title="Mở trong Zed">packages/protocol/src/world/collision.ts:97</a></header>
+<pre><code>const INTERACT_TRIGGERS = [&quot;auto&quot;, &quot;press&quot;] as const;</code></pre>
+<p>How an interact area takes effect: <code>auto</code> when the foot point is inside, <code>press</code> also needs an interact key.</p>
+</article>
+<article id="InteractTrigger" class="sym" data-q="interacttrigger trigger kind of an item's interact areas. spec: spec/12-world.md §4.3a. packages/protocol/src/world/collision.ts">
+<header><span class="k k-const">const</span><a class="name" href="#InteractTrigger">InteractTrigger</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:100" title="Mở trong Zed">packages/protocol/src/world/collision.ts:100</a></header>
+<pre><code>const InteractTrigger = named(</code></pre>
+<p>Trigger kind of an item's interact areas. Spec: spec/12-world.md §4.3a.</p>
+</article>
+<article id="InteractTrigger--type" class="sym" data-q="interacttrigger type of {@link interacttrigger}. packages/protocol/src/world/collision.ts">
+<header><span class="k k-type">type</span><a class="name" href="#InteractTrigger--type">InteractTrigger</a>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:106" title="Mở trong Zed">packages/protocol/src/world/collision.ts:106</a></header>
+<pre><code>type InteractTrigger = z.output&lt;typeof InteractTrigger&gt;;</code></pre>
+<p>Type of <a href="#InteractTrigger"><code>InteractTrigger</code></a>.</p>
+</article>
+<article id="ItemShapes" class="sym" data-q="itemshapes shapes of one item. a missing `sorty` means automatic depth sorting; a missing `trigger` means `auto`.
 unknown keys (for example `door` in design data) are stripped when parsing. packages/protocol/src/world/collision.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ItemShapes">ItemShapes</a>
-<a class="open" data-zed="packages/protocol/src/world/collision.ts:100" title="Mở trong Zed">packages/protocol/src/world/collision.ts:100</a></header>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:112" title="Mở trong Zed">packages/protocol/src/world/collision.ts:112</a></header>
 <pre><code>const ItemShapes = named(</code></pre>
-<p>Shapes of one item. A missing <code>sortY</code> means automatic depth sorting. Unknown keys (for example <code>door</code> in design data) are stripped when parsing.</p>
+<p>Shapes of one item. A missing <code>sortY</code> means automatic depth sorting; a missing <code>trigger</code> means <code>auto</code>. Unknown keys (for example <code>door</code> in design data) are stripped when parsing.</p>
 </article>
 <article id="ItemShapes--type" class="sym" data-q="itemshapes type of {@link itemshapes}. packages/protocol/src/world/collision.ts">
 <header><span class="k k-type">type</span><a class="name" href="#ItemShapes--type">ItemShapes</a>
-<a class="open" data-zed="packages/protocol/src/world/collision.ts:110" title="Mở trong Zed">packages/protocol/src/world/collision.ts:110</a></header>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:123" title="Mở trong Zed">packages/protocol/src/world/collision.ts:123</a></header>
 <pre><code>type ItemShapes = z.output&lt;typeof ItemShapes&gt;;</code></pre>
 <p>Type of <a href="#ItemShapes"><code>ItemShapes</code></a>.</p>
 </article>
 <article id="CollisionData" class="sym" data-q="collisiondata all collision data of one design (file `design/collision.*.json`).
 `hitbox` is the character foot box size and speed; the values come from the data. packages/protocol/src/world/collision.ts">
 <header><span class="k k-const">const</span><a class="name" href="#CollisionData">CollisionData</a>
-<a class="open" data-zed="packages/protocol/src/world/collision.ts:116" title="Mở trong Zed">packages/protocol/src/world/collision.ts:116</a></header>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:129" title="Mở trong Zed">packages/protocol/src/world/collision.ts:129</a></header>
 <pre><code>const CollisionData = named(</code></pre>
 <p>All collision data of one design (file <code>design/collision.*.json</code>). <code>hitbox</code> is the character foot box size and speed; the values come from the data.</p>
 </article>
 <article id="CollisionData--type" class="sym" data-q="collisiondata type of {@link collisiondata}. packages/protocol/src/world/collision.ts">
 <header><span class="k k-type">type</span><a class="name" href="#CollisionData--type">CollisionData</a>
-<a class="open" data-zed="packages/protocol/src/world/collision.ts:131" title="Mở trong Zed">packages/protocol/src/world/collision.ts:131</a></header>
+<a class="open" data-zed="packages/protocol/src/world/collision.ts:144" title="Mở trong Zed">packages/protocol/src/world/collision.ts:144</a></header>
 <pre><code>type CollisionData = z.output&lt;typeof CollisionData&gt;;</code></pre>
 <p>Type of <a href="#CollisionData"><code>CollisionData</code></a>.</p>
 </article>
 </section>
 </section>
 <section class="group" id="g--xom-core">
-<h2>@xom/core <small>268 symbol</small></h2>
+<h2>@xom/core <small>289 symbol</small></h2>
 <p class="gnote">Luật thuần, SpaceSim, catalog, port. Không I/O.</p>
 <section class="file" data-file="packages/core/src/catalog/items.ts">
 <h3><a data-zed="packages/core/src/catalog/items.ts">catalog/items.ts</a></h3>
@@ -4976,154 +4994,291 @@ thứ tự xét: zone private, sự kiện riêng đang giữ chỗ, rồi khoá
 <h3><a data-zed="packages/core/src/sim/map.ts">sim/map.ts</a></h3>
 <article id="packages-core-src-sim-map-ts--ZoneMode" class="sym" data-q="zonemode chế độ zone: `talk` (cả zone nghe nhau), `quiet` (chỉ chat, không mic), `stage` (chỉ người trên sân khấu nói). lấy từ `zone_modes` của protocol. packages/core/src/sim/map.ts">
 <header><span class="k k-type">type</span><a class="name" href="#packages-core-src-sim-map-ts--ZoneMode">ZoneMode</a>
-<a class="open" data-zed="packages/core/src/sim/map.ts:13" title="Mở trong Zed">packages/core/src/sim/map.ts:13</a></header>
+<a class="open" data-zed="packages/core/src/sim/map.ts:15" title="Mở trong Zed">packages/core/src/sim/map.ts:15</a></header>
 <pre><code>type ZoneMode = (typeof ZONE_MODES)[number];</code></pre>
 <p>Chế độ zone: <code>talk</code> (cả zone nghe nhau), <code>quiet</code> (chỉ chat, không mic), <code>stage</code> (chỉ người trên sân khấu nói). Lấy từ <a href="#ZONE_MODES"><code>ZONE_MODES</code></a> của protocol.</p>
 </article>
 <article id="TileRect" class="sym" data-q="tilerect hình chữ nhật theo toạ độ ô (không phải pixel). packages/core/src/sim/map.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#TileRect">TileRect</a>
-<a class="open" data-zed="packages/core/src/sim/map.ts:16" title="Mở trong Zed">packages/core/src/sim/map.ts:16</a></header>
+<a class="open" data-zed="packages/core/src/sim/map.ts:18" title="Mở trong Zed">packages/core/src/sim/map.ts:18</a></header>
 <pre><code>interface TileRect</code></pre>
 <p>Hình chữ nhật theo toạ độ ô (không phải pixel).</p>
 </article>
 <article id="MapZoneData" class="sym" data-q="mapzonedata một zone (phòng) trên bản đồ, dạng hình chữ nhật theo ô. packages/core/src/sim/map.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#MapZoneData">MapZoneData</a>
-<a class="open" data-zed="packages/core/src/sim/map.ts:28" title="Mở trong Zed">packages/core/src/sim/map.ts:28</a></header>
+<a class="open" data-zed="packages/core/src/sim/map.ts:30" title="Mở trong Zed">packages/core/src/sim/map.ts:30</a></header>
 <pre><code>interface MapZoneData</code></pre>
 <p>Một zone (phòng) trên bản đồ, dạng hình chữ nhật theo ô.</p>
 </article>
 <article id="MapAreaData" class="sym" data-q="mapareadata một khu (area) mở khoá dần của bản đồ. khu chưa mở chặn hết ô bên trong và ô cổng. packages/core/src/sim/map.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#MapAreaData">MapAreaData</a>
-<a class="open" data-zed="packages/core/src/sim/map.ts:44" title="Mở trong Zed">packages/core/src/sim/map.ts:44</a></header>
+<a class="open" data-zed="packages/core/src/sim/map.ts:46" title="Mở trong Zed">packages/core/src/sim/map.ts:46</a></header>
 <pre><code>interface MapAreaData</code></pre>
 <p>Một khu (Area) mở khoá dần của bản đồ. Khu chưa mở chặn hết ô bên trong và ô cổng.</p>
 </article>
+<article id="ObstacleWhen" class="sym" data-q="obstaclewhen when an obstacle blocks: always, only while its door is closed, or only while its door is open. packages/core/src/sim/map.ts">
+<header><span class="k k-type">type</span><a class="name" href="#ObstacleWhen">ObstacleWhen</a>
+<a class="open" data-zed="packages/core/src/sim/map.ts:58" title="Mở trong Zed">packages/core/src/sim/map.ts:58</a></header>
+<pre><code>type ObstacleWhen = &quot;always&quot; | &quot;closed&quot; | &quot;open&quot;;</code></pre>
+<p>When an obstacle blocks: always, only while its door is closed, or only while its door is open.</p>
+</article>
+<article id="MapObstacle" class="sym" data-q="mapobstacle one blocking shape already placed in map coordinates (origin top-left, y down). packages/core/src/sim/map.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#MapObstacle">MapObstacle</a>
+<a class="open" data-zed="packages/core/src/sim/map.ts:61" title="Mở trong Zed">packages/core/src/sim/map.ts:61</a></header>
+<pre><code>interface MapObstacle</code></pre>
+<p>One blocking shape already placed in map coordinates (origin top-left, y down).</p>
+</article>
+<article id="MapDoor" class="sym" data-q="mapdoor a door with `auto` trigger: it is open while a character foot point is inside any trigger shape, closed otherwise. packages/core/src/sim/map.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#MapDoor">MapDoor</a>
+<a class="open" data-zed="packages/core/src/sim/map.ts:71" title="Mở trong Zed">packages/core/src/sim/map.ts:71</a></header>
+<pre><code>interface MapDoor</code></pre>
+<p>A door with <code>auto</code> trigger: it is open while a character foot point is inside any trigger shape, closed otherwise.</p>
+</article>
 <article id="MapData" class="sym" data-q="mapdata dữ liệu bản đồ thuần (plain object) mà spacesim nạp. sinh từ `grid.json` của `maps:build` (spec 12 §4.7). packages/core/src/sim/map.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#MapData">MapData</a>
-<a class="open" data-zed="packages/core/src/sim/map.ts:56" title="Mở trong Zed">packages/core/src/sim/map.ts:56</a></header>
+<a class="open" data-zed="packages/core/src/sim/map.ts:81" title="Mở trong Zed">packages/core/src/sim/map.ts:81</a></header>
 <pre><code>interface MapData</code></pre>
 <p>Dữ liệu bản đồ thuần (plain object) mà SpaceSim nạp. Sinh từ <code>grid.json</code> của <code>maps:build</code> (spec 12 §4.7).</p>
 </article>
 <article id="SimMap" class="sym" data-q="simmap bản đồ đã dựng sẵn để tra cứu nhanh (va chạm, zone, khoảng cách). tạo bằng {@link createmap}; spacesim giữ một bản cho mỗi xóm. packages/core/src/sim/map.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#SimMap">SimMap</a>
-<a class="open" data-zed="packages/core/src/sim/map.ts:74" title="Mở trong Zed">packages/core/src/sim/map.ts:74</a></header>
+<a class="open" data-zed="packages/core/src/sim/map.ts:103" title="Mở trong Zed">packages/core/src/sim/map.ts:103</a></header>
 <pre><code>interface SimMap</code></pre>
 <p>Bản đồ đã dựng sẵn để tra cứu nhanh (va chạm, zone, khoảng cách). Tạo bằng <a href="#createMap"><code>createMap</code></a>; SpaceSim giữ một bản cho mỗi xóm.</p>
 </article>
 <article id="createMap" class="sym" data-q="createmap dựng {@link simmap} từ {@link mapdata}. ném lỗi nếu `rows` sai kích thước, zone nằm ngoài bản đồ hoặc hai zone chồng nhau. packages/core/src/sim/map.ts">
 <header><span class="k k-function">function</span><a class="name" href="#createMap">createMap</a>
-<a class="open" data-zed="packages/core/src/sim/map.ts:107" title="Mở trong Zed">packages/core/src/sim/map.ts:107</a></header>
+<a class="open" data-zed="packages/core/src/sim/map.ts:144" title="Mở trong Zed">packages/core/src/sim/map.ts:144</a></header>
 <pre><code>function createMap(data: MapData): SimMap</code></pre>
 <p>Dựng <a href="#SimMap"><code>SimMap</code></a> từ <a href="#MapData"><code>MapData</code></a>. Ném lỗi nếu <code>rows</code> sai kích thước, zone nằm ngoài bản đồ hoặc hai zone chồng nhau.</p>
+</article>
+</section>
+<section class="file" data-file="packages/core/src/sim/maps/team-office.data.ts">
+<h3><a data-zed="packages/core/src/sim/maps/team-office.data.ts">sim/maps/team-office.data.ts</a></h3>
+<article id="TeamOfficeWallKind" class="sym" data-q="teamofficewallkind a drawn wall kind: shared collider and every cell where it is placed (cell bottom-left in map px). packages/core/src/sim/maps/team-office.data.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#TeamOfficeWallKind">TeamOfficeWallKind</a>
+<a class="open" data-zed="packages/core/src/sim/maps/team-office.data.ts:11" title="Mở trong Zed">packages/core/src/sim/maps/team-office.data.ts:11</a></header>
+<pre><code>interface TeamOfficeWallKind</code></pre>
+<p>A drawn wall kind: shared collider and every cell where it is placed (cell bottom-left in map px).</p>
+</article>
+<article id="TeamOfficeItem" class="sym" data-q="teamofficeitem a drawn item instance; `doorkey` is set for doors. packages/core/src/sim/maps/team-office.data.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#TeamOfficeItem">TeamOfficeItem</a>
+<a class="open" data-zed="packages/core/src/sim/maps/team-office.data.ts:18" title="Mở trong Zed">packages/core/src/sim/maps/team-office.data.ts:18</a></header>
+<pre><code>interface TeamOfficeItem</code></pre>
+<p>A drawn item instance; <code>doorKey</code> is set for doors.</p>
+</article>
+<article id="TeamOfficeData" class="sym" data-q="teamofficedata raw team_office map data. packages/core/src/sim/maps/team-office.data.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#TeamOfficeData">TeamOfficeData</a>
+<a class="open" data-zed="packages/core/src/sim/maps/team-office.data.ts:28" title="Mở trong Zed">packages/core/src/sim/maps/team-office.data.ts:28</a></header>
+<pre><code>interface TeamOfficeData</code></pre>
+<p>Raw team_office map data.</p>
+</article>
+<article id="TEAM_OFFICE_DATA" class="sym" data-q="team_office_data  packages/core/src/sim/maps/team-office.data.ts">
+<header><span class="k k-const">const</span><a class="name" href="#TEAM_OFFICE_DATA">TEAM_OFFICE_DATA</a>
+<a class="open" data-zed="packages/core/src/sim/maps/team-office.data.ts:41" title="Mở trong Zed">packages/core/src/sim/maps/team-office.data.ts:41</a></header>
+<pre><code>const TEAM_OFFICE_DATA: TeamOfficeData = {</code></pre>
+<p class="nodoc">Chưa có chú thích.</p>
+</article>
+</section>
+<section class="file" data-file="packages/core/src/sim/maps/team-office.ts">
+<h3><a data-zed="packages/core/src/sim/maps/team-office.ts">sim/maps/team-office.ts</a></h3>
+<article id="buildTeamOfficeMap" class="sym" data-q="buildteamofficemap builds the team_office {@link mapdata}.
+walls and items block by their drawn shapes (spec/12 §4.3a); items without a collider do not block.
+a door blocks with `collider.default` while closed and with `collider.open` while open (falls back to default). packages/core/src/sim/maps/team-office.ts">
+<header><span class="k k-function">function</span><a class="name" href="#buildTeamOfficeMap">buildTeamOfficeMap</a>
+<a class="open" data-zed="packages/core/src/sim/maps/team-office.ts:15" title="Mở trong Zed">packages/core/src/sim/maps/team-office.ts:15</a></header>
+<pre><code>function buildTeamOfficeMap(): MapData</code></pre>
+<p>Builds the team_office <a href="#MapData"><code>MapData</code></a>. Walls and items block by their drawn shapes (spec/12 §4.3a); items without a collider do not block. A door blocks with <code>collider.default</code> while closed and with <code>collider.open</code> while open (falls back to default).</p>
+</article>
+<article id="TEAM_OFFICE_MAP_DATA" class="sym" data-q="team_office_map_data prebuilt team_office map data. packages/core/src/sim/maps/team-office.ts">
+<header><span class="k k-const">const</span><a class="name" href="#TEAM_OFFICE_MAP_DATA">TEAM_OFFICE_MAP_DATA</a>
+<a class="open" data-zed="packages/core/src/sim/maps/team-office.ts:61" title="Mở trong Zed">packages/core/src/sim/maps/team-office.ts:61</a></header>
+<pre><code>const TEAM_OFFICE_MAP_DATA: MapData = buildTeamOfficeMap();</code></pre>
+<p>Prebuilt team_office map data.</p>
+</article>
+</section>
+<section class="file" data-file="packages/core/src/sim/shapes.ts">
+<h3><a data-zed="packages/core/src/sim/shapes.ts">sim/shapes.ts</a></h3>
+<article id="PlacedRect" class="sym" data-q="placedrect a rectangle in map coordinates: (x, y) is the top-left corner, y grows downward. packages/core/src/sim/shapes.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#PlacedRect">PlacedRect</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:13" title="Mở trong Zed">packages/core/src/sim/shapes.ts:13</a></header>
+<pre><code>interface PlacedRect</code></pre>
+<p>A rectangle in map coordinates: (x, y) is the TOP-left corner, y grows downward.</p>
+</article>
+<article id="PlacedPoly" class="sym" data-q="placedpoly a polygon in map coordinates. packages/core/src/sim/shapes.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#PlacedPoly">PlacedPoly</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:22" title="Mở trong Zed">packages/core/src/sim/shapes.ts:22</a></header>
+<pre><code>interface PlacedPoly</code></pre>
+<p>A polygon in map coordinates.</p>
+</article>
+<article id="PlacedCircle" class="sym" data-q="placedcircle a circle in map coordinates; (x, y) is the center. packages/core/src/sim/shapes.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#PlacedCircle">PlacedCircle</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:28" title="Mở trong Zed">packages/core/src/sim/shapes.ts:28</a></header>
+<pre><code>interface PlacedCircle</code></pre>
+<p>A circle in map coordinates; (x, y) is the center.</p>
+</article>
+<article id="PlacedShape" class="sym" data-q="placedshape a shape in map coordinates (origin top-left, y down). packages/core/src/sim/shapes.ts">
+<header><span class="k k-type">type</span><a class="name" href="#PlacedShape">PlacedShape</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:36" title="Mở trong Zed">packages/core/src/sim/shapes.ts:36</a></header>
+<pre><code>type PlacedShape = PlacedRect | PlacedPoly | PlacedCircle;</code></pre>
+<p>A shape in map coordinates (origin top-left, y down).</p>
+</article>
+<article id="Box" class="sym" data-q="box axis-aligned box in map coordinates. packages/core/src/sim/shapes.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#Box">Box</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:39" title="Mở trong Zed">packages/core/src/sim/shapes.ts:39</a></header>
+<pre><code>interface Box</code></pre>
+<p>Axis-aligned box in map coordinates.</p>
+</article>
+<article id="ItemAnchor" class="sym" data-q="itemanchor map position of an item bottom-left corner (origin top-left, y down). packages/core/src/sim/shapes.ts">
+<header><span class="k k-interface">interface</span><a class="name" href="#ItemAnchor">ItemAnchor</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:47" title="Mở trong Zed">packages/core/src/sim/shapes.ts:47</a></header>
+<pre><code>interface ItemAnchor</code></pre>
+<p>Map position of an item bottom-left corner (origin top-left, y down).</p>
+</article>
+<article id="placeShape" class="sym" data-q="placeshape places an item-local shape (x right, y up) at `at`: local (x, y) becomes map (at.x + x, at.y - y). packages/core/src/sim/shapes.ts">
+<header><span class="k k-function">function</span><a class="name" href="#placeShape">placeShape</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:53" title="Mở trong Zed">packages/core/src/sim/shapes.ts:53</a></header>
+<pre><code>function placeShape(shape: CollisionShape, at: ItemAnchor): PlacedShape</code></pre>
+<p>Places an item-local shape (x right, y up) at <code>at</code>: local (x, y) becomes map (at.x + x, at.y - y).</p>
+</article>
+<article id="placeShapes" class="sym" data-q="placeshapes places every shape of a list; `undefined` gives an empty list. packages/core/src/sim/shapes.ts">
+<header><span class="k k-function">function</span><a class="name" href="#placeShapes">placeShapes</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:66" title="Mở trong Zed">packages/core/src/sim/shapes.ts:66</a></header>
+<pre><code>function placeShapes(shapes: readonly CollisionShape[] | undefined, at: ItemAnchor): PlacedShape[]</code></pre>
+<p>Places every shape of a list; <code>undefined</code> gives an empty list.</p>
+</article>
+<article id="colliderShapes" class="sym" data-q="collidershapes shapes of one collider state: the state's own list, or `default` when the state has none. packages/core/src/sim/shapes.ts">
+<header><span class="k k-function">function</span><a class="name" href="#colliderShapes">colliderShapes</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:71" title="Mở trong Zed">packages/core/src/sim/shapes.ts:71</a></header>
+<pre><code>function colliderShapes(</code></pre>
+<p>Shapes of one collider state: the state's own list, or <code>default</code> when the state has none.</p>
+</article>
+<article id="shapeBounds" class="sym" data-q="shapebounds bounding box of a placed shape. packages/core/src/sim/shapes.ts">
+<header><span class="k k-function">function</span><a class="name" href="#shapeBounds">shapeBounds</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:79" title="Mở trong Zed">packages/core/src/sim/shapes.ts:79</a></header>
+<pre><code>function shapeBounds(shape: PlacedShape): Box</code></pre>
+<p>Bounding box of a placed shape.</p>
+</article>
+<article id="pointInShape" class="sym" data-q="pointinshape whether the point (px, py) is inside the shape (edges count as inside for rect and circle). packages/core/src/sim/shapes.ts">
+<header><span class="k k-function">function</span><a class="name" href="#pointInShape">pointInShape</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:118" title="Mở trong Zed">packages/core/src/sim/shapes.ts:118</a></header>
+<pre><code>function pointInShape(shape: PlacedShape, px: number, py: number): boolean</code></pre>
+<p>Whether the point (px, py) is inside the shape (edges count as inside for rect and circle).</p>
+</article>
+<article id="boxOverlapsShape" class="sym" data-q="boxoverlapsshape whether the box and the shape share area. touching edges only does not count. concave polygons are supported. packages/core/src/sim/shapes.ts">
+<header><span class="k k-function">function</span><a class="name" href="#boxOverlapsShape">boxOverlapsShape</a>
+<a class="open" data-zed="packages/core/src/sim/shapes.ts:159" title="Mở trong Zed">packages/core/src/sim/shapes.ts:159</a></header>
+<pre><code>function boxOverlapsShape(box: Box, shape: PlacedShape): boolean</code></pre>
+<p>Whether the box and the shape share area. Touching edges only does NOT count. Concave polygons are supported.</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/sim/space-sim.ts">
 <h3><a data-zed="packages/core/src/sim/space-sim.ts">sim/space-sim.ts</a></h3>
 <article id="TICK_HZ" class="sym" data-q="tick_hz tần số mô phỏng: 15 tick mỗi giây (hz). world gọi `tick()` đúng nhịp này (spec 04 §3). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#TICK_HZ">TICK_HZ</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:33" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:33</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:34" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:34</a></header>
 <pre><code>const TICK_HZ = 15;</code></pre>
 <p>Tần số mô phỏng: 15 tick mỗi giây (Hz). World gọi <code>tick()</code> đúng nhịp này (spec 04 §3).</p>
 </article>
 <article id="TICK_MS" class="sym" data-q="tick_ms độ dài một tick, mili giây (1000 / {@link tick_hz} ≈ 66,7 ms). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#TICK_MS">TICK_MS</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:35" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:35</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:36" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:36</a></header>
 <pre><code>const TICK_MS = 1000 / TICK_HZ;</code></pre>
 <p>Độ dài một tick, mili giây (1000 / <a href="#TICK_HZ"><code>TICK_HZ</code></a> ≈ 66,7 ms).</p>
 </article>
 <article id="SPEED_PX_PER_S" class="sym" data-q="speed_px_per_s tốc độ đi của avatar: 4 ô/giây = 128 px/giây (đề xuất, spec 04 §3); đi chéo chuẩn hoá. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SPEED_PX_PER_S">SPEED_PX_PER_S</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:37" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:37</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:38" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:38</a></header>
 <pre><code>const SPEED_PX_PER_S = 4 * TILE_PX;</code></pre>
 <p>Tốc độ đi của avatar: 4 ô/giây = 128 px/giây (đề xuất, spec 04 §3); đi chéo chuẩn hoá.</p>
 </article>
 <article id="STEP_PX" class="sym" data-q="step_px quãng đường tối đa mỗi tick, pixel. tốc độ cố định, client chạy cùng hằng số để dự đoán. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#STEP_PX">STEP_PX</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:39" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:39</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:40" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:40</a></header>
 <pre><code>const STEP_PX = SPEED_PX_PER_S / TICK_HZ;</code></pre>
 <p>Quãng đường tối đa mỗi tick, pixel. Tốc độ cố định, client chạy cùng hằng số để dự đoán.</p>
 </article>
 <article id="MAX_INPUTS_PER_TICK" class="sym" data-q="max_inputs_per_tick mỗi tick áp tối đa 2 input của một avatar; quá thì giữ input mới nhất (spec 04 §3). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#MAX_INPUTS_PER_TICK">MAX_INPUTS_PER_TICK</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:41" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:41</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:42" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:42</a></header>
 <pre><code>const MAX_INPUTS_PER_TICK = 2;</code></pre>
 <p>Mỗi tick áp tối đa 2 input của một avatar; quá thì giữ input mới nhất (spec 04 §3).</p>
 </article>
 <article id="INTENT_TTL_MS" class="sym" data-q="intent_ttl_ms input cũ hơn mức này (300 ms) mà chưa có input mới thì coi như đã dừng (client lặp ≥ 20 lần/giây khi đang đi). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#INTENT_TTL_MS">INTENT_TTL_MS</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:43" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:43</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:44" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:44</a></header>
 <pre><code>const INTENT_TTL_MS = 300;</code></pre>
 <p>Input cũ hơn mức này (300 ms) mà chưa có input mới thì coi như đã dừng (client lặp ≥ 20 lần/giây khi đang đi).</p>
 </article>
 <article id="GRACE_MS" class="sym" data-q="grace_ms ân hạn khi mất kết nối không chủ động: 30 giây (ms) (đề xuất, spec 04 §2). hết hạn thì avatar rời hẳn. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#GRACE_MS">GRACE_MS</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:45" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:45</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:46" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:46</a></header>
 <pre><code>const GRACE_MS = 30_000;</code></pre>
 <p>Ân hạn khi mất kết nối không chủ động: 30 giây (ms) (đề xuất, spec 04 §2). Hết hạn thì avatar rời hẳn.</p>
 </article>
-<article id="HITBOX_W" class="sym" data-q="hitbox_w chiều rộng hộp va chạm ở chân avatar: 20 px (spec 12 §3). packages/core/src/sim/space-sim.ts">
+<article id="HITBOX_W" class="sym" data-q="hitbox_w foot box width: 28 px (spec 12 §3). the box spans x - 14 .. x + 14 around the foot point. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#HITBOX_W">HITBOX_W</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:47" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:47</a></header>
-<pre><code>const HITBOX_W = 20;</code></pre>
-<p>Chiều rộng hộp va chạm ở chân avatar: 20 px (spec 12 §3).</p>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:48" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:48</a></header>
+<pre><code>const HITBOX_W = 28;</code></pre>
+<p>Foot box width: 28 px (spec 12 §3). The box spans x - 14 .. x + 14 around the foot point.</p>
 </article>
-<article id="HITBOX_H" class="sym" data-q="hitbox_h chiều cao hộp va chạm ở chân avatar: 12 px, tâm dưới khung (spec 12 §3). packages/core/src/sim/space-sim.ts">
+<article id="HITBOX_H" class="sym" data-q="hitbox_h foot box height: 14 px (spec 12 §3). the box spans y - 14 .. y; the foot point is the bottom edge (y down). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#HITBOX_H">HITBOX_H</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:49" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:49</a></header>
-<pre><code>const HITBOX_H = 12;</code></pre>
-<p>Chiều cao hộp va chạm ở chân avatar: 12 px, tâm dưới khung (spec 12 §3).</p>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:50" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:50</a></header>
+<pre><code>const HITBOX_H = 14;</code></pre>
+<p>Foot box height: 14 px (spec 12 §3). The box spans y - 14 .. y; the foot point is the bottom edge (y down).</p>
 </article>
 <article id="KNOCK_MAX_DISTANCE_PX" class="sym" data-q="knock_max_distance_px xin vào (knock): phải đứng cách ranh giới zone tối đa 2 ô (64 px) (đề xuất, spec 04 §8). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#KNOCK_MAX_DISTANCE_PX">KNOCK_MAX_DISTANCE_PX</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:51" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:51</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:52" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:52</a></header>
 <pre><code>const KNOCK_MAX_DISTANCE_PX = 2 * TILE_PX;</code></pre>
 <p>Xin vào (knock): phải đứng cách ranh giới zone tối đa 2 ô (64 px) (đề xuất, spec 04 §8).</p>
 </article>
 <article id="KNOCK_CANCEL_DISTANCE_PX" class="sym" data-q="knock_cancel_distance_px người đang xin vào mà rời xa hơn 4 ô (128 px) khỏi zone thì lượt xin tự huỷ (đề xuất, spec 04 §8). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#KNOCK_CANCEL_DISTANCE_PX">KNOCK_CANCEL_DISTANCE_PX</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:53" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:53</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:54" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:54</a></header>
 <pre><code>const KNOCK_CANCEL_DISTANCE_PX = 4 * TILE_PX;</code></pre>
 <p>Người đang xin vào mà rời xa hơn 4 ô (128 px) khỏi zone thì lượt xin tự huỷ (đề xuất, spec 04 §8).</p>
 </article>
 <article id="ZONE_BLOCKED_INTERVAL_MS" class="sym" data-q="zone_blocked_interval_ms `zone:blocked` gửi tối đa 1 lần mỗi 2 giây (ms) cho mỗi zone (spec 04 §6). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#ZONE_BLOCKED_INTERVAL_MS">ZONE_BLOCKED_INTERVAL_MS</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:55" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:55</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:56" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:56</a></header>
 <pre><code>const ZONE_BLOCKED_INTERVAL_MS = 2_000;</code></pre>
 <p><code>zone:blocked</code> gửi tối đa 1 lần mỗi 2 giây (ms) cho mỗi zone (spec 04 §6).</p>
 </article>
 <article id="SPAWN_JITTER_TILES" class="sym" data-q="spawn_jitter_tiles spawn rải ngẫu nhiên trong bán kính 2 ô quanh điểm spawn (spec 12 §4.5). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#SPAWN_JITTER_TILES">SPAWN_JITTER_TILES</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:57" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:57</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:58" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:58</a></header>
 <pre><code>const SPAWN_JITTER_TILES = 2;</code></pre>
 <p>Spawn rải ngẫu nhiên trong bán kính 2 ô quanh điểm spawn (spec 12 §4.5).</p>
 </article>
 <article id="PROXIMITY_ON_TILES" class="sym" data-q="proximity_on_tiles proximity (media): bật khi hai avatar cách &lt; 3 ô. spacesim chỉ cung cấp truy vấn khoảng cách (xem `nearbyuserids`). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#PROXIMITY_ON_TILES">PROXIMITY_ON_TILES</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:59" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:59</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:60" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:60</a></header>
 <pre><code>const PROXIMITY_ON_TILES = 3;</code></pre>
 <p>Proximity (media): bật khi hai avatar cách &lt; 3 ô. SpaceSim chỉ cung cấp truy vấn khoảng cách (xem <code>nearbyUserIds</code>).</p>
 </article>
 <article id="PROXIMITY_OFF_TILES" class="sym" data-q="proximity_off_tiles proximity (media): tắt khi hai avatar cách &gt; 3,6 ô (trễ hysteresis để không chớp tắt). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-const">const</span><a class="name" href="#PROXIMITY_OFF_TILES">PROXIMITY_OFF_TILES</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:61" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:61</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:62" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:62</a></header>
 <pre><code>const PROXIMITY_OFF_TILES = 3.6;</code></pre>
 <p>Proximity (media): tắt khi hai avatar cách &gt; 3,6 ô (trễ hysteresis để không chớp tắt).</p>
 </article>
 <article id="SimServerMessage" class="sym" data-q="simservermessage message server gửi client (`servermessage` của protocol), đặt lại tên cho mã dùng spacesim. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-type">type</span><a class="name" href="#SimServerMessage">SimServerMessage</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:78" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:78</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:79" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:79</a></header>
 <pre><code>type SimServerMessage = ServerMessage;</code></pre>
 <p>Message server gửi client (<a href="#ServerMessage"><code>ServerMessage</code></a> của protocol), đặt lại tên cho mã dùng SpaceSim.</p>
 </article>
 <article id="Target" class="sym" data-q="target ai nhận một message: `space` = cả space (trừ `except` nếu có), `users` = danh sách userid cụ thể. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-type">type</span><a class="name" href="#Target">Target</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:81" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:81</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:82" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:82</a></header>
 <pre><code>type Target = { kind: &quot;space&quot;; except?: string } | { kind: &quot;users&quot;; userIds: readonly string[] };</code></pre>
 <p>Ai nhận một message: <code>space</code> = cả space (trừ <code>except</code> nếu có), <a href="#users"><code>users</code></a> = danh sách userId cụ thể.</p>
 </article>
 <article id="Outgoing" class="sym" data-q="outgoing một message cần gửi cùng đích nhận. world đọc và đẩy ra websocket/pubsub. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#Outgoing">Outgoing</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:84" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:84</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:85" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:85</a></header>
 <pre><code>interface Outgoing</code></pre>
 <p>Một message cần gửi cùng đích nhận. World đọc và đẩy ra WebSocket/pubsub.</p>
 </article>
@@ -5133,212 +5288,212 @@ thứ tự xét: zone private, sự kiện riêng đang giữ chỗ, rồi khoá
 - `chat_sent`: một tin chat zone/space/dm đã được chấp nhận, để lưu `chat_messages`
 `t` là epoch ms. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-type">type</span><a class="name" href="#SimFact">SimFact</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:98" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:98</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:99" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:99</a></header>
 <pre><code>type SimFact =</code></pre>
 <p>Sự kiện SpaceSim báo để world ghi DB hoặc phát BusEvent:</p><ul><li><code>zone_entered</code>: avatar vào zone (<code>via</code> = cách vào), để ghi <code>zone_visits</code></li><li><code>zone_left</code>: avatar rời zone</li><li><code>chat_sent</code>: một tin chat zone/space/dm đã được chấp nhận, để lưu <code>chat_messages</code></li></ul><p><code>t</code> là epoch ms.</p>
 </article>
 <article id="SimResult" class="sym" data-q="simresult kết quả mọi phương thức của spacesim: message cần gửi và sự kiện cần ghi. spacesim không tự gửi hay ghi gì. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#SimResult">SimResult</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:104" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:104</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:105" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:105</a></header>
 <pre><code>interface SimResult</code></pre>
 <p>Kết quả mọi phương thức của SpaceSim: message cần gửi và sự kiện cần ghi. SpaceSim không tự gửi hay ghi gì.</p>
 </article>
 <article id="SpaceSimOptions" class="sym" data-q="spacesimoptions tham số tạo {@link spacesim}. world tạo một spacesim cho mỗi xóm khi có người vào. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#SpaceSimOptions">SpaceSimOptions</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:112" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:112</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:113" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:113</a></header>
 <pre><code>interface SpaceSimOptions</code></pre>
 <p>Tham số tạo <a href="#SpaceSim"><code>SpaceSim</code></a>. World tạo một SpaceSim cho mỗi xóm khi có người vào.</p>
 </article>
 <article id="JoinParams" class="sym" data-q="joinparams thông tin world đưa vào {@link spacesim.join} khi một user vào xóm (sau khi world đã kiểm token, version, quyền). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#JoinParams">JoinParams</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:130" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:130</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:131" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:131</a></header>
 <pre><code>interface JoinParams</code></pre>
 <p>Thông tin world đưa vào <a href="#SpaceSim.join"><code>SpaceSim.join</code></a> khi một user vào xóm (sau khi world đã kiểm token, version, quyền).</p>
 </article>
 <article id="ZoneRuntime" class="sym" data-q="zoneruntime trạng thái sống của một zone trong spacesim: cấu hình hiện hành và khoá phòng (zonelock) tạm thời. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-interface">interface</span><a class="name" href="#ZoneRuntime">ZoneRuntime</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:152" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:152</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:153" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:153</a></header>
 <pre><code>interface ZoneRuntime</code></pre>
 <p>Trạng thái sống của một zone trong SpaceSim: cấu hình hiện hành và khoá phòng (ZoneLock) tạm thời.</p>
 </article>
 <article id="SpaceSim" class="sym" data-q="spacesim bộ mô phỏng thuần cho một xóm: vị trí, va chạm, zone, khoá phòng, xin vào, chat. `apps/world` giữ một thể hiện cho mỗi xóm đang có người, gọi các phương thức khi nhận message websocket hoặc mỗi tick, rồi đẩy `out` ra mạng và ghi `facts`. mọi phương thức trả {@link simresult}. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-class">class</span><a class="name" href="#SpaceSim">SpaceSim</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:246" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:246</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:247" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:247</a></header>
 <pre><code>class SpaceSim</code></pre>
 <p>Bộ mô phỏng thuần cho một xóm: vị trí, va chạm, zone, khoá phòng, xin vào, chat. <code>apps/world</code> giữ một thể hiện cho mỗi xóm đang có người, gọi các phương thức khi nhận message WebSocket hoặc mỗi tick, rồi đẩy <code>out</code> ra mạng và ghi <code>facts</code>. Mọi phương thức trả <a href="#SimResult"><code>SimResult</code></a>.</p>
 </article>
 <article id="SpaceSim.currentTick" class="sym" data-q="spacesim.currenttick số thứ tự tick hiện tại (tăng 1 mỗi lần gọi `tick`). world dùng để ghi `tick` trong message. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.currentTick">SpaceSim.currentTick</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:295" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:295</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:296" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:296</a></header>
 <pre><code>get currentTick(): number {</code></pre>
 <p>Số thứ tự tick hiện tại (tăng 1 mỗi lần gọi <code>tick</code>). World dùng để ghi <code>tick</code> trong message.</p>
 </article>
 <article id="SpaceSim.hasAvatar" class="sym" data-q="spacesim.hasavatar có avatar của `userid` trong xóm không (kể cả đang trong ân hạn). world gọi để biết cần `join` hay nối lại. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.hasAvatar">SpaceSim.hasAvatar</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:300" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:300</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:301" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:301</a></header>
 <pre><code>hasAvatar(userId: string): boolean</code></pre>
 <p>Có avatar của <code>userId</code> trong xóm không (kể cả đang trong ân hạn). World gọi để biết cần <code>join</code> hay nối lại.</p>
 </article>
 <article id="SpaceSim.avatarCount" class="sym" data-q="spacesim.avatarcount số avatar đang có trong xóm. world gọi để biết khi nào xóm trống và có thể giải phóng spacesim. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.avatarCount">SpaceSim.avatarCount</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:305" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:305</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:306" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:306</a></header>
 <pre><code>get avatarCount(): number {</code></pre>
 <p>Số avatar đang có trong xóm. World gọi để biết khi nào xóm trống và có thể giải phóng SpaceSim.</p>
 </article>
 <article id="SpaceSim.avatarOf" class="sym" data-q="spacesim.avatarof bản sao trạng thái một avatar (dùng cho lưu vị trí khi rời, test); `undefined` nếu không có. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.avatarOf">SpaceSim.avatarOf</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:310" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:310</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:311" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:311</a></header>
 <pre><code>avatarOf(userId: string): Msg&lt;&quot;avatar:joined&quot;&gt;[&quot;avatar&quot;] | undefined</code></pre>
 <p>Bản sao trạng thái một avatar (dùng cho lưu vị trí khi rời, test); <code>undefined</code> nếu không có.</p>
 </article>
 <article id="SpaceSim.zoneState" class="sym" data-q="spacesim.zonestate bản sao trạng thái sống của zone; `undefined` nếu không có zone đó. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.zoneState">SpaceSim.zoneState</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:316" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:316</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:317" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:317</a></header>
 <pre><code>zoneState(zoneId: string): ZoneRuntime | undefined</code></pre>
 <p>Bản sao trạng thái sống của zone; <code>undefined</code> nếu không có zone đó.</p>
 </article>
 <article id="SpaceSim.occupantsOf" class="sym" data-q="spacesim.occupantsof danh sách userid đang đứng trong zone. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.occupantsOf">SpaceSim.occupantsOf</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:322" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:322</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:323" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:323</a></header>
 <pre><code>occupantsOf(zoneId: string): string[]</code></pre>
 <p>Danh sách userId đang đứng trong zone.</p>
 </article>
 <article id="SpaceSim.pendingKnockUserIds" class="sym" data-q="spacesim.pendingknockuserids userid những người đang chờ xin vào zone (chưa ai trả lời). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.pendingKnockUserIds">SpaceSim.pendingKnockUserIds</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:327" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:327</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:328" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:328</a></header>
 <pre><code>pendingKnockUserIds(zoneId: string): string[]</code></pre>
 <p>userId những người đang chờ xin vào zone (chưa ai trả lời).</p>
 </article>
 <article id="SpaceSim.nearbyUserIds" class="sym" data-q="spacesim.nearbyuserids userid những người có avatar trong bán kính `radiustiles` ô quanh `userid` (khoảng cách giữa hai điểm chân). world dùng cho proximity media.
 todo: nhóm proximity (bật &lt; 3 ô, tắt &gt; 3,6 ô, hysteresis, tối đa 12 luồng) do lớp media của world/client quản lý; spec 04 không có kênh chat &quot;nearby&quot; (glossary cấm). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.nearbyUserIds">SpaceSim.nearbyUserIds</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:337" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:337</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:338" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:338</a></header>
 <pre><code>nearbyUserIds(userId: string, radiusTiles = PROXIMITY_ON_TILES): string[]</code></pre>
 <p>userId những người có avatar trong bán kính <code>radiusTiles</code> ô quanh <code>userId</code> (khoảng cách giữa hai điểm chân). World dùng cho proximity media. TODO: nhóm proximity (bật &lt; 3 ô, tắt &gt; 3,6 ô, hysteresis, tối đa 12 luồng) do lớp media của world/client quản lý; spec 04 không có kênh chat &quot;nearby&quot; (glossary cấm).</p>
 </article>
 <article id="SpaceSim.join" class="sym" data-q="spacesim.join một user vào xóm, world gọi sau khi kiểm token, version, quyền. trả `space:snapshot` cho người vào và `avatar:joined` cho cả xóm. avatar đang trong ân hạn thì nối lại (`self.resumed = true`, giữ vị trí). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.join">SpaceSim.join</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:350" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:350</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:351" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:351</a></header>
 <pre><code>join(p: JoinParams, now: number): SimResult</code></pre>
 <p>Một user vào xóm, world gọi sau khi kiểm token, version, quyền. Trả <code>space:snapshot</code> cho người vào và <code>avatar:joined</code> cho cả xóm. Avatar đang trong ân hạn thì nối lại (<code>self.resumed = true</code>, giữ vị trí).</p>
 </article>
 <article id="SpaceSim.leave" class="sym" data-q="spacesim.leave rời chủ động (`space:leave`) hoặc hết ân hạn: phát `avatar:left`, ra khỏi zone, huỷ lượt xin vào. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.leave">SpaceSim.leave</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:413" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:413</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:414" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:414</a></header>
 <pre><code>leave(userId: string, now: number): SimResult</code></pre>
 <p>Rời chủ động (<code>space:leave</code>) hoặc hết ân hạn: phát <code>avatar:left</code>, ra khỏi zone, huỷ lượt xin vào.</p>
 </article>
 <article id="SpaceSim.disconnect" class="sym" data-q="spacesim.disconnect world gọi khi websocket đứt không chủ động: giữ avatar đứng yên, presence `away`, trong {@link grace_ms}. hết hạn thì `tick` tự cho rời. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.disconnect">SpaceSim.disconnect</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:422" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:422</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:423" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:423</a></header>
 <pre><code>disconnect(userId: string, now: number): SimResult</code></pre>
 <p>World gọi khi WebSocket đứt không chủ động: giữ avatar đứng yên, presence <code>away</code>, trong <a href="#GRACE_MS"><code>GRACE_MS</code></a>. Hết hạn thì <code>tick</code> tự cho rời.</p>
 </article>
 <article id="SpaceSim.snapshot" class="sym" data-q="spacesim.snapshot toàn bộ trạng thái xóm (`space:snapshot`) cho connection mới, nối lại hoặc dịch chuyển xa. ném lỗi nếu user chưa `join`. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.snapshot">SpaceSim.snapshot</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:435" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:435</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:436" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:436</a></header>
 <pre><code>snapshot(userId: string, now: number, resumed = false): Msg&lt;&quot;space:snapshot&quot;&gt;</code></pre>
 <p>Toàn bộ trạng thái xóm (<code>space:snapshot</code>) cho connection mới, nối lại hoặc dịch chuyển xa. Ném lỗi nếu user chưa <code>join</code>.</p>
 </article>
 <article id="SpaceSim.handle" class="sym" data-q="spacesim.handle xử lý một message client-gửi-server đã qua zod: di chuyển, presence, emote, khoá/mở khoá zone, xin vào, trả lời xin vào, chat, rời. `space:join` và các message ngoài spacesim (focus, rhythm…) không qua đây. message lạ trả kết quả rỗng. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.handle">SpaceSim.handle</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:477" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:477</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:478" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:478</a></header>
 <pre><code>handle(userId: string, msg: ClientMessage, now: number): SimResult</code></pre>
 <p>Xử lý một message client-gửi-server đã qua zod: di chuyển, presence, emote, khoá/mở khoá zone, xin vào, trả lời xin vào, chat, rời. <code>space:join</code> và các message ngoài SpaceSim (focus, rhythm…) không qua đây. Message lạ trả kết quả rỗng.</p>
 </article>
 <article id="SpaceSim.move" class="sym" data-q="spacesim.move nhận ý định di chuyển (`avatar:move`); chỉ xếp hàng, tick sau mới áp. client không gửi toạ độ nên không dịch chuyển tức thời; `seq` phải tăng dần (input cũ bị bỏ). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.move">SpaceSim.move</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:507" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:507</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:508" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:508</a></header>
 <pre><code>move(userId: string, input: MoveInput, _now: number): SimResult</code></pre>
 <p>Nhận ý định di chuyển (<code>avatar:move</code>); chỉ xếp hàng, tick sau mới áp. Client không gửi toạ độ nên không dịch chuyển tức thời; <code>seq</code> phải tăng dần (input cũ bị bỏ).</p>
 </article>
 <article id="SpaceSim.tick" class="sym" data-q="spacesim.tick chạy một tick, world gọi {@link tick_hz} lần/giây: hết ân hạn thì rời; hết hạn xin vào; áp input, đi, va chạm; vào/ra zone; gộp presence; cuối cùng `avatars:delta` chỉ chứa avatar thay đổi. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.tick">SpaceSim.tick</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:524" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:524</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:525" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:525</a></header>
 <pre><code>tick(now: number): SimResult</code></pre>
 <p>Chạy một tick, world gọi <a href="#TICK_HZ"><code>TICK_HZ</code></a> lần/giây: hết ân hạn thì rời; hết hạn xin vào; áp input, đi, va chạm; vào/ra zone; gộp presence; cuối cùng <code>avatars:delta</code> chỉ chứa avatar thay đổi.</p>
 </article>
 <article id="SpaceSim.configureZone" class="sym" data-q="spacesim.configurezone owner/admin đổi tên, privacy, mode qua rest (api phát `zone.configured`, world gọi hàm này). phát `zone:configured` cho cả xóm; media do world cấp lại. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.configureZone">SpaceSim.configureZone</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:751" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:751</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:778" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:778</a></header>
 <pre><code>configureZone(</code></pre>
 <p>Owner/Admin đổi tên, privacy, mode qua REST (api phát <code>zone.configured</code>, world gọi hàm này). Phát <code>zone:configured</code> cho cả xóm; media do world cấp lại.</p>
 </article>
 <article id="SpaceSim.unlockArea" class="sym" data-q="spacesim.unlockarea mở khoá khu (area) khi worker phát `area.unlocked`: bỏ tường chặn và phát `area:unlocked` cho cả xóm. khu đã mở hoặc không có thì trả rỗng. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.unlockArea">SpaceSim.unlockArea</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:765" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:765</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:792" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:792</a></header>
 <pre><code>unlockArea(areaKey: string, questId: string | null, now: number): SimResult</code></pre>
 <p>Mở khoá khu (Area) khi worker phát <code>area.unlocked</code>: bỏ tường chặn và phát <code>area:unlocked</code> cho cả xóm. Khu đã mở hoặc không có thì trả rỗng.</p>
 </article>
 <article id="SpaceSim.setZoneAccess" class="sym" data-q="spacesim.setzoneaccess cập nhật danh sách zone private mà user được vào (`zone_access`). nếu đang đứng trong zone vừa mất quyền thì bị đưa ra ngay. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.setZoneAccess">SpaceSim.setZoneAccess</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:773" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:773</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:800" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:800</a></header>
 <pre><code>setZoneAccess(userId: string, zoneIds: readonly string[], now: number): SimResult</code></pre>
 <p>Cập nhật danh sách zone private mà user được vào (<code>zone_access</code>). Nếu đang đứng trong zone vừa mất quyền thì bị đưa ra ngay.</p>
 </article>
 <article id="SpaceSim.setRole" class="sym" data-q="spacesim.setrole đổi vai trò của user đang trong xóm (world gọi khi vai trò thay đổi). mất quyền vào zone đang đứng thì bị đưa ra ngay. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.setRole">SpaceSim.setRole</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:783" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:783</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:810" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:810</a></header>
 <pre><code>setRole(userId: string, role: Role, now: number): SimResult</code></pre>
 <p>Đổi vai trò của user đang trong xóm (world gọi khi vai trò thay đổi). Mất quyền vào zone đang đứng thì bị đưa ra ngay.</p>
 </article>
 <article id="SpaceSim.lockZone" class="sym" data-q="spacesim.lockzone khoá phòng (`zone:lock`) zone mà user đang đứng. cần quyền `zone.lock`; zone private hoặc đã khoá thì từ chối. phát `zone:locked` và ack. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.lockZone">SpaceSim.lockZone</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:819" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:819</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:846" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:846</a></header>
 <pre><code>lockZone(userId: string, clientMsgId: string, now: number): SimResult</code></pre>
 <p>Khoá phòng (<code>zone:lock</code>) zone mà user đang đứng. Cần quyền <code>zone.lock</code>; zone private hoặc đã khoá thì từ chối. Phát <code>zone:locked</code> và ack.</p>
 </article>
 <article id="SpaceSim.unlockZone" class="sym" data-q="spacesim.unlockzone mở khoá phòng (`zone:unlock`). phát `zone:unlocked` (lý do `manual`), huỷ các lượt xin vào đang chờ, ack. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.unlockZone">SpaceSim.unlockZone</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:840" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:840</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:867" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:867</a></header>
 <pre><code>unlockZone(userId: string, clientMsgId: string, now: number): SimResult</code></pre>
 <p>Mở khoá phòng (<code>zone:unlock</code>). Phát <code>zone:unlocked</code> (lý do <code>manual</code>), huỷ các lượt xin vào đang chờ, ack.</p>
 </article>
 <article id="SpaceSim.knock" class="sym" data-q="spacesim.knock xin vào (`zone:knock`) zone đang khoá. phải đứng cách zone ≤ {@link knock_max_distance_px}, zone `open` và đang khoá, và chưa vượt giới hạn xin vào. phát `zone:knocked` cho người trong zone và ack; chờ {@link spacesim.answerknock} hoặc hết hạn. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.knock">SpaceSim.knock</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:865" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:865</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:892" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:892</a></header>
 <pre><code>knock(userId: string, m: { clientMsgId: string; zoneId: string }, now: number): SimResult</code></pre>
 <p>Xin vào (<code>zone:knock</code>) zone đang khoá. Phải đứng cách zone ≤ <a href="#KNOCK_MAX_DISTANCE_PX"><code>KNOCK_MAX_DISTANCE_PX</code></a>, zone <code>open</code> và đang khoá, và chưa vượt giới hạn xin vào. Phát <code>zone:knocked</code> cho người trong zone và ack; chờ <a href="#SpaceSim.answerKnock"><code>SpaceSim.answerKnock</code></a> hoặc hết hạn.</p>
 </article>
 <article id="SpaceSim.cancelKnock" class="sym" data-q="spacesim.cancelknock người xin tự huỷ lượt xin vào (`zone:cancel_knock`). phát `zone:knock_answered` với kết quả `cancelled`. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.cancelKnock">SpaceSim.cancelKnock</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:922" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:922</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:949" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:949</a></header>
 <pre><code>cancelKnock(userId: string, zoneId: string, now: number): SimResult</code></pre>
 <p>Người xin tự huỷ lượt xin vào (<code>zone:cancel_knock</code>). Phát <code>zone:knock_answered</code> với kết quả <code>cancelled</code>.</p>
 </article>
 <article id="SpaceSim.answerKnock" class="sym" data-q="spacesim.answerknock người trong zone chấp nhận hoặc từ chối (`zone:answer`), cần quyền `zone.answer_knock`. chấp nhận thì người xin có vé đi qua {@link knock_admit_ttl_ms} (spec 04 §8). packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.answerKnock">SpaceSim.answerKnock</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:930" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:930</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:957" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:957</a></header>
 <pre><code>answerKnock(</code></pre>
 <p>Người trong zone chấp nhận hoặc từ chối (<code>zone:answer</code>), cần quyền <code>zone.answer_knock</code>. Chấp nhận thì người xin có vé đi qua <a href="#KNOCK_ADMIT_TTL_MS"><code>KNOCK_ADMIT_TTL_MS</code></a> (spec 04 §8).</p>
 </article>
 <article id="SpaceSim.setPresence" class="sym" data-q="spacesim.setpresence người dùng đặt trạng thái (`presence:set`: online, away, busy). bỏ qua khi avatar đang trong ân hạn. thay đổi được gộp vào `avatars:delta` ở tick sau. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.setPresence">SpaceSim.setPresence</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1014" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1014</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1041" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1041</a></header>
 <pre><code>setPresence(userId: string, state: Exclude&lt;PresenceStateValue, &quot;offline&quot;&gt;): SimResult</code></pre>
 <p>Người dùng đặt trạng thái (<code>presence:set</code>: online, away, busy). Bỏ qua khi avatar đang trong ân hạn. Thay đổi được gộp vào <code>avatars:delta</code> ở tick sau.</p>
 </article>
 <article id="SpaceSim.setActivity" class="sym" data-q="spacesim.setactivity world đặt activity (ví dụ `focusing`) theo phiên tập trung / sự kiện / chia sẻ màn hình. gộp vào tick sau. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.setActivity">SpaceSim.setActivity</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1021" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1021</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1048" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1048</a></header>
 <pre><code>setActivity(userId: string, activity: Activity): SimResult</code></pre>
 <p>World đặt activity (ví dụ <code>focusing</code>) theo phiên tập trung / sự kiện / chia sẻ màn hình. Gộp vào tick sau.</p>
 </article>
 <article id="SpaceSim.emote" class="sym" data-q="spacesim.emote hiện biểu cảm (`emote:send`) trên đầu avatar: phát `emote:shown` cho cả xóm. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.emote">SpaceSim.emote</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1037" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1037</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1064" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1064</a></header>
 <pre><code>emote(userId: string, emoteKey: string, now: number): SimResult</code></pre>
 <p>Hiện biểu cảm (<code>emote:send</code>) trên đầu avatar: phát <code>emote:shown</code> cho cả xóm.</p>
 </article>
 <article id="SpaceSim.seedZoneHistory" class="sym" data-q="spacesim.seedzonehistory nạp lịch sử chat zone (từ db) khi world khởi động, để người mới vào zone thấy tin gần đây. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.seedZoneHistory">SpaceSim.seedZoneHistory</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1047" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1047</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1074" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1074</a></header>
 <pre><code>seedZoneHistory(zoneId: string, messages: readonly ChatMessage[]): void</code></pre>
 <p>Nạp lịch sử chat zone (từ DB) khi world khởi động, để người mới vào zone thấy tin gần đây.</p>
 </article>
 <article id="SpaceSim.sendChat" class="sym" data-q="spacesim.sendchat gửi chat (`chat:send`) kênh `space`, `zone` hoặc `dm`. kiểm độ dài, quyền và giới hạn tần suất ({@link chat}); chấp nhận thì phát `chat:message` đến đúng đối tượng, thêm fact `chat_sent` và ack. packages/core/src/sim/space-sim.ts">
 <header><span class="k k-method">method</span><a class="name" href="#SpaceSim.sendChat">SpaceSim.sendChat</a>
-<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1052" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1052</a></header>
+<a class="open" data-zed="packages/core/src/sim/space-sim.ts:1079" title="Mở trong Zed">packages/core/src/sim/space-sim.ts:1079</a></header>
 <pre><code>sendChat(</code></pre>
 <p>Gửi chat (<code>chat:send</code>) kênh <code>space</code>, <code>zone</code> hoặc <code>dm</code>. Kiểm độ dài, quyền và giới hạn tần suất (<a href="#CHAT"><code>CHAT</code></a>); chấp nhận thì phát <code>chat:message</code> đến đúng đối tượng, thêm fact <code>chat_sent</code> và ack.</p>
 </article>
@@ -5346,11 +5501,12 @@ todo: nhóm proximity (bật &lt; 3 ô, tắt &gt; 3,6 ô, hysteresis, tối đa
 <section class="file" data-file="packages/core/src/sim/template-map.ts">
 <h3><a data-zed="packages/core/src/sim/template-map.ts">sim/template-map.ts</a></h3>
 <article id="templateMap" class="sym" data-q="templatemap dữ liệu bản đồ của một mẫu xóm (`template_key`).
-todo(spec/12): per-template maps. hiện mọi mẫu dùng {@link test_map_data}. packages/core/src/sim/template-map.ts">
+`team_office` có bản đồ riêng (f-wld-02); mẫu khác tạm dùng {@link test_map_data}.
+todo(spec/12): per-template maps cho các mẫu còn lại. packages/core/src/sim/template-map.ts">
 <header><span class="k k-function">function</span><a class="name" href="#templateMap">templateMap</a>
-<a class="open" data-zed="packages/core/src/sim/template-map.ts:9" title="Mở trong Zed">packages/core/src/sim/template-map.ts:9</a></header>
-<pre><code>function templateMap(_templateKey: string): MapData</code></pre>
-<p>Dữ liệu bản đồ của một mẫu xóm (<code>template_key</code>). TODO(spec/12): per-template maps. Hiện mọi mẫu dùng <a href="#TEST_MAP_DATA"><code>TEST_MAP_DATA</code></a>.</p>
+<a class="open" data-zed="packages/core/src/sim/template-map.ts:11" title="Mở trong Zed">packages/core/src/sim/template-map.ts:11</a></header>
+<pre><code>function templateMap(templateKey: string): MapData</code></pre>
+<p>Dữ liệu bản đồ của một mẫu xóm (<code>template_key</code>). <code>team_office</code> có bản đồ riêng (F-WLD-02); mẫu khác tạm dùng <a href="#TEST_MAP_DATA"><code>TEST_MAP_DATA</code></a>. TODO(spec/12): per-template maps cho các mẫu còn lại.</p>
 </article>
 </section>
 <section class="file" data-file="packages/core/src/sim/test-map.ts">
