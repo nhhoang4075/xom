@@ -3,7 +3,6 @@ import type { Db, Tx } from "@xom/db";
 
 const transactionContext = new AsyncLocalStorage<Tx>();
 
-/** Route db calls made by a handler to the idempotency transaction when one is active. */
 export function transactionAwareDb(db: Db): Db {
   return new Proxy(db, {
     get(target, property) {

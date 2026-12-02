@@ -1,20 +1,12 @@
 import { type AppEnv, appEnv, type Env } from "@xom/adapters";
 
-/** Cấu hình đã kiểm tra của app api, do {@link loadConfig} đọc từ biến môi trường. */
 export interface ApiConfig {
-  /** Môi trường chạy (`development`, `test`, `production`...), từ `APP_ENV`. */
   appEnv: AppEnv;
-  /** Chuỗi kết nối PostgreSQL, từ `DATABASE_URL`. */
   databaseUrl: string;
-  /** Cổng REST API lắng nghe, từ `API_PORT` (mặc định 3001). */
   port: number;
-  /** Origin duy nhất được CORS cho phép (kèm cookie). Không bao giờ là `*`. Từ `WEB_ORIGIN`. */
   webOrigin: string;
-  /** Địa chỉ WebSocket của app world (`ws://` hoặc `wss://`) để trả cho client khi cấp connection token. Từ `WORLD_URL`. */
   worldUrl: string;
-  /** Phiên bản đang chạy trả ở `GET /health`, từ `APP_VERSION` (mặc định `dev`). */
   version: string;
-  /** Chỉ tin `CF-Connecting-IP` khi request chắc chắn đã qua Cloudflare; mặc định tắt. */
   trustCfConnectingIp: boolean;
 }
 
@@ -32,10 +24,6 @@ function optionalBoolean(env: Env, name: string, fallback: boolean): boolean {
   throw new Error(`${name} must be true or false`);
 }
 
-/**
- * Đọc và kiểm tra biến môi trường thành {@link ApiConfig}; ném lỗi ngay lúc khởi động nếu thiếu hoặc không an toàn.
- * Production bắt buộc `WEB_ORIGIN` là https và `WORLD_URL` là wss.
- */
 export function loadConfig(env: Env): ApiConfig {
   const kind = appEnv(env);
   const webOrigin = need(env, "WEB_ORIGIN");

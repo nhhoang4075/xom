@@ -1,5 +1,3 @@
-// Every Nest route must be a contract endpoint at the same method and URL (version included), so a handler can
-// never drift from packages/protocol: e.g. a v2 handler registered under /v1, or an absolute path under /v1.
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { endpoints } from "@xom/protocol";
