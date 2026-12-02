@@ -9,25 +9,11 @@ async function until(cond: () => boolean, what: string, timeoutMs = 2000): Promi
   }
 }
 
-/**
- * Cách test nhìn vào một hàng đợi mà port không cho thấy. Mỗi adapter tự cài: bản bộ nhớ đọc danh sách của nó, bản BullMQ hỏi Redis.
- * `queues` là tên các hàng mà test đã dùng.
- */
 export type JobQueueInspector = {
-  /** Chờ tới khi mọi job của các hàng đó đã chạy xong hẳn: không còn job chờ, đang chạy hay hẹn thử lại. */
   settle(...queues: string[]): Promise<void>;
-  /** Các job của hàng `queue` đã dùng hết số lần thử mà vẫn lỗi. */
   failed(queue: string): Promise<readonly { queue: string; id: string; attempts: number }[]>;
 };
 
-/**
- * Bộ contract test tái sử dụng cho port {@link JobQueue} (spec/03 §4: mỗi port có một bộ contract test chạy cho mọi adapter).
- * Phần chung của mọi adapter, theo đề bài issue #104: enqueue rồi handler nhận đúng dữ liệu; `jobId` chống trùng khi job còn chờ và
- * cho xếp lại khi đã xong hay đã thất bại hẳn; handler lỗi thì thử lại tối đa `maxAttempts` (3) lần chạy rồi vào danh sách thất bại.
- * Những gì khác nhau giữa "chạy ngay" (bộ nhớ) và hẹn giờ thật (BullMQ) với `delayMs` nằm ở test riêng của từng adapter.
- *
- * `makeQueue` trả về hàng đợi mới và bộ kiểm tra của nó, với `maxAttempts` bằng 3 và khoảng chờ thử lại nhỏ (≤ 50 ms).
- */
 export function testJobQueueContract(
   name: string,
   makeQueue: () => { queue: JobQueue; inspect: JobQueueInspector },
@@ -72,7 +58,6 @@ export function testJobQueueContract(
 
     test("jobId deduplicates while the job is still waiting", async () => {
       const { queue, inspect } = makeQueue();
-      // No handler yet, so the first job is still waiting.
       await queue.enqueue("meetup-reminder", { meetupId: "m-4" }, { jobId: "remind:m-4" });
       await queue.enqueue("meetup-reminder", { meetupId: "m-4" }, { jobId: "remind:m-4" });
       await queue.enqueue("meetup-reminder", { meetupId: "m-5" }, { jobId: "remind:m-5" });

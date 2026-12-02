@@ -11,7 +11,7 @@ import {
   FakeClock,
   FakeIdentityProvider,
   MemoryRateLimiter,
-  systemIds,
+  randomIds,
 } from "@xom/adapters";
 import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
 import { TICK_MS, templateMap } from "@xom/core/sim";
@@ -55,7 +55,7 @@ beforeAll(async () => {
   deps = {
     db: c.db,
     clock,
-    ids: systemIds,
+    ids: randomIds,
     mailer: new ConsoleMailer(() => {}),
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),

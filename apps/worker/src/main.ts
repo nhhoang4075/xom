@@ -1,4 +1,4 @@
-import { createEventBus, systemClock } from "@xom/adapters";
+import { createEventBus, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
@@ -15,7 +15,7 @@ if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "m
 const handle = await startConsumers(
   bus,
   registerConsumers(consumers),
-  { db, clock: systemClock, logger: consoleLogger },
+  { db, clock: wallClock, logger: consoleLogger },
   config.consumerName,
 );
 console.log(`worker started as ${config.consumerName} (APP_ENV=${config.appEnv})`);

@@ -23,9 +23,9 @@ import {
   RedisEventBus,
   RedisRateLimiter,
   ResendMailer,
+  randomIds,
   requireSecret,
-  systemClock,
-  systemIds,
+  wallClock,
 } from "#src/index.ts";
 import { testClockContract } from "./clock-contract.ts";
 import { focusEnded, testEventBusContract } from "./event-bus-contract.ts";
@@ -61,7 +61,6 @@ describe("EddsaTokenSigner", () => {
       ok: false,
       reason: "invalid",
     });
-    // an unsigned token (alg none) is refused
     const none = `${Buffer.from(JSON.stringify({ alg: "none", kid: jwk?.kid })).toString("base64url")}.${p}.`;
     expect(await signer.verify(none, "xom")).toEqual({ ok: false, reason: "invalid" });
     clock.advance(901_000);
@@ -110,7 +109,7 @@ describe("EddsaTokenSigner", () => {
       OBJECT_STORE: "disk",
       OBJECT_STORE_SECRET: "s".repeat(32),
     };
-    expect(() => accessTokenSignerFromEnv(prod, systemClock)).toThrow("ACCESS_TOKEN_KEYS is required");
+    expect(() => accessTokenSignerFromEnv(prod, wallClock)).toThrow("ACCESS_TOKEN_KEYS is required");
     const keys = JSON.stringify([k1]);
     const signer = accessTokenSignerFromEnv(
       {
@@ -118,22 +117,22 @@ describe("EddsaTokenSigner", () => {
         ACCESS_TOKEN_KEYS: keys,
         ACCESS_TOKEN_CURRENT_KID: "k1",
       },
-      systemClock,
+      wallClock,
     );
     expect((await signer.publicKeys())[0]?.kid).toBe("k1");
-    expect(() => accessTokenSignerFromEnv({ ...prod, ACCESS_TOKEN_KEYS: keys }, systemClock)).toThrow(
+    expect(() => accessTokenSignerFromEnv({ ...prod, ACCESS_TOKEN_KEYS: keys }, wallClock)).toThrow(
       "ACCESS_TOKEN_CURRENT_KID",
     );
     expect(() =>
       accessTokenSignerFromEnv(
         { ...prod, ACCESS_TOKEN_KEYS: keys, ACCESS_TOKEN_CURRENT_KID: "nope" },
-        systemClock,
+        wallClock,
       ),
     ).toThrow("not in ACCESS_TOKEN_KEYS");
     expect(() =>
       accessTokenSignerFromEnv(
         { ...prod, ACCESS_TOKEN_KEYS: "not json", ACCESS_TOKEN_CURRENT_KID: "k1" },
-        systemClock,
+        wallClock,
       ),
     ).toThrow("JSON array");
     expect(() =>
@@ -143,7 +142,7 @@ describe("EddsaTokenSigner", () => {
           ACCESS_TOKEN_KEYS: JSON.stringify([{ ...k1, crv: "P-256" }]),
           ACCESS_TOKEN_CURRENT_KID: "k1",
         },
-        systemClock,
+        wallClock,
       ),
     ).toThrow("Ed25519 private JWK");
     expect(() =>
@@ -153,7 +152,7 @@ describe("EddsaTokenSigner", () => {
           ACCESS_TOKEN_KEYS: JSON.stringify([k1, k1]),
           ACCESS_TOKEN_CURRENT_KID: "k1",
         },
-        systemClock,
+        wallClock,
       ),
     ).toThrow("duplicate kid");
   });
@@ -161,10 +160,10 @@ describe("EddsaTokenSigner", () => {
 
 describe("ids", () => {
   test("token is url safe and unique, uuid is v7", () => {
-    const a = systemIds.token();
+    const a = randomIds.token();
     expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(systemIds.token()).not.toBe(a);
-    expect(systemIds.uuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
+    expect(randomIds.token()).not.toBe(a);
+    expect(randomIds.uuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
   });
 });
 
@@ -244,7 +243,6 @@ describe("identity", () => {
 
   test("createIdentityProvider boot rules", () => {
     expect(() => createIdentityProvider({ APP_ENV: "dev" })).toThrow("IDENTITY is required");
-    // forgetting GOOGLE_CLIENT_ID must never fall back to fake
     expect(() => createIdentityProvider({ IDENTITY: "google", APP_ENV: "production" })).toThrow(
       "GOOGLE_CLIENT_ID",
     );
@@ -292,7 +290,6 @@ describe("identity", () => {
       windowSeconds: 60,
     };
 
-    // 1st request
     const r1 = await limiter.consume(req);
     expect(r1.allowed).toBe(true);
     expect(r1.remaining).toBe(1);
@@ -300,18 +297,15 @@ describe("identity", () => {
     expect(r1.policyHeader).toBe('"user";q=2;w=60');
     expect(r1.limitHeader).toMatch(/^"user";r=1;t=\d+$/);
 
-    // 2nd request
     const r2 = await limiter.consume(req);
     expect(r2.allowed).toBe(true);
     expect(r2.remaining).toBe(0);
 
-    // 3rd request (exceeded)
     const r3 = await limiter.consume(req);
     expect(r3.allowed).toBe(false);
     expect(r3.remaining).toBe(0);
     expect(r3.retryAfterMs).toBeGreaterThan(0);
 
-    // Advance clock past window
     clock.advance(61_000);
     const r4 = await limiter.consume(req);
     expect(r4.allowed).toBe(true);
@@ -339,10 +333,10 @@ describe("identity", () => {
 });
 
 describe("Port contract tests", () => {
-  testClockContract("systemClock", () => systemClock);
+  testClockContract("wallClock", () => wallClock);
   testClockContract("FakeClock", () => new FakeClock());
 
-  testIdGeneratorContract("systemIds", () => systemIds);
+  testIdGeneratorContract("randomIds", () => randomIds);
 
   testMailerContract("ConsoleMailer", () => new ConsoleMailer());
 
@@ -428,7 +422,7 @@ describe("Port contract tests", () => {
         const redisKey = `ratelimit:${key}:${windowIndex}`;
         expect(await redis.client.get(redisKey)).toBe("4");
         const ttl = await redis.client.pttl(redisKey);
-        expect(ttl).toBeGreaterThan(30_000); // 34 s left of the window plus slack
+        expect(ttl).toBeGreaterThan(30_000);
         expect(ttl).toBeLessThanOrEqual(35_000);
       });
     });
@@ -436,7 +430,6 @@ describe("Port contract tests", () => {
 
   testEventBusContract("MemoryEventBus", () => new MemoryEventBus({ retryDelayMs: 20 }), {
     deadLetters: async (bus) => (bus as MemoryEventBus).deadLetters(),
-    // Straight into the stream log (private), as a bad entry that bypassed publish().
     injectCorrupt: async (bus) =>
       void (bus as unknown as { log: { type: string; payload: string }[] }).log.push({
         type: "focus.ended",
@@ -447,7 +440,6 @@ describe("Port contract tests", () => {
   if (TEST_REDIS_URL) {
     const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
     let streams = 0;
-    // retryCapMs 100 (also the XAUTOCLAIM min-idle): longer than the contract's 20 ms handlers, so a consumer never reclaims an event another one is still running.
     const streamOf = new WeakMap<object, string>();
     testEventBusContract(
       "RedisEventBus",
@@ -528,7 +520,7 @@ describe("EventBus and JobQueue boot rules", () => {
     expect(createEventBus({ APP_ENV: "dev" })).toBeInstanceOf(MemoryEventBus);
     expect(createEventBus({ APP_ENV: "test", EVENT_BUS: "memory" })).toBeInstanceOf(MemoryEventBus);
     expect(() => createEventBus({ APP_ENV: "production" })).toThrow("EVENT_BUS is required");
-    expect(() => createEventBus({})).toThrow("EVENT_BUS is required"); // APP_ENV unset = production
+    expect(() => createEventBus({})).toThrow("EVENT_BUS is required");
     expect(() => createEventBus({ APP_ENV: "production", EVENT_BUS: "memory" })).toThrow(
       "only allowed when APP_ENV",
     );
@@ -561,7 +553,7 @@ describe("EventBus and JobQueue boot rules", () => {
   });
 });
 
-describe("MemoryJobQueue runs jobs immediately (spec/03 §4: JobQueue | BullMQ | chạy ngay)", () => {
+describe("MemoryJobQueue runs jobs immediately (spec/03 §4: JobQueue | BullMQ | runs now)", () => {
   test("delayMs is recorded but not waited for (10 minutes before an event => 600000 ms)", async () => {
     const queue = new MemoryJobQueue({ maxAttempts: 3 });
     const seen: unknown[] = [];
@@ -605,17 +597,17 @@ describe("MemoryEventBus options", () => {
 
 describe("objectStore", () => {
   test("createObjectStore boot rules", () => {
-    expect(() => createObjectStore({ APP_ENV: "dev" }, systemClock)).toThrow("OBJECT_STORE is required");
-    expect(() => createObjectStore({ OBJECT_STORE: "disk", APP_ENV: "production" }, systemClock)).toThrow(
+    expect(() => createObjectStore({ APP_ENV: "dev" }, wallClock)).toThrow("OBJECT_STORE is required");
+    expect(() => createObjectStore({ OBJECT_STORE: "disk", APP_ENV: "production" }, wallClock)).toThrow(
       "only allowed when APP_ENV",
     );
-    expect(() => createObjectStore({ OBJECT_STORE: "r2", APP_ENV: "dev" }, systemClock)).toThrow(
+    expect(() => createObjectStore({ OBJECT_STORE: "r2", APP_ENV: "dev" }, wallClock)).toThrow(
       "R2ObjectStore is not implemented yet",
     );
     expect(
       createObjectStore(
         { OBJECT_STORE: "disk", OBJECT_STORE_SECRET: "s".repeat(16), APP_ENV: "dev" },
-        systemClock,
+        wallClock,
       ),
     ).toBeInstanceOf(DiskObjectStore);
   });
@@ -625,7 +617,7 @@ describe("objectStore", () => {
     baseDir: testDir,
     apiOrigin: "http://localhost:3001",
     secret: "test-secret-123",
-    clock: systemClock,
+    clock: wallClock,
   });
 
   testObjectStoreContract(

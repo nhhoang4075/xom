@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 
-/**
- * Bộ contract test tái sử dụng cho port {@link TokenSigner}.
- * Ký và kiểm tra token EdDSA với claims, audience, hạn sử dụng và JWKS public keys theo spec/05 §2.
- */
 export function testTokenSignerContract(
   name: string,
   makeSigner: () => Promise<TokenSigner> | TokenSigner,

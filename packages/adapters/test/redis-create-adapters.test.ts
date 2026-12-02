@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { BullMqJobQueue, createAdapters, RedisEventBus, RedisRateLimiter } from "#src/index.ts";
 import { TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
 
-// The factory with all three Redis adapters. It never publishes or enqueues: those would use the real `bus:activity` stream
-// and the default BullMQ prefix on the shared Redis. Needs TEST_REDIS_URL.
 if (TEST_REDIS_URL) {
   const { namespace } = useTestRedis((ns) => [`ratelimit:${ns}:*`]);
 
@@ -37,7 +35,7 @@ if (TEST_REDIS_URL) {
       });
       expect(first.remaining).toBe(1);
       await adapters.close();
-      await adapters.close(); // safe to call twice
+      await adapters.close();
       await expect(
         adapters.rateLimiter.consume({ key, policyName: "user", limit: 2, windowSeconds: 60 }),
       ).rejects.toThrow("closed");

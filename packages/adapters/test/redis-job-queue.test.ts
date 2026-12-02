@@ -4,7 +4,6 @@ import { BullMqJobQueue } from "#src/index.ts";
 import { until } from "./event-bus-contract.ts";
 import { TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
 
-// Behaviour that only exists on real BullMQ (the shared JobQueue contract runs in adapters.test.ts). Needs TEST_REDIS_URL.
 if (TEST_REDIS_URL) {
   const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
   let n = 0;
