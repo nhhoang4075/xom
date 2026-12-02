@@ -166,7 +166,7 @@ async function enter(w: WorldServer, spaceId: string, userId: string): Promise<C
     ws.addEventListener("open", () => resolve(new Client(ws)), { once: true });
     ws.addEventListener("error", () => reject(new Error("socket error")), { once: true });
   });
-  c.send({ type: "space:join", spaceId, protocolVersion: 1 });
+  c.send({ type: "space:join", spaceId, protocolVersion: 2 });
   await c.until(() => c.msgs.find((m) => m.type === "space:snapshot"));
   return c;
 }

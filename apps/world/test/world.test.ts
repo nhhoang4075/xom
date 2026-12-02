@@ -157,16 +157,20 @@ async function mkEnv(): Promise<Env> {
 
 const wsUrl = (token: string) => `ws://localhost:${world.port}/ws?token=${encodeURIComponent(token)}`;
 
+const liveClients = new Set<Client>();
+
 class Client {
   readonly msgs: ServerMessage[] = [];
   closed: { code: number; reason: string } | null = null;
-  seq = 0;
+  serverTick = 0;
   shortId = -1;
   constructor(readonly ws: WebSocket) {
     ws.binaryType = "arraybuffer";
     ws.addEventListener("message", (ev) => {
       const d = decodeServerMessage(new Uint8Array(ev.data as ArrayBuffer));
-      if (d.ok) this.msgs.push(d.message);
+      if (!d.ok) return;
+      this.msgs.push(d.message);
+      if (d.message.type === "space:snapshot") this.serverTick = d.message.tick;
     });
     ws.addEventListener("close", (ev) => {
       this.closed = { code: ev.code, reason: ev.reason };
@@ -215,14 +219,22 @@ class Client {
     return undefined;
   }
   move(dx: number, dy: number) {
-    this.send({ type: "avatar:move", seq: ++this.seq, dx, dy });
+    this.send({ type: "avatar:move", tick: this.serverTick + 1, dx, dy });
   }
 }
 
 function openSocket(url: string, origin: string | null = ORIGIN): Promise<Client> {
   return new Promise((resolve, reject) => {
     const ws = origin === null ? new WebSocket(url) : new WebSocket(url, { headers: { origin } } as never);
-    ws.addEventListener("open", () => resolve(new Client(ws)), { once: true });
+    ws.addEventListener(
+      "open",
+      () => {
+        const client = new Client(ws);
+        liveClients.add(client);
+        resolve(client);
+      },
+      { once: true },
+    );
     ws.addEventListener("error", () => reject(new Error("socket error")), { once: true });
   });
 }
@@ -231,7 +243,7 @@ function openSocket(url: string, origin: string | null = ORIGIN): Promise<Client
 async function enter(env: Env, userId: string): Promise<Client> {
   const { connectionToken } = await issueConnectionToken(deps, userId, env.spaceId);
   const c = await openSocket(wsUrl(connectionToken));
-  c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 1 });
+  c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 2 });
   const snap = await c.waitFor("space:snapshot");
   c.shortId = snap.self.shortId;
   return c;
@@ -257,6 +269,7 @@ async function tick(times = 1) {
     await settle(6);
     clock.advance(Math.round(TICK_MS));
     world.tickOnce();
+    for (const c of liveClients) c.serverTick += 1;
   }
   await settle();
 }
@@ -467,7 +480,7 @@ describe("upgrade security", () => {
     const other = await mkEnv();
     const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
     const c = await openSocket(wsUrl(connectionToken));
-    c.send({ type: "space:join", spaceId: other.spaceId, protocolVersion: 1 });
+    c.send({ type: "space:join", spaceId: other.spaceId, protocolVersion: 2 });
     const r = await c.waitFor("message:rejected");
     expect(r.code).toBe("forbidden");
     await c.waitClosed();
@@ -501,14 +514,36 @@ describe("frames and abuse", () => {
     await c.waitFor("message:rejected", (m) => m.refType === "unknown" && m.code === "validation_failed");
     c.raw(encodeMessage({ type: "totally:unknown" }));
     await c.waitFor("message:rejected", (m) => m.refType === "totally:unknown");
-    c.raw(encodeMessage({ type: "avatar:move", seq: 1, dx: 7, dy: 0 }));
+    c.raw(encodeMessage({ type: "avatar:move", tick: 1, dx: 7, dy: 0 }));
     await c.waitFor("message:rejected", (m) => m.refType === "avatar:move");
     c.raw(encodeMessage({ type: "chat:send", clientMsgId: "short" }));
     await c.waitFor("message:rejected", (m) => m.refType === "chat:send");
     // still alive and the world still serves
     c.send({ type: "connection:ping", clientT: 5 });
-    await c.waitFor("connection:pong", (m) => m.clientT === 5);
+    const pong = await c.waitFor("connection:pong", (m) => m.clientT === 5);
+    expect(pong).toMatchObject({ tick: 0, late: 0 });
+    expect(pong.slackMs).toBeUndefined();
     expect((await fetch(`http://localhost:${world.port}/health`)).status).toBe(200);
+    c.ws.close();
+  });
+
+  test("pong reports the processed tick, late inputs and the slack of applied inputs", async () => {
+    const env = await mkEnv();
+    const c = await enter(env, env.a);
+    c.move(1, 0);
+    await tick();
+    c.send({ type: "connection:ping", clientT: 11 });
+    const first = await c.waitFor("connection:pong", (m) => m.clientT === 11);
+    expect(first.tick).toBe(c.serverTick);
+    expect(first.late).toBe(0);
+    expect(typeof first.slackMs).toBe("number");
+    c.send({ type: "avatar:move", tick: c.serverTick, dx: 1, dy: 0 });
+    await settle(6);
+    clock.advance(1_100);
+    c.send({ type: "connection:ping", clientT: 12 });
+    const second = await c.waitFor("connection:pong", (m) => m.clientT === 12);
+    expect(second.late).toBe(1);
+    expect(second.slackMs).toBeUndefined();
     c.ws.close();
   });
 
@@ -523,7 +558,7 @@ describe("frames and abuse", () => {
     const env = await mkEnv();
     const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
     const c = await openSocket(wsUrl(connectionToken));
-    c.send({ type: "avatar:move", seq: 1, dx: 1, dy: 0 });
+    c.send({ type: "avatar:move", tick: 1, dx: 1, dy: 0 });
     expect((await c.waitFor("message:rejected")).code).toBe("not_joined");
     c.ws.close();
   });
@@ -831,7 +866,7 @@ describe("space lifecycle and shutdown", () => {
       ws.addEventListener("open", () => resolve(new Client(ws)), { once: true });
       ws.addEventListener("error", () => reject(new Error("socket error")), { once: true });
     });
-    sock.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 1 });
+    sock.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 2 });
     await sock.waitFor("space:snapshot");
     const id = cid();
     sock.send({ type: "chat:send", clientMsgId: id, channel: "space", text: "trước khi tắt" });
