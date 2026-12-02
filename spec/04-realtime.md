@@ -244,7 +244,7 @@ The lock state and requests to enter are in Redis, written by world; the snapsho
 
 ### Renaming and zone settings
 
-Only Owner/Admin, over REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **The room name does not change with events.** api emits `zone.configured` → world sends `zone:configured` to the whole space; if `accessChanged` is `true`, world reloads the `zone_access` of the people connected in that space and sends `zone:access_changed` to whoever's list changed (reloaded from the DB, so receiving a duplicate event is still safe); if `mode` changes to `quiet`, world sends a new `media:granted` (`canPublish: false`) to the people in the zone; if it becomes `private`, people without permission who are in the zone are left alone until they leave (proposed).
+Only Owner/Admin, over REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **The room name does not change with events.** api emits `zone.configured` → world sends `zone:configured` to the whole space; if `accessChanged` is `true`, world reloads the `zone_access` of the people connected in that space and sends `zone:access_changed` to whoever's list changed (reloaded from the DB, so receiving a duplicate event is still safe); if `mode` changes to `quiet`, world sends a new `media:granted` (`canPublish: false`) to the people in the zone; if it becomes `private`, people without permission who are in the zone are left alone until they leave; the same holds when someone loses access or a role (`02-domain.md` §2.2).
 
 ### Media
 
@@ -285,7 +285,7 @@ Shared rhythm (`ZoneRhythm`, Redis `rhythm:{zoneId}`):
 |---|---|---|
 | Start | `rhythm:start {rhythm: "25_5" \| "50_10"}` | A person in the zone; the starter joins automatically. The zone already has a rhythm → `rhythm_active` |
 | Join/leave | `rhythm:join` / `rhythm:leave` | Joining midway enters the running cycle. Leaving the zone leaves automatically |
-| Turn off | `rhythm:stop` | Anyone in the zone can turn it off (proposed); an empty zone turns it off by itself |
+| Turn off | `rhythm:stop` | The person who started it, Owner/Admin, or anyone in the zone once the starter has left (`02-domain.md` §2.1); an empty zone turns it off by itself |
 | State | `rhythm:state {zoneId, zoneRhythm}` | Sent to people in the zone whenever it changes (start, stop, join, leave, phase change). The client counts down by itself from `startedAt`; `phase`, `phaseEndsAt` for quick display. Break time: the client opens the mic by itself if `UserSettings.focus.unmuteOnBreak` |
 
 Shared rhythm and focus session are independent: joining the rhythm does not start a session by itself (the web suggests pressing both, proposed).
@@ -296,7 +296,7 @@ Shared rhythm and focus session are independent: joining the rhythm does not sta
 |---|---|
 | Buying an item | REST `POST /v1/spaces/:spaceId/purchases` (Idempotency-Key) → api writes the ledger + `space_items`, emits `item.purchased` (+ `wallet.changed`) → world sends `item:placed` and `wallet:changed` (fund) to the whole space |
 | Moving/storing an item | REST → `item.moved` / `item.removed` → `item:moved` / `item:removed`. World updates the collisions of `SpaceSim` |
-| Radio, projector | `item:set_state {spaceItemId, state}` → `item:state_changed`. Radio: `startedAt` so every client plays in sync; projector: `fileId`, `page`. Temporary state in Redis, kept by world |
+| Radio, projector | `item:set_state {spaceItemId, state}` → `item:state_changed`. Radio: `startedAt` so every client plays in sync; projector: `fileId`, `page`. The state is stored in `space_items.state`, written by world (`03-architecture.md`) |
 | Shelf upgrade | REST → `item.upgraded` → `item:state_changed {state.function: shelf, level}` |
 | Opening an area | Contribute Xu over REST `POST /v1/quests/:questId/contributions` → `build.contributed`; worker adds progress (including the activity goals from other BusEvents). **All** goals met: worker writes `space_areas`, emits `area.unlocked` → world reloads collisions, sends `area:unlocked` (remove the blocking wall, fireworks). There is no manual "claim reward" step |
 | Quests | Worker emits `quest.progressed` → `quest:progressed` (batched 1/5 seconds) |
@@ -363,3 +363,4 @@ Minh (outside)          world                    An (in the zone)
 | 4 | 02/12/2026 | §2 records `PROTOCOL_VERSION = 3` (2 is tick-tagged movement, 3 is the three-layer `Look`). `Look` in `space:snapshot`, `avatar:joined`, `avatar:look_changed` changed from eight catalog-key layers to `{ body: { itemKey }, outfit: { itemKey, variant }, hair: { itemKey, variant } \| null }` (`13-avatar.md` §6; approved by the project owner, see `_decisions.md`) |
 | 5 | 03/12/2026 | §6: `space:snapshot` gains the optional field `zoneAccess` (the `zoneId`s the receiver may enter) and the message `zone:access_changed` is added, so the client predicts entry into `private` zones and door opening correctly. Adding an optional field and a new message, so `PROTOCOL_VERSION` stays 3 (§14; approved by the project owner, see `_decisions.md`) |
 | 6 | 03/12/2026 | §6, §13: world receives BusEvent `zone.configured` and, when `accessChanged`, sends `zone:access_changed` to connected people whose list changed (no schema change; this was already part of the event's contract, see `_decisions.md`) |
+| 7 | 03/12/2026 | §8 losing access does not move a person out; §10 who may stop a shared rhythm follows `02-domain.md` §2.1; §11 radio and projector state lives in `space_items.state` (approved by the project owner, see `_decisions.md`) |

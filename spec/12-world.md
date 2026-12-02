@@ -235,7 +235,7 @@ Built-in items required in every template: `cabinet` (document cabinet) and `cal
 
 ### 4.6 Areas (progressively unlocked)
 
-Each area is a **group layer** `area:<key>` (for example `area:terrace`). Phaser flattens the group into names `area:terrace/floor`… Sub-layers:
+Each area is a **group layer** `area:<key>` (for example `area:garden`). Phaser flattens the group into names `area:garden/floor`… Sub-layers:
 
 | Sub-layer | Like root layer | Notes |
 |---|---|---|
@@ -369,8 +369,8 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | Zone | `zone:meeting-b` | Phòng họp B (meeting room) | open · talk · 6 |
 | Zone | `zone:focus` | Góc yên lặng (quiet corner) | open · quiet · 12 |
 | Zone | `zone:pantry` | Góc cà phê (coffee corner) | open · talk · 8 |
-| Area 1 | `area:terrace` | Sân thượng (rooftop) (fun, has `zone:terrace-lounge` talk · 12) | Construction project 1,000 Xu |
-| Area 2 | `area:studio` | Phòng thuyết trình (presentation room) (`zone:studio` stage · 40) | Construction project 2,000 Xu, needs space level 3 |
+| Area 1 | `area:garden` | Vườn thư giãn (relaxation garden) (has `zone:garden` talk · 12) | Construction project 1,000 Xu |
+| Area 2 | `area:event-hall` | Phòng sự kiện (event hall) (`zone:event-hall` stage · 50) | Construction project 2,000 Xu, needs space level 3 |
 | Built-in items | | Lobby: `cabinet`, `calendar`. Meeting room A: `whiteboard`. Meeting room B: `note_board`. Layer `decor`: desks × 6 (quiet corner), round tables, chairs (coffee corner), meeting tables (2 meeting rooms) | |
 
 ### 8.2 `club_house` · Nhà CLB (Club house)
@@ -411,7 +411,7 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | Zone | `zone:quiet-corner` | Góc yên lặng (quiet corner) | open · quiet · 6 |
 | Area 1 | `area:rooftop` | Sân thượng (rooftop) (`zone:rooftop` talk · 12) | 1,000 Xu |
 | Area 2 | `area:backyard` | Sân sau (backyard) (`zone:backyard` talk · 16, garden) | 2,000 Xu, space level 3 |
-| Built-in items | | Living room: `cabinet`, `calendar`. Reading corner: `whiteboard`. Layer `decor`: sofa, dining table, game shelf | |
+| Built-in items | | Living room: `cabinet`, `calendar`, `whiteboard`. Layer `decor`: sofa, dining table, game shelf | |
 
 - Construction project prices per `_decisions.md` (1,000–2,000 Xu); other contribution ratios are decided by `02-domain.md`.
 - The first version draws `team_office` (used for the demo), then `club_house`. The other two templates are drawn at beta.
@@ -434,7 +434,7 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 |---|---|
 | `floor`, `floor-decor` use `TilemapGPULayer` | 1 draw call per layer, cheap at overview zoom |
 | Few tilesets, atlas for items (`items-atlas.png`) | Few texture switches, good batching |
-| Characters pre-composited into 1 texture per Look (`13-avatar.md`) | 1 sprite per avatar instead of 8 |
+| Characters pre-composited into 1 texture per Look (`13-avatar.md`) | 1 sprite per avatar instead of 3 |
 | Overview: avatars become dots (1 shared texture, tinted) | 50–150 dots are almost free |
 | Text (names) created only when it needs showing, destroyed when hidden long | Avoids 50 canvas texts at overview |
 | Budget | 60 FPS with 50 avatars, 60 × 40 map, mid-range laptop (Intel Iris Xe / M1), Chrome |
@@ -454,3 +454,4 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 03/12/2026 | §4.3a: doors open only when the `DoorGate`s allow (area, room lock, `zone_access`); the client predicts with the same gates (see `_decisions.md`). |
 | 03/12/2026 | §5: at the same `y`, a wall tile beats characters and items (plus 0.05), so a character does not jump in front of a wall when the feet touch the sort line (see `_decisions.md`). |
 | 03/12/2026 | §4.3a: doors carry `areaKey` and `zoneKey` ready in the map data, inferred once by the data generator tool, instead of guessing from geometry at run time; the door picture takes its state from the gates (see `_decisions.md`). |
+| 03/12/2026 | §4.6, §8.1: area names follow the decision of 03/11/2026; §8.4: the `cozy_house` whiteboard is in the living room; §10: three look layers (approved by the project owner, see `_decisions.md`) |

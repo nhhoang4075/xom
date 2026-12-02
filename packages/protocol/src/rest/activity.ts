@@ -519,7 +519,7 @@ export const activityEndpoints = [
     tag: tagE,
     summary: "Create a meetup",
     auth: "user",
-    permission: "member (reserving a zone: owner/admin, per 02-domain)",
+    permission: "member (reserving a zone also needs permission to enter it, per 02-domain)",
     params: SpaceParams,
     body: CreateMeetupRequest,
     response: Meetup,

@@ -9,15 +9,15 @@ import {
   type SimState,
 } from "#src/sim/space/sim-types.ts";
 import { buildSnapshot, type SnapshotState, toAvatarDto } from "#src/sim/space/space-snapshot.ts";
-import { allocShortId, pickPosition } from "#src/sim/space/spawn-position.ts";
-import { type AccessState, enforceZoneAccess } from "#src/sim/zone/zone-access.ts";
+import { allocShortId, pickPosition, type SpawnState } from "#src/sim/space/spawn-position.ts";
 import { pruneChatRate } from "#src/sim/zone/zone-chat.ts";
 import { cancelKnocksBy } from "#src/sim/zone/zone-knock.ts";
-import { exitZone, syncZone } from "#src/sim/zone/zone-occupancy.ts";
+import { exitZone, type OccupancyState, syncZone } from "#src/sim/zone/zone-occupancy.ts";
 import { clearInputs } from "./avatar-inputs.ts";
 import { type PresenceStore, setPresenceState } from "./avatar-presence.ts";
 
-export type LifecycleState = AccessState &
+export type LifecycleState = OccupancyState &
+  SpawnState &
   PresenceStore &
   SnapshotState &
   Pick<SimState, "nextShortId" | "freedShortIds" | "chatSentAt">;
@@ -38,7 +38,6 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     existing.isVisitor = p.isVisitor ?? false;
     existing.zoneAccess = new Set(p.zoneAccess ?? []);
     existing.focusSession = p.focusSession ?? null;
-    enforceZoneAccess(state, existing, now, r);
     r.out.push({
       to: toUser(p.userId),
       message: buildSnapshot(state, p.userId, now, resumed) as ServerMessage,

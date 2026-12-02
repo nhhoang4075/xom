@@ -416,7 +416,7 @@ export const usersEndpoints = [
     method: "DELETE",
     path: "/me",
     tag: tagMe,
-    summary: "Delete the account (30-day soft delete, proposed)",
+    summary: "Delete the account (14 days of waiting, then hard delete)",
     auth: "user",
     permission: "self",
     response: null,
