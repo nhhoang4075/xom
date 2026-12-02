@@ -55,7 +55,9 @@ function doorFramePieces(kind: ItemKind, doorFrames: number, column: number): re
     const opened = open[index] as ItemPiece;
     if (opened.sx === piece.sx) return piece;
     if (opened.sx !== piece.sx + (doorFrames - 1) * piece.w)
-      throw new Error(`item ${kind.key}: the open piece is not ${doorFrames - 1} frames after the closed one`);
+      throw new Error(
+        `item ${kind.key}: the open piece is not ${doorFrames - 1} frames after the closed one`,
+      );
     return { ...piece, sx: piece.sx + column * piece.w };
   });
 }

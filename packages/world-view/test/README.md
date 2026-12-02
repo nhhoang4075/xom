@@ -14,7 +14,7 @@ Run: `bun test packages/world-view`.
 | `look/` | `animations`, `palette-swap`, `layer-plan`, `look-key`, `sheet-files`, `bake`, `grey-default`, `bake-queue`, `texture-registry`, `look-cache` tests; `fake-canvas.ts` is the canvas double | Sheet and animation values, nine-step layer order, palette swap, row mirroring, bake budget of 2 per frame, texture reference count and 60 s expiry |
 | `maps/` | `flat-render-map.test.ts`, `team-office-render.test.ts`, `team-office-items.test.ts` | Flat fallback map; team_office render data built from the design files; item render data |
 | `scene/` | `depth.test.ts` | Depth values, y-sorting, item depth, indicator depth |
-| `scripts/` | `bake-item-sheet.test.ts`, `bake-avatar-sheets.test.ts` | Item and avatar sheet baking with synthetic sheets |
+| `scripts/` | `bake-item-sheet.test.ts`, `bake-avatar-sheets.test.ts`, `door-sheet-frames.test.ts` | Item and avatar sheet baking with synthetic sheets; frame facts of the real sliding glass sheet (skipped without the private art) |
 
 ## Rules
 
@@ -24,4 +24,4 @@ Run: `bun test packages/world-view`.
 
 ## Testing scope
 
-These tests need no network, no database and no browser. They do not cover WebGL rendering, camera behaviour or pointer focus.
+These tests need no network, no database and no browser. Only `door-sheet-frames.test.ts` reads the private LimeZu art and is skipped when it is missing. They do not cover WebGL rendering, camera behaviour or pointer focus.

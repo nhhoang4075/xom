@@ -116,12 +116,18 @@ describe("team_office items in the render map", () => {
     expect(surgery?.states[1]?.pieces[0]?.sx).toBe(5 * 32);
   });
 
-  test("the surgery and vertical glass doors animate frames 0 to open (6 and 4 frames); the sliding door is held", () => {
+  test("every door kind animates frames 0 to open: sliding glass 6 (0 to 5), surgery 6 (0 to 5), vertical glass 4 (0 to 3)", () => {
+    expect(kindOf("item_75").doorFrames).toBe(6);
     expect(kindOf("item_76").doorFrames).toBe(6);
     expect(kindOf("item_77").doorFrames).toBe(4);
-    expect(kindOf("item_75").doorFrames).toBeUndefined();
     const nonDoors = map.itemKinds.filter((k) => !["item_75", "item_76", "item_77"].includes(k.key));
     for (const kind of nonDoors) expect(kind.doorFrames).toBeUndefined();
+  });
+
+  test("the sliding glass door ends at frame 5, whose picture equals the exported open frame 9", () => {
+    const [closed, open] = kindOf("item_75").states.map((s) => s.pieces[0]);
+    expect(closed?.sx).toBe(0);
+    expect(open?.sx).toBe(5 * 32);
   });
 
   test("only free-standing floor items with a collider have a shadow, centred on the collider foot", () => {

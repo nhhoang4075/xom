@@ -50,16 +50,10 @@ export interface BuiltItems {
   items: RenderItem[];
 }
 
-interface DoorSheet {
-  openFrame: number;
-  animated: boolean;
-}
-
-// TODO(spec/12 §7.1): sliding glass frames 0..9 open fully at frame 7 and then close again, so its animation is held until the owner picks the end frame
-const DOOR_SHEETS: Record<string, DoorSheet> = {
-  "animated_hospital_surgery_door.png": { openFrame: 5, animated: true },
-  "animated_door_glass_vertical_right.png": { openFrame: 3, animated: true },
-  "animated_door_sliding_glass.png": { openFrame: 9, animated: false },
+const OPEN_FRAME_BY_DOOR_SHEET: Record<string, number> = {
+  "animated_hospital_surgery_door.png": 5,
+  "animated_door_glass_vertical_right.png": 3,
+  "animated_door_sliding_glass.png": 5,
 };
 const EPS = 1e-6;
 const SHADOW_HEIGHT_RATIO = 1 / 6;
@@ -105,23 +99,23 @@ function pieceOf(piece: ExportedPiece, sx = piece.sx ?? 0): ItemPiece {
   };
 }
 
-function doorSheetOf(piece: ExportedPiece): DoorSheet {
-  const sheet = DOOR_SHEETS[baseName(piece.f)];
-  if (sheet === undefined) throw new Error(`door sheet ${piece.f} has no known open frame`);
-  return sheet;
+function openFrameOf(piece: ExportedPiece): number {
+  const frame = OPEN_FRAME_BY_DOOR_SHEET[baseName(piece.f)];
+  if (frame === undefined) throw new Error(`door sheet ${piece.f} has no known open frame`);
+  return frame;
 }
 
 function openFrameSx(piece: ExportedPiece): number {
-  return doorSheetOf(piece).openFrame * piece.w;
+  return openFrameOf(piece) * piece.w;
 }
 
 function doorFramesOf(entry: ExportedItem): number | undefined {
-  const sheets = entry.pieces.filter((p) => p.door).map(doorSheetOf);
-  const [first] = sheets;
+  const frames = entry.pieces.filter((p) => p.door).map(openFrameOf);
+  const [first] = frames;
   if (first === undefined) return undefined;
-  if (sheets.some((sheet) => sheet.openFrame !== first.openFrame))
+  if (frames.some((frame) => frame !== first))
     throw new Error(`door pieces of ${entry.key} open at different frames`);
-  return first.animated ? first.openFrame + 1 : undefined;
+  return first + 1;
 }
 
 function statesOf(entry: ExportedItem): ItemState[] {

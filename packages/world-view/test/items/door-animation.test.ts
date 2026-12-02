@@ -152,25 +152,20 @@ describe("frame ranges of the team_office door kinds", () => {
     return kind;
   };
 
-  test("the surgery door (item_76) has 6 frames, 0 to 5, and the vertical glass door (item_77) 4, 0 to 3", () => {
+  test("the sliding glass door (item_75) and the surgery door (item_76) have 6 frames, 0 to 5, the vertical glass door (item_77) 4, 0 to 3", () => {
+    expect(kindOf("item_75").doorFrames).toBe(6);
     expect(kindOf("item_76").doorFrames).toBe(6);
     expect(kindOf("item_77").doorFrames).toBe(4);
+    expect(itemFrameCount(kindOf("item_75"))).toBe(6);
     expect(itemFrameCount(kindOf("item_76"))).toBe(6);
     expect(itemFrameCount(kindOf("item_77"))).toBe(4);
   });
 
   test("frame 0 is the default state column and the last frame the open state column", () => {
-    for (const key of ["item_76", "item_77"]) {
+    for (const key of ["item_75", "item_76", "item_77"]) {
       const kind = kindOf(key);
       expect(itemStateColumn(kind, "default")).toBe(0);
       expect(itemStateColumn(kind, "open")).toBe((kind.doorFrames as number) - 1);
     }
-  });
-
-  test("the sliding glass door (item_75) is held without an animation and keeps its two state columns", () => {
-    const kind = kindOf("item_75");
-    expect(kind.doorFrames).toBeUndefined();
-    expect(itemFrameCount(kind)).toBe(2);
-    expect(itemStateColumn(kind, "open")).toBe(1);
   });
 });

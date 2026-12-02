@@ -21,6 +21,7 @@ import teamOfficeJson from "#src/maps/team-office.render.json" with { type: "jso
 import { bakeAvatarSheets } from "./bake-avatar-sheets.ts";
 import { bakeItemSheet } from "./bake-item-sheet.ts";
 import { compositeOver } from "./composite-pixel.ts";
+import { findAssetsDir } from "./find-assets-dir.ts";
 
 const map = teamOfficeJson as unknown as RenderMap;
 const repoRoot = join(import.meta.dir, "../../..");
@@ -31,17 +32,6 @@ const SHEETS: Record<SheetKey, string> = {
   borders: `${BUILDER}Room_Builder_borders_16x16.png`,
   walls: `${BUILDER}Room_Builder_Walls_16x16.png`,
 };
-
-function findAssetsDir(): string | null {
-  const candidates: string[] = [];
-  if (process.env.XOM_ASSETS_PRIVATE) candidates.push(process.env.XOM_ASSETS_PRIVATE);
-  candidates.push(join(repoRoot, "assets-private"));
-  const common = Bun.spawnSync(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], {
-    cwd: repoRoot,
-  });
-  if (common.exitCode === 0) candidates.push(join(common.stdout.toString().trim(), "..", "assets-private"));
-  return candidates.find((d) => existsSync(join(d, "limezu-full"))) ?? null;
-}
 
 const parseColor = (c: string): [number, number, number, number] => [
   Number.parseInt(c.slice(1, 3), 16),
@@ -106,7 +96,7 @@ function layoutTileset(tiles: Buffer[], size: number): PNG {
   return out;
 }
 
-const assetsDir = findAssetsDir();
+const assetsDir = findAssetsDir(repoRoot);
 if (!assetsDir) {
   console.error(
     "assets-private/limezu-full not found. Put the LimeZu files there (gitignored) or set XOM_ASSETS_PRIVATE.",
