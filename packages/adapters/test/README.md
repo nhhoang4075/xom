@@ -18,7 +18,7 @@ Each file exports a function that runs a `describe` for any adapter passed in.
 
 | File | Port | Notes |
 | --- | --- | --- |
-| `clock-contract.ts` | `Clock` | Any clock must pass it (`systemClock`, `FakeClock`). |
+| `clock-contract.ts` | `Clock` | Any clock must pass it (`wallClock`, `FakeClock`). |
 | `id-generator-contract.ts` | `IdGenerator` | UUID form and token length. |
 | `identity-contract.ts` | `IdentityProvider` | Both Google and fake providers. |
 | `mailer-contract.ts` | `Mailer` | The link points to `/auth/verify`, per `spec/03 §4` and decision A7. |

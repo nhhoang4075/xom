@@ -1,6 +1,6 @@
 /** Profile. Real Postgres, own database suffix `users_profile` (see ./setup.ts). */
 import { describe, expect, test } from "bun:test";
-import { systemIds } from "@xom/adapters";
+import { randomIds } from "@xom/adapters";
 import { createPhotoUpload, getMe, isOwnPhotoKey, PHOTO_MAX_BYTES, updateMe } from "#src/index.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -44,7 +44,7 @@ describe("profile photo", () => {
   test("updateMe validates photoKey in object store and deletes old photo on change or removal", async () => {
     const a = await signUp("photo-a");
     const b = await signUp("photo-b");
-    const keyA = `users/${a.user.id}/photo/${systemIds.uuid()}.webp`;
+    const keyA = `users/${a.user.id}/photo/${randomIds.uuid()}.webp`;
 
     // 1. Not uploaded yet in objectStore -> validation_failed
     expect(await codeOf(updateMe(deps, a.user.id, { photoKey: keyA }))).toBe("validation_failed");
@@ -69,7 +69,7 @@ describe("profile photo", () => {
     );
 
     // 5. Update to a new photo -> old photo keyA is deleted from objectStore
-    const keyA2 = `users/${a.user.id}/photo/${systemIds.uuid()}.jpg`;
+    const keyA2 = `users/${a.user.id}/photo/${randomIds.uuid()}.jpg`;
     objectStore.saveObject(keyA2, Buffer.from("small-jpeg-data"), "image/jpeg");
     const me2 = await updateMe(deps, a.user.id, { photoKey: keyA2 });
     expect(me2.photoKey).toBe(keyA2);
@@ -84,7 +84,7 @@ describe("profile photo", () => {
 
   test("updateMe fails closed if deps.objectStore is missing when patch.photoKey is provided", async () => {
     const u = await signUp("photo-failclosed");
-    const key = `users/${u.user.id}/photo/${systemIds.uuid()}.webp`;
+    const key = `users/${u.user.id}/photo/${randomIds.uuid()}.webp`;
     const depsNoStore = { db: deps.db };
     expect(() => updateMe(depsNoStore, u.user.id, { photoKey: key })).toThrow(
       "objectStore is required when patch.photoKey is provided",
@@ -93,11 +93,11 @@ describe("profile photo", () => {
 
   test("updateMe does not fail if deleting old photo throws an error", async () => {
     const u = await signUp("photo-delete-error");
-    const p1 = `users/${u.user.id}/photo/${systemIds.uuid()}.webp`;
+    const p1 = `users/${u.user.id}/photo/${randomIds.uuid()}.webp`;
     objectStore.saveObject(p1, Buffer.from("data1"), "image/webp");
     await updateMe(deps, u.user.id, { photoKey: p1 });
 
-    const p2 = `users/${u.user.id}/photo/${systemIds.uuid()}.webp`;
+    const p2 = `users/${u.user.id}/photo/${randomIds.uuid()}.webp`;
     objectStore.saveObject(p2, Buffer.from("data2"), "image/webp");
 
     // Mock delete to throw

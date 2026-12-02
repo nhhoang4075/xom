@@ -1,6 +1,6 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { RateLimiter, RateLimitRequest, RateLimitResult } from "@xom/core/ports/rate-limiter";
-import { systemClock } from "#src/clock/wall-clock.ts";
+import { wallClock } from "#src/clock/wall-clock.ts";
 import type { SharedRedis } from "#src/redis/client.ts";
 
 const CONSUME_SCRIPT = `
@@ -16,7 +16,7 @@ const TTL_SLACK_MS = 1000;
 export class RedisRateLimiter implements RateLimiter {
   constructor(
     private readonly redis: SharedRedis,
-    private readonly clock: Clock = systemClock,
+    private readonly clock: Clock = wallClock,
     private readonly ownsRedis = false,
   ) {}
 

@@ -14,8 +14,8 @@ import {
   MemoryRateLimiter,
   RedisEventBus,
   type RedisEventBusOptions,
+  randomIds,
   SharedRedis,
-  systemIds,
 } from "@xom/adapters";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import { createDb, runMigrations, schema } from "@xom/db";
@@ -54,7 +54,7 @@ beforeAll(async () => {
   deps = {
     db: c.db,
     clock,
-    ids: systemIds,
+    ids: randomIds,
     mailer: new ConsoleMailer(() => {}),
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),

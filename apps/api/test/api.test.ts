@@ -7,7 +7,7 @@ import {
   EddsaTokenSigner,
   FakeIdentityProvider,
   MemoryRateLimiter,
-  systemIds,
+  randomIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
 import {
@@ -52,7 +52,7 @@ beforeAll(async () => {
   deps = {
     db: c.db,
     clock,
-    ids: systemIds,
+    ids: randomIds,
     mailer,
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),

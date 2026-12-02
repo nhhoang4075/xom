@@ -6,7 +6,7 @@ Purpose: implementations of the `Clock` port: the real wall clock and a settable
 
 | File | Implements | Port |
 | --- | --- | --- |
-| `wall-clock.ts` | `systemClock`: `now()` returns `new Date()`. Used by `createAdapters`. Renamed from `system.ts` because the file name did not say what it does. | `Clock` |
+| `wall-clock.ts` | `wallClock`: `now()` returns `new Date()`. Used by `createAdapters`. Formerly `system.ts`; renamed because that name did not say what the file does. | `Clock` |
 | `fake.ts` | `FakeClock`: `now()`, `set(date)`, `advance(ms)`. Starts at `2026-10-18T03:00:00.000Z` unless a date is passed. | `Clock` |
 
 ## Notes

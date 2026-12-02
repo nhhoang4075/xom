@@ -23,9 +23,9 @@ import {
   RedisEventBus,
   RedisRateLimiter,
   ResendMailer,
+  randomIds,
   requireSecret,
-  systemClock,
-  systemIds,
+  wallClock,
 } from "#src/index.ts";
 import { testClockContract } from "./clock-contract.ts";
 import { focusEnded, testEventBusContract } from "./event-bus-contract.ts";
@@ -109,7 +109,7 @@ describe("EddsaTokenSigner", () => {
       OBJECT_STORE: "disk",
       OBJECT_STORE_SECRET: "s".repeat(32),
     };
-    expect(() => accessTokenSignerFromEnv(prod, systemClock)).toThrow("ACCESS_TOKEN_KEYS is required");
+    expect(() => accessTokenSignerFromEnv(prod, wallClock)).toThrow("ACCESS_TOKEN_KEYS is required");
     const keys = JSON.stringify([k1]);
     const signer = accessTokenSignerFromEnv(
       {
@@ -117,22 +117,22 @@ describe("EddsaTokenSigner", () => {
         ACCESS_TOKEN_KEYS: keys,
         ACCESS_TOKEN_CURRENT_KID: "k1",
       },
-      systemClock,
+      wallClock,
     );
     expect((await signer.publicKeys())[0]?.kid).toBe("k1");
-    expect(() => accessTokenSignerFromEnv({ ...prod, ACCESS_TOKEN_KEYS: keys }, systemClock)).toThrow(
+    expect(() => accessTokenSignerFromEnv({ ...prod, ACCESS_TOKEN_KEYS: keys }, wallClock)).toThrow(
       "ACCESS_TOKEN_CURRENT_KID",
     );
     expect(() =>
       accessTokenSignerFromEnv(
         { ...prod, ACCESS_TOKEN_KEYS: keys, ACCESS_TOKEN_CURRENT_KID: "nope" },
-        systemClock,
+        wallClock,
       ),
     ).toThrow("not in ACCESS_TOKEN_KEYS");
     expect(() =>
       accessTokenSignerFromEnv(
         { ...prod, ACCESS_TOKEN_KEYS: "not json", ACCESS_TOKEN_CURRENT_KID: "k1" },
-        systemClock,
+        wallClock,
       ),
     ).toThrow("JSON array");
     expect(() =>
@@ -142,7 +142,7 @@ describe("EddsaTokenSigner", () => {
           ACCESS_TOKEN_KEYS: JSON.stringify([{ ...k1, crv: "P-256" }]),
           ACCESS_TOKEN_CURRENT_KID: "k1",
         },
-        systemClock,
+        wallClock,
       ),
     ).toThrow("Ed25519 private JWK");
     expect(() =>
@@ -152,7 +152,7 @@ describe("EddsaTokenSigner", () => {
           ACCESS_TOKEN_KEYS: JSON.stringify([k1, k1]),
           ACCESS_TOKEN_CURRENT_KID: "k1",
         },
-        systemClock,
+        wallClock,
       ),
     ).toThrow("duplicate kid");
   });
@@ -160,10 +160,10 @@ describe("EddsaTokenSigner", () => {
 
 describe("ids", () => {
   test("token is url safe and unique, uuid is v7", () => {
-    const a = systemIds.token();
+    const a = randomIds.token();
     expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(systemIds.token()).not.toBe(a);
-    expect(systemIds.uuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
+    expect(randomIds.token()).not.toBe(a);
+    expect(randomIds.uuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
   });
 });
 
@@ -333,10 +333,10 @@ describe("identity", () => {
 });
 
 describe("Port contract tests", () => {
-  testClockContract("systemClock", () => systemClock);
+  testClockContract("wallClock", () => wallClock);
   testClockContract("FakeClock", () => new FakeClock());
 
-  testIdGeneratorContract("systemIds", () => systemIds);
+  testIdGeneratorContract("randomIds", () => randomIds);
 
   testMailerContract("ConsoleMailer", () => new ConsoleMailer());
 
@@ -597,17 +597,17 @@ describe("MemoryEventBus options", () => {
 
 describe("objectStore", () => {
   test("createObjectStore boot rules", () => {
-    expect(() => createObjectStore({ APP_ENV: "dev" }, systemClock)).toThrow("OBJECT_STORE is required");
-    expect(() => createObjectStore({ OBJECT_STORE: "disk", APP_ENV: "production" }, systemClock)).toThrow(
+    expect(() => createObjectStore({ APP_ENV: "dev" }, wallClock)).toThrow("OBJECT_STORE is required");
+    expect(() => createObjectStore({ OBJECT_STORE: "disk", APP_ENV: "production" }, wallClock)).toThrow(
       "only allowed when APP_ENV",
     );
-    expect(() => createObjectStore({ OBJECT_STORE: "r2", APP_ENV: "dev" }, systemClock)).toThrow(
+    expect(() => createObjectStore({ OBJECT_STORE: "r2", APP_ENV: "dev" }, wallClock)).toThrow(
       "R2ObjectStore is not implemented yet",
     );
     expect(
       createObjectStore(
         { OBJECT_STORE: "disk", OBJECT_STORE_SECRET: "s".repeat(16), APP_ENV: "dev" },
-        systemClock,
+        wallClock,
       ),
     ).toBeInstanceOf(DiskObjectStore);
   });
@@ -617,7 +617,7 @@ describe("objectStore", () => {
     baseDir: testDir,
     apiOrigin: "http://localhost:3001",
     secret: "test-secret-123",
-    clock: systemClock,
+    clock: wallClock,
   });
 
   testObjectStoreContract(

@@ -10,7 +10,7 @@ import {
   FakeClock,
   FakeIdentityProvider,
   MemoryRateLimiter,
-  systemIds,
+  randomIds,
 } from "@xom/adapters";
 import { AppError, consumeMagicLink, DEFAULT_CONFIG, type Deps, requestMagicLink } from "#src/index.ts";
 import { createDb, dropDatabaseFor, runMigrationsFor } from "#test/db.ts";
@@ -39,7 +39,7 @@ export function useServices(suffix: string) {
     Object.assign(deps, {
       db: c.db,
       clock,
-      ids: systemIds,
+      ids: randomIds,
       mailer,
       identity,
       signer: EddsaTokenSigner.ephemeral(clock),

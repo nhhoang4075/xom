@@ -1,4 +1,4 @@
-import { createEventBus, systemClock } from "@xom/adapters";
+import { createEventBus, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { startWorld } from "./server.ts";
@@ -11,7 +11,7 @@ if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "m
   console.warn(
     "[world] EVENT_BUS=memory: member.left published by the api (another process) will not arrive",
   );
-const world = await startWorld({ config, db, clock: systemClock, bus });
+const world = await startWorld({ config, db, clock: wallClock, bus });
 console.log(`world listening on :${world.port} (APP_ENV=${config.appEnv})`);
 
 // One bad message must never take every player down: log and keep serving.

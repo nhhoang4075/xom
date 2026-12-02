@@ -6,7 +6,7 @@ Purpose: the production implementation of the `IdGenerator` port.
 
 | File | Implements | Port |
 | --- | --- | --- |
-| `id-generator.ts` | `systemIds`: `uuid()` returns a UUIDv7 from `Bun.randomUUIDv7()`. `token(bytes = 32)` returns the base64url form of `bytes` cryptographically random bytes. Formerly `system.ts`; renamed because that name did not say what the file does. | `IdGenerator` (`@xom/core/ports/id`) |
+| `id-generator.ts` | `randomIds`: `uuid()` returns a UUIDv7 from `Bun.randomUUIDv7()`. `token(bytes = 32)` returns the base64url form of `bytes` cryptographically random bytes. Formerly `system.ts`; renamed because that name did not say what the file does. | `IdGenerator` (`@xom/core/ports/id`) |
 
 ## Notes
 

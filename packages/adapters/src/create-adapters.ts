@@ -7,13 +7,13 @@ import type { Mailer } from "@xom/core/ports/mailer";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
-import { systemClock } from "#src/clock/wall-clock.ts";
+import { wallClock } from "#src/clock/wall-clock.ts";
 import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
 import { MemoryEventBus } from "#src/event-bus/memory.ts";
 import { RedisEventBus } from "#src/event-bus/redis.ts";
 import { FakeIdentityProvider } from "#src/identity/fake.ts";
 import { GoogleIdentityProvider } from "#src/identity/google.ts";
-import { systemIds } from "#src/ids/id-generator.ts";
+import { randomIds } from "#src/ids/id-generator.ts";
 import { BullMqJobQueue } from "#src/job-queue/bullmq.ts";
 import { MemoryJobQueue } from "#src/job-queue/memory.ts";
 import { ConsoleMailer } from "#src/mailer/console.ts";
@@ -78,7 +78,7 @@ export function createObjectStore(env: Env, clock: Clock): ObjectStore {
 
 export function createRateLimiter(
   env: Env,
-  clock: Clock = systemClock,
+  clock: Clock = wallClock,
   redis?: SharedRedis,
 ): RateLimiter & Partial<Closable> {
   const kind = env.RATE_LIMITER ?? (isLocal(env) ? "memory" : undefined);
@@ -143,7 +143,7 @@ export interface Adapters {
 }
 
 export function createAdapters(env: Env): Adapters {
-  const clock = systemClock;
+  const clock = wallClock;
   const env_ = appEnv(env);
   const redis = env.REDIS_URL ? new SharedRedis(env.REDIS_URL) : undefined;
   const rateLimiter = createRateLimiter(env, clock, redis);
@@ -152,7 +152,7 @@ export function createAdapters(env: Env): Adapters {
   return {
     appEnv: env_,
     clock,
-    ids: systemIds,
+    ids: randomIds,
     mailer: createMailer(env),
     identity: createIdentityProvider(env),
     signer: accessTokenSignerFromEnv(env, clock),
