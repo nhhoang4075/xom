@@ -1,20 +1,12 @@
-/**
- * GENERATED FILE. Do not edit by hand.
- * Source: design/world-layout.team_office.compact.json and design/collision-export.team_office.json.
- * Regenerate: bun run scripts/gen-team-office-map.ts
- * Shapes are in world px relative to the item or wall-cell bottom-left (x right, y up); `at` and wall cells are map positions (origin top-left, y down).
- */
 import type { ColliderStates, CollisionShape, InteractTrigger } from "@xom/protocol/world";
 import type { MapAreaData, MapZoneData, TileRect } from "#src/sim/map.ts";
 
-/** A drawn wall kind: shared collider and every cell where it is placed (cell bottom-left in map px). */
 export interface TeamOfficeWallKind {
   key: string;
   colliders: ColliderStates;
   cells: readonly (readonly [number, number])[];
 }
 
-/** A drawn item instance; `doorKey` is set for doors. */
 export interface TeamOfficeItem {
   key: string;
   at: { x: number; y: number };
@@ -24,7 +16,6 @@ export interface TeamOfficeItem {
   doorKey?: string;
 }
 
-/** Raw team_office map data. */
 export interface TeamOfficeData {
   mapKey: string;
   width: number;
