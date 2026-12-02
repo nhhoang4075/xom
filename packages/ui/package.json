@@ -4,19 +4,37 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#src/*": "./src/*",
     "#tokens/*": "./tokens/*"
   },
-  "description": "Design token và (sau này) component React của Xóm",
+  "description": "Design token và component React dùng chung của Xóm",
   "exports": {
+    ".": "./src/index.ts",
     "./tokens.css": "./tokens/tokens.css",
     "./tokens.json": "./tokens/tokens.json"
   },
+  "sideEffects": [
+    "**/*.css"
+  ],
   "files": [
+    "src",
     "tokens"
   ],
   "scripts": {
     "tokens": "bun run scripts/build-tokens.ts && bunx biome format --write tokens/tokens.css && bun run scripts/build-preview.ts",
     "preview": "bun run scripts/build-preview.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "7.0.2"
   }
 }

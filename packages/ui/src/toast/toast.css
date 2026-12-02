@@ -1,0 +1,84 @@
+.xom-toast {
+  --toast-background: var(--xom-color-surface-raised);
+  --toast-foreground: var(--xom-color-text);
+  --toast-border: var(--xom-color-border-strong);
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+  box-sizing: border-box;
+  padding: var(--xom-space-2) var(--xom-space-2) var(--xom-space-2) var(--xom-space-4);
+  border: 1px solid var(--toast-border);
+  border-radius: var(--xom-radius-md);
+  background: var(--toast-background);
+  color: var(--toast-foreground);
+  box-shadow: var(--xom-shadow-md);
+  font-family: var(--xom-font-sans);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  animation: xom-toast-in var(--xom-duration-base) var(--xom-ease-out);
+}
+
+.xom-toast[data-kind="success"] {
+  --toast-background: var(--xom-color-success-soft);
+  --toast-foreground: var(--xom-color-success-text);
+  --toast-border: var(--xom-color-success);
+}
+
+.xom-toast[data-kind="error"] {
+  --toast-background: var(--xom-color-danger-soft);
+  --toast-foreground: var(--xom-color-danger-text);
+  --toast-border: var(--xom-color-danger);
+}
+
+.xom-toast-message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.xom-toast-action,
+.xom-toast-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--xom-size-control-sm);
+  height: var(--xom-size-control-sm);
+  margin: 0;
+  padding: 0 var(--xom-space-2);
+  border: 0;
+  border-radius: var(--xom-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--xom-duration-instant) var(--xom-ease-standard);
+}
+
+.xom-toast-action {
+  font-weight: var(--xom-font-weight-medium);
+  text-decoration: underline;
+}
+
+.xom-toast-action:hover,
+.xom-toast-dismiss:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.xom-toast-action:focus-visible,
+.xom-toast-dismiss:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@keyframes xom-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--xom-space-2));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

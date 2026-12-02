@@ -1,0 +1,25 @@
+.xom-card {
+  box-sizing: border-box;
+  background: var(--xom-color-surface);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-lg);
+  color: var(--xom-color-text);
+}
+
+.xom-card[data-padding="md"] {
+  padding: var(--xom-space-5);
+}
+
+.xom-card[data-padding="lg"] {
+  padding: var(--xom-space-6);
+}
+
+.xom-card-tray {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-2);
+  box-sizing: border-box;
+  padding: var(--xom-space-2);
+  background: var(--xom-color-bg-subtle);
+  border-radius: var(--xom-radius-2xl);
+}

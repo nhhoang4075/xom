@@ -1,0 +1,58 @@
+.xom-badge {
+  --badge-background: var(--xom-color-bg-subtle);
+  --badge-foreground: var(--xom-color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: var(--badge-background);
+  color: var(--badge-foreground);
+  font-family: var(--xom-font-sans);
+  font-weight: var(--xom-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.xom-badge[data-tone="accent"] {
+  --badge-background: var(--xom-color-accent-soft);
+  --badge-foreground: var(--xom-color-accent-soft-text);
+}
+
+.xom-badge[data-tone="success"] {
+  --badge-background: var(--xom-color-success-soft);
+  --badge-foreground: var(--xom-color-success-text);
+}
+
+.xom-badge[data-tone="warning"] {
+  --badge-background: var(--xom-color-warning-soft);
+  --badge-foreground: var(--xom-color-warning-text);
+}
+
+.xom-badge[data-tone="danger"] {
+  --badge-background: var(--xom-color-danger-soft);
+  --badge-foreground: var(--xom-color-danger-text);
+}
+
+.xom-badge[data-variant="label"] {
+  padding: 0 var(--xom-space-2);
+  border-radius: var(--xom-radius-xs);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.xom-badge[data-variant="count"] {
+  min-width: var(--xom-space-5);
+  height: var(--xom-space-5);
+  padding: 0 var(--xom-space-1_5);
+  border-radius: var(--xom-radius-full);
+  font-size: var(--xom-text-2xs);
+  line-height: var(--xom-text-2xs-lh);
+}
+
+.xom-badge[data-variant="dot"] {
+  width: var(--xom-space-2);
+  height: var(--xom-space-2);
+  padding: 0;
+  border-radius: var(--xom-radius-full);
+  background: var(--badge-foreground);
+}
