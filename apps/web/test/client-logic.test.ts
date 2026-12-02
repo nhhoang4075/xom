@@ -85,9 +85,10 @@ describe("input", () => {
     expect(intentFromKeys(["w"])).toEqual({ dx: 0, dy: -1 });
     expect(intentFromKeys(["arrowright", "s"])).toEqual({ dx: 1, dy: 1 });
     expect(intentFromKeys(["a", "d"])).toEqual({ dx: 0, dy: 0 });
-    expect(moveKey("W")).toBe("w");
+    expect(moveKey("KeyW")).toBe("w");
     expect(moveKey("ArrowLeft")).toBe("arrowleft");
-    expect(moveKey("x")).toBeNull();
+    expect(moveKey("KeyX")).toBeNull();
+    expect(moveKey("Process")).toBeNull();
   });
 
   test("two direction changes within 50 ms emit one message; the latest goes out when the gap ends", () => {

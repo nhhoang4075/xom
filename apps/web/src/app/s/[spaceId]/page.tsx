@@ -102,14 +102,14 @@ export default function SpacePage() {
       if (seq) model.predictor?.input(dx, dy, seq);
     }, TICK_MS);
     const down = (e: KeyboardEvent) => {
-      const k = moveKey(e.key);
+      const k = moveKey(e.code);
       if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
       if (!canMove(document.activeElement, canvasRef.current)) return;
       e.preventDefault();
       if (!e.repeat) repeater.press(k, performance.now());
     };
     const up = (e: KeyboardEvent) => {
-      const k = moveKey(e.key);
+      const k = moveKey(e.code);
       if (k) repeater.release(k, performance.now());
     };
     const stop = () => repeater.releaseAll(performance.now());
