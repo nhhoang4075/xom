@@ -1,378 +1,378 @@
 # 05 · REST API
 
-> Nguồn sự thật là code: `packages/protocol/src/rest/*` (DTO zod + danh sách endpoint). Bản máy đọc: `contracts/openapi.yaml` (OpenAPI 3.1), sinh bằng `bun run contracts`.
-> apps/api (NestJS trên Bun) kiểm tra bằng chính các schema này qua hàm `contract(operationId)` (`apps/api/src/contract.ts`). Không dùng nestjs-zod hay `@nestjs/swagger`: `openapi.yaml` sinh từ `packages/protocol`, không sinh từ controller.
-> Quyền chi tiết theo vai trò nằm ở `02-domain.md`; cột "Quyền tối thiểu" dưới đây là mức tối thiểu hợp lý, đánh dấu "(theo 02-domain)" khi phụ thuộc luật ở đó. Số có "(đề xuất)" là mặc định.
+> The source of truth is code: `packages/protocol/src/rest/*` (zod DTOs + the endpoint list). Machine-readable version: `contracts/openapi.yaml` (OpenAPI 3.1), generated with `bun run contracts`.
+> apps/api (NestJS on Bun) validates with these very schemas through the function `contract(operationId)` (`apps/api/src/contract.ts`). Neither nestjs-zod nor `@nestjs/swagger` is used: `openapi.yaml` is generated from `packages/protocol`, not from controllers.
+> Detailed permissions by role are in `02-domain.md`; the "Minimum permission" column below is a sensible minimum, marked "(per 02-domain)" when it depends on rules there. Numbers marked "(proposed)" are defaults.
 
-## 1. Quy ước chung
+## 1. General conventions
 
-| Mục | Quy ước |
+| Item | Convention |
 |---|---|
-| Base | `https://api.xom.app/v1` (local `http://localhost:3001/v1`). Ngoại lệ: `/.well-known/jwks.json` |
-| Định dạng | JSON UTF-8, khoá `camelCase` giống TS. Không trả trường `undefined`; trường không có giá trị là `null` |
-| Path | Danh từ số nhiều, `kebab-case`, tối đa 2 tham số ID trong path (`/spaces/:spaceId/zones/:zoneId`). Tài nguyên có ID toàn cục thì đi thẳng (`/files/:fileId`, `/meetups/:meetupId`) |
-| ID | UUIDv7 dạng chuỗi; `itemKey`, `templateKey` là khoá tĩnh `snake_case`; `areaKey`, `mapKey` theo Tiled (`kebab-case`) |
-| Thời gian | ISO 8601 UTC (`2026-10-17T08:30:00.000Z`). "Ngày" (trần, chuỗi, thống kê) tính theo múi giờ của user hoặc của xóm (02 §6.5), dạng `YYYY-MM-DD` |
-| Method | `GET` đọc; `POST` tạo hoặc hành động; `PATCH` sửa một phần; `PUT` thay toàn bộ hoặc đặt trạng thái idempotent (`/reactions`, `/meetups/:id/rsvp`, `/votes/:id/ballot`); `DELETE` xoá |
-| Mã thành công | 200 (có body), 201 (tạo mới), 202 (đã nhận, xử lý sau hoặc cần bình chọn), 204 (không body), 302 (OAuth) |
-| Kiểm tra đầu vào | `contract(operationId).params/query/body(...)` với đúng schema của endpoint trong `packages/protocol`; sai thì 400 `validation_failed` kèm `issues`. Trường lạ bị bỏ qua. Response cũng đi qua `contract(...).response(...)` trước khi trả về |
-| CORS | Chỉ `https://xom.app` và môi trường staging; `credentials: true` cho cookie RefreshToken |
+| Base | `https://api.xom.app/v1` (local `http://localhost:3001/v1`). Exception: `/.well-known/jwks.json` |
+| Format | JSON UTF-8, `camelCase` keys like TS. Never return `undefined` fields; a field without a value is `null` |
+| Path | Plural nouns, `kebab-case`, at most 2 ID parameters in a path (`/spaces/:spaceId/zones/:zoneId`). Resources with a global ID are addressed directly (`/files/:fileId`, `/meetups/:meetupId`) |
+| ID | UUIDv7 as a string; `itemKey`, `templateKey` are static `snake_case` keys; `areaKey`, `mapKey` follow Tiled (`kebab-case`) |
+| Time | ISO 8601 UTC (`2026-10-17T08:30:00.000Z`). A "day" (caps, streaks, statistics) is computed in the time zone of the user or of the xóm (02 §6.5), as `YYYY-MM-DD` |
+| Method | `GET` reads; `POST` creates or acts; `PATCH` partially edits; `PUT` replaces entirely or sets an idempotent state (`/reactions`, `/meetups/:id/rsvp`, `/votes/:id/ballot`); `DELETE` deletes |
+| Success codes | 200 (with body), 201 (created), 202 (accepted, processed later or needs a vote), 204 (no body), 302 (OAuth) |
+| Input validation | `contract(operationId).params/query/body(...)` with the exact schema of the endpoint in `packages/protocol`; wrong input gives 400 `validation_failed` with `issues`. Unknown fields are ignored. The response also goes through `contract(...).response(...)` before being returned |
+| CORS | Only `https://xom.app` and the staging environment; `credentials: true` for the RefreshToken cookie |
 
-## 2. Xác thực
+## 2. Authentication
 
-| Thành phần | Quy ước |
+| Part | Convention |
 |---|---|
-| Đăng nhập | Email magic link (`POST /auth/email/start` → link trong email → `POST /auth/email/verify`) hoặc Google OAuth (`/auth/google/start` → `/auth/google/callback`). Không có mật khẩu (port `IdentityProvider`) |
-| Chống bot | `humanCheckToken` (Turnstile) bắt buộc ở `email/start` |
-| AccessToken | JWT ký **EdDSA (Ed25519)**, sống **15 phút** (`ACCESS_TOKEN_TTL_SECONDS`). Header `Authorization: Bearer <token>`. Claim: `sub` (userId), `iat`, `exp`, `iss: "https://api.xom.app"`, `aud: "xom"`, `kid` ở header. Không chứa vai trò trong space (vai trò đọc từ DB/cache mỗi request) |
-| RefreshToken | Chuỗi ngẫu nhiên, lưu băm ở `refresh_tokens`, gửi trong cookie `xom_rt` (`httpOnly; Secure; SameSite=Lax; Path=/v1/auth`), sống 30 ngày (đề xuất). **Xoay vòng** mỗi lần `POST /auth/refresh`; dùng lại token đã xoay **trong 30 giây** (ân hạn, cấu hình được) → trả lại đúng token kế tiếp đã cấp (token kế tiếp = HMAC-SHA256 của token cũ bằng khoá riêng của server, nên tính lại được mà DB vẫn chỉ lưu băm); quá 30 giây → thu hồi cả chuỗi (xem `_decisions.md`) |
-| JWKS | `GET /.well-known/jwks.json` trả public key (`kty: OKP, crv: Ed25519, alg: EdDSA`). Service ngôn ngữ khác (Go/Python), apps/world và apps/collab tự kiểm tra AccessToken bằng JWKS, cache 1 giờ, xoay khoá bằng `kid` |
-| WebSocket | `POST /connection-tokens {spaceId}` → `connectionToken` dùng một lần, 30 giây (xem `04-realtime.md` §2) |
-| Collab | Hocuspocus nhận AccessToken trong `token` của provider; kiểm tra bằng JWKS + quyền space |
-| Chống CSRF | Endpoint nhận cookie `xom_rt` (`/auth/refresh`, `/auth/logout`) bắt buộc header `Origin` nằm trong danh sách cho phép (web của đúng môi trường), sai thì 403 `forbidden`. Cần cả khi đã có `SameSite=Lax` vì `staging.xom.app` và `xom.app` cùng site. Endpoint Bearer không cần kiểm vì trình duyệt không tự gửi Bearer |
-| Mức xác thực trong bảng | **công khai**: không cần; **tuỳ chọn**: có token thì cá nhân hoá; **Bearer**: bắt buộc AccessToken; **cookie**: bắt buộc cookie RefreshToken; **chữ ký**: webhook LiveKit |
+| Sign-in | Email magic link (`POST /auth/email/start` → link in the email → `POST /auth/email/verify`) or Google OAuth (`/auth/google/start` → `/auth/google/callback`). No passwords (port `IdentityProvider`) |
+| Anti-bot | `humanCheckToken` (Turnstile) required at `email/start` |
+| AccessToken | JWT signed with **EdDSA (Ed25519)**, lives **15 minutes** (`ACCESS_TOKEN_TTL_SECONDS`). Header `Authorization: Bearer <token>`. Claims: `sub` (userId), `iat`, `exp`, `iss: "https://api.xom.app"`, `aud: "xom"`, `kid` in the header. Contains no role in a space (roles are read from DB/cache on each request) |
+| RefreshToken | Random string, stored hashed in `refresh_tokens`, sent in the cookie `xom_rt` (`httpOnly; Secure; SameSite=Lax; Path=/v1/auth`), lives 30 days (proposed). **Rotated** on every `POST /auth/refresh`; reusing a rotated token **within 30 seconds** (grace, configurable) → returns the exact next token already issued (next token = HMAC-SHA256 of the old token with a private server key, so it can be recomputed while the DB still stores only hashes); after 30 seconds → the whole chain is revoked (see `_decisions.md`) |
+| JWKS | `GET /.well-known/jwks.json` returns the public key (`kty: OKP, crv: Ed25519, alg: EdDSA`). Services in other languages (Go/Python), apps/world and apps/collab verify the AccessToken themselves with JWKS, cached 1 hour, key rotation by `kid` |
+| WebSocket | `POST /connection-tokens {spaceId}` → a single-use `connectionToken`, 30 seconds (see `04-realtime.md` §2) |
+| Collab | Hocuspocus receives the AccessToken in the provider's `token`; verified with JWKS + space permission |
+| Anti-CSRF | Endpoints receiving the `xom_rt` cookie (`/auth/refresh`, `/auth/logout`) require the `Origin` header to be in the allowed list (the web of the right environment), otherwise 403 `forbidden`. Needed even with `SameSite=Lax` because `staging.xom.app` and `xom.app` are the same site. Bearer endpoints need no check because the browser never sends Bearer by itself |
+| Authentication levels in the tables | **public**: none needed; **optional**: personalised if there is a token; **Bearer**: AccessToken required; **cookie**: RefreshToken cookie required; **signature**: LiveKit webhook |
 
-## 3. Lỗi
+## 3. Errors
 
-Mọi lỗi trả `ErrorBody`:
+Every error returns `ErrorBody`:
 
 ```json
 { "error": { "code": "insufficient_funds", "message": "Quỹ xóm không đủ 600 Xu.", "details": { "balance": 420 }, "requestId": "01J…", "retryAfterMs": 0 } }
 ```
 
-`code` thuộc `ERROR_CODES` (`packages/protocol/src/enums.ts`), dùng chung với realtime. `message` là câu tiếng Việt hiện được ngay; client nên dịch theo `code`. Lỗi lạ: 500 `internal`, không lộ chi tiết (log đầy đủ ở server + Sentry, kèm `requestId`).
+`code` belongs to `ERROR_CODES` (`packages/protocol/src/enums.ts`), shared with realtime. `message` is a Vietnamese sentence that can be shown right away; the client should translate by `code`. Unknown errors: 500 `internal`, no details leaked (full log on the server + Sentry, with `requestId`).
 
 | HTTP | `code` |
 |---|---|
-| 400 | `bad_request`, `validation_failed` (`details.issues` theo trường), `idempotency_key_missing`, `human_check_failed` |
-| 401 | `unauthenticated`, `token_expired` (client gọi `/auth/refresh` rồi thử lại một lần) |
+| 400 | `bad_request`, `validation_failed` (`details.issues` per field), `idempotency_key_missing`, `human_check_failed` |
+| 401 | `unauthenticated`, `token_expired` (the client calls `/auth/refresh` then retries once) |
 | 403 | `forbidden`, `level_required` |
-| 404 | `not_found` (cũng dùng khi không có quyền xem tài nguyên riêng tư, để không lộ sự tồn tại) |
-| 409 | `conflict` (gồm `revision` lệch khi PATCH cài đặt), `idempotency_conflict`, `handle_taken`, `insufficient_funds`, `slot_limit_reached`, `quota_exceeded`, `cap_reached` |
-| 410 | `gone` (lời mời hết hạn, link đã xoay) |
+| 404 | `not_found` (also used when there is no permission to see a private resource, so its existence is not revealed) |
+| 409 | `conflict` (including a `revision` mismatch when PATCHing settings), `idempotency_conflict`, `handle_taken`, `insufficient_funds`, `slot_limit_reached`, `quota_exceeded`, `cap_reached` |
+| 410 | `gone` (expired invite, rotated link) |
 | 413 / 415 | `file_too_large` / `file_type_not_allowed`, `payload_too_large` |
-| 429 | `rate_limited` + header `Retry-After` (giây) và `retryAfterMs` |
+| 429 | `rate_limited` + header `Retry-After` (seconds) and `retryAfterMs` |
 | 500 / 503 | `internal` / `unavailable` |
 
-## 4. Phân trang cursor
+## 4. Cursor pagination
 
-| Mục | Quy ước |
+| Item | Convention |
 |---|---|
-| Query | `?cursor=<chuỗi mờ>&limit=20` (`limit` 1–100, mặc định 20) |
-| Response | `{ "items": [...], "nextCursor": "…" \| null }`; `null` là hết |
-| Cursor | Base64url của `(sortKey, id)` cuối trang, server ký HMAC để client không sửa được (đề xuất). Không dùng `offset`/số trang |
-| Thứ tự | Mặc định mới trước (`createdAt desc, id desc`); bình luận và tin chat zone/space lấy cũ trước khi hiện, nhưng API vẫn trả mới trước để cuộn ngược. Ngoại lệ: danh sách thành viên xóm trả **cũ trước** (`joinedAt asc, userId asc`): đó là bảng tên, người lập xóm và người vào sớm đứng đầu |
-| Danh sách nhỏ, cố định | Trả `{ "items": [...] }` không có cursor (templates, zones, items, quests…) |
+| Query | `?cursor=<opaque string>&limit=20` (`limit` 1–100, default 20) |
+| Response | `{ "items": [...], "nextCursor": "…" \| null }`; `null` means the end |
+| Cursor | Base64url of the page's last `(sortKey, id)`, HMAC-signed by the server so the client cannot modify it (proposed). No `offset`/page numbers |
+| Order | Newest first by default (`createdAt desc, id desc`); comments and zone/space chat messages are displayed oldest first, but the API still returns newest first for scrolling back. Exception: the xóm member list returns **oldest first** (`joinedAt asc, userId asc`): it is a name board, the founder and early joiners come first |
+| Small, fixed lists | Return `{ "items": [...] }` without a cursor (templates, zones, items, quests…) |
 
 ## 5. Idempotency-Key
 
-| Mục | Quy ước |
+| Item | Convention |
 |---|---|
-| Bắt buộc với | Mọi endpoint tiêu Xu hoặc tạo thứ khó hoàn tác: `POST /spaces`, `/spaces/:spaceId/purchases`, `/me/purchases`, `/space-items/:spaceItemId/upgrades`, `/spaces/:spaceId/fund/contributions`, `/quests/:questId/contributions`, `/spaces/:spaceId/meetups` (cột "Ghi chú" có **Idempotency-Key**) |
-| Giá trị | UUID do client sinh **một lần cho mỗi ý định** (giữ nguyên khi thử lại), 8–64 ký tự |
-| Lưu | Postgres: `ledger_entries.idempotency_key` UNIQUE cho thao tác Xu; bảng `idempotency_keys` (06 §2) UNIQUE `(user_id, key)` giữ response 24 giờ cho thao tác khác. Dòng được INSERT **trước** khi chạy thao tác và ghi kết quả trong cùng transaction, nên hai request song song cùng key không chạy thao tác hai lần: request sau chờ khoá rồi phát lại response đã lưu |
-| Cùng key, endpoint khác | 409 `idempotency_conflict` (key gắn với `operationId`) |
-| Gửi lại cùng key, cùng body | Trả lại đúng response cũ (cùng mã HTTP) |
-| Cùng key, body khác | 409 `idempotency_conflict` |
-| Thiếu key | 400 `idempotency_key_missing` |
+| Required for | Every endpoint that spends Xu or creates something hard to undo: `POST /spaces`, `/spaces/:spaceId/purchases`, `/me/purchases`, `/space-items/:spaceItemId/upgrades`, `/spaces/:spaceId/fund/contributions`, `/quests/:questId/contributions`, `/spaces/:spaceId/meetups` (the "Notes" column has **Idempotency-Key**) |
+| Value | A UUID generated by the client **once per intent** (kept the same on retry), 8–64 characters |
+| Storage | Postgres: `ledger_entries.idempotency_key` UNIQUE for Xu operations; table `idempotency_keys` (06 §2) UNIQUE `(user_id, key)` keeps the response for 24 hours for other operations. The row is INSERTed **before** the operation runs and the result is written in the same transaction, so two parallel requests with the same key do not run the operation twice: the later request waits for the lock and then replays the stored response |
+| Same key, different endpoint | 409 `idempotency_conflict` (the key is tied to the `operationId`) |
+| Resending the same key, same body | Returns the exact old response (same HTTP code) |
+| Same key, different body | 409 `idempotency_conflict` |
+| Missing key | 400 `idempotency_key_missing` |
 
 ## 6. Rate limit
 
-| Nhóm | Giới hạn (đề xuất) |
+| Group | Limit (proposed) |
 |---|---|
-| Mặc định, đã đăng nhập | 120 request/phút/user |
-| Mặc định, chưa đăng nhập | 60 request/phút/IP |
-| Auth | Theo từng endpoint (bảng §8), chặt hơn |
-| Ghi nội dung | Theo cột "Ghi chú" (post, comment, file, report…) |
+| Default, signed in | 120 requests/minute/user |
+| Default, not signed in | 60 requests/minute/IP |
+| Auth | Per endpoint (table §8), stricter |
+| Writing content | Per the "Notes" column (post, comment, file, report…) |
 
-Luật riêng của từng endpoint nằm trong contract dưới dạng dữ liệu có cấu trúc `rateLimit: [{ limit, window, scope }]` (`window` là `minute`/`hour`/`day`; `scope` là `user`/`ip`/`email`/`token`/`user_in_space`); nhiều luật thì áp tất cả. Không dùng chuỗi tự do để mô tả luật, vì máy phải đọc được. Đếm bằng Redis `ratelimit:{scope}:{id}:{window}`. Adapter bộ nhớ chỉ dùng cho local và test. IP người dùng lấy theo cấu hình proxy (qua Cloudflare thì đọc `CF-Connecting-IP`, chỉ khi request thật sự đi qua Cloudflare); kiểm trên staging trước khi bật. Mọi response có `RateLimit-Policy` và `RateLimit` theo draft-ietf-httpapi-ratelimit-headers bản -11 (Structured Fields, RFC 9651): `RateLimit-Policy` liệt kê luật đang áp (`q` hạn mức, `w` cửa sổ tính bằng giây), `RateLimit` báo tình trạng của từng luật (`r` còn lại, `t` số giây của cửa sổ hiệu lực), cùng tên luật. Ví dụ `RateLimit-Policy: "user";q=120;w=60` và `RateLimit: "user";r=87;t=34`; nhiều luật thì cách nhau bằng dấu phẩy. Không dùng `RateLimit-Limit`/`-Remaining`/`-Reset` của các bản nháp cũ. Vượt: 429 + `Retry-After` (giây).
+Each endpoint's own rules are in the contract as structured data `rateLimit: [{ limit, window, scope }]` (`window` is `minute`/`hour`/`day`; `scope` is `user`/`ip`/`email`/`token`/`user_in_space`); with several rules all apply. No free-form strings to describe rules, because machines must be able to read them. Counted in Redis `ratelimit:{scope}:{id}:{window}`. The memory adapter is only for local and test. The user IP is taken according to the proxy configuration (through Cloudflare read `CF-Connecting-IP`, only when the request really went through Cloudflare); check on staging before turning on. Every response has `RateLimit-Policy` and `RateLimit` per draft-ietf-httpapi-ratelimit-headers version -11 (Structured Fields, RFC 9651): `RateLimit-Policy` lists the rules being applied (`q` quota, `w` window in seconds), `RateLimit` reports the status of each rule (`r` remaining, `t` seconds of the effective window), with the same rule name. For example `RateLimit-Policy: "user";q=120;w=60` and `RateLimit: "user";r=87;t=34`; several rules are separated by commas. Do not use `RateLimit-Limit`/`-Remaining`/`-Reset` from the old drafts. Over the limit: 429 + `Retry-After` (seconds).
 
-## 7. Cài đặt người dùng (3 tầng)
+## 7. User settings (3 tiers)
 
-| Tầng | Ở đâu | API | Schema |
+| Tier | Where | API | Schema |
 |---|---|---|---|
-| Cài đặt tài khoản | `user_settings` | `GET/PATCH /me/settings` | `UserSettings`, `UpdateUserSettingsRequest` |
-| Cài đặt trong xóm | `space_members.settings` (jsonb) | `GET/PATCH /spaces/:spaceId/members/me/settings` | `MemberSettings`, `UpdateMemberSettingsRequest` |
-| Cài đặt thiết bị | `localStorage["xom:device-settings"]` | **không có API** | `DeviceSettings`, `DEFAULT_DEVICE_SETTINGS` (web đọc bằng `DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse(...)`) |
+| Account settings | `user_settings` | `GET/PATCH /me/settings` | `UserSettings`, `UpdateUserSettingsRequest` |
+| Settings within a xóm | `space_members.settings` (jsonb) | `GET/PATCH /spaces/:spaceId/members/me/settings` | `MemberSettings`, `UpdateMemberSettingsRequest` |
+| Device settings | `localStorage["xom:device-settings"]` | **no API** | `DeviceSettings`, `DEFAULT_DEVICE_SETTINGS` (the web reads with `DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse(...)`) |
 
-| Quy tắc | Chi tiết |
+| Rule | Detail |
 |---|---|
-| GET | Luôn trả bản **đầy đủ** đã trộn mặc định; DB chỉ lưu phần người dùng đã đổi |
-| PATCH | Gửi một phần, server **deep merge** (ví dụ `{ "notifications": { "chat_dm": { "email": false } } }`). Trả bản đầy đủ mới |
-| `version` | Phiên bản schema cài đặt (hiện 1). Thêm trường mới luôn kèm mặc định nên dữ liệu cũ vẫn đọc được; đổi nghĩa trường thì tăng `version` và server tự chuyển khi đọc |
-| `revision` | Số tăng mỗi lần lưu. PATCH có `revision` mà lệch bản hiện tại → 409 `conflict`, `details.current` là bản mới nhất (tránh hai tab ghi đè nhau). Không gửi `revision` = ghi đè các trường gửi lên |
-| `UserSettings` | `theme` (`system`/`light`/`dark`), `locale` (`vi`/`en`), `timeZone` (IANA), `notifications` (mỗi `NOTIFICATION_KINDS` × kênh `in_app`/`push`/`email`), `privacy` (`dmFrom`, `presenceVisibleTo`, `showFocusing`), `focus` (`defaultRhythm`, `checkViaPush`, `unmuteOnBreak`), `display` (`showChatBubbles`, `showNamesAtMidZoom`), `reducedMotion` |
-| `MemberSettings` | `muteSpace` (tắt thông báo xóm), `muteSpaceChat` (tắt thông báo chat space), `pinned` (ghim xóm) |
-| `DeviceSettings` | camera/mic/loa đang chọn, `mirrorSelf`, `backgroundBlur`, `videoSend` (`auto`/`saver`/`standard`/`high`), `videoReceive` (`auto`/`data_saver`/`audio_only`), `screenShareMode` (`text`/`video`), `volume`, `lastZoomLevel`, `panels` |
+| GET | Always returns the **full** version with defaults merged; the DB only stores what the user changed |
+| PATCH | Send a part, the server **deep merges** (for example `{ "notifications": { "chat_dm": { "email": false } } }`). Returns the new full version |
+| `version` | Version of the settings schema (currently 1). A new field always comes with a default so old data still reads; changing a field's meaning bumps `version` and the server converts on read |
+| `revision` | A number that increments on every save. A PATCH with a `revision` that differs from the current one → 409 `conflict`, `details.current` is the latest version (prevents two tabs overwriting each other). Not sending `revision` = overwrite the fields sent |
+| `UserSettings` | `theme` (`system`/`light`/`dark`), `locale` (`vi`/`en`), `timeZone` (IANA), `notifications` (each of `NOTIFICATION_KINDS` × channel `in_app`/`push`/`email`), `privacy` (`dmFrom`, `presenceVisibleTo`, `showFocusing`), `focus` (`defaultRhythm`, `checkViaPush`, `unmuteOnBreak`), `display` (`showChatBubbles`, `showNamesAtMidZoom`), `reducedMotion` |
+| `MemberSettings` | `muteSpace` (mute xóm notifications), `muteSpaceChat` (mute space chat notifications), `pinned` (pin the xóm) |
+| `DeviceSettings` | selected camera/mic/speaker, `mirrorSelf`, `backgroundBlur`, `videoSend` (`auto`/`saver`/`standard`/`high`), `videoReceive` (`auto`/`data_saver`/`audio_only`), `screenShareMode` (`text`/`video`), `volume`, `lastZoomLevel`, `panels` |
 
-## 8. Danh sách endpoint
+## 8. Endpoint list
 
-Path dưới `/v1` trừ khi ghi khác. Cột Request/Response là tên schema trong `contracts/openapi.yaml` (`components/schemas`); `query` là tham số query (xem OpenAPI). Danh sách trả trang dùng `page(X)` = `{items: X[], nextCursor}`.
+Paths are under `/v1` unless noted otherwise. The Request/Response columns are schema names in `contracts/openapi.yaml` (`components/schemas`); `query` means query parameters (see OpenAPI). Paged lists use `page(X)` = `{items: X[], nextCursor}`.
 
 #### auth
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/auth/email/start` | công khai | ai cũng gọi được | `EmailStartRequest` | — | Gửi link đăng nhập (magic link) qua email. 202; 5/giờ/email, cách nhau ít nhất 60 giây (vượt vẫn 202, không gửi thư); tối đa 50 email khác nhau/giờ/IP (đề xuất, chưa làm, #36); Kiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản. |
-| POST | `/auth/email/verify` | công khai | ai cũng gọi được | `EmailVerifyRequest` | `EmailLoginResult` | Đổi token trong link email lấy AccessToken; trả kèm `redirectPath` (trang cần quay về, đã lọc). 10/phút/IP; Token dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken. |
-| GET | `/auth/google/start` | công khai | ai cũng gọi được | query | — | Chuyển hướng sang Google OAuth. 302 |
-| GET | `/auth/google/callback` | công khai | Google | query | — | Google gọi lại; đặt cookie rồi chuyển về web. 302 |
-| POST | `/auth/refresh` | cookie | có RefreshToken hợp lệ | — | `AuthResult` | Cấp AccessToken mới từ cookie RefreshToken (xoay vòng). 30/phút/IP; RefreshToken xoay vòng mỗi lần; dùng lại token cũ trong 30 giây thì trả lại token kế tiếp, quá 30 giây thì thu hồi cả chuỗi. |
-| POST | `/auth/logout` | cookie | có RefreshToken | — | — | Thu hồi RefreshToken hiện tại, xoá cookie. 204 |
-| GET | `/.well-known/jwks.json` | công khai | ai cũng gọi được | — | `Jwks` | Public key EdDSA kiểm tra AccessToken. Không có tiền tố /v1. Cache 1 giờ. |
-| POST | `/connection-tokens` | Bearer | member/guest của space (theo 02-domain) | `ConnectionTokenRequest` | `ConnectionTokenResponse` | Xin token một lần để mở WebSocket tới world. 201; 20/phút/user |
+| POST | `/auth/email/start` | public | anyone can call | `EmailStartRequest` | — | Sends a sign-in link (magic link) by email. 202; 5/hour/email, at least 60 seconds apart (over the limit still 202, no mail sent); at most 50 different emails/hour/IP (proposed, not done, #36); Turnstile check (HumanCheck). Always returns 202, even for an email without an account. |
+| POST | `/auth/email/verify` | public | anyone can call | `EmailVerifyRequest` | `EmailLoginResult` | Exchanges the token in the email link for an AccessToken; also returns `redirectPath` (the page to go back to, filtered). 10/minute/IP; the token is single-use, lives 15 minutes (proposed). Sets the RefreshToken cookie. |
+| GET | `/auth/google/start` | public | anyone can call | query | — | Redirects to Google OAuth. 302 |
+| GET | `/auth/google/callback` | public | Google | query | — | Google calls back; sets the cookie then redirects to the web. 302 |
+| POST | `/auth/refresh` | cookie | has a valid RefreshToken | — | `AuthResult` | Issues a new AccessToken from the RefreshToken cookie (rotated). 30/minute/IP; the RefreshToken is rotated every time; reusing the old token within 30 seconds returns the next token again, after 30 seconds the whole chain is revoked. |
+| POST | `/auth/logout` | cookie | has a RefreshToken | — | — | Revokes the current RefreshToken, deletes the cookie. 204 |
+| GET | `/.well-known/jwks.json` | public | anyone can call | — | `Jwks` | EdDSA public key for verifying AccessTokens. No /v1 prefix. Cached 1 hour. |
+| POST | `/connection-tokens` | Bearer | member/guest of the space (per 02-domain) | `ConnectionTokenRequest` | `ConnectionTokenResponse` | Requests a single-use token to open a WebSocket to the world. 201; 20/minute/user |
 
 #### me
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/me` | Bearer | chính mình | — | `Me` | Thông tin tài khoản của tôi |
-| PATCH | `/me` | Bearer | chính mình | `UpdateMeRequest` | `Me` | Sửa handle, tên hiển thị, bio, ảnh đại diện. 409 handle_taken nếu trùng handle. |
-| DELETE | `/me` | Bearer | chính mình | — | — | Xoá tài khoản (xoá mềm 30 ngày, đề xuất). 204 |
-| PUT | `/me/look` | Bearer | chính mình; món wearable phải có trong user_items hoặc miễn phí | `UpdateLookRequest` | `Me` | Đổi diện mạo. Phát look.changed → world gửi avatar:look_changed. |
-| POST | `/me/photo-uploads` | Bearer | chính mình | `PhotoUploadRequest` | `PhotoUploadResponse` | Xin URL tải ảnh đại diện lên R2. 201; Sau khi PUT xong, gọi PATCH /me với photoKey. |
-| GET | `/me/settings` | Bearer | chính mình | — | `UserSettings` | Cài đặt tài khoản (đã trộn mặc định) |
-| PATCH | `/me/settings` | Bearer | chính mình | `UpdateUserSettingsRequest` | `UserSettings` | Sửa một phần cài đặt tài khoản. Deep merge. revision lệch → 409 conflict kèm bản hiện tại trong details. |
-| GET | `/me/items` | Bearer | chính mình | — | `ListMyItemsResponse` | Đồ của tôi (wearable đã sở hữu) |
+| GET | `/me` | Bearer | oneself | — | `Me` | My account information |
+| PATCH | `/me` | Bearer | oneself | `UpdateMeRequest` | `Me` | Edits handle, display name, bio, profile photo. 409 handle_taken if the handle is taken. |
+| DELETE | `/me` | Bearer | oneself | — | — | Deletes the account (soft delete 30 days, proposed). 204 |
+| PUT | `/me/look` | Bearer | oneself; a wearable item must be in user_items or free | `UpdateLookRequest` | `Me` | Changes the appearance. Emits look.changed → world sends avatar:look_changed. |
+| POST | `/me/photo-uploads` | Bearer | oneself | `PhotoUploadRequest` | `PhotoUploadResponse` | Requests a URL to upload a profile photo to R2. 201; after the PUT is done, call PATCH /me with photoKey. |
+| GET | `/me/settings` | Bearer | oneself | — | `UserSettings` | Account settings (defaults merged) |
+| PATCH | `/me/settings` | Bearer | oneself | `UpdateUserSettingsRequest` | `UserSettings` | Partially edits account settings. Deep merge. revision mismatch → 409 conflict with the current version in details. |
+| GET | `/me/items` | Bearer | oneself | — | `ListMyItemsResponse` | My items (owned wearables) |
 
 #### users
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/users/:handle` | tuỳ chọn | ai cũng xem được | — | `Profile` | Hồ sơ công khai theo handle |
-| GET | `/users/:userId/followers` | tuỳ chọn | ai cũng xem được | query | `ListFollowersResponse` | Người theo dõi user |
-| GET | `/users/:userId/following` | tuỳ chọn | ai cũng xem được | query | `ListFollowingResponse` | User đang theo dõi ai/space nào; mỗi mục có `handle` khi `targetKind = user` (để dựng link `/u/:handle`), `null` khi là space |
-| POST | `/follows` | Bearer | đã đăng nhập; space phải public/unlisted hoặc là thành viên | `FollowRequest` | — | Theo dõi user hoặc space. 204; Gọi lại khi đã theo dõi: vẫn 204. |
-| DELETE | `/follows` | Bearer | đã đăng nhập | query | — | Bỏ theo dõi. 204 |
+| GET | `/users/:handle` | optional | anyone can view | — | `Profile` | Public profile by handle |
+| GET | `/users/:userId/followers` | optional | anyone can view | query | `ListFollowersResponse` | Followers of a user |
+| GET | `/users/:userId/following` | optional | anyone can view | query | `ListFollowingResponse` | Which users/spaces the user follows; each entry has `handle` when `targetKind = user` (to build the link `/u/:handle`), `null` when it is a space |
+| POST | `/follows` | Bearer | signed in; the space must be public/unlisted, or you are a member | `FollowRequest` | — | Follows a user or space. 204; calling again when already following: still 204. |
+| DELETE | `/follows` | Bearer | signed in | query | — | Unfollows. 204 |
 
 #### files
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/spaces/:spaceId/files` | Bearer | member; kệ: vào được zone (theo 02-domain) | `CreateFileRequest` | `CreateFileResponse` | Xin URL PUT ký sẵn để tải file lên R2 (5 phút). 201; 30/giờ/user; 413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded. |
-| POST | `/files/:fileId/complete` | Bearer | người tải lên | — | `File` | Báo đã tải lên xong; server kiểm tra kích thước thật và magic bytes. Phát file.added → files:changed. |
-| GET | `/spaces/:spaceId/files` | Bearer | member/guest; kệ: vào được zone (theo 02-domain) | query | `ListSpaceFilesResponse` | File trong tủ (zoneId trống) hoặc kệ của zone |
-| GET | `/spaces/:spaceId/file-quota` | Bearer | member (theo 02-domain) | query | `FileQuota` | Dung lượng đã dùng |
-| GET | `/files/:fileId` | Bearer | xem được tủ/kệ chứa file | — | `File` | Thông tin file |
-| GET | `/files/:fileId/download` | Bearer | xem được tủ/kệ chứa file | — | `DownloadUrl` | URL tải xuống ký ngắn hạn. Ghi file_opens, phát file.opened. |
-| PUT | `/files/:fileId/pin` | Bearer | người trong zone; owner/admin (theo 02-domain) | — | `File` | Ghim file lên tường zone (kệ cấp 2+, tối đa 3) |
-| DELETE | `/files/:fileId/pin` | Bearer | như ghim | — | `File` | Bỏ ghim |
-| DELETE | `/files/:fileId` | Bearer | người tải lên hoặc owner/admin (theo 02-domain) | — | — | Xoá file (xoá mềm 30 ngày). 204 |
+| POST | `/spaces/:spaceId/files` | Bearer | member; shelf: can enter the zone (per 02-domain) | `CreateFileRequest` | `CreateFileResponse` | Requests a presigned PUT URL to upload a file to R2 (5 minutes). 201; 30/hour/user; 413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded. |
+| POST | `/files/:fileId/complete` | Bearer | the uploader | — | `File` | Reports the upload is done; the server checks the real size and magic bytes. Emits file.added → files:changed. |
+| GET | `/spaces/:spaceId/files` | Bearer | member/guest; shelf: can enter the zone (per 02-domain) | query | `ListSpaceFilesResponse` | Files in the cabinet (empty zoneId) or on a zone's shelf |
+| GET | `/spaces/:spaceId/file-quota` | Bearer | member (per 02-domain) | query | `FileQuota` | Capacity used |
+| GET | `/files/:fileId` | Bearer | can view the cabinet/shelf holding the file | — | `File` | File information |
+| GET | `/files/:fileId/download` | Bearer | can view the cabinet/shelf holding the file | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
+| PUT | `/files/:fileId/pin` | Bearer | person in the zone; owner/admin (per 02-domain) | — | `File` | Pins a file on the zone wall (shelf level 2+, at most 3) |
+| DELETE | `/files/:fileId/pin` | Bearer | same as pinning | — | `File` | Unpins |
+| DELETE | `/files/:fileId` | Bearer | the uploader or owner/admin (per 02-domain) | — | — | Deletes a file (soft delete 30 days). 204 |
 
 #### chat
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; zone private: có quyền vào zone (theo 02-domain) | query | `ListSpaceChatResponse` | Lịch sử chat kênh space hoặc zone, mới trước |
-| GET | `/me/dm-threads` | Bearer | chính mình | query | `ListDmThreadsResponse` | Các cuộc trò chuyện riêng |
-| GET | `/me/dm-threads/:userId` | Bearer | một trong hai người | query | `ListDmMessagesResponse` | Tin riêng với một người, mới trước |
-| DELETE | `/chat-messages/:chatMessageId` | Bearer | người gửi hoặc owner/admin (theo 02-domain) | — | — | Xoá tin (người gửi hoặc owner/admin). 204; World gửi chat:removed. |
+| GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; private zone: has permission to enter the zone (per 02-domain) | query | `ListSpaceChatResponse` | Chat history of the space or zone channel, newest first |
+| GET | `/me/dm-threads` | Bearer | oneself | query | `ListDmThreadsResponse` | Private conversations |
+| GET | `/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesResponse` | Direct messages with one person, newest first |
+| DELETE | `/chat-messages/:chatMessageId` | Bearer | the sender or owner/admin (per 02-domain) | — | — | Deletes a message (sender or owner/admin). 204; world sends chat:removed. |
 
 #### collab
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/collab-docs` | Bearer | member/guest (theo 02-domain) | query | `ListCollabDocsResponse` | Bảng trắng và ghi chú của space |
-| POST | `/spaces/:spaceId/collab-docs` | Bearer | member (theo 02-domain) | `CreateCollabDocRequest` | `CollabDoc` | Tạo ghi chú/bảng trắng. 201; Nội dung đồng bộ qua apps/collab (Hocuspocus), xác thực bằng AccessToken. |
+| GET | `/spaces/:spaceId/collab-docs` | Bearer | member/guest (per 02-domain) | query | `ListCollabDocsResponse` | Whiteboards and notes of the space |
+| POST | `/spaces/:spaceId/collab-docs` | Bearer | member (per 02-domain) | `CreateCollabDocRequest` | `CollabDoc` | Creates a note/whiteboard. 201; content syncs through apps/collab (Hocuspocus), authenticated with the AccessToken. |
 
 #### meetups
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/meetups` | Bearer | member/guest (sự kiện invited: người được mời) (theo 02-domain) | query | `ListMeetupsResponse` | Sự kiện trong khoảng thời gian (đã bung lặp lại) |
-| POST | `/spaces/:spaceId/meetups` | Bearer | member (giữ chỗ zone: owner/admin, theo 02-domain) | `CreateMeetupRequest` | `Meetup` | Tạo sự kiện. **Idempotency-Key**; 201 |
-| GET | `/meetups/:meetupId` | Bearer | member/guest (theo 02-domain) | — | `Meetup` | Một sự kiện |
-| PATCH | `/meetups/:meetupId` | Bearer | host hoặc owner/admin (theo 02-domain) | `UpdateMeetupRequest` | `Meetup` | Sửa sự kiện |
-| DELETE | `/meetups/:meetupId` | Bearer | host hoặc owner/admin (theo 02-domain) | — | — | Huỷ sự kiện. 204 |
-| PUT | `/meetups/:meetupId/rsvp` | Bearer | member/guest (theo 02-domain) | `RsvpRequest` | `Meetup` | Trả lời tham gia / có thể / không |
-| GET | `/meetups/:meetupId/rsvps` | Bearer | member/guest (theo 02-domain) | — | `ListRsvpsResponse` | Ai trả lời gì |
-| GET | `/meetups/:meetupId/attendance` | Bearer | member (theo 02-domain) | — | `ListAttendanceResponse` | Danh sách có mặt thật (từ zone_visits) |
-| GET | `/me/calendar-feed` | Bearer | chính mình | — | `CalendarFeed` | Link .ics của tôi |
-| POST | `/me/calendar-feed/rotate` | Bearer | chính mình | — | `CalendarFeed` | Đổi link .ics (link cũ hết hiệu lực) |
-| GET | `/calendar-feeds/:feedToken` | công khai | có token bí mật trong link | — | `text/calendar` | Nội dung .ics cho Google/Apple Calendar. 60/giờ/token |
+| GET | `/spaces/:spaceId/meetups` | Bearer | member/guest (invited events: invitees) (per 02-domain) | query | `ListMeetupsResponse` | Events in a time range (repetitions expanded) |
+| POST | `/spaces/:spaceId/meetups` | Bearer | member (zone reservation: owner/admin, per 02-domain) | `CreateMeetupRequest` | `Meetup` | Creates an event. **Idempotency-Key**; 201 |
+| GET | `/meetups/:meetupId` | Bearer | member/guest (per 02-domain) | — | `Meetup` | One event |
+| PATCH | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | `UpdateMeetupRequest` | `Meetup` | Edits an event |
+| DELETE | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | — | — | Cancels an event. 204 |
+| PUT | `/meetups/:meetupId/rsvp` | Bearer | member/guest (per 02-domain) | `RsvpRequest` | `Meetup` | Answers attending / maybe / no |
+| GET | `/meetups/:meetupId/rsvps` | Bearer | member/guest (per 02-domain) | — | `ListRsvpsResponse` | Who answered what |
+| GET | `/meetups/:meetupId/attendance` | Bearer | member (per 02-domain) | — | `ListAttendanceResponse` | Real attendance list (from zone_visits) |
+| GET | `/me/calendar-feed` | Bearer | oneself | — | `CalendarFeed` | My .ics link |
+| POST | `/me/calendar-feed/rotate` | Bearer | oneself | — | `CalendarFeed` | Changes the .ics link (the old link stops working) |
+| GET | `/calendar-feeds/:feedToken` | public | has the secret token in the link | — | `text/calendar` | .ics content for Google/Apple Calendar. 60/hour/token |
 
 #### activity
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/me/focus-sessions` | Bearer | chính mình | query | `ListMyFocusSessionsResponse` | Lịch sử phiên tập trung |
-| GET | `/me/focus-stats` | Bearer | chính mình | query | `FocusStats` | Số phút tập trung theo ngày |
-| POST | `/me/focus-confirmations` | Bearer | chủ phiên | `FocusConfirmRequest` | — | Trả lời hỏi thăm từ thông báo đẩy. 204; api phát focus.confirmed; world (chủ focus_sessions) áp vào phiên. |
-| GET | `/me/streaks` | Bearer | chính mình | — | `ListMyStreaksResponse` | Chuỗi của tôi |
-| GET | `/spaces/:spaceId/trees` | Bearer | member/guest (theo 02-domain) | query | `ListTreesResponse` | Vườn của space |
-| GET | `/spaces/:spaceId/guestbook-entries` | tuỳ chọn | space public | query | `ListGuestbookResponse` | Sổ lưu bút |
-| POST | `/spaces/:spaceId/guestbook-entries` | Bearer | đã đăng nhập; space public | `CreateGuestbookEntryRequest` | `GuestbookEntry` | Để lại lời nhắn. 201; 1/ngày/space/user (đề xuất) |
-| DELETE | `/guestbook-entries/:guestbookEntryId` | Bearer | tác giả hoặc owner/admin (theo 02-domain) | — | — | Xoá lời nhắn. 204 |
+| GET | `/me/focus-sessions` | Bearer | oneself | query | `ListMyFocusSessionsResponse` | Focus session history |
+| GET | `/me/focus-stats` | Bearer | oneself | query | `FocusStats` | Focus minutes by day |
+| POST | `/me/focus-confirmations` | Bearer | session owner | `FocusConfirmRequest` | — | Answers a check-in from a push notification. 204; api emits focus.confirmed; world (owner of focus_sessions) applies it to the session. |
+| GET | `/me/streaks` | Bearer | oneself | — | `ListMyStreaksResponse` | My streak |
+| GET | `/spaces/:spaceId/trees` | Bearer | member/guest (per 02-domain) | query | `ListTreesResponse` | Garden of the space |
+| GET | `/spaces/:spaceId/guestbook-entries` | optional | public space | query | `ListGuestbookResponse` | Guestbook |
+| POST | `/spaces/:spaceId/guestbook-entries` | Bearer | signed in; public space | `CreateGuestbookEntryRequest` | `GuestbookEntry` | Leaves a note. 201; 1/day/space/user (proposed) |
+| DELETE | `/guestbook-entries/:guestbookEntryId` | Bearer | author or owner/admin (per 02-domain) | — | — | Deletes a note. 204 |
 
 #### media
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/spaces/:spaceId/media-tokens` | Bearer | member/guest; zone-*: đang ở trong zone theo world (theo 02-domain) | `MediaTokenRequest` | `MediaGrant` | Ký MediaToken (dự phòng; bình thường world gửi media:granted). 201; 30/phút/user |
-| POST | `/webhooks/livekit` | chữ ký | chữ ký LiveKit | `LivekitWebhookBody` | — | Webhook LiveKit (participant, egress). 204 |
+| POST | `/spaces/:spaceId/media-tokens` | Bearer | member/guest; zone-*: currently in the zone according to world (per 02-domain) | `MediaTokenRequest` | `MediaGrant` | Signs a MediaToken (fallback; normally world sends media:granted). 201; 30/minute/user |
+| POST | `/webhooks/livekit` | signature | LiveKit signature | `LivekitWebhookBody` | — | LiveKit webhook (participant, egress). 204 |
 
 #### ops
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/health` | công khai | ai cũng gọi được | — | `HealthResponse` | Kiểm tra sống |
+| GET | `/health` | public | anyone can call | — | `HealthResponse` | Liveness check |
 
 #### social
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/feed` | Bearer | đã đăng nhập | query | `GetFeedResponse` | Bảng tin: bài từ user/space đang theo dõi, mới trước |
-| POST | `/posts` | Bearer | đã đăng nhập; spaceId thì phải là member (theo 02-domain) | `CreatePostRequest` | `Post` | Đăng bài. 201; 10/giờ/user (đề xuất). Kèm `recapSource` thì đăng thành recap: phải có mặt ở nguồn; nguồn đã có bài recap thì 409 `conflict` kèm `postId` |
-| GET | `/posts/:postId` | tuỳ chọn | theo `audience` của bài (02-domain §5.1) | — | `Post` | Xem một bài |
-| PATCH | `/posts/:postId` | Bearer | tác giả | `UpdatePostRequest` | `Post` | Sửa bài |
-| DELETE | `/posts/:postId` | Bearer | tác giả hoặc owner/admin của space (theo 02-domain) | — | — | Xoá bài. 204 |
-| GET | `/users/:userId/posts` | tuỳ chọn | ai cũng gọi được; chỉ trả bài người xem đọc được (02-domain §5.1) | query | `ListUserPostsResponse` | Bài của một user |
-| GET | `/spaces/:spaceId/posts` | tuỳ chọn | thành viên: mọi bài; người ngoài: chỉ bài `public` của xóm không `private` | query | `ListSpacePostsResponse` | Bài trong một space |
-| GET | `/me/recaps` | Bearer | chính mình | query | `ListMyRecapDraftsResponse` | Bản nháp recap chờ tôi đăng (nguồn tôi có mặt, chưa ai đăng, trong 7 ngày gần nhất) |
-| GET | `/recap-drafts/:sourceKind/:sourceId` | Bearer | người có mặt ở nguồn đó | — | `RecapDraft` | Dựng bản nháp recap của một nguồn (không lưu) |
-| GET | `/comments` | tuỳ chọn | theo quyền xem đối tượng | query | `ListCommentsResponse` | Bình luận của một post, meetup hoặc file (cũ trước) |
-| POST | `/comments` | Bearer | xem được đối tượng (meetup/file: member) (theo 02-domain) | `CreateCommentRequest` | `Comment` | Bình luận. 201; 30/giờ/user (đề xuất) |
-| DELETE | `/comments/:commentId` | Bearer | tác giả, chủ đối tượng hoặc owner/admin (theo 02-domain) | — | — | Xoá bình luận. 204 |
-| PUT | `/reactions` | Bearer | xem được đối tượng | `ReactionRequest` | — | Thả cảm xúc (idempotent). 204 |
-| DELETE | `/reactions` | Bearer | chính mình | query | — | Gỡ cảm xúc. 204 |
-| GET | `/notifications` | Bearer | chính mình | query | `ListNotificationsResponse` | Thông báo của tôi, mới trước |
-| GET | `/notifications/unread-count` | Bearer | chính mình | — | `CountUnreadNotificationsResponse` | Số thông báo chưa đọc |
-| POST | `/notifications/read` | Bearer | chính mình | `MarkNotificationsReadRequest` | — | Đánh dấu đã đọc. 204 |
-| POST | `/push-subscriptions` | Bearer | chính mình | `PushSubscriptionRequest` | — | Đăng ký Web Push cho trình duyệt này. 204 |
-| DELETE | `/push-subscriptions` | Bearer | chính mình | query | — | Huỷ Web Push. 204 |
-| GET | `/search` | tuỳ chọn | ai cũng gọi được; kết quả lọc theo quyền | query | `SearchResponse` | Tìm user, space công khai, bài. 30/phút/user |
+| GET | `/feed` | Bearer | signed in | query | `GetFeedResponse` | Feed: posts from followed users/spaces, newest first |
+| POST | `/posts` | Bearer | signed in; with spaceId must be a member (per 02-domain) | `CreatePostRequest` | `Post` | Creates a post. 201; 10/hour/user (proposed). With `recapSource` it is posted as a recap: must have been present at the source; if the source already has a recap post, 409 `conflict` with `postId` |
+| GET | `/posts/:postId` | optional | per the post's `audience` (02-domain §5.1) | — | `Post` | Views one post |
+| PATCH | `/posts/:postId` | Bearer | author | `UpdatePostRequest` | `Post` | Edits a post |
+| DELETE | `/posts/:postId` | Bearer | author or owner/admin of the space (per 02-domain) | — | — | Deletes a post. 204 |
+| GET | `/users/:userId/posts` | optional | anyone can call; only returns posts the viewer can read (02-domain §5.1) | query | `ListUserPostsResponse` | Posts of a user |
+| GET | `/spaces/:spaceId/posts` | optional | member: all posts; outsiders: only `public` posts of a non-`private` xóm | query | `ListSpacePostsResponse` | Posts in a space |
+| GET | `/me/recaps` | Bearer | oneself | query | `ListMyRecapDraftsResponse` | Recap drafts waiting for me to post (sources I was present at, nobody posted yet, within the last 7 days) |
+| GET | `/recap-drafts/:sourceKind/:sourceId` | Bearer | people present at that source | — | `RecapDraft` | Builds the recap draft of a source (not stored) |
+| GET | `/comments` | optional | per the permission to view the object | query | `ListCommentsResponse` | Comments of a post, meetup or file (oldest first) |
+| POST | `/comments` | Bearer | can view the object (meetup/file: member) (per 02-domain) | `CreateCommentRequest` | `Comment` | Comments. 201; 30/hour/user (proposed) |
+| DELETE | `/comments/:commentId` | Bearer | author, object owner or owner/admin (per 02-domain) | — | — | Deletes a comment. 204 |
+| PUT | `/reactions` | Bearer | can view the object | `ReactionRequest` | — | Drops a reaction (idempotent). 204 |
+| DELETE | `/reactions` | Bearer | oneself | query | — | Removes a reaction. 204 |
+| GET | `/notifications` | Bearer | oneself | query | `ListNotificationsResponse` | My notifications, newest first |
+| GET | `/notifications/unread-count` | Bearer | oneself | — | `CountUnreadNotificationsResponse` | Number of unread notifications |
+| POST | `/notifications/read` | Bearer | oneself | `MarkNotificationsReadRequest` | — | Marks as read. 204 |
+| POST | `/push-subscriptions` | Bearer | oneself | `PushSubscriptionRequest` | — | Registers Web Push for this browser. 204 |
+| DELETE | `/push-subscriptions` | Bearer | oneself | query | — | Cancels Web Push. 204 |
+| GET | `/search` | optional | anyone can call; results filtered by permission | query | `SearchResponse` | Searches users, public spaces, posts. 30/minute/user |
 
 #### moderation
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/reports` | Bearer | xem được đối tượng | `CreateReportRequest` | `Report` | Báo cáo file, bài, bình luận, tin nhắn, user, sổ lưu bút, space. 201; 10/giờ/user |
-| GET | `/spaces/:spaceId/reports` | Bearer | owner/admin (theo 02-domain) | query | `ListSpaceReportsResponse` | Báo cáo trong space chờ xử lý |
-| PATCH | `/reports/:reportId` | Bearer | owner/admin của space chứa đối tượng (theo 02-domain) | `ResolveReportRequest` | `Report` | Xử lý báo cáo (gỡ nội dung hoặc bỏ qua) |
+| POST | `/reports` | Bearer | can view the object | `CreateReportRequest` | `Report` | Reports a file, post, comment, message, user, guestbook, space. 201; 10/hour/user |
+| GET | `/spaces/:spaceId/reports` | Bearer | owner/admin (per 02-domain) | query | `ListSpaceReportsResponse` | Pending reports in the space |
+| PATCH | `/reports/:reportId` | Bearer | owner/admin of the space containing the object (per 02-domain) | `ResolveReportRequest` | `Report` | Handles a report (remove the content or dismiss) |
 
 #### spaces
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/templates` | công khai | ai cũng xem được | — | `ListTemplatesResponse` | Mẫu xóm để tạo space. `maxMembers` = tổng số thành viên tối đa (50, đề xuất); `previewKey` = ảnh tĩnh `templates/{templateKey}.webp` của web (ảnh tạm đến khi có đồ hoạ) |
-| GET | `/spaces` | tuỳ chọn | ai cũng gọi được (chỉ trả public; slug thì cả unlisted) | query | `ListSpacesResponse` | Khám phá space public, hoặc tra theo slug |
-| GET | `/me/spaces` | Bearer | chính mình | — | `ListMySpacesResponse` | Space tôi là thành viên (ghim lên đầu) |
-| POST | `/spaces` | Bearer | đã đăng nhập; tối đa 5 space làm owner (đề xuất) (theo 02-domain) | `CreateSpaceRequest` | `Space` | Tạo space từ mẫu xóm. **Idempotency-Key**; 201; 5/ngày/user |
-| GET | `/spaces/:spaceId` | tuỳ chọn | public/unlisted: ai cũng xem; private: member (theo 02-domain) | — | `Space` | Thông tin space |
-| PATCH | `/spaces/:spaceId` | Bearer | owner/admin (theo 02-domain) | `UpdateSpaceRequest` | `Space` | Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3), `joinPolicy`, `timezone` (chỉ owner; tối đa 1 lần/ngày, hiệu lực từ 00:00 kế tiếp, đổi quá giới hạn → 409 `quota_exceeded`) |
-| DELETE | `/spaces/:spaceId` | Bearer | owner (theo 02-domain) | — | — | Xoá space. 204 |
-| GET | `/spaces/:spaceId/world` | Bearer | member/guest (theo 02-domain) | — | `World` | Bản đồ, zone, area, đồ vật để tải trước |
-| GET | `/spaces/:spaceId/stats` | Bearer | owner/admin (theo 02-domain) | query | `SpaceStats` | Thống kê hoạt động |
+| GET | `/templates` | public | anyone can view | — | `ListTemplatesResponse` | Xóm templates for creating a space. `maxMembers` = maximum total members (50, proposed); `previewKey` = the web's static image `templates/{templateKey}.webp` (a temporary image until there is artwork) |
+| GET | `/spaces` | optional | anyone can call (only returns public; by slug also unlisted) | query | `ListSpacesResponse` | Explores public spaces, or looks up by slug |
+| GET | `/me/spaces` | Bearer | oneself | — | `ListMySpacesResponse` | Spaces I am a member of (pinned first) |
+| POST | `/spaces` | Bearer | signed in; owner of at most 5 spaces (proposed) (per 02-domain) | `CreateSpaceRequest` | `Space` | Creates a space from a xóm template. **Idempotency-Key**; 201; 5/day/user |
+| GET | `/spaces/:spaceId` | optional | public/unlisted: anyone views; private: member (per 02-domain) | — | `Space` | Space information |
+| PATCH | `/spaces/:spaceId` | Bearer | owner/admin (per 02-domain) | `UpdateSpaceRequest` | `Space` | Edits name, description, visibility, slug (slug needs xóm level 3), `joinPolicy`, `timezone` (owner only; at most 1 time/day, effective from the next 00:00, changing beyond the limit → 409 `quota_exceeded`) |
+| DELETE | `/spaces/:spaceId` | Bearer | owner (per 02-domain) | — | — | Deletes a space. 204 |
+| GET | `/spaces/:spaceId/world` | Bearer | member/guest (per 02-domain) | — | `World` | Map, zones, areas, items for preloading |
+| GET | `/spaces/:spaceId/stats` | Bearer | owner/admin (per 02-domain) | query | `SpaceStats` | Activity statistics |
 
 #### members
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/members` | Bearer | member (theo 02-domain) | query | `ListMembersResponse` | Thành viên |
-| POST | `/spaces/:spaceId/members` | Bearer | space public | — | `Member` | Tự vào space `public`/`unlisted` có `joinPolicy = open` (thành member). 201. Xóm `approval`: 403, người xin dùng `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, 02 §2.3; các thao tác `JoinRequest` còn lại do PR contract của #124 thêm vào bảng này) |
-| PATCH | `/spaces/:spaceId/members/:userId` | Bearer | owner; admin đổi được member/guest (theo 02-domain) | `UpdateMemberRequest` | `Member` | Đổi vai trò |
-| DELETE | `/spaces/:spaceId/members/:userId` | Bearer | chính mình; owner/admin với người có vai trò thấp hơn | — | — | Rời space (userId = me) hoặc mời ra. 204; Owner không tự rời được, phải chuyển quyền trước. |
-| POST | `/spaces/:spaceId/owner-transfers` | Bearer | owner (theo 02-domain) | `TransferOwnershipRequest` | — | Chuyển quyền chủ xóm. 204 |
-| GET | `/spaces/:spaceId/members/me/settings` | Bearer | member/guest (theo 02-domain) | — | `MemberSettings` | Cài đặt của tôi trong xóm |
-| PATCH | `/spaces/:spaceId/members/me/settings` | Bearer | member/guest (theo 02-domain) | `UpdateMemberSettingsRequest` | `MemberSettings` | Sửa một phần cài đặt trong xóm. revision lệch → 409. |
-| GET | `/spaces/:spaceId/invites` | Bearer | owner/admin (theo 02-domain) | — | `ListInvitesResponse` | Lời mời đang hiệu lực |
-| POST | `/spaces/:spaceId/invites` | Bearer | owner/admin (member nếu space cho phép, theo 02-domain) | `CreateInviteRequest` | `Invite` | Tạo link/mã mời. 201 |
-| DELETE | `/spaces/:spaceId/invites/:inviteId` | Bearer | owner/admin (theo 02-domain) | — | — | Thu hồi lời mời. 204 |
-| GET | `/invites/:code` | công khai | có mã | — | `InvitePreview` | Xem trước lời mời. 30/phút/IP |
-| POST | `/invites/:code/accept` | Bearer | có mã hợp lệ | — | `Member` | Nhận lời mời, thành thành viên. 201 |
+| GET | `/spaces/:spaceId/members` | Bearer | member (per 02-domain) | query | `ListMembersResponse` | Members |
+| POST | `/spaces/:spaceId/members` | Bearer | public space | — | `Member` | Joins by yourself a `public`/`unlisted` space with `joinPolicy = open` (becomes member). 201. `approval` xóm: 403, the requester uses `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, 02 §2.3; the remaining `JoinRequest` operations are added to this table by the contract PR of #124) |
+| PATCH | `/spaces/:spaceId/members/:userId` | Bearer | owner; admin can change member/guest (per 02-domain) | `UpdateMemberRequest` | `Member` | Changes a role |
+| DELETE | `/spaces/:spaceId/members/:userId` | Bearer | oneself; owner/admin against people with a lower role | — | — | Leaves the space (userId = me) or removes someone. 204; the Owner cannot leave by themselves, must transfer ownership first. |
+| POST | `/spaces/:spaceId/owner-transfers` | Bearer | owner (per 02-domain) | `TransferOwnershipRequest` | — | Transfers xóm ownership. 204 |
+| GET | `/spaces/:spaceId/members/me/settings` | Bearer | member/guest (per 02-domain) | — | `MemberSettings` | My settings within the xóm |
+| PATCH | `/spaces/:spaceId/members/me/settings` | Bearer | member/guest (per 02-domain) | `UpdateMemberSettingsRequest` | `MemberSettings` | Partially edits settings within the xóm. revision mismatch → 409. |
+| GET | `/spaces/:spaceId/invites` | Bearer | owner/admin (per 02-domain) | — | `ListInvitesResponse` | Active invites |
+| POST | `/spaces/:spaceId/invites` | Bearer | owner/admin (member if the space allows, per 02-domain) | `CreateInviteRequest` | `Invite` | Creates an invite link/code. 201 |
+| DELETE | `/spaces/:spaceId/invites/:inviteId` | Bearer | owner/admin (per 02-domain) | — | — | Revokes an invite. 204 |
+| GET | `/invites/:code` | public | has the code | — | `InvitePreview` | Previews an invite. 30/minute/IP |
+| POST | `/invites/:code/accept` | Bearer | has a valid code | — | `Member` | Accepts an invite, becomes a member. 201 |
 
 #### moderation
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/spaces/:spaceId/bans` | Bearer | owner/admin (theo 02-domain) | `BanRequest` | — | Cấm một user khỏi space. 204 |
-| DELETE | `/spaces/:spaceId/bans/:userId` | Bearer | owner/admin (theo 02-domain) | — | — | Bỏ cấm. 204 |
+| POST | `/spaces/:spaceId/bans` | Bearer | owner/admin (per 02-domain) | `BanRequest` | — | Bans a user from the space. 204 |
+| DELETE | `/spaces/:spaceId/bans/:userId` | Bearer | owner/admin (per 02-domain) | — | — | Lifts a ban. 204 |
 
 #### zones
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/zones` | Bearer | member/guest (theo 02-domain) | — | `ListZonesResponse` | Zone và cài đặt |
-| PATCH | `/spaces/:spaceId/zones/:zoneId` | Bearer | owner/admin (theo 02-domain) | `UpdateZoneRequest` | `Zone` | Đổi tên, privacy, mode của zone. Phát zone.configured → world gửi zone:configured. |
-| GET | `/zones/:zoneId/access` | Bearer | owner/admin (theo 02-domain) | — | `ZoneAccess` | Danh sách được vào zone private. **Hoãn, chưa cài** (xem `_decisions.md` 23/10/2026) |
-| PUT | `/zones/:zoneId/access` | Bearer | owner/admin (theo 02-domain) | `ZoneAccess` | `ZoneAccess` | Thay danh sách được vào zone private. **Hoãn, chưa cài** |
+| GET | `/spaces/:spaceId/zones` | Bearer | member/guest (per 02-domain) | — | `ListZonesResponse` | Zones and settings |
+| PATCH | `/spaces/:spaceId/zones/:zoneId` | Bearer | owner/admin (per 02-domain) | `UpdateZoneRequest` | `Zone` | Changes a zone's name, privacy, mode. Emits zone.configured → world sends zone:configured. |
+| GET | `/zones/:zoneId/access` | Bearer | owner/admin (per 02-domain) | — | `ZoneAccess` | List of people allowed into a private zone. **Postponed, not implemented** (see `_decisions.md` 23/10/2026) |
+| PUT | `/zones/:zoneId/access` | Bearer | owner/admin (per 02-domain) | `ZoneAccess` | `ZoneAccess` | Replaces the list of people allowed into a private zone. **Postponed, not implemented** |
 
 #### builds
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/quests` | Bearer | member/guest (theo 02-domain) | query | `ListSpaceQuestsResponse` | Nhiệm vụ của space, gồm công trình (kind = build) |
-| GET | `/me/quests` | Bearer | chính mình | — | `ListMyQuestsResponse` | Nhiệm vụ tuần của tôi và của các xóm tôi tham gia |
-| POST | `/quests/:questId/contributions` | Bearer | self: member; fund: owner/admin | `BuildContributionRequest` | `Quest` | Góp Xu cho công trình. **Idempotency-Key**; 201. api ghi ledger (`purchase`, ref `build`), phát build.contributed; worker cộng tiến độ, đủ mục thì mở area. Cảm ơn không có REST: dùng `thanks:send`. |
+| GET | `/spaces/:spaceId/quests` | Bearer | member/guest (per 02-domain) | query | `ListSpaceQuestsResponse` | Quests of the space, including construction projects (kind = build) |
+| GET | `/me/quests` | Bearer | oneself | — | `ListMyQuestsResponse` | My weekly quests and those of the xóm I take part in |
+| POST | `/quests/:questId/contributions` | Bearer | self: member; fund: owner/admin | `BuildContributionRequest` | `Quest` | Contributes Xu to a construction project. **Idempotency-Key**; 201. api writes the ledger (`purchase`, ref `build`), emits build.contributed; worker adds progress, opens the area once the goals are met. Thanks have no REST: use `thanks:send`. |
 
 #### items
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/items` | công khai | ai cũng xem được | query | `ListItemsResponse` | Catalog món (cửa hàng) |
-| GET | `/items/:itemKey` | công khai | ai cũng xem được | — | `Item` | Một món |
-| GET | `/spaces/:spaceId/items` | Bearer | member/guest (theo 02-domain) | query | `ListSpaceItemsResponse` | Đồ vật của space (cả trong kho) |
-| PATCH | `/space-items/:spaceItemId` | Bearer | owner/admin (theo 02-domain) | `MoveSpaceItemRequest` | `SpaceItem` | Dời đồ vật (hoặc lấy từ kho ra đặt). Phát item.moved → item:moved. |
-| DELETE | `/space-items/:spaceItemId` | Bearer | owner/admin (theo 02-domain) | — | — | Cất đồ vật vào kho (đồ builtin như tủ, lịch không cất được). 204 |
-| POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (theo 02-domain) | — | `PurchaseResult` | Nâng cấp đồ vật (kệ tài liệu) bằng quỹ xóm. **Idempotency-Key**; 201 |
-| POST | `/spaces/:spaceId/purchases` | Bearer | owner/admin; member đề xuất qua bình chọn (theo 02-domain) | `SpacePurchaseRequest` | `PurchaseResult` | Mua món cho space bằng quỹ xóm. **Idempotency-Key**; 201; 202 + vote_required nếu giá > 500 Xu (đề xuất). 409 insufficient_funds, slot_limit_reached, level_required. |
-| GET | `/spaces/:spaceId/purchases` | Bearer | member (theo 02-domain) | query | `ListSpacePurchasesResponse` | Lịch sử mua của space |
-| POST | `/me/purchases` | Bearer | chính mình | `UserPurchaseRequest` | `Purchase` | Mua wearable bằng Xu cá nhân. **Idempotency-Key**; 201 |
-| GET | `/spaces/:spaceId/votes` | Bearer | member (theo 02-domain) | query | `ListVotesResponse` | Bình chọn mua đồ |
-| GET | `/votes/:voteId` | Bearer | member (theo 02-domain) | — | `Vote` | Một bình chọn |
-| PUT | `/votes/:voteId/ballot` | Bearer | member (guest không bỏ phiếu) (theo 02-domain) | `BallotRequest` | `Vote` | Bỏ phiếu (bỏ lại thì ghi đè) |
-| DELETE | `/votes/:voteId` | Bearer | người tạo hoặc owner/admin (theo 02-domain) | — | — | Huỷ bình chọn đang mở. 204 |
+| GET | `/items` | public | anyone can view | query | `ListItemsResponse` | Item catalog (shop) |
+| GET | `/items/:itemKey` | public | anyone can view | — | `Item` | One item |
+| GET | `/spaces/:spaceId/items` | Bearer | member/guest (per 02-domain) | query | `ListSpaceItemsResponse` | Items of the space (including stored ones) |
+| PATCH | `/space-items/:spaceItemId` | Bearer | owner/admin (per 02-domain) | `MoveSpaceItemRequest` | `SpaceItem` | Moves an item (or takes it out of storage and places it). Emits item.moved → item:moved. |
+| DELETE | `/space-items/:spaceItemId` | Bearer | owner/admin (per 02-domain) | — | — | Puts an item into storage (builtin items such as the cabinet, calendar cannot be stored). 204 |
+| POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (per 02-domain) | — | `PurchaseResult` | Upgrades an item (document shelf) with the xóm fund. **Idempotency-Key**; 201 |
+| POST | `/spaces/:spaceId/purchases` | Bearer | owner/admin; members propose through a vote (per 02-domain) | `SpacePurchaseRequest` | `PurchaseResult` | Buys an item for the space with the xóm fund. **Idempotency-Key**; 201; 202 + vote_required if price > 500 Xu (proposed). 409 insufficient_funds, slot_limit_reached, level_required. |
+| GET | `/spaces/:spaceId/purchases` | Bearer | member (per 02-domain) | query | `ListSpacePurchasesResponse` | Purchase history of the space |
+| POST | `/me/purchases` | Bearer | oneself | `UserPurchaseRequest` | `Purchase` | Buys a wearable with personal Xu. **Idempotency-Key**; 201 |
+| GET | `/spaces/:spaceId/votes` | Bearer | member (per 02-domain) | query | `ListVotesResponse` | Purchase votes |
+| GET | `/votes/:voteId` | Bearer | member (per 02-domain) | — | `Vote` | One vote |
+| PUT | `/votes/:voteId/ballot` | Bearer | member (guests do not vote) (per 02-domain) | `BallotRequest` | `Vote` | Casts a ballot (casting again overwrites) |
+| DELETE | `/votes/:voteId` | Bearer | creator or owner/admin (per 02-domain) | — | — | Cancels an open vote. 204 |
 
 #### wallet
 
-| Method | Path | Xác thực | Quyền tối thiểu | Request | Response | Ghi chú |
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/me/wallets` | Bearer | chính mình | — | `MyWallets` | Xu, XP, cấp của tôi |
-| GET | `/me/ledger` | Bearer | chính mình | query | `ListMyLedgerResponse` | Sổ Xu cá nhân |
-| GET | `/spaces/:spaceId/fund` | Bearer | member/guest (theo 02-domain) | — | `Fund` | Quỹ xóm và cấp xóm |
-| GET | `/spaces/:spaceId/ledger` | Bearer | member (theo 02-domain) | query | `ListFundLedgerResponse` | Sổ quỹ (công khai cho thành viên) |
-| POST | `/spaces/:spaceId/fund/contributions` | Bearer | member (theo 02-domain) | `FundContributionRequest` | `Fund` | Góp Xu cá nhân vào quỹ xóm. **Idempotency-Key**; 201 |
+| GET | `/me/wallets` | Bearer | oneself | — | `MyWallets` | My Xu, XP, level |
+| GET | `/me/ledger` | Bearer | oneself | query | `ListMyLedgerResponse` | Personal Xu ledger |
+| GET | `/spaces/:spaceId/fund` | Bearer | member/guest (per 02-domain) | — | `Fund` | Xóm fund and xóm level |
+| GET | `/spaces/:spaceId/ledger` | Bearer | member (per 02-domain) | query | `ListFundLedgerResponse` | Fund ledger (public to members) |
+| POST | `/spaces/:spaceId/fund/contributions` | Bearer | member (per 02-domain) | `FundContributionRequest` | `Fund` | Contributes personal Xu to the xóm fund. **Idempotency-Key**; 201 |
 
 
-## 9. Luồng tiêu biểu
+## 9. Typical flows
 
-| Luồng | Các bước |
+| Flow | Steps |
 |---|---|
-| Đăng nhập email | `POST /auth/email/start` (Turnstile) → user bấm link `https://xom.app/auth/verify?token=…` (trang phải bấm mới gửi token, xem `11-screens.md`) → web gọi `POST /auth/email/verify` → nhận `AuthResult` + cookie. AccessToken giữ trong bộ nhớ, không localStorage |
-| Hết hạn token | API trả 401 `token_expired` → web gọi `POST /auth/refresh` (cookie) → thử lại request một lần |
-| Vào space | `GET /spaces/:spaceId` → `GET /spaces/:spaceId/world` (tải map) → `POST /connection-tokens` → mở WebSocket (`04-realtime.md`) |
-| Mua đồ bằng quỹ | `POST /spaces/:spaceId/purchases` + `Idempotency-Key` → 201 `{outcome: completed, purchase, spaceItem}` hoặc 202 `{outcome: vote_required, vote}`; thành viên bỏ phiếu `PUT /votes/:voteId/ballot`; đủ phiếu thì worker/api mua và phát `item.purchased` |
-| Tải file lên | `POST /spaces/:spaceId/files` → `PUT uploadUrl` thẳng lên R2 (kèm `uploadHeaders`, trong 5 phút) → `POST /files/:fileId/complete` → `files:changed` qua WebSocket |
-| Tải file xuống | `GET /files/:fileId/download` → URL ký ngắn hạn ở `files.xom.app` (`Content-Disposition: attachment` trừ PDF và ảnh); ghi `file_opens` |
-| Lịch | `POST /spaces/:spaceId/meetups` → `PUT /meetups/:meetupId/rsvp` → link `.ics` riêng từ `GET /me/calendar-feed` |
+| Email sign-in | `POST /auth/email/start` (Turnstile) → the user clicks the link `https://xom.app/auth/verify?token=…` (the page must be clicked before the token is sent, see `11-screens.md`) → the web calls `POST /auth/email/verify` → receives `AuthResult` + cookie. The AccessToken is kept in memory, not localStorage |
+| Token expiry | The API returns 401 `token_expired` → the web calls `POST /auth/refresh` (cookie) → retries the request once |
+| Entering a space | `GET /spaces/:spaceId` → `GET /spaces/:spaceId/world` (load the map) → `POST /connection-tokens` → open the WebSocket (`04-realtime.md`) |
+| Buying with the fund | `POST /spaces/:spaceId/purchases` + `Idempotency-Key` → 201 `{outcome: completed, purchase, spaceItem}` or 202 `{outcome: vote_required, vote}`; members vote `PUT /votes/:voteId/ballot`; with enough ballots the worker/api buys and emits `item.purchased` |
+| Uploading a file | `POST /spaces/:spaceId/files` → `PUT uploadUrl` straight to R2 (with `uploadHeaders`, within 5 minutes) → `POST /files/:fileId/complete` → `files:changed` over WebSocket |
+| Downloading a file | `GET /files/:fileId/download` → short-lived signed URL at `files.xom.app` (`Content-Disposition: attachment` except PDF and images); writes `file_opens` |
+| Calendar | `POST /spaces/:spaceId/meetups` → `PUT /meetups/:meetupId/rsvp` → personal `.ics` link from `GET /me/calendar-feed` |
 
-## 10. Đổi API
+## 10. Changing the API
 
-| Thay đổi | Cần làm |
+| Change | What to do |
 |---|---|
-| Thêm endpoint, thêm trường tuỳ chọn ở response, thêm giá trị enum ở response | Không đổi `/v1`. Client phải bỏ qua trường lạ và giá trị enum lạ |
-| Xoá/đổi tên trường, đổi kiểu, thêm trường bắt buộc ở request | Thêm bản mới của **endpoint đó** ở `/v2` (không đổi cả API); giữ bản cũ ít nhất một bản phát hành |
-| Mọi thay đổi | Sửa zod trong `packages/protocol/src/rest` → `bun run contracts` → commit `contracts/openapi.yaml`, cập nhật bảng ở §8 |
+| Adding an endpoint, adding an optional field to a response, adding an enum value to a response | `/v1` does not change. The client must ignore unknown fields and unknown enum values |
+| Removing/renaming a field, changing a type, adding a required request field | Add a new version of **that endpoint** at `/v2` (do not change the whole API); keep the old version for at least one release |
+| Every change | Edit zod in `packages/protocol/src/rest` → `bun run contracts` → commit `contracts/openapi.yaml`, update the table in §8 |
 
-**Cách thêm bản `/v2` của một endpoint** (đã có sẵn cơ chế, chưa endpoint nào dùng):
+**How to add a `/v2` version of an endpoint** (the mechanism already exists, no endpoint uses it yet):
 
-1. Contract: `defineEndpoint({ operationId: "updateMeV2", method: "PATCH", path: "/me", version: 2, ... })`, schema mới nếu hình dạng đổi. Bản cũ thêm `deprecated: true, replacedBy: "updateMeV2"` (OpenAPI ghi `deprecated: true`). URL thật tính bằng `endpointPath(e)`.
-2. api: handler mới có `@Version("2")` (api dùng `enableVersioning` kiểu URI, mặc định phiên bản 1). Endpoint `absolute` dùng `@Version(VERSION_NEUTRAL)`.
+1. Contract: `defineEndpoint({ operationId: "updateMeV2", method: "PATCH", path: "/me", version: 2, ... })`, a new schema if the shape changes. The old version gets `deprecated: true, replacedBy: "updateMeV2"` (OpenAPI writes `deprecated: true`). The real URL is computed with `endpointPath(e)`.
+2. api: the new handler has `@Version("2")` (api uses URI-style `enableVersioning`, default version 1). An `absolute` endpoint uses `@Version(VERSION_NEUTRAL)`.
 3. web: `request(method, path, body, { version: 2 })`.
-4. Hết thời gian chuyển: xoá bản cũ ở contract và controller (commit có `!`).
+4. When the transition period ends: delete the old version in the contract and controller (commit with `!`).
 
-Test tự kiểm: `defineEndpoint` chặn `version` sai, `version` cùng `absolute`, `deprecated` thiếu `replacedBy`, trùng method + URL; test protocol kiểm `replacedBy` có thật; `apps/api/test/routes.test.ts` đòi mọi route Nest trùng một endpoint trong contract theo method và URL có phiên bản.
+Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` together with `absolute`, `deprecated` without `replacedBy`, duplicate method + URL; a protocol test checks that `replacedBy` exists; `apps/api/test/routes.test.ts` requires every Nest route to match an endpoint in the contract by method and versioned URL.
 
-## Lịch sử thay đổi
+## Change history
 
-| Ngày | Nội dung |
+| Date | Content |
 |---|---|
-| 17/10/2026 | Bản đầu (v1) |
-| 18/10/2026 | `Post.audience`, `CreatePostRequest.audience` (mặc định `members` trong xóm, `followers` nếu không), `UpdatePostRequest.audience`; quyền đọc bài theo 02-domain §5.1 |
-| 18/10/2026 | Bỏ `POST /posts/:postId/publish`; thêm `GET /recap-drafts/:sourceKind/:sourceId`; `POST /posts` nhận `recapSource`; `/me/recaps` trả `RecapDraft` |
-| 19/10/2026 | Kiểm tra đầu vào/ra bằng `contract()` thay cho nestjs-zod/`ZodValidationPipe` (chủ dự án chốt giữ ngày 20/10/2026, xem `_decisions.md`); phiên bản theo từng endpoint (§10) |
-| 19/10/2026 | `POST /auth/email/start`: hai link của cùng email cách nhau ít nhất 60 giây (`magicLinkCooldownSeconds`) |
-| 20/10/2026 | §2 RefreshToken: trả về bản đầu (`Path=/v1/auth`, cookie chỉ để refresh, AccessToken EdDSA), bỏ thay đổi `42d4811`; thêm ân hạn 30 giây khi dùng lại token vừa xoay (chủ dự án duyệt, xem `_decisions.md`) |
-| 20/10/2026 | §4 thứ tự thành viên là ngoại lệ (cũ trước); §2 kiểm `Origin` ở endpoint cookie; §9 đường dẫn `/auth/verify` (chủ dự án duyệt, xem `_decisions.md`) |
-| 20/10/2026 | `POST /auth/email/start`: giới hạn theo IP đếm số email khác nhau (50/giờ) thay 20 request/giờ; §6 adapter bộ nhớ chỉ cho local/test, cách lấy IP (chủ dự án duyệt, xem `_decisions.md`) |
-| 22/10/2026 | §5 Idempotency-Key lưu ở bảng `idempotency_keys`, giữ chỗ trước khi chạy, key gắn `operationId`; §6 header `RateLimit-Policy` + `RateLimit` (draft -11) thay ba header cũ; `ListFollowingResponse` có `handle` (chủ dự án duyệt, xem `_decisions.md`) |
+| 17/10/2026 | First version (v1) |
+| 18/10/2026 | `Post.audience`, `CreatePostRequest.audience` (default `members` in a xóm, `followers` otherwise), `UpdatePostRequest.audience`; post read permission per 02-domain §5.1 |
+| 18/10/2026 | Removed `POST /posts/:postId/publish`; added `GET /recap-drafts/:sourceKind/:sourceId`; `POST /posts` accepts `recapSource`; `/me/recaps` returns `RecapDraft` |
+| 19/10/2026 | Input/output validation with `contract()` instead of nestjs-zod/`ZodValidationPipe` (the project owner confirmed keeping it on 20/10/2026, see `_decisions.md`); versioning per endpoint (§10) |
+| 19/10/2026 | `POST /auth/email/start`: two links for the same email are at least 60 seconds apart (`magicLinkCooldownSeconds`) |
+| 20/10/2026 | §2 RefreshToken: back to the first version (`Path=/v1/auth`, cookie only for refresh, EdDSA AccessToken), dropping change `42d4811`; added a 30-second grace on reusing a just-rotated token (approved by the project owner, see `_decisions.md`) |
+| 20/10/2026 | §4 member order is an exception (oldest first); §2 `Origin` check on cookie endpoints; §9 the `/auth/verify` path (approved by the project owner, see `_decisions.md`) |
+| 20/10/2026 | `POST /auth/email/start`: the per-IP limit counts the number of different emails (50/hour) instead of 20 requests/hour; §6 the memory adapter is only for local/test, how the IP is obtained (approved by the project owner, see `_decisions.md`) |
+| 22/10/2026 | §5 Idempotency-Key is stored in table `idempotency_keys`, the slot is reserved before running, the key is tied to `operationId`; §6 headers `RateLimit-Policy` + `RateLimit` (draft -11) replace the three old headers; `ListFollowingResponse` has `handle` (approved by the project owner, see `_decisions.md`) |
