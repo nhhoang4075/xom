@@ -27,19 +27,32 @@ export async function loadMemberProfile(
     .where(eq(users.id, userId))
     .limit(1);
   if (!u || u.deletedAt) return null;
-  const access = await db
-    .select({ zoneId: zoneAccess.zoneId })
-    .from(zoneAccess)
-    .innerJoin(zones, eq(zones.id, zoneAccess.zoneId))
-    .where(and(eq(zoneAccess.userId, userId), eq(zones.spaceId, spaceId)));
+  const access = (await loadZoneAccess(deps, spaceId, [userId])).get(userId) ?? [];
   return {
     userId,
     handle: u.handle,
     displayName: u.displayName,
     look: lookOf(userId, u.look),
     role,
-    zoneAccess: access.map((a) => a.zoneId),
+    zoneAccess: access,
   };
+}
+
+export async function loadZoneAccess(
+  deps: Pick<Deps, "db">,
+  spaceId: string,
+  userIds: readonly string[],
+): Promise<Map<string, string[]>> {
+  const { db } = deps;
+  const byUser = new Map<string, string[]>(userIds.map((userId) => [userId, []]));
+  if (userIds.length === 0) return byUser;
+  const rows = await db
+    .select({ userId: zoneAccess.userId, zoneId: zoneAccess.zoneId })
+    .from(zoneAccess)
+    .innerJoin(zones, eq(zones.id, zoneAccess.zoneId))
+    .where(and(eq(zones.spaceId, spaceId), inArray(zoneAccess.userId, [...userIds])));
+  for (const row of rows) byUser.get(row.userId)?.push(row.zoneId);
+  return byUser;
 }
 
 export async function currentMembers(

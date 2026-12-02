@@ -9,7 +9,7 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 | File | Exports | Responsibility |
 | --- | --- | --- |
 | `connection-token.ts` | `issueConnectionToken`, `verifyConnectionToken`, `VerifiedConnection` | Issues (api side) and consumes (world side) the ConnectionToken for the WebSocket. |
-| `members.ts` | `loadMemberProfile`, `currentMembers`, `MemberProfile` | Reads a member's profile for `SpaceSim.join`, and re-checks membership. |
+| `members.ts` | `loadMemberProfile`, `loadZoneAccess`, `currentMembers`, `MemberProfile` | Reads a member's profile for `SpaceSim.join`, reads the `zone_access` of several users in one space, and re-checks membership. |
 | `space-map.ts` | `loadSpaceMap`, `SpaceMap` | Loads the map of a space and matches its zones with the `zones` table. |
 | `facts.ts` | `writeFactBatch`, `QueuedFact` | Writes a batch of simulation facts in one transaction. |
 | `zone-visits.ts` | `openZoneVisit`, `touchOpenZoneVisits`, `closeZoneVisit`, `closeStaleZoneVisits` | Zone visit rows. |
@@ -27,6 +27,7 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 
 ## Members
 
+- `loadZoneAccess` reads the `zone_access` rows of the given users in one space with one query (users without rows get an empty list); `loadMemberProfile` uses it, and the world uses it again when the BusEvent `zone.configured` says the access list changed.
 - `loadMemberProfile` reads what `SpaceSim.join` needs: name, look, role, and the zones the member may enter. The `role` comes from the connection token just used. It returns `null` if the account no longer exists. A broken look falls back to the default look.
 - Not yet done: the saved position. No table stores it yet (`spec/06`), so every join spawns at the default point.
 - `currentMembers` returns the current roles of the given users who are still members and not banned. Anyone missing from the result was removed or banned since connecting. It is a safety net next to the `member.left` BusEvent: the world re-checks periodically every `MEMBERSHIP_RECHECK_MS`.
