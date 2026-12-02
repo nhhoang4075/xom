@@ -60,7 +60,7 @@ packages/world-view Phaser 4: only draws state (not there yet)
 packages/ui         React components + design tokens
 contracts/          Generated: openapi, asyncapi, JSON Schema
 spec/               The design (source of truth)
-docs/               Explanatory and stack study documents (HTML)
+docs/               Explanatory and stack study documents (HTML), local only, not in git
 ```
 
 ## Where to put files
@@ -108,7 +108,7 @@ Follow [Conventional Commits](https://www.conventionalcommits.org): `<type>(<sco
 - Branch names `<type>/<scope>-<short-description>`, lowercase, joined with hyphens, `type` and `scope` as in section Commit: `feat/world-tiled-maps`, `fix/api-magic-link-redirect`, `docs/spec-branch-rules`. Agent branches are named the same way.
 - One PR does one thing. The PR title follows Conventional Commits (it becomes the commit on `main`). The PR body records the feature codes (`F-WLD-01`…) and how to check.
 - Merge with **squash merge**. Update a branch with `git rebase origin/main`, do not merge `main` into the branch. If someone else already uses the branch, `git push --force-with-lease`, do not use `--force`.
-- Generated files (`contracts/*`, `docs/code/symbols.html`) are not edited by hand, not even when resolving conflicts: after the rebase rerun `bun run contracts` or `bun run code-map` and commit the result.
+- Generated files (`contracts/*`) are not edited by hand, not even when resolving conflicts: after the rebase rerun `bun run contracts` and commit the result.
 - Migrations (`packages/db/drizzle`): only add new migrations, do not edit a migration already in `main`. When two PRs both add a migration, the PR merged later drops its own migration, rebases, then reruns `bun run --filter @xom/db generate` to get the next sequence number.
 - `bun.lock` conflict: take the `main` version then run `bun install`.
 - A PR is merged when CI (`bun run check`) is green and one person approves (the project owner, or the coordinator for an agent's PR).

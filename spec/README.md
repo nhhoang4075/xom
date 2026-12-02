@@ -1,7 +1,7 @@
 # Xóm spec
 
 This spec set is the **unified design** of Xóm. Any member or coding agent who joins reads here first, before writing code.
-The HTML documents in `docs/` are explanatory and learning material (reasons, comparisons, demos). When `docs/` and `spec/` conflict, **`spec/` is right**.
+The HTML documents in `docs/` are explanatory and learning material (reasons, comparisons, demos); they are kept locally and are not in git (the last tracked copy is in git history). When `docs/` and `spec/` conflict, **`spec/` is right**.
 
 ## Reading order
 

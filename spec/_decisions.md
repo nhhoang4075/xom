@@ -552,3 +552,11 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Radio and projector state**: `space_items.state` in Postgres, not Redis, so it survives a restart.
 - **`06` header**: "fix to match the code" removed; the spec stays the source of truth.
 - **Stale text**: F-GAM-05 in the sprint plan, area names in `12` §8.1, look layer count in `12` §10, and the `cozy_house` whiteboard placed in a "reading corner" that the template does not have (now the living room).
+
+## `docs/` leaves git; CI rejects new code comments (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026.
+- **Original**: `docs/` was tracked, with `docs/code/symbols.html` regenerated from JSDoc and committed.
+- **Changed to**: `docs/` is in `.gitignore`. `bun run code-map` takes file descriptions from folder READMEs. `scripts/comment-rule.test.ts` fails on a comment in any file outside `scripts/comment-baseline.txt`.
+- **Reason**: no comments in code, so the knowledge lives in READMEs; the generated and study pages do not need review in pull requests.
+- **Cost**: a fresh clone has no `docs/` (spec links into it only resolve on a machine that has the folder); open pull requests that add comments to files outside the baseline will fail CI after rebasing.

@@ -7,12 +7,14 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 | File | Command | What it does |
 |---|---|---|
 | `dev.ts` | `bun run dev` | Starts `apps/api`, `apps/world` and `apps/web` together with safe local defaults, and a dev mailbox page |
-| `code-map.ts` | `bun run code-map` | Writes `docs/code/symbols.html`: every exported symbol of `apps/*` and `packages/*` with its JSDoc |
+| `code-map.ts` | `bun run code-map` | Writes `docs/code/symbols.html`: every exported symbol of `apps/*` and `packages/*`, with the file description from the folder README |
 | `gen-team-office-map.ts` | `bun run scripts/gen-team-office-map.ts` | Generates `packages/core/src/sim/maps/team-office.data.ts` from the design files, including the door bindings |
 | `door-binding.ts` | (used by the generator) | `deriveDoorBindings`: the area and zone each door belongs to, from the door trigger, the area gate rects and the zone rects; throws on ambiguity |
 | `door-binding.test.ts` | `bun test scripts` | Tests of `deriveDoorBindings`, including the failure messages |
 | `strip-comments.ts` | `bun run strip-comments <path...> [--write] [--check] [--record <file.md>]` | Removes comments from `.ts` and `.tsx` files, with an optional record of what was removed |
 | `strip-comments.test.ts` | `bun test scripts` | Tests of the comment tool |
+| `comment-rule.test.ts` | `bun test scripts` | Fails when a `.ts` or `.tsx` file outside `comment-baseline.txt` has a comment |
+| `comment-baseline.txt` | (read by the test) | Files that still have comments; it only shrinks |
 | `typecheck.ts` | `bun run typecheck` | Runs `tsc --noEmit` in every `apps/*` and `packages/*` folder that has a `tsconfig.json` |
 
 ## dev.ts
@@ -27,9 +29,15 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 
 ## code-map.ts
 
-- Reads the JSDoc of exported symbols, skips test files and `.d.ts`. The page text is in Vietnamese by design (`AGENTS.md`: docs are written in Vietnamese).
-- Symbol ids: a name declared in only one file uses the name as id. Later declarations of the same name get a kind suffix. A name found in several files includes the file path. Links `Name` in a comment point to the first declaration when the name exists in only one file.
-- Descriptions come only from JSDoc. Removing JSDoc from a package removes its descriptions from the next run.
+- Lists the exported symbols, skipping test files and `.d.ts`. The page text is in Vietnamese by design (`AGENTS.md`: `docs/` is written in Vietnamese).
+- Symbol ids: a name declared in only one file uses the name as id. Later declarations of the same name get a kind suffix. A name found in several files includes the file path.
+- A file's description is its row in the `README.md` of the same folder (the row whose first cell contains the file name in backticks). A file without a row shows as not described.
+- `docs/` is not in git: the output exists only on the machine that ran the command.
+
+## comment-rule.test.ts
+
+- Runs in `bun run check`, so CI rejects a new code comment. Allowed comments are the ones `strip-comments.ts` keeps.
+- A file listed in `comment-baseline.txt` that no longer has comments, or no longer exists, also fails the test: remove its line in the same change. Do not add lines.
 
 ## gen-team-office-map.ts
 
