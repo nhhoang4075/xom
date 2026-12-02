@@ -4,7 +4,7 @@ Purpose: the contract shared by web, api, world, collab and worker. It defines e
 
 ## Current realtime contract
 
-The current realtime contract is `PROTOCOL_VERSION = 2` (`src/realtime/connection.ts`). Its main change is tick-tagged moves: `avatar:move` carries the server `tick` it targets, and the client never sends coordinates. See spec/04-realtime.md §3 (tick, movement, delta) and §14 (versions).
+The current realtime contract is `PROTOCOL_VERSION = 3` (`src/realtime/connection.ts`). Version 2 tagged moves with ticks: `avatar:move` carries the server `tick` it targets, and the client never sends coordinates. Version 3 changes `Look` to three layers, `body`, `outfit` and `hair`, with a colour `variant` on outfit and hair (spec/13-avatar.md §6). See spec/04-realtime.md §3 (tick, movement, delta) and §14 (versions).
 
 ## Layout
 

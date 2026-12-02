@@ -1,7 +1,5 @@
-import { DEFAULT_LOOK } from "@xom/core/catalog/wearables";
 import { schema } from "@xom/db";
 import type {
-  Look,
   Me,
   PhotoUploadRequest,
   PhotoUploadResponse,
@@ -13,21 +11,11 @@ import { and, count, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, isUniqueViolation, notFound } from "#src/shared/errors.ts";
+import { lookOf } from "#src/users/look.ts";
 
 const { users, follows } = schema;
 /** Một dòng bảng `users` đọc từ DB. */
 export type UserRow = typeof users.$inferSelect;
-
-const defaultLook: Look = {
-  body: DEFAULT_LOOK.body.itemKey,
-  skin: DEFAULT_LOOK.skin.itemKey,
-  eyes: DEFAULT_LOOK.eyes.itemKey,
-  hair: DEFAULT_LOOK.hair.itemKey,
-  top: DEFAULT_LOOK.top.itemKey,
-  bottom: DEFAULT_LOOK.bottom.itemKey,
-  shoes: DEFAULT_LOOK.shoes.itemKey,
-  accessory: null,
-};
 
 /**
  * Đúng nếu `key` là ảnh đại diện nằm dưới tiền tố của chính `userId`, dạng `users/{userId}/photo/{uuidv7}.webp` hoặc `users/{userId}/photo/{uuidv7}.jpg`.
@@ -84,7 +72,7 @@ export function toMe(u: UserRow): Me {
     displayName: u.displayName,
     photoKey: u.photoKey,
     bio: u.bio ?? "",
-    look: { ...defaultLook, ...(stored as Partial<Look>) },
+    look: lookOf(u.id, stored),
     email: u.email ?? "",
     userLevel: 1,
     createdAt: u.createdAt.toISOString(),
@@ -236,7 +224,7 @@ export async function getProfile(
     displayName: u.displayName,
     photoKey: u.photoKey,
     bio: u.bio ?? "",
-    look: { ...defaultLook, ...(stored as Partial<Look>) },
+    look: lookOf(u.id, stored),
     userLevel: 1,
     followerCount: Number(followersRes?.count ?? 0),
     followingCount: Number(followingRes?.count ?? 0),

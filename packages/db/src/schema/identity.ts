@@ -1,8 +1,9 @@
+import type { Look } from "@xom/protocol";
 import { sql } from "drizzle-orm";
 import { check, index, integer, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz, updatedAt } from "./_common.ts";
 
-export type LookJson = Partial<Record<string, string>>;
+export type LookJson = Look | Record<string, never>;
 
 export const users = pgTable(
   "users",

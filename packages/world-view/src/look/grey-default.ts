@@ -1,6 +1,5 @@
 import { ANIMATIONS, type AnimationName, type Direction } from "#src/look/animations.ts";
 import { type BakeSurface, contextOf } from "#src/look/bake.ts";
-import { parseHex } from "#src/look/palette-swap.ts";
 import { SHEET_HEIGHT, SHEET_WIDTH } from "#src/look/sheet-layout.ts";
 
 export const GREY_FILL = "#9a97a3";
@@ -16,6 +15,9 @@ const TORSO_BOTTOM = 25;
 const LEGS_TOP = 26;
 const FEET_BOTTOM = 30;
 const EYE_ROW = 10;
+
+const parseHex = (hex: string) =>
+  [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16)) as [number, number, number];
 
 const BOB: Record<AnimationName, readonly number[]> = {
   idle: [0, 0, 1, 1],

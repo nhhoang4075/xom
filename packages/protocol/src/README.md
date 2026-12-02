@@ -8,7 +8,7 @@ Purpose: the package entry point and the parts shared by all contracts: the Mess
 |---|---|
 | `index.ts` | re-exports the public surface of `realtime/`, `bus/`, `rest/`, `world/` and the root files |
 | `codec.ts` | MessagePack encode and decode for realtime frames, with validation |
-| `primitives.ts` | reusable zod types (ids, times, coordinates, handles, error body, pagination, look, presence) |
+| `primitives.ts` | reusable zod types (ids, times, coordinates, handles, error body, pagination, look and look part, presence) |
 | `registry.ts` | `named()` and `contractRegistry`: the only place that registers public schema names |
 | `patch.ts` | `deepMerge` for partial updates (PATCH bodies and settings) |
 | `enums.ts` | shared value lists (`DIRS`, `ROLES`, `ERROR_CODES`, ...) and `TILE_PX` |

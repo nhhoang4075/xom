@@ -1,8 +1,8 @@
+import type { Look } from "@xom/protocol";
 import { type BakeSurface, LookBaker } from "#src/look/bake.ts";
 import { BAKES_PER_FRAME, type BakeOutcome, BakeQueue } from "#src/look/bake-queue.ts";
 import { bakeGreyDefault } from "#src/look/grey-default.ts";
 import { type LayerDraw, layerPlan } from "#src/look/layer-plan.ts";
-import type { ResolvedLook } from "#src/look/resolve-look.ts";
 import type { SheetLibrary } from "#src/look/sheet-library.ts";
 import { TEXTURE_IDLE_MS, TextureRegistry } from "#src/look/texture-registry.ts";
 
@@ -40,7 +40,7 @@ export class LookCache {
     );
   }
 
-  textureFor(key: string, look: ResolvedLook): string {
+  textureFor(key: string, look: Look): string {
     const state = this.states.get(key);
     if (state === "ready") return key;
     if (state === undefined) {

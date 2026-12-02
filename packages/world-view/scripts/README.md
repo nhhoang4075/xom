@@ -25,7 +25,7 @@ Purpose: build steps that turn the owner's design files and the private LimeZu a
 - `maps-build.ts` prints the number of distinct wall tiles, floor tiles and shadow tiles, and the item and item kind counts, it wrote.
 - The render data comes from `design/`, not Tiled (`spec/_decisions.md`, entry of 02/12/2026).
 
-- Avatar sheets: the file list comes from the Look catalog (`catalogSheetFiles`), not from the folder, so a stray file in `assets-private/avatars/` is ignored. A missing source is a warning, not an error, because the art for the catalog is not complete (see `src/look/README.md`).
+- Avatar sheets: the file list comes from the Look catalog (`catalogSheetFiles`), not from the folder, so a stray file in `assets-private/avatars/` is ignored. A missing source is a warning, not an error (see `src/look/README.md`).
 
 ## Testing
 

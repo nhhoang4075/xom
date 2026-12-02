@@ -27,7 +27,7 @@ Purpose: the Drizzle definitions of every table, Postgres enum and shared column
 ## Enums
 
 - Enum values are not retyped here: they come from the arrays in `@xom/protocol/enums`. Add a value to the array (the glossary first), then `bun run generate` emits `ALTER TYPE ... ADD VALUE`.
-- Removing or renaming a value is a multi-step migration (see `spec/06-data.md`, section Migration).
+- Removing or renaming a value is a multi-step migration (see `spec/06-data.md`, section Migration). `look_layer` went from eight values to `body`, `outfit`, `hair` in `0014_avatar_look_layers.sql`: the column is cast to text, the old wearable rows are moved to a new layer and retired, the type is dropped and created again, and the column is cast back.
 
 ## Tables
 
@@ -35,7 +35,7 @@ Owner = the one service that writes the table (`spec/03-architecture.md` §5). `
 
 | Table | Owner | Purpose | Notable constraints |
 | --- | --- | --- | --- |
-| `users` | api | One account, profile included. | `handle` unique, 3-30 characters `[a-z0-9_]`. `email` unique, lower-case; null only as a tombstone after deletion. `look` `{}` means not chosen yet (onboarding). Deletion in two steps: `deletion_requested_at`, then `deleted_at`. |
+| `users` | api | One account, profile included. | `handle` unique, 3-30 characters `[a-z0-9_]`. `email` unique, lower-case; null only as a tombstone after deletion. `look` `{}` means not chosen yet (onboarding); otherwise it is a `Look` with `body`, `outfit` and `hair` (spec/13 §6). Deletion in two steps: `deletion_requested_at`, then `deleted_at`. |
 | `user_settings` | api | UserSettings, follows the user to every device. | One row per user. `settings` stores only values that differ from the default, which lives in code. `version` is the format version. |
 | `auth_identities` | api | One way to sign in: Google or magic link. | No passwords. `provider` is `google` or `email` (CHECK). Unique on `(provider, provider_subject)` and on `(user_id, provider)`. |
 | `refresh_tokens` | api | One login session (cookie `xom_rt`). | Stores the SHA-256 only. `family_id` groups rotations. Reusing a rotated token revokes the family. |

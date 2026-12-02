@@ -3,7 +3,6 @@ import { indicatorScale, zoomLevel } from "#src/camera/zoom.ts";
 import { animationKey } from "#src/look/animations.ts";
 import { DEFAULT_LOOK_KEY, LookCache } from "#src/look/look-cache.ts";
 import { lookKey } from "#src/look/look-key.ts";
-import { type ResolvedLook, resolveLook } from "#src/look/resolve-look.ts";
 import { SheetLibrary } from "#src/look/sheet-library.ts";
 import { AvatarLabel } from "#src/scene/avatar-labels.ts";
 import { DEPTH, worldDepth } from "#src/scene/depth.ts";
@@ -32,7 +31,6 @@ interface Entry {
   ring: Phaser.GameObjects.Image | undefined;
   label: AvatarLabel;
   look: AvatarSnapshot["look"];
-  resolved: ResolvedLook;
   lookKey: string;
   shownKey: string;
   animKey: string;
@@ -140,10 +138,9 @@ export class AvatarSprites {
   private syncLook(entry: Entry, a: AvatarSnapshot, now: number): void {
     if (a.look !== entry.look) {
       entry.look = a.look;
-      entry.resolved = resolveLook(a.look);
-      entry.lookKey = lookKey(entry.resolved);
+      entry.lookKey = lookKey(a.look);
     }
-    const shown = this.looks.textureFor(entry.lookKey, entry.resolved);
+    const shown = this.looks.textureFor(entry.lookKey, entry.look);
     if (shown !== entry.shownKey) {
       this.looks.release(entry.shownKey, now);
       this.looks.acquire(shown);
@@ -156,7 +153,6 @@ export class AvatarSprites {
   }
 
   private create(a: AvatarSnapshot): Entry {
-    const resolved = resolveLook(a.look);
     const entry: Entry = {
       sprite: this.scene.add.sprite(0, 0, DEFAULT_LOOK_KEY, 0).setOrigin(0.5, 1),
       shadow: this.scene.add.image(0, 0, SHADOW_TEXTURE_KEY).setDisplaySize(SHADOW_WIDTH, SHADOW_HEIGHT),
@@ -164,8 +160,7 @@ export class AvatarSprites {
       ring: undefined,
       label: new AvatarLabel(this.scene, this.colors),
       look: a.look,
-      resolved,
-      lookKey: lookKey(resolved),
+      lookKey: lookKey(a.look),
       shownKey: "",
       animKey: "",
     };

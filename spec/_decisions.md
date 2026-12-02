@@ -459,3 +459,17 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
   3. Dữ liệu vẽ của mỗi loại cửa ghi số khung từ khung 0 đến khung `open`; `assets:build` nướng đủ các khung đó vào sheet của đồ vật nên lúc chạy không cần thêm file. Đồ vật không phải cửa giữ nguyên quy ước cột = trạng thái.
 - **Lý do**: đổi khung tức thì trông đột ngột trong khi hình vẽ đã có sẵn các khung trung gian.
 - **Cái giá**: sheet của đồ vật loại cửa lớn hơn (một cột cho mỗi khung thay vì hai cột); dữ liệu vẽ có thêm một trường số khung; chỉ là phần vẽ, không đổi va chạm hay server.
+
+## Nhân vật gồm ba lớp vẽ sẵn màu, không đổi màu lúc chạy (chủ dự án chốt 02/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 02/12/2026, chọn phương án A (ba lớp vẽ sẵn màu) sau khi điều phối báo bộ nhân vật vẽ trong Sprite Lab không khớp spec/13.
+- **Bản gốc** (spec/13 §4 đến §7): tám lớp `body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`; màu đổi lúc chạy bằng palette swap theo dải màu khoá (da 8 tông, tóc 10 màu, mống mắt 5 màu, vải 10 màu); `Look` tám trường; catalog đề xuất 49 món giá 40 đến 200 Xu.
+- **Đổi thành**:
+  1. Ba lớp `body`, `outfit`, `hair`, vẽ theo thứ tự đó. Mỗi món catalog là một **kiểu** (`body_01`, `outfit_01`, `hair_01` …); `variants` là các số biến thể có thật trên đĩa (`"01"`, `"02"` …); mỗi biến thể là một sheet vẽ sẵn màu. Không palette swap. `body` là ba tông da, có mắt trong cùng ảnh và không có biến thể; `hair` được null (đầu trọc); `outfit` bắt buộc.
+  2. `Look` = `{ body: { itemKey }, outfit: { itemKey, variant }, hair: { itemKey, variant } | null }`, không có `v`. Đổi `LOOK_LAYERS`, enum `look_layer`, kiểu của `users.look`; `PROTOCOL_VERSION` từ 2 lên 3.
+  3. File `avatars/<layer>/<layer>-XX-YY.png` (`body/body-XX.png`); hàng `right` để trống và lật từ hàng `left`; chỉ hàng 0, 1, 3, 4, 5, 7 có hình, `sit` và `wave` chưa vẽ (TODO ở spec/13 §2).
+  4. Mọi món `price: 0`; chủ dự án đặt giá sau.
+  5. Migration `0014_avatar_look_layers`: mọi `users.look` không đúng dạng mới thành `{}` (chọn lại diện mạo, như tài khoản mới); mọi món `wearable` cũ đánh dấu `retired_at` và chuyển sang lớp mới gần nhất (`skin`, `eyes` sang `body`; `top`, `bottom`, `shoes`, `accessory` sang `outfit`) vì enum mới không có nhãn cũ; không xoá hàng nào của `items` và `user_items`.
+- **Lý do**: các số liệu điều phối đã kiểm trên bộ nhân vật của chủ dự án (`assets-private/avatars/`): không có dải màu khoá nào (279 màu khác nhau, không có viền `#2a2433`), chỉ các hàng 0, 1, 3, 4, 5, 7 có hình, không có sheet giày, quần hay phụ kiện riêng. Tám lớp và palette swap của bản gốc không áp dụng được cho bộ này.
+- **Cái giá**: phá vỡ contract (`PROTOCOL_VERSION` 3, client cũ nhận `protocol_mismatch`); mọi diện mạo đã lưu bị đặt lại; 224 file sheet thay cho khoảng 30, tải theo từng biến thể nên nhiều request hơn khi nhiều diện mạo khác nhau; người dùng chỉ chọn trong các biến thể có sẵn, không đổi màu tuỳ ý; giày, quần, phụ kiện không còn tách rời; `sit` và `wave` chưa hiện hình; món cũ không còn mặc được (vẫn giữ hàng `items` và `user_items`, đã retired).
+- **Chưa kiểm**: hiển thị thật của các sheet trong cảnh và chi phí ghép với nhiều biến thể; việc nạp sheet thật vào `world-view` làm ở một PR sau.

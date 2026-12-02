@@ -72,8 +72,9 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | `displayName` | tên hiển thị | Tên hiện trên avatar và hồ sơ | nickname |
 | `photoKey` | ảnh đại diện | Ảnh tròn trên hồ sơ, bình luận, danh sách | avatar, avatarUrl |
 | `Avatar` | **nhân vật** | Hình người đi lại trên bản đồ, đại diện cho một user trong một space | player, character, sprite, chibi |
-| `Look` | diện mạo | Cấu hình các lớp của avatar: `body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`. `skin` chỉ là bảng màu áp lên `body`, không có ảnh riêng. Màn hình chỉnh gọi là **Diện mạo**, tab đồ đã sở hữu gọi là **Đồ của tôi** | outfit (cho cả bộ), skin (cho cả bộ), tủ đồ (dễ lẫn với tủ tài liệu) |
-| `LookLayer` | lớp | Một phần của diện mạo, mỗi lớp là một spritesheet chồng lên nhau | part, slot |
+| `Look` | diện mạo | Cấu hình các lớp của avatar: `body` (thân trần kèm mắt, ba tông da), `outfit` (trang phục), `hair` (tóc, có thể không có). Màn hình chỉnh gọi là **Diện mạo**, tab đồ đã sở hữu gọi là **Đồ của tôi** | outfit (cho cả bộ), skin (cho cả bộ), tủ đồ (dễ lẫn với tủ tài liệu) |
+| `LookLayer` | lớp | Một trong ba lớp của diện mạo (`body`, `outfit`, `hair`), mỗi lớp là một spritesheet chồng lên nhau theo thứ tự đó | part, slot |
+| `LookPart` | lựa chọn của lớp | Phần của diện mạo ở một lớp: `{ itemKey, variant }` (`body` chỉ có `itemKey`). `variant` là số biến thể màu của kiểu, `"01"`, `"02"` …, mỗi biến thể là một file ảnh vẽ sẵn màu | part, slot |
 | `UserSettings` | cài đặt tài khoản | Cài đặt lưu ở server, đi theo tài khoản sang mọi máy (bảng `user_settings`) | preferences, config |
 | `MemberSettings` | cài đặt trong xóm | Cài đặt của một user trong một space (thông báo, ghim), lưu cùng `space_members` | |
 | `DeviceSettings` | cài đặt thiết bị | Cài đặt chỉ lưu trong trình duyệt: camera, mic, loa, làm mờ nền, chất lượng video, âm lượng | local settings |

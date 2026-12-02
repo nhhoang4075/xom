@@ -18,6 +18,7 @@ Purpose: copy the code item catalog into the `items` table. The code is the sour
 - A furniture entry's number of levels is 1 plus the number of upgrade prices. Extra fields (sprite, tags and so on) go to the `data` column.
 - A wearable without a `layer` throws.
 - If `wearables.ts` does not exist yet, `loadCatalogRows` seeds only the furniture and logs a warning.
+- The wearable catalog is one row per style (`body_01`, `outfit_01`, `hair_01`); the variants of a style are in `data.variants`. After `0014_avatar_look_layers.sql` the old keys are already retired and the first seed adds the new keys.
 
 ## Running
 

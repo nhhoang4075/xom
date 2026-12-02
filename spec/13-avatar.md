@@ -1,6 +1,6 @@
 # 13 · Nhân vật (Avatar) ghép lớp
 
-> Phạm vi: hình và hoạt ảnh của avatar, các lớp diện mạo (`Look`, `LookLayer`), catalog đồ mặc (`wearable`), cách ghép lớp trong Phaser 4.
+> Phạm vi: hình và hoạt ảnh của avatar, các lớp diện mạo (`Look`, `LookLayer`, `LookPart`), catalog đồ mặc (`wearable`), cách ghép lớp trong Phaser 4.
 > Phong cách chung (pixel art nét 16, hiển thị 32, góc 3/4) và lý do chọn: `12-world.md` mục 1.
 > Catalog dạng code: `packages/core/src/catalog/wearables.ts`. Bản xem trước: `design/world-preview.html` (mục "Nhân vật ghép lớp").
 
@@ -29,6 +29,8 @@ Hướng theo `DIRS`: `down`, `left`, `right`, `up` (đúng thứ tự này tron
 | `sit` | 4 | 2 | 2 khung/giây | có | Đứng trên ô ghế (thuộc tính `seat` của đồ) | P1 |
 | `wave` | `down` | 4 | 8 khung/giây | không | Đi kèm emote 👋 | P1 |
 
+> **TODO(spec/13 §2): `sit` và `wave` chưa vẽ được.** Bộ nhân vật hiện có (§4, §9) chỉ có hình ở hàng 0, 1, 3 (`idle`) và 4, 5, 7 (`walk`); hàng `right` (2, 6) để trống vì lật từ hàng `left`; hàng 8 đến 12 (`sit`, `wave`) **trống ở cả ba lớp**. Bảng trên giữ nguyên làm thiết kế: người vẽ phải vẽ hàng 8 đến 12 cho `body`, `outfit` và `hair` trước khi `sit` hoặc `wave` có thể chạy. Cho đến lúc đó hai hoạt ảnh này không hiện hình thân.
+
 - **Nói chuyện** không có hoạt ảnh thân: vẽ vòng sáng ở chân (xem `12-world.md` mục 6), để mọi lớp không phải vẽ thêm khung.
 - **Biểu cảm** (Emote) là biểu tượng trên đầu, không phải hoạt ảnh thân.
 - Nhún khi đi (bob) áp cho mọi lớp như nhau: `walk` khung 1–6 dịch thân xuống `[0, 1, 0, 0, 1, 0]` px nét; `idle` khung 1–4: `[0, 0, 1, 1]`. Lớp nào cũng vẽ đúng độ dịch này, nếu không tóc sẽ "trôi".
@@ -36,143 +38,115 @@ Hướng theo `DIRS`: `down`, `left`, `right`, `up` (đúng thứ tự này tron
 
 ## 3. Bố cục spritesheet chuẩn
 
-Mỗi lớp là **một file PNG cùng bố cục**: 6 cột × 13 hàng khung.
+Mỗi lớp (mỗi kiểu và mỗi biến thể màu, §4, §5) là **một file PNG cùng bố cục**: 6 cột × 13 hàng khung.
 
-| Hàng | Hoạt ảnh | Hướng | Số khung dùng (cột) |
-|---|---|---|---|
-| 0 | idle | down | 4 |
-| 1 | idle | left | 4 |
-| 2 | idle | right | 4 |
-| 3 | idle | up | 4 |
-| 4 | walk | down | 6 |
-| 5 | walk | left | 6 |
-| 6 | walk | right | 6 |
-| 7 | walk | up | 6 |
-| 8 | sit | down | 2 |
-| 9 | sit | left | 2 |
-| 10 | sit | right | 2 |
-| 11 | sit | up | 2 |
-| 12 | wave | down | 4 |
+| Hàng | Hoạt ảnh | Hướng | Số khung dùng (cột) | Có hình trong bộ hiện tại |
+|---|---|---|---|---|
+| 0 | idle | down | 4 | có |
+| 1 | idle | left | 4 | có |
+| 2 | idle | right | 4 | không (lật từ hàng 1) |
+| 3 | idle | up | 4 | có |
+| 4 | walk | down | 6 | có |
+| 5 | walk | left | 6 | có |
+| 6 | walk | right | 6 | không (lật từ hàng 5) |
+| 7 | walk | up | 6 | có |
+| 8 | sit | down | 2 | không (TODO §2) |
+| 9 | sit | left | 2 | không (TODO §2) |
+| 10 | sit | right | 2 | không (lật từ hàng 9, TODO §2) |
+| 11 | sit | up | 2 | không (TODO §2) |
+| 12 | wave | down | 4 | không (TODO §2) |
 
 - Kích thước file nguồn: 96 × 416 nét; sau build ×2: 192 × 832 px. Khung thừa để trong suốt.
 - Chỉ số khung Phaser = `hàng × 6 + cột`.
-- **Lật hướng phải** (đề xuất): nếu lớp có `mirrorRight: true` (mặc định), người vẽ để trống hàng `right`; lúc ghép, hàng `left` được lật ngang vào hàng `right`. Món không đối xứng (túi đeo một bên, rẽ ngôi tóc) đặt `mirrorRight: false` và vẽ đủ.
-- **Phần sau**: lớp có phần nằm sau thân (tóc dài khi nhìn xuống, ba lô khi nhìn xuống) có thêm file `-back.png` cùng bố cục, vẽ trước thân.
+- **Lật hướng phải**: mọi file để trống hàng `right` (2, 6, 10); lúc ghép, hàng `left` được lật ngang từng khung vào hàng `right` (`mirrorRightRows` trong `packages/world-view/src/look/bake.ts`). Không có món đặt cờ không lật: món không đối xứng (rẽ ngôi tóc) hiện lật theo.
+- **Không có phần sau** (`-back`): tóc và trang phục là một ảnh duy nhất mỗi lớp, vẽ sau thân (§4).
 
 ## 4. Lớp và thứ tự vẽ
 
-`LOOK_LAYERS` = `body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`.
+`LOOK_LAYERS` = `body`, `outfit`, `hair` (thứ tự vẽ từ dưới lên).
 
-| Lớp | Có ảnh riêng? | Ý nghĩa | Bắt buộc |
+| Lớp | Ý nghĩa | Bắt buộc | Biến thể màu |
 |---|---|---|---|
-| `body` | có | Dáng người (đầu, cổ, tay, chân) vẽ bằng màu khoá da | có |
-| `skin` | **không** | Tông da: chỉ là bảng màu áp lên `body` | có |
-| `eyes` | có | Kiểu mắt, đổi màu tròng | có |
-| `hair` | có (+ `-back` tuỳ kiểu) | Kiểu tóc, đổi màu tóc | không (đầu trọc/đội mũ) |
-| `top` | có | Áo; `fullBody: true` = váy liền, áo dài (che phần `bottom`) | có |
-| `bottom` | có | Quần, váy | có, trừ khi `top` là `fullBody` |
-| `shoes` | có | Giày, dép | không |
-| `accessory` | có (+ `-back` tuỳ món) | Kính, tai nghe, mũ, ba lô, khăn… (v1: một món) | không |
+| `body` | Thân trần **kèm mắt** trong một lớp (đầu, cổ, tay, chân). Ba tông da là ba kiểu `body_01` đến `body_03` | có | không |
+| `outfit` | Trang phục nguyên bộ (áo, quần, giày, phụ kiện nằm trong cùng một ảnh), vẽ sẵn màu | có | có |
+| `hair` | Kiểu tóc, vẽ sẵn màu | không (đầu trọc: `null`) | có |
+
+Một món trong catalog là một **kiểu** (`itemKey`: `body_01`, `outfit_05`, `hair_12`); mỗi kiểu của `outfit` và `hair` có các **biến thể màu** (`variant`: `"01"`, `"02"` …), mỗi biến thể là một file ảnh riêng (§5).
 
 Thứ tự vẽ (dưới → trên), giống nhau cho mọi hướng; khác biệt theo hướng nằm sẵn trong hình của từng hàng:
 
 | # | Vẽ | Ví dụ khác biệt theo hướng |
 |---|---|---|
-| 1 | `hair` phần sau (`-back`) | Tóc dài thấy sau vai khi `down`; hàng `up` để trống (tóc phần trước đã che) |
-| 2 | `accessory` phần sau (`-back`) | Ba lô khi `down`/`left`/`right` |
-| 3 | `body` (đã áp màu `skin`) | |
-| 4 | `eyes` | Hàng `up` trống |
-| 5 | `shoes` | |
-| 6 | `bottom` | Ống quần che cổ giày |
-| 7 | `top` | Vạt áo phủ cạp quần; tay áo |
-| 8 | `hair` phần trước | Hàng `up`: tóc phủ cả gáy |
-| 9 | `accessory` phần trước | Kính chỉ có ở `down`/`left`/`right`; ba lô ở `up` nằm đây |
+| 1 | `body` | Mắt nằm sẵn trong ảnh thân, khác nhau theo hướng như hình của từng hàng |
+| 2 | `outfit` | Vạt áo, tay áo, ống quần che phần thân tương ứng |
+| 3 | `hair` | Hàng `up`: tóc phủ cả gáy |
 
 **Ràng buộc để mọi lớp khớp khung**:
-1. Cùng bố cục 6 × 13, cùng khung 16 × 32, cùng điểm neo.
-2. Theo đúng bảng nhún (mục 2) và vị trí đầu, thân, chân của khung mẫu `assets-private/avatars/_template/body-guide.png` (đề xuất: nhóm vẽ từ `body` mặc định).
-3. Chỉ dùng màu khoá (mục 5) cho phần đổi màu; chi tiết không đổi màu (khoá kéo, viền) dùng màu thường.
-4. Viền ngoài nhân vật `#2a2433`, không phải màu khoá.
-5. `maps:build` (hoặc `avatars:build`) kiểm tra kích thước file, khung trống ở hàng bắt buộc, màu lạ ngoài bảng cho phép.
+1. Cùng bố cục 6 × 13, cùng khung 16 × 32, cùng điểm neo (§1, §3).
+2. Theo đúng bảng nhún (§2): mọi lớp dịch cùng một lượng ở cùng một khung, nếu không tóc sẽ "trôi".
+3. Không có màu khoá: màu của từng biến thể do ảnh quyết định (§5).
+4. Chỉ vẽ hàng 0, 1, 3, 4, 5, 7 ở bộ hiện tại; hàng khác để trong suốt (§2, §3).
+5. `bun run assets:build` dừng khi một file nguồn không phải 96 × 416; test `packages/world-view/test/look/catalog-art.test.ts` (chạy khi có `assets-private/avatars`) kiểm tra catalog khớp đúng danh sách file, mọi file 96 × 416, và chỉ các hàng ở §3 có hình.
 
-## 5. Đổi màu (palette swap)
+## 5. Biến thể màu (không đổi màu lúc chạy)
 
-Mỗi kênh đổi màu có một **dải khoá** 4 sắc (sáng → đậm). Dải khoá trùng biến thể mặc định, nên ảnh nguồn nhìn bình thường trong Aseprite.
+**Không có palette swap.** Bản gốc của mục này (dải màu khoá, đổi màu bằng `getImageData`) đã được thay: bộ nhân vật chủ dự án vẽ trong Sprite Lab không có dải màu khoá, nên mỗi màu là một file ảnh vẽ sẵn (`_decisions.md`, 02/12/2026).
 
-| Kênh | Dùng ở lớp | Dải khoá (đề xuất) | Số biến thể |
+| Lớp | Số kiểu | Biến thể mỗi kiểu | Số file |
 |---|---|---|---|
-| `skin` | `body` | `#ffe0c7 #f2c09b #d99a74 #b0714f` | 8 tông |
-| `hair` | `hair`, lông mày ở `eyes` | `#7a5a48 #5c4033 #43302a #2e211d` | 10 màu |
-| `iris` | `eyes` | `#5c4033` (1 sắc) | 5 màu |
-| `primary` | `top`, `bottom`, `shoes`, `accessory` | `#8fb3e0 #6b93c9 #4f76ad #3a5785` | 10 màu |
-| `secondary` | như trên (viền, sọc, đế giày) | `#f2f2f2 #d6d6d6 #b3b3b3 #8a8a8a` | cố định theo biến thể món |
+| `body` | 3 (`body_01` đến `body_03`) | không | 3 |
+| `outfit` | 12 | 3 đến 10 | 53 |
+| `hair` | 24 | 7 | 168 |
 
-- Bảng màu cụ thể: `SKIN_TONES`, `HAIR_COLORS`, `IRIS_COLORS`, `CLOTH_COLORS` trong `wearables.ts`.
-- Cách thay: lúc ghép, đọc `getImageData` của lớp, thay đúng từng màu khoá bằng sắc tương ứng của biến thể; kết quả cache theo `itemKey + variant` (canvas đã đổi màu dùng lại cho mọi avatar cùng lựa chọn).
-- Không dùng shader đổi màu ở v1: ghép một lần khi đổi đồ, không tốn mỗi khung hình.
+- Số liệu là số file thật trong `assets-private/avatars/` ngày 02/12/2026; catalog `packages/core/src/catalog/wearables.ts` và test `catalog-art.test.ts` giữ chúng khớp nhau. Số thứ tự kiểu có chỗ trống (ví dụ `outfit_06`, `hair_05`, `hair_22` không có): số là số trong bộ nguồn, không đánh lại.
+- Biến thể đánh số `"01"`, `"02"` … liên tục từ `"01"` trong mỗi kiểu. `variant` là chuỗi hai chữ số.
+- Ghép lớp chỉ tải đúng file của Look đang cần (§8), nên thêm biến thể không làm nặng người không dùng.
+- Kết quả ghép cache theo `lookKey` (§6); mỗi lớp đã lật hàng phải cache theo tên file (một file là một kiểu và một biến thể).
 
 ## 6. `Look`: dữ liệu diện mạo
 
-Lưu ở `users.look` (jsonb), gửi trong snapshot và khi đổi. Schema zod thuộc `packages/protocol` (agent protocol chốt); hình dạng đề xuất:
+Lưu ở `users.look` (jsonb), gửi trong snapshot và khi đổi. Schema zod: `Look` và `LookPart` trong `packages/protocol/src/primitives.ts`. `{}` trong `users.look` nghĩa là chưa chọn (onboarding).
 
 ```ts
-type LookPart = { itemKey: string; variant?: string }; // variant: khoá màu trong catalog
+type LookPart = { itemKey: string; variant: string }; // variant: số biến thể của kiểu, "01", "02" … (§5)
 type Look = {
-  v: 1;
-  body: LookPart;
-  skin: LookPart;
-  eyes: LookPart;
-  hair: LookPart | null;
-  top: LookPart;
-  bottom: LookPart | null; // null chỉ khi top là fullBody
-  shoes: LookPart | null;
-  accessory: LookPart | null;
+  body: { itemKey: string }; // không có variant: ba tông da là ba kiểu body_01 … body_03
+  outfit: LookPart;
+  hair: LookPart | null; // null: đầu trọc
 };
 ```
 
-Ví dụ (mặc định):
+Ví dụ:
 
 ```json
 {
-  "v": 1,
-  "body": { "itemKey": "body_basic" },
-  "skin": { "itemKey": "skin_basic", "variant": "tone_3" },
-  "eyes": { "itemKey": "eyes_round", "variant": "brown" },
-  "hair": { "itemKey": "hair_short", "variant": "black" },
-  "top": { "itemKey": "top_tee", "variant": "blue" },
-  "bottom": { "itemKey": "bottom_jeans", "variant": "navy" },
-  "shoes": { "itemKey": "shoes_sneakers", "variant": "white" },
-  "accessory": null
+  "body": { "itemKey": "body_02" },
+  "outfit": { "itemKey": "outfit_01", "variant": "03" },
+  "hair": { "itemKey": "hair_02", "variant": "05" }
 }
 ```
 
 | Quy tắc | Chi tiết |
 |---|---|
-| Kiểm tra ở server | Mỗi phần: món tồn tại, `kind: 'wearable'`, `layer` khớp tên trường, `variant` có trong món; món `price > 0` phải có trong `user_items` của user. Sai thì thay bằng mặc định của lớp đó và trả lỗi |
-| Mặc định khi tạo tài khoản | Chọn ngẫu nhiên trong các món miễn phí (theo hash `userId`) để đám đông không giống hệt nhau; người dùng sửa ở màn hình Diện mạo |
-| Mua đồ | Mua món `wearable` bằng ví Xu cá nhân → `user_items`; **mua một lần, dùng mọi biến thể màu** (đề xuất) |
+| Kiểm tra ở server | Mỗi phần: món tồn tại, `kind: 'wearable'`, `layer` khớp tên trường, `variant` có trong món (món `body` không có `variant`); món `price > 0` phải có trong `user_items` của user. Sai thì thay bằng mặc định của lớp đó và trả lỗi. Luật thuần: `checkLook` trong `packages/core/src/rules/look.ts`; đọc `users.look` ra Look hợp lệ: `lookOf` trong `packages/services/src/users/look.ts` |
+| Giá | Mọi món hiện có `price: 0`; chủ dự án sẽ đặt giá sau (`_decisions.md`, 02/12/2026) |
+| Mặc định khi tạo tài khoản | Mỗi lớp chọn một kiểu miễn phí và một biến thể theo hash `userId` (`fnv1a("userId:lớp")`, `fnv1a("userId:lớp:variant")`), để đám đông không giống hệt nhau; `hair` mặc định luôn có tóc; người dùng sửa ở màn hình Diện mạo |
+| Mua đồ | Mua món `wearable` bằng ví Xu cá nhân → `user_items`; **mua một lần, dùng mọi biến thể màu** của kiểu đó (đề xuất) |
 | Gửi qua mạng | Look đi kèm avatar trong snapshot; khi đổi, world phát cho cả space (tên message do `04-realtime.md` chốt). Không gửi Look trong delta mỗi tick |
 | Khoá cache | `lookKey = "look:" + fnv1a(JSON chuẩn hoá của Look)`. Hai người cùng Look dùng chung texture |
-| Món bị gỡ khỏi catalog | Không xoá `itemKey` (khoá ổn định mãi mãi); đánh dấu `retired: true`, người đã có vẫn mặc được, không bán nữa |
+| Món bị gỡ khỏi catalog | Không xoá `itemKey` (khoá ổn định mãi mãi); đánh dấu `retired: true`, người đã có vẫn mặc được, không bán nữa. Lần đổi bộ nhân vật 02/12/2026 áp dụng đúng luật này cho mọi món cũ: migration `0014` đánh dấu chúng `retired` và chuyển sang lớp mới gần nhất (không xoá hàng nào) |
 
-## 7. Catalog ban đầu (đề xuất)
+## 7. Catalog ban đầu
 
-Số lượng (chi tiết từng món ở `wearables.ts`):
+Số lượng (chi tiết từng món ở `wearables.ts`; cách đếm file ở §5):
 
-| Lớp | Miễn phí | Mua bằng Xu | Biến thể màu | Giá (Xu) |
+| Lớp | Số kiểu | Biến thể màu mỗi kiểu | Số file sheet | Giá (Xu) |
 |---|---|---|---|---|
-| `body` | 2 dáng | — | — | 0 |
-| `skin` | 1 món, 8 tông | — | 8 | 0 |
-| `eyes` | 3 kiểu | 1 kiểu | 5 màu tròng | 0 · 40 |
-| `hair` | 6 kiểu | 6 kiểu | 10 màu | 0 · 60–120 |
-| `top` | 4 kiểu | 7 kiểu | 10 màu (một số món màu cố định) | 0 · 50–180 |
-| `bottom` | 3 kiểu | 3 kiểu | 10 màu | 0 · 50–90 |
-| `shoes` | 2 kiểu | 3 kiểu | 10 màu | 0 · 40–80 |
-| `accessory` | — | 8 món | tuỳ món | 40–200 |
+| `body` | 3 (ba tông da) | không | 3 | 0 |
+| `outfit` | 12 | 3 đến 10 | 53 | 0 |
+| `hair` | 24 | 7 | 168 | 0 |
 
-Tham chiếu giá: phiên tập trung 1 Xu/5 phút ≈ 12 Xu/giờ (`_decisions.md`), nên món thường 40–90 Xu ≈ một buổi; món hiếm 150–200 Xu ≈ một tuần đều đặn. Cân bằng lại sau beta.
-
-Tổng v1: 49 món, ~ 30 file sheet cần vẽ (skin không có file; lật hướng phải giảm ~1/4 công).
+Tổng v1: 39 kiểu, 224 file sheet (đã vẽ). Mọi món miễn phí cho đến khi chủ dự án đặt giá; bản đề xuất cũ (8 lớp, 49 món, giá 40–200 Xu) không còn áp dụng. Tham chiếu giá khi đặt: phiên tập trung 1 Xu/5 phút ≈ 12 Xu/giờ (`_decisions.md`). Cân bằng lại sau beta.
 
 ## 8. Ghép lớp lúc chạy (Phaser 4)
 
@@ -181,17 +155,16 @@ Look ──► lookKey ──► đã có texture? ──có──► sprite.set
                          │ không
                          ▼
           tải sheet từng lớp (cache ImageBitmap theo file)
-          đổi màu theo variant (cache canvas theo itemKey+variant)
-          vẽ lần lượt 9 bước (mục 4) vào canvas 192 × 832
-          lật hàng left → right cho lớp mirrorRight
+          lật hàng left → right cho từng lớp (cache theo file)
+          vẽ lần lượt tối đa 3 bước (mục 4) vào canvas 192 × 832
           textures.addSpriteSheet(lookKey, canvas, { frameWidth: 32, frameHeight: 64 })
           tạo 13 anim `${lookKey}:walk-down`…
 ```
 
 | Quy tắc | Giá trị (đề xuất) |
 |---|---|
-| Một avatar = một `Sprite` | Không dùng Container 8 sprite (8 lần draw, 8 lần cập nhật anim) |
-| Hàng đợi ghép | Tối đa 2 Look mỗi khung hình; trong lúc chờ hiện hình mặc định (dáng xám) |
+| Một avatar = một `Sprite` | Không dùng Container 3 sprite (3 lần draw, 3 lần cập nhật anim) |
+| Hàng đợi ghép | Tối đa 2 Look mỗi khung hình; trong lúc chờ hiện hình mặc định (dáng xám). Thiếu một sheet thì avatar giữ dáng xám và ghi một dòng báo tên file |
 | Texture dùng chung | Đếm tham chiếu theo `lookKey`; hết người dùng 60 giây thì `textures.remove` và xoá anim |
 | Bộ nhớ | 192 × 832 × 4 B ≈ 0,64 MB mỗi Look; 50 Look ≈ 32 MB GPU. Nếu cần: gom vào trang `DynamicTexture` 2048 × 2048 (20 Look mỗi trang) để batch tốt hơn |
 | Thời gian ghép | ~2–5 ms mỗi Look trên laptop tầm trung (đo lại); có thể chuyển sang `OffscreenCanvas` trong worker sau |
@@ -203,17 +176,16 @@ Hàm ghép là canvas thuần, không phụ thuộc Phaser, để dùng cho cả
 
 ## 9. Asset: tên file, nơi để, license
 
-| Thứ | Đường dẫn (đề xuất) |
+| Thứ | Đường dẫn |
 |---|---|
-| Sheet nguồn (nét 16) | `assets-private/avatars/<layer>/<item-key-kebab>.png` |
-| Phần sau | `assets-private/avatars/<layer>/<item-key-kebab>-back.png` |
-| Sheet đã build (×2) | R2: `avatars/<layer>/<item-key-kebab>.png` |
-| Khung mẫu cho người vẽ | `assets-private/avatars/_template/body-guide.png` |
+| Sheet nguồn (nét 16) | `assets-private/avatars/<layer>/<layer>-XX-YY.png` (`XX` số kiểu, `YY` số biến thể; `body` không có `YY`: `body/body-01.png`) |
+| Bảng liệt kê | `assets-private/avatars/manifest.json` (khung 16 × 32, 6 cột × 13 hàng, từng file: lớp, khoá, nguồn, kiểu, biến thể) |
+| Sheet đã build (×2) | `apps/web/public/world/avatars/<layer>/<layer>-XX-YY.png` (dev); R2: `avatars/<layer>/<layer>-XX-YY.png` |
 | Biểu tượng emote | Từ bộ biểu tượng UI (`10-ui.md`) |
 
-- `<item-key-kebab>` = `itemKey` đổi `_` thành `-` (ví dụ `hair_bob` → `hair/hair-bob.png`). **Một file mỗi kiểu**, không một file mỗi màu (màu do palette swap). Ví dụ `hair-bob-brown.png` trong glossary không áp dụng cho nhân vật (xem Đề xuất glossary trong báo cáo).
-- License: lớp lấy hoặc sửa từ LimeZu Character Generator thuộc license LimeZu (dùng và sửa được, **không phân phối file gốc**, **ghi công**). Vì vậy `assets-private/` không nằm trong repo công khai. Lớp nhóm tự vẽ từ đầu ghi tác giả trong `ASSETS-CREDITS.md`. Không trộn lớp LPC (CC-BY-SA/GPL).
-- Mỗi món trong `wearables.ts` có trường `source: 'limezu' | 'xom'` để lập trang Ghi công tự động.
+- Tên file = `itemKey` đổi `_` thành `-`, thêm `-YY` (ví dụ `hair_26` biến thể `07` → `hair/hair-26-07.png`). **Một file mỗi kiểu và mỗi biến thể màu**: màu không đổi lúc chạy (§5).
+- License: bộ lớp lấy từ LimeZu Character Generator (`Body_XX`, `Outfit_XX_YY`, `Hairstyle_XX_YY`) và sửa bằng Sprite Lab thuộc license LimeZu (dùng và sửa được, **không phân phối file gốc**, **ghi công**). Vì vậy `assets-private/` không nằm trong repo công khai. Lớp nhóm tự vẽ từ đầu ghi tác giả trong `ASSETS-CREDITS.md`. Không trộn lớp LPC (CC-BY-SA/GPL).
+- Mỗi món trong `wearables.ts` có trường `source: 'limezu' | 'xom'` để lập trang Ghi công tự động (bộ hiện tại: `limezu`).
 
 ## 10. Dáng người (đã chốt) và việc chờ bộ trả phí
 
@@ -229,6 +201,8 @@ Công cụ và dữ liệu đang có:
 
 Ghi chú từ lần sửa tay: form người (tỉ lệ, chân, tay) đã đúng ý; áo có hoạ tiết (caro của Alex, quay lưng) thì tự động không làm đẹp được, **trang phục sẽ vẽ lại bằng tay** trên form người chuẩn.
 
+**Cập nhật 02/12/2026:** bộ nhân vật đã được chủ dự án vẽ trong Sprite Lab (`design/sprite-lab.html`, `design/reshape.js`) thành ba lớp `body`, `outfit`, `hair` vẽ sẵn màu (§4, §5). Các bước 1 đến 5 dưới đây là kế hoạch cũ (8 lớp, đổi màu theo dải khoá), không còn áp dụng; giữ lại làm lịch sử. Lý do và cái giá: `_decisions.md`, mục "Nhân vật gồm ba lớp vẽ sẵn màu".
+
 **Việc làm tiếp khi có Modern Interiors bản trả phí + Character Generator** (giao dịch itch.io đang chờ xử lý):
 
 1. Giải nén vào `assets-private/`, kiểm tra cấu trúc lớp (Bodies, Eyes, Outfits, Hairstyles, Accessories), chuẩn hoá kích thước sheet về bố cục mục 3.
@@ -243,3 +217,4 @@ Ghi chú từ lần sửa tay: form người (tỉ lệ, chân, tay) đã đúng
 |---|---|
 | 17/10/2026 | v0.1: bản đầu |
 | 18/10/2026 | Thêm mục 10: dáng người đã chốt, công cụ Sprite Lab, việc chờ bộ trả phí |
+| 02/12/2026 | Viết lại §1 đến §9 theo bộ nhân vật Sprite Lab: ba lớp `body`, `outfit`, `hair` vẽ sẵn màu, không còn đổi màu theo dải khoá (§4, §5); `Look` mới (§6); catalog thật 39 kiểu, 224 file, giá 0 (§7); tên file `<layer>-XX-YY.png` (§9); hàng `right` để trống và lật, hàng `sit`, `wave` chưa vẽ (TODO §2, §3). Chủ dự án quyết, xem `_decisions.md` |

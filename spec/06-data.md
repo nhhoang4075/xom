@@ -25,7 +25,7 @@ Cột "Ghi" là app duy nhất được `INSERT/UPDATE/DELETE`. App khác chỉ 
 
 | Bảng | Mục đích | Cột chính | Ràng buộc đáng chú ý | Ghi |
 |---|---|---|---|---|
-| `users` | Tài khoản + hồ sơ | `handle`, `email`, `display_name`, `photo_key`, `bio`, `look` jsonb, `deletion_requested_at`, `deleted_at` | `handle` unique, `^[a-z0-9_]{3,30}$` (đề xuất); `email` unique, chữ thường, chỉ được null sau khi xoá tài khoản | api |
+| `users` | Tài khoản + hồ sơ | `handle`, `email`, `display_name`, `photo_key`, `bio`, `look` jsonb (`{}` = chưa chọn; còn lại là `Look` ba lớp, `13-avatar.md` §6), `deletion_requested_at`, `deleted_at` | `handle` unique, `^[a-z0-9_]{3,30}$` (đề xuất); `email` unique, chữ thường, chỉ được null sau khi xoá tài khoản | api |
 | `user_settings` | `UserSettings`: cài đặt đi theo tài khoản | `user_id` PK/FK, `settings` jsonb (chỉ phần khác mặc định; mặc định nằm trong code), `version` int, `updated_at` | `version` tăng mỗi lần ghi (chống ghi đè giữa hai máy) | api |
 | `auth_identities` | Cách đăng nhập | `provider` (`google` · `email` magic link, đề xuất), `provider_subject` | unique `(provider, provider_subject)`, unique `(user_id, provider)`; không lưu mật khẩu | api |
 | `refresh_tokens` | Token làm mới xoay vòng | `token_hash` (SHA-256), `family_id`, `expires_at`, `rotated_at`, `revoked_at` | `token_hash` unique; dùng lại token đã xoay ⇒ thu hồi cả `family_id` | api |
@@ -62,7 +62,7 @@ Hàng `zones` tạo khi tạo space, mỗi `zone:<key>` trong map một hàng, `
 
 | Bảng | Mục đích | Cột chính | Ràng buộc | Ghi |
 |---|---|---|---|---|
-| `items` | Catalog (bản sao của `packages/core/src/catalog/{items,wearables}.ts`) | PK `item_key`, `kind`, `function?`, `layer?`, `name`, `price?` (null = không bán), `footprint_w/h`, `utility`, `scenery`, `min_space_level`, `max_level`, `data` jsonb (phần còn lại của catalog), `retired_at` | furniture: có footprint, không có `layer`; wearable: có `layer`, không có `function`. Không bao giờ xoá hàng | api (chỉ qua seed) |
+| `items` | Catalog (bản sao của `packages/core/src/catalog/{items,wearables}.ts`) | PK `item_key`, `kind`, `function?`, `layer?`, `name`, `price?` (null = không bán), `footprint_w/h`, `utility`, `scenery`, `min_space_level`, `max_level`, `data` jsonb (phần còn lại của catalog), `retired_at` | furniture: có footprint, không có `layer`; wearable: có `layer` (`body`, `outfit`, `hair`, enum `look_layer`), không có `function`. Không bao giờ xoá hàng | api (chỉ qua seed) |
 | `space_items` | Đồ vật của xóm (trên bản đồ hoặc trong kho xóm) | `space_id`, `item_key`, `zone_id?`, `tx?`, `ty?`, `dir`, `stored_at?`, `builtin`, `template_object_key?`, `level` 1–3, `state` jsonb, `placed_by`, `ledger_entry_id?`, `vote_id?` | builtin ⇔ có `template_object_key` và không có `ledger_entry_id`; `ledger_entry_id` unique (một lần mua một món); zone cùng space; **`stored_at` có giá trị ⇔ `tx`, `ty` null** (đồ trong kho xóm), đồ builtin không cất được, đồ trong kho không thuộc zone | api |
 | `user_items` | Wearable user sở hữu | `user_id`, `item_key`, `ledger_entry_id?` | unique `(user_id, item_key)`; món đang mặc nằm trong `users.look` | api |
 
@@ -258,3 +258,4 @@ Khi các enum trên vào `packages/protocol/src/enums.ts`, đổi cột sang `pg
 - v0.4 (18/10/2026): `posts.audience` (`post_audience`), ràng buộc `posts_audience_shape`, `posts.space_id` đổi sang `ON DELETE CASCADE` (`0006_post_audience`, điền giá trị cho bài cũ).
 - v0.5 (22/10/2026): thêm `idempotency_keys` cho Idempotency-Key ngoài thao tác Xu (05 §5; chủ dự án duyệt, xem `_decisions.md`). Migration làm cùng PR của issue #50.
 - v0.6 (22/10/2026): ảnh đại diện nhận thêm key `.jpg` khi trình duyệt không xuất được WebP (§6; chủ dự án duyệt, xem `_decisions.md`).
+- v0.7 (02/12/2026): `look_layer` từ tám giá trị còn `body`, `outfit`, `hair`; `users.look` không đúng dạng ba lớp thành `{}`; món `wearable` cũ đánh dấu `retired_at` và chuyển sang lớp mới gần nhất, không xoá hàng nào (`0014_avatar_look_layers`; chủ dự án duyệt, xem `_decisions.md`).

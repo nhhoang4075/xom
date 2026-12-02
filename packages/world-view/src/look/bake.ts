@@ -1,6 +1,5 @@
 import { MIRRORED_ROWS } from "#src/look/animations.ts";
 import type { LayerDraw } from "#src/look/layer-plan.ts";
-import { changesColours, recolourKey, recolourMapping, swapPalette } from "#src/look/palette-swap.ts";
 import {
   FRAME_HEIGHT,
   FRAME_WIDTH,
@@ -65,24 +64,19 @@ export class LookBaker {
       throw new Error(
         `avatar sheet ${draw.file} is ${image.width}x${image.height}, expected ${SHEET_WIDTH}x${SHEET_HEIGHT}`,
       );
-    const mappings = recolourMapping(draw.channels);
-    const recolour = changesColours(mappings);
-    if (!draw.mirrorRight && !recolour) return image;
-    const cacheKey = `${draw.file}|${draw.mirrorRight ? "mirror" : "plain"}|${recolourKey(draw.channels)}`;
-    const cached = this.prepared.get(cacheKey);
+    const cached = this.prepared.get(draw.file);
     if (cached) {
-      this.prepared.delete(cacheKey);
-      this.prepared.set(cacheKey, cached);
+      this.prepared.delete(draw.file);
+      this.prepared.set(draw.file, cached);
       return cached;
     }
     const surface = this.deps.createSurface(SHEET_WIDTH, SHEET_HEIGHT);
     const context = contextOf(surface, true);
     context.drawImage(image, 0, 0);
     const pixels = context.getImageData(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
-    if (draw.mirrorRight) mirrorRightRows(pixels.data);
-    if (recolour) swapPalette(pixels.data, mappings);
+    mirrorRightRows(pixels.data);
     context.putImageData(pixels, 0, 0);
-    this.prepared.set(cacheKey, surface);
+    this.prepared.set(draw.file, surface);
     if (this.prepared.size > this.limit) this.prepared.delete(this.prepared.keys().next().value as string);
     return surface;
   }

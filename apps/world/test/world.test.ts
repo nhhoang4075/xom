@@ -17,7 +17,7 @@ import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
 import { TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
-import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
+import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import {
   closeStaleZoneVisits,
   createSpace,
@@ -243,7 +243,7 @@ function openSocket(url: string, origin: string | null = ORIGIN): Promise<Client
 async function enter(env: Env, userId: string): Promise<Client> {
   const { connectionToken } = await issueConnectionToken(deps, userId, env.spaceId);
   const c = await openSocket(wsUrl(connectionToken));
-  c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 2 });
+  c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: PROTOCOL_VERSION });
   const snap = await c.waitFor("space:snapshot");
   c.shortId = snap.self.shortId;
   return c;
@@ -480,7 +480,7 @@ describe("upgrade security", () => {
     const other = await mkEnv();
     const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
     const c = await openSocket(wsUrl(connectionToken));
-    c.send({ type: "space:join", spaceId: other.spaceId, protocolVersion: 2 });
+    c.send({ type: "space:join", spaceId: other.spaceId, protocolVersion: PROTOCOL_VERSION });
     const r = await c.waitFor("message:rejected");
     expect(r.code).toBe("forbidden");
     await c.waitClosed();
@@ -866,7 +866,7 @@ describe("space lifecycle and shutdown", () => {
       ws.addEventListener("open", () => resolve(new Client(ws)), { once: true });
       ws.addEventListener("error", () => reject(new Error("socket error")), { once: true });
     });
-    sock.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: 2 });
+    sock.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: PROTOCOL_VERSION });
     await sock.waitFor("space:snapshot");
     const id = cid();
     sock.send({ type: "chat:send", clientMsgId: id, channel: "space", text: "trước khi tắt" });
