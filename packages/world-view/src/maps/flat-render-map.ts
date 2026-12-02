@@ -1,4 +1,5 @@
 import { HITBOX_H, HITBOX_W, type MapData } from "@xom/core/sim";
+import { TILE_PX } from "@xom/protocol/enums";
 import { EMPTY_TILE, type RenderMap } from "#src/maps/render-map.ts";
 
 const FLOOR_COLOR = "#e9e9ee";
@@ -19,7 +20,13 @@ export function flatRenderMap(
     drawn: false,
     floor: { tiles: [{ color: FLOOR_COLOR, ops: [] }], rows: floorRows },
     floorShadows: { tiles: [], rows: floorRows.map((r) => r.map(() => EMPTY_TILE)) },
-    walls: { tiles: [{ color: WALL_COLOR, ops: [] }], rows: wallRows },
+    walls: {
+      tiles: [{ color: WALL_COLOR, ops: [] }],
+      rows: wallRows,
+      sortY: wallRows.map((row, y) =>
+        row.map((tile) => (tile === EMPTY_TILE ? EMPTY_TILE : (y + 1) * TILE_PX)),
+      ),
+    },
     itemKinds: [],
     items: [],
     zones: data.zones.map(({ mapKey, name, privacy, mode, rect }) => ({ mapKey, name, privacy, mode, rect })),

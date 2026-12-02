@@ -1,6 +1,6 @@
 # world-view
 
-Purpose: Phaser 4 view of one space. It draws the floor, walls, items (furniture and doors), zones and layered avatars with names and chat bubbles from state it is given. It makes no network calls, reads no database and does not use React. It never writes state.
+Purpose: Phaser 4 view of one space. It draws the floor, y-sorted walls, items (furniture and doors), zones, the `over` layer and layered avatars with names and chat bubbles from state it is given. It makes no network calls, reads no database and does not use React. It never writes state.
 
 Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02/12/2026 on the team_office drawing source).
 
@@ -9,12 +9,12 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 | Path | What it holds |
 |---|---|
 | `src/` | Entry point, `createWorldView`, the input types the scene reads |
-| `src/avatar/` | Level-of-detail rules for names and chat bubbles |
-| `src/camera/` | Default zoom and indicator scale |
+| `src/avatar/` | Level-of-detail rules for names, bubbles and the walk, hover reveal, occlusion test |
+| `src/camera/` | Zoom presets, default zoom, wheel and pinch steps, indicator scale, zoom level |
 | `src/items/` | Pure item rules: anchor and sort geometry, door state, active obstacles |
 | `src/look/` | Layered avatar: body, outfit and hair sheets, bake to one 192 x 832 canvas, bake queue, texture reference count |
 | `src/maps/` | Render data types, flat fallback map, team_office render data, item builder |
-| `src/scene/` | Phaser scene, tile layers, item sprites, shadows, collision overlay, avatar sprites and labels, zones, depth values |
+| `src/scene/` | Phaser scene, tile layers, wall sprites, item sprites, shadows, collision overlay, avatar sprites and labels, occlusion copy, zones, depth values |
 | `scripts/` | Build steps for render data, tilesets and item sheets |
 | `test/` | Unit tests for the pure modules |
 
@@ -29,7 +29,7 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 ## How the render data is built
 
 1. The owner draws team_office in `design/` (`world-layout.team_office.compact.json`, `collision.team_office.json`, `collision-export.team_office.json`). These files are the source of the map, not Tiled (`spec/_decisions.md`, 02/12/2026). The items come from `collision-export.team_office.json`, the same export that feeds the server collision data.
-2. `maps:build` runs `scripts/maps-build.ts`, which turns them into `src/maps/team-office.render.json`: the three tile grids plus `itemKinds` (one sprite recipe per distinct item key) and `items` (one entry per placed item with anchor, footprint, sort line, depth group, placement, shadow and door key). That JSON is committed and never edited by hand. `test/maps/team-office-render.test.ts` checks that the committed file equals what the build produces.
+2. `maps:build` runs `scripts/maps-build.ts`, which turns them into `src/maps/team-office.render.json`: the three tile grids (the walls grid also carries one sort line per tile, from the `sortY` of each wall kind in the export) plus `itemKinds` (one sprite recipe per distinct item key) and `items` (one entry per placed item with anchor, footprint, sort line, depth group, placement, shadow and door key). That JSON is committed and never edited by hand. `test/maps/team-office-render.test.ts` checks that the committed file equals what the build produces.
 
 ## How the tilesets are built
 
@@ -45,12 +45,14 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 
 - Each avatar is one sprite. Its sheet is composed in the browser from the layer sheets of its `Look` (`src/look/README.md`) and cached by look key. While a look waits, or when one of its sheets is missing, the avatar shows the grey default shape.
 - The `Look` on the wire has `body`, `outfit` and `hair`; outfit and hair carry the variant, so each colour is a separate sheet (see `src/look/README.md`).
-- Names sit under the feet, bubbles above the head for 4 s, both as map indicators of constant screen size. At far zoom an avatar is a dot tinted by presence.
+- Names sit under the feet, bubbles above the head for 4 s, both as map indicators of constant screen size. At `mid` zoom only the own avatar and people in the same zone have a name, bubbles are one shortened line and a walking avatar plays 2 walk frames. At `far` zoom an avatar is a dot tinted by presence, names show on hover, bubbles are hidden.
 - Layer sheets are fetched on demand from `<assetBase>/avatars/`. Until `bun run assets:build` has written the avatar sheets into `apps/web/public/world/avatars/`, every avatar is grey: this is the state of the repository, not a bug of the view.
 
 ## Items, shadows, doors and the collision overlay
 
-- Items are y-sorted with the world: depth `1000 + sortY + x / 100000`. Items hung on a wall are not sorted and draw at the wall-decor depth. See `src/scene/README.md` for the depth table.
+- Wall tiles and items are y-sorted with the avatars: depth `1000 + sortY + x / 100000`. An avatar whose feet are north of a wall's sort line is hidden behind that wall; one south of it is drawn over it. Items hung on a wall take the sort line of the wall they hang on and sit half a unit above it. See `src/scene/README.md` for the depth table.
+- The `over` layer (depth 100000: lintels, roofs, canopies) is drawn above the sorted world when a map has one; team_office has no over data yet. When the own avatar's body box meets a non-empty over tile, a copy of it is drawn tinted at alpha 0.35 above the layer (depth 100001).
+- Zoom jumps by preset: 2, 1.5, 1, 0.75 (`near`), 0.625, 0.5 (`mid`), 0.375, 0.25 (`far`) and fit-to-map, by mouse wheel or two-finger pinch. It starts at 1, or 0.75 on a view narrower than 480 px.
 - Each item with a collider and a floor placement gets one soft ellipse shadow at the shadow depth. Doors and wall-hung items get none.
 - A door item has two states, `default` (closed) and `open`. The view computes the state from the avatar foot positions with the core `syncDoors`; no new server message is needed. The three door kinds play their frames from 0 to the open frame (and back) at 12 frames per second; this is drawing only and colliders do not wait for it.
 - The collision overlay draws the shapes of `@xom/core` collision data: blocking obstacles in red (for the current door state), door triggers in green, avatar foot boxes in cyan, locked area bounds in light orange with their gate tiles in stronger orange (these block walking while the area is locked, with no obstacle drawn), and zone rectangles as purple outlines (zone rules gate entry by the foot tile). It is hidden by default. Press the Backquote key (the key left of 1) while the map has focus, pass `collisionDebug: true` to `createWorldView`, or call `view.setCollisionDebug(true)`.

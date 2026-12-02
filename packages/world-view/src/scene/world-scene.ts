@@ -1,13 +1,19 @@
 import type { MapData } from "@xom/core/sim";
 import { TILE_PX } from "@xom/protocol/enums";
 import Phaser from "phaser";
-import { defaultZoom } from "#src/camera/zoom.ts";
+import type { WorldPointer } from "#src/avatar/hover.ts";
+import { cameraBounds } from "#src/camera/camera-bounds.ts";
+import { PinchStepper, WheelStepper } from "#src/camera/zoom-gestures.ts";
+import type { Size, ZoomDirection } from "#src/camera/zoom-presets.ts";
+import { ZoomState } from "#src/camera/zoom-state.ts";
 import { DoorStates } from "#src/items/door-states.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
 import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
-import { addBaseLayers, loadTilesets } from "#src/scene/tile-layers.ts";
+import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
+import { addTileLayers, loadTilesets } from "#src/scene/tile-layers.ts";
+import { WallSprites } from "#src/scene/wall-sprites.ts";
 import { ZoneOverlay } from "#src/scene/zone-overlay.ts";
 import type { AvatarSnapshot, WorldColors, WorldViewSource } from "#src/scene-input.ts";
 
@@ -25,9 +31,15 @@ export class WorldScene extends Phaser.Scene {
   private avatars!: AvatarSprites;
   private items!: ItemSprites;
   private doors!: DoorStates;
+  private ghosts!: OcclusionGhosts;
   private collisionOverlay!: CollisionOverlay;
   private collisionDebug: boolean;
   private followed: Phaser.GameObjects.GameObject | undefined;
+  private zoomState!: ZoomState;
+  private mapPx!: Size;
+  private readonly wheel = new WheelStepper();
+  private readonly pinch = new PinchStepper();
+  private pointerInside = false;
 
   constructor(private readonly opts: WorldSceneOptions) {
     super("world");
@@ -41,9 +53,9 @@ export class WorldScene extends Phaser.Scene {
 
   create(): void {
     const { map, colors, collision } = this.opts;
-    const origin = -map.pad * TILE_PX;
-    const baked = addBaseLayers(this, map);
-    if (map.drawn && !baked)
+    const baked = addTileLayers(this, map);
+    const walls = new WallSprites(this, map);
+    if (map.drawn && !(baked && walls.baked))
       console.info("world-view: tilesets missing, drawing flat tiles (run `bun run assets:build`)");
 
     this.items = new ItemSprites(this, map);
@@ -57,16 +69,66 @@ export class WorldScene extends Phaser.Scene {
 
     this.zones = new ZoneOverlay(this, map, colors);
     this.avatars = new AvatarSprites(this, colors, this.opts.assetBase);
+    this.ghosts = new OcclusionGhosts(this, map);
+    this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
+    this.zoomState = new ZoomState(this.mapPx);
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(map.outside);
-    cam.setBounds(origin, origin, (map.width + 2 * map.pad) * TILE_PX, (map.height + 2 * map.pad) * TILE_PX);
-    cam.centerOn((map.width * TILE_PX) / 2, (map.height * TILE_PX) / 2);
-    cam.setZoom(defaultZoom(this.scale.width));
+    this.applyZoom();
+    cam.centerOn(this.mapPx.width / 2, this.mapPx.height / 2);
     this.scale.on(Phaser.Scale.Events.RESIZE, () => {
-      cam.setZoom(defaultZoom(this.scale.width));
+      this.applyZoom();
       if (this.followed) this.follow(this.followed);
     });
+    this.input.addPointer(1);
+    this.input.on(
+      Phaser.Input.Events.POINTER_WHEEL,
+      (_pointer: unknown, _over: unknown, _dx: number, dy: number) =>
+        this.stepZoom(this.wheel.push(dy, performance.now())),
+    );
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, () => {
+      this.pointerInside = true;
+    });
+    this.input.on(Phaser.Input.Events.GAME_OUT, () => {
+      this.pointerInside = false;
+    });
+  }
+
+  private viewport(): Size {
+    return { width: this.scale.width, height: this.scale.height };
+  }
+
+  private applyZoom(): void {
+    const cam = this.cameras.main;
+    const zoom = this.zoomState.zoom(this.viewport());
+    const bounds = cameraBounds(this.mapPx, this.opts.map.pad * TILE_PX, zoom, this.viewport());
+    cam.setZoom(zoom);
+    cam.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
+  }
+
+  private stepZoom(direction: ZoomDirection | null): void {
+    if (!direction) return;
+    this.zoomState.step(direction, this.viewport());
+    this.applyZoom();
+  }
+
+  private pinchZoom(): void {
+    const { pointer1, pointer2 } = this.input;
+    if (!(pointer1?.isDown && pointer2?.isDown)) {
+      this.pinch.end();
+      return;
+    }
+    this.stepZoom(
+      this.pinch.move(Phaser.Math.Distance.Between(pointer1.x, pointer1.y, pointer2.x, pointer2.y)),
+    );
+  }
+
+  private hoverPoint(cam: Phaser.Cameras.Scene2D.Camera): WorldPointer | null {
+    const pointer = this.input.activePointer;
+    if (!this.pointerInside || (pointer.wasTouch && !pointer.isDown)) return null;
+    pointer.updateWorldPoint(cam);
+    return { x: pointer.worldX, y: pointer.worldY };
   }
 
   setCollisionDebug(visible: boolean): void {
@@ -88,12 +150,14 @@ export class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const { source } = this.opts;
     const avatars: AvatarSnapshot[] = [...source.avatars(performance.now())];
-    this.avatars.update(avatars, performance.now(), cam.zoom);
+    this.pinchZoom();
+    this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam));
     this.zones.update(source.zones(), cam.zoom);
     this.doors.follow(avatars);
     this.items.update(this.doors);
     this.collisionOverlay.update(avatars);
     const self = this.avatars.selfSprite();
+    this.ghosts.update(self ? [self] : []);
     if (self !== this.followed) {
       this.followed = self;
       if (self) this.follow(self);

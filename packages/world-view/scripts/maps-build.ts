@@ -1,8 +1,8 @@
 import { join } from "node:path";
-import type { TeamOfficeItemsExport } from "#src/maps/build-team-office-items.ts";
 import {
   buildTeamOfficeRender,
   type TeamOfficeCollision,
+  type TeamOfficeExport,
   type TeamOfficeLayout,
 } from "#src/maps/build-team-office-render.ts";
 import { formatRenderMap } from "#src/maps/format-render-map.ts";
@@ -17,7 +17,7 @@ const collision = (await Bun.file(
 
 const exported = (await Bun.file(
   join(repoRoot, "design/collision-export.team_office.json"),
-).json()) as TeamOfficeItemsExport;
+).json()) as TeamOfficeExport;
 
 const map = buildTeamOfficeRender(layout, collision, exported);
 const out = join(import.meta.dir, "../src/maps/team-office.render.json");

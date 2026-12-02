@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { TeamOfficeItemsExport } from "#src/maps/build-team-office-items.ts";
 import {
   buildTeamOfficeRender,
   type TeamOfficeCollision,
+  type TeamOfficeExport,
   type TeamOfficeLayout,
 } from "#src/maps/build-team-office-render.ts";
 import { formatRenderMap } from "#src/maps/format-render-map.ts";
@@ -15,7 +15,7 @@ const layout = (await Bun.file(
 const collision = (await Bun.file(`${designDir}/collision.team_office.json`).json()) as TeamOfficeCollision;
 const exported = (await Bun.file(
   `${designDir}/collision-export.team_office.json`,
-).json()) as TeamOfficeItemsExport;
+).json()) as TeamOfficeExport;
 const committed = await Bun.file(`${import.meta.dir}/../../src/maps/team-office.render.json`).text();
 
 const map = buildTeamOfficeRender(layout, collision, exported);

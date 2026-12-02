@@ -15,11 +15,13 @@ export interface BubbleSource {
 export interface NameRelation {
   isSelf: boolean;
   sameZone: boolean;
+  hovered: boolean;
 }
 
 export function nameVisible(level: ZoomLevel, relation: NameRelation): boolean {
   if (level === "near") return true;
-  return level === "mid" && (relation.isSelf || relation.sameZone);
+  if (level === "mid") return relation.isSelf || relation.sameZone;
+  return relation.hovered;
 }
 
 export function bubbleAlive(bubble: BubbleSource | null, now: number): bubble is BubbleSource {

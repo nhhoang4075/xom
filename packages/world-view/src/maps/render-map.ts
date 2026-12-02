@@ -1,4 +1,5 @@
 import type { MapAreaData, MapZoneData, TileRect } from "@xom/core/sim";
+import { TILE_PX } from "@xom/protocol/enums";
 import type { ColliderState } from "@xom/protocol/world";
 
 export const ART_TILE_PX = 16;
@@ -34,6 +35,10 @@ export interface TileSpec {
 export interface TileGrid {
   tiles: readonly TileSpec[];
   rows: readonly (readonly number[])[];
+}
+
+export interface SortedTileGrid extends TileGrid {
+  sortY: readonly (readonly number[])[];
 }
 
 export type RenderZone = Pick<MapZoneData, "mapKey" | "name" | "privacy" | "mode" | "rect">;
@@ -93,6 +98,7 @@ export interface RenderItem {
   placement: ItemPlacement;
   group: ItemGroup;
   sortY: number;
+  wallSortY?: number;
   layer: number;
   shadow?: ItemShadow;
   doorKey?: string;
@@ -107,7 +113,8 @@ export interface RenderMap {
   drawn: boolean;
   floor: TileGrid;
   floorShadows: TileGrid;
-  walls: TileGrid;
+  walls: SortedTileGrid;
+  over?: TileGrid;
   itemKinds: readonly ItemKind[];
   items: readonly RenderItem[];
   zones: readonly RenderZone[];
@@ -119,8 +126,29 @@ export interface RenderMap {
 export const BASE_LAYERS = ["floor", "shadows", "walls"] as const;
 export type BaseLayer = (typeof BASE_LAYERS)[number];
 
-export function tilesetFile(mapKey: string, layer: BaseLayer): string {
+export const OVER_LAYER = "over";
+export type TilesetLayer = BaseLayer | typeof OVER_LAYER;
+
+export function tilesetFile(mapKey: string, layer: TilesetLayer): string {
   return `${mapKey}-${layer}.png`;
+}
+
+export interface LayerGrid {
+  layer: TilesetLayer;
+  grid: TileGrid;
+}
+
+export function tilesetGrids(map: RenderMap): readonly LayerGrid[] {
+  const base = BASE_LAYERS.map((layer) => ({ layer, grid: gridOf(map, layer) }));
+  return map.over ? [...base, { layer: OVER_LAYER, grid: map.over }] : base;
+}
+
+export function tileFramePosition(index: number): { x: number; y: number } {
+  const stride = TILE_PX + TILESET_SPACING;
+  return {
+    x: TILESET_MARGIN + (index % TILESET_COLUMNS) * stride,
+    y: TILESET_MARGIN + Math.floor(index / TILESET_COLUMNS) * stride,
+  };
 }
 
 export function gridOf(map: RenderMap, layer: BaseLayer): TileGrid {

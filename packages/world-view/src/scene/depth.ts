@@ -1,17 +1,19 @@
+import { TILE_PX } from "@xom/protocol/enums";
 import type { RenderItem } from "#src/maps/render-map.ts";
 
 export const DEPTH = {
   floor: 0,
   floorDecor: 1,
   shadows: 2,
-  walls: 3,
-  wallDecor: 4,
   sortedBase: 1000,
+  over: 100000,
+  occludedAvatar: 100001,
   collisionDebug: 150000,
   indicators: 200000,
 } as const;
 
 export const LAYER_DEPTH_STEP = 0.1;
+export const WALL_DECOR_LIFT = 0.5;
 
 export type IndicatorKind = "name" | "bubble";
 
@@ -25,12 +27,16 @@ export function worldDepth(x: number, y: number, layer = 0): number {
   return DEPTH.sortedBase + y + x / 100000 + layer * LAYER_DEPTH_STEP;
 }
 
-export function itemDepth(item: Pick<RenderItem, "group" | "x" | "sortY" | "layer">): number {
+export function wallTileDepth(tx: number, sortY: number): number {
+  return worldDepth(tx * TILE_PX, sortY);
+}
+
+export function itemDepth(item: Pick<RenderItem, "group" | "x" | "sortY" | "wallSortY" | "layer">): number {
   switch (item.group) {
     case "floor-decor":
       return DEPTH.floorDecor;
     case "wall-decor":
-      return DEPTH.wallDecor;
+      return worldDepth(item.x, item.wallSortY ?? item.sortY, item.layer) + WALL_DECOR_LIFT;
     case "sorted":
       return worldDepth(item.x, item.sortY, item.layer);
   }
