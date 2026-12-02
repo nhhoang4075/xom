@@ -1,141 +1,141 @@
-# 03 · Kiến trúc
+# 03 · Architecture
 
-> Tên theo `00-glossary.md`. Lý do và so sánh chi tiết: `docs/kien-truc.html`, `docs/index.html` (tab Tech stack, Hạ tầng).
+> Names follow `00-glossary.md`. Reasons and detailed comparisons: `docs/kien-truc.html`, `docs/index.html` (tabs Tech stack, "Hạ tầng" (Infrastructure)).
 
-## 1. Tổng thể
+## 1. Overview
 
 ```
-Trình duyệt (apps/web: Next.js + packages/world-view: Phaser 4)
+Browser (apps/web: Next.js + packages/world-view: Phaser 4)
   │ HTTPS REST        │ WSS (MessagePack)     │ WSS (Yjs)        │ WebRTC
   ▼                   ▼                       ▼                  ▼
 apps/api (NestJS)   apps/world (Bun.serve)  apps/collab       LiveKit Cloud
   │                   │                       (Hocuspocus)         │ webhook
   ├── PostgreSQL ◄────┼───────────────────────┤                    ▼
-  ├── Redis ◄─────────┤  presence, khoá phòng, nhịp chung     apps/api
-  ├── R2 (ký URL)     │
+  ├── Redis ◄─────────┤  presence, room locks, shared rhythms     apps/api
+  ├── R2 (URL signing)│
   └── EventBus (Redis Streams `bus:activity`) ◄── world, api, collab
                          ▼
-                    apps/worker: thưởng, tụ họp, chuỗi, nhắc lịch, thông báo
+                    apps/worker: rewards, gatherings, streaks, calendar reminders, notifications
 ```
 
-Web, api, world, collab, worker, Postgres, Redis chạy trên Railway (Singapore, private network). WebRTC đi thẳng từ trình duyệt tới LiveKit Cloud.
+Web, api, world, collab, worker, Postgres, Redis run on Railway (Singapore, private network). WebRTC goes straight from the browser to LiveKit Cloud.
 
-## 2. Các app
+## 2. The apps
 
-| App | Việc | Không làm |
+| App | Job | Does not do |
 |---|---|---|
-| `apps/web` | Trang, giao diện, ráp `MediaClient`, chạy `packages/world-view` | Không tính quyền, không tính thưởng |
-| `apps/api` | REST: tài khoản, mạng xã hội, space, zone, đồ vật, mua bán, file, lịch, ký `MediaToken`, webhook LiveKit | Không giữ trạng thái trong bộ nhớ (chạy nhiều bản sao được) |
-| `apps/world` | WebSocket: `SpaceSim` mỗi space (vị trí, va chạm, zone), tick 15 Hz, presence, chat, khoá phòng/xin vào, phiên tập trung, nhịp chung; phát `BusEvent` | Không ký token LiveKit (hỏi api hoặc dùng hàm chung trong services), không cộng Xu |
-| `apps/collab` | Hocuspocus: đồng bộ và lưu `collab_docs`; phát `collab.contributed` | Không xử lý quyền ngoài kiểm tra token khi kết nối |
-| `apps/worker` | Đọc EventBus (consumer group): ghi thưởng, phát hiện tụ họp, chuỗi, nhiệm vụ, vườn, điểm danh sự kiện, thông báo; job nhắc lịch, dọn file xoá mềm | Không nhận request từ người dùng |
+| `apps/web` | Pages, UI, assembles `MediaClient`, runs `packages/world-view` | Does not compute permissions, does not compute rewards |
+| `apps/api` | REST: accounts, social, spaces, zones, items, buying and selling, files, calendar, signing `MediaToken`, LiveKit webhooks | Keeps no state in memory (can run multiple replicas) |
+| `apps/world` | WebSocket: one `SpaceSim` per space (positions, collision, zones), tick 15 Hz, presence, chat, room lock/asking to enter, focus sessions, shared rhythms; emits `BusEvent` | Does not sign LiveKit tokens (asks api or uses the shared function in services), does not add Xu |
+| `apps/collab` | Hocuspocus: syncs and stores `collab_docs`; emits `collab.contributed` | Handles no permissions beyond checking the token on connection |
+| `apps/worker` | Reads EventBus (consumer group): writes rewards, detects gatherings, streaks, quests, gardens, event attendance, notifications; calendar reminder jobs, cleanup of soft-deleted files | Takes no requests from users |
 
-Một space chỉ do **một** tiến trình world mô phỏng tại một thời điểm (định tuyến theo `spaceId`). Giai đoạn đầu chỉ chạy một bản world.
+A space is simulated by only **one** world process at a time (routed by `spaceId`). In the first phase only one world instance runs.
 
-## 3. Các package và luật import
+## 3. The packages and import rules
 
-| Package | Chứa | Được import |
+| Package | Contains | May import |
 |---|---|---|
-| `packages/core` | Luật thuần: `rules` (luật theo miền, mỗi miền một file: `zone`, `focus`, `economy`, `permissions`…; hằng số + hàm thuần, xem `02-domain.md`), `sim` (mô phỏng di chuyển, va chạm, zone, tầm gần), `catalog`, `ports` | Không gì cả, trừ hằng enum từ `@xom/protocol/enums` (`import type` hoặc hằng thuần) |
-| `packages/protocol` | Schema zod message realtime, `BusEvent`, DTO REST, codec MessagePack, generator `contracts/` | `zod`, `@msgpack/msgpack` |
-| `packages/services` | Use case: `enterZone`, `purchaseItem`, `grantReward`, `startFocus`, `uploadFile`… nhận port và `db` qua tham số | `core`, `protocol`, `db` |
-| `packages/db` | Drizzle schema, migration, truy vấn | `drizzle-orm`, `protocol/enums` |
-| `packages/adapters` | Cài đặt port bằng SDK thật và bản giả | `core` (interface), SDK |
-| `packages/world-view` | Phaser 4: vẽ trạng thái, gửi ý định | `core`, `protocol`, `phaser` |
-| `packages/ui` | Token và component React | React |
-| `apps/*` | Ráp mọi thứ; gọi factory của `packages/adapters` để chọn adapter theo env | Tất cả, trừ app khác |
+| `packages/core` | Pure rules: `rules` (rules by domain, one file per domain: `zone`, `focus`, `economy`, `permissions`…; constants + pure functions, see `02-domain.md`), `sim` (simulation of movement, collision, zones, proximity), `catalog`, `ports` | Nothing, except enum constants from `@xom/protocol/enums` (`import type` or pure constants) |
+| `packages/protocol` | Zod schemas of realtime messages, `BusEvent`, REST DTOs, the MessagePack codec, the `contracts/` generator | `zod`, `@msgpack/msgpack` |
+| `packages/services` | Use cases: `enterZone`, `purchaseItem`, `grantReward`, `startFocus`, `uploadFile`… taking ports and `db` as parameters | `core`, `protocol`, `db` |
+| `packages/db` | Drizzle schema, migrations, queries | `drizzle-orm`, `protocol/enums` |
+| `packages/adapters` | Port implementations with real SDKs and fakes | `core` (interface), SDKs |
+| `packages/world-view` | Phaser 4: draws state, sends intent | `core`, `protocol`, `phaser` |
+| `packages/ui` | Tokens and React components | React |
+| `apps/*` | Assemble everything; call the factory of `packages/adapters` to choose adapters by env | Everything, except other apps |
 
-Biome `noRestrictedImports` chặn: SDK, `drizzle-orm`, `@nestjs/*`, `hono`, `bun`, `node:*` trong `packages/core`; SDK, `@nestjs/*`, `@xom/adapters` trong `packages/services`.
+Biome `noRestrictedImports` blocks: SDKs, `drizzle-orm`, `@nestjs/*`, `hono`, `bun`, `node:*` in `packages/core`; SDKs, `@nestjs/*`, `@xom/adapters` in `packages/services`.
 
-## 4. Port và adapter
+## 4. Ports and adapters
 
-| Port | Adapter thật | Bản giả (local, test) |
+| Port | Real adapter | Fake (local, test) |
 |---|---|---|
-| `MediaProvider` | LiveKit Cloud | token giả |
-| `MediaClient` (trình duyệt) | livekit-client | ô màu có tên |
-| `Recorder` | LiveKit Egress → R2 | file rỗng |
-| `ObjectStore` | R2 (S3 API) | thư mục đĩa, bộ nhớ |
-| `HumanCheck` | Turnstile | luôn qua |
-| `IdentityProvider` | Google OAuth, email magic link | chọn user có sẵn |
-| `Mailer` | dịch vụ email qua **HTTPS API** (đề xuất Resend). Không dùng SMTP: Railway chặn SMTP ra ngoài ở gói Free/Trial/Hobby, chỉ mở từ gói Pro | in link ra console |
-| `Notifier` | Web Push (VAPID) | mảng trong bộ nhớ |
-| `EventBus` | Redis Streams | bộ nhớ |
-| `JobQueue` | BullMQ | chạy ngay |
-| `LlmProvider` (tuỳ chọn) | AI Gateway | câu cố định |
-| `Clock` | đồng hồ hệ thống | đồng hồ tua được |
-| `FileScanner` (sau beta) | ClamAV | luôn sạch |
+| `MediaProvider` | LiveKit Cloud | fake token |
+| `MediaClient` (browser) | livekit-client | coloured box with a name |
+| `Recorder` | LiveKit Egress → R2 | empty file |
+| `ObjectStore` | R2 (S3 API) | disk directory, memory |
+| `HumanCheck` | Turnstile | always passes |
+| `IdentityProvider` | Google OAuth, email magic link | pick an existing user |
+| `Mailer` | email service over an **HTTPS API** (Resend proposed). No SMTP: Railway blocks outbound SMTP on the Free/Trial/Hobby plans, only opens it from the Pro plan | print the link to the console |
+| `Notifier` | Web Push (VAPID) | array in memory |
+| `EventBus` | Redis Streams | memory |
+| `JobQueue` | BullMQ | runs immediately |
+| `LlmProvider` (optional) | AI Gateway | fixed sentence |
+| `Clock` | system clock | clock that can be fast-forwarded |
+| `FileScanner` (after beta) | ClamAV | always clean |
 
-Mỗi port có một bộ contract test chạy cho mọi adapter của nó (`packages/adapters/test/*-contract.ts`). Thiếu biến môi trường của adapter thật thì app dừng ngay khi khởi động, không âm thầm quay về bản giả.
+Each port has a set of contract tests that runs for all of its adapters (`packages/adapters/test/*-contract.ts`). If an environment variable of a real adapter is missing, the app stops right at start-up; it does not silently fall back to the fake.
 
-Trong `apps/api`, `AppModule` lắp port bằng DI token: `{ provide: MEDIA, useFactory: createMedia }`, controller nhận qua `@Inject(MEDIA)` rồi gọi use case trong `packages/services`. World và worker gọi cùng use case đó, không qua Nest.
+In `apps/api`, `AppModule` wires ports with DI tokens: `{ provide: MEDIA, useFactory: createMedia }`, the controller receives them through `@Inject(MEDIA)` and then calls the use case in `packages/services`. World and worker call the same use case, not through Nest.
 
-## 5. Ai ghi bảng nào
+## 5. Who writes which table
 
-Mỗi bảng chỉ một app ghi; app khác đọc hoặc gửi `BusEvent`. Chi tiết cột: `06-data.md`.
+Each table is written by only one app; other apps read or send a `BusEvent`. Column details: `06-data.md`.
 
-| App | Ghi |
+| App | Writes |
 |---|---|
 | api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks` |
 | collab | `collab_docs` |
 | worker | `gatherings`, `gathering_members`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications` |
-| api **và** worker | `wallets`, `ledger_entries`: ngoại lệ duy nhất. api trừ khi mua, worker cộng khi thưởng; cả hai chỉ đi qua hàm trong `packages/services/economy` (khoá dòng ví bằng `SELECT … FOR UPDATE`, `idempotency_key` unique) |
+| api **and** worker | `wallets`, `ledger_entries`: the only exception. api debits on purchase, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
-Ngoại lệ cấp cột (chỉ đúng cột đó, không hơn):
+Column-level exceptions (only that column, nothing more):
 
-| Cột | App ghi thêm | Lý do |
+| Column | Additional writer app | Reason |
 |---|---|---|
-| `notifications.read_at` | api (đánh dấu đã đọc, xoá theo yêu cầu người dùng) | worker tạo thông báo, người dùng đọc qua REST |
-| `space_items.state` | world (`item:set_state`: bật radio, lật trang máy chiếu…) | trạng thái đổi liên tục, phải đi cùng tick; api vẫn sở hữu mọi cột còn lại |
-| `connection_tokens.consumed_at` | world (tiêu `connectionToken` khi mở WebSocket, qua `verifyConnectionToken` trong `packages/services`) | token dùng một lần phải được tiêu nguyên tử đúng lúc nối; api chỉ INSERT |
-| `focus_sessions` khi xác nhận qua REST | không có: api phát `focus.confirmed`, world áp vào phiên | giữ đúng một app ghi |
+| `notifications.read_at` | api (mark as read, delete on user request) | worker creates notifications, users read them over REST |
+| `space_items.state` | world (`item:set_state`: turn on the radio, turn projector pages…) | the state changes constantly and must go with the tick; api still owns all other columns |
+| `connection_tokens.consumed_at` | world (consumes the `connectionToken` when the WebSocket opens, through `verifyConnectionToken` in `packages/services`) | a single-use token must be consumed atomically at the moment of connecting; api only INSERTs |
+| `focus_sessions` when confirming over REST | none: api emits `focus.confirmed`, world applies it to the session | keeps exactly one writer app |
 
-Trạng thái tạm sống ở Redis, do world ghi: presence, khoá phòng (`zonelock:{zoneId}`), xin vào (`knock:{zoneId}:{userId}`), vé qua cửa sau khi được chấp nhận (`zonepass:{zoneId}:{userId}`), nhịp chung.
+Temporary state lives in Redis, written by world: presence, room lock (`zonelock:{zoneId}`), request to enter (`knock:{zoneId}:{userId}`), the pass-through ticket after being accepted (`zonepass:{zoneId}:{userId}`), shared rhythm.
 
-## 6. Luồng chính
+## 6. Main flows
 
-**Vào một zone**
-1. Client gửi `avatar:move`. World (`SpaceSim`) thấy avatar bước qua ranh giới zone.
-2. Zone `private` mà user không có trong `zone_access`, hoặc zone đang khoá: world coi ranh giới là tường, gửi `zone:blocked` kèm lý do (client hiện nút **Xin vào** nếu đang khoá).
-3. Được vào: world ghi `zone_visits`, phát `zone.entered`, gửi `zone:entered` kèm trạng thái nhịp chung và tóm tắt kệ, rồi gửi riêng `chat:history` của kênh zone; ký `MediaToken` cho `zone-{zoneId}` (dùng chung hàm của `packages/services` với api) và gửi `media:granted`.
+**Entering a zone**
+1. The client sends `avatar:move`. World (`SpaceSim`) sees the avatar step across the zone boundary.
+2. A `private` zone where the user is not in `zone_access`, or a locked zone: world treats the boundary as a wall and sends `zone:blocked` with the reason (the client shows the **Xin vào** (Ask to enter) button if it is locked).
+3. Allowed in: world writes `zone_visits`, emits `zone.entered`, sends `zone:entered` with the shared rhythm state and the shelf summary, then sends the zone channel's `chat:history` separately; signs a `MediaToken` for `zone-{zoneId}` (sharing the function of `packages/services` with api) and sends `media:granted`.
 
-**Khoá phòng và xin vào**
-1. Người trong zone gửi `zone:lock`. World ghi Redis, phát `zone:locked` cho cả space (để bản đồ hiện ổ khoá).
-2. Người ngoài gửi `zone:knock`. World gửi `zone:knocked` cho mọi người trong zone; ai đó trả lời `zone:answer`. Hết 60 giây không ai trả lời thì kết thúc `expired`.
-3. Được chấp nhận: người xin vào nhận quyền đi qua ranh giới cho tới khi rời zone. Người cuối cùng rời zone thì khoá tự mở (`zone:unlocked`).
+**Room lock and asking to enter**
+1. A person in the zone sends `zone:lock`. World writes Redis, emits `zone:locked` to the whole space (so the map shows the padlock).
+2. A person outside sends `zone:knock`. World sends `zone:knocked` to everyone in the zone; someone answers with `zone:answer`. If nobody answers within 60 seconds it ends `expired`.
+3. Accepted: the requester gets the right to pass the boundary until they leave the zone. When the last person leaves the zone the lock opens by itself (`zone:unlocked`).
 
-**Mở khu mới**: worker thấy công trình (`quests` kiểu build) đủ mọi mục → ghi `space_areas`, phát `area.unlocked` → world nạp lại va chạm và gửi `area:unlocked` cho cả space.
+**Opening a new area**: worker sees a construction project (`quests` of kind build) meet all goals → writes `space_areas`, emits `area.unlocked` → world reloads collisions and sends `area:unlocked` to the whole space.
 
-**Thưởng Xu**
-1. World/api/collab phát `BusEvent` thô (`focus.ended`, `zone.left`, `thanks.sent`, `file.opened`, `collab.contributed`, `meetup.ended`…), không tính Xu.
-2. Worker áp luật trong `packages/core/rules` (trần ngày qua Redis `cap:*`), gọi `grantReward` (ledger + ví user + 20% vào quỹ, một transaction, `idempotencyKey` suy ra từ event).
-3. Worker gửi `wallet:changed` cho user qua world (world đọc stream thông báo hoặc pub/sub Redis).
+**Xu rewards**
+1. World/api/collab emit raw `BusEvent`s (`focus.ended`, `zone.left`, `thanks.sent`, `file.opened`, `collab.contributed`, `meetup.ended`…), without computing Xu.
+2. Worker applies the rules in `packages/core/rules` (daily cap through Redis `cap:*`), calls `grantReward` (ledger + user wallet + 20% into the fund, one transaction, `idempotencyKey` derived from the event).
+3. Worker sends `wallet:changed` to the user through world (world reads the notification stream or Redis pub/sub).
 
-**Mua đồ bằng quỹ xóm**
-1. Client gọi `POST /v1/spaces/:spaceId/purchases` kèm `Idempotency-Key`. Món trên ngưỡng thì tạo `vote` thay vì mua ngay.
-2. api gọi `purchaseItem`: khoá ví quỹ, ghi ledger, trừ số dư, tạo `space_items`, commit.
-3. api phát `item.purchased`; world gửi `item:placed` cho cả space.
+**Buying an item with the xóm fund**
+1. The client calls `POST /v1/spaces/:spaceId/purchases` with an `Idempotency-Key`. For an item above the threshold a `vote` is created instead of buying immediately.
+2. api calls `purchaseItem`: lock the fund wallet, write the ledger, subtract the balance, create `space_items`, commit.
+3. api emits `item.purchased`; world sends `item:placed` to the whole space.
 
-**Tải file lên kệ hoặc tủ**
-1. `POST /v1/spaces/:spaceId/files` → api kiểm tra quyền, dung lượng, loại → trả URL PUT ký sẵn (5 phút).
-2. Trình duyệt PUT thẳng lên R2. Gọi `POST /v1/files/:fileId/complete` → api kiểm tra kích thước thật, ghi `files`, phát `file.added` → world gửi `files:changed`.
+**Uploading a file to a shelf or the cabinet**
+1. `POST /v1/spaces/:spaceId/files` → api checks permission, capacity, type → returns a presigned PUT URL (5 minutes).
+2. The browser PUTs straight to R2. Calls `POST /v1/files/:fileId/complete` → api checks the real size, writes `files`, emits `file.added` → world sends `files:changed`.
 
-**Nhắc sự kiện**: api tạo `meetups` thì đặt job nhắc (JobQueue) 10 phút trước giờ bắt đầu; worker gửi thông báo và `meetup:starting` (client hiện nút "Đi tới").
+**Event reminders**: when api creates `meetups` it schedules a reminder job (JobQueue) 10 minutes before the start time; worker sends the notification and `meetup:starting` (the client shows an "Đi tới" (Go to) button).
 
-## 7. Môi trường
+## 7. Environments
 
 | | local | staging | production |
 |---|---|---|---|
-| Adapter | bản giả hết, không cần mạng | thật (LiveKit, R2 bucket staging) | thật |
-| Dữ liệu | Postgres + Redis local, seed mẫu | Railway | Railway, sao lưu hằng ngày, giữ 7 bản |
-| Deploy | `bun run dev` | tự động khi merge nhánh chính | khi gắn tag release |
+| Adapters | all fakes, no network needed | real (LiveKit, staging R2 bucket) | real |
+| Data | local Postgres + Redis, sample seed | Railway | Railway, daily backups, 7 copies kept |
+| Deploy | `bun run dev` | automatically on merge to the main branch | when a release tag is added |
 
-## 8. Ngôn ngữ khác
+## 8. Other languages
 
-Service viết bằng Go/Python/Rust tham gia bằng `contracts/` (OpenAPI, AsyncAPI, JSON Schema sinh từ `packages/protocol`), đọc `BusEvent` từ Redis Streams, xác thực bằng JWT EdDSA với public key ở `/.well-known/jwks.json`. Phải qua bộ contract test trong `tools/contract-test`.
+Services written in Go/Python/Rust take part through `contracts/` (OpenAPI, AsyncAPI, JSON Schema generated from `packages/protocol`), read `BusEvent` from Redis Streams, authenticate with EdDSA JWTs using the public key at `/.well-known/jwks.json`. They must pass the contract test suite in `tools/contract-test`.
 
-## 9. Mở rộng
+## 9. Scaling
 
-- Giai đoạn 1 (tới ~100–150 người/space): một topic mỗi space, mỗi tick một message gộp.
-- Giai đoạn 2 (> 150–200 người/space hoặc k6 đo vượt ngân sách): world ghép message theo từng connection với LOD theo `camera:view`.
-- World nghẽn CPU: thay bằng bản Go theo cùng giao thức, chạy chung bộ contract test.
+- Phase 1 (up to ~100–150 people/space): one topic per space, one aggregated message per tick.
+- Phase 2 (> 150–200 people/space, or k6 measures over budget): world assembles messages per connection with LOD by `camera:view`.
+- World runs out of CPU: replace it with a Go version following the same protocol, running the same contract test suite.
