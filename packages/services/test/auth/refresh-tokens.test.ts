@@ -1,4 +1,3 @@
-/** Sessions: refresh tokens (rotation, grace, reuse), access tokens, logout. Real Postgres, own database suffix `auth_sessions` (see ./setup.ts). */
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_CONFIG, logout, refreshSession, verifyAccessToken } from "#src/index.ts";
 import { schema } from "#test/db.ts";
@@ -6,7 +5,6 @@ import { useServices } from "#test/setup.ts";
 
 const { deps, clock, signUp, codeOf } = useServices("auth_sessions");
 
-/** HMAC-SHA256(secret, token) base64url, computed here independently of the code under test (spec/05 §2). */
 async function expectedNext(token: string): Promise<string> {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -24,7 +22,6 @@ describe("access tokens", () => {
     const { auth, user } = await signUp("acc");
     expect(await verifyAccessToken(deps, auth.accessToken)).toBe(user.id);
     expect(await codeOf(verifyAccessToken(deps, "garbage"))).toBe("unauthenticated");
-    // a JWT from the same key but another audience (OAuth state, cursor) is not an AccessToken
     const other = await deps.signer.sign({ sub: user.id }, { audience: "xom:cursor", ttlSeconds: 60 });
     expect(await codeOf(verifyAccessToken(deps, other))).toBe("unauthenticated");
   });
@@ -62,7 +59,6 @@ describe("refresh tokens", () => {
     ]);
     expect(a.session.token).toBe(b.session.token);
     expect(a.session.token).toBe(await expectedNext(session.token));
-    // the chain is not revoked: the next token still rotates
     const c = await refreshSession(deps, a.session.token);
     expect(c.session.token).toBe(await expectedNext(a.session.token));
   });
@@ -74,9 +70,8 @@ describe("refresh tokens", () => {
     const again = await refreshSession(deps, session.token);
     expect(again.session.token).toBe(next.session.token);
     expect(again.session.expiresAt.getTime()).toBe(next.session.expiresAt.getTime());
-    clock.advance(2_000); // 31 s after rotated_at
+    clock.advance(2_000);
     expect(await codeOf(refreshSession(deps, session.token))).toBe("unauthenticated");
-    // whole family revoked, including the token handed out
     expect(await codeOf(refreshSession(deps, next.session.token))).toBe("unauthenticated");
   });
 
@@ -100,7 +95,6 @@ describe("refresh tokens", () => {
     const next = await refreshSession(deps, session.token);
     await logout(deps, next.session.token);
     expect(await codeOf(refreshSession(deps, next.session.token))).toBe("unauthenticated");
-    // reuse of the rotated one inside the grace window does not resurrect a revoked chain
     expect(await codeOf(refreshSession(deps, session.token))).toBe("unauthenticated");
     expect(await codeOf(refreshSession(deps, "never-issued"))).toBe("unauthenticated");
   });

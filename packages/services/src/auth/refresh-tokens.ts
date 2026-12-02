@@ -10,27 +10,16 @@ import { getUserById } from "#src/users/profile.ts";
 
 const { refreshTokens } = schema;
 
-/**
- * RefreshToken vừa cấp, gồm token gốc để đặt vào cookie `xom_rt`, user và hạn dùng.
- * Mỗi token là một dòng `refresh_tokens` (DB chỉ lưu SHA-256); các token xoay từ cùng một lần đăng nhập chung `familyId` (một chuỗi).
- */
 export interface IssuedSession {
   token: string;
   userId: string;
   expiresAt: Date;
 }
 
-/**
- * Token kế tiếp của chuỗi khi xoay `token`: `HMAC-SHA256(REFRESH_TOKEN_SECRET, token)`, base64url (spec/05 §2).
- * Suy ra được nên trong ân hạn server tính lại và trả đúng token kế tiếp đã cấp mà DB vẫn chỉ lưu băm.
- */
 export function nextRefreshToken(deps: Pick<Deps, "config">, token: string): Promise<string> {
   return hmacSha256Base64Url(deps.config.refreshTokenSecret, token);
 }
 
-/**
- * Bắt đầu chuỗi mới lúc đăng nhập: token đầu chuỗi là chuỗi ngẫu nhiên 256-bit, lưu băm SHA-256 vào `refresh_tokens` với `familyId` mới, `userAgent` cắt còn 300 ký tự và hạn `sessionTtlSeconds`.
- */
 export async function createSession(
   deps: Pick<Deps, "db" | "clock" | "ids" | "config">,
   userId: string,
@@ -49,7 +38,6 @@ export async function createSession(
   return { token, userId, expiresAt };
 }
 
-/** Đăng xuất: thu hồi cả chuỗi (`familyId`) của token này. Token lạ thì bỏ qua, không lỗi. */
 export async function revokeSession(deps: Pick<Deps, "db" | "clock">, token: string): Promise<void> {
   const [row] = await deps.db
     .select()
@@ -69,14 +57,6 @@ async function revokeFamily(db: Pick<Deps["db"], "update">, now: Date, familyId:
 
 type RotateOutcome = { kind: "issued"; userId: string; expiresAt: Date } | { kind: "reject" };
 
-/**
- * Xoay RefreshToken (`POST /auth/refresh`) và cấp AccessToken mới (spec/05 §2):
- * - token còn sống, chưa xoay: đặt `rotated_at`, thêm token kế tiếp `HMAC-SHA256(REFRESH_TOKEN_SECRET, token)` cùng chuỗi;
- * - token đã xoay, dùng lại trong `refreshTokenGraceSeconds` (30 giây) sau `rotated_at`: trả lại **đúng** token kế tiếp đã cấp (không cấp thêm, chuỗi không phân nhánh);
- * - token đã xoay, quá ân hạn: coi là bị đánh cắp, thu hồi cả chuỗi;
- * - token lạ, đã thu hồi, hết hạn, hoặc user đã bị xoá: `unauthenticated`.
- * Cả bước chạy trong một transaction khoá dòng token (`FOR UPDATE`), nên hai lời gọi song song cùng token xếp hàng: lời gọi sau thấy `rotated_at` và nhận cùng token kế tiếp.
- */
 export async function refreshSession(
   deps: Pick<Deps, "db" | "clock" | "ids" | "config" | "signer">,
   token: string,

@@ -1,4 +1,3 @@
-/** Signed pagination cursors (spec/05 §4): pure HMAC helper, no database. */
 import { describe, expect, test } from "bun:test";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import { AppError } from "#src/shared/errors.ts";

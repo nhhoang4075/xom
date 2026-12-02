@@ -1,4 +1,3 @@
-/** Connection token. Real Postgres, own database suffix `world_connection_token` (see ./setup.ts). */
 import { describe, expect, test } from "bun:test";
 import {
   acceptInvite,
@@ -30,7 +29,6 @@ describe("connection token", () => {
     const t = await issueConnectionToken(deps, o.user.id, s.spaceId);
     expect(t.worldUrl).toBe("ws://world.test/ws");
     expect(new Date(t.expiresAt).getTime() - clock.now().getTime()).toBe(30_000);
-    // world only needs db + clock
     const ok = await verifyConnectionToken({ db: deps.db, clock }, t.connectionToken);
     expect(ok).toEqual({ userId: o.user.id, spaceId: s.spaceId, role: "owner" });
     expect(await codeOf(verifyConnectionToken(deps, t.connectionToken))).toBe("unauthenticated");
@@ -91,21 +89,17 @@ describe("connection token", () => {
     await acceptInvite(deps, banned.user.id, (await mkInvite()).code);
     await acceptInvite(deps, kicked.user.id, (await mkInvite()).code);
 
-    // Ban row while the member row is still there (the state between the two writes): an old token no longer works.
     const stale = await issueConnectionToken(deps, banned.user.id, s.spaceId);
     await deps.db
       .insert(schema.spaceBans)
       .values({ spaceId: s.spaceId, userId: banned.user.id, bannedBy: o.user.id });
     expect(await codeOf(verifyConnectionToken(deps, stale.connectionToken))).toBe("unauthenticated");
-    // A token issued in that window is refused too (verify checks space_bans, not only space_members).
     const window = await issueConnectionToken(deps, banned.user.id, s.spaceId);
     expect(await codeOf(verifyConnectionToken(deps, window.connectionToken))).toBe("unauthenticated");
-    // After the member row is gone as well, no token is issued and an invite is refused.
     await removeMember(deps, o.user.id, s.spaceId, banned.user.id);
     expect(await codeOf(issueConnectionToken(deps, banned.user.id, s.spaceId))).toBe("not_found");
     expect(await codeOf(acceptInvite(deps, banned.user.id, (await mkInvite()).code))).toBe("forbidden");
 
-    // Removed without a ban: refused until a valid invite brings them back.
     await removeMember(deps, o.user.id, s.spaceId, kicked.user.id);
     expect(await codeOf(issueConnectionToken(deps, kicked.user.id, s.spaceId))).toBe("not_found");
     await acceptInvite(deps, kicked.user.id, (await mkInvite()).code);

@@ -1,4 +1,3 @@
-/** Kiểm tra quyền nhắn tin riêng cho world: nạp dữ kiện từ DB, luật nằm ở `@xom/core/rules`. */
 import { DEFAULT_DM_AUDIENCE, decideDm } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import { and, eq } from "drizzle-orm";
@@ -7,18 +6,8 @@ import type { Deps } from "#src/shared/deps.ts";
 
 const { users, spaceMembers, userSettings, follows } = schema;
 
-/**
- * Kết quả {@link checkDm}.
- * - `ok`: gửi được
- * - `forbidden`: người nhận chặn theo cài đặt riêng tư
- * - `not_found`: người nhận không tồn tại hoặc đã xoá
- */
 export type DmVerdict = "ok" | "forbidden" | "not_found";
 
-/**
- * Kiểm tra người gửi có được nhắn tin riêng (`dm`) cho người nhận không, theo `UserSettings.privacy.dmFrom` của người nhận (spec/04 §9).
- * Mặc định `shared_spaces` (chung ít nhất một xóm); `everyone` cho tất cả; `following` khi người nhận theo dõi người gửi. Chỉ chạy truy vấn mà giá trị `dmFrom` cần.
- */
 export async function checkDm(
   deps: Pick<Deps, "db">,
   senderId: string,

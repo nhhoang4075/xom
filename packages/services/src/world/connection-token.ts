@@ -10,11 +10,6 @@ import { getRole, requireMember } from "#src/spaces/spaces.ts";
 
 const { connectionTokens, spaceBans } = schema;
 
-/**
- * Cấp ConnectionToken để mở WebSocket tới world (phía api; spec/05 §2).
- * Chỉ thành viên của xóm mới được cấp (không thì `forbidden`/`not_found` từ `requireMember`). Token là chuỗi ngẫu nhiên 256-bit, DB chỉ lưu SHA-256, sống 30 giây, dùng một lần.
- * Lưu thành một dòng DB thay vì token ký + bảng jti: việc tiêu thụ phải là một UPDATE nguyên tử dùng chung cho mọi tiến trình world, nên token ký cũng cần dòng này để đảm bảo dùng một lần.
- */
 export async function issueConnectionToken(
   deps: Pick<Deps, "db" | "clock" | "ids" | "config">,
   userId: string,
@@ -33,17 +28,12 @@ export async function issueConnectionToken(
   return { connectionToken: token, worldUrl: deps.config.worldUrl, expiresAt: expiresAt.toISOString() };
 }
 
-/** Kết quả xác thực ConnectionToken: user nào, vào xóm nào, với vai trò gì lúc đó. */
 export interface VerifiedConnection {
   userId: string;
   spaceId: string;
   role: Role;
 }
 
-/**
- * Phía world (chỉ cần `db` và `clock`): tiêu thụ ConnectionToken nguyên tử bằng một UPDATE đặt `consumedAt`.
- * Dùng lần hai, hết hạn, không tồn tại, người dùng không còn là thành viên hoặc đã bị cấm (`space_bans`) đều ném `unauthenticated` (đóng kết nối). Trả `userId`, `spaceId` và `role`.
- */
 export async function verifyConnectionToken(deps: WorldDeps, token: string): Promise<VerifiedConnection> {
   const now = deps.clock.now();
   const [row] = await deps.db

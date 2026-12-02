@@ -8,13 +8,6 @@ import { getUserById, toUserSummary } from "#src/users/profile.ts";
 
 const { follows, users } = schema;
 
-/**
- * Theo dõi một user hoặc space (`POST /follows`).
- * - `targetKind = "space"` chưa hỗ trợ -> ném `validation_failed` kèm thông báo "Chưa hỗ trợ."
- * - Tự theo dõi chính mình -> ném `validation_failed` kèm thông báo "Không thể tự theo dõi chính mình."
- * - Target user không tồn tại hoặc đã bị xoá mềm -> ném `not_found`.
- * - Dùng INSERT ... ON CONFLICT DO NOTHING để idempotent. Gọi lại khi đã theo dõi vẫn thành công (204).
- */
 export async function follow(
   deps: Pick<Deps, "db">,
   followerId: string,
@@ -42,11 +35,6 @@ export async function follow(
     .onConflictDoNothing();
 }
 
-/**
- * Bỏ theo dõi (`DELETE /follows`).
- * - `targetKind = "space"` chưa hỗ trợ -> ném `validation_failed` kèm thông báo "Chưa hỗ trợ."
- * - Xoá dòng follow nếu có. Nếu chưa theo dõi vẫn thành công (204).
- */
 export async function unfollow(
   deps: Pick<Deps, "db">,
   followerId: string,
@@ -68,10 +56,6 @@ export async function unfollow(
     );
 }
 
-/**
- * Danh sách người theo dõi user (`GET /users/:userId/followers`), mới nhất trước, phân trang bằng cursor.
- * User đã xoá mềm không hiện trong danh sách.
- */
 export async function listFollowers(
   deps: Pick<Deps, "db" | "config">,
   targetUserId: string,
@@ -118,11 +102,6 @@ export async function listFollowers(
   return { items: pageRows.map((r) => toUserSummary(r.user)), nextCursor };
 }
 
-/**
- * Danh sách đích mà user đang theo dõi (`GET /users/:userId/following`), mới nhất trước, phân trang bằng cursor.
- * User đã xoá mềm không hiện trong danh sách.
- * Trả kèm `handle` khi targetKind là `user` theo quyết định #84.
- */
 export async function listFollowing(
   deps: Pick<Deps, "db" | "config">,
   followerId: string,

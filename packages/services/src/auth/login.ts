@@ -9,14 +9,10 @@ import type { UserRow } from "#src/users/profile.ts";
 
 const { users, authIdentities } = schema;
 
-/**
- * Kết quả một lần đăng nhập thành công: user, phiên mới (để đặt cookie), `AuthResult` và đường dẫn web nên mở tiếp.
- */
 export interface LoginOutcome {
   user: UserRow;
   session: IssuedSession;
   auth: AuthResult;
-  /** Relative path the web should open next (from the login request), or null. */
   redirectPath: string | null;
 }
 
@@ -33,7 +29,6 @@ export interface Candidate {
   name: string | null;
 }
 
-/** Find or create the user behind a verified login. Linking an identity to an existing account is by verified email. */
 export async function upsertUser(
   deps: Pick<Deps, "db" | "clock" | "ids">,
   c: Candidate,
@@ -94,7 +89,6 @@ export async function upsertUser(
       return user;
     });
   } catch (e) {
-    // two first logins racing on the same email/handle: the loser retries and finds the winner's row
     if (isUniqueViolation(e) && attempt < 2) return upsertUser(deps, c, attempt + 1);
     throw e;
   }

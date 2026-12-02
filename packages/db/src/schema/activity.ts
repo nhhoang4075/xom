@@ -19,15 +19,6 @@ import { focusEndReasonEnum, questKindEnum, questScopeEnum, rhythmEnum, treeStat
 import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
 
-/**
- * Bảng `focus_sessions`: một FocusSession, từ lúc bấm "Bắt đầu tập trung" tới khi dừng. Ghi bởi world.
- * - mỗi user tối đa một phiên đang mở (index duy nhất từng phần `ended_at IS NULL`)
- * - `rhythm`: nhịp (free / 25_5 / 50_10); `zone_id`: zone lúc bắt đầu (cùng `space_id`)
- * - `last_confirmed_at`: lần trả lời hỏi thăm (FocusCheck) gần nhất; bỏ lỡ thì phiên kết thúc ở mốc này
- * - `ended_at` và `end_reason` cùng null hoặc cùng có
- * - `focused_seconds`: số giây được tính, do server tính khi kết thúc
- * - `camera_focus_seconds`: đo tập trung bằng camera (tuỳ chọn, P1), chỉ lưu số giây, không lưu hình
- */
 export const focusSessions = pgTable(
   "focus_sessions",
   {
@@ -38,17 +29,13 @@ export const focusSessions = pgTable(
     spaceId: uuid("space_id")
       .notNull()
       .references(() => spaces.id, { onDelete: "cascade" }),
-    // zone at start; joined a ZoneRhythm if rhythm came from the zone
     zoneId: uuid("zone_id"),
     rhythm: rhythmEnum("rhythm").notNull().default("free"),
     startedAt: tstz("started_at").notNull().defaultNow(),
-    // last FocusCheck answer (or start); session ends here if a check is missed
     lastConfirmedAt: tstz("last_confirmed_at").notNull().defaultNow(),
     endedAt: tstz("ended_at"),
     endReason: focusEndReasonEnum("end_reason"),
-    // credited seconds (server computed at end)
     focusedSeconds: integer("focused_seconds"),
-    // P1 optional camera focus measure: seconds only, never images
     cameraFocusSeconds: integer("camera_focus_seconds"),
     ...timestamps(),
   },
@@ -68,11 +55,6 @@ export const focusSessions = pgTable(
   ],
 );
 
-/**
- * Bảng `zone_visits`: một ZoneVisit, một lần avatar ở trong một zone từ lúc vào đến lúc ra. Dữ liệu gốc để tính tụ họp (Gathering) và điểm danh. Ghi bởi world.
- * `left_at` null = đang ở trong; mỗi user chỉ một lần đang mở trong một xóm.
- * `last_seen_at`: lần cuối world xác nhận lượt còn mở (cập nhật theo lô); khi world khởi động lại, `left_at = last_seen_at`.
- */
 export const zoneVisits = pgTable(
   "zone_visits",
   {
@@ -105,10 +87,6 @@ export const zoneVisits = pgTable(
   ],
 );
 
-/**
- * Bảng `gatherings`: một Gathering (tụ họp), khi từ 3 thành viên cùng ở một zone từ 30 phút trở lên. Worker tính và ghi.
- * `peak_members` (>= 3) là số người đông nhất; mỗi zone chỉ một tụ họp đang mở (`ended_at IS NULL`).
- */
 export const gatherings = pgTable(
   "gatherings",
   {
@@ -136,9 +114,6 @@ export const gatherings = pgTable(
   ],
 );
 
-/**
- * Bảng `gathering_members`: ai tham gia một tụ họp (khoá chính `(gathering_id, user_id)`), vào/ra lúc nào và có mặt bao nhiêu giây (`present_seconds`). Ghi bởi worker.
- */
 export const gatheringMembers = pgTable(
   "gathering_members",
   {
@@ -160,9 +135,6 @@ export const gatheringMembers = pgTable(
   ],
 );
 
-/**
- * Bảng `thanks`: một lần Thanks (cảm ơn) từ user này tới user khác, có thể kèm một file và ghi chú (<= 280 ký tự). Không tự cảm ơn mình (CHECK). Ghi bởi world.
- */
 export const thanks = pgTable(
   "thanks",
   {
@@ -187,12 +159,6 @@ export const thanks = pgTable(
   ],
 );
 
-/**
- * Bảng `streaks`: Streak (chuỗi ngày liên tiếp có hoạt động). "Ngày" theo múi giờ hiệu lực của user (spec/02 §6.5). Ghi bởi worker.
- * - một hàng mỗi user (`user_id` duy nhất)
- * - `current`, `best`: chuỗi hiện tại và dài nhất (`best >= current`); `last_day`: ngày hoạt động cuối
- * - `freezes_left`: số phiếu nghỉ (StreakFreeze) còn lại
- */
 export const streaks = pgTable(
   "streaks",
   {
@@ -212,13 +178,6 @@ export const streaks = pgTable(
   ],
 );
 
-/**
- * Bảng `quests`: một nhiệm vụ cụ thể (Quest); định nghĩa nằm trong code theo `quest_key`. Ghi bởi worker.
- * - `scope`: `user` · `space` quyết định cột nào được điền (`user_id`, `space_id`)
- * - `kind = 'build'` (công trình) luôn thuộc phạm vi `space` và có `area_key` là khu (`area:<key>` trong Tiled) sẽ mở; mỗi `(space_id, area_key)` chỉ một công trình
- * - `goal`: mục tiêu theo từng chỉ số, ví dụ `{ "coins": 1500, "focus_minutes": 3000 }`
- * - `reward_coins`; `completed_at` đặt khi đủ mục tiêu (thưởng và mở khu tự động)
- */
 export const quests = pgTable(
   "quests",
   {
@@ -228,9 +187,7 @@ export const quests = pgTable(
     kind: questKindEnum("kind").notNull(),
     spaceId: uuid("space_id").references(() => spaces.id, { onDelete: "cascade" }),
     userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
-    // Build: Tiled layer `area:<key>` it unlocks
     areaKey: text("area_key"),
-    // { metric: target } e.g. { "coins": 1500, "focus_minutes": 3000 }
     goal: jsonb<Record<string, number>>("goal").notNull(),
     rewardCoins: integer("reward_coins").notNull().default(0),
     startsAt: tstz("starts_at").notNull(),
@@ -258,9 +215,6 @@ export const quests = pgTable(
   ],
 );
 
-/**
- * Bảng `quest_progress`: tiến độ của một nhiệm vụ theo từng chỉ số (khoá chính `(quest_id, metric)`), `value` không âm. Ghi bởi worker.
- */
 export const questProgress = pgTable(
   "quest_progress",
   {
@@ -278,10 +232,6 @@ export const questProgress = pgTable(
   ],
 );
 
-/**
- * Bảng `quest_participants`: người tham gia một nhiệm vụ `space` (có đóng góp tiến độ > 0 trong kỳ của nhiệm vụ); thưởng chỉ chia cho họ.
- * Khoá chính `(quest_id, user_id)`; `first_contributed_at` là lần đóng góp đầu. Chỉ ghi thêm. Ghi bởi worker.
- */
 export const questParticipants = pgTable(
   "quest_participants",
   {
@@ -296,17 +246,12 @@ export const questParticipants = pgTable(
   (t) => [primaryKey({ columns: [t.questId, t.userId] }), index("quest_participants_user_idx").on(t.userId)],
 );
 
-/**
- * Bảng `space_areas`: các khu (Area) đã mở của xóm (khoá chính `(space_id, area_key)`). Không có dòng nghĩa là khu còn khoá; Sảnh luôn mở. Ghi bởi worker.
- * `area_key` là tên layer Tiled `area:<key>` bỏ tiền tố; `quest_id` là công trình đã mở khu.
- */
 export const spaceAreas = pgTable(
   "space_areas",
   {
     spaceId: uuid("space_id")
       .notNull()
       .references(() => spaces.id, { onDelete: "cascade" }),
-    // Tiled layer `area:<key>` without the prefix
     areaKey: text("area_key").notNull(),
     unlockedAt: tstz("unlocked_at").notNull().defaultNow(),
     questId: uuid("quest_id").references(() => quests.id, { onDelete: "set null" }),
@@ -318,10 +263,6 @@ export const spaceAreas = pgTable(
   ],
 );
 
-/**
- * Bảng `trees`: một cây trong vườn (Garden) của xóm, mỗi FocusSession từ 25 phút trồng một cây (duy nhất theo `focus_session_id`). Ghi bởi worker.
- * `state`: growing / grown / wilted; `tx`, `ty` là ô đặt cây (cùng null hoặc cùng có).
- */
 export const trees = pgTable(
   "trees",
   {
@@ -350,9 +291,6 @@ export const trees = pgTable(
   ],
 );
 
-/**
- * Bảng `guestbook_entries`: một lời nhắn trong sổ lưu bút (Guestbook) của xóm công khai (1-500 ký tự). `deleted_at` là xoá mềm. Ghi bởi api.
- */
 export const guestbookEntries = pgTable(
   "guestbook_entries",
   {

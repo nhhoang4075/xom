@@ -3,13 +3,8 @@ import { safeRedirectPath } from "#src/auth/redirect-path.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden } from "#src/shared/errors.ts";
 
-/** `aud` của JWT `state` OAuth: khác AccessToken nên không dùng thay nhau được. */
 const OAUTH_STATE_AUDIENCE = "xom:oauth-state";
 
-/**
- * Bắt đầu đăng nhập Google: trả URL Google và `nonce`.
- * HTTP layer phải lưu nonce trong cookie ngắn hạn để buộc `state` (ký, sống 10 phút) vào đúng trình duyệt này; `state` chứa nonce và đường dẫn chuyển hướng đã qua {@link safeRedirectPath}.
- */
 export async function startGoogleLogin(
   deps: Pick<Deps, "ids" | "signer" | "identity" | "config">,
   input: { redirectPath?: string | undefined },
@@ -22,10 +17,6 @@ export async function startGoogleLogin(
   return { url: deps.identity.authUrl(state), nonce };
 }
 
-/**
- * Hoàn tất đăng nhập Google (callback): kiểm `state` ký đúng và khớp `nonce` cookie, đổi `code` lấy hồ sơ, rồi tìm hoặc tạo user và cấp phiên.
- * Lỗi: state/nonce sai hoặc đổi code thất bại thì `bad_request`; email Google chưa xác minh thì `forbidden`.
- */
 export async function finishGoogleLogin(
   deps: Pick<Deps, "db" | "clock" | "ids" | "config" | "signer" | "identity">,
   input: { code: string; state: string; nonce: string | null | undefined; userAgent?: string | null },

@@ -1,4 +1,3 @@
-/** Magic link flow. Real Postgres, own database suffix `auth_magic_link` (see ./setup.ts). */
 import { describe, expect, test } from "bun:test";
 import { consumeMagicLink, DEFAULT_CONFIG, requestMagicLink } from "#src/index.ts";
 import { useServices } from "#test/setup.ts";

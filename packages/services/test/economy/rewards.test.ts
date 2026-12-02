@@ -1,7 +1,3 @@
-/**
- * grantReward: split from spec/02 §3.4 (fund share = floor((20x + 50) / 100), XP = x), idempotency.
- * Real Postgres, suffix `economy_rewards`.
- */
 import { describe, expect, test } from "bun:test";
 import { eq, sql } from "drizzle-orm";
 import { findUnbalancedWallets, grantReward } from "#src/index.ts";
@@ -12,7 +8,6 @@ import { useServices } from "#test/setup.ts";
 const { deps } = useServices("economy_rewards");
 const uid = () => Bun.randomUUIDv7();
 
-/** Balances of the user's wallets and of the space fund, keyed `user:coin`, `user:xp`, `space:coin`. */
 async function balances(userId: string, spaceId: string | null) {
   const cond = spaceId ? sql`user_id = ${userId} OR space_id = ${spaceId}` : sql`user_id = ${userId}`;
   const ws = await deps.db.select().from(schema.wallets).where(cond);
@@ -20,7 +15,6 @@ async function balances(userId: string, spaceId: string | null) {
 }
 
 describe("grantReward", () => {
-  // x -> [user, fund] from spec/02 §3.4: 2 -> 0, 3 -> 1, 15 -> 3 (fund share, half up); XP = x
   test.each([
     [15, 12, 3],
     [3, 2, 1],

@@ -5,13 +5,6 @@ import { reportReasonEnum, reportStateEnum, reportTargetEnum } from "./enums.ts"
 import { users } from "./identity.ts";
 import { spaces } from "./space.ts";
 
-/**
- * Bảng `reports`: một Report (báo cáo vi phạm) với bất kỳ thứ gì báo cáo được. Ghi bởi api.
- * - `target_kind` + `target_id`: đa hình, `target_id` không có khoá ngoại vì đích nằm ở nhiều bảng và có thể bị xoá mềm
- * - `space_id`: có khi đích thuộc một xóm, để Owner/Admin xóm đó xét
- * - mỗi `(reporter_id, target_kind, target_id)` chỉ báo cáo một lần
- * - `state`: open / resolved / dismissed; `resolved_at` có khi và chỉ khi không còn `open`
- */
 export const reports = pgTable(
   "reports",
   {
@@ -38,9 +31,6 @@ export const reports = pgTable(
   ],
 );
 
-/**
- * Bảng `space_bans`: user bị cấm khỏi một xóm (SpaceBan); không vào lại bằng lời mời cho tới khi được gỡ cấm (khoá chính `(space_id, user_id)`). Ghi bởi api.
- */
 export const spaceBans = pgTable(
   "space_bans",
   {
@@ -60,10 +50,6 @@ export const spaceBans = pgTable(
   ],
 );
 
-/**
- * Bảng `push_subscriptions`: một đăng ký Web Push (VAPID) của một trình duyệt. Api ghi, worker đọc để gửi push.
- * `endpoint` duy nhất; `p256dh`, `auth`: khoá mã hoá của trình duyệt.
- */
 export const pushSubscriptions = pgTable(
   "push_subscriptions",
   {

@@ -1,19 +1,12 @@
-/** Bảng `zone_visits` (world là bên ghi duy nhất, spec/03 §5). */
 import { schema } from "@xom/db";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 
 const { zoneVisits } = schema;
 
-/** Phần của `Db` hoặc transaction mà các hàm ghi cần. */
 type Writer = Pick<Deps["db"], "insert" | "update">;
 
-/**
- * Lúc khởi động: đóng mọi `zone_visits` còn mở do world sập lần trước (spec/06 "World khởi động lại"); trả số dòng đã đóng.
- * `left_at` = `last_seen_at` (lần world cập nhật cuối, xem {@link touchOpenZoneVisits}), không nhỏ hơn `entered_at`.
- * TODO(spec/06): spec nói "của space nó phụ trách"; hiện chỉ có một process world cho mọi xóm nên đóng hết, chờ khi có world chia xóm.
- * TODO: đóng cả `focus_sessions` (`end_reason = 'disconnected'`) khi world quản lý phiên tập trung.
- */
+/** TODO(spec/06): the spec says "the spaces this world is responsible for"; one world process serves every space today, so all open visits are closed. Revisit when worlds are split per space. */
 export async function closeStaleZoneVisits(deps: Pick<Deps, "db">): Promise<number> {
   const rows = await deps.db
     .update(zoneVisits)
@@ -23,7 +16,6 @@ export async function closeStaleZoneVisits(deps: Pick<Deps, "db">): Promise<numb
   return rows.length;
 }
 
-/** Mở một lượt vào zone lúc `at`: trước đó đóng mọi lượt còn mở của (user, xóm) vì chỉ được có tối đa một. */
 export async function openZoneVisit(
   db: Writer,
   v: { id: string; spaceId: string; zoneId: string; userId: string; at: Date },
@@ -44,7 +36,6 @@ export async function openZoneVisit(
   });
 }
 
-/** Đặt `last_seen_at = at` cho mọi lượt còn mở của các xóm `spaceIds` trong MỘT câu lệnh; trả số dòng đã cập nhật. Không bao giờ lùi `last_seen_at`. */
 export async function touchOpenZoneVisits(
   deps: Pick<Deps, "db">,
   v: { spaceIds: readonly string[]; at: Date },
@@ -58,7 +49,6 @@ export async function touchOpenZoneVisits(
   return rows.length;
 }
 
-/** Đóng lượt vào zone còn mở của (user, xóm, zone) lúc `at` (không sớm hơn `entered_at`). */
 export async function closeZoneVisit(
   db: Writer,
   v: { spaceId: string; zoneId: string; userId: string; at: Date },

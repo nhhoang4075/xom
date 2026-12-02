@@ -1,4 +1,3 @@
-/** feedPage and its SQL read predicate. Real Postgres, suffix `social_feed`. */
 import { describe, expect, test } from "bun:test";
 import { canReadPost } from "@xom/core/rules";
 import { and, eq, isNull, sql } from "drizzle-orm";
@@ -53,7 +52,6 @@ describe("feed", () => {
     const owner = await makeUser(deps.db, "aud");
     const friend = await makeUser(deps.db, "aud");
     const spaceId = await makeSpace(deps.db, owner);
-    // me follows the space and both people; friend follows me back, owner does not
     await deps.db.insert(s.follows).values([
       { followerId: me, targetKind: "space", targetSpaceId: spaceId },
       { followerId: me, targetKind: "user", targetUserId: owner },
@@ -78,21 +76,18 @@ describe("feed", () => {
     const friendFriends = await post(friend, "friends");
     const ids = async () => new Set((await feedPage(deps, me, { limit: 50 })).posts.map((p) => p.id));
 
-    // not a member, space private: nothing from inside the space
     let seen = await ids();
     expect(seen.has(membersOnly)).toBe(false);
     expect(seen.has(publicInPrivate)).toBe(false);
     expect(seen.has(ownerFollowers)).toBe(true);
-    expect(seen.has(ownerFriends)).toBe(false); // owner does not follow me back
+    expect(seen.has(ownerFriends)).toBe(false);
     expect(seen.has(friendFriends)).toBe(true);
 
-    // space turns public: only the post its author made public leaks out
     await deps.db.update(s.spaces).set({ visibility: "public" }).where(eq(s.spaces.id, spaceId));
     seen = await ids();
     expect(seen.has(publicInPrivate)).toBe(true);
     expect(seen.has(membersOnly)).toBe(false);
 
-    // joining the space shows members-only posts, even without following the space
     await deps.db
       .delete(s.follows)
       .where(sql`${s.follows.followerId} = ${me} AND ${s.follows.targetSpaceId} = ${spaceId}`);
@@ -107,10 +102,10 @@ describe("SQL read predicate equals core canReadPost", () => {
     const viewers = {
       author,
       stranger: await makeUser(deps.db, "mx"),
-      follower: await makeUser(deps.db, "mx"), // follows author
-      mutual: await makeUser(deps.db, "mx"), // follows author, author follows back
-      followedByAuthor: await makeUser(deps.db, "mx"), // author follows them, they do not follow back
-      member: await makeUser(deps.db, "mx"), // member of both spaces
+      follower: await makeUser(deps.db, "mx"),
+      mutual: await makeUser(deps.db, "mx"),
+      followedByAuthor: await makeUser(deps.db, "mx"),
+      member: await makeUser(deps.db, "mx"),
     };
     const privateSpace = await makeSpace(deps.db, author);
     const publicSpace = await makeSpace(deps.db, author);
@@ -126,7 +121,6 @@ describe("SQL read predicate equals core canReadPost", () => {
       { followerId: author, targetKind: "user", targetUserId: viewers.followedByAuthor },
     ]);
 
-    // every shape the table allows (check constraints forbid the rest)
     const shapes = [
       { spaceId: privateSpace, audience: "members" },
       { spaceId: privateSpace, audience: "public" },
@@ -180,7 +174,6 @@ describe("SQL read predicate equals core canReadPost", () => {
       expect({ viewer: name, ids: [...sqlSet].sort() }).toEqual({ viewer: name, ids: [...coreSet].sort() });
       allowed += coreSet.size;
     }
-    // sanity: the matrix is not trivially all-allowed or all-denied
     expect(allowed).toBeGreaterThan(0);
     expect(allowed).toBeLessThan(ids.length * Object.keys(viewers).length);
   });

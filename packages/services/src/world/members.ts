@@ -1,4 +1,3 @@
-/** Đọc hồ sơ và vai trò thành viên cho world khi nhận kết nối (chỉ đọc). */
 import { DEFAULT_LOOK } from "@xom/core/catalog/wearables";
 import type { Role } from "@xom/core/rules";
 import type { JoinParams } from "@xom/core/sim";
@@ -20,13 +19,8 @@ const defaultLook: Look = {
   accessory: null,
 };
 
-/** Hồ sơ thành viên để gọi `SpaceSim.join` (tên, diện mạo, vai trò, zone được phép vào); chưa gồm vị trí đã lưu và phiên tập trung. */
 export type MemberProfile = Omit<JoinParams, "savedPosition" | "focusSession">;
 
-/**
- * Đọc hồ sơ để `SpaceSim.join` một thành viên; `role` lấy từ connection token vừa dùng. Trả `null` nếu tài khoản không còn (đã xoá).
- * Diện mạo (`look`) hỏng thì dùng diện mạo mặc định.
- */
 export async function loadMemberProfile(
   deps: Pick<Deps, "db">,
   spaceId: string,
@@ -58,14 +52,9 @@ export async function loadMemberProfile(
     look: parsed.success ? parsed.data : defaultLook,
     role,
     zoneAccess: access.map((a) => a.zoneId),
-    // TODO: saved position. No table stores it yet (spec/06), so every join spawns.
   };
 }
 
-/**
- * Vai trò hiện tại của những người trong `userIds` vẫn còn là thành viên xóm và không bị cấm. Ai vắng mặt trong kết quả là đã bị mời ra hoặc cấm từ lúc kết nối.
- * Lưới an toàn của world bên cạnh BusEvent `member.left` (world kiểm tra định kỳ mỗi `MEMBERSHIP_RECHECK_MS`).
- */
 export async function currentMembers(
   deps: Pick<Deps, "db">,
   spaceId: string,
