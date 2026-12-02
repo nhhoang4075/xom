@@ -12,8 +12,8 @@ import { WorldModel } from "#src/lib/world/model.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
-import { MapCanvas } from "./_components/map-canvas.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
+import { WorldMap } from "./_components/world-map.tsx";
 
 /** Chữ hiển thị trên thanh đầu cho từng {@link ConnStatus}. */
 const STATUS_TEXT: Record<ConnStatus, string> = {
@@ -24,7 +24,7 @@ const STATUS_TEXT: Record<ConnStatus, string> = {
 };
 
 /**
- * Màn hình trong xóm `/s/<spaceId>` (S10, spec/11): bản đồ ({@link MapCanvas}), HUD khoá phòng / xin vào, danh sách thành viên và chat.
+ * Màn hình trong xóm `/s/<spaceId>` (S10, spec/11): bản đồ ({@link WorldMap}, Phaser), HUD khoá phòng / xin vào, danh sách thành viên và chat.
  * REST: `GET /spaces/:id`, `GET /spaces/:id/members`. Realtime qua {@link WorldClient}: nhận `space:snapshot`, `avatars:delta`, `zone:*`, `chat:*` vào {@link WorldModel}; gửi `avatar:move` (phím WASD/mũi tên), `chat:send`, `zone:lock`/`unlock`, `zone:knock`/`cancel_knock`/`answer`.
  */
 export default function SpacePage() {
@@ -156,7 +156,12 @@ export default function SpacePage() {
       </header>
 
       <div className="stage">
-        <MapCanvas model={model} spaceName={space?.name} canvasRef={canvasRef} />
+        <WorldMap
+          model={model}
+          spaceName={space?.name}
+          templateKey={space?.templateKey}
+          canvasRef={canvasRef}
+        />
         <div aria-live="assertive" className="sr-only">
           {status === "closed" && statusDetail
             ? statusDetail === "forbidden"

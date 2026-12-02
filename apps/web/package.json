@@ -6,7 +6,7 @@
   "imports": {
     "#src/*": "./src/*"
   },
-  "description": "Next.js web app (Đợt 1: login, spaces, dot map, chat, zone lock/knock).",
+  "description": "Next.js web app (Đợt 1: login, spaces, Phaser map, chat, zone lock/knock).",
   "scripts": {
     "dev": "bunx next dev --port ${WEB_PORT:-3000}",
     "build": "bunx next build",
@@ -19,6 +19,7 @@
     "@xom/core": "workspace:*",
     "@xom/protocol": "workspace:*",
     "@xom/ui": "workspace:*",
+    "@xom/world-view": "workspace:*",
     "next": "16.4.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
