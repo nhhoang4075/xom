@@ -568,9 +568,11 @@ export class SpaceSim {
     return r;
   }
 
-  /** A door is open while any avatar foot point (x, y - 1) is inside one of its trigger shapes, closed otherwise. */
+  /** A door is open while any avatar foot point (x, y - 1) is inside one of its trigger shapes, closed otherwise. Doors with a `press` trigger are skipped. */
   private updateDoors(): void {
     for (const door of this.map.doors) {
+      // TODO(spec/12 §4.3): handle press triggers once an interact message exists in spec/04
+      if (door.trigger === "press") continue;
       let open = false;
       for (const av of this.avatars.values()) {
         if (door.triggers.some((t) => pointInShape(t, av.x, av.y - 1))) {

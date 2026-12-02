@@ -8413,6 +8413,12 @@ components:
       required:
         - ok
         - version
+    InteractTrigger:
+      type: string
+      enum:
+        - auto
+        - press
+      description: "How an interact area takes effect: auto (foot point inside) or press (inside plus an interact key)."
     Invite:
       type: object
       properties:
@@ -8890,6 +8896,9 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CollisionShape"
+        trigger:
+          default: auto
+          $ref: "#/components/schemas/InteractTrigger"
       required:
         - colliders
         - interact

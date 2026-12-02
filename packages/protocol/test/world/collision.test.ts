@@ -4,6 +4,9 @@ import {
   ColliderStates,
   CollisionData,
   CollisionShape,
+  INTERACT_TRIGGERS,
+  InteractTrigger,
+  ItemShapes,
   SHAPE_KINDS,
 } from "#src/world/collision.ts";
 
@@ -129,5 +132,22 @@ describe("CollisionData", () => {
     const result = CollisionData.safeParse(withDoor);
     expect(result.success).toBe(true);
     if (result.success) expect("door" in (result.data.items.item_17 ?? {})).toBe(false);
+  });
+});
+
+describe("interact trigger", () => {
+  const item = { colliders: { default: [] }, interact: [] };
+  test("INTERACT_TRIGGERS values", () => {
+    expect([...INTERACT_TRIGGERS]).toEqual(["auto", "press"]);
+  });
+  test("a missing trigger defaults to auto", () => {
+    expect(ItemShapes.parse(item).trigger).toBe("auto");
+  });
+  test("press and auto are accepted", () => {
+    expect(ItemShapes.parse({ ...item, trigger: "press" }).trigger).toBe("press");
+    expect(InteractTrigger.safeParse("auto").success).toBe(true);
+  });
+  test("another value is rejected", () => {
+    expect(ItemShapes.safeParse({ ...item, trigger: "hover" }).success).toBe(false);
   });
 });

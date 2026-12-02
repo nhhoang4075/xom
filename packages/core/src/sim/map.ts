@@ -4,6 +4,7 @@
  * Đa giác zone chưa hỗ trợ (TODO): hiện chỉ hình chữ nhật theo ô.
  */
 import { TILE_PX, type ZONE_MODES } from "@xom/protocol/enums";
+import type { InteractTrigger } from "@xom/protocol/world";
 import type { ZonePrivacy } from "#src/rules/zone.ts";
 import { type Box, boxOverlapsShape, type PlacedShape, shapeBounds } from "#src/sim/shapes.ts";
 
@@ -66,12 +67,14 @@ export interface MapObstacle {
   when?: ObstacleWhen;
 }
 
-/** A door: it is open while a character foot point is inside any trigger shape, closed otherwise. */
+/** A door with `auto` trigger: it is open while a character foot point is inside any trigger shape, closed otherwise. */
 export interface MapDoor {
   /** Door key, shared with {@link MapObstacle.doorKey}. */
   doorKey: string;
   /** Trigger (`interact`) shapes in map coordinates. */
   triggers: readonly PlacedShape[];
+  /** How the door is triggered; absent means `auto`. Only `auto` is handled at v1. */
+  trigger?: InteractTrigger;
 }
 
 /** Dữ liệu bản đồ thuần (plain object) mà SpaceSim nạp. Sinh từ `grid.json` của `maps:build` (spec 12 §4.7). */
