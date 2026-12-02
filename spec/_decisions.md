@@ -427,3 +427,16 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Lý do**: `team_office` đã vẽ xong trong công cụ design/ (bố cục, hình va chạm); dựng lại trong Tiled mất công mà không thêm tính năng cho bản đầu.
 - **Cái giá**: tạm thời có hai đường dữ liệu bản đồ (design/ và Tiled trong spec); `maps:build` phải đọc định dạng JSON của design/; nơi lưu chính thức của dữ liệu hình vẽ vẫn chưa chốt.
 - **Kế hoạch dựng `world-view`** (cũng chốt 02/12/2026): 4 PR theo thứ tự: (1) package, `assets:build`, thay `map-canvas`: sàn, tường, zone, camera; (2) đồ vật theo `sortY`, bóng, cửa theo trạng thái, lớp phủ debug va chạm; (3) nhân vật ghép lớp, tên và bong bóng chat; (4) lớp `over`, vùng che khuất, zoom theo preset.
+
+## Di chuyển theo tick: input gắn số tick, lập lịch tick bù trôi (chủ dự án chốt 02/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 02/12/2026: "Chọn C, viết đề xuất sửa spec/04 đi sau đó triển khai". C là cơ chế gắn số tick cho input, chọn sau khi thử trên trang mô phỏng so với giữ nguyên, hàng đợi một input mỗi tick và chỉ làm mượt phía client.
+- **Bản gốc** (spec/04 §3): `avatar:move {seq, dx, dy, dir?}`; server xếp hàng input, mỗi tick áp tối đa 2 input rồi bước một lần; hạn ý định 300 ms (`INTENT_TTL_MS`); delta mang `seq` để client đối soát; ping 15 giây một lần; tick hẹn bằng chu kỳ cố định.
+- **Đổi thành**:
+  1. `avatar:move {tick, dx, dy, dir?}`: `tick` là tick server mà input nhắm tới. Bỏ `seq` ở `avatar:move`, ở tuple của `avatars:delta` và ở `self.lastSeq` của snapshot; xác nhận bằng `tick` của `avatars:delta`. Tăng `PROTOCOL_VERSION`.
+  2. Server giữ bộ đệm input theo tick; mỗi tick mỗi avatar bước đúng một lần. Input trễ bị bỏ và đếm vào `late`; hạn ý định tính theo tick (`INTENT_TTL_TICKS` = 4, ≈ 267 ms, không vượt 300 ms cũ); bỏ luật "tối đa 2 input mỗi tick".
+  3. Client đồng bộ đồng hồ bằng ping mỗi 1 giây (trước là 15 giây; bảng message của spec đã ghi 1/giây), chạy trước server `lead` tick (tự chỉnh theo `late` và `slackMs` trong `connection:pong`), đối soát theo `tick`.
+  4. Server hẹn tick bù trôi: tick n chạy lúc `giờ_bắt_đầu + n × TICK_MS`.
+- **Lý do**: server gộp input rồi bước một lần, còn client replay mỗi input một bước, nên hai bên đếm khác đơn vị và lệch khi input dồn lại (nhân vật trượt ngược lúc dừng, đi quá). Gắn tick cho input làm cả hai bên đếm cùng một đơn vị. `setInterval` trễ cộng dồn nên tick thật chậm hơn 15 Hz.
+- **Cái giá**: phá vỡ contract (message, delta, snapshot); input trễ hơn `lead` bị bỏ (một lần bấm ngắn có thể mất; client tăng `lead` để giảm); client phải đồng bộ đồng hồ và giữ trạng thái `lead`; ping dày hơn 15 lần; tắt tab thì timer chậm nên phải đồng bộ lại khi quay về.
+- **Chưa kiểm**: mọi số so sánh trước đó là mô phỏng đơn giản, chưa đo trên code thật. `TICK_HZ` giữ 15 (đổi sang tần số khác thay đổi cả §3).
