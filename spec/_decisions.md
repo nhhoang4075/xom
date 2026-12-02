@@ -533,3 +533,11 @@ The design proposed in issue #124 (Bảo), approved as follows.
 ## `apps/world/src/space-runtime.ts` renamed to `space-registry.ts` (03/12/2026, PR #175)
 
 - `AGENTS.md` bans the word "runtime" in file names, so `apps/world/src/space-runtime.ts`, named in section "Code structure and naming", is now `apps/world/src/space-registry.ts`.
+
+## Knock admit time 60 s and camera key C (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026.
+- **Original**: `01-product.md` F-WLD-08 said 2 minutes to step in after being accepted (`04-realtime.md` §8 says 60 seconds, as already chosen in D11); F-MED-03 said keys M, V (`10-ui.md` §7.1 says M, C).
+- **Changed to**: 60 seconds; M toggles the mic, C toggles the camera.
+- **Reason**: remove contradictions between spec files.
+- **Cost**: none in code: `KNOCK_ADMIT_TTL_MS` is already 60 s and media shortcuts are not built yet.
