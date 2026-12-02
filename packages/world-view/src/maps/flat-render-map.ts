@@ -1,6 +1,6 @@
 /** Plain render data for maps that have no drawn art yet: flat floor, wall tiles from the sim `rows`. */
 import { HITBOX_H, HITBOX_W, type MapData } from "@xom/core/sim";
-import { ART_TILE_PX, type DrawOp, EMPTY_CELL, type RenderMap } from "#src/maps/render-map.ts";
+import { EMPTY_TILE, type RenderMap } from "#src/maps/render-map.ts";
 
 const FLOOR_COLOR = "#e9e9ee";
 const WALL_COLOR = "#5a5a64";
@@ -10,27 +10,18 @@ const OUTSIDE_COLOR = "#3f3f57";
 export function flatRenderMap(
   data: Pick<MapData, "mapKey" | "width" | "height" | "rows" | "zones" | "areas" | "spawns">,
 ): RenderMap {
-  const walls: DrawOp[] = [];
-  const floorRows: string[] = [];
-  data.rows.forEach((row, ty) => {
-    let line = "";
-    for (let tx = 0; tx < data.width; tx++) {
-      if (row[tx] === "#") {
-        walls.push(["fill", WALL_COLOR, tx * ART_TILE_PX, ty * ART_TILE_PX, ART_TILE_PX, ART_TILE_PX]);
-        line += EMPTY_CELL;
-      } else line += "0";
-    }
-    floorRows.push(line);
-  });
+  const floorRows = data.rows.map((row) => Array.from(row, (ch) => (ch === "#" ? EMPTY_TILE : 0)));
+  const wallRows = data.rows.map((row) => Array.from(row, (ch) => (ch === "#" ? 0 : EMPTY_TILE)));
   return {
     mapKey: data.mapKey,
     width: data.width,
     height: data.height,
     pad: 0,
     outside: OUTSIDE_COLOR,
-    floor: { sheet: "floors", palette: [[-1, -1, FLOOR_COLOR]], rows: floorRows },
-    floorShadows: { sheet: "shadows", palette: [], rows: floorRows.map((r) => EMPTY_CELL.repeat(r.length)) },
-    walls,
+    drawn: false,
+    floor: { tiles: [{ color: FLOOR_COLOR, ops: [] }], rows: floorRows },
+    floorShadows: { tiles: [], rows: floorRows.map((r) => r.map(() => EMPTY_TILE)) },
+    walls: { tiles: [{ color: WALL_COLOR, ops: [] }], rows: wallRows },
     zones: data.zones.map(({ mapKey, name, privacy, mode, rect }) => ({ mapKey, name, privacy, mode, rect })),
     areas: data.areas.map(({ areaKey, bounds }) => ({ areaKey, bounds })),
     spawns: data.spawns,

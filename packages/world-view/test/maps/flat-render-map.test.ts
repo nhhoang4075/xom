@@ -6,10 +6,11 @@ describe("flatRenderMap", () => {
   const map = flatRenderMap(TEST_MAP_DATA);
 
   test("one wall op per blocked tile and floor only on free tiles", () => {
-    const blocked = TEST_MAP_DATA.rows.join("").split("#").length - 1;
-    expect(map.walls).toHaveLength(blocked);
     TEST_MAP_DATA.rows.forEach((row, y) => {
-      for (let x = 0; x < row.length; x++) expect(map.floor.rows[y]?.[x] === ".").toBe(row[x] === "#");
+      for (let x = 0; x < row.length; x++) {
+        expect(map.floor.rows[y]?.[x] === -1).toBe(row[x] === "#");
+        expect(map.walls.rows[y]?.[x] === -1).toBe(row[x] !== "#");
+      }
     });
   });
 

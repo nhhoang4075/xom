@@ -3,21 +3,18 @@
 import { TILE_PX } from "@xom/protocol/enums";
 import Phaser from "phaser";
 import { defaultZoom } from "#src/camera/zoom.ts";
-import type { RenderMap, SheetKey } from "#src/maps/render-map.ts";
+import type { RenderMap } from "#src/maps/render-map.ts";
 import { AvatarPlaceholders } from "#src/scene/avatar-placeholders.ts";
-import { drawBaseLayers, type Sheets } from "#src/scene/base-layers.ts";
-import { DEPTH } from "#src/scene/depth.ts";
+import { addBaseLayers, loadTilesets } from "#src/scene/tile-layers.ts";
 import { ZoneOverlay } from "#src/scene/zone-overlay.ts";
 import type { WorldColors, WorldViewSource } from "#src/state.ts";
-
-const SHEET_KEYS: readonly SheetKey[] = ["floors", "shadows", "walls", "borders"];
 
 /** Inputs of the scene. */
 export interface WorldSceneOptions {
   map: RenderMap;
   source: WorldViewSource;
   colors: WorldColors;
-  /** URL prefix of the exported sheets (`<assetBase>/floors.png` ...). */
+  /** URL prefix of the baked tilesets (`<assetBase>/team_office-floor.png` ...). */
   assetBase: string;
 }
 
@@ -31,29 +28,15 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload(): void {
-    // A missing sheet (fresh clone, CI) only fires `loaderror`; the map then falls back to flat tiles.
-    for (const key of SHEET_KEYS) this.load.image(`sheet-${key}`, `${this.opts.assetBase}/${key}.png`);
+    loadTilesets(this, this.opts.map, this.opts.assetBase);
   }
 
   create(): void {
     const { map, colors } = this.opts;
-    const sheets: Sheets = {};
-    for (const key of SHEET_KEYS)
-      if (this.textures.exists(`sheet-${key}`))
-        sheets[key] = this.textures.get(`sheet-${key}`).getSourceImage() as HTMLImageElement;
-    if (SHEET_KEYS.some((k) => !sheets[k]))
-      console.info("world-view: sheets missing, drawing flat tiles (run `bun run assets:build`)");
-
-    const layers = drawBaseLayers(map, sheets);
     const origin = -map.pad * TILE_PX;
-    const place = (name: keyof typeof layers, depth: number) => {
-      const key = `layer-${name}`;
-      this.textures.addCanvas(key, layers[name]);
-      this.add.image(origin, origin, key).setOrigin(0, 0).setDepth(depth);
-    };
-    place("floor", DEPTH.floor);
-    place("shadows", DEPTH.shadows);
-    place("walls", DEPTH.walls);
+    const baked = addBaseLayers(this, map);
+    if (map.drawn && !baked)
+      console.info("world-view: tilesets missing, drawing flat tiles (run `bun run assets:build`)");
 
     this.zones = new ZoneOverlay(this, map, colors);
     this.avatars = new AvatarPlaceholders(this, colors);

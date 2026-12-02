@@ -5,7 +5,7 @@ import {
   type TeamOfficeLayout,
 } from "#src/maps/build-team-office-render.ts";
 import { formatRenderMap } from "#src/maps/format-render-map.ts";
-import { PALETTE_CHARS } from "#src/maps/render-map.ts";
+import { EMPTY_TILE, type TileGrid } from "#src/maps/render-map.ts";
 
 // Expected values are read from the owner's design files (the source), not from the generated render.json.
 const designDir = `${import.meta.dir}/../../../../design`;
@@ -30,33 +30,72 @@ describe("team_office render map", () => {
     expect([W, H]).toEqual([60, 35]);
   });
 
-  test("floor has a tile in every cell that is neither wall nor outside the building", () => {
-    expect(map.floor.rows).toHaveLength(H);
-    for (let y = 0; y < H; y++) {
-      expect(map.floor.rows[y]).toHaveLength(W);
-      for (let x = 0; x < W; x++) {
-        const solid = layout.walls[y]?.[x] === "#";
-        const filled = map.floor.rows[y]?.[x] !== ".";
-        expect(filled).toBe(!solid && !inVoid(x, y));
+  const pad = 2;
+  const cellOf = (g: TileGrid, x: number, y: number) => g.rows[y + pad]?.[x + pad];
+  const grids = { floor: map.floor, shadows: map.floorShadows, walls: map.walls };
+  const isWall = (x: number, y: number) => layout.walls[y]?.[x] === "#";
+  const faced = (x: number, y: number) => isWall(x, y) && y + 1 < H && !isWall(x, y + 1);
+
+  test("every grid covers the map plus a margin of 2 tiles and only uses existing tiles", () => {
+    expect(map.pad).toBe(pad);
+    for (const g of Object.values(grids)) {
+      expect(g.rows).toHaveLength(H + 2 * pad);
+      for (const row of g.rows) {
+        expect(row).toHaveLength(W + 2 * pad);
+        for (const i of row) expect(i === EMPTY_TILE || (i >= 0 && i < g.tiles.length)).toBe(true);
       }
     }
   });
 
-  test("every palette index used by a row exists", () => {
-    for (const layer of [map.floor, map.floorShadows])
-      for (const row of layer.rows)
-        for (const ch of row) if (ch !== ".") expect(layer.palette[PALETTE_CHARS.indexOf(ch)]).toBeDefined();
+  test("floor has a tile in every cell that is neither wall nor outside the building, and none in the margin", () => {
+    for (let y = -pad; y < H + pad; y++)
+      for (let x = -pad; x < W + pad; x++) {
+        const inside = x >= 0 && y >= 0 && x < W && y < H;
+        expect(cellOf(map.floor, x, y) !== EMPTY_TILE).toBe(inside && !isWall(x, y) && !inVoid(x, y));
+      }
   });
 
-  test("entrance door cells use the entrance floor tile (column 1, row 5)", () => {
+  test("entrance door cells use the entrance floor tile (column 1, row 5 of the floor sheet)", () => {
     const door = layout.doors.find((d) => d.key === "door:entrance");
     expect(door).toBeDefined();
     if (!door) return;
     for (let x = door.x; x < door.x + door.w; x++)
       for (let y = door.y; y <= door.y + 1; y++) {
-        const pick = map.floor.palette[PALETTE_CHARS.indexOf(map.floor.rows[y]?.[x] ?? ".")];
-        expect([pick?.[0], pick?.[1]]).toEqual([1, 5]);
+        const tile = map.floor.tiles[cellOf(map.floor, x, y) as number];
+        expect(tile?.ops).toEqual([["blit", "floors", 1 * 16, 5 * 16, 16, 16, 0, 0, 16, 16]]);
+        expect(cellOf(map.floorShadows, x, y)).toBe(EMPTY_TILE);
       }
+  });
+
+  test("every wall cell has a wall tile, and so does the body row under each faced wall", () => {
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (!isWall(x, y)) continue;
+        expect(cellOf(map.walls, x, y)).not.toBe(EMPTY_TILE);
+        if (faced(x, y)) expect(cellOf(map.walls, x, y + 1)).not.toBe(EMPTY_TILE);
+      }
+  });
+
+  test("tall wall runs stack one extra tile above each faced wall cell", () => {
+    for (const run of layout.tallWalls)
+      for (let x = run.x; x < run.x + run.w; x++)
+        if (faced(x, run.y)) expect(cellOf(map.walls, x, run.y - run.extra)).not.toBe(EMPTY_TILE);
+  });
+
+  test("wall tiles are distinct, all used, and drawn inside their 16 x 16 cell", () => {
+    const recipes = map.walls.tiles.map((t) => JSON.stringify(t.ops));
+    expect(new Set(recipes).size).toBe(recipes.length);
+    const used = new Set(map.walls.rows.flat());
+    map.walls.tiles.forEach((t, i) => {
+      expect(used.has(i)).toBe(true);
+      for (const op of t.ops) {
+        const [x, y, w, h] = op[0] === "blit" ? [op[6], op[7], op[8], op[9]] : [op[2], op[3], op[4], op[5]];
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(x + w).toBeLessThanOrEqual(16);
+        expect(y + h).toBeLessThanOrEqual(16);
+      }
+    });
   });
 
   test("zones, areas and spawns come from the layout", () => {
@@ -77,26 +116,5 @@ describe("team_office render map", () => {
   test("hitbox is the drawn collision hitbox (28 x 14)", () => {
     expect(map.hitbox).toEqual({ w: collision.hitbox.w, h: collision.hitbox.h });
     expect(map.hitbox).toEqual({ w: 28, h: 14 });
-  });
-
-  test("tall wall runs draw their cap above their row (one tile higher than the run)", () => {
-    const run = layout.tallWalls[0];
-    expect(run).toBeDefined();
-    if (!run) return;
-    const capY = (run.y - run.extra) * 16;
-    const caps = map.walls.filter(
-      (op) => op[0] === "blit" && op[1] === "walls" && op[7] === capY && op[8] === 16,
-    );
-    expect(caps.length).toBeGreaterThan(0);
-  });
-
-  test("wall ops stay inside the padded map", () => {
-    for (const op of map.walls) {
-      const [x, y] = op[0] === "blit" ? [op[6], op[7]] : [op[2], op[3]];
-      expect(x).toBeGreaterThanOrEqual(-map.pad * 16);
-      expect(y).toBeGreaterThanOrEqual(-map.pad * 16);
-      expect(x).toBeLessThan((W + map.pad) * 16);
-      expect(y).toBeLessThan((H + map.pad) * 16);
-    }
   });
 });

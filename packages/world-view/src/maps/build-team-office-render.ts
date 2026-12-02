@@ -5,12 +5,11 @@
  */
 import {
   type DrawOp,
-  EMPTY_CELL,
-  PALETTE_CHARS,
+  EMPTY_TILE,
   type RenderMap,
   ART_TILE_PX as T,
-  type TileLayer,
-  type TilePick,
+  type TileGrid,
+  type TileSpec,
 } from "#src/maps/render-map.ts";
 
 interface Rect {
@@ -49,6 +48,9 @@ const PAD = 2;
 const WHITE = "#fdfdfd";
 const EDGE = "#3a3a50";
 const OUTSIDE = "#3f3f57";
+const SHADOW_COLOR = "#00000022";
+/** Flat colours of the wall sheets in the no-atlas fallback. */
+const SHEET_COLOR = { walls: "#aeb4c8", borders: "#7c8098" } as const;
 /** Top band of a wall face: 1 px edge + 4 px white + 1 px edge (art px). */
 const CAP = 6;
 
@@ -92,6 +94,77 @@ const BORDER: Record<string, readonly [number, number]> = {
 const SHADOW: Record<string, readonly [number, number]> = { tl: [6, 3], t: [7, 3], l: [6, 4], end: [8, 3] };
 
 const inRect = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+/** Collects tiles into a padded grid, giving each distinct appearance (same ops) one index. */
+class GridBuilder {
+  private readonly tiles: TileSpec[] = [];
+  private readonly index = new Map<string, number>();
+  private readonly rows: number[][];
+
+  constructor(
+    w: number,
+    h: number,
+    private readonly pad: number,
+  ) {
+    this.rows = Array.from({ length: h + 2 * pad }, () => new Array<number>(w + 2 * pad).fill(EMPTY_TILE));
+  }
+
+  /** Puts `tile` at map cell (`x`, `y`); cells may lie in the pad (negative or beyond the size). */
+  set(x: number, y: number, tile: TileSpec): void {
+    const key = JSON.stringify(tile.ops);
+    let i = this.index.get(key);
+    if (i === undefined) {
+      i = this.tiles.push(tile) - 1;
+      this.index.set(key, i);
+    }
+    const row = this.rows[y + this.pad];
+    if (!row || x + this.pad < 0 || x + this.pad >= row.length)
+      throw new Error(`cell ${x},${y} is outside the padded map`);
+    row[x + this.pad] = i;
+  }
+
+  build(): TileGrid {
+    return { tiles: this.tiles, rows: this.rows };
+  }
+}
+
+/** Flat fallback colour of a wall tile: its last full-tile op (a sheet blit has its sheet colour), else the last op. */
+function wallColor(ops: readonly DrawOp[]): string {
+  let color: string = SHEET_COLOR.walls;
+  for (const op of ops) {
+    if (op[0] === "blit") color = op[1] === "borders" ? SHEET_COLOR.borders : SHEET_COLOR.walls;
+    else if (op[4] === T && op[5] === T) color = op[1];
+  }
+  return color;
+}
+
+/**
+ * Bakes the sequential wall draw commands (map-wide art pixels) into one tile per cell: each op belongs to exactly one
+ * cell (all are cell-aligned or inside one cell), and the ordered ops of a cell are its recipe. Cells with the same
+ * recipe share one tile (autotile style).
+ */
+function bakeWalls(ops: readonly DrawOp[], w: number, h: number, pad: number): TileGrid {
+  const perCell = new Map<string, { x: number; y: number; ops: DrawOp[] }>();
+  for (const op of ops) {
+    const [dx, dy, dw, dh] = op[0] === "blit" ? [op[6], op[7], op[8], op[9]] : [op[2], op[3], op[4], op[5]];
+    const cx = Math.floor(dx / T);
+    const cy = Math.floor(dy / T);
+    if (Math.floor((dx + dw - 1) / T) !== cx || Math.floor((dy + dh - 1) / T) !== cy)
+      throw new Error(`wall op ${JSON.stringify(op)} spans more than one cell`);
+    const local: DrawOp =
+      op[0] === "blit"
+        ? ["blit", op[1], op[2], op[3], op[4], op[5], dx - cx * T, dy - cy * T, op[8], op[9]]
+        : ["fill", op[1], dx - cx * T, dy - cy * T, dw, dh];
+    const key = `${cx},${cy}`;
+    const entry = perCell.get(key) ?? { x: cx, y: cy, ops: [] };
+    entry.ops.push(local);
+    perCell.set(key, entry);
+  }
+  const grid = new GridBuilder(w, h, pad);
+  for (const { x, y, ops: cellOps } of perCell.values())
+    grid.set(x, y, { color: wallColor(cellOps), ops: cellOps });
+  return grid.build();
+}
 
 /** The part of `design/collision.team_office.json` the render build reads. */
 export interface TeamOfficeCollision {
@@ -154,38 +227,30 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
     return key && !faced(x, y - 1) ? key : null;
   };
 
-  const floorPalette: TilePick[] = [];
-  const shadowPalette: TilePick[] = [];
-  const indexOf = (palette: TilePick[], pick: TilePick) => {
-    let i = palette.findIndex((p) => p[0] === pick[0] && p[1] === pick[1]);
-    if (i < 0) i = palette.push(pick) - 1;
-    return PALETTE_CHARS[i] as string;
-  };
-  const floorRows: string[] = [];
-  const shadowRows: string[] = [];
-  for (let y = 0; y < H; y++) {
-    let fr = "";
-    let sr = "";
+  const floorGrid = new GridBuilder(W, H, PAD);
+  const shadowGrid = new GridBuilder(W, H, PAD);
+  const sheetTile = (sheet: "floors" | "shadows", col: number, row: number, color: string): TileSpec => ({
+    color,
+    ops: [["blit", sheet, col * T, row * T, T, T, 0, 0, T, T]],
+  });
+  for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
-      if (isWall(x, y) || isVoid(x, y)) {
-        fr += EMPTY_CELL;
-        sr += EMPTY_CELL;
-        continue;
-      }
+      if (isWall(x, y) || isVoid(x, y)) continue;
       if (entranceCells.has(`${x},${y}`)) {
-        fr += indexOf(floorPalette, [...ENTRANCE_FLOOR.tile, ENTRANCE_FLOOR.color]);
-        sr += EMPTY_CELL; // the entrance floor is drawn over the shadow
+        // the entrance floor is drawn over the shadow, so it gets no shadow tile
+        floorGrid.set(
+          x,
+          y,
+          sheetTile("floors", ENTRANCE_FLOOR.tile[0], ENTRANCE_FLOOR.tile[1], ENTRANCE_FLOOR.color),
+        );
         continue;
       }
       const f = floorAt(x, y) as { tile: readonly [number, number]; color: string };
-      fr += indexOf(floorPalette, [f.tile[0], f.tile[1], f.color]);
+      floorGrid.set(x, y, sheetTile("floors", f.tile[0], f.tile[1], f.color));
       const s = shadowAt(x, y);
       const tile = s === null ? undefined : SHADOW[s];
-      sr += tile ? indexOf(shadowPalette, [tile[0], tile[1], "#00000022"]) : EMPTY_CELL;
+      if (tile) shadowGrid.set(x, y, sheetTile("shadows", tile[0], tile[1], SHADOW_COLOR));
     }
-    floorRows.push(fr);
-    shadowRows.push(sr);
-  }
 
   // ---- walls ----
   const ops: DrawOp[] = [];
@@ -284,8 +349,7 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
         cell("borders", col, row, x, r.y - k);
       }
 
-  const floor: TileLayer = { sheet: "floors", palette: floorPalette, rows: floorRows };
-  const floorShadows: TileLayer = { sheet: "shadows", palette: shadowPalette, rows: shadowRows };
+  const walls = bakeWalls(ops, W, H, PAD);
   const strip = (k: string) => k.slice(k.indexOf(":") + 1);
   const rect = (r: Rect) => ({ tx: r.x, ty: r.y, tw: r.w, th: r.h });
   return {
@@ -294,9 +358,10 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
     height: H,
     pad: PAD,
     outside: OUTSIDE,
-    floor,
-    floorShadows,
-    walls: ops,
+    drawn: true,
+    floor: floorGrid.build(),
+    floorShadows: shadowGrid.build(),
+    walls,
     zones: layout.zones.map((z) => ({
       mapKey: strip(z.key),
       name: z.title,

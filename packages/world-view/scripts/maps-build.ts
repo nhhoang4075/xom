@@ -20,4 +20,6 @@ const collision = (await Bun.file(
 const map = buildTeamOfficeRender(layout, collision);
 const out = join(import.meta.dir, "../src/maps/team-office.render.json");
 await Bun.write(out, formatRenderMap(map));
-console.log(`wrote ${out} (${map.walls.length} wall ops)`);
+console.log(
+  `wrote ${out} (${map.walls.tiles.length} distinct wall tiles, ${map.floor.tiles.length} floor, ${map.floorShadows.tiles.length} shadow)`,
+);
