@@ -7,10 +7,6 @@ import { commentTargetEnum, followTargetEnum, postAudienceEnum, postKindEnum } f
 import { users } from "./identity.ts";
 import { spaces } from "./space.ts";
 
-/**
- * Bảng `follows`: một Follow (theo dõi) một user hoặc một xóm. Ghi bởi api.
- * `target_kind` quyết định cột đích nào được điền (`target_user_id` hoặc `target_space_id`); không tự theo dõi mình; mỗi người theo dõi một đích một lần.
- */
 export const follows = pgTable(
   "follows",
   {
@@ -36,18 +32,8 @@ export const follows = pgTable(
   ],
 );
 
-/**
- * Danh sách ảnh đính kèm bài đăng (`posts.media`): mỗi phần tử có `photoKey` và kích thước `w`, `h` (pixel) tuỳ chọn.
- */
 export type PostMedia = { photoKey: string; w?: number; h?: number }[];
 
-/**
- * Bảng `posts`: một Post (bài đăng) đã đăng. Ghi bởi api. Bản nháp recap không lưu: api dựng khi cần và chỉ INSERT lúc người dùng đăng.
- * - `space_id`: bài trong xóm (người xem `members`/`public`) hoặc null cho bài cá nhân (`followers`/`friends`/`public`); có CHECK
- * - `audience`: không có mặc định ở DB, api chọn (`members` trong xóm, `followers` ngoài xóm). Xóm `private` không được có bài `public`: services kiểm (cần `spaces.visibility`), và khi đọc, bài `public` của xóm về sau chuyển `private` được đối xử như `members`
- * - `kind`: `text` hoặc `recap`; recap cần `recap_ref_kind` (gathering / meetup / focus_session) và `recap_ref_id`, và mỗi nguồn chỉ một recap còn sống
- * - `body` <= 5000 ký tự; `media`: mảng ảnh; `deleted_at`: xoá mềm
- */
 export const posts = pgTable(
   "posts",
   {
@@ -55,7 +41,6 @@ export const posts = pgTable(
     authorId: uuid("author_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    // hard-deleting a space removes its posts (a 'members' post has no meaning without the space)
     spaceId: uuid("space_id").references(() => spaces.id, { onDelete: "cascade" }),
     kind: postKindEnum("kind").notNull().default("text"),
     audience: postAudienceEnum("audience").notNull(),
@@ -73,7 +58,6 @@ export const posts = pgTable(
     index("posts_space_time_idx")
       .on(t.spaceId, t.createdAt.desc().nullsFirst(), t.id.desc().nullsFirst())
       .where(sql`${t.deletedAt} IS NULL AND ${t.spaceId} IS NOT NULL`),
-    // one live recap per source: whoever posts first, the others see that post
     uniqueIndex("posts_recap_source_uniq")
       .on(t.recapRefKind, t.recapRefId)
       .where(sql`${t.kind} = 'recap' AND ${t.deletedAt} IS NULL`),
@@ -92,10 +76,6 @@ export const posts = pgTable(
   ],
 );
 
-/**
- * Bảng `comments`: một Comment (bình luận) dưới bài đăng, sự kiện hoặc file. Ghi bởi api.
- * `target_kind` quyết định đúng một trong ba cột `post_id`, `meetup_id`, `file_id` được điền; `body` 1-2000 ký tự; `deleted_at`: xoá mềm.
- */
 export const comments = pgTable(
   "comments",
   {
@@ -127,10 +107,6 @@ export const comments = pgTable(
   ],
 );
 
-/**
- * Bảng `reactions`: một Reaction (cảm xúc) của user lên đúng một bài đăng hoặc một bình luận. Ghi bởi api.
- * `emoji` 1-16 ký tự; mỗi người một emoji một lần trên mỗi đích.
- */
 export const reactions = pgTable(
   "reactions",
   {
@@ -151,12 +127,6 @@ export const reactions = pgTable(
   ],
 );
 
-/**
- * Bảng `notifications`: một Notification (thông báo) cho một user. Worker tạo; api chỉ ghi `read_at` (đánh dấu đã đọc, spec/03 §5).
- * - `kind`: khoá snake_case; `payload`: nội dung, protocol kiểm hợp lệ
- * - `dedupe_key`: duy nhất, lấy từ BusEvent sinh ra thông báo vì worker xử lý at-least-once (có thể nhận trùng)
- * - `read_at` null = chưa đọc
- */
 export const notifications = pgTable(
   "notifications",
   {
@@ -167,7 +137,6 @@ export const notifications = pgTable(
     kind: text("kind").notNull(),
     spaceId: uuid("space_id").references(() => spaces.id, { onDelete: "cascade" }),
     payload: jsonb<Record<string, unknown>>("payload").notNull().default(sql`'{}'::jsonb`),
-    // dedupe key from the BusEvent that produced it (worker is at-least-once)
     dedupeKey: text("dedupe_key"),
     readAt: tstz("read_at"),
     ...timestamps(),

@@ -15,15 +15,6 @@ import { meetupKindEnum, meetupVisibilityEnum, rsvpAnswerEnum } from "./enums.ts
 import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
 
-/**
- * Bảng `meetups`: một Meetup (sự kiện) trên lịch của xóm. Ghi bởi api.
- * Sự kiện lặp lưu một `rrule`, các lần (occurrence) được trải ra trong code.
- * - `starts_at` / `ends_at`: lần đầu tiên (kết thúc sau bắt đầu)
- * - `rrule`: RRULE theo RFC 5545, tính theo `timezone` (mặc định `Asia/Ho_Chi_Minh`); `series_ends_at`: thời điểm muộn nhất có thể có lần nào đó (null = mãi mãi)
- * - `zone_id`: zone tổ chức (cùng `space_id`); `reserve_zone`: giữ chỗ zone trong giờ sự kiện, cần có `zone_id`
- * - `visibility`: members / invited; `notes_doc_name`: tên CollabDoc làm biên bản
- * - `cancelled_at`: đã huỷ
- */
 export const meetups = pgTable(
   "meetups",
   {
@@ -39,17 +30,12 @@ export const meetups = pgTable(
     description: text("description"),
     kind: meetupKindEnum("kind").notNull().default("other"),
     visibility: meetupVisibilityEnum("visibility").notNull().default("members"),
-    // first occurrence
     startsAt: tstz("starts_at").notNull(),
     endsAt: tstz("ends_at").notNull(),
-    // RFC 5545 RRULE, evaluated in `timezone`
     rrule: text("rrule"),
     timezone: text("timezone").notNull().default("Asia/Ho_Chi_Minh"),
-    // last moment any occurrence can happen (null = forever); lets "upcoming" queries skip ended series
     seriesEndsAt: tstz("series_ends_at"),
-    // reserve the zone during the meetup ("Đang có lịch: …")
     reserveZone: boolean("reserve_zone").notNull().default(false),
-    // collab note used as minutes (name in collab_docs)
     notesDocName: text("notes_doc_name"),
     cancelledAt: tstz("cancelled_at"),
     ...timestamps(),
@@ -70,10 +56,6 @@ export const meetups = pgTable(
   ],
 );
 
-/**
- * Bảng `meetup_rsvps`: câu trả lời (Rsvp) của một user cho cả chuỗi sự kiện (khoá chính `(meetup_id, user_id)`). Ghi bởi api.
- * Với sự kiện `invited`, danh sách mời là các dòng có `invited = true` (`answer` null cho tới khi trả lời).
- */
 export const meetupRsvps = pgTable(
   "meetup_rsvps",
   {
@@ -94,10 +76,6 @@ export const meetupRsvps = pgTable(
   ],
 );
 
-/**
- * Bảng `meetup_attendance`: ai thật sự có mặt (Attendance) ở từng lần của sự kiện, worker tính từ `zone_visits`. Ghi bởi worker.
- * Khoá chính `(meetup_id, occurrence_starts_at, user_id)`; `on_time`: đến đúng giờ; `present_seconds`: số giây có mặt.
- */
 export const meetupAttendance = pgTable(
   "meetup_attendance",
   {

@@ -16,12 +16,6 @@ import { chatChannelEnum, collabDocKindEnum, fileSourceEnum } from "./enums.ts";
 import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
 
-/**
- * Bảng `collab_docs`: ảnh chụp trạng thái Yjs của một CollabDoc (bảng trắng hoặc ghi chú). Chỉ apps/collab ghi (Hocuspocus `onStoreDocument`).
- * - `name`: khoá chính, dạng `space/{spaceId}/{kind}/{collabDocId}`; với Board thì `collabDocId` là id SpaceItem `whiteboard`
- * - `yjs_state`: trạng thái nhị phân Yjs
- * - `text_preview`: văn bản thuần suy ra để tìm kiếm/recap, dựng lại được từ `yjs_state`
- */
 export const collabDocs = pgTable(
   "collab_docs",
   {
@@ -31,7 +25,6 @@ export const collabDocs = pgTable(
       .references(() => spaces.id, { onDelete: "cascade" }),
     kind: collabDocKindEnum("kind").notNull(),
     yjsState: bytea("yjs_state").notNull(),
-    // derived plain text for search/recap; rebuildable from yjs_state
     textPreview: text("text_preview"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -45,14 +38,6 @@ export const collabDocs = pgTable(
   ],
 );
 
-/**
- * Bảng `files`: một tệp người dùng tải lên (File), lưu ở R2. Ghi bởi api.
- * - `zone_id` null = ở tủ tài liệu (Cabinet) chung của xóm; có giá trị = ở kệ (Shelf) của zone đó
- * - dòng tạo lúc cấp presign (`completed_at` null = đang chờ tải lên), hoàn tất sau khi kiểm kích thước
- * - `object_key` (khoá R2, duy nhất), `size_bytes` > 0, `mime`, `sha256` (hex 64 ký tự, tuỳ chọn)
- * - `source`: `upload` hoặc `chat` (tệp từ chat luôn ở tủ, không ghim được); `pinned` chỉ dùng trên kệ
- * - `deleted_at`, `deleted_by`: xoá mềm
- */
 export const files = pgTable(
   "files",
   {
@@ -61,7 +46,6 @@ export const files = pgTable(
       .notNull()
       .references(() => spaces.id, { onDelete: "cascade" }),
     zoneId: uuid("zone_id"),
-    // free-text folder inside the cabinet; chat uploads use source='chat' (UI: "Từ chat")
     folder: text("folder"),
     name: text("name").notNull(),
     objectKey: text("object_key").notNull(),
@@ -96,9 +80,6 @@ export const files = pgTable(
   ],
 );
 
-/**
- * Bảng `file_opens`: lần đầu một user mở một file (khoá chính `(file_id, user_id)`), để đếm "được mở bởi N người khác" không trùng. Ghi bởi api.
- */
 export const fileOpens = pgTable(
   "file_opens",
   {
@@ -113,14 +94,6 @@ export const fileOpens = pgTable(
   (t) => [primaryKey({ columns: [t.fileId, t.userId] })],
 );
 
-/**
- * Bảng `chat_messages`: một ChatMessage (tin nhắn) trong một kênh. Ghi bởi world.
- * `channel` quyết định cột tham chiếu nào được điền:
- * - `space`: `space_id`
- * - `zone`: `space_id` + `zone_id`
- * - `dm`: `dm_user_low < dm_user_high` (không có `space_id`), tác giả là một trong hai người
- * `body` tối đa 2000 ký tự, được rỗng nếu có `file_id`; `edited_at`, `deleted_at` (xoá mềm).
- */
 export const chatMessages = pgTable(
   "chat_messages",
   {
