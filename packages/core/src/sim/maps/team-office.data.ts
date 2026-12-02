@@ -16,6 +16,12 @@ export interface TeamOfficeItem {
   doorKey?: string;
 }
 
+export interface TeamOfficeDoorBinding {
+  doorKey: string;
+  areaKey: string | null;
+  zoneKey: string | null;
+}
+
 export interface TeamOfficeData {
   mapKey: string;
   width: number;
@@ -27,6 +33,7 @@ export interface TeamOfficeData {
   hitbox: { w: number; h: number };
   walls: readonly TeamOfficeWallKind[];
   items: readonly TeamOfficeItem[];
+  doors: readonly TeamOfficeDoorBinding[];
 }
 
 export const TEAM_OFFICE_DATA: TeamOfficeData = {
@@ -1619,6 +1626,38 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         ],
       },
       interact: [],
+    },
+  ],
+  doors: [
+    {
+      doorKey: "door:entrance",
+      areaKey: null,
+      zoneKey: null,
+    },
+    {
+      doorKey: "door:meeting-a",
+      areaKey: null,
+      zoneKey: "meeting-a",
+    },
+    {
+      doorKey: "door:meeting-b",
+      areaKey: null,
+      zoneKey: "meeting-b",
+    },
+    {
+      doorKey: "door:event-hall",
+      areaKey: "event-hall",
+      zoneKey: "event-hall",
+    },
+    {
+      doorKey: "door:pantry",
+      areaKey: null,
+      zoneKey: "pantry",
+    },
+    {
+      doorKey: "door:focus",
+      areaKey: null,
+      zoneKey: "focus",
     },
   ],
 } as TeamOfficeData;

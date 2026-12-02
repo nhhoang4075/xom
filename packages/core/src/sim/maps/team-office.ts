@@ -31,11 +31,18 @@ export function buildTeamOfficeMap(): MapData {
     if (!kinds.has(item.doorKey)) kinds.set(item.doorKey, item.trigger ?? "auto");
   }
 
-  const doors: MapDoor[] = [...triggers].map(([doorKey, t]) => ({
-    doorKey,
-    triggers: t,
-    trigger: kinds.get(doorKey),
-  }));
+  const bindings = new Map(d.doors.map((b) => [b.doorKey, b]));
+  const doors: MapDoor[] = [...triggers].map(([doorKey, t]) => {
+    const binding = bindings.get(doorKey);
+    if (!binding) throw new Error(`team_office: door ${doorKey} has no binding in the generated data`);
+    return {
+      doorKey,
+      triggers: t,
+      trigger: kinds.get(doorKey),
+      areaKey: binding.areaKey,
+      zoneKey: binding.zoneKey,
+    };
+  });
   return {
     mapKey: d.mapKey,
     width: d.width,

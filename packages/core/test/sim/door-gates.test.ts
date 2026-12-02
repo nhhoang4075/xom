@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import {
-  bindDoors,
   createMap,
   type DoorAvatar,
   type DoorGate,
@@ -75,16 +74,32 @@ class Harness {
   }
 }
 
-describe("door bindings", () => {
-  test("a door is bound to the zone and area it belongs to, derived from the map geometry", () => {
-    const bindings = bindDoors(createMap(TEAM_OFFICE_MAP_DATA));
-    const zoneIdOf = (mapKey: string) => TEAM_OFFICE_MAP_DATA.zones.find((z) => z.mapKey === mapKey)?.zoneId;
-    for (const key of ["meeting-a", "meeting-b", "pantry", "focus", "event-hall"])
-      expect(bindings.get(`door:${key}`)?.zoneId).toBe(zoneIdOf(key) as string);
-    expect(bindings.get("door:entrance")).toEqual({ areaKey: null, zoneId: null });
-    expect(bindings.get("door:event-hall")?.areaKey).toBe("event-hall");
-    for (const key of ["meeting-a", "meeting-b", "pantry", "focus"])
-      expect(bindings.get(`door:${key}`)?.areaKey).toBeNull();
+describe("door bindings in the map data", () => {
+  const expected: Record<string, { areaKey: string | null; zoneKey: string | null }> = {
+    "door:entrance": { areaKey: null, zoneKey: null },
+    "door:meeting-a": { areaKey: null, zoneKey: "meeting-a" },
+    "door:meeting-b": { areaKey: null, zoneKey: "meeting-b" },
+    "door:event-hall": { areaKey: "event-hall", zoneKey: "event-hall" },
+    "door:pantry": { areaKey: null, zoneKey: "pantry" },
+    "door:focus": { areaKey: null, zoneKey: "focus" },
+  };
+
+  test("every team_office door carries the area and zone derived from the export geometry", () => {
+    const doors = TEAM_OFFICE_MAP_DATA.doors ?? [];
+    expect(doors.map((d) => d.doorKey).sort()).toEqual(Object.keys(expected).sort());
+    for (const door of doors)
+      expect(JSON.stringify([door.doorKey, door.areaKey, door.zoneKey])).toBe(
+        JSON.stringify([door.doorKey, expected[door.doorKey]?.areaKey, expected[door.doorKey]?.zoneKey]),
+      );
+  });
+
+  test("every bound area and zone exists in the map", () => {
+    for (const door of TEAM_OFFICE_MAP_DATA.doors ?? []) {
+      if (door.areaKey !== null)
+        expect(TEAM_OFFICE_MAP_DATA.areas.some((a) => a.areaKey === door.areaKey)).toBe(true);
+      if (door.zoneKey !== null)
+        expect(TEAM_OFFICE_MAP_DATA.zones.some((z) => z.mapKey === door.zoneKey)).toBe(true);
+    }
   });
 });
 

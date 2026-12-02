@@ -23,6 +23,7 @@ import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
 import { createSpaceRuntimes } from "./space-runtime.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
+import { createZoneAccessSync } from "./zone-access-sync.ts";
 
 // ---------- constants ----------
 
@@ -375,13 +376,17 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   let busHandle: EventBusHandle | undefined;
   if (opts.bus) {
     const onMemberLeft = createMemberEviction({ log, now, runtimes, connections: () => allConns, closeConn });
+    const onZoneConfigured = createZoneAccessSync({ db, log, now, runtimes });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
         consumer: config.instance,
-        types: ["member.left"],
+        types: ["member.left", "zone.configured"],
       },
-      async (event) => onMemberLeft(event),
+      async (event) => {
+        onMemberLeft(event);
+        await onZoneConfigured(event);
+      },
     );
   }
 

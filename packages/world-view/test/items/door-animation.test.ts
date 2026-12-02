@@ -121,10 +121,10 @@ describe("a flip in the middle of the animation", () => {
 
 describe("the animation only draws", () => {
   test("the collider state of a door follows the avatar at once while the frame is still 0", () => {
-    const states = new DoorStates(TEAM_OFFICE_MAP_DATA.doors ?? []);
+    const open = new Set(["door:meeting-a"]);
+    const states = new DoorStates(TEAM_OFFICE_MAP_DATA.doors ?? [], (key) => open.has(key));
     const animation = new DoorAnimation(SURGERY_FRAMES);
     animation.advance(0);
-    states.follow([{ x: 224, y: 451 }]);
     animation.setOpen(states.isOpen("door:meeting-a"));
     expect(states.isOpen("door:meeting-a")).toBe(true);
     expect(animation.frame).toBe(0);
@@ -135,7 +135,7 @@ describe("the animation only draws", () => {
   });
 
   test("the animation never writes door state: DoorStates keeps its own answer", () => {
-    const states = new DoorStates(TEAM_OFFICE_MAP_DATA.doors ?? []);
+    const states = new DoorStates(TEAM_OFFICE_MAP_DATA.doors ?? [], () => false);
     const animation = new DoorAnimation(SURGERY_FRAMES);
     animation.setOpen(true);
     animation.advance(0);

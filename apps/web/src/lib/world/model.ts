@@ -9,6 +9,7 @@ import {
   builtInDoorGates,
   ClockSync,
   type DoorGate,
+  type DoorHooks,
   type DoorZoneSubject,
   LeadController,
   type PongReading,
@@ -197,6 +198,7 @@ export class WorldModel {
   /** Các zoneId (của snapshot) mình được vào, `null` khi server chưa gửi (bản cũ); khi đó coi như có quyền. */
   zoneAccess: readonly string[] | null = null;
   private doorGates: readonly DoorGate<ClientDoorSubject>[] = [];
+  doorHooks: DoorHooks = {};
   private localNow = 0;
 
   /** Đặt bản đồ của xóm (từ `templateMap(templateKey)` giống server) và bắt đầu dự đoán; nếu đã có snapshot thì khởi tạo từ vị trí hiện tại. */
@@ -212,7 +214,7 @@ export class WorldModel {
     });
     this.syncAreas();
     const me = this.self;
-    if (this.ready && me) this.predictor.reset(me.toX, me.toY, me.zoneId, this.localNow);
+    if (this.ready && me) this.predictor.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), this.localNow);
   }
 
   private syncAreas(): void {
@@ -232,6 +234,12 @@ export class WorldModel {
   positionOf(a: AvatarView, now: number): { x: number; y: number } {
     if (this.predictor && a.shortId === this.selfShortId && this.ready) return this.predictor.position(now);
     return positionAt(a, now);
+  }
+
+  private mapZoneIdOf(snapshotZoneId: string | null): string | null {
+    if (snapshotZoneId === null) return null;
+    const mapKey = this.zones.get(snapshotZoneId)?.mapKey;
+    return this.map?.zones.find((m) => m.mapKey === mapKey)?.zoneId ?? null;
   }
 
   /** Gợi ý mặc định: phòng khoá chặn trừ khi biết đã được chấp nhận; chưa biết `zone_access` nên coi như có quyền (server kéo lại nếu sai). */
@@ -266,7 +274,11 @@ export class WorldModel {
     const subjects = [subject(x, y, true)];
     for (const a of this.avatars.values())
       if (a.shortId !== this.selfShortId) subjects.push(subject(a.toX, a.toY, false));
-    syncDoors(map, subjects, { gates: this.doorGates, now: this.localNow });
+    syncDoors(map, subjects, { gates: this.doorGates, hooks: this.doorHooks, now: this.localNow });
+  }
+
+  isDoorOpen(doorKey: string): boolean {
+    return this.map?.isDoorOpen(doorKey) ?? false;
   }
 
   /** Avatar của chính mình, `undefined` khi chưa vào. */
@@ -309,7 +321,7 @@ export class WorldModel {
         this.syncAreas();
         // Snapshot discards old state and every unconfirmed avatar:move (spec/04 §2).
         const me = this.self;
-        if (me) this.predictor?.reset(me.toX, me.toY, me.zoneId, now);
+        if (me) this.predictor?.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), now);
         return "state";
       }
       case "avatars:delta": {
@@ -318,7 +330,8 @@ export class WorldModel {
           const a = this.avatars.get(shortId);
           if (!a) continue;
           retarget(a, x, y, now);
-          if (shortId === this.selfShortId) this.predictor?.reconcile(x, y, msg.tick, a.zoneId, now);
+          if (shortId === this.selfShortId)
+            this.predictor?.reconcile(x, y, msg.tick, this.mapZoneIdOf(a.zoneId), now);
           a.dir = dirFromState(state);
           a.moving = (state & 4) !== 0;
         }

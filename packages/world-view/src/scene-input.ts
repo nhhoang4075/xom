@@ -30,6 +30,7 @@ export interface ZoneSnapshot {
 export interface WorldViewSource {
   avatars(now: number): Iterable<AvatarSnapshot>;
   zones(): Iterable<ZoneSnapshot>;
+  doorOpen(doorKey: string): boolean;
 }
 
 export interface PresenceColors {

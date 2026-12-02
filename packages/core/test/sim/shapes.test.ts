@@ -136,7 +136,7 @@ const doorMap = (): MapData => ({
     })),
     ...placeShapes(DOOR_OPEN, DOOR_AT).map((shape) => ({ shape, doorKey: DOOR_KEY, when: "open" as const })),
   ],
-  doors: [{ doorKey: DOOR_KEY, triggers: placeShapes(DOOR_INTERACT, DOOR_AT) }],
+  doors: [{ doorKey: DOOR_KEY, triggers: placeShapes(DOOR_INTERACT, DOOR_AT), areaKey: null, zoneKey: null }],
 });
 
 describe("SimMap obstacles and doors", () => {

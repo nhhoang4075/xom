@@ -8,7 +8,7 @@ Purpose: the public entry of `@xom/world-view` and the boot of the Phaser game f
 |---|---|
 | `index.ts` | Public exports: `createWorldView`, `flatRenderMap`, `renderMapFor`, and the types of the render map and the scene input |
 | `create-world-view.ts` | Starts the Phaser game inside a parent element and returns the `WorldView` handle (`canvas`, `setCollisionDebug`, `destroy`) |
-| `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `AvatarBubble`, `ZoneSnapshot`, `WorldColors`, `WorldViewSource` |
+| `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `AvatarBubble`, `ZoneSnapshot`, `WorldColors`, `WorldViewSource` (avatars, zones and `doorOpen(doorKey)`, the door state the host decides) |
 
 Subfolders: `avatar/` (name, bubble, walk, hover and occlusion rules), `camera/` (zoom presets and rules), `items/` (item geometry and door rules), `look/` (layered avatar bake), `maps/` (render data), `scene/` (Phaser scene).
 

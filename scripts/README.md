@@ -8,7 +8,9 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 |---|---|---|
 | `dev.ts` | `bun run dev` | Starts `apps/api`, `apps/world` and `apps/web` together with safe local defaults, and a dev mailbox page |
 | `code-map.ts` | `bun run code-map` | Writes `docs/code/symbols.html`: every exported symbol of `apps/*` and `packages/*` with its JSDoc |
-| `gen-team-office-map.ts` | `bun run scripts/gen-team-office-map.ts` | Generates `packages/core/src/sim/maps/team-office.data.ts` from the design files |
+| `gen-team-office-map.ts` | `bun run scripts/gen-team-office-map.ts` | Generates `packages/core/src/sim/maps/team-office.data.ts` from the design files, including the door bindings |
+| `door-binding.ts` | (used by the generator) | `deriveDoorBindings`: the area and zone each door belongs to, from the door trigger, the area gate rects and the zone rects; throws on ambiguity |
+| `door-binding.test.ts` | `bun test scripts` | Tests of `deriveDoorBindings`, including the failure messages |
 | `strip-comments.ts` | `bun run strip-comments <path...> [--write] [--check] [--record <file.md>]` | Removes comments from `.ts` and `.tsx` files, with an optional record of what was removed |
 | `strip-comments.test.ts` | `bun test scripts` | Tests of the comment tool |
 | `typecheck.ts` | `bun run typecheck` | Runs `tsc --noEmit` in every `apps/*` and `packages/*` folder that has a `tsconfig.json` |
@@ -33,6 +35,7 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 
 - Walls block by their drawn shapes (`spec/12-world.md` §4.3a), not by tiles. Only the void outside the building blocks by tile.
 - Items without a collider and without a door do not block, so they are left out.
+- Each door gets `areaKey` and `zoneKey` (`door-binding.ts`): the area whose gate rect contains the centre of the door's first interact shape, and the zone within the shape's reach. Two candidates, or a gate within reach that does not contain the centre, stop the run with a message that names the door. `door-binding.ts` imports the pure `shapes.ts` of `packages/core` by relative path, because the root has no `@xom/*` links; the format step (`bunx biome format --write`) must follow the run.
 - The generated file has no comments. Do not edit it by hand; its sources and purpose are in `packages/core/src/sim/maps/README.md`.
 
 ## strip-comments.ts

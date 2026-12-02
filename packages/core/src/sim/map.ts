@@ -42,6 +42,8 @@ export interface MapDoor {
   doorKey: string;
   triggers: readonly PlacedShape[];
   trigger?: InteractTrigger;
+  areaKey: string | null;
+  zoneKey: string | null;
 }
 
 export interface MapData {
