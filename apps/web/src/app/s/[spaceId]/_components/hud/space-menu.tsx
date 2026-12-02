@@ -3,10 +3,12 @@
 import { Button, Card, Field } from "@xom/ui";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 
 export function SpaceMenu({ spaceId, onClose }: { spaceId: string; onClose: () => void }) {
   const router = useRouter();
+  const collisionDebug = useCollisionDebug();
   const menuRef = useRef<HTMLDivElement>(null);
   const [creating, setCreating] = useState(false);
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
@@ -63,6 +65,19 @@ export function SpaceMenu({ spaceId, onClose }: { spaceId: string; onClose: () =
           <p className="hud-menu-error" role="alert">
             {error}
           </p>
+        ) : null}
+        {collisionDebug.available ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            role="menuitem"
+            onClick={() => {
+              collisionDebug.toggle();
+              onClose();
+            }}
+          >
+            {collisionDebug.enabled ? "Ẩn vùng va chạm" : "Hiện vùng va chạm"}
+          </Button>
         ) : null}
         <Button variant="ghost" size="sm" role="menuitem" onClick={() => router.push("/")}>
           Về trang chính

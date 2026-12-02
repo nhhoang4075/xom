@@ -6,6 +6,7 @@
  */
 import type { WorldView } from "@xom/world-view";
 import { useEffect, useMemo, useRef } from "react";
+import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { readWorldColors } from "#src/lib/world/world-colors.ts";
 import { worldViewSource } from "#src/lib/world/world-view-source.ts";
@@ -32,6 +33,9 @@ export function WorldMap({
   const label = useRef(mapLabel(spaceName));
   label.current = mapLabel(spaceName);
   const source = useMemo(() => worldViewSource(model), [model]);
+  const { enabled: collisionDebug } = useCollisionDebug();
+  const collisionDebugNow = useRef(collisionDebug);
+  collisionDebugNow.current = collisionDebug;
 
   useEffect(() => {
     if (templateKey === undefined || !host.current) return;
@@ -45,6 +49,7 @@ export function WorldMap({
         map: renderMapFor(templateKey),
         source,
         colors: readWorldColors(),
+        collisionDebug: collisionDebugNow.current,
       });
       const canvas = v.canvas;
       canvas.tabIndex = 0;
@@ -64,6 +69,10 @@ export function WorldMap({
   useEffect(() => {
     view.current?.canvas.setAttribute("aria-label", mapLabel(spaceName));
   }, [spaceName]);
+
+  useEffect(() => {
+    view.current?.setCollisionDebug(collisionDebug);
+  }, [collisionDebug]);
 
   return (
     <>

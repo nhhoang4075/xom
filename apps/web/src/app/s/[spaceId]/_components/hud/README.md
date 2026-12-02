@@ -8,7 +8,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | --- | --- |
 | `hud.css` | Every HUD style, plus the screen shell (`.space-screen`, `.space-stage`) and `.sr-only`. Only `--xom-*` tokens. |
 | `hud-frame.tsx` | The frame: a click-through grid with the start cluster (top left), notices (top centre), dock (bottom centre) and the side panel. Imports `hud.css`. |
-| `space-card.tsx`, `space-menu.tsx` | Space name card and its menu (create invite, back to the home page). |
+| `space-card.tsx`, `space-menu.tsx` | Space name card and its menu (create invite, back to the home page, and in development only the collision overlay toggle). |
 | `room-chip.tsx` | Room name, mode, people count and the lock toggle; the movement hint outside a room. |
 | `dock.tsx` | Chat and People toggles (`aria-pressed`), unread badge on Chat, arrow keys move focus. |
 | `side-panel.tsx` | The right panel: one of Chat or People, closed by default, close button. |
@@ -28,8 +28,9 @@ The knock notice for people inside the room is `../knock-card.tsx`; the panel co
 - The side panel stays mounted while closed (`hidden`) so the chat draft, the selected tab and the member list survive closing it. Its DOM sits after the dock so Tab goes from the dock into the open panel.
 - Breakpoints: 320 wide panel from 1024 to 1279; below 1024 the notices move under the start cluster; below 768 the panel is a bottom sheet. On coarse pointers and below 768 every HUD button is 44 px high.
 - `Field` inputs here omit `type`, so the global `input[type="text"]` rule in `globals.css` does not override the `Field` styles.
+- The space menu item "Hiện vùng va chạm" / "Ẩn vùng va chạm" exists only when `process.env.NODE_ENV !== "production"`. It drives `useCollisionDebug` (`apps/web/src/hooks/use-collision-debug.ts`), which `world-map.tsx` forwards to `WorldView.setCollisionDebug`. `?debug=collision` in the URL turns it on at load (development only). The Backquote key still toggles the overlay inside the world view, independent of this item.
 - Not built because the data or feature does not exist yet: stars, level and fund on the space card, settings and manage items in the space menu, video strip, wallet, minimap, the 60 second bar on the waiting card.
 
 ## Testing
 
-`apps/web/test/space-hud.test.tsx` renders the dock, room chip, side panel and knock card to static markup, checks the pure panel rules, and reads `hud.css` for the spec values (tokens, blur, fallback, click-through, nowrap, 320 and 44 px breakpoints).
+`apps/web/test/collision-debug.test.tsx` checks the dev toggle hook outside production. `apps/web/test/space-hud.test.tsx` renders the dock, room chip, side panel and knock card to static markup, checks the pure panel rules, and reads `hud.css` for the spec values (tokens, blur, fallback, click-through, nowrap, 320 and 44 px breakpoints).
