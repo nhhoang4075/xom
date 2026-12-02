@@ -20,21 +20,29 @@ export const ItemPlaced = defineMessage(
   { spaceItem: SpaceItem, t: EpochMs },
   {
     direction: "s2c",
-    summary: "Một SpaceItem mới xuất hiện (mua xong, lấy từ kho ra).",
-    audience: "cả space",
+    summary: "A new SpaceItem appears (just bought, or taken out of storage).",
+    audience: "the whole space",
   },
 );
 
 export const ItemMoved = defineMessage(
   "item:moved",
   { spaceItemId: Id, tx: Tile, ty: Tile, dir: Dir, zoneId: Id.nullable(), t: EpochMs },
-  { direction: "s2c", summary: "Một SpaceItem đổi chỗ (Owner/Admin dời qua REST).", audience: "cả space" },
+  {
+    direction: "s2c",
+    summary: "A SpaceItem moved (moved by Owner/Admin over REST).",
+    audience: "the whole space",
+  },
 );
 
 export const ItemRemoved = defineMessage(
   "item:removed",
   { spaceItemId: Id, t: EpochMs },
-  { direction: "s2c", summary: "Một SpaceItem bị cất hoặc xoá khỏi bản đồ.", audience: "cả space" },
+  {
+    direction: "s2c",
+    summary: "A SpaceItem was stored or removed from the map.",
+    audience: "the whole space",
+  },
 );
 
 export const ItemSetState = defineMessage(
@@ -43,7 +51,7 @@ export const ItemSetState = defineMessage(
   {
     direction: "c2s",
     summary:
-      "Đổi trạng thái đồ vật có công dụng (bật/tắt radio, đổi trang PDF trên máy chiếu…). Phải đứng gần hoặc cùng zone (đề xuất).",
+      "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Must be standing nearby or in the same zone (proposed).",
     ack: true,
     rate: { max: 2, perMs: 1000 },
   },
@@ -55,8 +63,8 @@ export const ItemStateChanged = defineMessage(
   {
     direction: "s2c",
     summary:
-      "Trạng thái đồ vật đổi (radio phát bài, máy chiếu sang trang, linh vật đổi tâm trạng, kệ được nâng cấp).",
-    audience: "cả space",
+      "An item's state changed (the radio plays a track, the projector turns a page, the mascot changes mood, a shelf is upgraded).",
+    audience: "the whole space",
   },
 );
 
@@ -65,8 +73,9 @@ export const AreaUnlocked = defineMessage(
   { areaKey: MapKey, questId: Id.nullable(), t: EpochMs },
   {
     direction: "s2c",
-    summary: "Một area vừa mở khoá: bỏ tường chặn, bỏ phủ công trường, bắn pháo hoa.",
-    audience: "cả space",
+    summary:
+      "An area was just unlocked: remove the blocking wall, remove the construction site cover, launch fireworks.",
+    audience: "the whole space",
   },
 );
 
@@ -81,16 +90,16 @@ export const QuestProgressed = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Tiến độ nhiệm vụ/công trình đổi. Gộp tối đa 1 lần/5 giây mỗi quest (đề xuất).",
+    summary: "Quest/build progress changed. Coalesced to at most once every 5 seconds per quest (proposed).",
     rate: { max: 1, perMs: 5000 },
-    audience: "scope user: user đó; space: cả space",
+    audience: "user scope: that user; space scope: the whole space",
   },
 );
 
 export const SpaceLevelChanged = defineMessage(
   "space:level_changed",
   { spaceLevel: z.int().min(1).max(4), t: EpochMs },
-  { direction: "s2c", summary: "Cấp xóm tăng.", audience: "cả space" },
+  { direction: "s2c", summary: "The space level went up.", audience: "the whole space" },
 );
 
 export const WalletChanged = defineMessage(
@@ -107,8 +116,8 @@ export const WalletChanged = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Số dư ví đổi. Ví user: chỉ user đó. Quỹ xóm: cả space.",
-    audience: "user đó hoặc cả space",
+    summary: "A wallet balance changed. User wallet: only that user. Space fund: the whole space.",
+    audience: "that user or the whole space",
   },
 );
 
@@ -122,8 +131,9 @@ export const FilesChanged = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Tủ hoặc kệ đổi (thêm, xoá, ghim, bỏ ghim). Client tải lại danh sách qua REST.",
-    audience: "tủ: cả space; kệ: người vào được zone",
+    summary:
+      "The cabinet or a shelf changed (add, delete, pin, unpin). The client reloads the list over REST.",
+    audience: "cabinet: the whole space; shelf: people who can enter the zone",
   },
 );
 
@@ -132,21 +142,25 @@ export const MeetupStarting = defineMessage(
   { meetup: MeetupBrief, t: EpochMs },
   {
     direction: "s2c",
-    summary: 'Nhắc 10 phút trước giờ bắt đầu, có nút "Đi tới".',
-    audience: "người trả lời yes/maybe đang online",
+    summary: 'Reminder 10 minutes before the start time, with a "Đi tới" (go there) button.',
+    audience: "online users who answered yes/maybe",
   },
 );
 
 export const MeetupStarted = defineMessage(
   "meetup:started",
   { meetup: MeetupBrief, t: EpochMs },
-  { direction: "s2c", summary: "Sự kiện bắt đầu: biển trên bản đồ ở zone tổ chức.", audience: "cả space" },
+  {
+    direction: "s2c",
+    summary: "The meetup started: a sign on the map in the hosting zone.",
+    audience: "the whole space",
+  },
 );
 
 export const MeetupEnded = defineMessage(
   "meetup:ended",
   { meetupId: Id, zoneId: Id.nullable(), t: EpochMs },
-  { direction: "s2c", summary: "Sự kiện kết thúc: gỡ biển.", audience: "cả space" },
+  { direction: "s2c", summary: "The meetup ended: the sign is removed.", audience: "the whole space" },
 );
 
 export const ThanksSend = defineMessage(
@@ -154,7 +168,8 @@ export const ThanksSend = defineMessage(
   { clientMsgId: ClientMsgId, toUserId: Id, fileId: Id.optional() },
   {
     direction: "c2s",
-    summary: "Cảm ơn một người (có thể kèm file). Luật hợp lệ và trần thưởng do server tính.",
+    summary:
+      "Thank a person (a file can be attached). The server computes the validity rules and the reward cap.",
     ack: true,
     rate: { max: 5, perMs: 60_000 },
   },
@@ -165,8 +180,8 @@ export const ThanksGiven = defineMessage(
   { thanksId: Id, fromUserId: Id, toUserId: Id, fileId: Id.nullable(), t: EpochMs },
   {
     direction: "s2c",
-    summary: "Một lời cảm ơn vừa được gửi (hiệu ứng trái tim).",
-    audience: "hai người + người cùng zone",
+    summary: "A thank-you was just sent (heart effect).",
+    audience: "the two people + people in the same zone",
   },
 );
 
@@ -181,5 +196,5 @@ export const NotificationCreated = defineMessage(
     }),
     unreadCount: z.int().nonnegative(),
   },
-  { direction: "s2c", summary: "Thông báo mới cho user (chuông).", audience: "user đó (mọi tab)" },
+  { direction: "s2c", summary: "A new notification for the user (bell).", audience: "that user (every tab)" },
 );

@@ -35,5 +35,5 @@
     "outfit",
     "hair"
   ],
-  "description": "Diện mạo avatar: `body` (thân kèm mắt, ba tông da), `outfit` (trang phục), `hair` (tóc, null là đầu trọc)."
+  "description": "Avatar look: `body` (body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, null means bald)."
 }

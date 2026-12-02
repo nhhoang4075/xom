@@ -35,7 +35,7 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 
 - Walls block by their drawn shapes (`spec/12-world.md` §4.3a), not by tiles. Only the void outside the building blocks by tile.
 - Items without a collider and without a door do not block, so they are left out.
-- Each door gets `areaKey` and `zoneKey` (`door-binding.ts`): the area whose gate rect contains the centre of the door's first interact shape, and the zone within the shape's reach. Two candidates, or a gate within reach that does not contain the centre, stop the run with a message that names the door. `door-binding.ts` imports the pure `shapes.ts` of `packages/core` by relative path, because the root has no `@xom/*` links; the format step (`bunx biome format --write`) must follow the run.
+- Each door gets `areaKey` and `zoneKey` (`door-binding.ts`): the area whose gate rect contains the centre of the door's first interact shape, and the zone within the shape's reach. Two candidates, or a gate within reach that does not contain the centre, stop the run with a message that names the door. The generator and `door-binding.ts` import the pure geometry of `packages/core` through `@xom/core/sim/shapes` and `@xom/core/sim/map` (a root `devDependency`); they avoid `@xom/core/sim`, whose index loads the generated data file the generator writes; the format step (`bunx biome format --write`) must follow the run.
 - The generated file has no comments. Do not edit it by hand; its sources and purpose are in `packages/core/src/sim/maps/README.md`.
 
 ## strip-comments.ts

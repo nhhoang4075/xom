@@ -35,5 +35,5 @@
     "deadline",
     "t"
   ],
-  "description": "Hỏi thăm \"Vẫn đang tập trung chứ?\" khoảng 60 phút một lần."
+  "description": "Asks \"Vẫn đang tập trung chứ?\" (still focusing?) about once every 60 minutes."
 }

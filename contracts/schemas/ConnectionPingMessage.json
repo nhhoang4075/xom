@@ -17,5 +17,5 @@
     "type",
     "clientT"
   ],
-  "description": "Nhịp sống tầng ứng dụng, mỗi 1 giây. Dùng để đo RTT và ước lượng giờ server."
+  "description": "Application-level heartbeat, every 1 second. Used to measure RTT and estimate server time."
 }

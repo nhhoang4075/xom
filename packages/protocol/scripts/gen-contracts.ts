@@ -74,8 +74,8 @@ const ERROR_RESPONSES: Record<string, string> = {
   "401": "unauthenticated / token_expired",
   "403": "forbidden",
   "404": "not_found",
-  "409": "conflict và lỗi nghiệp vụ (insufficient_funds, handle_taken…)",
-  "429": "rate_limited (kèm header Retry-After)",
+  "409": "conflict and business errors (insufficient_funds, handle_taken…)",
+  "429": "rate_limited (with a Retry-After header)",
   "500": "internal",
 };
 
@@ -101,7 +101,8 @@ function openApiOperation(e: Endpoint): Json {
       name: IDEMPOTENCY_HEADER,
       in: "header",
       required: true,
-      description: "UUID do client sinh cho mỗi ý định. Gửi lại cùng key thì nhận lại kết quả cũ.",
+      description:
+        "A UUID the client generates for each intent. Resending the same key returns the earlier result.",
       schema: { type: "string", minLength: 8, maxLength: 64 },
     });
   }
@@ -119,7 +120,7 @@ function openApiOperation(e: Endpoint): Json {
     };
   if (e.operationId === "createSpacePurchase" || e.operationId === "upgradeSpaceItem")
     responses["202"] = {
-      description: "vote_required: tạo bình chọn",
+      description: "vote_required: creates a vote",
       content: { "application/json": { schema: refOrInline(e.response as z.ZodType) } },
     };
   for (const code of Object.keys(ERROR_RESPONSES))
@@ -130,12 +131,12 @@ function openApiOperation(e: Endpoint): Json {
     tags: [e.tag],
     summary: e.summary,
     description: [
-      `Quyền tối thiểu: ${e.permission}.`,
+      `Minimum permission: ${e.permission}.`,
       e.rateLimit
         ? `Rate limit: ${e.rateLimit.map((r) => `${r.limit}/${r.window}/${r.scope}`).join("; ")}.`
         : "",
       e.notes ?? "",
-      e.deprecated ? `Sắp bỏ: dùng \`${e.replacedBy}\` thay thế.` : "",
+      e.deprecated ? `Deprecated: use \`${e.replacedBy}\` instead.` : "",
     ]
       .filter(Boolean)
       .join("\n\n"),
@@ -174,14 +175,14 @@ function buildOpenApi(schemas: Record<string, Json>): Json {
       title: "Xóm REST API",
       version: "0.1.0",
       description:
-        "Sinh tự động từ packages/protocol (bun run contracts). Quy ước: spec/05-api.md. JSON camelCase, thời gian ISO 8601 UTC, phân trang cursor, lỗi dạng ErrorBody.",
+        "Generated from packages/protocol (bun run contracts). Conventions: spec/05-api.md. camelCase JSON, ISO 8601 UTC times, cursor pagination, errors as ErrorBody.",
     },
     servers: [{ url: "https://api.xom.app" }, { url: "http://localhost:3001" }],
     tags: [...new Set(endpoints.map((e) => e.tag))].map((name) => ({ name })),
     paths,
     components: {
       securitySchemes: {
-        bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT (EdDSA, 15 phút)" },
+        bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT (EdDSA, 15 minutes)" },
         refreshCookie: { type: "apiKey", in: "cookie", name: "xom_rt" },
       },
       responses: Object.fromEntries(Object.entries(ERROR_RESPONSES).map(([c, d]) => [`E${c}`, errResp(d)])),
@@ -204,7 +205,7 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
       contentType: "application/msgpack",
       payload: { $ref: `#/components/schemas/${d.id}` },
       examples: [{ payload: examples[d.type] }],
-      ...(d.audience ? { description: `Ai nhận: ${d.audience}.` } : {}),
+      ...(d.audience ? { description: `Recipients: ${d.audience}.` } : {}),
       "x-xom-direction": d.direction,
       ...(d.rate ? { "x-xom-rate": d.rate } : {}),
       ...(d.ack ? { "x-xom-ack": true } : {}),
@@ -233,7 +234,7 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
       title: "Xóm realtime + EventBus",
       version: `${PROTOCOL_VERSION}.0.0`,
       description:
-        "Sinh tự động từ packages/protocol. World: WebSocket binary, mỗi frame một message MessagePack, phân biệt bằng `type`. EventBus: Redis Stream `bus:activity`, field `type` + `payload` (JSON). Spec: spec/04-realtime.md.",
+        "Generated from packages/protocol. World: binary WebSocket, one MessagePack message per frame, distinguished by `type`. EventBus: Redis Stream `bus:activity`, fields `type` + `payload` (JSON). Spec: spec/04-realtime.md.",
     },
     defaultContentType: "application/msgpack",
     servers: {
@@ -241,9 +242,13 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
         host: "world.xom.app",
         protocol: "wss",
         pathname: "/ws",
-        description: "Mở bằng ?token=<connectionToken> (POST /v1/connection-tokens).",
+        description: "Open with ?token=<connectionToken> (POST /v1/connection-tokens).",
       },
-      bus: { host: "redis.railway.internal:6379", protocol: "redis", description: "Mạng riêng Railway." },
+      bus: {
+        host: "redis.railway.internal:6379",
+        protocol: "redis",
+        description: "Railway private network.",
+      },
     },
     channels: {
       world: { address: "/ws", servers: [{ $ref: "#/servers/world" }], messages: worldMsgs },
@@ -252,19 +257,19 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
     operations: {
       receiveClientMessages: {
         action: "receive",
-        summary: "World nhận từ client",
+        summary: "World receives from clients",
         channel: { $ref: "#/channels/world" },
         messages: opMsgs("c2s"),
       },
       sendServerMessages: {
         action: "send",
-        summary: "World gửi xuống client",
+        summary: "World sends to clients",
         channel: { $ref: "#/channels/world" },
         messages: opMsgs("s2c"),
       },
       publishBusEvents: {
         action: "send",
-        summary: "api/world/collab/worker ghi BusEvent (XADD)",
+        summary: "api/world/collab/worker write BusEvent (XADD)",
         channel: { $ref: "#/channels/busActivity" },
         messages: busEventDefs.map((d) => ({ $ref: `#/channels/busActivity/messages/${d.id}` })),
       },
@@ -277,7 +282,7 @@ function buildAsyncApi(schemas: Record<string, Json>): Json {
 }
 
 function yaml(doc: Json): string {
-  const header = "# SINH TỰ ĐỘNG từ packages/protocol (bun run contracts). Không sửa tay.\n";
+  const header = "# GENERATED from packages/protocol (bun run contracts). Do not edit by hand.\n";
   return `${header}${Bun.YAML.stringify(doc, null, 2)}\n`;
 }
 
@@ -308,5 +313,5 @@ export function writeContracts(dir = CONTRACTS_DIR): number {
 
 if (import.meta.main) {
   const n = writeContracts();
-  console.log(`contracts: đã ghi ${n} file vào ${CONTRACTS_DIR}`);
+  console.log(`contracts: wrote ${n} files to ${CONTRACTS_DIR}`);
 }

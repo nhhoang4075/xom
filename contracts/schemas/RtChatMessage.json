@@ -90,5 +90,5 @@
     "fileId",
     "t"
   ],
-  "description": "ChatMessage trong realtime (thời gian là epoch ms)."
+  "description": "ChatMessage in realtime (time is epoch ms)."
 }

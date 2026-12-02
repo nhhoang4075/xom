@@ -1,3 +1,4 @@
+import type { Box } from "@xom/core/sim";
 import { TILE_PX } from "@xom/protocol/enums";
 import type { ItemFootprint } from "#src/maps/render-map.ts";
 
@@ -22,13 +23,6 @@ export function anchorOfFootprint(footprint: ItemFootprint): WorldPoint {
   return { x: footprint.tx * TILE_PX, y: footprintBottomY(footprint) };
 }
 
-export interface WorldBox {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
-export function boxesOverlap(a: WorldBox, b: WorldBox): boolean {
+export function boxesOverlap(a: Box, b: Box): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }

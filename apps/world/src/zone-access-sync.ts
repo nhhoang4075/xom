@@ -2,7 +2,7 @@ import type { Db } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { loadZoneAccess } from "@xom/services";
 import type { Logger } from "./logger.ts";
-import type { SpaceRuntimes } from "./space-runtime.ts";
+import type { SpaceRuntimes } from "./space-registry.ts";
 
 export interface ZoneAccessSyncDeps {
   db: Db;

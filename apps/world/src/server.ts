@@ -15,7 +15,7 @@ import { consoleLogger, type Logger } from "./logger.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
-import { createSpaceRuntimes } from "./space-runtime.ts";
+import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
 

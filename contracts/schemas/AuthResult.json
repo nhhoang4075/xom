@@ -20,5 +20,5 @@
     "accessTokenExpiresAt",
     "user"
   ],
-  "description": "Kết quả đăng nhập/làm mới. RefreshToken đi trong cookie httpOnly `xom_rt`, không nằm trong body."
+  "description": "Result of sign-in/refresh. The RefreshToken travels in the httpOnly cookie `xom_rt`, not in the body."
 }

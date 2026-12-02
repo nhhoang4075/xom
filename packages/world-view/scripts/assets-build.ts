@@ -5,6 +5,7 @@ import { PNG } from "pngjs";
 import { catalogSheetFiles } from "#src/look/sheet-files.ts";
 import {
   ART_SCALE,
+  ART_TILE_PX,
   type DrawOp,
   itemSheetFile,
   type RenderMap,
@@ -108,7 +109,7 @@ for (const [key, rel] of Object.entries(SHEETS) as [SheetKey, string][])
 
 const outDir = join(repoRoot, "apps/web/public/world");
 mkdirSync(outDir, { recursive: true });
-const size = 16 * ART_SCALE;
+const size = ART_TILE_PX * ART_SCALE;
 for (const { layer, grid } of tilesetGrids(map)) {
   const { tiles } = grid;
   const png = layoutTileset(

@@ -16,5 +16,5 @@
     "type",
     "mediaRoom"
   ],
-  "description": "Xin MediaToken mới trước khi hết hạn (≥ 5 phút trước, đề xuất). Server trả media:granted."
+  "description": "Request a new MediaToken before expiry (≥ 5 minutes before, proposed). The server replies with media:granted."
 }

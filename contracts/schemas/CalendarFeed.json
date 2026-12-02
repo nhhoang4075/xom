@@ -11,5 +11,5 @@
   "required": [
     "url"
   ],
-  "description": "Link .ics riêng của user (một chiều, chứa token bí mật)."
+  "description": "The user's private .ics link (one-way, contains a secret token)."
 }

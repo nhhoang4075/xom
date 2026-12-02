@@ -46,5 +46,5 @@
     "mode",
     "t"
   ],
-  "description": "Owner/Admin đổi tên hoặc cài đặt zone (privacy, mode) qua REST."
+  "description": "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST."
 }

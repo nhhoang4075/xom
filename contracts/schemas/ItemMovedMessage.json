@@ -58,5 +58,5 @@
     "zoneId",
     "t"
   ],
-  "description": "Một SpaceItem đổi chỗ (Owner/Admin dời qua REST)."
+  "description": "A SpaceItem moved (moved by Owner/Admin over REST)."
 }

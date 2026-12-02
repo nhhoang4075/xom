@@ -50,7 +50,7 @@ export const ClientMessage = named(
     S.ItemSetState,
     S.ThanksSend,
   ]),
-  "Mọi message client gửi lên world.",
+  "Every message the client sends to world.",
 );
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
@@ -101,7 +101,7 @@ export const ServerMessage = named(
     S.ThanksGiven,
     S.NotificationCreated,
   ]),
-  "Mọi message world gửi xuống client.",
+  "Every message world sends to the client.",
 );
 export type ServerMessage = z.infer<typeof ServerMessage>;
 

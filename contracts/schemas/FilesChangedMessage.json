@@ -47,5 +47,5 @@
     "change",
     "t"
   ],
-  "description": "Tủ hoặc kệ đổi (thêm, xoá, ghim, bỏ ghim). Client tải lại danh sách qua REST."
+  "description": "The cabinet or a shelf changed (add, delete, pin, unpin). The client reloads the list over REST."
 }

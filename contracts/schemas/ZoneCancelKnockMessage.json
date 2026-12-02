@@ -17,5 +17,5 @@
     "type",
     "zoneId"
   ],
-  "description": "Huỷ lượt xin vào đang chờ."
+  "description": "Cancel the pending knock."
 }

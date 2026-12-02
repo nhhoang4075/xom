@@ -27,5 +27,5 @@
     "look",
     "t"
   ],
-  "description": "User đổi diện mạo (qua REST PUT /v1/me/look)."
+  "description": "A user changed their look (over REST PUT /v1/me/look)."
 }

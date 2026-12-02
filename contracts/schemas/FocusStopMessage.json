@@ -17,5 +17,5 @@
     "type",
     "clientMsgId"
   ],
-  "description": "Dừng phiên tập trung. Phần đã tập trung vẫn được tính."
+  "description": "Stop the focus session. The time already focused still counts."
 }

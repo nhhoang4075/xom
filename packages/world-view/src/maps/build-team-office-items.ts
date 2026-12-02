@@ -1,9 +1,10 @@
-import { placeShape, shapeBounds } from "@xom/core/sim";
+import { type Box, placeShape, shapeBounds } from "@xom/core/sim";
 import { TILE_PX } from "@xom/protocol/enums";
 import type { CollisionShape } from "@xom/protocol/world";
-import { boxesOverlap, footprintBottomY, sortLineY, type WorldBox } from "#src/items/item-geometry.ts";
+import { boxesOverlap, footprintBottomY, sortLineY } from "#src/items/item-geometry.ts";
 import {
   ART_SCALE,
+  ART_TILE_PX,
   type ItemFootprint,
   type ItemGroup,
   type ItemKind,
@@ -170,7 +171,7 @@ function kindsOf(entries: readonly ExportedItem[]): Map<string, ItemKind> {
   return kinds;
 }
 
-function colliderBounds(entry: ExportedItem): WorldBox | undefined {
+function colliderBounds(entry: ExportedItem): Box | undefined {
   const boxes = entry.colliders.default.map((s) => shapeBounds(placeShape(s, entry.at)));
   if (boxes.length === 0) return undefined;
   return {
@@ -219,8 +220,8 @@ function wallProbe(layout: WallGrid, lines: WallSortLines) {
 }
 
 function footCells(entry: ExportedItem, piece: ExportedPiece): [number, number][] {
-  const columns = Math.ceil(piece.w / (TILE_PX / ART_SCALE));
-  const rows = Math.ceil(piece.h / (TILE_PX / ART_SCALE));
+  const columns = Math.ceil(piece.w / ART_TILE_PX);
+  const rows = Math.ceil(piece.h / ART_TILE_PX);
   const tx = Math.floor((entry.at.x + piece.dx) / TILE_PX);
   const firstRow = bottomRow(entry, piece) - rows;
   const cells =
@@ -250,7 +251,7 @@ function wallLineOf(
   return known.length === 0 ? undefined : Math.max(...known);
 }
 
-function boxOf(item: RenderItem, frame: { w: number; h: number }): WorldBox {
+function boxOf(item: RenderItem, frame: { w: number; h: number }): Box {
   return {
     left: item.x,
     right: item.x + frame.w * ART_SCALE,

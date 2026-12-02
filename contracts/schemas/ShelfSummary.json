@@ -47,5 +47,5 @@
     "capacity",
     "pinnedFileIds"
   ],
-  "description": "Tóm tắt kệ tài liệu của zone, để thanh bên tự hiện khi bước vào."
+  "description": "Summary of the zone's document shelf, so the sidebar opens it on entering."
 }

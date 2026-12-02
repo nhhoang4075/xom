@@ -30,5 +30,5 @@
     "zoneId",
     "chatMessages"
   ],
-  "description": "Lịch sử chat zone, gửi ngay sau zone:entered cho người vừa vào."
+  "description": "Zone chat history, sent right after zone:entered to the person who just entered."
 }

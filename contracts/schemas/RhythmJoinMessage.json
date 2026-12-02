@@ -17,5 +17,5 @@
     "type",
     "clientMsgId"
   ],
-  "description": "Nhập nhịp chung đang chạy của zone đang đứng (vào giữa chừng thì nhập chu kỳ đang chạy)."
+  "description": "Join the running zone rhythm of the zone you are standing in (joining midway joins the current cycle)."
 }

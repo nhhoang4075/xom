@@ -38,5 +38,5 @@
     "dx",
     "dy"
   ],
-  "description": "Ý định di chuyển (hướng + tick). Tối đa 20 lần/giây."
+  "description": "Movement intent (direction + tick). At most 20 times per second."
 }

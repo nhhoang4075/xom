@@ -147,5 +147,5 @@
     "spaceItems",
     "activeMeetups"
   ],
-  "description": "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa. zoneAccess là danh sách zone riêng tư người nhận được vào (zone_access)."
+  "description": "The whole space state, sent on join, on reconnect and on a long-distance teleport. zoneAccess is the list of private zones the recipient may enter (zone_access)."
 }

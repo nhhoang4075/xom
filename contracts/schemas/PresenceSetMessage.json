@@ -20,5 +20,5 @@
     "type",
     "state"
   ],
-  "description": "Tự đặt trạng thái: busy (không làm phiền), away (client không thấy thao tác > 10 phút), online."
+  "description": "Set your own status: busy (do not disturb), away (the client has seen no input for > 10 minutes), online."
 }

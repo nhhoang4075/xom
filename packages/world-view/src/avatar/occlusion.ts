@@ -1,5 +1,5 @@
+import type { Box } from "@xom/core/sim";
 import { TILE_PX } from "@xom/protocol/enums";
-import type { WorldBox } from "#src/items/item-geometry.ts";
 import { EMPTY_TILE, type TileGrid } from "#src/maps/render-map.ts";
 
 export const OCCLUSION_ALPHA = 0.35;
@@ -13,7 +13,7 @@ export interface FootPoint {
   y: number;
 }
 
-export function bodyBox(foot: FootPoint): WorldBox {
+export function bodyBox(foot: FootPoint): Box {
   return {
     left: foot.x - BODY_HALF_WIDTH,
     right: foot.x + BODY_HALF_WIDTH,
@@ -22,7 +22,7 @@ export function bodyBox(foot: FootPoint): WorldBox {
   };
 }
 
-export function overlapsOver(box: WorldBox, over: TileGrid | undefined, pad: number): boolean {
+export function overlapsOver(box: Box, over: TileGrid | undefined, pad: number): boolean {
   if (!over) return false;
   const firstColumn = Math.floor(box.left / TILE_PX);
   const lastColumn = Math.ceil(box.right / TILE_PX) - 1;

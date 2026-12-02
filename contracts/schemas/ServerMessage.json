@@ -132,5 +132,5 @@
       "$ref": "NotificationCreatedMessage.json"
     }
   ],
-  "description": "Mọi message world gửi xuống client."
+  "description": "Every message world sends to the client."
 }

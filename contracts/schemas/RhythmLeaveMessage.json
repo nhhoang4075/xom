@@ -17,5 +17,5 @@
     "type",
     "clientMsgId"
   ],
-  "description": "Rời nhịp chung (vẫn ở trong zone). Ra khỏi zone thì tự rời."
+  "description": "Leave the zone rhythm (stay in the zone). Leaving the zone leaves it automatically."
 }

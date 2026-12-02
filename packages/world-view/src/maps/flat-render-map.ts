@@ -1,10 +1,9 @@
 import { HITBOX_H, HITBOX_W, type MapData } from "@xom/core/sim";
 import { TILE_PX } from "@xom/protocol/enums";
-import { EMPTY_TILE, type RenderMap } from "#src/maps/render-map.ts";
+import { EMPTY_TILE, OUTSIDE_COLOR, type RenderMap } from "#src/maps/render-map.ts";
 
 const FLOOR_COLOR = "#e9e9ee";
 const WALL_COLOR = "#5a5a64";
-const OUTSIDE_COLOR = "#3f3f57";
 
 export function flatRenderMap(
   data: Pick<MapData, "mapKey" | "width" | "height" | "rows" | "zones" | "areas" | "spawns">,

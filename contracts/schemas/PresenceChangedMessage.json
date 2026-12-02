@@ -27,5 +27,5 @@
     "presence",
     "t"
   ],
-  "description": "Trạng thái hoặc activity của một user đổi (gộp theo tick)."
+  "description": "A user's status or activity changed (batched per tick)."
 }

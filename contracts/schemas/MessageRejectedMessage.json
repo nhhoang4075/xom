@@ -34,5 +34,5 @@
     "refType",
     "code"
   ],
-  "description": "Từ chối một message C→S: sai schema, thiếu quyền, vượt tần suất, sai trạng thái."
+  "description": "Rejects a C→S message: bad schema, missing permission, rate exceeded, wrong state."
 }

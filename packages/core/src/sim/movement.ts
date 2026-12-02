@@ -1,14 +1,7 @@
 import { TILE_PX } from "@xom/protocol/enums";
 import type { ServerMessage } from "@xom/protocol/realtime";
-import {
-  type DoorGate,
-  type DoorGateContext,
-  type DoorHooks,
-  type DoorSubject,
-  firstDenial,
-} from "./door-gates.ts";
 import type { SimMap } from "./map.ts";
-import { pointInShape } from "./shapes.ts";
+import type { Box } from "./shapes.ts";
 
 export const TICK_HZ = 15;
 export const TICK_MS = 1000 / TICK_HZ;
@@ -60,6 +53,13 @@ export interface Blocked {
 
 export type MovementMap = Pick<SimMap, "isBlockedTile" | "overlapsObstacle" | "zoneIdAt">;
 
+export const footBox = ({ x, y }: { x: number; y: number }): Box => ({
+  left: x - HITBOX_W / 2,
+  right: x + HITBOX_W / 2,
+  top: y - HITBOX_H,
+  bottom: y,
+});
+
 export interface StandContext {
   map: MovementMap;
   currentZoneId: string | null;
@@ -79,15 +79,7 @@ export function canStand(
   for (let ty = ty0; ty <= ty1; ty++)
     for (let tx = tx0; tx <= tx1; tx++)
       if (map.isBlockedTile(tx, ty)) return { zoneId: null, reason: "wall" };
-  if (
-    map.overlapsObstacle({
-      left: x - HITBOX_W / 2,
-      right: x + HITBOX_W / 2,
-      top: y - HITBOX_H,
-      bottom: y,
-    })
-  )
-    return { zoneId: null, reason: "wall" };
+  if (map.overlapsObstacle(footBox({ x, y }))) return { zoneId: null, reason: "wall" };
   const zoneId = map.zoneIdAt(footTx(x), footTy(y));
   if (zoneId && zoneId !== ctx.currentZoneId) {
     const d = ctx.entry(zoneId);
@@ -175,40 +167,4 @@ function slipDirection(
 
 export function zoneAtFoot(map: Pick<SimMap, "zoneIdAt">, x: number, y: number): string | null {
   return map.zoneIdAt(footTx(x), footTy(y));
-}
-
-export interface DoorSync<S extends DoorSubject = DoorSubject> {
-  gates?: readonly DoorGate<S>[];
-  hooks?: DoorHooks;
-  now?: number;
-}
-
-type DoorSyncMap = Pick<SimMap, "doors" | "setDoorOpen"> & Partial<Pick<SimMap, "areas" | "isDoorClosedOn">>;
-
-const footBox = (p: DoorSubject) => ({
-  left: p.x - HITBOX_W / 2,
-  right: p.x + HITBOX_W / 2,
-  top: p.y - HITBOX_H,
-  bottom: p.y,
-});
-
-export function syncDoors<S extends DoorSubject = DoorSubject>(
-  map: DoorSyncMap,
-  subjects: Iterable<S>,
-  sync: DoorSync<S> = {},
-): void {
-  const list = [...subjects];
-  const gates = sync.gates ?? [];
-  const context: DoorGateContext = { map: { areas: map.areas ?? [] }, now: sync.now ?? 0 };
-  for (const door of map.doors) {
-    // TODO(spec/12 §4.3): handle press triggers once an interact message exists in spec/04
-    if (door.trigger === "press") continue;
-    const open =
-      list.some(
-        (p) =>
-          door.triggers.some((t) => pointInShape(t, p.x, p.y - 1)) &&
-          firstDenial(gates, door, p, context).open,
-      ) || list.some((p) => map.isDoorClosedOn?.(door.doorKey, footBox(p)));
-    if (map.setDoorOpen(door.doorKey, open)) (open ? sync.hooks?.onOpen : sync.hooks?.onClose)?.(door);
-  }
 }

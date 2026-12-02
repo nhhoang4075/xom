@@ -204,5 +204,5 @@
     "reducedMotion",
     "updatedAt"
   ],
-  "description": "Cài đặt tài khoản (server, bảng user_settings). Server trả bản đầy đủ đã trộn mặc định."
+  "description": "Account settings (server, table user_settings). The server returns the full version with defaults merged in."
 }

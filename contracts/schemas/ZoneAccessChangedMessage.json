@@ -26,5 +26,5 @@
     "zoneIds",
     "t"
   ],
-  "description": "Danh sách zone riêng tư người nhận được vào (zone_access) vừa đổi. Thay toàn bộ danh sách đã biết, kể cả danh sách rỗng."
+  "description": "The list of private zones the recipient may enter (zone_access) just changed. Replaces the whole known list, even when the list is empty."
 }

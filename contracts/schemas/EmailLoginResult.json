@@ -27,5 +27,5 @@
     "user",
     "redirectPath"
   ],
-  "description": "Kết quả đăng nhập bằng magic link, kèm trang cần quay về."
+  "description": "Result of signing in with a magic link, with the page to return to."
 }

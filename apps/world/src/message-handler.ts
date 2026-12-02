@@ -5,7 +5,7 @@ import { checkDm, loadMemberProfile } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { Logger } from "./logger.ts";
-import type { SpaceRuntime, SpaceRuntimes } from "./space-runtime.ts";
+import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
 
 const UNIMPLEMENTED = new Set<string>([
   "media:renew",

@@ -38,5 +38,5 @@
     "internal",
     "unavailable"
   ],
-  "description": "Mã lỗi chung cho REST và realtime."
+  "description": "Shared error codes for REST and realtime."
 }

@@ -29,5 +29,5 @@
     "byUserId",
     "t"
   ],
-  "description": "Zone vừa bị khoá (bản đồ hiện ổ khoá, cả ở mức toàn cảnh)."
+  "description": "A zone was just locked (the map shows a padlock, also at overview zoom)."
 }

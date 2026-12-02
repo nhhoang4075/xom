@@ -13,7 +13,7 @@ Purpose: pure level-of-detail and occlusion rules for what is drawn with an avat
 
 ## Rules
 
-- A bubble lives 4000 ms (`BUBBLE_LIFETIME_MS`) from the arrival time `at`, which the web model stamps with its local clock (`performance.now()`), the same clock as the `now` the scene passes. A newer message replaces the bubble and restarts the 4 s.
+- A bubble lives 4000 ms (`BUBBLE_LIFETIME_MS`, taken from `CHAT.bubbleMs` of `@xom/core/rules/limits`) from the arrival time `at`, which the web model stamps with its local clock (`performance.now()`), the same clock as the `now` the scene passes. A newer message replaces the bubble and restarts the 4 s.
 - Levels: `near` shows the bubble on up to 2 lines (text cut at 90 characters), `mid` on 1 line (28 characters), `far` hides it.
 - Names: `near` shows everyone; `mid` shows the own avatar and people in the same zone as the viewer; `far` shows the name of the avatar under the pointer only (mouse hover, or a finger that is down). Friends are not in the client model yet, so they are not part of the `mid` rule (the spec asks for friends at `mid`; that waits for the friends list).
 - Hover: the pointer must be within 16 screen px (`HOVER_RADIUS_PX`) of the avatar dot; the nearest dot wins. The reach scales with `1 / zoom`.

@@ -26,7 +26,7 @@ The current realtime contract is `PROTOCOL_VERSION = 3` (`src/realtime/connectio
 
 ## Language of data strings
 
-Some strings are data that the generator turns into `contracts/*`. They stay in Vietnamese on purpose: `summary` and `audience` of every message and bus event, `summary`, `permission`, `notes` and `description` of REST endpoints, and `named(...)` descriptions. Keep them in the product language. Code identifiers, error messages thrown in code and test names are English.
+Some strings are data that the generator turns into `contracts/*`: `summary` and `audience` of every message and bus event, `summary`, `permission`, `notes` and `description` of REST endpoints, `named(...)` descriptions and the prose in `scripts/gen-contracts.ts`. Write them in English, like identifiers, thrown error messages and test names. Text that reaches end users stays Vietnamese: API error messages and UI text quoted inside a summary. `src/bus/index.ts` and `src/rest/spaces.ts` still hold Vietnamese strings and are translated separately. The sample values in `src/examples.ts` are example user data and are Vietnamese.
 
 ## Rules for changes
 

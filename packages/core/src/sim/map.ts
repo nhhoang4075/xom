@@ -79,6 +79,20 @@ export interface SimMap {
   distanceToZonePx(zoneId: string, x: number, y: number): number;
 }
 
+export function obstacleBlocks(obstacle: MapObstacle, isDoorOpen: (doorKey: string) => boolean): boolean {
+  if (obstacle.doorKey === undefined || obstacle.when === undefined || obstacle.when === "always")
+    return true;
+  return (obstacle.when === "open") === isDoorOpen(obstacle.doorKey);
+}
+
+export function distanceToTileRectPx(r: TileRect, x: number, y: number): number {
+  const left = r.tx * TILE_PX;
+  const top = r.ty * TILE_PX;
+  const dx = Math.max(left - x, 0, x - (left + r.tw * TILE_PX));
+  const dy = Math.max(top - y, 0, y - (top + r.th * TILE_PX));
+  return Math.hypot(dx, dy);
+}
+
 const inRect = (r: TileRect, tx: number, ty: number) =>
   tx >= r.tx && tx < r.tx + r.tw && ty >= r.ty && ty < r.ty + r.th;
 
@@ -129,11 +143,7 @@ export function createMap(data: MapData): SimMap {
         else buckets.set(key, [i]);
       }
   });
-  const blocking = (o: MapObstacle): boolean => {
-    if (o.doorKey === undefined || o.when === undefined || o.when === "always") return true;
-    const open = doorOpen.get(o.doorKey) ?? false;
-    return o.when === "open" ? open : !open;
-  };
+  const isDoorOpen = (doorKey: string) => doorOpen.get(doorKey) ?? false;
 
   return {
     mapKey: data.mapKey,
@@ -176,7 +186,7 @@ export function createMap(data: MapData): SimMap {
             if (seen.has(i)) continue;
             seen.add(i);
             const o = obstacles[i] as MapObstacle;
-            if (blocking(o) && boxOverlapsShape(box, o.shape)) return true;
+            if (obstacleBlocks(o, isDoorOpen) && boxOverlapsShape(box, o.shape)) return true;
           }
       return false;
     },
@@ -186,17 +196,12 @@ export function createMap(data: MapData): SimMap {
       doorOpen.set(doorKey, open);
       return true;
     },
-    isDoorOpen: (doorKey) => doorOpen.get(doorKey) ?? false,
+    isDoorOpen,
     isDoorClosedOn: (doorKey, box) =>
       (closedShapes.get(doorKey) ?? []).some((shape) => boxOverlapsShape(box, shape)),
     distanceToZonePx(zoneId, x, y) {
       const z = zoneById.get(zoneId);
-      if (!z) return Number.POSITIVE_INFINITY;
-      const left = z.rect.tx * TILE_PX;
-      const top = z.rect.ty * TILE_PX;
-      const dx = Math.max(left - x, 0, x - (left + z.rect.tw * TILE_PX));
-      const dy = Math.max(top - y, 0, y - (top + z.rect.th * TILE_PX));
-      return Math.hypot(dx, dy);
+      return z ? distanceToTileRectPx(z.rect, x, y) : Number.POSITIVE_INFINITY;
     },
   };
 }

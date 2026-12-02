@@ -27,5 +27,5 @@
     "userId",
     "accept"
   ],
-  "description": "Người trong zone trả lời một lượt xin vào. Câu trả lời đầu tiên thắng."
+  "description": "A person in the zone answers a knock. The first answer wins."
 }

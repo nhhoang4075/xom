@@ -82,5 +82,5 @@
     "zoneRhythm",
     "activeMeetupId"
   ],
-  "description": "Trạng thái hiện tại của một zone trong space."
+  "description": "Current state of a zone in a space."
 }

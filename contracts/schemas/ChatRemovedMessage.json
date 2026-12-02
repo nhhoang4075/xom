@@ -32,5 +32,5 @@
     "channel",
     "t"
   ],
-  "description": "Một tin bị xoá (người gửi tự xoá hoặc kiểm duyệt)."
+  "description": "A message was deleted (by the sender or by moderation)."
 }

@@ -17,5 +17,5 @@
     "type",
     "emoteKey"
   ],
-  "description": "Bật một biểu cảm trên đầu avatar."
+  "description": "Show an emote above the avatar."
 }

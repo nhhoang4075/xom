@@ -16,9 +16,9 @@ Purpose: `gen-contracts.ts` turns the zod schemas, the message and event definit
 
 ## Contract rules the generator enforces
 
-- Only the data fields of declarations go to contracts. `summary`, `audience`, `permission`, `notes` and `description` are Vietnamese prose on purpose and appear as descriptions.
+- Only the data fields of declarations go to contracts. `summary`, `audience`, `permission`, `notes` and `description` are English prose and appear as descriptions.
 - `x-xom-*` extension fields hold machine values only (ASCII codes, numbers, booleans); prose belongs in `summary` or `description`. `test/contracts.test.ts` checks this.
-- The file headers and the OpenAPI and AsyncAPI titles are Vietnamese text kept as data. The header says the files are generated and must not be edited.
+- The file header says the files are generated and must not be edited. The OpenAPI and AsyncAPI titles carry the product name.
 - Some descriptive text is written here, not in the schemas: the bearer format note (JWT, EdDSA, 15 minutes), the WebSocket `?token=` note and the bus host name in the AsyncAPI server block. Changing them changes the published contract.
 
 ## Testing

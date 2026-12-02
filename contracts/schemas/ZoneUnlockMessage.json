@@ -17,5 +17,5 @@
     "type",
     "clientMsgId"
   ],
-  "description": "Mở khoá zone đang đứng."
+  "description": "Unlock the zone you are standing in."
 }

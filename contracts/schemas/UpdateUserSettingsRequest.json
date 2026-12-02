@@ -137,5 +137,5 @@
       ]
     }
   },
-  "description": "PATCH từng phần (deep merge). Có `revision` thì server kiểm tra trùng khớp."
+  "description": "Partial PATCH (deep merge). If `revision` is present the server checks that it matches."
 }

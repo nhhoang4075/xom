@@ -5,6 +5,7 @@ import type { ColliderState } from "@xom/protocol/world";
 export const ART_TILE_PX = 16;
 export const ART_SCALE = 2;
 export const EMPTY_TILE = -1;
+export const OUTSIDE_COLOR = "#3f3f57";
 export const TILESET_COLUMNS = 16;
 export const TILESET_EXTRUDE = 1;
 export const TILESET_MARGIN = 2;
@@ -76,12 +77,7 @@ export interface ItemKind {
   doorFrames?: number;
 }
 
-export interface ItemFootprint {
-  tx: number;
-  ty: number;
-  tw: number;
-  th: number;
-}
+export type ItemFootprint = TileRect;
 
 export interface ItemShadow {
   x: number;

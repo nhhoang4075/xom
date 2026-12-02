@@ -77,5 +77,5 @@
     "ledgerEntryId",
     "t"
   ],
-  "description": "Số dư ví đổi. Ví user: chỉ user đó. Quỹ xóm: cả space."
+  "description": "A wallet balance changed. User wallet: only that user. Space fund: the whole space."
 }

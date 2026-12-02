@@ -16,7 +16,7 @@ export const RtChatMessage = named(
     fileId: Id.nullable(),
     t: EpochMs,
   }),
-  "ChatMessage trong realtime (thời gian là epoch ms).",
+  "ChatMessage in realtime (time is epoch ms).",
 );
 
 export const ChatSend = defineMessage(
@@ -30,7 +30,7 @@ export const ChatSend = defineMessage(
   },
   {
     direction: "c2s",
-    summary: "Gửi tin vào kênh space, zone (zone đang đứng) hoặc dm.",
+    summary: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm.",
     ack: true,
     rate: { max: 5, perMs: 10_000 },
   },
@@ -41,8 +41,8 @@ export const ChatMessageMsg = defineMessage(
   { chatMessage: RtChatMessage },
   {
     direction: "s2c",
-    summary: "Một tin mới. Kênh space/zone hiện bong bóng 4 giây trên đầu avatar.",
-    audience: "space: cả space; zone: người đang trong zone; dm: hai người",
+    summary: "A new message. The space/zone channel shows a bubble above the avatar for 4 seconds.",
+    audience: "space: the whole space; zone: people in the zone; dm: the two people",
   },
 );
 
@@ -55,8 +55,8 @@ export const ChatHistory = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Lịch sử chat zone, gửi ngay sau zone:entered cho người vừa vào.",
-    audience: "người vừa vào zone",
+    summary: "Zone chat history, sent right after zone:entered to the person who just entered.",
+    audience: "the person who just entered the zone",
   },
 );
 
@@ -65,7 +65,7 @@ export const ChatRemoved = defineMessage(
   { chatMessageId: Id, channel: ChatChannel, t: EpochMs },
   {
     direction: "s2c",
-    summary: "Một tin bị xoá (người gửi tự xoá hoặc kiểm duyệt).",
-    audience: "những ai đã nhận tin đó",
+    summary: "A message was deleted (by the sender or by moderation).",
+    audience: "everyone who received that message",
   },
 );

@@ -1,8 +1,7 @@
-import { type MapData, type PlacedShape, TILE_PX, type TileRect } from "@xom/core/sim";
+import { type MapData, obstacleBlocks, type PlacedShape, TILE_PX, type TileRect } from "@xom/core/sim";
 import type Phaser from "phaser";
 import type { DoorStates } from "#src/items/door-states.ts";
 import type { WorldPoint } from "#src/items/item-geometry.ts";
-import { obstacleActive } from "#src/items/obstacle-active.ts";
 import { DEPTH } from "#src/scene/depth.ts";
 
 const BLOCKING = { color: 0xff3b3b, fill: 0.3, line: 0.95 } as const;
@@ -67,10 +66,6 @@ export class CollisionOverlay {
       .setVisible(false);
   }
 
-  get visible(): boolean {
-    return this.shown;
-  }
-
   setVisible(visible: boolean): void {
     this.shown = visible;
     this.signature = "";
@@ -113,7 +108,7 @@ export class CollisionOverlay {
       for (const gate of area.gates) drawShape(this.layout, tileRectShape(gate), AREA_GATE);
     }
     for (const obstacle of this.collision.obstacles ?? [])
-      if (obstacleActive(obstacle, (key) => this.doors.isOpen(key)))
+      if (obstacleBlocks(obstacle, (key) => this.doors.isOpen(key)))
         drawShape(this.layout, obstacle.shape, BLOCKING);
     for (const door of this.collision.doors ?? [])
       for (const shape of door.triggers) drawShape(this.layout, shape, TRIGGER);

@@ -1,7 +1,7 @@
 import type { BusEvent } from "@xom/protocol/bus";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { Logger } from "./logger.ts";
-import type { SpaceRuntimes } from "./space-runtime.ts";
+import type { SpaceRuntimes } from "./space-registry.ts";
 
 export const WORLD_GROUP_PREFIX = "world";
 

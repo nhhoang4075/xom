@@ -28,5 +28,5 @@
     "clientMsgId",
     "toUserId"
   ],
-  "description": "Cảm ơn một người (có thể kèm file). Luật hợp lệ và trần thưởng do server tính."
+  "description": "Thank a person (a file can be attached). The server computes the validity rules and the reward cap."
 }
