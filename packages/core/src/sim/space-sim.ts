@@ -1,14 +1,3 @@
-/**
- * SpaceSim: mô phỏng thuần trong bộ nhớ cho MỘT space (xóm). Nguồn: spec/04-realtime.md §2, §3, §8, §9;
- * spec/12-world.md §3–§4.
- *
- * Không I/O, không timer, không Date.now(): thời gian (`now`, epoch ms) và ngẫu nhiên (`random`, `newId`)
- * do caller (apps/world) truyền vào. Mỗi phương thức trả `SimResult`: danh sách message cần gửi kèm đích
- * (`Outgoing`) và các sự kiện để world ghi DB / phát BusEvent (`SimFact`). SpaceSim không biết WebSocket.
- *
- * Ngoài phạm vi (world làm): khử trùng `clientMsgId`, giới hạn tần suất theo connection (trừ chat),
- * media:granted/revoked, ghi `zone_visits`/`chat_messages`, nhịp chung, phiên tập trung, đồ vật.
- */
 import { DIRS } from "@xom/protocol/enums";
 import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import { CHAT, chatAllowed } from "#src/rules/limits.ts";
@@ -44,24 +33,13 @@ import {
   zoneAtFoot,
 } from "./movement.ts";
 
-// ---------- hằng số ----------
-
-/** Ân hạn khi mất kết nối không chủ động: 30 giây (ms) (đề xuất, spec 04 §2). Hết hạn thì avatar rời hẳn. */
 export const GRACE_MS = 30_000;
-/** Xin vào (knock): phải đứng cách ranh giới zone tối đa 2 ô (64 px) (đề xuất, spec 04 §8). */
 export const KNOCK_MAX_DISTANCE_PX = 2 * TILE_PX;
-/** Người đang xin vào mà rời xa hơn 4 ô (128 px) khỏi zone thì lượt xin tự huỷ (đề xuất, spec 04 §8). */
 export const KNOCK_CANCEL_DISTANCE_PX = 4 * TILE_PX;
-/** `zone:blocked` gửi tối đa 1 lần mỗi 2 giây (ms) cho mỗi zone (spec 04 §6). */
 export const ZONE_BLOCKED_INTERVAL_MS = 2_000;
-/** Spawn rải ngẫu nhiên trong bán kính 2 ô quanh điểm spawn (spec 12 §4.5). */
 export const SPAWN_JITTER_TILES = 2;
-/** Proximity (media): bật khi hai avatar cách < 3 ô. SpaceSim chỉ cung cấp truy vấn khoảng cách (xem `nearbyUserIds`). */
 export const PROXIMITY_ON_TILES = 3;
-/** Proximity (media): tắt khi hai avatar cách > 3,6 ô (trễ hysteresis để không chớp tắt). */
 export const PROXIMITY_OFF_TILES = 3.6;
-
-// ---------- kiểu công khai ----------
 
 type Msg<T extends ServerMessage["type"]> = Extract<ServerMessage, { type: T }>;
 type ErrorCode = Msg<"message:rejected">["code"];
@@ -73,99 +51,56 @@ type Look = Msg<"avatar:joined">["avatar"]["look"];
 type Dir = Msg<"avatar:joined">["avatar"]["dir"];
 type EntryVia = Msg<"zone:entered">["via"];
 
-/** Message server gửi client (`ServerMessage` của protocol), đặt lại tên cho mã dùng SpaceSim. */
 export type SimServerMessage = ServerMessage;
 
-/** Ai nhận một message: `space` = cả space (trừ `except` nếu có), `users` = danh sách userId cụ thể. */
 export type Target = { kind: "space"; except?: string } | { kind: "users"; userIds: readonly string[] };
 
-/** Một message cần gửi cùng đích nhận. World đọc và đẩy ra WebSocket/pubsub. */
 export interface Outgoing {
-  /** Đích nhận. */
   to: Target;
-  /** Nội dung message (đã đúng schema protocol). */
   message: ServerMessage;
 }
 
-/**
- * Sự kiện SpaceSim báo để world ghi DB hoặc phát BusEvent:
- * - `zone_entered`: avatar vào zone (`via` = cách vào), để ghi `zone_visits`
- * - `zone_left`: avatar rời zone
- * - `chat_sent`: một tin chat zone/space/dm đã được chấp nhận, để lưu `chat_messages`
- * `t` là epoch ms.
- */
 export type SimFact =
   | { kind: "zone_entered"; userId: string; zoneId: string; via: EntryVia; t: number }
   | { kind: "zone_left"; userId: string; zoneId: string; t: number }
   | { kind: "chat_sent"; chatMessage: ChatMessage };
 
-/** Kết quả mọi phương thức của SpaceSim: message cần gửi và sự kiện cần ghi. SpaceSim không tự gửi hay ghi gì. */
 export interface SimResult {
-  /** Message cần gửi, theo thứ tự. */
   out: Outgoing[];
-  /** Sự kiện để world ghi DB / phát BusEvent. */
   facts: SimFact[];
 }
 
-/** Tham số tạo {@link SpaceSim}. World tạo một SpaceSim cho mỗi xóm khi có người vào. */
 export interface SpaceSimOptions {
-  /** ID xóm (space). */
   spaceId: string;
-  /** Dữ liệu bản đồ (ô chặn, zone, khu, spawn). */
   map: MapData;
-  /** Sinh ID (UUIDv7) cho `chatMessageId`. */
   newId: () => string;
-  /** Số ngẫu nhiên trong [0, 1), dùng cho spawn rải. */
   random: () => number;
-  /** Cấp xóm 1-4 đưa vào snapshot; mặc định 1. */
   spaceLevel?: 1 | 2 | 3 | 4;
-  /** Đồ vật đang đặt, đưa vào snapshot; mặc định rỗng. */
   spaceItems?: Msg<"space:snapshot">["spaceItems"];
-  /** Sự kiện đang diễn ra, đưa vào snapshot; mặc định rỗng. */
   activeMeetups?: Msg<"space:snapshot">["activeMeetups"];
 }
 
-/** Thông tin world đưa vào {@link SpaceSim.join} khi một user vào xóm (sau khi world đã kiểm token, version, quyền). */
 export interface JoinParams {
-  /** ID người dùng. */
   userId: string;
-  /** Tên người dùng (`@an`). */
   handle: string;
-  /** Tên hiển thị trên avatar. */
   displayName: string;
-  /** Diện mạo của avatar. */
   look: Look;
-  /** Vai trò trong xóm. */
   role: Role;
-  /** Khách ghé space công khai, chưa là thành viên: `can()` chặn mọi thao tác trừ sổ lưu bút. */
   isVisitor?: boolean;
-  /** ID các zone private mà user có trong `zone_access`. */
   zoneAccess?: readonly string[];
-  /** Vị trí lưu lần trước (pixel); không hợp lệ thì spawn. */
   savedPosition?: { x: number; y: number } | null;
-  /** Phiên tập trung đang chạy (nếu có), đưa vào `self` của snapshot. */
   focusSession?: Msg<"space:snapshot">["self"]["focusSession"];
 }
 
-/** Trạng thái sống của một zone trong SpaceSim: cấu hình hiện hành và khoá phòng (ZoneLock) tạm thời. */
 export interface ZoneRuntime {
-  /** ID zone. */
   zoneId: string;
-  /** Khoá `zone:<key>` trong Tiled. */
   mapKey: string;
-  /** Tên zone của xóm này. */
   name: string;
-  /** `open` hoặc `private`. */
   privacy: MapZoneData["privacy"];
-  /** Chế độ: trò chuyện, yên lặng hoặc sân khấu. */
   mode: ZoneMode;
-  /** Zone đang khoá phòng: người ngoài phải xin vào. Tự mở khi người cuối cùng rời zone. */
   locked: boolean;
-  /** userId người khoá; `null` nếu không khoá. */
   lockedBy: string | null;
 }
-
-// ---------- kiểu nội bộ ----------
 
 export interface MoveInput extends MoveCommand {
   tick: number;
@@ -191,7 +126,6 @@ interface Avatar {
   look: Look;
   role: Role;
   isVisitor: boolean;
-  /** Toạ độ thực (số thực); gửi ra ngoài làm tròn. x = giữa chân, y = đáy chân. */
   x: number;
   y: number;
   dir: Dir;
@@ -202,15 +136,12 @@ interface Avatar {
   inputs: Map<number, BufferedInput>;
   lateInputs: number;
   minSlackMs: number | null;
-  /** Ân hạn: tới lúc này thì rời hẳn; null = đang kết nối. */
   graceUntil: number | null;
   presenceBeforeGrace: PresenceStateValue;
   zoneAccess: Set<string>;
-  /** zoneId → hạn "vé đi qua" sau khi được chấp nhận xin vào. */
   passes: Map<string, number>;
   blockedAt: Map<string, number>;
   focusSession: Msg<"space:snapshot">["self"]["focusSession"];
-  /** Giá trị đã gửi gần nhất trong avatars:delta. */
   sent: { x: number; y: number; state: number };
 }
 
@@ -223,13 +154,9 @@ interface KnockRec extends Knock {
 
 type Reject = { code: ErrorCode; detail?: string; retryAfterMs?: number };
 
-/** Phần của JoinParams mà chọn chỗ đứng cần. */
 type SpawnParams = Pick<JoinParams, "role" | "zoneAccess" | "savedPosition">;
 
-/** Phần của avatar mà quyết định vào zone cần. */
 type Subject = Pick<Avatar, "role" | "zoneId" | "zoneAccess" | "passes">;
-
-// ---------- tiện ích ----------
 
 const emptyResult = (): SimResult => ({ out: [], facts: [] });
 const toUser = (userId: string): Target => ({ kind: "users", userIds: [userId] });
@@ -243,11 +170,8 @@ function dirFromInput(dx: number, dy: number, fallback: Dir): Dir {
   return fallback;
 }
 
-/** Bộ mô phỏng thuần cho một xóm: vị trí, va chạm, zone, khoá phòng, xin vào, chat. `apps/world` giữ một thể hiện cho mỗi xóm đang có người, gọi các phương thức khi nhận message WebSocket hoặc mỗi tick, rồi đẩy `out` ra mạng và ghi `facts`. Mọi phương thức trả {@link SimResult}. */
 export class SpaceSim {
-  /** ID xóm mà SpaceSim này mô phỏng. */
   readonly spaceId: string;
-  /** Bản đồ đã dựng (va chạm, zone, khu). */
   readonly map: SimMap;
   private readonly newId: () => string;
   private readonly random: () => number;
@@ -268,7 +192,6 @@ export class SpaceSim {
   private readonly chatSentAt = new Map<string, number[]>();
   private readonly dirtyPresence = new Set<string>();
 
-  /** Tạo SpaceSim cho một xóm từ {@link SpaceSimOptions}. World gọi khi xóm có người đầu tiên vào. Ném lỗi nếu bản đồ sai. */
   constructor(opts: SpaceSimOptions) {
     this.spaceId = opts.spaceId;
     this.map = createMap(opts.map);
@@ -291,51 +214,38 @@ export class SpaceSim {
     }
   }
 
-  // ---------- truy vấn ----------
-
-  /** Số thứ tự tick hiện tại (tăng 1 mỗi lần gọi `tick`). World dùng để ghi `tick` trong message. */
   get currentTick(): number {
     return this.tickNo;
   }
 
-  /** Có avatar của `userId` trong xóm không (kể cả đang trong ân hạn). World gọi để biết cần `join` hay nối lại. */
   hasAvatar(userId: string): boolean {
     return this.avatars.has(userId);
   }
 
-  /** Số avatar đang có trong xóm. World gọi để biết khi nào xóm trống và có thể giải phóng SpaceSim. */
   get avatarCount(): number {
     return this.avatars.size;
   }
 
-  /** Bản sao trạng thái một avatar (dùng cho lưu vị trí khi rời, test); `undefined` nếu không có. */
   avatarOf(userId: string): Msg<"avatar:joined">["avatar"] | undefined {
     const av = this.avatars.get(userId);
     return av ? this.toAvatarDto(av) : undefined;
   }
 
-  /** Bản sao trạng thái sống của zone; `undefined` nếu không có zone đó. */
   zoneState(zoneId: string): ZoneRuntime | undefined {
     const z = this.zones.get(zoneId);
     return z ? { ...z } : undefined;
   }
 
-  /** Danh sách userId đang đứng trong zone. */
   occupantsOf(zoneId: string): string[] {
     return [...(this.occupants.get(zoneId) ?? [])];
   }
 
-  /** userId những người đang chờ xin vào zone (chưa ai trả lời). */
   pendingKnockUserIds(zoneId: string): string[] {
     const ids: string[] = [];
     for (const k of this.activeKnocks.values()) if (k.zoneId === zoneId) ids.push(k.userId);
     return ids;
   }
 
-  /**
-   * userId những người có avatar trong bán kính `radiusTiles` ô quanh `userId` (khoảng cách giữa hai điểm chân). World dùng cho proximity media.
-   * TODO: nhóm proximity (bật < 3 ô, tắt > 3,6 ô, hysteresis, tối đa 12 luồng) do lớp media của world/client quản lý; spec 04 không có kênh chat "nearby" (glossary cấm).
-   */
   nearbyUserIds(userId: string, radiusTiles = PROXIMITY_ON_TILES): string[] {
     const me = this.avatars.get(userId);
     if (!me) return [];
@@ -346,9 +256,6 @@ export class SpaceSim {
     return ids;
   }
 
-  // ---------- join / leave ----------
-
-  /** Một user vào xóm, world gọi sau khi kiểm token, version, quyền. Trả `space:snapshot` cho người vào và `avatar:joined` cho cả xóm. Avatar đang trong ân hạn thì nối lại (`self.resumed = true`, giữ vị trí). */
   join(p: JoinParams, now: number): SimResult {
     const r = emptyResult();
     const existing = this.avatars.get(p.userId);
@@ -365,7 +272,6 @@ export class SpaceSim {
       existing.isVisitor = p.isVisitor ?? false;
       existing.zoneAccess = new Set(p.zoneAccess ?? []);
       existing.focusSession = p.focusSession ?? null;
-      // Quyền có thể đã đổi trong lúc mất kết nối: kiểm lại trước khi gửi snapshot.
       this.enforceZoneAccess(existing, now, r);
       r.out.push({
         to: toUser(p.userId),
@@ -409,12 +315,10 @@ export class SpaceSim {
       to: { kind: "space", except: av.userId },
       message: { type: "avatar:joined", avatar: this.toAvatarDto(av), t: now },
     });
-    // Vị trí cũ nằm trong zone được phép: vào zone như đi bộ vào.
     this.syncZone(av, now, r);
     return r;
   }
 
-  /** Rời chủ động (`space:leave`) hoặc hết ân hạn: phát `avatar:left`, ra khỏi zone, huỷ lượt xin vào. */
   leave(userId: string, now: number): SimResult {
     const r = emptyResult();
     const av = this.avatars.get(userId);
@@ -423,7 +327,6 @@ export class SpaceSim {
     return r;
   }
 
-  /** World gọi khi WebSocket đứt không chủ động: giữ avatar đứng yên, presence `away`, trong {@link GRACE_MS}. Hết hạn thì `tick` tự cho rời. */
   disconnect(userId: string, now: number): SimResult {
     const r = emptyResult();
     const av = this.avatars.get(userId);
@@ -435,7 +338,6 @@ export class SpaceSim {
     return r;
   }
 
-  /** Toàn bộ trạng thái xóm (`space:snapshot`) cho connection mới, nối lại hoặc dịch chuyển xa. Ném lỗi nếu user chưa `join`. */
   snapshot(userId: string, now: number, resumed = false): Msg<"space:snapshot"> {
     const me = this.avatars.get(userId);
     if (!me) throw new Error(`snapshot: ${userId} is not in the space`);
@@ -474,9 +376,6 @@ export class SpaceSim {
     };
   }
 
-  // ---------- dispatcher ----------
-
-  /** Xử lý một message client-gửi-server đã qua zod: di chuyển, presence, emote, khoá/mở khoá zone, xin vào, trả lời xin vào, chat, rời. `space:join` và các message ngoài SpaceSim (focus, rhythm…) không qua đây. Message lạ trả kết quả rỗng. */
   handle(userId: string, msg: ClientMessage, now: number): SimResult {
     switch (msg.type) {
       case "avatar:move":
@@ -504,9 +403,6 @@ export class SpaceSim {
     }
   }
 
-  // ---------- di chuyển ----------
-
-  /** Nhận ý định di chuyển (`avatar:move`) gắn `tick`; chỉ vào bộ đệm, tới tick đó mới áp. Nhãn ≤ tick đã xử lý thì bỏ và tính `late`; nhãn quá xa phía trước thì bỏ, không tính `late`. */
   move(userId: string, input: MoveInput, now: number): SimResult {
     const r = emptyResult();
     const av = this.avatars.get(userId);
@@ -529,7 +425,6 @@ export class SpaceSim {
     return r;
   }
 
-  /** Số liệu đầu vào cho `connection:pong`; đọc xong thì xoá `slackMs` nhỏ nhất đang giữ. */
   consumeInputStats(userId: string): InputStats {
     const av = this.avatars.get(userId);
     if (!av) return { tick: this.tickNo, late: 0 };
@@ -549,7 +444,6 @@ export class SpaceSim {
     av.minSlackMs = null;
   }
 
-  /** Chạy một tick, world gọi {@link TICK_HZ} lần/giây: hết ân hạn thì rời; hết hạn xin vào; áp input, đi, va chạm; vào/ra zone; gộp presence; cuối cùng `avatars:delta` chỉ chứa avatar thay đổi. */
   tick(now: number): SimResult {
     const r = emptyResult();
     this.tickNo++;
@@ -597,7 +491,6 @@ export class SpaceSim {
     return r;
   }
 
-  /** Doors follow avatar foot points; see {@link syncDoors}. */
   private updateDoors(): void {
     syncDoors(this.map, this.avatars.values());
   }
@@ -635,7 +528,6 @@ export class SpaceSim {
     };
   }
 
-  /** Static collision and zone gate for a foot point; see {@link canStand}. */
   private canStand(av: Subject, x: number, y: number, now: number) {
     return canStand(this.standContext(av, now), x, y);
   }
@@ -674,15 +566,11 @@ export class SpaceSim {
     });
   }
 
-  // ---------- zone ----------
-
-  /** So zone theo điểm chân với zone hiện tại của avatar; phát `zone:left` / `zone:entered`. */
   private syncZone(av: Avatar, now: number, r: SimResult): void {
     const target = zoneAtFoot(this.map, av.x, av.y);
     if (target === av.zoneId) return;
     if (target) {
       const d = this.entryDecision(av, target, now);
-      // Chỉ xảy ra khi đặt vị trí bằng savedPosition/zone đổi sau khi đã chặn: không cho lọt vào.
       if (!d.allow) return;
     }
     if (av.zoneId) this.exitZone(av, now, r);
@@ -740,7 +628,6 @@ export class SpaceSim {
     r.facts.push({ kind: "zone_entered", userId: av.userId, zoneId, via, t: now });
   }
 
-  /** Người cuối cùng rời zone đang khoá: tự mở khoá, huỷ các lượt xin vào đang chờ. */
   private unlockIfEmpty(zoneId: string, now: number, r: SimResult): void {
     const z = this.zones.get(zoneId);
     if (!z?.locked) return;
@@ -754,7 +641,6 @@ export class SpaceSim {
     this.cancelKnocksOf(zoneId, null, now, r);
   }
 
-  /** Owner/Admin đổi tên, privacy, mode qua REST (api phát `zone.configured`, world gọi hàm này). Phát `zone:configured` cho cả xóm; media do world cấp lại. */
   configureZone(
     zoneId: string,
     patch: { name: string; privacy: MapZoneData["privacy"]; mode: ZoneMode },
@@ -768,7 +654,6 @@ export class SpaceSim {
     return r;
   }
 
-  /** Mở khoá khu (Area) khi worker phát `area.unlocked`: bỏ tường chặn và phát `area:unlocked` cho cả xóm. Khu đã mở hoặc không có thì trả rỗng. */
   unlockArea(areaKey: string, questId: string | null, now: number): SimResult {
     const r = emptyResult();
     if (this.map.unlockArea(areaKey))
@@ -776,7 +661,6 @@ export class SpaceSim {
     return r;
   }
 
-  /** Cập nhật danh sách zone private mà user được vào (`zone_access`). Nếu đang đứng trong zone vừa mất quyền thì bị đưa ra ngay. */
   setZoneAccess(userId: string, zoneIds: readonly string[], now: number): SimResult {
     const r = emptyResult();
     const av = this.avatars.get(userId);
@@ -786,7 +670,6 @@ export class SpaceSim {
     return r;
   }
 
-  /** Đổi vai trò của user đang trong xóm (world gọi khi vai trò thay đổi). Mất quyền vào zone đang đứng thì bị đưa ra ngay. */
   setRole(userId: string, role: Role, now: number): SimResult {
     const r = emptyResult();
     const av = this.avatars.get(userId);
@@ -796,10 +679,6 @@ export class SpaceSim {
     return r;
   }
 
-  /**
-   * Bị thu quyền khi đang đứng trong zone private (đổi vai trò, mất `zone_access`): ra zone ngay và
-   * về spawn, để không còn nhận tin của zone. Khoá phòng không tính: người đã ở trong được ở lại.
-   */
   private enforceZoneAccess(av: Avatar, now: number, r: SimResult): void {
     const zoneId = av.zoneId;
     const z = zoneId ? this.zones.get(zoneId) : undefined;
@@ -821,7 +700,6 @@ export class SpaceSim {
     this.clearInputs(av);
   }
 
-  /** Khoá phòng (`zone:lock`) zone mà user đang đứng. Cần quyền `zone.lock`; zone private hoặc đã khoá thì từ chối. Phát `zone:locked` và ack. */
   lockZone(userId: string, clientMsgId: string, now: number): SimResult {
     const r = emptyResult();
     const av = this.avatars.get(userId);
@@ -842,7 +720,6 @@ export class SpaceSim {
     return this.ack(r, userId, clientMsgId, now);
   }
 
-  /** Mở khoá phòng (`zone:unlock`). Phát `zone:unlocked` (lý do `manual`), huỷ các lượt xin vào đang chờ, ack. */
   unlockZone(userId: string, clientMsgId: string, now: number): SimResult {
     const r = emptyResult();
     const av = this.avatars.get(userId);
@@ -860,14 +737,10 @@ export class SpaceSim {
       to: { kind: "space" },
       message: { type: "zone:unlocked", zoneId: z.zoneId, byUserId: userId, reason: "manual", t: now },
     });
-    // Mở khoá thì các lượt xin vào còn chờ không còn nghĩa: huỷ để người xin đi vào thẳng.
     this.cancelKnocksOf(z.zoneId, userId, now, r);
     return this.ack(r, userId, clientMsgId, now);
   }
 
-  // ---------- xin vào ----------
-
-  /** Xin vào (`zone:knock`) zone đang khoá. Phải đứng cách zone ≤ {@link KNOCK_MAX_DISTANCE_PX}, zone `open` và đang khoá, và chưa vượt giới hạn xin vào. Phát `zone:knocked` cho người trong zone và ack; chờ {@link SpaceSim.answerKnock} hoặc hết hạn. */
   knock(userId: string, m: { clientMsgId: string; zoneId: string }, now: number): SimResult {
     const r = emptyResult();
     const ref = "zone:knock";
@@ -924,7 +797,6 @@ export class SpaceSim {
     return this.ack(r, userId, m.clientMsgId, now);
   }
 
-  /** Người xin tự huỷ lượt xin vào (`zone:cancel_knock`). Phát `zone:knock_answered` với kết quả `cancelled`. */
   cancelKnock(userId: string, zoneId: string, now: number): SimResult {
     const r = emptyResult();
     const rec = this.activeKnocks.get(`${zoneId}|${userId}`);
@@ -932,7 +804,6 @@ export class SpaceSim {
     return r;
   }
 
-  /** Người trong zone chấp nhận hoặc từ chối (`zone:answer`), cần quyền `zone.answer_knock`. Chấp nhận thì người xin có vé đi qua {@link KNOCK_ADMIT_TTL_MS} (spec 04 §8). */
   answerKnock(
     userId: string,
     m: { clientMsgId: string; userId: string; accept: boolean },
@@ -998,7 +869,6 @@ export class SpaceSim {
         if (av.zoneId !== zoneId && now >= until) av.passes.delete(zoneId);
   }
 
-  /** Người xin rời xa > 4 ô (hoặc đã rời space) thì tự huỷ. */
   private cancelFarKnocks(now: number, r: SimResult): void {
     for (const rec of [...this.activeKnocks.values()]) {
       const av = this.avatars.get(rec.userId);
@@ -1007,23 +877,18 @@ export class SpaceSim {
     }
   }
 
-  /** Người trong zone + người xin (không trùng). */
   private zoneAudience(zoneId: string, extraUserId: string): Target {
     const ids = new Set(this.occupants.get(zoneId) ?? []);
     ids.add(extraUserId);
     return { kind: "users", userIds: [...ids] };
   }
 
-  // ---------- presence, emote ----------
-
-  /** Người dùng đặt trạng thái (`presence:set`: online, away, busy). Bỏ qua khi avatar đang trong ân hạn. Thay đổi được gộp vào `avatars:delta` ở tick sau. */
   setPresence(userId: string, state: Exclude<PresenceStateValue, "offline">): SimResult {
     const av = this.avatars.get(userId);
     if (av && av.graceUntil === null) this.setPresenceState(av, state);
     return emptyResult();
   }
 
-  /** World đặt activity (ví dụ `focusing`) theo phiên tập trung / sự kiện / chia sẻ màn hình. Gộp vào tick sau. */
   setActivity(userId: string, activity: Activity): SimResult {
     const av = this.avatars.get(userId);
     if (av && av.presence.activity !== activity) {
@@ -1039,7 +904,6 @@ export class SpaceSim {
     this.dirtyPresence.add(av.userId);
   }
 
-  /** Hiện biểu cảm (`emote:send`) trên đầu avatar: phát `emote:shown` cho cả xóm. */
   emote(userId: string, emoteKey: string, now: number): SimResult {
     const r = emptyResult();
     if (this.avatars.has(userId))
@@ -1047,14 +911,10 @@ export class SpaceSim {
     return r;
   }
 
-  // ---------- chat ----------
-
-  /** Nạp lịch sử chat zone (từ DB) khi world khởi động, để người mới vào zone thấy tin gần đây. */
   seedZoneHistory(zoneId: string, messages: readonly ChatMessage[]): void {
     this.zoneChat.set(zoneId, [...messages]);
   }
 
-  /** Gửi chat (`chat:send`) kênh `space`, `zone` hoặc `dm`. Kiểm độ dài, quyền và giới hạn tần suất ({@link CHAT}); chấp nhận thì phát `chat:message` đến đúng đối tượng, thêm fact `chat_sent` và ack. */
   sendChat(
     userId: string,
     m: {
@@ -1088,7 +948,6 @@ export class SpaceSim {
         return this.reject(r, userId, ref, { code: "not_in_zone" }, m.clientMsgId);
       audience = { kind: "users", userIds: this.occupantsOf(zoneId) };
     } else {
-      // dm: world kiểm tra `UserSettings.privacy.dmFrom` và gửi tới mọi tab của người nhận.
       audience = { kind: "users", userIds: [userId, m.toUserId as string] };
     }
 
@@ -1134,7 +993,6 @@ export class SpaceSim {
       .slice(-CHAT.zoneHistory.count);
   }
 
-  /** Thời gian chờ tới khi `chatAllowed` đúng trở lại. */
   private chatRetryAfter(sent: readonly number[], now: number): number {
     const waits: number[] = [];
     const inBurst = sent.filter((t) => now - t < CHAT.burst.windowMs).sort((a, b) => a - b);
@@ -1145,8 +1003,6 @@ export class SpaceSim {
       waits.push((inMin[inMin.length - CHAT.sustained.count] ?? now) + CHAT.sustained.windowMs - now);
     return Math.max(1, ...waits);
   }
-
-  // ---------- nội bộ ----------
 
   private removeAvatar(av: Avatar, now: number, r: SimResult): void {
     for (const rec of [...this.activeKnocks.values()])
@@ -1164,7 +1020,6 @@ export class SpaceSim {
     });
   }
 
-  /** shortId tái dùng chỉ sau `avatar:left`, theo thứ tự đã trả (FIFO) để tránh nhầm avatar cũ/mới. */
   private allocShortId(): number {
     let id: number;
     if (this.nextShortId <= 65_535) id = this.nextShortId++;
@@ -1202,7 +1057,6 @@ export class SpaceSim {
     return this.canStand(subject, x, y, 0) === true;
   }
 
-  /** Vị trí cũ nếu hợp lệ, không thì spawn: điểm trống nhất, rải trong bán kính 2 ô. */
   private pickPosition(p: SpawnParams): { x: number; y: number } {
     const saved = p.savedPosition;
     if (saved && this.standable(p, saved.x, saved.y)) return { x: saved.x, y: saved.y };
@@ -1228,7 +1082,6 @@ export class SpaceSim {
       const rad = Math.sqrt(this.random()) * R;
       const x = Math.round(cx + Math.cos(ang) * rad);
       const y = Math.round(cy + Math.sin(ang) * rad);
-      // Spawn chỉ ở sảnh: không rải vào zone.
       if (this.standable(p, x, y) && this.map.zoneIdAt(footTx(x), footTy(y)) === null) return { x, y };
     }
     return { x: cx, y: cy };

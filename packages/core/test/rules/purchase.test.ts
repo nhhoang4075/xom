@@ -19,17 +19,17 @@ const base = {
   whiteboards: 1,
 };
 
-describe("bình chọn", () => {
-  test("> 500 mới cần bình chọn", () => {
+describe("vote", () => {
+  test("over 500 needs a vote", () => {
     expect(requiresVote(500)).toBe(false);
     expect(requiresVote(501)).toBe(true);
   });
-  test("quá nửa", () => {
+  test("more than half", () => {
     expect(votesNeeded(1)).toBe(1);
     expect(votesNeeded(4)).toBe(3);
     expect(votesNeeded(5)).toBe(3);
   });
-  test("kết quả", () => {
+  test("outcome", () => {
     const v = { eligible: 6, yes: 0, no: 0, now: 0, closesAt: 100 };
     expect(voteOutcome({ ...v, yes: 4 })).toBe("passed");
     expect(voteOutcome({ ...v, yes: 3 })).toBe("open");
@@ -40,41 +40,41 @@ describe("bình chọn", () => {
 });
 
 describe("checkPurchase", () => {
-  test("hợp lệ", () => expect(checkPurchase(base)).toEqual({ ok: true }));
-  test("không bán", () =>
+  test("valid", () => expect(checkPurchase(base)).toEqual({ ok: true }));
+  test("not for sale", () =>
     expect(checkPurchase({ ...base, itemKey: "cabinet" })).toEqual({ ok: false, reason: "not_for_sale" }));
-  test("không có món", () =>
+  test("unknown item", () =>
     expect(checkPurchase({ ...base, itemKey: "x" })).toEqual({ ok: false, reason: "unknown_item" }));
-  test("hết ô đặt đồ ở cấp 1 (12)", () => {
+  test("no item slots left at level 1 (12)", () => {
     expect(checkPurchase({ ...base, purchasedPlaced: 11 }).ok).toBe(true);
     expect(checkPurchase({ ...base, purchasedPlaced: 12 })).toEqual({ ok: false, reason: "no_slots" });
     expect(checkPurchase({ ...base, purchasedPlaced: 12, totalContributed: 1500 }).ok).toBe(true);
   });
-  test("kệ phải đặt trong zone, 1 kệ/zone", () => {
+  test("shelf must be placed in a zone, 1 shelf per zone", () => {
     expect(checkPurchase({ ...base, itemKey: "shelf" })).toEqual({ ok: false, reason: "zone_required" });
     expect(checkPurchase({ ...base, itemKey: "shelf", zoneId: "z", sameInZone: 1 })).toEqual({
       ok: false,
       reason: "limit_zone",
     });
   });
-  test("bảng trắng theo cấp xóm", () => {
+  test("whiteboards by space level", () => {
     expect(checkPurchase({ ...base, itemKey: "whiteboard" })).toEqual({
       ok: false,
       reason: "whiteboard_limit",
     });
     expect(checkPurchase({ ...base, itemKey: "whiteboard", totalContributed: 1500 }).ok).toBe(true);
   });
-  test("máy quay cần cấp 2", () => {
+  test("recorder needs level 2", () => {
     expect(checkPurchase({ ...base, itemKey: "recorder", zoneId: "z" })).toEqual({
       ok: false,
       reason: "level_too_low",
     });
   });
-  test("không đủ quỹ (đúng bằng giá vẫn mua được)", () => {
+  test("insufficient funds (exactly the price can still be bought)", () => {
     expect(checkPurchase({ ...base, fundBalance: 29 })).toEqual({ ok: false, reason: "insufficient_funds" });
     expect(checkPurchase({ ...base, fundBalance: 30 }).ok).toBe(true);
   });
-  test("bảng danh vọng 1/space", () => {
+  test("fame board: 1 per space", () => {
     expect(checkPurchase({ ...base, itemKey: "fame_board", sameInSpace: 1 })).toEqual({
       ok: false,
       reason: "limit_space",
@@ -82,7 +82,7 @@ describe("checkPurchase", () => {
   });
 });
 
-test("nâng kệ và phí máy quay", () => {
+test("shelf upgrade and recorder fee", () => {
   expect(shelfUpgradePrice(1)).toBe(300);
   expect(shelfUpgradePrice(2)).toBe(600);
   expect(shelfUpgradePrice(3)).toBeNull();

@@ -11,13 +11,13 @@ import {
 const M = 60_000;
 const m = { startsAt: 100 * M, endsAt: 160 * M, cancelledAt: null };
 
-test("trạng thái sự kiện", () => {
+test("meetup status", () => {
   expect(meetupStatus(m, 99 * M)).toBe("upcoming");
   expect(meetupStatus(m, 100 * M)).toBe("live");
   expect(meetupStatus(m, 160 * M)).toBe("ended");
   expect(meetupStatus({ ...m, cancelledAt: 1 }, 120 * M)).toBe("cancelled");
 });
-test("nhắc 10 phút, thời lượng, chồng giờ", () => {
+test("10-minute reminder, duration, overlapping times", () => {
   expect(reminderAt(100 * M)).toBe(90 * M);
   expect(validDuration(0, 4 * M)).toBe(false);
   expect(validDuration(0, 5 * M)).toBe(true);
@@ -25,7 +25,7 @@ test("nhắc 10 phút, thời lượng, chồng giờ", () => {
   expect(overlaps(m, { startsAt: 160 * M, endsAt: 200 * M })).toBe(false);
   expect(overlaps(m, { startsAt: 159 * M, endsAt: 200 * M })).toBe(true);
 });
-test("có mặt và đúng giờ", () => {
+test("attendance and on time", () => {
   expect(isAttendee(10 * M, 0, 60 * M)).toBe(true);
   expect(isAttendee(10 * M - 1, 0, 60 * M)).toBe(false);
   expect(isAttendee(5 * M, 0, 10 * M)).toBe(true);

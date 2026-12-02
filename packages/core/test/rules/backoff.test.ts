@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { fullJitterDelay } from "#src/rules/backoff.ts";
 
-// Giá trị lấy từ spec/04-realtime.md §2 (dòng "Nối lại"): chờ ngẫu nhiên 0..min(30 s, 500 ms × 2^n).
 const spec = { baseMs: 500, capMs: 30_000 };
 const at = (random: number) => (n: number) => fullJitterDelay(n, { ...spec, random: () => random });
 
@@ -20,9 +19,9 @@ describe("fullJitterDelay (spec/04 §2: 0..min(30 s, 500 ms × 2^n))", () => {
   });
 
   test("the cap (30 s) wins over base × 2^n for large n", () => {
-    expect(at(1)(6)).toBe(30_000); // 500 × 64 = 32 000 > 30 000
+    expect(at(1)(6)).toBe(30_000);
     expect(at(1)(7)).toBe(30_000);
-    expect(at(1)(1000)).toBe(30_000); // 2 ** 1000 stays finite in a double; the min() still caps it
+    expect(at(1)(1000)).toBe(30_000);
   });
 
   test("random = 0.5 waits half of the window", () => {
@@ -49,6 +48,6 @@ describe("fullJitterDelay (spec/04 §2: 0..min(30 s, 500 ms × 2^n))", () => {
     expect(bus(0)).toBe(30_000);
     expect(bus(1)).toBe(60_000);
     expect(bus(3)).toBe(240_000);
-    expect(bus(5)).toBe(600_000); // 30 s × 32 = 960 s > 10 min
+    expect(bus(5)).toBe(600_000);
   });
 });

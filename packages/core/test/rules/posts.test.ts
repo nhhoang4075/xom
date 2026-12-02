@@ -27,7 +27,6 @@ describe("canReadPost: post in a space", () => {
   test("members: current members only", () => {
     expect(can({ ...inSpace, audience: "members", isMember: true })).toBe(true);
     expect(can({ ...inSpace, audience: "members", isMember: false })).toBe(false);
-    // a public space does not open members-only posts
     expect(can({ ...inSpace, audience: "members", spaceIsPrivate: false })).toBe(false);
   });
   test("public: anyone if the space is not private", () => {

@@ -8,12 +8,12 @@ import {
 } from "#src/rules/progression.ts";
 
 describe("userLevel", () => {
-  test("ngưỡng 50·n·(n−1)", () => {
+  test("threshold 50·n·(n−1)", () => {
     expect(xpForLevel(1)).toBe(0);
     expect(xpForLevel(2)).toBe(100);
     expect(xpForLevel(10)).toBe(4500);
   });
-  test("biên", () => {
+  test("boundaries", () => {
     expect(userLevel(0)).toBe(1);
     expect(userLevel(-5)).toBe(1);
     expect(userLevel(99)).toBe(1);
@@ -24,7 +24,7 @@ describe("userLevel", () => {
     expect(userLevel(4499)).toBe(9);
     expect(userLevel(1e12)).toBe(99);
   });
-  test("khớp xpForLevel với mọi cấp", () => {
+  test("matches xpForLevel at every level", () => {
     for (let n = 1; n <= 99; n++) {
       expect(userLevel(xpForLevel(n))).toBe(n);
       if (n > 1) expect(userLevel(xpForLevel(n) - 1)).toBe(n - 1);
@@ -33,7 +33,7 @@ describe("userLevel", () => {
 });
 
 describe("spaceLevel", () => {
-  test("ngưỡng 0 / 1.500 / 5.000 / 12.000", () => {
+  test("thresholds 0 / 1,500 / 5,000 / 12,000", () => {
     expect(spaceLevel(0).level).toBe(1);
     expect(spaceLevel(1499).level).toBe(1);
     expect(spaceLevel(1500).level).toBe(2);
@@ -42,7 +42,7 @@ describe("spaceLevel", () => {
     expect(spaceLevel(12_000).stageCapacity).toBe(100);
     expect(spaceLevel(1_000_000).level).toBe(4);
   });
-  test("còn thiếu tới cấp sau", () => {
+  test("remaining to the next level", () => {
     expect(contributedToNextLevel(1000)).toBe(500);
     expect(contributedToNextLevel(12_000)).toBeNull();
   });
@@ -55,19 +55,19 @@ describe("spaceStars", () => {
     { itemKey: "calendar" },
     { itemKey: "cabinet" },
   ];
-  test("xóm mới: 1 sao, tiện ích 10, cảnh quan 0", () => {
+  test("new space: 1 star, utility 10, scenery 0", () => {
     expect(spaceStars(builtin)).toEqual({ stars: 1, utility: 10, scenery: 0 });
     expect(spaceStars([])).toEqual({ stars: 1, utility: 0, scenery: 0 });
   });
-  test("cùng function chỉ tính một lần; trang trí tính tối đa 3 bản", () => {
+  test("the same function counts once; decor counts at most 3 copies", () => {
     const s = spaceStars([...builtin, { itemKey: "whiteboard" }, ...Array(5).fill({ itemKey: "painting" })]);
     expect(s.utility).toBe(10);
     expect(s.scenery).toBe(9);
   });
-  test("kệ nâng cấp tăng tiện ích", () => {
+  test("upgraded shelves raise utility", () => {
     expect(spaceStars([{ itemKey: "shelf", level: 3 }]).utility).toBe(8);
   });
-  test("cần cân cả hai trục để lên 5 sao", () => {
+  test("both axes are needed for 5 stars", () => {
     const decor = [
       "potted_plant",
       "wall_clock",
@@ -92,7 +92,7 @@ describe("spaceStars", () => {
     expect(full.utility).toBe(27);
     expect(full.stars).toBe(5);
   });
-  test("itemKey lạ bị bỏ qua", () => {
+  test("unknown itemKey is ignored", () => {
     expect(spaceStars([{ itemKey: "nope" }]).stars).toBe(1);
   });
 });

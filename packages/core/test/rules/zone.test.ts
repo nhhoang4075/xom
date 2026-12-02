@@ -12,24 +12,24 @@ const base = {
   isLiveMeetupInvitee: false,
 };
 
-describe("xin vào", () => {
-  test("hết hạn sau 60 giây", () => {
+describe("knock", () => {
+  test("expires after 60 seconds", () => {
     expect(knockStatus({ createdAt: 0, outcome: null, resolvedAt: null }, KNOCK_TTL_MS - 1)).toBe("pending");
     expect(knockStatus({ createdAt: 0, outcome: null, resolvedAt: null }, KNOCK_TTL_MS)).toBe("expired");
     expect(knockStatus({ createdAt: 0, outcome: "accepted", resolvedAt: 5 * S }, 999 * S)).toBe("accepted");
   });
-  test("đang chờ thì không xin thêm", () => {
+  test("no new knock while one is pending", () => {
     expect(canKnock([{ createdAt: 0, outcome: null, resolvedAt: null }], 10 * S)).toEqual({
       ok: false,
       retryAt: 60 * S,
     });
   });
-  test("bị từ chối: chờ 30 giây", () => {
+  test("declined: wait 30 seconds", () => {
     const k = [{ createdAt: 0, outcome: "declined" as const, resolvedAt: 10 * S }];
     expect(canKnock(k, 39 * S)).toEqual({ ok: false, retryAt: 40 * S });
     expect(canKnock(k, 40 * S)).toEqual({ ok: true });
   });
-  test("tối đa 3 lần / 5 phút", () => {
+  test("at most 3 times per 5 minutes", () => {
     const k = [0, 100, 200].map((t) => ({
       createdAt: t * S,
       outcome: "cancelled" as const,
@@ -38,42 +38,42 @@ describe("xin vào", () => {
     expect(canKnock(k, 250 * S)).toEqual({ ok: false, retryAt: 300 * S });
     expect(canKnock(k, 300 * S)).toEqual({ ok: true });
   });
-  test("khoá tự mở khi hết người", () => {
+  test("the lock opens when nobody is left", () => {
     expect(lockSurvives(0)).toBe(false);
     expect(lockSurvives(1)).toBe(true);
   });
 });
 
 describe("decideZoneEntry", () => {
-  test("zone open không khoá", () =>
+  test("an open zone is not locked", () =>
     expect(decideZoneEntry(base)).toEqual({ allow: true, notifyInside: false }));
-  test("private không có quyền", () =>
+  test("private without access", () =>
     expect(decideZoneEntry({ ...base, privacy: "private" })).toEqual({
       allow: false,
       reason: "private",
       canKnock: false,
     }));
-  test("private có zone_access", () =>
+  test("private with zone_access", () =>
     expect(decideZoneEntry({ ...base, privacy: "private", hasZoneAccess: true }).allow).toBe(true));
-  test("khoá: member phải xin vào", () =>
+  test("locked: members must knock", () =>
     expect(decideZoneEntry({ ...base, locked: true })).toEqual({
       allow: false,
       reason: "locked",
       canKnock: true,
     }));
-  test("khoá: được chấp nhận thì vào", () =>
+  test("locked: accepted knock enters", () =>
     expect(decideZoneEntry({ ...base, locked: true, admitted: true }).allow).toBe(true));
-  test("khoá: admin vào thẳng, báo người trong phòng", () =>
+  test("locked: admin enters directly, people inside are notified", () =>
     expect(decideZoneEntry({ ...base, role: "admin", locked: true })).toEqual({
       allow: true,
       notifyInside: true,
     }));
-  test("khoá: khách mời sự kiện đang diễn ra vào thẳng", () =>
+  test("locked: invitees of a live meetup enter directly", () =>
     expect(decideZoneEntry({ ...base, locked: true, isLiveMeetupInvitee: true })).toEqual({
       allow: true,
       notifyInside: false,
     }));
-  test("sự kiện riêng giữ chỗ zone: người ngoài bị chặn, không xin vào được", () =>
+  test("a private meetup holding the zone: outsiders are blocked and cannot knock", () =>
     expect(decideZoneEntry({ ...base, liveInvitedOnlyMeetup: true })).toEqual({
       allow: false,
       reason: "meetup_invited_only",
