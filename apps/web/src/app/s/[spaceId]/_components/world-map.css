@@ -1,0 +1,8 @@
+.world-map {
+  position: absolute;
+  inset: 0;
+}
+
+.world-map canvas {
+  display: block;
+}

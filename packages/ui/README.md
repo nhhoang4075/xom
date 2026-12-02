@@ -107,7 +107,7 @@ Phaser không đọc CSS variable. `packages/world-view` import `@xom/ui/tokens.
 
 | Luật | Kiểm tra |
 |---|---|
-| `token-references` | Mọi `--xom-*` được dùng trong `packages/ui/src` và `apps/web/src` đều có trong `tokens.css`. Riêng `apps/web` còn một biến sai tên từ trước (`--xom-dock-height` trong `globals.css`, tên đúng là `--xom-size-dock-height`) nằm trong danh sách ngoại lệ của test; test báo lỗi khi biến sai mới xuất hiện hoặc khi ngoại lệ không còn cần |
+| `token-references` | Mọi `--xom-*` được dùng trong `packages/ui/src` và `apps/web/src` đều có trong `tokens.css` |
 | `no-literal-colors` | CSS trong `packages/ui/src` không có mã màu hex, `rgb()`, `hsl()` hay tên màu, không đọc bảng màu thô `--xom-palette-*`, không tự chuyển theme |
 | `component-folders` | Mỗi thư mục component có `README.md` đủ các mục mẫu, `index.ts`, tệp `<tên>.tsx`, và được xuất từ `src/index.ts` |
 

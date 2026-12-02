@@ -10,6 +10,7 @@ import type { WorldModel } from "#src/lib/world/model.ts";
 import { readWorldColors } from "#src/lib/world/world-colors.ts";
 import { worldViewSource } from "#src/lib/world/world-view-source.ts";
 import { MapTextAlternative } from "./map-text-alternative.tsx";
+import "./world-map.css";
 
 /** Name shown to assistive technology for the map. */
 const mapLabel = (spaceName: string | undefined) => `Bản đồ xóm ${spaceName ?? ""}`.trim() || "Bản đồ xóm";
