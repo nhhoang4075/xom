@@ -16,12 +16,27 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "late": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "slackMs": {
+      "type": "number"
     }
   },
   "required": [
     "type",
     "clientT",
-    "t"
+    "t",
+    "tick",
+    "late"
   ],
-  "description": "Trả lời connection:ping: lặp lại clientT, kèm giờ server t."
+  "description": "Trả lời connection:ping: lặp lại clientT, kèm giờ server t, tick, late và slackMs."
 }

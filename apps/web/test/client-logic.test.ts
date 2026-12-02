@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { ServerMessage } from "@xom/protocol";
+import { PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol";
 import { inviteCodeFrom, safeNext } from "#src/lib/paths.ts";
 import { reconnectDelay } from "#src/lib/world/backoff.ts";
-import { InputRepeater, type Intent, intentFromKeys, moveKey, REPEAT_MS } from "#src/lib/world/input.ts";
+import { HeldKeys, intentFromKeys, moveKey } from "#src/lib/world/input.ts";
 import {
   DELTA_INTERVAL_MS,
   positionAt,
@@ -37,8 +37,8 @@ function snapshot(): ServerMessage {
     spaceId: "s",
     tick: 1,
     t: 1,
-    protocolVersion: 1,
-    self: { userId: ME, shortId: 1, role: "owner", resumed: false, lastSeq: 0, focusSession: null },
+    protocolVersion: PROTOCOL_VERSION,
+    self: { userId: ME, shortId: 1, role: "owner", resumed: false, focusSession: null },
     spaceLevel: 1,
     avatars: [avatar(ME, 1, 100, 100), avatar(YOU, 2, 200, 100)],
     zones: [
@@ -91,52 +91,21 @@ describe("input", () => {
     expect(moveKey("Process")).toBeNull();
   });
 
-  test("two direction changes within 50 ms emit one message; the latest goes out when the gap ends", () => {
-    const sent: Intent[] = [];
-    const r = new InputRepeater((i) => sent.push(i));
-    r.press("d", 0);
-    r.press("s", 10);
-    r.release("d", 20);
-    expect(sent.length).toBe(1);
-    r.tick(30);
-    expect(sent.length).toBe(1);
-    r.tick(50);
-    expect(sent).toEqual([
-      { dx: 1, dy: 0 },
-      { dx: 0, dy: 1 },
-    ]);
+  test("held keys combine into one intent and clear on release", () => {
+    const keys = new HeldKeys();
+    keys.press("d");
+    keys.press("s");
+    expect(keys.intent()).toEqual({ dx: 1, dy: 1 });
+    keys.release("d");
+    expect(keys.intent()).toEqual({ dx: 0, dy: 1 });
+    keys.releaseAll();
+    expect(keys.intent()).toEqual({ dx: 0, dy: 0 });
   });
 
-  test("sends on change, repeats while held, stops once on release", () => {
-    const sent: Intent[] = [];
-    const r = new InputRepeater((i) => sent.push(i));
-    r.press("d", 0);
-    expect(sent).toEqual([{ dx: 1, dy: 0 }]);
-    r.tick(50); // too early
-    expect(sent.length).toBe(1);
-    r.tick(REPEAT_MS);
-    expect(sent.length).toBe(2);
-    r.tick(REPEAT_MS + 50);
-    expect(sent.length).toBe(2);
-    r.tick(REPEAT_MS * 2);
-    expect(sent.length).toBe(3);
-    // the server TTL is 300 ms: never wait longer than that between resends
-    expect(REPEAT_MS).toBeLessThan(300);
-    r.press("s", 260);
-    expect(sent.at(-1)).toEqual({ dx: 1, dy: 1 });
-    r.releaseAll(320);
-    expect(sent.at(-1)).toEqual({ dx: 0, dy: 0 });
-    const n = sent.length;
-    r.tick(1000);
-    r.tick(2000);
-    expect(sent.length).toBe(n); // idle: nothing more
-  });
-
-  test("releasing an unrelated key does not send", () => {
-    const sent: Intent[] = [];
-    const r = new InputRepeater((i) => sent.push(i));
-    r.release("w", 0);
-    expect(sent).toEqual([]);
+  test("releasing a key that is not held changes nothing", () => {
+    const keys = new HeldKeys();
+    keys.release("w");
+    expect(keys.intent()).toEqual({ dx: 0, dy: 0 });
   });
 });
 
@@ -160,8 +129,8 @@ describe("world model", () => {
         tick: 2,
         t: 2,
         avatars: [
-          [2, 232, 100, 6, 0],
-          [99, 1, 1, 0, 0],
+          [2, 232, 100, 6],
+          [99, 1, 1, 0],
         ],
       } as ServerMessage,
       1000,

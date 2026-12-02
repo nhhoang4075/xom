@@ -50,7 +50,7 @@ Web                          api                         world
 | Sai phiên bản | `protocolVersion` khác server → `message:rejected {code: protocol_mismatch}` + `connection:closing {reason: protocol_mismatch, retryable: false}`; web hiện "Có bản mới, tải lại trang" |
 | Snapshot | Gửi khi join, khi nối lại, khi dịch chuyển xa ("Đi tới" một người ở xa). Client xoá hết trạng thái cũ và các input `avatar:move` chưa xác nhận |
 | Nhiều tab | Cùng user mở tab thứ hai vào **cùng space**: tab cũ nhận `connection:closing {reason: replaced, retryable: false}`. Khác space thì giữ cả hai (đề xuất) |
-| Ping | Client gửi `connection:ping` mỗi 15 giây; server đáp `connection:pong {clientT, t}`. Không nhận message nào trong 45 giây → server đóng (`idle_timeout`). Bun `sendPings` vẫn bật ở tầng frame |
+| Ping | Client gửi `connection:ping {clientT}` mỗi 1 giây (đồng bộ đồng hồ, §3); `clientT` là giờ đơn điệu của client (`performance.now()`), server chỉ lặp lại. Server đáp `connection:pong` (trường ở §3 "Đồng bộ đồng hồ"). Không nhận message nào trong 45 giây → server đóng (`idle_timeout`). Bun `sendPings` vẫn bật ở tầng frame |
 | Ân hạn | Mất kết nối không chủ động: world giữ avatar (đứng yên, presence `away`), zone, phiên tập trung, lượt xin vào trong **30 giây** (đề xuất). Nối lại kịp → snapshot có `self.resumed = true` |
 | Rời chủ động | `space:leave` (hoặc đóng tab có `beforeunload`) → bỏ ân hạn, `avatar:left` ngay |
 | Nối lại | Exponential backoff + full jitter: chờ ngẫu nhiên 0..min(30 s, 500 ms × 2^n). Mỗi lần nối lại xin `connectionToken` mới, gửi `space:join`, nhận snapshot mới. Không có "resume delta": snapshot luôn đầy đủ |
@@ -62,19 +62,23 @@ Web                          api                         world
 
 | Mục | Giá trị |
 |---|---|
-| Tick | 15 Hz (~67 ms). Message đến được xếp hàng, tick mới áp dụng |
-| `avatar:move` | `{seq, dx, dy, dir?}` với `dx, dy ∈ {-1, 0, 1}`. Gửi khi hướng đổi (bắt đầu, đổi hướng, dừng) và lặp lại khi đang đi, **tối đa 20/giây**. Không bao giờ gửi toạ độ |
-| Tốc độ | Hằng số server, 4 ô/giây = 128 px/giây (đề xuất; chéo chuẩn hoá). Va chạm, ranh giới zone khoá/private, area khoá đều do `SpaceSim` (`packages/core/sim`) tính |
-| Dự đoán | Client chạy cùng `SpaceSim` cho avatar của mình, nhớ các input chưa xác nhận; nhận delta có `seq` của mình thì bỏ input `≤ seq`, đặt lại vị trí server, chạy lại phần còn lại |
+| Tick | 15 Hz, `TICK_MS` = 1000 / 15 ≈ 66,667 ms. Mỗi tick có số thứ tự `tick` tăng đúng 1. Mỗi tick server bước **đúng một bước** cho mỗi avatar |
+| Lập lịch tick | Bù trôi: tick thứ n chạy lúc `giờ_bắt_đầu + n × TICK_MS` (tính từ giờ bắt đầu, không từ lúc tick trước chạy thật), hẹn bằng `max(0, giờ_đến_hạn − bây_giờ)`. Trễ quá 5 tick thì đặt lại giờ bắt đầu, không chạy dồn |
+| `avatar:move` | `{tick, dx, dy, dir?}` với `dx, dy ∈ {-1, 0, 1}`; `tick` là tick server mà input nhắm tới. Client gửi mỗi tick khi đang đi, ngay tick đổi hướng hoặc dừng, và thêm 2 tick sau khi dừng; **tối đa 20/giây**. Không bao giờ gửi toạ độ |
+| Bộ đệm input | Server giữ input của mỗi avatar theo `tick`. Tới tick T: có input nhãn T thì áp (cùng nhãn thì lấy cái đến sau), không có thì giữ ý định cũ; rồi bước một lần. Input đến khi nhãn ≤ tick đã xử lý bị bỏ và `late` += 1; nhãn > tick hiện tại + 16 bị bỏ (không tính `late`) |
+| Hạn ý định | `INTENT_TTL_TICKS` = 4 (≈ 267 ms): ý định có nhãn u còn hiệu lực ở tick T khi `T − u ≤ 4`; quá hạn avatar dừng (rớt mạng thì tự dừng) |
+| Tốc độ | Hằng số server, 4 ô/giây = 128 px/giây (đề xuất; chéo chuẩn hoá), tức mỗi tick 128 / 15 px. Va chạm, ranh giới zone khoá/private, area khoá đều do `SpaceSim` (`packages/core/sim`) tính |
+| Đồng bộ đồng hồ | Mỗi pong cho một lần đo `độ_lệch_đo = t + RTT/2 − giờ_client_lúc_nhận`, với `RTT = giờ_client_lúc_nhận − clientT`. Client lấy lần đo có RTT nhỏ nhất trong 4 pong gần nhất; `độ_lệch += (độ_lệch_đo − độ_lệch) × 0,3` (lần đầu gán luôn). `giờ_server_ước_lượng = giờ_client + độ_lệch`. `connection:pong` gồm `{clientT, t, tick, late, slackMs?}`: `tick` là tick server vừa xử lý xong, `late` là số input của connection bị bỏ vì trễ từ lúc join, `slackMs` là nhỏ nhất kể từ pong trước của `giờ_dự_định_chạy_tick_nhãn − giờ_input_đến` trên các input đã áp (bỏ trống nếu không có input) |
+| Mốc tick | `giờ_tick(k) = tickPhase + k × TICK_MS`, với `tickPhase` là trung bình trượt (hệ số 0,3) của `t − tick × TICK_MS` lấy từ `space:snapshot`, `avatars:delta` và `connection:pong` |
+| Chạy trước (`lead`) | Client chạy tick k khi `giờ_server_ước_lượng ≥ giờ_tick(k) − lead × TICK_MS`, mỗi lần kiểm tra chạy tối đa 5 tick (lệch hơn thì đặt lại). `lead` bắt đầu 3, trong khoảng 1–12: +1 khi `late` trong pong tăng; −1 khi 10 pong gần nhất đều có `slackMs` > 3 × `TICK_MS`; xoá cửa sổ đo sau mỗi lần đổi. Client chưa gửi `avatar:move` khi chưa có lần đo độ lệch đầu tiên |
+| Dự đoán | Client chạy cùng hàm bước của `SpaceSim` cho avatar của mình, mỗi tick một bước, và nhớ input đã gửi theo `tick`. Nhận `avatars:delta` có avatar của mình: bỏ lịch sử có `tick ≤ tick của delta`, đặt lại vị trí server, chạy lại các tick còn lại. Sai số < 32 px thì trượt dần về vị trí mới (hằng số thời gian 100 ms), ≥ 32 px thì nhảy thẳng |
 | Nội suy | Avatar người khác vẽ trễ ~100 ms, trượt giữa hai bản tin |
-| Hạn ý định | Server giữ ý định di chuyển 300 ms (`INTENT_TTL_MS`); quá hạn không có `avatar:move` mới thì avatar dừng (rớt mạng thì tự dừng). Client đang đi lặp `avatar:move` mỗi ≤ 100 ms |
-| Input dồn | Mỗi tick áp tối đa 2 input của một avatar (đề xuất); quá thì giữ input mới nhất, tránh "bước 20 bước một lần" khi mạng nghẽn |
 
 ### `avatars:delta` (định dạng gộp)
 
 ```ts
 { type: "avatars:delta", tick, t,
-  avatars: [[shortId, x, y, state, seq], …],     // chỉ avatar thay đổi trong tick
+  avatars: [[shortId, x, y, state], …],          // chỉ avatar thay đổi trong tick
   farAvatars?: [[shortId, qx, qy, state], …] }   // chỉ giai đoạn 2
 ```
 
@@ -83,7 +87,6 @@ Web                          api                         world
 | `shortId` | Số ngắn gán khi avatar vào space (có trong `Avatar.shortId` của snapshot / `avatar:joined`). Chỉ tái dùng sau `avatar:left` |
 | `x, y` | Pixel, số nguyên |
 | `state` | bit 0–1 = chỉ số hướng theo `DIRS` (`down`=0, `left`=1, `right`=2, `up`=3); bit 2 = đang đi. Bit 3 dành sẵn |
-| `seq` | `avatar:move` cuối server đã áp cho avatar đó (client chỉ đọc của chính mình) |
 | `qx, qy` | Toạ độ làm tròn 1/4 ô: `qx = round(x / 8)` |
 
 Avatar dừng lại xuất hiện một lần với bit "đang đi" = 0, rồi không gửi nữa. Với 50 người, một delta đầy đủ < 600 byte (có test).
@@ -106,7 +109,7 @@ Avatar dừng lại xuất hiện một lần với bit "đang đi" = 0, rồi k
 | Message cần ack | Có `clientMsgId` (chuỗi 8–64 ký tự, client sinh UUID): `chat:send`, `zone:lock`, `zone:unlock`, `zone:knock`, `zone:answer`, `focus:start`, `focus:stop`, `rhythm:*`, `item:set_state`, `thanks:send` |
 | Kết quả | Thành công: `message:acked {clientMsgId, refId?}` (`refId` = ID bản ghi vừa tạo, ví dụ `chatMessageId`). Thất bại: `message:rejected {clientMsgId, refType, code}` |
 | Khử trùng | World nhớ `clientMsgId` của mỗi user 5 phút (Redis, đề xuất). Gửi lại cùng id → trả lại đúng ack cũ, không làm lại. Client gửi lại khi chưa có ack sau 5 giây hoặc sau khi nối lại |
-| Không ack | `avatar:move` (đã có `seq`), `camera:view`, `presence:set`, `emote:send`, `connection:ping`, `zone:cancel_knock`, `focus:confirm`, `media:renew` (kết quả là message khác) |
+| Không ack | `avatar:move` (xác nhận bằng `tick` của `avatars:delta`), `camera:view`, `presence:set`, `emote:send`, `connection:ping`, `zone:cancel_knock`, `focus:confirm`, `media:renew` (kết quả là message khác) |
 | Thứ tự | Trong một connection, server xử lý theo thứ tự nhận và gửi theo thứ tự phát. Giữa các connection không đảm bảo thứ tự; dùng `t` và `tick` để so |
 | Tin chat của chính mình | Client hiện ngay ở trạng thái "đang gửi", thay bằng bản `chat:message` (có cùng `chatMessageId` = `refId`) khi ack |
 
@@ -141,7 +144,7 @@ Tần suất C→S là giới hạn theo connection (cửa sổ trượt), vư�
 | `connection:ping` | `clientT` | 1/giây | | §2 |
 | `space:join` | `spaceId, protocolVersion, clientVersion?` | 2/10 giây | | §2 |
 | `space:leave` | — | 1/giây | | §2 |
-| `avatar:move` | `seq, dx, dy, dir?` | 20/giây | seq | §3 |
+| `avatar:move` | `tick, dx, dy, dir?` | 20/giây | tick | §3 |
 | `camera:view` | `tx, ty, tw, th, zoomLevel` | 4/giây | | §3 |
 | `presence:set` | `state` (`online`/`away`/`busy`) | 1/giây | | §7 |
 | `emote:send` | `emoteKey` | 3/3 giây | | §7 |
@@ -163,7 +166,7 @@ Tần suất C→S là giới hạn theo connection (cửa sổ trượt), vư�
 
 | `type` | Trường chính | Gửi cho | Tần suất |
 |---|---|---|---|
-| `connection:pong` | `clientT, t` | người ping | theo ping |
+| `connection:pong` | `clientT, t, tick, late, slackMs?` | người ping | theo ping |
 | `connection:closing` | `reason, retryable, retryAfterMs?` | connection bị đóng | |
 | `message:acked` | `clientMsgId, refId?, t` | người gửi | |
 | `message:rejected` | `clientMsgId?, refType, code, detail?, retryAfterMs?` | người gửi | |

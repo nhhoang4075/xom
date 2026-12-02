@@ -5,7 +5,8 @@ import {
   GRACE_MS,
   HITBOX_H,
   HITBOX_W,
-  INTENT_TTL_MS,
+  INTENT_TTL_TICKS,
+  MAX_INPUT_AHEAD_TICKS,
   type Outgoing,
   type SimResult,
   SpaceSim,
@@ -38,7 +39,6 @@ type Role = "owner" | "admin" | "member" | "guest";
 class Harness {
   sim: SpaceSim;
   now = T0;
-  seqs = new Map<string, number>();
   private idN = 0;
   private seed = 42;
 
@@ -74,9 +74,7 @@ class Harness {
   hold(userId: string, dx: number, dy: number, ticks: number): SimResult {
     const all: SimResult = { out: [], facts: [] };
     for (let i = 0; i < ticks; i++) {
-      const seq = (this.seqs.get(userId) ?? 0) + 1;
-      this.seqs.set(userId, seq);
-      this.sim.move(userId, { seq, dx, dy }, this.now);
+      this.sim.move(userId, { tick: this.sim.currentTick + 1, dx, dy }, this.now);
       this.merge(all, this.tick());
     }
     return all;
@@ -154,7 +152,7 @@ describe("join / leave / presence", () => {
     const snap = ofType(r1.out, "space:snapshot");
     expect(snap).toHaveLength(1);
     expect(snap[0]?.to).toEqual({ kind: "users", userIds: [AN] });
-    expect(snap[0]?.message.self).toMatchObject({ userId: AN, shortId: 0, resumed: false, lastSeq: 0 });
+    expect(snap[0]?.message.self).toMatchObject({ userId: AN, shortId: 0, resumed: false });
     expect(snap[0]?.message.avatars).toHaveLength(1);
     expect(snap[0]?.message.zones).toHaveLength(2);
     expect(snap[0]?.message.areas).toEqual([{ areaKey: "terrace", state: "locked" }]);
@@ -236,7 +234,6 @@ describe("join / leave / presence", () => {
     const r = h.join(AN, undefined, "member");
     const snap = ofType(r.out, "space:snapshot")[0]?.message;
     expect(snap?.self.resumed).toBe(true);
-    expect(snap?.self.lastSeq).toBe(3);
     expect(ofType(h.tick().out, "presence:changed")[0]?.message.presence.state).toBe("online");
     // vẫn còn sau ân hạn vì đã nối lại
     h.advance(GRACE_MS);
@@ -282,43 +279,88 @@ describe("di chuyển và va chạm", () => {
     for (let tick = 0; tick < 20; tick++) {
       const before = h.pos(AN);
       for (let i = 0; i < 40; i++) {
-        const seq = (h.seqs.get(AN) ?? 0) + 1;
-        h.seqs.set(AN, seq);
-        h.sim.move(AN, { seq, dx: 1, dy: 0 }, h.now);
+        h.sim.move(AN, { tick: h.sim.currentTick + 1, dx: 1, dy: 0 }, h.now);
       }
       h.tick();
       const after = h.pos(AN);
       expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThanOrEqual(STEP_PX + 1);
     }
   });
-  test("quá 2 input mỗi tick: giữ input mới nhất, lastSeq nhảy tới đó", () => {
+  test("cùng nhãn tick hai lần: input đến sau thắng", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
-    for (let s = 1; s <= 6; s++) h.sim.move(AN, { seq: s, dx: s === 6 ? -1 : 1, dy: 0 }, h.now);
-    const d = ofType(h.tick().out, "avatars:delta")[0]?.message;
-    expect(d?.avatars[0]?.[4]).toBe(6);
+    h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
+    h.sim.move(AN, { tick: 1, dx: -1, dy: 0 }, h.now);
+    h.tick();
     expect(h.pos(AN).dir).toBe("left");
   });
-  test("seq cũ hoặc trùng bị bỏ", () => {
+  test("hai tin trong một khung tick vẫn chỉ bước một lần", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
-    h.sim.move(AN, { seq: 5, dx: 1, dy: 0 }, h.now);
+    const x0 = h.pos(AN).x;
+    h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
+    h.sim.move(AN, { tick: 2, dx: 1, dy: 0 }, h.now);
     h.tick();
-    h.sim.move(AN, { seq: 5, dx: -1, dy: 0 }, h.now);
-    h.sim.move(AN, { seq: 2, dx: -1, dy: 0 }, h.now);
+    expect(Math.abs(h.pos(AN).x - x0 - STEP_PX)).toBeLessThan(1);
     h.tick();
-    expect(h.pos(AN).dir).toBe("right");
+    expect(Math.abs(h.pos(AN).x - x0 - 2 * STEP_PX)).toBeLessThan(1);
   });
-  test("input sai (dx = 2, seq = 0, số lẻ) bị từ chối, vị trí không đổi", () => {
+  test("nhãn trễ (<= tick đã xử lý) bị bỏ và tính late; nhãn quá xa phía trước bị bỏ, không tính late", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 3 });
+    h.ticks(3);
+    h.sim.move(AN, { tick: 3, dx: 1, dy: 0 }, h.now);
+    h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
+    h.sim.move(AN, { tick: 3 + MAX_INPUT_AHEAD_TICKS + 1, dx: 1, dy: 0 }, h.now);
+    expect(h.sim.consumeInputStats(AN)).toMatchObject({ tick: 3, late: 2 });
+    h.sim.move(AN, { tick: 3 + MAX_INPUT_AHEAD_TICKS, dx: 1, dy: 0 }, h.now);
+    expect(h.sim.consumeInputStats(AN).late).toBe(2);
+    const x0 = h.pos(AN).x;
+    h.tick();
+    expect(h.pos(AN).x).toBe(x0);
+  });
+  test("không có input nhãn tick đó thì giữ ý định cũ", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 3 });
+    const x0 = h.pos(AN).x;
+    h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
+    h.ticks(3);
+    expect(Math.abs(h.pos(AN).x - x0 - 3 * STEP_PX)).toBeLessThan(1);
+  });
+  test("consumeInputStats: slackMs nhỏ nhất của input đã áp rồi xoá; bỏ trống khi không có", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 3 });
+    h.tick();
+    const lastTickAt = h.now;
+    h.advance(10);
+    h.sim.move(AN, { tick: 3, dx: 1, dy: 0 }, h.now);
+    h.sim.move(AN, { tick: 2, dx: 1, dy: 0 }, h.now);
+    h.ticks(2);
+    const stats = h.sim.consumeInputStats(AN);
+    expect(stats.tick).toBe(3);
+    expect(stats.late).toBe(0);
+    expect(stats.slackMs).toBeCloseTo(lastTickAt + TICK_MS - (lastTickAt + 10), 6);
+    expect(h.sim.consumeInputStats(AN).slackMs).toBeUndefined();
+  });
+  test("late tính theo từng avatar", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 3 });
+    h.join(MINH, { tx: 3, ty: 6 });
+    h.tick();
+    h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
+    expect(h.sim.consumeInputStats(AN).late).toBe(1);
+    expect(h.sim.consumeInputStats(MINH).late).toBe(0);
+  });
+  test("input sai (dx = 2, tick âm, số lẻ) bị từ chối, vị trí không đổi", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     const p0 = h.pos(AN);
     for (const bad of [
-      { seq: 1, dx: 2, dy: 0 },
-      { seq: 0, dx: 1, dy: 0 },
-      { seq: 1, dx: 0.5, dy: 0 },
-      { seq: 1.5, dx: 1, dy: 0 },
-      { seq: 1, dx: 1, dy: -3 },
+      { tick: 1, dx: 2, dy: 0 },
+      { tick: -1, dx: 1, dy: 0 },
+      { tick: 1, dx: 0.5, dy: 0 },
+      { tick: 1.5, dx: 1, dy: 0 },
+      { tick: 1, dx: 1, dy: -3 },
     ]) {
       const r = h.sim.move(AN, bad, h.now);
       expect(ofType(r.out, "message:rejected")[0]?.message.code).toBe("validation_failed");
@@ -329,7 +371,7 @@ describe("di chuyển và va chạm", () => {
   });
   test("chưa join thì not_joined", () => {
     const h = new Harness();
-    const r = h.sim.move(AN, { seq: 1, dx: 1, dy: 0 }, h.now);
+    const r = h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
     expect(ofType(r.out, "message:rejected")[0]?.message.code).toBe("not_joined");
   });
   test("tường ngoài biên chặn; hộp chân không lọt vào tường", () => {
@@ -356,13 +398,14 @@ describe("di chuyển và va chạm", () => {
     expect(h.pos(AN).y).toBeGreaterThan(y0);
     expect(h.pos(AN).x).toBeLessThanOrEqual(10 * TILE_PX - HITBOX_W / 2 + 1);
   });
-  test("tự dừng khi không còn input (INTENT_TTL)", () => {
+  test("tự dừng khi ý định quá INTENT_TTL_TICKS", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
-    h.sim.move(AN, { seq: 1, dx: 1, dy: 0 }, h.now);
-    h.tick();
+    h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
+    const x0 = h.pos(AN).x;
+    h.ticks(1 + INTENT_TTL_TICKS);
     const x1 = h.pos(AN).x;
-    h.advance(INTENT_TTL_MS + 50);
+    expect(Math.abs(x1 - x0 - (1 + INTENT_TTL_TICKS) * STEP_PX)).toBeLessThan(1);
     h.tick();
     expect(h.pos(AN).x).toBe(x1);
     expect(h.pos(AN).moving).toBe(false);
@@ -371,7 +414,7 @@ describe("di chuyển và va chạm", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.hold(AN, 1, 0, 3);
-    h.sim.move(AN, { seq: 100, dx: 0, dy: 0, dir: "up" }, h.now);
+    h.sim.move(AN, { tick: h.sim.currentTick + 1, dx: 0, dy: 0, dir: "up" }, h.now);
     h.tick();
     expect(h.pos(AN)).toMatchObject({ dir: "up", moving: false });
   });
@@ -401,36 +444,35 @@ describe("avatars:delta", () => {
     h.join(AN, { tx: 3, ty: 3 });
     h.join(MINH, { tx: 3, ty: 6 });
     const shortAn = h.sim.snapshot(AN, h.now).self.shortId;
-    h.sim.move(AN, { seq: 1, dx: 1, dy: 0 }, h.now);
+    h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
     const d1 = ofType(h.tick().out, "avatars:delta")[0];
     expect(d1?.to).toEqual({ kind: "space" });
     expect(d1?.message.avatars).toHaveLength(1);
-    const [id, x, y, state, seq] = d1?.message.avatars[0] ?? [];
-    expect([id, seq]).toEqual([shortAn, 1]);
+    const [id, x, y, state] = d1?.message.avatars[0] ?? [];
+    expect(id).toBe(shortAn);
+    expect(d1?.message.avatars[0]).toHaveLength(4);
     expect(state).toBe(2 | 4); // right = 2, đang đi
     expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
     expect(d1?.message.tick).toBe(h.sim.currentTick);
 
     // dừng (input dx = dy = 0)
-    h.sim.move(AN, { seq: 2, dx: 0, dy: 0 }, h.now);
+    h.sim.move(AN, { tick: 2, dx: 0, dy: 0 }, h.now);
     const d2 = ofType(h.tick().out, "avatars:delta")[0]?.message.avatars;
     expect(d2).toHaveLength(1);
     expect(d2?.[0]?.[3]).toBe(2);
     expect(ofType(h.tick().out, "avatars:delta")).toHaveLength(0);
   });
-  test("đụng tường vẫn báo seq mới một lần để client reconcile, rồi im", () => {
+  test("đứng sát tường mà vẫn giữ phím thì không có delta", () => {
     const h = new Harness();
     h.join(AN, { tx: 1, ty: 3 });
     h.hold(AN, -1, 0, 5);
-    h.sim.move(AN, { seq: 99, dx: -1, dy: 0 }, h.now);
-    const d = ofType(h.tick().out, "avatars:delta")[0]?.message.avatars;
-    expect(d?.[0]?.[4]).toBe(99);
-    expect(d?.[0]?.[3] ? d[0][3] & 4 : 0).toBe(0);
+    h.sim.move(AN, { tick: h.sim.currentTick + 1, dx: -1, dy: 0 }, h.now);
+    expect(ofType(h.tick().out, "avatars:delta")).toHaveLength(0);
   });
   test("delta 50 avatar đang đi vừa khung < 600 byte (JSON thô là cận trên)", () => {
     const h = new Harness();
     for (let i = 0; i < 50; i++) h.join(uid(200 + i), { tx: 2 + (i % 20), ty: 2 + Math.floor(i / 20) });
-    for (let i = 0; i < 50; i++) h.sim.move(uid(200 + i), { seq: 1, dx: 0, dy: 1 }, h.now);
+    for (let i = 0; i < 50; i++) h.sim.move(uid(200 + i), { tick: 1, dx: 0, dy: 1 }, h.now);
     const d = ofType(h.tick().out, "avatars:delta")[0]?.message;
     expect(d?.avatars).toHaveLength(50);
   });
@@ -948,7 +990,7 @@ describe("handle (dispatcher)", () => {
   test("điều phối avatar:move, presence:set, emote:send, chat:send, space:leave", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
-    h.sim.handle(AN, { type: "avatar:move", seq: 1, dx: 1, dy: 0 }, h.now);
+    h.sim.handle(AN, { type: "avatar:move", tick: 1, dx: 1, dy: 0 }, h.now);
     expect(ofType(h.tick().out, "avatars:delta")).toHaveLength(1);
     h.sim.handle(AN, { type: "presence:set", state: "busy" }, h.now);
     expect(ofType(h.tick().out, "presence:changed")[0]?.message.presence.state).toBe("busy");

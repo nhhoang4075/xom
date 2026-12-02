@@ -111,9 +111,9 @@ type ByType<U extends { type: string }> = { [K in U["type"]]: Extract<U, { type:
 /** Một ví dụ hợp lệ cho mỗi tin client → world; dùng trong test và trong asyncapi sinh ra. */
 export const clientExamples: ByType<ClientMessage> = {
   "connection:ping": { type: "connection:ping", clientT: T },
-  "space:join": { type: "space:join", spaceId: ids.space, protocolVersion: 1, clientVersion: "web-0.1.0" },
+  "space:join": { type: "space:join", spaceId: ids.space, protocolVersion: 2, clientVersion: "web-0.1.0" },
   "space:leave": { type: "space:leave" },
-  "avatar:move": { type: "avatar:move", seq: 42, dx: 1, dy: 0 },
+  "avatar:move": { type: "avatar:move", tick: 42, dx: 1, dy: 0 },
   "camera:view": { type: "camera:view", tx: 0, ty: 0, tw: 40, th: 24, zoomLevel: "near" },
   "presence:set": { type: "presence:set", state: "busy" },
   "emote:send": { type: "emote:send", emoteKey: "wave" },
@@ -142,7 +142,7 @@ export const clientExamples: ByType<ClientMessage> = {
 
 /** Một ví dụ hợp lệ cho mỗi tin world → client; dùng trong test và trong asyncapi sinh ra. */
 export const serverExamples: ByType<ServerMessage> = {
-  "connection:pong": { type: "connection:pong", clientT: T, t: T + 40 },
+  "connection:pong": { type: "connection:pong", clientT: T, t: T + 40, tick: 42, late: 0, slackMs: 120 },
   "connection:closing": { type: "connection:closing", reason: "replaced", retryable: false },
   "message:acked": { type: "message:acked", clientMsgId: "c-0005-chat", refId: ids.chat, t: T },
   "message:rejected": {
@@ -157,8 +157,8 @@ export const serverExamples: ByType<ServerMessage> = {
     spaceId: ids.space,
     tick: 1200,
     t: T,
-    protocolVersion: 1,
-    self: { userId: ids.an, shortId: 3, role: "member", resumed: false, lastSeq: 0, focusSession: null },
+    protocolVersion: 2,
+    self: { userId: ids.an, shortId: 3, role: "member", resumed: false, focusSession: null },
     spaceLevel: 2,
     avatars: [avatar],
     zones: [
@@ -183,8 +183,8 @@ export const serverExamples: ByType<ServerMessage> = {
     tick: 1201,
     t: T + 67,
     avatars: [
-      [3, 400, 256, 6, 42],
-      [7, 384, 260, 0, 9],
+      [3, 400, 256, 6],
+      [7, 384, 260, 0],
     ],
     farAvatars: [[12, 120, 80, 4]],
   },

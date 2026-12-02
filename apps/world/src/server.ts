@@ -22,6 +22,7 @@ import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
 import { createSpaceRuntimes } from "./space-runtime.ts";
+import { createTickScheduler } from "./tick-scheduler.ts";
 
 // ---------- constants ----------
 
@@ -356,10 +357,16 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   };
 
   let touchTimer: ReturnType<typeof setInterval> | undefined;
-  let tickTimer: ReturnType<typeof setInterval> | undefined;
+  const tickScheduler = createTickScheduler({
+    tickMs: TICK_MS,
+    now,
+    setTimer: (callback, delayMs) => setTimeout(callback, delayMs),
+    clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    onTick: () => tickOnce(),
+  });
   let flushTimer: ReturnType<typeof setInterval> | undefined;
   if (opts.timers !== false) {
-    tickTimer = setInterval(() => tickOnce(), TICK_MS);
+    tickScheduler.start();
     flushTimer = setInterval(() => void writer.flush(), FLUSH_INTERVAL_MS);
     touchTimer = setInterval(() => void touchZoneVisits(), ZONE_VISIT_TOUCH_MS);
   }
@@ -382,7 +389,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     if (shuttingDown) return;
     shuttingDown = true;
     await busHandle?.stop();
-    clearInterval(tickTimer);
+    tickScheduler.stop();
     clearInterval(flushTimer);
     clearInterval(touchTimer);
     const stopped = server.stop(); // no new connections; resolves once existing sockets are closed below

@@ -8,10 +8,10 @@ import { ClientMsgId, defineMessage, perSecond } from "./define.ts";
  * Hằng số: phiên bản giao thức realtime, gửi trong `space:join` và `space:snapshot`.
  * Tăng khi có thay đổi phá vỡ tương thích (xoá trường, đổi kiểu, đổi nghĩa); thêm trường tuỳ chọn hoặc message mới thì không tăng. Xem spec/04 §14.
  */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /**
- * Nhịp sống tầng ứng dụng, client gửi mỗi 15 giây (đề xuất); dùng đo RTT và ước lượng lệch giờ server.
+ * Nhịp sống tầng ứng dụng, client gửi mỗi 1 giây; dùng đo RTT và ước lượng lệch giờ server.
  * Hướng: client → world.
  * Gửi: client đã mở connection. Nhận: world, đáp `connection:pong`. Không nhận message nào trong 45 giây thì world đóng (`idle_timeout`). Spec/04 §2.
  */
@@ -20,7 +20,7 @@ export const ConnectionPing = defineMessage(
   { clientT: EpochMs },
   {
     direction: "c2s",
-    summary: "Nhịp sống tầng ứng dụng, mỗi 15 giây (đề xuất). Dùng để đo RTT và ước lượng giờ server.",
+    summary: "Nhịp sống tầng ứng dụng, mỗi 1 giây. Dùng để đo RTT và ước lượng giờ server.",
     rate: perSecond(1),
   },
 );
@@ -32,10 +32,19 @@ export const ConnectionPing = defineMessage(
  */
 export const ConnectionPong = defineMessage(
   "connection:pong",
-  { clientT: EpochMs, t: EpochMs },
+  {
+    clientT: EpochMs,
+    t: EpochMs,
+    /** Tick server vừa xử lý xong. */
+    tick: z.int().nonnegative(),
+    /** Số input của connection bị bỏ vì trễ từ lúc join. */
+    late: z.int().nonnegative(),
+    /** Nhỏ nhất kể từ pong trước của (giờ dự định chạy tick nhãn − giờ input đến) trên các input đã áp; bỏ trống nếu không có input. */
+    slackMs: z.number().optional(),
+  },
   {
     direction: "s2c",
-    summary: "Trả lời connection:ping: lặp lại clientT, kèm giờ server t.",
+    summary: "Trả lời connection:ping: lặp lại clientT, kèm giờ server t, tick, late và slackMs.",
     audience: "người gửi ping",
   },
 );

@@ -16,10 +16,8 @@ export const TICK_MS = 1000 / TICK_HZ;
 export const SPEED_PX_PER_S = 4 * TILE_PX;
 /** Maximum distance per tick, pixels. Fixed speed; the client runs the same constant to predict. */
 export const STEP_PX = SPEED_PX_PER_S / TICK_HZ;
-/** At most 2 inputs per avatar are applied per tick; beyond that the newest are kept (spec 04 §3). */
-export const MAX_INPUTS_PER_TICK = 2;
-/** An intent older than this (300 ms) with no newer input counts as stopped (spec 04 §3). */
-export const INTENT_TTL_MS = 300;
+export const INTENT_TTL_TICKS = 4;
+export const MAX_INPUT_AHEAD_TICKS = 16;
 /** Foot box width: 28 px (spec 12 §3). The box spans x - 14 .. x + 14 around the foot point. */
 export const HITBOX_W = 28;
 /** Foot box height: 14 px (spec 12 §3). The box spans y - 14 .. y; the foot point is the bottom edge (y down). */
@@ -39,11 +37,28 @@ export type BlockReason = Extract<ServerMessage, { type: "zone:blocked" }>["reas
 /** Result of the zone entry gate. */
 export type EntryVerdict = { allow: true } | { allow: false; reason: BlockReason };
 
-/** Movement intent: direction (-1, 0, 1 per axis) and the time it was last refreshed. */
 export interface Intent {
   dx: number;
   dy: number;
-  at: number;
+}
+
+export interface MoveCommand {
+  dx: number;
+  dy: number;
+}
+
+export interface IntentState {
+  dx: number;
+  dy: number;
+  taggedTick: number;
+}
+
+export const idleIntent = (): IntentState => ({ dx: 0, dy: 0, taggedTick: Number.NEGATIVE_INFINITY });
+
+export function advanceIntent(state: IntentState, input: MoveCommand | null, tick: number): IntentState {
+  const next = input ? { dx: input.dx, dy: input.dy, taggedTick: tick } : state;
+  if (tick - next.taggedTick > INTENT_TTL_TICKS) return { dx: 0, dy: 0, taggedTick: next.taggedTick };
+  return next;
 }
 
 /** A zone that stopped the avatar, with the reason. */
@@ -62,23 +77,6 @@ export interface StandContext {
   currentZoneId: string | null;
   /** Zone entry gate for a zone the avatar is not in yet. */
   entry: (zoneId: string) => EntryVerdict;
-}
-
-/** Keeps only the newest {@link MAX_INPUTS_PER_TICK} queued inputs (in place). */
-export function capInputQueue(queue: unknown[]): void {
-  if (queue.length > MAX_INPUTS_PER_TICK) queue.splice(0, queue.length - MAX_INPUTS_PER_TICK);
-}
-
-/** Applies inputs in order (each replaces the intent), then expires an intent older than {@link INTENT_TTL_MS}. */
-export function applyInputs(
-  intent: Intent,
-  inputs: readonly { dx: number; dy: number }[],
-  now: number,
-): Intent {
-  let cur = intent;
-  for (const i of inputs) cur = { dx: i.dx, dy: i.dy, at: now };
-  if (now - cur.at > INTENT_TTL_MS) cur = { dx: 0, dy: 0, at: cur.at };
-  return cur;
 }
 
 /** Static collision (foot box vs blocked tiles and obstacles) plus the zone gate by the foot tile. */

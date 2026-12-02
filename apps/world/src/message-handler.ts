@@ -132,7 +132,12 @@ export function createMessageHandler({
   const handleMessage = (conn: Conn, msg: ClientMessage): void | Promise<void> => {
     switch (msg.type) {
       case "connection:ping":
-        return sendTo(conn, { type: "connection:pong", clientT: msg.clientT, t: now() });
+        return sendTo(conn, {
+          type: "connection:pong",
+          clientT: msg.clientT,
+          t: now(),
+          ...(conn.runtime?.sim.consumeInputStats(conn.userId) ?? { tick: 0, late: 0 }),
+        });
       case "space:join":
         return join(conn, msg);
       default:
