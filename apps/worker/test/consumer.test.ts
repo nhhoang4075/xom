@@ -103,7 +103,7 @@ describe("startConsumers on MemoryEventBus", () => {
     await bus.publish(focusEnded());
     await until(() => fails >= 2 && ok.length >= 2);
     await h.stop();
-    expect(ok.length).toBe(2); // ran again on redelivery, so consumers must be idempotent
+    expect(ok.length).toBe(2);
   });
 
   test("an empty registry does not subscribe (an empty types list would mean every type)", async () => {
