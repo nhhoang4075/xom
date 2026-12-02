@@ -1,0 +1,114 @@
+import { CHAT, chatAllowed } from "#src/rules/limits.ts";
+import { can } from "#src/rules/permissions.ts";
+import { ack, emptyResult, reject } from "./sim-replies.ts";
+import type { ChatMessage, SimResult, SimState, Target } from "./sim-types.ts";
+import { occupantsOf } from "./zone-occupants.ts";
+
+export type ChatHistoryState = Pick<SimState, "zoneChat">;
+
+export type ChatState = ChatHistoryState &
+  Pick<SimState, "spaceId" | "newId" | "avatars" | "occupants" | "chatSentAt">;
+
+export function seedZoneHistory(
+  state: ChatHistoryState,
+  zoneId: string,
+  messages: readonly ChatMessage[],
+): void {
+  state.zoneChat.set(zoneId, [...messages]);
+}
+
+export function sendChat(
+  state: ChatState,
+  userId: string,
+  m: {
+    clientMsgId: string;
+    channel: ChatMessage["channel"];
+    text: string;
+    toUserId?: string;
+    fileId?: string;
+  },
+  now: number,
+): SimResult {
+  const r = emptyResult();
+  const ref = "chat:send";
+  const av = state.avatars.get(userId);
+  if (!av) return reject(r, userId, ref, { code: "not_joined" }, m.clientMsgId);
+  const text = m.text.trim();
+  if (text.length === 0 || text.length > CHAT.maxLength)
+    return reject(r, userId, ref, { code: "validation_failed", detail: "text" }, m.clientMsgId);
+  if ((m.channel === "dm") !== (m.toUserId !== undefined) || m.toUserId === userId)
+    return reject(r, userId, ref, { code: "validation_failed", detail: "toUserId" }, m.clientMsgId);
+
+  let zoneId: string | null = null;
+  let audience: Target;
+  if (m.channel === "space") {
+    if (!can(av.role, "chat.send_space", { isVisitor: av.isVisitor }))
+      return reject(r, userId, ref, { code: "forbidden" }, m.clientMsgId);
+    audience = { kind: "space" };
+  } else if (m.channel === "zone") {
+    zoneId = av.zoneId;
+    if (!zoneId || !can(av.role, "chat.send_zone", { isVisitor: av.isVisitor, inZone: true }))
+      return reject(r, userId, ref, { code: "not_in_zone" }, m.clientMsgId);
+    audience = { kind: "users", userIds: occupantsOf(state, zoneId) };
+  } else {
+    audience = { kind: "users", userIds: [userId, m.toUserId as string] };
+  }
+
+  const sent = (state.chatSentAt.get(userId) ?? []).filter((t) => now - t < CHAT.sustained.windowMs);
+  if (!chatAllowed(sent, now)) {
+    state.chatSentAt.set(userId, sent);
+    return reject(
+      r,
+      userId,
+      ref,
+      { code: "rate_limited", retryAfterMs: chatRetryAfter(sent, now) },
+      m.clientMsgId,
+    );
+  }
+  sent.push(now);
+  state.chatSentAt.set(userId, sent);
+
+  const chatMessage: ChatMessage = {
+    chatMessageId: state.newId(),
+    channel: m.channel,
+    spaceId: m.channel === "dm" ? null : state.spaceId,
+    zoneId,
+    senderId: userId,
+    toUserId: m.toUserId ?? null,
+    text,
+    fileId: m.fileId ?? null,
+    t: now,
+  };
+  if (zoneId) {
+    const list = state.zoneChat.get(zoneId) ?? [];
+    list.push(chatMessage);
+    if (list.length > CHAT.zoneHistory.count) list.splice(0, list.length - CHAT.zoneHistory.count);
+    state.zoneChat.set(zoneId, list);
+  }
+  r.out.push({ to: audience, message: { type: "chat:message", chatMessage } });
+  r.facts.push({ kind: "chat_sent", chatMessage });
+  return ack(r, userId, m.clientMsgId, now, chatMessage.chatMessageId);
+}
+
+export function zoneHistory(state: ChatHistoryState, zoneId: string, now: number): ChatMessage[] {
+  return (state.zoneChat.get(zoneId) ?? [])
+    .filter((c) => now - c.t < CHAT.zoneHistory.windowMs)
+    .slice(-CHAT.zoneHistory.count);
+}
+
+function chatRetryAfter(sent: readonly number[], now: number): number {
+  const waits: number[] = [];
+  const inBurst = sent.filter((t) => now - t < CHAT.burst.windowMs).sort((a, b) => a - b);
+  if (inBurst.length >= CHAT.burst.count)
+    waits.push((inBurst[inBurst.length - CHAT.burst.count] ?? now) + CHAT.burst.windowMs - now);
+  const inMin = [...sent].sort((a, b) => a - b);
+  if (inMin.length >= CHAT.sustained.count)
+    waits.push((inMin[inMin.length - CHAT.sustained.count] ?? now) + CHAT.sustained.windowMs - now);
+  return Math.max(1, ...waits);
+}
+
+export function pruneChatRate(state: Pick<SimState, "chatSentAt">, userId: string, now: number): void {
+  const sent = (state.chatSentAt.get(userId) ?? []).filter((t) => now - t < CHAT.sustained.windowMs);
+  if (sent.length) state.chatSentAt.set(userId, sent);
+  else state.chatSentAt.delete(userId);
+}

@@ -1,0 +1,67 @@
+import { DIRS } from "@xom/protocol/enums";
+import { applyBufferedInput } from "./avatar-inputs.ts";
+import { type LifecycleState, removeAvatar } from "./avatar-lifecycle.ts";
+import { type StepState, stepAvatar } from "./avatar-step.ts";
+import { syncDoors } from "./door-sync.ts";
+import { emptyResult } from "./sim-replies.ts";
+import type { Dir, Msg, SimResult, SimState } from "./sim-types.ts";
+import { cancelFarKnocks, expireKnocks } from "./zone-knock.ts";
+import { syncZone } from "./zone-occupancy.ts";
+
+export type TickState = LifecycleState & StepState & Pick<SimState, "lastTickAt" | "doorGates" | "doorHooks">;
+
+const dirIndex = (d: Dir) => DIRS.indexOf(d);
+
+export function runTick(state: TickState, now: number): SimResult {
+  const r = emptyResult();
+  state.tickNo++;
+  state.lastTickAt = now;
+
+  for (const av of [...state.avatars.values()])
+    if (av.graceUntil !== null && now >= av.graceUntil) removeAvatar(state, av, now, r);
+
+  expireKnocks(state, now, r);
+
+  updateDoors(state, now);
+  for (const av of state.avatars.values()) {
+    applyBufferedInput(state, av);
+    stepAvatar(state, av, now, r);
+  }
+  for (const av of state.avatars.values()) syncZone(state, av, now, r);
+  cancelFarKnocks(state, now, r);
+
+  for (const userId of state.dirtyPresence) {
+    const av = state.avatars.get(userId);
+    if (av)
+      r.out.push({
+        to: { kind: "space" },
+        message: { type: "presence:changed", userId, presence: { ...av.presence }, t: now },
+      });
+  }
+  state.dirtyPresence.clear();
+
+  const delta: Msg<"avatars:delta">["avatars"] = [];
+  for (const av of state.avatars.values()) {
+    const flags = dirIndex(av.dir) | (av.moving ? 4 : 0);
+    const x = Math.max(0, Math.round(av.x));
+    const y = Math.max(0, Math.round(av.y));
+    const s = av.sent;
+    if (x !== s.x || y !== s.y || flags !== s.state) {
+      delta.push([av.shortId, x, y, flags]);
+      av.sent = { x, y, state: flags };
+    }
+  }
+  if (delta.length)
+    r.out.push({
+      to: { kind: "space" },
+      message: { type: "avatars:delta", tick: state.tickNo, t: now, avatars: delta },
+    });
+  return r;
+}
+
+function updateDoors(
+  state: Pick<SimState, "map" | "avatars" | "doorGates" | "doorHooks">,
+  now: number,
+): void {
+  syncDoors(state.map, state.avatars.values(), { gates: state.doorGates, hooks: state.doorHooks, now });
+}
