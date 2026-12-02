@@ -14,6 +14,7 @@
     "lint": "bunx biome check .",
     "contracts": "bun run --filter @xom/protocol gen",
     "code-map": "bun run scripts/code-map.ts",
+    "strip-comments": "bun run scripts/strip-comments.ts",
     "keys:access-token": "bun run packages/adapters/scripts/gen-access-token-key.ts"
   },
   "devDependencies": {
