@@ -35,8 +35,12 @@ export function createWorldView(options: WorldViewOptions): WorldView {
     scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
     scene: new WorldScene({ map, source, colors, assetBase }),
   });
+  // Phaser calls preventDefault() on mousedown, which stops the canvas from taking DOM focus on click. Keyboard
+  // movement only works while the map has focus (spec/10-ui.md §7.1), so focus it explicitly on pointer down.
+  const canvas = game.canvas;
+  canvas.addEventListener("pointerdown", () => canvas.focus({ preventScroll: true }));
   return {
-    canvas: game.canvas,
+    canvas,
     destroy: () => game.destroy(true),
   };
 }
