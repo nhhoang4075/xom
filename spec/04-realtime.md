@@ -67,7 +67,7 @@ Web                          api                         world
 | `avatar:move` | `{tick, dx, dy, dir?}` với `dx, dy ∈ {-1, 0, 1}`; `tick` là tick server mà input nhắm tới. Client gửi mỗi tick khi đang đi, ngay tick đổi hướng hoặc dừng, và thêm 2 tick sau khi dừng; **tối đa 20/giây**. Không bao giờ gửi toạ độ |
 | Bộ đệm input | Server giữ input của mỗi avatar theo `tick`. Tới tick T: có input nhãn T thì áp (cùng nhãn thì lấy cái đến sau), không có thì giữ ý định cũ; rồi bước một lần. Input đến khi nhãn ≤ tick đã xử lý bị bỏ và `late` += 1; nhãn > tick hiện tại + 16 bị bỏ (không tính `late`) |
 | Hạn ý định | `INTENT_TTL_TICKS` = 4 (≈ 267 ms): ý định có nhãn u còn hiệu lực ở tick T khi `T − u ≤ 4`; quá hạn avatar dừng (rớt mạng thì tự dừng) |
-| Tốc độ | Hằng số server, 4 ô/giây = 128 px/giây (đề xuất; chéo chuẩn hoá), tức mỗi tick 128 / 15 px. Va chạm, ranh giới zone khoá/private, area khoá đều do `SpaceSim` (`packages/core/sim`) tính |
+| Tốc độ | Hằng số server, 5 ô/giây = 160 px/giây (đề xuất; chéo chuẩn hoá), tức mỗi tick 160 / 15 px. Va chạm, ranh giới zone khoá/private, area khoá đều do `SpaceSim` (`packages/core/sim`) tính |
 | Đồng bộ đồng hồ | Mỗi pong cho một lần đo `độ_lệch_đo = t + RTT/2 − giờ_client_lúc_nhận`, với `RTT = giờ_client_lúc_nhận − clientT`. Client lấy lần đo có RTT nhỏ nhất trong 4 pong gần nhất; `độ_lệch += (độ_lệch_đo − độ_lệch) × 0,3` (lần đầu gán luôn). `giờ_server_ước_lượng = giờ_client + độ_lệch`. `connection:pong` gồm `{clientT, t, tick, late, slackMs?}`: `tick` là tick server vừa xử lý xong, `late` là số input của connection bị bỏ vì trễ từ lúc join, `slackMs` là nhỏ nhất kể từ pong trước của `giờ_dự_định_chạy_tick_nhãn − giờ_input_đến` trên các input đã áp (bỏ trống nếu không có input) |
 | Mốc tick | `giờ_tick(k) = tickPhase + k × TICK_MS`, với `tickPhase` là trung bình trượt (hệ số 0,3) của `t − tick × TICK_MS` lấy từ `space:snapshot`, `avatars:delta` và `connection:pong` |
 | Chạy trước (`lead`) | Client chạy tick k khi `giờ_server_ước_lượng ≥ giờ_tick(k) − lead × TICK_MS`, mỗi lần kiểm tra chạy tối đa 5 tick (lệch hơn thì đặt lại). `lead` bắt đầu 3, trong khoảng 1–12: +1 khi `late` trong pong tăng; −1 khi 10 pong gần nhất đều có `slackMs` > 3 × `TICK_MS`; xoá cửa sổ đo sau mỗi lần đổi. Client chưa gửi `avatar:move` khi chưa có lần đo độ lệch đầu tiên |
@@ -358,3 +358,4 @@ Minh (ngoài)            world                    An (trong zone)
 |---|---|---|
 | 1 | 17/10/2026 | Bản đầu |
 | 2 | 20/10/2026 | §2 ngoại lệ frame > 16 KB; §3 hạn ý định 300 ms; §8 tối đa 3 lần xin vào mỗi 5 phút mỗi zone (chủ dự án duyệt, xem `_decisions.md`) |
+| 3 | 02/12/2026 | §3 tốc độ đi 5 ô/giây = 160 px/giây (chủ dự án duyệt, xem `_decisions.md`) |
