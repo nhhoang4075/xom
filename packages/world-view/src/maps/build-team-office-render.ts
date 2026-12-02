@@ -3,10 +3,17 @@ import {
   type DrawOp,
   EMPTY_TILE,
   type RenderMap,
+  type SortedTileGrid,
   ART_TILE_PX as T,
   type TileGrid,
   type TileSpec,
 } from "#src/maps/render-map.ts";
+import {
+  cellKey,
+  type TeamOfficeWallsExport,
+  type WallSortLines,
+  wallSortLines,
+} from "#src/maps/wall-sort-lines.ts";
 
 interface Rect {
   x: number;
@@ -122,9 +129,22 @@ function wallColor(ops: readonly DrawOp[]): string {
   return color;
 }
 
-function bakeWalls(ops: readonly DrawOp[], w: number, h: number, pad: number): TileGrid {
-  const perCell = new Map<string, { x: number; y: number; ops: DrawOp[] }>();
-  for (const op of ops) {
+interface OwnedOp {
+  op: DrawOp;
+  owner: string;
+}
+
+export type TeamOfficeExport = TeamOfficeItemsExport & TeamOfficeWallsExport;
+
+function bakeWalls(
+  ops: readonly OwnedOp[],
+  lines: WallSortLines,
+  w: number,
+  h: number,
+  pad: number,
+): SortedTileGrid {
+  const perCell = new Map<string, { x: number; y: number; ops: DrawOp[]; owners: Set<string> }>();
+  for (const { op, owner } of ops) {
     const [dx, dy, dw, dh] = op[0] === "blit" ? [op[6], op[7], op[8], op[9]] : [op[2], op[3], op[4], op[5]];
     const cx = Math.floor(dx / T);
     const cy = Math.floor(dy / T);
@@ -134,15 +154,28 @@ function bakeWalls(ops: readonly DrawOp[], w: number, h: number, pad: number): T
       op[0] === "blit"
         ? ["blit", op[1], op[2], op[3], op[4], op[5], dx - cx * T, dy - cy * T, op[8], op[9]]
         : ["fill", op[1], dx - cx * T, dy - cy * T, dw, dh];
-    const key = `${cx},${cy}`;
-    const entry = perCell.get(key) ?? { x: cx, y: cy, ops: [] };
+    const key = cellKey(cx, cy);
+    const entry = perCell.get(key) ?? { x: cx, y: cy, ops: [], owners: new Set<string>() };
     entry.ops.push(local);
+    entry.owners.add(owner);
     perCell.set(key, entry);
   }
   const grid = new GridBuilder(w, h, pad);
-  for (const { x, y, ops: cellOps } of perCell.values())
+  const sortY = Array.from({ length: h + 2 * pad }, () => new Array<number>(w + 2 * pad).fill(EMPTY_TILE));
+  for (const { x, y, ops: cellOps, owners } of perCell.values()) {
+    const cellLines = new Set(
+      [...owners].map((owner) => {
+        const line = lines.get(owner);
+        if (line === undefined) throw new Error(`wall cell ${owner} has no sort line in the design export`);
+        return line;
+      }),
+    );
+    if (cellLines.size !== 1)
+      throw new Error(`wall tile ${x},${y} mixes sort lines ${[...cellLines].join(" and ")}`);
     grid.set(x, y, { color: wallColor(cellOps), ops: cellOps });
-  return grid.build();
+    (sortY[y + pad] as number[])[x + pad] = [...cellLines][0] as number;
+  }
+  return { ...grid.build(), sortY };
 }
 
 export interface TeamOfficeCollision {
@@ -152,7 +185,7 @@ export interface TeamOfficeCollision {
 export function buildTeamOfficeRender(
   layout: TeamOfficeLayout,
   collision: TeamOfficeCollision,
-  exported: TeamOfficeItemsExport,
+  exported: TeamOfficeExport,
 ): RenderMap {
   const [W, H] = layout.size;
   const inBounds = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
@@ -229,11 +262,13 @@ export function buildTeamOfficeRender(
       if (tile) shadowGrid.set(x, y, sheetTile("shadows", tile[0], tile[1], SHADOW_COLOR));
     }
 
-  const ops: DrawOp[] = [];
+  const ops: OwnedOp[] = [];
+  let owner = "";
+  const emit = (op: DrawOp) => ops.push({ op, owner });
   const cell = (sheet: "walls" | "borders", col: number, row: number, x: number, y: number) =>
-    ops.push(["blit", sheet, col * T, row * T, T, T, x * T, y * T, T, T]);
+    emit(["blit", sheet, col * T, row * T, T, T, x * T, y * T, T, T]);
   const fill = (color: string, x: number, y: number, w: number, h: number) =>
-    ops.push(["fill", color, x, y, w, h]);
+    emit(["fill", color, x, y, w, h]);
   const borderTile = (x: number, y: number) => {
     const col = isVoid(x - 1, y) ? "l" : isVoid(x + 1, y) ? "r" : "";
     const row = isVoid(x, y - 1) && !tallEdge(x, y) ? "t" : isVoid(x, y + 1) ? "b" : "";
@@ -278,6 +313,7 @@ export function buildTeamOfficeRender(
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       if (!isWall(x, y)) continue;
+      owner = cellKey(x, y);
       if (faced(x, y)) {
         const style = [0, -1, 1].map((d) => FACE_STYLE[zoneAt(x + d, y + 1) ?? ""]).find(Boolean) ?? {
           row: WALL_FACE.top,
@@ -291,7 +327,7 @@ export function buildTeamOfficeRender(
         const extra = extraAt(x, y);
         cell("walls", col, style.row, x, y - extra);
         for (let i = 1; i <= extra; i++)
-          ops.push(["blit", "walls", col * T, style.row * T + T - 1, T, 1, x * T, (y - extra + i) * T, T, T]);
+          emit(["blit", "walls", col * T, style.row * T + T - 1, T, 1, x * T, (y - extra + i) * T, T, T]);
         cell("walls", col, style.row + 1, x, y + 1);
         continue;
       }
@@ -316,6 +352,7 @@ export function buildTeamOfficeRender(
       [r.x + r.w - 1, "right"],
     ] as const)
       for (let k = 1; k <= r.extra; k++) {
+        owner = cellKey(x, r.y);
         const [col, row] = BORDER[k === r.extra ? (side === "left" ? "tl" : "tr") : side] as readonly [
           number,
           number,
@@ -323,7 +360,8 @@ export function buildTeamOfficeRender(
         cell("borders", col, row, x, r.y - k);
       }
 
-  const walls = bakeWalls(ops, W, H, PAD);
+  const lines = wallSortLines(exported);
+  const walls = bakeWalls(ops, lines, W, H, PAD);
   const strip = (k: string) => k.slice(k.indexOf(":") + 1);
   const rect = (r: Rect) => ({ tx: r.x, ty: r.y, tw: r.w, th: r.h });
   return {
@@ -336,7 +374,7 @@ export function buildTeamOfficeRender(
     floor: floorGrid.build(),
     floorShadows: shadowGrid.build(),
     walls,
-    ...buildTeamOfficeItems(layout, exported),
+    ...buildTeamOfficeItems(layout, exported, lines),
     zones: layout.zones.map((z) => ({
       mapKey: strip(z.key),
       name: z.title,

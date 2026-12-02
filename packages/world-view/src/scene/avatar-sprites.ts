@@ -1,6 +1,7 @@
 import Phaser from "phaser";
-import { indicatorScale, zoomLevel } from "#src/camera/zoom.ts";
-import { animationKey } from "#src/look/animations.ts";
+import { hoveredTarget, type WorldPointer } from "#src/avatar/hover.ts";
+import { avatarAnimationKey } from "#src/avatar/level-animation.ts";
+import { indicatorScale, type ZoomLevel, zoomLevel } from "#src/camera/zoom.ts";
 import { DEFAULT_LOOK_KEY, LookCache } from "#src/look/look-cache.ts";
 import { lookKey } from "#src/look/look-key.ts";
 import { SheetLibrary } from "#src/look/sheet-library.ts";
@@ -13,6 +14,7 @@ import {
   publishLookTexture,
   retireLookTexture,
 } from "#src/scene/look-textures.ts";
+import { publishReducedWalk, retireReducedWalk } from "#src/scene/reduced-walk-animations.ts";
 import { ensureShadowTexture, SHADOW_TEXTURE_KEY } from "#src/scene/shadow-texture.ts";
 import type { AvatarSnapshot, WorldColors } from "#src/scene-input.ts";
 
@@ -54,8 +56,14 @@ export class AvatarSprites {
     this.looks = new LookCache({
       createSurface: createCanvasSurface,
       sheets,
-      publish: (key, surface) => publishLookTexture(scene, key, surface),
-      retire: (key) => retireLookTexture(scene, key),
+      publish: (key, surface) => {
+        publishLookTexture(scene, key, surface);
+        publishReducedWalk(scene, key);
+      },
+      retire: (key) => {
+        retireReducedWalk(scene, key);
+        retireLookTexture(scene, key);
+      },
       report: (message) => console.info(message),
     });
     const tint = (css: string) => Phaser.Display.Color.ValueToColor(css).color;
@@ -67,17 +75,25 @@ export class AvatarSprites {
     return this.self !== undefined ? this.entries.get(this.self)?.sprite : undefined;
   }
 
-  update(avatars: readonly AvatarSnapshot[], now: number, zoom: number): void {
+  update(avatars: readonly AvatarSnapshot[], now: number, zoom: number, pointer: WorldPointer | null): void {
     const level = zoomLevel(zoom);
     const scale = indicatorScale(zoom);
     const selfZone = avatars.find((a) => a.isSelf)?.zoneId ?? null;
+    const hovered =
+      level === "far"
+        ? hoveredTarget(
+            pointer,
+            avatars.map((a) => ({ id: a.shortId, x: a.x, y: a.y - DOT_LIFT })),
+            zoom,
+          )
+        : null;
     const seen = new Set<number>();
     this.self = undefined;
     for (const a of avatars) {
       seen.add(a.shortId);
       if (a.isSelf) this.self = a.shortId;
       const entry = this.entries.get(a.shortId) ?? this.create(a);
-      this.syncLook(entry, a, now);
+      this.syncLook(entry, a, now, level);
       const x = Math.round(a.x);
       const y = Math.round(a.y);
       const depth = worldDepth(x, y);
@@ -96,6 +112,7 @@ export class AvatarSprites {
         level,
         isSelf: a.isSelf,
         sameZone: a.zoneId !== null && a.zoneId === selfZone,
+        hovered: a.shortId === hovered,
         bubble: a.bubble,
         now,
       });
@@ -135,7 +152,7 @@ export class AvatarSprites {
       .setDisplaySize(DOT_RING_PX * scale, DOT_RING_PX * scale);
   }
 
-  private syncLook(entry: Entry, a: AvatarSnapshot, now: number): void {
+  private syncLook(entry: Entry, a: AvatarSnapshot, now: number, level: ZoomLevel): void {
     if (a.look !== entry.look) {
       entry.look = a.look;
       entry.lookKey = lookKey(a.look);
@@ -146,7 +163,7 @@ export class AvatarSprites {
       this.looks.acquire(shown);
       entry.shownKey = shown;
     }
-    const key = animationKey(shown, a.walking ? "walk" : "idle", a.dir);
+    const key = avatarAnimationKey(shown, level, a.walking, a.dir);
     if (key === entry.animKey) return;
     entry.animKey = key;
     entry.sprite.play(key);

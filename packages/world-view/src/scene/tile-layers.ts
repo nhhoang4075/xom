@@ -1,31 +1,38 @@
 import { TILE_PX } from "@xom/protocol/enums";
 import type Phaser from "phaser";
 import {
-  BASE_LAYERS,
-  type BaseLayer,
-  gridOf,
+  OVER_LAYER,
   type RenderMap,
   TILESET_COLUMNS,
   TILESET_EXTRUDE,
   TILESET_MARGIN,
   TILESET_SPACING,
   type TileGrid,
+  type TilesetLayer,
+  tileFramePosition,
   tilesetFile,
+  tilesetGrids,
 } from "#src/maps/render-map.ts";
 import { DEPTH } from "#src/scene/depth.ts";
 
-const LAYER_DEPTH: Record<BaseLayer, number> = {
-  floor: DEPTH.floor,
-  shadows: DEPTH.shadows,
-  walls: DEPTH.walls,
+interface LayerStyle {
+  depth: number;
+  gpu: boolean;
+}
+
+const LAYER_STYLE: Partial<Record<TilesetLayer, LayerStyle>> = {
+  floor: { depth: DEPTH.floor, gpu: true },
+  shadows: { depth: DEPTH.shadows, gpu: true },
+  [OVER_LAYER]: { depth: DEPTH.over, gpu: false },
 };
 
-const textureKey = (map: RenderMap, layer: BaseLayer) => `tileset-${map.mapKey}-${layer}`;
+export const tilesetTextureKey = (map: RenderMap, layer: TilesetLayer): string =>
+  `tileset-${map.mapKey}-${layer}`;
 
 export function loadTilesets(scene: Phaser.Scene, map: RenderMap, assetBase: string): void {
   if (!map.drawn) return;
-  for (const layer of BASE_LAYERS)
-    scene.load.image(textureKey(map, layer), `${assetBase}/${tilesetFile(map.mapKey, layer)}`);
+  for (const { layer } of tilesetGrids(map))
+    scene.load.image(tilesetTextureKey(map, layer), `${assetBase}/${tilesetFile(map.mapKey, layer)}`);
 }
 
 function flatTileset(grid: TileGrid): HTMLCanvasElement {
@@ -36,8 +43,7 @@ function flatTileset(grid: TileGrid): HTMLCanvasElement {
   const g = c.getContext("2d") as CanvasRenderingContext2D;
   grid.tiles.forEach((t, i) => {
     g.fillStyle = t.color;
-    const x = TILESET_MARGIN + (i % TILESET_COLUMNS) * stride;
-    const y = TILESET_MARGIN + Math.floor(i / TILESET_COLUMNS) * stride;
+    const { x, y } = tileFramePosition(i);
     g.fillRect(
       x - TILESET_EXTRUDE,
       y - TILESET_EXTRUDE,
@@ -48,27 +54,52 @@ function flatTileset(grid: TileGrid): HTMLCanvasElement {
   return c;
 }
 
-export function addBaseLayers(scene: Phaser.Scene, map: RenderMap): boolean {
+export function ensureTileset(
+  scene: Phaser.Scene,
+  map: RenderMap,
+  layer: TilesetLayer,
+  grid: TileGrid,
+): boolean {
+  const key = tilesetTextureKey(map, layer);
+  if (scene.textures.exists(key)) return true;
+  scene.textures.addCanvas(key, flatTileset(grid));
+  return false;
+}
+
+function addTileLayer(
+  scene: Phaser.Scene,
+  map: RenderMap,
+  layer: TilesetLayer,
+  grid: TileGrid,
+  style: LayerStyle,
+): boolean {
   const origin = -map.pad * TILE_PX;
+  const baked = ensureTileset(scene, map, layer, grid);
+  const tilemap = scene.make.tilemap({
+    data: grid.rows.map((r) => [...r]),
+    tileWidth: TILE_PX,
+    tileHeight: TILE_PX,
+  });
+  const tileset = tilemap.addTilesetImage(
+    layer,
+    tilesetTextureKey(map, layer),
+    TILE_PX,
+    TILE_PX,
+    TILESET_MARGIN,
+    TILESET_SPACING,
+  );
+  if (!tileset) throw new Error(`world-view: tileset ${tilesetTextureKey(map, layer)} could not be created`);
+  const created = tilemap.createLayer(0, tileset, 0, 0, style.gpu);
+  if (!created) throw new Error(`world-view: layer ${layer} could not be created`);
+  scene.add.container(origin, origin, [created]).setDepth(style.depth);
+  return baked;
+}
+
+export function addTileLayers(scene: Phaser.Scene, map: RenderMap): boolean {
   let allBaked = true;
-  for (const layer of BASE_LAYERS) {
-    const grid = gridOf(map, layer);
-    const key = textureKey(map, layer);
-    if (!scene.textures.exists(key)) {
-      allBaked = false;
-      scene.textures.addCanvas(key, flatTileset(grid));
-    }
-    const tilemap = scene.make.tilemap({
-      data: grid.rows.map((r) => [...r]),
-      tileWidth: TILE_PX,
-      tileHeight: TILE_PX,
-    });
-    const tileset = tilemap.addTilesetImage(layer, key, TILE_PX, TILE_PX, TILESET_MARGIN, TILESET_SPACING);
-    if (!tileset) throw new Error(`world-view: tileset ${key} could not be created`);
-    const created = tilemap.createLayer(0, tileset, 0, 0, true);
-    if (!created) throw new Error(`world-view: layer ${layer} could not be created`);
-    const holder = scene.add.container(origin, origin, [created]);
-    holder.setDepth(LAYER_DEPTH[layer]);
+  for (const { layer, grid } of tilesetGrids(map)) {
+    const style = LAYER_STYLE[layer];
+    if (style && !addTileLayer(scene, map, layer, grid, style)) allBaked = false;
   }
   return allBaked;
 }

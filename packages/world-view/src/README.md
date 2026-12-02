@@ -10,12 +10,13 @@ Purpose: the public entry of `@xom/world-view` and the boot of the Phaser game f
 | `create-world-view.ts` | Starts the Phaser game inside a parent element and returns the `WorldView` handle (`canvas`, `setCollisionDebug`, `destroy`) |
 | `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `AvatarBubble`, `ZoneSnapshot`, `WorldColors`, `WorldViewSource` |
 
-Subfolders: `avatar/` (name and bubble rules), `camera/` (zoom rules), `items/` (item geometry and door rules), `look/` (layered avatar bake), `maps/` (render data), `scene/` (Phaser scene).
+Subfolders: `avatar/` (name, bubble, walk, hover and occlusion rules), `camera/` (zoom presets and rules), `items/` (item geometry and door rules), `look/` (layered avatar bake), `maps/` (render data), `scene/` (Phaser scene).
 
 ## Non-obvious rules
 
 - WebGL is required (`spec/_decisions.md`: the base layers use `TilemapGPULayer`).
-- The game uses `pixelArt: true` and `roundPixels: true`. Phaser 4 turns `roundPixels` off by default, so it is set here (`spec/12-world.md` §3.1).
+- The game uses `pixelArt: true` and `roundPixels: true`. Phaser 4 turns `roundPixels` off by default, so it is set here (`spec/12-world.md` §3.1). The camera follows the own avatar with `startFollow(avatar, true)` (whole-pixel scroll).
+- Mouse wheel and pinch change the zoom by one preset (`src/camera/README.md`). The caller does not set the zoom.
 - `WorldViewSource` is read-only. It is implemented by the web app over its `WorldModel`. Avatar positions are foot midpoints in world px, already interpolated for `now`, on the same clock as the model (`performance.now()`).
 - The caller adds `role`, `tabindex` and a label to the canvas. The factory does not.
 - Phaser calls `preventDefault()` on mousedown, so the canvas would not take DOM focus on click. Keyboard movement only works while the map has focus (`spec/10-ui.md` §7.1), so the canvas is focused explicitly on pointer down.

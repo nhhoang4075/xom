@@ -33,6 +33,7 @@ export interface LabelInput {
   level: ZoomLevel;
   isSelf: boolean;
   sameZone: boolean;
+  hovered: boolean;
   bubble: BubbleSource | null;
   now: number;
 }

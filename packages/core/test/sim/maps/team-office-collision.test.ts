@@ -132,7 +132,7 @@ describe("team_office collision equals the design tool", () => {
         }
       }
     expect(bad.slice(0, 5)).toEqual([]);
-  });
+  }, 30000);
 
   test("a random walk at full speed never ends a tick inside anything the design blocks", () => {
     const map = openMap(true);

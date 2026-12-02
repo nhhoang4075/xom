@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { DEPTH, indicatorDepth, itemDepth, LAYER_DEPTH_STEP, worldDepth } from "#src/scene/depth.ts";
+import {
+  DEPTH,
+  indicatorDepth,
+  itemDepth,
+  LAYER_DEPTH_STEP,
+  wallTileDepth,
+  worldDepth,
+} from "#src/scene/depth.ts";
 
 const sorted = (x: number, sortY: number, layer = 0) => ({ group: "sorted" as const, x, sortY, layer });
 
@@ -9,11 +16,11 @@ describe("depth", () => {
       DEPTH.floor,
       DEPTH.floorDecor,
       DEPTH.shadows,
-      DEPTH.walls,
-      DEPTH.wallDecor,
       DEPTH.sortedBase,
+      DEPTH.over,
+      DEPTH.occludedAvatar,
       DEPTH.indicators,
-    ]).toEqual([0, 1, 2, 3, 4, 1000, 200000]);
+    ]).toEqual([0, 1, 2, 1000, 100000, 100001, 200000]);
   });
   test("world depth is 1000 + y", () => {
     expect(worldDepth(0, 320)).toBe(1320);
@@ -28,9 +35,13 @@ describe("depth", () => {
 });
 
 describe("item depth", () => {
-  test("a wall-hung item is at depth 4 whatever its sort line", () => {
-    expect(itemDepth({ group: "wall-decor", x: 224, sortY: 128, layer: 0 })).toBe(4);
-    expect(itemDepth({ group: "wall-decor", x: 224, sortY: 900, layer: 0 })).toBe(4);
+  test("a wall-hung item sorts with the wall it hangs on, half a unit above that wall's line", () => {
+    const wallLine = 128;
+    const hung = itemDepth({ group: "wall-decor", x: 224, sortY: 900, wallSortY: wallLine, layer: 0 });
+    expect(hung).toBeCloseTo(1000 + wallLine + 0.5, 2);
+    expect(hung).toBeGreaterThan(wallTileDepth(7, wallLine));
+    expect(hung).toBeLessThan(worldDepth(60 * 32, wallLine + 1));
+    expect(hung).toBeGreaterThan(worldDepth(60 * 32, wallLine));
   });
   test("a floor decor item is at depth 1 whatever its sort line", () => {
     expect(itemDepth({ group: "floor-decor", x: 64, sortY: 500, layer: 0 })).toBe(1);
@@ -57,6 +68,21 @@ describe("item depth", () => {
   });
 });
 
+describe("wall tile depth (spec/12 §4.3a: a wall tile is an item sorted by its sort line)", () => {
+  test("a wall tile is at 1000 + its sort line, ties add the tile's left x / 100000", () => {
+    expect(wallTileDepth(0, 480)).toBe(1480);
+    expect(wallTileDepth(10, 480)).toBeCloseTo(1480.0032, 6);
+  });
+  test("an avatar whose foot is above the sort line of a wall is behind it, one below is in front", () => {
+    const line = 480;
+    expect(worldDepth(330, line - 1)).toBeLessThan(wallTileDepth(10, line));
+    expect(worldDepth(330, line + 1)).toBeGreaterThan(wallTileDepth(10, line));
+  });
+  test("no wall tile is at the old fixed depth 3", () => {
+    expect(wallTileDepth(0, 32)).toBeGreaterThan(1000);
+  });
+});
+
 describe("avatar and indicator depth (spec/12 §5)", () => {
   test("an avatar is sorted at 1000 + its foot y", () => {
     expect(worldDepth(640, 1000)).toBeCloseTo(2000.0064, 6);
@@ -68,9 +94,15 @@ describe("avatar and indicator depth (spec/12 §5)", () => {
     expect(indicatorDepth("bubble", true)).toBe(200003);
     expect(indicatorDepth("bubble", false)).toBeGreaterThan(indicatorDepth("name", true));
   });
-  test("an avatar on the lowest row of a 60 x 40 map is still under the indicators and the collision overlay", () => {
+  test("an avatar on the lowest row of a 60 x 40 map is still under the over layer, the indicators and the collision overlay", () => {
     const lowestFoot = worldDepth(1920, 40 * 32);
+    expect(lowestFoot).toBeLessThan(DEPTH.over);
     expect(lowestFoot).toBeLessThan(DEPTH.collisionDebug);
     expect(lowestFoot).toBeLessThan(indicatorDepth("name", false));
+  });
+  test("the over layer is above the sorted world, its occlusion copy right above it, both under the debug overlay", () => {
+    expect(DEPTH.over).toBe(100000);
+    expect(DEPTH.occludedAvatar).toBe(100001);
+    expect(DEPTH.occludedAvatar).toBeLessThan(DEPTH.collisionDebug);
   });
 });

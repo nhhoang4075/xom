@@ -13,6 +13,7 @@ import {
   type ItemState,
   type RenderItem,
 } from "#src/maps/render-map.ts";
+import { cellKey, type WallSortLines } from "#src/maps/wall-sort-lines.ts";
 
 export interface ExportedPiece {
   f: string;
@@ -202,12 +203,19 @@ function footprintOf(entry: ExportedItem, frame: { w: number; h: number }): Item
   return { tx, ty, tw: tx1 - tx + 1, th: ty - ty0 + 1 };
 }
 
-function wallProbe(layout: WallGrid) {
+function wallProbe(layout: WallGrid, lines: WallSortLines) {
   const [width, height] = layout.size;
   const inBounds = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
   const isWall = (x: number, y: number) => inBounds(x, y) && layout.walls[y]?.[x] === "#";
   const faceBody = (x: number, y: number) => inBounds(x, y) && !isWall(x, y) && isWall(x, y - 1);
-  return (x: number, y: number) => isWall(x, y) || faceBody(x, y);
+  const owner = (x: number, y: number) => (isWall(x, y) ? [x, y] : faceBody(x, y) ? [x, y - 1] : undefined);
+  return {
+    onWall: (x: number, y: number) => owner(x, y) !== undefined,
+    lineAt: (x: number, y: number): number | undefined => {
+      const cell = owner(x, y);
+      return cell && lines.get(cellKey(cell[0] as number, cell[1] as number));
+    },
+  };
 }
 
 function footCells(entry: ExportedItem, piece: ExportedPiece): [number, number][] {
@@ -231,6 +239,15 @@ function placementOf(entry: ExportedItem, onWall: (x: number, y: number) => bool
 
 function groupOf(placement: ItemPlacement): ItemGroup {
   return placement === "wall" ? "wall-decor" : "sorted";
+}
+
+function wallLineOf(
+  entry: ExportedItem,
+  lineAt: (x: number, y: number) => number | undefined,
+): number | undefined {
+  const lines = entry.pieces.flatMap((piece) => footCells(entry, piece).map(([x, y]) => lineAt(x, y)));
+  const known = lines.filter((line): line is number => line !== undefined);
+  return known.length === 0 ? undefined : Math.max(...known);
 }
 
 function boxOf(item: RenderItem, frame: { w: number; h: number }): WorldBox {
@@ -257,15 +274,20 @@ function liftAboveCarriers(items: RenderItem[], kinds: Map<string, ItemKind>): R
   return items.map((item) => ({ ...item, sortY: sortYs.get(item) as number }));
 }
 
-export function buildTeamOfficeItems(layout: WallGrid, exported: TeamOfficeItemsExport): BuiltItems {
+export function buildTeamOfficeItems(
+  layout: WallGrid,
+  exported: TeamOfficeItemsExport,
+  wallLines: WallSortLines = new Map(),
+): BuiltItems {
   const kinds = kindsOf(exported.items);
-  const onWall = wallProbe(layout);
+  const { onWall, lineAt } = wallProbe(layout, wallLines);
   const items = exported.items.map((entry): RenderItem => {
     const kind = kinds.get(entry.key) as ItemKind;
     const footprint = footprintOf(entry, kind.frame);
     const placement = placementOf(entry, onWall);
     const doorKey = doorKeyOf(entry);
     const shadow = shadowOf(entry, placement);
+    const wallSortY = placement === "wall" ? wallLineOf(entry, lineAt) : undefined;
     return {
       key: entry.key,
       x: entry.at.x,
@@ -274,6 +296,7 @@ export function buildTeamOfficeItems(layout: WallGrid, exported: TeamOfficeItems
       placement,
       group: groupOf(placement),
       sortY: entry.sortY === undefined ? footprintBottomY(footprint) : sortLineY(entry.at.y, entry.sortY),
+      ...(wallSortY === undefined ? {} : { wallSortY }),
       layer: Math.max(...entry.pieces.map((p) => p.z ?? 0)),
       ...(shadow ? { shadow } : {}),
       ...(doorKey === undefined ? {} : { doorKey }),

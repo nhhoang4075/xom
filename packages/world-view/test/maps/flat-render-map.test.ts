@@ -14,6 +14,13 @@ describe("flatRenderMap", () => {
     });
   });
 
+  test("every flat wall tile sorts at its bottom edge, empty cells have no sort line", () => {
+    TEST_MAP_DATA.rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++)
+        expect(map.walls.sortY[y]?.[x]).toBe(row[x] === "#" ? (y + 1) * 32 : -1);
+    });
+  });
+
   test("zones keep the sim keys, names and rects", () => {
     expect(map.zones.map((z) => [z.mapKey, z.name, z.rect])).toEqual(
       TEST_MAP_DATA.zones.map((z) => [z.mapKey, z.name, z.rect]),

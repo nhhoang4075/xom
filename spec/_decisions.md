@@ -473,3 +473,11 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Lý do**: các số liệu điều phối đã kiểm trên bộ nhân vật của chủ dự án (`assets-private/avatars/`): không có dải màu khoá nào (279 màu khác nhau, không có viền `#2a2433`), chỉ các hàng 0, 1, 3, 4, 5, 7 có hình, không có sheet giày, quần hay phụ kiện riêng. Tám lớp và palette swap của bản gốc không áp dụng được cho bộ này.
 - **Cái giá**: phá vỡ contract (`PROTOCOL_VERSION` 3, client cũ nhận `protocol_mismatch`); mọi diện mạo đã lưu bị đặt lại; 224 file sheet thay cho khoảng 30, tải theo từng biến thể nên nhiều request hơn khi nhiều diện mạo khác nhau; người dùng chỉ chọn trong các biến thể có sẵn, không đổi màu tuỳ ý; giày, quần, phụ kiện không còn tách rời; `sit` và `wave` chưa hiện hình; món cũ không còn mặc được (vẫn giữ hàng `items` và `user_items`, đã retired).
 - **Chưa kiểm**: hiển thị thật của các sheet trong cảnh và chi phí ghép với nhiều biến thể; việc nạp sheet thật vào `world-view` làm ở một PR sau.
+
+## Tường và đồ treo tường sắp theo sortY (chủ dự án chốt 03/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 03/12/2026, chọn phương án A sau khi điều phối chỉ ra spec §5 cũ xung đột với quyết định 30/11/2026.
+- **Bản gốc** (spec/12 §4.2, §5): tường ở depth cố định 3 ("nhân vật không bao giờ đứng sau tường bắc"), đồ treo tường ở depth cố định 4, không sắp theo y.
+- **Đổi thành**: mỗi ô tường là một ảnh ở depth `1000 + sortY` của loại tường (cùng `y` thì cộng `x / 100000`), như đồ vật (quyết định 30/11/2026 về tường theo loại sprite và `sortY`). Đồ treo tường vẽ ở depth của ô tường nó treo vào cộng 0,5.
+- **Lý do**: với tường ở depth hàng nghìn, đồ treo tường ở depth 4 nằm dưới mọi ô tường và bị che mất (22 đồ). Phương án B (giữ depth 4 và nâng ô tường) làm ô tường nằm dưới nhân vật đứng sau tường, lộ nhân vật giữa tường.
+- **Cái giá**: spec §4.2 và §5 đổi; đồ treo tường phụ thuộc vào ô tường nó treo (`wallSortY` nướng trong dữ liệu vẽ).

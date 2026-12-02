@@ -5,9 +5,7 @@ import { PNG } from "pngjs";
 import { catalogSheetFiles } from "#src/look/sheet-files.ts";
 import {
   ART_SCALE,
-  BASE_LAYERS,
   type DrawOp,
-  gridOf,
   itemSheetFile,
   type RenderMap,
   type SheetKey,
@@ -16,6 +14,7 @@ import {
   TILESET_MARGIN,
   TILESET_SPACING,
   tilesetFile,
+  tilesetGrids,
 } from "#src/maps/render-map.ts";
 import teamOfficeJson from "#src/maps/team-office.render.json" with { type: "json" };
 import { bakeAvatarSheets } from "./bake-avatar-sheets.ts";
@@ -110,8 +109,8 @@ for (const [key, rel] of Object.entries(SHEETS) as [SheetKey, string][])
 const outDir = join(repoRoot, "apps/web/public/world");
 mkdirSync(outDir, { recursive: true });
 const size = 16 * ART_SCALE;
-for (const layer of BASE_LAYERS) {
-  const { tiles } = gridOf(map, layer);
+for (const { layer, grid } of tilesetGrids(map)) {
+  const { tiles } = grid;
   const png = layoutTileset(
     tiles.map((t) => bakeTile(t.ops, sheets, size)),
     size,

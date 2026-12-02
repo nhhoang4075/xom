@@ -48,13 +48,14 @@ describe("level of detail (spec/12 §6)", () => {
     expect(bubbleText("một\n\nhai   ba", "near")).toBe("một hai ba");
     expect(bubbleText("ngắn", "mid")).toBe("ngắn");
   });
-  test("names: everyone near; self and people in the same zone at mid; nobody far", () => {
-    const others = { isSelf: false, sameZone: false };
+  test("names: everyone near; self and people in the same zone at mid; nobody far unless hovered", () => {
+    const others = { isSelf: false, sameZone: false, hovered: false };
     expect(nameVisible("near", others)).toBe(true);
     expect(nameVisible("mid", others)).toBe(false);
-    expect(nameVisible("mid", { isSelf: false, sameZone: true })).toBe(true);
-    expect(nameVisible("mid", { isSelf: true, sameZone: false })).toBe(true);
-    expect(nameVisible("far", { isSelf: true, sameZone: true })).toBe(false);
+    expect(nameVisible("mid", { ...others, sameZone: true })).toBe(true);
+    expect(nameVisible("mid", { ...others, isSelf: true })).toBe(true);
+    expect(nameVisible("far", { isSelf: true, sameZone: true, hovered: false })).toBe(false);
+    expect(nameVisible("far", { ...others, hovered: true })).toBe(true);
   });
   test("a name hidden for long is dropped, a recently hidden one is kept", () => {
     expect(labelExpired(null, 99_999)).toBe(false);

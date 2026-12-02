@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import type { TeamOfficeItemsExport } from "#src/maps/build-team-office-items.ts";
 import {
   buildTeamOfficeRender,
   type TeamOfficeCollision,
+  type TeamOfficeExport,
   type TeamOfficeLayout,
 } from "#src/maps/build-team-office-render.ts";
 import { EMPTY_TILE, ART_TILE_PX as T } from "#src/maps/render-map.ts";
@@ -14,7 +14,7 @@ const layout = (await Bun.file(
 const collision = (await Bun.file(`${designDir}/collision.team_office.json`).json()) as TeamOfficeCollision;
 const exported = (await Bun.file(
   `${designDir}/collision-export.team_office.json`,
-).json()) as TeamOfficeItemsExport;
+).json()) as TeamOfficeExport;
 const designPage = await Bun.file(`${designDir}/world-team-office.html`).text();
 
 type SheetCell = readonly [number, number];
