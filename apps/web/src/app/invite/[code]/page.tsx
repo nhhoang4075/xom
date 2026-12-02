@@ -8,14 +8,12 @@ import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 
-/** Tên tiếng Việt của vai trò trong lời mời. */
 const ROLE_LABEL: Record<string, string> = {
   admin: "quản lý",
   member: "thành viên",
   guest: "khách",
 };
 
-/** Trang `/invite/<mã>` (S8, spec/11): xem trước lời mời (`GET /invites/:code`: tên xóm, số thành viên, vai trò, còn hiệu lực không) và nút "Vào xóm" (`POST /invites/:code/accept`) rồi chuyển vào `/s/<spaceId>`. Cần đăng nhập. */
 export default function InvitePage() {
   const { code } = useParams<{ code: string }>();
   const me = useRequireMe();

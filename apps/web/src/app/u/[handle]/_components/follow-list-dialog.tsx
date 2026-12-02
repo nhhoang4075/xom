@@ -21,10 +21,6 @@ interface FollowListDialogProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/**
- * Hộp thoại hiển thị danh sách người theo dõi hoặc đang theo dõi (spec/10-ui.md §7.2).
- * Hỗ trợ phân trang cursor, phím Esc để đóng, giữ focus bên trong và trả focus về nút mở.
- */
 export function FollowListDialog({ type, userId, onClose }: FollowListDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<FollowListItem[]>([]);
@@ -33,7 +29,6 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Focus vào hộp thoại, giữ Tab bên trong và trả focus về nút mở khi đóng.
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -80,7 +75,6 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
     };
   }, [onClose]);
 
-  // Tải danh sách lần đầu
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -125,7 +119,6 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
     };
   }, [type, userId]);
 
-  // Tải trang kế tiếp qua cursor
   async function handleLoadMore() {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);

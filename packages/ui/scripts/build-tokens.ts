@@ -1,5 +1,3 @@
-// Sinh tokens.css từ tokens.json. Chạy: bun run tokens (trong packages/ui).
-// Không sửa tokens.css bằng tay.
 import tokens from "#tokens/tokens.json";
 
 type Dict = Record<string, unknown>;
@@ -83,4 +81,4 @@ out.push(
 out.push("");
 
 await Bun.write(new URL("../tokens/tokens.css", import.meta.url), out.join("\n"));
-console.log("tokens.css: %d dòng", out.length);
+console.log("tokens.css: %d lines", out.length);

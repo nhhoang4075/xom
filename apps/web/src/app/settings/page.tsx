@@ -17,23 +17,19 @@ import { ProfileSection } from "./_components/profile-section.tsx";
 import { SettingsNav, type SettingsTab } from "./_components/settings-nav.tsx";
 import { SpaceSection } from "./_components/space-section.tsx";
 
-/** Trang `/settings` (S18): tầng Tài khoản (hồ sơ, giao diện, riêng tư, tập trung, hiển thị), lưu optimistic theo spec/10-ui.md §6.3; tầng Xóm và Thiết bị còn "Sắp có". */
 export default function SettingsPage() {
   const me = useRequireMe();
   const { setMe } = useAuth();
   const { toast } = useToast();
 
-  // Active section inside Account settings
   const [activeTab, setActiveTab] = useState<SettingsTab>("profile");
 
-  // Profile form state
   const [displayName, setDisplayName] = useState("");
   const [handle, setHandle] = useState("");
   const [bio, setBio] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  // Shared optimistic hook (§6.3): PATCH từng phần, nối tiếp; `revision` lấy từ bản server lúc gửi.
   const {
     value: settings,
     update: saveSettingChange,
@@ -50,7 +46,6 @@ export default function SettingsPage() {
   });
   const settingsError = settingsLoadError ? settingsLoadError.message || "Không tải được cài đặt." : null;
 
-  // Initialize profile form when user info is available
   useEffect(() => {
     if (!me) return;
     setDisplayName(me.displayName);
@@ -58,7 +53,6 @@ export default function SettingsPage() {
     setBio(me.bio ?? "");
   }, [me]);
 
-  // Save profile info (PATCH /me)
   async function handleProfileSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!me) return;
@@ -102,10 +96,8 @@ export default function SettingsPage() {
       </div>
 
       <div className="settings-grid">
-        {/* Left Column: 3 Tiers (S18) */}
         <SettingsNav activeTab={activeTab} onSelect={setActiveTab} />
 
-        {/* Right Column: Setting Content */}
         <section className="card stack">
           {settingsError ? <p className="error">{settingsError}</p> : null}
 

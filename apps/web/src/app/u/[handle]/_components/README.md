@@ -1,0 +1,19 @@
+# u/[handle]/_components
+
+Follow controls on the public profile.
+
+## Files
+
+| File | Responsibility |
+| --- | --- |
+| `follow-button.tsx` | `FollowButton`: follow or following toggle, built on `useOptimisticPatch`. |
+| `follow-list-dialog.tsx` | `FollowListDialog` and `FollowListItem`: paginated list of followers or following. |
+
+## Behaviour
+
+- Follow button: no success toast (spec/10-ui.md section 6.3). Hidden on the user's own profile. A guest who presses it goes to `/login?next=...`.
+- Follow list: cursor pagination, Esc closes, focus stays inside while open and returns to the opening button on close (spec/10-ui.md section 7.2).
+
+## Testing
+
+No dedicated test file in this folder.

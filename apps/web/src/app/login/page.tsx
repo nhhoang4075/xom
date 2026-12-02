@@ -7,10 +7,8 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { safeNext } from "#src/lib/paths.ts";
 import { useAuth } from "#src/providers/auth.tsx";
 
-/** Hằng số: số giây chờ trước khi cho gửi lại magic link. */
 const RESEND_SECONDS = 60;
 
-/** Trang `/login` (S2, spec/11): đăng nhập bằng Google (chuyển hướng sang `/auth/google/start`) hoặc nhập email để nhận magic link (`POST /auth/email/start`), có đếm ngược gửi lại. Đã đăng nhập thì chuyển tới `?next=` (đã qua `safeNext`). `?error=` do callback Google đặt khi thất bại. */
 export default function LoginPage() {
   const { me } = useAuth();
   const router = useRouter();

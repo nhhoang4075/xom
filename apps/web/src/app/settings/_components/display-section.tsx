@@ -1,9 +1,7 @@
 import type { UpdateUserSettingsRequest, UserSettings } from "@xom/protocol";
 
-/** Lưu một thay đổi cài đặt theo kiểu optimistic (spec/10-ui.md §6.3). */
 type SaveSettingChange = (patch: UpdateUserSettingsRequest) => void;
 
-/** Mục Hiển thị: bong bóng chat và tên nhân vật trên bản đồ. */
 export function DisplaySection({
   settings,
   saveSettingChange,

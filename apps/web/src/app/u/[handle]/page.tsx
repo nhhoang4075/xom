@@ -10,7 +10,6 @@ import { useAuth } from "#src/providers/auth.tsx";
 import { FollowButton } from "./_components/follow-button.tsx";
 import { FollowListDialog } from "./_components/follow-list-dialog.tsx";
 
-/** Trang hồ sơ công khai `/u/:handle` (S5). */
 export default function UserProfilePage() {
   const params = useParams<{ handle: string }>();
   const handle = params?.handle;
@@ -21,7 +20,6 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Modal danh sách followers / following
   const [dialogType, setDialogType] = useState<"followers" | "following" | null>(null);
   const closeFollowDialog = useCallback(() => setDialogType(null), []);
 

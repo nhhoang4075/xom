@@ -26,10 +26,8 @@ const ALL_TIME_ZONES: string[] = (() => {
   }
 })();
 
-/** Lưu một thay đổi cài đặt theo kiểu optimistic (spec/10-ui.md §6.3). */
 type SaveSettingChange = (patch: UpdateUserSettingsRequest) => void;
 
-/** Mục Giao diện: chủ đề, ngôn ngữ, múi giờ, giảm chuyển động. */
 export function AppearanceSection({
   settings,
   saveSettingChange,

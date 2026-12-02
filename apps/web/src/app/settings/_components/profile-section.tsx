@@ -4,7 +4,6 @@ import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { cropAndCompressAvatar, uploadAvatar } from "#src/lib/photo.ts";
 
-/** Mục Hồ sơ: biểu mẫu ảnh đại diện, tên hiển thị, handle, tiểu sử. */
 export function ProfileSection({
   me,
   setMe,
@@ -98,7 +97,6 @@ export function ProfileSection({
 
   return (
     <div className="stack" style={{ gap: "var(--xom-space-6)" }}>
-      {/* Khối Ảnh đại diện: chọn ảnh, cắt vuông, xem trước, tải lên (issue #13 §5) */}
       <section className="stack" style={{ gap: "var(--xom-space-3)" }}>
         <h2
           style={{
@@ -204,7 +202,6 @@ export function ProfileSection({
         </div>
       </section>
 
-      {/* Khối Thông tin hồ sơ */}
       <form onSubmit={onSubmit} className="stack">
         <h2
           style={{
