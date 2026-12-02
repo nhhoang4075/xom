@@ -16,6 +16,7 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | `tick-scheduler.ts` | Drift-free 15 Hz timer; see "Tick and input flow" below. |
 | `membership.ts` | Periodic re-check that connected people are still members and not banned. |
 | `member-eviction.ts` | Reacts to the `member.left` BusEvent by closing the affected connections. |
+| `zone-access-sync.ts` | Reacts to the `zone.configured` BusEvent with `accessChanged`: reloads `zone_access` of the connected users of that space and calls `SpaceSim.setZoneAccess`, which sends `zone:access_changed` to the users whose list changed. |
 | `fact-writer.ts` | `FactWriter`: an in-memory queue of facts flushed to Postgres in batches. |
 | `logger.ts` | `Logger` port and the console logger (prefix `[world]`). |
 | `config/` | Startup configuration (`README.md` in that folder). |
@@ -51,4 +52,4 @@ The client side of this flow (prediction, the lead controller that decides how f
 
 ## Testing
 
-`test/tick-scheduler.test.ts` (no database) covers the schedule. `test/world.test.ts` and `test/member-left.test.ts` run the real server against Postgres and a real `Bun.serve` on port 0 (see `test/README.md`).
+`test/tick-scheduler.test.ts` (no database) covers the schedule. `test/world.test.ts`, `test/member-left.test.ts` and `test/zone-access.test.ts` run the real server against Postgres and a real `Bun.serve` on port 0 (see `test/README.md`).
