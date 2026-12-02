@@ -40,7 +40,7 @@
   - Nhóm vẽ ít điểm ảnh hơn 4 lần, khớp bản 16 px của LimeZu; build phóng ×2 nên mọi asset có cùng "kích thước điểm ảnh" (2×2 px màn hình ở zoom 1).
   - Dùng bản 32×32 của LimeZu trực tiếp nếu đó là bản ×2 của bản 16 (kiểm tra khi mua); nếu là bản vẽ lại, chọn **một** bản và giữ nhất quán.
 - **Tileset và đồ vật**: LimeZu Modern Interiors + Modern Exteriors (mua bản đầy đủ, mỗi người cần sửa asset có quyền truy cập kho riêng).
-- **Nhân vật**: dùng bộ lớp của Character Generator LimeZu nếu file lớp rời đủ 8 lớp và 4 hướng; thiếu thì nhóm tự vẽ theo template ở `13-avatar.md` (khung 16×32 nét, dễ vẽ). Không trộn LPC vào cùng màn hình (tỉ lệ và độ phân giải khác).
+- **Nhân vật**: dùng bộ lớp của Character Generator LimeZu đã sửa trong Sprite Lab: ba lớp `body`, `outfit`, `hair`, 4 hướng, vẽ sẵn màu (`13-avatar.md`, khung 16×32 nét); lớp thiếu thì nhóm tự vẽ theo cùng bố cục. Không trộn LPC vào cùng màn hình (tỉ lệ và độ phân giải khác).
 - Kenney (CC0) dùng cho **biểu tượng UI trong thế giới** (ổ khoá, loa, máy quay) nếu cần, không bắt buộc ghi công.
 - Lý do chọn A thay vì C: đủ đồ hiện đại ngay, rẻ, nhóm tự vẽ thêm được, đúng góc 3/4. Lý do không chọn B: chủ đề fantasy, license share-alike lây sang phần nhóm sửa.
 
@@ -447,3 +447,4 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | 30/11/2026 | §4.3a: hình `circle`, va chạm theo trạng thái, tường theo loại sprite, `sortY`; hộp chân 28 × 14 (xem `_decisions.md`). |
 | 02/12/2026 | §4.3a: `trigger` (`auto`/`press`) cho `interact`; §4.1: `team_office` v1 lấy dữ liệu vẽ từ công cụ `design/` thay Tiled (xem `_decisions.md`). |
 | 02/12/2026 | §4.3a, §7.1: cửa chạy hoạt ảnh qua các khung trung gian của sheet nguồn thay vì đổi khung tức thì; chỉ là phần vẽ (xem `_decisions.md`). |
+| 02/12/2026 | §1.3: bộ nhân vật là ba lớp `body`, `outfit`, `hair` vẽ sẵn màu từ Sprite Lab, thay cho bộ 8 lớp (xem `_decisions.md`). |

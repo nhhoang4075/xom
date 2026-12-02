@@ -16,7 +16,7 @@
 | Thời gian | `t` = epoch ms theo giờ server. Client ước lượng lệch giờ bằng `connection:ping`/`pong` |
 | ID | UUIDv7 dạng chuỗi; riêng `avatars:delta` dùng `shortId` (0–65535) cho gọn |
 | Kích thước | Frame client ≤ 4 KB (`MAX_CLIENT_FRAME_BYTES`, đề xuất). Server không giới hạn cứng nhưng snapshot nên < 64 KB với 50 người |
-| Phiên bản | `PROTOCOL_VERSION = 1` (§14) |
+| Phiên bản | `PROTOCOL_VERSION = 3` (§14) |
 | Server quyết định | Client chỉ gửi ý định. Vị trí, zone, quyền, Xu đều do server tính |
 
 Codec dùng chung (`@xom/protocol/codec`):
@@ -359,3 +359,4 @@ Minh (ngoài)            world                    An (trong zone)
 | 1 | 17/10/2026 | Bản đầu |
 | 2 | 20/10/2026 | §2 ngoại lệ frame > 16 KB; §3 hạn ý định 300 ms; §8 tối đa 3 lần xin vào mỗi 5 phút mỗi zone (chủ dự án duyệt, xem `_decisions.md`) |
 | 3 | 02/12/2026 | §3 tốc độ đi 5 ô/giây = 160 px/giây (chủ dự án duyệt, xem `_decisions.md`) |
+| 4 | 02/12/2026 | §2 ghi `PROTOCOL_VERSION = 3` (2 là di chuyển gắn tick, 3 là `Look` ba lớp). `Look` trong `space:snapshot`, `avatar:joined`, `avatar:look_changed` đổi từ tám lớp khoá catalog sang `{ body: { itemKey }, outfit: { itemKey, variant }, hair: { itemKey, variant } \| null }` (`13-avatar.md` §6; chủ dự án duyệt, xem `_decisions.md`) |

@@ -97,7 +97,7 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 | F-WLD-14 | P1 | Trình chỉnh map: kéo thả đồ vật, đặt/đổi tên zone, quyền vào zone | Chỉ Owner/Admin; lưu xong mọi người thấy ≤ 2 s; không đặt đồ chồng tường/đồ khác | F-ECO-04 | B9 |
 | F-WLD-15 | P1 | Đi tới: bấm tên một người hoặc nút "Đi tới" của sự kiện → avatar tự đi tới | Tìm đường tới ô trống gần nhất; dừng khi người dùng bấm phím di chuyển | F-WLD-02 | B10 |
 | F-WLD-16 | P2 | Đi theo người khác; gọi mọi người tới chỗ mình | Người được gọi nhận lời mời, chấp nhận thì tự đi tới | F-WLD-15 | B10 |
-| F-WLD-17 | P0 | Nhân vật ghép lớp (body, skin, eyes, hair, top, bottom, shoes, accessory), chọn lần đầu vào | Trình tạo nhân vật hiện xem trước 4 hướng; đổi diện mạo hiện cho người khác ≤ 2 s | 13-avatar | A2 |
+| F-WLD-17 | P0 | Nhân vật ghép lớp (body, outfit, hair), chọn lần đầu vào | Trình tạo nhân vật hiện xem trước 4 hướng; đổi diện mạo hiện cho người khác ≤ 2 s | 13-avatar | A2 |
 
 ### 4.3 Media (MED)
 
@@ -352,3 +352,4 @@ Thiếu thời gian: cắt P2 trước, rồi P1 của S5 theo thứ tự ngư�
 | 0.2 | 18/10/2026 | Ưu tiên trải nghiệm trong xóm: bảng tin gồm xóm mình là thành viên, F-SOC-11 "Đang có người" (chỉ thành viên), recap ghi "cùng với"; F-SOC-06/07/08 xuống P2; thêm §8 "Để sau: mở rộng ra người ngoài" |
 | 0.3 | 20/10/2026 | F-SOC-01: `handle` 3–30 ký tự, khớp `06-data.md` (chủ dự án duyệt, xem `_decisions.md`) |
 | 0.4 | 24/10/2026 | Thêm §4.15 phạm vi bản đầu (v1): 27 trong 51 P0; kinh tế (ECO, GAM) và phần chuyên sâu để bản sau (chủ dự án duyệt, xem `_decisions.md`) |
+| 0.5 | 02/12/2026 | F-WLD-17: nhân vật ghép ba lớp `body`, `outfit`, `hair` thay cho tám lớp (chủ dự án duyệt, xem `_decisions.md`) |
