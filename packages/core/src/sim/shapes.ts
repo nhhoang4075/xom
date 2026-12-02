@@ -1,15 +1,7 @@
-/**
- * Pure geometry for collision shapes (spec/12-world.md §4.3a).
- * Item data stores shapes relative to the item bottom-left with x to the right and y UP.
- * The simulation works in map coordinates (origin top-left, y DOWN), so shapes are
- * placed once with {@link placeShape} and queried afterwards.
- */
 import type { ColliderStates, CollisionShape } from "@xom/protocol/world";
 
-/** Tolerance so that boxes exactly touching a shape edge do not count as overlapping. */
 const TOUCH_EPS = 1e-9;
 
-/** A rectangle in map coordinates: (x, y) is the TOP-left corner, y grows downward. */
 export interface PlacedRect {
   type: "rect";
   x: number;
@@ -18,13 +10,11 @@ export interface PlacedRect {
   h: number;
 }
 
-/** A polygon in map coordinates. */
 export interface PlacedPoly {
   type: "poly";
   points: readonly (readonly [number, number])[];
 }
 
-/** A circle in map coordinates; (x, y) is the center. */
 export interface PlacedCircle {
   type: "circle";
   x: number;
@@ -32,10 +22,8 @@ export interface PlacedCircle {
   r: number;
 }
 
-/** A shape in map coordinates (origin top-left, y down). */
 export type PlacedShape = PlacedRect | PlacedPoly | PlacedCircle;
 
-/** Axis-aligned box in map coordinates. */
 export interface Box {
   left: number;
   top: number;
@@ -43,17 +31,14 @@ export interface Box {
   bottom: number;
 }
 
-/** Map position of an item bottom-left corner (origin top-left, y down). */
 export interface ItemAnchor {
   x: number;
   y: number;
 }
 
-/** Places an item-local shape (x right, y up) at `at`: local (x, y) becomes map (at.x + x, at.y - y). */
 export function placeShape(shape: CollisionShape, at: ItemAnchor): PlacedShape {
   switch (shape.type) {
     case "rect":
-      // The local rect covers y..y+h upward, so its top edge in map coordinates is at.y - (y + h).
       return { type: "rect", x: at.x + shape.x, y: at.y - (shape.y + shape.h), w: shape.w, h: shape.h };
     case "poly":
       return { type: "poly", points: shape.points.map(([x, y]) => [at.x + x, at.y - y] as const) };
@@ -62,12 +47,10 @@ export function placeShape(shape: CollisionShape, at: ItemAnchor): PlacedShape {
   }
 }
 
-/** Places every shape of a list; `undefined` gives an empty list. */
 export function placeShapes(shapes: readonly CollisionShape[] | undefined, at: ItemAnchor): PlacedShape[] {
   return (shapes ?? []).map((s) => placeShape(s, at));
 }
 
-/** Shapes of one collider state: the state's own list, or `default` when the state has none. */
 export function colliderShapes(
   colliders: ColliderStates,
   state: "default" | "open",
@@ -75,7 +58,6 @@ export function colliderShapes(
   return (state === "open" ? colliders.open : colliders.default) ?? colliders.default;
 }
 
-/** Bounding box of a placed shape. */
 export function shapeBounds(shape: PlacedShape): Box {
   switch (shape.type) {
     case "rect":
@@ -103,7 +85,6 @@ export function shapeBounds(shape: PlacedShape): Box {
   }
 }
 
-/** Ray-casting point-in-polygon; works for concave polygons. */
 function pointInPoly(points: readonly (readonly [number, number])[], px: number, py: number): boolean {
   let inside = false;
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
@@ -114,7 +95,6 @@ function pointInPoly(points: readonly (readonly [number, number])[], px: number,
   return inside;
 }
 
-/** Whether the point (px, py) is inside the shape (edges count as inside for rect and circle). */
 export function pointInShape(shape: PlacedShape, px: number, py: number): boolean {
   switch (shape.type) {
     case "rect":
@@ -126,13 +106,11 @@ export function pointInShape(shape: PlacedShape, px: number, py: number): boolea
   }
 }
 
-/** Whether segment a-b passes through the OPEN interior of the box (Liang-Barsky with strict bounds). */
 function segmentCrossesBoxInterior(ax: number, ay: number, bx: number, by: number, box: Box): boolean {
   let t0 = 0;
   let t1 = 1;
   const dx = bx - ax;
   const dy = by - ay;
-  // Constraint p * t < q (strict interior, shrunk by the tolerance).
   const clip = (p: number, q: number): boolean => {
     const qq = q - TOUCH_EPS;
     if (p === 0) return qq > 0;
@@ -155,7 +133,6 @@ function segmentCrossesBoxInterior(ax: number, ay: number, bx: number, by: numbe
   );
 }
 
-/** Whether the box and the shape share area. Touching edges only does NOT count. Concave polygons are supported. */
 export function boxOverlapsShape(box: Box, shape: PlacedShape): boolean {
   switch (shape.type) {
     case "rect":
@@ -177,7 +154,6 @@ export function boxOverlapsShape(box: Box, shape: PlacedShape): boolean {
         const [bx, by] = pts[(i + 1) % pts.length] as readonly [number, number];
         if (segmentCrossesBoxInterior(ax, ay, bx, by, box)) return true;
       }
-      // No edge enters the box interior: the box is wholly inside or wholly outside the polygon.
       return pointInPoly(pts, (box.left + box.right) / 2, (box.top + box.bottom) / 2);
     }
   }

@@ -12,12 +12,10 @@ import {
 } from "#src/sim/index.ts";
 import { buildTeamOfficeMap } from "#src/sim/maps/team-office.ts";
 
-// Expected values are read from the owner's design files (the source), not from the generated module.
 const designDir = `${import.meta.dir}/../../../../../design`;
 const layout = await Bun.file(`${designDir}/world-layout.team_office.compact.json`).json();
 const exported = await Bun.file(`${designDir}/collision-export.team_office.json`).json();
 
-/** Foot box (28 x 14) for foot point (x, y). */
 const foot = (x: number, y: number): Box => ({
   left: x - HITBOX_W / 2,
   right: x + HITBOX_W / 2,
@@ -25,7 +23,6 @@ const foot = (x: number, y: number): Box => ({
   bottom: y,
 });
 
-/** Static part of the sim's canStand: tiles under the foot box plus shape obstacles. */
 function canStand(map: SimMap, x: number, y: number): boolean {
   const b = foot(x, y);
   for (let ty = Math.floor(b.top / TILE_PX); ty <= Math.floor((b.bottom - 1e-6) / TILE_PX); ty++)
@@ -67,8 +64,6 @@ describe("team_office map", () => {
 });
 
 describe("doors (item_76 at (192, 480), door:meeting-a)", () => {
-  // item_76 collider: default rect x0 y6 w64 h24; open rects x0/x62 y6 w2 h36; interact circle (32, 30) r80.
-  // Map: default x 192..256, y 450..474; open posts x 192..194 and 254..256, y 438..474; circle center (224, 450).
   test("closed door blocks the foot box", () => {
     const map = createMap(buildTeamOfficeMap());
     expect(map.doors.map((d) => d.doorKey).sort()).toEqual(
@@ -89,7 +84,7 @@ describe("doors (item_76 at (192, 480), door:meeting-a)", () => {
     const map = createMap(buildTeamOfficeMap());
     expect(map.setDoorOpen("door:meeting-a", true)).toBe(true);
     expect(map.overlapsObstacle(foot(224, 470))).toBe(false);
-    expect(map.overlapsObstacle(foot(200, 470))).toBe(true); // box x 186..214 overlaps the left post 192..194
+    expect(map.overlapsObstacle(foot(200, 470))).toBe(true);
     expect(map.overlapsObstacle(foot(224, 450))).toBe(false);
   });
 
@@ -105,11 +100,9 @@ describe("doors (item_76 at (192, 480), door:meeting-a)", () => {
 
   test("the other two item_76 doors sit at their drawn positions", () => {
     const map = createMap(buildTeamOfficeMap());
-    // door:meeting-b at (608, 480): default rect x 608..672, y 450..474.
     expect(map.overlapsObstacle(foot(640, 470))).toBe(true);
     map.setDoorOpen("door:meeting-b", true);
     expect(map.overlapsObstacle(foot(640, 470))).toBe(false);
-    // door:pantry at (256, 736): default rect y 706..730.
     expect(map.overlapsObstacle(foot(288, 726))).toBe(true);
     map.setDoorOpen("door:pantry", true);
     expect(map.overlapsObstacle(foot(288, 726))).toBe(false);
@@ -132,7 +125,6 @@ describe("walls and items", () => {
     const item = exported.items.find((i: { key: string }) => i.key === "item_47");
     expect(item.colliders.default).toEqual([]);
     const map = createMap(buildTeamOfficeMap());
-    // Foot point on the item (x 416..., bottom y 768): nothing else sits there, so an undrawn item must not block.
     expect(map.overlapsObstacle(foot(432, 764))).toBe(false);
   });
 
@@ -141,7 +133,6 @@ describe("walls and items", () => {
     const shape = item.colliders.default[0];
     expect(shape.type).toBe("rect");
     const map = createMap(buildTeamOfficeMap());
-    // Center of the local rect, flipped to map coordinates (y down).
     const cx = item.at.x + shape.x + shape.w / 2;
     const cy = item.at.y - (shape.y + shape.h / 2);
     expect(map.overlapsObstacle({ left: cx - 1, right: cx + 1, top: cy - 1, bottom: cy + 1 })).toBe(true);
@@ -152,7 +143,6 @@ describe("reachability", () => {
   test("from the first spawn the avatar reaches every zone center (areas unlocked, doors opened by proximity)", () => {
     const map = createMap(buildTeamOfficeMap());
     for (const a of map.areas) map.unlockArea(a.areaKey);
-    // Doors open when the foot point is inside an interact shape; mimic that per probed position.
     const sync = (x: number, y: number) => {
       for (const d of map.doors)
         map.setDoorOpen(
@@ -196,7 +186,6 @@ describe("reachability", () => {
       .filter((z) => {
         const gx = Math.round(((z.rect.tx + z.rect.tw / 2) * TILE_PX) / STEP);
         const gy = Math.round(((z.rect.ty + z.rect.th / 2) * TILE_PX) / STEP);
-        // Accept any free cell within one tile of the center (a drawn item may sit exactly at the center).
         const r = TILE_PX / STEP;
         for (let dy = -r; dy <= r; dy++)
           for (let dx = -r; dx <= r; dx++) if (seen.has((gy + dy) * W + gx + dx)) return false;

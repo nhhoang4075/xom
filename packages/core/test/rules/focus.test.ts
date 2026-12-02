@@ -16,8 +16,8 @@ import {
 
 const M = 60_000;
 
-describe("máy trạng thái phiên tập trung", () => {
-  test("hỏi thăm sau 60 phút, trả lời thì tiếp tục", () => {
+describe("focus session state machine", () => {
+  test("check-in after 60 minutes; answering continues the session", () => {
     let s = startFocus(0);
     expect(focusNextDeadline(s)).toBe(H);
     s = focusAdvance(s, H);
@@ -25,68 +25,68 @@ describe("máy trạng thái phiên tập trung", () => {
     s = focusApply(s, { type: "answer", t: H + 3 * M });
     expect(s).toEqual({ status: "active", startedAt: 0, lastConfirmedAt: H + 3 * M });
   });
-  test("không trả lời 10 phút: kết thúc ở lần xác nhận gần nhất", () => {
+  test("no answer for 10 minutes: ends at the last confirmation", () => {
     let s = focusApply(startFocus(0), { type: "answer", t: 30 * M });
     s = focusAdvance(s, 30 * M + H + T);
     expect(s).toEqual({ status: "ended", startedAt: 0, endedAt: 30 * M, endReason: "check_missed" });
   });
-  test("9 phút 59 giây vẫn còn chờ", () => {
+  test("9 minutes 59 seconds still waiting", () => {
     const s = focusAdvance(startFocus(0), H + T - 1);
     expect(s.status).toBe("checking");
   });
-  test("dừng: tính tới lúc dừng", () => {
+  test("stop: counted up to the stop time", () => {
     const s = focusApply(startFocus(0), { type: "stop", t: 40 * M });
     expect(s).toEqual({ status: "ended", startedAt: 0, endedAt: 40 * M, endReason: "stopped" });
   });
-  test("mất kết nối < 2 phút rồi nối lại: phiên tiếp tục", () => {
+  test("disconnect for under 2 minutes, then reconnect: session continues", () => {
     let s = focusApply(startFocus(0), { type: "disconnect", t: 10 * M });
     s = focusApply(s, { type: "reconnect", t: 11 * M });
     expect(s.status).toBe("active");
   });
-  test("mất kết nối > 2 phút: kết thúc ở lúc mất", () => {
+  test("disconnect for over 2 minutes: ends at the disconnect time", () => {
     const s = focusAdvance(focusApply(startFocus(0), { type: "disconnect", t: 10 * M }), 12 * M);
     expect(s).toEqual({ status: "ended", startedAt: 0, endedAt: 10 * M, endReason: "disconnected" });
   });
-  test("mất kết nối khi đang hỏi thăm: kết thúc ở lần xác nhận gần nhất", () => {
+  test("disconnect during a check-in: ends at the last confirmation", () => {
     let s = focusAdvance(startFocus(0), H + M);
     s = focusApply(s, { type: "disconnect", t: H + 2 * M });
     s = focusAdvance(s, H + 5 * M);
     expect(s).toEqual({ status: "ended", startedAt: 0, endedAt: 0, endReason: "disconnected" });
   });
-  test("bắt đầu phiên khác: replaced", () => {
+  test("starting another session: replaced", () => {
     expect(focusApply(startFocus(0), { type: "replaced", t: 5 * M })).toMatchObject({
       endReason: "replaced",
       endedAt: 5 * M,
     });
   });
-  test("tối đa 12 giờ", () => {
+  test("at most 12 hours", () => {
     let s = startFocus(0);
     for (let t = H; t < FOCUS_MAX_MS; t += H) s = focusApply(s, { type: "answer", t: t + M });
     s = focusAdvance(s, FOCUS_MAX_MS + T);
     expect(s.status).toBe("ended");
     if (s.status === "ended") expect(s.endedAt).toBeLessThanOrEqual(FOCUS_MAX_MS);
   });
-  test("sự kiện sau khi kết thúc không đổi gì", () => {
+  test("events after the end change nothing", () => {
     const e = focusApply(startFocus(0), { type: "stop", t: M });
     expect(focusApply(e, { type: "answer", t: 2 * M })).toBe(e);
     expect(focusNextDeadline(e)).toBeNull();
   });
 });
 
-describe("nhịp", () => {
+describe("rhythm", () => {
   test("pha 25/5", () => {
     expect(rhythmPhaseAt("25_5", 0, 0)).toEqual({ phase: "work", cycle: 0, phaseEndsAt: 25 * M });
     expect(rhythmPhaseAt("25_5", 0, 25 * M)).toEqual({ phase: "break", cycle: 0, phaseEndsAt: 30 * M });
     expect(rhythmPhaseAt("50_10", 0, 61 * M)).toEqual({ phase: "work", cycle: 1, phaseEndsAt: 110 * M });
     expect(rhythmPhaseAt("free", 0, 999 * M).phase).toBe("work");
   });
-  test("giờ nghỉ không tính; nhập giữa chừng tính từ lúc vào", () => {
+  test("break time is not counted; joining mid-way counts from the join time", () => {
     expect(workMsBetween("25_5", 0, 0, 60 * M)).toBe(50 * M);
     expect(workMsBetween("25_5", 0, 20 * M, 35 * M)).toBe(10 * M);
     expect(workMsBetween("free", 0, 0, 7 * M)).toBe(7 * M);
     expect(workMsBetween("50_10", 0, 5 * M, 5 * M)).toBe(0);
   });
-  test("phiên qua nửa đêm VN chia theo ngày", () => {
+  test("a session crossing midnight in Vietnam is split by day", () => {
     const midnight = Date.parse("2026-10-17T17:00:00Z");
     const r = focusMinutesByDay({
       rhythm: "free",
@@ -98,8 +98,8 @@ describe("nhịp", () => {
     expect(r.map((x) => x.minutes)).toEqual([30, 20]);
     expect(r[1]!.day).toBe(r[0]!.day + 1);
   });
-  test("cùng phiên, múi giờ khác thì ranh giới ngày khác", () => {
-    const midnightVn = Date.parse("2026-10-17T17:00:00Z"); // 00:00 18/10 VN, 13:00 17/10 New_York
+  test("same session, different time zone: different day boundary", () => {
+    const midnightVn = Date.parse("2026-10-17T17:00:00Z");
     const base = {
       rhythm: "free" as const,
       anchor: midnightVn - 30 * M,
@@ -108,7 +108,6 @@ describe("nhịp", () => {
     };
     expect(focusMinutesByDay({ ...base, tz: "America/New_York" }).map((x) => x.minutes)).toEqual([50]);
     expect(focusMinutesByDay({ ...base, tz: "UTC" }).map((x) => x.minutes)).toEqual([50]);
-    // 04:00Z = 00:00 EDT ngày 18/10
     const mid = Date.parse("2026-10-18T04:00:00Z");
     const r = focusMinutesByDay({
       rhythm: "free",
@@ -119,9 +118,8 @@ describe("nhịp", () => {
     });
     expect(r.map((x) => x.minutes)).toEqual([40, 15]);
   });
-  test("phiên qua ngày 25 giờ ở New_York: tách đúng tại 00:00 địa phương", () => {
-    // 01/11/2026 00:00 EDT = 04:00Z; ngày dài 25 giờ nên 00:00 ngày kế là 05:00Z hôm sau
-    const from = Date.parse("2026-11-02T04:30:00Z"); // 23:30 EST 01/11
+  test("a session crossing a 25-hour day in New_York: split exactly at local 00:00", () => {
+    const from = Date.parse("2026-11-02T04:30:00Z");
     const r = focusMinutesByDay({
       rhythm: "free",
       anchor: from,
@@ -131,14 +129,14 @@ describe("nhịp", () => {
     });
     expect(r.map((x) => x.minutes)).toEqual([30, 30]);
   });
-  test("nhịp chung tự dừng", () => {
+  test("shared rhythm stops by itself", () => {
     expect(zoneRhythmShouldStop({ startedAt: 0, now: M, participantsInZone: 0 })).toBe(true);
     expect(zoneRhythmShouldStop({ startedAt: 0, now: M, participantsInZone: 2 })).toBe(false);
     expect(zoneRhythmShouldStop({ startedAt: 0, now: 8 * 60 * M, participantsInZone: 2 })).toBe(true);
   });
 });
 
-test("cây trong vườn", () => {
+test("garden tree", () => {
   expect(treeOutcome("stopped", 25)).toBe("grown");
   expect(treeOutcome("stopped", 24)).toBe("wilted");
   expect(treeOutcome("check_missed", 90)).toBe("wilted");

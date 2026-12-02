@@ -3,26 +3,26 @@ import { ROLES } from "@xom/protocol/enums";
 import { can, PERMISSION_ACTIONS } from "#src/rules/permissions.ts";
 
 describe("can", () => {
-  test("mọi hành động trả boolean cho mọi vai trò", () => {
+  test("every action returns a boolean for every role", () => {
     for (const r of ROLES) for (const a of PERMISSION_ACTIONS) expect(typeof can(r, a)).toBe("boolean");
   });
-  test("đổi tên/cài đặt zone: chỉ owner, admin", () => {
+  test("rename/configure zone: owner and admin only", () => {
     expect(can("owner", "zone.rename")).toBe(true);
     expect(can("admin", "zone.configure")).toBe(true);
     expect(can("member", "zone.rename")).toBe(false);
     expect(can("member", "zone.rename", { isLiveMeetupHost: true })).toBe(false);
   });
-  test("khoá phòng: người trong zone open, không phải guest", () => {
+  test("lock room: a person inside an open zone, not a guest", () => {
     expect(can("member", "zone.lock", { inZone: true, zonePrivacy: "open" })).toBe(true);
     expect(can("member", "zone.lock", { inZone: false })).toBe(false);
     expect(can("guest", "zone.lock", { inZone: true })).toBe(false);
     expect(can("member", "zone.lock", { inZone: true, zonePrivacy: "private" })).toBe(false);
   });
-  test("trả lời xin vào: ai trong zone cũng được", () => {
+  test("answer a knock: anyone inside the zone", () => {
     expect(can("guest", "zone.answer_knock", { inZone: true })).toBe(true);
     expect(can("owner", "zone.answer_knock", { inZone: false })).toBe(false);
   });
-  test("vào thẳng phòng khoá", () => {
+  test("enter a locked room directly", () => {
     expect(can("admin", "zone.bypass_lock")).toBe(true);
     expect(can("member", "zone.bypass_lock")).toBe(false);
     expect(can("member", "zone.bypass_lock", { isLiveMeetupInvitee: true })).toBe(true);
@@ -30,13 +30,13 @@ describe("can", () => {
       false,
     );
   });
-  test("mua từ quỹ: owner/admin, tới 500 Xu", () => {
+  test("buy from fund: owner/admin, up to 500 Xu", () => {
     expect(can("admin", "fund.purchase", { price: 500 })).toBe(true);
     expect(can("admin", "fund.purchase", { price: 501 })).toBe(false);
     expect(can("member", "fund.purchase", { price: 30 })).toBe(false);
     expect(can("admin", "fund.purchase")).toBe(false);
   });
-  test("bình chọn: thành viên có tài khoản ≥ 3 ngày", () => {
+  test("vote: members with an account of at least 3 days", () => {
     expect(can("member", "vote.cast", { accountAgeDays: 3 })).toBe(true);
     expect(can("member", "vote.cast", { accountAgeDays: 2 })).toBe(false);
     expect(can("guest", "vote.cast", { accountAgeDays: 30 })).toBe(false);
@@ -49,35 +49,35 @@ describe("can", () => {
     expect(can("member", "file.delete")).toBe(false);
     expect(can("admin", "file.delete")).toBe(true);
   });
-  test("kick/ban theo bậc", () => {
+  test("kick/ban by rank", () => {
     expect(can("admin", "member.kick", { targetRole: "member" })).toBe(true);
     expect(can("admin", "member.kick", { targetRole: "admin" })).toBe(false);
     expect(can("owner", "member.ban", { targetRole: "admin" })).toBe(true);
     expect(can("member", "member.kick", { targetRole: "guest" })).toBe(false);
   });
-  test("đổi vai trò", () => {
+  test("change role", () => {
     expect(can("owner", "member.set_role", { targetRole: "member", newRole: "admin" })).toBe(true);
     expect(can("admin", "member.set_role", { targetRole: "member", newRole: "admin" })).toBe(false);
     expect(can("admin", "member.set_role", { targetRole: "guest", newRole: "member" })).toBe(true);
     expect(can("owner", "member.set_role", { targetRole: "admin", newRole: "owner" })).toBe(false);
   });
-  test("sự kiện", () => {
+  test("meetup", () => {
     expect(can("member", "meetup.create")).toBe(true);
     expect(can("guest", "meetup.create")).toBe(false);
     expect(can("member", "meetup.update", { isAuthor: true })).toBe(true);
     expect(can("member", "meetup.update")).toBe(false);
   });
-  test("nhịp chung: người bật, admin, hoặc người trong zone khi người bật đã rời", () => {
+  test("shared rhythm: the starter, admins, or people in the zone when the starter has left", () => {
     expect(can("member", "zone.rhythm_stop", { isRhythmStarter: true })).toBe(true);
     expect(can("member", "zone.rhythm_stop", { inZone: true, rhythmStarterInZone: true })).toBe(false);
     expect(can("member", "zone.rhythm_stop", { inZone: true, rhythmStarterInZone: false })).toBe(true);
   });
-  test("khách ghé thăm chỉ viết sổ lưu bút", () => {
+  test("a visitor can only write in the guestbook", () => {
     expect(can("guest", "guestbook.write", { isVisitor: true })).toBe(true);
     expect(can("guest", "chat.send_space", { isVisitor: true })).toBe(false);
     expect(can("member", "guestbook.write")).toBe(false);
   });
-  test("máy quay cần mọi người đồng ý", () => {
+  test("the recorder needs everyone's consent", () => {
     expect(can("admin", "recorder.start", { allConsented: false })).toBe(false);
     expect(can("admin", "recorder.start", { allConsented: true })).toBe(true);
   });

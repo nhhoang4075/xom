@@ -10,7 +10,6 @@ import {
   TEST_ZONE_MEETING,
 } from "#src/sim/index.ts";
 
-// Spec numbers (spec/04 §3): 15 Hz ticks (~66.7 ms), 4 tiles/s = 128 px/s, diagonal normalised.
 const TICK = 1000 / 15;
 const PX_PER_TICK = 128 / 15;
 const ALLOW: EntryVerdict = { allow: true };
@@ -21,7 +20,6 @@ function make(data: MapData = TEST_MAP_DATA, entry: (z: string) => EntryVerdict 
   return p;
 }
 
-/** Position once the last local tick is fully drawn (interpolation reaches the tick end one tick later). */
 const end = (p: AvatarPredictor, t: number) => p.position(t + TICK);
 
 function walk(p: AvatarPredictor, dx: number, dy: number, n: number, tick0 = 1, t0 = 0): number {
@@ -105,7 +103,6 @@ describe("AvatarPredictor", () => {
     a.reset(200, 130, null, 0);
     const t = walk(a, 1, 0, 5);
     expect(a.unconfirmed).toBe(5);
-    // the server has processed ticks 1..3 only: it is at 200 + 3 steps
     a.reconcile(200 + 3 * PX_PER_TICK, 130, 3, null, t);
     expect(a.unconfirmed).toBe(2);
     expect(end(a, t).x).toBeCloseTo(200 + 5 * PX_PER_TICK, 1);
@@ -127,8 +124,8 @@ describe("AvatarPredictor", () => {
     const t = walk(small, 1, 0, 5);
     const before = small.position(t);
     small.reconcile(200 + 5 * PX_PER_TICK - 20, 130, 5, null, t);
-    expect(small.position(t).x).toBeCloseTo(before.x, 1); // no jump at the instant of correction
-    expect(small.position(t + 2000).x).toBeCloseTo(200 + 5 * PX_PER_TICK - 20, 1); // converged later
+    expect(small.position(t).x).toBeCloseTo(before.x, 1);
+    expect(small.position(t + 2000).x).toBeCloseTo(200 + 5 * PX_PER_TICK - 20, 1);
 
     const big = make();
     big.reset(200, 130, null, 0);

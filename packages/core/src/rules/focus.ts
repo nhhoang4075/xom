@@ -1,53 +1,27 @@
-/**
- * Phiên tập trung, hỏi thăm, nhịp (25/5, 50/10), vườn. Nguồn: spec/02-domain.md §4.1–4.2.
- * Server (world) giữ đồng hồ; các hàm ở đây chỉ nhận mốc thời gian và trả trạng thái mới.
- */
 import type { FOCUS_END_REASONS, RHYTHM_PHASES, RHYTHMS } from "@xom/protocol/enums";
 import { HOUR_MS, MINUTE_MS, splitByDay } from "./time.ts";
 
-/** Nhịp tập trung: `free` (tự do), `25_5` (25 phút làm, 5 nghỉ), `50_10` (50 làm, 10 nghỉ). Lấy từ `RHYTHMS` của protocol. */
 export type Rhythm = (typeof RHYTHMS)[number];
-/** Pha của nhịp: `work` (làm) hoặc `break` (nghỉ). */
 export type RhythmPhase = (typeof RHYTHM_PHASES)[number];
-/**
- * Lý do phiên tập trung kết thúc:
- * - `stopped`: người dùng tự dừng (hoặc quá 12 giờ)
- * - `check_missed`: không trả lời hỏi thăm
- * - `disconnected`: mất kết nối quá lâu
- * - `replaced`: bị phiên mới thay
- */
 export type FocusEndReason = (typeof FOCUS_END_REASONS)[number];
 
-/** Hỏi thăm (FocusCheck) sau mỗi 60 phút (ms) kể từ lần xác nhận gần nhất (đã chốt). */
 export const FOCUS_CHECK_INTERVAL_MS = 60 * MINUTE_MS;
-/** Không trả lời hỏi thăm trong 10 phút (ms) thì phiên kết thúc (đã chốt). */
 export const FOCUS_CHECK_TIMEOUT_MS = 10 * MINUTE_MS;
-/** Mất kết nối quá 2 phút (ms) thì phiên kết thúc ở lúc mất kết nối (đề xuất). */
 export const FOCUS_DISCONNECT_GRACE_MS = 2 * MINUTE_MS;
-/** Một phiên dài tối đa 12 giờ (ms), quá thì tự dừng (đề xuất). */
 export const FOCUS_MAX_MS = 12 * HOUR_MS;
-/** Phiên có ≥ 25 phút được tính thì trồng xong một cây trong vườn (đã chốt). */
 export const TREE_MIN_MINUTES = 25;
 
-/** Độ dài pha làm (`workMs`) và pha nghỉ (`breakMs`), tính bằng ms, của từng nhịp có chu kỳ. Nhịp `free` không có. */
 export const RHYTHM_SPECS: Record<Exclude<Rhythm, "free">, { workMs: number; breakMs: number }> = {
   "25_5": { workMs: 25 * MINUTE_MS, breakMs: 5 * MINUTE_MS },
   "50_10": { workMs: 50 * MINUTE_MS, breakMs: 10 * MINUTE_MS },
 };
 
-// ---------------------------------------------------------------- nhịp
-
-/** Pha hiện tại của một nhịp tại một thời điểm, do {@link rhythmPhaseAt} trả về. */
 export interface PhaseInfo {
-  /** Đang làm hay đang nghỉ. */
   phase: RhythmPhase;
-  /** Chu kỳ thứ mấy, bắt đầu từ 0. */
   cycle: number;
-  /** Lúc pha hiện tại kết thúc, epoch ms (vô cực với nhịp `free`). */
   phaseEndsAt: number;
 }
 
-/** Pha của nhịp tại thời điểm `t` (epoch ms). `anchor` = mốc bắt đầu nhịp (server giữ). Nhịp `free` luôn là work. */
 export function rhythmPhaseAt(rhythm: Rhythm, anchor: number, t: number): PhaseInfo {
   if (rhythm === "free") return { phase: "work", cycle: 0, phaseEndsAt: Number.POSITIVE_INFINITY };
   const { workMs, breakMs } = RHYTHM_SPECS[rhythm];
@@ -61,7 +35,6 @@ export function rhythmPhaseAt(rhythm: Rhythm, anchor: number, t: number): PhaseI
     : { phase: "break", cycle, phaseEndsAt: cycleStart + cycleMs };
 }
 
-/** Tổng thời gian ở pha work trong [from, to) (ms). Giờ nghỉ của nhịp không được tính thưởng (đề xuất). */
 export function workMsBetween(rhythm: Rhythm, anchor: number, from: number, to: number): number {
   if (to <= from) return 0;
   if (rhythm === "free") return to - from;
@@ -75,10 +48,6 @@ export function workMsBetween(rhythm: Rhythm, anchor: number, from: number, to: 
   return workUntil(to) - workUntil(from);
 }
 
-/**
- * Số phút được tính theo từng ngày trong [from, to) theo múi giờ IANA `tz` (múi giờ hiệu lực của user), để áp
- * {@link focusReward} cho từng ngày khi phiên qua nửa đêm. `day` là `dayIndex` (rules/time.ts) theo `tz`.
- */
 export function focusMinutesByDay(input: {
   rhythm: Rhythm;
   anchor: number;
@@ -92,16 +61,6 @@ export function focusMinutesByDay(input: {
   }));
 }
 
-// ---------------------------------------------------------------- máy trạng thái phiên
-
-/**
- * Máy trạng thái của một phiên tập trung (FocusSession):
- * - `active`: đang tập trung
- * - `checking`: đã gửi hỏi thăm, chờ trả lời (`checkSentAt`)
- * - `disconnected`: mất kết nối, đang chờ nối lại
- * - `ended`: đã kết thúc, kèm `endedAt` và `endReason`
- * Mọi mốc là epoch ms theo giờ server.
- */
 export type FocusState =
   | { status: "active"; startedAt: number; lastConfirmedAt: number }
   | { status: "checking"; startedAt: number; lastConfirmedAt: number; checkSentAt: number }
@@ -114,13 +73,6 @@ export type FocusState =
     }
   | { status: "ended"; startedAt: number; endedAt: number; endReason: FocusEndReason };
 
-/**
- * Sự kiện đưa vào {@link focusApply}, `t` là epoch ms:
- * - `answer`: người dùng xác nhận "vẫn đang tập trung"
- * - `stop`: bấm dừng
- * - `disconnect` / `reconnect`: mất / có lại kết nối
- * - `replaced`: phiên mới thay phiên này
- */
 export type FocusEvent =
   | { type: "answer"; t: number }
   | { type: "stop"; t: number }
@@ -128,12 +80,10 @@ export type FocusEvent =
   | { type: "reconnect"; t: number }
   | { type: "replaced"; t: number };
 
-/** Tạo trạng thái phiên mới `active` bắt đầu lúc `t` (epoch ms). */
 export function startFocus(t: number): FocusState {
   return { status: "active", startedAt: t, lastConfirmedAt: t };
 }
 
-/** Mốc hẹn giờ kế tiếp (epoch ms) world cần đánh thức để gọi {@link focusAdvance}; `null` nếu phiên đã kết thúc. */
 export function focusNextDeadline(s: FocusState): number | null {
   switch (s.status) {
     case "active":
@@ -147,7 +97,6 @@ export function focusNextDeadline(s: FocusState): number | null {
   }
 }
 
-/** Đưa trạng thái tới thời điểm `now`: gửi hỏi thăm, hết hạn hỏi thăm, hết thời gian chờ kết nối, quá 12 giờ. */
 export function focusAdvance(s: FocusState, now: number): FocusState {
   let cur = s;
   for (let i = 0; i < 4; i++) {
@@ -186,13 +135,11 @@ function advanceOnce(s: FocusState, now: number): FocusState {
       };
     return s;
   }
-  // checking
   if (now >= s.checkSentAt + FOCUS_CHECK_TIMEOUT_MS)
     return { status: "ended", startedAt: s.startedAt, endedAt: s.lastConfirmedAt, endReason: "check_missed" };
   return s;
 }
 
-/** Áp một {@link FocusEvent} vào trạng thái phiên và trả trạng thái mới (đã tự đưa tới `e.t` bằng {@link focusAdvance}). Phiên đã `ended` thì giữ nguyên. */
 export function focusApply(state: FocusState, e: FocusEvent): FocusState {
   const s = focusAdvance(state, e.t);
   if (s.status === "ended") return s;
@@ -209,7 +156,6 @@ export function focusApply(state: FocusState, e: FocusEvent): FocusState {
       if (s.status === "active") return { ...s, lastConfirmedAt: e.t };
       return s;
     case "stop":
-      // Bấm dừng là một lần xác nhận đang có mặt: tính tới lúc dừng.
       return {
         status: "ended",
         startedAt: s.startedAt,
@@ -245,20 +191,15 @@ export function focusApply(state: FocusState, e: FocusEvent): FocusState {
   }
 }
 
-/** Kết quả cây của phiên trong vườn: `grown` (mọc), `wilted` (héo) hoặc `null` (không có cây). Đã chốt: không héo khi rời tab; héo khi tự dừng sớm hoặc lỡ hỏi thăm. */
 export function treeOutcome(endReason: FocusEndReason, creditedMinutes: number): "grown" | "wilted" | null {
   if (endReason === "check_missed") return "wilted";
   if (creditedMinutes >= TREE_MIN_MINUTES) return "grown";
   if (endReason === "stopped") return "wilted";
-  return null; // mất kết nối, bị thay: bỏ cây, không phạt
+  return null;
 }
 
-// ---------------------------------------------------------------- nhịp chung
-
-/** Nhịp chung (ZoneRhythm) tự dừng sau 8 giờ (ms), hoặc khi không còn ai nhập nhịp trong zone (đề xuất). */
 export const ZONE_RHYTHM_MAX_MS = 8 * HOUR_MS;
 
-/** Nhịp chung của zone có nên dừng không: hết người nhập nhịp hoặc chạy quá {@link ZONE_RHYTHM_MAX_MS}. */
 export function zoneRhythmShouldStop(input: {
   startedAt: number;
   now: number;

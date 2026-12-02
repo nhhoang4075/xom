@@ -54,7 +54,6 @@ class Harness {
     });
   }
 
-  /** Vào space tại ô (tx, ty) (tâm ô). */
   join(userId: string, at?: { tx: number; ty: number }, role: Role = "member", zoneAccess: string[] = []) {
     return this.sim.join(
       {
@@ -70,7 +69,6 @@ class Harness {
     );
   }
 
-  /** Nhấn giữ hướng (dx, dy) trong n tick; gộp mọi output. */
   hold(userId: string, dx: number, dy: number, ticks: number): SimResult {
     const all: SimResult = { out: [], facts: [] };
     for (let i = 0; i < ticks; i++) {
@@ -116,10 +114,8 @@ function ofType<T extends M["type"]>(out: readonly Outgoing[], type: T) {
 }
 const users = (o: Outgoing) => (o.to.kind === "users" ? [...o.to.userIds].sort() : null);
 
-// ---------------------------------------------------------------------------
-
 describe("map", () => {
-  test("đọc từ plain object, ô chặn và zone", () => {
+  test("reads from a plain object, blocked tiles and zones", () => {
     const m = createMap(TEST_MAP_DATA);
     expect(m.isBlockedTile(0, 0)).toBe(true);
     expect(m.isBlockedTile(10, 5)).toBe(true);
@@ -129,7 +125,7 @@ describe("map", () => {
     expect(m.zoneIdAt(3, 9)).toBe(TEST_ZONE_LIBRARY);
     expect(m.zoneIdAt(1, 1)).toBeNull();
   });
-  test("area chưa mở chặn, mở rồi thì đi được", () => {
+  test("a locked area blocks; once unlocked it can be walked through", () => {
     const m = createMap(TEST_MAP_DATA);
     expect(m.isBlockedTile(20, 10)).toBe(true);
     expect(m.unlockArea("terrace")).toBe(true);
@@ -137,7 +133,7 @@ describe("map", () => {
     expect(m.unlockArea("terrace")).toBe(false);
     expect(m.unlockArea("nope")).toBe(false);
   });
-  test("map sai kích thước hoặc zone chồng nhau thì lỗi", () => {
+  test("a map with the wrong size or overlapping zones throws", () => {
     expect(() => createMap({ ...TEST_MAP_DATA, rows: ["###"] })).toThrow();
     const z = TEST_MAP_DATA.zones[0];
     if (!z) throw new Error("fixture");
@@ -146,7 +142,7 @@ describe("map", () => {
 });
 
 describe("join / leave / presence", () => {
-  test("join: snapshot cho người vào, avatar:joined cho người khác", () => {
+  test("join: snapshot to the joiner, avatar:joined to others", () => {
     const h = new Harness();
     const r1 = h.join(AN);
     const snap = ofType(r1.out, "space:snapshot");
@@ -163,7 +159,7 @@ describe("join / leave / presence", () => {
     expect(ofType(r2.out, "space:snapshot")[0]?.message.avatars).toHaveLength(2);
     expect(ofType(r2.out, "space:snapshot")[0]?.message.self.shortId).toBe(1);
   });
-  test("spawn: gần điểm spawn, ngoài tường và zone, người sau không chồng người trước", () => {
+  test("spawn: near the spawn point, outside walls and zones, a later arrival does not stack on an earlier one", () => {
     const h = new Harness();
     const spots = new Set<string>();
     for (let i = 0; i < 12; i++) {
@@ -180,16 +176,16 @@ describe("join / leave / presence", () => {
     }
     expect(spots.size).toBeGreaterThan(8);
   });
-  test("vị trí cũ trong tường hoặc zone không được vào thì spawn lại", () => {
+  test("a saved position inside a wall or a zone that cannot be entered respawns", () => {
     const h = new Harness();
-    h.join(AN, { tx: 10, ty: 5 }); // cột
+    h.join(AN, { tx: 10, ty: 5 });
     expect(h.pos(AN).x).not.toBe(10 * TILE_PX + 16);
-    h.join(MINH, { tx: 3, ty: 9 }); // thư viện private
+    h.join(MINH, { tx: 3, ty: 9 });
     expect(h.pos(MINH).zoneId).toBeNull();
     h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
-  test("leave: avatar:left cho cả space (trừ người đi), shortId được giải phóng", () => {
+  test("leave: avatar:left to the whole space (except the leaver), shortId is released", () => {
     const h = new Harness();
     h.join(AN);
     h.join(MINH);
@@ -200,7 +196,7 @@ describe("join / leave / presence", () => {
     expect(h.sim.hasAvatar(AN)).toBe(false);
     expect(h.sim.leave(AN, h.now).out).toHaveLength(0);
   });
-  test("presence:set gộp theo tick", () => {
+  test("presence:set is batched per tick", () => {
     const h = new Harness();
     h.join(AN);
     h.sim.setPresence(AN, "busy");
@@ -211,7 +207,7 @@ describe("join / leave / presence", () => {
     expect(ch[0]?.message.presence.state).toBe("busy");
     expect(ofType(h.tick().out, "presence:changed")).toHaveLength(0);
   });
-  test("activity do world đặt", () => {
+  test("activity set by the world", () => {
     const h = new Harness();
     h.join(AN);
     h.sim.setActivity(AN, "focusing");
@@ -220,7 +216,7 @@ describe("join / leave / presence", () => {
       activity: "focusing",
     });
   });
-  test("mất kết nối: away + đứng yên, nối lại trong ân hạn thì resumed", () => {
+  test("disconnect: away and standing still; reconnecting within grace gives resumed", () => {
     const h = new Harness();
     h.join(AN, { tx: 5, ty: 5 });
     h.hold(AN, 1, 0, 3);
@@ -235,11 +231,10 @@ describe("join / leave / presence", () => {
     const snap = ofType(r.out, "space:snapshot")[0]?.message;
     expect(snap?.self.resumed).toBe(true);
     expect(ofType(h.tick().out, "presence:changed")[0]?.message.presence.state).toBe("online");
-    // vẫn còn sau ân hạn vì đã nối lại
     h.advance(GRACE_MS);
     expect(ofType(h.tick().out, "avatar:left")).toHaveLength(0);
   });
-  test("hết ân hạn thì avatar:left và ra khỏi zone", () => {
+  test("after grace expires: avatar:left and leaves the zone", () => {
     const h = new Harness();
     h.join(AN, { tx: 16, ty: 4 });
     h.join(MINH);
@@ -252,8 +247,8 @@ describe("join / leave / presence", () => {
   });
 });
 
-describe("di chuyển và va chạm", () => {
-  test("tốc độ 128 px/giây: 15 tick ≈ 128 px", () => {
+describe("movement and collision", () => {
+  test("speed 128 px/s: 15 ticks ≈ 128 px", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     const x0 = h.pos(AN).x;
@@ -263,7 +258,7 @@ describe("di chuyển và va chạm", () => {
     expect(h.pos(AN).dir).toBe("right");
     expect(h.pos(AN).moving).toBe(true);
   });
-  test("đi chéo được chuẩn hoá (không nhanh hơn)", () => {
+  test("diagonal movement is normalised (not faster)", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     const p0 = h.pos(AN);
@@ -273,7 +268,7 @@ describe("di chuyển và va chạm", () => {
     expect(dist).toBeGreaterThan(126);
     expect(dist).toBeLessThan(130);
   });
-  test("không bao giờ đi quá STEP_PX mỗi tick, kể cả khi bị dồn input", () => {
+  test("never moves more than STEP_PX per tick, even when inputs pile up", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     for (let tick = 0; tick < 20; tick++) {
@@ -286,7 +281,7 @@ describe("di chuyển và va chạm", () => {
       expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeLessThanOrEqual(STEP_PX + 1);
     }
   });
-  test("cùng nhãn tick hai lần: input đến sau thắng", () => {
+  test("same tick label twice: the later input wins", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
@@ -294,7 +289,7 @@ describe("di chuyển và va chạm", () => {
     h.tick();
     expect(h.pos(AN).dir).toBe("left");
   });
-  test("hai tin trong một khung tick vẫn chỉ bước một lần", () => {
+  test("two messages in one tick frame still step only once", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     const x0 = h.pos(AN).x;
@@ -305,7 +300,7 @@ describe("di chuyển và va chạm", () => {
     h.tick();
     expect(Math.abs(h.pos(AN).x - x0 - 2 * STEP_PX)).toBeLessThan(1);
   });
-  test("nhãn trễ (<= tick đã xử lý) bị bỏ và tính late; nhãn quá xa phía trước bị bỏ, không tính late", () => {
+  test("a stale label (<= processed tick) is dropped and counted as late; a label too far ahead is dropped without counting as late", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.ticks(3);
@@ -319,7 +314,7 @@ describe("di chuyển và va chạm", () => {
     h.tick();
     expect(h.pos(AN).x).toBe(x0);
   });
-  test("không có input nhãn tick đó thì giữ ý định cũ", () => {
+  test("no input for that tick label keeps the previous intent", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     const x0 = h.pos(AN).x;
@@ -327,7 +322,7 @@ describe("di chuyển và va chạm", () => {
     h.ticks(3);
     expect(Math.abs(h.pos(AN).x - x0 - 3 * STEP_PX)).toBeLessThan(1);
   });
-  test("consumeInputStats: slackMs nhỏ nhất của input đã áp rồi xoá; bỏ trống khi không có", () => {
+  test("consumeInputStats: returns the smallest slackMs of applied inputs and clears it; empty when there are none", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.tick();
@@ -342,7 +337,7 @@ describe("di chuyển và va chạm", () => {
     expect(stats.slackMs).toBeCloseTo(lastTickAt + TICK_MS - (lastTickAt + 10), 6);
     expect(h.sim.consumeInputStats(AN).slackMs).toBeUndefined();
   });
-  test("late tính theo từng avatar", () => {
+  test("late is counted per avatar", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.join(MINH, { tx: 3, ty: 6 });
@@ -351,7 +346,7 @@ describe("di chuyển và va chạm", () => {
     expect(h.sim.consumeInputStats(AN).late).toBe(1);
     expect(h.sim.consumeInputStats(MINH).late).toBe(0);
   });
-  test("input sai (dx = 2, tick âm, số lẻ) bị từ chối, vị trí không đổi", () => {
+  test("invalid input (dx = 2, negative tick, fractional number) is rejected and the position does not change", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     const p0 = h.pos(AN);
@@ -369,36 +364,35 @@ describe("di chuyển và va chạm", () => {
     expect(h.pos(AN).x).toBe(p0.x);
     expect(h.pos(AN).y).toBe(p0.y);
   });
-  test("chưa join thì not_joined", () => {
+  test("not joined yet: not_joined", () => {
     const h = new Harness();
     const r = h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
     expect(ofType(r.out, "message:rejected")[0]?.message.code).toBe("not_joined");
   });
-  test("tường ngoài biên chặn; hộp chân không lọt vào tường", () => {
+  test("outer boundary walls block; the foot box does not slip into walls", () => {
     const h = new Harness();
     h.join(AN, { tx: 2, ty: 3 });
     h.hold(AN, -1, 0, 60);
     const a = h.pos(AN);
-    // tường x < 32 px; nửa hộp chân = 14 px
     expect(a.x).toBeGreaterThanOrEqual(TILE_PX + HITBOX_W / 2 - 1);
     expect(a.x).toBeLessThanOrEqual(TILE_PX + HITBOX_W / 2 + 1);
     expect(a.moving).toBe(false);
     h.hold(AN, 0, -1, 60);
     expect(h.pos(AN).y).toBeGreaterThanOrEqual(TILE_PX + HITBOX_H - 1);
   });
-  test("cột chặn đường, đi trượt dọc theo cột khi đi chéo", () => {
+  test("a pillar blocks the way; diagonal movement slides along it", () => {
     const h = new Harness();
-    h.join(AN, { tx: 8, ty: 5 }); // cột ở ô (10, 5)
+    h.join(AN, { tx: 8, ty: 5 });
     h.hold(AN, 1, 0, 40);
     const a = h.pos(AN);
     expect(a.x).toBeLessThanOrEqual(10 * TILE_PX - HITBOX_W / 2 + 1);
     expect(a.x).toBeGreaterThan(9 * TILE_PX);
     const y0 = a.y;
-    h.hold(AN, 1, 1, 2); // tì vào cột, trượt xuống
+    h.hold(AN, 1, 1, 2);
     expect(h.pos(AN).y).toBeGreaterThan(y0);
     expect(h.pos(AN).x).toBeLessThanOrEqual(10 * TILE_PX - HITBOX_W / 2 + 1);
   });
-  test("tự dừng khi ý định quá INTENT_TTL_TICKS", () => {
+  test("stops by itself when the intent is older than INTENT_TTL_TICKS", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
@@ -410,7 +404,7 @@ describe("di chuyển và va chạm", () => {
     expect(h.pos(AN).x).toBe(x1);
     expect(h.pos(AN).moving).toBe(false);
   });
-  test("dx = dy = 0 là dừng; dir riêng thì quay tại chỗ", () => {
+  test("dx = dy = 0 stops; a separate dir turns in place", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.hold(AN, 1, 0, 3);
@@ -418,7 +412,7 @@ describe("di chuyển và va chạm", () => {
     h.tick();
     expect(h.pos(AN)).toMatchObject({ dir: "up", moving: false });
   });
-  test("area chưa mở là tường, mở rồi thì đi qua", () => {
+  test("a locked area is a wall, once unlocked it can be walked through", () => {
     const h = new Harness();
     h.join(AN, { tx: 17, ty: 10 });
     h.hold(AN, 1, 0, 40);
@@ -432,14 +426,14 @@ describe("di chuyển và va chạm", () => {
 });
 
 describe("avatars:delta", () => {
-  test("không ai đổi thì không có delta", () => {
+  test("no change means no delta", () => {
     const h = new Harness();
     h.join(AN);
     h.join(MINH);
     h.ticks(2);
     expect(ofType(h.tick().out, "avatars:delta")).toHaveLength(0);
   });
-  test("chỉ avatar thay đổi; tick/t đúng; dừng lại xuất hiện một lần với bit đi = 0", () => {
+  test("only changed avatars appear; tick/t are correct; standing still appears once with the walking bit = 0", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.join(MINH, { tx: 3, ty: 6 });
@@ -451,25 +445,24 @@ describe("avatars:delta", () => {
     const [id, x, y, state] = d1?.message.avatars[0] ?? [];
     expect(id).toBe(shortAn);
     expect(d1?.message.avatars[0]).toHaveLength(4);
-    expect(state).toBe(2 | 4); // right = 2, đang đi
+    expect(state).toBe(2 | 4);
     expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
     expect(d1?.message.tick).toBe(h.sim.currentTick);
 
-    // dừng (input dx = dy = 0)
     h.sim.move(AN, { tick: 2, dx: 0, dy: 0 }, h.now);
     const d2 = ofType(h.tick().out, "avatars:delta")[0]?.message.avatars;
     expect(d2).toHaveLength(1);
     expect(d2?.[0]?.[3]).toBe(2);
     expect(ofType(h.tick().out, "avatars:delta")).toHaveLength(0);
   });
-  test("đứng sát tường mà vẫn giữ phím thì không có delta", () => {
+  test("holding a key while pressed against a wall produces no delta", () => {
     const h = new Harness();
     h.join(AN, { tx: 1, ty: 3 });
     h.hold(AN, -1, 0, 5);
     h.sim.move(AN, { tick: h.sim.currentTick + 1, dx: -1, dy: 0 }, h.now);
     expect(ofType(h.tick().out, "avatars:delta")).toHaveLength(0);
   });
-  test("delta 50 avatar đang đi vừa khung < 600 byte (JSON thô là cận trên)", () => {
+  test("a delta of 50 walking avatars fits in under 600 bytes (raw JSON is the upper bound)", () => {
     const h = new Harness();
     for (let i = 0; i < 50; i++) h.join(uid(200 + i), { tx: 2 + (i % 20), ty: 2 + Math.floor(i / 20) });
     for (let i = 0; i < 50; i++) h.sim.move(uid(200 + i), { tick: 1, dx: 0, dy: 1 }, h.now);
@@ -478,8 +471,8 @@ describe("avatars:delta", () => {
   });
 });
 
-describe("zone: vào / ra", () => {
-  test("đi vào zone open: zone:entered (cả space trừ mình), bản có context cho mình, chat:history, fact", () => {
+describe("zone: enter / leave", () => {
+  test("entering an open zone: zone:entered (whole space except self), a version with context for self, chat:history, fact", () => {
     const h = new Harness();
     h.join(AN, { tx: 12, ty: 3 });
     h.join(MINH);
@@ -498,7 +491,7 @@ describe("zone: vào / ra", () => {
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_MEETING);
     expect(h.sim.occupantsOf(TEST_ZONE_MEETING)).toEqual([AN]);
   });
-  test("bước ra: zone:left đúng một lần", () => {
+  test("stepping out: zone:left exactly once", () => {
     const h = new Harness();
     h.join(AN, { tx: 15, ty: 4 });
     const r = h.hold(AN, -1, 0, 30);
@@ -507,14 +500,14 @@ describe("zone: vào / ra", () => {
     expect(h.pos(AN).zoneId).toBeNull();
     expect(h.sim.occupantsOf(TEST_ZONE_MEETING)).toEqual([]);
   });
-  test("sang zone khác liền kề: left rồi entered, không có khoảng trống", () => {
+  test("moving into an adjacent zone: left then entered, no gap", () => {
     const h = new Harness();
     h.join(AN, { tx: 5, ty: 11 }, "member", [TEST_ZONE_LIBRARY]);
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
-    const r = h.hold(AN, 0, 1, 10); // ra dưới thư viện (ty 12 vẫn là sảnh)
+    const r = h.hold(AN, 0, 1, 10);
     expect(ofType(r.out, "zone:left")).toHaveLength(1);
   });
-  test("zone private: member không có quyền bị chặn như tường, zone:blocked canKnock = false", () => {
+  test("private zone: a member without access is blocked like a wall, zone:blocked canKnock = false", () => {
     const h = new Harness();
     h.join(AN, { tx: 9, ty: 9 });
     const r = h.hold(AN, -1, 0, 30);
@@ -525,18 +518,17 @@ describe("zone: vào / ra", () => {
     expect(b[0]?.message).toMatchObject({ zoneId: TEST_ZONE_LIBRARY, reason: "private", canKnock: false });
     expect(b[0]?.to).toEqual({ kind: "users", userIds: [AN] });
   });
-  test("zone:blocked tối đa 1 lần / 2 giây mỗi zone", () => {
+  test("zone:blocked at most once per 2 seconds per zone", () => {
     const h = new Harness();
     h.join(AN, { tx: 9, ty: 9 });
     const count = (r: SimResult) => ofType(r.out, "zone:blocked").length;
-    // 3 giây tì vào tường ≈ 45 tick: tối đa 2 lần (t = 0 và sau 2 giây)
     const n = count(h.hold(AN, -1, 0, 45));
     expect(n).toBeGreaterThanOrEqual(1);
     expect(n).toBeLessThanOrEqual(2);
     h.advance(ZONE_BLOCKED_INTERVAL_MS);
     expect(count(h.hold(AN, -1, 0, 1))).toBe(1);
   });
-  test("zone private có zone_access, hoặc Owner/Admin: đi vào được", () => {
+  test("private zone: entry allowed with zone_access, or for Owner/Admin", () => {
     const h = new Harness();
     h.join(AN, { tx: 9, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.join(MINH, { tx: 9, ty: 10 }, "admin");
@@ -545,7 +537,7 @@ describe("zone: vào / ra", () => {
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
     expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
-  test("đổi zone sang private khi đang đứng trong: để yên, ra rồi không vào lại được", () => {
+  test("switching a zone to private while standing in it: the avatar stays; once it leaves it cannot re-enter", () => {
     const h = new Harness();
     h.join(AN, { tx: 16, ty: 4 });
     const cfg = h.sim.configureZone(
@@ -566,16 +558,16 @@ describe("zone: vào / ra", () => {
   });
 });
 
-describe("khoá phòng", () => {
+describe("room lock", () => {
   function setup() {
     const h = new Harness();
-    h.join(AN, { tx: 16, ty: 4 }); // trong phòng họp
-    h.join(MINH, { tx: 12, ty: 3 }); // ngoài, sát ranh giới
+    h.join(AN, { tx: 16, ty: 4 });
+    h.join(MINH, { tx: 12, ty: 3 });
     return h;
   }
   const lock = (h: Harness, u = AN) => h.sim.lockZone(u, `lock-${h.now}-aaaa`, h.now);
 
-  test("khoá: chỉ khi đang đứng trong zone; ack + zone:locked cả space", () => {
+  test("lock: only while standing in the zone; ack + zone:locked to the whole space", () => {
     const h = setup();
     const bad = h.sim.lockZone(MINH, "lock-out-aaaa", h.now);
     expect(ofType(bad.out, "message:rejected")[0]?.message).toMatchObject({
@@ -594,7 +586,7 @@ describe("khoá phòng", () => {
       "conflict",
     );
   });
-  test("guest không khoá được; zone private không khoá", () => {
+  test("a guest cannot lock; a private zone cannot be locked", () => {
     const h = new Harness();
     h.join(AN, { tx: 16, ty: 4 }, "guest");
     expect(ofType(lock(h).out, "message:rejected")[0]?.message.code).toBe("forbidden");
@@ -603,7 +595,7 @@ describe("khoá phòng", () => {
       ofType(h.sim.lockZone(MINH, "lock-priv-aaaa", h.now).out, "message:rejected")[0]?.message.code,
     ).toBe("forbidden");
   });
-  test("zone khoá: người ngoài bị chặn, canKnock = true", () => {
+  test("locked zone: outsiders are blocked, canKnock = true", () => {
     const h = setup();
     lock(h);
     const r = h.hold(MINH, 1, 0, 30);
@@ -611,13 +603,13 @@ describe("khoá phòng", () => {
     expect(h.pos(MINH).x).toBeLessThanOrEqual(14 * TILE_PX);
     expect(ofType(r.out, "zone:blocked")[0]?.message).toMatchObject({ reason: "locked", canKnock: true });
   });
-  test("người đã ở trong vẫn đi lại, ra vào tự do", () => {
+  test("people already inside keep moving and can come and go freely", () => {
     const h = setup();
     lock(h);
     h.hold(AN, 1, 0, 10);
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_MEETING);
   });
-  test("Owner/Admin vào thẳng zone khoá: via = admin", () => {
+  test("Owner/Admin enter a locked zone directly: via = admin", () => {
     const h = setup();
     lock(h);
     h.join(LAN, { tx: 12, ty: 4 }, "admin");
@@ -625,7 +617,7 @@ describe("khoá phòng", () => {
     expect(ofType(r.out, "zone:entered")[0]?.message.via).toBe("admin");
     expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_MEETING);
   });
-  test("mở khoá thủ công: zone:unlocked manual, đi vào được", () => {
+  test("manual unlock: zone:unlocked manual, entry allowed", () => {
     const h = setup();
     lock(h);
     const r = h.sim.unlockZone(AN, "unlock-aaaa", h.now);
@@ -636,7 +628,7 @@ describe("khoá phòng", () => {
       "conflict",
     );
   });
-  test("người cuối rời: tự mở khoá (emptied, byUserId null)", () => {
+  test("last person leaves: the lock opens automatically (emptied, byUserId null)", () => {
     const h = setup();
     lock(h);
     const r = h.hold(AN, -1, 0, 40);
@@ -645,7 +637,7 @@ describe("khoá phòng", () => {
     expect(u[0]?.message).toMatchObject({ reason: "emptied", byUserId: null });
     expect(h.sim.zoneState(TEST_ZONE_MEETING)?.locked).toBe(false);
   });
-  test("người cuối mất kết nối quá ân hạn cũng mở khoá và huỷ lượt xin vào", () => {
+  test("last person disconnects past grace also unlocks and cancels pending knocks", () => {
     const h = setup();
     lock(h);
     h.sim.knock(MINH, { clientMsgId: "knock-aaaa-1", zoneId: TEST_ZONE_MEETING }, h.now);
@@ -660,7 +652,7 @@ describe("khoá phòng", () => {
   });
 });
 
-describe("xin vào (knock)", () => {
+describe("knock", () => {
   function setup() {
     const h = new Harness();
     h.join(AN, { tx: 16, ty: 4 });
@@ -679,7 +671,7 @@ describe("xin vào (knock)", () => {
     id = `ans-${by.slice(-2)}-${who.slice(-2)}-${accept}`,
   ) => h.sim.answerKnock(by, { clientMsgId: id, userId: who, accept }, h.now);
 
-  test("zone:knocked tới người trong zone + người xin; ack; hết hạn sau 60 giây", () => {
+  test("zone:knocked goes to people in the zone and the knocker; ack; expires after 60 seconds", () => {
     const h = setup();
     const r = knock(h);
     const k = ofType(r.out, "zone:knocked");
@@ -689,23 +681,23 @@ describe("xin vào (knock)", () => {
     expect(ofType(r.out, "message:acked")).toHaveLength(1);
     expect(h.sim.pendingKnockUserIds(TEST_ZONE_MEETING)).toEqual([MINH]);
   });
-  test("zone:blocked sau khi đã xin: canKnock = false", () => {
+  test("zone:blocked after a knock: canKnock = false", () => {
     const h = setup();
     knock(h);
     h.advance(ZONE_BLOCKED_INTERVAL_MS + 1);
     const r = h.hold(MINH, 1, 0, 10);
     expect(ofType(r.out, "zone:blocked")[0]?.message.canKnock).toBe(false);
   });
-  test("xin hai lần: knock_pending", () => {
+  test("knocking twice: knock_pending", () => {
     const h = setup();
     knock(h);
     expect(ofType(knock(h, MINH, "knock-second").out, "message:rejected")[0]?.message.code).toBe(
       "knock_pending",
     );
   });
-  test("điều kiện: phải đứng gần, zone phải khoá, không phải zone private, không đang ở trong", () => {
+  test("requirements: stand nearby, the zone must be locked, not private, and the knocker must not already be inside", () => {
     const h = setup();
-    h.join(LAN, { tx: 3, ty: 3 }); // xa
+    h.join(LAN, { tx: 3, ty: 3 });
     expect(ofType(knock(h, LAN).out, "message:rejected")[0]?.message).toMatchObject({
       code: "forbidden",
       detail: "too_far",
@@ -718,7 +710,7 @@ describe("xin vào (knock)", () => {
     const none = h.sim.knock(MINH, { clientMsgId: "knock-none-1", zoneId: uid(777) }, h.now);
     expect(ofType(none.out, "message:rejected")[0]?.message.code).toBe("not_found");
   });
-  test("chấp nhận: knock_answered accepted + passUntil, đi vào với via = knock, câu trả lời thứ hai là conflict", () => {
+  test("accepted: knock_answered accepted + passUntil, entry with via = knock, a second answer is conflict", () => {
     const h = setup();
     knock(h);
     const r = answer(h, BO, MINH, true);
@@ -739,13 +731,13 @@ describe("xin vào (knock)", () => {
     expect(ofType(walk.out, "zone:entered")[0]?.message.via).toBe("knock");
     expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_MEETING);
   });
-  test("người ngoài zone không trả lời được", () => {
+  test("people outside the zone cannot answer", () => {
     const h = setup();
     h.join(LAN, { tx: 12, ty: 5 });
     knock(h);
     expect(ofType(answer(h, LAN, MINH, true).out, "message:rejected")[0]?.message.code).toBe("not_in_zone");
   });
-  test("vé hết hạn sau KNOCK_ADMIT_TTL: không vào được nữa", () => {
+  test("the pass expires after KNOCK_ADMIT_TTL: entry no longer possible", () => {
     const h = setup();
     knock(h);
     answer(h, AN, MINH, true);
@@ -754,7 +746,7 @@ describe("xin vào (knock)", () => {
     h.hold(MINH, 1, 0, 30);
     expect(h.pos(MINH).zoneId).toBeNull();
   });
-  test("vé ra khỏi zone là mất: ra rồi phải xin lại", () => {
+  test("leaving the zone loses the pass: after leaving, a new knock is needed", () => {
     const h = setup();
     knock(h);
     answer(h, AN, MINH, true);
@@ -765,7 +757,7 @@ describe("xin vào (knock)", () => {
     h.hold(MINH, 1, 0, 30);
     expect(h.pos(MINH).zoneId).toBeNull();
   });
-  test("từ chối: declined, phải chờ 30 giây mới xin lại", () => {
+  test("declined: must wait 30 seconds before knocking again", () => {
     const h = setup();
     knock(h);
     const r = answer(h, AN, MINH, false);
@@ -779,7 +771,7 @@ describe("xin vào (knock)", () => {
     h.advance(KNOCK_RETRY_AFTER_MS);
     expect(ofType(knock(h, MINH, "knock-again-2").out, "message:acked")).toHaveLength(1);
   });
-  test("không ai trả lời: tick đánh dấu expired đúng lúc 60 giây", () => {
+  test("no answer: the tick marks it expired exactly at 60 seconds", () => {
     const h = setup();
     const t0 = h.now;
     knock(h);
@@ -797,10 +789,9 @@ describe("xin vào (knock)", () => {
       t: t0 + KNOCK_TTL_MS,
     });
     expect(ofType(h.sim.tick(h.now + 1).out, "zone:knock_answered")).toHaveLength(0);
-    // trả lời muộn
     expect(ofType(answer(h, AN, MINH, true).out, "message:rejected")[0]?.message.code).toBe("conflict");
   });
-  test("trả lời trễ ngay sau hạn (trước khi tick xử lý) cũng bị coi là hết hạn", () => {
+  test("an answer just after the deadline (before the tick processes it) also counts as expired", () => {
     const h = setup();
     knock(h);
     h.advance(KNOCK_TTL_MS);
@@ -808,7 +799,7 @@ describe("xin vào (knock)", () => {
     expect(ofType(r.out, "message:rejected")[0]?.message.code).toBe("conflict");
     expect(ofType(r.out, "zone:knock_answered")[0]?.message.outcome).toBe("expired");
   });
-  test("người xin huỷ: cancelled; huỷ khi không có lượt thì im lặng", () => {
+  test("the knocker cancels: cancelled; cancelling with no pending knock is silent", () => {
     const h = setup();
     knock(h);
     const r = h.sim.cancelKnock(MINH, TEST_ZONE_MEETING, h.now);
@@ -818,19 +809,19 @@ describe("xin vào (knock)", () => {
     });
     expect(h.sim.cancelKnock(MINH, TEST_ZONE_MEETING, h.now).out).toHaveLength(0);
   });
-  test("người xin đi xa > 4 ô thì tự huỷ", () => {
+  test("the knocker moves more than 4 tiles away: cancelled automatically", () => {
     const h = setup();
     knock(h);
-    const r = h.hold(MINH, -1, 0, 30); // ~8 ô
+    const r = h.hold(MINH, -1, 0, 30);
     expect(ofType(r.out, "zone:knock_answered")[0]?.message.outcome).toBe("cancelled");
   });
-  test("người xin rời space thì lượt xin bị huỷ", () => {
+  test("the knocker leaves the space: the knock is cancelled", () => {
     const h = setup();
     knock(h);
     const r = h.sim.leave(MINH, h.now);
     expect(ofType(r.out, "zone:knock_answered")[0]?.message.outcome).toBe("cancelled");
   });
-  test("mở khoá thủ công huỷ lượt đang chờ", () => {
+  test("a manual unlock cancels pending knocks", () => {
     const h = setup();
     knock(h);
     const r = h.sim.unlockZone(AN, "unlock-aaaa", h.now);
@@ -839,7 +830,7 @@ describe("xin vào (knock)", () => {
       byUserId: AN,
     });
   });
-  test("quá 3 lượt trong 5 phút thì rate_limited", () => {
+  test("more than 3 knocks in 5 minutes: rate_limited", () => {
     const h = setup();
     for (let i = 0; i < 3; i++) {
       knock(h, MINH, `knock-loop-${i}`);
@@ -850,7 +841,7 @@ describe("xin vào (knock)", () => {
     expect(r?.code).toBe("rate_limited");
     expect(r?.retryAfterMs).toBeGreaterThan(0);
   });
-  test("người mới vào zone thấy các lượt đang chờ trong context", () => {
+  test("a person entering the zone sees the pending knocks in context", () => {
     const h = setup();
     knock(h);
     h.join(LAN, { tx: 12, ty: 5 }, "admin");
@@ -863,7 +854,7 @@ describe("chat", () => {
   const send = (h: Harness, u: string, channel: "space" | "zone" | "dm", text: string, toUserId?: string) =>
     h.sim.sendChat(u, { clientMsgId: `msg-${h.now}-${text}`.padEnd(8, "x"), channel, text, toUserId }, h.now);
 
-  test("space: cả space, ack với refId = chatMessageId, fact chat_sent", () => {
+  test("space: whole space, ack with refId = chatMessageId, chat_sent fact", () => {
     const h = new Harness();
     h.join(AN);
     h.join(MINH);
@@ -884,7 +875,7 @@ describe("chat", () => {
     expect(ack?.refId).toBe(m?.message.chatMessage.chatMessageId);
     expect(r.facts[0]).toMatchObject({ kind: "chat_sent" });
   });
-  test("zone: chỉ người đang trong zone nhận; không ở trong zone thì not_in_zone", () => {
+  test("zone: only people inside the zone receive it; outside the zone: not_in_zone", () => {
     const h = new Harness();
     h.join(AN, { tx: 16, ty: 4 });
     h.join(BO, { tx: 18, ty: 4 });
@@ -895,7 +886,7 @@ describe("chat", () => {
     expect(m?.message.chatMessage.zoneId).toBe(TEST_ZONE_MEETING);
     expect(ofType(send(h, MINH, "zone", "alo").out, "message:rejected")[0]?.message.code).toBe("not_in_zone");
   });
-  test("zone: người vào sau nhận chat:history (cũ trước, mới sau), không thấy tin ngoài 24 giờ", () => {
+  test("zone: a later arrival gets chat:history (oldest first), no messages older than 24 hours", () => {
     const h = new Harness();
     h.join(AN, { tx: 16, ty: 4 });
     send(h, AN, "zone", "một");
@@ -912,11 +903,11 @@ describe("chat", () => {
     const r2 = h.hold(MINH, 1, 0, 30);
     expect(ofType(r2.out, "chat:history")[0]?.message.chatMessages).toEqual([]);
   });
-  test("lịch sử zone tối đa 50 tin", () => {
+  test("zone history holds at most 50 messages", () => {
     const h = new Harness();
     h.join(AN, { tx: 16, ty: 4 });
     for (let i = 0; i < 60; i++) {
-      h.advance(6_000); // dưới giới hạn tần suất
+      h.advance(6_000);
       send(h, AN, "zone", `tin ${i}`);
     }
     h.join(MINH, { tx: 12, ty: 4 });
@@ -924,7 +915,7 @@ describe("chat", () => {
     expect(hist).toHaveLength(50);
     expect(hist?.[49]?.text).toBe("tin 59");
   });
-  test("dm: gửi cho hai người; bắt buộc toUserId, cấm với kênh khác, không tự gửi mình", () => {
+  test("dm: delivered to both people; toUserId required, rejected on other channels, cannot DM yourself", () => {
     const h = new Harness();
     h.join(AN);
     const r = send(h, AN, "dm", "riêng", MINH);
@@ -934,7 +925,7 @@ describe("chat", () => {
     for (const bad of [send(h, AN, "dm", "x"), send(h, AN, "space", "x", MINH), send(h, AN, "dm", "x", AN)])
       expect(ofType(bad.out, "message:rejected")[0]?.message.code).toBe("validation_failed");
   });
-  test("văn bản rỗng hoặc quá dài bị từ chối", () => {
+  test("empty or overlong text is rejected", () => {
     const h = new Harness();
     h.join(AN);
     expect(ofType(send(h, AN, "space", "   ").out, "message:rejected")[0]?.message.code).toBe(
@@ -945,11 +936,11 @@ describe("chat", () => {
     );
     expect(ofType(send(h, AN, "space", "a".repeat(2000)).out, "message:acked")).toHaveLength(1);
   });
-  test("chưa join: not_joined", () => {
+  test("not joined: not_joined", () => {
     const h = new Harness();
     expect(ofType(send(h, AN, "space", "hi").out, "message:rejected")[0]?.message.code).toBe("not_joined");
   });
-  test("giới hạn 5 tin / 5 giây: tin thứ 6 rate_limited kèm retryAfterMs, hết cửa sổ thì gửi lại được", () => {
+  test("limit 5 messages / 5 seconds: the 6th gets rate_limited with retryAfterMs; after the window it can send again", () => {
     const h = new Harness();
     h.join(AN);
     h.join(MINH);
@@ -963,31 +954,30 @@ describe("chat", () => {
     expect(rej?.retryAfterMs).toBeGreaterThan(0);
     expect(rej?.retryAfterMs).toBeLessThanOrEqual(5_000);
     expect(ofType(r.out, "chat:message")).toHaveLength(0);
-    // người khác không bị ảnh hưởng
     expect(ofType(send(h, MINH, "space", "ok").out, "message:acked")).toHaveLength(1);
     h.advance(rej?.retryAfterMs ?? 0);
     expect(ofType(send(h, AN, "space", "m6").out, "message:acked")).toHaveLength(1);
   });
-  test("giới hạn 30 tin / phút", () => {
+  test("limit 30 messages / minute", () => {
     const h = new Harness();
     h.join(AN);
     let ok = 0;
     for (let i = 0; i < 40; i++) {
-      h.advance(1_500); // 40 tin trong 60 giây, mỗi 5 giây có 3 tin → không chạm burst
+      h.advance(1_500);
       if (ofType(send(h, AN, "space", `s${i}`).out, "message:acked").length) ok++;
     }
     expect(ok).toBe(30);
   });
-  test("tin bị từ chối không tính vào giới hạn", () => {
+  test("rejected messages do not count toward the limit", () => {
     const h = new Harness();
     h.join(AN);
-    for (let i = 0; i < 10; i++) send(h, AN, "zone", "x"); // not_in_zone
+    for (let i = 0; i < 10; i++) send(h, AN, "zone", "x");
     expect(ofType(send(h, AN, "space", "ok").out, "message:acked")).toHaveLength(1);
   });
 });
 
 describe("handle (dispatcher)", () => {
-  test("điều phối avatar:move, presence:set, emote:send, chat:send, space:leave", () => {
+  test("dispatches avatar:move, presence:set, emote:send, chat:send, space:leave", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     h.sim.handle(AN, { type: "avatar:move", tick: 1, dx: 1, dy: 0 }, h.now);
@@ -1022,19 +1012,19 @@ describe("handle (dispatcher)", () => {
 });
 
 describe("proximity", () => {
-  test("nearbyUserIds theo khoảng cách chân", () => {
+  test("nearbyUserIds by foot distance", () => {
     const h = new Harness();
     h.join(AN, { tx: 5, ty: 5 });
-    h.join(MINH, { tx: 7, ty: 5 }); // 2 ô
-    h.join(LAN, { tx: 12, ty: 8 }); // xa
+    h.join(MINH, { tx: 7, ty: 5 });
+    h.join(LAN, { tx: 12, ty: 8 });
     expect(h.sim.nearbyUserIds(AN)).toEqual([MINH]);
     expect(h.sim.nearbyUserIds(AN, 10).sort()).toEqual([MINH, LAN].sort());
     expect(h.sim.nearbyUserIds(uid(555))).toEqual([]);
   });
 });
 
-describe("quyền đổi giữa chừng", () => {
-  test("khách ghé (visitor) không chat, không khoá zone", () => {
+describe("permissions changed mid-session", () => {
+  test("a visitor cannot chat or lock a zone", () => {
     const h = new Harness();
     h.sim.join(
       {
@@ -1056,7 +1046,7 @@ describe("quyền đổi giữa chừng", () => {
     expect(ofType(lock.out, "message:rejected")[0]?.message.code).toBe("forbidden");
   });
 
-  test("mất zone_access khi đang trong zone private: ra zone và về sảnh", () => {
+  test("losing zone_access while inside a private zone: the avatar leaves the zone and returns to the lobby", () => {
     const h = new Harness();
     h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.tick();
@@ -1066,12 +1056,11 @@ describe("quyền đổi giữa chừng", () => {
     expect(r.facts.some((f) => f.kind === "zone_left")).toBe(true);
     expect(h.sim.occupantsOf(TEST_ZONE_LIBRARY)).toEqual([]);
     expect(h.pos(LAN).zoneId).toBeNull();
-    // Tick sau không cho lọt lại vào zone.
     h.ticks(3);
     expect(h.pos(LAN).zoneId).toBeNull();
   });
 
-  test("hạ vai trò admin → member khi đứng trong zone private không có quyền: bị đưa ra", () => {
+  test("demoting admin to member while standing in a private zone without access: the avatar is removed", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 9 }, "admin");
     h.tick();
@@ -1081,7 +1070,7 @@ describe("quyền đổi giữa chừng", () => {
     expect(h.pos(AN).zoneId).toBeNull();
   });
 
-  test("vào lại trong ân hạn sau khi bị thu quyền: kiểm lại trước khi gửi snapshot", () => {
+  test("reconnecting within grace after losing access: re-checked before the snapshot is sent", () => {
     const h = new Harness();
     h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.tick();
@@ -1091,7 +1080,7 @@ describe("quyền đổi giữa chừng", () => {
     expect(h.pos(LAN).zoneId).toBeNull();
   });
 
-  test("vẫn còn quyền thì không bị đụng tới", () => {
+  test("still has access: nothing changes", () => {
     const h = new Harness();
     h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.tick();
