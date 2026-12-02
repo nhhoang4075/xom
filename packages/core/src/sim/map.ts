@@ -73,6 +73,7 @@ export interface SimMap {
   overlapsObstacle(box: Box): boolean;
   setDoorOpen(doorKey: string, open: boolean): boolean;
   isDoorOpen(doorKey: string): boolean;
+  isDoorClosedOn(doorKey: string, box: Box): boolean;
   distanceToZonePx(zoneId: string, x: number, y: number): number;
 }
 
@@ -104,6 +105,13 @@ export function createMap(data: MapData): SimMap {
 
   const doorOpen = new Map<string, boolean>((data.doors ?? []).map((d) => [d.doorKey, false]));
   const obstacles = data.obstacles ?? [];
+  const closedShapes = new Map<string, PlacedShape[]>();
+  for (const o of obstacles)
+    if (o.doorKey !== undefined && o.when === "closed") {
+      const list = closedShapes.get(o.doorKey);
+      if (list) list.push(o.shape);
+      else closedShapes.set(o.doorKey, [o.shape]);
+    }
   const buckets = new Map<number, number[]>();
   const clampTx = (t: number) => Math.min(Math.max(t, 0), width - 1);
   const clampTy = (t: number) => Math.min(Math.max(t, 0), height - 1);
@@ -177,6 +185,8 @@ export function createMap(data: MapData): SimMap {
       return true;
     },
     isDoorOpen: (doorKey) => doorOpen.get(doorKey) ?? false,
+    isDoorClosedOn: (doorKey, box) =>
+      (closedShapes.get(doorKey) ?? []).some((shape) => boxOverlapsShape(box, shape)),
     distanceToZonePx(zoneId, x, y) {
       const z = zoneById.get(zoneId);
       if (!z) return Number.POSITIVE_INFINITY;

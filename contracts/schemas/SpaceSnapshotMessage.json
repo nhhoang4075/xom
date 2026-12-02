@@ -123,6 +123,14 @@
       "items": {
         "$ref": "MeetupBrief.json"
       }
+    },
+    "zoneAccess": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      }
     }
   },
   "required": [
@@ -139,5 +147,5 @@
     "spaceItems",
     "activeMeetups"
   ],
-  "description": "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa."
+  "description": "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa. zoneAccess là danh sách zone riêng tư người nhận được vào (zone_access)."
 }

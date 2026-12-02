@@ -6,15 +6,24 @@ import { KNOCK_ADMIT_TTL_MS } from "@xom/core/rules";
 import { decideZoneEntry } from "@xom/core/rules/zone";
 import {
   AvatarPredictor,
+  builtInDoorGates,
   ClockSync,
+  type DoorGate,
+  type DoorZoneSubject,
   LeadController,
   type PongReading,
   type SimMap,
   syncDoors,
+  zoneAtFoot,
 } from "@xom/core/sim";
 import { type Avatar, DIRS, type Look, type ServerMessage } from "@xom/protocol";
 
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
+
+/** Chủ thể của cổng cửa phía client: điểm chân, phòng đang đứng (id trên bản đồ) và có phải mình không. */
+interface ClientDoorSubject extends DoorZoneSubject {
+  self: boolean;
+}
 
 /** Hằng số: khoảng cách giữa hai lần server gửi vị trí (ms), 15 lần/giây; cũng là thời gian lướt giữa hai vị trí. */
 export const DELTA_INTERVAL_MS = 1000 / 15;
@@ -185,11 +194,17 @@ export class WorldModel {
   /** zoneId (của snapshot) → hạn (giờ cục bộ, ms) của lần được chấp nhận xin vào mà client đã biết. */
   private readonly admitted = new Map<string, number>();
   private areas: Extract<ServerMessage, { type: "space:snapshot" }>["areas"] = [];
+  /** Các zoneId (của snapshot) mình được vào, `null` khi server chưa gửi (bản cũ); khi đó coi như có quyền. */
+  zoneAccess: readonly string[] | null = null;
+  private doorGates: readonly DoorGate<ClientDoorSubject>[] = [];
   private localNow = 0;
 
   /** Đặt bản đồ của xóm (từ `templateMap(templateKey)` giống server) và bắt đầu dự đoán; nếu đã có snapshot thì khởi tạo từ vị trí hiện tại. */
   setMap(map: SimMap): void {
     this.map = map;
+    this.doorGates = builtInDoorGates<ClientDoorSubject>(map, (subject, zoneId) =>
+      this.entryVerdict(zoneId, subject.self),
+    );
     this.predictor = new AvatarPredictor({
       map,
       entry: (zoneId) => this.entryVerdict(zoneId),
@@ -220,17 +235,17 @@ export class WorldModel {
   }
 
   /** Gợi ý mặc định: phòng khoá chặn trừ khi biết đã được chấp nhận; chưa biết `zone_access` nên coi như có quyền (server kéo lại nếu sai). */
-  private entryVerdict(mapZoneId: string) {
+  private entryVerdict(mapZoneId: string, self = true) {
     // The template map carries template zone ids; the snapshot carries database ids. They match by `mapKey` (like the server).
     const mapKey = this.map?.zones.find((m) => m.zoneId === mapZoneId)?.mapKey;
     const z = mapKey === undefined ? undefined : [...this.zones.values()].find((v) => v.mapKey === mapKey);
     if (!z) return { allow: true } as const;
     const d = decideZoneEntry({
-      role: this.role as "owner" | "admin" | "member" | "guest",
+      role: self ? (this.role as "owner" | "admin" | "member" | "guest") : "guest",
       privacy: z.privacy as "open" | "private",
-      hasZoneAccess: true,
+      hasZoneAccess: self && (this.zoneAccess === null || this.zoneAccess.includes(z.zoneId)),
       locked: z.locked,
-      admitted: z !== undefined && (this.admitted.get(z.zoneId) ?? 0) > this.localNow,
+      admitted: self && (this.admitted.get(z.zoneId) ?? 0) > this.localNow,
       liveInvitedOnlyMeetup: false,
       isLiveMeetupInvitee: false,
     });
@@ -241,10 +256,17 @@ export class WorldModel {
 
   private syncDoorsAround(x: number, y: number): void {
     if (!this.map) return;
-    const points = [{ x, y }];
+    const map = this.map;
+    const subject = (px: number, py: number, self: boolean): ClientDoorSubject => ({
+      x: px,
+      y: py,
+      zoneId: zoneAtFoot(map, px, py),
+      self,
+    });
+    const subjects = [subject(x, y, true)];
     for (const a of this.avatars.values())
-      if (a.shortId !== this.selfShortId) points.push({ x: a.toX, y: a.toY });
-    syncDoors(this.map, points);
+      if (a.shortId !== this.selfShortId) subjects.push(subject(a.toX, a.toY, false));
+    syncDoors(map, subjects, { gates: this.doorGates, now: this.localNow });
   }
 
   /** Avatar của chính mình, `undefined` khi chưa vào. */
@@ -283,6 +305,7 @@ export class WorldModel {
         this.admitted.clear();
         this.localNow = now;
         this.areas = msg.areas;
+        this.zoneAccess = msg.zoneAccess ?? null;
         this.syncAreas();
         // Snapshot discards old state and every unconfirmed avatar:move (spec/04 §2).
         const me = this.self;
@@ -360,6 +383,17 @@ export class WorldModel {
           z.locked = false;
           z.lockedBy = null;
         }
+        return "state";
+      }
+      case "area:unlocked": {
+        const area = this.areas.find((x) => x.areaKey === msg.areaKey);
+        if (area) area.state = "unlocked";
+        else this.areas = [...this.areas, { areaKey: msg.areaKey, state: "unlocked" }];
+        this.syncAreas();
+        return "state";
+      }
+      case "zone:access_changed": {
+        this.zoneAccess = msg.zoneIds;
         return "state";
       }
       case "zone:configured": {

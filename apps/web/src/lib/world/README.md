@@ -1,0 +1,15 @@
+# World client logic
+
+Purpose: the browser side of the realtime world that has no React or DOM: socket client, input, tick runner, and `WorldModel`.
+
+## Files
+
+| File | Role | Non-obvious knowledge |
+| --- | --- | --- |
+| `model.ts` | `WorldModel` | Client mirror of one space, fed by server messages. Holds `zoneAccess` (the zones the player may enter, from `space:snapshot.zoneAccess` and `zone:access_changed`); it is `null` until the server sends it, and then the client assumes access (the old behaviour). It feeds the predictor's zone entry check and registers the same built-in door gates as the server (`builtInDoorGates` from `@xom/core/sim`), so a door is predicted open only when the server would open it. Other avatars near a door are judged as members without any rights (the client does not know their role or access), so a locked or private zone door is predicted closed for them. `area:unlocked` unlocks the area on the client map during the session. The map has template zone ids and the snapshot has database ids; they are matched by `mapKey`. |
+| `client.ts`, `tick-runner.ts`, `input.ts`, `backoff.ts` | Connection, tick loop, key input, reconnect delay | |
+| `map-controls.ts`, `world-colors.ts`, `world-view-source.ts`, `chat-error.ts` | View helpers | |
+
+## Testing
+
+Tests are in `apps/web/test/`. `world-door-gates.test.ts` drives a real `SpaceSim` and a `WorldModel` with the same inputs and compares door states and positions (no rubber band at private zones).

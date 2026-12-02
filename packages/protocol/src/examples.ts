@@ -177,6 +177,7 @@ export const serverExamples: ByType<ServerMessage> = {
     areas: [{ areaKey: "terrace", state: "locked" }],
     spaceItems: [spaceItem],
     activeMeetups: [],
+    zoneAccess: [ids.zone],
   },
   "avatars:delta": {
     type: "avatars:delta",
@@ -215,6 +216,7 @@ export const serverExamples: ByType<ServerMessage> = {
   "zone:blocked": { type: "zone:blocked", zoneId: ids.zone, reason: "locked", canKnock: true, t: T },
   "zone:locked": { type: "zone:locked", zoneId: ids.zone, byUserId: ids.an, t: T },
   "zone:unlocked": { type: "zone:unlocked", zoneId: ids.zone, byUserId: null, reason: "emptied", t: T },
+  "zone:access_changed": { type: "zone:access_changed", zoneIds: [ids.zone], t: T },
   "zone:knocked": {
     type: "zone:knocked",
     zoneId: ids.zone,

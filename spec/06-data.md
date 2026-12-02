@@ -54,7 +54,7 @@ Bản nháp recap **không** lưu (đã chốt 18/10/2026): api dựng nháp khi
 | `space_invites` | Lời mời | `code` unique, `role` (không được `owner`), `max_uses`, `use_count`, `expires_at`, `revoked_at` | `use_count ≤ max_uses` | api |
 | `space_areas` | Khu đã mở | PK `(space_id, area_key)`, `unlocked_at`, `quest_id?` | **Chỉ có hàng cho khu đã mở**; sảnh luôn mở, không cần hàng (đề xuất) | worker (công trình xong ở worker) |
 | `zones` | Cài đặt zone theo space | `zone_key` (từ Tiled `zone:<key>`), `name`, `privacy`, `mode` | unique `(space_id, zone_key)`; unique `(id, space_id)` làm đích FK ghép. Chỉ Owner/Admin đổi `name` và cài đặt; **không** đổi tên theo sự kiện | api |
-| `zone_access` | Danh sách được vào zone `private`. **Hoãn: bảng có trong schema nhưng chưa dùng** | PK `(zone_id, user_id)`, `granted_by` | | api |
+| `zone_access` | Danh sách được vào zone `private`. World đọc khi người dùng vào xóm (`loadMemberProfile`) để dựng quyền vào zone của người đó và gửi cho chính người đó trong `space:snapshot.zoneAccess` và `zone:access_changed` (`04-realtime.md` §6) | PK `(zone_id, user_id)`, `granted_by` | | api |
 
 Hàng `zones` tạo khi tạo space, mỗi `zone:<key>` trong map một hàng, `name` mặc định lấy từ template. Thêm zone khi nâng `template_version` thì api bổ sung hàng thiếu.
 
@@ -259,3 +259,4 @@ Khi các enum trên vào `packages/protocol/src/enums.ts`, đổi cột sang `pg
 - v0.5 (22/10/2026): thêm `idempotency_keys` cho Idempotency-Key ngoài thao tác Xu (05 §5; chủ dự án duyệt, xem `_decisions.md`). Migration làm cùng PR của issue #50.
 - v0.6 (22/10/2026): ảnh đại diện nhận thêm key `.jpg` khi trình duyệt không xuất được WebP (§6; chủ dự án duyệt, xem `_decisions.md`).
 - v0.7 (02/12/2026): `look_layer` từ tám giá trị còn `body`, `outfit`, `hair`; `users.look` không đúng dạng ba lớp thành `{}`; món `wearable` cũ đánh dấu `retired_at` và chuyển sang lớp mới gần nhất, không xoá hàng nào (`0014_avatar_look_layers`; chủ dự án duyệt, xem `_decisions.md`).
+- v0.8 (03/12/2026): hàng `zone_access` không còn "hoãn": world đã đọc bảng này và gửi danh sách cho client (không đổi schema; chủ dự án duyệt, xem `_decisions.md`).

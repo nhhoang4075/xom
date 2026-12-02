@@ -73,6 +73,7 @@ export const ServerMessage = named(
     Z.ZoneBlocked,
     Z.ZoneLocked,
     Z.ZoneUnlocked,
+    Z.ZoneAccessChanged,
     Z.ZoneKnocked,
     Z.ZoneKnockAnswered,
     Z.ZoneConfigured,

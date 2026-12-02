@@ -12202,6 +12202,7 @@ components:
         - $ref: "#/components/schemas/ZoneBlockedMessage"
         - $ref: "#/components/schemas/ZoneLockedMessage"
         - $ref: "#/components/schemas/ZoneUnlockedMessage"
+        - $ref: "#/components/schemas/ZoneAccessChangedMessage"
         - $ref: "#/components/schemas/ZoneKnockedMessage"
         - $ref: "#/components/schemas/ZoneKnockAnsweredMessage"
         - $ref: "#/components/schemas/ZoneConfiguredMessage"
@@ -12666,6 +12667,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MeetupBrief"
+        zoneAccess:
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
       required:
         - type
         - spaceId
@@ -12679,7 +12686,7 @@ components:
         - areas
         - spaceItems
         - activeMeetups
-      description: "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa."
+      description: "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa. zoneAccess là danh sách zone riêng tư người nhận được vào (zone_access)."
     SpaceStats:
       type: object
       properties:
@@ -14024,6 +14031,27 @@ components:
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
       required:
         - userIds
+    ZoneAccessChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: zone:access_changed
+        zoneIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - zoneIds
+        - t
+      description: "Danh sách zone riêng tư người nhận được vào (zone_access) vừa đổi. Thay toàn bộ danh sách đã biết, kể cả danh sách rỗng."
     ZoneAnswerMessage:
       type: object
       properties:

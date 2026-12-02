@@ -51,6 +51,9 @@
       "$ref": "ZoneUnlockedMessage.json"
     },
     {
+      "$ref": "ZoneAccessChangedMessage.json"
+    },
+    {
       "$ref": "ZoneKnockedMessage.json"
     },
     {
