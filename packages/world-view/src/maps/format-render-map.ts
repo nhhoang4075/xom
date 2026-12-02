@@ -5,8 +5,11 @@ const grid = (g: TileGrid): string =>
     .map((r) => `   ${JSON.stringify(r)}`)
     .join(",\n")}\n  ]\n }`;
 
+const linePerEntry = (entries: readonly unknown[]): string =>
+  `[\n${entries.map((e) => `  ${JSON.stringify(e)}`).join(",\n")}\n ]`;
+
 export function formatRenderMap(map: RenderMap): string {
-  const { floor, floorShadows, walls, ...rest } = map;
+  const { floor, floorShadows, walls, itemKinds, items, ...rest } = map;
   const head = JSON.stringify(rest, null, 1);
-  return `${head.slice(0, -2)},\n "floor": ${grid(floor)},\n "floorShadows": ${grid(floorShadows)},\n "walls": ${grid(walls)}\n}\n`;
+  return `${head.slice(0, -2)},\n "floor": ${grid(floor)},\n "floorShadows": ${grid(floorShadows)},\n "walls": ${grid(walls)},\n "itemKinds": ${linePerEntry(itemKinds)},\n "items": ${linePerEntry(items)}\n}\n`;
 }

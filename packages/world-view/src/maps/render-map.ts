@@ -1,4 +1,5 @@
 import type { MapAreaData, MapZoneData, TileRect } from "@xom/core/sim";
+import type { ColliderState } from "@xom/protocol/world";
 
 export const ART_TILE_PX = 16;
 export const ART_SCALE = 2;
@@ -39,6 +40,63 @@ export type RenderZone = Pick<MapZoneData, "mapKey" | "name" | "privacy" | "mode
 
 export type RenderArea = Pick<MapAreaData, "areaKey"> & { bounds: TileRect };
 
+export const ITEM_GROUPS = ["floor-decor", "sorted", "wall-decor"] as const;
+export type ItemGroup = (typeof ITEM_GROUPS)[number];
+
+export type ItemPlacement = "floor" | "wall";
+
+export type ItemStateName = "default" | ColliderState;
+
+export interface ItemPiece {
+  file: string;
+  sx: number;
+  sy: number;
+  w: number;
+  h: number;
+  mask?: readonly (readonly [number, number])[];
+  left: number;
+  lift: number;
+  layer: number;
+}
+
+export interface ItemState {
+  name: ItemStateName;
+  pieces: readonly ItemPiece[];
+}
+
+export interface ItemKind {
+  key: string;
+  frame: { w: number; h: number };
+  states: readonly ItemState[];
+}
+
+export interface ItemFootprint {
+  tx: number;
+  ty: number;
+  tw: number;
+  th: number;
+}
+
+export interface ItemShadow {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface RenderItem {
+  key: string;
+  x: number;
+  y: number;
+  footprint: ItemFootprint;
+  placement: ItemPlacement;
+  group: ItemGroup;
+  sortY: number;
+  layer: number;
+  shadow?: ItemShadow;
+  doorKey?: string;
+}
+
 export interface RenderMap {
   mapKey: string;
   width: number;
@@ -49,6 +107,8 @@ export interface RenderMap {
   floor: TileGrid;
   floorShadows: TileGrid;
   walls: TileGrid;
+  itemKinds: readonly ItemKind[];
+  items: readonly RenderItem[];
   zones: readonly RenderZone[];
   areas: readonly RenderArea[];
   spawns: readonly { tx: number; ty: number }[];
@@ -65,3 +125,17 @@ export function tilesetFile(mapKey: string, layer: BaseLayer): string {
 export function gridOf(map: RenderMap, layer: BaseLayer): TileGrid {
   return layer === "floor" ? map.floor : layer === "shadows" ? map.floorShadows : map.walls;
 }
+
+export const itemStateColumn = (kind: ItemKind, name: ItemStateName): number =>
+  Math.max(
+    0,
+    kind.states.findIndex((s) => s.name === name),
+  );
+
+export const kebabKey = (key: string): string => key.replaceAll("_", "-");
+
+export function itemSheetFile(mapKey: string, itemKey: string): string {
+  return `${mapKey}/items/${kebabKey(itemKey)}.png`;
+}
+
+export const itemTextureKey = (mapKey: string, itemKey: string): string => `item-${mapKey}-${itemKey}`;
