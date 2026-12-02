@@ -2,4 +2,11 @@ export { createWorldView, type WorldView, type WorldViewOptions } from "#src/cre
 export { flatRenderMap } from "#src/maps/flat-render-map.ts";
 export type { RenderMap } from "#src/maps/render-map.ts";
 export { renderMapFor } from "#src/maps/render-map-for.ts";
-export type { AvatarSnapshot, WorldColors, WorldViewSource, ZoneSnapshot } from "#src/scene-input.ts";
+export type {
+  AvatarBubble,
+  AvatarSnapshot,
+  PresenceColors,
+  WorldColors,
+  WorldViewSource,
+  ZoneSnapshot,
+} from "#src/scene-input.ts";

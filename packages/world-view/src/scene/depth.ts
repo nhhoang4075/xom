@@ -13,6 +13,14 @@ export const DEPTH = {
 
 export const LAYER_DEPTH_STEP = 0.1;
 
+export type IndicatorKind = "name" | "bubble";
+
+const INDICATOR_OFFSET: Record<IndicatorKind, number> = { name: 0, bubble: 2 };
+
+export function indicatorDepth(kind: IndicatorKind, isSelf: boolean): number {
+  return DEPTH.indicators + INDICATOR_OFFSET[kind] + (isSelf ? 1 : 0);
+}
+
 export function worldDepth(x: number, y: number, layer = 0): number {
   return DEPTH.sortedBase + y + x / 100000 + layer * LAYER_DEPTH_STEP;
 }

@@ -1,20 +1,22 @@
 # avatar
 
-Purpose: the placeholder body colour of an avatar, until layered avatar sprites exist (`spec/13-avatar.md`). Each person keeps one colour.
+Purpose: pure level-of-detail rules for what is drawn next to an avatar: the name under the feet and the chat bubble (`spec/12-world.md` §6, `spec/04-realtime.md` §9). The drawing itself is in `src/scene/`; the look of the body is in `src/look/`.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `placeholder-color.ts` | `hueOf(userId)` gives a stable hue from 0 to 359. `placeholderColor(userId)` turns it into a 0xRRGGBB body colour |
+| `label-rules.ts` | `nameVisible`, `bubbleAlive`, `bubbleVisible`, `bubbleLines`, `bubbleText`, `labelExpired` and their constants |
 
-## Non-obvious rules
+## Rules
 
-- The hue comes from a hash of the user id, so the same user gets the same colour on every client and every visit.
-- The colour is HSL with saturation 65% and lightness 50%. The hue is the only per-user value.
+- A bubble lives 4000 ms (`BUBBLE_LIFETIME_MS`) from the arrival time `at`, which the web model stamps with its local clock (`performance.now()`), the same clock as the `now` the scene passes. A newer message replaces the bubble and restarts the 4 s.
+- Levels: `near` shows the bubble on up to 2 lines (text cut at 90 characters), `mid` on 1 line (28 characters), `far` hides it.
+- Names: `near` shows everyone; `mid` shows the own avatar and people in the same zone as the viewer; `far` shows none. Friends are not in the client model yet, so they are not part of the `mid` rule, and the hover reveal at `far` is not built.
+- `labelExpired`: a name label hidden for 10 s (`HIDDEN_LABEL_TTL_MS`) is destroyed, so 50 names do not stay allocated at far zoom (`spec/12` §10). The 10 s is a choice of this code, the spec gives no number.
+- Today the camera only uses zoom 1 and 0.75, both `near`. `mid` and `far` apply when the zoom presets of step 4 of the plan arrive.
 - The module is pure: it does not import Phaser.
-- Hashing the empty string gives hue 0 (checked by a test).
 
 ## Testing
 
-`test/avatar/placeholder-color.test.ts`: the hue is stable and within 0..359; hue 0 gives HSL(0, 65%, 50%) = rgb(210, 45, 45); different users usually get different colours.
+`test/avatar/label-rules.test.ts`: the 4 s limit (3999 ms alive, 4000 ms gone), restart on a newer message, lines and cut length per level, name visibility per level, label expiry.

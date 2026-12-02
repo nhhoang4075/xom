@@ -1,6 +1,6 @@
 # world-view
 
-Purpose: Phaser 4 view of one space. It draws the floor, walls, items (furniture and doors), zones and placeholder avatars from state it is given. It makes no network calls, reads no database and does not use React. It never writes state.
+Purpose: Phaser 4 view of one space. It draws the floor, walls, items (furniture and doors), zones and layered avatars with names and chat bubbles from state it is given. It makes no network calls, reads no database and does not use React. It never writes state.
 
 Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02/12/2026 on the team_office drawing source).
 
@@ -9,11 +9,12 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 | Path | What it holds |
 |---|---|
 | `src/` | Entry point, `createWorldView`, the input types the scene reads |
-| `src/avatar/` | Placeholder avatar colour |
+| `src/avatar/` | Level-of-detail rules for names and chat bubbles |
 | `src/camera/` | Default zoom and indicator scale |
 | `src/items/` | Pure item rules: anchor and sort geometry, door state, active obstacles |
+| `src/look/` | Layered avatar: palette swap, bake to one 192 x 832 canvas, bake queue, texture reference count |
 | `src/maps/` | Render data types, flat fallback map, team_office render data, item builder |
-| `src/scene/` | Phaser scene, tile layers, item sprites, shadows, collision overlay, avatars, zones, depth values |
+| `src/scene/` | Phaser scene, tile layers, item sprites, shadows, collision overlay, avatar sprites and labels, zones, depth values |
 | `scripts/` | Build steps for render data, tilesets and item sheets |
 | `test/` | Unit tests for the pure modules |
 
@@ -22,7 +23,7 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 | Command | Effect |
 |---|---|
 | `bun run maps:build` | Writes `src/maps/team-office.render.json` from the design files |
-| `bun run assets:build` | Writes tilesets and item sheets to `apps/web/public/world/` from the private LimeZu sheets |
+| `bun run assets:build` | Writes tilesets, item sheets and avatar sheets to `apps/web/public/world/` from the private art |
 | `bun test packages/world-view` | Runs the unit tests |
 
 ## How the render data is built
@@ -37,7 +38,15 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 3. `assets:build` draws each distinct tile of the render JSON from its recipe, scales it 2x with nearest-neighbour (16 px art becomes 32 px), and lays the tiles out in a sheet with a 1 px extruded border. See `src/maps/render-map.ts` for the constants.
 4. Output goes to `apps/web/public/world/` and is served in dev only. Production upload to R2 under `world/` is still open: `TODO(spec/12 §1.3)` in `scripts/assets-build.ts`.
 5. The same run bakes one sheet per item kind to `apps/web/public/world/team_office/items/<item-key-kebab>.png`: the frames of the states side by side (column = state), art 16 px per tile scaled 2x, anchor bottom-left. The 67 kinds cover all 123 placed items, so nothing is drawn as a placeholder.
-6. Run `bun run assets:build` once per checkout before opening the map. If a tileset file is missing, the scene falls back to a flat-colour tileset built in code. If an item sheet is missing, that item and its shadow are not drawn and the scene logs `world-view: N of M items have no sheet, not drawn (run bun run assets:build)` (see `src/scene/README.md`).
+6. The same run bakes the avatar sheets: for every wearable of the catalog (`@xom/core` `WEARABLE_ITEMS`, except skin) it reads `assets-private/avatars/<layer>/<item-key-kebab>.png` (96 x 416, `spec/13-avatar.md` §3, §9), scales it 2x and writes `apps/web/public/world/avatars/<layer>/<item-key-kebab>.png`. A catalog file without source art is skipped and listed in the output; the build does not fail. A source of another size stops the build.
+7. Run `bun run assets:build` once per checkout before opening the map. If a tileset file is missing, the scene falls back to a flat-colour tileset built in code. If an item sheet is missing, that item and its shadow are not drawn and the scene logs `world-view: N of M items have no sheet, not drawn (run bun run assets:build)` (see `src/scene/README.md`).
+
+## Avatars, names and bubbles
+
+- Each avatar is one sprite. Its sheet is composed in the browser from the layer sheets of its `Look` (`src/look/README.md`) and cached by look key. While a look waits, or when one of its sheets is missing, the avatar shows the grey default shape.
+- The `Look` on the wire has item keys only; colours use the default variant of each catalog item (see `src/look/README.md`).
+- Names sit under the feet, bubbles above the head for 4 s, both as map indicators of constant screen size. At far zoom an avatar is a dot tinted by presence.
+- Layer sheets are fetched on demand from `<assetBase>/avatars/`. Until the art exists for the catalog keys, every avatar is grey: this is the state of the repository, not a bug of the view.
 
 ## Items, shadows, doors and the collision overlay
 
