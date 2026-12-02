@@ -64,12 +64,23 @@ describe("team_office items in the render map", () => {
     }
   });
 
-  test("items on top of another item (layer 1) are not drawn under it", () => {
-    const carrier = map.items.find((i) => i.key === "item_68");
-    for (const item of map.items.filter((i) => i.layer > 0)) {
-      expect(carrier).toBeDefined();
-      expect(item.sortY).toBeGreaterThanOrEqual(carrier?.sortY ?? Number.POSITIVE_INFINITY);
-    }
+  test("items on top of another item (layer 1) are not drawn under an item they overlap", () => {
+    const boxOf = (entry: ExportedItem) => {
+      const xs = entry.pieces.flatMap((p) => [entry.at.x + p.dx, entry.at.x + p.dx + p.w * 2]);
+      const ys = entry.pieces.flatMap((p) => [entry.at.y - p.dy, entry.at.y - p.dy - p.h * 2]);
+      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    };
+    const overlap = (a: ReturnType<typeof boxOf>, b: ReturnType<typeof boxOf>) =>
+      a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    map.items.forEach((item, index) => {
+      if (item.layer === 0) return;
+      const box = boxOf(exported.items[index] as ExportedItem);
+      map.items.forEach((other, otherIndex) => {
+        if (other.layer >= item.layer) return;
+        if (!overlap(box, boxOf(exported.items[otherIndex] as ExportedItem))) return;
+        expect(item.sortY).toBeGreaterThanOrEqual(other.sortY);
+      });
+    });
   });
 
   test("wall-hung items have no floor collider, as the spec requires", () => {

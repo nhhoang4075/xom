@@ -467,7 +467,7 @@ describe("closed doors keep rooms sealed", () => {
     },
   );
 
-  test.failing("zone:event-hall cannot be reached while its door stays closed (design data leaves a 32 x 30 px gap at x 1376..1408, y 512..542)", () => {
+  test("zone:event-hall cannot be reached while its door stays closed", () => {
     expect(sealedFromLobby("zone:event-hall")).toBe(true);
   });
 });
