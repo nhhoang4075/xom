@@ -10,9 +10,9 @@ import {
 import type { ZoomLevel } from "#src/camera/zoom.ts";
 import { FRAME_HEIGHT } from "#src/look/sheet-layout.ts";
 import { indicatorDepth } from "#src/scene/depth.ts";
+import { LABEL_FONT, labelResolution } from "#src/scene/label-text-style.ts";
 import type { WorldColors } from "#src/scene-input.ts";
 
-const FONT = "system-ui, sans-serif";
 const BUBBLE_FILL = 0xffffff;
 const BUBBLE_STROKE = 0x141417;
 const BUBBLE_TEXT = "#141417";
@@ -23,7 +23,6 @@ const BUBBLE_TAIL = 6;
 const BUBBLE_WRAP_WIDTH = 150;
 const BUBBLE_ABOVE_HEAD = 4;
 const NAME_BELOW_FEET = 3;
-const TEXT_RESOLUTION = () => Math.min(2, window.devicePixelRatio || 1);
 
 export interface LabelInput {
   displayName: string;
@@ -49,12 +48,12 @@ class BubbleBox {
     this.background = scene.add.graphics();
     this.text = scene.add
       .text(0, 0, "", {
-        fontFamily: FONT,
+        fontFamily: LABEL_FONT,
         fontSize: "12px",
         color: BUBBLE_TEXT,
         align: "center",
         wordWrap: { width: BUBBLE_WRAP_WIDTH },
-        resolution: TEXT_RESOLUTION(),
+        resolution: labelResolution(),
       })
       .setOrigin(0.5, 0.5);
     this.box = scene.add.container(0, 0, [this.background, this.text]);
@@ -119,10 +118,10 @@ export class AvatarLabel {
     this.nameHiddenSince = null;
     this.name ??= this.scene.add
       .text(0, 0, "", {
-        fontFamily: FONT,
+        fontFamily: LABEL_FONT,
         fontSize: "12px",
         color: this.colors.text,
-        resolution: TEXT_RESOLUTION(),
+        resolution: labelResolution(),
       })
       .setOrigin(0.5, 0);
     if (this.name.text !== input.displayName) this.name.setText(input.displayName);

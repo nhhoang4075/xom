@@ -15,6 +15,7 @@ import {
   type Role,
 } from "#src/rules/zone.ts";
 import { builtInDoorGates, type DoorGate, type DoorHooks } from "./door-gates.ts";
+import { syncDoors } from "./door-sync.ts";
 import { createMap, type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
 import {
   advanceIntent,
@@ -29,7 +30,6 @@ import {
   type MoveCommand,
   type StandContext,
   stepPosition,
-  syncDoors,
   TICK_MS,
   zoneAtFoot,
 } from "./movement.ts";
@@ -51,8 +51,6 @@ type ChatMessage = Msg<"chat:message">["chatMessage"];
 type Look = Msg<"avatar:joined">["avatar"]["look"];
 type Dir = Msg<"avatar:joined">["avatar"]["dir"];
 type EntryVia = Msg<"zone:entered">["via"];
-
-export type SimServerMessage = ServerMessage;
 
 export type Target = { kind: "space"; except?: string } | { kind: "users"; userIds: readonly string[] };
 

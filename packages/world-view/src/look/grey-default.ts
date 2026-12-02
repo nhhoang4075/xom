@@ -1,13 +1,13 @@
 import { ANIMATIONS, type AnimationName, type Direction } from "#src/look/animations.ts";
 import { type BakeSurface, contextOf } from "#src/look/bake.ts";
-import { SHEET_HEIGHT, SHEET_WIDTH } from "#src/look/sheet-layout.ts";
+import { FRAME_HEIGHT, FRAME_WIDTH, SHEET_HEIGHT, SHEET_WIDTH } from "#src/look/sheet-layout.ts";
+import { ART_SCALE } from "#src/maps/render-map.ts";
 
 export const GREY_FILL = "#9a97a3";
 export const GREY_OUTLINE = "#2a2433";
 
-const ART_WIDTH = 16;
-const ART_HEIGHT = 32;
-const ART_SCALE = 2;
+const ART_WIDTH = FRAME_WIDTH / ART_SCALE;
+const ART_HEIGHT = FRAME_HEIGHT / ART_SCALE;
 const HEAD_INSETS = [2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2];
 const HEAD_TOP = 5;
 const TORSO_TOP = 16;

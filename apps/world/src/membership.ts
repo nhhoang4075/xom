@@ -3,7 +3,7 @@ import { currentMembers } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { Logger } from "./logger.ts";
 import { evictConn } from "./member-eviction.ts";
-import type { SpaceRuntimes } from "./space-runtime.ts";
+import type { SpaceRuntimes } from "./space-registry.ts";
 
 export const MEMBERSHIP_RECHECK_MS = 30_000;
 

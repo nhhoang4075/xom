@@ -2,7 +2,9 @@ import { buildTeamOfficeItems, type TeamOfficeItemsExport } from "#src/maps/buil
 import {
   type DrawOp,
   EMPTY_TILE,
+  OUTSIDE_COLOR,
   type RenderMap,
+  type RenderZone,
   type SortedTileGrid,
   ART_TILE_PX as T,
   type TileGrid,
@@ -49,7 +51,6 @@ export interface TeamOfficeLayout {
 const PAD = 2;
 const WHITE = "#fdfdfd";
 const EDGE = "#3a3a50";
-const OUTSIDE = "#3f3f57";
 const SHADOW_COLOR = "#00000022";
 const SHEET_COLOR = { walls: "#aeb4c8", borders: "#7c8098" } as const;
 const CAP = 6;
@@ -369,7 +370,7 @@ export function buildTeamOfficeRender(
     width: W,
     height: H,
     pad: PAD,
-    outside: OUTSIDE,
+    outside: OUTSIDE_COLOR,
     drawn: true,
     floor: floorGrid.build(),
     floorShadows: shadowGrid.build(),
@@ -378,8 +379,8 @@ export function buildTeamOfficeRender(
     zones: layout.zones.map((z) => ({
       mapKey: strip(z.key),
       name: z.title,
-      privacy: z.privacy as "open" | "private",
-      mode: z.mode as "talk" | "quiet" | "stage",
+      privacy: z.privacy as RenderZone["privacy"],
+      mode: z.mode as RenderZone["mode"],
       rect: rect(z),
     })),
     areas: layout.areas.map((a) => ({ areaKey: strip(a.key), bounds: rect(a.bounds) })),

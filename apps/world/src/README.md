@@ -8,7 +8,7 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | --- | --- |
 | `main.ts` | Process entry point: loads config, opens the DB, creates the event bus, starts the world, and handles SIGINT/SIGTERM with `shutdown`. |
 | `server.ts` | `startWorld`: the HTTP/WebSocket shell (`/health`, `/ws`), the frame pipeline, close handling, the tick loop, the housekeeping pass, and `shutdown`. |
-| `space-runtime.ts` | `SpaceRuntimes`: one in-memory `SpaceSim` per space with people in it, its live connections, routing of `Outgoing` messages, and disposal of idle spaces. |
+| `space-registry.ts` | `SpaceRuntimes`: one in-memory `SpaceSim` per space with people in it, its live connections, routing of `Outgoing` messages, and disposal of idle spaces. |
 | `connection.ts` | `Conn` (one WebSocket = one tab of one person in one space) and its state machine. |
 | `message-handler.ts` | Handles decoded client messages: `connection:ping`, `space:join`, `space:leave`, the unimplemented list, the DM check, and the dedup replay. Everything else goes to `SpaceSim.handle`. |
 | `rate-limit.ts` | `ConnectionLimiter`: per-connection sliding-window limits from each message's `rate`, plus the invalid-frame counter. |

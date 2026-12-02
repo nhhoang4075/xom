@@ -2,7 +2,7 @@ import type { Role } from "@xom/core/rules";
 import type { ServerMessage } from "@xom/protocol";
 import type { ServerWebSocket } from "bun";
 import { ConnectionLimiter } from "./rate-limit.ts";
-import type { SpaceRuntime } from "./space-runtime.ts";
+import type { SpaceRuntime } from "./space-registry.ts";
 
 export type CloseReason = Extract<ServerMessage, { type: "connection:closing" }>["reason"];
 

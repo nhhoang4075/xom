@@ -3,9 +3,8 @@ import Phaser from "phaser";
 import { indicatorScale } from "#src/camera/zoom.ts";
 import type { RenderMap, RenderZone } from "#src/maps/render-map.ts";
 import { DEPTH } from "#src/scene/depth.ts";
+import { LABEL_FONT, labelResolution } from "#src/scene/label-text-style.ts";
 import type { WorldColors, ZoneSnapshot } from "#src/scene-input.ts";
-
-const LABEL_FONT = "system-ui, sans-serif";
 
 export class ZoneOverlay {
   private readonly shapes: Phaser.GameObjects.Graphics;
@@ -26,7 +25,7 @@ export class ZoneOverlay {
           .text(0, 0, z.name, {
             fontFamily: LABEL_FONT,
             fontSize: "12px",
-            resolution: Math.min(2, window.devicePixelRatio || 1),
+            resolution: labelResolution(),
           })
           .setOrigin(0, 0)
           .setDepth(DEPTH.indicators),

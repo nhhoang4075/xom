@@ -1,45 +1,26 @@
-import { type PlacedShape, shapeBounds } from "../packages/core/src/sim/shapes.ts";
+import {
+  distanceToTileRectPx,
+  type MapAreaData,
+  type MapDoor,
+  type MapZoneData,
+  TILE_PX,
+  type TileRect,
+} from "@xom/core/sim/map";
+import { type PlacedShape, shapeBounds } from "@xom/core/sim/shapes";
 
-export interface BindingRect {
-  tx: number;
-  ty: number;
-  tw: number;
-  th: number;
-}
+type BindingZone = Pick<MapZoneData, "mapKey" | "rect">;
 
-export interface BindingZone {
-  mapKey: string;
-  rect: BindingRect;
-}
-
-export interface BindingArea {
-  areaKey: string;
-  gates: readonly BindingRect[];
-}
+type BindingArea = Pick<MapAreaData, "areaKey" | "gates">;
 
 export interface BindingDoor {
   doorKey: string;
   trigger: PlacedShape | undefined;
 }
 
-export interface DoorBindingResult {
-  doorKey: string;
-  areaKey: string | null;
-  zoneKey: string | null;
-}
+type DoorBindingResult = Pick<MapDoor, "doorKey" | "areaKey" | "zoneKey">;
 
-const TILE_PX = 32;
-
-const rectContains = (r: BindingRect, x: number, y: number) =>
+const rectContains = (r: TileRect, x: number, y: number) =>
   x >= r.tx * TILE_PX && x < (r.tx + r.tw) * TILE_PX && y >= r.ty * TILE_PX && y < (r.ty + r.th) * TILE_PX;
-
-const distanceToRect = (r: BindingRect, x: number, y: number) => {
-  const left = r.tx * TILE_PX;
-  const top = r.ty * TILE_PX;
-  const dx = Math.max(left - x, 0, x - (left + r.tw * TILE_PX));
-  const dy = Math.max(top - y, 0, y - (top + r.th * TILE_PX));
-  return Math.hypot(dx, dy);
-};
 
 export function deriveDoorBindings(
   doors: readonly BindingDoor[],
@@ -59,14 +40,14 @@ export function deriveDoorBindings(
         `door ${doorKey}: ${containing.length} areas have a gate containing its trigger centre (${containing.map((a) => a.areaKey).join(", ")}); the binding is ambiguous`,
       );
     const nearMiss = areas.filter(
-      (a) => !containing.includes(a) && a.gates.some((g) => distanceToRect(g, cx, cy) <= reach),
+      (a) => !containing.includes(a) && a.gates.some((g) => distanceToTileRectPx(g, cx, cy) <= reach),
     );
     if (containing.length === 0 && nearMiss.length > 0)
       throw new Error(
         `door ${doorKey}: no area gate contains its trigger centre, but the gate of ${nearMiss.map((a) => a.areaKey).join(", ")} lies within its reach (${reach}px); move the gate or the trigger`,
       );
 
-    const near = zones.filter((z) => distanceToRect(z.rect, cx, cy) <= reach);
+    const near = zones.filter((z) => distanceToTileRectPx(z.rect, cx, cy) <= reach);
     if (near.length > 1)
       throw new Error(
         `door ${doorKey}: ${near.length} zones lie within the reach of its trigger (${near.map((z) => z.mapKey).join(", ")}); the binding is ambiguous`,

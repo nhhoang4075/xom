@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { placeShape } from "../packages/core/src/sim/shapes.ts";
+import { placeShape } from "@xom/core/sim/shapes";
 import { deriveDoorBindings } from "./door-binding.ts";
 
 const root = join(import.meta.dir, "..");
@@ -51,8 +51,7 @@ const data = {
       trigger: i.trigger,
       doorKey: i.pieces.find((p) => p.door)?.door,
     }))
-    .filter((i) => i.colliders.default.length > 0 || i.doorKey !== undefined)
-    .map((i) => (i.doorKey === undefined ? { ...i, doorKey: undefined } : i)),
+    .filter((i) => i.colliders.default.length > 0 || i.doorKey !== undefined),
 };
 
 const exportedItems = data.items as { doorKey?: string; at: { x: number; y: number }; interact: unknown[] }[];

@@ -11,6 +11,8 @@
     "./rules": "./src/rules/index.ts",
     "./rules/*": "./src/rules/*.ts",
     "./sim": "./src/sim/index.ts",
+    "./sim/map": "./src/sim/map.ts",
+    "./sim/shapes": "./src/sim/shapes.ts",
     "./catalog/items": "./src/catalog/items.ts",
     "./catalog/wearables": "./src/catalog/wearables.ts",
     "./ports/*": "./src/ports/*.ts"
