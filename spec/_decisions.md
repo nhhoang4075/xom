@@ -514,3 +514,10 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Lý do**: một nguồn sự thật cho việc "cửa này thuộc area và zone nào" nằm trong dữ liệu, kiểm tra được lúc sinh dữ liệu thay vì lỗi âm thầm lúc chạy; hình vẽ cửa và mô phỏng không thể lệch; quyền vào zone đổi giữa phiên tới được client.
 - **Cái giá**: dữ liệu sinh có thêm danh sách `doors` và phải sinh lại khi đổi file thiết kế; cửa của bản đồ mới phải có ràng buộc (thiếu thì `buildTeamOfficeMap` báo lỗi); trạng thái cửa vẽ đổi theo nhịp tick 15 lần/giây của bộ dự đoán thay vì từng khung hình; `zone.configured` mới được xử lý phần quyền vào (tên, `privacy`, `mode` chưa được world áp dụng khi nhận event này). Không làm: khai báo ràng buộc cửa bằng tay trong công cụ `design/` (nếu chủ dự án muốn thì là quyết định riêng); api chưa phát `zone.configured` vì `PUT /zones/:zoneId/access` còn hoãn.
 
+## Hộp chân nhân vật 26 × 14 (chủ dự án chốt 03/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 03/12/2026, sau khi vẽ lại va chạm trong công cụ design (bản xuất ghi `hitbox.w` = 26).
+- **Bản gốc**: 28 × 14 px ở chân (quyết định 30/11/2026).
+- **Đổi thành**: **26 × 14 px** ở chân; `HITBOX_W` = 26, chiều cao giữ 14.
+- **Lý do**: chủ dự án đặt 26 khi chỉnh va chạm của đồ.
+- **Cái giá**: mọi test và tài liệu nhắc 28 phải theo 26; vị trí đã tính theo hộp 28 có thể khác vài px.

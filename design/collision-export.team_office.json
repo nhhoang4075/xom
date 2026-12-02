@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "units": "px thế giới (32 px/ô). sortY: đường sắp xếp chiều sâu (như y_sort_origin của Godot), cùng hệ toạ độ riêng với hình (y lên trên từ đáy-trái của đồ). Hình: gốc ở góc đáy-trái của đồ, x sang phải, y lên trên. at và dx,dy của mảnh: at là góc đáy-trái của đồ trong bản đồ (gốc trên-trái, y xuống); dx,dy là góc đáy-trái mảnh so với gốc đồ (y lên)",
  "hitbox": {
-  "w": 28,
+  "w": 26,
   "h": 14,
   "speed": 160
  },
@@ -2004,30 +2004,6 @@
    ]
   },
   {
-   "key": "item_11",
-   "function": null,
-   "builtin": true,
-   "sortY": 4,
-   "sortYAuto": true,
-   "at": {
-    "x": 992,
-    "y": 128
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Theme_Sorter_Singles/19_Hospital_SIngles/Hospital_Singles_3.png",
-     "w": 16,
-     "h": 32,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": []
-   },
-   "interact": []
-  },
-  {
    "key": "item_12",
    "function": null,
    "builtin": true,
@@ -3092,7 +3068,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3126,7 +3103,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3160,7 +3138,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3194,7 +3173,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3228,7 +3208,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3262,7 +3243,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3296,7 +3278,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3330,7 +3313,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_40",
@@ -3494,7 +3478,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3528,7 +3513,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3562,7 +3548,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3596,7 +3583,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3630,7 +3618,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_32",
@@ -3664,7 +3653,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Chair"
   },
   {
    "key": "item_40",
@@ -3948,9 +3938,18 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 2,
+      "y": 2,
+      "w": 90,
+      "h": 24
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Aquarium"
   },
   {
    "key": "item_48",
@@ -3976,7 +3975,8 @@
    "colliders": {
     "default": []
    },
-   "interact": []
+   "interact": [],
+   "name": "Blackboard"
   },
   {
    "key": "item_49",
@@ -4000,9 +4000,18 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 4,
+      "y": 20,
+      "w": 56,
+      "h": 24
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Fireplace"
   },
   {
    "key": "item_52",
@@ -4024,9 +4033,18 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 20,
+      "w": 64,
+      "h": 24
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Small bookcase"
   },
   {
    "key": "item_53",
@@ -4050,9 +4068,18 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 6,
+      "y": 14,
+      "w": 20,
+      "h": 16
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Potted plant"
   },
   {
    "key": "item_54",
@@ -4078,7 +4105,8 @@
    "colliders": {
     "default": []
    },
-   "interact": []
+   "interact": [],
+   "name": "Corkboard"
   },
   {
    "key": "item_56",
@@ -4128,7 +4156,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 4,
+      "y": 14,
+      "w": 24,
+      "h": 30
+     }
+    ]
    },
    "interact": []
   },
@@ -4154,7 +4190,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 8,
+      "y": 4,
+      "w": 20,
+      "h": 56
+     }
+    ]
    },
    "interact": []
   },
@@ -4180,7 +4224,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 2,
+      "w": 96,
+      "h": 32
+     }
+    ]
    },
    "interact": []
   },
@@ -4232,7 +4284,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 2,
+      "y": 16,
+      "w": 26,
+      "h": 16
+     }
+    ]
    },
    "interact": []
   },
@@ -4240,8 +4300,8 @@
    "key": "item_61",
    "function": null,
    "builtin": true,
-   "sortY": 18,
-   "sortYAuto": true,
+   "sortY": 24,
+   "sortYAuto": false,
    "at": {
     "x": 640,
     "y": 832
@@ -4258,16 +4318,32 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 32,
+      "y": 28,
+      "w": 26,
+      "h": 24
+     },
+     {
+      "type": "rect",
+      "x": 6,
+      "y": 28,
+      "w": 24,
+      "h": 12
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Study desk with chair, left"
   },
   {
    "key": "item_62",
    "function": null,
    "builtin": true,
-   "sortY": 18,
-   "sortYAuto": true,
+   "sortY": 24,
+   "sortYAuto": false,
    "at": {
     "x": 768,
     "y": 832
@@ -4284,16 +4360,32 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 6,
+      "y": 28,
+      "w": 26,
+      "h": 24
+     },
+     {
+      "type": "rect",
+      "x": 34,
+      "y": 28,
+      "w": 24,
+      "h": 12
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Study desk with chair, right"
   },
   {
    "key": "item_63",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 12,
+   "sortYAuto": false,
    "at": {
     "x": 1056,
     "y": 832
@@ -4310,16 +4402,25 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 4,
+      "y": 12,
+      "w": 56,
+      "h": 18
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Desk with open book"
   },
   {
    "key": "item_64",
    "function": null,
    "builtin": true,
-   "sortY": 20,
-   "sortYAuto": true,
+   "sortY": 24,
+   "sortYAuto": false,
    "at": {
     "x": 96,
     "y": 896
@@ -4336,7 +4437,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 26,
+      "y": 28,
+      "w": 42,
+      "h": 16
+     }
+    ]
    },
    "interact": []
   },
@@ -4388,7 +4497,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 4,
+      "y": 2,
+      "w": 24,
+      "h": 16
+     }
+    ]
    },
    "interact": []
   },
@@ -4448,8 +4565,8 @@
    "key": "item_61",
    "function": null,
    "builtin": true,
-   "sortY": 18,
-   "sortYAuto": true,
+   "sortY": 24,
+   "sortYAuto": false,
    "at": {
     "x": 640,
     "y": 896
@@ -4466,16 +4583,32 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 32,
+      "y": 28,
+      "w": 26,
+      "h": 24
+     },
+     {
+      "type": "rect",
+      "x": 6,
+      "y": 28,
+      "w": 24,
+      "h": 12
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Study desk with chair, left"
   },
   {
    "key": "item_62",
    "function": null,
    "builtin": true,
-   "sortY": 18,
-   "sortYAuto": true,
+   "sortY": 24,
+   "sortYAuto": false,
    "at": {
     "x": 768,
     "y": 896
@@ -4492,16 +4625,32 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 6,
+      "y": 28,
+      "w": 26,
+      "h": 24
+     },
+     {
+      "type": "rect",
+      "x": 34,
+      "y": 28,
+      "w": 24,
+      "h": 12
+     }
+    ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Study desk with chair, right"
   },
   {
    "key": "item_66",
    "function": null,
    "builtin": true,
-   "sortY": 4,
-   "sortYAuto": true,
+   "sortY": 16,
+   "sortYAuto": false,
    "at": {
     "x": 1184,
     "y": 928
@@ -4518,7 +4667,53 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "poly",
+      "points": [
+       [
+        62,
+        16
+       ],
+       [
+        32,
+        16
+       ],
+       [
+        32,
+        28
+       ],
+       [
+        14,
+        28
+       ],
+       [
+        14,
+        40
+       ],
+       [
+        32,
+        40
+       ],
+       [
+        32,
+        58
+       ],
+       [
+        62,
+        58
+       ],
+       [
+        62,
+        58
+       ],
+       [
+        62,
+        58
+       ]
+      ]
+     }
+    ]
    },
    "interact": []
   },
@@ -4570,7 +4765,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 10,
+      "y": 4,
+      "w": 20,
+      "h": 44
+     }
+    ]
    },
    "interact": []
   },
@@ -4622,7 +4825,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 14,
+      "y": 4,
+      "w": 16,
+      "h": 46
+     }
+    ]
    },
    "interact": []
   },
@@ -4653,7 +4864,7 @@
      {
       "type": "rect",
       "x": 0,
-      "y": 2,
+      "y": 4,
       "w": 64,
       "h": 24
      }
@@ -4662,14 +4873,14 @@
      {
       "type": "rect",
       "x": 0,
-      "y": 2,
+      "y": 4,
       "w": 10,
       "h": 24
      },
      {
       "type": "rect",
       "x": 54,
-      "y": 2,
+      "y": 4,
       "w": 10,
       "h": 24
      }
@@ -4682,7 +4893,8 @@
      "y": 32,
      "r": 80
     }
-   ]
+   ],
+   "name": "Entrance sliding door"
   },
   {
    "key": "item_76",
@@ -4740,7 +4952,8 @@
      "y": 30,
      "r": 80
     }
-   ]
+   ],
+   "name": "Meeting room door"
   },
   {
    "key": "item_76",
@@ -4798,7 +5011,8 @@
      "y": 30,
      "r": 80
     }
-   ]
+   ],
+   "name": "Meeting room door"
   },
   {
    "key": "item_77",
@@ -4859,11 +5073,12 @@
    "interact": [
     {
      "type": "circle",
-     "x": 32,
-     "y": 48,
+     "x": 42,
+     "y": 32,
      "r": 80
     }
-   ]
+   ],
+   "name": "Event hall door"
   },
   {
    "key": "item_76",
@@ -4921,7 +5136,8 @@
      "y": 30,
      "r": 80
     }
-   ]
+   ],
+   "name": "Meeting room door"
   },
   {
    "key": "item_76",
@@ -4979,7 +5195,8 @@
      "y": 30,
      "r": 80
     }
-   ]
+   ],
+   "name": "Meeting room door"
   },
   {
    "key": "item_31",
@@ -5112,7 +5329,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Long meeting table with chairs (8 pieces)"
   },
   {
    "key": "item_03",
@@ -5161,11 +5379,11 @@
       "points": [
        [
         0,
-        70
+        66
        ],
        [
-        28,
-        70
+        26,
+        66
        ],
        [
         28,
@@ -5177,11 +5395,11 @@
        ],
        [
         132,
-        70
+        66
        ],
        [
         160,
-        70
+        66
        ],
        [
         160,
@@ -5195,7 +5413,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Reception desk"
   },
   {
    "key": "item_04",
@@ -5319,7 +5538,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Long meeting table with chairs (9 pieces)"
   },
   {
    "key": "item_10",
@@ -5358,7 +5578,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Large bookcase"
   },
   {
    "key": "item_78",
@@ -5386,7 +5607,6 @@
      "sy": 8368,
      "w": 16,
      "h": 32,
-     "z": 1,
      "dx": 32,
      "dy": 32
     },
@@ -5449,7 +5669,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "name": "Computer desk"
   },
   {
    "key": "item_79",

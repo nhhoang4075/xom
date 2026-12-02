@@ -123,7 +123,7 @@ Thế giới dịu và hơi trung tính để UI (nền tối/sáng tối giản
 | Ô (nét vẽ) | 16 × 16 px, build phóng ×2 nearest | (đề xuất) |
 | Khung nhân vật | 32 × 64 px thế giới (16 × 32 nét), 1 × 2 ô | Chi tiết ở `13-avatar.md` |
 | Chiều cao nhìn thấy của nhân vật | ~54 px (~1,7 ô), đầu to (~2,7 đầu) | |
-| Hộp va chạm nhân vật | 28 × 14 px ở chân, tâm dưới khung | Chủ dự án chốt 30/11/2026 sau khi thử bằng thanh kéo trong prototype: 20 × 12 làm nhân vật lấn vào hình đồ và bị che ngang; 32 bằng đúng bề ngang nhân vật. Xem `_decisions.md` |
+| Hộp va chạm nhân vật | 26 × 14 px ở chân, tâm dưới khung | Chủ dự án đổi từ 28 sang 26 ngày 03/12/2026 (trước đó chốt 30/11/2026 sau khi thử bằng thanh kéo trong prototype: 20 × 12 làm nhân vật lấn vào hình đồ và bị che ngang; 32 bằng đúng bề ngang nhân vật. Xem `_decisions.md` |
 | Va chạm giữa nhân vật | Không: đi xuyên nhau | `_decisions.md` 04/11/2026 |
 | Lọt khe | Lấn tối đa 6 px vào mép vật chắn thì tự đẩy nhẹ cho lọt | Tránh kẹt ở khung cửa và góc đồ vật |
 | Vị trí avatar `x, y` | Điểm giữa chân (đáy khung) | Server, Tiled và Phaser cùng quy ước (đề xuất; khớp `04-realtime.md`) |
@@ -446,6 +446,7 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | 17/10/2026 | v0.1: bản đầu |
 | 04/11/2026 | Spec thế giới là bản nháp viết trước khi có asset. Va chạm theo hình của đồ vật (`collider`, `interact`, §4.3a), `footprint` chỉ còn cho bắt dính và luật đặt đồ; tường bám chân tường; nhân vật đi xuyên nhau; lọt khe 6 px; hitbox nhân vật là hằng số tạm. Xem `_decisions.md` |
 | 30/11/2026 | §4.3a: hình `circle`, va chạm theo trạng thái, tường theo loại sprite, `sortY`; hộp chân 28 × 14 (xem `_decisions.md`). |
+| 03/12/2026 | §3: hộp chân đổi từ 28 × 14 sang 26 × 14 (xem `_decisions.md`). |
 | 02/12/2026 | §4.3a: `trigger` (`auto`/`press`) cho `interact`; §4.1: `team_office` v1 lấy dữ liệu vẽ từ công cụ `design/` thay Tiled (xem `_decisions.md`). |
 | 02/12/2026 | §4.3a, §7.1: cửa chạy hoạt ảnh qua các khung trung gian của sheet nguồn thay vì đổi khung tức thì; chỉ là phần vẽ (xem `_decisions.md`). |
 | 03/12/2026 | §4.2, §5: tường sắp theo `sortY` như đồ vật (depth `1000 + sortY`), đồ treo tường vẽ ở đường của ô tường nó treo cộng 0,5 thay cho depth cố định 3 và 4 (xem `_decisions.md`). |

@@ -51,7 +51,7 @@ describe("team_office map", () => {
     for (const s of map.spawns) expect(canStand(map, s.tx * TILE_PX + 16, s.ty * TILE_PX + 16)).toBe(true);
   });
 
-  test("hitbox in the design is 28 x 14", () => {
+  test("hitbox in the design is 26 x 14", () => {
     expect(exported.hitbox.w).toBe(HITBOX_W);
     expect(exported.hitbox.h).toBe(HITBOX_H);
   });
@@ -121,11 +121,11 @@ describe("walls and items", () => {
     expect(map.overlapsObstacle(foot(864 + 3, 50))).toBe(false);
   });
 
-  test("an undrawn decorative item (item_47 at (416, 768), no collider) does not block", () => {
-    const item = exported.items.find((i: { key: string }) => i.key === "item_47");
+  test("an undrawn decorative item (item_56 at (128, 768), no collider) does not block", () => {
+    const item = exported.items.find((i: { key: string }) => i.key === "item_56");
     expect(item.colliders.default).toEqual([]);
     const map = createMap(buildTeamOfficeMap());
-    expect(map.overlapsObstacle(foot(432, 764))).toBe(false);
+    expect(map.overlapsObstacle(foot(item.at.x + 8, item.at.y - 4))).toBe(false);
   });
 
   test("a drawn item blocks (item_12 at (96, 160))", () => {

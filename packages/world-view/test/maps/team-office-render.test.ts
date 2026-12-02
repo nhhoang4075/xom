@@ -116,8 +116,8 @@ describe("team_office render map", () => {
     expect(map.spawns).toEqual(layout.spawns.map((s) => ({ tx: s.x, ty: s.y })));
   });
 
-  test("hitbox is the drawn collision hitbox (28 x 14)", () => {
+  test("hitbox is the drawn collision hitbox (26 x 14)", () => {
     expect(map.hitbox).toEqual({ w: collision.hitbox.w, h: collision.hitbox.h });
-    expect(map.hitbox).toEqual({ w: 28, h: 14 });
+    expect(map.hitbox).toEqual({ w: 26, h: 14 });
   });
 });

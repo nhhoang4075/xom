@@ -43,8 +43,8 @@ const ITEM_03_POLY: CollisionShape = {
 };
 
 describe("foot box constants", () => {
-  test("28 x 14", () => {
-    expect(HITBOX_W).toBe(28);
+  test("26 x 14", () => {
+    expect(HITBOX_W).toBe(26);
     expect(HITBOX_H).toBe(14);
   });
 });
@@ -95,8 +95,8 @@ describe("placeShape", () => {
 describe("boxOverlapsShape", () => {
   const rect = placeShape({ type: "rect", x: 0, y: 0, w: 64, h: 32 }, { x: 100, y: 200 });
   test("touching edge is not an overlap, one pixel in is", () => {
-    expect(boxOverlapsShape(foot(86, 190), rect)).toBe(false);
-    expect(boxOverlapsShape(foot(87, 190), rect)).toBe(true);
+    expect(boxOverlapsShape(foot(87, 190), rect)).toBe(false);
+    expect(boxOverlapsShape(foot(88, 190), rect)).toBe(true);
     expect(boxOverlapsShape(foot(130, 168), rect)).toBe(false);
     expect(boxOverlapsShape(foot(130, 169), rect)).toBe(true);
   });

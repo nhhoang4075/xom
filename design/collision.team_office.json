@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "scene": "team_office",
   "units": "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line in the same coordinates as shapes; when absent the lowest visible row is used (auto). walls: keyed by sprite-hash id (wall_<pixel hash>h<height in art px>); items: keyed by item id.",
-  "hitbox": { "w": 28, "h": 14, "speed": 160 },
+  "hitbox": { "w": 26, "h": 14, "speed": 160 },
   "walls": {
     "wall_5a1ff985h16": { "default": [{ "type": "rect", "x": 18, "y": -30, "w": 14, "h": 64 }] },
     "wall_93964e85h16": { "default": [{ "type": "rect", "x": 0, "y": -30, "w": 14, "h": 64 }] },
