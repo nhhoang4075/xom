@@ -232,11 +232,10 @@ describe("SpaceSim with doors", () => {
     // Circle center (224, 450) r 80: foot (224, 559) is 109 away (door closed).
     join(AN, 224, 559);
     join(MINH, 200, 559);
-    let seq = 0;
     const hold = (userId: string, dx: number, dy: number, ticks: number) => {
       for (let i = 0; i < ticks; i++) {
         now += TICK_MS;
-        s.move(userId, { seq: ++seq, dx, dy }, now);
+        s.move(userId, { tick: s.currentTick + 1, dx, dy }, now);
         s.tick(now);
       }
     };

@@ -1,4 +1,6 @@
 export * from "#src/sim/maps/team-office.ts";
+export * from "./clock-sync.ts";
+export * from "./lead-controller.ts";
 export * from "./map.ts";
 export * from "./movement.ts";
 export * from "./prediction.ts";

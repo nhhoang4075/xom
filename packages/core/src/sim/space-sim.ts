@@ -10,7 +10,7 @@
  * media:granted/revoked, ghi `zone_visits`/`chat_messages`, nhịp chung, phiên tập trung, đồ vật.
  */
 import { DIRS } from "@xom/protocol/enums";
-import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
+import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import { CHAT, chatAllowed } from "#src/rules/limits.ts";
 import { can } from "#src/rules/permissions.ts";
 import {
@@ -27,17 +27,20 @@ import {
 } from "#src/rules/zone.ts";
 import { createMap, type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
 import {
-  applyInputs,
+  advanceIntent,
   type BlockReason,
   canStand,
-  capInputQueue,
   type EntryVerdict,
   footTx,
   footTy,
-  type Intent,
+  type IntentState,
+  idleIntent,
+  MAX_INPUT_AHEAD_TICKS,
+  type MoveCommand,
   type StandContext,
   stepPosition,
   syncDoors,
+  TICK_MS,
   zoneAtFoot,
 } from "./movement.ts";
 
@@ -164,11 +167,20 @@ export interface ZoneRuntime {
 
 // ---------- kiểu nội bộ ----------
 
-interface MoveInput {
-  seq: number;
-  dx: number;
-  dy: number;
+export interface MoveInput extends MoveCommand {
+  tick: number;
   dir?: Dir;
+}
+
+interface BufferedInput extends MoveCommand {
+  dir?: Dir;
+  slackMs: number;
+}
+
+export interface InputStats {
+  tick: number;
+  late: number;
+  slackMs?: number;
 }
 
 interface Avatar {
@@ -186,9 +198,10 @@ interface Avatar {
   moving: boolean;
   presence: Presence;
   zoneId: string | null;
-  intent: Intent;
-  queue: MoveInput[];
-  lastSeq: number;
+  intent: IntentState;
+  inputs: Map<number, BufferedInput>;
+  lateInputs: number;
+  minSlackMs: number | null;
   /** Ân hạn: tới lúc này thì rời hẳn; null = đang kết nối. */
   graceUntil: number | null;
   presenceBeforeGrace: PresenceStateValue;
@@ -198,7 +211,7 @@ interface Avatar {
   blockedAt: Map<string, number>;
   focusSession: Msg<"space:snapshot">["self"]["focusSession"];
   /** Giá trị đã gửi gần nhất trong avatars:delta. */
-  sent: { x: number; y: number; state: number; seq: number };
+  sent: { x: number; y: number; state: number };
 }
 
 interface KnockRec extends Knock {
@@ -243,6 +256,7 @@ export class SpaceSim {
   private activeMeetups: Msg<"space:snapshot">["activeMeetups"];
 
   private tickNo = 0;
+  private lastTickAt: number | null = null;
   private readonly avatars = new Map<string, Avatar>();
   private readonly freedShortIds: number[] = [];
   private nextShortId = 0;
@@ -344,6 +358,8 @@ export class SpaceSim {
         existing.graceUntil = null;
         this.setPresenceState(existing, existing.presenceBeforeGrace);
       }
+      this.clearInputs(existing);
+      existing.lateInputs = 0;
       existing.look = p.look;
       existing.role = p.role;
       existing.isVisitor = p.isVisitor ?? false;
@@ -373,18 +389,19 @@ export class SpaceSim {
       moving: false,
       presence: { state: "online", activity: null },
       zoneId: null,
-      intent: { dx: 0, dy: 0, at: now },
-      queue: [],
-      lastSeq: 0,
+      intent: idleIntent(),
+      inputs: new Map(),
+      lateInputs: 0,
+      minSlackMs: null,
       graceUntil: null,
       presenceBeforeGrace: "online",
       zoneAccess: new Set(p.zoneAccess ?? []),
       passes: new Map(),
       blockedAt: new Map(),
       focusSession: p.focusSession ?? null,
-      sent: { x: 0, y: 0, state: 0, seq: 0 },
+      sent: { x: 0, y: 0, state: 0 },
     };
-    av.sent = { x: Math.round(av.x), y: Math.round(av.y), state: 0, seq: 0 };
+    av.sent = { x: Math.round(av.x), y: Math.round(av.y), state: 0 };
     this.avatars.set(av.userId, av);
 
     r.out.push({ to: toUser(av.userId), message: this.snapshot(av.userId, now, false) as ServerMessage });
@@ -413,8 +430,7 @@ export class SpaceSim {
     if (!av || av.graceUntil !== null) return r;
     av.presenceBeforeGrace = av.presence.state === "away" ? "online" : av.presence.state;
     av.graceUntil = now + GRACE_MS;
-    av.queue = [];
-    av.intent = { dx: 0, dy: 0, at: now };
+    this.clearInputs(av);
     this.setPresenceState(av, "away");
     return r;
   }
@@ -428,13 +444,12 @@ export class SpaceSim {
       spaceId: this.spaceId,
       tick: this.tickNo,
       t: now,
-      protocolVersion: 1,
+      protocolVersion: PROTOCOL_VERSION,
       self: {
         userId,
         shortId: me.shortId,
         role: me.role,
         resumed,
-        lastSeq: me.lastSeq,
         focusSession: me.focusSession,
       },
       spaceLevel: this.spaceLevel,
@@ -491,27 +506,54 @@ export class SpaceSim {
 
   // ---------- di chuyển ----------
 
-  /** Nhận ý định di chuyển (`avatar:move`); chỉ xếp hàng, tick sau mới áp. Client không gửi toạ độ nên không dịch chuyển tức thời; `seq` phải tăng dần (input cũ bị bỏ). */
-  move(userId: string, input: MoveInput, _now: number): SimResult {
+  /** Nhận ý định di chuyển (`avatar:move`) gắn `tick`; chỉ vào bộ đệm, tới tick đó mới áp. Nhãn ≤ tick đã xử lý thì bỏ và tính `late`; nhãn quá xa phía trước thì bỏ, không tính `late`. */
+  move(userId: string, input: MoveInput, now: number): SimResult {
     const r = emptyResult();
     const av = this.avatars.get(userId);
     if (!av) return this.reject(r, userId, "avatar:move", { code: "not_joined" });
     if (av.graceUntil !== null) return r;
     const okAxis = (n: number) => Number.isInteger(n) && n >= -1 && n <= 1;
-    if (!Number.isInteger(input.seq) || input.seq <= 0 || !okAxis(input.dx) || !okAxis(input.dy))
+    if (!Number.isInteger(input.tick) || input.tick < 0 || !okAxis(input.dx) || !okAxis(input.dy))
       return this.reject(r, userId, "avatar:move", { code: "validation_failed" });
-    const lastQueued = av.queue.length ? (av.queue[av.queue.length - 1]?.seq ?? 0) : av.lastSeq;
-    if (input.seq <= lastQueued) return r;
-    av.queue.push({ seq: input.seq, dx: input.dx, dy: input.dy, dir: input.dir });
-    // Chặn hàng đợi phình khi tick chậm: chỉ cần giữ input mới nhất.
-    capInputQueue(av.queue);
+    if (input.tick <= this.tickNo) {
+      av.lateInputs += 1;
+      return r;
+    }
+    if (input.tick > this.tickNo + MAX_INPUT_AHEAD_TICKS) return r;
+    av.inputs.set(input.tick, {
+      dx: input.dx,
+      dy: input.dy,
+      dir: input.dir,
+      slackMs: this.scheduledRunTime(input.tick, now) - now,
+    });
     return r;
+  }
+
+  /** Số liệu đầu vào cho `connection:pong`; đọc xong thì xoá `slackMs` nhỏ nhất đang giữ. */
+  consumeInputStats(userId: string): InputStats {
+    const av = this.avatars.get(userId);
+    if (!av) return { tick: this.tickNo, late: 0 };
+    const stats: InputStats = { tick: this.tickNo, late: av.lateInputs };
+    if (av.minSlackMs !== null) stats.slackMs = av.minSlackMs;
+    av.minSlackMs = null;
+    return stats;
+  }
+
+  private scheduledRunTime(tick: number, now: number): number {
+    return (this.lastTickAt ?? now) + (tick - this.tickNo) * TICK_MS;
+  }
+
+  private clearInputs(av: Avatar): void {
+    av.inputs.clear();
+    av.intent = idleIntent();
+    av.minSlackMs = null;
   }
 
   /** Chạy một tick, world gọi {@link TICK_HZ} lần/giây: hết ân hạn thì rời; hết hạn xin vào; áp input, đi, va chạm; vào/ra zone; gộp presence; cuối cùng `avatars:delta` chỉ chứa avatar thay đổi. */
   tick(now: number): SimResult {
     const r = emptyResult();
     this.tickNo++;
+    this.lastTickAt = now;
 
     for (const av of [...this.avatars.values()])
       if (av.graceUntil !== null && now >= av.graceUntil) this.removeAvatar(av, now, r);
@@ -520,7 +562,7 @@ export class SpaceSim {
 
     this.updateDoors();
     for (const av of this.avatars.values()) {
-      this.applyInputs(av, now);
+      this.applyBufferedInput(av);
       this.stepAvatar(av, now, r);
     }
     for (const av of this.avatars.values()) this.syncZone(av, now, r);
@@ -542,9 +584,9 @@ export class SpaceSim {
       const x = Math.max(0, Math.round(av.x));
       const y = Math.max(0, Math.round(av.y));
       const s = av.sent;
-      if (x !== s.x || y !== s.y || state !== s.state || av.lastSeq !== s.seq) {
-        delta.push([av.shortId, x, y, state, av.lastSeq]);
-        av.sent = { x, y, state, seq: av.lastSeq };
+      if (x !== s.x || y !== s.y || state !== s.state) {
+        delta.push([av.shortId, x, y, state]);
+        av.sent = { x, y, state };
       }
     }
     if (delta.length)
@@ -560,14 +602,15 @@ export class SpaceSim {
     syncDoors(this.map, this.avatars.values());
   }
 
-  private applyInputs(av: Avatar, now: number): void {
+  private applyBufferedInput(av: Avatar): void {
+    const input = av.inputs.get(this.tickNo) ?? null;
+    for (const tick of av.inputs.keys()) if (tick <= this.tickNo) av.inputs.delete(tick);
     if (av.graceUntil !== null) return;
-    const inputs = av.queue.splice(0);
-    for (const i of inputs) {
-      av.lastSeq = i.seq;
-      av.dir = i.dir ?? dirFromInput(i.dx, i.dy, av.dir);
+    if (input) {
+      av.dir = input.dir ?? dirFromInput(input.dx, input.dy, av.dir);
+      av.minSlackMs = av.minSlackMs === null ? input.slackMs : Math.min(av.minSlackMs, input.slackMs);
     }
-    av.intent = applyInputs(av.intent, inputs, now);
+    av.intent = advanceIntent(av.intent, input, this.tickNo);
   }
 
   private stepAvatar(av: Avatar, now: number, r: SimResult): void {
@@ -775,8 +818,7 @@ export class SpaceSim {
     const pos = this.pickPosition({ role: av.role, zoneAccess: [...av.zoneAccess], savedPosition: null });
     av.x = pos.x;
     av.y = pos.y;
-    av.queue = [];
-    av.intent = { dx: 0, dy: 0, at: now };
+    this.clearInputs(av);
   }
 
   /** Khoá phòng (`zone:lock`) zone mà user đang đứng. Cần quyền `zone.lock`; zone private hoặc đã khoá thì từ chối. Phát `zone:locked` và ack. */
