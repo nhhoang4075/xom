@@ -1,7 +1,5 @@
-/** Reads the map indicator colours from the design tokens (`--xom-color-*`). Needs the DOM. */
 import type { WorldColors } from "@xom/world-view";
 
-/** Colours of zones, labels and the own avatar outline, from the CSS variables of the page. */
 export function readWorldColors(): WorldColors {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;

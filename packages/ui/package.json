@@ -7,7 +7,7 @@
     "#src/*": "./src/*",
     "#tokens/*": "./tokens/*"
   },
-  "description": "Design token và component React dùng chung của Xóm",
+  "description": "Shared design tokens and React components of Xóm",
   "exports": {
     ".": "./src/index.ts",
     "./tokens.css": "./tokens/tokens.css",

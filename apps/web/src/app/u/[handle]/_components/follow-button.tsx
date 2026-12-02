@@ -13,11 +13,6 @@ interface FollowButtonProps {
   onFollowChange?: (followed: boolean) => void;
 }
 
-/**
- * Nút theo dõi / đang theo dõi trên trang hồ sơ người dùng (spec/10-ui.md §6.3).
- * Dùng useOptimisticPatch (TanStack Query), không toast thành công khi theo dõi.
- * Ẩn trên hồ sơ chính mình. Khách chưa đăng nhập bấm nút sẽ chuyển tới /login?next=...
- */
 export function FollowButton({ targetUserId, initialFollowedByMe, isMe, onFollowChange }: FollowButtonProps) {
   const router = useRouter();
   const { me } = useAuth();
@@ -45,7 +40,7 @@ export function FollowButton({ targetUserId, initialFollowedByMe, isMe, onFollow
   if (isMe) return null;
 
   function handleToggle() {
-    if (me === undefined) return; // Đang tải thông tin phiên, không làm gì
+    if (me === undefined) return;
     if (me === null) {
       router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;

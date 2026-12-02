@@ -3,29 +3,10 @@
 import { useMemo, useState } from "react";
 import { photoUrl } from "#src/lib/photo.ts";
 
-const BG_PALETTE = [
-  "#E0F2FE", // sky-100
-  "#FCE7F3", // pink-100
-  "#FEF3C7", // amber-100
-  "#DCFCE7", // emerald-100
-  "#F3E8FF", // purple-100
-  "#FFEDD5", // orange-100
-  "#E0E7FF", // indigo-100
-  "#F1F5F9", // slate-100
-];
+const BG_PALETTE = ["#E0F2FE", "#FCE7F3", "#FEF3C7", "#DCFCE7", "#F3E8FF", "#FFEDD5", "#E0E7FF", "#F1F5F9"];
 
-const TEXT_PALETTE = [
-  "#0369A1", // sky-700
-  "#BE185D", // pink-700
-  "#B45309", // amber-700
-  "#15803D", // emerald-700
-  "#7E22CE", // purple-700
-  "#C2410C", // orange-700
-  "#4338CA", // indigo-700
-  "#334155", // slate-700
-];
+const TEXT_PALETTE = ["#0369A1", "#BE185D", "#B45309", "#15803D", "#7E22CE", "#C2410C", "#4338CA", "#334155"];
 
-/** Sinh chỉ số màu cố định [0..7] từ chuỗi id/tên. */
 function pickColorIndex(id: string): number {
   let hash = 0;
   for (let i = 0; i < id.length; i++) {
@@ -44,11 +25,6 @@ export interface AvatarProps {
   style?: React.CSSProperties;
 }
 
-/**
- * Component hiển thị ảnh đại diện (spec/10-ui.md §3).
- * Tròn, kích thước 20/24/32/40/64/96 px.
- * Không có ảnh hoặc nạp lỗi: chữ cái đầu trên nền 1 trong 8 màu nhạt cố định sinh từ userId.
- */
 export function Avatar({
   photoKey,
   displayName,

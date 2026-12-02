@@ -1,6 +1,5 @@
 import type { WorldModel } from "#src/lib/world/model.ts";
 
-/** Text alternative of the map for screen readers (spec/10-ui.md §7.2): the rooms and the people present. */
 export function MapTextAlternative({ model }: { model: WorldModel }) {
   return (
     <section className="sr-only" aria-label="Nội dung thay thế của bản đồ">

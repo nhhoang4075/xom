@@ -9,7 +9,6 @@ const KEY_DIRS: Record<string, "up" | "down" | "left" | "right"> = {
   arrowright: "right",
 };
 
-/** Physical keys (`KeyboardEvent.code`) that move the avatar, mapped to the names used by {@link intentFromKeys}. `code` is used, not `key`, because with an IME (Vietnamese Telex) `key` differs between keydown and keyup ("Process", "đ"), which leaves a key stuck as held. */
 const CODE_KEYS: Record<string, string> = {
   KeyW: "w",
   ArrowUp: "arrowup",
@@ -21,18 +20,15 @@ const CODE_KEYS: Record<string, string> = {
   ArrowRight: "arrowright",
 };
 
-/** Maps `KeyboardEvent.code` to a movement key name (WASD or arrows), or `null` if it is not a movement key. */
 export function moveKey(code: string): string | null {
   return CODE_KEYS[code] ?? null;
 }
 
-/** Ý định di chuyển gửi cho server (`avatar:move`): `dx`, `dy` là -1, 0 hoặc 1; server mới là bên tính vị trí. */
 export interface Intent {
   dx: -1 | 0 | 1;
   dy: -1 | 0 | 1;
 }
 
-/** Gộp các phím đang giữ thành một {@link Intent}; hai phím ngược chiều triệt tiêu nhau như hầu hết game. */
 export function intentFromKeys(keys: Iterable<string>): Intent {
   let dx = 0;
   let dy = 0;

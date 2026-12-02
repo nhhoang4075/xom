@@ -1,67 +1,74 @@
 # @xom/ui
 
-Design token và component React dùng chung của Xóm. Quy tắc thiết kế đầy đủ ở [`spec/10-ui.md`](../../spec/10-ui.md); bản xem trước token ở [`design/ui-preview.html`](../../design/ui-preview.html); danh mục token và component chạy thật ở trang `/design` của `apps/web` (chỉ bản dev).
+Shared design tokens and React components of Xóm. The full design rules are in [`spec/10-ui.md`](../../spec/10-ui.md); the token preview is [`design/ui-preview.html`](../../design/ui-preview.html); the live catalog of tokens and components is the `/design` page of `apps/web` (dev builds only).
 
-## Cấu trúc package
+## Package layout
 
 ```
 packages/ui
 ├── tokens/
-│   ├── tokens.json         nguồn sự thật của mọi token (sửa tay)
-│   ├── tokens.css          CSS variables --xom-*, sinh từ JSON (không sửa tay)
-│   └── contrast.test.ts    kiểm tra tương phản WCAG AA
+│   ├── tokens.json         source of truth of every token (edited by hand)
+│   ├── tokens.css          --xom-* CSS variables, generated from the JSON (never edited by hand)
+│   └── contrast.test.ts    WCAG AA contrast checks
 ├── scripts/
 │   ├── build-tokens.ts     tokens.json -> tokens.css
 │   └── build-preview.ts    tokens.css + design/ui-preview.src.html -> design/ui-preview.html
 ├── src/
-│   ├── index.ts            xuất mọi component (`import { Button } from "@xom/ui"`)
-│   ├── <component>/        mỗi component một thư mục
+│   ├── index.ts            exports every component (`import { Button } from "@xom/ui"`)
+│   ├── <component>/        one folder per component
 │   │   ├── <component>.tsx
-│   │   ├── <component>.css (chỉ khi cần; chỉ dùng token --xom-*)
+│   │   ├── <component>.css (only when needed; uses --xom-* tokens only)
 │   │   ├── index.ts
-│   │   └── README.md       mục đích, props, trạng thái, truy cập, token, kiểm thử
-│   └── shared/             hàm và khai báo kiểu dùng chung, không phải component
+│   │   └── README.md       purpose, props, states, accessibility, tokens, testing
+│   └── shared/             shared functions and type declarations that are not components
 └── test/
-    ├── rules/              luật giữ bằng máy cho cả package
-    └── <component>/        test hành vi, thư mục con trùng `src/`
+    ├── rules/              package-wide rules enforced by tests
+    └── <component>/        behaviour tests, subfolders mirror `src/`
 ```
 
-Component hiện có: `button`, `badge`, `card`, `field`, `toast`. Chỉ đưa vào đây nguyên tố **không biết khái niệm của Xóm** (nút, ô nhập, thẻ...). Thứ có tên riêng của Xóm (ảnh đại diện theo `photoKey`, huy hiệu vai trò, chip phòng, ví Xu...) ở `apps/web`, dựng từ các nguyên tố này.
+Current components: `button`, `badge`, `card`, `field`, `toast`. Only primitives that **know no Xóm concept** belong here (button, input, card and so on). Things with a Xóm name of their own (avatar by `photoKey`, role badge, room chip, Xu wallet and so on) live in `apps/web` and are built from these primitives.
 
-## Thêm một component
+## Adding a component
 
-1. Đọc mục tương ứng trong `spec/10-ui.md` §6 và chép các giá trị cụ thể (cỡ, bo góc, trạng thái, `aria-*`) thành yêu cầu. Chưa làm được thì dừng và hỏi chủ dự án, không thay bằng thứ "đơn giản hơn".
-2. Tạo `src/<tên>/` với `<tên>.tsx`, `<tên>.css` nếu cần, `index.ts`, `README.md` theo mẫu các component đang có (đủ các mục `Purpose`, `Props`, `States`, `Accessibility`, `Tokens`, `Testing`).
-3. Class CSS bắt đầu bằng `xom-`; biến cục bộ của component không bắt đầu bằng `--xom-` (ví dụ `--button-height`); màu, cỡ, khoảng cách, bo góc, bóng, thời lượng đều lấy từ token ngữ nghĩa. Không mã màu thô, không bảng màu thô, không tự đổi theme.
-4. Thêm dòng `export * from "./<tên>/index.ts";` vào `src/index.ts`.
-5. Thêm `test/<tên>/<tên>.test.tsx` cho hành vi suy từ spec, và thêm cặp màu mới vào `tokens/contrast.test.ts` nếu dùng màu chưa được kiểm tra.
-6. Thêm mục trình diễn đủ trạng thái vào trang `/design` (`apps/web/src/app/design/_components/`).
-7. Chạy `bun run check`. Các luật trong `test/rules/` báo ngay thiếu README hay `index.ts`, mã màu thô, hoặc biến `--xom-*` không tồn tại.
+1. Read its section in `spec/10-ui.md` §6 and copy the concrete values (size, radius, states, `aria-*`) as requirements. If one cannot be done yet, stop and ask the project owner; do not replace it with something "simpler".
+2. Create `src/<name>/` with `<name>.tsx`, `<name>.css` if needed, `index.ts` and `README.md` following the existing components (all of `Purpose`, `Props`, `States`, `Accessibility`, `Tokens`, `Testing`).
+3. CSS classes start with `xom-`; component-local variables do not start with `--xom-` (for example `--button-height`); colors, sizes, spacing, radius, shadows and durations all come from semantic tokens. No raw color values, no raw palette, no theme switching of its own.
+4. Add `export * from "./<name>/index.ts";` to `src/index.ts`.
+5. Add `test/<name>/<name>.test.tsx` for behaviour derived from the spec, and add new color pairs to `tokens/contrast.test.ts` when using a color that is not checked yet.
+6. Add a showcase with every state to the `/design` page (`apps/web/src/app/design/_components/`).
+7. Run `bun run check`. The rules in `test/rules/` report a missing README or `index.ts`, raw color values, or `--xom-*` variables that do not exist.
 
-Quy ước code: không comment trong code, giải thích nằm ở README của component; tên định danh và tên file bằng tiếng Anh, kebab-case cho file, PascalCase cho component; import trong package dùng `#src/...` kèm đuôi file.
+Code conventions: no comments in code, explanations live in the component README; identifiers and file names in English, kebab-case files, PascalCase components; imports inside the package use `#src/...` with the file extension.
 
-## Nguồn sự thật
+## Source of truth
 
-| File | Là gì | Sửa tay? |
+| File | What it is | Edit by hand? |
 |---|---|---|
-| `tokens/tokens.json` | **Nguồn sự thật**: bảng màu, màu ngữ nghĩa sáng/tối, chữ, khoảng cách, bo góc, đổ bóng, z-index, breakpoint, chuyển động, kích thước HUD | Có |
-| `tokens/tokens.css` | CSS variables `--xom-*`, sinh từ JSON | **Không**, chạy `bun run tokens` |
-| `tokens/contrast.test.ts` | Kiểm tra tương phản WCAG AA cho các cặp chữ/nền, kể cả chữ trên HUD đè lên bản đồ | Thêm cặp khi thêm token màu |
+| `tokens/tokens.json` | **Source of truth**: palette, light and dark semantic colors, type, spacing, radius, shadows, z-index, breakpoints, motion, HUD sizes | Yes |
+| `tokens/tokens.css` | `--xom-*` CSS variables generated from the JSON | **No**, run `bun run tokens` |
+| `tokens/contrast.test.ts` | WCAG AA contrast checks for text and background pairs, including HUD text over the map | Add a pair when adding a color token |
 
-## Token được sinh thế nào
+## How tokens are generated
 
-`tokens.json` -> `scripts/build-tokens.ts` -> `tokens/tokens.css` (rồi Biome format) -> `scripts/build-preview.ts` nhúng CSS vào `design/ui-preview.src.html` để ra `design/ui-preview.html`. Chỉ sửa `tokens.json`, rồi chạy:
+The script writes no comments into `tokens.css`; the conventions of the generated file are recorded here:
+
+- The file is generated from `tokens/tokens.json` with `bun run tokens` and is never edited by hand.
+- The theme follows the system by default; force it with `<html data-theme="light|dark">`.
+- With reduced motion every duration drops to near zero and state changes stay instant.
+- With reduced transparency the HUD is almost opaque so text always stays readable over the map.
+
+`tokens.json` -> `scripts/build-tokens.ts` -> `tokens/tokens.css` (then Biome format) -> `scripts/build-preview.ts` embeds the CSS into `design/ui-preview.src.html` to produce `design/ui-preview.html`. Edit only `tokens.json`, then run:
 
 ```sh
 cd packages/ui
-bun run tokens   # sinh lại tokens.css (đã format bằng Biome) và design/ui-preview.html
-bun run preview  # chỉ ghép lại design/ui-preview.html từ design/ui-preview.src.html
-bun test         # tương phản, luật của package, test component
+bun run tokens   # regenerate tokens.css (Biome formatted) and design/ui-preview.html
+bun run preview  # only rebuild design/ui-preview.html from design/ui-preview.src.html
+bun test         # contrast, package rules, component tests
 ```
 
-Trang `/design` đọc thẳng `tokens.json` (không chép lại giá trị), nên token mới hiện ra ở đó mà không cần sửa trang.
+The `/design` page reads `tokens.json` directly (no copied values), so a new token appears there without editing the page.
 
-## Dùng trong web (Next.js)
+## Using it in the web app (Next.js)
 
 ```tsx
 import { Button, Field } from "@xom/ui";
@@ -70,12 +77,11 @@ import { Button, Field } from "@xom/ui";
 <Button variant="primary" type="submit">Tạo xóm</Button>
 ```
 
-Mỗi component tự nạp file CSS của nó khi được import, nên không cần thêm gì vào `globals.css`. `@xom/ui` nằm trong `transpilePackages` của `apps/web`; tokens phải được nạp một lần (`@import "@xom/ui/tokens.css"` trong `globals.css`).
+Each component loads its own CSS file when imported, so nothing else goes into `globals.css`. `@xom/ui` is listed in `transpilePackages` of `apps/web`; tokens must be loaded once (`@import "@xom/ui/tokens.css"` in `globals.css`).
 
-## Ánh xạ Tailwind v4 (đề xuất trong spec, chưa dùng)
+## Tailwind v4 mapping (proposed in the spec, not used yet)
 
 ```css
-/* apps/web/app/globals.css */
 @import "tailwindcss";
 @import "@xom/ui/tokens.css";
 
@@ -89,28 +95,29 @@ Mỗi component tự nạp file CSS của nó khi được import, nên không c
   --color-accent: var(--xom-color-accent);
   --color-border: var(--xom-color-border);
   --radius-md: var(--xom-radius-md);
-  /* … ánh xạ thêm khi cần, giữ tên ngữ nghĩa, không ánh xạ bảng màu thô */
 }
 ```
 
-- Component chỉ dùng **token ngữ nghĩa** (`--xom-color-text-muted`), không dùng bảng màu thô (`--xom-palette-gray-600`). Bảng màu thô chỉ để định nghĩa token.
-- Chủ đề: mặc định theo hệ thống. Cài đặt tài khoản sáng/tối đặt `data-theme="light|dark"` trên `<html>`. Giảm chuyển động: `data-motion="reduce"`. Giảm trong suốt: `data-transparency="reduce"`.
-- Font: `next/font/google` với `Geist`, `Geist_Mono`, `Source_Serif_4`, **bắt buộc** `subsets: ["latin", "vietnamese"]`.
+This goes in `apps/web/src/app/globals.css`. Map more tokens when needed, keep semantic names, and do not map the raw palette.
 
-## Dùng trong game (Phaser)
+- Components use **semantic tokens** only (`--xom-color-text-muted`), never the raw palette (`--xom-palette-gray-600`). The raw palette only defines tokens.
+- Theme: follows the system by default. The account light or dark setting sets `data-theme="light|dark"` on `<html>`. Reduced motion: `data-motion="reduce"`. Reduced transparency: `data-transparency="reduce"`.
+- Fonts: `next/font/google` with `Geist`, `Geist_Mono`, `Source_Serif_4`, `subsets: ["latin", "vietnamese"]` is **required**.
 
-Phaser không đọc CSS variable. `packages/world-view` import `@xom/ui/tokens.json` và lấy màu presence, màu vai trò, màu Xu, màu khoá phòng ở `color.light` / `color.dark` (đổi `#RRGGBB` sang số `0xRRGGBB`). Chữ vẽ trên canvas (tên nhân vật) dùng cùng `font.sans`.
+## Using it in the game (Phaser)
 
-## Luật giữ bằng máy
+Phaser cannot read CSS variables. `packages/world-view` imports `@xom/ui/tokens.json` and takes the presence, role, Xu and room lock colors from `color.light` / `color.dark` (converting `#RRGGBB` to the number `0xRRGGBB`). Text drawn on the canvas (avatar names) uses the same `font.sans`.
 
-`bun test` trong `packages/ui` chạy thêm các luật ở `test/rules/`:
+## Rules enforced by tests
 
-| Luật | Kiểm tra |
+`bun test` in `packages/ui` also runs the rules in `test/rules/`:
+
+| Rule | Checks |
 |---|---|
-| `token-references` | Mọi `--xom-*` được dùng trong `packages/ui/src` và `apps/web/src` đều có trong `tokens.css` |
-| `no-literal-colors` | CSS trong `packages/ui/src` không có mã màu hex, `rgb()`, `hsl()` hay tên màu, không đọc bảng màu thô `--xom-palette-*`, không tự chuyển theme |
-| `component-folders` | Mỗi thư mục component có `README.md` đủ các mục mẫu, `index.ts`, tệp `<tên>.tsx`, và được xuất từ `src/index.ts` |
+| `token-references` | Every `--xom-*` used in `packages/ui/src` and `apps/web/src` exists in `tokens.css` |
+| `no-literal-colors` | CSS in `packages/ui/src` has no hex, `rgb()`, `hsl()` or named colors, does not read the raw `--xom-palette-*` palette and does not switch themes itself |
+| `component-folders` | Every component folder has a `README.md` with all template sections, an `index.ts`, a `<name>.tsx` file, and is exported from `src/index.ts` |
 
-## Quy ước tên
+## Naming
 
-`--xom-<nhóm>-<tên>`: `color`, `shadow`, `text` (cỡ, `-lh`, `-tracking`), `space`, `radius`, `z`, `duration`, `ease`, `size`, `blur`, `opacity`, `breakpoint`, `palette`. Dấu chấm trong khoá đổi thành `_` (`--xom-space-0_5`).
+`--xom-<group>-<name>`: `color`, `shadow`, `text` (size, `-lh`, `-tracking`), `space`, `radius`, `z`, `duration`, `ease`, `size`, `blur`, `opacity`, `breakpoint`, `palette`. A dot in a key becomes `_` (`--xom-space-0_5`).

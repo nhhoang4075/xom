@@ -1,9 +1,7 @@
 import type { UpdateUserSettingsRequest, UserSettings } from "@xom/protocol";
 
-/** Lưu một thay đổi cài đặt theo kiểu optimistic (spec/10-ui.md §6.3). */
 type SaveSettingChange = (patch: UpdateUserSettingsRequest) => void;
 
-/** Mục Tập trung: nhịp mặc định, trả lời hỏi thăm qua thông báo đẩy, mở mic giờ nghỉ. */
 export function FocusSection({
   settings,
   saveSettingChange,

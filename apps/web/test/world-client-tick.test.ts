@@ -11,7 +11,6 @@ import { WorldClient, type WorldClientEvents } from "#src/lib/world/client.ts";
 const SPACE_ID = "0198a000-0000-7000-8000-0000000000c3";
 const ME = "0198a000-0000-7000-8000-0000000000a1";
 
-/** Socket giả: ghi lại frame client gửi và cho test đẩy frame server xuống. */
 class FakeSocket {
   static OPEN = 1;
   static instances: FakeSocket[] = [];
@@ -55,7 +54,6 @@ function snapshot(): ServerMessage {
   } as ServerMessage;
 }
 
-/** Chờ `start()` xin token (giả) xong và socket được tạo. */
 async function waitForSocket(count: number): Promise<void> {
   for (let i = 0; i < 200 && FakeSocket.instances.length < count; i++) {
     await new Promise((r) => setTimeout(r, 5));

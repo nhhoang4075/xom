@@ -1,6 +1,5 @@
 export type SettingsTab = "profile" | "appearance" | "privacy" | "focus" | "display" | "spaces";
 
-/** Cột trái của trang cài đặt (S18): ba tầng Tài khoản (chọn mục), Xóm và Thiết bị này (Sắp có). */
 export function SettingsNav({
   activeTab,
   onSelect,

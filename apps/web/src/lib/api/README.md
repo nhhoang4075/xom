@@ -1,0 +1,24 @@
+# lib/api
+
+REST client for `apps/api`.
+
+## Files
+
+| File | Responsibility |
+| --- | --- |
+| `client.ts` | `request` and `ApiError`: adds the Bearer token, parses JSON, turns errors into `ApiError`, and refreshes once on a 401 outside `/auth/*`. |
+| `access-token.ts` | `AccessTokenStore`: keeps the access token in memory only and refreshes it through `POST /auth/refresh`. |
+| `endpoints.ts` | `api`: one typed function per REST endpoint. |
+
+## Rules
+
+- The access token is kept in memory only, never in localStorage or sessionStorage (spec/05 section 2).
+- The refresh cookie `xom_rt` has Path `/v1/auth`, so only `/auth/*` requests send it.
+- A refresh happens about 60 seconds before the token expires. One tab runs one refresh at a time. Across tabs the refresh is serialised with the Web Locks API (`navigator.locks`, name `REFRESH_LOCK_NAME`), so no tab sends a cookie that was already rotated. Without Web Locks, the refresh is shared only inside the tab; the server gives a 30 second grace period for rotated refresh tokens.
+- `createSpace` sends a random `Idempotency-Key`.
+- `API_URL` comes from `NEXT_PUBLIC_API_URL` and defaults to `http://localhost:3001`.
+- `humanCheckToken` is a placeholder `dev` value; the API does not verify it yet (TODO(HumanCheck)).
+
+## Testing
+
+`apps/web/test/access-token.test.ts` and `apps/web/test/client-logic.test.ts`.

@@ -6,7 +6,7 @@
   "imports": {
     "#src/*": "./src/*"
   },
-  "description": "Luật thuần của Xóm: không dependency runtime, không I/O.",
+  "description": "Pure rules of Xóm: no runtime dependencies, no I/O.",
   "exports": {
     "./rules": "./src/rules/index.ts",
     "./rules/*": "./src/rules/*.ts",

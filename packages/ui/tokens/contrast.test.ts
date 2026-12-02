@@ -1,4 +1,3 @@
-// Kiểm tra độ tương phản WCAG 2.2 AA của các cặp token chữ/nền. Chạy: bun test (trong packages/ui).
 import { describe, expect, test } from "bun:test";
 import tokens from "./tokens.json";
 
@@ -10,7 +9,7 @@ function parse(c: string): Rgba {
     return [0, 2, 4].map((i) => Number.parseInt(h.slice(i, i + 2), 16)).concat(1) as Rgba;
   }
   const m = c.match(/rgba\(([\d.]+),\s*([\d.]+),\s*([\d.]+),\s*([\d.]+)\)/);
-  if (!m) throw new Error(`Không đọc được màu ${c}`);
+  if (!m) throw new Error(`Cannot parse color ${c}`);
   return [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
 }
 const over = (fg: Rgba, bg: Rgba): Rgba => {
@@ -29,7 +28,6 @@ const ratio = (a: Rgba, b: Rgba) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
-// [chữ hoặc đồ hoạ, nền, ngưỡng]
 const pairs: [string, string, number][] = [
   ["text", "bg", 4.5],
   ["text", "surface", 4.5],
@@ -62,7 +60,6 @@ const pairs: [string, string, number][] = [
   ["border-control", "surface", 3],
   ["lock", "surface", 3],
 ];
-// Nền bản đồ xấu nhất dưới HUD: tối, sáng, cỏ, gỗ.
 const maps: Rgba[] = [
   [20, 30, 40, 1],
   [250, 250, 245, 1],
@@ -73,16 +70,16 @@ const maps: Rgba[] = [
 for (const mode of ["light", "dark"] as const) {
   const c = tokens.color[mode] as Record<string, string>;
   const base = parse(c.surface as string);
-  describe(`tương phản ${mode}`, () => {
+  describe(`contrast ${mode}`, () => {
     for (const [f, b, need] of pairs) {
-      test(`${f} trên ${b} ≥ ${need}`, () => {
+      test(`${f} on ${b} >= ${need}`, () => {
         const raw = c[b] as string;
         const bg = raw === "transparent" ? base : over(parse(raw), base);
         expect(ratio(over(parse(c[f] as string), bg), bg)).toBeGreaterThanOrEqual(need);
       });
     }
     for (const f of ["text", "text-muted"]) {
-      test(`${f} trên HUD, mọi nền bản đồ ≥ 4.5`, () => {
+      test(`${f} on the HUD over every map background >= 4.5`, () => {
         for (const m of maps) {
           expect(ratio(parse(c[f] as string), over(parse(c.hud as string), m))).toBeGreaterThanOrEqual(4.5);
         }

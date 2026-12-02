@@ -1,9 +1,7 @@
 import type { UpdateUserSettingsRequest, UserSettings } from "@xom/protocol";
 
-/** Lưu một thay đổi cài đặt theo kiểu optimistic (spec/10-ui.md §6.3). */
 type SaveSettingChange = (patch: UpdateUserSettingsRequest) => void;
 
-/** Mục Riêng tư: ai nhắn tin riêng, ai thấy trạng thái trực tuyến, hiện "Đang tập trung". */
 export function PrivacySection({
   settings,
   saveSettingChange,

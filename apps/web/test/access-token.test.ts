@@ -15,7 +15,6 @@ const issued = (n: number, expiresAtMs = 900_000) => ({
   accessTokenExpiresAt: new Date(expiresAtMs).toISOString(),
 });
 
-/** Fake timers: one pending timer at most matters here. */
 function fakeTimers() {
   const timers: { fn: () => void; ms: number; id: number }[] = [];
   let id = 0;
@@ -27,7 +26,6 @@ function fakeTimers() {
     timers,
     setTimer: (fn: () => void, ms: number) => {
       const own = ++id;
-      // firing removes the timer, like a real one-shot timeout
       const fire = () => {
         remove(own);
         fn();
@@ -39,7 +37,6 @@ function fakeTimers() {
   };
 }
 
-/** A Web Locks stand-in shared by several "tabs": callbacks run one after another. */
 function fakeLocks() {
   let chain: Promise<unknown> = Promise.resolve();
   const names: string[] = [];
@@ -79,7 +76,7 @@ describe("AccessTokenStore", () => {
 
   test("tabs take turns through the Web Lock, so no tab sends a cookie that was just rotated", async () => {
     const locks = fakeLocks();
-    let cookie = 0; // the shared cookie jar: each refresh rotates it
+    let cookie = 0;
     const seen: number[] = [];
     let running = 0;
     let maxRunning = 0;
@@ -97,7 +94,7 @@ describe("AccessTokenStore", () => {
     await Promise.all([t1.refresh(), t2.refresh(), t3.refresh()]);
     expect(locks.names).toEqual([REFRESH_LOCK_NAME, REFRESH_LOCK_NAME, REFRESH_LOCK_NAME]);
     expect(maxRunning).toBe(1);
-    expect(seen).toEqual([0, 1, 2]); // every tab used the current cookie, never a rotated one
+    expect(seen).toEqual([0, 1, 2]);
   });
 
   test("without navigator.locks it still refreshes (only in-tab sharing)", async () => {

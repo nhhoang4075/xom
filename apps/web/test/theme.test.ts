@@ -36,7 +36,7 @@ describe("Theme and Display Settings", () => {
     delete (globalThis as { document?: unknown }).document;
   });
 
-  test("applyTheme: light, dark đặt data-theme; system hoặc undefined gỡ bỏ", () => {
+  test("applyTheme: light and dark set data-theme; system or undefined removes it", () => {
     applyTheme("dark");
     expect(attributes["data-theme"]).toBe("dark");
 
@@ -50,7 +50,7 @@ describe("Theme and Display Settings", () => {
     expect(attributes["data-theme"]).toBeUndefined();
   });
 
-  test("applyReducedMotion: on đặt reduce, off đặt normal, system hoặc undefined gỡ bỏ", () => {
+  test("applyReducedMotion: on sets reduce, off sets normal, system or undefined removes it", () => {
     applyReducedMotion("on");
     expect(attributes["data-motion"]).toBe("reduce");
 

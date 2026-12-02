@@ -6,7 +6,6 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { applyAccountDisplaySettings } from "#src/lib/theme.ts";
 import { useAuth } from "#src/providers/auth.tsx";
 
-/** Tải và áp cài đặt hiển thị của tài khoản trên mọi trang đã đăng nhập. */
 export function DisplaySettingsSync() {
   const { me } = useAuth();
   const settings = useQuery({

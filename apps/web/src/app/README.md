@@ -1,0 +1,33 @@
+# app
+
+Next.js App Router tree of the Xóm web app. Each folder with a `page.tsx` is a route; the root `layout.tsx` wraps every page.
+
+## Files
+
+| File | Responsibility |
+| --- | --- |
+| `layout.tsx` | Root layout: SEO metadata, sets `lang="vi"` on `<html>`, applies the saved theme from the `xom_theme` cookie before first paint, wraps the shared providers (query, auth, display settings, toast). |
+| `page.tsx` | Home `/` after sign-in: lists my spaces, creates a space, joins one by invite code or link. |
+| `globals.css` | Global styles: base reset, toast system and settings screen sections. |
+
+## Routes
+
+| Route | Folder |
+| --- | --- |
+| `/` | `page.tsx` |
+| `/login` | `login/` |
+| `/auth/verify` | `auth/verify/` |
+| `/invite/[code]` | `invite/[code]/` |
+| `/s/[spaceId]` | `s/[spaceId]/` |
+| `/settings` | `settings/` |
+| `/u/[handle]` | `u/[handle]/` |
+| `/design` | `design/` (returns 404 in production) |
+
+## Notes
+
+- Route pages hold UI state and call the REST client (`#src/lib/api/`) and the world socket (`#src/lib/world/`); shared logic lives in `lib/`, not in pages.
+- End-user copy (titles, toasts, error text) stays in Vietnamese.
+
+## Testing
+
+Covered by `apps/web/test/` (unit tests of the helpers used by these pages). Pages have no direct tests in this folder.

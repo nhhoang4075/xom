@@ -1,0 +1,25 @@
+# s/[spaceId]/_components
+
+Components of the space screen. They receive the `WorldModel` and data from `page.tsx`.
+
+## Files
+
+| File | Responsibility |
+| --- | --- |
+| `world-map.tsx` | `WorldMap`: mounts the Phaser world view (`@xom/world-view`) and gives its canvas the role, focus and label of spec/10-ui.md sections 7.1 and 7.2. The scene reads the `WorldModel` every frame; React only mounts and unmounts it. |
+| `world-map.css` | Map canvas styles. |
+| `map-text-alternative.tsx` | `MapTextAlternative`: text version of the map for screen readers, listing rooms and people present (spec/10-ui.md section 7.2). |
+| `chat-panel.tsx` | `ChatPanel`: chat list and input. Rejected messages are turned into text by `formatChatError`. |
+| `member-panel.tsx` | `MemberPanel`: members with their avatars. |
+| `knock-card.tsx` | `KnockCard` and `KnockItem`: pending requests to enter a locked room, with accept and decline; the timeout comes from `KNOCK_TTL_MS` in `@xom/core/rules`. |
+| `hud/` | Heads-up display pieces (dock, side panel, room chip, notices). See its README. |
+
+## Notes
+
+- `WorldMap` must wait for the space template before mounting the scene.
+- Phaser touches `window` when imported, so the map module loads in the browser only.
+- The canvas label comes from the map name shown to assistive technology.
+
+## Testing
+
+Tested indirectly through `apps/web/test/` helper tests. No component tests in this folder.

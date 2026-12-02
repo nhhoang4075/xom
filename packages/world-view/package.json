@@ -7,7 +7,7 @@
     "#scripts/*": "./scripts/*",
     "#src/*": "./src/*"
   },
-  "description": "Phaser 4: chỉ vẽ trạng thái thế giới (sàn, tường, phòng, avatar); không mạng, không DB, không React.",
+  "description": "Phaser 4: only draws world state (floor, walls, rooms, avatars); no network, no DB, no React.",
   "exports": {
     ".": "./src/index.ts"
   },
