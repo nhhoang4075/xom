@@ -6,7 +6,7 @@ import {
   type ServerMessage,
 } from "@xom/protocol";
 import { api } from "#src/lib/api/endpoints.ts";
-import { WorldClient } from "#src/lib/world/client.ts";
+import { WorldClient, type WorldClientEvents } from "#src/lib/world/client.ts";
 
 const SPACE_ID = "0198a000-0000-7000-8000-0000000000c3";
 const ME = "0198a000-0000-7000-8000-0000000000a1";
@@ -38,14 +38,14 @@ function serverFrame(msg: ServerMessage): ArrayBuffer {
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 }
 
-function snapshotWithLastSeq(lastSeq: number, resumed: boolean): ServerMessage {
+function snapshot(): ServerMessage {
   return {
     type: "space:snapshot",
     spaceId: SPACE_ID,
     tick: 1,
     t: 1,
     protocolVersion: PROTOCOL_VERSION,
-    self: { userId: ME, shortId: 1, role: "owner", resumed, lastSeq, focusSession: null },
+    self: { userId: ME, shortId: 1, role: "owner", resumed: false, focusSession: null },
     spaceLevel: 1,
     avatars: [],
     zones: [],
@@ -82,59 +82,64 @@ afterEach(() => {
   (globalThis as { WebSocket: unknown }).WebSocket = realWebSocket;
 });
 
-/** Mở socket, join, nhận snapshot với `self.lastSeq` cho trước. */
-async function joinWithSnapshot(lastSeq: number, resumed = false): Promise<FakeSocket> {
-  client = new WorldClient(SPACE_ID, { onMessage: () => {}, onStatus: () => {} });
+async function joinWithSnapshot(events: Partial<WorldClientEvents> = {}): Promise<FakeSocket> {
+  client = new WorldClient(SPACE_ID, {
+    onMessage: () => {},
+    onPong: () => {},
+    onStatus: () => {},
+    ...events,
+  });
   client.start();
   await waitForSocket(1);
   const ws = FakeSocket.instances.at(-1);
-  if (!ws) throw new Error("socket chưa được tạo");
+  if (!ws) throw new Error("socket was not created");
   ws.readyState = FakeSocket.OPEN;
   ws.onopen?.();
-  ws.onmessage?.({ data: serverFrame(snapshotWithLastSeq(lastSeq, resumed)) });
+  ws.onmessage?.({ data: serverFrame(snapshot()) });
   return ws;
 }
 
-function lastSentMoveSeq(ws: FakeSocket): number {
-  const frame = ws.sent.at(-1);
-  if (!frame) throw new Error("chưa gửi frame nào");
-  const r = decodeClientMessage(frame);
-  if (!r.ok || r.message.type !== "avatar:move") throw new Error("frame cuối không phải avatar:move");
-  return r.message.seq;
+function sentMessages(ws: FakeSocket) {
+  return ws.sent.map((frame) => {
+    const r = decodeClientMessage(frame);
+    if (!r.ok) throw new Error("undecodable client frame");
+    return r.message;
+  });
 }
 
-describe("WorldClient seq sau snapshot (spec/04 §2, §3)", () => {
-  test("nối lại kịp: move kế tiếp có seq = snapshot.self.lastSeq + 1", async () => {
-    const N = 42;
-    const ws = await joinWithSnapshot(N, true);
-    client?.move(1, 0);
-    expect(lastSentMoveSeq(ws)).toBe(N + 1);
+describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
+  test("move sends avatar:move tagged with the given tick and no seq", async () => {
+    const ws = await joinWithSnapshot();
+    expect(client?.move(42, 1, 0)).toBe(true);
+    const move = sentMessages(ws).at(-1);
+    expect(move).toEqual({ type: "avatar:move", tick: 42, dx: 1, dy: 0 });
   });
 
-  test("seq tiếp tục tăng sau nhiều move liên tiếp", async () => {
-    const N = 7;
-    const ws = await joinWithSnapshot(N);
-    client?.move(1, 0);
-    client?.move(0, 1);
-    expect(lastSentMoveSeq(ws)).toBe(N + 2);
+  test("move returns false while the socket is not open", () => {
+    client = new WorldClient(SPACE_ID, { onMessage: () => {}, onPong: () => {}, onStatus: () => {} });
+    expect(client.move(1, 1, 0)).toBe(false);
   });
 
-  test("kết nối lại (snapshot mới) đặt seq theo lastSeq của server, không về 0", async () => {
-    const N = 10;
-    const first = await joinWithSnapshot(N);
-    client?.move(1, 0);
-    expect(lastSentMoveSeq(first)).toBe(N + 1);
-    // Rớt mạch: socket đóng, client tự nối lại.
-    first.readyState = 3;
-    first.onclose?.();
-    await waitForSocket(2);
-    const second = FakeSocket.instances[1];
-    if (!second) throw new Error("không có socket thứ hai");
-    await waitForSocket(2);
-    second.readyState = FakeSocket.OPEN;
-    second.onopen?.();
-    second.onmessage?.({ data: serverFrame(snapshotWithLastSeq(N + 1, true)) });
-    client?.move(0, -1);
-    expect(lastSentMoveSeq(second)).toBe(N + 2);
+  test("a ping goes out when the socket opens, with an integer clientT", async () => {
+    const ws = await joinWithSnapshot();
+    const messages = sentMessages(ws);
+    expect(messages[0]?.type).toBe("space:join");
+    const ping = messages[1];
+    expect(ping?.type).toBe("connection:ping");
+    if (ping?.type === "connection:ping") expect(Number.isInteger(ping.clientT)).toBe(true);
+  });
+
+  test("a pong is passed to onPong with the receive time and not to onMessage", async () => {
+    const pongs: { clientT: number; late: number }[] = [];
+    const messages: string[] = [];
+    const ws = await joinWithSnapshot({
+      onMessage: (m) => messages.push(m.type),
+      onPong: (pong) => pongs.push({ clientT: pong.clientT, late: pong.late }),
+    });
+    ws.onmessage?.({
+      data: serverFrame({ type: "connection:pong", clientT: 5, t: 100, tick: 3, late: 2 } as ServerMessage),
+    });
+    expect(pongs).toEqual([{ clientT: 5, late: 2 }]);
+    expect(messages).not.toContain("connection:pong");
   });
 });

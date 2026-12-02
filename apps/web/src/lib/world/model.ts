@@ -4,7 +4,14 @@
  */
 import { KNOCK_ADMIT_TTL_MS } from "@xom/core/rules";
 import { decideZoneEntry } from "@xom/core/rules/zone";
-import { AvatarPredictor, type SimMap, syncDoors } from "@xom/core/sim";
+import {
+  AvatarPredictor,
+  ClockSync,
+  LeadController,
+  type PongReading,
+  type SimMap,
+  syncDoors,
+} from "@xom/core/sim";
 import { type Avatar, DIRS, type ServerMessage } from "@xom/protocol";
 
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
@@ -156,8 +163,8 @@ export class WorldModel {
   myKnock: MyKnock | null = null;
   /** Message bị server từ chối gần nhất, hoặc `null`. */
   lastRejected: RejectedView | null = null;
-  /** `seq` `avatar:move` cuối cùng server đã xử lý (từ snapshot). */
-  lastSeq = 0;
+  readonly clock = new ClockSync();
+  readonly lead = new LeadController();
 
   /** Dự đoán avatar của mình (spec/04 §3); `null` cho tới khi biết bản đồ của xóm (không dự đoán trên bản đồ sai). */
   predictor: AvatarPredictor | null = null;
@@ -166,7 +173,7 @@ export class WorldModel {
   /** zoneId (của snapshot) → hạn (giờ cục bộ, ms) của lần được chấp nhận xin vào mà client đã biết. */
   private readonly admitted = new Map<string, number>();
   private areas: Extract<ServerMessage, { type: "space:snapshot" }>["areas"] = [];
-  private clock = 0;
+  private localNow = 0;
 
   /** Đặt bản đồ của xóm (từ `templateMap(templateKey)` giống server) và bắt đầu dự đoán; nếu đã có snapshot thì khởi tạo từ vị trí hiện tại. */
   setMap(map: SimMap): void {
@@ -178,17 +185,20 @@ export class WorldModel {
     });
     this.syncAreas();
     const me = this.self;
-    if (this.ready && me) this.predictor.reset(me.toX, me.toY, me.zoneId, this.lastSeq, this.clock);
+    if (this.ready && me) this.predictor.reset(me.toX, me.toY, me.zoneId, this.localNow);
   }
 
   private syncAreas(): void {
     for (const a of this.areas) if (a.state === "unlocked") this.map?.unlockArea(a.areaKey);
   }
 
-  /** Chạy các tick dự đoán đến hạn lúc `now` (giờ cục bộ, ms). */
   advance(now: number): void {
-    this.clock = now;
-    this.predictor?.advance(now);
+    this.localNow = now;
+  }
+
+  recordPong(pong: PongReading & { late: number; slackMs?: number }, clientRecvTime: number): void {
+    this.clock.recordPong(pong, clientRecvTime);
+    this.lead.recordPong({ late: pong.late, slackMs: pong.slackMs });
   }
 
   /** Vị trí vẽ của avatar `a` lúc `now`: bản dự đoán cho avatar của mình, nội suy server cho người khác. */
@@ -208,7 +218,7 @@ export class WorldModel {
       privacy: z.privacy as "open" | "private",
       hasZoneAccess: true,
       locked: z.locked,
-      admitted: z !== undefined && (this.admitted.get(z.zoneId) ?? 0) > this.clock,
+      admitted: z !== undefined && (this.admitted.get(z.zoneId) ?? 0) > this.localNow,
       liveInvitedOnlyMeetup: false,
       isLiveMeetupInvitee: false,
     });
@@ -248,7 +258,7 @@ export class WorldModel {
         this.selfUserId = msg.self.userId;
         this.selfShortId = msg.self.shortId;
         this.role = msg.self.role;
-        this.lastSeq = msg.self.lastSeq;
+        this.clock.recordTick(msg.t, msg.tick);
         this.avatars.clear();
         for (const av of msg.avatars) this.avatars.set(av.shortId, viewOf(av, now));
         this.zones.clear();
@@ -258,20 +268,21 @@ export class WorldModel {
         this.myKnock = null;
         this.ready = true;
         this.admitted.clear();
-        this.clock = now;
+        this.localNow = now;
         this.areas = msg.areas;
         this.syncAreas();
         // Snapshot discards old state and every unconfirmed avatar:move (spec/04 §2).
         const me = this.self;
-        if (me) this.predictor?.reset(me.toX, me.toY, me.zoneId, msg.self.lastSeq, now);
+        if (me) this.predictor?.reset(me.toX, me.toY, me.zoneId, now);
         return "state";
       }
       case "avatars:delta": {
-        for (const [shortId, x, y, state, seq] of msg.avatars) {
+        this.clock.recordTick(msg.t, msg.tick);
+        for (const [shortId, x, y, state] of msg.avatars) {
           const a = this.avatars.get(shortId);
           if (!a) continue;
           retarget(a, x, y, now);
-          if (shortId === this.selfShortId) this.predictor?.reconcile(x, y, seq, a.zoneId, now);
+          if (shortId === this.selfShortId) this.predictor?.reconcile(x, y, msg.tick, a.zoneId, now);
           a.dir = dirFromState(state);
           a.moving = (state & 4) !== 0;
         }

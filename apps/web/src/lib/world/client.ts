@@ -25,12 +25,13 @@ export type ConnStatus = "connecting" | "open" | "reconnecting" | "closed";
 export interface WorldClientEvents {
   /** Gọi với mỗi message server gửi đã giải mã và kiểm tra. */
   onMessage: (msg: ServerMessage) => void;
+  /** Gọi với mỗi `connection:pong`, kèm giờ client (`performance.now()`) lúc nhận. */
+  onPong: (pong: Extract<ServerMessage, { type: "connection:pong" }>, clientRecvTime: number) => void;
   /** Gọi khi trạng thái đổi; `detail` khi `closed` là `forbidden`, `not_found` hoặc `not_retryable`. */
   onStatus: (status: ConnStatus, detail?: string) => void;
 }
 
-/** Chu kỳ (ms) gửi `connection:ping` để world không đóng vì `idle_timeout` (45 giây, spec/04 §2). */
-const PING_MS = 15_000;
+const PING_MS = 1000;
 
 /**
  * Kết nối WebSocket tới apps/world: xin connection token (REST) -> mở socket -> `space:join` -> nhận snapshot và delta.
@@ -38,7 +39,6 @@ const PING_MS = 15_000;
  */
 export class WorldClient {
   private ws: WebSocket | null = null;
-  private seq = 0;
   private attempt = 0;
   private stopped = false;
   private retryable = true;
@@ -81,12 +81,9 @@ export class WorldClient {
     return true;
   }
 
-  /** Gửi ý định di chuyển `avatar:move` (số thứ tự `seq` tăng dần); `dx`, `dy` là -1, 0 hoặc 1. Trả `seq` đã gửi, hoặc `null` nếu socket chưa mở. */
-  move(dx: -1 | 0 | 1, dy: -1 | 0 | 1): number | null {
-    const seq = this.seq + 1;
-    if (!this.send({ type: "avatar:move", seq, dx, dy })) return null;
-    this.seq = seq;
-    return seq;
+  /** Gửi `avatar:move` nhắm tới `tick` của server; `dx`, `dy` là -1, 0 hoặc 1. Trả `false` nếu socket chưa mở. */
+  move(tick: number, dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean {
+    return this.send({ type: "avatar:move", tick, dx, dy });
   }
 
   /** Gửi `chat:send` vào kênh cả xóm (`space`) hoặc phòng đang đứng (`zone`). */
@@ -147,6 +144,7 @@ export class WorldClient {
     this.ws = ws;
     ws.onopen = () => {
       ws.send(frame({ type: "space:join", spaceId: this.spaceId, protocolVersion: PROTOCOL_VERSION }));
+      this.sendPing();
     };
     ws.onmessage = (ev) => {
       if (!(ev.data instanceof ArrayBuffer)) return;
@@ -157,10 +155,11 @@ export class WorldClient {
       }
       const msg = r.message;
       if (msg.type === "space:snapshot") {
-        // Server giữ lastSeq của avatar trong 30 giây ân hạn (spec/04 §2): move kế tiếp phải có seq > lastSeq.
-        this.seq = msg.self.lastSeq;
         this.attempt = 0;
         this.events.onStatus("open");
+      } else if (msg.type === "connection:pong") {
+        this.events.onPong(msg, performance.now());
+        return;
       } else if (msg.type === "connection:closing") {
         this.retryable = msg.retryable;
         this.retryAfterMs = msg.retryAfterMs;
@@ -182,7 +181,11 @@ export class WorldClient {
       // onclose follows; nothing to add
     };
     clearInterval(this.pingTimer);
-    this.pingTimer = setInterval(() => this.send({ type: "connection:ping", clientT: Date.now() }), PING_MS);
+    this.pingTimer = setInterval(() => this.sendPing(), PING_MS);
+  }
+
+  private sendPing(): void {
+    this.send({ type: "connection:ping", clientT: Math.round(performance.now()) });
   }
 
   private scheduleReconnect(): void {

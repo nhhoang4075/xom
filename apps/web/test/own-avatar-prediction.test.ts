@@ -8,19 +8,19 @@ import {
   TILE_PX,
   templateMap,
 } from "@xom/core/sim";
-import type { ServerMessage } from "@xom/protocol";
+import { PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol";
 import { WorldModel } from "#src/lib/world/model.ts";
 
 const ME = "0198a000-0000-7000-8000-0000000000a1";
 
-function snapshot(x: number, y: number, lastSeq: number): ServerMessage {
+function snapshot(x: number, y: number): ServerMessage {
   return {
     type: "space:snapshot",
     spaceId: "s",
     tick: 1,
     t: 1,
-    protocolVersion: 1,
-    self: { userId: ME, shortId: 1, role: "member", resumed: false, lastSeq, focusSession: null },
+    protocolVersion: PROTOCOL_VERSION,
+    self: { userId: ME, shortId: 1, role: "member", resumed: false, focusSession: null },
     spaceLevel: 1,
     avatars: [
       {
@@ -53,24 +53,24 @@ function mapped(data: MapData): WorldModel {
 describe("own avatar prediction in WorldModel", () => {
   test("own avatar moves before the server answers; a snapshot clears the history", () => {
     const m = mapped(TEST_MAP_DATA);
-    m.apply(snapshot(200, 130, 0), 0);
-    m.predictor?.input(1, 0, 1);
+    m.apply(snapshot(200, 130), 0);
+    m.predictor?.record(1, { dx: 1, dy: 0 }, 0);
     m.advance(200);
     const self = m.self;
     if (!self) throw new Error("no self");
     expect(m.positionOf(self, 200).x).toBeGreaterThan(200);
     expect(m.predictor?.unconfirmed).toBeGreaterThan(0);
-    m.apply(snapshot(300, 130, 5), 300);
+    m.apply(snapshot(300, 130), 300);
     expect(m.predictor?.unconfirmed).toBe(0);
     expect(m.positionOf(m.self as never, 300).x).toBe(300);
   });
 
-  test("a delta with the own seq reconciles; other avatars keep interpolation", () => {
+  test("a delta with a tick at or after the recorded tick reconciles; other avatars keep interpolation", () => {
     const m = mapped(TEST_MAP_DATA);
-    m.apply(snapshot(200, 130, 0), 0);
-    m.predictor?.input(1, 0, 1);
+    m.apply(snapshot(200, 130), 0);
+    m.predictor?.record(1, { dx: 1, dy: 0 }, 0);
     m.advance(70);
-    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[1, 209, 130, 4, 1]] } as ServerMessage, 70);
+    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[1, 209, 130, 4]] } as ServerMessage, 70);
     expect(m.predictor?.unconfirmed).toBe(0);
   });
 
@@ -83,7 +83,6 @@ describe("own avatar prediction in WorldModel", () => {
         pos = stepPosition({ map, currentZoneId: null, entry: () => ({ allow: true }) }, pos, {
           dx: 1,
           dy: 0,
-          at: 0,
         });
       return pos.x;
     };
@@ -101,11 +100,11 @@ describe("own avatar prediction in WorldModel", () => {
       }
     if (!start) throw new Error("no suitable start");
     const m = mapped(templateMap("team_office"));
-    m.apply(snapshot(start.x, start.y, 0), 0);
+    m.apply(snapshot(start.x, start.y), 0);
     let t = 0;
     for (let i = 1; i <= 15; i++) {
       t += 1000 / 15;
-      m.predictor?.input(1, 0, i);
+      m.predictor?.record(i, { dx: 1, dy: 0 }, t);
       m.advance(t);
     }
     expect(m.positionOf(m.self as never, t + 100).x).toBeLessThan(start.x + 100);
@@ -113,7 +112,7 @@ describe("own avatar prediction in WorldModel", () => {
 
   test("a locked zone is found by mapKey in the snapshot (database id differs from the template id)", () => {
     const m = mapped(TEST_MAP_DATA);
-    const snap = snapshot(400, 130, 0) as Extract<ServerMessage, { type: "space:snapshot" }>;
+    const snap = snapshot(400, 130) as Extract<ServerMessage, { type: "space:snapshot" }>;
     snap.zones = [
       {
         zoneId: "0198a000-0000-7000-8000-00000000dddd",
@@ -131,7 +130,7 @@ describe("own avatar prediction in WorldModel", () => {
     let t = 0;
     for (let i = 1; i <= 15; i++) {
       t += 1000 / 15;
-      m.predictor?.input(1, 0, i);
+      m.predictor?.record(i, { dx: 1, dy: 0 }, t);
       m.advance(t);
     }
     expect(m.positionOf(m.self as never, t + 100).x).toBeLessThan(448);
@@ -139,7 +138,7 @@ describe("own avatar prediction in WorldModel", () => {
 
   test("no prediction until the map is known", () => {
     const m = new WorldModel();
-    m.apply(snapshot(200, 130, 0), 0);
+    m.apply(snapshot(200, 130), 0);
     expect(m.predictor).toBeNull();
   });
 });
