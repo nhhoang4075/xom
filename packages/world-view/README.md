@@ -53,7 +53,7 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 - Items are y-sorted with the world: depth `1000 + sortY + x / 100000`. Items hung on a wall are not sorted and draw at the wall-decor depth. See `src/scene/README.md` for the depth table.
 - Each item with a collider and a floor placement gets one soft ellipse shadow at the shadow depth. Doors and wall-hung items get none.
 - A door item has two states, `default` (closed) and `open`. The view computes the state from the avatar foot positions with the core `syncDoors`; no new server message is needed. The three door kinds play their frames from 0 to the open frame (and back) at 12 frames per second; this is drawing only and colliders do not wait for it.
-- The collision overlay draws the shapes of `@xom/core` collision data: blocking obstacles in red (for the current door state), door triggers in green, avatar foot boxes in cyan. It is hidden by default. Press the Backquote key (the key left of 1) while the map has focus, pass `collisionDebug: true` to `createWorldView`, or call `view.setCollisionDebug(true)`.
+- The collision overlay draws the shapes of `@xom/core` collision data: blocking obstacles in red (for the current door state), door triggers in green, avatar foot boxes in cyan, locked area bounds in light orange with their gate tiles in stronger orange (these block walking while the area is locked, with no obstacle drawn), and zone rectangles as purple outlines (zone rules gate entry by the foot tile). It is hidden by default. Press the Backquote key (the key left of 1) while the map has focus, pass `collisionDebug: true` to `createWorldView`, or call `view.setCollisionDebug(true)`.
 
 ## Testing
 

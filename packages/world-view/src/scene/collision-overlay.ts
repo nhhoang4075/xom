@@ -1,4 +1,4 @@
-import type { MapData, PlacedShape } from "@xom/core/sim";
+import { type MapData, type PlacedShape, TILE_PX, type TileRect } from "@xom/core/sim";
 import type Phaser from "phaser";
 import type { DoorStates } from "#src/items/door-states.ts";
 import type { WorldPoint } from "#src/items/item-geometry.ts";
@@ -8,6 +8,9 @@ import { DEPTH } from "#src/scene/depth.ts";
 const BLOCKING = { color: 0xff3b3b, fill: 0.3, line: 0.95 } as const;
 const TRIGGER = { color: 0x2fcf6a, fill: 0.08, line: 0.9 } as const;
 const FOOT_BOX = { color: 0x33c6ff, fill: 0.15, line: 1 } as const;
+const AREA_LOCK = { color: 0xffa31a, fill: 0.12, line: 0.9 } as const;
+const AREA_GATE = { color: 0xffa31a, fill: 0.4, line: 1 } as const;
+const ZONE_EDGE = { color: 0xb36bff, fill: 0, line: 0.9 } as const;
 
 type Style = { color: number; fill: number; line: number };
 
@@ -36,6 +39,14 @@ function drawShape(g: Phaser.GameObjects.Graphics, shape: PlacedShape, style: St
     }
   }
 }
+
+const tileRectShape = (r: TileRect): PlacedShape => ({
+  type: "rect",
+  x: r.tx * TILE_PX,
+  y: r.ty * TILE_PX,
+  w: r.tw * TILE_PX,
+  h: r.th * TILE_PX,
+});
 
 export class CollisionOverlay {
   private readonly layout: Phaser.GameObjects.Graphics;
@@ -95,6 +106,12 @@ export class CollisionOverlay {
 
   private redrawLayout(): void {
     this.layout.clear();
+    for (const zone of this.collision.zones) drawShape(this.layout, tileRectShape(zone.rect), ZONE_EDGE);
+    for (const area of this.collision.areas) {
+      if (area.unlocked) continue;
+      drawShape(this.layout, tileRectShape(area.bounds), AREA_LOCK);
+      for (const gate of area.gates) drawShape(this.layout, tileRectShape(gate), AREA_GATE);
+    }
     for (const obstacle of this.collision.obstacles ?? [])
       if (obstacleActive(obstacle, (key) => this.doors.isOpen(key)))
         drawShape(this.layout, obstacle.shape, BLOCKING);
