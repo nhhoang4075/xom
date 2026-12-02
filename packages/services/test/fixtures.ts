@@ -1,11 +1,9 @@
-/** Rows inserted straight through the schema, for suites that test a use case without going through the others. */
 import type { Db } from "@xom/db";
 import { schema } from "#test/db.ts";
 
 const uid = () => Bun.randomUUIDv7();
 let n = 0;
 
-/** A user row; returns its id. */
 export async function makeUser(db: Db, name = "user"): Promise<string> {
   const id = uid();
   n++;
@@ -15,7 +13,6 @@ export async function makeUser(db: Db, name = "user"): Promise<string> {
   return id;
 }
 
-/** A private space owned by `ownerId` (the owner is a member). */
 export async function makeSpace(db: Db, ownerId: string): Promise<string> {
   const spaceId = uid();
   await db.transaction(async (tx) => {
@@ -27,7 +24,6 @@ export async function makeSpace(db: Db, ownerId: string): Promise<string> {
   return spaceId;
 }
 
-/** Furniture rows the purchase tests buy: `shelf` 150 coins and `projector` 300 coins. */
 export async function seedTestItems(db: Db): Promise<void> {
   const base = { kind: "furniture" as const, footprintW: 1, footprintH: 1 };
   await db

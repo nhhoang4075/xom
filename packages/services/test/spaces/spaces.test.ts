@@ -1,4 +1,3 @@
-/** Spaces, invites, members. Real Postgres, own database suffix `spaces` (see ./setup.ts). */
 import { describe, expect, test } from "bun:test";
 import { INVITE } from "@xom/core/rules";
 import { templateMap } from "@xom/core/sim";
@@ -34,7 +33,6 @@ describe("spaces, invites, members", () => {
       description: "",
     });
     expect(s).toMatchObject({ myRole: "owner", memberCount: 1, spaceLevel: 1 });
-    // spec/06: one zones row per map zone, default name and settings from the template
     const zoneRows = await deps.db.select().from(schema.zones).where(eq(schema.zones.spaceId, s.spaceId));
     const mapZones = templateMap("team_office").zones;
     expect(mapZones.length).toBeGreaterThan(0);
@@ -123,9 +121,9 @@ describe("spaces, invites, members", () => {
     const m = await acceptInvite(deps, a.user.id, invite.code);
     expect(m).toMatchObject({ role: "member" });
     expect(m.user.userId).toBe(a.user.id);
-    await acceptInvite(deps, a.user.id, invite.code); // again: no extra use
+    await acceptInvite(deps, a.user.id, invite.code);
     await acceptInvite(deps, b.user.id, invite.code);
-    expect(await codeOf(acceptInvite(deps, c.user.id, invite.code))).toBe("gone"); // max uses
+    expect(await codeOf(acceptInvite(deps, c.user.id, invite.code))).toBe("gone");
     expect((await getSpace(deps, s.spaceId, o.user.id)).memberCount).toBe(3);
 
     const second = await createInvite(deps, o.user.id, s.spaceId, {
@@ -134,7 +132,7 @@ describe("spaces, invites, members", () => {
       expiresInHours: 1,
     });
     clock.advance(2 * 3600 * 1000);
-    expect(await codeOf(acceptInvite(deps, c.user.id, second.code))).toBe("gone"); // expired
+    expect(await codeOf(acceptInvite(deps, c.user.id, second.code))).toBe("gone");
 
     const third = await createInvite(deps, o.user.id, s.spaceId, {
       role: "guest",
@@ -197,7 +195,6 @@ describe("spaces, invites, members", () => {
     await join(mem2, "member");
     await join(guest, "guest");
 
-    // invites: guest cannot, admin cannot hand out admin, member can invite members
     expect(
       await codeOf(
         createInvite(deps, guest.user.id, s.spaceId, { role: "member", maxUses: null, expiresInHours: 1 }),
@@ -210,11 +207,9 @@ describe("spaces, invites, members", () => {
     ).toBe("forbidden");
     await createInvite(deps, mem.user.id, s.spaceId, { role: "member", maxUses: null, expiresInHours: 1 });
 
-    // outsiders see nothing (spec/05 §3: private space returns not_found to avoid leaking existence)
     const outsider = await signUp("r-out");
     expect(await codeOf(listMembers(deps, outsider.user.id, s.spaceId, { limit: 10 }))).toBe("not_found");
 
-    // set role: owner can promote, admin only member<->guest, member never
     await updateMemberRole(deps, owner.user.id, s.spaceId, mem2.user.id, "admin");
     await updateMemberRole(deps, owner.user.id, s.spaceId, mem2.user.id, "member");
     expect(await codeOf(updateMemberRole(deps, admin.user.id, s.spaceId, mem.user.id, "admin"))).toBe(
@@ -229,7 +224,6 @@ describe("spaces, invites, members", () => {
       "forbidden",
     );
 
-    // listing + paging
     const page1 = await listMembers(deps, owner.user.id, s.spaceId, { limit: 2 });
     expect(page1.items).toHaveLength(2);
     expect(page1.nextCursor).not.toBeNull();
@@ -243,12 +237,11 @@ describe("spaces, invites, members", () => {
       "validation_failed",
     );
 
-    // kick: admin can kick member/guest, not owner; member cannot kick; owner cannot leave
     expect(await codeOf(removeMember(deps, mem.user.id, s.spaceId, mem2.user.id))).toBe("forbidden");
     expect(await codeOf(removeMember(deps, admin.user.id, s.spaceId, owner.user.id))).toBe("forbidden");
     await removeMember(deps, admin.user.id, s.spaceId, guest.user.id);
     expect(await codeOf(removeMember(deps, owner.user.id, s.spaceId, owner.user.id))).toBe("conflict");
-    await removeMember(deps, mem2.user.id, s.spaceId, mem2.user.id); // leave
+    await removeMember(deps, mem2.user.id, s.spaceId, mem2.user.id);
     expect((await getSpace(deps, s.spaceId, owner.user.id)).memberCount).toBe(3);
     expect(await codeOf(removeMember(deps, owner.user.id, s.spaceId, guest.user.id))).toBe("not_found");
   });
@@ -269,7 +262,6 @@ describe("spaces, invites, members", () => {
       description: "",
     });
 
-    // 1. Default settings
     const initial = await getMemberSettings(deps, s.spaceId, user.user.id);
     expect(initial).toMatchObject({
       version: 1,
@@ -279,13 +271,11 @@ describe("spaces, invites, members", () => {
       pinned: false,
     });
 
-    // 2. Non-member receives not_found
     expect(await codeOf(getMemberSettings(deps, s.spaceId, outsider.user.id))).toBe("not_found");
     expect(await codeOf(updateMemberSettings(deps, s.spaceId, outsider.user.id, { pinned: true }))).toBe(
       "not_found",
     );
 
-    // 3. Update settings and increment revision
     const updated1 = await updateMemberSettings(deps, s.spaceId, user.user.id, {
       revision: 0,
       muteSpace: true,
@@ -299,7 +289,6 @@ describe("spaces, invites, members", () => {
       pinned: true,
     });
 
-    // 4. Stale revision triggers conflict
     expect(
       await codeOf(
         updateMemberSettings(deps, s.spaceId, user.user.id, {
@@ -309,7 +298,6 @@ describe("spaces, invites, members", () => {
       ),
     ).toBe("conflict");
 
-    // 5. Successful partial update
     const updated2 = await updateMemberSettings(deps, s.spaceId, user.user.id, {
       revision: 1,
       muteSpaceChat: true,
@@ -322,8 +310,6 @@ describe("spaces, invites, members", () => {
       pinned: true,
     });
 
-    // 6. Max 5 pinned spaces per user with concurrent race safety
-    // User already has 1 pinned space (s). Create 3 more and pin them -> total 4 pinned.
     const spaceIds: string[] = [];
     for (let i = 2; i <= 4; i++) {
       const extraSpace = await createSpace(deps, user.user.id, {
@@ -336,7 +322,6 @@ describe("spaces, invites, members", () => {
       await updateMemberSettings(deps, extraSpace.spaceId, user.user.id, { pinned: true });
     }
 
-    // Outsider creates space5 and space6, invites user
     const space5 = await createSpace(deps, outsider.user.id, {
       name: "Xóm 5",
       templateKey: "team_office",
@@ -363,8 +348,6 @@ describe("spaces, invites, members", () => {
     });
     await acceptInvite(deps, user.user.id, inv6.code);
 
-    // Concurrent requests trying to pin both space5 and space6 when 4 are already pinned
-    // Exactly one must succeed and one must fail with validation_failed (max 5)
     const results = await Promise.allSettled([
       updateMemberSettings(deps, space5.spaceId, user.user.id, { pinned: true }),
       updateMemberSettings(deps, space6.spaceId, user.user.id, { pinned: true }),
@@ -380,7 +363,6 @@ describe("spaces, invites, members", () => {
     expect((err as AppError).code).toBe("validation_failed");
     expect((err as AppError).message).toBe("Chỉ ghim được tối đa 5 xóm.");
 
-    // Check listMySpaces puts pinned spaces first
     const mySpaces = await listMySpaces(deps, user.user.id);
     const pinnedCount = mySpaces.items.filter((item) => item.memberSettings.pinned).length;
     expect(pinnedCount).toBe(5);

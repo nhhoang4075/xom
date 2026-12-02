@@ -9,10 +9,6 @@ import { addSeconds } from "#src/shared/time.ts";
 
 const { loginTokens } = schema;
 
-/**
- * Xin magic link đăng nhập bằng email. Với người gọi luôn như thành công (không lộ tài khoản có tồn tại); trả `false` và không gửi mail khi địa chỉ đã đủ `magicLinksPerHour` link trong 1 giờ qua, hoặc link gần nhất mới tạo chưa được `magicLinkCooldownSeconds` giây.
- * Đếm và thêm dòng chạy dưới advisory lock theo địa chỉ nên các yêu cầu song song không lách được giới hạn. Token ngẫu nhiên 256-bit, DB chỉ lưu SHA-256 (`login_tokens`), hạn `magicLinkTtlSeconds`.
- */
 export async function requestMagicLink(
   deps: Pick<Deps, "db" | "clock" | "ids" | "mailer" | "config">,
   input: { email: string; redirectPath?: string | undefined },
@@ -31,7 +27,6 @@ export async function requestMagicLink(
       .from(loginTokens)
       .where(and(eq(loginTokens.email, email), gt(loginTokens.createdAt, since)));
     if ((recent?.n ?? 0) >= deps.config.magicLinksPerHour) return false;
-    // still 202 to the caller: a 429 here would tell anyone that this address just asked for a link
     if (recent?.last && now.getTime() - recent.last.getTime() < deps.config.magicLinkCooldownSeconds * 1000)
       return false;
     await tx
@@ -46,16 +41,11 @@ export async function requestMagicLink(
   return true;
 }
 
-/**
- * Dùng magic link để đăng nhập: chỉ một lần và còn hạn.
- * Một UPDATE duy nhất đặt `consumedAt` kèm điều kiện chưa dùng và chưa hết hạn, nên hai người bấm cùng lúc chỉ một thành công. Link sai, đã dùng hoặc hết hạn thì `gone`; thành công thì tìm hoặc tạo user (danh tính `email`) và cấp phiên.
- */
 export async function consumeMagicLink(
   deps: Pick<Deps, "db" | "clock" | "ids" | "config" | "signer">,
   input: { token: string; userAgent?: string | null },
 ): Promise<LoginOutcome> {
   const now = deps.clock.now();
-  // single use: exactly one caller can flip consumed_at; expiry is checked in the same statement
   const [row] = await deps.db
     .update(loginTokens)
     .set({ consumedAt: now })

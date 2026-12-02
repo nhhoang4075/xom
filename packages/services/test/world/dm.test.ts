@@ -1,4 +1,3 @@
-/** checkDm: loads the recipient's privacy.dmFrom and the facts it needs. Real Postgres, suffix `world_dm`. */
 import { describe, expect, test } from "bun:test";
 import { acceptInvite, checkDm, createInvite, createSpace } from "#src/index.ts";
 import { schema } from "#test/db.ts";
@@ -56,7 +55,6 @@ describe("checkDm", () => {
     const b = await signUp("dm-b");
     await setDmFrom(b.user.id, "following");
     expect(await checkDm(deps, a.user.id, b.user.id)).toBe("forbidden");
-    // sender follows recipient: wrong direction
     await deps.db.insert(schema.follows).values({
       id: crypto.randomUUID(),
       followerId: a.user.id,

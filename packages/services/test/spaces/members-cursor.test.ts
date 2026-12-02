@@ -1,4 +1,3 @@
-/** listMembers pagination with signed cursors. Real Postgres, own database suffix `members_cursor`. */
 import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import { feedPage, listMembers } from "#src/index.ts";
@@ -18,7 +17,6 @@ describe("member cursor", () => {
       .where(eq(schema.spaceMembers.spaceId, spaceId));
     const others: string[] = [];
     for (let i = 0; i < 4; i++) others.push(await makeUser(deps.db, "mc"));
-    // two joined at the same instant (tie broken by user id), two later
     const times = [
       "2026-10-01T01:00:00Z",
       "2026-10-01T01:00:00Z",
@@ -38,14 +36,14 @@ describe("member cursor", () => {
     const p1 = await listMembers(deps, owner, spaceId, { limit: 2 });
     seen.push(...p1.items.map((m) => m.user.userId));
     expect(p1.nextCursor).not.toBeNull();
-    clock.advance(2 * 3600 * 1000); // the cursor has no expiry
+    clock.advance(2 * 3600 * 1000);
     const p2 = await listMembers(deps, owner, spaceId, { limit: 2, cursor: p1.nextCursor as string });
     seen.push(...p2.items.map((m) => m.user.userId));
     const p3 = await listMembers(deps, owner, spaceId, { limit: 2, cursor: p2.nextCursor as string });
     seen.push(...p3.items.map((m) => m.user.userId));
     expect(p3.nextCursor).toBeNull();
 
-    expect(seen[0]).toBe(owner); // oldest first
+    expect(seen[0]).toBe(owner);
     expect(seen).toHaveLength(5);
     expect(new Set(seen).size).toBe(5);
     const [o0, o1, o2, o3] = others as [string, string, string, string];
@@ -65,7 +63,6 @@ describe("member cursor", () => {
       "validation_failed",
     );
 
-    // a feed cursor is refused by listMembers, and a member cursor by feedPage
     await deps.db.insert(schema.posts).values([
       { authorId: owner, audience: "public", body: "a" },
       { authorId: owner, audience: "public", body: "b" },

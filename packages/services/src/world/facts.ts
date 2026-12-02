@@ -1,16 +1,13 @@
-/** Ghi một lô fact của `SpaceSim` vào `chat_messages` và `zone_visits` trong một transaction. */
 import type { SimFact } from "@xom/core/sim";
 import type { Deps } from "#src/shared/deps.ts";
 import { chatRow, insertChatRows } from "#src/world/chat-messages.ts";
 import { closeZoneVisit, openZoneVisit } from "#src/world/zone-visits.ts";
 
-/** Một sự kiện (fact) của `SpaceSim` đang chờ ghi DB, kèm xóm sinh ra nó. */
 export interface QueuedFact {
   spaceId: string;
   fact: SimFact;
 }
 
-/** Ghi lô fact trong một transaction: tin chat trước, rồi vào/ra zone theo thứ tự; `newId` sinh id cho lượt vào zone. */
 export async function writeFactBatch(
   deps: Pick<Deps, "db">,
   newId: () => string,

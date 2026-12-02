@@ -13,9 +13,6 @@ const { spaceMembers, users } = schema;
 
 type MemberRow = { user: typeof users.$inferSelect; role: Role; joinedAt: Date };
 
-/**
- * Đổi dòng thành viên (user + vai trò + ngày vào) thành DTO `Member`. `lastSeenAt` luôn null vì presence nằm ở world.
- */
 export const toMember = (r: MemberRow): Member => ({
   user: toUserSummary(r.user),
   role: r.role,
@@ -23,7 +20,6 @@ export const toMember = (r: MemberRow): Member => ({
   lastSeenAt: null,
 });
 
-/** Đọc một thành viên của xóm (kèm hồ sơ user), hoặc `null` nếu không phải thành viên. */
 async function loadMember(
   deps: Pick<Deps, "db">,
   spaceId: string,
@@ -40,10 +36,6 @@ async function loadMember(
 
 export { loadMember };
 
-/**
- * Liệt kê thành viên của xóm, cũ nhất trước, phân trang bằng cursor.
- * Cursor là `(joinedAt, userId)` ký HMAC bằng `cursorSecret`, không hết hạn (spec/05 §4); cursor sai thì `validation_failed`. Người gọi phải là thành viên.
- */
 export async function listMembers(
   deps: { db: Deps["db"]; config: Pick<Deps["config"], "cursorSecret"> },
   actorId: string,
@@ -51,7 +43,6 @@ export async function listMembers(
   opts: { role?: Role | undefined; cursor?: string | undefined; limit: number },
 ): Promise<{ items: Member[]; nextCursor: string | null }> {
   await requireMember(deps, spaceId, actorId);
-  // the cursor carries the timestamp as Postgres text: a JS Date would drop microseconds and repeat rows
   let after: { at: string; id: string } | null = null;
   if (opts.cursor) {
     const c = await decodeCursor(deps.config.cursorSecret, "members", opts.cursor);
@@ -89,10 +80,6 @@ export async function listMembers(
   return { items: pageRows.map(toMember), nextCursor };
 }
 
-/**
- * Đổi vai trò của một thành viên (không đổi thành `owner`).
- * Kiểm tra quyền `member.set_role` theo vai trò người gọi và vai trò hiện tại/mới của đích; thiếu quyền thì `forbidden`, đích không có thì `not_found`.
- */
 export async function updateMemberRole(
   deps: Pick<Deps, "db">,
   actorId: string,
@@ -114,10 +101,6 @@ export async function updateMemberRole(
   return toMember(updated);
 }
 
-/**
- * Rời xóm (đích là chính mình) hoặc mời ra (đích là người khác, cần quyền `member.kick`).
- * Chủ xóm không rời được: phải chuyển quyền trước (`conflict`). Đích không có thì `not_found`; thiếu quyền thì `forbidden`. Không cấm vào lại (cấm là `space_bans`).
- */
 export async function removeMember(
   deps: Pick<Deps, "db">,
   actorId: string,

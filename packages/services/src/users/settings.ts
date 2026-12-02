@@ -37,7 +37,6 @@ const defaultNotifications = Object.fromEntries(
   }),
 ) as Record<NotificationKind, { in_app: boolean; push: boolean; email: boolean }>;
 
-/** Giá trị mặc định của `UserSettings` khi chưa lưu cài đặt nào. */
 export const DEFAULT_USER_SETTINGS: Omit<UserSettings, "revision" | "updatedAt"> = {
   version: USER_SETTINGS_VERSION,
   theme: "system",
@@ -61,7 +60,6 @@ export const DEFAULT_USER_SETTINGS: Omit<UserSettings, "revision" | "updatedAt">
   reducedMotion: "system",
 };
 
-/** Trộn cài đặt lưu trong DB với giá trị mặc định trong code. */
 export function mergeUserSettingsWithDefaults(
   stored: Record<string, unknown> | null | undefined,
   revision: number,
@@ -141,7 +139,6 @@ export function mergeUserSettingsWithDefaults(
   return merged as UserSettings;
 }
 
-/** Lấy cài đặt tài khoản của chính mình (bản đầy đủ đã trộn với mặc định trong code). */
 export async function getUserSettings(deps: Pick<Deps, "db">, userId: string): Promise<UserSettings> {
   const user = await getUserById(deps, userId);
   if (!user) throw notFound("Không tìm thấy tài khoản.");
@@ -154,7 +151,6 @@ export async function getUserSettings(deps: Pick<Deps, "db">, userId: string): P
   return mergeUserSettingsWithDefaults(stored, revision, updatedAt);
 }
 
-/** Kiểm tra chuỗi múi giờ IANA hợp lệ (hỗ trợ cả tên chuẩn và alias như Asia/Ho_Chi_Minh). */
 export function isValidTimeZone(tz: string): boolean {
   if (!tz || typeof tz !== "string" || tz.length > 64) return false;
   try {
@@ -165,10 +161,6 @@ export function isValidTimeZone(tz: string): boolean {
   }
 }
 
-/**
- * Sửa từng phần cài đặt tài khoản (deep merge).
- * Nếu gửi `revision` khác revision hiện tại thì ném `conflict` (HTTP 409) kèm bản hiện tại trong `details`.
- */
 export async function updateUserSettings(
   deps: Pick<Deps, "db" | "clock">,
   userId: string,

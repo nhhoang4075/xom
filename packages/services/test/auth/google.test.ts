@@ -1,4 +1,3 @@
-/** Google login. Real Postgres, own database suffix `auth_google` (see ./setup.ts). */
 import { describe, expect, test } from "bun:test";
 import { finishGoogleLogin, startGoogleLogin } from "#src/index.ts";
 import { useServices } from "#test/setup.ts";
@@ -21,7 +20,6 @@ describe("google login", () => {
     });
     expect(second.user.id).toBe(first.user.id);
 
-    // wrong nonce (state replayed from another browser) and tampered state
     expect(await codeOf(finishGoogleLogin(deps, { code: "gg@ex.vn", state, nonce: "other" }))).toBe(
       "bad_request",
     );

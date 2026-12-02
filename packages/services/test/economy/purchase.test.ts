@@ -1,4 +1,3 @@
-/** purchaseSpaceItem: lock, idempotency, storage, overdraw. Real Postgres, suffix `economy_purchase`. */
 import { beforeAll, describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
 import {
@@ -80,7 +79,6 @@ describe("purchase (space fund)", () => {
 
   test("concurrent different purchases never overdraw", async () => {
     const { a, spaceId } = await fundedSpace(400);
-    // projector 300 each, fund 400: exactly one succeeds
     const settled = await Promise.allSettled(
       [0, 1].map((i) =>
         purchaseSpaceItem(deps, {

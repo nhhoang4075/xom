@@ -1,4 +1,3 @@
-/** Mua đồ cho xóm bằng quỹ (ghi `ledger_entries`, `space_items`; spec/06 §4). */
 import { schema } from "@xom/db";
 import type { DIRS } from "@xom/protocol/enums";
 import { eq } from "drizzle-orm";
@@ -11,34 +10,21 @@ const { items, ledgerEntries, spaceItems } = schema;
 
 type Dir = (typeof DIRS)[number];
 
-/**
- * Đầu vào {@link purchaseSpaceItem}: xóm, món, người mua, `idempotencyKey` (client sinh mỗi lần bấm, header Idempotency-Key), vị trí đặt tuỳ chọn (không có thì cất thẳng vào kho xóm) và `voteId` nếu đã qua bình chọn.
- */
 export type PurchaseInput = {
   spaceId: string;
   itemKey: string;
   buyerId: string;
-  /** client-generated per click (Idempotency-Key header) */
   idempotencyKey: string;
-  /** No placement = the item goes straight into the space storage. */
   placement?: { tx: number; ty: number; dir?: Dir; zoneId?: string | null } | null;
   voteId?: string | null;
 };
-/**
- * Kết quả mua: id SpaceItem và dòng sổ vừa tạo, số dư quỹ sau đó, và `replayed` (true = khoá này đã xử lý trước đó, không trừ tiền lần nữa).
- */
 export type PurchaseResult = {
   spaceItemId: string;
   ledgerEntryId: string;
   balance: number;
-  /** true = this key was already processed; nothing was charged again */
   replayed: boolean;
 };
 
-/**
- * Mua một món `furniture` bằng quỹ xóm rồi đặt (hoặc cất kho), trong một transaction.
- * Khoá ví quỹ, kiểm `idempotencyKey` sau khi có khoá (gọi lặp thì trả kết quả cũ), ném {@link NotForSaleError} nếu món không bán được và {@link InsufficientFundsError} nếu quỹ không đủ.
- */
 export async function purchaseSpaceItem(
   deps: Pick<Deps, "db">,
   input: PurchaseInput,
@@ -50,7 +36,6 @@ export async function purchaseSpaceItem(
     const wallet = locked.get(walletId);
     if (!wallet) throw new Error("wallet vanished");
 
-    // replay? (checked after the lock, so a concurrent duplicate waits here and then sees the first)
     const [prior] = await tx
       .select({ entryId: ledgerEntries.id, spaceItemId: spaceItems.id })
       .from(ledgerEntries)
