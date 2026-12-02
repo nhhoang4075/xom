@@ -11,6 +11,7 @@ export const INTENT_TTL_TICKS = 4;
 export const MAX_INPUT_AHEAD_TICKS = 16;
 export const HITBOX_W = 28;
 export const HITBOX_H = 14;
+export const SLIP_PX = 6;
 
 export const EPS = 1e-6;
 
@@ -116,20 +117,49 @@ function moveAxis(
   if (amount === 0) return;
   let remaining = Math.abs(amount);
   const sign = Math.sign(amount);
+  let slips = 0;
   while (remaining > 0) {
     const d = Math.min(1, remaining);
     const nx = axis === "x" ? cur.x + sign * d : cur.x;
     const ny = axis === "y" ? cur.y + sign * d : cur.y;
     const verdict = canStand(ctx, nx, ny);
-    if (verdict !== true) {
+    if (verdict === true) {
+      cur.x = nx;
+      cur.y = ny;
+      remaining -= d;
+      continue;
+    }
+    const slip = verdict.reason === "wall" && slips < SLIP_PX ? slipDirection(ctx, cur, axis, sign * d) : 0;
+    if (slip === 0) {
       if (verdict.zoneId && verdict.reason !== "wall" && !blocked.some((b) => b.zoneId === verdict.zoneId))
         blocked.push({ zoneId: verdict.zoneId, reason: verdict.reason });
       return;
     }
-    cur.x = nx;
-    cur.y = ny;
+    if (axis === "x") cur.y += slip;
+    else cur.x += slip;
+    slips++;
     remaining -= d;
   }
+}
+
+function slipDirection(
+  ctx: StandContext,
+  cur: { x: number; y: number },
+  axis: "x" | "y",
+  step: number,
+): -1 | 0 | 1 {
+  for (let k = 1; k <= SLIP_PX; k++)
+    for (const side of [1, -1] as const) {
+      const sx = axis === "x" ? 0 : side * k;
+      const sy = axis === "x" ? side * k : 0;
+      if (canStand(ctx, cur.x + sx + (axis === "x" ? step : 0), cur.y + sy + (axis === "y" ? step : 0)) !== true)
+        continue;
+      let clear = true;
+      for (let j = 1; j <= k && clear; j++)
+        clear = canStand(ctx, cur.x + (axis === "x" ? 0 : side * j), cur.y + (axis === "x" ? side * j : 0)) === true;
+      if (clear) return side;
+    }
+  return 0;
 }
 
 export function zoneAtFoot(map: Pick<SimMap, "zoneIdAt">, x: number, y: number): string | null {
