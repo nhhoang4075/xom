@@ -16,7 +16,9 @@ function mapWithGap(gapWidth: number) {
     spawns: [],
     obstacles: [
       { shape: { type: "rect", x: 0, y: WALL_TOP, w: GAP_LEFT, h: WALL_H } },
-      { shape: { type: "rect", x: GAP_LEFT + gapWidth, y: WALL_TOP, w: 320 - GAP_LEFT - gapWidth, h: WALL_H } },
+      {
+        shape: { type: "rect", x: GAP_LEFT + gapWidth, y: WALL_TOP, w: 320 - GAP_LEFT - gapWidth, h: WALL_H },
+      },
     ],
   });
 }

@@ -72,7 +72,8 @@ function pointInPoly(px: number, py: number, poly: Pt[]): boolean {
 }
 
 function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
-  const side = (p: Pt, q: Pt, r: Pt) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  const side = (p: Pt, q: Pt, r: Pt) =>
+    Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
   return side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
 }
 
@@ -89,7 +90,14 @@ function boxTouchesPoly(box: [number, number, number, number], poly: Pt[]): bool
     return true;
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < poly.length; j++)
-      if (segmentsCross(corners[i] as Pt, corners[(i + 1) % 4] as Pt, poly[j] as Pt, poly[(j + 1) % poly.length] as Pt))
+      if (
+        segmentsCross(
+          corners[i] as Pt,
+          corners[(i + 1) % 4] as Pt,
+          poly[j] as Pt,
+          poly[(j + 1) % poly.length] as Pt,
+        )
+      )
         return true;
   return false;
 }

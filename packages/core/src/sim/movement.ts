@@ -152,11 +152,15 @@ function slipDirection(
     for (const side of [1, -1] as const) {
       const sx = axis === "x" ? 0 : side * k;
       const sy = axis === "x" ? side * k : 0;
-      if (canStand(ctx, cur.x + sx + (axis === "x" ? step : 0), cur.y + sy + (axis === "y" ? step : 0)) !== true)
+      if (
+        canStand(ctx, cur.x + sx + (axis === "x" ? step : 0), cur.y + sy + (axis === "y" ? step : 0)) !== true
+      )
         continue;
       let clear = true;
       for (let j = 1; j <= k && clear; j++)
-        clear = canStand(ctx, cur.x + (axis === "x" ? 0 : side * j), cur.y + (axis === "x" ? side * j : 0)) === true;
+        clear =
+          canStand(ctx, cur.x + (axis === "x" ? 0 : side * j), cur.y + (axis === "x" ? side * j : 0)) ===
+          true;
       if (clear) return side;
     }
   return 0;

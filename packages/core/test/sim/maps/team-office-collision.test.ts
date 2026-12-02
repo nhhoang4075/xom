@@ -4,8 +4,8 @@ import {
   createMap,
   HITBOX_H,
   HITBOX_W,
-  SLIP_PX,
   type SimMap,
+  SLIP_PX,
   SPEED_PX_PER_S,
   stepPosition,
   syncDoors,
@@ -62,9 +62,14 @@ function mismatches(
     for (let x = x0; x <= x1; x += step) {
       const px = x + GRID_OFFSET;
       const py = y + GRID_OFFSET;
-      const expected = design.blocked(px, py, (key) => (forced === null ? design.opensDoor(key, px, py) : forced));
+      const expected = design.blocked(px, py, (key) =>
+        forced === null ? design.opensDoor(key, px, py) : forced,
+      );
       const actual = canStand(ctx, px, py) !== true;
-      if (expected !== actual) out.push(`(${px}, ${py}) design ${expected ? "blocked" : "free"}, sim ${actual ? "blocked" : "free"}`);
+      if (expected !== actual)
+        out.push(
+          `(${px}, ${py}) design ${expected ? "blocked" : "free"}, sim ${actual ? "blocked" : "free"}`,
+        );
     }
   return out;
 }
@@ -87,21 +92,24 @@ describe("team_office collision equals the design tool", () => {
     },
   );
 
-  test.each(layout.doors.map((d) => d.key))("1 px grid around %s matches the design in both door states", (key) => {
-    const d = layout.doors.find((x) => x.key === key);
-    if (!d) throw new Error("unknown door");
-    const window = {
-      x0: Math.max(0, d.x * TILE_PX - 96),
-      y0: Math.max(0, d.y * TILE_PX - 96),
-      x1: Math.min(MAP_W, (d.x + d.w) * TILE_PX + 96),
-      y1: Math.min(MAP_H, (d.y + d.h) * TILE_PX + 96),
-    };
-    for (const open of [false, true]) {
-      const map = openMap(true);
-      for (const door of map.doors) map.setDoorOpen(door.doorKey, open);
-      expect(mismatches(map, open, 1, window)).toEqual([]);
-    }
-  });
+  test.each(layout.doors.map((d) => d.key))(
+    "1 px grid around %s matches the design in both door states",
+    (key) => {
+      const d = layout.doors.find((x) => x.key === key);
+      if (!d) throw new Error("unknown door");
+      const window = {
+        x0: Math.max(0, d.x * TILE_PX - 96),
+        y0: Math.max(0, d.y * TILE_PX - 96),
+        x1: Math.min(MAP_W, (d.x + d.w) * TILE_PX + 96),
+        y1: Math.min(MAP_H, (d.y + d.h) * TILE_PX + 96),
+      };
+      for (const open of [false, true]) {
+        const map = openMap(true);
+        for (const door of map.doors) map.setDoorOpen(door.doorKey, open);
+        expect(mismatches(map, open, 1, window)).toEqual([]);
+      }
+    },
+  );
 
   test("a door opens where the design's interact area contains the foot point, and not elsewhere", () => {
     const map = openMap(true);
@@ -174,7 +182,8 @@ function crossing(doorKey: string): Crossing {
   const hi = ((axis === "y" ? d.y + d.h : d.x + d.w) as number) * TILE_PX + 80;
   const spanLo = (axis === "y" ? d.x : d.y) * TILE_PX;
   const spanHi = (axis === "y" ? d.x + d.w : d.y + d.h) * TILE_PX + (axis === "x" ? 30 : 0);
-  const at = (along: number, lateral: number): Pos => (axis === "y" ? { x: lateral, y: along } : { x: along, y: lateral });
+  const at = (along: number, lateral: number): Pos =>
+    axis === "y" ? { x: lateral, y: along } : { x: along, y: lateral };
   const blockedAt = (p: Pos) => design.blockedNearDoors(p.x, p.y);
   const travelled = (lateral: number): number => {
     let along = hi;
@@ -352,7 +361,9 @@ describe("reachability from the spawn (spec/12 §4.7)", () => {
     const map = openMap(false);
     const r = flood(map, spawnPos(map), 4);
     const gates = new Set(layout.areas.map((a) => `${a.gate.x},${a.gate.y}`));
-    const standable = layout.doors.filter((d) => reaches(r, d.x * TILE_PX, d.y * TILE_PX + HITBOX_H, (d.x + d.w) * TILE_PX, (d.y + d.h) * TILE_PX));
+    const standable = layout.doors.filter((d) =>
+      reaches(r, d.x * TILE_PX, d.y * TILE_PX + HITBOX_H, (d.x + d.w) * TILE_PX, (d.y + d.h) * TILE_PX),
+    );
     expect(standable.map((d) => d.key).sort()).toEqual(
       layout.doors
         .filter((d) => !gates.has(`${d.x},${d.y}`))
@@ -366,7 +377,13 @@ describe("reachability from the spawn (spec/12 §4.7)", () => {
     const r = flood(map, spawnPos(map), 4);
     for (const a of layout.areas) {
       const inside = (rect: { x: number; y: number; w: number; h: number }) =>
-        reaches(r, rect.x * TILE_PX + 14, rect.y * TILE_PX + HITBOX_H, (rect.x + rect.w) * TILE_PX - 14, (rect.y + rect.h) * TILE_PX);
+        reaches(
+          r,
+          rect.x * TILE_PX + 14,
+          rect.y * TILE_PX + HITBOX_H,
+          (rect.x + rect.w) * TILE_PX - 14,
+          (rect.y + rect.h) * TILE_PX,
+        );
       expect(inside(a.bounds)).toBe(false);
       expect(inside(a.gate)).toBe(false);
     }
@@ -377,7 +394,9 @@ describe("reachability from the spawn (spec/12 §4.7)", () => {
       const map = openMap(true);
       const center = { x: (z.x + z.w / 2) * TILE_PX, y: (z.y + z.h / 2) * TILE_PX };
       const out = flood(map, spawnPos(map), 4);
-      expect(reaches(out, center.x - TILE_PX, center.y - TILE_PX, center.x + TILE_PX, center.y + TILE_PX)).toBe(true);
+      expect(
+        reaches(out, center.x - TILE_PX, center.y - TILE_PX, center.x + TILE_PX, center.y + TILE_PX),
+      ).toBe(true);
       const anchor = { x: 0, y: 0 };
       for (let y = center.y - TILE_PX; y <= center.y + TILE_PX && anchor.x === 0; y += 4)
         for (let x = center.x - TILE_PX; x <= center.x + TILE_PX; x += 4)
@@ -448,10 +467,7 @@ describe("closed doors keep rooms sealed", () => {
     },
   );
 
-  test.failing(
-    "zone:event-hall cannot be reached while its door stays closed (design data leaves a 32 x 30 px gap at x 1376..1408, y 512..542)",
-    () => {
-      expect(sealedFromLobby("zone:event-hall")).toBe(true);
-    },
-  );
+  test.failing("zone:event-hall cannot be reached while its door stays closed (design data leaves a 32 x 30 px gap at x 1376..1408, y 512..542)", () => {
+    expect(sealedFromLobby("zone:event-hall")).toBe(true);
+  });
 });
