@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Xóm · Spec</title>
-<meta name="description" content="Đọc bộ spec của Xóm: trang tự đọc các file .md trong spec/, luôn khớp bản mới nhất.">
+<meta name="description" content="Read the Xóm spec: the page loads the .md files in spec/, so it always matches the latest version.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -51,7 +51,7 @@
 </head>
 <body>
 <div class="wrap">
-  <nav aria-label="Các file spec">
+  <nav aria-label="Spec files">
     <div class="brand">Xóm · Spec</div>
     <div id="docs"></div>
   </nav>
@@ -61,10 +61,10 @@
 <script>
 (() => {
   const DOCS = [
-    ["README", "Bản đồ spec"], ["00-glossary", "00 · Bộ tên chuẩn"], ["01-product", "01 · Sản phẩm"], ["02-domain", "02 · Luật nghiệp vụ"],
-    ["03-architecture", "03 · Kiến trúc"], ["04-realtime", "04 · Giao thức realtime"], ["05-api", "05 · REST API"], ["06-data", "06 · Dữ liệu"],
-    ["10-ui", "10 · Design system"], ["11-screens", "11 · Màn hình và luồng"], ["12-world", "12 · Thế giới"], ["13-avatar", "13 · Nhân vật ghép lớp"],
-    ["_decisions", "Quyết định đã chốt"],
+    ["README", "Spec map"], ["00-glossary", "00 · Standard names"], ["01-product", "01 · Product"], ["02-domain", "02 · Business rules"],
+    ["03-architecture", "03 · Architecture"], ["04-realtime", "04 · Realtime protocol"], ["05-api", "05 · REST API"], ["06-data", "06 · Data"],
+    ["10-ui", "10 · Design system"], ["11-screens", "11 · Screens and flows"], ["12-world", "12 · World"], ["13-avatar", "13 · Layered characters"],
+    ["_decisions", "Decisions made"],
   ];
   const nav = document.getElementById("docs"), doc = document.getElementById("doc");
   const slug = (t) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -74,9 +74,8 @@
     nav.querySelectorAll(".toc").forEach((e) => e.remove());
     let md;
     try { const r = await fetch(name + ".md", { cache: "no-store" }); if (!r.ok) throw 0; md = await r.text(); }
-    catch { doc.innerHTML = '<p class="err">Không đọc được file. Trang cần mở qua http, ví dụ chạy <code>python3 -m http.server</code> ở thư mục gốc repo rồi vào /spec/.</p>'; return; }
+    catch { doc.innerHTML = '<p class="err">Cannot read the file. Open this page over http, for example run <code>python3 -m http.server</code> in the repo root and visit /spec/.</p>'; return; }
     doc.innerHTML = marked.parse(md);
-    // bảng cuộn ngang trên màn hẹp; link .md trong spec mở ngay trong trang
     for (const t of doc.querySelectorAll("table")) { const w = document.createElement("div"); w.className = "tbl"; t.replaceWith(w); w.append(t); }
     for (const a of doc.querySelectorAll("a[href]")) {
       const m = a.getAttribute("href").match(/^(?:\.\/)?([\w-]+)\.md(?:#(.*))?$/);
