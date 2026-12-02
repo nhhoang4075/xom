@@ -1,46 +1,46 @@
-# Spec của Xóm
+# Xóm spec
 
-Bộ spec này là **bản thiết kế thống nhất** của Xóm. Thành viên hay coding agent nào tham gia cũng đọc ở đây trước khi viết code.
-Tài liệu HTML trong `docs/` là tài liệu giải thích và học tập (lý do, so sánh, demo). Khi `docs/` và `spec/` mâu thuẫn, **`spec/` đúng**.
+This spec set is the **unified design** of Xóm. Any member or coding agent who joins reads here first, before writing code.
+The HTML documents in `docs/` are explanatory and learning material (reasons, comparisons, demos). When `docs/` and `spec/` conflict, **`spec/` is right**.
 
-## Thứ tự đọc
+## Reading order
 
-| File | Nội dung | Ai cần đọc |
+| File | Content | Who needs to read it |
 |---|---|---|
-| [00-glossary.md](00-glossary.md) | Tên chuẩn của mọi thực thể, message, bảng; quy tắc đặt tên | Tất cả, bắt buộc |
-| [01-product.md](01-product.md) | Tầm nhìn, người dùng, danh mục tính năng có mã `F-…`, ưu tiên, tiêu chí nghiệm thu | Tất cả |
-| [02-domain.md](02-domain.md) | Luật nghiệp vụ: quyền, kinh tế Xu, giới hạn, vòng đời trạng thái | Backend, world-view, QA |
-| [03-architecture.md](03-architecture.md) | Service, port/adapter, ai sở hữu dữ liệu nào, luồng chính | Tất cả dev |
-| [04-realtime.md](04-realtime.md) | Giao thức WebSocket: message, tick, snapshot/delta, lỗi | world, web, world-view |
-| [05-api.md](05-api.md) | Quy ước REST, xác thực, lỗi, phân trang, danh sách endpoint | API, web |
-| [06-data.md](06-data.md) | Schema Postgres, Redis, R2; quy tắc migration | Backend |
-| [10-ui.md](10-ui.md) | Design system: token, chữ, màu, component, chuyển động | Web, designer |
-| [11-screens.md](11-screens.md) | Danh sách màn hình, bố cục, luồng người dùng | Web, designer, QA |
-| [12-world.md](12-world.md) | Phong cách thế giới, tile, góc nhìn, quy ước Tiled, mẫu xóm | Game, người vẽ map |
-| [13-avatar.md](13-avatar.md) | Nhân vật ghép lớp: spritesheet, animation, catalog diện mạo | Game, người vẽ |
-| [`design/ui-preview.html`](../design/ui-preview.html), [`design/world-preview.html`](../design/world-preview.html) | Trang xem trước (mở thẳng trong trình duyệt): giao diện và thế giới, ghép từ token thật | Mọi người |
+| [00-glossary.md](00-glossary.md) | Standard names of every entity, message, table; naming rules | Everyone, required |
+| [01-product.md](01-product.md) | Vision, users, feature catalogue with `F-…` codes, priorities, acceptance criteria | Everyone |
+| [02-domain.md](02-domain.md) | Business rules: permissions, the Xu economy, limits, state lifecycles | Backend, world-view, QA |
+| [03-architecture.md](03-architecture.md) | Services, ports/adapters, who owns which data, main flows | All devs |
+| [04-realtime.md](04-realtime.md) | WebSocket protocol: messages, tick, snapshot/delta, errors | world, web, world-view |
+| [05-api.md](05-api.md) | REST conventions, authentication, errors, pagination, endpoint list | API, web |
+| [06-data.md](06-data.md) | Postgres, Redis, R2 schemas; migration rules | Backend |
+| [10-ui.md](10-ui.md) | Design system: tokens, type, colour, components, motion | Web, designer |
+| [11-screens.md](11-screens.md) | Screen list, layouts, user flows | Web, designer, QA |
+| [12-world.md](12-world.md) | World style, tiles, point of view, Tiled conventions, xóm templates | Game, map artists |
+| [13-avatar.md](13-avatar.md) | Layered characters: spritesheet, animation, appearance catalogue | Game, artists |
+| [`design/ui-preview.html`](../design/ui-preview.html), [`design/world-preview.html`](../design/world-preview.html) | Preview pages (open directly in the browser): the UI and the world, assembled from the real tokens | Everyone |
 
-## Contract dạng máy đọc được
+## Machine-readable contracts
 
-Contract quan trọng nhất là **code chạy được**, không phải văn bản:
+The most important contract is **code that runs**, not prose:
 
-| Ở đâu | Là gì | Nguồn sự thật cho |
+| Where | What it is | Source of truth for |
 |---|---|---|
-| `packages/protocol` | Schema zod của mọi message realtime và DTO REST | Mọi app TypeScript |
-| `contracts/asyncapi.yaml`, `contracts/openapi.yaml`, `contracts/schemas/*.json` | Sinh tự động từ `packages/protocol` (`bun run contracts`) | Service viết bằng ngôn ngữ khác (Go, Python…) |
-| `packages/db` | Schema Drizzle + migration SQL | Postgres |
-| `packages/core/src/ports` | Interface của các port | Adapter |
-| `packages/ui/tokens` | Design token (CSS variables + JSON) | Web, world-view |
+| `packages/protocol` | Zod schemas of every realtime message and REST DTO | Every TypeScript app |
+| `contracts/asyncapi.yaml`, `contracts/openapi.yaml`, `contracts/schemas/*.json` | Generated automatically from `packages/protocol` (`bun run contracts`) | Services written in other languages (Go, Python…) |
+| `packages/db` | Drizzle schema + SQL migrations | Postgres |
+| `packages/core/src/ports` | Interfaces of the ports | Adapters |
+| `packages/ui/tokens` | Design tokens (CSS variables + JSON) | Web, world-view |
 
-Không sửa file trong `contracts/` bằng tay; sửa schema zod rồi chạy lại generator.
+Do not edit files in `contracts/` by hand; edit the zod schemas, then run the generator again.
 
-## Đổi contract thế nào
+## How to change a contract
 
-1. Đổi tên hay thêm khái niệm: sửa `00-glossary.md` trước.
-2. Sửa schema (`packages/protocol` hoặc `packages/db`) và spec tương ứng **trong cùng một PR**.
-3. Chạy `bun run check` và `bun run contracts`, commit cả file sinh ra.
-4. Thay đổi phá vỡ tương thích (xoá trường, đổi kiểu): tăng `PROTOCOL_VERSION` và ghi vào mục "Lịch sử thay đổi" của spec liên quan.
+1. Renaming or adding a concept: edit `00-glossary.md` first.
+2. Edit the schema (`packages/protocol` or `packages/db`) and the matching spec **in the same PR**.
+3. Run `bun run check` and `bun run contracts`, and commit the generated files too.
+4. Breaking changes (removing a field, changing a type): bump `PROTOCOL_VERSION` and record it in the "Change history" section of the related spec.
 
-## Trạng thái
+## Status
 
-Spec v0.1 (17/10/2026). Chưa có code ứng dụng; repo mới có spec, contract và khung workspace.
+Spec v0.1 (17/10/2026). There is no application code yet; the repo only has the spec, the contracts and the workspace skeleton.

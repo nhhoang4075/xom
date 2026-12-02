@@ -1,246 +1,246 @@
-# 00 · Bộ tên chuẩn (glossary)
+# 00 · Standard names (glossary)
 
-> **Nguồn sự thật về tên gọi.** Mọi code, schema, message, tài liệu và chữ trên giao diện dùng đúng các tên ở đây.
-> Muốn thêm hoặc đổi tên: sửa file này trước, trong cùng PR với code.
-> Cột "Không dùng" là danh sách cấm: reviewer và agent thấy tên đó thì sửa.
+> **Source of truth for naming.** All code, schemas, messages, documents and UI text use exactly the names here.
+> To add or change a name: edit this file first, in the same PR as the code.
+> The "Do not use" column is a ban list: a reviewer or agent who sees such a name fixes it.
 
-## 1. Quy tắc đặt tên
+## 1. Naming rules
 
-| Chỗ | Quy tắc | Ví dụ |
+| Place | Rule | Example |
 |---|---|---|
-| Code (TS, Go, Python…) | Tiếng Anh. Kiểu: `PascalCase`; biến, trường: `camelCase` | `SpaceItem`, `zoneId` |
-| Giao diện | Tiếng Việt có dấu, theo cột "UI" bên dưới | "Phòng", "Quỹ xóm" |
-| Bảng Postgres | `snake_case`, số nhiều; cột `snake_case` | `space_items.placed_by` |
-| JSON (REST và realtime) | `camelCase`, giống TS | `{ "spaceItemId": "…" }` |
-| Message realtime | `entity:verb`. Client gửi: động từ mệnh lệnh. Server gửi: quá khứ hoặc danh từ trạng thái | `chat:send` → `chat:message`; `space:snapshot` |
-| Event nội bộ (EventBus) | `entity.pastTense` | `focus.ended`, `item.purchased` |
-| REST path | danh từ số nhiều, `kebab-case`, lồng tối đa 2 cấp | `/spaces/:spaceId/meetups` |
-| Khoá Redis | `entity:{id}:thing` | `presence:{spaceId}` |
-| Layer và object trong Tiled | `kebab-case`; tiền tố cho layer đặc biệt | `area:terrace`, `zone:meeting-a` |
-| File asset | `kebab-case`, không dấu | `hair-bob-brown.png` |
-| ID | UUIDv7 dạng chuỗi; trường tham chiếu là `<entity>Id` | `meetupId` |
-| Khoá tĩnh (catalog, template) | `snake_case`, ổn định mãi mãi | `item: fame_board`, `template: team_office` |
-| Thời gian | REST: ISO 8601 UTC. Realtime: `t` = epoch ms theo giờ server. DB: `timestamptz`. "Ngày" (giới hạn, chuỗi): theo múi giờ của user (luật cá nhân) hoặc của xóm (luật của xóm), xem 02 §6.5 | |
-| Toạ độ | `x, y` = pixel thế giới (số nguyên). `tx, ty` = toạ độ ô. 1 ô = 32px | |
-| Hướng | `dir: 'down' \| 'left' \| 'right' \| 'up'` | |
+| Code (TS, Go, Python…) | English. Types: `PascalCase`; variables, fields: `camelCase` | `SpaceItem`, `zoneId` |
+| UI | Vietnamese with diacritics, following the "UI" column below | "Phòng", "Quỹ xóm" |
+| Postgres tables | `snake_case`, plural; columns `snake_case` | `space_items.placed_by` |
+| JSON (REST and realtime) | `camelCase`, same as TS | `{ "spaceItemId": "…" }` |
+| Realtime messages | `entity:verb`. Client sends: imperative verb. Server sends: past tense or a state noun | `chat:send` → `chat:message`; `space:snapshot` |
+| Internal events (EventBus) | `entity.pastTense` | `focus.ended`, `item.purchased` |
+| REST paths | plural nouns, `kebab-case`, nested at most 2 levels | `/spaces/:spaceId/meetups` |
+| Redis keys | `entity:{id}:thing` | `presence:{spaceId}` |
+| Layers and objects in Tiled | `kebab-case`; a prefix for special layers | `area:terrace`, `zone:meeting-a` |
+| Asset files | `kebab-case`, no diacritics | `hair-bob-brown.png` |
+| IDs | UUIDv7 as a string; a reference field is `<entity>Id` | `meetupId` |
+| Static keys (catalog, template) | `snake_case`, stable forever | `item: fame_board`, `template: team_office` |
+| Time | REST: ISO 8601 UTC. Realtime: `t` = epoch ms in server time. DB: `timestamptz`. A "day" (limits, streaks): in the time zone of the user (personal rules) or of the xóm (xóm rules), see 02 §6.5 | |
+| Coordinates | `x, y` = world pixels (integers). `tx, ty` = tile coordinates. 1 tile = 32px | |
+| Direction | `dir: 'down' \| 'left' \| 'right' \| 'up'` | |
 
-Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
+Bare words that are easy to misread are banned. Always be explicit:
 
-| Từ trơn | Dùng thay |
+| Bare word | Use instead |
 |---|---|
-| `room` | `zone` (phòng trên bản đồ) hoặc `mediaRoom` (phòng LiveKit) |
-| `event` | `meetup` (sự kiện trên lịch), `message` (đơn vị realtime) hoặc `busEvent` (event nội bộ) |
-| `session` | `focusSession`. Đăng nhập dùng `refreshToken`; kết nối WebSocket dùng `connection` |
-| `message` (cho chat) | `chatMessage` |
-| `document` | `collabDoc` (Yjs) hoặc `file` (tệp tải lên) |
-| `object` (cho thứ trên bản đồ) | `spaceItem` |
+| `room` | `zone` (a room on the map) or `mediaRoom` (a LiveKit room) |
+| `event` | `meetup` (an event on the calendar), `message` (a realtime unit) or `busEvent` (an internal event) |
+| `session` | `focusSession`. Sign-in uses `refreshToken`; a WebSocket connection uses `connection` |
+| `message` (for chat) | `chatMessage` |
+| `document` | `collabDoc` (Yjs) or `file` (an uploaded file) |
+| `object` (for a thing on the map) | `spaceItem` |
 | `player`, `character` | `avatar` |
-| `avatarUrl` | `photoKey` (ảnh đại diện) |
+| `avatarUrl` | `photoKey` (profile photo) |
 
-## 2. Sản phẩm và không gian
+## 2. Product and space
 
-| Code | UI | Định nghĩa | Không dùng |
+| Code | UI | Definition | Do not use |
 |---|---|---|---|
-| — | **Xóm** (viết hoa) | Tên sản phẩm | |
-| `Space` | **xóm** | Một thế giới 2D riêng của một nhóm (lớp, CLB, team, nhóm bạn). Có bản đồ, thành viên, quỹ, cấp | world, server, workspace, room |
-| `Template` | mẫu xóm | Bộ bản đồ Tiled vẽ sẵn để tạo space (`template: team_office`). Tĩnh, nằm trong repo | map preset |
-| `Map` | bản đồ | File Tiled JSON của template, gồm layer, area, zone, item gốc | level, world map |
-| `MapLayer` | — | Tên layer Tiled cố định: `floor`, `floor-decor`, `walls`, `wall-decor`, `decor`, `items`, `over`, `collision`, `zones`, `spawns`. `decor` là đồ cố định của bản đồ, **không** phải SpaceItem. Tiền tố object: `zone:`, `door:`, `stage:`, `label:`. Chi tiết: `12-world.md` | |
-| `minLevel` | — | Thuộc tính Tiled: phần bản đồ chỉ hiện từ cấp xóm này | |
-| `Area` | khu | Phần bản đồ mở khoá dần. Group layer Tiled `area:<key>`; trạng thái ở `space_areas`. Khu chưa mở phủ hình **công trường** | chunk, expansion, region |
-| `Zone` | **phòng** | Vùng có ranh giới trên bản đồ. Ai đứng trong cùng zone thì nghe nhau, chat chung, thấy kệ chung. Object Tiled `zone:<key>`; mỗi space đặt `name` riêng cho zone ("Phòng Giải tích") | room, region, khu |
-| `ZonePrivacy` | công khai / riêng tư | `open`: thành viên nào cũng vào được. `private`: chỉ người có trong `zone_access` | |
-| `ZoneLock` | **khoá phòng** | Trạng thái tạm thời của một zone `open` đang có người: người ngoài không vào thẳng được mà phải xin vào. Tự mở khi người cuối cùng rời zone | lock (trơn), private (đó là cài đặt lâu dài) |
-| `Knock` | **xin vào** | Yêu cầu vào một zone đang khoá; người trong zone chấp nhận hoặc từ chối | join request, gõ cửa (trong code) |
-| `ZoneMode` | trò chuyện / yên lặng / sân khấu | `talk`: cả zone nghe nhau. `quiet`: chỉ chat, không mic. `stage`: chỉ người trên sân khấu nói | |
-| `Proximity` | lại gần | Ngoài mọi zone, âm thanh và video tự nối khi hai avatar ở gần nhau | nearby chat |
-| `Lobby` | sảnh | Khu đầu tiên của mọi template, nơi avatar xuất hiện | spawn |
-| `Prejoin` | kiểm tra thiết bị | Màn hình chọn camera và mic trước khi vào space | phòng chờ, lobby, waiting room |
-| `Member` | thành viên | Một user thuộc một space, có `role` | participant |
-| `Role` | vai trò | `owner` (chủ xóm), `admin` (quản lý), `member` (thành viên), `guest` (khách) | moderator |
-| `Invite` | lời mời | Link hoặc mã để vào space | |
-| `Visibility` (của space) | công khai / không liệt kê / riêng tư | `public`: hiện ở Khám phá. `unlisted` (nhãn: "Chỉ ai có link"): có link mới vào. `private`: chỉ người được mời. Vào xóm thế nào: `JoinPolicy` |
-| `JoinPolicy` | chính sách vào xóm | `open` (tự vào) hoặc `approval` (phải duyệt); chỉ với xóm `public`/`unlisted` (`02-domain.md` §2.3) | | |
-| `JoinRequest` | yêu cầu tham gia | Yêu cầu vào xóm `approval` của một người. Trạng thái `pending` (chờ duyệt) · `approved` · `rejected` · `cancelled`. Một yêu cầu `pending` cho mỗi cặp xóm/người (`02-domain.md` §2.3) | | |
+| — | **Xóm** (capitalised) | The product name | |
+| `Space` | **xóm** | A separate 2D world of one group (class, club, team, group of friends). Has a map, members, a fund, a level | world, server, workspace, room |
+| `Template` | mẫu xóm | A set of pre-drawn Tiled maps used to create a space (`template: team_office`). Static, lives in the repo | map preset |
+| `Map` | bản đồ | The Tiled JSON file of a template, containing layers, areas, zones, base items | level, world map |
+| `MapLayer` | — | Fixed Tiled layer names: `floor`, `floor-decor`, `walls`, `wall-decor`, `decor`, `items`, `over`, `collision`, `zones`, `spawns`. `decor` is the fixed furnishing of the map, **not** a SpaceItem. Object prefixes: `zone:`, `door:`, `stage:`, `label:`. Details: `12-world.md` | |
+| `minLevel` | — | Tiled property: a part of the map only appears from this xóm level | |
+| `Area` | khu | A part of the map that unlocks gradually. Tiled group layer `area:<key>`; state in `space_areas`. An area not yet opened is covered by a **công trường** (construction site) picture | chunk, expansion, region |
+| `Zone` | **phòng** | A bounded region on the map. People standing in the same zone hear each other, share a chat, see a shared shelf. Tiled object `zone:<key>`; each space gives the zone its own `name` ("Phòng Giải tích") | room, region, "khu" (area) |
+| `ZonePrivacy` | công khai / riêng tư | `open`: any member can enter. `private`: only people in `zone_access` | |
+| `ZoneLock` | **khoá phòng** | A temporary state of an `open` zone that has people in it: outsiders cannot walk straight in and must ask to enter. Unlocks by itself when the last person leaves the zone | lock (bare), private (that is a long-term setting) |
+| `Knock` | **xin vào** | A request to enter a locked zone; someone inside the zone accepts or declines | join request, "gõ cửa" (knock on the door) (in code) |
+| `ZoneMode` | trò chuyện / yên lặng / sân khấu | `talk`: the whole zone hears each other. `quiet`: chat only, no mic. `stage`: only people on the stage speak | |
+| `Proximity` | lại gần | Outside every zone, audio and video connect automatically when two avatars are near each other | nearby chat |
+| `Lobby` | sảnh | The first area of every template, where avatars appear | spawn |
+| `Prejoin` | kiểm tra thiết bị | The screen for choosing camera and mic before entering a space | "phòng chờ" (waiting room), lobby, waiting room |
+| `Member` | thành viên | A user who belongs to a space, with a `role` | participant |
+| `Role` | vai trò | `owner` ("chủ xóm"), `admin` ("quản lý"), `member` ("thành viên"), `guest` ("khách") | moderator |
+| `Invite` | lời mời | A link or code to enter a space | |
+| `Visibility` (of a space) | công khai / không liệt kê / riêng tư | `public`: shown in "Khám phá" (Explore). `unlisted` (label: "Chỉ ai có link", only people with the link): entry only with the link. `private`: only invited people. How to join a xóm: `JoinPolicy` |
+| `JoinPolicy` | chính sách vào xóm | `open` (join by yourself) or `approval` (must be approved); only for `public`/`unlisted` xóm (`02-domain.md` §2.3) | | |
+| `JoinRequest` | yêu cầu tham gia | A person's request to join an `approval` xóm. States `pending` (awaiting approval) · `approved` · `rejected` · `cancelled`. One `pending` request per xóm/person pair (`02-domain.md` §2.3) | | |
 
-## 3. Con người và nhân vật
+## 3. People and characters
 
-| Code | UI | Định nghĩa | Không dùng |
+| Code | UI | Definition | Do not use |
 |---|---|---|---|
-| `User` | người dùng, tài khoản | Một tài khoản Xóm | account, member (khi nói về tài khoản) |
-| `handle` | tên người dùng | Định danh `@an`, duy nhất, chữ thường | username, slug (cho user) |
-| `displayName` | tên hiển thị | Tên hiện trên avatar và hồ sơ | nickname |
-| `photoKey` | ảnh đại diện | Ảnh tròn trên hồ sơ, bình luận, danh sách | avatar, avatarUrl |
-| `Avatar` | **nhân vật** | Hình người đi lại trên bản đồ, đại diện cho một user trong một space | player, character, sprite, chibi |
-| `Look` | diện mạo | Cấu hình các lớp của avatar: `body` (thân trần kèm mắt, ba tông da), `outfit` (trang phục), `hair` (tóc, có thể không có). Màn hình chỉnh gọi là **Diện mạo**, tab đồ đã sở hữu gọi là **Đồ của tôi** | outfit (cho cả bộ), skin (cho cả bộ), tủ đồ (dễ lẫn với tủ tài liệu) |
-| `LookLayer` | lớp | Một trong ba lớp của diện mạo (`body`, `outfit`, `hair`), mỗi lớp là một spritesheet chồng lên nhau theo thứ tự đó | part, slot |
-| `LookPart` | lựa chọn của lớp | Phần của diện mạo ở một lớp: `{ itemKey, variant }` (`body` chỉ có `itemKey`). `variant` là số biến thể màu của kiểu, `"01"`, `"02"` …, mỗi biến thể là một file ảnh vẽ sẵn màu | part, slot |
-| `UserSettings` | cài đặt tài khoản | Cài đặt lưu ở server, đi theo tài khoản sang mọi máy (bảng `user_settings`) | preferences, config |
-| `MemberSettings` | cài đặt trong xóm | Cài đặt của một user trong một space (thông báo, ghim), lưu cùng `space_members` | |
-| `DeviceSettings` | cài đặt thiết bị | Cài đặt chỉ lưu trong trình duyệt: camera, mic, loa, làm mờ nền, chất lượng video, âm lượng | local settings |
-| `Presence` | trạng thái | `online` · `away` (không có thao tác > 10 phút) · `busy` (tự đặt, không làm phiền) · `offline`. Kèm `activity` nếu có, ví dụ `focusing` | status (trơn), availability |
-| `Emote` | biểu cảm | Hình ngắn hiện trên đầu avatar vài giây (👋 ❤️ 😂 …) | reaction (dành cho bài đăng) |
-| `Bubble` | bong bóng | Tin chat zone/space hiện ngắn trên đầu avatar | |
+| `User` | người dùng, tài khoản | A Xóm account | account, member (when talking about the account) |
+| `handle` | tên người dùng | The `@an` identifier, unique, lowercase | username, slug (for a user) |
+| `displayName` | tên hiển thị | The name shown on the avatar and the profile | nickname |
+| `photoKey` | ảnh đại diện | The round photo on the profile, comments, lists | avatar, avatarUrl |
+| `Avatar` | **nhân vật** | The human figure that walks around the map, representing a user in a space | player, character, sprite, chibi |
+| `Look` | diện mạo | The configuration of the avatar's layers: `body` (bare body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, may be absent). The editing screen is called **Diện mạo**, the tab of owned items is called **Đồ của tôi** | outfit (for the whole set), skin (for the whole set), "tủ đồ" (wardrobe; easily confused with the document cabinet) |
+| `LookLayer` | lớp | One of the three layers of the appearance (`body`, `outfit`, `hair`); each layer is a spritesheet stacked on the others in that order | part, slot |
+| `LookPart` | lựa chọn của lớp | The part of the appearance in one layer: `{ itemKey, variant }` (`body` only has `itemKey`). `variant` is the number of the colour variant of the style, `"01"`, `"02"` …; each variant is a pre-coloured image file | part, slot |
+| `UserSettings` | cài đặt tài khoản | Settings stored on the server, following the account to every device (table `user_settings`) | preferences, config |
+| `MemberSettings` | cài đặt trong xóm | The settings of a user in a space (notifications, pin), stored with `space_members` | |
+| `DeviceSettings` | cài đặt thiết bị | Settings stored only in the browser: camera, mic, speaker, background blur, video quality, volume | local settings |
+| `Presence` | trạng thái | `online` · `away` (no activity > 10 minutes) · `busy` (set by yourself, do not disturb) · `offline`. With an `activity` if there is one, for example `focusing` | status (bare), availability |
+| `Emote` | biểu cảm | A short image shown above the avatar's head for a few seconds (👋 ❤️ 😂 …) | reaction (reserved for posts) |
+| `Bubble` | bong bóng | A zone/space chat message shown briefly above the avatar's head | |
 
-## 4. Đồ vật, cửa hàng và kinh tế
+## 4. Items, shop and economy
 
-| Code | UI | Định nghĩa | Không dùng |
+| Code | UI | Definition | Do not use |
 |---|---|---|---|
-| `Item` | món | Một dòng trong catalog, `itemKey` tĩnh. `kind`: `furniture` (đặt trong space) hoặc `wearable` (avatar mặc) | product, asset (cho món) |
-| `ItemFunction` | công dụng | Món `furniture` có chức năng: `whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`. Không có `function` thì là đồ trang trí | |
-| `SpaceItem` | đồ vật | Một món đã đặt trên bản đồ của một space. Gồm cả đồ có sẵn từ template (`builtin: true`) và đồ mua | map object, prop, object, placement |
-| `ItemPlacement` | — | Món đặt ở đâu: `floor` (sàn) hoặc `wall` (treo tường; footprint là hàng sàn sát chân tường) | |
-| `collider` | va chạm | Danh sách hình chặn đường của một `SpaceItem`, theo trạng thái: `default` và các trạng thái đặt tên (v1 chỉ có `open`). Trạng thái không có hình riêng thì dùng `default`. Hình: `rect`, `poly`, `circle` | hitbox (trơn), blocker |
-| `interact` | vùng tương tác | Danh sách hình không chặn đường của một `SpaceItem`; ở v1 chỉ vẽ, lưu và dùng để cửa tự mở khi lại gần | trigger (cho vùng), hotspot |
-| `trigger` | kiểu kích hoạt | Trường của `SpaceItem` cho các `interact`: `auto` (có hiệu lực khi chân nhân vật nằm trong vùng) hoặc `press` (nằm trong vùng và bấm phím tương tác); mặc định `auto`. Ở v1 chỉ chạy `auto` | |
-| `sortY` | đường sắp xếp | Đường chiều sâu của một `SpaceItem` (như `y_sort_origin` của Godot); vắng nghĩa là tự tính từ đáy nhìn thấy thấp nhất | depthY, zIndex (cho việc này) |
-| `stored` / `storedAt` | **kho xóm** | SpaceItem đã cất khỏi bản đồ, chưa đặt lại (`tx`, `ty` null). Đồ có sẵn (`builtin`) không cất được | inventory, kho (trơn) |
-| `UserItem` | đồ của tôi | Món `wearable` mà user sở hữu | inventory item |
-| `Coin` (`currency: 'coin'`; số lượng: `coins`) | **Xu** | Tiền trong Xóm, kiếm từ hoạt động, không mua bằng tiền thật | `xu` trong code; "coin", "point" trên giao diện |
-| `XP` (`currency: 'xp'`) | điểm kinh nghiệm | Đi cùng Xu, không tiêu được, quyết định cấp của user | |
-| `Fund` | **quỹ xóm** | Ví Xu chung của một space (`Wallet` với `owner: 'space'`) | quỹ phòng, treasury |
-| `Wallet` | ví | Số dư của một chủ sở hữu (user hoặc space) theo một loại tiền | balance (cho cả ví) |
-| `LedgerEntry` | dòng sổ | Một lần cộng/trừ, chỉ ghi thêm, có `idempotencyKey` | transaction (trơn) |
+| `Item` | món | A row in the catalog, with a static `itemKey`. `kind`: `furniture` (placed in a space) or `wearable` (worn by an avatar) | product, asset (for an item) |
+| `ItemFunction` | công dụng | A `furniture` item with a function: `whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`. Without a `function` it is decoration | |
+| `SpaceItem` | đồ vật | An item placed on the map of a space. Includes both the items that come with the template (`builtin: true`) and bought items | map object, prop, object, placement |
+| `ItemPlacement` | — | Where an item is placed: `floor` (on the floor) or `wall` (hung on a wall; the footprint is the floor row next to the foot of the wall) | |
+| `collider` | va chạm | The list of blocking shapes of a `SpaceItem`, per state: `default` and named states (v1 only has `open`). A state without its own shapes uses `default`. Shapes: `rect`, `poly`, `circle` | hitbox (bare), blocker |
+| `interact` | vùng tương tác | The list of non-blocking shapes of a `SpaceItem`; in v1 they are only drawn, stored and used to let a door open by itself when someone comes near | trigger (for the region), hotspot |
+| `trigger` | kiểu kích hoạt | A field of `SpaceItem` for the `interact` shapes: `auto` (takes effect when the character's feet are inside the region) or `press` (inside the region and the interaction key is pressed); default `auto`. In v1 only `auto` runs | |
+| `sortY` | đường sắp xếp | The depth line of a `SpaceItem` (like Godot's `y_sort_origin`); absent means it is computed from the lowest visible bottom | depthY, zIndex (for this) |
+| `stored` / `storedAt` | **kho xóm** | A SpaceItem taken off the map and not yet placed again (`tx`, `ty` null). Built-in items (`builtin`) cannot be stored | inventory, "kho" (storage, bare) |
+| `UserItem` | đồ của tôi | A `wearable` item that the user owns | inventory item |
+| `Coin` (`currency: 'coin'`; amount: `coins`) | **Xu** | The money in Xóm, earned from activity, not bought with real money | `xu` in code; "coin", "point" in the UI |
+| `XP` (`currency: 'xp'`) | điểm kinh nghiệm | Comes together with Xu, cannot be spent, decides the user's level | |
+| `Fund` | **quỹ xóm** | The shared Xu wallet of a space (`Wallet` with `owner: 'space'`) | "quỹ phòng" (room fund), treasury |
+| `Wallet` | ví | The balance of one owner (user or space) in one currency | balance (for the whole wallet) |
+| `LedgerEntry` | dòng sổ | One credit/debit, append-only, with an `idempotencyKey` | transaction (bare) |
 | `RewardReason` | lý do thưởng | `focus`, `gathering`, `thanks`, `collab_contribution`, `file_shared`, `meetup_hosted`, `meetup_on_time`, `streak`, `quest` | |
-| `UserLevel` | cấp | Cấp của user, tính từ XP | rank |
-| `SpaceLevel` | **cấp xóm** | Cấp 1–4 của space, tính từ tổng Xu từng góp vào quỹ | cấp phòng, boost |
-| `Stars` | sao xóm | Điểm 1–5 sao của space từ `utility` (tiện ích) và `scenery` (cảnh quan) | rating |
-| `Purchase` | mua | Hành động trừ quỹ hoặc ví và tạo `SpaceItem` hoặc `UserItem` | order |
-| `Vote` | bình chọn | Thành viên duyệt một lần mua lớn từ quỹ hoặc mở công trình. `VoteState`: `open` · `passed` · `rejected` · `expired` · `cancelled` | poll (cho mua đồ) |
-| `Shop` | cửa hàng | Màn hình mua đồ (quỹ xóm hoặc ví mình) | store, market |
-| `FundLedger` | sổ quỹ | Danh sách dòng sổ của quỹ xóm, ai cũng xem được | |
+| `UserLevel` | cấp | The user's level, computed from XP | rank |
+| `SpaceLevel` | **cấp xóm** | Level 1–4 of a space, computed from the total Xu ever contributed to the fund | "cấp phòng" (room level), boost |
+| `Stars` | sao xóm | A 1–5 star score of a space from `utility` and `scenery` | rating |
+| `Purchase` | mua | The action that debits the fund or a wallet and creates a `SpaceItem` or `UserItem` | order |
+| `Vote` | bình chọn | Members approve a large purchase from the fund or the opening of a construction project. `VoteState`: `open` · `passed` · `rejected` · `expired` · `cancelled` | poll (for buying items) |
+| `Shop` | cửa hàng | The screen for buying items (with the xóm fund or your own wallet) | store, market |
+| `FundLedger` | sổ quỹ | The list of ledger entries of the xóm fund, visible to everyone | |
 
-## 5. Hoạt động và gamification
+## 5. Activities and gamification
 
-| Code | UI | Định nghĩa | Không dùng |
+| Code | UI | Definition | Do not use |
 |---|---|---|---|
-| `FocusSession` | **phiên tập trung** | Một lần user bấm "Bắt đầu tập trung" tới khi dừng. Độ dài tự do, có thể theo một nhịp | pomodoro (cho cả phiên), study session |
-| `Rhythm` | nhịp | Cách chia thời gian: `free` (tự do), `25_5`, `50_10`. UI hiện "25/5 (Pomodoro)" | timer mode |
-| `ZoneRhythm` | **nhịp chung** | Một nhịp chạy chung cho cả zone, server giữ mốc bắt đầu, ai muốn thì nhập | group pomodoro, shared timer |
-| `FocusCheck` | hỏi thăm | Câu "Vẫn đang tập trung chứ?" khoảng 60 phút một lần | AFK check, heartbeat (cho cái này) |
-| `ZoneVisit` | — | Một lần avatar ở trong một zone, từ lúc vào đến lúc ra. Dữ liệu gốc cho gathering và điểm danh | study_session |
-| `Gathering` | **tụ họp** | Khoảng thời gian ≥ 3 thành viên cùng ở một zone ≥ 30 phút, làm gì cũng được. Do worker tính | study group session, phiên nhóm |
-| `Meetup` | **sự kiện** | Một mục trên Lịch: họp, làm việc, giải trí… có giờ, có zone tổ chức. Có thể lặp; mỗi lần lặp là một **lần** (`occurrence`) | event, calendar event, hẹn phiên |
-| `MeetupStatus` | sắp diễn ra / đang diễn ra / đã xong / đã huỷ | `upcoming` · `live` · `ended` · `cancelled`, tính từ giờ và `cancelledAt` | |
-| `MeetupKind` | loại sự kiện | `meeting` (họp), `work` (làm việc), `fun` (giải trí), `other` | |
-| `Rsvp` | trả lời | `yes` (tham gia), `maybe` (có thể), `no` (không) | |
-| `Attendance` | có mặt | Người thật sự vào zone tổ chức trong giờ sự kiện, tính từ `ZoneVisit` | check-in |
-| `Thanks` | cảm ơn | Một user cảm ơn user khác (có thể kèm một file) | like, kudos |
-| `Streak` | chuỗi | Số ngày liên tiếp có hoạt động. Chuỗi của tôi (chỉ có chuỗi cá nhân; đã bỏ chuỗi đôi) | |
-| `StreakFreeze` | phiếu nghỉ | Giữ chuỗi khi lỡ một ngày | |
-| `Quest` | nhiệm vụ | Mục tiêu có thưởng. `scope`: `user` · `space`. `kind`: `weekly` · `build` | challenge, boss |
-| `Build` | **công trình** | Quest `kind: 'build'` của space: gom đủ Xu và các loại đóng góp để mở một area. Đủ mục thì tự mở, không có bước nhận thưởng | dự án xây dựng chung, project |
-| `BuildContribution` | góp công trình | Một lần góp Xu cho công trình, `source`: `self` (ví mình) hoặc `fund` (quỹ xóm, owner/admin) | donate |
-| `Garden` / `Tree` | vườn / cây | Mỗi phiên tập trung ≥ 25 phút trồng một cây trong vườn của space | |
-| `Mascot` | linh vật | SpaceItem có `function: 'mascot'` (mặc định là mèo), tâm trạng theo độ đông của space | pet, cat (trong code) |
-| `Guestbook` | sổ lưu bút | Lời nhắn khách để lại ở space công khai | |
-| `Recap` | tóm tắt | Bài đăng tự sinh sau một tụ họp, sự kiện hoặc phiên tập trung dài; người dùng sửa rồi mới đăng | session summary |
-| `Wrapped` | Xóm Wrapped | Tổng kết cuối kỳ của user và space | |
+| `FocusSession` | **phiên tập trung** | One stretch from when a user presses "Bắt đầu tập trung" (Start focusing) until they stop. Free length, may follow a rhythm | pomodoro (for the whole session), study session |
+| `Rhythm` | nhịp | How time is divided: `free`, `25_5`, `50_10`. The UI shows "25/5 (Pomodoro)" | timer mode |
+| `ZoneRhythm` | **nhịp chung** | A rhythm that runs shared for the whole zone; the server keeps the start mark, whoever wants to joins in | group pomodoro, shared timer |
+| `FocusCheck` | hỏi thăm | The question "Vẫn đang tập trung chứ?" (Still focusing?) about once every 60 minutes | AFK check, heartbeat (for this) |
+| `ZoneVisit` | — | One stay of an avatar in a zone, from entering to leaving. The base data for gatherings and attendance | study_session |
+| `Gathering` | **tụ họp** | A period in which ≥ 3 members are in the same zone for ≥ 30 minutes, doing anything. Computed by the worker | study group session, "phiên nhóm" (group session) |
+| `Meetup` | **sự kiện** | An entry on the "Lịch" (Calendar): a meeting, work, fun… with a time and a hosting zone. Can repeat; each repetition is an **occurrence** (`occurrence`) | event, calendar event, "hẹn phiên" (session appointment) |
+| `MeetupStatus` | sắp diễn ra / đang diễn ra / đã xong / đã huỷ | `upcoming` · `live` · `ended` · `cancelled`, computed from the time and `cancelledAt` | |
+| `MeetupKind` | loại sự kiện | `meeting`, `work`, `fun`, `other` | |
+| `Rsvp` | trả lời | `yes` ("tham gia", attending), `maybe` ("có thể"), `no` ("không") | |
+| `Attendance` | có mặt | People who actually entered the hosting zone during the event time, computed from `ZoneVisit` | check-in |
+| `Thanks` | cảm ơn | One user thanks another (may attach a file) | like, kudos |
+| `Streak` | chuỗi | The number of consecutive days with activity. "Chuỗi của tôi" (My streak) (there is only the personal streak; the pair streak has been dropped) | |
+| `StreakFreeze` | phiếu nghỉ | Keeps the streak when one day is missed | |
+| `Quest` | nhiệm vụ | A goal with a reward. `scope`: `user` · `space`. `kind`: `weekly` · `build` | challenge, boss |
+| `Build` | **công trình** | A Quest with `kind: 'build'` of a space: gather enough Xu and the kinds of contribution to open an area. When all goals are met it opens by itself, with no step to claim a reward | "dự án xây dựng chung" (shared building project), project |
+| `BuildContribution` | góp công trình | One contribution of Xu to a construction project, `source`: `self` (own wallet) or `fund` (xóm fund, owner/admin) | donate |
+| `Garden` / `Tree` | vườn / cây | Each focus session ≥ 25 minutes plants one tree in the space's garden | |
+| `Mascot` | linh vật | A SpaceItem with `function: 'mascot'` (a cat by default), whose mood follows how busy the space is | pet, cat (in code) |
+| `Guestbook` | sổ lưu bút | Notes that guests leave in a public space | |
+| `Recap` | tóm tắt | A post generated automatically after a gathering, an event or a long focus session; the user edits it before posting | session summary |
+| `Wrapped` | Xóm Wrapped | The end-of-term summary of a user and a space | |
 
-Đã bỏ hẳn, không dùng lại: Boss (mùa thi), Đoàn tàu, Bức tường pixel, Pomodoro làm đơn vị tính thưởng, chat "người ở gần".
+Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro as the unit for computing rewards, "people nearby" chat.
 
-## 6. Cộng tác, tài liệu, giao tiếp
+## 6. Collaboration, documents, communication
 
-| Code | UI | Định nghĩa | Không dùng |
+| Code | UI | Definition | Do not use |
 |---|---|---|---|
-| `CollabDoc` | — | Một tài liệu Yjs, `kind`: `board` hoặc `note`. Tên: `space/{spaceId}/{kind}/{collabDocId}` | document, doc (trơn) |
-| `Board` | bảng trắng | CollabDoc `kind: 'board'`, vẽ bằng tldraw, gắn với một SpaceItem `whiteboard` | canvas, whiteboard doc |
-| `Note` | ghi chú | CollabDoc `kind: 'note'`, soạn bằng Tiptap | document |
-| `File` | **tài liệu** | Tệp người dùng tải lên (PDF, ảnh, Office…), lưu ở R2 | document, attachment (khi nói về bản ghi) |
-| `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, có sẵn ở sảnh, chứa file chung của space (`files.zone_id IS NULL`) | drive, library |
-| `Shelf` | **kệ tài liệu** | SpaceItem `function: 'shelf'`, mua và nâng cấp được, chứa file riêng của một zone | |
-| `ChatChannel` | kênh | `space` (cả xóm), `zone` (phòng), `dm` (tin riêng) | proximity chat, nearby |
-| `ChatMessage` | tin nhắn | Một tin trong một kênh | message (trơn), chat (cho một tin) |
-| `Post` | bài đăng | Bài trên bảng tin; `kind`: `text` hoặc `recap` | status, story |
-| `PostAudience` | người xem | Ai đọc được một bài: `members` (thành viên xóm) · `public` · `followers` · `friends` (`02-domain.md` §5.1) | visibility (dành cho xóm), privacy |
-| `Comment` | bình luận | Bình luận dưới post, meetup hoặc file | reply |
-| `Reaction` | cảm xúc | Biểu tượng thả vào post hoặc comment | like, emote |
-| `Follow` | theo dõi | Theo dõi một user hoặc một space | subscribe |
-| `Feed` | bảng tin | Danh sách post từ những gì mình theo dõi | timeline, newsfeed |
-| `Notification` | thông báo | Một thông báo cho một user | alert, notify (cho bản ghi) |
-| `PushSubscription` | — | Đăng ký Web Push của một trình duyệt | |
-| `Report` | báo cáo | Báo cáo vi phạm một user, tin nhắn, bài đăng, file… `ReportState`: `open` · `resolved` · `dismissed` | flag, complaint |
-| `SpaceBan` | cấm khỏi xóm | User bị Owner/Admin cấm khỏi một space; không vào lại bằng lời mời | kick (đó là mời ra, vào lại được) |
+| `CollabDoc` | — | A Yjs document, `kind`: `board` or `note`. Name: `space/{spaceId}/{kind}/{collabDocId}` | document, doc (bare) |
+| `Board` | bảng trắng | CollabDoc `kind: 'board'`, drawn with tldraw, attached to a `whiteboard` SpaceItem | canvas, whiteboard doc |
+| `Note` | ghi chú | CollabDoc `kind: 'note'`, written with Tiptap | document |
+| `File` | **tài liệu** | A file uploaded by users (PDF, image, Office…), stored in R2 | document, attachment (when talking about the record) |
+| `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds the shared files of the space (`files.zone_id IS NULL`) | drive, library |
+| `Shelf` | **kệ tài liệu** | SpaceItem `function: 'shelf'`, can be bought and upgraded, holds the files of one zone | |
+| `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
+| `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
+| `Post` | bài đăng | A post on the feed; `kind`: `text` or `recap` | status, story |
+| `PostAudience` | người xem | Who can read a post: `members` (xóm members) · `public` · `followers` · `friends` (`02-domain.md` §5.1) | visibility (reserved for xóm), privacy |
+| `Comment` | bình luận | A comment under a post, meetup or file | reply |
+| `Reaction` | cảm xúc | An icon dropped on a post or comment | like, emote |
+| `Follow` | theo dõi | Following a user or a space | subscribe |
+| `Feed` | bảng tin | The list of posts from what you follow | timeline, newsfeed |
+| `Notification` | thông báo | One notification for one user | alert, notify (for the record) |
+| `PushSubscription` | — | The Web Push subscription of one browser | |
+| `Report` | báo cáo | A violation report on a user, message, post, file… `ReportState`: `open` · `resolved` · `dismissed` | flag, complaint |
+| `SpaceBan` | cấm khỏi xóm | A user banned from a space by the Owner/Admin; cannot come back with an invite | kick (that is removal, and the person can come back) |
 
-### Thành phần giao diện (chi tiết: `10-ui.md`, `11-screens.md`)
+### UI parts (details: `10-ui.md`, `11-screens.md`)
 
-| Code | UI | Định nghĩa | Không dùng |
+| Code | UI | Definition | Do not use |
 |---|---|---|---|
-| `Hud` | — | Lớp giao diện nổi trên bản đồ khi ở trong xóm | overlay (trơn) |
-| `Dock` | thanh điều khiển | Thanh nút dưới đáy: mic, camera, chia sẻ, biểu cảm, tập trung, chat, người, tủ, lịch, cửa hàng | toolbar, control bar |
-| `Minimap` | bản đồ nhỏ | Bản đồ thu nhỏ ở góc | |
-| `Overview` | xem toàn cảnh | Mức zoom xa nhất, avatar thành chấm | world map |
-| `EditMode` | chế độ chỉnh đồ vật | Chế độ đặt, xoay, cất đồ vật (quyền `item.place`) | build mode (dễ lẫn với công trình) |
-| `GoTo` | đi tới | Nút đưa avatar tự đi tới một zone hoặc người | teleport (trơn) |
-| `Minutes` | biên bản | Ghi chú sinh sau buổi họp | |
+| `Hud` | — | The interface layer floating over the map while inside a xóm | overlay (bare) |
+| `Dock` | thanh điều khiển | The button bar at the bottom: mic, camera, share, emote, focus, chat, people, cabinet, calendar, shop | toolbar, control bar |
+| `Minimap` | bản đồ nhỏ | The scaled-down map in a corner | |
+| `Overview` | xem toàn cảnh | The farthest zoom level, avatars become dots | world map |
+| `EditMode` | chế độ chỉnh đồ vật | The mode for placing, rotating and storing items (permission `item.place`) | build mode (easily confused with construction projects) |
+| `GoTo` | đi tới | The button that makes the avatar walk by itself to a zone or a person | teleport (bare) |
+| `Minutes` | biên bản | A note generated after a meeting | |
 
-## 7. Realtime, media, hạ tầng
+## 7. Realtime, media, infrastructure
 
-| Code | UI | Định nghĩa | Không dùng |
+| Code | UI | Definition | Do not use |
 |---|---|---|---|
-| `Message` | — | Một đơn vị gửi qua WebSocket, có trường `type` | event, packet |
-| `Tick` | — | Một nhịp mô phỏng của world (15 lần/giây) | frame |
-| `Snapshot` | — | Toàn bộ trạng thái space gửi một lần khi vào | full state |
-| `Delta` | — | Phần thay đổi gửi mỗi tick (`avatars:delta`) | update (trơn), state:delta |
-| `Connection` | — | Một kết nối WebSocket của một tab | socket session |
-| `ConnectionToken` | — | Token ngắn hạn api cấp để mở WebSocket tới world | ws ticket |
-| `shortId` | — | Số nguyên nhỏ world gán cho mỗi avatar trong một space để `avatars:delta` gọn | index, slot |
-| `clientMsgId` | — | Mã client sinh cho message cần ack; server trả `message:acked` hoặc `message:rejected` | requestId (cho WS) |
-| Khoá Redis | — | `zonelock:{zoneId}`, `knock:{zoneId}:{userId}`, `zonepass:{zoneId}:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `pubsub:user:{userId}`, `pubsub:space:{spaceId}`. Danh sách đầy đủ: `06-data.md` §5 | |
-| `world` (app) | — | App `apps/world`: server giữ và mô phỏng thế giới sống của từng xóm qua WebSocket. Phía trình duyệt vẽ nó là `packages/world-view` (Phaser) | gateway (dễ nhầm với API gateway), game server |
-| `SpaceSim` | — | Bộ mô phỏng thuần trong `packages/core` cho một space: vị trí, va chạm, zone | RoomSim, world sim |
-| `DoorGate` | — | Hàm trong `packages/core/src/sim` hỏi "cửa này có được mở cho người này không"; `syncDoors` hỏi lần lượt các cổng đã đăng ký, cổng đầu tiên từ chối thì cửa giữ đóng. Có ba cổng sẵn: area, khoá phòng, quyền vào zone | door rule, door check |
-| `DoorGateVerdict` | — | Kết quả của một `DoorGate`: `{ open: true }` hoặc `{ open: false, reason }` | door result |
-| `areaKey`, `zoneKey` (của `MapDoor`) | — | Ràng buộc của cửa trong dữ liệu bản đồ: `areaKey` là khoá area có cổng đặt cửa (hoặc `null`), `zoneKey` là `mapKey` của zone mà cửa dẫn vào (hoặc `null`). Công cụ sinh dữ liệu suy ra một lần từ file xuất; mã chạy không đoán lại từ hình học | door link, door zone id |
-| `MediaRoom` | — | Một phòng LiveKit. Tên: `space-{spaceId}` (proximity) và `zone-{zoneId}` | room (trơn) |
-| `MediaToken` | — | Token LiveKit do server ký cho một user vào một media room | ticket (trơn) |
-| `Track` | — | Một luồng âm thanh, video hoặc chia sẻ màn hình | stream (trơn) |
-| `AccessToken` / `RefreshToken` | — | JWT 15 phút / token làm mới trong cookie httpOnly | session |
-| `BusEvent` | — | Event nội bộ giữa service qua `EventBus` (Redis Streams) | message, job |
-| `Job` | — | Việc nền qua `JobQueue` (nhắc lịch, dọn file…) | task |
-| `Port` / `Adapter` | — | Giao diện trong `packages/core/ports` và bản cài đặt ở `packages/adapters` | provider (trơn), driver |
+| `Message` | — | One unit sent over WebSocket, with a `type` field | event, packet |
+| `Tick` | — | One simulation step of the world (15 times/second) | frame |
+| `Snapshot` | — | The whole state of a space, sent once on entry | full state |
+| `Delta` | — | The changed part, sent every tick (`avatars:delta`) | update (bare), state:delta |
+| `Connection` | — | One WebSocket connection of one tab | socket session |
+| `ConnectionToken` | — | A short-lived token issued by api to open a WebSocket to the world | ws ticket |
+| `shortId` | — | A small integer the world assigns to each avatar in a space to keep `avatars:delta` compact | index, slot |
+| `clientMsgId` | — | An id generated by the client for messages that need an ack; the server answers `message:acked` or `message:rejected` | requestId (for WS) |
+| Redis keys | — | `zonelock:{zoneId}`, `knock:{zoneId}:{userId}`, `zonepass:{zoneId}:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `pubsub:user:{userId}`, `pubsub:space:{spaceId}`. Full list: `06-data.md` §5 | |
+| `world` (app) | — | The app `apps/world`: the server that holds and simulates the living world of each xóm over WebSocket. The browser side that draws it is `packages/world-view` (Phaser) | gateway (easily confused with API gateway), game server |
+| `SpaceSim` | — | The pure simulator in `packages/core` for one space: positions, collision, zones | RoomSim, world sim |
+| `DoorGate` | — | A function in `packages/core/src/sim` asking "may this door be opened for this person"; `syncDoors` asks the registered gates one by one, and the first gate that refuses keeps the door closed. Three gates exist already: area, room lock, zone access permission | door rule, door check |
+| `DoorGateVerdict` | — | The result of a `DoorGate`: `{ open: true }` or `{ open: false, reason }` | door result |
+| `areaKey`, `zoneKey` (of `MapDoor`) | — | The bindings of a door in the map data: `areaKey` is the key of the area whose gate holds the door (or `null`), `zoneKey` is the `mapKey` of the zone the door leads into (or `null`). The data generation tool derives them once from the export file; running code does not guess them again from geometry | door link, door zone id |
+| `MediaRoom` | — | A LiveKit room. Names: `space-{spaceId}` (proximity) and `zone-{zoneId}` | room (bare) |
+| `MediaToken` | — | A LiveKit token signed by the server for one user into one media room | ticket (bare) |
+| `Track` | — | An audio, video or screen share stream | stream (bare) |
+| `AccessToken` / `RefreshToken` | — | A 15-minute JWT / the refresh token in an httpOnly cookie | session |
+| `BusEvent` | — | An internal event between services over `EventBus` (Redis Streams) | message, job |
+| `Job` | — | Background work through `JobQueue` (calendar reminders, file cleanup…) | task |
+| `Port` / `Adapter` | — | An interface in `packages/core/ports` and its implementation in `packages/adapters` | provider (bare), driver |
 
-## 8. Danh mục thực thể
+## 8. Entity catalogue
 
-Bảng là tên chính thức; chi tiết cột nằm ở `packages/db`, chi tiết nghiệp vụ ở `spec/02-domain.md`.
+The table names are official; column details are in `packages/db`, business details in `spec/02-domain.md`.
 
-| Nhóm | Bảng (Postgres) | Ghi chú |
+| Group | Tables (Postgres) | Notes |
 |---|---|---|
-| Danh tính | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens` | Hồ sơ nằm luôn trong `users` (handle, display_name, photo_key, bio, look) |
-| Mạng xã hội | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
-| Space | `spaces`, `space_members` (kèm cột `settings` jsonb),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` lưu cài đặt của zone theo từng space (zone vẽ ở template) |
-| Đồ vật | `items`, `space_items`, `user_items` | `items` là catalog, seed từ repo |
-| Kinh tế | `wallets`, `ledger_entries`, `votes`, `vote_ballots` | |
-| Hoạt động | `focus_sessions`, `zone_visits`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
-| Lịch | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
-| Cộng tác | `collab_docs`, `files`, `file_opens`, `chat_messages` | |
-| Kiểm duyệt, thông báo đẩy | `reports`, `space_bans`, `push_subscriptions` | `reports` đa hình theo `target_kind` |
+| Identity | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens` | The profile lives directly in `users` (handle, display_name, photo_key, bio, look) |
+| Social | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
+| Space | `spaces`, `space_members` (with a `settings` jsonb column),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
+| Items | `items`, `space_items`, `user_items` | `items` is the catalog, seeded from the repo |
+| Economy | `wallets`, `ledger_entries`, `votes`, `vote_ballots` | |
+| Activity | `focus_sessions`, `zone_visits`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
+| Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
+| Collaboration | `collab_docs`, `files`, `file_opens`, `chat_messages` | |
+| Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 
-Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (và `bus:activity:dead` cho event giao lỗi 5 lần).
+Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (and `bus:activity:dead` for events whose delivery failed 5 times).
 
-## 9. Tên cũ → tên mới
+## 9. Old names → new names
 
-Gặp tên cũ trong tài liệu hay code thì đổi theo bảng này.
+When you meet an old name in documents or code, rename it according to this table.
 
-| Cũ (PRD v1, docs v2) | Mới |
+| Old (PRD v1, docs v2) | New |
 |---|---|
 | `player:move`, `player:status` | `avatar:move`, `presence:set` |
 | `state:delta` | `avatars:delta` |
-| `zone:enter` / `zone:granted` | giữ `zone:entered` (server báo) + `media:granted` (kèm token) |
+| `zone:enter` / `zone:granted` | keep `zone:entered` (server reports) + `media:granted` (with the token) |
 | `room:item_placed` / `item_moved` | `item:placed` / `item:moved` |
 | `map:chunk_unlocked`, `chunk:*`, `space_chunks` | `area:unlocked`, `area:*`, `space_areas` |
-| `pomodoro:start`, `heartbeat` (đo input) | `focus:start`, `focus:stop`, `focus:check` (bỏ đo input) |
+| `pomodoro:start`, `heartbeat` (input measuring) | `focus:start`, `focus:stop`, `focus:check` (input measuring dropped) |
 | `study_sessions` | `zone_visits` + `gatherings` + `focus_sessions` |
 | `documents` (PRD v1) | `collab_docs` |
-| `map_objects` | `space_items` với `builtin: true` |
+| `map_objects` | `space_items` with `builtin: true` |
 | `events`, `rsvps` (PRD v1), "Hẹn phiên" | `meetups`, `meetup_rsvps` |
 | `garden_trees` | `trees` |
 | `space_files` | `files` |
-| Quỹ phòng, cấp phòng | Quỹ xóm, cấp xóm |
-| Dự án xây dựng chung | Công trình (`Build`) |
-| Phiên học nhóm, học nhóm | Tụ họp (`Gathering`) |
-| Chuỗi học | Chuỗi |
-| Phòng chờ (trước khi vào) | Kiểm tra thiết bị (`Prejoin`) |
+| "Quỹ phòng", "cấp phòng" (room fund, room level) | "Quỹ xóm", "cấp xóm" (xóm fund, xóm level) |
+| "Dự án xây dựng chung" (shared building project) | "Công trình" (construction project) (`Build`) |
+| "Phiên học nhóm", "học nhóm" (group study session, group study) | "Tụ họp" (gathering) (`Gathering`) |
+| "Chuỗi học" (study streak) | "Chuỗi" (streak) |
+| "Phòng chờ" (waiting room, before entering) | "Kiểm tra thiết bị" (device check) (`Prejoin`) |
 | `RoomSim`, `core/room`, `core/pomodoro` | `SpaceSim`, `core/sim`, `core/focus` |
-| Vườn tập trung | Vườn |
-| Boss mùa thi, Đoàn tàu học, Bức tường pixel | Bỏ |
+| "Vườn tập trung" (focus garden) | "Vườn" (garden) |
+| "Boss mùa thi", "Đoàn tàu học", "Bức tường pixel" (exam season boss, study train, pixel wall) | Dropped |

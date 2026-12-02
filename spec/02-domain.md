@@ -1,198 +1,198 @@
-# 02 · Luật nghiệp vụ
+# 02 · Business rules
 
-> Tên theo `00-glossary.md`. Tính năng và tiêu chí nghiệm thu: `01-product.md`.
-> **Contract máy đọc được**: `packages/core/src/rules/*` (hằng số + hàm thuần, có `bun test`) và `packages/core/src/catalog/items.ts`. Bảng ở đây và code phải khớp; sửa một bên thì sửa cả hai trong cùng PR.
-> "(đề xuất)" = mặc định do spec đặt, chủ dự án duyệt, cân bằng lại sau beta. Không ghi = đã chốt ở `_decisions.md`.
+> Names follow `00-glossary.md`. Features and acceptance criteria: `01-product.md`.
+> **Machine-readable contract**: `packages/core/src/rules/*` (constants + pure functions, with `bun test`) and `packages/core/src/catalog/items.ts`. The tables here and the code must match; changing one side means changing both in the same PR.
+> "(proposed)" = a default set by the spec, approved by the project owner, to be rebalanced after the beta. No mark = already decided in `_decisions.md`.
 
-## 1. Nguyên tắc
+## 1. Principles
 
-| # | Nguyên tắc | Hệ quả |
+| # | Principle | Consequence |
 |---|---|---|
-| 1 | Server quyết định | Quyền, vị trí, Xu, thưởng do server tính; client gửi ý định. Thưởng do worker tính từ `BusEvent`, không bao giờ nhận "tôi được +10" từ client |
-| 2 | Không phạt người dùng | Không đo phím/chuột, không bắt tab hiện. Chống gian bằng trần, giảm dần, idempotency, tài khoản mới trần thấp |
-| 3 | Hợp tác trước cạnh tranh sau | Thưởng lớn nhất là của xóm. Không bảng xếp hạng cá nhân toàn hệ thống |
-| 4 | Cốt lõi miễn phí | Proximity, zone, bảng trắng, ghi chú, chat, tủ tài liệu, lịch, phiên tập trung không bao giờ cần Xu |
-| 5 | Ngày = múi giờ của người đó | "Ngày" và "tuần" (thứ Hai đầu tuần) của luật cá nhân tính theo múi giờ hiệu lực của user (`UserSettings.timeZone`, §6.1); luật của cả xóm tính theo múi giờ của xóm (`spaces.timezone`, §6.5). Mặc định `Asia/Ho_Chi_Minh`. Hàm thuần nhận múi giờ làm tham số (`rules/time.ts`) |
+| 1 | The server decides | Permissions, positions, Xu and rewards are computed by the server; the client sends intent. Rewards are computed by the worker from `BusEvent`, and "I got +10" is never accepted from a client |
+| 2 | Do not punish users | No keyboard/mouse measuring, no requirement for the tab to be visible. Anti-cheating through caps, diminishing returns, idempotency, low caps for new accounts |
+| 3 | Cooperation first, competition later | The biggest reward belongs to the xóm. No system-wide personal leaderboard |
+| 4 | The core is free | Proximity, zones, whiteboard, notes, chat, document cabinet, calendar, focus sessions never need Xu |
+| 5 | A day = that person's time zone | The "day" and "week" (weeks start on Monday) of personal rules are computed in the user's effective time zone (`UserSettings.timeZone`, §6.1); rules of the whole xóm use the xóm's time zone (`spaces.timezone`, §6.5). Default `Asia/Ho_Chi_Minh`. Pure functions take the time zone as a parameter (`rules/time.ts`) |
 
-## 2. Quyền
+## 2. Permissions
 
-### 2.1 Ma trận vai trò × hành động
+### 2.1 Role × action matrix
 
-Mã hành động khớp `PERMISSION_ACTIONS` trong `rules/permissions.ts`; server gọi `can(role, action, ctx)`.
-✅ được · ❌ không · ◐ được khi thoả điều kiện ở cột cuối.
+Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server calls `can(role, action, ctx)`.
+✅ allowed · ❌ not · ◐ allowed when the condition in the last column is met.
 
-| Hành động | Mã | Owner | Admin | Member | Guest | Điều kiện ◐ |
+| Action | Code | Owner | Admin | Member | Guest | Condition ◐ |
 |---|---|---|---|---|---|---|
-| Sửa tên, mô tả, ảnh, visibility xóm | `space.update` | ✅ | ✅ | ❌ | ❌ | |
-| Xoá xóm, chuyển chủ, đổi mẫu | `space.delete` `space.transfer` `space.change_template` | ✅ | ❌ | ❌ | ❌ | |
-| Xem thống kê | `space.view_stats` | ✅ | ✅ | ❌ | ❌ | |
-| Xem sổ quỹ | `space.view_ledger` | ✅ | ✅ | ✅ | ❌ | |
-| Tạo lời mời | `member.invite` | ✅ | ✅ | ◐ | ❌ | Cài đặt xóm "Thành viên được mời" bật (mặc định bật, đề xuất). Mặc định tối đa 100 lượt dùng (`INVITE.maxUses`) và hạn 7 ngày; người tạo chọn được số khác (tối đa 1000) hoặc không giới hạn |
-| Đổi vai trò | `member.set_role` | ◐ | ◐ | ❌ | ❌ | Owner: mọi vai trò trừ owner (chuyển chủ dùng `space.transfer`). Admin: chỉ member ↔ guest |
-| Mời ra, chặn khỏi xóm | `member.kick` `member.ban` | ◐ | ◐ | ❌ | ❌ | Chỉ với người vai trò thấp hơn mình |
-| Tắt mic người khác | `member.mute` | ◐ | ◐ | ◐ | ◐ | Owner/Admin: người thấp hơn. Chủ sự kiện đang diễn ra: member/guest trong zone của sự kiện |
-| Báo cáo người, bài, file | `member.report` `file.report` | ✅ | ✅ | ✅ | ✅ | |
-| Đổi tên phòng, cài đặt phòng (privacy, mode) | `zone.rename` `zone.configure` | ✅ | ✅ | ❌ | ❌ | Tên phòng **không** đổi theo sự kiện |
-| Quản lý `zone_access`, trình chỉnh map | `zone.manage_access` `zone.edit_map` | ✅ | ✅ | ❌ | ❌ | `zone.manage_access`: hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`) |
-| Khoá phòng | `zone.lock` | ◐ | ◐ | ◐ | ❌ | Đang đứng trong zone; zone `open` |
-| Mở khoá | `zone.unlock` | ✅ | ✅ | ◐ | ❌ | Member: đang trong zone |
-| Xin vào | `zone.knock` | ✅ | ✅ | ✅ | ✅ | Đứng ngoài zone đang khoá |
-| Chấp nhận/từ chối xin vào | `zone.answer_knock` | ◐ | ◐ | ◐ | ◐ | Đang trong zone |
-| Vào thẳng phòng khoá | `zone.bypass_lock` | ✅ | ✅ | ◐ | ◐ | Chủ/khách mời của sự kiện đang diễn ra ở zone (sự kiện `members`: người trả lời Tham gia). Owner/Admin vào thẳng thì người trong phòng được báo |
-| Vào zone riêng tư | (`decideZoneEntry`) | ✅ | ✅ | ◐ | ◐ | Có trong `zone_access`. Zone `private`: hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`) |
-| Nói trên sân khấu | `zone.stage_speak` | ✅ | ✅ | ◐ | ◐ | Chủ sự kiện, hoặc được mời lên |
-| Điều hành sân khấu | `zone.stage_manage` | ✅ | ✅ | ◐ | ❌ | Chủ sự kiện đang diễn ra |
-| Bật nhịp chung | `zone.rhythm_start` | ◐ | ◐ | ◐ | ❌ | Đang trong zone |
-| Dừng nhịp chung | `zone.rhythm_stop` | ✅ | ✅ | ◐ | ◐ | Người bật; hoặc người trong zone khi người bật đã rời zone |
-| Góp Xu vào quỹ | `fund.contribute` | ✅ | ✅ | ✅ | ❌ | Khách không có ví |
-| Mua thẳng từ quỹ | `fund.purchase` | ◐ | ◐ | ❌ | ❌ | Giá ≤ 500 Xu |
-| Đề xuất mua (bình chọn), bắt đầu công trình | `vote.create` | ◐ | ◐ | ◐ | ❌ | Tài khoản ≥ 3 ngày |
-| Bỏ phiếu | `vote.cast` | ◐ | ◐ | ◐ | ❌ | Tài khoản ≥ 3 ngày, có trong danh sách chốt lúc mở bình chọn |
-| Đặt, di chuyển, cất, nâng cấp đồ vật | `item.place` `item.move` `item.store` `item.upgrade` | ✅ | ✅ | ❌ | ❌ | Tủ tài liệu, tấm lịch: di chuyển được, không cất/xoá |
-| Bật máy quay | `recorder.start` | ◐ | ◐ | ◐ | ❌ | Mọi người trong zone đồng ý; member phải là chủ sự kiện |
-| Xem file | `file.view` | ◐ | ◐ | ◐ | ◐ | File kệ zone riêng tư: như quyền vào zone |
-| Tải file lên | `file.upload` | ✅ | ✅ | ◐ | ❌ | Kệ zone riêng tư: có quyền vào zone |
-| Xoá file | `file.delete` | ✅ | ✅ | ◐ | ❌ | File của mình |
-| Ghim file lên tường, ẩn file bị báo cáo | `file.pin` `file.hide` | ✅ | ✅ | ❌ | ❌ | |
-| Xem sự kiện | `meetup.view` | ✅ | ✅ | ◐ | ◐ | Sự kiện riêng (`invited`): chủ và khách mời; người khác chỉ thấy khối "Sự kiện riêng" + giờ (đề xuất) |
-| Tạo sự kiện | `meetup.create` | ✅ | ✅ | ✅ | ❌ | |
-| Sửa, huỷ sự kiện | `meetup.update` | ✅ | ✅ | ◐ | ❌ | Chủ sự kiện |
-| Giữ chỗ zone cho sự kiện | `meetup.reserve_zone` | ✅ | ✅ | ◐ | ❌ | Có quyền vào zone đó |
-| Trả lời sự kiện | `meetup.rsvp` | ✅ | ✅ | ✅ | ✅ | Thấy được sự kiện |
-| Chat kênh xóm | `chat.send_space` | ✅ | ✅ | ✅ | ✅ | |
-| Chat kênh phòng | `chat.send_zone` | ◐ | ◐ | ◐ | ◐ | Đang đứng trong zone |
-| Xoá tin người khác | `chat.delete_others` | ✅ | ✅ | ❌ | ❌ | |
-| Viết sổ lưu bút | `guestbook.write` | ❌ | ❌ | ❌ | ◐ | Người ghé xóm công khai, không phải thành viên |
-| Xoá lời trong sổ lưu bút | `guestbook.delete` | ✅ | ✅ | ❌ | ❌ | |
+| Edit name, description, image, visibility of the xóm | `space.update` | ✅ | ✅ | ❌ | ❌ | |
+| Delete the xóm, transfer ownership, change template | `space.delete` `space.transfer` `space.change_template` | ✅ | ❌ | ❌ | ❌ | |
+| View statistics | `space.view_stats` | ✅ | ✅ | ❌ | ❌ | |
+| View the fund ledger | `space.view_ledger` | ✅ | ✅ | ✅ | ❌ | |
+| Create invites | `member.invite` | ✅ | ✅ | ◐ | ❌ | The xóm setting "Thành viên được mời" (Members may invite) is on (on by default, proposed). Default maximum 100 uses (`INVITE.maxUses`) and expiry 7 days; the creator can choose another number (at most 1000) or unlimited |
+| Change roles | `member.set_role` | ◐ | ◐ | ❌ | ❌ | Owner: any role except owner (transferring ownership uses `space.transfer`). Admin: only member ↔ guest |
+| Remove, ban from the xóm | `member.kick` `member.ban` | ◐ | ◐ | ❌ | ❌ | Only against people with a lower role than your own |
+| Mute other people | `member.mute` | ◐ | ◐ | ◐ | ◐ | Owner/Admin: people lower than them. Host of an ongoing event: member/guest in the event's zone |
+| Report a person, post, file | `member.report` `file.report` | ✅ | ✅ | ✅ | ✅ | |
+| Rename a room, room settings (privacy, mode) | `zone.rename` `zone.configure` | ✅ | ✅ | ❌ | ❌ | The room name does **not** change with events |
+| Manage `zone_access`, map editor | `zone.manage_access` `zone.edit_map` | ✅ | ✅ | ❌ | ❌ | `zone.manage_access`: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) |
+| Lock a room | `zone.lock` | ◐ | ◐ | ◐ | ❌ | Standing in the zone; zone is `open` |
+| Unlock | `zone.unlock` | ✅ | ✅ | ◐ | ❌ | Member: in the zone |
+| Ask to enter | `zone.knock` | ✅ | ✅ | ✅ | ✅ | Standing outside a locked zone |
+| Accept/decline a request to enter | `zone.answer_knock` | ◐ | ◐ | ◐ | ◐ | In the zone |
+| Walk straight into a locked room | `zone.bypass_lock` | ✅ | ✅ | ◐ | ◐ | Host/invitee of an ongoing event in the zone (`members` event: people who answered "Tham gia" (Attending)). When Owner/Admin walk straight in, people in the room are told |
+| Enter a private zone | (`decideZoneEntry`) | ✅ | ✅ | ◐ | ◐ | Listed in `zone_access`. `private` zone: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) |
+| Speak on a stage | `zone.stage_speak` | ✅ | ✅ | ◐ | ◐ | Event host, or invited up |
+| Moderate a stage | `zone.stage_manage` | ✅ | ✅ | ◐ | ❌ | Host of the ongoing event |
+| Start a shared rhythm | `zone.rhythm_start` | ◐ | ◐ | ◐ | ❌ | In the zone |
+| Stop a shared rhythm | `zone.rhythm_stop` | ✅ | ✅ | ◐ | ◐ | The person who started it; or a person in the zone once the starter has left the zone |
+| Contribute Xu to the fund | `fund.contribute` | ✅ | ✅ | ✅ | ❌ | Guests have no wallet |
+| Buy directly from the fund | `fund.purchase` | ◐ | ◐ | ❌ | ❌ | Price ≤ 500 Xu |
+| Propose a purchase (vote), start a construction project | `vote.create` | ◐ | ◐ | ◐ | ❌ | Account ≥ 3 days |
+| Cast a vote | `vote.cast` | ◐ | ◐ | ◐ | ❌ | Account ≥ 3 days, on the list fixed when the vote opened |
+| Place, move, store, upgrade items | `item.place` `item.move` `item.store` `item.upgrade` | ✅ | ✅ | ❌ | ❌ | Document cabinet, calendar board: can be moved, not stored/deleted |
+| Turn on the recorder | `recorder.start` | ◐ | ◐ | ◐ | ❌ | Everyone in the zone agrees; a member must be the event host |
+| View a file | `file.view` | ◐ | ◐ | ◐ | ◐ | Shelf files of a private zone: same as the permission to enter the zone |
+| Upload a file | `file.upload` | ✅ | ✅ | ◐ | ❌ | Shelf of a private zone: has permission to enter the zone |
+| Delete a file | `file.delete` | ✅ | ✅ | ◐ | ❌ | Own files |
+| Pin a file on the wall, hide a reported file | `file.pin` `file.hide` | ✅ | ✅ | ❌ | ❌ | |
+| View an event | `meetup.view` | ✅ | ✅ | ◐ | ◐ | Private event (`invited`): host and invitees; others only see a "Sự kiện riêng" (Private event) block + the time (proposed) |
+| Create an event | `meetup.create` | ✅ | ✅ | ✅ | ❌ | |
+| Edit, cancel an event | `meetup.update` | ✅ | ✅ | ◐ | ❌ | Event host |
+| Reserve a zone for an event | `meetup.reserve_zone` | ✅ | ✅ | ◐ | ❌ | Has permission to enter that zone |
+| Answer an event | `meetup.rsvp` | ✅ | ✅ | ✅ | ✅ | Can see the event |
+| Chat in the xóm channel | `chat.send_space` | ✅ | ✅ | ✅ | ✅ | |
+| Chat in a room channel | `chat.send_zone` | ◐ | ◐ | ◐ | ◐ | Standing in the zone |
+| Delete other people's messages | `chat.delete_others` | ✅ | ✅ | ❌ | ❌ | |
+| Write in the guestbook | `guestbook.write` | ❌ | ❌ | ❌ | ◐ | A visitor to a public xóm who is not a member |
+| Delete a guestbook entry | `guestbook.delete` | ✅ | ✅ | ❌ | ❌ | |
 
-### 2.2 Quyền vào zone (`decideZoneEntry`)
+### 2.2 Permission to enter a zone (`decideZoneEntry`)
 
-> Bước 1 (zone `private` và `zone_access`) hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`). Giai đoạn này mọi zone là `open`: ai là thành viên cũng vào được, trừ khi có sự kiện riêng (bước 2) hoặc zone đang bị khoá (bước 3-5). Nếu làm lại sau này, đề xuất đã bàn: không đưa người đang ở trong zone ra khi đổi quyền, và người ngoài danh sách được bấm Xin vào.
+> Step 1 (`private` zones and `zone_access`) is postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`). In this phase every zone is `open`: any member can enter, unless there is a private event (step 2) or the zone is locked (steps 3-5). If redone later, the proposal discussed: do not remove people who are inside a zone when permissions change, and people not on the list may press "Xin vào" (Ask to enter).
 
-World xét theo thứ tự, dừng ở luật đầu tiên chặn:
+The world checks in order and stops at the first rule that blocks:
 
-| Bước | Điều kiện | Kết quả |
+| Step | Condition | Result |
 |---|---|---|
-| 1 | Zone `private`, không phải Owner/Admin, không có trong `zone_access` | Chặn `private`, không có nút Xin vào |
-| 2 | Sự kiện `invited` đang diễn ra, có giữ chỗ zone; không phải Owner/Admin, không phải chủ/khách mời | Chặn `meetup_invited_only`, không có nút Xin vào |
-| 3 | Zone đang khoá; Owner/Admin | Vào, báo người trong phòng "Admin Hùng đã vào" |
-| 4 | Zone đang khoá; khách mời sự kiện đang diễn ra hoặc được chấp nhận xin vào (còn hạn) | Vào |
-| 5 | Zone đang khoá | Chặn `locked`, hiện nút **Xin vào** |
-| 6 | Còn lại | Vào |
+| 1 | `private` zone, not Owner/Admin, not in `zone_access` | Block `private`, no "Xin vào" (Ask to enter) button |
+| 2 | An `invited` event is ongoing with the zone reserved; not Owner/Admin, not host/invitee | Block `meetup_invited_only`, no "Xin vào" (Ask to enter) button |
+| 3 | Zone is locked; Owner/Admin | Enter, tell the people in the room "Admin Hùng đã vào" (Admin Hùng has entered) |
+| 4 | Zone is locked; invitee of an ongoing event, or request to enter accepted (still valid) | Enter |
+| 5 | Zone is locked | Block `locked`, show the **Xin vào** (Ask to enter) button |
+| 6 | Otherwise | Enter |
 
-- `zone_access` lưu theo user (Owner/Admin luôn vào được). Bị gỡ quyền khi đang ở trong: world đưa avatar ra ô ngoài cửa gần nhất ≤ 2 s.
-- Sự kiện `members` có giữ chỗ zone: chỉ hiện "Đang có lịch: …", không chặn ai.
+- `zone_access` is stored per user (Owner/Admin can always enter). When access is removed while inside: the world moves the avatar to the nearest tile outside the door ≤ 2 s.
+- A `members` event with a zone reservation: only shows "Đang có lịch: …" (Booked now: …), blocks nobody.
 
-### 2.3 Vào xóm (`visibility`, `joinPolicy`)
+### 2.3 Joining a xóm (`visibility`, `joinPolicy`)
 
-Hai trục riêng (chủ dự án chốt 23/10/2026): `visibility` quyết định ai *thấy* xóm, `joinPolicy` quyết định vào *thế nào*.
+Two separate axes (project owner decided 23/10/2026): `visibility` decides who *sees* the xóm, `joinPolicy` decides *how* to join.
 
-| `visibility` | Nhãn trên giao diện | Thấy ở đâu | Vào bằng |
+| `visibility` | Label in the UI | Where it is seen | Join by |
 |---|---|---|---|
-| `public` | Công khai | Trang Khám phá | `joinPolicy` hoặc lời mời |
-| `unlisted` | Chỉ ai có link | Không hiện ở Khám phá; có link/slug mới thấy | `joinPolicy` hoặc lời mời |
-| `private` | Riêng tư | Chỉ thành viên và người được mời | **Chỉ lời mời** (không có `joinPolicy`, không có duyệt) |
+| `public` | Công khai | The "Khám phá" (Explore) page | `joinPolicy` or an invite |
+| `unlisted` | Chỉ ai có link | Not shown in "Khám phá" (Explore); only seen with the link/slug | `joinPolicy` or an invite |
+| `private` | Riêng tư | Only members and invited people | **Invite only** (no `joinPolicy`, no approval) |
 
-- `joinPolicy` (`public` và `unlisted`): `open` (tự vào ngay, mặc định) · `approval` (phải được Owner/Admin duyệt). Lời mời hợp lệ cho vào thẳng, không qua duyệt.
-- Lời mời (link/mã, hạn dùng, số lượt, thu hồi) dùng được ở cả ba loại `visibility`.
-- Luồng xin/duyệt của `approval` (chủ dự án duyệt thiết kế 24/10/2026, xem `_decisions.md`): người xin gửi `JoinRequest` bằng `createJoinRequest` (`POST /spaces/:spaceId/join-requests`); `POST /spaces/:spaceId/members` (`joinSpace`) luôn trả `Member`/201 và ở xóm `approval` bị từ chối (403). Owner/Admin chấp nhận hoặc từ chối trong tab "Yêu cầu tham gia". Lời mời hợp lệ vẫn vào thẳng và kết thúc yêu cầu đang chờ của người đó.
-- Số thành viên tối đa của xóm: `Template.maxMembers` (mặc định 50 cho cả bốn mẫu, đề xuất). Đây là tổng số thành viên, khác số người đang ở cùng lúc trong bản đồ.
+- `joinPolicy` (`public` and `unlisted`): `open` (join immediately by yourself, default) · `approval` (must be approved by Owner/Admin). A valid invite lets you in directly, without approval.
+- Invites (link/code, expiry, number of uses, revocation) work for all three `visibility` kinds.
+- The request/approval flow of `approval` (project owner approved the design 24/10/2026, see `_decisions.md`): the requester sends a `JoinRequest` with `createJoinRequest` (`POST /spaces/:spaceId/join-requests`); `POST /spaces/:spaceId/members` (`joinSpace`) always returns `Member`/201 and in an `approval` xóm is refused (403). Owner/Admin accept or reject in the "Yêu cầu tham gia" (Join requests) tab. A valid invite still lets you in directly and ends that person's pending request.
+- Maximum number of members of a xóm: `Template.maxMembers` (default 50 for all four templates, proposed). This is the total number of members, different from the number of people on the map at the same time.
 
-## 3. Kinh tế Xu
+## 3. The Xu economy
 
-### 3.1 Bảng thưởng
+### 3.1 Reward table
 
-Hằng số: `REWARD_RULES` trong `rules/economy.ts`.
+Constants: `REWARD_RULES` in `rules/economy.ts`.
 
-| `RewardReason` | Xu | Giới hạn số lần | Điều kiện | Tính trần ngày | Khoá idempotency |
+| `RewardReason` | Xu | Count limit | Condition | Counts toward the daily cap | Idempotency key |
 |---|---|---|---|---|---|
-| `focus` | theo phút (§3.2) | — | Phiên đã kết thúc; phút được tính | ✅ | `focus:{focusSessionId}:{userId}` (+`:{day}` khi qua đêm) |
-| `gathering` | 15 | 3/ngày | Có mặt ≥ 30 phút trong tụ họp (§4.5) | ✅ | `gathering:{gatheringId}:{userId}` |
-| `thanks` | 3 (người nhận) | Nhận 10/ngày (tài khoản mới 5), cho 5/ngày, mỗi cặp A→B 2/ngày (đề xuất) | Cùng ở một zone trong 5 phút gần nhất; không tự cảm ơn | ✅ | `thanks:{thanksId}:{toUserId}` |
-| `collab_contribution` | 5 | 1/tụ họp | Sửa bảng trắng/ghi chú trong zone của tụ họp, trong giờ tụ họp, ≥ 20 cập nhật Yjs (đề xuất) | ✅ | `collab_contribution:{gatheringId}:{userId}` |
-| `file_shared` | 5 | 3/tuần | ≥ 3 người khác mở file trong 7 ngày kể từ lúc tải lên | ✅ | `file_shared:{fileId}:{userId}` |
-| `meetup_hosted` | 30 | 2/tuần | ≥ 5 người có mặt, không tính chủ | ✅ | `meetup_hosted:{meetupId}:{occurrence}:{userId}` |
-| `meetup_on_time` | 5 | 3/ngày (đề xuất) | Trả lời Tham gia và vào zone trong [−10, +5] phút quanh giờ bắt đầu | ✅ | `meetup_on_time:{meetupId}:{occurrence}:{userId}` |
-| `streak` | 5 → 20 (§4.6) | 1/ngày | Ngày đạt chuỗi | ❌ | `streak:{day}:{userId}` |
-| `quest` | 50–300 theo nhiệm vụ | 1/nhiệm vụ | Hoàn thành nhiệm vụ | ❌ | `quest:{questId}:{userId}` |
+| `focus` | by minutes (§3.2) | — | The session has ended; counted minutes | ✅ | `focus:{focusSessionId}:{userId}` (+`:{day}` when it runs overnight) |
+| `gathering` | 15 | 3/day | Present ≥ 30 minutes in the gathering (§4.5) | ✅ | `gathering:{gatheringId}:{userId}` |
+| `thanks` | 3 (receiver) | Receive 10/day (new accounts 5), give 5/day, each pair A→B 2/day (proposed) | In the same zone within the last 5 minutes; no thanking yourself | ✅ | `thanks:{thanksId}:{toUserId}` |
+| `collab_contribution` | 5 | 1/gathering | Edit the whiteboard/note in the gathering's zone, during the gathering, ≥ 20 Yjs updates (proposed) | ✅ | `collab_contribution:{gatheringId}:{userId}` |
+| `file_shared` | 5 | 3/week | ≥ 3 other people open the file within 7 days from upload | ✅ | `file_shared:{fileId}:{userId}` |
+| `meetup_hosted` | 30 | 2/week | ≥ 5 people attended, not counting the host | ✅ | `meetup_hosted:{meetupId}:{occurrence}:{userId}` |
+| `meetup_on_time` | 5 | 3/day (proposed) | Answered "Tham gia" (Attending) and entered the zone within [−10, +5] minutes around the start time | ✅ | `meetup_on_time:{meetupId}:{occurrence}:{userId}` |
+| `streak` | 5 → 20 (§4.6) | 1/day | A day that makes the streak | ❌ | `streak:{day}:{userId}` |
+| `quest` | 50–300 depending on the quest | 1/quest | Quest completed | ❌ | `quest:{questId}:{userId}` |
 
-Thứ tự worker áp luật cho một lần thưởng: (1) điều kiện nguồn → (2) giới hạn số lần (`withinCountLimit`, đếm ở Redis `cap:{userId}:{yyyymmdd}:{reason}`, tuần dùng khoá tuần) → (3) trần ngày chung (`applyDailyCap`) → (4) chia quỹ (`splitReward`) → (5) ghi ledger trong một transaction. Kết quả 0 Xu thì không ghi dòng nào nhưng vẫn ghi nhận đã xét (để không xét lại).
+Order in which the worker applies the rules to one reward: (1) source condition → (2) count limit (`withinCountLimit`, counted in Redis `cap:{userId}:{yyyymmdd}:{reason}`, weekly uses a week key) → (3) shared daily cap (`applyDailyCap`) → (4) fund split (`splitReward`) → (5) write the ledger in one transaction. A result of 0 Xu writes no entry but is still recorded as examined (so it is not examined again).
 
-### 3.2 Phiên tập trung: công thức giảm dần
+### 3.2 Focus sessions: diminishing formula
 
-Đã chốt: 1 Xu / 5 phút, giảm dần sau 3 giờ/ngày, có trần ngày. Mức giảm và trần là đề xuất.
+Decided: 1 Xu / 5 minutes, diminishing after 3 hours/day, with a daily cap. The reduction rate and the cap are proposals.
 
-| Phút được tính trong ngày (múi giờ của user) | Tốc độ | Xu tối đa của bậc |
+| Counted minutes in the day (user's time zone) | Rate | Maximum Xu of the tier |
 |---|---|---|
-| 0 – 180 | 1 Xu / 5 phút | 36 |
-| 180 – 300 | 1 Xu / 10 phút | 12 |
+| 0 – 180 | 1 Xu / 5 minutes | 36 |
+| 180 – 300 | 1 Xu / 10 minutes | 12 |
 | > 300 | 0 | 0 |
-| **Trần ngày** | | **48** |
-| Tài khoản mới (< 3 ngày): 0 – 120, sau đó 0 | 1 Xu / 5 phút | **24** |
+| **Daily cap** | | **48** |
+| New account (< 3 days): 0 – 120, then 0 | 1 Xu / 5 minutes | **24** |
 
 - `focusXuForDayMinutes(m) = ⌊min(m,180)/5⌋ + ⌊max(0, min(m,300) − 180)/10⌋`.
-- Thưởng một phiên = `f(trước + phiên) − f(trước)` (luỹ kế theo ngày, nên phút lẻ của nhiều phiên cộng dồn, không mất do làm tròn).
-- "Phút được tính" = phút pha **work** trong [bắt đầu, kết thúc được tính] (§4.1). Giờ nghỉ của nhịp 25/5, 50/10 không tính (đề xuất). Phiên qua nửa đêm chia theo ngày của user (`focusMinutesByDay`, theo múi giờ hiệu lực của user tại thời điểm từng đoạn).
-- Phút đo tập trung bằng camera (F-MED-08) **không** ảnh hưởng Xu.
+- Reward of one session = `f(before + session) − f(before)` (cumulative over the day, so the odd minutes of several sessions add up and are not lost to rounding).
+- "Counted minutes" = minutes of the **work** phase within [start, counted end] (§4.1). Breaks of the 25/5, 50/10 rhythms are not counted (proposed). A session across midnight is split by the user's days (`focusMinutesByDay`, by the user's effective time zone at the time of each segment).
+- Camera focus measurement minutes (F-MED-08) do **not** affect Xu.
 
-### 3.3 Trần ngày chung và tài khoản mới
+### 3.3 Shared daily cap and new accounts
 
-| Mục | Thường | Tài khoản mới (< 3 ngày kể từ tạo tài khoản) |
+| Item | Normal | New account (< 3 days since the account was created) |
 |---|---|---|
-| Trần Xu gộp/ngày (các lý do "tính trần ngày") | 150 (đề xuất) | 60 (đề xuất) |
-| Tập trung | 48 | 24 |
-| Nhận cảm ơn | 10 lần/ngày | 5 lần/ngày (đề xuất) |
-| Bỏ phiếu, đề xuất mua | được | không (đề xuất) |
+| Combined Xu cap/day (the reasons that "count toward the daily cap") | 150 (proposed) | 60 (proposed) |
+| Focus | 48 | 24 |
+| Receiving thanks | 10 times/day | 5 times/day (proposed) |
+| Voting, proposing purchases | allowed | not allowed (proposed) |
 
-Ước lượng: người sinh hoạt chăm ~3 giờ/ngày được 80–130 Xu; nhóm 6 người góp ~1.000 Xu/tuần vào quỹ (đủ một khu nhỏ mỗi 1–2 tuần).
+Estimate: a diligent person active ~3 hours/day gets 80–130 Xu; a group of 6 contributes ~1,000 Xu/week to the fund (enough for one small area every 1–2 weeks).
 
-### 3.4 Chia quỹ và XP
+### 3.4 Fund split and XP
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Phần vào quỹ xóm | `fundShare(x) = ⌊(20x + 50)/100⌋` (20%, làm tròn nửa lên): 1→0, 2→0, 3→1, 5→1, 15→3, 30→6, 48→10 (cách làm tròn: đề xuất) |
-| Quỹ nào | Space nơi hoạt động diễn ra (`spaceId` của `BusEvent`). Chuỗi: space của hoạt động làm đạt ngày. Không gắn space (hiếm) thì không chia |
-| Ví user | `x − fundShare(x)` |
-| XP | = `x` (toàn bộ Xu gộp, không trừ phần quỹ). Không tiêu được, không giảm |
-| Góp thêm | Thành viên chuyển Xu cá nhân vào quỹ (`fund_contribution`, ≥ 1 Xu). Tính vào tổng góp (cấp xóm) |
-| Tổng góp (`totalContributed`) | Σ `fund_share` + Σ `fund_contribution` của space. Tiêu quỹ, hoàn tiền không làm giảm |
+| Share going into the xóm fund | `fundShare(x) = ⌊(20x + 50)/100⌋` (20%, rounding half up): 1→0, 2→0, 3→1, 5→1, 15→3, 30→6, 48→10 (rounding method: proposed) |
+| Which fund | The space where the activity happened (`spaceId` of the `BusEvent`). Streak: the space of the activity that made the day count. Not tied to a space (rare) means no split |
+| User wallet | `x − fundShare(x)` |
+| XP | = `x` (the whole combined Xu, the fund share is not subtracted). Cannot be spent, never decreases |
+| Extra contribution | A member moves personal Xu into the fund (`fund_contribution`, ≥ 1 Xu). Counts toward total contributions (xóm level) |
+| Total contributions (`totalContributed`) | Σ `fund_share` + Σ `fund_contribution` of the space. Spending the fund and refunds do not reduce it |
 
-Ba dòng ledger mỗi lần thưởng: ví user (`reason`), quỹ (`fund_share`, key `…:fund`), XP (`reason`, `currency: xp`, key `…:xp`).
+Three ledger entries per reward: user wallet (`reason`), fund (`fund_share`, key `…:fund`), XP (`reason`, `currency: xp`, key `…:xp`).
 
-### 3.5 Cấp user (đề xuất)
+### 3.5 User level (proposed)
 
-XP luỹ kế cần cho cấp n: **50 · n · (n − 1)**, tối đa cấp 99 (`userLevel`, `xpForLevel`).
+Cumulative XP needed for level n: **50 · n · (n − 1)**, at most level 99 (`userLevel`, `xpForLevel`).
 
-| Cấp | 2 | 3 | 5 | 10 | 20 | 30 |
+| Level | 2 | 3 | 5 | 10 | 20 | 30 |
 |---|---|---|---|---|---|---|
-| XP | 100 | 300 | 1.000 | 4.500 | 19.000 | 43.500 |
+| XP | 100 | 300 | 1,000 | 4,500 | 19,000 | 43,500 |
 
-Cấp chỉ để hiển thị trên hồ sơ, không mở khoá tính năng.
+The level is only for display on the profile, it unlocks no features.
 
-### 3.6 Cấp xóm
+### 3.6 Xóm level
 
-`spaceLevel(totalContributed)` trong `rules/progression.ts`.
+`spaceLevel(totalContributed)` in `rules/progression.ts`.
 
-| Cấp | Tổng góp | Ô đặt đồ | Bảng trắng tối đa | Khu mở thêm | Dung lượng tủ | Sân khấu | Đặc quyền |
+| Level | Total contributions | Item slots | Maximum whiteboards | Extra areas opened | Cabinet capacity | Stage | Perks |
 |---|---|---|---|---|---|---|---|
-| 1 | 0 | 12 | 1 | 1 (đề xuất) | 1 GB | 50 (đề xuất) | — |
-| 2 | 1.500 | 24 | 2 (đề xuất) | 1 | 1 GB | 50 | Đổi màu tường/sàn, emote riêng của xóm |
-| 3 | 5.000 | 40 | 4 (đề xuất) | 2 | 3 GB | 50 | Khu mới thứ 2, link đẹp `xom.app/<slug>` |
-| 4 | 12.000 | 60 (đề xuất) | 6 (đề xuất) | không giới hạn (đề xuất) | 3 GB | 100 | Hiện ở "Xóm nổi bật" |
+| 1 | 0 | 12 | 1 | 1 (proposed) | 1 GB | 50 (proposed) | — |
+| 2 | 1,500 | 24 | 2 (proposed) | 1 | 1 GB | 50 | Change wall/floor colours, the xóm's own emotes |
+| 3 | 5,000 | 40 | 4 (proposed) | 2 | 3 GB | 50 | New area number 2, nice link `xom.app/<slug>` |
+| 4 | 12,000 | 60 (proposed) | 6 (proposed) | unlimited (proposed) | 3 GB | 100 | Shown in "Xóm nổi bật" (Featured xóm) |
 
-- "Ô đặt đồ" = số **đồ mua** đang đặt trên bản đồ cùng lúc. Đồ có sẵn từ mẫu và đồ đã cất vào kho không tính.
-- Cấp không bao giờ giảm.
+- "Item slots" = the number of **bought items** placed on the map at the same time. Items that come with the template and items put into storage do not count.
+- The level never goes down.
 
-### 3.7 Sao xóm (đề xuất)
+### 3.7 Xóm stars (proposed)
 
 `spaceStars(placed)`:
 
-| Trục | Cách tính |
+| Axis | Computation |
 |---|---|
-| Tiện ích | Σ theo **function** (mỗi function tính một lần, lấy món điểm cao nhất). Kệ: +2 mỗi cấp nâng |
-| Cảnh quan | Σ `scenery` của mọi đồ đặt, mỗi `itemKey` tính tối đa 3 bản |
+| Utility | Σ by **function** (each function counted once, taking the item with the highest score). Shelf: +2 per upgrade level |
+| Scenery | Σ `scenery` of every placed item, each `itemKey` counted at most 3 copies |
 
-| Sao | Tổng ≥ | Trục yếu hơn ≥ |
+| Stars | Total ≥ | Weaker axis ≥ |
 |---|---|---|
 | 1 | — | — |
 | 2 | 15 | 3 |
@@ -200,327 +200,327 @@ Cấp chỉ để hiển thị trên hồ sơ, không mở khoá tính năng.
 | 4 | 50 | 15 |
 | 5 | 75 | 25 |
 
-Xóm mới (bảng trắng, bảng ghi chú, lịch, tủ): tiện ích 10, cảnh quan 0 → 1 sao. 5 sao cần cả đồ chức năng (≥ 25 tiện ích: thêm kệ, radio, máy chiếu, bảng danh vọng) lẫn trang trí đa dạng.
+A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 → 1 star. 5 stars need both functional items (≥ 25 utility: add a shelf, radio, projector, hall of fame board) and varied decoration.
 
-### 3.8 Mua đồ
+### 3.8 Buying items
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Ai mua từ quỹ | Owner/Admin, món ≤ 500 Xu, mua thẳng |
-| Món > 500 Xu | Phải qua bình chọn (§3.9), kể cả Owner |
-| Quỹ chỉ tiêu cho | Đồ của xóm (`space_items`), nâng kệ, phí máy quay, công trình. Không rút ra ví cá nhân |
-| Ví cá nhân chỉ tiêu cho | Đồ mặc (`user_items`), góp quỹ |
-| Kiểm tra trước khi mua (`checkPurchase`) | món tồn tại và đang bán → cấp xóm ≥ `minSpaceLevel` → món `zoneOnly` phải đặt trong zone → còn ô đặt đồ → giới hạn `perSpace`/`perZone` → số bảng trắng theo cấp → đủ quỹ (bằng giá vẫn mua được) |
-| Một transaction | Khoá ví quỹ `FOR UPDATE` → ghi ledger `purchase` → trừ số dư → tạo `space_items` → commit → phát `item.purchased` |
-| Idempotency | Header `Idempotency-Key` (UUID client sinh mỗi lần bấm) → `purchase:{key}`; gửi lại cùng key trả kết quả cũ |
-| Nâng kệ | Cấp 2: 300 Xu, cấp 3: 600 Xu (`shelfUpgradePrice`); ≤ 500 nên mua thẳng |
-| Máy quay | 600 Xu + 50 Xu mỗi giờ bắt đầu (`recorderCharge`, làm tròn lên theo giờ, đề xuất). Phải có ≥ 50 Xu trong quỹ để bắt đầu; tự dừng khi không đủ cho giờ kế tiếp |
+| Who buys from the fund | Owner/Admin, items ≤ 500 Xu, direct purchase |
+| Items > 500 Xu | Must go through a vote (§3.9), even for the Owner |
+| The fund may only be spent on | The xóm's items (`space_items`), shelf upgrades, recorder fees, construction projects. No withdrawal to a personal wallet |
+| A personal wallet may only be spent on | Wearables (`user_items`), contributing to the fund |
+| Checks before buying (`checkPurchase`) | the item exists and is on sale → xóm level ≥ `minSpaceLevel` → a `zoneOnly` item must be placed in a zone → an item slot is free → `perSpace`/`perZone` limits → number of whiteboards for the level → enough in the fund (equal to the price can still buy) |
+| One transaction | Lock the fund wallet `FOR UPDATE` → write the `purchase` ledger entry → subtract the balance → create `space_items` → commit → emit `item.purchased` |
+| Idempotency | Header `Idempotency-Key` (a UUID the client generates for each press) → `purchase:{key}`; resending the same key returns the old result |
+| Shelf upgrades | Level 2: 300 Xu, level 3: 600 Xu (`shelfUpgradePrice`); ≤ 500 so bought directly |
+| Recorder | 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
 
-### 3.9 Bình chọn
+### 3.9 Voting
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Ai mở | Owner/Admin/Member có tài khoản ≥ 3 ngày (đề xuất) |
-| Danh sách được bỏ phiếu | Chốt lúc mở: owner, admin, member có tài khoản ≥ 3 ngày |
-| Thông qua | Phiếu đồng ý ≥ `⌊eligible/2⌋ + 1` (quá nửa) |
-| Thời hạn | 72 giờ (đề xuất) |
-| Đóng sớm | Đủ phiếu đồng ý → `passed`; số còn lại không thể đủ → `rejected` |
-| Hết hạn | `expired` |
-| Khi thông qua | Mua ngay trong transaction; quỹ không đủ lúc đó → bình chọn giữ `passed`, Owner/Admin bấm "Mua" lại trong 7 ngày (đề xuất), quá hạn thì huỷ |
-| Song song | Tối đa 3 bình chọn mở mỗi xóm (đề xuất); không giữ chỗ tiền trong quỹ |
-| Bỏ phiếu | Một phiếu/người, đổi được trước khi đóng |
+| Who opens | Owner/Admin/Member with an account ≥ 3 days (proposed) |
+| List of eligible voters | Fixed at opening: owner, admin, member with accounts ≥ 3 days |
+| Passing | Yes votes ≥ `⌊eligible/2⌋ + 1` (more than half) |
+| Deadline | 72 hours (proposed) |
+| Early closing | Enough yes votes → `passed`; the remaining votes cannot reach enough → `rejected` |
+| Expiry | `expired` |
+| When it passes | Bought immediately in a transaction; if the fund is insufficient at that moment → the vote stays `passed`, Owner/Admin press "Mua" (Buy) again within 7 days (proposed), past the deadline it is cancelled |
+| Concurrency | At most 3 open votes per xóm (proposed); no money is reserved in the fund |
+| Casting | One vote/person, can be changed before closing |
 
-### 3.10 Hoàn tiền và điều chỉnh
+### 3.10 Refunds and adjustments
 
-| Trường hợp | Xử lý |
+| Case | Handling |
 |---|---|
-| Người dùng muốn trả đồ | Không bán lại, không hoàn (đề xuất). Đồ cất vào kho của xóm, đặt lại được |
-| Lỗi hệ thống sau khi trừ tiền (transaction đã commit nhưng tác dụng phụ hỏng) | Dòng `refund` cùng số tiền, key `refund:{purchaseKey}` |
-| Phát hiện gian lận | Dòng `adjustment` âm (ví user hoặc quỹ), có `note`; số dư có thể về 0 nhưng không âm |
-| Máy quay dừng sớm | Chỉ tính các giờ đã bắt đầu |
+| A user wants to return an item | No reselling, no refund (proposed). The item goes into the xóm storage and can be placed again |
+| A system error after money was charged (the transaction committed but a side effect failed) | A `refund` entry of the same amount, key `refund:{purchaseKey}` |
+| Cheating detected | A negative `adjustment` entry (user wallet or fund), with a `note`; the balance may reach 0 but not go negative |
+| Recorder stopped early | Only the hours already started are charged |
 
-Không bao giờ sửa/xoá dòng ledger; mọi điều chỉnh là dòng mới.
+Never edit/delete a ledger entry; every adjustment is a new entry.
 
-### 3.11 Chống gian (tổng hợp)
+### 3.11 Anti-cheating (summary)
 
-Trần ngày; giảm dần sau 3 giờ; giới hạn số lần theo lý do; idempotency mọi dòng; Turnstile khi đăng ký; tài khoản < 3 ngày trần thấp và không bỏ phiếu; Xu cá nhân không chuyển cho người khác; quỹ chỉ tiêu cho xóm; món > 500 Xu cần bình chọn; sổ quỹ công khai cho thành viên; cảm ơn cần cùng zone 5 phút gần nhất; khách (`guest`) không có ví và không tính vào tụ họp.
+Daily caps; diminishing returns after 3 hours; count limits per reason; idempotency on every entry; Turnstile on sign-up; accounts < 3 days have low caps and cannot vote; personal Xu cannot be transferred to others; the fund is only spent on the xóm; items > 500 Xu need a vote; the fund ledger is public to members; thanks require the same zone within the last 5 minutes; guests (`guest`) have no wallet and do not count toward gatherings.
 
-## 4. Vòng đời và máy trạng thái
+## 4. Lifecycles and state machines
 
-### 4.1 Phiên tập trung (`rules/focus.ts`)
+### 4.1 Focus sessions (`rules/focus.ts`)
 
 ```
-          start                         60' kể từ lần xác nhận gần nhất
+          start                         60' since the last confirmation
   ──────────────► active ─────────────────────────────► checking
                    ▲  │ ▲                                   │   │
-          answer   │  │ └──────────── answer (≤ 10') ───────┘   │ 10' không trả lời
+          answer   │  │ └──────────── answer (≤ 10') ───────┘   │ 10' no answer
                    │  │ disconnect                              ▼
-                   │  ▼                               ended(check_missed, endedAt = lần xác nhận gần nhất)
-           reconnect (≤ 2')  disconnected ── > 2' ──► ended(disconnected, endedAt = lúc mất kết nối*)
-  stop ở mọi trạng thái ──► ended(stopped, endedAt = lúc bấm)
-  bắt đầu phiên khác (tab/xóm khác) ──► ended(replaced)
-  quá 12 giờ ──► ended(stopped, endedAt = bắt đầu + 12 giờ)
+                   │  ▼                               ended(check_missed, endedAt = last confirmation)
+           reconnect (≤ 2')  disconnected ── > 2' ──► ended(disconnected, endedAt = time of disconnection*)
+  stop in any state ──► ended(stopped, endedAt = time of pressing)
+  starting another session (other tab/xóm) ──► ended(replaced)
+  over 12 hours ──► ended(stopped, endedAt = start + 12 hours)
 ```
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Số phiên đồng thời | 1/user trên toàn hệ thống; bắt đầu phiên mới thì phiên cũ `replaced` |
-| Hỏi thăm | 60 phút sau lần xác nhận gần nhất (bắt đầu phiên cũng là một lần xác nhận). Trả lời bằng phím, nút, hoặc thông báo đẩy |
-| Không trả lời | 10 phút → kết thúc ở **lần xác nhận gần nhất**; phần trước giữ nguyên |
-| Mất kết nối | Chờ 2 phút (đề xuất). Nối lại kịp: tiếp tục như chưa mất. Không kịp: kết thúc ở lúc mất kết nối (*nếu đang chờ trả lời hỏi thăm thì ở lần xác nhận gần nhất) |
-| Bấm dừng | Coi là một lần xác nhận: tính tới lúc dừng, kể cả khi đang chờ trả lời |
-| Tối đa | 12 giờ/phiên (đề xuất) |
-| Presence | Trong phiên: `activity: focusing` (nếu user cho hiện). `away` không ảnh hưởng phiên |
-| Sau khi kết thúc | World ghi `focus_sessions`, phát `focus.ended`; worker tính Xu (§3.2), cây (§4.8), chuỗi (§4.6), recap nháp nếu ≥ 60 phút |
+| Concurrent sessions | 1/user across the whole system; starting a new session makes the old one `replaced` |
+| Check-in | 60 minutes after the last confirmation (starting a session is also a confirmation). Answered by key, button, or push notification |
+| No answer | 10 minutes → ends at the **last confirmation**; the part before it is kept as is |
+| Disconnection | Wait 2 minutes (proposed). Reconnected in time: continues as if never lost. Not in time: ends at the time of disconnection (*if a check-in answer is pending, at the last confirmation) |
+| Pressing stop | Counts as a confirmation: counted up to the stop, even while an answer is pending |
+| Maximum | 12 hours/session (proposed) |
+| Presence | During a session: `activity: focusing` (if the user allows showing it). `away` does not affect the session |
+| After ending | The world writes `focus_sessions`, emits `focus.ended`; the worker computes Xu (§3.2), tree (§4.8), streak (§4.6), draft recap if ≥ 60 minutes |
 
-### 4.2 Nhịp chung (`ZoneRhythm`)
+### 4.2 Shared rhythm (`ZoneRhythm`)
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Ai bật | Thành viên (không phải guest) đang ở trong zone; mỗi zone tối đa 1 nhịp |
-| Nhịp | `25_5` hoặc `50_10` |
-| Server giữ | `rhythm:{zoneId}` = `{ rhythm, startedAt, startedBy }`; client tự tính pha bằng `rhythmPhaseAt` |
-| Người vào zone | Thấy "Phòng đang theo nhịp 50/10, còn 23 phút", tự chọn **Nhập nhịp** |
-| Nhập giữa chừng | Vào chu kỳ đang chạy; nếu chưa có phiên tập trung thì bắt đầu phiên với nhịp của zone, tính phút work từ lúc nhập |
-| Rời zone | Rời nhịp; phiên tập trung vẫn chạy, chuyển về `free` (đề xuất) |
-| Giờ nghỉ | Tự mở mic cho người đã nhập nếu bật cài đặt "Tự mở mic giờ nghỉ"; hết giờ nghỉ tự tắt lại |
-| Ai dừng | Người bật; Owner/Admin; bất kỳ ai trong zone khi người bật đã rời zone |
-| Tự dừng | Không còn ai nhập nhịp trong zone, hoặc sau 8 giờ (đề xuất) |
+| Who starts | A member (not a guest) who is in the zone; at most 1 rhythm per zone |
+| Rhythm | `25_5` or `50_10` |
+| The server keeps | `rhythm:{zoneId}` = `{ rhythm, startedAt, startedBy }`; the client computes the phase itself with `rhythmPhaseAt` |
+| A person entering the zone | Sees "Phòng đang theo nhịp 50/10, còn 23 phút" (The room follows the rhythm, with the time left), chooses **Nhập nhịp** (Join the rhythm) themselves |
+| Joining midway | Enters the running cycle; without a focus session yet, starts a session with the zone's rhythm, counting work minutes from joining |
+| Leaving the zone | Leaves the rhythm; the focus session keeps running, switching to `free` (proposed) |
+| Break time | The mic opens by itself for those who joined if the setting "Tự mở mic giờ nghỉ" (Open mic automatically at breaks) is on; it turns off again when the break ends |
+| Who stops | The starter; Owner/Admin; anyone in the zone once the starter has left the zone |
+| Automatic stop | Nobody in the zone is joined to the rhythm any more, or after 8 hours (proposed) |
 
-### 4.3 Khoá phòng và xin vào (`rules/zone.ts`)
+### 4.3 Room lock and asking to enter (`rules/zone.ts`)
 
-**Khoá phòng** (`ZoneLock`, Redis, world ghi):
+**Room lock** (`ZoneLock`, Redis, written by the world):
 
-| Từ | Sự kiện | Tới | Ghi chú |
+| From | Event | To | Notes |
 |---|---|---|---|
-| mở | Người trong zone `open` gửi `zone:lock` | khoá | Phát `zone:locked` cho cả space (ổ khoá ở mọi mức zoom) |
-| khoá | Người trong zone hoặc Owner/Admin gửi `zone:unlock` | mở | Mọi lời xin đang chờ → `cancelled` |
-| khoá | Người cuối cùng rời zone (kể cả mất kết nối quá 2 phút) | mở | Tự động ≤ 2 s |
-| khoá | Owner/Admin đổi zone sang `private` | mở | `private` thay thế khoá (zone `private`: hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`)) |
+| unlocked | A person in an `open` zone sends `zone:lock` | locked | Emit `zone:locked` to the whole space (padlock at every zoom level) |
+| locked | A person in the zone or Owner/Admin sends `zone:unlock` | unlocked | All pending requests to enter → `cancelled` |
+| locked | The last person leaves the zone (including disconnection over 2 minutes) | unlocked | Automatic ≤ 2 s |
+| locked | Owner/Admin change the zone to `private` | unlocked | `private` replaces the lock (`private` zone: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`)) |
 
-**Xin vào** (`Knock`):
+**Asking to enter** (`Knock`):
 
-| Từ | Sự kiện | Tới |
+| From | Event | To |
 |---|---|---|
-| — | Người ngoài bấm Xin vào (`canKnock` cho phép) | `pending` (gửi `zone:knocked` cho mọi người trong zone) |
-| `pending` | Ai đó trong zone chấp nhận (người đầu tiên quyết định) | `accepted`; người xin có **60 giây** để bước vào (đề xuất, khớp `04-realtime.md` §8), một lần |
-| `pending` | Ai đó từ chối | `declined` |
-| `pending` | 60 giây không ai trả lời | `expired` (= từ chối) |
-| `pending` | Người xin huỷ, đi xa khỏi cửa > 4 ô (khớp `04-realtime.md` §8), mất kết nối, hoặc phòng mở khoá/hết người | `cancelled` |
+| — | A person outside presses "Xin vào" (Ask to enter) (`canKnock` allows it) | `pending` (send `zone:knocked` to everyone in the zone) |
+| `pending` | Someone in the zone accepts (the first person decides) | `accepted`; the requester has **60 seconds** to step in (proposed, matches `04-realtime.md` §8), once |
+| `pending` | Someone declines | `declined` |
+| `pending` | 60 seconds with no answer | `expired` (= decline) |
+| `pending` | The requester cancels, walks more than 4 tiles away from the door (matches `04-realtime.md` §8), disconnects, or the room unlocks/empties | `cancelled` |
 
-| Giới hạn | Giá trị |
+| Limit | Value |
 |---|---|
-| Một lời đang chờ | 1/user/zone |
-| Sau `declined`/`expired` | Chờ 30 giây mới xin lại (đề xuất) |
-| Tần suất | Tối đa 3 lần/zone/5 phút (đề xuất) |
-| Vào thẳng | Owner/Admin (báo người trong phòng); chủ/khách mời sự kiện đang diễn ra ở zone |
+| One pending request | 1/user/zone |
+| After `declined`/`expired` | Wait 30 seconds before asking again (proposed) |
+| Frequency | At most 3 times/zone/5 minutes (proposed) |
+| Walking straight in | Owner/Admin (people in the room are told); host/invitee of an ongoing event in the zone |
 
-### 4.4 Sự kiện (`Meetup`, `rules/meetup.ts`)
+### 4.4 Events (`Meetup`, `rules/meetup.ts`)
 
-Trạng thái suy ra từ giờ, không lưu cột riêng (đề xuất `MeetupStatus`): `upcoming` → `live` (tới `startsAt`) → `ended` (tới `endsAt`); `cancelled` từ `upcoming` hoặc `live` khi chủ/Owner/Admin huỷ. Không có nháp (đề xuất).
+The state is derived from the time, no separate column is stored (proposed `MeetupStatus`): `upcoming` → `live` (until `startsAt`) → `ended` (until `endsAt`); `cancelled` from `upcoming` or `live` when the host/Owner/Admin cancel. There is no draft (proposed).
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Thời lượng | 5 phút – 12 giờ (đề xuất) |
-| Loại | `meeting` · `work` · `fun` · `other` |
-| Hiển thị | `members` (mọi thành viên) · `invited` (chỉ người được mời) |
-| Lặp lại | RRULE (ngày, tuần theo thứ, tháng); mỗi lần là một `occurrence` (ngày bắt đầu); tối đa 52 lần; sửa "lần này" tạo ngoại lệ, "cả chuỗi" sửa gốc |
-| Giữ chỗ zone | Tuỳ chọn; hai sự kiện giữ cùng zone không được chồng giờ; zone hiện "Đang có lịch: <tên>" khi `live` |
-| Nhắc | Job lúc `startsAt − 10 phút` cho người trả lời Tham gia/Có thể (và khách mời chưa trả lời), kèm nút "Đi tới" |
-| Khi `live` | Biển trên bản đồ (thấy ở toàn cảnh); tuỳ chọn tự bật nhịp chung; tuỳ chọn tự mở ghi chú biên bản |
-| Có mặt (`Attendance`) | Ở zone tổ chức ≥ min(10 phút, 50% thời lượng) trong giờ sự kiện (đề xuất); không giữ chỗ zone thì không tính có mặt |
-| Đúng giờ | Trả lời Tham gia và lần vào zone đầu tiên trong [−10 phút, +5 phút] quanh `startsAt` (đề xuất) → +5 Xu |
-| Chủ được thưởng | ≥ 5 người có mặt không tính chủ → +30 Xu, 2 lần/tuần |
-| Sau khi `ended` | Danh sách có mặt, biên bản, file đính kèm (liên kết kệ của zone), recap nháp |
-| Huỷ | Báo người đã trả lời; lần lặp đã qua không bị ảnh hưởng |
-| Tên phòng | Sự kiện **không** đổi tên zone |
+| Duration | 5 minutes – 12 hours (proposed) |
+| Kind | `meeting` · `work` · `fun` · `other` |
+| Visibility | `members` (every member) · `invited` (only invitees) |
+| Repetition | RRULE (daily, weekly by weekday, monthly); each repetition is an `occurrence` (start date); at most 52 occurrences; editing "only this one" creates an exception, "the whole series" edits the root |
+| Zone reservation | Optional; two events holding the same zone may not overlap in time; the zone shows "Đang có lịch: <tên>" (Booked now, with the name) while `live` |
+| Reminder | A job at `startsAt − 10 minutes` for people who answered "Tham gia/Có thể" (Attending/Maybe) (and invitees who have not answered), with an "Đi tới" (Go to) button |
+| While `live` | A sign on the map (visible in overview); optionally turns on a shared rhythm by itself; optionally opens a minutes note by itself |
+| Attendance (`Attendance`) | In the hosting zone ≥ min(10 minutes, 50% of the duration) during the event time (proposed); without a zone reservation attendance is not counted |
+| On time | Answered "Tham gia" (Attending) and the first entry into the zone within [−10 minutes, +5 minutes] around `startsAt` (proposed) → +5 Xu |
+| Host reward | ≥ 5 people attended not counting the host → +30 Xu, 2 times/week |
+| After `ended` | Attendance list, minutes, attached files (linked to the zone's shelf), draft recap |
+| Cancellation | Notify people who answered; past occurrences are not affected |
+| Room name | An event does **not** rename the zone |
 
-### 4.5 Tụ họp (`detectGatherings`)
+### 4.5 Gatherings (`detectGatherings`)
 
-| Bước | Luật |
+| Step | Rule |
 |---|---|
-| Đầu vào | `zone_visits` của thành viên (bỏ `guest`) trong cửa sổ xét; visit đang mở tính tới `now` |
-| 1 | Gộp các visit của cùng một người cách nhau ≤ 2 phút (đề xuất; rớt mạng, ra lấy nước) |
-| 2 | Quét theo thời gian từng zone, đếm số người **khác nhau** đang có mặt |
-| 3 | Lấy các khúc có ≥ 3 người; nối hai khúc cách nhau ≤ 2 phút (đề xuất) |
-| 4 | Khúc dài ≥ 30 phút là một tụ họp |
-| 5 | Thành viên được tính: có mặt trong khúc đó tổng ≥ 30 phút (đề xuất) |
-| Chốt | Worker chỉ chốt (ghi `gatherings`, thưởng) khi `ongoing = false` (đã kết thúc quá 2 phút). Ngày thưởng của mỗi thành viên = ngày lúc kết thúc theo múi giờ hiệu lực của chính thành viên đó (trần ngày và "3/ngày" đếm theo ngày của người nhận, không theo xóm) |
-| Thưởng | +15 Xu mỗi thành viên được tính, 3 lần/ngày; `collab_contribution` xét trong cùng khúc |
+| Input | `zone_visits` of members (excluding `guest`) in the examined window; an open visit counts up to `now` |
+| 1 | Merge visits of the same person that are ≤ 2 minutes apart (proposed; network drop, stepping out for water) |
+| 2 | Sweep each zone over time, counting the number of **different** people present |
+| 3 | Take the stretches with ≥ 3 people; join two stretches that are ≤ 2 minutes apart (proposed) |
+| 4 | A stretch ≥ 30 minutes long is a gathering |
+| 5 | Counted members: present within that stretch for ≥ 30 minutes in total (proposed) |
+| Closing | The worker only closes (writes `gatherings`, rewards) when `ongoing = false` (ended more than 2 minutes ago). Each member's reward day = the day at the end time in that member's own effective time zone (the daily cap and "3/day" are counted by the receiver's day, not the xóm's) |
+| Reward | +15 Xu per counted member, 3 times/day; `collab_contribution` is examined within the same stretch |
 
-Luân phiên (A, B ở suốt; C ra, D vào cùng lúc) vẫn là một tụ họp liên tục.
+Rotation (A, B stay the whole time; C leaves, D enters at the same moment) is still one continuous gathering.
 
-### 4.6 Chuỗi và phiếu nghỉ (`rules/streak.ts`)
+### 4.6 Streaks and day-off tickets (`rules/streak.ts`)
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Ngày đạt | ≥ 25 phút tập trung được tính, hoặc có mặt ≥ 1 tụ họp (ngày theo múi giờ của user) |
-| Ngày liên tiếp | `current + 1` |
-| Lỡ đúng 1 ngày, còn phiếu | Tự dùng phiếu, `current + 1` (ngày lỡ không tính thêm) |
-| Lỡ ≥ 2 ngày, hoặc hết phiếu | `current = 1`, giữ `best` |
-| Phiếu nghỉ | 1/tuần, nạp thứ Hai 00:00 theo múi giờ của user, không cộng dồn (đề xuất) |
-| Hiển thị | Còn sống nếu đạt hôm nay/hôm qua, hoặc lỡ đúng 1 ngày mà còn phiếu |
-| Thưởng solo/ngày | ngày 2–7: 5 · 8–14: 10 · 15–21: 15 · ≥ 22: 20 (ngày 1: 0) |
+| A qualifying day | ≥ 25 counted focus minutes, or presence at ≥ 1 gathering (day in the user's time zone) |
+| Consecutive day | `current + 1` |
+| Missed exactly 1 day, ticket left | Uses a ticket automatically, `current + 1` (the missed day adds nothing) |
+| Missed ≥ 2 days, or no ticket | `current = 1`, keep `best` |
+| Day-off ticket | 1/week, refilled Monday 00:00 in the user's time zone, does not accumulate (proposed) |
+| Display | Alive if achieved today/yesterday, or exactly 1 day missed with a ticket left |
+| Solo reward/day | days 2–7: 5 · 8–14: 10 · 15–21: 15 · ≥ 22: 20 (day 1: 0) |
 
-### 4.7 Nhiệm vụ và công trình
+### 4.7 Quests and construction projects
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Phạm vi | `user` · `space` (đã bỏ `pair`, xem `_decisions.md` 23/10/2026) |
-| Loại | `weekly` (mỗi tuần, thứ Hai → Chủ nhật; theo múi giờ của user nếu `scope = user`, của xóm nếu `scope = space`) · `build` (công trình) |
-| Mục tiêu | `goal` jsonb: danh sách `{ metric, target }`; metric: `focus_minutes`, `gatherings` (có thể `minPeople`), `notes_edited`, `meetups_attended`, `thanks_given`, `coins` |
-| Tiến độ | Worker cộng vào `quest_progress` từ `BusEvent` (mục `coins` của công trình: từ `build.contributed`); phát `quest:progressed` |
-| Hoàn thành | Worker tự trao thưởng và đặt `completed_at` khi đủ mục tiêu; không có bước "nhận thưởng" thủ công |
-| Thưởng | 50–300 Xu cho mỗi người tham gia, vào ví cá nhân; không tính trần ngày. Nhiệm vụ `space`: chỉ người **tham gia** nhận thưởng, tức người có đóng góp tiến độ > 0 trong kỳ của nhiệm vụ; người không tham gia không nhận gì. Worker ghi người tham gia vào `quest_participants` (06-data) |
-| Công trình | Gắn với một `area` của mẫu. Bắt đầu cần bình chọn (Xu mục tiêu luôn > 500). Phần Xu: thành viên góp Xu cá nhân, Owner/Admin chuyển từ quỹ vào công trình (ledger `purchase` ref `build`). Đủ **mọi** mục → `area:unlocked`, ghi `space_areas`, world nạp lại va chạm, pháo hoa |
-| Ví dụ công trình (đề xuất) | Sân thượng: 1.000 Xu + 20 giờ tập trung + 5 ghi chú chung + 3 tụ họp ≥ 4 người |
-| Huỷ công trình | Owner/Admin huỷ: Xu đã góp trả về quỹ (`refund`) |
-| Giới hạn | 1 công trình đang mở/xóm; số khu mở thêm theo cấp xóm (§3.6) |
+| Scope | `user` · `space` (`pair` dropped, see `_decisions.md` 23/10/2026) |
+| Kind | `weekly` (each week, Monday → Sunday; in the user's time zone if `scope = user`, the xóm's if `scope = space`) · `build` (construction project) |
+| Goal | `goal` jsonb: a list of `{ metric, target }`; metric: `focus_minutes`, `gatherings` (may have `minPeople`), `notes_edited`, `meetups_attended`, `thanks_given`, `coins` |
+| Progress | The worker adds into `quest_progress` from `BusEvent` (the `coins` item of a construction project: from `build.contributed`); emits `quest:progressed` |
+| Completion | The worker grants the reward by itself and sets `completed_at` when the goals are met; there is no manual "claim reward" step |
+| Reward | 50–300 Xu for each participant, into the personal wallet; not counted toward the daily cap. `space` quests: only **participants** receive the reward, meaning people who contributed progress > 0 within the quest's period; non-participants receive nothing. The worker records participants in `quest_participants` (06-data) |
+| Construction project | Tied to an `area` of the template. Starting needs a vote (the Xu goal is always > 500). The Xu part: members contribute personal Xu, Owner/Admin move money from the fund into the project (ledger `purchase` ref `build`). **All** goals met → `area:unlocked`, write `space_areas`, the world reloads collisions, fireworks |
+| Example construction project (proposed) | Rooftop terrace: 1,000 Xu + 20 focus hours + 5 shared notes + 3 gatherings ≥ 4 people |
+| Cancelling a project | Owner/Admin cancel: contributed Xu returns to the fund (`refund`) |
+| Limits | 1 open project per xóm; the number of extra areas depends on the xóm level (§3.6) |
 
-### 4.8 Vườn (`treeOutcome`)
+### 4.8 Garden (`treeOutcome`)
 
-| Kết thúc phiên | Phút được tính | Cây |
+| Session end | Counted minutes | Tree |
 |---|---|---|
 | `stopped` | ≥ 25 | `grown` |
-| `stopped` | < 25 | `wilted` (tự dừng sớm) |
-| `check_missed` | bất kỳ | `wilted` |
+| `stopped` | < 25 | `wilted` (stopped early yourself) |
+| `check_missed` | any | `wilted` |
 | `disconnected`, `replaced` | ≥ 25 | `grown` |
-| `disconnected`, `replaced` | < 25 | không có cây (không phạt) |
+| `disconnected`, `replaced` | < 25 | no tree (no punishment) |
 
-- Cây trồng ở vườn của space nơi phiên bắt đầu; `growing` trong lúc phiên chạy.
-- Phiên ≥ 25 phút kế tiếp của cùng user ở cùng vườn "tưới lại" một cây `wilted` của họ thành `grown` thay vì trồng mới (đề xuất).
-- Không có cây chết.
+- The tree is planted in the garden of the space where the session started; `growing` while the session runs.
+- The next session ≥ 25 minutes of the same user in the same garden "waters back" one of their `wilted` trees into `grown` instead of planting a new one (proposed).
+- There are no dead trees.
 
-### 4.9 Tài liệu
+### 4.9 Documents
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Loại | PDF, ảnh (png, jpg, gif, webp), docx/pptx/xlsx, txt/md, zip; kiểm đuôi + magic bytes |
-| Kích thước | 25 MB/file; 1 GB/xóm (cấp ≥ 3: 3 GB), tính cả file xoá mềm chưa dọn |
-| Tủ (`zone_id IS NULL`) | Mọi thành viên xem, tải lên; thư mục tự do + "Từ chat" |
-| Kệ (`zone_id`) | Theo quyền vào zone; sức chứa cấp 1/2/3: 20 / 60 / không giới hạn; ghim 0/3/3; cấp 3 chiếu PDF |
-| Tải lên | Presigned PUT 5 phút → `complete` → API kiểm kích thước thật → ghi `files` → `files:changed` |
-| Tải xuống | URL GET ký 5 phút (đề xuất) sau khi kiểm quyền; `Content-Disposition: attachment` trừ PDF và ảnh; tên miền `files.xom.app` |
-| Mở file | Ghi `file_opens (file_id, user_id)` lần đầu, không đếm trùng; người tải lên không tính |
-| Xoá | Mềm (`deleted_at`) 30 ngày, Owner/Admin khôi phục được; job dọn R2 sau 30 ngày |
-| Báo cáo | Owner/Admin ẩn ngay; 3 báo cáo từ 3 người → tự ẩn chờ xem (đề xuất) |
-| Kệ bị cất/xoá | File trên kệ chuyển vào tủ, thư mục "Từ kệ <tên phòng>" (đề xuất) |
+| Types | PDF, images (png, jpg, gif, webp), docx/pptx/xlsx, txt/md, zip; check extension + magic bytes |
+| Size | 25 MB/file; 1 GB/xóm (level ≥ 3: 3 GB), counting soft-deleted files not yet cleaned |
+| Cabinet (`zone_id IS NULL`) | Every member views, uploads; free folders + "Từ chat" (From chat) |
+| Shelf (`zone_id`) | Follows the permission to enter the zone; capacity at level 1/2/3: 20 / 60 / unlimited; pins 0/3/3; level 3 projects PDFs |
+| Upload | Presigned PUT 5 minutes → `complete` → the API checks the real size → write `files` → `files:changed` |
+| Download | A GET URL signed for 5 minutes (proposed) after the permission check; `Content-Disposition: attachment` except PDF and images; domain `files.xom.app` |
+| Opening a file | Write `file_opens (file_id, user_id)` the first time, no duplicate counting; the uploader does not count |
+| Deletion | Soft (`deleted_at`) for 30 days, Owner/Admin can restore; a job cleans R2 after 30 days |
+| Reports | Owner/Admin hide immediately; 3 reports from 3 people → hidden automatically pending review (proposed) |
+| Shelf stored/deleted | The files on the shelf move into the cabinet, folder "Từ kệ <tên phòng>" (From the shelf, with the room name) (proposed) |
 
 ### 4.10 Chat
 
-| Luật | Giá trị |
+| Rule | Value |
 |---|---|
-| Kênh | `space`, `zone`, `dm` (bỏ "người ở gần") |
-| Kênh zone | Người nhận = người đang trong zone theo server; client không gửi `zoneId` |
-| Lịch sử zone | Vào zone nhận 50 tin gần nhất trong 24 giờ; zone riêng tư chỉ người có quyền |
-| Lịch sử space, DM | Lưu, cuộn ngược 50 tin/trang |
-| Độ dài | 1–2.000 ký tự (đề xuất) |
-| Tần suất | 5 tin/5 giây và 30 tin/phút mỗi user (đề xuất); vượt → `rate_limited` |
-| Bong bóng | 4 giây, ẩn ở toàn cảnh |
-| Sửa | Tin của mình trong 15 phút (đề xuất); xoá tin của mình bất kỳ lúc nào; Owner/Admin xoá tin người khác |
-| DM | Theo cài đặt "Ai nhắn tin riêng được" (§6.1); người đã chặn không gửi được |
-| File trong chat | Lưu vào tủ, thư mục "Từ chat"; DM: lưu riêng cho hai người, ngoài quota xóm (đề xuất) |
+| Channels | `space`, `zone`, `dm` ("people nearby" dropped) |
+| Zone channel | Recipients = the people in the zone according to the server; the client does not send `zoneId` |
+| Zone history | On entering a zone you receive the 50 latest messages from the last 24 hours; private zones only for people with permission |
+| Space, DM history | Stored, scroll back 50 messages/page |
+| Length | 1–2,000 characters (proposed) |
+| Frequency | 5 messages/5 seconds and 30 messages/minute per user (proposed); exceeding → `rate_limited` |
+| Bubble | 4 seconds, hidden in overview |
+| Editing | Your own messages within 15 minutes (proposed); delete your own messages at any time; Owner/Admin delete other people's messages |
+| DM | Follows the setting "Ai nhắn tin riêng được" (Who can send me direct messages) (§6.1); blocked people cannot send |
+| Files in chat | Saved into the cabinet, folder "Từ chat" (From chat); DM: stored privately for the two people, outside the xóm quota (proposed) |
 
 ### 4.11 Presence
 
-| Trạng thái | Khi nào |
+| State | When |
 |---|---|
-| `online` | Có kết nối world |
-| `away` | Không có thao tác (phím, chuột, chạm) trên tab Xóm > 10 phút. **Chỉ để hiển thị**, không ảnh hưởng phiên tập trung hay thưởng |
-| `busy` | Tự đặt; tắt thông báo đẩy trừ nhắc sự kiện và DM của bạn bè (đề xuất) |
-| `offline` | Không còn kết nối nào (sau 30 giây chờ nối lại, đề xuất) |
-| `activity` | `focusing`, `in_meetup`, `sharing_screen`; ẩn nếu user tắt "Hiện đang tập trung" |
+| `online` | Has a world connection |
+| `away` | No activity (keyboard, mouse, touch) on the Xóm tab for > 10 minutes. **Display only**, does not affect focus sessions or rewards |
+| `busy` | Set by yourself; turns off push notifications except event reminders and DMs from friends (proposed) |
+| `offline` | No connection left (after waiting 30 seconds for a reconnect, proposed) |
+| `activity` | `focusing`, `in_meetup`, `sharing_screen`; hidden if the user turns off "Hiện đang tập trung" (Show that I am focusing) |
 
-## 5. Kiểm duyệt, riêng tư, xoá tài khoản
+## 5. Moderation, privacy, account deletion
 
-| Mục | Luật |
+| Item | Rule |
 |---|---|
-| Mời ra (kick) | Rời xóm ngay; vào lại được bằng lời mời còn hạn. Ví, đồ mặc giữ nguyên |
-| Chặn khỏi xóm (ban) | Không vào lại được tới khi gỡ chặn; xoá khỏi `zone_access` |
-| Tắt mic | Người bị tắt tự bật lại được (không khoá cứng, đề xuất) |
-| Báo cáo | Người, bài, bình luận, file, tin chat; vào hàng chờ của Owner/Admin xóm (nội dung trong xóm) hoặc quản trị hệ thống (bài công khai, hồ sơ) |
-| Chặn người dùng | Hai chiều: không DM, không thấy bài của nhau, không theo dõi; vẫn thấy avatar nếu cùng xóm (không ẩn được vị trí trong không gian chung) |
-| Riêng tư hiển thị | Ai thấy tôi online/đang ở xóm nào: mọi người · bạn bè · không ai; mặc định bạn bè (đề xuất). Áp ở server |
-| Đo tập trung camera | Tự bật, chỉ lưu số giây, không lưu hình |
-| Máy quay | Chỉ ghi khi mọi người trong zone đồng ý; người mới vào khi đang ghi phải đồng ý hoặc không vào được (đề xuất); lưu 30 ngày |
-| Xoá tài khoản | Yêu cầu → 14 ngày chờ (đăng nhập lại là huỷ, đề xuất) → xoá cứng hồ sơ, bài, bình luận, DM, file đã tải lên, chuỗi, cây. Dòng ledger giữ lại nhưng `user_id` ẩn danh hoá (giữ sổ quỹ đúng). Nếu là Owner: phải chuyển chủ trước, hoặc xóm không còn thành viên nào khác thì xoá xóm |
-| Tải dữ liệu của tôi | File JSON + file đã tải lên, sinh trong ≤ 24 giờ, link 7 ngày (đề xuất) |
-| Khách (`guest`) | Không ví, không thưởng, không tính tụ họp; tài khoản khách tạm hết hạn sau 24 giờ không hoạt động (đề xuất) |
+| Remove (kick) | Leaves the xóm immediately; can come back with a still-valid invite. Wallet and wearables are kept |
+| Ban from the xóm (ban) | Cannot come back until unbanned; removed from `zone_access` |
+| Mute | The muted person can unmute themselves (no hard lock, proposed) |
+| Report | People, posts, comments, files, chat messages; into the queue of the xóm's Owner/Admin (content inside a xóm) or of system administration (public posts, profiles) |
+| Block a user | Two-way: no DM, cannot see each other's posts, cannot follow; avatars are still visible if in the same xóm (position cannot be hidden in a shared space) |
+| Visibility privacy | Who sees that I am online/which xóm I am in: everyone · friends · nobody; default friends (proposed). Enforced on the server |
+| Camera focus measurement | Opt-in, stores only a number of seconds, no images |
+| Recorder | Records only when everyone in the zone agrees; a newcomer during recording must agree or cannot enter (proposed); kept 30 days |
+| Account deletion | Request → 14 days of waiting (signing in again cancels, proposed) → hard delete of profile, posts, comments, DMs, uploaded files, streaks, trees. Ledger entries are kept but `user_id` is anonymised (keeps the fund ledger correct). If Owner: must transfer ownership first, or if the xóm has no other member the xóm is deleted |
+| Download my data | JSON files + uploaded files, generated within ≤ 24 hours, link valid 7 days (proposed) |
+| Guest (`guest`) | No wallet, no rewards, not counted in gatherings; a temporary guest account expires after 24 hours without activity (proposed) |
 
-### 5.1 Chuyện trong xóm ở trong xóm
+### 5.1 What happens in the xóm stays in the xóm
 
-**Nguyên tắc (đã chốt 18/10/2026):** những gì diễn ra trong xóm (tụ họp, sự kiện, ai đang ở phòng nào, bài đăng trong xóm) chỉ thành viên xóm biết. Thứ ra ngoài phải do người dùng chủ động đưa ra. Không có gì tự lộ ra ngoài.
+**Principle (decided 18/10/2026):** what happens inside a xóm (gatherings, events, who is in which room, posts in the xóm) is known only to xóm members. Whatever goes outside must be taken out actively by the user. Nothing is exposed outside by itself.
 
-| Thông tin | Thành viên xóm | Bạn bè không cùng xóm | Người ngoài (kể cả người theo dõi xóm) |
+| Information | Xóm member | Friend not in the same xóm | Outsider (including followers of the xóm) |
 |---|---|---|---|
-| Ai đang ở phòng nào, tụ họp, sự kiện | Thấy (trên bản đồ và thẻ "Đang có người", F-SOC-11) | Không | Không |
-| Tôi đang ở xóm nào | Thấy | "Đang ở <tên xóm>", không có phòng hay đi cùng ai; theo "Riêng tư hiển thị" | Theo "Riêng tư hiển thị" (mặc định: không) |
-| Bài trong xóm `members` (mặc định, kể cả recap) | Thấy | Không | Không |
+| Who is in which room, gatherings, events | Sees (on the map and the "Đang có người" (People are here) card, F-SOC-11) | No | No |
+| Which xóm I am in | Sees | "Đang ở <tên xóm>" (Now in, with the xóm name), without the room or who you are with; follows "Riêng tư hiển thị" (Visibility privacy) | Follows "Riêng tư hiển thị" (Visibility privacy) (default: no) |
+| `members` posts in the xóm (default, including recaps) | Sees | No | No |
 
-**Người xem của bài (`PostAudience`, cột `posts.audience`):**
+**Audience of a post (`PostAudience`, column `posts.audience`):**
 
-| Bài | Giá trị được phép | Mặc định | Ai đọc được (ngoài tác giả) |
+| Post | Allowed values | Default | Who can read (besides the author) |
 |---|---|---|---|
-| Trong xóm (`space_id` có) | `members` · `public` | `members` | `members`: thành viên hiện tại của xóm. `public`: ai cũng đọc nếu xóm không `private`; xóm chuyển sang `private` thì bài `public` cũ coi như `members` |
-| Cá nhân (`space_id` null) | `followers` · `friends` · `public` | `followers` | `followers`: người theo dõi tác giả. `friends`: theo dõi lẫn nhau. `public`: ai cũng đọc |
+| In a xóm (`space_id` present) | `members` · `public` | `members` | `members`: current members of the xóm. `public`: anyone can read if the xóm is not `private`; when the xóm becomes `private`, old `public` posts are treated as `members` |
+| Personal (`space_id` null) | `followers` · `friends` · `public` | `followers` | `followers`: people following the author. `friends`: mutual follows. `public`: anyone can read |
 
-- Xóm `private` không đăng được bài `public` (api trả 422). Tác giả đổi `audience` được sau khi đăng.
-- **Bản v1 chỉ làm trải nghiệm trong xóm:** giao diện chưa có nút chọn người xem; bài trong xóm luôn `members`. Các giá trị khác có sẵn trong schema để mở rộng sau (`01-product.md` §8).
-- Server lọc theo luật này ở mọi chỗ đọc bài (luật `canReadPost` trong `packages/core/src/rules`, áp ở truy vấn của `packages/services/src/social`), client không tự lọc. Bình luận, cảm xúc theo quyền đọc của bài.
+- A `private` xóm cannot post `public` posts (api returns 422). The author can change `audience` after posting.
+- **Version v1 only builds the in-xóm experience:** the UI has no audience selector yet; posts in a xóm are always `members`. The other values exist in the schema for later extension (`01-product.md` §8).
+- The server filters by this rule everywhere posts are read (rule `canReadPost` in `packages/core/src/rules`, applied in the queries of `packages/services/src/social`); the client does not filter by itself. Comments and reactions follow the read permission of the post.
 
-## 6. Cài đặt người dùng
+## 6. User settings
 
-Ba tầng (đã chốt). **Luật chọn tầng**: thứ gì phụ thuộc phần cứng hoặc mạng của máy đang dùng là cài đặt thiết bị; còn lại đi theo tài khoản (hoặc theo xóm nếu chỉ có nghĩa trong một xóm). Cài đặt server chỉ lưu phần khác mặc định; schema có `version` để thêm trường không phá dữ liệu cũ; trường lạ bị bỏ qua, trường thiếu lấy mặc định.
+Three tiers (decided). **Rule for choosing a tier**: anything that depends on the hardware or network of the machine in use is a device setting; everything else follows the account (or the xóm if it only makes sense within one xóm). Server settings only store the part that differs from the default; the schema has a `version` so fields can be added without breaking old data; unknown fields are ignored, missing fields take the default.
 
-### 6.1 Cài đặt tài khoản (`UserSettings`, bảng `user_settings`)
+### 6.1 Account settings (`UserSettings`, table `user_settings`)
 
-Khoá và giá trị theo đúng contract `UserSettings` trong `packages/protocol/src/rest/users.ts`. Contract đổi thì sửa bảng này trong cùng PR.
+Keys and values exactly follow the contract `UserSettings` in `packages/protocol/src/rest/users.ts`. When the contract changes, edit this table in the same PR.
 
-| Nhóm | Khoá | Giá trị | Mặc định |
+| Group | Key | Values | Default |
 |---|---|---|---|
-| Giao diện | `theme` | `system` · `light` · `dark` | `system` |
+| Appearance | `theme` | `system` · `light` · `dark` | `system` |
 | | `locale` | `vi` · `en` | `vi` |
-| | `timeZone` | tên múi giờ IANA (server kiểm tra) | `Asia/Ho_Chi_Minh`. "Ngày" và "tuần" của luật cá nhân tính theo múi giờ này (§6.5) |
-| | `reducedMotion` | `system` · `on` · `off` | `system` (theo `prefers-reduced-motion` của trình duyệt) |
-| Hiển thị trên bản đồ | `display.showChatBubbles` | bool | `true` |
+| | `timeZone` | IANA time zone name (checked by the server) | `Asia/Ho_Chi_Minh`. The "day" and "week" of personal rules are computed in this time zone (§6.5) |
+| | `reducedMotion` | `system` · `on` · `off` | `system` (follows the browser's `prefers-reduced-motion`) |
+| Display on the map | `display.showChatBubbles` | bool | `true` |
 | | `display.showNamesAtMidZoom` | bool | `true` |
-| Riêng tư | `privacy.dmFrom` | `everyone` · `shared_spaces` · `following` · `nobody` | `shared_spaces` |
+| Privacy | `privacy.dmFrom` | `everyone` · `shared_spaces` · `following` · `nobody` | `shared_spaces` |
 | | `privacy.presenceVisibleTo` | `everyone` · `shared_spaces` · `nobody` | `shared_spaces` |
 | | `privacy.showFocusing` | bool | `true` |
-| Tập trung | `focus.defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
+| Focus | `focus.defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
 | | `focus.checkViaPush` | bool | `true` |
 | | `focus.unmuteOnBreak` | bool | `false` |
-| Thông báo | `notifications[kind][channel]` | bool; `kind` thuộc `NOTIFICATION_KINDS`, `channel` là `in_app` · `push` · `email` | bảng 6.4 |
+| Notifications | `notifications[kind][channel]` | bool; `kind` belongs to `NOTIFICATION_KINDS`, `channel` is `in_app` · `push` · `email` | table 6.4 |
 
-Ngoài ra còn `version` (phiên bản schema, `USER_SETTINGS_VERSION`), `revision` (tăng mỗi lần lưu, là cột `user_settings.version` trong DB) và `updatedAt`.
+There are also `version` (schema version, `USER_SETTINGS_VERSION`), `revision` (increments on every save, is column `user_settings.version` in the DB) and `updatedAt`.
 
-**Chưa có trong contract**, thêm vào `UserSettings` khi làm tính năng tương ứng (S18 đã có chỗ cho chúng):
+**Not yet in the contract**, to be added to `UserSettings` when building the matching feature (S18 already has room for them):
 
-| Khoá đề xuất | Giá trị | Mặc định | Khi làm |
+| Proposed key | Values | Default | When built |
 |---|---|---|---|
 | `privacy.appearInRecaps` | bool | `true` | recap (F-SOC-05, F-ACC-06) |
-| `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask` | nhịp chung (F-FOC-03) |
-| `display.showNamesAtMidZoom` dạng ba mức | `all` · `following` · `none` | `following` | cài đặt hiển thị (F-ACC-04), sau khi có theo dõi (F-SOC-02); hiện là bool |
+| `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask` | shared rhythm (F-FOC-03) |
+| `display.showNamesAtMidZoom` as three levels | `all` · `following` · `none` | `following` | display settings (F-ACC-04), after follows exist (F-SOC-02); currently a bool |
 
-### 6.2 Cài đặt trong xóm (`MemberSettings`, cột `space_members.settings`)
+### 6.2 Settings within a xóm (`MemberSettings`, column `space_members.settings`)
 
-Khoá theo contract `packages/protocol/src/rest/users.ts` (khớp `05-api.md` §3). Contract đổi thì sửa bảng này trong cùng PR.
+Keys follow the contract `packages/protocol/src/rest/users.ts` (matches `05-api.md` §3). When the contract changes, edit this table in the same PR.
 
-| Khoá | Giá trị | Mặc định |
+| Key | Values | Default |
 |---|---|---|
-| `muteSpace` | tắt mọi thông báo của xóm này (trừ xin vào khi mình đang trong phòng, nhắc sự kiện mình trả lời Tham gia) | `false` |
-| `muteSpaceChat` | tắt thông báo kênh xóm | `false` |
-| `pinned` | ghim xóm lên đầu danh sách (tối đa 5) | `false` |
+| `muteSpace` | turns off all notifications of this xóm (except requests to enter while you are in the room, and reminders of events you answered "Tham gia" (Attending)) | `false` |
+| `muteSpaceChat` | turns off notifications of the xóm channel | `false` |
+| `pinned` | pins the xóm to the top of the list (at most 5) | `false` |
 
-Kèm `version`, `revision` (chống ghi đè, 409), `updatedAt` như `UserSettings`.
+With `version`, `revision` (overwrite protection, 409), `updatedAt` as in `UserSettings`.
 
-### 6.3 Cài đặt thiết bị (`DeviceSettings`, localStorage, không gửi server)
+### 6.3 Device settings (`DeviceSettings`, localStorage, not sent to the server)
 
-Khoá theo contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
+Keys follow the contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
 
-| Khoá | Giá trị | Mặc định |
+| Key | Values | Default |
 |---|---|---|
-| `cameraDeviceId`, `micDeviceId`, `speakerDeviceId` | id thiết bị hoặc null | null (mặc định hệ thống) |
+| `cameraDeviceId`, `micDeviceId`, `speakerDeviceId` | device id or null | null (system default) |
 | `mirrorSelf` | bool | `true` |
 | `backgroundBlur` | `off` · `light` · `strong` | `off` |
 | `videoSend` | `auto` · `saver` · `standard` · `high` | `auto` |
@@ -528,102 +528,102 @@ Khoá theo contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
 | `screenShareMode` | `text` · `video` | `text` |
 | `volume` | 0–100 | 80 |
 | `lastZoomLevel` | `near` · `mid` · `far` | `near` |
-| `panels` | `sidebarOpen`, `sidebarTab` lần cuối | mặc định của giao diện |
+| `panels` | `sidebarOpen`, last `sidebarTab` | the UI default |
 
-Chưa có trong contract, thêm khi làm tính năng tương ứng:
+Not yet in the contract, to be added when building the matching feature:
 
-| Khoá | Giá trị | Mặc định | Thêm khi làm |
+| Key | Values | Default | Added when building |
 |---|---|---|---|
-| `micOnJoin`, `camOnJoin` | bool | `true`, `false` | màn kiểm tra thiết bị (S9) |
-| `skipPrejoin` | bool | `false` | màn kiểm tra thiết bị (S9) |
-| `noiseSuppression` | bool | `true` | màn kiểm tra thiết bị (S9) |
-| nền ảnh (`image:<key>` bên cạnh `backgroundBlur`) | | | nền ảo bằng ảnh |
-| âm lượng riêng cho radio và hiệu ứng (40, 60) | 0–100 | | radio, hiệu ứng âm thanh |
+| `micOnJoin`, `camOnJoin` | bool | `true`, `false` | device check screen (S9) |
+| `skipPrejoin` | bool | `false` | device check screen (S9) |
+| `noiseSuppression` | bool | `true` | device check screen (S9) |
+| image background (`image:<key>` alongside `backgroundBlur`) | | | virtual background with an image |
+| separate volumes for radio and effects (40, 60) | 0–100 | | radio, sound effects |
 
-### 6.4 Ma trận thông báo mặc định (`notify[type][channel]`)
+### 6.4 Default notification matrix (`notify[type][channel]`)
 
-| Loại | Trong app | Đẩy | Email |
+| Type | In app | Push | Email |
 |---|---|---|---|
-| Nhắc sự kiện (10 phút) | ✅ | ✅ | ❌ |
-| Hỏi thăm phiên tập trung | ✅ | ✅ (theo `focus.checkViaPush`) | ❌ |
-| Có người xin vào phòng mình đang ở | ✅ | ✅ | ❌ |
-| Tin nhắn riêng | ✅ | ✅ | ❌ |
-| Nhắc tên (@) trong chat | ✅ | ✅ | ❌ |
-| Lời mời vào xóm | ✅ | ✅ | ✅ |
-| Theo dõi mới, bình luận, cảm xúc | ✅ | ❌ | ❌ |
-| Bình chọn mới, kết quả bình chọn | ✅ | ❌ | ❌ |
-| Lên cấp xóm, mở khu | ✅ | ❌ | ❌ |
-| Chuỗi sắp đứt (20:00 giờ của user nếu hôm nay chưa đạt) | ✅ | ✅ | ❌ |
-| Tóm tắt tuần của xóm | ❌ | ❌ | ✅ |
+| Event reminder (10 minutes) | ✅ | ✅ | ❌ |
+| Focus session check-in | ✅ | ✅ (per `focus.checkViaPush`) | ❌ |
+| Someone asks to enter the room you are in | ✅ | ✅ | ❌ |
+| Direct message | ✅ | ✅ | ❌ |
+| Mention (@) in chat | ✅ | ✅ | ❌ |
+| Invite into a xóm | ✅ | ✅ | ✅ |
+| New follow, comment, reaction | ✅ | ❌ | ❌ |
+| New vote, vote result | ✅ | ❌ | ❌ |
+| Xóm level up, area opened | ✅ | ❌ | ❌ |
+| Streak about to break (20:00 user's time if not achieved today) | ✅ | ✅ | ❌ |
+| Weekly xóm summary | ❌ | ❌ | ✅ |
 
-`busy`: chỉ còn nhắc sự kiện và DM của bạn bè ở kênh đẩy. `MemberSettings.muteSpace` thắng cài đặt tài khoản cho thông báo thuộc xóm đó.
+`busy`: only event reminders and friends' DMs remain on the push channel. `MemberSettings.muteSpace` wins over account settings for notifications belonging to that xóm.
 
-### 6.5 Múi giờ của "ngày" và "tuần" (chủ dự án chốt 23/10/2026)
+### 6.5 Time zone of "day" and "week" (project owner decided 23/10/2026)
 
-| Mục | Quy tắc |
+| Item | Rule |
 |---|---|
-| Luật cá nhân | Trần Xu/ngày, giới hạn "lần/ngày", chuỗi, phiếu nghỉ, biểu giá phút tập trung (§3.2), thưởng tụ họp và nhiệm vụ `user`: theo múi giờ hiệu lực của chính user |
-| Luật của cả xóm | Nhiệm vụ `space`, công trình, thống kê xóm: theo `spaces.timezone` |
-| Đổi múi giờ của user | User tự đổi trong cài đặt, không tự đổi theo thiết bị. Tối đa 1 lần mỗi ngày (vượt → 409 `quota_exceeded`). Múi giờ mới có hiệu lực từ 00:00 kế tiếp theo múi giờ đang hiệu lực (đề xuất cách lưu: giá trị đã chọn và giá trị hiệu lực, worker/server chuyển lúc đến hạn) |
-| Banner | Khi múi giờ của thiết bị khác múi giờ trong cài đặt, web hiện banner gợi ý đổi; user tự quyết, có thể tắt |
-| Múi giờ của xóm | Cột `spaces.timezone`, mặc định là múi giờ hiệu lực của người tạo lúc tạo. Owner đổi được; cùng giới hạn 1 lần/ngày và hiệu lực từ 00:00 kế tiếp |
-| Giờ mùa hè | "Ngày" có thể dài 23 hoặc 25 giờ; mọi phép tính ngày dùng thư viện múi giờ, không cộng offset cố định |
+| Personal rules | Daily Xu cap, "times/day" limits, streak, day-off ticket, focus minute rate (§3.2), gathering rewards and `user` quests: by the user's own effective time zone |
+| Rules of the whole xóm | `space` quests, construction projects, xóm statistics: by `spaces.timezone` |
+| Changing a user's time zone | The user changes it in settings; it does not change by itself with the device. At most 1 time per day (exceeding → 409 `quota_exceeded`). The new time zone takes effect from the next 00:00 in the currently effective time zone (proposed storage: the chosen value and the effective value, the worker/server switches when due) |
+| Banner | When the device's time zone differs from the time zone in settings, the web shows a banner suggesting a change; the user decides, and can dismiss it |
+| The xóm's time zone | Column `spaces.timezone`, defaulting to the creator's effective time zone at creation. The Owner can change it; same limit of 1 time/day and effect from the next 00:00 |
+| Daylight saving time | A "day" can be 23 or 25 hours long; every day computation uses a time zone library, never adds a fixed offset |
 
-## 7. Catalog đồ vật (`packages/core/src/catalog/items.ts`)
+## 7. Item catalogue (`packages/core/src/catalog/items.ts`)
 
-Agent DB seed bảng `items` từ file này. Đồ mặc (`wearable`) ở `catalog/wearables.ts`.
-Kích thước theo ô (32 px). "Giới hạn": `perSpace` / `perZone`. Giá đồ trang trí và chức năng theo `_decisions.md`; giá bảng trắng, bảng ghi chú, điểm tiện ích/cảnh quan, kích thước, giới hạn: đề xuất.
+The DB agent seeds table `items` from this file. Wearables (`wearable`) are in `catalog/wearables.ts`.
+Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration and functional items per `_decisions.md`; prices of the whiteboard and note board, utility/scenery scores, sizes, limits: proposed.
 
-| itemKey | Tên | function | Giá (Xu) | Ô | Đặt | Cấp xóm ≥ | Tiện ích | Cảnh quan | Có sẵn | Giới hạn | Ưu tiên |
+| itemKey | Name | function | Price (Xu) | Tiles | Placement | Xóm level ≥ | Utility | Scenery | Built in | Limit | Priority |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `whiteboard` | Bảng trắng | `whiteboard` | 100 | 2×1 | tường | 1 | 3 | 0 | ✅ | theo cấp xóm (1/2/4/6) | P0 |
-| `note_board` | Bảng ghi chú | `note_board` | 60 | 1×1 | tường | 1 | 2 | 0 | ✅ | 2/zone | P0 |
-| `cabinet` | Tủ tài liệu | `cabinet` | không bán | 2×1 | sàn | 1 | 3 | 0 | ✅ (không xoá) | 1/space | P0 |
-| `calendar` | Tấm lịch | `calendar` | không bán | 1×1 | tường | 1 | 2 | 0 | ✅ (không xoá) | 1/space | P1 |
-| `shelf` | Kệ tài liệu | `shelf` | 150 (+300, +600) | 2×1 | sàn, trong zone | 1 | 4 (+2/cấp) | 1 | | 1/zone | P0 |
-| `radio` | Radio lofi | `radio` | 120 | 1×1 | sàn | 1 | 4 | 1 | | 1/zone | P1 |
-| `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | tường | 1 | 3 | 2 | | 1/space | P1 |
-| `projector` | Máy chiếu | `projector` | 300 | 3×1 | tường, trong zone | 1 | 6 | 0 | | 1/zone | P1 |
-| `mascot_cat` | Mèo xóm | `mascot` | 400 | 1×1 | sàn (đi qua được) | 1 | 0 | 6 | | 1/space | P2 |
-| `recorder` | Máy quay | `recorder` | 600 + 50/giờ | 1×1 | sàn, trong zone | 2 | 6 | 0 | | 1/space | P2 |
-| `potted_plant` | Chậu cây | — | 30 | 1×1 | sàn | 1 | 0 | 2 | | | P0 |
-| `wall_clock` | Đồng hồ treo tường | — | 40 | 1×1 | tường | 1 | 0 | 2 | | | P0 |
-| `rug` | Thảm | — | 40 | 2×2 | sàn (đi qua được) | 1 | 0 | 2 | | | P0 |
-| `painting` | Tranh | — | 50 | 1×1 | tường | 1 | 0 | 3 | | | P0 |
-| `bench` | Ghế dài | — | 50 | 2×1 | sàn | 1 | 0 | 2 | | | P0 |
-| `floor_lamp` | Đèn cây | — | 60 | 1×1 | sàn | 1 | 0 | 3 | | | P0 |
-| `big_plant` | Cây lớn | — | 70 | 1×1 | sàn | 1 | 0 | 4 | | | P0 |
-| `sofa` | Sofa | — | 80 | 2×1 | sàn | 1 | 0 | 4 | | | P0 |
+| `whiteboard` | Bảng trắng | `whiteboard` | 100 | 2×1 | wall | 1 | 3 | 0 | ✅ | by xóm level (1/2/4/6) | P0 |
+| `note_board` | Bảng ghi chú | `note_board` | 60 | 1×1 | wall | 1 | 2 | 0 | ✅ | 2/zone | P0 |
+| `cabinet` | Tủ tài liệu | `cabinet` | not sold | 2×1 | floor | 1 | 3 | 0 | ✅ (cannot be deleted) | 1/space | P0 |
+| `calendar` | Tấm lịch | `calendar` | not sold | 1×1 | wall | 1 | 2 | 0 | ✅ (cannot be deleted) | 1/space | P1 |
+| `shelf` | Kệ tài liệu | `shelf` | 150 (+300, +600) | 2×1 | floor, in a zone | 1 | 4 (+2/level) | 1 | | 1/zone | P0 |
+| `radio` | Radio lofi | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | | 1/zone | P1 |
+| `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | wall | 1 | 3 | 2 | | 1/space | P1 |
+| `projector` | Máy chiếu | `projector` | 300 | 3×1 | wall, in a zone | 1 | 6 | 0 | | 1/zone | P1 |
+| `mascot_cat` | Mèo xóm | `mascot` | 400 | 1×1 | floor (can be walked through) | 1 | 0 | 6 | | 1/space | P2 |
+| `recorder` | Máy quay | `recorder` | 600 + 50/hour | 1×1 | floor, in a zone | 2 | 6 | 0 | | 1/space | P2 |
+| `potted_plant` | Chậu cây | — | 30 | 1×1 | floor | 1 | 0 | 2 | | | P0 |
+| `wall_clock` | Đồng hồ treo tường | — | 40 | 1×1 | wall | 1 | 0 | 2 | | | P0 |
+| `rug` | Thảm | — | 40 | 2×2 | floor (can be walked through) | 1 | 0 | 2 | | | P0 |
+| `painting` | Tranh | — | 50 | 1×1 | wall | 1 | 0 | 3 | | | P0 |
+| `bench` | Ghế dài | — | 50 | 2×1 | floor | 1 | 0 | 2 | | | P0 |
+| `floor_lamp` | Đèn cây | — | 60 | 1×1 | floor | 1 | 0 | 3 | | | P0 |
+| `big_plant` | Cây lớn | — | 70 | 1×1 | floor | 1 | 0 | 4 | | | P0 |
+| `sofa` | Sofa | — | 80 | 2×1 | floor | 1 | 0 | 4 | | | P0 |
 
-- Khu mới (1.000–2.000 Xu) **không** phải món trong catalog: giá và mục tiêu nằm trong mẫu xóm (công trình, §4.7).
-- Đổi màu tường/sàn (cấp 2) là đặc quyền cấp xóm, không phải món.
-- `itemKey` ổn định mãi mãi; bỏ món thì đặt `retired: true`, không xoá dòng.
+- A new area (1,000–2,000 Xu) is **not** an item in the catalog: its price and goals are in the xóm template (construction project, §4.7).
+- Changing wall/floor colours (level 2) is a xóm level perk, not an item.
+- `itemKey` is stable forever; to drop an item set `retired: true`, do not delete the row.
 
-## 8. Ánh xạ hàm thuần
+## 8. Mapping to pure functions
 
-| Luật | Hàm/hằng (`packages/core/src`) |
+| Rule | Function/constant (`packages/core/src`) |
 |---|---|
-| Ngày, tuần theo múi giờ | `rules/time.ts`: `dayIndex(t, tz)`, `dayKey(t, tz)`, `weekIndex(t, tz)`, `splitByDay(from, to, tz)` (dùng `Intl`, đúng cả ngày chuyển giờ mùa hè) |
-| Bảng thưởng, trần, chia quỹ | `rules/economy.ts`: `REWARD_RULES`, `focusReward`, `focusXuForDayMinutes`, `fundShare`, `splitReward`, `applyDailyCap`, `withinCountLimit`, `isNewAccount`, `rewardIdempotencyKey` |
-| Cấp, sao | `rules/progression.ts`: `userLevel`, `xpForLevel`, `SPACE_LEVELS`, `spaceLevel`, `contributedToNextLevel`, `spaceStars` |
-| Mua, bình chọn | `rules/purchase.ts`: `requiresVote`, `votesNeeded`, `voteOutcome`, `checkPurchase`, `shelfUpgradePrice`, `SHELF_CAPACITY`, `recorderCharge` |
-| Phiên tập trung, nhịp, vườn | `rules/focus.ts`: `startFocus`, `focusApply`, `focusAdvance`, `focusNextDeadline`, `rhythmPhaseAt`, `workMsBetween`, `focusMinutesByDay`, `treeOutcome`, `zoneRhythmShouldStop` |
-| Chuỗi | `rules/streak.ts`: `dayQualifies`, `applyStreakDay`, `displayedStreak`, `streakReward` |
-| Người tham gia nhiệm vụ xóm | `rules/quest.ts`: `questParticipants` |
-| Tụ họp | `rules/gathering.ts`: `detectGatherings`, `GATHERING_DEFAULTS` |
-| Vào zone, khoá, xin vào | `rules/zone.ts`: `decideZoneEntry`, `knockStatus`, `canKnock`, `KNOCK_TTL_MS`, `lockSurvives` |
-| Sự kiện | `rules/meetup.ts`: `meetupStatus`, `reminderAt`, `validDuration`, `overlaps`, `isAttendee`, `isOnTime` |
-| Quyền | `rules/permissions.ts`: `can`, `PERMISSION_ACTIONS`, `outranks` |
-| Backoff | `rules/backoff.ts`: `fullJitterDelay(attempt, {baseMs, capMs, random?})` (nối lại WebSocket, giao lại event của EventBus) |
-| Giới hạn | `rules/limits.ts`: `CHAT`, `FILES`, `MEETUP`, `INVITE`, `PRESENCE_AWAY_AFTER_MS`, `chatAllowed` |
+| Days, weeks by time zone | `rules/time.ts`: `dayIndex(t, tz)`, `dayKey(t, tz)`, `weekIndex(t, tz)`, `splitByDay(from, to, tz)` (uses `Intl`, correct even on daylight saving transition days) |
+| Reward table, caps, fund split | `rules/economy.ts`: `REWARD_RULES`, `focusReward`, `focusXuForDayMinutes`, `fundShare`, `splitReward`, `applyDailyCap`, `withinCountLimit`, `isNewAccount`, `rewardIdempotencyKey` |
+| Levels, stars | `rules/progression.ts`: `userLevel`, `xpForLevel`, `SPACE_LEVELS`, `spaceLevel`, `contributedToNextLevel`, `spaceStars` |
+| Purchase, voting | `rules/purchase.ts`: `requiresVote`, `votesNeeded`, `voteOutcome`, `checkPurchase`, `shelfUpgradePrice`, `SHELF_CAPACITY`, `recorderCharge` |
+| Focus sessions, rhythm, garden | `rules/focus.ts`: `startFocus`, `focusApply`, `focusAdvance`, `focusNextDeadline`, `rhythmPhaseAt`, `workMsBetween`, `focusMinutesByDay`, `treeOutcome`, `zoneRhythmShouldStop` |
+| Streak | `rules/streak.ts`: `dayQualifies`, `applyStreakDay`, `displayedStreak`, `streakReward` |
+| Participants of a xóm quest | `rules/quest.ts`: `questParticipants` |
+| Gatherings | `rules/gathering.ts`: `detectGatherings`, `GATHERING_DEFAULTS` |
+| Zone entry, lock, asking to enter | `rules/zone.ts`: `decideZoneEntry`, `knockStatus`, `canKnock`, `KNOCK_TTL_MS`, `lockSurvives` |
+| Events | `rules/meetup.ts`: `meetupStatus`, `reminderAt`, `validDuration`, `overlaps`, `isAttendee`, `isOnTime` |
+| Permissions | `rules/permissions.ts`: `can`, `PERMISSION_ACTIONS`, `outranks` |
+| Backoff | `rules/backoff.ts`: `fullJitterDelay(attempt, {baseMs, capMs, random?})` (WebSocket reconnection, EventBus event redelivery) |
+| Limits | `rules/limits.ts`: `CHAT`, `FILES`, `MEETUP`, `INVITE`, `PRESENCE_AWAY_AFTER_MS`, `chatAllowed` |
 
-## Lịch sử thay đổi
+## Change history
 
-| Phiên bản | Ngày | Thay đổi |
+| Version | Date | Change |
 |---|---|---|
-| 0.1 | 17/10/2026 | Bản đầu |
-| 0.2 | 18/10/2026 | Thêm §5.1: chuyện trong xóm ở trong xóm, người xem của bài (`PostAudience`) |
-| 0.3 | 20/10/2026 | §4.3 hạn vé đi qua 60 giây; §6.2–6.3 khoá `MemberSettings`, `DeviceSettings` theo contract; §4.3 tự huỷ lượt xin vào khi đi xa > 4 ô (chủ dự án duyệt, xem `_decisions.md`) |
-| 0.4 | 22/10/2026 | Bảng quyền: mặc định lời mời 100 lượt, hạn 7 ngày (chủ dự án duyệt, xem `_decisions.md`) |
-| 0.6 | 23/10/2026 | Thêm §2.3 `joinPolicy`, `maxMembers`; hoãn zone `private` và `zone_access` (chủ dự án duyệt, xem `_decisions.md`) |
-| 0.5 | 23/10/2026 | "Ngày"/"tuần" theo múi giờ của user và của xóm (§1, §6.5); bỏ chuỗi đôi và nhiệm vụ cặp; thưởng nhiệm vụ xóm chia cho người tham gia (chủ dự án duyệt, xem `_decisions.md`) |
+| 0.1 | 17/10/2026 | First version |
+| 0.2 | 18/10/2026 | Added §5.1: what happens in the xóm stays in the xóm, audience of a post (`PostAudience`) |
+| 0.3 | 20/10/2026 | §4.3 pass-through ticket expiry 60 seconds; §6.2–6.3 `MemberSettings`, `DeviceSettings` keys per the contract; §4.3 request to enter cancels itself when walking > 4 tiles away (approved by the project owner, see `_decisions.md`) |
+| 0.4 | 22/10/2026 | Permission table: invite defaults 100 uses, 7-day expiry (approved by the project owner, see `_decisions.md`) |
+| 0.6 | 23/10/2026 | Added §2.3 `joinPolicy`, `maxMembers`; postponed `private` zones and `zone_access` (approved by the project owner, see `_decisions.md`) |
+| 0.5 | 23/10/2026 | "Day"/"week" by the user's and the xóm's time zone (§1, §6.5); dropped pair streak and pair quests; xóm quest rewards are given to participants (approved by the project owner, see `_decisions.md`) |
