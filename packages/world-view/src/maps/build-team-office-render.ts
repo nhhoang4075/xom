@@ -168,11 +168,10 @@ export function buildTeamOfficeRender(
   const zoneAt = (x: number, y: number) =>
     layout.zones.find((z) => inRect(z, x, y))?.key ?? layout.areas.find((a) => inRect(a.bounds, x, y))?.key;
 
-  const ownFloor = (x: number, y: number) => {
-    const key =
-      layout.zones.find((z) => inRect(z, x, y))?.key ?? layout.areas.find((a) => inRect(a.bounds, x, y))?.key;
-    return key === undefined ? undefined : FLOOR_STYLE[key];
-  };
+  const styleOf = (key: string | undefined) => (key === undefined ? undefined : FLOOR_STYLE[key]);
+  const ownFloor = (x: number, y: number) =>
+    styleOf(layout.zones.find((z) => inRect(z, x, y))?.key) ??
+    styleOf(layout.areas.find((a) => inRect(a.bounds, x, y))?.key);
   const retreated = (x: number, y: number) =>
     layout.doors.some(
       (d) => DOOR_FLOOR_RETREAT.includes(d.key) && x >= d.x && x < d.x + d.w && y >= d.y && y < d.y + d.h + 1,

@@ -45,6 +45,7 @@ Purpose: render data for one map: the tile grids of the three base layers, the i
 
 - Pure: no I/O. `scripts/maps-build.ts` reads the design files and writes the JSON.
 - Tile choices follow `design/world-team-office.html`, the working reference.
+- Floor style of a cell: the style of its zone, then the style of its area, then the default floor (the `ownFloor` of the design page). A zone without a style of its own, such as `zone:event-hall`, takes the style of its area `area:event-hall`.
 - A wall cap is 1 px edge, 4 px white, 1 px edge (art px).
 - A wall with floor to its south is a two-tile face: the cap on the wall tile, the body on the floor tile below.
 - Each draw op of the wall layer belongs to exactly one cell (all are cell-aligned or inside one cell). The ordered ops of a cell are its recipe. Cells with the same recipe share one tile (autotile style).
@@ -59,4 +60,4 @@ Purpose: render data for one map: the tile grids of the three base layers, the i
 
 ## Testing
 
-`test/maps/flat-render-map.test.ts` covers the flat fallback. `test/maps/team-office-render.test.ts` reads the design files and checks the committed `team-office.render.json` against a fresh build, the 60 x 35 size, the grid margin, floor and wall coverage, the entrance tile, tall walls and the hitbox. `test/maps/team-office-items.test.ts` checks that the render item count equals the design file count, that every item has a depth group and a sprite recipe, anchors, sort lines, layer lifting, wall items, door frames and door frame counts, shadows and the builder's error cases.
+`test/maps/flat-render-map.test.ts` covers the flat fallback. `test/maps/team-office-render.test.ts` reads the design files and checks the committed `team-office.render.json` against a fresh build, the 60 x 35 size, the grid margin, floor and wall coverage, the entrance tile, tall walls and the hitbox. `test/maps/team-office-floor.test.ts` evaluates the `floorAt` code of `design/world-team-office.html` on the layout and compares every floor cell with the baked tile choice. `test/maps/team-office-items.test.ts` checks that the render item count equals the design file count, that every item has a depth group and a sprite recipe, anchors, sort lines, layer lifting, wall items, door frames and door frame counts, shadows and the builder's error cases.
