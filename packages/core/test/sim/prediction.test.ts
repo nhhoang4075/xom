@@ -11,7 +11,7 @@ import {
 } from "#src/sim/index.ts";
 
 const TICK = 1000 / 15;
-const PX_PER_TICK = 128 / 15;
+const PX_PER_TICK = 160 / 15;
 const ALLOW: EntryVerdict = { allow: true };
 
 function make(data: MapData = TEST_MAP_DATA, entry: (z: string) => EntryVerdict = () => ALLOW) {
@@ -32,16 +32,16 @@ function walk(p: AvatarPredictor, dx: number, dy: number, n: number, tick0 = 1, 
 }
 
 describe("AvatarPredictor", () => {
-  test("walks 128 px in one second of 15 ticks; diagonal is normalised", () => {
+  test("walks 160 px in one second of 15 ticks; diagonal is normalised", () => {
     const a = make();
     a.reset(200, 130, null, 0);
     const t = walk(a, 1, 0, 15);
-    expect(end(a, t).x).toBeCloseTo(200 + 128, 3);
+    expect(end(a, t).x).toBeCloseTo(200 + 160, 3);
     const b = make();
     b.reset(200, 130, null, 0);
     const tb = walk(b, 1, 1, 15);
-    expect(end(b, tb).x).toBeCloseTo(200 + 128 * Math.SQRT1_2, 3);
-    expect(end(b, tb).y).toBeCloseTo(130 + 128 * Math.SQRT1_2, 3);
+    expect(end(b, tb).x).toBeCloseTo(200 + 160 * Math.SQRT1_2, 3);
+    expect(end(b, tb).y).toBeCloseTo(130 + 160 * Math.SQRT1_2, 3);
   });
 
   test("intent expires INTENT_TTL_TICKS (4) ticks after its tag", () => {
@@ -83,7 +83,7 @@ describe("AvatarPredictor", () => {
     const opening = make(data(true));
     opening.reset(200, 130, null, 0);
     const t2 = walk(opening, 1, 0, 15);
-    expect(end(opening, t2).x).toBeCloseTo(200 + 128, 3);
+    expect(end(opening, t2).x).toBeCloseTo(200 + 160, 3);
   });
 
   test("a locked zone blocks entry at its edge (tile 14 = 448 px)", () => {
@@ -95,7 +95,7 @@ describe("AvatarPredictor", () => {
     expect(end(a, t).x).toBeGreaterThan(447);
     const open = make();
     open.reset(400, 130, null, 0);
-    expect(end(open, walk(open, 1, 0, 15)).x).toBeCloseTo(400 + 128, 3);
+    expect(end(open, walk(open, 1, 0, 15)).x).toBeCloseTo(400 + 160, 3);
   });
 
   test("reconcile drops ticks <= ack, resets to the server position and replays the rest", () => {

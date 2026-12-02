@@ -77,7 +77,7 @@ describe("own avatar prediction in WorldModel", () => {
   test("team_office map: an obstacle that only exists there stops the predicted avatar", () => {
     const office = createMap(templateMap("team_office"));
     const plain = createMap(TEST_MAP_DATA);
-    const walk128 = (map: ReturnType<typeof createMap>, x: number, y: number) => {
+    const walk160 = (map: ReturnType<typeof createMap>, x: number, y: number) => {
       let pos = { x, y };
       for (let i = 0; i < 15; i++)
         pos = stepPosition({ map, currentZoneId: null, entry: () => ({ allow: true }) }, pos, {
@@ -93,7 +93,7 @@ describe("own avatar prediction in WorldModel", () => {
         const y = ty * TILE_PX + 16;
         if (canStand({ map: office, currentZoneId: null, entry: () => ({ allow: true }) }, x, y) !== true)
           continue;
-        if (walk128(plain, x, y) > x + 127 && walk128(office, x, y) < x + 100) {
+        if (walk160(plain, x, y) > x + 159 && walk160(office, x, y) < x + 100) {
           start = { x, y };
           break;
         }

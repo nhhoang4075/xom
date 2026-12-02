@@ -248,13 +248,13 @@ describe("join / leave / presence", () => {
 });
 
 describe("movement and collision", () => {
-  test("speed 128 px/s: 15 ticks ≈ 128 px", () => {
+  test("speed 160 px/s: 15 ticks ≈ 160 px", () => {
     const h = new Harness();
     h.join(AN, { tx: 3, ty: 3 });
     const x0 = h.pos(AN).x;
     h.hold(AN, 1, 0, 15);
-    expect(h.pos(AN).x - x0).toBeGreaterThanOrEqual(127);
-    expect(h.pos(AN).x - x0).toBeLessThanOrEqual(129);
+    expect(h.pos(AN).x - x0).toBeGreaterThanOrEqual(159);
+    expect(h.pos(AN).x - x0).toBeLessThanOrEqual(161);
     expect(h.pos(AN).dir).toBe("right");
     expect(h.pos(AN).moving).toBe(true);
   });
@@ -265,8 +265,8 @@ describe("movement and collision", () => {
     h.hold(AN, 1, 1, 15);
     const p1 = h.pos(AN);
     const dist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
-    expect(dist).toBeGreaterThan(126);
-    expect(dist).toBeLessThan(130);
+    expect(dist).toBeGreaterThan(158);
+    expect(dist).toBeLessThan(162);
   });
   test("never moves more than STEP_PX per tick, even when inputs pile up", () => {
     const h = new Harness();
@@ -532,8 +532,8 @@ describe("zone: enter / leave", () => {
     const h = new Harness();
     h.join(AN, { tx: 9, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.join(MINH, { tx: 9, ty: 10 }, "admin");
-    h.hold(AN, -1, 0, 20);
-    h.hold(MINH, -1, 0, 20);
+    h.hold(AN, -1, 0, 16);
+    h.hold(MINH, -1, 0, 16);
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
     expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
@@ -613,7 +613,7 @@ describe("room lock", () => {
     const h = setup();
     lock(h);
     h.join(LAN, { tx: 12, ty: 4 }, "admin");
-    const r = h.hold(LAN, 1, 0, 30);
+    const r = h.hold(LAN, 1, 0, 24);
     expect(ofType(r.out, "zone:entered")[0]?.message.via).toBe("admin");
     expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_MEETING);
   });
@@ -622,7 +622,7 @@ describe("room lock", () => {
     lock(h);
     const r = h.sim.unlockZone(AN, "unlock-aaaa", h.now);
     expect(ofType(r.out, "zone:unlocked")[0]?.message).toMatchObject({ reason: "manual", byUserId: AN });
-    h.hold(MINH, 1, 0, 30);
+    h.hold(MINH, 1, 0, 24);
     expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_MEETING);
     expect(ofType(h.sim.unlockZone(AN, "unlock-bbbb", h.now).out, "message:rejected")[0]?.message.code).toBe(
       "conflict",
@@ -727,7 +727,7 @@ describe("knock", () => {
     expect(ofType(late.out, "message:rejected")[0]?.message.code).toBe("conflict");
     expect(h.sim.pendingKnockUserIds(TEST_ZONE_MEETING)).toEqual([]);
 
-    const walk = h.hold(MINH, 1, 0, 30);
+    const walk = h.hold(MINH, 1, 0, 24);
     expect(ofType(walk.out, "zone:entered")[0]?.message.via).toBe("knock");
     expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_MEETING);
   });
@@ -743,18 +743,18 @@ describe("knock", () => {
     answer(h, AN, MINH, true);
     h.advance(KNOCK_ADMIT_TTL_MS + 1);
     h.tick();
-    h.hold(MINH, 1, 0, 30);
+    h.hold(MINH, 1, 0, 24);
     expect(h.pos(MINH).zoneId).toBeNull();
   });
   test("leaving the zone loses the pass: after leaving, a new knock is needed", () => {
     const h = setup();
     knock(h);
     answer(h, AN, MINH, true);
-    h.hold(MINH, 1, 0, 30);
+    h.hold(MINH, 1, 0, 24);
     expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_MEETING);
-    h.hold(MINH, -1, 0, 40);
+    h.hold(MINH, -1, 0, 32);
     expect(h.pos(MINH).zoneId).toBeNull();
-    h.hold(MINH, 1, 0, 30);
+    h.hold(MINH, 1, 0, 24);
     expect(h.pos(MINH).zoneId).toBeNull();
   });
   test("declined: must wait 30 seconds before knocking again", () => {
