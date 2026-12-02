@@ -159,21 +159,30 @@ export class WorldModel {
   /** `seq` `avatar:move` cuối cùng server đã xử lý (từ snapshot). */
   lastSeq = 0;
 
-  /** Dự đoán avatar của mình (spec/04 §3); `null` khi không có bản đồ để chạy cùng bước đi với server. */
-  readonly predictor: AvatarPredictor | null;
-  /** zoneId → hạn (giờ cục bộ, ms) của lần được chấp nhận xin vào mà client đã biết. */
+  /** Dự đoán avatar của mình (spec/04 §3); `null` cho tới khi biết bản đồ của xóm (không dự đoán trên bản đồ sai). */
+  predictor: AvatarPredictor | null = null;
+  /** Bản đồ của xóm mà bộ dự đoán dùng (bản sao riêng của client, cùng `templateMap` với server). */
+  private map: SimMap | null = null;
+  /** zoneId (của snapshot) → hạn (giờ cục bộ, ms) của lần được chấp nhận xin vào mà client đã biết. */
   private readonly admitted = new Map<string, number>();
+  private areas: Extract<ServerMessage, { type: "space:snapshot" }>["areas"] = [];
   private clock = 0;
 
-  /** `map` là bản đồ của xóm (bản sao riêng của client); thiếu thì không dự đoán. */
-  constructor(private readonly map?: SimMap) {
-    this.predictor = map
-      ? new AvatarPredictor({
-          map,
-          entry: (zoneId) => this.entryVerdict(zoneId),
-          syncDoors: (x, y) => this.syncDoorsAround(x, y),
-        })
-      : null;
+  /** Đặt bản đồ của xóm (từ `templateMap(templateKey)` giống server) và bắt đầu dự đoán; nếu đã có snapshot thì khởi tạo từ vị trí hiện tại. */
+  setMap(map: SimMap): void {
+    this.map = map;
+    this.predictor = new AvatarPredictor({
+      map,
+      entry: (zoneId) => this.entryVerdict(zoneId),
+      syncDoors: (x, y) => this.syncDoorsAround(x, y),
+    });
+    this.syncAreas();
+    const me = this.self;
+    if (this.ready && me) this.predictor.reset(me.toX, me.toY, me.zoneId, this.lastSeq, this.clock);
+  }
+
+  private syncAreas(): void {
+    for (const a of this.areas) if (a.state === "unlocked") this.map?.unlockArea(a.areaKey);
   }
 
   /** Chạy các tick dự đoán đến hạn lúc `now` (giờ cục bộ, ms). */
@@ -189,15 +198,17 @@ export class WorldModel {
   }
 
   /** Gợi ý mặc định: phòng khoá chặn trừ khi biết đã được chấp nhận; chưa biết `zone_access` nên coi như có quyền (server kéo lại nếu sai). */
-  private entryVerdict(zoneId: string) {
-    const z = this.zones.get(zoneId);
+  private entryVerdict(mapZoneId: string) {
+    // The template map carries template zone ids; the snapshot carries database ids. They match by `mapKey` (like the server).
+    const mapKey = this.map?.zones.find((m) => m.zoneId === mapZoneId)?.mapKey;
+    const z = mapKey === undefined ? undefined : [...this.zones.values()].find((v) => v.mapKey === mapKey);
     if (!z) return { allow: true } as const;
     const d = decideZoneEntry({
       role: this.role as "owner" | "admin" | "member" | "guest",
       privacy: z.privacy as "open" | "private",
       hasZoneAccess: true,
       locked: z.locked,
-      admitted: (this.admitted.get(zoneId) ?? 0) > this.clock,
+      admitted: z !== undefined && (this.admitted.get(z.zoneId) ?? 0) > this.clock,
       liveInvitedOnlyMeetup: false,
       isLiveMeetupInvitee: false,
     });
@@ -248,7 +259,8 @@ export class WorldModel {
         this.ready = true;
         this.admitted.clear();
         this.clock = now;
-        for (const a of msg.areas) if (a.state === "unlocked") this.map?.unlockArea(a.areaKey);
+        this.areas = msg.areas;
+        this.syncAreas();
         // Snapshot discards old state and every unconfirmed avatar:move (spec/04 §2).
         const me = this.self;
         if (me) this.predictor?.reset(me.toX, me.toY, me.zoneId, msg.self.lastSeq, now);

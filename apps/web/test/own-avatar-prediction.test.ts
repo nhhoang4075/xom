@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { createMap, TEST_MAP_DATA } from "@xom/core/sim";
+import {
+  canStand,
+  createMap,
+  type MapData,
+  stepPosition,
+  TEST_MAP_DATA,
+  TILE_PX,
+  templateMap,
+} from "@xom/core/sim";
 import type { ServerMessage } from "@xom/protocol";
 import { WorldModel } from "#src/lib/world/model.ts";
 
@@ -36,9 +44,15 @@ function snapshot(x: number, y: number, lastSeq: number): ServerMessage {
   } as ServerMessage;
 }
 
+function mapped(data: MapData): WorldModel {
+  const m = new WorldModel();
+  m.setMap(createMap(data));
+  return m;
+}
+
 describe("own avatar prediction in WorldModel", () => {
   test("own avatar moves before the server answers; a snapshot clears the history", () => {
-    const m = new WorldModel(createMap(TEST_MAP_DATA));
+    const m = mapped(TEST_MAP_DATA);
     m.apply(snapshot(200, 130, 0), 0);
     m.predictor?.input(1, 0, 1);
     m.advance(200);
@@ -52,11 +66,80 @@ describe("own avatar prediction in WorldModel", () => {
   });
 
   test("a delta with the own seq reconciles; other avatars keep interpolation", () => {
-    const m = new WorldModel(createMap(TEST_MAP_DATA));
+    const m = mapped(TEST_MAP_DATA);
     m.apply(snapshot(200, 130, 0), 0);
     m.predictor?.input(1, 0, 1);
     m.advance(70);
     m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[1, 209, 130, 4, 1]] } as ServerMessage, 70);
     expect(m.predictor?.unconfirmed).toBe(0);
+  });
+
+  test("team_office map: an obstacle that only exists there stops the predicted avatar", () => {
+    const office = createMap(templateMap("team_office"));
+    const plain = createMap(TEST_MAP_DATA);
+    const walk128 = (map: ReturnType<typeof createMap>, x: number, y: number) => {
+      let pos = { x, y };
+      for (let i = 0; i < 15; i++)
+        pos = stepPosition({ map, currentZoneId: null, entry: () => ({ allow: true }) }, pos, {
+          dx: 1,
+          dy: 0,
+          at: 0,
+        });
+      return pos.x;
+    };
+    let start: { x: number; y: number } | null = null;
+    for (let ty = 1; ty < office.height - 1 && !start; ty++)
+      for (let tx = 1; tx < office.width - 6; tx++) {
+        const x = tx * TILE_PX + 16;
+        const y = ty * TILE_PX + 16;
+        if (canStand({ map: office, currentZoneId: null, entry: () => ({ allow: true }) }, x, y) !== true)
+          continue;
+        if (walk128(plain, x, y) > x + 127 && walk128(office, x, y) < x + 100) {
+          start = { x, y };
+          break;
+        }
+      }
+    if (!start) throw new Error("no suitable start");
+    const m = mapped(templateMap("team_office"));
+    m.apply(snapshot(start.x, start.y, 0), 0);
+    let t = 0;
+    for (let i = 1; i <= 15; i++) {
+      t += 1000 / 15;
+      m.predictor?.input(1, 0, i);
+      m.advance(t);
+    }
+    expect(m.positionOf(m.self as never, t + 100).x).toBeLessThan(start.x + 100);
+  });
+
+  test("a locked zone is found by mapKey in the snapshot (database id differs from the template id)", () => {
+    const m = mapped(TEST_MAP_DATA);
+    const snap = snapshot(400, 130, 0) as Extract<ServerMessage, { type: "space:snapshot" }>;
+    snap.zones = [
+      {
+        zoneId: "0198a000-0000-7000-8000-00000000dddd",
+        mapKey: "meeting-a",
+        name: "Phòng họp A",
+        privacy: "open",
+        mode: "talk",
+        locked: true,
+        lockedBy: null,
+        zoneRhythm: null,
+        activeMeetupId: null,
+      },
+    ] as never;
+    m.apply(snap, 0);
+    let t = 0;
+    for (let i = 1; i <= 15; i++) {
+      t += 1000 / 15;
+      m.predictor?.input(1, 0, i);
+      m.advance(t);
+    }
+    expect(m.positionOf(m.self as never, t + 100).x).toBeLessThan(448);
+  });
+
+  test("no prediction until the map is known", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(200, 130, 0), 0);
+    expect(m.predictor).toBeNull();
   });
 });

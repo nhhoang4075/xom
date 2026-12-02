@@ -3,6 +3,9 @@
  * every REPEAT_MS (100 ms, well under the TTL, under the 20/s rate limit). A direction change is sent at once.
  */
 
+/** Hằng số: khoảng cách tối thiểu giữa hai lần gửi (ms); 50 ms = tối đa 20 `avatar:move` mỗi giây (spec/04 §3, giới hạn của world). */
+export const MIN_SEND_GAP_MS = 50;
+
 /** Hằng số: chu kỳ gửi lại hướng đi khi giữ phím (ms). */
 export const REPEAT_MS = 100;
 
@@ -48,6 +51,8 @@ export class InputRepeater {
   private keys = new Set<string>();
   private sent: Intent = { dx: 0, dy: 0 };
   private lastSentAt = Number.NEGATIVE_INFINITY;
+  /** A change arrived inside the minimum gap; the latest direction is sent when the gap ends. */
+  private deferred = false;
 
   constructor(
     private send: (intent: Intent) => void,
@@ -75,6 +80,14 @@ export class InputRepeater {
   /** Gọi từ bộ hẹn giờ (khoảng 50 ms một lần): gửi lại hướng đang giữ khi sắp hết hạn bên server. */
   tick(now: number): void {
     const cur = intentFromKeys(this.keys);
+    if (this.deferred) {
+      if (now - this.lastSentAt < MIN_SEND_GAP_MS) return;
+      this.deferred = false;
+      if (cur.dx !== this.sent.dx || cur.dy !== this.sent.dy) {
+        this.emit(cur, now);
+        return;
+      }
+    }
     if (cur.dx === 0 && cur.dy === 0) return;
     if (now - this.lastSentAt >= this.repeatMs) this.emit(cur, now);
   }
@@ -85,6 +98,10 @@ export class InputRepeater {
   }
 
   private emit(intent: Intent, now: number): void {
+    if (now - this.lastSentAt < MIN_SEND_GAP_MS) {
+      this.deferred = true;
+      return;
+    }
     this.sent = intent;
     this.lastSentAt = now;
     this.send(intent);

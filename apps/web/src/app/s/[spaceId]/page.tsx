@@ -1,6 +1,6 @@
 "use client";
 
-import { createMap, TEST_MAP_DATA, TICK_MS } from "@xom/core/sim";
+import { createMap, TICK_MS, templateMap } from "@xom/core/sim";
 import type { Member, Space } from "@xom/protocol";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -31,7 +31,7 @@ const STATUS_TEXT: Record<ConnStatus, string> = {
 export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const me = useRequireMe();
-  const model = useMemo(() => new WorldModel(createMap(TEST_MAP_DATA)), []);
+  const model = useMemo(() => new WorldModel(), []);
   const clientRef = useRef<WorldClient | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [, setRev] = useState(0);
@@ -55,6 +55,12 @@ export default function SpacePage() {
       .then((r) => setMembers(r.items))
       .catch(() => {});
   }, [me, spaceId]);
+
+  // The predictor uses the same template map as the server; no prediction until it is known.
+  const templateKey = space?.templateKey;
+  useEffect(() => {
+    if (templateKey) model.setMap(createMap(templateMap(templateKey)));
+  }, [model, templateKey]);
 
   // realtime connection
   useEffect(() => {

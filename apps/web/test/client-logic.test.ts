@@ -90,6 +90,22 @@ describe("input", () => {
     expect(moveKey("x")).toBeNull();
   });
 
+  test("two direction changes within 50 ms emit one message; the latest goes out when the gap ends", () => {
+    const sent: Intent[] = [];
+    const r = new InputRepeater((i) => sent.push(i));
+    r.press("d", 0);
+    r.press("s", 10);
+    r.release("d", 20);
+    expect(sent.length).toBe(1);
+    r.tick(30);
+    expect(sent.length).toBe(1);
+    r.tick(50);
+    expect(sent).toEqual([
+      { dx: 1, dy: 0 },
+      { dx: 0, dy: 1 },
+    ]);
+  });
+
   test("sends on change, repeats while held, stops once on release", () => {
     const sent: Intent[] = [];
     const r = new InputRepeater((i) => sent.push(i));
@@ -105,9 +121,9 @@ describe("input", () => {
     expect(sent.length).toBe(3);
     // the server TTL is 300 ms: never wait longer than that between resends
     expect(REPEAT_MS).toBeLessThan(300);
-    r.press("s", 210);
+    r.press("s", 260);
     expect(sent.at(-1)).toEqual({ dx: 1, dy: 1 });
-    r.releaseAll(220);
+    r.releaseAll(320);
     expect(sent.at(-1)).toEqual({ dx: 0, dy: 0 });
     const n = sent.length;
     r.tick(1000);
