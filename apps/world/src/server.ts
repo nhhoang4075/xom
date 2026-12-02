@@ -1,9 +1,3 @@
-/**
- * apps/world: Bun.serve WebSocket server. Thin shell around `SpaceSim` (packages/core/sim):
- *   upgrade security -> codec/validation/rate limit -> SpaceSim.handle -> route `Outgoing` by `Target` -> queue `facts`.
- * Spec: spec/04-realtime.md, spec/03-architecture.md §2, §5, spec/06-data.md.
- * Runtime từng xóm ở `space-runtime.ts`, kiểm tra lại thành viên ở `membership.ts`.
- */
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
@@ -25,14 +19,10 @@ import { createSpaceRuntimes } from "./space-runtime.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
 
-// ---------- constants ----------
-
-/** Hằng số: chu kỳ (ms) xả hàng đợi fact xuống DB. */
 export const FLUSH_INTERVAL_MS = 500;
 const FLUSH_EARLY_THRESHOLD = 200;
 const MAX_TOKEN_LENGTH = 256;
 
-/** Bảng đổi lý do đóng `connection:closing` sang mã đóng WebSocket. Mã 1003 cho frame văn bản có trong spec; còn lại là mã chuẩn gần nghĩa nhất. */
 const CLOSE_CODES: Record<CloseReason, number> = {
   normal: 1000,
   replaced: 1000,
@@ -46,50 +36,28 @@ const CLOSE_CODES: Record<CloseReason, number> = {
   server_restart: 1012,
 };
 
-// ---------- types ----------
-
-/** Tuỳ chọn khởi động world cho {@link startWorld}; ngoài `config`, `db`, `clock` đều có thể thay trong test. */
 export interface WorldOptions {
   config: WorldConfig;
   db: Db;
   clock: Clock;
-  /** EventBus để nhận `member.left` (đóng connection người bị mời ra/cấm trong ≤ 2 giây). Không truyền thì world chỉ dựa vào vòng kiểm tra `MEMBERSHIP_RECHECK_MS`. `shutdown` ngừng đăng ký nhưng KHÔNG đóng bus: bên tạo bus tự đóng. */
   bus?: EventBus;
-  /** Hàm sinh id (mặc định UUIDv7). */
   newId?: () => string;
-  /** Nguồn số ngẫu nhiên cho `SpaceSim` (mặc định `Math.random`). */
   random?: () => number;
-  /** Nơi ghi log (mặc định {@link consoleLogger}). */
   logger?: Logger;
-  /** Đặt `false` trong test để tắt vòng tick và xả tự động; test tự gọi `tickOnce` / `flush`. */
   timers?: boolean;
 }
 
-/** Tay cầm của world đang chạy do {@link startWorld} trả về. */
 export interface WorldServer {
-  /** Máy chủ `Bun.serve` bên dưới. */
   server: Server<Conn>;
   readonly port: number;
-  /** Chạy đúng một tick cho mọi xóm (và dọn dẹp mỗi giây); chỉ test gọi trực tiếp khi `timers: false`. */
   tickOnce(now?: number): void;
-  /** Ghi mọi fact đang chờ xuống DB. */
   flush(): Promise<void>;
-  /** Kiểm tra lại thành viên đang kết nối với `space_members` / `space_bans`; production chạy từ tick mỗi `MEMBERSHIP_RECHECK_MS`, test gọi trực tiếp. */
   recheckMembership(): Promise<void>;
-  /** Cập nhật `zone_visits.last_seen_at` của các lượt đang mở ở mọi xóm đang chạy (một câu lệnh); production chạy mỗi `ZONE_VISIT_TOUCH_MS`, test gọi trực tiếp. Lỗi chỉ ghi log. */
   touchZoneVisits(): Promise<void>;
-  /** Tắt êm: ngừng đăng ký EventBus, ngừng nhận kết nối, đóng mọi connection bằng `server_restart`, cho mọi avatar rời và xả hết fact. */
   shutdown(): Promise<void>;
-  /** Số liệu nhanh: số xóm đang chạy, số connection và số fact chờ ghi. */
   stats(): { spaces: number; connections: number; pendingFacts: number };
 }
 
-// ---------- world ----------
-
-/**
- * Khởi động world: nạp cấu hình, dọn `zone_visits` mồ côi, mở `Bun.serve` (`/health`, `/ws`) và chạy vòng tick 15 Hz cùng vòng xả fact.
- * Thin shell quanh `SpaceSim` (packages/core/sim): kiểm tra nâng cấp -> giải mã/kiểm tra/giới hạn tốc độ -> `SpaceSim.handle` -> định tuyến `Outgoing` theo `Target` -> xếp hàng fact. Spec: spec/04, spec/03 §2.
- */
 export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   const { config, db, clock } = opts;
   const log = opts.logger ?? consoleLogger;
@@ -99,7 +67,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const writer = new FactWriter(db, newId, log);
   const dedup = new DedupCache();
-  /** userId -> mọi connection đang sống của người đó (ở mọi xóm), dùng để chuyển tin riêng đến mọi tab. */
   const userConns = new Map<string, Set<Conn>>();
   const allConns = new Set<Conn>();
   let shuttingDown = false;
@@ -107,8 +74,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const closed = await closeStaleZoneVisits({ db });
   if (closed > 0) log.warn(`closed ${closed} stale zone_visits left open by a previous run`);
-
-  // ----- sending -----
 
   const sendBytes = (conn: Conn, bytes: Uint8Array) => {
     if (conn.state === "closed") return;
@@ -121,7 +86,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const encode = (msg: ServerMessage): Uint8Array | null => {
     try {
-      // avatars:delta is the hot path and built by SpaceSim from typed data; everything else is validated.
       return encodeServerMessage(msg, { validate: msg.type !== "avatars:delta" });
     } catch (err) {
       log.error(`refusing to send invalid ${msg.type}`, err);
@@ -152,9 +116,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     });
     try {
       conn.ws.close(CLOSE_CODES[reason], reason);
-    } catch {
-      // already closed
-    }
+    } catch {}
   };
 
   const runtimes = createSpaceRuntimes({
@@ -173,9 +135,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const handleMessage = createMessageHandler({ db, log, now, dedup, runtimes, sendTo, reject, closeConn });
 
-  // ----- frames -----
-
-  /** Chạy `fn` ngay nếu connection không còn việc bất đồng bộ nào, ngược lại xếp hàng sau việc đang chờ để message của một connection được xử lý đúng thứ tự. */
   const run = (conn: Conn, fn: () => void | Promise<void>) => {
     const onError = (err: unknown) => log.error("message handler failed", err);
     if (conn.busy === 0) {
@@ -201,17 +160,13 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       });
   };
 
-  /** Điểm vào mọi frame WebSocket: frame văn bản đóng bằng mã 1003; frame nhị phân được giải mã (hỏng thì `validation_failed` hoặc `payload_too_large`, quá nhiều lần thì đóng), qua giới hạn tốc độ (`rate_limited` hoặc đóng khi lạm dụng) rồi vào {@link handleMessage}. */
   const onFrame = (conn: Conn, data: string | Buffer) => {
     if (conn.closing || conn.state === "closed") return;
     if (typeof data === "string") {
-      // spec/04 §1: text frames close with 1003.
       conn.closing = true;
       try {
         conn.ws.close(1003, "binary frames only");
-      } catch {
-        // ignore
-      }
+      } catch {}
       return;
     }
     const t = now();
@@ -241,7 +196,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     run(conn, () => handleMessage(conn, msg));
   };
 
-  /** Dọn khi WebSocket đóng: bỏ khỏi các bảng theo dõi. Nếu ngắt không chủ ý thì `SpaceSim.disconnect` giữ avatar trong thời gian ân hạn để token mới nối lại; tab bị thay thế hay rời chủ động thì không. */
   const onClose = (conn: Conn) => {
     if (conn.state === "closed") return;
     conn.state = "closed";
@@ -252,17 +206,13 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       if (set.size === 0) userConns.delete(conn.userId);
     }
     const rt = conn.runtime;
-    if (!rt || rt.conns.get(conn.userId) !== conn) return; // replaced or never joined
+    if (!rt || rt.conns.get(conn.userId) !== conn) return;
     rt.conns.delete(conn.userId);
     if (conn.leftExplicitly || shuttingDown) return;
-    // Unplanned disconnect: SpaceSim keeps the avatar for GRACE_MS; a new token resumes it.
     const t = now();
     runtimes.emit(rt, rt.sim.disconnect(conn.userId, t), t);
   };
 
-  // ----- tick -----
-
-  /** Một nhịp tick: `SpaceSim.tick` cho từng xóm. Mỗi giây dọn dẹp: đóng connection chờ join quá lâu hoặc im quá `IDLE_TIMEOUT_MS`, giải phóng xóm trống, quét bộ khử trùng. Định kỳ kích hoạt kiểm tra thành viên; xả sớm khi hàng đợi fact đầy. */
   const tickOnce = (at: number = now()) => {
     runtimes.tick(at);
     if (at - lastHousekeeping >= 1000) {
@@ -279,11 +229,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     if (writer.pending >= FLUSH_EARLY_THRESHOLD) void writer.flush();
   };
 
-  // ----- server -----
-
   const server = Bun.serve<Conn>({
     port: config.port,
-    /** Cổng HTTP của world: `/health` trả `ok`; `/ws` là nâng cấp WebSocket. Trước khi nâng cấp phải qua lần lượt: có header `Upgrade: websocket` (426), không đang tắt (503), `Origin` đúng `WEB_ORIGIN` (403, chống Cross-Site WebSocket Hijacking), có `token` không quá 256 ký tự và connection token hợp lệ, dùng một lần (401; lỗi khác 503). */
     async fetch(req, srv) {
       const url = new URL(req.url);
       if (url.pathname === "/health") return Response.json({ status: "ok" });
@@ -292,10 +239,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
         return new Response("upgrade required", { status: 426 });
       if (shuttingDown) return new Response("shutting down", { status: 503 });
 
-      // Cross-Site WebSocket Hijacking: browsers always send Origin on WS; require the exact configured origin.
       if (req.headers.get("origin") !== config.webOrigin) return new Response("forbidden", { status: 403 });
 
-      // Verify (and consume) the single-use token BEFORE upgrading.
       const token = url.searchParams.get("token");
       if (!token || token.length > MAX_TOKEN_LENGTH) return new Response("unauthorized", { status: 401 });
       let verified: Awaited<ReturnType<typeof verifyConnectionToken>>;
@@ -346,7 +291,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     },
   });
 
-  /** Spec 06: world cập nhật `last_seen_at` của lượt vào zone đang mở theo lô, tối đa 30 giây một lần. Không có xóm nào đang chạy thì không làm gì. */
   const touchZoneVisits = async () => {
     const spaceIds = [...runtimes.ready.keys()];
     if (spaceIds.length === 0) return;
@@ -372,7 +316,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     touchTimer = setInterval(() => void touchZoneVisits(), ZONE_VISIT_TOUCH_MS);
   }
 
-  // Every instance gets its own group so each one sees every event (consumers of one group split the events between them).
   let busHandle: EventBusHandle | undefined;
   if (opts.bus) {
     const onMemberLeft = createMemberEviction({ log, now, runtimes, connections: () => allConns, closeConn });
@@ -397,7 +340,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     tickScheduler.stop();
     clearInterval(flushTimer);
     clearInterval(touchTimer);
-    const stopped = server.stop(); // no new connections; resolves once existing sockets are closed below
+    const stopped = server.stop();
     for (const c of [...allConns]) closeConn(c, "server_restart", true, 5_000);
     runtimes.leaveAll(now());
     for (let i = 0; i < 3 && writer.pending > 0; i++) await writer.flush();

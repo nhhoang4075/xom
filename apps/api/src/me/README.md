@@ -1,0 +1,31 @@
+# Me feature
+
+Purpose: endpoints for the signed-in person: profile, photo upload request, account settings, the spaces they belong to, and the one-time connection token that opens the world WebSocket. Spec: `spec/05-api.md` §8 (me group), `spec/04-realtime.md` §2.
+
+## Files
+
+| File | Responsibility |
+| --- | --- |
+| `me.controller.ts` | All `/v1/me/*` routes and `POST /v1/connection-tokens`. Every route requires a Bearer token (`user` level). |
+| `me.module.ts` | Lists the controller. |
+
+## Endpoints
+
+| Route | Behaviour |
+| --- | --- |
+| `GET /v1/me` | The signed-in profile. |
+| `PATCH /v1/me` | Partial profile edit (display name, handle, avatar and so on). |
+| `POST /v1/me/photo-uploads` | Returns a signed upload URL for the avatar in the object store. |
+| `GET /v1/me/settings` | Account settings, with defaults merged in. |
+| `PATCH /v1/me/settings` | Partial edit, deep-merged. |
+| `GET /v1/me/spaces` | The spaces where the person is a member. |
+| `POST /v1/connection-tokens` | Body `{ spaceId }`. Issues a short-lived, single-use connection token for that space; the client uses it to open the WebSocket on `apps/world`. |
+
+## Notes
+
+- Controllers only call use cases in `@xom/services` (through injected tokens). Field rules are in the contract, not here.
+- The connection token is verified and consumed by `apps/world` before the upgrade, so it cannot be reused.
+
+## Testing
+
+Covered by `test/api.test.ts` (the login, me and connection-token flow, and the settings optimistic-lock conflict).

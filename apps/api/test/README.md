@@ -1,0 +1,17 @@
+# API tests
+
+Purpose: check the API's routes against the contract, the contract guard on handlers, the response check, and the HTTP behaviour end to end.
+
+## Files
+
+| File | What it checks | Database |
+| --- | --- | --- |
+| `routes.test.ts` | Every Nest route is a contract endpoint with the same method and versioned URL; no route is registered twice. | none |
+| `contract-guard.test.ts` | Every handler that has `params`, `query` or `body` in the contract calls `contract("<its operationId>")` for each of them. The check itself must catch a skipped or wrong call. | none |
+| `api.test.ts` | Real Nest app over HTTP: login and me flow, refresh cookie attributes, EdDSA token against the JWKS, Bearer versus cookie, Origin checks, JSON body, CORS, the Google flow, profiles, settings, photo upload and dev object store, production 404 for `dev/objects`, REST conventions (request id, idempotency, rate limits, private 404), `loadConfig` fail-closed rules, and rate-limit keys without a raw email or token. | yes |
+| `shared/` | `response-contract.interceptor.test.ts`, see `shared/README.md`. | none |
+
+## Setup
+
+- `api.test.ts` uses `${TEST_DB_NAME ?? "xom_api_test"}_http`, created and migrated by the test. The admin connection is `TEST_DATABASE_ADMIN_URL` (default `postgres://localhost:5432/postgres`).
+- The server uses `app.listen(0)`, and the production check uses another `listen(0)`. No fixed port is used.

@@ -4,7 +4,6 @@ import { AppError } from "@xom/services";
 import type { Request, Response } from "express";
 import { REQUEST_ID_HEADER } from "#src/shared/request-id.middleware.ts";
 
-/** Bảng đổi mã lỗi ứng dụng (`ErrorCode`) sang mã HTTP (spec/05 §3). */
 const STATUS: Record<string, number> = {
   bad_request: 400,
   validation_failed: 400,
@@ -31,16 +30,10 @@ const STATUS: Record<string, number> = {
   internal: 500,
 };
 
-/** Mã HTTP của một `ErrorCode`; mã lạ trả 400. */
 export const statusOf = (code: ErrorCode) => STATUS[code] ?? 400;
 
-/**
- * Bộ lọc lỗi toàn cục của Nest: đổi mọi lỗi thành body `{ error: { code, message, details? } }` (spec/05 §3).
- * `AppError` dùng mã của nó; `HttpException` của Nest quy về `not_found`, `payload_too_large`, `unauthenticated` hoặc `bad_request`; lỗi lạ ghi log và trả 500 `internal`.
- */
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
-  /** Nest gọi khi một handler ném lỗi: `AppError` → mã HTTP theo `code`; lỗi Nest → 400/401/404/413; lỗi lạ → 500 và ghi log. */
   catch(e: unknown, host: ArgumentsHost) {
     const http = host.switchToHttp();
     const req = http.getRequest<Request>();

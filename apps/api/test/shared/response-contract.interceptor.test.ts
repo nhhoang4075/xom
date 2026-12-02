@@ -1,5 +1,3 @@
-// ResponseContractInterceptor: checks the JSON response against the route's contract response schema
-// (GET /v1/health → `{ ok: true, version: string }`), strips extra fields, and lets 204/302 endpoints through untouched.
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { Controller, type ExecutionContext, Get, Post } from "@nestjs/common";

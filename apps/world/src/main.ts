@@ -5,7 +5,6 @@ import { startWorld } from "./server.ts";
 
 const config = loadConfig(process.env);
 const { db, close } = createDb(config.databaseUrl);
-// Throws at boot when staging/production has no real EVENT_BUS (never falls back to the in-memory bus there).
 const bus = createEventBus(process.env);
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
   console.warn(
@@ -14,7 +13,6 @@ if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "m
 const world = await startWorld({ config, db, clock: wallClock, bus });
 console.log(`world listening on :${world.port} (APP_ENV=${config.appEnv})`);
 
-// One bad message must never take every player down: log and keep serving.
 process.on("unhandledRejection", (err) => console.error("[world] unhandled rejection", err));
 process.on("uncaughtException", (err) => console.error("[world] uncaught exception", err));
 
@@ -24,7 +22,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     if (stopping) return;
     stopping = true;
     await world.shutdown();
-    await bus.close?.(); // closes the Redis connection (the in-memory bus has none)
+    await bus.close?.();
     await close();
     process.exit(0);
   });

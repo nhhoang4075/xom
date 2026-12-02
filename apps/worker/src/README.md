@@ -1,0 +1,31 @@
+# apps/worker
+
+Purpose: reads the EventBus as consumer group `worker` and applies the reward, reminder and gathering rules to each event. Every database write goes through `packages/services`. Spec: `spec/03-architecture.md` §2 and §6, `spec/04-realtime.md` §13.
+
+## Files
+
+| File | Responsibility |
+| --- | --- |
+| `main.ts` | Entry point: loads config, opens the DB, creates the bus, starts the consumers, and stops them on SIGINT/SIGTERM. |
+| `consumer.ts` | Consumer contract (`Consumer`, `defineConsumer`), the registry (`registerConsumers`), and the single bus subscription (`startConsumers`). |
+| `consumers/index.ts` | The list of consumers the worker runs. It is empty today; see the TODO kept in that file. |
+| `logger.ts` | `Logger` port and console logger (prefix `[worker]`). |
+| `config/` | Startup configuration (`README.md` in that folder). |
+
+## Delivery model
+
+- One subscription for the whole worker: group `worker`, consumer name from `WORKER_CONSUMER` (default `worker-1`), and `types` equal to the union of all consumers' `types`. The bus does not need one subscription per consumer, because an event that one consumer filters out is still acked for the group.
+- For each event, `startConsumers` calls every consumer whose `types` include `event.type`, in registration order. A consumer that throws does not stop the others. After all of them have run, the first error is thrown, so the bus redelivers the event. Consumers that already succeeded run again on redelivery, so every consumer must be idempotent: key its writes on `event.busEventId` (or a key derived from it).
+- `registerConsumers` throws on a duplicate `name` and on a consumer with no `types`. An empty `types` would mean "every type" to the bus.
+- With no consumers, `startConsumers` logs a warning and does not subscribe at all.
+
+## Startup rules
+
+- `createEventBus` (in `@xom/adapters`) decides the bus: `EVENT_BUS=redis` needs `REDIS_URL`; `memory` is allowed only in `dev` and `test`. Without `EVENT_BUS` outside dev/test, startup throws, so there is no silent fallback to the in-memory bus.
+- Process signals: SIGINT/SIGTERM wait for the event being handled (`handle.stop`), then close the bus and the DB.
+- An in-memory bus holds no socket, so `main.ts` keeps the process alive with a 60 s interval until a signal arrives.
+- `unhandledRejection` and `uncaughtException` are logged, not fatal.
+
+## Testing
+
+See `test/README.md`.

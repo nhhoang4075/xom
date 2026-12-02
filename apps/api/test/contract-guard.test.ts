@@ -1,6 +1,3 @@
-// A handler must not skip request validation: for every route whose contract endpoint declares params, query or body,
-// the handler source has to call `contract("<that route's own operationId>")` and use the matching `.params(` / `.query(` /
-// `.body(`. Responses are checked at runtime by ResponseContractInterceptor, so they are not checked here.
 import "reflect-metadata";
 import { describe, expect, test } from "bun:test";
 import { API_CONTROLLERS } from "#src/app.ts";
@@ -8,7 +5,6 @@ import { endpointOfRoute, nestRoutes } from "#src/shared/route-endpoint.ts";
 
 const PARTS = ["params", "query", "body"] as const;
 
-/** Problems in one handler's source: missing `contract("<op>")` calls for each declared request part. */
 function missingValidation(source: string, operationId: string, parts: readonly string[]): string[] {
   const call = `contract("${operationId}")`;
   const problems: string[] = [];
@@ -31,7 +27,7 @@ describe("handlers validate their request with the contract", () => {
     let checked = 0;
     for (const r of routes) {
       const e = endpointOfRoute(r.controller, r.handler);
-      if (!e) continue; // routes.test.ts reports routes outside the contract
+      if (!e) continue;
       const parts = PARTS.filter((p) => e[p] !== undefined);
       if (parts.length === 0) continue;
       checked++;

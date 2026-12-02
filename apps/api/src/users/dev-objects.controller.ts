@@ -5,18 +5,10 @@ import { AppError } from "@xom/services";
 import type { Request, Response } from "express";
 import { OBJECT_STORE } from "#src/config/tokens.ts";
 
-/**
- * Controller giả lập kho lưu trữ file cho môi trường dev/test (spec/06 §6).
- * CHỈ được đăng ký khi `APP_ENV !== "production"`.
- * Cung cấp:
- * - PUT /dev/objects/*: nhận file tải lên qua presigned URL có chữ ký HMAC.
- * - GET /dev/objects/*: đọc file công khai trên đĩa (ảnh đại diện).
- */
 @Controller("dev/objects")
 export class DevObjectsController {
   constructor(@Inject(OBJECT_STORE) private objectStore: ObjectStore) {}
 
-  /** `PUT /dev/objects/*`: lưu file sau khi kiểm tra chữ ký HMAC và hạn dùng. */
   @Put("*")
   @Version(VERSION_NEUTRAL)
   async putObject(@Req() req: Request, @Res() res: Response) {
@@ -74,7 +66,6 @@ export class DevObjectsController {
     res.status(200).json({ ok: true });
   }
 
-  /** `GET /dev/objects/*`: đọc file công khai từ đĩa. */
   @Get("*")
   @Version(VERSION_NEUTRAL)
   async getObject(@Req() req: Request, @Res() res: Response) {
