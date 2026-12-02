@@ -1,0 +1,44 @@
+# Adapters: package root
+
+Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that choose and build every adapter from environment variables (`create-adapters.ts`), the environment helpers (`env.ts`), and the shared base64url encoder (`base64url.ts`).
+
+## Files
+
+| File | Implements or provides | Port |
+| --- | --- | --- |
+| `index.ts` | Barrel of the package. Re-exports every adapter module, plus `AppEnv`, `appEnv`, `Env`, `requireSecret` from `env.ts` (not `need` or `isLocal`). | all |
+| `create-adapters.ts` | `createMailer`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `createAdapters`, and the `Adapters` bundle passed to the services' `Deps`. | all |
+| `env.ts` | `Env` (map of name to value, usually `process.env`), `AppEnv`, `need`, `appEnv`, `isLocal`, `requireSecret`. | none |
+| `base64url.ts` | `toBase64Url`, `fromBase64Url`: unpadded base64url. Used by `ids/` for tokens. | none |
+
+## Environment rules
+
+- `APP_ENV` is `dev`, `test` or `production`. Fail-closed: unset or empty means `production`; any other value throws.
+- Each service kind has a selector variable. The selector has no default in production, so a missing one throws at startup:
+  - `MAILER`: `console` or `resend`.
+  - `IDENTITY`: `google` or `fake`.
+  - `OBJECT_STORE`: `disk` or `r2`.
+  - `RATE_LIMITER`, `EVENT_BUS`, `JOB_QUEUE`: `memory` or `redis` / `bullmq`. These default to `memory` only when `APP_ENV` is `dev` or `test`.
+- Local-only choices (`console` mailer, `fake` identity, `disk` store, `memory` limiter, bus and queue) throw unless `APP_ENV` is `dev` or `test`. The reason is stated in each error message: the console mailer prints login links, the fake identity accepts any email, and the disk store keeps files on local disk.
+- `requireSecret` needs at least 16 characters, and at least 32 when `APP_ENV` is `production`.
+- Unknown selector values throw with the list of accepted values.
+
+## Shared Redis
+
+- `createAdapters` builds one `SharedRedis` when `REDIS_URL` is set. The rate limiter, event bus and job queue use that one client.
+- Each factory also works without the shared client. In that case it builds its own client from `REDIS_URL` and closes it in its own `close()`.
+- `Adapters.close()` closes the event bus and job queue first (stop subscriptions and workers), then the shared client. It is safe to call more than once.
+
+## Access tokens
+
+- The `AccessToken` signer is an EdDSA JWT built from `ACCESS_TOKEN_KEYS` and `ACCESS_TOKEN_CURRENT_KID` (see `token-signer/`).
+- Connection tokens need no key. They are random strings, and the database stores only their hash.
+
+## Failure modes
+
+- A missing or invalid variable throws during `createAdapters`, before the app serves requests.
+- Redis connects lazily (`lazyConnect`), so an unreachable Redis appears on the first command, not at startup.
+
+## Testing
+
+`bun test packages/adapters`. Boot rules are tested in `test/adapters.test.ts` (`createMailer`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `appEnv`, `requireSecret`). The Redis factory test is `test/redis-create-adapters.test.ts` and needs `TEST_REDIS_URL`.

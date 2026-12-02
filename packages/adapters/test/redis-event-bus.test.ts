@@ -5,11 +5,9 @@ import { TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Behaviour that only exists on Redis Streams (the shared EventBus contract runs in adapters.test.ts). Needs TEST_REDIS_URL.
 if (TEST_REDIS_URL) {
   const { redis, namespace } = useTestRedis((ns) => [`${ns}:*`]);
   let streams = 0;
-  // Small numbers so tests are fast: retries within 0..20 ms (base 20, cap 100; the cap is also the XAUTOCLAIM min-idle), exact trimming.
   const newBus = (options: RedisEventBusOptions = {}) => {
     const stream = `${namespace}:bus:${++streams}`;
     const bus = new RedisEventBus(redis, {
@@ -53,13 +51,12 @@ if (TEST_REDIS_URL) {
     });
 
     test("the retry delay counts from the failure, not from the delivery", async () => {
-      // random = 1: the first retry waits the whole window, min(cap 300, base 150 × 2^0) = 150 ms.
       const { bus } = newBus({ retryBaseMs: 150, retryCapMs: 300, random: () => 1 });
       const times: number[] = [];
       const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
         times.push(Date.now());
         if (times.length === 1) {
-          await wait(200); // slower than the 150 ms retry window
+          await wait(200);
           throw new Error("boom");
         }
       });
@@ -74,7 +71,7 @@ if (TEST_REDIS_URL) {
       const { stream, bus } = newBus();
       await bus.publish(focusEnded());
       await redis.client.xgroup("CREATE", stream, "worker", "0");
-      await redis.client.xreadgroup("GROUP", "worker", "dead-1", "COUNT", 1, "STREAMS", stream, ">"); // read, never acked
+      await redis.client.xreadgroup("GROUP", "worker", "dead-1", "COUNT", 1, "STREAMS", stream, ">");
       const got: string[] = [];
       const h = await bus.subscribe(
         { group: "worker", consumer: "worker-2" },
@@ -87,7 +84,7 @@ if (TEST_REDIS_URL) {
     test("stop() cuts a blocked read at once instead of waiting for blockMs", async () => {
       const { bus } = newBus({ blockMs: 5000 });
       const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {});
-      await wait(100); // the reader is now blocked in XREADGROUP
+      await wait(100);
       const started = Date.now();
       await h.stop();
       expect(Date.now() - started).toBeLessThan(1000);
@@ -111,8 +108,6 @@ if (TEST_REDIS_URL) {
       await bus.close();
     });
 
-    // --- Decision 24/10/2026 (spec/_decisions.md): age retention + safety ceiling, 5 deliveries then dead-letter, full-jitter backoff ---
-
     const DAY = 86_400_000;
     const rawAdd = (stream: string, t: number, type = "focus.ended") =>
       redis.client.xadd(stream, `${t}-0`, "type", type, "payload", JSON.stringify(focusEnded()));
@@ -131,8 +126,8 @@ if (TEST_REDIS_URL) {
       test("with the default 7 days, an event older than 7 days is trimmed on publish and a younger one stays", async () => {
         const { stream, bus } = newBus();
         const now = Date.now();
-        await rawAdd(stream, now - 8 * DAY, "zone.entered"); // older than 7 days
-        await rawAdd(stream, now - 6 * DAY, "zone.left"); // younger than 7 days
+        await rawAdd(stream, now - 8 * DAY, "zone.entered");
+        await rawAdd(stream, now - 6 * DAY, "zone.left");
         await bus.publish(focusEnded());
         expect(await types(stream)).toEqual(["zone.left", "focus.ended"]);
       });
@@ -160,7 +155,7 @@ if (TEST_REDIS_URL) {
           onOverflow: (info) => void warnings.push(info),
         });
         for (let i = 0; i < 5; i++) await bus.publish(focusEnded());
-        expect(warnings).toEqual([]); // at the ceiling, not over it
+        expect(warnings).toEqual([]);
         for (let i = 0; i < 3; i++) await bus.publish(focusEnded());
         expect(await redis.client.xlen(stream)).toBe(5);
         expect(warnings.reduce((n, w) => n + w.removed, 0)).toBe(3);
@@ -177,11 +172,11 @@ if (TEST_REDIS_URL) {
           retentionMs: 10 ** 15,
           onOverflow: (info) => void warnings.push(info.removed),
         });
-        for (let i = 0; i < 5; i++) await bus.publish(focusEnded()); // 3 over the ceiling, same minute
+        for (let i = 0; i < 5; i++) await bus.publish(focusEnded());
         expect(warnings).toEqual([1]);
         clock += 61_000;
         await bus.publish(focusEnded());
-        expect(warnings).toEqual([1, 3]); // 2 dropped silently-but-counted + 1 now
+        expect(warnings).toEqual([1, 3]);
       });
     });
 
@@ -198,7 +193,7 @@ if (TEST_REDIS_URL) {
         const before = Date.now();
         await bus.publish(event);
         await until(() => dead.length === 1, "dead-lettered", 5000);
-        await wait(400); // a 6th delivery would show up well within this
+        await wait(400);
         expect(calls).toBe(5);
         const [entry] = await deadEntries(stream);
         expect(entry?.type).toBe("focus.ended");
@@ -210,7 +205,7 @@ if (TEST_REDIS_URL) {
         expect(entry?.group).toBe("worker");
         expect(entry?.originalId).toBe(dead[0]?.entryId ?? "?");
         expect(dead[0]?.deliveries).toBe(5);
-        expect(await pendingCount(stream)).toBe(0); // acked in the main stream
+        expect(await pendingCount(stream)).toBe(0);
         expect(await redis.client.xlen(`${stream}:dead`)).toBe(1);
         await h.stop();
       });
@@ -305,14 +300,10 @@ if (TEST_REDIS_URL) {
     });
 
     describe("full jitter backoff between deliveries", () => {
-      // Deterministic: no millisecond timing. The schedule of an entry is its idle time in the pending list, which the adapter sets to
-      // retryCapMs - delay after each failure; so after failure k we read the idle time with XPENDING and compare it to the delay the
-      // decision gives: min(cap, base × 2^(k-1)) × random. Then we make the entry due ourselves (idle = cap) to get the next delivery.
       type Row = [id: string, consumer: string, idle: number, deliveries: number];
       const pendingRow = async (stream: string) =>
         ((await redis.client.xpending(stream, "worker", "-", "+", 1)) as Row[])[0];
 
-      /** Fails `expectedDelays.length` times; after each failure checks deliveries and the idle shift, then forces the next delivery. */
       const checkSchedule = async (opts: RedisEventBusOptions, random: number, expectedDelays: number[]) => {
         const cap = opts.retryCapMs as number;
         const { stream, bus } = newBus({ ...opts, random: () => random });
@@ -334,10 +325,9 @@ if (TEST_REDIS_URL) {
             await wait(5);
             row = await pendingRow(stream);
           }
-          expect(row?.[3]).toBe(k); // deliveries counted by XPENDING; the idle shift (XCLAIM JUSTID) does not add one
-          expect(row?.[2]).toBeLessThan(wantIdle + 2000); // idle = cap - delay + the little time that has passed since
+          expect(row?.[3]).toBe(k);
+          expect(row?.[2]).toBeLessThan(wantIdle + 2000);
           if (delay > 0) {
-            // Not due yet: the delay is still running, so the entry must not have been delivered again.
             expect(calls).toBe(k);
             await redis.client.xclaim(
               stream,
@@ -395,7 +385,7 @@ if (TEST_REDIS_URL) {
         });
         await bus.publish(focusEnded());
         await until(() => calls === 1, "first call");
-        await wait(400); // many poll rounds of the 50 ms loop
+        await wait(400);
         expect(calls).toBe(1);
         expect(await pendingCount(stream)).toBe(1);
         await h.stop();

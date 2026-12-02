@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Clock } from "@xom/core/ports/clock";
 
-/**
- * Bộ contract test tái sử dụng cho port {@link Clock}.
- * Bất kỳ adapter nào (systemClock, FakeClock...) đều phải vượt qua bộ test này.
- */
 export function testClockContract(name: string, makeClock: () => Clock) {
   describe(`Clock contract: ${name}`, () => {
     test("returns a valid Date instance and time does not go backward", async () => {

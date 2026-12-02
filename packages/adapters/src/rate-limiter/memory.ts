@@ -6,10 +6,6 @@ type Entry = {
   resetAtMs: number;
 };
 
-/**
- * Adapter giới hạn tốc độ bằng bộ nhớ: dùng cho môi trường local và test (spec/05 §6).
- * Đếm theo fixed-window đồng bộ (khớp cách đánh số cửa sổ của Redis) kèm tự dọn dẹp định kỳ để tránh phình Map.
- */
 export class MemoryRateLimiter implements RateLimiter {
   private entries = new Map<string, Entry>();
   private lastCleanupMs = 0;
@@ -21,7 +17,6 @@ export class MemoryRateLimiter implements RateLimiter {
   }
 
   private cleanup(nowMs: number): void {
-    // Dọn dẹp tối đa 1 lần mỗi 10 giây nếu Map có dữ liệu
     if (nowMs - this.lastCleanupMs < 10_000 && this.entries.size < 500) return;
     this.lastCleanupMs = nowMs;
     for (const [k, v] of this.entries.entries()) {
@@ -68,7 +63,6 @@ export class MemoryRateLimiter implements RateLimiter {
     };
   }
 
-  /** Xoá toàn bộ bộ đếm (cho test). */
   clear(): void {
     this.entries.clear();
   }

@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { MagicLinkMail, Mailer } from "@xom/core/ports/mailer";
 
-/**
- * Bộ contract test tái sử dụng cho port {@link Mailer}.
- * Tuân thủ spec/03 §4 và quyết định A7: URL đăng nhập trỏ về /auth/verify.
- */
 export function testMailerContract(
   name: string,
   makeMailer: () => Mailer,

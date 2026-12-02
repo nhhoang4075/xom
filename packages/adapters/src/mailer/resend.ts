@@ -1,21 +1,12 @@
 import type { MagicLinkMail, Mailer } from "@xom/core/ports/mailer";
 
-/** Tuỳ chọn cho {@link ResendMailer}. */
 export interface ResendOptions {
-  /** Khoá API Resend. */
   apiKey: string;
-  /** Người gửi, ví dụ `Xóm <login@xom.app>`. */
   from: string;
-  /** Hàm `fetch` thay thế (test truyền bản giả); mặc định là `fetch` toàn cục. */
   fetch?: typeof fetch;
-  /** URL gốc của API Resend; mặc định `https://api.resend.com`. */
   baseUrl?: string;
 }
 
-/**
- * Mailer thật: gửi email magic link (tiếng Việt) qua API Resend bằng HTTPS, không dùng SMTP. Ném lỗi nếu Resend trả mã không phải 2xx.
- * SDK bên thứ ba chỉ nằm ở `packages/adapters`.
- */
 export class ResendMailer implements Mailer {
   private fetchFn: typeof fetch;
   private endpoint: string;
@@ -25,7 +16,6 @@ export class ResendMailer implements Mailer {
     this.endpoint = `${opts.baseUrl ?? "https://api.resend.com"}/emails`;
   }
 
-  /** Gửi mail đăng nhập tới `to`, ghi số phút còn lại tính từ `expiresAt` (tối thiểu 1). */
   async sendMagicLink({ to, url, expiresAt }: MagicLinkMail): Promise<void> {
     const minutes = Math.max(1, Math.round((expiresAt.getTime() - Date.now()) / 60_000));
     const res = await this.fetchFn(this.endpoint, {

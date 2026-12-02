@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { IdGenerator } from "@xom/core/ports/id";
 
-/**
- * Bộ contract test tái sử dụng cho port {@link IdGenerator}.
- * Bất kỳ adapter nào (systemIds...) đều phải vượt qua bộ test này.
- */
 export function testIdGeneratorContract(name: string, makeId: () => IdGenerator) {
   describe(`IdGenerator contract: ${name}`, () => {
     test("uuid returns 36-char lowercase uuid string and generates unique values", () => {

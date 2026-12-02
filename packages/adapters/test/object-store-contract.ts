@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 
-/**
- * Bộ contract test tái sử dụng cho port {@link ObjectStore}.
- * Áp dụng cho mọi adapter của ObjectStore theo spec/03 §4.
- */
 export function testObjectStoreContract(
   name: string,
   makeStore: () => ObjectStore,

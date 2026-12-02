@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 
-/**
- * Bộ contract test tái sử dụng cho port {@link IdentityProvider}.
- * Áp dụng cho cả GoogleIdentityProvider và FakeIdentityProvider.
- */
 export function testIdentityProviderContract(
   name: string,
   makeProvider: () => IdentityProvider,

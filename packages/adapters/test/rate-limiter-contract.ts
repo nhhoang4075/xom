@@ -1,17 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 
-/** Một limiter mới cùng cách tua thời gian của nó (giây). Đồng hồ của limiter phải đang đứng đúng đầu một cửa sổ 60 giây. */
 export type RateLimiterUnderTest = { limiter: RateLimiter; advanceSeconds(seconds: number): void };
 
-/**
- * Bộ contract test tái sử dụng cho port {@link RateLimiter} (spec/03 §4: mỗi port có một bộ contract test chạy cho mọi adapter).
- * Giá trị lấy từ spec/05 §6: luật mặc định `"user";q=120;w=60`, ví dụ `"user";r=87;t=34`, cửa sổ cố định, vượt thì chặn kèm
- * `retryAfterMs`, header theo draft-ietf-httpapi-ratelimit-headers bản -11.
- *
- * `makeLimiter` trả về limiter mới có đồng hồ giả đứng đúng đầu một cửa sổ 60 giây. `namespace` là tiền tố riêng cho key của lần
- * chạy này, để các lần chạy song song trên cùng một Redis không đụng nhau.
- */
 export function testRateLimiterContract(
   name: string,
   makeLimiter: () => RateLimiterUnderTest,
@@ -80,7 +71,7 @@ export function testRateLimiterContract(
       expect((await limiter.consume(req)).allowed).toBe(true);
       expect((await limiter.consume(req)).allowed).toBe(false);
       advanceSeconds(59);
-      expect((await limiter.consume(req)).allowed).toBe(false); // still the same window
+      expect((await limiter.consume(req)).allowed).toBe(false);
       advanceSeconds(1);
       const next = await limiter.consume(req);
       expect(next.allowed).toBe(true);

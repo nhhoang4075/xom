@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { BusEvent } from "@xom/protocol/bus";
 
-/** Một `focus.ended` hợp lệ theo envelope của spec/04 §13: `{busEventId (UUIDv7), type, v: 1, t, spaceId | null, data}`. */
 export function focusEnded(busEventId: string = Bun.randomUUIDv7()): BusEvent {
   return {
     busEventId,
@@ -22,7 +21,6 @@ export function focusEnded(busEventId: string = Bun.randomUUIDv7()): BusEvent {
   };
 }
 
-/** Một `zone.entered` hợp lệ, dùng làm event khác `type` để thử bộ lọc `types`. */
 export function zoneEntered(busEventId: string = Bun.randomUUIDv7()): BusEvent {
   return {
     busEventId,
@@ -49,18 +47,8 @@ export async function until(cond: () => boolean, what: string, timeoutMs = 2000)
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/**
- * Bộ contract test tái sử dụng cho port {@link EventBus} (spec/03 §4: mỗi port có một bộ contract test chạy cho mọi adapter).
- * Ngữ nghĩa theo spec/04 §13 (consumer group `worker`, `world`; event theo envelope BusEvent) và đề bài issue #104:
- * mỗi group nhận mọi event, consumer cùng group chia nhau, ack sau khi handler resolve, lỗi thì giao lại, `types` lọc
- * (event bị lọc vẫn ack), event sai schema bị từ chối, `stop()` chờ event đang xử lý.
- *
- * `makeBus` phải trả về bus mới, sạch, có `retryDelayMs` nhỏ (≤ 100 ms) để test không chờ lâu.
- */
 export type DeadLetterProbe = {
-  /** Event đã vào danh sách lỗi của bus này (bản Redis: stream `<stream>:dead`, bản bộ nhớ: `deadLetters()`). */
   deadLetters(bus: EventBus): Promise<{ type: string; payload: string; deliveries: number; group: string }[]>;
-  /** Nhét thẳng một entry hỏng (payload không parse được) vào hàng của bus, bỏ qua `publish`. */
   injectCorrupt(bus: EventBus): Promise<void>;
 };
 
@@ -104,7 +92,6 @@ export function testEventBusContract(name: string, makeBus: () => EventBus, dead
       const bus = makeBus();
       const one: string[] = [];
       const two: string[] = [];
-      // Slow handlers so both consumers are busy at the same time and the group must hand out different events.
       const a = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async (e) => {
         await pause(20);
         one.push(e.busEventId);
@@ -116,7 +103,7 @@ export function testEventBusContract(name: string, makeBus: () => EventBus, dead
       const events = Array.from({ length: 6 }, () => focusEnded());
       for (const e of events) await bus.publish(e);
       await until(() => one.length + two.length >= 6, "all events handled");
-      await pause(60); // no late duplicates
+      await pause(60);
       const all = [...one, ...two];
       expect(all.length).toBe(6);
       expect(new Set(all)).toEqual(new Set(events.map((e) => e.busEventId)));
@@ -142,7 +129,6 @@ export function testEventBusContract(name: string, makeBus: () => EventBus, dead
       await pause(80);
       expect(got).toEqual(["focus.ended"]);
       await h.stop();
-      // The group did not get stuck on filtered events: a later consumer in the same group sees nothing pending.
       const later: string[] = [];
       const h2 = await bus.subscribe(
         { group: "worker", consumer: "worker-2" },
@@ -164,11 +150,10 @@ export function testEventBusContract(name: string, makeBus: () => EventBus, dead
       await bus.publish(focusEnded());
       await until(() => calls.length === 3, "redelivered twice then handled");
       await pause(120);
-      expect(calls).toEqual([1, 2, 3]); // acked after the third call, so no fourth
+      expect(calls).toEqual([1, 2, 3]);
       await h.stop();
     });
 
-    // Decision 24/10/2026: at most 5 deliveries in total, then dead-letter (values come from the decision, not from the code).
     if (dead) {
       const untilDead = async (bus: EventBus, n: number) => {
         const start = Date.now();
@@ -218,7 +203,7 @@ export function testEventBusContract(name: string, makeBus: () => EventBus, dead
       test("a corrupt payload is never handled and goes through the same 5 deliveries to the dead letters", async () => {
         const bus = makeBus();
         let calls = 0;
-        await dead.injectCorrupt(bus); // before subscribing: a new group sees what the stream already holds
+        await dead.injectCorrupt(bus);
         const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => void calls++);
         await untilDead(bus, 1);
         const letters = await dead.deadLetters(bus);
@@ -260,7 +245,7 @@ export function testEventBusContract(name: string, makeBus: () => EventBus, dead
       await bus.publish(focusEnded());
       await pause(60);
       expect(got.length).toBe(1);
-      await h.stop(); // safe to call twice
+      await h.stop();
     });
   });
 }
