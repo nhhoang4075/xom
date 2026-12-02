@@ -1,0 +1,239 @@
+import { describe, expect, test } from "bun:test";
+import {
+  bindDoors,
+  createMap,
+  type DoorAvatar,
+  type DoorGate,
+  type DoorHooks,
+  type MapData,
+  SpaceSim,
+  syncDoors,
+  TEAM_OFFICE_MAP_DATA,
+  TICK_MS,
+} from "#src/sim/index.ts";
+
+const look = {
+  body: { itemKey: "body_01" },
+  outfit: { itemKey: "outfit_01", variant: "01" },
+  hair: { itemKey: "hair_01", variant: "01" },
+};
+
+const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+const [AN, MINH, LAN] = [uid(1), uid(2), uid(3)];
+const T0 = 1_000_000;
+
+const OUTSIDE_MEETING_A = { x: 224, y: 490 };
+const INSIDE_MEETING_A = { x: 224, y: 400 };
+const DEEP_INSIDE_MEETING_A = { x: 224, y: 200 };
+const NEAR_EVENT_HALL_DOOR = { x: 1330, y: 440 };
+
+const meetingAZone = TEAM_OFFICE_MAP_DATA.zones.find((z) => z.mapKey === "meeting-a");
+if (!meetingAZone) throw new Error("meeting-a zone missing");
+
+const privateMeetingA: MapData = {
+  ...TEAM_OFFICE_MAP_DATA,
+  zones: TEAM_OFFICE_MAP_DATA.zones.map((z) => (z.mapKey === "meeting-a" ? { ...z, privacy: "private" } : z)),
+};
+
+type Role = "owner" | "admin" | "member" | "guest";
+
+class Harness {
+  readonly sim: SpaceSim;
+  now = T0;
+  private idN = 0;
+
+  constructor(
+    map: MapData = TEAM_OFFICE_MAP_DATA,
+    extra: { gates?: DoorGate<DoorAvatar>[]; hooks?: DoorHooks } = {},
+  ) {
+    this.sim = new SpaceSim({
+      spaceId: uid(900),
+      map,
+      newId: () => `0198c000-0000-7000-8000-${String(++this.idN).padStart(12, "0")}`,
+      random: () => 0.5,
+      ...(extra.hooks ? { doorHooks: extra.hooks } : {}),
+      ...(extra.gates ? { doorGates: extra.gates } : {}),
+    });
+  }
+
+  join(userId: string, at: { x: number; y: number }, role: Role = "member", zoneAccess: string[] = []) {
+    this.sim.join(
+      { userId, handle: `u${userId.slice(-2)}`, displayName: "U", look, role, zoneAccess, savedPosition: at },
+      this.now,
+    );
+  }
+
+  ticks(n = 1) {
+    for (let i = 0; i < n; i++) {
+      this.now += TICK_MS;
+      this.sim.tick(this.now);
+    }
+  }
+
+  doorOpen(doorKey: string) {
+    return this.sim.map.isDoorOpen(doorKey);
+  }
+}
+
+describe("door bindings", () => {
+  test("a door is bound to the zone and area it belongs to, derived from the map geometry", () => {
+    const bindings = bindDoors(createMap(TEAM_OFFICE_MAP_DATA));
+    const zoneIdOf = (mapKey: string) => TEAM_OFFICE_MAP_DATA.zones.find((z) => z.mapKey === mapKey)?.zoneId;
+    for (const key of ["meeting-a", "meeting-b", "pantry", "focus", "event-hall"])
+      expect(bindings.get(`door:${key}`)?.zoneId).toBe(zoneIdOf(key) as string);
+    expect(bindings.get("door:entrance")).toEqual({ areaKey: null, zoneId: null });
+    expect(bindings.get("door:event-hall")?.areaKey).toBe("event-hall");
+    for (const key of ["meeting-a", "meeting-b", "pantry", "focus"])
+      expect(bindings.get(`door:${key}`)?.areaKey).toBeNull();
+  });
+});
+
+describe("area gate", () => {
+  test("the event hall door stays closed while its area is locked and opens after unlockArea", () => {
+    const h = new Harness();
+    h.join(AN, NEAR_EVENT_HALL_DOOR);
+    h.ticks(3);
+    expect(h.doorOpen("door:event-hall")).toBe(false);
+    h.sim.unlockArea("event-hall", null, h.now);
+    h.ticks(1);
+    expect(h.doorOpen("door:event-hall")).toBe(true);
+  });
+
+  test("a door of an unlocked area-less room is not affected by locked areas", () => {
+    const h = new Harness();
+    h.join(AN, OUTSIDE_MEETING_A);
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+  });
+});
+
+describe("zone lock gate", () => {
+  test("a locked room keeps its door closed for an outsider and opens again after the unlock", () => {
+    const h = new Harness();
+    h.join(AN, DEEP_INSIDE_MEETING_A);
+    h.join(MINH, OUTSIDE_MEETING_A);
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+    h.sim.lockZone(AN, "client-lock-0001", h.now);
+    h.ticks(2);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
+    h.sim.unlockZone(AN, "client-unlock-0001", h.now);
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+  });
+
+  test("two subjects near a door: the door opens while at least one of them is allowed", () => {
+    const h = new Harness();
+    h.join(AN, INSIDE_MEETING_A);
+    h.join(MINH, OUTSIDE_MEETING_A);
+    h.join(LAN, DEEP_INSIDE_MEETING_A);
+    h.sim.lockZone(AN, "client-lock-0002", h.now);
+    h.ticks(2);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+    h.sim.leave(AN, h.now);
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
+  });
+
+  test("staff may open a locked room's door", () => {
+    const h = new Harness();
+    h.join(AN, DEEP_INSIDE_MEETING_A);
+    h.join(MINH, OUTSIDE_MEETING_A, "admin");
+    h.sim.lockZone(AN, "client-lock-0003", h.now);
+    h.ticks(2);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+  });
+});
+
+describe("zone access gate", () => {
+  test("a private room's door stays closed without access and opens with it", () => {
+    const denied = new Harness(privateMeetingA);
+    denied.join(AN, OUTSIDE_MEETING_A);
+    denied.ticks(3);
+    expect(denied.doorOpen("door:meeting-a")).toBe(false);
+
+    const allowed = new Harness(privateMeetingA);
+    allowed.join(AN, OUTSIDE_MEETING_A, "member", [meetingAZone.zoneId]);
+    allowed.ticks(1);
+    expect(allowed.doorOpen("door:meeting-a")).toBe(true);
+  });
+
+  test("granting access with setZoneAccess opens the door and sends zone:access_changed once", () => {
+    const h = new Harness(privateMeetingA);
+    h.join(AN, OUTSIDE_MEETING_A);
+    h.ticks(2);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
+    const res = h.sim.setZoneAccess(AN, [meetingAZone.zoneId], h.now);
+    const changed = res.out.filter((o) => o.message.type === "zone:access_changed");
+    expect(changed).toHaveLength(1);
+    expect(changed[0]?.message).toMatchObject({ zoneIds: [meetingAZone.zoneId] });
+    expect(changed[0]?.to).toEqual({ kind: "users", userIds: [AN] });
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+    const again = h.sim.setZoneAccess(AN, [meetingAZone.zoneId], h.now);
+    expect(again.out.filter((o) => o.message.type === "zone:access_changed")).toHaveLength(0);
+  });
+
+  test("the snapshot lists the zones the receiver may enter", () => {
+    const h = new Harness(privateMeetingA);
+    h.join(LAN, OUTSIDE_MEETING_A, "member", [meetingAZone.zoneId]);
+    expect(h.sim.snapshot(LAN, h.now).zoneAccess).toEqual([meetingAZone.zoneId]);
+  });
+});
+
+describe("hooks and extra gates", () => {
+  test("onOpen and onClose run once per transition and never change the decision", () => {
+    const events: string[] = [];
+    const h = new Harness(TEAM_OFFICE_MAP_DATA, {
+      hooks: {
+        onOpen: (d) => events.push(`open ${d.doorKey}`),
+        onClose: (d) => events.push(`close ${d.doorKey}`),
+      },
+    });
+    h.join(AN, OUTSIDE_MEETING_A);
+    h.ticks(5);
+    expect(events).toEqual(["open door:meeting-a"]);
+    h.sim.leave(AN, h.now);
+    h.ticks(3);
+    expect(events).toEqual(["open door:meeting-a", "close door:meeting-a"]);
+  });
+
+  test("a gate registered with the sim is asked after the built-in gates", () => {
+    const night: DoorGate<DoorAvatar> = (door) =>
+      door.doorKey === "door:meeting-a" ? { open: false, reason: "night" } : { open: true };
+    const h = new Harness(TEAM_OFFICE_MAP_DATA, { gates: [night] });
+    h.join(AN, OUTSIDE_MEETING_A);
+    h.ticks(3);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
+  });
+
+  test("a door never closes on a foot box that overlaps its closed collider", () => {
+    const map = createMap(TEAM_OFFICE_MAP_DATA);
+    const denyAll: DoorGate = () => ({ open: false, reason: "test" });
+    const inFrame = { x: 288, y: 722 };
+    const awayButNear = { x: 288, y: 780 };
+    map.setDoorOpen("door:pantry", true);
+    syncDoors(map, [inFrame], { gates: [denyAll] });
+    expect(map.isDoorOpen("door:pantry")).toBe(true);
+    syncDoors(map, [awayButNear], { gates: [denyAll] });
+    expect(map.isDoorOpen("door:pantry")).toBe(false);
+  });
+
+  test("gates run in order and the first denial wins; with no gate proximity decides", () => {
+    const map = createMap(TEAM_OFFICE_MAP_DATA);
+    const calls: string[] = [];
+    const first: DoorGate = () => {
+      calls.push("first");
+      return { open: false, reason: "first" };
+    };
+    const second: DoorGate = () => {
+      calls.push("second");
+      return { open: true };
+    };
+    syncDoors(map, [OUTSIDE_MEETING_A], { gates: [first, second] });
+    expect(map.isDoorOpen("door:meeting-a")).toBe(false);
+    expect(calls.every((c) => c === "first")).toBe(true);
+    syncDoors(map, [OUTSIDE_MEETING_A]);
+    expect(map.isDoorOpen("door:meeting-a")).toBe(true);
+  });
+});

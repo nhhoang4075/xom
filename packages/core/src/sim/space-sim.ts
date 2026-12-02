@@ -14,6 +14,7 @@ import {
   lockSurvives,
   type Role,
 } from "#src/rules/zone.ts";
+import { builtInDoorGates, type DoorGate, type DoorHooks } from "./door-gates.ts";
 import { createMap, type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
 import {
   advanceIntent,
@@ -78,6 +79,8 @@ export interface SpaceSimOptions {
   spaceLevel?: 1 | 2 | 3 | 4;
   spaceItems?: Msg<"space:snapshot">["spaceItems"];
   activeMeetups?: Msg<"space:snapshot">["activeMeetups"];
+  doorGates?: readonly DoorGate<DoorAvatar>[];
+  doorHooks?: DoorHooks;
 }
 
 export interface JoinParams {
@@ -158,6 +161,8 @@ type SpawnParams = Pick<JoinParams, "role" | "zoneAccess" | "savedPosition">;
 
 type Subject = Pick<Avatar, "role" | "zoneId" | "zoneAccess" | "passes">;
 
+export type DoorAvatar = Pick<Avatar, "userId" | "x" | "y" | "zoneId" | "role" | "zoneAccess" | "passes">;
+
 const emptyResult = (): SimResult => ({ out: [], facts: [] });
 const toUser = (userId: string): Target => ({ kind: "users", userIds: [userId] });
 const dirIndex = (d: Dir) => DIRS.indexOf(d);
@@ -191,6 +196,8 @@ export class SpaceSim {
   private readonly zoneChat = new Map<string, ChatMessage[]>();
   private readonly chatSentAt = new Map<string, number[]>();
   private readonly dirtyPresence = new Set<string>();
+  private readonly doorGates: readonly DoorGate<DoorAvatar>[];
+  private readonly doorHooks: DoorHooks | undefined;
 
   constructor(opts: SpaceSimOptions) {
     this.spaceId = opts.spaceId;
@@ -212,6 +219,11 @@ export class SpaceSim {
       });
       this.occupants.set(z.zoneId, new Set());
     }
+    this.doorGates = [
+      ...builtInDoorGates<DoorAvatar>(this.map, (av, zoneId, now) => this.entryVerdict(av, zoneId, now)),
+      ...(opts.doorGates ?? []),
+    ];
+    this.doorHooks = opts.doorHooks;
   }
 
   get currentTick(): number {
@@ -373,6 +385,7 @@ export class SpaceSim {
       })),
       spaceItems: this.spaceItems,
       activeMeetups: this.activeMeetups,
+      zoneAccess: [...me.zoneAccess],
     };
   }
 
@@ -454,7 +467,7 @@ export class SpaceSim {
 
     this.expireKnocks(now, r);
 
-    this.updateDoors();
+    this.updateDoors(now);
     for (const av of this.avatars.values()) {
       this.applyBufferedInput(av);
       this.stepAvatar(av, now, r);
@@ -491,8 +504,8 @@ export class SpaceSim {
     return r;
   }
 
-  private updateDoors(): void {
-    syncDoors(this.map, this.avatars.values());
+  private updateDoors(now: number): void {
+    syncDoors(this.map, this.avatars.values(), { gates: this.doorGates, hooks: this.doorHooks, now });
   }
 
   private applyBufferedInput(av: Avatar): void {
@@ -520,12 +533,14 @@ export class SpaceSim {
     return {
       map: this.map,
       currentZoneId: av.zoneId,
-      entry: (zoneId): EntryVerdict => {
-        const d = this.entryDecision(av, zoneId, now);
-        if (d.allow) return { allow: true };
-        return { allow: false, reason: d.reason === "meetup_invited_only" ? "reserved" : d.reason };
-      },
+      entry: (zoneId) => this.entryVerdict(av, zoneId, now),
     };
+  }
+
+  private entryVerdict(av: Subject, zoneId: string, now: number): EntryVerdict {
+    const d = this.entryDecision(av, zoneId, now);
+    if (d.allow) return { allow: true };
+    return { allow: false, reason: d.reason === "meetup_invited_only" ? "reserved" : d.reason };
   }
 
   private canStand(av: Subject, x: number, y: number, now: number) {
@@ -665,7 +680,14 @@ export class SpaceSim {
     const r = emptyResult();
     const av = this.avatars.get(userId);
     if (!av) return r;
-    av.zoneAccess = new Set(zoneIds);
+    const next = new Set(zoneIds);
+    const changed = next.size !== av.zoneAccess.size || [...next].some((id) => !av.zoneAccess.has(id));
+    av.zoneAccess = next;
+    if (changed)
+      r.out.push({
+        to: toUser(userId),
+        message: { type: "zone:access_changed", zoneIds: [...next], t: now },
+      });
     this.enforceZoneAccess(av, now, r);
     return r;
   }
