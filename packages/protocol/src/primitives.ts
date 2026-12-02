@@ -12,7 +12,6 @@ import {
   RHYTHM_PHASES,
   RHYTHMS,
   ROLES,
-  TILE_PX,
   WALLET_OWNERS,
   ZONE_MODES,
   ZONE_PRIVACIES,
@@ -64,7 +63,7 @@ export const RhythmPhase = z.enum(RHYTHM_PHASES);
 export const ChatChannel = z.enum(CHAT_CHANNELS);
 export const ItemKind = z.enum(ITEM_KINDS);
 export const ItemFunction = z.enum(ITEM_FUNCTIONS);
-export const ErrorCode = named("ErrorCode", z.enum(ERROR_CODES), "Mã lỗi chung cho REST và realtime.");
+export const ErrorCode = named("ErrorCode", z.enum(ERROR_CODES), "Shared error codes for REST and realtime.");
 export type ErrorCode = z.output<typeof ErrorCode>;
 
 export const LookVariant = z.string().regex(/^[0-9]{2}$/);
@@ -72,7 +71,7 @@ export const LookVariant = z.string().regex(/^[0-9]{2}$/);
 export const LookPart = named(
   "LookPart",
   z.object({ itemKey: StaticKey, variant: LookVariant }),
-  "Lựa chọn của một lớp có biến thể màu: kiểu (`itemKey`) và số biến thể (`variant`, hai chữ số).",
+  "The choice for a layer that has color variants: the style (`itemKey`) and the variant number (`variant`, two digits).",
 );
 export type LookPart = z.infer<typeof LookPart>;
 
@@ -83,14 +82,14 @@ export const Look = named(
     outfit: LookPart,
     hair: LookPart.nullable(),
   }),
-  "Diện mạo avatar: `body` (thân kèm mắt, ba tông da), `outfit` (trang phục), `hair` (tóc, null là đầu trọc).",
+  "Avatar look: `body` (body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, null means bald).",
 );
 export type Look = z.infer<typeof Look>;
 
 export const Presence = named(
   "Presence",
   z.object({ state: PresenceState, activity: Activity.nullable() }),
-  "Trạng thái của user: online/away/busy/offline kèm activity nếu có.",
+  "User status: online/away/busy/offline, with an activity if there is one.",
 );
 export type Presence = z.infer<typeof Presence>;
 
@@ -105,7 +104,7 @@ export const ErrorBody = named(
       retryAfterMs: z.int().nonnegative().optional(),
     }),
   }),
-  "Hình dạng lỗi chung của mọi endpoint REST.",
+  "Common error shape of every REST endpoint.",
 );
 export type ErrorBody = z.infer<typeof ErrorBody>;
 
@@ -175,7 +174,7 @@ export const ItemState = named(
       fileCount: z.int().nonnegative(),
     }),
   ]),
-  "Trạng thái thay đổi được của SpaceItem có công dụng (radio, máy chiếu, máy quay, linh vật, kệ).",
+  "Mutable state of a SpaceItem that has a function (radio, projector, recorder, mascot, shelf).",
 );
 export type ItemState = z.infer<typeof ItemState>;
 

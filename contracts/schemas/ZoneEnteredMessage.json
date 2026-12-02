@@ -42,5 +42,5 @@
     "via",
     "t"
   ],
-  "description": "Một avatar bước vào zone. Bản gửi cho chính người đó kèm context; sau đó là chat:history và media:granted."
+  "description": "An avatar entered a zone. The copy sent to that person includes context; chat:history and media:granted follow."
 }

@@ -30,5 +30,5 @@
     "expiresAt",
     "canPublish"
   ],
-  "description": "MediaToken LiveKit, hết hạn 1 giờ."
+  "description": "LiveKit MediaToken, expires after 1 hour."
 }

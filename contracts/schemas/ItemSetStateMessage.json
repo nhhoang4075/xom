@@ -27,5 +27,5 @@
     "spaceItemId",
     "state"
   ],
-  "description": "Đổi trạng thái đồ vật có công dụng (bật/tắt radio, đổi trang PDF trên máy chiếu…). Phải đứng gần hoặc cùng zone (đề xuất)."
+  "description": "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Must be standing nearby or in the same zone (proposed)."
 }

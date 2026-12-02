@@ -42,5 +42,5 @@
     "channel",
     "text"
   ],
-  "description": "Gửi tin vào kênh space, zone (zone đang đứng) hoặc dm."
+  "description": "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
 }

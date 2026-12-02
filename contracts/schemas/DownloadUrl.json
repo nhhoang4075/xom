@@ -17,5 +17,5 @@
     "url",
     "expiresAt"
   ],
-  "description": "URL GET ký ngắn hạn (5 phút, đề xuất) tại files.xom.app."
+  "description": "Short-lived signed GET URL (5 minutes, proposed) at files.xom.app."
 }

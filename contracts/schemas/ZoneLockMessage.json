@@ -17,5 +17,5 @@
     "type",
     "clientMsgId"
   ],
-  "description": "Khoá zone đang đứng (zone open, có người). Zone lấy theo vị trí server giữ."
+  "description": "Lock the zone you are standing in (an open zone with people in it). The zone is taken from the position the server holds."
 }

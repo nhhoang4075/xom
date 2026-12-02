@@ -44,5 +44,5 @@
     "reason",
     "t"
   ],
-  "description": "Zone mở khoá: có người bấm mở (manual) hoặc người cuối cùng đã rời (emptied)."
+  "description": "A zone was unlocked: someone unlocked it (manual) or the last person left (emptied)."
 }

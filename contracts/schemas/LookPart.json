@@ -17,5 +17,5 @@
     "itemKey",
     "variant"
   ],
-  "description": "Lựa chọn của một lớp có biến thể màu: kiểu (`itemKey`) và số biến thể (`variant`, hai chữ số)."
+  "description": "The choice for a layer that has color variants: the style (`itemKey`) and the variant number (`variant`, two digits)."
 }

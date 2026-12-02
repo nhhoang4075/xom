@@ -23,5 +23,5 @@
     "focusSessionId",
     "checkId"
   ],
-  "description": "Trả lời hỏi thăm (một phím). Có thể trả lời qua REST từ thông báo đẩy."
+  "description": "Answer the check (one key). Can also be answered over REST from a push notification."
 }

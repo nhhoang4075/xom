@@ -36,5 +36,5 @@
     "canKnock",
     "t"
   ],
-  "description": "World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất)."
+  "description": "World blocks the avatar at the zone boundary (treated as a wall). Sent at most once every 2 seconds per zone (proposed)."
 }

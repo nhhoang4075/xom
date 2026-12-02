@@ -40,5 +40,5 @@
     "byUserId",
     "t"
   ],
-  "description": "Trạng thái đồ vật đổi (radio phát bài, máy chiếu sang trang, linh vật đổi tâm trạng, kệ được nâng cấp)."
+  "description": "An item's state changed (the radio plays a track, the projector turns a page, the mascot changes mood, a shelf is upgraded)."
 }

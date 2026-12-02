@@ -26,5 +26,5 @@
     "clientMsgId",
     "t"
   ],
-  "description": "Xác nhận đã xử lý một message C→S có clientMsgId. Gửi lại cùng clientMsgId thì nhận lại ack cũ (khử trùng)."
+  "description": "Acknowledges that a C→S message with a clientMsgId was processed. Resending the same clientMsgId returns the old ack (deduplication)."
 }

@@ -20,7 +20,7 @@ export const ShelfSummary = named(
     capacity: z.int().positive().nullable(),
     pinnedFileIds: z.array(Id).max(3),
   }),
-  "Tóm tắt kệ tài liệu của zone, để thanh bên tự hiện khi bước vào.",
+  "Summary of the zone's document shelf, so the sidebar opens it on entering.",
 );
 
 export const ZoneContext = named(
@@ -45,15 +45,15 @@ export const ZoneEntered = defineMessage(
   {
     direction: "s2c",
     summary:
-      "Một avatar bước vào zone. Bản gửi cho chính người đó kèm context; sau đó là chat:history và media:granted.",
-    audience: "cả space",
+      "An avatar entered a zone. The copy sent to that person includes context; chat:history and media:granted follow.",
+    audience: "the whole space",
   },
 );
 
 export const ZoneLeft = defineMessage(
   "zone:left",
   { zoneId: Id, userId: Id, t: EpochMs },
-  { direction: "s2c", summary: "Một avatar ra khỏi zone.", audience: "cả space" },
+  { direction: "s2c", summary: "An avatar left a zone.", audience: "the whole space" },
 );
 
 export const ZoneBlocked = defineMessage(
@@ -67,9 +67,9 @@ export const ZoneBlocked = defineMessage(
   {
     direction: "s2c",
     summary:
-      "World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).",
+      "World blocks the avatar at the zone boundary (treated as a wall). Sent at most once every 2 seconds per zone (proposed).",
     rate: { max: 1, perMs: 2000 },
-    audience: "người bị chặn",
+    audience: "the blocked person",
   },
 );
 
@@ -78,7 +78,8 @@ export const ZoneLock = defineMessage(
   { clientMsgId: ClientMsgId },
   {
     direction: "c2s",
-    summary: "Khoá zone đang đứng (zone open, có người). Zone lấy theo vị trí server giữ.",
+    summary:
+      "Lock the zone you are standing in (an open zone with people in it). The zone is taken from the position the server holds.",
     ack: true,
     rate: { max: 2, perMs: 5000 },
   },
@@ -87,7 +88,12 @@ export const ZoneLock = defineMessage(
 export const ZoneUnlock = defineMessage(
   "zone:unlock",
   { clientMsgId: ClientMsgId },
-  { direction: "c2s", summary: "Mở khoá zone đang đứng.", ack: true, rate: { max: 2, perMs: 5000 } },
+  {
+    direction: "c2s",
+    summary: "Unlock the zone you are standing in.",
+    ack: true,
+    rate: { max: 2, perMs: 5000 },
+  },
 );
 
 export const ZoneLocked = defineMessage(
@@ -95,8 +101,8 @@ export const ZoneLocked = defineMessage(
   { zoneId: Id, byUserId: Id, t: EpochMs },
   {
     direction: "s2c",
-    summary: "Zone vừa bị khoá (bản đồ hiện ổ khoá, cả ở mức toàn cảnh).",
-    audience: "cả space",
+    summary: "A zone was just locked (the map shows a padlock, also at overview zoom).",
+    audience: "the whole space",
   },
 );
 
@@ -105,8 +111,8 @@ export const ZoneUnlocked = defineMessage(
   { zoneId: Id, byUserId: Id.nullable(), reason: z.enum(ZONE_UNLOCK_REASONS), t: EpochMs },
   {
     direction: "s2c",
-    summary: "Zone mở khoá: có người bấm mở (manual) hoặc người cuối cùng đã rời (emptied).",
-    audience: "cả space",
+    summary: "A zone was unlocked: someone unlocked it (manual) or the last person left (emptied).",
+    audience: "the whole space",
   },
 );
 
@@ -116,8 +122,8 @@ export const ZoneAccessChanged = defineMessage(
   {
     direction: "s2c",
     summary:
-      "Danh sách zone riêng tư người nhận được vào (zone_access) vừa đổi. Thay toàn bộ danh sách đã biết, kể cả danh sách rỗng.",
-    audience: "chỉ người có danh sách đổi",
+      "The list of private zones the recipient may enter (zone_access) just changed. Replaces the whole known list, even when the list is empty.",
+    audience: "only the person whose list changed",
   },
 );
 
@@ -126,7 +132,8 @@ export const ZoneKnock = defineMessage(
   { clientMsgId: ClientMsgId, zoneId: Id },
   {
     direction: "c2s",
-    summary: "Xin vào một zone đang khoá. Avatar phải đứng sát ranh giới zone (≤ 2 ô, đề xuất).",
+    summary:
+      "Knock to enter a locked zone. The avatar must stand right at the zone boundary (≤ 2 tiles, proposed).",
     ack: true,
     rate: { max: 1, perMs: 10_000 },
   },
@@ -135,7 +142,7 @@ export const ZoneKnock = defineMessage(
 export const ZoneCancelKnock = defineMessage(
   "zone:cancel_knock",
   { zoneId: Id },
-  { direction: "c2s", summary: "Huỷ lượt xin vào đang chờ.", rate: { max: 2, perMs: 1000 } },
+  { direction: "c2s", summary: "Cancel the pending knock.", rate: { max: 2, perMs: 1000 } },
 );
 
 export const ZoneKnocked = defineMessage(
@@ -143,8 +150,9 @@ export const ZoneKnocked = defineMessage(
   { zoneId: Id, userId: Id, displayName: z.string().max(50), expiresAt: EpochMs, t: EpochMs },
   {
     direction: "s2c",
-    summary: 'Có người xin vào zone ("An muốn vào"). Hết hạn sau 60 giây (đề xuất).',
-    audience: "mọi người trong zone + người xin",
+    summary:
+      'Someone knocks to enter the zone ("An muốn vào", An wants to come in). Expires after 60 seconds (proposed).',
+    audience: "everyone in the zone + the person knocking",
   },
 );
 
@@ -153,7 +161,7 @@ export const ZoneAnswer = defineMessage(
   { clientMsgId: ClientMsgId, userId: Id, accept: z.boolean() },
   {
     direction: "c2s",
-    summary: "Người trong zone trả lời một lượt xin vào. Câu trả lời đầu tiên thắng.",
+    summary: "A person in the zone answers a knock. The first answer wins.",
     ack: true,
     rate: { max: 5, perMs: 1000 },
   },
@@ -171,8 +179,8 @@ export const ZoneKnockAnswered = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Kết quả lượt xin vào: accepted, declined, expired (60 giây), cancelled.",
-    audience: "mọi người trong zone + người xin",
+    summary: "Outcome of a knock: accepted, declined, expired (60 seconds), cancelled.",
+    audience: "everyone in the zone + the person knocking",
   },
 );
 
@@ -181,8 +189,8 @@ export const ZoneConfigured = defineMessage(
   { zoneId: Id, name: z.string().min(1).max(40), privacy: ZonePrivacy, mode: ZoneMode, t: EpochMs },
   {
     direction: "s2c",
-    summary: "Owner/Admin đổi tên hoặc cài đặt zone (privacy, mode) qua REST.",
-    audience: "cả space",
+    summary: "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST.",
+    audience: "the whole space",
   },
 );
 
@@ -199,8 +207,8 @@ export const MediaGranted = defineMessage(
   {
     direction: "s2c",
     summary:
-      "MediaToken để vào media room: space-{spaceId} khi join space, zone-{zoneId} khi vào zone. Hết hạn 1 giờ.",
-    audience: "một user",
+      "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 1 hour.",
+    audience: "one user",
   },
 );
 
@@ -209,7 +217,8 @@ export const MediaRenew = defineMessage(
   { mediaRoom: MediaRoomName },
   {
     direction: "c2s",
-    summary: "Xin MediaToken mới trước khi hết hạn (≥ 5 phút trước, đề xuất). Server trả media:granted.",
+    summary:
+      "Request a new MediaToken before expiry (≥ 5 minutes before, proposed). The server replies with media:granted.",
     rate: { max: 1, perMs: 10_000 },
   },
 );
@@ -219,7 +228,7 @@ export const MediaRevoked = defineMessage(
   { mediaRoom: MediaRoomName, reason: z.enum(MEDIA_REVOKE_REASONS), t: EpochMs },
   {
     direction: "s2c",
-    summary: "Client phải rời media room (ra khỏi zone, zone đổi sang quiet, bị mời ra).",
-    audience: "một user",
+    summary: "The client must leave the media room (left the zone, the zone switched to quiet, removed).",
+    audience: "one user",
   },
 );

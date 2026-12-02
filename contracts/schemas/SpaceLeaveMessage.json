@@ -11,5 +11,5 @@
   "required": [
     "type"
   ],
-  "description": "Rời space chủ động (không giữ chỗ trong thời gian ân hạn). Server đóng connection với reason normal."
+  "description": "Leave the space on purpose (no seat is held during the grace period). The server closes the connection with reason normal."
 }

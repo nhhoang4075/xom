@@ -49,5 +49,5 @@
     "expiresAt",
     "canPublish"
   ],
-  "description": "MediaToken để vào media room: space-{spaceId} khi join space, zone-{zoneId} khi vào zone. Hết hạn 1 giờ."
+  "description": "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 1 hour."
 }

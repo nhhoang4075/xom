@@ -23,5 +23,5 @@
     "spaceItemId",
     "t"
   ],
-  "description": "Một SpaceItem bị cất hoặc xoá khỏi bản đồ."
+  "description": "A SpaceItem was stored or removed from the map."
 }

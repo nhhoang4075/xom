@@ -36,5 +36,5 @@
     "reason",
     "retryable"
   ],
-  "description": "Server sắp đóng connection (ngay sau đó là frame close). Cho client biết có nên nối lại không."
+  "description": "The server is about to close the connection (a close frame follows immediately). Tells the client whether to reconnect."
 }

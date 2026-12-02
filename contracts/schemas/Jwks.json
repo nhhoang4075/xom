@@ -45,5 +45,5 @@
   "required": [
     "keys"
   ],
-  "description": "Public key (EdDSA/Ed25519) để service khác kiểm tra AccessToken."
+  "description": "Public key (EdDSA/Ed25519) that other services use to verify the AccessToken."
 }

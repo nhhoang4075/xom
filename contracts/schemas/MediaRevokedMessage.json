@@ -32,5 +32,5 @@
     "reason",
     "t"
   ],
-  "description": "Client phải rời media room (ra khỏi zone, zone đổi sang quiet, bị mời ra)."
+  "description": "The client must leave the media room (left the zone, the zone switched to quiet, removed)."
 }

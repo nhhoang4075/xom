@@ -74,5 +74,5 @@
     "notification",
     "unreadCount"
   ],
-  "description": "Thông báo mới cho user (chuông)."
+  "description": "A new notification for the user (bell)."
 }

@@ -40,7 +40,7 @@ export const Avatar = named(
     presence: Presence,
     zoneId: Id.nullable(),
   }),
-  "Avatar của một user trong space, như trong space:snapshot và avatar:joined.",
+  "The avatar of a user in a space, as in space:snapshot and avatar:joined.",
 );
 export type Avatar = z.infer<typeof Avatar>;
 
@@ -57,7 +57,7 @@ export const ZoneState = named(
     zoneRhythm: ZoneRhythm.nullable(),
     activeMeetupId: Id.nullable(),
   }),
-  "Trạng thái hiện tại của một zone trong space.",
+  "Current state of a zone in a space.",
 );
 
 export const MeetupBrief = named(
@@ -92,7 +92,7 @@ export const SpaceJoin = defineMessage(
   },
   {
     direction: "c2s",
-    summary: "Message đầu tiên sau khi mở connection. Server trả space:snapshot.",
+    summary: "First message after opening the connection. The server replies with space:snapshot.",
     rate: { max: 2, perMs: 10_000 },
   },
 );
@@ -103,7 +103,7 @@ export const SpaceLeave = defineMessage(
   {
     direction: "c2s",
     summary:
-      "Rời space chủ động (không giữ chỗ trong thời gian ân hạn). Server đóng connection với reason normal.",
+      "Leave the space on purpose (no seat is held during the grace period). The server closes the connection with reason normal.",
     rate: perSecond(1),
   },
 );
@@ -133,8 +133,8 @@ export const SpaceSnapshot = defineMessage(
   {
     direction: "s2c",
     summary:
-      "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa. zoneAccess là danh sách zone riêng tư người nhận được vào (zone_access).",
-    audience: "người vừa join",
+      "The whole space state, sent on join, on reconnect and on a long-distance teleport. zoneAccess is the list of private zones the recipient may enter (zone_access).",
+    audience: "the person who just joined",
   },
 );
 
@@ -146,7 +146,11 @@ export const AvatarMove = defineMessage(
     dy: z.int().min(-1).max(1),
     dir: Dir.optional(),
   },
-  { direction: "c2s", summary: "Ý định di chuyển (hướng + tick). Tối đa 20 lần/giây.", rate: perSecond(20) },
+  {
+    direction: "c2s",
+    summary: "Movement intent (direction + tick). At most 20 times per second.",
+    rate: perSecond(20),
+  },
 );
 
 export const DeltaAvatar = z.tuple([ShortId, Px, Px, z.int().min(0).max(15)]);
@@ -162,16 +166,16 @@ export const AvatarsDelta = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Vị trí gộp mỗi tick (15 Hz). Chỉ chứa avatar thay đổi.",
+    summary: "Positions batched per tick (15 Hz). Contains only avatars that changed.",
     rate: perSecond(15),
-    audience: "cả space (giai đoạn 1) hoặc từng connection (giai đoạn 2)",
+    audience: "the whole space (phase 1) or each connection (phase 2)",
   },
 );
 
 export const AvatarJoined = defineMessage(
   "avatar:joined",
   { avatar: Avatar, t: EpochMs },
-  { direction: "s2c", summary: "Một avatar vừa vào space.", audience: "cả space" },
+  { direction: "s2c", summary: "An avatar just entered the space.", audience: "the whole space" },
 );
 
 export const AvatarLeft = defineMessage(
@@ -179,15 +183,19 @@ export const AvatarLeft = defineMessage(
   { userId: Id, shortId: ShortId, t: EpochMs },
   {
     direction: "s2c",
-    summary: "Một avatar rời space (đóng tab, hết thời gian ân hạn, bị mời ra).",
-    audience: "cả space",
+    summary: "An avatar left the space (tab closed, grace period expired, removed).",
+    audience: "the whole space",
   },
 );
 
 export const AvatarLookChanged = defineMessage(
   "avatar:look_changed",
   { userId: Id, look: Look, t: EpochMs },
-  { direction: "s2c", summary: "User đổi diện mạo (qua REST PUT /v1/me/look).", audience: "cả space" },
+  {
+    direction: "s2c",
+    summary: "A user changed their look (over REST PUT /v1/me/look).",
+    audience: "the whole space",
+  },
 );
 
 export const CameraView = defineMessage(
@@ -201,7 +209,7 @@ export const CameraView = defineMessage(
   },
   {
     direction: "c2s",
-    summary: "Khung camera của client (giai đoạn 2, LOD). Gửi khi kéo, zoom, đổi cỡ cửa sổ.",
+    summary: "The client's camera frame (phase 2, LOD). Sent on pan, zoom and window resize.",
     rate: perSecond(4),
   },
 );
@@ -214,7 +222,7 @@ export const PresenceSet = defineMessage(
   {
     direction: "c2s",
     summary:
-      "Tự đặt trạng thái: busy (không làm phiền), away (client không thấy thao tác > 10 phút), online.",
+      "Set your own status: busy (do not disturb), away (the client has seen no input for > 10 minutes), online.",
     rate: perSecond(1),
   },
 );
@@ -224,19 +232,19 @@ export const PresenceChanged = defineMessage(
   { userId: Id, presence: Presence, t: EpochMs },
   {
     direction: "s2c",
-    summary: "Trạng thái hoặc activity của một user đổi (gộp theo tick).",
-    audience: "cả space (theo cài đặt riêng tư của user)",
+    summary: "A user's status or activity changed (batched per tick).",
+    audience: "the whole space (according to the user's privacy settings)",
   },
 );
 
 export const EmoteSend = defineMessage(
   "emote:send",
   { emoteKey: EmoteKey },
-  { direction: "c2s", summary: "Bật một biểu cảm trên đầu avatar.", rate: { max: 3, perMs: 3000 } },
+  { direction: "c2s", summary: "Show an emote above the avatar.", rate: { max: 3, perMs: 3000 } },
 );
 
 export const EmoteShown = defineMessage(
   "emote:shown",
   { userId: Id, emoteKey: EmoteKey, t: EpochMs },
-  { direction: "s2c", summary: "Một avatar vừa bật biểu cảm.", audience: "cả space" },
+  { direction: "s2c", summary: "An avatar just showed an emote.", audience: "the whole space" },
 );

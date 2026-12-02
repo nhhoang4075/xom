@@ -23,5 +23,5 @@
     "clientMsgId",
     "zoneId"
   ],
-  "description": "Xin vào một zone đang khoá. Avatar phải đứng sát ranh giới zone (≤ 2 ô, đề xuất)."
+  "description": "Knock to enter a locked zone. The avatar must stand right at the zone boundary (≤ 2 tiles, proposed)."
 }

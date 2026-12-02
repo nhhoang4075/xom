@@ -25,5 +25,5 @@
     "clientMsgId",
     "rhythm"
   ],
-  "description": "Bật nhịp chung cho zone đang đứng. Người bật tự nhập nhịp."
+  "description": "Turn on a zone rhythm in the zone you are standing in. The person who turns it on joins it automatically."
 }

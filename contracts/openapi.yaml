@@ -1,10 +1,10 @@
-# SINH TỰ ĐỘNG từ packages/protocol (bun run contracts). Không sửa tay.
+# GENERATED from packages/protocol (bun run contracts). Do not edit by hand.
 openapi: 3.1.0
 jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
 info:
   title: Xóm REST API
   version: 0.1.0
-  description: "Sinh tự động từ packages/protocol (bun run contracts). Quy ước: spec/05-api.md. JSON camelCase, thời gian ISO 8601 UTC, phân trang cursor, lỗi dạng ErrorBody."
+  description: "Generated from packages/protocol (bun run contracts). Conventions: spec/05-api.md. camelCase JSON, ISO 8601 UTC times, cursor pagination, errors as ErrorBody."
 servers:
   - url: https://api.xom.app
   - url: http://localhost:3001
@@ -33,8 +33,8 @@ paths:
       operationId: startEmailLogin
       tags:
         - auth
-      summary: Gửi link đăng nhập (magic link) qua email
-      description: "Quyền tối thiểu: ai cũng gọi được.\n\nRate limit: 5/hour/email; 20/hour/ip.\n\nKiểm tra Turnstile (HumanCheck). Luôn trả 202 kể cả email chưa có tài khoản. Cùng một email cách nhau ít nhất 60 giây (chưa làm)."
+      summary: Send a sign-in link (magic link) by email
+      description: "Minimum permission: anyone can call.\n\nRate limit: 5/hour/email; 20/hour/ip.\n\nChecks Turnstile (HumanCheck). Always returns 202, even when the email has no account. At least 60 seconds between requests for the same email (not implemented yet)."
       x-xom-auth: public
       security: []
       requestBody:
@@ -65,8 +65,8 @@ paths:
       operationId: verifyEmailLogin
       tags:
         - auth
-      summary: Đổi token trong link email lấy AccessToken
-      description: "Quyền tối thiểu: ai cũng gọi được.\n\nRate limit: 10/minute/ip.\n\nToken dùng một lần, sống 15 phút (đề xuất). Đặt cookie RefreshToken."
+      summary: Exchange the token in the email link for an AccessToken
+      description: "Minimum permission: anyone can call.\n\nRate limit: 10/minute/ip.\n\nThe token is single use and lives 15 minutes (proposed). Sets the RefreshToken cookie."
       x-xom-auth: public
       security: []
       requestBody:
@@ -101,8 +101,8 @@ paths:
       operationId: startGoogleLogin
       tags:
         - auth
-      summary: Chuyển hướng sang Google OAuth
-      description: "Quyền tối thiểu: ai cũng gọi được."
+      summary: Redirect to Google OAuth
+      description: "Minimum permission: anyone can call."
       x-xom-auth: public
       security: []
       parameters:
@@ -136,8 +136,8 @@ paths:
       operationId: finishGoogleLogin
       tags:
         - auth
-      summary: Google gọi lại; đặt cookie rồi chuyển về web
-      description: "Quyền tối thiểu: Google."
+      summary: "Google calls back; sets the cookie, then redirects to the web app"
+      description: "Minimum permission: Google."
       x-xom-auth: public
       security: []
       parameters:
@@ -173,8 +173,8 @@ paths:
       operationId: refreshToken
       tags:
         - auth
-      summary: Cấp AccessToken mới từ cookie RefreshToken (xoay vòng)
-      description: "Quyền tối thiểu: có RefreshToken hợp lệ.\n\nRate limit: 30/minute/ip.\n\nRefreshToken xoay vòng mỗi lần; dùng lại token cũ trong 30 giây thì trả lại token kế tiếp, quá 30 giây thì thu hồi cả chuỗi."
+      summary: Issue a new AccessToken from the RefreshToken cookie (rotating)
+      description: "Minimum permission: has a valid RefreshToken.\n\nRate limit: 30/minute/ip.\n\nThe RefreshToken rotates on every use; reusing the old token within 30 seconds returns the next token again, after 30 seconds the whole chain is revoked."
       x-xom-auth: refresh
       security:
         - refreshCookie: []
@@ -204,8 +204,8 @@ paths:
       operationId: logout
       tags:
         - auth
-      summary: "Thu hồi RefreshToken hiện tại, xoá cookie"
-      description: "Quyền tối thiểu: có RefreshToken."
+      summary: Revoke the current RefreshToken and clear the cookie
+      description: "Minimum permission: has a RefreshToken."
       x-xom-auth: refresh
       security:
         - refreshCookie: []
@@ -231,8 +231,8 @@ paths:
       operationId: getJwks
       tags:
         - auth
-      summary: Public key EdDSA kiểm tra AccessToken
-      description: "Quyền tối thiểu: ai cũng gọi được.\n\nKhông có tiền tố /v1. Cache 1 giờ."
+      summary: EdDSA public key for verifying the AccessToken
+      description: "Minimum permission: anyone can call.\n\nNo /v1 prefix. Cached for 1 hour."
       x-xom-auth: public
       security: []
       responses:
@@ -261,8 +261,8 @@ paths:
       operationId: createConnectionToken
       tags:
         - auth
-      summary: Xin token một lần để mở WebSocket tới world
-      description: "Quyền tối thiểu: member/guest của space.\n\nRate limit: 20/minute/user."
+      summary: Request a one-time token to open a WebSocket to world
+      description: "Minimum permission: member/guest of the space.\n\nRate limit: 20/minute/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -298,8 +298,8 @@ paths:
       operationId: getMe
       tags:
         - me
-      summary: Thông tin tài khoản của tôi
-      description: "Quyền tối thiểu: chính mình."
+      summary: My account information
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -328,8 +328,8 @@ paths:
       operationId: updateMe
       tags:
         - me
-      summary: "Sửa handle, tên hiển thị, bio, ảnh đại diện"
-      description: "Quyền tối thiểu: chính mình.\n\n409 handle_taken nếu trùng handle."
+      summary: "Edit handle, display name, bio, profile photo"
+      description: "Minimum permission: self.\n\n409 handle_taken if the handle is already in use."
       x-xom-auth: user
       security:
         - bearer: []
@@ -364,8 +364,8 @@ paths:
       operationId: deleteMe
       tags:
         - me
-      summary: "Xoá tài khoản (xoá mềm 30 ngày, đề xuất)"
-      description: "Quyền tối thiểu: chính mình."
+      summary: "Delete the account (30-day soft delete, proposed)"
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -391,8 +391,8 @@ paths:
       operationId: updateMyLook
       tags:
         - me
-      summary: Đổi diện mạo
-      description: "Quyền tối thiểu: chính mình; món wearable phải có trong user_items hoặc miễn phí.\n\nPhát look.changed → world gửi avatar:look_changed."
+      summary: Change the look
+      description: "Minimum permission: self; a wearable item must be in user_items or be free.\n\nPublishes look.changed → world sends avatar:look_changed."
       x-xom-auth: user
       security:
         - bearer: []
@@ -428,8 +428,8 @@ paths:
       operationId: createPhotoUpload
       tags:
         - me
-      summary: Xin URL tải ảnh đại diện lên R2
-      description: "Quyền tối thiểu: chính mình.\n\nSau khi PUT xong, gọi PATCH /me với photoKey."
+      summary: Request a URL to upload the profile photo to R2
+      description: "Minimum permission: self.\n\nAfter the PUT finishes, call PATCH /me with photoKey."
       x-xom-auth: user
       security:
         - bearer: []
@@ -465,8 +465,8 @@ paths:
       operationId: getMySettings
       tags:
         - me
-      summary: Cài đặt tài khoản (đã trộn mặc định)
-      description: "Quyền tối thiểu: chính mình."
+      summary: Account settings (defaults merged in)
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -495,8 +495,8 @@ paths:
       operationId: updateMySettings
       tags:
         - me
-      summary: Sửa một phần cài đặt tài khoản
-      description: "Quyền tối thiểu: chính mình.\n\nDeep merge. revision lệch → 409 conflict kèm bản hiện tại trong details."
+      summary: Update part of the account settings
+      description: "Minimum permission: self.\n\nDeep merge. Mismatched revision → 409 conflict with the current version in details."
       x-xom-auth: user
       security:
         - bearer: []
@@ -532,8 +532,8 @@ paths:
       operationId: listMyItems
       tags:
         - me
-      summary: Đồ của tôi (wearable đã sở hữu)
-      description: "Quyền tối thiểu: chính mình."
+      summary: My items (owned wearables)
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -563,8 +563,8 @@ paths:
       operationId: getProfile
       tags:
         - users
-      summary: Hồ sơ công khai theo handle
-      description: "Quyền tối thiểu: ai cũng xem được."
+      summary: Public profile by handle
+      description: "Minimum permission: anyone can view."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -602,8 +602,8 @@ paths:
       operationId: listFollowers
       tags:
         - users
-      summary: Người theo dõi user
-      description: "Quyền tối thiểu: ai cũng xem được."
+      summary: Followers of a user
+      description: "Minimum permission: anyone can view."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -657,8 +657,8 @@ paths:
       operationId: listFollowing
       tags:
         - users
-      summary: User đang theo dõi ai/space nào
-      description: "Quyền tối thiểu: ai cũng xem được."
+      summary: Which users/spaces a user follows
+      description: "Minimum permission: anyone can view."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -712,8 +712,8 @@ paths:
       operationId: follow
       tags:
         - users
-      summary: Theo dõi user hoặc space
-      description: "Quyền tối thiểu: đã đăng nhập; space phải public/unlisted hoặc là thành viên.\n\nGọi lại khi đã theo dõi: vẫn 204."
+      summary: Follow a user or space
+      description: "Minimum permission: signed in; the space must be public/unlisted, or the caller is a member.\n\nCalling again when already following still returns 204."
       x-xom-auth: user
       security:
         - bearer: []
@@ -744,8 +744,8 @@ paths:
       operationId: unfollow
       tags:
         - users
-      summary: Bỏ theo dõi
-      description: "Quyền tối thiểu: đã đăng nhập."
+      summary: Unfollow
+      description: "Minimum permission: signed in."
       x-xom-auth: user
       security:
         - bearer: []
@@ -787,8 +787,8 @@ paths:
       operationId: devPutObject
       tags:
         - users
-      summary: Giả lập kho tải file lên qua presigned URL (dev/test)
-      description: "Quyền tối thiểu: kiểm tra chữ ký HMAC trên URL."
+      summary: Simulate file storage uploads through a presigned URL (dev/test)
+      description: "Minimum permission: checks the HMAC signature on the URL."
       x-xom-auth: public
       security: []
       responses:
@@ -812,8 +812,8 @@ paths:
       operationId: devGetObject
       tags:
         - users
-      summary: Giả lập phục vụ file tĩnh từ kho đĩa (dev/test)
-      description: "Quyền tối thiểu: ai cũng gọi được."
+      summary: Simulate serving static files from disk storage (dev/test)
+      description: "Minimum permission: anyone can call."
       x-xom-auth: public
       security: []
       responses:
@@ -838,8 +838,8 @@ paths:
       operationId: createFile
       tags:
         - files
-      summary: Xin URL PUT ký sẵn để tải file lên R2 (5 phút)
-      description: "Quyền tối thiểu: member; kệ: vào được zone.\n\nRate limit: 30/hour/user.\n\n413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded."
+      summary: Request a presigned PUT URL to upload a file to R2 (5 minutes)
+      description: "Minimum permission: member; shelf: can enter the zone.\n\nRate limit: 30/hour/user.\n\n413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded."
       x-xom-auth: user
       security:
         - bearer: []
@@ -882,8 +882,8 @@ paths:
       operationId: listSpaceFiles
       tags:
         - files
-      summary: File trong tủ (zoneId trống) hoặc kệ của zone
-      description: "Quyền tối thiểu: member/guest; kệ: vào được zone."
+      summary: "Files in the cabinet (empty zoneId) or on a zone's shelf"
+      description: "Minimum permission: member/guest; shelf: can enter the zone."
       x-xom-auth: user
       security:
         - bearer: []
@@ -956,8 +956,8 @@ paths:
       operationId: completeFile
       tags:
         - files
-      summary: Báo đã tải lên xong; server kiểm tra kích thước thật và magic bytes
-      description: "Quyền tối thiểu: người tải lên.\n\nPhát file.added → files:changed."
+      summary: Report that the upload finished; the server checks the real size and magic bytes
+      description: "Minimum permission: the uploader.\n\nPublishes file.added → files:changed."
       x-xom-auth: user
       security:
         - bearer: []
@@ -995,8 +995,8 @@ paths:
       operationId: getFileQuota
       tags:
         - files
-      summary: Dung lượng đã dùng
-      description: "Quyền tối thiểu: member."
+      summary: Storage used
+      description: "Minimum permission: member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1041,8 +1041,8 @@ paths:
       operationId: getFile
       tags:
         - files
-      summary: Thông tin file
-      description: "Quyền tối thiểu: xem được tủ/kệ chứa file."
+      summary: File information
+      description: "Minimum permission: can view the cabinet/shelf that holds the file."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1079,8 +1079,8 @@ paths:
       operationId: deleteFile
       tags:
         - files
-      summary: Xoá file (xoá mềm 30 ngày)
-      description: "Quyền tối thiểu: người tải lên hoặc owner/admin."
+      summary: Delete a file (30-day soft delete)
+      description: "Minimum permission: the uploader or owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1114,8 +1114,8 @@ paths:
       operationId: getFileDownload
       tags:
         - files
-      summary: URL tải xuống ký ngắn hạn
-      description: "Quyền tối thiểu: xem được tủ/kệ chứa file.\n\nGhi file_opens, phát file.opened."
+      summary: Short-lived signed download URL
+      description: "Minimum permission: can view the cabinet/shelf that holds the file.\n\nRecords file_opens, publishes file.opened."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1153,8 +1153,8 @@ paths:
       operationId: pinFile
       tags:
         - files
-      summary: "Ghim file lên tường zone (kệ cấp 2+, tối đa 3)"
-      description: "Quyền tối thiểu: người trong zone; owner/admin (theo 02-domain)."
+      summary: "Pin a file to the zone wall (shelf level 2+, at most 3)"
+      description: "Minimum permission: someone in the zone; owner/admin (per 02-domain)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1191,8 +1191,8 @@ paths:
       operationId: unpinFile
       tags:
         - files
-      summary: Bỏ ghim
-      description: "Quyền tối thiểu: như ghim."
+      summary: Unpin
+      description: "Minimum permission: same as pinning."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1230,8 +1230,8 @@ paths:
       operationId: listSpaceChat
       tags:
         - chat
-      summary: "Lịch sử chat kênh space hoặc zone, mới trước"
-      description: "Quyền tối thiểu: member/guest; zone private: có quyền vào zone."
+      summary: "Chat history of the space or zone channel, newest first"
+      description: "Minimum permission: member/guest; private zone: allowed to enter the zone."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1299,8 +1299,8 @@ paths:
       operationId: listDmThreads
       tags:
         - chat
-      summary: Các cuộc trò chuyện riêng
-      description: "Quyền tối thiểu: chính mình."
+      summary: Direct message threads
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1346,8 +1346,8 @@ paths:
       operationId: listDmMessages
       tags:
         - chat
-      summary: "Tin riêng với một người, mới trước"
-      description: "Quyền tối thiểu: một trong hai người."
+      summary: "Direct messages with one person, newest first"
+      description: "Minimum permission: one of the two people."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1400,8 +1400,8 @@ paths:
       operationId: deleteChatMessage
       tags:
         - chat
-      summary: Xoá tin (người gửi hoặc owner/admin)
-      description: "Quyền tối thiểu: người gửi hoặc owner/admin.\n\nWorld gửi chat:removed."
+      summary: Delete a message (sender or owner/admin)
+      description: "Minimum permission: the sender or owner/admin.\n\nWorld sends chat:removed."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1435,8 +1435,8 @@ paths:
       operationId: listCollabDocs
       tags:
         - collab
-      summary: Bảng trắng và ghi chú của space
-      description: "Quyền tối thiểu: member/guest."
+      summary: Whiteboards and notes of the space
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1496,8 +1496,8 @@ paths:
       operationId: createCollabDoc
       tags:
         - collab
-      summary: Tạo ghi chú/bảng trắng
-      description: "Quyền tối thiểu: member.\n\nNội dung đồng bộ qua apps/collab (Hocuspocus), xác thực bằng AccessToken."
+      summary: Create a note/whiteboard
+      description: "Minimum permission: member.\n\nContent syncs through apps/collab (Hocuspocus), authenticated with the AccessToken."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1541,8 +1541,8 @@ paths:
       operationId: listMeetups
       tags:
         - meetups
-      summary: Sự kiện trong khoảng thời gian (đã bung lặp lại)
-      description: "Quyền tối thiểu: member/guest (sự kiện invited: người được mời)."
+      summary: Meetups within a time range (recurrences expanded)
+      description: "Minimum permission: member/guest (invited meetups: the invitees)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1593,8 +1593,8 @@ paths:
       operationId: createMeetup
       tags:
         - meetups
-      summary: Tạo sự kiện
-      description: "Quyền tối thiểu: member (giữ chỗ zone: owner/admin, theo 02-domain)."
+      summary: Create a meetup
+      description: "Minimum permission: member (reserving a zone: owner/admin, per 02-domain)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1609,7 +1609,7 @@ paths:
         - name: Idempotency-Key
           in: header
           required: true
-          description: UUID do client sinh cho mỗi ý định. Gửi lại cùng key thì nhận lại kết quả cũ.
+          description: A UUID the client generates for each intent. Resending the same key returns the earlier result.
           schema:
             type: string
             minLength: 8
@@ -1646,8 +1646,8 @@ paths:
       operationId: getMeetup
       tags:
         - meetups
-      summary: Một sự kiện
-      description: "Quyền tối thiểu: member/guest."
+      summary: One meetup
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1684,8 +1684,8 @@ paths:
       operationId: updateMeetup
       tags:
         - meetups
-      summary: Sửa sự kiện
-      description: "Quyền tối thiểu: host hoặc owner/admin."
+      summary: Edit a meetup
+      description: "Minimum permission: host or owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1728,8 +1728,8 @@ paths:
       operationId: cancelMeetup
       tags:
         - meetups
-      summary: Huỷ sự kiện
-      description: "Quyền tối thiểu: host hoặc owner/admin."
+      summary: Cancel a meetup
+      description: "Minimum permission: host or owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1763,8 +1763,8 @@ paths:
       operationId: setRsvp
       tags:
         - meetups
-      summary: Trả lời tham gia / có thể / không
-      description: "Quyền tối thiểu: member/guest."
+      summary: Answer yes / maybe / no
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1808,8 +1808,8 @@ paths:
       operationId: listRsvps
       tags:
         - meetups
-      summary: Ai trả lời gì
-      description: "Quyền tối thiểu: member/guest."
+      summary: Who answered what
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1847,8 +1847,8 @@ paths:
       operationId: listAttendance
       tags:
         - meetups
-      summary: Danh sách có mặt thật (từ zone_visits)
-      description: "Quyền tối thiểu: member."
+      summary: Actual attendance list (from zone_visits)
+      description: "Minimum permission: member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1886,8 +1886,8 @@ paths:
       operationId: getCalendarFeed
       tags:
         - meetups
-      summary: Link .ics của tôi
-      description: "Quyền tối thiểu: chính mình."
+      summary: My .ics link
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1917,8 +1917,8 @@ paths:
       operationId: rotateCalendarFeed
       tags:
         - meetups
-      summary: Đổi link .ics (link cũ hết hiệu lực)
-      description: "Quyền tối thiểu: chính mình."
+      summary: Rotate the .ics link (the old link stops working)
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -1948,8 +1948,8 @@ paths:
       operationId: downloadCalendarFeed
       tags:
         - meetups
-      summary: Nội dung .ics cho Google/Apple Calendar
-      description: "Quyền tối thiểu: có token bí mật trong link.\n\nRate limit: 60/hour/token."
+      summary: .ics content for Google/Apple Calendar
+      description: "Minimum permission: has the secret token in the link.\n\nRate limit: 60/hour/token."
       x-xom-auth: public
       security: []
       parameters:
@@ -1986,8 +1986,8 @@ paths:
       operationId: listMyFocusSessions
       tags:
         - activity
-      summary: Lịch sử phiên tập trung
-      description: "Quyền tối thiểu: chính mình."
+      summary: Focus session history
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2033,8 +2033,8 @@ paths:
       operationId: getMyFocusStats
       tags:
         - activity
-      summary: Số phút tập trung theo ngày
-      description: "Quyền tối thiểu: chính mình."
+      summary: Focused minutes per day
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2073,8 +2073,8 @@ paths:
       operationId: confirmFocus
       tags:
         - activity
-      summary: Trả lời hỏi thăm từ thông báo đẩy
-      description: "Quyền tối thiểu: chủ phiên.\n\napi phát focus.confirmed; world (chủ focus_sessions) áp vào phiên."
+      summary: Answer a focus check from a push notification
+      description: "Minimum permission: the session owner.\n\napi publishes focus.confirmed; world (owner of focus_sessions) applies it to the session."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2106,8 +2106,8 @@ paths:
       operationId: listMyStreaks
       tags:
         - activity
-      summary: Chuỗi của tôi
-      description: "Quyền tối thiểu: chính mình."
+      summary: My streaks
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2137,8 +2137,8 @@ paths:
       operationId: listTrees
       tags:
         - activity
-      summary: Vườn của space
-      description: "Quyền tối thiểu: member/guest."
+      summary: "The space's garden"
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2191,8 +2191,8 @@ paths:
       operationId: listGuestbook
       tags:
         - activity
-      summary: Sổ lưu bút
-      description: "Quyền tối thiểu: space public."
+      summary: Guestbook
+      description: "Minimum permission: public space."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -2245,8 +2245,8 @@ paths:
       operationId: createGuestbookEntry
       tags:
         - activity
-      summary: Để lại lời nhắn
-      description: "Quyền tối thiểu: đã đăng nhập; space public.\n\nRate limit: 1/day/user_in_space."
+      summary: Leave a message
+      description: "Minimum permission: signed in; public space.\n\nRate limit: 1/day/user_in_space."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2290,8 +2290,8 @@ paths:
       operationId: deleteGuestbookEntry
       tags:
         - activity
-      summary: Xoá lời nhắn
-      description: "Quyền tối thiểu: tác giả hoặc owner/admin."
+      summary: Delete a guestbook message
+      description: "Minimum permission: the author or owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2325,8 +2325,8 @@ paths:
       operationId: createMediaToken
       tags:
         - media
-      summary: Ký MediaToken (dự phòng; bình thường world gửi media:granted)
-      description: "Quyền tối thiểu: member/guest; zone-*: đang ở trong zone theo world.\n\nRate limit: 30/minute/user."
+      summary: Sign a MediaToken (fallback; normally world sends media:granted)
+      description: "Minimum permission: member/guest; zone-*: currently in the zone according to world.\n\nRate limit: 30/minute/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2370,8 +2370,8 @@ paths:
       operationId: livekitWebhook
       tags:
         - media
-      summary: "Webhook LiveKit (participant, egress)"
-      description: "Quyền tối thiểu: chữ ký LiveKit."
+      summary: "LiveKit webhook (participant, egress)"
+      description: "Minimum permission: LiveKit signature."
       x-xom-auth: signature
       security: []
       requestBody:
@@ -2402,8 +2402,8 @@ paths:
       operationId: health
       tags:
         - ops
-      summary: Kiểm tra sống
-      description: "Quyền tối thiểu: ai cũng gọi được."
+      summary: Liveness check
+      description: "Minimum permission: anyone can call."
       x-xom-auth: public
       security: []
       responses:
@@ -2432,8 +2432,8 @@ paths:
       operationId: getFeed
       tags:
         - social
-      summary: "Bảng tin: bài từ user/space đang theo dõi, mới trước"
-      description: "Quyền tối thiểu: đã đăng nhập."
+      summary: "Feed: posts from followed users/spaces, newest first"
+      description: "Minimum permission: signed in."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2479,8 +2479,8 @@ paths:
       operationId: createPost
       tags:
         - social
-      summary: Đăng bài (kèm recapSource thì đăng thành recap)
-      description: "Quyền tối thiểu: đã đăng nhập; spaceId thì phải là member.\n\nRate limit: 10/hour/user."
+      summary: Create a post (with recapSource it is posted as a recap)
+      description: "Minimum permission: signed in; with spaceId, must be a member.\n\nRate limit: 10/hour/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2516,8 +2516,8 @@ paths:
       operationId: getPost
       tags:
         - social
-      summary: Xem một bài
-      description: "Quyền tối thiểu: theo quyền xem space của bài."
+      summary: View a post
+      description: "Minimum permission: follows the permission to view the post's space."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -2555,8 +2555,8 @@ paths:
       operationId: updatePost
       tags:
         - social
-      summary: Sửa bài
-      description: "Quyền tối thiểu: tác giả."
+      summary: Edit a post
+      description: "Minimum permission: the author."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2599,8 +2599,8 @@ paths:
       operationId: deletePost
       tags:
         - social
-      summary: Xoá bài
-      description: "Quyền tối thiểu: tác giả hoặc owner/admin của space."
+      summary: Delete a post
+      description: "Minimum permission: the author, or owner/admin of the space."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2634,8 +2634,8 @@ paths:
       operationId: listUserPosts
       tags:
         - social
-      summary: Bài của một user
-      description: "Quyền tối thiểu: ai cũng xem được (bài trong space riêng tư bị lọc)."
+      summary: "A user's posts"
+      description: "Minimum permission: anyone can view (posts in private spaces are filtered out)."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -2689,8 +2689,8 @@ paths:
       operationId: listSpacePosts
       tags:
         - social
-      summary: Bài trong một space
-      description: "Quyền tối thiểu: theo visibility của space."
+      summary: Posts in a space
+      description: "Minimum permission: follows the space's visibility."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -2744,8 +2744,8 @@ paths:
       operationId: listMyRecapDrafts
       tags:
         - social
-      summary: "Bản nháp recap chờ tôi đăng (nguồn tôi có mặt, chưa ai đăng, trong 7 ngày gần nhất)"
-      description: "Quyền tối thiểu: chính mình."
+      summary: "Recap drafts waiting for me to post (sources I attended, not yet posted by anyone, within the last 7 days)"
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2791,8 +2791,8 @@ paths:
       operationId: getRecapDraft
       tags:
         - social
-      summary: Dựng bản nháp recap của một nguồn
-      description: "Quyền tối thiểu: người có mặt ở nguồn đó."
+      summary: Build the recap draft of one source
+      description: "Minimum permission: someone who attended that source."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2839,8 +2839,8 @@ paths:
       operationId: listComments
       tags:
         - social
-      summary: "Bình luận của một post, meetup hoặc file (cũ trước)"
-      description: "Quyền tối thiểu: theo quyền xem đối tượng."
+      summary: "Comments on a post, meetup or file (oldest first)"
+      description: "Minimum permission: follows the permission to view the target."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -2902,8 +2902,8 @@ paths:
       operationId: createComment
       tags:
         - social
-      summary: Bình luận
-      description: "Quyền tối thiểu: xem được đối tượng (meetup/file: member).\n\nRate limit: 30/hour/user."
+      summary: Comment
+      description: "Minimum permission: can view the target (meetup/file: member).\n\nRate limit: 30/hour/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2939,8 +2939,8 @@ paths:
       operationId: deleteComment
       tags:
         - social
-      summary: Xoá bình luận
-      description: "Quyền tối thiểu: tác giả, chủ đối tượng hoặc owner/admin."
+      summary: Delete a comment
+      description: "Minimum permission: the author, the target's owner, or owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2974,8 +2974,8 @@ paths:
       operationId: addReaction
       tags:
         - social
-      summary: Thả cảm xúc (idempotent)
-      description: "Quyền tối thiểu: xem được đối tượng."
+      summary: Add a reaction (idempotent)
+      description: "Minimum permission: can view the target."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3006,8 +3006,8 @@ paths:
       operationId: removeReaction
       tags:
         - social
-      summary: Gỡ cảm xúc
-      description: "Quyền tối thiểu: chính mình."
+      summary: Remove a reaction
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3056,8 +3056,8 @@ paths:
       operationId: listNotifications
       tags:
         - social
-      summary: "Thông báo của tôi, mới trước"
-      description: "Quyền tối thiểu: chính mình."
+      summary: "My notifications, newest first"
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3108,8 +3108,8 @@ paths:
       operationId: countUnreadNotifications
       tags:
         - social
-      summary: Số thông báo chưa đọc
-      description: "Quyền tối thiểu: chính mình."
+      summary: Number of unread notifications
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3139,8 +3139,8 @@ paths:
       operationId: markNotificationsRead
       tags:
         - social
-      summary: Đánh dấu đã đọc
-      description: "Quyền tối thiểu: chính mình."
+      summary: Mark as read
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3172,8 +3172,8 @@ paths:
       operationId: createPushSubscription
       tags:
         - social
-      summary: Đăng ký Web Push cho trình duyệt này
-      description: "Quyền tối thiểu: chính mình."
+      summary: Register Web Push for this browser
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3204,8 +3204,8 @@ paths:
       operationId: deletePushSubscription
       tags:
         - social
-      summary: Huỷ Web Push
-      description: "Quyền tối thiểu: chính mình."
+      summary: Cancel Web Push
+      description: "Minimum permission: self."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3238,8 +3238,8 @@ paths:
       operationId: search
       tags:
         - social
-      summary: "Tìm user, space công khai, bài"
-      description: "Quyền tối thiểu: ai cũng gọi được; kết quả lọc theo quyền.\n\nRate limit: 30/minute/user."
+      summary: "Search users, public spaces, posts"
+      description: "Minimum permission: anyone can call; results are filtered by permission.\n\nRate limit: 30/minute/user."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -3302,8 +3302,8 @@ paths:
       operationId: createReport
       tags:
         - moderation
-      summary: "Báo cáo file, bài, bình luận, tin nhắn, user, sổ lưu bút, space"
-      description: "Quyền tối thiểu: xem được đối tượng.\n\nRate limit: 10/hour/user."
+      summary: "Report a file, post, comment, message, user, guestbook entry or space"
+      description: "Minimum permission: can view the target.\n\nRate limit: 10/hour/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3339,8 +3339,8 @@ paths:
       operationId: listSpaceReports
       tags:
         - moderation
-      summary: Báo cáo trong space chờ xử lý
-      description: "Quyền tối thiểu: owner/admin (theo 02-domain)."
+      summary: Reports in the space waiting to be handled
+      description: "Minimum permission: owner/admin (per 02-domain)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3402,8 +3402,8 @@ paths:
       operationId: resolveReport
       tags:
         - moderation
-      summary: Xử lý báo cáo (gỡ nội dung hoặc bỏ qua)
-      description: "Quyền tối thiểu: owner/admin của space chứa đối tượng."
+      summary: Handle a report (remove the content or dismiss)
+      description: "Minimum permission: owner/admin of the space that contains the target."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3448,7 +3448,7 @@ paths:
       tags:
         - spaces
       summary: Mẫu xóm để tạo space
-      description: "Quyền tối thiểu: ai cũng xem được."
+      description: "Minimum permission: ai cũng xem được."
       x-xom-auth: public
       security: []
       responses:
@@ -3478,7 +3478,7 @@ paths:
       tags:
         - spaces
       summary: "Khám phá space public, hoặc tra theo slug"
-      description: "Quyền tối thiểu: ai cũng gọi được (chỉ trả public; slug thì cả unlisted)."
+      description: "Minimum permission: ai cũng gọi được (chỉ trả public; slug thì cả unlisted)."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -3539,7 +3539,7 @@ paths:
       tags:
         - spaces
       summary: Tạo space từ mẫu xóm
-      description: "Quyền tối thiểu: đã đăng nhập; tối đa 5 space làm owner (đề xuất).\n\nRate limit: 5/day/user."
+      description: "Minimum permission: đã đăng nhập; tối đa 5 space làm owner (đề xuất).\n\nRate limit: 5/day/user."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3547,7 +3547,7 @@ paths:
         - name: Idempotency-Key
           in: header
           required: true
-          description: UUID do client sinh cho mỗi ý định. Gửi lại cùng key thì nhận lại kết quả cũ.
+          description: A UUID the client generates for each intent. Resending the same key returns the earlier result.
           schema:
             type: string
             minLength: 8
@@ -3585,7 +3585,7 @@ paths:
       tags:
         - spaces
       summary: Space tôi là thành viên (ghim lên đầu)
-      description: "Quyền tối thiểu: chính mình."
+      description: "Minimum permission: chính mình."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3616,7 +3616,7 @@ paths:
       tags:
         - spaces
       summary: Thông tin space
-      description: "Quyền tối thiểu: public/unlisted: ai cũng xem; private: member."
+      description: "Minimum permission: public/unlisted: ai cũng xem; private: member."
       x-xom-auth: optional
       security:
         - bearer: []
@@ -3655,7 +3655,7 @@ paths:
       tags:
         - spaces
       summary: "Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3)"
-      description: "Quyền tối thiểu: owner/admin (theo 02-domain)."
+      description: "Minimum permission: owner/admin (theo 02-domain)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3699,7 +3699,7 @@ paths:
       tags:
         - spaces
       summary: Xoá space
-      description: "Quyền tối thiểu: owner."
+      description: "Minimum permission: owner."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3734,7 +3734,7 @@ paths:
       tags:
         - spaces
       summary: "Bản đồ, zone, area, đồ vật để tải trước"
-      description: "Quyền tối thiểu: member/guest."
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3773,7 +3773,7 @@ paths:
       tags:
         - spaces
       summary: Thống kê hoạt động
-      description: "Quyền tối thiểu: owner/admin."
+      description: "Minimum permission: owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3821,7 +3821,7 @@ paths:
       tags:
         - members
       summary: Thành viên
-      description: "Quyền tối thiểu: member."
+      description: "Minimum permission: member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3884,7 +3884,7 @@ paths:
       tags:
         - members
       summary: Tự vào space public (thành member)
-      description: "Quyền tối thiểu: space public."
+      description: "Minimum permission: space public."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3923,7 +3923,7 @@ paths:
       tags:
         - members
       summary: Đổi vai trò
-      description: "Quyền tối thiểu: owner; admin đổi được member/guest (theo 02-domain)."
+      description: "Minimum permission: owner; admin đổi được member/guest (theo 02-domain)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3977,7 +3977,7 @@ paths:
       tags:
         - members
       summary: Rời space (userId = me) hoặc mời ra
-      description: "Quyền tối thiểu: chính mình; owner/admin với người có vai trò thấp hơn.\n\nOwner không tự rời được, phải chuyển quyền trước."
+      description: "Minimum permission: chính mình; owner/admin với người có vai trò thấp hơn.\n\nOwner không tự rời được, phải chuyển quyền trước."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4022,7 +4022,7 @@ paths:
       tags:
         - members
       summary: Chuyển quyền chủ xóm
-      description: "Quyền tối thiểu: owner."
+      description: "Minimum permission: owner."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4063,7 +4063,7 @@ paths:
       tags:
         - members
       summary: Cài đặt của tôi trong xóm
-      description: "Quyền tối thiểu: member/guest."
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4101,7 +4101,7 @@ paths:
       tags:
         - members
       summary: Sửa một phần cài đặt trong xóm
-      description: "Quyền tối thiểu: member/guest.\n\nrevision lệch → 409."
+      description: "Minimum permission: member/guest.\n\nrevision lệch → 409."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4146,7 +4146,7 @@ paths:
       tags:
         - members
       summary: Lời mời đang hiệu lực
-      description: "Quyền tối thiểu: owner/admin."
+      description: "Minimum permission: owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4184,7 +4184,7 @@ paths:
       tags:
         - members
       summary: Tạo link/mã mời
-      description: "Quyền tối thiểu: owner/admin (member nếu space cho phép, theo 02-domain)."
+      description: "Minimum permission: owner/admin (member nếu space cho phép, theo 02-domain)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4229,7 +4229,7 @@ paths:
       tags:
         - members
       summary: Thu hồi lời mời
-      description: "Quyền tối thiểu: owner/admin."
+      description: "Minimum permission: owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4271,7 +4271,7 @@ paths:
       tags:
         - members
       summary: Xem trước lời mời
-      description: "Quyền tối thiểu: có mã.\n\nRate limit: 30/minute/ip."
+      description: "Minimum permission: có mã.\n\nRate limit: 30/minute/ip."
       x-xom-auth: public
       security: []
       parameters:
@@ -4309,7 +4309,7 @@ paths:
       tags:
         - members
       summary: "Nhận lời mời, thành thành viên"
-      description: "Quyền tối thiểu: có mã hợp lệ."
+      description: "Minimum permission: có mã hợp lệ."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4348,7 +4348,7 @@ paths:
       tags:
         - moderation
       summary: Cấm một user khỏi space
-      description: "Quyền tối thiểu: owner/admin."
+      description: "Minimum permission: owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4389,7 +4389,7 @@ paths:
       tags:
         - moderation
       summary: Bỏ cấm
-      description: "Quyền tối thiểu: owner/admin."
+      description: "Minimum permission: owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4431,7 +4431,7 @@ paths:
       tags:
         - zones
       summary: Zone và cài đặt
-      description: "Quyền tối thiểu: member/guest."
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4470,7 +4470,7 @@ paths:
       tags:
         - zones
       summary: "Đổi tên, privacy, mode của zone"
-      description: "Quyền tối thiểu: owner/admin.\n\nPhát zone.configured → world gửi zone:configured."
+      description: "Minimum permission: owner/admin.\n\nPhát zone.configured → world gửi zone:configured."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4522,7 +4522,7 @@ paths:
       tags:
         - zones
       summary: Danh sách được vào zone private
-      description: "Quyền tối thiểu: owner/admin."
+      description: "Minimum permission: owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4560,7 +4560,7 @@ paths:
       tags:
         - zones
       summary: Thay danh sách được vào zone private
-      description: "Quyền tối thiểu: owner/admin."
+      description: "Minimum permission: owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4605,7 +4605,7 @@ paths:
       tags:
         - builds
       summary: "Nhiệm vụ của space, gồm công trình (kind = build)"
-      description: "Quyền tối thiểu: member/guest."
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4652,7 +4652,7 @@ paths:
       tags:
         - builds
       summary: Nhiệm vụ tuần của tôi
-      description: "Quyền tối thiểu: chính mình."
+      description: "Minimum permission: chính mình."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4683,7 +4683,7 @@ paths:
       tags:
         - builds
       summary: "Góp Xu cho công trình (từ ví mình, hoặc từ quỹ xóm nếu là owner/admin)"
-      description: "Quyền tối thiểu: self: member; fund: owner/admin.\n\napi ghi ledger (`purchase`, ref `build`) rồi phát build.contributed; worker cộng tiến độ. Đủ mọi mục: worker ghi space_areas, phát area.unlocked. 409 quest_not_active."
+      description: "Minimum permission: self: member; fund: owner/admin.\n\napi ghi ledger (`purchase`, ref `build`) rồi phát build.contributed; worker cộng tiến độ. Đủ mọi mục: worker ghi space_areas, phát area.unlocked. 409 quest_not_active."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4698,7 +4698,7 @@ paths:
         - name: Idempotency-Key
           in: header
           required: true
-          description: UUID do client sinh cho mỗi ý định. Gửi lại cùng key thì nhận lại kết quả cũ.
+          description: A UUID the client generates for each intent. Resending the same key returns the earlier result.
           schema:
             type: string
             minLength: 8
@@ -4736,7 +4736,7 @@ paths:
       tags:
         - items
       summary: Catalog món (cửa hàng)
-      description: "Quyền tối thiểu: ai cũng xem được."
+      description: "Minimum permission: ai cũng xem được."
       x-xom-auth: public
       security: []
       parameters:
@@ -4775,7 +4775,7 @@ paths:
       tags:
         - items
       summary: Một món
-      description: "Quyền tối thiểu: ai cũng xem được."
+      description: "Minimum permission: ai cũng xem được."
       x-xom-auth: public
       security: []
       parameters:
@@ -4813,7 +4813,7 @@ paths:
       tags:
         - items
       summary: Đồ vật của space (cả trong kho)
-      description: "Quyền tối thiểu: member/guest."
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4857,7 +4857,7 @@ paths:
       tags:
         - items
       summary: Dời đồ vật (hoặc lấy từ kho ra đặt)
-      description: "Quyền tối thiểu: owner/admin (theo 02-domain).\n\nPhát item.moved → item:moved."
+      description: "Minimum permission: owner/admin (theo 02-domain).\n\nPhát item.moved → item:moved."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4901,7 +4901,7 @@ paths:
       tags:
         - items
       summary: "Cất đồ vật vào kho (đồ builtin như tủ, lịch không cất được)"
-      description: "Quyền tối thiểu: owner/admin."
+      description: "Minimum permission: owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4936,7 +4936,7 @@ paths:
       tags:
         - items
       summary: Nâng cấp đồ vật (kệ tài liệu) bằng quỹ xóm
-      description: "Quyền tối thiểu: owner/admin (theo 02-domain)."
+      description: "Minimum permission: owner/admin (theo 02-domain)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -4951,7 +4951,7 @@ paths:
         - name: Idempotency-Key
           in: header
           required: true
-          description: UUID do client sinh cho mỗi ý định. Gửi lại cùng key thì nhận lại kết quả cũ.
+          description: A UUID the client generates for each intent. Resending the same key returns the earlier result.
           schema:
             type: string
             minLength: 8
@@ -4964,7 +4964,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PurchaseResult"
         "202":
-          description: "vote_required: tạo bình chọn"
+          description: "vote_required: creates a vote"
           content:
             application/json:
               schema:
@@ -4989,7 +4989,7 @@ paths:
       tags:
         - items
       summary: Mua món cho space bằng quỹ xóm
-      description: "Quyền tối thiểu: owner/admin; member đề xuất qua bình chọn (theo 02-domain).\n\n202 + vote_required nếu giá > 500 Xu (đề xuất). 409 insufficient_funds, slot_limit_reached, level_required."
+      description: "Minimum permission: owner/admin; member đề xuất qua bình chọn (theo 02-domain).\n\n202 + vote_required nếu giá > 500 Xu (đề xuất). 409 insufficient_funds, slot_limit_reached, level_required."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5004,7 +5004,7 @@ paths:
         - name: Idempotency-Key
           in: header
           required: true
-          description: UUID do client sinh cho mỗi ý định. Gửi lại cùng key thì nhận lại kết quả cũ.
+          description: A UUID the client generates for each intent. Resending the same key returns the earlier result.
           schema:
             type: string
             minLength: 8
@@ -5023,7 +5023,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/PurchaseResult"
         "202":
-          description: "vote_required: tạo bình chọn"
+          description: "vote_required: creates a vote"
           content:
             application/json:
               schema:
@@ -5047,7 +5047,7 @@ paths:
       tags:
         - items
       summary: Lịch sử mua của space
-      description: "Quyền tối thiểu: member."
+      description: "Minimum permission: member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5101,7 +5101,7 @@ paths:
       tags:
         - items
       summary: Mua wearable bằng Xu cá nhân
-      description: "Quyền tối thiểu: chính mình."
+      description: "Minimum permission: chính mình."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5109,7 +5109,7 @@ paths:
         - name: Idempotency-Key
           in: header
           required: true
-          description: UUID do client sinh cho mỗi ý định. Gửi lại cùng key thì nhận lại kết quả cũ.
+          description: A UUID the client generates for each intent. Resending the same key returns the earlier result.
           schema:
             type: string
             minLength: 8
@@ -5147,7 +5147,7 @@ paths:
       tags:
         - items
       summary: Bình chọn mua đồ
-      description: "Quyền tối thiểu: member."
+      description: "Minimum permission: member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5212,7 +5212,7 @@ paths:
       tags:
         - items
       summary: Một bình chọn
-      description: "Quyền tối thiểu: member."
+      description: "Minimum permission: member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5250,7 +5250,7 @@ paths:
       tags:
         - items
       summary: Huỷ bình chọn đang mở
-      description: "Quyền tối thiểu: người tạo hoặc owner/admin."
+      description: "Minimum permission: người tạo hoặc owner/admin."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5285,7 +5285,7 @@ paths:
       tags:
         - items
       summary: Bỏ phiếu (bỏ lại thì ghi đè)
-      description: "Quyền tối thiểu: member (guest không bỏ phiếu)."
+      description: "Minimum permission: member (guest không bỏ phiếu)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5330,7 +5330,7 @@ paths:
       tags:
         - wallet
       summary: "Xu, XP, cấp của tôi"
-      description: "Quyền tối thiểu: chính mình."
+      description: "Minimum permission: chính mình."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5361,7 +5361,7 @@ paths:
       tags:
         - wallet
       summary: Sổ Xu cá nhân
-      description: "Quyền tối thiểu: chính mình."
+      description: "Minimum permission: chính mình."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5416,7 +5416,7 @@ paths:
       tags:
         - wallet
       summary: Quỹ xóm và cấp xóm
-      description: "Quyền tối thiểu: member/guest."
+      description: "Minimum permission: member/guest."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5455,7 +5455,7 @@ paths:
       tags:
         - wallet
       summary: Sổ quỹ (công khai cho thành viên)
-      description: "Quyền tối thiểu: member."
+      description: "Minimum permission: member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5509,7 +5509,7 @@ paths:
       tags:
         - wallet
       summary: Góp Xu cá nhân vào quỹ xóm
-      description: "Quyền tối thiểu: member."
+      description: "Minimum permission: member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5524,7 +5524,7 @@ paths:
         - name: Idempotency-Key
           in: header
           required: true
-          description: UUID do client sinh cho mỗi ý định. Gửi lại cùng key thì nhận lại kết quả cũ.
+          description: A UUID the client generates for each intent. Resending the same key returns the earlier result.
           schema:
             type: string
             minLength: 8
@@ -5561,7 +5561,7 @@ components:
     bearer:
       type: http
       scheme: bearer
-      bearerFormat: "JWT (EdDSA, 15 phút)"
+      bearerFormat: "JWT (EdDSA, 15 minutes)"
     refreshCookie:
       type: apiKey
       in: cookie
@@ -5592,13 +5592,13 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorBody"
     E409:
-      description: "conflict và lỗi nghiệp vụ (insufficient_funds, handle_taken…)"
+      description: "conflict and business errors (insufficient_funds, handle_taken…)"
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorBody"
     E429:
-      description: rate_limited (kèm header Retry-After)
+      description: rate_limited (with a Retry-After header)
       content:
         application/json:
           schema:
@@ -5682,7 +5682,7 @@ components:
         - areaKey
         - questId
         - t
-      description: "Một area vừa mở khoá: bỏ tường chặn, bỏ phủ công trường, bắn pháo hoa."
+      description: "An area was just unlocked: remove the blocking wall, remove the construction site cover, launch fireworks."
     AuthResult:
       type: object
       properties:
@@ -5698,7 +5698,7 @@ components:
         - accessToken
         - accessTokenExpiresAt
         - user
-      description: "Kết quả đăng nhập/làm mới. RefreshToken đi trong cookie httpOnly `xom_rt`, không nằm trong body."
+      description: "Result of sign-in/refresh. The RefreshToken travels in the httpOnly cookie `xom_rt`, not in the body."
     Avatar:
       type: object
       properties:
@@ -5756,7 +5756,7 @@ components:
         - moving
         - presence
         - zoneId
-      description: "Avatar của một user trong space, như trong space:snapshot và avatar:joined."
+      description: "The avatar of a user in a space, as in space:snapshot and avatar:joined."
     AvatarJoinedMessage:
       type: object
       properties:
@@ -5773,7 +5773,7 @@ components:
         - type
         - avatar
         - t
-      description: Một avatar vừa vào space.
+      description: An avatar just entered the space.
     AvatarLeftMessage:
       type: object
       properties:
@@ -5797,7 +5797,7 @@ components:
         - userId
         - shortId
         - t
-      description: "Một avatar rời space (đóng tab, hết thời gian ân hạn, bị mời ra)."
+      description: "An avatar left the space (tab closed, grace period expired, removed)."
     AvatarLookChangedMessage:
       type: object
       properties:
@@ -5819,7 +5819,7 @@ components:
         - userId
         - look
         - t
-      description: User đổi diện mạo (qua REST PUT /v1/me/look).
+      description: A user changed their look (over REST PUT /v1/me/look).
     AvatarMoveMessage:
       type: object
       properties:
@@ -5850,7 +5850,7 @@ components:
         - tick
         - dx
         - dy
-      description: Ý định di chuyển (hướng + tick). Tối đa 20 lần/giây.
+      description: Movement intent (direction + tick). At most 20 times per second.
     AvatarsDeltaMessage:
       type: object
       properties:
@@ -5910,7 +5910,7 @@ components:
         - tick
         - t
         - avatars
-      description: Vị trí gộp mỗi tick (15 Hz). Chỉ chứa avatar thay đổi.
+      description: Positions batched per tick (15 Hz). Contains only avatars that changed.
     BallotRequest:
       type: object
       properties:
@@ -6063,7 +6063,7 @@ components:
           format: uri
       required:
         - url
-      description: "Link .ics riêng của user (một chiều, chứa token bí mật)."
+      description: "The user's private .ics link (one-way, contains a secret token)."
     CameraViewMessage:
       type: object
       properties:
@@ -6099,7 +6099,7 @@ components:
         - tw
         - th
         - zoomLevel
-      description: "Khung camera của client (giai đoạn 2, LOD). Gửi khi kéo, zoom, đổi cỡ cửa sổ."
+      description: "The client's camera frame (phase 2, LOD). Sent on pan, zoom and window resize."
     ChatHistoryMessage:
       type: object
       properties:
@@ -6123,7 +6123,7 @@ components:
         - channel
         - zoneId
         - chatMessages
-      description: "Lịch sử chat zone, gửi ngay sau zone:entered cho người vừa vào."
+      description: "Zone chat history, sent right after zone:entered to the person who just entered."
     ChatMessage:
       type: object
       properties:
@@ -6191,7 +6191,7 @@ components:
       required:
         - type
         - chatMessage
-      description: Một tin mới. Kênh space/zone hiện bong bóng 4 giây trên đầu avatar.
+      description: A new message. The space/zone channel shows a bubble above the avatar for 4 seconds.
     ChatRemovedMessage:
       type: object
       properties:
@@ -6217,7 +6217,7 @@ components:
         - chatMessageId
         - channel
         - t
-      description: Một tin bị xoá (người gửi tự xoá hoặc kiểm duyệt).
+      description: A message was deleted (by the sender or by moderation).
     ChatSendMessage:
       type: object
       properties:
@@ -6251,7 +6251,7 @@ components:
         - clientMsgId
         - channel
         - text
-      description: "Gửi tin vào kênh space, zone (zone đang đứng) hoặc dm."
+      description: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
     ChatSentBusEvent:
       type: object
       properties:
@@ -6374,7 +6374,7 @@ components:
         - $ref: "#/components/schemas/RhythmLeaveMessage"
         - $ref: "#/components/schemas/ItemSetStateMessage"
         - $ref: "#/components/schemas/ThanksSendMessage"
-      description: Mọi message client gửi lên world.
+      description: Every message the client sends to world.
     CollabContributedBusEvent:
       type: object
       properties:
@@ -6684,7 +6684,7 @@ components:
         - type
         - reason
         - retryable
-      description: Server sắp đóng connection (ngay sau đó là frame close). Cho client biết có nên nối lại không.
+      description: The server is about to close the connection (a close frame follows immediately). Tells the client whether to reconnect.
     ConnectionPingMessage:
       type: object
       properties:
@@ -6698,7 +6698,7 @@ components:
       required:
         - type
         - clientT
-      description: "Nhịp sống tầng ứng dụng, mỗi 1 giây. Dùng để đo RTT và ước lượng giờ server."
+      description: "Application-level heartbeat, every 1 second. Used to measure RTT and estimate server time."
     ConnectionPongMessage:
       type: object
       properties:
@@ -6729,7 +6729,7 @@ components:
         - t
         - tick
         - late
-      description: "Trả lời connection:ping: lặp lại clientT, kèm giờ server t, tick, late và slackMs."
+      description: "Reply to connection:ping: echoes clientT, with server time t, tick, late and slackMs."
     ConnectionTokenRequest:
       type: object
       properties:
@@ -7159,7 +7159,7 @@ components:
         - volume
         - lastZoomLevel
         - panels
-      description: "Cài đặt thiết bị (chỉ localStorage, không gửi lên server)."
+      description: "Device settings (localStorage only, never sent to the server)."
     DmThread:
       type: object
       properties:
@@ -7188,7 +7188,7 @@ components:
       required:
         - url
         - expiresAt
-      description: "URL GET ký ngắn hạn (5 phút, đề xuất) tại files.xom.app."
+      description: "Short-lived signed GET URL (5 minutes, proposed) at files.xom.app."
     EmailLoginResult:
       type: object
       properties:
@@ -7209,7 +7209,7 @@ components:
         - accessTokenExpiresAt
         - user
         - redirectPath
-      description: "Kết quả đăng nhập bằng magic link, kèm trang cần quay về."
+      description: "Result of signing in with a magic link, with the page to return to."
     EmailStartRequest:
       type: object
       properties:
@@ -7250,7 +7250,7 @@ components:
       required:
         - type
         - emoteKey
-      description: Bật một biểu cảm trên đầu avatar.
+      description: Show an emote above the avatar.
     EmoteShownMessage:
       type: object
       properties:
@@ -7274,7 +7274,7 @@ components:
         - userId
         - emoteKey
         - t
-      description: Một avatar vừa bật biểu cảm.
+      description: An avatar just showed an emote.
     ErrorBody:
       type: object
       properties:
@@ -7301,7 +7301,7 @@ components:
             - message
       required:
         - error
-      description: Hình dạng lỗi chung của mọi endpoint REST.
+      description: Common error shape of every REST endpoint.
     ErrorCode:
       type: string
       enum:
@@ -7339,7 +7339,7 @@ components:
         - rhythm_not_active
         - internal
         - unavailable
-      description: Mã lỗi chung cho REST và realtime.
+      description: Shared error codes for REST and realtime.
     File:
       type: object
       properties:
@@ -7740,7 +7740,7 @@ components:
         - fileId
         - change
         - t
-      description: "Tủ hoặc kệ đổi (thêm, xoá, ghim, bỏ ghim). Client tải lại danh sách qua REST."
+      description: "The cabinet or a shelf changed (add, delete, pin, unpin). The client reloads the list over REST."
     FocusCheckMessage:
       type: object
       properties:
@@ -7769,7 +7769,7 @@ components:
         - checkId
         - deadline
         - t
-      description: "Hỏi thăm \"Vẫn đang tập trung chứ?\" khoảng 60 phút một lần."
+      description: "Asks \"Vẫn đang tập trung chứ?\" (still focusing?) about once every 60 minutes."
     FocusConfirmMessage:
       type: object
       properties:
@@ -7788,7 +7788,7 @@ components:
         - type
         - focusSessionId
         - checkId
-      description: Trả lời hỏi thăm (một phím). Có thể trả lời qua REST từ thông báo đẩy.
+      description: Answer the check (one key). Can also be answered over REST from a push notification.
     FocusConfirmRequest:
       type: object
       properties:
@@ -7969,7 +7969,7 @@ components:
         - endedAt
         - focusedMinutes
         - t
-      description: Phiên tập trung kết thúc.
+      description: The focus session ended.
     FocusSession:
       type: object
       properties:
@@ -8089,7 +8089,7 @@ components:
         - type
         - clientMsgId
         - rhythm
-      description: Bắt đầu phiên tập trung. Mỗi user chỉ có một phiên; phiên cũ (tab khác) kết thúc với reason replaced.
+      description: Start a focus session. Each user has only one session; the old session (another tab) ends with reason replaced.
     FocusStartedBusEvent:
       type: object
       properties:
@@ -8165,7 +8165,7 @@ components:
         - type
         - focusSession
         - t
-      description: Phiên tập trung đã bắt đầu (gửi cho mọi tab của user).
+      description: A focus session has started (sent to every tab of the user).
     FocusStats:
       type: object
       properties:
@@ -8210,7 +8210,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: Dừng phiên tập trung. Phần đã tập trung vẫn được tính.
+      description: Stop the focus session. The time already focused still counts.
     FollowCreatedBusEvent:
       type: object
       properties:
@@ -8714,7 +8714,7 @@ components:
         - dir
         - zoneId
         - t
-      description: Một SpaceItem đổi chỗ (Owner/Admin dời qua REST).
+      description: A SpaceItem moved (moved by Owner/Admin over REST).
     ItemPlacedMessage:
       type: object
       properties:
@@ -8731,7 +8731,7 @@ components:
         - type
         - spaceItem
         - t
-      description: "Một SpaceItem mới xuất hiện (mua xong, lấy từ kho ra)."
+      description: "A new SpaceItem appears (just bought, or taken out of storage)."
     ItemPurchasedBusEvent:
       type: object
       properties:
@@ -8871,7 +8871,7 @@ components:
         - type
         - spaceItemId
         - t
-      description: Một SpaceItem bị cất hoặc xoá khỏi bản đồ.
+      description: A SpaceItem was stored or removed from the map.
     ItemSetStateMessage:
       type: object
       properties:
@@ -8893,7 +8893,7 @@ components:
         - clientMsgId
         - spaceItemId
         - state
-      description: "Đổi trạng thái đồ vật có công dụng (bật/tắt radio, đổi trang PDF trên máy chiếu…). Phải đứng gần hoặc cùng zone (đề xuất)."
+      description: "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Must be standing nearby or in the same zone (proposed)."
     ItemShapes:
       type: object
       properties:
@@ -9018,7 +9018,7 @@ components:
             - function
             - level
             - fileCount
-      description: "Trạng thái thay đổi được của SpaceItem có công dụng (radio, máy chiếu, máy quay, linh vật, kệ)."
+      description: "Mutable state of a SpaceItem that has a function (radio, projector, recorder, mascot, shelf)."
     ItemStateChangedMessage:
       type: object
       properties:
@@ -9047,7 +9047,7 @@ components:
         - state
         - byUserId
         - t
-      description: "Trạng thái đồ vật đổi (radio phát bài, máy chiếu sang trang, linh vật đổi tâm trạng, kệ được nâng cấp)."
+      description: "An item's state changed (the radio plays a track, the projector turns a page, the mascot changes mood, a shelf is upgraded)."
     ItemUpgradedBusEvent:
       type: object
       properties:
@@ -9126,7 +9126,7 @@ components:
               - use
       required:
         - keys
-      description: Public key (EdDSA/Ed25519) để service khác kiểm tra AccessToken.
+      description: Public key (EdDSA/Ed25519) that other services use to verify the AccessToken.
     LedgerEntry:
       type: object
       properties:
@@ -9739,7 +9739,7 @@ components:
         - body
         - outfit
         - hair
-      description: "Diện mạo avatar: `body` (thân kèm mắt, ba tông da), `outfit` (trang phục), `hair` (tóc, null là đầu trọc)."
+      description: "Avatar look: `body` (body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, null means bald)."
     LookChangedBusEvent:
       type: object
       properties:
@@ -9796,7 +9796,7 @@ components:
       required:
         - itemKey
         - variant
-      description: "Lựa chọn của một lớp có biến thể màu: kiểu (`itemKey`) và số biến thể (`variant`, hai chữ số)."
+      description: "The choice for a layer that has color variants: the style (`itemKey`) and the variant number (`variant`, two digits)."
     MarkNotificationsReadRequest:
       anyOf:
         - type: object
@@ -9891,7 +9891,7 @@ components:
         - token
         - expiresAt
         - canPublish
-      description: "MediaToken LiveKit, hết hạn 1 giờ."
+      description: "LiveKit MediaToken, expires after 1 hour."
     MediaGrantedMessage:
       type: object
       properties:
@@ -9927,7 +9927,7 @@ components:
         - token
         - expiresAt
         - canPublish
-      description: "MediaToken để vào media room: space-{spaceId} khi join space, zone-{zoneId} khi vào zone. Hết hạn 1 giờ."
+      description: "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 1 hour."
     MediaRenewMessage:
       type: object
       properties:
@@ -9940,7 +9940,7 @@ components:
       required:
         - type
         - mediaRoom
-      description: "Xin MediaToken mới trước khi hết hạn (≥ 5 phút trước, đề xuất). Server trả media:granted."
+      description: "Request a new MediaToken before expiry (≥ 5 minutes before, proposed). The server replies with media:granted."
     MediaRevokedMessage:
       type: object
       properties:
@@ -9966,7 +9966,7 @@ components:
         - mediaRoom
         - reason
         - t
-      description: "Client phải rời media room (ra khỏi zone, zone đổi sang quiet, bị mời ra)."
+      description: "The client must leave the media room (left the zone, the zone switched to quiet, removed)."
     MediaTokenRequest:
       type: object
       properties:
@@ -10342,7 +10342,7 @@ components:
         - meetupId
         - zoneId
         - t
-      description: "Sự kiện kết thúc: gỡ biển."
+      description: "The meetup ended: the sign is removed."
     MeetupRemindedBusEvent:
       type: object
       properties:
@@ -10472,7 +10472,7 @@ components:
         - type
         - meetup
         - t
-      description: "Sự kiện bắt đầu: biển trên bản đồ ở zone tổ chức."
+      description: "The meetup started: a sign on the map in the hosting zone."
     MeetupStartingMessage:
       type: object
       properties:
@@ -10489,7 +10489,7 @@ components:
         - type
         - meetup
         - t
-      description: "Nhắc 10 phút trước giờ bắt đầu, có nút \"Đi tới\"."
+      description: "Reminder 10 minutes before the start time, with a \"Đi tới\" (go there) button."
     MeetupUpdatedBusEvent:
       type: object
       properties:
@@ -10697,7 +10697,7 @@ components:
         - muteSpaceChat
         - pinned
         - updatedAt
-      description: Cài đặt của tôi trong một xóm (cột space_members.settings).
+      description: My settings in one space (column space_members.settings).
     MemberUpdatedBusEvent:
       type: object
       properties:
@@ -10766,7 +10766,7 @@ components:
         - type
         - clientMsgId
         - t
-      description: Xác nhận đã xử lý một message C→S có clientMsgId. Gửi lại cùng clientMsgId thì nhận lại ack cũ (khử trùng).
+      description: Acknowledges that a C→S message with a clientMsgId was processed. Resending the same clientMsgId returns the old ack (deduplication).
     MessageRejectedMessage:
       type: object
       properties:
@@ -10793,7 +10793,7 @@ components:
         - type
         - refType
         - code
-      description: "Từ chối một message C→S: sai schema, thiếu quyền, vượt tần suất, sai trạng thái."
+      description: "Rejects a C→S message: bad schema, missing permission, rate exceeded, wrong state."
     MoveSpaceItemRequest:
       type: object
       properties:
@@ -11050,7 +11050,7 @@ components:
         - type
         - notification
         - unreadCount
-      description: Thông báo mới cho user (chuông).
+      description: A new notification for the user (bell).
     PhotoUploadRequest:
       type: object
       properties:
@@ -11269,7 +11269,7 @@ components:
       required:
         - state
         - activity
-      description: "Trạng thái của user: online/away/busy/offline kèm activity nếu có."
+      description: "User status: online/away/busy/offline, with an activity if there is one."
     PresenceChangedMessage:
       type: object
       properties:
@@ -11291,7 +11291,7 @@ components:
         - userId
         - presence
         - t
-      description: Trạng thái hoặc activity của một user đổi (gộp theo tick).
+      description: "A user's status or activity changed (batched per tick)."
     PresenceSetMessage:
       type: object
       properties:
@@ -11307,7 +11307,7 @@ components:
       required:
         - type
         - state
-      description: "Tự đặt trạng thái: busy (không làm phiền), away (client không thấy thao tác > 10 phút), online."
+      description: "Set your own status: busy (do not disturb), away (the client has seen no input for > 10 minutes), online."
     Profile:
       type: object
       properties:
@@ -11459,7 +11459,7 @@ components:
       required:
         - endpoint
         - keys
-      description: Web Push (VAPID) subscription của trình duyệt.
+      description: "The browser's Web Push (VAPID) subscription."
     Quest:
       type: object
       properties:
@@ -11630,7 +11630,7 @@ components:
         - target
         - completed
         - t
-      description: Tiến độ nhiệm vụ/công trình đổi. Gộp tối đa 1 lần/5 giây mỗi quest (đề xuất).
+      description: Quest/build progress changed. Coalesced to at most once every 5 seconds per quest (proposed).
     ReactionAddedBusEvent:
       type: object
       properties:
@@ -11967,7 +11967,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: Nhập nhịp chung đang chạy của zone đang đứng (vào giữa chừng thì nhập chu kỳ đang chạy).
+      description: Join the running zone rhythm of the zone you are standing in (joining midway joins the current cycle).
     RhythmLeaveMessage:
       type: object
       properties:
@@ -11981,7 +11981,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: Rời nhịp chung (vẫn ở trong zone). Ra khỏi zone thì tự rời.
+      description: Leave the zone rhythm (stay in the zone). Leaving the zone leaves it automatically.
     RhythmStartMessage:
       type: object
       properties:
@@ -12001,7 +12001,7 @@ components:
         - type
         - clientMsgId
         - rhythm
-      description: Bật nhịp chung cho zone đang đứng. Người bật tự nhập nhịp.
+      description: Turn on a zone rhythm in the zone you are standing in. The person who turns it on joins it automatically.
     RhythmStateMessage:
       type: object
       properties:
@@ -12025,7 +12025,7 @@ components:
         - zoneId
         - zoneRhythm
         - t
-      description: "Trạng thái nhịp chung của zone đổi (bật, tắt, có người nhập/rời, đổi pha)."
+      description: "The zone's rhythm state changed (turned on, turned off, someone joined/left, phase change)."
     RhythmStopMessage:
       type: object
       properties:
@@ -12039,7 +12039,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: "Tắt nhịp chung của zone đang đứng (ai trong zone cũng tắt được, đề xuất)."
+      description: "Turn off the zone rhythm of the zone you are standing in (anyone in the zone can turn it off, proposed)."
     RsvpRequest:
       type: object
       properties:
@@ -12109,7 +12109,7 @@ components:
         - text
         - fileId
         - t
-      description: ChatMessage trong realtime (thời gian là epoch ms).
+      description: ChatMessage in realtime (time is epoch ms).
     SearchResponse:
       type: object
       properties:
@@ -12229,7 +12229,7 @@ components:
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
-      description: Mọi message world gửi xuống client.
+      description: Every message world sends to the client.
     ShelfSummary:
       type: object
       properties:
@@ -12264,7 +12264,7 @@ components:
         - fileCount
         - capacity
         - pinnedFileIds
-      description: "Tóm tắt kệ tài liệu của zone, để thanh bên tự hiện khi bước vào."
+      description: "Summary of the zone's document shelf, so the sidebar opens it on entering."
     Space:
       type: object
       properties:
@@ -12497,7 +12497,7 @@ components:
         - type
         - spaceId
         - protocolVersion
-      description: Message đầu tiên sau khi mở connection. Server trả space:snapshot.
+      description: First message after opening the connection. The server replies with space:snapshot.
     SpaceLeaveMessage:
       type: object
       properties:
@@ -12506,7 +12506,7 @@ components:
           const: space:leave
       required:
         - type
-      description: Rời space chủ động (không giữ chỗ trong thời gian ân hạn). Server đóng connection với reason normal.
+      description: Leave the space on purpose (no seat is held during the grace period). The server closes the connection with reason normal.
     SpaceLevelChangedBusEvent:
       type: object
       properties:
@@ -12565,7 +12565,7 @@ components:
         - type
         - spaceLevel
         - t
-      description: Cấp xóm tăng.
+      description: The space level went up.
     SpacePurchaseRequest:
       type: object
       properties:
@@ -12686,7 +12686,7 @@ components:
         - areas
         - spaceItems
         - activeMeetups
-      description: "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa. zoneAccess là danh sách zone riêng tư người nhận được vào (zone_access)."
+      description: "The whole space state, sent on join, on reconnect and on a long-distance teleport. zoneAccess is the list of private zones the recipient may enter (zone_access)."
     SpaceStats:
       type: object
       properties:
@@ -12863,7 +12863,7 @@ components:
         - toUserId
         - fileId
         - t
-      description: Một lời cảm ơn vừa được gửi (hiệu ứng trái tim).
+      description: A thank-you was just sent (heart effect).
     ThanksSendMessage:
       type: object
       properties:
@@ -12886,7 +12886,7 @@ components:
         - type
         - clientMsgId
         - toUserId
-      description: Cảm ơn một người (có thể kèm file). Luật hợp lệ và trần thưởng do server tính.
+      description: Thank a person (a file can be attached). The server computes the validity rules and the reward cap.
     ThanksSentBusEvent:
       type: object
       properties:
@@ -13262,7 +13262,7 @@ components:
             - system
             - "on"
             - "off"
-      description: "PATCH từng phần (deep merge). Có `revision` thì server kiểm tra trùng khớp."
+      description: "Partial PATCH (deep merge). If `revision` is present the server checks that it matches."
     UpdateZoneRequest:
       type: object
       properties:
@@ -13491,7 +13491,7 @@ components:
         - display
         - reducedMotion
         - updatedAt
-      description: "Cài đặt tài khoản (server, bảng user_settings). Server trả bản đầy đủ đã trộn mặc định."
+      description: "Account settings (server, table user_settings). The server returns the full version with defaults merged in."
     UserSummary:
       type: object
       properties:
@@ -13912,7 +13912,7 @@ components:
         - reason
         - ledgerEntryId
         - t
-      description: "Số dư ví đổi. Ví user: chỉ user đó. Quỹ xóm: cả space."
+      description: "A wallet balance changed. User wallet: only that user. Space fund: the whole space."
     World:
       type: object
       properties:
@@ -14051,7 +14051,7 @@ components:
         - type
         - zoneIds
         - t
-      description: "Danh sách zone riêng tư người nhận được vào (zone_access) vừa đổi. Thay toàn bộ danh sách đã biết, kể cả danh sách rỗng."
+      description: "The list of private zones the recipient may enter (zone_access) just changed. Replaces the whole known list, even when the list is empty."
     ZoneAnswerMessage:
       type: object
       properties:
@@ -14073,7 +14073,7 @@ components:
         - clientMsgId
         - userId
         - accept
-      description: Người trong zone trả lời một lượt xin vào. Câu trả lời đầu tiên thắng.
+      description: A person in the zone answers a knock. The first answer wins.
     ZoneBlockedMessage:
       type: object
       properties:
@@ -14102,7 +14102,7 @@ components:
         - reason
         - canKnock
         - t
-      description: World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
+      description: World blocks the avatar at the zone boundary (treated as a wall). Sent at most once every 2 seconds per zone (proposed).
     ZoneCancelKnockMessage:
       type: object
       properties:
@@ -14116,7 +14116,7 @@ components:
       required:
         - type
         - zoneId
-      description: Huỷ lượt xin vào đang chờ.
+      description: Cancel the pending knock.
     ZoneConfiguredBusEvent:
       type: object
       properties:
@@ -14214,7 +14214,7 @@ components:
         - privacy
         - mode
         - t
-      description: "Owner/Admin đổi tên hoặc cài đặt zone (privacy, mode) qua REST."
+      description: "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST."
     ZoneContext:
       type: object
       properties:
@@ -14332,7 +14332,7 @@ components:
         - userId
         - via
         - t
-      description: Một avatar bước vào zone. Bản gửi cho chính người đó kèm context; sau đó là chat:history và media:granted.
+      description: An avatar entered a zone. The copy sent to that person includes context; chat:history and media:granted follow.
     ZoneKnockAnsweredMessage:
       type: object
       properties:
@@ -14378,7 +14378,7 @@ components:
         - byUserId
         - passUntil
         - t
-      description: "Kết quả lượt xin vào: accepted, declined, expired (60 giây), cancelled."
+      description: "Outcome of a knock: accepted, declined, expired (60 seconds), cancelled."
     ZoneKnockMessage:
       type: object
       properties:
@@ -14397,7 +14397,7 @@ components:
         - type
         - clientMsgId
         - zoneId
-      description: "Xin vào một zone đang khoá. Avatar phải đứng sát ranh giới zone (≤ 2 ô, đề xuất)."
+      description: "Knock to enter a locked zone. The avatar must stand right at the zone boundary (≤ 2 tiles, proposed)."
     ZoneKnockedMessage:
       type: object
       properties:
@@ -14430,7 +14430,7 @@ components:
         - displayName
         - expiresAt
         - t
-      description: "Có người xin vào zone (\"An muốn vào\"). Hết hạn sau 60 giây (đề xuất)."
+      description: "Someone knocks to enter the zone (\"An muốn vào\", An wants to come in). Expires after 60 seconds (proposed)."
     ZoneLeftBusEvent:
       type: object
       properties:
@@ -14514,7 +14514,7 @@ components:
         - zoneId
         - userId
         - t
-      description: Một avatar ra khỏi zone.
+      description: An avatar left a zone.
     ZoneLockMessage:
       type: object
       properties:
@@ -14528,7 +14528,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: "Khoá zone đang đứng (zone open, có người). Zone lấy theo vị trí server giữ."
+      description: Lock the zone you are standing in (an open zone with people in it). The zone is taken from the position the server holds.
     ZoneLockedMessage:
       type: object
       properties:
@@ -14552,7 +14552,7 @@ components:
         - zoneId
         - byUserId
         - t
-      description: "Zone vừa bị khoá (bản đồ hiện ổ khoá, cả ở mức toàn cảnh)."
+      description: "A zone was just locked (the map shows a padlock, also at overview zoom)."
     ZoneRhythm:
       type: object
       properties:
@@ -14650,7 +14650,7 @@ components:
         - lockedBy
         - zoneRhythm
         - activeMeetupId
-      description: Trạng thái hiện tại của một zone trong space.
+      description: Current state of a zone in a space.
     ZoneUnlockMessage:
       type: object
       properties:
@@ -14664,7 +14664,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: Mở khoá zone đang đứng.
+      description: Unlock the zone you are standing in.
     ZoneUnlockedMessage:
       type: object
       properties:
@@ -14696,4 +14696,4 @@ components:
         - byUserId
         - reason
         - t
-      description: "Zone mở khoá: có người bấm mở (manual) hoặc người cuối cùng đã rời (emptied)."
+      description: "A zone was unlocked: someone unlocked it (manual) or the last person left (emptied)."

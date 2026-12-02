@@ -27,5 +27,5 @@
     "endpoint",
     "keys"
   ],
-  "description": "Web Push (VAPID) subscription của trình duyệt."
+  "description": "The browser's Web Push (VAPID) subscription."
 }

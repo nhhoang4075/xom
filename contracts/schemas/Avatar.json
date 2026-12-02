@@ -76,5 +76,5 @@
     "presence",
     "zoneId"
   ],
-  "description": "Avatar của một user trong space, như trong space:snapshot và avatar:joined."
+  "description": "The avatar of a user in a space, as in space:snapshot and avatar:joined."
 }

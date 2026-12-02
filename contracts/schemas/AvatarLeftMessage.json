@@ -29,5 +29,5 @@
     "shortId",
     "t"
   ],
-  "description": "Một avatar rời space (đóng tab, hết thời gian ân hạn, bị mời ra)."
+  "description": "An avatar left the space (tab closed, grace period expired, removed)."
 }

@@ -17,5 +17,5 @@
     "type",
     "clientMsgId"
   ],
-  "description": "Tắt nhịp chung của zone đang đứng (ai trong zone cũng tắt được, đề xuất)."
+  "description": "Turn off the zone rhythm of the zone you are standing in (anyone in the zone can turn it off, proposed)."
 }

@@ -47,5 +47,5 @@
     "completed",
     "t"
   ],
-  "description": "Tiến độ nhiệm vụ/công trình đổi. Gộp tối đa 1 lần/5 giây mỗi quest (đề xuất)."
+  "description": "Quest/build progress changed. Coalesced to at most once every 5 seconds per quest (proposed)."
 }

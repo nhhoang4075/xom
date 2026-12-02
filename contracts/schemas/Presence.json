@@ -32,5 +32,5 @@
     "state",
     "activity"
   ],
-  "description": "Trạng thái của user: online/away/busy/offline kèm activity nếu có."
+  "description": "User status: online/away/busy/offline, with an activity if there is one."
 }

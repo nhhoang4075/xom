@@ -21,5 +21,5 @@
     "spaceItem",
     "t"
   ],
-  "description": "Một SpaceItem mới xuất hiện (mua xong, lấy từ kho ra)."
+  "description": "A new SpaceItem appears (just bought, or taken out of storage)."
 }

@@ -21,5 +21,5 @@
     "focusSession",
     "t"
   ],
-  "description": "Phiên tập trung đã bắt đầu (gửi cho mọi tab của user)."
+  "description": "A focus session has started (sent to every tab of the user)."
 }

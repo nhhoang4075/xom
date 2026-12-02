@@ -44,5 +44,5 @@
     "th",
     "zoomLevel"
   ],
-  "description": "Khung camera của client (giai đoạn 2, LOD). Gửi khi kéo, zoom, đổi cỡ cửa sổ."
+  "description": "The client's camera frame (phase 2, LOD). Sent on pan, zoom and window resize."
 }

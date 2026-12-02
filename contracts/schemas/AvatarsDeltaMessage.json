@@ -86,5 +86,5 @@
     "t",
     "avatars"
   ],
-  "description": "Vị trí gộp mỗi tick (15 Hz). Chỉ chứa avatar thay đổi."
+  "description": "Positions batched per tick (15 Hz). Contains only avatars that changed."
 }

@@ -30,5 +30,5 @@
     "clientMsgId",
     "rhythm"
   ],
-  "description": "Bắt đầu phiên tập trung. Mỗi user chỉ có một phiên; phiên cũ (tab khác) kết thúc với reason replaced."
+  "description": "Start a focus session. Each user has only one session; the old session (another tab) ends with reason replaced."
 }

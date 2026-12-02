@@ -34,5 +34,5 @@
     "zoneRhythm",
     "t"
   ],
-  "description": "Trạng thái nhịp chung của zone đổi (bật, tắt, có người nhập/rời, đổi pha)."
+  "description": "The zone's rhythm state changed (turned on, turned off, someone joined/left, phase change)."
 }

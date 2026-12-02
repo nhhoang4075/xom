@@ -65,5 +65,5 @@
     "passUntil",
     "t"
   ],
-  "description": "Kết quả lượt xin vào: accepted, declined, expired (60 giây), cancelled."
+  "description": "Outcome of a knock: accepted, declined, expired (60 seconds), cancelled."
 }

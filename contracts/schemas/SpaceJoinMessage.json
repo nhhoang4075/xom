@@ -27,5 +27,5 @@
     "spaceId",
     "protocolVersion"
   ],
-  "description": "Message đầu tiên sau khi mở connection. Server trả space:snapshot."
+  "description": "First message after opening the connection. The server replies with space:snapshot."
 }

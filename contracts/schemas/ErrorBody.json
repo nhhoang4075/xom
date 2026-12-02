@@ -37,5 +37,5 @@
   "required": [
     "error"
   ],
-  "description": "Hình dạng lỗi chung của mọi endpoint REST."
+  "description": "Common error shape of every REST endpoint."
 }

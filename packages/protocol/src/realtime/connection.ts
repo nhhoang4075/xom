@@ -10,7 +10,7 @@ export const ConnectionPing = defineMessage(
   { clientT: EpochMs },
   {
     direction: "c2s",
-    summary: "Nhịp sống tầng ứng dụng, mỗi 1 giây. Dùng để đo RTT và ước lượng giờ server.",
+    summary: "Application-level heartbeat, every 1 second. Used to measure RTT and estimate server time.",
     rate: perSecond(1),
   },
 );
@@ -26,8 +26,8 @@ export const ConnectionPong = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Trả lời connection:ping: lặp lại clientT, kèm giờ server t, tick, late và slackMs.",
-    audience: "người gửi ping",
+    summary: "Reply to connection:ping: echoes clientT, with server time t, tick, late and slackMs.",
+    audience: "the ping sender",
   },
 );
 
@@ -40,8 +40,9 @@ export const ConnectionClosing = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Server sắp đóng connection (ngay sau đó là frame close). Cho client biết có nên nối lại không.",
-    audience: "connection bị đóng",
+    summary:
+      "The server is about to close the connection (a close frame follows immediately). Tells the client whether to reconnect.",
+    audience: "the connection being closed",
   },
 );
 
@@ -55,8 +56,8 @@ export const MessageAcked = defineMessage(
   {
     direction: "s2c",
     summary:
-      "Xác nhận đã xử lý một message C→S có clientMsgId. Gửi lại cùng clientMsgId thì nhận lại ack cũ (khử trùng).",
-    audience: "người gửi",
+      "Acknowledges that a C→S message with a clientMsgId was processed. Resending the same clientMsgId returns the old ack (deduplication).",
+    audience: "the sender",
   },
 );
 
@@ -71,7 +72,7 @@ export const MessageRejected = defineMessage(
   },
   {
     direction: "s2c",
-    summary: "Từ chối một message C→S: sai schema, thiếu quyền, vượt tần suất, sai trạng thái.",
-    audience: "người gửi",
+    summary: "Rejects a C→S message: bad schema, missing permission, rate exceeded, wrong state.",
+    audience: "the sender",
   },
 );

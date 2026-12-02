@@ -40,5 +40,5 @@
     "expiresAt",
     "t"
   ],
-  "description": "Có người xin vào zone (\"An muốn vào\"). Hết hạn sau 60 giây (đề xuất)."
+  "description": "Someone knocks to enter the zone (\"An muốn vào\", An wants to come in). Expires after 60 seconds (proposed)."
 }

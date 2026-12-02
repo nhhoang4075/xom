@@ -170,5 +170,5 @@
       ]
     }
   ],
-  "description": "Trạng thái thay đổi được của SpaceItem có công dụng (radio, máy chiếu, máy quay, linh vật, kệ)."
+  "description": "Mutable state of a SpaceItem that has a function (radio, projector, recorder, mascot, shelf)."
 }

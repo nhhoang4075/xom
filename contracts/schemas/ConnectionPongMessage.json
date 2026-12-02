@@ -38,5 +38,5 @@
     "tick",
     "late"
   ],
-  "description": "Trả lời connection:ping: lặp lại clientT, kèm giờ server t, tick, late và slackMs."
+  "description": "Reply to connection:ping: echoes clientT, with server time t, tick, late and slackMs."
 }

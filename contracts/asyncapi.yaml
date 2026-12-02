@@ -1,20 +1,20 @@
-# SINH TỰ ĐỘNG từ packages/protocol (bun run contracts). Không sửa tay.
+# GENERATED from packages/protocol (bun run contracts). Do not edit by hand.
 asyncapi: 3.0.0
 info:
   title: Xóm realtime + EventBus
   version: 3.0.0
-  description: "Sinh tự động từ packages/protocol. World: WebSocket binary, mỗi frame một message MessagePack, phân biệt bằng `type`. EventBus: Redis Stream `bus:activity`, field `type` + `payload` (JSON). Spec: spec/04-realtime.md."
+  description: "Generated from packages/protocol. World: binary WebSocket, one MessagePack message per frame, distinguished by `type`. EventBus: Redis Stream `bus:activity`, fields `type` + `payload` (JSON). Spec: spec/04-realtime.md."
 defaultContentType: application/msgpack
 servers:
   world:
     host: world.xom.app
     protocol: wss
     pathname: /ws
-    description: Mở bằng ?token=<connectionToken> (POST /v1/connection-tokens).
+    description: Open with ?token=<connectionToken> (POST /v1/connection-tokens).
   bus:
     host: redis.railway.internal:6379
     protocol: redis
-    description: Mạng riêng Railway.
+    description: Railway private network.
 channels:
   world:
     address: /ws
@@ -247,7 +247,7 @@ channels:
 operations:
   receiveClientMessages:
     action: receive
-    summary: World nhận từ client
+    summary: World receives from clients
     channel:
       $ref: "#/channels/world"
     messages:
@@ -276,7 +276,7 @@ operations:
       - $ref: "#/channels/world/messages/MediaRenew"
   sendServerMessages:
     action: send
-    summary: World gửi xuống client
+    summary: World sends to clients
     channel:
       $ref: "#/channels/world"
     messages:
@@ -325,7 +325,7 @@ operations:
       - $ref: "#/channels/world/messages/MediaRevoked"
   publishBusEvents:
     action: send
-    summary: api/world/collab/worker ghi BusEvent (XADD)
+    summary: api/world/collab/worker write BusEvent (XADD)
     channel:
       $ref: "#/channels/busActivity"
     messages:
@@ -446,7 +446,7 @@ components:
         - areaKey
         - questId
         - t
-      description: "Một area vừa mở khoá: bỏ tường chặn, bỏ phủ công trường, bắn pháo hoa."
+      description: "An area was just unlocked: remove the blocking wall, remove the construction site cover, launch fireworks."
     AuthResult:
       type: object
       properties:
@@ -462,7 +462,7 @@ components:
         - accessToken
         - accessTokenExpiresAt
         - user
-      description: "Kết quả đăng nhập/làm mới. RefreshToken đi trong cookie httpOnly `xom_rt`, không nằm trong body."
+      description: "Result of sign-in/refresh. The RefreshToken travels in the httpOnly cookie `xom_rt`, not in the body."
     Avatar:
       type: object
       properties:
@@ -520,7 +520,7 @@ components:
         - moving
         - presence
         - zoneId
-      description: "Avatar của một user trong space, như trong space:snapshot và avatar:joined."
+      description: "The avatar of a user in a space, as in space:snapshot and avatar:joined."
     AvatarJoinedMessage:
       type: object
       properties:
@@ -537,7 +537,7 @@ components:
         - type
         - avatar
         - t
-      description: Một avatar vừa vào space.
+      description: An avatar just entered the space.
     AvatarLeftMessage:
       type: object
       properties:
@@ -561,7 +561,7 @@ components:
         - userId
         - shortId
         - t
-      description: "Một avatar rời space (đóng tab, hết thời gian ân hạn, bị mời ra)."
+      description: "An avatar left the space (tab closed, grace period expired, removed)."
     AvatarLookChangedMessage:
       type: object
       properties:
@@ -583,7 +583,7 @@ components:
         - userId
         - look
         - t
-      description: User đổi diện mạo (qua REST PUT /v1/me/look).
+      description: A user changed their look (over REST PUT /v1/me/look).
     AvatarMoveMessage:
       type: object
       properties:
@@ -614,7 +614,7 @@ components:
         - tick
         - dx
         - dy
-      description: Ý định di chuyển (hướng + tick). Tối đa 20 lần/giây.
+      description: Movement intent (direction + tick). At most 20 times per second.
     AvatarsDeltaMessage:
       type: object
       properties:
@@ -674,7 +674,7 @@ components:
         - tick
         - t
         - avatars
-      description: Vị trí gộp mỗi tick (15 Hz). Chỉ chứa avatar thay đổi.
+      description: Positions batched per tick (15 Hz). Contains only avatars that changed.
     BallotRequest:
       type: object
       properties:
@@ -827,7 +827,7 @@ components:
           format: uri
       required:
         - url
-      description: "Link .ics riêng của user (một chiều, chứa token bí mật)."
+      description: "The user's private .ics link (one-way, contains a secret token)."
     CameraViewMessage:
       type: object
       properties:
@@ -863,7 +863,7 @@ components:
         - tw
         - th
         - zoomLevel
-      description: "Khung camera của client (giai đoạn 2, LOD). Gửi khi kéo, zoom, đổi cỡ cửa sổ."
+      description: "The client's camera frame (phase 2, LOD). Sent on pan, zoom and window resize."
     ChatHistoryMessage:
       type: object
       properties:
@@ -887,7 +887,7 @@ components:
         - channel
         - zoneId
         - chatMessages
-      description: "Lịch sử chat zone, gửi ngay sau zone:entered cho người vừa vào."
+      description: "Zone chat history, sent right after zone:entered to the person who just entered."
     ChatMessage:
       type: object
       properties:
@@ -955,7 +955,7 @@ components:
       required:
         - type
         - chatMessage
-      description: Một tin mới. Kênh space/zone hiện bong bóng 4 giây trên đầu avatar.
+      description: A new message. The space/zone channel shows a bubble above the avatar for 4 seconds.
     ChatRemovedMessage:
       type: object
       properties:
@@ -981,7 +981,7 @@ components:
         - chatMessageId
         - channel
         - t
-      description: Một tin bị xoá (người gửi tự xoá hoặc kiểm duyệt).
+      description: A message was deleted (by the sender or by moderation).
     ChatSendMessage:
       type: object
       properties:
@@ -1015,7 +1015,7 @@ components:
         - clientMsgId
         - channel
         - text
-      description: "Gửi tin vào kênh space, zone (zone đang đứng) hoặc dm."
+      description: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
     ChatSentBusEvent:
       type: object
       properties:
@@ -1138,7 +1138,7 @@ components:
         - $ref: "#/components/schemas/RhythmLeaveMessage"
         - $ref: "#/components/schemas/ItemSetStateMessage"
         - $ref: "#/components/schemas/ThanksSendMessage"
-      description: Mọi message client gửi lên world.
+      description: Every message the client sends to world.
     CollabContributedBusEvent:
       type: object
       properties:
@@ -1448,7 +1448,7 @@ components:
         - type
         - reason
         - retryable
-      description: Server sắp đóng connection (ngay sau đó là frame close). Cho client biết có nên nối lại không.
+      description: The server is about to close the connection (a close frame follows immediately). Tells the client whether to reconnect.
     ConnectionPingMessage:
       type: object
       properties:
@@ -1462,7 +1462,7 @@ components:
       required:
         - type
         - clientT
-      description: "Nhịp sống tầng ứng dụng, mỗi 1 giây. Dùng để đo RTT và ước lượng giờ server."
+      description: "Application-level heartbeat, every 1 second. Used to measure RTT and estimate server time."
     ConnectionPongMessage:
       type: object
       properties:
@@ -1493,7 +1493,7 @@ components:
         - t
         - tick
         - late
-      description: "Trả lời connection:ping: lặp lại clientT, kèm giờ server t, tick, late và slackMs."
+      description: "Reply to connection:ping: echoes clientT, with server time t, tick, late and slackMs."
     ConnectionTokenRequest:
       type: object
       properties:
@@ -1924,7 +1924,7 @@ components:
         - volume
         - lastZoomLevel
         - panels
-      description: "Cài đặt thiết bị (chỉ localStorage, không gửi lên server)."
+      description: "Device settings (localStorage only, never sent to the server)."
     DmThread:
       type: object
       properties:
@@ -1953,7 +1953,7 @@ components:
       required:
         - url
         - expiresAt
-      description: "URL GET ký ngắn hạn (5 phút, đề xuất) tại files.xom.app."
+      description: "Short-lived signed GET URL (5 minutes, proposed) at files.xom.app."
     EmailLoginResult:
       type: object
       properties:
@@ -1974,7 +1974,7 @@ components:
         - accessTokenExpiresAt
         - user
         - redirectPath
-      description: "Kết quả đăng nhập bằng magic link, kèm trang cần quay về."
+      description: "Result of signing in with a magic link, with the page to return to."
     EmailStartRequest:
       type: object
       properties:
@@ -2015,7 +2015,7 @@ components:
       required:
         - type
         - emoteKey
-      description: Bật một biểu cảm trên đầu avatar.
+      description: Show an emote above the avatar.
     EmoteShownMessage:
       type: object
       properties:
@@ -2039,7 +2039,7 @@ components:
         - userId
         - emoteKey
         - t
-      description: Một avatar vừa bật biểu cảm.
+      description: An avatar just showed an emote.
     ErrorBody:
       type: object
       properties:
@@ -2066,7 +2066,7 @@ components:
             - message
       required:
         - error
-      description: Hình dạng lỗi chung của mọi endpoint REST.
+      description: Common error shape of every REST endpoint.
     ErrorCode:
       type: string
       enum:
@@ -2104,7 +2104,7 @@ components:
         - rhythm_not_active
         - internal
         - unavailable
-      description: Mã lỗi chung cho REST và realtime.
+      description: Shared error codes for REST and realtime.
     File:
       type: object
       properties:
@@ -2505,7 +2505,7 @@ components:
         - fileId
         - change
         - t
-      description: "Tủ hoặc kệ đổi (thêm, xoá, ghim, bỏ ghim). Client tải lại danh sách qua REST."
+      description: "The cabinet or a shelf changed (add, delete, pin, unpin). The client reloads the list over REST."
     FocusCheckMessage:
       type: object
       properties:
@@ -2534,7 +2534,7 @@ components:
         - checkId
         - deadline
         - t
-      description: "Hỏi thăm \"Vẫn đang tập trung chứ?\" khoảng 60 phút một lần."
+      description: "Asks \"Vẫn đang tập trung chứ?\" (still focusing?) about once every 60 minutes."
     FocusConfirmMessage:
       type: object
       properties:
@@ -2553,7 +2553,7 @@ components:
         - type
         - focusSessionId
         - checkId
-      description: Trả lời hỏi thăm (một phím). Có thể trả lời qua REST từ thông báo đẩy.
+      description: Answer the check (one key). Can also be answered over REST from a push notification.
     FocusConfirmRequest:
       type: object
       properties:
@@ -2734,7 +2734,7 @@ components:
         - endedAt
         - focusedMinutes
         - t
-      description: Phiên tập trung kết thúc.
+      description: The focus session ended.
     FocusSession:
       type: object
       properties:
@@ -2854,7 +2854,7 @@ components:
         - type
         - clientMsgId
         - rhythm
-      description: Bắt đầu phiên tập trung. Mỗi user chỉ có một phiên; phiên cũ (tab khác) kết thúc với reason replaced.
+      description: Start a focus session. Each user has only one session; the old session (another tab) ends with reason replaced.
     FocusStartedBusEvent:
       type: object
       properties:
@@ -2930,7 +2930,7 @@ components:
         - type
         - focusSession
         - t
-      description: Phiên tập trung đã bắt đầu (gửi cho mọi tab của user).
+      description: A focus session has started (sent to every tab of the user).
     FocusStats:
       type: object
       properties:
@@ -2975,7 +2975,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: Dừng phiên tập trung. Phần đã tập trung vẫn được tính.
+      description: Stop the focus session. The time already focused still counts.
     FollowCreatedBusEvent:
       type: object
       properties:
@@ -3479,7 +3479,7 @@ components:
         - dir
         - zoneId
         - t
-      description: Một SpaceItem đổi chỗ (Owner/Admin dời qua REST).
+      description: A SpaceItem moved (moved by Owner/Admin over REST).
     ItemPlacedMessage:
       type: object
       properties:
@@ -3496,7 +3496,7 @@ components:
         - type
         - spaceItem
         - t
-      description: "Một SpaceItem mới xuất hiện (mua xong, lấy từ kho ra)."
+      description: "A new SpaceItem appears (just bought, or taken out of storage)."
     ItemPurchasedBusEvent:
       type: object
       properties:
@@ -3636,7 +3636,7 @@ components:
         - type
         - spaceItemId
         - t
-      description: Một SpaceItem bị cất hoặc xoá khỏi bản đồ.
+      description: A SpaceItem was stored or removed from the map.
     ItemSetStateMessage:
       type: object
       properties:
@@ -3658,7 +3658,7 @@ components:
         - clientMsgId
         - spaceItemId
         - state
-      description: "Đổi trạng thái đồ vật có công dụng (bật/tắt radio, đổi trang PDF trên máy chiếu…). Phải đứng gần hoặc cùng zone (đề xuất)."
+      description: "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Must be standing nearby or in the same zone (proposed)."
     ItemShapes:
       type: object
       properties:
@@ -3784,7 +3784,7 @@ components:
             - function
             - level
             - fileCount
-      description: "Trạng thái thay đổi được của SpaceItem có công dụng (radio, máy chiếu, máy quay, linh vật, kệ)."
+      description: "Mutable state of a SpaceItem that has a function (radio, projector, recorder, mascot, shelf)."
     ItemStateChangedMessage:
       type: object
       properties:
@@ -3813,7 +3813,7 @@ components:
         - state
         - byUserId
         - t
-      description: "Trạng thái đồ vật đổi (radio phát bài, máy chiếu sang trang, linh vật đổi tâm trạng, kệ được nâng cấp)."
+      description: "An item's state changed (the radio plays a track, the projector turns a page, the mascot changes mood, a shelf is upgraded)."
     ItemUpgradedBusEvent:
       type: object
       properties:
@@ -3892,7 +3892,7 @@ components:
               - use
       required:
         - keys
-      description: Public key (EdDSA/Ed25519) để service khác kiểm tra AccessToken.
+      description: Public key (EdDSA/Ed25519) that other services use to verify the AccessToken.
     LedgerEntry:
       type: object
       properties:
@@ -4505,7 +4505,7 @@ components:
         - body
         - outfit
         - hair
-      description: "Diện mạo avatar: `body` (thân kèm mắt, ba tông da), `outfit` (trang phục), `hair` (tóc, null là đầu trọc)."
+      description: "Avatar look: `body` (body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, null means bald)."
     LookChangedBusEvent:
       type: object
       properties:
@@ -4562,7 +4562,7 @@ components:
       required:
         - itemKey
         - variant
-      description: "Lựa chọn của một lớp có biến thể màu: kiểu (`itemKey`) và số biến thể (`variant`, hai chữ số)."
+      description: "The choice for a layer that has color variants: the style (`itemKey`) and the variant number (`variant`, two digits)."
     MarkNotificationsReadRequest:
       anyOf:
         - type: object
@@ -4657,7 +4657,7 @@ components:
         - token
         - expiresAt
         - canPublish
-      description: "MediaToken LiveKit, hết hạn 1 giờ."
+      description: "LiveKit MediaToken, expires after 1 hour."
     MediaGrantedMessage:
       type: object
       properties:
@@ -4693,7 +4693,7 @@ components:
         - token
         - expiresAt
         - canPublish
-      description: "MediaToken để vào media room: space-{spaceId} khi join space, zone-{zoneId} khi vào zone. Hết hạn 1 giờ."
+      description: "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 1 hour."
     MediaRenewMessage:
       type: object
       properties:
@@ -4706,7 +4706,7 @@ components:
       required:
         - type
         - mediaRoom
-      description: "Xin MediaToken mới trước khi hết hạn (≥ 5 phút trước, đề xuất). Server trả media:granted."
+      description: "Request a new MediaToken before expiry (≥ 5 minutes before, proposed). The server replies with media:granted."
     MediaRevokedMessage:
       type: object
       properties:
@@ -4732,7 +4732,7 @@ components:
         - mediaRoom
         - reason
         - t
-      description: "Client phải rời media room (ra khỏi zone, zone đổi sang quiet, bị mời ra)."
+      description: "The client must leave the media room (left the zone, the zone switched to quiet, removed)."
     MediaTokenRequest:
       type: object
       properties:
@@ -5108,7 +5108,7 @@ components:
         - meetupId
         - zoneId
         - t
-      description: "Sự kiện kết thúc: gỡ biển."
+      description: "The meetup ended: the sign is removed."
     MeetupRemindedBusEvent:
       type: object
       properties:
@@ -5238,7 +5238,7 @@ components:
         - type
         - meetup
         - t
-      description: "Sự kiện bắt đầu: biển trên bản đồ ở zone tổ chức."
+      description: "The meetup started: a sign on the map in the hosting zone."
     MeetupStartingMessage:
       type: object
       properties:
@@ -5255,7 +5255,7 @@ components:
         - type
         - meetup
         - t
-      description: "Nhắc 10 phút trước giờ bắt đầu, có nút \"Đi tới\"."
+      description: "Reminder 10 minutes before the start time, with a \"Đi tới\" (go there) button."
     MeetupUpdatedBusEvent:
       type: object
       properties:
@@ -5463,7 +5463,7 @@ components:
         - muteSpaceChat
         - pinned
         - updatedAt
-      description: Cài đặt của tôi trong một xóm (cột space_members.settings).
+      description: My settings in one space (column space_members.settings).
     MemberUpdatedBusEvent:
       type: object
       properties:
@@ -5532,7 +5532,7 @@ components:
         - type
         - clientMsgId
         - t
-      description: Xác nhận đã xử lý một message C→S có clientMsgId. Gửi lại cùng clientMsgId thì nhận lại ack cũ (khử trùng).
+      description: Acknowledges that a C→S message with a clientMsgId was processed. Resending the same clientMsgId returns the old ack (deduplication).
     MessageRejectedMessage:
       type: object
       properties:
@@ -5559,7 +5559,7 @@ components:
         - type
         - refType
         - code
-      description: "Từ chối một message C→S: sai schema, thiếu quyền, vượt tần suất, sai trạng thái."
+      description: "Rejects a C→S message: bad schema, missing permission, rate exceeded, wrong state."
     MoveSpaceItemRequest:
       type: object
       properties:
@@ -5816,7 +5816,7 @@ components:
         - type
         - notification
         - unreadCount
-      description: Thông báo mới cho user (chuông).
+      description: A new notification for the user (bell).
     PhotoUploadRequest:
       type: object
       properties:
@@ -6035,7 +6035,7 @@ components:
       required:
         - state
         - activity
-      description: "Trạng thái của user: online/away/busy/offline kèm activity nếu có."
+      description: "User status: online/away/busy/offline, with an activity if there is one."
     PresenceChangedMessage:
       type: object
       properties:
@@ -6057,7 +6057,7 @@ components:
         - userId
         - presence
         - t
-      description: Trạng thái hoặc activity của một user đổi (gộp theo tick).
+      description: "A user's status or activity changed (batched per tick)."
     PresenceSetMessage:
       type: object
       properties:
@@ -6073,7 +6073,7 @@ components:
       required:
         - type
         - state
-      description: "Tự đặt trạng thái: busy (không làm phiền), away (client không thấy thao tác > 10 phút), online."
+      description: "Set your own status: busy (do not disturb), away (the client has seen no input for > 10 minutes), online."
     Profile:
       type: object
       properties:
@@ -6225,7 +6225,7 @@ components:
       required:
         - endpoint
         - keys
-      description: Web Push (VAPID) subscription của trình duyệt.
+      description: "The browser's Web Push (VAPID) subscription."
     Quest:
       type: object
       properties:
@@ -6396,7 +6396,7 @@ components:
         - target
         - completed
         - t
-      description: Tiến độ nhiệm vụ/công trình đổi. Gộp tối đa 1 lần/5 giây mỗi quest (đề xuất).
+      description: Quest/build progress changed. Coalesced to at most once every 5 seconds per quest (proposed).
     ReactionAddedBusEvent:
       type: object
       properties:
@@ -6733,7 +6733,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: Nhập nhịp chung đang chạy của zone đang đứng (vào giữa chừng thì nhập chu kỳ đang chạy).
+      description: Join the running zone rhythm of the zone you are standing in (joining midway joins the current cycle).
     RhythmLeaveMessage:
       type: object
       properties:
@@ -6747,7 +6747,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: Rời nhịp chung (vẫn ở trong zone). Ra khỏi zone thì tự rời.
+      description: Leave the zone rhythm (stay in the zone). Leaving the zone leaves it automatically.
     RhythmStartMessage:
       type: object
       properties:
@@ -6767,7 +6767,7 @@ components:
         - type
         - clientMsgId
         - rhythm
-      description: Bật nhịp chung cho zone đang đứng. Người bật tự nhập nhịp.
+      description: Turn on a zone rhythm in the zone you are standing in. The person who turns it on joins it automatically.
     RhythmStateMessage:
       type: object
       properties:
@@ -6791,7 +6791,7 @@ components:
         - zoneId
         - zoneRhythm
         - t
-      description: "Trạng thái nhịp chung của zone đổi (bật, tắt, có người nhập/rời, đổi pha)."
+      description: "The zone's rhythm state changed (turned on, turned off, someone joined/left, phase change)."
     RhythmStopMessage:
       type: object
       properties:
@@ -6805,7 +6805,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: "Tắt nhịp chung của zone đang đứng (ai trong zone cũng tắt được, đề xuất)."
+      description: "Turn off the zone rhythm of the zone you are standing in (anyone in the zone can turn it off, proposed)."
     RsvpRequest:
       type: object
       properties:
@@ -6875,7 +6875,7 @@ components:
         - text
         - fileId
         - t
-      description: ChatMessage trong realtime (thời gian là epoch ms).
+      description: ChatMessage in realtime (time is epoch ms).
     SearchResponse:
       type: object
       properties:
@@ -6995,7 +6995,7 @@ components:
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
-      description: Mọi message world gửi xuống client.
+      description: Every message world sends to the client.
     ShelfSummary:
       type: object
       properties:
@@ -7030,7 +7030,7 @@ components:
         - fileCount
         - capacity
         - pinnedFileIds
-      description: "Tóm tắt kệ tài liệu của zone, để thanh bên tự hiện khi bước vào."
+      description: "Summary of the zone's document shelf, so the sidebar opens it on entering."
     Space:
       type: object
       properties:
@@ -7263,7 +7263,7 @@ components:
         - type
         - spaceId
         - protocolVersion
-      description: Message đầu tiên sau khi mở connection. Server trả space:snapshot.
+      description: First message after opening the connection. The server replies with space:snapshot.
     SpaceLeaveMessage:
       type: object
       properties:
@@ -7272,7 +7272,7 @@ components:
           const: space:leave
       required:
         - type
-      description: Rời space chủ động (không giữ chỗ trong thời gian ân hạn). Server đóng connection với reason normal.
+      description: Leave the space on purpose (no seat is held during the grace period). The server closes the connection with reason normal.
     SpaceLevelChangedBusEvent:
       type: object
       properties:
@@ -7331,7 +7331,7 @@ components:
         - type
         - spaceLevel
         - t
-      description: Cấp xóm tăng.
+      description: The space level went up.
     SpacePurchaseRequest:
       type: object
       properties:
@@ -7453,7 +7453,7 @@ components:
         - areas
         - spaceItems
         - activeMeetups
-      description: "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa. zoneAccess là danh sách zone riêng tư người nhận được vào (zone_access)."
+      description: "The whole space state, sent on join, on reconnect and on a long-distance teleport. zoneAccess is the list of private zones the recipient may enter (zone_access)."
     SpaceStats:
       type: object
       properties:
@@ -7630,7 +7630,7 @@ components:
         - toUserId
         - fileId
         - t
-      description: Một lời cảm ơn vừa được gửi (hiệu ứng trái tim).
+      description: A thank-you was just sent (heart effect).
     ThanksSendMessage:
       type: object
       properties:
@@ -7653,7 +7653,7 @@ components:
         - type
         - clientMsgId
         - toUserId
-      description: Cảm ơn một người (có thể kèm file). Luật hợp lệ và trần thưởng do server tính.
+      description: Thank a person (a file can be attached). The server computes the validity rules and the reward cap.
     ThanksSentBusEvent:
       type: object
       properties:
@@ -8029,7 +8029,7 @@ components:
             - system
             - "on"
             - "off"
-      description: "PATCH từng phần (deep merge). Có `revision` thì server kiểm tra trùng khớp."
+      description: "Partial PATCH (deep merge). If `revision` is present the server checks that it matches."
     UpdateZoneRequest:
       type: object
       properties:
@@ -8258,7 +8258,7 @@ components:
         - display
         - reducedMotion
         - updatedAt
-      description: "Cài đặt tài khoản (server, bảng user_settings). Server trả bản đầy đủ đã trộn mặc định."
+      description: "Account settings (server, table user_settings). The server returns the full version with defaults merged in."
     UserSummary:
       type: object
       properties:
@@ -8679,7 +8679,7 @@ components:
         - reason
         - ledgerEntryId
         - t
-      description: "Số dư ví đổi. Ví user: chỉ user đó. Quỹ xóm: cả space."
+      description: "A wallet balance changed. User wallet: only that user. Space fund: the whole space."
     World:
       type: object
       properties:
@@ -8818,7 +8818,7 @@ components:
         - type
         - zoneIds
         - t
-      description: "Danh sách zone riêng tư người nhận được vào (zone_access) vừa đổi. Thay toàn bộ danh sách đã biết, kể cả danh sách rỗng."
+      description: "The list of private zones the recipient may enter (zone_access) just changed. Replaces the whole known list, even when the list is empty."
     ZoneAnswerMessage:
       type: object
       properties:
@@ -8840,7 +8840,7 @@ components:
         - clientMsgId
         - userId
         - accept
-      description: Người trong zone trả lời một lượt xin vào. Câu trả lời đầu tiên thắng.
+      description: A person in the zone answers a knock. The first answer wins.
     ZoneBlockedMessage:
       type: object
       properties:
@@ -8869,7 +8869,7 @@ components:
         - reason
         - canKnock
         - t
-      description: World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
+      description: World blocks the avatar at the zone boundary (treated as a wall). Sent at most once every 2 seconds per zone (proposed).
     ZoneCancelKnockMessage:
       type: object
       properties:
@@ -8883,7 +8883,7 @@ components:
       required:
         - type
         - zoneId
-      description: Huỷ lượt xin vào đang chờ.
+      description: Cancel the pending knock.
     ZoneConfiguredBusEvent:
       type: object
       properties:
@@ -8981,7 +8981,7 @@ components:
         - privacy
         - mode
         - t
-      description: "Owner/Admin đổi tên hoặc cài đặt zone (privacy, mode) qua REST."
+      description: "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST."
     ZoneContext:
       type: object
       properties:
@@ -9100,7 +9100,7 @@ components:
         - userId
         - via
         - t
-      description: Một avatar bước vào zone. Bản gửi cho chính người đó kèm context; sau đó là chat:history và media:granted.
+      description: An avatar entered a zone. The copy sent to that person includes context; chat:history and media:granted follow.
     ZoneKnockAnsweredMessage:
       type: object
       properties:
@@ -9146,7 +9146,7 @@ components:
         - byUserId
         - passUntil
         - t
-      description: "Kết quả lượt xin vào: accepted, declined, expired (60 giây), cancelled."
+      description: "Outcome of a knock: accepted, declined, expired (60 seconds), cancelled."
     ZoneKnockMessage:
       type: object
       properties:
@@ -9165,7 +9165,7 @@ components:
         - type
         - clientMsgId
         - zoneId
-      description: "Xin vào một zone đang khoá. Avatar phải đứng sát ranh giới zone (≤ 2 ô, đề xuất)."
+      description: "Knock to enter a locked zone. The avatar must stand right at the zone boundary (≤ 2 tiles, proposed)."
     ZoneKnockedMessage:
       type: object
       properties:
@@ -9198,7 +9198,7 @@ components:
         - displayName
         - expiresAt
         - t
-      description: "Có người xin vào zone (\"An muốn vào\"). Hết hạn sau 60 giây (đề xuất)."
+      description: "Someone knocks to enter the zone (\"An muốn vào\", An wants to come in). Expires after 60 seconds (proposed)."
     ZoneLeftBusEvent:
       type: object
       properties:
@@ -9282,7 +9282,7 @@ components:
         - zoneId
         - userId
         - t
-      description: Một avatar ra khỏi zone.
+      description: An avatar left a zone.
     ZoneLockMessage:
       type: object
       properties:
@@ -9296,7 +9296,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: "Khoá zone đang đứng (zone open, có người). Zone lấy theo vị trí server giữ."
+      description: Lock the zone you are standing in (an open zone with people in it). The zone is taken from the position the server holds.
     ZoneLockedMessage:
       type: object
       properties:
@@ -9320,7 +9320,7 @@ components:
         - zoneId
         - byUserId
         - t
-      description: "Zone vừa bị khoá (bản đồ hiện ổ khoá, cả ở mức toàn cảnh)."
+      description: "A zone was just locked (the map shows a padlock, also at overview zoom)."
     ZoneRhythm:
       type: object
       properties:
@@ -9418,7 +9418,7 @@ components:
         - lockedBy
         - zoneRhythm
         - activeMeetupId
-      description: Trạng thái hiện tại của một zone trong space.
+      description: Current state of a zone in a space.
     ZoneUnlockMessage:
       type: object
       properties:
@@ -9432,7 +9432,7 @@ components:
       required:
         - type
         - clientMsgId
-      description: Mở khoá zone đang đứng.
+      description: Unlock the zone you are standing in.
     ZoneUnlockedMessage:
       type: object
       properties:
@@ -9464,12 +9464,12 @@ components:
         - byUserId
         - reason
         - t
-      description: "Zone mở khoá: có người bấm mở (manual) hoặc người cuối cùng đã rời (emptied)."
+      description: "A zone was unlocked: someone unlocked it (manual) or the last person left (emptied)."
   messages:
     ChatSend:
       name: chat:send
       title: chat:send
-      summary: "Gửi tin vào kênh space, zone (zone đang đứng) hoặc dm."
+      summary: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatSendMessage"
@@ -9487,7 +9487,7 @@ components:
     ChatMessage:
       name: chat:message
       title: chat:message
-      summary: Một tin mới. Kênh space/zone hiện bong bóng 4 giây trên đầu avatar.
+      summary: A new message. The space/zone channel shows a bubble above the avatar for 4 seconds.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatMessageMessage"
@@ -9505,12 +9505,12 @@ components:
               text: Chào cả nhà
               fileId: null
               t: 1792224000000
-      description: "Ai nhận: space: cả space; zone: người đang trong zone; dm: hai người."
+      description: "Recipients: space: the whole space; zone: people in the zone; dm: the two people."
       x-xom-direction: s2c
     ChatHistory:
       name: chat:history
       title: chat:history
-      summary: "Lịch sử chat zone, gửi ngay sau zone:entered cho người vừa vào."
+      summary: "Zone chat history, sent right after zone:entered to the person who just entered."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatHistoryMessage"
@@ -9521,12 +9521,12 @@ components:
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             chatMessages:
               - *chatMessage
-      description: "Ai nhận: người vừa vào zone."
+      description: "Recipients: the person who just entered the zone."
       x-xom-direction: s2c
     ChatRemoved:
       name: chat:removed
       title: chat:removed
-      summary: Một tin bị xoá (người gửi tự xoá hoặc kiểm duyệt).
+      summary: A message was deleted (by the sender or by moderation).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatRemovedMessage"
@@ -9536,12 +9536,12 @@ components:
             chatMessageId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a06
             channel: zone
             t: 1792224000000
-      description: "Ai nhận: những ai đã nhận tin đó."
+      description: "Recipients: everyone who received that message."
       x-xom-direction: s2c
     ConnectionPing:
       name: connection:ping
       title: connection:ping
-      summary: "Nhịp sống tầng ứng dụng, mỗi 1 giây. Dùng để đo RTT và ước lượng giờ server."
+      summary: "Application-level heartbeat, every 1 second. Used to measure RTT and estimate server time."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ConnectionPingMessage"
@@ -9556,7 +9556,7 @@ components:
     ConnectionPong:
       name: connection:pong
       title: connection:pong
-      summary: "Trả lời connection:ping: lặp lại clientT, kèm giờ server t, tick, late và slackMs."
+      summary: "Reply to connection:ping: echoes clientT, with server time t, tick, late and slackMs."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ConnectionPongMessage"
@@ -9568,12 +9568,12 @@ components:
             tick: 42
             late: 0
             slackMs: 120
-      description: "Ai nhận: người gửi ping."
+      description: "Recipients: the ping sender."
       x-xom-direction: s2c
     ConnectionClosing:
       name: connection:closing
       title: connection:closing
-      summary: Server sắp đóng connection (ngay sau đó là frame close). Cho client biết có nên nối lại không.
+      summary: The server is about to close the connection (a close frame follows immediately). Tells the client whether to reconnect.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ConnectionClosingMessage"
@@ -9582,12 +9582,12 @@ components:
             type: connection:closing
             reason: replaced
             retryable: false
-      description: "Ai nhận: connection bị đóng."
+      description: "Recipients: the connection being closed."
       x-xom-direction: s2c
     MessageAcked:
       name: message:acked
       title: message:acked
-      summary: Xác nhận đã xử lý một message C→S có clientMsgId. Gửi lại cùng clientMsgId thì nhận lại ack cũ (khử trùng).
+      summary: Acknowledges that a C→S message with a clientMsgId was processed. Resending the same clientMsgId returns the old ack (deduplication).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/MessageAckedMessage"
@@ -9597,12 +9597,12 @@ components:
             clientMsgId: c-0005-chat
             refId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a06
             t: 1792224000000
-      description: "Ai nhận: người gửi."
+      description: "Recipients: the sender."
       x-xom-direction: s2c
     MessageRejected:
       name: message:rejected
       title: message:rejected
-      summary: "Từ chối một message C→S: sai schema, thiếu quyền, vượt tần suất, sai trạng thái."
+      summary: "Rejects a C→S message: bad schema, missing permission, rate exceeded, wrong state."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/MessageRejectedMessage"
@@ -9613,12 +9613,12 @@ components:
             refType: zone:knock
             code: rate_limited
             retryAfterMs: 8000
-      description: "Ai nhận: người gửi."
+      description: "Recipients: the sender."
       x-xom-direction: s2c
     SpaceJoin:
       name: space:join
       title: space:join
-      summary: Message đầu tiên sau khi mở connection. Server trả space:snapshot.
+      summary: First message after opening the connection. The server replies with space:snapshot.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/SpaceJoinMessage"
@@ -9635,7 +9635,7 @@ components:
     SpaceLeave:
       name: space:leave
       title: space:leave
-      summary: Rời space chủ động (không giữ chỗ trong thời gian ân hạn). Server đóng connection với reason normal.
+      summary: Leave the space on purpose (no seat is held during the grace period). The server closes the connection with reason normal.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/SpaceLeaveMessage"
@@ -9649,7 +9649,7 @@ components:
     SpaceSnapshot:
       name: space:snapshot
       title: space:snapshot
-      summary: "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa. zoneAccess là danh sách zone riêng tư người nhận được vào (zone_access)."
+      summary: "The whole space state, sent on join, on reconnect and on a long-distance teleport. zoneAccess is the list of private zones the recipient may enter (zone_access)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/SpaceSnapshotMessage"
@@ -9736,12 +9736,12 @@ components:
             activeMeetups: []
             zoneAccess:
               - 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
-      description: "Ai nhận: người vừa join."
+      description: "Recipients: the person who just joined."
       x-xom-direction: s2c
     AvatarMove:
       name: avatar:move
       title: avatar:move
-      summary: Ý định di chuyển (hướng + tick). Tối đa 20 lần/giây.
+      summary: Movement intent (direction + tick). At most 20 times per second.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/AvatarMoveMessage"
@@ -9758,7 +9758,7 @@ components:
     AvatarsDelta:
       name: avatars:delta
       title: avatars:delta
-      summary: Vị trí gộp mỗi tick (15 Hz). Chỉ chứa avatar thay đổi.
+      summary: Positions batched per tick (15 Hz). Contains only avatars that changed.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/AvatarsDeltaMessage"
@@ -9781,7 +9781,7 @@ components:
                 - 120
                 - 80
                 - 4
-      description: "Ai nhận: cả space (giai đoạn 1) hoặc từng connection (giai đoạn 2)."
+      description: "Recipients: the whole space (phase 1) or each connection (phase 2)."
       x-xom-direction: s2c
       x-xom-rate:
         max: 15
@@ -9789,7 +9789,7 @@ components:
     AvatarJoined:
       name: avatar:joined
       title: avatar:joined
-      summary: Một avatar vừa vào space.
+      summary: An avatar just entered the space.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/AvatarJoinedMessage"
@@ -9799,12 +9799,12 @@ components:
             avatar:
               *item0
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     AvatarLeft:
       name: avatar:left
       title: avatar:left
-      summary: "Một avatar rời space (đóng tab, hết thời gian ân hạn, bị mời ra)."
+      summary: "An avatar left the space (tab closed, grace period expired, removed)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/AvatarLeftMessage"
@@ -9814,12 +9814,12 @@ components:
             userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
             shortId: 7
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     AvatarLookChanged:
       name: avatar:look_changed
       title: avatar:look_changed
-      summary: User đổi diện mạo (qua REST PUT /v1/me/look).
+      summary: A user changed their look (over REST PUT /v1/me/look).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/AvatarLookChangedMessage"
@@ -9830,12 +9830,12 @@ components:
             look:
               *look
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     CameraView:
       name: camera:view
       title: camera:view
-      summary: "Khung camera của client (giai đoạn 2, LOD). Gửi khi kéo, zoom, đổi cỡ cửa sổ."
+      summary: "The client's camera frame (phase 2, LOD). Sent on pan, zoom and window resize."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/CameraViewMessage"
@@ -9854,7 +9854,7 @@ components:
     PresenceSet:
       name: presence:set
       title: presence:set
-      summary: "Tự đặt trạng thái: busy (không làm phiền), away (client không thấy thao tác > 10 phút), online."
+      summary: "Set your own status: busy (do not disturb), away (the client has seen no input for > 10 minutes), online."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/PresenceSetMessage"
@@ -9869,7 +9869,7 @@ components:
     PresenceChanged:
       name: presence:changed
       title: presence:changed
-      summary: Trạng thái hoặc activity của một user đổi (gộp theo tick).
+      summary: "A user's status or activity changed (batched per tick)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/PresenceChangedMessage"
@@ -9881,12 +9881,12 @@ components:
               state: busy
               activity: focusing
             t: 1792224000000
-      description: "Ai nhận: cả space (theo cài đặt riêng tư của user)."
+      description: "Recipients: the whole space (according to the user's privacy settings)."
       x-xom-direction: s2c
     EmoteSend:
       name: emote:send
       title: emote:send
-      summary: Bật một biểu cảm trên đầu avatar.
+      summary: Show an emote above the avatar.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/EmoteSendMessage"
@@ -9901,7 +9901,7 @@ components:
     EmoteShown:
       name: emote:shown
       title: emote:shown
-      summary: Một avatar vừa bật biểu cảm.
+      summary: An avatar just showed an emote.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/EmoteShownMessage"
@@ -9911,12 +9911,12 @@ components:
             userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             emoteKey: wave
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     FocusStart:
       name: focus:start
       title: focus:start
-      summary: Bắt đầu phiên tập trung. Mỗi user chỉ có một phiên; phiên cũ (tab khác) kết thúc với reason replaced.
+      summary: Start a focus session. Each user has only one session; the old session (another tab) ends with reason replaced.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/FocusStartMessage"
@@ -9934,7 +9934,7 @@ components:
     FocusStop:
       name: focus:stop
       title: focus:stop
-      summary: Dừng phiên tập trung. Phần đã tập trung vẫn được tính.
+      summary: Stop the focus session. The time already focused still counts.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/FocusStopMessage"
@@ -9950,7 +9950,7 @@ components:
     FocusStarted:
       name: focus:started
       title: focus:started
-      summary: Phiên tập trung đã bắt đầu (gửi cho mọi tab của user).
+      summary: A focus session has started (sent to every tab of the user).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/FocusStartedMessage"
@@ -9964,12 +9964,12 @@ components:
               zoneRhythmZoneId: null
               nextCheckAt: 1792227600000
             t: 1792224000000
-      description: "Ai nhận: user đó."
+      description: "Recipients: that user."
       x-xom-direction: s2c
     FocusCheck:
       name: focus:check
       title: focus:check
-      summary: "Hỏi thăm \"Vẫn đang tập trung chứ?\" khoảng 60 phút một lần."
+      summary: "Asks \"Vẫn đang tập trung chứ?\" (still focusing?) about once every 60 minutes."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/FocusCheckMessage"
@@ -9980,12 +9980,12 @@ components:
             checkId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a08
             deadline: 1792224600000
             t: 1792224000000
-      description: "Ai nhận: user đó."
+      description: "Recipients: that user."
       x-xom-direction: s2c
     FocusConfirm:
       name: focus:confirm
       title: focus:confirm
-      summary: Trả lời hỏi thăm (một phím). Có thể trả lời qua REST từ thông báo đẩy.
+      summary: Answer the check (one key). Can also be answered over REST from a push notification.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/FocusConfirmMessage"
@@ -10001,7 +10001,7 @@ components:
     FocusEnded:
       name: focus:ended
       title: focus:ended
-      summary: Phiên tập trung kết thúc.
+      summary: The focus session ended.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/FocusEndedMessage"
@@ -10014,12 +10014,12 @@ components:
             endedAt: 1792224000000
             focusedMinutes: 50
             t: 1792224000000
-      description: "Ai nhận: user đó."
+      description: "Recipients: that user."
       x-xom-direction: s2c
     RhythmStart:
       name: rhythm:start
       title: rhythm:start
-      summary: Bật nhịp chung cho zone đang đứng. Người bật tự nhập nhịp.
+      summary: Turn on a zone rhythm in the zone you are standing in. The person who turns it on joins it automatically.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RhythmStartMessage"
@@ -10036,7 +10036,7 @@ components:
     RhythmStop:
       name: rhythm:stop
       title: rhythm:stop
-      summary: "Tắt nhịp chung của zone đang đứng (ai trong zone cũng tắt được, đề xuất)."
+      summary: "Turn off the zone rhythm of the zone you are standing in (anyone in the zone can turn it off, proposed)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RhythmStopMessage"
@@ -10052,7 +10052,7 @@ components:
     RhythmJoin:
       name: rhythm:join
       title: rhythm:join
-      summary: Nhập nhịp chung đang chạy của zone đang đứng (vào giữa chừng thì nhập chu kỳ đang chạy).
+      summary: Join the running zone rhythm of the zone you are standing in (joining midway joins the current cycle).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RhythmJoinMessage"
@@ -10068,7 +10068,7 @@ components:
     RhythmLeave:
       name: rhythm:leave
       title: rhythm:leave
-      summary: Rời nhịp chung (vẫn ở trong zone). Ra khỏi zone thì tự rời.
+      summary: Leave the zone rhythm (stay in the zone). Leaving the zone leaves it automatically.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RhythmLeaveMessage"
@@ -10084,7 +10084,7 @@ components:
     RhythmState:
       name: rhythm:state
       title: rhythm:state
-      summary: "Trạng thái nhịp chung của zone đổi (bật, tắt, có người nhập/rời, đổi pha)."
+      summary: "The zone's rhythm state changed (turned on, turned off, someone joined/left, phase change)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RhythmStateMessage"
@@ -10095,12 +10095,12 @@ components:
             zoneRhythm:
               *zoneRhythm
             t: 1792224000000
-      description: "Ai nhận: người trong zone (bản rút gọn trong ZoneState cho cả space)."
+      description: "Recipients: people in the zone (a short form in ZoneState for the whole space)."
       x-xom-direction: s2c
     ItemPlaced:
       name: item:placed
       title: item:placed
-      summary: "Một SpaceItem mới xuất hiện (mua xong, lấy từ kho ra)."
+      summary: "A new SpaceItem appears (just bought, or taken out of storage)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ItemPlacedMessage"
@@ -10110,12 +10110,12 @@ components:
             spaceItem:
               *item1
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     ItemMoved:
       name: item:moved
       title: item:moved
-      summary: Một SpaceItem đổi chỗ (Owner/Admin dời qua REST).
+      summary: A SpaceItem moved (moved by Owner/Admin over REST).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ItemMovedMessage"
@@ -10128,12 +10128,12 @@ components:
             dir: left
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     ItemRemoved:
       name: item:removed
       title: item:removed
-      summary: Một SpaceItem bị cất hoặc xoá khỏi bản đồ.
+      summary: A SpaceItem was stored or removed from the map.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ItemRemovedMessage"
@@ -10142,12 +10142,12 @@ components:
             type: item:removed
             spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     ItemSetState:
       name: item:set_state
       title: item:set_state
-      summary: "Đổi trạng thái đồ vật có công dụng (bật/tắt radio, đổi trang PDF trên máy chiếu…). Phải đứng gần hoặc cùng zone (đề xuất)."
+      summary: "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Must be standing nearby or in the same zone (proposed)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ItemSetStateMessage"
@@ -10166,7 +10166,7 @@ components:
     ItemStateChanged:
       name: item:state_changed
       title: item:state_changed
-      summary: "Trạng thái đồ vật đổi (radio phát bài, máy chiếu sang trang, linh vật đổi tâm trạng, kệ được nâng cấp)."
+      summary: "An item's state changed (the radio plays a track, the projector turns a page, the mascot changes mood, a shelf is upgraded)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ItemStateChangedMessage"
@@ -10178,12 +10178,12 @@ components:
               *state
             byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     AreaUnlocked:
       name: area:unlocked
       title: area:unlocked
-      summary: "Một area vừa mở khoá: bỏ tường chặn, bỏ phủ công trường, bắn pháo hoa."
+      summary: "An area was just unlocked: remove the blocking wall, remove the construction site cover, launch fireworks."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/AreaUnlockedMessage"
@@ -10193,12 +10193,12 @@ components:
             areaKey: terrace
             questId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0b
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     QuestProgressed:
       name: quest:progressed
       title: quest:progressed
-      summary: Tiến độ nhiệm vụ/công trình đổi. Gộp tối đa 1 lần/5 giây mỗi quest (đề xuất).
+      summary: Quest/build progress changed. Coalesced to at most once every 5 seconds per quest (proposed).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/QuestProgressedMessage"
@@ -10214,7 +10214,7 @@ components:
               focus_minutes: 2400
             completed: false
             t: 1792224000000
-      description: "Ai nhận: scope user: user đó; space: cả space."
+      description: "Recipients: user scope: that user; space scope: the whole space."
       x-xom-direction: s2c
       x-xom-rate:
         max: 1
@@ -10222,7 +10222,7 @@ components:
     SpaceLevelChanged:
       name: space:level_changed
       title: space:level_changed
-      summary: Cấp xóm tăng.
+      summary: The space level went up.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/SpaceLevelChangedMessage"
@@ -10231,12 +10231,12 @@ components:
             type: space:level_changed
             spaceLevel: 3
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     WalletChanged:
       name: wallet:changed
       title: wallet:changed
-      summary: "Số dư ví đổi. Ví user: chỉ user đó. Quỹ xóm: cả space."
+      summary: "A wallet balance changed. User wallet: only that user. Space fund: the whole space."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/WalletChangedMessage"
@@ -10251,12 +10251,12 @@ components:
             reason: focus
             ledgerEntryId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0c
             t: 1792224000000
-      description: "Ai nhận: user đó hoặc cả space."
+      description: "Recipients: that user or the whole space."
       x-xom-direction: s2c
     FilesChanged:
       name: files:changed
       title: files:changed
-      summary: "Tủ hoặc kệ đổi (thêm, xoá, ghim, bỏ ghim). Client tải lại danh sách qua REST."
+      summary: "The cabinet or a shelf changed (add, delete, pin, unpin). The client reloads the list over REST."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/FilesChangedMessage"
@@ -10267,12 +10267,12 @@ components:
             fileId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a09
             change: added
             t: 1792224000000
-      description: "Ai nhận: tủ: cả space; kệ: người vào được zone."
+      description: "Recipients: cabinet: the whole space; shelf: people who can enter the zone."
       x-xom-direction: s2c
     MeetupStarting:
       name: meetup:starting
       title: meetup:starting
-      summary: "Nhắc 10 phút trước giờ bắt đầu, có nút \"Đi tới\"."
+      summary: "Reminder 10 minutes before the start time, with a \"Đi tới\" (go there) button."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/MeetupStartingMessage"
@@ -10288,12 +10288,12 @@ components:
               startsAt: 1792224600000
               endsAt: 1792228200000
             t: 1792224000000
-      description: "Ai nhận: người trả lời yes/maybe đang online."
+      description: "Recipients: online users who answered yes/maybe."
       x-xom-direction: s2c
     MeetupStarted:
       name: meetup:started
       title: meetup:started
-      summary: "Sự kiện bắt đầu: biển trên bản đồ ở zone tổ chức."
+      summary: "The meetup started: a sign on the map in the hosting zone."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/MeetupStartedMessage"
@@ -10303,12 +10303,12 @@ components:
             meetup:
               *meetup
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     MeetupEnded:
       name: meetup:ended
       title: meetup:ended
-      summary: "Sự kiện kết thúc: gỡ biển."
+      summary: "The meetup ended: the sign is removed."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/MeetupEndedMessage"
@@ -10318,12 +10318,12 @@ components:
             meetupId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0a
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     ThanksSend:
       name: thanks:send
       title: thanks:send
-      summary: Cảm ơn một người (có thể kèm file). Luật hợp lệ và trần thưởng do server tính.
+      summary: Thank a person (a file can be attached). The server computes the validity rules and the reward cap.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ThanksSendMessage"
@@ -10341,7 +10341,7 @@ components:
     ThanksGiven:
       name: thanks:given
       title: thanks:given
-      summary: Một lời cảm ơn vừa được gửi (hiệu ứng trái tim).
+      summary: A thank-you was just sent (heart effect).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ThanksGivenMessage"
@@ -10353,12 +10353,12 @@ components:
             toUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
             fileId: null
             t: 1792224000000
-      description: "Ai nhận: hai người + người cùng zone."
+      description: "Recipients: the two people + people in the same zone."
       x-xom-direction: s2c
     NotificationCreated:
       name: notification:created
       title: notification:created
-      summary: Thông báo mới cho user (chuông).
+      summary: A new notification for the user (bell).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/NotificationCreatedMessage"
@@ -10372,12 +10372,12 @@ components:
                 thanksId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0d
               t: 1792224000000
             unreadCount: 3
-      description: "Ai nhận: user đó (mọi tab)."
+      description: "Recipients: that user (every tab)."
       x-xom-direction: s2c
     ZoneEntered:
       name: zone:entered
       title: zone:entered
-      summary: Một avatar bước vào zone. Bản gửi cho chính người đó kèm context; sau đó là chat:history và media:granted.
+      summary: An avatar entered a zone. The copy sent to that person includes context; chat:history and media:granted follow.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneEnteredMessage"
@@ -10401,12 +10401,12 @@ components:
               activeMeetup:
                 *meetup
               pendingKnockUserIds: []
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     ZoneLeft:
       name: zone:left
       title: zone:left
-      summary: Một avatar ra khỏi zone.
+      summary: An avatar left a zone.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneLeftMessage"
@@ -10416,12 +10416,12 @@ components:
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     ZoneBlocked:
       name: zone:blocked
       title: zone:blocked
-      summary: World chặn avatar ở ranh giới zone (coi như tường). Gửi tối đa 1 lần/2 giây cho mỗi zone (đề xuất).
+      summary: World blocks the avatar at the zone boundary (treated as a wall). Sent at most once every 2 seconds per zone (proposed).
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneBlockedMessage"
@@ -10432,7 +10432,7 @@ components:
             reason: locked
             canKnock: true
             t: 1792224000000
-      description: "Ai nhận: người bị chặn."
+      description: "Recipients: the blocked person."
       x-xom-direction: s2c
       x-xom-rate:
         max: 1
@@ -10440,7 +10440,7 @@ components:
     ZoneLock:
       name: zone:lock
       title: zone:lock
-      summary: "Khoá zone đang đứng (zone open, có người). Zone lấy theo vị trí server giữ."
+      summary: Lock the zone you are standing in (an open zone with people in it). The zone is taken from the position the server holds.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneLockMessage"
@@ -10456,7 +10456,7 @@ components:
     ZoneUnlock:
       name: zone:unlock
       title: zone:unlock
-      summary: Mở khoá zone đang đứng.
+      summary: Unlock the zone you are standing in.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneUnlockMessage"
@@ -10472,7 +10472,7 @@ components:
     ZoneLocked:
       name: zone:locked
       title: zone:locked
-      summary: "Zone vừa bị khoá (bản đồ hiện ổ khoá, cả ở mức toàn cảnh)."
+      summary: "A zone was just locked (the map shows a padlock, also at overview zoom)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneLockedMessage"
@@ -10482,12 +10482,12 @@ components:
             zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     ZoneUnlocked:
       name: zone:unlocked
       title: zone:unlocked
-      summary: "Zone mở khoá: có người bấm mở (manual) hoặc người cuối cùng đã rời (emptied)."
+      summary: "A zone was unlocked: someone unlocked it (manual) or the last person left (emptied)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneUnlockedMessage"
@@ -10498,12 +10498,12 @@ components:
             byUserId: null
             reason: emptied
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     ZoneAccessChanged:
       name: zone:access_changed
       title: zone:access_changed
-      summary: "Danh sách zone riêng tư người nhận được vào (zone_access) vừa đổi. Thay toàn bộ danh sách đã biết, kể cả danh sách rỗng."
+      summary: "The list of private zones the recipient may enter (zone_access) just changed. Replaces the whole known list, even when the list is empty."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneAccessChangedMessage"
@@ -10513,12 +10513,12 @@ components:
             zoneIds:
               - 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             t: 1792224000000
-      description: "Ai nhận: chỉ người có danh sách đổi."
+      description: "Recipients: only the person whose list changed."
       x-xom-direction: s2c
     ZoneKnock:
       name: zone:knock
       title: zone:knock
-      summary: "Xin vào một zone đang khoá. Avatar phải đứng sát ranh giới zone (≤ 2 ô, đề xuất)."
+      summary: "Knock to enter a locked zone. The avatar must stand right at the zone boundary (≤ 2 tiles, proposed)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneKnockMessage"
@@ -10535,7 +10535,7 @@ components:
     ZoneCancelKnock:
       name: zone:cancel_knock
       title: zone:cancel_knock
-      summary: Huỷ lượt xin vào đang chờ.
+      summary: Cancel the pending knock.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneCancelKnockMessage"
@@ -10550,7 +10550,7 @@ components:
     ZoneKnocked:
       name: zone:knocked
       title: zone:knocked
-      summary: "Có người xin vào zone (\"An muốn vào\"). Hết hạn sau 60 giây (đề xuất)."
+      summary: "Someone knocks to enter the zone (\"An muốn vào\", An wants to come in). Expires after 60 seconds (proposed)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneKnockedMessage"
@@ -10562,12 +10562,12 @@ components:
             displayName: Minh
             expiresAt: 1792224060000
             t: 1792224000000
-      description: "Ai nhận: mọi người trong zone + người xin."
+      description: "Recipients: everyone in the zone + the person knocking."
       x-xom-direction: s2c
     ZoneAnswer:
       name: zone:answer
       title: zone:answer
-      summary: Người trong zone trả lời một lượt xin vào. Câu trả lời đầu tiên thắng.
+      summary: A person in the zone answers a knock. The first answer wins.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneAnswerMessage"
@@ -10585,7 +10585,7 @@ components:
     ZoneKnockAnswered:
       name: zone:knock_answered
       title: zone:knock_answered
-      summary: "Kết quả lượt xin vào: accepted, declined, expired (60 giây), cancelled."
+      summary: "Outcome of a knock: accepted, declined, expired (60 seconds), cancelled."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneKnockAnsweredMessage"
@@ -10598,12 +10598,12 @@ components:
             byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
             passUntil: 1792224060000
             t: 1792224000000
-      description: "Ai nhận: mọi người trong zone + người xin."
+      description: "Recipients: everyone in the zone + the person knocking."
       x-xom-direction: s2c
     ZoneConfigured:
       name: zone:configured
       title: zone:configured
-      summary: "Owner/Admin đổi tên hoặc cài đặt zone (privacy, mode) qua REST."
+      summary: "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneConfiguredMessage"
@@ -10615,12 +10615,12 @@ components:
             privacy: open
             mode: quiet
             t: 1792224000000
-      description: "Ai nhận: cả space."
+      description: "Recipients: the whole space."
       x-xom-direction: s2c
     MediaGranted:
       name: media:granted
       title: media:granted
-      summary: "MediaToken để vào media room: space-{spaceId} khi join space, zone-{zoneId} khi vào zone. Hết hạn 1 giờ."
+      summary: "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 1 hour."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/MediaGrantedMessage"
@@ -10633,12 +10633,12 @@ components:
             token: "eyJhbGciOi..."
             expiresAt: 1792227600000
             canPublish: true
-      description: "Ai nhận: một user."
+      description: "Recipients: one user."
       x-xom-direction: s2c
     MediaRenew:
       name: media:renew
       title: media:renew
-      summary: "Xin MediaToken mới trước khi hết hạn (≥ 5 phút trước, đề xuất). Server trả media:granted."
+      summary: "Request a new MediaToken before expiry (≥ 5 minutes before, proposed). The server replies with media:granted."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/MediaRenewMessage"
@@ -10653,7 +10653,7 @@ components:
     MediaRevoked:
       name: media:revoked
       title: media:revoked
-      summary: "Client phải rời media room (ra khỏi zone, zone đổi sang quiet, bị mời ra)."
+      summary: "The client must leave the media room (left the zone, the zone switched to quiet, removed)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/MediaRevokedMessage"
@@ -10663,7 +10663,7 @@ components:
             mediaRoom: zone-019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
             reason: left_zone
             t: 1792224000000
-      description: "Ai nhận: một user."
+      description: "Recipients: one user."
       x-xom-direction: s2c
     ZoneEnteredBusEvent:
       name: zone.entered

@@ -111,5 +111,5 @@
     "lastZoomLevel",
     "panels"
   ],
-  "description": "Cài đặt thiết bị (chỉ localStorage, không gửi lên server)."
+  "description": "Device settings (localStorage only, never sent to the server)."
 }
