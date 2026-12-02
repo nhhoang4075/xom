@@ -1,14 +1,3 @@
-/**
- * Keyboard → movement intents. The server keeps an intent alive for 300 ms, so while a key is held we resend
- * every REPEAT_MS (100 ms, well under the TTL, under the 20/s rate limit). A direction change is sent at once.
- */
-
-/** Hằng số: khoảng cách tối thiểu giữa hai lần gửi (ms); 50 ms = tối đa 20 `avatar:move` mỗi giây (spec/04 §3, giới hạn của world). */
-export const MIN_SEND_GAP_MS = 50;
-
-/** Hằng số: chu kỳ gửi lại hướng đi khi giữ phím (ms). */
-export const REPEAT_MS = 100;
-
 const KEY_DIRS: Record<string, "up" | "down" | "left" | "right"> = {
   w: "up",
   arrowup: "up",
@@ -57,64 +46,22 @@ export function intentFromKeys(keys: Iterable<string>): Intent {
   return { dx: Math.sign(dx) as Intent["dx"], dy: Math.sign(dy) as Intent["dy"] };
 }
 
-/** Biến việc nhấn/nhả phím thành các `Intent` gửi cho server. Gửi ngay khi đổi hướng, và gửi lại mỗi `repeatMs` khi đang giữ phím (server giữ ý định 300 ms). */
-export class InputRepeater {
+export class HeldKeys {
   private keys = new Set<string>();
-  private sent: Intent = { dx: 0, dy: 0 };
-  private lastSentAt = Number.NEGATIVE_INFINITY;
-  /** A change arrived inside the minimum gap; the latest direction is sent when the gap ends. */
-  private deferred = false;
 
-  constructor(
-    private send: (intent: Intent) => void,
-    private repeatMs = REPEAT_MS,
-  ) {}
-
-  /** Ghi nhận phím được nhấn (đã qua {@link moveKey}) lúc `now` (ms). */
-  press(key: string, now: number): void {
+  press(key: string): void {
     this.keys.add(key);
-    this.update(now);
   }
 
-  /** Ghi nhận phím được nhả lúc `now` (ms). */
-  release(key: string, now: number): void {
+  release(key: string): void {
     this.keys.delete(key);
-    this.update(now);
   }
 
-  /** Mất focus cửa sổ hoặc trang bị ẩn: nhả hết phím để avatar dừng. */
-  releaseAll(now: number): void {
+  releaseAll(): void {
     this.keys.clear();
-    this.update(now);
   }
 
-  /** Gọi từ bộ hẹn giờ (khoảng 50 ms một lần): gửi lại hướng đang giữ khi sắp hết hạn bên server. */
-  tick(now: number): void {
-    const cur = intentFromKeys(this.keys);
-    if (this.deferred) {
-      if (now - this.lastSentAt < MIN_SEND_GAP_MS) return;
-      this.deferred = false;
-      if (cur.dx !== this.sent.dx || cur.dy !== this.sent.dy) {
-        this.emit(cur, now);
-        return;
-      }
-    }
-    if (cur.dx === 0 && cur.dy === 0) return;
-    if (now - this.lastSentAt >= this.repeatMs) this.emit(cur, now);
-  }
-
-  private update(now: number): void {
-    const cur = intentFromKeys(this.keys);
-    if (cur.dx !== this.sent.dx || cur.dy !== this.sent.dy) this.emit(cur, now);
-  }
-
-  private emit(intent: Intent, now: number): void {
-    if (now - this.lastSentAt < MIN_SEND_GAP_MS) {
-      this.deferred = true;
-      return;
-    }
-    this.sent = intent;
-    this.lastSentAt = now;
-    this.send(intent);
+  intent(): Intent {
+    return intentFromKeys(this.keys);
   }
 }
