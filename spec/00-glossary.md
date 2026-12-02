@@ -191,6 +191,7 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | `SpaceSim` | — | Bộ mô phỏng thuần trong `packages/core` cho một space: vị trí, va chạm, zone | RoomSim, world sim |
 | `DoorGate` | — | Hàm trong `packages/core/src/sim` hỏi "cửa này có được mở cho người này không"; `syncDoors` hỏi lần lượt các cổng đã đăng ký, cổng đầu tiên từ chối thì cửa giữ đóng. Có ba cổng sẵn: area, khoá phòng, quyền vào zone | door rule, door check |
 | `DoorGateVerdict` | — | Kết quả của một `DoorGate`: `{ open: true }` hoặc `{ open: false, reason }` | door result |
+| `areaKey`, `zoneKey` (của `MapDoor`) | — | Ràng buộc của cửa trong dữ liệu bản đồ: `areaKey` là khoá area có cổng đặt cửa (hoặc `null`), `zoneKey` là `mapKey` của zone mà cửa dẫn vào (hoặc `null`). Công cụ sinh dữ liệu suy ra một lần từ file xuất; mã chạy không đoán lại từ hình học | door link, door zone id |
 | `MediaRoom` | — | Một phòng LiveKit. Tên: `space-{spaceId}` (proximity) và `zone-{zoneId}` | room (trơn) |
 | `MediaToken` | — | Token LiveKit do server ký cho một user vào một media room | ticket (trơn) |
 | `Track` | — | Một luồng âm thanh, video hoặc chia sẻ màn hình | stream (trơn) |

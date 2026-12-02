@@ -244,7 +244,7 @@ Trạng thái khoá và lượt xin vào nằm ở Redis do world ghi; snapshot 
 
 ### Đổi tên và cài đặt zone
 
-Chỉ Owner/Admin, qua REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **Tên phòng không đổi theo sự kiện.** api phát `zone.configured` → world gửi `zone:configured` cho cả space; nếu `mode` đổi sang `quiet`, world gửi `media:granted` mới (`canPublish: false`) cho người trong zone; nếu thành `private`, người không có quyền đang trong zone được để yên tới khi rời (đề xuất).
+Chỉ Owner/Admin, qua REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **Tên phòng không đổi theo sự kiện.** api phát `zone.configured` → world gửi `zone:configured` cho cả space; nếu `accessChanged` là `true`, world nạp lại `zone_access` của những người đang kết nối trong space đó và gửi `zone:access_changed` cho người nào có danh sách đổi (nạp lại từ DB nên nhận trùng event vẫn an toàn); nếu `mode` đổi sang `quiet`, world gửi `media:granted` mới (`canPublish: false`) cho người trong zone; nếu thành `private`, người không có quyền đang trong zone được để yên tới khi rời (đề xuất).
 
 ### Media
 
@@ -325,7 +325,7 @@ Minh (ngoài)            world                    An (trong zone)
 
 | Mục | Quy ước |
 |---|---|
-| Stream | `bus:activity`, consumer group theo app: `worker`; `world:<tên instance>` (mỗi instance world một nhóm riêng, vì các consumer trong cùng nhóm chia nhau event còn mọi instance world cần thấy mọi `member.left`; tên instance từ `WORLD_INSTANCE`, mặc định `world-1`) |
+| Stream | `bus:activity`, consumer group theo app: `worker`; `world:<tên instance>` (mỗi instance world một nhóm riêng, vì các consumer trong cùng nhóm chia nhau event còn mọi instance world cần thấy mọi `member.left` và `zone.configured`; tên instance từ `WORLD_INSTANCE`, mặc định `world-1`) |
 | Entry | `XADD bus:activity * type <type> payload <json>`; `payload` là toàn bộ BusEvent (JSON, không MessagePack) |
 | Giữ event | Theo **tuổi 7 ngày** (cắt bằng `XADD … MINID ~ <now - 7 ngày>`), không theo số lượng, để worker chậm hay ngừng một thời gian không làm mất event thưởng. Trần an toàn **500 000 entry** (xấp xỉ): vì `XADD` chỉ nhận `MAXLEN` hoặc `MINID`, adapter đọc `XLEN` sau mỗi `XADD` và `XTRIM MAXLEN ~` khi vượt trần; chạm trần là **cảnh báo** (log/callback), không im lặng. Cả 7 ngày và 500 000 là tuỳ chọn có mặc định |
 | Giao lại | Handler ném lỗi hoặc payload hỏng thì event ở lại pending và được giao lại sau exponential backoff + full jitter: chờ ngẫu nhiên 0..min(10 phút, 30 giây × 2^n), n = số lần giao đã xảy ra - 1 (lần thử lại đầu n = 0). Công thức dùng chung `fullJitterDelay` (`packages/core/src/rules/backoff.ts`, cùng hàm với "Nối lại" ở §2). Giao ít nhất một lần, nên bên nhận khử trùng bằng `busEventId` |
@@ -362,3 +362,4 @@ Minh (ngoài)            world                    An (trong zone)
 | 3 | 02/12/2026 | §3 tốc độ đi 5 ô/giây = 160 px/giây (chủ dự án duyệt, xem `_decisions.md`) |
 | 4 | 02/12/2026 | §2 ghi `PROTOCOL_VERSION = 3` (2 là di chuyển gắn tick, 3 là `Look` ba lớp). `Look` trong `space:snapshot`, `avatar:joined`, `avatar:look_changed` đổi từ tám lớp khoá catalog sang `{ body: { itemKey }, outfit: { itemKey, variant }, hair: { itemKey, variant } \| null }` (`13-avatar.md` §6; chủ dự án duyệt, xem `_decisions.md`) |
 | 5 | 03/12/2026 | §6: `space:snapshot` có thêm trường tuỳ chọn `zoneAccess` (các `zoneId` người nhận được vào) và thêm message `zone:access_changed`, để client dự đoán đúng việc vào zone `private` và việc mở cửa. Thêm trường tuỳ chọn và message mới nên `PROTOCOL_VERSION` giữ 3 (§14; chủ dự án duyệt, xem `_decisions.md`) |
+| 6 | 03/12/2026 | §6, §13: world nhận BusEvent `zone.configured` và, khi `accessChanged`, gửi `zone:access_changed` cho người đang kết nối có danh sách đổi (không đổi schema; việc đã nằm trong hợp đồng của event, xem `_decisions.md`) |
