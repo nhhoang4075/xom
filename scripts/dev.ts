@@ -1,7 +1,3 @@
-// `bun run dev`: starts apps/api, apps/world and apps/web together for local development.
-// Safe defaults for a laptop (APP_ENV=dev, fake Google login, magic links printed in the api log); anything
-// already set in the environment (or .env, which Bun loads) wins. Needs Postgres and migrated DATABASE_URL:
-//   createdb xom_dev && bun run db:migrate   (reads DATABASE_URL from the root .env or the environment)
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -20,7 +16,6 @@ const env: Record<string, string> = {
   API_ORIGIN: `http://localhost:${apiPort}`,
   PUBLIC_FILES_URL: `http://localhost:${apiPort}/dev/objects`,
   DATABASE_URL: "postgresql://localhost:5432/xom_dev",
-  // ACCESS_TOKEN_KEYS unset: the api signs AccessTokens with an ephemeral Ed25519 key (dev/test only)
   REFRESH_TOKEN_SECRET: "dev-refresh-token-secret-0123456789abcdef",
   CURSOR_SECRET: "dev-cursor-secret-0123456789abcdef0123",
   API_PORT: apiPort,
@@ -35,14 +30,10 @@ const env: Record<string, string> = {
 for (const [k, v] of Object.entries(env)) env[k] = process.env[k] ?? v;
 
 const apps = [
-  // api runs from the repo root: Bun reads experimentalDecorators from the cwd's tsconfig.json (the root one has it)
   { name: "api", dir: ".", cmd: ["bun", "apps/api/src/main.ts"] },
   { name: "world", dir: "apps/world", cmd: ["bun", "src/main.ts"] },
   { name: "web", dir: "apps/web", cmd: ["bunx", "next", "dev", "--port", webPort] },
 ];
-
-// ---------- dev mailbox: magic links from the api log, shown on a local page ----------
-// Lives only in this dev script (MAILER=console prints the links); nothing of it exists in a deployed app.
 
 interface DevMail {
   to: string;
@@ -119,7 +110,7 @@ const procs = apps.map((app) => {
 });
 
 console.log(
-  `web http://localhost:${webPort} · api http://localhost:${apiPort} · world ws://localhost:${worldPort} · hộp thư dev http://localhost:${mailboxPort}`,
+  `web http://localhost:${webPort} · api http://localhost:${apiPort} · world ws://localhost:${worldPort} · dev mailbox http://localhost:${mailboxPort}`,
 );
 
 let stopping = false;
@@ -131,7 +122,6 @@ function stop(code: number) {
   setTimeout(() => process.exit(code), 500);
 }
 for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => stop(0));
-// if one app dies the setup is broken: stop the rest instead of leaving a half-working stack
 for (const { app, proc } of procs) {
   void proc.exited.then((code) => {
     if (!stopping) console.error(`[dev] ${app.name} exited with code ${code}`);

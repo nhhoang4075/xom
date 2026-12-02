@@ -1,5 +1,3 @@
-// `bun run code-map`: sinh docs/code/symbols.html, bảng tra mọi symbol được export trong apps/* và packages/*.
-// Nội dung lấy từ JSDoc trong code, nên muốn sửa giải thích thì sửa chú thích trong code rồi chạy lại.
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import * as ts from "typescript";
@@ -7,7 +5,6 @@ import * as ts from "typescript";
 const root = join(import.meta.dir, "..");
 const OUT = join(root, "docs/code/symbols.html");
 
-/** Thứ tự hiện trên trang: từ hợp đồng chung tới app. */
 const GROUPS: { dir: string; title: string; note: string }[] = [
   {
     dir: "packages/protocol/src",
@@ -51,7 +48,6 @@ const isExported = (n: ts.Node) =>
   ts.canHaveModifiers(n) &&
   (ts.getModifiers(n)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ?? false);
 
-/** Văn bản JSDoc gần nhất của node (bỏ dấu `*`, giữ xuống dòng). */
 function docOf(n: ts.Node, sf: ts.SourceFile): string {
   const docs = (n as { jsDoc?: ts.JSDoc[] }).jsDoc;
   const last = docs?.[docs.length - 1];
@@ -66,7 +62,6 @@ function docOf(n: ts.Node, sf: ts.SourceFile): string {
     .trim();
 }
 
-/** Dòng khai báo, cắt ngắn: cho người đọc thấy hình dạng mà không cần mở file. */
 function signatureOf(n: ts.Node, sf: ts.SourceFile): string {
   let text = sf.text.slice(n.getStart(sf, false), n.getEnd());
   text = text.replace(/^export\s+(declare\s+)?/, "");
@@ -120,7 +115,6 @@ function collect(file: string): Sym[] {
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 
-/** JSDoc → HTML tối giản: `code`, {@link X} thành link tới symbol, dòng `- ` thành danh sách. */
 function docHtml(doc: string, ids: Map<string, string>): string {
   if (!doc) return '<p class="nodoc">Chưa có chú thích.</p>';
   const inline = (s: string) =>
@@ -149,7 +143,6 @@ function docHtml(doc: string, ids: Map<string, string>): string {
     }
     flush();
   }
-  // các dòng liền nhau trong một đoạn được nối lại thành một <p>
   return html.join("").replace(/<\/p><p>/g, " ");
 }
 
@@ -158,9 +151,6 @@ const groups = GROUPS.map((g) => {
   return { ...g, syms };
 });
 
-// id duy nhất. Tên chỉ khai báo trong một file (kể cả cặp schema zod + type cùng tên) thì khai báo đầu
-// lấy id = tên, các khai báo sau thêm hậu tố loại; tên có ở nhiều file thì kèm đường dẫn file.
-// Link `Tên` trong chú thích trỏ tới khai báo đầu nếu tên chỉ có ở một file.
 const all = groups.flatMap((g) => g.syms);
 const filesOf = new Map<string, Set<string>>();
 for (const s of all) filesOf.set(s.name, (filesOf.get(s.name) ?? new Set()).add(s.file));
@@ -298,8 +288,8 @@ const html = `<!doctype html>
 </main>
 </div>
 <script>
-  // File sinh ra chỉ chứa đường dẫn trong repo (data-zed); link zed:// ghép ở trình duyệt từ thư mục repo của người xem,
-  // nên trang giống nhau trên mọi máy và mọi worktree. Mở bằng file:// thì tự suy ra; qua http thì nhập một lần (lưu trong trình duyệt).
+  // The generated file only holds repo-relative paths (data-zed); the zed:// link is built in the browser from the viewer's repo folder,
+  // so the page is identical on every machine and worktree. Opened via file:// the folder is inferred; via http it is entered once (stored in the browser).
   const rootInput = document.getElementById("root"), rootNote = document.getElementById("rootnote");
   const ROOT_KEY = "xom.codeMap.repoRoot";
   const fromFileUrl = location.protocol === "file:" ? decodeURIComponent(location.pathname).replace(/[/]docs[/]code[/][^/]*$/, "") : "";
@@ -334,4 +324,4 @@ const html = `<!doctype html>
 `;
 
 writeFileSync(OUT, html);
-console.log(`docs/code/symbols.html: ${all.length} symbol, ${documented} có chú thích`);
+console.log(`docs/code/symbols.html: ${all.length} symbols, ${documented} documented`);
