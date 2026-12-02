@@ -189,6 +189,8 @@ Cấm dùng từ trơn dễ hiểu nhầm. Luôn ghi rõ:
 | Khoá Redis | — | `zonelock:{zoneId}`, `knock:{zoneId}:{userId}`, `zonepass:{zoneId}:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `pubsub:user:{userId}`, `pubsub:space:{spaceId}`. Danh sách đầy đủ: `06-data.md` §5 | |
 | `world` (app) | — | App `apps/world`: server giữ và mô phỏng thế giới sống của từng xóm qua WebSocket. Phía trình duyệt vẽ nó là `packages/world-view` (Phaser) | gateway (dễ nhầm với API gateway), game server |
 | `SpaceSim` | — | Bộ mô phỏng thuần trong `packages/core` cho một space: vị trí, va chạm, zone | RoomSim, world sim |
+| `DoorGate` | — | Hàm trong `packages/core/src/sim` hỏi "cửa này có được mở cho người này không"; `syncDoors` hỏi lần lượt các cổng đã đăng ký, cổng đầu tiên từ chối thì cửa giữ đóng. Có ba cổng sẵn: area, khoá phòng, quyền vào zone | door rule, door check |
+| `DoorGateVerdict` | — | Kết quả của một `DoorGate`: `{ open: true }` hoặc `{ open: false, reason }` | door result |
 | `MediaRoom` | — | Một phòng LiveKit. Tên: `space-{spaceId}` (proximity) và `zone-{zoneId}` | room (trơn) |
 | `MediaToken` | — | Token LiveKit do server ký cho một user vào một media room | ticket (trơn) |
 | `Track` | — | Một luồng âm thanh, video hoặc chia sẻ màn hình | stream (trơn) |

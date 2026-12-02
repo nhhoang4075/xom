@@ -170,7 +170,7 @@ Tần suất C→S là giới hạn theo connection (cửa sổ trượt), vư�
 | `connection:closing` | `reason, retryable, retryAfterMs?` | connection bị đóng | |
 | `message:acked` | `clientMsgId, refId?, t` | người gửi | |
 | `message:rejected` | `clientMsgId?, refType, code, detail?, retryAfterMs?` | người gửi | |
-| `space:snapshot` | `spaceId, tick, t, protocolVersion, self, spaceLevel, avatars, zones, areas, spaceItems, activeMeetups` | người vừa join | khi join/nối lại/dịch chuyển |
+| `space:snapshot` | `spaceId, tick, t, protocolVersion, self, spaceLevel, avatars, zones, areas, spaceItems, activeMeetups, zoneAccess?` | người vừa join | khi join/nối lại/dịch chuyển |
 | `avatars:delta` | `tick, t, avatars, farAvatars?` | cả space (GĐ1) / từng connection (GĐ2) | 15/giây |
 | `avatar:joined` / `avatar:left` | `avatar` / `userId, shortId` | cả space | |
 | `avatar:look_changed` | `userId, look` | cả space | |
@@ -180,6 +180,7 @@ Tần suất C→S là giới hạn theo connection (cửa sổ trượt), vư�
 | `zone:left` | `zoneId, userId` | cả space | |
 | `zone:blocked` | `zoneId, reason, canKnock` | người bị chặn | 1/2 giây mỗi zone |
 | `zone:locked` / `zone:unlocked` | `zoneId, byUserId` / `+ reason` | cả space | |
+| `zone:access_changed` | `zoneIds, t` | chỉ người có danh sách đổi | khi `zone_access` của người đó đổi |
 | `zone:knocked` | `zoneId, userId, displayName, expiresAt` | người trong zone + người xin | |
 | `zone:knock_answered` | `zoneId, userId, outcome, byUserId, passUntil` | người trong zone + người xin | |
 | `zone:configured` | `zoneId, name, privacy, mode` | cả space | |
@@ -360,3 +361,4 @@ Minh (ngoài)            world                    An (trong zone)
 | 2 | 20/10/2026 | §2 ngoại lệ frame > 16 KB; §3 hạn ý định 300 ms; §8 tối đa 3 lần xin vào mỗi 5 phút mỗi zone (chủ dự án duyệt, xem `_decisions.md`) |
 | 3 | 02/12/2026 | §3 tốc độ đi 5 ô/giây = 160 px/giây (chủ dự án duyệt, xem `_decisions.md`) |
 | 4 | 02/12/2026 | §2 ghi `PROTOCOL_VERSION = 3` (2 là di chuyển gắn tick, 3 là `Look` ba lớp). `Look` trong `space:snapshot`, `avatar:joined`, `avatar:look_changed` đổi từ tám lớp khoá catalog sang `{ body: { itemKey }, outfit: { itemKey, variant }, hair: { itemKey, variant } \| null }` (`13-avatar.md` §6; chủ dự án duyệt, xem `_decisions.md`) |
+| 5 | 03/12/2026 | §6: `space:snapshot` có thêm trường tuỳ chọn `zoneAccess` (các `zoneId` người nhận được vào) và thêm message `zone:access_changed`, để client dự đoán đúng việc vào zone `private` và việc mở cửa. Thêm trường tuỳ chọn và message mới nên `PROTOCOL_VERSION` giữ 3 (§14; chủ dự án duyệt, xem `_decisions.md`) |

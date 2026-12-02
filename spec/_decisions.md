@@ -481,3 +481,16 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Đổi thành**: mỗi ô tường là một ảnh ở depth `1000 + sortY` của loại tường (cùng `y` thì cộng `x / 100000`), như đồ vật (quyết định 30/11/2026 về tường theo loại sprite và `sortY`). Đồ treo tường vẽ ở depth của ô tường nó treo vào cộng 0,5.
 - **Lý do**: với tường ở depth hàng nghìn, đồ treo tường ở depth 4 nằm dưới mọi ô tường và bị che mất (22 đồ). Phương án B (giữ depth 4 và nâng ô tường) làm ô tường nằm dưới nhân vật đứng sau tường, lộ nhân vật giữa tường.
 - **Cái giá**: spec §4.2 và §5 đổi; đồ treo tường phụ thuộc vào ô tường nó treo (`wallSortY` nướng trong dữ liệu vẽ).
+
+## Cửa chỉ mở khi các cổng cho phép; client biết quyền vào zone (chủ dự án chốt 03/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 03/12/2026, sau khi điều phối báo hai lỗi đã kiểm: cửa phòng sự kiện mở khi area còn khoá, và client giật lùi ở cửa vườn và cửa phòng sự kiện.
+- **Bản gốc** (spec/12 §4.3a, spec/04 §6, spec/06 hàng `zone_access`): cửa `auto` mở khi có chân nhân vật trong `interact`, không hỏi gì khác. Client không nhận danh sách `zone_access` của mình nên dự đoán mọi người đều được vào zone `private`; server dùng danh sách thật, chặn và kéo lại. Hàng `zone_access` ghi "hoãn, chưa dùng" dù world đã đọc bảng này.
+- **Đổi thành**:
+  1. `syncDoors` hỏi một danh sách `DoorGate` có thứ tự trước khi mở cửa; cổng đầu tiên từ chối thì cửa giữ đóng. Cổng được đánh giá cho từng người đứng trong `interact`; cửa mở khi ít nhất một người được phép. Ba cổng có sẵn: area chưa mở khoá, zone đang khoá phòng với người ngoài, người đó không được vào zone (cùng `decideZoneEntry` với bước đi của avatar). Hook `onOpen`/`onClose` chạy khi trạng thái cửa thật sự đổi và không ảnh hưởng quyết định. Cửa không đóng khi hộp chân ai đó còn đè lên hình đóng của nó. Cửa `press` vẫn chưa chạy.
+  2. `space:snapshot` có thêm trường tuỳ chọn `zoneAccess` (các `zoneId` người nhận được vào) và có message mới `zone:access_changed { zoneIds, t }` gửi riêng cho người đó khi danh sách đổi. Client dùng danh sách này thay cho giả định "có quyền", và đăng ký cùng ba cổng như server. Người khác được client coi như thành viên không có quyền riêng (client không biết quyền của họ). `PROTOCOL_VERSION` giữ 3 (spec/04 §14: thêm trường tuỳ chọn và message mới không tăng).
+  3. Client xử lý `area:unlocked` để mở khoá area giữa phiên (trước đó chỉ đọc `areas` của snapshot).
+  4. spec/06: hàng `zone_access` đổi từ "hoãn" sang "world đọc và gửi cho client".
+- **Lý do**: một luật mở cửa chỉ có một chỗ để thêm luật mới (một hàm cổng, đăng ký ở host), server và client dùng chung nên không lệch; client biết quyền thật nên không giật lùi.
+- **Cái giá**: `syncDoors` thêm tham số; mỗi tick server hỏi thêm vài cổng cho mỗi cửa có người đứng gần; thêm một message và một trường tuỳ chọn; ánh xạ cửa với area và zone suy ra từ hình học bản đồ (tâm vùng `interact` nằm trong cổng của area, zone gần nhất trong tầm vùng) nên bản đồ mới phải giữ cửa sát zone của nó; hình vẽ cửa trong `world-view` (`DoorStates`) vẫn chỉ theo khoảng cách, chưa dùng các cổng.
+
