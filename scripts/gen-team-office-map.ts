@@ -1,4 +1,6 @@
 import { join } from "node:path";
+import { placeShape } from "../packages/core/src/sim/shapes.ts";
+import { deriveDoorBindings } from "./door-binding.ts";
 
 const root = join(import.meta.dir, "..");
 const layout = await Bun.file(join(root, "design/world-layout.team_office.compact.json")).json();
@@ -53,6 +55,20 @@ const data = {
     .map((i) => (i.doorKey === undefined ? { ...i, doorKey: undefined } : i)),
 };
 
+const exportedItems = data.items as { doorKey?: string; at: { x: number; y: number }; interact: unknown[] }[];
+const doorTriggers = new Map<string, ReturnType<typeof placeShape> | undefined>();
+for (const item of exportedItems) {
+  if (item.doorKey === undefined || doorTriggers.has(item.doorKey)) continue;
+  const first = item.interact[0] as Parameters<typeof placeShape>[0] | undefined;
+  doorTriggers.set(item.doorKey, first ? placeShape(first, item.at) : undefined);
+}
+const doorBindings = deriveDoorBindings(
+  [...doorTriggers].map(([doorKey, trigger]) => ({ doorKey, trigger })),
+  data.areas,
+  data.zones,
+);
+const dataWithDoors = { ...data, doors: doorBindings };
+
 const header = `import type { ColliderStates, CollisionShape, InteractTrigger } from "@xom/protocol/world";
 import type { MapAreaData, MapZoneData, TileRect } from "#src/sim/map.ts";
 
@@ -71,6 +87,12 @@ export interface TeamOfficeItem {
   doorKey?: string;
 }
 
+export interface TeamOfficeDoorBinding {
+  doorKey: string;
+  areaKey: string | null;
+  zoneKey: string | null;
+}
+
 export interface TeamOfficeData {
   mapKey: string;
   width: number;
@@ -82,10 +104,11 @@ export interface TeamOfficeData {
   hitbox: { w: number; h: number };
   walls: readonly TeamOfficeWallKind[];
   items: readonly TeamOfficeItem[];
+  doors: readonly TeamOfficeDoorBinding[];
 }
 
 export const TEAM_OFFICE_DATA: TeamOfficeData = `;
 await Bun.write(
   join(root, "packages/core/src/sim/maps/team-office.data.ts"),
-  `${header}${JSON.stringify(data, null, 1)} as TeamOfficeData;\n`,
+  `${header}${JSON.stringify(dataWithDoors, null, 1)} as TeamOfficeData;\n`,
 );

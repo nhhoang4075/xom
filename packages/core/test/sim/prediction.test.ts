@@ -69,6 +69,8 @@ describe("AvatarPredictor", () => {
       doors: [
         {
           doorKey: "d",
+          areaKey: null,
+          zoneKey: null,
           triggers: trigger
             ? [{ type: "rect", x: 250, y: 96, w: 200, h: 96 }]
             : [{ type: "rect", x: 0, y: 0, w: 1, h: 1 }],
