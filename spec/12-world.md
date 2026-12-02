@@ -165,8 +165,8 @@ Bản Tiled tối thiểu: 1.10. Không dựa vào trường `type`/`class` củ
 |---|---|---|---|---|---|
 | 1 | `floor` | tile | `TilemapGPULayer` | `floor` | Sàn, cỏ, đường |
 | 2 | `floor-decor` | tile | `TilemapGPULayer` | `floor` | Thảm, vạch kẻ, bóng cố định trên sàn |
-| 3 | `walls` | tile | `TilemapLayer` | `walls` | Gờ và mặt tường, khung cửa. Ô có `collides: true` |
-| 4 | `wall-decor` | tile | `TilemapLayer` | `decor` | Cửa sổ, tranh cố định, ổ điện trên **mặt tường bắc** (nhân vật không bao giờ đứng sau) |
+| 3 | `walls` | tile | ảnh theo ô, mỗi ô một depth `1000 + sortY` (§5) | `walls` | Gờ và mặt tường, khung cửa. Ô có `collides: true` |
+| 4 | `wall-decor` | tile | `TilemapLayer` | `decor` | Cửa sổ, tranh cố định, ổ điện trên **mặt tường bắc**; vẽ cùng đường sắp xếp với ô tường nó treo vào, cộng 0,5 (§5) |
 | 5 | `decor` | object | sprite, sắp theo y | `decor` | Đồ trang trí đứng tự do vẽ sẵn, không phải SpaceItem (cây cảnh lớn, cột, quầy). Tile object |
 | 6 | `items` | object | sprite, sắp theo y | (catalog) | SpaceItem có sẵn của template (`builtin: true`) |
 | 7 | `over` | tile | `TilemapLayer`, depth cao | `walls` | Lanh tô cửa, gờ tường nam, mái hiên, tán cây: luôn vẽ **trên** nhân vật |
@@ -262,15 +262,15 @@ Mỗi khu là **group layer** `area:<key>` (ví dụ `area:terrace`). Phaser là
 | `floor` | 0 | |
 | `floor-decor` | 1 | |
 | Bóng đổ | 2 | Một sprite elip mỗi vật/nhân vật |
-| `walls` | 3 | Nhân vật không bao giờ đứng sau tường bắc (bị chặn) |
-| `wall-decor`, đồ treo tường | 4 | Bảng trắng, lịch, màn chiếu |
+| `walls` | `1000 + sortY` của loại tường (cùng `y`: cộng `x / 100000`) | Mỗi ô tường là một ảnh sắp theo `sortY` như đồ vật. Nhân vật đứng phía nam tường thì tường nằm sau; phía bắc mặt tường không có ai đứng vì bị chặn |
+| `wall-decor`, đồ treo tường | `1000 + sortY` của ô tường nó treo vào, cộng 0,5 | Bảng trắng, lịch, màn chiếu |
 | **Thế giới sắp theo y** | `1000 + y` | Nhân vật (`y` = chân), đồ vật (`y` = đáy footprint), object `decor`. Cùng `y`: cộng `x / 100000` |
 | `over` | 100 000 | Lanh tô, mái, tán cây |
 | Bóng mờ nhân vật bị che | 100 001 | Xem dưới |
 | Chỉ báo bản đồ (tên, bong bóng, ổ khoá, biển) | 200 000+ | Kích thước không đổi theo zoom |
 
 - Đồ có footprint nhiều hàng (bàn họp 4×2) dùng `y` = đáy footprint. Nhân vật đứng ở hàng trên của bàn vẫn bị bàn che vì chân nhân vật không thể nằm trong hình va chạm của bàn.
-- Đồ treo tường không sắp theo y.
+- Đồ treo tường sắp theo đường của ô tường chứa nó (cộng 0,5 để luôn nằm trên ô đó), không theo footprint sàn.
 - **Vùng che khuất**: khi hộp thân avatar của mình (hoặc avatar đang theo dõi) giao với ô không rỗng của `over`, vẽ thêm bản sao avatar đó tô một màu (`setTint(c).setTintMode(Phaser.TintModes.FILL)`, alpha 0,35) ở depth 100 001. Chỉ áp dụng cho tối đa 1–3 avatar (của mình, người đang nói chuyện) để tiết kiệm.
 - Tán cây lớn tách 2 phần: thân là object `decor` (sắp theo y), tán ở `over`.
 
@@ -447,4 +447,5 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | 30/11/2026 | §4.3a: hình `circle`, va chạm theo trạng thái, tường theo loại sprite, `sortY`; hộp chân 28 × 14 (xem `_decisions.md`). |
 | 02/12/2026 | §4.3a: `trigger` (`auto`/`press`) cho `interact`; §4.1: `team_office` v1 lấy dữ liệu vẽ từ công cụ `design/` thay Tiled (xem `_decisions.md`). |
 | 02/12/2026 | §4.3a, §7.1: cửa chạy hoạt ảnh qua các khung trung gian của sheet nguồn thay vì đổi khung tức thì; chỉ là phần vẽ (xem `_decisions.md`). |
+| 03/12/2026 | §4.2, §5: tường sắp theo `sortY` như đồ vật (depth `1000 + sortY`), đồ treo tường vẽ ở đường của ô tường nó treo cộng 0,5 thay cho depth cố định 3 và 4 (xem `_decisions.md`). |
 | 02/12/2026 | §1.3: bộ nhân vật là ba lớp `body`, `outfit`, `hair` vẽ sẵn màu từ Sprite Lab, thay cho bộ 8 lớp (xem `_decisions.md`). |
