@@ -46,7 +46,20 @@ export class WorldScene extends Phaser.Scene {
     cam.setBounds(origin, origin, (map.width + 2 * map.pad) * TILE_PX, (map.height + 2 * map.pad) * TILE_PX);
     cam.centerOn((map.width * TILE_PX) / 2, (map.height * TILE_PX) / 2);
     cam.setZoom(defaultZoom(this.scale.width));
-    this.scale.on(Phaser.Scale.Events.RESIZE, () => cam.setZoom(defaultZoom(this.scale.width)));
+    this.scale.on(Phaser.Scale.Events.RESIZE, () => {
+      cam.setZoom(defaultZoom(this.scale.width));
+      if (this.followed) this.follow(this.followed);
+    });
+  }
+
+  /**
+   * Follows `target` with whole-pixel camera scroll (spec/12 §3.1: `startFollow(avatar, true)`). The camera centres the target at
+   * half the viewport size, so an odd width or height would leave the scroll on a half pixel; `TilemapGPULayer` does not round
+   * its quads, so tile rows then render with 1 px breaks while the camera moves. The follow offset removes the half pixel.
+   */
+  private follow(target: Phaser.GameObjects.GameObject): void {
+    const cam = this.cameras.main;
+    cam.startFollow(target, true, 1, 1, cam.width % 2 === 0 ? 0 : -0.5, cam.height % 2 === 0 ? 0 : -0.5);
   }
 
   override update(): void {
@@ -57,7 +70,7 @@ export class WorldScene extends Phaser.Scene {
     const self = this.avatars.selfBody();
     if (self !== this.followed) {
       this.followed = self;
-      if (self) cam.startFollow(self, true);
+      if (self) this.follow(self);
       else cam.stopFollow();
     }
   }
