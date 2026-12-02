@@ -1,6 +1,3 @@
-// Writes packages/world-view/src/maps/team-office.render.json from the owner's drawn design files.
-// Run: bun run maps:build (from the repo root) or bun run scripts/maps-build.ts
-// Inputs: design/world-layout.team_office.compact.json, design/collision.team_office.json
 import { join } from "node:path";
 import {
   buildTeamOfficeRender,

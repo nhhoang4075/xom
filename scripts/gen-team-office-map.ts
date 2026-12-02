@@ -1,6 +1,3 @@
-// Generates packages/core/src/sim/maps/team-office.data.ts from the owner's drawn design data.
-// Run: bun run scripts/gen-team-office-map.ts
-// Inputs: design/world-layout.team_office.compact.json, design/collision-export.team_office.json
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -9,7 +6,6 @@ const exported = await Bun.file(join(root, "design/collision-export.team_office.
 
 type Rect = { x: number; y: number; w: number; h: number };
 const rows: string[][] = (layout.walls as string[]).map((r) => r.split(""));
-// Walls are blocked by their drawn shapes (spec/12 §4.3a), not by tiles. Only the void outside the building blocks by tile.
 for (const r of rows) r.fill(".");
 for (const v of layout.void as Rect[])
   for (let y = v.y; y < v.y + v.h; y++) for (let x = v.x; x < v.x + v.w; x++) (rows[y] as string[])[x] = "#";
@@ -35,7 +31,6 @@ const data = {
   walls: (exported.walls as { key: string; colliders: unknown; cells: { x: number; y: number }[] }[]).map(
     (w) => ({ key: w.key, colliders: w.colliders, cells: w.cells.map((c) => [c.x, c.y]) }),
   ),
-  // Items without a collider and without a door do not block, so they are left out.
   items: (
     exported.items as {
       key: string;

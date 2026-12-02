@@ -1,5 +1,3 @@
-// Chạy `tsc --noEmit` cho mọi workspace có tsconfig.json (apps/* và packages/*).
-// Chạy trong thư mục của từng workspace để dùng đúng phiên bản TypeScript đã ghim.
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 

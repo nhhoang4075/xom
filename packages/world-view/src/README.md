@@ -1,0 +1,27 @@
+# src
+
+Purpose: the public entry of `@xom/world-view` and the boot of the Phaser game for one map.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.ts` | Public exports: `createWorldView`, `flatRenderMap`, `renderMapFor`, and the types of the render map and the scene input |
+| `create-world-view.ts` | Starts the Phaser game inside a parent element and returns the `WorldView` handle (`canvas`, `destroy`) |
+| `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `ZoneSnapshot`, `WorldColors`, `WorldViewSource` |
+
+Subfolders: `avatar/` (placeholder colour), `camera/` (zoom rules), `maps/` (render data), `scene/` (Phaser scene).
+
+## Non-obvious rules
+
+- WebGL is required (`spec/_decisions.md`: the base layers use `TilemapGPULayer`).
+- The game uses `pixelArt: true` and `roundPixels: true`. Phaser 4 turns `roundPixels` off by default, so it is set here (`spec/12-world.md` §3.1).
+- `WorldViewSource` is read-only. It is implemented by the web app over its `WorldModel`. Avatar positions are foot midpoints in world px, already interpolated for `now`, on the same clock as the model (`performance.now()`).
+- The caller adds `role`, `tabindex` and a label to the canvas. The factory does not.
+- Phaser calls `preventDefault()` on mousedown, so the canvas would not take DOM focus on click. Keyboard movement only works while the map has focus (`spec/10-ui.md` §7.1), so the canvas is focused explicitly on pointer down.
+- `assetBase` defaults to `/world`. The tilesets are expected at `<assetBase>/team_office-floor.png` and the other sheets next to it.
+- `scene-input.ts` contains only types, so importing it adds nothing at runtime.
+
+## Testing
+
+No tests live directly in this folder. The pure modules are tested in `test/`. `create-world-view.ts` needs a browser with WebGL and is verified by hand.

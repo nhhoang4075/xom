@@ -1,4 +1,3 @@
-/** Picks the render data of a space template. */
 import { templateMap } from "@xom/core/sim";
 import { flatRenderMap } from "#src/maps/flat-render-map.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";

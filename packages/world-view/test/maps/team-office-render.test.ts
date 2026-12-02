@@ -7,7 +7,6 @@ import {
 import { formatRenderMap } from "#src/maps/format-render-map.ts";
 import { EMPTY_TILE, type TileGrid } from "#src/maps/render-map.ts";
 
-// Expected values are read from the owner's design files (the source), not from the generated render.json.
 const designDir = `${import.meta.dir}/../../../../design`;
 const layout = (await Bun.file(
   `${designDir}/world-layout.team_office.compact.json`,

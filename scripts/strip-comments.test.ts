@@ -13,20 +13,20 @@ describe("stripComments", () => {
   });
 
   test("removes JSDoc blocks and keeps their text for the record", () => {
-    const source = "/**\n * Tạo phòng.\n * @returns id\n */\nexport function make() {}\n";
+    const source = "/**\n * Create café.\n * @returns id\n */\nexport function make() {}\n";
     expect(strip(source)).toBe("export function make() {}\n");
     expect(findComments(source, "a.ts")[0]).toMatchObject({
       kind: "jsdoc",
       attachedTo: "make",
       line: 1,
-      text: "Tạo phòng. @returns id",
+      text: "Create café. @returns id",
     });
   });
 
   test("removes a trailing comment placed after a template literal", () => {
-    const source = `const label = \`total \${count}\`; // đếm\nconst b = 1;\n`;
+    const source = `const label = \`total \${count}\`; // café\nconst b = 1;\n`;
     expect(strip(source)).toBe(`const label = \`total \${count}\`;\nconst b = 1;\n`);
-    expect(findComments(source, "a.ts")[0]).toMatchObject({ kind: "trailing", text: "đếm" });
+    expect(findComments(source, "a.ts")[0]).toMatchObject({ kind: "trailing", text: "café" });
   });
 
   test("removes a JSX comment and its whole line", () => {
@@ -97,11 +97,11 @@ describe("findComments", () => {
 
 describe("renderRecord", () => {
   test("groups entries by folder and file", () => {
-    const removed = findComments("/**\n * Tạo phòng.\n */\nexport function make() {}\n", "a.ts");
+    const removed = findComments("/**\n * Create café.\n */\nexport function make() {}\n", "a.ts");
     const record = renderRecord([{ file: "packages/x/src/a.ts", comments: removed }]);
     expect(record).toContain("## packages/x/src\n");
     expect(record).toContain("### packages/x/src/a.ts\n");
-    expect(record).toContain("- line 1, jsdoc, attached to `make`: Tạo phòng.\n");
+    expect(record).toContain("- line 1, jsdoc, attached to `make`: Create café.\n");
   });
 });
 

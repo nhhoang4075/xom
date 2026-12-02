@@ -1,5 +1,3 @@
-/** The one scene of the world view: base layers, zones, placeholder avatars, camera follow. Reads state, never writes it. */
-
 import { TILE_PX } from "@xom/protocol/enums";
 import Phaser from "phaser";
 import { defaultZoom } from "#src/camera/zoom.ts";
@@ -7,14 +5,12 @@ import type { RenderMap } from "#src/maps/render-map.ts";
 import { AvatarPlaceholders } from "#src/scene/avatar-placeholders.ts";
 import { addBaseLayers, loadTilesets } from "#src/scene/tile-layers.ts";
 import { ZoneOverlay } from "#src/scene/zone-overlay.ts";
-import type { WorldColors, WorldViewSource } from "#src/state.ts";
+import type { WorldColors, WorldViewSource } from "#src/scene-input.ts";
 
-/** Inputs of the scene. */
 export interface WorldSceneOptions {
   map: RenderMap;
   source: WorldViewSource;
   colors: WorldColors;
-  /** URL prefix of the baked tilesets (`<assetBase>/team_office-floor.png` ...). */
   assetBase: string;
 }
 
@@ -52,11 +48,6 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * Follows `target` with whole-pixel camera scroll (spec/12 §3.1: `startFollow(avatar, true)`). The camera centres the target at
-   * half the viewport size, so an odd width or height would leave the scroll on a half pixel; `TilemapGPULayer` does not round
-   * its quads, so tile rows then render with 1 px breaks while the camera moves. The follow offset removes the half pixel.
-   */
   private follow(target: Phaser.GameObjects.GameObject): void {
     const cam = this.cameras.main;
     cam.startFollow(target, true, 1, 1, cam.width % 2 === 0 ? 0 : -0.5, cam.height % 2 === 0 ? 0 : -0.5);

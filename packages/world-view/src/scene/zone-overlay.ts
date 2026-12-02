@@ -1,15 +1,12 @@
-/** Zone tint/outline (floor level) and zone labels (map indicators, constant on-screen size). */
-
 import { TILE_PX } from "@xom/protocol/enums";
 import Phaser from "phaser";
 import { indicatorScale } from "#src/camera/zoom.ts";
 import type { RenderMap, RenderZone } from "#src/maps/render-map.ts";
 import { DEPTH } from "#src/scene/depth.ts";
-import type { WorldColors, ZoneSnapshot } from "#src/state.ts";
+import type { WorldColors, ZoneSnapshot } from "#src/scene-input.ts";
 
 const LABEL_FONT = "system-ui, sans-serif";
 
-/** Draws the zones and locked areas of a map and keeps them in step with the live zone state. */
 export class ZoneOverlay {
   private readonly shapes: Phaser.GameObjects.Graphics;
   private readonly labels = new Map<string, Phaser.GameObjects.Text>();
@@ -41,7 +38,6 @@ export class ZoneOverlay {
     return (s?.privacy ?? z.privacy) === "private" ? this.colors.zonePrivate : this.colors.zone;
   }
 
-  /** Redraws when the live zones changed, and re-places the labels for camera zoom `zoom`. */
   update(zones: Iterable<ZoneSnapshot>, zoom: number): void {
     this.live = new Map([...zones].map((z) => [z.mapKey, z]));
     const sig = this.map.zones

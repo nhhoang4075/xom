@@ -1,8 +1,3 @@
-// Bakes the tilesets of the team_office map into apps/web/public/world/ (dev) from the LimeZu Room Builder sheets (spec/12 §1.3, §3.1).
-// Run: bun run assets:build (from the repo root) or bun run scripts/assets-build.ts
-// Source: assets-private/limezu-full (gitignored; LimeZu files must never be committed). Override with XOM_ASSETS_PRIVATE=<dir>.
-// Each distinct tile of src/maps/team-office.render.json is drawn from its recipe, scaled 2x nearest to 32 px, and laid out
-// 16 per row with a 1 px extruded border (margin 2, spacing 2: see TILESET_MARGIN).
 // TODO(spec/12 §1.3): production upload to R2 under `world/` (apps/web serves `/world/*` from public/ in dev only).
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +20,6 @@ import teamOfficeJson from "#src/maps/team-office.render.json" with { type: "jso
 const map = teamOfficeJson as unknown as RenderMap;
 const repoRoot = join(import.meta.dir, "../../..");
 const BUILDER = "1_Interiors/16x16/Room_Builder_subfiles/";
-/** Source file of each sheet under `assets-private/limezu-full/`. */
 const SHEETS: Record<SheetKey, string> = {
   floors: `${BUILDER}Room_Builder_Floors_16x16.png`,
   shadows: `${BUILDER}Room_Builder_Floor_Shadows_16x16.png`,
@@ -33,7 +27,6 @@ const SHEETS: Record<SheetKey, string> = {
   walls: `${BUILDER}Room_Builder_Walls_16x16.png`,
 };
 
-/** `assets-private` of this checkout, or of the main worktree when run from a linked git worktree. */
 function findAssetsDir(): string | null {
   const candidates: string[] = [];
   if (process.env.XOM_ASSETS_PRIVATE) candidates.push(process.env.XOM_ASSETS_PRIVATE);
@@ -45,7 +38,6 @@ function findAssetsDir(): string | null {
   return candidates.find((d) => existsSync(join(d, "limezu-full"))) ?? null;
 }
 
-/** Source-over blend of one RGBA pixel onto `dst` at byte offset `d`. */
 function over(dst: Buffer, d: number, r: number, g: number, b: number, a: number): void {
   if (a === 0) return;
   const da = (dst[d + 3] as number) / 255;
@@ -63,7 +55,6 @@ const parseColor = (c: string): [number, number, number, number] => [
   c.length > 7 ? Number.parseInt(c.slice(7, 9), 16) : 255,
 ];
 
-/** Draws one tile recipe into a `size` x `size` RGBA buffer (`size` = art tile px * ART_SCALE). */
 function bakeTile(ops: readonly DrawOp[], sheets: Record<SheetKey, PNG>, size: number): Buffer {
   const tile = Buffer.alloc(size * size * 4);
   const k = ART_SCALE;
@@ -94,7 +85,6 @@ function bakeTile(ops: readonly DrawOp[], sheets: Record<SheetKey, PNG>, size: n
   return tile;
 }
 
-/** Lays tiles out `TILESET_COLUMNS` per row at `margin + col * (size + spacing)`, each with a 1 px border repeating its edge pixels (extrude). */
 function layoutTileset(tiles: Buffer[], size: number): PNG {
   const stride = size + TILESET_SPACING;
   const rows = Math.max(1, Math.ceil(tiles.length / TILESET_COLUMNS));
