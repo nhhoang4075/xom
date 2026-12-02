@@ -1,27 +1,15 @@
 import { ABUSE_FACTOR, ABUSE_WINDOW_MS } from "@xom/core/rules";
 import { messageDefByType } from "@xom/protocol/realtime";
 
-/** Hằng số: số frame không giải mã được (rác, `type` lạ, sai schema) chịu được trong mỗi `ABUSE_WINDOW_MS` trước khi đóng connection. */
 export const MAX_INVALID_PER_WINDOW = 30;
 
-/**
- * Kết quả của {@link ConnectionLimiter.check}.
- * - `ok`: cho xử lý message
- * - `limited`: vượt rate, trả `message:rejected` kèm `retryAfterMs` (ms nên chờ)
- * - `abuse`: lạm dụng nặng, đóng connection
- */
 export type RateVerdict = { kind: "ok" } | { kind: "limited"; retryAfterMs: number } | { kind: "abuse" };
 
-/**
- * Bộ giới hạn tốc độ theo cửa sổ trượt cho một connection, dùng `rate` khai báo cho từng message client->server trong `@xom/protocol`.
- * Bộ nhớ bị chặn bởi ngưỡng lạm dụng: vượt ngưỡng thì connection bị đóng.
- */
 export class ConnectionLimiter {
   private readonly accepted = new Map<string, number[]>();
   private readonly attempts = new Map<string, number[]>();
   private invalid: number[] = [];
 
-  /** Kiểm tra một message loại `type` nhận lúc `now` (epoch ms); message không có `rate` luôn `ok`. */
   check(type: string, now: number): RateVerdict {
     const rate = messageDefByType.get(type)?.rate;
     if (!rate) return { kind: "ok" };
@@ -43,7 +31,6 @@ export class ConnectionLimiter {
     return { kind: "ok" };
   }
 
-  /** Ghi nhận một frame không giải mã được lúc `now`; trả `true` khi connection đã gửi quá nhiều dữ liệu hỏng và nên bị đóng. */
   noteInvalid(now: number): boolean {
     this.invalid = this.invalid.filter((t) => now - t < ABUSE_WINDOW_MS);
     this.invalid.push(now);

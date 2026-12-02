@@ -1,0 +1,54 @@
+# apps/world
+
+Purpose: the realtime process. It holds every space that has people in it, runs the simulation at 15 Hz over one WebSocket server (`Bun.serve`), and writes the facts the simulation produces to Postgres in batches. The rules live in `packages/core/src/sim` (`SpaceSim`); this app only handles sockets, timers and I/O. Spec: `spec/04-realtime.md`, `spec/03-architecture.md` §2 and §5, `spec/06-data.md`.
+
+## Files
+
+| File | Responsibility |
+| --- | --- |
+| `main.ts` | Process entry point: loads config, opens the DB, creates the event bus, starts the world, and handles SIGINT/SIGTERM with `shutdown`. |
+| `server.ts` | `startWorld`: the HTTP/WebSocket shell (`/health`, `/ws`), the frame pipeline, close handling, the tick loop, the housekeeping pass, and `shutdown`. |
+| `space-runtime.ts` | `SpaceRuntimes`: one in-memory `SpaceSim` per space with people in it, its live connections, routing of `Outgoing` messages, and disposal of idle spaces. |
+| `connection.ts` | `Conn` (one WebSocket = one tab of one person in one space) and its state machine. |
+| `message-handler.ts` | Handles decoded client messages: `connection:ping`, `space:join`, `space:leave`, the unimplemented list, the DM check, and the dedup replay. Everything else goes to `SpaceSim.handle`. |
+| `rate-limit.ts` | `ConnectionLimiter`: per-connection sliding-window limits from each message's `rate`, plus the invalid-frame counter. |
+| `dedup.ts` | `DedupCache`: remembers `message:acked` per (user, clientMsgId) so a resent message gets the old ack. |
+| `tick-scheduler.ts` | Drift-free 15 Hz timer; see "Tick and input flow" below. |
+| `membership.ts` | Periodic re-check that connected people are still members and not banned. |
+| `member-eviction.ts` | Reacts to the `member.left` BusEvent by closing the affected connections. |
+| `fact-writer.ts` | `FactWriter`: an in-memory queue of facts flushed to Postgres in batches. |
+| `logger.ts` | `Logger` port and the console logger (prefix `[world]`). |
+| `config/` | Startup configuration (`README.md` in that folder). |
+
+## Tick and input flow
+
+1. Client frames are MessagePack. `server.ts` `onFrame` drops text frames (close 1003), decodes, counts invalid frames, applies the per-type rate limit, and only then calls `handleMessage`. Messages from one connection run one at a time (`run` queues on `conn.tail`), so their order is kept.
+2. `avatar:move {tick, dx, dy, dir?}` reaches `SpaceSim.move`. An input is stored under its label `tick` only if the label is still ahead:
+   - label `<=` the last processed tick: dropped and counted in `late` (no error sent);
+   - label more than `MAX_INPUT_AHEAD_TICKS` (16) ahead: silently dropped, not counted;
+   - otherwise kept. A second input with the same label replaces the first.
+   `slackMs` is recorded as the scheduled run time of that tick minus the arrival time.
+3. `tickOnce` runs every 1/15 s (`TICK_MS` ≈ 66.67 ms). `SpaceSim.tick` increments the tick number, applies the input labelled with that number (later arrivals win), and deletes older labels. An intent older than `INTENT_TTL_TICKS` (4) expires, so the avatar stops when input stops (a dropped connection stops itself). Then it moves one step, resolves zones and doors, and emits one `avatars:delta` with the changed avatars only.
+4. `connection:ping` is answered at once by `message-handler.ts`, with `connection:pong {clientT, t, tick, late, slackMs?}`. `late` is cumulative for the avatar since join. `slackMs` is the smallest slack seen since the previous pong, then reset (absent if there was no input).
+5. `tick-scheduler.ts` sets tick `n` to run at `start + n × TICK_MS`, measured from the start time and not from the previous run, so it does not drift. If a run is more than `MAX_LATE_TICKS` (5) ticks late, the start time is reset and the ticks are not caught up.
+6. Every second, `tickOnce` also closes connections that did not join within `JOIN_TIMEOUT_MS` or were silent for `IDLE_TIMEOUT_MS`, disposes idle spaces, and sweeps the dedup cache. Membership is re-checked every `MEMBERSHIP_RECHECK_MS` (30 s) off the tick, never awaited by it.
+7. Facts from the sim (zone visits, chat) are queued in `FactWriter` and flushed every `FLUSH_INTERVAL_MS` (500 ms), or early at 200 pending. The tick never waits for the database.
+
+The client side of this flow (prediction, the lead controller that decides how far ahead to run) is in `packages/core/src/sim` and `apps/web`; it is not part of this app.
+
+## Close and eviction
+
+- `closeConn` sends `connection:closing {reason, retryable}` and then closes the socket with the code from `CLOSE_CODES` in `server.ts`.
+- An unplanned disconnect keeps the avatar for `GRACE_MS` (30 s, inside `SpaceSim`). A replaced tab (second tab, same space) or an explicit `space:leave` does not.
+- `member.left` events are handled only if they are at most `MEMBER_LEFT_MAX_AGE_MS` (60 s) old. Each world instance has its own consumer group, `world:<instance>`, so every instance sees every event.
+
+## Known gaps
+
+- Dedup is in memory; it must move to Redis before more than one world process runs (spec/04 §4).
+- `media:granted` is not sent yet; it needs a shared MediaToken signer in `packages/services`.
+- Files in chat (`fileId`) are rejected as `unavailable`; they need the REST upload flow first.
+- DMs reach other tabs through the local `userConns` map, so they work in one process only.
+
+## Testing
+
+`test/tick-scheduler.test.ts` (no database) covers the schedule. `test/world.test.ts` and `test/member-left.test.ts` run the real server against Postgres and a real `Bun.serve` on port 0 (see `test/README.md`).
