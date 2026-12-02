@@ -1,15 +1,21 @@
 import type { ServerMessage } from "@xom/protocol/realtime";
+import { idleIntent } from "#src/sim/movement.ts";
+import { emptyResult, toUser } from "#src/sim/space/sim-replies.ts";
+import {
+  type Avatar,
+  GRACE_MS,
+  type JoinParams,
+  type SimResult,
+  type SimState,
+} from "#src/sim/space/sim-types.ts";
+import { buildSnapshot, type SnapshotState, toAvatarDto } from "#src/sim/space/space-snapshot.ts";
+import { allocShortId, pickPosition } from "#src/sim/space/spawn-position.ts";
+import { type AccessState, enforceZoneAccess } from "#src/sim/zone/zone-access.ts";
+import { pruneChatRate } from "#src/sim/zone/zone-chat.ts";
+import { cancelKnocksBy } from "#src/sim/zone/zone-knock.ts";
+import { exitZone, syncZone } from "#src/sim/zone/zone-occupancy.ts";
 import { clearInputs } from "./avatar-inputs.ts";
 import { type PresenceStore, setPresenceState } from "./avatar-presence.ts";
-import { idleIntent } from "./movement.ts";
-import { emptyResult, toUser } from "./sim-replies.ts";
-import { type Avatar, GRACE_MS, type JoinParams, type SimResult, type SimState } from "./sim-types.ts";
-import { buildSnapshot, type SnapshotState, toAvatarDto } from "./space-snapshot.ts";
-import { allocShortId, pickPosition } from "./spawn-position.ts";
-import { type AccessState, enforceZoneAccess } from "./zone-access.ts";
-import { pruneChatRate } from "./zone-chat.ts";
-import { cancelKnocksBy } from "./zone-knock.ts";
-import { exitZone, syncZone } from "./zone-occupancy.ts";
 
 export type LifecycleState = AccessState &
   PresenceStore &

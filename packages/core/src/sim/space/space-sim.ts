@@ -1,10 +1,17 @@
 import type { ClientMessage } from "@xom/protocol/realtime";
 import type { Role } from "#src/rules/zone.ts";
-import { bufferMove, consumeInputStats } from "./avatar-inputs.ts";
-import { disconnect, join, leave } from "./avatar-lifecycle.ts";
-import { setActivity, setPresence } from "./avatar-presence.ts";
-import { builtInDoorGates } from "./door-gates.ts";
-import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
+import { bufferMove, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
+import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
+import { setActivity, setPresence } from "#src/sim/avatar/avatar-presence.ts";
+import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
+import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
+import { setRole, setZoneAccess } from "#src/sim/zone/zone-access.ts";
+import { seedZoneHistory, sendChat } from "#src/sim/zone/zone-chat.ts";
+import { entryVerdict } from "#src/sim/zone/zone-entry.ts";
+import { answerKnock, cancelKnock, knock, pendingKnockUserIds } from "#src/sim/zone/zone-knock.ts";
+import { lockZone, unlockZone } from "#src/sim/zone/zone-lock.ts";
+import { occupantsOf } from "#src/sim/zone/zone-occupants.ts";
+import { configureZone, unlockArea } from "#src/sim/zone/zone-settings.ts";
 import { emptyResult } from "./sim-replies.ts";
 import {
   type Activity,
@@ -23,13 +30,6 @@ import {
 } from "./sim-types.ts";
 import { buildSnapshot, toAvatarDto } from "./space-snapshot.ts";
 import { runTick } from "./space-tick.ts";
-import { setRole, setZoneAccess } from "./zone-access.ts";
-import { seedZoneHistory, sendChat } from "./zone-chat.ts";
-import { entryVerdict } from "./zone-entry.ts";
-import { answerKnock, cancelKnock, knock, pendingKnockUserIds } from "./zone-knock.ts";
-import { lockZone, unlockZone } from "./zone-lock.ts";
-import { occupantsOf } from "./zone-occupants.ts";
-import { configureZone, unlockArea } from "./zone-settings.ts";
 
 export {
   type DoorAvatar,

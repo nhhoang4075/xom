@@ -1,8 +1,13 @@
 import { canKnock as knockAllowed } from "#src/rules/zone.ts";
-import { type BlockReason, stepPosition } from "./movement.ts";
-import { toUser } from "./sim-replies.ts";
-import { type Avatar, type SimResult, type SimState, ZONE_BLOCKED_INTERVAL_MS } from "./sim-types.ts";
-import { standContext, type ZoneEntryState } from "./zone-entry.ts";
+import { type BlockReason, stepPosition } from "#src/sim/movement.ts";
+import { toUser } from "#src/sim/space/sim-replies.ts";
+import {
+  type Avatar,
+  type SimResult,
+  type SimState,
+  ZONE_BLOCKED_INTERVAL_MS,
+} from "#src/sim/space/sim-types.ts";
+import { standContext, type ZoneEntryState } from "#src/sim/zone/zone-entry.ts";
 
 export type StepState = ZoneEntryState & Pick<SimState, "activeKnocks" | "knockHistory">;
 

@@ -1,5 +1,5 @@
-import { emptyResult } from "./sim-replies.ts";
-import type { Activity, Avatar, PresenceStateValue, SimResult, SimState } from "./sim-types.ts";
+import { emptyResult } from "#src/sim/space/sim-replies.ts";
+import type { Activity, Avatar, PresenceStateValue, SimResult, SimState } from "#src/sim/space/sim-types.ts";
 
 export type PresenceStore = Pick<SimState, "avatars" | "dirtyPresence">;
 

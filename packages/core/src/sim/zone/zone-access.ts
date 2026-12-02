@@ -1,8 +1,8 @@
 import { decideZoneEntry, type Role } from "#src/rules/zone.ts";
-import { clearInputs } from "./avatar-inputs.ts";
-import { emptyResult, toUser } from "./sim-replies.ts";
-import type { Avatar, SimResult, SimState } from "./sim-types.ts";
-import { pickPosition, type SpawnState } from "./spawn-position.ts";
+import { clearInputs } from "#src/sim/avatar/avatar-inputs.ts";
+import { emptyResult, toUser } from "#src/sim/space/sim-replies.ts";
+import type { Avatar, SimResult, SimState } from "#src/sim/space/sim-types.ts";
+import { pickPosition, type SpawnState } from "#src/sim/space/spawn-position.ts";
 import { hasPass } from "./zone-entry.ts";
 import { exitZone, type OccupancyState } from "./zone-occupancy.ts";
 

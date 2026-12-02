@@ -1,6 +1,6 @@
 import { can } from "#src/rules/permissions.ts";
-import { ack, emptyResult, reject } from "./sim-replies.ts";
-import type { SimResult, SimState } from "./sim-types.ts";
+import { ack, emptyResult, reject } from "#src/sim/space/sim-replies.ts";
+import type { SimResult, SimState } from "#src/sim/space/sim-types.ts";
 import { cancelKnocksOf, type KnockResolveState } from "./zone-knock.ts";
 
 export type LockState = KnockResolveState & Pick<SimState, "zones">;

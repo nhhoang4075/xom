@@ -7,7 +7,7 @@ import {
   knockExpiresAt,
   knockStatus,
 } from "#src/rules/zone.ts";
-import { ack, emptyResult, reject } from "./sim-replies.ts";
+import { ack, emptyResult, reject } from "#src/sim/space/sim-replies.ts";
 import {
   KNOCK_CANCEL_DISTANCE_PX,
   KNOCK_MAX_DISTANCE_PX,
@@ -15,7 +15,7 @@ import {
   type SimResult,
   type SimState,
   type Target,
-} from "./sim-types.ts";
+} from "#src/sim/space/sim-types.ts";
 
 export type KnockResolveState = Pick<SimState, "avatars" | "occupants" | "activeKnocks">;
 

@@ -1,6 +1,6 @@
-import { advanceIntent, idleIntent, MAX_INPUT_AHEAD_TICKS, TICK_MS } from "./movement.ts";
-import { emptyResult, reject } from "./sim-replies.ts";
-import type { Avatar, Dir, InputStats, MoveInput, SimResult, SimState } from "./sim-types.ts";
+import { advanceIntent, idleIntent, MAX_INPUT_AHEAD_TICKS, TICK_MS } from "#src/sim/movement.ts";
+import { emptyResult, reject } from "#src/sim/space/sim-replies.ts";
+import type { Avatar, Dir, InputStats, MoveInput, SimResult, SimState } from "#src/sim/space/sim-types.ts";
 
 export type InputState = Pick<SimState, "avatars" | "tickNo" | "lastTickAt">;
 

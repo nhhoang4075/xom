@@ -1,4 +1,4 @@
-import { TILE_PX } from "./map.ts";
+import { TILE_PX } from "#src/sim/map.ts";
 import {
   advanceIntent,
   type EntryVerdict,
@@ -10,7 +10,7 @@ import {
   stepPosition,
   TICK_MS,
   zoneAtFoot,
-} from "./movement.ts";
+} from "#src/sim/movement.ts";
 
 export const SNAP_ERROR_PX = TILE_PX;
 export const CORRECTION_TAU_MS = 100;

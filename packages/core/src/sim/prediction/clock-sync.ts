@@ -1,4 +1,4 @@
-import { TICK_MS } from "./movement.ts";
+import { TICK_MS } from "#src/sim/movement.ts";
 
 export const OFFSET_SAMPLE_WINDOW = 4;
 export const SMOOTHING_GAIN = 0.3;

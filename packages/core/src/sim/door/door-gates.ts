@@ -1,5 +1,5 @@
-import type { MapDoor, SimMap } from "./map.ts";
-import type { EntryVerdict } from "./movement.ts";
+import type { MapDoor, SimMap } from "#src/sim/map.ts";
+import type { EntryVerdict } from "#src/sim/movement.ts";
 
 export interface DoorSubject {
   x: number;

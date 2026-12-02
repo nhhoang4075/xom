@@ -1,6 +1,6 @@
 import { decideZoneEntry } from "#src/rules/zone.ts";
-import { canStand, type EntryVerdict, type StandContext } from "./movement.ts";
-import type { SimState, Subject } from "./sim-types.ts";
+import { canStand, type EntryVerdict, type StandContext } from "#src/sim/movement.ts";
+import type { SimState, Subject } from "#src/sim/space/sim-types.ts";
 
 export type ZoneEntryState = Pick<SimState, "map" | "zones">;
 
