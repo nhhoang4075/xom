@@ -33,7 +33,7 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 
 - Walls block by their drawn shapes (`spec/12-world.md` §4.3a), not by tiles. Only the void outside the building blocks by tile.
 - Items without a collider and without a door do not block, so they are left out.
-- The generated file starts with a "GENERATED FILE" header. Do not edit it by hand.
+- The generated file has no comments. Do not edit it by hand; its sources and purpose are in `packages/core/src/sim/maps/README.md`.
 
 ## strip-comments.ts
 
