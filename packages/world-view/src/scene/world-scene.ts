@@ -63,7 +63,7 @@ export class WorldScene extends Phaser.Scene {
       console.info(
         `world-view: ${this.items.missing} of ${map.items.length} items have no sheet, not drawn (run \`bun run assets:build\`)`,
       );
-    this.doors = new DoorStates(collision.doors ?? []);
+    this.doors = new DoorStates(collision.doors ?? [], (doorKey) => this.opts.source.doorOpen(doorKey));
     this.collisionOverlay = new CollisionOverlay(this, collision, this.doors, map.hitbox);
     this.collisionOverlay.setVisible(this.collisionDebug);
 
@@ -153,7 +153,6 @@ export class WorldScene extends Phaser.Scene {
     this.pinchZoom();
     this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam));
     this.zones.update(source.zones(), cam.zoom);
-    this.doors.follow(avatars);
     this.items.update(this.doors);
     this.collisionOverlay.update(avatars);
     const self = this.avatars.selfSprite();

@@ -9,6 +9,7 @@ import {
   TICK_MS,
 } from "@xom/core/sim";
 import { WorldModel } from "#src/lib/world/model.ts";
+import { worldViewSource } from "#src/lib/world/world-view-source.ts";
 
 const look = {
   body: { itemKey: "body_01" },
@@ -31,6 +32,14 @@ const withPrivate = (mapKey: string): MapData => ({
   zones: TEAM_OFFICE_MAP_DATA.zones.map((z) => (z.mapKey === mapKey ? { ...z, privacy: "private" } : z)),
 });
 
+const withDatabaseZoneIds = (data: MapData): MapData => ({
+  ...data,
+  zones: data.zones.map((z, i) => ({
+    ...z,
+    zoneId: `0198d000-0000-7000-8000-${String(i + 1).padStart(12, "0")}`,
+  })),
+});
+
 class Pair {
   readonly sim: SpaceSim;
   readonly client = new WorldModel();
@@ -44,9 +53,10 @@ class Pair {
     at: { x: number; y: number },
     role: "member" | "admin",
     zoneAccess: string[] = [],
+    clientData: MapData = data,
   ) {
     this.sim = new SpaceSim({ spaceId: uid(900), map: data, newId: () => uid(901), random: () => 0.5 });
-    this.clientMap = createMap(data);
+    this.clientMap = createMap(clientData);
     this.client.setMap(this.clientMap);
     this.sim.join(
       { userId: ME, handle: "me", displayName: "Me", look, role, zoneAccess, savedPosition: at },
@@ -86,8 +96,11 @@ class Pair {
   }
 
   assertSameDoors() {
-    for (const d of this.sim.map.doors)
+    const drawn = worldViewSource(this.client);
+    for (const d of this.sim.map.doors) {
       expect(this.clientMap.isDoorOpen(d.doorKey)).toBe(this.sim.map.isDoorOpen(d.doorKey));
+      expect(drawn.doorOpen(d.doorKey)).toBe(this.sim.map.isDoorOpen(d.doorKey));
+    }
   }
 
   serverX() {
@@ -101,10 +114,12 @@ describe("client door prediction matches the server", () => {
     p.run(4, 0, 0);
     expect(p.sim.map.isDoorOpen("door:event-hall")).toBe(false);
     expect(p.clientMap.isDoorOpen("door:event-hall")).toBe(false);
+    expect(worldViewSource(p.client).doorOpen("door:event-hall")).toBe(false);
     p.deliver(p.sim.unlockArea("event-hall", null, p.now).out);
     p.run(2, 0, 0);
     expect(p.sim.map.isDoorOpen("door:event-hall")).toBe(true);
     expect(p.clientMap.isDoorOpen("door:event-hall")).toBe(true);
+    expect(worldViewSource(p.client).doorOpen("door:event-hall")).toBe(true);
   });
 
   test("a zone-locked room's door stays closed for an outsider on both sides", () => {
@@ -174,6 +189,41 @@ describe("client door prediction matches the server", () => {
     expect(p.serverX()).toBeGreaterThan(zoneRect("garden").left);
     expect(p.worstGapPx).toBeLessThan(2);
     expect(p.blockedMessages).toBe(0);
+  });
+});
+
+describe("the drawn door follows the gates", () => {
+  test("onOpen and onClose of the model run once per transition of the drawn door", () => {
+    const p = new Pair(TEAM_OFFICE_MAP_DATA, { x: 224, y: 490 }, "member");
+    const events: string[] = [];
+    p.client.doorHooks = {
+      onOpen: (d) => events.push(`open ${d.doorKey}`),
+      onClose: (d) => events.push(`close ${d.doorKey}`),
+    };
+    p.run(5, 0, 0);
+    expect(events).toEqual(["open door:meeting-a"]);
+    p.run(6, 0, 1);
+    expect(events).toEqual(["open door:meeting-a", "close door:meeting-a"]);
+  });
+
+  test("a model without a map draws every door closed", () => {
+    expect(worldViewSource(new WorldModel()).doorOpen("door:meeting-a")).toBe(false);
+  });
+});
+
+describe("the predictor and the server agree inside a locked room", () => {
+  test("a user standing in a locked room keeps walking inside it when snapshot ids are database ids", () => {
+    const serverData = withDatabaseZoneIds(TEAM_OFFICE_MAP_DATA);
+    const p = new Pair(serverData, { x: 224, y: 200 }, "member", [], TEAM_OFFICE_MAP_DATA);
+    expect(p.sim.avatarOf(ME)?.zoneId).toBe(serverData.zones.find((z) => z.mapKey === "meeting-a")?.zoneId);
+    p.deliver(p.sim.lockZone(ME, "client-lock-0001", p.now).out);
+    const startX = p.serverX();
+    p.run(12, 1, 0, false);
+    expect(p.serverX()).toBeGreaterThan(startX + 40);
+    const self = p.client.self;
+    if (!self) throw new Error("no self");
+    expect(Math.abs(p.client.positionOf(self, p.now + 10_000).x - p.serverX())).toBeLessThan(2);
+    expect(p.worstGapPx).toBeLessThan(2);
   });
 });
 

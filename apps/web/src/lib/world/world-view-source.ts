@@ -8,6 +8,7 @@ const bubbleOf = (bubble: BubbleView | undefined): AvatarBubble | null =>
 /** A {@link WorldViewSource} over `model`. Positions are predicted (own avatar) or interpolated (others) for the frame time `now` (`performance.now()`). */
 export function worldViewSource(model: WorldModel): WorldViewSource {
   return {
+    doorOpen: (doorKey) => model.isDoorOpen(doorKey),
     avatars: (now) => {
       model.advance(now);
       return [...model.avatars.values()].map((a) => {

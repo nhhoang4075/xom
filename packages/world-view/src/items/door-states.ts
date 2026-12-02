@@ -1,28 +1,21 @@
-import { type MapDoor, syncDoors } from "@xom/core/sim";
-import type { WorldPoint } from "#src/items/item-geometry.ts";
+import type { MapDoor } from "@xom/core/sim";
+
+export type DoorOpenSource = (doorKey: string) => boolean;
 
 export class DoorStates {
   readonly doors: readonly MapDoor[];
-  private readonly open: Map<string, boolean>;
+  private readonly known: ReadonlySet<string>;
 
-  constructor(doors: readonly MapDoor[]) {
+  constructor(
+    doors: readonly MapDoor[],
+    private readonly openOf: DoorOpenSource,
+  ) {
     this.doors = doors;
-    this.open = new Map(doors.map((door) => [door.doorKey, false]));
-  }
-
-  setDoorOpen(doorKey: string, open: boolean): boolean {
-    const current = this.open.get(doorKey);
-    if (current === undefined || current === open) return false;
-    this.open.set(doorKey, open);
-    return true;
+    this.known = new Set(doors.map((door) => door.doorKey));
   }
 
   isOpen(doorKey: string): boolean {
-    return this.open.get(doorKey) ?? false;
-  }
-
-  follow(footPoints: Iterable<WorldPoint>): void {
-    syncDoors(this, footPoints);
+    return this.known.has(doorKey) && this.openOf(doorKey);
   }
 
   signature(): string {
