@@ -1,0 +1,67 @@
+import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
+import type { Avatar, Msg, SimState } from "./sim-types.ts";
+
+export type SnapshotState = Pick<
+  SimState,
+  "spaceId" | "tickNo" | "map" | "avatars" | "zones" | "spaceLevel" | "spaceItems" | "activeMeetups"
+>;
+
+export function buildSnapshot(
+  state: SnapshotState,
+  userId: string,
+  now: number,
+  resumed = false,
+): Msg<"space:snapshot"> {
+  const me = state.avatars.get(userId);
+  if (!me) throw new Error(`snapshot: ${userId} is not in the space`);
+  return {
+    type: "space:snapshot",
+    spaceId: state.spaceId,
+    tick: state.tickNo,
+    t: now,
+    protocolVersion: PROTOCOL_VERSION,
+    self: {
+      userId,
+      shortId: me.shortId,
+      role: me.role,
+      resumed,
+      focusSession: me.focusSession,
+    },
+    spaceLevel: state.spaceLevel,
+    avatars: [...state.avatars.values()].map((a) => toAvatarDto(a)),
+    zones: [...state.zones.values()].map((z) => ({
+      zoneId: z.zoneId,
+      mapKey: z.mapKey,
+      name: z.name,
+      privacy: z.privacy,
+      mode: z.mode,
+      locked: z.locked,
+      lockedBy: z.lockedBy,
+      zoneRhythm: null,
+      activeMeetupId: state.activeMeetups.find((m) => m.zoneId === z.zoneId)?.meetupId ?? null,
+    })),
+    areas: state.map.areas.map((a) => ({
+      areaKey: a.areaKey,
+      state: a.unlocked ? ("unlocked" as const) : ("locked" as const),
+    })),
+    spaceItems: state.spaceItems,
+    activeMeetups: state.activeMeetups,
+    zoneAccess: [...me.zoneAccess],
+  };
+}
+
+export function toAvatarDto(a: Avatar): Msg<"avatar:joined">["avatar"] {
+  return {
+    userId: a.userId,
+    shortId: a.shortId,
+    handle: a.handle,
+    displayName: a.displayName,
+    look: a.look,
+    x: Math.max(0, Math.round(a.x)),
+    y: Math.max(0, Math.round(a.y)),
+    dir: a.dir,
+    moving: a.moving,
+    presence: { ...a.presence },
+    zoneId: a.zoneId,
+  };
+}

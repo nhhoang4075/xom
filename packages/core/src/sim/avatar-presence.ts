@@ -1,0 +1,33 @@
+import { emptyResult } from "./sim-replies.ts";
+import type { Activity, Avatar, PresenceStateValue, SimResult, SimState } from "./sim-types.ts";
+
+export type PresenceStore = Pick<SimState, "avatars" | "dirtyPresence">;
+
+export function setPresence(
+  state: PresenceStore,
+  userId: string,
+  presenceState: Exclude<PresenceStateValue, "offline">,
+): SimResult {
+  const av = state.avatars.get(userId);
+  if (av && av.graceUntil === null) setPresenceState(state, av, presenceState);
+  return emptyResult();
+}
+
+export function setActivity(state: PresenceStore, userId: string, activity: Activity): SimResult {
+  const av = state.avatars.get(userId);
+  if (av && av.presence.activity !== activity) {
+    av.presence = { ...av.presence, activity };
+    state.dirtyPresence.add(userId);
+  }
+  return emptyResult();
+}
+
+export function setPresenceState(
+  state: Pick<SimState, "dirtyPresence">,
+  av: Avatar,
+  presenceState: PresenceStateValue,
+): void {
+  if (av.presence.state === presenceState) return;
+  av.presence = { ...av.presence, state: presenceState };
+  state.dirtyPresence.add(av.userId);
+}

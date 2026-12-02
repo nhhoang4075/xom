@@ -1,0 +1,42 @@
+import { decideZoneEntry } from "#src/rules/zone.ts";
+import { canStand, type EntryVerdict, type StandContext } from "./movement.ts";
+import type { SimState, Subject } from "./sim-types.ts";
+
+export type ZoneEntryState = Pick<SimState, "map" | "zones">;
+
+export function standContext(state: ZoneEntryState, av: Subject, now: number): StandContext {
+  return {
+    map: state.map,
+    currentZoneId: av.zoneId,
+    entry: (zoneId) => entryVerdict(state, av, zoneId, now),
+  };
+}
+
+export function entryVerdict(state: ZoneEntryState, av: Subject, zoneId: string, now: number): EntryVerdict {
+  const d = entryDecision(state, av, zoneId, now);
+  if (d.allow) return { allow: true };
+  return { allow: false, reason: d.reason === "meetup_invited_only" ? "reserved" : d.reason };
+}
+
+export function canStandAt(state: ZoneEntryState, av: Subject, x: number, y: number, now: number) {
+  return canStand(standContext(state, av, now), x, y);
+}
+
+export function entryDecision(state: ZoneEntryState, av: Subject, zoneId: string, now: number) {
+  const z = state.zones.get(zoneId);
+  if (!z) throw new Error(`unknown zone ${zoneId}`);
+  return decideZoneEntry({
+    role: av.role,
+    privacy: z.privacy,
+    hasZoneAccess: av.zoneAccess.has(zoneId),
+    locked: z.locked,
+    admitted: hasPass(av, zoneId, now),
+    liveInvitedOnlyMeetup: false,
+    isLiveMeetupInvitee: false,
+  });
+}
+
+export function hasPass(av: Subject, zoneId: string, now: number): boolean {
+  const until = av.passes.get(zoneId);
+  return until !== undefined && now < until;
+}

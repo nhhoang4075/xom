@@ -1,0 +1,156 @@
+import type { ServerMessage } from "@xom/protocol/realtime";
+import type { Knock, Role } from "#src/rules/zone.ts";
+import type { DoorGate, DoorHooks } from "./door-gates.ts";
+import { type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
+import type { IntentState, MoveCommand } from "./movement.ts";
+
+export const GRACE_MS = 30_000;
+export const KNOCK_MAX_DISTANCE_PX = 2 * TILE_PX;
+export const KNOCK_CANCEL_DISTANCE_PX = 4 * TILE_PX;
+export const ZONE_BLOCKED_INTERVAL_MS = 2_000;
+export const SPAWN_JITTER_TILES = 2;
+export const PROXIMITY_ON_TILES = 3;
+export const PROXIMITY_OFF_TILES = 3.6;
+
+export type Msg<T extends ServerMessage["type"]> = Extract<ServerMessage, { type: T }>;
+export type ErrorCode = Msg<"message:rejected">["code"];
+export type Presence = Msg<"presence:changed">["presence"];
+export type PresenceStateValue = Presence["state"];
+export type Activity = Presence["activity"];
+export type ChatMessage = Msg<"chat:message">["chatMessage"];
+export type Look = Msg<"avatar:joined">["avatar"]["look"];
+export type Dir = Msg<"avatar:joined">["avatar"]["dir"];
+export type EntryVia = Msg<"zone:entered">["via"];
+
+export type Target = { kind: "space"; except?: string } | { kind: "users"; userIds: readonly string[] };
+
+export interface Outgoing {
+  to: Target;
+  message: ServerMessage;
+}
+
+export type SimFact =
+  | { kind: "zone_entered"; userId: string; zoneId: string; via: EntryVia; t: number }
+  | { kind: "zone_left"; userId: string; zoneId: string; t: number }
+  | { kind: "chat_sent"; chatMessage: ChatMessage };
+
+export interface SimResult {
+  out: Outgoing[];
+  facts: SimFact[];
+}
+
+export interface SpaceSimOptions {
+  spaceId: string;
+  map: MapData;
+  newId: () => string;
+  random: () => number;
+  spaceLevel?: 1 | 2 | 3 | 4;
+  spaceItems?: Msg<"space:snapshot">["spaceItems"];
+  activeMeetups?: Msg<"space:snapshot">["activeMeetups"];
+  doorGates?: readonly DoorGate<DoorAvatar>[];
+  doorHooks?: DoorHooks;
+}
+
+export interface JoinParams {
+  userId: string;
+  handle: string;
+  displayName: string;
+  look: Look;
+  role: Role;
+  isVisitor?: boolean;
+  zoneAccess?: readonly string[];
+  savedPosition?: { x: number; y: number } | null;
+  focusSession?: Msg<"space:snapshot">["self"]["focusSession"];
+}
+
+export interface ZoneRuntime {
+  zoneId: string;
+  mapKey: string;
+  name: string;
+  privacy: MapZoneData["privacy"];
+  mode: ZoneMode;
+  locked: boolean;
+  lockedBy: string | null;
+}
+
+export interface MoveInput extends MoveCommand {
+  tick: number;
+  dir?: Dir;
+}
+
+export interface BufferedInput extends MoveCommand {
+  dir?: Dir;
+  slackMs: number;
+}
+
+export interface InputStats {
+  tick: number;
+  late: number;
+  slackMs?: number;
+}
+
+export interface Avatar {
+  userId: string;
+  shortId: number;
+  handle: string;
+  displayName: string;
+  look: Look;
+  role: Role;
+  isVisitor: boolean;
+  x: number;
+  y: number;
+  dir: Dir;
+  moving: boolean;
+  presence: Presence;
+  zoneId: string | null;
+  intent: IntentState;
+  inputs: Map<number, BufferedInput>;
+  lateInputs: number;
+  minSlackMs: number | null;
+  graceUntil: number | null;
+  presenceBeforeGrace: PresenceStateValue;
+  zoneAccess: Set<string>;
+  passes: Map<string, number>;
+  blockedAt: Map<string, number>;
+  focusSession: Msg<"space:snapshot">["self"]["focusSession"];
+  sent: { x: number; y: number; state: number };
+}
+
+export interface KnockRec extends Knock {
+  zoneId: string;
+  userId: string;
+  displayName: string;
+  passUntil: number | null;
+}
+
+export type Reject = { code: ErrorCode; detail?: string; retryAfterMs?: number };
+
+export type SpawnParams = Pick<JoinParams, "role" | "zoneAccess" | "savedPosition">;
+
+export type Subject = Pick<Avatar, "role" | "zoneId" | "zoneAccess" | "passes">;
+
+export type DoorAvatar = Pick<Avatar, "userId" | "x" | "y" | "zoneId" | "role" | "zoneAccess" | "passes">;
+
+export interface SimState {
+  readonly spaceId: string;
+  readonly map: SimMap;
+  readonly newId: () => string;
+  readonly random: () => number;
+  readonly spaceLevel: 1 | 2 | 3 | 4;
+  readonly spaceItems: Msg<"space:snapshot">["spaceItems"];
+  readonly activeMeetups: Msg<"space:snapshot">["activeMeetups"];
+  tickNo: number;
+  lastTickAt: number | null;
+  readonly avatars: Map<string, Avatar>;
+  readonly freedShortIds: number[];
+  nextShortId: number;
+  readonly zones: Map<string, ZoneRuntime>;
+  readonly occupants: Map<string, Set<string>>;
+  readonly knockHistory: Map<string, KnockRec[]>;
+  readonly activeKnocks: Map<string, KnockRec>;
+  readonly zoneChat: Map<string, ChatMessage[]>;
+  readonly chatSentAt: Map<string, number[]>;
+  readonly dirtyPresence: Set<string>;
+  readonly doorGates: readonly DoorGate<DoorAvatar>[];
+  readonly doorHooks: DoorHooks | undefined;
+}
