@@ -521,3 +521,15 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Changed to**: **26 × 14 px** at the feet; `HITBOX_W` = 26, height stays 14.
 - **Reason**: the project owner set 26 when tuning item collisions.
 - **Cost**: every test and document mentioning 28 must follow 26; positions computed with the 28 box may differ by a few px.
+
+## English for the spec and all code-side text (project owner decided 02/12/2026 and 03/12/2026)
+
+- **Decided by**: the project owner. 02/12/2026: all code-side text is English; only `docs/` files and end-user UI strings stay Vietnamese. 03/12/2026: "the spec is written in English".
+- **Original** (`AGENTS.md`, section "Language"): the spec, documents (`spec/`, `docs/`, markdown files) and UI text are written in Vietnamese; the design HTML files in `design/` too; everything else in English.
+- **Changed to**: `spec/` is written in English. The language rule in `AGENTS.md` (itself translated to English) now reads: English everywhere (code, comments if any are allowed, READMEs and all markdown, `spec/`, config descriptions, test names, commit messages); Vietnamese only for `docs/`, end-user UI strings (including UI copy quoted in `spec/`) and the HTML design files in `design/`. The existing spec files were translated without any design change; owner quotes recorded above are translations of what was said in Vietnamese.
+- **Reason**: all code-side text is English.
+- **Cost**: teammates have to read English; open PRs that touch `spec/` will conflict with the translation.
+
+## `apps/world/src/space-runtime.ts` renamed to `space-registry.ts` (03/12/2026, PR #175)
+
+- `AGENTS.md` bans the word "runtime" in file names, so `apps/world/src/space-runtime.ts`, named in section "Code structure and naming", is now `apps/world/src/space-registry.ts`.
