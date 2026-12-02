@@ -110,15 +110,16 @@ describe("doors (item_76 at (192, 480), door:meeting-a)", () => {
 });
 
 describe("walls and items", () => {
-  test("wall_e7280ca5h48 cell (896, 32) blocks: rect x0 y-30 w32 h64 gives map y -2..62", () => {
+  test("wall_e7280ca5h48 cell (896, 32) blocks exactly its own cell: rect x0 y0 w32 h32 gives map y 0..32", () => {
     const map = createMap(buildTeamOfficeMap());
-    expect(map.overlapsObstacle(foot(912, 50))).toBe(true);
+    expect(map.overlapsObstacle(foot(912, 30))).toBe(true);
+    expect(map.overlapsObstacle(foot(912, 50))).toBe(false);
   });
 
-  test("a wall kind with a narrow collider (wall_5a1ff985h16 at (864, 32): x 18..32) blocks only its right part", () => {
+  test("a wall kind blocks its whole cell (wall_5a1ff985h16 at (864, 32): x 0..32, y 0..32)", () => {
     const map = createMap(buildTeamOfficeMap());
-    expect(map.overlapsObstacle(foot(864 + 25, 50))).toBe(true);
-    expect(map.overlapsObstacle(foot(864 + 3, 50))).toBe(false);
+    expect(map.overlapsObstacle(foot(864 + 25, 30))).toBe(true);
+    expect(map.overlapsObstacle(foot(864 + 3, 30))).toBe(true);
   });
 
   test("an undrawn decorative item (item_47 at (416, 768), no collider) does not block", () => {
