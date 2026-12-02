@@ -4,6 +4,8 @@ import {
   indicatorDepth,
   itemDepth,
   LAYER_DEPTH_STEP,
+  WALL_DECOR_LIFT,
+  WALL_TIE_BUMP,
   wallTileDepth,
   worldDepth,
 } from "#src/scene/depth.ts";
@@ -70,13 +72,21 @@ describe("item depth", () => {
 
 describe("wall tile depth (spec/12 §4.3a: a wall tile is an item sorted by its sort line)", () => {
   test("a wall tile is at 1000 + its sort line, ties add the tile's left x / 100000", () => {
-    expect(wallTileDepth(0, 480)).toBe(1480);
-    expect(wallTileDepth(10, 480)).toBeCloseTo(1480.0032, 6);
+    expect(wallTileDepth(0, 480)).toBeCloseTo(1480 + WALL_TIE_BUMP, 8);
+    expect(wallTileDepth(10, 480)).toBeCloseTo(1480.0032 + WALL_TIE_BUMP, 6);
   });
   test("an avatar whose foot is above the sort line of a wall is behind it, one below is in front", () => {
     const line = 480;
     expect(worldDepth(330, line - 1)).toBeLessThan(wallTileDepth(10, line));
     expect(worldDepth(330, line + 1)).toBeGreaterThan(wallTileDepth(10, line));
+  });
+  test("an avatar exactly on the sort line of a wall is behind it wherever it stands", () => {
+    for (const x of [0, 330, 1313, 60 * 32]) expect(worldDepth(x, 480)).toBeLessThan(wallTileDepth(0, 480));
+  });
+  test("the tie bump is above the largest x term and below a layer step and the wall decor lift", () => {
+    expect(WALL_TIE_BUMP).toBeGreaterThan((60 * 32) / 100000);
+    expect(WALL_TIE_BUMP).toBeLessThan(LAYER_DEPTH_STEP);
+    expect(WALL_TIE_BUMP).toBeLessThan(WALL_DECOR_LIFT);
   });
   test("no wall tile is at the old fixed depth 3", () => {
     expect(wallTileDepth(0, 32)).toBeGreaterThan(1000);

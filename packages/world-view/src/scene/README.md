@@ -28,7 +28,7 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | floor | 0 |
 | floor decor | 1 |
 | shadows | 2 |
-| y-sorted world (wall tiles, items and avatars) | `1000 + y`, ties broken by `x / 100000`; a wall tile uses its sort line and the tile's left x |
+| y-sorted world (wall tiles, items and avatars) | `1000 + y`, ties broken by `x / 100000`; a wall tile uses its sort line and the tile's left x, plus `WALL_TIE_BUMP` (0.05) so a wall wins a tie against an avatar or item on the same line |
 | wall-hung items (wall decor) | `1000 + sort line of the wall they hang on + 0.5` (`WALL_DECOR_LIFT`), so they sit over their wall and under anything standing south of it |
 | over layer (lintels, roofs, canopies) | 100000 |
 | occlusion copy of an avatar | 100001 |
