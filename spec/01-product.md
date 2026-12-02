@@ -1,252 +1,252 @@
-# 01 · Sản phẩm
+# 01 · Product
 
-> Tên theo `00-glossary.md`. Luật chi tiết (quyền, Xu, máy trạng thái): `02-domain.md`. Số có "(đề xuất)" là mặc định, cân bằng lại sau beta.
-> Nguồn: PRD v1.0 (`docs/_source/prd-v1.html`), PRD v2 (`docs/index.html`), `spec/_decisions.md`. Khi mâu thuẫn, `_decisions.md` và spec này đúng.
+> Names follow `00-glossary.md`. Detailed rules (permissions, Xu, state machines): `02-domain.md`. Numbers marked "(proposed)" are defaults, to be rebalanced after the beta.
+> Sources: PRD v1.0 (`docs/_source/prd-v1.html`), PRD v2 (`docs/index.html`), `spec/_decisions.md`. In case of conflict, `_decisions.md` and this spec are right.
 
-## 1. Tầm nhìn
+## 1. Vision
 
-Xóm là không gian ảo 2D trên trình duyệt để một nhóm (lớp, CLB, team, nhóm bạn) **sinh hoạt cùng nhau**: làm việc tập trung, họp, làm dự án, giải trí, tổ chức sự kiện. Mỗi nhóm có một xóm riêng: đi bằng nhân vật, lại gần là nói chuyện, bước vào phòng là cả phòng nghe nhau, bảng trắng, ghi chú, tài liệu và lịch nằm ngay trên bản đồ. Thời gian sinh hoạt thật biến thành Xu; cả nhóm góp Xu để sắm đồ, mở khu mới và nâng cấp xóm. Phần thưởng lớn nhất thuộc về cả nhóm, không phải về riêng ai.
+Xóm is a 2D virtual space in the browser where a group (class, club, team, group of friends) **lives its shared life**: focused work, meetings, projects, fun, events. Each group has its own xóm: you walk around as a character, come close and you talk, step into a room and the whole room hears each other; whiteboards, notes, documents and the calendar sit right on the map. Real time spent together turns into Xu; the whole group pools Xu to buy items, open new areas and upgrade the xóm. The biggest reward belongs to the whole group, not to any one person.
 
-## 2. Người dùng mẫu
+## 2. Sample users
 
-| Người | Bối cảnh | Cần | Thành công khi |
+| Person | Context | Needs | Success is when |
 |---|---|---|---|
-| **An**, sinh viên năm 3 | Nhóm bạn 4–6 người, tối nào cũng ngồi làm bài và trò chuyện | Vào nhanh, thấy bạn đang online, bảng trắng, ngồi tập trung cùng nhau | Cả buổi 2 giờ không phải đổi ứng dụng; quay lại mỗi tối vì chuỗi đôi, vườn, công trình của nhóm |
-| **Vy**, trưởng CLB | Workshop 30–40 người mỗi tháng, chia nhóm thảo luận rồi gom lại | Sân khấu, phòng nhỏ cho từng nhóm, lịch sự kiện, nhắc thành viên | Chia nhóm không cần tạo thêm cuộc gọi; ≥ 5 người đến đúng giờ |
-| **Thầy Hùng**, giảng viên | Giờ tiếp sinh viên online | Phòng riêng có quyền vào, khoá phòng khi đang nói chuyện riêng, chia sẻ màn hình | Sinh viên ghé hỏi mà không cần hẹn; người sau chờ bằng "Xin vào" thay vì xông vào |
-| **Team Minh**, 6 người làm dự án | Startup sinh viên/nhóm đồ án làm việc từ xa | Phòng họp đứng hằng ngày, góc làm việc yên lặng, kệ tài liệu dự án, lịch họp lặp lại | Họp 15 phút bắt đầu đúng giờ; tài liệu dự án nằm đúng phòng; ai cũng thấy ai đang tập trung |
+| **An**, third-year student | A group of 4–6 friends who sit doing homework and chatting every evening | Get in fast, see friends online, a whiteboard, sit and focus together | A whole 2-hour session without switching apps; comes back every evening for the pair streak, the garden, the group's construction projects |
+| **Vy**, club president | A workshop for 30–40 people every month, split into discussion groups then brought back together | A stage, a small room for each group, an event calendar, reminders to members | Splitting into groups without creating more calls; ≥ 5 people arrive on time |
+| **Thầy Hùng** (teacher Hùng), lecturer | Online office hours for students | A private room with access permission, locking the room during a private conversation, screen sharing | Students drop by with questions without an appointment; the next one waits with "Xin vào" (Ask to enter) instead of barging in |
+| **Team Minh**, 6 people on a project | A student startup/capstone team working remotely | A room for the daily stand-up, a quiet working corner, a project document shelf, recurring meetings | The 15-minute meeting starts on time; project documents sit in the right room; everyone sees who is focusing |
 
-## 3. Mục tiêu và chỉ số
+## 3. Goals and metrics
 
-| Nhóm | Chỉ số | Mục tiêu | Nguồn |
+| Group | Metric | Target | Source |
 |---|---|---|---|
-| Vào nhanh | Từ bấm link mời tới đứng trong phòng (đã có tài khoản) | < 30 giây | PRD v1 |
-| | Tải space (map + kết nối) | < 5 giây | PRD v1 |
-| Realtime | Trễ vị trí giữa hai người, p95 | < 150 ms | PRD v1 |
-| | Từ lúc lại gần tới thấy video | < 3 giây (đích 1 giây) | PRD v1 |
-| | Cuộc gọi kết nối thành công (kể cả wifi trường) | ≥ 95% | PRD v1 |
-| Quy mô | Người/space · đồng thời toàn hệ thống | 50 · 200 | PRD v1 |
-| | FPS với 50 avatar, laptop tầm trung | 60 | PRD v1 |
-| Giữ chân | Người dùng beta quay lại tuần 2 | ≥ 40% | PRD v2 |
-| | Tụ họp mỗi tuần trong beta | ≥ 20 | PRD v1 (đổi "phiên học nhóm" → tụ họp) |
-| | Space hoạt động mua ≥ 1 món trong tuần đầu | ≥ 60% | PRD v2 |
-| | Space hoạt động mở ≥ 1 khu trước khi hết beta | ≥ 1 khu | PRD v2 |
-| | Người dùng hoạt động có chuỗi ≥ 7 ngày | ≥ 25% (đề xuất) | |
-| | Sự kiện có ≥ 5 người có mặt mỗi tuần | ≥ 10 (đề xuất) | |
-| Chất lượng kinh tế | Xu đến từ hoạt động bị đánh dấu nghi gian lận | < 5% | PRD v2 |
-| | Người dùng chạm trần Xu ngày | < 10% (đề xuất) | |
-| Hài lòng | Điểm SUS sau beta | ≥ 70 | PRD v1 |
-| | Người dùng beta thật (lớp, CLB, team) | ≥ 100 | PRD v1 |
+| Fast entry | From clicking an invite link to standing in the room (has an account) | < 30 seconds | PRD v1 |
+| | Loading a space (map + connection) | < 5 seconds | PRD v1 |
+| Realtime | Position latency between two people, p95 | < 150 ms | PRD v1 |
+| | From coming close to seeing video | < 3 seconds (aim 1 second) | PRD v1 |
+| | Calls that connect successfully (including school wifi) | ≥ 95% | PRD v1 |
+| Scale | People/space · concurrent in the whole system | 50 · 200 | PRD v1 |
+| | FPS with 50 avatars, mid-range laptop | 60 | PRD v1 |
+| Retention | Beta users who come back in week 2 | ≥ 40% | PRD v2 |
+| | Gatherings per week during the beta | ≥ 20 | PRD v1 (changed "group study session" → gathering) |
+| | Active spaces that buy ≥ 1 item in the first week | ≥ 60% | PRD v2 |
+| | Active spaces that open ≥ 1 area before the beta ends | ≥ 1 area | PRD v2 |
+| | Active users with a streak ≥ 7 days | ≥ 25% (proposed) | |
+| | Events with ≥ 5 people attending per week | ≥ 10 (proposed) | |
+| Economy quality | Xu from activity flagged as suspected cheating | < 5% | PRD v2 |
+| | Users who hit the daily Xu cap | < 10% (proposed) | |
+| Satisfaction | SUS score after the beta | ≥ 70 | PRD v1 |
+| | Real beta users (class, club, team) | ≥ 100 | PRD v1 |
 
-## 4. Danh mục tính năng
+## 4. Feature catalogue
 
-Quy ước mã: `F-<NHÓM>-<số>`, **ổn định mãi mãi** (bỏ tính năng thì ghi "Đã bỏ", không tái dùng mã). Issue, PR, test E2E gắn mã này.
-P0: bắt buộc cho bản bảo vệ/beta. P1: nên có, làm khi P0 của mảng đã ổn. P2: nếu còn thời gian.
-Thứ tự làm thực tế theo **bản đầu (v1)** ở §4.15: chỉ 27 trong 51 P0 thuộc v1, 24 P0 còn lại làm ở các bản sau. Cột ưu tiên của từng tính năng không đổi.
-Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
+Code convention: `F-<GROUP>-<number>`, **stable forever** (a removed feature is marked "Dropped", the code is not reused). Issues, PRs and E2E tests carry this code.
+P0: required for the thesis defence/beta version. P1: should have, done once the P0 of that area is stable. P2: if there is time left.
+The actual order of work follows **the first version (v1)** in §4.15: only 27 of the 51 P0 belong to v1, the other 24 P0 are done in later versions. The priority column of each feature does not change.
+The "Old code" column points to PRD v1 (A1…E5).
 
-| Nhóm | Mã | Spec liên quan |
+| Group | Code | Related specs |
 |---|---|---|
-| Mạng xã hội | `SOC` | 05, 11 |
-| Thế giới | `WLD` | 04, 12, 13 |
+| Social | `SOC` | 05, 11 |
+| World | `WLD` | 04, 12, 13 |
 | Media | `MED` | 03, 04 |
-| Cộng tác | `COL` | 03 |
+| Collaboration | `COL` | 03 |
 | Chat | `CHT` | 04, 02 §4.10 |
-| Tài liệu | `FIL` | 02 §4.9, 05 |
-| Lịch | `CAL` | 02 §4.4 |
-| Tập trung | `FOC` | 02 §4.1–4.2 |
-| Kinh tế | `ECO` | 02 §3 |
+| Documents | `FIL` | 02 §4.9, 05 |
+| Calendar | `CAL` | 02 §4.4 |
+| Focus | `FOC` | 02 §4.1–4.2 |
+| Economy | `ECO` | 02 §3 |
 | Gamification | `GAM` | 02 §3–4 |
-| Quản lý space | `ADM` | 02 §2 |
-| Thông báo | `NTF` | 05 |
-| Tài khoản và cài đặt | `ACC` | 02 §5–6 |
+| Space management | `ADM` | 02 §2 |
+| Notifications | `NTF` | 05 |
+| Account and settings | `ACC` | 02 §5–6 |
 
-### 4.1 Mạng xã hội (SOC)
+### 4.1 Social (SOC)
 
-| Mã | Ưu tiên | Tính năng (theo người dùng) | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature (from the user's side) | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-SOC-01 | P0 | Hồ sơ: ảnh đại diện, tên hiển thị, `@handle`, giới thiệu, trường/nơi làm, kỹ năng, cấp, chuỗi | `/u/:handle` tải < 1 s p95; `handle` duy nhất, chữ thường `[a-z0-9_]{3,30}` (khớp `06-data.md`); đổi handle tối đa 1 lần/30 ngày (đề xuất) | F-ACC-01 | A2 |
-| F-SOC-02 | P0 | Theo dõi người; danh sách bạn bè (theo dõi lẫn nhau); thấy bạn đang ở xóm nào. Theo dõi xóm khi không phải thành viên: để sau (§8) | Bạn bè online hiện "Đang ở <xóm>" trong ≤ 5 s sau khi họ vào; người bật ẩn trạng thái (F-ACC-06) không hiện | F-SOC-01 | A3 |
-| F-SOC-03 | P0 | Bài đăng chữ + ảnh (tối đa 4 ảnh), cảm xúc, bình luận. Người xem theo `02-domain.md` §5.1; v1 bài trong xóm luôn chỉ thành viên thấy, chưa có nút chọn người xem | Đăng xong người đọc được bài đang mở bảng tin thấy "Có bài mới" ≤ 3 s; ảnh ≤ 10 MB, tự nén | F-SOC-01 | A4 |
-| F-SOC-04 | P0 | Bảng tin: bài của các xóm mình là thành viên và của người mình theo dõi (chỉ bài mình đọc được) | Mới nhất trước, không xếp hạng, 20 bài/trang, cursor; p95 < 500 ms với 10.000 bài; thanh "Có bài mới" không cần tải lại; cảm xúc gộp ("An, Bình và 3 người khác"); cuối phần bài mới có dòng "Bạn đã xem hết bài mới" | F-SOC-03 | A5 |
-| F-SOC-05 | P1 | Tóm tắt (`Recap`) sau tụ họp, sự kiện hoặc phiên tập trung ≥ 60 phút: thời lượng, ai tham gia, ảnh bảng trắng, link ghi chú; người dùng sửa rồi mới đăng; bài ghi "cùng với" những người có mặt và hiện trên hồ sơ của họ | Bản nháp sinh ≤ 30 s sau khi tụ họp/sự kiện kết thúc; không tự đăng; chỉ người có mặt thấy nháp; mỗi buổi tối đa một bài recap (ai đăng trước, người khác thấy bài đó) | F-GAM-02, F-CAL-01 | D4 |
-| F-SOC-06 | P2 | Thẻ chia sẻ đẹp (ảnh PNG) cho recap/chuỗi/Wrapped để đăng bảng tin hoặc mạng ngoài | Ảnh 1200×630 sinh ≤ 3 s; không lộ tên người khác nếu họ tắt "hiện trong recap" (F-ACC-06) | F-SOC-05 | |
-| F-SOC-07 | P2 | Tìm kiếm người và xóm công khai | Kết quả ≤ 300 ms p95; xóm `private`/`unlisted` không bao giờ xuất hiện | F-SOC-01 | A7 |
-| F-SOC-08 | P2 | Khám phá: xóm công khai đang đông, "Xóm nổi bật" (cấp 4), "Xóm đẹp tuần này" (5 sao) | Danh sách cập nhật ≤ 1 phút; chỉ `visibility = public` | F-GAM-01, F-GAM-07 | |
-| F-SOC-09 | P2 | Gợi ý kết bạn (bạn của bạn, cùng xóm) | ≤ 10 gợi ý, không gợi ý người đã chặn | F-SOC-02 | A8 |
-| F-SOC-10 | P1 | Chặn và báo cáo người dùng, bài, bình luận | Người bị chặn không DM, không thấy bài, không theo dõi được; báo cáo vào hàng chờ của Owner/Admin (trong xóm) hoặc hệ thống | F-ADM-05 | E3 |
-| F-SOC-11 | P1 | Thẻ "Đang có người" trên bảng tin, **chỉ cho thành viên xóm**: phòng nào đang có tụ họp (≥ 3 người) hoặc sự kiện đang diễn ra, avatar những người đang ở đó, nút **Vào** | Hiện ≤ 30 s sau khi tụ họp/sự kiện bắt đầu, mất khi kết thúc; người ngoài xóm không bao giờ thấy; tôn trọng "Riêng tư hiển thị" | F-SOC-04, F-WLD-15 | |
+| F-SOC-01 | P0 | Profile: profile photo, display name, `@handle`, bio, school/workplace, skills, level, streak | `/u/:handle` loads < 1 s p95; `handle` unique, lowercase `[a-z0-9_]{3,30}` (matches `06-data.md`); handle can be changed at most once/30 days (proposed) | F-ACC-01 | A2 |
+| F-SOC-02 | P0 | Follow people; friends list (mutual follows); see which xóm friends are in. Following a xóm when not a member: later (§8) | Online friends show "Đang ở <xóm>" (Now in <xóm>) ≤ 5 s after they enter; people who turned on status hiding (F-ACC-06) are not shown | F-SOC-01 | A3 |
+| F-SOC-03 | P0 | Text + photo posts (at most 4 photos), reactions, comments. Audience per `02-domain.md` §5.1; in v1 posts inside a xóm are always visible to members only, there is no audience selector yet | After posting, readers of the post who have the feed open see "Có bài mới" (New posts) ≤ 3 s; photos ≤ 10 MB, compressed automatically | F-SOC-01 | A4 |
+| F-SOC-04 | P0 | Feed: posts of the xóm you are a member of and of the people you follow (only posts you can read) | Newest first, no ranking, 20 posts/page, cursor; p95 < 500 ms with 10,000 posts; the "Có bài mới" (New posts) bar needs no reload; reactions are grouped ("An, Bình và 3 người khác"); at the end of the new posts there is a line "Bạn đã xem hết bài mới" (You have seen all new posts) | F-SOC-03 | A5 |
+| F-SOC-05 | P1 | Summary (`Recap`) after a gathering, an event or a focus session ≥ 60 minutes: duration, who took part, whiteboard picture, note link; the user edits it before posting; the post says "cùng với" (together with) the people who were present and appears on their profiles | The draft is generated ≤ 30 s after the gathering/event ends; never posted automatically; only people who were present see the draft; at most one recap post per session (whoever posts first, the others see that post) | F-GAM-02, F-CAL-01 | D4 |
+| F-SOC-06 | P2 | A nice share card (PNG image) for recap/streak/Wrapped to post to the feed or outside networks | A 1200×630 image generated ≤ 3 s; does not reveal other people's names if they turned off "show in recaps" (F-ACC-06) | F-SOC-05 | |
+| F-SOC-07 | P2 | Search for people and public xóm | Results ≤ 300 ms p95; `private`/`unlisted` xóm never appear | F-SOC-01 | A7 |
+| F-SOC-08 | P2 | Explore: public xóm that are busy, "Xóm nổi bật" (Featured xóm) (level 4), "Xóm đẹp tuần này" (Beautiful xóm this week) (5 stars) | List updates ≤ 1 minute; only `visibility = public` | F-GAM-01, F-GAM-07 | |
+| F-SOC-09 | P2 | Friend suggestions (friends of friends, same xóm) | ≤ 10 suggestions, never suggests blocked people | F-SOC-02 | A8 |
+| F-SOC-10 | P1 | Block and report users, posts, comments | A blocked person cannot DM, cannot see posts, cannot follow; reports go to the queue of the Owner/Admin (inside a xóm) or of the system | F-ADM-05 | E3 |
+| F-SOC-11 | P1 | A "Đang có người" (People are here) card on the feed, **for xóm members only**: which room has a gathering (≥ 3 people) or an ongoing event, avatars of the people there, a **Vào** (Enter) button | Appears ≤ 30 s after the gathering/event starts, disappears when it ends; people outside the xóm never see it; respects "Riêng tư hiển thị" (Visibility privacy) | F-SOC-04, F-WLD-15 | |
 
-### 4.2 Thế giới 2D (WLD)
+### 4.2 2D world (WLD)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-WLD-01 | P0 | Bản đồ Tiled nhìn nghiêng 3/4, camera theo nhân vật | Map mẫu tải < 5 s trên 4G; 60 FPS với 50 avatar trên laptop tầm trung | 12-world | B1 |
-| F-WLD-02 | P0 | Di chuyển bằng WASD/mũi tên hoặc bấm/chạm điểm đến; va chạm tường và đồ vật | Server từ chối bước nhanh hơn tốc độ tối đa và kéo về; `avatar:move` ≤ 20 lần/s; tìm đường khi bấm điểm đến ≤ 50 ms | F-WLD-01 | B2 |
-| F-WLD-03 | P0 | Đồng bộ vị trí nhiều người, mượt nhờ dự đoán và nội suy | p95 < 150 ms trên wifi trường/4G; mất 1–2 gói không giật; rớt mạng tự nối lại ≤ 10 s và tải lại vị trí mọi người | 04-realtime | B3 |
-| F-WLD-04 | P0 | Tên và trạng thái trên avatar (online, away, busy, đang tập trung) | Đổi trạng thái hiện cho người khác ≤ 1 s; `away` sau 10 phút không thao tác | F-ACC-05 | B4 |
-| F-WLD-05 | P0 | Zone (phòng): ranh giới rõ, chế độ trò chuyện / yên lặng / sân khấu; zone công khai / riêng tư theo `zone_access` | Vào zone: nghe/thấy mọi người trong zone ≤ 2 s, người ngoài không nghe được; người không có quyền bị chặn ở ranh giới kèm lý do; zone yên lặng tự tắt mic/cam, ra khỏi thì khôi phục | F-MED-02 | B5 |
-| F-WLD-06 | P0 | **Đặt tên phòng**: mỗi xóm đặt tên riêng cho từng zone (mặc định theo mẫu) | Chỉ Owner/Admin đổi; tên 1–40 ký tự, duy nhất trong xóm; tên mới hiện cho mọi người ≤ 2 s. Tên **không** đổi theo sự kiện | F-ADM-02 | |
-| F-WLD-07 | P0 | **Khoá phòng**: người trong một zone công khai bấm khoá khi đang họp | Ổ khoá hiện trên bản đồ ở mọi mức zoom ≤ 1 s; người ngoài bị chặn ở ranh giới; khoá tự mở ≤ 2 s sau khi người cuối rời zone; zone riêng tư không có nút khoá | F-WLD-05 | |
-| F-WLD-08 | P0 | **Xin vào**: người ngoài phòng khoá bấm "Xin vào", người trong phòng chấp nhận/từ chối | Mọi người trong zone nhận lời xin ≤ 1 s; không ai trả lời trong 60 s → hết hạn; được chấp nhận thì có 2 phút để bước vào; Owner/Admin và khách mời sự kiện đang diễn ra vào thẳng (người trong phòng được báo) | F-WLD-07 | |
-| F-WLD-09 | P0 | Đồ vật tương tác: đứng cạnh, nhấn X để mở (bảng trắng, ghi chú, tủ, kệ, lịch…) | Gợi ý "Nhấn X" hiện khi cách ≤ 1 ô; mở lớp phủ ≤ 500 ms, video vẫn chạy ở góc | F-COL-01 | B6 |
-| F-WLD-10 | P0 | Nhìn toàn cảnh: 3 mức zoom gần/vừa/toàn cảnh; ở toàn cảnh thấy ai ở đâu, zone đang họp "🎥 4", ổ khoá, biển sự kiện | Mọi avatar của space nhận được ở mọi mức zoom; chuyển zoom 60 FPS; âm thanh luôn theo vị trí avatar, không theo camera | F-WLD-03 | (sửa QĐ-4) |
-| F-WLD-11 | P0 | Khu (area) mở dần: khu chưa mở phủ "công trường" + thanh tiến độ, tường chặn ở cửa | Sửa client cũng không đi vào khu khoá (world chặn); mở khu → mọi người thấy pháo hoa cùng lúc ≤ 2 s | F-GAM-03 | |
-| F-WLD-12 | P1 | Biểu cảm (emote) trên đầu avatar: 👋 ❤️ 😂 ✋ 🎉 👏 | Hiện 3 s; tối đa 1 emote/s mỗi người; cấp xóm 2 mở bộ emote riêng của xóm | | B8 |
-| F-WLD-13 | P1 | Sân khấu: zone chế độ `stage`, chỉ người trên sân khấu nói, cả zone nghe | Khán giả tối đa 50 (cấp xóm 4: 100); người điều hành mời/hạ người nói ≤ 1 s; khán giả giơ tay | F-MED-02 | B7 |
-| F-WLD-14 | P1 | Trình chỉnh map: kéo thả đồ vật, đặt/đổi tên zone, quyền vào zone | Chỉ Owner/Admin; lưu xong mọi người thấy ≤ 2 s; không đặt đồ chồng tường/đồ khác | F-ECO-04 | B9 |
-| F-WLD-15 | P1 | Đi tới: bấm tên một người hoặc nút "Đi tới" của sự kiện → avatar tự đi tới | Tìm đường tới ô trống gần nhất; dừng khi người dùng bấm phím di chuyển | F-WLD-02 | B10 |
-| F-WLD-16 | P2 | Đi theo người khác; gọi mọi người tới chỗ mình | Người được gọi nhận lời mời, chấp nhận thì tự đi tới | F-WLD-15 | B10 |
-| F-WLD-17 | P0 | Nhân vật ghép lớp (body, outfit, hair), chọn lần đầu vào | Trình tạo nhân vật hiện xem trước 4 hướng; đổi diện mạo hiện cho người khác ≤ 2 s | 13-avatar | A2 |
+| F-WLD-01 | P0 | Tiled map seen in 3/4 view, camera follows the character | The sample map loads < 5 s on 4G; 60 FPS with 50 avatars on a mid-range laptop | 12-world | B1 |
+| F-WLD-02 | P0 | Movement with WASD/arrows or by clicking/tapping a destination; collision with walls and items | The server rejects steps faster than the maximum speed and pulls back; `avatar:move` ≤ 20 times/s; pathfinding on destination click ≤ 50 ms | F-WLD-01 | B2 |
+| F-WLD-03 | P0 | Position sync for many people, smooth thanks to prediction and interpolation | p95 < 150 ms on school wifi/4G; losing 1–2 packets causes no stutter; after a network drop reconnects by itself ≤ 10 s and reloads everyone's positions | 04-realtime | B3 |
+| F-WLD-04 | P0 | Name and status on the avatar (online, away, busy, focusing) | A status change shows to others ≤ 1 s; `away` after 10 minutes without activity | F-ACC-05 | B4 |
+| F-WLD-05 | P0 | Zone (room): clear boundaries, talk / quiet / stage modes; public / private zones by `zone_access` | Entering a zone: you hear/see everyone in the zone ≤ 2 s, outsiders cannot hear; people without permission are stopped at the boundary with the reason; a quiet zone turns mic/cam off by itself, and restores them on leaving | F-MED-02 | B5 |
+| F-WLD-06 | P0 | **Naming rooms**: each xóm gives each zone its own name (default from the template) | Only Owner/Admin can change; name 1–40 characters, unique within the xóm; the new name shows to everyone ≤ 2 s. The name does **not** change with events | F-ADM-02 | |
+| F-WLD-07 | P0 | **Room lock**: people in a public zone press lock when meeting | A padlock appears on the map at every zoom level ≤ 1 s; outsiders are stopped at the boundary; the lock opens by itself ≤ 2 s after the last person leaves the zone; a private zone has no lock button | F-WLD-05 | |
+| F-WLD-08 | P0 | **Ask to enter**: a person outside a locked room presses "Xin vào" (Ask to enter), a person inside accepts/declines | Everyone in the zone receives the request ≤ 1 s; nobody answers within 60 s → it expires; once accepted there are 2 minutes to step in; Owner/Admin and invitees of an ongoing event walk straight in (people in the room are told) | F-WLD-07 | |
+| F-WLD-09 | P0 | Interactive items: stand next to one, press X to open (whiteboard, note, cabinet, shelf, calendar…) | The hint "Nhấn X" (Press X) appears within ≤ 1 tile; the overlay opens ≤ 500 ms, video keeps running in a corner | F-COL-01 | B6 |
+| F-WLD-10 | P0 | Overview: 3 zoom levels near/mid/overview; in overview you see who is where, zones in a meeting "🎥 4", padlocks, event signs | Every avatar of the space is received at every zoom level; zoom changes at 60 FPS; audio always follows the avatar position, not the camera | F-WLD-03 | (revises QĐ-4) |
+| F-WLD-11 | P0 | Areas open gradually: an area not yet open is covered by a "công trường" (construction site) + a progress bar, a wall blocks the door | Even a modified client cannot walk into a locked area (the world blocks it); area opens → everyone sees fireworks together ≤ 2 s | F-GAM-03 | |
+| F-WLD-12 | P1 | Emotes above the avatar's head: 👋 ❤️ 😂 ✋ 🎉 👏 | Shown for 3 s; at most 1 emote/s per person; xóm level 2 opens the xóm's own emote set | | B8 |
+| F-WLD-13 | P1 | Stage: a zone in `stage` mode, only people on the stage speak, the whole zone listens | Audience at most 50 (xóm level 4: 100); the moderator invites/removes a speaker ≤ 1 s; the audience raises hands | F-MED-02 | B7 |
+| F-WLD-14 | P1 | Map editor: drag and drop items, place/rename zones, zone access permission | Only Owner/Admin; after saving everyone sees it ≤ 2 s; items cannot be placed overlapping walls/other items | F-ECO-04 | B9 |
+| F-WLD-15 | P1 | Go to: click a person's name or the event's "Đi tới" (Go to) button → the avatar walks there by itself | Finds a path to the nearest free tile; stops when the user presses a movement key | F-WLD-02 | B10 |
+| F-WLD-16 | P2 | Follow another person; call everyone to your spot | The person called receives an invitation, and on accepting walks there by itself | F-WLD-15 | B10 |
+| F-WLD-17 | P0 | Layered characters (body, outfit, hair), chosen on first entry | The character creator shows a preview in 4 directions; an appearance change shows to others ≤ 2 s | 13-avatar | A2 |
 
 ### 4.3 Media (MED)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-MED-01 | P0 | Lại gần (proximity): âm thanh/video tự nối khi đứng gần, ngoài mọi zone | Bật khi < 3 ô, tắt khi > 3,6 ô; video hiện ≤ 1 s (tối đa 3 s); âm lượng giảm theo khoảng cách, thấp nhất 15% trước khi ngắt; nhận tối đa 12 luồng video, ưu tiên gần nhất; không nhận luồng nào ngoài bán kính (kiểm bằng thống kê LiveKit) | F-WLD-03 | C1 |
-| F-MED-02 | P0 | Gọi theo zone: mọi người trong zone nghe/thấy nhau qua media room `zone-{zoneId}` | Token chỉ cấp sau khi kiểm tra quyền, hết hạn 1 giờ; ra khỏi zone thì bị rút ≤ 2 s | F-WLD-05 | C2 |
-| F-MED-03 | P0 | Kiểm tra thiết bị (prejoin): chọn camera, mic, loa, thử tiếng, xem ai đang trong xóm | Lần sau nhớ thiết bị (cài đặt thiết bị); vào thẳng nếu đã chọn "không hỏi lại"; bật/tắt mic, cam bằng phím M, V | F-ACC-09 | C3 |
-| F-MED-04 | P0 | Làm mờ nền, thay ảnh nền, chạy trên máy người dùng | Không gửi khung hình lên server; FPS < 24 thì tự tắt và báo | F-MED-03 | C4 |
-| F-MED-05 | P1 | Chia sẻ màn hình trong zone; chế độ Văn bản (1080p15, `detail`) hoặc Video | Người trong zone thấy ≤ 2 s; chữ cỡ 12 pt đọc được ở chế độ Văn bản | F-MED-02 | C5 |
-| F-MED-06 | P0 | Cài đặt chất lượng: gửi Tự động/Tiết kiệm/Chuẩn/Cao; nhận Tự động/Tiết kiệm dữ liệu/Chỉ âm thanh | "Chỉ âm thanh" không nhận gói video nào; lưu ở cài đặt thiết bị | F-ACC-09 | |
-| F-MED-07 | P1 | Máy chiếu: chia sẻ màn hình hiện thành hình trên tường zone, đi lại vẫn thấy | Cần món `projector`; hình cập nhật ≥ 10 FPS | F-ECO-04 | |
-| F-MED-08 | P1 | Đo tập trung bằng camera (tự bật), chỉ lưu số giây | Mặc định tắt; chỉ lưu `focus_seconds`, không lưu hình; không ảnh hưởng Xu | F-FOC-01 | C6 |
-| F-MED-09 | P1 | Filter khuôn mặt AR (kính, mũ) | ≥ 24 FPS trên laptop tầm trung, tự tắt nếu thấp hơn | F-MED-04 | C7 |
-| F-MED-10 | P2 | Nhân vật nháy mắt, mấp máy môi theo khuôn mặt thật khi tắt cam | Chạy trên máy, không gửi khung hình | F-MED-08 | C8 |
-| F-MED-11 | P2 | Máy quay: ghi buổi họp/workshop lưu 30 ngày | Chỉ ghi khi **mọi người** trong zone đồng ý; đèn REC trên đầu mọi người; trừ quỹ 50 Xu/giờ; tự dừng khi quỹ hết | F-ECO-04 | (mới, PRD v1 loại) |
-| F-MED-12 | P0 | Tắt mic người khác (Owner/Admin, chủ sự kiện) | Người bị tắt thấy thông báo; tự bật lại được | F-ADM-05 | E3 |
+| F-MED-01 | P0 | Proximity: audio/video connect automatically when standing close, outside every zone | On at < 3 tiles, off at > 3.6 tiles; video appears ≤ 1 s (at most 3 s); volume drops with distance, at lowest 15% before cutting off; receives at most 12 video streams, nearest first; receives no stream outside the radius (checked with LiveKit statistics) | F-WLD-03 | C1 |
+| F-MED-02 | P0 | Zone calls: everyone in a zone hears/sees each other through the media room `zone-{zoneId}` | The token is issued only after a permission check, expires after 1 hour; on leaving the zone it is revoked ≤ 2 s | F-WLD-05 | C2 |
+| F-MED-03 | P0 | Device check (prejoin): choose camera, mic, speaker, test sound, see who is in the xóm | Devices are remembered next time (device settings); goes straight in if "không hỏi lại" (do not ask again) was chosen; toggle mic, cam with keys M, V | F-ACC-09 | C3 |
+| F-MED-04 | P0 | Background blur, background image replacement, running on the user's machine | No frames sent to the server; if FPS < 24 it turns itself off and says so | F-MED-03 | C4 |
+| F-MED-05 | P1 | Screen sharing in a zone; "Văn bản" (Text) mode (1080p15, `detail`) or "Video" | People in the zone see it ≤ 2 s; 12 pt text is readable in "Văn bản" (Text) mode | F-MED-02 | C5 |
+| F-MED-06 | P0 | Quality settings: send "Tự động/Tiết kiệm/Chuẩn/Cao" (Auto/Saver/Standard/High); receive "Tự động/Tiết kiệm dữ liệu/Chỉ âm thanh" (Auto/Data saver/Audio only) | "Chỉ âm thanh" (Audio only) receives no video packets; stored in device settings | F-ACC-09 | |
+| F-MED-07 | P1 | Projector: a screen share appears as a picture on the zone wall, still visible while walking around | Needs a `projector` item; the picture updates at ≥ 10 FPS | F-ECO-04 | |
+| F-MED-08 | P1 | Focus measurement by camera (opt-in), only stores a number of seconds | Off by default; only stores `focus_seconds`, no images; does not affect Xu | F-FOC-01 | C6 |
+| F-MED-09 | P1 | AR face filters (glasses, hats) | ≥ 24 FPS on a mid-range laptop, turns itself off if lower | F-MED-04 | C7 |
+| F-MED-10 | P2 | The character blinks and moves its lips following the real face when the cam is off | Runs on the machine, sends no frames | F-MED-08 | C8 |
+| F-MED-11 | P2 | Recorder: records a meeting/workshop, kept 30 days | Records only when **everyone** in the zone agrees; a REC light above everyone's head; charges the fund 50 Xu/hour; stops by itself when the fund runs out | F-ECO-04 | (new, PRD v1 excluded it) |
+| F-MED-12 | P0 | Muting other people (Owner/Admin, event host) | The muted person sees a notice; can unmute themselves | F-ADM-05 | E3 |
 
-### 4.4 Cộng tác (COL)
+### 4.4 Collaboration (COL)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-COL-01 | P0 | Bảng trắng (tldraw) gắn với đồ vật `whiteboard`, con trỏ có tên và màu | 10 người vẽ cùng lúc, nét hiện ở máy khác ≤ 300 ms; mất mạng vẫn vẽ, có mạng lại tự hợp nhất không mất nét; mở lại hôm sau giữ nguyên | F-WLD-09 | D2 |
-| F-COL-02 | P0 | Ghi chú rich text (Tiptap) gắn với `note_board` | Tự lưu (debounce 2 s, tối đa 10 s); sửa offline rồi đồng bộ | F-WLD-09 | D3 |
-| F-COL-03 | P1 | Biên bản: sự kiện đang diễn ra tự mở một ghi chú làm biên bản, gắn vào sự kiện | Ghi chú tạo ≤ 5 s sau khi sự kiện bắt đầu (nếu chủ sự kiện bật) | F-CAL-01 | |
-| F-COL-04 | P1 | Lịch sử: ai vào zone lúc nào, bao lâu; ảnh chụp bảng trắng khi tụ họp kết thúc | Có trong recap; chỉ thành viên xem | F-GAM-02 | D4 |
-| F-COL-05 | P2 | Lịch sử phiên bản bảng trắng/ghi chú, khôi phục bản cũ | Giữ 30 bản gần nhất (đề xuất) | F-COL-01 | D6 |
-| F-COL-06 | P2 | Timelapse bảng trắng (phương án rẻ của máy quay) | Dựng từ lịch sử Yjs, không ghi video | F-COL-05 | |
+| F-COL-01 | P0 | Whiteboard (tldraw) attached to a `whiteboard` item, cursors with name and colour | 10 people drawing at once, strokes appear on other machines ≤ 300 ms; drawing still works without network, and merges by itself without losing strokes when the network returns; reopening the next day it is unchanged | F-WLD-09 | D2 |
+| F-COL-02 | P0 | Rich text notes (Tiptap) attached to a `note_board` | Autosave (debounce 2 s, at most 10 s); edit offline then sync | F-WLD-09 | D3 |
+| F-COL-03 | P1 | Minutes: an ongoing event opens a note by itself as the minutes, attached to the event | The note is created ≤ 5 s after the event starts (if the event host turned it on) | F-CAL-01 | |
+| F-COL-04 | P1 | History: who entered a zone when, for how long; a whiteboard picture when a gathering ends | Included in the recap; only members can view | F-GAM-02 | D4 |
+| F-COL-05 | P2 | Version history of whiteboard/note, restoring an old version | Keeps the 30 latest versions (proposed) | F-COL-01 | D6 |
+| F-COL-06 | P2 | Whiteboard timelapse (the cheap alternative to the recorder) | Built from the Yjs history, no video recording | F-COL-05 | |
 
 ### 4.5 Chat (CHT)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-CHT-01 | P0 | Kênh xóm: mọi thành viên đang online | Tin tới mọi người ≤ 500 ms p95; cuộn ngược lịch sử 50 tin/trang | F-WLD-03 | D1 |
-| F-CHT-02 | P0 | Kênh phòng (zone): người đang đứng trong zone theo vị trí server | Client không gửi `zoneId`; vào zone thấy 50 tin gần nhất trong 24 giờ; zone riêng tư: người không có quyền không đọc được lịch sử | F-WLD-05 | D1 |
-| F-CHT-03 | P0 | Tin riêng (DM) giữa hai người, không phụ thuộc vị trí | Nhắn được khi người kia ở xóm khác; tôn trọng cài đặt "ai nhắn DM được" và chặn | F-ACC-06 | D1 |
-| F-CHT-04 | P0 | Bong bóng tin xóm/phòng trên đầu avatar | Hiện 4 s; ẩn ở mức toàn cảnh; tắt được trong cài đặt tài khoản | F-ACC-04 | |
-| F-CHT-05 | P1 | Gửi file trong chat, tự lưu vào tủ tài liệu thư mục "Từ chat" | Theo giới hạn F-FIL-01; DM: file lưu riêng cho hai người (đề xuất) | F-FIL-01 | |
-| F-CHT-06 | P1 | Sửa/xoá tin của mình; Owner/Admin xoá tin người khác | Sửa trong 15 phút; tin xoá hiện "Tin đã bị xoá" | F-ADM-05 | |
-| — | — | Đã bỏ: chat "người ở gần" | | | D1 (một phần) |
+| F-CHT-01 | P0 | Xóm channel: all members online | Messages reach everyone ≤ 500 ms p95; scroll back through history 50 messages/page | F-WLD-03 | D1 |
+| F-CHT-02 | P0 | Room (zone) channel: people standing in the zone according to the server position | The client does not send `zoneId`; on entering a zone you see the 50 latest messages from the last 24 hours; private zone: people without permission cannot read the history | F-WLD-05 | D1 |
+| F-CHT-03 | P0 | Direct messages (DM) between two people, independent of position | Messaging works when the other person is in another xóm; respects the "who can DM me" setting and blocks | F-ACC-06 | D1 |
+| F-CHT-04 | P0 | Xóm/room message bubbles above the avatar's head | Shown for 4 s; hidden at the overview level; can be turned off in account settings | F-ACC-04 | |
+| F-CHT-05 | P1 | Sending files in chat, saved automatically into the document cabinet folder "Từ chat" (From chat) | Follows the limits of F-FIL-01; DM: the file is stored privately for the two people (proposed) | F-FIL-01 | |
+| F-CHT-06 | P1 | Edit/delete your own messages; Owner/Admin delete other people's messages | Editing within 15 minutes; a deleted message shows "Tin đã bị xoá" (Message deleted) | F-ADM-05 | |
+| — | — | Dropped: "people nearby" chat | | | D1 (part) |
 
-### 4.6 Tài liệu (FIL)
+### 4.6 Documents (FIL)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc |
+| Code | Priority | Feature | Acceptance criteria | Depends on |
 |---|---|---|---|---|
-| F-FIL-01 | P0 | Tủ tài liệu của xóm (có sẵn ở sảnh): thư mục, tải lên, tải xuống, tìm theo tên | Mọi thành viên xem và tải lên; 25 MB/file, 1 GB/xóm (cấp 3+: 3 GB); chỉ PDF, ảnh, docx/pptx/xlsx, txt/md, zip, kiểm cả đuôi và magic bytes; tủ không xoá/bán được | F-WLD-09 |
-| F-FIL-02 | P0 | Kệ tài liệu của phòng: mua bằng quỹ (150 Xu), file riêng của zone, bước vào zone thanh bên tự hiện kệ | Thanh bên hiện ≤ 1 s sau khi vào zone, thu lại khi ra; ai vào được zone thì xem được; cấp 1: 20 file | F-ECO-04 |
-| F-FIL-03 | P1 | Nâng kệ: cấp 2 (300 Xu) 60 file + ghim 3 file lên tường; cấp 3 (600 Xu) không giới hạn + chiếu PDF lên máy chiếu cùng xem trang | Mọi người trong zone thấy cùng trang ≤ 1 s khi người chiếu lật | F-FIL-02, F-MED-07 |
-| F-FIL-04 | P0 | Xoá: người tải xoá file của mình, Owner/Admin xoá mọi file; xoá mềm 30 ngày | File xoá biến khỏi danh sách ngay; khôi phục được trong 30 ngày (Owner/Admin) | F-FIL-01 |
-| F-FIL-05 | P1 | Báo cáo file; Owner/Admin ẩn ngay | 3 báo cáo từ 3 người khác nhau thì tự ẩn chờ xem (đề xuất) | F-ADM-05 |
-| F-FIL-06 | P1 | Sprite kệ 4 trạng thái theo độ đầy | Đổi trạng thái ≤ 2 s sau khi thêm/xoá file | F-FIL-02 |
-| F-FIL-07 | P2 | Quét virus sau khi tải lên (port `FileScanner`) | Không sửa luồng tải lên; file nhiễm tự ẩn | F-FIL-01 |
+| F-FIL-01 | P0 | The xóm's document cabinet (in the lobby from the start): folders, upload, download, search by name | Every member can view and upload; 25 MB/file, 1 GB/xóm (level 3+: 3 GB); only PDF, images, docx/pptx/xlsx, txt/md, zip, checking both extension and magic bytes; the cabinet cannot be deleted/sold | F-WLD-09 |
+| F-FIL-02 | P0 | Room document shelf: bought with the fund (150 Xu), the zone's own files, stepping into the zone the shelf appears by itself in the side bar | The side bar appears ≤ 1 s after entering the zone, folds away on leaving; whoever can enter the zone can view; level 1: 20 files | F-ECO-04 |
+| F-FIL-03 | P1 | Shelf upgrades: level 2 (300 Xu) 60 files + pin 3 files on the wall; level 3 (600 Xu) unlimited + project a PDF on the projector and view pages together | Everyone in the zone sees the same page ≤ 1 s when the presenter turns it | F-FIL-02, F-MED-07 |
+| F-FIL-04 | P0 | Deletion: the uploader deletes their file, Owner/Admin delete any file; soft delete for 30 days | A deleted file disappears from the list at once; can be restored within 30 days (Owner/Admin) | F-FIL-01 |
+| F-FIL-05 | P1 | Reporting files; Owner/Admin hide immediately | 3 reports from 3 different people hide it automatically pending review (proposed) | F-ADM-05 |
+| F-FIL-06 | P1 | Shelf sprite with 4 states by fill level | The state changes ≤ 2 s after a file is added/deleted | F-FIL-02 |
+| F-FIL-07 | P2 | Virus scan after upload (port `FileScanner`) | The upload flow does not change; an infected file hides itself | F-FIL-01 |
 
-### 4.7 Lịch (CAL)
+### 4.7 Calendar (CAL)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-CAL-01 | P1 | Tấm lịch có sẵn ở sảnh; tạo sự kiện: tên, giờ, loại (họp/làm việc/giải trí/khác), zone tổ chức, mô tả | Thời lượng 5 phút – 12 giờ; hiện trên lịch của mọi thành viên ≤ 2 s | F-WLD-09 | E4 |
-| F-CAL-02 | P1 | Lặp lại (RRULE): hằng ngày, hằng tuần theo thứ, hằng tháng | Sửa "chỉ lần này" hoặc "cả chuỗi"; tối đa 52 lần | F-CAL-01 | |
-| F-CAL-03 | P1 | Trả lời Tham gia / Có thể / Không; bình luận dưới sự kiện | Đếm trả lời cập nhật ≤ 2 s | F-CAL-01 | E4 |
-| F-CAL-04 | P1 | Nhắc trước 10 phút với nút "Đi tới" | Gửi cho người trả lời Tham gia/Có thể đúng ±30 s; nút "Đi tới" gọi F-WLD-15 | F-NTF-01 | E4 |
-| F-CAL-05 | P1 | Giữ chỗ zone: zone hiện "Đang có lịch: …"; sự kiện riêng (`invited`) thì chỉ người được mời vào | Không cho hai sự kiện giữ cùng zone chồng giờ; biển sự kiện thấy cả ở mức toàn cảnh | F-WLD-05 | |
-| F-CAL-06 | P1 | Có mặt thật (từ `zone_visits`) và đúng giờ | Có mặt: ở zone ≥ min(10 phút, 50% thời lượng); đúng giờ: vào trong [−10, +5] phút quanh giờ bắt đầu | F-GAM-02 | |
-| F-CAL-07 | P2 | Link `.ics` riêng cho mỗi user (một chiều) | Google/Apple Calendar đọc được; đổi link được (thu hồi link cũ) | F-CAL-01 | |
-| F-CAL-08 | P2 | Khi sự kiện bắt đầu tự bật nhịp chung trong zone (tuỳ chọn của chủ sự kiện) | Nhịp bắt đầu đúng giờ ±5 s | F-FOC-03 | |
+| F-CAL-01 | P1 | A calendar board in the lobby from the start; creating events: name, time, kind (meeting/work/fun/other), hosting zone, description | Duration 5 minutes – 12 hours; appears on every member's calendar ≤ 2 s | F-WLD-09 | E4 |
+| F-CAL-02 | P1 | Repetition (RRULE): daily, weekly by weekday, monthly | Edit "only this one" or "the whole series"; at most 52 occurrences | F-CAL-01 | |
+| F-CAL-03 | P1 | Answering "Tham gia / Có thể / Không" (Attending / Maybe / No); comments under the event | Answer counts update ≤ 2 s | F-CAL-01 | E4 |
+| F-CAL-04 | P1 | Reminder 10 minutes ahead with a "Đi tới" (Go to) button | Sent to people who answered "Tham gia/Có thể" (Attending/Maybe) accurate to ±30 s; the "Đi tới" (Go to) button calls F-WLD-15 | F-NTF-01 | E4 |
+| F-CAL-05 | P1 | Zone reservation: the zone shows "Đang có lịch: …" (Booked now: …); for a private event (`invited`) only invitees may enter | Two events cannot hold the same zone at overlapping times; the event sign is visible even at the overview level | F-WLD-05 | |
+| F-CAL-06 | P1 | Real attendance (from `zone_visits`) and punctuality | Attended: in the zone ≥ min(10 minutes, 50% of the duration); on time: entered within [−10, +5] minutes around the start time | F-GAM-02 | |
+| F-CAL-07 | P2 | A personal `.ics` link for each user (one way) | Readable by Google/Apple Calendar; the link can be changed (revoking the old one) | F-CAL-01 | |
+| F-CAL-08 | P2 | When an event starts, a shared rhythm turns on by itself in the zone (event host's option) | The rhythm starts on time ±5 s | F-FOC-03 | |
 
-### 4.8 Tập trung (FOC)
+### 4.8 Focus (FOC)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-FOC-01 | P0 | Phiên tập trung độ dài tự do: bấm "Bắt đầu tập trung", avatar hiện biểu tượng, bấm dừng khi xong | Đồng hồ do server giữ; không đo phím/chuột, không bắt tab phải hiện; một phiên mỗi user tại một thời điểm | F-WLD-04 | (thay D5) |
-| F-FOC-02 | P0 | Hỏi thăm "Vẫn đang tập trung chứ?" mỗi 60 phút | Trả lời bằng một phím hoặc từ thông báo đẩy; 10 phút không trả lời → phiên kết thúc ở lần xác nhận gần nhất, phần trước vẫn giữ | F-FOC-01 | |
-| F-FOC-03 | P1 | Nhịp chung của phòng (25/5, 50/10): ai trong zone cũng bật, người vào thấy "Phòng đang theo nhịp 50/10, còn 23 phút" và chọn nhập | Mọi client lệch nhau ≤ 1 s; nhập giữa chừng thì vào chu kỳ đang chạy; giờ nghỉ tự mở mic cho người đã nhập (nếu bật cài đặt) | F-FOC-01 | D5 |
-| F-FOC-04 | P1 | Nhịp cá nhân (tự do, 25/5, 50/10) | Giờ nghỉ không tính Xu | F-FOC-01 | |
-| F-FOC-05 | P2 | Bảng giờ tập trung của tôi (theo ngày/tuần, chỉ so với chính mình) | Không có bảng xếp hạng toàn hệ thống | F-FOC-01 | |
+| F-FOC-01 | P0 | Focus sessions of free length: press "Bắt đầu tập trung" (Start focusing), the avatar shows an icon, press stop when done | The clock is kept by the server; no keyboard/mouse measuring, no requirement for the tab to be visible; one session per user at a time | F-WLD-04 | (replaces D5) |
+| F-FOC-02 | P0 | The check-in question "Vẫn đang tập trung chứ?" (Still focusing?) every 60 minutes | Answered with one key or from a push notification; no answer for 10 minutes → the session ends at the last confirmation, the part before it is still kept | F-FOC-01 | |
+| F-FOC-03 | P1 | Shared room rhythm (25/5, 50/10): anyone in the zone can turn it on, a newcomer sees "Phòng đang theo nhịp 50/10, còn 23 phút" and chooses to join | All clients differ by ≤ 1 s; joining midway enters the running cycle; at break time the mic opens by itself for those who joined (if the setting is on) | F-FOC-01 | D5 |
+| F-FOC-04 | P1 | Personal rhythm (free, 25/5, 50/10) | Break time earns no Xu | F-FOC-01 | |
+| F-FOC-05 | P2 | My focus time board (by day/week, compared only with yourself) | There is no system-wide leaderboard | F-FOC-01 | |
 
-### 4.9 Kinh tế (ECO)
+### 4.9 Economy (ECO)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc |
+| Code | Priority | Feature | Acceptance criteria | Depends on |
 |---|---|---|---|---|
-| F-ECO-01 | P0 | Ví Xu và XP; mọi thay đổi là một dòng sổ chỉ ghi thêm | Số dư dựng lại được từ `ledger_entries`; mỗi `idempotencyKey` chỉ ghi một lần | |
-| F-ECO-02 | P0 | Thưởng Xu tự động theo bảng ở `02-domain.md §3`, hiệu ứng "+5 Xu" | Thưởng do worker tính từ `BusEvent`; client nhận `wallet:changed` ≤ 5 s sau sự kiện nguồn; trần ngày và giảm dần đúng như hàm trong `packages/core/src/rules/economy.ts` | F-ECO-01 |
-| F-ECO-03 | P0 | Quỹ xóm: 20% mỗi lần thưởng tự vào quỹ; thành viên góp thêm Xu cá nhân | Góp tối thiểu 1 Xu; Xu cá nhân không chuyển cho người khác | F-ECO-01 |
-| F-ECO-04 | P0 | Cửa hàng đồ của xóm: Owner/Admin mua từ quỹ món ≤ 500 Xu, đặt lên bản đồ | Bấm mua hai lần do lag chỉ trừ một lần; mua và tạo đồ vật trong cùng một transaction; mọi người thấy đồ mới ≤ 2 s | F-ECO-03 |
-| F-ECO-05 | P0 | Bình chọn mua món > 500 Xu (và bắt đầu công trình): thành viên đề xuất, quá nửa đồng ý thì mua | Thời hạn 72 giờ; đóng sớm khi đủ hoặc không thể đủ; tài khoản < 3 ngày không bỏ phiếu | F-ECO-04 |
-| F-ECO-06 | P0 | Sổ quỹ công khai cho thành viên | Mọi dòng cộng/trừ quỹ hiện với ai, lý do, lúc nào; khách không xem | F-ECO-03 |
-| F-ECO-07 | P1 | Đồ mặc cho nhân vật mua bằng Xu cá nhân | Một lớp diện mạo; mua một lần dùng mãi | F-WLD-17 |
-| F-ECO-08 | P1 | Cảm ơn: tặng 3 Xu cho người giúp mình (kèm file nếu có) | Chỉ khi hai người cùng ở một zone trong 5 phút gần nhất; nhận 10, cho 5 lượt/ngày, mỗi cặp 2 lần/ngày | F-ECO-02 |
-| F-ECO-09 | P1 | Cất đồ vào kho của xóm, đặt lại sau; không bán lại | Đồ cất không chiếm ô đặt đồ | F-ECO-04 |
+| F-ECO-01 | P0 | Xu and XP wallets; every change is an append-only ledger entry | Balances can be rebuilt from `ledger_entries`; each `idempotencyKey` is written only once | |
+| F-ECO-02 | P0 | Automatic Xu rewards per the table in `02-domain.md §3`, "+5 Xu" effect | Rewards are computed by the worker from `BusEvent`; the client receives `wallet:changed` ≤ 5 s after the source event; daily caps and diminishing returns exactly as the functions in `packages/core/src/rules/economy.ts` | F-ECO-01 |
+| F-ECO-03 | P0 | Xóm fund: 20% of every reward goes into the fund automatically; members contribute more personal Xu | Minimum contribution 1 Xu; personal Xu cannot be transferred to others | F-ECO-01 |
+| F-ECO-04 | P0 | Xóm item shop: Owner/Admin buy items ≤ 500 Xu from the fund and place them on the map | Pressing buy twice because of lag charges only once; purchase and item creation in the same transaction; everyone sees the new item ≤ 2 s | F-ECO-03 |
+| F-ECO-05 | P0 | Vote for buying items > 500 Xu (and starting construction projects): a member proposes, if more than half agree it is bought | Deadline 72 hours; closes early once enough or no longer able to reach enough; accounts < 3 days old cannot vote | F-ECO-04 |
+| F-ECO-06 | P0 | Fund ledger public to members | Every credit/debit of the fund shows who, why, when; guests cannot view | F-ECO-03 |
+| F-ECO-07 | P1 | Wearables for characters bought with personal Xu | One appearance layer; bought once, usable forever | F-WLD-17 |
+| F-ECO-08 | P1 | Thanks: give 3 Xu to someone who helped you (with a file if any) | Only when the two were in the same zone within the last 5 minutes; receives 10, gives 5 times/day, each pair 2 times/day | F-ECO-02 |
+| F-ECO-09 | P1 | Storing items into the xóm storage, placing them again later; no reselling | Stored items occupy no placement slot | F-ECO-04 |
 
 ### 4.10 Gamification (GAM)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc |
+| Code | Priority | Feature | Acceptance criteria | Depends on |
 |---|---|---|---|---|
-| F-GAM-01 | P0 | Cấp xóm 1–4 theo tổng Xu từng góp (tiêu quỹ không tụt cấp), mỗi cấp mở ô đặt đồ và đặc quyền | Ngưỡng 0 / 1.500 / 5.000 / 12.000; lên cấp → thông báo cả xóm ≤ 5 s | F-ECO-03 |
-| F-GAM-02 | P0 | Tụ họp: ≥ 3 thành viên cùng ở một zone ≥ 30 phút (làm gì cũng được) → +15 Xu mỗi người | Worker phát hiện từ `zone_visits` đúng như `detectGatherings`; tối đa 3 lần/ngày/người | F-WLD-05 |
-| F-GAM-03 | P0 | Công trình: mở một khu bằng Xu + hỗn hợp đóng góp (giờ tập trung, ghi chú chung, tụ họp ≥ 4 người) | Thanh tiến độ cập nhật ≤ 5 s; đủ mọi mục → khu mở, pháo hoa | F-WLD-11, F-ECO-05 |
-| F-GAM-04 | P1 | Chuỗi (solo) + phiếu nghỉ 1/tuần: ngày có ≥ 25 phút tập trung hoặc 1 tụ họp | +5 → +20 Xu theo độ dài; lỡ 1 ngày tự dùng phiếu | F-FOC-01 |
-| F-GAM-05 | — | **Đã bỏ** (23/10/2026): chuỗi đôi và nhiệm vụ cặp. Nhiệm vụ cá nhân và nhiệm vụ cả xóm (F-GAM-08) thay thế | — | — |
-| F-GAM-06 | P1 | Vườn: mỗi phiên tập trung ≥ 25 phút trồng một cây trong vườn của xóm | Cây héo chỉ khi tự dừng sớm hoặc lỡ hỏi thăm; rời tab không héo; cây héo được "tưới lại" bằng phiên ≥ 25 phút kế tiếp | F-FOC-01 |
-| F-GAM-07 | P2 | Sao xóm 1–5 từ tiện ích + cảnh quan | Công thức `spaceStars`; 5 sao vào "Xóm đẹp tuần này" | F-ECO-04 |
-| F-GAM-08 | P1 | Nhiệm vụ tuần (user, xóm): ví dụ "cả xóm 20 giờ tập trung", "3 sự kiện có ≥ 5 người" | 50–300 Xu; tiến độ hiện ≤ 5 s | F-ECO-02 |
-| F-GAM-09 | P1 | Bảng danh vọng (250 Xu): ai được cảm ơn nhiều, ai tổ chức sự kiện tuần này | **Không** xếp hạng theo giờ tập trung | F-ECO-04 |
-| F-GAM-10 | P1 | Radio lofi (120 Xu): nhạc nền đồng bộ, đứng gần nghe to hơn | Mọi client lệch ≤ 1 s; tắt được trong cài đặt thiết bị (âm lượng) | F-ECO-04 |
-| F-GAM-11 | P2 | Linh vật (mèo, 400 Xu): vui khi xóm đông, ngủ khi vắng | Tâm trạng theo số người online; không bao giờ "chết" | F-ECO-04 |
-| F-GAM-12 | P2 | Sổ lưu bút: khách ghé xóm công khai để lại lời nhắn | Chủ xóm nhận thông báo; Owner/Admin xoá được; 1 lời nhắn/khách/ngày (đề xuất) | F-SOC-08 |
-| F-GAM-13 | P2 | Xóm Wrapped cuối kỳ: tổng giờ, bạn sinh hoạt cùng nhiều nhất, món đầu tiên nhóm mua | Thẻ chia sẻ F-SOC-06 | F-SOC-06 |
-| — | — | Đã bỏ: Boss mùa thi, Đoàn tàu, Bức tường pixel, Pomodoro làm đơn vị tính thưởng | | |
+| F-GAM-01 | P0 | Xóm level 1–4 by total Xu ever contributed (spending the fund does not lower the level), each level opens item slots and privileges | Thresholds 0 / 1,500 / 5,000 / 12,000; level up → the whole xóm is notified ≤ 5 s | F-ECO-03 |
+| F-GAM-02 | P0 | Gathering: ≥ 3 members in the same zone for ≥ 30 minutes (doing anything) → +15 Xu each | The worker detects it from `zone_visits` exactly as `detectGatherings`; at most 3 times/day/person | F-WLD-05 |
+| F-GAM-03 | P0 | Construction project: open an area with Xu + a mix of contributions (focus hours, shared notes, gatherings ≥ 4 people) | The progress bar updates ≤ 5 s; all goals met → the area opens, fireworks | F-WLD-11, F-ECO-05 |
+| F-GAM-04 | P1 | Streak (solo) + 1 day-off ticket/week: a day with ≥ 25 minutes of focus or 1 gathering | +5 → +20 Xu by length; missing 1 day uses a ticket automatically | F-FOC-01 |
+| F-GAM-05 | — | **Dropped** (23/10/2026): pair streak and pair quests. Personal quests and whole-xóm quests (F-GAM-08) replace them | — | — |
+| F-GAM-06 | P1 | Garden: each focus session ≥ 25 minutes plants one tree in the xóm garden | A tree withers only when you stop early yourself or miss a check-in; leaving the tab does not wither it; a withered tree is "watered back" by the next session ≥ 25 minutes | F-FOC-01 |
+| F-GAM-07 | P2 | Xóm stars 1–5 from utility + scenery | Formula `spaceStars`; 5 stars enter "Xóm đẹp tuần này" (Beautiful xóm this week) | F-ECO-04 |
+| F-GAM-08 | P1 | Weekly quests (user, xóm): for example "cả xóm 20 giờ tập trung" (the whole xóm focuses for that many hours), "3 sự kiện có ≥ 5 người" (events with enough people) | 50–300 Xu; progress shows ≤ 5 s | F-ECO-02 |
+| F-GAM-09 | P1 | Hall of fame board (250 Xu): who was thanked a lot, who hosted events this week | **No** ranking by focus hours | F-ECO-04 |
+| F-GAM-10 | P1 | Lofi radio (120 Xu): synchronised background music, louder when standing close | All clients differ by ≤ 1 s; can be turned off in device settings (volume) | F-ECO-04 |
+| F-GAM-11 | P2 | Mascot (cat, 400 Xu): happy when the xóm is busy, sleeps when it is empty | Mood follows the number of people online; never "dies" | F-ECO-04 |
+| F-GAM-12 | P2 | Guestbook: guests visiting a public xóm leave a note | The xóm owner is notified; Owner/Admin can delete; 1 note/guest/day (proposed) | F-SOC-08 |
+| F-GAM-13 | P2 | End-of-term Xóm Wrapped: total hours, the friends you spent the most time with, the first item the group bought | Share card F-SOC-06 | F-SOC-06 |
+| — | — | Dropped: exam season Boss, Train, Pixel wall, Pomodoro as the unit for computing rewards | | |
 
-### 4.11 Quản lý xóm (ADM)
+### 4.11 Xóm management (ADM)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-ADM-01 | P0 | Tạo xóm từ mẫu (văn phòng, lớp học, quán cà phê…); visibility công khai/không liệt kê/riêng tư | Tạo xong vào được ≤ 10 s; xóm có sẵn sảnh, tủ tài liệu, tấm lịch, bảng trắng | 12-world | E1 |
-| F-ADM-02 | P0 | Vai trò owner/admin/member/guest. Quyền vào từng zone (`zone_access`, zone `private`): hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`); mọi zone `open` với mọi thành viên | Đúng ma trận `02-domain.md §2` (vai trò) | | E2 |
-| F-ADM-03 | P0 | Lời mời: link/mã, hạn dùng, số lượt; chính sách vào xóm `joinPolicy` (tự vào hoặc phải duyệt, 02 §2.3); luồng xin/duyệt thiết kế riêng, chưa cài | Mặc định 7 ngày, 100 lượt (đề xuất); thu hồi có hiệu lực ngay | F-ADM-02 | E1 |
-| F-ADM-04 | P1 | Cài đặt zone: mode, tên (F-WLD-06); `privacy` hoãn, chưa làm giai đoạn này (chủ dự án chốt 23/10/2026, xem `_decisions.md`) | Chỉ Owner/Admin | F-WLD-06 | |
-| F-ADM-05 | P1 | Kiểm duyệt: mời ra, chặn khỏi xóm, tắt mic, xoá tin, ẩn file, xem báo cáo | Bị mời ra: rời xóm ≤ 2 s, vào lại được nếu còn lời mời; bị chặn: không vào lại được | F-ADM-02 | E3 |
-| F-ADM-06 | P2 | Thống kê xóm: số người online theo giờ, tổng giờ tập trung, số tụ họp, Xu vào/ra quỹ | Chỉ Owner/Admin; số liệu trễ ≤ 1 giờ | | E5 |
-| F-ADM-07 | P2 | Đổi mẫu xóm (giữ đồ vật đã mua vào kho) | Chỉ Owner; đồ không đặt được ở mẫu mới thì vào kho | F-ECO-09 | |
-| F-ADM-08 | P1 | Chuyển quyền chủ xóm, xoá xóm | Chỉ Owner; xoá xóm cần gõ lại tên | | |
+| F-ADM-01 | P0 | Create a xóm from a template (office, classroom, café…); visibility public/unlisted/private | After creation you can enter ≤ 10 s; the xóm comes with a lobby, document cabinet, calendar board, whiteboard | 12-world | E1 |
+| F-ADM-02 | P0 | Roles owner/admin/member/guest. Per-zone access (`zone_access`, `private` zones): postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`); every zone is `open` to every member | Exactly the matrix in `02-domain.md §2` (roles) | | E2 |
+| F-ADM-03 | P0 | Invites: link/code, expiry, number of uses; xóm join policy `joinPolicy` (join by yourself or must be approved, 02 §2.3); the request/approval flow is designed separately, not implemented | Default 7 days, 100 uses (proposed); revocation takes effect immediately | F-ADM-02 | E1 |
+| F-ADM-04 | P1 | Zone settings: mode, name (F-WLD-06); `privacy` postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) | Only Owner/Admin | F-WLD-06 | |
+| F-ADM-05 | P1 | Moderation: remove, ban from the xóm, mute, delete messages, hide files, view reports | Removed: leaves the xóm ≤ 2 s, can come back if an invite is still valid; banned: cannot come back | F-ADM-02 | E3 |
+| F-ADM-06 | P2 | Xóm statistics: number of people online by hour, total focus hours, number of gatherings, Xu in/out of the fund | Only Owner/Admin; data lags ≤ 1 hour | | E5 |
+| F-ADM-07 | P2 | Changing the xóm template (bought items are kept in storage) | Only Owner; items that cannot be placed in the new template go to storage | F-ECO-09 | |
+| F-ADM-08 | P1 | Transferring xóm ownership, deleting the xóm | Only Owner; deleting a xóm requires retyping its name | | |
 
-### 4.12 Thông báo (NTF)
+### 4.12 Notifications (NTF)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-NTF-01 | P1 | Thông báo trong app realtime: theo dõi, bình luận, lời mời, sự kiện sắp bắt đầu, xin vào, lên cấp xóm, bình chọn | Hiện ≤ 2 s; đánh dấu đã đọc; trang `/notifications` | F-ACC-07 | A6 |
-| F-NTF-02 | P1 | Thông báo đẩy (Web Push): nhắc sự kiện, hỏi thăm, DM, xin vào | Chỉ khi user cho phép; trả lời hỏi thăm ngay từ thông báo | F-NTF-01 | |
-| F-NTF-03 | P2 | Email tóm tắt (sự kiện ngày mai, tuần của xóm) | Tắt được theo loại; có link huỷ đăng ký | F-NTF-01 | |
+| F-NTF-01 | P1 | Realtime in-app notifications: follow, comment, invite, event about to start, request to enter, xóm level up, vote | Appear ≤ 2 s; mark as read; page `/notifications` | F-ACC-07 | A6 |
+| F-NTF-02 | P1 | Push notifications (Web Push): event reminder, check-in, DM, request to enter | Only when the user allows it; answer a check-in right from the notification | F-NTF-01 | |
+| F-NTF-03 | P2 | Digest email (tomorrow's events, the xóm's week) | Can be turned off per kind; has an unsubscribe link | F-NTF-01 | |
 
-### 4.13 Tài khoản và cài đặt (ACC)
+### 4.13 Account and settings (ACC)
 
-| Mã | Ưu tiên | Tính năng | Tiêu chí nghiệm thu | Phụ thuộc | Mã cũ |
+| Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-ACC-01 | P0 | Đăng ký/đăng nhập bằng Google hoặc email (magic link); Turnstile khi đăng ký | Access token 15 phút, refresh token cookie httpOnly; lần đầu vào thì tạo nhân vật và hồ sơ ngắn | | A1 |
-| F-ACC-02 | P0 | Vào thử với tư cách khách (xóm công khai) | Khách không có ví, không kiếm Xu; giữ được tối đa 24 giờ (đề xuất) | F-ACC-01 | |
-| F-ACC-03 | P0 | **Cài đặt tài khoản** (`UserSettings`, server): giao diện, ngôn ngữ, múi giờ | Đổi trên máy A, máy B thấy ≤ 5 s (hoặc lần tải sau); chỉ lưu phần đã đổi so với mặc định | F-ACC-01 | |
-| F-ACC-04 | P1 | Cài đặt hiển thị: bong bóng chat, tên ở mức zoom vừa, giảm chuyển động | Theo tài khoản | F-ACC-03 | |
-| F-ACC-05 | P0 | Trạng thái: online/away/busy tự đặt; "busy" tắt thông báo đẩy trừ nhắc sự kiện | `away` tự động sau 10 phút, không ảnh hưởng thưởng | F-WLD-04 | |
-| F-ACC-06 | P1 | Riêng tư: ai nhắn DM được, ai thấy mình online/đang ở đâu, hiện "đang tập trung", hiện trong recap | Áp dụng ở server (không chỉ ẩn trên UI) | F-ACC-03 | |
-| F-ACC-07 | P1 | Thông báo theo loại × kênh (trong app, đẩy, email) | Ma trận ở `02-domain.md §6` | F-NTF-01 | |
-| F-ACC-08 | P1 | **Cài đặt trong xóm** (`MemberSettings`, server): tắt thông báo xóm này, tắt thông báo chat xóm, ghim xóm | Theo từng xóm; ghim tối đa 5 xóm (đề xuất) | F-ACC-07 | |
-| F-ACC-09 | P0 | **Cài đặt thiết bị** (`DeviceSettings`, chỉ trình duyệt): camera, mic, loa, lật hình, làm mờ nền, chất lượng, âm lượng, zoom, bố cục panel | Không gửi lên server; trình duyệt khác bắt đầu từ mặc định | F-MED-03 | |
-| F-ACC-10 | P1 | Tập trung: nhịp mặc định, trả lời hỏi thăm qua thông báo đẩy, tự mở mic giờ nghỉ | Theo tài khoản | F-FOC-03 | |
-| F-ACC-11 | P0 | Xoá tài khoản và toàn bộ dữ liệu; tải dữ liệu của tôi | Chờ 14 ngày (đăng nhập lại là huỷ), rồi xoá cứng; xem `02-domain.md §5` | | (PRD v1 §08) |
+| F-ACC-01 | P0 | Sign up/sign in with Google or email (magic link); Turnstile on sign-up | Access token 15 minutes, refresh token in an httpOnly cookie; on first entry create the character and a short profile | | A1 |
+| F-ACC-02 | P0 | Trying it out as a guest (public xóm) | Guests have no wallet and earn no Xu; kept for at most 24 hours (proposed) | F-ACC-01 | |
+| F-ACC-03 | P0 | **Account settings** (`UserSettings`, server): theme, language, time zone | Change on machine A, machine B sees it ≤ 5 s (or on next load); only the parts changed from the default are stored | F-ACC-01 | |
+| F-ACC-04 | P1 | Display settings: chat bubbles, names at mid zoom, reduced motion | Per account | F-ACC-03 | |
+| F-ACC-05 | P0 | Status: online/away/busy set by yourself; "busy" turns off push notifications except event reminders | `away` automatically after 10 minutes, does not affect rewards | F-WLD-04 | |
+| F-ACC-06 | P1 | Privacy: who can DM you, who sees you online/where you are, showing "focusing", appearing in recaps | Enforced on the server (not just hidden in the UI) | F-ACC-03 | |
+| F-ACC-07 | P1 | Notifications by kind × channel (in app, push, email) | Matrix in `02-domain.md §6` | F-NTF-01 | |
+| F-ACC-08 | P1 | **Settings within a xóm** (`MemberSettings`, server): mute notifications of this xóm, mute chat notifications of the xóm, pin the xóm | Per xóm; pin at most 5 xóm (proposed) | F-ACC-07 | |
+| F-ACC-09 | P0 | **Device settings** (`DeviceSettings`, browser only): camera, mic, speaker, mirroring, background blur, quality, volume, zoom, panel layout | Not sent to the server; another browser starts from the defaults | F-MED-03 | |
+| F-ACC-10 | P1 | Focus: default rhythm, answering check-ins through push notifications, opening the mic by itself at break time | Per account | F-FOC-03 | |
+| F-ACC-11 | P0 | Deleting the account and all data; downloading my data | Waits 14 days (signing in again cancels), then hard delete; see `02-domain.md §5` | | (PRD v1 §08) |
 
-### 4.14 Tổng hợp
+### 4.14 Totals
 
-| Nhóm | P0 | P1 | P2 | Cộng |
+| Group | P0 | P1 | P2 | Total |
 |---|---|---|---|---|
 | SOC | 4 | 5 | 1 | 10 |
 | WLD | 12 | 4 | 1 | 17 |
@@ -261,95 +261,95 @@ Cột "Mã cũ" trỏ về PRD v1 (A1…E5).
 | ADM | 3 | 3 | 2 | 8 |
 | NTF | 0 | 2 | 1 | 3 |
 | ACC | 6 | 5 | 0 | 11 |
-| **Cộng** | **51** | **47** | **17** | **115** |
+| **Total** | **51** | **47** | **17** | **115** |
 
-### 4.15 Phạm vi bản đầu (v1) và các bản sau
+### 4.15 Scope of the first version (v1) and later versions
 
-Chủ dự án chốt 24/10/2026 (xem `_decisions.md`): làm vòng cốt lõi để sớm thấy hình hài sản phẩm, tính năng chuyên sâu của từng mảng để các bản sau. Quy tắc §4 giữ nguyên: "tối thiểu" nghĩa là ít tính năng hơn, không phải hành vi khác spec; mỗi tính năng đã vào v1 làm đủ theo tiêu chí nghiệm thu của nó.
+Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core loop to see the shape of the product early; the in-depth features of each area go to later versions. The §4 rule stays: "minimal" means fewer features, not behaviour different from the spec; every feature that entered v1 is done completely according to its acceptance criteria.
 
-**Vòng cốt lõi của v1**: vào xóm, đi lại và thấy nhau, nói chuyện (chat, gần nhau thì nghe), cùng làm (bảng trắng, tài liệu, tập trung). Chưa có Xu, quỹ, cửa hàng, cấp xóm.
+**Core loop of v1**: enter a xóm, walk around and see each other, talk (chat, hear each other when close), do things together (whiteboard, documents, focus). No Xu, fund, shop or xóm level yet.
 
-| Mảng | Thuộc v1 (27 P0) | P0 để bản sau (24) |
+| Area | In v1 (27 P0) | P0 left for later versions (24) |
 |---|---|---|
-| ACC | 01, 03, 05, 09 | 02 khách vào thử, 11 xoá tài khoản (làm trước khi mở công khai) |
-| SOC | 01 | 02, 03, 04 (theo dõi, bài đăng, bảng tin) |
+| ACC | 01, 03, 05, 09 | 02 trying as a guest, 11 deleting the account (done before opening to the public) |
+| SOC | 01 | 02, 03, 04 (follow, posts, feed) |
 | ADM | 01, 02, 03 | — |
-| WLD | 01, 02, 03, 04, 05, 09, 17 | 06 đặt tên phòng, 07 khoá phòng, 08 xin vào, 10 ba mức zoom, 11 khu mở dần |
-| MED | 01, 02, 03 | 04 làm mờ nền, 06 chất lượng, 12 tắt mic người khác |
-| COL | 01 bảng trắng | 02 ghi chú |
+| WLD | 01, 02, 03, 04, 05, 09, 17 | 06 naming rooms, 07 room lock, 08 ask to enter, 10 three zoom levels, 11 gradually opening areas |
+| MED | 01, 02, 03 | 04 background blur, 06 quality, 12 muting other people |
+| COL | 01 whiteboard | 02 notes |
 | CHT | 01, 02, 03, 04 | — |
-| FIL | 01 tủ tài liệu, 04 xoá | 02 kệ phòng |
+| FIL | 01 document cabinet, 04 deletion | 02 room shelf |
 | FOC | 01, 02 | — |
-| ECO | — | 01–06 (ví, thưởng, quỹ, cửa hàng, bình chọn, sổ quỹ) |
-| GAM | — | 01 cấp xóm, 02 tụ họp, 03 công trình |
+| ECO | — | 01–06 (wallet, rewards, fund, shop, voting, fund ledger) |
+| GAM | — | 01 xóm level, 02 gatherings, 03 construction projects |
 
-- **Không có kinh tế ở v1**: phiên tập trung (F-FOC-01) vẫn chạy nhưng chưa tính Xu; các tiêu chí nghiệm thu nhắc tới Xu, quỹ, thưởng chỉ áp dụng khi bản sau làm ECO/GAM.
-- **Mọi P1 và P2 mặc nhiên thuộc bản sau**, trừ phần đã làm xong và giữ nguyên trong code.
-- Phần đã làm rồi mà thuộc bản sau (ví và sổ cái, theo dõi và bảng tin, đồ thuần luật trong `packages/core`, kiểm duyệt, luồng xin/duyệt tham gia ở contract…) **giữ nguyên**, chưa nối vào giao diện v1.
+- **No economy in v1**: focus sessions (F-FOC-01) still run but no Xu is computed yet; acceptance criteria that mention Xu, the fund or rewards apply only when a later version does ECO/GAM.
+- **All P1 and P2 belong to later versions by default**, except the parts already finished, which stay in the code.
+- Parts already built that belong to later versions (wallet and ledger, follows and feed, pure-rule items in `packages/core`, moderation, the join request/approval flow in the contract…) **stay as they are**, not yet wired into the v1 UI.
 
-## 5. Yêu cầu phi chức năng
+## 5. Non-functional requirements
 
-| Nhóm | Yêu cầu |
+| Group | Requirement |
 |---|---|
-| Hiệu năng | 60 FPS với 50 avatar; tải space < 5 s; p95 vị trí < 150 ms; tick 15 Hz; video ≤ 12 luồng nhận; REST p95 < 300 ms (bảng tin < 500 ms); tin chat p95 < 500 ms |
-| Quy mô | 50 người/space, 200 đồng thời (đo bằng k6 với 200 bot); giai đoạn 2 (> 150–200 người/space) theo `03-architecture.md §9` |
-| Bảo mật | JWT EdDSA 15 phút, refresh cookie httpOnly; zod kiểm mọi payload; server chặn đi quá tốc độ; token LiveKit theo room, 1 giờ; rate limit theo IP và user; file phục vụ từ `files.xom.app`; Turnstile khi đăng ký |
-| Riêng tư | Xử lý video trên máy; không ghi hình trừ máy quay khi mọi người đồng ý; đo tập trung tự bật, chỉ lưu số giây; xóm riêng tư không hiện ở tìm kiếm; không đo phím/chuột; xoá được tài khoản |
-| Ổn định | Uptime ≥ 99% trong beta; sao lưu Postgres hằng ngày, giữ 7 bản; rớt mạng tự nối lại ≤ 10 s; thưởng không mất khi worker khởi động lại (consumer group + idempotency) |
-| Trình duyệt | Chrome, Edge, Firefox, Safari bản mới nhất trên desktop; WebGL bắt buộc. Điện thoại: bảng tin, chat, lịch, voice (không bắt buộc bản đồ đầy đủ) |
-| Truy cập | Điều khiển bản đồ hoàn toàn bằng bàn phím; mọi nút có nhãn; tương phản WCAG AA; tôn trọng `prefers-reduced-motion` và cài đặt "giảm chuyển động"; thông tin trạng thái không chỉ dựa vào màu |
-| Ngôn ngữ | Giao diện tiếng Việt có dấu; khung i18n sẵn cho tiếng Anh (P2) |
-| Quan sát | Log JSON chung trường (`service`, `traceId`, `userId`); Sentry; bảng điều khiển kinh tế (Xu vào/ra mỗi ngày) |
+| Performance | 60 FPS with 50 avatars; space load < 5 s; position p95 < 150 ms; tick 15 Hz; video ≤ 12 received streams; REST p95 < 300 ms (feed < 500 ms); chat message p95 < 500 ms |
+| Scale | 50 people/space, 200 concurrent (measured with k6 with 200 bots); phase 2 (> 150–200 people/space) per `03-architecture.md §9` |
+| Security | EdDSA JWT 15 minutes, refresh cookie httpOnly; zod checks every payload; the server blocks moving above the speed limit; LiveKit token per room, 1 hour; rate limits by IP and user; files served from `files.xom.app`; Turnstile on sign-up |
+| Privacy | Video processing on the machine; no recording except the recorder when everyone agrees; focus measurement is opt-in, only stores a number of seconds; private xóm do not appear in search; no keyboard/mouse measuring; the account can be deleted |
+| Stability | Uptime ≥ 99% during the beta; daily Postgres backups, 7 copies kept; after a network drop reconnects by itself ≤ 10 s; rewards are not lost when the worker restarts (consumer group + idempotency) |
+| Browsers | Latest Chrome, Edge, Firefox, Safari on desktop; WebGL required. Phones: feed, chat, calendar, voice (the full map is not required) |
+| Accessibility | The map can be controlled entirely with the keyboard; every button has a label; WCAG AA contrast; respects `prefers-reduced-motion` and the "reduced motion" setting; status information does not rely on colour alone |
+| Language | UI in Vietnamese with diacritics; an i18n frame ready for English (P2) |
+| Observability | JSON logs with shared fields (`service`, `traceId`, `userId`); Sentry; an economy dashboard (Xu in/out per day) |
 
-## 6. Ngoài phạm vi
+## 6. Out of scope
 
-- Ứng dụng native, 3D/VR, tự viết SFU.
-- Thanh toán tiền thật, mua Xu bằng tiền, chuyển Xu giữa người với người.
-- Bảng xếp hạng cá nhân toàn hệ thống; xếp hạng theo giờ tập trung.
-- Đo thao tác bàn phím/chuột hay bắt tab phải hiện để chấm thưởng.
-- Đồng bộ hai chiều với Google/Apple Calendar (chỉ `.ics` một chiều).
-- Đã bỏ: Boss mùa thi, Đoàn tàu, Bức tường pixel, chat người ở gần, Pomodoro làm đơn vị tính.
+- Native apps, 3D/VR, writing our own SFU.
+- Real money payments, buying Xu with money, transferring Xu between people.
+- A system-wide personal leaderboard; ranking by focus hours.
+- Measuring keyboard/mouse activity or requiring the tab to be visible in order to grant rewards.
+- Two-way sync with Google/Apple Calendar (only one-way `.ics`).
+- Dropped: exam season Boss, Train, Pixel wall, people-nearby chat, Pomodoro as the computing unit.
 
-## 7. Lộ trình (14 tuần, 7 sprint)
+## 7. Roadmap (14 weeks, 7 sprints)
 
-> Bảng dưới là lộ trình gốc. Từ 24/10/2026 thứ tự làm theo §4.15: hoàn thành v1 trước, các tính năng ECO, GAM và phần chuyên sâu còn lại của S2–S5 làm ở các bản sau, chưa gắn lịch.
+> The table below is the original roadmap. From 24/10/2026 the order of work follows §4.15: finish v1 first; the ECO and GAM features and the remaining in-depth parts of S2–S5 are done in later versions, not yet scheduled.
 
-| Sprint | Tuần | Mục tiêu | Tính năng |
+| Sprint | Weeks | Goal | Features |
 |---|---|---|---|
-| S0 · Nền móng | 1–2 | Monorepo Bun, Railway + Cloudflare + LiveKit Cloud, contract đầu tiên, map Tiled đầu tiên trong Phaser 4, thử tldraw + Yjs | (hạ tầng), F-WLD-01 (nguyên mẫu) |
-| S1 · Đi lại được | 3–4 | Đăng nhập, hồ sơ, tạo xóm, đi lại cùng nhau | F-ACC-01, F-ACC-03, F-ACC-09, F-SOC-01, F-ADM-01, F-WLD-01, 02, 03, 04, 17, F-MED-03 |
-| S2 · Gặp nhau | 5–6 | Lại gần, zone, khoá phòng, chat; k6 cho world | F-MED-01, 02, 04, 06, 12, F-WLD-05, 06, 07, 08, 10, F-CHT-01, 02, 03, 04, F-ADM-02, 03 → **M1 (alpha nội bộ)** |
-| S3 · Làm cùng nhau + kinh tế lõi | 7–8 | Bảng trắng, ghi chú, tủ tài liệu, phiên tập trung, ví/sổ, thưởng, cửa hàng | F-COL-01, 02, F-WLD-09, F-FIL-01, 02, 04, F-FOC-01, 02, F-ECO-01–06, F-GAM-02 |
-| S4 · Xây chung + mạng xã hội | 9–10 | Cấp xóm, khu, công trình, bảng tin | F-GAM-01, 03, F-WLD-11, F-SOC-02, 03, 04, F-ACC-02, 05, F-ACC-11 → **M2 (beta)**: xong toàn bộ P0 |
-| S5 · Beta, cân bằng | 11–12 | Lịch, nhịp chung, chuỗi, vườn, đồ chức năng, thông báo; đo Xu thực tế, chỉnh giá | F-CAL-01–06, F-FOC-03, 04, F-GAM-04, 05, 06, 08, 09, 10, F-MED-05, 07, F-NTF-01, 02, F-SOC-05, 10, 11, F-ADM-04, 05, 08, F-CHT-05, 06, F-FIL-03, 05, 06, F-ACC-04, 06, 07, 08, 10, F-ECO-07, 08, 09, F-WLD-12, 13, 14, 15, F-COL-03, 04 |
-| S6 · Hoàn thiện | 13–14 | P1 còn lại, P2 nếu còn thời gian, load test 200 người, demo | P2: F-SOC-06, 07, F-GAM-07, 11, 12, 13, F-MED-08–11, F-CAL-07, 08, F-COL-05, 06, F-ADM-06, 07, F-SOC-08, 09, F-WLD-16, F-FOC-05, F-NTF-03, F-FIL-07 → **M3** |
+| S0 · Foundations | 1–2 | Bun monorepo, Railway + Cloudflare + LiveKit Cloud, first contract, first Tiled map in Phaser 4, trying tldraw + Yjs | (infrastructure), F-WLD-01 (prototype) |
+| S1 · Walking around | 3–4 | Sign-in, profile, creating a xóm, walking together | F-ACC-01, F-ACC-03, F-ACC-09, F-SOC-01, F-ADM-01, F-WLD-01, 02, 03, 04, 17, F-MED-03 |
+| S2 · Meeting each other | 5–6 | Proximity, zones, room lock, chat; k6 for the world | F-MED-01, 02, 04, 06, 12, F-WLD-05, 06, 07, 08, 10, F-CHT-01, 02, 03, 04, F-ADM-02, 03 → **M1 (internal alpha)** |
+| S3 · Doing things together + core economy | 7–8 | Whiteboard, notes, document cabinet, focus sessions, wallet/ledger, rewards, shop | F-COL-01, 02, F-WLD-09, F-FIL-01, 02, 04, F-FOC-01, 02, F-ECO-01–06, F-GAM-02 |
+| S4 · Building together + social | 9–10 | Xóm levels, areas, construction projects, feed | F-GAM-01, 03, F-WLD-11, F-SOC-02, 03, 04, F-ACC-02, 05, F-ACC-11 → **M2 (beta)**: all P0 done |
+| S5 · Beta, balancing | 11–12 | Calendar, shared rhythm, streak, garden, functional items, notifications; measure real Xu, tune prices | F-CAL-01–06, F-FOC-03, 04, F-GAM-04, 05, 06, 08, 09, 10, F-MED-05, 07, F-NTF-01, 02, F-SOC-05, 10, 11, F-ADM-04, 05, 08, F-CHT-05, 06, F-FIL-03, 05, 06, F-ACC-04, 06, 07, 08, 10, F-ECO-07, 08, 09, F-WLD-12, 13, 14, 15, F-COL-03, 04 |
+| S6 · Finishing | 13–14 | Remaining P1, P2 if there is time, load test with 200 people, demo | P2: F-SOC-06, 07, F-GAM-07, 11, 12, 13, F-MED-08–11, F-CAL-07, 08, F-COL-05, 06, F-ADM-06, 07, F-SOC-08, 09, F-WLD-16, F-FOC-05, F-NTF-03, F-FIL-07 → **M3** |
 
-Thiếu thời gian: cắt P2 trước, rồi P1 của S5 theo thứ tự ngược bảng; giữ nguyên toàn bộ P0.
+Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all P0.
 
-## 8. Để sau: mở rộng mạng xã hội ra người ngoài xóm
+## 8. Later: extending the social network to people outside the xóm
 
-**Thứ tự đã chốt (18/10/2026):** làm trọn trải nghiệm của thành viên **trong** một xóm trước (thế giới, gặp nhau, làm cùng nhau, xây chung, bảng tin trong xóm, recap, F-SOC-11). Mọi thứ đưa xóm ra người ngoài làm sau M2, khi đã có xóm thật dùng thường xuyên. Luôn theo nguyên tắc `02-domain.md` §5.1: không có gì tự lộ ra ngoài.
+**Agreed order (18/10/2026):** first finish the whole experience of members **inside** one xóm (the world, meeting each other, doing things together, building together, the in-xóm feed, recaps, F-SOC-11). Everything that takes the xóm out to outsiders is done after M2, when there are real xóm in regular use. Always follow the principle in `02-domain.md` §5.1: nothing is exposed outside by itself.
 
-| Việc | Đã có mã | Ghi chú |
+| Item | Already has a code | Notes |
 |---|---|---|
-| Nút chọn người xem khi đăng (`public` · `followers` · `friends`) | F-SOC-03 | Schema và API đã có `audience`; chỉ thiếu giao diện |
-| Theo dõi xóm khi không phải thành viên; bài `public` của xóm lên bảng tin người theo dõi | F-SOC-02 | Bảng `follows` đã có `target_kind = space` |
-| Thẻ chia sẻ ảnh ra mạng ngoài | F-SOC-06 | |
-| Tìm kiếm người và xóm công khai | F-SOC-07 | |
-| Khám phá xóm công khai; xếp theo độ "đang sống" (người đang tụ họp + tụ họp 7 ngày, giảm dần theo thời gian), không theo số thành viên | F-SOC-08 | Đề xuất cách xếp |
-| Gợi ý theo dõi dựa trên thời gian từng ở cùng phòng + bạn chung, chỉ người cùng xóm | F-SOC-09 | Đề xuất cách tính: `docs/mang-xa-hoi.html` |
-| Sổ lưu bút cho khách ghé xóm công khai | F-GAM-12 | |
-| "Mở cửa": chủ xóm bật trong một khung giờ, người theo dõi được ghé với vai trò khách | chưa | Đề xuất |
-| Xóm kết nghĩa: cửa nối hai xóm trên bản đồ, sự kiện chung | chưa | Đề xuất |
-| "Thời gian bên nhau": tổng giờ hai người ở cùng phòng, chỉ hai người thấy, chia sẻ khi cả hai đồng ý | chưa | Đề xuất; cần tên trong glossary |
-| Lời cảm ơn kèm câu, hiện trên hồ sơ | chưa | Đề xuất |
+| Audience selector when posting (`public` · `followers` · `friends`) | F-SOC-03 | Schema and API already have `audience`; only the UI is missing |
+| Following a xóm when not a member; the xóm's `public` posts appear in followers' feeds | F-SOC-02 | The `follows` table already has `target_kind = space` |
+| Image share cards to outside networks | F-SOC-06 | |
+| Search for people and public xóm | F-SOC-07 | |
+| Explore public xóm; ordered by how "alive" they are (people gathering now + gatherings in 7 days, decaying over time), not by member count | F-SOC-08 | Proposed ordering |
+| Follow suggestions based on time spent in the same room + mutual friends, only people of the same xóm | F-SOC-09 | Proposed computation: `docs/mang-xa-hoi.html` |
+| Guestbook for guests visiting a public xóm | F-GAM-12 | |
+| "Mở cửa" (Open house): the xóm owner turns it on for a time window, followers may visit with the guest role | not yet | Proposed |
+| Twinned xóm: a door linking two xóm on the map, shared events | not yet | Proposed |
+| "Thời gian bên nhau" (Time together): total hours two people spent in the same room, visible only to the two, shared when both agree | not yet | Proposed; needs a name in the glossary |
+| Thanks with a sentence, shown on the profile | not yet | Proposed |
 
-## Lịch sử thay đổi
+## Change history
 
-| Phiên bản | Ngày | Thay đổi |
+| Version | Date | Change |
 |---|---|---|
-| 0.1 | 17/10/2026 | Bản đầu, gộp PRD v1, PRD v2 và `_decisions.md` |
-| 0.2 | 18/10/2026 | Ưu tiên trải nghiệm trong xóm: bảng tin gồm xóm mình là thành viên, F-SOC-11 "Đang có người" (chỉ thành viên), recap ghi "cùng với"; F-SOC-06/07/08 xuống P2; thêm §8 "Để sau: mở rộng ra người ngoài" |
-| 0.3 | 20/10/2026 | F-SOC-01: `handle` 3–30 ký tự, khớp `06-data.md` (chủ dự án duyệt, xem `_decisions.md`) |
-| 0.4 | 24/10/2026 | Thêm §4.15 phạm vi bản đầu (v1): 27 trong 51 P0; kinh tế (ECO, GAM) và phần chuyên sâu để bản sau (chủ dự án duyệt, xem `_decisions.md`) |
-| 0.5 | 02/12/2026 | F-WLD-17: nhân vật ghép ba lớp `body`, `outfit`, `hair` thay cho tám lớp (chủ dự án duyệt, xem `_decisions.md`) |
+| 0.1 | 17/10/2026 | First version, merging PRD v1, PRD v2 and `_decisions.md` |
+| 0.2 | 18/10/2026 | Priority to the in-xóm experience: the feed includes the xóm you are a member of, F-SOC-11 "Đang có người" (People are here) (members only), recaps say "cùng với" (together with); F-SOC-06/07/08 moved down to P2; added §8 "Later: extending to outsiders" |
+| 0.3 | 20/10/2026 | F-SOC-01: `handle` 3–30 characters, matching `06-data.md` (approved by the project owner, see `_decisions.md`) |
+| 0.4 | 24/10/2026 | Added §4.15 scope of the first version (v1): 27 of the 51 P0; the economy (ECO, GAM) and the in-depth parts left for later versions (approved by the project owner, see `_decisions.md`) |
+| 0.5 | 02/12/2026 | F-WLD-17: characters composed of three layers `body`, `outfit`, `hair` instead of eight layers (approved by the project owner, see `_decisions.md`) |
