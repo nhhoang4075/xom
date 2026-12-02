@@ -1,65 +1,65 @@
-# 11 · Màn hình và luồng
+# 11 · Screens and flows
 
-> Danh sách màn hình, bố cục, trạng thái và luồng người dùng của Xóm. Component và token ở [`10-ui.md`](10-ui.md); bản xem trước ở [`design/ui-preview.html`](../design/ui-preview.html).
-> Mã tính năng `F-…` theo [`01-product.md`](01-product.md). Khoá cài đặt và mặc định theo [`02-domain.md`](02-domain.md) §6.
-> Trong xóm dùng `/s/:spaceId` (slug chỉ có từ cấp xóm 3; xóm có slug thì `xom.app/<slug>` chuyển hướng về `/s/:spaceId`, xem `_decisions.md`).
-> Đường dẫn (route) là đề xuất, theo PRD v1 và đổi tên theo glossary (ví dụ "phòng chờ" → **kiểm tra thiết bị**).
+> The list of Xóm's screens, layouts, states and user flows. Components and tokens are in [`10-ui.md`](10-ui.md); preview: [`design/ui-preview.html`](../design/ui-preview.html).
+> Feature codes `F-…` per [`01-product.md`](01-product.md). Setting keys and defaults per [`02-domain.md`](02-domain.md) §6.
+> Inside a xóm use `/s/:spaceId` (a slug exists only from space level 3; for a xóm with a slug, `xom.app/<slug>` redirects to `/s/:spaceId`, see `_decisions.md`).
+> Paths (routes) are proposed, following PRD v1 and renamed per the glossary (for example "phòng chờ" (waiting room) → **kiểm tra thiết bị** (device check)).
 
-## 1. Bản đồ màn hình
+## 1. Screen map
 
-| # | Màn hình | Route (đề xuất) | Ai vào | Tính năng | Mobile web |
+| # | Screen | Route (proposed) | Who gets in | Features | Mobile web |
 |---|---|---|---|---|---|
-| S1 | Giới thiệu | `/` | Ai cũng vào | F-ACC-02, F-SOC-08 | Đầy đủ |
-| S2 | Đăng nhập / đăng ký | `/login`, `/signup` | Khách | F-ACC-01 | Đầy đủ |
-| S3 | Bắt đầu (tạo nhân vật + hồ sơ ngắn) | `/onboarding` | User mới | F-WLD-17, F-SOC-01 | Đầy đủ |
-| S4 | Bảng tin | `/home` | User | F-SOC-02, F-SOC-03, F-SOC-04, F-CAL-03 | Đầy đủ |
-| S5 | Hồ sơ | `/u/:handle` | Ai cũng xem (theo riêng tư) | F-SOC-01, F-SOC-02, F-GAM-04 | Đầy đủ |
-| S6 | Khám phá xóm | `/spaces` | User | F-SOC-07, F-SOC-08, F-SOC-02 | Đầy đủ |
-| S7 | Tạo xóm (chọn mẫu) | `/spaces/new` | User | F-ADM-01 | Đầy đủ |
-| S8 | Lời mời | `/invite/:code` | Ai có link | F-ADM-03 | Đầy đủ |
-| S9 | Kiểm tra thiết bị | `/s/:spaceId/prejoin` | Thành viên, khách được mời | F-MED-03, F-MED-04, F-ACC-09 | Đầy đủ |
-| S10 | **Trong xóm** | `/s/:spaceId` | Thành viên, khách | F-WLD-*, F-MED-*, F-CHT-*, F-FIL-*, F-FOC-*, F-ECO-*, F-GAM-* | Rút gọn (§4) |
-| S11 | Bảng trắng / ghi chú (lớp phủ) | `/s/:spaceId?board=:id` | Người trong phòng có đồ vật | F-COL-01, F-COL-02, F-COL-03 | Chỉ xem |
-| S12 | Sự kiện (xem) | panel trong xóm + `/s/:spaceId/meetups/:meetupId` | Thành viên | F-CAL-01, F-CAL-03, F-CAL-05, F-CAL-06 | Đầy đủ |
-| S13 | Tạo / sửa sự kiện | dialog trong xóm | Thành viên (tuỳ quyền) | F-CAL-01, F-CAL-02, F-CAL-05, F-CAL-08 | Đầy đủ |
-| S14 | Quản lý xóm | `/s/:spaceId/admin` | Chủ xóm, quản lý | F-ADM-02…08, F-WLD-06 | Xem + thao tác đơn giản |
-| S15 | Trình chỉnh map (P1) | `/s/:spaceId/edit` | Chủ xóm, quản lý | F-WLD-14 | Không |
-| S16 | Tóm tắt | `/recaps/:sourceKind/:sourceId` (chưa đăng: ô soạn từ nháp; đã đăng: bài recap) | Người tham gia; công khai khi đã đăng | F-SOC-05, F-SOC-06, F-COL-04 | Đầy đủ |
-| S17 | Thông báo | `/notifications` | User | F-NTF-01, F-NTF-02 | Đầy đủ |
-| S18 | Cài đặt | `/settings/*` | User | F-ACC-03…11 | Đầy đủ |
-| S19 | Diện mạo (đồ của tôi) | `/me/look` | User | F-WLD-17, F-ECO-07 | Đầy đủ |
-| S20 | Lỗi và trạng thái hệ thống | `not-found`, lỗi | | | Đầy đủ |
+| S1 | Landing | `/` | Anyone | F-ACC-02, F-SOC-08 | Full |
+| S2 | Sign in / sign up | `/login`, `/signup` | Guests | F-ACC-01 | Full |
+| S3 | Getting started (create character + short profile) | `/onboarding` | New users | F-WLD-17, F-SOC-01 | Full |
+| S4 | Feed | `/home` | Users | F-SOC-02, F-SOC-03, F-SOC-04, F-CAL-03 | Full |
+| S5 | Profile | `/u/:handle` | Anyone can view (per privacy) | F-SOC-01, F-SOC-02, F-GAM-04 | Full |
+| S6 | Explore xóms | `/spaces` | Users | F-SOC-07, F-SOC-08, F-SOC-02 | Full |
+| S7 | Create a xóm (pick a template) | `/spaces/new` | Users | F-ADM-01 | Full |
+| S8 | Invite | `/invite/:code` | Anyone with the link | F-ADM-03 | Full |
+| S9 | Device check | `/s/:spaceId/prejoin` | Members, invited guests | F-MED-03, F-MED-04, F-ACC-09 | Full |
+| S10 | **Inside a xóm** | `/s/:spaceId` | Members, guests | F-WLD-*, F-MED-*, F-CHT-*, F-FIL-*, F-FOC-*, F-ECO-*, F-GAM-* | Reduced (§4) |
+| S11 | Whiteboard / note (overlay) | `/s/:spaceId?board=:id` | People in a room that has the item | F-COL-01, F-COL-02, F-COL-03 | View only |
+| S12 | Event (view) | panel inside the xóm + `/s/:spaceId/meetups/:meetupId` | Members | F-CAL-01, F-CAL-03, F-CAL-05, F-CAL-06 | Full |
+| S13 | Create / edit event | dialog inside the xóm | Members (depending on permission) | F-CAL-01, F-CAL-02, F-CAL-05, F-CAL-08 | Full |
+| S14 | Xóm administration | `/s/:spaceId/admin` | Owner, admins | F-ADM-02…08, F-WLD-06 | View + simple actions |
+| S15 | Map editor (P1) | `/s/:spaceId/edit` | Owner, admins | F-WLD-14 | No |
+| S16 | Recap | `/recaps/:sourceKind/:sourceId` (not posted: composer from the draft; posted: the recap post) | Participants; public once posted | F-SOC-05, F-SOC-06, F-COL-04 | Full |
+| S17 | Notifications | `/notifications` | Users | F-NTF-01, F-NTF-02 | Full |
+| S18 | Settings | `/settings/*` | Users | F-ACC-03…11 | Full |
+| S19 | Look (my items) | `/me/look` | Users | F-WLD-17, F-ECO-07 | Full |
+| S20 | Errors and system states | `not-found`, errors | | | Full |
 
-Khung chung các trang ngoài xóm (S4–S8, S12, S14, S16–S19): thanh nổi trên cùng (logo Xóm · Bảng tin · Khám phá · ô tìm nhanh ⌘K · thông báo · ảnh đại diện), nội dung tối đa 1120 px, nền `bg`, thẻ trong khay. Bên trái bảng tin có danh sách **xóm của tôi** (ghim lên đầu theo cài đặt trong xóm).
+Common frame of pages outside a xóm (S4–S8, S12, S14, S16–S19): a floating top bar (Xóm logo · Bảng tin (Feed) · Khám phá (Explore) · quick search box ⌘K · notifications · profile photo), content at most 1120 px, `bg` background, cards in trays. On the left of the feed is the list of **xóm của tôi** (my xóms) (pinned to the top per the in-xóm setting).
 
-## 2. Màn hình chi tiết
+## 2. Screen details
 
-### S1 · Giới thiệu
+### S1 · Landing
 
-- **Mục đích**: hiểu Xóm trong 10 giây, vào thử không cần tài khoản.
-- **Thành phần**: thanh nổi; tiêu đề lớn ("Một góc chung cho cả nhóm" (đề xuất)) + đoạn dẫn serif; nút "Thử ngay với tư cách khách" (accent) + "Tạo xóm" (secondary); ảnh động bản đồ thật với nhân vật đi lại; 3 thẻ trong khay: lại gần là nói chuyện · cùng làm trên bảng trắng · cùng xây xóm bằng Xu; danh sách xóm công khai đang đông (thẻ: ảnh bản đồ thu nhỏ, tên, số người online).
-- **Trạng thái**: không có xóm công khai nào đang đông → ẩn mục, không hiện trống.
+- **Purpose**: understand Xóm in 10 seconds, try it without an account.
+- **Components**: floating bar; large heading ("Một góc chung cho cả nhóm" (A shared corner for the whole group) (proposed)) + serif lead paragraph; buttons "Thử ngay với tư cách khách" (Try now as a guest) (accent) + "Tạo xóm" (Create a xóm) (secondary); an animation of a real map with characters walking around; 3 cards in a tray: walk up and talk · work together on the whiteboard · build the xóm together with Xu; list of busy public xóms (card: map thumbnail, name, number of people online).
+- **States**: no busy public xóm → hide the section, do not show it empty.
 
-### S2 · Đăng nhập / đăng ký
+### S2 · Sign in / sign up
 
-- Thẻ giữa màn hình rộng 400: "Tiếp tục với Google" (secondary), ngăn "hoặc", ô email + "Gửi link đăng nhập" (primary). Turnstile chạy ẩn khi đăng ký.
-- **Trạng thái**: đã gửi link ("Mở email để đăng nhập. Không thấy? Gửi lại sau 60 giây"); lỗi email; Turnstile thất bại ("Không xác minh được, thử lại").
-- **Mở link trong email** (`/auth/verify?token=`): trang không tự gửi token. Người dùng bấm "Đăng nhập vào Xóm" thì web mới gọi `POST /auth/email/verify`. Lý do: trình quét thư của email doanh nghiệp hay mở link trước, tự gửi thì link bị dùng mất.
-- **Sau khi vào**: toast hiện email vừa đăng nhập ("Đã đăng nhập: lan@ex.vn · Không phải bạn? Đăng xuất"). Đây là lớp phòng login CSRF (kẻ xấu gửi link của chính họ để nạn nhân vào nhầm tài khoản). Không gắn link với trình duyệt đã xin, vì xin trên máy tính rồi mở mail trên điện thoại là cách dùng phổ biến.
+- A card in the middle of the screen, width 400: "Tiếp tục với Google" (Continue with Google) (secondary), divider "hoặc" (or), email field + "Gửi link đăng nhập" (Send sign-in link) (primary). Turnstile runs hidden on sign-up.
+- **States**: link sent ("Mở email để đăng nhập. Không thấy? Gửi lại sau 60 giây" (Open your email to sign in. Not there? Resend after sixty seconds)); email error; Turnstile failure ("Không xác minh được, thử lại" (Could not verify, try again)).
+- **Opening the link in the email** (`/auth/verify?token=`): the page does not send the token by itself. Only when the user presses "Đăng nhập vào Xóm" (Sign in to Xóm) does the web call `POST /auth/email/verify`. Reason: mail scanners of corporate email often open links first, and sending automatically would use up the link.
+- **After getting in**: a toast shows the email just signed in ("Đã đăng nhập: lan@ex.vn · Không phải bạn? Đăng xuất" (Signed in: lan@ex.vn · Not you? Sign out)). This is a layer against login CSRF (an attacker sends their own link so the victim ends up in the wrong account). The link is not bound to the browser that requested it, because requesting on a computer and then opening the mail on a phone is a common way of use.
 
-### S3 · Bắt đầu (onboarding)
+### S3 · Getting started (onboarding)
 
-Ba bước, có thanh tiến độ, bỏ qua được bước 3:
+Three steps, with a progress bar, step 3 can be skipped:
 
-| Bước | Nội dung |
+| Step | Content |
 |---|---|
-| 1. Tên | Tên hiển thị, tên người dùng (`@an`, kiểm tra trùng ngay khi gõ) |
-| 2. Nhân vật | Xem trước nhân vật lớn ở giữa, xoay 4 hướng; bên phải tab theo lớp (da, mắt, tóc, áo, quần, giày, phụ kiện), mỗi lớp là lưới ô chọn; nút "Ngẫu nhiên" |
-| 3. Ảnh đại diện | Tải ảnh hoặc dùng chân dung nhân vật |
+| 1. Name | Display name, username (`@an`, duplicate check as you type) |
+| 2. Character | Large character preview in the middle, rotates in 4 directions; on the right tabs by layer (skin, eyes, hair, top, bottom, shoes, accessories), each layer a grid of options; button "Ngẫu nhiên" (Random) |
+| 3. Profile photo | Upload a photo or use the character portrait |
 
-Kết thúc: nếu đến từ lời mời → đi thẳng **kiểm tra thiết bị** của xóm đó; nếu không → bảng tin với thẻ "Tạo xóm đầu tiên" / "Khám phá xóm".
+End: if coming from an invite → go straight to the **device check** of that xóm; if not → the feed with cards "Tạo xóm đầu tiên" (Create your first xóm) / "Khám phá xóm" (Explore xóms).
 
-### S4 · Bảng tin
+### S4 · Feed
 
 ```
 ┌ Xóm   Bảng tin  Khám phá        [ Tìm… ⌘K ]          🔔3  (ảnh) ┐
@@ -76,40 +76,40 @@ Kết thúc: nếu đến từ lời mời → đi thẳng **kiểm tra thiết 
 └──────────────┴────────────────────────────────┴──────────────────┘
 ```
 
-- **Thành phần**: ô soạn bài (chữ + ảnh); bài đăng `text` và `recap`; thanh "Có n bài mới" (không tự chèn đẩy nội dung); cột phải: bạn bè đang online và đang ở xóm nào (bấm → vào xóm đó), sự kiện sắp tới có trả lời nhanh.
-- **Trạng thái**: trống ("Theo dõi bạn bè hoặc một xóm để thấy bài ở đây" + "Khám phá xóm"); đang tải: 3 skeleton thẻ; lỗi: thẻ lỗi + "Thử lại"; hết bài: "Bạn đã xem hết".
-- **Responsive**: < 1024 ẩn cột phải (thành mục ngang trên đầu); < 768 cột trái thành ngăn kéo.
+- **Components**: post composer (text + photos); `text` and `recap` posts; a "Có n bài mới" (There are n new posts) bar (does not insert and push content by itself); right column: friends who are online and which xóm they are in (click → enter that xóm), upcoming events with quick reply.
+- **States**: empty ("Theo dõi bạn bè hoặc một xóm để thấy bài ở đây" (Follow friends or a xóm to see posts here) + "Khám phá xóm" (Explore xóms)); loading: 3 skeleton cards; error: error card + "Thử lại" (Retry); no more posts: "Bạn đã xem hết" (You have seen everything).
+- **Responsive**: < 1024 the right column is hidden (becomes a horizontal section at the top); < 768 the left column becomes a drawer.
 
-### S5 · Hồ sơ
+### S5 · Profile
 
-Ảnh 96, tên, `@handle`, giới thiệu, cấp + thanh XP, chuỗi (ngọn lửa + số ngày), nút "Theo dõi" / "Nhắn tin"; dòng trạng thái "Đang ở Nhóm CTDL · Phòng họp A" (theo cài đặt riêng tư). Tab: Bài đăng · Xóm · Đồ đã có. Chân dung nhân vật hiện cạnh ảnh. **Không** hiện tổng giờ tập trung xếp hạng.
+Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), buttons "Theo dõi" (Follow) / "Nhắn tin" (Message); status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) (per privacy settings). Tabs: Bài đăng (Posts) · Xóm (Xóms) · Đồ đã có (Owned items). The character portrait appears next to the photo. Does **not** show a ranking of total focus hours.
 
-### S6 · Khám phá xóm
+### S6 · Explore xóms
 
-Ô tìm + lọc (mẫu xóm, đông người, có sự kiện tuần này); lưới thẻ xóm: ảnh bản đồ thu nhỏ, tên, mô tả, số thành viên, số đang online, sao xóm, cấp xóm, nút "Theo dõi" và "Vào xem" (vào như khách nếu xóm công khai). Trống khi tìm: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới".
+Search box + filters (space template, crowded, has events this week); grid of xóm cards: map thumbnail, name, description, number of members, number online, space stars, space level, buttons "Theo dõi" (Follow) and "Vào xem" (Take a look) (enters as a guest if the xóm is public). Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
 
-### S7 · Tạo xóm
+### S7 · Create a xóm
 
-| Bước | Nội dung |
+| Step | Content |
 |---|---|
-| 1. Chọn mẫu xóm | 4 thẻ lớn có ảnh bản đồ: Văn phòng nhóm · Nhà CLB · Dãy lớp · Nhà chung (theo `12-world.md` §8), mỗi thẻ ghi "hợp với" và danh sách phòng |
-| 2. Thông tin | Tên xóm, mô tả, chế độ hiển thị (công khai / không liệt kê / riêng tư) |
-| 3. Mời | Link mời (sao chép), mời theo `@handle`, bỏ qua được |
+| 1. Pick a space template | 4 large cards with map pictures: Văn phòng nhóm (Team office) · Nhà CLB (Club house) · Dãy lớp (Classroom row) · Nhà chung (Shared house) (per `12-world.md` §8), each card states "hợp với" (suits) and the list of rooms |
+| 2. Information | Xóm name, description, visibility (public / unlisted / private) |
+| 3. Invite | Invite link (copy), invite by `@handle`, can be skipped |
 
-Xong → kiểm tra thiết bị → vào xóm, toast "Xóm đã sẵn sàng. Đi tới tủ tài liệu ở sảnh để bắt đầu chia sẻ".
+Done → device check → enter the xóm, toast "Xóm đã sẵn sàng. Đi tới tủ tài liệu ở sảnh để bắt đầu chia sẻ" (Your xóm is ready. Walk to the document cabinet in the lobby to start sharing).
 
-### S8 · Lời mời
+### S8 · Invite
 
-Thẻ: tên xóm, ảnh bản đồ, người mời, số thành viên, "Vào xóm". Chưa đăng nhập → đăng ký rồi quay lại. Link hết hạn: "Lời mời đã hết hạn. Nhờ người mời gửi link mới".
+Card: xóm name, map picture, inviter, number of members, "Vào xóm" (Enter xóm). Not signed in → sign up then come back. Expired link: "Lời mời đã hết hạn. Nhờ người mời gửi link mới" (The invite has expired. Ask the inviter to send a new link).
 
-### S9 · Kiểm tra thiết bị
+### S9 · Device check
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
 │  ← Nhóm CTDL                                                 │
 │  ┌───────────────────────────┐   Sẵn sàng vào Nhóm CTDL?     │
 │  │                           │   (ả)(ả)(ả) +2 đang trong xóm │
-│  │      xem trước camera     │                               │
+│  │      camera preview       │                               │
 │  │        (16:10)            │   Camera   [FaceTime HD    ▾] │
 │  │  ▁▃▅ mic                  │   Micro    [MacBook Air    ▾] │
 │  └───────────────────────────┘   Loa      [Mặc định ▾][Thử] │
@@ -121,14 +121,14 @@ Thẻ: tên xóm, ảnh bản đồ, người mời, số thành viên, "Vào x�
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- **Thành phần**: xem trước camera (lật hình mình), vạch âm lượng mic, chọn camera/mic/loa, nút thử loa, làm mờ nền / ảnh nền (C4), ai đang trong xóm, nút "Vào xóm".
-- **Trạng thái**: chưa cấp quyền ("Xóm cần quyền dùng camera và micro" + hướng dẫn theo trình duyệt); bị chặn quyền; không có thiết bị (vào chỉ chat/nghe được); máy yếu (làm mờ nền tắt, ghi "Máy này chưa đủ mạnh cho làm mờ nền"); camera đang bị ứng dụng khác dùng.
-- Mọi lựa chọn ở đây là **cài đặt thiết bị**, nhãn "Chỉ trên thiết bị này". Lần sau vào cùng máy: nhớ lựa chọn, có thể bỏ qua màn này (tuỳ chọn "Lần sau vào thẳng").
-- **Mục tiêu**: từ bấm link tới đứng trong xóm < 30 giây (luồng L1).
+- **Components**: camera preview (mirrored self-view), mic level bar, camera/mic/speaker selection, speaker test button, background blur / background image (C4), who is in the xóm, button "Vào xóm" (Enter xóm).
+- **States**: permission not yet granted ("Xóm cần quyền dùng camera và micro" (Xóm needs permission to use the camera and microphone) + per-browser instructions); permission blocked; no device (can only chat/listen); weak machine (background blur off, text "Máy này chưa đủ mạnh cho làm mờ nền" (This machine is not powerful enough for background blur)); camera in use by another application.
+- Every choice here is a **device setting**, label "Chỉ trên thiết bị này" (Only on this device). Next time on the same machine: remember the choices, this screen can be skipped (option "Lần sau vào thẳng" (Go straight in next time)).
+- **Goal**: from clicking the link to standing in the xóm < 30 seconds (flow L1).
 
-### S10 · Trong xóm
+### S10 · Inside a xóm
 
-Bản đồ Phaser phủ toàn màn hình; HUD là các thẻ nổi cách mép 16 px. Mặc định (desktop 1280×800, đóng hết panel):
+The Phaser map covers the whole screen; the HUD is floating cards 16 px from the edges. Default (desktop 1280×800, all panels closed):
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
@@ -137,104 +137,104 @@ Bản đồ Phaser phủ toàn màn hình; HUD là các thẻ nổi cách mép 1
 │└───────────────────────┘                                                    │
 │┌Phòng họp A · Trò chuyện┐                                                   │
 ││5 người · 🔒 Khoá phòng  │                                                   │
-││◔ Tập trung 18:24 · 25/5 │          (bản đồ, nhân vật mình ở giữa)           │
+││◔ Tập trung 18:24 · 25/5 │          (map, own character in middle)           │
 │└────────────────────────┘                                                   │
 │                                                                              │
-│┌ bản đồ nhỏ ─┐                                                               │
+│┌ minimap ────┐                                                               │
 ││  ▪ ·  ▫     │                                                               │
 ││ [−][+][⤢]   │  ┌🎤 📷 🖥 😀 │ ◔ Bắt đầu tập trung │ 💬 👥 🗄 📅 🛒 ⋯┐          │
 │└─────────────┘  └──────────────────────────────────────────────────┘          │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Khi mở một panel (ví dụ chat), panel là thẻ nổi bên phải rộng 360, cao từ dưới thanh trên tới trên dock; dải video và camera game dịch sang trái để nhân vật mình không bị che.
+When a panel opens (for example chat), the panel is a floating card on the right, width 360, as tall as from below the top bar to above the dock; the video strip and the game camera shift left so your own character is not covered.
 
-| Vùng | Vị trí | Nội dung | Ghi chú |
+| Region | Position | Content | Notes |
 |---|---|---|---|
-| Thẻ xóm | Trên trái | Tên xóm (menu: mời, cài đặt trong xóm này, quản lý xóm, rời xóm), sao xóm, cấp xóm, quỹ xóm | Bấm quỹ → panel quỹ xóm |
-| Chip phòng | Dưới thẻ xóm | Tên phòng, chế độ, số người, khoá phòng, nhịp chung, "Đang có lịch: …" | Ngoài phòng: "Sảnh · nói chuyện khi lại gần" |
-| Dải video | Trên giữa | Ô video 160×100 của người đang nối (lại gần hoặc cùng phòng), tối đa 6 ô + "+n"; nút "Xem lưới" | Mình luôn là ô đầu (nhỏ hơn, có thể ẩn) |
-| Ví và thông báo | Trên phải | Chip ví Xu, chuông, ảnh đại diện (menu: hồ sơ, diện mạo, trạng thái, cài đặt, đăng xuất) | "+5 Xu" bay ra từ chip ví |
-| Bản đồ nhỏ | Dưới trái | Khung nhìn, chấm mình/bạn/phòng đang họp, − + "Xem toàn cảnh" | Ẩn được |
-| Dock | Dưới giữa | Mic, camera, chia sẻ màn hình, biểu cảm · tập trung · chat, người, tủ tài liệu, lịch, cửa hàng, "Thêm" (quỹ xóm, chỉnh đồ vật, cài đặt thiết bị) | Badge tin chưa đọc trên icon chat |
-| Panel phải | Phải | Một trong: Chat · Người · Tủ tài liệu · Kệ tài liệu · Lịch · Cửa hàng · Quỹ xóm · Ví | Bước vào phòng có kệ: kệ tự mở (thu gọn) |
-| Lớp phủ | Toàn màn hình | Bảng trắng, ghi chú, xem lưới video, chia sẻ màn hình phóng to | Dải video thu thành cột góc phải |
+| Xóm card | Top left | Xóm name (menu: invite, settings in this xóm, xóm administration, leave xóm), space stars, space level, xóm fund | Click the fund → xóm fund panel |
+| Room chip | Below the xóm card | Room name, mode, number of people, room lock, shared rhythm, "Đang có lịch: …" (Scheduled now: …) | Outside rooms: "Sảnh · nói chuyện khi lại gần" (Lobby · talk when close) |
+| Video strip | Top middle | 160×100 video tiles of connected people (nearby or same room), at most 6 tiles + "+n"; button "Xem lưới" (View grid) | You are always the first tile (smaller, can be hidden) |
+| Wallet and notifications | Top right | Xu wallet chip, bell, profile photo (menu: profile, look, status, settings, sign out) | "+5 Xu" flies out of the wallet chip |
+| Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + "Xem toàn cảnh" (Overview) | Can be hidden |
+| Dock | Bottom middle | Mic, camera, screen share, emote · focus · chat, people, document cabinet, calendar, shop, "Thêm" (More) (xóm fund, edit items, device settings) | Unread badge on the chat icon |
+| Right panel | Right | One of: Chat · Người (People) · Tủ tài liệu (Document cabinet) · Kệ tài liệu (Document shelf) · Lịch (Calendar) · Cửa hàng (Shop) · Quỹ xóm (Xóm fund) · Ví (Wallet) | Entering a room with a shelf: the shelf opens by itself (collapsed) |
+| Overlay | Full screen | Whiteboard, note, video grid view, enlarged screen share | The video strip shrinks into a column in the right corner |
 
-**Theo mức zoom** (`12-world.md` §3.1): gần: đủ HUD; vừa: dải video giữ nguyên, ô video trên bản đồ thành chấm đang nói; toàn cảnh: HUD giữ nguyên, bản đồ hiện nhãn phòng "🎥 4", ổ khoá, biển sự kiện; nút "Về chỗ tôi" thay cho "Xem toàn cảnh".
+**By zoom level** (`12-world.md` §3.1): near: full HUD; mid: video strip unchanged, video tiles on the map become speaking dots; overview: HUD unchanged, the map shows room labels "🎥 4", padlocks, event signs; the button "Về chỗ tôi" (Back to me) replaces "Xem toàn cảnh" (Overview).
 
-**Panel và tính năng trong xóm:**
+**Panels and features inside a xóm:**
 
-| Panel / tính năng | Nội dung chính | Trạng thái đặc biệt |
+| Panel / feature | Main content | Special states |
 |---|---|---|
-| **Chat** (F-CHT-01…06) | Chọn kênh: Phòng · Cả xóm · Tin riêng. Danh sách tin, ô soạn (Enter gửi, Shift+Enter xuống dòng), đính tệp (lưu vào tủ tài liệu, thư mục "Từ chat") | Ngoài phòng: kênh Phòng tắt. Vào phòng: hiện 50 tin gần nhất trong 24 giờ, ngăn "Tin trước khi bạn vào". Phòng yên lặng: ô soạn ghi "Phòng yên lặng: chỉ chat" |
-| **Người** (F-WLD-15, F-ECO-08, F-MED-12, F-ADM-05) | Nhóm theo nơi đang ở: Phòng họp A (5), Sảnh (3), Không trong xóm. Mỗi dòng: ảnh, tên, trạng thái, vai trò, hành động (Đi tới, Nhắn tin, Cảm ơn, Theo dõi; quản lý: Tắt mic, Mời ra) | Tìm theo tên. Khách có nhãn "Khách" |
-| **Tủ tài liệu** (F-FIL-01, F-FIL-04) | Thư mục (Từ chat, …), danh sách tài liệu, tìm theo tên, "Tải lên", dung lượng "320 MB / 1 GB" | Kéo thả tệp vào panel. Quá cỡ: "Tệp lớn hơn 25 MB" |
-| **Kệ tài liệu** (F-FIL-02, F-FIL-03) | "Kệ Phòng Giải tích · 12 tài liệu", cấp kệ, ghim (cấp 2), "Chiếu lên máy chiếu" (cấp 3), "Nâng cấp kệ" (quản lý) | Phòng chưa có kệ: "Phòng này chưa có kệ. Mua kệ bằng quỹ xóm (150 Xu)" (chỉ quản lý thấy nút) |
-| **Lịch** (F-CAL-01, F-CAL-07) | Tuần này dạng danh sách theo ngày; "Tạo sự kiện"; link `.ics` | Trống: "Chưa có sự kiện nào tuần này" |
-| **Phiên tập trung + nhịp chung** (F-FOC-01…04) | Nút dock "Bắt đầu tập trung" → chọn nhịp (Tự do · 25/5 · 50/10). Trong phòng có nhịp chung: chip "Phòng đang theo nhịp 50/10, còn 23 phút" + "Nhập nhịp" | Hỏi thăm ~60 phút: thẻ nhỏ "Vẫn đang tập trung chứ?" + "Vẫn đang". Kết thúc: "Phiên 1 giờ 15 phút · +15 Xu · một cây mới trong vườn" |
-| **Ví** (F-ECO-01, F-ECO-02) | Số dư, cấp + XP, 10 dòng sổ gần nhất, "Góp vào quỹ xóm" | |
-| **Cửa hàng** (F-ECO-04, F-ECO-07) | Tab: Đồ trong xóm (mua bằng quỹ) · Đồ mặc (mua bằng ví). Lọc: có công dụng / trang trí. Thẻ món: hình, tên, công dụng, giá | Không đủ Xu: nút tắt + "Thiếu 120 Xu". Món > 500 Xu từ quỹ: "Mở bình chọn" |
-| **Quỹ xóm** (F-ECO-03, F-ECO-05, F-ECO-06, F-GAM-01, F-GAM-03) | Số dư, cấp xóm + tiến độ tới cấp sau, **sổ quỹ** (ai góp, ai mua gì, công khai cho thành viên), bình chọn đang mở, công trình đang góp | |
-| **Chỉnh đồ vật** (F-ECO-04, F-ECO-09) | Chế độ chỉnh: lưới ô hiện mờ, kéo đồ vật, xoay, cất vào kho; ô đặt hợp lệ xanh, không hợp lệ đỏ; "Xong" | Chỉ người có quyền. Thanh trên: "Đang chỉnh đồ vật · 14/24 ô đặt đồ" |
-| **Xin vào** (người ngoài, F-WLD-08) | Đi tới cửa phòng khoá: thẻ "Phòng họp A đang khoá" + "Xin vào"; chờ: vạch đếm 60 giây + "Huỷ"; bị từ chối / hết giờ: "Chưa ai mở cửa. Thử lại sau hoặc nhắn tin" | |
-| **Xin vào** (người trong phòng, F-WLD-08) | Thẻ nổi trên giữa: "An muốn vào Phòng họp A" · Chấp nhận / Từ chối, đếm 60 giây | Gộp nhiều người. Ai trả lời trước thì thẻ biến mất ở mọi người |
-| **Khoá phòng** (F-WLD-07) | Chip phòng: công tắc "Khoá phòng"; khoá xong toast "Đã khoá Phòng họp A. Người ngoài cần xin vào" | Tự mở khi người cuối rời. Chủ xóm/quản lý vào thẳng: người trong phòng nhận "Hà (quản lý) đã vào" |
-| **Cài đặt thiết bị** (dialog từ dock "Thêm", F-MED-06, F-ACC-09) | Camera, micro, loa; làm mờ nền; Chất lượng gửi đi: Tự động · Tiết kiệm · Chuẩn · Cao; Chất lượng nhận về: Tự động · Tiết kiệm dữ liệu · Chỉ âm thanh; Chia sẻ màn hình: Văn bản sắc nét · Video mượt; âm lượng | Nhãn trên đầu dialog: "Chỉ trên thiết bị này". "Cao" chỉ hiện khi mạng đủ, kèm cảnh báo tốn pin và mạng. Mạng yếu: toast "Mạng đang yếu. Chuyển sang Tiết kiệm?" (không tự đổi) |
-| **Chia sẻ màn hình** (F-MED-05, F-MED-07) | Chọn chế độ Văn bản sắc nét / Video mượt → trình duyệt chọn cửa sổ. Người xem: ô chia sẻ lớn trong dải video, bấm để phóng to lớp phủ | Đang chia sẻ: viền đỏ mảnh quanh nút + "Dừng chia sẻ". Có máy chiếu: hiện thêm trên tường phòng |
-| **Biểu cảm** (F-WLD-12) | Bảng 6 biểu cảm (phím 1–6) | |
-| **Thông báo trong xóm** (F-NTF-01, F-WLD-11) | Toast: người vào phòng (tắt được), nhắc sự kiện "Workshop Git bắt đầu sau 10 phút · Đi tới", mở khu mới (pháo hoa trên bản đồ + toast) | |
+| **Chat** (F-CHT-01…06) | Channel picker: Phòng (Room) · Cả xóm (Whole xóm) · Tin riêng (Direct messages). Message list, composer (Enter sends, Shift+Enter new line), attach files (saved into the document cabinet, folder "Từ chat" (From chat)) | Outside a room: the Room channel is off. Entering a room: shows the 50 latest messages within 24 hours, divider "Tin trước khi bạn vào" (Messages before you joined). Quiet room: the composer says "Phòng yên lặng: chỉ chat" (Quiet room: chat only) |
+| **Người** (People) (F-WLD-15, F-ECO-08, F-MED-12, F-ADM-05) | Grouped by where they are: meeting room (5), lobby (3), not in the xóm. Each row: photo, name, status, role, actions (Đi tới (Go to), Nhắn tin (Message), Cảm ơn (Thank), Theo dõi (Follow); admins: Tắt mic (Mute), Mời ra (Remove)) | Search by name. Guests have the label "Khách" (Guest) |
+| **Tủ tài liệu** (Document cabinet) (F-FIL-01, F-FIL-04) | Folders (Từ chat (From chat), …), document list, search by name, "Tải lên" (Upload), capacity "320 MB / 1 GB" | Drag and drop files into the panel. Too large: "Tệp lớn hơn 25 MB" (File larger than the limit) |
+| **Kệ tài liệu** (Document shelf) (F-FIL-02, F-FIL-03) | "Kệ Phòng Giải tích · 12 tài liệu" (Shelf of the calculus room, with its document count), shelf level, pin (level 2), "Chiếu lên máy chiếu" (Show on projector) (level 3), "Nâng cấp kệ" (Upgrade shelf) (admins) | Room without a shelf: "Phòng này chưa có kệ. Mua kệ bằng quỹ xóm (150 Xu)" (This room has no shelf yet. Buy one with the xóm fund) (only admins see the button) |
+| **Lịch** (Calendar) (F-CAL-01, F-CAL-07) | This week as a list by day; "Tạo sự kiện" (Create event); `.ics` link | Empty: "Chưa có sự kiện nào tuần này" (No events this week) |
+| **Phiên tập trung + nhịp chung** (Focus session + shared rhythm) (F-FOC-01…04) | Dock button "Bắt đầu tập trung" (Start focusing) → choose a rhythm (Tự do (Free) · 25/5 · 50/10). In a room with a shared rhythm: chip "Phòng đang theo nhịp 50/10, còn 23 phút" (The room is following this rhythm, with the time left) + "Nhập nhịp" (Join rhythm) | Check-in at ~60 minutes: small card "Vẫn đang tập trung chứ?" (Still focusing?) + "Vẫn đang" (Still am). End: "Phiên 1 giờ 15 phút · +15 Xu · một cây mới trong vườn" (Session length · Xu earned · a new tree in the garden) |
+| **Ví** (Wallet) (F-ECO-01, F-ECO-02) | Balance, level + XP, 10 latest ledger lines, "Góp vào quỹ xóm" (Contribute to the xóm fund) | |
+| **Cửa hàng** (Shop) (F-ECO-04, F-ECO-07) | Tabs: Đồ trong xóm (Xóm items) (bought with the fund) · Đồ mặc (Wearables) (bought with the wallet). Filter: functional / decoration. Item card: picture, name, function, price | Not enough Xu: button disabled + "Thiếu 120 Xu" (Short of Xu). Item > 500 Xu from the fund: "Mở bình chọn" (Open a vote) |
+| **Quỹ xóm** (Xóm fund) (F-ECO-03, F-ECO-05, F-ECO-06, F-GAM-01, F-GAM-03) | Balance, space level + progress to the next level, **fund ledger** (who contributed, who bought what, public to members), open votes, construction projects being contributed to | |
+| **Chỉnh đồ vật** (Edit items) (F-ECO-04, F-ECO-09) | Edit mode: the tile grid shows faintly, drag items, rotate, put away into storage; valid placement tiles green, invalid red; "Xong" (Done) | Only people with permission. Top bar: "Đang chỉnh đồ vật · 14/24 ô đặt đồ" (Editing items · placement slots used) |
+| **Xin vào** (Ask to enter) (outsider, F-WLD-08) | Walking to the door of a locked room: card "Phòng họp A đang khoá" (The meeting room is locked) + "Xin vào" (Ask to enter); waiting: 60-second countdown bar + "Huỷ" (Cancel); declined / timed out: "Chưa ai mở cửa. Thử lại sau hoặc nhắn tin" (Nobody has opened yet. Try again later or send a message) | |
+| **Xin vào** (Ask to enter) (person in the room, F-WLD-08) | Floating card top middle: "An muốn vào Phòng họp A" (An wants to enter the meeting room) · Chấp nhận / Từ chối (Accept / Decline), 60-second countdown | Several people are merged. Whoever answers first, the card disappears for everyone |
+| **Khoá phòng** (Lock room) (F-WLD-07) | Room chip: switch "Khoá phòng" (Lock room); after locking, toast "Đã khoá Phòng họp A. Người ngoài cần xin vào" (Meeting room locked. Outsiders need to ask to enter) | Opens by itself when the last person leaves. Owner/admin walks straight in: people in the room get "Hà (quản lý) đã vào" (Hà (admin) has entered) |
+| **Cài đặt thiết bị** (Device settings) (dialog from dock "Thêm" (More), F-MED-06, F-ACC-09) | Camera, microphone, speaker; background blur; Chất lượng gửi đi (Outgoing quality): Tự động · Tiết kiệm · Chuẩn · Cao (Auto · Saver · Standard · High); Chất lượng nhận về (Incoming quality): Tự động · Tiết kiệm dữ liệu · Chỉ âm thanh (Auto · Data saver · Audio only); Chia sẻ màn hình (Screen share): Văn bản sắc nét · Video mượt (Sharp text · Smooth video); volume | Label at the top of the dialog: "Chỉ trên thiết bị này" (Only on this device). "Cao" (High) shows only when the network is good enough, with a warning that it costs battery and data. Weak network: toast "Mạng đang yếu. Chuyển sang Tiết kiệm?" (The network is weak. Switch to Saver?) (does not switch by itself) |
+| **Chia sẻ màn hình** (Screen share) (F-MED-05, F-MED-07) | Choose mode Văn bản sắc nét / Video mượt (Sharp text / Smooth video) → the browser picks the window. Viewers: a large share tile in the video strip, click to enlarge into the overlay | While sharing: thin red border around the button + "Dừng chia sẻ" (Stop sharing). With a projector: also shown on the room wall |
+| **Biểu cảm** (Emotes) (F-WLD-12) | Board of 6 emotes (keys 1–6) | |
+| **Thông báo trong xóm** (In-xóm notifications) (F-NTF-01, F-WLD-11) | Toasts: someone entered the room (can be turned off), event reminder "Workshop Git bắt đầu sau 10 phút · Đi tới" (The Git workshop starts soon · Go to), new area opened (fireworks on the map + toast) | |
 
-**Trạng thái của S10:**
+**S10 states:**
 
-| Trạng thái | Hiển thị |
+| State | Display |
 |---|---|
-| Đang tải | Màn che `bg` có tên xóm + thanh tiến độ tải bản đồ ("Đang tải bản đồ…", "Đang kết nối…"); HUD hiện dần khi xong |
-| Mất kết nối | Băng trên cùng màu `warning-soft`: "Mất kết nối. Đang thử lại…"; nhân vật người khác mờ đi; tự nối lại trong 10 giây |
-| Media lỗi | Ô video "Không nối được video" + "Thử lại"; vẫn đi và chat được |
-| Xóm đầy | "Nhóm CTDL đang đủ 50 người. Thử lại sau ít phút" |
-| Không có quyền | "Bạn chưa phải thành viên của xóm này" + "Xin tham gia" (xóm riêng tư) |
-| WebGL không chạy | "Trình duyệt này không vẽ được bản đồ. Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới" |
+| Loading | A `bg` cover with the xóm name + map loading progress bar ("Đang tải bản đồ…" (Loading map…), "Đang kết nối…" (Connecting…)); the HUD fades in when done |
+| Connection lost | A band on top in `warning-soft`: "Mất kết nối. Đang thử lại…" (Connection lost. Retrying…); other people's characters dim; reconnects by itself within 10 seconds |
+| Media error | Video tile "Không nối được video" (Could not connect video) + "Thử lại" (Retry); walking and chat still work |
+| Xóm full | "Nhóm CTDL đang đủ 50 người. Thử lại sau ít phút" (This xóm is at its people limit. Try again in a few minutes) |
+| No permission | "Bạn chưa phải thành viên của xóm này" (You are not yet a member of this xóm) + "Xin tham gia" (Ask to join) (private xóm) |
+| WebGL does not run | "Trình duyệt này không vẽ được bản đồ. Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới" (This browser cannot draw the map. Turn on hardware acceleration or use a recent browser) |
 
-### S11 · Bảng trắng và ghi chú (lớp phủ)
+### S11 · Whiteboard and note (overlay)
 
-- Mở khi nhấn X cạnh đồ vật bảng trắng hoặc bảng ghi chú. Lớp phủ gần toàn màn hình (cách mép 16 px, bo `xl`), bản đồ mờ phía sau.
-- Thanh trên: tên ("Bảng trắng · Phòng họp A"), ảnh những người đang sửa, "Đã lưu", "Đóng (Esc)". Dải video thu thành cột góc phải, dock vẫn còn (mic, camera).
-- Bảng trắng dùng giao diện tldraw, đổi theme theo token; con trỏ có tên và màu từng người. Ghi chú dùng Tiptap, chữ `lg` rộng tối đa 680.
-- **Trạng thái**: đang đồng bộ; mất mạng ("Đang làm ngoại tuyến, sẽ đồng bộ khi có mạng"); chỉ xem (khách hoặc điện thoại).
+- Opens when pressing X next to a whiteboard item or a note board. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind.
+- Top bar: name ("Bảng trắng · Phòng họp A" (Whiteboard · meeting room)), photos of the people editing, "Đã lưu" (Saved), "Đóng (Esc)" (Close). The video strip shrinks into a column in the right corner, the dock stays (mic, camera).
+- The whiteboard uses the tldraw UI, themed from tokens; each person's cursor has a name and colour. Notes use Tiptap, text `lg`, at most 680 wide.
+- **States**: syncing; offline ("Đang làm ngoại tuyến, sẽ đồng bộ khi có mạng" (Working offline, will sync when back online)); view only (guests or phones).
 
-### S12 · Sự kiện (xem)
+### S12 · Event (view)
 
-Panel trong xóm hoặc trang riêng: chip loại (họp / làm việc / giải trí / khác), tên, giờ, lặp lại, phòng tổ chức ("Đi tới"), người tổ chức, mô tả, trả lời (Tham gia · Có thể · Không), danh sách trả lời, bình luận. Đang diễn ra: nhãn "Đang diễn ra" + số người đang có mặt. Đã xong: biên bản (ghi chú), tài liệu đính kèm (liên kết kệ của phòng), danh sách có mặt.
+Panel inside the xóm or a separate page: kind chip (meeting / work / fun / other), name, time, repetition, hosting room ("Đi tới" (Go to)), host, description, reply (Tham gia · Có thể · Không (Attending · Maybe · No)), list of replies, comments. Ongoing: label "Đang diễn ra" (Ongoing) + number of people present. Finished: minutes (note), attached documents (linked to the room's shelf), attendance list.
 
-### S13 · Tạo / sửa sự kiện
+### S13 · Create / edit event
 
-Dialog 560: tên, loại (segmented có icon), ngày, giờ bắt đầu–kết thúc, lặp lại (không / hằng ngày / hằng tuần / tuỳ chỉnh), phòng tổ chức (chọn từ danh sách phòng, hiện trùng lịch), giữ chỗ phòng (công tắc), riêng tư (chỉ người được mời), mô tả, tự bật nhịp chung, tự mở ghi chú làm biên bản. Nút "Tạo sự kiện". Lỗi trùng giờ: "Phòng họp A đã có lịch 20:00–21:00".
+Dialog 560: name, kind (segmented with icons), date, start–end time, repeat (none / daily / weekly / custom), hosting room (chosen from the room list, shows schedule conflicts), reserve the room (switch), private (invitees only), description, turn on the shared rhythm automatically, open a note automatically as minutes. Button "Tạo sự kiện" (Create event). Time conflict error: "Phòng họp A đã có lịch 20:00–21:00" (The meeting room is already booked for that time).
 
-### S14 · Quản lý xóm
+### S14 · Xóm administration
 
-Trang có tab dọc: Tổng quan (thống kê online theo giờ, tụ họp tuần, F-ADM-06) · Thành viên (bảng: ảnh, tên, vai trò, ngày vào, hoạt động gần nhất; đổi vai trò, mời ra, chặn) · Lời mời (link, hạn, số lần dùng) · Phòng (tên phòng, công khai/riêng tư, chế độ, danh sách được vào; **chỉ chủ xóm và quản lý đổi tên phòng**; tên phòng không đổi theo sự kiện, sự kiện chỉ hiện "Đang có lịch: …" trên chip phòng) · Kiểm duyệt (báo cáo bài, tài liệu) · Xóm (tên, mô tả, hiển thị, link đẹp từ cấp 3, xoá xóm).
+A page with vertical tabs: Tổng quan (Overview) (online statistics by hour, weekly gatherings, F-ADM-06) · Thành viên (Members) (table: photo, name, role, join date, latest activity; change role, remove, ban) · Lời mời (Invites) (link, expiry, number of uses) · Phòng (Rooms) (room name, public/private, mode, allowed list; **only the owner and admins rename rooms**; room names do not change with events, an event only shows "Đang có lịch: …" (Scheduled now: …) on the room chip) · Kiểm duyệt (Moderation) (reports of posts, documents) · Xóm (Xóm) (name, description, visibility, vanity link from level 3, delete the xóm).
 
-### S15 · Trình chỉnh map (P1)
+### S15 · Map editor (P1)
 
-Toàn màn hình: bản đồ ở giữa, thanh công cụ trái (chọn, đặt đồ, vẽ phòng, xoá), panel phải (thuộc tính phòng/đồ vật), thanh trên (Hoàn tác, Làm lại, "Xem trước", "Lưu"). Không hỗ trợ điện thoại.
+Full screen: map in the middle, left toolbar (select, place items, draw rooms, delete), right panel (room/item properties), top bar (Hoàn tác (Undo), Làm lại (Redo), "Xem trước" (Preview), "Lưu" (Save)). Phones not supported.
 
-### S16 · Tóm tắt
+### S16 · Recap
 
-Tóm tắt sinh tự động sau tụ họp, sự kiện, phiên tập trung dài; người dùng sửa rồi mới đăng. Nội dung: tiêu đề, thời lượng, người tham gia, phòng, ảnh bảng trắng, link ghi chú, tài liệu; nút "Đăng lên bảng tin", "Tạo thẻ chia sẻ". Bản nháp chỉ người tham gia thấy.
+A recap generated automatically after a gathering, an event, a long focus session; the user edits it before posting. Content: title, duration, participants, room, whiteboard picture, note link, documents; buttons "Đăng lên bảng tin" (Post to feed), "Tạo thẻ chia sẻ" (Create share card). Drafts are visible only to participants.
 
-### S17 · Thông báo
+### S17 · Notifications
 
-Danh sách nhóm theo Hôm nay / Tuần này / Cũ hơn; lọc: Tất cả · Nhắc đến · Sự kiện · Xóm. Mỗi dòng: ảnh, câu, thời gian, chấm chưa đọc, hành động nhanh (Chấp nhận lời mời, Đi tới). "Đánh dấu đã đọc hết". Chuông ở thanh trên mở bản rút gọn 8 mục.
+A list grouped by Hôm nay / Tuần này / Cũ hơn (Today / This week / Older); filters: Tất cả · Nhắc đến · Sự kiện · Xóm (All · Mentions · Events · Xóm). Each row: photo, sentence, time, unread dot, quick actions (Chấp nhận lời mời (Accept invite), Đi tới (Go to)). "Đánh dấu đã đọc hết" (Mark all as read). The bell in the top bar opens a short version with 8 entries.
 
-### S18 · Cài đặt
+### S18 · Settings
 
-Cài đặt chia **ba tầng** (theo `_decisions.md`). Mỗi trang ghi rõ phạm vi bằng nhãn ngay dưới tiêu đề:
+Settings are split into **three tiers** (per `_decisions.md`). Each page states its scope with a label right under the title:
 
-| Tầng | Ở đâu trong UI | Nhãn phạm vi | Mục |
+| Tier | Where in the UI | Scope label | Items |
 |---|---|---|---|
-| **Cài đặt tài khoản** (F-ACC-03…07, 10, 11) | `/settings`: Tài khoản · Giao diện · Thông báo · Riêng tư · Tập trung · Hiển thị | "Áp dụng trên mọi thiết bị" | Email, đăng nhập, xoá tài khoản, tải dữ liệu của tôi; giao diện Sáng/Tối/Theo hệ thống, ngôn ngữ, múi giờ, giảm chuyển động; thông báo theo loại × kênh (trong app, đẩy, email) dạng bảng công tắc theo ma trận `02-domain.md` §6.4; riêng tư (ai nhắn tin riêng được, ai thấy mình online, hiện "đang tập trung", hiện trong tóm tắt); tập trung (nhịp mặc định, trả lời hỏi thăm qua thông báo đẩy, tự mở mic giờ nghỉ, nhập nhịp chung: Hỏi mỗi lần / Luôn nhập / Không nhập); hiển thị (bong bóng chat, tên trên bản đồ ở mức vừa: Mọi người / Bạn bè / Không ai) |
-| **Cài đặt trong xóm** (F-ACC-08) | Menu thẻ xóm → "Cài đặt trong xóm này", và `/settings` tab "Xóm" (danh sách xóm, mỗi dòng có các công tắc) | "Chỉ trong xóm này" | Tắt thông báo xóm này (vẫn nhận xin vào khi mình đang trong phòng và nhắc sự kiện mình tham gia), tắt thông báo chat cả xóm, ghim xóm lên đầu (tối đa 5) |
-| **Cài đặt thiết bị** (F-ACC-09, F-MED-06) | `/settings` tab "Thiết bị", dialog cài đặt thiết bị trong xóm, kiểm tra thiết bị | "Chỉ trên thiết bị này" + icon máy tính | Camera, micro, loa, lật hình mình, làm mờ nền / ảnh nền, lọc tiếng ồn, bật mic/camera khi vào, bỏ qua kiểm tra thiết bị, chất lượng gửi/nhận, chế độ chia sẻ màn hình, âm lượng (chung, radio, hiệu ứng), mức zoom và bố cục panel lần cuối |
+| **Account settings** (F-ACC-03…07, 10, 11) | `/settings`: Tài khoản · Giao diện · Thông báo · Riêng tư · Tập trung · Hiển thị (Account · Appearance · Notifications · Privacy · Focus · Display) | "Áp dụng trên mọi thiết bị" (Applies on every device) | Email, sign-in, delete account, download my data; appearance Sáng/Tối/Theo hệ thống (Light/Dark/System), language, time zone, reduced motion; notifications by kind × channel (in-app, push, email) as a table of switches following the matrix in `02-domain.md` §6.4; privacy (who can send direct messages, who sees me online, show "đang tập trung" (focusing), appear in recaps); focus (default rhythm, answer check-ins via push notification, open mic automatically at break, joining a shared rhythm: Hỏi mỗi lần / Luôn nhập / Không nhập (Ask every time / Always join / Never join)); display (chat bubbles, names on the map at mid level: Mọi người / Bạn bè / Không ai (Everyone / Friends / Nobody)) |
+| **Settings in a xóm** (F-ACC-08) | Xóm card menu → "Cài đặt trong xóm này" (Settings in this xóm), and `/settings` tab "Xóm" (list of xóms, each row with its switches) | "Chỉ trong xóm này" (Only in this xóm) | Mute this xóm's notifications (still receives requests to enter while in a room and reminders of events you attend), mute whole-xóm chat notifications, pin the xóm to the top (at most 5) |
+| **Device settings** (F-ACC-09, F-MED-06) | `/settings` tab "Thiết bị" (Device), the device settings dialog inside a xóm, device check | "Chỉ trên thiết bị này" (Only on this device) + computer icon | Camera, microphone, speaker, mirrored self-view, background blur / background image, noise filter, mic/camera on when entering, skip device check, outgoing/incoming quality, screen share mode, volume (overall, radio, effects), last zoom level and panel layout |
 
 ```
 ┌ Cài đặt ────────────────────────────────────────────────────────┐
@@ -253,116 +253,116 @@ Cài đặt chia **ba tầng** (theo `_decisions.md`). Mỗi trang ghi rõ phạ
 └────────────────────┴────────────────────────────────────────────┘
 ```
 
-Cột trái nhóm mục theo tầng với eyebrow "TÀI KHOẢN" / "XÓM" / "THIẾT BỊ NÀY" để người dùng hiểu thay đổi đi đâu. Cài đặt tài khoản lưu ngay khi đổi (toast "Đã lưu"); cài đặt thiết bị lưu vào trình duyệt, không có toast.
+The left column groups items by tier with the eyebrows "TÀI KHOẢN" (ACCOUNT) / "XÓM" (XÓM) / "THIẾT BỊ NÀY" (THIS DEVICE) so users understand where a change goes. Account settings save as soon as changed (toast "Đã lưu" (Saved)); device settings are saved in the browser, with no toast.
 
-### S19 · Diện mạo (đồ của tôi)
+### S19 · Look (my items)
 
-Giống bước 2 onboarding, thêm: tab "Đồ của tôi" (món `wearable` đã có), tab "Cửa hàng đồ mặc" (giá Xu, xem thử trên nhân vật trước khi mua), số dư ví ở góc. Mua: dialog xác nhận "Mua Mũ len với 80 Xu?".
+Like onboarding step 2, plus: tab "Đồ của tôi" (My items) (owned `wearable` items), tab "Cửa hàng đồ mặc" (Wearables shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Mua Mũ len với 80 Xu?" (Buy the beanie at this price?).
 
-### S20 · Lỗi và trạng thái hệ thống
+### S20 · Errors and system states
 
-404 ("Không tìm thấy trang này" + về Bảng tin), 500 ("Xóm đang gặp sự cố. Thử lại sau ít phút"), bảo trì, trình duyệt không hỗ trợ. Minh hoạ: một góc bản đồ trống với linh vật.
+404 ("Không tìm thấy trang này" (Page not found) + back to the feed), 500 ("Xóm đang gặp sự cố. Thử lại sau ít phút" (Xóm is having a problem. Try again in a few minutes)), maintenance, unsupported browser. Illustration: an empty corner of the map with the mascot.
 
-## 3. Luồng chính
+## 3. Main flows
 
-### L1 · Lần đầu vào xóm (mục tiêu < 30 giây từ link mời) · F-ADM-03, F-ACC-01, F-MED-03
+### L1 · First time entering a xóm (goal < 30 seconds from the invite link) · F-ADM-03, F-ACC-01, F-MED-03
 
-| Bước | Người dùng | Hệ thống | Thời gian |
+| Step | User | System | Time |
 |---|---|---|---|
-| 1 | Bấm link mời | Trang lời mời; chưa có tài khoản → "Tiếp tục với Google" | 0–5 s |
-| 2 | Chọn tài khoản Google | Tạo user, tên lấy từ Google, nhân vật ngẫu nhiên | 5–12 s |
-| 3 | (Bỏ qua tạo nhân vật: "Để sau") | Vào thẳng kiểm tra thiết bị; trình duyệt hỏi quyền camera/mic | 12–20 s |
-| 4 | "Vào xóm" | Tải bản đồ song song từ bước 3; xuất hiện ở sảnh; toast "Chào An. Đi lại bằng WASD hoặc bấm vào bản đồ" | 20–28 s |
-| 5 | | Gợi ý một lần: mũi tên chỉ tới tủ tài liệu và người gần nhất | |
+| 1 | Clicks the invite link | Invite page; no account → "Tiếp tục với Google" (Continue with Google) | 0–5 s |
+| 2 | Picks a Google account | Creates the user, name taken from Google, random character | 5–12 s |
+| 3 | (Skips character creation: "Để sau" (Later)) | Goes straight to the device check; the browser asks for camera/mic permission | 12–20 s |
+| 4 | "Vào xóm" (Enter xóm) | Map loads in parallel from step 3; appears in the lobby; toast "Chào An. Đi lại bằng WASD hoặc bấm vào bản đồ" (Hi An. Move with WASD or click on the map) | 20–28 s |
+| 5 | | One-time hint: arrows pointing to the document cabinet and the nearest person | |
 
-Quy tắc: không bắt buộc onboarding đầy đủ trước khi vào; nhắc tạo nhân vật sau 10 phút ở trong xóm (thẻ nhỏ, đóng được).
+Rule: full onboarding is not required before entering; remind to create a character after 10 minutes in a xóm (small card, can be closed).
 
-### L2 · Vào phòng đang khoá → xin vào · F-WLD-07, F-WLD-08
+### L2 · Entering a locked room → asking to enter · F-WLD-07, F-WLD-08
 
-1. An đi tới cửa Phòng họp A (biển ổ khoá trên cửa). World chặn ở ranh giới.
-2. HUD hiện thẻ "Phòng họp A đang khoá · 5 người" + "Xin vào".
-3. Bấm "Xin vào" → thẻ chuyển "Đang chờ người trong phòng trả lời…" + vạch 60 giây + "Huỷ".
-4. Người trong phòng thấy thẻ xin vào (âm báo nhẹ). Hà bấm "Chấp nhận" → thẻ biến mất ở mọi người.
-5. An nhận toast "Hà đã cho bạn vào", ranh giới mở cho An, An bước vào, nghe và thấy cả phòng.
-6. Nhánh: từ chối hoặc hết 60 giây → "Chưa ai mở cửa" + "Nhắn tin cho phòng" (mở chat tin riêng với người tổ chức nếu có sự kiện).
+1. An walks to the door of the meeting room (padlock sign on the door). World blocks at the boundary.
+2. The HUD shows the card "Phòng họp A đang khoá · 5 người" (The meeting room is locked · people inside) + "Xin vào" (Ask to enter).
+3. Pressing "Xin vào" (Ask to enter) → the card changes to "Đang chờ người trong phòng trả lời…" (Waiting for someone in the room to answer…) + 60-second bar + "Huỷ" (Cancel).
+4. People in the room see the request-to-enter card (soft sound cue). Hà presses "Chấp nhận" (Accept) → the card disappears for everyone.
+5. An gets the toast "Hà đã cho bạn vào" (Hà let you in), the boundary opens for An, An steps in, hears and sees the whole room.
+6. Branch: declined or the 60 seconds run out → "Chưa ai mở cửa" (Nobody has opened yet) + "Nhắn tin cho phòng" (Message the room) (opens a direct chat with the host if there is an event).
 
-### L3 · Gặp nhau (lại gần) · F-MED-01, F-WLD-10
+### L3 · Meeting each other (walking close) · F-MED-01, F-WLD-10
 
-1. An đi trong sảnh, Minh ở cách < 3 ô.
-2. Trong ≤ 1 giây ô video của Minh xuất hiện ở dải video (trượt vào 200 ms), âm thanh tăng dần.
-3. Đi xa > 3,6 ô: ô video mờ và rút ra; không có hộp thoại nào.
-4. Ở mức zoom vừa/toàn cảnh: không có ô ở dải video cho người ngoài phạm vi; âm thanh vẫn theo vị trí nhân vật.
+1. An walks in the lobby, Minh is less than 3 tiles away.
+2. Within ≤ 1 second Minh's video tile appears in the video strip (slides in over 200 ms), audio fades up.
+3. Moving farther than 3.6 tiles: the video tile fades and withdraws; no dialog of any kind.
+4. At mid/overview zoom: no tile in the video strip for people out of range; audio still follows character positions.
 
-### L4 · Tạo sự kiện → nhắc → "Đi tới" · F-CAL-01, F-CAL-03, F-CAL-04, F-WLD-15
+### L4 · Create an event → reminder → "Đi tới" (Go to) · F-CAL-01, F-CAL-03, F-CAL-04, F-WLD-15
 
-1. Vy mở Lịch (panel hoặc nhấn X ở tấm lịch sảnh) → "Tạo sự kiện" → điền (S13) → "Tạo sự kiện".
-2. Thành viên nhận thông báo; trả lời Tham gia/Có thể/Không từ thông báo, bảng tin hoặc panel lịch.
-3. Trước 10 phút: thông báo đẩy + toast trong xóm "Workshop Git bắt đầu sau 10 phút · Sân khấu" + "Đi tới".
-4. Bấm "Đi tới": nhân vật tự đi tới phòng (đường đi hiện chấm mờ trên bản đồ, bấm bất kỳ phím đi nào để huỷ). Ở ngoài xóm: mở xóm (qua kiểm tra thiết bị nếu cần) rồi tự đi.
-5. Khi diễn ra: biển sự kiện trên bản đồ, chip phòng "Đang có lịch: Workshop Git"; nhịp chung và ghi chú biên bản tự bật nếu đã chọn.
-6. Sau: tóm tắt nháp cho người tổ chức (S16).
+1. Vy opens the calendar (panel, or pressing X at the lobby calendar board) → "Tạo sự kiện" (Create event) → fills it in (S13) → "Tạo sự kiện" (Create event).
+2. Members get a notification; reply Tham gia/Có thể/Không (Attending/Maybe/No) from the notification, the feed or the calendar panel.
+3. 10 minutes before: push notification + toast inside the xóm "Workshop Git bắt đầu sau 10 phút · Sân khấu" (The Git workshop starts soon · the stage) + "Đi tới" (Go to).
+4. Pressing "Đi tới" (Go to): the character walks to the room by itself (the path shows as faint dots on the map, pressing any movement key cancels). Outside the xóm: opens the xóm (through device check if needed) then walks by itself.
+5. While it happens: event sign on the map, room chip "Đang có lịch: Workshop Git" (Scheduled now: the Git workshop); the shared rhythm and the minutes note turn on by themselves if chosen.
+6. After: draft recap for the host (S16).
 
-### L5 · Tải tài liệu lên kệ · F-FIL-02, F-FIL-06
+### L5 · Uploading a document to a shelf · F-FIL-02, F-FIL-06
 
-1. Bước vào Phòng Giải tích → panel kệ tự mở thu gọn "Kệ Phòng Giải tích · 12 tài liệu".
-2. Kéo tệp vào panel (hoặc "Tải lên") → dòng tài liệu có thanh tiến độ.
-3. Xong: "Đã thêm vào kệ"; sprite kệ trên bản đồ đổi trạng thái nếu qua ngưỡng đầy.
-4. Lỗi: sai loại tệp ("Xóm nhận PDF, ảnh, Word, PowerPoint, Excel, văn bản, zip"), quá cỡ, kệ đầy ("Kệ cấp 1 đã đủ 20 tài liệu. Nâng cấp kệ hoặc dùng tủ tài liệu").
-5. Sau này: 3 người khác mở trong 7 ngày → "+5 Xu · tài liệu được chia sẻ" ở chip ví.
+1. Step into the calculus room → the shelf panel opens by itself, collapsed "Kệ Phòng Giải tích · 12 tài liệu" (Shelf of the calculus room, with its document count).
+2. Drag a file into the panel (or "Tải lên" (Upload)) → the document row has a progress bar.
+3. Done: "Đã thêm vào kệ" (Added to the shelf); the shelf sprite on the map changes state if it passes a fill threshold.
+4. Errors: wrong file type ("Xóm nhận PDF, ảnh, Word, PowerPoint, Excel, văn bản, zip" (Xóm accepts these file types)), too large, shelf full ("Kệ cấp 1 đã đủ 20 tài liệu. Nâng cấp kệ hoặc dùng tủ tài liệu" (This shelf level is full. Upgrade the shelf or use the document cabinet)).
+5. Later: 3 other people open it within 7 days → "+5 Xu · tài liệu được chia sẻ" (Xu earned · document shared) at the wallet chip.
 
-### L6 · Mua đồ bằng quỹ (có bình chọn) · F-ECO-04, F-ECO-05, F-ECO-06
+### L6 · Buying an item with the fund (with a vote) · F-ECO-04, F-ECO-05, F-ECO-06
 
-1. Hà (quản lý) mở Cửa hàng → tab Đồ trong xóm → Máy chiếu 300 Xu → "Mua bằng quỹ" → dialog xác nhận → chế độ chỉnh đồ vật để đặt → "Xong". Sổ quỹ ghi "Hà mua Máy chiếu −300 Xu".
-2. Món > 500 Xu (ví dụ Máy quay 600): nút "Mở bình chọn" → dialog (lý do, hạn 48 giờ (đề xuất)).
-3. Thành viên nhận thông báo; thẻ bình chọn trong panel quỹ: "Đồng ý" / "Không đồng ý", tiến độ "7/12 · cần 7".
-4. Quá nửa thành viên đồng ý → server mua, đặt món vào kho chờ đặt; toast cho cả xóm "Xóm đã có Máy quay".
-5. Hết hạn chưa đủ: "Bình chọn không đủ phiếu"; quỹ không bị trừ.
+1. Hà (admin) opens the shop → tab Đồ trong xóm (Xóm items) → projector 300 Xu → "Mua bằng quỹ" (Buy with fund) → confirmation dialog → item edit mode to place it → "Xong" (Done). The fund ledger records "Hà mua Máy chiếu −300 Xu" (Hà bought the projector, with the amount).
+2. Item > 500 Xu (for example the video camera, 600): button "Mở bình chọn" (Open a vote) → dialog (reason, 48-hour deadline (proposed)).
+3. Members get a notification; vote card in the fund panel: "Đồng ý" / "Không đồng ý" (Agree / Disagree), progress "7/12 · cần 7" (votes so far · votes needed).
+4. More than half of the members agree → the server buys it, puts the item into storage waiting to be placed; toast for the whole xóm "Xóm đã có Máy quay" (The xóm now has a video camera).
+5. Deadline passed without enough: "Bình chọn không đủ phiếu" (The vote did not get enough votes); the fund is not debited.
 
-### L7 · Phiên tập trung và nhịp chung · F-FOC-01, F-FOC-02, F-FOC-03
+### L7 · Focus session and shared rhythm · F-FOC-01, F-FOC-02, F-FOC-03
 
-1. Trong Góc yên lặng, chip phòng: "Phòng đang theo nhịp 50/10, còn 23 phút" + "Nhập nhịp".
-2. Bấm "Nhập nhịp" → phiên tập trung bắt đầu theo chu kỳ đang chạy; chip dock thành đồng hồ đếm xuống; nhân vật có biểu tượng tai nghe; trạng thái `focusing`.
-3. Không có nhịp chung: "Bắt đầu tập trung" → chọn Tự do / 25/5 / 50/10; ai trong phòng cũng bật được nhịp chung bằng "Bật nhịp chung cho phòng".
-4. Giờ nghỉ: chip chuyển xanh "Nghỉ 10 phút"; tự mở mic nếu đã bật tuỳ chọn.
-5. Khoảng 60 phút: "Vẫn đang tập trung chứ?" → "Vẫn đang" (Enter). Không trả lời 10 phút: phiên kết thúc ở lần trả lời gần nhất.
-6. Dừng: tóm tắt nhỏ "1 giờ 15 phút · +15 Xu · một cây mới trong vườn".
+1. In the quiet corner, room chip: "Phòng đang theo nhịp 50/10, còn 23 phút" (The room is following this rhythm, with the time left) + "Nhập nhịp" (Join rhythm).
+2. Press "Nhập nhịp" (Join rhythm) → a focus session starts following the running cycle; the dock chip becomes a countdown clock; the character has a headphones icon; status `focusing`.
+3. No shared rhythm: "Bắt đầu tập trung" (Start focusing) → choose Tự do (Free) / 25/5 / 50/10; anyone in the room can start a shared rhythm with "Bật nhịp chung cho phòng" (Start a shared rhythm for the room).
+4. Break time: the chip turns green "Nghỉ 10 phút" (Break, with its length); the mic opens by itself if that option is on.
+5. Around 60 minutes: "Vẫn đang tập trung chứ?" (Still focusing?) → "Vẫn đang" (Still am) (Enter). No answer for 10 minutes: the session ends at the last answer.
+6. Stop: small summary "1 giờ 15 phút · +15 Xu · một cây mới trong vườn" (Session length · Xu earned · a new tree in the garden).
 
-## 4. Responsive và mobile web
+## 4. Responsive and mobile web
 
-| Kích thước | Ngoài xóm | Trong xóm |
+| Size | Outside a xóm | Inside a xóm |
 |---|---|---|
-| ≥ 1280 | Ba cột (bảng tin) | Đủ HUD như S10 |
-| 1024–1279 | Hai cột | Panel phải 320; dải video tối đa 4 ô |
-| 768–1023 (tablet) | Một cột + ngăn kéo | Panel thành sheet phủ bên phải; bản đồ nhỏ ẩn mặc định |
-| < 768 (điện thoại) | Một cột, thanh dưới (Bảng tin · Khám phá · Thông báo · Tôi) | **Bản rút gọn** (đề xuất): bản đồ, chạm để đi, thẻ xóm thu nhỏ, dock 5 nút (mic, camera, chat, người, thêm), tối đa 2 ô video; chat và panel là sheet dưới. Không: chỉnh đồ vật, trình chỉnh map, chia sẻ màn hình, làm mờ nền; bảng trắng và ghi chú chỉ xem |
+| ≥ 1280 | Three columns (feed) | Full HUD as in S10 |
+| 1024–1279 | Two columns | Right panel 320; video strip at most 4 tiles |
+| 768–1023 (tablet) | One column + drawer | Panels become a sheet covering the right side; minimap hidden by default |
+| < 768 (phone) | One column, bottom bar (Bảng tin · Khám phá · Thông báo · Tôi (Feed · Explore · Notifications · Me)) | **Reduced version** (proposed): map, tap to walk, shrunken xóm card, dock with 5 buttons (mic, camera, chat, people, more), at most 2 video tiles; chat and panels are bottom sheets. Not available: item editing, map editor, screen share, background blur; whiteboard and notes are view only |
 
-Kiểm tra: không cuộn ngang ở 390 px và 1280 px; vùng chạm ≥ 44 px trên cảm ứng.
+Check: no horizontal scroll at 390 px and 1280 px; touch targets ≥ 44 px on touch.
 
-## 5. Đề xuất glossary
+## 5. Glossary proposals
 
-Chữ giao diện cần có trong `00-glossary.md` mà hiện chưa có (agent này không sửa glossary):
+UI words that need to be in `00-glossary.md` and are not there yet (this agent does not edit the glossary):
 
-| Đề xuất UI | Code gợi ý | Ghi chú |
+| Proposed UI | Suggested code | Notes |
 |---|---|---|
-| cửa hàng | `Shop` | Nơi mua món; `_decisions.md` có dùng |
-| sổ quỹ | `FundLedger` (khung nhìn của `LedgerEntry` theo space) | `_decisions.md` có dùng "Sổ quỹ" |
-| thanh điều khiển | `Dock` | Thanh nút media + công cụ ở đáy HUD |
-| bản đồ nhỏ | `Minimap` | |
-| xem toàn cảnh | `ZoomLevel: far` | Nút và mức zoom; `12-world.md` dùng `far` |
-| chế độ chỉnh đồ vật | `EditMode` | Khác với trình chỉnh map (P1) |
-| biên bản | (ghi chú gắn với `Meetup`) | `_decisions.md` có dùng |
-| tủ đồ / đồ của tôi | `UserItem` | Glossary có "đồ của tôi"; brief dùng "tủ đồ nhân vật". Đề xuất giữ "Diện mạo" cho màn hình, "Đồ của tôi" cho tab, không thêm "tủ đồ" để tránh lẫn với **tủ tài liệu** |
-| đi tới | `goTo` (lệnh tự đi) | Nút trên sự kiện, danh sách người |
-| ngoại tuyến | | Trạng thái mất mạng trong bảng trắng |
-| lật hình mình | `mirrorSelf` | Có trong `_decisions.md` (cài đặt thiết bị) |
+| cửa hàng (shop) | `Shop` | Where items are bought; used in `_decisions.md` |
+| sổ quỹ (fund ledger) | `FundLedger` (a view of `LedgerEntry` by space) | `_decisions.md` uses "Sổ quỹ" |
+| thanh điều khiển (control bar) | `Dock` | The bar of media + tool buttons at the bottom of the HUD |
+| bản đồ nhỏ (minimap) | `Minimap` | |
+| xem toàn cảnh (overview) | `ZoomLevel: far` | Button and zoom level; `12-world.md` uses `far` |
+| chế độ chỉnh đồ vật (item edit mode) | `EditMode` | Different from the map editor (P1) |
+| biên bản (minutes) | (a note attached to a `Meetup`) | used in `_decisions.md` |
+| tủ đồ / đồ của tôi (wardrobe / my items) | `UserItem` | The glossary has "đồ của tôi"; the brief uses "tủ đồ nhân vật" (character wardrobe). Proposal: keep "Diện mạo" (Look) for the screen, "Đồ của tôi" (My items) for the tab, do not add "tủ đồ" to avoid confusion with **tủ tài liệu** (document cabinet) |
+| đi tới (go to) | `goTo` (auto-walk command) | Button on events, people list |
+| ngoại tuyến (offline) | | The no-network state in the whiteboard |
+| lật hình mình (mirror my view) | `mirrorSelf` | In `_decisions.md` (device settings) |
 
-## 6. Ghi chú cho agent khác
+## 6. Notes for other agents
 
-- **Thế giới (`12-world.md`)**: màu ổ khoá trên bản đồ nên dùng token `lock` (đất nung `#B04520` / tối `#EE9F80`) thay vì đỏ `#e5484d`, vì đỏ đã dành cho bận, lỗi, REC. "Đang họp / có lịch" dùng `accent` (`#3D53D3`).
-- **Protocol**: thẻ xin vào cần thời điểm hết hạn từ server để mọi người đếm cùng mốc 60 giây.
+- **World (`12-world.md`)**: the padlock colour on the map should use the token `lock` (terracotta `#B04520` / dark `#EE9F80`) instead of red `#e5484d`, because red is already reserved for busy, errors, REC. "In a meeting / scheduled" uses `accent` (`#3D53D3`).
+- **Protocol**: the request-to-enter card needs the expiry time from the server so everyone counts from the same 60-second mark.
 
-## 7. Lịch sử thay đổi
+## 7. Change history
 
-| Ngày | Phiên bản | Thay đổi |
+| Date | Version | Change |
 |---|---|---|
-| 17/10/2026 | 0.1 | Bản đầu: 20 màn hình, HUD trong xóm, 7 luồng chính, cài đặt 3 tầng, tên phòng chỉ chủ xóm/quản lý đổi |
+| 17/10/2026 | 0.1 | First version: 20 screens, in-xóm HUD, 7 main flows, 3 settings tiers, room names changed only by owner/admins |
