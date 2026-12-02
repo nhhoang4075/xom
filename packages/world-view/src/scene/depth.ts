@@ -14,6 +14,7 @@ export const DEPTH = {
 
 export const LAYER_DEPTH_STEP = 0.1;
 export const WALL_DECOR_LIFT = 0.5;
+export const WALL_TIE_BUMP = 0.05;
 
 export type IndicatorKind = "name" | "bubble";
 
@@ -28,7 +29,7 @@ export function worldDepth(x: number, y: number, layer = 0): number {
 }
 
 export function wallTileDepth(tx: number, sortY: number): number {
-  return worldDepth(tx * TILE_PX, sortY);
+  return worldDepth(tx * TILE_PX, sortY) + WALL_TIE_BUMP;
 }
 
 export function itemDepth(item: Pick<RenderItem, "group" | "x" | "sortY" | "wallSortY" | "layer">): number {

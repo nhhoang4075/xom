@@ -262,7 +262,7 @@ Mỗi khu là **group layer** `area:<key>` (ví dụ `area:terrace`). Phaser là
 | `floor` | 0 | |
 | `floor-decor` | 1 | |
 | Bóng đổ | 2 | Một sprite elip mỗi vật/nhân vật |
-| `walls` | `1000 + sortY` của loại tường (cùng `y`: cộng `x / 100000`) | Mỗi ô tường là một ảnh sắp theo `sortY` như đồ vật. Nhân vật đứng phía nam tường thì tường nằm sau; phía bắc mặt tường không có ai đứng vì bị chặn |
+| `walls` | `1000 + sortY` của loại tường (cùng `y`: cộng `x / 100000`, rồi cộng 0,05 để tường thắng nhân vật và đồ vật có cùng `y`) | Mỗi ô tường là một ảnh sắp theo `sortY` như đồ vật. Nhân vật đứng phía nam tường thì tường nằm sau; phía bắc mặt tường không có ai đứng vì bị chặn |
 | `wall-decor`, đồ treo tường | `1000 + sortY` của ô tường nó treo vào, cộng 0,5 | Bảng trắng, lịch, màn chiếu |
 | **Thế giới sắp theo y** | `1000 + y` | Nhân vật (`y` = chân), đồ vật (`y` = đáy footprint), object `decor`. Cùng `y`: cộng `x / 100000` |
 | `over` | 100 000 | Lanh tô, mái, tán cây |
@@ -270,6 +270,7 @@ Mỗi khu là **group layer** `area:<key>` (ví dụ `area:terrace`). Phaser là
 | Chỉ báo bản đồ (tên, bong bóng, ổ khoá, biển) | 200 000+ | Kích thước không đổi theo zoom |
 
 - Đồ có footprint nhiều hàng (bàn họp 4×2) dùng `y` = đáy footprint. Nhân vật đứng ở hàng trên của bàn vẫn bị bàn che vì chân nhân vật không thể nằm trong hình va chạm của bàn.
+- Nhân vật có chân đúng trên đường của một ô tường (ví dụ đứng trên ô nắp tường không có hình va chạm) nằm sau ô tường đó, nên không đổi thứ tự giữa lúc chân ở phía bắc đường và lúc chân chạm đường.
 - Đồ treo tường sắp theo đường của ô tường chứa nó (cộng 0,5 để luôn nằm trên ô đó), không theo footprint sàn.
 - **Vùng che khuất**: khi hộp thân avatar của mình (hoặc avatar đang theo dõi) giao với ô không rỗng của `over`, vẽ thêm bản sao avatar đó tô một màu (`setTint(c).setTintMode(Phaser.TintModes.FILL)`, alpha 0,35) ở depth 100 001. Chỉ áp dụng cho tối đa 1–3 avatar (của mình, người đang nói chuyện) để tiết kiệm.
 - Tán cây lớn tách 2 phần: thân là object `decor` (sắp theo y), tán ở `over`.
@@ -450,3 +451,4 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | 03/12/2026 | §4.2, §5: tường sắp theo `sortY` như đồ vật (depth `1000 + sortY`), đồ treo tường vẽ ở đường của ô tường nó treo cộng 0,5 thay cho depth cố định 3 và 4 (xem `_decisions.md`). |
 | 02/12/2026 | §1.3: bộ nhân vật là ba lớp `body`, `outfit`, `hair` vẽ sẵn màu từ Sprite Lab, thay cho bộ 8 lớp (xem `_decisions.md`). |
 | 03/12/2026 | §4.3a: cửa chỉ mở khi các `DoorGate` cho phép (area, khoá phòng, `zone_access`); client dự đoán bằng cùng các cổng (xem `_decisions.md`). |
+| 03/12/2026 | §5: cùng `y`, ô tường thắng nhân vật và đồ vật (cộng 0,05), để nhân vật không nhảy ra trước tường khi chân chạm đường sắp xếp (xem `_decisions.md`). |

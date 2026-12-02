@@ -18,6 +18,8 @@ const faced = (x: number, y: number) => isWall(x, y) && y + 1 < map.height && !i
 const lineAt = (tx: number, ty: number) => map.walls.sortY[ty + pad]?.[tx + pad];
 const tileAt = (tx: number, ty: number) => map.walls.rows[ty + pad]?.[tx + pad];
 
+type WallKindWithColliders = (typeof exported.walls)[number] & { colliders: { default: unknown[] } };
+
 const exportedCells = exported.walls.flatMap((kind) =>
   kind.cells.map((cell) => ({ tx: cell.x / 32, ty: cell.y / 32 - 1, line: cell.y - kind.sortY, kind })),
 );
@@ -97,5 +99,50 @@ describe("team_office wall-hung items sort with their wall", () => {
     const item = hung.find((i) => i.x === 96 && i.y === 736);
     expect(tileAt(3, 22)).not.toBe(EMPTY_TILE);
     expect(lineAt(3, 22)).toBe(item?.wallSortY);
+  });
+});
+
+describe("team_office wall caps without a collider (the avatar may walk onto them)", () => {
+  const caps = (exported.walls as WallKindWithColliders[])
+    .filter((kind) => kind.colliders.default.length === 0)
+    .flatMap((kind) =>
+      kind.cells.map((cell) => ({ tx: cell.x / 32, ty: cell.y / 32 - 1, line: cell.y - kind.sortY })),
+    );
+
+  test("the export has these six caps", () => {
+    expect(caps.map((c) => `${c.tx},${c.ty}`).sort()).toEqual([
+      "0,2",
+      "14,2",
+      "17,21",
+      "25,2",
+      "41,16",
+      "43,2",
+    ]);
+  });
+
+  test("an avatar on or above the line of a cap is behind it at every x of the tile", () => {
+    for (const cap of caps)
+      for (const dy of [-31, -1, 0])
+        for (const dx of [0, 1, 16, 31]) {
+          const x = cap.tx * 32 + dx;
+          expect(worldDepth(x, cap.line + dy)).toBeLessThan(wallTileDepth(cap.tx, cap.line));
+        }
+  });
+
+  test("the avatar at foot (1313, 544) is behind the cap of tile (41, 16), one pixel lower it is in front", () => {
+    expect(lineAt(41, 16)).toBe(544);
+    expect(worldDepth(1313, 544)).toBeLessThan(wallTileDepth(41, 544));
+    expect(worldDepth(1313, 545)).toBeGreaterThan(wallTileDepth(41, 544));
+  });
+});
+
+describe("team_office south perimeter strip", () => {
+  test("an avatar below the south wall collider stays behind the wall tile up to the map edge", () => {
+    const southKinds = exported.walls.filter((kind) => kind.cells.some((cell) => cell.y === 35 * 32));
+    expect(southKinds.length).toBeGreaterThan(0);
+    for (const kind of southKinds)
+      for (const cell of kind.cells.filter((c) => c.y === 35 * 32))
+        for (const foot of [1101, 1119, 1120])
+          expect(worldDepth(cell.x + 16, foot)).toBeLessThan(wallTileDepth(cell.x / 32, cell.y - kind.sortY));
   });
 });

@@ -494,3 +494,10 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Lý do**: một luật mở cửa chỉ có một chỗ để thêm luật mới (một hàm cổng, đăng ký ở host), server và client dùng chung nên không lệch; client biết quyền thật nên không giật lùi.
 - **Cái giá**: `syncDoors` thêm tham số; mỗi tick server hỏi thêm vài cổng cho mỗi cửa có người đứng gần; thêm một message và một trường tuỳ chọn; ánh xạ cửa với area và zone suy ra từ hình học bản đồ (tâm vùng `interact` nằm trong cổng của area, zone gần nhất trong tầm vùng) nên bản đồ mới phải giữ cửa sát zone của nó; hình vẽ cửa trong `world-view` (`DoorStates`) vẫn chỉ theo khoảng cách, chưa dùng các cổng.
 
+## Ô tường thắng nhân vật khi cùng đường sắp xếp (chủ dự án chốt 03/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 03/12/2026, chọn phương án A (đổi luật hoà) thay cho phương án B (thêm hình va chạm cho các ô nắp tường).
+- **Bản gốc** (spec/12 §5): depth ô tường là `1000 + sortY`, cùng `y` thì cộng `x / 100000`, nên nhân vật có chân đúng trên đường sắp xếp và `x` lớn hơn ô tường được vẽ trước tường.
+- **Đổi thành**: depth ô tường cộng thêm `WALL_TIE_BUMP` = 0,05 (lớn hơn số hạng `x` tối đa khoảng 0,02, nhỏ hơn bước lớp 0,1 và đồ treo tường 0,5), nên ở cùng `y` tường luôn nằm trên nhân vật và đồ vật.
+- **Lý do**: sáu ô nắp tường không có hình va chạm là chủ ý (nhân vật đi sát tường từ phía bắc, hình va chạm thật nằm ở ô bên dưới). Nhân vật đi xuống ô nắp (41,16) bị tường che khi chân ở y 513..543 rồi nhảy ra trước tường khi chân dừng ở y 544 (đúng đường 544). Các ô nắp khác: (0,2), (14,2), (25,2), (43,2), (17,21).
+- **Cái giá**: spec §5 đổi một dòng; mọi ô tường thắng đồ vật cùng đường (đồ đặt đúng sát đường của tường); nhân vật đứng đúng trên đường của tường bị tường che phần thân phía trên chân.
