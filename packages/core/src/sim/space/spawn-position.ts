@@ -1,7 +1,7 @@
-import { TILE_PX } from "./map.ts";
-import { footTx, footTy } from "./movement.ts";
+import { TILE_PX } from "#src/sim/map.ts";
+import { footTx, footTy } from "#src/sim/movement.ts";
+import { canStandAt, type ZoneEntryState } from "#src/sim/zone/zone-entry.ts";
 import { type SimState, SPAWN_JITTER_TILES, type SpawnParams, type Subject } from "./sim-types.ts";
-import { canStandAt, type ZoneEntryState } from "./zone-entry.ts";
 
 export type SpawnState = ZoneEntryState & Pick<SimState, "avatars" | "random">;
 

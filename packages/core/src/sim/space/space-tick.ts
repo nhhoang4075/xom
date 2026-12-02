@@ -1,12 +1,12 @@
 import { DIRS } from "@xom/protocol/enums";
-import { applyBufferedInput } from "./avatar-inputs.ts";
-import { type LifecycleState, removeAvatar } from "./avatar-lifecycle.ts";
-import { type StepState, stepAvatar } from "./avatar-step.ts";
-import { syncDoors } from "./door-sync.ts";
+import { applyBufferedInput } from "#src/sim/avatar/avatar-inputs.ts";
+import { type LifecycleState, removeAvatar } from "#src/sim/avatar/avatar-lifecycle.ts";
+import { type StepState, stepAvatar } from "#src/sim/avatar/avatar-step.ts";
+import { syncDoors } from "#src/sim/door/door-sync.ts";
+import { cancelFarKnocks, expireKnocks } from "#src/sim/zone/zone-knock.ts";
+import { syncZone } from "#src/sim/zone/zone-occupancy.ts";
 import { emptyResult } from "./sim-replies.ts";
 import type { Dir, Msg, SimResult, SimState } from "./sim-types.ts";
-import { cancelFarKnocks, expireKnocks } from "./zone-knock.ts";
-import { syncZone } from "./zone-occupancy.ts";
 
 export type TickState = LifecycleState & StepState & Pick<SimState, "lastTickAt" | "doorGates" | "doorHooks">;
 

@@ -1,4 +1,4 @@
-import { TICK_MS } from "./movement.ts";
+import { TICK_MS } from "#src/sim/movement.ts";
 
 export const INITIAL_LEAD = 3;
 export const MIN_LEAD = 1;

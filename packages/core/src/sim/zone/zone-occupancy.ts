@@ -1,7 +1,7 @@
 import { lockSurvives } from "#src/rules/zone.ts";
-import { zoneAtFoot } from "./movement.ts";
-import { toUser } from "./sim-replies.ts";
-import type { Avatar, EntryVia, SimResult, SimState } from "./sim-types.ts";
+import { zoneAtFoot } from "#src/sim/movement.ts";
+import { toUser } from "#src/sim/space/sim-replies.ts";
+import type { Avatar, EntryVia, SimResult, SimState } from "#src/sim/space/sim-types.ts";
 import { type ChatHistoryState, zoneHistory } from "./zone-chat.ts";
 import { entryDecision, hasPass, type ZoneEntryState } from "./zone-entry.ts";
 import { cancelKnocksOf, type KnockResolveState, pendingKnockUserIds } from "./zone-knock.ts";

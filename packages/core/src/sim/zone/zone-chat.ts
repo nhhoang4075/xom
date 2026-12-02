@@ -1,7 +1,7 @@
 import { CHAT, chatAllowed } from "#src/rules/limits.ts";
 import { can } from "#src/rules/permissions.ts";
-import { ack, emptyResult, reject } from "./sim-replies.ts";
-import type { ChatMessage, SimResult, SimState, Target } from "./sim-types.ts";
+import { ack, emptyResult, reject } from "#src/sim/space/sim-replies.ts";
+import type { ChatMessage, SimResult, SimState, Target } from "#src/sim/space/sim-types.ts";
 import { occupantsOf } from "./zone-occupants.ts";
 
 export type ChatHistoryState = Pick<SimState, "zoneChat">;

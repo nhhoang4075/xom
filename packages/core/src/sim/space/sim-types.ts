@@ -1,8 +1,8 @@
 import type { ServerMessage } from "@xom/protocol/realtime";
 import type { Knock, Role } from "#src/rules/zone.ts";
-import type { DoorGate, DoorHooks } from "./door-gates.ts";
-import { type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
-import type { IntentState, MoveCommand } from "./movement.ts";
+import type { DoorGate, DoorHooks } from "#src/sim/door/door-gates.ts";
+import { type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
+import type { IntentState, MoveCommand } from "#src/sim/movement.ts";
 
 export const GRACE_MS = 30_000;
 export const KNOCK_MAX_DISTANCE_PX = 2 * TILE_PX;

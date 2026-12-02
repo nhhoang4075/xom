@@ -1,3 +1,6 @@
+import type { SimMap } from "#src/sim/map.ts";
+import { footBox } from "#src/sim/movement.ts";
+import { pointInShape } from "#src/sim/shapes.ts";
 import {
   type DoorGate,
   type DoorGateContext,
@@ -5,9 +8,6 @@ import {
   type DoorSubject,
   firstDenial,
 } from "./door-gates.ts";
-import type { SimMap } from "./map.ts";
-import { footBox } from "./movement.ts";
-import { pointInShape } from "./shapes.ts";
 
 export interface DoorSync<S extends DoorSubject = DoorSubject> {
   gates?: readonly DoorGate<S>[];

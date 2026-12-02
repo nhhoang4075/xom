@@ -1,6 +1,6 @@
-import type { MapZoneData, ZoneMode } from "./map.ts";
-import { emptyResult } from "./sim-replies.ts";
-import type { SimResult, SimState } from "./sim-types.ts";
+import type { MapZoneData, ZoneMode } from "#src/sim/map.ts";
+import { emptyResult } from "#src/sim/space/sim-replies.ts";
+import type { SimResult, SimState } from "#src/sim/space/sim-types.ts";
 
 export function configureZone(
   state: Pick<SimState, "zones">,
