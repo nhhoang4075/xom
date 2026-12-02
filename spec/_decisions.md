@@ -440,3 +440,11 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
 - **Lý do**: server gộp input rồi bước một lần, còn client replay mỗi input một bước, nên hai bên đếm khác đơn vị và lệch khi input dồn lại (nhân vật trượt ngược lúc dừng, đi quá). Gắn tick cho input làm cả hai bên đếm cùng một đơn vị. `setInterval` trễ cộng dồn nên tick thật chậm hơn 15 Hz.
 - **Cái giá**: phá vỡ contract (message, delta, snapshot); input trễ hơn `lead` bị bỏ (một lần bấm ngắn có thể mất; client tăng `lead` để giảm); client phải đồng bộ đồng hồ và giữ trạng thái `lead`; ping dày hơn 15 lần; tắt tab thì timer chậm nên phải đồng bộ lại khi quay về.
 - **Chưa kiểm**: mọi số so sánh trước đó là mô phỏng đơn giản, chưa đo trên code thật. `TICK_HZ` giữ 15 (đổi sang tần số khác thay đổi cả §3).
+
+## Tốc độ đi của avatar: 5 ô/giây = 160 px/giây (chủ dự án chốt 02/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 02/12/2026: "ok, đổi 160 đi".
+- **Bản gốc** (spec/04 §3): 4 ô/giây = 128 px/giây (đề xuất; chéo chuẩn hoá), tức mỗi tick 128 / 15 px.
+- **Đổi thành**: 5 ô/giây = 160 px/giây (đề xuất; chéo chuẩn hoá), tức mỗi tick 160 / 15 px (≈ 10,67 px).
+- **Lý do**: chủ dự án chọn tốc độ 160 khi chỉnh nhân vật trong công cụ design/ (`hitbox.speed` trong `design/collision-export.team_office.json`) và thấy 128 quá chậm. Giá trị này chưa được chép vào spec khi chốt hộp chân 28 × 14 (30/11/2026).
+- **Cái giá**: nhân vật đi nhanh hơn 25%; mỗi tick 10,67 px thay vì 8,53 px. Va chạm kiểm tra theo trục nên hộp chân 28 × 14 vẫn không xuyên tường mỏng (xác nhận bằng test hiện có). Nhịp hoạt ảnh đi (10 khung/giây) không đổi.
