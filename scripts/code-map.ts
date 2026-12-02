@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative } from "node:path";
 import * as ts from "typescript";
 
 const root = join(import.meta.dir, "..");
@@ -31,7 +31,6 @@ interface Sym {
   kind: Kind;
   file: string;
   line: number;
-  doc: string;
   signature: string;
   id: string;
 }
@@ -48,18 +47,19 @@ const isExported = (n: ts.Node) =>
   ts.canHaveModifiers(n) &&
   (ts.getModifiers(n)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ?? false);
 
-function docOf(n: ts.Node, sf: ts.SourceFile): string {
-  const docs = (n as { jsDoc?: ts.JSDoc[] }).jsDoc;
-  const last = docs?.[docs.length - 1];
-  if (!last) return "";
-  const raw = sf.text.slice(last.getStart(sf), last.getEnd());
-  return raw
-    .replace(/^\/\*\*\s?/, "")
-    .replace(/\s*\*\/$/, "")
+function describeFile(file: string): string {
+  const readme = join(root, dirname(file), "README.md");
+  if (!existsSync(readme)) return "";
+  const row = readFileSync(readme, "utf8")
     .split("\n")
-    .map((l) => l.replace(/^\s*\*\s?/, ""))
-    .join("\n")
-    .trim();
+    .find((line) => line.startsWith("|") && line.split(/(?<!\\)\|/)[1]?.includes(`\`${basename(file)}\``));
+  if (!row) return "";
+  return row
+    .split(/(?<!\\)\|/)
+    .slice(2, -1)
+    .map((cell) => cell.replaceAll("\\|", "|").trim())
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 function signatureOf(n: ts.Node, sf: ts.SourceFile): string {
@@ -75,14 +75,13 @@ function collect(file: string): Sym[] {
   const sf = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true);
   const rel = relative(root, file);
   const out: Sym[] = [];
-  const add = (node: ts.Node, docNode: ts.Node, name: string, kind: Kind) => {
+  const add = (node: ts.Node, name: string, kind: Kind) => {
     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
     out.push({
       name,
       kind,
       file: rel,
       line,
-      doc: docOf(docNode, sf),
       signature: signatureOf(node, sf),
       id: "",
     });
@@ -91,21 +90,21 @@ function collect(file: string): Sym[] {
     if (!isExported(st)) continue;
     if (ts.isVariableStatement(st)) {
       for (const d of st.declarationList.declarations)
-        if (ts.isIdentifier(d.name)) add(st, st, d.name.text, "const");
-    } else if (ts.isFunctionDeclaration(st) && st.name) add(st, st, st.name.text, "function");
-    else if (ts.isTypeAliasDeclaration(st)) add(st, st, st.name.text, "type");
-    else if (ts.isInterfaceDeclaration(st)) add(st, st, st.name.text, "interface");
-    else if (ts.isEnumDeclaration(st)) add(st, st, st.name.text, "enum");
+        if (ts.isIdentifier(d.name)) add(st, d.name.text, "const");
+    } else if (ts.isFunctionDeclaration(st) && st.name) add(st, st.name.text, "function");
+    else if (ts.isTypeAliasDeclaration(st)) add(st, st.name.text, "type");
+    else if (ts.isInterfaceDeclaration(st)) add(st, st.name.text, "interface");
+    else if (ts.isEnumDeclaration(st)) add(st, st.name.text, "enum");
     else if (ts.isClassDeclaration(st) && st.name) {
       const cls = st.name.text;
-      add(st, st, cls, "class");
+      add(st, cls, "class");
       for (const m of st.members) {
         const priv = ts
           .getModifiers(m)
           ?.some((x) => x.kind === ts.SyntaxKind.PrivateKeyword || x.kind === ts.SyntaxKind.ProtectedKeyword);
         if (priv || !m.name || !ts.isIdentifier(m.name) || ts.isConstructorDeclaration(m)) continue;
         if (ts.isMethodDeclaration(m) || ts.isGetAccessorDeclaration(m))
-          add(m, m, `${cls}.${m.name.text}`, "method");
+          add(m, `${cls}.${m.name.text}`, "method");
       }
     }
   }
@@ -115,35 +114,14 @@ function collect(file: string): Sym[] {
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 
-function docHtml(doc: string, ids: Map<string, string>): string {
-  if (!doc) return '<p class="nodoc">Chưa có chú thích.</p>';
-  const inline = (s: string) =>
-    esc(s)
-      .replace(/\{@link\s+([\w.]+)\s*\}/g, (_, n: string) =>
-        ids.has(n) ? `<a href="#${ids.get(n)}"><code>${n}</code></a>` : `<code>${n}</code>`,
-      )
-      .replace(/`([^`]+)`/g, (_, c: string) => {
-        const target = ids.get(c);
-        return target ? `<a href="#${target}"><code>${c}</code></a>` : `<code>${c}</code>`;
-      });
-  const html: string[] = [];
-  let list: string[] = [];
-  const flush = () => {
-    if (list.length) html.push(`<ul>${list.map((l) => `<li>${l}</li>`).join("")}</ul>`);
-    list = [];
-  };
-  for (const para of doc.split(/\n\s*\n/)) {
-    for (const line of para.split("\n")) {
-      const m = /^\s*[-•]\s+(.*)$/.exec(line);
-      if (m?.[1]) list.push(inline(m[1]));
-      else {
-        flush();
-        if (line.trim()) html.push(`<p>${inline(line)}</p>`);
-      }
-    }
-    flush();
-  }
-  return html.join("").replace(/<\/p><p>/g, " ");
+const inline = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+
+function docHtml(doc: string): string {
+  if (!doc) return '<p class="nodoc">README của folder chưa mô tả file này.</p>';
+  return doc
+    .split("\n\n")
+    .map((para) => `<p>${inline(para)}</p>`)
+    .join("");
 }
 
 const groups = GROUPS.map((g) => {
@@ -166,7 +144,9 @@ for (const s of all) {
   if (oneFile && !ids.has(s.name)) ids.set(s.name, id);
 }
 
-const documented = all.filter((s) => s.doc).length;
+const sourceFiles = [...new Set(all.map((s) => s.file))];
+const fileDocs = new Map(sourceFiles.map((file) => [file, describeFile(file)]));
+const documented = sourceFiles.filter((file) => fileDocs.get(file)).length;
 const KIND_LABEL: Record<Kind, string> = {
   type: "type",
   interface: "interface",
@@ -185,15 +165,15 @@ const body = groups
       .map(
         ([file, syms]) => `<section class="file" data-file="${esc(file)}">
 <h3><a data-zed="${esc(file)}">${esc(file.slice(g.dir.length + 1))}</a></h3>
+${docHtml(fileDocs.get(file) ?? "")}
 ${syms
   .map(
     (
       s,
-    ) => `<article id="${esc(s.id)}" class="sym" data-q="${esc(`${s.name} ${s.doc} ${s.file}`.toLowerCase())}">
+    ) => `<article id="${esc(s.id)}" class="sym" data-q="${esc(`${s.name} ${fileDocs.get(s.file) ?? ""} ${s.file}`.toLowerCase())}">
 <header><span class="k k-${s.kind}">${KIND_LABEL[s.kind]}</span><a class="name" href="#${esc(s.id)}">${esc(s.name)}</a>
 <a class="open" data-zed="${esc(s.file)}:${s.line}" title="Mở trong Zed">${esc(s.file)}:${s.line}</a></header>
 <pre><code>${esc(s.signature)}</code></pre>
-${docHtml(s.doc, ids)}
 </article>`,
   )
   .join("\n")}
@@ -281,7 +261,7 @@ const html = `<!doctype html>
 </nav>
 <main>
   <h1>Bảng tra symbol</h1>
-  <p class="lead">${all.length} type, hằng số, hàm và class được export; ${documented} có chú thích. Trang sinh tự động từ JSDoc trong code bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
+  <p class="lead">${all.length} type, hằng số, hàm và class được export; ${documented}/${sourceFiles.length} file có mô tả. Trang sinh tự động từ code và README của từng folder bằng <code>bun run code-map</code>. Bấm đường dẫn bên phải để mở đúng dòng trong Zed.</p>
   <p class="zedroot"><label>Thư mục repo trên máy bạn (để mở bằng Zed): <input id="root" type="text" placeholder="/Users/ban/Personal/xom" autocomplete="off" spellcheck="false"></label> <small id="rootnote"></small></p>
   <div class="search"><input id="q" type="search" placeholder="Tìm theo tên hoặc nội dung giải thích, ví dụ: knock, Xu, token…" autocomplete="off"><small id="hits"></small></div>
   ${body}
@@ -323,5 +303,8 @@ const html = `<!doctype html>
 </html>
 `;
 
+mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, html);
-console.log(`docs/code/symbols.html: ${all.length} symbols, ${documented} documented`);
+console.log(
+  `docs/code/symbols.html: ${all.length} symbols, ${documented}/${sourceFiles.length} files described`,
+);

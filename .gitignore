@@ -11,6 +11,7 @@ assets-private/
 .claude/
 .agenthub/
 .data/
+docs/
 
 # world-view sheets exported from assets-private by `bun run assets:build` (LimeZu licence: never commit)
 apps/web/public/world/
