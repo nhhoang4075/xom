@@ -56,10 +56,9 @@ export const PRESENCE_STATES = ["online", "away", "busy", "offline"] as const;
 export const ACTIVITIES = ["focusing", "in_meetup", "sharing_screen"] as const;
 
 /**
- * Hằng số: các lớp ghép nên diện mạo avatar (LookLayer), mỗi lớp là một spritesheet chồng lên nhau.
- * `skin` chỉ là bảng màu áp lên `body`, không có ảnh riêng.
+ * Hằng số: các lớp ghép nên diện mạo avatar (LookLayer), theo thứ tự vẽ: `body`, `outfit`, `hair`. Mỗi lớp là một spritesheet chồng lên nhau.
  */
-export const LOOK_LAYERS = ["body", "skin", "eyes", "hair", "top", "bottom", "shoes", "accessory"] as const;
+export const LOOK_LAYERS = ["body", "outfit", "hair"] as const;
 
 /**
  * Hằng số: loại món trong catalog (Item.kind).

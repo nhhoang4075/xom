@@ -4,6 +4,7 @@ export * from "./economy.ts";
 export * from "./focus.ts";
 export * from "./gathering.ts";
 export * from "./limits.ts";
+export * from "./look.ts";
 export * from "./meetup.ts";
 export * from "./permissions.ts";
 export * from "./posts.ts";

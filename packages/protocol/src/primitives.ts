@@ -67,19 +67,23 @@ export const ItemFunction = z.enum(ITEM_FUNCTIONS);
 export const ErrorCode = named("ErrorCode", z.enum(ERROR_CODES), "Mã lỗi chung cho REST và realtime.");
 export type ErrorCode = z.output<typeof ErrorCode>;
 
+export const LookVariant = z.string().regex(/^[0-9]{2}$/);
+
+export const LookPart = named(
+  "LookPart",
+  z.object({ itemKey: StaticKey, variant: LookVariant }),
+  "Lựa chọn của một lớp có biến thể màu: kiểu (`itemKey`) và số biến thể (`variant`, hai chữ số).",
+);
+export type LookPart = z.infer<typeof LookPart>;
+
 export const Look = named(
   "Look",
   z.object({
-    body: StaticKey,
-    skin: StaticKey,
-    eyes: StaticKey,
-    hair: StaticKey,
-    top: StaticKey,
-    bottom: StaticKey,
-    shoes: StaticKey,
-    accessory: StaticKey.nullable(),
+    body: z.object({ itemKey: StaticKey }),
+    outfit: LookPart,
+    hair: LookPart.nullable(),
   }),
-  "Diện mạo avatar: khoá catalog cho từng lớp.",
+  "Diện mạo avatar: `body` (thân kèm mắt, ba tông da), `outfit` (trang phục), `hair` (tóc, null là đầu trọc).",
 );
 export type Look = z.infer<typeof Look>;
 

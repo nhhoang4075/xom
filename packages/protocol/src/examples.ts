@@ -4,7 +4,7 @@
  */
 import type { BusEvent } from "./bus/index.ts";
 import type { ZoneRhythm } from "./primitives.ts";
-import type { ClientMessage, ServerMessage } from "./realtime/index.ts";
+import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "./realtime/index.ts";
 
 /** Các UUIDv7 cố định dùng trong ví dụ, để contracts sinh ra giống nhau mỗi lần. */
 export const ids = {
@@ -32,14 +32,9 @@ export const ids = {
 
 const T = 1_792_224_000_000; // 2026-10-17T…Z
 const look = {
-  body: "body_a",
-  skin: "skin_3",
-  eyes: "eyes_round",
-  hair: "hair_bob_brown",
-  top: "top_tee_white",
-  bottom: "bottom_jeans",
-  shoes: "shoes_sneaker",
-  accessory: null,
+  body: { itemKey: "body_02" },
+  outfit: { itemKey: "outfit_01", variant: "03" },
+  hair: { itemKey: "hair_02", variant: "05" },
 };
 const presence = { state: "online", activity: null } as const;
 const meetup = {
@@ -111,7 +106,12 @@ type ByType<U extends { type: string }> = { [K in U["type"]]: Extract<U, { type:
 /** Một ví dụ hợp lệ cho mỗi tin client → world; dùng trong test và trong asyncapi sinh ra. */
 export const clientExamples: ByType<ClientMessage> = {
   "connection:ping": { type: "connection:ping", clientT: T },
-  "space:join": { type: "space:join", spaceId: ids.space, protocolVersion: 2, clientVersion: "web-0.1.0" },
+  "space:join": {
+    type: "space:join",
+    spaceId: ids.space,
+    protocolVersion: PROTOCOL_VERSION,
+    clientVersion: "web-0.1.0",
+  },
   "space:leave": { type: "space:leave" },
   "avatar:move": { type: "avatar:move", tick: 42, dx: 1, dy: 0 },
   "camera:view": { type: "camera:view", tx: 0, ty: 0, tw: 40, th: 24, zoomLevel: "near" },
@@ -157,7 +157,7 @@ export const serverExamples: ByType<ServerMessage> = {
     spaceId: ids.space,
     tick: 1200,
     t: T,
-    protocolVersion: 2,
+    protocolVersion: PROTOCOL_VERSION,
     self: { userId: ids.an, shortId: 3, role: "member", resumed: false, focusSession: null },
     spaceLevel: 2,
     avatars: [avatar],

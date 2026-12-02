@@ -22,8 +22,8 @@ Subfolders: `avatar/` (name and bubble rules), `camera/` (zoom rules), `items/` 
 - `assetBase` defaults to `/world`. The tilesets are expected at `<assetBase>/team_office-floor.png` and the other sheets next to it; item sheets are at `<assetBase>/team_office/items/<item-key-kebab>.png`.
 - `collision` defaults to the `@xom/core` data of the map template (`collisionMapFor`). The overlay and the door states read it; nothing in the view writes it.
 - The collision overlay is off by default. Backquote toggles it while the canvas has focus (`COLLISION_DEBUG_KEY_CODE`); `collisionDebug: true` or `setCollisionDebug(true)` turns it on from the caller.
-- `AvatarSnapshot` carries what the avatar drawing needs and nothing else: `look` (item keys), `walking`, `dir`, `presence`, `zoneId` and `bubble` (`text` and the arrival time `at` on the same clock as `now`). The view never reads the network.
-- Avatar sheets are fetched lazily from `<assetBase>/avatars/<layer>/<item-key-kebab>.png` when a look first appears. A missing file is not an error: the avatar stays grey.
+- `AvatarSnapshot` carries what the avatar drawing needs and nothing else: `look` (body, outfit and hair), `walking`, `dir`, `presence`, `zoneId` and `bubble` (`text` and the arrival time `at` on the same clock as `now`). The view never reads the network.
+- Avatar sheets are fetched lazily from `<assetBase>/avatars/<layer>/<layer>-XX-YY.png` when a look first appears. A missing file is not an error: the avatar stays grey.
 - `scene-input.ts` contains only types, so importing it adds nothing at runtime.
 
 ## Testing

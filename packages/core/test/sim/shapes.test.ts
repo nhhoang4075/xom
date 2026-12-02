@@ -184,14 +184,9 @@ describe("SpaceSim with doors", () => {
     });
   };
   const look = {
-    body: "body_a",
-    skin: "skin_1",
-    eyes: "eyes_1",
-    hair: "hair_1",
-    top: "top_1",
-    bottom: "bottom_1",
-    shoes: "shoes_1",
-    accessory: null,
+    body: { itemKey: "body_01" },
+    outfit: { itemKey: "outfit_01", variant: "01" },
+    hair: { itemKey: "hair_01", variant: "01" },
   };
   test("walking up opens the door; the middle passes, the strip blocks; stepping away closes it", () => {
     const s = sim();
@@ -241,14 +236,9 @@ function createMapDoorOpen(s: SpaceSim): boolean {
 describe("SpaceSim door trigger kinds", () => {
   const USER = "0198b000-0000-7000-8000-000000000003";
   const look = {
-    body: "body_a",
-    skin: "skin_1",
-    eyes: "eyes_1",
-    hair: "hair_1",
-    top: "top_1",
-    bottom: "bottom_1",
-    shoes: "shoes_1",
-    accessory: null,
+    body: { itemKey: "body_01" },
+    outfit: { itemKey: "outfit_01", variant: "01" },
+    hair: { itemKey: "hair_01", variant: "01" },
   };
   const run = (trigger: "auto" | "press", y: number) => {
     let n = 0;

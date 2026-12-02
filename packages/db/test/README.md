@@ -7,6 +7,7 @@ Purpose: contract tests of the schema, the seed and the migrations against real 
 | File | What it covers |
 | --- | --- |
 | `db.test.ts` | Schema constraints (checks, unique keys, composite foreign keys, the ledger and owner triggers), the item seed and the migration SQL. |
+| `avatar-look-migration.test.ts` | Migration `0014`: migrates a database to `0013`, inserts old-shape looks and wearable items, then applies `0014` and checks the looks, the retired and moved items, the untouched `user_items` and the `look_layer` enum. |
 
 ## Database
 
@@ -19,7 +20,8 @@ Purpose: contract tests of the schema, the seed and the migrations against real 
 
 - Several cases document the failure they expect, with the SQLSTATE: a duplicate primary key gives `23505`; a short item key (under 8 characters) gives `23514`; an invalid enum input gives `22P02`.
 - There is no single-migration runner: `runMigrations` applies the whole folder, so the test runs the SQL file directly.
-- The item seed test uses a temporary wearable sample until `packages/core/src/catalog/wearables.ts` exists.
+- The item seed test adds one temporary wearable sample (`outfit_test_hat`) to check retirement.
+- `avatar-look-migration.test.ts` owns the database `${TEST_DB_NAME}_look_migration` and builds its `0013` state from a temporary copy of the migration folder cut before `0014`.
 
 ## Testing
 

@@ -18,6 +18,7 @@ export * from "#src/social/follows.ts";
 export * from "#src/spaces/invites.ts";
 export * from "#src/spaces/members.ts";
 export * from "#src/spaces/spaces.ts";
+export * from "#src/users/look.ts";
 export * from "#src/users/profile.ts";
 export * from "#src/users/settings.ts";
 export * from "#src/world/chat-messages.ts";

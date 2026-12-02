@@ -21,7 +21,7 @@ import type { EventBus } from "@xom/core/ports/event-bus";
 import { createDb, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { decodeServerMessage, encodeClientMessage } from "@xom/protocol/codec";
-import type { ClientMessage, ServerMessage } from "@xom/protocol/realtime";
+import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import { createSpace, DEFAULT_CONFIG, type Deps, issueConnectionToken } from "@xom/services";
 import { SQL } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
@@ -166,7 +166,7 @@ async function enter(w: WorldServer, spaceId: string, userId: string): Promise<C
     ws.addEventListener("open", () => resolve(new Client(ws)), { once: true });
     ws.addEventListener("error", () => reject(new Error("socket error")), { once: true });
   });
-  c.send({ type: "space:join", spaceId, protocolVersion: 2 });
+  c.send({ type: "space:join", spaceId, protocolVersion: PROTOCOL_VERSION });
   await c.until(() => c.msgs.find((m) => m.type === "space:snapshot"));
   return c;
 }

@@ -6,13 +6,14 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 
 | File | Exports | Responsibility |
 | --- | --- | --- |
+| `look.ts` | `lookOf`, `checkUserLook` | The stored look as a valid `Look`, and the check of a look against the user's owned items. |
 | `profile.ts` | `getMe`, `updateMe`, `getProfile`, `getUserById`, `getUserByHandle`, `createPhotoUpload`, `toMe`, `toUserSummary`, `isOwnPhotoKey`, `PHOTO_MAX_BYTES`, `PHOTO_UPLOAD_TTL_SECONDS`, `UserRow` | Profile reads and writes, and profile photos. |
 | `settings.ts` | `getUserSettings`, `updateUserSettings`, `mergeUserSettingsWithDefaults`, `isValidTimeZone`, `DEFAULT_USER_SETTINGS` | Account settings, merged with the defaults in code. |
 
 ## Profile
 
 - `getMe` returns the caller's profile. A missing account gives `not_found`.
-- `toMe`: a look with missing layers gets the defaults. `needsOnboarding` is true while the user has not saved any look.
+- `toMe`: `lookOf` fills in the look (see Look). `needsOnboarding` is true while the user has not saved any look.
 - `toUserSummary` is the public summary (`userId`, `handle`, `displayName`, `photoKey`). It never includes the email.
 - `getUserById` and `getUserByHandle` return `null` for an unknown or deleted account (`deletedAt`).
 - `getProfile` returns the public profile by handle, with follower and following counts. `followedByMe` is null for an anonymous viewer. Unknown or deleted: `not_found`. It never returns the email.
@@ -22,6 +23,13 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
   - The old object is deleted after the database write. `photoKey: null` removes the photo and deletes the old object.
   - A taken handle gives `handle_taken`; a badly formed handle gives `validation_failed`.
   - The database rule `users_handle_format` allows only `[a-z0-9_]`. The protocol `Handle` also allows `.`, so a handle with a dot passes protocol validation and fails in the database.
+
+## Look
+
+- `lookOf(userId, stored)` turns the value of `users.look` into a valid `Look` (spec/13 §6). Each layer (`body`, `outfit`, `hair`) is read on its own: a missing or malformed layer takes the default of that layer, and then `checkLook` of `@xom/core` replaces any part whose item, layer or variant is not in the catalog. `{}` therefore gives the default look of the user.
+- The default look is picked from the free items by a hash of `userId` (`defaultLook` in `@xom/core`), so the same user always gets the same look and a crowd does not look identical.
+- `checkUserLook(deps, userId, look)` loads the user's `user_items` and runs `checkLook` with them: a part is replaced by the default of its layer, and the reason is returned in `issues` (`unknown_item`, `not_wearable`, `wrong_layer`, `unknown_variant`, `not_owned`). `not_owned` only applies to items with a price above 0; no item has one yet. No endpoint calls it yet: `PUT /me/look` is not built.
+- `getMe`, `getProfile` and `loadMemberProfile` (`../world/members.ts`) read the look through `lookOf`; the world never sends an invalid look.
 
 ## Photos
 
@@ -38,4 +46,5 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 ## Testing
 
 - `test/users/profile.test.ts`: profile reads and writes, photo key rules (other extensions refused, another user's key refused).
+- `test/users/look.test.ts`: the default look of `{}`, a stored valid look, a wrong part replaced by its layer default, and the ownership check.
 - `test/users/settings.test.ts`: every notification kind follows the matrix in `spec/02` §6.4.

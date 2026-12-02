@@ -9721,49 +9721,25 @@ components:
       type: object
       properties:
         body:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        skin:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        eyes:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        hair:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        top:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        bottom:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        shoes:
-          type: string
-          maxLength: 64
-          pattern: "^[a-z][a-z0-9_]*$"
-        accessory:
-          anyOf:
-            - type: string
+          type: object
+          properties:
+            itemKey:
+              type: string
               maxLength: 64
               pattern: "^[a-z][a-z0-9_]*$"
+          required:
+            - itemKey
+        outfit:
+          $ref: "#/components/schemas/LookPart"
+        hair:
+          anyOf:
+            - $ref: "#/components/schemas/LookPart"
             - type: "null"
       required:
         - body
-        - skin
-        - eyes
+        - outfit
         - hair
-        - top
-        - bottom
-        - shoes
-        - accessory
-      description: "Diện mạo avatar: khoá catalog cho từng lớp."
+      description: "Diện mạo avatar: `body` (thân kèm mắt, ba tông da), `outfit` (trang phục), `hair` (tóc, null là đầu trọc)."
     LookChangedBusEvent:
       type: object
       properties:
@@ -9807,6 +9783,20 @@ components:
         - spaceId
         - data
       description: User đổi diện mạo.
+    LookPart:
+      type: object
+      properties:
+        itemKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z][a-z0-9_]*$"
+        variant:
+          type: string
+          pattern: "^[0-9]{2}$"
+      required:
+        - itemKey
+        - variant
+      description: "Lựa chọn của một lớp có biến thể màu: kiểu (`itemKey`) và số biến thể (`variant`, hai chữ số)."
     MarkNotificationsReadRequest:
       anyOf:
         - type: object

@@ -240,10 +240,17 @@ describe("migrations", () => {
     const u = await makeUser("look");
     await db
       .update(s.users)
-      .set({ look: { hair: "hair_bob_brown" } })
+      .set({
+        look: {
+          body: { itemKey: "body_01" },
+          outfit: { itemKey: "outfit_01", variant: "01" },
+          hair: { itemKey: "hair_01", variant: "02" },
+        },
+      })
       .where(eq(s.users.id, u));
-    const [r] = await raw`SELECT jsonb_typeof(look) AS t, look->>'hair' AS hair FROM users WHERE id = ${u}`;
-    expect(r).toEqual({ t: "object", hair: "hair_bob_brown" });
+    const [r] =
+      await raw`SELECT jsonb_typeof(look) AS t, look#>>'{hair,itemKey}' AS hair FROM users WHERE id = ${u}`;
+    expect(r).toEqual({ t: "object", hair: "hair_01" });
   });
 });
 
@@ -569,16 +576,16 @@ describe("items seed", () => {
     expect(shelf?.maxLevel).toBe(3);
     // temporary wearable sample until packages/core/src/catalog/wearables.ts exists
     const hat = wearableToRow({
-      itemKey: "acc_test_hat",
+      itemKey: "outfit_test_hat",
       kind: "wearable",
       name: "Mũ thử",
       price: 40,
-      layer: "accessory",
+      layer: "outfit",
     });
     await seedItems(db, [...rows, hat]);
     const res = await seedItems(db, rows);
     expect(res.retired).toBe(1);
-    const [h] = await db.select().from(s.items).where(eq(s.items.itemKey, "acc_test_hat"));
+    const [h] = await db.select().from(s.items).where(eq(s.items.itemKey, "outfit_test_hat"));
     expect(h?.retiredAt).not.toBeNull();
     expect(furnitureToRow).toBeDefined();
   });

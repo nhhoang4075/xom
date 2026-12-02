@@ -3,23 +3,17 @@ import type { Look } from "@xom/protocol";
 import type { BakeSurface } from "#src/look/bake.ts";
 import { DEFAULT_LOOK_KEY, LookCache } from "#src/look/look-cache.ts";
 import { lookKey } from "#src/look/look-key.ts";
-import { resolveLook } from "#src/look/resolve-look.ts";
 import { SheetLibrary } from "#src/look/sheet-library.ts";
 import { FakeCanvas, markedSheet, sheetImage, surfaceFactory } from "./fake-canvas.ts";
 
 const BASE: Look = {
-  body: "body_basic",
-  skin: "skin_basic",
-  eyes: "eyes_round",
-  hair: "hair_short",
-  top: "top_tee",
-  bottom: "bottom_jeans",
-  shoes: "shoes_sneakers",
-  accessory: null,
+  body: { itemKey: "body_01" },
+  outfit: { itemKey: "outfit_01", variant: "01" },
+  hair: { itemKey: "hair_01", variant: "01" },
 };
-const TOPS = ["top_tee", "top_shirt", "top_hoodie", "top_polo", "top_sweater"];
+const OUTFITS = ["outfit_01", "outfit_02", "outfit_03", "outfit_04", "outfit_05"];
 
-const withTop = (top: string): Look => ({ ...BASE, top });
+const withOutfit = (itemKey: string): Look => ({ ...BASE, outfit: { itemKey, variant: "01" } });
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function setup(
@@ -36,9 +30,9 @@ function setup(
     retire: (key) => retired.push(key),
     report: (message) => reports.push(message),
   });
-  const entry = (top: string) => {
-    const resolved = resolveLook(withTop(top));
-    return { key: lookKey(resolved), resolved };
+  const entry = (outfit: string) => {
+    const look = withOutfit(outfit);
+    return { key: lookKey(look), look };
   };
   return { cache, published, retired, reports, entry };
 }
@@ -47,15 +41,15 @@ describe("LookCache", () => {
   test("the grey default look is published at once and is what a waiting look shows", () => {
     const { cache, published, entry } = setup();
     expect(published).toEqual([DEFAULT_LOOK_KEY]);
-    const { key, resolved } = entry("top_tee");
-    expect(cache.textureFor(key, resolved)).toBe(DEFAULT_LOOK_KEY);
+    const { key, look } = entry("outfit_01");
+    expect(cache.textureFor(key, look)).toBe(DEFAULT_LOOK_KEY);
   });
 
   test("at most 2 looks are baked per frame: five looks take three frames", async () => {
     const { cache, published, entry } = setup();
-    for (const top of TOPS) {
-      const { key, resolved } = entry(top);
-      cache.textureFor(key, resolved);
+    for (const outfit of OUTFITS) {
+      const { key, look } = entry(outfit);
+      cache.textureFor(key, look);
     }
     await settle();
     const baked = () => published.length - 1;
@@ -69,50 +63,50 @@ describe("LookCache", () => {
 
   test("a baked look is what textureFor returns", async () => {
     const { cache, entry } = setup();
-    const { key, resolved } = entry("top_tee");
-    cache.textureFor(key, resolved);
+    const { key, look } = entry("outfit_01");
+    cache.textureFor(key, look);
     await settle();
     cache.step(0);
-    expect(cache.textureFor(key, resolved)).toBe(key);
+    expect(cache.textureFor(key, look)).toBe(key);
   });
 
   test("a look still waiting for its sheets does not use the frame budget", async () => {
-    const slowFiles = new Set(["top/top-tee.png"]);
+    const slowFiles = new Set(["outfit/outfit-01-01.png"]);
     const { cache, published, entry } = setup((file) =>
       slowFiles.has(file) ? new Promise(() => {}) : Promise.resolve(sheetImage(markedSheet(1))),
     );
-    for (const top of TOPS) {
-      const { key, resolved } = entry(top);
-      cache.textureFor(key, resolved);
+    for (const outfit of OUTFITS) {
+      const { key, look } = entry(outfit);
+      cache.textureFor(key, look);
     }
     await settle();
     cache.step(0);
     expect(published.length - 1).toBe(2);
-    expect(published).not.toContain(entry("top_tee").key);
+    expect(published).not.toContain(entry("outfit_01").key);
   });
 
   test("a look with a missing sheet stays on the grey default, is reported once and costs no budget", async () => {
     const { cache, published, reports, entry } = setup(async (file) =>
-      file === "top/top-tee.png" ? null : sheetImage(markedSheet(1)),
+      file === "outfit/outfit-01-01.png" ? null : sheetImage(markedSheet(1)),
     );
-    for (const top of TOPS) {
-      const { key, resolved } = entry(top);
-      cache.textureFor(key, resolved);
+    for (const outfit of OUTFITS) {
+      const { key, look } = entry(outfit);
+      cache.textureFor(key, look);
     }
     await settle();
     cache.step(0);
     expect(published.length - 1).toBe(2);
-    const tee = entry("top_tee");
-    expect(cache.textureFor(tee.key, tee.resolved)).toBe(DEFAULT_LOOK_KEY);
+    const tee = entry("outfit_01");
+    expect(cache.textureFor(tee.key, tee.look)).toBe(DEFAULT_LOOK_KEY);
     cache.step(16);
-    cache.textureFor(tee.key, tee.resolved);
-    expect(reports.filter((m) => m.includes("top/top-tee.png"))).toHaveLength(1);
+    cache.textureFor(tee.key, tee.look);
+    expect(reports.filter((m) => m.includes("outfit/outfit-01-01.png"))).toHaveLength(1);
   });
 
   test("a sheet of the wrong size makes the look fail and is reported", async () => {
     const { cache, published, reports, entry } = setup(async () => sheetImage(new FakeCanvas(96, 416)));
-    const { key, resolved } = entry("top_tee");
-    cache.textureFor(key, resolved);
+    const { key, look } = entry("outfit_01");
+    cache.textureFor(key, look);
     await settle();
     cache.step(0);
     expect(published).toEqual([DEFAULT_LOOK_KEY]);
@@ -121,8 +115,8 @@ describe("LookCache", () => {
 
   test("a texture is removed 60 s after its last user let go, not before", async () => {
     const { cache, retired, entry } = setup();
-    const { key, resolved } = entry("top_tee");
-    cache.textureFor(key, resolved);
+    const { key, look } = entry("outfit_01");
+    cache.textureFor(key, look);
     await settle();
     cache.step(1000);
     cache.acquire(key);
@@ -140,12 +134,12 @@ describe("LookCache", () => {
 
   test("after a texture is removed the same look is baked again on demand", async () => {
     const { cache, published, entry } = setup();
-    const { key, resolved } = entry("top_tee");
-    cache.textureFor(key, resolved);
+    const { key, look } = entry("outfit_01");
+    cache.textureFor(key, look);
     await settle();
     cache.step(0);
     cache.step(60_000);
-    expect(cache.textureFor(key, resolved)).toBe(DEFAULT_LOOK_KEY);
+    expect(cache.textureFor(key, look)).toBe(DEFAULT_LOOK_KEY);
     cache.step(60_016);
     expect(published.filter((k) => k === key)).toHaveLength(2);
   });

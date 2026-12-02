@@ -59,7 +59,7 @@ export const zonePrivacyEnum = pgEnum("zone_privacy", ZONE_PRIVACIES);
  */
 export const zoneModeEnum = pgEnum("zone_mode", ZONE_MODES);
 /**
- * Enum `look_layer`: các lớp diện mạo của avatar (`body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`).
+ * Enum `look_layer`: các lớp diện mạo của avatar (`body`, `outfit`, `hair`).
  */
 export const lookLayerEnum = pgEnum("look_layer", LOOK_LAYERS);
 /** Enum `item_kind`: `furniture` (đặt trong xóm) hoặc `wearable` (avatar mặc). */

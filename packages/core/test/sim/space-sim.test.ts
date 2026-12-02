@@ -20,14 +20,9 @@ import {
 } from "#src/sim/index.ts";
 
 const look = {
-  body: "body_a",
-  skin: "skin_1",
-  eyes: "eyes_1",
-  hair: "hair_1",
-  top: "top_1",
-  bottom: "bottom_1",
-  shoes: "shoes_1",
-  accessory: null,
+  body: { itemKey: "body_01" },
+  outfit: { itemKey: "outfit_01", variant: "01" },
+  hair: { itemKey: "hair_01", variant: "01" },
 };
 
 const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;

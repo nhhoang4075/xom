@@ -7,16 +7,11 @@ const ME = "0198a000-0000-7000-8000-0000000000a1";
 const YOU = "0198a000-0000-7000-8000-0000000000b2";
 
 const LOOK_A: Look = {
-  body: "body_basic",
-  skin: "skin_basic",
-  eyes: "eyes_round",
-  hair: "hair_short",
-  top: "top_tee",
-  bottom: "bottom_jeans",
-  shoes: "shoes_sneakers",
-  accessory: null,
+  body: { itemKey: "body_01" },
+  outfit: { itemKey: "outfit_01", variant: "01" },
+  hair: { itemKey: "hair_01", variant: "01" },
 };
-const LOOK_B: Look = { ...LOOK_A, top: "top_hoodie", accessory: "acc_glasses" };
+const LOOK_B: Look = { ...LOOK_A, outfit: { itemKey: "outfit_02", variant: "03" }, hair: null };
 
 function avatar(userId: string, shortId: number, look: Look) {
   return {

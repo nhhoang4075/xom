@@ -2,34 +2,18 @@ import { describe, expect, test } from "bun:test";
 import type { Look } from "@xom/protocol";
 import { LookBaker, mirrorRightRows, type SheetImage } from "#src/look/bake.ts";
 import { layerPlan } from "#src/look/layer-plan.ts";
-import { resolveLook } from "#src/look/resolve-look.ts";
 import { FRAME_HEIGHT, FRAME_WIDTH, SHEET_HEIGHT, SHEET_WIDTH } from "#src/look/sheet-layout.ts";
 import { asFake, FakeCanvas, markedSheet, sheetImage, surfaceFactory } from "./fake-canvas.ts";
 
 const FULL: Look = {
-  body: "body_basic",
-  skin: "skin_basic",
-  eyes: "eyes_round",
-  hair: "hair_long",
-  top: "top_tee",
-  bottom: "bottom_jeans",
-  shoes: "shoes_sneakers",
-  accessory: "acc_backpack",
+  body: { itemKey: "body_02" },
+  outfit: { itemKey: "outfit_01", variant: "10" },
+  hair: { itemKey: "hair_26", variant: "07" },
 };
 
-const SPEC_ORDER = [
-  "hair/hair-long-back.png",
-  "accessory/acc-backpack-back.png",
-  "body/body-basic.png",
-  "eyes/eyes-round.png",
-  "shoes/shoes-sneakers.png",
-  "bottom/bottom-jeans.png",
-  "top/top-tee.png",
-  "hair/hair-long.png",
-  "accessory/acc-backpack.png",
-];
+const SPEC_ORDER = ["body/body-02.png", "outfit/outfit-01-10.png", "hair/hair-26-07.png"];
 
-const plan = (look: Look = FULL) => layerPlan(resolveLook(look));
+const plan = (look: Look = FULL) => layerPlan(look);
 
 function markedLibrary(files: readonly string[]) {
   const sheets = new Map(files.map((file, index) => [file, markedSheet(index + 1)]));
@@ -82,74 +66,47 @@ describe("mirrorRightRows (spec/13 §3)", () => {
 });
 
 describe("LookBaker (spec/13 §4, §8)", () => {
-  test("layers are drawn in the nine-step order onto a 192 x 832 canvas", () => {
+  test("layers are drawn in the three-step order onto a 192 x 832 canvas", () => {
     const baker = new LookBaker({ createSurface: surfaceFactory(), sheet: markedLibrary(SPEC_ORDER) });
     const out = asFake(baker.bake(plan()));
     expect([out.width, out.height]).toEqual([192, 832]);
-    expect(out.drawnMarkers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(out.drawnMarkers).toEqual([1, 2, 3]);
   });
   test("a later layer covers an earlier one on the same pixel", () => {
     const baker = new LookBaker({ createSurface: surfaceFactory(), sheet: markedLibrary(SPEC_ORDER) });
-    expect(asFake(baker.bake(plan())).pixel(0, 0)).toEqual([9, 0, 0, 255]);
+    expect(asFake(baker.bake(plan())).pixel(0, 0)).toEqual([3, 0, 0, 255]);
   });
-  test("a recoloured and mirrored layer is prepared once per file and variant and reused by the next look", () => {
+  test("a mirrored layer is prepared once per file and reused by the next look", () => {
     const log = { created: [] as FakeCanvas[] };
     const baker = new LookBaker({ createSurface: surfaceFactory(log), sheet: markedLibrary(SPEC_ORDER) });
     baker.bake(plan());
     const afterFirst = log.created.length;
-    expect(afterFirst).toBe(10);
+    expect(afterFirst).toBe(4);
     baker.bake(plan());
     expect(log.created.length).toBe(afterFirst + 1);
   });
-  test("another variant of the same item is prepared again", () => {
+  test("another variant of the same style is another file and is prepared again", () => {
     const log = { created: [] as FakeCanvas[] };
-    const baker = new LookBaker({ createSurface: surfaceFactory(log), sheet: markedLibrary(SPEC_ORDER) });
-    const red = plan();
-    const topIndex = red.findIndex((draw) => draw.layer === "top");
-    baker.bake(red);
+    const files = [...SPEC_ORDER, "outfit/outfit-01-03.png"];
+    const baker = new LookBaker({ createSurface: surfaceFactory(log), sheet: markedLibrary(files) });
+    baker.bake(plan());
     const before = log.created.length;
-    const other = red.map((draw, i) =>
-      i === topIndex ? { ...draw, channels: [{ channel: "primary" as const, variant: "red" }] } : draw,
-    );
-    baker.bake(other);
+    baker.bake(plan({ ...FULL, outfit: { itemKey: "outfit_01", variant: "03" } }));
     expect(log.created.length).toBe(before + 2);
   });
-  test("a mirrored layer fills its right row from its left row in the result", () => {
-    const sheet = new FakeCanvas(SHEET_WIDTH, SHEET_HEIGHT);
-    sheet.setPixel(2, FRAME_HEIGHT + 7, [200, 1, 1, 255]);
-    const baker = new LookBaker({
-      createSurface: surfaceFactory(),
-      sheet: (file) => (file === "body/body-basic.png" ? sheetImage(sheet) : undefined),
-    });
-    const bodyOnly = plan().filter((draw) => draw.layer === "body");
-    const out = asFake(baker.bake(bodyOnly));
-    expect(out.pixel(FRAME_WIDTH - 1 - 2, 2 * FRAME_HEIGHT + 7)).toEqual([200, 1, 1, 255]);
-    expect(out.pixel(2, FRAME_HEIGHT + 7)).toEqual([200, 1, 1, 255]);
-  });
-  test("a layer with mirrorRight off keeps its right row as drawn", () => {
-    const sheet = new FakeCanvas(SHEET_WIDTH, SHEET_HEIGHT);
-    sheet.setPixel(2, FRAME_HEIGHT + 7, [200, 1, 1, 255]);
-    sheet.setPixel(9, 2 * FRAME_HEIGHT + 7, [7, 7, 7, 255]);
-    const baker = new LookBaker({ createSurface: surfaceFactory(), sheet: () => sheetImage(sheet) });
-    const draws = plan({ ...FULL, hair: "hair_side_part", accessory: null }).filter(
-      (d) => d.layer === "hair",
-    );
-    const out = asFake(baker.bake(draws));
-    expect(out.pixel(9, 2 * FRAME_HEIGHT + 7)).toEqual([7, 7, 7, 255]);
-    expect(out.pixel(FRAME_WIDTH - 1 - 2, 2 * FRAME_HEIGHT + 7)[3]).toBe(0);
-  });
-  test("a layer whose colours are swapped lands recoloured in the result", () => {
-    const sheet = new FakeCanvas(SHEET_WIDTH, SHEET_HEIGHT);
-    sheet.setPixel(0, 0, [0x8f, 0xb3, 0xe0, 255]);
-    const baker = new LookBaker({ createSurface: surfaceFactory(), sheet: () => sheetImage(sheet) });
-    const draws = plan({ ...FULL, top: "top_shirt", hair: "hair_short", accessory: null }).filter(
-      (d) => d.layer === "top",
-    );
-    expect(asFake(baker.bake(draws)).pixel(0, 0)).toEqual([0xff, 0xff, 0xff, 255]);
+  test("every layer fills its right row from its left row in the result, hair included", () => {
+    for (const layer of ["body", "outfit", "hair"] as const) {
+      const sheet = new FakeCanvas(SHEET_WIDTH, SHEET_HEIGHT);
+      sheet.setPixel(2, FRAME_HEIGHT + 7, [200, 1, 1, 255]);
+      const baker = new LookBaker({ createSurface: surfaceFactory(), sheet: () => sheetImage(sheet) });
+      const out = asFake(baker.bake(plan().filter((draw) => draw.layer === layer)));
+      expect(out.pixel(FRAME_WIDTH - 1 - 2, 2 * FRAME_HEIGHT + 7)).toEqual([200, 1, 1, 255]);
+      expect(out.pixel(2, FRAME_HEIGHT + 7)).toEqual([200, 1, 1, 255]);
+    }
   });
   test("a missing sheet and a sheet of the wrong size are refused", () => {
     const missing = new LookBaker({ createSurface: surfaceFactory(), sheet: () => undefined });
-    expect(() => missing.bake(plan())).toThrow("hair/hair-long-back.png");
+    expect(() => missing.bake(plan())).toThrow("body/body-02.png");
     const small = new FakeCanvas(96, 416);
     const wrong = new LookBaker({ createSurface: surfaceFactory(), sheet: () => sheetImage(small) });
     expect(() => wrong.bake(plan())).toThrow("expected 192x832");
@@ -160,6 +117,6 @@ describe("LookBaker (spec/13 §4, §8)", () => {
     baker.bake(plan());
     const before = log.created.length;
     baker.bake(plan());
-    expect(log.created.length - before).toBe(10);
+    expect(log.created.length - before).toBe(4);
   });
 });
