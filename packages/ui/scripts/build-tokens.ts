@@ -17,8 +17,6 @@ const colorVars = (mode: "light" | "dark") =>
 const shadowVars = (mode: "light" | "dark") =>
   Object.entries(tokens.shadow[mode]).map(([k, val]) => v(`shadow-${k}`, val));
 
-out.push("/* Sinh tự động từ tokens.json bằng `bun run tokens`. Không sửa tay. */");
-out.push('/* Chủ đề: mặc định theo hệ thống; ép bằng <html data-theme="light|dark">. */');
 out.push("");
 out.push(":root {");
 out.push("  color-scheme: light dark;");
@@ -56,7 +54,6 @@ out.push(':root[data-theme="light"] {');
 out.push("  color-scheme: light;");
 out.push("}");
 out.push("");
-out.push("/* Giảm chuyển động: mọi thời lượng về gần 0, giữ thay đổi trạng thái tức thì. */");
 out.push("@media (prefers-reduced-motion: reduce) {");
 out.push("  :root {");
 for (const k of Object.keys(tokens.motion.duration)) out.push(`    --xom-duration-${k}: 1ms;`);
@@ -71,7 +68,6 @@ for (const [k, v] of Object.entries(tokens.motion.duration)) {
 }
 out.push("}");
 out.push("");
-out.push("/* Giảm trong suốt: HUD gần như đặc để chữ luôn đọc rõ trên bản đồ. */");
 out.push("@media (prefers-reduced-transparency: reduce) {");
 out.push("  :root { --xom-blur-hud: 0px; --xom-color-hud: var(--xom-color-hud-solid); }");
 out.push("}");

@@ -11,9 +11,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400&display=swap" rel="stylesheet">
 <style>
 /* ===== Token: chép nguyên từ packages/ui/tokens/tokens.css (bun run preview trong packages/ui) ===== */
-/* Sinh tự động từ tokens.json bằng `bun run tokens`. Không sửa tay. */
-/* Chủ đề: mặc định theo hệ thống; ép bằng <html data-theme="light|dark">. */
-
 :root {
   color-scheme: light dark;
   --xom-palette-gray-0: #ffffff;
@@ -440,7 +437,6 @@
   color-scheme: light;
 }
 
-/* Giảm chuyển động: mọi thời lượng về gần 0, giữ thay đổi trạng thái tức thì. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --xom-duration-instant: 1ms;
@@ -468,7 +464,6 @@
   --xom-duration-reward: 1200ms;
 }
 
-/* Giảm trong suốt: HUD gần như đặc để chữ luôn đọc rõ trên bản đồ. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --xom-blur-hud: 0px;

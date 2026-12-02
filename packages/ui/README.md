@@ -50,6 +50,13 @@ Quy ước code: không comment trong code, giải thích nằm ở README của
 
 ## Token được sinh thế nào
 
+Script không ghi comment vào `tokens.css`; các quy ước của file sinh ra ghi ở đây:
+
+- File sinh từ `tokens/tokens.json` bằng `bun run tokens`, không sửa tay.
+- Chủ đề mặc định theo hệ thống; ép bằng `<html data-theme="light|dark">`.
+- Khi giảm chuyển động, mọi thời lượng về gần 0 và thay đổi trạng thái vẫn tức thì.
+- Khi giảm trong suốt, HUD gần như đặc để chữ luôn đọc rõ trên bản đồ.
+
 `tokens.json` -> `scripts/build-tokens.ts` -> `tokens/tokens.css` (rồi Biome format) -> `scripts/build-preview.ts` nhúng CSS vào `design/ui-preview.src.html` để ra `design/ui-preview.html`. Chỉ sửa `tokens.json`, rồi chạy:
 
 ```sh
