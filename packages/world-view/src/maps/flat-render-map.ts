@@ -20,6 +20,8 @@ export function flatRenderMap(
     floor: { tiles: [{ color: FLOOR_COLOR, ops: [] }], rows: floorRows },
     floorShadows: { tiles: [], rows: floorRows.map((r) => r.map(() => EMPTY_TILE)) },
     walls: { tiles: [{ color: WALL_COLOR, ops: [] }], rows: wallRows },
+    itemKinds: [],
+    items: [],
     zones: data.zones.map(({ mapKey, name, privacy, mode, rect }) => ({ mapKey, name, privacy, mode, rect })),
     areas: data.areas.map(({ areaKey, bounds }) => ({ areaKey, bounds })),
     spawns: data.spawns,

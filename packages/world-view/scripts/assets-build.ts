@@ -1,12 +1,13 @@
 // TODO(spec/12 §1.3): production upload to R2 under `world/` (apps/web serves `/world/*` from public/ in dev only).
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { PNG } from "pngjs";
 import {
   ART_SCALE,
   BASE_LAYERS,
   type DrawOp,
   gridOf,
+  itemSheetFile,
   type RenderMap,
   type SheetKey,
   TILESET_COLUMNS,
@@ -16,6 +17,8 @@ import {
   tilesetFile,
 } from "#src/maps/render-map.ts";
 import teamOfficeJson from "#src/maps/team-office.render.json" with { type: "json" };
+import { bakeItemSheet } from "./bake-item-sheet.ts";
+import { compositeOver } from "./composite-pixel.ts";
 
 const map = teamOfficeJson as unknown as RenderMap;
 const repoRoot = join(import.meta.dir, "../../..");
@@ -38,16 +41,6 @@ function findAssetsDir(): string | null {
   return candidates.find((d) => existsSync(join(d, "limezu-full"))) ?? null;
 }
 
-function over(dst: Buffer, d: number, r: number, g: number, b: number, a: number): void {
-  if (a === 0) return;
-  const da = (dst[d + 3] as number) / 255;
-  const sa = a / 255;
-  const oa = sa + da * (1 - sa);
-  for (const [i, v] of [r, g, b].entries())
-    dst[d + i] = Math.round((v * sa + (dst[d + i] as number) * da * (1 - sa)) / oa);
-  dst[d + 3] = Math.round(oa * 255);
-}
-
 const parseColor = (c: string): [number, number, number, number] => [
   Number.parseInt(c.slice(1, 3), 16),
   Number.parseInt(c.slice(3, 5), 16),
@@ -63,7 +56,7 @@ function bakeTile(ops: readonly DrawOp[], sheets: Record<SheetKey, PNG>, size: n
       const [, color, x, y, w, h] = op;
       const [r, g, b, a] = parseColor(color);
       for (let py = y * k; py < (y + h) * k; py++)
-        for (let px = x * k; px < (x + w) * k; px++) over(tile, (py * size + px) * 4, r, g, b, a);
+        for (let px = x * k; px < (x + w) * k; px++) compositeOver(tile, (py * size + px) * 4, r, g, b, a);
       continue;
     }
     const [, key, sx, sy, sw, sh, dx, dy, dw, dh] = op;
@@ -72,7 +65,7 @@ function bakeTile(ops: readonly DrawOp[], sheets: Record<SheetKey, PNG>, size: n
       for (let px = 0; px < dw * k; px++) {
         const s =
           ((sy + Math.floor((py * sh) / (dh * k))) * src.width + sx + Math.floor((px * sw) / (dw * k))) * 4;
-        over(
+        compositeOver(
           tile,
           ((dy * k + py) * size + dx * k + px) * 4,
           src.data[s] as number,
@@ -135,3 +128,19 @@ for (const layer of BASE_LAYERS) {
   writeFileSync(join(outDir, file), PNG.sync.write(png));
   console.log(`${file}: ${tiles.length} tiles, ${png.width}x${png.height}`);
 }
+
+const limezuRoot = join(assetsDir, "limezu-full");
+const sheetCache = new Map<string, PNG>();
+const loadSheet = (file: string): PNG => {
+  const cached = sheetCache.get(file);
+  if (cached) return cached;
+  const png = PNG.sync.read(readFileSync(join(limezuRoot, file)));
+  sheetCache.set(file, png);
+  return png;
+};
+for (const kind of map.itemKinds) {
+  const target = join(outDir, itemSheetFile(map.mapKey, kind.key));
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, PNG.sync.write(bakeItemSheet(kind, loadSheet)));
+}
+console.log(`${map.itemKinds.length} item sheets in ${join(outDir, map.mapKey, "items")}`);

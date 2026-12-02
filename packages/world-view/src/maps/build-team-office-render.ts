@@ -1,3 +1,4 @@
+import { buildTeamOfficeItems, type TeamOfficeItemsExport } from "#src/maps/build-team-office-items.ts";
 import {
   type DrawOp,
   EMPTY_TILE,
@@ -148,7 +149,11 @@ export interface TeamOfficeCollision {
   hitbox: { w: number; h: number };
 }
 
-export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamOfficeCollision): RenderMap {
+export function buildTeamOfficeRender(
+  layout: TeamOfficeLayout,
+  collision: TeamOfficeCollision,
+  exported: TeamOfficeItemsExport,
+): RenderMap {
   const [W, H] = layout.size;
   const inBounds = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
   const isWall = (x: number, y: number) => inBounds(x, y) && layout.walls[y]?.[x] === "#";
@@ -332,6 +337,7 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
     floor: floorGrid.build(),
     floorShadows: shadowGrid.build(),
     walls,
+    ...buildTeamOfficeItems(layout, exported),
     zones: layout.zones.map((z) => ({
       mapKey: strip(z.key),
       name: z.title,

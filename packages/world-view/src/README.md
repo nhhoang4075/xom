@@ -7,10 +7,10 @@ Purpose: the public entry of `@xom/world-view` and the boot of the Phaser game f
 | File | What it does |
 |---|---|
 | `index.ts` | Public exports: `createWorldView`, `flatRenderMap`, `renderMapFor`, and the types of the render map and the scene input |
-| `create-world-view.ts` | Starts the Phaser game inside a parent element and returns the `WorldView` handle (`canvas`, `destroy`) |
+| `create-world-view.ts` | Starts the Phaser game inside a parent element and returns the `WorldView` handle (`canvas`, `setCollisionDebug`, `destroy`) |
 | `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `ZoneSnapshot`, `WorldColors`, `WorldViewSource` |
 
-Subfolders: `avatar/` (placeholder colour), `camera/` (zoom rules), `maps/` (render data), `scene/` (Phaser scene).
+Subfolders: `avatar/` (placeholder colour), `camera/` (zoom rules), `items/` (item geometry and door rules), `maps/` (render data), `scene/` (Phaser scene).
 
 ## Non-obvious rules
 
@@ -19,7 +19,9 @@ Subfolders: `avatar/` (placeholder colour), `camera/` (zoom rules), `maps/` (ren
 - `WorldViewSource` is read-only. It is implemented by the web app over its `WorldModel`. Avatar positions are foot midpoints in world px, already interpolated for `now`, on the same clock as the model (`performance.now()`).
 - The caller adds `role`, `tabindex` and a label to the canvas. The factory does not.
 - Phaser calls `preventDefault()` on mousedown, so the canvas would not take DOM focus on click. Keyboard movement only works while the map has focus (`spec/10-ui.md` §7.1), so the canvas is focused explicitly on pointer down.
-- `assetBase` defaults to `/world`. The tilesets are expected at `<assetBase>/team_office-floor.png` and the other sheets next to it.
+- `assetBase` defaults to `/world`. The tilesets are expected at `<assetBase>/team_office-floor.png` and the other sheets next to it; item sheets are at `<assetBase>/team_office/items/<item-key-kebab>.png`.
+- `collision` defaults to the `@xom/core` data of the map template (`collisionMapFor`). The overlay and the door states read it; nothing in the view writes it.
+- The collision overlay is off by default. Backquote toggles it while the canvas has focus (`COLLISION_DEBUG_KEY_CODE`); `collisionDebug: true` or `setCollisionDebug(true)` turns it on from the caller.
 - `scene-input.ts` contains only types, so importing it adds nothing at runtime.
 
 ## Testing

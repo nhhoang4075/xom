@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#scripts/*": "./scripts/*",
     "#src/*": "./src/*"
   },
   "description": "Phaser 4: chỉ vẽ trạng thái thế giới (sàn, tường, phòng, avatar); không mạng, không DB, không React.",
