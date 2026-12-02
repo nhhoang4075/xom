@@ -110,6 +110,17 @@ export const ZoneUnlocked = defineMessage(
   },
 );
 
+export const ZoneAccessChanged = defineMessage(
+  "zone:access_changed",
+  { zoneIds: z.array(Id), t: EpochMs },
+  {
+    direction: "s2c",
+    summary:
+      "Danh sách zone riêng tư người nhận được vào (zone_access) vừa đổi. Thay toàn bộ danh sách đã biết, kể cả danh sách rỗng.",
+    audience: "chỉ người có danh sách đổi",
+  },
+);
+
 export const ZoneKnock = defineMessage(
   "zone:knock",
   { clientMsgId: ClientMsgId, zoneId: Id },

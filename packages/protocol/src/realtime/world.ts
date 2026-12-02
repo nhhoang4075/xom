@@ -128,10 +128,12 @@ export const SpaceSnapshot = defineMessage(
     areas: z.array(z.object({ areaKey: MapKey, state: z.enum(AREA_STATES) })),
     spaceItems: z.array(SpaceItem),
     activeMeetups: z.array(MeetupBrief),
+    zoneAccess: z.array(Id).optional(),
   },
   {
     direction: "s2c",
-    summary: "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa.",
+    summary:
+      "Toàn bộ trạng thái space, gửi khi vào, khi nối lại và khi dịch chuyển xa. zoneAccess là danh sách zone riêng tư người nhận được vào (zone_access).",
     audience: "người vừa join",
   },
 );
