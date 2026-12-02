@@ -1,13 +1,14 @@
 /** Adapts the {@link WorldModel} to the read-only state the Phaser world view draws. Pure: no DOM, no React. */
 import type { WorldViewSource } from "@xom/world-view";
-import { positionAt, type WorldModel } from "#src/lib/world/model.ts";
+import type { WorldModel } from "#src/lib/world/model.ts";
 
-/** A {@link WorldViewSource} over `model`. Positions are interpolated for the frame time `now` (`performance.now()`). */
+/** A {@link WorldViewSource} over `model`. Positions are predicted (own avatar) or interpolated (others) for the frame time `now` (`performance.now()`). */
 export function worldViewSource(model: WorldModel): WorldViewSource {
   return {
-    avatars: (now) =>
-      [...model.avatars.values()].map((a) => {
-        const { x, y } = positionAt(a, now);
+    avatars: (now) => {
+      model.advance(now);
+      return [...model.avatars.values()].map((a) => {
+        const { x, y } = model.positionOf(a, now);
         return {
           shortId: a.shortId,
           userId: a.userId,
@@ -17,7 +18,8 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
           dir: a.dir,
           isSelf: a.shortId === model.selfShortId,
         };
-      }),
+      });
+    },
     zones: () =>
       [...model.zones.values()].map((z) => ({
         mapKey: z.mapKey,

@@ -81,9 +81,12 @@ export class WorldClient {
     return true;
   }
 
-  /** Gửi ý định di chuyển `avatar:move` (số thứ tự `seq` tăng dần); `dx`, `dy` là -1, 0 hoặc 1. */
-  move(dx: -1 | 0 | 1, dy: -1 | 0 | 1): void {
-    this.send({ type: "avatar:move", seq: ++this.seq, dx, dy });
+  /** Gửi ý định di chuyển `avatar:move` (số thứ tự `seq` tăng dần); `dx`, `dy` là -1, 0 hoặc 1. Trả `seq` đã gửi, hoặc `null` nếu socket chưa mở. */
+  move(dx: -1 | 0 | 1, dy: -1 | 0 | 1): number | null {
+    const seq = this.seq + 1;
+    if (!this.send({ type: "avatar:move", seq, dx, dy })) return null;
+    this.seq = seq;
+    return seq;
   }
 
   /** Gửi `chat:send` vào kênh cả xóm (`space`) hoặc phòng đang đứng (`zone`). */

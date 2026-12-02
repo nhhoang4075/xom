@@ -3,6 +3,9 @@
  * every REPEAT_MS (100 ms, well under the TTL, under the 20/s rate limit). A direction change is sent at once.
  */
 
+/** Hằng số: khoảng cách tối thiểu giữa hai lần gửi (ms); 50 ms = tối đa 20 `avatar:move` mỗi giây (spec/04 §3, giới hạn của world). */
+export const MIN_SEND_GAP_MS = 50;
+
 /** Hằng số: chu kỳ gửi lại hướng đi khi giữ phím (ms). */
 export const REPEAT_MS = 100;
 
@@ -17,10 +20,21 @@ const KEY_DIRS: Record<string, "up" | "down" | "left" | "right"> = {
   arrowright: "right",
 };
 
-/** Chuẩn hoá `KeyboardEvent.key` thành phím di chuyển (WASD hoặc mũi tên, chữ thường), hoặc `null` nếu không phải phím di chuyển. */
-export function moveKey(key: string): string | null {
-  const k = key.toLowerCase();
-  return k in KEY_DIRS ? k : null;
+/** Physical keys (`KeyboardEvent.code`) that move the avatar, mapped to the names used by {@link intentFromKeys}. `code` is used, not `key`, because with an IME (Vietnamese Telex) `key` differs between keydown and keyup ("Process", "đ"), which leaves a key stuck as held. */
+const CODE_KEYS: Record<string, string> = {
+  KeyW: "w",
+  ArrowUp: "arrowup",
+  KeyS: "s",
+  ArrowDown: "arrowdown",
+  KeyA: "a",
+  ArrowLeft: "arrowleft",
+  KeyD: "d",
+  ArrowRight: "arrowright",
+};
+
+/** Maps `KeyboardEvent.code` to a movement key name (WASD or arrows), or `null` if it is not a movement key. */
+export function moveKey(code: string): string | null {
+  return CODE_KEYS[code] ?? null;
 }
 
 /** Ý định di chuyển gửi cho server (`avatar:move`): `dx`, `dy` là -1, 0 hoặc 1; server mới là bên tính vị trí. */
@@ -48,6 +62,8 @@ export class InputRepeater {
   private keys = new Set<string>();
   private sent: Intent = { dx: 0, dy: 0 };
   private lastSentAt = Number.NEGATIVE_INFINITY;
+  /** A change arrived inside the minimum gap; the latest direction is sent when the gap ends. */
+  private deferred = false;
 
   constructor(
     private send: (intent: Intent) => void,
@@ -75,6 +91,14 @@ export class InputRepeater {
   /** Gọi từ bộ hẹn giờ (khoảng 50 ms một lần): gửi lại hướng đang giữ khi sắp hết hạn bên server. */
   tick(now: number): void {
     const cur = intentFromKeys(this.keys);
+    if (this.deferred) {
+      if (now - this.lastSentAt < MIN_SEND_GAP_MS) return;
+      this.deferred = false;
+      if (cur.dx !== this.sent.dx || cur.dy !== this.sent.dy) {
+        this.emit(cur, now);
+        return;
+      }
+    }
     if (cur.dx === 0 && cur.dy === 0) return;
     if (now - this.lastSentAt >= this.repeatMs) this.emit(cur, now);
   }
@@ -85,6 +109,10 @@ export class InputRepeater {
   }
 
   private emit(intent: Intent, now: number): void {
+    if (now - this.lastSentAt < MIN_SEND_GAP_MS) {
+      this.deferred = true;
+      return;
+    }
     this.sent = intent;
     this.lastSentAt = now;
     this.send(intent);

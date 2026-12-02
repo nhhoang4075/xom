@@ -1,5 +1,6 @@
 "use client";
 
+import { createMap, TICK_MS, templateMap } from "@xom/core/sim";
 import type { Member, Space } from "@xom/protocol";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -55,6 +56,12 @@ export default function SpacePage() {
       .catch(() => {});
   }, [me, spaceId]);
 
+  // The predictor uses the same template map as the server; no prediction until it is known.
+  const templateKey = space?.templateKey;
+  useEffect(() => {
+    if (templateKey) model.setMap(createMap(templateMap(templateKey)));
+  }, [model, templateKey]);
+
   // realtime connection
   useEffect(() => {
     if (!me) return;
@@ -89,16 +96,20 @@ export default function SpacePage() {
 
   // keyboard → movement intents (chỉ khi bản đồ đang có focus theo spec/10-ui.md §7.1)
   useEffect(() => {
-    const repeater = new InputRepeater(({ dx, dy }) => clientRef.current?.move(dx, dy));
+    // Repeat at the tick rate so every local prediction tick has its own seq (spec/04 §3: repeat at most every 100 ms, max 20/s).
+    const repeater = new InputRepeater(({ dx, dy }) => {
+      const seq = clientRef.current?.move(dx, dy);
+      if (seq) model.predictor?.input(dx, dy, seq);
+    }, TICK_MS);
     const down = (e: KeyboardEvent) => {
-      const k = moveKey(e.key);
+      const k = moveKey(e.code);
       if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
       if (!canMove(document.activeElement, canvasRef.current)) return;
       e.preventDefault();
       if (!e.repeat) repeater.press(k, performance.now());
     };
     const up = (e: KeyboardEvent) => {
-      const k = moveKey(e.key);
+      const k = moveKey(e.code);
       if (k) repeater.release(k, performance.now());
     };
     const stop = () => repeater.releaseAll(performance.now());
@@ -106,7 +117,7 @@ export default function SpacePage() {
     window.addEventListener("keyup", up);
     window.addEventListener("blur", stop);
     document.addEventListener("visibilitychange", stop);
-    const timer = setInterval(() => repeater.tick(performance.now()), 50);
+    const timer = setInterval(() => repeater.tick(performance.now()), 10);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
@@ -114,7 +125,7 @@ export default function SpacePage() {
       document.removeEventListener("visibilitychange", stop);
       clearInterval(timer);
     };
-  }, []);
+  }, [model]);
 
   // 1 Hz tick so timed prompts (blocked hint, knock expiry) disappear by themselves
   const [now, setNow] = useState(() => Date.now());

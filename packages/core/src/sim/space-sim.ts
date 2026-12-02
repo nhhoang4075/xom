@@ -26,28 +26,25 @@ import {
   type Role,
 } from "#src/rules/zone.ts";
 import { createMap, type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "./map.ts";
-import { pointInShape } from "./shapes.ts";
+import {
+  applyInputs,
+  type BlockReason,
+  canStand,
+  capInputQueue,
+  type EntryVerdict,
+  footTx,
+  footTy,
+  type Intent,
+  type StandContext,
+  stepPosition,
+  syncDoors,
+  zoneAtFoot,
+} from "./movement.ts";
 
 // ---------- hằng số ----------
 
-/** Tần số mô phỏng: 15 tick mỗi giây (Hz). World gọi `tick()` đúng nhịp này (spec 04 §3). */
-export const TICK_HZ = 15;
-/** Độ dài một tick, mili giây (1000 / {@link TICK_HZ} ≈ 66,7 ms). */
-export const TICK_MS = 1000 / TICK_HZ;
-/** Tốc độ đi của avatar: 4 ô/giây = 128 px/giây (đề xuất, spec 04 §3); đi chéo chuẩn hoá. */
-export const SPEED_PX_PER_S = 4 * TILE_PX;
-/** Quãng đường tối đa mỗi tick, pixel. Tốc độ cố định, client chạy cùng hằng số để dự đoán. */
-export const STEP_PX = SPEED_PX_PER_S / TICK_HZ;
-/** Mỗi tick áp tối đa 2 input của một avatar; quá thì giữ input mới nhất (spec 04 §3). */
-export const MAX_INPUTS_PER_TICK = 2;
-/** Input cũ hơn mức này (300 ms) mà chưa có input mới thì coi như đã dừng (client lặp ≥ 20 lần/giây khi đang đi). */
-export const INTENT_TTL_MS = 300;
 /** Ân hạn khi mất kết nối không chủ động: 30 giây (ms) (đề xuất, spec 04 §2). Hết hạn thì avatar rời hẳn. */
 export const GRACE_MS = 30_000;
-/** Foot box width: 28 px (spec 12 §3). The box spans x - 14 .. x + 14 around the foot point. */
-export const HITBOX_W = 28;
-/** Foot box height: 14 px (spec 12 §3). The box spans y - 14 .. y; the foot point is the bottom edge (y down). */
-export const HITBOX_H = 14;
 /** Xin vào (knock): phải đứng cách ranh giới zone tối đa 2 ô (64 px) (đề xuất, spec 04 §8). */
 export const KNOCK_MAX_DISTANCE_PX = 2 * TILE_PX;
 /** Người đang xin vào mà rời xa hơn 4 ô (128 px) khỏi zone thì lượt xin tự huỷ (đề xuất, spec 04 §8). */
@@ -60,8 +57,6 @@ export const SPAWN_JITTER_TILES = 2;
 export const PROXIMITY_ON_TILES = 3;
 /** Proximity (media): tắt khi hai avatar cách > 3,6 ô (trễ hysteresis để không chớp tắt). */
 export const PROXIMITY_OFF_TILES = 3.6;
-
-const EPS = 1e-6;
 
 // ---------- kiểu công khai ----------
 
@@ -191,7 +186,7 @@ interface Avatar {
   moving: boolean;
   presence: Presence;
   zoneId: string | null;
-  intent: { dx: number; dy: number; at: number };
+  intent: Intent;
   queue: MoveInput[];
   lastSeq: number;
   /** Ân hạn: tới lúc này thì rời hẳn; null = đang kết nối. */
@@ -215,12 +210,6 @@ interface KnockRec extends Knock {
 
 type Reject = { code: ErrorCode; detail?: string; retryAfterMs?: number };
 
-type BlockReason = Msg<"zone:blocked">["reason"];
-interface Blocked {
-  zoneId: string;
-  reason: BlockReason;
-}
-
 /** Phần của JoinParams mà chọn chỗ đứng cần. */
 type SpawnParams = Pick<JoinParams, "role" | "zoneAccess" | "savedPosition">;
 
@@ -232,8 +221,6 @@ type Subject = Pick<Avatar, "role" | "zoneId" | "zoneAccess" | "passes">;
 const emptyResult = (): SimResult => ({ out: [], facts: [] });
 const toUser = (userId: string): Target => ({ kind: "users", userIds: [userId] });
 const dirIndex = (d: Dir) => DIRS.indexOf(d);
-const footTx = (x: number) => Math.floor(x / TILE_PX);
-const footTy = (y: number) => Math.floor((y - EPS) / TILE_PX);
 
 function dirFromInput(dx: number, dy: number, fallback: Dir): Dir {
   if (dx < 0) return "left";
@@ -517,7 +504,7 @@ export class SpaceSim {
     if (input.seq <= lastQueued) return r;
     av.queue.push({ seq: input.seq, dx: input.dx, dy: input.dy, dir: input.dir });
     // Chặn hàng đợi phình khi tick chậm: chỉ cần giữ input mới nhất.
-    if (av.queue.length > MAX_INPUTS_PER_TICK) av.queue.splice(0, av.queue.length - MAX_INPUTS_PER_TICK);
+    capInputQueue(av.queue);
     return r;
   }
 
@@ -568,96 +555,46 @@ export class SpaceSim {
     return r;
   }
 
-  /** A door is open while any avatar foot point (x, y - 1) is inside one of its trigger shapes, closed otherwise. Doors with a `press` trigger are skipped. */
+  /** Doors follow avatar foot points; see {@link syncDoors}. */
   private updateDoors(): void {
-    for (const door of this.map.doors) {
-      // TODO(spec/12 §4.3): handle press triggers once an interact message exists in spec/04
-      if (door.trigger === "press") continue;
-      let open = false;
-      for (const av of this.avatars.values()) {
-        if (door.triggers.some((t) => pointInShape(t, av.x, av.y - 1))) {
-          open = true;
-          break;
-        }
-      }
-      this.map.setDoorOpen(door.doorKey, open);
-    }
+    syncDoors(this.map, this.avatars.values());
   }
 
   private applyInputs(av: Avatar, now: number): void {
     if (av.graceUntil !== null) return;
     const inputs = av.queue.splice(0);
     for (const i of inputs) {
-      av.intent = { dx: i.dx, dy: i.dy, at: now };
       av.lastSeq = i.seq;
       av.dir = i.dir ?? dirFromInput(i.dx, i.dy, av.dir);
     }
-    if (now - av.intent.at > INTENT_TTL_MS) av.intent = { dx: 0, dy: 0, at: av.intent.at };
+    av.intent = applyInputs(av.intent, inputs, now);
   }
 
   private stepAvatar(av: Avatar, now: number, r: SimResult): void {
-    const { dx, dy } = av.intent;
     av.moving = false;
-    if ((dx === 0 && dy === 0) || av.graceUntil !== null) return;
-    const norm = dx !== 0 && dy !== 0 ? Math.SQRT1_2 : 1;
-    const startX = av.x;
-    const startY = av.y;
-    const blocked: Blocked[] = [];
-    this.moveAxis(av, "x", dx * STEP_PX * norm, now, blocked);
-    this.moveAxis(av, "y", dy * STEP_PX * norm, now, blocked);
-    av.moving = av.x !== startX || av.y !== startY;
-    for (const b of blocked) this.notifyBlocked(av, b.zoneId, b.reason, now, r);
+    if (av.graceUntil !== null) return;
+    const res = stepPosition(this.standContext(av, now), av, av.intent);
+    av.x = res.x;
+    av.y = res.y;
+    av.moving = res.moving;
+    for (const b of res.blocked) this.notifyBlocked(av, b.zoneId, b.reason, now, r);
   }
 
-  private moveAxis(av: Avatar, axis: "x" | "y", amount: number, now: number, blocked: Blocked[]): void {
-    if (amount === 0) return;
-    let remaining = Math.abs(amount);
-    const sign = Math.sign(amount);
-    while (remaining > 0) {
-      const d = Math.min(1, remaining);
-      const nx = axis === "x" ? av.x + sign * d : av.x;
-      const ny = axis === "y" ? av.y + sign * d : av.y;
-      const verdict = this.canStand(av, nx, ny, now);
-      if (verdict !== true) {
-        if (verdict.zoneId && verdict.reason !== "wall" && !blocked.some((b) => b.zoneId === verdict.zoneId))
-          blocked.push({ zoneId: verdict.zoneId, reason: verdict.reason });
-        return;
-      }
-      av.x = nx;
-      av.y = ny;
-      remaining -= d;
-    }
+  private standContext(av: Subject, now: number): StandContext {
+    return {
+      map: this.map,
+      currentZoneId: av.zoneId,
+      entry: (zoneId): EntryVerdict => {
+        const d = this.entryDecision(av, zoneId, now);
+        if (d.allow) return { allow: true };
+        return { allow: false, reason: d.reason === "meetup_invited_only" ? "reserved" : d.reason };
+      },
+    };
   }
 
-  /** Va chạm tĩnh (hộp chân vs ô chặn) và cổng zone theo ô của điểm chân. */
-  private canStand(
-    av: Subject,
-    x: number,
-    y: number,
-    now: number,
-  ): true | { zoneId: string | null; reason: BlockReason | "wall" } {
-    const tx0 = footTx(x - HITBOX_W / 2);
-    const tx1 = footTx(x + HITBOX_W / 2 - EPS);
-    const ty0 = Math.floor((y - HITBOX_H) / TILE_PX);
-    const ty1 = footTy(y);
-    for (let ty = ty0; ty <= ty1; ty++)
-      for (let tx = tx0; tx <= tx1; tx++)
-        if (this.map.isBlockedTile(tx, ty)) return { zoneId: null, reason: "wall" };
-    if (
-      this.map.overlapsObstacle({
-        left: x - HITBOX_W / 2,
-        right: x + HITBOX_W / 2,
-        top: y - HITBOX_H,
-        bottom: y,
-      })
-    )
-      return { zoneId: null, reason: "wall" };
-    const zoneId = this.map.zoneIdAt(footTx(x), footTy(y));
-    if (zoneId && zoneId !== av.zoneId) {
-      const d = this.entryDecision(av, zoneId, now);
-      if (!d.allow) return { zoneId, reason: d.reason === "meetup_invited_only" ? "reserved" : d.reason };
-    }
-    return true;
+  /** Static collision and zone gate for a foot point; see {@link canStand}. */
+  private canStand(av: Subject, x: number, y: number, now: number) {
+    return canStand(this.standContext(av, now), x, y);
   }
 
   private entryDecision(av: Subject, zoneId: string, now: number) {
@@ -698,7 +635,7 @@ export class SpaceSim {
 
   /** So zone theo điểm chân với zone hiện tại của avatar; phát `zone:left` / `zone:entered`. */
   private syncZone(av: Avatar, now: number, r: SimResult): void {
-    const target = this.map.zoneIdAt(footTx(av.x), footTy(av.y));
+    const target = zoneAtFoot(this.map, av.x, av.y);
     if (target === av.zoneId) return;
     if (target) {
       const d = this.entryDecision(av, target, now);
