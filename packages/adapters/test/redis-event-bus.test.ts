@@ -35,7 +35,7 @@ if (TEST_REDIS_URL) {
     });
 
     test("an event whose handler failed stays pending until a retry succeeds, then it is acked", async () => {
-      const { stream, bus } = newBus();
+      const { stream, bus } = newBus({ retryBaseMs: 300, retryCapMs: 600, random: () => 0.99 });
       let calls = 0;
       const h = await bus.subscribe({ group: "worker", consumer: "worker-1" }, async () => {
         if (++calls === 1) throw new Error("boom");
