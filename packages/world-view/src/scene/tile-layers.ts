@@ -73,11 +73,13 @@ export function addBaseLayers(scene: Phaser.Scene, map: RenderMap): boolean {
     });
     const tileset = tilemap.addTilesetImage(layer, key, TILE_PX, TILE_PX, TILESET_MARGIN, TILESET_SPACING);
     if (!tileset) throw new Error(`world-view: tileset ${key} could not be created`);
-    // Phaser 4.2.1's TilemapGPULayer submitter applies the layer position twice (once in the sprite matrix, once in
-    // the quad corners), so a layer lands at 2 * (x, y). Half the origin puts it at `origin` on screen.
-    const created = tilemap.createLayer(0, tileset, origin / 2, origin / 2, true);
+    // The layer sits at (0, 0) inside a container that carries the map origin. Phaser 4.2.1's TilemapGPULayer submitter
+    // applies the layer's own position twice, so a non-zero layer position lands at 2x; (0, 0) is immune to that, and
+    // the container offset goes through the normal parent matrix. This stays correct if Phaser fixes the bug.
+    const created = tilemap.createLayer(0, tileset, 0, 0, true);
     if (!created) throw new Error(`world-view: layer ${layer} could not be created`);
-    created.setDepth(LAYER_DEPTH[layer]);
+    const holder = scene.add.container(origin, origin, [created]);
+    holder.setDepth(LAYER_DEPTH[layer]);
   }
   return allBaked;
 }
