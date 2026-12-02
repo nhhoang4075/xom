@@ -1,12 +1,8 @@
-/**
- * Placeholder avatars until layered sprites exist (PR 3): a box whose bottom-middle is the foot point, a facing dot and a name.
- * Depth is `1000 + y` (spec/12 §5); the name is a constant-size map indicator.
- */
 import Phaser from "phaser";
 import { placeholderColor } from "#src/avatar/placeholder-color.ts";
 import { indicatorScale } from "#src/camera/zoom.ts";
 import { DEPTH, worldDepth } from "#src/scene/depth.ts";
-import type { AvatarSnapshot, WorldColors } from "#src/state.ts";
+import type { AvatarSnapshot, WorldColors } from "#src/scene-input.ts";
 
 const BODY_W = 24;
 const BODY_H = 44;
@@ -23,7 +19,6 @@ interface Placeholder {
   name: Phaser.GameObjects.Text;
 }
 
-/** Keeps one placeholder per avatar in step with the snapshots. */
 export class AvatarPlaceholders {
   private readonly items = new Map<number, Placeholder>();
   private self: number | undefined;
@@ -33,11 +28,9 @@ export class AvatarPlaceholders {
     private readonly colors: WorldColors,
   ) {}
 
-  /** The body of the viewer's avatar (the camera follow target), or `undefined` before it joined. */
   selfBody(): Phaser.GameObjects.Rectangle | undefined {
     return this.self !== undefined ? this.items.get(this.self)?.body : undefined;
   }
-  /** Applies `avatars` (positions are foot midpoints in world px) and camera zoom `zoom`. */
   update(avatars: Iterable<AvatarSnapshot>, zoom: number): void {
     const seen = new Set<number>();
     this.self = undefined;

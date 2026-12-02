@@ -1,0 +1,24 @@
+# test
+
+Purpose: unit tests for the pure modules of `world-view`. The folder mirrors `src/`. Expected values come from the spec or from the owner's design files, not from the generated output.
+
+Run: `bun test packages/world-view`.
+
+## Folders
+
+| Folder | Tests | Covers |
+|---|---|---|
+| `avatar/` | `placeholder-color.test.ts` | Stable hue, HSL colour of the placeholder avatar |
+| `camera/` | `zoom.test.ts` | Default zoom by screen width, indicator scale |
+| `maps/` | `flat-render-map.test.ts`, `team-office-render.test.ts` | Flat fallback map; team_office render data built from the design files |
+| `scene/` | `depth.test.ts` | Depth values and y-sorting |
+
+## Rules
+
+- Test names follow the language of the behaviour they check: English.
+- The team_office test reads `design/` directly, so it fails when the committed `team-office.render.json` is stale. Fix it with `bun run maps:build`.
+- Values that come from `spec/12-world.md` (zoom 1 = 32 px per tile, 0.75 under 480 px, depth table) are written into the tests as literals, so a change to the spec shows up as a failing test.
+
+## Testing scope
+
+These tests need no network, no database and no browser. They do not cover WebGL rendering, camera behaviour or pointer focus.

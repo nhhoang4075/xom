@@ -7,7 +7,6 @@ describe("placeholder colour", () => {
     expect(hueOf("0198b000-0000-7000-8000-000000000001")).toBeLessThan(360);
   });
   test("hue 0 is HSL(0, 65%, 50%) = rgb(210, 45, 45)", () => {
-    // "" hashes to hue 0.
     expect(hueOf("")).toBe(0);
     expect(placeholderColor("")).toBe((210 << 16) | (45 << 8) | 45);
   });

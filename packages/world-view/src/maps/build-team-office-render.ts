@@ -1,8 +1,3 @@
-/**
- * Builds the `team_office` {@link RenderMap} from the owner's drawn layout (`design/world-layout.team_office.compact.json`).
- * Tile choices (floor styles, wall faces, borders, shadows) follow `design/world-team-office.html`, the working reference.
- * Pure: no I/O. `scripts/maps-build.ts` reads the files and writes the result.
- */
 import {
   type DrawOp,
   EMPTY_TILE,
@@ -32,7 +27,6 @@ interface LayoutDoor extends Rect {
   key: string;
 }
 
-/** The parts of `world-layout.team_office.compact.json` the render build reads. */
 export interface TeamOfficeLayout {
   size: readonly [number, number];
   walls: readonly string[];
@@ -49,14 +43,11 @@ const WHITE = "#fdfdfd";
 const EDGE = "#3a3a50";
 const OUTSIDE = "#3f3f57";
 const SHADOW_COLOR = "#00000022";
-/** Flat colours of the wall sheets in the no-atlas fallback. */
 const SHEET_COLOR = { walls: "#aeb4c8", borders: "#7c8098" } as const;
-/** Top band of a wall face: 1 px edge + 4 px white + 1 px edge (art px). */
 const CAP = 6;
 
 const FLOOR = { tile: [10, 33], color: "#cfd2dc" } as const;
 const ENTRANCE_FLOOR = { tile: [1, 5], color: "#d9c9a3" } as const;
-/** Floor tile per zone or area (Room_Builder_Floors), colour is the flat fallback. */
 const FLOOR_STYLE: Record<string, { tile: readonly [number, number]; color: string }> = {
   "area:event-hall": { tile: [13, 11], color: "#9c8f86" },
   "zone:meeting-a": { tile: [13, 33], color: "#bfe3d6" },
@@ -64,14 +55,11 @@ const FLOOR_STYLE: Record<string, { tile: readonly [number, number]; color: stri
   "zone:pantry": { tile: [5, 3], color: "#efe3c8" },
   "zone:focus": { tile: [5, 3], color: "#efe3c8" },
 };
-/** Doors whose frame row keeps the plain lobby floor, and the door whose own cells take no neighbour floor. */
 const DOOR_FLOOR_RETREAT = ["door:pantry", "door:focus"];
 const DOOR_FLOOR_OFF = ["door:event-hall"];
 const ENTRANCE_KEY = "door:entrance";
 
-/** Wall face tiles in Room_Builder_Walls: row of the cap (the body is the next row), column per piece. */
 const WALL_FACE = { top: 30, left: 11, mid: 12, right: 13, single: 14 };
-/** Wall face colour per zone or area: row of the cap and column offset. */
 const FACE_STYLE: Record<string, { row: number; dx: number }> = {
   "zone:meeting-a": { row: 34, dx: 0 },
   "zone:meeting-b": { row: 32, dx: 0 },
@@ -79,7 +67,6 @@ const FACE_STYLE: Record<string, { row: number; dx: number }> = {
   "zone:focus": { row: 12, dx: 11 },
   "area:event-hall": { row: 6, dx: 11 },
 };
-/** Border frame tiles in Room_Builder_borders for the outer wall. */
 const BORDER: Record<string, readonly [number, number]> = {
   tl: [6, 6],
   top: [7, 6],
@@ -90,12 +77,10 @@ const BORDER: Record<string, readonly [number, number]> = {
   bottom: [7, 8],
   br: [8, 8],
 };
-/** Floor shadow tiles in Room_Builder_Floor_Shadows. */
 const SHADOW: Record<string, readonly [number, number]> = { tl: [6, 3], t: [7, 3], l: [6, 4], end: [8, 3] };
 
 const inRect = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
-/** Collects tiles into a padded grid, giving each distinct appearance (same ops) one index. */
 class GridBuilder {
   private readonly tiles: TileSpec[] = [];
   private readonly index = new Map<string, number>();
@@ -109,7 +94,6 @@ class GridBuilder {
     this.rows = Array.from({ length: h + 2 * pad }, () => new Array<number>(w + 2 * pad).fill(EMPTY_TILE));
   }
 
-  /** Puts `tile` at map cell (`x`, `y`); cells may lie in the pad (negative or beyond the size). */
   set(x: number, y: number, tile: TileSpec): void {
     const key = JSON.stringify(tile.ops);
     let i = this.index.get(key);
@@ -128,7 +112,6 @@ class GridBuilder {
   }
 }
 
-/** Flat fallback colour of a wall tile: its last full-tile op (a sheet blit has its sheet colour), else the last op. */
 function wallColor(ops: readonly DrawOp[]): string {
   let color: string = SHEET_COLOR.walls;
   for (const op of ops) {
@@ -138,11 +121,6 @@ function wallColor(ops: readonly DrawOp[]): string {
   return color;
 }
 
-/**
- * Bakes the sequential wall draw commands (map-wide art pixels) into one tile per cell: each op belongs to exactly one
- * cell (all are cell-aligned or inside one cell), and the ordered ops of a cell are its recipe. Cells with the same
- * recipe share one tile (autotile style).
- */
 function bakeWalls(ops: readonly DrawOp[], w: number, h: number, pad: number): TileGrid {
   const perCell = new Map<string, { x: number; y: number; ops: DrawOp[] }>();
   for (const op of ops) {
@@ -166,12 +144,10 @@ function bakeWalls(ops: readonly DrawOp[], w: number, h: number, pad: number): T
   return grid.build();
 }
 
-/** The part of `design/collision.team_office.json` the render build reads. */
 export interface TeamOfficeCollision {
   hitbox: { w: number; h: number };
 }
 
-/** Builds the team_office render data from the drawn layout and collision files. */
 export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamOfficeCollision): RenderMap {
   const [W, H] = layout.size;
   const inBounds = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
@@ -179,7 +155,6 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
   const isVoid = (x: number, y: number) => !inBounds(x, y) || layout.void.some((r) => inRect(r, x, y));
   const isPerimeter = (x: number, y: number) =>
     isWall(x, y) && [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => (dx || dy) && isVoid(x + dx, y + dy)));
-  // A wall with floor to its south shows a two tile face: cap on the wall tile, body on the floor tile below.
   const faced = (x: number, y: number) => isWall(x, y) && inBounds(x, y + 1) && !isWall(x, y + 1);
   const extraAt = (x: number, y: number) =>
     layout.tallWalls.find((r) => y === r.y && x >= r.x && x < r.x + r.w)?.extra ?? 0;
@@ -188,7 +163,6 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
   const zoneAt = (x: number, y: number) =>
     layout.zones.find((z) => inRect(z, x, y))?.key ?? layout.areas.find((a) => inRect(a.bounds, x, y))?.key;
 
-  // ---- floor ----
   const ownFloor = (x: number, y: number) => {
     const key =
       layout.zones.find((z) => inRect(z, x, y))?.key ?? layout.areas.find((a) => inRect(a.bounds, x, y))?.key;
@@ -237,7 +211,6 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
     for (let x = 0; x < W; x++) {
       if (isWall(x, y) || isVoid(x, y)) continue;
       if (entranceCells.has(`${x},${y}`)) {
-        // the entrance floor is drawn over the shadow, so it gets no shadow tile
         floorGrid.set(
           x,
           y,
@@ -252,7 +225,6 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
       if (tile) shadowGrid.set(x, y, sheetTile("shadows", tile[0], tile[1], SHADOW_COLOR));
     }
 
-  // ---- walls ----
   const ops: DrawOp[] = [];
   const cell = (sheet: "walls" | "borders", col: number, row: number, x: number, y: number) =>
     ops.push(["blit", sheet, col * T, row * T, T, T, x * T, y * T, T, T]);
@@ -314,7 +286,6 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
           (!l && !r ? WALL_FACE.single : !l ? WALL_FACE.left : !r ? WALL_FACE.right : WALL_FACE.mid);
         const extra = extraAt(x, y);
         cell("walls", col, style.row, x, y - extra);
-        // extra body rows: the last pixel row of the cap tile (flat body) stretched over one tile
         for (let i = 1; i <= extra; i++)
           ops.push(["blit", "walls", col * T, style.row * T + T - 1, T, 1, x * T, (y - extra + i) * T, T, T]);
         cell("walls", col, style.row + 1, x, y + 1);
@@ -335,7 +306,6 @@ export function buildTeamOfficeRender(layout: TeamOfficeLayout, collision: TeamO
       }
       thickTop(x, y);
     }
-  // side columns of tall wall runs: thin border strips rising above the run, corner on top
   for (const r of layout.tallWalls)
     for (const [x, side] of [
       [r.x, "left"],

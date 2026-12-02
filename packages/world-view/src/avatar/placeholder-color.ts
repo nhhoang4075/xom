@@ -1,13 +1,9 @@
-/** Placeholder avatar colour until layered avatars exist (spec/13). Pure: no Phaser import. */
-
-/** Stable hue (0-359) computed from the user id, so each person keeps one colour. */
 export function hueOf(userId: string): number {
   let h = 0;
   for (let i = 0; i < userId.length; i++) h = (h * 31 + userId.charCodeAt(i)) % 360;
   return h;
 }
 
-/** Placeholder body colour (0xRRGGBB) for a user: HSL with hue from {@link hueOf}, saturation 65%, lightness 50%. */
 export function placeholderColor(userId: string): number {
   const h = hueOf(userId) / 360;
   const s = 0.65;

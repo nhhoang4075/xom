@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DEPTH, worldDepth } from "#src/scene/depth.ts";
 
-// spec/12 §5: floor 0, floor-decor 1, shadows 2, walls 3, y-sorted world 1000 + y (+ x / 100000), indicators 200000+.
 describe("depth", () => {
   test("layer values", () => {
     expect([DEPTH.floor, DEPTH.floorDecor, DEPTH.shadows, DEPTH.walls, DEPTH.indicators]).toEqual([
