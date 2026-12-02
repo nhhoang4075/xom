@@ -70,16 +70,16 @@ const maps: Rgba[] = [
 for (const mode of ["light", "dark"] as const) {
   const c = tokens.color[mode] as Record<string, string>;
   const base = parse(c.surface as string);
-  describe(`tương phản ${mode}`, () => {
+  describe(`contrast ${mode}`, () => {
     for (const [f, b, need] of pairs) {
-      test(`${f} trên ${b} ≥ ${need}`, () => {
+      test(`${f} on ${b} >= ${need}`, () => {
         const raw = c[b] as string;
         const bg = raw === "transparent" ? base : over(parse(raw), base);
         expect(ratio(over(parse(c[f] as string), bg), bg)).toBeGreaterThanOrEqual(need);
       });
     }
     for (const f of ["text", "text-muted"]) {
-      test(`${f} trên HUD, mọi nền bản đồ ≥ 4.5`, () => {
+      test(`${f} on the HUD over every map background >= 4.5`, () => {
         for (const m of maps) {
           expect(ratio(parse(c[f] as string), over(parse(c.hud as string), m))).toBeGreaterThanOrEqual(4.5);
         }
