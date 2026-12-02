@@ -61,7 +61,7 @@
                       "node:*",
                       "node:*/**"
                     ],
-                    "message": "packages/core là lõi thuần: chỉ được import hằng enum từ @xom/protocol/enums. Khai báo interface trong core/ports rồi viết adapter."
+                    "message": "packages/core is the pure core: only enum constants may be imported from @xom/protocol/enums. Declare an interface in core/ports and write an adapter."
                   }
                 ]
               }
@@ -91,7 +91,7 @@
                       "@xom/adapters",
                       "@xom/adapters/*"
                     ],
-                    "message": "packages/services nhận adapter qua tham số, không import SDK hay framework."
+                    "message": "packages/services receives adapters as parameters and imports no SDK or framework."
                   }
                 ]
               }
@@ -111,7 +111,7 @@
                 "patterns": [
                   {
                     "group": ["drizzle-orm", "drizzle-orm/*"],
-                    "message": "apps/world không truy cập DB trực tiếp: gọi hàm trong packages/services/src/world."
+                    "message": "apps/world does not access the DB directly: call functions in packages/services/src/world."
                   }
                 ]
               }

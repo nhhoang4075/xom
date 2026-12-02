@@ -6,7 +6,7 @@
   "imports": {
     "#src/*": "./src/*"
   },
-  "description": "Next.js web app (Đợt 1: login, spaces, Phaser map, chat, zone lock/knock).",
+  "description": "Next.js web app (batch 1: login, spaces, Phaser map, chat, zone lock/knock).",
   "scripts": {
     "dev": "bunx next dev --port ${WEB_PORT:-3000}",
     "build": "bunx next build",
