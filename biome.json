@@ -8,6 +8,7 @@
       "!**/next-env.d.ts",
       "!**/drizzle",
       "!contracts",
+      "!packages/world-view/src/maps/team-office.render.json",
       "!!.claude",
       "!.agenthub",
       "!assets-private",

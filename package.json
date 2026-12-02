@@ -13,6 +13,8 @@
     "typecheck": "bun run scripts/typecheck.ts",
     "lint": "bunx biome check .",
     "contracts": "bun run --filter @xom/protocol gen",
+    "maps:build": "bun run --filter @xom/world-view maps:build",
+    "assets:build": "bun run --filter @xom/world-view assets:build",
     "code-map": "bun run scripts/code-map.ts",
     "keys:access-token": "bun run packages/adapters/scripts/gen-access-token-key.ts"
   },
