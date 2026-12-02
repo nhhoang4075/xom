@@ -1,16 +1,18 @@
 # maps
 
-Purpose: render data for one map: the tile grids of the three base layers, the zones and areas as drawn, and the baked tileset constants. The data is pure; nothing here touches the file system except through `scripts/`.
+Purpose: render data for one map: the tile grids of the three base layers, the items (SpaceItems) with their sprite recipes, the zones and areas as drawn, and the baked tileset constants. The data is pure; nothing here touches the file system except through `scripts/`.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `render-map.ts` | Types (`RenderMap`, `TileGrid`, `TileSpec`, `DrawOp`) and constants (tile sizes, tileset layout, base layers, `tilesetFile`, `gridOf`) |
+| `render-map.ts` | Types (`RenderMap`, `TileGrid`, `TileSpec`, `DrawOp`, `ItemKind`, `ItemPiece`, `ItemState`, `RenderItem`) and constants (tile sizes, tileset layout, base layers, `tilesetFile`, `gridOf`, `itemSheetFile`, `itemTextureKey`, `itemStateColumn`) |
 | `flat-render-map.ts` | `flatRenderMap(simMap)`: flat render data for maps without drawn art |
 | `format-render-map.ts` | `formatRenderMap(map)`: stable JSON text of `render.json` |
 | `render-map-for.ts` | `renderMapFor(templateKey)`: picks the drawn data for `team_office`, flat data for other templates |
-| `build-team-office-render.ts` | `buildTeamOfficeRender(layout, collision)`: builds the team_office render data from the design files |
+| `build-team-office-render.ts` | `buildTeamOfficeRender(layout, collision, exported)`: builds the team_office render data from the design files |
+| `build-team-office-items.ts` | `buildTeamOfficeItems(layout, exported)`: builds `itemKinds` and `items` from the collision export |
+| `collision-map-for.ts` | `collisionMapFor(map)`: the `@xom/core` collision data of the map template, for the overlay and the doors |
 | `team-office.render.json` | Generated and committed output of `maps:build`. Do not edit by hand |
 
 ## Tileset rules
@@ -19,6 +21,17 @@ Purpose: render data for one map: the tile grids of the three base layers, the z
 - Tiles are laid out 16 per row (`TILESET_COLUMNS`) with a margin of 2 px and a spacing of 2 px. Each tile has a 1 px extruded border that repeats its edge pixels (`TILESET_EXTRUDE`).
 - Margin and spacing have the same value on purpose: the Phaser 4.2.1 `TilemapGPULayer` shader steps by `tileSize + margin` and ignores spacing, so the margin must equal the gap between tiles (2 px, one extruded border on each side). Spacing is still set because Phaser's own frame maths uses it.
 - Empty cells hold `EMPTY_TILE` (-1).
+
+## Item rules (`build-team-office-items.ts`)
+
+- Source: `design/collision-export.team_office.json` (123 placed items, 67 distinct keys). The older `design/world-objects.team_office.json` is a superseded seed and is not read. The layout's `items` and `decor` lists are not drawn either: the design tool does not show them (`SHOW_OBJECTS = false`).
+- An `ItemKind` is one sprite recipe per key: the states and, per state, the ordered pieces (source sheet, rectangle in the sheet, optional cell mask, offset from the anchor, layer). Placing the same key twice with different sprites is a build error.
+- A piece offset must be a whole number of art pixels; the build throws otherwise, so a half pixel cannot reach the baked sheet.
+- Pieces are drawn in order of layer, then bottom row, then export order.
+- A door item has the states `default` and `open`. The open frame is a known column of the three door sheets (surgery 5, vertical glass 3, sliding glass 9); an unknown door sheet is a build error.
+- `RenderItem`: `x, y` anchor (bottom-left, map px, y down), `footprint` (tile box of the collider, or one row if there is none), `placement` (`floor`, or `wall` when every piece stands on wall tiles), `group` (`sorted` or `wall-decor`; `floor-decor` is reserved), `sortY` (the sort line in map px), `layer`, optional `shadow` and `doorKey`.
+- `sortY` of an item: anchor y minus the exported `sortY` when the export has it, otherwise the bottom of the footprint. Items at layer 1 or higher take the largest sort line among the lower-layer items they overlap.
+- A shadow exists only for a floor item that has a collider and is not a door. Its width is the collider width, its height one sixth of that clamped to 5 to 12 px, and it sits 2 px above the collider bottom.
 
 ## Grid rules
 
@@ -45,4 +58,4 @@ Purpose: render data for one map: the tile grids of the three base layers, the z
 
 ## Testing
 
-`test/maps/flat-render-map.test.ts` covers the flat fallback. `test/maps/team-office-render.test.ts` reads the design files and checks the committed `team-office.render.json` against a fresh build, the 60 x 35 size, the grid margin, floor and wall coverage, the entrance tile, tall walls and the hitbox.
+`test/maps/flat-render-map.test.ts` covers the flat fallback. `test/maps/team-office-render.test.ts` reads the design files and checks the committed `team-office.render.json` against a fresh build, the 60 x 35 size, the grid margin, floor and wall coverage, the entrance tile, tall walls and the hitbox. `test/maps/team-office-items.test.ts` checks that the render item count equals the design file count, that every item has a depth group and a sprite recipe, anchors, sort lines, layer lifting, wall items, door frames, shadows and the builder's error cases.

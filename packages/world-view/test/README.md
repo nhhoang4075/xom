@@ -10,8 +10,10 @@ Run: `bun test packages/world-view`.
 |---|---|---|
 | `avatar/` | `placeholder-color.test.ts` | Stable hue, HSL colour of the placeholder avatar |
 | `camera/` | `zoom.test.ts` | Default zoom by screen width, indicator scale |
-| `maps/` | `flat-render-map.test.ts`, `team-office-render.test.ts` | Flat fallback map; team_office render data built from the design files |
-| `scene/` | `depth.test.ts` | Depth values and y-sorting |
+| `items/` | `item-geometry.test.ts`, `door-states.test.ts`, `obstacle-active.test.ts` | Anchor and footprint-bottom sort key, door state from avatar feet, active obstacles against the simulation |
+| `maps/` | `flat-render-map.test.ts`, `team-office-render.test.ts`, `team-office-items.test.ts` | Flat fallback map; team_office render data built from the design files; item render data |
+| `scene/` | `depth.test.ts` | Depth values, y-sorting, item depth |
+| `scripts/` | `bake-item-sheet.test.ts` | Item sheet baking with synthetic sheets |
 
 ## Rules
 
