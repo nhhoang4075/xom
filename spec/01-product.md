@@ -11,7 +11,7 @@ Xóm is a 2D virtual space in the browser where a group (class, club, team, grou
 
 | Person | Context | Needs | Success is when |
 |---|---|---|---|
-| **An**, third-year student | A group of 4–6 friends who sit doing homework and chatting every evening | Get in fast, see friends online, a whiteboard, sit and focus together | A whole 2-hour session without switching apps; comes back every evening for the pair streak, the garden, the group's construction projects |
+| **An**, year 3 student | A group of 4–6 friends who sit doing homework and chatting every evening | Get in fast, see friends online, a whiteboard, sit and focus together | A whole 2-hour session without switching apps; comes back every evening for the pair streak, the garden, the group's construction projects |
 | **Vy**, club president | A workshop for 30–40 people every month, split into discussion groups then brought back together | A stage, a small room for each group, an event calendar, reminders to members | Splitting into groups without creating more calls; ≥ 5 people arrive on time |
 | **Thầy Hùng** (teacher Hùng), lecturer | Online office hours for students | A private room with access permission, locking the room during a private conversation, screen sharing | Students drop by with questions without an appointment; the next one waits with "Xin vào" (Ask to enter) instead of barging in |
 | **Team Minh**, 6 people on a project | A student startup/capstone team working remotely | A room for the daily stand-up, a quiet working corner, a project document shelf, recurring meetings | The 15-minute meeting starts on time; project documents sit in the right room; everyone sees who is focusing |
@@ -65,7 +65,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 
 | Code | Priority | Feature (from the user's side) | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-SOC-01 | P0 | Profile: profile photo, display name, `@handle`, bio, school/workplace, skills, level, streak | `/u/:handle` loads < 1 s p95; `handle` unique, lowercase `[a-z0-9_]{3,30}` (matches `06-data.md`); handle can be changed at most once/30 days (proposed) | F-ACC-01 | A2 |
+| F-SOC-01 | P0 | Profile: profile photo, display name, `@handle`, bio, school/workplace, skills, level, streak | `/u/:handle` loads < 1 s p95; `handle` unique, lowercase `[a-z0-9_]{3,30}` (matches `06-data.md`); handle can be changed at most 1 time/30 days (proposed) | F-ACC-01 | A2 |
 | F-SOC-02 | P0 | Follow people; friends list (mutual follows); see which xóm friends are in. Following a xóm when not a member: later (§8) | Online friends show "Đang ở <xóm>" (Now in <xóm>) ≤ 5 s after they enter; people who turned on status hiding (F-ACC-06) are not shown | F-SOC-01 | A3 |
 | F-SOC-03 | P0 | Text + photo posts (at most 4 photos), reactions, comments. Audience per `02-domain.md` §5.1; in v1 posts inside a xóm are always visible to members only, there is no audience selector yet | After posting, readers of the post who have the feed open see "Có bài mới" (New posts) ≤ 3 s; photos ≤ 10 MB, compressed automatically | F-SOC-01 | A4 |
 | F-SOC-04 | P0 | Feed: posts of the xóm you are a member of and of the people you follow (only posts you can read) | Newest first, no ranking, 20 posts/page, cursor; p95 < 500 ms with 10,000 posts; the "Có bài mới" (New posts) bar needs no reload; reactions are grouped ("An, Bình và 3 người khác"); at the end of the new posts there is a line "Bạn đã xem hết bài mới" (You have seen all new posts) | F-SOC-03 | A5 |
