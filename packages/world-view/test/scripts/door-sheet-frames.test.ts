@@ -28,18 +28,25 @@ function opaquePixels(sheet: PNG, frame: number): number {
   return count;
 }
 
-describe.skipIf(assetsDir === null)("sliding glass door sheet (needs the private LimeZu art)", () => {
-  const sheet = PNG.sync.read(readFileSync(join(assetsDir as string, SLIDING_GLASS)));
+let cachedSheet: PNG | undefined;
 
+function loadSheet(): PNG {
+  cachedSheet ??= PNG.sync.read(readFileSync(join(assetsDir as string, SLIDING_GLASS)));
+  return cachedSheet;
+}
+
+describe.skipIf(assetsDir === null)("sliding glass door sheet (needs the private LimeZu art)", () => {
   test("the sheet has 14 frames of 32 px", () => {
-    expect(sheet.width).toBe(FRAME_COUNT * FRAME_WIDTH);
+    expect(loadSheet().width).toBe(FRAME_COUNT * FRAME_WIDTH);
   });
 
   test("frame 9, the open frame of the design export, is the same picture as frame 5", () => {
+    const sheet = loadSheet();
     expect(frameOf(sheet, EXPORTED_OPEN_FRAME).equals(frameOf(sheet, END_FRAME))).toBe(true);
   });
 
   test("the door opens up to frame 7 (fewer opaque pixels at every step) and closes again after it", () => {
+    const sheet = loadSheet();
     const counts = Array.from({ length: FRAME_COUNT }, (_, frame) => opaquePixels(sheet, frame));
     for (let frame = 1; frame <= FULLY_OPEN_FRAME; frame++)
       expect(counts[frame] as number).toBeLessThan(counts[frame - 1] as number);
