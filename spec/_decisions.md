@@ -418,3 +418,12 @@ Thiết kế đề xuất ở issue #124 (Bảo), duyệt như sau.
   2. `press`: có hiệu lực khi chân nhân vật nằm trong vùng **và** người chơi bấm phím tương tác.
 - **Lý do**: cửa cần `auto` ngay bây giờ; `press` cần cho các tương tác về sau như ngồi hoặc mở đồ.
 - **Cái giá**: phải thêm một message realtime mới (spec/04) trước khi `press` chạy được; tới lúc đó `SpaceSim` bỏ qua cửa `press` (không tự mở).
+
+## Nguồn dữ liệu vẽ của team_office v1: công cụ design/ thay Tiled (chủ dự án chốt 02/12/2026)
+
+- **Người quyết**: chủ dự án, ngày 02/12/2026: "chốt A và 4 PR".
+- **Bản gốc**: spec/12 §4.1 và §4.7: map vẽ bằng Tiled (`map.tmj`), xuất `map.json`, `maps:build` sinh `grid.json` cho `SpaceSim`.
+- **Đổi thành**: với `team_office` ở v1, dữ liệu vẽ lấy từ các file đã vẽ bằng công cụ trong `design/` (`world-layout.team_office.compact.json`, `collision.team_office.json`). Một script (`bun run maps:build`, ở `packages/world-view/scripts`) đọc chúng và sinh `render.json` cho `world-view`. Dữ liệu cho `SpaceSim` vẫn do `packages/core/src/sim/maps/team-office.data.ts` (sinh từ cùng file design, theo #141). Các mẫu khác chưa có map nên chưa bị ảnh hưởng; khi vẽ chúng, chọn lại giữa Tiled và công cụ design/.
+- **Lý do**: `team_office` đã vẽ xong trong công cụ design/ (bố cục, hình va chạm); dựng lại trong Tiled mất công mà không thêm tính năng cho bản đầu.
+- **Cái giá**: tạm thời có hai đường dữ liệu bản đồ (design/ và Tiled trong spec); `maps:build` phải đọc định dạng JSON của design/; nơi lưu chính thức của dữ liệu hình vẽ vẫn chưa chốt.
+- **Kế hoạch dựng `world-view`** (cũng chốt 02/12/2026): 4 PR theo thứ tự: (1) package, `assets:build`, thay `map-canvas`: sàn, tường, zone, camera; (2) đồ vật theo `sortY`, bóng, cửa theo trạng thái, lớp phủ debug va chạm; (3) nhân vật ghép lớp, tên và bong bóng chat; (4) lớp `over`, vùng che khuất, zoom theo preset.

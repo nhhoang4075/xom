@@ -155,6 +155,8 @@ Thế giới dịu và hơi trung tính để UI (nền tối/sáng tối giản
 | Biến thể theo cấp xóm | `maps/<template-kebab>/floor-l2.png`… | Cùng bố cục ô với tileset gốc |
 | Dữ liệu va chạm cho server | `maps/<template-kebab>/grid.json` | Sinh bởi `bun run maps:build` từ map JSON (mục 4.7) |
 
+Riêng `team_office` ở v1 dữ liệu vẽ lấy từ công cụ `design/` thay Tiled (chủ dự án chốt 02/12/2026, xem `_decisions.md`): `maps:build` đọc `design/world-layout.team_office.compact.json` và `design/collision.team_office.json`, sinh `render.json` cho `world-view`.
+
 Bản Tiled tối thiểu: 1.10. Không dựa vào trường `type`/`class` của object (đổi tên giữa các bản); mọi thứ nằm ở `name` và thuộc tính tuỳ chỉnh.
 
 ### 4.2 Layer và thứ tự (dưới lên trên)
@@ -443,3 +445,4 @@ Mọi template có: sảnh (layer gốc) với tủ tài liệu, lịch, spawn; 
 | 17/10/2026 | v0.1: bản đầu |
 | 04/11/2026 | Spec thế giới là bản nháp viết trước khi có asset. Va chạm theo hình của đồ vật (`collider`, `interact`, §4.3a), `footprint` chỉ còn cho bắt dính và luật đặt đồ; tường bám chân tường; nhân vật đi xuyên nhau; lọt khe 6 px; hitbox nhân vật là hằng số tạm. Xem `_decisions.md` |
 | 30/11/2026 | §4.3a: hình `circle`, va chạm theo trạng thái, tường theo loại sprite, `sortY`; hộp chân 28 × 14 (xem `_decisions.md`). |
+| 02/12/2026 | §4.3a: `trigger` (`auto`/`press`) cho `interact`; §4.1: `team_office` v1 lấy dữ liệu vẽ từ công cụ `design/` thay Tiled (xem `_decisions.md`). |
