@@ -5,8 +5,6 @@ const DECLARATION = /^\s*(--xom-[a-z0-9_-]+)\s*:/gm;
 const REFERENCE = /(?:var\(\s*|["'`])(--xom-[a-z0-9_-]+)(?=[\s,)"'`])/g;
 const SOURCE_PATTERN = "**/*.{css,ts,tsx}";
 
-const KNOWN_UNDEFINED_IN_WEB = new Map([["--xom-dock-height", "src/app/globals.css"]]);
-
 type Reference = { name: string; file: string };
 
 function declaredTokens(): Set<string> {
@@ -55,12 +53,7 @@ describe("token references", () => {
     expect(undefinedNames(UI_SRC)).toEqual([]);
   });
 
-  test("every --xom variable used in apps/web/src exists in tokens.css, apart from the known one", () => {
-    expect(undefinedNames(WEB_SRC).filter((name) => !KNOWN_UNDEFINED_IN_WEB.has(name))).toEqual([]);
-  });
-
-  test("the known undefined variable in apps/web is still used, otherwise remove it from the list", () => {
-    const missing = undefinedNames(WEB_SRC);
-    expect([...KNOWN_UNDEFINED_IN_WEB.keys()].filter((name) => !missing.includes(name))).toEqual([]);
+  test("every --xom variable used in apps/web/src exists in tokens.css", () => {
+    expect(undefinedNames(WEB_SRC)).toEqual([]);
   });
 });
