@@ -165,7 +165,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           tx: 41,
           ty: 18,
           tw: 1,
-          th: 2,
+          th: 3,
         },
       ],
     },

@@ -560,3 +560,11 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Changed to**: `docs/` is in `.gitignore`. `bun run code-map` takes file descriptions from folder READMEs. `scripts/comment-rule.test.ts` fails on a comment in any file outside `scripts/comment-baseline.txt`.
 - **Reason**: no comments in code, so the knowledge lives in READMEs; the generated and study pages do not need review in pull requests.
 - **Cost**: a fresh clone has no `docs/` (spec links into it only resolve on a machine that has the folder); open pull requests that add comments to files outside the baseline will fail CI after rebasing.
+
+## Area gate covers the whole opening in the wall line (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, after seeing a walkable tile left beside the blocked gate of the event hall and asking that the rule hold for every door, not one case.
+- **Original**: the `gate` rect of the layout file was used as is (the door tiles).
+- **Changed to**: `scripts/gen-team-office-map.ts` extends each gate along the wall line (`scripts/gate-opening.ts`) over every adjacent tile where a foot box can still stand at one of three probe heights; it stops at the first tile that is blocked at all three, and fails when the gate would grow by more than two tiles. The layout file and the design tool are unchanged.
+- **Reason**: a locked area must be blocked across the whole opening, and the rule must come from data, not from per-door edits.
+- **Cost**: garden and event hall gates are one tile longer than the door (3 tiles instead of 2); an owner edit of the wall colliders changes the derived gate at the next generation.

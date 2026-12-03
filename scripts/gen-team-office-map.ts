@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { placeShape } from "@xom/core/sim/shapes";
 import { deriveDoorBindings } from "./door-binding.ts";
+import { extendGateThroughOpening } from "./gate-opening.ts";
 
 const root = join(import.meta.dir, "..");
 const layout = await Bun.file(join(root, "design/world-layout.team_office.compact.json")).json();
@@ -61,6 +62,13 @@ for (const item of exportedItems) {
   const first = item.interact[0] as Parameters<typeof placeShape>[0] | undefined;
   doorTriggers.set(item.doorKey, first ? placeShape(first, item.at) : undefined);
 }
+const wallShapes = (
+  exported.walls as {
+    colliders: { default: Parameters<typeof placeShape>[0][] };
+    cells: { x: number; y: number }[];
+  }[]
+).flatMap((w) => w.cells.flatMap((c) => w.colliders.default.map((s) => placeShape(s, c))));
+for (const area of data.areas) area.gates = area.gates.map((g) => extendGateThroughOpening(g, wallShapes));
 const doorBindings = deriveDoorBindings(
   [...doorTriggers].map(([doorKey, trigger]) => ({ doorKey, trigger })),
   data.areas,
