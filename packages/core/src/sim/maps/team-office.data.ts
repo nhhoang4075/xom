@@ -1745,9 +1745,9 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           {
             type: "rect",
             x: 40,
-            y: 0,
+            y: -14,
             w: 6,
-            h: 82,
+            h: 96,
           },
         ],
         open: [
