@@ -182,7 +182,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           tx: 43,
           ty: 13,
           tw: 1,
-          th: 2,
+          th: 3,
         },
       ],
     },

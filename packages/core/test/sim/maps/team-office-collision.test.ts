@@ -279,7 +279,11 @@ describe("locked areas (spec/12 §4.6) and zone gating", () => {
     const area = layout.areas.find((a) => a.key === key);
     if (!area) throw new Error("no area");
     const doorKey = layout.doors.find(
-      (d) => d.x === area.gate.x && d.y === area.gate.y && d.w === area.gate.w && d.h === area.gate.h,
+      (d) =>
+        d.x >= area.gate.x &&
+        d.y >= area.gate.y &&
+        d.x + d.w <= area.gate.x + area.gate.w &&
+        d.y + d.h <= area.gate.y + area.gate.h,
     )?.key;
     expect(doorKey).toBeDefined();
     const c = crossing(doorKey as string);
