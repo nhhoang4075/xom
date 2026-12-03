@@ -650,7 +650,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
             x: 0,
             y: -32,
             w: 32,
-            h: 64,
+            h: 50,
           },
         ],
       },
