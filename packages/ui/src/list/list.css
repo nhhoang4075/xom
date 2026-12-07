@@ -1,0 +1,111 @@
+.xom-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--xom-font-sans);
+  color: var(--xom-color-text);
+}
+
+.xom-list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+  box-sizing: border-box;
+  height: var(--xom-space-10);
+  padding: 0 var(--xom-space-3);
+  border-radius: var(--xom-radius-md);
+}
+
+.xom-list-row[data-lines="2"] {
+  height: var(--xom-size-row-lg);
+}
+
+.xom-list-row:hover {
+  background: var(--xom-color-surface-hover);
+}
+
+.xom-list-row:has(button.xom-list-main:active:not(:disabled)) {
+  background: var(--xom-color-surface-pressed);
+}
+
+.xom-list-row:has(button.xom-list-main:focus-visible) {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.xom-list-row[aria-disabled="true"] {
+  opacity: var(--xom-opacity-disabled);
+}
+
+.xom-list-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--xom-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.xom-list-main {
+  cursor: pointer;
+}
+
+button.xom-list-main:focus-visible {
+  outline: none;
+}
+
+button.xom-list-main:disabled {
+  cursor: not-allowed;
+}
+
+.xom-list-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.xom-list-title,
+.xom-list-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xom-list-title {
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.xom-list-description {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.xom-list-actions {
+  display: inline-flex;
+  gap: var(--xom-space-1);
+  opacity: 0;
+}
+
+.xom-list-row:hover .xom-list-actions,
+.xom-list-row:focus-within .xom-list-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .xom-list-actions {
+    opacity: 1;
+  }
+}

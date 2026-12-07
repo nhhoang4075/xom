@@ -37,7 +37,7 @@ describe("token references", () => {
     for (const name of [
       "--xom-color-text",
       "--xom-space-1_5",
-      "--xom-shadow-button-accent",
+      "--xom-shadow-hud",
       "--xom-duration-instant",
     ]) {
       expect(declared.has(name)).toBe(true);

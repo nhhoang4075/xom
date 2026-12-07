@@ -1,0 +1,51 @@
+.xom-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  color: var(--xom-color-text);
+  font-family: var(--xom-font-sans);
+  font-weight: var(--xom-font-weight-semibold);
+  font-size: var(--xom-text-xl);
+  line-height: var(--xom-text-xl-lh);
+  letter-spacing: var(--xom-text-3xl-tracking);
+}
+
+.xom-logo-mark {
+  width: var(--xom-space-6);
+  height: var(--xom-space-6);
+}
+
+.xom-logo[data-size="lg"] {
+  font-size: var(--xom-text-3xl);
+  line-height: var(--xom-text-3xl-lh);
+}
+
+.xom-logo[data-size="lg"] .xom-logo-mark {
+  width: var(--xom-space-10);
+  height: var(--xom-space-10);
+}
+
+.xom-logo-house {
+  fill: var(--xom-color-accent);
+  stroke: var(--xom-color-accent);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.xom-logo-left {
+  fill: var(--xom-color-on-accent);
+}
+
+.xom-logo-right {
+  fill: var(--xom-color-coin);
+}
+
+.xom-logo[data-variant="mono"] .xom-logo-house {
+  fill: var(--xom-color-primary);
+  stroke: var(--xom-color-primary);
+}
+
+.xom-logo[data-variant="mono"] .xom-logo-left,
+.xom-logo[data-variant="mono"] .xom-logo-right {
+  fill: var(--xom-color-on-primary);
+}

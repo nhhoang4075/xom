@@ -1,0 +1,91 @@
+.xom-menu {
+  z-index: var(--xom-z-popover);
+  box-sizing: border-box;
+  min-width: calc(var(--xom-size-select-width) - var(--xom-space-5));
+  padding: var(--xom-space-1);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-lg);
+  background: var(--xom-color-surface-raised);
+  color: var(--xom-color-text);
+  box-shadow: var(--xom-shadow-md);
+  font-family: var(--xom-font-sans);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  animation: xom-menu-in var(--xom-duration-base) var(--xom-ease-out);
+}
+
+.xom-menu[data-layer="dialog"] {
+  z-index: var(--xom-z-dialog);
+}
+
+.xom-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  box-sizing: border-box;
+  height: var(--xom-size-control-sm);
+  padding: 0 var(--xom-space-2);
+  border-radius: var(--xom-radius-md);
+  cursor: pointer;
+  user-select: none;
+}
+
+.xom-menu-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xom-menu-shortcut {
+  margin-left: var(--xom-space-4);
+  color: var(--xom-color-text-muted);
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-2xs);
+}
+
+.xom-menu-item[data-danger] {
+  color: var(--xom-color-danger-text);
+}
+
+.xom-menu-item[data-highlighted] {
+  outline: none;
+  background: var(--xom-color-surface-hover);
+}
+
+.xom-menu-item[data-highlighted]:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: -2px;
+}
+
+.xom-menu-item[data-danger][data-highlighted] {
+  background: var(--xom-color-danger-soft);
+}
+
+.xom-menu-item:active:not([data-disabled]) {
+  background: var(--xom-color-surface-pressed);
+}
+
+.xom-menu-item[data-disabled] {
+  opacity: var(--xom-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.xom-menu-separator {
+  height: 1px;
+  margin: var(--xom-space-1) 0;
+  background: var(--xom-color-border);
+}
+
+@keyframes xom-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--xom-space-1) * -1));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

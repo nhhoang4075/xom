@@ -1,12 +1,17 @@
-import type { ButtonHTMLAttributes } from "react";
+"use client";
+
+import type { ComponentPropsWithRef } from "react";
 import { classNames } from "#src/shared/class-names.ts";
+import { Spinner } from "#src/shared/spinner.tsx";
+import { Tooltip } from "#src/tooltip/tooltip.tsx";
+import "#src/shared/visually-hidden.css";
 import "./button.css";
 
 export type ButtonSize = "sm" | "md" | "lg";
 export type ButtonShape = "rounded" | "pill";
 export type LabelledButtonVariant = "primary" | "accent" | "secondary" | "ghost" | "danger";
 
-type NativeButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label">;
+type NativeButtonProps = Omit<ComponentPropsWithRef<"button">, "aria-label">;
 
 type SharedButtonProps = NativeButtonProps & {
   size?: ButtonSize;
@@ -23,13 +28,27 @@ export type LabelledButtonProps = SharedButtonProps & {
 export type IconButtonProps = SharedButtonProps & {
   variant: "icon";
   "aria-label": string;
+  tooltip?: string;
+  shortcut?: string;
 };
 
 export type ButtonProps = LabelledButtonProps | IconButtonProps;
 
 export const DEFAULT_LOADING_LABEL = "Đang…";
 
-export function Button({
+export function Button(props: ButtonProps) {
+  if (props.variant === "icon") {
+    const { tooltip, shortcut, ...button } = props;
+    return (
+      <Tooltip content={tooltip ?? button["aria-label"]} shortcut={shortcut}>
+        <ButtonElement {...button} />
+      </Tooltip>
+    );
+  }
+  return <ButtonElement {...props} />;
+}
+
+function ButtonElement({
   variant = "secondary",
   size = "md",
   shape = "rounded",
@@ -56,8 +75,8 @@ export function Button({
       <span className="xom-btn-content">{children}</span>
       {loading ? (
         <>
-          <span className="xom-btn-spinner" aria-hidden="true" />
-          <span className="xom-btn-status">{loadingLabel}</span>
+          <Spinner />
+          <span className="xom-visually-hidden">{loadingLabel}</span>
         </>
       ) : null}
     </button>

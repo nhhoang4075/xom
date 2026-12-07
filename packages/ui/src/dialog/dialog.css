@@ -1,0 +1,136 @@
+.xom-dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--xom-z-dialog);
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  padding: var(--xom-space-4);
+  background: var(--xom-color-scrim);
+  backdrop-filter: blur(var(--xom-blur-scrim));
+}
+
+.xom-dialog-scrim[data-state="open"] {
+  animation: xom-dialog-fade var(--xom-duration-slow) var(--xom-ease-out);
+}
+
+.xom-dialog-scrim[data-state="closed"] {
+  animation: xom-dialog-fade var(--xom-duration-fast) var(--xom-ease-in) reverse forwards;
+}
+
+.xom-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--xom-size-dialog-width);
+  max-width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-xl);
+  background: var(--xom-color-surface-raised);
+  color: var(--xom-color-text);
+  box-shadow: var(--xom-shadow-lg);
+  font-family: var(--xom-font-sans);
+  font-size: var(--xom-text-md);
+  line-height: var(--xom-text-md-lh);
+}
+
+.xom-dialog[data-size="wide"] {
+  width: var(--xom-size-dialog-width-wide);
+}
+
+.xom-dialog[data-state="open"] {
+  animation: xom-dialog-rise var(--xom-duration-slow) var(--xom-ease-out);
+}
+
+.xom-dialog[data-state="closed"] {
+  animation: xom-dialog-rise var(--xom-duration-fast) var(--xom-ease-in) reverse forwards;
+}
+
+.xom-dialog-header {
+  flex: none;
+  padding: var(--xom-space-6) var(--xom-space-6) var(--xom-space-3);
+  border-bottom: 1px solid transparent;
+}
+
+.xom-dialog-title {
+  margin: 0;
+  color: var(--xom-color-text);
+  text-transform: none;
+  padding-right: var(--xom-space-8);
+  font-size: var(--xom-text-xl);
+  line-height: var(--xom-text-xl-lh);
+  letter-spacing: var(--xom-text-xl-tracking);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.xom-dialog-description {
+  margin: var(--xom-space-1_5) 0 0;
+  color: var(--xom-color-text-muted);
+}
+
+.xom-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.xom-dialog-content {
+  padding: var(--xom-space-1) var(--xom-space-6) var(--xom-space-2);
+}
+
+.xom-dialog-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--xom-space-2);
+  padding: var(--xom-space-3) var(--xom-space-6) var(--xom-space-6);
+  border-top: 1px solid transparent;
+}
+
+.xom-dialog-header + .xom-dialog-body:not(:has(~ .xom-dialog-actions)) > .xom-dialog-content {
+  padding-bottom: var(--xom-space-6);
+}
+
+.xom-dialog[data-scrolls] .xom-dialog-header {
+  border-bottom-color: var(--xom-color-border);
+}
+
+.xom-dialog[data-scrolls] .xom-dialog-actions {
+  padding-top: var(--xom-space-4);
+  padding-bottom: var(--xom-space-4);
+  border-top-color: var(--xom-color-border);
+}
+
+.xom-dialog-close {
+  position: absolute;
+  top: var(--xom-space-4);
+  right: var(--xom-space-4);
+}
+
+@keyframes xom-dialog-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes xom-dialog-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--xom-space-2));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

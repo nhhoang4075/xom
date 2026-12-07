@@ -26,7 +26,7 @@ packages/ui
     └── <component>/        behaviour tests, subfolders mirror `src/`
 ```
 
-Current components: `button`, `badge`, `card`, `field`, `toast`. Only primitives that **know no Xóm concept** belong here (button, input, card and so on). Things with a Xóm name of their own (avatar by `photoKey`, role badge, room chip, Xu wallet and so on) live in `apps/web` and are built from these primitives.
+Current components: `badge`, `button`, `card`, `checkbox`, `dialog`, `empty-state`, `field`, `icon`, `list`, `logo`, `menu`, `profile-photo`, `radio-group`, `segmented-control`, `select`, `skeleton`, `switch`, `tabs`, `toast`, `tooltip`. Only primitives that **know no Xóm concept** belong here (button, input, card and so on). `profile-photo` takes a ready URL and `logo` is the brand mark. Things with a Xóm name of their own (resolving a `photoKey`, role badge, room chip, Xu wallet and so on) live in `apps/web` and are built from these primitives.
 
 ## Adding a component
 
@@ -38,7 +38,9 @@ Current components: `button`, `badge`, `card`, `field`, `toast`. Only primitives
 6. Add a showcase with every state to the `/design` page (`apps/web/src/app/design/_components/`).
 7. Run `bun run check`. The rules in `test/rules/` report a missing README or `index.ts`, raw color values, or `--xom-*` variables that do not exist.
 
-Code conventions: no comments in code, explanations live in the component README; identifiers and file names in English, kebab-case files, PascalCase components; imports inside the package use `#src/...` with the file extension.
+A module that uses hooks, context or attaches its own event handlers starts with `"use client"`, so a server component can render it.
+
+Code conventions: no comments in code, explanations live in the component README; `radix-ui` supplies the behaviour of dialog, menu, tooltip, tabs, select and switch, `lucide-react` the icons; identifiers and file names in English, kebab-case files, PascalCase components; imports inside the package use `#src/...` with the file extension.
 
 ## Source of truth
 
