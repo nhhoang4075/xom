@@ -1,0 +1,61 @@
+import type {
+  MediaClientErrorCode,
+  MediaClientFactory,
+  MediaVideoTarget,
+} from "@xom/core/ports/media-client";
+import type { DeviceSettings } from "@xom/protocol";
+
+export type MediaRoomKind = "space" | "zone";
+
+export type MediaRoomStatus = "idle" | "connecting" | "connected" | "failed";
+
+export type MediaErrorKind = "microphone" | "camera" | "speaker" | "room";
+
+export interface MediaErrorView {
+  kind: MediaErrorKind;
+  code: MediaClientErrorCode;
+  room: MediaRoomKind | null;
+}
+
+export interface MediaParticipantView {
+  userId: string;
+  displayName: string;
+  handle: string | null;
+  speaking: boolean;
+  micOn: boolean;
+  cameraOn: boolean;
+  videoActive: boolean;
+  volume: number;
+  distanceTiles: number | null;
+  attachVideo: (target: MediaVideoTarget) => () => void;
+}
+
+export interface MediaSnapshot {
+  rooms: Record<MediaRoomKind, MediaRoomStatus>;
+  activeRoom: MediaRoomKind | null;
+  canPublish: boolean;
+  localMic: boolean;
+  localCamera: boolean;
+  participants: readonly MediaParticipantView[];
+  errors: readonly MediaErrorView[];
+}
+
+export interface MediaWorldSource {
+  selfZoneId(): string | null;
+  selfPosition(): { x: number; y: number } | null;
+  positionOf(userId: string): { x: number; y: number } | null;
+  displayOf(userId: string): { displayName: string; handle: string } | null;
+}
+
+export interface MediaSettingsSource {
+  get(): DeviceSettings;
+  subscribe(listener: () => void): () => void;
+}
+
+export interface MediaSessionDeps {
+  world: MediaWorldSource;
+  settings: MediaSettingsSource;
+  loadFactory: (url: string) => Promise<MediaClientFactory>;
+  sendRenew: (mediaRoom: string) => boolean;
+  now: () => number;
+}

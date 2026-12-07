@@ -9,6 +9,7 @@ Plain TypeScript helpers of the web app (no React components). Subfolders group 
 | `optimistic-patch.ts` | Pure part of the optimistic save: merges the server copy with pending changes, drops one change, and runs one save with 409 handling. |
 | `paths.ts` | `safeNext` blocks open redirects after sign-in. `inviteCodeFrom` reads an invite code from a plain code or a pasted link. |
 | `photo.ts` | `photoUrl` builds the public photo URL. `cropAndCompressAvatar` crops to a 512 x 512 square, strips EXIF and exports WebP (JPEG fallback). `uploadAvatar` asks for an upload ticket and sends the bytes. |
+| `stored-state.ts` | `createStoredState`: state kept in `localStorage` or `sessionStorage` (spec/10-ui.md section 6.4). The value is checked with a zod schema on read and falls back to the default when wrong; every read and write is in `try/catch`, and a blocked write keeps the value in memory only; other tabs are told through the `storage` event (local only). Stores on the same key in one tab notify each other. Used by `lib/media` and by `hooks/use-stored-state.ts`. |
 | `theme.ts` | Applies theme and reduced-motion settings to `<html>`, and reads and writes the `xom_theme` cookie. |
 
 ## Subfolders
@@ -17,6 +18,7 @@ Plain TypeScript helpers of the web app (no React components). Subfolders group 
 | --- | --- |
 | `api/` | REST client, token store and endpoint wrappers. |
 | `world/` | World socket client, model and input helpers. |
+| `media/` | Media session (rooms, proximity, microphone and camera). |
 | `design/` | Token variable name helpers. |
 
 ## Notes

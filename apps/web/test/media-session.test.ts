@@ -1,0 +1,374 @@
+import { describe, expect, test } from "bun:test";
+import { FAKE_MEDIA_URL } from "@xom/adapters/media/fake";
+import { createFakeMediaClientFactory, type FakeMediaClient } from "@xom/adapters/media/fake-client";
+import { DEFAULT_DEVICE_SETTINGS, type DeviceSettings, type ServerMessage, TILE_PX } from "@xom/protocol";
+import { mediaKeyAction } from "#src/lib/media/media-keys.ts";
+import { MediaSession } from "#src/lib/media/session.ts";
+
+const SPACE = "space-s1";
+const ZONE = "zone-z1";
+const MIN = 60_000;
+
+type Point = { x: number; y: number };
+
+function grant(
+  mediaRoom: string,
+  zoneId: string | null,
+  expiresAt: number,
+  canPublish = true,
+  token = `tok-${mediaRoom}`,
+): ServerMessage {
+  return {
+    type: "media:granted",
+    mediaRoom,
+    zoneId,
+    url: FAKE_MEDIA_URL,
+    token,
+    expiresAt,
+    canPublish,
+  } as ServerMessage;
+}
+
+function revoked(mediaRoom: string): ServerMessage {
+  return { type: "media:revoked", mediaRoom, reason: "left_zone", t: 0 } as ServerMessage;
+}
+
+const snapshotMsg = { type: "space:snapshot" } as unknown as ServerMessage;
+
+async function flush(): Promise<void> {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
+}
+
+function setup(options: { swap?: boolean; settings?: Partial<DeviceSettings> } = {}) {
+  const positions = new Map<string, Point>();
+  let self: Point | null = { x: 0, y: 0 };
+  let selfZoneId: string | null = null;
+  let now = 1_000_000;
+  const sent: string[] = [];
+  const { factory, clients } = createFakeMediaClientFactory({ supportsTokenSwap: options.swap ?? false });
+  const settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS, volume: 100, ...options.settings };
+  const session = new MediaSession({
+    world: {
+      selfZoneId: () => selfZoneId,
+      selfPosition: () => self,
+      positionOf: (id) => positions.get(id) ?? null,
+      displayOf: (id) => ({ displayName: `Name ${id}`, handle: id }),
+    },
+    settings: { get: () => settings, subscribe: () => () => {} },
+    loadFactory: async () => factory,
+    sendRenew: (room) => {
+      sent.push(room);
+      return true;
+    },
+    now: () => now,
+  });
+  session.start();
+  const place = (userId: string, tiles: number) => positions.set(userId, { x: tiles * TILE_PX, y: 0 });
+  const join = (client: FakeMediaClient, userId: string, tiles: number, extra = {}) => {
+    place(userId, tiles);
+    client.joinRemote({ userId, name: userId, cameraOn: true, micOn: true, ...extra });
+  };
+  return {
+    session,
+    clients,
+    sent,
+    place,
+    join,
+    setNow: (t: number) => {
+      now = t;
+    },
+    setSelf: (p: Point | null) => {
+      self = p;
+    },
+    setZone: (id: string | null) => {
+      selfZoneId = id;
+    },
+    now: () => now,
+  };
+}
+
+describe("rooms", () => {
+  test("connects to the space room right after media:granted with zoneId null", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    expect(t.clients.length).toBe(1);
+    expect(t.clients[0]?.connected).toEqual({ url: FAKE_MEDIA_URL, token: `tok-${SPACE}` });
+    expect(t.session.getSnapshot().rooms).toEqual({ space: "connected", zone: "idle" });
+    expect(t.session.getSnapshot().activeRoom).toBe("space");
+  });
+
+  test("a zone grant leaves proximity and joins the zone room; revoke returns to the space room at once", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN));
+    await flush();
+    const [space, zone] = t.clients;
+    expect(space?.connected).toBeNull();
+    expect(zone?.connected?.token).toBe(`tok-${ZONE}`);
+    expect(t.session.getSnapshot().activeRoom).toBe("zone");
+    expect(t.session.getSnapshot().rooms).toEqual({ space: "idle", zone: "connected" });
+
+    t.session.handleMessage(revoked(ZONE));
+    await flush();
+    expect(zone?.connected).toBeNull();
+    expect(t.clients.length).toBe(3);
+    expect(t.clients[2]?.connected?.token).toBe(`tok-${SPACE}`);
+    expect(t.session.getSnapshot().activeRoom).toBe("space");
+    expect(t.session.getSnapshot().rooms).toEqual({ space: "connected", zone: "idle" });
+  });
+
+  test("a failed connection is reported as a typed error", async () => {
+    const { factory } = createFakeMediaClientFactory({ connectError: "connection_failed" });
+    const session = new MediaSession({
+      world: {
+        selfZoneId: () => null,
+        selfPosition: () => null,
+        positionOf: () => null,
+        displayOf: () => null,
+      },
+      settings: { get: () => DEFAULT_DEVICE_SETTINGS, subscribe: () => () => {} },
+      loadFactory: async () => factory,
+      sendRenew: () => true,
+      now: () => 0,
+    });
+    session.handleMessage(grant(SPACE, null, 3_600_000));
+    await flush();
+    expect(session.getSnapshot().rooms.space).toBe("failed");
+    expect(session.getSnapshot().errors).toEqual([
+      { kind: "room", code: "connection_failed", room: "space" },
+    ]);
+  });
+});
+
+describe("proximity (F-MED-01)", () => {
+  test("audio turns on below 3 tiles, stays on up to 3.6, off beyond", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    const client = t.clients[0] as FakeMediaClient;
+    t.join(client, "a", 3.3);
+    t.join(client, "b", 2.9);
+    t.session.tick();
+    expect(client.subscriptions.get("a")).toEqual({ audio: false, video: false });
+    expect(client.subscriptions.get("b")).toEqual({ audio: true, video: true });
+
+    t.place("b", 3.3);
+    t.place("a", 2.9);
+    t.session.tick();
+    expect(client.subscriptions.get("b")?.audio).toBe(true);
+    expect(client.subscriptions.get("a")?.audio).toBe(true);
+
+    t.place("b", 3.7);
+    t.session.tick();
+    expect(client.subscriptions.get("b")).toEqual({ audio: false, video: false });
+    expect(t.session.getSnapshot().participants.map((p) => p.userId)).toEqual(["a"]);
+  });
+
+  test("volume never drops below 15% while in range and falls with distance", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    const client = t.clients[0] as FakeMediaClient;
+    t.join(client, "near", 0.5);
+    t.join(client, "edge", 2.99);
+    t.session.tick();
+    const near = client.volumes.get("near") ?? 0;
+    const edge = client.volumes.get("edge") ?? 0;
+    expect(near).toBeGreaterThan(edge);
+    expect(edge).toBeGreaterThanOrEqual(0.15);
+    t.place("edge", 3.6);
+    t.session.tick();
+    expect(client.volumes.get("edge")).toBeGreaterThanOrEqual(0.15);
+  });
+
+  test("receives video from the 12 nearest only", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    const client = t.clients[0] as FakeMediaClient;
+    for (let i = 0; i < 15; i++) t.join(client, `u${String(i).padStart(2, "0")}`, 0.5 + i * 0.1);
+    t.session.tick();
+    const withVideo = [...client.subscriptions.entries()].filter(([, s]) => s.video).map(([id]) => id);
+    expect(withVideo.length).toBe(12);
+    expect(withVideo).not.toContain("u12");
+    expect(withVideo).not.toContain("u14");
+    expect([...client.subscriptions.values()].filter((s) => s.audio).length).toBe(15);
+  });
+
+  test("audio only receive setting subscribes to no video", async () => {
+    const t = setup({ settings: { videoReceive: "audio_only" } });
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    const client = t.clients[0] as FakeMediaClient;
+    t.join(client, "a", 1);
+    t.session.tick();
+    expect(client.subscriptions.get("a")).toEqual({ audio: true, video: false });
+  });
+
+  test("in a zone everyone in the room is received, whatever the distance", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN));
+    await flush();
+    const zone = t.clients[1] as FakeMediaClient;
+    t.join(zone, "far", 20);
+    t.session.tick();
+    expect(zone.subscriptions.get("far")).toEqual({ audio: true, video: true });
+    expect(t.session.getSnapshot().participants.map((p) => p.userId)).toEqual(["far"]);
+  });
+});
+
+describe("microphone and camera", () => {
+  test("M and C keys map to the toggles and are ignored while typing", () => {
+    expect(mediaKeyAction({ code: "KeyM" })).toBe("mic");
+    expect(mediaKeyAction({ code: "KeyC" })).toBe("camera");
+    expect(mediaKeyAction({ code: "KeyV" })).toBeNull();
+    expect(mediaKeyAction({ code: "KeyM", target: { tagName: "INPUT" } })).toBeNull();
+    expect(mediaKeyAction({ code: "KeyM", target: { tagName: "TEXTAREA" } })).toBeNull();
+    expect(mediaKeyAction({ code: "KeyC", target: { tagName: "DIV", isContentEditable: true } })).toBeNull();
+    expect(mediaKeyAction({ code: "KeyM", ctrlKey: true })).toBeNull();
+    expect(mediaKeyAction({ code: "KeyM", repeat: true })).toBeNull();
+  });
+
+  test("toggling turns the local mic and camera on and off", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    const client = t.clients[0] as FakeMediaClient;
+    expect(t.session.getSnapshot().localMic).toBe(false);
+    await t.session.toggleMic();
+    await t.session.toggleCamera();
+    expect(client.micOn).toBe(true);
+    expect(client.cameraOn).toBe(true);
+    expect(t.session.getSnapshot()).toMatchObject({ localMic: true, localCamera: true, canPublish: true });
+    await t.session.toggleMic();
+    expect(client.micOn).toBe(false);
+    expect(t.session.getSnapshot().localMic).toBe(false);
+  });
+
+  test("canPublish false disables the controls and never publishes", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN, false));
+    await flush();
+    const client = t.clients[0] as FakeMediaClient;
+    await t.session.toggleMic();
+    await t.session.toggleCamera();
+    expect(client.micOn).toBe(false);
+    expect(client.cameraOn).toBe(false);
+    expect(t.session.getSnapshot().canPublish).toBe(false);
+  });
+
+  test("a quiet zone turns the mic off by itself and leaving restores it", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    await t.session.toggleMic();
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN, false));
+    await flush();
+    const zone = t.clients[1] as FakeMediaClient;
+    expect(zone.micOn).toBe(false);
+    expect(t.session.getSnapshot()).toMatchObject({ canPublish: false, localMic: false });
+    t.session.handleMessage(revoked(ZONE));
+    await flush();
+    expect((t.clients[2] as FakeMediaClient).micOn).toBe(true);
+    expect(t.session.getSnapshot().localMic).toBe(true);
+  });
+
+  test("permission denied is a typed error and leaves the mic off", async () => {
+    const { factory } = createFakeMediaClientFactory({ deviceErrors: { microphone: "permission_denied" } });
+    const session = new MediaSession({
+      world: {
+        selfZoneId: () => null,
+        selfPosition: () => null,
+        positionOf: () => null,
+        displayOf: () => null,
+      },
+      settings: { get: () => DEFAULT_DEVICE_SETTINGS, subscribe: () => () => {} },
+      loadFactory: async () => factory,
+      sendRenew: () => true,
+      now: () => 0,
+    });
+    session.handleMessage(grant(SPACE, null, 3_600_000));
+    await flush();
+    await session.toggleMic();
+    expect(session.getSnapshot().localMic).toBe(false);
+    expect(session.getSnapshot().errors).toContainEqual({
+      kind: "microphone",
+      code: "permission_denied",
+      room: "space",
+    });
+    session.clearError("microphone");
+    expect(session.getSnapshot().errors).toEqual([]);
+  });
+});
+
+describe("token renewal", () => {
+  test("sends media:renew when 5 minutes remain, at most once per 10 seconds", async () => {
+    const t = setup();
+    const expiresAt = t.now() + 60 * MIN;
+    t.session.handleMessage(grant(SPACE, null, expiresAt));
+    await flush();
+    t.setNow(expiresAt - 5 * MIN - 1);
+    t.session.tick();
+    expect(t.sent).toEqual([]);
+    t.setNow(expiresAt - 5 * MIN);
+    t.session.tick();
+    expect(t.sent).toEqual([SPACE]);
+    t.setNow(expiresAt - 5 * MIN + 9_999);
+    t.session.tick();
+    expect(t.sent.length).toBe(1);
+    t.setNow(expiresAt - 5 * MIN + 10_000);
+    t.session.tick();
+    expect(t.sent.length).toBe(2);
+  });
+
+  test("a renewed grant swaps the token without a new connection when the client allows it", async () => {
+    const t = setup({ swap: true });
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN, true, "old"));
+    await flush();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 120 * MIN, true, "new"));
+    await flush();
+    expect(t.clients.length).toBe(1);
+    expect(t.clients[0]?.tokenUpdates).toEqual(["new"]);
+  });
+
+  test("a renewed grant reconnects quietly when the token cannot be swapped", async () => {
+    const t = setup({ swap: false });
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN, true, "old"));
+    await flush();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 120 * MIN, true, "new"));
+    await flush();
+    expect(t.clients.length).toBe(2);
+    expect(t.clients[0]?.connected).toBeNull();
+    expect(t.clients[1]?.connected?.token).toBe("new");
+    expect(t.session.getSnapshot().rooms.space).toBe("connected");
+  });
+
+  test("after the socket resumes inside a zone the client renews the zone room", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN));
+    await flush();
+    t.setZone("z1");
+    t.session.handleMessage(snapshotMsg);
+    expect(t.sent).toEqual([ZONE]);
+  });
+
+  test("after the socket resumes outside the zone the client goes back to the space room", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN));
+    await flush();
+    t.setZone(null);
+    t.session.handleMessage(snapshotMsg);
+    await flush();
+    expect(t.sent).toEqual([]);
+    expect(t.session.getSnapshot().activeRoom).toBe("space");
+  });
+});

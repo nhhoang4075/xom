@@ -1,0 +1,29 @@
+# lib/media
+
+Purpose: the browser side of calls with no React: the session that joins media rooms from the world's `media:granted` and `media:revoked`, the proximity wiring, microphone and camera, and the choice between the fake and the real client. Rules and numbers come from `@xom/core/rules/proximity`; the port is `@xom/core/ports/media-client`.
+
+## Files
+
+| File | Responsibility | Non-obvious knowledge |
+| --- | --- | --- |
+| `session.ts` | `MediaSession`, `IDLE_MEDIA_SNAPSHOT` | One session per space page. Feed every server message to `handleMessage`; call `tick()` about every 250 ms (the provider does). `media:granted {zoneId: null}` joins `space-{spaceId}` (proximity); a zone grant leaves the space room (so the lobby never hears a zone) and joins the zone room, where everyone in the room is received. `media:revoked` leaves that room at once and returns to the space room from the stored space grant (it asks `media:renew` when that grant has expired). A renewed grant swaps the token on the live connection when the client can (`updateToken`), otherwise it reconnects quietly. `tick()` sends `media:renew` when 5 minutes or less remain, at most once per 10 s. After the socket resumes (`space:snapshot`) the zone room is not granted again by the server, so the session renews it; if the world says the user is no longer in that zone it returns to the space room. The microphone and camera wishes survive a room change; a room with `canPublish = false` forces them off and the controls report `canPublish: false`, and leaving restores the wish. Both are off at start: `DeviceSettings` has no on/off default (see the PR notes). |
+| `types.ts` | `MediaSnapshot`, `MediaParticipantView`, `MediaErrorView`, `MediaSessionDeps`, `MediaWorldSource` | Types only. Errors are typed values (`kind`, `code`), never text. |
+| `client-loader.ts` | `loadMediaClientFactory` | Picks the fake client when the granted `url` is `FAKE_MEDIA_URL` (what the fake token provider returns when no LiveKit variables are set on the server), otherwise the real `livekit-client` one, loaded with a dynamic `import()` so it stays out of the first bundle. |
+| `world-source.ts` | `mediaWorldSource` | Adapts `WorldModel` (self zone, avatar positions in pixels, display name and handle by user id). |
+| `media-keys.ts` | `mediaKeyAction` | `M` (mic) and `C` (camera), by `event.code`; ignored with Ctrl, Meta or Alt, on key repeat, and while the target is an input, textarea, select or `contenteditable`. |
+| `device-settings.ts` | `deviceSettingsStore` | The stored `DeviceSettings` (key `xom:device-settings`, from the protocol). |
+
+## Hook contract (`useMedia()` from `#src/providers/use-media.ts`)
+
+| Field | Meaning |
+| --- | --- |
+| `rooms` | `{space, zone}`, each `idle` / `connecting` / `connected` / `failed`. `activeRoom` is `space`, `zone` or `null`. |
+| `canPublish` | The active room lets this user speak. When `false`, the controls must be disabled. |
+| `localMic`, `localCamera` | What is really on now. |
+| `toggleMic()`, `toggleCamera()` | Same as keys `M` and `C`. No-op when `canPublish` is `false`. |
+| `participants` | People received now (in range in the space room, everyone in a zone): `userId`, `displayName`, `handle`, `speaking`, `micOn`, `cameraOn`, `videoActive`, `volume` (0 to 1, after distance and master volume), `distanceTiles` (space room only) and `attachVideo(element)` which draws the video into the element and returns the function that detaches it. |
+| `errors`, `clearError(kind)` | Typed: `kind` is `microphone`, `camera`, `speaker` or `room`; `code` is `permission_denied`, `device_missing`, `device_in_use` or `connection_failed`. The UI turns them into Vietnamese text. |
+
+## Testing
+
+`apps/web/test/media-session.test.ts` drives `MediaSession` with the fake client; `apps/web/test/stored-state.test.ts` covers the storage helper.

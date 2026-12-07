@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.104.5",
+    "@xom/adapters": "workspace:*",
     "@xom/core": "workspace:*",
     "@xom/protocol": "workspace:*",
     "@xom/ui": "workspace:*",

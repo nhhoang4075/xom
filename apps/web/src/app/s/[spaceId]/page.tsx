@@ -6,12 +6,17 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
+import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
+import { MediaSession } from "#src/lib/media/session.ts";
+import { mediaWorldSource } from "#src/lib/media/world-source.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { HeldKeys, moveKey } from "#src/lib/world/input.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
+import { MediaProvider } from "#src/providers/media-provider.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
@@ -46,6 +51,18 @@ export default function SpacePage() {
   const model = useMemo(() => new WorldModel(), []);
   const clientRef = useRef<WorldClient | null>(null);
   const heldKeys = useMemo(() => new HeldKeys(), []);
+  const mediaSession = useMemo(
+    () =>
+      new MediaSession({
+        world: mediaWorldSource(model),
+        settings: deviceSettingsStore,
+        loadFactory: loadMediaClientFactory,
+        sendRenew: (mediaRoom) => clientRef.current?.send({ type: "media:renew", mediaRoom }) ?? false,
+        now: () => Date.now(),
+      }),
+    [model],
+  );
+  const canUseMediaKeys = useCallback(() => canMove(document.activeElement, canvasRef.current), []);
   const tickRunner = useMemo(
     () =>
       new TickRunner({
@@ -95,6 +112,7 @@ export default function SpacePage() {
     const client = new WorldClient(spaceId, {
       onMessage: (msg) => {
         const change = model.apply(msg, performance.now());
+        mediaSession.handleMessage(msg);
         if (msg.type === "chat:message") observeChat(msg.chatMessage.senderId, model.selfUserId);
         if (msg.type === "space:snapshot") tickRunner.resync();
         if (change === "state") {
@@ -122,7 +140,7 @@ export default function SpacePage() {
       client.stop();
       clientRef.current = null;
     };
-  }, [me, spaceId, model, tickRunner, rerender, observeChat]);
+  }, [me, spaceId, model, tickRunner, mediaSession, rerender, observeChat]);
 
   // keyboard → movement intents (chỉ khi bản đồ đang có focus theo spec/10-ui.md §7.1)
   useEffect(() => {
@@ -187,86 +205,88 @@ export default function SpacePage() {
       : STATUS_TEXT[status];
 
   return (
-    <div className="space-screen">
-      <main className="space-stage">
-        <WorldMap
-          model={model}
-          spaceName={space?.name}
-          templateKey={space?.templateKey}
-          canvasRef={canvasRef}
-        />
-      </main>
-      <div aria-live="assertive" className="sr-only">
-        {status === "closed" && statusDetail
-          ? statusDetail === "forbidden"
-            ? "Bạn không phải thành viên của xóm này."
-            : statusDetail === "kicked"
-              ? "Bạn đã bị mời ra khỏi xóm."
-              : "Không vào được xóm."
-          : status === "reconnecting"
-            ? "Mất kết nối, đang nối lại…"
-            : knocksForMe.length > 0 && zone
-              ? formatKnockSummary(knocksForMe, zone.name)
-              : ""}
-      </div>
-      <HudFrame
-        start={
-          <>
-            <SpaceCard spaceId={spaceId} name={space?.name} />
-            <RoomChip
-              zone={zone}
-              peopleCount={peopleInZone}
-              onLock={() => clientRef.current?.lockZone()}
-              onUnlock={() => clientRef.current?.unlockZone()}
-            />
-          </>
-        }
-        notices={
-          <>
-            {connectionText ? (
-              <ConnectionNotice text={connectionText} tone={status === "closed" ? "danger" : "warning"} />
-            ) : null}
-            {knocksForMe.length > 0 && zone ? (
-              <KnockCard
-                knocks={knocksForMe.map((knock) => ({
-                  ...knock,
-                  photoKey:
-                    members.find((member) => member.user.userId === knock.userId)?.user.photoKey ?? null,
-                }))}
-                zoneName={zone.name}
-                now={now}
-                onAnswer={(userId, accept) => clientRef.current?.answerKnock(userId, accept)}
-              />
-            ) : null}
-            <DoorNotice
-              inZone={!!zone}
-              blocked={blocked}
-              blockedZoneName={blockedZone?.name}
-              myKnock={myKnock}
-              myKnockZoneName={myKnockZone?.name}
-              onKnock={(blockedZoneId) => clientRef.current?.knock(blockedZoneId)}
-              onCancelKnock={(knockZoneId) => clientRef.current?.cancelKnock(knockZoneId)}
-            />
-          </>
-        }
-        dock={<Dock panel={panel} unread={unread} onToggle={togglePanel} />}
-        panel={
-          <SidePanel
-            open={panel}
-            onClose={closeToOpener}
-            chat={
-              <ChatPanel
-                model={model}
-                members={members}
-                onSend={(ch, text) => clientRef.current?.chat(ch, text)}
-                zoneName={zone?.name}
-                visible={panel === "chat"}
-              />
-            }
-            people={<MemberPanel model={model} members={members} />}
+    <MediaProvider session={mediaSession} canUseKeys={canUseMediaKeys}>
+      <div className="space-screen">
+        <main className="space-stage">
+          <WorldMap
+            model={model}
+            spaceName={space?.name}
+            templateKey={space?.templateKey}
+            canvasRef={canvasRef}
           />
-        }
-      />
-    </div>
+        </main>
+        <div aria-live="assertive" className="sr-only">
+          {status === "closed" && statusDetail
+            ? statusDetail === "forbidden"
+              ? "Bạn không phải thành viên của xóm này."
+              : statusDetail === "kicked"
+                ? "Bạn đã bị mời ra khỏi xóm."
+                : "Không vào được xóm."
+            : status === "reconnecting"
+              ? "Mất kết nối, đang nối lại…"
+              : knocksForMe.length > 0 && zone
+                ? formatKnockSummary(knocksForMe, zone.name)
+                : ""}
+        </div>
+        <HudFrame
+          start={
+            <>
+              <SpaceCard spaceId={spaceId} name={space?.name} />
+              <RoomChip
+                zone={zone}
+                peopleCount={peopleInZone}
+                onLock={() => clientRef.current?.lockZone()}
+                onUnlock={() => clientRef.current?.unlockZone()}
+              />
+            </>
+          }
+          notices={
+            <>
+              {connectionText ? (
+                <ConnectionNotice text={connectionText} tone={status === "closed" ? "danger" : "warning"} />
+              ) : null}
+              {knocksForMe.length > 0 && zone ? (
+                <KnockCard
+                  knocks={knocksForMe.map((knock) => ({
+                    ...knock,
+                    photoKey:
+                      members.find((member) => member.user.userId === knock.userId)?.user.photoKey ?? null,
+                  }))}
+                  zoneName={zone.name}
+                  now={now}
+                  onAnswer={(userId, accept) => clientRef.current?.answerKnock(userId, accept)}
+                />
+              ) : null}
+              <DoorNotice
+                inZone={!!zone}
+                blocked={blocked}
+                blockedZoneName={blockedZone?.name}
+                myKnock={myKnock}
+                myKnockZoneName={myKnockZone?.name}
+                onKnock={(blockedZoneId) => clientRef.current?.knock(blockedZoneId)}
+                onCancelKnock={(knockZoneId) => clientRef.current?.cancelKnock(knockZoneId)}
+              />
+            </>
+          }
+          dock={<Dock panel={panel} unread={unread} onToggle={togglePanel} />}
+          panel={
+            <SidePanel
+              open={panel}
+              onClose={closeToOpener}
+              chat={
+                <ChatPanel
+                  model={model}
+                  members={members}
+                  onSend={(ch, text) => clientRef.current?.chat(ch, text)}
+                  zoneName={zone?.name}
+                  visible={panel === "chat"}
+                />
+              }
+              people={<MemberPanel model={model} members={members} />}
+            />
+          }
+        />
+      </div>
+    </MediaProvider>
   );
 }

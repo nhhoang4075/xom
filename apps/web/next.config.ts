@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  transpilePackages: ["@xom/protocol", "@xom/core", "@xom/ui", "@xom/world-view"],
+  transpilePackages: ["@xom/adapters", "@xom/protocol", "@xom/core", "@xom/ui", "@xom/world-view"],
   reactStrictMode: false,
   agentRules: false,
 };
