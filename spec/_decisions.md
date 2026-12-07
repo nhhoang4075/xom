@@ -681,3 +681,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Reason: the outlines and corner names clutter the map.
 - Cost: the lock state of a zone is no longer shown on the map by the label; the lock switch in the room chip and the door show it.
 
+## Character names above the head, in the HUD font (project owner decided 07/12/2026)
+
+- Original choice (`12-world.md` indicators table): names under the feet; the canvas text used the system font.
+- Decision: names are drawn above the head in the same font as the HUD (`font.sans`), medium weight with a thin white outline, at a higher resolution. Speech bubbles sit above the name.
+- Reason: the name was blurry, in a different font from the HUD, and was easy to miss under the feet.
+

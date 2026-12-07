@@ -282,7 +282,7 @@ Map indicators are drawn in Phaser with vector text/icons (not pixel art), scale
 | Thing | Near (`near`) | Mid (`mid`) | Overview (`far`) |
 |---|---|---|---|
 | Characters | Layered sprite, full animation | Sprite, walk animation reduced to 2 frames (proposed) | A dot of 8 screen px, coloured by `Presence`; white border = yourself |
-| Names (`displayName`) | Everyone, under the feet | Only friends and people in the same zone | Hidden, shown on hover/touch |
+| Names (`displayName`) | Everyone, above the head, in the HUD font (`font.sans`) | Only friends and people in the same zone | Hidden, shown on hover/touch |
 | Speaking ring | Glowing ring around the feet | Small ring | Blinking dot |
 | Bubbles (`Bubble`) | Shown 4 seconds | Shortened to 1 line | Hidden |
 | Emotes (`Emote`) | Above the head, 3 seconds | Above the head, smaller | Hidden |
