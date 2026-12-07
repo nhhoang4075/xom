@@ -1,0 +1,8 @@
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  max-width: 100%;
+  padding: 8px 8px 8px 14px;
+  color: var(--xom-color-danger-text);
+}

@@ -1,0 +1,98 @@
+"use client";
+
+import { Badge, Button, Dialog, SegmentedControl } from "@xom/ui";
+import { DevicePickers } from "#src/components/device-pickers.tsx";
+import { Soon } from "#src/components/soon.tsx";
+import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
+import { useMediaDevices } from "#src/hooks/use-media-devices.ts";
+import styles from "./device-settings-dialog.module.css";
+
+export function DeviceSettingsDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [settings, patch] = useDeviceSettings();
+  const [devices] = useMediaDevices();
+
+  return (
+    <Dialog
+      title="Cài đặt thiết bị"
+      size="wide"
+      open={open}
+      onOpenChange={onOpenChange}
+      actions={
+        <Button variant="primary" onClick={() => onOpenChange(false)}>
+          Xong
+        </Button>
+      }
+    >
+      <div className={styles.body}>
+        <Badge className={styles.scope}>Chỉ trên thiết bị này</Badge>
+        <DevicePickers devices={devices} settings={settings} onChange={patch} />
+        <hr className={styles.rule} />
+        <div className={styles.group}>
+          <span className={styles.label}>Chất lượng gửi đi</span>
+          <Soon className={styles.soon}>
+            <SegmentedControl
+              label="Chất lượng gửi đi"
+              value={settings.videoSend}
+              disabled
+              options={[
+                { value: "auto", label: "Tự động" },
+                { value: "saver", label: "Tiết kiệm" },
+                { value: "standard", label: "Chuẩn" },
+                { value: "high", label: "Cao" },
+              ]}
+            />
+          </Soon>
+          <p className={styles.hint}>&quot;Cao&quot; chỉ hiện khi mạng đủ tốt, và tốn pin và dữ liệu hơn.</p>
+        </div>
+        <div className={styles.group}>
+          <span className={styles.label}>Chất lượng nhận về</span>
+          <SegmentedControl
+            label="Chất lượng nhận về"
+            value={settings.videoReceive}
+            onValueChange={(videoReceive) => patch({ videoReceive })}
+            options={[
+              { value: "auto", label: "Tự động" },
+              { value: "data_saver", label: "Tiết kiệm dữ liệu", disabled: true },
+              { value: "audio_only", label: "Chỉ âm thanh" },
+            ]}
+          />
+        </div>
+        <div className={styles.group}>
+          <span className={styles.label}>Chia sẻ màn hình</span>
+          <Soon className={styles.soon}>
+            <SegmentedControl
+              label="Chia sẻ màn hình"
+              value={settings.screenShareMode}
+              disabled
+              options={[
+                { value: "text", label: "Văn bản sắc nét" },
+                { value: "video", label: "Video mượt" },
+              ]}
+            />
+          </Soon>
+        </div>
+        <div className={styles.volume}>
+          <label htmlFor="device-volume" className={styles.label}>
+            Âm lượng
+          </label>
+          <input
+            id="device-volume"
+            type="range"
+            min={0}
+            max={100}
+            value={settings.volume}
+            className={styles.slider}
+            onChange={(e) => patch({ volume: Number(e.target.value) })}
+          />
+          <span className={styles.value}>{settings.volume}</span>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

@@ -1,9 +1,12 @@
-import { Card } from "@xom/ui";
+import { Icon } from "@xom/ui";
+import { WifiOff } from "lucide-react";
+import styles from "./connection-notice.module.css";
 
-export function ConnectionNotice({ text, tone }: { text: string; tone: "warning" | "danger" }) {
+export function ConnectionNotice({ text }: { text: string }) {
   return (
-    <Card padding="none" className="hud-card hud-status" data-tone={tone} role="status">
+    <div className={styles.band} role="status">
+      <Icon icon={WifiOff} size={16} />
       {text}
-    </Card>
+    </div>
   );
 }

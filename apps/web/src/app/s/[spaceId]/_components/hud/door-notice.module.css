@@ -1,0 +1,64 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+  max-width: 100%;
+  padding: 10px 12px 10px 14px;
+}
+
+.chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-surface-sunken);
+  color: var(--xom-color-lock);
+}
+
+.text {
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xom-space-2);
+  max-width: 100%;
+  padding: 10px 14px;
+}
+
+.waitLine {
+  display: flex;
+  max-width: 100%;
+}
+
+.bar {
+  width: 300px;
+  max-width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-surface-sunken);
+}
+
+.bar > i {
+  display: block;
+  width: calc((1 - var(--elapsed)) * 100%);
+  height: 100%;
+  background: var(--xom-color-accent);
+  transition: width 1s linear;
+}
+
+.actions {
+  display: flex;
+  gap: var(--xom-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar > i {
+    transition: none;
+  }
+}

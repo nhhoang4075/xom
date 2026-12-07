@@ -1,10 +1,12 @@
 "use client";
 
 import type { Member } from "@xom/protocol";
-import { Button, Field } from "@xom/ui";
+import { Button, Field, Icon, SegmentedControl } from "@xom/ui";
+import { Send } from "lucide-react";
 import { type SubmitEvent, useEffect, useRef, useState } from "react";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import styles from "./chat-panel.module.css";
 
 export function ChatPanel({
   model,
@@ -49,42 +51,50 @@ export function ChatPanel({
 
   return (
     <>
-      <div className="hud-segmented" role="tablist">
-        <button type="button" role="tab" aria-selected={channel === "space"} onClick={() => setTab("space")}>
-          Cả xóm
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={channel === "zone"}
-          disabled={!zoneId}
-          title={zoneName}
-          onClick={() => setTab("zone")}
-        >
-          {zoneName ?? "Phòng"}
-        </button>
+      <div className={styles.tabs}>
+        <SegmentedControl
+          label="Kênh chat"
+          value={channel}
+          onValueChange={(next) => setTab(next === "zone" ? "zone" : "space")}
+          options={[
+            { value: "zone", label: "Phòng", disabled: !zoneId },
+            { value: "space", label: "Cả xóm" },
+            { value: "direct", label: "Tin riêng", disabled: true },
+          ]}
+        />
       </div>
-      <div className="hud-messages" data-testid="messages">
-        {shown.length === 0 ? <p className="hud-message hud-muted">Chưa có tin nhắn.</p> : null}
-        {shown.map((c) => (
-          <p className="hud-message" key={c.chatMessageId}>
-            <strong className="hud-message-author">{names.get(c.senderId) ?? "Ai đó"}</strong>: {c.text}
-          </p>
-        ))}
+      <div className={styles.messages} data-testid="messages">
+        {shown.length === 0 ? <p className={styles.empty}>Chưa có tin nhắn.</p> : null}
+        {shown.map((c) => {
+          const mine = c.senderId === model.selfUserId;
+          return (
+            <div className={styles.message} data-mine={mine || undefined} key={c.chatMessageId}>
+              {mine ? null : <span className={styles.author}>{names.get(c.senderId) ?? "Ai đó"}</span>}
+              <p className={styles.bubble}>{c.text}</p>
+            </div>
+          );
+        })}
         <div ref={endRef} />
       </div>
-      {rejected ? <p className="hud-chat-error">{formatChatError(rejected)}</p> : null}
-      <form className="hud-chat-form" onSubmit={submit}>
+      {rejected ? <p className={styles.error}>{formatChatError(rejected)}</p> : null}
+      <form className={styles.form} onSubmit={submit}>
         <Field
           label="Tin nhắn"
           hideLabel
+          className={styles.field}
           value={text}
           maxLength={2000}
-          placeholder={channel === "zone" ? "Nhắn trong phòng" : "Nhắn cả xóm"}
+          placeholder={channel === "zone" ? `Nhắn tới ${zoneName ?? "phòng"}` : "Nhắn cả xóm"}
           onChange={(e) => setText(e.target.value)}
         />
-        <Button type="submit" variant="primary" shape="pill" disabled={!text.trim()}>
-          Gửi
+        <Button
+          type="submit"
+          variant="accent"
+          aria-label="Gửi"
+          className={styles.send}
+          disabled={!text.trim()}
+        >
+          <Icon icon={Send} />
         </Button>
       </form>
     </>

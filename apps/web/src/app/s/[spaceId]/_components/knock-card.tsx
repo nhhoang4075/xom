@@ -1,10 +1,12 @@
 "use client";
 
 import { KNOCK_TTL_MS } from "@xom/core/rules";
-import { Button, Card } from "@xom/ui";
+import { Button } from "@xom/ui";
 import { type CSSProperties, useEffect } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { formatKnockSummary, handleKnockShortcut, remainingSeconds } from "#src/lib/world/map-controls.ts";
+import surface from "./hud/hud-surface.module.css";
+import styles from "./knock-card.module.css";
 
 export interface KnockItem {
   userId: string;
@@ -46,48 +48,43 @@ export function KnockCard({
   const summary = formatKnockSummary(knocks, zoneName);
 
   return (
-    <Card padding="none" className="hud-card hud-knock" role="alertdialog" aria-label="Yêu cầu xin vào phòng">
-      <div className="hud-knock-requester">
+    <div
+      className={`${surface.surface} ${styles.card}`}
+      role="alertdialog"
+      aria-label="Yêu cầu xin vào phòng"
+    >
+      <div className={styles.line}>
         <Avatar
           photoKey={current.photoKey}
           displayName={current.displayName}
           userId={current.userId}
           size={32}
         />
-        <strong className="hud-ellipsis" title={summary}>
+        <strong className={`${styles.summary} ${surface.ellipsis}`} title={summary}>
           {summary}
         </strong>
-      </div>
-      <div
-        className="hud-countdown"
-        role="progressbar"
-        aria-valuenow={secondsLeft}
-        aria-valuemin={0}
-        aria-valuemax={totalSeconds}
-        aria-label="Thời gian còn lại"
-      >
-        <div className="hud-countdown-bar" style={{ "--hud-progress": progressRatio } as CSSProperties} />
-      </div>
-      <div className="hud-knock-actions">
         <Button
           size="sm"
-          shape="pill"
           variant="accent"
           title="Phím tắt: Alt+Y"
           onClick={() => onAnswer(current.userId, true)}
         >
           Chấp nhận
         </Button>
-        <Button
-          size="sm"
-          shape="pill"
-          variant="secondary"
-          title="Phím tắt: Alt+N"
-          onClick={() => onAnswer(current.userId, false)}
-        >
+        <Button size="sm" title="Phím tắt: Alt+N" onClick={() => onAnswer(current.userId, false)}>
           Từ chối
         </Button>
       </div>
-    </Card>
+      <div
+        className={styles.bar}
+        role="progressbar"
+        aria-valuenow={secondsLeft}
+        aria-valuemin={0}
+        aria-valuemax={totalSeconds}
+        aria-label="Thời gian còn lại"
+      >
+        <i style={{ "--progress": progressRatio } as CSSProperties} />
+      </div>
+    </div>
   );
 }

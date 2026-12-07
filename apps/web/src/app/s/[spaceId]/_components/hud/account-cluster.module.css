@@ -1,0 +1,64 @@
+.cluster {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-1);
+  height: 44px;
+  padding: 0 6px 0 14px;
+}
+
+.wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--xom-color-text);
+  font: inherit;
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.wallet:disabled {
+  cursor: not-allowed;
+}
+
+.coin {
+  width: 16px;
+  height: 16px;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-coin);
+}
+
+.amount {
+  font-family: var(--xom-font-mono);
+}
+
+.bell,
+.account {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--xom-radius-full);
+  background: transparent;
+  color: var(--xom-color-text-muted);
+  cursor: pointer;
+}
+
+.bell {
+  margin-left: var(--xom-space-1);
+}
+
+.bell:hover,
+.account:hover {
+  background: var(--xom-color-surface-hover);
+}
+
+.bell:focus-visible,
+.account:focus-visible,
+.wallet:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}

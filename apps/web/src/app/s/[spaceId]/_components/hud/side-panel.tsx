@@ -1,8 +1,8 @@
-"use client";
-
-import { Button, Card } from "@xom/ui";
+import { Button, Icon } from "@xom/ui";
+import { X } from "lucide-react";
 import type { ReactNode } from "react";
-import { CloseIcon } from "./hud-icons.tsx";
+import surface from "./hud-surface.module.css";
+import styles from "./side-panel.module.css";
 import { PANEL_TITLES, type PanelId } from "./side-panel-state.ts";
 
 export function SidePanel({
@@ -17,25 +17,24 @@ export function SidePanel({
   people: ReactNode;
 }) {
   return (
-    <Card
-      as="aside"
-      padding="none"
-      className="hud-card hud-panel"
+    <aside
+      className={`${surface.surface} ${styles.panel}`}
       aria-label={open ? PANEL_TITLES[open] : undefined}
       hidden={!open}
     >
-      <div className="hud-panel-header">
-        <h2 className="hud-panel-title">{open ? PANEL_TITLES[open] : ""}</h2>
-        <Button variant="icon" size="sm" shape="pill" aria-label="Đóng" title="Đóng (Esc)" onClick={onClose}>
-          <CloseIcon />
+      <span className={styles.grabber} aria-hidden="true" />
+      <div className={styles.header}>
+        <h2 className={styles.title}>{open ? PANEL_TITLES[open] : ""}</h2>
+        <Button variant="icon" size="sm" shape="pill" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
+          <Icon icon={X} />
         </Button>
       </div>
-      <div className="hud-panel-body" hidden={open !== "chat"}>
+      <div className={styles.body} hidden={open !== "chat"}>
         {chat}
       </div>
-      <div className="hud-panel-body" hidden={open !== "people"}>
+      <div className={styles.body} hidden={open !== "people"}>
         {people}
       </div>
-    </Card>
+    </aside>
   );
 }

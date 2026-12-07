@@ -7,6 +7,8 @@ The space screen `/s/<spaceId>` (S10, spec/11): map, HUD (room lock and knock pr
 | File | Responsibility |
 | --- | --- |
 | `page.tsx` | `SpacePage`: loads the space and members, opens the world socket, routes keys and auto-walk to movement intents and runs a 1 Hz tick. |
+| `space-screen.module.css` | Screen shell and map stage. |
+| `prejoin/` | S9 device check at `/s/<spaceId>/prejoin`: camera preview, mic level, pickers, "Vào xóm". Invite and create-space flows redirect here. |
 | `_components/` | Map, chat, members, knock cards and the HUD; see its README. |
 
 ## Data flow
@@ -22,6 +24,8 @@ The space screen `/s/<spaceId>` (S10, spec/11): map, HUD (room lock and knock pr
 - A click or tap on the map calls `model.walkTo(point)`; the auto-walk then answers each tick with the same `dx`, `dy` intent keys give, so it sends the same `avatar:move`. A movement key, a lost connection, a new snapshot or `zone:blocked` ends it.
 - The predictor uses the same template map as the server, so there is no prediction until the map is known.
 - A 1 Hz tick expires timed prompts (blocked hint, knock expiry) without new messages.
+
+- The prejoin toggles only preview a device; a xóm always starts with mic and camera off. `skipPrejoin` is not in `DeviceSettings` yet, so the home page still links straight to the xóm.
 
 ## Testing
 

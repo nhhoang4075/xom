@@ -1,0 +1,65 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-4);
+}
+
+.scope {
+  align-self: flex-start;
+}
+
+.rule {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--xom-color-border);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--xom-space-2);
+}
+
+.label {
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.hint {
+  margin: 0;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.soon {
+  max-width: 100%;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+}
+
+.volume .label {
+  flex: none;
+  width: 72px;
+}
+
+.slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--xom-color-accent);
+}
+
+.value {
+  width: 28px;
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-xs);
+  text-align: right;
+}

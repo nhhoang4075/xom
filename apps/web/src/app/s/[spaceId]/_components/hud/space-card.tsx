@@ -1,50 +1,74 @@
 "use client";
 
-import { Button, Card } from "@xom/ui";
-import { useEffect, useRef, useState } from "react";
-import { ChevronDownIcon } from "./hud-icons.tsx";
-import { SpaceMenu } from "./space-menu.tsx";
+import type { Space } from "@xom/protocol";
+import { Icon, Menu, type MenuItem } from "@xom/ui";
+import { Bug, ChevronDown, Coins, House, Link2, Settings, Shield, Star } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Soon } from "#src/components/soon.tsx";
+import { soonMenuItem } from "#src/components/soon-menu-item.ts";
+import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
+import surface from "./hud-surface.module.css";
+import { InviteDialog } from "./invite-dialog.tsx";
+import styles from "./space-card.module.css";
 
-export function SpaceCard({ spaceId, name }: { spaceId: string; name: string | undefined }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLElement | null>(null);
+const MAX_STARS = 5;
+const STAR_KEYS = ["one", "two", "three", "four", "five"];
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (e.target instanceof Node && !rootRef.current?.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open]);
+export function SpaceCard({ spaceId, space }: { spaceId: string; space: Space | undefined }) {
+  const router = useRouter();
+  const collisionDebug = useCollisionDebug();
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const name = space?.name;
+  const stars = space ? Math.min(MAX_STARS, Math.max(1, Math.round(space.stars.total))) : 0;
 
-  function closeAndReturnFocus() {
-    setOpen(false);
-    trigger.current?.focus();
-  }
+  const items: MenuItem[] = [
+    { key: "invite", label: "Mời vào xóm", icon: Link2, onSelect: () => setInviteOpen(true) },
+    soonMenuItem("settings", "Cài đặt trong xóm", Settings),
+    soonMenuItem("admin", "Quản trị xóm", Shield),
+    ...(collisionDebug.available
+      ? [
+          {
+            key: "collision",
+            label: collisionDebug.enabled ? "Ẩn vùng va chạm" : "Hiện vùng va chạm",
+            icon: Bug,
+            onSelect: collisionDebug.toggle,
+          },
+        ]
+      : []),
+    { key: "home", label: "Về trang chính", icon: House, onSelect: () => router.push("/") },
+  ];
 
   return (
-    <div className="hud-menu-anchor" ref={rootRef}>
-      <Card padding="none" className="hud-card hud-space">
-        <Button
-          variant="ghost"
-          size="sm"
-          shape="pill"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          onClick={(e) => {
-            trigger.current = e.currentTarget;
-            setOpen((value) => !value);
-          }}
-        >
-          <span className="hud-ellipsis" title={name}>
-            {name ?? "…"}
-          </span>
-          <ChevronDownIcon />
-        </Button>
-      </Card>
-      {open ? <SpaceMenu spaceId={spaceId} onClose={closeAndReturnFocus} /> : null}
-    </div>
+    <section className={`${surface.surface} ${styles.card}`} aria-label="Xóm">
+      <div className={styles.top}>
+        <Menu
+          items={items}
+          trigger={
+            <button type="button" className={styles.name} aria-label={`Menu xóm ${name ?? ""}`.trim()}>
+              <span className={surface.ellipsis} title={name}>
+                {name ?? "…"}
+              </span>
+              <Icon icon={ChevronDown} size={16} />
+            </button>
+          }
+        />
+        <span className={styles.stars} role="img" aria-label={`${stars} sao`}>
+          {STAR_KEYS.slice(0, stars).map((key) => (
+            <Icon key={key} icon={Star} size={16} fill="currentColor" />
+          ))}
+        </span>
+      </div>
+      <div className={styles.bottom}>
+        <Soon>
+          <button type="button" className={styles.fund} disabled>
+            <Icon icon={Coins} size={16} />
+            Quỹ xóm <span className={styles.amount}>—</span>
+          </button>
+        </Soon>
+        {space ? <span className={surface.muted}>Cấp {space.spaceLevel}</span> : null}
+      </div>
+      <InviteDialog spaceId={spaceId} open={inviteOpen} onOpenChange={setInviteOpen} />
+    </section>
   );
 }

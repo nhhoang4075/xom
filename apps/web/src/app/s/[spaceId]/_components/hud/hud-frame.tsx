@@ -1,23 +1,36 @@
 import type { ReactNode } from "react";
-import "./hud.css";
+import styles from "./hud-frame.module.css";
 
 export function HudFrame({
   start,
+  strip,
+  trailing,
   notices,
+  minimap,
   dock,
   panel,
+  panelOpen,
+  band,
 }: {
   start: ReactNode;
+  strip: ReactNode;
+  trailing: ReactNode;
   notices: ReactNode;
+  minimap: ReactNode;
   dock: ReactNode;
   panel: ReactNode;
+  panelOpen: boolean;
+  band: boolean;
 }) {
   return (
-    <div className="hud-frame">
-      <header className="hud-start">{start}</header>
-      <div className="hud-notices">{notices}</div>
-      <div className="hud-bottom">{dock}</div>
-      {panel}
+    <div className={styles.frame} data-panel={panelOpen || undefined} data-band={band || undefined}>
+      <header className={styles.start}>{start}</header>
+      <div className={styles.strip}>{strip}</div>
+      <div className={styles.trailing}>{trailing}</div>
+      <div className={styles.notices}>{notices}</div>
+      <div className={styles.minimap}>{minimap}</div>
+      <div className={styles.dock}>{dock}</div>
+      <div className={styles.panel}>{panel}</div>
     </div>
   );
 }

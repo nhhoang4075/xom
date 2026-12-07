@@ -2,7 +2,7 @@ export type PanelId = "chat" | "people";
 
 export const PANEL_TITLES: Record<PanelId, string> = {
   chat: "Chat",
-  people: "Thành viên",
+  people: "Người",
 };
 
 export function nextPanel(current: PanelId | null, requested: PanelId): PanelId | null {

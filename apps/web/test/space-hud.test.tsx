@@ -1,17 +1,24 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import type { Me } from "@xom/protocol";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Dock } from "#src/app/s/[spaceId]/_components/hud/dock.tsx";
+import { MediaErrorNotice } from "#src/app/s/[spaceId]/_components/hud/media-error-notice.tsx";
 import { RoomChip } from "#src/app/s/[spaceId]/_components/hud/room-chip.tsx";
 import { SidePanel } from "#src/app/s/[spaceId]/_components/hud/side-panel.tsx";
 import { countsAsUnread, nextPanel } from "#src/app/s/[spaceId]/_components/hud/side-panel-state.ts";
+import { VideoStrip } from "#src/app/s/[spaceId]/_components/hud/video-strip.tsx";
 import { KnockCard } from "#src/app/s/[spaceId]/_components/knock-card.tsx";
+import type { MediaParticipantView } from "#src/lib/media/types.ts";
 import type { ZoneView } from "#src/lib/world/model.ts";
+import { MediaContext, type MediaContextValue } from "#src/providers/media-context.ts";
 
-const hudCss = readFileSync(
-  new URL("../src/app/s/[spaceId]/_components/hud/hud.css", import.meta.url),
-  "utf8",
-);
+const hudDir = "../src/app/s/[spaceId]/_components/hud/";
+const readCss = (name: string) => readFileSync(new URL(`${hudDir}${name}`, import.meta.url), "utf8");
+const surfaceCss = readCss("hud-surface.module.css");
+const frameCss = readCss("hud-frame.module.css");
+const dockCss = readCss("dock.module.css");
+const tileCss = readCss("video-tile.module.css");
 
 const zone: ZoneView = {
   zoneId: "zone-1",
@@ -25,22 +32,97 @@ const zone: ZoneView = {
 
 const noop = () => {};
 
+const me = { userId: "me", displayName: "Hoàng", photoKey: null } as Me;
+
+function person(n: number): MediaParticipantView {
+  return {
+    userId: `u${n}`,
+    displayName: `Người ${n}`,
+    handle: null,
+    speaking: n === 1,
+    micOn: n !== 2,
+    cameraOn: false,
+    videoActive: false,
+    volume: 1,
+    distanceTiles: 1,
+    attachVideo: () => noop,
+  };
+}
+
+function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
+  return {
+    rooms: { space: "connected", zone: "idle" },
+    activeRoom: "space",
+    canPublish: true,
+    localMic: false,
+    localCamera: false,
+    participants: [],
+    errors: [],
+    toggleMic: noop,
+    toggleCamera: noop,
+    clearError: noop,
+    ...patch,
+  };
+}
+
+function withMedia(node: React.ReactNode, patch: Partial<MediaContextValue> = {}) {
+  return renderToStaticMarkup(
+    <MediaContext.Provider value={mediaValue(patch)}>{node}</MediaContext.Provider>,
+  );
+}
+
 describe("Dock", () => {
   test("marks only the open panel's button as pressed", () => {
-    const html = renderToStaticMarkup(<Dock panel="chat" unread={0} onToggle={noop} />);
+    const html = withMedia(<Dock panel="chat" unread={0} onToggle={noop} />);
     expect(html).toContain('role="toolbar"');
     expect(html).toMatch(/aria-label="Chat"[^>]*aria-pressed="true"/);
-    expect(html).toMatch(/aria-label="Thành viên"[^>]*aria-pressed="false"/);
+    expect(html).toMatch(/aria-label="Người"[^>]*aria-pressed="false"/);
   });
 
   test("shows the unread count on the chat button and names it for screen readers", () => {
-    const html = renderToStaticMarkup(<Dock panel={null} unread={120} onToggle={noop} />);
+    const html = withMedia(<Dock panel={null} unread={120} onToggle={noop} />);
     expect(html).toContain("99+");
     expect(html).toContain('aria-label="Chat, 120 tin chưa đọc"');
   });
 
   test("has no badge when nothing is unread", () => {
-    expect(renderToStaticMarkup(<Dock panel={null} unread={0} onToggle={noop} />)).not.toContain("xom-badge");
+    expect(withMedia(<Dock panel={null} unread={0} onToggle={noop} />)).not.toContain("xom-badge");
+  });
+
+  test("shows every button of the design, the ones without a feature disabled", () => {
+    const html = withMedia(<Dock panel={null} unread={0} onToggle={noop} />);
+    for (const label of [
+      "Chia sẻ màn hình",
+      "Biểu cảm",
+      "Bắt đầu tập trung",
+      "Tủ tài liệu",
+      "Lịch",
+      "Cửa hàng",
+      "Thêm",
+    ]) {
+      expect(html).toContain(label);
+    }
+    expect(html).toMatch(/aria-label="Lịch"[^>]*disabled/);
+    expect(html).toMatch(/aria-label="Chia sẻ màn hình"[^>]*disabled/);
+  });
+
+  test("mic and camera show what is really on and follow canPublish", () => {
+    const on = withMedia(<Dock panel={null} unread={0} onToggle={noop} />, {
+      localMic: true,
+      localCamera: true,
+    });
+    expect(on).toMatch(/aria-label="Micro[^"]*"[^>]*aria-pressed="true"/);
+    expect(on).toMatch(/aria-label="Camera[^"]*"[^>]*aria-pressed="true"/);
+    const locked = withMedia(<Dock panel={null} unread={0} onToggle={noop} />, { canPublish: false });
+    expect(locked).toMatch(/aria-label="Micro[^"]*"[^>]*disabled/);
+    expect(locked).toMatch(/aria-label="Camera[^"]*"[^>]*disabled/);
+  });
+
+  test("marks a failed microphone with the error tone", () => {
+    const html = withMedia(<Dock panel={null} unread={0} onToggle={noop} />, {
+      errors: [{ kind: "microphone", code: "permission_denied", room: "space" }],
+    });
+    expect(html).toContain('data-tone="error"');
   });
 });
 
@@ -69,31 +151,32 @@ describe("SidePanel", () => {
     const html = renderToStaticMarkup(<SidePanel open="people" onClose={noop} chat="c" people="p" />);
     expect(html).not.toMatch(/<aside[^>]* hidden/);
     expect(html).toContain('aria-label="Đóng"');
-    expect(html).toContain(">Thành viên</h2>");
+    expect(html).toContain(">Người</h2>");
   });
 });
 
 describe("RoomChip", () => {
-  test("shows the room name, mode and people count with the lock toggle unpressed", () => {
+  test("shows the room name, mode and people count with the lock switch off", () => {
     const html = renderToStaticMarkup(<RoomChip zone={zone} peopleCount={5} onLock={noop} onUnlock={noop} />);
     expect(html).toContain("Phòng họp A");
     expect(html).toContain("Trò chuyện");
     expect(html).toContain("5 người");
-    expect(html).toContain('aria-pressed="false"');
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="false"/);
   });
 
-  test("presses the lock toggle while the room is locked", () => {
+  test("turns the lock switch on while the room is locked", () => {
     const html = renderToStaticMarkup(
       <RoomChip zone={{ ...zone, locked: true }} peopleCount={2} onLock={noop} onUnlock={noop} />,
     );
-    expect(html).toContain('aria-pressed="true"');
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="true"/);
   });
 
-  test("shows the movement hint outside any room", () => {
+  test("names the lobby outside any room", () => {
     const html = renderToStaticMarkup(
       <RoomChip zone={undefined} peopleCount={0} onLock={noop} onUnlock={noop} />,
     );
-    expect(html).toContain("Dùng phím W A S D hoặc mũi tên để đi");
+    expect(html).toContain("Sảnh");
+    expect(html).toContain("nói chuyện khi lại gần");
   });
 });
 
@@ -115,38 +198,100 @@ describe("KnockCard", () => {
   });
 });
 
-describe("hud.css", () => {
+describe("VideoStrip", () => {
+  test("puts your own tile first, with the filled name pill and the mic-off icon", () => {
+    const html = withMedia(<VideoStrip me={me} />, { participants: [person(1)] });
+    expect(html.indexOf("Bạn")).toBeGreaterThan(-1);
+    expect(html.indexOf("Bạn")).toBeLessThan(html.indexOf("Người 1"));
+    expect(html).toContain("Đang tắt micro");
+  });
+
+  test("marks the speaking person and shows the mic-off icon on a muted one", () => {
+    const html = withMedia(<VideoStrip me={me} />, { participants: [person(1), person(2)], localMic: true });
+    expect(html.match(/data-speaking/g)?.length).toBe(1);
+    expect(html.match(/Đang tắt micro/g)?.length).toBe(1);
+  });
+
+  test("shows at most 6 tiles and counts the rest in +n", () => {
+    const people = Array.from({ length: 8 }, (_, i) => person(i + 1));
+    const html = withMedia(<VideoStrip me={me} />, { participants: people });
+    expect(html.match(/<figure/g)?.length).toBe(6);
+    expect(html).toContain("+3");
+    expect(html).toContain('aria-label="Thêm 3 người"');
+  });
+
+  test("shows the grid button as coming soon", () => {
+    const html = withMedia(<VideoStrip me={me} />);
+    expect(html).toMatch(/disabled[\s\S]*Xem lưới/);
+  });
+
+  test("shows an error tile with a retry button when the room fails", () => {
+    const html = withMedia(<VideoStrip me={me} />, {
+      errors: [{ kind: "room", code: "connection_failed", room: "space" }],
+    });
+    expect(html).toContain("Không nối được video");
+    expect(html).toContain("Thử lại");
+  });
+});
+
+describe("MediaErrorNotice", () => {
+  test("says one short phrase for the first device error", () => {
+    const html = withMedia(<MediaErrorNotice />, {
+      errors: [{ kind: "camera", code: "device_in_use", room: null }],
+    });
+    expect(html).toContain("Ứng dụng khác đang dùng camera.");
+    expect(html).toContain("Đóng");
+  });
+
+  test("renders nothing for a room error, which has its own tile", () => {
+    const html = withMedia(<MediaErrorNotice />, {
+      errors: [{ kind: "room", code: "connection_failed", room: "space" }],
+    });
+    expect(html).toBe("");
+  });
+});
+
+describe("HUD styles", () => {
   test("HUD cards use the HUD tokens, blur 20 with saturate 1.4, and fall back to the solid colour", () => {
-    expect(hudCss).toContain("background: var(--xom-color-hud);");
-    expect(hudCss).toContain("border-color: var(--xom-color-hud-border);");
-    expect(hudCss).toContain("backdrop-filter: blur(var(--xom-blur-hud)) saturate(1.4);");
-    expect(hudCss).toContain("@supports not ((backdrop-filter: blur(1px))");
-    expect(hudCss).toContain("background: var(--xom-color-hud-solid);");
-    expect(hudCss).toContain("border-radius: var(--xom-radius-lg);");
+    expect(surfaceCss).toContain("background: var(--xom-color-hud);");
+    expect(surfaceCss).toContain("border: 1px solid var(--xom-color-hud-border);");
+    expect(surfaceCss).toContain("backdrop-filter: blur(var(--xom-blur-hud)) saturate(1.4);");
+    expect(surfaceCss).toContain("@supports not ((backdrop-filter: blur(1px))");
+    expect(surfaceCss).toContain("background: var(--xom-color-hud-solid);");
+    expect(surfaceCss).toContain("border-radius: var(--xom-radius-lg);");
   });
 
   test("the frame lets clicks through to the map and the cards catch them", () => {
-    expect(hudCss).toMatch(/\.hud-frame \{[^}]*pointer-events: none;/);
-    expect(hudCss).toMatch(/\.xom-card\.hud-card \{[^}]*pointer-events: auto;/);
+    expect(frameCss).toMatch(/\.frame \{[^}]*pointer-events: none;/);
+    expect(surfaceCss).toMatch(/\.surface \{[^}]*pointer-events: auto;/);
+    expect(surfaceCss).toMatch(/\.surface \{[^}]*white-space: nowrap;/);
   });
 
-  test("cards never wrap their text and sit 16 px from the edge with 12 px between cards", () => {
-    expect(hudCss).toMatch(/\.xom-card\.hud-card \{[^}]*white-space: nowrap;/);
-    expect(hudCss).toContain("--hud-edge: var(--xom-size-hud-edge);");
-    expect(hudCss).toContain("--hud-gap: var(--xom-size-hud-gap);");
+  test("cards sit 16 px from the edge with 12 px between the start cards", () => {
+    expect(frameCss).toContain("--edge: var(--xom-size-hud-edge);");
+    expect(frameCss).toContain("gap: var(--xom-size-hud-gap);");
   });
 
-  test("the side panel is 360 wide, 320 between 1024 and 1279, and a bottom sheet below 768", () => {
-    expect(hudCss).toContain("--hud-panel-width: var(--xom-size-panel-width);");
-    expect(hudCss).toMatch(
-      /@media \(min-width: 1024px\) and \(max-width: 1279px\) \{\s*\.hud-frame \{\s*--hud-panel-width: 320px;/,
+  test("the panel is 360 wide, 320 between 1024 and 1279, and a bottom sheet below 768", () => {
+    expect(frameCss).toContain("width: var(--xom-size-panel-width);");
+    expect(frameCss).toMatch(/@media \(min-width: 1024px\) and \(max-width: 1279px\) \{[^@]*320px/);
+    expect(frameCss).toMatch(/@media \(max-width: 767px\) \{[^@]*top: auto;/);
+  });
+
+  test("the dock is 48 high on desktop and 56 on phones", () => {
+    expect(dockCss).toMatch(/\.dock \{[^}]*height: 48px;/);
+    expect(dockCss).toMatch(
+      /@media \(max-width: 767px\) \{\s*\.dock \{\s*height: var\(--xom-size-dock-height\);/,
     );
-    expect(hudCss).toMatch(/@media \(max-width: 767px\) \{\s*\.xom-card\.hud-panel \{\s*top: auto;/);
   });
 
-  test("touch targets reach 44 px on coarse pointers and phones", () => {
-    expect(hudCss).toMatch(
-      /@media \(pointer: coarse\), \(max-width: 767px\) \{[^@]*--button-height: var\(--xom-size-control-lg\);/,
-    );
+  test("video tiles are 160 by 100 and shrink to 96 by 60 on phones", () => {
+    expect(tileCss).toContain("width: var(--xom-size-tile-sm-w);");
+    expect(tileCss).toContain("height: var(--xom-size-tile-sm-h);");
+    expect(tileCss).toMatch(/@media \(max-width: 767px\) \{[^@]*width: 96px;\s*height: 60px;/);
+  });
+
+  test("the HUD does not animate for people who reduce motion", () => {
+    expect(frameCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.frame \{\s*animation: none;/);
   });
 });

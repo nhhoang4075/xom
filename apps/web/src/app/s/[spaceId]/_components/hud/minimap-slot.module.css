@@ -1,0 +1,16 @@
+.slot {
+  display: flex;
+  border-radius: var(--xom-radius-lg);
+}
+
+.minimap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xom-space-2);
+  width: var(--xom-size-minimap-w);
+  height: var(--xom-size-minimap-h);
+  color: var(--xom-color-text-muted);
+  opacity: var(--xom-opacity-disabled);
+}
