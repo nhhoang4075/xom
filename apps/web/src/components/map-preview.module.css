@@ -1,4 +1,6 @@
 .frame {
+  box-sizing: border-box;
+  padding: var(--xom-space-4);
   overflow: hidden;
   border-radius: var(--xom-radius-md);
   background: var(--xom-color-bg-subtle);
