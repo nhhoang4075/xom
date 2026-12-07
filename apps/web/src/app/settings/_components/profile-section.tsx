@@ -1,4 +1,5 @@
 import type { Me } from "@xom/protocol";
+import { TextareaField } from "@xom/ui";
 import { type ChangeEvent, type SubmitEvent, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -241,26 +242,13 @@ export function ProfileSection({
           />
         </label>
 
-        <label className="stack" style={{ gap: "var(--xom-space-1)" }}>
-          <span className="muted" style={{ fontSize: "var(--xom-text-sm)" }}>
-            Giới thiệu (tiểu sử)
-          </span>
-          <textarea
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            rows={3}
-            maxLength={280}
-            style={{
-              width: "100%",
-              padding: "var(--xom-space-2) var(--xom-space-3)",
-              borderRadius: "var(--xom-radius-sm)",
-              border: "1px solid var(--xom-color-border-control)",
-              background: "var(--xom-color-surface)",
-              color: "var(--xom-color-text)",
-              font: "inherit",
-            }}
-          />
-        </label>
+        <TextareaField
+          label="Giới thiệu (tiểu sử)"
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          rows={3}
+          maxLength={280}
+        />
 
         <div className="row" style={{ marginTop: "var(--xom-space-2)" }}>
           <button type="submit" className="btn primary" disabled={saving}>
