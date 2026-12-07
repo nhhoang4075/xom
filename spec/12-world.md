@@ -137,10 +137,10 @@ The world is soft and slightly neutral so the UI (minimal dark/light background)
 |---|---|---|---|
 | Near | `near` | ≥ 24 | 2 · 1.5 · 1 · 0.75 |
 | Mid | `mid` | 16 – < 24 | 0.625 · 0.5 |
-| Overview | `far` | < 16 | 0.375 · 0.25 · fit the map |
+| Overview | `far` | < 16 | Not reachable: the camera never zooms out below 0.5 |
 
 - Phaser config: `pixelArt: true` (nearest filtering), `roundPixels: true` (off by default in Phaser 4). Camera `startFollow(avatar, true)`.
-- Mouse wheel/pinch jumps between presets, no continuous zoom, to avoid shimmer at odd zooms. Level `near` defaults to 1 (32 px/tile); screens narrower than 480 px use 0.75.
+- Mouse wheel/pinch jumps between presets, no continuous zoom, to avoid shimmer at odd zooms. The minimum zoom is 0.5 (16 px/tile); the fit-the-map zoom is offered only when it is 0.5 or larger. Level `near` defaults to 1 (32 px/tile); screens narrower than 480 px use 0.75.
 - The tileset build has a 1 px duplicated border (extrude) so no seam lines show on ordinary layers; `TilemapGPULayer` handles it itself.
 
 ## 4. Tiled conventions (the contract for map authors)
@@ -456,3 +456,4 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 03/12/2026 | §4.3a: doors carry `areaKey` and `zoneKey` ready in the map data, inferred once by the data generator tool, instead of guessing from geometry at run time; the door picture takes its state from the gates (see `_decisions.md`). |
 | 03/12/2026 | §4.6, §8.1: area names follow the decision of 03/11/2026; §8.4: the `cozy_house` whiteboard is in the living room; §10: three look layers (approved by the project owner, see `_decisions.md`) |
 | 03/12/2026 | §4.6: the map data `gate` of an area covers the door tiles and the walkable tiles next to them in the wall line, derived by the data generator (see `_decisions.md`). |
+| 07/12/2026 | §3.1: the camera never zooms out below 0.5; the 0.375 and 0.25 presets are removed (see `_decisions.md`). |

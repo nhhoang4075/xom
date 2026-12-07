@@ -16,8 +16,8 @@ Purpose: camera zoom and pointer gesture rules for the world view (`spec/12-worl
 
 - Level `near` is zoom 1, which is 32 px per tile on screen.
 - A view narrower than 480 CSS px starts at zoom 0.75.
-- The presets are 2, 1.5, 1, 0.75 (`near`), 0.625, 0.5 (`mid`), 0.375, 0.25 (`far`) and the fit-to-map zoom (`spec/12-world.md` §3.1). The zoom never changes continuously: the wheel and the pinch jump one preset at a time.
-- The fit-to-map zoom is the largest zoom at which the whole map (`width x height` tiles, no margin) fits the viewport. It sits in its numeric place among the presets, so zooming out never zooms in. A fit zoom within 1 % of a preset is that preset. Its level is the one its pixels per tile give, like any zoom.
+- The presets are 2, 1.5, 1, 0.75 (`near`) and 0.625, 0.5 (`mid`); `MIN_ZOOM` is 0.5, so the zoom never goes further out, and the fit-to-map zoom (`spec/12-world.md` §3.1). The zoom never changes continuously: the wheel and the pinch jump one preset at a time.
+- The fit-to-map zoom (only when it is at least `MIN_ZOOM`) is the largest zoom at which the whole map (`width x height` tiles, no margin) fits the viewport. It sits in its numeric place among the presets, so zooming out never zooms in. A fit zoom within 1 % of a preset is that preset. Its level is the one its pixels per tile give, like any zoom.
 - A mouse wheel notch is 100 delta units (`WHEEL_STEP_DELTA`); smaller trackpad deltas are added up, and a step is followed by a 150 ms pause (`WHEEL_COOLDOWN_MS`) so a flick does not run through every preset. Scrolling up zooms in. A pinch steps when the finger distance changes by 1.25 times (`PINCH_STEP_RATIO`). These three numbers are choices of this code; the spec gives none.
 - The choice is kept on resize. Until the viewer zooms, the zoom follows `defaultZoom` of the viewport width. After a step to the fit preset, the zoom follows the viewport.
 - Map indicators (name, label, bubble) are scaled by `1 / zoom`, so they keep the same size on screen at every zoom (`spec/12-world.md` §6).

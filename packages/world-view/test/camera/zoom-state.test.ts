@@ -25,17 +25,22 @@ describe("ZoomState", () => {
   });
 
   test("reaching the fit preset follows the viewport afterwards", () => {
+    const wide = { width: 2400, height: 1400 };
+    const state = new ZoomState(MAP);
+    expect(state.step("in", wide)).toBeCloseTo(1.25, 10);
+    expect(state.zoom({ width: 2600, height: 1500 })).toBeCloseTo(1500 / 1120, 10);
+  });
+
+  test("zooming out stops at 0.5 even when the whole map would fit at a smaller zoom", () => {
     const phone = { width: 375, height: 667 };
     const state = new ZoomState(MAP);
-    let zoom = state.zoom(phone);
-    for (let i = 0; i < 12; i++) zoom = state.step("out", phone);
-    expect(zoom).toBeCloseTo(375 / 1920, 10);
-    expect(state.zoom({ width: 480, height: 800 })).toBeCloseTo(480 / 1920, 10);
+    for (let i = 0; i < 12; i++) state.step("out", phone);
+    expect(state.zoom(phone)).toBe(0.5);
   });
 
   test("an empty viewport never gives a zero zoom", () => {
     const state = new ZoomState(MAP);
-    for (let i = 0; i < 12; i++) state.step("out", { width: 375, height: 667 });
+    state.step("in", { width: 2400, height: 1400 });
     expect(state.zoom({ width: 0, height: 0 })).toBe(0.75);
   });
 });

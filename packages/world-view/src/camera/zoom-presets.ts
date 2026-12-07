@@ -1,4 +1,6 @@
-export const ZOOM_PRESETS = [2, 1.5, 1, 0.75, 0.625, 0.5, 0.375, 0.25] as const;
+export const ZOOM_PRESETS = [2, 1.5, 1, 0.75, 0.625, 0.5] as const;
+
+export const MIN_ZOOM = 0.5;
 
 export const FIT_DUPLICATE_RATIO = 0.01;
 
@@ -20,7 +22,7 @@ export function fitZoom(viewport: Size, mapPx: Size): number {
 
 export function zoomStops(fit: number): ZoomStop[] {
   const fixed: ZoomStop[] = ZOOM_PRESETS.map((zoom) => ({ zoom, fit: false }));
-  const usable = Number.isFinite(fit) && fit > 0;
+  const usable = Number.isFinite(fit) && fit >= MIN_ZOOM;
   const duplicate = fixed.some((stop) => Math.abs(stop.zoom - fit) <= stop.zoom * FIT_DUPLICATE_RATIO);
   if (!usable || duplicate) return fixed;
   return [...fixed, { zoom: fit, fit: true }].sort((a, b) => b.zoom - a.zoom);

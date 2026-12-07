@@ -1,5 +1,12 @@
 import { defaultZoom } from "#src/camera/zoom.ts";
-import { fitZoom, type Size, stepStop, type ZoomDirection, zoomStops } from "#src/camera/zoom-presets.ts";
+import {
+  fitZoom,
+  MIN_ZOOM,
+  type Size,
+  stepStop,
+  type ZoomDirection,
+  zoomStops,
+} from "#src/camera/zoom-presets.ts";
 
 type Choice = { kind: "default" } | { kind: "preset"; zoom: number } | { kind: "fit" };
 
@@ -16,7 +23,8 @@ export class ZoomState {
         return this.choice.zoom;
       case "fit": {
         const fit = fitZoom(viewport, this.mapPx);
-        return Number.isFinite(fit) && fit > 0 ? fit : defaultZoom(viewport.width);
+        if (!Number.isFinite(fit) || fit <= 0) return defaultZoom(viewport.width);
+        return Math.max(fit, MIN_ZOOM);
       }
     }
   }

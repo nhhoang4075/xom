@@ -687,3 +687,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: names are drawn above the head in the same font as the HUD (`font.sans`), medium weight, no outline. Names are DOM elements laid over the canvas and positioned from the camera each frame, so the text is rendered by the browser; speech bubbles stay in the canvas and sit above the name.
 - Reason: the name was blurry, in a different font from the HUD, and was easy to miss under the feet.
 
+## Minimum camera zoom 0.5 (project owner decided 07/12/2026)
+
+- Original choice: presets down to 0.375 and 0.25 plus the fit-the-map zoom (`spec/12-world.md` §3.1), giving an overview where avatars become dots.
+- Decision: the camera never zooms out below 0.5 (16 px/tile). The 0.375 and 0.25 presets are removed and the fit-the-map zoom is offered only when it is 0.5 or larger.
+- Reason: the overview shrinks the map to a small picture in the middle of the screen, which is not useful.
+
