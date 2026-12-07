@@ -20,11 +20,11 @@ export function InviteEntry() {
 
   return (
     <Dialog
-      title="Nhập mã mời"
+      title="Tham gia xóm"
       trigger={
         <button type="button" className={`${list.item} ${list.action}`}>
           <Icon icon={Link2} size={16} />
-          Nhập mã mời
+          Tham gia xóm
         </button>
       }
       actions={
