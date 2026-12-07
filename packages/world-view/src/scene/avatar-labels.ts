@@ -4,13 +4,13 @@ import {
   bubbleLines,
   bubbleText,
   bubbleVisible,
-  labelExpired,
   nameVisible,
 } from "#src/avatar/label-rules.ts";
 import type { ZoomLevel } from "#src/camera/zoom.ts";
 import { FRAME_HEIGHT } from "#src/look/sheet-layout.ts";
 import { indicatorDepth } from "#src/scene/depth.ts";
 import { labelFont, labelResolution } from "#src/scene/label-text-style.ts";
+import type { NameTag, NameTags } from "#src/scene/name-tags.ts";
 import type { WorldColors } from "#src/scene-input.ts";
 
 const BUBBLE_FILL = 0xffffff;
@@ -91,14 +91,16 @@ class BubbleBox {
 }
 
 export class AvatarLabel {
-  private name: Phaser.GameObjects.Text | undefined;
-  private nameHiddenSince: number | null = null;
+  private readonly name: NameTag;
   private bubble: BubbleBox | undefined;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly colors: WorldColors,
-  ) {}
+    tags: NameTags,
+  ) {
+    this.name = tags.create();
+  }
 
   update(input: LabelInput): void {
     this.updateName(input);
@@ -106,34 +108,12 @@ export class AvatarLabel {
   }
 
   private updateName(input: LabelInput): void {
-    const { now, x, y, scale, isSelf } = input;
     if (!nameVisible(input.level, input)) {
-      this.name?.setVisible(false);
-      this.nameHiddenSince ??= now;
-      if (labelExpired(this.nameHiddenSince, now)) {
-        this.name?.destroy();
-        this.name = undefined;
-      }
+      this.name.hide();
       return;
     }
-    this.nameHiddenSince = null;
-    this.name ??= this.scene.add
-      .text(0, 0, "", {
-        fontFamily: labelFont(),
-        fontSize: "13px",
-        fontStyle: "500",
-        color: this.colors.text,
-        stroke: "#ffffff",
-        strokeThickness: 3,
-        resolution: labelResolution(),
-      })
-      .setOrigin(0.5, 1);
-    if (this.name.text !== input.displayName) this.name.setText(input.displayName);
-    this.name
-      .setVisible(true)
-      .setScale(scale)
-      .setPosition(x, y - FRAME_HEIGHT + HEAD_TOP_OFFSET * scale)
-      .setDepth(indicatorDepth("name", isSelf));
+    const { x, y, scale } = input;
+    this.name.set(input.displayName, this.colors.text, x, y - FRAME_HEIGHT + HEAD_TOP_OFFSET * scale);
   }
 
   private updateBubble(input: LabelInput): void {
@@ -148,7 +128,7 @@ export class AvatarLabel {
   }
 
   destroy(): void {
-    this.name?.destroy();
+    this.name.remove();
     this.bubble?.destroy();
   }
 }

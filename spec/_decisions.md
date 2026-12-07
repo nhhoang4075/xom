@@ -684,6 +684,6 @@ The design proposed in issue #124 (Bảo), approved as follows.
 ## Character names above the head, in the HUD font (project owner decided 07/12/2026)
 
 - Original choice (`12-world.md` indicators table): names under the feet; the canvas text used the system font.
-- Decision: names are drawn above the head in the same font as the HUD (`font.sans`), medium weight with a thin white outline, at a higher resolution. Speech bubbles sit above the name.
+- Decision: names are drawn above the head in the same font as the HUD (`font.sans`), medium weight, no outline. Names are DOM elements laid over the canvas and positioned from the camera each frame, so the text is rendered by the browser; speech bubbles stay in the canvas and sit above the name.
 - Reason: the name was blurry, in a different font from the HUD, and was easy to miss under the feet.
 

@@ -14,6 +14,7 @@ import {
   publishLookTexture,
   retireLookTexture,
 } from "#src/scene/look-textures.ts";
+import type { NameTags } from "#src/scene/name-tags.ts";
 import { publishReducedWalk, retireReducedWalk } from "#src/scene/reduced-walk-animations.ts";
 import { ensureShadowTexture, SHADOW_TEXTURE_KEY } from "#src/scene/shadow-texture.ts";
 import type { AvatarSnapshot, WorldColors } from "#src/scene-input.ts";
@@ -49,6 +50,7 @@ export class AvatarSprites {
     private readonly scene: Phaser.Scene,
     private readonly colors: WorldColors,
     assetBase: string,
+    private readonly tags: NameTags,
   ) {
     ensureShadowTexture(scene);
     ensureDotTexture(scene);
@@ -175,7 +177,7 @@ export class AvatarSprites {
       shadow: this.scene.add.image(0, 0, SHADOW_TEXTURE_KEY).setDisplaySize(SHADOW_WIDTH, SHADOW_HEIGHT),
       dot: this.scene.add.image(0, 0, DOT_TEXTURE_KEY).setVisible(false),
       ring: undefined,
-      label: new AvatarLabel(this.scene, this.colors),
+      label: new AvatarLabel(this.scene, this.colors, this.tags),
       look: a.look,
       lookKey: lookKey(a.look),
       shownKey: "",
