@@ -1,0 +1,60 @@
+.frame {
+  overflow: hidden;
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-bg-subtle);
+}
+
+.frame[data-size="hero"] {
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-2xl);
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.floor {
+  fill: var(--xom-color-surface);
+}
+
+.void {
+  fill: var(--xom-color-bg-subtle);
+}
+
+.area {
+  fill: none;
+  stroke: var(--xom-color-border-strong);
+  stroke-dasharray: 12 10;
+  stroke-width: 3;
+}
+
+.area[data-locked="false"] {
+  stroke: none;
+  fill: var(--xom-color-photo-3);
+}
+
+.zone {
+  fill: var(--xom-color-photo-2);
+}
+
+.zone[data-tone="violet"] {
+  fill: var(--xom-color-photo-5);
+}
+
+.zone[data-tone="gold"] {
+  fill: var(--xom-color-photo-4);
+}
+
+.zone[data-tone="green"] {
+  fill: var(--xom-color-photo-3);
+}
+
+.zone[data-tone="aqua"] {
+  fill: var(--xom-color-photo-7);
+}
+
+.zone[data-tone="rose"] {
+  fill: var(--xom-color-photo-6);
+}

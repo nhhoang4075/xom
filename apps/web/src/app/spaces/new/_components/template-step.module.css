@@ -82,3 +82,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.pending {
+  display: grid;
+  height: 150px;
+  place-items: center;
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-bg-subtle);
+  color: var(--xom-color-text-subtle);
+}
