@@ -78,7 +78,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `UserSettings` | cài đặt tài khoản | Settings stored on the server, following the account to every device (table `user_settings`) | preferences, config |
 | `MemberSettings` | cài đặt trong xóm | The settings of a user in a space (notifications, pin), stored with `space_members` | |
 | `DeviceSettings` | cài đặt thiết bị | Settings stored only in the browser: camera, mic, speaker, background blur, video quality, volume | local settings |
-| `Presence` | trạng thái | `online` · `away` (no activity > 10 minutes) · `busy` (set by yourself, do not disturb) · `offline`. With an `activity` if there is one, for example `focusing` | status (bare), availability |
+| `Presence` | trạng thái | `online` · `away` (no activity > 10 minutes) · `busy` (set by yourself, do not disturb) · `offline`. With an `activity` if there is one, for example `focusing`. UI labels: "Trực tuyến", "Vắng mặt", "Bận", "Ngoại tuyến" | status (bare), availability |
 | `Emote` | biểu cảm | A short image shown above the avatar's head for a few seconds (👋 ❤️ 😂 …) | reaction (reserved for posts) |
 | `Bubble` | bong bóng | A zone/space chat message shown briefly above the avatar's head | |
 
