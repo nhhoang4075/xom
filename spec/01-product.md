@@ -308,7 +308,7 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 - A system-wide personal leaderboard; ranking by focus hours.
 - Measuring keyboard/mouse activity or requiring the tab to be visible in order to grant rewards.
 - Two-way sync with Google/Apple Calendar (only one-way `.ics`).
-- Dropped: exam season Boss, Train, Pixel wall, people-nearby chat, Pomodoro as the computing unit.
+- Dropped: exam season Boss, Train, Pixel wall, people-nearby chat, Pomodoro as the computing unit, body animations for sitting and waving (the avatar only idles and walks; emotes stay icons above the head).
 
 ## 7. Roadmap (14 weeks, 7 sprints)
 
@@ -355,3 +355,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.5 | 02/12/2026 | F-WLD-17: characters composed of three layers `body`, `outfit`, `hair` instead of eight layers (approved by the project owner, see `_decisions.md`) |
 | 0.6 | 03/12/2026 | F-WLD-08: once accepted there are 60 s to step in (was 2 minutes, matching `04-realtime.md` §8); F-MED-03: keys M, C (was M, V, matching `10-ui.md` §7.1). Decided by the project owner, see `_decisions.md` |
 | 0.7 | 03/12/2026 | Sprint S5 no longer lists F-GAM-05, dropped on 23/10/2026 |
+| 0.8 | 07/12/2026 | §6: sitting and waving avatar animations listed as dropped (decided by the project owner, see `_decisions.md`) |

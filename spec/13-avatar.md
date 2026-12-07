@@ -47,11 +47,11 @@ Each layer (each style and each colour variant, §4, §5) is **one PNG file with
 | 5 | walk | left | 6 | yes |
 | 6 | walk | right | 6 | no (mirrored from row 5) |
 | 7 | walk | up | 6 | yes |
-| 8 to 12 | reserved | | | no, unused: there are no `sit` or `wave` animations (`_decisions.md`, 07/12/2026) |
+| 8 to 12 | unused | | | no, left empty and ignored |
 
 - Source file size: 96 × 416 art; after build ×2: 192 × 832 px. Spare frames are left transparent.
 - Phaser frame index = `row × 6 + column`.
-- **Mirroring the right direction**: every file leaves the `right` rows (2, 6, 10) empty; at composition time, the `left` row is mirrored horizontally frame by frame into the `right` row (`mirrorRightRows` in `packages/world-view/src/look/bake.ts`). No item sets a no-mirror flag: asymmetric items (hair parting) currently mirror along.
+- **Mirroring the right direction**: every file leaves the `right` rows (2, 6) empty; at composition time, the `left` row is mirrored horizontally frame by frame into the `right` row (`mirrorRightRows` in `packages/world-view/src/look/bake.ts`). No item sets a no-mirror flag: asymmetric items (hair parting) currently mirror along.
 - **No back part** (`-back`): hair and outfit are a single image per layer, drawn after the body (§4).
 
 ## 4. Layers and draw order
@@ -210,5 +210,4 @@ Notes from the hand edit: the body form (proportions, legs, arms) is now as inte
 |---|---|
 | 17/10/2026 | v0.1: first version |
 | 18/10/2026 | Added section 10: decided body shape, Sprite Lab tool, work waiting on the paid set |
-| 02/12/2026 | Rewrote §1 to §9 for the Sprite Lab character set: three pre-coloured layers `body`, `outfit`, `hair`, no more recolouring by key colour ramps (§4, §5); new `Look` (§6); real catalog of 39 styles, 224 files, price 0 (§7); file names `<layer>-XX-YY.png` (§9); `right` rows left empty and mirrored, `sit`, `wave` rows not drawn (TODO §2, §3). Decided by the project owner, see `_decisions.md` |
-| 07/12/2026 | Dropped the `sit` and `wave` animations (§2, §3): rows 8 to 12 of the sheet stay reserved and unused. Decided by the project owner, see `_decisions.md` |
+| 02/12/2026 | Rewrote §1 to §9 for the Sprite Lab character set: three pre-coloured layers `body`, `outfit`, `hair`, no more recolouring by key colour ramps (§4, §5); new `Look` (§6); real catalog of 39 styles, 224 files, price 0 (§7); file names `<layer>-XX-YY.png` (§9); `right` rows left empty and mirrored. Decided by the project owner, see `_decisions.md` |
