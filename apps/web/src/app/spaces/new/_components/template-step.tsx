@@ -54,19 +54,23 @@ export function TemplateStep({
                   {template.name}
                   {template.available ? null : <Badge>{SOON_LABEL}</Badge>}
                 </span>
-                <span className={page.stack}>
-                  <span className={page.eyebrow}>Hợp với</span>
-                  <span className={page.small}>{template.suits}</span>
-                </span>
-                <span className={page.stack}>
-                  <span className={page.eyebrow}>{template.rooms.length} phòng</span>
-                  <span className={styles.rooms}>
-                    {template.rooms.map((room) => (
-                      <Badge key={room}>{room}</Badge>
-                    ))}
-                  </span>
-                </span>
-                <span className={`${page.subtle} ${styles.size}`}>{template.size}</span>
+                {template.available ? (
+                  <>
+                    <span className={page.stack}>
+                      <span className={page.eyebrow}>Hợp với</span>
+                      <span className={page.small}>{template.suits}</span>
+                    </span>
+                    <span className={page.stack}>
+                      <span className={page.eyebrow}>{template.rooms.length} phòng</span>
+                      <span className={styles.rooms}>
+                        {template.rooms.map((room) => (
+                          <Badge key={room}>{room}</Badge>
+                        ))}
+                      </span>
+                    </span>
+                    <span className={`${page.subtle} ${styles.size}`}>{template.size}</span>
+                  </>
+                ) : null}
               </span>
             </label>
           </Card>
