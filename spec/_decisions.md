@@ -668,3 +668,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: it reads "Sảnh".
 - Reason: shorter; the hint is not needed.
 
+## The room chip drops the mode and people count (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2, `11-screens.md` S10): the room chip shows the room name, mode and number of people.
+- Decision: it shows the room name and the lock switch; the mode label and the people count are removed.
+- Reason: explanatory labels the owner does not want; the People panel already lists who is there.
+

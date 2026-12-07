@@ -156,25 +156,22 @@ describe("SidePanel", () => {
 });
 
 describe("RoomChip", () => {
-  test("shows the room name, mode and people count with the lock switch off", () => {
-    const html = renderToStaticMarkup(<RoomChip zone={zone} peopleCount={5} onLock={noop} onUnlock={noop} />);
+  test("shows only the room name with the lock switch off", () => {
+    const html = renderToStaticMarkup(<RoomChip zone={zone} onLock={noop} onUnlock={noop} />);
     expect(html).toContain("Phòng họp A");
-    expect(html).toContain("Trò chuyện");
-    expect(html).toContain("5 người");
+    expect(html).not.toContain("người");
     expect(html).toMatch(/role="switch"[^>]*aria-checked="false"/);
   });
 
   test("turns the lock switch on while the room is locked", () => {
     const html = renderToStaticMarkup(
-      <RoomChip zone={{ ...zone, locked: true }} peopleCount={2} onLock={noop} onUnlock={noop} />,
+      <RoomChip zone={{ ...zone, locked: true }} onLock={noop} onUnlock={noop} />,
     );
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"/);
   });
 
   test("names the lobby outside any room", () => {
-    const html = renderToStaticMarkup(
-      <RoomChip zone={undefined} peopleCount={0} onLock={noop} onUnlock={noop} />,
-    );
+    const html = renderToStaticMarkup(<RoomChip zone={undefined} onLock={noop} onUnlock={noop} />);
     expect(html).toContain("Sảnh");
     expect(html).not.toContain("nói chuyện khi lại gần");
   });

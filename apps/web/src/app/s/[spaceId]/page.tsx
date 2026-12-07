@@ -171,7 +171,6 @@ export default function SpacePage() {
   const knocksForMe = model.knocks.filter((k) => k.zoneId === zoneId && k.expiresAt > now - 1000);
   const myKnock = model.myKnock;
   const myKnockZone = myKnock ? model.zones.get(myKnock.zoneId) : undefined;
-  const peopleInZone = zoneId ? [...model.avatars.values()].filter((a) => a.zoneId === zoneId).length : 0;
 
   if (!me) return <main className="center">Đang tải…</main>;
   if (loadError) return <SpaceError kind="load_failed" />;
@@ -204,7 +203,6 @@ export default function SpacePage() {
               <SpaceCard spaceId={spaceId} space={space ?? undefined} />
               <RoomChip
                 zone={zone}
-                peopleCount={peopleInZone}
                 onLock={() => {
                   clientRef.current?.lockZone();
                   if (zone) toast.success(`Đã khoá ${zone.name}. Người ngoài cần xin vào`);
