@@ -44,36 +44,22 @@ describe("animations (spec/13 §2)", () => {
   test("walk: 6 frames at 10 fps, looping", () => {
     expect(ANIMATIONS.walk).toMatchObject({ frames: 6, fps: 10, loop: true });
   });
-  test("sit: 2 frames at 2 fps, looping", () => {
-    expect(ANIMATIONS.sit).toMatchObject({ frames: 2, fps: 2, loop: true });
-  });
-  test("wave: 4 frames at 8 fps, once, facing down only", () => {
-    expect(ANIMATIONS.wave).toMatchObject({ frames: 4, fps: 8, loop: false });
-    expect([...ANIMATIONS.wave.directions]).toEqual(["down"]);
-  });
   test("rows follow the table of spec/13 §3", () => {
     expect(DIRS.map((d) => animationRow("idle", d))).toEqual([0, 1, 2, 3]);
     expect(DIRS.map((d) => animationRow("walk", d))).toEqual([4, 5, 6, 7]);
-    expect(DIRS.map((d) => animationRow("sit", d))).toEqual([8, 9, 10, 11]);
-    expect(animationRow("wave", "down")).toBe(12);
-  });
-  test("a wave has no row for another direction", () => {
-    expect(() => animationRow("wave", "left")).toThrow();
   });
   test("walk-left uses frames of row 5: 30 to 35", () => {
     expect(animationFrames("walk", "left")).toEqual([30, 31, 32, 33, 34, 35]);
     expect(animationFrames("idle", "up")).toEqual([18, 19, 20, 21]);
-    expect(animationFrames("wave", "down")).toEqual([72, 73, 74, 75]);
   });
-  test("13 animations are registered per look, keyed lookKey:name-direction", () => {
-    expect(ANIMATION_REFS).toHaveLength(13);
+  test("8 animations are registered per look, keyed lookKey:name-direction", () => {
+    expect(ANIMATION_REFS).toHaveLength(8);
     expect(animationKey("look:0a1b2c3d", "walk", "down")).toBe("look:0a1b2c3d:walk-down");
   });
-  test("the left rows of idle, walk and sit are mirrored into the right rows", () => {
+  test("the left rows of idle and walk are mirrored into the right rows", () => {
     expect(MIRRORED_ROWS).toEqual([
       [1, 2],
       [5, 6],
-      [9, 10],
     ]);
   });
 });

@@ -26,10 +26,7 @@ Directions follow `DIRS`: `down`, `left`, `right`, `up` (exactly this order in t
 |---|---|---|---|---|---|---|
 | `idle` | 4 | 4 | 4 frames/s | yes | Standing still (gentle 1 px breathing) | P0 |
 | `walk` | 4 | 6 | 10 frames/s | yes | Moving | P0 |
-| `sit` | 4 | 2 | 2 frames/s | yes | Standing on a seat tile (the item's `seat` property) | P1 |
-| `wave` | `down` | 4 | 8 frames/s | no | Goes with the emote 👋 | P1 |
 
-> **TODO(spec/13 §2): `sit` and `wave` cannot be drawn yet.** The existing character set (§4, §9) only has pictures in rows 0, 1, 3 (`idle`) and 4, 5, 7 (`walk`); the `right` rows (2, 6) are left empty because they are mirrored from the `left` rows; rows 8 to 12 (`sit`, `wave`) are **empty in all three layers**. The table above is kept as the design: the artist must draw rows 8 to 12 for `body`, `outfit` and `hair` before `sit` or `wave` can run. Until then these two animations show no body picture.
 
 - **Talking** has no body animation: draw a glowing ring at the feet (see `12-world.md` section 6), so no layer has to draw extra frames.
 - **Emotes** (Emote) are icons above the head, not body animations.
@@ -50,11 +47,7 @@ Each layer (each style and each colour variant, §4, §5) is **one PNG file with
 | 5 | walk | left | 6 | yes |
 | 6 | walk | right | 6 | no (mirrored from row 5) |
 | 7 | walk | up | 6 | yes |
-| 8 | sit | down | 2 | no (TODO §2) |
-| 9 | sit | left | 2 | no (TODO §2) |
-| 10 | sit | right | 2 | no (mirrored from row 9, TODO §2) |
-| 11 | sit | up | 2 | no (TODO §2) |
-| 12 | wave | down | 4 | no (TODO §2) |
+| 8 to 12 | reserved | | | no, unused: there are no `sit` or `wave` animations (`_decisions.md`, 07/12/2026) |
 
 - Source file size: 96 × 416 art; after build ×2: 192 × 832 px. Spare frames are left transparent.
 - Phaser frame index = `row × 6 + column`.
@@ -218,3 +211,4 @@ Notes from the hand edit: the body form (proportions, legs, arms) is now as inte
 | 17/10/2026 | v0.1: first version |
 | 18/10/2026 | Added section 10: decided body shape, Sprite Lab tool, work waiting on the paid set |
 | 02/12/2026 | Rewrote §1 to §9 for the Sprite Lab character set: three pre-coloured layers `body`, `outfit`, `hair`, no more recolouring by key colour ramps (§4, §5); new `Look` (§6); real catalog of 39 styles, 224 files, price 0 (§7); file names `<layer>-XX-YY.png` (§9); `right` rows left empty and mirrored, `sit`, `wave` rows not drawn (TODO §2, §3). Decided by the project owner, see `_decisions.md` |
+| 07/12/2026 | Dropped the `sit` and `wave` animations (§2, §3): rows 8 to 12 of the sheet stay reserved and unused. Decided by the project owner, see `_decisions.md` |

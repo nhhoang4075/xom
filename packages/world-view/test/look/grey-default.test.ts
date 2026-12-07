@@ -25,8 +25,6 @@ describe("grey default look (spec/13 §8: a grey shape while a look waits)", () 
     for (const [name, direction, columns] of [
       ["idle", "down", 4],
       ["walk", "right", 6],
-      ["sit", "up", 2],
-      ["wave", "down", 4],
     ] as const)
       for (let column = 0; column < columns; column++) {
         const rows = opaqueRows(animationRow(name, direction), column);
@@ -36,7 +34,6 @@ describe("grey default look (spec/13 §8: a grey shape while a look waits)", () 
   });
   test("unused columns stay transparent", () => {
     expect(opaqueRows(animationRow("idle", "down"), 4)).toEqual([]);
-    expect(opaqueRows(animationRow("sit", "left"), 2)).toEqual([]);
   });
   test("the body bobs with the table of spec/13 §2: idle frames 3 and 4 sit 1 px (2 px at 2x) lower", () => {
     const top = (column: number) => opaqueRows(animationRow("idle", "down"), column)[0] as number;

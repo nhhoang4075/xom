@@ -568,3 +568,12 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Changed to**: `scripts/gen-team-office-map.ts` extends each gate along the wall line (`scripts/gate-opening.ts`) over every adjacent tile where a foot box can still stand at one of three probe heights; it stops at the first tile that is blocked at all three, and fails when the gate would grow by more than two tiles. The layout file and the design tool are unchanged.
 - **Reason**: a locked area must be blocked across the whole opening, and the rule must come from data, not from per-door edits.
 - **Cost**: garden and event hall gates are one tile longer than the door (3 tiles instead of 2); an owner edit of the wall colliders changes the derived gate at the next generation.
+
+## The character has no `sit` and no `wave` animation (project owner decided 07/12/2026)
+
+- **Decided by**: the project owner, on 07/12/2026: these two animations are not wanted (they had said so before; the spec still listed them as P1 with a TODO).
+- **Original** (spec/13 §2, §3): `sit` (4 directions, 2 frames, 2 frames/s, on a seat tile) and `wave` (down only, 4 frames, 8 frames/s, with the emote 👋), rows 8 to 12 of the sheet, waiting for art.
+- **Changed to**: only `idle` and `walk` exist. The sheet keeps its 13 rows (192 x 832 after the build) because the art files on disk have that size; rows 8 to 12 are reserved and unused. Emotes remain icons above the head. `ANIMATIONS` and `ANIMATION_REFS` (8 refs) lose `sit` and `wave`.
+- **Reason**: the owner never wanted to draw them; a TODO that no one will do hides the real state of the spec.
+- **Cost**: an avatar never changes pose on a seat; the item `seat` property has no avatar effect until a new decision.
+

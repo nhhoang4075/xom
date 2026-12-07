@@ -7,7 +7,7 @@ Purpose: turns a `Look` (body, outfit and hair, each a style and a variant) into
 | File | What it does |
 |---|---|
 | `sheet-layout.ts` | Frame 32 x 64, sheet 6 x 13 frames = 192 x 832, source sheet 96 x 416, `frameIndex(row, column)` |
-| `animations.ts` | `idle`, `walk`, `sit`, `wave` (frames, fps, loop, first row), `animationRow`, `animationFrames`, `animationKey`, the 13 `ANIMATION_REFS`, `MIRRORED_ROWS` |
+| `animations.ts` | `idle`, `walk` (frames, fps, loop, first row), `animationRow`, `animationFrames`, `animationKey`, the 8 `ANIMATION_REFS`, `MIRRORED_ROWS` |
 | `look-key.ts` | `lookKey` = `look:` + fnv1a (from `@xom/core`) of the canonical JSON (two people with the same look share one texture), `canonicalLook` |
 | `sheet-files.ts` | `sheetFile(layer, itemKey, variant)` = `<layer>/<item-key-kebab>[-<variant>].png`, `catalogSheetFiles()` for the build |
 | `layer-plan.ts` | `layerPlan(look)`: the ordered draws (body, outfit, hair) with step number, layer, item key and file |
@@ -21,7 +21,7 @@ Purpose: turns a `Look` (body, outfit and hair, each a style and a variant) into
 ## Rules and failure modes
 
 - Layer order (`spec/13` §4): body, outfit, hair. A look without hair draws two steps. There is no palette swap and no back part: each colour is its own pre-coloured sheet, `<layer>/<layer>-<style>-<variant>.png` (`body/body-01.png`).
-- Every sheet has its right-facing rows empty, so the left rows are flipped frame by frame into the right rows (idle, walk, sit) before the layer is drawn. The drawn rows are 0, 1, 3, 4, 5 and 7 (idle and walk); the sit rows and the wave row of the sheet are empty in the art, so `sit` and `wave` show nothing until they are drawn (`TODO(spec/13 §2)`).
+- Every sheet has its right-facing rows empty, so the left rows are flipped frame by frame into the right rows (idle, walk) before the layer is drawn. The drawn rows are 0, 1, 3, 4, 5 and 7; rows 8 to 12 of the sheet are reserved and unused (there are no `sit` or `wave` animations).
 - The wire `Look` carries the variant, so there is no resolving step: `layerPlan` and `lookKey` read the `Look` as it is.
 - A look is baked only when every sheet of its plan loaded. If one sheet is missing (404) or has another size than 192 x 832, the look is marked failed, one `report` line names the file, and the avatar keeps the grey default. Nothing else is substituted.
 - Mirrored layers are cached by file (one file is one style and variant), at most 48 entries (`PREPARED_LAYER_LIMIT`, about 31 MB), oldest dropped first. This bound is not in the spec; it keeps memory flat when many looks pass through.
