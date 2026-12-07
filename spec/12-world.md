@@ -356,7 +356,7 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | `template` key | Display name | Suits | Size (proposed) |
 |---|---|---|---|
 | `team_office` | Văn phòng nhóm (Team office) | Project teams, working groups | 60 × 40 tiles |
-| `club_house` | Nhà CLB (Club house) | Clubs, communities, workshops of 30–40 people | 70 × 45 tiles |
+| `club_house` | Nhà CLB (Club house) | Clubs, communities | 70 × 45 tiles |
 | `class_hall` | Dãy lớp (Classroom row) | Classes, student office hours, course groups | 64 × 42 tiles |
 | `cozy_house` | Nhà chung (Shared house) | Friend groups, hanging out, fun | 50 × 36 tiles |
 

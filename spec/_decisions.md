@@ -711,3 +711,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: fixed size, no resize handle; long text scrolls inside the box.
 - Reason: dragging the handle breaks the layout.
 
+## Template cards: club house suits line (project owner decided 07/12/2026)
+
+- Original choice: the Nhà CLB card read "Câu lạc bộ, cộng đồng, buổi chia sẻ 30–40 người" (`spec/12-world.md` §8).
+- Decision: the line reads "Câu lạc bộ, cộng đồng". Templates that are not available yet show their name and the "Hợp với" line only; rooms and size appear once the template is available.
+- Reason: the headcount promises something the template is not ready to deliver.
+
