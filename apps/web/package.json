@@ -21,6 +21,7 @@
     "@xom/protocol": "workspace:*",
     "@xom/ui": "workspace:*",
     "@xom/world-view": "workspace:*",
+    "lucide-react": "1.88.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",

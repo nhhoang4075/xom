@@ -1,0 +1,27 @@
+.xom-spinner {
+  display: inline-block;
+  flex: none;
+  width: var(--xom-size-icon-sm);
+  height: var(--xom-size-icon-sm);
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--xom-radius-full);
+  animation: xom-spin calc(var(--xom-duration-slower) * 2) linear infinite;
+}
+
+@keyframes xom-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="normal"]) .xom-spinner {
+    animation: none;
+  }
+}
+
+:root[data-motion="reduce"] .xom-spinner {
+  animation: none;
+}

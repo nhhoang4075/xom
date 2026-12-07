@@ -1,5 +1,8 @@
+import { Check, CircleAlert, Info, X } from "lucide-react";
 import type { HTMLAttributes } from "react";
+import { Icon } from "#src/icon/icon.tsx";
 import { classNames } from "#src/shared/class-names.ts";
+import { Spinner } from "#src/shared/spinner.tsx";
 import "./toast.css";
 
 export type ToastKind = "info" | "success" | "error";
@@ -7,6 +10,7 @@ export type ToastKind = "info" | "success" | "error";
 export type ToastAction = {
   label: string;
   onClick: () => void;
+  loading?: boolean;
 };
 
 export type ToastProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "role"> & {
@@ -18,6 +22,8 @@ export type ToastProps = Omit<HTMLAttributes<HTMLDivElement>, "children" | "role
 };
 
 export const DEFAULT_DISMISS_LABEL = "Đóng";
+
+const KIND_ICONS = { info: Info, success: Check, error: CircleAlert } as const;
 
 export function Toast({
   kind = "info",
@@ -35,26 +41,25 @@ export function Toast({
       data-kind={kind}
       role={kind === "error" ? "alert" : "status"}
     >
+      <span className="xom-toast-mark">
+        <Icon icon={KIND_ICONS[kind]} size={16} />
+      </span>
       <span className="xom-toast-message">{message}</span>
       {action ? (
-        <button type="button" className="xom-toast-action" onClick={action.onClick}>
+        <button
+          type="button"
+          className="xom-toast-action"
+          onClick={action.onClick}
+          disabled={action.loading}
+          aria-busy={action.loading || undefined}
+        >
+          {action.loading ? <Spinner /> : null}
           {action.label}
         </button>
       ) : null}
       {onDismiss ? (
         <button type="button" className="xom-toast-dismiss" aria-label={dismissLabel} onClick={onDismiss}>
-          <svg
-            viewBox="0 0 16 16"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M4 4l8 8M12 4l-8 8" />
-          </svg>
+          <Icon icon={X} size={16} />
         </button>
       ) : null}
     </div>

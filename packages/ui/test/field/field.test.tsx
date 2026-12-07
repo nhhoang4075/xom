@@ -36,7 +36,7 @@ describe("Field", () => {
 
   test("a hidden label stays in the DOM for assistive technology", () => {
     const html = renderToStaticMarkup(<Field id="q" label="Tìm kiếm" hideLabel type="search" />);
-    expect(html).toContain('data-hidden=""');
+    expect(html).toContain('class="xom-field-label xom-visually-hidden"');
     expect(html).toContain("Tìm kiếm");
     expect(html).toContain('type="search"');
   });

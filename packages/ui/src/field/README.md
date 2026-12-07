@@ -2,14 +2,13 @@
 
 ## Purpose
 
-A single-line text input with its label, optional hint and error line, wired together for assistive technology. It knows nothing about Xom concepts. Spec: `spec/10-ui.md` section 6.1 (Ô nhập).
-
-Not built yet: textarea, number stepper and select variants from the spec. They will reuse the same label, hint and error markup.
+`Field` (text, search, number and other single-line inputs) and `TextareaField`, with label, hint and error line wired for assistive technology. `FieldFrame` is the shared label, hint and error markup, also used by `Select`. Spec: `spec/10-ui.md` section 6.1 (Input).
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |---|---|---|---|
+| `type` | native | `"text"` | `search` adds a leading icon. |
 | `label` | `string` | required | Always rendered; see `hideLabel`. |
 | `hint` | `string` | | Help text under the control. |
 | `error` | `string` | | Error line under the control; also marks the control invalid. |

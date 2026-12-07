@@ -1,4 +1,4 @@
-import { Field } from "@xom/ui";
+import { Field, TextareaField } from "@xom/ui";
 import { CatalogSection } from "./catalog-section.tsx";
 
 export function FieldSection() {
@@ -21,6 +21,8 @@ export function FieldSection() {
           defaultValue="xom-12"
           error="Mã mời này đã hết hạn. Hỏi người mời để lấy mã mới."
         />
+        <TextareaField label="Giới thiệu" placeholder="Vài dòng về bạn" />
+        <Field label="Số người tối đa" type="number" defaultValue={12} />
         <Field label="Tên phòng" defaultValue="Phòng họp A" disabled />
         <Field label="Tìm kiếm" hideLabel type="search" placeholder="Tìm người, phòng, tài liệu" />
       </div>

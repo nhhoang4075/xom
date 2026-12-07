@@ -1,0 +1,108 @@
+.xom-checkbox {
+  --checkbox-size: calc(var(--xom-space-4) + var(--xom-space-0_5));
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  font-family: var(--xom-font-sans);
+  font-size: var(--xom-text-md);
+  line-height: var(--xom-text-md-lh);
+  color: var(--xom-color-text);
+}
+
+.xom-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  min-height: var(--xom-size-control-sm);
+  cursor: pointer;
+}
+
+.xom-checkbox-box {
+  display: grid;
+  flex: none;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+}
+
+.xom-checkbox-box > * {
+  grid-area: 1 / 1;
+}
+
+.xom-checkbox-input {
+  appearance: none;
+  box-sizing: border-box;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  margin: 0;
+  border: 1px solid var(--xom-color-border-control);
+  border-radius: var(--xom-radius-xs);
+  background: var(--xom-color-surface);
+  cursor: pointer;
+}
+
+.xom-checkbox-mark {
+  place-self: center;
+  color: var(--xom-color-on-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.xom-checkbox-input:checked {
+  border-color: var(--xom-color-accent);
+  background: var(--xom-color-accent);
+}
+
+.xom-checkbox-input:checked + .xom-checkbox-mark {
+  opacity: 1;
+}
+
+.xom-checkbox-input:hover:not(:disabled) {
+  border-color: var(--xom-color-text-muted);
+}
+
+.xom-checkbox-input:checked:hover:not(:disabled) {
+  border-color: var(--xom-color-accent-hover);
+  background: var(--xom-color-accent-hover);
+}
+
+.xom-checkbox-input:active:not(:disabled) {
+  background: var(--xom-color-surface-pressed);
+}
+
+.xom-checkbox-input:checked:active:not(:disabled) {
+  border-color: var(--xom-color-accent-pressed);
+  background: var(--xom-color-accent-pressed);
+}
+
+.xom-checkbox-input:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.xom-checkbox[data-invalid] .xom-checkbox-input {
+  border-color: var(--xom-color-danger);
+}
+
+.xom-checkbox-row:has(:disabled) {
+  opacity: var(--xom-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.xom-checkbox-input:disabled {
+  cursor: not-allowed;
+}
+
+.xom-checkbox-hint,
+.xom-checkbox-error {
+  margin: 0;
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.xom-checkbox-hint {
+  color: var(--xom-color-text-muted);
+}
+
+.xom-checkbox-error {
+  color: var(--xom-color-danger-text);
+}

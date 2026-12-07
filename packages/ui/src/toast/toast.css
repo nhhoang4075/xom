@@ -1,16 +1,14 @@
 .xom-toast {
-  --toast-background: var(--xom-color-surface-raised);
-  --toast-foreground: var(--xom-color-text);
-  --toast-border: var(--xom-color-border-strong);
+  --toast-mark: var(--xom-color-accent);
   display: flex;
   align-items: center;
   gap: var(--xom-space-3);
   box-sizing: border-box;
   padding: var(--xom-space-2) var(--xom-space-2) var(--xom-space-2) var(--xom-space-4);
-  border: 1px solid var(--toast-border);
+  border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-md);
-  background: var(--toast-background);
-  color: var(--toast-foreground);
+  background: var(--xom-color-surface-raised);
+  color: var(--xom-color-text);
   box-shadow: var(--xom-shadow-md);
   font-family: var(--xom-font-sans);
   font-size: var(--xom-text-sm);
@@ -19,15 +17,22 @@
 }
 
 .xom-toast[data-kind="success"] {
-  --toast-background: var(--xom-color-success-soft);
-  --toast-foreground: var(--xom-color-success-text);
-  --toast-border: var(--xom-color-success);
+  --toast-mark: var(--xom-color-success);
 }
 
 .xom-toast[data-kind="error"] {
-  --toast-background: var(--xom-color-danger-soft);
-  --toast-foreground: var(--xom-color-danger-text);
-  --toast-border: var(--xom-color-danger);
+  --toast-mark: var(--xom-color-danger);
+}
+
+.xom-toast-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--xom-space-5);
+  height: var(--xom-space-5);
+  border-radius: var(--xom-radius-full);
+  background: var(--toast-mark);
+  color: var(--xom-color-text-inverse);
 }
 
 .xom-toast-message {
@@ -51,8 +56,8 @@
   background: transparent;
   color: inherit;
   font: inherit;
+  gap: var(--xom-space-2);
   cursor: pointer;
-  transition: background-color var(--xom-duration-instant) var(--xom-ease-standard);
 }
 
 .xom-toast-action {
@@ -63,6 +68,16 @@
 .xom-toast-action:hover,
 .xom-toast-dismiss:hover {
   background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.xom-toast-action:active,
+.xom-toast-dismiss:active {
+  background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.xom-toast-action:disabled {
+  opacity: var(--xom-opacity-disabled);
+  cursor: progress;
 }
 
 .xom-toast-action:focus-visible,
@@ -80,5 +95,34 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+.xom-toast-viewport {
+  position: fixed;
+  right: var(--xom-space-6);
+  bottom: calc(var(--xom-size-dock-height) + var(--xom-space-4));
+  z-index: var(--xom-z-toast);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--xom-space-2);
+  width: var(--xom-size-panel-width);
+  max-width: calc(100vw - var(--xom-space-8));
+  pointer-events: none;
+}
+
+.xom-toast-viewport > * {
+  pointer-events: auto;
+}
+
+@media (max-width: 767px) {
+  .xom-toast-viewport {
+    top: var(--xom-space-4);
+    right: var(--xom-space-4);
+    bottom: auto;
+    left: var(--xom-space-4);
+    flex-direction: column;
+    width: auto;
+    max-width: none;
   }
 }

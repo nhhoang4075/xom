@@ -1,0 +1,69 @@
+"use client";
+
+import { useId } from "react";
+import { classNames } from "#src/shared/class-names.ts";
+import { Spinner } from "#src/shared/spinner.tsx";
+import "#src/shared/visually-hidden.css";
+import "./segmented-control.css";
+
+export type SegmentedOption<Value extends string = string> = {
+  value: Value;
+  label: string;
+  disabled?: boolean;
+};
+
+export type SegmentedOptions<Value extends string = string> =
+  | readonly [SegmentedOption<Value>, SegmentedOption<Value>]
+  | readonly [SegmentedOption<Value>, SegmentedOption<Value>, SegmentedOption<Value>]
+  | readonly [SegmentedOption<Value>, SegmentedOption<Value>, SegmentedOption<Value>, SegmentedOption<Value>];
+
+export type SegmentedControlProps<Value extends string = string> = {
+  label: string;
+  options: SegmentedOptions<Value>;
+  value?: Value;
+  defaultValue?: Value;
+  onValueChange?: (value: Value) => void;
+  disabled?: boolean;
+  loading?: boolean;
+  className?: string;
+};
+
+export function SegmentedControl<Value extends string = string>({
+  label,
+  options,
+  value,
+  defaultValue,
+  onValueChange,
+  disabled,
+  loading = false,
+  className,
+}: SegmentedControlProps<Value>) {
+  const name = useId();
+
+  return (
+    <fieldset
+      className={classNames("xom-segmented", className)}
+      disabled={disabled || loading}
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
+    >
+      <legend className="xom-visually-hidden">{label}</legend>
+      {options.map((option) => (
+        <label key={option.value} className="xom-segmented-option">
+          <input
+            type="radio"
+            className="xom-visually-hidden"
+            name={name}
+            value={option.value}
+            checked={value === undefined ? undefined : value === option.value}
+            defaultChecked={value === undefined ? defaultValue === option.value : undefined}
+            disabled={option.disabled}
+            onChange={() => onValueChange?.(option.value)}
+          />
+          <span>{option.label}</span>
+        </label>
+      ))}
+      {loading ? <Spinner /> : null}
+    </fieldset>
+  );
+}

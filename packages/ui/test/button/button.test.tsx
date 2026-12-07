@@ -35,7 +35,7 @@ describe("Button", () => {
     expect(html).toContain('data-loading="true"');
     expect(html).toContain("Lưu");
     expect(html).toContain("Đang…");
-    expect(html).toContain('class="xom-btn-spinner" aria-hidden="true"');
+    expect(html).toContain('class="xom-spinner" aria-hidden="true"');
   });
 
   test("loading label can be replaced", () => {
@@ -50,7 +50,7 @@ describe("Button", () => {
   test("idle button has no busy state and no spinner", () => {
     const html = renderToStaticMarkup(<Button>Lưu</Button>);
     expect(html).not.toContain("aria-busy");
-    expect(html).not.toContain("xom-btn-spinner");
+    expect(html).not.toContain("xom-spinner");
   });
 
   test("disabled button is disabled", () => {

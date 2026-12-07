@@ -1,0 +1,55 @@
+.xom-skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--xom-color-bg-subtle);
+  visibility: hidden;
+}
+
+.xom-skeleton[data-visible] {
+  visibility: visible;
+}
+
+.xom-skeleton[data-variant="line"] {
+  width: 100%;
+  height: var(--xom-space-3);
+  border-radius: var(--xom-radius-xs);
+}
+
+.xom-skeleton[data-variant="card"] {
+  width: 100%;
+  height: var(--xom-space-24);
+  border-radius: var(--xom-radius-lg);
+}
+
+.xom-skeleton[data-variant="tile"] {
+  width: var(--xom-size-tile-sm-w);
+  height: var(--xom-size-tile-sm-h);
+  border-radius: var(--xom-radius-md);
+}
+
+.xom-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--xom-color-surface-hover), transparent);
+  transform: translateX(-100%);
+  animation: xom-skeleton-shimmer var(--xom-duration-shimmer) linear infinite;
+}
+
+@keyframes xom-skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="normal"]) .xom-skeleton::after {
+    animation: none;
+  }
+}
+
+:root[data-motion="reduce"] .xom-skeleton::after {
+  animation: none;
+}

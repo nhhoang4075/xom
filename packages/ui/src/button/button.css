@@ -21,9 +21,6 @@
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color var(--xom-duration-instant) var(--xom-ease-standard),
-    box-shadow var(--xom-duration-instant) var(--xom-ease-standard);
 }
 
 .xom-btn[data-size="sm"] {
@@ -63,20 +60,22 @@
 }
 
 .xom-btn[data-variant="accent"] {
-  background: linear-gradient(to bottom, var(--xom-color-accent-soft), var(--xom-color-accent-soft-hover));
+  background: var(--xom-color-accent-soft);
   color: var(--xom-color-accent-soft-text);
-  box-shadow: var(--xom-shadow-button-accent);
 }
 
-.xom-btn[data-variant="accent"]:hover:not(:disabled),
+.xom-btn[data-variant="accent"]:hover:not(:disabled) {
+  background: var(--xom-color-accent-soft-hover);
+}
+
 .xom-btn[data-variant="accent"]:active:not(:disabled) {
   background: var(--xom-color-accent-soft-hover);
+  border-color: var(--xom-color-accent);
 }
 
 .xom-btn[data-variant="secondary"] {
   background: var(--xom-color-surface);
   border-color: var(--xom-color-border-strong);
-  box-shadow: var(--xom-shadow-button);
 }
 
 .xom-btn[data-variant="secondary"]:hover:not(:disabled),
@@ -92,19 +91,17 @@
 }
 
 .xom-btn[data-variant="danger"] {
-  background: var(--xom-color-surface);
-  border-color: var(--xom-color-border-strong);
-  color: var(--xom-color-danger-text);
-  box-shadow: var(--xom-shadow-button);
+  background: var(--xom-color-danger);
+  color: var(--xom-color-text-inverse);
 }
 
 .xom-btn[data-variant="danger"]:hover:not(:disabled) {
-  background: var(--xom-color-danger-soft);
+  background: var(--xom-color-danger-hover);
 }
 
 .xom-btn[data-variant="danger"]:active:not(:disabled) {
-  background: var(--xom-color-danger-soft);
-  border-color: var(--xom-color-danger);
+  background: var(--xom-color-danger-hover);
+  border-color: var(--xom-color-text);
 }
 
 .xom-btn[data-variant="icon"] {
@@ -120,7 +117,6 @@
 
 .xom-btn:disabled {
   opacity: var(--xom-opacity-disabled);
-  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -133,43 +129,8 @@
   visibility: hidden;
 }
 
-.xom-btn-spinner {
+.xom-btn > .xom-spinner {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: var(--xom-size-icon-sm);
-  height: var(--xom-size-icon-sm);
-  box-sizing: border-box;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: var(--xom-radius-full);
-  animation: xom-btn-spin calc(var(--xom-duration-slower) * 2) linear infinite;
-}
-
-.xom-btn-status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
-@keyframes xom-btn-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="normal"]) .xom-btn-spinner {
-    animation: none;
-  }
-}
-
-:root[data-motion="reduce"] .xom-btn-spinner {
-  animation: none;
 }

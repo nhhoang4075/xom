@@ -1,0 +1,84 @@
+.xom-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+  min-width: 0;
+  font-family: var(--xom-font-sans);
+  color: var(--xom-color-text);
+}
+
+.xom-tabs-list {
+  display: flex;
+  gap: var(--xom-space-1);
+  overflow-x: auto;
+  padding: var(--xom-space-1);
+}
+
+.xom-tabs[data-variant="underline"] .xom-tabs-list {
+  gap: var(--xom-space-5);
+  padding: var(--xom-space-1) var(--xom-space-1) 0;
+  border-bottom: 1px solid var(--xom-color-border);
+}
+
+.xom-tabs-trigger {
+  flex: none;
+  box-sizing: border-box;
+  height: var(--xom-size-control-sm);
+  margin: 0;
+  padding: 0 var(--xom-space-3);
+  border: 0;
+  border-radius: var(--xom-radius-full);
+  background: transparent;
+  color: var(--xom-color-text-muted);
+  font-family: inherit;
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  font-weight: var(--xom-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.xom-tabs[data-variant="underline"] .xom-tabs-trigger {
+  height: var(--xom-size-control-lg);
+  padding: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: var(--xom-text-md);
+}
+
+.xom-tabs-trigger:hover:not(:disabled) {
+  color: var(--xom-color-text);
+}
+
+.xom-tabs[data-variant="pill"] .xom-tabs-trigger:hover:not(:disabled) {
+  background: var(--xom-color-surface-hover);
+}
+
+.xom-tabs[data-variant="pill"] .xom-tabs-trigger:active:not(:disabled) {
+  background: var(--xom-color-surface-pressed);
+}
+
+.xom-tabs[data-variant="underline"] .xom-tabs-trigger:active:not(:disabled) {
+  border-bottom-color: var(--xom-color-border-strong);
+}
+
+.xom-tabs[data-variant="underline"] .xom-tabs-trigger[data-state="active"] {
+  border-bottom-color: var(--xom-color-primary);
+  color: var(--xom-color-text);
+}
+
+.xom-tabs[data-variant="pill"] .xom-tabs-trigger[data-state="active"] {
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent-soft-text);
+}
+
+.xom-tabs-trigger:focus-visible,
+.xom-tabs-panel:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.xom-tabs-trigger:disabled {
+  opacity: var(--xom-opacity-disabled);
+  cursor: not-allowed;
+}

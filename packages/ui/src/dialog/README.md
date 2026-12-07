@@ -1,0 +1,33 @@
+# Dialog
+
+## Purpose
+
+`Dialog` (ordinary) and `ConfirmDialog` (confirmation) on Radix Dialog and Alert Dialog. Spec: `spec/10-ui.md` section 6.1 (Dialog, Scrollbar).
+
+## Props
+
+| Prop | Type | Default | Notes |
+|---|---|---|---|
+| `title` | `string` | required | Accessible name. |
+| `description` | `string` |  | Required by `ConfirmDialog`. |
+| `size` | `"md" \| "wide"` | `"md"` | 440 or 560 px. |
+| `trigger` | `ReactElement` |  | Optional; `open` and `onOpenChange` also work alone. |
+| `actions`, `children`, `closeLabel` |  | `closeLabel` is `"Đóng"` | `Dialog` only. |
+| `confirmLabel`, `cancelLabel`, `onConfirm` |  | required | `ConfirmDialog` only. Name the action, for example "Xoá tài liệu" and "Giữ lại". |
+| `tone`, `loading` | `"primary" \| "danger"`, `boolean` | `"primary"`, `false` | `ConfirmDialog` only. The dialog stays open until the caller closes it, so it can wait for the server. |
+
+## States
+
+Open and close animate opacity and transform. A body that does not fit scrolls up to the dialog edge while the header and action row stay fixed; the 1 px `border` separators appear only then.
+
+## Accessibility
+
+Focus moves to the first element (the cancel button in a confirmation); the close button comes last in the DOM so it is not that element. Esc closes. Focus returns to the element that opened the dialog, with or without `trigger`. Menus, selects opened inside a dialog are raised to the dialog layer.
+
+## Tokens
+
+`scrim`, `blur-scrim`, `surface-raised`, `border`, `text`, `text-muted`, `radius-xl`, `shadow-lg`, `size-dialog-width`, `size-dialog-width-wide`, `z-dialog`, `duration-slow`, `duration-fast`.
+
+## Testing
+
+`test/dialog/dialog.test.tsx` runs in happy-dom: first focus, Esc, focus return and the confirmation roles.

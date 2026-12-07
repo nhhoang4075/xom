@@ -1,0 +1,65 @@
+.xom-segmented {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  gap: var(--xom-space-0_5);
+  box-sizing: border-box;
+  height: var(--xom-size-control-md);
+  min-width: 0;
+  margin: 0;
+  padding: var(--xom-space-0_5);
+  border: 0;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-bg-subtle);
+  font-family: var(--xom-font-sans);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.xom-segmented > .xom-spinner {
+  align-self: center;
+  margin: 0 var(--xom-space-2);
+}
+
+.xom-segmented-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 0 var(--xom-space-4);
+  border: 1px solid transparent;
+  border-radius: var(--xom-radius-full);
+  color: var(--xom-color-text-muted);
+  font-weight: var(--xom-font-weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.xom-segmented-option:hover:not(:has(:disabled)) {
+  color: var(--xom-color-text);
+}
+
+.xom-segmented-option:active:not(:has(:disabled)) {
+  background: var(--xom-color-surface-pressed);
+}
+
+.xom-segmented-option:has(:checked) {
+  border-color: var(--xom-color-border);
+  background: var(--xom-color-surface);
+  color: var(--xom-color-text);
+}
+
+.xom-segmented-option:has(:focus-visible) {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.xom-segmented-option:has(:disabled) {
+  opacity: var(--xom-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.xom-segmented[data-loading] .xom-segmented-option {
+  cursor: progress;
+}

@@ -1,0 +1,88 @@
+.xom-radio-group {
+  --radio-size: calc(var(--xom-space-4) + var(--xom-space-0_5));
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--xom-font-sans);
+  font-size: var(--xom-text-md);
+  line-height: var(--xom-text-md-lh);
+  color: var(--xom-color-text);
+}
+
+.xom-radio-legend {
+  margin-bottom: var(--xom-space-1);
+  padding: 0;
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.xom-radio-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  min-height: var(--xom-size-control-sm);
+  cursor: pointer;
+}
+
+.xom-radio-input {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--radio-size);
+  height: var(--radio-size);
+  margin: 0;
+  border: 1px solid var(--xom-color-border-control);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-surface);
+  cursor: pointer;
+}
+
+.xom-radio-input:checked {
+  border: var(--xom-space-1_5) solid var(--xom-color-accent);
+}
+
+.xom-radio-input:hover:not(:disabled) {
+  border-color: var(--xom-color-text-muted);
+}
+
+.xom-radio-input:checked:hover:not(:disabled) {
+  border-color: var(--xom-color-accent-hover);
+}
+
+.xom-radio-input:active:not(:disabled) {
+  background: var(--xom-color-surface-pressed);
+}
+
+.xom-radio-input:checked:active:not(:disabled) {
+  border-color: var(--xom-color-accent-pressed);
+}
+
+.xom-radio-input:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.xom-radio-group[data-invalid] .xom-radio-input:not(:checked) {
+  border-color: var(--xom-color-danger);
+}
+
+.xom-radio-row:has(:disabled) {
+  opacity: var(--xom-opacity-disabled);
+  cursor: not-allowed;
+}
+
+.xom-radio-input:disabled {
+  cursor: not-allowed;
+}
+
+.xom-radio-error {
+  margin: 0;
+  color: var(--xom-color-danger-text);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}

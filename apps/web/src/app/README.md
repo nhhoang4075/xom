@@ -6,7 +6,8 @@ Next.js App Router tree of the Xóm web app. Each folder with a `page.tsx` is a 
 
 | File | Responsibility |
 | --- | --- |
-| `layout.tsx` | Root layout: SEO metadata, sets `lang="vi"` on `<html>`, applies the saved theme from the `xom_theme` cookie before first paint, wraps the shared providers (query, auth, display settings, toast). |
+| `icon.svg` | Favicon (copy of `design/logo/favicon.svg`), picked up by the App Router. |
+| `layout.tsx` | Root layout: SEO metadata, loads Geist, Geist Mono and Source Serif 4 (`latin`, `vietnamese`) into the `--xom-font-*` tokens, sets `lang="vi"` on `<html>`, applies the saved theme from the `xom_theme` cookie before first paint, wraps the shared providers (query, auth, display settings, toast). |
 | `page.tsx` | Home `/` after sign-in: lists my spaces, creates a space, joins one by invite code or link. |
 | `globals.css` | Global styles: base reset, toast system and settings screen sections. |
 

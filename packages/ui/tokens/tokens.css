@@ -176,6 +176,10 @@
   --xom-size-tile-lg-h: 200px;
   --xom-size-minimap-w: 208px;
   --xom-size-minimap-h: 144px;
+  --xom-size-select-width: 240px;
+  --xom-size-dialog-width: 440px;
+  --xom-size-dialog-width-wide: 560px;
+  --xom-size-row-lg: 56px;
   --xom-size-content-max: 1120px;
   --xom-size-reading-max: 680px;
   --xom-duration-instant: 80ms;
@@ -184,6 +188,7 @@
   --xom-duration-slow: 320ms;
   --xom-duration-slower: 480ms;
   --xom-duration-reward: 1200ms;
+  --xom-duration-shimmer: 1200ms;
   --xom-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --xom-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --xom-ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -251,6 +256,22 @@
   --xom-color-speaking: #22a55a;
   --xom-color-lock: #b04520;
   --xom-color-rec: #e04848;
+  --xom-color-photo-1: #fadfd3;
+  --xom-color-photo-1-text: #8c3618;
+  --xom-color-photo-2: #dfe5ff;
+  --xom-color-photo-2-text: #3242af;
+  --xom-color-photo-3: #d9f2e3;
+  --xom-color-photo-3-text: #136c3a;
+  --xom-color-photo-4: #ffedb0;
+  --xom-color-photo-4-text: #7a5000;
+  --xom-color-photo-5: #ece4ff;
+  --xom-color-photo-5-text: #5634ad;
+  --xom-color-photo-6: #fde0e0;
+  --xom-color-photo-6-text: #a12828;
+  --xom-color-photo-7: #d8eef4;
+  --xom-color-photo-7-text: #1d6577;
+  --xom-color-photo-8: #e6e6e9;
+  --xom-color-photo-8-text: #43434b;
   --xom-shadow-xs: 0 1px 2px rgba(14, 14, 16, 0.06);
   --xom-shadow-sm: 0 1px 2px rgba(14, 14, 16, 0.05), 0 2px 8px rgba(14, 14, 16, 0.04);
   --xom-shadow-md: 0 2px 4px rgba(14, 14, 16, 0.04), 0 8px 24px rgba(14, 14, 16, 0.08);
@@ -258,14 +279,6 @@
   --xom-shadow-hud:
     inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(14, 14, 16, 0.06),
     0 8px 28px rgba(14, 14, 16, 0.14);
-  --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(14, 14, 16, 0.08);
-  --xom-shadow-button-accent:
-    inset 0 0 0 1px rgba(61, 83, 211, 0.55), inset 0 2px 3px -1px rgba(255, 255, 255, 0.85), 0 1px 2px rgba(
-      50,
-      66,
-      175,
-      0.18
-    ), 0 4px 12px -2px rgba(50, 66, 175, 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -332,16 +345,28 @@
     --xom-color-speaking: #45bf76;
     --xom-color-lock: #ee9f80;
     --xom-color-rec: #ee6b6b;
+    --xom-color-photo-1: rgba(228, 122, 82, 0.2);
+    --xom-color-photo-1-text: #ee9f80;
+    --xom-color-photo-2: rgba(116, 137, 241, 0.2);
+    --xom-color-photo-2-text: #c4cefd;
+    --xom-color-photo-3: rgba(69, 191, 118, 0.2);
+    --xom-color-photo-3-text: #7fd4a0;
+    --xom-color-photo-4: rgba(255, 194, 51, 0.18);
+    --xom-color-photo-4-text: #ffd25c;
+    --xom-color-photo-5: rgba(155, 124, 246, 0.2);
+    --xom-color-photo-5-text: #b9a3fb;
+    --xom-color-photo-6: rgba(238, 107, 107, 0.2);
+    --xom-color-photo-6-text: #f59a9a;
+    --xom-color-photo-7: rgba(64, 176, 204, 0.2);
+    --xom-color-photo-7-text: #93d5e6;
+    --xom-color-photo-8: rgba(255, 255, 255, 0.1);
+    --xom-color-photo-8-text: #c3c3c9;
     --xom-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
     --xom-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
     --xom-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
     --xom-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.55);
     --xom-shadow-hud:
       inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.45);
-    --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
-    --xom-shadow-button-accent:
-      inset 0 0 0 1px rgba(157, 173, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25),
-      0 4px 14px -2px rgba(80, 104, 232, 0.35);
   }
 }
 
@@ -409,16 +434,28 @@
   --xom-color-speaking: #45bf76;
   --xom-color-lock: #ee9f80;
   --xom-color-rec: #ee6b6b;
+  --xom-color-photo-1: rgba(228, 122, 82, 0.2);
+  --xom-color-photo-1-text: #ee9f80;
+  --xom-color-photo-2: rgba(116, 137, 241, 0.2);
+  --xom-color-photo-2-text: #c4cefd;
+  --xom-color-photo-3: rgba(69, 191, 118, 0.2);
+  --xom-color-photo-3-text: #7fd4a0;
+  --xom-color-photo-4: rgba(255, 194, 51, 0.18);
+  --xom-color-photo-4-text: #ffd25c;
+  --xom-color-photo-5: rgba(155, 124, 246, 0.2);
+  --xom-color-photo-5-text: #b9a3fb;
+  --xom-color-photo-6: rgba(238, 107, 107, 0.2);
+  --xom-color-photo-6-text: #f59a9a;
+  --xom-color-photo-7: rgba(64, 176, 204, 0.2);
+  --xom-color-photo-7-text: #93d5e6;
+  --xom-color-photo-8: rgba(255, 255, 255, 0.1);
+  --xom-color-photo-8-text: #c3c3c9;
   --xom-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
   --xom-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
   --xom-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
   --xom-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.55);
   --xom-shadow-hud:
     inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.45);
-  --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --xom-shadow-button-accent:
-    inset 0 0 0 1px rgba(157, 173, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 14px -2px rgba(80, 104, 232, 0.35);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -432,6 +469,7 @@
     --xom-duration-slow: 1ms;
     --xom-duration-slower: 1ms;
     --xom-duration-reward: 1ms;
+    --xom-duration-shimmer: 1ms;
   }
 }
 :root[data-motion="reduce"] {
@@ -441,6 +479,7 @@
   --xom-duration-slow: 1ms;
   --xom-duration-slower: 1ms;
   --xom-duration-reward: 1ms;
+  --xom-duration-shimmer: 1ms;
 }
 :root[data-motion="normal"] {
   --xom-duration-instant: 80ms;
@@ -449,6 +488,7 @@
   --xom-duration-slow: 320ms;
   --xom-duration-slower: 480ms;
   --xom-duration-reward: 1200ms;
+  --xom-duration-shimmer: 1200ms;
 }
 
 @media (prefers-reduced-transparency: reduce) {

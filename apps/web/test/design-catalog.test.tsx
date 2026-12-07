@@ -32,8 +32,27 @@ describe("design catalog page", () => {
 
   test("shows every ui component", () => {
     const html = renderToStaticMarkup(<DesignPage />);
-    for (const marker of ["xom-btn", "xom-badge", "xom-card", "xom-card-tray", "xom-field", "xom-toast"]) {
-      expect(html).toContain(`class="${marker}`);
+    for (const marker of [
+      "xom-btn",
+      "xom-badge",
+      "xom-card",
+      "xom-card-tray",
+      "xom-field",
+      "xom-toast",
+      "xom-select",
+      "xom-checkbox",
+      "xom-radio-group",
+      "xom-switch",
+      "xom-segmented",
+      "xom-tabs",
+      "xom-photo",
+      "xom-list",
+      "xom-empty",
+      "xom-skeleton",
+      "xom-logo",
+      "xom-icon",
+    ]) {
+      expect(html).toMatch(new RegExp(`class="(?:[^"]* )?${marker}[ "]`));
     }
   });
 
