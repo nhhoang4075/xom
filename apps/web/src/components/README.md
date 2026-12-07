@@ -11,6 +11,7 @@ Shared UI components of the web app that are not tied to one route.
 | `outside-bar.tsx` | `OutsideBar`: floating top bar with the logo and, when signed in, the account menu. Search is disabled until it exists. |
 | `centered-card.tsx` | `CenteredCard`: the sign-in (400 px) and invite (420 px) card. |
 | `page.module.css` | Shared page width, type and layout classes of the outside screens. |
+| `theme-menu.tsx` | `ThemeMenu`: light, dark or follow-system switch in the top bar; saves the account `theme` setting optimistically. |
 | `soon.tsx` | `Soon`: "Sắp có" tooltip around a disabled control. |
 | `map-art.tsx` | `MapArt`: the simple map picture of the designs. |
 | `template-art.ts` | Shapes of the four space templates. |

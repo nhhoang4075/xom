@@ -656,3 +656,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: a notice is one short phrase; the next step is a button or action, not a second sentence. S2: "Mở email để đăng nhập" with the countdown on the send button, "Email không hợp lệ", "Xác minh thất bại" + "Thử lại", toast "Đã đăng nhập: <email>" + "Đăng xuất". S7: "Xóm đã sẵn sàng". S8: "Lời mời đã hết hạn". S20: "Xóm đang gặp sự cố" + "Thử lại".
 - Reason: long notices are tiring to read.
 
+## Theme switch in the top bar (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §8, `11-screens.md` common frame): the theme is chosen only in account settings.
+- Decision: the top bar also has a theme switch (light, dark, follow system) that saves the same account setting.
+- Reason: the setting was hard to find.
+

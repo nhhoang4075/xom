@@ -8,6 +8,7 @@ import { Avatar } from "#src/components/avatar.tsx";
 import { useAuth } from "#src/providers/auth.tsx";
 import styles from "./outside-bar.module.css";
 import { Soon } from "./soon.tsx";
+import { ThemeMenu } from "./theme-menu.tsx";
 
 export function OutsideBar() {
   const { me, logout } = useAuth();
@@ -38,6 +39,7 @@ export function OutsideBar() {
                 <kbd className={styles.kbd}>⌘K</kbd>
               </button>
             </Soon>
+            <ThemeMenu className={styles.bell} />
             <Link href="/notifications" className={styles.bell} aria-label="Thông báo">
               <Icon icon={Bell} />
             </Link>

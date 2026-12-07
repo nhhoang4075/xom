@@ -30,7 +30,7 @@
 | S19 | Look (my items) | `/me/look` | Users | F-WLD-17, F-ECO-07 | Full |
 | S20 | Errors and system states | `not-found`, errors | | | Full |
 
-Common frame of pages outside a xóm (S4–S8, S12, S14, S16–S19): a floating top bar (Xóm logo · Bảng tin (Feed) · Khám phá (Explore) · quick search box ⌘K · notifications · profile photo), content at most 1120 px, `bg` background, cards in trays. On the left of the feed is the list of **xóm của tôi** (my xóms) (pinned to the top per the in-xóm setting).
+Common frame of pages outside a xóm (S4–S8, S12, S14, S16–S19): a floating top bar (Xóm logo · Bảng tin (Feed) · Khám phá (Explore) · quick search box ⌘K · theme switch (Sáng / Tối / Theo hệ thống (Light / Dark / System)) · notifications · profile photo), content at most 1120 px, `bg` background, cards in trays. On the left of the feed is the list of **xóm của tôi** (my xóms) (pinned to the top per the in-xóm setting).
 
 ## 2. Screen details
 
@@ -370,3 +370,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 07/12/2026 | 0.3 | S10 People panel: row actions are icon buttons with a tooltip (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 0.4 | S10 video strip: your own tile has the same size as the others (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 0.5 | S2, S7, S8, S20: shorter notices (approved by the project owner, see `_decisions.md`) |
+| 07/12/2026 | 0.6 | Common frame: theme switch in the top bar (approved by the project owner, see `_decisions.md`) |
