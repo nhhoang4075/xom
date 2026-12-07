@@ -63,8 +63,7 @@
 .kbd {
   margin-left: auto;
   padding: 0 5px;
-  border: 1px solid var(--xom-color-border-strong);
-  border-bottom-width: 2px;
+  border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-xs);
   background: var(--xom-color-surface);
   font-family: var(--xom-font-mono);
@@ -76,10 +75,15 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
   border-radius: var(--xom-radius-full);
+  background: none;
   color: var(--xom-color-text-muted);
+  cursor: pointer;
 }
 
+.bell[data-state="open"],
 .bell:hover {
   background: var(--xom-color-bg-subtle);
 }
