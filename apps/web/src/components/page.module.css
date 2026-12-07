@@ -128,3 +128,9 @@
   background: var(--xom-color-warning-soft);
   color: var(--xom-color-warning-text);
 }
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+}
