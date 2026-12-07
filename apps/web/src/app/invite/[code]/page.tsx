@@ -12,6 +12,12 @@ import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 
+const ROLE_LABEL: Record<string, string> = {
+  admin: "quản lý",
+  member: "thành viên",
+  guest: "khách",
+};
+
 export default function InvitePage() {
   const { code } = useParams<{ code: string }>();
   const me = useRequireMe();
@@ -60,7 +66,10 @@ export default function InvitePage() {
         ) : null}
         {preview.data ? (
           <>
-            <Hint>{preview.data.memberCount} thành viên</Hint>
+            <Hint>
+              {preview.data.memberCount} thành viên · vai trò{" "}
+              {ROLE_LABEL[preview.data.role] ?? preview.data.role}
+            </Hint>
             {preview.data.valid && !expired ? (
               <Button variant="primary" loading={busy} onClick={() => void accept()}>
                 Vào xóm
