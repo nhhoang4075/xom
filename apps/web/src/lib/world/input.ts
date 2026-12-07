@@ -61,3 +61,9 @@ export class HeldKeys {
     return intentFromKeys(this.keys);
   }
 }
+
+export function steer(keys: Intent, autoWalk: { cancel(): void; next(): Intent }): Intent {
+  if (keys.dx === 0 && keys.dy === 0) return autoWalk.next();
+  autoWalk.cancel();
+  return keys;
+}

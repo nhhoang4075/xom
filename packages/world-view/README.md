@@ -13,6 +13,7 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 | `src/camera/` | Zoom presets, default zoom, wheel and pinch steps, indicator scale, zoom level |
 | `src/items/` | Pure item rules: anchor and sort geometry, door state, active obstacles |
 | `src/look/` | Layered avatar: body, outfit and hair sheets, bake to one 192 x 832 canvas, bake queue, texture reference count |
+| `src/path/` | Pure rule for the dots of an auto-walk route |
 | `src/maps/` | Render data types, flat fallback map, team_office render data, item builder |
 | `src/scene/` | Phaser scene, tile layers, wall sprites, item sprites, shadows, collision overlay, avatar sprites and labels, occlusion copy, zones, depth values |
 | `scripts/` | Build steps for render data, tilesets and item sheets |

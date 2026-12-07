@@ -7,6 +7,7 @@ const bubbleOf = (bubble: BubbleView | undefined): AvatarBubble | null =>
 export function worldViewSource(model: WorldModel): WorldViewSource {
   return {
     doorOpen: (doorKey) => model.isDoorOpen(doorKey),
+    path: () => model.autoWalk.route(),
     avatars: (now) => {
       model.advance(now);
       return [...model.avatars.values()].map((a) => {

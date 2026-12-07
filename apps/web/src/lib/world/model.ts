@@ -1,6 +1,7 @@
 import { KNOCK_ADMIT_TTL_MS } from "@xom/core/rules";
 import { decideZoneEntry } from "@xom/core/rules/zone";
 import {
+  AutoWalk,
   AvatarPredictor,
   builtInDoorGates,
   ClockSync,
@@ -8,7 +9,10 @@ import {
   type DoorHooks,
   type DoorZoneSubject,
   LeadController,
+  type PathContext,
+  type PathPoint,
   type PongReading,
+  pathContext,
   type SimMap,
   syncDoors,
   zoneAtFoot,
@@ -149,8 +153,28 @@ export class WorldModel {
   private doorGates: readonly DoorGate<ClientDoorSubject>[] = [];
   doorHooks: DoorHooks = {};
   private localNow = 0;
+  readonly autoWalk = new AutoWalk({
+    position: () => (this.ready ? (this.predictor?.simulated ?? null) : null),
+    context: () => this.walkContext(),
+  });
+
+  walkTo(point: PathPoint): boolean {
+    return this.autoWalk.walkTo(point);
+  }
+
+  private walkContext(): PathContext | null {
+    if (!this.map || !this.predictor || !this.ready) return null;
+    return pathContext<ClientDoorSubject>({
+      map: this.map,
+      gates: this.doorGates,
+      subject: { ...this.predictor.simulated, self: true },
+      entry: (zoneId) => this.entryVerdict(zoneId),
+      now: this.localNow,
+    });
+  }
 
   setMap(map: SimMap): void {
+    this.autoWalk.cancel();
     this.map = map;
     this.doorGates = builtInDoorGates<ClientDoorSubject>(map, (subject, zoneId) =>
       this.entryVerdict(zoneId, subject.self),
@@ -242,6 +266,7 @@ export class WorldModel {
   apply(msg: ServerMessage, now: number): Change {
     switch (msg.type) {
       case "space:snapshot": {
+        this.autoWalk.cancel();
         this.selfUserId = msg.self.userId;
         this.selfShortId = msg.self.shortId;
         this.role = msg.self.role;
@@ -359,6 +384,7 @@ export class WorldModel {
         return "state";
       }
       case "zone:blocked": {
+        this.autoWalk.cancel();
         this.blocked = { zoneId: msg.zoneId, canKnock: msg.canKnock, at: now };
         return "state";
       }

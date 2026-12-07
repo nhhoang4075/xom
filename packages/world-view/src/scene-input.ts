@@ -31,6 +31,7 @@ export interface WorldViewSource {
   avatars(now: number): Iterable<AvatarSnapshot>;
   zones(): Iterable<ZoneSnapshot>;
   doorOpen(doorKey: string): boolean;
+  path(): readonly { x: number; y: number }[];
 }
 
 export interface PresenceColors {

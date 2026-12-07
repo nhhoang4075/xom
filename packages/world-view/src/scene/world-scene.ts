@@ -3,6 +3,7 @@ import { TILE_PX } from "@xom/protocol/enums";
 import Phaser from "phaser";
 import type { WorldPointer } from "#src/avatar/hover.ts";
 import { cameraBounds } from "#src/camera/camera-bounds.ts";
+import { TapTracker } from "#src/camera/tap-tracker.ts";
 import { PinchStepper, WheelStepper } from "#src/camera/zoom-gestures.ts";
 import type { Size, ZoomDirection } from "#src/camera/zoom-presets.ts";
 import { ZoomState } from "#src/camera/zoom-state.ts";
@@ -12,6 +13,7 @@ import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
 import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
+import { PathOverlay } from "#src/scene/path-overlay.ts";
 import { addTileLayers, loadTilesets } from "#src/scene/tile-layers.ts";
 import { WallSprites } from "#src/scene/wall-sprites.ts";
 import { ZoneOverlay } from "#src/scene/zone-overlay.ts";
@@ -24,6 +26,7 @@ export interface WorldSceneOptions {
   colors: WorldColors;
   assetBase: string;
   collisionDebug: boolean;
+  onTap?: ((point: { x: number; y: number }) => void) | undefined;
 }
 
 export class WorldScene extends Phaser.Scene {
@@ -40,6 +43,8 @@ export class WorldScene extends Phaser.Scene {
   private readonly wheel = new WheelStepper();
   private readonly pinch = new PinchStepper();
   private pointerInside = false;
+  private path!: PathOverlay;
+  private readonly taps = new TapTracker();
 
   constructor(private readonly opts: WorldSceneOptions) {
     super("world");
@@ -68,6 +73,7 @@ export class WorldScene extends Phaser.Scene {
     this.collisionOverlay.setVisible(this.collisionDebug);
 
     this.zones = new ZoneOverlay(this, map, colors);
+    this.path = new PathOverlay(this, colors.self);
     this.avatars = new AvatarSprites(this, colors, this.opts.assetBase);
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
@@ -87,12 +93,26 @@ export class WorldScene extends Phaser.Scene {
       (_pointer: unknown, _over: unknown, _dx: number, dy: number) =>
         this.stepZoom(this.wheel.push(dy, performance.now())),
     );
-    this.input.on(Phaser.Input.Events.POINTER_MOVE, () => {
+    this.input.on(Phaser.Input.Events.POINTER_MOVE, (pointer: Phaser.Input.Pointer) => {
       this.pointerInside = true;
+      this.taps.move(pointer);
     });
+    this.input.on(Phaser.Input.Events.POINTER_DOWN, (pointer: Phaser.Input.Pointer) => {
+      if (pointer.button === 0) this.taps.start(pointer);
+    });
+    this.input.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => this.release(pointer));
+    this.input.on(Phaser.Input.Events.POINTER_UP_OUTSIDE, (pointer: Phaser.Input.Pointer) =>
+      this.taps.end(pointer),
+    );
     this.input.on(Phaser.Input.Events.GAME_OUT, () => {
       this.pointerInside = false;
     });
+  }
+
+  private release(pointer: Phaser.Input.Pointer): void {
+    if (!this.taps.end(pointer)) return;
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    this.opts.onTap?.({ x: point.x, y: point.y });
   }
 
   private viewport(): Size {
@@ -153,6 +173,7 @@ export class WorldScene extends Phaser.Scene {
     this.pinchZoom();
     this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam));
     this.zones.update(source.zones(), cam.zoom);
+    this.path.update(source.path(), cam.zoom);
     this.items.update(this.doors);
     this.collisionOverlay.update(avatars);
     const self = this.avatars.selfSprite();

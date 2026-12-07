@@ -9,7 +9,8 @@ Run: `bun test packages/world-view`.
 | Folder | Tests | Covers |
 |---|---|---|
 | `avatar/` | `label-rules`, `level-animation`, `hover`, `occlusion` tests | Bubble lifetime of 4 s, lines and length per zoom level, name visibility incl. far hover, label expiry, reduced walk frames, hover reach, occlusion box and cap of 3 |
-| `camera/` | `zoom`, `zoom-presets`, `zoom-state`, `zoom-gestures` tests | Default zoom by screen width, indicator scale, the eight presets and their levels, fit zoom, preset steps, wheel and pinch steps |
+| `camera/` | `zoom`, `zoom-presets`, `zoom-state`, `zoom-gestures`, `tap-tracker` tests | Default zoom by screen width, indicator scale, the eight presets and their levels, fit zoom, preset steps, wheel and pinch steps, tap versus drag |
+| `path/` | `path-dots.test.ts` | Dot spacing along an auto-walk route |
 | `items/` | `item-geometry.test.ts`, `door-states.test.ts`, `door-animation.test.ts` | Anchor and footprint-bottom sort key, door state read from the source, door animation frames |
 | `look/` | `animations`, `layer-plan`, `look-key`, `sheet-files`, `bake`, `grey-default`, `bake-queue`, `texture-registry`, `look-cache`, `catalog-art` tests; `fake-canvas.ts` is the canvas double | Sheet and animation values, body-outfit-hair layer order, row mirroring, bake budget of 2 per frame, texture reference count and 60 s expiry, the catalog against the Sprite Lab sheets (skipped without the private art) |
 | `maps/` | `flat-render-map`, `team-office-render`, `team-office-floor`, `team-office-items`, `team-office-walls`, `wall-sort-lines`, `render-map-over` tests | Flat fallback map; team_office render data built from the design files; floor tiles against the design page's own `floorAt`; item render data; wall sort lines against the design export; the optional over layer |

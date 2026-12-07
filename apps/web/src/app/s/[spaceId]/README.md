@@ -6,7 +6,7 @@ The space screen `/s/<spaceId>` (S10, spec/11): map, HUD (room lock and knock pr
 
 | File | Responsibility |
 | --- | --- |
-| `page.tsx` | `SpacePage`: loads the space and members, opens the world socket, routes keys to movement intents and runs a 1 Hz tick. |
+| `page.tsx` | `SpacePage`: loads the space and members, opens the world socket, routes keys and auto-walk to movement intents and runs a 1 Hz tick. |
 | `_components/` | Map, chat, members, knock cards and the HUD; see its README. |
 
 ## Data flow
@@ -19,6 +19,7 @@ The space screen `/s/<spaceId>` (S10, spec/11): map, HUD (room lock and knock pr
 ## Notes
 
 - Movement keys (WASD and arrows) count only while the map has focus and the user is not typing (spec/10-ui.md section 7.1).
+- A click or tap on the map calls `model.walkTo(point)`; the auto-walk then answers each tick with the same `dx`, `dy` intent keys give, so it sends the same `avatar:move`. A movement key, a lost connection, a new snapshot or `zone:blocked` ends it.
 - The predictor uses the same template map as the server, so there is no prediction until the map is known.
 - A 1 Hz tick expires timed prompts (blocked hint, knock expiry) without new messages.
 
