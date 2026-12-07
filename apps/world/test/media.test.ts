@@ -6,17 +6,18 @@ import {
   FakeClock,
   FakeIdentityProvider,
   FakeMediaProvider,
+  MemoryEventBus,
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
-import { MEDIA_TOKEN_TTL_SECONDS } from "@xom/core/rules";
+import type { MediaParticipantRemoval, MediaTokenOptions } from "@xom/core/ports/media";
 import { TICK_MS } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import { decodeServerMessage, encodeClientMessage } from "@xom/protocol/codec";
 import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import { createSpace, DEFAULT_CONFIG, type Deps, issueConnectionToken } from "@xom/services";
 import { SQL } from "bun";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { WorldConfig } from "#src/config/config.ts";
 import { startWorld, type WorldServer } from "#src/server.ts";
 
@@ -28,7 +29,29 @@ const { users, spaceMembers, zones } = schema;
 let deps: Deps;
 let world: WorldServer;
 let close: () => Promise<void>;
-const media = new FakeMediaProvider();
+class GatedMediaProvider extends FakeMediaProvider {
+  gate: Promise<void> | null = null;
+  failFor: string | null = null;
+  readonly signedAt: { identity: string; mediaRoom: string; at: number }[] = [];
+
+  override async signToken(options: MediaTokenOptions) {
+    this.signedAt.push({
+      identity: options.identity,
+      mediaRoom: options.mediaRoom,
+      at: clock.now().getTime(),
+    });
+    return super.signToken(options);
+  }
+
+  override async removeParticipant(removal: MediaParticipantRemoval): Promise<void> {
+    await super.removeParticipant(removal);
+    await this.gate;
+    if (removal.identity === this.failFor) throw new Error("livekit unavailable");
+  }
+}
+
+const media = new GatedMediaProvider();
+const bus = new MemoryEventBus();
 const clock = new FakeClock(new Date("2026-12-07T03:00:00.000Z"));
 const quiet = { info() {}, warn() {}, error() {} };
 const live = new Set<Client>();
@@ -76,7 +99,10 @@ beforeAll(async () => {
     db: c.db,
     clock,
     media,
+    bus,
     timers: false,
+    sleep: async (ms) => clock.advance(ms),
+    retrySleep: () => Bun.sleep(1),
     logger: quiet,
   });
 });
@@ -236,7 +262,7 @@ const zoneMedia = (c: Client, env: Env) =>
   c.of("media:granted").filter((m) => m.mediaRoom === `zone-${env.meeting}`);
 
 describe("media grants over the WebSocket (spec/04 section 8)", () => {
-  test("the space grant follows space:snapshot with canPublish true and a 1 hour expiry", async () => {
+  test("the space grant follows space:snapshot with canPublish true and a 10 minute expiry", async () => {
     const env = await mkEnv();
     const A = await enter(env, env.a);
     const granted = await A.waitFor("media:granted");
@@ -246,7 +272,7 @@ describe("media grants over the WebSocket (spec/04 section 8)", () => {
       canPublish: true,
       url: "wss://media.fake.test",
     });
-    expect(granted.expiresAt).toBe(clock.now().getTime() + MEDIA_TOKEN_TTL_SECONDS * 1000);
+    expect(granted.expiresAt).toBe(clock.now().getTime() + 600 * 1000);
     const types = A.msgs.map((m) => m.type);
     expect(types.indexOf("media:granted")).toBeGreaterThan(types.indexOf("space:snapshot"));
     expect(A.of("media:granted")).toHaveLength(1);
@@ -342,5 +368,169 @@ describe("media grants over the WebSocket (spec/04 section 8)", () => {
     clock.advance(10_000);
     A.send({ type: "media:renew", mediaRoom: `space-${env.spaceId}` });
     await A.until(() => (A.of("media:granted").length >= 3 ? true : undefined));
+  });
+});
+
+const removalsOf = (userId: string) => media.removed.filter((r) => r.identity === userId);
+const nextSecondMs = (ms: number) => (Math.floor(ms / 1000) + 1) * 1000;
+const roomsRemovedFor = (userId: string) => [...new Set(removalsOf(userId).map((r) => r.mediaRoom))].sort();
+
+async function walkOut(c: Client, env: Env) {
+  await drive(c, -1, 0, () => c.of("zone:left").some((m) => m.zoneId === env.meeting));
+}
+
+async function walkBack(c: Client, env: Env) {
+  const entered = () => c.of("zone:entered").filter((m) => m.zoneId === env.meeting).length;
+  const before = entered();
+  await drive(c, 1, 0, () => entered() > before);
+}
+
+const memberLeft = (env: Env, userId: string) =>
+  bus.publish({
+    busEventId: Bun.randomUUIDv7(),
+    type: "member.left",
+    v: 1,
+    t: clock.now().getTime(),
+    spaceId: env.spaceId,
+    data: { userId, reason: "removed" },
+  });
+
+describe("the server removes people from media rooms", () => {
+  test("leaving a zone removes the person from the zone room only, cut off at the moment of leaving", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    await walkOut(A, env);
+    const left = await A.waitFor("zone:left", (m) => m.zoneId === env.meeting);
+    expect(removalsOf(env.a)).toEqual([
+      { mediaRoom: `zone-${env.meeting}`, identity: env.a, revokeBeforeMs: nextSecondMs(left.t) },
+    ]);
+  });
+
+  test("the zone room is removed again once the closed zone visit is written", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    await walkOut(A, env);
+    clock.advance(1500);
+    await world.flush();
+    await settle(30);
+    expect(removalsOf(env.a)).toHaveLength(2);
+    expect(removalsOf(env.a)[1]).toEqual({
+      mediaRoom: `zone-${env.meeting}`,
+      identity: env.a,
+      revokeBeforeMs: nextSecondMs(clock.now().getTime()),
+    });
+  });
+
+  test("the second removal is skipped when the person is back in the zone before the write", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    await walkOut(A, env);
+    await walkBack(A, env);
+    await A.until(() => (zoneMedia(A, env).length === 2 ? true : undefined));
+    await world.flush();
+    await settle(30);
+    expect(removalsOf(env.a)).toHaveLength(1);
+  });
+
+  test("a plain disconnect outside a zone removes nothing, even after the grace period", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await A.waitFor("media:granted");
+    A.ws.close();
+    live.delete(A);
+    await settle(30);
+    clock.advance(31_000);
+    await tick(2);
+    expect(removalsOf(env.a)).toEqual([]);
+  });
+
+  test("a quick re-entry gets its grant only after the removal has completed", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    const gate = Promise.withResolvers<void>();
+    media.gate = gate.promise;
+    const signedForZone = () =>
+      media.signed.filter((s) => s.identity === env.a && s.mediaRoom === `zone-${env.meeting}`).length;
+    try {
+      await walkOut(A, env);
+      await walkBack(A, env);
+      await settle(60);
+      expect(removalsOf(env.a)).toHaveLength(1);
+      expect(signedForZone()).toBe(1);
+      expect(zoneMedia(A, env)).toHaveLength(1);
+    } finally {
+      media.gate = null;
+      gate.resolve();
+    }
+    await A.until(() => (zoneMedia(A, env).length === 2 ? true : undefined));
+    expect(signedForZone()).toBe(2);
+    const signs = media.signedAt.filter((s) => s.identity === env.a && s.mediaRoom === `zone-${env.meeting}`);
+    expect(signs[1]?.at).toBeGreaterThanOrEqual(removalsOf(env.a)[0]?.revokeBeforeMs ?? Number.NaN);
+  });
+
+  test("a failing removal does not block the next grant, which ends its retries", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    media.failFor = env.a;
+    try {
+      await walkOut(A, env);
+      await walkBack(A, env);
+      await A.until(() => (zoneMedia(A, env).length === 2 ? true : undefined));
+      const calls = removalsOf(env.a).length;
+      expect(calls).toBeGreaterThanOrEqual(2);
+      await settle(30);
+      expect(removalsOf(env.a)).toHaveLength(calls);
+    } finally {
+      media.failFor = null;
+    }
+  });
+
+  test("member.left removes the person from the space room and the zone room they were in", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    await memberLeft(env, env.a);
+    await A.waitFor("connection:closing");
+    expect(roomsRemovedFor(env.a)).toEqual([`space-${env.spaceId}`, `zone-${env.meeting}`]);
+    expect(removalsOf(env.a).every((r) => r.revokeBeforeMs === nextSecondMs(clock.now().getTime()))).toBe(
+      true,
+    );
+  });
+
+  test("member.left still removes a person whose world socket is already gone", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    A.ws.close();
+    live.delete(A);
+    await settle(30);
+    expect(removalsOf(env.a)).toEqual([]);
+    await memberLeft(env, env.a);
+    await settle(30);
+    expect(roomsRemovedFor(env.a)).toEqual([`space-${env.spaceId}`, `zone-${env.meeting}`]);
+  });
+
+  test("the membership re-check removes a person who is no longer a member", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await A.waitFor("media:granted");
+    await deps.db
+      .delete(spaceMembers)
+      .where(and(eq(spaceMembers.spaceId, env.spaceId), eq(spaceMembers.userId, env.a)));
+    await world.recheckMembership();
+    await settle(30);
+    expect(roomsRemovedFor(env.a)).toEqual([`space-${env.spaceId}`]);
   });
 });

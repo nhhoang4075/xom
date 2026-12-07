@@ -104,7 +104,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
 | F-MED-01 | P0 | Proximity: audio/video connect automatically when standing close, outside every zone | On at < 3 tiles, off at > 3.6 tiles; video appears ≤ 1 s (at most 3 s); volume drops with distance, at lowest 15% before cutting off; receives at most 12 video streams, nearest first; receives no stream outside the radius (checked with LiveKit statistics) | F-WLD-03 | C1 |
-| F-MED-02 | P0 | Zone calls: everyone in a zone hears/sees each other through the media room `zone-{zoneId}` | The token is issued only after a permission check, expires after 1 hour; on leaving the zone it is revoked ≤ 2 s | F-WLD-05 | C2 |
+| F-MED-02 | P0 | Zone calls: everyone in a zone hears/sees each other through the media room `zone-{zoneId}` | The token is issued only after a permission check, expires after 10 minutes; on leaving the zone it is revoked ≤ 2 s | F-WLD-05 | C2 |
 | F-MED-03 | P0 | Device check (prejoin): choose camera, mic, speaker, test sound, see who is in the xóm | Devices are remembered next time (device settings); goes straight in if "không hỏi lại" (do not ask again) was chosen; toggle mic, cam with keys M, C | F-ACC-09 | C3 |
 | F-MED-04 | P0 | Background blur, background image replacement, running on the user's machine | No frames sent to the server; if FPS < 24 it turns itself off and says so | F-MED-03 | C4 |
 | F-MED-05 | P1 | Screen sharing in a zone; "Văn bản" (Text) mode (1080p15, `detail`) or "Video" | People in the zone see it ≤ 2 s; 12 pt text is readable in "Văn bản" (Text) mode | F-MED-02 | C5 |
@@ -293,7 +293,7 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 |---|---|
 | Performance | 60 FPS with 50 avatars; space load < 5 s; position p95 < 150 ms; tick 15 Hz; video ≤ 12 received streams; REST p95 < 300 ms (feed < 500 ms); chat message p95 < 500 ms |
 | Scale | 50 people/space, 200 concurrent (measured with k6 with 200 bots); phase 2 (> 150–200 people/space) per `03-architecture.md §9` |
-| Security | EdDSA JWT 15 minutes, refresh cookie httpOnly; zod checks every payload; the server blocks moving above the speed limit; LiveKit token per room, 1 hour; rate limits by IP and user; files served from `files.xom.app`; Turnstile on sign-up |
+| Security | EdDSA JWT 15 minutes, refresh cookie httpOnly; zod checks every payload; the server blocks moving above the speed limit; LiveKit token per room, 10 minutes; rate limits by IP and user; files served from `files.xom.app`; Turnstile on sign-up |
 | Privacy | Video processing on the machine; no recording except the recorder when everyone agrees; focus measurement is opt-in, only stores a number of seconds; private xóm do not appear in search; no keyboard/mouse measuring; the account can be deleted |
 | Stability | Uptime ≥ 99% during the beta; daily Postgres backups, 7 copies kept; after a network drop reconnects by itself ≤ 10 s; rewards are not lost when the worker restarts (consumer group + idempotency) |
 | Browsers | Latest Chrome, Edge, Firefox, Safari on desktop; WebGL required. Phones: feed, chat, calendar, voice (the full map is not required) |
@@ -356,3 +356,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.6 | 03/12/2026 | F-WLD-08: once accepted there are 60 s to step in (was 2 minutes, matching `04-realtime.md` §8); F-MED-03: keys M, C (was M, V, matching `10-ui.md` §7.1). Decided by the project owner, see `_decisions.md` |
 | 0.7 | 03/12/2026 | Sprint S5 no longer lists F-GAM-05, dropped on 23/10/2026 |
 | 0.8 | 07/12/2026 | §6: sitting and waving avatar animations listed as dropped (decided by the project owner, see `_decisions.md`) |
+| 0.9 | 07/12/2026 | Security and F-MED-02: the LiveKit token lives 10 minutes (decided by the project owner, see `_decisions.md`) |

@@ -368,10 +368,12 @@ describe("handler robustness", () => {
   const conns: Conn[] = [];
   const closed: string[] = [];
   const errors: unknown[] = [];
+  const revoked: string[] = [];
   const handler = createMemberEviction({
     log: { info() {}, warn() {}, error: (...a: unknown[]) => void errors.push(a) },
     now: () => clock.now().getTime(),
-    runtimes: {} as never,
+    runtimes: { ready: new Map() } as never,
+    revokeMedia: (spaceId, userId) => void revoked.push(`${spaceId}:${userId}`),
     connections: () => conns,
     closeConn: (c, reason) => void closed.push(`${c.userId}:${reason}`),
   });
@@ -394,6 +396,7 @@ describe("handler robustness", () => {
       handler(memberLeft("s1", "u1", "banned", clock.now().getTime() - MEMBER_LEFT_MAX_AGE_MS - 1)),
     ).not.toThrow();
     expect(closed).toEqual([]);
+    expect(revoked).toEqual([]);
   });
   test("a fresh matching event closes exactly the matching connection; other space or user is untouched", () => {
     handler(memberLeft("s2", "u1", "banned"));
@@ -401,5 +404,6 @@ describe("handler robustness", () => {
     expect(closed).toEqual([]);
     handler(memberLeft("s1", "u1", "banned"));
     expect(closed).toEqual(["u1:banned"]);
+    expect(revoked).toEqual(["s2:u1", "s1:u2", "s1:u1"]);
   });
 });

@@ -23,7 +23,7 @@ Each file exports a function that runs a `describe` for any adapter passed in.
 | `id-generator-contract.ts` | `IdGenerator` | UUID form and token length. |
 | `identity-contract.ts` | `IdentityProvider` | Both Google and fake providers. |
 | `mailer-contract.ts` | `Mailer` | The link points to `/auth/verify`, per `spec/03 §4` and decision A7. |
-| `media-contract.ts` | `MediaProvider` | Fake and LiveKit return a `ws(s)` url and a token that differs per room and user. The LiveKit JWT (identity, name, room, `canPublish`, expiry of 3600 s, HS256 signature) and `createMedia` boot rules are in `adapters.test.ts`. |
+| `media-contract.ts` | `MediaProvider` | Fake and LiveKit return a `ws(s)` url and a token that differs per room and user. The LiveKit JWT (identity, name, room, `canPublish`, expiry of 600 s, HS256 signature), the removal request (cutoff in seconds, a missing participant is success) and `createMedia` boot rules are in `adapters.test.ts`. |
 | `object-store-contract.ts` | `ObjectStore` | Presign, head, delete, traversal. |
 | `rate-limiter-contract.ts` | `RateLimiter` | Needs a clock placed at the start of a 60-second window. Uses `namespace` so parallel runs on the same Redis do not collide. Values come from `spec/05 §6`. |
 | `event-bus-contract.ts` | `EventBus` | Fixtures are valid `focus.ended` events (envelope of `spec/04 §13`: `busEventId` UUIDv7, `type`, `v: 1`, `t`, `spaceId` or null, `data`) and `zone.entered`, used to test type filters. |

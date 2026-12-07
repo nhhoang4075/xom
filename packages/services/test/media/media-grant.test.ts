@@ -6,6 +6,7 @@ import {
   createMediaToken,
   createSpace,
   openZoneVisit,
+  removeFromMediaRoom,
   signMediaGrant,
 } from "#src/index.ts";
 import { schema } from "#test/db.ts";
@@ -40,8 +41,23 @@ async function join(
 const enter = (spaceId: string, zoneId: string, userId: string) =>
   openZoneVisit(deps.db, { id: Bun.randomUUIDv7(), spaceId, zoneId, userId, at: new Date() });
 
+describe("removeFromMediaRoom", () => {
+  test("asks the provider to remove the user and revoke tokens up to the second of the call", async () => {
+    await removeFromMediaRoom(deps, {
+      mediaRoom: "zone-z",
+      userId: "u-1",
+      atMs: 1_796_612_400_250,
+    });
+    expect(media.removed.at(-1)).toEqual({
+      mediaRoom: "zone-z",
+      identity: "u-1",
+      revokeBeforeMs: 1_796_612_401_000,
+    });
+  });
+});
+
 describe("signMediaGrant", () => {
-  test("token lives 1 hour from now; identity is the user id, name the display name", async () => {
+  test("token lives 10 minutes from now; identity is the user id, name the display name", async () => {
     const out = await signMediaGrant(deps, {
       mediaRoom: "space-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f",
       userId: "u-1",
@@ -49,13 +65,13 @@ describe("signMediaGrant", () => {
       zoneMode: null,
       onStage: false,
     });
-    expect(out.expiresAt).toBe(new Date(clock.now().getTime() + 3600 * 1000).toISOString());
+    expect(out.expiresAt).toBe(new Date(clock.now().getTime() + 600 * 1000).toISOString());
     expect(out.canPublish).toBe(true);
     expect(out.mediaRoom).toBe("space-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f");
     const last = media.signed.at(-1)!;
     expect(last.identity).toBe("u-1");
     expect(last.name).toBe("Thanh");
-    expect(last.ttlSeconds).toBe(3600);
+    expect(last.ttlSeconds).toBe(600);
   });
 
   test("canPublish: talk true, quiet false, stage only on the stage", async () => {

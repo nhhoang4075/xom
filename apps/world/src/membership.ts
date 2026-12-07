@@ -2,7 +2,7 @@ import type { Db } from "@xom/db";
 import { currentMembers } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { Logger } from "./logger.ts";
-import { evictConn } from "./member-eviction.ts";
+import { evictConn, type MemberEvictionDeps, revokeMemberMedia } from "./member-eviction.ts";
 import type { SpaceRuntimes } from "./space-registry.ts";
 
 export const MEMBERSHIP_RECHECK_MS = 30_000;
@@ -13,9 +13,10 @@ export interface MembershipDeps {
   now: () => number;
   runtimes: SpaceRuntimes;
   closeConn: (conn: Conn, reason: CloseReason, retryable: boolean, retryAfterMs?: number) => void;
+  revokeMedia: MemberEvictionDeps["revokeMedia"];
 }
 
-export function createMembershipCheck({ db, log, now, runtimes, closeConn }: MembershipDeps) {
+export function createMembershipCheck({ db, log, now, runtimes, closeConn, revokeMedia }: MembershipDeps) {
   let lastCheck = 0;
   let running = false;
 
@@ -33,6 +34,7 @@ export function createMembershipCheck({ db, log, now, runtimes, closeConn }: Mem
           const t = now();
           if (!role) {
             evictConn({ runtimes, now, closeConn }, conn, "removed");
+            revokeMemberMedia({ runtimes, revokeMedia }, rt.spaceId, userId);
           } else if (role !== conn.role) {
             conn.role = role;
             runtimes.emit(rt, rt.sim.setRole(userId, role), t);

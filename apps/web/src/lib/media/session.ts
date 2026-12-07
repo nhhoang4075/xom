@@ -3,6 +3,7 @@ import type {
   MediaClientErrorCode,
   MediaClientEvents,
   MediaDeviceKind,
+  MediaDisconnectCause,
   MediaRemoteParticipant,
 } from "@xom/core/ports/media-client";
 import {
@@ -57,6 +58,7 @@ export class MediaSession {
   private actualMic = false;
   private actualCamera = false;
   private lastRenewAt: number | null = null;
+  private awaitingToken: MediaRoomKind | null = null;
   private readonly errors = new Map<MediaErrorKind, MediaErrorView>();
   private readonly inRange = new Map<string, boolean>();
   private readonly appliedSubscription = new Map<string, string>();
@@ -84,6 +86,7 @@ export class MediaSession {
     for (const kind of KINDS) this.teardown(kind);
     for (const kind of KINDS) this.slots[kind].grant = null;
     this.active = null;
+    this.awaitingToken = null;
     this.desiredMic = false;
     this.desiredCamera = false;
     this.refresh();
@@ -126,7 +129,8 @@ export class MediaSession {
     const now = this.deps.now();
     const kind = this.active;
     const slot = kind ? this.slots[kind] : null;
-    if (kind && slot?.grant && slot.client && shouldRenewMediaToken(slot.grant.expiresAt, now)) {
+    const due = slot?.client && slot.grant && shouldRenewMediaToken(slot.grant.expiresAt, now);
+    if (kind && slot?.grant && (due || this.awaitingToken === kind)) {
       this.requestRenew(slot.grant.mediaRoom, now);
     }
     this.updateSubscriptions();
@@ -164,21 +168,10 @@ export class MediaSession {
     if (kind === "space" && this.active === "zone") return;
     const sameRoom = previous?.mediaRoom === grant.mediaRoom;
     if (sameRoom && slot.client && slot.status === "connected" && this.active === kind) {
-      await this.renewed(kind, previous, grant);
+      if (previous.canPublish !== grant.canPublish) await this.connect(kind, true);
       return;
     }
     await this.activate(kind);
-  }
-
-  private async renewed(kind: MediaRoomKind, previous: Granted | null, grant: Granted): Promise<void> {
-    const slot = this.slots[kind];
-    const swapped = slot.client?.updateToken(grant.token) ?? false;
-    if (!swapped) {
-      await this.connect(kind, true);
-      return;
-    }
-    if (previous && previous.canPublish !== grant.canPublish) await this.applyLocal();
-    this.refresh();
   }
 
   private onRevoked(msg: Revoked): void {
@@ -189,6 +182,7 @@ export class MediaSession {
     if (this.slots.space.grant?.mediaRoom === msg.mediaRoom) {
       this.teardown("space");
       this.slots.space.grant = null;
+      this.awaitingToken = null;
       if (this.active === "space") this.active = null;
       this.refresh();
     }
@@ -200,22 +194,48 @@ export class MediaSession {
     const space = this.slots.space.grant;
     if (!space) {
       this.active = null;
+      this.awaitingToken = null;
       this.refresh();
       return;
     }
     if (space.expiresAt <= this.deps.now()) {
       this.active = "space";
-      this.requestRenew(space.mediaRoom, this.deps.now());
+      this.renewBeforeReconnect("space", space.mediaRoom);
       this.refresh();
       return;
     }
     void this.activate("space");
   }
 
+  private renewBeforeReconnect(kind: MediaRoomKind, mediaRoom: string): void {
+    this.awaitingToken = kind;
+    this.requestRenew(mediaRoom, this.deps.now());
+  }
+
+  private dropped(kind: MediaRoomKind, cause: MediaDisconnectCause): void {
+    if (cause === "removed" && kind === "zone") {
+      this.leaveZone();
+      return;
+    }
+    const slot = this.slots[kind];
+    slot.client = null;
+    slot.status = "failed";
+    slot.remotes = [];
+    this.actualMic = false;
+    this.actualCamera = false;
+    this.errors.set("room", { kind: "room", code: "connection_failed", room: kind });
+    const grant = slot.grant;
+    if (cause === "dropped" && grant && grant.expiresAt <= this.deps.now()) {
+      this.renewBeforeReconnect(kind, grant.mediaRoom);
+    }
+    this.refresh();
+  }
+
   private async activate(kind: MediaRoomKind): Promise<void> {
     const other: MediaRoomKind = kind === "space" ? "zone" : "space";
     this.teardown(other);
     this.active = kind;
+    this.awaitingToken = null;
     await this.connect(kind, false);
   }
 
@@ -297,15 +317,9 @@ export class MediaSession {
         this.updateSubscriptions();
         this.refresh();
       },
-      onDisconnected: () => {
+      onDisconnected: (cause) => {
         if (slot.generation !== generation) return;
-        slot.client = null;
-        slot.status = "failed";
-        slot.remotes = [];
-        this.actualMic = false;
-        this.actualCamera = false;
-        this.errors.set("room", { kind: "room", code: "connection_failed", room: kind });
-        this.refresh();
+        this.dropped(kind, cause);
       },
       onDeviceError: (device, code) => {
         if (slot.generation !== generation) return;

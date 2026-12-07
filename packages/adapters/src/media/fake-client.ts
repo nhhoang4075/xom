@@ -5,6 +5,7 @@ import type {
   MediaClientFactory,
   MediaClientResult,
   MediaDeviceKind,
+  MediaDisconnectCause,
   MediaRemoteParticipant,
   MediaRoomCredentials,
   MediaSubscription,
@@ -21,7 +22,6 @@ export interface FakeRemoteInput {
 
 export interface FakeMediaClientOptions {
   connectError?: MediaClientErrorCode;
-  supportsTokenSwap?: boolean;
   deviceErrors?: Partial<Record<"microphone" | "camera", MediaClientErrorCode>>;
 }
 
@@ -34,7 +34,6 @@ export function colourOf(userId: string): string {
 export class FakeMediaClient implements MediaClient {
   connected: MediaRoomCredentials | null = null;
   readonly connectCalls: MediaRoomCredentials[] = [];
-  readonly tokenUpdates: string[] = [];
   readonly deviceChoices = new Map<MediaDeviceKind, string | null>();
   readonly subscriptions = new Map<string, MediaSubscription>();
   readonly volumes = new Map<string, number>();
@@ -57,13 +56,6 @@ export class FakeMediaClient implements MediaClient {
     if (this.options.connectError) return { ok: false, error: this.options.connectError };
     this.connected = credentials;
     return { ok: true };
-  }
-
-  updateToken(token: string): boolean {
-    if (!this.options.supportsTokenSwap || !this.connected) return false;
-    this.tokenUpdates.push(token);
-    this.connected = { ...this.connected, token };
-    return true;
   }
 
   async disconnect(): Promise<void> {
@@ -141,9 +133,9 @@ export class FakeMediaClient implements MediaClient {
     this.events.onParticipantsChanged(this.participants());
   }
 
-  simulateDisconnect(): void {
+  simulateDisconnect(cause: MediaDisconnectCause = "dropped"): void {
     this.connected = null;
-    this.events.onDisconnected();
+    this.events.onDisconnected(cause);
   }
 
   private setLocal(kind: "microphone" | "camera", enabled: boolean): MediaClientResult {

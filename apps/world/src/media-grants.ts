@@ -2,9 +2,10 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { MediaProvider } from "@xom/core/ports/media";
 import type { Outgoing } from "@xom/core/sim";
 import type { MediaGrant, ServerMessage } from "@xom/protocol";
-import { signMediaGrant } from "@xom/services";
+import { type MediaGrantInput, type QueuedFact, signMediaGrant } from "@xom/services";
 import { type Conn, isDead } from "./connection.ts";
 import type { Logger } from "./logger.ts";
+import type { MediaRemovals } from "./media-removals.ts";
 import type { SpaceRuntime } from "./space-registry.ts";
 
 export interface MediaGrantsDeps {
@@ -12,6 +13,7 @@ export interface MediaGrantsDeps {
   media: MediaProvider;
   log: Logger;
   sendTo: (conn: Conn, msg: ServerMessage) => void;
+  removals: MediaRemovals;
 }
 
 export type RenewResult = "ok" | "forbidden" | "failed";
@@ -28,22 +30,42 @@ const toMessage = (grant: MediaGrant, zoneId: string | null): ServerMessage => (
   canPublish: grant.canPublish,
 });
 
-export function createMediaGrants({ clock, media, log, sendTo }: MediaGrantsDeps) {
+export function createMediaGrants({ clock, media, log, sendTo, removals }: MediaGrantsDeps) {
   const signingDeps = { clock, media };
+
+  const deliver = async (
+    input: MediaGrantInput,
+    zoneId: string | null,
+    conn: Conn,
+    check: () => RenewResult,
+  ): Promise<RenewResult> => {
+    const held = await removals.hold(input.userId, input.mediaRoom);
+    try {
+      const grant = await signMediaGrant(signingDeps, input);
+      const result = check();
+      if (result === "ok" && !held.superseded()) {
+        held.granted();
+        sendTo(conn, toMessage(grant, zoneId));
+      }
+      return result;
+    } finally {
+      held.release();
+    }
+  };
+
+  const isGone = (rt: SpaceRuntime, conn: Conn) => isDead(conn) || rt.conns.get(conn.userId) !== conn;
 
   const grantSpace = async (rt: SpaceRuntime, conn: Conn): Promise<RenewResult> => {
     const avatar = rt.sim.avatarOf(conn.userId);
     if (!avatar) return "forbidden";
-    const grant = await signMediaGrant(signingDeps, {
+    const input: MediaGrantInput = {
       mediaRoom: `space-${rt.spaceId}`,
       userId: conn.userId,
       displayName: avatar.displayName,
       zoneMode: null,
       onStage: false,
-    });
-    if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return "failed";
-    sendTo(conn, toMessage(grant, null));
-    return "ok";
+    };
+    return deliver(input, null, conn, () => (isGone(rt, conn) ? "failed" : "ok"));
   };
 
   const grantZone = async (rt: SpaceRuntime, conn: Conn, zoneId: string): Promise<RenewResult> => {
@@ -51,17 +73,17 @@ export function createMediaGrants({ clock, media, log, sendTo }: MediaGrantsDeps
     const zone = rt.sim.zoneState(zoneId);
     if (!avatar || !zone || !rt.sim.occupantsOf(zoneId).includes(conn.userId)) return "forbidden";
     // TODO(spec/04 §8): nothing records who is on a stage yet, so a stage zone never grants canPublish here
-    const grant = await signMediaGrant(signingDeps, {
+    const input: MediaGrantInput = {
       mediaRoom: `zone-${zoneId}`,
       userId: conn.userId,
       displayName: avatar.displayName,
       zoneMode: zone.mode,
       onStage: false,
+    };
+    return deliver(input, zoneId, conn, () => {
+      if (isGone(rt, conn)) return "failed";
+      return rt.sim.occupantsOf(zoneId).includes(conn.userId) ? "ok" : "forbidden";
     });
-    if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return "failed";
-    if (!rt.sim.occupantsOf(zoneId).includes(conn.userId)) return "forbidden";
-    sendTo(conn, toMessage(grant, zoneId));
-    return "ok";
   };
 
   const grantAsync = (task: Promise<RenewResult>, what: string) =>
@@ -78,8 +100,9 @@ export function createMediaGrants({ clock, media, log, sendTo }: MediaGrantsDeps
         if (conn) grantAsync(grantZone(rt, conn, m.zoneId), `zone ${m.zoneId}`);
       } else if (m.type === "zone:left") {
         const conn = rt.conns.get(m.userId);
-        if (conn)
-          sendTo(conn, { type: "media:revoked", mediaRoom: `zone-${m.zoneId}`, reason: "left_zone", t: m.t });
+        const mediaRoom = `zone-${m.zoneId}`;
+        if (conn) sendTo(conn, { type: "media:revoked", mediaRoom, reason: "left_zone", t: m.t });
+        removals.remove({ mediaRoom, userId: m.userId });
       }
     }
   };
@@ -97,7 +120,22 @@ export function createMediaGrants({ clock, media, log, sendTo }: MediaGrantsDeps
     }
   };
 
-  return { notify, renew };
+  const revokeMembership = (spaceId: string, userId: string, zoneId: string | null) => {
+    removals.remove({ mediaRoom: `space-${spaceId}`, userId });
+    if (zoneId) removals.remove({ mediaRoom: `zone-${zoneId}`, userId });
+  };
+
+  const revokeAfterVisitClosed = (
+    written: readonly QueuedFact[],
+    isInZone: (spaceId: string, zoneId: string, userId: string) => boolean,
+  ) => {
+    for (const { spaceId, fact } of written) {
+      if (fact.kind !== "zone_left" || isInZone(spaceId, fact.zoneId, fact.userId)) continue;
+      removals.remove({ mediaRoom: `zone-${fact.zoneId}`, userId: fact.userId });
+    }
+  };
+
+  return { notify, renew, revokeMembership, revokeAfterVisitClosed };
 }
 
 export type MediaGrants = ReturnType<typeof createMediaGrants>;

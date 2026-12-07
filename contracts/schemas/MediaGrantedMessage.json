@@ -49,5 +49,5 @@
     "expiresAt",
     "canPublish"
   ],
-  "description": "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 1 hour."
+  "description": "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 10 minutes."
 }

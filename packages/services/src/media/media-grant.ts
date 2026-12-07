@@ -1,4 +1,9 @@
-import { canPublishInZone, MEDIA_TOKEN_TTL_SECONDS, type ZoneModeName } from "@xom/core/rules";
+import {
+  canPublishInZone,
+  MEDIA_TOKEN_TTL_SECONDS,
+  mediaRevokeCutoffMs,
+  type ZoneModeName,
+} from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { MediaGrant, MediaTokenRequest } from "@xom/protocol";
 import { and, eq, isNull } from "drizzle-orm";
@@ -36,6 +41,23 @@ export async function signMediaGrant(
     expiresAt: addSeconds(deps.clock.now(), MEDIA_TOKEN_TTL_SECONDS).toISOString(),
     canPublish,
   };
+}
+
+export interface MediaRemovalInput {
+  mediaRoom: string;
+  userId: string;
+  atMs: number;
+}
+
+export async function removeFromMediaRoom(
+  deps: Pick<Deps, "media">,
+  input: MediaRemovalInput,
+): Promise<void> {
+  await deps.media.removeParticipant({
+    mediaRoom: input.mediaRoom,
+    identity: input.userId,
+    revokeBeforeMs: mediaRevokeCutoffMs(input.atMs),
+  });
 }
 
 export async function createMediaToken(

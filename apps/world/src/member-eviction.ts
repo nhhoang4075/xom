@@ -19,6 +19,7 @@ export interface MemberEvictionDeps {
   runtimes: SpaceRuntimes;
   connections: () => Iterable<Conn>;
   closeConn: (conn: Conn, reason: CloseReason, retryable: boolean, retryAfterMs?: number) => void;
+  revokeMedia: (spaceId: string, userId: string, zoneId: string | null) => void;
 }
 
 export function evictConn(
@@ -35,6 +36,15 @@ export function evictConn(
     rt.conns.delete(conn.userId);
   }
   closeConn(conn, reason, false);
+}
+
+export function revokeMemberMedia(
+  { runtimes, revokeMedia }: Pick<MemberEvictionDeps, "runtimes" | "revokeMedia">,
+  spaceId: string,
+  userId: string,
+) {
+  const zoneId = runtimes.ready.get(spaceId)?.sim.avatarOf(userId)?.zoneId ?? null;
+  revokeMedia(spaceId, userId, zoneId);
 }
 
 export function createMemberEviction(deps: MemberEvictionDeps) {
@@ -61,6 +71,7 @@ export function createMemberEviction(deps: MemberEvictionDeps) {
       for (const conn of [...connections()]) {
         if (conn.userId === userId && conn.spaceId === spaceId) evictConn(deps, conn, closeReason);
       }
+      revokeMemberMedia(deps, spaceId, userId);
     } catch (err) {
       log.error("member.left handling failed", err);
     }

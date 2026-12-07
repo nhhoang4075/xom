@@ -1069,8 +1069,8 @@ describe("POST /spaces/:spaceId/media-tokens", () => {
     expect(ok.body.mediaRoom).toBe(`space-${spaceId}`);
     expect(ok.body.canPublish).toBe(true);
     expect(typeof ok.body.token).toBe("string");
-    expect(new Date(ok.body.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(3600 * 1000);
-    expect(new Date(ok.body.expiresAt).getTime() - Date.now()).toBeGreaterThan(3590 * 1000);
+    expect(new Date(ok.body.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(600 * 1000);
+    expect(new Date(ok.body.expiresAt).getTime() - Date.now()).toBeGreaterThan(590 * 1000);
 
     const zone = (await deps.db.select().from(schema.zones)).find((z) => z.spaceId === spaceId);
     const outside = await owner.http(path, { method: "POST", json: { mediaRoom: `zone-${zone?.id}` } });

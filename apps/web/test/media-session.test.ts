@@ -40,13 +40,13 @@ async function flush(): Promise<void> {
   await new Promise((r) => setTimeout(r, 0));
 }
 
-function setup(options: { swap?: boolean; settings?: Partial<DeviceSettings> } = {}) {
+function setup(options: { settings?: Partial<DeviceSettings> } = {}) {
   const positions = new Map<string, Point>();
   let self: Point | null = { x: 0, y: 0 };
   let selfZoneId: string | null = null;
   let now = 1_000_000;
   const sent: string[] = [];
-  const { factory, clients } = createFakeMediaClientFactory({ supportsTokenSwap: options.swap ?? false });
+  const { factory, clients } = createFakeMediaClientFactory();
   const settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS, volume: 100, ...options.settings };
   const session = new MediaSession({
     world: {
@@ -326,26 +326,65 @@ describe("token renewal", () => {
     expect(t.sent.length).toBe(2);
   });
 
-  test("a renewed grant swaps the token without a new connection when the client allows it", async () => {
-    const t = setup({ swap: true });
-    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN, true, "old"));
+  test("a renewed grant with the same canPublish does not reconnect; the token is kept for later", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN, true, "old"));
     await flush();
-    t.session.handleMessage(grant(SPACE, null, t.now() + 120 * MIN, true, "new"));
+    t.session.handleMessage(grant(SPACE, null, t.now() + 20 * MIN, true, "new"));
     await flush();
     expect(t.clients.length).toBe(1);
-    expect(t.clients[0]?.tokenUpdates).toEqual(["new"]);
+    expect(t.clients[0]?.disconnectCount).toBe(0);
+    expect(t.clients[0]?.connected?.token).toBe("old");
+
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN));
+    await flush();
+    t.session.handleMessage(revoked(ZONE));
+    await flush();
+    expect(t.clients[2]?.connected?.token).toBe("new");
   });
 
-  test("a renewed grant reconnects quietly when the token cannot be swapped", async () => {
-    const t = setup({ swap: false });
-    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN, true, "old"));
+  test("a renewed grant reconnects when canPublish changed", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN, true, "old"));
     await flush();
-    t.session.handleMessage(grant(SPACE, null, t.now() + 120 * MIN, true, "new"));
+    t.session.handleMessage(grant(SPACE, null, t.now() + 20 * MIN, false, "new"));
     await flush();
     expect(t.clients.length).toBe(2);
     expect(t.clients[0]?.connected).toBeNull();
     expect(t.clients[1]?.connected?.token).toBe("new");
-    expect(t.session.getSnapshot().rooms.space).toBe("connected");
+    expect(t.session.getSnapshot()).toMatchObject({ canPublish: false });
+  });
+
+  test("a drop with an expired token sends media:renew first and reconnects with the new grant", async () => {
+    const t = setup();
+    const expiresAt = t.now() + 10 * MIN;
+    t.session.handleMessage(grant(SPACE, null, expiresAt, true, "old"));
+    await flush();
+    t.setNow(expiresAt);
+    t.clients[0]?.simulateDisconnect();
+    expect(t.sent).toEqual([SPACE]);
+    expect(t.clients.length).toBe(1);
+    t.setNow(expiresAt + 10_000);
+    t.session.tick();
+    expect(t.sent).toEqual([SPACE, SPACE]);
+    t.session.handleMessage(grant(SPACE, null, expiresAt + 10 * MIN, true, "new"));
+    await flush();
+    expect(t.clients[1]?.connected?.token).toBe("new");
+  });
+
+  test("removed by the server from a zone room returns to the space room, not the zone", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN));
+    await flush();
+    t.clients[1]?.simulateDisconnect("removed");
+    await flush();
+    expect(t.clients.length).toBe(3);
+    expect(t.clients[2]?.connected?.token).toBe(`tok-${SPACE}`);
+    expect(t.session.getSnapshot().rooms).toEqual({ space: "connected", zone: "idle" });
+    t.session.handleMessage(snapshotMsg);
+    expect(t.sent).toEqual([]);
   });
 
   test("after the socket resumes inside a zone the client renews the zone room", async () => {

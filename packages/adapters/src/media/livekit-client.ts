@@ -11,6 +11,7 @@ import type {
   MediaVideoTarget,
 } from "@xom/core/ports/media-client";
 import {
+  DisconnectReason,
   MediaDeviceFailure,
   type RemoteParticipant,
   type RemoteTrackPublication,
@@ -67,7 +68,9 @@ export class LiveKitMediaClient implements MediaClient {
       .on(RoomEvent.TrackMuted, changed)
       .on(RoomEvent.TrackUnmuted, changed)
       .on(RoomEvent.ActiveSpeakersChanged, changed)
-      .on(RoomEvent.Disconnected, () => this.events.onDisconnected())
+      .on(RoomEvent.Disconnected, (reason) => {
+        this.events.onDisconnected(reason === DisconnectReason.PARTICIPANT_REMOVED ? "removed" : "dropped");
+      })
       .on(RoomEvent.MediaDevicesError, (error: Error, kind?: string) => {
         this.events.onDeviceError(kind === "videoinput" ? "camera" : "microphone", errorCodeOf(error));
       });
@@ -80,10 +83,6 @@ export class LiveKitMediaClient implements MediaClient {
     } catch {
       return { ok: false, error: "connection_failed" };
     }
-  }
-
-  updateToken(_token: string): boolean {
-    return false;
   }
 
   async disconnect(): Promise<void> {
