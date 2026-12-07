@@ -9,14 +9,17 @@ import {
   createIdentityProvider,
   createJobQueue,
   createMailer,
+  createMedia,
   createObjectStore,
   createRateLimiter,
   DiskObjectStore,
   EddsaTokenSigner,
   FakeClock,
   FakeIdentityProvider,
+  FakeMediaProvider,
   GoogleIdentityProvider,
   generateAccessTokenKey,
+  LiveKitMediaProvider,
   MemoryEventBus,
   MemoryJobQueue,
   MemoryRateLimiter,
@@ -33,6 +36,7 @@ import { testIdGeneratorContract } from "./id-generator-contract.ts";
 import { testIdentityProviderContract } from "./identity-contract.ts";
 import { testJobQueueContract } from "./job-queue-contract.ts";
 import { testMailerContract } from "./mailer-contract.ts";
+import { testMediaContract } from "./media-contract.ts";
 import { testObjectStoreContract } from "./object-store-contract.ts";
 import { testRateLimiterContract } from "./rate-limiter-contract.ts";
 import { bullMqInspector, TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
@@ -627,4 +631,108 @@ describe("objectStore", () => {
       (store as DiskObjectStore).saveObject(key, data, contentType);
     },
   );
+});
+
+describe("media", () => {
+  const options = {
+    url: "wss://xom.livekit.test",
+    apiKey: "test-key",
+    apiSecret: "test-secret-0123456789abcdef0123456789",
+  };
+  const space = "space-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f";
+  const zone = "zone-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e70";
+
+  testMediaContract("fake", () => new FakeMediaProvider());
+  testMediaContract("livekit", () => new LiveKitMediaProvider(options));
+
+  test("LiveKit token: identity, name, room, canPublish and 1 hour expiry", async () => {
+    const media = new LiveKitMediaProvider(options);
+    const before = Math.floor(Date.now() / 1000);
+    const { url, token } = await media.signToken({
+      mediaRoom: zone,
+      identity: "user-1",
+      name: "Thanh",
+      canPublish: false,
+      ttlSeconds: 3600,
+    });
+    expect(url).toBe(options.url);
+    const [h = "", p = ""] = token.split(".");
+    expect(decode(h).alg).toBe("HS256");
+    const claims = decode(p);
+    expect(claims.iss).toBe("test-key");
+    expect(claims.sub).toBe("user-1");
+    expect(claims.name).toBe("Thanh");
+    expect(claims.video.room).toBe(zone);
+    expect(claims.video.roomJoin).toBe(true);
+    expect(claims.video.canSubscribe).toBe(true);
+    expect(claims.video.canPublish).toBe(false);
+    expect(claims.video.canPublishData).toBe(false);
+    expect(claims.exp - claims.nbf).toBe(3600);
+    expect(claims.exp).toBeGreaterThanOrEqual(before + 3600);
+    expect(claims.exp).toBeLessThanOrEqual(before + 3600 + 5);
+  });
+
+  test("LiveKit token with canPublish true grants publishing", async () => {
+    const media = new LiveKitMediaProvider(options);
+    const { token } = await media.signToken({
+      mediaRoom: space,
+      identity: "user-2",
+      name: "Linh",
+      canPublish: true,
+      ttlSeconds: 3600,
+    });
+    const claims = decode(token.split(".")[1] ?? "");
+    expect(claims.video.room).toBe(space);
+    expect(claims.video.canPublish).toBe(true);
+  });
+
+  test("LiveKit token is signed with the API secret (HS256)", async () => {
+    const media = new LiveKitMediaProvider(options);
+    const { token } = await media.signToken({
+      mediaRoom: space,
+      identity: "user-2",
+      name: "Linh",
+      canPublish: true,
+      ttlSeconds: 3600,
+    });
+    const [h = "", p = "", s = ""] = token.split(".");
+    const expected = new Bun.CryptoHasher("sha256", options.apiSecret)
+      .update(`${h}.${p}`)
+      .digest("base64url");
+    expect(s).toBe(expected);
+  });
+
+  test("the fake keeps what it was asked to sign and needs no network", async () => {
+    const fake = new FakeMediaProvider();
+    const a = await fake.signToken({
+      mediaRoom: zone,
+      identity: "u",
+      name: "n",
+      canPublish: false,
+      ttlSeconds: 3600,
+    });
+    const b = await fake.signToken({
+      mediaRoom: zone,
+      identity: "u",
+      name: "n",
+      canPublish: false,
+      ttlSeconds: 3600,
+    });
+    expect(a).toEqual(b);
+    expect(fake.signed).toHaveLength(2);
+  });
+
+  test("createMedia boot rules", () => {
+    expect(createMedia({ APP_ENV: "dev" })).toBeInstanceOf(FakeMediaProvider);
+    expect(createMedia({ APP_ENV: "test" })).toBeInstanceOf(FakeMediaProvider);
+    expect(() => createMedia({})).toThrow("required when APP_ENV is production");
+    expect(() => createMedia({ APP_ENV: "production" })).toThrow("LIVEKIT_URL");
+    expect(() => createMedia({ APP_ENV: "dev", LIVEKIT_URL: "wss://x.test" })).toThrow("LIVEKIT_API_KEY");
+    expect(() => createMedia({ APP_ENV: "dev", LIVEKIT_URL: "wss://x.test", LIVEKIT_API_KEY: "k" })).toThrow(
+      "LIVEKIT_API_SECRET",
+    );
+    expect(
+      createMedia({ LIVEKIT_URL: "wss://x.test", LIVEKIT_API_KEY: "k", LIVEKIT_API_SECRET: "s" }),
+    ).toBeInstanceOf(LiveKitMediaProvider);
+  });
 });

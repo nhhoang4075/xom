@@ -7,7 +7,7 @@ Purpose: read and check the API's environment once, and turn the runtime depende
 | File | Responsibility |
 | --- | --- |
 | `config.ts` | `ApiConfig` and `loadConfig(env)`. Fails at startup on a bad value. |
-| `tokens.ts` | The injection tokens (`Symbol`s): `DB`, `CLOCK`, `IDS`, `MAILER`, `IDENTITY`, `TOKEN_SIGNER`, `OBJECT_STORE`, `RATE_LIMITER`, `SERVICE_CONFIG`, `CONFIG`. |
+| `tokens.ts` | The injection tokens (`Symbol`s): `DB`, `CLOCK`, `IDS`, `MAILER`, `MEDIA`, `IDENTITY`, `TOKEN_SIGNER`, `OBJECT_STORE`, `RATE_LIMITER`, `SERVICE_CONFIG`, `CONFIG`. |
 | `ports.module.ts` | `portsModule(config, deps)`: a global Nest module that gives each token its provider. |
 
 ## Variables (`config.ts`)

@@ -10,6 +10,7 @@ import {
   EddsaTokenSigner,
   FakeClock,
   FakeIdentityProvider,
+  FakeMediaProvider,
   MemoryEventBus,
   MemoryRateLimiter,
   RedisEventBus,
@@ -56,6 +57,7 @@ beforeAll(async () => {
     clock,
     ids: randomIds,
     mailer: new ConsoleMailer(() => {}),
+    media: new FakeMediaProvider(),
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore: new DiskObjectStore({

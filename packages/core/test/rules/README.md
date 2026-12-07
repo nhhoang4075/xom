@@ -12,6 +12,7 @@ Tests of the rule modules in `packages/core/src/rules/`: one file for each modul
 | `focus.test.ts` | Focus session state machine: check-in after 60 minutes; answering continues the session. |
 | `gathering.test.ts` | `detectGatherings`: 3 people for 30 minutes is a gathering. |
 | `look.test.ts` | `fnv1a` matches the published 32-bit FNV-1a vectors. |
+| `media.test.ts` | `MEDIA_TOKEN_TTL_SECONDS` is 3600; `canPublishInZone` for talk, quiet and stage. |
 | `meetup.test.ts` | Meetup status, 10-minute reminder, duration and overlapping times. |
 | `permissions.test.ts` | `can`: every action returns a boolean for every role. |
 | `posts.test.ts` | `canReadPost`: the author always reads their own post. |

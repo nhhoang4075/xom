@@ -6,6 +6,7 @@ import {
   DiskObjectStore,
   EddsaTokenSigner,
   FakeIdentityProvider,
+  FakeMediaProvider,
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
@@ -54,6 +55,7 @@ beforeAll(async () => {
     clock,
     ids: randomIds,
     mailer,
+    media: new FakeMediaProvider(),
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore: diskStore,
@@ -1047,6 +1049,60 @@ describe("api over HTTP", () => {
         (entry) => entry.userId === owner.auth.user.userId && entry.key === key,
       ),
     ).toBe(false);
+  });
+});
+
+describe("POST /spaces/:spaceId/media-tokens", () => {
+  test("201 for a space room, 403 outside a zone, refused for a stranger and without a token, 429 after 30 a minute", async () => {
+    const owner = await login("media-owner@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "media-space-0" },
+      json: { name: "Xóm media", templateKey: "team_office" },
+    });
+    expect(created.status).toBe(201);
+    const spaceId: string = created.body.spaceId;
+    const path = `/spaces/${spaceId}/media-tokens`;
+
+    const ok = await owner.http(path, { method: "POST", json: { mediaRoom: `space-${spaceId}` } });
+    expect(ok.status).toBe(201);
+    expect(ok.body.mediaRoom).toBe(`space-${spaceId}`);
+    expect(ok.body.canPublish).toBe(true);
+    expect(typeof ok.body.token).toBe("string");
+    expect(new Date(ok.body.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(3600 * 1000);
+    expect(new Date(ok.body.expiresAt).getTime() - Date.now()).toBeGreaterThan(3590 * 1000);
+
+    const zone = (await deps.db.select().from(schema.zones)).find((z) => z.spaceId === spaceId);
+    const outside = await owner.http(path, { method: "POST", json: { mediaRoom: `zone-${zone?.id}` } });
+    expect(outside.status).toBe(403);
+    expect(outside.body.error.code).toBe("forbidden");
+
+    const wrongSpace = await owner.http(path, {
+      method: "POST",
+      json: { mediaRoom: "space-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f" },
+    });
+    expect(wrongSpace.status).toBe(400);
+    expect(wrongSpace.body.error.code).toBe("validation_failed");
+
+    const badRoom = await owner.http(path, { method: "POST", json: { mediaRoom: "lobby" } });
+    expect(badRoom.status).toBe(400);
+
+    const stranger = await login("media-stranger@ex.vn");
+    const refused = await stranger.http(path, { method: "POST", json: { mediaRoom: `space-${spaceId}` } });
+    expect([403, 404]).toContain(refused.status);
+
+    const anonymous = await fetch(`${base}/v1${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mediaRoom: `space-${spaceId}` }),
+    });
+    expect(anonymous.status).toBe(401);
+
+    let last = ok;
+    for (let i = 0; i < 30; i++)
+      last = await owner.http(path, { method: "POST", json: { mediaRoom: `space-${spaceId}` } });
+    expect(last.status).toBe(429);
+    expect(last.body.error.code).toBe("rate_limited");
   });
 });
 

@@ -19,7 +19,8 @@
     "@xom/protocol": "workspace:*",
     "bullmq": "6.4.0",
     "ioredis": "6.0.0",
-    "jose": "6.2.12"
+    "jose": "6.2.12",
+    "livekit-server-sdk": "2.20.1"
   },
   "devDependencies": {
     "@types/bun": "1.4.3",

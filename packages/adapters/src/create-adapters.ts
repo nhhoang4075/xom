@@ -4,6 +4,7 @@ import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { JobQueue } from "@xom/core/ports/job-queue";
 import type { Mailer } from "@xom/core/ports/mailer";
+import type { MediaProvider } from "@xom/core/ports/media";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
@@ -18,6 +19,8 @@ import { BullMqJobQueue } from "#src/job-queue/bullmq.ts";
 import { MemoryJobQueue } from "#src/job-queue/memory.ts";
 import { ConsoleMailer } from "#src/mailer/console.ts";
 import { ResendMailer } from "#src/mailer/resend.ts";
+import { FakeMediaProvider } from "#src/media/fake.ts";
+import { LiveKitMediaProvider } from "#src/media/livekit.ts";
 import { DiskObjectStore } from "#src/object-store/disk.ts";
 import { R2ObjectStore } from "#src/object-store/r2.ts";
 import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
@@ -41,6 +44,35 @@ export function createMailer(env: Env): Mailer {
     });
   }
   throw new Error(`Unknown MAILER "${kind}" (expected console or resend)`);
+}
+
+export function createMedia(env: Env): MediaProvider {
+  const names = ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"] as const;
+  const set = names.filter((n) => env[n]);
+  if (set.length === 0) {
+    if (!isLocal(env))
+      throw new Error(
+        "LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are required when APP_ENV is production",
+      );
+    return new FakeMediaProvider();
+  }
+  return new LiveKitMediaProvider({
+    url: need(
+      env,
+      "LIVEKIT_URL",
+      "when LiveKit is configured (set all of LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)",
+    ),
+    apiKey: need(
+      env,
+      "LIVEKIT_API_KEY",
+      "when LiveKit is configured (set all of LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)",
+    ),
+    apiSecret: need(
+      env,
+      "LIVEKIT_API_SECRET",
+      "when LiveKit is configured (set all of LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)",
+    ),
+  });
 }
 
 export function createIdentityProvider(env: Env): IdentityProvider {
@@ -133,6 +165,7 @@ export interface Adapters {
   clock: Clock;
   ids: IdGenerator;
   mailer: Mailer;
+  media: MediaProvider;
   identity: IdentityProvider;
   signer: TokenSigner;
   objectStore: ObjectStore;
@@ -154,6 +187,7 @@ export function createAdapters(env: Env): Adapters {
     clock,
     ids: randomIds,
     mailer: createMailer(env),
+    media: createMedia(env),
     identity: createIdentityProvider(env),
     signer: accessTokenSignerFromEnv(env, clock),
     objectStore: createObjectStore(env, clock),

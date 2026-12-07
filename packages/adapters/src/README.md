@@ -7,7 +7,7 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
 | File | Implements or provides | Port |
 | --- | --- | --- |
 | `index.ts` | Barrel of the package. Re-exports every adapter module, plus `AppEnv`, `appEnv`, `Env`, `requireSecret` from `env.ts` (not `need` or `isLocal`). | all |
-| `create-adapters.ts` | `createMailer`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `createAdapters`, and the `Adapters` bundle passed to the services' `Deps`. | all |
+| `create-adapters.ts` | `createMailer`, `createMedia`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `createAdapters`, and the `Adapters` bundle passed to the services' `Deps`. | all |
 | `env.ts` | `Env` (map of name to value, usually `process.env`), `AppEnv`, `need`, `appEnv`, `isLocal`, `requireSecret`. | none |
 | `base64url.ts` | `toBase64Url`, `fromBase64Url`: unpadded base64url. Used by `ids/` for tokens. | none |
 
@@ -16,6 +16,7 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
 - `APP_ENV` is `dev`, `test` or `production`. Fail-closed: unset or empty means `production`; any other value throws.
 - Each service kind has a selector variable. The selector has no default in production, so a missing one throws at startup:
   - `MAILER`: `console` or `resend`.
+  - `MEDIA` has no selector: `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` all set gives the LiveKit adapter; all three empty gives the fake, which is allowed only when `APP_ENV` is `dev` or `test`; one or two set, or none in production, throws.
   - `IDENTITY`: `google` or `fake`.
   - `OBJECT_STORE`: `disk` or `r2`.
   - `RATE_LIMITER`, `EVENT_BUS`, `JOB_QUEUE`: `memory` or `redis` / `bullmq`. These default to `memory` only when `APP_ENV` is `dev` or `test`.
@@ -41,4 +42,4 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
 
 ## Testing
 
-`bun test packages/adapters`. Boot rules are tested in `test/adapters.test.ts` (`createMailer`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `appEnv`, `requireSecret`). The Redis factory test is `test/redis-create-adapters.test.ts` and needs `TEST_REDIS_URL`.
+`bun test packages/adapters`. Boot rules are tested in `test/adapters.test.ts` (`createMailer`, `createMedia`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `appEnv`, `requireSecret`). The Redis factory test is `test/redis-create-adapters.test.ts` and needs `TEST_REDIS_URL`.
