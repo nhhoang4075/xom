@@ -649,3 +649,10 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Changed to**: Owner/Admin may only rename a room. Changing the mode is dropped for good; the mode stays fixed by the map template. Changing `privacy` stays postponed (decision of 23/10/2026). `media:revoked.reason` loses `mode_changed`. The `talk`, `quiet` and `stage` behaviour and F-WLD-13 are unchanged.
 - **Reason**: the owner does not want the mode of a room to be editable.
 - **Cost**: a xóm cannot turn a talking room into a quiet one or the reverse; a different mode needs a different template zone.
+
+## Notices are one short phrase (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §3, `11-screens.md` S2, S7, S8, S20): errors say what happened and what to do next, so several notices were two sentences.
+- Decision: a notice is one short phrase; the next step is a button or action, not a second sentence. S2: "Mở email để đăng nhập" with the countdown on the send button, "Email không hợp lệ", "Xác minh thất bại" + "Thử lại", toast "Đã đăng nhập: <email>" + "Đăng xuất". S7: "Xóm đã sẵn sàng". S8: "Lời mời đã hết hạn". S20: "Xóm đang gặp sự cố" + "Thử lại".
+- Reason: long notices are tiring to read.
+

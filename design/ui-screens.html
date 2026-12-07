@@ -187,6 +187,10 @@
   --xom-size-tile-lg-h: 200px;
   --xom-size-minimap-w: 208px;
   --xom-size-minimap-h: 144px;
+  --xom-size-select-width: 240px;
+  --xom-size-dialog-width: 440px;
+  --xom-size-dialog-width-wide: 560px;
+  --xom-size-row-lg: 56px;
   --xom-size-content-max: 1120px;
   --xom-size-reading-max: 680px;
   --xom-duration-instant: 80ms;
@@ -195,6 +199,7 @@
   --xom-duration-slow: 320ms;
   --xom-duration-slower: 480ms;
   --xom-duration-reward: 1200ms;
+  --xom-duration-shimmer: 1200ms;
   --xom-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --xom-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --xom-ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -262,6 +267,22 @@
   --xom-color-speaking: #22a55a;
   --xom-color-lock: #b04520;
   --xom-color-rec: #e04848;
+  --xom-color-photo-1: #fadfd3;
+  --xom-color-photo-1-text: #8c3618;
+  --xom-color-photo-2: #dfe5ff;
+  --xom-color-photo-2-text: #3242af;
+  --xom-color-photo-3: #d9f2e3;
+  --xom-color-photo-3-text: #136c3a;
+  --xom-color-photo-4: #ffedb0;
+  --xom-color-photo-4-text: #7a5000;
+  --xom-color-photo-5: #ece4ff;
+  --xom-color-photo-5-text: #5634ad;
+  --xom-color-photo-6: #fde0e0;
+  --xom-color-photo-6-text: #a12828;
+  --xom-color-photo-7: #d8eef4;
+  --xom-color-photo-7-text: #1d6577;
+  --xom-color-photo-8: #e6e6e9;
+  --xom-color-photo-8-text: #43434b;
   --xom-shadow-xs: 0 1px 2px rgba(14, 14, 16, 0.06);
   --xom-shadow-sm: 0 1px 2px rgba(14, 14, 16, 0.05), 0 2px 8px rgba(14, 14, 16, 0.04);
   --xom-shadow-md: 0 2px 4px rgba(14, 14, 16, 0.04), 0 8px 24px rgba(14, 14, 16, 0.08);
@@ -269,14 +290,6 @@
   --xom-shadow-hud:
     inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(14, 14, 16, 0.06),
     0 8px 28px rgba(14, 14, 16, 0.14);
-  --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(14, 14, 16, 0.08);
-  --xom-shadow-button-accent:
-    inset 0 0 0 1px rgba(61, 83, 211, 0.55), inset 0 2px 3px -1px rgba(255, 255, 255, 0.85), 0 1px 2px rgba(
-      50,
-      66,
-      175,
-      0.18
-    ), 0 4px 12px -2px rgba(50, 66, 175, 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -343,16 +356,28 @@
     --xom-color-speaking: #45bf76;
     --xom-color-lock: #ee9f80;
     --xom-color-rec: #ee6b6b;
+    --xom-color-photo-1: rgba(228, 122, 82, 0.2);
+    --xom-color-photo-1-text: #ee9f80;
+    --xom-color-photo-2: rgba(116, 137, 241, 0.2);
+    --xom-color-photo-2-text: #c4cefd;
+    --xom-color-photo-3: rgba(69, 191, 118, 0.2);
+    --xom-color-photo-3-text: #7fd4a0;
+    --xom-color-photo-4: rgba(255, 194, 51, 0.18);
+    --xom-color-photo-4-text: #ffd25c;
+    --xom-color-photo-5: rgba(155, 124, 246, 0.2);
+    --xom-color-photo-5-text: #b9a3fb;
+    --xom-color-photo-6: rgba(238, 107, 107, 0.2);
+    --xom-color-photo-6-text: #f59a9a;
+    --xom-color-photo-7: rgba(64, 176, 204, 0.2);
+    --xom-color-photo-7-text: #93d5e6;
+    --xom-color-photo-8: rgba(255, 255, 255, 0.1);
+    --xom-color-photo-8-text: #c3c3c9;
     --xom-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
     --xom-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
     --xom-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
     --xom-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.55);
     --xom-shadow-hud:
       inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.45);
-    --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
-    --xom-shadow-button-accent:
-      inset 0 0 0 1px rgba(157, 173, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25),
-      0 4px 14px -2px rgba(80, 104, 232, 0.35);
   }
 }
 
@@ -420,16 +445,28 @@
   --xom-color-speaking: #45bf76;
   --xom-color-lock: #ee9f80;
   --xom-color-rec: #ee6b6b;
+  --xom-color-photo-1: rgba(228, 122, 82, 0.2);
+  --xom-color-photo-1-text: #ee9f80;
+  --xom-color-photo-2: rgba(116, 137, 241, 0.2);
+  --xom-color-photo-2-text: #c4cefd;
+  --xom-color-photo-3: rgba(69, 191, 118, 0.2);
+  --xom-color-photo-3-text: #7fd4a0;
+  --xom-color-photo-4: rgba(255, 194, 51, 0.18);
+  --xom-color-photo-4-text: #ffd25c;
+  --xom-color-photo-5: rgba(155, 124, 246, 0.2);
+  --xom-color-photo-5-text: #b9a3fb;
+  --xom-color-photo-6: rgba(238, 107, 107, 0.2);
+  --xom-color-photo-6-text: #f59a9a;
+  --xom-color-photo-7: rgba(64, 176, 204, 0.2);
+  --xom-color-photo-7-text: #93d5e6;
+  --xom-color-photo-8: rgba(255, 255, 255, 0.1);
+  --xom-color-photo-8-text: #c3c3c9;
   --xom-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
   --xom-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
   --xom-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
   --xom-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.55);
   --xom-shadow-hud:
     inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.45);
-  --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --xom-shadow-button-accent:
-    inset 0 0 0 1px rgba(157, 173, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 14px -2px rgba(80, 104, 232, 0.35);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -443,6 +480,7 @@
     --xom-duration-slow: 1ms;
     --xom-duration-slower: 1ms;
     --xom-duration-reward: 1ms;
+    --xom-duration-shimmer: 1ms;
   }
 }
 :root[data-motion="reduce"] {
@@ -452,6 +490,7 @@
   --xom-duration-slow: 1ms;
   --xom-duration-slower: 1ms;
   --xom-duration-reward: 1ms;
+  --xom-duration-shimmer: 1ms;
 }
 :root[data-motion="normal"] {
   --xom-duration-instant: 80ms;
@@ -460,6 +499,7 @@
   --xom-duration-slow: 320ms;
   --xom-duration-slower: 480ms;
   --xom-duration-reward: 1200ms;
+  --xom-duration-shimmer: 1200ms;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -1124,11 +1164,11 @@ body{background:#e8e8ec}
 <div class="screen" style="--h:560px"><div style="position:absolute;inset:0;display:grid;place-items:center"><div class="card p24 col" style="width:400px;gap:16px;border-radius:20px"><div class="col" style="gap:4px"><span class="logo" style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:17px"><span class="logo-mark"></span>Xóm</span><h2 class="t-2xl">Đăng nhập hoặc đăng ký</h2></div><button class="btn block"><span class="logo-mark" style="width:16px;height:16px"></span>Tiếp tục với Google</button><div class="row g12"><hr class="hr grow"><span class="t-xs subtle">hoặc</span><hr class="hr grow"></div><div class="field"><label>Email</label><div class="input ph">ten@email.com</div></div><button class="btn primary block">Gửi link đăng nhập</button></div></div></div>
 </div>
 <div class="spec-note"><div><b>Từ spec:</b> thẻ giữa màn hình rộng 400, "Tiếp tục với Google", "hoặc", email + "Gửi link đăng nhập" (ink); Turnstile chạy ẩn khi đăng ký.</div><div><b>Trạng thái:</b> mặc định ở trên; ba trạng thái nhỏ bên dưới.</div></div>
-<div class="tray" style="margin-top:12px"><div class="grid g3" style="gap:8px"><div class="col" style="gap:8px;align-items:center"><span class="eyebrow">Đã gửi link</span><div class="card p24 col" style="width:100%px;gap:16px;border-radius:16px"><div class="col" style="gap:4px"><span class="logo" style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:17px"><span class="logo-mark"></span>Xóm</span><h2 class="t-2xl">Đăng nhập hoặc đăng ký</h2></div><button class="btn block"><span class="logo-mark" style="width:16px;height:16px"></span>Tiếp tục với Google</button><div class="row g12"><hr class="hr grow"><span class="t-xs subtle">hoặc</span><hr class="hr grow"></div><div class="field"><label>Email</label><div class="input">lan@ex.vn</div></div><div class="row g12" style="align-items:flex-start;background:var(--xom-color-success-soft);border-radius:12px;padding:10px 12px"><span style="color:var(--xom-color-success-text)"><svg class="i i16"><use href="#check"/></svg></span><span class="t-sm" style="color:var(--xom-color-success-text)">Mở email để đăng nhập. Không thấy? Gửi lại sau <span class="mono">60</span> giây</span></div><button class="btn primary block dis">Gửi link đăng nhập</button></div></div><div class="col" style="gap:8px;align-items:center"><span class="eyebrow">Email lỗi</span><div class="card p24 col" style="width:100%px;gap:16px;border-radius:16px"><div class="col" style="gap:4px"><span class="logo" style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:17px"><span class="logo-mark"></span>Xóm</span><h2 class="t-2xl">Đăng nhập hoặc đăng ký</h2></div><button class="btn block"><span class="logo-mark" style="width:16px;height:16px"></span>Tiếp tục với Google</button><div class="row g12"><hr class="hr grow"><span class="t-xs subtle">hoặc</span><hr class="hr grow"></div><div class="field"><label>Email</label><div class="input bad">lan@ex</div><span class="err">Email này chưa đúng, kiểm tra lại giúp bạn</span></div><button class="btn primary block">Gửi link đăng nhập</button></div></div><div class="col" style="gap:8px;align-items:center"><span class="eyebrow">Turnstile thất bại</span><div class="card p24 col" style="width:100%px;gap:16px;border-radius:16px"><div class="col" style="gap:4px"><span class="logo" style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:17px"><span class="logo-mark"></span>Xóm</span><h2 class="t-2xl">Đăng nhập hoặc đăng ký</h2></div><button class="btn block"><span class="logo-mark" style="width:16px;height:16px"></span>Tiếp tục với Google</button><div class="row g12"><hr class="hr grow"><span class="t-xs subtle">hoặc</span><hr class="hr grow"></div><div class="field"><label>Email</label><div class="input">lan@ex.vn</div></div><div class="row g12" style="background:var(--xom-color-danger-soft);border-radius:12px;padding:10px 12px"><span style="color:var(--xom-color-danger-text)"><svg class="i i16"><use href="#flag"/></svg></span><span class="t-sm grow" style="color:var(--xom-color-danger-text)">Không xác minh được, thử lại</span><button class="btn sm danger-o">Thử lại</button></div><button class="btn primary block">Gửi link đăng nhập</button></div></div></div></div><div class="sub"><h3>S2 · Mở link trong email</h3><span class="eyebrow">/auth/verify?token=…</span></div>
+<div class="tray" style="margin-top:12px"><div class="grid" style="gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="col" style="gap:8px;align-items:center"><span class="eyebrow">Đã gửi link</span><div class="card p24 col" style="width:100%;max-width:400px;flex:1;gap:16px;border-radius:16px"><div class="col" style="gap:4px"><span class="logo" style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:17px"><span class="logo-mark"></span>Xóm</span><h2 class="t-2xl">Đăng nhập hoặc đăng ký</h2></div><button class="btn block"><span class="logo-mark" style="width:16px;height:16px"></span>Tiếp tục với Google</button><div class="row g12"><hr class="hr grow"><span class="t-xs subtle">hoặc</span><hr class="hr grow"></div><div class="field"><label>Email</label><div class="input">lan@ex.vn</div></div><div class="row g12" style="align-items:center;background:var(--xom-color-success-soft);border-radius:12px;padding:10px 12px"><span style="color:var(--xom-color-success-text)"><svg class="i i16"><use href="#check"/></svg></span><span class="t-sm" style="color:var(--xom-color-success-text)">Mở email để đăng nhập</span></div><button class="btn primary block dis">Gửi lại sau <span class="mono">60</span> giây</button></div></div><div class="col" style="gap:8px;align-items:center"><span class="eyebrow">Email lỗi</span><div class="card p24 col" style="width:100%;max-width:400px;flex:1;gap:16px;border-radius:16px"><div class="col" style="gap:4px"><span class="logo" style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:17px"><span class="logo-mark"></span>Xóm</span><h2 class="t-2xl">Đăng nhập hoặc đăng ký</h2></div><button class="btn block"><span class="logo-mark" style="width:16px;height:16px"></span>Tiếp tục với Google</button><div class="row g12"><hr class="hr grow"><span class="t-xs subtle">hoặc</span><hr class="hr grow"></div><div class="field"><label>Email</label><div class="input bad">lan@ex</div><span class="err">Email không hợp lệ</span></div><button class="btn primary block">Gửi link đăng nhập</button></div></div><div class="col" style="gap:8px;align-items:center"><span class="eyebrow">Turnstile thất bại</span><div class="card p24 col" style="width:100%;max-width:400px;flex:1;gap:16px;border-radius:16px"><div class="col" style="gap:4px"><span class="logo" style="display:flex;gap:8px;align-items:center;font-weight:600;font-size:17px"><span class="logo-mark"></span>Xóm</span><h2 class="t-2xl">Đăng nhập hoặc đăng ký</h2></div><button class="btn block"><span class="logo-mark" style="width:16px;height:16px"></span>Tiếp tục với Google</button><div class="row g12"><hr class="hr grow"><span class="t-xs subtle">hoặc</span><hr class="hr grow"></div><div class="field"><label>Email</label><div class="input">lan@ex.vn</div></div><div class="row g12" style="background:var(--xom-color-danger-soft);border-radius:12px;padding:10px 12px"><span style="color:var(--xom-color-danger-text)"><svg class="i i16"><use href="#flag"/></svg></span><span class="t-sm grow" style="color:var(--xom-color-danger-text)">Xác minh thất bại</span><button class="btn sm danger-o">Thử lại</button></div><button class="btn primary block">Gửi link đăng nhập</button></div></div></div></div><div class="sub"><h3>S2 · Mở link trong email</h3><span class="eyebrow">/auth/verify?token=…</span></div>
 <div class="frame">
 <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/auth/verify?token=…</span><span class="code">S2</span></div>
-<div class="screen" style="--h:380px"><div style="position:absolute;inset:0;display:grid;place-items:center"><div class="card p24 col" style="width:400px;gap:16px;border-radius:20px"><span class="ichip lg meet"><svg class="i i24"><use href="#send"/></svg></span><h2 class="t-2xl">Xác nhận đăng nhập</h2><p class="t-sm muted">Bấm nút bên dưới để đăng nhập bằng link vừa gửi tới lan@ex.vn.</p><button class="btn primary block">Đăng nhập vào Xóm</button></div></div>
-<div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%)"><div class="toast"><span class="tic"><svg class="i i16"><use href="#check"/></svg></span><span>Đã đăng nhập: <b class="w5">lan@ex.vn</b> · Không phải bạn? <u>Đăng xuất</u></span></div></div></div>
+<div class="screen" style="--h:380px"><div style="position:absolute;inset:0;display:grid;place-items:center"><div class="card p24 col" style="width:400px;gap:16px;border-radius:20px"><span class="ichip lg meet"><svg class="i i24"><use href="#send"/></svg></span><h2 class="t-2xl">Xác nhận đăng nhập</h2><button class="btn primary block">Đăng nhập vào Xóm</button></div></div>
+<div style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%)"><div class="toast"><span class="tic"><svg class="i i16"><use href="#check"/></svg></span><span>Đã đăng nhập: <b class="w5">lan@ex.vn</b> · <u>Đăng xuất</u></span></div></div></div>
 </div>
 <div class="spec-note"><div><b>Từ spec:</b> trang không tự gửi token; chỉ khi bấm "Đăng nhập vào Xóm" mới gọi xác minh. Sau khi vào, toast hiện email vừa đăng nhập.</div><div><b>Trạng thái:</b> trang xác nhận (trên) + toast sau khi vào (dưới cùng, minh hoạ trong cùng khung).</div></div>
 <div class="sub"><h3>S3 · Làm quen</h3><span class="eyebrow">/onboarding</span></div>
@@ -1297,14 +1337,14 @@ body{background:#e8e8ec}
 </div>
 <div class="row between"><button class="btn ghost">Bỏ qua</button><button class="btn primary">Tạo xóm</button></div>
 </div></div></div></div></div>
-<div class="row g16 wrap" style="margin-top:14px"><div class="toast"><span class="tic"><svg class="i i16"><use href="#check"/></svg></span>Xóm đã sẵn sàng. Đi tới tủ tài liệu ở sảnh để bắt đầu chia sẻ</div><span class="t-xs subtle">Sau khi tạo: kiểm tra thiết bị, vào xóm, hiện thông báo này.</span></div>
+<div class="row g16 wrap" style="margin-top:14px"><div class="toast"><span class="tic"><svg class="i i16"><use href="#check"/></svg></span>Xóm đã sẵn sàng</div><span class="t-xs subtle">Sau khi tạo: kiểm tra thiết bị, vào xóm, hiện thông báo này.</span></div>
 <div class="sub"><h3>S8 · Lời mời</h3><span class="eyebrow">/invite/:code</span></div>
 <div class="grid g2" style="gap:16px"><div class="frame"><div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/invite/k7Qm2xPa</span><span class="code">S8</span></div><div class="screen compact" style="--h:560px"><div class="appbar"><span class="logo"><span class="logo-mark"></span>Xóm</span><span class="nl">Bảng tin</span><span class="nl">Khám phá</span><span class="search"><svg class="i i16"><use href="#search"/></svg>Tìm xóm, người, tài liệu<span class="kbd">⌘K</span></span><span class="ibtn"><svg class="i"><use href="#bell"/></svg><span class="count">3</span></span><span class="av a2" style="--s:32px">H</span></div><div class="page" style="display:grid;place-items:start center;padding-top:28px"><div class="card p24 col g16" style="width:420px;margin:0 auto"><div class="thumb" style="--th:150px"><i style="--x:4%;--y:50%;--w:92%;--h:44%;--f:#f1ebe0"></i><i style="--x:4%;--y:6%;--w:26%;--h:38%;--f:#dfe5ff"></i><i style="--x:33%;--y:6%;--w:20%;--h:38%;--f:#dfe5ff"></i><i style="--x:56%;--y:6%;--w:18%;--h:38%;--f:#ece4ff"></i><i style="--x:77%;--y:6%;--w:19%;--h:38%;--f:#ffedb0"></i><b style="--x:20%;--y:66%;--c:#7489f1"></b><b style="--x:46%;--y:72%;--c:#e0794f"></b><b style="--x:14%;--y:20%;--c:#45bf76"></b><b style="--x:66%;--y:24%;--c:#9d7bf2"></b></div>
 <div class="col g4"><span class="eyebrow">Lời mời vào xóm</span><h2 class="t-3xl">Nhóm CTDL</h2></div>
 <div class="row g12"><span class="av a2" style="--s:40px">H</span><div class="col" style="gap:0"><span class="w5">Hà Trần mời bạn</span><span class="t-xs muted">@ha.tran · Chủ xóm</span></div></div>
 <div class="row g12 t-sm muted"><span class="row g4"><svg class="i i16"><use href="#users"/></svg><span class="mono">38</span> thành viên</span><span class="row g4"><span class="av" style="--s:8px;--c:var(--xom-color-presence-online)"></span><span class="mono">6</span> đang online</span></div>
 <button class="btn primary block">Vào xóm</button>
-<span class="hint" style="text-align:center">Chưa có tài khoản? Đăng ký xong bạn sẽ quay lại đây</span></div></div></div></div><div class="frame"><div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/invite/k7Qm2xPa</span><span class="code">S8 · hết hạn</span></div><div class="screen compact" style="--h:560px"><div class="appbar"><span class="logo"><span class="logo-mark"></span>Xóm</span><span class="nl">Bảng tin</span><span class="nl">Khám phá</span><span class="search"><svg class="i i16"><use href="#search"/></svg>Tìm xóm, người, tài liệu<span class="kbd">⌘K</span></span><span class="ibtn"><svg class="i"><use href="#bell"/></svg><span class="count">3</span></span><span class="av a2" style="--s:32px">H</span></div><div class="page" style="display:grid;place-items:start center;padding-top:28px"><div class="card p24 col g16" style="width:420px;margin:0 auto"><div class="empty" style="padding:24px 8px"><div class="ill"><svg class="i i24"><use href="#link"/></svg></div><h2 class="t-2xl" style="color:var(--xom-color-text)">Lời mời đã hết hạn</h2><p class="t-sm muted">Lời mời đã hết hạn. Nhờ người mời gửi link mới</p><button class="btn">Về Khám phá</button></div></div></div></div></div></div>
+<span class="hint" style="text-align:center">Chưa có tài khoản? Đăng ký xong bạn sẽ quay lại đây</span></div></div></div></div><div class="frame"><div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/invite/k7Qm2xPa</span><span class="code">S8 · hết hạn</span></div><div class="screen compact" style="--h:560px"><div class="appbar"><span class="logo"><span class="logo-mark"></span>Xóm</span><span class="nl">Bảng tin</span><span class="nl">Khám phá</span><span class="search"><svg class="i i16"><use href="#search"/></svg>Tìm xóm, người, tài liệu<span class="kbd">⌘K</span></span><span class="ibtn"><svg class="i"><use href="#bell"/></svg><span class="count">3</span></span><span class="av a2" style="--s:32px">H</span></div><div class="page" style="display:grid;place-items:start center;padding-top:28px"><div class="card p24 col g16" style="width:420px;margin:0 auto"><div class="empty" style="padding:24px 8px"><div class="ill"><svg class="i i24"><use href="#link"/></svg></div><h2 class="t-2xl" style="color:var(--xom-color-text)">Lời mời đã hết hạn</h2><p class="t-sm muted">Lời mời đã hết hạn</p><button class="btn">Về Khám phá</button></div></div></div></div></div></div>
 <div class="spec-note"><div><b>Từ spec:</b> Thẻ lời mời: tên xóm, hình bản đồ, người mời, số thành viên, nút Vào xóm. Chưa đăng nhập thì đăng ký rồi quay lại. Link hết hạn: câu thông báo nguyên văn.</div><div><b>Trạng thái:</b> Hợp lệ (trái), hết hạn (phải).</div></div>
 <div class="sub"><h3>S12 · Sự kiện</h3><span class="eyebrow">/s/nhom-ctdl/events/e_91</span></div>
 <div class="frame">
@@ -1492,7 +1532,7 @@ body{background:#e8e8ec}
 <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/home</span><span class="code">S20</span></div>
 <div class="screen" style="--h:560px"><div class="appbar"><span class="logo"><span class="logo-mark"></span>Xóm</span><span class="nl">Bảng tin</span><span class="nl">Khám phá</span><span class="search"><svg class="i i16"><use href="#search"/></svg>Tìm kiếm<span class="kbd">⌘K</span></span><span class="ibtn"><svg class="i"><use href="#bell"/></svg><span class="count">3</span></span><span class="av a2" style="--s:30px">H</span></div><div class="page" style="display:flex;justify-content:center"><div class="col" style="align-items:center;text-align:center;gap:14px;max-width:520px;padding-top:40px"><div class="cn"><i class="f1"></i><i class="f2"></i><i class="w1"></i><i class="w2"></i><i class="it"></i><div class="mas"><i></i></div><div class="nmt"></div></div><div class="eyebrow">500</div><h1 class="t-4xl">Xóm đang gặp sự cố</h1><p class="t-lg muted">Thử lại sau ít phút.</p><span class="btn">Thử lại</span></div></div></div>
 </div>
-<div class="spec-note"><div><b>Từ spec:</b> “Xóm đang gặp sự cố. Thử lại sau ít phút”.</div><div><b>Trạng thái:</b> tiêu đề và dòng mô tả ghép thành câu theo spec.</div></div>
+<div class="spec-note"><div><b>Từ spec:</b> “Xóm đang gặp sự cố”.</div><div><b>Trạng thái:</b> tiêu đề và dòng mô tả ghép thành câu theo spec.</div></div>
 <div class="grid g2" style="margin-top:24px"><div><div class="sub" style="margin-top:0"><h3>S20 · Bảo trì</h3><span class="eyebrow">toàn trang</span></div><div class="frame"><div class="screen" style="--h:520px"><div class="page" style="display:flex;justify-content:center"><div class="col" style="align-items:center;text-align:center;gap:14px;max-width:520px;padding-top:80px"><div class="cn"><i class="f1"></i><i class="f2"></i><i class="w1"></i><i class="w2"></i><i class="it"></i><div class="mas"><i></i></div><div class="nmt"></div></div><div class="eyebrow">BẢO TRÌ</div><h1 class="t-4xl">Xóm đang bảo trì</h1><p class="t-lg muted">Chúng mình đang nâng cấp. Bạn quay lại sau ít phút nhé.</p><span class="btn">Tải lại trang</span></div></div></div></div><div class="spec-note"><div><b>Từ spec:</b> trạng thái bảo trì.</div></div></div><div><div class="sub" style="margin-top:0"><h3>S20 · Trình duyệt không hỗ trợ</h3><span class="eyebrow">WebGL</span></div><div class="frame"><div class="screen" style="--h:520px"><div class="page" style="display:flex;justify-content:center"><div class="col" style="align-items:center;text-align:center;gap:14px;max-width:520px;padding-top:80px"><div class="cn"><i class="f1"></i><i class="f2"></i><i class="w1"></i><i class="w2"></i><i class="it"></i><div class="mas"><i></i></div><div class="nmt"></div></div><div class="eyebrow">TRÌNH DUYỆT</div><h1 class="t-4xl">Trình duyệt này không vẽ được bản đồ</h1><p class="t-lg muted">Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới.</p><span class="btn">Xem hướng dẫn bật tăng tốc</span></div></div></div></div><div class="spec-note"><div><b>Từ spec:</b> câu từ spec/11 S10, trạng thái WebGL không chạy.</div></div></div></div>
 <section class="sec" id="trong-xom">
   <div class="sec-head"><span class="eyebrow dot">04 · Trong xóm</span><h2>HUD nổi trên bản đồ, không tranh với thế giới</h2><p>Bản đồ phủ toàn màn hình; HUD là các thẻ nổi cách mép 16 px, tối đa 6 cụm cố định, chiếm không quá 15% diện tích. Nhân vật của bạn luôn ở giữa, không bị che.</p></div>
@@ -2079,6 +2119,10 @@ body{background:#e8e8ec}
   --xom-size-tile-lg-h: 200px;
   --xom-size-minimap-w: 208px;
   --xom-size-minimap-h: 144px;
+  --xom-size-select-width: 240px;
+  --xom-size-dialog-width: 440px;
+  --xom-size-dialog-width-wide: 560px;
+  --xom-size-row-lg: 56px;
   --xom-size-content-max: 1120px;
   --xom-size-reading-max: 680px;
   --xom-duration-instant: 80ms;
@@ -2087,6 +2131,7 @@ body{background:#e8e8ec}
   --xom-duration-slow: 320ms;
   --xom-duration-slower: 480ms;
   --xom-duration-reward: 1200ms;
+  --xom-duration-shimmer: 1200ms;
   --xom-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --xom-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --xom-ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -2154,6 +2199,22 @@ body{background:#e8e8ec}
   --xom-color-speaking: #22a55a;
   --xom-color-lock: #b04520;
   --xom-color-rec: #e04848;
+  --xom-color-photo-1: #fadfd3;
+  --xom-color-photo-1-text: #8c3618;
+  --xom-color-photo-2: #dfe5ff;
+  --xom-color-photo-2-text: #3242af;
+  --xom-color-photo-3: #d9f2e3;
+  --xom-color-photo-3-text: #136c3a;
+  --xom-color-photo-4: #ffedb0;
+  --xom-color-photo-4-text: #7a5000;
+  --xom-color-photo-5: #ece4ff;
+  --xom-color-photo-5-text: #5634ad;
+  --xom-color-photo-6: #fde0e0;
+  --xom-color-photo-6-text: #a12828;
+  --xom-color-photo-7: #d8eef4;
+  --xom-color-photo-7-text: #1d6577;
+  --xom-color-photo-8: #e6e6e9;
+  --xom-color-photo-8-text: #43434b;
   --xom-shadow-xs: 0 1px 2px rgba(14, 14, 16, 0.06);
   --xom-shadow-sm: 0 1px 2px rgba(14, 14, 16, 0.05), 0 2px 8px rgba(14, 14, 16, 0.04);
   --xom-shadow-md: 0 2px 4px rgba(14, 14, 16, 0.04), 0 8px 24px rgba(14, 14, 16, 0.08);
@@ -2161,14 +2222,6 @@ body{background:#e8e8ec}
   --xom-shadow-hud:
     inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(14, 14, 16, 0.06),
     0 8px 28px rgba(14, 14, 16, 0.14);
-  --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(14, 14, 16, 0.08);
-  --xom-shadow-button-accent:
-    inset 0 0 0 1px rgba(61, 83, 211, 0.55), inset 0 2px 3px -1px rgba(255, 255, 255, 0.85), 0 1px 2px rgba(
-      50,
-      66,
-      175,
-      0.18
-    ), 0 4px 12px -2px rgba(50, 66, 175, 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -2235,16 +2288,28 @@ body{background:#e8e8ec}
     --xom-color-speaking: #45bf76;
     --xom-color-lock: #ee9f80;
     --xom-color-rec: #ee6b6b;
+    --xom-color-photo-1: rgba(228, 122, 82, 0.2);
+    --xom-color-photo-1-text: #ee9f80;
+    --xom-color-photo-2: rgba(116, 137, 241, 0.2);
+    --xom-color-photo-2-text: #c4cefd;
+    --xom-color-photo-3: rgba(69, 191, 118, 0.2);
+    --xom-color-photo-3-text: #7fd4a0;
+    --xom-color-photo-4: rgba(255, 194, 51, 0.18);
+    --xom-color-photo-4-text: #ffd25c;
+    --xom-color-photo-5: rgba(155, 124, 246, 0.2);
+    --xom-color-photo-5-text: #b9a3fb;
+    --xom-color-photo-6: rgba(238, 107, 107, 0.2);
+    --xom-color-photo-6-text: #f59a9a;
+    --xom-color-photo-7: rgba(64, 176, 204, 0.2);
+    --xom-color-photo-7-text: #93d5e6;
+    --xom-color-photo-8: rgba(255, 255, 255, 0.1);
+    --xom-color-photo-8-text: #c3c3c9;
     --xom-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
     --xom-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
     --xom-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
     --xom-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.55);
     --xom-shadow-hud:
       inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.45);
-    --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
-    --xom-shadow-button-accent:
-      inset 0 0 0 1px rgba(157, 173, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25),
-      0 4px 14px -2px rgba(80, 104, 232, 0.35);
   }
 }
 
@@ -2312,16 +2377,28 @@ body{background:#e8e8ec}
   --xom-color-speaking: #45bf76;
   --xom-color-lock: #ee9f80;
   --xom-color-rec: #ee6b6b;
+  --xom-color-photo-1: rgba(228, 122, 82, 0.2);
+  --xom-color-photo-1-text: #ee9f80;
+  --xom-color-photo-2: rgba(116, 137, 241, 0.2);
+  --xom-color-photo-2-text: #c4cefd;
+  --xom-color-photo-3: rgba(69, 191, 118, 0.2);
+  --xom-color-photo-3-text: #7fd4a0;
+  --xom-color-photo-4: rgba(255, 194, 51, 0.18);
+  --xom-color-photo-4-text: #ffd25c;
+  --xom-color-photo-5: rgba(155, 124, 246, 0.2);
+  --xom-color-photo-5-text: #b9a3fb;
+  --xom-color-photo-6: rgba(238, 107, 107, 0.2);
+  --xom-color-photo-6-text: #f59a9a;
+  --xom-color-photo-7: rgba(64, 176, 204, 0.2);
+  --xom-color-photo-7-text: #93d5e6;
+  --xom-color-photo-8: rgba(255, 255, 255, 0.1);
+  --xom-color-photo-8-text: #c3c3c9;
   --xom-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
   --xom-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
   --xom-shadow-md: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
   --xom-shadow-lg: 0 4px 8px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.55);
   --xom-shadow-hud:
     inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.45);
-  --xom-shadow-button: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --xom-shadow-button-accent:
-    inset 0 0 0 1px rgba(157, 173, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 14px -2px rgba(80, 104, 232, 0.35);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -2335,6 +2412,7 @@ body{background:#e8e8ec}
     --xom-duration-slow: 1ms;
     --xom-duration-slower: 1ms;
     --xom-duration-reward: 1ms;
+    --xom-duration-shimmer: 1ms;
   }
 }
 :root[data-motion="reduce"] {
@@ -2344,6 +2422,7 @@ body{background:#e8e8ec}
   --xom-duration-slow: 1ms;
   --xom-duration-slower: 1ms;
   --xom-duration-reward: 1ms;
+  --xom-duration-shimmer: 1ms;
 }
 :root[data-motion="normal"] {
   --xom-duration-instant: 80ms;
@@ -2352,6 +2431,7 @@ body{background:#e8e8ec}
   --xom-duration-slow: 320ms;
   --xom-duration-slower: 480ms;
   --xom-duration-reward: 1200ms;
+  --xom-duration-shimmer: 1200ms;
 }
 
 @media (prefers-reduced-transparency: reduce) {
