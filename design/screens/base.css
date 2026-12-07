@@ -228,3 +228,4 @@ a{color:inherit;text-decoration:none}
 .row:has(> .card + .card){align-items:stretch!important}
 .grid>div:not(.card)>.card:only-child{height:100%}
 .vtile.me .vn{left:6px;bottom:6px;height:20px;padding:0 8px;border-radius:999px;background:var(--xom-color-accent);color:var(--xom-color-on-accent)!important;text-shadow:none;font-weight:500}
+:where([data-ic]){display:inline-flex;align-items:center;justify-content:center;flex:none}
