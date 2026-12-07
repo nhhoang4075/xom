@@ -135,6 +135,7 @@ export const zones = pgTable(
   },
   (t) => [
     uniqueIndex("zones_space_key_key").on(t.spaceId, t.zoneKey),
+    uniqueIndex("zones_space_name_key").on(t.spaceId, sql`lower(${t.name})`),
     // target for composite FKs (zone_id, space_id) so a child row can never point at another space's zone
     unique("zones_id_space_key").on(t.id, t.spaceId),
     check("zones_key_format", sql`${t.zoneKey} ~ '^[a-z0-9-]+$'`),

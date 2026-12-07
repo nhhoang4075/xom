@@ -11,6 +11,7 @@ import {
   FakeClock,
   FakeIdentityProvider,
   FakeMediaProvider,
+  MemoryEventBus,
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
@@ -68,6 +69,7 @@ beforeAll(async () => {
       clock,
     }),
     rateLimiter: new MemoryRateLimiter(clock),
+    eventBus: new MemoryEventBus(),
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,

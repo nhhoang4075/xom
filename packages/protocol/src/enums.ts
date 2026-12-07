@@ -347,11 +347,10 @@ export const ZONE_UNLOCK_REASONS = ["manual", "emptied"] as const;
 /**
  * Hằng số: vì sao client phải rời media room (`media:revoked.reason`).
  * - `left_zone`: đã ra khỏi zone
- * - `mode_changed`: zone đổi sang chế độ không cho mic (ví dụ `quiet`)
  * - `removed`: bị mời ra
  * - `expired`: token hết hạn
  */
-export const MEDIA_REVOKE_REASONS = ["left_zone", "mode_changed", "removed", "expired"] as const;
+export const MEDIA_REVOKE_REASONS = ["left_zone", "removed", "expired"] as const;
 /** Hằng số: kiểu thay đổi trên tủ/kệ tài liệu (`files:changed.change`): `added`, `removed`, `pinned`, `unpinned`, `restored`. */
 export const FILE_CHANGES = ["added", "removed", "pinned", "unpinned", "restored"] as const;
 

@@ -10,7 +10,7 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 | --- | --- | --- |
 | `connection-token.ts` | `issueConnectionToken`, `verifyConnectionToken`, `VerifiedConnection` | Issues (api side) and consumes (world side) the ConnectionToken for the WebSocket. |
 | `members.ts` | `loadMemberProfile`, `loadZoneAccess`, `currentMembers`, `MemberProfile` | Reads a member's profile for `SpaceSim.join`, reads the `zone_access` of several users in one space, and re-checks membership. |
-| `space-map.ts` | `loadSpaceMap`, `SpaceMap` | Loads the map of a space and matches its zones with the `zones` table. |
+| `space-map.ts` | `loadSpaceMap`, `loadZoneSettings`, `SpaceMap` | Loads the map of a space and matches its zones with the `zones` table. |
 | `facts.ts` | `writeFactBatch`, `QueuedFact` | Writes a batch of simulation facts in one transaction. |
 | `zone-visits.ts` | `openZoneVisit`, `touchOpenZoneVisits`, `closeZoneVisit`, `closeStaleZoneVisits` | Zone visit rows. |
 | `chat-messages.ts` | `loadZoneHistory`, `insertChatRows`, `ChatMessage`, `chatRow` | Chat rows and zone history. |

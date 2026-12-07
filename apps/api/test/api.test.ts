@@ -7,6 +7,7 @@ import {
   EddsaTokenSigner,
   FakeIdentityProvider,
   FakeMediaProvider,
+  MemoryEventBus,
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
@@ -60,6 +61,7 @@ beforeAll(async () => {
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore: diskStore,
     rateLimiter: new MemoryRateLimiter(clock),
+    eventBus: new MemoryEventBus(),
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,
@@ -1103,6 +1105,33 @@ describe("POST /spaces/:spaceId/media-tokens", () => {
       last = await owner.http(path, { method: "POST", json: { mediaRoom: `space-${spaceId}` } });
     expect(last.status).toBe(429);
     expect(last.body.error.code).toBe("rate_limited");
+  });
+});
+
+describe("PATCH /spaces/:spaceId/zones/:zoneId", () => {
+  test("200 with the trimmed name, 400 for a bad name, 409 for a taken one, 401 without a token", async () => {
+    const owner = await login("rename-owner@ex.vn");
+    const space = await owner.http("/spaces", {
+      method: "POST",
+      json: { name: "Xóm đổi tên", templateKey: "team_office", visibility: "private" },
+      headers: { "Idempotency-Key": "rename-zone-space-1" },
+    });
+    expect(space.status).toBe(201);
+    const { spaceId } = space.body;
+    const rows = await deps.db.select().from(schema.zones);
+    const zone = rows.find((r) => r.spaceId === spaceId && r.zoneKey === "meeting-a");
+    const path = `/spaces/${spaceId}/zones/${zone!.id}`;
+    const patch = (json: unknown) => owner.http(path, { method: "PATCH", json });
+
+    const ok = await patch({ name: "  Phòng đọc  " });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ zoneId: zone!.id, name: "Phòng đọc", mode: "talk", accessCount: 0 });
+    for (const json of [{ name: "   " }, { name: "x".repeat(41) }, { mode: "quiet" }])
+      expect((await patch(json)).status).toBe(400);
+    const taken = await patch({ name: "phòng họp b" });
+    expect([taken.status, taken.body.error.code]).toEqual([409, "conflict"]);
+    const anonymous = await client()(path, { method: "PATCH", json: { name: "Khác" } });
+    expect(anonymous.status).toBe(401);
   });
 });
 

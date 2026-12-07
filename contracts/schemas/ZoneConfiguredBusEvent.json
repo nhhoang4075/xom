@@ -82,5 +82,5 @@
     "spaceId",
     "data"
   ],
-  "description": "Owner/Admin đổi tên, privacy, mode hoặc danh sách zone_access."
+  "description": "Owner/Admin renamed a zone or changed its zone_access list."
 }

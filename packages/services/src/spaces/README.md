@@ -8,6 +8,7 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 | --- | --- | --- |
 | `spaces.ts` | `createSpace`, `getSpace`, `listMySpaces`, `getMemberSettings`, `updateMemberSettings`, `requireMember`, `getRole`, `findSpace`, `TEMPLATE_KEYS`, `toSpace` | Space lifecycle, the membership guard and member settings. |
 | `members.ts` | `listMembers`, `updateMemberRole`, `removeMember`, `loadMember`, `toMember` | Member list, role changes, leaving and being removed. |
+| `zones.ts` | `renameZone` | Renames a zone and publishes `zone.configured`. |
 | `invites.ts` | `createInvite`, `listInvites`, `revokeInvite`, `previewInvite`, `acceptInvite` | Invite links and codes. |
 
 ## Membership guard
@@ -42,6 +43,12 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 - `removeMember` covers leaving (target is oneself) and removing someone else (needs `member.kick`). The owner cannot leave: `conflict`; ownership must be transferred first. Removal does not block re-entry; a ban is a `space_bans` row.
 - `toMember` sets `lastSeenAt` to null, because presence lives in the world.
 
+## Zones
+
+- `renameZone` needs `zone.rename` (owner or admin). The membership and permission checks run before the zone is looked up; a zone of another space gives `not_found`.
+- A name used by another zone of the space, ignoring case, gives `conflict`. The unique index `zones_space_name_key` enforces it, so concurrent renames cannot both succeed.
+- `zone.configured` is published after the row is written. If publishing fails the request fails; sending the same name again publishes it again.
+
 ## Invites
 
 - `createInvite` makes a random 9-byte code with a role, a use limit and an optional expiry. It needs `member.invite`. Inviting with role `admin` is a role change, so it also needs the `member.set_role` rule (owner only). No permission: `forbidden`.
@@ -53,4 +60,5 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 ## Testing
 
 - `test/spaces/spaces.test.ts`: settings, revision conflicts, role changes, kick and leave, invites (guest and admin limits), and the pin limit under concurrency (of two pins from four, exactly one succeeds). Pinned spaces come first in the list.
+- `test/spaces/zones.test.ts`: rename permissions, hidden zones, taken names including concurrent renames, and the published event.
 - `test/spaces/members-cursor.test.ts`: cursor paging. Two members joined at the same instant are ordered by user id; a feed cursor is refused by `listMembers`.

@@ -10,6 +10,7 @@ import {
   FakeClock,
   FakeIdentityProvider,
   FakeMediaProvider,
+  MemoryEventBus,
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
@@ -48,6 +49,7 @@ export function useServices(suffix: string) {
       signer: EddsaTokenSigner.ephemeral(clock),
       objectStore,
       rateLimiter: new MemoryRateLimiter(clock),
+      eventBus: new MemoryEventBus(),
       config: {
         ...DEFAULT_CONFIG,
         webOrigin: "http://web.test",

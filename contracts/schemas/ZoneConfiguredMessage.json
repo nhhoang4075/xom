@@ -46,5 +46,5 @@
     "mode",
     "t"
   ],
-  "description": "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST."
+  "description": "Owner/Admin renamed the zone over REST."
 }

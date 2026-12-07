@@ -1,7 +1,7 @@
 /** Nạp bản đồ của một xóm cho world (chỉ đọc). */
 import { type MapData, templateMap } from "@xom/core/sim";
 import { schema } from "@xom/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 
 const { spaces, zones } = schema;
@@ -38,4 +38,12 @@ export async function loadSpaceMap(deps: Pick<Deps, "db">, spaceId: string): Pro
     }),
   };
   return { data, persistedZoneIds };
+}
+
+export async function loadZoneSettings(deps: Pick<Deps, "db">, spaceId: string, zoneId: string) {
+  const [row] = await deps.db
+    .select({ name: zones.name, privacy: zones.privacy, mode: zones.mode })
+    .from(zones)
+    .where(and(eq(zones.id, zoneId), eq(zones.spaceId, spaceId)));
+  return row ?? null;
 }

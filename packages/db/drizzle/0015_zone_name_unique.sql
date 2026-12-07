@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "zones_space_name_key" ON "zones" USING btree ("space_id",lower("name"));

@@ -318,13 +318,13 @@ export const ItemUpgradedEvent = defineBusEvent(
   },
 );
 /**
- * `zone.configured`: Owner/Admin đổi tên, privacy, mode hoặc danh sách `zone_access` của zone.
- * Nguồn phát: api. Người nhận: world (gửi `zone:configured`, cập nhật quyền vào zone).
+ * `zone.configured`: Owner/Admin renamed a zone or changed its `zone_access` list.
+ * Source: api. Receiver: world (sends `zone:configured`, updates who may enter the zone).
  */
 export const ZoneConfiguredEvent = defineBusEvent(
   "zone.configured",
   "api",
-  "Owner/Admin đổi tên, privacy, mode hoặc danh sách zone_access.",
+  "Owner/Admin renamed a zone or changed its zone_access list.",
   {
     zoneId: Id,
     name: z.string().min(1).max(40),

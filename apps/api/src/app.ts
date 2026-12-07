@@ -111,6 +111,7 @@ export function buildFromEnv(env: Env = process.env) {
     signer: adapters.signer,
     objectStore: adapters.objectStore,
     rateLimiter: adapters.rateLimiter,
+    eventBus: adapters.eventBus,
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: config.webOrigin,

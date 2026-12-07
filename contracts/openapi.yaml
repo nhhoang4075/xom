@@ -4469,8 +4469,8 @@ paths:
       operationId: updateZone
       tags:
         - zones
-      summary: "Đổi tên, privacy, mode của zone"
-      description: "Minimum permission: owner/admin.\n\nPhát zone.configured → world gửi zone:configured."
+      summary: Rename a zone
+      description: "Minimum permission: owner/admin.\n\nEmits zone.configured → world sends zone:configured. 409 conflict if the name is taken in the space."
       x-xom-auth: user
       security:
         - bearer: []
@@ -9954,7 +9954,6 @@ components:
           type: string
           enum:
             - left_zone
-            - mode_changed
             - removed
             - expired
         t:
@@ -13270,17 +13269,8 @@ components:
           type: string
           minLength: 1
           maxLength: 40
-        privacy:
-          type: string
-          enum:
-            - open
-            - private
-        mode:
-          type: string
-          enum:
-            - talk
-            - quiet
-            - stage
+      required:
+        - name
     UploadTicket:
       type: object
       properties:
@@ -14177,7 +14167,7 @@ components:
         - t
         - spaceId
         - data
-      description: "Owner/Admin đổi tên, privacy, mode hoặc danh sách zone_access."
+      description: Owner/Admin renamed a zone or changed its zone_access list.
     ZoneConfiguredMessage:
       type: object
       properties:
@@ -14214,7 +14204,7 @@ components:
         - privacy
         - mode
         - t
-      description: "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST."
+      description: Owner/Admin renamed the zone over REST.
     ZoneContext:
       type: object
       properties:

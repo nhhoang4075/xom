@@ -110,6 +110,9 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     return p;
   };
 
+  const existing = async (spaceId: string): Promise<SpaceRuntime | undefined> =>
+    ready.get(spaceId) ?? (await creating.get(spaceId)?.catch(() => undefined));
+
   const tick = (at: number) => {
     for (const rt of ready.values()) {
       try {
@@ -139,7 +142,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     }
   };
 
-  return { ready, runtimeFor, emit, tick, disposeIdle, leaveAll };
+  return { ready, runtimeFor, existing, emit, tick, disposeIdle, leaveAll };
 }
 
 export type SpaceRuntimes = ReturnType<typeof createSpaceRuntimes>;

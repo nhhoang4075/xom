@@ -4720,7 +4720,6 @@ components:
           type: string
           enum:
             - left_zone
-            - mode_changed
             - removed
             - expired
         t:
@@ -8037,17 +8036,8 @@ components:
           type: string
           minLength: 1
           maxLength: 40
-        privacy:
-          type: string
-          enum:
-            - open
-            - private
-        mode:
-          type: string
-          enum:
-            - talk
-            - quiet
-            - stage
+      required:
+        - name
     UploadTicket:
       type: object
       properties:
@@ -8944,7 +8934,7 @@ components:
         - t
         - spaceId
         - data
-      description: "Owner/Admin đổi tên, privacy, mode hoặc danh sách zone_access."
+      description: Owner/Admin renamed a zone or changed its zone_access list.
     ZoneConfiguredMessage:
       type: object
       properties:
@@ -8981,7 +8971,7 @@ components:
         - privacy
         - mode
         - t
-      description: "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST."
+      description: Owner/Admin renamed the zone over REST.
     ZoneContext:
       type: object
       properties:
@@ -10603,7 +10593,7 @@ components:
     ZoneConfigured:
       name: zone:configured
       title: zone:configured
-      summary: "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST."
+      summary: Owner/Admin renamed the zone over REST.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneConfiguredMessage"
@@ -11012,7 +11002,7 @@ components:
     ZoneConfiguredBusEvent:
       name: zone.configured
       title: zone.configured
-      summary: "Owner/Admin đổi tên, privacy, mode hoặc danh sách zone_access."
+      summary: Owner/Admin renamed a zone or changed its zone_access list.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/ZoneConfiguredBusEvent"

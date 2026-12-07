@@ -214,7 +214,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-ADM-01 | P0 | Create a xóm from a template (office, classroom, café…); visibility public/unlisted/private | After creation you can enter ≤ 10 s; the xóm comes with a lobby, document cabinet, calendar board, whiteboard | 12-world | E1 |
 | F-ADM-02 | P0 | Roles owner/admin/member/guest. Per-zone access (`zone_access`, `private` zones): postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`); every zone is `open` to every member | Exactly the matrix in `02-domain.md §2` (roles) | | E2 |
 | F-ADM-03 | P0 | Invites: link/code, expiry, number of uses; xóm join policy `joinPolicy` (join by yourself or must be approved, 02 §2.3); the request/approval flow is designed separately, not implemented | Default 7 days, 100 uses (proposed); revocation takes effect immediately | F-ADM-02 | E1 |
-| F-ADM-04 | P1 | Zone settings: mode, name (F-WLD-06); `privacy` postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) | Only Owner/Admin | F-WLD-06 | |
+| F-ADM-04 | P1 | Zone settings: name (F-WLD-06); `privacy` postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) | Only Owner/Admin | F-WLD-06 | |
 | F-ADM-05 | P1 | Moderation: remove, ban from the xóm, mute, delete messages, hide files, view reports | Removed: leaves the xóm ≤ 2 s, can come back if an invite is still valid; banned: cannot come back | F-ADM-02 | E3 |
 | F-ADM-06 | P2 | Xóm statistics: number of people online by hour, total focus hours, number of gatherings, Xu in/out of the fund | Only Owner/Admin; data lags ≤ 1 hour | | E5 |
 | F-ADM-07 | P2 | Changing the xóm template (bought items are kept in storage) | Only Owner; items that cannot be placed in the new template go to storage | F-ECO-09 | |
@@ -357,3 +357,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.7 | 03/12/2026 | Sprint S5 no longer lists F-GAM-05, dropped on 23/10/2026 |
 | 0.8 | 07/12/2026 | §6: sitting and waving avatar animations listed as dropped (decided by the project owner, see `_decisions.md`) |
 | 0.9 | 07/12/2026 | Security and F-MED-02: the LiveKit token lives 10 minutes (decided by the project owner, see `_decisions.md`) |
+| 0.10 | 07/12/2026 | F-ADM-04: the zone mode is no longer a setting (decided by the project owner, see `_decisions.md`) |

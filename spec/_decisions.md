@@ -641,3 +641,11 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: no Tailwind. Styles are CSS files using the `--xom-*` tokens: CSS Modules (`*.module.css`) in `apps/web`, a stylesheet per component with `xom-` prefixed classes in `packages/ui`. Radix UI primitives are used for dialog, menu, tooltip, tabs, select and switch.
 - Reason: tokens and shared components already keep the UI consistent; Tailwind adds a second naming layer to map and keep in step, and means rewriting working code. Radix is unrelated to styling and supplies keyboard behaviour, focus handling and ARIA.
 - Cost: more CSS files and class names to choose; CSS Modules keep names from colliding.
+
+## Owner/Admin may only rename a room; the mode is fixed by the template (project owner decided 07/12/2026)
+
+- **Decided by**: the project owner, 07/12/2026.
+- **Original** (spec/01 F-ADM-04, spec/05 `PATCH /spaces/:spaceId/zones/:zoneId`, spec/04 "Renaming and zone settings"): Owner/Admin change a zone's name, privacy and mode; a change to `quiet` sends a new `media:granted` with `canPublish: false`.
+- **Changed to**: Owner/Admin may only rename a room. Changing the mode is dropped for good; the mode stays fixed by the map template. Changing `privacy` stays postponed (decision of 23/10/2026). `media:revoked.reason` loses `mode_changed`. The `talk`, `quiet` and `stage` behaviour and F-WLD-13 are unchanged.
+- **Reason**: the owner does not want the mode of a room to be editable.
+- **Cost**: a xóm cannot turn a talking room into a quiet one or the reverse; a different mode needs a different template zone.

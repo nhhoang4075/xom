@@ -21,6 +21,7 @@ import { createMessageHandler } from "./message-handler.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
+import { createZoneSettingsSync } from "./zone-settings-sync.ts";
 
 export const FLUSH_INTERVAL_MS = 500;
 const FLUSH_EARLY_THRESHOLD = 200;
@@ -355,6 +356,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       revokeMedia,
     });
     const onZoneConfigured = createZoneAccessSync({ db, log, now, runtimes });
+    const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
@@ -363,6 +365,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       },
       async (event) => {
         onMemberLeft(event);
+        await onZoneSettings(event);
         await onZoneConfigured(event);
       },
     );
