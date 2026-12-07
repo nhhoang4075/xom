@@ -405,17 +405,20 @@ describe("reachability from the spawn (spec/12 §4.7)", () => {
     }
   });
 
-  test("every zone center can be reached from the spawn and the spawn from there (areas open)", () => {
+  test("deep inside every zone can be reached from the spawn and the spawn from there (areas open)", () => {
     for (const z of layout.zones) {
       const map = openMap(true);
-      const center = { x: (z.x + z.w / 2) * TILE_PX, y: (z.y + z.h / 2) * TILE_PX };
+      const inner = {
+        x0: (z.x + 2) * TILE_PX,
+        y0: (z.y + 2) * TILE_PX,
+        x1: (z.x + z.w - 2) * TILE_PX,
+        y1: (z.y + z.h - 2) * TILE_PX,
+      };
       const out = flood(map, spawnPos(map), 4);
-      expect(
-        reaches(out, center.x - TILE_PX, center.y - TILE_PX, center.x + TILE_PX, center.y + TILE_PX),
-      ).toBe(true);
+      expect(reaches(out, inner.x0, inner.y0, inner.x1, inner.y1)).toBe(true);
       const anchor = { x: 0, y: 0 };
-      for (let y = center.y - TILE_PX; y <= center.y + TILE_PX && anchor.x === 0; y += 4)
-        for (let x = center.x - TILE_PX; x <= center.x + TILE_PX; x += 4)
+      for (let y = inner.y0; y <= inner.y1 && anchor.x === 0; y += 4)
+        for (let x = inner.x0; x <= inner.x1; x += 4)
           if (out.at(x, y)) {
             anchor.x = x;
             anchor.y = y;

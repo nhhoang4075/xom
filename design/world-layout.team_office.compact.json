@@ -50,7 +50,7 @@
    "privacy": "open",
    "capacity": 10,
    "x": 1,
-   "y": 3,
+   "y": 4,
    "w": 13,
    "h": 10
   },
@@ -61,7 +61,7 @@
    "privacy": "open",
    "capacity": 6,
    "x": 15,
-   "y": 3,
+   "y": 4,
    "w": 10,
    "h": 10
   },
@@ -72,9 +72,9 @@
    "privacy": "open",
    "capacity": 12,
    "x": 18,
-   "y": 22,
+   "y": 23,
    "w": 23,
-   "h": 12
+   "h": 11
   },
   {
    "key": "zone:pantry",
@@ -83,9 +83,9 @@
    "privacy": "open",
    "capacity": 8,
    "x": 1,
-   "y": 22,
+   "y": 23,
    "w": 16,
-   "h": 12
+   "h": 11
   },
   {
    "key": "zone:garden",
@@ -93,10 +93,10 @@
    "mode": "talk",
    "privacy": "open",
    "capacity": 12,
-   "x": 44,
-   "y": 19,
-   "w": 14,
-   "h": 14,
+   "x": 42,
+   "y": 18,
+   "w": 17,
+   "h": 16,
    "area": "garden"
   },
   {
@@ -105,10 +105,10 @@
    "mode": "stage",
    "privacy": "open",
    "capacity": 50,
-   "x": 45,
+   "x": 44,
    "y": 4,
-   "w": 13,
-   "h": 12,
+   "w": 15,
+   "h": 13,
    "area": "event-hall"
   }
  ],

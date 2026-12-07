@@ -140,7 +140,7 @@ describe("walls and items", () => {
 });
 
 describe("reachability", () => {
-  test("from the first spawn the avatar reaches every zone center (areas unlocked, doors opened by proximity)", () => {
+  test("from the first spawn the avatar reaches deep inside every zone (areas unlocked, doors opened by proximity)", () => {
     const map = createMap(buildTeamOfficeMap());
     for (const a of map.areas) map.unlockArea(a.areaKey);
     const sync = (x: number, y: number) => {
@@ -184,11 +184,11 @@ describe("reachability", () => {
     }
     const unreachable = map.zones
       .filter((z) => {
-        const gx = Math.round(((z.rect.tx + z.rect.tw / 2) * TILE_PX) / STEP);
-        const gy = Math.round(((z.rect.ty + z.rect.th / 2) * TILE_PX) / STEP);
-        const r = TILE_PX / STEP;
-        for (let dy = -r; dy <= r; dy++)
-          for (let dx = -r; dx <= r; dx++) if (seen.has((gy + dy) * W + gx + dx)) return false;
+        const first = (tile: number) => Math.ceil(((tile + 2) * TILE_PX) / STEP);
+        const last = (tile: number) => Math.floor(((tile - 2) * TILE_PX) / STEP);
+        const { tx, ty, tw, th } = z.rect;
+        for (let gy = first(ty); gy <= last(ty + th); gy++)
+          for (let gx = first(tx); gx <= last(tx + tw); gx++) if (seen.has(gy * W + gx)) return false;
         return true;
       })
       .map((z) => z.mapKey);

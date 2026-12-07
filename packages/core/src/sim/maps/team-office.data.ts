@@ -85,7 +85,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       mode: "talk",
       rect: {
         tx: 1,
-        ty: 3,
+        ty: 4,
         tw: 13,
         th: 10,
       },
@@ -97,7 +97,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       mode: "talk",
       rect: {
         tx: 15,
-        ty: 3,
+        ty: 4,
         tw: 10,
         th: 10,
       },
@@ -109,9 +109,9 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       mode: "quiet",
       rect: {
         tx: 18,
-        ty: 22,
+        ty: 23,
         tw: 23,
-        th: 12,
+        th: 11,
       },
     },
     {
@@ -121,9 +121,9 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       mode: "talk",
       rect: {
         tx: 1,
-        ty: 22,
+        ty: 23,
         tw: 16,
-        th: 12,
+        th: 11,
       },
     },
     {
@@ -132,10 +132,10 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       privacy: "open",
       mode: "talk",
       rect: {
-        tx: 44,
-        ty: 19,
-        tw: 14,
-        th: 14,
+        tx: 42,
+        ty: 18,
+        tw: 17,
+        th: 16,
       },
     },
     {
@@ -144,10 +144,10 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       privacy: "open",
       mode: "stage",
       rect: {
-        tx: 45,
+        tx: 44,
         ty: 4,
-        tw: 13,
-        th: 12,
+        tw: 15,
+        th: 13,
       },
     },
   ],
