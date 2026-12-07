@@ -8,7 +8,10 @@
   },
   "description": "Implementations of the ports in @xom/core/ports: real third-party SDKs/APIs and fakes.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./media/fake": "./src/media/fake.ts",
+    "./media/fake-client": "./src/media/fake-client.ts",
+    "./media/livekit-client": "./src/media/livekit-client.ts"
   },
   "scripts": {
     "test": "bun test",
@@ -20,6 +23,7 @@
     "bullmq": "6.4.0",
     "ioredis": "6.0.0",
     "jose": "6.2.12",
+    "livekit-client": "2.25.0",
     "livekit-server-sdk": "2.20.1"
   },
   "devDependencies": {
