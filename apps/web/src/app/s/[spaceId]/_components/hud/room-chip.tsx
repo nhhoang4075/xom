@@ -1,62 +1,49 @@
 "use client";
 
-import { Badge, Button, Card } from "@xom/ui";
+import { isLockableZone } from "@xom/core/rules/zone";
+import { Icon, Switch } from "@xom/ui";
+import { Lock, LockOpen } from "lucide-react";
 import type { ZoneView } from "#src/lib/world/model.ts";
-import { LockIcon, UnlockIcon } from "./hud-icons.tsx";
-
-const MODE_LABELS: Record<string, string> = {
-  talk: "Trò chuyện",
-  quiet: "Yên lặng",
-  stage: "Sân khấu",
-};
+import surface from "./hud-surface.module.css";
+import styles from "./room-chip.module.css";
 
 export function RoomChip({
   zone,
-  peopleCount,
   onLock,
   onUnlock,
 }: {
   zone: ZoneView | undefined;
-  peopleCount: number;
   onLock: () => void;
   onUnlock: () => void;
 }) {
   if (!zone) {
     return (
-      <Card as="section" padding="none" className="hud-card hud-room" aria-label="Phòng hiện tại">
-        <span className="hud-muted">Dùng phím W A S D hoặc mũi tên để đi</span>
-      </Card>
+      <section className={`${surface.surface} ${styles.chip}`} aria-label="Phòng hiện tại">
+        <div className={styles.line}>
+          <strong>Sảnh</strong>
+        </div>
+      </section>
     );
   }
 
   return (
-    <Card
-      as="section"
-      padding="none"
-      className="hud-card hud-room"
-      aria-label="Phòng hiện tại"
-      aria-live="polite"
-    >
-      <div className="hud-row">
-        <strong className="hud-ellipsis" title={zone.name}>
+    <section className={`${surface.surface} ${styles.chip}`} aria-label="Phòng hiện tại" aria-live="polite">
+      <div className={`${styles.line} ${styles.between}`}>
+        <strong className={surface.ellipsis} title={zone.name}>
           {zone.name}
         </strong>
-        <Badge>{MODE_LABELS[zone.mode] ?? zone.mode}</Badge>
+        {isLockableZone(zone.mapKey) ? (
+          <span className={styles.lock}>
+            <Icon icon={zone.locked ? Lock : LockOpen} size={16} />
+            <Switch
+              label="Khoá phòng"
+              hideLabel
+              checked={zone.locked}
+              onCheckedChange={(next) => (next ? onLock() : onUnlock())}
+            />
+          </span>
+        ) : null}
       </div>
-      <div className="hud-row hud-row-between">
-        <span className="hud-muted">{peopleCount} người</span>
-        <Button
-          size="sm"
-          shape="pill"
-          variant={zone.locked ? "accent" : "secondary"}
-          aria-pressed={zone.locked}
-          onClick={zone.locked ? onUnlock : onLock}
-        >
-          {zone.locked ? <LockIcon /> : <UnlockIcon />}
-          Khoá phòng
-        </Button>
-      </div>
-      <span className="sr-only">{zone.locked ? "Phòng đã khoá" : "Phòng đang mở"}</span>
-    </Card>
+    </section>
   );
 }

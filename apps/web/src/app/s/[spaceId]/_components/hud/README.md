@@ -1,36 +1,37 @@
 # In-space HUD
 
-Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rules in `spec/10-ui.md` section 4.4). The map fills the screen; every HUD piece is a card floating 16 px from the edge.
+Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rules in `spec/10-ui.md` section 4.4 and 6.2, `design/screens/41-s9-s11.html` and `61-phone-space.html`). The map fills the screen; every HUD piece floats 16 px from the edge (12 px on phones).
 
 ## Files
 
 | File | Responsibility |
 | --- | --- |
-| `hud.css` | Every HUD style, plus the screen shell (`.space-screen`, `.space-stage`) and `.sr-only`. Only `--xom-*` tokens. |
-| `hud-frame.tsx` | The frame: a click-through grid with the start cluster (top left), notices (top centre), dock (bottom centre) and the side panel. Imports `hud.css`. |
-| `space-card.tsx`, `space-menu.tsx` | Space name card and its menu (create invite, back to the home page, and in development only the collision overlay toggle). |
-| `room-chip.tsx` | Room name, mode, people count and the lock toggle; the movement hint outside a room. |
-| `dock.tsx` | Chat and People toggles (`aria-pressed`), unread badge on Chat, arrow keys move focus. |
-| `side-panel.tsx` | The right panel: one of Chat or People, closed by default, close button. |
-| `side-panel-state.ts` | Pure rules: panel titles, `nextPanel` (toggle or replace), `countsAsUnread`. |
-| `use-side-panel.ts` | Open panel state; Escape closes it and focuses the map; the close button returns focus to the dock button. |
-| `use-chat-unread.ts` | Counts live `chat:message` from other people while the Chat panel is closed; opening Chat resets it. |
-| `connection-notice.tsx`, `door-notice.tsx` | Connection status banner; locked-door and own-knock cards for people outside the room. |
-| `hud-icons.tsx` | Inline SVG icons on Lucide geometry (stroke 1.75). `lucide-react` is not installed. |
-
-The knock notice for people inside the room is `../knock-card.tsx`; the panel contents are `../chat-panel.tsx` and `../member-panel.tsx`.
+| `hud-surface.module.css` | The floating-layer look every HUD card composes: HUD tokens, blur 20 with saturate 1.4, `hud-solid` fallback, `nowrap`, `pointer-events: auto`. |
+| `hud-frame.tsx`, `hud-frame.module.css` | Click-through frame that places the slots: start cluster (top left), video strip (top middle), account cluster (top right), notices, minimap, dock, panel. `data-panel` shifts the strip left, `data-band` moves everything below the connection band. |
+| `space-card.tsx` | Xóm card: name with its menu (invite, settings and administration as "Sắp có", home, development-only collision overlay), stars and level from the space, the fund as "Sắp có". |
+| `invite-dialog.tsx` | Dialog that creates an invite link and copies it. |
+| `room-chip.tsx` | Room name, mode, people count and the lock switch; "Sảnh" outside a room (a pill without the switch on phones). |
+| `video-strip.tsx`, `video-tile.tsx` | Tiles from `useMedia()`: own tile first, speaking border, mic-off icon, "+n", the "Không nối được video" tile, "Xem lưới" as "Sắp có". At most 6 tiles (2 on phones). |
+| `account-cluster.tsx` | Wallet ("Sắp có"), bell and photo menu. Hidden on phones. |
+| `minimap-slot.tsx` | Disabled placeholder where the minimap goes. Hidden below 1100 px. |
+| `dock.tsx`, `dock.module.css` | Mic, camera (pressed, off and error tones, `canPublish` disables them), the "Sắp có" buttons, Chat and Người toggles with the unread badge, "Thêm" menu. 48 high with 36 buttons on desktop, 56 and 44 on phones. |
+| `device-settings-dialog.tsx` | Dialog from "Thêm" and the arrow beside mic and camera; see "Device settings". |
+| `side-panel.tsx`, `side-panel-state.ts`, `use-side-panel.ts` | The right panel (one of Chat or Người, closed by default; a bottom sheet below 768). Escape closes it and focuses the map. |
+| `use-chat-unread.ts` | Counts `chat:message` from other people while Chat is closed. |
+| `connection-notice.tsx`, `door-notice.tsx`, `media-error-notice.tsx` | Connection band; locked-door and own-knock cards; one short line for a microphone, camera or speaker error. The knock card for people inside is `../knock-card.tsx`. |
 
 ## Notes
 
-- Cards are `Card` from `@xom/ui` with `padding="none"` and the `hud-card` class, which swaps in the HUD background, blur 20 with saturate 1.4, 1 px `hud-border`, `shadow-hud` and radius `lg`. Without `backdrop-filter` support the background is `hud-solid`. Reduced transparency is handled by the tokens (`--xom-blur-hud` and `--xom-color-hud` change).
-- `.hud-card` sets `white-space: nowrap`. Only user-provided names ellipsise (`.hud-ellipsis`, with the fixed words in their own span). Chat messages and server error lines are the two places that wrap, on purpose.
-- The frame has `pointer-events: none`; each card has `pointer-events: auto`.
-- The side panel stays mounted while closed (`hidden`) so the chat draft, the selected tab and the member list survive closing it. Its DOM sits after the dock so Tab goes from the dock into the open panel.
-- Breakpoints: 320 wide panel from 1024 to 1279; below 1024 the notices move under the start cluster; below 768 the panel is a bottom sheet. On coarse pointers and below 768 every HUD button is 44 px high.
-- `Field` inputs here omit `type`, so the global `input[type="text"]` rule in `globals.css` does not override the `Field` styles.
-- The space menu item "Hiện vùng va chạm" / "Ẩn vùng va chạm" exists only when `process.env.NODE_ENV !== "production"`. It drives `useCollisionDebug` (`apps/web/src/hooks/use-collision-debug.ts`), which `world-map.tsx` forwards to `WorldView.setCollisionDebug`. `?debug=collision` in the URL turns it on at load (development only). The Backquote key still toggles the overlay inside the world view, independent of this item.
-- Not built because the data or feature does not exist yet: stars, level and fund on the space card, settings and manage items in the space menu, video strip, wallet, minimap, the 60 second bar on the waiting card.
+- Everything media comes from `useMedia()` (`lib/media/README.md`); nothing here imports `lib/media` internals. The own tile shows the profile photo because the contract has no way to draw your own camera.
+- "Thử lại" on the video error tile only calls `clearError("room")`; the contract has no retry.
+- Controls that have no backend or media support yet are disabled and wrapped in `Soon` ("Sắp có").
+- The side panel stays mounted while closed (`hidden`) so the chat draft and the member search survive closing it.
+- The collision item in the space menu exists only when `NODE_ENV !== "production"` (`useCollisionDebug`).
+
+## Device settings
+
+Stored in `deviceSettingsStore` (key `xom:device-settings`) through `useDeviceSettings`. The media layer applies camera, microphone and speaker ids, the volume and `videoReceive` `audio_only`. Background blur, outgoing quality, "Tiết kiệm dữ liệu" and the screen share mode are disabled with "Sắp có" until the layer applies them.
 
 ## Testing
 
-`apps/web/test/collision-debug.test.tsx` checks the dev toggle hook outside production. `apps/web/test/space-hud.test.tsx` renders the dock, room chip, side panel and knock card to static markup, checks the pure panel rules, and reads `hud.css` for the spec values (tokens, blur, fallback, click-through, nowrap, 320 and 44 px breakpoints).
+`apps/web/test/space-hud.test.tsx` renders the dock, strip, notices, room chip, side panel and knock card to static markup (with a `MediaContext.Provider`), checks the pure panel rules, and reads the module CSS for the spec values (tokens, blur, fallback, click-through, 360, 320, 48 and 56 dock, 160 by 100 tiles).

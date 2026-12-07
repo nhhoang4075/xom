@@ -51,10 +51,12 @@ export default function VerifyPage() {
 
   return (
     <CenteredCard>
-      <span className={`${page.chipIcon} ${page.chipIconLarge}`}>
-        <Icon icon={Send} size={24} />
-      </span>
-      <h1 className={page.title2xl}>Xác nhận đăng nhập</h1>
+      <div className={page.titleRow}>
+        <span className={`${page.chipIcon} ${page.chipIconLarge}`}>
+          <Icon icon={Send} size={24} />
+        </span>
+        <h1 className={page.title2xl}>Xác nhận đăng nhập</h1>
+      </div>
       {token === null ? (
         <>
           <FormError>Link không hợp lệ</FormError>

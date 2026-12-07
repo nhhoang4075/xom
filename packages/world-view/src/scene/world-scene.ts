@@ -12,6 +12,7 @@ import type { RenderMap } from "#src/maps/render-map.ts";
 import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
+import { NameTags } from "#src/scene/name-tags.ts";
 import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
 import { PathOverlay } from "#src/scene/path-overlay.ts";
 import { addTileLayers, loadTilesets } from "#src/scene/tile-layers.ts";
@@ -74,7 +75,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.zones = new ZoneOverlay(this, map, colors);
     this.path = new PathOverlay(this, colors.self);
-    this.avatars = new AvatarSprites(this, colors, this.opts.assetBase);
+    this.avatars = new AvatarSprites(this, colors, this.opts.assetBase, new NameTags(this));
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
     this.zoomState = new ZoomState(this.mapPx);

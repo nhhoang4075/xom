@@ -662,3 +662,46 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the top bar also has a theme switch (light, dark, follow system) that saves the same account setting.
 - Reason: the setting was hard to find.
 
+## The lobby chip shows only the name (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2, `11-screens.md` S10 room chip): outside rooms the chip reads "Sảnh · nói chuyện khi lại gần".
+- Decision: it reads "Sảnh".
+- Reason: shorter; the hint is not needed.
+
+## The room chip drops the mode and people count (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2, `11-screens.md` S10): the room chip shows the room name, mode and number of people.
+- Decision: it shows the room name and the lock switch; the mode label and the people count are removed.
+- Reason: explanatory labels the owner does not want; the People panel already lists who is there.
+
+## Zones are not drawn on the map (project owner decided 07/12/2026)
+
+- Original choice (`12-world.md`, map indicators table): zone name labels at every zoom level, and a tint with an outline around each zone.
+- Decision: the map shows no zone outline, tint or name. The room name stays in the room chip.
+- Reason: the outlines and corner names clutter the map.
+- Cost: the lock state of a zone is no longer shown on the map by the label; the lock switch in the room chip and the door show it.
+
+## Character names above the head, in the HUD font (project owner decided 07/12/2026)
+
+- Original choice (`12-world.md` indicators table): names under the feet; the canvas text used the system font.
+- Decision: names are drawn above the head in the same font as the HUD (`font.sans`), medium weight, no outline. Names are DOM elements laid over the canvas and positioned from the camera each frame, so the text is rendered by the browser; speech bubbles stay in the canvas and sit above the name.
+- Reason: the name was blurry, in a different font from the HUD, and was easy to miss under the feet.
+
+## Minimum camera zoom 0.5 (project owner decided 07/12/2026)
+
+- Original choice: presets down to 0.375 and 0.25 plus the fit-the-map zoom (`spec/12-world.md` §3.1), giving an overview where avatars become dots.
+- Decision: the camera never zooms out below 0.5 (16 px/tile). The 0.375 and 0.25 presets are removed and the fit-the-map zoom is offered only when it is 0.5 or larger.
+- Reason: the overview shrinks the map to a small picture in the middle of the screen, which is not useful.
+
+## Room chip lock switch without a visible label (project owner decided 07/12/2026)
+
+- Original choice: the room chip showed the text "Khoá phòng" next to the switch (`spec/10-ui.md` §6).
+- Decision: padlock icon and switch only. The label stays as the switch's accessible name.
+- Reason: the text made the chip crowded and cut the zone name.
+
+## Shared zones cannot be locked (project owner decided 07/12/2026)
+
+- Original choice: any `open` zone could be locked by a member standing in it (`spec/02-domain.md` §2, `zone.lock`).
+- Decision: the coffee corner (`pantry`) and the quiet corners (`focus`, `quiet-corner`) are shared spaces and cannot be locked. The server refuses `zone:lock` there with `forbidden` and the room chip shows no lock switch.
+- Reason: they are common spaces everyone must be able to enter.
+

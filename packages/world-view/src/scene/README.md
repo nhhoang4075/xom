@@ -15,11 +15,12 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | `shadow-texture.ts` | Builds the shared soft ellipse shadow texture on a canvas (once per game) |
 | `collision-overlay.ts` | `CollisionOverlay`: debug drawing of obstacles, door triggers, locked area bounds and gate tiles, zone outlines and avatar foot boxes from `@xom/core` collision data |
 | `avatar-sprites.ts` | `AvatarSprites`: one sprite per avatar (feet at the origin), its shadow, the far-zoom dot, texture and animation choice, own-avatar camera target |
-| `avatar-labels.ts` | `AvatarLabel`: name under the feet and chat bubble above the head, created when shown and destroyed when hidden |
+| `avatar-labels.ts` | `AvatarLabel`: name tag (DOM, via `name-tags.ts`) and chat bubble above the head |
+| `name-tags.ts` | `NameTags`: DOM layer over the canvas holding the character names, placed from the camera after each render |
 | `look-textures.ts` | Phaser side of the look cache: `publishLookTexture` (sprite sheet plus 13 animations), `retireLookTexture`, canvas factory, sheet fetch |
 | `dot-texture.ts` | The shared white dot texture of the far zoom level (tinted by presence) |
 | `path-overlay.ts` | `PathOverlay`: faint dots (own-avatar colour, alpha 0.5, shadow depth) along `WorldViewSource.path()` |
-| `zone-overlay.ts` | Zone tint and outline (floor level) and zone labels (indicators, constant on-screen size) |
+| `zone-overlay.ts` | Locked area tint only (floor level). Zones are not drawn: no tint, outline or name on the map |
 | `label-text-style.ts` | Font and text resolution (device pixel ratio, at most 2) shared by avatar labels and zone labels |
 | `depth.ts` | `DEPTH` values of each layer group, `worldDepth(x, y, layer)` and `itemDepth(item)` |
 

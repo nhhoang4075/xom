@@ -14,6 +14,8 @@ Shared UI components of the web app that are not tied to one route.
 | `theme-menu.tsx` | `ThemeMenu`: light, dark or follow-system switch in the top bar; saves the account `theme` setting optimistically. |
 | `soon.tsx` | `Soon`: "Sắp có" tooltip around a disabled control. |
 | `map-preview.tsx` | `MapPreview`: draws a template's real map (void, zones and areas only, no furniture) from `templateMap`; nothing is invented. |
+| `device-pickers.tsx` | `DevicePickers`: camera, micro and speaker selects, speaker test and the blur switch ("Sắp có"), shared by the device check and the device settings dialog. |
+| `soon-menu-item.ts` | `soonMenuItem`: a disabled menu item that shows "Sắp có". |
 | `form-message.tsx` | `FormError` and `Hint` text. |
 | `system-message.tsx` | `SystemMessage`: layout of the not-found and error screens (S20). |
 | `*.module.css` | Styles of the component with the same name. |

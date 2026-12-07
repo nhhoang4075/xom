@@ -1,0 +1,28 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+}
+
+.label {
+  flex: none;
+  width: 72px;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.control {
+  flex: 1;
+  min-width: 0;
+}
+
+.blur {
+  display: flex;
+  width: 100%;
+}
+
+.blur > :global(.xom-switch) {
+  flex: 1;
+}

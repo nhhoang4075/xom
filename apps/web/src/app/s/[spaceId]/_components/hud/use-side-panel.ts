@@ -10,6 +10,8 @@ export function useSidePanel(focusMap: () => void) {
     setPanel((current) => nextPanel(current, id));
   }, []);
 
+  const open = useCallback((id: PanelId) => setPanel(id), []);
+
   const closeToOpener = useCallback(() => {
     setPanel(null);
     opener.current?.focus();
@@ -27,5 +29,5 @@ export function useSidePanel(focusMap: () => void) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [panel, focusMap]);
 
-  return { panel, toggle, closeToOpener };
+  return { panel, toggle, open, closeToOpener };
 }

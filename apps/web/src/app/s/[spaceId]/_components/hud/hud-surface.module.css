@@ -1,0 +1,30 @@
+.surface {
+  box-sizing: border-box;
+  border: 1px solid var(--xom-color-hud-border);
+  border-radius: var(--xom-radius-lg);
+  background: var(--xom-color-hud);
+  box-shadow: var(--xom-shadow-hud);
+  backdrop-filter: blur(var(--xom-blur-hud)) saturate(1.4);
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .surface {
+    background: var(--xom-color-hud-solid);
+  }
+}
+
+.pill {
+  border-radius: var(--xom-radius-full);
+}
+
+.ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.muted {
+  color: var(--xom-color-text-muted);
+}

@@ -4,13 +4,13 @@ import {
   bubbleLines,
   bubbleText,
   bubbleVisible,
-  labelExpired,
   nameVisible,
 } from "#src/avatar/label-rules.ts";
 import type { ZoomLevel } from "#src/camera/zoom.ts";
 import { FRAME_HEIGHT } from "#src/look/sheet-layout.ts";
 import { indicatorDepth } from "#src/scene/depth.ts";
-import { LABEL_FONT, labelResolution } from "#src/scene/label-text-style.ts";
+import { labelFont, labelResolution } from "#src/scene/label-text-style.ts";
+import type { NameTag, NameTags } from "#src/scene/name-tags.ts";
 import type { WorldColors } from "#src/scene-input.ts";
 
 const BUBBLE_FILL = 0xffffff;
@@ -22,7 +22,8 @@ const BUBBLE_PAD_Y = 5;
 const BUBBLE_TAIL = 6;
 const BUBBLE_WRAP_WIDTH = 150;
 const BUBBLE_ABOVE_HEAD = 4;
-const NAME_BELOW_FEET = 3;
+const HEAD_TOP_OFFSET = 12;
+const NAME_LINE_HEIGHT = 16;
 
 export interface LabelInput {
   displayName: string;
@@ -48,7 +49,7 @@ class BubbleBox {
     this.background = scene.add.graphics();
     this.text = scene.add
       .text(0, 0, "", {
-        fontFamily: LABEL_FONT,
+        fontFamily: labelFont(),
         fontSize: "12px",
         color: BUBBLE_TEXT,
         align: "center",
@@ -61,7 +62,7 @@ class BubbleBox {
 
   place(x: number, y: number, scale: number, depth: number): void {
     this.box
-      .setPosition(x, y - FRAME_HEIGHT - BUBBLE_ABOVE_HEAD)
+      .setPosition(x, y - FRAME_HEIGHT + HEAD_TOP_OFFSET - BUBBLE_ABOVE_HEAD - NAME_LINE_HEIGHT)
       .setScale(scale)
       .setDepth(depth);
   }
@@ -90,14 +91,16 @@ class BubbleBox {
 }
 
 export class AvatarLabel {
-  private name: Phaser.GameObjects.Text | undefined;
-  private nameHiddenSince: number | null = null;
+  private readonly name: NameTag;
   private bubble: BubbleBox | undefined;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly colors: WorldColors,
-  ) {}
+    tags: NameTags,
+  ) {
+    this.name = tags.create();
+  }
 
   update(input: LabelInput): void {
     this.updateName(input);
@@ -105,31 +108,12 @@ export class AvatarLabel {
   }
 
   private updateName(input: LabelInput): void {
-    const { now, x, y, scale, isSelf } = input;
     if (!nameVisible(input.level, input)) {
-      this.name?.setVisible(false);
-      this.nameHiddenSince ??= now;
-      if (labelExpired(this.nameHiddenSince, now)) {
-        this.name?.destroy();
-        this.name = undefined;
-      }
+      this.name.hide();
       return;
     }
-    this.nameHiddenSince = null;
-    this.name ??= this.scene.add
-      .text(0, 0, "", {
-        fontFamily: LABEL_FONT,
-        fontSize: "12px",
-        color: this.colors.text,
-        resolution: labelResolution(),
-      })
-      .setOrigin(0.5, 0);
-    if (this.name.text !== input.displayName) this.name.setText(input.displayName);
-    this.name
-      .setVisible(true)
-      .setScale(scale)
-      .setPosition(x, y + NAME_BELOW_FEET * scale)
-      .setDepth(indicatorDepth("name", isSelf));
+    const { x, y, scale } = input;
+    this.name.set(input.displayName, this.colors.text, x, y - FRAME_HEIGHT + HEAD_TOP_OFFSET * scale);
   }
 
   private updateBubble(input: LabelInput): void {
@@ -144,7 +128,7 @@ export class AvatarLabel {
   }
 
   destroy(): void {
-    this.name?.destroy();
+    this.name.remove();
     this.bubble?.destroy();
   }
 }

@@ -8,6 +8,10 @@ React hooks shared by several routes.
 | --- | --- |
 | `use-optimistic-patch.ts` | `useOptimisticPatch`: optimistic save on top of `useQuery` and `useMutation` with a `scope`, so saves run one after another (spec/10-ui.md section 6.3). |
 | `use-stored-state.ts` | `useStoredState(key, schema, fallback, area)`: state kept on this machine (spec/10-ui.md section 6.4). The first render gives the fallback, storage is read afterwards. |
+| `use-media-query.ts` | `useMediaQuery`, `usePhone` (`max-width: 767px`); false on the server. |
+| `use-device-settings.ts` | `useDeviceSettings`: the stored `DeviceSettings` and a patch function. |
+| `use-media-devices.ts` | `useMediaDevices`: cameras, microphones and speakers, refreshed on `devicechange`. |
+| `use-device-stream.ts`, `use-mic-level.ts` | Preview stream of one device with its problem (`prompt`, `blocked`, `missing`, `busy`) and the 0 to 8 microphone level. |
 | `use-collision-debug.ts` | `useCollisionDebug`: toggle for the collision debug overlay. |
 
 ## Notes

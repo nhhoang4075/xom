@@ -135,7 +135,7 @@ The Phaser map covers the whole screen; the HUD is floating cards 16 px from the
 │┌Nhóm CTDL ▾ ★★★ · Cấp 2┐   ┌(v)┐┌(v)┐┌(v)┐┌+2┐            ┌🪙 1.240┐ 🔔 (ả)│
 ││Quỹ xóm 3.420 Xu       │   └───┘└───┘└───┘└──┘            └────────┘       │
 │└───────────────────────┘                                                    │
-│┌Phòng họp A · Trò chuyện┐                                                   │
+│┌Phòng họp A             ┐                                                   │
 ││5 người · 🔒 Khoá phòng  │                                                   │
 ││◔ Tập trung 18:24 · 25/5 │          (map, own character in middle)           │
 │└────────────────────────┘                                                   │
@@ -152,7 +152,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 | Region | Position | Content | Notes |
 |---|---|---|---|
 | Xóm card | Top left | Xóm name (menu: invite, settings in this xóm, xóm administration, leave xóm), space stars, space level, xóm fund | Click the fund → xóm fund panel |
-| Room chip | Below the xóm card | Room name, mode, number of people, room lock, shared rhythm, "Đang có lịch: …" (Scheduled now: …) | Outside rooms: "Sảnh · nói chuyện khi lại gần" (Lobby · talk when close) |
+| Room chip | Below the xóm card | Room name, room lock, shared rhythm, "Đang có lịch: …" (Scheduled now: …) | Outside rooms: "Sảnh" (Lobby) |
 | Video strip | Top middle | 160×100 video tiles of connected people (nearby or same room), at most 6 tiles + "+n"; button "Xem lưới" (View grid) | You are always the first tile (the same size as the others, can be hidden) |
 | Wallet and notifications | Top right | Xu wallet chip, bell, profile photo (menu: profile, look, status, settings, sign out) | "+5 Xu" flies out of the wallet chip |
 | Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + "Xem toàn cảnh" (Overview) | Can be hidden |
@@ -371,3 +371,5 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 07/12/2026 | 0.4 | S10 video strip: your own tile has the same size as the others (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 0.5 | S2, S7, S8, S20: shorter notices (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 0.6 | Common frame: theme switch in the top bar (approved by the project owner, see `_decisions.md`) |
+| 07/12/2026 | 0.7 | S10: the lobby chip reads "Sảnh" only (approved by the project owner, see `_decisions.md`) |
+| 07/12/2026 | 0.8 | S10: the room chip drops the mode and people count (approved by the project owner, see `_decisions.md`) |

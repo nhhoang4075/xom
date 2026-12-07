@@ -5,6 +5,12 @@ export type Role = (typeof ROLES)[number];
 export type ZonePrivacy = (typeof ZONE_PRIVACIES)[number];
 export type KnockOutcome = (typeof KNOCK_OUTCOMES)[number];
 
+export const SHARED_ZONE_KEYS: readonly string[] = ["pantry", "focus", "quiet-corner"];
+
+export function isLockableZone(mapKey: string): boolean {
+  return !SHARED_ZONE_KEYS.includes(mapKey);
+}
+
 export const KNOCK_TTL_MS = 60 * SECOND_MS;
 export const KNOCK_RETRY_AFTER_MS = 30 * SECOND_MS;
 export const KNOCK_MAX_PER_WINDOW = 3;

@@ -44,7 +44,7 @@ export default function InvitePage() {
     setError(null);
     try {
       await api.acceptInvite(code);
-      router.replace(`/s/${preview.data.spaceId}`);
+      router.replace(`/s/${preview.data.spaceId}/prejoin`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 410) setExpired(true);
       else setError(e instanceof ApiError ? e.message : "Không vào được xóm");

@@ -1,0 +1,12 @@
+.screen {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--xom-color-bg-subtle);
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: var(--xom-z-canvas);
+}

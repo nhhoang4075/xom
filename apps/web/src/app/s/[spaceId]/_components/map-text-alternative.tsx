@@ -2,7 +2,7 @@ import type { WorldModel } from "#src/lib/world/model.ts";
 
 export function MapTextAlternative({ model }: { model: WorldModel }) {
   return (
-    <section className="sr-only" aria-label="Nội dung thay thế của bản đồ">
+    <section className="xom-visually-hidden" aria-label="Nội dung thay thế của bản đồ">
       <h3>Các phòng trong xóm</h3>
       <ul>
         {[...model.zones.values()].map((z) => (

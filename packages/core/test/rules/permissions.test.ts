@@ -17,6 +17,9 @@ describe("can", () => {
     expect(can("member", "zone.lock", { inZone: false })).toBe(false);
     expect(can("guest", "zone.lock", { inZone: true })).toBe(false);
     expect(can("member", "zone.lock", { inZone: true, zonePrivacy: "private" })).toBe(false);
+    expect(can("member", "zone.lock", { inZone: true, zonePrivacy: "open", zoneLockable: false })).toBe(
+      false,
+    );
   });
   test("answer a knock: anyone inside the zone", () => {
     expect(can("guest", "zone.answer_knock", { inZone: true })).toBe(true);

@@ -2,7 +2,6 @@
 
 import { createMap, templateMap } from "@xom/core/sim";
 import type { Member, Space } from "@xom/protocol";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -17,32 +16,28 @@ import { WorldModel } from "#src/lib/world/model.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { MediaProvider } from "#src/providers/media-provider.tsx";
+import { useToast } from "#src/providers/toast.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
+import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
 import { DoorNotice } from "./_components/hud/door-notice.tsx";
 import { HudFrame } from "./_components/hud/hud-frame.tsx";
+import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
+import { MinimapSlot } from "./_components/hud/minimap-slot.tsx";
 import { RoomChip } from "./_components/hud/room-chip.tsx";
 import { SidePanel } from "./_components/hud/side-panel.tsx";
 import { SpaceCard } from "./_components/hud/space-card.tsx";
 import { useChatUnread } from "./_components/hud/use-chat-unread.ts";
 import { useSidePanel } from "./_components/hud/use-side-panel.ts";
+import { VideoStrip } from "./_components/hud/video-strip.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
+import { LoadingCover } from "./_components/loading-cover.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
+import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { WorldMap } from "./_components/world-map.tsx";
+import styles from "./space-screen.module.css";
 
-/** Chữ hiển thị trên thanh đầu cho từng {@link ConnStatus}. */
-const STATUS_TEXT: Record<ConnStatus, string> = {
-  connecting: "Đang kết nối…",
-  open: "",
-  reconnecting: "Mất kết nối, đang nối lại…",
-  closed: "Đã ngắt kết nối.",
-};
-
-/**
- * Màn hình trong xóm `/s/<spaceId>` (S10, spec/11): bản đồ ({@link WorldMap}, Phaser), HUD khoá phòng / xin vào, danh sách thành viên và chat.
- * REST: `GET /spaces/:id`, `GET /spaces/:id/members`. Realtime qua {@link WorldClient}: nhận `space:snapshot`, `avatars:delta`, `zone:*`, `chat:*` vào {@link WorldModel}; gửi `avatar:move` (phím WASD/mũi tên), `chat:send`, `zone:lock`/`unlock`, `zone:knock`/`cancel_knock`/`answer`.
- */
 const TICK_CHECK_MS = 10;
 
 export default function SpacePage() {
@@ -80,33 +75,28 @@ export default function SpacePage() {
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
   const [space, setSpace] = useState<Space | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
-  const { panel, toggle: togglePanel, closeToOpener } = useSidePanel(focusMap);
+  const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
+  const { toast } = useToast();
   const { unread, observe: observeChat } = useChatUnread(panel === "chat");
-
-  // space info + member list
   useEffect(() => {
     if (!me) return;
     api
       .space(spaceId)
       .then(setSpace)
-      .catch(() => setLoadError("Không mở được xóm này."));
+      .catch(() => setLoadError(true));
     api
       .members(spaceId)
       .then((r) => setMembers(r.items))
       .catch(() => {});
   }, [me, spaceId]);
-
-  // The predictor uses the same template map as the server; no prediction until it is known.
   const templateKey = space?.templateKey;
   useEffect(() => {
     if (templateKey) model.setMap(createMap(templateMap(templateKey)));
   }, [model, templateKey]);
-
-  // realtime connection
   useEffect(() => {
     if (!me) return;
     const client = new WorldClient(spaceId, {
@@ -117,7 +107,6 @@ export default function SpacePage() {
         if (msg.type === "space:snapshot") tickRunner.resync();
         if (change === "state") {
           rerender();
-          // someone new may have joined the xóm since we loaded the member list
           if (msg.type === "avatar:joined" || msg.type === "space:snapshot")
             api
               .members(spaceId)
@@ -142,8 +131,6 @@ export default function SpacePage() {
       clientRef.current = null;
     };
   }, [me, spaceId, model, tickRunner, mediaSession, rerender, observeChat]);
-
-  // keyboard → movement intents (chỉ khi bản đồ đang có focus theo spec/10-ui.md §7.1)
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const k = moveKey(e.code);
@@ -171,24 +158,11 @@ export default function SpacePage() {
       clearInterval(timer);
     };
   }, [heldKeys, tickRunner, model]);
-
-  // 1 Hz tick so timed prompts (blocked hint, knock expiry) disappear by themselves
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
-
-  if (!me) return <main className="center">Đang tải…</main>;
-  if (loadError)
-    return (
-      <main className="center">
-        <div className="card narrow stack">
-          <p className="error">{loadError}</p>
-          <Link href="/">Về trang chính</Link>
-        </div>
-      </main>
-    );
 
   const zoneId = model.selfZoneId;
   const zone = zoneId ? model.zones.get(zoneId) : undefined;
@@ -198,18 +172,18 @@ export default function SpacePage() {
   const myKnock = model.myKnock;
   const myKnockZone = myKnock ? model.zones.get(myKnock.zoneId) : undefined;
 
-  const peopleInZone = zoneId ? [...model.avatars.values()].filter((a) => a.zoneId === zoneId).length : 0;
-  const connectionText =
-    status === "closed" && statusDetail
-      ? statusDetail === "forbidden"
-        ? "Bạn không phải thành viên của xóm này."
-        : "Không vào được xóm."
-      : STATUS_TEXT[status];
+  if (!me) return <main className="center">Đang tải…</main>;
+  if (loadError) return <SpaceError kind="load_failed" />;
+  if (status === "closed" && statusDetail) return <SpaceError kind={spaceErrorKind(statusDetail)} />;
+
+  const bandText =
+    status === "reconnecting" ? "Mất kết nối. Đang thử lại…" : status === "closed" ? "Đã ngắt kết nối." : "";
+  const loading = !model.ready || !space;
 
   return (
     <MediaProvider session={mediaSession} canUseKeys={canUseMediaKeys}>
-      <div className="space-screen">
-        <main className="space-stage">
+      <div className={styles.screen}>
+        <main className={styles.stage}>
           <WorldMap
             model={model}
             spaceName={space?.name}
@@ -217,36 +191,31 @@ export default function SpacePage() {
             canvasRef={canvasRef}
           />
         </main>
-        <div aria-live="assertive" className="sr-only">
-          {status === "closed" && statusDetail
-            ? statusDetail === "forbidden"
-              ? "Bạn không phải thành viên của xóm này."
-              : statusDetail === "kicked"
-                ? "Bạn đã bị mời ra khỏi xóm."
-                : "Không vào được xóm."
-            : status === "reconnecting"
-              ? "Mất kết nối, đang nối lại…"
-              : knocksForMe.length > 0 && zone
-                ? formatKnockSummary(knocksForMe, zone.name)
-                : ""}
+        <div aria-live="assertive" className="xom-visually-hidden">
+          {bandText || (knocksForMe.length > 0 && zone ? formatKnockSummary(knocksForMe, zone.name) : "")}
         </div>
+        {bandText ? <ConnectionNotice text={bandText} /> : null}
         <HudFrame
+          panelOpen={panel !== null}
+          band={bandText !== ""}
           start={
             <>
-              <SpaceCard spaceId={spaceId} name={space?.name} />
+              <SpaceCard spaceId={spaceId} space={space ?? undefined} />
               <RoomChip
                 zone={zone}
-                peopleCount={peopleInZone}
-                onLock={() => clientRef.current?.lockZone()}
+                onLock={() => {
+                  clientRef.current?.lockZone();
+                  if (zone) toast.success(`Đã khoá ${zone.name}. Người ngoài cần xin vào`);
+                }}
                 onUnlock={() => clientRef.current?.unlockZone()}
               />
             </>
           }
+          strip={<VideoStrip me={me} />}
+          trailing={<AccountCluster me={me} />}
           notices={
             <>
-              {connectionText ? (
-                <ConnectionNotice text={connectionText} tone={status === "closed" ? "danger" : "warning"} />
-              ) : null}
+              <MediaErrorNotice />
               {knocksForMe.length > 0 && zone ? (
                 <KnockCard
                   knocks={knocksForMe.map((knock) => ({
@@ -265,11 +234,14 @@ export default function SpacePage() {
                 blockedZoneName={blockedZone?.name}
                 myKnock={myKnock}
                 myKnockZoneName={myKnockZone?.name}
+                now={now}
                 onKnock={(blockedZoneId) => clientRef.current?.knock(blockedZoneId)}
                 onCancelKnock={(knockZoneId) => clientRef.current?.cancelKnock(knockZoneId)}
+                onOpenChat={() => openPanel("chat")}
               />
             </>
           }
+          minimap={<MinimapSlot />}
           dock={<Dock panel={panel} unread={unread} onToggle={togglePanel} />}
           panel={
             <SidePanel
@@ -288,6 +260,7 @@ export default function SpacePage() {
             />
           }
         />
+        {loading ? <LoadingCover name={space?.name} connecting={status === "connecting"} /> : null}
       </div>
     </MediaProvider>
   );

@@ -1,0 +1,25 @@
+.search {
+  padding: 0 var(--xom-space-4) var(--xom-space-2);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.group {
+  margin: 0;
+  padding: var(--xom-space-2) var(--xom-space-4) var(--xom-space-1);
+  color: var(--xom-color-text-muted);
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-eyebrow);
+  line-height: var(--xom-text-eyebrow-lh);
+  letter-spacing: var(--xom-text-eyebrow-tracking);
+  text-transform: uppercase;
+}
+
+.empty {
+  margin: var(--xom-space-6) var(--xom-space-4);
+  color: var(--xom-color-text-muted);
+}

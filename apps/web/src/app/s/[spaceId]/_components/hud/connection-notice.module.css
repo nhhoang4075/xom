@@ -1,0 +1,17 @@
+.band {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: var(--xom-z-knock);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xom-space-2);
+  height: 40px;
+  background: var(--xom-color-warning-soft);
+  color: var(--xom-color-warning-text);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
