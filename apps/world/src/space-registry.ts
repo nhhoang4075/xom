@@ -31,10 +31,11 @@ export interface SpaceRuntimesDeps {
   userConns: Map<string, Set<Conn>>;
   sendBytes: (conn: Conn, bytes: Uint8Array) => void;
   encode: (msg: ServerMessage) => Uint8Array | null;
+  onOutgoing: (rt: SpaceRuntime, outgoing: Outgoing[]) => void;
 }
 
 export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
-  const { db, log, newId, random, now, writer, dedup, userConns, sendBytes, encode } = d;
+  const { db, log, newId, random, now, writer, dedup, userConns, sendBytes, encode, onOutgoing } = d;
   const ready = new Map<string, SpaceRuntime>();
   const creating = new Map<string, Promise<SpaceRuntime>>();
 
@@ -71,6 +72,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       if (m.type === "message:acked" && o.to.kind === "users" && o.to.userIds[0])
         dedup.set(o.to.userIds[0], m, at);
     }
+    onOutgoing(rt, res.out);
     if (res.facts.length > 0) {
       writer.enqueue(
         res.facts.filter((f) => persistable(rt, f)).map((fact) => ({ spaceId: rt.spaceId, fact })),

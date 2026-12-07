@@ -87,6 +87,7 @@ beforeAll(async () => {
     } satisfies WorldConfig,
     db: c.db,
     clock,
+    media: new FakeMediaProvider(),
     timers: false,
     logger: quiet,
     random: () => {
@@ -857,6 +858,7 @@ describe("space lifecycle and shutdown", () => {
       config: { appEnv: "test", databaseUrl: "", port: 0, webOrigin: ORIGIN, instance: "world-test" },
       db: c.db,
       clock,
+      media: new FakeMediaProvider(),
       timers: false,
       logger: quiet,
     });

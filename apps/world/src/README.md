@@ -6,11 +6,12 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 
 | File | Responsibility |
 | --- | --- |
-| `main.ts` | Process entry point: loads config, opens the DB, creates the event bus, starts the world, and handles SIGINT/SIGTERM with `shutdown`. |
+| `main.ts` | Process entry point: loads config, opens the DB, creates the event bus and the media provider, starts the world, and handles SIGINT/SIGTERM with `shutdown`. |
 | `server.ts` | `startWorld`: the HTTP/WebSocket shell (`/health`, `/ws`), the frame pipeline, close handling, the tick loop, the housekeeping pass, and `shutdown`. |
-| `space-registry.ts` | `SpaceRuntimes`: one in-memory `SpaceSim` per space with people in it, its live connections, routing of `Outgoing` messages, and disposal of idle spaces. |
+| `space-registry.ts` | `SpaceRuntimes`: one in-memory `SpaceSim` per space with people in it, its live connections, routing of `Outgoing` messages (then handed to `onOutgoing`, which is the media grants), and disposal of idle spaces. |
+| `media-grants.ts` | `createMediaGrants`: turns the sim's `Outgoing` messages into media messages (`media:granted` after `space:snapshot` and after `zone:entered`, `media:revoked left_zone` after `zone:left`) and answers `media:renew`. It signs only through `signMediaGrant` from `@xom/services`. |
 | `connection.ts` | `Conn` (one WebSocket = one tab of one person in one space) and its state machine. |
-| `message-handler.ts` | Handles decoded client messages: `connection:ping`, `space:join`, `space:leave`, the unimplemented list, the DM check, and the dedup replay. Everything else goes to `SpaceSim.handle`. |
+| `message-handler.ts` | Handles decoded client messages: `connection:ping`, `space:join`, `space:leave`, `media:renew`, the unimplemented list, the DM check, and the dedup replay. Everything else goes to `SpaceSim.handle`. |
 | `rate-limit.ts` | `ConnectionLimiter`: per-connection sliding-window limits from each message's `rate`, plus the invalid-frame counter. |
 | `dedup.ts` | `DedupCache`: remembers `message:acked` per (user, clientMsgId) so a resent message gets the old ack. |
 | `tick-scheduler.ts` | Drift-free 15 Hz timer; see "Tick and input flow" below. |
@@ -46,7 +47,7 @@ The client side of this flow (prediction, the lead controller that decides how f
 ## Known gaps
 
 - Dedup is in memory; it must move to Redis before more than one world process runs (spec/04 §4).
-- `media:granted` is not sent yet; it needs a shared MediaToken signer in `packages/services`.
+- `media:revoked` with `mode_changed`, `removed` and `expired` is not sent yet (it needs the `zone.configured` consumer to carry the mode change; a stage zone never grants `canPublish` because nothing records who is on stage). A connection that resumes inside a zone gets the space grant again but no new zone grant until the client sends `media:renew`.
 - Files in chat (`fileId`) are rejected as `unavailable`; they need the REST upload flow first.
 - DMs reach other tabs through the local `userConns` map, so they work in one process only.
 

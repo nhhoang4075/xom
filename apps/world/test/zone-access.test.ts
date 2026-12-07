@@ -85,6 +85,7 @@ async function startOn(bus: MemoryEventBus, instance: string): Promise<WorldServ
     } satisfies WorldConfig,
     db: deps.db,
     clock,
+    media: new FakeMediaProvider(),
     bus,
     timers: false,
     logger: quiet,

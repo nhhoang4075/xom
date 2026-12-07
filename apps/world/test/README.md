@@ -8,12 +8,13 @@ Purpose: check the realtime server end to end and the tick timer on its own.
 | --- | --- | --- |
 | `tick-scheduler.test.ts` | `createTickScheduler`: tick `n` runs at `start + n × TICK_MS`; lateness does not accumulate; delay is `max(0, due − now)`; more than 5 ticks late resets the start instead of bursting; `stop` prevents further ticks. Uses a fake timer and clock. | none |
 | `world.test.ts` | Real `startWorld` on `Bun.serve` port 0. Groups: health and `loadConfig`; zones written with the space; two members (snapshot, deltas, zone lock and knock); upgrade security (single-use token, 401 cases, removed or banned member, Origin, token of another space); frames and abuse (oversized frame, `payload_too_large`, garbage bytes, pong `tick`/`late`/`slackMs`, text frames 1003, `not_joined`, protocol mismatch, join and silence timeouts, rate limit); clientMsgId dedup and zone visits; DMs; second tab and reconnect in grace; empty-space disposal and shutdown. | yes |
+| `media.test.ts` | Real world server with the fake media provider: `media:granted` for the space right after the snapshot, for a zone after `zone:entered` and `chat:history`, `canPublish` false in `quiet` and `stage` zones, `media:revoked left_zone` to the leaver only, `media:renew` allowed for the own space and zone, refused (`forbidden`) for a zone the avatar is not in and another space's room, and limited to 1 per 10 s. | yes |
 | `zone-access.test.ts` | Real world server with an event bus: a `zone.configured` event with `accessChanged` reloads `zone_access` and sends `zone:access_changed` to the affected user. | yes |
 | `member-left.test.ts` | A `member.left` BusEvent closes that user's connection in that space within 2 s, for each bus available (memory, and Redis when `TEST_REDIS_URL` is set). | yes |
 
 ## Setup
 
-- Database: `world.test.ts` uses `${TEST_DB_NAME ?? "xom_world_test"}_world`, recreated on each run and dropped at the end. `member-left.test.ts` uses `${TEST_DB_NAME ?? "xom_world_test"}_evict`.
+- Database: `world.test.ts` uses `${TEST_DB_NAME ?? "xom_world_test"}_world`, recreated on each run and dropped at the end. `member-left.test.ts` uses `${TEST_DB_NAME ?? "xom_world_test"}_evict`. `media.test.ts` uses `${TEST_DB_NAME ?? "xom_world_test"}_media`.
 - Admin connection: `TEST_DATABASE_ADMIN_URL` (default `postgres://localhost:5432/postgres`) is used to create and drop the databases.
 - Time: a `FakeClock` drives game time. The tick is run by hand (`tickOnce`) and the timers are off (`timers: false`), so the suite does not sleep for game time. The only real waits are a few milliseconds for loopback frames.
 - Ports: the server uses port 0 and reads the assigned port back, so no fixed port is used.
