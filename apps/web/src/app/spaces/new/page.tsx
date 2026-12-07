@@ -31,9 +31,8 @@ export default function NewSpacePage() {
   return (
     <OutsideFrame>
       <main className={step === 1 ? page.page : `${page.page} ${styles.narrow}`}>
-        <p className={page.eyebrow}>Tạo xóm</p>
+        <h1 className={page.eyebrow}>Tạo xóm</h1>
         <StepList current={step} />
-        {step === 1 ? <h1 className={page.title4xl}>Chọn một mẫu xóm</h1> : null}
         {step === 1 ? (
           <TemplateStep
             selected={templateKey}
