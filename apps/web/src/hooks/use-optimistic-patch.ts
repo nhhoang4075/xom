@@ -23,7 +23,6 @@ export interface OptimisticPatchOptions<T, P> {
   save: (patch: P, server: T) => Promise<T>;
   /** Có thì hiện toast thành công với chữ này (cài đặt: "Đã lưu"); không có thì không toast (cảm xúc, theo dõi). */
   successMessage?: string;
-  /** Chuyển lỗi lưu thành nội dung toast riêng; trả `undefined` để dùng lời nhắc chung. */
   errorMessage?: (error: unknown, patch: P) => string | undefined;
 }
 

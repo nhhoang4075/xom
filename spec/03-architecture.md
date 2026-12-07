@@ -71,7 +71,7 @@ In `apps/api`, `AppModule` wires ports with DI tokens: `{ provide: MEDIA, useFac
 
 ## 5. Who writes which table
 
-Each table is written by only one app; other apps read or send a `BusEvent`. Column details: `06-data.md`.
+Each table is written by only one app; other apps read or send a `BusEvent`, except for the cases listed below. Column details: `06-data.md`.
 
 | App | Writes |
 |---|---|

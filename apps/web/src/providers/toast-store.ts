@@ -5,7 +5,6 @@ export interface ToastAction {
   onClick: () => void | Promise<void>;
 }
 
-/** Chạy hành động của toast rồi luôn đóng toast sau khi hành động kết thúc. */
 export async function runToastAction(action: ToastAction, dismiss: () => void): Promise<void> {
   try {
     await action.onClick();

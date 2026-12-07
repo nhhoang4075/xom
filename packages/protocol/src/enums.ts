@@ -390,9 +390,7 @@ export const BUILD_SOURCES = ["self", "fund"] as const;
  * - Bình chọn: `vote_opened`, `vote_closed`
  * - Sự kiện: `meetup_invited`, `meetup_starting`, `meetup_commented`
  * - Xóm: `space_invited`, `member_joined`
- * - Phòng/chat: `knock` (có người xin vào phòng đang ở), `mention` (được nhắc tên trong chat)
  * - Khác: `recap_ready`, `focus_check` (hỏi thăm qua push), `chat_dm`, `report_resolved`
- * - Email định kỳ: `weekly_digest` (tóm tắt tuần của xóm)
  */
 export const NOTIFICATION_KINDS = [
   "followed",

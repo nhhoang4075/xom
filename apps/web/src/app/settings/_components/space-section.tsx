@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { FormError, Hint } from "#src/components/form-message.tsx";
 import { useOptimisticPatch } from "#src/hooks/use-optimistic-patch.ts";
+import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./space-section.module.css";
 
@@ -48,6 +49,10 @@ function SpaceRow({
         return saved;
       },
       successMessage: "Đã lưu",
+      errorMessage: (error, patch) =>
+        patch.pinned === true && error instanceof ApiError && error.code === "validation_failed"
+          ? error.message
+          : undefined,
     },
   );
 

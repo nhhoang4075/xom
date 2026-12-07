@@ -27,7 +27,6 @@ export interface WorldClientEvents {
   onMessage: (msg: ServerMessage) => void;
   /** Gọi với mỗi `connection:pong`, kèm giờ client (`performance.now()`) lúc nhận. */
   onPong: (pong: Extract<ServerMessage, { type: "connection:pong" }>, clientRecvTime: number) => void;
-  /** Gọi khi trạng thái đổi; `detail` khi `closed` có thể là lỗi REST hoặc lý do trong `connection:closing`. */
   onStatus: (status: ConnStatus, detail?: string) => void;
 }
 

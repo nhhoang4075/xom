@@ -2,7 +2,6 @@ import { api } from "#src/lib/api/endpoints.ts";
 
 /**
  * Trả về URL đọc ảnh đại diện công khai từ `photoKey` (spec/06 §6).
- * Đọc biến môi trường `NEXT_PUBLIC_FILES_URL` để trình duyệt nhận được URL sau khi Next.js đóng gói.
  * Không fallback về localhost ngoài dev/test.
  * Nếu `photoKey` null/undefined thì trả về `null`.
  */

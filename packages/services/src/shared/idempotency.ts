@@ -96,7 +96,6 @@ export async function completeIdempotency(
     .where(and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, key)));
 }
 
-/** Xoá response idempotency có `created_at` quá 24 giờ (spec/06 §8). */
 export async function deleteExpiredIdempotencyKeys(deps: Pick<Deps, "db" | "clock">): Promise<number> {
   const expiresBefore = new Date(deps.clock.now().getTime() - IDEMPOTENCY_RETENTION_MS);
   const deleted = await deps.db
