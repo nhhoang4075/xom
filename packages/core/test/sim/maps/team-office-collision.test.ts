@@ -11,6 +11,7 @@ import {
   syncDoors,
   TILE_PX,
 } from "#src/sim/index.ts";
+import { TEAM_OFFICE_DATA } from "#src/sim/maps/team-office.data.ts";
 import { buildTeamOfficeMap } from "#src/sim/maps/team-office.ts";
 import { loadDesignCollision } from "./design-collision.ts";
 
@@ -275,11 +276,26 @@ describe("doors can be walked through (areas unlocked)", () => {
 });
 
 describe("locked areas (spec/12 §4.6) and zone gating", () => {
+  test("gates cover the door tiles and the open tile next to them in the wall line", () => {
+    expect(layout.areas.map((a) => ({ key: a.key, tx: a.gate.x, ty: a.gate.y, th: a.gate.h }))).toEqual([
+      { key: "area:garden", tx: 41, ty: 18, th: 2 },
+      { key: "area:event-hall", tx: 43, ty: 13, th: 2 },
+    ]);
+    expect(TEAM_OFFICE_DATA.areas.map((a) => [a.areaKey, a.gates[0]?.ty, a.gates[0]?.th])).toEqual([
+      ["garden", 18, 3],
+      ["event-hall", 13, 3],
+    ]);
+  });
+
   test.each(layout.areas.map((a) => a.key))("%s: its gate and its inside are walls until unlocked", (key) => {
     const area = layout.areas.find((a) => a.key === key);
     if (!area) throw new Error("no area");
     const doorKey = layout.doors.find(
-      (d) => d.x === area.gate.x && d.y === area.gate.y && d.w === area.gate.w && d.h === area.gate.h,
+      (d) =>
+        d.x >= area.gate.x &&
+        d.y >= area.gate.y &&
+        d.x + d.w <= area.gate.x + area.gate.w &&
+        d.y + d.h <= area.gate.y + area.gate.h,
     )?.key;
     expect(doorKey).toBeDefined();
     const c = crossing(doorKey as string);

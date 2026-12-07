@@ -241,7 +241,7 @@ Each area is a **group layer** `area:<key>` (for example `area:garden`). Phaser 
 |---|---|---|
 | `floor`, `floor-decor`, `walls`, `wall-decor`, `over`, `collision` | 1, 2, 3, 4, 7, 8 | Draw only the part belonging to the area |
 | `decor`, `items` | 5, 6 | The area's items |
-| `meta` (object) | — | `bounds` (rect/polygon: extent of the area), `gate` (rect: tiles blocked while locked, placed at the connecting door), properties `title` ("Sân thượng" (rooftop)), `cost` (Xu, proposed) |
+| `meta` (object) | — | `bounds` (rect/polygon: extent of the area), `gate` (rect: tiles blocked while locked, placed at the connecting door; in the map data the generator extends it along the wall line over every directly adjacent tile that a character can still partly stand in, so no walkable sliver is left beside the gate), properties `title` ("Sân thượng" (rooftop)), `cost` (Xu, proposed) |
 
 - Root layers contain nothing inside an area's `bounds`. The exported map still contains every area.
 - Area not yet opened: the client **does not create** the sub-layers, covers `bounds` with a **construction site** layer (tileset `construction`: bare ground, barriers, signs) with a construction project (Build) progress bar. World blocks every tile in `bounds` and the `gate` tiles.
@@ -455,3 +455,4 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 03/12/2026 | §5: at the same `y`, a wall tile beats characters and items (plus 0.05), so a character does not jump in front of a wall when the feet touch the sort line (see `_decisions.md`). |
 | 03/12/2026 | §4.3a: doors carry `areaKey` and `zoneKey` ready in the map data, inferred once by the data generator tool, instead of guessing from geometry at run time; the door picture takes its state from the gates (see `_decisions.md`). |
 | 03/12/2026 | §4.6, §8.1: area names follow the decision of 03/11/2026; §8.4: the `cozy_house` whiteboard is in the living room; §10: three look layers (approved by the project owner, see `_decisions.md`) |
+| 03/12/2026 | §4.6: the map data `gate` of an area covers the door tiles and the walkable tiles next to them in the wall line, derived by the data generator (see `_decisions.md`). |
