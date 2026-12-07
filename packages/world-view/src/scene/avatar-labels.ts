@@ -22,7 +22,7 @@ const BUBBLE_PAD_Y = 5;
 const BUBBLE_TAIL = 6;
 const BUBBLE_WRAP_WIDTH = 150;
 const BUBBLE_ABOVE_HEAD = 4;
-const HEAD_TOP_OFFSET = 26;
+const HEAD_TOP_OFFSET = 12;
 const NAME_LINE_HEIGHT = 16;
 
 export interface LabelInput {
