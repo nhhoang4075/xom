@@ -1,0 +1,30 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+}
+
+.head,
+.space,
+.error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xom-space-3);
+}
+
+.title {
+  margin: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--xom-space-2);
+}
+
+.meta {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+}

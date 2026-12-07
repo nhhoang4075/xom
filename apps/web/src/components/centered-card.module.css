@@ -1,0 +1,18 @@
+.main {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--xom-space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+  width: 400px;
+  max-width: 100%;
+}
+
+.title {
+  margin: 0;
+}

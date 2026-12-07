@@ -1,0 +1,14 @@
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-6);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--xom-space-6) var(--xom-space-4);
+}

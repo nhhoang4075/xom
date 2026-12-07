@@ -1,0 +1,12 @@
+.error {
+  margin: 0;
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-danger-soft);
+  color: var(--xom-color-danger-text);
+}
+
+.hint {
+  margin: 0;
+  color: var(--xom-color-text-muted);
+}

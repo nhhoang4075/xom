@@ -1,11 +1,15 @@
 "use client";
 
+import { Button, Field } from "@xom/ui";
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useEffect, useState } from "react";
+import { CenteredCard } from "#src/components/centered-card.tsx";
+import { FormError } from "#src/components/form-message.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { safeNext } from "#src/lib/paths.ts";
 import { useAuth } from "#src/providers/auth.tsx";
+import styles from "./page.module.css";
 
 const RESEND_SECONDS = 60;
 
@@ -18,11 +22,12 @@ export default function LoginPage() {
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [googleFailed, setGoogleFailed] = useState(false);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setNext(safeNext(q.get("next")));
-    if (q.get("error")) setError("Đăng nhập bằng Google không thành công. Hãy thử lại.");
+    setGoogleFailed(Boolean(q.get("error")));
   }, []);
 
   useEffect(() => {
@@ -43,6 +48,7 @@ export default function LoginPage() {
   async function sendLink() {
     setBusy(true);
     setError(null);
+    setGoogleFailed(false);
     try {
       await api.startEmail(email.trim(), next);
       setSent(true);
@@ -59,42 +65,37 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="center">
-      <div className="card narrow stack">
-        <h1>Đăng nhập vào Xóm</h1>
-        <a className="btn" href={api.googleStartUrl(next)}>
-          Tiếp tục với Google
-        </a>
-        <div className="divider">hoặc</div>
-        {sent ? (
-          <div className="stack">
-            <p>
-              Mở email để đăng nhập. Link đã được gửi tới <strong>{email}</strong>.
-            </p>
-            <button type="button" className="btn" disabled={wait > 0 || busy} onClick={sendLink}>
-              {wait > 0 ? `Gửi lại sau ${wait} giây` : "Gửi lại link"}
-            </button>
-          </div>
-        ) : (
-          <form className="stack" onSubmit={submit}>
-            <label className="stack">
-              <span>Email</span>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="lan@ex.vn"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-            <button type="submit" className="btn primary" disabled={busy || !email}>
-              Gửi link đăng nhập
-            </button>
-          </form>
-        )}
-        {error ? <p className="error">{error}</p> : null}
-      </div>
-    </main>
+    <CenteredCard title="Đăng nhập vào Xóm">
+      {googleFailed ? <FormError>Đăng nhập bằng Google không thành công. Hãy thử lại.</FormError> : null}
+      <Button onClick={() => window.location.assign(api.googleStartUrl(next))}>Tiếp tục với Google</Button>
+      <div className={styles.divider}>hoặc</div>
+      {sent ? (
+        <div className={styles.stack}>
+          <p className={styles.text} role="status">
+            Mở email để đăng nhập. Link đã được gửi tới <strong>{email}</strong>. Không thấy?
+          </p>
+          <Button disabled={wait > 0} loading={busy} onClick={() => void sendLink()}>
+            {wait > 0 ? `Gửi lại sau ${wait} giây` : "Gửi lại link"}
+          </Button>
+          {error ? <FormError>{error}</FormError> : null}
+        </div>
+      ) : (
+        <form className={styles.stack} onSubmit={submit}>
+          <Field
+            label="Email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="lan@ex.vn"
+            value={email}
+            error={error ?? undefined}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Button type="submit" variant="primary" loading={busy} disabled={!email}>
+            Gửi link đăng nhập
+          </Button>
+        </form>
+      )}
+    </CenteredCard>
   );
 }

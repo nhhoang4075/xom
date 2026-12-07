@@ -1,17 +1,17 @@
 "use client";
 
+import { Button } from "@xom/ui";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CenteredCard } from "#src/components/centered-card.tsx";
+import { FormError, Hint } from "#src/components/form-message.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { safeNext } from "#src/lib/paths.ts";
 import { useAuth } from "#src/providers/auth.tsx";
 import { useToast } from "#src/providers/toast.tsx";
 
-/**
- * Trang đích của magic link `/auth/verify?token=…` (S2, spec/11).
- * TUYỆT ĐỐI không tự gửi token: bộ quét thư của công ty mở link trước người dùng và sẽ làm cháy token dùng một lần. Chỉ gửi (`POST /auth/email/verify`) khi người dùng bấm nút; thành công thì hiện toast "Đã đăng nhập: email · Không phải bạn?" kèm nút đăng xuất (chống login CSRF).
- */
 export default function VerifyPage() {
   const router = useRouter();
   const { setMe, logout } = useAuth();
@@ -31,7 +31,6 @@ export default function VerifyPage() {
     try {
       const out = await api.verifyEmail(token);
       setMe(out.user);
-      // Defence against login CSRF: show whose account we just entered, with a way out.
       toast({
         kind: "info",
         message: `Đã đăng nhập: ${out.user.email} · Không phải bạn?`,
@@ -40,7 +39,6 @@ export default function VerifyPage() {
           onClick: () => void logout(),
         },
       });
-      // api đã lọc redirectPath; lọc lại ở đây cho chắc vì đây là chỗ thực sự chuyển trang
       router.replace(safeNext(out.redirectPath));
     } catch (e) {
       setError(
@@ -53,31 +51,26 @@ export default function VerifyPage() {
   }
 
   return (
-    <main className="center">
-      <div className="card narrow stack">
-        <h1>Đăng nhập vào Xóm</h1>
-        {token === null ? (
-          <>
-            <p className="error">Link không hợp lệ.</p>
-            <a className="btn" href="/login">
-              Xin link mới
-            </a>
-          </>
-        ) : (
-          <>
-            <p className="muted">Bấm nút bên dưới để hoàn tất đăng nhập.</p>
-            <button type="button" className="btn primary" disabled={!token || busy} onClick={confirm}>
-              Đăng nhập vào Xóm
-            </button>
-            {error ? (
-              <>
-                <p className="error">{error}</p>
-                <a href="/login">Xin link mới</a>
-              </>
-            ) : null}
-          </>
-        )}
-      </div>
-    </main>
+    <CenteredCard title="Đăng nhập vào Xóm">
+      {token === null ? (
+        <>
+          <FormError>Link không hợp lệ.</FormError>
+          <Link href="/login">Xin link mới</Link>
+        </>
+      ) : (
+        <>
+          <Hint>Bấm nút bên dưới để hoàn tất đăng nhập.</Hint>
+          <Button variant="primary" disabled={!token} loading={busy} onClick={() => void confirm()}>
+            Đăng nhập vào Xóm
+          </Button>
+          {error ? (
+            <>
+              <FormError>{error}</FormError>
+              <Link href="/login">Xin link mới</Link>
+            </>
+          ) : null}
+        </>
+      )}
+    </CenteredCard>
   );
 }

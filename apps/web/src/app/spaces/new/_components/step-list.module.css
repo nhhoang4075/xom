@@ -1,0 +1,18 @@
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xom-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+}
+
+.step[aria-current="step"] {
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+}

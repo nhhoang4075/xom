@@ -7,6 +7,7 @@ Sign-in page `/login` (S2, spec/11).
 | File | Responsibility |
 | --- | --- |
 | `page.tsx` | `LoginPage`: Google sign-in and email magic link. |
+| `page.module.css` | Styles of the form and the divider. |
 
 ## Behaviour
 
