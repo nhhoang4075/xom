@@ -42,11 +42,11 @@ const enter = (spaceId: string, zoneId: string, userId: string) =>
   openZoneVisit(deps.db, { id: Bun.randomUUIDv7(), spaceId, zoneId, userId, at: new Date() });
 
 describe("removeFromMediaRoom", () => {
-  test("asks the provider to remove the user and revoke tokens from before the loss of access", async () => {
+  test("asks the provider to remove the user and revoke tokens up to the second of the call", async () => {
     await removeFromMediaRoom(deps, {
       mediaRoom: "zone-z",
       userId: "u-1",
-      lostAccessAtMs: 1_796_612_400_250,
+      atMs: 1_796_612_400_250,
     });
     expect(media.removed.at(-1)).toEqual({
       mediaRoom: "zone-z",

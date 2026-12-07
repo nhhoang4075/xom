@@ -102,7 +102,7 @@ export function createMediaGrants({ clock, media, log, sendTo, removals }: Media
         const conn = rt.conns.get(m.userId);
         const mediaRoom = `zone-${m.zoneId}`;
         if (conn) sendTo(conn, { type: "media:revoked", mediaRoom, reason: "left_zone", t: m.t });
-        removals.remove({ mediaRoom, userId: m.userId, lostAccessAtMs: m.t });
+        removals.remove({ mediaRoom, userId: m.userId });
       }
     }
   };
@@ -121,19 +121,17 @@ export function createMediaGrants({ clock, media, log, sendTo, removals }: Media
   };
 
   const revokeMembership = (spaceId: string, userId: string, zoneId: string | null) => {
-    const lostAccessAtMs = clock.now().getTime();
-    removals.remove({ mediaRoom: `space-${spaceId}`, userId, lostAccessAtMs });
-    if (zoneId) removals.remove({ mediaRoom: `zone-${zoneId}`, userId, lostAccessAtMs });
+    removals.remove({ mediaRoom: `space-${spaceId}`, userId });
+    if (zoneId) removals.remove({ mediaRoom: `zone-${zoneId}`, userId });
   };
 
   const revokeAfterVisitClosed = (
     written: readonly QueuedFact[],
     isInZone: (spaceId: string, zoneId: string, userId: string) => boolean,
   ) => {
-    const lostAccessAtMs = clock.now().getTime();
     for (const { spaceId, fact } of written) {
       if (fact.kind !== "zone_left" || isInZone(spaceId, fact.zoneId, fact.userId)) continue;
-      removals.remove({ mediaRoom: `zone-${fact.zoneId}`, userId: fact.userId, lostAccessAtMs });
+      removals.remove({ mediaRoom: `zone-${fact.zoneId}`, userId: fact.userId });
     }
   };
 

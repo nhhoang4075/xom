@@ -40,9 +40,8 @@ function setup(failures: number) {
     timers.shift()?.();
     await Bun.sleep(1);
   };
-  const remove = () =>
-    removals.remove({ mediaRoom: "zone-z", userId: "u-1", lostAccessAtMs: clock.now().getTime() });
-  return { removals, media, errors, cutoffWaits, retryDelays, timers, fire, remove };
+  const remove = () => removals.remove({ mediaRoom: "zone-z", userId: "u-1" });
+  return { clock, removals, media, errors, cutoffWaits, retryDelays, timers, fire, remove };
 }
 
 describe("media removals", () => {
@@ -61,6 +60,25 @@ describe("media removals", () => {
     expect(t.retryDelays).toEqual([500, 1000, 2000, 4000, 8000, 16_000, 30_000]);
     expect(t.timers).toHaveLength(0);
     expect(t.errors).toHaveLength(4);
+  });
+
+  test("every attempt takes its cutoff from the second it is made, so it stays near LiveKit's time", async () => {
+    const t = setup(3);
+    t.remove();
+    await Bun.sleep(1);
+    for (let i = 0; i < 2; i++) {
+      t.clock.advance(70_000);
+      await t.fire();
+    }
+    const first = Date.parse("2026-12-07T03:00:01.000Z");
+    expect(t.media.removed.map((r) => r.revokeBeforeMs)).toEqual([
+      first,
+      first,
+      first + 70_000,
+      first + 140_000,
+    ]);
+    await t.removals.hold("u-1", "zone-z");
+    expect(t.cutoffWaits).toEqual([750]);
   });
 
   test("a new grant is not blocked by the backoff and drops the pending removal", async () => {

@@ -6,7 +6,7 @@ describe("media rules", () => {
     expect(MEDIA_TOKEN_TTL_SECONDS).toBe(600);
   });
 
-  test("the revoke cutoff is the second after the second access was lost", () => {
+  test("the revoke cutoff is the second after the removal call", () => {
     expect(mediaRevokeCutoffMs(100_000)).toBe(101_000);
     expect(mediaRevokeCutoffMs(100_999)).toBe(101_000);
   });

@@ -16,8 +16,10 @@ export interface MediaRemovalsDeps {
   retrySleep: (ms: number) => Promise<unknown>;
 }
 
+export type MediaRemovalTarget = Omit<MediaRemovalInput, "atMs">;
+
 interface Removal {
-  input: MediaRemovalInput;
+  target: MediaRemovalTarget;
   cutoffMs: number;
   firstRound: Promise<void>;
   inFlight: Promise<void>;
@@ -39,9 +41,11 @@ export function createMediaRemovals(deps: MediaRemovalsDeps) {
 
   const attempt = async (removal: Removal) => {
     if (removal.finished) return;
-    const { mediaRoom } = removal.input;
+    const { mediaRoom } = removal.target;
+    const atMs = clock.now().getTime();
+    removal.cutoffMs = mediaRevokeCutoffMs(atMs);
     try {
-      await removeFromMediaRoom({ media }, removal.input);
+      await removeFromMediaRoom({ media }, { ...removal.target, atMs });
       if (removal.failures > 0)
         log.info(`media removal done after ${removal.failures} failures: ${mediaRoom}`);
       removal.finished = true;
@@ -67,13 +71,13 @@ export function createMediaRemovals(deps: MediaRemovalsDeps) {
     }
   };
 
-  const remove = (input: MediaRemovalInput): void => {
-    const key = keyOf(input.userId, input.mediaRoom);
+  const remove = (target: MediaRemovalTarget): void => {
+    const key = keyOf(target.userId, target.mediaRoom);
     const previous = latest.get(key);
     if (previous) previous.finished = true;
     const removal: Removal = {
-      input,
-      cutoffMs: mediaRevokeCutoffMs(input.lostAccessAtMs),
+      target,
+      cutoffMs: 0,
       firstRound: Promise.resolve(),
       inFlight: previous?.inFlight ?? Promise.resolve(),
       failures: 0,

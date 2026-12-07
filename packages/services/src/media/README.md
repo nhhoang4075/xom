@@ -12,7 +12,7 @@ Purpose: sign the MediaToken (a LiveKit token for one user into one media room) 
 
 - `signMediaGrant` needs only `clock` and `media`. It does no permission check: the caller (world on entering a zone, or `createMediaToken`) has already decided. It returns `{ mediaRoom, url, token, expiresAt, canPublish }`; the token lives `MEDIA_TOKEN_TTL_SECONDS` (600 s), identity is the user id, the participant name is the display name.
 - `canPublish` comes from `canPublishInZone` (`@xom/core/rules`): `false` in a `quiet` zone, in a `stage` zone only for the person on the stage, `true` otherwise. A `space-*` room has no zone mode and always allows publishing.
-- `removeFromMediaRoom` needs only `media`. The caller passes the moment the user lost access; tokens issued up to and including that second are revoked (`mediaRevokeCutoffMs`).
+- `removeFromMediaRoom` needs only `media`. The caller passes the time of the call (`atMs`); tokens issued up to and including that second are revoked (`mediaRevokeCutoffMs`). LiveKit rejects a cutoff more than 60 s from its own time, so an old time must not be passed.
 - `createMediaToken` (REST fallback):
   - the caller must be a member or guest (`requireMember`: `not_found` for a private space, `forbidden` for a public one);
   - `space-{id}` must carry the path space id, else `validation_failed`;
