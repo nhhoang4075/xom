@@ -293,7 +293,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/zones` | Bearer | member/guest (per 02-domain) | — | `ListZonesResponse` | Zones and settings |
-| PATCH | `/spaces/:spaceId/zones/:zoneId` | Bearer | owner/admin (per 02-domain) | `UpdateZoneRequest` | `Zone` | Changes a zone's name, privacy, mode. Emits zone.configured → world sends zone:configured. |
+| PATCH | `/spaces/:spaceId/zones/:zoneId` | Bearer | owner/admin (per 02-domain) | `UpdateZoneRequest` | `Zone` | Changes a zone's name only. Emits zone.configured → world sends zone:configured. 409 `conflict` if another zone of the xóm has the name (ignoring case). |
 | GET | `/zones/:zoneId/access` | Bearer | owner/admin (per 02-domain) | — | `ZoneAccess` | List of people allowed into a private zone. **Postponed, not implemented** (see `_decisions.md` 23/10/2026) |
 | PUT | `/zones/:zoneId/access` | Bearer | owner/admin (per 02-domain) | `ZoneAccess` | `ZoneAccess` | Replaces the list of people allowed into a private zone. **Postponed, not implemented** |
 
@@ -377,3 +377,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 20/10/2026 | `POST /auth/email/start`: the per-IP limit counts the number of different emails (50/hour) instead of 20 requests/hour; §6 the memory adapter is only for local/test, how the IP is obtained (approved by the project owner, see `_decisions.md`) |
 | 22/10/2026 | §5 Idempotency-Key is stored in table `idempotency_keys`, the slot is reserved before running, the key is tied to `operationId`; §6 headers `RateLimit-Policy` + `RateLimit` (draft -11) replace the three old headers; `ListFollowingResponse` has `handle` (approved by the project owner, see `_decisions.md`) |
 | 03/12/2026 | §8 `DELETE /me` waits 14 days; zone reservation needs permission to enter the zone, per `02-domain.md` (approved by the project owner, see `_decisions.md`) |
+| 07/12/2026 | §8 `PATCH` zone changes the name only, 409 `conflict` on a taken name (decided by the project owner, see `_decisions.md`) |

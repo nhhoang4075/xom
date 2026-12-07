@@ -67,6 +67,7 @@ beforeAll(async () => {
       clock,
     }),
     rateLimiter: new MemoryRateLimiter(clock),
+    eventBus: new MemoryEventBus(),
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,

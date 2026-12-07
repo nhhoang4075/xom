@@ -32,7 +32,7 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 | Remove, ban from the xóm | `member.kick` `member.ban` | ◐ | ◐ | ❌ | ❌ | Only against people with a lower role than your own |
 | Mute other people | `member.mute` | ◐ | ◐ | ◐ | ◐ | Owner/Admin: people lower than them. Host of an ongoing event: member/guest in the event's zone |
 | Report a person, post, file | `member.report` `file.report` | ✅ | ✅ | ✅ | ✅ | |
-| Rename a room, room settings (privacy, mode) | `zone.rename` `zone.configure` | ✅ | ✅ | ❌ | ❌ | The room name does **not** change with events |
+| Rename a room, room settings (privacy) | `zone.rename` `zone.configure` | ✅ | ✅ | ❌ | ❌ | The room name does **not** change with events |
 | Manage `zone_access`, map editor | `zone.manage_access` `zone.edit_map` | ✅ | ✅ | ❌ | ❌ | `zone.manage_access`: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) |
 | Lock a room | `zone.lock` | ◐ | ◐ | ◐ | ❌ | Standing in the zone; zone is `open` |
 | Unlock | `zone.unlock` | ✅ | ✅ | ◐ | ❌ | Member: in the zone |
@@ -628,3 +628,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 0.6 | 23/10/2026 | Added §2.3 `joinPolicy`, `maxMembers`; postponed `private` zones and `zone_access` (approved by the project owner, see `_decisions.md`) |
 | 0.5 | 23/10/2026 | "Day"/"week" by the user's and the xóm's time zone (§1, §6.5); dropped pair streak and pair quests; xóm quest rewards are given to participants (approved by the project owner, see `_decisions.md`) |
 | 0.7 | 03/12/2026 | §2.2: removing access or a role no longer moves a person out of the zone they are in (approved by the project owner, see `_decisions.md`) |
+| 0.8 | 07/12/2026 | Permission table: the zone mode is no longer a setting (decided by the project owner, see `_decisions.md`) |

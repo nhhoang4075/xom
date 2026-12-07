@@ -13,6 +13,7 @@ export const IDS = Symbol("IDS");
 /** Token của port `Mailer`. */
 export const MAILER = Symbol("MAILER");
 export const MEDIA = Symbol("MEDIA");
+export const EVENT_BUS = Symbol("EVENT_BUS");
 /** Token của port `IdentityProvider`. */
 export const IDENTITY = Symbol("IDENTITY");
 /** Token của port `TokenSigner`. */

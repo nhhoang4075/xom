@@ -244,7 +244,7 @@ The lock state and requests to enter are in Redis, written by world; the snapsho
 
 ### Renaming and zone settings
 
-Only Owner/Admin, over REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **The room name does not change with events.** api emits `zone.configured` → world sends `zone:configured` to the whole space; if `accessChanged` is `true`, world reloads the `zone_access` of the people connected in that space and sends `zone:access_changed` to whoever's list changed (reloaded from the DB, so receiving a duplicate event is still safe); if `mode` changes to `quiet`, world sends a new `media:granted` (`canPublish: false`) to the people in the zone; if it becomes `private`, people without permission who are in the zone are left alone until they leave; the same holds when someone loses access or a role (`02-domain.md` §2.2).
+Only Owner/Admin, over REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **The room name does not change with events.** api emits `zone.configured` → world sends `zone:configured` to the whole space; if `accessChanged` is `true`, world reloads the `zone_access` of the people connected in that space and sends `zone:access_changed` to whoever's list changed (reloaded from the DB, so receiving a duplicate event is still safe); if it becomes `private`, people without permission who are in the zone are left alone until they leave; the same holds when someone loses access or a role (`02-domain.md` §2.2).
 
 ### Media
 
@@ -367,3 +367,4 @@ Minh (outside)          world                    An (in the zone)
 | 6 | 03/12/2026 | §6, §13: world receives BusEvent `zone.configured` and, when `accessChanged`, sends `zone:access_changed` to connected people whose list changed (no schema change; this was already part of the event's contract, see `_decisions.md`) |
 | 7 | 03/12/2026 | §8 losing access does not move a person out; §10 who may stop a shared rhythm follows `02-domain.md` §2.1; §11 radio and projector state lives in `space_items.state` (approved by the project owner, see `_decisions.md`) |
 | 8 | 07/12/2026 | §8 Media: the token lives 10 minutes; the server removes the participant from the media room on leaving a zone or losing membership (approved by the project owner, see `_decisions.md`) |
+| 9 | 07/12/2026 | §8 Renaming: the zone mode cannot change, `media:revoked.reason` loses `mode_changed`; no `PROTOCOL_VERSION` bump because the value was never sent (decided by the project owner, see `_decisions.md`) |

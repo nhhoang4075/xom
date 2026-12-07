@@ -13,8 +13,10 @@ import type {
   UpdateMemberSettingsRequest,
   UpdateMeRequest,
   UpdateUserSettingsRequest,
+  UpdateZoneRequest,
   UserSettings,
   UserSummary,
+  Zone,
 } from "@xom/protocol";
 import { apiPath } from "@xom/protocol";
 import { API_URL, accessTokens, request, seg } from "#src/lib/api/client.ts";
@@ -58,6 +60,8 @@ export const api = {
       { headers: { "Idempotency-Key": crypto.randomUUID() } },
     ),
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
+  updateZone: (spaceId: string, zoneId: string, patch: UpdateZoneRequest) =>
+    request<Zone>("PATCH", `/spaces/${seg(spaceId)}/zones/${seg(zoneId)}`, patch),
   members: (spaceId: string) =>
     request<{ items: Member[] }>("GET", `/spaces/${seg(spaceId)}/members?limit=100`),
   createInvite: (spaceId: string) => request<Invite>("POST", `/spaces/${seg(spaceId)}/invites`, {}),

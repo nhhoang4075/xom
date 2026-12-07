@@ -189,7 +189,7 @@ export const ZoneConfigured = defineMessage(
   { zoneId: Id, name: z.string().min(1).max(40), privacy: ZonePrivacy, mode: ZoneMode, t: EpochMs },
   {
     direction: "s2c",
-    summary: "Owner/Admin renamed the zone or changed its settings (privacy, mode) over REST.",
+    summary: "Owner/Admin renamed the zone over REST.",
     audience: "the whole space",
   },
 );

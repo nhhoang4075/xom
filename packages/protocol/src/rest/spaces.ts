@@ -134,10 +134,10 @@ export const Zone = named(
 );
 /** Kiểu của {@link Zone}. */
 export type Zone = z.output<typeof Zone>;
-/** Body sửa từng phần tên, mức riêng tư hoặc chế độ của zone (owner/admin). */
+/** Body renaming a zone (owner/admin). */
 export const UpdateZoneRequest = named(
   "UpdateZoneRequest",
-  z.object({ name: z.string().trim().min(1).max(40), privacy: ZonePrivacy, mode: ZoneMode }).partial(),
+  z.object({ name: z.string().trim().min(1).max(40) }),
 );
 /** Kiểu của {@link UpdateZoneRequest}. */
 export type UpdateZoneRequest = z.input<typeof UpdateZoneRequest>;
@@ -774,13 +774,14 @@ export const spacesEndpoints = [
     method: "PATCH",
     path: "/spaces/:spaceId/zones/:zoneId",
     tag: tagZ,
-    summary: "Đổi tên, privacy, mode của zone",
+    summary: "Rename a zone",
     auth: "user",
     permission: "owner/admin",
     params: z.object({ spaceId: Id, zoneId: Id }),
     body: UpdateZoneRequest,
     response: Zone,
-    notes: "Phát zone.configured → world gửi zone:configured.",
+    notes:
+      "Emits zone.configured → world sends zone:configured. 409 conflict if the name is taken in the space.",
   }),
   defineEndpoint({
     operationId: "getZoneAccess",

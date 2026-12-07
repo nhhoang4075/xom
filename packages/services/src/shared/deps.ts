@@ -1,4 +1,5 @@
 import type { Clock } from "@xom/core/ports/clock";
+import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
@@ -77,6 +78,7 @@ export interface Deps {
   signer: TokenSigner;
   objectStore: ObjectStore;
   rateLimiter: RateLimiter;
+  eventBus: EventBus;
   config: ServiceConfig;
 }
 

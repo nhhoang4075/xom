@@ -18,6 +18,7 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | `tick-scheduler.ts` | Drift-free 15 Hz timer; see "Tick and input flow" below. |
 | `membership.ts` | Periodic re-check that connected people are still members and not banned. |
 | `member-eviction.ts` | Reacts to the `member.left` BusEvent by closing the affected connections. |
+| `zone-settings-sync.ts` | Reacts to every `zone.configured` BusEvent: reloads the zone row (so duplicate or late events apply the current values) and calls `SpaceSim.configureZone`, which sends `zone:configured` to the space. Waits for a room that is still loading. |
 | `zone-access-sync.ts` | Reacts to the `zone.configured` BusEvent with `accessChanged`: reloads `zone_access` of the connected users of that space and calls `SpaceSim.setZoneAccess`, which sends `zone:access_changed` to the users whose list changed. |
 | `fact-writer.ts` | `FactWriter`: an in-memory queue of facts flushed to Postgres in batches. |
 | `logger.ts` | `Logger` port and the console logger (prefix `[world]`). |
@@ -49,7 +50,7 @@ The client side of this flow (prediction, the lead controller that decides how f
 ## Known gaps
 
 - Dedup is in memory; it must move to Redis before more than one world process runs (spec/04 §4).
-- `media:revoked` with `mode_changed`, `removed` and `expired` is not sent yet (it needs the `zone.configured` consumer to carry the mode change; a stage zone never grants `canPublish` because nothing records who is on stage). A connection that resumes inside a zone gets the space grant again but no new zone grant until the client sends `media:renew`.
+- `media:revoked` with `removed` and `expired` is not sent yet (a stage zone never grants `canPublish` because nothing records who is on stage). A connection that resumes inside a zone gets the space grant again but no new zone grant until the client sends `media:renew`.
 - Files in chat (`fileId`) are rejected as `unavailable`; they need the REST upload flow first.
 - DMs reach other tabs through the local `userConns` map, so they work in one process only.
 

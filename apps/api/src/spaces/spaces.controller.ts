@@ -1,5 +1,6 @@
 import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Req } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
+import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { Db } from "@xom/db";
 import {
@@ -12,13 +13,14 @@ import {
   listMembers,
   previewInvite,
   removeMember,
+  renameZone,
   revokeInvite,
   type ServiceConfig,
   updateMemberRole,
   updateMemberSettings,
 } from "@xom/services";
 import type { Request } from "express";
-import { CLOCK, DB, IDS, SERVICE_CONFIG } from "#src/config/tokens.ts";
+import { CLOCK, DB, EVENT_BUS, IDS, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -30,6 +32,7 @@ export class SpacesController {
     @Inject(CLOCK) private clock: Clock,
     @Inject(IDS) private ids: IdGenerator,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
+    @Inject(EVENT_BUS) private eventBus: EventBus,
   ) {}
 
   /** `POST /spaces`: tạo xóm mới, người tạo thành chủ xóm (`owner`). Yêu cầu Idempotency-Key xử lý qua IdempotencyInterceptor (spec/05 §5). */
@@ -47,6 +50,21 @@ export class SpacesController {
   async get(@Req() req: Request, @AuthUserId() viewer: string | null) {
     const { spaceId } = contract("getSpace").params(req.params);
     return contract("getSpace").response(await getSpace({ db: this.db }, spaceId, viewer));
+  }
+
+  @Patch("spaces/:spaceId/zones/:zoneId")
+  async updateZone(@Req() req: Request, @AuthUserId() actor: string) {
+    const p = contract("updateZone").params(req.params);
+    const body = contract("updateZone").body(req.body ?? {});
+    return contract("updateZone").response(
+      await renameZone(
+        { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
+        actor,
+        p.spaceId,
+        p.zoneId,
+        body,
+      ),
+    );
   }
 
   // ---------- members ----------

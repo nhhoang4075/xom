@@ -15,7 +15,6 @@
       "type": "string",
       "enum": [
         "left_zone",
-        "mode_changed",
         "removed",
         "expired"
       ]

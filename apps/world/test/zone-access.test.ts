@@ -56,6 +56,7 @@ beforeAll(async () => {
       clock,
     }),
     rateLimiter: new MemoryRateLimiter(clock),
+    eventBus: new MemoryEventBus(),
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,
@@ -230,5 +231,36 @@ describe("BusEvent zone.configured with accessChanged -> zone:access_changed to 
     await bus.publish(zoneConfigured(spaceId, library, true));
     expect((await A.until(() => accessMessages(A)[0])).zoneIds).toEqual([library]);
     A.ws.close();
+  });
+});
+
+const configuredNames = (c: Client) => c.msgs.flatMap((m) => (m.type === "zone:configured" ? [m.name] : []));
+
+describe("BusEvent zone.configured -> zone:configured with the stored name", () => {
+  const bus = new MemoryEventBus();
+  let w: WorldServer;
+  beforeAll(async () => {
+    w = await startOn(bus, `world-${Bun.randomUUIDv7()}`);
+  });
+
+  test("a rename reaches connected and later users; a late event keeps the current name", async () => {
+    const [owner, a, b] = [await mkUser("owner"), await mkUser("an"), await mkUser("minh")];
+    const spaceId = await mkSpace(owner, [a, b]);
+    const library = await libraryZoneId(spaceId);
+    const A = await enter(w, spaceId, a);
+    await deps.db.update(zones).set({ name: "Phòng đọc" }).where(eq(zones.id, library));
+    await bus.publish(zoneConfigured(spaceId, library, false));
+    await A.until(() => configuredNames(A)[0]);
+    await bus.publish(zoneConfigured(spaceId, library, false));
+    await A.until(() => configuredNames(A)[1]);
+    expect(configuredNames(A)).toEqual(["Phòng đọc", "Phòng đọc"]);
+
+    const B = await enter(w, spaceId, b);
+    const snapshot = B.msgs.find((m) => m.type === "space:snapshot");
+    const zone =
+      snapshot?.type === "space:snapshot" ? snapshot.zones.find((z) => z.zoneId === library) : null;
+    expect(zone?.name).toBe("Phòng đọc");
+    A.ws.close();
+    B.ws.close();
   });
 });

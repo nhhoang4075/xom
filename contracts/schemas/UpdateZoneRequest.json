@@ -7,21 +7,9 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 40
-    },
-    "privacy": {
-      "type": "string",
-      "enum": [
-        "open",
-        "private"
-      ]
-    },
-    "mode": {
-      "type": "string",
-      "enum": [
-        "talk",
-        "quiet",
-        "stage"
-      ]
     }
-  }
+  },
+  "required": [
+    "name"
+  ]
 }

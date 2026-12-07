@@ -6,6 +6,7 @@ import {
   CLOCK,
   CONFIG,
   DB,
+  EVENT_BUS,
   IDENTITY,
   IDS,
   MAILER,
@@ -35,6 +36,7 @@ export function portsModule(config: ApiConfig, deps: Deps) {
     { provide: TOKEN_SIGNER, useValue: deps.signer },
     { provide: OBJECT_STORE, useValue: deps.objectStore },
     { provide: RATE_LIMITER, useValue: deps.rateLimiter },
+    { provide: EVENT_BUS, useValue: deps.eventBus },
   ];
   @Global()
   @Module({ providers, exports: providers.map((p) => p.provide) })
