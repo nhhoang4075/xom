@@ -79,26 +79,9 @@ import { Button, Field } from "@xom/ui";
 
 Each component loads its own CSS file when imported, so nothing else goes into `globals.css`. `@xom/ui` is listed in `transpilePackages` of `apps/web`; tokens must be loaded once (`@import "@xom/ui/tokens.css"` in `globals.css`).
 
-## Tailwind v4 mapping (proposed in the spec, not used yet)
+## Styling rules
 
-```css
-@import "tailwindcss";
-@import "@xom/ui/tokens.css";
-
-@theme inline {
-  --font-sans: var(--xom-font-sans);
-  --font-mono: var(--xom-font-mono);
-  --color-bg: var(--xom-color-bg);
-  --color-surface: var(--xom-color-surface);
-  --color-text: var(--xom-color-text);
-  --color-muted: var(--xom-color-text-muted);
-  --color-accent: var(--xom-color-accent);
-  --color-border: var(--xom-color-border);
-  --radius-md: var(--xom-radius-md);
-}
-```
-
-This goes in `apps/web/src/app/globals.css`. Map more tokens when needed, keep semantic names, and do not map the raw palette.
+Plain CSS with the tokens, no Tailwind: CSS Modules in `apps/web`, one stylesheet per component with `xom-` prefixed classes here.
 
 - Components use **semantic tokens** only (`--xom-color-text-muted`), never the raw palette (`--xom-palette-gray-600`). The raw palette only defines tokens.
 - Theme: follows the system by default. The account light or dark setting sets `data-theme="light|dark"` on `<html>`. Reduced motion: `data-motion="reduce"`. Reduced transparency: `data-transparency="reduce"`.

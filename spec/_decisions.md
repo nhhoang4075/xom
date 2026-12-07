@@ -15,7 +15,7 @@
 ## Stack (decided)
 
 - Bun workspaces monorepo; TypeScript strict; Biome; `bun test`; Playwright E2E; k6.
-- Web: Next.js + React + Tailwind + TanStack Query + Zustand, running on **Railway** (Singapore, same private network as api and world), Cloudflare proxy in front caching static files. **Changed by the project owner on 20/10/2026**; the first version chose Cloudflare Workers (`@opennextjs/cloudflare`). Reason: Xóm's web mostly runs in the browser, the heavy parts (WebSocket to world, REST to api) still go to Railway Singapore, so running the web at the edge gains little; Railway gives a full Node/Bun environment, no need for the OpenNext adapter and Wrangler, one platform for every app. In exchange: a fixed monthly cost instead of a per-request plan.
+- Web: Next.js + React + CSS Modules (Tailwind dropped 07/12/2026, see below) + TanStack Query + Zustand, running on **Railway** (Singapore, same private network as api and world), Cloudflare proxy in front caching static files. **Changed by the project owner on 20/10/2026**; the first version chose Cloudflare Workers (`@opennextjs/cloudflare`). Reason: Xóm's web mostly runs in the browser, the heavy parts (WebSocket to world, REST to api) still go to Railway Singapore, so running the web at the edge gains little; Railway gives a full Node/Bun environment, no need for the OpenNext adapter and Wrangler, one platform for every app. In exchange: a fixed monthly cost instead of a per-request plan.
 - Game: **Phaser 4.2.1** + **Tiled** (orthogonal JSON maps). Base layers use `TilemapGPULayer`; WebGL required.
 - API: **NestJS running on Bun** + Drizzle. Input/output checking with the function `contract(operationId)` (`apps/api/src/contract.ts`) reading the endpoint table of `packages/protocol`; OpenAPI/AsyncAPI/JSON Schema generated from `packages/protocol` by the `contracts/` generator. **nestjs-zod and @nestjs/swagger are not used** (project owner decided 20/10/2026; the first version chose these two libraries). Reason: keep a single contract source, `packages/protocol` (swagger generated from controllers would become a second source); nestjs-zod 5.5 only supports Nest 10–11 while api runs Nest 12; the `validation_failed` error format per `05-api.md` §3 already exists. Weak points that must be fixed (#54): types are hand-written `<T>`, and a handler can forget to call `contract()`. Controllers are thin; use cases are pure functions in `packages/services`; ports are wired with DI tokens (`{ provide: MEDIA, useFactory: createMedia }`).
 - World: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
@@ -634,3 +634,10 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: it stays first and can be hidden, at the same size as the others.
 - Reason: a smaller tile makes the strip look uneven.
 - Your tile is marked by a filled `accent` "Bạn" label, not by a border: the border already means speaking, and the minimap already uses `accent` for you.
+
+## Plain CSS instead of Tailwind, Radix confirmed (project owner decided 07/12/2026)
+
+- Original choice (Platform list above, `10-ui.md` §9): Tailwind v4 mapping the semantic tokens through `@theme inline`; Radix UI primitives only proposed.
+- Decision: no Tailwind. Styles are CSS files using the `--xom-*` tokens: CSS Modules (`*.module.css`) in `apps/web`, a stylesheet per component with `xom-` prefixed classes in `packages/ui`. Radix UI primitives are used for dialog, menu, tooltip, tabs, select and switch.
+- Reason: tokens and shared components already keep the UI consistent; Tailwind adds a second naming layer to map and keep in step, and means rewriting working code. Radix is unrelated to styling and supplies keyboard behaviour, focus handling and ARIA.
+- Cost: more CSS files and class names to choose; CSS Modules keep names from colliding.
