@@ -95,6 +95,18 @@ describe("walking to a clicked destination", () => {
     expect(Math.abs((server?.y ?? 0) - pantry.rect.ty * TILE_PX)).toBeLessThan(TILE_PX / 2);
   });
 
+  test("a click inside a private room with its door outside the zone gets zone:blocked at the door", () => {
+    const { sim, client, tick, blocked } = setup({
+      ...TEAM_OFFICE_MAP_DATA,
+      zones: TEAM_OFFICE_MAP_DATA.zones.map((z) => (z === zone ? { ...z, privacy: "private" } : z)),
+    });
+    expect(client.walkTo(target)).toBe(true);
+    for (let i = 0; i < 600 && client.autoWalk.walking; i++) tick();
+    expect(client.autoWalk.walking).toBe(false);
+    expect(blocked).toEqual([zone.zoneId]);
+    expect(sim.avatarOf(ME)?.zoneId).toBeNull();
+  });
+
   test("nothing happens before the space is known", () => {
     expect(new WorldModel().walkTo(target)).toBe(false);
   });
