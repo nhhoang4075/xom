@@ -102,6 +102,7 @@ beforeAll(async () => {
     bus,
     timers: false,
     sleep: async (ms) => clock.advance(ms),
+    retrySleep: () => Bun.sleep(1),
     logger: quiet,
   });
 });
@@ -475,7 +476,7 @@ describe("the server removes people from media rooms", () => {
     expect(signs[1]?.at).toBeGreaterThanOrEqual(removalsOf(env.a)[0]?.revokeBeforeMs ?? Number.NaN);
   });
 
-  test("a failing removal is retried once and does not block the next grant", async () => {
+  test("a failing removal does not block the next grant, which ends its retries", async () => {
     const env = await mkEnv();
     const A = await enter(env, env.a);
     await walkIntoMeeting(A, env);
@@ -485,7 +486,10 @@ describe("the server removes people from media rooms", () => {
       await walkOut(A, env);
       await walkBack(A, env);
       await A.until(() => (zoneMedia(A, env).length === 2 ? true : undefined));
-      expect(removalsOf(env.a)).toHaveLength(2);
+      const calls = removalsOf(env.a).length;
+      expect(calls).toBeGreaterThanOrEqual(2);
+      await settle(30);
+      expect(removalsOf(env.a)).toHaveLength(calls);
     } finally {
       media.failFor = null;
     }

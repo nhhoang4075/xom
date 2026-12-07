@@ -33,26 +33,39 @@ const toMessage = (grant: MediaGrant, zoneId: string | null): ServerMessage => (
 export function createMediaGrants({ clock, media, log, sendTo, removals }: MediaGrantsDeps) {
   const signingDeps = { clock, media };
 
-  const signAfterRemovals = async (input: MediaGrantInput) => {
-    const removal = await removals.settle(input.userId, input.mediaRoom);
-    const grant = await signMediaGrant(signingDeps, input);
-    const revoked = removals.latestFor(input.userId, input.mediaRoom) !== removal;
-    return { grant, revoked };
+  const deliver = async (
+    input: MediaGrantInput,
+    zoneId: string | null,
+    conn: Conn,
+    check: () => RenewResult,
+  ): Promise<RenewResult> => {
+    const held = await removals.hold(input.userId, input.mediaRoom);
+    try {
+      const grant = await signMediaGrant(signingDeps, input);
+      const result = check();
+      if (result === "ok" && !held.superseded()) {
+        held.granted();
+        sendTo(conn, toMessage(grant, zoneId));
+      }
+      return result;
+    } finally {
+      held.release();
+    }
   };
+
+  const isGone = (rt: SpaceRuntime, conn: Conn) => isDead(conn) || rt.conns.get(conn.userId) !== conn;
 
   const grantSpace = async (rt: SpaceRuntime, conn: Conn): Promise<RenewResult> => {
     const avatar = rt.sim.avatarOf(conn.userId);
     if (!avatar) return "forbidden";
-    const { grant, revoked } = await signAfterRemovals({
+    const input: MediaGrantInput = {
       mediaRoom: `space-${rt.spaceId}`,
       userId: conn.userId,
       displayName: avatar.displayName,
       zoneMode: null,
       onStage: false,
-    });
-    if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return "failed";
-    if (!revoked) sendTo(conn, toMessage(grant, null));
-    return "ok";
+    };
+    return deliver(input, null, conn, () => (isGone(rt, conn) ? "failed" : "ok"));
   };
 
   const grantZone = async (rt: SpaceRuntime, conn: Conn, zoneId: string): Promise<RenewResult> => {
@@ -60,17 +73,17 @@ export function createMediaGrants({ clock, media, log, sendTo, removals }: Media
     const zone = rt.sim.zoneState(zoneId);
     if (!avatar || !zone || !rt.sim.occupantsOf(zoneId).includes(conn.userId)) return "forbidden";
     // TODO(spec/04 §8): nothing records who is on a stage yet, so a stage zone never grants canPublish here
-    const { grant, revoked } = await signAfterRemovals({
+    const input: MediaGrantInput = {
       mediaRoom: `zone-${zoneId}`,
       userId: conn.userId,
       displayName: avatar.displayName,
       zoneMode: zone.mode,
       onStage: false,
+    };
+    return deliver(input, zoneId, conn, () => {
+      if (isGone(rt, conn)) return "failed";
+      return rt.sim.occupantsOf(zoneId).includes(conn.userId) ? "ok" : "forbidden";
     });
-    if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return "failed";
-    if (!rt.sim.occupantsOf(zoneId).includes(conn.userId)) return "forbidden";
-    if (!revoked) sendTo(conn, toMessage(grant, zoneId));
-    return "ok";
   };
 
   const grantAsync = (task: Promise<RenewResult>, what: string) =>

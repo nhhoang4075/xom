@@ -50,6 +50,7 @@ export interface WorldOptions {
   logger?: Logger;
   timers?: boolean;
   sleep?: (ms: number) => Promise<unknown>;
+  retrySleep?: (ms: number) => Promise<unknown>;
 }
 
 export interface WorldServer {
@@ -125,7 +126,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   };
 
   const sleep = opts.sleep ?? Bun.sleep;
-  const mediaRemovals = createMediaRemovals({ media, log, clock, sleep });
+  const retrySleep = opts.retrySleep ?? Bun.sleep;
+  const mediaRemovals = createMediaRemovals({ media, log, clock, random, sleep, retrySleep });
   const mediaGrants = createMediaGrants({ clock, media, log, sendTo, removals: mediaRemovals });
   const runtimes = createSpaceRuntimes({
     db,
@@ -378,6 +380,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     runtimes.leaveAll(now());
     for (let i = 0; i < 3 && writer.pending > 0; i++) await writer.flush();
     await Promise.race([Promise.all([stopped, mediaRemovals.idle()]), Bun.sleep(3_000)]);
+    mediaRemovals.stop();
     if (writer.pending > 0) log.error(`shutdown with ${writer.pending} unwritten facts`);
   };
 
