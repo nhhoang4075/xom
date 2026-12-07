@@ -14,7 +14,7 @@ export const SPACE_TEMPLATES = [
   {
     templateKey: "club_house",
     name: "Nhà CLB",
-    suits: "Câu lạc bộ, cộng đồng, buổi chia sẻ 30–40 người",
+    suits: "Câu lạc bộ, cộng đồng",
     rooms: ["Hội trường", "Phòng ban 1", "Phòng ban 2", "Góc trò chuyện"],
     size: "70 × 45 ô",
     available: false,

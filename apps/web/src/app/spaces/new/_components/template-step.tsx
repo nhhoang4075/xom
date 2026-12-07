@@ -54,12 +54,12 @@ export function TemplateStep({
                   {template.name}
                   {template.available ? null : <Badge>{SOON_LABEL}</Badge>}
                 </span>
+                <span className={page.stack}>
+                  <span className={page.eyebrow}>Hợp với</span>
+                  <span className={page.small}>{template.suits}</span>
+                </span>
                 {template.available ? (
                   <>
-                    <span className={page.stack}>
-                      <span className={page.eyebrow}>Hợp với</span>
-                      <span className={page.small}>{template.suits}</span>
-                    </span>
                     <span className={page.stack}>
                       <span className={page.eyebrow}>{template.rooms.length} phòng</span>
                       <span className={styles.rooms}>
