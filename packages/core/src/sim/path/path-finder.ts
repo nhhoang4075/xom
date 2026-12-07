@@ -1,7 +1,7 @@
-import { canStand } from "#src/sim/movement.ts";
+import { canStand, STEP_PX, zoneAtFoot } from "#src/sim/movement.ts";
 import { NodeQueue } from "./node-queue.ts";
 import type { PathContext } from "./path-context.ts";
-import { legClear, type PathPoint } from "./path-leg.ts";
+import { legClear, legCorner, type PathPoint } from "./path-leg.ts";
 
 export const PATH_NODE_PX = 8;
 
@@ -24,11 +24,59 @@ const octile = (dx: number, dy: number) => {
   return Math.max(ax, ay) + (Math.SQRT2 - 1) * Math.min(ax, ay);
 };
 
-export function findPath(ctx: PathContext, start: PathPoint, target: PathPoint): PathPoint[] | null {
+export interface WalkPlan {
+  waypoints: PathPoint[];
+  refused: boolean;
+}
+
+export function planWalk(ctx: PathContext, start: PathPoint, target: PathPoint): WalkPlan | null {
   const goal = {
     x: Math.min(Math.max(target.x, 0), ctx.widthPx),
     y: Math.min(Math.max(target.y, 0), ctx.heightPx),
   };
+  const zoneId = zoneAtFoot(ctx.map, goal.x, goal.y);
+  if (zoneId && zoneId !== ctx.currentZoneId && !ctx.entry(zoneId).allow && ctx.admitting) {
+    const through = search(ctx.admitting(zoneId), start, goal);
+    const waypoints = through && cutInside(ctx, start, through, zoneId);
+    if (waypoints) return { waypoints, refused: true };
+  }
+  const waypoints = search(ctx, start, goal);
+  return waypoints && { waypoints, refused: false };
+}
+
+export function findPath(ctx: PathContext, start: PathPoint, target: PathPoint): PathPoint[] | null {
+  return planWalk(ctx, start, target)?.waypoints ?? null;
+}
+
+function cutInside(
+  ctx: PathContext,
+  start: PathPoint,
+  path: readonly PathPoint[],
+  zoneId: string,
+): PathPoint[] | null {
+  let from = start;
+  let depth = 0;
+  let deepest: { index: number; point: PathPoint } | null = null;
+  for (const [index, to] of path.entries()) {
+    const corner = legCorner(from, to);
+    for (const [a, b] of [
+      [from, corner],
+      [corner, to],
+    ] as const) {
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      for (let along = 1; along <= length; along++) {
+        const point = { x: a.x + ((b.x - a.x) * along) / length, y: a.y + ((b.y - a.y) * along) / length };
+        if (zoneAtFoot(ctx.map, point.x, point.y) !== zoneId) continue;
+        deepest = { index, point };
+        if (++depth >= STEP_PX) return [...path.slice(0, index), point];
+      }
+    }
+    from = to;
+  }
+  return deepest && [...path.slice(0, deepest.index), deepest.point];
+}
+
+function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[] | null {
   const goalFree = canStand(ctx, goal.x, goal.y) === true;
   if (goalFree && legClear(ctx, start, goal)) return [goal];
 

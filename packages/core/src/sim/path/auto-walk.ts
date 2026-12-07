@@ -1,7 +1,7 @@
 import { TILE_PX } from "#src/sim/map.ts";
 import { type Intent, STEP_PX } from "#src/sim/movement.ts";
 import type { PathContext } from "./path-context.ts";
-import { findPath } from "./path-finder.ts";
+import { planWalk } from "./path-finder.ts";
 import { legClear, legCorner, type PathPoint } from "./path-leg.ts";
 
 export const ARRIVE_PX = STEP_PX / 2;
@@ -30,6 +30,7 @@ export class AutoWalk {
   private best = Number.POSITIVE_INFINITY;
   private stalled = 0;
   private replanned = false;
+  private refused = false;
 
   constructor(private readonly env: AutoWalkEnv) {}
 
@@ -93,7 +94,7 @@ export class AutoWalk {
   }
 
   private replan(): boolean {
-    if (this.replanned || !this.plan()) {
+    if (this.replanned || this.refused || !this.plan()) {
       this.cancel();
       return false;
     }
@@ -104,10 +105,11 @@ export class AutoWalk {
   private plan(): boolean {
     const at = this.env.position();
     const context = this.env.context();
-    const path = at && context && this.destination ? findPath(context, at, this.destination) : null;
-    this.waypoints = path ?? [];
+    const plan = at && context && this.destination ? planWalk(context, at, this.destination) : null;
+    this.waypoints = plan?.waypoints ?? [];
+    this.refused = plan?.refused ?? false;
     this.restartProgress();
-    return path !== null;
+    return plan !== null;
   }
 
   private restartProgress(): void {

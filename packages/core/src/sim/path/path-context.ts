@@ -5,6 +5,7 @@ import type { EntryVerdict, StandContext } from "#src/sim/movement.ts";
 export interface PathContext extends StandContext {
   widthPx: number;
   heightPx: number;
+  admitting?: (zoneId: string) => PathContext;
 }
 
 export interface PathContextInput<S extends DoorZoneSubject> {
@@ -25,16 +26,24 @@ export function pathContext<S extends DoorZoneSubject>(input: PathContextInput<S
         ? map.isDoorOpen(door.doorKey)
         : firstDenial(gates, door, subject, { map: { areas: map.areas }, now }).open,
     );
-  const doorOpen = (doorKey: string) => passable.get(doorKey) ?? false;
-  return {
-    map: {
-      isBlockedTile: (tx, ty) => map.isBlockedTile(tx, ty),
-      zoneIdAt: (tx, ty) => map.zoneIdAt(tx, ty),
-      overlapsObstacle: (box) => map.overlapsObstacle(box, doorOpen),
-    },
-    currentZoneId: subject.zoneId,
-    entry,
-    widthPx: map.widthPx,
-    heightPx: map.heightPx,
+  const build = (admitted: string | null): PathContext => {
+    const admittedKey = map.zones.find((z) => z.zoneId === admitted)?.mapKey;
+    const throughDoors = new Set(
+      map.doors.filter((d) => admittedKey !== undefined && d.zoneKey === admittedKey).map((d) => d.doorKey),
+    );
+    const doorOpen = (doorKey: string) => throughDoors.has(doorKey) || (passable.get(doorKey) ?? false);
+    return {
+      map: {
+        isBlockedTile: (tx, ty) => map.isBlockedTile(tx, ty),
+        zoneIdAt: (tx, ty) => map.zoneIdAt(tx, ty),
+        overlapsObstacle: (box) => map.overlapsObstacle(box, doorOpen),
+      },
+      currentZoneId: subject.zoneId,
+      entry: (zoneId) => (zoneId === admitted ? { allow: true } : entry(zoneId)),
+      widthPx: map.widthPx,
+      heightPx: map.heightPx,
+      admitting: build,
+    };
   };
+  return build(null);
 }

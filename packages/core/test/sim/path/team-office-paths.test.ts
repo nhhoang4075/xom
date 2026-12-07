@@ -133,27 +133,6 @@ describe("what blocks a path", () => {
     expect(w.map.isBlockedTile(tx, ty)).toBe(false);
   });
 
-  test("a zone that refuses this user is walked around, not into", () => {
-    const w = walker();
-    const zone = open.zones[0];
-    if (!zone) throw new Error("zone missing");
-    const entry = (zoneId: string) =>
-      zoneId === zone.zoneId ? ({ allow: false, reason: "locked" } as const) : ({ allow: true } as const);
-    const context = pathContext<DoorZoneSubject>({
-      map: w.map,
-      gates: builtInDoorGates(w.map, (_subject, zoneId) => entry(zoneId)),
-      subject: { ...home, zoneId: null },
-      entry,
-      now: 0,
-    });
-    const path = findPath(context, home, centre(zone.rect));
-    const end = path?.at(-1);
-    if (!end) throw new Error("no path");
-    expect(w.map.zoneIdAt(Math.floor(end.x / TILE_PX), Math.floor((end.y - 1) / TILE_PX))).not.toBe(
-      zone.zoneId,
-    );
-  });
-
   test("a target that cannot be approached gives no path", () => {
     const w = walker();
     expect(findPath(w.context(), home, home)).toEqual([home]);
