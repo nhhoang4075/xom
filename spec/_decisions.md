@@ -705,3 +705,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the coffee corner (`pantry`) and the quiet corners (`focus`, `quiet-corner`) are shared spaces and cannot be locked. The server refuses `zone:lock` there with `forbidden` and the room chip shows no lock switch.
 - Reason: they are common spaces everyone must be able to enter.
 
+## Textareas are not resizable (project owner decided 07/12/2026)
+
+- Original choice: textareas could be resized vertically (`resize: vertical`).
+- Decision: fixed size, no resize handle; long text scrolls inside the box.
+- Reason: dragging the handle breaks the layout.
+

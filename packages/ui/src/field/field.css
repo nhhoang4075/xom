@@ -39,7 +39,8 @@
   height: auto;
   min-height: calc(var(--xom-space-20) + var(--xom-space-2));
   padding-block: var(--xom-space-2);
-  resize: vertical;
+  resize: none;
+  overflow-y: auto;
 }
 
 .xom-field-search {
