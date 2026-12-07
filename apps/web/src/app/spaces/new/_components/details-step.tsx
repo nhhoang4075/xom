@@ -16,7 +16,7 @@ const VISIBILITY = {
   public: { label: "Công khai", hint: "Mọi người thấy xóm trong Khám phá và vào xem được", icon: Globe },
   unlisted: {
     label: "Giới hạn",
-    hint: "Không hiện trong Khám phá. Ai có đường dẫn đều vào được.",
+    hint: "Không hiện trong Khám phá. Ai có link của xóm đều vào được.",
     icon: Link2,
   },
   private: { label: "Riêng tư", hint: "Chỉ người được mời mới vào được", icon: Lock },
