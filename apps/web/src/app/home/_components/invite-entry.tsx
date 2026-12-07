@@ -1,13 +1,15 @@
 "use client";
 
-import { Button, Field } from "@xom/ui";
+import { Button, Dialog, Field, Icon } from "@xom/ui";
+import { Link2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import { inviteCodeFrom } from "#src/lib/paths.ts";
-import styles from "./invite-entry.module.css";
+import list from "./space-list.module.css";
 
 export function InviteEntry() {
   const router = useRouter();
+  const formId = useId();
   const [input, setInput] = useState("");
   const code = inviteCodeFrom(input);
 
@@ -17,15 +19,27 @@ export function InviteEntry() {
   }
 
   return (
-    <form className={styles.form} onSubmit={submit}>
-      <Field
-        label="Mã mời hoặc link lời mời"
-        value={input}
-        onChange={(event) => setInput(event.target.value)}
-      />
-      <Button type="submit" size="sm" disabled={!code}>
-        Tiếp tục
-      </Button>
-    </form>
+    <Dialog
+      title="Nhập mã mời"
+      trigger={
+        <button type="button" className={`${list.item} ${list.action}`}>
+          <Icon icon={Link2} size={16} />
+          Nhập mã mời
+        </button>
+      }
+      actions={
+        <Button type="submit" form={formId} variant="primary" disabled={!code}>
+          Tiếp tục
+        </Button>
+      }
+    >
+      <form id={formId} onSubmit={submit}>
+        <Field
+          label="Mã mời hoặc link lời mời"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+        />
+      </form>
+    </Dialog>
   );
 }

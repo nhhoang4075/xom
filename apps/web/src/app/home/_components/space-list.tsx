@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { FormError } from "#src/components/form-message.tsx";
 import page from "#src/components/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
+import { InviteEntry } from "./invite-entry.tsx";
 import styles from "./space-list.module.css";
 
 export function SpaceList({ userId }: { userId: string }) {
@@ -63,6 +64,7 @@ export function SpaceList({ userId }: { userId: string }) {
           Tạo xóm
         </Link>
       ) : null}
+      <InviteEntry />
     </nav>
   );
 }

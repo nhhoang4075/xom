@@ -37,3 +37,12 @@
   font-family: var(--xom-font-mono);
   font-size: var(--xom-text-xs);
 }
+
+.action {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--xom-font-weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
