@@ -10,44 +10,51 @@ export type MapPreviewProps = {
 };
 
 export function MapPreview({ map, height, size = "thumb" }: MapPreviewProps) {
-  const width = map.width * TILE_PX;
-  const tall = map.height * TILE_PX;
-  const voids: string[] = [];
+  let minX = map.width;
+  let minY = map.height;
+  let maxX = -1;
+  let maxY = -1;
   map.rows.forEach((row, ty) => {
-    let start = -1;
-    for (let tx = 0; tx <= row.length; tx++) {
-      const isVoid = row[tx] === "#";
-      if (isVoid && start < 0) start = tx;
-      if (!isVoid && start >= 0) {
-        voids.push(
-          `M${start * TILE_PX} ${ty * TILE_PX}h${(tx - start) * TILE_PX}v${TILE_PX}h${-(tx - start) * TILE_PX}z`,
-        );
-        start = -1;
-      }
+    for (let tx = 0; tx < row.length; tx++) {
+      if (row[tx] === "#") continue;
+      minX = Math.min(minX, tx);
+      maxX = Math.max(maxX, tx);
+      minY = Math.min(minY, ty);
+      maxY = Math.max(maxY, ty);
     }
   });
+  if (maxX < 0) {
+    minX = 0;
+    minY = 0;
+    maxX = map.width - 1;
+    maxY = map.height - 1;
+  }
+  const width = (maxX - minX + 1) * TILE_PX;
+  const tall = (maxY - minY + 1) * TILE_PX;
+  const originX = minX * TILE_PX;
+  const originY = minY * TILE_PX;
 
   return (
     <div className={styles.frame} data-size={size} style={{ height }} aria-hidden="true">
       <svg
         className={styles.svg}
-        viewBox={`0 0 ${width} ${tall}`}
+        viewBox={`${originX} ${originY} ${width} ${tall}`}
         preserveAspectRatio="xMidYMid meet"
         role="presentation"
       >
-        <rect width={width} height={tall} className={styles.floor} />
-        <path d={voids.join("")} className={styles.void} />
-        {map.areas.map((area) => (
-          <rect
-            key={area.areaKey}
-            x={area.bounds.tx * TILE_PX}
-            y={area.bounds.ty * TILE_PX}
-            width={area.bounds.tw * TILE_PX}
-            height={area.bounds.th * TILE_PX}
-            className={styles.area}
-            data-locked={!area.unlocked}
-          />
-        ))}
+        <rect x={originX} y={originY} width={width} height={tall} className={styles.floor} />
+        {map.areas
+          .filter((area) => area.unlocked)
+          .map((area) => (
+            <rect
+              key={area.areaKey}
+              x={area.bounds.tx * TILE_PX}
+              y={area.bounds.ty * TILE_PX}
+              width={area.bounds.tw * TILE_PX}
+              height={area.bounds.th * TILE_PX}
+              className={styles.area}
+            />
+          ))}
         {map.zones.map((zone, index) => (
           <rect
             key={zone.zoneId}
