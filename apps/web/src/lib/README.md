@@ -19,6 +19,7 @@ Plain TypeScript helpers of the web app (no React components). Subfolders group 
 | `api/` | REST client, token store and endpoint wrappers. |
 | `world/` | World socket client, model and input helpers. |
 | `media/` | Media session (rooms, proximity, microphone and camera). |
+| `device/` | Browser device helpers for the device check and settings: `enumerate-devices.ts` (grouped device lists), `play-test-tone.ts` (speaker test), `preview-errors.ts` (turns a `getUserMedia` error into `prompt`, `blocked`, `missing` or `busy`). |
 | `design/` | Token variable name helpers. |
 
 ## Notes
