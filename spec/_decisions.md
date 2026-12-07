@@ -662,3 +662,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the top bar also has a theme switch (light, dark, follow system) that saves the same account setting.
 - Reason: the setting was hard to find.
 
+## The lobby chip shows only the name (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2, `11-screens.md` S10 room chip): outside rooms the chip reads "Sảnh · nói chuyện khi lại gần".
+- Decision: it reads "Sảnh".
+- Reason: shorter; the hint is not needed.
+

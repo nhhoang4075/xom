@@ -176,7 +176,7 @@ describe("RoomChip", () => {
       <RoomChip zone={undefined} peopleCount={0} onLock={noop} onUnlock={noop} />,
     );
     expect(html).toContain("Sảnh");
-    expect(html).toContain("nói chuyện khi lại gần");
+    expect(html).not.toContain("nói chuyện khi lại gần");
   });
 });
 

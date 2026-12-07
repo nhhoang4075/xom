@@ -28,7 +28,6 @@ export function RoomChip({
       <section className={`${surface.surface} ${styles.chip}`} aria-label="Phòng hiện tại">
         <div className={styles.line}>
           <strong>Sảnh</strong>
-          <span className={surface.muted}>· nói chuyện khi lại gần</span>
         </div>
       </section>
     );
