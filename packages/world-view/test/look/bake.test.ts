@@ -38,7 +38,6 @@ describe("mirrorRightRows (spec/13 §3)", () => {
     for (const [left, right] of [
       [1, 2],
       [5, 6],
-      [9, 10],
     ] as const) {
       const sheet = leftFrameSheet(left, 3);
       mirrorRightRows(sheet.data);
@@ -55,12 +54,11 @@ describe("mirrorRightRows (spec/13 §3)", () => {
     expect(sheet.pixel(2 * FRAME_WIDTH + 5, 6 * FRAME_HEIGHT + 20)[3]).toBe(0);
     expect(sheet.pixel(4 * FRAME_WIDTH + 5, 6 * FRAME_HEIGHT + 20)[3]).toBe(0);
   });
-  test("the down, up and wave rows and the left rows are not changed", () => {
+  test("the down and up rows and the left rows are not changed", () => {
     const sheet = new FakeCanvas(SHEET_WIDTH, SHEET_HEIGHT);
-    for (const row of [0, 1, 3, 4, 5, 7, 8, 9, 11, 12])
-      sheet.setPixel(4, row * FRAME_HEIGHT + 4, [9, 9, 9, 255]);
+    for (const row of [0, 1, 3, 4, 5, 7]) sheet.setPixel(4, row * FRAME_HEIGHT + 4, [9, 9, 9, 255]);
     mirrorRightRows(sheet.data);
-    for (const row of [0, 1, 3, 4, 5, 7, 8, 9, 11, 12])
+    for (const row of [0, 1, 3, 4, 5, 7])
       expect(sheet.pixel(4, row * FRAME_HEIGHT + 4)).toEqual([9, 9, 9, 255]);
   });
 });

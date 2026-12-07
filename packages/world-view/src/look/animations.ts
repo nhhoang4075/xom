@@ -14,8 +14,6 @@ export interface AnimationSpec {
 export const ANIMATIONS = {
   idle: { frames: 4, fps: 4, loop: true, firstRow: 0, directions: DIRS },
   walk: { frames: 6, fps: 10, loop: true, firstRow: 4, directions: DIRS },
-  sit: { frames: 2, fps: 2, loop: true, firstRow: 8, directions: DIRS },
-  wave: { frames: 4, fps: 8, loop: false, firstRow: 12, directions: ["down"] },
 } as const satisfies Record<string, AnimationSpec>;
 
 export type AnimationName = keyof typeof ANIMATIONS;
@@ -26,7 +24,7 @@ export interface AnimationRef {
 }
 
 export const MIRRORED_ROWS: readonly (readonly [source: number, target: number])[] = (
-  ["idle", "walk", "sit"] as const
+  ["idle", "walk"] as const
 ).map((name) => [animationRow(name, "left"), animationRow(name, "right")] as const);
 
 export function animationRow(name: AnimationName, direction: Direction): number {

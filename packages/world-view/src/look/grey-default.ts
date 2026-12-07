@@ -22,8 +22,6 @@ const parseHex = (hex: string) =>
 const BOB: Record<AnimationName, readonly number[]> = {
   idle: [0, 0, 1, 1],
   walk: [0, 1, 0, 0, 1, 0],
-  sit: [0, 0],
-  wave: [0, 0, 0, 0],
 };
 
 const EYES: Record<Direction, readonly number[]> = { down: [6, 9], left: [5], right: [10], up: [] };
