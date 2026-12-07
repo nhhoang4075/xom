@@ -11,7 +11,7 @@ import { applyTheme } from "#src/lib/theme.ts";
 const CHOICES = [
   { theme: "light", label: "Sáng", icon: Sun },
   { theme: "dark", label: "Tối", icon: Moon },
-  { theme: "system", label: "Theo hệ thống", icon: Monitor },
+  { theme: "system", label: "Hệ thống", icon: Monitor },
 ] as const;
 
 export function ThemeMenu({ className }: { className?: string }) {

@@ -71,7 +71,7 @@ export function AppearanceSection({
             color: "var(--xom-color-text)",
           }}
         >
-          <option value="system">Theo hệ thống</option>
+          <option value="system">Hệ thống</option>
           <option value="light">Sáng</option>
           <option value="dark">Tối</option>
         </select>
@@ -139,7 +139,7 @@ export function AppearanceSection({
             color: "var(--xom-color-text)",
           }}
         >
-          <option value="system">Theo hệ thống</option>
+          <option value="system">Hệ thống</option>
           <option value="on">Bật (giảm rung lắc, hiệu ứng nhanh)</option>
           <option value="off">Tắt</option>
         </select>

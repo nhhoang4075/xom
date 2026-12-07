@@ -723,3 +723,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the label is "Giới hạn" and its hint reads "Không hiện trong Khám phá. Ai có link của xóm đều vào được."
 - Reason: "Chỉ ai có link" read as if the system had to know who holds the link.
 
+## Theme choice "Hệ thống" and narrower menus (project owner decided 07/12/2026)
+
+- Original choice: the theme choices read Sáng / Tối / Theo hệ thống and menus were at least 220 px wide.
+- Decision: the third theme choice reads "Hệ thống", in the top-bar menu and in S18. Menus are at least 160 px wide (token `size.menu-min-width`).
+- Reason: shorter labels and a menu that fits its content.
+
