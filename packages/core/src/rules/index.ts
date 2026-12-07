@@ -10,6 +10,7 @@ export * from "./meetup.ts";
 export * from "./permissions.ts";
 export * from "./posts.ts";
 export * from "./progression.ts";
+export * from "./proximity.ts";
 export * from "./purchase.ts";
 export * from "./quest.ts";
 export * from "./streak.ts";
