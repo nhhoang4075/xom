@@ -1,6 +1,8 @@
-import type { UpdateUserSettingsRequest, UserSettings } from "@xom/protocol";
-
-type SaveSettingChange = (patch: UpdateUserSettingsRequest) => void;
+import type { UserSettings } from "@xom/protocol";
+import { SegmentedControl, Select, Switch } from "@xom/ui";
+import { Soon } from "#src/components/soon.tsx";
+import type { SaveSettingChange } from "#src/hooks/use-account-settings.ts";
+import { SettingRow } from "./setting-row.tsx";
 
 export function FocusSection({
   settings,
@@ -10,73 +12,54 @@ export function FocusSection({
   saveSettingChange: SaveSettingChange;
 }) {
   return (
-    <div className="stack">
-      <h2
-        style={{
-          fontSize: "var(--xom-text-lg)",
-          color: "var(--xom-color-text)",
-          textTransform: "none",
-        }}
-      >
-        Phiên tập trung
-      </h2>
-
-      <label className="stack" style={{ gap: "var(--xom-space-1)" }}>
-        <span className="muted" style={{ fontSize: "var(--xom-text-sm)" }}>
-          Nhịp tập trung mặc định
-        </span>
-        <select
+    <>
+      <SettingRow title="Nhịp mặc định" hint="Nhịp dùng khi bạn bắt đầu phiên tập trung." control="select">
+        <Select
+          label="Nhịp mặc định"
+          hideLabel
           value={settings.focus.defaultRhythm}
-          onChange={(e) =>
-            void saveSettingChange({
-              focus: {
-                defaultRhythm: e.target.value as UserSettings["focus"]["defaultRhythm"],
-              },
-            })
-          }
-          style={{
-            padding: "var(--xom-space-2) var(--xom-space-3)",
-            borderRadius: "var(--xom-radius-sm)",
-            border: "1px solid var(--xom-color-border-control)",
-            background: "var(--xom-color-surface)",
-            color: "var(--xom-color-text)",
-          }}
-        >
-          <option value="free">Tự do</option>
-          <option value="25_5">25/5 (Pomodoro)</option>
-          <option value="50_10">50/10</option>
-        </select>
-      </label>
-
-      <label className="row" style={{ gap: "var(--xom-space-3)", cursor: "pointer" }}>
-        <input
-          type="checkbox"
+          onValueChange={(defaultRhythm) => saveSettingChange({ focus: { defaultRhythm } })}
+          options={[
+            { value: "free", label: "Tự do" },
+            { value: "25_5", label: "25 phút tập trung, 5 phút nghỉ" },
+            { value: "50_10", label: "50 phút tập trung, 10 phút nghỉ" },
+          ]}
+        />
+      </SettingRow>
+      <SettingRow
+        title="Trả lời hỏi thăm bằng thông báo đẩy"
+        hint="Trả lời nhanh khi ứng dụng đang ở nền."
+        control="switch"
+      >
+        <Switch
+          label="Trả lời hỏi thăm bằng thông báo đẩy"
+          hideLabel
           checked={settings.focus.checkViaPush}
-          onChange={(e) =>
-            void saveSettingChange({
-              focus: {
-                checkViaPush: e.target.checked,
-              },
-            })
-          }
+          onCheckedChange={(checkViaPush) => saveSettingChange({ focus: { checkViaPush } })}
         />
-        <span>Cho phép trả lời hỏi thăm tập trung từ thông báo đẩy</span>
-      </label>
-
-      <label className="row" style={{ gap: "var(--xom-space-3)", cursor: "pointer" }}>
-        <input
-          type="checkbox"
+      </SettingRow>
+      <SettingRow title="Tự mở micro khi nghỉ" hint="Chỉ trong giờ nghỉ của nhịp chung." control="switch">
+        <Switch
+          label="Tự mở micro khi nghỉ"
+          hideLabel
           checked={settings.focus.unmuteOnBreak}
-          onChange={(e) =>
-            void saveSettingChange({
-              focus: {
-                unmuteOnBreak: e.target.checked,
-              },
-            })
-          }
+          onCheckedChange={(unmuteOnBreak) => saveSettingChange({ focus: { unmuteOnBreak } })}
         />
-        <span>Tự động mở mic trong giờ nghỉ của nhịp chung</span>
-      </label>
-    </div>
+      </SettingRow>
+      <SettingRow title="Tham gia nhịp chung" hint="Khi xóm bắt đầu một nhịp chung." control="segmented">
+        <Soon>
+          <SegmentedControl
+            label="Tham gia nhịp chung"
+            value="ask"
+            disabled
+            options={[
+              { value: "ask", label: "Hỏi mỗi lần" },
+              { value: "always", label: "Luôn nhập" },
+              { value: "never", label: "Không nhập" },
+            ]}
+          />
+        </Soon>
+      </SettingRow>
+    </>
   );
 }

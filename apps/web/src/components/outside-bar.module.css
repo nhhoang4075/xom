@@ -98,7 +98,15 @@
 }
 
 @media (max-width: 720px) {
-  .searchSlot {
+  .wrap .searchSlot {
     display: none;
+  }
+
+  .home {
+    margin-right: 0;
+  }
+
+  .link {
+    padding-inline: var(--xom-space-2);
   }
 }

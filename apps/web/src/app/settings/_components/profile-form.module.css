@@ -1,0 +1,15 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-4);
+}
+
+.actions {
+  display: flex;
+}
+
+@media (max-width: 639px) {
+  .actions > button {
+    width: 100%;
+  }
+}

@@ -39,6 +39,9 @@ test("appearance applies optimistic theme immediately and rolls back on save err
     document: browser.document,
     navigator: browser.navigator,
     HTMLElement: browser.HTMLElement,
+    HTMLFormElement: browser.HTMLFormElement,
+    DocumentFragment: browser.DocumentFragment,
+    getComputedStyle: browser.getComputedStyle.bind(browser),
     Node: browser.Node,
     MutationObserver: browser.MutationObserver,
     IS_REACT_ACT_ENVIRONMENT: true,
@@ -95,12 +98,11 @@ test("appearance applies optimistic theme immediately and rolls back on save err
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    const themeSelect = container.querySelector("select");
-    expect(themeSelect).not.toBeNull();
-    if (!themeSelect) throw new Error("Theme selector was not rendered");
-    themeSelect.value = "dark";
+    const darkTheme = container.querySelector('input[type="radio"][value="dark"]') as HTMLInputElement | null;
+    expect(darkTheme).not.toBeNull();
+    if (!darkTheme) throw new Error("Theme control was not rendered");
     await act(async () => {
-      themeSelect.dispatchEvent(new browser!.Event("change", { bubbles: true }));
+      darkTheme.click();
     });
 
     expect(browser.document.documentElement.getAttribute("data-theme")).toBe("dark");

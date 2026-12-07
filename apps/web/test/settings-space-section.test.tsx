@@ -42,6 +42,7 @@ test("SpaceSection does not loop when member settings load", async () => {
     document: browser.document,
     navigator: browser.navigator,
     HTMLElement: browser.HTMLElement,
+    HTMLFormElement: browser.HTMLFormElement,
     Node: browser.Node,
     MutationObserver: browser.MutationObserver,
     IS_REACT_ACT_ENVIRONMENT: true,

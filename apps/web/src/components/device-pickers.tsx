@@ -3,27 +3,11 @@
 import type { DeviceSettings } from "@xom/protocol";
 import { Button, Select, Switch } from "@xom/ui";
 import { useEffect, useState } from "react";
-import type { DeviceLists, DeviceOption } from "#src/lib/device/enumerate-devices.ts";
+import { deviceIdOf, deviceOptions, selectedDevice } from "#src/lib/device/device-select.ts";
+import type { DeviceLists } from "#src/lib/device/enumerate-devices.ts";
 import { canChooseSpeaker, playTestTone } from "#src/lib/device/play-test-tone.ts";
 import styles from "./device-pickers.module.css";
 import { Soon } from "./soon.tsx";
-
-const DEFAULT_VALUE = "default";
-
-function optionsOf(list: readonly DeviceOption[]) {
-  return [
-    { value: DEFAULT_VALUE, label: "Mặc định" },
-    ...list.map((device) => ({ value: device.deviceId, label: device.label })),
-  ];
-}
-
-function selectedOf(list: readonly DeviceOption[], id: string | null): string {
-  return id && list.some((device) => device.deviceId === id) ? id : DEFAULT_VALUE;
-}
-
-function idOf(value: string): string | null {
-  return value === DEFAULT_VALUE ? null : value;
-}
 
 export function DevicePickers({
   devices,
@@ -49,9 +33,9 @@ export function DevicePickers({
           label="Camera"
           hideLabel
           className={styles.control}
-          options={optionsOf(devices.cameras)}
-          value={selectedOf(devices.cameras, settings.cameraDeviceId)}
-          onValueChange={(value) => onChange({ cameraDeviceId: idOf(value) })}
+          options={deviceOptions(devices.cameras)}
+          value={selectedDevice(devices.cameras, settings.cameraDeviceId)}
+          onValueChange={(value) => onChange({ cameraDeviceId: deviceIdOf(value) })}
         />
       </div>
       <div className={styles.row}>
@@ -62,9 +46,9 @@ export function DevicePickers({
           label="Micro"
           hideLabel
           className={styles.control}
-          options={optionsOf(devices.microphones)}
-          value={selectedOf(devices.microphones, settings.micDeviceId)}
-          onValueChange={(value) => onChange({ micDeviceId: idOf(value) })}
+          options={deviceOptions(devices.microphones)}
+          value={selectedDevice(devices.microphones, settings.micDeviceId)}
+          onValueChange={(value) => onChange({ micDeviceId: deviceIdOf(value) })}
         />
       </div>
       <div className={styles.row}>
@@ -75,10 +59,10 @@ export function DevicePickers({
           label="Loa"
           hideLabel
           className={styles.control}
-          options={optionsOf(devices.speakers)}
-          value={selectedOf(devices.speakers, settings.speakerDeviceId)}
+          options={deviceOptions(devices.speakers)}
+          value={selectedDevice(devices.speakers, settings.speakerDeviceId)}
           disabled={!canPickSpeaker}
-          onValueChange={(value) => onChange({ speakerDeviceId: idOf(value) })}
+          onValueChange={(value) => onChange({ speakerDeviceId: deviceIdOf(value) })}
         />
         <Button onClick={() => void playTestTone(settings.speakerDeviceId).catch(() => {})}>Thử</Button>
       </div>

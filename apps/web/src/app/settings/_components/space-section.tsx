@@ -1,39 +1,50 @@
 "use client";
 
 import type { MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
-import Link from "next/link";
+import { Badge, EmptyState, Icon, Skeleton, Switch } from "@xom/ui";
+import { House } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Avatar } from "#src/components/avatar.tsx";
+import { FormError, Hint } from "#src/components/form-message.tsx";
 import { useOptimisticPatch } from "#src/hooks/use-optimistic-patch.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import styles from "./space-section.module.css";
 
 interface SpaceItem {
   space: Space;
   memberSettings: MemberSettings;
 }
 
-function SpaceCard({
+const ROLE_LABELS: Record<string, string> = {
+  owner: "Chủ xóm",
+  admin: "Quản lý",
+  guest: "Khách",
+};
+
+const TOGGLES = [
+  { key: "muteSpace", label: "Tắt thông báo" },
+  { key: "muteSpaceChat", label: "Tắt chat cả xóm" },
+  { key: "pinned", label: "Ghim lên đầu" },
+] as const;
+
+function SpaceRow({
   space,
   initialSettings,
   onSettingSaved,
 }: {
   space: Space;
   initialSettings: MemberSettings;
-  onSettingSaved?: (saved: MemberSettings) => void;
+  onSettingSaved: (saved: MemberSettings) => void;
 }) {
   const { value, update } = useOptimisticPatch<MemberSettings, Omit<UpdateMemberSettingsRequest, "revision">>(
     {
       queryKey: ["spaces", space.spaceId, "memberSettings"],
       load: () => api.memberSettings(space.spaceId),
-      apply: (base, patch) => ({
-        ...base,
-        ...patch,
-      }),
+      apply: (base, patch) => ({ ...base, ...patch }),
       save: async (patch, server) => {
-        const saved = await api.updateMemberSettings(space.spaceId, {
-          ...patch,
-          revision: server.revision,
-        });
-        onSettingSaved?.(saved);
+        const saved = await api.updateMemberSettings(space.spaceId, { ...patch, revision: server.revision });
+        onSettingSaved(saved);
         return saved;
       },
       successMessage: "Đã lưu",
@@ -41,161 +52,89 @@ function SpaceCard({
   );
 
   const settings = value ?? initialSettings;
+  const role = space.myRole ? ROLE_LABELS[space.myRole] : undefined;
 
   return (
-    <div
-      className="card stack"
-      style={{
-        padding: "var(--xom-space-4)",
-        gap: "var(--xom-space-3)",
-      }}
-    >
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <div>
-          <div className="row" style={{ gap: "var(--xom-space-2)", alignItems: "center" }}>
-            <h3 style={{ margin: 0 }}>{space.name}</h3>
-            {settings.pinned && (
-              <span
-                className="muted"
-                style={{
-                  fontSize: "var(--xom-text-xs)",
-                  padding: "2px 6px",
-                  borderRadius: "var(--xom-radius-sm)",
-                  background: "var(--xom-color-border)",
-                }}
-              >
-                Đã ghim
-              </span>
-            )}
-          </div>
-          <p className="muted" style={{ margin: 0, fontSize: "var(--xom-text-xs)" }}>
-            Chỉ trong xóm này · {space.memberCount} thành viên
-          </p>
-        </div>
-        <Link href={`/s/${space.spaceId}`} className="btn" style={{ fontSize: "var(--xom-text-sm)" }}>
-          Vào xóm
-        </Link>
+    <div className={styles.row}>
+      <div className={styles.identity}>
+        <Avatar photoKey={space.photoKey} displayName={space.name} userId={space.spaceId} size={32} />
+        <span className={styles.name}>{space.name}</span>
+        {role ? <Badge>{role}</Badge> : null}
       </div>
-
-      <div className="stack" style={{ gap: "var(--xom-space-2)" }}>
-        <label
-          className="row"
-          style={{ justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
-        >
-          <div>
-            <strong>Tắt thông báo xóm</strong>
-            <p className="muted" style={{ margin: 0, fontSize: "var(--xom-text-xs)" }}>
-              vẫn nhận xin vào khi mình đang trong phòng và nhắc sự kiện mình tham gia
-            </p>
+      <div className={styles.toggles}>
+        {TOGGLES.map(({ key, label }) => (
+          <div key={key} className={styles.toggle}>
+            <span className={styles.toggleLabel} aria-hidden="true">
+              {label}
+            </span>
+            <Switch
+              label={`${label}: ${space.name}`}
+              hideLabel
+              checked={settings[key]}
+              onCheckedChange={(checked) => update({ [key]: checked })}
+            />
           </div>
-          <input
-            type="checkbox"
-            checked={settings.muteSpace}
-            onChange={(e) => update({ muteSpace: e.target.checked })}
-          />
-        </label>
-
-        <label
-          className="row"
-          style={{ justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
-        >
-          <div>
-            <strong>Tắt chat xóm</strong>
-            <p className="muted" style={{ margin: 0, fontSize: "var(--xom-text-xs)" }}>
-              Tắt thông báo tin nhắn trong kênh chat chung của xóm
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={settings.muteSpaceChat}
-            onChange={(e) => update({ muteSpaceChat: e.target.checked })}
-          />
-        </label>
-
-        <label
-          className="row"
-          style={{ justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}
-        >
-          <div>
-            <strong>Ghim xóm</strong>
-            <p className="muted" style={{ margin: 0, fontSize: "var(--xom-text-xs)" }}>
-              Đưa xóm lên đầu danh sách xóm của tôi (tối đa 5 xóm)
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={settings.pinned}
-            onChange={(e) => update({ pinned: e.target.checked })}
-          />
-        </label>
+        ))}
       </div>
     </div>
   );
 }
 
-/** Tab "Xóm" trong cài đặt (S18): tắt thông báo, tắt chat, ghim xóm (tối đa 5). */
+function NoSpaces() {
+  const router = useRouter();
+
+  return (
+    <EmptyState
+      illustration={<Icon icon={House} size={24} />}
+      message="Bạn chưa ở trong xóm nào"
+      action={{ label: "Tạo xóm", onClick: () => router.push("/spaces/new") }}
+    />
+  );
+}
+
 export function SpaceSection() {
   const [spaces, setSpaces] = useState<SpaceItem[] | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api
       .mySpaces()
-      .then((res) => {
-        setSpaces(res.items);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : "Không tải được danh sách xóm.");
-        setLoading(false);
-      });
+      .then((res) => setSpaces(res.items))
+      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được danh sách xóm."));
   }, []);
 
-  return (
-    <div className="stack" style={{ gap: "var(--xom-space-4)" }}>
-      <div>
-        <h2
-          style={{
-            fontSize: "var(--xom-text-lg)",
-            color: "var(--xom-color-text)",
-            textTransform: "none",
-            marginBottom: "var(--xom-space-1)",
-          }}
-        >
-          Xóm
-        </h2>
-        <p className="muted" style={{ margin: 0, fontSize: "var(--xom-text-sm)" }}>
-          Cài đặt áp dụng riêng cho từng xóm bạn tham gia. Ghim xóm tối đa 5 xóm.
-        </p>
-      </div>
+  function saved(spaceId: string, memberSettings: MemberSettings) {
+    setSpaces(
+      (prev) =>
+        prev?.map((item) => (item.space.spaceId === spaceId ? { ...item, memberSettings } : item)) ?? null,
+    );
+  }
 
-      {loading ? (
-        <p className="muted">Đang tải danh sách xóm…</p>
-      ) : error ? (
-        <p className="error">{error}</p>
-      ) : spaces === null || spaces.length === 0 ? (
-        <p className="muted">Bạn chưa tham gia xóm nào.</p>
-      ) : (
-        <div className="stack" style={{ gap: "var(--xom-space-3)" }}>
-          {spaces.map((item) => (
-            <SpaceCard
-              key={item.space.spaceId}
-              space={item.space}
-              initialSettings={item.memberSettings}
-              onSettingSaved={(newSettings) => {
-                setSpaces((prev) =>
-                  prev
-                    ? prev.map((it) =>
-                        it.space.spaceId === item.space.spaceId ? { ...it, memberSettings: newSettings } : it,
-                      )
-                    : null,
-                );
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+  if (error) return <FormError>{error}</FormError>;
+  if (!spaces) {
+    return (
+      <>
+        <Skeleton />
+        <Skeleton />
+        <Skeleton />
+      </>
+    );
+  }
+  if (spaces.length === 0) return <NoSpaces />;
+
+  return (
+    <>
+      {spaces.map((item) => (
+        <SpaceRow
+          key={item.space.spaceId}
+          space={item.space}
+          initialSettings={item.memberSettings}
+          onSettingSaved={(next) => saved(item.space.spaceId, next)}
+        />
+      ))}
+      <div className={styles.note}>
+        <Hint>Ghim tối đa 5 xóm. Vẫn nhận yêu cầu vào phòng và nhắc sự kiện bạn tham dự.</Hint>
+      </div>
+    </>
   );
 }
