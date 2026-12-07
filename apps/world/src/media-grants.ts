@@ -2,7 +2,7 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { MediaProvider } from "@xom/core/ports/media";
 import type { Outgoing } from "@xom/core/sim";
 import type { MediaGrant, ServerMessage } from "@xom/protocol";
-import { type MediaGrantInput, signMediaGrant } from "@xom/services";
+import { type MediaGrantInput, type QueuedFact, signMediaGrant } from "@xom/services";
 import { type Conn, isDead } from "./connection.ts";
 import type { Logger } from "./logger.ts";
 import type { MediaRemovals } from "./media-removals.ts";
@@ -34,8 +34,7 @@ export function createMediaGrants({ clock, media, log, sendTo, removals }: Media
   const signingDeps = { clock, media };
 
   const signAfterRemovals = async (input: MediaGrantInput) => {
-    const removal = removals.latestFor(input.userId, input.mediaRoom);
-    await removal;
+    const removal = await removals.settle(input.userId, input.mediaRoom);
     const grant = await signMediaGrant(signingDeps, input);
     const revoked = removals.latestFor(input.userId, input.mediaRoom) !== removal;
     return { grant, revoked };
@@ -114,7 +113,18 @@ export function createMediaGrants({ clock, media, log, sendTo, removals }: Media
     if (zoneId) removals.remove({ mediaRoom: `zone-${zoneId}`, userId, lostAccessAtMs });
   };
 
-  return { notify, renew, revokeMembership };
+  const revokeAfterVisitClosed = (
+    written: readonly QueuedFact[],
+    isInZone: (spaceId: string, zoneId: string, userId: string) => boolean,
+  ) => {
+    const lostAccessAtMs = clock.now().getTime();
+    for (const { spaceId, fact } of written) {
+      if (fact.kind !== "zone_left" || isInZone(spaceId, fact.zoneId, fact.userId)) continue;
+      removals.remove({ mediaRoom: `zone-${fact.zoneId}`, userId: fact.userId, lostAccessAtMs });
+    }
+  };
+
+  return { notify, renew, revokeMembership, revokeAfterVisitClosed };
 }
 
 export type MediaGrants = ReturnType<typeof createMediaGrants>;

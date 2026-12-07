@@ -1,4 +1,9 @@
-import { canPublishInZone, MEDIA_TOKEN_TTL_SECONDS, type ZoneModeName } from "@xom/core/rules";
+import {
+  canPublishInZone,
+  MEDIA_TOKEN_TTL_SECONDS,
+  mediaRevokeCutoffMs,
+  type ZoneModeName,
+} from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { MediaGrant, MediaTokenRequest } from "@xom/protocol";
 import { and, eq, isNull } from "drizzle-orm";
@@ -51,7 +56,7 @@ export async function removeFromMediaRoom(
   await deps.media.removeParticipant({
     mediaRoom: input.mediaRoom,
     identity: input.userId,
-    revokeBeforeMs: input.lostAccessAtMs,
+    revokeBeforeMs: mediaRevokeCutoffMs(input.lostAccessAtMs),
   });
 }
 

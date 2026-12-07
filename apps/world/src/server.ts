@@ -49,6 +49,7 @@ export interface WorldOptions {
   random?: () => number;
   logger?: Logger;
   timers?: boolean;
+  sleep?: (ms: number) => Promise<unknown>;
 }
 
 export interface WorldServer {
@@ -123,7 +124,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     } catch {}
   };
 
-  const mediaRemovals = createMediaRemovals({ media, log });
+  const sleep = opts.sleep ?? Bun.sleep;
+  const mediaRemovals = createMediaRemovals({ media, log, clock, sleep });
   const mediaGrants = createMediaGrants({ clock, media, log, sendTo, removals: mediaRemovals });
   const runtimes = createSpaceRuntimes({
     db,
@@ -138,6 +140,12 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     encode,
     onOutgoing: mediaGrants.notify,
   });
+  writer.onWritten = (written) =>
+    mediaGrants.revokeAfterVisitClosed(
+      written,
+      (spaceId, zoneId, userId) =>
+        runtimes.ready.get(spaceId)?.sim.occupantsOf(zoneId).includes(userId) ?? false,
+    );
   const revokeMedia = mediaGrants.revokeMembership;
   const membership = createMembershipCheck({ db, log, now, runtimes, closeConn, revokeMedia });
 

@@ -255,7 +255,7 @@ Only Owner/Admin, over REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **The roo
 
 The token expires after 10 minutes: the client sends `media:renew {mediaRoom}` when ≤ 5 minutes remain; the server returns a new `media:granted`. World signs the token with the shared function in `packages/services` (the same function as REST `POST /v1/spaces/:spaceId/media-tokens`).
 
-The server also removes the participant itself, so access does not depend on the client obeying `media:revoked`: on leaving a zone it removes the person from `zone-{zoneId}`; when a person is removed from or leaves the space (membership lost) it removes them from `space-{spaceId}` and from the zone room they were in. Removal revokes the tokens issued before that moment.
+The server also removes the participant itself, so access does not depend on the client obeying `media:revoked`: on leaving a zone it removes the person from `zone-{zoneId}`; when a person is removed from or leaves the space (membership lost) it removes them from `space-{spaceId}` and from the zone room they were in. Removal revokes the tokens issued up to and including that second, and a new token for the same room is signed from the next second on. A zone room is removed a second time once the closed zone visit is stored, unless the person is back in the zone.
 
 ## 9. Chat
 

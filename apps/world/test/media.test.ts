@@ -10,7 +10,7 @@ import {
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
-import type { MediaParticipantRemoval } from "@xom/core/ports/media";
+import type { MediaParticipantRemoval, MediaTokenOptions } from "@xom/core/ports/media";
 import { TICK_MS } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import { decodeServerMessage, encodeClientMessage } from "@xom/protocol/codec";
@@ -32,6 +32,16 @@ let close: () => Promise<void>;
 class GatedMediaProvider extends FakeMediaProvider {
   gate: Promise<void> | null = null;
   failFor: string | null = null;
+  readonly signedAt: { identity: string; mediaRoom: string; at: number }[] = [];
+
+  override async signToken(options: MediaTokenOptions) {
+    this.signedAt.push({
+      identity: options.identity,
+      mediaRoom: options.mediaRoom,
+      at: clock.now().getTime(),
+    });
+    return super.signToken(options);
+  }
 
   override async removeParticipant(removal: MediaParticipantRemoval): Promise<void> {
     await super.removeParticipant(removal);
@@ -91,6 +101,7 @@ beforeAll(async () => {
     media,
     bus,
     timers: false,
+    sleep: async (ms) => clock.advance(ms),
     logger: quiet,
   });
 });
@@ -360,6 +371,7 @@ describe("media grants over the WebSocket (spec/04 section 8)", () => {
 });
 
 const removalsOf = (userId: string) => media.removed.filter((r) => r.identity === userId);
+const nextSecondMs = (ms: number) => (Math.floor(ms / 1000) + 1) * 1000;
 const roomsRemovedFor = (userId: string) => [...new Set(removalsOf(userId).map((r) => r.mediaRoom))].sort();
 
 async function walkOut(c: Client, env: Env) {
@@ -391,8 +403,38 @@ describe("the server removes people from media rooms", () => {
     await walkOut(A, env);
     const left = await A.waitFor("zone:left", (m) => m.zoneId === env.meeting);
     expect(removalsOf(env.a)).toEqual([
-      { mediaRoom: `zone-${env.meeting}`, identity: env.a, revokeBeforeMs: left.t },
+      { mediaRoom: `zone-${env.meeting}`, identity: env.a, revokeBeforeMs: nextSecondMs(left.t) },
     ]);
+  });
+
+  test("the zone room is removed again once the closed zone visit is written", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    await walkOut(A, env);
+    clock.advance(1500);
+    await world.flush();
+    await settle(30);
+    expect(removalsOf(env.a)).toHaveLength(2);
+    expect(removalsOf(env.a)[1]).toEqual({
+      mediaRoom: `zone-${env.meeting}`,
+      identity: env.a,
+      revokeBeforeMs: nextSecondMs(clock.now().getTime()),
+    });
+  });
+
+  test("the second removal is skipped when the person is back in the zone before the write", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    await walkIntoMeeting(A, env);
+    await A.until(() => zoneMedia(A, env)[0]);
+    await walkOut(A, env);
+    await walkBack(A, env);
+    await A.until(() => (zoneMedia(A, env).length === 2 ? true : undefined));
+    await world.flush();
+    await settle(30);
+    expect(removalsOf(env.a)).toHaveLength(1);
   });
 
   test("a plain disconnect outside a zone removes nothing, even after the grace period", async () => {
@@ -429,6 +471,8 @@ describe("the server removes people from media rooms", () => {
     }
     await A.until(() => (zoneMedia(A, env).length === 2 ? true : undefined));
     expect(signedForZone()).toBe(2);
+    const signs = media.signedAt.filter((s) => s.identity === env.a && s.mediaRoom === `zone-${env.meeting}`);
+    expect(signs[1]?.at).toBeGreaterThanOrEqual(removalsOf(env.a)[0]?.revokeBeforeMs ?? Number.NaN);
   });
 
   test("a failing removal is retried once and does not block the next grant", async () => {
@@ -455,7 +499,9 @@ describe("the server removes people from media rooms", () => {
     await memberLeft(env, env.a);
     await A.waitFor("connection:closing");
     expect(roomsRemovedFor(env.a)).toEqual([`space-${env.spaceId}`, `zone-${env.meeting}`]);
-    expect(removalsOf(env.a).every((r) => r.revokeBeforeMs === clock.now().getTime())).toBe(true);
+    expect(removalsOf(env.a).every((r) => r.revokeBeforeMs === nextSecondMs(clock.now().getTime()))).toBe(
+      true,
+    );
   });
 
   test("member.left still removes a person whose world socket is already gone", async () => {

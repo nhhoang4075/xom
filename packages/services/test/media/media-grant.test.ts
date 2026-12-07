@@ -51,7 +51,7 @@ describe("removeFromMediaRoom", () => {
     expect(media.removed.at(-1)).toEqual({
       mediaRoom: "zone-z",
       identity: "u-1",
-      revokeBeforeMs: 1_796_612_400_250,
+      revokeBeforeMs: 1_796_612_401_000,
     });
   });
 });

@@ -13,6 +13,7 @@ function isIntegrityError(err: unknown): boolean {
 export class FactWriter {
   private queue: QueuedFact[] = [];
   private running: Promise<void> = Promise.resolve();
+  onWritten: (written: readonly QueuedFact[]) => void = () => {};
 
   constructor(
     private readonly db: Db,
@@ -69,7 +70,12 @@ export class FactWriter {
     }
   }
 
-  private writeBatch(batch: readonly QueuedFact[]): Promise<void> {
-    return writeFactBatch({ db: this.db }, this.newId, batch);
+  private async writeBatch(batch: readonly QueuedFact[]): Promise<void> {
+    await writeFactBatch({ db: this.db }, this.newId, batch);
+    try {
+      this.onWritten(batch);
+    } catch (err) {
+      this.log.error("after-write hook failed", err);
+    }
   }
 }

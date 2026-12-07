@@ -104,7 +104,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
 | F-MED-01 | P0 | Proximity: audio/video connect automatically when standing close, outside every zone | On at < 3 tiles, off at > 3.6 tiles; video appears ≤ 1 s (at most 3 s); volume drops with distance, at lowest 15% before cutting off; receives at most 12 video streams, nearest first; receives no stream outside the radius (checked with LiveKit statistics) | F-WLD-03 | C1 |
-| F-MED-02 | P0 | Zone calls: everyone in a zone hears/sees each other through the media room `zone-{zoneId}` | The token is issued only after a permission check, expires after 1 hour; on leaving the zone it is revoked ≤ 2 s | F-WLD-05 | C2 |
+| F-MED-02 | P0 | Zone calls: everyone in a zone hears/sees each other through the media room `zone-{zoneId}` | The token is issued only after a permission check, expires after 10 minutes; on leaving the zone it is revoked ≤ 2 s | F-WLD-05 | C2 |
 | F-MED-03 | P0 | Device check (prejoin): choose camera, mic, speaker, test sound, see who is in the xóm | Devices are remembered next time (device settings); goes straight in if "không hỏi lại" (do not ask again) was chosen; toggle mic, cam with keys M, C | F-ACC-09 | C3 |
 | F-MED-04 | P0 | Background blur, background image replacement, running on the user's machine | No frames sent to the server; if FPS < 24 it turns itself off and says so | F-MED-03 | C4 |
 | F-MED-05 | P1 | Screen sharing in a zone; "Văn bản" (Text) mode (1080p15, `detail`) or "Video" | People in the zone see it ≤ 2 s; 12 pt text is readable in "Văn bản" (Text) mode | F-MED-02 | C5 |
@@ -356,4 +356,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.6 | 03/12/2026 | F-WLD-08: once accepted there are 60 s to step in (was 2 minutes, matching `04-realtime.md` §8); F-MED-03: keys M, C (was M, V, matching `10-ui.md` §7.1). Decided by the project owner, see `_decisions.md` |
 | 0.7 | 03/12/2026 | Sprint S5 no longer lists F-GAM-05, dropped on 23/10/2026 |
 | 0.8 | 07/12/2026 | §6: sitting and waving avatar animations listed as dropped (decided by the project owner, see `_decisions.md`) |
-| 0.9 | 07/12/2026 | Security: the LiveKit token lives 10 minutes (decided by the project owner, see `_decisions.md`) |
+| 0.9 | 07/12/2026 | Security and F-MED-02: the LiveKit token lives 10 minutes (decided by the project owner, see `_decisions.md`) |
