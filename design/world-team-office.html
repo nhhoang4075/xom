@@ -108,6 +108,15 @@
     <label class="chk"><input type="checkbox" id="locks" checked> Khu chưa mở (công trình)</label>
     <button id="edit" aria-pressed="false">Đặt vật thể</button>
     <button id="cedit" aria-pressed="false">Vẽ va chạm</button>
+    <button id="zedit" aria-pressed="false">Sửa zone</button>
+  </div>
+  <div class="bar" id="zbar" hidden>
+    <select id="zpick" aria-label="Chọn vùng"></select>
+    <span id="zinfo"></span>
+    <button id="zundo">Hoàn tác</button>
+    <button id="zreset">Trả về bản trong repo</button>
+    <button id="zcopy">Sao chép JSON</button>
+    <span>Kéo bên trong để dời, kéo cạnh hoặc góc để đổi cỡ. Phím mũi tên: dời 1 ô; Shift + mũi tên: đổi cỡ 1 ô.</span>
   </div>
   <div class="work">
     <div class="view" id="view"><canvas id="cv" aria-label="Bản đồ văn phòng nhóm"></canvas></div>
@@ -232,6 +241,7 @@
   const $ = (id) => document.getElementById(id);
   const load = (src) => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(src); i.src = BASE + src; });
   let zoom = 2, scene = null, L = null;
+  let zmode = false, zsel = null, zdrag = null;
 
   const inBounds = (x, y) => x >= 0 && y >= 0 && x < L.size[0] && y < L.size[1];
   const isWall = (x, y) => inBounds(x, y) && L.walls[y][x] === "#";
@@ -413,13 +423,14 @@
     g.fillStyle = OUTSIDE; g.fillRect(0, 0, cw, ch);
     g.translate(PAD * T, PAD * T);
     g.drawImage(scene.base, -PAD * T, -PAD * T); drawDoors(g, t); g.drawImage(scene.objects, 0, 0); drawPlaced(g); drawShapes(g, t);
-    if ($("locks").checked) for (const a of L.areas) {
+    if (!zmode && $("locks").checked) for (const a of L.areas) {
       const b = a.bounds; g.fillStyle = "rgba(30,24,50,.5)"; g.fillRect(b.x * T, b.y * T, b.w * T, b.h * T);
       g.fillStyle = "#fff"; g.font = "bold 7px system-ui"; g.textAlign = "center";
       g.fillText(`${a.title} · ${a.cost} Xu`, (b.x + b.w / 2) * T, (b.y + b.h / 2) * T - 2);
       g.font = "6px system-ui"; g.fillText(a.note ? `Công trình · ${a.note}` : "Công trình", (b.x + b.w / 2) * T, (b.y + b.h / 2) * T + 8);
     }
-    if ($("zones").checked) for (const z of L.zones) {
+    if (zmode) drawZoneEditor(g);
+    else if ($("zones").checked) for (const z of L.zones) {
       g.strokeStyle = "rgba(61,83,211,.9)"; g.setLineDash([3, 2]); g.strokeRect(z.x * T + .5, z.y * T + .5, z.w * T - 1, z.h * T - 1); g.setLineDash([]);
       g.fillStyle = "rgba(255,255,255,.9)"; g.font = "bold 6px system-ui"; g.textAlign = "left"; g.fillText(`${z.title} · ${z.capacity}`, z.x * T + 4, z.y * T + 10);
     }
@@ -1285,9 +1296,122 @@
   });
   window.__xomCollide = { setWalker: (x, y) => { walker.x = x; walker.y = y; }, msel, updMulti, mergeSelected, state: () => ({ cmode, walk, ctool, csel: csel?.key, cdraft, cshape }), exportData, items: () => items, placed: () => placed, autoGroup, blockedAt, setHitbox: (w, h) => { hitbox.w = w; hitbox.h = h; }, pickShape: (i) => { cshape = { list: "collider", idx: i }; } }; // để kiểm thử từ console
 
+  const ZKEY = "xom.team_office.rects.v1" + SUF, zundo = [];
+  let zorig = null;
+  const zentries = () => [
+    ...L.zones.map((z) => ({ id: z.key, label: z.title, rect: z, color: "#3d53d3" })),
+    ...L.areas.flatMap((a) => [
+      { id: a.key, label: `Khu ${a.title}`, rect: a.bounds, color: "#b0620c" },
+      { id: `${a.key}#gate`, label: `Cổng khu ${a.title}`, rect: a.gate, color: "#c2255c" },
+    ]),
+  ];
+  const zdump = () => Object.fromEntries(zentries().map((e) => [e.id, { x: e.rect.x, y: e.rect.y, w: e.rect.w, h: e.rect.h }]));
+  const zapply = (map) => { for (const e of zentries()) if (map[e.id]) Object.assign(e.rect, map[e.id]); };
+  const zload = () => { zorig = zdump(); try { zapply(JSON.parse(localStorage.getItem(ZKEY) ?? "{}")); } catch {} };
+  const zcurrent = () => zentries().find((e) => e.id === zsel) ?? null;
+  const zshow = () => {
+    const e = zcurrent();
+    $("zpick").value = zsel ?? "";
+    $("zinfo").textContent = e ? `x ${e.rect.x} · y ${e.rect.y} · rộng ${e.rect.w} · cao ${e.rect.h} (ô)` : "";
+  };
+  const zcommit = () => {
+    try { localStorage.setItem(ZKEY, JSON.stringify(zdump())); } catch {}
+    scene.base = buildBase(scene.img);
+    zshow();
+  };
+  const zclamp = (r) => {
+    const [W, H] = L.size;
+    r.w = Math.max(1, Math.min(r.w, W)); r.h = Math.max(1, Math.min(r.h, H));
+    r.x = Math.max(0, Math.min(r.x, W - r.w)); r.y = Math.max(0, Math.min(r.y, H - r.h));
+  };
+  function drawZoneEditor(g) {
+    for (const e of zentries()) {
+      const r = e.rect, on = e.id === zsel;
+      g.strokeStyle = e.color; g.lineWidth = on ? 2 : 1;
+      g.fillStyle = e.color + (on ? "40" : "14");
+      g.fillRect(r.x * T, r.y * T, r.w * T, r.h * T);
+      g.strokeRect(r.x * T, r.y * T, r.w * T, r.h * T);
+      g.fillStyle = "#fff"; g.font = "bold 6px system-ui"; g.textAlign = "left";
+      if (!e.id.endsWith("#gate")) g.fillText(e.label, r.x * T + 4, r.y * T + 10);
+      if (on) for (const hx of [0, .5, 1]) for (const hy of [0, .5, 1]) if (hx !== .5 || hy !== .5) {
+        g.fillStyle = "#fff"; g.fillRect((r.x + r.w * hx) * T - 2.5, (r.y + r.h * hy) * T - 2.5, 5, 5);
+        g.strokeRect((r.x + r.w * hx) * T - 2.5, (r.y + r.h * hy) * T - 2.5, 5, 5);
+      }
+    }
+    g.lineWidth = 1;
+  }
+  const zpoint = (ev) => {
+    const c = $("cv"), b = c.getBoundingClientRect(), k = c.width / b.width / zoom / T;
+    return { x: (ev.clientX - b.left) * k - PAD, y: (ev.clientY - b.top) * k - PAD };
+  };
+  const zedges = (r, p) => {
+    const m = .45;
+    if (p.x < r.x - m || p.x > r.x + r.w + m || p.y < r.y - m || p.y > r.y + r.h + m) return null;
+    return { l: Math.abs(p.x - r.x) <= m, r: Math.abs(p.x - r.x - r.w) <= m, t: Math.abs(p.y - r.y) <= m, b: Math.abs(p.y - r.y - r.h) <= m };
+  };
+  $("cv").addEventListener("mousedown", (ev) => {
+    if (!zmode || ev.button !== 0) return;
+    ev.preventDefault();
+    const p = zpoint(ev), cur = zcurrent();
+    let target = cur && zedges(cur.rect, p) ? cur : null;
+    if (!target) {
+      const hits = zentries().filter((e) => zedges(e.rect, p)).sort((a, b) => a.rect.w * a.rect.h - b.rect.w * b.rect.h);
+      target = hits[0] ?? null;
+    }
+    zsel = target?.id ?? null; zshow();
+    if (!target) return;
+    zundo.push(zdump());
+    zdrag = { p, from: { ...target.rect }, edges: zedges(target.rect, p), moved: false };
+  });
+  window.addEventListener("mousemove", (ev) => {
+    if (!zmode || !zdrag) return;
+    const p = zpoint(ev), dx = Math.round(p.x - zdrag.p.x), dy = Math.round(p.y - zdrag.p.y), r = zcurrent().rect, f = zdrag.from, e = zdrag.edges;
+    const next = { x: f.x, y: f.y, w: f.w, h: f.h };
+    if (!(e.l || e.r || e.t || e.b)) { next.x += dx; next.y += dy; }
+    if (e.l) { const d = Math.min(dx, f.w - 1); next.x += d; next.w -= d; }
+    if (e.r && !e.l) next.w += dx;
+    if (e.t) { const d = Math.min(dy, f.h - 1); next.y += d; next.h -= d; }
+    if (e.b && !e.t) next.h += dy;
+    zclamp(next); Object.assign(r, next); zdrag.moved = zdrag.moved || dx !== 0 || dy !== 0; zshow();
+  });
+  window.addEventListener("mouseup", () => {
+    if (!zdrag) return;
+    if (zdrag.moved) zcommit(); else zundo.pop();
+    zdrag = null;
+  });
+  window.addEventListener("keydown", (ev) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key], e = zmode ? zcurrent() : null;
+    if (!e || !step || ev.target === $("zpick")) return;
+    ev.preventDefault(); zundo.push(zdump());
+    const r = e.rect, next = { x: r.x, y: r.y, w: r.w, h: r.h };
+    if (ev.shiftKey) { next.w += step[0]; next.h += step[1]; } else { next.x += step[0]; next.y += step[1]; }
+    zclamp(next); Object.assign(r, next); zcommit();
+  });
+  const setZmode = (on) => {
+    if (on && cmode) $("cedit").click();
+    if (on && editing) $("edit").click();
+    zmode = on; zdrag = null;
+    $("zedit").setAttribute("aria-pressed", String(on)); $("zbar").hidden = !on;
+    if (on) {
+      $("zpick").replaceChildren(new Option("Chọn vùng…", ""), ...zentries().map((e) => new Option(e.label, e.id)));
+      zshow();
+    }
+  };
+  $("zedit").addEventListener("click", () => setZmode(!zmode));
+  $("edit").addEventListener("click", () => { if (zmode && editing) setZmode(false); });
+  $("cedit").addEventListener("click", () => { if (zmode && cmode) setZmode(false); });
+  $("zpick").addEventListener("change", () => { zsel = $("zpick").value || null; $("zpick").blur(); zshow(); });
+  $("zundo").addEventListener("click", () => { const prev = zundo.pop(); if (prev) { zapply(prev); zcommit(); } });
+  $("zreset").addEventListener("click", () => { zundo.push(zdump()); zapply(zorig); zcommit(); try { localStorage.removeItem(ZKEY); } catch {} });
+  $("zcopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(zdump(), null, 2)); $("zinfo").textContent = "Đã sao chép JSON."; }
+    catch { $("zinfo").textContent = "Không sao chép được, cứ nhắn 'xong' để Claude đọc trực tiếp."; }
+  });
+  window.__xomZones = { exportData: zdump, original: () => zorig };
+
   async function main() {
     try {
-      L = await (await fetch(LAYOUT === "v60" ? "world-layout.team_office.v60x40.json" : "world-layout.team_office.compact.json")).json(); ensureDoorPieces();
+      L = await (await fetch(LAYOUT === "v60" ? "world-layout.team_office.v60x40.json" : "world-layout.team_office.compact.json")).json(); zload(); ensureDoorPieces();
       const names = Object.keys(SRC), imgs = await Promise.all(names.map((n) => load(SRC[n])));
       const img = Object.fromEntries(names.map((n, i) => [n, imgs[i]]));
       scene = { img, base: buildBase(img), wallsOnly: buildBase(img, true), objects: buildObjects(img) };
