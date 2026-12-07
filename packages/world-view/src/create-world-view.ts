@@ -13,6 +13,7 @@ export interface WorldViewOptions {
   assetBase?: string;
   collision?: MapData;
   collisionDebug?: boolean;
+  onTap?: (point: { x: number; y: number }) => void;
 }
 
 export interface WorldView {
@@ -26,7 +27,8 @@ export const COLLISION_DEBUG_KEY_CODE = "Backquote";
 export function createWorldView(options: WorldViewOptions): WorldView {
   const { parent, map, source, colors, assetBase = "/world", collisionDebug = false } = options;
   const collision = options.collision ?? collisionMapFor(map);
-  const scene = new WorldScene({ map, collision, source, colors, assetBase, collisionDebug });
+  const { onTap } = options;
+  const scene = new WorldScene({ map, collision, source, colors, assetBase, collisionDebug, onTap });
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent,

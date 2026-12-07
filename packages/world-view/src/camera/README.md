@@ -1,6 +1,6 @@
 # camera
 
-Purpose: camera zoom rules for the world view (`spec/12-world.md` §3.1 and §6). Pure: nothing here imports Phaser.
+Purpose: camera zoom and pointer gesture rules for the world view (`spec/12-world.md` §3.1 and §6). Pure: nothing here imports Phaser.
 
 ## Files
 
@@ -10,6 +10,7 @@ Purpose: camera zoom rules for the world view (`spec/12-world.md` §3.1 and §6)
 | `zoom-presets.ts` | `ZOOM_PRESETS`, `fitZoom`, `zoomStops(fit)`, `stepStop`: the preset list and one step in or out |
 | `zoom-state.ts` | `ZoomState`: the viewer's choice (default, a preset, or fit-to-map) that survives a resize |
 | `zoom-gestures.ts` | `WheelStepper` and `PinchStepper`: turn wheel deltas and two-finger distances into one preset step |
+| `tap-tracker.ts` | `TapTracker`: tells a click or tap (release within 8 screen px, one pointer, never dragged away) from a drag or pinch. The 8 px slop is a choice of this code |
 
 ## Rules
 
@@ -25,4 +26,4 @@ Purpose: camera zoom rules for the world view (`spec/12-world.md` §3.1 and §6)
 
 ## Testing
 
-`test/camera/`: `zoom.test.ts` (default zoom, indicator scale, level thresholds), `zoom-presets.test.ts` (the eight presets and their levels, fit zoom, stops, steps), `zoom-state.test.ts` (default, kept choice on resize, fit), `zoom-gestures.test.ts` (wheel accumulation and cooldown, pinch ratio).
+`test/camera/`: `zoom.test.ts` (default zoom, indicator scale, level thresholds), `zoom-presets.test.ts` (the eight presets and their levels, fit zoom, stops, steps), `zoom-state.test.ts` (default, kept choice on resize, fit), `zoom-gestures.test.ts` (wheel accumulation and cooldown, pinch ratio), `tap-tracker.test.ts` (tap, drag, pinch).

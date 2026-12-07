@@ -72,7 +72,7 @@ export interface SimMap {
   zone(zoneId: string): MapZoneData | undefined;
   unlockArea(areaKey: string): boolean;
   readonly doors: readonly MapDoor[];
-  overlapsObstacle(box: Box): boolean;
+  overlapsObstacle(box: Box, doorOpen?: (doorKey: string) => boolean): boolean;
   setDoorOpen(doorKey: string, open: boolean): boolean;
   isDoorOpen(doorKey: string): boolean;
   isDoorClosedOn(doorKey: string, box: Box): boolean;
@@ -173,7 +173,7 @@ export function createMap(data: MapData): SimMap {
       return true;
     },
     doors: data.doors ?? [],
-    overlapsObstacle(box) {
+    overlapsObstacle(box, doorOpen = isDoorOpen) {
       if (obstacles.length === 0) return false;
       const tx0 = clampTx(Math.floor(box.left / TILE_PX));
       const tx1 = clampTx(Math.floor(box.right / TILE_PX));
@@ -186,7 +186,7 @@ export function createMap(data: MapData): SimMap {
             if (seen.has(i)) continue;
             seen.add(i);
             const o = obstacles[i] as MapObstacle;
-            if (obstacleBlocks(o, isDoorOpen) && boxOverlapsShape(box, o.shape)) return true;
+            if (obstacleBlocks(o, doorOpen) && boxOverlapsShape(box, o.shape)) return true;
           }
       return false;
     },

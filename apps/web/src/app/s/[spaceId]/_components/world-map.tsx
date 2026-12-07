@@ -43,6 +43,7 @@ export function WorldMap({
         source,
         colors: readWorldColors(),
         collisionDebug: collisionDebugNow.current,
+        onTap: (point) => model.walkTo(point),
       });
       const canvas = v.canvas;
       canvas.tabIndex = 0;
@@ -57,7 +58,7 @@ export function WorldMap({
       view.current = null;
       canvasRef.current = null;
     };
-  }, [templateKey, source, canvasRef]);
+  }, [templateKey, source, model, canvasRef]);
 
   useEffect(() => {
     view.current?.canvas.setAttribute("aria-label", mapLabel(spaceName));

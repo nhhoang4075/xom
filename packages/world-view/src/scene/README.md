@@ -18,6 +18,7 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | `avatar-labels.ts` | `AvatarLabel`: name under the feet and chat bubble above the head, created when shown and destroyed when hidden |
 | `look-textures.ts` | Phaser side of the look cache: `publishLookTexture` (sprite sheet plus 13 animations), `retireLookTexture`, canvas factory, sheet fetch |
 | `dot-texture.ts` | The shared white dot texture of the far zoom level (tinted by presence) |
+| `path-overlay.ts` | `PathOverlay`: faint dots (own-avatar colour, alpha 0.5, shadow depth) along `WorldViewSource.path()` |
 | `zone-overlay.ts` | Zone tint and outline (floor level) and zone labels (indicators, constant on-screen size) |
 | `label-text-style.ts` | Font and text resolution (device pixel ratio, at most 2) shared by avatar labels and zone labels |
 | `depth.ts` | `DEPTH` values of each layer group, `worldDepth(x, y, layer)` and `itemDepth(item)` |
@@ -46,6 +47,7 @@ The walls row of `spec/12-world.md` §5 (fixed depth 3) predates the decision of
 - Over layer: a `TilemapLayer` (not GPU, `spec/12-world.md` §4.2) at depth 100000 inside the same offset container as the floor; created only when `map.over` exists. team_office has no over data yet, so nothing is drawn there.
 - Occlusion copy: every frame `OcclusionGhosts.update` gets the followed avatar's sprite (the own avatar), asks `occludedAvatars` (pure, `src/avatar/occlusion.ts`) whether its body box meets a non-empty `over` tile, and shows a copy of the sprite with `setTint(0xc7d4ff).setTintMode(Phaser.TintModes.FILL)`, alpha 0.35, depth 100001. It is not drawn at `far` zoom, where the avatar is a dot.
 - Zoom: `ZoomState` (pure, `src/camera/`) holds the choice; the wheel (`POINTER_WHEEL`) and a two-finger pinch (`pointer1` and `pointer2`) step one preset. The zoom is re-applied on resize, so a chosen preset survives a window resize.
+- Tap: a primary-button or touch press released within 8 screen px, with no second finger and no drag in between (`TapTracker`), calls `onTap` with the world point under it (`getWorldPoint`, correct at every zoom). HUD cards sit above the canvas, so a press on them never reaches the scene.
 - Hover: at `far` zoom the scene passes the pointer's world position to `AvatarSprites.update`; the name of the avatar dot under it is shown. A touch pointer counts only while the finger is down.
 - Camera follow uses whole-pixel scroll: `startFollow(avatar, true)` (`spec/12-world.md` §3.1). The camera centres the target at half the viewport size, so an odd width or height would leave the scroll on a half pixel. `TilemapGPULayer` does not round its quads, so tile rows would show 1 px breaks while the camera moves. The follow offset removes the half pixel.
 - Item depth uses the sort line `y = anchor y - sortY` of the render data (`itemDepth`). A multi-row item without `sortY` sorts by the bottom row of its footprint. Items that sit on another item (layer above 0, such as a lamp on a desk) take the sort line of the item they overlap at build time and add `layer * 0.1` to the depth, so they never fall behind their carrier.

@@ -11,7 +11,7 @@ import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
 import { mediaWorldSource } from "#src/lib/media/world-source.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
-import { HeldKeys, moveKey } from "#src/lib/world/input.ts";
+import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
@@ -68,7 +68,7 @@ export default function SpacePage() {
       new TickRunner({
         clock: model.clock,
         lead: model.lead,
-        intent: () => heldKeys.intent(),
+        intent: () => steer(heldKeys.intent(), model.autoWalk),
         send: ({ tick, dx, dy }) => clientRef.current?.move(tick, dx, dy) ?? false,
         record: (tick, input, now) => model.predictor?.record(tick, input, now),
       }),
@@ -127,6 +127,7 @@ export default function SpacePage() {
       },
       onPong: (pong, clientRecvTime) => model.recordPong(pong, clientRecvTime),
       onStatus: (s, detail) => {
+        if (s !== "open") model.autoWalk.cancel();
         setStatus(s);
         setStatusDetail(detail);
       },
@@ -149,6 +150,7 @@ export default function SpacePage() {
       if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
       if (!canMove(document.activeElement, canvasRef.current)) return;
       e.preventDefault();
+      model.autoWalk.cancel();
       if (!e.repeat) heldKeys.press(k);
     };
     const up = (e: KeyboardEvent) => {
@@ -168,7 +170,7 @@ export default function SpacePage() {
       document.removeEventListener("visibilitychange", stop);
       clearInterval(timer);
     };
-  }, [heldKeys, tickRunner]);
+  }, [heldKeys, tickRunner, model]);
 
   // 1 Hz tick so timed prompts (blocked hint, knock expiry) disappear by themselves
   const [now, setNow] = useState(() => Date.now());
