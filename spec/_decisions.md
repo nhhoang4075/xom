@@ -693,3 +693,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the camera never zooms out below 0.5 (16 px/tile). The 0.375 and 0.25 presets are removed and the fit-the-map zoom is offered only when it is 0.5 or larger.
 - Reason: the overview shrinks the map to a small picture in the middle of the screen, which is not useful.
 
+## Room chip lock switch without a visible label (project owner decided 07/12/2026)
+
+- Original choice: the room chip showed the text "Khoá phòng" next to the switch (`spec/10-ui.md` §6).
+- Decision: padlock icon and switch only. The label stays as the switch's accessible name.
+- Reason: the text made the chip crowded and cut the zone name.
+

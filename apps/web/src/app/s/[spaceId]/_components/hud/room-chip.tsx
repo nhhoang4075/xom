@@ -35,6 +35,7 @@ export function RoomChip({
           <Icon icon={zone.locked ? Lock : LockOpen} size={16} />
           <Switch
             label="Khoá phòng"
+            hideLabel
             checked={zone.locked}
             onCheckedChange={(next) => (next ? onLock() : onUnlock())}
           />
