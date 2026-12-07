@@ -48,6 +48,10 @@ export class AvatarPredictor {
     return this.history.length;
   }
 
+  get simulated(): { x: number; y: number; zoneId: string | null } {
+    return { x: this.x, y: this.y, zoneId: this.zoneId };
+  }
+
   reset(x: number, y: number, zoneId: string | null, now: number): void {
     this.x = this.prevX = x;
     this.y = this.prevY = y;
