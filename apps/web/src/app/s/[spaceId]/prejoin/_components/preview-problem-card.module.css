@@ -1,0 +1,40 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--xom-space-3);
+  min-height: 100%;
+  aspect-ratio: 16 / 10;
+  box-sizing: border-box;
+  overflow: auto;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-warning-soft);
+  color: var(--xom-color-warning-text);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--xom-text-lg);
+  line-height: var(--xom-text-lg-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.text,
+.hint {
+  margin: 0;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.hint {
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}

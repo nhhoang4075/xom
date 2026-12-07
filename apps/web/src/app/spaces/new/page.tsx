@@ -25,7 +25,7 @@ export default function NewSpacePage() {
 
   function enter(spaceId: string) {
     toast.success("Xóm đã sẵn sàng");
-    router.push(`/s/${spaceId}`);
+    router.push(`/s/${spaceId}/prejoin`);
   }
 
   return (
