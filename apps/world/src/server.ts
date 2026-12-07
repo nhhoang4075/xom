@@ -1,5 +1,6 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
+import type { MediaProvider } from "@xom/core/ports/media";
 import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
@@ -12,6 +13,7 @@ import { type CloseReason, Conn } from "./connection.ts";
 import { DedupCache } from "./dedup.ts";
 import { FactWriter } from "./fact-writer.ts";
 import { consoleLogger, type Logger } from "./logger.ts";
+import { createMediaGrants } from "./media-grants.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
@@ -40,6 +42,7 @@ export interface WorldOptions {
   config: WorldConfig;
   db: Db;
   clock: Clock;
+  media: MediaProvider;
   bus?: EventBus;
   newId?: () => string;
   random?: () => number;
@@ -59,7 +62,7 @@ export interface WorldServer {
 }
 
 export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
-  const { config, db, clock } = opts;
+  const { config, db, clock, media } = opts;
   const log = opts.logger ?? consoleLogger;
   const newId = opts.newId ?? (() => Bun.randomUUIDv7());
   const random = opts.random ?? Math.random;
@@ -119,6 +122,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     } catch {}
   };
 
+  const mediaGrants = createMediaGrants({ clock, media, log, sendTo });
   const runtimes = createSpaceRuntimes({
     db,
     log,
@@ -130,10 +134,21 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     userConns,
     sendBytes,
     encode,
+    onOutgoing: mediaGrants.notify,
   });
   const membership = createMembershipCheck({ db, log, now, runtimes, closeConn });
 
-  const handleMessage = createMessageHandler({ db, log, now, dedup, runtimes, sendTo, reject, closeConn });
+  const handleMessage = createMessageHandler({
+    db,
+    log,
+    now,
+    dedup,
+    runtimes,
+    mediaGrants,
+    sendTo,
+    reject,
+    closeConn,
+  });
 
   const run = (conn: Conn, fn: () => void | Promise<void>) => {
     const onError = (err: unknown) => log.error("message handler failed", err);

@@ -5,10 +5,10 @@ import { checkDm, loadMemberProfile } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { Logger } from "./logger.ts";
+import type { MediaGrants } from "./media-grants.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
 
 const UNIMPLEMENTED = new Set<string>([
-  "media:renew",
   "focus:start",
   "focus:stop",
   "focus:confirm",
@@ -28,6 +28,7 @@ export interface MessageHandlerDeps {
   now: () => number;
   dedup: DedupCache;
   runtimes: SpaceRuntimes;
+  mediaGrants: MediaGrants;
   sendTo: (conn: Conn, msg: ServerMessage) => void;
   reject: (
     conn: Conn,
@@ -44,6 +45,7 @@ export function createMessageHandler({
   now,
   dedup,
   runtimes,
+  mediaGrants,
   sendTo,
   reject,
   closeConn,
@@ -107,6 +109,12 @@ export function createMessageHandler({
           return reject(conn, msg.type, verdict === "not_found" ? "not_found" : "forbidden", { clientMsgId });
         if (isDead(conn)) return;
       }
+    }
+    if (msg.type === "media:renew") {
+      const result = await mediaGrants.renew(rt, conn, msg.mediaRoom);
+      if (result === "forbidden") return reject(conn, msg.type, "forbidden");
+      if (result === "failed" && !isDead(conn)) return reject(conn, msg.type, "internal");
+      return;
     }
     const t = now();
     runtimes.emit(rt, rt.sim.handle(conn.userId, msg, t), t);
