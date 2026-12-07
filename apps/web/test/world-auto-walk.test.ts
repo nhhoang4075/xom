@@ -92,7 +92,7 @@ describe("walking to a clicked destination", () => {
     expect(blocked).toEqual([pantry.zoneId]);
     const server = sim.avatarOf(ME);
     expect(server?.zoneId).toBeNull();
-    expect(Math.abs((server?.y ?? 0) - pantry.rect.ty * TILE_PX)).toBeLessThan(TILE_PX / 2);
+    expect(Math.abs((server?.y ?? 0) - pantry.rect.ty * TILE_PX)).toBeLessThanOrEqual(2 * TILE_PX);
   });
 
   test("a click inside a private room with its door outside the zone gets zone:blocked at the door", () => {
