@@ -5,14 +5,21 @@
   padding: var(--xom-space-4);
 }
 
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xom-space-3);
-  width: 400px;
-  max-width: 100%;
+.main[data-width="invite"] {
+  place-items: start center;
+  padding-top: 28px;
 }
 
-.title {
-  margin: 0;
+.card.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-4);
+  width: 400px;
+  max-width: 100%;
+  border-radius: var(--xom-radius-xl);
+}
+
+.main[data-width="invite"] .card {
+  width: 420px;
+  border-radius: var(--xom-radius-lg);
 }

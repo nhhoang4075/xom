@@ -6,7 +6,7 @@ Parts of the create-a-xóm page.
 
 | File | Responsibility |
 | --- | --- |
-| `templates.ts` | `SPACE_TEMPLATES`: templates that have their own map; room names come from `templateMap` in `@xom/core/sim`. |
+| `templates.ts` | `SPACE_TEMPLATES`: the four templates. Only `team_office` has a map and can be picked; its rooms and size come from `templateMap`, the others from spec/12 section 8. |
 | `step-list.tsx` | `StepList`: the three step names with the current one marked. |
 | `template-step.tsx` | `TemplateStep`: step 1. |
 | `details-step.tsx` | `DetailsStep`: step 2, validated with `CreateSpaceRequest`. |

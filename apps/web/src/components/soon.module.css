@@ -1,0 +1,10 @@
+.soon {
+  display: inline-flex;
+  min-width: 0;
+  border-radius: var(--xom-radius-md);
+  cursor: not-allowed;
+}
+
+.soon > :disabled {
+  pointer-events: none;
+}

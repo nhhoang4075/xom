@@ -1,24 +1,25 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
-import { useRequireMe } from "#src/providers/auth.tsx";
-import { InviteEntry } from "./_components/invite-entry.tsx";
-import { MySpaces } from "./_components/my-spaces.tsx";
-import styles from "./page.module.css";
+import page from "#src/components/page.module.css";
+import { useAuth } from "#src/providers/auth.tsx";
+import { Landing } from "./_components/landing.tsx";
 
-export default function HomePage() {
-  const me = useRequireMe();
+export default function RootPage() {
+  const { me } = useAuth();
   const router = useRouter();
 
-  if (!me) return <main className={styles.loading}>Đang tải…</main>;
+  useEffect(() => {
+    if (me) router.replace("/home");
+  }, [me, router]);
+
+  if (me !== null) return <main className={page.loading}>Đang tải…</main>;
 
   return (
     <OutsideFrame>
-      <main className={styles.main}>
-        <MySpaces userId={me.userId} onCreate={() => router.push("/spaces/new")} />
-        <InviteEntry />
-      </main>
+      <Landing />
     </OutsideFrame>
   );
 }

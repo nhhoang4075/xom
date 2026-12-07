@@ -1,16 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Button, Skeleton } from "@xom/ui";
-import Link from "next/link";
+import { Button, Icon, Skeleton } from "@xom/ui";
+import { Link2, UserRound, Users } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { CenteredCard } from "#src/components/centered-card.tsx";
-import { FormError, Hint } from "#src/components/form-message.tsx";
+import { FormError } from "#src/components/form-message.tsx";
+import { MapArt } from "#src/components/map-art.tsx";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
+import page from "#src/components/page.module.css";
+import { TEMPLATE_ART } from "#src/components/template-art.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
+import styles from "./page.module.css";
 
 const ROLE_LABEL: Record<string, string> = {
   admin: "quản lý",
@@ -43,20 +47,23 @@ export default function InvitePage() {
       router.replace(`/s/${preview.data.spaceId}`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 410) setExpired(true);
-      else setError(e instanceof ApiError ? e.message : "Không vào được xóm.");
+      else setError(e instanceof ApiError ? e.message : "Không vào được xóm");
       setBusy(false);
     }
   }
 
-  if (!me) return <CenteredCard title="Lời mời vào xóm">Đang tải…</CenteredCard>;
+  if (!me) return <main className={page.loading}>Đang tải…</main>;
+
+  const invite = preview.data;
+  const gone = invite !== undefined && (!invite.valid || expired);
 
   return (
     <OutsideFrame>
-      <CenteredCard title={preview.data?.spaceName ?? "Lời mời vào xóm"}>
+      <CenteredCard width="invite">
         {preview.isPending ? <Skeleton variant="card" /> : null}
         {preview.isError ? (
           <>
-            <FormError>{missing ? "Không tìm thấy lời mời này." : "Không tải được lời mời."}</FormError>
+            <FormError>{missing ? "Không tìm thấy lời mời" : "Không tải được lời mời"}</FormError>
             {missing ? null : (
               <Button loading={preview.isFetching} onClick={() => void preview.refetch()}>
                 Thử lại
@@ -64,23 +71,42 @@ export default function InvitePage() {
             )}
           </>
         ) : null}
-        {preview.data ? (
+        {gone ? (
+          <div className={styles.expired}>
+            <span className={styles.illustration}>
+              <Icon icon={Link2} size={24} />
+            </span>
+            <h1 className={page.title2xl}>Lời mời đã hết hạn</h1>
+            <Button onClick={() => router.push("/spaces")}>Về Khám phá</Button>
+          </div>
+        ) : null}
+        {invite && !gone ? (
           <>
-            <Hint>
-              {preview.data.memberCount} thành viên · vai trò{" "}
-              {ROLE_LABEL[preview.data.role] ?? preview.data.role}
-            </Hint>
-            {preview.data.valid && !expired ? (
-              <Button variant="primary" loading={busy} onClick={() => void accept()}>
-                Vào xóm
-              </Button>
-            ) : (
-              <FormError>Lời mời đã hết hạn. Nhờ người mời gửi link mới</FormError>
-            )}
+            <MapArt height={150} {...TEMPLATE_ART.team_office} />
+            <div className={page.stack}>
+              <p className={page.eyebrow}>Lời mời vào xóm</p>
+              <h1 className={page.title3xl}>{invite.spaceName}</h1>
+            </div>
+            <div className={page.row}>
+              <span className={styles.inviter}>
+                <Icon icon={UserRound} />
+              </span>
+              <span className={`${page.small} ${page.muted}`}>Tên người mời sắp có</span>
+            </div>
+            <div className={`${page.row} ${page.small} ${page.muted}`}>
+              <span className={styles.fact}>
+                <Icon icon={Users} size={16} />
+                {invite.memberCount} thành viên
+              </span>
+              <span>vai trò {ROLE_LABEL[invite.role] ?? invite.role}</span>
+              <span>Số người online sắp có</span>
+            </div>
+            <Button variant="primary" loading={busy} onClick={() => void accept()}>
+              Vào xóm
+            </Button>
+            {error ? <FormError>{error}</FormError> : null}
           </>
         ) : null}
-        {error ? <FormError>{error}</FormError> : null}
-        <Link href="/">Về trang chủ</Link>
       </CenteredCard>
     </OutsideFrame>
   );

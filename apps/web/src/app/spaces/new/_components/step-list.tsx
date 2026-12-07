@@ -7,7 +7,8 @@ export function StepList({ current }: { current: number }) {
     <ol className={styles.steps}>
       {STEPS.map((label, index) => (
         <li key={label} className={styles.step} aria-current={current === index + 1 ? "step" : undefined}>
-          {index + 1}. {label}
+          <span className={styles.number}>{index + 1}</span>
+          {label}
         </li>
       ))}
     </ol>

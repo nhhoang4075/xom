@@ -1,15 +1,14 @@
 # app/_components
 
-Parts of the home page `/`.
+Parts of the root page `/`.
 
 ## Files
 
 | File | Responsibility |
 | --- | --- |
-| `my-spaces.tsx` | `MySpaces`: "Xóm của tôi" from `GET /me/spaces`, pinned first, with skeleton, empty and error-with-retry states. |
-| `invite-entry.tsx` | `InviteEntry`: invite code or link input that opens `/invite/<code>`. |
-| `*.module.css` | Styles of the component with the same name. |
+| `landing.tsx` | `Landing`: the S1 landing for signed-out visitors. Guest entry is disabled until it exists; the busy public xóm list is hidden because there is none to show (spec/11 S1). |
+| `landing.module.css` | Landing styles. |
 
 ## Testing
 
-No dedicated test file. `inviteCodeFrom` is covered in `apps/web/test/`.
+No dedicated test file.

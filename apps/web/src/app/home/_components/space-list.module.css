@@ -1,0 +1,39 @@
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+}
+
+.heading {
+  padding: var(--xom-space-1) var(--xom-space-3);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 var(--xom-space-3);
+  border-radius: var(--xom-radius-md);
+  color: var(--xom-color-text-muted);
+  font-weight: var(--xom-font-weight-medium);
+  text-decoration: none;
+}
+
+.item:hover {
+  background: var(--xom-color-surface);
+  color: var(--xom-color-text);
+}
+
+.name {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  margin-left: auto;
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-xs);
+}

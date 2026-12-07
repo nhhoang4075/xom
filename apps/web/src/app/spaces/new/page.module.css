@@ -1,18 +1,3 @@
-.loading {
-  display: grid;
-  place-items: center;
-  min-height: 100%;
-}
-
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xom-space-4);
-  max-width: 560px;
-  margin: 0 auto;
-  padding: var(--xom-space-6) var(--xom-space-4);
-}
-
-.title {
-  margin: 0;
+.narrow {
+  max-width: 568px;
 }

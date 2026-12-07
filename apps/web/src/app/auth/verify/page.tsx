@@ -1,11 +1,12 @@
 "use client";
 
-import { Button } from "@xom/ui";
-import Link from "next/link";
+import { Button, Icon } from "@xom/ui";
+import { Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CenteredCard } from "#src/components/centered-card.tsx";
-import { FormError, Hint } from "#src/components/form-message.tsx";
+import { FormError } from "#src/components/form-message.tsx";
+import page from "#src/components/page.module.css";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { safeNext } from "#src/lib/paths.ts";
@@ -33,7 +34,7 @@ export default function VerifyPage() {
       setMe(out.user);
       toast({
         kind: "info",
-        message: `Đã đăng nhập: ${out.user.email} · Không phải bạn?`,
+        message: `Đã đăng nhập: ${out.user.email}`,
         action: {
           label: "Đăng xuất",
           onClick: () => void logout(),
@@ -42,31 +43,32 @@ export default function VerifyPage() {
       router.replace(safeNext(out.redirectPath));
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 410
-          ? "Link đăng nhập đã hết hạn hoặc đã được dùng. Hãy xin link mới."
-          : "Không đăng nhập được. Hãy thử lại.",
+        e instanceof ApiError && e.status === 410 ? "Link đăng nhập đã hết hạn" : "Đăng nhập thất bại",
       );
       setBusy(false);
     }
   }
 
   return (
-    <CenteredCard title="Đăng nhập vào Xóm">
+    <CenteredCard>
+      <span className={`${page.chipIcon} ${page.chipIconLarge}`}>
+        <Icon icon={Send} size={24} />
+      </span>
+      <h1 className={page.title2xl}>Xác nhận đăng nhập</h1>
       {token === null ? (
         <>
-          <FormError>Link không hợp lệ.</FormError>
-          <Link href="/login">Xin link mới</Link>
+          <FormError>Link không hợp lệ</FormError>
+          <Button onClick={() => router.push("/login")}>Xin link mới</Button>
         </>
       ) : (
         <>
-          <Hint>Bấm nút bên dưới để hoàn tất đăng nhập.</Hint>
           <Button variant="primary" disabled={!token} loading={busy} onClick={() => void confirm()}>
             Đăng nhập vào Xóm
           </Button>
           {error ? (
             <>
               <FormError>{error}</FormError>
-              <Link href="/login">Xin link mới</Link>
+              <Button onClick={() => router.push("/login")}>Xin link mới</Button>
             </>
           ) : null}
         </>

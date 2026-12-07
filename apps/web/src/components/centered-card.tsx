@@ -2,13 +2,16 @@ import { Card } from "@xom/ui";
 import type { ReactNode } from "react";
 import styles from "./centered-card.module.css";
 
-export function CenteredCard({ title, children }: { title: string; children: ReactNode }) {
+export function CenteredCard({
+  children,
+  width = "auth",
+}: {
+  children: ReactNode;
+  width?: "auth" | "invite";
+}) {
   return (
-    <main className={styles.main}>
-      <Card className={styles.card}>
-        <h1 className={styles.title}>{title}</h1>
-        {children}
-      </Card>
+    <main className={styles.main} data-width={width}>
+      <Card className={styles.card}>{children}</Card>
     </main>
   );
 }

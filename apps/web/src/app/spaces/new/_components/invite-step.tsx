@@ -1,8 +1,11 @@
 "use client";
 
-import { Button, Card, Field } from "@xom/ui";
+import { Button, Card, Field, Icon } from "@xom/ui";
+import { Link2 } from "lucide-react";
 import { useState } from "react";
 import { FormError } from "#src/components/form-message.tsx";
+import page from "#src/components/page.module.css";
+import { Soon } from "#src/components/soon.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useToast } from "#src/providers/toast.tsx";
@@ -20,7 +23,7 @@ export function InviteStep({ spaceId, onDone }: { spaceId: string; onDone: () =>
     try {
       setUrl((await api.createInvite(spaceId)).url);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Không tạo được link mời.");
+      setError(e instanceof ApiError ? e.message : "Không tạo được link mời");
     } finally {
       setBusy(false);
     }
@@ -31,34 +34,52 @@ export function InviteStep({ spaceId, onDone }: { spaceId: string; onDone: () =>
       await navigator.clipboard.writeText(link);
       toast.success("Đã sao chép link mời");
     } catch {
-      toast.error("Không sao chép được. Hãy chọn link và sao chép thủ công.");
+      toast.error("Không sao chép được");
     }
   }
 
   return (
-    <Card className={styles.card}>
-      {url ? (
+    <>
+      <Card className={styles.card}>
         <div className={styles.link}>
           <Field
             className={styles.field}
             label="Link mời"
+            hint="Link dùng được trong 7 ngày"
             readOnly
-            value={url}
+            value={url ?? ""}
             onFocus={(event) => event.target.select()}
           />
-          <Button onClick={() => void copy(url)}>Sao chép</Button>
+          <Button
+            variant="accent"
+            loading={busy}
+            className={styles.action}
+            onClick={() => void (url ? copy(url) : createLink())}
+          >
+            <Icon icon={Link2} size={16} />
+            {url ? "Sao chép" : "Tạo link mời"}
+          </Button>
         </div>
-      ) : (
-        <Button variant="primary" loading={busy} onClick={() => void createLink()}>
-          Tạo link mời
+        {error ? <FormError>{error}</FormError> : null}
+        <hr className={styles.rule} />
+        <Soon className={styles.field}>
+          <Field
+            className={styles.field}
+            type="search"
+            label="Mời theo tên người dùng"
+            placeholder="@ten.nguoi.dung"
+            disabled
+          />
+        </Soon>
+      </Card>
+      <div className={page.between}>
+        <Button variant="ghost" disabled={busy} onClick={onDone}>
+          Bỏ qua
         </Button>
-      )}
-      {error ? <FormError>{error}</FormError> : null}
-      <div className={styles.actions}>
-        <Button variant={url ? "primary" : "secondary"} disabled={busy} onClick={onDone}>
-          {url ? "Vào xóm" : "Bỏ qua"}
+        <Button variant="primary" disabled={busy} onClick={onDone}>
+          Vào xóm
         </Button>
       </div>
-    </Card>
+    </>
   );
 }
