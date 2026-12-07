@@ -1,6 +1,6 @@
 import styles from "./step-list.module.css";
 
-const STEPS = ["Chọn mẫu xóm", "Thông tin", "Lời mời"];
+const STEPS = ["Chọn mẫu xóm", "Thông tin", "Mời"];
 
 export function StepList({ current }: { current: number }) {
   return (
