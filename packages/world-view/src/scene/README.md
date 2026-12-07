@@ -19,7 +19,7 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | `look-textures.ts` | Phaser side of the look cache: `publishLookTexture` (sprite sheet plus 13 animations), `retireLookTexture`, canvas factory, sheet fetch |
 | `dot-texture.ts` | The shared white dot texture of the far zoom level (tinted by presence) |
 | `path-overlay.ts` | `PathOverlay`: faint dots (own-avatar colour, alpha 0.5, shadow depth) along `WorldViewSource.path()` |
-| `zone-overlay.ts` | Zone tint and outline (floor level) and zone labels (indicators, constant on-screen size) |
+| `zone-overlay.ts` | Locked area tint only (floor level). Zones are not drawn: no tint, outline or name on the map |
 | `label-text-style.ts` | Font and text resolution (device pixel ratio, at most 2) shared by avatar labels and zone labels |
 | `depth.ts` | `DEPTH` values of each layer group, `worldDepth(x, y, layer)` and `itemDepth(item)` |
 

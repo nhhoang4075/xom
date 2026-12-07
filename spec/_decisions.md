@@ -674,3 +674,10 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: it shows the room name and the lock switch; the mode label and the people count are removed.
 - Reason: explanatory labels the owner does not want; the People panel already lists who is there.
 
+## Zones are not drawn on the map (project owner decided 07/12/2026)
+
+- Original choice (`12-world.md`, map indicators table): zone name labels at every zoom level, and a tint with an outline around each zone.
+- Decision: the map shows no zone outline, tint or name. The room name stays in the room chip.
+- Reason: the outlines and corner names clutter the map.
+- Cost: the lock state of a zone is no longer shown on the map by the label; the lock switch in the room chip and the door show it.
+

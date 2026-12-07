@@ -286,7 +286,7 @@ Map indicators are drawn in Phaser with vector text/icons (not pixel art), scale
 | Speaking ring | Glowing ring around the feet | Small ring | Blinking dot |
 | Bubbles (`Bubble`) | Shown 4 seconds | Shortened to 1 line | Hidden |
 | Emotes (`Emote`) | Above the head, 3 seconds | Above the head, smaller | Hidden |
-| Zone name | Faint label at `label:<key>` when standing near the door | Label always shown | Label always shown, bold |
+| Zone name | Not drawn on the map (room name is in the room chip) | Not drawn | Not drawn |
 | Padlock (ZoneLock) | At the door (`door:<key>`) and next to the zone name | Next to the zone name | Next to the zone name (**always visible**) |
 | `private` zone | Small shield icon next to the name | Same as near | Same as near |
 | "Đang có lịch: …" (Scheduled now: …) sign | Sign above the door, with the event name | Chip "Đang có lịch" (Scheduled now) | Calendar icon next to the zone name (always visible) |
