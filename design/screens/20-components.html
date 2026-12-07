@@ -1,0 +1,118 @@
+<section class="sec" id="thanh-phan">
+  <div class="sec-head"><span class="eyebrow dot">02 · Thành phần</span><h2>Thẻ trong khay, nút như phím bấm mềm</h2><p>Mọi thành phần tương tác có đủ trạng thái: mặc định, hover, nhấn, focus (vòng đôi), vô hiệu, đang tải.</p></div>
+
+  <div class="sub"><h3>Nút</h3><span class="eyebrow">3 mức: ink · accent nhạt · viền</span></div>
+  <div class="tray"><div class="card"><div class="col g16">
+    <div class="row wrap g12"><button class="btn primary">Vào xóm</button><button class="btn accent">Thử ngay với tư cách khách</button><button class="btn">Tạo xóm</button><button class="btn ghost">Đóng</button><button class="btn danger">Xoá tài liệu</button><button class="btn danger-o">Mời ra</button><button class="btn icon" aria-label="Thêm"><svg class="i"><use href="#plus"/></svg></button></div>
+    <div class="row wrap g12"><button class="btn pill"><svg class="i i16"><use href="#users"/></svg>Người</button><button class="btn primary loading">Đang lưu…</button><button class="btn primary dis">Vô hiệu</button><button class="btn focus">Có focus</button></div>
+    <div class="col g4"><div class="row g12"><span class="muted t-sm" style="width:220px">36 · mặc định trên trang</span><button class="btn">Tạo xóm</button><div class="input" style="width:200px">Nhóm CTDL</div><span class="seg"><span class="on">25/5</span><span>50/10</span></span></div><div class="row g12"><span class="muted t-sm" style="width:220px">32 · gọn trong thẻ, danh sách</span><button class="btn sm">Đi tới</button><button class="btn sm accent">Tham gia</button></div><div class="row g12"><span class="muted t-sm" style="width:220px">44 · chỉ điện thoại</span><button class="btn lg pill accent">Bắt đầu tập trung</button><button class="btn lg icon pill" aria-label="Bật mic"><svg class="i"><use href="#mic"/></svg></button></div></div><p class="note" style="margin:0">Mọi phần tử trong cùng một hàng cùng chiều cao. Chỉ một nút ink mỗi màn hình. Nút trong HUD bo tròn hẳn. Đang tải: giữ nguyên bề rộng, thay chữ bằng vòng xoay + "Đang…".</p>
+  </div></div></div>
+
+  <div class="sub"><h3>Ô nhập và điều khiển</h3><span class="eyebrow">cao 36 · viền ≥ 3:1</span></div>
+  <div class="grid g3">
+    <div class="card col g16">
+      <div class="field"><label>Tên hiển thị</label><div class="input">Nguyễn An</div></div>
+      <div class="field"><label>Email</label><div class="input focus">lan@ex.vn</div><span class="hint">Ô đang focus: viền accent + vòng ngoài 3 px</span></div>
+      <div class="field"><label>Tên người dùng</label><div class="input bad">@an</div><span class="err">Tên người dùng này đã có người dùng. Thử @an.ctdl.</span></div>
+      <div class="field"><label>Giới thiệu</label><div class="input ta ph">Vài dòng về bạn</div></div>
+    </div>
+    <div class="card col g16">
+      <div class="field"><label>Camera</label><div class="input"><span class="sel-v">FaceTime HD Camera</span><svg class="i i16 sfx"><use href="#chev-d"/></svg></div></div>
+      <div class="field"><label>Nhãn dài thì cắt bằng dấu ba chấm</label><div class="input" style="width:240px"><span class="sel-v">Micro MacBook Air (thiết bị tích hợp sẵn)</span><svg class="i i16 sfx"><use href="#chev-d"/></svg></div></div>
+      <div class="field"><label>Tìm kiếm</label><div class="input ph"><svg class="i i16"><use href="#search"/></svg>Tìm người, phòng, tài liệu<span class="kbd sfx">⌘K</span></div></div>
+      <div class="row between"><span>Làm mờ nền</span><span class="switch on"></span></div>
+      <div class="row between"><span>Mở mic khi vào xóm</span><span class="switch"></span></div>
+      <div class="row g12"><span class="check on"></span>Nhớ lựa chọn<span class="check" style="margin-left:12px"></span>Không nhớ</div>
+      <div class="row g12"><span class="radio on"></span>Hỏi mỗi lần<span class="radio" style="margin-left:12px"></span>Luôn nhập</div>
+    </div>
+    <div class="card col g16">
+      <div class="lbl">Điều khiển phân đoạn (2 đến 4 lựa chọn)</div>
+      <div class="seg"><span class="on">Tự do</span><span>25/5</span><span>50/10</span></div>
+      <div class="seg"><span class="on">Phòng</span><span>Cả xóm</span><span>Tin riêng</span></div>
+      <div class="seg"><span class="off">Phòng</span><span class="on">Cả xóm</span><span>Tin riêng</span></div>
+      <p class="hint">Khi không ở trong phòng, "Phòng" bị làm mờ, tooltip "Bạn đang không ở trong phòng nào".</p>
+      <div class="lbl" style="margin-top:6px">Thẻ tab</div>
+      <div class="tabs"><span class="on">Bài đăng</span><span>Xóm</span><span>Đồ đã có</span></div>
+      <div class="pilltabs"><span class="on">Tất cả</span><span>Nhắc đến</span><span>Sự kiện</span><span>Xóm</span></div>
+    </div>
+  </div>
+
+  <div class="sub"><h3>Nhãn, ảnh đại diện, tiến độ</h3><span class="eyebrow">badge · avatar · bar</span></div>
+  <div class="grid g3">
+    <div class="card col g16">
+      <div class="lbl">Nhãn</div>
+      <div class="row wrap g12"><span class="badge new">Mới</span><span class="badge live">Đang diễn ra</span><span class="badge warn">Chờ duyệt</span><span class="badge dng">Đã đầy</span><span class="badge owner">Chủ xóm</span><span class="badge admin">Quản lý</span><span class="badge guest">Khách</span></div>
+      <div class="row g12"><span class="count">3</span><span class="count">99+</span><span class="count red">!</span><span class="chip">Mọi xóm</span><span class="chip on">Có sự kiện tuần này</span></div>
+    </div>
+    <div class="card col g16">
+      <div class="lbl">Ảnh đại diện 20 · 32 · 40 · 64 · 96</div>
+      <div class="row g12" style="align-items:flex-end"><span class="av" style="--s:20px">A</span><span class="av a2" style="--s:32px">H<i class="pr"></i></span><span class="av a3" style="--s:40px">M<i class="pr away"></i></span><span class="av a4" style="--s:64px">V</span><span class="av a5" style="--s:96px">L</span></div>
+      <div class="row g12"><span class="avs"><span class="av a2" style="--s:28px">H</span><span class="av a3" style="--s:28px">M</span><span class="av a4" style="--s:28px">V</span><span class="av a8" style="--s:28px;font-size:11px">+2</span></span><span class="muted t-sm">Tối đa 3 ảnh + "+n"</span></div>
+    </div>
+    <div class="card col g16">
+      <div class="lbl">Thanh tiến độ và vòng nhịp</div>
+      <div class="bar thick" style="--p:62%"><i></i></div>
+      <div class="row g12"><span class="ring" style="--p:62"></span><span class="mono w5">18:24</span><span class="muted t-sm">Tập trung · 25/5</span></div>
+      <div class="col g4"><div class="row between t-xs"><span class="muted">Xu</span><span class="mono">1.240 / 2.000</span></div><div class="bar gold"><i style="--p:62%"></i></div></div>
+    </div>
+  </div>
+
+  <div class="sub"><h3>Menu, tooltip, hộp thoại, toast</h3><span class="eyebrow">lớp nổi</span></div>
+  <div class="tray"><div class="grid g3" style="gap:8px">
+    <div class="card col g16" style="background:var(--xom-color-bg);border-color:transparent">
+      <ul class="menu"><li class="hov"><svg class="i i16"><use href="#link"/></svg>Mời vào xóm</li><li><svg class="i i16"><use href="#gear"/></svg>Cài đặt trong xóm này</li><li><svg class="i i16"><use href="#users"/></svg>Quản trị xóm</li><hr><li class="dng"><svg class="i i16"><use href="#arrow-l"/></svg>Rời xóm</li></ul>
+      <span class="tip">Bật mic <span class="kbd">M</span></span>
+    </div>
+    <div class="card" style="background:var(--xom-color-bg);border-color:transparent;display:grid;place-items:center;padding:24px"><div class="dialog" style="width:100%">
+      <div class="t-xl">Xoá tài liệu này?</div><p class="muted t-sm" style="margin:6px 0 20px">Bài giảng tuần 3.pdf sẽ bị xoá khỏi kệ Phòng Giải tích. Không hoàn tác được.</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn">Giữ lại</button><button class="btn danger">Xoá tài liệu</button></div></div></div>
+    <div class="card col g12" style="background:var(--xom-color-bg);border-color:transparent;justify-content:center">
+      <div class="toast"><span class="tic"><svg class="i i16"><use href="#check"/></svg></span>Đã lưu</div>
+      <div class="toast err"><span class="tic"><svg class="i i16"><use href="#x"/></svg></span><span>Lưu thất bại</span><button class="btn sm">Thử lại</button></div>
+      <div class="toast info"><span class="tic"><svg class="i i16"><use href="#bell"/></svg></span><span>Workshop Git bắt đầu sau 10 phút</span><button class="btn sm accent">Đi tới</button></div>
+    </div>
+  </div></div>
+
+  <div class="sub"><h3>Danh sách, trạng thái rỗng, khung chờ</h3><span class="eyebrow">row 40 / 56</span></div>
+  <div class="grid g3">
+    <div class="card p12"><ul class="list">
+      <li class="tall"><span class="av a2" style="--s:36px">H<i class="pr"></i></span><div class="grow"><div class="w5">Hà</div><div class="muted t-xs">Phòng họp A · đang nói</div></div><span class="badge admin">Quản lý</span></li>
+      <li class="tall hov"><span class="av a3" style="--s:36px">M<i class="pr foc"></i></span><div class="grow"><div class="w5">Minh</div><div class="muted t-xs">Đang tập trung · 18:24</div></div><button class="btn sm">Đi tới</button></li>
+      <li class="tall"><span class="av a5" style="--s:36px">K<i class="pr off"></i></span><div class="grow"><div class="w5">Khoa</div><div class="muted t-xs">Ngoại tuyến</div></div><span class="badge guest">Khách</span></li>
+    </ul></div>
+    <div class="card"><div class="empty"><div class="ill"><svg class="i i24"><use href="#cabinet"/></svg></div><div class="w5" style="color:var(--xom-color-text)">Kệ còn trống</div><div class="t-sm">Tải tài liệu đầu tiên lên.</div><button class="btn accent sm"><svg class="i i16"><use href="#upload"/></svg>Tải lên</button></div></div>
+    <div class="card col g12"><div class="row g12"><span class="skel" style="width:36px;height:36px;border-radius:50%"></span><div class="grow col g4"><span class="skel" style="width:60%"></span><span class="skel" style="width:35%"></span></div></div><span class="skel" style="height:96px"></span><span class="skel" style="width:80%"></span><span class="skel" style="width:50%"></span><p class="hint">Khung chờ chỉ hiện sau 300 ms chờ</p></div>
+  </div>
+
+  <div class="sub"><h3>Thành phần riêng của Xóm</h3><span class="eyebrow">spec/10 §6.2</span></div>
+  <div class="grid g3">
+    <div class="card col g12"><div class="lbl">Thẻ sự kiện</div>
+      <div class="row g12"><span class="ichip lg meet"><svg class="i"><use href="#users"/></svg></span><div class="grow"><div class="w5">Workshop Git</div><div class="muted t-xs">T5, 23/10 · 20:00 · Sân khấu</div></div><span class="badge live">Đang diễn ra</span></div>
+      <div class="row between"><span class="avs"><span class="av a2" style="--s:24px">H</span><span class="av a3" style="--s:24px">M</span><span class="av a4" style="--s:24px">V</span></span><div class="row g4"><button class="btn sm">Có thể</button><button class="btn sm accent">Tham gia</button></div></div></div>
+    <div class="card col g12"><div class="lbl">Thẻ tài liệu</div>
+      <div class="row g12"><span class="ichip lg other"><svg class="i"><use href="#file"/></svg></span><div class="grow"><div class="w5">Bài giảng tuần 3.pdf</div><div class="muted t-xs">2,4 MB · Hà · 2 giờ trước</div></div></div>
+      <div class="row g4"><button class="btn sm ghost"><svg class="i i16"><use href="#download"/></svg>Tải xuống</button><button class="btn sm ghost"><svg class="i i16"><use href="#heart"/></svg>Cảm ơn</button><button class="btn sm icon ghost danger-o" aria-label="Xoá tài liệu"><svg class="i i16"><use href="#trash"/></svg></button></div></div>
+    <div class="card col g12"><div class="lbl">Thẻ món (cửa hàng)</div>
+      <div class="row g12"><span style="width:64px;height:64px;border-radius:12px;background:var(--xom-color-bg-subtle);display:grid;place-items:center"><svg class="i i24" style="color:var(--xom-color-text-subtle)"><use href="#screen"/></svg></span><div class="grow"><div class="w5">Máy chiếu</div><div class="muted t-xs">Chiếu tài liệu lên tường phòng</div><div class="row g4 mono w5" style="margin-top:4px"><span class="coin"></span>300 Xu</div></div></div>
+      <div class="row g4"><button class="btn sm block">Mua bằng quỹ</button></div></div>
+    <div class="card col g12"><div class="lbl">Thẻ bình chọn</div>
+      <div class="row between"><span class="w5">Máy quay · 600 Xu</span><span class="muted t-xs">còn 31 giờ</span></div>
+      <div class="bar thick green"><i style="--p:58%"></i></div><div class="t-xs muted">7/12 thành viên đồng ý · cần 7</div>
+      <div class="row g4"><button class="btn sm">Không đồng ý</button><button class="btn sm accent">Đồng ý</button></div></div>
+    <div class="card col g12"><div class="lbl">Tiến độ công trình</div>
+      <div class="row g4" style="height:10px"><span style="flex:3;background:var(--xom-color-coin-soft);border-radius:99px;box-shadow:inset 0 0 0 1px var(--xom-color-coin)"></span><span style="flex:2;background:var(--xom-color-accent-soft);border-radius:99px;box-shadow:inset 0 0 0 1px var(--xom-color-accent)"></span><span style="flex:1;background:var(--xom-color-success-soft);border-radius:99px;box-shadow:inset 0 0 0 1px var(--xom-color-success)"></span><span style="flex:1;background:var(--xom-color-bg-subtle);border-radius:99px"></span></div>
+      <div class="row wrap g12 t-xs mono muted"><span>Xu 900/1.500</span><span>Giờ tập trung 40/80</span><span>Ghi chú 3/6</span><span>Tụ họp 1/4</span></div></div>
+    <div class="card col g12"><div class="lbl">Hiệu ứng "+5 Xu"</div>
+      <div class="row g12"><span class="hud pill hud-chip" style="position:static"><span class="coin"></span><span class="mono">1.245</span></span><span class="badge" style="background:var(--xom-color-coin-soft);color:var(--xom-color-coin-text);height:24px">+5 Xu</span></div>
+      <p class="hint">Bay lên 16 px rồi mờ dần trong 1,2 giây; gộp các lần nhận trong 2 giây; có <span class="mono">aria-live="polite"</span>.</p></div>
+  </div>
+
+  <div class="sub"><h3>Thanh điều khiển và HUD</h3><span class="eyebrow">nổi trên bản đồ</span></div>
+  <div class="tray"><div class="card" style="padding:0;position:relative;height:210px;overflow:hidden;background:#cfe3d4;border:0">
+    <div class="map" style="position:absolute"><div class="floor" style="--f:#e6dccb;left:0;top:0;width:55%;height:70%"></div><div class="floor" style="--f:#d6e7ee;left:55%;top:0;right:0;height:70%"></div></div>
+    <div class="hud" style="left:16px;top:16px"><div class="hud-chip"><b class="w5">Nhóm CTDL</b><svg class="i i16"><use href="#chev-d"/></svg><span class="subtle t-xs">Cấp 2</span></div></div>
+    <div class="hud pill" style="right:16px;top:16px"><div class="hud-chip"><span class="coin"></span><span class="mono">1.240</span></div></div>
+    <div class="hud pill dock"><span class="db"><svg class="i"><use href="#mic"/></svg></span><span class="db off"><svg class="i"><use href="#cam-off"/></svg></span><span class="db"><svg class="i"><use href="#screen"/></svg></span><span class="db"><svg class="i"><use href="#smile"/></svg></span><span class="sep"></span><span class="btn sm pill accent"><svg class="i i16"><use href="#headphones"/></svg>Bắt đầu tập trung</span><span class="sep"></span><span class="db on"><svg class="i"><use href="#chat"/></svg></span><span class="db"><svg class="i"><use href="#users"/></svg></span><span class="db"><svg class="i"><use href="#cabinet"/></svg></span><span class="db"><svg class="i"><use href="#cal"/></svg></span><span class="db"><svg class="i"><use href="#shop"/></svg></span><span class="db"><svg class="i"><use href="#more"/></svg></span></div>
+  </div></div>
+  <p class="note">Mic hoặc camera đang tắt dùng nền danger-soft và biểu tượng gạch chéo. Thẻ HUD: nền trắng 82% + làm mờ 20 px, viền 1 px đen 8%.</p>
+</section>

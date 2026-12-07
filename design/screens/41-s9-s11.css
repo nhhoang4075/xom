@@ -1,0 +1,11 @@
+.dock .db .arr{position:absolute;right:3px;bottom:5px;width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.6}
+.dock .db.sharing{box-shadow:inset 0 0 0 2px var(--xom-color-rec);color:var(--xom-color-danger-text)}
+.dock .btn{white-space:nowrap}
+.cam{position:relative;aspect-ratio:16/10;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,#e6e6e9,#cfd0d8)}
+.cam .scene{position:absolute;inset:0;transform:scaleX(-1)}
+.cam .scene .head{position:absolute;left:50%;top:26%;width:96px;height:96px;margin-left:-48px;border-radius:50%;background:#f3d3b4}
+.cam .scene .body{position:absolute;left:50%;top:58%;width:220px;height:200px;margin-left:-110px;border-radius:110px 110px 0 0;background:#7489f1}
+.lvl{display:inline-flex;align-items:center;gap:2px;height:20px}
+.lvl i{display:block;width:3px;border-radius:2px;background:var(--xom-color-success)}
+.fw{position:absolute;width:8px;height:8px;border-radius:50%;box-shadow:12px -10px 0 #f0a818,-12px -8px 0 #7489f1,10px 12px 0 #45bf76,-10px 12px 0 #9d7bf2;z-index:5}
+.vtile .vn{color:var(--xom-color-text);text-shadow:none}

@@ -163,7 +163,7 @@ describe("lưu optimistic trên TanStack Query (spec 10 §6.3)", () => {
     if (typeof toast === "string") throw new Error("expected object");
     expect(toast.kind).toBe("error");
     expect(toast.timeout).toBeUndefined(); // lỗi mặc định không tự ẩn (ToastStore)
-    expect(toast.message).toBe("Chưa lưu được. Đã trả lại như cũ.");
+    expect(toast.message).toBe("Lưu thất bại");
     expect(toast.action?.label).toBe("Thử lại");
     toast.action?.onClick();
     expect(retried).toBe(1);

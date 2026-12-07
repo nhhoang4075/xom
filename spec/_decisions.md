@@ -15,7 +15,7 @@
 ## Stack (decided)
 
 - Bun workspaces monorepo; TypeScript strict; Biome; `bun test`; Playwright E2E; k6.
-- Web: Next.js + React + Tailwind + TanStack Query + Zustand, running on **Railway** (Singapore, same private network as api and world), Cloudflare proxy in front caching static files. **Changed by the project owner on 20/10/2026**; the first version chose Cloudflare Workers (`@opennextjs/cloudflare`). Reason: Xóm's web mostly runs in the browser, the heavy parts (WebSocket to world, REST to api) still go to Railway Singapore, so running the web at the edge gains little; Railway gives a full Node/Bun environment, no need for the OpenNext adapter and Wrangler, one platform for every app. In exchange: a fixed monthly cost instead of a per-request plan.
+- Web: Next.js + React + CSS Modules (Tailwind dropped 07/12/2026, see below) + TanStack Query + Zustand, running on **Railway** (Singapore, same private network as api and world), Cloudflare proxy in front caching static files. **Changed by the project owner on 20/10/2026**; the first version chose Cloudflare Workers (`@opennextjs/cloudflare`). Reason: Xóm's web mostly runs in the browser, the heavy parts (WebSocket to world, REST to api) still go to Railway Singapore, so running the web at the edge gains little; Railway gives a full Node/Bun environment, no need for the OpenNext adapter and Wrangler, one platform for every app. In exchange: a fixed monthly cost instead of a per-request plan.
 - Game: **Phaser 4.2.1** + **Tiled** (orthogonal JSON maps). Base layers use `TilemapGPULayer`; WebGL required.
 - API: **NestJS running on Bun** + Drizzle. Input/output checking with the function `contract(operationId)` (`apps/api/src/contract.ts`) reading the endpoint table of `packages/protocol`; OpenAPI/AsyncAPI/JSON Schema generated from `packages/protocol` by the `contracts/` generator. **nestjs-zod and @nestjs/swagger are not used** (project owner decided 20/10/2026; the first version chose these two libraries). Reason: keep a single contract source, `packages/protocol` (swagger generated from controllers would become a second source); nestjs-zod 5.5 only supports Nest 10–11 while api runs Nest 12; the `validation_failed` error format per `05-api.md` §3 already exists. Weak points that must be fixed (#54): types are hand-written `<T>`, and a handler can forget to call `contract()`. Controllers are thin; use cases are pure functions in `packages/services`; ports are wired with DI tokens (`{ provide: MEDIA, useFactory: createMedia }`).
 - World: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
@@ -584,3 +584,60 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Changed to**: the MediaToken lives 10 minutes; the world also removes the participant from the LiveKit room, revoking earlier tokens, on leaving a zone (`zone-{zoneId}`) and on losing membership (`space-{spaceId}` and the zone room the person was in).
 - **Reason**: a modified client could ignore the message and keep listening; LiveKit revocation lasts 10 minutes.
 - **Cost**: the token is renewed about every 5 minutes; an extra server API call.
+
+## Flat controls, shadows only on floating layers (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §1, §4.3, §6.1): the soft accent button has a pale gradient, an inner border and an inner highlight; outline buttons use shadow `button`; the selected segment uses shadow `xs`.
+- Decision: controls are flat (fill and border only). Shadows stay on floating layers: HUD, menu, popover, dialog, toast.
+- Reason: the keycap look breaks the flat style the owner wants for the app.
+- To follow in the implementation PR: remove tokens `shadow-button` and `shadow-button-accent` and update `packages/ui`.
+
+## Desktop dock uses 36 buttons (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2): the media control bar is 56 high with round 44 buttons everywhere.
+- Decision: on desktop the bar is 48 high with round 36 buttons, the default control height. Phones keep 56 and 44.
+- Reason: 44 looks oversized next to the other controls; it is only needed for touch. A smaller dock also covers less of the map.
+
+## One scrollbar style for the whole app (project owner decided 07/12/2026)
+
+- Original choice: the spec did not define scrollbars, so the browser default applied.
+- Decision: a thin round thumb (4 px in a 12 px transparent track, `border-strong`) everywhere; scroll areas reach the container edge so the bar never touches the content.
+- Reason: the default bar sitting against the content looks poor.
+
+## Device check has one way in (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S9): a second link "Vào mà không bật camera" and a checkbox "Lần sau vào thẳng" under "Vào xóm".
+- Decision: both are removed from the screen. "Vào xóm" always works, with or without a camera; `skipPrejoin` stays a device setting changed in device settings.
+- Reason: the camera toggle on the preview already covers entering without a camera, and the extra controls clutter the screen.
+
+## Selects: ellipsis, and one width in setting rows (project owner decided 07/12/2026)
+
+- Original choice: the spec did not say how wide a select is, so each one followed its label.
+- Decision: a select shows one line and cuts a long label with an ellipsis; selects in setting rows are all 240 wide, enough for most labels.
+- Reason: different widths in a column of settings look uneven.
+
+## Failed-save toast text (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.3): "Chưa lưu được. Đã trả lại như cũ."
+- Decision: "Lưu thất bại", still with the "Thử lại" button; the change is still reverted.
+- Reason: shorter.
+
+## People panel actions are icons (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S10): the row actions are listed by their names, with no form given.
+- Decision: icon buttons with a tooltip and an `aria-label` carrying those names, on one line.
+- Reason: text buttons wrap onto a second line in a 360 wide panel.
+
+## Your own video tile has the same size (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S10): your own tile is first in the strip and smaller than the others.
+- Decision: it stays first and can be hidden, at the same size as the others.
+- Reason: a smaller tile makes the strip look uneven.
+- Your tile is marked by a filled `accent` "Bạn" label, not by a border: the border already means speaking, and the minimap already uses `accent` for you.
+
+## Plain CSS instead of Tailwind, Radix confirmed (project owner decided 07/12/2026)
+
+- Original choice (Platform list above, `10-ui.md` §9): Tailwind v4 mapping the semantic tokens through `@theme inline`; Radix UI primitives only proposed.
+- Decision: no Tailwind. Styles are CSS files using the `--xom-*` tokens: CSS Modules (`*.module.css`) in `apps/web`, a stylesheet per component with `xom-` prefixed classes in `packages/ui`. Radix UI primitives are used for dialog, menu, tooltip, tabs, select and switch.
+- Reason: tokens and shared components already keep the UI consistent; Tailwind adds a second naming layer to map and keep in step, and means rewriting working code. Radix is unrelated to styling and supplies keyboard behaviour, focus handling and ARIA.
+- Cost: more CSS files and class names to choose; CSS Modules keep names from colliding.
