@@ -1,4 +1,5 @@
-import { Button, type LabelledButtonVariant } from "@xom/ui";
+import { Button, Icon, type LabelledButtonVariant } from "@xom/ui";
+import { X } from "lucide-react";
 import { CatalogSection } from "./catalog-section.tsx";
 import { DemoRow } from "./demo-row.tsx";
 
@@ -10,20 +11,7 @@ const VARIANTS: { variant: LabelledButtonVariant; label: string }[] = [
   { variant: "danger", label: "Xoá tài liệu" },
 ];
 
-const closeIcon = (
-  <svg
-    viewBox="0 0 16 16"
-    width="16"
-    height="16"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.75"
-    strokeLinecap="round"
-    aria-hidden="true"
-  >
-    <path d="M4 4l8 8M12 4l-8 8" />
-  </svg>
-);
+const closeIcon = <Icon icon={X} size={16} />;
 
 export function ButtonSection() {
   return (

@@ -19,7 +19,7 @@ Sections of the `/design` catalogue. `design-catalog.tsx` composes them in order
 | `shadow-section.tsx` | Shadow tokens. |
 | `type-scale-section.tsx` | Type scale. |
 | `other-tokens-section.tsx` | Remaining token groups. |
-| `badge-section.tsx`, `button-section.tsx`, `card-section.tsx`, `field-section.tsx`, `toast-section.tsx` | Demos of the matching `@xom/ui` component. |
+| `*-section.tsx` for `badge`, `button`, `card`, `checkbox`, `dialog`, `empty-state`, `field`, `icon`, `list`, `logo`, `menu`, `profile-photo`, `radio-group`, `segmented-control`, `select`, `skeleton`, `switch`, `tabs`, `toast`, `tooltip` | Demos of the matching `@xom/ui` component. |
 
 ## Testing
 
