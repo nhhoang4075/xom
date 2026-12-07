@@ -59,7 +59,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `Member` | thành viên | A user who belongs to a space, with a `role` | participant |
 | `Role` | vai trò | `owner` ("chủ xóm"), `admin` ("quản lý"), `member` ("thành viên"), `guest` ("khách") | moderator |
 | `Invite` | lời mời | A link or code to enter a space | |
-| `Visibility` (of a space) | công khai / không liệt kê / riêng tư | `public`: shown in "Khám phá" (Explore). `unlisted` (label: "Chỉ ai có link", only people with the link): entry only with the link. `private`: only invited people. How to join a xóm: `JoinPolicy` |
+| `Visibility` (of a space) | công khai / giới hạn / riêng tư | `public`: shown in "Khám phá" (Explore). `unlisted` (label: "Giới hạn", not shown in Explore, anyone with the link of the xóm can enter): entry only with the link. `private`: only invited people. How to join a xóm: `JoinPolicy` |
 | `JoinPolicy` | chính sách vào xóm | `open` (join by yourself) or `approval` (must be approved); only for `public`/`unlisted` xóm (`02-domain.md` §2.3) | | |
 | `JoinRequest` | yêu cầu tham gia | A person's request to join an `approval` xóm. States `pending` (awaiting approval) · `approved` · `rejected` · `cancelled`. One `pending` request per xóm/person pair (`02-domain.md` §2.3) | | |
 
