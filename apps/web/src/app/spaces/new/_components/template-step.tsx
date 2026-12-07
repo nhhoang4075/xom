@@ -1,6 +1,6 @@
 import { templateMap } from "@xom/core/sim";
 import { Badge, Button, Card, Icon } from "@xom/ui";
-import { Check, Map as MapIcon } from "lucide-react";
+import { Map as MapIcon } from "lucide-react";
 import { MapPreview } from "#src/components/map-preview.tsx";
 import page from "#src/components/page.module.css";
 import { SOON_LABEL } from "#src/components/soon.tsx";
@@ -44,11 +44,6 @@ export function TemplateStep({
                   <Icon icon={MapIcon} size={24} />
                 </span>
               )}
-              {selected === template.templateKey ? (
-                <span className={styles.check}>
-                  <Icon icon={Check} size={16} />
-                </span>
-              ) : null}
               <span className={styles.body}>
                 <span className={styles.name}>
                   {template.name}

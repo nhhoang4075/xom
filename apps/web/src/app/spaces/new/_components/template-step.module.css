@@ -38,19 +38,6 @@
   opacity: 0;
 }
 
-.check {
-  position: absolute;
-  top: var(--xom-space-4);
-  right: var(--xom-space-4);
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--xom-radius-xs);
-  background: var(--xom-color-accent);
-  color: var(--xom-color-on-accent);
-}
-
 .body {
   display: flex;
   flex-direction: column;
