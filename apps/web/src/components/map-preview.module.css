@@ -19,19 +19,7 @@
   fill: var(--xom-color-surface);
 }
 
-.void {
-  fill: var(--xom-color-bg-subtle);
-}
-
 .area {
-  fill: none;
-  stroke: var(--xom-color-border-strong);
-  stroke-dasharray: 12 10;
-  stroke-width: 3;
-}
-
-.area[data-locked="false"] {
-  stroke: none;
   fill: var(--xom-color-photo-3);
 }
 
