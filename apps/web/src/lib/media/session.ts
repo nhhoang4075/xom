@@ -1,0 +1,491 @@
+import type {
+  MediaClient,
+  MediaClientErrorCode,
+  MediaClientEvents,
+  MediaDeviceKind,
+  MediaRemoteParticipant,
+} from "@xom/core/ports/media-client";
+import {
+  canSendMediaRenew,
+  planProximity,
+  shouldRenewMediaToken,
+  tileDistance,
+} from "@xom/core/rules/proximity";
+import type { ServerMessage } from "@xom/protocol";
+import type {
+  MediaErrorKind,
+  MediaErrorView,
+  MediaParticipantView,
+  MediaRoomKind,
+  MediaRoomStatus,
+  MediaSessionDeps,
+  MediaSnapshot,
+} from "#src/lib/media/types.ts";
+
+type Granted = Extract<ServerMessage, { type: "media:granted" }>;
+type Revoked = Extract<ServerMessage, { type: "media:revoked" }>;
+
+interface Slot {
+  grant: Granted | null;
+  client: MediaClient | null;
+  status: MediaRoomStatus;
+  generation: number;
+  remotes: readonly MediaRemoteParticipant[];
+}
+
+const KINDS: readonly MediaRoomKind[] = ["space", "zone"];
+
+function emptySlot(): Slot {
+  return { grant: null, client: null, status: "idle", generation: 0, remotes: [] };
+}
+
+export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
+  rooms: { space: "idle", zone: "idle" },
+  activeRoom: null,
+  canPublish: false,
+  localMic: false,
+  localCamera: false,
+  participants: [],
+  errors: [],
+};
+
+export class MediaSession {
+  private readonly slots: Record<MediaRoomKind, Slot> = { space: emptySlot(), zone: emptySlot() };
+  private active: MediaRoomKind | null = null;
+  private desiredMic = false;
+  private desiredCamera = false;
+  private actualMic = false;
+  private actualCamera = false;
+  private lastRenewAt: number | null = null;
+  private readonly errors = new Map<MediaErrorKind, MediaErrorView>();
+  private readonly inRange = new Map<string, boolean>();
+  private readonly appliedSubscription = new Map<string, string>();
+  private readonly appliedVolume = new Map<string, number>();
+  private readonly listeners = new Set<() => void>();
+  private unsubscribeSettings: (() => void) | null = null;
+  private appliedDevices: Record<MediaDeviceKind, string | null> = {
+    microphone: null,
+    camera: null,
+    speaker: null,
+  };
+  private snapshot: MediaSnapshot = IDLE_MEDIA_SNAPSHOT;
+  private signature = "";
+
+  constructor(private readonly deps: MediaSessionDeps) {}
+
+  start(): void {
+    this.unsubscribeSettings?.();
+    this.unsubscribeSettings = this.deps.settings.subscribe(() => void this.onSettingsChanged());
+  }
+
+  stop(): void {
+    this.unsubscribeSettings?.();
+    this.unsubscribeSettings = null;
+    for (const kind of KINDS) this.teardown(kind);
+    for (const kind of KINDS) this.slots[kind].grant = null;
+    this.active = null;
+    this.desiredMic = false;
+    this.desiredCamera = false;
+    this.refresh();
+  }
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  getSnapshot = (): MediaSnapshot => this.snapshot;
+
+  handleMessage(msg: ServerMessage): void {
+    if (msg.type === "media:granted") void this.onGranted(msg);
+    else if (msg.type === "media:revoked") this.onRevoked(msg);
+    else if (msg.type === "space:snapshot") this.onSocketResumed();
+  }
+
+  async toggleMic(): Promise<void> {
+    if (!this.canPublish()) return;
+    this.desiredMic = !this.desiredMic;
+    this.clearError("microphone");
+    await this.applyLocal();
+  }
+
+  async toggleCamera(): Promise<void> {
+    if (!this.canPublish()) return;
+    this.desiredCamera = !this.desiredCamera;
+    this.clearError("camera");
+    await this.applyLocal();
+  }
+
+  clearError(kind: MediaErrorKind): void {
+    if (this.errors.delete(kind)) this.refresh();
+  }
+
+  tick(): void {
+    const now = this.deps.now();
+    const kind = this.active;
+    const slot = kind ? this.slots[kind] : null;
+    if (kind && slot?.grant && slot.client && shouldRenewMediaToken(slot.grant.expiresAt, now)) {
+      this.requestRenew(slot.grant.mediaRoom, now);
+    }
+    this.updateSubscriptions();
+    this.refresh();
+  }
+
+  private canPublish(): boolean {
+    const kind = this.active;
+    if (!kind) return false;
+    const slot = this.slots[kind];
+    return slot.status === "connected" && (slot.grant?.canPublish ?? false);
+  }
+
+  private requestRenew(mediaRoom: string, now: number): void {
+    if (!canSendMediaRenew(this.lastRenewAt, now)) return;
+    if (this.deps.sendRenew(mediaRoom)) this.lastRenewAt = now;
+  }
+
+  private onSocketResumed(): void {
+    this.lastRenewAt = null;
+    const zone = this.slots.zone.grant;
+    if (!zone) return;
+    if (this.deps.world.selfZoneId() === zone.zoneId) {
+      this.requestRenew(zone.mediaRoom, this.deps.now());
+      return;
+    }
+    this.leaveZone();
+  }
+
+  private async onGranted(grant: Granted): Promise<void> {
+    const kind: MediaRoomKind = grant.zoneId === null ? "space" : "zone";
+    const slot = this.slots[kind];
+    const previous = slot.grant;
+    slot.grant = grant;
+    if (kind === "space" && this.active === "zone") return;
+    const sameRoom = previous?.mediaRoom === grant.mediaRoom;
+    if (sameRoom && slot.client && slot.status === "connected" && this.active === kind) {
+      await this.renewed(kind, previous, grant);
+      return;
+    }
+    await this.activate(kind);
+  }
+
+  private async renewed(kind: MediaRoomKind, previous: Granted | null, grant: Granted): Promise<void> {
+    const slot = this.slots[kind];
+    const swapped = slot.client?.updateToken(grant.token) ?? false;
+    if (!swapped) {
+      await this.connect(kind, true);
+      return;
+    }
+    if (previous && previous.canPublish !== grant.canPublish) await this.applyLocal();
+    this.refresh();
+  }
+
+  private onRevoked(msg: Revoked): void {
+    if (this.slots.zone.grant?.mediaRoom === msg.mediaRoom) {
+      this.leaveZone();
+      return;
+    }
+    if (this.slots.space.grant?.mediaRoom === msg.mediaRoom) {
+      this.teardown("space");
+      this.slots.space.grant = null;
+      if (this.active === "space") this.active = null;
+      this.refresh();
+    }
+  }
+
+  private leaveZone(): void {
+    this.teardown("zone");
+    this.slots.zone.grant = null;
+    const space = this.slots.space.grant;
+    if (!space) {
+      this.active = null;
+      this.refresh();
+      return;
+    }
+    if (space.expiresAt <= this.deps.now()) {
+      this.active = "space";
+      this.requestRenew(space.mediaRoom, this.deps.now());
+      this.refresh();
+      return;
+    }
+    void this.activate("space");
+  }
+
+  private async activate(kind: MediaRoomKind): Promise<void> {
+    const other: MediaRoomKind = kind === "space" ? "zone" : "space";
+    this.teardown(other);
+    this.active = kind;
+    await this.connect(kind, false);
+  }
+
+  private async connect(kind: MediaRoomKind, quiet: boolean): Promise<void> {
+    const slot = this.slots[kind];
+    const grant = slot.grant;
+    if (!grant) return;
+    const previousClient = slot.client;
+    const generation = ++slot.generation;
+    slot.client = null;
+    if (previousClient) void previousClient.disconnect().catch(() => {});
+    if (!quiet) slot.status = "connecting";
+    this.actualMic = false;
+    this.actualCamera = false;
+    this.refresh();
+    let factory: Awaited<ReturnType<MediaSessionDeps["loadFactory"]>>;
+    try {
+      factory = await this.deps.loadFactory(grant.url);
+    } catch {
+      this.failRoom(kind, generation, "connection_failed");
+      return;
+    }
+    if (slot.generation !== generation) return;
+    const client = factory(this.eventsFor(kind, generation));
+    slot.client = client;
+    const result = await client.connect({ url: grant.url, token: grant.token });
+    if (slot.generation !== generation) {
+      void client.disconnect().catch(() => {});
+      return;
+    }
+    if (!result.ok) {
+      slot.client = null;
+      this.failRoom(kind, generation, result.error);
+      return;
+    }
+    slot.status = "connected";
+    this.errors.delete("room");
+    await this.applyDevices(client);
+    await this.applyLocal();
+    this.inRange.clear();
+    this.appliedSubscription.clear();
+    this.appliedVolume.clear();
+    slot.remotes = client.participants();
+    this.updateSubscriptions();
+    this.refresh();
+  }
+
+  private failRoom(kind: MediaRoomKind, generation: number, code: MediaClientErrorCode): void {
+    const slot = this.slots[kind];
+    if (slot.generation !== generation) return;
+    slot.status = "failed";
+    this.errors.set("room", { kind: "room", code, room: kind });
+    this.refresh();
+  }
+
+  private teardown(kind: MediaRoomKind): void {
+    const slot = this.slots[kind];
+    slot.generation += 1;
+    const client = slot.client;
+    slot.client = null;
+    slot.status = "idle";
+    slot.remotes = [];
+    if (this.active === kind) {
+      this.actualMic = false;
+      this.actualCamera = false;
+      this.inRange.clear();
+      this.appliedSubscription.clear();
+      this.appliedVolume.clear();
+    }
+    if (client) void client.disconnect().catch(() => {});
+  }
+
+  private eventsFor(kind: MediaRoomKind, generation: number): MediaClientEvents {
+    const slot = this.slots[kind];
+    return {
+      onParticipantsChanged: (participants) => {
+        if (slot.generation !== generation) return;
+        slot.remotes = participants;
+        this.updateSubscriptions();
+        this.refresh();
+      },
+      onDisconnected: () => {
+        if (slot.generation !== generation) return;
+        slot.client = null;
+        slot.status = "failed";
+        slot.remotes = [];
+        this.actualMic = false;
+        this.actualCamera = false;
+        this.errors.set("room", { kind: "room", code: "connection_failed", room: kind });
+        this.refresh();
+      },
+      onDeviceError: (device, code) => {
+        if (slot.generation !== generation) return;
+        this.deviceFailed(device, code);
+      },
+    };
+  }
+
+  private deviceFailed(device: MediaDeviceKind, code: MediaClientErrorCode): void {
+    if (device === "microphone") {
+      this.desiredMic = false;
+      this.actualMic = false;
+    } else if (device === "camera") {
+      this.desiredCamera = false;
+      this.actualCamera = false;
+    }
+    this.errors.set(device, { kind: device, code, room: this.active });
+    this.refresh();
+  }
+
+  private async applyLocal(): Promise<void> {
+    const kind = this.active;
+    const client = kind ? this.slots[kind].client : null;
+    if (!kind || !client || this.slots[kind].status !== "connected") {
+      this.refresh();
+      return;
+    }
+    const publish = this.slots[kind].grant?.canPublish ?? false;
+    const wantMic = this.desiredMic && publish;
+    const wantCamera = this.desiredCamera && publish;
+    if (wantMic !== this.actualMic) {
+      const result = await client.setMicEnabled(wantMic);
+      if (result.ok) this.actualMic = wantMic;
+      else this.deviceFailed("microphone", result.error);
+    }
+    if (wantCamera !== this.actualCamera) {
+      const result = await client.setCameraEnabled(wantCamera);
+      if (result.ok) this.actualCamera = wantCamera;
+      else this.deviceFailed("camera", result.error);
+    }
+    this.refresh();
+  }
+
+  private async applyDevices(client: MediaClient): Promise<void> {
+    const s = this.deps.settings.get();
+    const wanted: Record<MediaDeviceKind, string | null> = {
+      microphone: s.micDeviceId,
+      camera: s.cameraDeviceId,
+      speaker: s.speakerDeviceId,
+    };
+    for (const kind of ["microphone", "camera", "speaker"] as const) {
+      const id = wanted[kind];
+      if (id === null) continue;
+      const result = await client.setDevice(kind, id);
+      if (!result.ok) this.errors.set(kind, { kind, code: result.error, room: this.active });
+    }
+    this.appliedDevices = wanted;
+  }
+
+  private async onSettingsChanged(): Promise<void> {
+    const kind = this.active;
+    const client = kind ? this.slots[kind].client : null;
+    if (!client) return;
+    const s = this.deps.settings.get();
+    const wanted: Record<MediaDeviceKind, string | null> = {
+      microphone: s.micDeviceId,
+      camera: s.cameraDeviceId,
+      speaker: s.speakerDeviceId,
+    };
+    for (const device of ["microphone", "camera", "speaker"] as const) {
+      if (wanted[device] === this.appliedDevices[device]) continue;
+      const result = await client.setDevice(device, wanted[device]);
+      if (!result.ok) this.errors.set(device, { kind: device, code: result.error, room: kind });
+    }
+    this.appliedDevices = wanted;
+    this.appliedSubscription.clear();
+    this.appliedVolume.clear();
+    this.updateSubscriptions();
+    this.refresh();
+  }
+
+  private updateSubscriptions(): void {
+    const kind = this.active;
+    if (!kind) return;
+    const slot = this.slots[kind];
+    const client = slot.client;
+    if (!client || slot.status !== "connected") return;
+    const settings = this.deps.settings.get();
+    const master = settings.volume / 100;
+    const receiveVideo = settings.videoReceive !== "audio_only";
+    const present = new Set(slot.remotes.map((r) => r.userId));
+    for (const id of [...this.inRange.keys()]) if (!present.has(id)) this.inRange.delete(id);
+    for (const id of [...this.appliedSubscription.keys()])
+      if (!present.has(id)) this.appliedSubscription.delete(id);
+    for (const id of [...this.appliedVolume.keys()]) if (!present.has(id)) this.appliedVolume.delete(id);
+
+    const apply = (userId: string, audio: boolean, video: boolean, volume: number) => {
+      const key = `${audio}:${video}`;
+      if (this.appliedSubscription.get(userId) !== key) {
+        this.appliedSubscription.set(userId, key);
+        client.setSubscription(userId, { audio, video });
+      }
+      const rounded = Math.round(volume * 100) / 100;
+      if (this.appliedVolume.get(userId) !== rounded) {
+        this.appliedVolume.set(userId, rounded);
+        client.setParticipantVolume(userId, rounded);
+      }
+    };
+
+    if (kind === "zone") {
+      for (const r of slot.remotes) apply(r.userId, true, receiveVideo, master);
+      return;
+    }
+    const self = this.deps.world.selfPosition();
+    const candidates = slot.remotes.map((r) => {
+      const pos = this.deps.world.positionOf(r.userId);
+      return {
+        userId: r.userId,
+        distanceTiles: self && pos ? tileDistance(self, pos) : Number.POSITIVE_INFINITY,
+        wasInRange: this.inRange.get(r.userId) ?? false,
+      };
+    });
+    for (const d of planProximity(candidates)) {
+      this.inRange.set(d.userId, d.inRange);
+      apply(d.userId, d.audio, d.video && receiveVideo, d.volume * master);
+    }
+  }
+
+  private buildParticipants(): MediaParticipantView[] {
+    const kind = this.active;
+    if (!kind) return [];
+    const slot = this.slots[kind];
+    const client = slot.client;
+    if (!client || slot.status !== "connected") return [];
+    const self = this.deps.world.selfPosition();
+    const out: MediaParticipantView[] = [];
+    for (const r of slot.remotes) {
+      if (kind === "space" && !this.inRange.get(r.userId)) continue;
+      const display = this.deps.world.displayOf(r.userId);
+      const pos = this.deps.world.positionOf(r.userId);
+      const userId = r.userId;
+      out.push({
+        userId,
+        displayName: display?.displayName ?? r.name,
+        handle: display?.handle ?? null,
+        speaking: r.speaking,
+        micOn: r.micOn,
+        cameraOn: r.cameraOn,
+        videoActive: r.cameraOn && r.videoSubscribed,
+        volume: this.appliedVolume.get(userId) ?? 0,
+        distanceTiles: kind === "space" && self && pos ? tileDistance(self, pos) : null,
+        attachVideo: (target) => slot.client?.attachVideo(userId, target) ?? (() => {}),
+      });
+    }
+    return out;
+  }
+
+  private refresh(): void {
+    const kind = this.active;
+    const participants = this.buildParticipants();
+    const next: MediaSnapshot = {
+      rooms: { space: this.slots.space.status, zone: this.slots.zone.status },
+      activeRoom: kind,
+      canPublish: this.canPublish(),
+      localMic: this.actualMic,
+      localCamera: this.actualCamera,
+      participants,
+      errors: [...this.errors.values()],
+    };
+    const signature = JSON.stringify({
+      ...next,
+      participants: participants.map((p) => ({
+        ...p,
+        attachVideo: undefined,
+        distanceTiles: p.distanceTiles === null ? null : Math.round(p.distanceTiles * 10),
+      })),
+    });
+    if (signature === this.signature) return;
+    this.signature = signature;
+    this.snapshot = next;
+    for (const listener of this.listeners) listener();
+  }
+}
