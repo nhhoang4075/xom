@@ -1,0 +1,100 @@
+.map {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--xom-radius-md);
+  background: color-mix(in srgb, var(--xom-color-success) 25%, var(--xom-color-surface));
+}
+
+.map[data-size="hero"] {
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-2xl);
+}
+
+.room {
+  position: absolute;
+  border-radius: var(--xom-radius-xs);
+}
+
+.room[data-tone="wood"] {
+  background: color-mix(in srgb, var(--xom-color-coin-text) 16%, var(--xom-color-surface));
+}
+
+.room[data-tone="cream"] {
+  background: var(--xom-color-coin-soft);
+}
+
+.room[data-tone="blue"] {
+  background: var(--xom-color-photo-2);
+}
+
+.room[data-tone="violet"] {
+  background: var(--xom-color-photo-5);
+}
+
+.room[data-tone="gold"] {
+  background: var(--xom-color-photo-4);
+}
+
+.room[data-tone="green"] {
+  background: var(--xom-color-photo-3);
+}
+
+.room[data-tone="rose"] {
+  background: var(--xom-color-photo-6);
+}
+
+.room[data-tone="aqua"] {
+  background: var(--xom-color-photo-7);
+}
+
+.room[data-tone="table"] {
+  background: color-mix(in srgb, var(--xom-color-coin-text) 55%, var(--xom-color-surface));
+}
+
+.label {
+  position: absolute;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-2xs);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.person {
+  position: absolute;
+  width: 7px;
+  height: 11px;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--xom-color-accent);
+}
+
+.map[data-size="hero"] .person {
+  width: 18px;
+  height: 28px;
+  border-radius: 9px 9px 5px 5px;
+}
+
+.map[data-size="hero"] .person::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-photo-1);
+}
+
+.person[data-tone="coin"] {
+  background: var(--xom-color-coin);
+}
+
+.person[data-tone="violet"] {
+  background: var(--xom-color-role-admin);
+}
+
+.person[data-tone="green"] {
+  background: var(--xom-color-success);
+}
+
+.person[data-tone="red"] {
+  background: var(--xom-color-danger);
+}

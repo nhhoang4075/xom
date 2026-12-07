@@ -1,11 +1,17 @@
 "use client";
 
+import { Button, Field, Icon, Logo } from "@xom/ui";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type SubmitEvent, useEffect, useState } from "react";
+import { CenteredCard } from "#src/components/centered-card.tsx";
+import { FormError } from "#src/components/form-message.tsx";
+import page from "#src/components/page.module.css";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { safeNext } from "#src/lib/paths.ts";
 import { useAuth } from "#src/providers/auth.tsx";
+import styles from "./page.module.css";
 
 const RESEND_SECONDS = 60;
 
@@ -17,12 +23,12 @@ export default function LoginPage() {
   const [sent, setSent] = useState(false);
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ email: boolean; message: string } | null>(null);
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     setNext(safeNext(q.get("next")));
-    if (q.get("error")) setError("Đăng nhập bằng Google không thành công. Hãy thử lại.");
+    if (q.get("error")) setError({ email: false, message: "Đăng nhập Google thất bại" });
   }, []);
 
   useEffect(() => {
@@ -50,8 +56,8 @@ export default function LoginPage() {
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 400
-          ? "Email không hợp lệ."
-          : "Không gửi được link. Hãy thử lại.",
+          ? { email: true, message: "Email không hợp lệ" }
+          : { email: false, message: "Không gửi được link" },
       );
     } finally {
       setBusy(false);
@@ -59,42 +65,41 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="center">
-      <div className="card narrow stack">
-        <h1>Đăng nhập vào Xóm</h1>
-        <a className="btn" href={api.googleStartUrl(next)}>
-          Tiếp tục với Google
-        </a>
-        <div className="divider">hoặc</div>
-        {sent ? (
-          <div className="stack">
-            <p>
-              Mở email để đăng nhập. Link đã được gửi tới <strong>{email}</strong>.
-            </p>
-            <button type="button" className="btn" disabled={wait > 0 || busy} onClick={sendLink}>
-              {wait > 0 ? `Gửi lại sau ${wait} giây` : "Gửi lại link"}
-            </button>
-          </div>
-        ) : (
-          <form className="stack" onSubmit={submit}>
-            <label className="stack">
-              <span>Email</span>
-              <input
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="lan@ex.vn"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
-            <button type="submit" className="btn primary" disabled={busy || !email}>
-              Gửi link đăng nhập
-            </button>
-          </form>
-        )}
-        {error ? <p className="error">{error}</p> : null}
+    <CenteredCard>
+      <div className={page.stack}>
+        <Logo />
+        <h1 className={page.title2xl}>Đăng nhập hoặc đăng ký</h1>
       </div>
-    </main>
+      <Button onClick={() => window.location.assign(api.googleStartUrl(next))}>
+        <Logo wordmark={false} className={styles.mark} />
+        Tiếp tục với Google
+      </Button>
+      <div className={styles.divider}>hoặc</div>
+      <form className={styles.form} onSubmit={submit}>
+        <Field
+          label="Email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="ten@email.com"
+          value={email}
+          error={error?.email ? error.message : undefined}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            setSent(false);
+          }}
+        />
+        {sent ? (
+          <p className={styles.sent} role="status">
+            <Icon icon={Check} size={16} />
+            Mở email để đăng nhập
+          </p>
+        ) : null}
+        {error && !error.email ? <FormError>{error.message}</FormError> : null}
+        <Button type="submit" variant="primary" loading={busy} disabled={!email || (sent && wait > 0)}>
+          {sent && wait > 0 ? `Gửi lại sau ${wait} giây` : "Gửi link đăng nhập"}
+        </Button>
+      </form>
+    </CenteredCard>
   );
 }

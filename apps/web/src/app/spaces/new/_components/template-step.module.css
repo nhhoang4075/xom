@@ -1,0 +1,84 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xom-space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.card.card {
+  position: relative;
+  padding: var(--xom-space-2) var(--xom-space-2) var(--xom-space-4);
+}
+
+.card.card[data-selected="true"] {
+  border-color: var(--xom-color-accent);
+  box-shadow: 0 0 0 2px var(--xom-color-accent-soft);
+}
+
+.card:focus-within {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.option {
+  display: block;
+  cursor: pointer;
+}
+
+.option[data-available="false"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.radio {
+  position: absolute;
+  opacity: 0;
+}
+
+.check {
+  position: absolute;
+  top: var(--xom-space-4);
+  right: var(--xom-space-4);
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--xom-radius-xs);
+  background: var(--xom-color-accent);
+  color: var(--xom-color-on-accent);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-2);
+  padding: 14px var(--xom-space-2) 0;
+}
+
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xom-space-2);
+  font-size: var(--xom-text-xl);
+  line-height: var(--xom-text-xl-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xom-space-1);
+}
+
+.size {
+  font-family: var(--xom-font-mono);
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

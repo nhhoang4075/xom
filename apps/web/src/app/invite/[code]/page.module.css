@@ -1,0 +1,34 @@
+.expired {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--xom-space-3);
+  padding: var(--xom-space-6) var(--xom-space-2);
+  text-align: center;
+}
+
+.illustration,
+.inviter {
+  display: grid;
+  place-items: center;
+  background: var(--xom-color-bg-subtle);
+  color: var(--xom-color-text-subtle);
+}
+
+.illustration {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--xom-radius-xl);
+}
+
+.inviter {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--xom-radius-full);
+}
+
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-1);
+}

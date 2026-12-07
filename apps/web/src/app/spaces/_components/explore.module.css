@@ -1,0 +1,40 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xom-space-3);
+}
+
+.search {
+  width: 420px;
+  max-width: 100%;
+}
+
+.filters .field {
+  width: 100%;
+}
+
+.filters .field :global(.xom-field-control) {
+  pointer-events: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 var(--xom-space-3);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-surface);
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+  opacity: var(--xom-opacity-disabled);
+}
+
+.on {
+  border-color: transparent;
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent-soft-text);
+}

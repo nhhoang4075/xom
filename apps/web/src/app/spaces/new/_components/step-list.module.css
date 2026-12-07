@@ -1,0 +1,46 @@
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xom-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  color: var(--xom-color-text-subtle);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.step + .step::before {
+  content: "";
+  width: 32px;
+  height: 1px;
+  margin-right: var(--xom-space-1);
+  background: var(--xom-color-border-strong);
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-bg-subtle);
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-xs);
+}
+
+.step[aria-current="step"] {
+  color: var(--xom-color-text);
+}
+
+.step[aria-current="step"] .number {
+  background: var(--xom-color-primary);
+  color: var(--xom-color-on-primary);
+}

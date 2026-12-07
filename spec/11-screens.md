@@ -30,7 +30,7 @@
 | S19 | Look (my items) | `/me/look` | Users | F-WLD-17, F-ECO-07 | Full |
 | S20 | Errors and system states | `not-found`, errors | | | Full |
 
-Common frame of pages outside a xóm (S4–S8, S12, S14, S16–S19): a floating top bar (Xóm logo · Bảng tin (Feed) · Khám phá (Explore) · quick search box ⌘K · notifications · profile photo), content at most 1120 px, `bg` background, cards in trays. On the left of the feed is the list of **xóm của tôi** (my xóms) (pinned to the top per the in-xóm setting).
+Common frame of pages outside a xóm (S4–S8, S12, S14, S16–S19): a floating top bar (Xóm logo · Bảng tin (Feed) · Khám phá (Explore) · quick search box ⌘K · theme switch (Sáng / Tối / Theo hệ thống (Light / Dark / System)) · notifications · profile photo), content at most 1120 px, `bg` background, cards in trays. On the left of the feed is the list of **xóm của tôi** (my xóms) (pinned to the top per the in-xóm setting).
 
 ## 2. Screen details
 
@@ -43,9 +43,9 @@ Common frame of pages outside a xóm (S4–S8, S12, S14, S16–S19): a floating 
 ### S2 · Sign in / sign up
 
 - A card in the middle of the screen, width 400: "Tiếp tục với Google" (Continue with Google) (secondary), divider "hoặc" (or), email field + "Gửi link đăng nhập" (Send sign-in link) (primary). Turnstile runs hidden on sign-up.
-- **States**: link sent ("Mở email để đăng nhập. Không thấy? Gửi lại sau 60 giây" (Open your email to sign in. Not there? Resend after sixty seconds)); email error; Turnstile failure ("Không xác minh được, thử lại" (Could not verify, try again)).
+- **States**: link sent ("Mở email để đăng nhập" (Open your email to sign in), the send button counting down "Gửi lại sau 60 giây" (Resend after sixty seconds)); email error ("Email không hợp lệ" (Invalid email)); Turnstile failure ("Xác minh thất bại" (Verification failed) with the button "Thử lại" (Try again)).
 - **Opening the link in the email** (`/auth/verify?token=`): the page does not send the token by itself. Only when the user presses "Đăng nhập vào Xóm" (Sign in to Xóm) does the web call `POST /auth/email/verify`. Reason: mail scanners of corporate email often open links first, and sending automatically would use up the link.
-- **After getting in**: a toast shows the email just signed in ("Đã đăng nhập: lan@ex.vn · Không phải bạn? Đăng xuất" (Signed in: lan@ex.vn · Not you? Sign out)). This is a layer against login CSRF (an attacker sends their own link so the victim ends up in the wrong account). The link is not bound to the browser that requested it, because requesting on a computer and then opening the mail on a phone is a common way of use.
+- **After getting in**: a toast shows the email just signed in ("Đã đăng nhập: lan@ex.vn" with the action "Đăng xuất" (Signed in: lan@ex.vn, Sign out)). This is a layer against login CSRF (an attacker sends their own link so the victim ends up in the wrong account). The link is not bound to the browser that requested it, because requesting on a computer and then opening the mail on a phone is a common way of use.
 
 ### S3 · Getting started (onboarding)
 
@@ -96,11 +96,11 @@ Search box + filters (space template, crowded, has events this week); grid of x�
 | 2. Information | Xóm name, description, visibility (public / unlisted / private) |
 | 3. Invite | Invite link (copy), invite by `@handle`, can be skipped |
 
-Done → device check → enter the xóm, toast "Xóm đã sẵn sàng. Đi tới tủ tài liệu ở sảnh để bắt đầu chia sẻ" (Your xóm is ready. Walk to the document cabinet in the lobby to start sharing).
+Done → device check → enter the xóm, toast "Xóm đã sẵn sàng" (Your xóm is ready).
 
 ### S8 · Invite
 
-Card: xóm name, map picture, inviter, number of members, "Vào xóm" (Enter xóm). Not signed in → sign up then come back. Expired link: "Lời mời đã hết hạn. Nhờ người mời gửi link mới" (The invite has expired. Ask the inviter to send a new link).
+Card: xóm name, map picture, inviter, number of members, "Vào xóm" (Enter xóm). Not signed in → sign up then come back. Expired link: "Lời mời đã hết hạn" (The invite has expired).
 
 ### S9 · Device check
 
@@ -261,7 +261,7 @@ Like onboarding step 2, plus: tab "Đồ của tôi" (My items) (owned `wearable
 
 ### S20 · Errors and system states
 
-404 ("Không tìm thấy trang này" (Page not found) + back to the feed), 500 ("Xóm đang gặp sự cố. Thử lại sau ít phút" (Xóm is having a problem. Try again in a few minutes)), maintenance, unsupported browser. Illustration: an empty corner of the map with the mascot.
+404 ("Không tìm thấy trang này" (Page not found) + back to the feed), 500 ("Xóm đang gặp sự cố" (Xóm is having a problem) with the button "Thử lại" (Try again)), maintenance, unsupported browser. Illustration: an empty corner of the map with the mascot.
 
 ## 3. Main flows
 
@@ -369,3 +369,5 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 07/12/2026 | 0.2 | S9: removed "Vào mà không bật camera" and the "Lần sau vào thẳng" option (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 0.3 | S10 People panel: row actions are icon buttons with a tooltip (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 0.4 | S10 video strip: your own tile has the same size as the others (approved by the project owner, see `_decisions.md`) |
+| 07/12/2026 | 0.5 | S2, S7, S8, S20: shorter notices (approved by the project owner, see `_decisions.md`) |
+| 07/12/2026 | 0.6 | Common frame: theme switch in the top bar (approved by the project owner, see `_decisions.md`) |

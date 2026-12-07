@@ -1,17 +1,18 @@
 "use client";
 
+import { Button, Icon } from "@xom/ui";
+import { Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CenteredCard } from "#src/components/centered-card.tsx";
+import { FormError } from "#src/components/form-message.tsx";
+import page from "#src/components/page.module.css";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { safeNext } from "#src/lib/paths.ts";
 import { useAuth } from "#src/providers/auth.tsx";
 import { useToast } from "#src/providers/toast.tsx";
 
-/**
- * Trang đích của magic link `/auth/verify?token=…` (S2, spec/11).
- * TUYỆT ĐỐI không tự gửi token: bộ quét thư của công ty mở link trước người dùng và sẽ làm cháy token dùng một lần. Chỉ gửi (`POST /auth/email/verify`) khi người dùng bấm nút; thành công thì hiện toast "Đã đăng nhập: email · Không phải bạn?" kèm nút đăng xuất (chống login CSRF).
- */
 export default function VerifyPage() {
   const router = useRouter();
   const { setMe, logout } = useAuth();
@@ -31,53 +32,47 @@ export default function VerifyPage() {
     try {
       const out = await api.verifyEmail(token);
       setMe(out.user);
-      // Defence against login CSRF: show whose account we just entered, with a way out.
       toast({
         kind: "info",
-        message: `Đã đăng nhập: ${out.user.email} · Không phải bạn?`,
+        message: `Đã đăng nhập: ${out.user.email}`,
         action: {
           label: "Đăng xuất",
           onClick: () => void logout(),
         },
       });
-      // api đã lọc redirectPath; lọc lại ở đây cho chắc vì đây là chỗ thực sự chuyển trang
       router.replace(safeNext(out.redirectPath));
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 410
-          ? "Link đăng nhập đã hết hạn hoặc đã được dùng. Hãy xin link mới."
-          : "Không đăng nhập được. Hãy thử lại.",
+        e instanceof ApiError && e.status === 410 ? "Link đăng nhập đã hết hạn" : "Đăng nhập thất bại",
       );
       setBusy(false);
     }
   }
 
   return (
-    <main className="center">
-      <div className="card narrow stack">
-        <h1>Đăng nhập vào Xóm</h1>
-        {token === null ? (
-          <>
-            <p className="error">Link không hợp lệ.</p>
-            <a className="btn" href="/login">
-              Xin link mới
-            </a>
-          </>
-        ) : (
-          <>
-            <p className="muted">Bấm nút bên dưới để hoàn tất đăng nhập.</p>
-            <button type="button" className="btn primary" disabled={!token || busy} onClick={confirm}>
-              Đăng nhập vào Xóm
-            </button>
-            {error ? (
-              <>
-                <p className="error">{error}</p>
-                <a href="/login">Xin link mới</a>
-              </>
-            ) : null}
-          </>
-        )}
-      </div>
-    </main>
+    <CenteredCard>
+      <span className={`${page.chipIcon} ${page.chipIconLarge}`}>
+        <Icon icon={Send} size={24} />
+      </span>
+      <h1 className={page.title2xl}>Xác nhận đăng nhập</h1>
+      {token === null ? (
+        <>
+          <FormError>Link không hợp lệ</FormError>
+          <Button onClick={() => router.push("/login")}>Xin link mới</Button>
+        </>
+      ) : (
+        <>
+          <Button variant="primary" disabled={!token} loading={busy} onClick={() => void confirm()}>
+            Đăng nhập vào Xóm
+          </Button>
+          {error ? (
+            <>
+              <FormError>{error}</FormError>
+              <Button onClick={() => router.push("/login")}>Xin link mới</Button>
+            </>
+          ) : null}
+        </>
+      )}
+    </CenteredCard>
   );
 }

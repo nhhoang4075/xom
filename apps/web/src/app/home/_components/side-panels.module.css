@@ -1,0 +1,10 @@
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-4);
+}
+
+.panel.panel {
+  flex: 1;
+  padding: var(--xom-space-4);
+}

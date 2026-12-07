@@ -1,5 +1,6 @@
 import type {
   ConnectionTokenResponse,
+  CreateSpaceRequest,
   EmailLoginResult,
   Invite,
   InvitePreview,
@@ -52,13 +53,8 @@ export const api = {
     request<MemberSettings>("GET", `/spaces/${seg(spaceId)}/members/me/settings`),
   updateMemberSettings: (spaceId: string, patch: UpdateMemberSettingsRequest) =>
     request<MemberSettings>("PATCH", `/spaces/${seg(spaceId)}/members/me/settings`, patch),
-  createSpace: (name: string) =>
-    request<Space>(
-      "POST",
-      "/spaces",
-      { name, templateKey: "team_office", visibility: "private" },
-      { headers: { "Idempotency-Key": crypto.randomUUID() } },
-    ),
+  createSpace: (body: CreateSpaceRequest) =>
+    request<Space>("POST", "/spaces", body, { headers: { "Idempotency-Key": crypto.randomUUID() } }),
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
   updateZone: (spaceId: string, zoneId: string, patch: UpdateZoneRequest) =>
     request<Zone>("PATCH", `/spaces/${seg(spaceId)}/zones/${seg(zoneId)}`, patch),

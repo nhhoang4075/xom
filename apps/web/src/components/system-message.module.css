@@ -1,0 +1,92 @@
+.main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 52px var(--xom-space-4) var(--xom-space-6);
+  text-align: center;
+}
+
+.corner {
+  position: relative;
+  overflow: hidden;
+  width: 360px;
+  max-width: 100%;
+  height: 180px;
+  border-radius: var(--xom-radius-xl);
+  background: color-mix(in srgb, var(--xom-color-success) 25%, var(--xom-color-surface));
+}
+
+.corner > * {
+  position: absolute;
+}
+
+.floor {
+  top: 0;
+  left: 0;
+  width: 55%;
+  height: 62%;
+  border-radius: 0 0 var(--xom-radius-md) 0;
+  background: color-mix(in srgb, var(--xom-color-coin-text) 16%, var(--xom-color-surface));
+}
+
+.pool {
+  right: 0;
+  bottom: 0;
+  width: 40%;
+  height: 35%;
+  border-radius: var(--xom-radius-md) 0 0 0;
+  background: var(--xom-color-photo-2);
+}
+
+.wallBottom,
+.wallRight {
+  background: color-mix(in srgb, var(--xom-color-coin-text) 35%, var(--xom-color-surface));
+}
+
+.wallBottom {
+  top: 62%;
+  left: 0;
+  width: 55%;
+  height: 6px;
+}
+
+.wallRight {
+  top: 0;
+  left: 55%;
+  width: 6px;
+  height: 62%;
+}
+
+.table {
+  top: 16%;
+  left: 14%;
+  width: 60px;
+  height: 30px;
+  border-radius: var(--xom-radius-xs);
+  background: color-mix(in srgb, var(--xom-color-coin-text) 55%, var(--xom-color-surface));
+}
+
+.mascot {
+  top: 46%;
+  left: 60%;
+  width: 48px;
+  height: 42px;
+  border-radius: 24px 24px 14px 14px;
+  background: var(--xom-color-surface);
+  box-shadow: var(--xom-shadow-sm);
+}
+
+.mascot::before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 12px;
+  width: 5px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--xom-color-text);
+  box-shadow: 18px 0 var(--xom-color-text);
+}

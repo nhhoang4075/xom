@@ -14,7 +14,9 @@ const extra = await Promise.all(
 const shell = await Bun.file(join(dir, "shell.css")).text();
 const sprite = await Bun.file(join(dir, "sprite.html")).text();
 const parts = files.filter((f) => /^\d\d-.*\.html$/.test(f) && !/^(00|99)-/.test(f)).sort();
-const body = (await Promise.all(parts.map((f) => Bun.file(join(dir, f)).text()))).join("\n");
+const body = (await Promise.all(parts.map((f) => Bun.file(join(dir, f)).text())))
+  .join("\n")
+  .replace(/<span([^>]*)>(<svg\b[^>]*><use\b[^>]*\/><\/svg>)<\/span>/g, "<span data-ic$1>$2</span>");
 const appCss = [tokens, base, ...extra].join("\n");
 const fonts =
   "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400&display=swap";

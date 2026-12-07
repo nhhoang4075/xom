@@ -7,6 +7,7 @@ Public profile page `/u/:handle` (S5).
 | File | Responsibility |
 | --- | --- |
 | `page.tsx` | `UserProfilePage`: loads the profile by handle and opens the followers or following dialog. |
+| `layout.tsx` | `ProfileLayout`: wraps the page in `OutsideFrame`. |
 | `_components/` | Follow button and follow list dialog. |
 
 ## Testing

@@ -1,0 +1,26 @@
+.narrow {
+  max-width: 808px;
+  gap: var(--xom-space-3);
+}
+
+.filters {
+  align-self: flex-start;
+  gap: var(--xom-space-1);
+}
+
+.pill {
+  height: 32px;
+  padding: 0 var(--xom-space-3);
+  border: 0;
+  border-radius: var(--xom-radius-full);
+  background: none;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+  opacity: var(--xom-opacity-disabled);
+}
+
+.pill[data-on="true"] {
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent-soft-text);
+}

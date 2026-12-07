@@ -1,0 +1,47 @@
+.form,
+.card.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-4);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+  padding: 10px var(--xom-space-3);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-surface);
+  cursor: pointer;
+}
+
+.option[data-on="true"] {
+  border-color: var(--xom-color-accent);
+  background: var(--xom-color-accent-soft);
+}
+
+.option input {
+  accent-color: var(--xom-color-accent);
+}
+
+.label {
+  display: block;
+  font-weight: var(--xom-font-weight-medium);
+}

@@ -7,6 +7,7 @@ Settings page `/settings` (S18, spec/10-ui.md section 6.3).
 | File | Responsibility |
 | --- | --- |
 | `page.tsx` | `SettingsPage`: left navigation with three tiers and the active section. |
+| `layout.tsx` | `SettingsLayout`: wraps the page in `OutsideFrame`. |
 | `_components/` | One component per settings section; see its README. |
 
 ## Behaviour

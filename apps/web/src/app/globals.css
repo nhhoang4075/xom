@@ -41,8 +41,8 @@ input {
   font: inherit;
 }
 
-input[type="text"],
-input[type="email"] {
+input[type="text"]:where(:not(.xom-field-control)),
+input[type="email"]:where(:not(.xom-field-control)) {
   width: 100%;
   padding: var(--xom-space-2) var(--xom-space-3);
   border: 1px solid var(--xom-color-border-control);
@@ -110,16 +110,6 @@ input[type="email"] {
 
 .btn.primary:hover {
   background: var(--xom-color-primary-hover);
-}
-
-.btn.accent {
-  background: var(--xom-color-accent);
-  border-color: var(--xom-color-accent);
-  color: var(--xom-color-on-accent);
-}
-
-.btn.danger {
-  color: var(--xom-color-danger-text);
 }
 
 .card {
