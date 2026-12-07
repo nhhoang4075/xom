@@ -1,9 +1,10 @@
 "use client";
 
+import { templateMap } from "@xom/core/sim";
 import { Button, Card, CardTray, Icon } from "@xom/ui";
 import { Hammer, Pencil, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { MapArt } from "#src/components/map-art.tsx";
+import { MapPreview } from "#src/components/map-preview.tsx";
 import page from "#src/components/page.module.css";
 import { Soon } from "#src/components/soon.tsx";
 import styles from "./landing.module.css";
@@ -52,31 +53,7 @@ export function Landing() {
           </div>
           <p className={page.subtle}>Chế độ khách sắp có</p>
         </div>
-        <MapArt
-          size="hero"
-          height={400}
-          rooms={[
-            [4, 8, 52, 50, "wood"],
-            [60, 8, 36, 50, "blue"],
-            [4, 64, 92, 28, "cream"],
-            [14, 26, 30, 18, "table"],
-            [70, 24, 20, 10, "violet"],
-            [20, 76, 10, 10, "green"],
-            [80, 76, 8, 10, "green"],
-          ]}
-          labels={[
-            [6, 11, "Phòng họp A"],
-            [62, 11, "Sân khấu"],
-            [6, 67, "Sảnh"],
-          ]}
-          people={[
-            [20, 20, "accent"],
-            [34, 46, "coin"],
-            [70, 40, "violet"],
-            [48, 72, "green"],
-            [66, 74, "red"],
-          ]}
-        />
+        <MapPreview map={templateMap("team_office")} size="hero" height={400} />
       </div>
       <CardTray className={styles.features}>
         {FEATURES.map((feature) => (

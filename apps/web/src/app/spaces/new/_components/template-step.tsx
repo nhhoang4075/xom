@@ -1,6 +1,7 @@
+import { templateMap } from "@xom/core/sim";
 import { Badge, Button, Card, Icon } from "@xom/ui";
-import { Check } from "lucide-react";
-import { MapArt } from "#src/components/map-art.tsx";
+import { Check, Map as MapIcon } from "lucide-react";
+import { MapPreview } from "#src/components/map-preview.tsx";
 import page from "#src/components/page.module.css";
 import { SOON_LABEL } from "#src/components/soon.tsx";
 import styles from "./template-step.module.css";
@@ -36,7 +37,13 @@ export function TemplateStep({
                 checked={selected === template.templateKey}
                 onChange={() => onSelect(template.templateKey)}
               />
-              <MapArt height={150} {...template.art} />
+              {template.available ? (
+                <MapPreview map={templateMap(template.templateKey)} height={150} />
+              ) : (
+                <span className={styles.pending} aria-hidden="true">
+                  <Icon icon={MapIcon} size={24} />
+                </span>
+              )}
               {selected === template.templateKey ? (
                 <span className={styles.check}>
                   <Icon icon={Check} size={16} />

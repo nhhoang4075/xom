@@ -1,16 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { templateMap } from "@xom/core/sim";
 import { Button, Icon, Skeleton } from "@xom/ui";
 import { Link2, UserRound, Users } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { CenteredCard } from "#src/components/centered-card.tsx";
 import { FormError } from "#src/components/form-message.tsx";
-import { MapArt } from "#src/components/map-art.tsx";
+import { MapPreview } from "#src/components/map-preview.tsx";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
-import { TEMPLATE_ART } from "#src/components/template-art.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
@@ -82,7 +82,7 @@ export default function InvitePage() {
         ) : null}
         {invite && !gone ? (
           <>
-            <MapArt height={150} {...TEMPLATE_ART.team_office} />
+            <MapPreview map={templateMap("team_office")} height={150} />
             <div className={page.stack}>
               <p className={page.eyebrow}>Lời mời vào xóm</p>
               <h1 className={page.title3xl}>{invite.spaceName}</h1>

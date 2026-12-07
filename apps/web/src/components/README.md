@@ -13,8 +13,7 @@ Shared UI components of the web app that are not tied to one route.
 | `page.module.css` | Shared page width, type and layout classes of the outside screens. |
 | `theme-menu.tsx` | `ThemeMenu`: light, dark or follow-system switch in the top bar; saves the account `theme` setting optimistically. |
 | `soon.tsx` | `Soon`: "Sắp có" tooltip around a disabled control. |
-| `map-art.tsx` | `MapArt`: the simple map picture of the designs. |
-| `template-art.ts` | Shapes of the four space templates. |
+| `map-preview.tsx` | `MapPreview`: draws a template's real map (void, zones and areas only, no furniture) from `templateMap`; nothing is invented. |
 | `form-message.tsx` | `FormError` and `Hint` text. |
 | `system-message.tsx` | `SystemMessage`: layout of the not-found and error screens (S20). |
 | `*.module.css` | Styles of the component with the same name. |
