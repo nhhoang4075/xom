@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { canKnock, decideZoneEntry, KNOCK_TTL_MS, knockStatus, lockSurvives } from "#src/rules/zone.ts";
+import {
+  canKnock,
+  decideZoneEntry,
+  isLockableZone,
+  KNOCK_TTL_MS,
+  knockStatus,
+  lockSurvives,
+} from "#src/rules/zone.ts";
 
 const S = 1000;
 const base = {
@@ -79,4 +86,13 @@ describe("decideZoneEntry", () => {
       reason: "meetup_invited_only",
       canKnock: false,
     }));
+});
+
+describe("lockable zones", () => {
+  test("the coffee corner and the quiet corners are shared and cannot be locked", () => {
+    expect(isLockableZone("pantry")).toBe(false);
+    expect(isLockableZone("focus")).toBe(false);
+    expect(isLockableZone("quiet-corner")).toBe(false);
+    expect(isLockableZone("meeting-a")).toBe(true);
+  });
 });

@@ -34,7 +34,7 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 | Report a person, post, file | `member.report` `file.report` | ✅ | ✅ | ✅ | ✅ | |
 | Rename a room, room settings (privacy) | `zone.rename` `zone.configure` | ✅ | ✅ | ❌ | ❌ | The room name does **not** change with events |
 | Manage `zone_access`, map editor | `zone.manage_access` `zone.edit_map` | ✅ | ✅ | ❌ | ❌ | `zone.manage_access`: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) |
-| Lock a room | `zone.lock` | ◐ | ◐ | ◐ | ❌ | Standing in the zone; zone is `open` |
+| Lock a room | `zone.lock` | ◐ | ◐ | ◐ | ❌ | Standing in the zone; zone is `open` and is not a shared zone (coffee corner `pantry`, quiet corners `focus` and `quiet-corner` cannot be locked) |
 | Unlock | `zone.unlock` | ✅ | ✅ | ◐ | ❌ | Member: in the zone |
 | Ask to enter | `zone.knock` | ✅ | ✅ | ✅ | ✅ | Standing outside a locked zone |
 | Accept/decline a request to enter | `zone.answer_knock` | ◐ | ◐ | ◐ | ◐ | In the zone |

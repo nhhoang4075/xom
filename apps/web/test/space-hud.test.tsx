@@ -282,10 +282,10 @@ describe("HUD styles", () => {
     );
   });
 
-  test("video tiles are 160 by 100 and shrink to 96 by 60 on phones", () => {
+  test("video tiles are 160 by 100 on every screen size", () => {
     expect(tileCss).toContain("width: var(--xom-size-tile-sm-w);");
     expect(tileCss).toContain("height: var(--xom-size-tile-sm-h);");
-    expect(tileCss).toMatch(/@media \(max-width: 767px\) \{[^@]*width: 96px;\s*height: 60px;/);
+    expect(tileCss).not.toContain("width: 96px;");
   });
 
   test("the HUD does not animate for people who reduce motion", () => {

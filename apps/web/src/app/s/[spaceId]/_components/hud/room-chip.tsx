@@ -1,5 +1,6 @@
 "use client";
 
+import { isLockableZone } from "@xom/core/rules/zone";
 import { Icon, Switch } from "@xom/ui";
 import { Lock, LockOpen } from "lucide-react";
 import type { ZoneView } from "#src/lib/world/model.ts";
@@ -31,15 +32,17 @@ export function RoomChip({
         <strong className={surface.ellipsis} title={zone.name}>
           {zone.name}
         </strong>
-        <span className={styles.lock}>
-          <Icon icon={zone.locked ? Lock : LockOpen} size={16} />
-          <Switch
-            label="Khoá phòng"
-            hideLabel
-            checked={zone.locked}
-            onCheckedChange={(next) => (next ? onLock() : onUnlock())}
-          />
-        </span>
+        {isLockableZone(zone.mapKey) ? (
+          <span className={styles.lock}>
+            <Icon icon={zone.locked ? Lock : LockOpen} size={16} />
+            <Switch
+              label="Khoá phòng"
+              hideLabel
+              checked={zone.locked}
+              onCheckedChange={(next) => (next ? onLock() : onUnlock())}
+            />
+          </span>
+        ) : null}
       </div>
     </section>
   );

@@ -63,6 +63,7 @@ export interface PermissionCtx {
   isAuthor?: boolean;
   inZone?: boolean;
   zonePrivacy?: "open" | "private";
+  zoneLockable?: boolean;
   hasZoneAccess?: boolean;
   targetRole?: Role;
   newRole?: Role;
@@ -117,7 +118,8 @@ const RULES: Record<PermissionAction, Rule> = {
   "zone.configure": (r) => isStaff(r),
   "zone.manage_access": (r) => isStaff(r),
   "zone.edit_map": (r) => isStaff(r),
-  "zone.lock": (r, c) => isMember(r) && c.inZone === true && c.zonePrivacy !== "private",
+  "zone.lock": (r, c) =>
+    isMember(r) && c.inZone === true && c.zonePrivacy !== "private" && c.zoneLockable !== false,
   "zone.unlock": (r, c) => isStaff(r) || (isMember(r) && c.inZone === true),
   "zone.knock": (_r, c) => c.inZone !== true,
   "zone.answer_knock": (_r, c) => c.inZone === true,

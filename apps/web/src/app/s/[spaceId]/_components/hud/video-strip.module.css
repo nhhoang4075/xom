@@ -32,14 +32,7 @@
 }
 
 @media (max-width: 767px) {
-  .error {
-    width: 96px;
-    height: 60px;
-    gap: var(--xom-space-1);
-  }
-
   .more {
     width: 36px;
-    height: 60px;
   }
 }

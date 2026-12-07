@@ -699,3 +699,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: padlock icon and switch only. The label stays as the switch's accessible name.
 - Reason: the text made the chip crowded and cut the zone name.
 
+## Shared zones cannot be locked (project owner decided 07/12/2026)
+
+- Original choice: any `open` zone could be locked by a member standing in it (`spec/02-domain.md` §2, `zone.lock`).
+- Decision: the coffee corner (`pantry`) and the quiet corners (`focus`, `quiet-corner`) are shared spaces and cannot be locked. The server refuses `zone:lock` there with `forbidden` and the room chip shows no lock switch.
+- Reason: they are common spaces everyone must be able to enter.
+

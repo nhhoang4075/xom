@@ -1,4 +1,5 @@
 import { can } from "#src/rules/permissions.ts";
+import { isLockableZone } from "#src/rules/zone.ts";
 import { ack, emptyResult, reject } from "#src/sim/space/sim-replies.ts";
 import type { SimResult, SimState } from "#src/sim/space/sim-types.ts";
 import { cancelKnocksOf, type KnockResolveState } from "./zone-knock.ts";
@@ -12,7 +13,14 @@ export function lockZone(state: LockState, userId: string, clientMsgId: string, 
   if (!av) return reject(r, userId, ref, { code: "not_joined" }, clientMsgId);
   const z = av.zoneId ? state.zones.get(av.zoneId) : undefined;
   if (!z) return reject(r, userId, ref, { code: "not_in_zone" }, clientMsgId);
-  if (!can(av.role, "zone.lock", { isVisitor: av.isVisitor, inZone: true, zonePrivacy: z.privacy }))
+  if (
+    !can(av.role, "zone.lock", {
+      isVisitor: av.isVisitor,
+      inZone: true,
+      zonePrivacy: z.privacy,
+      zoneLockable: isLockableZone(z.mapKey),
+    })
+  )
     return reject(r, userId, ref, { code: "forbidden" }, clientMsgId);
   if (z.locked) return reject(r, userId, ref, { code: "conflict", detail: "already_locked" }, clientMsgId);
   z.locked = true;
