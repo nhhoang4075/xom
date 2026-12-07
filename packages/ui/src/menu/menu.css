@@ -1,7 +1,7 @@
 .xom-menu {
   z-index: var(--xom-z-popover);
   box-sizing: border-box;
-  min-width: calc(var(--xom-size-select-width) - var(--xom-space-5));
+  min-width: var(--xom-size-menu-min-width);
   padding: var(--xom-space-1);
   border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-lg);

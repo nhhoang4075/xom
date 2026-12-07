@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { applyTheme } from "#src/lib/theme.ts";
 
 const OPTIONS: { theme: Theme; label: string }[] = [
-  { theme: "system", label: "Theo hệ thống" },
+  { theme: "system", label: "Hệ thống" },
   { theme: "light", label: "Sáng" },
   { theme: "dark", label: "Tối" },
 ];
