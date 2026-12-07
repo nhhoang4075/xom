@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { FakeClock } from "@xom/adapters";
 import type { JobHandler, JobOptions, JobQueue, JobWorkerHandle } from "@xom/core/ports/job-queue";
-import { startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
-import type { Logger } from "#src/logger.ts";
+import type { Logger } from "@xom/core/ports/logger";
+import { repeatsCleanup, startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
 
 class RecordingJobQueue implements JobQueue {
   jobs: { queue: string; data: unknown; options: JobOptions }[] = [];
@@ -19,6 +19,14 @@ class RecordingJobQueue implements JobQueue {
 }
 
 describe("idempotency cleanup job", () => {
+  test.each([
+    ["dev", false],
+    ["test", false],
+    ["production", true],
+  ] as const)("APP_ENV=%s (staging runs as production) sweeps hourly: %p", (appEnv, repeats) => {
+    expect(repeatsCleanup(appEnv)).toBe(repeats);
+  });
+
   test("runs on startup and schedules the next hourly sweep", async () => {
     const queue = new RecordingJobQueue();
     const clock = new FakeClock(new Date("2026-11-10T03:00:00.000Z"));
@@ -37,7 +45,7 @@ describe("idempotency cleanup job", () => {
 
     expect(queue.jobs).toHaveLength(1);
     expect(queue.jobs[0]).toMatchObject({
-      queue: "maintenance",
+      queue: "idempotency-cleanup",
       options: { jobId: "idempotency-cleanup-498411" },
     });
 
@@ -45,7 +53,7 @@ describe("idempotency cleanup job", () => {
 
     expect(deleted).toEqual([4]);
     expect(queue.jobs[1]).toMatchObject({
-      queue: "maintenance",
+      queue: "idempotency-cleanup",
       options: { delayMs: 60 * 60 * 1000, jobId: "idempotency-cleanup-498412" },
     });
     await handle.stop();

@@ -1,9 +1,10 @@
+import type { AppEnv } from "@xom/adapters";
 import type { JobQueue, JobWorkerHandle } from "@xom/core/ports/job-queue";
+import type { Logger } from "@xom/core/ports/logger";
 import type { Deps } from "@xom/services";
 import { deleteExpiredIdempotencyKeys } from "@xom/services";
-import type { Logger } from "#src/logger.ts";
 
-const QUEUE = "maintenance";
+const QUEUE = "idempotency-cleanup";
 const HOUR_MS = 60 * 60 * 1000;
 
 type CleanupDeps = Pick<Deps, "db" | "clock">;
@@ -13,7 +14,10 @@ function jobIdFor(runAtMs: number): string {
   return `idempotency-cleanup-${Math.floor(runAtMs / HOUR_MS)}`;
 }
 
-/** Đăng ký lượt dọn khi worker khởi động và lịch quét hằng giờ. */
+export function repeatsCleanup(appEnv: AppEnv): boolean {
+  return appEnv === "production";
+}
+
 export async function startIdempotencyCleanup(
   jobQueue: JobQueue,
   deps: CleanupDeps,

@@ -3,7 +3,7 @@ import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
-import { startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
+import { repeatsCleanup, startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
 import { consoleLogger } from "#src/logger.ts";
 
 const config = loadConfig(process.env);
@@ -24,7 +24,7 @@ const idempotencyCleanupHandle = await startIdempotencyCleanup(
   jobQueue,
   { db, clock: wallClock },
   consoleLogger,
-  config.appEnv === "production",
+  repeatsCleanup(config.appEnv),
 );
 console.log(`worker started as ${config.consumerName} (APP_ENV=${config.appEnv})`);
 
