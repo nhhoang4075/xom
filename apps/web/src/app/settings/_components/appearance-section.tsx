@@ -65,9 +65,9 @@ export function AppearanceSection({
           value={settings.reducedMotion}
           onValueChange={(reducedMotion) => saveSettingChange({ reducedMotion })}
           options={[
-            { value: "system", label: "Theo hệ thống" },
             { value: "on", label: "Bật" },
             { value: "off", label: "Tắt" },
+            { value: "system", label: "Hệ thống" },
           ]}
         />
       </SettingRow>
