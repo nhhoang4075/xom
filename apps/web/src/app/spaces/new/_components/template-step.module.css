@@ -9,6 +9,7 @@
 
 .card.card {
   position: relative;
+  min-height: 360px;
   padding: var(--xom-space-2) var(--xom-space-2) var(--xom-space-4);
 }
 
