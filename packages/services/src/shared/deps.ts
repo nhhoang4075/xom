@@ -2,6 +2,7 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
+import type { MediaProvider } from "@xom/core/ports/media";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
@@ -71,6 +72,7 @@ export interface Deps {
   clock: Clock;
   ids: IdGenerator;
   mailer: Mailer;
+  media: MediaProvider;
   identity: IdentityProvider;
   signer: TokenSigner;
   objectStore: ObjectStore;

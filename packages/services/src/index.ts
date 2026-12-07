@@ -10,6 +10,7 @@ export * from "#src/economy/purchase.ts";
 export * from "#src/economy/reconcile.ts";
 export * from "#src/economy/rewards.ts";
 export * from "#src/economy/wallets.ts";
+export * from "#src/media/media-grant.ts";
 export * from "#src/shared/deps.ts";
 export * from "#src/shared/errors.ts";
 export * from "#src/shared/idempotency.ts";

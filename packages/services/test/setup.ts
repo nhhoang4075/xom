@@ -9,6 +9,7 @@ import {
   EddsaTokenSigner,
   FakeClock,
   FakeIdentityProvider,
+  FakeMediaProvider,
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
@@ -23,6 +24,7 @@ export function useServices(suffix: string) {
   const clock = new FakeClock();
   const mailer = new ConsoleMailer(() => {});
   const identity = new FakeIdentityProvider("http://localhost/cb");
+  const media = new FakeMediaProvider();
   const objectStore = new DiskObjectStore({
     baseDir: `.data/test-services-${suffix}`,
     apiOrigin: "http://localhost:3001",
@@ -41,6 +43,7 @@ export function useServices(suffix: string) {
       clock,
       ids: randomIds,
       mailer,
+      media,
       identity,
       signer: EddsaTokenSigner.ephemeral(clock),
       objectStore,
@@ -80,5 +83,5 @@ export function useServices(suffix: string) {
     return { ...out, email };
   }
 
-  return { deps, clock, mailer, identity, objectStore, signUp, codeOf };
+  return { deps, clock, mailer, media, identity, objectStore, signUp, codeOf };
 }

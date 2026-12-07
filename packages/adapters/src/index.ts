@@ -12,6 +12,8 @@ export * from "./job-queue/bullmq.ts";
 export * from "./job-queue/memory.ts";
 export * from "./mailer/console.ts";
 export * from "./mailer/resend.ts";
+export * from "./media/fake.ts";
+export * from "./media/livekit.ts";
 export * from "./object-store/disk.ts";
 export * from "./object-store/r2.ts";
 export * from "./rate-limiter/memory.ts";

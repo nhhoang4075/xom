@@ -1,0 +1,16 @@
+import { describe, expect, test } from "bun:test";
+import { canPublishInZone, MEDIA_TOKEN_TTL_SECONDS } from "#src/rules/media.ts";
+
+describe("media rules", () => {
+  test("a MediaToken lives 1 hour", () => {
+    expect(MEDIA_TOKEN_TTL_SECONDS).toBe(3600);
+  });
+
+  test("canPublish: talk allows, quiet never, stage only for the person on the stage", () => {
+    expect(canPublishInZone("talk", false)).toBe(true);
+    expect(canPublishInZone("quiet", false)).toBe(false);
+    expect(canPublishInZone("quiet", true)).toBe(false);
+    expect(canPublishInZone("stage", false)).toBe(false);
+    expect(canPublishInZone("stage", true)).toBe(true);
+  });
+});

@@ -15,6 +15,8 @@ import { HealthController } from "#src/health/health.controller.ts";
 import { HealthModule } from "#src/health/health.module.ts";
 import { MeController } from "#src/me/me.controller.ts";
 import { MeModule } from "#src/me/me.module.ts";
+import { MediaController } from "#src/media/media.controller.ts";
+import { MediaModule } from "#src/media/media.module.ts";
 import { AuthGuard } from "#src/shared/auth.guard.ts";
 import { ErrorFilter } from "#src/shared/errors.ts";
 import { IdempotencyInterceptor } from "#src/shared/idempotency.interceptor.ts";
@@ -34,6 +36,7 @@ export const API_CONTROLLERS = [
   JwksController,
   HealthController,
   MeController,
+  MediaController,
   SpacesController,
   UsersController,
   DevObjectsController,
@@ -48,7 +51,15 @@ export function appModule(config: ApiConfig, deps: Deps) {
   const isDevOrTest = config.appEnv !== "production";
   const controllers = isDevOrTest ? [DevObjectsController] : [];
   @Module({
-    imports: [portsModule(config, deps), AuthModule, HealthModule, MeModule, SpacesModule, UsersModule],
+    imports: [
+      portsModule(config, deps),
+      AuthModule,
+      HealthModule,
+      MeModule,
+      MediaModule,
+      SpacesModule,
+      UsersModule,
+    ],
     controllers,
     providers: [
       { provide: APP_GUARD, useClass: AuthGuard },
@@ -95,6 +106,7 @@ export function buildFromEnv(env: Env = process.env) {
     clock: adapters.clock,
     ids: adapters.ids,
     mailer: adapters.mailer,
+    media: adapters.media,
     identity: adapters.identity,
     signer: adapters.signer,
     objectStore: adapters.objectStore,
