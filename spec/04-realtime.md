@@ -253,7 +253,9 @@ Only Owner/Admin, over REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **The roo
 | `space-{spaceId}` | Right after `space:snapshot` | `media:granted {zoneId: null}`; proximity connects automatically < 3 tiles, off > 3.6 tiles, at most 12 received video streams |
 | `zone-{zoneId}` | On entering a zone | `media:granted {zoneId}` |
 
-The token expires after 1 hour: the client sends `media:renew {mediaRoom}` when ≤ 5 minutes remain; the server returns a new `media:granted`. World signs the token with the shared function in `packages/services` (the same function as REST `POST /v1/spaces/:spaceId/media-tokens`).
+The token expires after 10 minutes: the client sends `media:renew {mediaRoom}` when ≤ 5 minutes remain; the server returns a new `media:granted`. World signs the token with the shared function in `packages/services` (the same function as REST `POST /v1/spaces/:spaceId/media-tokens`).
+
+The server also removes the participant itself, so access does not depend on the client obeying `media:revoked`: on leaving a zone it removes the person from `zone-{zoneId}`; when a person is removed from or leaves the space (membership lost) it removes them from `space-{spaceId}` and from the zone room they were in. Removal revokes the tokens issued before that moment.
 
 ## 9. Chat
 
@@ -364,3 +366,4 @@ Minh (outside)          world                    An (in the zone)
 | 5 | 03/12/2026 | §6: `space:snapshot` gains the optional field `zoneAccess` (the `zoneId`s the receiver may enter) and the message `zone:access_changed` is added, so the client predicts entry into `private` zones and door opening correctly. Adding an optional field and a new message, so `PROTOCOL_VERSION` stays 3 (§14; approved by the project owner, see `_decisions.md`) |
 | 6 | 03/12/2026 | §6, §13: world receives BusEvent `zone.configured` and, when `accessChanged`, sends `zone:access_changed` to connected people whose list changed (no schema change; this was already part of the event's contract, see `_decisions.md`) |
 | 7 | 03/12/2026 | §8 losing access does not move a person out; §10 who may stop a shared rhythm follows `02-domain.md` §2.1; §11 radio and projector state lives in `space_items.state` (approved by the project owner, see `_decisions.md`) |
+| 8 | 07/12/2026 | §8 Media: the token lives 10 minutes; the server removes the participant from the media room on leaving a zone or losing membership (approved by the project owner, see `_decisions.md`) |

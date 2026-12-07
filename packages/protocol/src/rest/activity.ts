@@ -287,7 +287,7 @@ export const MediaGrant = named(
     expiresAt: IsoDateTime,
     canPublish: z.boolean(),
   }),
-  "LiveKit MediaToken, expires after 1 hour.",
+  "LiveKit MediaToken, expires after 10 minutes.",
 );
 export type MediaGrant = z.output<typeof MediaGrant>;
 export const Thanks = named(

@@ -36,7 +36,7 @@ Purpose: the REST contract for `apps/api`. Each endpoint is declared once with `
 - Errors use `ErrorBody` from `primitives.ts`. Some endpoints return a conflict with extra data (for example a recap conflict returns the existing `postId`; a settings revision mismatch returns the current value in `details`).
 - Optimistic writes carry a `revision`; a mismatch is 409.
 - `users.ts`: the email start endpoint answers 202 even when the address has no account; `redirectPath` is filtered against open redirects; a refresh token rotates on every use, and reusing an old one within 30 seconds returns the next token, after 30 seconds the whole chain is revoked; connection tokens are one-time and last 30 seconds (proposed in the comments); JWKS publishes EdDSA (Ed25519) keys.
-- `activity.ts`: uploads are checked by extension and magic bytes against `FILE_CONTENT_TYPES` with a 25 MB cap; download URLs are signed for 5 minutes (proposed); media tokens last 1 hour.
+- `activity.ts`: uploads are checked by extension and magic bytes against `FILE_CONTENT_TYPES` with a 25 MB cap; download URLs are signed for 5 minutes (proposed); media tokens last 10 minutes.
 - `social.ts`: audience pairs are validated (wrong pairs are 422). A recap source can have at most one recap post.
 - `spaces.ts` (current comments): purchases above 500 Xu (proposed threshold) go to a vote (202); the fund contribution cap is 100 000 Xu per call; the default invite lasts 168 hours.
 

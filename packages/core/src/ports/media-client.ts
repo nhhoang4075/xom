@@ -33,15 +33,16 @@ export interface MediaSubscription {
   video: boolean;
 }
 
+export type MediaDisconnectCause = "removed" | "dropped";
+
 export interface MediaClientEvents {
   onParticipantsChanged(participants: readonly MediaRemoteParticipant[]): void;
-  onDisconnected(): void;
+  onDisconnected(cause: MediaDisconnectCause): void;
   onDeviceError(kind: MediaDeviceKind, error: MediaClientErrorCode): void;
 }
 
 export interface MediaClient {
   connect(credentials: MediaRoomCredentials): Promise<MediaClientResult>;
-  updateToken(token: string): boolean;
   disconnect(): Promise<void>;
   setMicEnabled(enabled: boolean): Promise<MediaClientResult>;
   setCameraEnabled(enabled: boolean): Promise<MediaClientResult>;

@@ -207,7 +207,7 @@ export const MediaGranted = defineMessage(
   {
     direction: "s2c",
     summary:
-      "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 1 hour.",
+      "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 10 minutes.",
     audience: "one user",
   },
 );

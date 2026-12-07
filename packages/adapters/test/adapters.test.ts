@@ -645,7 +645,7 @@ describe("media", () => {
   testMediaContract("fake", () => new FakeMediaProvider());
   testMediaContract("livekit", () => new LiveKitMediaProvider(options));
 
-  test("LiveKit token: identity, name, room, canPublish and 1 hour expiry", async () => {
+  test("LiveKit token: identity, name, room, canPublish and 10 minute expiry", async () => {
     const media = new LiveKitMediaProvider(options);
     const before = Math.floor(Date.now() / 1000);
     const { url, token } = await media.signToken({
@@ -653,7 +653,7 @@ describe("media", () => {
       identity: "user-1",
       name: "Thanh",
       canPublish: false,
-      ttlSeconds: 3600,
+      ttlSeconds: 600,
     });
     expect(url).toBe(options.url);
     const [h = "", p = ""] = token.split(".");
@@ -667,9 +667,51 @@ describe("media", () => {
     expect(claims.video.canSubscribe).toBe(true);
     expect(claims.video.canPublish).toBe(false);
     expect(claims.video.canPublishData).toBe(false);
-    expect(claims.exp - claims.nbf).toBe(3600);
-    expect(claims.exp).toBeGreaterThanOrEqual(before + 3600);
-    expect(claims.exp).toBeLessThanOrEqual(before + 3600 + 5);
+    expect(claims.exp - claims.nbf).toBe(600);
+    expect(claims.exp).toBeGreaterThanOrEqual(before + 600);
+    expect(claims.exp).toBeLessThanOrEqual(before + 600 + 5);
+  });
+
+  const removeWith = async (response: () => Response) => {
+    const calls: { url: string; body: unknown }[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (input: URL, init: { body: string }) => {
+      calls.push({ url: String(input), body: JSON.parse(init.body) });
+      return response();
+    }) as unknown as typeof fetch;
+    try {
+      await new LiveKitMediaProvider(options).removeParticipant({
+        mediaRoom: zone,
+        identity: "user-1",
+        revokeBeforeMs: 1_796_612_400_999,
+      });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    return calls;
+  };
+
+  test("removeParticipant calls the HTTP API with the revoke cutoff in unix seconds", async () => {
+    const calls = await removeWith(() => Response.json({}));
+    expect(calls).toEqual([
+      {
+        url: `${options.url.replace(/^ws/, "http")}/twirp/livekit.RoomService/RemoveParticipant`,
+        body: { room: zone, identity: "user-1", revokeTokenTs: "1796612400" },
+      },
+    ]);
+  });
+
+  const twirpError = (status: number, code: string, msg: string) => () =>
+    new Response(JSON.stringify({ code, msg }), { status, headers: { "content-type": "application/json" } });
+
+  test("removeParticipant treats a participant that does not exist as success", async () => {
+    await expect(
+      removeWith(twirpError(404, "not_found", "participant does not exist")),
+    ).resolves.toHaveLength(1);
+  });
+
+  test("removeParticipant rejects on any other LiveKit error", async () => {
+    await expect(removeWith(twirpError(403, "permission_denied", "no"))).rejects.toThrow("no");
   });
 
   test("LiveKit token with canPublish true grants publishing", async () => {
@@ -679,7 +721,7 @@ describe("media", () => {
       identity: "user-2",
       name: "Linh",
       canPublish: true,
-      ttlSeconds: 3600,
+      ttlSeconds: 600,
     });
     const claims = decode(token.split(".")[1] ?? "");
     expect(claims.video.room).toBe(space);
@@ -693,7 +735,7 @@ describe("media", () => {
       identity: "user-2",
       name: "Linh",
       canPublish: true,
-      ttlSeconds: 3600,
+      ttlSeconds: 600,
     });
     const [h = "", p = "", s = ""] = token.split(".");
     const expected = new Bun.CryptoHasher("sha256", options.apiSecret)
@@ -709,14 +751,14 @@ describe("media", () => {
       identity: "u",
       name: "n",
       canPublish: false,
-      ttlSeconds: 3600,
+      ttlSeconds: 600,
     });
     const b = await fake.signToken({
       mediaRoom: zone,
       identity: "u",
       name: "n",
       canPublish: false,
-      ttlSeconds: 3600,
+      ttlSeconds: 600,
     });
     expect(a).toEqual(b);
     expect(fake.signed).toHaveLength(2);

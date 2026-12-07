@@ -14,6 +14,7 @@ import { DedupCache } from "./dedup.ts";
 import { FactWriter } from "./fact-writer.ts";
 import { consoleLogger, type Logger } from "./logger.ts";
 import { createMediaGrants } from "./media-grants.ts";
+import { createMediaRemovals } from "./media-removals.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
@@ -122,7 +123,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     } catch {}
   };
 
-  const mediaGrants = createMediaGrants({ clock, media, log, sendTo });
+  const mediaRemovals = createMediaRemovals({ media, log });
+  const mediaGrants = createMediaGrants({ clock, media, log, sendTo, removals: mediaRemovals });
   const runtimes = createSpaceRuntimes({
     db,
     log,
@@ -136,7 +138,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     encode,
     onOutgoing: mediaGrants.notify,
   });
-  const membership = createMembershipCheck({ db, log, now, runtimes, closeConn });
+  const revokeMedia = mediaGrants.revokeMembership;
+  const membership = createMembershipCheck({ db, log, now, runtimes, closeConn, revokeMedia });
 
   const handleMessage = createMessageHandler({
     db,
@@ -333,7 +336,14 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   let busHandle: EventBusHandle | undefined;
   if (opts.bus) {
-    const onMemberLeft = createMemberEviction({ log, now, runtimes, connections: () => allConns, closeConn });
+    const onMemberLeft = createMemberEviction({
+      log,
+      now,
+      runtimes,
+      connections: () => allConns,
+      closeConn,
+      revokeMedia,
+    });
     const onZoneConfigured = createZoneAccessSync({ db, log, now, runtimes });
     busHandle = await opts.bus.subscribe(
       {
@@ -359,7 +369,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     for (const c of [...allConns]) closeConn(c, "server_restart", true, 5_000);
     runtimes.leaveAll(now());
     for (let i = 0; i < 3 && writer.pending > 0; i++) await writer.flush();
-    await Promise.race([stopped, Bun.sleep(3_000)]);
+    await Promise.race([Promise.all([stopped, mediaRemovals.idle()]), Bun.sleep(3_000)]);
     if (writer.pending > 0) log.error(`shutdown with ${writer.pending} unwritten facts`);
   };
 

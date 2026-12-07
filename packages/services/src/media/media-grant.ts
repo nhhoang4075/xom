@@ -38,6 +38,23 @@ export async function signMediaGrant(
   };
 }
 
+export interface MediaRemovalInput {
+  mediaRoom: string;
+  userId: string;
+  lostAccessAtMs: number;
+}
+
+export async function removeFromMediaRoom(
+  deps: Pick<Deps, "media">,
+  input: MediaRemovalInput,
+): Promise<void> {
+  await deps.media.removeParticipant({
+    mediaRoom: input.mediaRoom,
+    identity: input.userId,
+    revokeBeforeMs: input.lostAccessAtMs,
+  });
+}
+
 export async function createMediaToken(
   deps: Pick<Deps, "db" | "clock" | "media">,
   userId: string,

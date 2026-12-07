@@ -577,3 +577,10 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Reason**: the owner never wanted to draw them; a TODO that no one will do hides the real state of the spec.
 - **Cost**: an avatar never changes pose on a seat; the item `seat` property has no avatar effect until a new decision.
 
+## The server removes people from media rooms (project owner decided 07/12/2026)
+
+- **Decided by**: the project owner, 07/12/2026.
+- **Original**: a 1-hour MediaToken, and on leaving a zone only the `media:revoked` message to the client.
+- **Changed to**: the MediaToken lives 10 minutes; the world also removes the participant from the LiveKit room, revoking earlier tokens, on leaving a zone (`zone-{zoneId}`) and on losing membership (`space-{spaceId}` and the zone room the person was in).
+- **Reason**: a modified client could ignore the message and keep listening; LiveKit revocation lasts 10 minutes.
+- **Cost**: the token is renewed about every 5 minutes; an extra server API call.

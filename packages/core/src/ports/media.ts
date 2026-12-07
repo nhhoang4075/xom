@@ -11,6 +11,13 @@ export interface SignedMediaToken {
   token: string;
 }
 
+export interface MediaParticipantRemoval {
+  mediaRoom: string;
+  identity: string;
+  revokeBeforeMs: number;
+}
+
 export interface MediaProvider {
   signToken(options: MediaTokenOptions): Promise<SignedMediaToken>;
+  removeParticipant(removal: MediaParticipantRemoval): Promise<void>;
 }
