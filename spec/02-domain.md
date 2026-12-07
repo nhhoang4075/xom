@@ -500,7 +500,6 @@ There are also `version` (schema version, `USER_SETTINGS_VERSION`), `revision` (
 |---|---|---|---|
 | `privacy.appearInRecaps` | bool | `true` | recap (F-SOC-05, F-ACC-06) |
 | `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask` | shared rhythm (F-FOC-03) |
-| `display.showNamesAtMidZoom` as three levels | `all` · `following` · `none` | `following` | display settings (F-ACC-04), after follows exist (F-SOC-02); currently a bool |
 
 ### 6.2 Settings within a xóm (`MemberSettings`, column `space_members.settings`)
 

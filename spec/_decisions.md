@@ -729,3 +729,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the third theme choice reads "Hệ thống", in the top-bar menu and in S18. Menus are at least 160 px wide (token `size.menu-min-width`).
 - Reason: shorter labels and a menu that fits its content.
 
+## Names on the map at mid zoom stay a bool (project owner decided 07/12/2026)
+
+- Original choice: `spec/02-domain.md` §6.3 listed a future three-level `display.showNamesAtMidZoom` (`all` · `following` · `none`), and `spec/11-screens.md` S18 showed Mọi người / Bạn bè / Không ai.
+- Decision: two choices only, "Hiển thị" (`true`) and "Không hiện" (`false`). The `following` level is dropped, the contract stays a bool.
+- Reason: friends-only names add nothing the zone rule does not already cover.
+

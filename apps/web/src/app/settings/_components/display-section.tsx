@@ -1,5 +1,5 @@
 import type { UserSettings } from "@xom/protocol";
-import { Switch } from "@xom/ui";
+import { SegmentedControl, Switch } from "@xom/ui";
 import type { SaveSettingChange } from "#src/hooks/use-account-settings.ts";
 import { SettingRow } from "./setting-row.tsx";
 
@@ -22,14 +22,17 @@ export function DisplaySection({
       </SettingRow>
       <SettingRow
         title="Tên trên bản đồ"
-        hint="Hiện tên trên đầu nhân vật khi ở mức thu phóng vừa."
-        control="switch"
+        hint="Tên trên đầu nhân vật khi ở mức thu phóng vừa."
+        control="segmented"
       >
-        <Switch
+        <SegmentedControl
           label="Tên trên bản đồ"
-          hideLabel
-          checked={settings.display.showNamesAtMidZoom}
-          onCheckedChange={(showNamesAtMidZoom) => saveSettingChange({ display: { showNamesAtMidZoom } })}
+          value={settings.display.showNamesAtMidZoom ? "show" : "hide"}
+          onValueChange={(value) => saveSettingChange({ display: { showNamesAtMidZoom: value === "show" } })}
+          options={[
+            { value: "show", label: "Hiển thị" },
+            { value: "hide", label: "Không hiện" },
+          ]}
         />
       </SettingRow>
     </>
