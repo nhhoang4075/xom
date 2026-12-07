@@ -1,8 +1,7 @@
 import type { UserSettings } from "@xom/protocol";
-import { SegmentedControl, Select, Switch } from "@xom/ui";
+import { SegmentedControl, Select } from "@xom/ui";
 import { useEffect, useMemo } from "react";
 import type { SaveSettingChange } from "#src/hooks/use-account-settings.ts";
-import { useMediaQuery } from "#src/hooks/use-media-query.ts";
 import { applyReducedMotion, applyTheme } from "#src/lib/theme.ts";
 import { timeZoneOptions } from "#src/lib/time-zone-options.ts";
 import { SettingRow } from "./setting-row.tsx";
@@ -14,16 +13,12 @@ export function AppearanceSection({
   settings: UserSettings;
   saveSettingChange: SaveSettingChange;
 }) {
-  const systemReducesMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
-
   useEffect(() => {
     applyTheme(settings.theme);
     applyReducedMotion(settings.reducedMotion);
   }, [settings.theme, settings.reducedMotion]);
 
   const zones = useMemo(() => timeZoneOptions(settings.timeZone), [settings.timeZone]);
-  const reducedMotion =
-    settings.reducedMotion === "on" || (settings.reducedMotion === "system" && systemReducesMotion);
 
   return (
     <>
@@ -63,13 +58,17 @@ export function AppearanceSection({
       <SettingRow
         title="Giảm chuyển động"
         hint="Tắt hiệu ứng trượt, nảy và lắc trên giao diện."
-        control="switch"
+        control="segmented"
       >
-        <Switch
+        <SegmentedControl
           label="Giảm chuyển động"
-          hideLabel
-          checked={reducedMotion}
-          onCheckedChange={(on) => saveSettingChange({ reducedMotion: on ? "on" : "off" })}
+          value={settings.reducedMotion}
+          onValueChange={(reducedMotion) => saveSettingChange({ reducedMotion })}
+          options={[
+            { value: "system", label: "Theo hệ thống" },
+            { value: "on", label: "Bật" },
+            { value: "off", label: "Tắt" },
+          ]}
         />
       </SettingRow>
     </>

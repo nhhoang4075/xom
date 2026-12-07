@@ -735,3 +735,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: two choices only, "Hiển thị" (`true`) and "Không hiện" (`false`). The `following` level is dropped, the contract stays a bool.
 - Reason: friends-only names add nothing the zone rule does not already cover.
 
+## Reduced motion is a three-choice control (project owner decided 07/12/2026)
+
+- Original choice: S18 showed "Giảm chuyển động" as one switch, but `reducedMotion` has three values (`system` · `on` · `off`, `spec/02-domain.md` §6.3).
+- Decision: a three-choice control "Theo hệ thống" / "Bật" / "Tắt", like "Giao diện". "Theo hệ thống" follows the browser's `prefers-reduced-motion`.
+- Reason: a switch could never return the setting to `system`.
+
