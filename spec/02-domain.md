@@ -90,7 +90,7 @@ Two separate axes (project owner decided 23/10/2026): `visibility` decides who *
 | `visibility` | Label in the UI | Where it is seen | Join by |
 |---|---|---|---|
 | `public` | Công khai | The "Khám phá" (Explore) page | `joinPolicy` or an invite |
-| `unlisted` | Chỉ ai có link | Not shown in "Khám phá" (Explore); only seen with the link/slug | `joinPolicy` or an invite |
+| `unlisted` | Giới hạn | Not shown in "Khám phá" (Explore); only seen with the link/slug | `joinPolicy` or an invite |
 | `private` | Riêng tư | Only members and invited people | **Invite only** (no `joinPolicy`, no approval) |
 
 - `joinPolicy` (`public` and `unlisted`): `open` (join immediately by yourself, default) · `approval` (must be approved by Owner/Admin). A valid invite lets you in directly, without approval.

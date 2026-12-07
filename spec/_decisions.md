@@ -717,3 +717,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the line reads "Câu lạc bộ, cộng đồng". Templates that are not available yet show their name and the "Hợp với" line only; rooms and size appear once the template is available.
 - Reason: the headcount promises something the template is not ready to deliver.
 
+## Label of the `unlisted` visibility: "Giới hạn" (project owner decided 07/12/2026)
+
+- Original choice: the label "Chỉ ai có link" (`spec/00-glossary.md`, `spec/02-domain.md` §2), with the design reading "Không liệt kê".
+- Decision: the label is "Giới hạn" and its hint reads "Không hiện trong Khám phá. Ai có đường dẫn đều vào được."
+- Reason: "Chỉ ai có link" read as if the system had to know who holds the link.
+

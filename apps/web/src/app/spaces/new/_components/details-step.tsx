@@ -14,7 +14,11 @@ type Visibility = (typeof SPACE_VISIBILITIES)[number];
 
 const VISIBILITY = {
   public: { label: "Công khai", hint: "Mọi người thấy xóm trong Khám phá và vào xem được", icon: Globe },
-  unlisted: { label: "Chỉ ai có link", hint: "Không hiện trong Khám phá", icon: Link2 },
+  unlisted: {
+    label: "Giới hạn",
+    hint: "Không hiện trong Khám phá. Ai có đường dẫn đều vào được.",
+    icon: Link2,
+  },
   private: { label: "Riêng tư", hint: "Chỉ người được mời mới vào được", icon: Lock },
 };
 
