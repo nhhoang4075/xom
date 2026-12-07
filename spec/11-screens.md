@@ -117,13 +117,13 @@ Card: xóm name, map picture, inviter, number of members, "Vào xóm" (Enter xó
 │                                  Chỉ trên thiết bị này       │
 │                                                              │
 │                                  [      Vào xóm       ]      │
-│                                  Vào mà không bật camera     │
+│                                                              │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 - **Components**: camera preview (mirrored self-view), mic level bar, camera/mic/speaker selection, speaker test button, background blur / background image (C4), who is in the xóm, button "Vào xóm" (Enter xóm).
 - **States**: permission not yet granted ("Xóm cần quyền dùng camera và micro" (Xóm needs permission to use the camera and microphone) + per-browser instructions); permission blocked; no device (can only chat/listen); weak machine (background blur off, text "Máy này chưa đủ mạnh cho làm mờ nền" (This machine is not powerful enough for background blur)); camera in use by another application.
-- Every choice here is a **device setting**, label "Chỉ trên thiết bị này" (Only on this device). Next time on the same machine: remember the choices, this screen can be skipped (option "Lần sau vào thẳng" (Go straight in next time)).
+- Every choice here is a **device setting**, label "Chỉ trên thiết bị này" (Only on this device). Next time on the same machine: remember the choices, this screen can be skipped when the device setting `skipPrejoin` is on (changed in device settings, not on this screen).
 - **Goal**: from clicking the link to standing in the xóm < 30 seconds (flow L1).
 
 ### S10 · Inside a xóm
@@ -153,7 +153,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 |---|---|---|---|
 | Xóm card | Top left | Xóm name (menu: invite, settings in this xóm, xóm administration, leave xóm), space stars, space level, xóm fund | Click the fund → xóm fund panel |
 | Room chip | Below the xóm card | Room name, mode, number of people, room lock, shared rhythm, "Đang có lịch: …" (Scheduled now: …) | Outside rooms: "Sảnh · nói chuyện khi lại gần" (Lobby · talk when close) |
-| Video strip | Top middle | 160×100 video tiles of connected people (nearby or same room), at most 6 tiles + "+n"; button "Xem lưới" (View grid) | You are always the first tile (smaller, can be hidden) |
+| Video strip | Top middle | 160×100 video tiles of connected people (nearby or same room), at most 6 tiles + "+n"; button "Xem lưới" (View grid) | You are always the first tile (the same size as the others, can be hidden) |
 | Wallet and notifications | Top right | Xu wallet chip, bell, profile photo (menu: profile, look, status, settings, sign out) | "+5 Xu" flies out of the wallet chip |
 | Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + "Xem toàn cảnh" (Overview) | Can be hidden |
 | Dock | Bottom middle | Mic, camera, screen share, emote · focus · chat, people, document cabinet, calendar, shop, "Thêm" (More) (xóm fund, edit items, device settings) | Unread badge on the chat icon |
@@ -167,7 +167,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 | Panel / feature | Main content | Special states |
 |---|---|---|
 | **Chat** (F-CHT-01…06) | Channel picker: Phòng (Room) · Cả xóm (Whole xóm) · Tin riêng (Direct messages). Message list, composer (Enter sends, Shift+Enter new line), attach files (saved into the document cabinet, folder "Từ chat" (From chat)) | Outside a room: the Room channel is off. Entering a room: shows the 50 latest messages within 24 hours, divider "Tin trước khi bạn vào" (Messages before you joined). Quiet room: the composer says "Phòng yên lặng: chỉ chat" (Quiet room: chat only) |
-| **Người** (People) (F-WLD-15, F-ECO-08, F-MED-12, F-ADM-05) | Grouped by where they are: meeting room (5), lobby (3), not in the xóm. Each row: photo, name, status, role, actions (Đi tới (Go to), Nhắn tin (Message), Cảm ơn (Thank), Theo dõi (Follow); admins: Tắt mic (Mute), Mời ra (Remove)) | Search by name. Guests have the label "Khách" (Guest) |
+| **Người** (People) (F-WLD-15, F-ECO-08, F-MED-12, F-ADM-05) | Grouped by where they are: meeting room (5), lobby (3), not in the xóm. Each row: photo, name, status, role, actions (Đi tới (Go to), Nhắn tin (Message), Cảm ơn (Thank), Theo dõi (Follow); admins: Tắt mic (Mute), Mời ra (Remove)) as icon buttons with a tooltip, on one line | Search by name. Guests have the label "Khách" (Guest) |
 | **Tủ tài liệu** (Document cabinet) (F-FIL-01, F-FIL-04) | Folders (Từ chat (From chat), …), document list, search by name, "Tải lên" (Upload), capacity "320 MB / 1 GB" | Drag and drop files into the panel. Too large: "Tệp lớn hơn 25 MB" (File larger than the limit) |
 | **Kệ tài liệu** (Document shelf) (F-FIL-02, F-FIL-03) | "Kệ Phòng Giải tích · 12 tài liệu" (Shelf of the calculus room, with its document count), shelf level, pin (level 2), "Chiếu lên máy chiếu" (Show on projector) (level 3), "Nâng cấp kệ" (Upgrade shelf) (admins) | Room without a shelf: "Phòng này chưa có kệ. Mua kệ bằng quỹ xóm (150 Xu)" (This room has no shelf yet. Buy one with the xóm fund) (only admins see the button) |
 | **Lịch** (Calendar) (F-CAL-01, F-CAL-07) | This week as a list by day; "Tạo sự kiện" (Create event); `.ics` link | Empty: "Chưa có sự kiện nào tuần này" (No events this week) |
@@ -366,3 +366,6 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | Date | Version | Change |
 |---|---|---|
 | 17/10/2026 | 0.1 | First version: 20 screens, in-xóm HUD, 7 main flows, 3 settings tiers, room names changed only by owner/admins |
+| 07/12/2026 | 0.2 | S9: removed "Vào mà không bật camera" and the "Lần sau vào thẳng" option (approved by the project owner, see `_decisions.md`) |
+| 07/12/2026 | 0.3 | S10 People panel: row actions are icon buttons with a tooltip (approved by the project owner, see `_decisions.md`) |
+| 07/12/2026 | 0.4 | S10 video strip: your own tile has the same size as the others (approved by the project owner, see `_decisions.md`) |

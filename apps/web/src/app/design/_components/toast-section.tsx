@@ -14,7 +14,7 @@ type ToastExample = {
 const EXAMPLES: ToastExample[] = [
   { id: "info", kind: "info", message: "Đã sao chép link mời." },
   { id: "success", kind: "success", message: "Đã lưu" },
-  { id: "error", kind: "error", message: "Chưa lưu được. Đã trả lại như cũ.", actionLabel: "Thử lại" },
+  { id: "error", kind: "error", message: "Lưu thất bại", actionLabel: "Thử lại" },
 ];
 
 export function ToastSection() {

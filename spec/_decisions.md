@@ -584,3 +584,53 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Changed to**: the MediaToken lives 10 minutes; the world also removes the participant from the LiveKit room, revoking earlier tokens, on leaving a zone (`zone-{zoneId}`) and on losing membership (`space-{spaceId}` and the zone room the person was in).
 - **Reason**: a modified client could ignore the message and keep listening; LiveKit revocation lasts 10 minutes.
 - **Cost**: the token is renewed about every 5 minutes; an extra server API call.
+
+## Flat controls, shadows only on floating layers (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §1, §4.3, §6.1): the soft accent button has a pale gradient, an inner border and an inner highlight; outline buttons use shadow `button`; the selected segment uses shadow `xs`.
+- Decision: controls are flat (fill and border only). Shadows stay on floating layers: HUD, menu, popover, dialog, toast.
+- Reason: the keycap look breaks the flat style the owner wants for the app.
+- To follow in the implementation PR: remove tokens `shadow-button` and `shadow-button-accent` and update `packages/ui`.
+
+## Desktop dock uses 36 buttons (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2): the media control bar is 56 high with round 44 buttons everywhere.
+- Decision: on desktop the bar is 48 high with round 36 buttons, the default control height. Phones keep 56 and 44.
+- Reason: 44 looks oversized next to the other controls; it is only needed for touch. A smaller dock also covers less of the map.
+
+## One scrollbar style for the whole app (project owner decided 07/12/2026)
+
+- Original choice: the spec did not define scrollbars, so the browser default applied.
+- Decision: a thin round thumb (4 px in a 12 px transparent track, `border-strong`) everywhere; scroll areas reach the container edge so the bar never touches the content.
+- Reason: the default bar sitting against the content looks poor.
+
+## Device check has one way in (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S9): a second link "Vào mà không bật camera" and a checkbox "Lần sau vào thẳng" under "Vào xóm".
+- Decision: both are removed from the screen. "Vào xóm" always works, with or without a camera; `skipPrejoin` stays a device setting changed in device settings.
+- Reason: the camera toggle on the preview already covers entering without a camera, and the extra controls clutter the screen.
+
+## Selects: ellipsis, and one width in setting rows (project owner decided 07/12/2026)
+
+- Original choice: the spec did not say how wide a select is, so each one followed its label.
+- Decision: a select shows one line and cuts a long label with an ellipsis; selects in setting rows are all 240 wide, enough for most labels.
+- Reason: different widths in a column of settings look uneven.
+
+## Failed-save toast text (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.3): "Chưa lưu được. Đã trả lại như cũ."
+- Decision: "Lưu thất bại", still with the "Thử lại" button; the change is still reverted.
+- Reason: shorter.
+
+## People panel actions are icons (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S10): the row actions are listed by their names, with no form given.
+- Decision: icon buttons with a tooltip and an `aria-label` carrying those names, on one line.
+- Reason: text buttons wrap onto a second line in a 360 wide panel.
+
+## Your own video tile has the same size (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S10): your own tile is first in the strip and smaller than the others.
+- Decision: it stays first and can be hidden, at the same size as the others.
+- Reason: a smaller tile makes the strip look uneven.
+- Your tile is marked by a filled `accent` "Bạn" label, not by a border: the border already means speaking, and the minimap already uses `accent` for you.

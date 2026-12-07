@@ -51,7 +51,7 @@ export function removePending<P>(pending: readonly PendingChange<P>[], id: numbe
 export function failureToast(retry: () => void): ToastInput {
   return {
     kind: "error",
-    message: "Chưa lưu được. Đã trả lại như cũ.",
+    message: "Lưu thất bại",
     action: { label: "Thử lại", onClick: retry },
   };
 }

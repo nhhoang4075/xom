@@ -51,6 +51,29 @@ input[type="email"] {
   color: var(--xom-color-text);
 }
 
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-border-strong);
+  background-clip: content-box;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--xom-color-border-strong) transparent;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--xom-color-focus-ring);
   outline-offset: 2px;
