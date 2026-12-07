@@ -46,7 +46,7 @@ export class MeController {
         {
           db: this.db,
           objectStore: this.objectStore,
-          logger: { warn: (message, error) => this.logger.warn(message, error) },
+          logger: { warn: (message, error) => this.logger.warn(message, { err: error }) },
         },
         userId,
         body,

@@ -995,7 +995,6 @@ describe("api over HTTP", () => {
     expect(healthRes.status).toBe(200);
     expect(healthRes.headers.get("RateLimit-Policy")).toBeNull();
 
-    // POST /spaces counts non-replays, including 400 validation responses, but exact idempotency replays are free.
     const rateLimitUser = await login("rate_limit_user@ex.vn");
     const firstCreateBody = { name: "Xóm 0", templateKey: "team_office" };
     let lastCreateRes = await rateLimitUser.http("/spaces", {
@@ -1041,6 +1040,29 @@ describe("api over HTTP", () => {
     });
     expect(replayAfterLimit.status).toBe(201);
     expect(replayAfterLimit.body.spaceId).toBe(firstSpaceId);
+  });
+
+  test.each([
+    ["a missing Idempotency-Key", undefined, 400, "idempotency_key_missing"],
+    ["a short Idempotency-Key", "short", 400, "idempotency_key_missing"],
+    ["the same key with another body", "reused-space-key", 409, "idempotency_conflict"],
+  ])("POST /spaces counts %s as one of 5 per day", async (_name, key, status, code) => {
+    const user = await login(`limit-${code}-${key ?? "none"}@ex.vn`);
+    const create = (name: string, idempotencyKey: string | undefined) =>
+      user.http("/spaces", {
+        method: "POST",
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {},
+        json: { name, templateKey: "team_office" },
+      });
+
+    expect((await create("Xóm đầu", "reused-space-key")).status).toBe(201);
+    const rejected = await create("Xóm khác", key);
+    expect(rejected.status).toBe(status);
+    expect(rejected.body.error.code).toBe(code);
+    for (let i = 0; i < 3; i++) {
+      expect((await create("Xóm thêm", `filler-space-key-${i}`)).status).toBe(201);
+    }
+    expect((await create("Xóm vượt hạn", "over-limit-space-key")).status).toBe(429);
   });
 
   test("idempotency completion failure rolls back the handler's database writes", async () => {

@@ -17,11 +17,6 @@ function valueAt(source: unknown, key: string): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-/**
- * Băm giá trị nhạy cảm (email, token) trước khi đưa vào khoá rate limit để Redis không giữ email hay token thô
- * (nhìn được qua `KEYS`, `MONITOR`, bản sao lưu). SHA-256 không khoá nên email đoán được vẫn có thể dò ngược nếu kẻ xấu đã
- * đọc được Redis; token feed đủ dài, ngẫu nhiên nên an toàn. TODO: dùng HMAC khi API có khoá bí mật riêng cho việc này.
- */
 export function digestSubject(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 32);
 }
@@ -66,7 +61,6 @@ type ApplyRateLimitParams = {
   enforce?: boolean;
 };
 
-/** Áp dụng luật và header rate limit của endpoint; `enforce: false` chỉ đọc số lượt hiện tại để phát lại response idempotency. */
 export async function applyRateLimit({
   limiter,
   config,

@@ -35,7 +35,6 @@ export class RateLimitGuard implements CanActivate {
       return true;
     }
 
-    // POST /spaces kiểm tra replay trong IdempotencyInterceptor trước khi tính lượt.
     if (endpoint.operationId === "createSpace") return true;
 
     const http = context.switchToHttp();

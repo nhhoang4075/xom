@@ -8,11 +8,12 @@ import {
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { Db } from "@xom/db";
 import { AppError, completeIdempotency, reserveIdempotency } from "@xom/services";
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import { from, lastValueFrom, map } from "rxjs";
 import type { ApiConfig } from "#src/config/config.ts";
 import { CONFIG, DB, RATE_LIMITER } from "#src/config/tokens.ts";
 import { USER_ID } from "#src/shared/auth.guard.ts";
+import { BODY_ERROR, type RequestWithBodyError } from "#src/shared/json-body.ts";
 import { applyRateLimit } from "#src/shared/rate-limit.ts";
 import { endpointOfRoute } from "#src/shared/route-endpoint.ts";
 
@@ -40,7 +41,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const http = context.switchToHttp();
-    const req = http.getRequest<Request & { [USER_ID]?: string }>();
+    const req = http.getRequest<RequestWithBodyError & { [USER_ID]?: string }>();
     const res = http.getResponse<Response>();
     const deferredRateLimit = endpoint.operationId === "createSpace";
     const applyDeferredRateLimit = (cost: number, enforce = true) =>
@@ -55,6 +56,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
         cost,
         enforce,
       });
+
+    const bodyError = req[BODY_ERROR];
+    if (bodyError) {
+      await applyDeferredRateLimit(1);
+      throw bodyError;
+    }
 
     const key = req.header("idempotency-key");
     if (!key) {

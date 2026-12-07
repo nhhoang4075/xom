@@ -7,7 +7,6 @@ const VALID_REQUEST_ID = /^[A-Za-z0-9_-]{1,64}$/;
 /**
  * Middleware chuẩn hoá `x-request-id` (spec/05 §3):
  * - Nếu client gửi header `x-request-id` hợp lệ (1-64 ký tự alphanumeric, `-`, `_`), dùng giá trị đó.
- * - Nếu thiếu hoặc sai định dạng: sinh UUIDv7 mới qua port `IdGenerator`.
  * - Đính kèm header `x-request-id` vào cả response để client theo dõi.
  */
 export function requestIdMiddleware(ids: Pick<IdGenerator, "uuid">) {

@@ -9,12 +9,13 @@ Purpose: cross-cutting pieces used by every controller: the contract bridge, aut
 | `contract.ts` | `contract(operationId)`: the typed validators for `params`, `query` and `body` of one endpoint, plus `parse` (throws `validation_failed` with `issues`). |
 | `route-endpoint.ts` | Reads Nest's route metadata into the `METHOD /url` key and finds the matching contract endpoint. Used by the guards and interceptors. |
 | `auth.guard.ts` | `AuthGuard`: checks the auth level of each endpoint (`public`, `optional`, `user`, `refresh`); sets the user id for `AuthUserId`. |
-| `rate-limit.guard.ts` | `RateLimitGuard`, `getClientIp`, `subjectFor` and `digestSubject`: the per-endpoint and default limits. |
+| `rate-limit.guard.ts` | `RateLimitGuard`: the per-endpoint and default limits (`createSpace` is counted by the interceptor). |
+| `rate-limit.ts` | `applyRateLimit`, `getClientIp`, `subjectFor`, `digestSubject`. |
 | `idempotency.interceptor.ts` | `IdempotencyInterceptor`: runs idempotent endpoints in one transaction with a stored response. |
 | `response-contract.interceptor.ts` | Checks every JSON response against the endpoint's response schema and returns the parsed value. |
 | `errors.ts` | `ErrorFilter` and `statusOf`: maps `AppError` codes to HTTP status and builds the error body. |
 | `request-id.middleware.ts` | Sets `x-request-id` (keeps a valid one from the client, else a new UUIDv7). |
-| `json-body.ts` | `requireJsonBody()`: a body must be `application/json`, except for `/dev/objects/*`. |
+| `json-body.ts` | `requireJsonBody()`: a body must be `application/json`, except for `/dev/objects/*`. `deferCreateSpaceBodyError()` carries a body error of `POST /spaces` to the interceptor, so it counts against the limit (`spec/05-api.md` §6). |
 | `cookies.ts` | Reads cookies and sets or clears the refresh cookie `xom_rt`. |
 | `transaction-aware-db.ts` | Wraps the DB so queries use the active idempotency transaction. |
 
@@ -32,7 +33,6 @@ Purpose: cross-cutting pieces used by every controller: the contract bridge, aut
 ## Known gaps
 
 - `POST /auth/email/start` accepts `humanCheckToken` in the contract, but nothing verifies it yet: the Turnstile port does not exist (the TODO that said so was removed with the comments).
-- The open-PR list names `shared/rate-limit.ts`, which is not on `main`; it is not documented here.
 
 ## Testing
 
