@@ -45,6 +45,7 @@ describe("stored timeZone on read", () => {
     expect(read("ASIA/HO_CHI_MINH")).toBe("Asia/Ho_Chi_Minh");
     expect(read("Asia/Saigon")).toBe("Asia/Ho_Chi_Minh");
     expect(read("europe/kiev")).toBe("Europe/Kyiv");
+    expect(read("Asia/Calcutta")).toBe("Asia/Kolkata");
     expect(read("utc")).toBe("UTC");
   });
 

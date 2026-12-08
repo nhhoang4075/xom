@@ -40,13 +40,26 @@ test("requests take a canonical name or an alias and store the canonical name", 
   expect(UserSettings.shape.timeZone.safeParse("Moon/Crater").success).toBe(false);
 });
 
-test("alias table starts with Asia/Saigon and Europe/Kiev, each pointing at a listed canonical name", () => {
-  expect(TIMEZONE_ALIASES).toEqual({ "Asia/Saigon": "Asia/Ho_Chi_Minh", "Europe/Kiev": "Europe/Kyiv" });
+test("alias table covers the old names Intl lists, each pointing at a listed canonical name", () => {
+  expect(TIMEZONE_ALIASES).toMatchObject({
+    "Asia/Saigon": "Asia/Ho_Chi_Minh",
+    "Europe/Kiev": "Europe/Kyiv",
+    "Asia/Calcutta": "Asia/Kolkata",
+    "America/Buenos_Aires": "America/Argentina/Buenos_Aires",
+    "Pacific/Truk": "Pacific/Chuuk",
+  });
+  expect(Object.keys(TIMEZONE_ALIASES)).toHaveLength(19);
   for (const [alias, name] of Object.entries(TIMEZONE_ALIASES)) {
     expect(TIMEZONES).toContain(name);
     expect(TIMEZONES).not.toContain(alias as (typeof TIMEZONES)[number]);
   }
   expect(canonicalTimeZone("Asia/Saigon")).toBe("Asia/Ho_Chi_Minh");
+  expect(canonicalTimeZone("Asia/Calcutta")).toBe("Asia/Kolkata");
+  expect(UpdateUserSettingsRequest.parse({ timeZone: "Asia/Calcutta" })).toEqual({
+    timeZone: "Asia/Kolkata",
+  });
+  expect(matchTimeZone("asia/calcutta")).toBe("Asia/Kolkata");
+  expect(matchTimeZone("Etc/GMT+7")).toBeNull();
   expect(canonicalTimeZone("asia/saigon")).toBeNull();
   expect(canonicalTimeZone("constructor")).toBeNull();
 });
