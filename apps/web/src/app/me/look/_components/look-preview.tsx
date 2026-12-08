@@ -5,8 +5,8 @@ import { Button, Icon, SegmentedControl } from "@xom/ui";
 import type { Direction } from "@xom/world-view/look";
 import { Shuffle } from "lucide-react";
 import { useState } from "react";
+import { LookFigure } from "#src/components/look-figure.tsx";
 import page from "#src/components/page.module.css";
-import { LookFigure } from "./look-figure.tsx";
 import styles from "./look-preview.module.css";
 
 export function LookPreview({ look, onRandom }: { look: Look; onRandom: () => void }) {

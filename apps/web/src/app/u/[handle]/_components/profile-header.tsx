@@ -4,9 +4,12 @@ import type { Profile } from "@xom/protocol";
 import { Badge, Button, Icon } from "@xom/ui";
 import { Flame } from "lucide-react";
 import { Avatar } from "#src/components/avatar.tsx";
+import { LookFigure } from "#src/components/look-figure.tsx";
 import { Soon } from "#src/components/soon.tsx";
 import { FollowButton } from "./follow-button.tsx";
 import styles from "./profile-header.module.css";
+
+const PORTRAIT = { top: 8, height: 40 };
 
 export function ProfileHeader({
   profile,
@@ -23,12 +26,17 @@ export function ProfileHeader({
 }) {
   return (
     <section className={styles.header}>
-      <Avatar
-        photoKey={profile.photoKey}
-        displayName={profile.displayName}
-        userId={profile.userId}
-        size={96}
-      />
+      <div className={styles.pictures}>
+        <Avatar
+          photoKey={profile.photoKey}
+          displayName={profile.displayName}
+          userId={profile.userId}
+          size={96}
+        />
+        <div className={styles.portrait} role="img" aria-label="Chân dung nhân vật">
+          <LookFigure look={profile.look} crop={PORTRAIT} className={styles.figure} />
+        </div>
+      </div>
       <div className={styles.body}>
         <h1 className={styles.name}>{profile.displayName}</h1>
         <span className={styles.handle}>@{profile.handle}</span>

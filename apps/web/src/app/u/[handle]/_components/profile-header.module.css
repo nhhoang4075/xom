@@ -8,6 +8,27 @@
   background: var(--xom-color-surface);
 }
 
+.pictures {
+  display: flex;
+  gap: var(--xom-space-3);
+}
+
+.portrait {
+  display: grid;
+  place-items: end center;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: var(--xom-radius-xl);
+  background: var(--xom-color-bg-subtle);
+}
+
+.figure {
+  width: 64px;
+  height: 80px;
+  image-rendering: pixelated;
+}
+
 .body {
   display: flex;
   flex: 1;

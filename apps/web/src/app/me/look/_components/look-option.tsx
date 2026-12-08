@@ -1,5 +1,5 @@
 import type { Look } from "@xom/protocol";
-import { type FrameCrop, LookFigure } from "./look-figure.tsx";
+import { type FrameCrop, LookFigure } from "#src/components/look-figure.tsx";
 import styles from "./look-option.module.css";
 
 export function LookOption({
