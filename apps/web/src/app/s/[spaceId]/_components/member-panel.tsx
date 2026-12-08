@@ -9,11 +9,11 @@ import { Soon } from "#src/components/soon.tsx";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./member-panel.module.css";
 
-const ROLE_LABELS: Record<string, string> = {
-  owner: "Chủ xóm",
-  admin: "Quản lý",
-  guest: "Khách",
-};
+const ROLE_BADGES = {
+  owner: { label: "Chủ xóm", tone: "owner" },
+  admin: { label: "Quản lý", tone: "admin" },
+  guest: { label: "Khách", tone: "guest" },
+} as const;
 
 const PRESENCE_TEXT: Record<string, string> = {
   online: "Trực tuyến",
@@ -28,6 +28,10 @@ function normalize(value: string): string {
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase();
+}
+
+function RoleBadge({ role }: { role: keyof typeof ROLE_BADGES }) {
+  return <Badge tone={ROLE_BADGES[role].tone}>{ROLE_BADGES[role].label}</Badge>;
 }
 
 export function MemberPanel({ model, members }: { model: WorldModel; members: Member[] }) {
@@ -89,7 +93,7 @@ export function MemberPanel({ model, members }: { model: WorldModel; members: Me
                       presence={presence}
                     />
                   }
-                  badge={ROLE_LABELS[member.role] ? <Badge>{ROLE_LABELS[member.role]}</Badge> : undefined}
+                  badge={member.role === "member" ? undefined : <RoleBadge role={member.role} />}
                   actions={
                     <Soon>
                       <Button variant="icon" size="sm" shape="pill" aria-label="Nhắn tin" disabled>

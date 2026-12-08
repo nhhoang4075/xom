@@ -33,6 +33,22 @@
   --badge-foreground: var(--xom-color-danger-text);
 }
 
+.xom-badge[data-tone="owner"] {
+  --badge-background: var(--xom-color-role-owner-soft);
+  --badge-foreground: var(--xom-color-role-owner);
+}
+
+.xom-badge[data-tone="admin"] {
+  --badge-background: var(--xom-color-role-admin-soft);
+  --badge-foreground: var(--xom-color-role-admin);
+}
+
+.xom-badge[data-tone="guest"] {
+  --badge-background: transparent;
+  --badge-foreground: var(--xom-color-role-guest);
+  border: 1px dashed var(--xom-color-border-strong);
+}
+
 .xom-badge[data-variant="label"] {
   padding: 0 var(--xom-space-2);
   border-radius: var(--xom-radius-xs);

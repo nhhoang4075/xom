@@ -3,7 +3,7 @@ import { classNames } from "#src/shared/class-names.ts";
 import { formatBadgeCount } from "./badge-count.ts";
 import "./badge.css";
 
-export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger";
+export type BadgeTone = "neutral" | "accent" | "success" | "warning" | "danger" | "owner" | "admin" | "guest";
 
 type NativeBadgeProps = Omit<HTMLAttributes<HTMLSpanElement>, "children" | "role" | "aria-label">;
 
