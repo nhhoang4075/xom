@@ -10,6 +10,7 @@ export function List({ className, ...rest }: ListProps) {
 
 export type ListRowProps = {
   title: string;
+  badge?: ReactNode;
   description?: string;
   leading?: ReactNode;
   trailing?: ReactNode;
@@ -21,6 +22,7 @@ export type ListRowProps = {
 
 export function ListRow({
   title,
+  badge,
   description,
   leading,
   trailing,
@@ -33,7 +35,10 @@ export function ListRow({
     <>
       {leading}
       <span className="xom-list-text">
-        <span className="xom-list-title">{title}</span>
+        <span className="xom-list-heading">
+          <span className="xom-list-title">{title}</span>
+          {badge}
+        </span>
         {description ? <span className="xom-list-description">{description}</span> : null}
       </span>
     </>

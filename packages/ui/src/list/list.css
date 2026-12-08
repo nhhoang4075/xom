@@ -81,6 +81,13 @@ button.xom-list-main:disabled {
   white-space: nowrap;
 }
 
+.xom-list-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  min-width: 0;
+}
+
 .xom-list-title {
   font-size: var(--xom-text-sm);
   line-height: var(--xom-text-sm-lh);

@@ -89,7 +89,7 @@ export function MemberPanel({ model, members }: { model: WorldModel; members: Me
                       presence={presence}
                     />
                   }
-                  trailing={ROLE_LABELS[member.role] ? <Badge>{ROLE_LABELS[member.role]}</Badge> : undefined}
+                  badge={ROLE_LABELS[member.role] ? <Badge>{ROLE_LABELS[member.role]}</Badge> : undefined}
                   actions={
                     <Soon>
                       <Button variant="icon" size="sm" shape="pill" aria-label="Nhắn tin" disabled>
