@@ -32,6 +32,7 @@ export function VideoStrip({ me }: { me: Me | null }) {
         speaking={false}
         micOn={media.localMic}
         self
+        participant={{ videoActive: media.localCamera, attachVideo: media.attachLocalVideo }}
       />
       {roomFailed ? (
         <div className={styles.error} role="alert">

@@ -25,7 +25,7 @@ export function VideoTile({
   speaking: boolean;
   micOn: boolean;
   self?: boolean;
-  participant?: MediaParticipantView;
+  participant?: Pick<MediaParticipantView, "videoActive" | "attachVideo">;
 }) {
   const videoRef = useRef<HTMLDivElement>(null);
   const attach = useRef(participant?.attachVideo);

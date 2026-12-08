@@ -20,6 +20,27 @@ import {
   Track,
 } from "livekit-client";
 
+function mountVideo(
+  track: { attach(): HTMLMediaElement; detach(element: HTMLMediaElement): unknown } | undefined,
+  target: MediaVideoTarget,
+  mirrored: boolean,
+): () => void {
+  if (!track) return () => {};
+  const host = target as unknown as HTMLElement;
+  const element = track.attach() as HTMLVideoElement;
+  element.muted = true;
+  element.playsInline = true;
+  element.style.width = "100%";
+  element.style.height = "100%";
+  element.style.objectFit = "cover";
+  if (mirrored) element.style.transform = "scaleX(-1)";
+  host.appendChild(element);
+  return () => {
+    track.detach(element);
+    element.remove();
+  };
+}
+
 const DEVICE_KIND = {
   microphone: "audioinput",
   camera: "videoinput",
@@ -143,11 +164,12 @@ export class LiveKitMediaClient implements MediaClient {
   attachVideo(userId: string, target: MediaVideoTarget): () => void {
     const participant = this.room.remoteParticipants.get(userId);
     const track = participant ? publicationOf(participant, Track.Source.Camera)?.videoTrack : undefined;
-    const element = target as unknown as HTMLVideoElement;
-    track?.attach(element);
-    return () => {
-      track?.detach(element);
-    };
+    return mountVideo(track, target, false);
+  }
+
+  attachLocalVideo(target: MediaVideoTarget): () => void {
+    const track = this.room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
+    return mountVideo(track, target, true);
   }
 
   private async setLocal(run: () => Promise<unknown>): Promise<MediaClientResult> {

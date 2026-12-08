@@ -115,6 +115,14 @@ export class FakeMediaClient implements MediaClient {
     };
   }
 
+  attachLocalVideo(target: MediaVideoTarget): () => void {
+    target.style.backgroundColor = colourOf("local");
+    target.textContent = "Bạn";
+    return () => {
+      target.textContent = null;
+    };
+  }
+
   joinRemote(input: FakeRemoteInput): void {
     this.remotes.set(input.userId, { ...input });
     this.events.onParticipantsChanged(this.participants());

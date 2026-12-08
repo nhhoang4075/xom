@@ -46,6 +46,7 @@ export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   canPublish: false,
   localMic: false,
   localCamera: false,
+  attachLocalVideo: () => () => {},
   participants: [],
   errors: [],
 };
@@ -486,6 +487,8 @@ export class MediaSession {
       canPublish: this.canPublish(),
       localMic: this.actualMic,
       localCamera: this.actualCamera,
+      attachLocalVideo: (target) =>
+        this.slots[this.active ?? "space"].client?.attachLocalVideo(target) ?? (() => {}),
       participants,
       errors: [...this.errors.values()],
     };

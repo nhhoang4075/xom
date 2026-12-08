@@ -36,6 +36,7 @@ export interface MediaSnapshot {
   canPublish: boolean;
   localMic: boolean;
   localCamera: boolean;
+  attachLocalVideo: (target: MediaVideoTarget) => () => void;
   participants: readonly MediaParticipantView[];
   errors: readonly MediaErrorView[];
 }
