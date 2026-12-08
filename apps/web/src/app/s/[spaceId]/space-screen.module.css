@@ -10,3 +10,7 @@
   inset: 0;
   z-index: var(--xom-z-canvas);
 }
+
+.stage[data-hud-hidden] [data-name-layer] {
+  display: none;
+}

@@ -1,10 +1,11 @@
 "use client";
 
 import { Button, Icon, Logo, Menu } from "@xom/ui";
-import { Bell, LogOut, Search, Settings, User } from "lucide-react";
+import { LogOut, Search, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "#src/components/avatar.tsx";
+import { NotificationBell } from "#src/components/notification-bell.tsx";
 import { useAuth } from "#src/providers/auth.tsx";
 import styles from "./outside-bar.module.css";
 import { Soon } from "./soon.tsx";
@@ -40,9 +41,7 @@ export function OutsideBar() {
               </button>
             </Soon>
             <ThemeMenu className={styles.bell} />
-            <Link href="/notifications" className={styles.bell} aria-label="Thông báo">
-              <Icon icon={Bell} />
-            </Link>
+            <NotificationBell className={styles.bell} />
             <Menu
               align="end"
               trigger={

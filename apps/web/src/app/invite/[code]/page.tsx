@@ -16,12 +16,6 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import styles from "./page.module.css";
 
-const ROLE_LABEL: Record<string, string> = {
-  admin: "quản lý",
-  member: "thành viên",
-  guest: "khách",
-};
-
 export default function InvitePage() {
   const { code } = useParams<{ code: string }>();
   const me = useRequireMe();
@@ -98,7 +92,6 @@ export default function InvitePage() {
                 <Icon icon={Users} size={16} />
                 {invite.memberCount} thành viên
               </span>
-              <span>vai trò {ROLE_LABEL[invite.role] ?? invite.role}</span>
               <span>Số người online sắp có</span>
             </div>
             <Button variant="primary" loading={busy} onClick={() => void accept()}>

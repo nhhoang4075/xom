@@ -26,7 +26,7 @@ packages/ui
     └── <component>/        behaviour tests, subfolders mirror `src/`
 ```
 
-Current components: `badge`, `button`, `card`, `checkbox`, `dialog`, `empty-state`, `field`, `icon`, `list`, `logo`, `menu`, `profile-photo`, `radio-group`, `segmented-control`, `select`, `skeleton`, `switch`, `tabs`, `toast`, `tooltip`. Only primitives that **know no Xóm concept** belong here (button, input, card and so on). `profile-photo` takes a ready URL and `logo` is the brand mark. Things with a Xóm name of their own (resolving a `photoKey`, role badge, room chip, Xu wallet and so on) live in `apps/web` and are built from these primitives.
+Current components: `badge`, `button`, `card`, `checkbox`, `dialog`, `empty-state`, `field`, `icon`, `list`, `logo`, `menu`, `popover`, `profile-photo`, `radio-group`, `segmented-control`, `select`, `skeleton`, `switch`, `tabs`, `toast`, `tooltip`. Only primitives that **know no Xóm concept** belong here (button, input, card and so on). `profile-photo` takes a ready URL and `logo` is the brand mark. Things with a Xóm name of their own (resolving a `photoKey`, role badge, room chip, Xu wallet and so on) live in `apps/web` and are built from these primitives.
 
 ## Adding a component
 
@@ -40,7 +40,7 @@ Current components: `badge`, `button`, `card`, `checkbox`, `dialog`, `empty-stat
 
 A module that uses hooks, context or attaches its own event handlers starts with `"use client"`, so a server component can render it.
 
-Code conventions: no comments in code, explanations live in the component README; `radix-ui` supplies the behaviour of dialog, menu, tooltip, tabs, select and switch, `lucide-react` the icons; identifiers and file names in English, kebab-case files, PascalCase components; imports inside the package use `#src/...` with the file extension.
+Code conventions: floating layers (menu, select, popover, tooltip) open 8px from their trigger (`sideOffset={8}`), written inline, no shared constant; no comments in code, explanations live in the component README; `radix-ui` supplies the behaviour of dialog, menu, popover, tooltip, tabs, select and switch, `lucide-react` the icons; identifiers and file names in English, kebab-case files, PascalCase components; imports inside the package use `#src/...` with the file extension.
 
 ## Source of truth
 

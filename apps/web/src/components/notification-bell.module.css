@@ -1,0 +1,40 @@
+.head {
+  display: flex;
+  padding: var(--xom-space-1) var(--xom-space-2);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xom-space-3);
+}
+
+.title {
+  font-weight: var(--xom-font-weight-semibold);
+}
+
+.markAll {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--xom-color-accent-soft-text);
+  font: inherit;
+  font-size: var(--xom-text-xs);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.all {
+  display: block;
+  padding: var(--xom-space-3) var(--xom-space-2) var(--xom-space-1);
+  border-top: 1px solid var(--xom-color-border);
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+  text-decoration: none;
+}
+
+.all:hover {
+  color: var(--xom-color-accent);
+}
+
+.empty {
+  margin: var(--xom-space-6) 0 var(--xom-space-4);
+  color: var(--xom-color-text-muted);
+  text-align: center;
+}

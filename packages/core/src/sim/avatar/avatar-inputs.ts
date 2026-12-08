@@ -1,16 +1,14 @@
-import { advanceIntent, idleIntent, MAX_INPUT_AHEAD_TICKS, TICK_MS } from "#src/sim/movement.ts";
+import {
+  advanceIntent,
+  facingFromInput,
+  idleIntent,
+  MAX_INPUT_AHEAD_TICKS,
+  TICK_MS,
+} from "#src/sim/movement.ts";
 import { emptyResult, reject } from "#src/sim/space/sim-replies.ts";
-import type { Avatar, Dir, InputStats, MoveInput, SimResult, SimState } from "#src/sim/space/sim-types.ts";
+import type { Avatar, InputStats, MoveInput, SimResult, SimState } from "#src/sim/space/sim-types.ts";
 
 export type InputState = Pick<SimState, "avatars" | "tickNo" | "lastTickAt">;
-
-function dirFromInput(dx: number, dy: number, fallback: Dir): Dir {
-  if (dx < 0) return "left";
-  if (dx > 0) return "right";
-  if (dy < 0) return "up";
-  if (dy > 0) return "down";
-  return fallback;
-}
 
 export function bufferMove(state: InputState, userId: string, input: MoveInput, now: number): SimResult {
   const r = emptyResult();
@@ -58,7 +56,7 @@ export function applyBufferedInput(state: Pick<SimState, "tickNo">, av: Avatar):
   for (const tick of av.inputs.keys()) if (tick <= state.tickNo) av.inputs.delete(tick);
   if (av.graceUntil !== null) return;
   if (input) {
-    av.dir = input.dir ?? dirFromInput(input.dx, input.dy, av.dir);
+    av.dir = input.dir ?? facingFromInput(input.dx, input.dy, av.dir);
     av.minSlackMs = av.minSlackMs === null ? input.slackMs : Math.min(av.minSlackMs, input.slackMs);
   }
   av.intent = advanceIntent(av.intent, input, state.tickNo);

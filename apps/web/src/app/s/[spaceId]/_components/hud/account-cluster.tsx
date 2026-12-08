@@ -1,13 +1,14 @@
 "use client";
 
 import type { Me } from "@xom/protocol";
-import { Icon, Menu, type MenuItem } from "@xom/ui";
-import { Bell, LogOut, Palette, Settings, SmilePlus, User } from "lucide-react";
-import Link from "next/link";
+import { Menu, type MenuItem } from "@xom/ui";
+import { LogOut, Palette, Settings, SmilePlus, User } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "#src/components/avatar.tsx";
+import { NotificationBell } from "#src/components/notification-bell.tsx";
 import { Soon } from "#src/components/soon.tsx";
 import { soonMenuItem } from "#src/components/soon-menu-item.ts";
+import { ThemeMenu } from "#src/components/theme-menu.tsx";
 import { useAuth } from "#src/providers/auth.tsx";
 import styles from "./account-cluster.module.css";
 import surface from "./hud-surface.module.css";
@@ -33,9 +34,8 @@ export function AccountCluster({ me }: { me: Me | null }) {
           <span className={styles.amount}>—</span>
         </button>
       </Soon>
-      <Link href="/notifications" className={styles.bell} aria-label="Thông báo">
-        <Icon icon={Bell} />
-      </Link>
+      <ThemeMenu className={styles.bell} />
+      <NotificationBell className={styles.bell} />
       <Menu
         align="end"
         items={items}

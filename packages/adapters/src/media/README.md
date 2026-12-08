@@ -13,7 +13,7 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 
 ## Notes
 
-- `LiveKitMediaClient` connects with `autoSubscribe: false`: it subscribes to a person's microphone and camera only when `setSubscription` asks for it, so proximity decides what is received. `onDisconnected` reports `removed` for LiveKit's `PARTICIPANT_REMOVED` and `dropped` for any other reason. A device error (`permission_denied`, `device_missing`, `device_in_use`) comes from `MediaDeviceFailure`. Import it through the subpath `@xom/adapters/media/livekit-client` so that the web bundle does not pull in the server adapters. The web picks the fake client when the granted `url` is `FAKE_MEDIA_URL` (the url the fake token provider returns).
+- `LiveKitMediaClient` connects with `autoSubscribe: false`: it subscribes to a person's microphone and camera only when `setSubscription` asks for it, so proximity decides what is received. A subscribed microphone is played through an `<audio>` element the client adds to the page and removes when the subscription ends; if the browser blocks autoplay, the next click or key press starts it. `onDisconnected` reports `removed` for LiveKit's `PARTICIPANT_REMOVED` and `dropped` for any other reason. A device error (`permission_denied`, `device_missing`, `device_in_use`) comes from `MediaDeviceFailure`. Import it through the subpath `@xom/adapters/media/livekit-client` so that the web bundle does not pull in the server adapters. The web picks the fake client when the granted `url` is `FAKE_MEDIA_URL` (the url the fake token provider returns).
 
 - The LiveKit token carries `identity` (the user id), `name` (the display name), the room, `roomJoin`, `canSubscribe: true` and `canPublish` / `canPublishData` set to the same value. LiveKit grants every permission a token leaves out, so `canPublish: false` is written explicitly.
 - The lifetime comes from `ttlSeconds` (callers pass 600, spec/01 security table).
@@ -22,4 +22,4 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 
 ## Testing
 
-`test/media-contract.ts` runs against both adapters; `test/adapters.test.ts` decodes the signed LiveKit JWT with a fixed test key and checks the removal request (with `fetch` replaced) and the boot rules of `createMedia`. No network is used.
+`test/media-contract.ts` runs against both adapters; `test/adapters.test.ts` decodes the signed LiveKit JWT with a fixed test key and checks the removal request (with `fetch` replaced) and the boot rules of `createMedia`. `test/livekit-client.test.ts` emits room events on `LiveKitMediaClient` and checks the audio elements. No network is used.

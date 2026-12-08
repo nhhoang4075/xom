@@ -2,9 +2,9 @@ import { CHAT } from "@xom/core/rules/limits";
 import type { ZoomLevel } from "#src/camera/zoom.ts";
 
 export const BUBBLE_LIFETIME_MS = CHAT.bubbleMs;
-export const NEAR_BUBBLE_LINES = 2;
+export const NEAR_BUBBLE_LINES = 3;
 export const MID_BUBBLE_LINES = 1;
-export const NEAR_BUBBLE_CHARS = 90;
+export const NEAR_BUBBLE_CHARS = 120;
 export const MID_BUBBLE_CHARS = 28;
 export const HIDDEN_LABEL_TTL_MS = 10_000;
 

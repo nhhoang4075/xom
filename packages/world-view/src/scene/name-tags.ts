@@ -1,6 +1,15 @@
 import Phaser from "phaser";
 
 const FONT_SIZE_PX = 13;
+const FONT_FAMILY = "var(--xom-font-sans, system-ui, sans-serif)";
+const BUBBLE_FILL = "#ffffff";
+const NAME_MAX_WIDTH_PX = 180;
+const BUBBLE_MAX_WIDTH_PX = 200;
+const BUBBLE_TAIL_PX = 6;
+const NAME_LIFT_PX = 4;
+const BUBBLE_LIFT_PX = 24;
+const BUBBLE_SHADOW =
+  "drop-shadow(0 0 1px rgba(20, 20, 23, 0.35)) drop-shadow(0 1px 2px rgba(20, 20, 23, 0.18))";
 
 export class NameTag {
   private worldX = 0;
@@ -10,14 +19,32 @@ export class NameTag {
   constructor(
     private readonly element: HTMLDivElement,
     private readonly onRemove: (tag: NameTag) => void,
+    private readonly label: HTMLDivElement = element,
+    private readonly liftPx = 0,
   ) {}
 
   set(text: string, color: string, worldX: number, worldY: number): void {
-    if (this.element.textContent !== text) this.element.textContent = text;
+    if (this.label.textContent !== text) this.label.textContent = text;
     if (this.element.style.color !== color) this.element.style.color = color;
     this.worldX = worldX;
     this.worldY = worldY;
     this.shown = true;
+  }
+
+  setSelf(isSelf: boolean, fill: string): void {
+    const background = isSelf ? fill : "transparent";
+    if (this.element.style.background !== background) this.element.style.background = background;
+    const weight = isSelf ? "700" : "500";
+    if (this.element.style.fontWeight !== weight) this.element.style.fontWeight = weight;
+  }
+
+  setLines(lines: number): void {
+    const clamp = String(lines);
+    if (this.label.style.webkitLineClamp !== clamp) this.label.style.webkitLineClamp = clamp;
+  }
+
+  setStack(order: number): void {
+    this.element.style.zIndex = String(order);
   }
 
   hide(): void {
@@ -29,7 +56,7 @@ export class NameTag {
     if (!this.shown) return;
     const view = camera.worldView;
     const x = Math.round((this.worldX - view.x) * camera.zoom);
-    const y = Math.round((this.worldY - view.y) * camera.zoom);
+    const y = Math.round((this.worldY - view.y) * camera.zoom) - this.liftPx;
     this.element.style.display = "block";
     this.element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
@@ -49,6 +76,7 @@ export class NameTags {
     if (host) {
       this.layer = document.createElement("div");
       this.layer.setAttribute("aria-hidden", "true");
+      this.layer.setAttribute("data-name-layer", "");
       Object.assign(this.layer.style, {
         position: "absolute",
         inset: "0",
@@ -65,21 +93,78 @@ export class NameTags {
   }
 
   create(): NameTag {
+    const element = this.anchored({
+      whiteSpace: "nowrap",
+      boxSizing: "border-box",
+      maxWidth: `${NAME_MAX_WIDTH_PX}px`,
+      padding: "1px 6px",
+      borderRadius: "6px",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      font: `500 ${FONT_SIZE_PX}px/1.2 ${FONT_FAMILY}`,
+    });
+    return this.track(new NameTag(element, this.forget, element, NAME_LIFT_PX));
+  }
+
+  createBubble(): NameTag {
+    const element = this.anchored({
+      paddingBottom: `${BUBBLE_TAIL_PX - 1}px`,
+      filter: BUBBLE_SHADOW,
+    });
+    const box = document.createElement("div");
+    Object.assign(box.style, {
+      width: "max-content",
+      maxWidth: `${BUBBLE_MAX_WIDTH_PX}px`,
+      padding: "5px 9px",
+      background: BUBBLE_FILL,
+      borderRadius: "10px",
+      textAlign: "center",
+    });
+    const label = document.createElement("div");
+    Object.assign(label.style, {
+      display: "-webkit-box",
+      webkitBoxOrient: "vertical",
+      overflow: "hidden",
+      overflowWrap: "anywhere",
+      font: `400 ${FONT_SIZE_PX}px/18px ${FONT_FAMILY}`,
+    });
+    const tail = document.createElement("div");
+    Object.assign(tail.style, {
+      position: "absolute",
+      left: "50%",
+      bottom: "0",
+      transform: "translateX(-50%)",
+      borderLeft: `${BUBBLE_TAIL_PX}px solid transparent`,
+      borderRight: `${BUBBLE_TAIL_PX}px solid transparent`,
+      borderTop: `${BUBBLE_TAIL_PX}px solid ${BUBBLE_FILL}`,
+    });
+    box.appendChild(label);
+    element.append(box, tail);
+    return this.track(new NameTag(element, this.forget, label, BUBBLE_LIFT_PX));
+  }
+
+  private anchored(style: Partial<CSSStyleDeclaration>): HTMLDivElement {
     const element = document.createElement("div");
     Object.assign(element.style, {
       position: "absolute",
       left: "0",
       top: "0",
       display: "none",
-      whiteSpace: "nowrap",
-      font: `500 ${FONT_SIZE_PX}px/1.2 var(--xom-font-sans, system-ui, sans-serif)`,
       willChange: "transform",
+      ...style,
     });
     this.layer?.appendChild(element);
-    const tag = new NameTag(element, (done) => this.tags.delete(done));
+    return element;
+  }
+
+  private track(tag: NameTag): NameTag {
     this.tags.add(tag);
     return tag;
   }
+
+  private readonly forget = (tag: NameTag): void => {
+    this.tags.delete(tag);
+  };
 
   private readonly flush = (): void => {
     const camera = this.scene.cameras.main;

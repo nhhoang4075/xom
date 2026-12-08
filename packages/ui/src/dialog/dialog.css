@@ -38,6 +38,10 @@
   line-height: var(--xom-text-md-lh);
 }
 
+.xom-dialog:focus {
+  outline: none;
+}
+
 .xom-dialog[data-size="wide"] {
   width: var(--xom-size-dialog-width-wide);
 }

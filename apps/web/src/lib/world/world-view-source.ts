@@ -12,6 +12,7 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
       model.advance(now);
       return [...model.avatars.values()].map((a) => {
         const { x, y } = model.positionOf(a, now);
+        const { dir, moving } = model.poseOf(a);
         return {
           shortId: a.shortId,
           userId: a.userId,
@@ -19,10 +20,10 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
           x,
           y,
           elevation: model.elevationOf(a),
-          dir: a.dir,
+          dir,
           isSelf: a.shortId === model.selfShortId,
           look: a.look,
-          walking: a.moving,
+          walking: moving,
           presence: a.presence,
           zoneId: a.zoneId,
           bubble: bubbleOf(model.bubbles.get(a.userId)),

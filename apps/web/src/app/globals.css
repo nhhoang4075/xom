@@ -194,12 +194,16 @@ input[type="email"]:where(:not(.xom-field-control)) {
   position: fixed;
   right: var(--xom-space-6, 24px);
   /* Chừa chỗ cho Dock ở góc dưới theo spec/10-ui.md §6.1. */
-  bottom: calc(var(--xom-size-dock-height, 56px) + var(--xom-space-4, 16px));
+  bottom: var(--xom-space-6, 24px);
   z-index: var(--xom-z-toast, 600);
   display: flex;
   flex-direction: column-reverse;
   gap: var(--xom-space-2, 8px);
   pointer-events: none;
+}
+
+body:has([data-dock]) .toast-container {
+  bottom: calc(var(--xom-size-dock-height, 56px) + var(--xom-space-4, 16px));
 }
 
 @media (max-width: 639px) {
@@ -252,13 +256,17 @@ input[type="email"]:where(:not(.xom-field-control)) {
 }
 
 .toast-success {
-  background: var(--xom-color-success-soft, #eef9f2);
+  background:
+    linear-gradient(var(--xom-color-success-soft, #eef9f2), var(--xom-color-success-soft, #eef9f2)),
+    var(--xom-color-surface-raised, #ffffff);
   color: var(--xom-color-success-text, #1b6338);
   border: 1px solid var(--xom-color-success, #22c55e);
 }
 
 .toast-error {
-  background: var(--xom-color-danger-soft, #fef2f2);
+  background:
+    linear-gradient(var(--xom-color-danger-soft, #fef2f2), var(--xom-color-danger-soft, #fef2f2)),
+    var(--xom-color-surface-raised, #ffffff);
   color: var(--xom-color-danger-text, #991b1b);
   border: 1px solid var(--xom-color-danger, #ef4444);
 }

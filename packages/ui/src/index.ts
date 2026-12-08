@@ -9,6 +9,7 @@ export * from "./icon/index.ts";
 export * from "./list/index.ts";
 export * from "./logo/index.ts";
 export * from "./menu/index.ts";
+export * from "./popover/index.ts";
 export * from "./profile-photo/index.ts";
 export * from "./radio-group/index.ts";
 export * from "./segmented-control/index.ts";

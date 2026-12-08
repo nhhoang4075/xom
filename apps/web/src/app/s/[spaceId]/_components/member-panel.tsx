@@ -47,7 +47,7 @@ export function MemberPanel({ model, members }: { model: WorldModel; members: Me
         ? avatar.zoneId
           ? (model.zones.get(avatar.zoneId)?.name ?? "Phòng")
           : "Sảnh"
-        : "Không ở trong xóm";
+        : "Ngoại tuyến";
       const presence = (avatar?.presence ?? "offline") as Row["presence"];
       return { member, presence, group };
     })
@@ -56,7 +56,7 @@ export function MemberPanel({ model, members }: { model: WorldModel; members: Me
   const groups = new Map<string, Row[]>();
   for (const row of rows) groups.set(row.group, [...(groups.get(row.group) ?? []), row]);
   const ordered = [...groups.entries()].sort(
-    ([a], [b]) => Number(a === "Không ở trong xóm") - Number(b === "Không ở trong xóm"),
+    ([a], [b]) => Number(a === "Ngoại tuyến") - Number(b === "Ngoại tuyến"),
   );
 
   return (
@@ -78,7 +78,7 @@ export function MemberPanel({ model, members }: { model: WorldModel; members: Me
             <h3 className={styles.group}>
               {group} · {list.length}
             </h3>
-            <List>
+            <List className={styles.list}>
               {list.map(({ member, presence }) => (
                 <ListRow
                   key={member.user.userId}

@@ -60,6 +60,17 @@ describe("dialogs", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  test("while the content is loading the dialog takes the focus, not the close button", async () => {
+    const { Dialog } = await import("#src/dialog/index.ts");
+    await render(
+      <Dialog title="Mời vào xóm" defaultOpen>
+        <p>Đang tạo lời mời…</p>
+      </Dialog>,
+    );
+    await tick();
+    expect(document.activeElement).toBe(document.querySelector('[role="dialog"]'));
+  });
+
   test("a confirmation is an alert dialog that starts on the safe button and waits for the caller", async () => {
     const { ConfirmDialog } = await import("#src/dialog/index.ts");
     let confirmed = 0;

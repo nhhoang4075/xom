@@ -219,6 +219,12 @@ export class WorldModel {
     return a.elevation;
   }
 
+  poseOf(a: AvatarView): { dir: Dir; moving: boolean } {
+    const own = this.predictor && a.shortId === this.selfShortId && this.ready ? this.predictor : null;
+    if (!own?.facing) return { dir: a.dir, moving: a.moving };
+    return { dir: own.facing, moving: own.moving };
+  }
+
   private mapZoneIdOf(snapshotZoneId: string | null): string | null {
     if (snapshotZoneId === null) return null;
     const mapKey = this.zones.get(snapshotZoneId)?.mapKey;

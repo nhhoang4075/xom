@@ -49,6 +49,8 @@ export interface WorldColors {
   zonePrivate: string;
   area: string;
   self: string;
+  selfName: string;
+  selfNameFill: string;
   presence: PresenceColors;
 }
 

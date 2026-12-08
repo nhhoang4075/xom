@@ -10,7 +10,7 @@
 
 .group {
   margin: 0;
-  padding: var(--xom-space-2) var(--xom-space-4) var(--xom-space-1);
+  padding: var(--xom-space-2) var(--xom-space-5) var(--xom-space-1);
   color: var(--xom-color-text-muted);
   font-family: var(--xom-font-mono);
   font-size: var(--xom-text-eyebrow);
@@ -22,4 +22,8 @@
 .empty {
   margin: var(--xom-space-6) var(--xom-space-4);
   color: var(--xom-color-text-muted);
+}
+
+.list {
+  padding: 0 var(--xom-space-2);
 }

@@ -1,9 +1,9 @@
 "use client";
 
 import type { Member } from "@xom/protocol";
-import { Button, Field, Icon, SegmentedControl } from "@xom/ui";
-import { Send } from "lucide-react";
-import { type SubmitEvent, useEffect, useRef, useState } from "react";
+import { Button, Icon, SegmentedControl } from "@xom/ui";
+import { CornerDownLeft } from "lucide-react";
+import { type KeyboardEvent, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./chat-panel.module.css";
@@ -24,6 +24,7 @@ export function ChatPanel({
   const [tab, setTab] = useState<"space" | "zone">("space");
   const [text, setText] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const zoneId = model.selfZoneId;
   const channel = tab === "zone" && zoneId ? "zone" : "space";
 
@@ -39,12 +40,30 @@ export function ChatPanel({
     endRef.current?.scrollIntoView({ block: "end" });
   }, [shown.length, channel, visible]);
 
-  function submit(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resize the composer when the text changes
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight}px`;
+  }, [text]);
+
+  function send() {
     const t = text.trim();
     if (!t) return;
     onSend(channel, t);
     setText("");
+  }
+
+  function submit(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    send();
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    send();
   }
 
   const rejected = model.lastRejected?.refType === "chat:send" ? model.lastRejected : null;
@@ -53,13 +72,14 @@ export function ChatPanel({
     <>
       <div className={styles.tabs}>
         <SegmentedControl
+          className={styles.segmented}
           label="Kênh chat"
           value={channel}
           onValueChange={(next) => setTab(next === "zone" ? "zone" : "space")}
           options={[
             { value: "zone", label: "Phòng", disabled: !zoneId },
-            { value: "space", label: "Cả xóm" },
-            { value: "direct", label: "Tin riêng", disabled: true },
+            { value: "space", label: "Xóm" },
+            { value: "direct", label: "Trực tiếp", disabled: true },
           ]}
         />
       </div>
@@ -78,24 +98,30 @@ export function ChatPanel({
       </div>
       {rejected ? <p className={styles.error}>{formatChatError(rejected)}</p> : null}
       <form className={styles.form} onSubmit={submit}>
-        <Field
-          label="Tin nhắn"
-          hideLabel
-          className={styles.field}
+        <textarea
+          ref={inputRef}
+          className={styles.input}
+          aria-label="Tin nhắn"
+          rows={1}
           value={text}
           maxLength={2000}
           placeholder={channel === "zone" ? `Nhắn tới ${zoneName ?? "phòng"}` : "Nhắn cả xóm"}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKeyDown}
         />
-        <Button
-          type="submit"
-          variant="accent"
-          aria-label="Gửi"
-          className={styles.send}
-          disabled={!text.trim()}
-        >
-          <Icon icon={Send} />
-        </Button>
+        {text.trim() ? (
+          <Button
+            type="submit"
+            variant="icon"
+            size="sm"
+            aria-label="Gửi"
+            tooltip="Gửi"
+            shortcut="Enter"
+            className={styles.send}
+          >
+            <Icon icon={CornerDownLeft} />
+          </Button>
+        ) : null}
       </form>
     </>
   );

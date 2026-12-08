@@ -10,6 +10,10 @@ import { useOverflowing } from "./use-overflowing.ts";
 import { useReturnFocus } from "./use-return-focus.ts";
 import "./dialog.css";
 
+const FIRST_FOCUS = [".xom-dialog-body", ".xom-dialog-actions"]
+  .map((area) => `${area} :is(input, select, textarea, button, a[href], [tabindex]):not([disabled])`)
+  .join(", ");
+
 export type DialogSize = "md" | "wide";
 
 export type DialogProps = {
@@ -47,6 +51,13 @@ export function Dialog({
         <DialogPrimitive.Overlay className="xom-dialog-scrim">
           <DialogPrimitive.Content
             {...returnFocus}
+            onOpenAutoFocus={(event) => {
+              returnFocus.onOpenAutoFocus();
+              const content = event.target as HTMLElement;
+              if (content.querySelector(FIRST_FOCUS)) return;
+              event.preventDefault();
+              content.focus();
+            }}
             {...(description ? {} : { "aria-describedby": undefined })}
             className="xom-dialog"
             data-size={size}
