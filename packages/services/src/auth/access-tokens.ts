@@ -20,7 +20,10 @@ export async function issueAccessToken(
   };
 }
 
-export async function verifyAccessToken(deps: Pick<Deps, "db" | "signer">, token: string): Promise<string> {
+export async function verifyAccessToken(
+  deps: Pick<Deps, "db"> & { signer: Pick<Deps["signer"], "verify"> },
+  token: string,
+): Promise<string> {
   const r = await deps.signer.verify(token, ACCESS_TOKEN_AUDIENCE);
   if (!r.ok) {
     if (r.reason === "expired") throw new AppError("token_expired", "Phiên truy cập đã hết hạn.");
