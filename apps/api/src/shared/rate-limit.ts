@@ -49,6 +49,23 @@ export function subjectFor(
   }
 }
 
+export const RATE_LIMITER_TIMEOUT_MS = 2000;
+
+async function withinTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new AppError("unavailable", "Dịch vụ giới hạn tốc độ không phản hồi. Hãy thử lại sau.")),
+      timeoutMs,
+    );
+  });
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 type ApplyRateLimitParams = {
   limiter: RateLimiter;
   config: ApiConfig;
@@ -59,6 +76,7 @@ type ApplyRateLimitParams = {
   userId: string | null;
   cost?: number;
   enforce?: boolean;
+  timeoutMs?: number;
 };
 
 export async function applyRateLimit({
@@ -71,21 +89,25 @@ export async function applyRateLimit({
   userId,
   cost = 1,
   enforce = true,
+  timeoutMs = RATE_LIMITER_TIMEOUT_MS,
 }: ApplyRateLimitParams): Promise<void> {
   const clientIp = getClientIp(req, config.trustCfConnectingIp);
   const appliedRules: readonly RateLimitRule[] = rules?.length
     ? rules
     : [{ limit: userId ? 120 : 60, window: "minute", scope: userId ? "user" : "ip" }];
-  const results = await Promise.all(
-    appliedRules.map((rule) =>
-      limiter.consume({
-        key: `endpoint:${operationId}:${rule.scope}:${subjectFor(rule.scope, req, userId, clientIp)}`,
-        policyName: rule.scope,
-        limit: rule.limit,
-        windowSeconds: RATE_LIMIT_WINDOW_SECONDS[rule.window],
-        cost,
-      }),
+  const results = await withinTimeout(
+    Promise.all(
+      appliedRules.map((rule) =>
+        limiter.consume({
+          key: `endpoint:${operationId}:${rule.scope}:${subjectFor(rule.scope, req, userId, clientIp)}`,
+          policyName: rule.scope,
+          limit: rule.limit,
+          windowSeconds: RATE_LIMIT_WINDOW_SECONDS[rule.window],
+          cost,
+        }),
+      ),
     ),
+    timeoutMs,
   );
 
   res.setHeader("RateLimit-Policy", results.map((result) => result.policyHeader).join(", "));

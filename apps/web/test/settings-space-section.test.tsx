@@ -110,6 +110,7 @@ test("SpaceSection shows the server message when the pin limit is reached", asyn
     document: browser.document,
     navigator: browser.navigator,
     HTMLElement: browser.HTMLElement,
+    HTMLFormElement: browser.HTMLFormElement,
     Node: browser.Node,
     MutationObserver: browser.MutationObserver,
     IS_REACT_ACT_ENVIRONMENT: true,
@@ -161,14 +162,14 @@ test("SpaceSection shows the server message when the pin limit is reached", asyn
       await new Promise((resolve) => setTimeout(resolve, 30));
     });
 
-    const pinCheckboxes = Array.from(container.querySelectorAll("label"))
-      .filter((label) => label.textContent?.includes("Ghim xóm"))
-      .map((label) => label.querySelector("input"));
-    const sixthPinCheckbox = pinCheckboxes[5];
-    if (!sixthPinCheckbox) throw new Error("checkbox ghim xóm thứ sáu không có");
+    const pinSwitches = Array.from(container.querySelectorAll("label"))
+      .filter((label) => label.textContent?.startsWith("Ghim lên đầu"))
+      .map((label) => browser?.document.getElementById(label.htmlFor));
+    const sixthPinSwitch = pinSwitches[5] as unknown as HTMLElement | null | undefined;
+    if (!sixthPinSwitch) throw new Error("the sixth pin switch is missing");
 
     await act(async () => {
-      sixthPinCheckbox.click();
+      sixthPinSwitch.click();
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
 
