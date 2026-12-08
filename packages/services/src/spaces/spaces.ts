@@ -2,19 +2,28 @@ import type { Role } from "@xom/core/rules";
 import { templateMap } from "@xom/core/sim";
 import { schema } from "@xom/db";
 import type { CreateSpaceRequest, MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
-import { and, asc, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
+
+import { TEMPLATE_KEYS } from "./templates.ts";
 
 const { spaces, spaceMembers, zones } = schema;
 /** Một dòng bảng `spaces` đọc từ DB. */
 export type SpaceRow = typeof spaces.$inferSelect;
 
-/**
- * Các khoá mẫu xóm (Template) hiện có (spec/12 §8). Bản đồ do apps/web phục vụ; api chỉ cần kiểm tra khoá hợp lệ.
- */
-export const TEMPLATE_KEYS = ["team_office", "club_house", "class_hall", "cozy_house"] as const;
+export { TEMPLATE_KEYS } from "./templates.ts";
+
+export async function memberCounts(deps: Pick<Deps, "db">, spaceIds: string[]): Promise<Map<string, number>> {
+  if (!spaceIds.length) return new Map();
+  const rows = await deps.db
+    .select({ spaceId: spaceMembers.spaceId, n: count() })
+    .from(spaceMembers)
+    .where(inArray(spaceMembers.spaceId, spaceIds))
+    .groupBy(spaceMembers.spaceId);
+  return new Map(rows.map((r) => [r.spaceId, r.n]));
+}
 
 /** Đếm số thành viên của một xóm. */
 export async function memberCount(deps: Pick<Deps, "db">, spaceId: string): Promise<number> {
@@ -29,7 +38,12 @@ export async function memberCount(deps: Pick<Deps, "db">, spaceId: string): Prom
  * Đổi dòng `spaces` thành DTO `Space` cho người xem có vai trò `myRole` (null nếu không phải thành viên).
  * Cấp xóm và sao hiện là giá trị tạm (cấp 1, sao tối thiểu) cho tới khi nối với phần kinh tế; `onlineCount` luôn 0 vì presence nằm ở world.
  */
-export async function toSpace(deps: Pick<Deps, "db">, s: SpaceRow, myRole: Role | null): Promise<Space> {
+export async function toSpace(
+  deps: Pick<Deps, "db">,
+  s: SpaceRow,
+  myRole: Role | null,
+  knownMemberCount?: number,
+): Promise<Space> {
   return {
     spaceId: s.id,
     name: s.name,
@@ -41,7 +55,7 @@ export async function toSpace(deps: Pick<Deps, "db">, s: SpaceRow, myRole: Role 
     // level and stars come from the economy slice; a new xóm is level 1 with the minimum rating
     spaceLevel: 1,
     stars: { utility: 0, scenery: 0, total: 1 },
-    memberCount: await memberCount(deps, s.id),
+    memberCount: knownMemberCount ?? (await memberCount(deps, s.id)),
     // presence lives in apps/world (Redis); api does not know it
     onlineCount: 0,
     myRole,
@@ -176,9 +190,13 @@ export async function listMySpaces(deps: Pick<Deps, "db">, userId: string) {
     .innerJoin(spaces, eq(spaces.id, spaceMembers.spaceId))
     .where(and(eq(spaceMembers.userId, userId), isNull(spaces.deletedAt)))
     .orderBy(desc(spaceMembers.createdAt));
+  const counts = await memberCounts(
+    deps,
+    rows.map((r) => r.space.id),
+  );
   const items = await Promise.all(
     rows.map(async (r) => ({
-      space: await toSpace(deps, r.space, r.role),
+      space: await toSpace(deps, r.space, r.role, counts.get(r.space.id) ?? 0),
       memberSettings: toMemberSettings(r.settings, r.settingsVersion, r.updatedAt),
     })),
   );

@@ -15,6 +15,10 @@ Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-
 
 | Route | Auth | Behaviour |
 | --- | --- | --- |
+| `GET /templates` | public | The four templates (`listTemplates`). |
+| `GET /spaces` | optional | Discovers public spaces, or finds one by exact `slug` (also unlisted). Signed cursor. |
+| `POST /spaces/:spaceId/members` | user | Joins a public or unlisted space without an invite; answers `Member`/201. Full space: 409 `quota_exceeded`. |
+| `GET /spaces/:spaceId/zones` | user | Zones of the space, for members. |
 | `POST /spaces` | user | Creates a space; the creator becomes `owner`. Needs an `Idempotency-Key` (handled by `IdempotencyInterceptor`). |
 | `GET /spaces/:spaceId` | optional | Space info. Who may see it depends on `visibility` and the viewer. |
 | `PATCH /spaces/:spaceId/zones/:zoneId` | user | Renames a zone; owner or admin. 409 if the name is taken. |
@@ -37,4 +41,4 @@ Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-
 
 ## Testing
 
-`test/api.test.ts` covers space creation, the invite flow, member lists, idempotent replay and conflict, the endpoint rate limit, and rollback on a failed idempotency completion.
+`test/api.test.ts` covers discovery and join, that the deferred zone access routes are not installed (404, also for the owner), space creation, the invite flow, member lists, idempotent replay and conflict, the endpoint rate limit, and rollback on a failed idempotency completion.

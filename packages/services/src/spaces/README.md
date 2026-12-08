@@ -6,7 +6,10 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 
 | File | Exports | Responsibility |
 | --- | --- | --- |
-| `spaces.ts` | `createSpace`, `getSpace`, `listMySpaces`, `getMemberSettings`, `updateMemberSettings`, `requireMember`, `getRole`, `findSpace`, `TEMPLATE_KEYS`, `toSpace` | Space lifecycle, the membership guard and member settings. |
+| `spaces.ts` | `createSpace`, `getSpace`, `listMySpaces`, `getMemberSettings`, `updateMemberSettings`, `requireMember`, `getRole`, `findSpace`, `TEMPLATE_KEYS`, `toSpace`, `memberCounts` | Space lifecycle, the membership guard and member settings. |
+| `templates.ts` | `listTemplates`, `maxMembersOf`, `TEMPLATE_KEYS` | The four public templates (`spec/12` §8) and each template's member limit. |
+| `discovery.ts` | `listSpaces`, `joinSpace` | Discovering public spaces and joining one without an invite. |
+| `zones.ts` | `listZones` | The zones of a space for its members. |
 | `members.ts` | `listMembers`, `updateMemberRole`, `removeMember`, `loadMember`, `toMember` | Member list, role changes, leaving and being removed. |
 | `zones.ts` | `renameZone` | Renames a zone and publishes `zone.configured`. |
 | `invites.ts` | `createInvite`, `listInvites`, `revokeInvite`, `previewInvite`, `acceptInvite` | Invite links and codes. |
@@ -21,13 +24,29 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 
 ## Spaces
 
-- `TEMPLATE_KEYS` lists the templates (`spec/12` §8). The web app serves the map; the api only checks that the key is valid.
+- `TEMPLATE_KEYS` lists the templates (`spec/12` §8). The web app serves the map; the api only checks that the key is valid. `spaces.ts` re-exports it from `templates.ts`.
 - `createSpace` writes the `spaces` row, the owner's `space_members` row and one `zones` row per `zone:<key>` of the template map, in one transaction. Default zone name comes from the template (`spec/06`).
   - Unknown template key: `validation_failed`.
   - Owner already has `maxOwnedSpaces` spaces: `quota_exceeded`.
-- `toSpace` returns level and stars as temporary values (level 1, minimum rating) until the economy is wired in. `onlineCount` is always 0, because presence lives in the world.
+- `toSpace` returns level and stars as temporary values (level 1, minimum rating) until the economy is wired in. `onlineCount` is always 0, because presence lives in the world. A caller that already counted the members passes the count, so a page of spaces is not one query per space.
+- `memberCounts` counts the members of many spaces in one `GROUP BY` query; a space with no members is missing from the result. `listMySpaces` and `listSpaces` use it.
 - `listMySpaces` shows pinned spaces first, then newest by join date.
 - `getSpace`: public and unlisted spaces are visible to anyone; a private one only to members, others get `not_found`.
+
+## Templates
+
+- `listTemplates` returns the four templates with name, description, `maxMembers` and `previewKey` (`templates/<key>.webp`). The preview images are temporary files served by the web app (project owner decision 23/10/2026).
+- `maxMembersOf(templateKey)` is the one source of a template's member limit, used by `listTemplates` and `joinSpace`. Today all four templates have `TEMPLATE_MAX_MEMBERS` (50). The limit counts every member of every role, whatever way they joined (`spec/02` §2.3, decision in #124); it is not the world's concurrent limit.
+
+## Discovery and join
+
+- `listSpaces` lists public spaces, newest first, with a signed cursor on `(created_at, id)` of kind `spaces`. The timestamp travels as Postgres text so microseconds survive. `q` matches the name with `ILIKE`; `%`, `_` and `\` in `q` are escaped. An exact `slug` also finds an unlisted space, never a private one (`spec/05` §8). The viewer's roles and the member counts of a page are read with one query each.
+- `joinSpace` lets a user join a public or unlisted space without an invite and answers `Member`/201 (`spec/02` §2.3). In one transaction it locks the `spaces` row (`FOR UPDATE`), then checks in this order: private or missing `not_found`; banned (`space_bans`) `forbidden`; not yet a member and the space already has `maxMembersOf(templateKey)` members `quota_exceeded` (409). An existing member gets their row back, with the same role and `joinedAt`, and is not counted again, also when the space is full. The lock means concurrent joins cannot overfill the space.
+- TODO(spec/05 §8): an `approval` space must answer 403 to `joinSpace`; this waits for the `join_policy` column of #126.
+
+## Zones
+
+- `listZones` needs membership (`requireMember`, so a private space hides itself with `not_found`). Every zone is returned with `privacy: "open"` and `accessCount: 0`, also rows saved as `private` before: private zones are deferred (`spec/02` §2.2, project owner decision 23/10/2026).
 
 ## Member settings
 
@@ -62,3 +81,4 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 - `test/spaces/spaces.test.ts`: settings, revision conflicts, role changes, kick and leave, invites (guest and admin limits), and the pin limit under concurrency (of two pins from four, exactly one succeeds). Pinned spaces come first in the list.
 - `test/spaces/zones.test.ts`: rename permissions, hidden zones, taken names including concurrent renames, and the published event.
 - `test/spaces/members-cursor.test.ts`: cursor paging. Two members joined at the same instant are ordered by user id; a feed cursor is refused by `listMembers`.
+- `test/spaces/discovery.test.ts` and `test/spaces/templates.test.ts`: discovery, join and the member limit, open zones, the template list.
