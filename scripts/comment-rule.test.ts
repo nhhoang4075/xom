@@ -15,20 +15,37 @@ const sources = Bun.spawnSync(
   .split("\n")
   .filter((file) => file && !GENERATED.test(file) && existsSync(join(root, file)));
 
-const baseline = new Set(read("scripts/comment-baseline.txt").split("\n").filter(Boolean));
+const baseline = new Map(
+  read("scripts/comment-baseline.txt")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [file = "", count = ""] = line.split(" ");
+      return [file, Number(count)] as const;
+    }),
+);
 
-const commented = sources.flatMap((file) =>
-  findComments(read(file), file).some((comment) => !comment.kept) ? [file] : [],
+const counts = new Map(
+  sources.flatMap((file) => {
+    const count = findComments(read(file), file).filter((comment) => !comment.kept).length;
+    return count > 0 ? [[file, count] as const] : [];
+  }),
 );
 
 describe("no code comments", () => {
   test("only files in the baseline still have comments", () => {
     expect(sources.length).toBeGreaterThan(100);
-    expect(commented.filter((file) => !baseline.has(file))).toEqual([]);
+    expect([...counts.keys()].filter((file) => !baseline.has(file))).toEqual([]);
   });
 
-  test("the baseline lists no file that is already clean or gone", () => {
-    const still = new Set(commented);
-    expect([...baseline].filter((file) => !still.has(file))).toEqual([]);
+  test("a baseline file never gains comments", () => {
+    expect(
+      [...counts].filter(([file, count]) => count > (baseline.get(file) ?? 0)).map(([file]) => file),
+    ).toEqual([]);
+  });
+
+  test("the baseline lists no file that is clean, gone or has fewer comments", () => {
+    const stale = [...baseline].filter(([file, count]) => counts.get(file) !== count);
+    expect(stale.map(([file]) => file)).toEqual([]);
   });
 });
