@@ -97,7 +97,10 @@ function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[
     }
     return ok;
   };
+  const flat = ctx.map.stairs.length === 0;
+  const goalReachable = levels.some(goalFree);
   const arrive = (from: PathPoint, e: number): number | null => {
+    if (!goalReachable || (flat && !goalFree(e))) return null;
     const end = legElevation(ctx, from, goal, e);
     return end !== null && goalFree(end) ? end : null;
   };
@@ -117,6 +120,12 @@ function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[
     return standable[key] === 1;
   };
   const nodeOf = (i: number, j: number, e: number) => (levelIndex.get(e) as number) * plane + j * cols + i;
+  const crossing = (p: LevelPoint, di: number, dj: number, ni: number, nj: number) => {
+    const mid = { x: p.x + (di * PATH_NODE_PX) / 2, y: p.y + (dj * PATH_NODE_PX) / 2 };
+    const midLevel = elevationTo(ctx.map, p, mid);
+    const to = { x: ni * PATH_NODE_PX, y: nj * PATH_NODE_PX };
+    return { midLevel, nextLevel: elevationTo(ctx.map, { ...mid, elevation: midLevel }, to) };
+  };
   const levelOf = (node: number) => levels[Math.floor(node / plane)] as number;
   const pointOf = (node: number): LevelPoint => {
     const cell = node % plane;
@@ -179,16 +188,9 @@ function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[
       const ni = i + di;
       const nj = j + dj;
       if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
-      const mid = { x: p.x + (di * PATH_NODE_PX) / 2, y: p.y + (dj * PATH_NODE_PX) / 2 };
-      const midLevel = elevationTo(ctx.map, p, mid);
-      const nextLevel = elevationTo(
-        ctx.map,
-        { ...mid, elevation: midLevel },
-        {
-          x: ni * PATH_NODE_PX,
-          y: nj * PATH_NODE_PX,
-        },
-      );
+      const crossed = flat ? null : crossing(p, di, dj, ni, nj);
+      const midLevel = crossed?.midLevel ?? p.elevation;
+      const nextLevel = crossed?.nextLevel ?? p.elevation;
       const next = nodeOf(ni, nj, nextLevel);
       if (closed[next] || !free(ni * 2, nj * 2, nextLevel) || !free(i * 2 + di, j * 2 + dj, midLevel))
         continue;

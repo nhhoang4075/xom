@@ -17,16 +17,20 @@ export function legCorner(from: PathPoint, to: PathPoint): PathPoint {
 function lineEnd(ctx: StandContext, from: PathPoint, to: PathPoint, elevation: number): number | null {
   const length = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
   const samples = Math.ceil(length / SAMPLE_PX);
-  let at = { x: from.x, y: from.y, elevation };
+  const flat = ctx.map.stairs.length === 0;
+  let px = from.x;
+  let py = from.y;
+  let level = elevation;
   for (let i = 1; i <= samples; i++) {
     const k = i / samples;
     const x = from.x + (to.x - from.x) * k;
     const y = from.y + (to.y - from.y) * k;
-    const next = elevationTo(ctx.map, at, { x, y });
-    if (canStand(ctx, x, y, next) !== true) return null;
-    at = { x, y, elevation: next };
+    if (!flat) level = elevationTo(ctx.map, { x: px, y: py, elevation: level }, { x, y });
+    if (canStand(ctx, x, y, level) !== true) return null;
+    px = x;
+    py = y;
   }
-  return at.elevation;
+  return level;
 }
 
 export function legElevation(
