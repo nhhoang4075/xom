@@ -19,6 +19,7 @@ export type CursorKind =
   | "notifications"
   | "comments"
   | "fund_ledger"
+  | "reports"
   | "space_purchases";
 
 const enc = new TextEncoder();
