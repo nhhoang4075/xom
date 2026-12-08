@@ -1,15 +1,17 @@
 import type { Look } from "@xom/protocol";
-import { LookFigure } from "./look-figure.tsx";
+import { type FrameCrop, LookFigure } from "./look-figure.tsx";
 import styles from "./look-option.module.css";
 
 export function LookOption({
   label,
   look,
+  crop,
   selected,
   onSelect,
 }: {
   label: string;
   look: Look;
+  crop: FrameCrop;
   selected: boolean;
   onSelect: (look: Look) => void;
 }) {
@@ -21,7 +23,7 @@ export function LookOption({
       aria-pressed={selected}
       onClick={() => onSelect(look)}
     >
-      <LookFigure look={look} className={styles.figure} />
+      <LookFigure look={look} crop={crop} className={styles.figure} />
     </button>
   );
 }

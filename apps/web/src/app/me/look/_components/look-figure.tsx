@@ -13,17 +13,23 @@ import {
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "#src/hooks/use-reduced-motion.ts";
 
+export type FrameCrop = { top: number; height: number };
+
+const WHOLE_FRAME: FrameCrop = { top: 0, height: FRAME_HEIGHT };
+
 let composer: LookComposer | undefined;
 
 export function LookFigure({
   look,
   direction = "down",
   animated = false,
+  crop = WHOLE_FRAME,
   className,
 }: {
   look: Look;
   direction?: Direction;
   animated?: boolean;
+  crop?: FrameCrop;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -41,18 +47,18 @@ export function LookFigure({
       const row = animationRow("idle", direction);
       let column = 0;
       const draw = () => {
-        context.clearRect(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+        context.clearRect(0, 0, FRAME_WIDTH, crop.height);
         if (!sheet) return;
         context.drawImage(
           sheet,
           column * FRAME_WIDTH,
-          row * FRAME_HEIGHT,
+          row * FRAME_HEIGHT + crop.top,
           FRAME_WIDTH,
-          FRAME_HEIGHT,
+          crop.height,
           0,
           0,
           FRAME_WIDTH,
-          FRAME_HEIGHT,
+          crop.height,
         );
         column = (column + 1) % ANIMATIONS.idle.frames;
       };
@@ -63,7 +69,7 @@ export function LookFigure({
       stale = true;
       clearInterval(timer);
     };
-  }, [key, direction, still]);
+  }, [key, direction, still, crop.top, crop.height]);
 
-  return <canvas ref={canvasRef} width={FRAME_WIDTH} height={FRAME_HEIGHT} className={className} />;
+  return <canvas ref={canvasRef} width={FRAME_WIDTH} height={crop.height} className={className} />;
 }

@@ -25,9 +25,3 @@
   flex: none;
   gap: var(--xom-space-2);
 }
-
-.heading {
-  margin: 0;
-  font-size: var(--xom-text-sm);
-  line-height: var(--xom-text-sm-lh);
-}

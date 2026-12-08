@@ -1,6 +1,6 @@
 .option {
   display: grid;
-  place-items: center;
+  place-items: end center;
   padding: var(--xom-space-1) 0;
   border: 2px solid transparent;
   border-radius: var(--xom-radius-md);
@@ -23,7 +23,7 @@
 }
 
 .figure {
-  width: 48px;
-  height: 96px;
+  width: 64px;
+  height: auto;
   image-rendering: pixelated;
 }
