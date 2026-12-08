@@ -79,7 +79,15 @@
 
 @media (max-width: 767px) {
   .header {
+    position: relative;
     flex-direction: column;
     padding: var(--xom-space-4);
+  }
+
+  .character {
+    position: absolute;
+    top: var(--xom-space-4);
+    right: var(--xom-space-4);
+    margin: calc(-1 * var(--xom-space-2)) 0 0;
   }
 }
