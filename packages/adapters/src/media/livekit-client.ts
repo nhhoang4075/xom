@@ -167,11 +167,6 @@ export class LiveKitMediaClient implements MediaClient {
     return mountVideo(track, target, false);
   }
 
-  attachLocalVideo(target: MediaVideoTarget): () => void {
-    const track = this.room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
-    return mountVideo(track, target, true);
-  }
-
   private async setLocal(run: () => Promise<unknown>): Promise<MediaClientResult> {
     try {
       await run();

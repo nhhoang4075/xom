@@ -46,7 +46,6 @@ export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   canPublish: false,
   localMic: false,
   localCamera: false,
-  attachLocalVideo: () => () => {},
   participants: [],
   errors: [],
 };
@@ -58,6 +57,7 @@ export class MediaSession {
   private desiredCamera = false;
   private actualMic = false;
   private actualCamera = false;
+  private switching = false;
   private lastRenewAt: number | null = null;
   private awaitingToken: MediaRoomKind | null = null;
   private readonly errors = new Map<MediaErrorKind, MediaErrorView>();
@@ -221,6 +221,7 @@ export class MediaSession {
     const slot = this.slots[kind];
     slot.client = null;
     slot.status = "failed";
+    this.switching = false;
     slot.remotes = [];
     this.actualMic = false;
     this.actualCamera = false;
@@ -249,6 +250,7 @@ export class MediaSession {
     slot.client = null;
     if (previousClient) void previousClient.disconnect().catch(() => {});
     if (!quiet) slot.status = "connecting";
+    this.switching = true;
     this.actualMic = false;
     this.actualCamera = false;
     this.refresh();
@@ -276,6 +278,7 @@ export class MediaSession {
     this.errors.delete("room");
     await this.applyDevices(client);
     await this.applyLocal();
+    this.switching = false;
     this.inRange.clear();
     this.appliedSubscription.clear();
     this.appliedVolume.clear();
@@ -288,6 +291,7 @@ export class MediaSession {
     const slot = this.slots[kind];
     if (slot.generation !== generation) return;
     slot.status = "failed";
+    this.switching = false;
     this.errors.set("room", { kind: "room", code, room: kind });
     this.refresh();
   }
@@ -478,6 +482,12 @@ export class MediaSession {
     return out;
   }
 
+  private reported(desired: boolean, actual: boolean): boolean {
+    const grant = this.active ? this.slots[this.active].grant : null;
+    if (!this.switching || !grant) return actual;
+    return desired && grant.canPublish;
+  }
+
   private refresh(): void {
     const kind = this.active;
     const participants = this.buildParticipants();
@@ -485,10 +495,8 @@ export class MediaSession {
       rooms: { space: this.slots.space.status, zone: this.slots.zone.status },
       activeRoom: kind,
       canPublish: this.canPublish(),
-      localMic: this.actualMic,
-      localCamera: this.actualCamera,
-      attachLocalVideo: (target) =>
-        this.slots[this.active ?? "space"].client?.attachLocalVideo(target) ?? (() => {}),
+      localMic: this.reported(this.desiredMic, this.actualMic),
+      localCamera: this.reported(this.desiredCamera, this.actualCamera),
       participants,
       errors: [...this.errors.values()],
     };

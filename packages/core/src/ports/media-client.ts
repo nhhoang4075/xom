@@ -51,7 +51,6 @@ export interface MediaClient {
   setSubscription(userId: string, subscription: MediaSubscription): void;
   setParticipantVolume(userId: string, volume: number): void;
   attachVideo(userId: string, target: MediaVideoTarget): () => void;
-  attachLocalVideo(target: MediaVideoTarget): () => void;
 }
 
 export type MediaClientFactory = (events: MediaClientEvents) => MediaClient;

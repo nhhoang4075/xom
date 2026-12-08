@@ -20,7 +20,6 @@ Purpose: the browser side of calls with no React: the session that joins media r
 | `rooms` | `{space, zone}`, each `idle` / `connecting` / `connected` / `failed`. `activeRoom` is `space`, `zone` or `null`. |
 | `canPublish` | The active room lets this user speak. When `false`, the controls must be disabled. |
 | `localMic`, `localCamera` | What is really on now. |
-| `attachLocalVideo(target)` | Shows your own camera in your tile; returns the cleanup. |
 | `toggleMic()`, `toggleCamera()` | Same as keys `M` and `C`. No-op when `canPublish` is `false`. |
 | `participants` | People received now (in range in the space room, everyone in a zone): `userId`, `displayName`, `handle`, `speaking`, `micOn`, `cameraOn`, `videoActive`, `volume` (0 to 1, after distance and master volume), `distanceTiles` (space room only) and `attachVideo(element)` which draws the video into the element and returns the function that detaches it. |
 | `errors`, `clearError(kind)` | Typed: `kind` is `microphone`, `camera`, `speaker` or `room`; `code` is `permission_denied`, `device_missing`, `device_in_use` or `connection_failed`. The UI turns them into Vietnamese text. |

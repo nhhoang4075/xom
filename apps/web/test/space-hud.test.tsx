@@ -57,7 +57,6 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     canPublish: true,
     localMic: false,
     localCamera: false,
-    attachLocalVideo: () => noop,
     participants: [],
     errors: [],
     toggleMic: noop,

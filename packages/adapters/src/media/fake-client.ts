@@ -115,38 +115,6 @@ export class FakeMediaClient implements MediaClient {
     };
   }
 
-  attachLocalVideo(target: MediaVideoTarget): () => void {
-    target.style.backgroundColor = colourOf("local");
-    const host = target as unknown as HTMLElement;
-    const devices = typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
-    if (!devices?.getUserMedia || typeof document === "undefined") return () => {};
-    let stopped = false;
-    let stream: MediaStream | null = null;
-    let element: HTMLVideoElement | null = null;
-    devices
-      .getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } } })
-      .then((opened) => {
-        if (stopped) {
-          for (const track of opened.getTracks()) track.stop();
-          return;
-        }
-        stream = opened;
-        element = document.createElement("video");
-        element.srcObject = opened;
-        element.muted = true;
-        element.playsInline = true;
-        element.autoplay = true;
-        element.style.cssText = "width:100%;height:100%;object-fit:cover;transform:scaleX(-1)";
-        host.appendChild(element);
-      })
-      .catch(() => {});
-    return () => {
-      stopped = true;
-      for (const track of stream?.getTracks() ?? []) track.stop();
-      element?.remove();
-    };
-  }
-
   joinRemote(input: FakeRemoteInput): void {
     this.remotes.set(input.userId, { ...input });
     this.events.onParticipantsChanged(this.participants());

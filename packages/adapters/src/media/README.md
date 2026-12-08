@@ -9,7 +9,7 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 | `livekit.ts` | `LiveKitMediaProvider` (options `LiveKitOptions`: `url`, `apiKey`, `apiSecret`), using `livekit-server-sdk`. | `MediaProvider` (`@xom/core/ports/media`) |
 | `fake.ts` | `FakeMediaProvider`, `FAKE_MEDIA_URL`: returns a deterministic token string, makes no network call, keeps every request in `signed` and every removal in `removed`. | `MediaProvider` |
 | `livekit-client.ts` | `LiveKitMediaClient`, `createLiveKitMediaClient`, using `livekit-client` (browser only). | `MediaClient` (`@xom/core/ports/media-client`) |
-| `fake-client.ts` | `FakeMediaClient`, `createFakeMediaClientFactory`, `colourOf`: a coloured box with a name; your own tile shows your real camera through `getUserMedia` when the browser allows it. Remote people are simulated with `joinRemote`, `updateRemote`, `leaveRemote`; failures with the `connectError` and `deviceErrors` options; a lost connection with `simulateDisconnect(cause)`; every call is recorded (`connectCalls`, `subscriptions`, `volumes`, `deviceChoices`). | `MediaClient` |
+| `fake-client.ts` | `FakeMediaClient`, `createFakeMediaClientFactory`, `colourOf`: a coloured box with a name. Your own preview is not part of the client: the web opens it itself, so it survives room switches. Remote people are simulated with `joinRemote`, `updateRemote`, `leaveRemote`; failures with the `connectError` and `deviceErrors` options; a lost connection with `simulateDisconnect(cause)`; every call is recorded (`connectCalls`, `subscriptions`, `volumes`, `deviceChoices`). | `MediaClient` |
 
 ## Notes
 
