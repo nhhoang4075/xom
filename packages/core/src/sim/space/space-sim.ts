@@ -2,6 +2,7 @@ import type { ClientMessage } from "@xom/protocol/realtime";
 import type { Role } from "#src/rules/zone.ts";
 import { bufferMove, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
+import { setLook } from "#src/sim/avatar/avatar-look.ts";
 import { setActivity, setPresence } from "#src/sim/avatar/avatar-presence.ts";
 import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
 import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
@@ -19,6 +20,7 @@ import {
   type DoorAvatar,
   type InputStats,
   type JoinParams,
+  type Look,
   type MoveInput,
   type Msg,
   PROXIMITY_ON_TILES,
@@ -212,6 +214,10 @@ export class SpaceSim {
 
   setZoneAccess(userId: string, zoneIds: readonly string[], now: number): SimResult {
     return setZoneAccess(this.state, userId, zoneIds, now);
+  }
+
+  setLook(userId: string, look: Look, now: number): SimResult {
+    return setLook(this.state, userId, look, now);
   }
 
   setRole(userId: string, role: Role): SimResult {

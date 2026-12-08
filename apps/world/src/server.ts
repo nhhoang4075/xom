@@ -13,6 +13,7 @@ import { type CloseReason, Conn } from "./connection.ts";
 import { DedupCache } from "./dedup.ts";
 import { FactWriter } from "./fact-writer.ts";
 import { consoleLogger, type Logger } from "./logger.ts";
+import { createLookSync } from "./look-sync.ts";
 import { createMediaGrants } from "./media-grants.ts";
 import { createMediaRemovals } from "./media-removals.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
@@ -357,16 +358,18 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     });
     const onZoneConfigured = createZoneAccessSync({ db, log, now, runtimes });
     const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
+    const onLookChanged = createLookSync({ db, now, runtimes, userConns });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
         consumer: config.instance,
-        types: ["member.left", "zone.configured"],
+        types: ["member.left", "zone.configured", "look.changed"],
       },
       async (event) => {
         onMemberLeft(event);
         await onZoneSettings(event);
         await onZoneConfigured(event);
+        await onLookChanged(event);
       },
     );
   }

@@ -15,6 +15,7 @@ Purpose: endpoints for the signed-in person: profile, photo upload request, acco
 | --- | --- |
 | `GET /v1/me` | The signed-in profile. |
 | `PATCH /v1/me` | Partial profile edit (display name, handle, avatar and so on). |
+| `PUT /v1/me/look` | Replaces the character look and publishes `look.changed`. |
 | `POST /v1/me/photo-uploads` | Returns a signed upload URL for the avatar in the object store. |
 | `GET /v1/me/settings` | Account settings, with defaults merged in. |
 | `PATCH /v1/me/settings` | Partial edit, deep-merged. |

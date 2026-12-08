@@ -121,7 +121,7 @@ Example:
 
 | Rule | Details |
 |---|---|
-| Server-side check | Each part: the item exists, `kind: 'wearable'`, `layer` matches the field name, `variant` exists in the item (a `body` item has no `variant`); an item with `price > 0` must be in the user's `user_items`. If wrong, replace with the default of that layer and return an error. Pure rule: `checkLook` in `packages/core/src/rules/look.ts`; reading `users.look` into a valid Look: `lookOf` in `packages/services/src/users/look.ts` |
+| Server-side check | Each part: the item exists, `kind: 'wearable'`, `layer` matches the field name, `variant` exists in the item (a `body` item has no `variant`); an item with `price > 0` must be in the user's `user_items`. If wrong, `PUT /me/look` returns an error and saves nothing; reading a stored Look replaces a wrong layer with that layer's default. Pure rule: `checkLook` in `packages/core/src/rules/look.ts`; reading `users.look` into a valid Look: `lookOf` in `packages/services/src/users/look.ts` |
 | Price | Every current item has `price: 0`; the project owner will set prices later (`_decisions.md`, 02/12/2026) |
 | Default on account creation | Each layer picks a free style and a variant by a hash of `userId` (`fnv1a("userId:layer")`, `fnv1a("userId:layer:variant")`), so a crowd does not look identical; `hair` by default always has hair; the user edits it on the Look screen |
 | Buying items | Buying a `wearable` item with the personal Xu wallet → `user_items`; **buy once, use every colour variant** of that style (proposed) |

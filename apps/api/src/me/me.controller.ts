@@ -1,5 +1,6 @@
-import { Controller, Get, HttpCode, Inject, Logger, Patch, Post, Req } from "@nestjs/common";
+import { Controller, Get, HttpCode, Inject, Logger, Patch, Post, Put, Req } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
+import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { Db } from "@xom/db";
@@ -11,10 +12,11 @@ import {
   listMySpaces,
   type ServiceConfig,
   updateMe,
+  updateMyLook,
   updateUserSettings,
 } from "@xom/services";
 import type { Request } from "express";
-import { CLOCK, DB, IDS, OBJECT_STORE, SERVICE_CONFIG } from "#src/config/tokens.ts";
+import { CLOCK, DB, EVENT_BUS, IDS, OBJECT_STORE, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -29,6 +31,7 @@ export class MeController {
     @Inject(IDS) private ids: IdGenerator,
     @Inject(OBJECT_STORE) private objectStore: ObjectStore,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
+    @Inject(EVENT_BUS) private eventBus: EventBus,
   ) {}
 
   /** `GET /me`: hồ sơ của người đang đăng nhập. */
@@ -48,6 +51,18 @@ export class MeController {
           objectStore: this.objectStore,
           logger: { warn: (message, error) => this.logger.warn(message, { err: error }) },
         },
+        userId,
+        body,
+      ),
+    );
+  }
+
+  @Put("me/look")
+  async updateLook(@Req() req: Request, @AuthUserId() userId: string) {
+    const body = contract("updateMyLook").body(req.body);
+    return contract("updateMyLook").response(
+      await updateMyLook(
+        { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
         userId,
         body,
       ),

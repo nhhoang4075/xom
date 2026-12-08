@@ -20,6 +20,7 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | `member-eviction.ts` | Reacts to the `member.left` BusEvent by closing the affected connections. |
 | `zone-settings-sync.ts` | Reacts to every `zone.configured` BusEvent: reloads the zone row (so duplicate or late events apply the current values) and calls `SpaceSim.configureZone`, which sends `zone:configured` to the space. Waits for a room that is still loading. |
 | `zone-access-sync.ts` | Reacts to the `zone.configured` BusEvent with `accessChanged`: reloads `zone_access` of the connected users of that space and calls `SpaceSim.setZoneAccess`, which sends `zone:access_changed` to the users whose list changed. |
+| `look-sync.ts` | Reacts to the `look.changed` BusEvent: waits for the user's joins in progress, reloads the stored look (so duplicate or late events apply the current value) and calls `SpaceSim.setLook` in every space where the user has an avatar, which sends `avatar:look_changed` to the space. |
 | `fact-writer.ts` | `FactWriter`: an in-memory queue of facts flushed to Postgres in batches. |
 | `logger.ts` | `Logger` port and the console logger (prefix `[world]`). |
 | `config/` | Startup configuration (`README.md` in that folder). |

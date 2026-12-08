@@ -6,7 +6,8 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 
 | File | Exports | Responsibility |
 | --- | --- | --- |
-| `look.ts` | `lookOf`, `checkUserLook` | The stored look as a valid `Look`, and the check of a look against the user's owned items. |
+| `look.ts` | `lookOf`, `loadUserLook`, `checkUserLook` | The stored look as a valid `Look`, and the check of a look against the user's owned items. |
+| `look-update.ts` | `updateMyLook` | Saves the user's look and publishes `look.changed`. |
 | `profile.ts` | `getMe`, `updateMe`, `getProfile`, `getUserById`, `getUserByHandle`, `createPhotoUpload`, `toMe`, `toUserSummary`, `isOwnPhotoKey`, `PHOTO_MAX_BYTES`, `PHOTO_UPLOAD_TTL_SECONDS`, `UserRow` | Profile reads and writes, and profile photos. |
 | `settings.ts` | `getUserSettings`, `updateUserSettings`, `mergeUserSettingsWithDefaults`, `isValidTimeZone`, `DEFAULT_USER_SETTINGS` | Account settings, merged with the defaults in code. |
 
@@ -28,7 +29,10 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 
 - `lookOf(userId, stored)` turns the value of `users.look` into a valid `Look` (spec/13 §6). Each layer (`body`, `outfit`, `hair`) is read on its own: a missing or malformed layer takes the default of that layer, and then `checkLook` of `@xom/core` replaces any part whose item, layer or variant is not in the catalog. `{}` therefore gives the default look of the user.
 - The default look is picked from the free items by a hash of `userId` (`defaultLook` in `@xom/core`), so the same user always gets the same look and a crowd does not look identical.
-- `checkUserLook(deps, userId, look)` loads the user's `user_items` and runs `checkLook` with them: a part is replaced by the default of its layer, and the reason is returned in `issues` (`unknown_item`, `not_wearable`, `wrong_layer`, `unknown_variant`, `not_owned`). `not_owned` only applies to items with a price above 0; no item has one yet. No endpoint calls it yet: `PUT /me/look` is not built.
+- `checkUserLook(deps, userId, look)` loads the user's `user_items` and runs `checkLook` with them: a part is replaced by the default of its layer, and the reason is returned in `issues` (`unknown_item`, `not_wearable`, `wrong_layer`, `unknown_variant`, `not_owned`). `not_owned` only applies to items with a price above 0; no item has one yet.
+- `updateMyLook` (`PUT /me/look`) runs `checkUserLook` first. Any issue rejects the request and nothing is written or published: `forbidden` when every issue is `not_owned`, otherwise `validation_failed`; both carry `details.issues` (`path` is `look.<layer>`, `message` is the reason).
+- `look.changed` (`spaceId` null) is published after the row is written. If publishing fails the request fails; sending the same look again publishes it again.
+- `loadUserLook` returns the current look of an account, or `null` if it no longer exists; the world uses it when it receives `look.changed`.
 - `getMe`, `getProfile` and `loadMemberProfile` (`../world/members.ts`) read the look through `lookOf`; the world never sends an invalid look.
 
 ## Photos
@@ -46,5 +50,5 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 ## Testing
 
 - `test/users/profile.test.ts`: profile reads and writes, photo key rules (other extensions refused, another user's key refused).
-- `test/users/look.test.ts`: the default look of `{}`, a stored valid look, a wrong part replaced by its layer default, and the ownership check.
+- `test/users/look.test.ts`: the default look of `{}`, a stored valid look, a wrong part replaced by its layer default, the ownership check, and `updateMyLook` (saved and published, or rejected with nothing written).
 - `test/users/settings.test.ts`: every notification kind follows the matrix in `spec/02` §6.4.
