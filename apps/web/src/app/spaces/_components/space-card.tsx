@@ -1,0 +1,59 @@
+"use client";
+
+import type { Space } from "@xom/protocol";
+import { Button, Card, ProfilePhoto } from "@xom/ui";
+import { useRouter } from "next/navigation";
+import { joinStateOf } from "./join-state.ts";
+import styles from "./space-card.module.css";
+
+interface SpaceCardProps {
+  space: Space;
+  joining: boolean;
+  onJoin: (spaceId: string) => void;
+}
+
+export function SpaceCard({ space, joining, onJoin }: SpaceCardProps) {
+  const router = useRouter();
+  const state = joinStateOf(space);
+  const open = () => router.push(`/s/${space.spaceId}`);
+
+  return (
+    <Card as="article" className={styles.card}>
+      <div className={styles.head}>
+        <ProfilePhoto userId={space.spaceId} name={space.name} size={40} />
+        <div className={styles.titles}>
+          <h2 className={styles.name}>{space.name}</h2>
+          <span className={styles.meta}>
+            {space.memberCount} thành viên · {space.onlineCount} đang online
+          </span>
+        </div>
+      </div>
+      {space.description ? <p className={styles.description}>{space.description}</p> : null}
+      <div className={styles.actions}>
+        {state === "member" ? (
+          <Button variant="primary" size="sm" onClick={open}>
+            Vào xóm
+          </Button>
+        ) : null}
+        {state === "join" ? (
+          <>
+            <Button variant="accent" size="sm" loading={joining} onClick={() => onJoin(space.spaceId)}>
+              Tham gia
+            </Button>
+            <Button size="sm" onClick={open}>
+              Vào xem
+            </Button>
+          </>
+        ) : null}
+        {state === "approval" ? (
+          <>
+            <span className={styles.note}>Cần được duyệt</span>
+            <Button size="sm" onClick={open}>
+              Vào xem
+            </Button>
+          </>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
