@@ -44,10 +44,54 @@ export function testObjectStoreContract(
       expect(afterDelete).toBeNull();
     });
 
+    test("presignGet returns a url for the key that expires after ttlSeconds", async () => {
+      const store = makeStore();
+      const before = Date.now();
+      const res = await store.presignGet("spaces/s1/files/f1.pdf", {
+        contentType: "application/pdf",
+        contentDisposition: "inline",
+        ttlSeconds: 300,
+      });
+      expect(typeof res.url).toBe("string");
+      expect(res.url).toContain("spaces/s1/files/f1.pdf");
+      expect(res.expiresAt.getTime()).toBeGreaterThanOrEqual(before + 300_000 - 1000);
+      expect(res.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 300_000 + 1000);
+    });
+
+    test("readHead returns null when object does not exist", async () => {
+      const store = makeStore();
+      expect(await store.readHead("spaces/s1/files/missing.pdf", 16)).toBeNull();
+    });
+
+    test("readHead returns at most maxBytes from the start of the object", async () => {
+      if (!saveMockFile) return;
+      const store = makeStore();
+      const key = "spaces/s1/files/read-head.pdf";
+      const buffer = Buffer.from("%PDF-1.7 the rest of the document body");
+      saveMockFile(store, key, buffer, "application/pdf");
+
+      const head = await store.readHead(key, 8);
+      expect(head).not.toBeNull();
+      expect(Buffer.from(head ?? new Uint8Array()).toString("latin1")).toBe("%PDF-1.7");
+
+      const whole = await store.readHead(key, 4096);
+      expect(whole?.length).toBe(buffer.length);
+
+      await store.delete(key);
+    });
+
     test("rejects path traversal attempts in object key", async () => {
       const store = makeStore();
       expect(store.presignPut("../etc/passwd", "image/webp", 1000, 60)).rejects.toThrow();
       expect(store.head("../etc/passwd")).resolves.toBeNull();
+      expect(store.readHead("../etc/passwd", 16)).resolves.toBeNull();
+      expect(
+        store.presignGet("../etc/passwd", {
+          contentType: "text/plain",
+          contentDisposition: "attachment",
+          ttlSeconds: 60,
+        }),
+      ).rejects.toThrow();
     });
   });
 }
