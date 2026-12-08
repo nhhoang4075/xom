@@ -94,7 +94,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `ItemPlacement` | — | Where an item is placed: `floor` (on the floor) or `wall` (hung on a wall; the footprint is the floor row next to the foot of the wall) | |
 | `collider` | va chạm | The list of blocking shapes of a `SpaceItem`, per state: `default` and named states (v1 only has `open`). A state without its own shapes uses `default`. Shapes: `rect`, `poly`, `circle` | hitbox (bare), blocker |
 | `interact` | vùng tương tác | The list of non-blocking shapes of a `SpaceItem`; in v1 they are only drawn, stored and used to let a door open by itself when someone comes near | trigger (for the region), hotspot |
-| `trigger` | kiểu kích hoạt | A field of `SpaceItem` for the `interact` shapes: `auto` (takes effect when the character's feet are inside the region) or `press` (inside the region and the interaction key is pressed); default `auto`. In v1 only `auto` runs | |
+| `trigger` | kiểu kích hoạt | A field of `SpaceItem` for the `interact` shapes: `auto` (takes effect when the character's feet are inside the region) or `press` (inside the region and the interaction key is pressed); default `auto`. `auto` runs for doors; `press` runs for the whiteboards, camera and a bookshelf of `team_office` (key **E**) | |
 | `sortY` | đường sắp xếp | The depth line of a `SpaceItem` (like Godot's `y_sort_origin`); absent means it is computed from the lowest visible bottom | depthY, zIndex (for this) |
 | `stored` / `storedAt` | **kho xóm** | A SpaceItem taken off the map and not yet placed again (`tx`, `ty` null). Built-in items (`builtin`) cannot be stored | inventory, "kho" (storage, bare) |
 | `UserItem` | đồ của tôi | A `wearable` item that the user owns | inventory item |

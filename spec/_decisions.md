@@ -774,3 +774,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: the spec had no way to hide the HUD; only the minimap "can be hidden".
 - Decision: key H or "Ẩn giao diện" in the dock "…" menu hides the space card, room chip, video strip, account cluster and minimap. The dock, the side panel and notices (door, knock, connection) stay. The choice is stored per device (`xom.hud.hidden`).
 - Reason: players want a clean view of the map.
+
+## Interact key E and press interactions (project owner decided 08/12/2026)
+
+- Original choice: the interact key was X (`spec/10-ui.md` §7.1) and `press` triggers were only drawn and stored, never run.
+- Decision: the interact key is **E**. `press` runs for three kinds of items of `team_office`: the whiteboards of both meeting rooms (`ItemFunction` `whiteboard`), the camera (`recorder`) and the bookshelf of meeting room A (`shelf`). When the character's feet are inside the `interact` area the HUD shows a hint beside the character; with several items nearby it lists up to 3, nearest first (distance from the feet to the area centre), and E uses the nearest while a click uses any row. The data generator keeps items that have an `interact` area even without a collider. What each item does, and the realtime message for it, stay for a later feature (`TODO(spec/12 §4.3a)`).
+- Reason: E is the usual interact key and leaves X free; a hint with a short list tells players what is reachable without guessing.

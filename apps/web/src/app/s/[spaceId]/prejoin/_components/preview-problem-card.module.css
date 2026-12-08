@@ -46,5 +46,5 @@ a.hint {
 }
 
 a.hint:hover {
-  color: var(--xom-color-accent-text, var(--xom-color-text));
+  color: var(--xom-color-accent);
 }

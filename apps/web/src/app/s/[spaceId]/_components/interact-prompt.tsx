@@ -1,0 +1,84 @@
+"use client";
+
+import type { NearbyInteractable } from "@xom/core/sim";
+import { Icon } from "@xom/ui";
+import type { WorldView } from "@xom/world-view";
+import { BookOpen, Camera, Presentation } from "lucide-react";
+import { type RefObject, useEffect, useRef, useState } from "react";
+import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
+import type { WorldModel } from "#src/lib/world/model.ts";
+import surface from "./hud/hud-surface.module.css";
+import styles from "./interact-prompt.module.css";
+
+const ICONS = { whiteboard: Presentation, recorder: Camera, shelf: BookOpen };
+const GAP_PX = 28;
+const FEET_TO_CHEST_PX = 28;
+
+const keysOf = (list: readonly NearbyInteractable[]) =>
+  list.map((n) => n.interactable.interactableKey).join("|");
+
+export function InteractPrompt({
+  model,
+  viewRef,
+  onInteract,
+}: {
+  model: WorldModel;
+  viewRef: RefObject<WorldView | null>;
+  onInteract: (item: NearbyInteractable["interactable"]) => void;
+}) {
+  const [items, setItems] = useState<NearbyInteractable[]>([]);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let raf = 0;
+    let shown = "";
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const now = Date.now();
+      const list = model.nearbyInteractables(now);
+      const key = keysOf(list);
+      if (key !== shown) {
+        shown = key;
+        setItems(list);
+      }
+      const view = viewRef.current;
+      const rect = view?.viewRect();
+      const self = model.self;
+      const el = box.current;
+      if (!view || !rect || !self || !el) return;
+      const { x, y } = model.positionOf(self, now);
+      const scale = view.canvas.clientWidth / rect.width;
+      const sx = (x - rect.x) * scale;
+      const sy = (y - rect.y) * scale - FEET_TO_CHEST_PX * scale;
+      const flip = sx + GAP_PX + el.offsetWidth > view.canvas.clientWidth;
+      const left = flip ? sx - GAP_PX * scale - el.offsetWidth : sx + GAP_PX * scale;
+      el.style.transform = `translate(${Math.round(left)}px, ${Math.round(sy)}px) translateY(-50%)`;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [model, viewRef]);
+
+  return (
+    <div className={styles.layer}>
+      <div ref={box} className={styles.anchor} hidden={items.length === 0}>
+        <nav className={`${surface.surface} ${styles.list}`} aria-label="Vật có thể tương tác">
+          {items.map(({ interactable }, index) => (
+            <button
+              key={interactable.interactableKey}
+              type="button"
+              className={styles.row}
+              aria-label={`Tương tác: ${INTERACTABLE_LABELS[interactable.function]}`}
+              data-first={index === 0 || undefined}
+              onClick={() => onInteract(interactable)}
+            >
+              <kbd className={styles.key}>
+                {index === 0 ? "E" : <Icon icon={ICONS[interactable.function]} size={16} />}
+              </kbd>
+              <span>{INTERACTABLE_LABELS[interactable.function]}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+}

@@ -42,17 +42,11 @@
   animation: slide var(--xom-duration-shimmer) var(--xom-ease-in-out) infinite alternate;
 }
 
-.text,
-.subtle {
+.text {
   margin: 0;
   color: var(--xom-color-text-muted);
   font-size: var(--xom-text-sm);
   line-height: var(--xom-text-sm-lh);
-}
-
-.subtle {
-  color: var(--xom-color-text-subtle);
-  font-size: var(--xom-text-xs);
 }
 
 @keyframes slide {

@@ -1,6 +1,7 @@
 import { TILE_PX, type ZONE_MODES } from "@xom/protocol/enums";
 import type { InteractTrigger } from "@xom/protocol/world";
 import type { ZonePrivacy } from "#src/rules/zone.ts";
+import type { MapInteractable } from "#src/sim/interactable.ts";
 import { type Box, boxOverlapsShape, type PlacedShape, shapeBounds } from "#src/sim/shapes.ts";
 
 export { TILE_PX };
@@ -56,6 +57,7 @@ export interface MapData {
   spawns: readonly { tx: number; ty: number }[];
   obstacles?: readonly MapObstacle[];
   doors?: readonly MapDoor[];
+  interactables?: readonly MapInteractable[];
 }
 
 export interface SimMap {
@@ -72,6 +74,7 @@ export interface SimMap {
   zone(zoneId: string): MapZoneData | undefined;
   unlockArea(areaKey: string): boolean;
   readonly doors: readonly MapDoor[];
+  readonly interactables: readonly MapInteractable[];
   overlapsObstacle(box: Box, doorOpen?: (doorKey: string) => boolean): boolean;
   setDoorOpen(doorKey: string, open: boolean): boolean;
   isDoorOpen(doorKey: string): boolean;
@@ -173,6 +176,7 @@ export function createMap(data: MapData): SimMap {
       return true;
     },
     doors: data.doors ?? [],
+    interactables: data.interactables ?? [],
     overlapsObstacle(box, doorOpen = isDoorOpen) {
       if (obstacles.length === 0) return false;
       const tx0 = clampTx(Math.floor(box.left / TILE_PX));

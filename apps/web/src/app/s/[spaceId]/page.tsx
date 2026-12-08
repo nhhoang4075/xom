@@ -1,6 +1,6 @@
 "use client";
 
-import { createMap, templateMap } from "@xom/core/sim";
+import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type { Member, Space } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import { useParams } from "next/navigation";
@@ -12,6 +12,7 @@ import { MediaSession } from "#src/lib/media/session.ts";
 import { mediaWorldSource } from "#src/lib/media/world-source.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
+import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
@@ -33,6 +34,7 @@ import { useChatUnread } from "./_components/hud/use-chat-unread.ts";
 import { useHudHidden } from "./_components/hud/use-hud-hidden.ts";
 import { useSidePanel } from "./_components/hud/use-side-panel.ts";
 import { VideoStrip } from "./_components/hud/video-strip.tsx";
+import { InteractPrompt } from "./_components/interact-prompt.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
 import { LoadingCover } from "./_components/loading-cover.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
@@ -173,6 +175,24 @@ export default function SpacePage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [setHudHidden]);
+  // TODO(spec/12 §4.3a): the interaction itself (whiteboard, camera, bookshelf) is a later feature.
+  const interact = useCallback(
+    (item: MapInteractable) => {
+      if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
+      toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
+    },
+    [model, toast],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "KeyE" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
+      const nearest = model.nearbyInteractables(Date.now())[0];
+      if (nearest) interact(nearest.interactable);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [model, interact]);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -206,6 +226,7 @@ export default function SpacePage() {
             canvasRef={canvasRef}
             viewRef={viewRef}
           />
+          <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
         </main>
         <div aria-live="assertive" className="xom-visually-hidden">
           {bandText || (knocksForMe.length > 0 && zone ? formatKnockSummary(knocksForMe, zone.name) : "")}

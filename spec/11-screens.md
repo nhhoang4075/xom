@@ -188,7 +188,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 
 | State | Display |
 |---|---|
-| Loading | A `bg` cover with the xóm name + map loading progress bar ("Đang tải bản đồ…" (Loading map…), "Đang kết nối…" (Connecting…)); the HUD fades in when done |
+| Loading | A `bg` cover with the xóm name + map loading progress bar (one status line: "Đang kết nối…" (Connecting…) while the connection opens, then "Đang tải bản đồ…" (Loading map…)); the HUD fades in when done |
 | Connection lost | A band on top in `warning-soft`: "Mất kết nối. Đang thử lại…" (Connection lost. Retrying…); other people's characters dim; reconnects by itself within 10 seconds |
 | Media error | Video tile "Không nối được video" (Could not connect video) + "Thử lại" (Retry); walking and chat still work |
 | Xóm full | "Nhóm CTDL đang đủ 50 người. Thử lại sau ít phút" (This xóm is at its people limit. Try again in a few minutes) |
@@ -197,7 +197,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 
 ### S11 · Whiteboard and note (overlay)
 
-- Opens when pressing X next to a whiteboard item or a note board. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind.
+- Opens when pressing E next to a whiteboard item or a note board. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind.
 - Top bar: name ("Bảng trắng · Phòng họp A" (Whiteboard · meeting room)), photos of the people editing, "Đã lưu" (Saved), "Đóng (Esc)" (Close). The video strip shrinks into a column in the right corner, the dock stays (mic, camera).
 - The whiteboard uses the tldraw UI, themed from tokens; each person's cursor has a name and colour. Notes use Tiptap, text `lg`, at most 680 wide.
 - **States**: syncing; offline ("Đang làm ngoại tuyến, sẽ đồng bộ khi có mạng" (Working offline, will sync when back online)); view only (guests or phones).
@@ -295,7 +295,7 @@ Rule: full onboarding is not required before entering; remind to create a charac
 
 ### L4 · Create an event → reminder → "Đi tới" (Go to) · F-CAL-01, F-CAL-03, F-CAL-04, F-WLD-15
 
-1. Vy opens the calendar (panel, or pressing X at the lobby calendar board) → "Tạo sự kiện" (Create event) → fills it in (S13) → "Tạo sự kiện" (Create event).
+1. Vy opens the calendar (panel, or pressing E at the lobby calendar board) → "Tạo sự kiện" (Create event) → fills it in (S13) → "Tạo sự kiện" (Create event).
 2. Members get a notification; reply Tham gia/Có thể/Không (Attending/Maybe/No) from the notification, the feed or the calendar panel.
 3. 10 minutes before: push notification + toast inside the xóm "Workshop Git bắt đầu sau 10 phút · Sân khấu" (The Git workshop starts soon · the stage) + "Đi tới" (Go to).
 4. Pressing "Đi tới" (Go to): the character walks to the room by itself (the path shows as faint dots on the map, pressing any movement key cancels). Outside the xóm: opens the xóm (through device check if needed) then walks by itself.

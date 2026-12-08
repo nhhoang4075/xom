@@ -10,8 +10,7 @@ export function LoadingCover({ name, connecting }: { name: string | undefined; c
         <div className={styles.bar} aria-hidden="true">
           <i />
         </div>
-        <p className={styles.text}>{name ? "Đang tải bản đồ…" : "Đang mở xóm…"}</p>
-        {connecting ? <p className={styles.subtle}>Đang kết nối…</p> : null}
+        <p className={styles.text}>{connecting ? "Đang kết nối…" : "Đang tải bản đồ…"}</p>
       </div>
     </div>
   );

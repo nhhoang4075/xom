@@ -52,7 +52,7 @@ const data = {
       trigger: i.trigger,
       doorKey: i.pieces.find((p) => p.door)?.door,
     }))
-    .filter((i) => i.colliders.default.length > 0 || i.doorKey !== undefined),
+    .filter((i) => i.colliders.default.length > 0 || i.interact.length > 0 || i.doorKey !== undefined),
 };
 
 const exportedItems = data.items as { doorKey?: string; at: { x: number; y: number }; interact: unknown[] }[];

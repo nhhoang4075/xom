@@ -909,6 +909,44 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
   ],
   items: [
     {
+      key: "item_09",
+      at: {
+        x: 224,
+        y: 128,
+      },
+      colliders: {
+        default: [],
+      },
+      interact: [
+        {
+          type: "rect",
+          x: -18,
+          y: -18,
+          w: 98,
+          h: 80,
+        },
+      ],
+    },
+    {
+      key: "item_09",
+      at: {
+        x: 608,
+        y: 128,
+      },
+      colliders: {
+        default: [],
+      },
+      interact: [
+        {
+          type: "rect",
+          x: -18,
+          y: -18,
+          w: 98,
+          h: 80,
+        },
+      ],
+    },
+    {
       key: "item_12",
       at: {
         x: 96,

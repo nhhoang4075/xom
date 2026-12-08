@@ -124,7 +124,7 @@ export class FakeMediaClient implements MediaClient {
     let stream: MediaStream | null = null;
     let element: HTMLVideoElement | null = null;
     devices
-      .getUserMedia({ video: true })
+      .getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } } })
       .then((opened) => {
         if (stopped) {
           for (const track of opened.getTracks()) track.stop();
