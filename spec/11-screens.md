@@ -199,7 +199,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 
 - Opens when pressing E next to a whiteboard item or a note board. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind.
 - Top bar: name ("Bảng trắng · Phòng họp A" (Whiteboard · meeting room)), photos of the people editing, "Đã lưu" (Saved), "Đóng (Esc)" (Close). The video strip shrinks into a column in the right corner, the dock stays (mic, camera).
-- The whiteboard uses the tldraw UI, themed from tokens; each person's cursor has a name and colour. Notes use Tiptap, text `lg`, at most 680 wide.
+- The whiteboard uses the Excalidraw UI, themed from tokens; each person's cursor has a name and colour. Notes use Tiptap, text `lg`, at most 680 wide.
 - **States**: syncing; offline ("Đang làm ngoại tuyến, sẽ đồng bộ khi có mạng" (Working offline, will sync when back online)); view only (guests or phones).
 
 ### S12 · Event (view)
@@ -375,3 +375,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 07/12/2026 | 0.8 | S10: the room chip drops the mode and people count (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 0.9 | S18: names on the map at mid zoom are Hiển thị / Không hiện, no friends level (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 1.0 | S18: reduced motion is a three-choice control Bật / Tắt / Hệ thống (approved by the project owner, see `_decisions.md`) |
+| 08/12/2026 | 1.1 | S11: the whiteboard uses the Excalidraw UI instead of tldraw (approved by the project owner, see `_decisions.md`) |

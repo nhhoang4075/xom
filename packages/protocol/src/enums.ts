@@ -68,7 +68,7 @@ export const LOOK_LAYERS = ["body", "outfit", "hair"] as const;
 export const ITEM_KINDS = ["furniture", "wearable"] as const;
 /**
  * Hằng số: công dụng của món `furniture` (ItemFunction). Món không có công dụng là đồ trang trí.
- * - `whiteboard`: bảng trắng (tldraw)
+ * - `whiteboard`: bảng trắng (Excalidraw)
  * - `note_board`: bảng ghi chú
  * - `calendar`: lịch sự kiện
  * - `cabinet`: tủ tài liệu chung của xóm
@@ -204,7 +204,7 @@ export const QUEST_KINDS = ["weekly", "build"] as const;
  */
 export const TREE_STATES = ["growing", "grown", "wilted"] as const;
 
-/** Hằng số: loại tài liệu cộng tác Yjs (CollabDoc.kind): `board` (bảng trắng tldraw), `note` (ghi chú Tiptap). */
+/** Hằng số: loại tài liệu cộng tác Yjs (CollabDoc.kind): `board` (bảng trắng Excalidraw), `note` (ghi chú Tiptap). */
 export const COLLAB_DOC_KINDS = ["board", "note"] as const;
 /**
  * Hằng số: file được tải lên từ đâu (File.source).

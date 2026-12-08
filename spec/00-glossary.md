@@ -146,7 +146,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
 | `CollabDoc` | — | A Yjs document, `kind`: `board` or `note`. Name: `space/{spaceId}/{kind}/{collabDocId}` | document, doc (bare) |
-| `Board` | bảng trắng | CollabDoc `kind: 'board'`, drawn with tldraw, attached to a `whiteboard` SpaceItem | canvas, whiteboard doc |
+| `Board` | bảng trắng | CollabDoc `kind: 'board'`, drawn with Excalidraw, attached to a `whiteboard` SpaceItem | canvas, whiteboard doc |
 | `Note` | ghi chú | CollabDoc `kind: 'note'`, written with Tiptap | document |
 | `File` | **tài liệu** | A file uploaded by users (PDF, image, Office…), stored in R2 | document, attachment (when talking about the record) |
 | `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds the shared files of the space (`files.zone_id IS NULL`) | drive, library |
