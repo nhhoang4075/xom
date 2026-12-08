@@ -714,6 +714,25 @@ describe("objectStore", () => {
       expect(otherSecret.verifyGetSignature(key, p.type, p.disposition, p.expires, p.sig)).toBe(false);
     });
 
+    test("moving a colon between the signed type and disposition breaks the signature", async () => {
+      const clock = new FakeClock();
+      const store = makeStore(clock);
+      const p = signedParams(
+        (
+          await store.presignGet(key, {
+            contentType: "text/plain:inline",
+            contentDisposition: "attachment",
+            ttlSeconds: 300,
+          })
+        ).url,
+      );
+      expect(store.verifyGetSignature(key, "text/plain:inline", "attachment", p.expires, p.sig)).toBe(true);
+      expect(store.verifyGetSignature(key, "text/plain", "inline:attachment", p.expires, p.sig)).toBe(false);
+      expect(store.verifyGetSignature(`${key}:text/plain`, "inline", "attachment", p.expires, p.sig)).toBe(
+        false,
+      );
+    });
+
     test("readHead rejects a non-positive maxBytes", async () => {
       expect(diskStore.readHead(key, 0)).rejects.toThrow("Invalid maxBytes");
     });

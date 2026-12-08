@@ -13,7 +13,7 @@ Purpose: store uploaded files behind presigned PUT URLs and serve private files 
 
 - Development and tests only, as stated in `spec/06 §6`. `createObjectStore` refuses it unless `APP_ENV` is `dev` or `test`.
 - Presigned URLs point at the dev route `/dev/objects/*` on `apiOrigin` and are signed with HMAC using `secret` (at least 16 characters, from `requireSecret`).
-- Presigned GET URLs carry `expires`, `type`, `disposition` and `sig`. The HMAC covers the key, type, disposition and expiry, so changing any of them breaks the signature. `verifyGetSignature` rejects an expired or tampered URL. The dev route requires it for keys where `needsSignedGet` is true; profile photos stay readable without a signature.
+- Presigned GET URLs carry `expires`, `type`, `disposition` and `sig`. The HMAC covers `JSON.stringify(["GET", key, type, disposition, expiresAtMs])`, so changing any of them breaks the signature, and a `:` inside a value cannot move the boundary between two fields. `verifyGetSignature` rejects an expired or tampered URL. The dev route requires it for keys where `needsSignedGet` is true; profile photos stay readable without a signature.
 - `readHead` opens the file and reads at most `maxBytes` from the start; it never loads the whole file.
 - Each upload keeps a `.meta` file next to the object, so the `contentType` the client declared is the one served back. The type is not guessed from the file extension.
 - Every key goes through `assertSafeKey` (no `..`, no leading or trailing `/`, no empty segment `//`, so two keys never name the same file), and the resolved path must stay inside `baseDir`. Otherwise the call throws `Path traversal attempt`.

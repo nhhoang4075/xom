@@ -49,7 +49,7 @@ function getPayload(
   contentDisposition: string,
   expiresAtMs: number,
 ): string {
-  return `GET:${key}:${contentType}:${contentDisposition}:${expiresAtMs}`;
+  return JSON.stringify(["GET", key, contentType, contentDisposition, expiresAtMs]);
 }
 
 export class DiskObjectStore implements ObjectStore {
