@@ -1737,6 +1737,7 @@
     epush(); const o = { id: enext++, elevation: esel, x: 0, y: 0, w: 0, h: 0, solid: true, pts: epoly.pts.map((q) => [...q]) }; efitBox(o); elev.surfaces.push(o);
     eid = o.id; epoly = null; epersist(); setEtool("select"); renderEprops(); einfo("");
   };
+  $("cv").addEventListener("dblclick", () => { if (emode && epoly) { epoly.pts.pop(); efinishPoly(); } });
   window.addEventListener("keydown", (ev) => {
     if (!emode || ev.target.closest?.("input, select, textarea")) return;
     if (epoly) {
@@ -1754,7 +1755,7 @@
       const q = esnapPoint(p);
       if (epoly && epoly.pts.length >= 3 && Math.hypot(p.x - epoly.pts[0][0], p.y - epoly.pts[0][1]) < ethr()) { efinishPoly(); return; }
       if (!epoly) epoly = { pts: [], cur: null };
-      epoly.pts.push(q); epoly.cur = q; einfo(`${epoly.pts.length} điểm. Enter hoặc bấm điểm đầu để khép, Esc để huỷ.`); return;
+      epoly.pts.push(q); epoly.cur = q; einfo(`${epoly.pts.length} điểm. Bấm đúp, Enter hoặc bấm điểm đầu để khép, Esc để huỷ.`); return;
     }
     if (etool !== "select") {
       if (etool === "surface" && esel < 1) { einfo("Chọn độ cao từ 1 trở lên để vẽ mặt sàn.", true); return; }
