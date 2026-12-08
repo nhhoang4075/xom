@@ -3,8 +3,10 @@
   padding: 0 var(--xom-space-4) var(--xom-space-2);
 }
 
-.tabs > * {
+.segmented {
+  display: grid;
   flex: 1;
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .messages {
@@ -46,6 +48,7 @@
   border-radius: var(--xom-radius-lg);
   background: var(--xom-color-surface-sunken);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .message[data-mine] .bubble {
@@ -61,25 +64,43 @@
 
 .form {
   display: flex;
-  align-items: flex-start;
-  gap: var(--xom-space-2);
-  padding: var(--xom-space-2) var(--xom-space-3) var(--xom-space-3);
+  align-items: flex-end;
+  gap: var(--xom-space-1);
+  margin: var(--xom-space-2) var(--xom-space-3) var(--xom-space-3);
+  padding: var(--xom-space-1) var(--xom-space-1) var(--xom-space-1) var(--xom-space-3);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-bg-subtle);
 }
 
-.field {
+.form:focus-within {
+  box-shadow: 0 0 0 2px var(--xom-color-accent-ring);
+}
+
+.input {
   flex: 1;
+  box-sizing: border-box;
   min-width: 0;
+  min-height: var(--xom-size-control-sm);
+  max-height: calc(var(--xom-text-md-lh) * 5 + var(--xom-space-1_5) * 2);
+  padding: var(--xom-space-1_5) 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--xom-color-text);
+  font-family: inherit;
+  font-size: var(--xom-text-md);
+  line-height: var(--xom-text-md-lh);
+  resize: none;
+}
+
+.input::placeholder {
+  color: var(--xom-color-text-subtle);
 }
 
 .send {
   flex: none;
-  width: var(--xom-size-control-md);
-  padding: 0;
 }
 
-@media (pointer: coarse), (max-width: 767px) {
-  .send {
-    width: var(--xom-size-control-lg);
-    height: var(--xom-size-control-lg);
-  }
+.send {
+  color: var(--xom-color-text);
 }

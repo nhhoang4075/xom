@@ -40,6 +40,18 @@ export interface MoveCommand {
   dy: number;
 }
 
+export type Facing = "up" | "down" | "left" | "right";
+
+export function facingFromInput(dx: number, dy: number, fallback: Facing): Facing;
+export function facingFromInput(dx: number, dy: number, fallback: Facing | null): Facing | null;
+export function facingFromInput(dx: number, dy: number, fallback: Facing | null): Facing | null {
+  if (dx < 0) return "left";
+  if (dx > 0) return "right";
+  if (dy < 0) return "up";
+  if (dy > 0) return "down";
+  return fallback;
+}
+
 export interface IntentState {
   dx: number;
   dy: number;

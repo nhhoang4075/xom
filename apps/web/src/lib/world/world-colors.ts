@@ -10,6 +10,8 @@ export function readWorldColors(): WorldColors {
     zonePrivate: v("--xom-color-role-guest", "#5a5a64"),
     area: v("--xom-color-warning", "#d9940a"),
     self: v("--xom-color-accent", "#3d53d3"),
+    selfName: v("--xom-color-accent-soft-text", "#3242af"),
+    selfNameFill: v("--xom-color-accent-soft", "#eef1ff"),
     presence: {
       online: v("--xom-color-presence-online", "#22a55a"),
       away: v("--xom-color-presence-away", "#c98500"),

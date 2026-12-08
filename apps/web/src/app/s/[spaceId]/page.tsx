@@ -218,7 +218,7 @@ export default function SpacePage() {
   return (
     <MediaProvider session={mediaSession} canUseKeys={canUseMediaKeys}>
       <div className={styles.screen}>
-        <main className={styles.stage}>
+        <main className={styles.stage} data-hud-hidden={hudHidden || undefined}>
           <WorldMap
             model={model}
             spaceName={space?.name}

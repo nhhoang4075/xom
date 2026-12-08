@@ -13,10 +13,9 @@
   height: 52px;
   margin: 0 auto;
   padding: 0 var(--xom-space-2) 0 var(--xom-space-4);
-  border: 1px solid var(--xom-color-hud-border);
+  border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-lg);
-  background: var(--xom-color-hud);
-  backdrop-filter: blur(20px) saturate(1.4);
+  background: var(--xom-color-surface);
   box-shadow: var(--xom-shadow-sm);
 }
 

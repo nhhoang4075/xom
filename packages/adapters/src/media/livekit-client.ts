@@ -84,8 +84,15 @@ export class LiveKitMediaClient implements MediaClient {
         changed();
       })
       .on(RoomEvent.TrackUnpublished, changed)
-      .on(RoomEvent.TrackSubscribed, changed)
-      .on(RoomEvent.TrackUnsubscribed, changed)
+      .on(RoomEvent.TrackSubscribed, (track) => {
+        if (track.kind === Track.Kind.Audio) document.body.appendChild(track.attach());
+        changed();
+      })
+      .on(RoomEvent.TrackUnsubscribed, (track) => {
+        if (track.kind === Track.Kind.Audio) for (const element of track.detach()) element.remove();
+        changed();
+      })
+      .on(RoomEvent.AudioPlaybackStatusChanged, () => this.resumeAudioOnGesture())
       .on(RoomEvent.TrackMuted, changed)
       .on(RoomEvent.TrackUnmuted, changed)
       .on(RoomEvent.ActiveSpeakersChanged, changed)
@@ -97,6 +104,16 @@ export class LiveKitMediaClient implements MediaClient {
       });
   }
 
+  private resumeAudioOnGesture(): void {
+    if (this.room.canPlaybackAudio) return;
+    document.addEventListener("pointerdown", this.resumeAudio, { once: true });
+    document.addEventListener("keydown", this.resumeAudio, { once: true });
+  }
+
+  private readonly resumeAudio = (): void => {
+    void this.room.startAudio().catch(() => {});
+  };
+
   async connect(credentials: MediaRoomCredentials): Promise<MediaClientResult> {
     try {
       await this.room.connect(credentials.url, credentials.token, { autoSubscribe: false });
@@ -107,6 +124,8 @@ export class LiveKitMediaClient implements MediaClient {
   }
 
   async disconnect(): Promise<void> {
+    document.removeEventListener("pointerdown", this.resumeAudio);
+    document.removeEventListener("keydown", this.resumeAudio);
     await this.room.disconnect();
     this.subscriptions.clear();
   }

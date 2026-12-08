@@ -184,7 +184,7 @@ export class WorldScene extends Phaser.Scene {
     this.pinchZoom();
     this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam));
     this.zones.update(source.zones(), cam.zoom);
-    this.path.update(source.path(), cam.zoom);
+    this.path.update(source.path(), cam.zoom, performance.now());
     this.items.update(this.doors);
     this.collisionOverlay.update(avatars);
     const self = this.avatars.selfSprite();

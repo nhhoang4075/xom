@@ -297,7 +297,7 @@ Each area is a **group layer** `area:<key>` (for example `area:garden`). Phaser 
 
 ## 6. Map display and LOD
 
-Map indicators are drawn in Phaser with vector text/icons (not pixel art), scaled `1/zoom` to keep a fixed screen size.
+Map indicators are drawn with vector text/icons (not pixel art) at a fixed screen size. Names and bubbles are HTML elements the world view places over the canvas; the other indicators are drawn in Phaser, scaled `1/zoom`.
 
 | Thing | Near (`near`) | Mid (`mid`) | Overview (`far`) |
 |---|---|---|---|

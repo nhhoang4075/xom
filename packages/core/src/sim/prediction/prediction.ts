@@ -2,6 +2,8 @@ import { TILE_PX } from "#src/sim/map.ts";
 import {
   advanceIntent,
   type EntryVerdict,
+  type Facing,
+  facingFromInput,
   type IntentState,
   idleIntent,
   type MoveCommand,
@@ -35,6 +37,8 @@ export class AvatarPredictor {
   private prevY = 0;
   private elevation = 0;
   private zoneId: string | null = null;
+  private heading: Facing | null = null;
+  private stepped = false;
   private intent: IntentState = idleIntent();
   private confirmedIntent: IntentState = idleIntent();
   private history: RecordedTick[] = [];
@@ -53,11 +57,21 @@ export class AvatarPredictor {
     return { x: this.x, y: this.y, elevation: this.elevation, zoneId: this.zoneId };
   }
 
+  get facing(): Facing | null {
+    return this.heading;
+  }
+
+  get moving(): boolean {
+    return this.stepped;
+  }
+
   reset(x: number, y: number, zoneId: string | null, now: number, elevation = 0): void {
     this.x = this.prevX = x;
     this.y = this.prevY = y;
     this.elevation = elevation;
     this.zoneId = zoneId;
+    this.heading = null;
+    this.stepped = false;
     this.intent = idleIntent();
     this.confirmedIntent = idleIntent();
     this.history = [];
@@ -69,6 +83,7 @@ export class AvatarPredictor {
   record(tick: number, input: MoveCommand | null, now: number): void {
     const last = this.history[this.history.length - 1];
     if (last && tick <= last.tick) return;
+    if (input) this.heading = facingFromInput(input.dx, input.dy, this.heading);
     this.intent = advanceIntent(this.intent, input, tick);
     this.step(this.intent);
     this.lastTickAt = now;
@@ -128,6 +143,7 @@ export class AvatarPredictor {
     this.x = res.x;
     this.y = res.y;
     this.elevation = res.elevation;
+    this.stepped = res.moving;
     const target = zoneAtFoot(this.env.map, this.x, this.y);
     if (target !== this.zoneId && (target === null || this.env.entry(target).allow)) this.zoneId = target;
   }

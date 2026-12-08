@@ -69,7 +69,7 @@ export function Select<Value extends string = string>({
             <SelectPrimitive.Content
               className="xom-select-content"
               position="popper"
-              sideOffset={4}
+              sideOffset={8}
               data-layer={layer}
             >
               <SelectPrimitive.ScrollUpButton className="xom-select-scroll">

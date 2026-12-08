@@ -1,3 +1,4 @@
+import { PROXIMITY_OFF_TILES, PROXIMITY_ON_TILES } from "@xom/core/rules/proximity";
 import { type MapData, obstacleBlocks, type PlacedShape, TILE_PX, type TileRect } from "@xom/core/sim";
 import type Phaser from "phaser";
 import type { DoorStates } from "#src/items/door-states.ts";
@@ -11,7 +12,12 @@ const AREA_LOCK = { color: 0xffa31a, fill: 0.12, line: 0.9 } as const;
 const AREA_GATE = { color: 0xffa31a, fill: 0.4, line: 1 } as const;
 const ZONE_EDGE = { color: 0xb36bff, fill: 0, line: 0.9 } as const;
 
+const BODY_CENTRE_ABOVE_FEET_PX = 26;
+const HEAR_ON = { color: 0xffd400, fill: 0.1, line: 1 } as const;
+const HEAR_OFF = { color: 0xffd400, fill: 0, line: 0.5 } as const;
+
 type Style = { color: number; fill: number; line: number };
+type DebugAvatar = WorldPoint & { isSelf: boolean; zoneId: string | null };
 
 function drawShape(g: Phaser.GameObjects.Graphics, shape: PlacedShape, style: Style): void {
   g.fillStyle(style.color, style.fill);
@@ -77,7 +83,7 @@ export class CollisionOverlay {
     }
   }
 
-  update(footPoints: Iterable<WorldPoint>): void {
+  update(avatars: readonly DebugAvatar[]): void {
     if (!this.shown) return;
     const signature = this.doors.signature();
     if (signature !== this.signature) {
@@ -85,7 +91,9 @@ export class CollisionOverlay {
       this.redrawLayout();
     }
     this.feet.clear();
-    for (const p of footPoints)
+    const self = avatars.find((avatar) => avatar.isSelf);
+    if (self) this.drawMediaRange(self);
+    for (const p of avatars)
       drawShape(
         this.feet,
         {
@@ -97,6 +105,28 @@ export class CollisionOverlay {
         },
         FOOT_BOX,
       );
+  }
+
+  private drawMediaRange(self: DebugAvatar): void {
+    if (self.zoneId === null) {
+      for (const [tiles, style] of [
+        [PROXIMITY_ON_TILES, HEAR_ON],
+        [PROXIMITY_OFF_TILES, HEAR_OFF],
+      ] as const)
+        drawShape(
+          this.feet,
+          { type: "circle", x: self.x, y: self.y - BODY_CENTRE_ABOVE_FEET_PX, r: tiles * TILE_PX },
+          style,
+        );
+      return;
+    }
+    for (const zone of this.collision.zones) {
+      const rect = tileRectShape(zone.rect);
+      if (rect.type !== "rect") continue;
+      const inside =
+        self.x >= rect.x && self.x < rect.x + rect.w && self.y > rect.y && self.y <= rect.y + rect.h;
+      if (inside) drawShape(this.feet, rect, HEAR_ON);
+    }
   }
 
   private redrawLayout(): void {

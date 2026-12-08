@@ -284,24 +284,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --xom-color-bg: #0e0e10;
-    --xom-color-bg-subtle: #141417;
-    --xom-color-surface: #1a1a1e;
-    --xom-color-surface-raised: #222227;
-    --xom-color-surface-sunken: #141417;
-    --xom-color-surface-hover: #222227;
-    --xom-color-surface-pressed: #2b2b31;
+    --xom-color-bg: #0c0c0e;
+    --xom-color-bg-subtle: #16161a;
+    --xom-color-surface: #212127;
+    --xom-color-surface-raised: #2c2c33;
+    --xom-color-surface-sunken: #16161a;
+    --xom-color-surface-hover: #2c2c33;
+    --xom-color-surface-pressed: #36363e;
     --xom-color-surface-inverse: #f5f5f6;
     --xom-color-hud: rgba(22, 22, 26, 0.86);
     --xom-color-hud-solid: #1a1a1e;
     --xom-color-hud-border: rgba(255, 255, 255, 0.09);
     --xom-color-scrim: rgba(0, 0, 0, 0.55);
-    --xom-color-border: #2b2b31;
-    --xom-color-border-strong: #43434b;
-    --xom-color-border-control: #6e6e78;
+    --xom-color-border: #36363e;
+    --xom-color-border-strong: #4c4c56;
+    --xom-color-border-control: #767680;
     --xom-color-text: #eeeef0;
     --xom-color-text-muted: #a9a9b2;
-    --xom-color-text-subtle: #8e8e98;
+    --xom-color-text-subtle: #9696a0;
     --xom-color-text-disabled: #5a5a64;
     --xom-color-text-inverse: #141417;
     --xom-color-primary: #eeeef0;
@@ -373,24 +373,24 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --xom-color-bg: #0e0e10;
-  --xom-color-bg-subtle: #141417;
-  --xom-color-surface: #1a1a1e;
-  --xom-color-surface-raised: #222227;
-  --xom-color-surface-sunken: #141417;
-  --xom-color-surface-hover: #222227;
-  --xom-color-surface-pressed: #2b2b31;
+  --xom-color-bg: #0c0c0e;
+  --xom-color-bg-subtle: #16161a;
+  --xom-color-surface: #212127;
+  --xom-color-surface-raised: #2c2c33;
+  --xom-color-surface-sunken: #16161a;
+  --xom-color-surface-hover: #2c2c33;
+  --xom-color-surface-pressed: #36363e;
   --xom-color-surface-inverse: #f5f5f6;
   --xom-color-hud: rgba(22, 22, 26, 0.86);
   --xom-color-hud-solid: #1a1a1e;
   --xom-color-hud-border: rgba(255, 255, 255, 0.09);
   --xom-color-scrim: rgba(0, 0, 0, 0.55);
-  --xom-color-border: #2b2b31;
-  --xom-color-border-strong: #43434b;
-  --xom-color-border-control: #6e6e78;
+  --xom-color-border: #36363e;
+  --xom-color-border-strong: #4c4c56;
+  --xom-color-border-control: #767680;
   --xom-color-text: #eeeef0;
   --xom-color-text-muted: #a9a9b2;
-  --xom-color-text-subtle: #8e8e98;
+  --xom-color-text-subtle: #9696a0;
   --xom-color-text-disabled: #5a5a64;
   --xom-color-text-inverse: #141417;
   --xom-color-primary: #eeeef0;

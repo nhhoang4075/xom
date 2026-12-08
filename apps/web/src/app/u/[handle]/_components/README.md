@@ -6,6 +6,8 @@ Follow controls on the public profile.
 
 | File | Responsibility |
 | --- | --- |
+| `profile-header.tsx`, `profile-header.module.css` | `ProfileHeader`: photo, name, handle, bio, level, follower counts and the follow / message buttons (streak and message are "Sắp có"). |
+| `profile-tabs.tsx`, `profile-tabs.module.css` | `ProfileTabs`: Bài đăng, Xóm, Bộ sưu tập tabs, each "Sắp có" until the API exists. |
 | `follow-button.tsx` | `FollowButton`: follow or following toggle, built on `useOptimisticPatch`. |
 | `follow-list-dialog.tsx` | `FollowListDialog` and `FollowListItem`: paginated list of followers or following. |
 

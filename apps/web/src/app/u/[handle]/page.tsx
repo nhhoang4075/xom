@@ -4,11 +4,11 @@ import type { Profile } from "@xom/protocol";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useAuth } from "#src/providers/auth.tsx";
-import { FollowButton } from "./_components/follow-button.tsx";
 import { FollowListDialog } from "./_components/follow-list-dialog.tsx";
+import { ProfileHeader } from "./_components/profile-header.tsx";
+import { ProfileTabs } from "./_components/profile-tabs.tsx";
 
 export default function UserProfilePage() {
   const params = useParams<{ handle: string }>();
@@ -62,88 +62,15 @@ export default function UserProfilePage() {
   const displayFollowerCount =
     profile.followerCount + (currentFollowed ? 1 : 0) - (profile.followedByMe ? 1 : 0);
   return (
-    <main className="page stack">
-      <div className="card stack">
-        <div className="row" style={{ gap: "var(--xom-space-6)", alignItems: "flex-start" }}>
-          <Avatar
-            photoKey={profile.photoKey}
-            displayName={profile.displayName}
-            userId={profile.userId}
-            size={96}
-          />
-
-          <div className="stack" style={{ flex: 1, gap: "var(--xom-space-1)" }}>
-            <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-              <h1 style={{ margin: 0 }}>{profile.displayName}</h1>
-              <span className="muted" style={{ fontSize: "var(--xom-text-sm)" }}>
-                Cấp {profile.userLevel}
-              </span>
-            </div>
-            <p className="muted" style={{ margin: 0, fontSize: "var(--xom-text-sm)" }}>
-              @{profile.handle}
-            </p>
-
-            {profile.bio ? (
-              <p style={{ marginTop: "var(--xom-space-3)", marginBottom: "var(--xom-space-2)" }}>
-                {profile.bio}
-              </p>
-            ) : null}
-
-            <div
-              className="row muted"
-              style={{
-                gap: "var(--xom-space-4)",
-                fontSize: "var(--xom-text-sm)",
-                alignItems: "center",
-                marginTop: "var(--xom-space-2)",
-              }}
-            >
-              <button
-                type="button"
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  cursor: "pointer",
-                  color: "inherit",
-                  font: "inherit",
-                }}
-                onClick={() => setDialogType("followers")}
-              >
-                <strong>{displayFollowerCount}</strong> người theo dõi
-              </button>
-              <button
-                type="button"
-                style={{
-                  background: "none",
-                  border: "none",
-                  padding: 0,
-                  cursor: "pointer",
-                  color: "inherit",
-                  font: "inherit",
-                }}
-                onClick={() => setDialogType("following")}
-              >
-                <strong>{profile.followingCount}</strong> đang theo dõi
-              </button>
-
-              <FollowButton
-                targetUserId={profile.userId}
-                initialFollowedByMe={Boolean(profile.followedByMe)}
-                isMe={isMe}
-                onFollowChange={setIsFollowed}
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <Link href="/" className="btn">
-          ← Về trang chủ
-        </Link>
-      </div>
-
+    <main className="page">
+      <ProfileHeader
+        profile={profile}
+        isMe={isMe}
+        followerCount={displayFollowerCount}
+        onFollowChange={setIsFollowed}
+        onOpenFollowList={setDialogType}
+      />
+      <ProfileTabs />
       {dialogType && (
         <FollowListDialog type={dialogType} userId={profile.userId} onClose={closeFollowDialog} />
       )}

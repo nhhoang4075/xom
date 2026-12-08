@@ -44,6 +44,18 @@ describe("AvatarPredictor", () => {
     expect(end(b, tb).y).toBeCloseTo(130 + 160 * Math.SQRT1_2, 3);
   });
 
+  test("facing and walking follow the input on the same tick, without waiting for the server", () => {
+    const a = make();
+    a.reset(200, 130, null, 0);
+    expect(a.facing).toBeNull();
+    a.record(1, { dx: 1, dy: 0 }, TICK);
+    expect([a.facing, a.moving]).toEqual(["right", true]);
+    a.record(2, { dx: -1, dy: 0 }, 2 * TICK);
+    expect([a.facing, a.moving]).toEqual(["left", true]);
+    a.record(3, { dx: 0, dy: 0 }, 3 * TICK);
+    expect([a.facing, a.moving]).toEqual(["left", false]);
+  });
+
   test("intent expires INTENT_TTL_TICKS (4) ticks after its tag", () => {
     const a = make();
     a.reset(200, 130, null, 0);

@@ -60,7 +60,13 @@ export function InviteDialog({
       }
     >
       {url ? (
-        <Field label="Liên kết lời mời" readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+        <Field
+          label="Liên kết lời mời"
+          readOnly
+          autoFocus
+          value={url}
+          onFocus={(e) => e.currentTarget.select()}
+        />
       ) : failed ? (
         <FormError>Không tạo được lời mời.</FormError>
       ) : creating ? (

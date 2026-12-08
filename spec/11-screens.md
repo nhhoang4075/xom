@@ -77,12 +77,12 @@ End: if coming from an invite → go straight to the **device check** of that x�
 ```
 
 - **Components**: post composer (text + photos); `text` and `recap` posts; a "Có n bài mới" (There are n new posts) bar (does not insert and push content by itself); right column: friends who are online and which xóm they are in (click → enter that xóm), upcoming events with quick reply.
-- **States**: empty ("Theo dõi bạn bè hoặc một xóm để thấy bài ở đây" (Follow friends or a xóm to see posts here) + "Khám phá xóm" (Explore xóms)); loading: 3 skeleton cards; error: error card + "Thử lại" (Retry); no more posts: "Bạn đã xem hết" (You have seen everything).
+- **States**: empty ("Theo dõi bạn bè hoặc một xóm để thấy bài ở đây" (Follow friends or a xóm to see posts here) + "Khám phá xóm" (Explore xóms)); no xóm in the left column: "Chưa có xóm" (No xóm yet) with the same "+ Tạo xóm" (Create a xóm) row as when there are xóms; loading: 3 skeleton cards; error: error card + "Thử lại" (Retry); no more posts: "Bạn đã xem hết" (You have seen everything).
 - **Responsive**: < 1024 the right column is hidden (becomes a horizontal section at the top); < 768 the left column becomes a drawer.
 
 ### S5 · Profile
 
-Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), buttons "Theo dõi" (Follow) / "Nhắn tin" (Message); status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) (per privacy settings). Tabs: Bài đăng (Posts) · Xóm (Xóms) · Đồ đã có (Owned items). The character portrait appears next to the photo. Does **not** show a ranking of total focus hours.
+Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), buttons "Theo dõi" (Follow) / "Nhắn tin" (Message); status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) (per privacy settings). Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Owned items). The character portrait appears next to the photo. Does **not** show a ranking of total focus hours.
 
 ### S6 · Explore xóms
 
@@ -154,7 +154,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 | Xóm card | Top left | Xóm name (menu: invite, settings in this xóm, xóm administration, leave xóm), space stars, space level, xóm fund | Click the fund → xóm fund panel |
 | Room chip | Below the xóm card | Room name, room lock, shared rhythm, "Đang có lịch: …" (Scheduled now: …) | Outside rooms: "Sảnh" (Lobby) |
 | Video strip | Top middle | 160×100 video tiles of connected people (nearby or same room), at most 6 tiles + "+n"; button "Xem lưới" (View grid) | You are always the first tile (the same size as the others, can be hidden) |
-| Wallet and notifications | Top right | Xu wallet chip, bell, profile photo (menu: profile, look, status, settings, sign out) | "+5 Xu" flies out of the wallet chip |
+| Wallet and notifications | Top right | Xu wallet chip, theme switch, bell, profile photo (menu: profile, look, status, settings, sign out) | "+5 Xu" flies out of the wallet chip |
 | Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + | Hidden with the rest of the HUD (key H or "Ẩn giao diện" in the dock menu) |
 | Dock | Bottom middle | Mic, camera, screen share, emote · focus · chat, people, document cabinet, calendar, shop, "Thêm" (More) (xóm fund, edit items, device settings) | Unread badge on the chat icon |
 | Right panel | Right | One of: Chat · Người (People) · Tủ tài liệu (Document cabinet) · Kệ tài liệu (Document shelf) · Lịch (Calendar) · Cửa hàng (Shop) · Quỹ xóm (Xóm fund) · Ví (Wallet) | Entering a room with a shelf: the shelf opens by itself (collapsed) |
@@ -166,7 +166,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 
 | Panel / feature | Main content | Special states |
 |---|---|---|
-| **Chat** (F-CHT-01…06) | Channel picker: Phòng (Room) · Cả xóm (Whole xóm) · Tin riêng (Direct messages). Message list, composer (Enter sends, Shift+Enter new line), attach files (saved into the document cabinet, folder "Từ chat" (From chat)) | Outside a room: the Room channel is off. Entering a room: shows the 50 latest messages within 24 hours, divider "Tin trước khi bạn vào" (Messages before you joined). Quiet room: the composer says "Phòng yên lặng: chỉ chat" (Quiet room: chat only) |
+| **Chat** (F-CHT-01…06) | Channel picker: Phòng (Room) · Xóm (Whole xóm) · Trực tiếp (Direct messages). Message list, composer (Enter sends, Shift+Enter new line), attach files (saved into the document cabinet, folder "Từ chat" (From chat)) | Outside a room: the Room channel is off. Entering a room: shows the 50 latest messages within 24 hours, divider "Tin trước khi bạn vào" (Messages before you joined). Quiet room: the composer says "Phòng yên lặng: chỉ chat" (Quiet room: chat only) |
 | **Người** (People) (F-WLD-15, F-ECO-08, F-MED-12, F-ADM-05) | Grouped by where they are: meeting room (5), lobby (3), not in the xóm. Each row: photo, name, status, role, actions (Đi tới (Go to), Nhắn tin (Message), Cảm ơn (Thank), Theo dõi (Follow); admins: Tắt mic (Mute), Mời ra (Remove)) as icon buttons with a tooltip, on one line | Search by name. Guests have the label "Khách" (Guest) |
 | **Tủ tài liệu** (Document cabinet) (F-FIL-01, F-FIL-04) | Folders (Từ chat (From chat), …), document list, search by name, "Tải lên" (Upload), capacity "320 MB / 1 GB" | Drag and drop files into the panel. Too large: "Tệp lớn hơn 25 MB" (File larger than the limit) |
 | **Kệ tài liệu** (Document shelf) (F-FIL-02, F-FIL-03) | "Kệ Phòng Giải tích · 12 tài liệu" (Shelf of the calculus room, with its document count), shelf level, pin (level 2), "Chiếu lên máy chiếu" (Show on projector) (level 3), "Nâng cấp kệ" (Upgrade shelf) (admins) | Room without a shelf: "Phòng này chưa có kệ. Mua kệ bằng quỹ xóm (150 Xu)" (This room has no shelf yet. Buy one with the xóm fund) (only admins see the button) |

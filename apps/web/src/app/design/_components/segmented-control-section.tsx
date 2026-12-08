@@ -10,8 +10,8 @@ const RHYTHMS = [
 
 const CHANNELS = [
   { value: "zone", label: "Phòng", disabled: true },
-  { value: "space", label: "Cả xóm" },
-  { value: "direct", label: "Tin riêng" },
+  { value: "space", label: "Xóm" },
+  { value: "direct", label: "Trực tiếp" },
 ] as const;
 
 export function SegmentedControlSection() {

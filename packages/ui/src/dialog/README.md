@@ -22,7 +22,7 @@ Open and close animate opacity and transform. A body that does not fit scrolls u
 
 ## Accessibility
 
-Focus moves to the first element (the cancel button in a confirmation); the close button comes last in the DOM so it is not that element. Esc closes. Focus returns to the element that opened the dialog, with or without `trigger`. Menus, selects opened inside a dialog are raised to the dialog layer.
+Focus moves to the first element (the cancel button in a confirmation); the close button comes last in the DOM so it is not that element. When the body and the actions have nothing to focus yet (content still loading), the dialog itself takes the focus, not the close button. Esc closes. Focus returns to the element that opened the dialog, with or without `trigger`. Menus, selects opened inside a dialog are raised to the dialog layer.
 
 ## Tokens
 

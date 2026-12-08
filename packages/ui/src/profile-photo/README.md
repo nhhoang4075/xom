@@ -25,7 +25,7 @@ The photo is named after the person; the presence mark has its own Vietnamese na
 
 ## Tokens
 
-`photo-1` to `photo-8` with their `-text` pairs (checked in `tokens/contrast.test.ts`), `presence-*`, `surface`, `bg-subtle`.
+`photo-1` to `photo-8` with their `-text` pairs (checked in `tokens/contrast.test.ts`), `presence-*`, `surface`, `bg-subtle`, `border` (1px ring so a white photo stays visible on a white surface).
 
 ## Testing
 

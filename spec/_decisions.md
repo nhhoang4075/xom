@@ -796,3 +796,63 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the bound is 100 ms; the test measures the worst target of the team_office map (best of 5 runs per target).
 - Reason: on the shared CI runner the same code measures between 29 and 66 ms, so a 50 ms bound failed the build at random. Measured on a developer laptop the worst case is about 25 ms, and a click that takes 100 ms is still not noticeable.
 - Cost: a real slowdown between 50 and 100 ms is no longer caught by the test.
+
+## Empty xóm list in the left column (project owner decided 08/12/2026)
+
+- Original choice: the empty list showed "Bạn chưa ở trong xóm nào" with a button (`spec/10-ui.md`, component table: empty state = illustration + 1 sentence + 1 button).
+- Decision: the sentence is "Chưa có xóm"; the action is the same "+ Tạo xóm" row the list shows when it has xóms, not a separate button.
+- Reason: the create action stays in one place and looks the same in both states.
+
+## Wider steps between the dark theme surfaces (project owner decided 08/12/2026)
+
+- Original choice (dark): `bg` #0E0E10, `bg-subtle` #141417, `surface` #1A1A1E, `surface-raised` #222227, `border` / `border-strong` #2B2B31 / #43434B, `border-control` #6E6E78, `text-subtle` #8E8E98.
+- Decision: #0C0C0E, #16161A, #212127, #2C2C33, #36363E / #4C4C56, #767680, #9696A0. The light theme and the HUD cards do not change.
+- Reason: the four surface levels looked the same on screen; `text-subtle` and `border-control` are lighter to keep their contrast on the new surfaces.
+
+## Names and chat bubbles are HTML over the canvas (project owner decided 08/12/2026)
+
+- Original choice: `spec/12-world.md` §6 drew every map indicator in Phaser.
+- Decision: character names and chat bubbles are HTML elements placed over the canvas by the world view; the other indicators stay in Phaser.
+- Reason: text drawn in the canvas looks blurred on high density screens; the owner asked for bubbles to be as sharp as names.
+
+## Longer chat bubbles on the map (project owner decided 08/12/2026)
+
+- Original choice: at most 2 lines (`spec/10-ui.md`), built as 90 characters and 180 px wide.
+- Decision: at most 3 lines, 120 characters, 200 px wide. The zoomed-out bubble stays 1 line; the 4 second lifetime does not change.
+- Reason: ordinary sentences were cut off.
+
+## Destination marker for click-to-walk (project owner decided 08/12/2026)
+
+- Original choice: the route was shown as faint dots only.
+- Decision: four corners in the accent colour (no circle) frame the spot where the walk will stop (the clicked point, or the nearest reachable spot); they close in when set and then pulse until arrival. Reduced motion keeps it still.
+- Reason: the clicked destination was hard to see.
+
+## Chat channel "Tin riêng" is renamed "Trực tiếp" (project owner decided 08/12/2026)
+
+- Original choice: the third chat channel was labelled "Tin riêng" (`spec/10-ui.md`, `spec/11-screens.md`).
+- Decision: the label is "Trực tiếp" (Direct messages), and the "Cả xóm" channel is labelled "Xóm". The glossary's meaning does not change.
+- Reason: the owner preferred this wording.
+
+## Theme switch also in the in-xóm HUD (project owner decided 08/12/2026)
+
+- Original choice: the theme could only be changed outside a xóm (top bar) or in Settings → Giao diện; the in-xóm cluster had wallet, bell and profile photo.
+- Decision: the account cluster in a xóm gets the same Sáng / Tối / Hệ thống switch, between the wallet chip and the bell.
+- Reason: the owner could not change the theme while inside a xóm.
+
+## Profile tab "Đồ đã có" is renamed "Bộ sưu tập" (project owner decided 08/12/2026)
+
+- Original choice: the third profile tab (S5) was labelled "Đồ đã có" (Owned items).
+- Decision: the label is "Bộ sưu tập" (Collection). Its content does not change.
+- Reason: the owner preferred this wording.
+
+## Names on the map are cut with an ellipsis (project owner decided 08/12/2026)
+
+- Original choice: the name above a character was never cut, so a long display name ran across the map.
+- Decision: the name is at most 180 px wide and ends with an ellipsis when it does not fit.
+- Reason: a long name covered the surroundings.
+
+## Your own name on the map is highlighted (project owner decided 08/12/2026)
+
+- Original choice: every name above a character looked the same.
+- Decision: your own name is bold, in `accent-soft-text` on an `accent-soft` pill; other names keep the plain text colour.
+- Reason: to tell which character is you, including in screenshots.

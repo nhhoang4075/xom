@@ -34,7 +34,7 @@ describe("chat bubble lifetime (spec/12 §6, spec/04 §9: 4 seconds)", () => {
 
 describe("level of detail (spec/12 §6)", () => {
   test("near: the bubble has up to 2 lines; mid: 1 line, shortened; far: hidden", () => {
-    expect(bubbleLines("near")).toBe(2);
+    expect(bubbleLines("near")).toBe(3);
     expect(bubbleLines("mid")).toBe(1);
     expect(bubbleVisible("near", bubble, 11_000)).toBe(true);
     expect(bubbleVisible("mid", bubble, 11_000)).toBe(true);
@@ -42,7 +42,7 @@ describe("level of detail (spec/12 §6)", () => {
   });
   test("a long text is cut with an ellipsis, shorter at mid zoom, and line breaks are flattened", () => {
     const long = "a".repeat(300);
-    expect(bubbleText(long, "near")).toHaveLength(90);
+    expect(bubbleText(long, "near")).toHaveLength(120);
     expect(bubbleText(long, "near").endsWith("…")).toBe(true);
     expect(bubbleText(long, "mid")).toHaveLength(28);
     expect(bubbleText("một\n\nhai   ba", "near")).toBe("một hai ba");

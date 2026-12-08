@@ -295,24 +295,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --xom-color-bg: #0e0e10;
-    --xom-color-bg-subtle: #141417;
-    --xom-color-surface: #1a1a1e;
-    --xom-color-surface-raised: #222227;
-    --xom-color-surface-sunken: #141417;
-    --xom-color-surface-hover: #222227;
-    --xom-color-surface-pressed: #2b2b31;
+    --xom-color-bg: #0c0c0e;
+    --xom-color-bg-subtle: #16161a;
+    --xom-color-surface: #212127;
+    --xom-color-surface-raised: #2c2c33;
+    --xom-color-surface-sunken: #16161a;
+    --xom-color-surface-hover: #2c2c33;
+    --xom-color-surface-pressed: #36363e;
     --xom-color-surface-inverse: #f5f5f6;
     --xom-color-hud: rgba(22, 22, 26, 0.86);
     --xom-color-hud-solid: #1a1a1e;
     --xom-color-hud-border: rgba(255, 255, 255, 0.09);
     --xom-color-scrim: rgba(0, 0, 0, 0.55);
-    --xom-color-border: #2b2b31;
-    --xom-color-border-strong: #43434b;
-    --xom-color-border-control: #6e6e78;
+    --xom-color-border: #36363e;
+    --xom-color-border-strong: #4c4c56;
+    --xom-color-border-control: #767680;
     --xom-color-text: #eeeef0;
     --xom-color-text-muted: #a9a9b2;
-    --xom-color-text-subtle: #8e8e98;
+    --xom-color-text-subtle: #9696a0;
     --xom-color-text-disabled: #5a5a64;
     --xom-color-text-inverse: #141417;
     --xom-color-primary: #eeeef0;
@@ -384,24 +384,24 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --xom-color-bg: #0e0e10;
-  --xom-color-bg-subtle: #141417;
-  --xom-color-surface: #1a1a1e;
-  --xom-color-surface-raised: #222227;
-  --xom-color-surface-sunken: #141417;
-  --xom-color-surface-hover: #222227;
-  --xom-color-surface-pressed: #2b2b31;
+  --xom-color-bg: #0c0c0e;
+  --xom-color-bg-subtle: #16161a;
+  --xom-color-surface: #212127;
+  --xom-color-surface-raised: #2c2c33;
+  --xom-color-surface-sunken: #16161a;
+  --xom-color-surface-hover: #2c2c33;
+  --xom-color-surface-pressed: #36363e;
   --xom-color-surface-inverse: #f5f5f6;
   --xom-color-hud: rgba(22, 22, 26, 0.86);
   --xom-color-hud-solid: #1a1a1e;
   --xom-color-hud-border: rgba(255, 255, 255, 0.09);
   --xom-color-scrim: rgba(0, 0, 0, 0.55);
-  --xom-color-border: #2b2b31;
-  --xom-color-border-strong: #43434b;
-  --xom-color-border-control: #6e6e78;
+  --xom-color-border: #36363e;
+  --xom-color-border-strong: #4c4c56;
+  --xom-color-border-control: #767680;
   --xom-color-text: #eeeef0;
   --xom-color-text-muted: #a9a9b2;
-  --xom-color-text-subtle: #8e8e98;
+  --xom-color-text-subtle: #9696a0;
   --xom-color-text-disabled: #5a5a64;
   --xom-color-text-inverse: #141417;
   --xom-color-primary: #eeeef0;
@@ -662,7 +662,7 @@ a{color:inherit;text-decoration:none}
 .skel{background:var(--xom-color-bg-subtle);border-radius:8px;height:12px}
 
 /* app top bar and page frame */
-.appbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:1120px;z-index:20;height:52px;display:flex;align-items:center;gap:6px;padding:0 8px 0 16px;background:var(--xom-color-hud);backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--xom-color-hud-border);border-radius:16px;box-shadow:var(--xom-shadow-sm)}
+.appbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:1120px;z-index:20;height:52px;display:flex;align-items:center;gap:6px;padding:0 8px 0 16px;background:var(--xom-color-surface);border:1px solid var(--xom-color-border);border-radius:16px;box-shadow:var(--xom-shadow-sm)}
 .appbar .logo{font-weight:600;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;margin-right:12px}
 .logo-mark{width:24px;height:24px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cpath%20fill%3D%22%233D53D3%22%20stroke%3D%22%233D53D3%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20d%3D%22M24%206l18%2014v17H22l-12%207v-7H6V20z%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2228%22%20r%3D%223.2%22%20fill%3D%22%23FFFFFF%22/%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2228%22%20r%3D%223.2%22%20fill%3D%22%23F0A818%22/%3E%3C/svg%3E") center/contain no-repeat;flex:none}
 .appbar .nl{padding:6px 12px;border-radius:999px;font-size:14px;font-weight:500;color:var(--xom-color-text-muted)}
@@ -1027,11 +1027,11 @@ body{background:#e8e8ec}
     <div class="card col g16">
       <div class="lbl">Điều khiển phân đoạn (2 đến 4 lựa chọn)</div>
       <div class="seg"><span class="on">Tự do</span><span>25/5</span><span>50/10</span></div>
-      <div class="seg"><span class="on">Phòng</span><span>Cả xóm</span><span>Tin riêng</span></div>
-      <div class="seg"><span class="off">Phòng</span><span class="on">Cả xóm</span><span>Tin riêng</span></div>
+      <div class="seg"><span class="on">Phòng</span><span>Xóm</span><span>Trực tiếp</span></div>
+      <div class="seg"><span class="off">Phòng</span><span class="on">Xóm</span><span>Trực tiếp</span></div>
       <p class="hint">Khi không ở trong phòng, "Phòng" bị làm mờ, tooltip "Bạn đang không ở trong phòng nào".</p>
       <div class="lbl" style="margin-top:6px">Thẻ tab</div>
-      <div class="tabs"><span class="on">Bài đăng</span><span>Xóm</span><span>Đồ đã có</span></div>
+      <div class="tabs"><span class="on">Bài đăng</span><span>Xóm</span><span>Bộ sưu tập</span></div>
       <div class="pilltabs"><span class="on">Tất cả</span><span>Nhắc đến</span><span>Sự kiện</span><span>Xóm</span></div>
     </div>
   </div>
@@ -1215,6 +1215,7 @@ body{background:#e8e8ec}
 <div class="spec-note"><div><b>Từ spec:</b> 3 cột: xóm của tôi · bài đăng · đang online và sự kiện sắp tới; ô soạn bài, bài recap và text, thanh "Có 3 bài mới". Bài sự kiện hiện ở dạng thẻ sự kiện (QUESTIONS: spec chỉ có bài text và recap, bài sự kiện lấy từ khung ASCII của S4).</div><div><b>Trạng thái:</b> bên dưới: trống, đang tải, lỗi, hết bài. Dưới 1024 cột phải ẩn, dưới 768 cột trái thành ngăn kéo.</div></div>
 <div class="tray" style="margin-top:12px"><div class="grid g2" style="gap:8px">
 <div class="card"><div class="empty"><span data-ic class="ill"><svg class="i i24"><use href="#home"/></svg></span><p>Theo dõi bạn bè hoặc một xóm để thấy bài ở đây</p><button class="btn accent">Khám phá xóm</button></div></div>
+<div class="card p12"><span class="eyebrow" style="padding:4px 8px">Xóm của tôi</span><div class="empty"><span data-ic class="ill"><svg class="i i24"><use href="#home"/></svg></span><p>Chưa có xóm</p></div><ul class="sidelist"><li><svg class="i i16"><use href="#plus"/></svg>Tạo xóm</li><li><svg class="i i16"><use href="#link"/></svg>Tham gia xóm</li></ul></div>
 <div class="col" style="gap:8px"><div class="card col" style="gap:10px"><div class="row g12"><span class="skel" style="width:36px;height:36px;border-radius:50%"></span><div class="col grow" style="gap:6px"><span class="skel" style="width:40%"></span><span class="skel" style="width:25%"></span></div></div><span class="skel" style="height:80px"></span></div><div class="card col" style="gap:10px"><div class="row g12"><span class="skel" style="width:36px;height:36px;border-radius:50%"></span><div class="col grow" style="gap:6px"><span class="skel" style="width:40%"></span><span class="skel" style="width:25%"></span></div></div><span class="skel" style="height:80px"></span></div><span class="eyebrow" style="align-self:center">Đang tải: 3 thẻ khung xương</span></div>
 <div class="card"><div class="empty"><span data-ic class="ill" style="color:var(--xom-color-danger-text);background:var(--xom-color-danger-soft)"><svg class="i i24"><use href="#flag"/></svg></span><p>Không tải được bảng tin.</p><button class="btn">Thử lại</button></div></div>
 <div class="card"><div class="empty" style="padding:48px 16px"><hr class="hr" style="width:120px"><p class="t-sm">Bạn đã xem hết</p></div></div>
@@ -1223,14 +1224,14 @@ body{background:#e8e8ec}
 <div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/u/lan</span><span class="code">S5</span></div>
 <div class="screen" style="--h:600px"><div class="appbar"><span class="logo"><span class="logo-mark"></span>Xóm</span><span class="nl">Bảng tin</span><span class="nl">Khám phá</span><span class="search"><svg class="i i16"><use href="#search"/></svg>Tìm…<span class="kbd">⌘K</span></span><span data-ic class="ibtn"><svg class="i"><use href="#sun"/></svg></span><span class="ibtn"><svg class="i"><use href="#bell"/></svg><span class="count">3</span></span><span class="av a2" style="--s:34px">LN</span></div><div class="page"><div class="page-in"><div class="card p24"><div class="row g24" style="align-items:flex-start"><div class="row g12"><span class="av a2" style="--s:96px;font-size:36px">LN<span class="pr" style="width:18px;height:18px;right:2px;bottom:2px"></span></span><div style="position:relative;width:96px;height:96px;border-radius:24px;overflow:hidden"><div class="map" style="background:#e6dccb"><div class="chr" style="left:calc(50% - 9px);top:34%;--c:#7489f1;transform:scale(1.8);transform-origin:50% 100%"></div></div></div></div>
 <div class="col grow" style="gap:6px"><h1 class="t-3xl">Lan Nguyễn</h1><span class="mono muted">@lan</span><p class="t-sm" style="max-width:480px">Sinh viên năm hai, thích cấu trúc dữ liệu và những buổi học nhóm kéo dài đến khuya.</p>
-<div class="row g16" style="margin-top:6px"><div style="width:260px"><div class="row between t-xs"><span class="w5">Cấp 7</span><span class="mono muted">1.240 / 1.600 XP</span></div><div class="bar thick" style="margin-top:6px;--p:77%"><i></i></div></div><span class="row g4 w5" style="color:var(--xom-color-warning-text)"><svg class="i i16"><use href="#flame"/></svg><span class="mono">12</span> ngày liên tiếp</span></div>
+<div class="row g16" style="margin-top:6px"><div style="width:260px"><div class="row between t-xs"><span class="w5">Cấp 7</span><span class="mono muted">1.240 / 1.600 XP</span></div><div class="bar thick" style="margin-top:6px;--p:77%"><i></i></div></div><span class="row g4 w5" style="color:var(--xom-color-warning-text)"><svg class="i i16"><use href="#flame"/></svg><span class="mono">12</span> ngày</span></div>
 <div class="row g8 t-sm muted" style="margin-top:6px"><span class="av a3" style="--s:10px"></span>Đang ở Nhóm CTDL · Phòng họp A</div></div>
-<div class="row g8"><button class="btn accent">Theo dõi</button><button class="btn">Nhắn tin</button></div></div></div><div class="tabs" style="margin-top:20px"><span class="on">Bài đăng</span><span>Xóm</span><span>Đồ đã có</span></div><div class="col" style="gap:12px;margin-top:16px;max-width:680px"><div class="card"><div class="row g12"><span class="av a2" style="--s:36px">L</span><div class="grow"><div class="t-sm"><span class="w5">Lan</span> <span class="muted">· Nhóm CTDL · hôm qua</span></div></div><span data-ic class="ibtn"><svg class="i i16"><use href="#more"/></svg></span></div><p class="t-sm" style="margin-top:10px">Vừa xong bài tập cây AVL, cảm ơn Hà đã giải thích phần xoay cây.</p><div class="row g16 t-sm muted" style="margin-top:12px"><span class="row g4"><svg class="i i16"><use href="#heart"/></svg><span class="mono">7</span></span><span class="row g4"><svg class="i i16"><use href="#chat"/></svg><span class="mono">3</span></span></div></div></div></div></div></div>
+<div class="row g8"><button class="btn accent">Theo dõi</button><button class="btn">Nhắn tin</button></div></div></div><div class="tabs" style="margin-top:20px"><span class="on">Bài đăng</span><span>Xóm</span><span>Bộ sưu tập</span></div><div class="col" style="gap:12px;margin-top:16px;max-width:680px"><div class="card"><div class="row g12"><span class="av a2" style="--s:36px">L</span><div class="grow"><div class="t-sm"><span class="w5">Lan</span> <span class="muted">· Nhóm CTDL · hôm qua</span></div></div><span data-ic class="ibtn"><svg class="i i16"><use href="#more"/></svg></span></div><p class="t-sm" style="margin-top:10px">Vừa xong bài tập cây AVL, cảm ơn Hà đã giải thích phần xoay cây.</p><div class="row g16 t-sm muted" style="margin-top:12px"><span class="row g4"><svg class="i i16"><use href="#heart"/></svg><span class="mono">7</span></span><span class="row g4"><svg class="i i16"><use href="#chat"/></svg><span class="mono">3</span></span></div></div></div></div></div></div>
 </div>
-<div class="spec-note"><div><b>Từ spec:</b> ảnh đại diện 96 + chân dung nhân vật, tên, @handle, bio, cấp + thanh XP, chuỗi ngày (ngọn lửa), "Theo dõi" / "Nhắn tin", dòng trạng thái, tab Bài đăng · Xóm · Đồ đã có. Không có bảng xếp hạng giờ tập trung.</div><div><b>Trạng thái:</b> dòng trạng thái theo cài đặt riêng tư; tab Xóm và Đồ đã có ở dưới.</div></div>
+<div class="spec-note"><div><b>Từ spec:</b> ảnh đại diện 96 + chân dung nhân vật, tên, @handle, bio, cấp + thanh XP, chuỗi ngày (ngọn lửa), "Theo dõi" / "Nhắn tin", dòng trạng thái, tab Bài đăng · Xóm · Bộ sưu tập. Không có bảng xếp hạng giờ tập trung.</div><div><b>Trạng thái:</b> dòng trạng thái theo cài đặt riêng tư; tab Xóm và Bộ sưu tập ở dưới.</div></div>
 <div class="tray" style="margin-top:12px"><div class="grid g2" style="gap:8px">
-<div class="card p16"><div class="tabs"><span>Bài đăng</span><span class="on">Xóm</span><span>Đồ đã có</span></div><ul class="list" style="margin-top:8px"><li class="tall"><span class="av a2" style="--s:36px">N</span><div class="grow"><div class="w5">Nhóm CTDL</div><div class="t-xs muted">12 người online</div></div><span class="badge"></span></li><li class="tall"><span class="av a3" style="--s:36px">C</span><div class="grow"><div class="w5">CLB Lập trình</div><div class="t-xs muted">24 người online</div></div><span class="badge"></span></li><li class="tall"><span class="av a4" style="--s:36px">N</span><div class="grow"><div class="w5">Nhà chung</div><div class="t-xs muted">8 thành viên</div></div><span class="badge owner">Chủ xóm</span></li></ul></div>
-<div class="card p16"><div class="tabs"><span>Bài đăng</span><span>Xóm</span><span class="on">Đồ đã có</span></div><div class="grid" style="grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px"><div class="col" style="align-items:center;gap:6px"><span style="width:100%;aspect-ratio:1;border-radius:12px;background:#dfe5ff"></span><span class="t-xs muted">Áo hoodie</span></div><div class="col" style="align-items:center;gap:6px"><span style="width:100%;aspect-ratio:1;border-radius:12px;background:#ffedb0"></span><span class="t-xs muted">Mũ len</span></div><div class="col" style="align-items:center;gap:6px"><span style="width:100%;aspect-ratio:1;border-radius:12px;background:#d9f2e3"></span><span class="t-xs muted">Tóc búi</span></div><div class="col" style="align-items:center;gap:6px"><span style="width:100%;aspect-ratio:1;border-radius:12px;background:#fadfd3"></span><span class="t-xs muted">Áo sơ mi</span></div></div></div>
+<div class="card p16"><div class="tabs"><span>Bài đăng</span><span class="on">Xóm</span><span>Bộ sưu tập</span></div><ul class="list" style="margin-top:8px"><li class="tall"><span class="av a2" style="--s:36px">N</span><div class="grow"><div class="w5">Nhóm CTDL</div><div class="t-xs muted">12 người online</div></div><span class="badge"></span></li><li class="tall"><span class="av a3" style="--s:36px">C</span><div class="grow"><div class="w5">CLB Lập trình</div><div class="t-xs muted">24 người online</div></div><span class="badge"></span></li><li class="tall"><span class="av a4" style="--s:36px">N</span><div class="grow"><div class="w5">Nhà chung</div><div class="t-xs muted">8 thành viên</div></div><span class="badge owner">Chủ xóm</span></li></ul></div>
+<div class="card p16"><div class="tabs"><span>Bài đăng</span><span>Xóm</span><span class="on">Bộ sưu tập</span></div><div class="grid" style="grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px"><div class="col" style="align-items:center;gap:6px"><span style="width:100%;aspect-ratio:1;border-radius:12px;background:#dfe5ff"></span><span class="t-xs muted">Áo hoodie</span></div><div class="col" style="align-items:center;gap:6px"><span style="width:100%;aspect-ratio:1;border-radius:12px;background:#ffedb0"></span><span class="t-xs muted">Mũ len</span></div><div class="col" style="align-items:center;gap:6px"><span style="width:100%;aspect-ratio:1;border-radius:12px;background:#d9f2e3"></span><span class="t-xs muted">Tóc búi</span></div><div class="col" style="align-items:center;gap:6px"><span style="width:100%;aspect-ratio:1;border-radius:12px;background:#fadfd3"></span><span class="t-xs muted">Áo sơ mi</span></div></div></div>
 </div></div>
 <div class="sub"><h3>S6 · Khám phá xóm</h3><span class="eyebrow">/spaces</span></div>
 <div class="frame">
@@ -1623,7 +1624,7 @@ body{background:#e8e8ec}
 <button class="btn pill icon hud" aria-label="Xem lưới" style="position:relative;align-self:center;width:36px;padding:0"><svg class="i i16"><use href="#monitor"/></svg></button>
 </div><div class="hud pill" style="right:16px;top:16px;display:flex;align-items:center;gap:4px;padding:3px 5px 3px 14px;height:44px">
 <span class="row g4 w5"><i class="coin"></i><span class="mono">1.240</span></span>
-<span class="ibtn" style="margin-left:6px"><svg class="i"><use href="#bell"/></svg><span class="count red">2</span></span><span class="av a2" style="--s:34px">B<i class="pr"></i></span></div>
+<span data-ic class="ibtn" style="margin-left:6px"><svg class="i"><use href="#sun"/></svg></span><span class="ibtn"><svg class="i"><use href="#bell"/></svg><span class="count red">2</span></span><span class="av a2" style="--s:34px">B<i class="pr"></i></span></div>
 <div class="mono w5" style="position:absolute;right:130px;top:62px;z-index:10;background:var(--xom-color-coin-soft);color:var(--xom-color-coin-text);padding:2px 10px;border-radius:999px;font-size:13px;display:flex;gap:4px;align-items:center"><i class="coin" style="width:12px;height:12px"></i>+5 Xu</div><div class="hud" style="left:16px;bottom:16px;width:208px;height:144px;overflow:hidden">
 <div style="position:absolute;inset:0 0 36px 0;background:#d9eadd">
 <div style="position:absolute;left:10px;top:22px;width:170px;height:70px;background:#e6dccb;border-radius:4px"></div>
@@ -1677,12 +1678,12 @@ body{background:#e8e8ec}
 <button class="btn pill icon hud" aria-label="Xem lưới" style="position:relative;align-self:center;width:36px;padding:0"><svg class="i i16"><use href="#monitor"/></svg></button>
 </div><div class="hud pill" style="right:16px;top:16px;display:flex;align-items:center;gap:4px;padding:3px 5px 3px 14px;height:44px">
 <span class="row g4 w5"><i class="coin"></i><span class="mono">1.240</span></span>
-<span class="ibtn" style="margin-left:6px"><svg class="i"><use href="#bell"/></svg><span class="count red">2</span></span><span class="av a2" style="--s:34px">B<i class="pr"></i></span></div>
+<span data-ic class="ibtn" style="margin-left:6px"><svg class="i"><use href="#sun"/></svg></span><span class="ibtn"><svg class="i"><use href="#bell"/></svg><span class="count red">2</span></span><span class="av a2" style="--s:34px">B<i class="pr"></i></span></div>
 
 <div class="hud" style="left:16px;top:84px;padding:8px 14px;width:244px"><div class="row g4 t-sm"><span class="w6">Phòng họp A</span><span class="muted">· Trò chuyện</span></div><div class="row between t-xs" style="margin-top:2px"><span>5 người</span><span class="row g4"><svg class="i i16"><use href="#lock"/></svg>Khoá phòng<span class="switch" style="margin-left:4px"></span></span></div><div class="row g4 t-xs muted" style="margin-top:2px"><span class="ring" style="--p:62;width:16px;height:16px"></span>Tập trung <span class="mono">18:24</span> · 25/5</div></div>
 <div class="hud panel" style="">
 <div class="panel-h" style="padding-bottom:6px"><div class="t-xl grow">Trò chuyện</div><button class="btn ghost icon sm" aria-label="Đóng"><svg class="i"><use href="#x"/></svg></button></div>
-<div style="padding:0 16px 10px"><div class="seg" style="display:flex"><span class="on grow" style="text-align:center">Phòng</span><span class="grow" style="text-align:center">Cả xóm</span><span class="grow" style="text-align:center">Tin riêng</span></div></div>
+<div style="padding:0 16px 10px"><div class="seg" style="display:flex"><span class="on grow" style="text-align:center">Phòng</span><span class="grow" style="text-align:center">Xóm</span><span class="grow" style="text-align:center">Trực tiếp</span></div></div>
 <hr class="hr">
 <div class="grow col" style="padding:12px 16px;gap:8px;overflow:hidden;justify-content:flex-end">
 <div class="col" style="gap:8px;opacity:.7"><div class="bub ot"><span class="t-xs muted">Hà · 19:48</span><br>Slide chương 4 đã có trong tủ tài liệu</div><div class="bub ot">Ai làm phần cây AVL?</div></div>
@@ -1698,7 +1699,7 @@ body{background:#e8e8ec}
 <i class="sep"></i>
 <span data-ic class="db on"><svg class="i"><use href="#chat"/></svg></span><span data-ic class="db"><svg class="i"><use href="#users"/></svg></span><span data-ic class="db"><svg class="i"><use href="#cabinet"/></svg></span><span data-ic class="db"><svg class="i"><use href="#cal"/></svg></span><span data-ic class="db"><svg class="i"><use href="#shop"/></svg></span><span data-ic class="db"><svg class="i"><use href="#more"/></svg></span>
 </div></div></div>
-<div class="spec-note"><div><b>Từ spec:</b> thẻ nổi bên phải rộng 360, cao từ dưới thanh trên tới trên dock; Phòng · Cả xóm · Tin riêng; bong bóng của bạn nằm bên phải trên accent-soft, người khác bên trái; dải phân cách &quot;Tin trước khi bạn vào&quot;; Enter gửi, Shift+Enter xuống dòng.</div><div><b>Trạng thái:</b> phòng đang có người; ngoài phòng thì ô Phòng bị tắt kèm gợi ý &quot;Bạn đang không ở trong phòng nào&quot;.</div></div>
+<div class="spec-note"><div><b>Từ spec:</b> thẻ nổi bên phải rộng 360, cao từ dưới thanh trên tới trên dock; Phòng · Xóm · Trực tiếp; bong bóng của bạn nằm bên phải trên accent-soft, người khác bên trái; dải phân cách &quot;Tin trước khi bạn vào&quot;; Enter gửi, Shift+Enter xuống dòng.</div><div><b>Trạng thái:</b> phòng đang có người; ngoài phòng thì ô Phòng bị tắt kèm gợi ý &quot;Bạn đang không ở trong phòng nào&quot;.</div></div>
 <div class="eyebrow" style="margin:0 0 6px 4px">(c) Bảng bên phải: Người · Tủ tài liệu · Kệ tài liệu · Lịch · Ví · Cửa hàng · Quỹ xóm</div>
 <div class="grid g2" style="gap:12px">
 <div><div class="eyebrow" style="margin:0 0 6px 4px">Người</div><div class="frame"><div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/s/nhom-ctdl</span><span class="code">S10</span></div><div class="screen" style="--h:640px;"><div class="map"><div class="floor" style="left:20px;top:40px;width:560px;height:520px;--f:#e6dccb"></div><div class="floor" style="left:40px;top:70px;width:220px;height:170px;--f:#eef1ff"></div><div class="lbl" style="left:50px;top:78px">Phòng họp A</div><div class="wall" style="left:36px;top:66px;width:228px;height:6px"></div><div class="wall" style="left:36px;top:66px;width:6px;height:178px"></div><div class="wall" style="left:258px;top:66px;width:6px;height:178px"></div><div class="wall" style="left:36px;top:238px;width:92px;height:6px"></div><div class="wall" style="left:172px;top:238px;width:92px;height:6px"></div><div class="item" style="left:80px;top:100px;width:110px;height:30px;--c:#a98f6a;"></div><div class="chr" style="left:110px;top:160px;--c:#f0a818"></div><div class="nm" style="left:119px;top:191px">An</div><div class="chr" style="left:190px;top:170px;--c:#45bf76"></div><div class="nm" style="left:199px;top:201px">Hà</div><div class="chr" style="left:100px;top:330px;--c:#9d7bf2"></div><div class="nm" style="left:109px;top:361px">Vy</div><div class="chr me" style="left:220px;top:400px;--c:var(--xom-color-accent)"></div><div class="nm" style="left:229px;top:431px">Bạn</div></div><div class="hud panel" style="top:16px;bottom:16px;right:16px"><div class="panel-h"><div class="grow"><div class="t-xl">Người</div><div class="t-xs muted">12 người trong xóm</div></div><button class="btn ghost icon sm" aria-label="Đóng"><svg class="i"><use href="#x"/></svg></button></div>
@@ -1711,7 +1712,7 @@ body{background:#e8e8ec}
 <li class="tall"><span class="av a2" style="--s:32px">B<i class="pr"></i></span><div class="grow"><div class="w5 t-sm">Bạn</div><div class="t-xs muted">Trực tuyến</div></div></li></ul>
 <div class="eyebrow-side" style="margin-top:6px">Sảnh · 3</div><ul class="list" style="padding:0 8px">
 <li class="tall" style=""><span class="av a7" style="--s:32px">T<i class="pr"></i></span><div class="grow"><div class="row g4"><span class="w5 t-sm">Tú</span></div><div class="t-xs muted">Trực tuyến</div></div></li><li class="tall" style=""><span class="av a8" style="--s:32px">K<i class="pr busy"></i></span><div class="grow"><div class="row g4"><span class="w5 t-sm">Khoa</span><span class="badge guest">Khách</span></div><div class="t-xs muted">Bận</div></div></li><li class="tall" style=""><span class="av a6" style="--s:32px">L<i class="pr away"></i></span><div class="grow"><div class="row g4"><span class="w5 t-sm">Lan</span></div><div class="t-xs muted">Vắng mặt</div></div></li></ul>
-<div class="eyebrow-side" style="margin-top:6px">Không ở trong xóm · 4</div><ul class="list" style="padding:0 8px;opacity:.7"><li class="tall" style=""><span class="av a8" style="--s:32px">P<i class="pr off"></i></span><div class="grow"><div class="row g4"><span class="w5 t-sm">Phúc</span></div><div class="t-xs muted">Hoạt động 2 giờ trước</div></div></li></ul></div></div></div></div></div><div><div class="eyebrow" style="margin:0 0 6px 4px">Tủ tài liệu</div><div class="frame"><div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/s/nhom-ctdl</span><span class="code">S10</span></div><div class="screen" style="--h:640px;"><div class="map"><div class="floor" style="left:20px;top:40px;width:560px;height:520px;--f:#e6dccb"></div><div class="floor" style="left:40px;top:70px;width:220px;height:170px;--f:#eef1ff"></div><div class="lbl" style="left:50px;top:78px">Phòng họp A</div><div class="wall" style="left:36px;top:66px;width:228px;height:6px"></div><div class="wall" style="left:36px;top:66px;width:6px;height:178px"></div><div class="wall" style="left:258px;top:66px;width:6px;height:178px"></div><div class="wall" style="left:36px;top:238px;width:92px;height:6px"></div><div class="wall" style="left:172px;top:238px;width:92px;height:6px"></div><div class="item" style="left:80px;top:100px;width:110px;height:30px;--c:#a98f6a;"></div><div class="chr" style="left:110px;top:160px;--c:#f0a818"></div><div class="nm" style="left:119px;top:191px">An</div><div class="chr" style="left:190px;top:170px;--c:#45bf76"></div><div class="nm" style="left:199px;top:201px">Hà</div><div class="chr" style="left:100px;top:330px;--c:#9d7bf2"></div><div class="nm" style="left:109px;top:361px">Vy</div><div class="chr me" style="left:220px;top:400px;--c:var(--xom-color-accent)"></div><div class="nm" style="left:229px;top:431px">Bạn</div></div><div class="hud panel" style="top:16px;bottom:16px;right:16px"><div class="panel-h"><div class="grow"><div class="t-xl">Tủ tài liệu</div></div><button class="btn accent sm" ><svg class="i i16"><use href="#upload"/></svg>Tải lên</button><button class="btn ghost icon sm" aria-label="Đóng"><svg class="i"><use href="#x"/></svg></button></div>
+<div class="eyebrow-side" style="margin-top:6px">Ngoại tuyến · 4</div><ul class="list" style="padding:0 8px;opacity:.7"><li class="tall" style=""><span class="av a8" style="--s:32px">P<i class="pr off"></i></span><div class="grow"><div class="row g4"><span class="w5 t-sm">Phúc</span></div><div class="t-xs muted">Hoạt động 2 giờ trước</div></div></li></ul></div></div></div></div></div><div><div class="eyebrow" style="margin:0 0 6px 4px">Tủ tài liệu</div><div class="frame"><div class="frame-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">xom.app/s/nhom-ctdl</span><span class="code">S10</span></div><div class="screen" style="--h:640px;"><div class="map"><div class="floor" style="left:20px;top:40px;width:560px;height:520px;--f:#e6dccb"></div><div class="floor" style="left:40px;top:70px;width:220px;height:170px;--f:#eef1ff"></div><div class="lbl" style="left:50px;top:78px">Phòng họp A</div><div class="wall" style="left:36px;top:66px;width:228px;height:6px"></div><div class="wall" style="left:36px;top:66px;width:6px;height:178px"></div><div class="wall" style="left:258px;top:66px;width:6px;height:178px"></div><div class="wall" style="left:36px;top:238px;width:92px;height:6px"></div><div class="wall" style="left:172px;top:238px;width:92px;height:6px"></div><div class="item" style="left:80px;top:100px;width:110px;height:30px;--c:#a98f6a;"></div><div class="chr" style="left:110px;top:160px;--c:#f0a818"></div><div class="nm" style="left:119px;top:191px">An</div><div class="chr" style="left:190px;top:170px;--c:#45bf76"></div><div class="nm" style="left:199px;top:201px">Hà</div><div class="chr" style="left:100px;top:330px;--c:#9d7bf2"></div><div class="nm" style="left:109px;top:361px">Vy</div><div class="chr me" style="left:220px;top:400px;--c:var(--xom-color-accent)"></div><div class="nm" style="left:229px;top:431px">Bạn</div></div><div class="hud panel" style="top:16px;bottom:16px;right:16px"><div class="panel-h"><div class="grow"><div class="t-xl">Tủ tài liệu</div></div><button class="btn accent sm" ><svg class="i i16"><use href="#upload"/></svg>Tải lên</button><button class="btn ghost icon sm" aria-label="Đóng"><svg class="i"><use href="#x"/></svg></button></div>
 <div style="padding:0 16px 8px"><div class="input ph"><svg class="i i16"><use href="#search"/></svg>Tìm theo tên tệp</div></div>
 <div style="padding:0 8px"><ul class="list">
 <li class="sel"><span data-ic class="ichip other"><svg class="i"><use href="#cabinet"/></svg></span><span class="grow w5 t-sm">Từ chat</span><span class="mono t-xs">6</span></li>
@@ -1931,7 +1932,7 @@ body{background:#e8e8ec}
 <div class="chr" style="left:70px;top:320px;--c:#f0a818"></div><div class="nm" style="left:79px;top:351px">An</div><div class="chr" style="left:240px;top:320px;--c:#45bf76"></div><div class="nm" style="left:249px;top:351px">Hà</div><div class="chr" style="left:130px;top:380px;--c:#9d7bf2"></div><div class="nm" style="left:139px;top:411px">Minh</div><div class="chr" style="left:270px;top:520px;--c:#7489f1"></div><div class="nm" style="left:279px;top:551px">Vy</div><div class="chr me" style="left:166px;top:340px;--c:var(--xom-color-accent)"></div><div class="nm" style="left:175px;top:371px">Bạn</div></div></div><div class="row between" style="position:absolute;left:0;right:0;top:0;height:44px;padding:8px 26px 0;z-index:30;font-size:14px;font-weight:600"><span class="mono">20:12</span><span data-ic class="row g4"><svg class="i i16"><use href="#signal"/></svg></span></div><div style="position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:120px;height:4px;border-radius:2px;background:#1a1a1e;z-index:30"></div><div class="hud" style="left:12px;top:52px;width:138px;padding:7px 10px"><div class="row g4"><span class="t-sm w6">Nhóm CTDL</span><svg class="i i16"><use href="#chev-d"/></svg></div><div class="t-xs muted row g4"><span data-ic style="color:var(--xom-color-coin-text);display:inline-flex"><svg class="i i16"><use href="#star"/></svg></span>Cấp 2 · <span class="mono">3.420</span></div></div>
 <div class="hud pill t-xs w5" style="left:12px;top:108px;padding:3px 10px;white-space:nowrap">Phòng họp A · 5 người</div><div class="vtile me" style="position:absolute;right:112px;top:52px;--b:#dfe5ff;width:96px;height:60px;z-index:10"><span class="av a2" style="--s:26px">B</span><span class="vn" style="font-size:11px">Bạn</span></div>
 <div class="vtile sp" style="position:absolute;right:12px;top:52px;--b:#ffedb0;width:96px;height:60px;z-index:10"><span class="av a4" style="--s:26px">A</span><span class="vn" style="font-size:11px">An</span></div><div style="position:absolute;left:0;right:0;bottom:0;height:500px;background:var(--xom-color-surface);border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(14,14,16,.16);z-index:25;display:flex;flex-direction:column;padding-bottom:20px"><div style="width:40px;height:5px;border-radius:3px;background:var(--xom-color-border-strong);margin:8px auto 4px"></div><div class="row between" style="padding:6px 16px"><span class="t-xl">Trò chuyện</span><button class="btn ghost icon" aria-label="Đóng" style="width:44px;height:44px"><svg class="i "><use href="#x"/></svg></button></div>
-<div style="padding:0 16px 8px"><div class="seg" style="display:flex"><span class="on grow" style="text-align:center;padding:10px 0">Phòng</span><span class="grow" style="text-align:center;padding:10px 0">Cả xóm</span><span class="grow" style="text-align:center;padding:10px 0">Tin riêng</span></div></div>
+<div style="padding:0 16px 8px"><div class="seg" style="display:flex"><span class="on grow" style="text-align:center;padding:10px 0">Phòng</span><span class="grow" style="text-align:center;padding:10px 0">Xóm</span><span class="grow" style="text-align:center;padding:10px 0">Trực tiếp</span></div></div>
 <div class="grow col" style="padding:8px 16px;gap:8px;overflow:hidden;justify-content:flex-end"><div class="row g8 t-xs muted"><hr class="hr grow"><span>Tin trước khi bạn vào</span><hr class="hr grow"></div><div class="col" style="gap:2px;align-items:flex-start"><span class="t-xs muted">An · 20:10</span><div class="bub ot" style="font-size:14px;max-width:84%">Mình làm AVL, Hà làm heap nhé</div></div><div class="col" style="gap:2px;align-items:flex-end"><div class="bub me" style="font-size:14px;max-width:84%">Ok, mình lo phần kiểm thử</div></div><div class="col" style="gap:2px;align-items:flex-start"><span class="t-xs muted">Hà · 20:13</span><div class="bub ot" style="font-size:14px;max-width:84%">Minh gửi bảng phân công giúp mình</div></div><div class="col" style="gap:2px;align-items:flex-end"><div class="bub me" style="font-size:14px;max-width:84%">Mình gửi ngay</div></div></div>
 <div class="row g8" style="padding:8px 12px"><div class="input grow ph" style="height:44px">Nhắn tới Phòng họp A</div><button class="btn accent icon" aria-label="Gửi" style="width:44px;height:44px"><svg class="i "><use href="#send"/></svg></button></div></div></div></div></div><div class="col" style="gap:10px;align-items:center"><div class="t-xs muted" style="max-width:390px;text-align:center">Người cũng là bảng trượt từ dưới lên</div><div class="phone"><div class="screen" style="--h:780px"><div class="map"><div style="position:absolute;inset:0;transform:translateY(-120px)"><div class="floor" style="left:10px;top:120px;width:350px;height:600px;--f:#e6dccb"></div><div class="floor" style="left:30px;top:220px;width:270px;height:210px;--f:#eef1ff"></div><div class="lbl" style="left:40px;top:228px">Phòng họp A</div><div class="wall" style="left:26px;top:216px;width:278px;height:6px"></div><div class="wall" style="left:26px;top:216px;width:6px;height:218px"></div><div class="wall" style="left:298px;top:216px;width:6px;height:218px"></div><div class="wall" style="left:26px;top:428px;width:117px;height:6px"></div><div class="wall" style="left:187px;top:428px;width:117px;height:6px"></div><div class="item" style="left:70px;top:250px;width:120px;height:28px;--c:#a98f6a;"></div><div class="item" style="left:40px;top:450px;width:22px;height:22px;--c:#45bf76;"></div><div class="floor" style="left:40px;top:520px;width:120px;height:100px;--f:#eaf8ef"></div><div class="lbl" style="left:50px;top:528px">Góc yên lặng</div><div class="wall" style="left:36px;top:516px;width:128px;height:6px"></div><div class="wall" style="left:36px;top:516px;width:6px;height:108px"></div><div class="wall" style="left:158px;top:516px;width:6px;height:108px"></div><div class="wall" style="left:36px;top:618px;width:42px;height:6px"></div><div class="wall" style="left:122px;top:618px;width:42px;height:6px"></div>
 <div class="chr" style="left:70px;top:320px;--c:#f0a818"></div><div class="nm" style="left:79px;top:351px">An</div><div class="chr" style="left:240px;top:320px;--c:#45bf76"></div><div class="nm" style="left:249px;top:351px">Hà</div><div class="chr" style="left:130px;top:380px;--c:#9d7bf2"></div><div class="nm" style="left:139px;top:411px">Minh</div><div class="chr" style="left:270px;top:520px;--c:#7489f1"></div><div class="nm" style="left:279px;top:551px">Vy</div><div class="chr me" style="left:166px;top:340px;--c:var(--xom-color-accent)"></div><div class="nm" style="left:175px;top:371px">Bạn</div></div></div><div class="row between" style="position:absolute;left:0;right:0;top:0;height:44px;padding:8px 26px 0;z-index:30;font-size:14px;font-weight:600"><span class="mono">20:12</span><span data-ic class="row g4"><svg class="i i16"><use href="#signal"/></svg></span></div><div style="position:absolute;left:50%;transform:translateX(-50%);bottom:8px;width:120px;height:4px;border-radius:2px;background:#1a1a1e;z-index:30"></div><div class="hud" style="left:12px;top:52px;width:138px;padding:7px 10px"><div class="row g4"><span class="t-sm w6">Nhóm CTDL</span><svg class="i i16"><use href="#chev-d"/></svg></div><div class="t-xs muted row g4"><span data-ic style="color:var(--xom-color-coin-text);display:inline-flex"><svg class="i i16"><use href="#star"/></svg></span>Cấp 2 · <span class="mono">3.420</span></div></div>
@@ -2232,24 +2233,24 @@ body{background:#e8e8ec}
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --xom-color-bg: #0e0e10;
-    --xom-color-bg-subtle: #141417;
-    --xom-color-surface: #1a1a1e;
-    --xom-color-surface-raised: #222227;
-    --xom-color-surface-sunken: #141417;
-    --xom-color-surface-hover: #222227;
-    --xom-color-surface-pressed: #2b2b31;
+    --xom-color-bg: #0c0c0e;
+    --xom-color-bg-subtle: #16161a;
+    --xom-color-surface: #212127;
+    --xom-color-surface-raised: #2c2c33;
+    --xom-color-surface-sunken: #16161a;
+    --xom-color-surface-hover: #2c2c33;
+    --xom-color-surface-pressed: #36363e;
     --xom-color-surface-inverse: #f5f5f6;
     --xom-color-hud: rgba(22, 22, 26, 0.86);
     --xom-color-hud-solid: #1a1a1e;
     --xom-color-hud-border: rgba(255, 255, 255, 0.09);
     --xom-color-scrim: rgba(0, 0, 0, 0.55);
-    --xom-color-border: #2b2b31;
-    --xom-color-border-strong: #43434b;
-    --xom-color-border-control: #6e6e78;
+    --xom-color-border: #36363e;
+    --xom-color-border-strong: #4c4c56;
+    --xom-color-border-control: #767680;
     --xom-color-text: #eeeef0;
     --xom-color-text-muted: #a9a9b2;
-    --xom-color-text-subtle: #8e8e98;
+    --xom-color-text-subtle: #9696a0;
     --xom-color-text-disabled: #5a5a64;
     --xom-color-text-inverse: #141417;
     --xom-color-primary: #eeeef0;
@@ -2321,24 +2322,24 @@ body{background:#e8e8ec}
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --xom-color-bg: #0e0e10;
-  --xom-color-bg-subtle: #141417;
-  --xom-color-surface: #1a1a1e;
-  --xom-color-surface-raised: #222227;
-  --xom-color-surface-sunken: #141417;
-  --xom-color-surface-hover: #222227;
-  --xom-color-surface-pressed: #2b2b31;
+  --xom-color-bg: #0c0c0e;
+  --xom-color-bg-subtle: #16161a;
+  --xom-color-surface: #212127;
+  --xom-color-surface-raised: #2c2c33;
+  --xom-color-surface-sunken: #16161a;
+  --xom-color-surface-hover: #2c2c33;
+  --xom-color-surface-pressed: #36363e;
   --xom-color-surface-inverse: #f5f5f6;
   --xom-color-hud: rgba(22, 22, 26, 0.86);
   --xom-color-hud-solid: #1a1a1e;
   --xom-color-hud-border: rgba(255, 255, 255, 0.09);
   --xom-color-scrim: rgba(0, 0, 0, 0.55);
-  --xom-color-border: #2b2b31;
-  --xom-color-border-strong: #43434b;
-  --xom-color-border-control: #6e6e78;
+  --xom-color-border: #36363e;
+  --xom-color-border-strong: #4c4c56;
+  --xom-color-border-control: #767680;
   --xom-color-text: #eeeef0;
   --xom-color-text-muted: #a9a9b2;
-  --xom-color-text-subtle: #8e8e98;
+  --xom-color-text-subtle: #9696a0;
   --xom-color-text-disabled: #5a5a64;
   --xom-color-text-inverse: #141417;
   --xom-color-primary: #eeeef0;
@@ -2599,7 +2600,7 @@ a{color:inherit;text-decoration:none}
 .skel{background:var(--xom-color-bg-subtle);border-radius:8px;height:12px}
 
 /* app top bar and page frame */
-.appbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:1120px;z-index:20;height:52px;display:flex;align-items:center;gap:6px;padding:0 8px 0 16px;background:var(--xom-color-hud);backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--xom-color-hud-border);border-radius:16px;box-shadow:var(--xom-shadow-sm)}
+.appbar{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:1120px;z-index:20;height:52px;display:flex;align-items:center;gap:6px;padding:0 8px 0 16px;background:var(--xom-color-surface);border:1px solid var(--xom-color-border);border-radius:16px;box-shadow:var(--xom-shadow-sm)}
 .appbar .logo{font-weight:600;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px;margin-right:12px}
 .logo-mark{width:24px;height:24px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cpath%20fill%3D%22%233D53D3%22%20stroke%3D%22%233D53D3%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%20d%3D%22M24%206l18%2014v17H22l-12%207v-7H6V20z%22/%3E%3Ccircle%20cx%3D%2217%22%20cy%3D%2228%22%20r%3D%223.2%22%20fill%3D%22%23FFFFFF%22/%3E%3Ccircle%20cx%3D%2231%22%20cy%3D%2228%22%20r%3D%223.2%22%20fill%3D%22%23F0A818%22/%3E%3C/svg%3E") center/contain no-repeat;flex:none}
 .appbar .nl{padding:6px 12px;border-radius:999px;font-size:14px;font-weight:500;color:var(--xom-color-text-muted)}

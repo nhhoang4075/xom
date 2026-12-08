@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@xom/ui";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useOptimisticPatch } from "#src/hooks/use-optimistic-patch.ts";
@@ -50,13 +51,8 @@ export function FollowButton({ targetUserId, initialFollowedByMe, isMe, onFollow
   }
 
   return (
-    <button
-      type="button"
-      className={`btn ${followed ? "" : "btn-primary"}`}
-      onClick={handleToggle}
-      disabled={me === undefined}
-    >
+    <Button variant={followed ? "secondary" : "accent"} onClick={handleToggle} disabled={me === undefined}>
       {followed ? "Đang theo dõi" : "Theo dõi"}
-    </button>
+    </Button>
   );
 }

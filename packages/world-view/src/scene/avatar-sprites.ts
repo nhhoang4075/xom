@@ -177,7 +177,7 @@ export class AvatarSprites {
       shadow: this.scene.add.image(0, 0, SHADOW_TEXTURE_KEY).setDisplaySize(SHADOW_WIDTH, SHADOW_HEIGHT),
       dot: this.scene.add.image(0, 0, DOT_TEXTURE_KEY).setVisible(false),
       ring: undefined,
-      label: new AvatarLabel(this.scene, this.colors, this.tags),
+      label: new AvatarLabel(this.colors, this.tags),
       look: a.look,
       lookKey: lookKey(a.look),
       shownKey: "",

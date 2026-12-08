@@ -21,7 +21,7 @@ export function Menu({ trigger, items, align = "start", open, onOpenChange }: Me
     <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className="xom-menu" align={align} sideOffset={4} data-layer={layer}>
+        <DropdownMenu.Content className="xom-menu" align={align} sideOffset={8} data-layer={layer}>
           <MenuEntries items={items} Item={DropdownMenu.Item} Separator={DropdownMenu.Separator} />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

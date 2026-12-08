@@ -158,6 +158,7 @@ export function Dock({
     <div
       className={`${surface.surface} ${surface.pill} ${styles.dock}`}
       role="toolbar"
+      data-dock=""
       aria-label="Thanh điều khiển"
       onKeyDown={moveFocusWithArrows}
     >
