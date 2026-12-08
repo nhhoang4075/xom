@@ -501,7 +501,7 @@
   {"key":"item_75","x":1120,"y":66,"footprint":{"tx":35,"ty":1,"tw":2,"th":1},"placement":"floor","group":"sorted","sortY":64,"layer":0,"doorKey":"door:entrance"},
   {"key":"item_76","x":192,"y":480,"footprint":{"tx":6,"ty":14,"tw":2,"th":1},"placement":"floor","group":"sorted","sortY":476,"layer":0,"doorKey":"door:meeting-a"},
   {"key":"item_76","x":608,"y":480,"footprint":{"tx":19,"ty":14,"tw":2,"th":1},"placement":"floor","group":"sorted","sortY":476,"layer":0,"doorKey":"door:meeting-b"},
-  {"key":"item_77","x":1348,"y":480,"footprint":{"tx":43,"ty":15,"tw":1,"th":4},"placement":"floor","group":"sorted","sortY":480,"layer":0,"doorKey":"door:event-hall"},
+  {"key":"item_77","x":1348,"y":480,"footprint":{"tx":43,"ty":15,"tw":1,"th":4},"placement":"floor","group":"sorted","sortY":450,"layer":0,"doorKey":"door:event-hall"},
   {"key":"item_76","x":256,"y":736,"footprint":{"tx":8,"ty":22,"tw":2,"th":1},"placement":"floor","group":"sorted","sortY":732,"layer":0,"doorKey":"door:pantry"},
   {"key":"item_76","x":896,"y":736,"footprint":{"tx":28,"ty":22,"tw":2,"th":1},"placement":"floor","group":"sorted","sortY":732,"layer":0,"doorKey":"door:focus"},
   {"key":"item_31","x":128,"y":320,"footprint":{"tx":4,"ty":9,"tw":8,"th":3},"placement":"floor","group":"sorted","sortY":300,"layer":0,"shadow":{"x":256,"y":294,"w":204,"h":12}},
