@@ -26,6 +26,23 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
         ]}
       />
       <div className={styles.choices}>
+        {layer !== "body" && current && current.variants.length > 1 ? (
+          <>
+            <h2 className={styles.heading}>Màu sắc</h2>
+            <div className={styles.grid}>
+              {current.variants.map((variant) => (
+                <LookOption
+                  key={variant}
+                  label={`${current.name}, màu ${variant}`}
+                  look={withVariant(look, layer, variant)}
+                  selected={look[layer]?.variant === variant}
+                  onSelect={onChange}
+                />
+              ))}
+            </div>
+            <h2 className={styles.heading}>Kiểu dáng</h2>
+          </>
+        ) : null}
         <div className={styles.grid}>
           {isOptional(layer) ? (
             <LookOption
@@ -45,22 +62,6 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
             />
           ))}
         </div>
-        {layer !== "body" && current && current.variants.length > 1 ? (
-          <>
-            <h2 className={styles.heading}>Màu sắc</h2>
-            <div className={styles.grid}>
-              {current.variants.map((variant) => (
-                <LookOption
-                  key={variant}
-                  label={`${current.name}, màu ${variant}`}
-                  look={withVariant(look, layer, variant)}
-                  selected={look[layer]?.variant === variant}
-                  onSelect={onChange}
-                />
-              ))}
-            </div>
-          </>
-        ) : null}
       </div>
     </div>
   );
