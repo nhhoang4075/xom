@@ -112,5 +112,7 @@ export class CollisionOverlay {
         drawShape(this.layout, obstacle.shape, BLOCKING);
     for (const door of this.collision.doors ?? [])
       for (const shape of door.triggers) drawShape(this.layout, shape, TRIGGER);
+    for (const interactable of this.collision.interactables ?? [])
+      for (const shape of interactable.shapes) drawShape(this.layout, shape, TRIGGER);
   }
 }
