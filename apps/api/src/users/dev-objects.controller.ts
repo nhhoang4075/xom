@@ -1,5 +1,5 @@
 import { Controller, Get, Inject, Put, Req, Res, VERSION_NEUTRAL, Version } from "@nestjs/common";
-import type { DiskObjectStore } from "@xom/adapters";
+import { type DiskObjectStore, needsSignedGet } from "@xom/adapters";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import { AppError } from "@xom/services";
 import type { Request, Response } from "express";
@@ -76,12 +76,32 @@ export class DevObjectsController {
       throw new AppError("not_found", "Không tìm thấy file.");
     }
 
+    let contentType: string | null = null;
+    let contentDisposition: string | null = null;
+    if (needsSignedGet(key)) {
+      const { expires, type, disposition, sig } = req.query;
+      if (
+        typeof expires !== "string" ||
+        typeof type !== "string" ||
+        typeof disposition !== "string" ||
+        typeof sig !== "string" ||
+        typeof diskStore.verifyGetSignature !== "function" ||
+        !diskStore.verifyGetSignature(key, type, disposition, Number(expires), sig)
+      ) {
+        throw new AppError("forbidden", "Liên kết tải file không hợp lệ hoặc đã hết hạn.");
+      }
+      contentType = type;
+      contentDisposition = disposition;
+    }
+
     const obj = diskStore.getObject(key);
     if (!obj) {
       throw new AppError("not_found", "Không tìm thấy file.");
     }
 
-    res.setHeader("Content-Type", obj.contentType);
+    res.setHeader("Content-Type", contentType ?? obj.contentType);
+    if (contentDisposition) res.setHeader("Content-Disposition", contentDisposition);
+    res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Content-Length", obj.data.length);
     res.send(obj.data);
   }

@@ -42,12 +42,20 @@ export const FILE_CONTENT_TYPES = [
 ] as const;
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
+const FileFolder = z
+  .string()
+  .trim()
+  .min(1)
+  .max(60)
+  .regex(/^[^/]*$/);
+
 export const FileDto = named(
   "File",
   z.object({
     fileId: Id,
     spaceId: Id,
     zoneId: Id.nullable(),
+    folder: FileFolder.nullable(),
     name: z.string().min(1).max(200),
     contentType: z.enum(FILE_CONTENT_TYPES),
     sizeBytes: z.int().nonnegative(),
@@ -67,6 +75,7 @@ export const CreateFileRequest = named(
     contentType: z.enum(FILE_CONTENT_TYPES),
     sizeBytes: z.int().positive().max(MAX_FILE_BYTES),
     zoneId: Id.nullable().default(null),
+    folder: FileFolder.nullable().default(null),
     source: z.enum(FILE_SOURCES).default("upload"),
   }),
 );

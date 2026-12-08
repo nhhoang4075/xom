@@ -42,6 +42,20 @@
         }
       ]
     },
+    "folder": {
+      "default": null,
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[^/]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "source": {
       "default": "upload",
       "type": "string",

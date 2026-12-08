@@ -880,6 +880,41 @@ describe("api over HTTP", () => {
     }
   });
 
+  test("dev/objects GET serves space files only through an unexpired signed url", async () => {
+    const store = deps.objectStore as DiskObjectStore;
+    const key = "spaces/s-signed/files/f-signed.pdf";
+    store.saveObject(key, Buffer.from("%PDF-1.7 signed"), "application/pdf");
+
+    const unsigned = await fetch(`${base}/dev/objects/${key}`);
+    expect(unsigned.status).toBe(403);
+    expect((await fetch(`${base}/dev/objects/spaces/s-signed//files/f-signed.pdf`)).status).not.toBe(200);
+
+    const signed = await store.presignGet(key, {
+      contentType: "application/pdf",
+      contentDisposition: 'inline; filename="notes.pdf"',
+      ttlSeconds: 300,
+    });
+    const ok = await fetch(signed.url);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("application/pdf");
+    expect(ok.headers.get("content-disposition")).toBe('inline; filename="notes.pdf"');
+    expect(ok.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await ok.text()).toBe("%PDF-1.7 signed");
+
+    const tampered = new URL(signed.url);
+    tampered.searchParams.set("disposition", "inline");
+    expect((await fetch(tampered)).status).toBe(403);
+
+    const expired = await store.presignGet(key, {
+      contentType: "application/pdf",
+      contentDisposition: "inline",
+      ttlSeconds: -1,
+    });
+    expect((await fetch(expired.url)).status).toBe(403);
+
+    await store.delete(key);
+  });
+
   test("spec 05 REST conventions: requestId, idempotency replay/conflict/parallel, rate limits, private space 404", async () => {
     const user = await login("conventions@ex.vn");
 
