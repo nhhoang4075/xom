@@ -59,7 +59,7 @@ export interface JoinParams {
   role: Role;
   isVisitor?: boolean;
   zoneAccess?: readonly string[];
-  savedPosition?: { x: number; y: number } | null;
+  savedPosition?: { x: number; y: number; elevation?: number } | null;
   focusSession?: Msg<"space:snapshot">["self"]["focusSession"];
 }
 
@@ -99,6 +99,7 @@ export interface Avatar {
   isVisitor: boolean;
   x: number;
   y: number;
+  elevation: number;
   dir: Dir;
   moving: boolean;
   presence: Presence;
@@ -113,7 +114,7 @@ export interface Avatar {
   passes: Map<string, number>;
   blockedAt: Map<string, number>;
   focusSession: Msg<"space:snapshot">["self"]["focusSession"];
-  sent: { x: number; y: number; state: number };
+  sent: { x: number; y: number; elevation: number; state: number };
 }
 
 export interface KnockRec extends Knock {
@@ -129,7 +130,10 @@ export type SpawnParams = Pick<JoinParams, "role" | "zoneAccess" | "savedPositio
 
 export type Subject = Pick<Avatar, "role" | "zoneId" | "zoneAccess" | "passes">;
 
-export type DoorAvatar = Pick<Avatar, "userId" | "x" | "y" | "zoneId" | "role" | "zoneAccess" | "passes">;
+export type DoorAvatar = Pick<
+  Avatar,
+  "userId" | "x" | "y" | "elevation" | "zoneId" | "role" | "zoneAccess" | "passes"
+>;
 
 export interface SimState {
   readonly spaceId: string;

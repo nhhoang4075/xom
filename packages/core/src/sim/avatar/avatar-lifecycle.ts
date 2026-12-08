@@ -56,6 +56,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     isVisitor: p.isVisitor ?? false,
     x: pos.x,
     y: pos.y,
+    elevation: pos.elevation,
     dir: "down",
     moving: false,
     presence: { state: "online", activity: null },
@@ -70,9 +71,9 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     passes: new Map(),
     blockedAt: new Map(),
     focusSession: p.focusSession ?? null,
-    sent: { x: 0, y: 0, state: 0 },
+    sent: { x: 0, y: 0, elevation: 0, state: 0 },
   };
-  av.sent = { x: Math.round(av.x), y: Math.round(av.y), state: 0 };
+  av.sent = { x: Math.round(av.x), y: Math.round(av.y), elevation: av.elevation, state: 0 };
   state.avatars.set(av.userId, av);
 
   r.out.push({

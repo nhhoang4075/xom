@@ -90,7 +90,7 @@ export class AutoWalk {
     const waypoint = this.waypoints[0];
     if (!context || !waypoint) return false;
     this.restartProgress();
-    return !legClear(context, at, waypoint);
+    return !legClear(context, at, waypoint, context.elevation);
   }
 
   private replan(): boolean {

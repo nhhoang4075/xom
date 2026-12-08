@@ -1,9 +1,18 @@
 import { TILE_PX, type ZONE_MODES } from "@xom/protocol/enums";
 import type { InteractTrigger } from "@xom/protocol/world";
 import type { ZonePrivacy } from "#src/rules/zone.ts";
+import {
+  boxOnSurfaces,
+  GROUND_ELEVATION,
+  type MapStairs,
+  type MapSurface,
+  pointOnStairs,
+  validateElevations,
+} from "#src/sim/elevation.ts";
 import type { MapInteractable } from "#src/sim/interactable.ts";
-import { type Box, boxOverlapsShape, type PlacedShape, shapeBounds } from "#src/sim/shapes.ts";
+import { type Box, boxOverlapsShape, type PlacedShape, pointInShape, shapeBounds } from "#src/sim/shapes.ts";
 
+export type { MapStairs, MapSurface };
 export { TILE_PX };
 
 export type ZoneMode = (typeof ZONE_MODES)[number];
@@ -37,6 +46,7 @@ export interface MapObstacle {
   shape: PlacedShape;
   doorKey?: string;
   when?: ObstacleWhen;
+  elevation?: number;
 }
 
 export interface MapDoor {
@@ -45,6 +55,7 @@ export interface MapDoor {
   trigger?: InteractTrigger;
   areaKey: string | null;
   zoneKey: string | null;
+  elevation?: number;
 }
 
 export interface MapData {
@@ -58,6 +69,8 @@ export interface MapData {
   obstacles?: readonly MapObstacle[];
   doors?: readonly MapDoor[];
   interactables?: readonly MapInteractable[];
+  surfaces?: readonly MapSurface[];
+  stairs?: readonly MapStairs[];
 }
 
 export interface SimMap {
@@ -69,13 +82,17 @@ export interface SimMap {
   readonly zones: readonly MapZoneData[];
   readonly areas: readonly MapAreaData[];
   readonly spawns: readonly { tx: number; ty: number }[];
-  isBlockedTile(tx: number, ty: number): boolean;
+  readonly stairs: readonly MapStairs[];
+  readonly elevations: readonly number[];
+  isBlockedTile(tx: number, ty: number, elevation?: number): boolean;
+  onSurface(box: Box, elevation: number): boolean;
+  topElevationAt(x: number, y: number): number;
   zoneIdAt(tx: number, ty: number): string | null;
   zone(zoneId: string): MapZoneData | undefined;
   unlockArea(areaKey: string): boolean;
   readonly doors: readonly MapDoor[];
   readonly interactables: readonly MapInteractable[];
-  overlapsObstacle(box: Box, doorOpen?: (doorKey: string) => boolean): boolean;
+  overlapsObstacle(box: Box, doorOpen?: (doorKey: string) => boolean, elevation?: number): boolean;
   setDoorOpen(doorKey: string, open: boolean): boolean;
   isDoorOpen(doorKey: string): boolean;
   isDoorClosedOn(doorKey: string, box: Box): boolean;
@@ -99,8 +116,22 @@ export function distanceToTileRectPx(r: TileRect, x: number, y: number): number 
 const inRect = (r: TileRect, tx: number, ty: number) =>
   tx >= r.tx && tx < r.tx + r.tw && ty >= r.ty && ty < r.ty + r.th;
 
+export const elevationOf = (thing: { elevation?: number }) => thing.elevation ?? GROUND_ELEVATION;
+
 export function createMap(data: MapData): SimMap {
   const { width, height } = data;
+  const surfaces = data.surfaces ?? [];
+  const stairs = data.stairs ?? [];
+  validateElevations(data.mapKey, surfaces, stairs);
+  const surfacesAt = new Map<number, PlacedShape[]>();
+  for (const s of surfaces) {
+    const list = surfacesAt.get(s.elevation);
+    if (list) list.push(s.shape);
+    else surfacesAt.set(s.elevation, [s.shape]);
+  }
+  const elevations = [
+    ...new Set([GROUND_ELEVATION, ...surfacesAt.keys(), ...stairs.flatMap((s) => [s.lower, s.upper])]),
+  ].sort((a, b) => a - b);
   if (data.rows.length !== height || data.rows.some((r) => r.length !== width))
     throw new Error(`map ${data.mapKey}: rows must be ${height} strings of ${width} chars`);
   const wall = new Uint8Array(width * height);
@@ -157,12 +188,21 @@ export function createMap(data: MapData): SimMap {
     zones: data.zones,
     areas,
     spawns: data.spawns,
-    isBlockedTile(tx, ty) {
+    stairs,
+    elevations,
+    isBlockedTile(tx, ty, elevation = GROUND_ELEVATION) {
       if (tx < 0 || ty < 0 || tx >= width || ty >= height) return true;
-      if (wall[ty * width + tx]) return true;
+      if (elevation === GROUND_ELEVATION && wall[ty * width + tx]) return true;
       for (const a of areas)
         if (!a.unlocked && (inRect(a.bounds, tx, ty) || a.gates.some((g) => inRect(g, tx, ty)))) return true;
       return false;
+    },
+    onSurface: (box, elevation) => boxOnSurfaces(surfacesAt.get(elevation) ?? [], box),
+    topElevationAt(x, y) {
+      let top = GROUND_ELEVATION;
+      for (const s of surfaces) if (s.elevation > top && pointInShape(s.shape, x, y)) top = s.elevation;
+      for (const s of stairs) if (s.upper > top && pointOnStairs(s, x, y)) top = s.upper;
+      return top;
     },
     zoneIdAt(tx, ty) {
       if (tx < 0 || ty < 0 || tx >= width || ty >= height) return null;
@@ -177,7 +217,7 @@ export function createMap(data: MapData): SimMap {
     },
     doors: data.doors ?? [],
     interactables: data.interactables ?? [],
-    overlapsObstacle(box, doorOpen = isDoorOpen) {
+    overlapsObstacle(box, doorOpen = isDoorOpen, elevation = GROUND_ELEVATION) {
       if (obstacles.length === 0) return false;
       const tx0 = clampTx(Math.floor(box.left / TILE_PX));
       const tx1 = clampTx(Math.floor(box.right / TILE_PX));
@@ -190,6 +230,7 @@ export function createMap(data: MapData): SimMap {
             if (seen.has(i)) continue;
             seen.add(i);
             const o = obstacles[i] as MapObstacle;
+            if (elevationOf(o) !== elevation) continue;
             if (obstacleBlocks(o, doorOpen) && boxOverlapsShape(box, o.shape)) return true;
           }
       return false;

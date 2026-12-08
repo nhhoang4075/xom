@@ -1,6 +1,7 @@
 export * from "#src/sim/maps/team-office.ts";
 export * from "./door/door-gates.ts";
 export * from "./door/door-sync.ts";
+export * from "./elevation.ts";
 export * from "./interactable.ts";
 export * from "./map.ts";
 export * from "./movement.ts";

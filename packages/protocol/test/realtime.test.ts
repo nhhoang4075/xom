@@ -180,7 +180,7 @@ describe("codec", () => {
   test("avatars:delta stays compact: 50 avatars < 600 bytes", () => {
     const avatars = Array.from(
       { length: 50 },
-      (_, i) => [i, 1000 + i * 7, 2000 + i * 3, 4] as [number, number, number, number],
+      (_, i) => [i, 1000 + i * 7, 2000 + i * 3, 0, 4] as [number, number, number, number, number],
     );
     const bytes = encodeServerMessage(
       { type: "avatars:delta", tick: 123456, t: 1_792_224_000_000, avatars },

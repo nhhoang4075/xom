@@ -4,6 +4,7 @@ import type { EntryVerdict } from "#src/sim/movement.ts";
 export interface DoorSubject {
   x: number;
   y: number;
+  elevation?: number;
 }
 
 export interface DoorZoneSubject extends DoorSubject {

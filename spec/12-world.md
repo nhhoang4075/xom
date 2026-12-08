@@ -143,7 +143,7 @@ The world is soft and slightly neutral so the UI (minimal dark/light background)
 - Mouse wheel/pinch jumps between presets, no continuous zoom. The presets are 2 and 1: whole ratios of the 32 px art, so pixels never get uneven. There is no zoom below 1 and no fit-the-map zoom: below 1 the art drops pixels unevenly, and smoothing it washes out the tile layers. The default is 1 on every screen size. The minimap shows the whole map.
 - The tileset build has a 1 px duplicated border (extrude) so no seam lines show on ordinary layers; `TilemapGPULayer` handles it itself.
 
-### 3.2 Elevation and stairs (not implemented yet)
+### 3.2 Elevation and stairs
 
 For stages, bridges, balconies and anything alike. Generic map data, no code per object (`_decisions.md` 08/12/2026).
 
@@ -160,6 +160,8 @@ For stages, bridges, balconies and anything alike. Generic map data, no code per
 | Drawing | No visual lift of avatars (the art shows the height). The draw order puts a higher elevation above a lower one, then sorts by `y` as in §5 |
 
 Speaking rights on a stage (F-WLD-13) are separate from elevation.
+
+Implemented (08/12/2026): every rule of the table above, in `packages/core/src/sim` (`elevation.ts`, `movement.ts`, `path/`), the protocol (`04-realtime.md` §3), the client model and the draw order. Not built yet: the drawn stage, bridge and stairs data of the templates and the design tool that exports it.
 
 ## 4. Tiled conventions (the contract for map authors)
 
@@ -477,5 +479,6 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 03/12/2026 | §4.6: the map data `gate` of an area covers the door tiles and the walkable tiles next to them in the wall line, derived by the data generator (see `_decisions.md`). |
 | 07/12/2026 | §3.1: the camera never zooms out below 0.5; the 0.375 and 0.25 presets are removed (see `_decisions.md`). |
 | 08/12/2026 | §3.2: elevation and stairs, decided but not implemented yet (see `_decisions.md`). |
+| 08/12/2026 | §3.2: elevation and stairs implemented in the simulation, path finder, protocol and draw order; template data comes later. |
 | 08/12/2026 | §3.1: the presets are 2, 1, 0.5 only (whole ratios of the 32 px art); the fit-the-map zoom is removed; screens under 480 px start at 0.5 (see `_decisions.md`). |
 | 08/12/2026 | §3.1: the minimum zoom is 1 (presets 2 and 1); the linear filtering at 0.5 is dropped (see `_decisions.md`). |

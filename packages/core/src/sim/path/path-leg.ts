@@ -1,4 +1,4 @@
-import { canStand, type StandContext } from "#src/sim/movement.ts";
+import { canStand, elevationTo, type StandContext } from "#src/sim/movement.ts";
 
 export interface PathPoint {
   x: number;
@@ -14,17 +14,36 @@ export function legCorner(from: PathPoint, to: PathPoint): PathPoint {
   return { x: from.x + Math.sign(dx) * diagonal, y: from.y + Math.sign(dy) * diagonal };
 }
 
-function lineClear(ctx: StandContext, from: PathPoint, to: PathPoint): boolean {
+function lineEnd(ctx: StandContext, from: PathPoint, to: PathPoint, elevation: number): number | null {
   const length = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
   const samples = Math.ceil(length / SAMPLE_PX);
+  const flat = ctx.map.stairs.length === 0;
+  let px = from.x;
+  let py = from.y;
+  let level = elevation;
   for (let i = 1; i <= samples; i++) {
     const k = i / samples;
-    if (canStand(ctx, from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k) !== true) return false;
+    const x = from.x + (to.x - from.x) * k;
+    const y = from.y + (to.y - from.y) * k;
+    if (!flat) level = elevationTo(ctx.map, { x: px, y: py, elevation: level }, { x, y });
+    if (canStand(ctx, x, y, level) !== true) return null;
+    px = x;
+    py = y;
   }
-  return true;
+  return level;
 }
 
-export function legClear(ctx: StandContext, from: PathPoint, to: PathPoint): boolean {
+export function legElevation(
+  ctx: StandContext,
+  from: PathPoint,
+  to: PathPoint,
+  elevation: number,
+): number | null {
   const corner = legCorner(from, to);
-  return lineClear(ctx, from, corner) && lineClear(ctx, corner, to);
+  const mid = lineEnd(ctx, from, corner, elevation);
+  return mid === null ? null : lineEnd(ctx, corner, to, mid);
+}
+
+export function legClear(ctx: StandContext, from: PathPoint, to: PathPoint, elevation = 0): boolean {
+  return legElevation(ctx, from, to, elevation) !== null;
 }

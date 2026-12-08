@@ -18,8 +18,15 @@ export function entryVerdict(state: ZoneEntryState, av: Subject, zoneId: string,
   return { allow: false, reason: d.reason === "meetup_invited_only" ? "reserved" : d.reason };
 }
 
-export function canStandAt(state: ZoneEntryState, av: Subject, x: number, y: number, now: number) {
-  return canStand(standContext(state, av, now), x, y);
+export function canStandAt(
+  state: ZoneEntryState,
+  av: Subject,
+  x: number,
+  y: number,
+  now: number,
+  elevation = 0,
+) {
+  return canStand(standContext(state, av, now), x, y, elevation);
 }
 
 export function entryDecision(state: ZoneEntryState, av: Subject, zoneId: string, now: number) {

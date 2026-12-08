@@ -22,6 +22,7 @@ function avatar(userId: string, shortId: number, look: Look) {
     look,
     x: 100 * shortId,
     y: 100,
+    elevation: 0,
     dir: "down" as const,
     moving: false,
     presence: { state: "online" as const, activity: null },
@@ -86,7 +87,7 @@ describe("look in the client model", () => {
   test("the view source hands out the look, the walking flag, the presence and the zone", () => {
     const m = new WorldModel();
     m.apply(snapshot(), 0);
-    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[2, 210, 100, 4 | 1]] } as ServerMessage, 0);
+    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[2, 210, 100, 0, 4 | 1]] } as ServerMessage, 0);
     const you = [...worldViewSource(m).avatars(0)].find((a) => a.userId === YOU);
     expect(you).toMatchObject({
       look: LOOK_A,
