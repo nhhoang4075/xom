@@ -747,3 +747,13 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **`POST /spaces` (5/day/user)**: a new request counts even when it ends in 400; only a request with the same user, `Idempotency-Key`, `operationId` and body as one already processed is free. The replay still returns the old response after the limit is reached. Reason: bad requests must not get around the limit on creating spaces, and a safe retry must not count twice.
 - **Cleanup of `idempotency_keys`**: worker may only DELETE rows whose `created_at` is older than 24 hours; api still INSERTs the reservation and UPDATEs the response. The delete lives in the same service, `packages/services/src/shared/idempotency.ts`. Reason: retention is enforced without moving write ownership away from the existing service.
 - **Schedule**: worker runs once at startup and then sweeps hourly with BullMQ; a row can live for almost 25 hours. The repeated job is stored in Redis, so a restarted worker keeps the schedule.
+
+## Elevation and stairs, full version (project owner decided 08/12/2026)
+
+- Original choice: `spec/12-world.md` described one flat plane.
+- Decision: avatars have `(x, y, elevation)`; several elevations may overlap at one point; only stairs change elevation; the data is generic. Rules in `spec/12-world.md` §3.2.
+- Approved together: people on different elevations still see, hear and chat as before; items can be used only on the same elevation; a click on overlapping elevations goes to the topmost visible one; no visual lift. Stage speaking rights (F-WLD-13) are not part of this work.
+- Not chosen: raised areas without overlap, with the elevation derived from the position.
+- Reason: stages, bridges and balconies need to work from data, including walking under a raised surface.
+- Cost: movement, path finding, protocol, saved position, draw order and the design tool all gain a dimension.
+

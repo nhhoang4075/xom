@@ -48,6 +48,8 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `MapLayer` | — | Fixed Tiled layer names: `floor`, `floor-decor`, `walls`, `wall-decor`, `decor`, `items`, `over`, `collision`, `zones`, `spawns`. `decor` is the fixed furnishing of the map, **not** a SpaceItem. Object prefixes: `zone:`, `door:`, `stage:`, `label:`. Details: `12-world.md` | |
 | `minLevel` | — | Tiled property: a part of the map only appears from this xóm level | |
 | `Area` | khu | A part of the map that unlocks gradually. Tiled group layer `area:<key>`; state in `space_areas`. An area not yet opened is covered by a **công trường** (construction site) picture | chunk, expansion, region |
+| `Elevation` | độ cao | The height an avatar stands at on the map, an integer with 0 = ground (`12-world.md` §3.2). Not the xóm level | level, floor, layer |
+| `Stairs` | cầu thang | The only way from one elevation to another; map data | ramp, ladder |
 | `Zone` | **phòng** | A bounded region on the map. People standing in the same zone hear each other, share a chat, see a shared shelf. Tiled object `zone:<key>`; each space gives the zone its own `name` ("Phòng Giải tích") | room, region, "khu" (area) |
 | `ZonePrivacy` | công khai / riêng tư | `open`: any member can enter. `private`: only people in `zone_access` | |
 | `ZoneLock` | **khoá phòng** | A temporary state of an `open` zone that has people in it: outsiders cannot walk straight in and must ask to enter. Unlocks by itself when the last person leaves the zone | lock (bare), private (that is a long-term setting) |
