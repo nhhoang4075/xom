@@ -6,6 +6,7 @@ import {
   type DoorZoneSubject,
   findPath,
   type MapData,
+  type PathContext,
   pathContext,
   SpaceSim,
   TEAM_OFFICE_MAP_DATA,
@@ -100,6 +101,19 @@ describe("paths on team_office walked by the real movement step", () => {
     expect(failures).toEqual([]);
   }, 60_000);
 
+  test("kept stand cells and reused buffers give the same paths as a search that keeps nothing", () => {
+    const w = walker();
+    const targets = open.zones.map((z) => centre(z.rect));
+    for (let ty = 2; ty < open.height; ty += 3)
+      for (let tx = 1; tx < open.width; tx += 3)
+        targets.push({ x: tx * TILE_PX + TILE_PX / 2, y: ty * TILE_PX + TILE_PX / 2 });
+    const cold = targets.map((target) => findPath({ ...w.context() }, home, target));
+    const kept = targets.map((target) => findPath(w.context(), home, target));
+    const again = targets.map((target) => findPath(w.context(), home, target));
+    expect(kept).toEqual(cold);
+    expect(again).toEqual(cold);
+  }, 60_000);
+
   test("finding a path stays within 100 ms, blocked and unreachable targets included", () => {
     const w = walker();
     const targets = [
@@ -109,18 +123,24 @@ describe("paths on team_office walked by the real movement step", () => {
       { x: w.map.widthPx, y: 0 },
       { x: 0, y: w.map.heightPx },
     ];
-    let worst = 0;
-    for (const target of targets) {
-      let best = Number.POSITIVE_INFINITY;
-      for (let run = 0; run < 5; run++) {
-        const started = performance.now();
-        findPath(w.context(), home, target);
-        best = Math.min(best, performance.now() - started);
+    const worstOf = (context: () => PathContext) => {
+      let worst = 0;
+      for (const target of targets) {
+        let best = Number.POSITIVE_INFINITY;
+        for (let run = 0; run < 5; run++) {
+          const started = performance.now();
+          findPath(context(), home, target);
+          best = Math.min(best, performance.now() - started);
+        }
+        worst = Math.max(worst, best);
       }
-      worst = Math.max(worst, best);
-    }
-    console.info(`worst team_office path: ${worst.toFixed(1)} ms`);
-    expect(worst).toBeLessThanOrEqual(100);
+      return worst;
+    };
+    const cold = worstOf(() => ({ ...w.context() }));
+    const kept = worstOf(w.context);
+    console.info(`worst team_office path: ${cold.toFixed(1)} ms cold, ${kept.toFixed(1)} ms kept`);
+    expect(cold).toBeLessThanOrEqual(100);
+    expect(kept).toBeLessThanOrEqual(100);
   });
 });
 

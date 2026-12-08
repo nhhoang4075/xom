@@ -1,13 +1,18 @@
 export class NodeQueue {
   private readonly nodes: number[] = [];
   private readonly scores: number[] = [];
+  private count = 0;
 
   get size(): number {
-    return this.nodes.length;
+    return this.count;
+  }
+
+  clear(): void {
+    this.count = 0;
   }
 
   push(node: number, score: number): void {
-    let i = this.nodes.length;
+    let i = this.count++;
     while (i > 0) {
       const parent = (i - 1) >> 1;
       if ((this.scores[parent] as number) <= score) break;
@@ -20,11 +25,12 @@ export class NodeQueue {
   }
 
   pop(): number | undefined {
-    const top = this.nodes[0];
-    const node = this.nodes.pop();
-    const score = this.scores.pop();
-    const size = this.nodes.length;
-    if (size === 0 || node === undefined || score === undefined) return top;
+    if (this.count === 0) return undefined;
+    const top = this.nodes[0] as number;
+    const size = --this.count;
+    if (size === 0) return top;
+    const node = this.nodes[size] as number;
+    const score = this.scores[size] as number;
     let i = 0;
     for (;;) {
       let child = i * 2 + 1;

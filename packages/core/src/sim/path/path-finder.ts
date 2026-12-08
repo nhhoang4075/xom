@@ -1,8 +1,9 @@
 import { GROUND_ELEVATION, joins, pointOnStairs } from "#src/sim/elevation.ts";
 import { canStand, elevationTo, STEP_PX, zoneAtFoot } from "#src/sim/movement.ts";
-import { NodeQueue } from "./node-queue.ts";
 import type { PathContext } from "./path-context.ts";
 import { legCorner, legElevation, nearStairs, type PathPoint } from "./path-leg.ts";
+import { SearchBuffers } from "./search-buffers.ts";
+import { StandCache, standStateKey } from "./stand-cache.ts";
 
 export const PATH_NODE_PX = 8;
 
@@ -18,6 +19,9 @@ const NEIGHBOURS: readonly (readonly [number, number])[] = [
   [-1, 1],
   [-1, -1],
 ];
+
+const buffers = new SearchBuffers();
+const standCache = new StandCache();
 
 const octile = (dx: number, dy: number) => {
   const ax = Math.abs(dx);
@@ -111,13 +115,11 @@ function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[
   const plane = cols * rows;
   const halfCols = cols * 2;
   const halfPlane = halfCols * rows * 2;
-  const standable = new Uint8Array(halfPlane * levels.length);
+  standCache.open(halfPlane * levels.length, standStateKey(ctx, [startLevel, cols, rows, ...levels]));
   const free = (hx: number, hy: number, e: number) => {
     const k = levelIndex.get(e);
     if (k === undefined) return false;
-    const key = k * halfPlane + hy * halfCols + hx;
-    if (standable[key] === 0) standable[key] = canStand(ctx, hx * HALF_PX, hy * HALF_PX, e) === true ? 1 : 2;
-    return standable[key] === 1;
+    return standCache.free(k * halfPlane + hy * halfCols + hx, ctx, hx * HALF_PX, hy * HALF_PX, e);
   };
   const nodeOf = (i: number, j: number, e: number) => (levelIndex.get(e) as number) * plane + j * cols + i;
   const crossing = (p: LevelPoint, di: number, dj: number, ni: number, nj: number) => {
@@ -136,14 +138,10 @@ function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[
     };
   };
 
-  const cost = new Float64Array(plane * levels.length).fill(Number.POSITIVE_INFINITY);
-  const parent = new Int32Array(plane * levels.length).fill(-1);
-  const closed = new Uint8Array(plane * levels.length);
-  const open = new NodeQueue();
+  buffers.reset(plane * levels.length);
+  const { cost, parent, open } = buffers;
   const relax = (node: number, g: number, from: number) => {
-    if (g >= (cost[node] as number)) return;
-    cost[node] = g;
-    parent[node] = from;
+    if (!buffers.improve(node, g, from)) return;
     const p = pointOf(node);
     open.push(node, g + octile(goal.x - p.x, goal.y - p.y));
   };
@@ -164,8 +162,8 @@ function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[
   let nearestGap = Math.hypot(goal.x - start.x, goal.y - start.y) - 1;
   while (open.size > 0) {
     const node = open.pop() as number;
-    if (closed[node]) continue;
-    closed[node] = 1;
+    if (buffers.isClosed(node)) continue;
+    buffers.close(node);
     const p = pointOf(node);
     const gap = Math.hypot(goal.x - p.x, goal.y - p.y);
     if (gap <= PATH_NODE_PX * SEED_REACH) {
@@ -195,7 +193,11 @@ function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[
       const midLevel = crossed?.midLevel ?? p.elevation;
       const nextLevel = crossed?.nextLevel ?? p.elevation;
       const next = nodeOf(ni, nj, nextLevel);
-      if (closed[next] || !free(ni * 2, nj * 2, nextLevel) || !free(i * 2 + di, j * 2 + dj, midLevel))
+      if (
+        buffers.isClosed(next) ||
+        !free(ni * 2, nj * 2, nextLevel) ||
+        !free(i * 2 + di, j * 2 + dj, midLevel)
+      )
         continue;
       relax(next, (cost[node] as number) + octile(di, dj) * PATH_NODE_PX, node);
     }
