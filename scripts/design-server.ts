@@ -49,8 +49,16 @@ Bun.serve({
   hostname: "127.0.0.1",
   async fetch(req) {
     const { pathname } = new URL(req.url);
+    const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+    if (!hosts.includes(req.headers.get("host") ?? ""))
+      return new Response("forbidden host", { status: 403 });
     if (pathname === "/") return Response.redirect("/design/world-team-office.html");
-    if (pathname === "/api/collision-export" && req.method === "PUT") return save(await req.json());
+    if (pathname === "/api/collision-export" && req.method === "PUT") {
+      const origin = req.headers.get("origin");
+      if (!origin || !hosts.includes(new URL(origin).host))
+        return new Response("forbidden origin", { status: 403 });
+      return save(await req.json());
+    }
     if (pathname.startsWith("/design/")) return staticFile(designDir, pathname.slice("/design/".length));
     if (pathname.startsWith("/assets-private/"))
       return staticFile(assetsDir, pathname.slice("/assets-private/".length));
