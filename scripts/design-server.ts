@@ -19,9 +19,12 @@ const STEPS: { name: string; cmd: string[] }[] = [
 ];
 
 async function save(body: unknown): Promise<Response> {
-  const data = body as { items?: unknown; walls?: unknown };
+  const data = body as { items?: unknown; walls?: unknown; surfaces?: unknown; stairs?: unknown };
   if (!Array.isArray(data.items) || !Array.isArray(data.walls))
     return Response.json({ error: "body needs items[] and walls[]" }, { status: 400 });
+  for (const key of ["surfaces", "stairs"] as const)
+    if (data[key] !== undefined && !Array.isArray(data[key]))
+      return Response.json({ error: `${key} must be an array` }, { status: 400 });
   await Bun.write(exportFile, `${JSON.stringify(data, null, 1)}\n`);
   const steps: { name: string; ok: boolean; output: string }[] = [];
   for (const step of STEPS) {

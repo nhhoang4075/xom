@@ -1,5 +1,6 @@
 import type { ColliderStates, CollisionShape, InteractTrigger } from "@xom/protocol/world";
-import type { MapAreaData, MapZoneData, TileRect } from "#src/sim/map.ts";
+import type { MapAreaData, MapStairs, MapZoneData, TileRect } from "#src/sim/map.ts";
+import type { PlacedShape } from "#src/sim/shapes.ts";
 
 export interface TeamOfficeWallKind {
   key: string;
@@ -14,6 +15,13 @@ export interface TeamOfficeItem {
   interact: readonly CollisionShape[];
   trigger?: InteractTrigger;
   doorKey?: string;
+  elevation?: number;
+}
+
+export interface TeamOfficeSurface {
+  elevation: number;
+  shape: PlacedShape;
+  solid: boolean;
 }
 
 export interface TeamOfficeDoorBinding {
@@ -34,6 +42,8 @@ export interface TeamOfficeData {
   walls: readonly TeamOfficeWallKind[];
   items: readonly TeamOfficeItem[];
   doors: readonly TeamOfficeDoorBinding[];
+  surfaces?: readonly TeamOfficeSurface[];
+  stairs?: readonly MapStairs[];
 }
 
 export const TEAM_OFFICE_DATA: TeamOfficeData = {
