@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "units": "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id.",
+ "units": "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id. surfaces and stairs: world px, origin at the top-left of the map, y down. surfaces[] {elevation >= 1, shape rect {x,y,w,h}, blocksGround: also add a ground obstacle with the same shape}; stairs[] {stairsKey, rect {x,y,w,h}, lower, upper, upperEnd up|down|left|right}. item elevation: optional, default 0.",
  "hitbox": {
   "w": 26,
   "h": 14,
@@ -2515,7 +2515,8 @@
    "colliders": {
     "default": []
    },
-   "interact": []
+   "interact": [],
+   "elevation": 1
   },
   {
    "key": "item_21",
@@ -2549,7 +2550,8 @@
      }
     ]
    },
-   "interact": []
+   "interact": [],
+   "elevation": 1
   },
   {
    "key": "item_22",
@@ -6077,6 +6079,45 @@
     ]
    },
    "interact": []
+  }
+ ],
+ "surfaces": [
+  {
+   "elevation": 1,
+   "shape": {
+    "type": "rect",
+    "x": 1536,
+    "y": 128,
+    "w": 224,
+    "h": 64
+   },
+   "blocksGround": true
+  }
+ ],
+ "stairs": [
+  {
+   "stairsKey": "stairs_01",
+   "rect": {
+    "x": 1504,
+    "y": 128,
+    "w": 32,
+    "h": 32
+   },
+   "lower": 0,
+   "upper": 1,
+   "upperEnd": "right"
+  },
+  {
+   "stairsKey": "stairs_02",
+   "rect": {
+    "x": 1760,
+    "y": 128,
+    "w": 32,
+    "h": 32
+   },
+   "lower": 0,
+   "upper": 1,
+   "upperEnd": "left"
   }
  ]
 }
