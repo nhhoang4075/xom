@@ -20,6 +20,12 @@
         "private"
       ]
     },
+    "joinPolicy": {
+      "$ref": "JoinPolicy.json"
+    },
+    "timezone": {
+      "$ref": "SpaceTimezone.json"
+    },
     "slug": {
       "anyOf": [
         {

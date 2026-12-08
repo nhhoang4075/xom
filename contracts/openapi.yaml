@@ -3654,8 +3654,8 @@ paths:
       operationId: updateSpace
       tags:
         - spaces
-      summary: "Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3)"
-      description: "Minimum permission: owner/admin (theo 02-domain)."
+      summary: "Edit the xóm's details, joinPolicy and time zone (only the owner changes the time zone)"
+      description: "Minimum permission: owner/admin (theo 02-domain).\n\nTime zone: owner only; at most once a day, effective from the next 00:00 in the old time zone; over the limit returns 409 quota_exceeded. `approval` xóm: `joinSpace` returns 403, the applicant uses `createJoinRequest` (02 §2.3)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -9104,6 +9104,11 @@ components:
         - spaceId
         - data
       description: SpaceItem được nâng cấp (ví dụ kệ tài liệu).
+    JoinPolicy:
+      type: string
+      enum:
+        - open
+        - approval
     Jwks:
       type: object
       properties:
@@ -12306,6 +12311,10 @@ components:
             - public
             - unlisted
             - private
+        joinPolicy:
+          $ref: "#/components/schemas/JoinPolicy"
+        timezone:
+          $ref: "#/components/schemas/SpaceTimezone"
         photoKey:
           anyOf:
             - type: string
@@ -12759,6 +12768,10 @@ components:
         - filesShared
         - coinsEarned
         - daily
+    SpaceTimezone:
+      type: string
+      minLength: 1
+      maxLength: 64
     Streak:
       type: object
       properties:
@@ -13156,6 +13169,10 @@ components:
             - public
             - unlisted
             - private
+        joinPolicy:
+          $ref: "#/components/schemas/JoinPolicy"
+        timezone:
+          $ref: "#/components/schemas/SpaceTimezone"
         slug:
           anyOf:
             - type: string

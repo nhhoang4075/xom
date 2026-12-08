@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz } from "./_common.ts";
-import { roleEnum, spaceVisibilityEnum, zoneModeEnum, zonePrivacyEnum } from "./enums.ts";
+import { joinPolicyEnum, roleEnum, spaceVisibilityEnum, zoneModeEnum, zonePrivacyEnum } from "./enums.ts";
 import { users } from "./identity.ts";
 
 /**
@@ -31,6 +31,11 @@ export const spaces = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     visibility: spaceVisibilityEnum("visibility").notNull().default("private"),
+    joinPolicy: joinPolicyEnum("join_policy").notNull().default("open"),
+    timezone: text("timezone"),
+    timezoneChangedAt: tstz("timezone_changed_at"),
+    pendingTimezone: text("pending_timezone"),
+    timezoneEffectiveAt: tstz("timezone_effective_at"),
     templateKey: text("template_key").notNull(),
     templateVersion: integer("template_version").notNull().default(1),
     photoKey: text("photo_key"),
@@ -41,6 +46,10 @@ export const spaces = pgTable(
     ...timestamps(),
   },
   (t) => [
+    check(
+      "spaces_pending_timezone_pair",
+      sql`(${t.pendingTimezone} IS NULL) = (${t.timezoneEffectiveAt} IS NULL)`,
+    ),
     uniqueIndex("spaces_slug_key").on(t.slug),
     index("spaces_visibility_idx").on(t.visibility, t.createdAt).where(sql`${t.deletedAt} IS NULL`),
     check("spaces_slug_format", sql`${t.slug} IS NULL OR ${t.slug} ~ '^[a-z0-9-]{3,40}$'`),

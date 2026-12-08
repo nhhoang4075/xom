@@ -77,6 +77,40 @@ afterAll(async () => {
 });
 
 describe("migrations", () => {
+  test("space settings contract preserves legacy inserts and stores policy/timezone independently", async () => {
+    const owner = await makeUser("settingsowner");
+    const { spaceId } = await makeSpace(owner);
+    const [legacy] = await db.select().from(s.spaces).where(eq(s.spaces.id, spaceId));
+    expect(legacy?.joinPolicy).toBe("open");
+    expect(legacy?.timezone).toBeNull();
+    expect(legacy?.timezoneChangedAt).toBeNull();
+    expect(legacy?.pendingTimezone).toBeNull();
+    expect(legacy?.timezoneEffectiveAt).toBeNull();
+    expect(
+      await pgCode(raw`UPDATE spaces SET pending_timezone = 'Europe/Berlin' WHERE id = ${spaceId}`),
+    ).toBe("23514");
+    expect(await pgCode(raw`UPDATE spaces SET timezone_effective_at = now() WHERE id = ${spaceId}`)).toBe(
+      "23514",
+    );
+    await db
+      .update(s.spaces)
+      .set({ pendingTimezone: "Europe/Berlin", timezoneEffectiveAt: new Date("2026-10-24T00:00:00Z") })
+      .where(eq(s.spaces.id, spaceId));
+    const [pending] = await db.select().from(s.spaces).where(eq(s.spaces.id, spaceId));
+    expect(pending?.pendingTimezone).toBe("Europe/Berlin");
+    expect(pending?.timezoneEffectiveAt?.toISOString()).toBe("2026-10-24T00:00:00.000Z");
+    const changedAt = new Date("2026-10-23T12:00:00Z");
+    await db
+      .update(s.spaces)
+      .set({ joinPolicy: "approval", timezone: "America/New_York", timezoneChangedAt: changedAt })
+      .where(eq(s.spaces.id, spaceId));
+    const [updated] = await db.select().from(s.spaces).where(eq(s.spaces.id, spaceId));
+    expect(updated?.joinPolicy).toBe("approval");
+    expect(updated?.timezone).toBe("America/New_York");
+    expect(updated?.timezoneChangedAt?.toISOString()).toBe(changedAt.toISOString());
+    expect(await pgCode(raw`UPDATE spaces SET join_policy = 'private' WHERE id = ${spaceId}`)).toBe("22P02");
+  });
+
   test("apply from scratch: every glossary table exists", async () => {
     const rows =
       await raw`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1`;

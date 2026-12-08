@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   AREA_STATES,
   BUILD_SOURCES,
+  JOIN_POLICIES,
   QUEST_KINDS,
   QUEST_SCOPES,
   QUEST_STATES,
@@ -33,12 +34,31 @@ import {
   ZonePrivacy,
 } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
+import { TIMEZONES } from "#src/timezones.ts";
 import { defineEndpoint } from "./define.ts";
 import { MemberSettings, UpdateMemberSettingsRequest } from "./users.ts";
 
 const SpaceParams = z.object({ spaceId: Id });
 const Visibility = z.enum(SPACE_VISIBILITIES);
 const SpaceName = z.string().trim().min(2).max(60);
+
+export const JoinPolicy = named("JoinPolicy", z.enum(JOIN_POLICIES));
+export type JoinPolicy = z.output<typeof JoinPolicy>;
+
+const spaceTimezones = new Set<string>(TIMEZONES);
+
+export const SpaceTimezone = named(
+  "SpaceTimezone",
+  z
+    .string()
+    .min(1)
+    .max(64)
+    .refine(
+      (timezone) => spaceTimezones.has(timezone),
+      "Unknown IANA time zone or not its canonical spelling.",
+    ),
+);
+export type SpaceTimezone = z.output<typeof SpaceTimezone>;
 
 /**
  * Mẫu xóm (template) để chọn khi tạo xóm: tên, mô tả, ảnh xem trước và số thành viên tối đa.
@@ -70,6 +90,8 @@ export const Space = named(
     description: z.string().max(500),
     templateKey: StaticKey,
     visibility: Visibility,
+    joinPolicy: JoinPolicy.optional(),
+    timezone: SpaceTimezone.optional(),
     photoKey: PhotoKey.nullable(),
     spaceLevel: z.int().min(1).max(4),
     /** Sao xóm 1–5. */
@@ -107,6 +129,8 @@ export const UpdateSpaceRequest = named(
       name: SpaceName,
       description: z.string().max(500),
       visibility: Visibility,
+      joinPolicy: JoinPolicy,
+      timezone: SpaceTimezone,
       slug: Slug.nullable(),
       photoKey: PhotoKey.nullable(),
     })
@@ -543,12 +567,14 @@ export const spacesEndpoints = [
     method: "PATCH",
     path: "/spaces/:spaceId",
     tag,
-    summary: "Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3)",
+    summary: "Edit the xóm's details, joinPolicy and time zone (only the owner changes the time zone)",
     auth: "user",
     permission: "owner/admin (theo 02-domain)",
     params: SpaceParams,
     body: UpdateSpaceRequest,
     response: Space,
+    notes:
+      "Time zone: owner only; at most once a day, effective from the next 00:00 in the old time zone; over the limit returns 409 quota_exceeded. `approval` xóm: `joinSpace` returns 403, the applicant uses `createJoinRequest` (02 §2.3).",
   }),
   defineEndpoint({
     operationId: "deleteSpace",

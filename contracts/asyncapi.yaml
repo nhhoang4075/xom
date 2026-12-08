@@ -3870,6 +3870,11 @@ components:
         - spaceId
         - data
       description: SpaceItem được nâng cấp (ví dụ kệ tài liệu).
+    JoinPolicy:
+      type: string
+      enum:
+        - open
+        - approval
     Jwks:
       type: object
       properties:
@@ -7072,6 +7077,12 @@ components:
             - public
             - unlisted
             - private
+        joinPolicy:
+          allOf:
+            - $ref: "#/components/schemas/JoinPolicy"
+        timezone:
+          allOf:
+            - $ref: "#/components/schemas/SpaceTimezone"
         photoKey:
           anyOf:
             - type: string
@@ -7526,6 +7537,10 @@ components:
         - filesShared
         - coinsEarned
         - daily
+    SpaceTimezone:
+      type: string
+      minLength: 1
+      maxLength: 64
     Streak:
       type: object
       properties:
@@ -7923,6 +7938,12 @@ components:
             - public
             - unlisted
             - private
+        joinPolicy:
+          allOf:
+            - $ref: "#/components/schemas/JoinPolicy"
+        timezone:
+          allOf:
+            - $ref: "#/components/schemas/SpaceTimezone"
         slug:
           anyOf:
             - type: string
