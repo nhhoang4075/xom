@@ -42,12 +42,12 @@ export function LookEditor({ saved }: { saved: Look }) {
             { value: "look", label: "Diện mạo", content: <LayerPicker look={look} onChange={setLook} /> },
             {
               value: "items",
-              label: "Đồ của tôi",
+              label: "Bộ sưu tập",
               content: <EmptyState illustration={<Icon icon={Backpack} size={24} />} message="Sắp có" />,
             },
             {
               value: "shop",
-              label: "Cửa hàng đồ mặc",
+              label: "Cửa hàng",
               content: <EmptyState illustration={<Icon icon={ShoppingBag} size={24} />} message="Sắp có" />,
             },
           ]}

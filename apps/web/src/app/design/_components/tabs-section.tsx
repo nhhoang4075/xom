@@ -4,7 +4,7 @@ import { CatalogSection } from "./catalog-section.tsx";
 const ITEMS = [
   { value: "posts", label: "Bài đăng", content: "Chưa có bài đăng." },
   { value: "spaces", label: "Xóm", content: "Danh sách xóm." },
-  { value: "items", label: "Bộ sưu tập", content: "Đồ của tôi." },
+  { value: "items", label: "Bộ sưu tập", content: "Danh sách đồ." },
   { value: "off", label: "Đã tắt", content: "", disabled: true },
 ];
 

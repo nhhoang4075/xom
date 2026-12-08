@@ -257,7 +257,7 @@ The left column groups items by tier with the eyebrows "TÀI KHOẢN" (ACCOUNT) 
 
 ### S19 · Look (my items)
 
-Like onboarding step 2, plus: tab "Đồ của tôi" (My items) (owned `wearable` items), tab "Cửa hàng đồ mặc" (Wearables shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Mua Mũ len với 80 Xu?" (Buy the beanie at this price?).
+Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Mua Mũ len với 80 Xu?" (Buy the beanie at this price?).
 
 ### S20 · Errors and system states
 
@@ -351,7 +351,7 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | xem toàn cảnh (overview) | `ZoomLevel: far` | Button and zoom level; `12-world.md` uses `far` |
 | chế độ chỉnh đồ vật (item edit mode) | `EditMode` | Different from the map editor (P1) |
 | biên bản (minutes) | (a note attached to a `Meetup`) | used in `_decisions.md` |
-| tủ đồ / đồ của tôi (wardrobe / my items) | `UserItem` | The glossary has "đồ của tôi"; the brief uses "tủ đồ nhân vật" (character wardrobe). Proposal: keep "Diện mạo" (Look) for the screen, "Đồ của tôi" (My items) for the tab, do not add "tủ đồ" to avoid confusion with **tủ tài liệu** (document cabinet) |
+| tủ đồ / đồ của tôi (wardrobe / my items) | `UserItem` | The glossary has "đồ của tôi"; the brief uses "tủ đồ nhân vật" (character wardrobe). Proposal: keep "Diện mạo" (Look) for the screen, "Bộ sưu tập" (Collection) for the tab, do not add "tủ đồ" to avoid confusion with **tủ tài liệu** (document cabinet) |
 | đi tới (go to) | `goTo` (auto-walk command) | Button on events, people list |
 | ngoại tuyến (offline) | | The no-network state in the whiteboard |
 | lật hình mình (mirror my view) | `mirrorSelf` | In `_decisions.md` (device settings) |
