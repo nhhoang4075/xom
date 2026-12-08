@@ -1194,7 +1194,7 @@
       if (!placed.some((o) => !o.door)) await loadSample(true);
       items = items.filter((i) => geom(i)); // bỏ đồ không còn mảnh nào
       migrate(); ensureWalls();
-      { const g = new Map(); for (const it of items) { const k = sig(it); (g.get(k) ?? g.set(k, []).get(k)).push(it); } // đồ cùng kiểu thì cùng key và cùng hình (lấy của đồ đã có hình, nếu không thì đồ đầu tiên)
+      { const g = new Map(); for (const it of items) { if (it.fromRepo) continue; const k = sig(it); (g.get(k) ?? g.set(k, []).get(k)).push(it); } // đồ cùng kiểu thì cùng key và cùng hình (lấy của đồ đã có hình, nếu không thì đồ đầu tiên)
         for (const list of g.values()) { const src = list.find(hasKindData) ?? list[0]; for (const o of list) if (o !== src) copyKind(o, src); }
         cpersist(); renderList(); }
       { const n = autoGroup(); if (n) { cpersist(); cinfo(`Đã tạo ${n} đồ mới từ các mảnh chưa thuộc đồ nào.`); } }
@@ -1219,7 +1219,7 @@
   const wallKey = (x, y) => "wall_" + wallHash(x, y);
   function ensureWalls() { // mỗi ô tường một đồ; hình mặc định là cả ô; bản cũ (một đồ "walls" cho cả bản đồ) bỏ đi
     items = items.filter((i) => i.special !== "walls" && !(i.special === "wall" && !isWall(i.cell[0], i.cell[1])));
-    for (const i of items) if (i.special === "wall") i.key = wallKey(...i.cell); // đặt lại tên theo hình vẽ (hình va chạm giữ nguyên)
+    for (const i of items) if (i.special === "wall" && !i.fromRepo) i.key = wallKey(...i.cell); // đặt lại tên theo hình vẽ (hình va chạm giữ nguyên)
     const have = new Set(items.filter((i) => i.special === "wall").map((i) => i.cell.join(",")));
     for (let y = 0; y < L.size[1]; y++) for (let x = 0; x < L.size[0]; x++) {
       if (!isWall(x, y) || have.has(`${x},${y}`)) continue;
@@ -1310,7 +1310,7 @@
     ensureWalls(); csnap(); const pm = pieceMap(), wallBy = new Map(d.walls.flatMap((w) => w.cells.map((c) => [`${c.x / (T * WPX)},${c.y / (T * WPX) - 1}`, w]))), pool = d.items.map((e) => ({ e, used: false }));
     let nI = 0, nW = 0, miss = 0; const matched = new Set();
     for (const it of items) {
-      if (it.special) { const w = wallBy.get(it.cell.join(",")); if (w) { apply(it, { key: w.key, name: w.name, function: it.fn, colliders: w.colliders, interact: [], sortY: w.sortY, sortYAuto: w.sortYAuto }); nW++; } continue; }
+      if (it.special) { const w = wallBy.get(it.cell.join(",")); if (w) { apply(it, { key: w.key, name: w.name, function: it.fn, colliders: w.colliders, interact: [], sortY: w.sortY, sortYAuto: w.sortYAuto }); it.fromRepo = true; nW++; } continue; }
       const a = geom(it, pm); if (!a) continue;
       const hit = pool.find((q) => !q.used && Math.abs(q.e.at.x - a.x * WPX) <= 1 && Math.abs(q.e.at.y - a.y * WPX) <= 1 && q.e.pieces.length === it.pieces.length);
       if (hit) { hit.used = true; apply(it, hit.e); matched.add(it); nI++; }

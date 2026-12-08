@@ -420,7 +420,23 @@
    ]
   },
   {
-   "key": "wall_31426aa5h32",
+   "key": "wall_f8fcb2b1h16",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": 0,
+   "sortYAuto": true,
+   "colliders": {
+    "default": []
+   },
+   "cells": [
+    {
+     "x": 0,
+     "y": 96
+    }
+   ]
+  },
+  {
+   "key": "wall_8b469e0dh32",
    "name": null,
    "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
@@ -488,7 +504,47 @@
     {
      "x": 416,
      "y": 96
+    }
+   ]
+  },
+  {
+   "key": "wall_aae0a191h16",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": 0,
+   "sortYAuto": true,
+   "colliders": {
+    "default": []
+   },
+   "cells": [
+    {
+     "x": 448,
+     "y": 96
     },
+    {
+     "x": 800,
+     "y": 96
+    }
+   ]
+  },
+  {
+   "key": "wall_afb76173h32",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": -32,
+   "sortYAuto": true,
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": -30,
+      "w": 32,
+      "h": 30
+     }
+    ]
+   },
+   "cells": [
     {
      "x": 480,
      "y": 96
@@ -528,7 +584,27 @@
     {
      "x": 768,
      "y": 96
-    },
+    }
+   ]
+  },
+  {
+   "key": "wall_31426aa5h32",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": -32,
+   "sortYAuto": true,
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": -30,
+      "w": 32,
+      "h": 30
+     }
+    ]
+   },
+   "cells": [
     {
      "x": 832,
      "y": 96
@@ -668,130 +744,6 @@
     {
      "x": 1856,
      "y": 544
-    },
-    {
-     "x": 32,
-     "y": 704
-    },
-    {
-     "x": 64,
-     "y": 704
-    },
-    {
-     "x": 96,
-     "y": 704
-    },
-    {
-     "x": 128,
-     "y": 704
-    },
-    {
-     "x": 160,
-     "y": 704
-    },
-    {
-     "x": 192,
-     "y": 704
-    },
-    {
-     "x": 352,
-     "y": 704
-    },
-    {
-     "x": 384,
-     "y": 704
-    },
-    {
-     "x": 416,
-     "y": 704
-    },
-    {
-     "x": 448,
-     "y": 704
-    },
-    {
-     "x": 480,
-     "y": 704
-    },
-    {
-     "x": 512,
-     "y": 704
-    },
-    {
-     "x": 576,
-     "y": 704
-    },
-    {
-     "x": 608,
-     "y": 704
-    },
-    {
-     "x": 640,
-     "y": 704
-    },
-    {
-     "x": 672,
-     "y": 704
-    },
-    {
-     "x": 704,
-     "y": 704
-    },
-    {
-     "x": 736,
-     "y": 704
-    },
-    {
-     "x": 768,
-     "y": 704
-    },
-    {
-     "x": 800,
-     "y": 704
-    },
-    {
-     "x": 832,
-     "y": 704
-    },
-    {
-     "x": 992,
-     "y": 704
-    },
-    {
-     "x": 1024,
-     "y": 704
-    },
-    {
-     "x": 1056,
-     "y": 704
-    },
-    {
-     "x": 1088,
-     "y": 704
-    },
-    {
-     "x": 1120,
-     "y": 704
-    },
-    {
-     "x": 1152,
-     "y": 704
-    },
-    {
-     "x": 1184,
-     "y": 704
-    },
-    {
-     "x": 1216,
-     "y": 704
-    },
-    {
-     "x": 1248,
-     "y": 704
-    },
-    {
-     "x": 1280,
-     "y": 704
     }
    ]
   },
@@ -828,14 +780,6 @@
     {
      "x": 800,
      "y": 448
-    },
-    {
-     "x": 224,
-     "y": 704
-    },
-    {
-     "x": 864,
-     "y": 704
     }
    ]
   },
@@ -868,14 +812,22 @@
     {
      "x": 672,
      "y": 448
-    },
+    }
+   ]
+  },
+  {
+   "key": "wall_7fd07139h16",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": 0,
+   "sortYAuto": true,
+   "colliders": {
+    "default": []
+   },
+   "cells": [
     {
-     "x": 320,
-     "y": 704
-    },
-    {
-     "x": 960,
-     "y": 704
+     "x": 1376,
+     "y": 96
     }
    ]
   },
@@ -1176,7 +1128,7 @@
    ]
   },
   {
-   "key": "wall_282a247dh32",
+   "key": "wall_967631cdh32",
    "name": null,
    "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
@@ -1196,10 +1148,6 @@
     {
      "x": 1376,
      "y": 416
-    },
-    {
-     "x": 1312,
-     "y": 576
     }
    ]
   },
@@ -1232,6 +1180,262 @@
     {
      "x": 544,
      "y": 992
+    }
+   ]
+  },
+  {
+   "key": "wall_a1723b19h16",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": 0,
+   "sortYAuto": true,
+   "colliders": {
+    "default": []
+   },
+   "cells": [
+    {
+     "x": 1312,
+     "y": 544
+    }
+   ]
+  },
+  {
+   "key": "wall_282a247dh32",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": -32,
+   "sortYAuto": true,
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": -30,
+      "w": 32,
+      "h": 62
+     }
+    ]
+   },
+   "cells": [
+    {
+     "x": 1312,
+     "y": 576
+    }
+   ]
+  },
+  {
+   "key": "wall_b37c6bc5h32",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": -32,
+   "sortYAuto": true,
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": -30,
+      "w": 32,
+      "h": 30
+     }
+    ]
+   },
+   "cells": [
+    {
+     "x": 32,
+     "y": 704
+    },
+    {
+     "x": 64,
+     "y": 704
+    },
+    {
+     "x": 96,
+     "y": 704
+    },
+    {
+     "x": 128,
+     "y": 704
+    },
+    {
+     "x": 160,
+     "y": 704
+    },
+    {
+     "x": 192,
+     "y": 704
+    },
+    {
+     "x": 352,
+     "y": 704
+    },
+    {
+     "x": 384,
+     "y": 704
+    },
+    {
+     "x": 416,
+     "y": 704
+    },
+    {
+     "x": 448,
+     "y": 704
+    },
+    {
+     "x": 480,
+     "y": 704
+    },
+    {
+     "x": 512,
+     "y": 704
+    },
+    {
+     "x": 576,
+     "y": 704
+    },
+    {
+     "x": 608,
+     "y": 704
+    },
+    {
+     "x": 640,
+     "y": 704
+    },
+    {
+     "x": 672,
+     "y": 704
+    },
+    {
+     "x": 704,
+     "y": 704
+    },
+    {
+     "x": 736,
+     "y": 704
+    },
+    {
+     "x": 768,
+     "y": 704
+    },
+    {
+     "x": 800,
+     "y": 704
+    },
+    {
+     "x": 832,
+     "y": 704
+    },
+    {
+     "x": 992,
+     "y": 704
+    },
+    {
+     "x": 1024,
+     "y": 704
+    },
+    {
+     "x": 1056,
+     "y": 704
+    },
+    {
+     "x": 1088,
+     "y": 704
+    },
+    {
+     "x": 1120,
+     "y": 704
+    },
+    {
+     "x": 1152,
+     "y": 704
+    },
+    {
+     "x": 1184,
+     "y": 704
+    },
+    {
+     "x": 1216,
+     "y": 704
+    },
+    {
+     "x": 1248,
+     "y": 704
+    },
+    {
+     "x": 1280,
+     "y": 704
+    }
+   ]
+  },
+  {
+   "key": "wall_f010aad9h32",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": -32,
+   "sortYAuto": true,
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": -30,
+      "w": 32,
+      "h": 30
+     }
+    ]
+   },
+   "cells": [
+    {
+     "x": 224,
+     "y": 704
+    },
+    {
+     "x": 864,
+     "y": 704
+    }
+   ]
+  },
+  {
+   "key": "wall_e635d125h32",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": -32,
+   "sortYAuto": true,
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": -30,
+      "w": 32,
+      "h": 30
+     }
+    ]
+   },
+   "cells": [
+    {
+     "x": 320,
+     "y": 704
+    },
+    {
+     "x": 960,
+     "y": 704
+    }
+   ]
+  },
+  {
+   "key": "wall_86f96691h16",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
+   "sortY": 0,
+   "sortYAuto": true,
+   "colliders": {
+    "default": []
+   },
+   "cells": [
+    {
+     "x": 544,
+     "y": 704
     }
    ]
   },
@@ -1580,130 +1784,6 @@
     {
      "x": 1888,
      "y": 1120
-    }
-   ]
-  },
-  {
-   "key": "wall_f8fcb2b1h16",
-   "name": null,
-   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
-   "sortY": 0,
-   "sortYAuto": true,
-   "colliders": {
-    "default": [
-     {
-      "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 32,
-      "h": 32
-     }
-    ]
-   },
-   "cells": [
-    {
-     "x": 0,
-     "y": 96
-    }
-   ]
-  },
-  {
-   "key": "wall_aae0a191h16",
-   "name": null,
-   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
-   "sortY": 0,
-   "sortYAuto": true,
-   "colliders": {
-    "default": [
-     {
-      "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 32,
-      "h": 32
-     }
-    ]
-   },
-   "cells": [
-    {
-     "x": 448,
-     "y": 96
-    },
-    {
-     "x": 800,
-     "y": 96
-    }
-   ]
-  },
-  {
-   "key": "wall_7fd07139h16",
-   "name": null,
-   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
-   "sortY": 0,
-   "sortYAuto": true,
-   "colliders": {
-    "default": [
-     {
-      "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 32,
-      "h": 32
-     }
-    ]
-   },
-   "cells": [
-    {
-     "x": 1376,
-     "y": 96
-    }
-   ]
-  },
-  {
-   "key": "wall_a1723b19h16",
-   "name": null,
-   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
-   "sortY": 0,
-   "sortYAuto": true,
-   "colliders": {
-    "default": [
-     {
-      "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 32,
-      "h": 32
-     }
-    ]
-   },
-   "cells": [
-    {
-     "x": 1312,
-     "y": 544
-    }
-   ]
-  },
-  {
-   "key": "wall_86f96691h16",
-   "name": null,
-   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
-   "sortY": 0,
-   "sortYAuto": true,
-   "colliders": {
-    "default": [
-     {
-      "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 32,
-      "h": 32
-     }
-    ]
-   },
-   "cells": [
-    {
-     "x": 544,
-     "y": 704
     }
    ]
   }
@@ -2259,8 +2339,8 @@
    "key": "item_18",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1504,
     "y": 160
@@ -2285,8 +2365,8 @@
    "key": "item_19",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1536,
     "y": 160
@@ -2311,8 +2391,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1568,
     "y": 160
@@ -2337,8 +2417,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1600,
     "y": 160
@@ -2363,8 +2443,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1632,
     "y": 160
@@ -2389,8 +2469,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1664,
     "y": 160
@@ -2415,8 +2495,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1696,
     "y": 160
@@ -2467,8 +2547,8 @@
    "key": "item_22",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1728,
     "y": 160
@@ -2493,8 +2573,8 @@
    "key": "item_23",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1760,
     "y": 160
@@ -2519,8 +2599,8 @@
    "key": "item_24",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1504,
     "y": 192
@@ -2545,8 +2625,8 @@
    "key": "item_19",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1536,
     "y": 192
@@ -2571,8 +2651,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1568,
     "y": 192
@@ -2597,8 +2677,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1600,
     "y": 192
@@ -2623,8 +2703,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1632,
     "y": 192
@@ -2649,8 +2729,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1664,
     "y": 192
@@ -2675,8 +2755,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1696,
     "y": 192
@@ -2701,8 +2781,8 @@
    "key": "item_22",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1728,
     "y": 192
@@ -2727,8 +2807,8 @@
    "key": "item_25",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1760,
     "y": 192
@@ -2753,8 +2833,8 @@
    "key": "item_26",
    "function": null,
    "builtin": true,
-   "sortY": 8,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1504,
     "y": 224
@@ -2779,8 +2859,8 @@
    "key": "item_27",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1536,
     "y": 224
@@ -2805,8 +2885,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1568,
     "y": 224
@@ -2831,8 +2911,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1600,
     "y": 224
@@ -2857,8 +2937,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1632,
     "y": 224
@@ -2883,8 +2963,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1664,
     "y": 224
@@ -2909,8 +2989,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1696,
     "y": 224
@@ -2935,8 +3015,8 @@
    "key": "item_29",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1728,
     "y": 224
@@ -2961,8 +3041,8 @@
    "key": "item_30",
    "function": null,
    "builtin": true,
-   "sortY": 8,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1760,
     "y": 224
