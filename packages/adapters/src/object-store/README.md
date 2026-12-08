@@ -6,7 +6,7 @@ Purpose: store uploaded files behind presigned PUT URLs and serve private files 
 
 | File | Implements | Port |
 | --- | --- | --- |
-| `disk.ts` | `DiskObjectStore` (options `DiskObjectStoreOptions`: `baseDir`, `apiOrigin`, `secret`, `clock`), `assertSafeKey(key)`, and `needsSignedGet(key)` (true for `spaces/{spaceId}/files/...`). | `ObjectStore` (`@xom/core/ports/object-store`) |
+| `disk.ts` | `DiskObjectStore` (options `DiskObjectStoreOptions`: `baseDir`, `apiOrigin`, `secret`, `clock`), `assertSafeKey(key)`, and `needsSignedGet(key)` (true for `spaces/{spaceId}/files/...`, any letter case, so a case-insensitive disk cannot be used to skip it). | `ObjectStore` (`@xom/core/ports/object-store`) |
 | `r2.ts` | `R2ObjectStore`: placeholder for Cloudflare R2 or S3. | `ObjectStore` |
 
 ## Disk store
@@ -16,7 +16,7 @@ Purpose: store uploaded files behind presigned PUT URLs and serve private files 
 - Presigned GET URLs carry `expires`, `type`, `disposition` and `sig`. The HMAC covers the key, type, disposition and expiry, so changing any of them breaks the signature. `verifyGetSignature` rejects an expired or tampered URL. The dev route requires it for keys where `needsSignedGet` is true; profile photos stay readable without a signature.
 - `readHead` opens the file and reads at most `maxBytes` from the start; it never loads the whole file.
 - Each upload keeps a `.meta` file next to the object, so the `contentType` the client declared is the one served back. The type is not guessed from the file extension.
-- Every key goes through `assertSafeKey`, and the resolved path must stay inside `baseDir`. Otherwise the call throws `Path traversal attempt`.
+- Every key goes through `assertSafeKey` (no `..`, no leading or trailing `/`, no empty segment `//`, so two keys never name the same file), and the resolved path must stay inside `baseDir`. Otherwise the call throws `Path traversal attempt`.
 - The clock comes from the `Clock` port.
 
 ## R2 placeholder

@@ -887,6 +887,7 @@ describe("api over HTTP", () => {
 
     const unsigned = await fetch(`${base}/dev/objects/${key}`);
     expect(unsigned.status).toBe(403);
+    expect((await fetch(`${base}/dev/objects/spaces/s-signed//files/f-signed.pdf`)).status).not.toBe(200);
 
     const signed = await store.presignGet(key, {
       contentType: "application/pdf",

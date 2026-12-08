@@ -16,6 +16,8 @@ export function assertSafeKey(key: string): void {
     !key ||
     key.includes("..") ||
     key.startsWith("/") ||
+    key.endsWith("/") ||
+    key.includes("//") ||
     key.includes("\\") ||
     !/^[a-zA-Z0-9_\-/]+(\.[a-zA-Z0-9]+)?$/.test(key)
   ) {
@@ -35,7 +37,7 @@ function sameSignature(expected: string, actual: string): boolean {
   }
 }
 
-const SIGNED_GET_PREFIX = /^spaces\/[^/]+\/files\//;
+const SIGNED_GET_PREFIX = /^spaces\/[^/]+\/files\//i;
 
 export function needsSignedGet(key: string): boolean {
   return SIGNED_GET_PREFIX.test(key);

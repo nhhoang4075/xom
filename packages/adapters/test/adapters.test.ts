@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   accessTokenSignerFromEnv,
   appEnv,
+  assertSafeKey,
   BullMqJobQueue,
   ConsoleMailer,
   createAdapters,
@@ -721,6 +722,13 @@ describe("objectStore", () => {
       expect(needsSignedGet("spaces/s1/files/f1.pdf")).toBe(true);
       expect(needsSignedGet("users/u1/photo/p1.webp")).toBe(false);
       expect(needsSignedGet("spaces/s1/photo/p1.webp")).toBe(false);
+      expect(needsSignedGet("Spaces/s1/FILES/f1.pdf")).toBe(true);
+    });
+
+    test("keys with empty segments are rejected so they cannot alias a signed key", async () => {
+      expect(() => assertSafeKey("spaces/s1//files/f1.pdf")).toThrow("Invalid object key");
+      expect(() => assertSafeKey("spaces/s1/files/")).toThrow("Invalid object key");
+      expect(await diskStore.readHead("spaces/s1//files/f1.pdf", 16)).toBeNull();
     });
   });
 });
