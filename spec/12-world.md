@@ -157,7 +157,7 @@ For stages, bridges, balconies and anything alike. Generic map data, no code per
 | Seeing, hearing, chat, zones | Not affected by elevation: they follow zones and distance as before |
 | Using items | Items, doors and press-to-use areas belong to one elevation and work only for avatars on it |
 | Click to walk | The path finder searches `(x, y, elevation)`. A click where elevations overlap targets the topmost visible one |
-| Drawing | No visual lift of avatars (the art shows the height). The draw order puts a higher elevation above a lower one, then sorts by `y` as in §5 |
+| Drawing | No visual lift of avatars (the art shows the height). The draw order sorts by `y` as in §5. A higher elevation is drawn above a lower one only on a floor with walkable room under it (a bridge); on a solid platform (a stage) elevation does not change the order |
 
 Speaking rights on a stage (F-WLD-13) are separate from elevation.
 
@@ -480,5 +480,6 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 07/12/2026 | §3.1: the camera never zooms out below 0.5; the 0.375 and 0.25 presets are removed (see `_decisions.md`). |
 | 08/12/2026 | §3.2: elevation and stairs, decided but not implemented yet (see `_decisions.md`). |
 | 08/12/2026 | §3.2: elevation and stairs implemented in the simulation, path finder, protocol and draw order; template data comes later. |
+| 08/12/2026 | §3.2 Drawing: elevation changes the draw order only where something can be underneath (see `_decisions.md`). |
 | 08/12/2026 | §3.1: the presets are 2, 1, 0.5 only (whole ratios of the 32 px art); the fit-the-map zoom is removed; screens under 480 px start at 0.5 (see `_decisions.md`). |
 | 08/12/2026 | §3.1: the minimum zoom is 1 (presets 2 and 1); the linear filtering at 0.5 is dropped (see `_decisions.md`). |

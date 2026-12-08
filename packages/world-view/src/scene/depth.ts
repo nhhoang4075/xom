@@ -16,6 +16,7 @@ export const LAYER_DEPTH_STEP = 0.1;
 export const WALL_DECOR_LIFT = 0.5;
 export const WALL_TIE_BUMP = 0.05;
 export const ELEVATION_DEPTH_STEP = 10000;
+export const FLOOR_MARK_LIFT = 2;
 
 export type IndicatorKind = "name" | "bubble";
 
@@ -33,20 +34,21 @@ export function wallTileDepth(tx: number, sortY: number): number {
   return worldDepth(tx * TILE_PX, sortY) + WALL_TIE_BUMP;
 }
 
-export function floorDepth(elevation: number): number {
-  return elevation > 0 ? DEPTH.sortedBase + elevation * ELEVATION_DEPTH_STEP : DEPTH.shadows;
+export function floorDepth(y: number, elevation: number, band = 0): number {
+  if (elevation <= 0) return DEPTH.shadows;
+  return worldDepth(0, Math.floor(y / TILE_PX) * TILE_PX + FLOOR_MARK_LIFT, 0, band);
 }
 
 export function itemDepth(
   item: Pick<RenderItem, "group" | "x" | "sortY" | "wallSortY" | "layer" | "elevation">,
+  band = 0,
 ): number {
-  const elevation = item.elevation ?? 0;
   switch (item.group) {
     case "floor-decor":
-      return elevation > 0 ? floorDepth(elevation) : DEPTH.floorDecor;
+      return item.elevation ? floorDepth(item.sortY - 1, item.elevation, band) : DEPTH.floorDecor;
     case "wall-decor":
-      return worldDepth(item.x, item.wallSortY ?? item.sortY, item.layer, elevation) + WALL_DECOR_LIFT;
+      return worldDepth(item.x, item.wallSortY ?? item.sortY, item.layer, band) + WALL_DECOR_LIFT;
     case "sorted":
-      return worldDepth(item.x, item.sortY, item.layer, elevation);
+      return worldDepth(item.x, item.sortY, item.layer, band);
   }
 }

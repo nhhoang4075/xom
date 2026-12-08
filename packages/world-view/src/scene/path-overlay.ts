@@ -2,7 +2,6 @@ import Phaser from "phaser";
 import { indicatorScale } from "#src/camera/zoom.ts";
 import { markerFrame } from "#src/path/destination-marker.ts";
 import { type DotPoint, pathDots } from "#src/path/path-dots.ts";
-import { floorDepth } from "#src/scene/depth.ts";
 
 const DOT_RADIUS_PX = 2.5;
 const DOT_ALPHA = 0.5;
@@ -25,7 +24,7 @@ export class PathOverlay {
   constructor(
     private readonly scene: Phaser.Scene,
     color: string,
-    private readonly elevationAt: (x: number, y: number) => number,
+    private readonly depthAt: (x: number, y: number) => number,
   ) {
     this.color = Phaser.Display.Color.ValueToColor(color).color;
   }
@@ -48,11 +47,11 @@ export class PathOverlay {
   }
 
   private layerAt(point: DotPoint): Phaser.GameObjects.Graphics {
-    const elevation = this.elevationAt(point.x, point.y);
-    let g = this.layers.get(elevation);
+    const depth = this.depthAt(point.x, point.y);
+    let g = this.layers.get(depth);
     if (!g) {
-      g = this.scene.add.graphics().setDepth(floorDepth(elevation));
-      this.layers.set(elevation, g);
+      g = this.scene.add.graphics().setDepth(depth);
+      this.layers.set(depth, g);
     }
     return g;
   }

@@ -863,3 +863,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: `PUT /me/look` returns an error and writes nothing. Reading a stored look still replaces a wrong layer with that layer's default.
 - Reason: a rejected request that still changes the user's outfit is confusing, and reading already repairs a broken stored look.
 - Cost: saving no longer cleans a broken stored value by itself.
+
+## Elevation changes the draw order only under a bridge (project owner decided 08/12/2026)
+
+- Original choice: `spec/12-world.md` §3.2: "The draw order puts a higher elevation above a lower one, then sorts by `y`."
+- Decision: the order is by `y`; a higher elevation is drawn above a lower one only on a floor that has walkable room under it.
+- Reason: an avatar standing on the ground in front of the stage had its head covered by the podium on the stage.

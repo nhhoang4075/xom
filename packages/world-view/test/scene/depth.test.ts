@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { createMap, TEAM_OFFICE_MAP_DATA } from "@xom/core/sim";
 import {
   DEPTH,
   floorDepth,
@@ -10,6 +11,7 @@ import {
   wallTileDepth,
   worldDepth,
 } from "#src/scene/depth.ts";
+import { drawBandOf } from "#src/scene/draw-band.ts";
 
 const sorted = (x: number, sortY: number, layer = 0) => ({ group: "sorted" as const, x, sortY, layer });
 
@@ -126,15 +128,23 @@ describe("avatar and indicator depth (spec/12 §5)", () => {
 
 describe("elevated floors and items (spec/12 §3.2)", () => {
   const podium = { group: "sorted" as const, x: 1696, sortY: 190, layer: 0, elevation: 1 };
+  const stage = drawBandOf(createMap(TEAM_OFFICE_MAP_DATA));
+  const bridge = drawBandOf(createMap({ ...TEAM_OFFICE_MAP_DATA, obstacles: [] }));
 
-  test("an avatar behind an item on the same elevation is drawn under it", () => {
-    expect(worldDepth(1712, 180, 0, 1)).toBeLessThan(itemDepth(podium));
-    expect(worldDepth(1712, 200, 0, 1)).toBeGreaterThan(itemDepth(podium));
+  test("a solid stage adds no band, so front and back are decided by y", () => {
+    expect(stage(1712, 189, 1)).toBe(0);
+    expect(worldDepth(1712, 180)).toBeLessThan(itemDepth(podium));
+    expect(worldDepth(1712, 216)).toBeGreaterThan(itemDepth(podium));
   });
 
-  test("marks on an elevated floor sit above ground art and below what stands on it", () => {
-    expect(floorDepth(1)).toBeGreaterThan(worldDepth(2000, 2000));
-    expect(floorDepth(1)).toBeLessThan(itemDepth(podium));
-    expect(floorDepth(0)).toBeLessThan(worldDepth(0, 0));
+  test("a floor with room underneath is drawn above what is under it", () => {
+    expect(bridge(1650, 160, 1)).toBe(1);
+    expect(worldDepth(1650, 160, 0, bridge(1650, 160, 1))).toBeGreaterThan(worldDepth(1650, 200));
+  });
+
+  test("marks on a raised floor sit above its art and below what stands on it", () => {
+    expect(floorDepth(180, 1)).toBeGreaterThan(worldDepth(1700, 161));
+    expect(floorDepth(180, 1)).toBeLessThan(itemDepth(podium));
+    expect(floorDepth(180, 0)).toBeLessThan(worldDepth(0, 0));
   });
 });
