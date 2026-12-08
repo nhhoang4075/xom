@@ -24,6 +24,7 @@ function avatar(userId: string, shortId: number, x: number, y: number) {
     look: {} as never,
     x,
     y,
+    elevation: 0,
     dir: "down" as const,
     moving: false,
     presence: { state: "online" as const, activity: null },
@@ -128,8 +129,8 @@ describe("world model", () => {
         tick: 2,
         t: 2,
         avatars: [
-          [2, 232, 100, 6],
-          [99, 1, 1, 0],
+          [2, 232, 100, 0, 6],
+          [99, 1, 1, 0, 0],
         ],
       } as ServerMessage,
       1000,
@@ -142,6 +143,13 @@ describe("world model", () => {
     expect(positionAt(you as never, 1000 + DELTA_INTERVAL_MS / 2).x).toBeCloseTo(216, 6);
     expect(you && positionAt(you, 1000 + 10 * DELTA_INTERVAL_MS)).toEqual({ x: 232, y: 100 });
     expect(m.avatars.size).toBe(2);
+  });
+
+  test("delta carries the elevation decided by the server", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[2, 232, 100, 1, 0]] } as ServerMessage, 1000);
+    expect(m.byUser(YOU)?.elevation).toBe(1);
   });
 
   test("a new delta glides from the currently drawn position; a teleport snaps", () => {

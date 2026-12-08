@@ -40,12 +40,17 @@
           {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
             "maximum": 15
           }
         ],
         "items": false,
-        "minItems": 4,
-        "maxItems": 4
+        "minItems": 5,
+        "maxItems": 5
       }
     },
     "farAvatars": {
@@ -71,12 +76,17 @@
           {
             "type": "integer",
             "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
             "maximum": 15
           }
         ],
         "items": false,
-        "minItems": 4,
-        "maxItems": 4
+        "minItems": 5,
+        "maxItems": 5
       }
     }
   },

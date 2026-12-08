@@ -5727,6 +5727,10 @@ components:
           type: integer
           minimum: 0
           maximum: 1000000
+        elevation:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
         dir:
           type: string
           enum:
@@ -5752,6 +5756,7 @@ components:
         - look
         - x
         - "y"
+        - elevation
         - dir
         - moving
         - presence
@@ -5881,10 +5886,13 @@ components:
                 maximum: 1000000
               - type: integer
                 minimum: 0
+                maximum: 9007199254740991
+              - type: integer
+                minimum: 0
                 maximum: 15
             items: false
-            minItems: 4
-            maxItems: 4
+            minItems: 5
+            maxItems: 5
         farAvatars:
           type: array
           items:
@@ -5901,10 +5909,13 @@ components:
                 maximum: 9007199254740991
               - type: integer
                 minimum: 0
+                maximum: 9007199254740991
+              - type: integer
+                minimum: 0
                 maximum: 15
             items: false
-            minItems: 4
-            maxItems: 4
+            minItems: 5
+            maxItems: 5
       required:
         - type
         - tick

@@ -10,8 +10,8 @@ Purpose: `SpaceSim` and what holds one space together: shared state types, the t
 | `sim-types.ts` | Constants, public types, internal records and `SimState` | Constants (spec/04 §2, §6, §8, §9): grace after an unplanned disconnect 30 s; knock allowed within 2 tiles of the zone and cancelled beyond 4 tiles; `zone:blocked` sent at most once per 2 s per zone; spawn jitter 2 tiles; media proximity on below 3 tiles and off above 3.6 tiles (hysteresis). Each function file declares the slice of `SimState` it needs with `Pick`. |
 | `sim-replies.ts` | `emptyResult`, `toUser`, `ack`, `reject` | Builders of `SimResult` and of the `message:acked` / `message:rejected` replies. |
 | `space-tick.ts` | One simulation tick | The order is part of the behaviour: grace expiry, knock expiry, doors, input and step per avatar, zone sync, far knock cancellation, `presence:changed`, `avatars:delta`. |
-| `space-snapshot.ts` | `space:snapshot` and the avatar DTO | Positions are rounded and never negative. |
-| `spawn-position.ts` | Short ids and spawn position | A saved position that is inside a wall or a zone the user cannot enter is replaced by a spawn. A new arrival cannot stack on someone who spawned earlier. Throws `space is full` when no short id is left. |
+| `space-snapshot.ts` | `space:snapshot` and the avatar DTO | Positions are rounded and never negative. The DTO carries the elevation. |
+| `spawn-position.ts` | Short ids and spawn position | A saved position keeps its elevation (default 0); one that is inside a wall, off the surfaces of its elevation or in a zone the user cannot enter is replaced by a spawn at elevation 0. A new arrival cannot stack on someone who spawned earlier. Throws `space is full` when no short id is left. |
 
 ## Notes
 

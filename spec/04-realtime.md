@@ -16,7 +16,7 @@
 | Time | `t` = epoch ms in server time. The client estimates the clock offset with `connection:ping`/`pong` |
 | ID | UUIDv7 as a string; only `avatars:delta` uses `shortId` (0–65535) for compactness |
 | Size | Client frames ≤ 4 KB (`MAX_CLIENT_FRAME_BYTES`, proposed). The server has no hard limit but the snapshot should be < 64 KB with 50 people |
-| Version | `PROTOCOL_VERSION = 3` (§14) |
+| Version | `PROTOCOL_VERSION = 4` (§14) |
 | The server decides | The client only sends intent. Positions, zones, permissions, Xu are all computed by the server |
 
 Shared codec (`@xom/protocol/codec`):
@@ -78,14 +78,15 @@ Web                          api                         world
 
 ```ts
 { type: "avatars:delta", tick, t,
-  avatars: [[shortId, x, y, state], …],          // only avatars that changed in the tick
-  farAvatars?: [[shortId, qx, qy, state], …] }   // phase 2 only
+  avatars: [[shortId, x, y, elevation, state], …],          // only avatars that changed in the tick
+  farAvatars?: [[shortId, qx, qy, elevation, state], …] }   // phase 2 only
 ```
 
 | Field | Meaning |
 |---|---|
 | `shortId` | The short number assigned when an avatar enters the space (present in `Avatar.shortId` of the snapshot / `avatar:joined`). Reused only after `avatar:left` |
 | `x, y` | Pixels, integers |
+| `elevation` | The avatar's elevation (`12-world.md` §3.2), an integer, 0 = ground. Computed by the server only; a change of elevation alone also puts the avatar in the delta |
 | `state` | bits 0–1 = direction index per `DIRS` (`down`=0, `left`=1, `right`=2, `up`=3); bit 2 = walking. Bit 3 reserved |
 | `qx, qy` | Coordinates rounded to 1/4 tile: `qx = round(x / 8)` |
 
@@ -369,3 +370,4 @@ Minh (outside)          world                    An (in the zone)
 | 8 | 07/12/2026 | §8 Media: the token lives 10 minutes; the server removes the participant from the media room on leaving a zone or losing membership (approved by the project owner, see `_decisions.md`) |
 | 9 | 07/12/2026 | §8 Renaming: the zone mode cannot change, `media:revoked.reason` loses `mode_changed`; no `PROTOCOL_VERSION` bump because the value was never sent (decided by the project owner, see `_decisions.md`) |
 | 10 | 08/12/2026 | Decided, not implemented yet: avatars gain `elevation` (`12-world.md` §3.2) in `space:snapshot`, `avatar:joined` and `avatars:delta`; building it changes the delta format, so `PROTOCOL_VERSION` is bumped then (§14) |
+| 11 | 08/12/2026 | Built row 10: `PROTOCOL_VERSION = 4`. `Avatar` (in `space:snapshot` and `avatar:joined`) gains `elevation`; the `avatars:delta` tuples become `[shortId, x, y, elevation, state]` and `[shortId, qx, qy, elevation, state]` (§3, §14) |

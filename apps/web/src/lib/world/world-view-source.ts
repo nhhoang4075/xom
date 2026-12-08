@@ -18,6 +18,7 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
           displayName: a.displayName,
           x,
           y,
+          elevation: model.elevationOf(a),
           dir: a.dir,
           isSelf: a.shortId === model.selfShortId,
           look: a.look,

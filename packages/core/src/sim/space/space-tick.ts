@@ -46,9 +46,9 @@ export function runTick(state: TickState, now: number): SimResult {
     const x = Math.max(0, Math.round(av.x));
     const y = Math.max(0, Math.round(av.y));
     const s = av.sent;
-    if (x !== s.x || y !== s.y || flags !== s.state) {
-      delta.push([av.shortId, x, y, flags]);
-      av.sent = { x, y, state: flags };
+    if (x !== s.x || y !== s.y || av.elevation !== s.elevation || flags !== s.state) {
+      delta.push([av.shortId, x, y, av.elevation, flags]);
+      av.sent = { x, y, elevation: av.elevation, state: flags };
     }
   }
   if (delta.length)

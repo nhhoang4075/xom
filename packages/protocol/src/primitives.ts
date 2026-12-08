@@ -27,6 +27,7 @@ export const EpochMs = z.int().nonnegative();
 
 export const Px = z.int().min(0).max(1_000_000);
 export const Tile = z.int().min(0).max(10_000);
+export const Elevation = z.int().min(0);
 
 export const StaticKey = z
   .string()

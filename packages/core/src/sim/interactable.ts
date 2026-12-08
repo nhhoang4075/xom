@@ -1,4 +1,5 @@
 import type { ITEM_FUNCTIONS } from "@xom/protocol/enums";
+import { GROUND_ELEVATION } from "#src/sim/elevation.ts";
 import { type PlacedShape, pointInShape, shapeBounds } from "#src/sim/shapes.ts";
 
 type ItemFunctionName = (typeof ITEM_FUNCTIONS)[number];
@@ -9,6 +10,7 @@ export interface MapInteractable {
   interactableKey: string;
   function: InteractableFunction;
   shapes: readonly PlacedShape[];
+  elevation?: number;
 }
 
 export interface NearbyInteractable {
@@ -25,10 +27,12 @@ export function nearbyInteractables(
   x: number,
   y: number,
   limit = MAX_NEARBY_INTERACTABLES,
+  elevation = GROUND_ELEVATION,
 ): NearbyInteractable[] {
   const feet = feetOf(x, y);
   const found: NearbyInteractable[] = [];
   for (const interactable of interactables) {
+    if ((interactable.elevation ?? GROUND_ELEVATION) !== elevation) continue;
     let best = Number.POSITIVE_INFINITY;
     for (const shape of interactable.shapes) {
       if (!pointInShape(shape, feet.x, feet.y)) continue;

@@ -1,10 +1,13 @@
 import { type DoorGate, type DoorZoneSubject, firstDenial } from "#src/sim/door/door-gates.ts";
-import type { SimMap } from "#src/sim/map.ts";
+import { elevationOf, type SimMap } from "#src/sim/map.ts";
 import type { EntryVerdict, StandContext } from "#src/sim/movement.ts";
 
 export interface PathContext extends StandContext {
   widthPx: number;
   heightPx: number;
+  elevation?: number;
+  elevations?: readonly number[];
+  topElevationAt?: (x: number, y: number) => number;
   admitting?: (zoneId: string) => PathContext;
 }
 
@@ -34,14 +37,19 @@ export function pathContext<S extends DoorZoneSubject>(input: PathContextInput<S
     const doorOpen = (doorKey: string) => throughDoors.has(doorKey) || (passable.get(doorKey) ?? false);
     return {
       map: {
-        isBlockedTile: (tx, ty) => map.isBlockedTile(tx, ty),
+        isBlockedTile: (tx, ty, level) => map.isBlockedTile(tx, ty, level),
         zoneIdAt: (tx, ty) => map.zoneIdAt(tx, ty),
-        overlapsObstacle: (box) => map.overlapsObstacle(box, doorOpen),
+        overlapsObstacle: (box, _open, level) => map.overlapsObstacle(box, doorOpen, level),
+        onSurface: (box, level) => map.onSurface(box, level),
+        stairs: map.stairs,
       },
       currentZoneId: subject.zoneId,
       entry: (zoneId) => (zoneId === admitted ? { allow: true } : entry(zoneId)),
       widthPx: map.widthPx,
       heightPx: map.heightPx,
+      elevation: elevationOf(subject),
+      elevations: map.elevations,
+      topElevationAt: (x, y) => map.topElevationAt(x, y),
       admitting: build,
     };
   };

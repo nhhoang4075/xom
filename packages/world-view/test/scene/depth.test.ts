@@ -34,6 +34,12 @@ describe("depth", () => {
   test("a lower foot is drawn over a higher one", () => {
     expect(worldDepth(0, 321)).toBeGreaterThan(worldDepth(5000, 320));
   });
+  test("a higher elevation is drawn above a lower one, then by y (spec/12 §3.2)", () => {
+    expect(worldDepth(0, 100, 0, 1)).toBeGreaterThan(worldDepth(0, 2500, 0, 0));
+    expect(worldDepth(0, 100, 0, 1)).toBeGreaterThan(wallTileDepth(0, 2500));
+    expect(worldDepth(0, 101, 0, 1)).toBeGreaterThan(worldDepth(0, 100, 0, 1));
+    expect(worldDepth(5000, 2560, 0, 8)).toBeLessThan(DEPTH.over);
+  });
 });
 
 describe("item depth", () => {

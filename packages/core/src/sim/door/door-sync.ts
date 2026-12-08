@@ -1,4 +1,4 @@
-import type { SimMap } from "#src/sim/map.ts";
+import { elevationOf, type SimMap } from "#src/sim/map.ts";
 import { footBox } from "#src/sim/movement.ts";
 import { pointInShape } from "#src/sim/shapes.ts";
 import {
@@ -28,12 +28,14 @@ export function syncDoors<S extends DoorSubject = DoorSubject>(
   for (const door of map.doors) {
     // TODO(spec/12 §4.3): handle press triggers once an interact message exists in spec/04
     if (door.trigger === "press") continue;
+    const level = elevationOf(door);
+    const near = list.filter((p) => elevationOf(p) === level);
     const open =
-      list.some(
+      near.some(
         (p) =>
           door.triggers.some((t) => pointInShape(t, p.x, p.y - 1)) &&
           firstDenial(gates, door, p, context).open,
-      ) || list.some((p) => map.isDoorClosedOn?.(door.doorKey, footBox(p)));
+      ) || near.some((p) => map.isDoorClosedOn?.(door.doorKey, footBox(p)));
     if (map.setDoorOpen(door.doorKey, open)) (open ? sync.hooks?.onOpen : sync.hooks?.onClose)?.(door);
   }
 }

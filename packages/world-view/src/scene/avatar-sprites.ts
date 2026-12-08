@@ -98,7 +98,7 @@ export class AvatarSprites {
       this.syncLook(entry, a, now, level);
       const x = Math.round(a.x);
       const y = Math.round(a.y);
-      const depth = worldDepth(x, y);
+      const depth = worldDepth(x, y, 0, a.elevation);
       const near = level !== "far";
       entry.sprite.setPosition(x, y).setDepth(depth).setVisible(near);
       entry.shadow
@@ -139,7 +139,7 @@ export class AvatarSprites {
     entry.dot.setVisible(!near);
     if (near || !a.isSelf) entry.ring?.setVisible(false);
     if (near) return;
-    const depth = worldDepth(x, y);
+    const depth = worldDepth(x, y, 0, a.elevation);
     entry.dot
       .setPosition(x, y - DOT_LIFT)
       .setDepth(depth)
@@ -150,7 +150,7 @@ export class AvatarSprites {
     entry.ring
       .setVisible(true)
       .setPosition(x, y - DOT_LIFT)
-      .setDepth(worldDepth(x, y, RING_LAYER))
+      .setDepth(worldDepth(x, y, RING_LAYER, a.elevation))
       .setDisplaySize(DOT_RING_PX * scale, DOT_RING_PX * scale);
   }
 

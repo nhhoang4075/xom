@@ -18,6 +18,7 @@ export function stepAvatar(state: StepState, av: Avatar, now: number, r: SimResu
   const res = stepPosition(standContext(state, av, now), av, av.intent);
   av.x = res.x;
   av.y = res.y;
+  av.elevation = res.elevation;
   av.moving = res.moving;
   for (const b of res.blocked) notifyBlocked(state, av, b.zoneId, b.reason, now, r);
   for (const zoneId of pushedDoorZones(state.map, av, av.intent)) {

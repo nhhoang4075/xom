@@ -9,6 +9,7 @@ import {
   type DoorHooks,
   type DoorZoneSubject,
   LeadController,
+  MAX_NEARBY_INTERACTABLES,
   type NearbyInteractable,
   nearbyInteractables,
   type PathContext,
@@ -47,6 +48,7 @@ export interface AvatarView {
   fromY: number;
   toX: number;
   toY: number;
+  elevation: number;
   t0: number;
 }
 
@@ -127,6 +129,7 @@ function viewOf(av: Avatar, now: number): AvatarView {
     fromY: av.y,
     toX: av.x,
     toY: av.y,
+    elevation: av.elevation,
     t0: now,
   };
 }
@@ -184,11 +187,12 @@ export class WorldModel {
     this.predictor = new AvatarPredictor({
       map,
       entry: (zoneId) => this.entryVerdict(zoneId),
-      syncDoors: (x, y) => this.syncDoorsAround(x, y),
+      syncDoors: (x, y, elevation) => this.syncDoorsAround(x, y, elevation),
     });
     this.syncAreas();
     const me = this.self;
-    if (this.ready && me) this.predictor.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), this.localNow);
+    if (this.ready && me)
+      this.predictor.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), this.localNow, me.elevation);
   }
 
   private syncAreas(): void {
@@ -207,6 +211,12 @@ export class WorldModel {
   positionOf(a: AvatarView, now: number): { x: number; y: number } {
     if (this.predictor && a.shortId === this.selfShortId && this.ready) return this.predictor.position(now);
     return positionAt(a, now);
+  }
+
+  elevationOf(a: AvatarView): number {
+    if (this.predictor && a.shortId === this.selfShortId && this.ready)
+      return this.predictor.simulated.elevation;
+    return a.elevation;
   }
 
   private mapZoneIdOf(snapshotZoneId: string | null): string | null {
@@ -233,18 +243,19 @@ export class WorldModel {
       : ({ allow: false, reason: d.reason === "meetup_invited_only" ? "reserved" : d.reason } as const);
   }
 
-  private syncDoorsAround(x: number, y: number): void {
+  private syncDoorsAround(x: number, y: number, elevation: number): void {
     if (!this.map) return;
     const map = this.map;
-    const subject = (px: number, py: number, self: boolean): ClientDoorSubject => ({
+    const subject = (px: number, py: number, level: number, self: boolean): ClientDoorSubject => ({
       x: px,
       y: py,
+      elevation: level,
       zoneId: zoneAtFoot(map, px, py),
       self,
     });
-    const subjects = [subject(x, y, true)];
+    const subjects = [subject(x, y, elevation, true)];
     for (const a of this.avatars.values())
-      if (a.shortId !== this.selfShortId) subjects.push(subject(a.toX, a.toY, false));
+      if (a.shortId !== this.selfShortId) subjects.push(subject(a.toX, a.toY, a.elevation, false));
     syncDoors(map, subjects, { gates: this.doorGates, hooks: this.doorHooks, now: this.localNow });
   }
 
@@ -256,7 +267,7 @@ export class WorldModel {
     const me = this.self;
     if (!this.map || !me) return [];
     const { x, y } = this.positionOf(me, now);
-    return nearbyInteractables(this.map.interactables, x, y);
+    return nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, this.elevationOf(me));
   }
 
   get self(): AvatarView | undefined {
@@ -295,17 +306,18 @@ export class WorldModel {
         this.zoneAccess = msg.zoneAccess ?? null;
         this.syncAreas();
         const me = this.self;
-        if (me) this.predictor?.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), now);
+        if (me) this.predictor?.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), now, me.elevation);
         return "state";
       }
       case "avatars:delta": {
         this.clock.recordTick(msg.t, msg.tick);
-        for (const [shortId, x, y, state] of msg.avatars) {
+        for (const [shortId, x, y, elevation, state] of msg.avatars) {
           const a = this.avatars.get(shortId);
           if (!a) continue;
           retarget(a, x, y, now);
+          a.elevation = elevation;
           if (shortId === this.selfShortId)
-            this.predictor?.reconcile(x, y, msg.tick, this.mapZoneIdOf(a.zoneId), now);
+            this.predictor?.reconcile(x, y, msg.tick, this.mapZoneIdOf(a.zoneId), now, elevation);
           a.dir = dirFromState(state);
           a.moving = (state & 4) !== 0;
         }

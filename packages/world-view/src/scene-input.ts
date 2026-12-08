@@ -11,6 +11,7 @@ export interface AvatarSnapshot {
   displayName: string;
   x: number;
   y: number;
+  elevation: number;
   dir: (typeof DIRS)[number];
   isSelf: boolean;
   look: Look;

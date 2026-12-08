@@ -31,6 +31,7 @@ function snapshot(x: number, y: number): ServerMessage {
         look: {} as never,
         x,
         y,
+        elevation: 0,
         dir: "down",
         moving: false,
         presence: { state: "online", activity: null },
@@ -70,7 +71,7 @@ describe("own avatar prediction in WorldModel", () => {
     m.apply(snapshot(200, 130), 0);
     m.predictor?.record(1, { dx: 1, dy: 0 }, 0);
     m.advance(70);
-    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[1, 209, 130, 4]] } as ServerMessage, 70);
+    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[1, 209, 130, 0, 4]] } as ServerMessage, 70);
     expect(m.predictor?.unconfirmed).toBe(0);
   });
 

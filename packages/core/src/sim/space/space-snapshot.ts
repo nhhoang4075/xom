@@ -59,6 +59,7 @@ export function toAvatarDto(a: Avatar): Msg<"avatar:joined">["avatar"] {
     look: a.look,
     x: Math.max(0, Math.round(a.x)),
     y: Math.max(0, Math.round(a.y)),
+    elevation: a.elevation,
     dir: a.dir,
     moving: a.moving,
     presence: { ...a.presence },

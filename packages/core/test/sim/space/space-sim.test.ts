@@ -437,9 +437,10 @@ describe("avatars:delta", () => {
     const d1 = ofType(h.tick().out, "avatars:delta")[0];
     expect(d1?.to).toEqual({ kind: "space" });
     expect(d1?.message.avatars).toHaveLength(1);
-    const [id, x, y, state] = d1?.message.avatars[0] ?? [];
+    const [id, x, y, elevation, state] = d1?.message.avatars[0] ?? [];
     expect(id).toBe(shortAn);
-    expect(d1?.message.avatars[0]).toHaveLength(4);
+    expect(d1?.message.avatars[0]).toHaveLength(5);
+    expect(elevation).toBe(0);
     expect(state).toBe(2 | 4);
     expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
     expect(d1?.message.tick).toBe(h.sim.currentTick);
@@ -447,7 +448,7 @@ describe("avatars:delta", () => {
     h.sim.move(AN, { tick: 2, dx: 0, dy: 0 }, h.now);
     const d2 = ofType(h.tick().out, "avatars:delta")[0]?.message.avatars;
     expect(d2).toHaveLength(1);
-    expect(d2?.[0]?.[3]).toBe(2);
+    expect(d2?.[0]?.[4]).toBe(2);
     expect(ofType(h.tick().out, "avatars:delta")).toHaveLength(0);
   });
   test("holding a key while pressed against a wall produces no delta", () => {

@@ -15,6 +15,7 @@ export const DEPTH = {
 export const LAYER_DEPTH_STEP = 0.1;
 export const WALL_DECOR_LIFT = 0.5;
 export const WALL_TIE_BUMP = 0.05;
+export const ELEVATION_DEPTH_STEP = 10000;
 
 export type IndicatorKind = "name" | "bubble";
 
@@ -24,8 +25,8 @@ export function indicatorDepth(kind: IndicatorKind, isSelf: boolean): number {
   return DEPTH.indicators + INDICATOR_OFFSET[kind] + (isSelf ? 1 : 0);
 }
 
-export function worldDepth(x: number, y: number, layer = 0): number {
-  return DEPTH.sortedBase + y + x / 100000 + layer * LAYER_DEPTH_STEP;
+export function worldDepth(x: number, y: number, layer = 0, elevation = 0): number {
+  return DEPTH.sortedBase + elevation * ELEVATION_DEPTH_STEP + y + x / 100000 + layer * LAYER_DEPTH_STEP;
 }
 
 export function wallTileDepth(tx: number, sortY: number): number {

@@ -3,6 +3,7 @@ import { AREA_STATES, ZOOM_LEVELS } from "#src/enums.ts";
 import {
   Dir,
   DisplayName,
+  Elevation,
   EmoteKey,
   EpochMs,
   Handle,
@@ -35,6 +36,7 @@ export const Avatar = named(
     look: Look,
     x: Px,
     y: Px,
+    elevation: Elevation,
     dir: Dir,
     moving: z.boolean(),
     presence: Presence,
@@ -153,8 +155,14 @@ export const AvatarMove = defineMessage(
   },
 );
 
-export const DeltaAvatar = z.tuple([ShortId, Px, Px, z.int().min(0).max(15)]);
-export const DeltaFarAvatar = z.tuple([ShortId, z.int().min(0), z.int().min(0), z.int().min(0).max(15)]);
+export const DeltaAvatar = z.tuple([ShortId, Px, Px, Elevation, z.int().min(0).max(15)]);
+export const DeltaFarAvatar = z.tuple([
+  ShortId,
+  z.int().min(0),
+  z.int().min(0),
+  Elevation,
+  z.int().min(0).max(15),
+]);
 
 export const AvatarsDelta = defineMessage(
   "avatars:delta",
