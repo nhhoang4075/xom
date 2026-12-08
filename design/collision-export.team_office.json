@@ -5949,40 +5949,6 @@
    "sortY": 0,
    "sortYAuto": true,
    "at": {
-    "x": 1504,
-    "y": 416
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Interiors_16x16.png",
-     "sx": 208,
-     "sy": 5168,
-     "w": 16,
-     "h": 16,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": [
-     {
-      "type": "rect",
-      "x": 0,
-      "y": 0,
-      "w": 32,
-      "h": 20
-     }
-    ]
-   },
-   "interact": []
-  },
-  {
-   "key": "item_40",
-   "function": null,
-   "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
-   "at": {
     "x": 1568,
     "y": 416
    },

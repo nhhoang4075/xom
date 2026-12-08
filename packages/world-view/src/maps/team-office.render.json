@@ -512,7 +512,6 @@
   {"key":"item_79","x":32,"y":768,"footprint":{"tx":1,"ty":23,"tw":1,"th":2},"placement":"floor","group":"sorted","sortY":754,"layer":0,"shadow":{"x":48,"y":750,"w":32,"h":5}},
   {"key":"item_33","x":160,"y":1088,"footprint":{"tx":5,"ty":32,"tw":3,"th":3},"placement":"floor","group":"sorted","sortY":1056,"layer":1,"shadow":{"x":207,"y":1054,"w":66,"h":11}},
   {"key":"item_40","x":1504,"y":416,"footprint":{"tx":47,"ty":12,"tw":1,"th":1},"placement":"floor","group":"sorted","sortY":416,"layer":0,"shadow":{"x":1520,"y":414,"w":32,"h":5}},
-  {"key":"item_40","x":1504,"y":416,"footprint":{"tx":47,"ty":12,"tw":1,"th":1},"placement":"floor","group":"sorted","sortY":416,"layer":0,"shadow":{"x":1520,"y":414,"w":32,"h":5}},
   {"key":"item_40","x":1568,"y":416,"footprint":{"tx":49,"ty":12,"tw":1,"th":1},"placement":"floor","group":"sorted","sortY":416,"layer":0,"shadow":{"x":1584,"y":414,"w":32,"h":5}},
   {"key":"item_40","x":1632,"y":416,"footprint":{"tx":51,"ty":12,"tw":1,"th":1},"placement":"floor","group":"sorted","sortY":416,"layer":0,"shadow":{"x":1648,"y":414,"w":32,"h":5}},
   {"key":"item_40","x":1696,"y":416,"footprint":{"tx":53,"ty":12,"tw":1,"th":1},"placement":"floor","group":"sorted","sortY":416,"layer":0,"shadow":{"x":1712,"y":414,"w":32,"h":5}},

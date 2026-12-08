@@ -2330,25 +2330,6 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
     {
       key: "item_40",
       at: {
-        x: 1504,
-        y: 416,
-      },
-      colliders: {
-        default: [
-          {
-            type: "rect",
-            x: 0,
-            y: 0,
-            w: 32,
-            h: 20,
-          },
-        ],
-      },
-      interact: [],
-    },
-    {
-      key: "item_40",
-      at: {
         x: 1568,
         y: 416,
       },
