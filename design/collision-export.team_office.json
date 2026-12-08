@@ -2539,7 +2539,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 2,
+      "y": 2,
+      "w": 28,
+      "h": 14
+     }
+    ]
    },
    "interact": []
   },
@@ -3365,7 +3373,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3391,7 +3407,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3417,7 +3441,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3443,7 +3475,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3469,7 +3509,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3705,7 +3753,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3731,7 +3787,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3757,7 +3821,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3783,7 +3855,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3809,7 +3889,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3821,7 +3909,7 @@
    "sortYAuto": true,
    "at": {
     "x": 1504,
-    "y": 416
+    "y": 480
    },
    "pieces": [
     {
@@ -3835,7 +3923,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 26,
+      "y": 0,
+      "w": 44,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3847,7 +3943,7 @@
    "sortYAuto": true,
    "at": {
     "x": 1600,
-    "y": 416
+    "y": 480
    },
    "pieces": [
     {
@@ -3861,7 +3957,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 26,
+      "y": 0,
+      "w": 44,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3873,7 +3977,7 @@
    "sortYAuto": true,
    "at": {
     "x": 1696,
-    "y": 416
+    "y": 480
    },
    "pieces": [
     {
@@ -3887,7 +3991,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 26,
+      "y": 0,
+      "w": 44,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -5791,6 +5903,210 @@
       "y": 32,
       "w": 66,
       "h": 72
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1504,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1504,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1568,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1632,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1696,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1760,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
      }
     ]
    },

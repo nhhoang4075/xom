@@ -1218,7 +1218,7 @@
   }
   const wallKey = (x, y) => "wall_" + wallHash(x, y);
   function ensureWalls() { // mỗi ô tường một đồ; hình mặc định là cả ô; bản cũ (một đồ "walls" cho cả bản đồ) bỏ đi
-    items = items.filter((i) => i.special !== "walls" && !(i.special === "wall" && !isWall(i.cell[0], i.cell[1])));
+    items = items.filter((i) => i.special !== "walls" && !(i.special === "wall" && !i.fromRepo && !isWall(i.cell[0], i.cell[1])));
     for (const i of items) if (i.special === "wall" && !i.fromRepo) i.key = wallKey(...i.cell); // đặt lại tên theo hình vẽ (hình va chạm giữ nguyên)
     const have = new Set(items.filter((i) => i.special === "wall").map((i) => i.cell.join(",")));
     for (let y = 0; y < L.size[1]; y++) for (let x = 0; x < L.size[0]; x++) {
