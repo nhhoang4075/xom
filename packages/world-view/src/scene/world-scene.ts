@@ -78,7 +78,7 @@ export class WorldScene extends Phaser.Scene {
     this.avatars = new AvatarSprites(this, colors, this.opts.assetBase, new NameTags(this));
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
-    this.zoomState = new ZoomState(this.mapPx);
+    this.zoomState = new ZoomState();
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(map.outside);
@@ -122,7 +122,7 @@ export class WorldScene extends Phaser.Scene {
 
   private applyZoom(): void {
     const cam = this.cameras.main;
-    const zoom = this.zoomState.zoom(this.viewport());
+    const zoom = this.zoomState.zoom(this.scale.width);
     const bounds = cameraBounds(this.mapPx, this.opts.map.pad * TILE_PX, zoom, this.viewport());
     cam.setZoom(zoom);
     cam.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
@@ -132,8 +132,8 @@ export class WorldScene extends Phaser.Scene {
     this.stepZoom(direction);
   }
 
-  zoomFit(): void {
-    this.zoomState.fit();
+  zoomOverview(): void {
+    this.zoomState.overview();
     this.applyZoom();
   }
 
@@ -145,7 +145,7 @@ export class WorldScene extends Phaser.Scene {
 
   private stepZoom(direction: ZoomDirection | null): void {
     if (!direction) return;
-    this.zoomState.step(direction, this.viewport());
+    this.zoomState.step(direction, this.scale.width);
     this.applyZoom();
   }
 

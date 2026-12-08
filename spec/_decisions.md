@@ -757,3 +757,8 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Reason: stages, bridges and balconies need to work from data, including walking under a raised surface.
 - Cost: movement, path finding, protocol, saved position, draw order and the design tool all gain a dimension.
 
+## Zoom presets limited to 2, 1 and 0.5 (project owner decided 08/12/2026)
+
+- Original choice: presets 2, 1.5, 1, 0.75, 0.625, 0.5 plus a fit-the-map zoom; screens under 480 px started at 0.75 (`spec/12-world.md` §3.1).
+- Decision: only 2, 1 and 0.5 remain. The fit-the-map zoom is removed and screens under 480 px start at 0.5. The minimap button "Xem toàn cảnh" goes to 0.5.
+- Reason: the art is 32 px per tile, so only whole ratios (2, 1, 0.5) keep every pixel the same size; the other zooms make pixels uneven and blurry.

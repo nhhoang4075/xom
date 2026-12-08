@@ -135,12 +135,12 @@ The world is soft and slightly neutral so the UI (minimal dark/light background)
 
 | Level | `ZoomLevel` | px/tile | Camera zoom (preset) |
 |---|---|---|---|
-| Near | `near` | ≥ 24 | 2 · 1.5 · 1 · 0.75 |
-| Mid | `mid` | 16 – < 24 | 0.625 · 0.5 |
+| Near | `near` | ≥ 24 | 2 · 1 |
+| Mid | `mid` | 16 – < 24 | 0.5 |
 | Overview | `far` | < 16 | Not reachable: the camera never zooms out below 0.5 |
 
 - Phaser config: `pixelArt: true` (nearest filtering), `roundPixels: true` (off by default in Phaser 4). Camera `startFollow(avatar, true)`.
-- Mouse wheel/pinch jumps between presets, no continuous zoom, to avoid shimmer at odd zooms. The minimum zoom is 0.5 (16 px/tile); the fit-the-map zoom is offered only when it is 0.5 or larger. Level `near` defaults to 1 (32 px/tile); screens narrower than 480 px use 0.75.
+- Mouse wheel/pinch jumps between presets, no continuous zoom. The presets are whole ratios of the 32 px art (2, 1, 0.5), so pixels never get uneven; there is no fit-the-map zoom. The minimum zoom is 0.5 (16 px/tile). Level `near` defaults to 1 (32 px/tile); screens narrower than 480 px use 0.5. The minimap button "Xem toàn cảnh" goes to 0.5.
 - The tileset build has a 1 px duplicated border (extrude) so no seam lines show on ordinary layers; `TilemapGPULayer` handles it itself.
 
 ### 3.2 Elevation and stairs (not implemented yet)
@@ -476,3 +476,4 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 03/12/2026 | §4.6: the map data `gate` of an area covers the door tiles and the walkable tiles next to them in the wall line, derived by the data generator (see `_decisions.md`). |
 | 07/12/2026 | §3.1: the camera never zooms out below 0.5; the 0.375 and 0.25 presets are removed (see `_decisions.md`). |
 | 08/12/2026 | §3.2: elevation and stairs, decided but not implemented yet (see `_decisions.md`). |
+| 08/12/2026 | §3.1: the presets are 2, 1, 0.5 only (whole ratios of the 32 px art); the fit-the-map zoom is removed; screens under 480 px start at 0.5 (see `_decisions.md`). |

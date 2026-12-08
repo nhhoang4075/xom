@@ -103,7 +103,7 @@ export function Minimap({
           size="sm"
           shape="pill"
           aria-label="Xem toàn cảnh"
-          onClick={() => viewRef.current?.zoomFit()}
+          onClick={() => viewRef.current?.zoomOverview()}
         >
           <Icon icon={Maximize} size={16} />
         </Button>
