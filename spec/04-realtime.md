@@ -368,3 +368,4 @@ Minh (outside)          world                    An (in the zone)
 | 7 | 03/12/2026 | §8 losing access does not move a person out; §10 who may stop a shared rhythm follows `02-domain.md` §2.1; §11 radio and projector state lives in `space_items.state` (approved by the project owner, see `_decisions.md`) |
 | 8 | 07/12/2026 | §8 Media: the token lives 10 minutes; the server removes the participant from the media room on leaving a zone or losing membership (approved by the project owner, see `_decisions.md`) |
 | 9 | 07/12/2026 | §8 Renaming: the zone mode cannot change, `media:revoked.reason` loses `mode_changed`; no `PROTOCOL_VERSION` bump because the value was never sent (decided by the project owner, see `_decisions.md`) |
+| 10 | 08/12/2026 | Decided, not implemented yet: avatars gain `elevation` (`12-world.md` §3.2) in `space:snapshot`, `avatar:joined` and `avatars:delta`; building it changes the delta format, so `PROTOCOL_VERSION` is bumped then (§14) |
