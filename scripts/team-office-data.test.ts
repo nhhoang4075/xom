@@ -147,3 +147,84 @@ describe("team_office data with a stage, stairs and an elevated item (spec/12 §
     expect(front.y).toBeGreaterThan(STAGE.y + STAGE.h);
   });
 });
+
+describe("team_office data with a notched polygon stage (spec/12 §3.2)", () => {
+  const POINTS: [number, number][] = [
+    [256, 96],
+    [448, 96],
+    [448, 192],
+    [384, 192],
+    [384, 144],
+    [320, 144],
+    [320, 192],
+    [256, 192],
+  ];
+  const POLY = { type: "poly" as const, points: POINTS };
+  const LEFT_STAIRS = { x: 256, y: 190, w: 64, h: 64 };
+  const polyExport = {
+    ...plainExport,
+    surfaces: [{ elevation: 1, shape: POLY, blocksGround: true }],
+    stairs: [{ stairsKey: "poly-stairs", rect: LEFT_STAIRS, lower: 0, upper: 1, upperEnd: "up" as const }],
+  };
+  const map = buildTeamOfficeMapFrom(
+    buildTeamOfficeData(layout, polyExport as never) as Parameters<typeof buildTeamOfficeMapFrom>[0],
+  );
+
+  test("the polygon reaches the map data unchanged and blocks the ground with the same polygon", () => {
+    expect(map.surfaces).toEqual([{ elevation: 1, shape: POLY }]);
+    expect(map.obstacles).toContainEqual({ shape: POLY });
+    expect(createMap(map).elevations).toEqual([0, 1]);
+  });
+
+  test("walkers use the stairs onto the polygon and cannot enter the notch", () => {
+    const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+    const sim = new SpaceSim({ spaceId: uid(900), map, newId: () => uid(901), random: () => 0.5 });
+    const look = {
+      body: { itemKey: "body_01" },
+      outfit: { itemKey: "outfit_01", variant: "01" },
+      hair: { itemKey: "hair_01", variant: "01" },
+    };
+    let now = 1_000_000;
+    const join = (n: number, x: number, y: number) =>
+      sim.join(
+        { userId: uid(n), handle: "u", displayName: "U", look, role: "member", savedPosition: { x, y } },
+        now,
+      );
+    const hold = (n: number, dx: number, dy: number, ticks: number) => {
+      for (let i = 0; i < ticks; i++) {
+        sim.move(uid(n), { tick: sim.currentTick + 1, dx, dy }, now);
+        now += TICK_MS;
+        sim.tick(now);
+      }
+      const a = sim.avatarOf(uid(n));
+      if (!a) throw new Error("avatar missing");
+      return a;
+    };
+
+    join(2, 288, 320);
+    const up = hold(2, 0, -1, 40);
+    expect(up.elevation).toBe(1);
+    expect(Math.abs(up.y - (96 + HITBOX_H))).toBeLessThanOrEqual(1);
+
+    const right = hold(2, 1, 0, 80);
+    expect(right.elevation).toBe(1);
+    expect(right.x).toBeGreaterThan(420);
+    const down = hold(2, 0, 1, 40);
+    expect(down.elevation).toBe(1);
+    expect(Math.abs(down.y - 192)).toBeLessThanOrEqual(1);
+    const left = hold(2, -1, 0, 80);
+    expect(left.elevation).toBe(1);
+    expect(left.x).toBeGreaterThanOrEqual(384 + 13 - 1);
+
+    join(3, 352, 320);
+    const notch = hold(3, 0, -1, 60);
+    expect(notch.elevation).toBe(0);
+    expect(notch.y).toBeGreaterThanOrEqual(144 + HITBOX_H - 1);
+    expect(notch.y).toBeLessThan(200);
+
+    join(4, 420, 320);
+    const rightLeg = hold(4, 0, -1, 60);
+    expect(rightLeg.elevation).toBe(0);
+    expect(rightLeg.y).toBeGreaterThan(192 + HITBOX_H - 1);
+  });
+});
