@@ -1,0 +1,27 @@
+{
+  "name": "@xom/collab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "description": "Hocuspocus server that syncs the Yjs documents of whiteboards and notes.",
+  "scripts": {
+    "dev": "bun --watch src/main.ts",
+    "start": "bun src/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@hocuspocus/server": "~4.7.0",
+    "@xom/adapters": "workspace:*",
+    "crossws": "^0.4.17"
+  },
+  "devDependencies": {
+    "@hocuspocus/provider": "~4.7.0",
+    "@types/bun": "1.4.3",
+    "typescript": "7.0.2",
+    "yjs": "^13.6.33"
+  }
+}

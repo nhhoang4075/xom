@@ -3,6 +3,7 @@ import { join } from "node:path";
 const root = join(import.meta.dir, "..");
 const apiPort = process.env.API_PORT ?? "3001";
 const worldPort = process.env.WORLD_PORT ?? "3002";
+const collabPort = process.env.COLLAB_PORT ?? "3003";
 const webPort = process.env.WEB_PORT ?? "3000";
 const mailboxPort = Number(process.env.DEV_MAILBOX_PORT ?? "3009");
 
@@ -21,6 +22,7 @@ const env: Record<string, string> = {
   API_PORT: apiPort,
   WORLD_PORT: worldPort,
   WEB_PORT: webPort,
+  COLLAB_PORT: collabPort,
   WEB_ORIGIN: `http://localhost:${webPort}`,
   WORLD_URL: `ws://localhost:${worldPort}/ws`,
   GOOGLE_REDIRECT_URI: `http://localhost:${apiPort}/v1/auth/google/callback`,
@@ -32,6 +34,7 @@ for (const [k, v] of Object.entries(env)) env[k] = process.env[k] ?? v;
 const apps = [
   { name: "api", dir: ".", cmd: ["bun", "apps/api/src/main.ts"] },
   { name: "world", dir: "apps/world", cmd: ["bun", "src/main.ts"] },
+  { name: "collab", dir: "apps/collab", cmd: ["bun", "src/main.ts"] },
   { name: "web", dir: "apps/web", cmd: ["bunx", "next", "dev", "--port", webPort] },
 ];
 
@@ -110,7 +113,7 @@ const procs = apps.map((app) => {
 });
 
 console.log(
-  `web http://localhost:${webPort} · api http://localhost:${apiPort} · world ws://localhost:${worldPort} · dev mailbox http://localhost:${mailboxPort}`,
+  `web http://localhost:${webPort} · api http://localhost:${apiPort} · world ws://localhost:${worldPort} · collab ws://localhost:${collabPort} · dev mailbox http://localhost:${mailboxPort}`,
 );
 
 let stopping = false;
