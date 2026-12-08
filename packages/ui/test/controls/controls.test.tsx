@@ -54,7 +54,7 @@ describe("form controls", () => {
         ]}
       />,
     );
-    expect(html).toContain("Kênh chat</legend>");
+    expect(html).toContain('role="radiogroup" aria-label="Kênh chat"');
     expect(html.match(/type="radio"/g)).toHaveLength(2);
   });
 

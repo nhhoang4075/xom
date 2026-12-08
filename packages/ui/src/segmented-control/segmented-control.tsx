@@ -41,13 +41,14 @@ export function SegmentedControl<Value extends string = string>({
   const name = useId();
 
   return (
-    <fieldset
+    <div
+      role="radiogroup"
+      aria-label={label}
+      aria-disabled={disabled || loading || undefined}
       className={classNames("xom-segmented", className)}
-      disabled={disabled || loading}
       data-loading={loading || undefined}
       aria-busy={loading || undefined}
     >
-      <legend className="xom-visually-hidden">{label}</legend>
       {options.map((option) => (
         <label key={option.value} className="xom-segmented-option">
           <input
@@ -57,13 +58,13 @@ export function SegmentedControl<Value extends string = string>({
             value={option.value}
             checked={value === undefined ? undefined : value === option.value}
             defaultChecked={value === undefined ? defaultValue === option.value : undefined}
-            disabled={option.disabled}
+            disabled={option.disabled || disabled || loading}
             onChange={() => onValueChange?.(option.value)}
           />
           <span>{option.label}</span>
         </label>
       ))}
       {loading ? <Spinner /> : null}
-    </fieldset>
+    </div>
   );
 }
