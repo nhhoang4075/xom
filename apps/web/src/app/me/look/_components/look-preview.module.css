@@ -16,15 +16,16 @@
 
 .stage {
   display: grid;
+  flex: 1 0 auto;
   place-items: center;
   width: 100%;
-  padding: var(--xom-space-4) 0;
+  padding: var(--xom-space-1) 0;
   border-radius: var(--xom-radius-lg);
   background: var(--xom-color-bg-subtle);
 }
 
 .figure {
-  width: 128px;
-  height: 256px;
+  width: 160px;
+  height: 320px;
   image-rendering: pixelated;
 }
