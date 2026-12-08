@@ -27,7 +27,7 @@ The `refresh` and `logout` checks (the exact `Origin` and the `xom_rt` cookie) a
 
 - The Google callback is a top-level navigation from Google, so the Lax cookie is sent. That is why the failure path redirects instead of returning JSON.
 - The web calls `/auth/refresh` on page load to get an access token.
-- `POST /v1/auth/email/start` takes `humanCheckToken` in the contract but does not check it yet (see `../shared/README.md`).
+- `POST /v1/auth/email/start` checks `humanCheckToken` with the `HumanCheck` port before anything else about the email. A missing or refused token is `human_check_failed` (400), so it says nothing about which emails have accounts.
 
 ## Testing
 

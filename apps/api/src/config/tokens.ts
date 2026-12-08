@@ -12,6 +12,7 @@ export const CLOCK = Symbol("CLOCK");
 export const IDS = Symbol("IDS");
 /** Token của port `Mailer`. */
 export const MAILER = Symbol("MAILER");
+export const HUMAN_CHECK = Symbol("HUMAN_CHECK");
 export const MEDIA = Symbol("MEDIA");
 export const EVENT_BUS = Symbol("EVENT_BUS");
 /** Token của port `IdentityProvider`. */
