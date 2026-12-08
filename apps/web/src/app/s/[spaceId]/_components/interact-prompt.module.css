@@ -34,6 +34,7 @@
   background: transparent;
   color: var(--xom-color-text);
   font: inherit;
+  font-size: var(--xom-text-xs);
   font-weight: var(--xom-font-weight-medium);
   cursor: pointer;
 }
@@ -57,7 +58,7 @@
   background: var(--xom-color-surface-sunken);
   color: var(--xom-color-text-muted);
   font: inherit;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: var(--xom-font-weight-semibold);
 }
 
