@@ -140,7 +140,7 @@ The world is soft and slightly neutral so the UI (minimal dark/light background)
 | Overview | `far` | < 16 | Not reachable: the camera never zooms out below 0.5 |
 
 - Phaser config: `pixelArt: true` (nearest filtering), `roundPixels: true` (off by default in Phaser 4). Camera `startFollow(avatar, true)`.
-- Mouse wheel/pinch jumps between presets, no continuous zoom. The presets are whole ratios of the 32 px art (2, 1, 0.5), so pixels never get uneven; there is no fit-the-map zoom. At 0.5 the textures use linear filtering (smooth) because dropping every other pixel makes 1 px lines uneven; at 1 and 2 they stay nearest (sharp). The minimum zoom is 0.5 (16 px/tile). Level `near` defaults to 1 (32 px/tile); screens narrower than 480 px use 0.5. The minimap button "Xem toàn cảnh" goes to 0.5.
+- Mouse wheel/pinch jumps between presets, no continuous zoom. The presets are whole ratios of the 32 px art (2, 1, 0.5), so pixels never get uneven; there is no fit-the-map zoom. At 0.5 the item and character textures use linear filtering (smooth; the tilesets stay nearest because the GPU tile layer washes out colours when smoothed) because dropping every other pixel makes 1 px lines uneven; at 1 and 2 they stay nearest (sharp). The minimum zoom is 0.5 (16 px/tile). Level `near` defaults to 1 (32 px/tile); screens narrower than 480 px use 0.5. The minimap button "Xem toàn cảnh" goes to 0.5.
 - The tileset build has a 1 px duplicated border (extrude) so no seam lines show on ordinary layers; `TilemapGPULayer` handles it itself.
 
 ### 3.2 Elevation and stairs (not implemented yet)

@@ -128,7 +128,13 @@ export class WorldScene extends Phaser.Scene {
   private smoothTextures = false;
 
   private filterFor(key: string, texture: Phaser.Textures.Texture): void {
-    if (key === SHADOW_TEXTURE_KEY || key === DOT_TEXTURE_KEY || key.startsWith("__")) return;
+    if (
+      key === SHADOW_TEXTURE_KEY ||
+      key === DOT_TEXTURE_KEY ||
+      key.startsWith("__") ||
+      key.startsWith("tileset-")
+    )
+      return;
     texture.setFilter(
       this.smoothTextures ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST,
     );
