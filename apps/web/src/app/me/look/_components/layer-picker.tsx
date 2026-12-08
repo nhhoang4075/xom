@@ -9,11 +9,11 @@ import { ColourSwatches } from "./colour-swatches.tsx";
 import styles from "./layer-picker.module.css";
 import { LookOption } from "./look-option.tsx";
 
-const HEAD = { top: 8, height: 36 };
+const HEAD = { top: 8, height: 32 };
 const CROPS: Record<LookLayer, { top: number; height: number }> = {
   body: HEAD,
   hair: HEAD,
-  outfit: { top: 34, height: 30 },
+  outfit: { top: 8, height: 56 },
 };
 
 export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: Look) => void }) {
