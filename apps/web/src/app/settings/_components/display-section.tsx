@@ -1,6 +1,7 @@
-import type { UpdateUserSettingsRequest, UserSettings } from "@xom/protocol";
-
-type SaveSettingChange = (patch: UpdateUserSettingsRequest) => void;
+import type { UserSettings } from "@xom/protocol";
+import { SegmentedControl, Switch } from "@xom/ui";
+import type { SaveSettingChange } from "#src/hooks/use-account-settings.ts";
+import { SettingRow } from "./setting-row.tsx";
 
 export function DisplaySection({
   settings,
@@ -10,46 +11,30 @@ export function DisplaySection({
   saveSettingChange: SaveSettingChange;
 }) {
   return (
-    <div className="stack">
-      <h2
-        style={{
-          fontSize: "var(--xom-text-lg)",
-          color: "var(--xom-color-text)",
-          textTransform: "none",
-        }}
-      >
-        Hiển thị trên bản đồ
-      </h2>
-
-      <label className="row" style={{ gap: "var(--xom-space-3)", cursor: "pointer" }}>
-        <input
-          type="checkbox"
+    <>
+      <SettingRow title="Bong bóng chat" hint="Hiện tin nhắn trên đầu nhân vật trong xóm." control="switch">
+        <Switch
+          label="Bong bóng chat"
+          hideLabel
           checked={settings.display.showChatBubbles}
-          onChange={(e) =>
-            void saveSettingChange({
-              display: {
-                showChatBubbles: e.target.checked,
-              },
-            })
-          }
+          onCheckedChange={(showChatBubbles) => saveSettingChange({ display: { showChatBubbles } })}
         />
-        <span>Hiện bong bóng chat trên đầu nhân vật</span>
-      </label>
-
-      <label className="row" style={{ gap: "var(--xom-space-3)", cursor: "pointer" }}>
-        <input
-          type="checkbox"
-          checked={settings.display.showNamesAtMidZoom}
-          onChange={(e) =>
-            void saveSettingChange({
-              display: {
-                showNamesAtMidZoom: e.target.checked,
-              },
-            })
-          }
+      </SettingRow>
+      <SettingRow
+        title="Tên trên bản đồ"
+        hint="Tên trên đầu nhân vật khi ở mức thu phóng vừa."
+        control="segmented"
+      >
+        <SegmentedControl
+          label="Tên trên bản đồ"
+          value={settings.display.showNamesAtMidZoom ? "show" : "hide"}
+          onValueChange={(value) => saveSettingChange({ display: { showNamesAtMidZoom: value === "show" } })}
+          options={[
+            { value: "show", label: "Hiển thị" },
+            { value: "hide", label: "Không hiện" },
+          ]}
         />
-        <span>Hiện tên nhân vật ở mức zoom vừa</span>
-      </label>
-    </div>
+      </SettingRow>
+    </>
   );
 }

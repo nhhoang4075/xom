@@ -1,80 +1,58 @@
-export type SettingsTab = "profile" | "appearance" | "privacy" | "focus" | "display" | "spaces";
+"use client";
 
-export function SettingsNav({
-  activeTab,
-  onSelect,
-}: {
-  activeTab: SettingsTab;
-  onSelect: (tab: SettingsTab) => void;
-}) {
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import styles from "./settings-nav.module.css";
+
+const GROUPS = [
+  {
+    label: "Tài khoản",
+    items: [
+      { href: "/settings", label: "Tài khoản" },
+      { href: "/settings/appearance", label: "Giao diện" },
+      { href: "/settings/notifications", label: "Thông báo" },
+      { href: "/settings/privacy", label: "Riêng tư" },
+      { href: "/settings/focus", label: "Tập trung" },
+      { href: "/settings/display", label: "Hiển thị" },
+    ],
+  },
+  { label: "Xóm", items: [{ href: "/settings/spaces", label: "Xóm của tôi" }] },
+  { label: "Thiết bị này", items: [{ href: "/settings/devices", label: "Thiết bị" }] },
+] as const;
+
+function revealLink(link: HTMLAnchorElement | null) {
+  link?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+export function SettingsNav() {
+  const pathname = usePathname();
+
   return (
-    <aside className="card stack" style={{ padding: "var(--xom-space-4)" }}>
-      <div className="stack" style={{ gap: "var(--xom-space-1)" }}>
-        <h2>Tài khoản</h2>
-        <button
-          type="button"
-          className={`btn ${activeTab === "profile" ? "primary" : ""}`}
-          style={{ justifyContent: "flex-start", width: "100%" }}
-          onClick={() => onSelect("profile")}
-        >
-          Hồ sơ
-        </button>
-        <button
-          type="button"
-          className={`btn ${activeTab === "appearance" ? "primary" : ""}`}
-          style={{ justifyContent: "flex-start", width: "100%" }}
-          onClick={() => onSelect("appearance")}
-        >
-          Giao diện
-        </button>
-        <button
-          type="button"
-          className={`btn ${activeTab === "privacy" ? "primary" : ""}`}
-          style={{ justifyContent: "flex-start", width: "100%" }}
-          onClick={() => onSelect("privacy")}
-        >
-          Riêng tư
-        </button>
-        <button
-          type="button"
-          className={`btn ${activeTab === "focus" ? "primary" : ""}`}
-          style={{ justifyContent: "flex-start", width: "100%" }}
-          onClick={() => onSelect("focus")}
-        >
-          Tập trung
-        </button>
-        <button
-          type="button"
-          className={`btn ${activeTab === "display" ? "primary" : ""}`}
-          style={{ justifyContent: "flex-start", width: "100%" }}
-          onClick={() => onSelect("display")}
-        >
-          Hiển thị
-        </button>
-      </div>
-
-      <div className="divider" style={{ margin: "var(--xom-space-2) 0" }} />
-
-      <div className="stack" style={{ gap: "var(--xom-space-1)" }}>
-        <h2>Xóm</h2>
-        <button
-          type="button"
-          className={`btn ${activeTab === "spaces" ? "primary" : ""}`}
-          style={{ justifyContent: "flex-start", width: "100%" }}
-          onClick={() => onSelect("spaces")}
-        >
-          Xóm
-        </button>
-      </div>
-
-      <div className="divider" style={{ margin: "var(--xom-space-2) 0" }} />
-
-      <div className="stack" style={{ gap: "var(--xom-space-1)" }}>
-        <h2>Thiết bị này</h2>
-        <div className="muted" style={{ fontSize: "var(--xom-text-sm)", padding: "0 var(--xom-space-2)" }}>
-          Cài đặt thiết bị (Sắp có)
+    <nav className={styles.nav} aria-label="Cài đặt">
+      {GROUPS.map((group, index) => (
+        <div key={group.label} className={styles.group}>
+          <p id={`settings-nav-${index}`} className={styles.eyebrow}>
+            {group.label}
+          </p>
+          <ul className={styles.list} aria-labelledby={`settings-nav-${index}`}>
+            {group.items.map((item) => {
+              const current = pathname === item.href;
+              return (
+                <li key={item.href}>
+                  <Link
+                    ref={current ? revealLink : undefined}
+                    href={item.href}
+                    className={styles.item}
+                    aria-current={current ? "page" : undefined}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         </div>
-      </div>
-    </aside>
+      ))}
+    </nav>
   );
 }

@@ -8,7 +8,6 @@ apps/api/src/shared/request-id.middleware.ts
 apps/api/src/spaces/spaces.controller.ts
 apps/api/src/spaces/spaces.module.ts
 apps/api/test/api.test.ts
-apps/web/src/app/settings/_components/space-section.tsx
 apps/web/src/hooks/use-optimistic-patch.ts
 apps/web/src/lib/optimistic-patch.ts
 apps/web/src/lib/photo.ts

@@ -1,24 +1,28 @@
 # settings/_components
 
-Sections of the settings page. Each section writes through the optimistic save (spec/10-ui.md section 6.3).
+Parts of the settings screens (S18). Account sections save through the optimistic save (spec/10-ui.md section 6.3); device sections save in the browser.
 
 ## Files
 
 | File | Responsibility |
 | --- | --- |
-| `settings-nav.tsx` | `SettingsNav` and `SettingsTab`: left column with the three tiers. |
-| `profile-section.tsx` | `ProfileSection`: avatar (choose, crop, preview, upload), display name, handle and bio. |
-| `appearance-section.tsx` | `AppearanceSection`: theme, language, timezone and reduced motion. |
+| `settings-shell.tsx` | `SettingsShell`: title "Cài đặt", the nav and the content column; waits for the signed-in user. |
+| `settings-nav.tsx` | `SettingsNav`: links grouped by the eyebrows "TÀI KHOẢN", "XÓM" and "THIẾT BỊ NÀY"; a horizontal scroll strip on a phone. |
+| `settings-panel.tsx` | `SettingsPanel`: card with the page title and the scope label (account, xóm or device). |
+| `account-settings-panel.tsx` | `AccountSettingsPanel`: loads `UserSettings` and hands them and the partial save to its children; shows the load error or a skeleton. |
+| `setting-row.tsx` | `SettingRow`: one row with title, hint and a control (`switch`, `select`, `segmented` or `action`); select and segmented rows stack on a phone. |
+| `account-section.tsx` | `AccountSection`: profile, email, data download and account deletion (the last two "Sắp có"). |
+| `avatar-editor.tsx` | `AvatarEditor`: choose, crop, preview, upload and remove the profile photo. |
+| `profile-form.tsx` | `ProfileForm`: display name, handle and bio, saved with a button. |
+| `appearance-section.tsx` | `AppearanceSection`: theme, language, time zone and reduced motion. |
+| `notifications-section.tsx` | `NotificationsSection`: the kind x channel table of switches. |
+| `privacy-section.tsx` | `PrivacySection`: who may send direct messages, who sees online status, "đang tập trung" and recaps ("Sắp có"). |
+| `focus-section.tsx` | `FocusSection`: default rhythm, replies by push, microphone at break, joining a shared rhythm ("Sắp có"). |
 | `display-section.tsx` | `DisplaySection`: chat bubbles and character names on the map. |
-| `focus-section.tsx` | `FocusSection`: default focus rhythm, replies to check-in via push notification, microphone during break hours. |
-| `privacy-section.tsx` | `PrivacySection`: who may send direct messages, who sees online status, and whether "focusing" is shown. |
-| `space-section.tsx` | `SpaceSection`: the Xóm tab, per space mute of notifications and chat, and pinning (up to 5). |
-
-## Notes
-
-- Each section file has a `SaveSettingChange` helper that applies the change at once and sends a partial patch.
-- Profile photo uploads go through `lib/photo.ts`.
+| `space-section.tsx` | `SpaceSection`: every xóm of the user with mute, mute chat and pin switches (the Xóm của tôi page). |
+| `device-section.tsx` | `DeviceSection`: camera, micro, speaker and receive quality, kept in the browser with no toast. |
+| `*.module.css` | Styles of the component with the same name. |
 
 ## Testing
 
-`apps/web/test/settings-space-section.test.tsx` covers the space section.
+`apps/web/test/settings-appearance-optimistic.test.tsx` covers the appearance section and `apps/web/test/settings-space-section.test.tsx` the space section.

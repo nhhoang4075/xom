@@ -7,6 +7,7 @@ React hooks shared by several routes.
 | File | Responsibility |
 | --- | --- |
 | `use-optimistic-patch.ts` | `useOptimisticPatch`: optimistic save on top of `useQuery` and `useMutation` with a `scope`, so saves run one after another (spec/10-ui.md section 6.3). |
+| `use-account-settings.ts` | `useAccountSettings`: the account `UserSettings` with a partial optimistic save (toast "Đã lưu") and a load error text. |
 | `use-stored-state.ts` | `useStoredState(key, schema, fallback, area)`: state kept on this machine (spec/10-ui.md section 6.4). The first render gives the fallback, storage is read afterwards. |
 | `use-media-query.ts` | `useMediaQuery`, `usePhone` (`max-width: 767px`); false on the server. |
 | `use-device-settings.ts` | `useDeviceSettings`: the stored `DeviceSettings` and a patch function. |

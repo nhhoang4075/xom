@@ -1,21 +1,25 @@
 # settings
 
-Settings page `/settings` (S18, spec/10-ui.md section 6.3).
+Settings screens `/settings/*` (S18, spec/11-screens.md, spec/10-ui.md section 6.3).
 
 ## Files
 
 | File | Responsibility |
 | --- | --- |
-| `page.tsx` | `SettingsPage`: left navigation with three tiers and the active section. |
-| `layout.tsx` | `SettingsLayout`: wraps the page in `OutsideFrame`. |
-| `_components/` | One component per settings section; see its README. |
+| `layout.tsx` | `SettingsLayout`: `OutsideFrame` around the settings shell. |
+| `page.tsx` | `/settings`: the Tài khoản page. |
+| `appearance/`, `notifications/`, `privacy/`, `focus/`, `display/` | Account pages (scope "Áp dụng trên mọi thiết bị"). |
+| `spaces/` | Xóm của tôi page (scope "Chỉ trong xóm này"). |
+| `devices/` | Thiết bị page (scope "Chỉ trên thiết bị này"). |
+| `_components/` | Shell, nav, panel, row and one component per section; see its README. |
 
 ## Behaviour
 
-- Account tier: profile, appearance, privacy, focus and display. Each change is saved optimistically (spec/10-ui.md section 6.3).
-- Xóm tier and Device tier are shown as "Sắp có" (coming soon).
-- The page holds the active section and the profile form state; the shared optimistic hook saves partial patches one after another, and `revision` comes from the last server copy.
+- Account pages save each change at once and show the toast "Đã lưu"; the profile form has a save button because the server can refuse a handle.
+- The device page saves in the browser (`useDeviceSettings`) and shows no toast.
+- Parts with no backend yet are disabled with the "Sắp có" tooltip.
+- On a phone the left navigation becomes a horizontal scroll strip.
 
 ## Testing
 
-Covered by `apps/web/test/settings-space-section.test.tsx` and the helpers in `apps/web/test/`.
+Covered by `apps/web/test/settings-appearance-optimistic.test.tsx` and `apps/web/test/settings-space-section.test.tsx`.
