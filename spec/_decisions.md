@@ -762,3 +762,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: presets 2, 1.5, 1, 0.75, 0.625, 0.5 plus a fit-the-map zoom; screens under 480 px started at 0.75 (`spec/12-world.md` §3.1).
 - Decision: only 2, 1 and 0.5 remain. The fit-the-map zoom is removed and screens under 480 px start at 0.5. The minimap button "Xem toàn cảnh" goes to 0.5.
 - Reason: the art is 32 px per tile, so only whole ratios (2, 1, 0.5) keep every pixel the same size; the other zooms make pixels uneven and blurry.
+
+## Smooth filtering at zoom 0.5 (project owner decided 08/12/2026)
+
+- Original choice: `pixelArt: true` (nearest filtering) at every zoom.
+- Decision: at zoom 0.5 the world textures use linear filtering; at 1 and 2 they stay nearest.
+- Reason: at 0.5 nearest filtering drops every other pixel, so 1 px lines come out thick in some places and thin in others. Linear filtering keeps them even, at the cost of a softer look.
