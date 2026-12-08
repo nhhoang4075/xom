@@ -48,6 +48,7 @@ const OWNERS: [n: number, label: string, settings: unknown][] = [
   [6, "already set", { timeZone: "Europe/Paris" }],
   [7, "lowercase alias", { timeZone: "europe/kiev" }],
   [8, "unknown", { timeZone: "Mars/Base" }],
+  [9, "old Intl name", { timeZone: "Asia/Calcutta" }],
 ];
 
 beforeAll(async () => {
@@ -99,6 +100,7 @@ describe("migration 0017: every existing xóm gets a time zone", () => {
       "America/New_York",
       "Europe/Kyiv",
       "Asia/Ho_Chi_Minh",
+      "Asia/Kolkata",
     ]);
   });
 });
