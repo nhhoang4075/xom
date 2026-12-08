@@ -24,12 +24,24 @@
   .err { color: #b04520; }
   .work { display: flex; gap: 12px; align-items: flex-start; }
   .work .view { flex: 1; min-width: 0; }
-  #panel, #cpanel { display: none; width: 340px; flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; height: 80vh; overflow: hidden; font-size: 13px; }
-  #panel.on, #cpanel.on { display: flex; flex-direction: column; }
+  #panel, #cpanel, #epanel { display: none; width: 340px; flex: none; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; height: 80vh; overflow: hidden; font-size: 13px; }
+  #panel.on, #cpanel.on, #epanel.on { display: flex; flex-direction: column; }
   #cpanel { gap: 8px; overflow-y: auto; }
   #cpanel > * { flex: none; }
-  #cpanel [hidden] { display: none !important; }
-  #ebar[hidden] { display: none; } #ebar select, #ebar input[type=text], #ebar input[type=number] { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--fg); } #eprops { display: inline-flex; flex-wrap: wrap; gap: 6px; margin: 0; } #einfo { font-size: 12px; }
+  #epanel [hidden], #cpanel [hidden] { display: none !important; }
+  #epanel select, #epanel input[type=number], #epanel input[type=text] { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--fg); min-width: 0; }
+  #epanel > * { flex: none; } #epanel { gap: 8px; overflow-y: auto; }
+  #epanel .card > b { font-size: 12px; font-weight: 600; }
+  #epanel .tbar button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #einfo { color: var(--muted); font-size: 12px; line-height: 1.35; } #einfo.err { color: #fff; background: #d6336c; border-radius: 8px; padding: 4px 8px; font-weight: 600; }
+  #etoolname { font-size: 12px; color: var(--muted); }
+  #eprops { display: flex; flex-direction: column; gap: 6px; } #eprops .chk { display: flex; align-items: center; gap: 6px; justify-content: space-between; } #eprops .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  #eprops .pgrid .chk input { width: 64px; }
+  #elist { display: flex; flex-direction: column; gap: 3px; max-height: 240px; overflow-y: auto; }
+  #elist button { text-align: left; font-size: 12px; padding: 4px 8px; display: flex; align-items: center; gap: 6px; } #elist button[aria-pressed="true"] { background: #e9ecff; border: 2px solid var(--accent); }
+  #elist i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  #elist .empty { font-size: 12px; color: var(--muted); }
+  #ehelp { font-size: 12px; color: var(--muted); line-height: 1.4; }
   #cinfo { color: var(--muted); font-size: 12px; line-height: 1.35; max-height: 2.7em; overflow: hidden; }
   #cinfo.warn { color: #fff; background: #d6336c; border-radius: 8px; padding: 4px 8px; font-weight: 600; }
   #ccursor { font: 11px ui-monospace, monospace; color: var(--muted); min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -112,18 +124,6 @@
     <button id="zedit" aria-pressed="false">Sửa zone</button>
     <button id="eedit" aria-pressed="false">Vẽ độ cao</button>
   </div>
-  <div class="bar" id="ebar" hidden>
-    <label class="chk">Độ cao đang xem <select id="elevsel" aria-label="Độ cao đang xem"></select></label>
-    <button id="etoolselect" data-etool="select" aria-pressed="true">Chọn / sửa</button>
-    <button id="etoolsurface" data-etool="surface" aria-pressed="false">Vẽ mặt sàn</button>
-    <button id="etoolstairs" data-etool="stairs" aria-pressed="false">Vẽ cầu thang</button>
-    <label class="chk">Bước dính (px) <select id="esnap"><option>32</option><option>16</option><option>8</option><option>2</option></select></label>
-    <button id="eundo">Hoàn tác</button>
-    <button id="edel">Xoá</button>
-    <span id="eprops" class="bar"></span>
-    <span id="einfo"></span>
-    <span>Mặt sàn ở độ cao từ 1 trở lên; ô Chặn mặt đất tạo thêm vật cản ở mặt đất bên dưới (sân khấu). Cầu thang: đầu có thanh cam đậm và mũi tên là đầu trên; hai cạnh dài bị chặn, chỉ vào ra ở hai đầu. Đồ ở độ cao nào thì đặt trong Vẽ va chạm.</span>
-  </div>
   <div class="bar" id="zbar" hidden>
     <select id="zpick" aria-label="Chọn vùng"></select>
     <span id="zinfo"></span>
@@ -185,6 +185,23 @@
       <div class="lhead"><b id="ccount"></b><input type="search" id="csearch" placeholder="Tìm đồ"><span class="seg" id="cfilter"><button class="ib " data-tip="Tất cả" aria-label="Tất cả" data-f="all" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button><button class="ib " data-tip="Chưa có hình (đi xuyên)" aria-label="Chưa có hình (đi xuyên)" data-f="todo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg></button><button class="ib " data-tip="Đã có hình" aria-label="Đã có hình" data-f="done" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button><button class="ib " data-tip="Tường" aria-label="Tường" data-f="wall" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M9 6v6M15 12v6"/></svg></button></span></div>
       <div id="clist"></div>
       <div hidden><input type="checkbox" id="cshowall" checked><input type="text" id="cfn"><input type="checkbox" id="cdone"><button id="cnext"></button><button id="cgroup"></button><button id="csample"></button></div>
+    </aside>
+    <aside id="epanel" aria-label="Vẽ độ cao">
+      <div id="einfo"></div>
+      <section class="card"><b>Độ cao đang xem</b><select id="elevsel" aria-label="Độ cao đang xem"></select></section>
+      <section class="card"><b>Công cụ</b>
+        <div class="tbar">
+          <button id="etoolselect" data-etool="select" aria-pressed="true">Chọn / sửa</button>
+          <button id="etoolsurface" data-etool="surface" aria-pressed="false">Mặt sàn chữ nhật</button>
+          <button id="etoolpoly" data-etool="surfacepoly" aria-pressed="false">Mặt sàn đa giác</button>
+          <button id="etoolstairs" data-etool="stairs" aria-pressed="false">Cầu thang</button>
+        </div>
+        <div id="etoolname"></div>
+      </section>
+      <section class="card"><div class="tbar"><label class="srow">Bước dính (px) <select id="esnap"><option>32</option><option>16</option><option>8</option><option>2</option></select></label><button id="eundo">Hoàn tác</button><button id="edel">Xoá phần tử đang chọn</button></div></section>
+      <section class="card"><b>Thuộc tính của phần tử đang chọn</b><div id="eprops"></div></section>
+      <section class="card"><b id="ecount">Mặt sàn và cầu thang</b><div id="elist"></div></section>
+      <div id="ehelp">Mặt sàn ở độ cao từ 1 trở lên; ô "Chặn mặt đất bên dưới" tạo thêm vật cản ở mặt đất bên dưới (sân khấu). Cầu thang: đầu có thanh cam đậm và mũi tên là đầu trên; hai cạnh dài bị chặn, chỉ vào ra ở hai đầu. Mặt sàn đa giác: bấm từng điểm, bấm lại điểm đầu hoặc Enter để khép, Esc để huỷ, Backspace bỏ điểm vừa bấm. Ở chế độ Chọn: kéo điểm để sửa, Shift + bấm điểm để xoá điểm. Đồ ở độ cao nào thì đặt trong Vẽ va chạm.</div>
     </aside>
   </div>
   <div id="tip" role="tooltip"></div>
@@ -1203,7 +1220,8 @@
     const data = { schemaVersion: 1, units: "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id.", hitbox: { ...hitbox }, walls: wallKinds, items: out };
     if (elev.surfaces.length || elev.stairs.length) {
       data.units += " surfaces and stairs: world px, origin at the top-left of the map, y down. surfaces[] {elevation >= 1, shape rect {x,y,w,h}, blocksGround: also add a ground obstacle with the same shape}; stairs[] {stairsKey, rect {x,y,w,h}, lower, upper, upperEnd up|down|left|right}. item elevation: optional, default 0.";
-      data.surfaces = elev.surfaces.map((o) => ({ elevation: o.elevation, shape: { type: "rect", x: o.x, y: o.y, w: o.w, h: o.h }, blocksGround: !!o.solid }));
+      if (elev.surfaces.some((o) => o.pts)) data.units += " A surface shape may also be poly {points: [[x,y],...]} in the same world px (at least 3 points, no self-intersection).";
+      data.surfaces = elev.surfaces.map((o) => ({ elevation: o.elevation, shape: o.pts ? { type: "poly", points: o.pts.map(([x, y]) => [x, y]) } : { type: "rect", x: o.x, y: o.y, w: o.w, h: o.h }, blocksGround: !!o.solid }));
       data.stairs = elev.stairs.map((o) => ({ stairsKey: o.key, rect: { x: o.x, y: o.y, w: o.w, h: o.h }, lower: o.lower, upper: o.upper, upperEnd: o.end }));
     }
     return data;
@@ -1512,7 +1530,7 @@
 
   const EKEY = "xom.team_office.elev.v1" + SUF, EPAL = ["#2f9e44", "#e8590c", "#7048e8", "#c2255c"];
   const EEND = { up: "phía trên (bắc)", down: "phía dưới (nam)", left: "bên trái (tây)", right: "bên phải (đông)" }, EFLIP = { up: "down", down: "up", left: "right", right: "left" };
-  let emode = false, esel = 1, etool = "select", eid = null, edraft = null, edrag = null, enext = 1; const eundo = [];
+  let emode = false, esel = 1, etool = "select", eid = null, edraft = null, epoly = null, edrag = null, enext = 1; const eundo = [];
   let elev = { surfaces: [], stairs: [] };
   const eassign = (s) => { elev = { surfaces: (s?.surfaces ?? []).map((o) => ({ ...o })), stairs: (s?.stairs ?? []).map((o) => ({ ...o })) }; enext = 1 + Math.max(0, ...elev.surfaces.map((o) => o.id), ...elev.stairs.map((o) => o.id)); };
   try { eassign(JSON.parse(localStorage.getItem(EKEY) ?? "null")); } catch {}
@@ -1538,53 +1556,129 @@
     if (p.x < r.x - m || p.x > r.x + r.w + m || p.y < r.y - m || p.y > r.y + r.h + m) return null;
     return { l: Math.abs(p.x - r.x) <= m, r: Math.abs(p.x - r.x - r.w) <= m, t: Math.abs(p.y - r.y) <= m, b: Math.abs(p.y - r.y - r.h) <= m };
   };
+  const ecross = (a, b, c, d) => {
+    const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+    const on = (p, q, r) => Math.min(p[0], q[0]) <= r[0] && r[0] <= Math.max(p[0], q[0]) && Math.min(p[1], q[1]) <= r[1] && r[1] <= Math.max(p[1], q[1]);
+    const o1 = o(a, b, c), o2 = o(a, b, d), o3 = o(c, d, a), o4 = o(c, d, b);
+    return (o1 !== o2 && o3 !== o4) || (o1 === 0 && on(a, b, c)) || (o2 === 0 && on(a, b, d)) || (o3 === 0 && on(c, d, a)) || (o4 === 0 && on(c, d, b));
+  };
+  const epolyError = (pts) => {
+    const n = pts.length;
+    if (n < 3) return "Đa giác cần ít nhất 3 điểm.";
+    if (pts.some((q, i) => { const r = pts[(i + 1) % n]; return q[0] === r[0] && q[1] === r[1]; })) return "Đa giác có hai điểm liền nhau trùng vị trí.";
+    const area = pts.reduce((t, q, i) => { const r = pts[(i + 1) % n]; return t + q[0] * r[1] - r[0] * q[1]; }, 0);
+    if (area === 0) return "Đa giác không có diện tích (các điểm thẳng hàng).";
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue;
+      if (ecross(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return "Đa giác tự cắt chính nó, hãy dời điểm cho các cạnh không giao nhau.";
+    }
+    return null;
+  };
+  const efitBox = (o) => {
+    const xs = o.pts.map((q) => q[0]), ys = o.pts.map((q) => q[1]);
+    o.x = Math.min(...xs); o.y = Math.min(...ys); o.w = Math.max(...xs) - o.x; o.h = Math.max(...ys) - o.y;
+  };
+  const eclampShift = (pts, dx, dy) => {
+    const W = L.size[0] * T * WPX, H = L.size[1] * T * WPX, xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    return [Math.max(-Math.min(...xs), Math.min(dx, W - Math.max(...xs))), Math.max(-Math.min(...ys), Math.min(dy, H - Math.max(...ys)))];
+  };
+  const eclampPoint = (q) => [Math.max(0, Math.min(q[0], L.size[0] * T * WPX)), Math.max(0, Math.min(q[1], L.size[1] * T * WPX))];
+  const ethr = () => 7 * WPX / zoom;
+  const esnapPoint = (p, skipId) => {
+    let x = esn(p.x), y = esn(p.y), bx = null, by = null, dx = ethr(), dy = ethr();
+    const cands = [];
+    for (const o of elev.surfaces) if (o.id !== skipId) cands.push(...(o.pts ?? [[o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.h], [o.x, o.y + o.h]]));
+    for (const o of elev.stairs) cands.push([o.x, o.y], [o.x + o.w, o.y], [o.x + o.w, o.y + o.h], [o.x, o.y + o.h]);
+    if (epoly) cands.push(...epoly.pts);
+    for (const [cx, cy] of cands) { if (Math.abs(cx - p.x) < dx) { dx = Math.abs(cx - p.x); bx = cx; } if (Math.abs(cy - p.y) < dy) { dy = Math.abs(cy - p.y); by = cy; } }
+    if (bx !== null) x = bx;
+    if (by !== null) y = by;
+    return eclampPoint([x, y]);
+  };
   const eStairsKey = () => { let n = elev.stairs.length + 1; while (elev.stairs.some((o) => o.key === `stairs_${String(n).padStart(2, "0")}`)) n++; return `stairs_${String(n).padStart(2, "0")}`; };
   function loadElevFrom(d) {
+    const skipped = [];
     eassign({
-      surfaces: (d.surfaces ?? []).map((s, i) => ({ id: i + 1, elevation: s.elevation, x: s.shape.x, y: s.shape.y, w: s.shape.w, h: s.shape.h, solid: s.blocksGround === true })),
+      surfaces: (d.surfaces ?? []).flatMap((s, i) => {
+        if (s.shape.type !== "poly") return [{ id: i + 1, elevation: s.elevation, x: s.shape.x, y: s.shape.y, w: s.shape.w, h: s.shape.h, solid: s.blocksGround === true }];
+        const pts = s.shape.points.map(([x, y]) => [x, y]), err = epolyError(pts);
+        if (err) { skipped.push(`mặt sàn ${i + 1} (độ cao ${s.elevation}): ${err}`); return []; }
+        const o = { id: i + 1, elevation: s.elevation, x: 0, y: 0, w: 0, h: 0, solid: s.blocksGround === true, pts }; efitBox(o); return [o];
+      }),
       stairs: (d.stairs ?? []).map((s, i) => ({ id: 1000 + i, key: s.stairsKey, lower: s.lower, upper: s.upper, end: s.upperEnd, x: s.rect.x, y: s.rect.y, w: s.rect.w, h: s.rect.h })),
     });
     eid = null; epersist(); if (emode) renderEprops();
+    if (skipped.length) { console.warn(skipped); einfo(`Bỏ qua ${skipped.length} đa giác không hợp lệ: ${skipped.join("; ")}`, true); }
+  }
+  const ETOOLS = { select: "Đang bật: Chọn / sửa", surface: "Đang bật: Mặt sàn chữ nhật (kéo một khung)", surfacepoly: "Đang bật: Mặt sàn đa giác (bấm từng điểm)", stairs: "Đang bật: Cầu thang (kéo một khung)" };
+  function efocus(e) {
+    const o = e.o, c = $("cv"), v = $("view"), b = c.getBoundingClientRect(), r = b.width / c.width;
+    const cx = (o.x + o.w / 2) / (T * WPX) + PAD, cy = (o.y + o.h / 2) / (T * WPX) + PAD;
+    v.scrollTo({ left: cx * T * zoom * r - v.clientWidth / 2, top: cy * T * zoom * r - v.clientHeight / 2, behavior: "smooth" });
+  }
+  function renderElist() {
+    const box = $("elist"); box.replaceChildren(); const all = eall();
+    $("ecount").textContent = `Mặt sàn và cầu thang (${all.length})`;
+    if (!all.length) { const n = document.createElement("span"); n.className = "empty"; n.textContent = "Chưa vẽ mặt sàn hay cầu thang nào."; box.append(n); return; }
+    for (const e of all) {
+      const o = e.o, b = document.createElement("button"), dot = document.createElement("i");
+      dot.style.background = e.kind === "surface" ? EPAL[(o.elevation - 1) % EPAL.length] : "#f08c00";
+      b.append(dot, e.kind === "surface" ? `Mặt sàn · độ cao ${o.elevation} · ${o.pts ? `đa giác ${o.pts.length} điểm` : "chữ nhật"}` : `Cầu thang ${o.key} · ${o.lower} → ${o.upper}`);
+      b.setAttribute("aria-pressed", String(o.id === eid));
+      b.addEventListener("click", () => {
+        eid = o.id; if (!evisible(e)) { esel = e.kind === "surface" ? o.elevation : o.lower; $("elevsel").value = String(esel); }
+        setEtool("select"); renderEprops(); efocus(e);
+      });
+      box.append(b);
+    }
   }
   function renderEprops() {
-    const box = $("eprops"); box.replaceChildren(); const e = ecur(); if (!e) return; const o = e.o;
-    const apply = (set) => { const keep = JSON.stringify(elev); const ok = set(); if (ok === false) { einfo("Giá trị không hợp lệ, giữ giá trị cũ.", true); return; } eundo.push(keep); if (e.kind === "stairs") efix(o); eclamp(o); epersist(); renderEprops(); };
+    const box = $("eprops"); box.replaceChildren(); renderElist(); const e = ecur();
+    if (!e) { const n = document.createElement("span"); n.className = "empty"; n.textContent = "Chưa chọn phần tử nào. Chọn trong danh sách hoặc bấm vào bản đồ."; box.append(n); return; }
+    const o = e.o; let host = box;
+    const apply = (set) => { const keep = JSON.stringify(elev); const ok = set(); if (ok === false) { einfo("Giá trị không hợp lệ, giữ giá trị cũ.", true); return; } eundo.push(keep); if (e.kind === "stairs") efix(o); if (!o.pts) eclamp(o); epersist(); renderEprops(); };
     const field = (label, type, get, set, attrs = {}) => {
       const l = document.createElement("label"); l.className = "chk"; l.append(label + " "); const i = document.createElement("input"); i.type = type; Object.assign(i, attrs); if (type === "number") i.style.width = "64px";
       if (type === "checkbox") i.checked = get(); else i.value = get();
       i.addEventListener("change", () => { if (type === "checkbox") apply(() => set(i.checked)); else if (type === "number") { const v = Math.round(Number(i.value)); if (!Number.isFinite(v)) { i.value = get(); return; } apply(() => set(v)); } else apply(() => set(i.value.trim())); });
-      l.append(i); box.append(l);
+      l.append(i); host.append(l);
     };
     if (e.kind === "surface") {
       field("Độ cao", "number", () => o.elevation, (v) => { if (v < 1) return false; o.elevation = v; esel = v; $("elevsel").value = String(v); }, { min: 1 });
       field("Chặn mặt đất bên dưới", "checkbox", () => o.solid, (v) => { o.solid = v; });
     } else {
-      field("Mã", "text", () => o.key, (v) => { if (!v || elev.stairs.some((q) => q !== o && q.key === v)) return false; o.key = v; });
-      field("Từ độ cao", "number", () => o.lower, (v) => { if (v < 0 || v >= o.upper) return false; o.lower = v; }, { min: 0 });
-      field("Lên độ cao", "number", () => o.upper, (v) => { if (v <= o.lower) return false; o.upper = v; }, { min: 1 });
+      field("Khoá", "text", () => o.key, (v) => { if (!v || elev.stairs.some((q) => q !== o && q.key === v)) return false; o.key = v; });
+      field("Dưới (độ cao)", "number", () => o.lower, (v) => { if (v < 0 || v >= o.upper) return false; o.lower = v; }, { min: 0 });
+      field("Trên (độ cao)", "number", () => o.upper, (v) => { if (v <= o.lower) return false; o.upper = v; }, { min: 1 });
       const sel = document.createElement("select"); for (const [k, t] of Object.entries(EEND)) sel.append(new Option(`Đầu trên: ${t}`, k)); sel.value = o.end;
       sel.addEventListener("change", () => apply(() => { o.end = sel.value; }));
       const flip = document.createElement("button"); flip.textContent = "Đảo đầu trên"; flip.addEventListener("click", () => apply(() => { o.end = EFLIP[o.end]; }));
       box.append(sel, flip);
     }
+    if (o.pts) { const n = document.createElement("span"); n.textContent = `${o.pts.length} điểm`; box.append(n); return; }
+    const grid = document.createElement("div"); grid.className = "pgrid"; host = grid;
     for (const k of ["x", "y", "w", "h"]) field(k, "number", () => o[k], (v) => { if ((k === "w" || k === "h") && v < 1) return false; o[k] = v; });
+    box.append(grid);
   }
   function drawElevation(g) {
     g.lineWidth = 1 / zoom; g.textAlign = "left"; g.font = `${8 / zoom}px system-ui`;
-    const pm = pieceMap();
+    const pm = pieceMap(), labels = [];
     for (const it of items) {
       if (it.special) continue; const a = geom(it, pm); if (!a) continue; const here = (it.elev ?? 0) === esel;
       g.globalAlpha = here ? 1 : .2;
       for (const k of listsOf(it)) for (const s of it[k]) { g.strokeStyle = k === "interact" ? "#1e7fe8" : "#e0263a"; path(g, polyOf(it, s, a)); g.stroke(); }
-      if ((it.elev ?? 0) > 0) { g.fillStyle = "#fff"; g.fillText(`độ cao ${it.elev}`, a.x, a.y - 2); }
+      if ((it.elev ?? 0) > 0) labels.push({ text: `độ cao ${it.elev}`, x: a.x, y: a.y - 2, alpha: g.globalAlpha });
     }
     for (const e of eall()) {
       const o = e.o, on = e.o.id === eid, x = o.x / WPX, y = o.y / WPX, w = o.w / WPX, h = o.h / WPX;
       g.globalAlpha = evisible(e) ? 1 : .2;
       if (e.kind === "surface") {
         const c = EPAL[(o.elevation - 1) % EPAL.length];
-        g.fillStyle = c + "55"; g.fillRect(x, y, w, h); g.strokeStyle = c; g.lineWidth = (on ? 2 : 1) / zoom; g.setLineDash(o.solid ? [] : [4 / zoom, 3 / zoom]); g.strokeRect(x, y, w, h); g.setLineDash([]);
-        g.fillStyle = "#fff"; g.fillText(`Mặt sàn độ cao ${o.elevation} · ${o.solid ? "chặn mặt đất" : "không chặn (cầu)"}`, x + 3, y + 10 / zoom);
+        g.fillStyle = c + "55"; g.strokeStyle = c; g.lineWidth = (on ? 2 : 1) / zoom; g.setLineDash(o.solid ? [] : [4 / zoom, 3 / zoom]);
+        if (o.pts) { path(g, o.pts.map(([px, py]) => [px / WPX, py / WPX])); g.fill(); g.stroke(); } else { g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); }
+        g.setLineDash([]);
+        const top = o.pts ? o.pts.reduce((m, q) => q[1] < m[1] || (q[1] === m[1] && q[0] < m[0]) ? q : m) : [o.x, o.y];
+        labels.push({ text: on ? `Mặt sàn độ cao ${o.elevation} · ${o.solid ? "chặn mặt đất" : "không chặn (cầu)"}` : `Sàn ${o.elevation}`, x: top[0] / WPX + 3 / zoom, y: top[1] / WPX + 10 / zoom, alpha: g.globalAlpha });
       } else {
         const vert = o.end === "up" || o.end === "down", sign = o.end === "up" || o.end === "left" ? -1 : 1, len = vert ? h : w, n = Math.max(2, Math.round(len / 6));
         g.fillStyle = "#f08c0066"; g.fillRect(x, y, w, h); g.strokeStyle = "#f08c00"; g.lineWidth = (on ? 2 : 1) / zoom; g.strokeRect(x, y, w, h);
@@ -1596,17 +1690,32 @@
         const cx = x + w / 2, cy = y + h / 2, ax = vert ? 0 : sign, ay = vert ? sign : 0, r = Math.min(w, h, 14) / 2;
         const hx = cx + ax * r, hy = cy + ay * r;
         g.strokeStyle = "#fff"; g.lineWidth = 2 / zoom; g.beginPath(); g.moveTo(cx - ax * r, cy - ay * r); g.lineTo(hx, hy); g.moveTo(hx - ax * 4 - ay * 3, hy - ay * 4 + ax * 3); g.lineTo(hx, hy); g.lineTo(hx - ax * 4 + ay * 3, hy - ay * 4 - ax * 3); g.stroke();
-        g.fillStyle = "#fff"; g.fillText(`${o.key} · đầu trên: độ cao ${o.upper}, đầu dưới: độ cao ${o.lower}`, x + 3, y + 10 / zoom);
+        labels.push({ text: on ? `${o.key} · đầu trên: độ cao ${o.upper}, đầu dưới: độ cao ${o.lower}` : `${o.key}: ${o.lower} > ${o.upper}`, x, y: y - 3 / zoom, alpha: g.globalAlpha });
       }
-      if (on && evisible(e)) { g.strokeStyle = "#fff"; g.lineWidth = 1 / zoom; for (const hx of [0, .5, 1]) for (const hy of [0, .5, 1]) if (hx !== .5 || hy !== .5) { g.fillStyle = "#fff"; g.fillRect(x + w * hx - 2.5, y + h * hy - 2.5, 5, 5); g.strokeRect(x + w * hx - 2.5, y + h * hy - 2.5, 5, 5); } }
+      if (on && evisible(e) && o.pts) { g.strokeStyle = "#fff"; g.fillStyle = "#fff"; g.lineWidth = 1 / zoom; for (const [px, py] of o.pts) { g.fillRect(px / WPX - 2.5 / zoom, py / WPX - 2.5 / zoom, 5 / zoom, 5 / zoom); g.strokeRect(px / WPX - 2.5 / zoom, py / WPX - 2.5 / zoom, 5 / zoom, 5 / zoom); } }
+      else if (on && evisible(e)) { g.strokeStyle = "#fff"; g.lineWidth = 1 / zoom; for (const hx of [0, .5, 1]) for (const hy of [0, .5, 1]) if (hx !== .5 || hy !== .5) { g.fillStyle = "#fff"; g.fillRect(x + w * hx - 2.5, y + h * hy - 2.5, 5, 5); g.strokeRect(x + w * hx - 2.5, y + h * hy - 2.5, 5, 5); } }
     }
     g.globalAlpha = 1;
+    const taken = [];
+    for (const l of labels) {
+      const lw = g.measureText(l.text).width, lh = 10 / zoom;
+      let y = l.y, guard = 0;
+      while (guard++ < 60 && taken.some((r) => l.x < r.x + r.w && l.x + lw > r.x && y - lh < r.y && y > r.y - r.h)) y += lh;
+      taken.push({ x: l.x, y, w: lw, h: lh });
+      g.globalAlpha = l.alpha; g.lineWidth = 2 / zoom; g.strokeStyle = "rgba(0,0,0,.75)"; g.strokeText(l.text, l.x, y); g.fillStyle = "#fff"; g.fillText(l.text, l.x, y);
+    }
+    g.globalAlpha = 1;
+    if (epoly) {
+      const pts = [...epoly.pts, ...(epoly.cur ? [epoly.cur] : [])].map(([px, py]) => [px / WPX, py / WPX]);
+      g.strokeStyle = "#fff"; g.lineWidth = 1.5 / zoom; g.setLineDash([3 / zoom, 3 / zoom]); g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke(); g.setLineDash([]);
+      g.fillStyle = "#fff"; pts.slice(0, epoly.pts.length).forEach(([px, py], i) => { const r = (i === 0 && epoly.pts.length >= 3 ? 4 : 2.5) / zoom; g.fillRect(px - r, py - r, 2 * r, 2 * r); });
+    }
     if (edraft) { const x = Math.min(edraft.x0, edraft.x1) / WPX, y = Math.min(edraft.y0, edraft.y1) / WPX; g.strokeStyle = "#fff"; g.setLineDash([3 / zoom, 3 / zoom]); g.strokeRect(x, y, Math.abs(edraft.x1 - edraft.x0) / WPX, Math.abs(edraft.y1 - edraft.y0) / WPX); g.setLineDash([]); }
   }
-  const setEtool = (t) => { etool = t; edraft = null; document.querySelectorAll("[data-etool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.etool === t))); $("cv").style.cursor = t === "select" ? "" : "crosshair"; };
+  const setEtool = (t) => { etool = t; edraft = null; epoly = null; $("etoolname").textContent = ETOOLS[t]; document.querySelectorAll("[data-etool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.etool === t))); $("cv").style.cursor = t === "select" ? "" : "crosshair"; };
   const setEmode = (on) => {
     if (on) { if (cmode) $("cedit").click(); if (zmode) $("zedit").click(); if (editing) $("edit").click(); }
-    emode = on; edrag = edraft = null; $("eedit").setAttribute("aria-pressed", String(on)); $("ebar").hidden = !on;
+    emode = on; edrag = edraft = epoly = null; $("eedit").setAttribute("aria-pressed", String(on)); $("epanel").classList.toggle("on", on);
     if (!on) { $("cv").style.cursor = ""; return; }
     $("elevsel").replaceChildren(...[0, 1, 2, 3, 4, 5].map((n) => new Option(n === 0 ? "0 (mặt đất)" : String(n), String(n)))); $("elevsel").value = String(esel);
     setEtool("select"); renderEprops(); einfo("");
@@ -1621,22 +1730,74 @@
   $("edel").addEventListener("click", edelete);
   $("eundo").addEventListener("click", () => { const prev = eundo.pop(); if (prev) { eassign(JSON.parse(prev)); if (!ecur()) eid = null; epersist(); renderEprops(); } });
   $("celev").addEventListener("change", () => { if (!csel || csel.special) return; const v = Math.max(0, Math.round(Number($("celev").value)) || 0); csnap(); if (v > 0) csel.elev = v; else delete csel.elev; cpersist(); syncForm(); });
-  window.addEventListener("keydown", (ev) => { if (emode && (ev.key === "Delete" || ev.key === "Backspace") && !ev.target.closest?.("input, select, textarea")) { ev.preventDefault(); edelete(); } });
+  const efinishPoly = () => {
+    if (!epoly) return;
+    const err = epolyError(epoly.pts);
+    if (err) { einfo(err, true); return; }
+    epush(); const o = { id: enext++, elevation: esel, x: 0, y: 0, w: 0, h: 0, solid: true, pts: epoly.pts.map((q) => [...q]) }; efitBox(o); elev.surfaces.push(o);
+    eid = o.id; epoly = null; epersist(); setEtool("select"); renderEprops(); einfo("");
+  };
+  window.addEventListener("keydown", (ev) => {
+    if (!emode || ev.target.closest?.("input, select, textarea")) return;
+    if (epoly) {
+      if (ev.key === "Enter") { ev.preventDefault(); efinishPoly(); }
+      else if (ev.key === "Escape") { ev.preventDefault(); epoly = null; einfo(""); }
+      else if (ev.key === "Backspace" || ev.key === "Delete") { ev.preventDefault(); epoly.pts.pop(); if (!epoly.pts.length) epoly = null; }
+      return;
+    }
+    if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); edelete(); }
+  });
   $("cv").addEventListener("mousedown", (ev) => {
     if (!emode || ev.button !== 0) return; ev.preventDefault(); const p = epoint(ev);
+    if (etool === "surfacepoly") {
+      if (esel < 1) { einfo("Chọn độ cao từ 1 trở lên để vẽ mặt sàn.", true); return; }
+      const q = esnapPoint(p);
+      if (epoly && epoly.pts.length >= 3 && Math.hypot(p.x - epoly.pts[0][0], p.y - epoly.pts[0][1]) < ethr()) { efinishPoly(); return; }
+      if (!epoly) epoly = { pts: [], cur: null };
+      epoly.pts.push(q); epoly.cur = q; einfo(`${epoly.pts.length} điểm. Enter hoặc bấm điểm đầu để khép, Esc để huỷ.`); return;
+    }
     if (etool !== "select") {
       if (etool === "surface" && esel < 1) { einfo("Chọn độ cao từ 1 trở lên để vẽ mặt sàn.", true); return; }
       const x = esn(p.x), y = esn(p.y); edraft = { x0: x, y0: y, x1: x, y1: y }; return;
     }
-    const cur = ecur(); let target = cur && evisible(cur) && eedges(cur.o, p) ? cur : null;
-    if (!target) target = eall().filter((e) => evisible(e) && eedges(e.o, p)).sort((a, b) => a.o.w * a.o.h - b.o.w * b.o.h)[0] ?? null;
+    const cur = ecur(); let target = cur && evisible(cur) && ehit(cur.o, p) ? cur : null;
+    if (!target) target = eall().filter((e) => evisible(e) && ehit(e.o, p)).sort((a, b) => a.o.w * a.o.h - b.o.w * b.o.h)[0] ?? null;
     eid = target?.o.id ?? null; renderEprops(); if (!target) return;
+    if (target.o.pts) {
+      const hit = ehit(target.o, p);
+      if (hit.vertex !== undefined && ev.shiftKey) {
+        const next = target.o.pts.filter((_, i) => i !== hit.vertex), err = epolyError(next);
+        if (err) { einfo(`Không xoá được điểm: ${err}`, true); return; }
+        epush(); target.o.pts = next; efitBox(target.o); epersist(); renderEprops(); einfo(""); return;
+      }
+      edrag = { p, keep: JSON.stringify(elev), vertex: hit.vertex ?? -1, orig: target.o.pts.map((q) => [...q]), moved: false };
+      return;
+    }
     edrag = { p, keep: JSON.stringify(elev), from: { x: target.o.x, y: target.o.y, w: target.o.w, h: target.o.h }, edges: eedges(target.o, p), moved: false };
   });
+  const ehit = (o, p) => {
+    if (!o.pts) return eedges(o, p);
+    const m = Math.max(6, ethr() * 5 / 7), vi = o.pts.findIndex((q) => Math.hypot(q[0] - p.x, q[1] - p.y) <= m);
+    if (vi >= 0) return { vertex: vi };
+    return einPoly(o.pts, p) ? { inside: true } : null;
+  };
+  const einPoly = (pts, p) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > p.y) !== (yj > p.y) && p.x < (xj - xi) * (p.y - yi) / (yj - yi) + xi) c = !c; } return c; };
   window.addEventListener("mousemove", (ev) => {
     if (!emode) return;
+    if (epoly) { epoly.cur = esnapPoint(epoint(ev)); return; }
     if (edraft) { const p = epoint(ev); edraft.x1 = esn(p.x); edraft.y1 = esn(p.y); return; }
     if (!edrag) return;
+    if (edrag.orig) {
+      const c = ecur(), p = epoint(ev), s = esnapV();
+      if (!c) return;
+      let next;
+      if (edrag.vertex >= 0) { next = edrag.orig.map((q) => [...q]); next[edrag.vertex] = esnapPoint(p, c.o.id); }
+      else { const [dx, dy] = eclampShift(edrag.orig, Math.round((p.x - edrag.p.x) / s) * s, Math.round((p.y - edrag.p.y) / s) * s); next = edrag.orig.map(([x, y]) => [x + dx, y + dy]); }
+      const err = epolyError(next);
+      if (err) { einfo(err, true); return; }
+      einfo(""); c.o.pts = next; efitBox(c.o); edrag.moved = edrag.moved || next.some((q, i) => q[0] !== edrag.orig[i][0] || q[1] !== edrag.orig[i][1]);
+      return;
+    }
     const p = epoint(ev), s = esnapV(), dx = Math.round((p.x - edrag.p.x) / s) * s, dy = Math.round((p.y - edrag.p.y) / s) * s, c = ecur(), f = edrag.from, e = edrag.edges, next = { ...f };
     if (!(e.l || e.r || e.t || e.b)) { next.x += dx; next.y += dy; }
     if (e.l) { const d = Math.min(dx, f.w - s); next.x += d; next.w -= d; }
@@ -1647,11 +1808,12 @@
   });
   window.addEventListener("mouseup", () => {
     if (edraft) {
-      const x = Math.min(edraft.x0, edraft.x1), y = Math.min(edraft.y0, edraft.y1), w = Math.abs(edraft.x1 - edraft.x0), h = Math.abs(edraft.y1 - edraft.y0); edraft = null;
-      if (w < esnapV() || h < esnapV()) return;
+      const box = { x: Math.min(edraft.x0, edraft.x1), y: Math.min(edraft.y0, edraft.y1), w: Math.abs(edraft.x1 - edraft.x0), h: Math.abs(edraft.y1 - edraft.y0) }; edraft = null;
+      if (box.w < esnapV() || box.h < esnapV()) return;
+      eclamp(box); const { x, y, w, h } = box;
       epush(); const id = enext++;
       if (etool === "surface") elev.surfaces.push({ id, elevation: esel, x, y, w, h, solid: true });
-      else { const o = { id, key: eStairsKey(), lower: esel, upper: esel + 1, end: h >= w ? "up" : "right", x, y, w, h }; elev.stairs.push(o); }
+      else { const o = { id, key: eStairsKey(), lower: 0, upper: 1, end: h >= w ? "up" : "right", x, y, w, h }; elev.stairs.push(o); }
       eid = id; epersist(); setEtool("select"); renderEprops(); return;
     }
     if (!edrag) return;
