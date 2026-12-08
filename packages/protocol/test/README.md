@@ -10,6 +10,7 @@ Purpose: the checks that keep the contract consistent with itself and with `cont
 | `realtime.test.ts` | message naming (`entity:verb`, imperative for client to server, past tense or state noun for server to client), unions cover every message, one valid example per message, invalid examples rejected, MessagePack round trips, the `avatars:delta` size budget, and that a wrong message returns its `type` so world can answer `message:rejected` |
 | `bus.test.ts` | bus event naming and uniqueness, the union covers every definition, one example per event, Redis Stream field round trip |
 | `rest.test.ts` | endpoint naming and uniqueness, version and deprecation rules, `endpointPath`, parameter schemas, idempotency on purchases, partial PATCH bodies, device settings defaults, purchase result variants |
+| `space-settings.test.ts` | `JoinPolicy` independent of visibility, partial `UpdateSpaceRequest` without defaults, `TimeZone` accepting names of the fixed list and turning aliases into canonical names in space and user settings requests, `matchTimeZone` ignoring letter case, legacy `Space` responses without `joinPolicy` or `timezone`, the list itself (no duplicates, `Asia/Ho_Chi_Minh` and `UTC` present, `Asia/Saigon` absent) and the alias table |
 | `world/` | collision schema rules (see `world/README.md`) |
 
 ## Conventions

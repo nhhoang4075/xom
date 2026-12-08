@@ -17,6 +17,7 @@ import {
   ZONE_PRIVACIES,
 } from "./enums.ts";
 import { named } from "./registry.ts";
+import { TIMEZONE_ALIASES, TIMEZONES } from "./timezones.ts";
 
 export const Id = z.uuid({ version: "v7" });
 export type Id = z.infer<typeof Id>;
@@ -214,3 +215,32 @@ export type WalletBalance = z.output<typeof WalletBalance>;
 
 export const ChatText = z.string().trim().min(1).max(2000);
 export const MediaRoomName = z.string().regex(/^(space|zone)-[0-9a-f-]{36}$/);
+
+export type TimeZoneName = (typeof TIMEZONES)[number];
+
+const timeZoneNames = new Set<string>(TIMEZONES);
+const timeZoneAliases = new Map<string, TimeZoneName>(Object.entries(TIMEZONE_ALIASES));
+const timeZonesByLowerName = new Map<string, TimeZoneName>([
+  ...TIMEZONES.map((name): [string, TimeZoneName] => [name.toLowerCase(), name]),
+  ...[...timeZoneAliases].map(([alias, name]): [string, TimeZoneName] => [alias.toLowerCase(), name]),
+]);
+
+export function canonicalTimeZone(name: string): TimeZoneName | null {
+  if (timeZoneNames.has(name)) return name as TimeZoneName;
+  return timeZoneAliases.get(name) ?? null;
+}
+
+export function matchTimeZone(name: string): TimeZoneName | null {
+  return timeZonesByLowerName.get(name.toLowerCase()) ?? null;
+}
+
+export const TimeZone = named(
+  "TimeZone",
+  z
+    .string()
+    .min(1)
+    .max(64)
+    .overwrite((name) => canonicalTimeZone(name) ?? name)
+    .refine((name) => timeZoneNames.has(name), "Unknown IANA time zone."),
+  "IANA time zone name from the fixed list in timezones.ts; an alias is turned into its canonical name. Unknown names are rejected.",
+);

@@ -113,6 +113,13 @@
       "when": 1796649517530,
       "tag": "0015_zone_name_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796740940960,
+      "tag": "0016_space_join_policy_timezone",
+      "breakpoints": true
     }
   ]
 }

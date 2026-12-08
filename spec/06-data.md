@@ -49,7 +49,7 @@ Recap drafts are **not** stored (decided 18/10/2026): api builds the draft when 
 
 | Table | Purpose | Main columns | Constraints | Writes |
 |---|---|---|---|---|
-| `spaces` | Xóm | `slug?` (nice link from level 3), `name`, `visibility`, `template_key`, `template_version`, `join_policy` (`open`/`approval`, default `open`), `timezone` (IANA, default the creator's time zone), `timezone_changed_at`, `created_by`, `deleted_at` | `slug` unique `^[a-z0-9-]{3,40}$`; **exactly one owner** (see below) | api |
+| `spaces` | Xóm | `slug?` (nice link from level 3), `name`, `visibility`, `template_key`, `template_version`, `join_policy` (`open`/`approval`, default `open`), `timezone` (IANA, default the creator's time zone; nullable for now, until #128 has filled every xóm), `timezone_changed_at`, `pending_timezone?` (time zone waiting to take effect), `timezone_effective_at?` (the next 00:00 in the old time zone), `created_by`, `deleted_at` | `slug` unique `^[a-z0-9-]{3,40}$`; **exactly one owner** (see below); `pending_timezone` and `timezone_effective_at` both null or both set | api |
 | `space_members` | Members + roles | PK `(space_id, user_id)`, `role`, `settings` jsonb (`MemberSettings`, only the part differing from defaults), `settings_version` integer, `invite_id?` | partial unique index `(space_id) WHERE role = 'owner'` (at most one) + constraint trigger deferred to COMMIT (at least one). Ownership can be transferred within one transaction | api |
 | `space_invites` | Invites | `code` unique, `role` (cannot be `owner`), `max_uses`, `use_count`, `expires_at`, `revoked_at` | `use_count ≤ max_uses` | api |
 | `space_areas` | Opened areas | PK `(space_id, area_key)`, `unlocked_at`, `quest_id?` | **Rows exist only for opened areas**; the lobby is always open and needs no row (proposed) | worker (construction projects complete in worker) |
@@ -264,3 +264,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.9 (03/12/2026): account deletion waits 14 days instead of 7; the header no longer says to follow the code when the two diverge (approved by the project owner, see `_decisions.md`).
 - v0.10 (07/12/2026): `zones` gains unique `(space_id, lower(name))` (`0015_zone_name_unique`, F-WLD-06).
 - v0.11 (08/12/2026): worker may only delete `idempotency_keys` older than 24 hours; api keeps INSERT/UPDATE of responses (03 §5; see `_decisions.md`).
+- v0.12 (08/12/2026): `spaces` gets `pending_timezone`, `timezone_effective_at` (both null or both set); `timezone` is nullable for now, until #128 has filled every xóm (`0016_space_join_policy_timezone`; approved by the project owner in the review of #126, see `_decisions.md`).

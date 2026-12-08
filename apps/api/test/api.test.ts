@@ -721,6 +721,20 @@ describe("api over HTTP", () => {
     });
     expect(validTzRes.status).toBe(200);
     expect(validTzRes.body.timeZone).toBe("Asia/Bangkok");
+
+    const aliasTzRes = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { timeZone: "Asia/Saigon" },
+    });
+    expect(aliasTzRes.status).toBe(200);
+    expect(aliasTzRes.body.timeZone).toBe("Asia/Ho_Chi_Minh");
+
+    const lowerTzRes = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { timeZone: "asia/bangkok" },
+    });
+    expect(lowerTzRes.status).toBe(400);
+    expect(lowerTzRes.body.error.code).toBe("validation_failed");
   });
 
   test("profile photo upload, dev object store and photoKey lifecycle", async () => {

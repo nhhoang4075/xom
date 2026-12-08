@@ -43,6 +43,12 @@
         "private"
       ]
     },
+    "joinPolicy": {
+      "$ref": "JoinPolicy.json"
+    },
+    "timezone": {
+      "$ref": "TimeZone.json"
+    },
     "photoKey": {
       "anyOf": [
         {

@@ -18,7 +18,7 @@ export function AppearanceSection({
     applyReducedMotion(settings.reducedMotion);
   }, [settings.theme, settings.reducedMotion]);
 
-  const zones = useMemo(() => timeZoneOptions(settings.timeZone), [settings.timeZone]);
+  const zones = useMemo(() => timeZoneOptions(), []);
 
   return (
     <>
