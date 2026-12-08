@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   DEPTH,
+  floorDepth,
   indicatorDepth,
   itemDepth,
   LAYER_DEPTH_STEP,
@@ -120,5 +121,20 @@ describe("avatar and indicator depth (spec/12 §5)", () => {
     expect(DEPTH.over).toBe(100000);
     expect(DEPTH.occludedAvatar).toBe(100001);
     expect(DEPTH.occludedAvatar).toBeLessThan(DEPTH.collisionDebug);
+  });
+});
+
+describe("elevated floors and items (spec/12 §3.2)", () => {
+  const podium = { group: "sorted" as const, x: 1696, sortY: 190, layer: 0, elevation: 1 };
+
+  test("an avatar behind an item on the same elevation is drawn under it", () => {
+    expect(worldDepth(1712, 180, 0, 1)).toBeLessThan(itemDepth(podium));
+    expect(worldDepth(1712, 200, 0, 1)).toBeGreaterThan(itemDepth(podium));
+  });
+
+  test("marks on an elevated floor sit above ground art and below what stands on it", () => {
+    expect(floorDepth(1)).toBeGreaterThan(worldDepth(2000, 2000));
+    expect(floorDepth(1)).toBeLessThan(itemDepth(podium));
+    expect(floorDepth(0)).toBeLessThan(worldDepth(0, 0));
   });
 });

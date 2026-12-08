@@ -1,4 +1,4 @@
-import type { MapData } from "@xom/core/sim";
+import { createMap, type MapData } from "@xom/core/sim";
 import { TILE_PX } from "@xom/protocol/enums";
 import Phaser from "phaser";
 import type { WorldPointer } from "#src/avatar/hover.ts";
@@ -74,7 +74,8 @@ export class WorldScene extends Phaser.Scene {
     this.collisionOverlay.setVisible(this.collisionDebug);
 
     this.zones = new ZoneOverlay(this, map, colors);
-    this.path = new PathOverlay(this, colors.self);
+    const walkable = createMap(collision);
+    this.path = new PathOverlay(this, colors.self, (x, y) => walkable.topElevationAt(x, y));
     this.avatars = new AvatarSprites(this, colors, this.opts.assetBase, new NameTags(this));
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };

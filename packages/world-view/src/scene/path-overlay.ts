@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { indicatorScale } from "#src/camera/zoom.ts";
 import { markerFrame } from "#src/path/destination-marker.ts";
 import { type DotPoint, pathDots } from "#src/path/path-dots.ts";
-import { DEPTH } from "#src/scene/depth.ts";
+import { floorDepth } from "#src/scene/depth.ts";
 
 const DOT_RADIUS_PX = 2.5;
 const DOT_ALPHA = 0.5;
@@ -17,13 +17,16 @@ function prefersReducedMotion(): boolean {
 }
 
 export class PathOverlay {
-  private readonly shapes: Phaser.GameObjects.Graphics;
+  private readonly layers = new Map<number, Phaser.GameObjects.Graphics>();
   private readonly color: number;
   private destination: (DotPoint & { since: number }) | null = null;
   private empty = true;
 
-  constructor(scene: Phaser.Scene, color: string) {
-    this.shapes = scene.add.graphics().setDepth(DEPTH.shadows);
+  constructor(
+    private readonly scene: Phaser.Scene,
+    color: string,
+    private readonly elevationAt: (x: number, y: number) => number,
+  ) {
     this.color = Phaser.Display.Color.ValueToColor(color).color;
   }
 
@@ -31,15 +34,27 @@ export class PathOverlay {
     const end = route.length > 1 ? route[route.length - 1] : undefined;
     if (!end && this.empty) return;
     this.empty = !end;
-    const g = this.shapes.clear();
+    for (const g of this.layers.values()) g.clear();
     if (!end) {
       this.destination = null;
       return;
     }
     const scale = Math.max(1, indicatorScale(zoom));
-    g.fillStyle(this.color, DOT_ALPHA);
-    for (const dot of pathDots(route)) g.fillCircle(dot.x, dot.y, DOT_RADIUS_PX * scale);
+    for (const dot of pathDots(route))
+      this.layerAt(dot)
+        .fillStyle(this.color, DOT_ALPHA)
+        .fillCircle(dot.x, dot.y, DOT_RADIUS_PX * scale);
     this.drawDestination(end, scale, now);
+  }
+
+  private layerAt(point: DotPoint): Phaser.GameObjects.Graphics {
+    const elevation = this.elevationAt(point.x, point.y);
+    let g = this.layers.get(elevation);
+    if (!g) {
+      g = this.scene.add.graphics().setDepth(floorDepth(elevation));
+      this.layers.set(elevation, g);
+    }
+    return g;
   }
 
   private drawDestination(end: DotPoint, scale: number, now: number): void {
@@ -52,7 +67,7 @@ export class PathOverlay {
 
   private drawCorners(centre: DotPoint, half: number, scale: number, alpha: number): void {
     const arm = CORNER_ARM_PX * scale;
-    const g = this.shapes.lineStyle(MARKER_LINE_PX * scale, this.color, alpha);
+    const g = this.layerAt(centre).lineStyle(MARKER_LINE_PX * scale, this.color, alpha);
     for (const sx of [-1, 1])
       for (const sy of [-1, 1]) {
         const x = centre.x + sx * half;

@@ -6,7 +6,7 @@ import { DEFAULT_LOOK_KEY, LookCache } from "#src/look/look-cache.ts";
 import { lookKey } from "#src/look/look-key.ts";
 import { SheetLibrary } from "#src/look/sheet-library.ts";
 import { AvatarLabel } from "#src/scene/avatar-labels.ts";
-import { DEPTH, worldDepth } from "#src/scene/depth.ts";
+import { floorDepth, worldDepth } from "#src/scene/depth.ts";
 import { DOT_TEXTURE_KEY, ensureDotTexture } from "#src/scene/dot-texture.ts";
 import {
   createCanvasSurface,
@@ -103,7 +103,7 @@ export class AvatarSprites {
       entry.sprite.setPosition(x, y).setDepth(depth).setVisible(near);
       entry.shadow
         .setPosition(x, y - SHADOW_LIFT)
-        .setDepth(DEPTH.shadows)
+        .setDepth(floorDepth(a.elevation))
         .setVisible(near);
       this.placeDot(entry, a, x, y, scale, near);
       entry.label.update({
