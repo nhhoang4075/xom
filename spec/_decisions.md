@@ -856,3 +856,10 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: every name above a character looked the same.
 - Decision: your own name is bold, in `accent-soft-text` on an `accent-soft` pill; other names keep the plain text colour.
 - Reason: to tell which character is you, including in screenshots.
+
+## An invalid look is rejected without saving (project owner decided 08/12/2026)
+
+- Original choice: `spec/13-avatar.md` §6: "If wrong, replace with the default of that layer and return an error."
+- Decision: `PUT /me/look` returns an error and writes nothing. Reading a stored look still replaces a wrong layer with that layer's default.
+- Reason: a rejected request that still changes the user's outfit is confusing, and reading already repairs a broken stored look.
+- Cost: saving no longer cleans a broken stored value by itself.
