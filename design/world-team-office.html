@@ -1547,10 +1547,6 @@
     r.w = Math.max(1, Math.min(r.w, W)); r.h = Math.max(1, Math.min(r.h, H));
     r.x = Math.max(0, Math.min(r.x, W - r.w)); r.y = Math.max(0, Math.min(r.y, H - r.h));
   };
-  const efix = (o) => {
-    if (o.h > o.w && (o.end === "left" || o.end === "right")) o.end = o.end === "left" ? "up" : "down";
-    else if (o.w > o.h && (o.end === "up" || o.end === "down")) o.end = o.end === "up" ? "left" : "right";
-  };
   const eedges = (r, p) => {
     const m = 6;
     if (p.x < r.x - m || p.x > r.x + r.w + m || p.y < r.y - m || p.y > r.y + r.h + m) return null;
@@ -1636,7 +1632,7 @@
     const box = $("eprops"); box.replaceChildren(); renderElist(); const e = ecur();
     if (!e) { const n = document.createElement("span"); n.className = "empty"; n.textContent = "Chưa chọn phần tử nào. Chọn trong danh sách hoặc bấm vào bản đồ."; box.append(n); return; }
     const o = e.o; let host = box;
-    const apply = (set) => { const keep = JSON.stringify(elev); const ok = set(); if (ok === false) { einfo("Giá trị không hợp lệ, giữ giá trị cũ.", true); return; } eundo.push(keep); if (e.kind === "stairs") efix(o); if (!o.pts) eclamp(o); epersist(); renderEprops(); };
+    const apply = (set) => { const keep = JSON.stringify(elev); const ok = set(); if (ok === false) { einfo("Giá trị không hợp lệ, giữ giá trị cũ.", true); return; } eundo.push(keep); if (!o.pts) eclamp(o); epersist(); renderEprops(); };
     const field = (label, type, get, set, attrs = {}) => {
       const l = document.createElement("label"); l.className = "chk"; l.append(label + " "); const i = document.createElement("input"); i.type = type; Object.assign(i, attrs); if (type === "number") i.style.width = "64px";
       if (type === "checkbox") i.checked = get(); else i.value = get();
@@ -1818,7 +1814,7 @@
       eid = id; epersist(); setEtool("select"); renderEprops(); return;
     }
     if (!edrag) return;
-    const c = ecur(); if (edrag.moved && c) { eundo.push(edrag.keep); if (c.kind === "stairs") efix(c.o); epersist(); renderEprops(); }
+    const c = ecur(); if (edrag.moved && c) { eundo.push(edrag.keep); epersist(); renderEprops(); }
     edrag = null;
   });
 
