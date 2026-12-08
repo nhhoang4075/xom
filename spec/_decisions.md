@@ -875,3 +875,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: "Đồ của tôi" (My items) and "Cửa hàng đồ mặc" (Wearables shop).
 - Decision: "Bộ sưu tập" (Collection, the same label as on the profile) and "Cửa hàng" (Shop).
 - Reason: shorter labels, and one name for owned items across screens.
+
+## The character stands at the right of the profile header (project owner decided 08/12/2026)
+
+- Original choice: `spec/11-screens.md` S5: "The character portrait appears next to the photo."
+- Decision: the whole character, with no frame, stands at the right side of the header card. The follow and message buttons move under the counts.
+- Reason: photo and portrait side by side compete with each other, and a portrait box crops the character.

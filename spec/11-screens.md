@@ -82,7 +82,7 @@ End: if coming from an invite → go straight to the **device check** of that x�
 
 ### S5 · Profile
 
-Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), buttons "Theo dõi" (Follow) / "Nhắn tin" (Message); status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) (per privacy settings). Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Owned items). The character portrait appears next to the photo. Does **not** show a ranking of total focus hours.
+Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), buttons "Theo dõi" (Follow) / "Nhắn tin" (Message); status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) (per privacy settings). Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Owned items). The whole character (head to toe, no frame) stands at the right side of the header card; on another person's profile the "Theo dõi" and "Nhắn tin" buttons sit under the counts. Does **not** show a ranking of total focus hours.
 
 ### S6 · Explore xóms
 

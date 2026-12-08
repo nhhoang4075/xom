@@ -9,7 +9,7 @@ import { Soon } from "#src/components/soon.tsx";
 import { FollowButton } from "./follow-button.tsx";
 import styles from "./profile-header.module.css";
 
-const PORTRAIT = { top: 8, height: 40 };
+const WHOLE_FIGURE = { top: 8, height: 56 };
 
 export function ProfileHeader({
   profile,
@@ -26,17 +26,12 @@ export function ProfileHeader({
 }) {
   return (
     <section className={styles.header}>
-      <div className={styles.pictures}>
-        <Avatar
-          photoKey={profile.photoKey}
-          displayName={profile.displayName}
-          userId={profile.userId}
-          size={96}
-        />
-        <div className={styles.portrait} role="img" aria-label="Chân dung nhân vật">
-          <LookFigure look={profile.look} crop={PORTRAIT} className={styles.figure} />
-        </div>
-      </div>
+      <Avatar
+        photoKey={profile.photoKey}
+        displayName={profile.displayName}
+        userId={profile.userId}
+        size={96}
+      />
       <div className={styles.body}>
         <h1 className={styles.name}>{profile.displayName}</h1>
         <span className={styles.handle}>@{profile.handle}</span>
@@ -55,20 +50,23 @@ export function ProfileHeader({
             <strong>{profile.followingCount}</strong> đang theo dõi
           </button>
         </div>
+        {isMe ? null : (
+          <div className={styles.actions}>
+            <FollowButton
+              targetUserId={profile.userId}
+              initialFollowedByMe={Boolean(profile.followedByMe)}
+              isMe={isMe}
+              onFollowChange={onFollowChange}
+            />
+            <Soon>
+              <Button disabled>Nhắn tin</Button>
+            </Soon>
+          </div>
+        )}
       </div>
-      {isMe ? null : (
-        <div className={styles.actions}>
-          <FollowButton
-            targetUserId={profile.userId}
-            initialFollowedByMe={Boolean(profile.followedByMe)}
-            isMe={isMe}
-            onFollowChange={onFollowChange}
-          />
-          <Soon>
-            <Button disabled>Nhắn tin</Button>
-          </Soon>
-        </div>
-      )}
+      <div className={styles.character} role="img" aria-label="Nhân vật">
+        <LookFigure look={profile.look} crop={WHOLE_FIGURE} className={styles.figure} />
+      </div>
     </section>
   );
 }

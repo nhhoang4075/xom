@@ -8,27 +8,6 @@
   background: var(--xom-color-surface);
 }
 
-.pictures {
-  display: flex;
-  gap: var(--xom-space-3);
-}
-
-.portrait {
-  display: grid;
-  place-items: end center;
-  width: 96px;
-  height: 96px;
-  overflow: hidden;
-  border-radius: var(--xom-radius-xl);
-  background: var(--xom-color-bg-subtle);
-}
-
-.figure {
-  width: 64px;
-  height: 80px;
-  image-rendering: pixelated;
-}
-
 .body {
   display: flex;
   flex: 1;
@@ -83,6 +62,19 @@
 .actions {
   display: flex;
   gap: var(--xom-space-2);
+  margin-top: var(--xom-space-2);
+}
+
+.character {
+  align-self: center;
+  margin-block: calc(-1 * var(--xom-space-2));
+}
+
+.figure {
+  display: block;
+  width: 64px;
+  height: 112px;
+  image-rendering: pixelated;
 }
 
 @media (max-width: 767px) {
