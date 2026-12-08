@@ -4,7 +4,7 @@
 .thumb.wb{background:var(--xom-color-surface);border:1px solid var(--xom-color-border)}
 .thumb.wb>i{border-radius:6px}
 .tcard.sel{border-color:var(--xom-color-accent);box-shadow:0 0 0 2px var(--xom-color-accent-soft)}
-.stepper{align-items:center}
+.stepper{align-items:center;justify-content:center}
 .appbar .nl{white-space:nowrap}
 .screen.compact .appbar .search{display:none}
 .screen.compact .appbar .ibtn{margin-left:auto}
