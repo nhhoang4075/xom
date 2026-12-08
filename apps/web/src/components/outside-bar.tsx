@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Icon, Logo, Menu } from "@xom/ui";
-import { LogOut, Search, Settings, User } from "lucide-react";
+import { LogOut, Palette, Search, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "#src/components/avatar.tsx";
@@ -55,6 +55,12 @@ export function OutsideBar() {
                   label: "Hồ sơ",
                   icon: User,
                   onSelect: () => router.push(`/u/${me.handle}`),
+                },
+                {
+                  key: "look",
+                  label: "Diện mạo",
+                  icon: Palette,
+                  onSelect: () => router.push("/me/look"),
                 },
                 {
                   key: "settings",

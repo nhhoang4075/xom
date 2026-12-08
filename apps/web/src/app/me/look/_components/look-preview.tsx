@@ -1,0 +1,38 @@
+"use client";
+
+import type { Look } from "@xom/protocol";
+import { Button, Icon, SegmentedControl } from "@xom/ui";
+import type { Direction } from "@xom/world-view/look";
+import { Shuffle } from "lucide-react";
+import { useState } from "react";
+import page from "#src/components/page.module.css";
+import { LookFigure } from "./look-figure.tsx";
+import styles from "./look-preview.module.css";
+
+export function LookPreview({ look, onRandom }: { look: Look; onRandom: () => void }) {
+  const [direction, setDirection] = useState<Direction>("down");
+
+  return (
+    <section className={styles.preview} aria-label="Xem trước">
+      <h2 className={page.eyebrow}>Xem trước</h2>
+      <div className={styles.stage}>
+        <LookFigure look={look} direction={direction} animated className={styles.figure} />
+      </div>
+      <SegmentedControl<Direction>
+        label="Hướng nhìn"
+        value={direction}
+        onValueChange={setDirection}
+        options={[
+          { value: "down", label: "Trước" },
+          { value: "right", label: "Phải" },
+          { value: "up", label: "Sau" },
+          { value: "left", label: "Trái" },
+        ]}
+      />
+      <Button variant="ghost" onClick={onRandom}>
+        <Icon icon={Shuffle} size={16} />
+        Ngẫu nhiên
+      </Button>
+    </section>
+  );
+}

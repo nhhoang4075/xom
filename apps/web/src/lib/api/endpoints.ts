@@ -11,6 +11,7 @@ import type {
   PhotoUploadResponse,
   Profile,
   Space,
+  UpdateLookRequest,
   UpdateMemberSettingsRequest,
   UpdateMeRequest,
   UpdateUserSettingsRequest,
@@ -46,6 +47,7 @@ export const api = {
     `${API_URL}${apiPath("/auth/google/start")}?redirectPath=${encodeURIComponent(redirectPath)}`,
   me: () => request<Me>("GET", "/me"),
   updateMe: (patch: UpdateMeRequest) => request<Me>("PATCH", "/me", patch),
+  updateLook: (body: UpdateLookRequest) => request<Me>("PUT", "/me/look", body),
   createPhotoUpload: (req: PhotoUploadRequest) =>
     request<PhotoUploadResponse>("POST", "/me/photo-uploads", req),
   mySpaces: () => request<{ items: { space: Space; memberSettings: MemberSettings }[] }>("GET", "/me/spaces"),

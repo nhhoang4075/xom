@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { hoveredTarget, type WorldPointer } from "#src/avatar/hover.ts";
 import { avatarAnimationKey } from "#src/avatar/level-animation.ts";
 import { indicatorScale, type ZoomLevel, zoomLevel } from "#src/camera/zoom.ts";
+import { fetchSheetImage } from "#src/look/fetch-sheet.ts";
 import { DEFAULT_LOOK_KEY, LookCache } from "#src/look/look-cache.ts";
 import { lookKey } from "#src/look/look-key.ts";
 import { SheetLibrary } from "#src/look/sheet-library.ts";
@@ -9,12 +10,7 @@ import { AvatarLabel } from "#src/scene/avatar-labels.ts";
 import { floorDepth, worldDepth } from "#src/scene/depth.ts";
 import { DOT_TEXTURE_KEY, ensureDotTexture } from "#src/scene/dot-texture.ts";
 import type { DrawBand } from "#src/scene/draw-band.ts";
-import {
-  createCanvasSurface,
-  fetchSheetImage,
-  publishLookTexture,
-  retireLookTexture,
-} from "#src/scene/look-textures.ts";
+import { createCanvasSurface, publishLookTexture, retireLookTexture } from "#src/scene/look-textures.ts";
 import type { NameTags } from "#src/scene/name-tags.ts";
 import { publishReducedWalk, retireReducedWalk } from "#src/scene/reduced-walk-animations.ts";
 import { ensureShadowTexture, SHADOW_TEXTURE_KEY } from "#src/scene/shadow-texture.ts";

@@ -27,6 +27,7 @@ Next.js App Router tree of the Xóm web app. Each folder with a `page.tsx` is a 
 | `/invite/[code]` | `invite/[code]/` |
 | `/s/[spaceId]` | `s/[spaceId]/` |
 | `/settings` | `settings/` |
+| `/me/look` | `me/look/` |
 | `/u/[handle]` | `u/[handle]/` |
 | `/design` | `design/` (returns 404 in production) |
 
