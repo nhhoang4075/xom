@@ -869,3 +869,15 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: `spec/12-world.md` §3.2: "The draw order puts a higher elevation above a lower one, then sorts by `y`."
 - Decision: the order is by `y`; a higher elevation is drawn above a lower one only on a floor that has walkable room under it.
 - Reason: an avatar standing on the ground in front of the stage had its head covered by the podium on the stage.
+
+## Diện mạo tabs are "Bộ sưu tập" and "Cửa hàng" (project owner decided 08/12/2026)
+
+- Original choice: "Đồ của tôi" (My items) and "Cửa hàng đồ mặc" (Wearables shop).
+- Decision: "Bộ sưu tập" (Collection, the same label as on the profile) and "Cửa hàng" (Shop).
+- Reason: shorter labels, and one name for owned items across screens.
+
+## The character stands at the right of the profile header (project owner decided 08/12/2026)
+
+- Original choice: `spec/11-screens.md` S5: "The character portrait appears next to the photo."
+- Decision: the whole character, with no frame, stands at the right side of the header card. The follow and message buttons move under the counts.
+- Reason: photo and portrait side by side compete with each other, and a portrait box crops the character.

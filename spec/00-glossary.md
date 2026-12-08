@@ -74,7 +74,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `displayName` | tên hiển thị | The name shown on the avatar and the profile | nickname |
 | `photoKey` | ảnh đại diện | The round photo on the profile, comments, lists | avatar, avatarUrl |
 | `Avatar` | **nhân vật** | The human figure that walks around the map, representing a user in a space | player, character, sprite, chibi |
-| `Look` | diện mạo | The configuration of the avatar's layers: `body` (bare body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, may be absent). The editing screen is called **Diện mạo**, the tab of owned items is called **Đồ của tôi** | outfit (for the whole set), skin (for the whole set), "tủ đồ" (wardrobe; easily confused with the document cabinet) |
+| `Look` | diện mạo | The configuration of the avatar's layers: `body` (bare body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, may be absent). The editing screen is called **Diện mạo**, the tab of owned items is called **Bộ sưu tập** | outfit (for the whole set), skin (for the whole set), "tủ đồ" (wardrobe; easily confused with the document cabinet) |
 | `LookLayer` | lớp | One of the three layers of the appearance (`body`, `outfit`, `hair`); each layer is a spritesheet stacked on the others in that order | part, slot |
 | `LookPart` | lựa chọn của lớp | The part of the appearance in one layer: `{ itemKey, variant }` (`body` only has `itemKey`). `variant` is the number of the colour variant of the style, `"01"`, `"02"` …; each variant is a pre-coloured image file | part, slot |
 | `UserSettings` | cài đặt tài khoản | Settings stored on the server, following the account to every device (table `user_settings`) | preferences, config |

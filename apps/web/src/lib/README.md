@@ -22,6 +22,7 @@ Plain TypeScript helpers of the web app (no React components). Subfolders group 
 | `media/` | Media session (rooms, proximity, microphone and camera). |
 | `device/` | Browser device helpers for the device check and settings: `enumerate-devices.ts` (grouped device lists), `device-select.ts` (select options and ids of devices), `play-test-tone.ts` (speaker test), `preview-errors.ts` (turns a `getUserMedia` error into `prompt`, `blocked`, `missing` or `busy`). |
 | `design/` | Token variable name helpers. |
+| `look/` | Choices of the Diện mạo screen over the wearable catalog. |
 
 ## Notes
 

@@ -4,9 +4,12 @@ import type { Profile } from "@xom/protocol";
 import { Badge, Button, Icon } from "@xom/ui";
 import { Flame } from "lucide-react";
 import { Avatar } from "#src/components/avatar.tsx";
+import { LookFigure } from "#src/components/look-figure.tsx";
 import { Soon } from "#src/components/soon.tsx";
 import { FollowButton } from "./follow-button.tsx";
 import styles from "./profile-header.module.css";
+
+const WHOLE_FIGURE = { top: 8, height: 56 };
 
 export function ProfileHeader({
   profile,
@@ -47,20 +50,23 @@ export function ProfileHeader({
             <strong>{profile.followingCount}</strong> đang theo dõi
           </button>
         </div>
+        {isMe ? null : (
+          <div className={styles.actions}>
+            <FollowButton
+              targetUserId={profile.userId}
+              initialFollowedByMe={Boolean(profile.followedByMe)}
+              isMe={isMe}
+              onFollowChange={onFollowChange}
+            />
+            <Soon>
+              <Button disabled>Nhắn tin</Button>
+            </Soon>
+          </div>
+        )}
       </div>
-      {isMe ? null : (
-        <div className={styles.actions}>
-          <FollowButton
-            targetUserId={profile.userId}
-            initialFollowedByMe={Boolean(profile.followedByMe)}
-            isMe={isMe}
-            onFollowChange={onFollowChange}
-          />
-          <Soon>
-            <Button disabled>Nhắn tin</Button>
-          </Soon>
-        </div>
-      )}
+      <div className={styles.character} role="img" aria-label="Nhân vật">
+        <LookFigure look={profile.look} crop={WHOLE_FIGURE} className={styles.figure} />
+      </div>
     </section>
   );
 }
