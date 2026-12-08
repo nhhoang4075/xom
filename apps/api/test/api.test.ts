@@ -1180,6 +1180,27 @@ describe("PATCH /spaces/:spaceId/zones/:zoneId", () => {
   });
 });
 
+describe("PUT /me/look", () => {
+  test("200 with the saved look, 400 for an unknown item, 401 without a token", async () => {
+    const { http } = await login("look-owner@ex.vn");
+    const look = {
+      body: { itemKey: "body_03" },
+      outfit: { itemKey: "outfit_05", variant: "05" },
+      hair: null,
+    };
+    const put = (json: unknown) => http("/me/look", { method: "PUT", json });
+
+    const ok = await put({ look });
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ look, needsOnboarding: false });
+    const bad = await put({ look: { ...look, body: { itemKey: "body_99" } } });
+    expect([bad.status, bad.body.error.code]).toEqual([400, "validation_failed"]);
+    expect((await http("/me")).body.look).toEqual(look);
+    const anonymous = await client()("/me/look", { method: "PUT", json: { look } });
+    expect(anonymous.status).toBe(401);
+  });
+});
+
 describe("loadConfig fails closed", () => {
   const ok = {
     DATABASE_URL: "postgres://x/y",

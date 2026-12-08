@@ -1,12 +1,14 @@
 import { describe, expect, test } from "bun:test";
+import { getWearable } from "@xom/core/catalog/wearables";
 import { defaultLook } from "@xom/core/rules/look";
+import type { BusEvent } from "@xom/protocol/bus";
 import { eq } from "drizzle-orm";
-import { checkUserLook, getMe, lookOf } from "#src/index.ts";
+import { checkUserLook, getMe, lookOf, updateMyLook } from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
-const { deps } = useServices("users_look");
+const { deps, codeOf } = useServices("users_look");
 
 const BODIES = ["body_01", "body_02", "body_03"];
 const VALID_LOOK = {
@@ -91,5 +93,76 @@ describe("checkUserLook", () => {
     expect(check.issues).toEqual([{ layer: "body", reason: "wrong_layer" }]);
     expect(check.look.body).toEqual(defaultLook(userId).body);
     expect(check.look.outfit).toEqual(VALID_LOOK.outfit);
+  });
+});
+
+const paidHair = (itemKey: string) => {
+  const item = getWearable(itemKey);
+  return item && itemKey === VALID_LOOK.hair.itemKey ? { ...item, price: 50 } : item;
+};
+
+async function updateRecording(userId: string, look: typeof VALID_LOOK, find?: typeof paidHair) {
+  const published: BusEvent[] = [];
+  const eventBus = { ...deps.eventBus, publish: async (event: BusEvent) => void published.push(event) };
+  const result = updateMyLook({ ...deps, eventBus }, userId, { look }, find);
+  const code = await codeOf(result);
+  return { result, code, published };
+}
+
+const storedLook = async (userId: string) => {
+  const [row] = await deps.db
+    .select({ look: schema.users.look })
+    .from(schema.users)
+    .where(eq(schema.users.id, userId));
+  return row?.look;
+};
+
+describe("updateMyLook", () => {
+  test("a free look is saved and look.changed is published", async () => {
+    const userId = await makeUser(deps.db, "lookfree");
+    const { result, published } = await updateRecording(userId, VALID_LOOK);
+    expect(await result).toMatchObject({ userId, look: VALID_LOOK, needsOnboarding: false });
+    expect(await storedLook(userId)).toEqual(VALID_LOOK);
+    expect(published).toHaveLength(1);
+    expect(published[0]).toMatchObject({
+      type: "look.changed",
+      spaceId: null,
+      data: { userId, look: VALID_LOOK },
+    });
+  });
+
+  test("a paid item in user_items is accepted", async () => {
+    const userId = await makeUser(deps.db, "lookowned");
+    await deps.db
+      .insert(schema.items)
+      .values({
+        itemKey: VALID_LOOK.hair.itemKey,
+        kind: "wearable",
+        name: "Kiểu tóc",
+        price: 50,
+        layer: "hair",
+      })
+      .onConflictDoNothing();
+    await deps.db.insert(schema.userItems).values({ userId, itemKey: VALID_LOOK.hair.itemKey });
+    const { code, published } = await updateRecording(userId, VALID_LOOK, paidHair);
+    expect(code).toBe("no error");
+    expect(published).toHaveLength(1);
+  });
+
+  test("a paid item the user does not own is forbidden; nothing is written or published", async () => {
+    const userId = await makeUser(deps.db, "lookunowned");
+    const { code, published } = await updateRecording(userId, VALID_LOOK, paidHair);
+    expect(code).toBe("forbidden");
+    expect(published).toEqual([]);
+    expect(await storedLook(userId)).toEqual({});
+  });
+
+  test("a key outside the catalog is validation_failed; nothing is written or published", async () => {
+    const userId = await makeUser(deps.db, "lookunknown");
+    const look = { ...VALID_LOOK, outfit: { itemKey: "outfit_99", variant: "01" } };
+    const { code, published } = await updateRecording(userId, look);
+    expect(code).toBe("validation_failed");
+    expect(published).toEqual([]);
+    expect(await storedLook(userId)).toEqual({});
   });
 });
