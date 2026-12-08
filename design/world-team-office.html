@@ -760,7 +760,7 @@
   const sortRel = (it, pm) => it.sortY ?? autoSortRel(it, pm);
   function rebuildSort() { sortMap.clear(); const pm = pieceMap(); for (const it of items) { const a = geom(it, pm); if (!a) continue; const y = a.y + sortRel(it, pm); for (const id of it.pieces) sortMap.set(id, y); } }
   function sig(it) { // "kiểu" của đồ: cùng các mảnh hình (tệp, vùng cắt, mặt nạ, lớp) xếp cùng nhau thì là cùng một kiểu; cùng kiểu dùng chung key và hình
-    if (it.special) return "tuong:" + wallHash(it.cell[0], it.cell[1]); // mọi ô tường cùng kiểu (cùng hướng nối) chung một sig, nên chung hình như đồ cùng kiểu
+    if (it.special) return "tuong:" + it.key;
     const pm = pieceMap(), a = geom(it, pm); if (!a) return "";
     return JSON.stringify(it.pieces.map((id) => pm.get(id)).filter(Boolean).map((o) => { const bx = objBox(o); return [o.f, o.sx ?? null, o.sy ?? null, o.w, o.h, o.m ?? null, o.z ?? 0, bx.x - a.x, bx.y + bx.h - a.y]; }).sort((p, q) => JSON.stringify(p) < JSON.stringify(q) ? -1 : 1));
   }
@@ -1194,7 +1194,7 @@
       if (!placed.some((o) => !o.door)) await loadSample(true);
       items = items.filter((i) => geom(i)); // bỏ đồ không còn mảnh nào
       migrate(); ensureWalls();
-      { const g = new Map(); for (const it of items) { if (it.fromRepo) continue; const k = sig(it); (g.get(k) ?? g.set(k, []).get(k)).push(it); } // đồ cùng kiểu thì cùng key và cùng hình (lấy của đồ đã có hình, nếu không thì đồ đầu tiên)
+      { const g = new Map(); for (const it of items) { const k = sig(it); (g.get(k) ?? g.set(k, []).get(k)).push(it); } // đồ cùng kiểu thì cùng key và cùng hình (lấy của đồ đã có hình, nếu không thì đồ đầu tiên)
         for (const list of g.values()) { const src = list.find(hasKindData) ?? list[0]; for (const o of list) if (o !== src) copyKind(o, src); }
         cpersist(); renderList(); }
       { const n = autoGroup(); if (n) { cpersist(); cinfo(`Đã tạo ${n} đồ mới từ các mảnh chưa thuộc đồ nào.`); } }
@@ -1218,19 +1218,18 @@
   }
   const wallKey = (x, y) => "wall_" + wallHash(x, y);
   function ensureWalls() { // mỗi ô tường một đồ; hình mặc định là cả ô; bản cũ (một đồ "walls" cho cả bản đồ) bỏ đi
-    items = items.filter((i) => i.special !== "walls" && !(i.special === "wall" && !i.fromRepo && !isWall(i.cell[0], i.cell[1])));
-    for (const i of items) if (i.special === "wall" && !i.fromRepo) i.key = wallKey(...i.cell); // đặt lại tên theo hình vẽ (hình va chạm giữ nguyên)
+    items = items.filter((i) => i.special !== "walls" && !(i.special === "wall" && !isWall(i.cell[0], i.cell[1])));
     const have = new Set(items.filter((i) => i.special === "wall").map((i) => i.cell.join(",")));
     for (let y = 0; y < L.size[1]; y++) for (let x = 0; x < L.size[0]; x++) {
       if (!isWall(x, y) || have.has(`${x},${y}`)) continue;
       const it = { key: wallKey(x, y), special: "wall", cell: [x, y], fn: "", done: false, pieces: [], collider: [{ t: "rect", p: [[0, -T], [T, 0]] }], interact: [] };
-      const twin = items.find((o) => o.special === "wall" && o.key === it.key); if (twin) copyKind(it, twin);
+      const twin = items.find((o) => o.special === "wall" && wallHash(...o.cell) === wallHash(x, y)); if (twin) copyKind(it, twin);
       items.push(it);
     }
   }
   function migrate() { // bản cũ gom theo vị trí kề nhau: tách các đồ nhiều mảnh chưa có hình về từng mảnh một lần duy nhất
     try { if (localStorage.getItem(ITEMS_KEY + ".ver") === "2") return; localStorage.setItem(ITEMS_KEY + ".ver", "2"); } catch { return; }
-    const keep = items.filter((i) => i.pieces.length === 1 || hasShapes(i)); if (keep.length === items.length) return;
+    const keep = items.filter((i) => i.special || i.pieces.length === 1 || hasKindData(i)); if (keep.length === items.length) return;
     items = keep; autoGroup(); csel = null; cshape = null; cpersist(); renderList();
   }
   async function loadSample(silent) {
@@ -1310,7 +1309,7 @@
     ensureWalls(); csnap(); const pm = pieceMap(), wallBy = new Map(d.walls.flatMap((w) => w.cells.map((c) => [`${c.x / (T * WPX)},${c.y / (T * WPX) - 1}`, w]))), pool = d.items.map((e) => ({ e, used: false }));
     let nI = 0, nW = 0, miss = 0; const matched = new Set();
     for (const it of items) {
-      if (it.special) { const w = wallBy.get(it.cell.join(",")); if (w) { apply(it, { key: w.key, name: w.name, function: it.fn, colliders: w.colliders, interact: [], sortY: w.sortY, sortYAuto: w.sortYAuto }); it.fromRepo = true; nW++; } continue; }
+      if (it.special) { const w = wallBy.get(it.cell.join(",")); if (w) { apply(it, { key: w.key, name: w.name, function: it.fn, colliders: w.colliders, interact: [], sortY: w.sortY, sortYAuto: w.sortYAuto }); nW++; } continue; }
       const a = geom(it, pm); if (!a) continue;
       const hit = pool.find((q) => !q.used && Math.abs(q.e.at.x - a.x * WPX) <= 1 && Math.abs(q.e.at.y - a.y * WPX) <= 1 && q.e.pieces.length === it.pieces.length);
       if (hit) { hit.used = true; apply(it, hit.e); matched.add(it); nI++; }
@@ -1327,13 +1326,21 @@
     }
     miss = items.filter((i) => !i.special && !matched.has(i)).length;
     for (const i of items) if (!i.special && !matched.has(i)) { i.collider = []; i.interact = []; for (const k of Object.keys(i)) if (k.startsWith("collider@")) delete i[k]; }
+    try { localStorage.setItem(ITEMS_KEY + ".ver", "2"); } catch {}
     cpersist(); csel = null; cshape = null; renderList();
     cinfo(`Đã nạp ${nI} đồ và ${nW} ô tường từ file xuất. ${miss} đồ trong trang không khớp, ${pool.filter((q) => !q.used).length} đồ trong file không khớp.`, miss > 0);
+  }
+  async function changedWallCells(next) {
+    const byCell = (d) => new Map(d.walls.flatMap((w) => w.cells.map((c) => [`${c.x / (T * WPX)},${c.y / (T * WPX) - 1}`, JSON.stringify([w.colliders, w.sortY, w.sortYAuto])])));
+    const before = byCell(await (await fetch("collision-export.team_office.json", { cache: "no-store" })).json()), after = byCell(next);
+    return [...new Set([...before.keys(), ...after.keys()])].filter((k) => before.get(k) !== after.get(k));
   }
   async function saveToRepo() {
     cinfo("Đang lưu vào repo…");
     try {
-      const r = await fetch("/api/collision-export", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(exportData()) });
+      const next = exportData(), walls = await changedWallCells(next);
+      if (walls.length && !confirm(`Lần lưu này đổi va chạm hoặc đường xếp lớp của ${walls.length} ô tường (cột,hàng): ${walls.slice(0, 12).join("  ")}${walls.length > 12 ? "  …" : ""}. Bạn có sửa tường không? Bấm Huỷ nếu không.`)) { cinfo("Đã huỷ lưu."); return; }
+      const r = await fetch("/api/collision-export", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(next) });
       const j = await r.json(); const bad = (j.steps ?? []).filter((x) => !x.ok);
       cinfo(r.ok ? `Đã lưu vào repo và cập nhật dữ liệu bản đồ (${j.steps.map((x) => x.name).join(", ")}).` : `Lưu lỗi: ${(bad[0] ? bad[0].name + ": " + bad[0].output : j.error ?? r.status)}`.slice(0, 300), !r.ok);
     } catch { cinfo("Không lưu được: mở trang bằng `bun run design` để lưu thẳng vào repo.", true); }
