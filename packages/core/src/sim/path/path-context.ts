@@ -1,6 +1,7 @@
 import { type DoorGate, type DoorZoneSubject, firstDenial } from "#src/sim/door/door-gates.ts";
 import { elevationOf, type SimMap } from "#src/sim/map.ts";
 import type { EntryVerdict, StandContext } from "#src/sim/movement.ts";
+import { trackStandState } from "./stand-cache.ts";
 
 export interface PathContext extends StandContext {
   widthPx: number;
@@ -35,7 +36,7 @@ export function pathContext<S extends DoorZoneSubject>(input: PathContextInput<S
       map.doors.filter((d) => admittedKey !== undefined && d.zoneKey === admittedKey).map((d) => d.doorKey),
     );
     const doorOpen = (doorKey: string) => throughDoors.has(doorKey) || (passable.get(doorKey) ?? false);
-    return {
+    const context: PathContext = {
       map: {
         isBlockedTile: (tx, ty, level) => map.isBlockedTile(tx, ty, level),
         zoneIdAt: (tx, ty) => map.zoneIdAt(tx, ty),
@@ -52,6 +53,8 @@ export function pathContext<S extends DoorZoneSubject>(input: PathContextInput<S
       topElevationAt: (x, y) => map.topElevationAt(x, y),
       admitting: build,
     };
+    trackStandState(context, map, doorOpen);
+    return context;
   };
   return build(null);
 }
