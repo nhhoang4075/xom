@@ -22,7 +22,9 @@ describe("board documents", () => {
       footprintH: 1,
     });
     const board = { id: deps.ids.uuid(), zoneId: null };
-    await deps.db.insert(schema.spaceItems).values({ id: board.id, spaceId, itemKey: "whiteboard" });
+    await deps.db
+      .insert(schema.spaceItems)
+      .values({ id: board.id, spaceId, itemKey: "whiteboard", tx: 1, ty: 1 });
     const name = boardDocName(spaceId, board.id);
     expect((await findBoard(deps, name))?.zoneId).toBe(board.zoneId);
     expect(await findBoard(deps, boardDocName(deps.ids.uuid(), board.id))).toBeNull();
