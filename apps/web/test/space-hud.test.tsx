@@ -219,7 +219,7 @@ describe("VideoStrip", () => {
 
   test("shows the grid button as coming soon", () => {
     const html = withMedia(<VideoStrip me={me} />);
-    expect(html).toMatch(/disabled[\s\S]*Xem lưới/);
+    expect(html).toMatch(/aria-label="Xem lưới"[^>]*disabled|disabled[^>]*aria-label="Xem lưới"/);
   });
 
   test("shows an error tile with a retry button when the room fails", () => {

@@ -58,9 +58,15 @@ export function VideoStrip({ me }: { me: Me | null }) {
       ) : null}
       {phone ? null : (
         <Soon className={styles.grid}>
-          <Button size="sm" shape="pill" disabled className={surface.surface}>
+          <Button
+            variant="icon"
+            size="sm"
+            shape="pill"
+            disabled
+            className={surface.surface}
+            aria-label="Xem lưới"
+          >
             <Icon icon={LayoutGrid} size={16} />
-            Xem lưới
           </Button>
         </Soon>
       )}
