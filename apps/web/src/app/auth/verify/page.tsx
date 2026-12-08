@@ -35,6 +35,7 @@ export default function VerifyPage() {
       toast({
         kind: "info",
         message: `Đã đăng nhập: ${out.user.email}`,
+        timeout: 0,
         action: {
           label: "Đăng xuất",
           onClick: () => void logout(),

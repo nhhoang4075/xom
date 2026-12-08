@@ -23,6 +23,7 @@ export interface OptimisticPatchOptions<T, P> {
   save: (patch: P, server: T) => Promise<T>;
   /** Có thì hiện toast thành công với chữ này (cài đặt: "Đã lưu"); không có thì không toast (cảm xúc, theo dõi). */
   successMessage?: string;
+  errorMessage?: (error: unknown, patch: P) => string | undefined;
 }
 
 /**
@@ -56,8 +57,9 @@ export function useOptimisticPatch<T, P>(options: OptimisticPatchOptions<T, P>) 
           const message = latest.current.options.successMessage;
           if (message) latest.current.toast.success(message);
         },
-        onFailed: (vars) => {
-          latest.current.toast(failureToast(() => updateRef.current(vars.patch)));
+        onFailed: (vars, error) => {
+          const message = latest.current.options.errorMessage?.(error, vars.patch);
+          latest.current.toast(failureToast(() => updateRef.current(vars.patch), message));
         },
         onSettled: (vars) => setPending((list) => removePending(list, vars.id)),
       },

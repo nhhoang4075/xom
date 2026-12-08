@@ -169,6 +169,14 @@ describe("lưu optimistic trên TanStack Query (spec 10 §6.3)", () => {
     expect(retried).toBe(1);
   });
 
+  test("toast lỗi dùng được thông báo cụ thể từ server", () => {
+    const toast = failureToast(() => {}, "Chỉ ghim được tối đa 5 xóm.");
+    expect(typeof toast).toBe("object");
+    if (typeof toast === "string") throw new Error("expected object");
+    expect(toast.message).toBe("Chỉ ghim được tối đa 5 xóm.");
+    expect(toast.action?.label).toBe("Thử lại");
+  });
+
   test("luật 6: 409 thì tải bản mới, áp lại thay đổi đang chờ một lần", async () => {
     const server = fakeServer(INITIAL);
     const h = setup(server, INITIAL);

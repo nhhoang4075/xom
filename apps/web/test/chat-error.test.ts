@@ -43,14 +43,11 @@ describe("formatChatError", () => {
     expect(formatChatError({ refType: "chat:send", code: "forbidden" })).toBe(
       "Chưa có quyền gửi tin nhắn trong kênh này.",
     );
-    expect(formatChatError({ refType: "chat:send", code: "chat_disabled" })).toBe(
-      "Kênh chat này đang tạm tắt.",
-    );
   });
 
-  test("fallback includes error code and instructs to retry", () => {
-    expect(formatChatError({ refType: "chat:send", code: "internal_error" })).toBe(
-      "Chưa gửi được tin nhắn (internal_error). Vui lòng thử lại.",
+  test("fallback hides the internal code and instructs to retry later", () => {
+    expect(formatChatError({ refType: "chat:send", code: "internal" })).toBe(
+      "Chưa gửi được tin nhắn. Vui lòng thử lại sau.",
     );
   });
 });

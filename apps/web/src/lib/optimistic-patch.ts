@@ -48,10 +48,10 @@ export function removePending<P>(pending: readonly PendingChange<P>[], id: numbe
 }
 
 /** Toast lỗi không tự ẩn kèm nút "Thử lại" (luật 4). */
-export function failureToast(retry: () => void): ToastInput {
+export function failureToast(retry: () => void, message = "Lưu thất bại"): ToastInput {
   return {
     kind: "error",
-    message: "Lưu thất bại",
+    message,
     action: { label: "Thử lại", onClick: retry },
   };
 }

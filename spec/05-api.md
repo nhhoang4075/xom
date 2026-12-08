@@ -87,6 +87,8 @@ Every error returns `ErrorBody`:
 
 Each endpoint's own rules are in the contract as structured data `rateLimit: [{ limit, window, scope }]` (`window` is `minute`/`hour`/`day`; `scope` is `user`/`ip`/`email`/`token`/`user_in_space`); with several rules all apply. No free-form strings to describe rules, because machines must be able to read them. Counted in Redis `ratelimit:{scope}:{id}:{window}`. The memory adapter is only for local and test. The user IP is taken according to the proxy configuration (through Cloudflare read `CF-Connecting-IP`, only when the request really went through Cloudflare); check on staging before turning on. Every response has `RateLimit-Policy` and `RateLimit` per draft-ietf-httpapi-ratelimit-headers version -11 (Structured Fields, RFC 9651): `RateLimit-Policy` lists the rules being applied (`q` quota, `w` window in seconds), `RateLimit` reports the status of each rule (`r` remaining, `t` seconds of the effective window), with the same rule name. For example `RateLimit-Policy: "user";q=120;w=60` and `RateLimit: "user";r=87;t=34`; several rules are separated by commas. Do not use `RateLimit-Limit`/`-Remaining`/`-Reset` from the old drafts. Over the limit: 429 + `Retry-After` (seconds).
 
+`POST /spaces` (5/day/user): every new request counts, including one that ends in 400 (missing or invalid `Idempotency-Key`, or invalid body). Only an exact replay (same user, key, `operationId` and body) does not count, and it still returns the stored response after the limit is reached. A conflicting key or body is not a replay, so it counts.
+
 ## 7. User settings (3 tiers)
 
 | Tier | Where | API | Schema |
@@ -257,7 +259,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/templates` | public | anyone can view | — | `ListTemplatesResponse` | Xóm templates for creating a space. `maxMembers` = maximum total members (50, proposed); `previewKey` = the web's static image `templates/{templateKey}.webp` (a temporary image until there is artwork) |
 | GET | `/spaces` | optional | anyone can call (only returns public; by slug also unlisted) | query | `ListSpacesResponse` | Explores public spaces, or looks up by slug |
 | GET | `/me/spaces` | Bearer | oneself | — | `ListMySpacesResponse` | Spaces I am a member of (pinned first) |
-| POST | `/spaces` | Bearer | signed in; owner of at most 5 spaces (proposed) (per 02-domain) | `CreateSpaceRequest` | `Space` | Creates a space from a xóm template. **Idempotency-Key**; 201; 5/day/user |
+| POST | `/spaces` | Bearer | signed in; owner of at most 5 spaces (proposed) (per 02-domain) | `CreateSpaceRequest` | `Space` | Creates a space from a xóm template. **Idempotency-Key**; 201; 5/day/user (new requests count, 400 included; exact replays do not, see §6) |
 | GET | `/spaces/:spaceId` | optional | public/unlisted: anyone views; private: member (per 02-domain) | — | `Space` | Space information |
 | PATCH | `/spaces/:spaceId` | Bearer | owner/admin (per 02-domain) | `UpdateSpaceRequest` | `Space` | Edits name, description, visibility, slug (slug needs xóm level 3), `joinPolicy`, `timezone` (owner only; at most 1 time/day, effective from the next 00:00, changing beyond the limit → 409 `quota_exceeded`) |
 | DELETE | `/spaces/:spaceId` | Bearer | owner (per 02-domain) | — | — | Deletes a space. 204 |
@@ -378,3 +380,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 22/10/2026 | §5 Idempotency-Key is stored in table `idempotency_keys`, the slot is reserved before running, the key is tied to `operationId`; §6 headers `RateLimit-Policy` + `RateLimit` (draft -11) replace the three old headers; `ListFollowingResponse` has `handle` (approved by the project owner, see `_decisions.md`) |
 | 03/12/2026 | §8 `DELETE /me` waits 14 days; zone reservation needs permission to enter the zone, per `02-domain.md` (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | §8 `PATCH` zone changes the name only, 409 `conflict` on a taken name (decided by the project owner, see `_decisions.md`) |
+| 08/12/2026 | §6 `POST /spaces`: count new requests including 400, skip exact Idempotency-Key replays (decided by the project owner, see `_decisions.md`) |

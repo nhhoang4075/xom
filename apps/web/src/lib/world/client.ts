@@ -27,7 +27,6 @@ export interface WorldClientEvents {
   onMessage: (msg: ServerMessage) => void;
   /** Gọi với mỗi `connection:pong`, kèm giờ client (`performance.now()`) lúc nhận. */
   onPong: (pong: Extract<ServerMessage, { type: "connection:pong" }>, clientRecvTime: number) => void;
-  /** Gọi khi trạng thái đổi; `detail` khi `closed` là `forbidden`, `not_found` hoặc `not_retryable`. */
   onStatus: (status: ConnStatus, detail?: string) => void;
 }
 
@@ -43,6 +42,7 @@ export class WorldClient {
   private stopped = false;
   private retryable = true;
   private retryAfterMs: number | undefined;
+  private closingReason: string | undefined;
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -121,6 +121,7 @@ export class WorldClient {
     this.events.onStatus(this.attempt === 0 ? "connecting" : "reconnecting");
     this.retryable = true;
     this.retryAfterMs = undefined;
+    this.closingReason = undefined;
     let url: string;
     try {
       const t = await api.connectionToken(this.spaceId);
@@ -163,6 +164,7 @@ export class WorldClient {
       } else if (msg.type === "connection:closing") {
         this.retryable = msg.retryable;
         this.retryAfterMs = msg.retryAfterMs;
+        this.closingReason = msg.reason;
       }
       this.events.onMessage(msg);
     };
@@ -172,7 +174,7 @@ export class WorldClient {
       clearInterval(this.pingTimer);
       if (this.stopped) return;
       if (!this.retryable) {
-        this.events.onStatus("closed", "not_retryable");
+        this.events.onStatus("closed", this.closingReason ?? "not_retryable");
         return;
       }
       this.scheduleReconnect();

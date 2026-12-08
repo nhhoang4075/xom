@@ -741,3 +741,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: a three-choice control "Bật" / "Tắt" / "Hệ thống". "Hệ thống" follows the browser's `prefers-reduced-motion`.
 - Reason: a switch could never return the setting to `system`.
 
+## Space creation rate limit and Idempotency-Key cleanup (project owner decided 08/12/2026)
+
+- Original choice: `spec/05-api.md` §6 did not say whether a 400 counts toward `POST /spaces` (5/day/user); `spec/06-data.md` said `idempotency_keys` are deleted after 24 hours without naming who deletes them, and `spec/03-architecture.md` §5 gave the table to the api only.
+- **`POST /spaces` (5/day/user)**: a new request counts even when it ends in 400; only a request with the same user, `Idempotency-Key`, `operationId` and body as one already processed is free. The replay still returns the old response after the limit is reached. Reason: bad requests must not get around the limit on creating spaces, and a safe retry must not count twice.
+- **Cleanup of `idempotency_keys`**: worker may only DELETE rows whose `created_at` is older than 24 hours; api still INSERTs the reservation and UPDATEs the response. The delete lives in the same service, `packages/services/src/shared/idempotency.ts`. Reason: retention is enforced without moving write ownership away from the existing service.
+- **Schedule**: worker runs once at startup and then sweeps hourly with BullMQ; a row can live for almost 25 hours. The repeated job is stored in Redis, so a restarted worker keeps the schedule.

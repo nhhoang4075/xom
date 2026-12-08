@@ -22,6 +22,7 @@ Purpose: the interfaces that the pure core needs from the outside world (time, i
 
 - Ports contain types only. There is no runtime code in this folder, so nothing here can be tested by itself; the adapters are the code under test.
 - The clock returns a `Date`, while the rules in `rules/` take epoch milliseconds. Callers convert at the boundary.
+| `logger.ts` | `Logger` | Operational logging port with `info`, `warn` and `error`. `extra` is any structured detail; pass an error as `{ err }`. The app passes its own implementation (console in `apps/worker`, Nest `Logger` in `apps/api`) into use cases that log. |
 
 ## Testing
 

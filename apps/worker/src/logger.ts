@@ -1,8 +1,4 @@
-export interface Logger {
-  info(msg: string, extra?: unknown): void;
-  warn(msg: string, extra?: unknown): void;
-  error(msg: string, extra?: unknown): void;
-}
+import type { Logger } from "@xom/core/ports/logger";
 
 export const consoleLogger: Logger = {
   info: (m, e) => console.log(`[worker] ${m}`, e ?? ""),

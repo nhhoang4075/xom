@@ -1,8 +1,11 @@
 import type { DbOrTx } from "@xom/db";
 import { idempotencyKeys } from "@xom/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
+import type { Deps } from "./deps.ts";
 import { AppError } from "./errors.ts";
 import { canonicalJson, sha256Hex } from "./hash.ts";
+
+const IDEMPOTENCY_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 export type IdempotencyParams = {
   db: DbOrTx;
@@ -91,4 +94,13 @@ export async function completeIdempotency(
       completedAt: new Date(),
     })
     .where(and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, key)));
+}
+
+export async function deleteExpiredIdempotencyKeys(deps: Pick<Deps, "db" | "clock">): Promise<number> {
+  const expiresBefore = new Date(deps.clock.now().getTime() - IDEMPOTENCY_RETENTION_MS);
+  const deleted = await deps.db
+    .delete(idempotencyKeys)
+    .where(lt(idempotencyKeys.createdAt, expiresBefore))
+    .returning({ key: idempotencyKeys.key });
+  return deleted.length;
 }

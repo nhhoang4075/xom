@@ -1,4 +1,4 @@
-import { Controller, Get, HttpCode, Inject, Patch, Post, Req } from "@nestjs/common";
+import { Controller, Get, HttpCode, Inject, Logger, Patch, Post, Req } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { ObjectStore } from "@xom/core/ports/object-store";
@@ -21,6 +21,8 @@ import { contract } from "#src/shared/contract.ts";
 /** Controller của người đang đăng nhập: hồ sơ, danh sách xóm của tôi và cấp connection token để mở WebSocket tới world (spec/05 §8 nhóm me). */
 @Controller()
 export class MeController {
+  private readonly logger = new Logger(MeController.name);
+
   constructor(
     @Inject(DB) private db: Db,
     @Inject(CLOCK) private clock: Clock,
@@ -40,7 +42,15 @@ export class MeController {
   async update(@Req() req: Request, @AuthUserId() userId: string) {
     const body = contract("updateMe").body(req.body);
     return contract("updateMe").response(
-      await updateMe({ db: this.db, objectStore: this.objectStore }, userId, body),
+      await updateMe(
+        {
+          db: this.db,
+          objectStore: this.objectStore,
+          logger: { warn: (message, error) => this.logger.warn(message, { err: error }) },
+        },
+        userId,
+        body,
+      ),
     );
   }
 

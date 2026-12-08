@@ -20,7 +20,7 @@ import { MediaModule } from "#src/media/media.module.ts";
 import { AuthGuard } from "#src/shared/auth.guard.ts";
 import { ErrorFilter } from "#src/shared/errors.ts";
 import { IdempotencyInterceptor } from "#src/shared/idempotency.interceptor.ts";
-import { requireJsonBody } from "#src/shared/json-body.ts";
+import { deferCreateSpaceBodyError, requireJsonBody } from "#src/shared/json-body.ts";
 import { RateLimitGuard } from "#src/shared/rate-limit.guard.ts";
 import { requestIdMiddleware } from "#src/shared/request-id.middleware.ts";
 import { ResponseContractInterceptor } from "#src/shared/response-contract.interceptor.ts";
@@ -79,6 +79,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
  */
 export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(appModule(config, deps), {
+    bodyParser: false,
     logger: config.appEnv === "test" ? false : ["error", "warn", "log"],
   });
   // URI versioning instead of a global /v1 prefix: v2 handlers and absolute paths (VERSION_NEUTRAL) fit in (spec/05 §10)
@@ -88,8 +89,10 @@ export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpr
     credentials: true,
     exposedHeaders: ["RateLimit", "RateLimit-Policy", "Retry-After", "x-request-id"],
   });
-  app.use(requestIdMiddleware());
+  app.use(requestIdMiddleware(deps.ids));
   app.use(requireJsonBody());
+  app.useBodyParser("json");
+  app.use(deferCreateSpaceBodyError());
   app.useGlobalFilters(new ErrorFilter());
   app.set("trust proxy", 1); // Railway terminates TLS in front of us
   app.disable("x-powered-by");

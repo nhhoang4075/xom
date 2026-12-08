@@ -1,5 +1,8 @@
 import { AppError } from "@xom/services";
-import type { Request } from "express";
+import type { NextFunction, Request, Response } from "express";
+
+export const BODY_ERROR = Symbol("bodyError");
+export type RequestWithBodyError = Request & { [BODY_ERROR]?: AppError };
 
 export function requireJsonBody() {
   return (req: Request, _res: unknown, next: () => void) => {
@@ -7,6 +10,22 @@ export function requireJsonBody() {
     const hasBody =
       Number(req.headers["content-length"] ?? 0) > 0 || req.headers["transfer-encoding"] !== undefined;
     if (hasBody && !req.is("application/json")) throw new AppError("bad_request", "Chỉ nhận JSON.");
+    next();
+  };
+}
+
+function isCreateSpace(req: Request): boolean {
+  return req.method === "POST" && /^\/v1\/spaces\/?$/i.test(req.path);
+}
+
+export function deferCreateSpaceBodyError() {
+  return (error: unknown, req: RequestWithBodyError, _res: Response, next: NextFunction) => {
+    if (!isCreateSpace(req)) return next(error);
+    const tooLarge = (error as { status?: unknown }).status === 413;
+    req[BODY_ERROR] =
+      error instanceof AppError
+        ? error
+        : new AppError(tooLarge ? "payload_too_large" : "bad_request", "Yêu cầu không hợp lệ.");
     next();
   };
 }

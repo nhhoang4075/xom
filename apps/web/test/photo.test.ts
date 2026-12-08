@@ -9,7 +9,7 @@ describe("photoUrl", () => {
     expect(photoUrl("")).toBeNull();
   });
 
-  test("builds full URL from photoKey using PUBLIC_FILES_URL or dev default", () => {
+  test("builds full URL from photoKey using the dev default", () => {
     const key = "users/0194d6c0-0000-7000-8000-000000000001/photo/0194d6c0-0000-7000-8000-000000000002.webp";
     const url = photoUrl(key);
     expect(url).toBe(`http://localhost:3001/dev/objects/${key}`);
@@ -31,6 +31,28 @@ describe("photoUrl", () => {
       (process.env as Record<string, string | undefined>).NODE_ENV = origEnv;
       if (origUrl !== undefined) process.env.PUBLIC_FILES_URL = origUrl;
       if (origNextUrl !== undefined) process.env.NEXT_PUBLIC_FILES_URL = origNextUrl;
+    }
+  });
+
+  test("reads NEXT_PUBLIC_FILES_URL in production client bundles", () => {
+    const origEnv = process.env.NODE_ENV;
+    const origUrl = process.env.PUBLIC_FILES_URL;
+    const origNextUrl = process.env.NEXT_PUBLIC_FILES_URL;
+
+    try {
+      (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+      process.env.PUBLIC_FILES_URL = "https://server-only-files.example.test";
+      process.env.NEXT_PUBLIC_FILES_URL = "https://files.example.test";
+      expect(photoUrl("users/1/photo/2.webp")).toBe("https://files.example.test/users/1/photo/2.webp");
+
+      process.env.NEXT_PUBLIC_FILES_URL = "https://public-files.example.test/";
+      expect(photoUrl("users/1/photo/2.webp")).toBe("https://public-files.example.test/users/1/photo/2.webp");
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = origEnv;
+      if (origUrl !== undefined) process.env.PUBLIC_FILES_URL = origUrl;
+      else delete process.env.PUBLIC_FILES_URL;
+      if (origNextUrl !== undefined) process.env.NEXT_PUBLIC_FILES_URL = origNextUrl;
+      else delete process.env.NEXT_PUBLIC_FILES_URL;
     }
   });
 });

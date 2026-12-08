@@ -5,6 +5,14 @@ export interface ToastAction {
   onClick: () => void | Promise<void>;
 }
 
+export async function runToastAction(action: ToastAction, dismiss: () => void): Promise<void> {
+  try {
+    await action.onClick();
+  } finally {
+    dismiss();
+  }
+}
+
 export interface ToastOptions {
   kind?: ToastKind;
   action?: ToastAction;
@@ -102,6 +110,13 @@ export class ToastStore {
       if (existing) {
         if (timeout > 0) {
           this.scheduleDismiss(existing.id, timeout);
+        } else {
+          this.clearTimer(existing.id);
+        }
+        const updated = { ...existing, ...(action ? { action } : {}), timeout };
+        if (updated.action !== existing.action || updated.timeout !== existing.timeout) {
+          this.items[existingIndex] = updated;
+          this.notify();
         }
         return existing.id;
       }

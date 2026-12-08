@@ -1,8 +1,8 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
+import type { Logger } from "@xom/core/ports/logger";
 import type { Db } from "@xom/db";
 import type { BusEvent, BusEventType } from "@xom/protocol/bus";
-import type { Logger } from "#src/logger.ts";
 
 export const WORKER_GROUP = "worker";
 
