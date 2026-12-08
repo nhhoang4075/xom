@@ -9,6 +9,7 @@
   border-bottom: 1px solid var(--xom-color-border);
 }
 
+.none,
 .swatch {
   width: var(--xom-space-8);
   height: var(--xom-space-8);
@@ -17,6 +18,16 @@
   border-radius: var(--xom-radius-full);
   background: var(--xom-color-bg-subtle);
   cursor: pointer;
+}
+
+.none {
+  cursor: default;
+  background: linear-gradient(
+    135deg,
+    transparent calc(50% - 1px),
+    var(--xom-color-border-strong) calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  );
 }
 
 .swatch[aria-pressed="true"] {

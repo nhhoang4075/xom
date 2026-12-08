@@ -43,14 +43,12 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
           { value: "outfit", label: "Trang phục" },
         ]}
       />
-      {layer !== "body" && current && current.variants.length > 1 ? (
-        <ColourSwatches
-          layer={layer}
-          item={current}
-          selected={look[layer]?.variant}
-          onSelect={(variant) => change(withVariant(look, layer, variant))}
-        />
-      ) : null}
+      <ColourSwatches
+        layer={layer === "hair" ? "hair" : "outfit"}
+        item={layer === "body" ? undefined : current}
+        selected={part && "variant" in part ? part.variant : undefined}
+        onSelect={(variant) => layer !== "body" && change(withVariant(look, layer, variant))}
+      />
       <div className={styles.choices}>
         <div className={styles.grid}>
           {isOptional(layer) ? (

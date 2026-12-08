@@ -17,7 +17,7 @@ export function ColourSwatches({
   onSelect,
 }: {
   layer: "outfit" | "hair";
-  item: WearableItem;
+  item: WearableItem | undefined;
   selected: string | undefined;
   onSelect: (variant: string) => void;
 }) {
@@ -25,6 +25,7 @@ export function ColourSwatches({
 
   useEffect(() => {
     let stale = false;
+    if (!item) return;
     for (const variant of item.variants)
       void readSwatch(layer, item.itemKey, variant, layer === "outfit" ? 2 : 1).then((colours) => {
         if (!stale) setFills((known) => ({ ...known, [`${item.itemKey}:${variant}`]: fill(colours) }));
@@ -33,6 +34,13 @@ export function ColourSwatches({
       stale = true;
     };
   }, [layer, item]);
+
+  if (!item || item.variants.length === 0)
+    return (
+      <div className={styles.row}>
+        <span className={styles.none} role="img" aria-label="Không có màu" title="Không có màu" />
+      </div>
+    );
 
   return (
     <div className={styles.row}>
