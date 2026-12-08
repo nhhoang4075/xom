@@ -35,7 +35,8 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 ## Space map
 
 - `loadSpaceMap` calls `templateMap(template_key)`. Today every template returns `TEST_MAP_DATA`, because there is no per-space map data yet (template, `maps:build`, `grid.json`, `spec/12`).
-- Map zones are matched with the rows of `zones` through `zone_key = mapKey`. A matching row gives the real id, name, privacy and mode. A zone without a row keeps the sample id and is never written to the database.
+- Map zones are matched with the rows of `zones` through `zone_key = mapKey`. A matching row gives the real id, name and mode. A zone without a row keeps the sample id and is never written to the database.
+- Every zone is `open`, also a row saved as `private` before: private zones are deferred (`spec/02` §2.2, project owner decision 23/10/2026).
 - `SpaceMap` also lists the zone ids that exist in the `zones` table: only those can be written to `zone_visits` and chat.
 
 ## Facts

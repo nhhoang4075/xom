@@ -9,8 +9,12 @@ import {
   createSpace,
   getMemberSettings,
   getSpace,
+  joinSpace,
   listInvites,
   listMembers,
+  listSpaces,
+  listTemplates,
+  listZones,
   previewInvite,
   removeMember,
   renameZone,
@@ -34,6 +38,32 @@ export class SpacesController {
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
     @Inject(EVENT_BUS) private eventBus: EventBus,
   ) {}
+
+  @Get("templates")
+  templates() {
+    return contract("listTemplates").response(listTemplates());
+  }
+
+  @Get("spaces")
+  async discover(@Req() req: Request, @AuthUserId() viewer: string | null) {
+    const query = contract("listSpaces").query(req.query);
+    return contract("listSpaces").response(
+      await listSpaces({ db: this.db, config: this.serviceConfig }, viewer, query),
+    );
+  }
+
+  @Post("spaces/:spaceId/members")
+  @HttpCode(201)
+  async join(@Req() req: Request, @AuthUserId() actor: string) {
+    const { spaceId } = contract("joinSpace").params(req.params);
+    return contract("joinSpace").response(await joinSpace({ db: this.db }, actor, spaceId));
+  }
+
+  @Get("spaces/:spaceId/zones")
+  async zones(@Req() req: Request, @AuthUserId() actor: string) {
+    const { spaceId } = contract("listZones").params(req.params);
+    return contract("listZones").response(await listZones({ db: this.db }, actor, spaceId));
+  }
 
   /** `POST /spaces`: tạo xóm mới, người tạo thành chủ xóm (`owner`). Yêu cầu Idempotency-Key xử lý qua IdempotencyInterceptor (spec/05 §5). */
   @Post("spaces")

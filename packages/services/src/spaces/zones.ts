@@ -1,7 +1,7 @@
 import { can } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { UpdateZoneRequest, Zone } from "@xom/protocol";
-import { and, count, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
 import { conflict, forbidden, isUniqueViolation, notFound } from "#src/shared/errors.ts";
@@ -45,5 +45,28 @@ export async function renameZone(
     privacy: row.privacy,
     mode: row.mode,
     accessCount: access?.n ?? 0,
+  };
+}
+
+export async function listZones(
+  deps: Pick<Deps, "db">,
+  actorId: string,
+  spaceId: string,
+): Promise<{ items: Zone[] }> {
+  await requireMember(deps, spaceId, actorId);
+  const rows = await deps.db
+    .select()
+    .from(zones)
+    .where(eq(zones.spaceId, spaceId))
+    .orderBy(asc(zones.zoneKey));
+  return {
+    items: rows.map((zone) => ({
+      zoneId: zone.id,
+      mapKey: zone.zoneKey,
+      name: zone.name,
+      privacy: "open",
+      mode: zone.mode,
+      accessCount: 0,
+    })),
   };
 }

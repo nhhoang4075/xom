@@ -4,6 +4,7 @@
 
 /** Số mili giây trong 1 giây. */
 export const SECOND_MS = 1_000;
+export const TEMPLATE_MAX_MEMBERS = 50;
 const MIN = 60 * SECOND_MS;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
