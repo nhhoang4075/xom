@@ -43,14 +43,11 @@ export interface PresenceColors {
 }
 
 export interface WorldColors {
-  text: string;
   zone: string;
   zoneLocked: string;
   zonePrivate: string;
   area: string;
   self: string;
-  selfName: string;
-  selfNameFill: string;
   presence: PresenceColors;
 }
 

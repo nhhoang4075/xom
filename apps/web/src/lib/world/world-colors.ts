@@ -4,14 +4,11 @@ export function readWorldColors(): WorldColors {
   const cs = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   return {
-    text: v("--xom-color-text", "#141417"),
     zone: v("--xom-color-accent", "#3d53d3"),
     zoneLocked: v("--xom-color-lock", "#b04520"),
     zonePrivate: v("--xom-color-role-guest", "#5a5a64"),
     area: v("--xom-color-warning", "#d9940a"),
     self: v("--xom-color-accent", "#3d53d3"),
-    selfName: v("--xom-color-accent-soft-text", "#3242af"),
-    selfNameFill: v("--xom-color-accent-soft", "#eef1ff"),
     presence: {
       online: v("--xom-color-presence-online", "#22a55a"),
       away: v("--xom-color-presence-away", "#c98500"),
