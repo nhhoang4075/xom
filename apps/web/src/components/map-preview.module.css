@@ -8,7 +8,6 @@
 
 .frame[data-size="mini"] {
   padding: var(--xom-space-1);
-  background: transparent;
 }
 
 .frame[data-size="hero"] {
