@@ -854,7 +854,7 @@ The design proposed in issue #124 (Bảo), approved as follows.
 ## Your own name on the map is highlighted (project owner decided 08/12/2026)
 
 - Original choice: every name above a character looked the same.
-- Decision: your own name is bold, in `accent-soft-text` on an `accent-soft` pill; other names keep the plain text colour.
+- Decision: your own name is bold, in `accent-soft-text` on an `accent-soft` pill; other names keep the plain text colour. Names and chat bubbles on the map always use the light theme colours, in both themes.
 - Reason: to tell which character is you, including in screenshots.
 
 ## An invalid look is rejected without saving (project owner decided 08/12/2026)
