@@ -14,10 +14,29 @@ export function legCorner(from: PathPoint, to: PathPoint): PathPoint {
   return { x: from.x + Math.sign(dx) * diagonal, y: from.y + Math.sign(dy) * diagonal };
 }
 
+const STAIRS_REACH_PX = 24;
+
+export function nearStairs(
+  stairs: StandContext["map"]["stairs"],
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): boolean {
+  const left = Math.min(x0, x1) - STAIRS_REACH_PX;
+  const right = Math.max(x0, x1) + STAIRS_REACH_PX;
+  const top = Math.min(y0, y1) - STAIRS_REACH_PX;
+  const bottom = Math.max(y0, y1) + STAIRS_REACH_PX;
+  for (const s of stairs)
+    if (left < s.rect.x + s.rect.w && right > s.rect.x && top < s.rect.y + s.rect.h && bottom > s.rect.y)
+      return true;
+  return false;
+}
+
 function lineEnd(ctx: StandContext, from: PathPoint, to: PathPoint, elevation: number): number | null {
   const length = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
   const samples = Math.ceil(length / SAMPLE_PX);
-  const flat = ctx.map.stairs.length === 0;
+  const flat = !nearStairs(ctx.map.stairs, from.x, from.y, to.x, to.y);
   let px = from.x;
   let py = from.y;
   let level = elevation;

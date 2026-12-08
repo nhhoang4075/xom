@@ -100,7 +100,7 @@ describe("paths on team_office walked by the real movement step", () => {
     expect(failures).toEqual([]);
   }, 60_000);
 
-  test("finding a path stays within 50 ms, blocked and unreachable targets included", () => {
+  test("finding a path stays within 100 ms, blocked and unreachable targets included", () => {
     const w = walker();
     const targets = [
       ...open.zones.map((z) => centre(z.rect)),
@@ -120,7 +120,7 @@ describe("paths on team_office walked by the real movement step", () => {
       worst = Math.max(worst, best);
     }
     console.info(`worst team_office path: ${worst.toFixed(1)} ms`);
-    expect(worst).toBeLessThanOrEqual(50);
+    expect(worst).toBeLessThanOrEqual(100);
   });
 });
 

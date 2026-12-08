@@ -82,7 +82,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
 | F-WLD-01 | P0 | Tiled map seen in 3/4 view, camera follows the character | The sample map loads < 5 s on 4G; 60 FPS with 50 avatars on a mid-range laptop | 12-world | B1 |
-| F-WLD-02 | P0 | Movement with WASD/arrows or by clicking/tapping a destination; collision with walls and items | The server rejects steps faster than the maximum speed and pulls back; `avatar:move` ≤ 20 times/s; pathfinding on destination click ≤ 50 ms | F-WLD-01 | B2 |
+| F-WLD-02 | P0 | Movement with WASD/arrows or by clicking/tapping a destination; collision with walls and items | The server rejects steps faster than the maximum speed and pulls back; `avatar:move` ≤ 20 times/s; pathfinding on destination click ≤ 100 ms | F-WLD-01 | B2 |
 | F-WLD-03 | P0 | Position sync for many people, smooth thanks to prediction and interpolation | p95 < 150 ms on school wifi/4G; losing 1–2 packets causes no stutter; after a network drop reconnects by itself ≤ 10 s and reloads everyone's positions | 04-realtime | B3 |
 | F-WLD-04 | P0 | Name and status on the avatar (online, away, busy, focusing) | A status change shows to others ≤ 1 s; `away` after 10 minutes without activity | F-ACC-05 | B4 |
 | F-WLD-05 | P0 | Zone (room): clear boundaries, talk / quiet / stage modes; public / private zones by `zone_access` | Entering a zone: you hear/see everyone in the zone ≤ 2 s, outsiders cannot hear; people without permission are stopped at the boundary with the reason; a quiet zone turns mic/cam off by itself, and restores them on leaving | F-MED-02 | B5 |

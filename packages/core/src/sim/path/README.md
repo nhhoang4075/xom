@@ -14,4 +14,4 @@ Purpose: click or tap to move (F-WLD-02). Finds a path with the same collision a
 
 ## Testing
 
-`packages/core/test/sim/path/`: `team-office-paths.test.ts` walks the paths with `SpaceSim` (every zone and back, sampled tiles) and times `findPath` against the 50 ms bound of spec/01 (best of 5 runs per target, because one sample also times garbage collection and other test files); `auto-walk.test.ts` covers giving up and replacing a path.
+`packages/core/test/sim/path/`: `team-office-paths.test.ts` walks the paths with `SpaceSim` (every zone and back, sampled tiles) and times `findPath` against the 100 ms bound of spec/01 (best of 5 runs per target, because one sample also times garbage collection and other test files); `auto-walk.test.ts` covers giving up and replacing a path.

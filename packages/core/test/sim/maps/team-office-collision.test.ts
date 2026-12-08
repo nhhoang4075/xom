@@ -31,7 +31,17 @@ function openMap(unlockAreas: boolean): SimMap {
 
 const ctxOf = (map: SimMap) => ({ map, currentZoneId: null, entry: allow });
 
-type Pos = { x: number; y: number };
+type Pos = { x: number; y: number; elevation?: number };
+
+function touchesStairs(map: SimMap, x: number, y: number): boolean {
+  return map.stairs.some(
+    (s) =>
+      x - HITBOX_W / 2 < s.rect.x + s.rect.w &&
+      x + HITBOX_W / 2 > s.rect.x &&
+      y - HITBOX_H < s.rect.y + s.rect.h &&
+      y > s.rect.y,
+  );
+}
 
 function walk(map: SimMap, from: Pos, dx: number, dy: number, travelLimit = Number.POSITIVE_INFINITY): Pos {
   const ctx = ctxOf(map);
@@ -63,6 +73,7 @@ function mismatches(
     for (let x = x0; x <= x1; x += step) {
       const px = x + GRID_OFFSET;
       const py = y + GRID_OFFSET;
+      if (touchesStairs(map, px, py)) continue;
       const expected = design.blocked(px, py, (key) =>
         forced === null ? design.opensDoor(key, px, py) : forced,
       );
@@ -144,7 +155,7 @@ describe("team_office collision equals the design tool", () => {
       return seed / 4294967296;
     };
     const spawn = map.spawns[0] as { tx: number; ty: number };
-    let pos = { x: spawn.tx * TILE_PX + 16, y: (spawn.ty + 1) * TILE_PX - 1 };
+    let pos: Pos = { x: spawn.tx * TILE_PX + 16, y: (spawn.ty + 1) * TILE_PX - 1 };
     const bad: string[] = [];
     let dx = 0;
     let dy = 0;
@@ -156,8 +167,12 @@ describe("team_office collision equals the design tool", () => {
       const before = pos;
       syncDoors(map, [before]);
       const r = stepPosition(ctx, before, { dx, dy });
-      pos = { x: r.x, y: r.y };
-      if (design.blocked(pos.x, pos.y, (key) => design.opensDoor(key, before.x, before.y), 0.01))
+      pos = { x: r.x, y: r.y, elevation: r.elevation };
+      if (
+        pos.elevation === 0 &&
+        !touchesStairs(map, pos.x, pos.y) &&
+        design.blocked(pos.x, pos.y, (key) => design.opensDoor(key, before.x, before.y), 0.01)
+      )
         bad.push(`tick ${tick}: (${pos.x.toFixed(2)}, ${pos.y.toFixed(2)})`);
     }
     expect(bad.slice(0, 5)).toEqual([]);

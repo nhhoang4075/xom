@@ -1026,6 +1026,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         ],
       },
       interact: [],
+      elevation: 1,
     },
     {
       key: "item_32",
@@ -2444,6 +2445,45 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       doorKey: "door:focus",
       areaKey: null,
       zoneKey: "focus",
+    },
+  ],
+  surfaces: [
+    {
+      elevation: 1,
+      shape: {
+        type: "rect",
+        x: 1536,
+        y: 128,
+        w: 224,
+        h: 64,
+      },
+      solid: true,
+    },
+  ],
+  stairs: [
+    {
+      stairsKey: "stairs_01",
+      rect: {
+        x: 1504,
+        y: 128,
+        w: 32,
+        h: 32,
+      },
+      lower: 0,
+      upper: 1,
+      upperEnd: "right",
+    },
+    {
+      stairsKey: "stairs_02",
+      rect: {
+        x: 1760,
+        y: 128,
+        w: 32,
+        h: 32,
+      },
+      lower: 0,
+      upper: 1,
+      upperEnd: "left",
     },
   ],
 } as TeamOfficeData;

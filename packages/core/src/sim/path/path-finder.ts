@@ -2,7 +2,7 @@ import { GROUND_ELEVATION, joins, pointOnStairs } from "#src/sim/elevation.ts";
 import { canStand, elevationTo, STEP_PX, zoneAtFoot } from "#src/sim/movement.ts";
 import { NodeQueue } from "./node-queue.ts";
 import type { PathContext } from "./path-context.ts";
-import { legCorner, legElevation, type PathPoint } from "./path-leg.ts";
+import { legCorner, legElevation, nearStairs, type PathPoint } from "./path-leg.ts";
 
 export const PATH_NODE_PX = 8;
 
@@ -188,7 +188,10 @@ function search(ctx: PathContext, start: PathPoint, goal: PathPoint): PathPoint[
       const ni = i + di;
       const nj = j + dj;
       if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
-      const crossed = flat ? null : crossing(p, di, dj, ni, nj);
+      const crossed =
+        flat || !nearStairs(ctx.map.stairs, p.x, p.y, ni * PATH_NODE_PX, nj * PATH_NODE_PX)
+          ? null
+          : crossing(p, di, dj, ni, nj);
       const midLevel = crossed?.midLevel ?? p.elevation;
       const nextLevel = crossed?.nextLevel ?? p.elevation;
       const next = nodeOf(ni, nj, nextLevel);
