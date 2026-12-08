@@ -258,7 +258,9 @@ export default function SpacePage() {
               />
             </>
           }
-          minimap={<Minimap model={model} templateKey={space?.templateKey} viewRef={viewRef} />}
+          minimap={
+            <Minimap model={model} templateKey={space?.templateKey} viewRef={viewRef} active={!hudHidden} />
+          }
           dock={
             <Dock
               panel={panel}
