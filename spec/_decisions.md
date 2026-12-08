@@ -789,3 +789,10 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Checked on 08/12/2026: `@excalidraw/excalidraw` 0.18.1 (21/04/2026), MIT, active repository, React 17 to 19 as peers (the web app uses React 19). Its host API has what S11 needs: `collaborators` (named cursors with colour), `onPointerUpdate`, `updateScene` with `captureUpdate: NEVER` for remote changes, `viewModeEnabled` for guests and phones.
 - Cost: Excalidraw has no official Yjs binding (its own collaboration uses Socket.IO). The community package `y-excalidraw` (MIT, one maintainer, last commit 10/12/2024) has peer `@excalidraw/excalidraw ^0.17.6`, which does not match 0.18; its fork `@mizuka/y-excalidraw` (2.0.13, peer `^0.18.0`) has one maintainer and no review. Sync is per element, not per property: two people changing the same element at once keep one version; strokes are separate elements, so none is lost. How the binding is built (own thin binding following `y-excalidraw`, or a pinned dependency after a review) is decided in the web work for F-COL-01, not here; either way the document in `collab_docs` is the Yjs state the binding writes.
 - Unchanged: Hocuspocus, Yjs, `collab_docs`, the document name `space/{spaceId}/board/{spaceItemId}`, Tiptap for notes, and S11 states (syncing, offline, view only).
+
+## Pathfinding bound raised from 50 ms to 100 ms (project owner decided 08/12/2026)
+
+- Original choice: `spec/01-product.md` F-WLD-02 said pathfinding on a destination click takes at most 50 ms.
+- Decision: the bound is 100 ms; the test measures the worst target of the team_office map (best of 5 runs per target).
+- Reason: on the shared CI runner the same code measures between 29 and 66 ms, so a 50 ms bound failed the build at random. Measured on a developer laptop the worst case is about 25 ms, and a click that takes 100 ms is still not noticeable.
+- Cost: a real slowdown between 50 and 100 ms is no longer caught by the test.
