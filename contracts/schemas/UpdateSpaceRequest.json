@@ -24,7 +24,7 @@
       "$ref": "JoinPolicy.json"
     },
     "timezone": {
-      "$ref": "SpaceTimezone.json"
+      "$ref": "TimeZone.json"
     },
     "slug": {
       "anyOf": [

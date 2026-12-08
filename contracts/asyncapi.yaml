@@ -7082,7 +7082,7 @@ components:
             - $ref: "#/components/schemas/JoinPolicy"
         timezone:
           allOf:
-            - $ref: "#/components/schemas/SpaceTimezone"
+            - $ref: "#/components/schemas/TimeZone"
         photoKey:
           anyOf:
             - type: string
@@ -7537,10 +7537,6 @@ components:
         - filesShared
         - coinsEarned
         - daily
-    SpaceTimezone:
-      type: string
-      minLength: 1
-      maxLength: 64
     Streak:
       type: object
       properties:
@@ -7743,6 +7739,11 @@ components:
         - spaceId
         - data
       description: "Một lời cảm ơn (world ghi `thanks`)."
+    TimeZone:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: IANA time zone name from the fixed list in timezones.ts; an alias is turned into its canonical name. Unknown names are rejected.
     TransferOwnershipRequest:
       type: object
       properties:
@@ -7943,7 +7944,7 @@ components:
             - $ref: "#/components/schemas/JoinPolicy"
         timezone:
           allOf:
-            - $ref: "#/components/schemas/SpaceTimezone"
+            - $ref: "#/components/schemas/TimeZone"
         slug:
           anyOf:
             - type: string
@@ -7976,9 +7977,8 @@ components:
             - vi
             - en
         timeZone:
-          type: string
-          minLength: 1
-          maxLength: 64
+          allOf:
+            - $ref: "#/components/schemas/TimeZone"
         notifications:
           type: object
           propertyNames:
@@ -8141,9 +8141,7 @@ components:
             - vi
             - en
         timeZone:
-          type: string
-          minLength: 1
-          maxLength: 64
+          $ref: "#/components/schemas/TimeZone"
         notifications:
           type: object
           propertyNames:

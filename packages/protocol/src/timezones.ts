@@ -419,3 +419,8 @@ export const TIMEZONES = [
   "Pacific/Wallis",
   "UTC",
 ] as const;
+
+export const TIMEZONE_ALIASES = {
+  "Asia/Saigon": "Asia/Ho_Chi_Minh",
+  "Europe/Kiev": "Europe/Kyiv",
+} as const satisfies Record<string, (typeof TIMEZONES)[number]>;

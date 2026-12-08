@@ -15,9 +15,23 @@ const names = [
   ),
 ].sort();
 
+const aliases: Record<string, string> = {
+  "Asia/Saigon": "Asia/Ho_Chi_Minh",
+  "Europe/Kiev": "Europe/Kyiv",
+};
+for (const [alias, canonical] of Object.entries(aliases)) {
+  if (!names.includes(canonical))
+    throw new Error(`Alias ${alias} points to ${canonical}, which is not in zone.tab.`);
+  if (names.includes(alias)) throw new Error(`Alias ${alias} is already a canonical name.`);
+}
+
 const body = names.map((name) => `  "${name}",`).join("\n");
+const aliasBody = Object.keys(aliases)
+  .sort()
+  .map((alias) => `  "${alias}": "${aliases[alias]}",`)
+  .join("\n");
 await Bun.write(
   new URL("../src/timezones.ts", import.meta.url),
-  `export const TIMEZONES = [\n${body}\n  "UTC",\n] as const;\n`,
+  `export const TIMEZONES = [\n${body}\n  "UTC",\n] as const;\n\nexport const TIMEZONE_ALIASES = {\n${aliasBody}\n} as const satisfies Record<string, (typeof TIMEZONES)[number]>;\n`,
 );
-console.log(`${names.length + 1} time zones, tzdata ${version}`);
+console.log(`${names.length + 1} time zones, ${Object.keys(aliases).length} aliases, tzdata ${version}`);

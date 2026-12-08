@@ -27,6 +27,7 @@ import {
   SpaceItem,
   StaticKey,
   Tile,
+  TimeZone,
   Url,
   UserSummary,
   WalletOwner,
@@ -34,7 +35,6 @@ import {
   ZonePrivacy,
 } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
-import { TIMEZONES } from "#src/timezones.ts";
 import { defineEndpoint } from "./define.ts";
 import { MemberSettings, UpdateMemberSettingsRequest } from "./users.ts";
 
@@ -44,21 +44,6 @@ const SpaceName = z.string().trim().min(2).max(60);
 
 export const JoinPolicy = named("JoinPolicy", z.enum(JOIN_POLICIES));
 export type JoinPolicy = z.output<typeof JoinPolicy>;
-
-const spaceTimezones = new Set<string>(TIMEZONES);
-
-export const SpaceTimezone = named(
-  "SpaceTimezone",
-  z
-    .string()
-    .min(1)
-    .max(64)
-    .refine(
-      (timezone) => spaceTimezones.has(timezone),
-      "Unknown IANA time zone or not its canonical spelling.",
-    ),
-);
-export type SpaceTimezone = z.output<typeof SpaceTimezone>;
 
 /**
  * Mẫu xóm (template) để chọn khi tạo xóm: tên, mô tả, ảnh xem trước và số thành viên tối đa.
@@ -91,7 +76,7 @@ export const Space = named(
     templateKey: StaticKey,
     visibility: Visibility,
     joinPolicy: JoinPolicy.optional(),
-    timezone: SpaceTimezone.optional(),
+    timezone: TimeZone.optional(),
     photoKey: PhotoKey.nullable(),
     spaceLevel: z.int().min(1).max(4),
     /** Sao xóm 1–5. */
@@ -130,7 +115,7 @@ export const UpdateSpaceRequest = named(
       description: z.string().max(500),
       visibility: Visibility,
       joinPolicy: JoinPolicy,
-      timezone: SpaceTimezone,
+      timezone: TimeZone,
       slug: Slug.nullable(),
       photoKey: PhotoKey.nullable(),
     })
