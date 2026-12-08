@@ -30,6 +30,7 @@ import { RoomChip } from "./_components/hud/room-chip.tsx";
 import { SidePanel } from "./_components/hud/side-panel.tsx";
 import { SpaceCard } from "./_components/hud/space-card.tsx";
 import { useChatUnread } from "./_components/hud/use-chat-unread.ts";
+import { useHudHidden } from "./_components/hud/use-hud-hidden.ts";
 import { useSidePanel } from "./_components/hud/use-side-panel.ts";
 import { VideoStrip } from "./_components/hud/video-strip.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
@@ -80,6 +81,9 @@ export default function SpacePage() {
   const [loadError, setLoadError] = useState(false);
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
+  const [hudHidden, setHudHidden] = useHudHidden();
+  const hudHiddenNow = useRef(hudHidden);
+  hudHiddenNow.current = hudHidden;
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
   const { toast } = useToast();
@@ -160,6 +164,15 @@ export default function SpacePage() {
       clearInterval(timer);
     };
   }, [heldKeys, tickRunner, model]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "KeyH" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
+      setHudHidden(!hudHiddenNow.current);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setHudHidden]);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -199,6 +212,7 @@ export default function SpacePage() {
         </div>
         {bandText ? <ConnectionNotice text={bandText} /> : null}
         <HudFrame
+          hidden={hudHidden}
           panelOpen={panel !== null}
           band={bandText !== ""}
           start={
@@ -245,7 +259,15 @@ export default function SpacePage() {
             </>
           }
           minimap={<Minimap model={model} templateKey={space?.templateKey} viewRef={viewRef} />}
-          dock={<Dock panel={panel} unread={unread} onToggle={togglePanel} />}
+          dock={
+            <Dock
+              panel={panel}
+              unread={unread}
+              onToggle={togglePanel}
+              hudHidden={hudHidden}
+              onToggleHud={() => setHudHidden(!hudHidden)}
+            />
+          }
           panel={
             <SidePanel
               open={panel}

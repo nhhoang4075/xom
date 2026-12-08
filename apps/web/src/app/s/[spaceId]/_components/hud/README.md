@@ -19,6 +19,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | `side-panel.tsx`, `side-panel-state.ts`, `use-side-panel.ts` | The right panel (one of Chat or Người, closed by default; a bottom sheet below 768). Escape closes it and focuses the map. |
 | `use-chat-unread.ts` | Counts `chat:message` from other people while Chat is closed. |
 | `connection-notice.tsx`, `door-notice.tsx`, `media-error-notice.tsx` | Connection band; locked-door and own-knock cards; one short line for a microphone, camera or speaker error. The knock card for people inside is `../knock-card.tsx`. |
+| `use-hud-hidden.ts` | Whether the HUD is hidden (stored per device); `HudFrame` hides every cluster except the dock, panel and notices. |
 
 ## Notes
 

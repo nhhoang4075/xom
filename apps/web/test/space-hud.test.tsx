@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import type { Me } from "@xom/protocol";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Dock } from "#src/app/s/[spaceId]/_components/hud/dock.tsx";
+import { HudFrame } from "#src/app/s/[spaceId]/_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "#src/app/s/[spaceId]/_components/hud/media-error-notice.tsx";
 import { RoomChip } from "#src/app/s/[spaceId]/_components/hud/room-chip.tsx";
 import { SidePanel } from "#src/app/s/[spaceId]/_components/hud/side-panel.tsx";
@@ -74,24 +75,32 @@ function withMedia(node: React.ReactNode, patch: Partial<MediaContextValue> = {}
 
 describe("Dock", () => {
   test("marks only the open panel's button as pressed", () => {
-    const html = withMedia(<Dock panel="chat" unread={0} onToggle={noop} />);
+    const html = withMedia(
+      <Dock panel="chat" unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
+    );
     expect(html).toContain('role="toolbar"');
     expect(html).toMatch(/aria-label="Chat"[^>]*aria-pressed="true"/);
     expect(html).toMatch(/aria-label="Người"[^>]*aria-pressed="false"/);
   });
 
   test("shows the unread count on the chat button and names it for screen readers", () => {
-    const html = withMedia(<Dock panel={null} unread={120} onToggle={noop} />);
+    const html = withMedia(
+      <Dock panel={null} unread={120} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
+    );
     expect(html).toContain("99+");
     expect(html).toContain('aria-label="Chat, 120 tin chưa đọc"');
   });
 
   test("has no badge when nothing is unread", () => {
-    expect(withMedia(<Dock panel={null} unread={0} onToggle={noop} />)).not.toContain("xom-badge");
+    expect(
+      withMedia(<Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />),
+    ).not.toContain("xom-badge");
   });
 
   test("shows every button of the design, the ones without a feature disabled", () => {
-    const html = withMedia(<Dock panel={null} unread={0} onToggle={noop} />);
+    const html = withMedia(
+      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
+    );
     for (const label of [
       "Chia sẻ màn hình",
       "Biểu cảm",
@@ -108,21 +117,30 @@ describe("Dock", () => {
   });
 
   test("mic and camera show what is really on and follow canPublish", () => {
-    const on = withMedia(<Dock panel={null} unread={0} onToggle={noop} />, {
-      localMic: true,
-      localCamera: true,
-    });
+    const on = withMedia(
+      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
+      {
+        localMic: true,
+        localCamera: true,
+      },
+    );
     expect(on).toMatch(/aria-label="Micro[^"]*"[^>]*aria-pressed="true"/);
     expect(on).toMatch(/aria-label="Camera[^"]*"[^>]*aria-pressed="true"/);
-    const locked = withMedia(<Dock panel={null} unread={0} onToggle={noop} />, { canPublish: false });
+    const locked = withMedia(
+      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
+      { canPublish: false },
+    );
     expect(locked).toMatch(/aria-label="Micro[^"]*"[^>]*disabled/);
     expect(locked).toMatch(/aria-label="Camera[^"]*"[^>]*disabled/);
   });
 
   test("marks a failed microphone with the error tone", () => {
-    const html = withMedia(<Dock panel={null} unread={0} onToggle={noop} />, {
-      errors: [{ kind: "microphone", code: "permission_denied", room: "space" }],
-    });
+    const html = withMedia(
+      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
+      {
+        errors: [{ kind: "microphone", code: "permission_denied", room: "space" }],
+      },
+    );
     expect(html).toContain('data-tone="error"');
   });
 });
@@ -221,6 +239,24 @@ describe("VideoStrip", () => {
   test("shows the grid button as coming soon", () => {
     const html = withMedia(<VideoStrip me={me} />);
     expect(html).toMatch(/aria-label="Xem lưới"[^>]*disabled|disabled[^>]*aria-label="Xem lưới"/);
+  });
+
+  test("the HUD frame marks itself hidden when asked", () => {
+    const frame = renderToStaticMarkup(
+      <HudFrame
+        start={null}
+        strip={null}
+        trailing={null}
+        notices={null}
+        minimap={null}
+        dock={null}
+        panel={null}
+        panelOpen={false}
+        band={false}
+        hidden
+      />,
+    );
+    expect(frame).toContain("data-hidden");
   });
 
   test("shows an error tile with a retry button when the room fails", () => {

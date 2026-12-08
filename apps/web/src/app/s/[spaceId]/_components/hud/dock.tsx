@@ -7,6 +7,8 @@ import {
   ChevronDown,
   Coins,
   Ellipsis,
+  Eye,
+  EyeOff,
   Hammer,
   type LucideIcon,
   MessageCircle,
@@ -105,10 +107,14 @@ export function Dock({
   panel,
   unread,
   onToggle,
+  hudHidden,
+  onToggleHud,
 }: {
   panel: PanelId | null;
   unread: number;
   onToggle: (id: PanelId, from: HTMLElement) => void;
+  hudHidden: boolean;
+  onToggleHud: () => void;
 }) {
   const media = useMedia();
   const phone = usePhone();
@@ -139,6 +145,12 @@ export function Dock({
       : []),
     soonMenuItem("fund", "Quỹ xóm", Coins),
     ...(phone ? [] : [soonMenuItem("edit", "Chỉnh đồ vật", Hammer)]),
+    {
+      key: "hud",
+      label: hudHidden ? "Hiện giao diện (H)" : "Ẩn giao diện (H)",
+      icon: hudHidden ? Eye : EyeOff,
+      onSelect: onToggleHud,
+    },
     { key: "devices", label: "Cài đặt thiết bị", icon: Settings, onSelect: () => setSettingsOpen(true) },
   ];
 

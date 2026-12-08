@@ -768,3 +768,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: presets 2, 1, 0.5 (decision of the same day), then linear filtering at 0.5.
 - Decision: the presets are 2 and 1 only; the minimum zoom is 1 and it is the default on every screen size. The minimap no longer has a "Xem toàn cảnh" button and the Z shortcut for overview is removed; the minimap shows the whole map.
 - Reason: at 0.5 nearest filtering drops every other pixel, so 1 px lines come out thick in some places and thin in others. Linear filtering at 0.5 fixed objects and characters but washed out the colours of the GPU tile layers (tested), and no other cheap fix exists (mipmaps need power-of-two textures).
+
+## Hide the HUD (project owner decided 08/12/2026)
+
+- Original choice: the spec had no way to hide the HUD; only the minimap "can be hidden".
+- Decision: key H or "Ẩn giao diện" in the dock "…" menu hides the space card, room chip, video strip, account cluster and minimap. The dock, the side panel and notices (door, knock, connection) stay. The choice is stored per device (`xom.hud.hidden`).
+- Reason: players want a clean view of the map.
