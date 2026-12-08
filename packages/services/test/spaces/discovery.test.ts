@@ -227,15 +227,20 @@ describe("F-ADM-01/03: discovery, join and open zones", () => {
     expect(await codeOf(joinSpace(deps, f.outsider, f.spaceId))).toBe("not_found");
   });
 
-  test("approval xóm refuses joinSpace with 403; open still joins; unlisted and private unchanged", async () => {
+  test("approval xóm refuses newcomers with 403 and gives members their Member back; open still joins; unlisted and private unchanged", async () => {
     const f = await fixture();
     const joiner = (await signUp("approval")).user.id;
-    expect((await joinSpace(deps, joiner, f.spaceId)).role).toBe("member");
+    const first = await joinSpace(deps, joiner, f.spaceId);
+    expect(first.role).toBe("member");
 
     await deps.db
       .update(schema.spaces)
       .set({ joinPolicy: "approval" })
       .where(eq(schema.spaces.id, f.spaceId));
+    expect(await joinSpace(deps, joiner, f.spaceId)).toEqual(first);
+    const admin = await joinSpace(deps, f.admin, f.spaceId);
+    expect(admin.role).toBe("admin");
+    expect(await joinSpace(deps, f.admin, f.spaceId)).toEqual(admin);
     const newcomer = (await signUp("waiting")).user.id;
     expect(await codeOf(joinSpace(deps, newcomer, f.spaceId))).toBe("forbidden");
     await deps.db

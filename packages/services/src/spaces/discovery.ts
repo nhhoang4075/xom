@@ -86,12 +86,13 @@ export async function joinSpace(deps: Pick<Deps, "db">, userId: string, spaceId:
       .from(spaceBans)
       .where(and(eq(spaceBans.spaceId, spaceId), eq(spaceBans.userId, userId)));
     if (ban) throw forbidden("Bạn đã bị cấm khỏi xóm này.");
-    if (space.joinPolicy === "approval") throw forbidden("Xóm này cần được duyệt. Hãy gửi yêu cầu tham gia.");
     const [existing] = await tx
       .select({ userId: spaceMembers.userId })
       .from(spaceMembers)
       .where(and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, userId)));
     if (!existing) {
+      if (space.joinPolicy === "approval")
+        throw forbidden("Xóm này cần được duyệt. Hãy gửi yêu cầu tham gia.");
       const [total] = await tx
         .select({ value: count() })
         .from(spaceMembers)
