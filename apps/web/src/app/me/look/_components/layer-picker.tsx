@@ -9,7 +9,7 @@ import styles from "./layer-picker.module.css";
 import { LookOption } from "./look-option.tsx";
 
 export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: Look) => void }) {
-  const [layer, setLayer] = useState<LookLayer>("outfit");
+  const [layer, setLayer] = useState<LookLayer>("body");
   const part = look[layer];
   const current = stylesOf(layer).find((item) => item.itemKey === part?.itemKey);
 
@@ -21,45 +21,47 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
         onValueChange={setLayer}
         options={[
           { value: "body", label: "Tông da" },
-          { value: "outfit", label: "Trang phục" },
           { value: "hair", label: "Tóc" },
+          { value: "outfit", label: "Trang phục" },
         ]}
       />
-      <div className={styles.grid}>
-        {isOptional(layer) ? (
-          <LookOption
-            label="Không tóc"
-            look={withStyle(look, layer, null)}
-            selected={part === null}
-            onSelect={onChange}
-          />
+      <div className={styles.choices}>
+        <div className={styles.grid}>
+          {isOptional(layer) ? (
+            <LookOption
+              label="Không tóc"
+              look={withStyle(look, layer, null)}
+              selected={part === null}
+              onSelect={onChange}
+            />
+          ) : null}
+          {stylesOf(layer).map((item) => (
+            <LookOption
+              key={item.itemKey}
+              label={item.name}
+              look={withStyle(look, layer, item)}
+              selected={part?.itemKey === item.itemKey}
+              onSelect={onChange}
+            />
+          ))}
+        </div>
+        {layer !== "body" && current && current.variants.length > 1 ? (
+          <>
+            <h2 className={styles.heading}>Màu</h2>
+            <div className={styles.grid}>
+              {current.variants.map((variant) => (
+                <LookOption
+                  key={variant}
+                  label={`${current.name}, màu ${variant}`}
+                  look={withVariant(look, layer, variant)}
+                  selected={look[layer]?.variant === variant}
+                  onSelect={onChange}
+                />
+              ))}
+            </div>
+          </>
         ) : null}
-        {stylesOf(layer).map((item) => (
-          <LookOption
-            key={item.itemKey}
-            label={item.name}
-            look={withStyle(look, layer, item)}
-            selected={part?.itemKey === item.itemKey}
-            onSelect={onChange}
-          />
-        ))}
       </div>
-      {layer !== "body" && current && current.variants.length > 1 ? (
-        <>
-          <h2 className={styles.heading}>Màu</h2>
-          <div className={styles.grid}>
-            {current.variants.map((variant) => (
-              <LookOption
-                key={variant}
-                label={`${current.name}, màu ${variant}`}
-                look={withVariant(look, layer, variant)}
-                selected={look[layer]?.variant === variant}
-                onSelect={onChange}
-              />
-            ))}
-          </div>
-        </>
-      ) : null}
     </div>
   );
 }

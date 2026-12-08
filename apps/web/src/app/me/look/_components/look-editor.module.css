@@ -1,8 +1,9 @@
 .layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
-  align-items: start;
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--xom-space-4);
+  height: clamp(520px, calc(100dvh - 160px), 640px);
 }
 
 .panel {
@@ -10,10 +11,24 @@
   flex-direction: column;
   gap: var(--xom-space-5);
   min-width: 0;
+  min-height: 0;
   padding: var(--xom-space-5);
   border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-xl);
   background: var(--xom-color-surface);
+}
+
+.tabs {
+  flex: 1;
+  min-height: 0;
+}
+
+.tabs > [role="tabpanel"][data-state="active"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .actions {
@@ -27,5 +42,11 @@
 @media (max-width: 767px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    height: auto;
+  }
+
+  .panel {
+    height: 70dvh;
   }
 }

@@ -1,16 +1,29 @@
 .picker {
   display: flex;
   flex-direction: column;
+  flex: 1;
   align-items: flex-start;
   gap: var(--xom-space-4);
+  min-height: 0;
   padding-top: var(--xom-space-4);
+}
+
+.choices {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--xom-space-4);
+  align-self: stretch;
+  min-height: 0;
+  padding: var(--xom-space-1);
+  overflow-y: auto;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  flex: none;
   gap: var(--xom-space-2);
-  width: 100%;
 }
 
 .heading {

@@ -36,6 +36,7 @@ export function LookEditor({ saved }: { saved: Look }) {
       <LookPreview look={look} onRandom={() => setLook(randomLook())} />
       <div className={styles.panel}>
         <Tabs
+          className={styles.tabs}
           label="Diện mạo và đồ mặc"
           items={[
             { value: "look", label: "Diện mạo", content: <LayerPicker look={look} onChange={setLook} /> },
