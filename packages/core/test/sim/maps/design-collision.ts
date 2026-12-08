@@ -33,12 +33,22 @@ interface DesignItem {
   colliders: { default: DesignShape[]; open?: DesignShape[] };
   interact: DesignShape[];
   pieces: DesignPiece[];
+  elevation?: number;
+}
+
+interface DesignSurface {
+  elevation: number;
+  shape:
+    | { type: "rect"; x: number; y: number; w: number; h: number }
+    | { type: "poly"; points: [number, number][] };
+  blocksGround?: boolean;
 }
 
 export interface DesignExport {
   hitbox: { w: number; h: number; speed: number };
   walls: DesignWallKind[];
   items: DesignItem[];
+  surfaces?: DesignSurface[];
 }
 
 export interface DesignLayout {
@@ -160,7 +170,30 @@ export class DesignCollision {
     for (const wall of exported.walls)
       for (const cell of wall.cells) add({ x: cell.x, y: cell.y }, wall.colliders, [], null);
     for (const item of exported.items)
-      add(item.at, item.colliders, item.interact, item.pieces.find((p) => p.door)?.door ?? null);
+      if (!item.elevation)
+        add(item.at, item.colliders, item.interact, item.pieces.find((p) => p.door)?.door ?? null);
+    for (const surface of exported.surfaces ?? []) {
+      if (!surface.blocksGround) continue;
+      const shape = surface.shape;
+      const ring: Pt[] =
+        shape.type === "rect"
+          ? [
+              [shape.x, shape.y],
+              [shape.x + shape.w, shape.y],
+              [shape.x + shape.w, shape.y + shape.h],
+              [shape.x, shape.y + shape.h],
+            ]
+          : shape.points;
+      const xs = ring.map((q) => q[0]);
+      const ys = ring.map((q) => q[1]);
+      this.objects.push({
+        door: null,
+        bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+        closed: [ring],
+        open: null,
+        interact: [],
+      });
+    }
     this.doors = [...new Set(this.objects.map((o) => o.door).filter((d): d is string => d !== null))];
   }
 
