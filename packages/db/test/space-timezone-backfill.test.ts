@@ -46,6 +46,8 @@ const OWNERS: [n: number, label: string, settings: unknown][] = [
   [4, "no time zone", { theme: "dark" }],
   [5, "no settings row", null],
   [6, "already set", { timeZone: "Europe/Paris" }],
+  [7, "lowercase alias", { timeZone: "europe/kiev" }],
+  [8, "unknown", { timeZone: "Mars/Base" }],
 ];
 
 beforeAll(async () => {
@@ -85,16 +87,18 @@ afterAll(async () => {
 });
 
 describe("migration 0017: every existing xóm gets a time zone", () => {
-  test("the owner's canonical time zone is used; anything else falls back to Asia/Ho_Chi_Minh; a set one is kept", async () => {
+  test("the owner's time zone is matched ignoring letter case and aliases; anything else falls back to Asia/Ho_Chi_Minh; a set one is kept", async () => {
     const rows: { id: string; timezone: string | null }[] =
       await raw`SELECT id, timezone FROM spaces ORDER BY id`;
     expect(rows.map((r) => r.timezone)).toEqual([
       "Asia/Tokyo",
-      "Asia/Ho_Chi_Minh",
+      "Asia/Tokyo",
       "Asia/Ho_Chi_Minh",
       "Asia/Ho_Chi_Minh",
       "Asia/Ho_Chi_Minh",
       "America/New_York",
+      "Europe/Kyiv",
+      "Asia/Ho_Chi_Minh",
     ]);
   });
 });

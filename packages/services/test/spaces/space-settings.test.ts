@@ -83,7 +83,7 @@ describe("F-ADM-01 PATCH /spaces/:spaceId", () => {
 });
 
 describe("F-ADM-03 xóm time zone (spec/02 §6.5)", () => {
-  test("a new xóm takes the creator's time zone; a missing or non-canonical one falls back to Asia/Ho_Chi_Minh", async () => {
+  test("a new xóm takes the creator's time zone, matched ignoring letter case and aliases; a missing or unknown one falls back to Asia/Ho_Chi_Minh", async () => {
     const tokyo = (await signUp("tokyo")).user.id;
     await deps.db
       .insert(userSettings)
@@ -94,6 +94,16 @@ describe("F-ADM-03 xóm time zone (spec/02 §6.5)", () => {
       .insert(userSettings)
       .values({ userId: lower, settings: { timeZone: "asia/tokyo" } })
       .onConflictDoUpdate({ target: userSettings.userId, set: { settings: { timeZone: "asia/tokyo" } } });
+    const alias = (await signUp("alias")).user.id;
+    await deps.db
+      .insert(userSettings)
+      .values({ userId: alias, settings: { timeZone: "europe/kiev" } })
+      .onConflictDoUpdate({ target: userSettings.userId, set: { settings: { timeZone: "europe/kiev" } } });
+    const unknown = (await signUp("unknown")).user.id;
+    await deps.db
+      .insert(userSettings)
+      .values({ userId: unknown, settings: { timeZone: "Mars/Base" } })
+      .onConflictDoUpdate({ target: userSettings.userId, set: { settings: { timeZone: "Mars/Base" } } });
     const plain = (await signUp("plain")).user.id;
     const input = {
       name: "Xóm giờ",
@@ -102,7 +112,9 @@ describe("F-ADM-03 xóm time zone (spec/02 §6.5)", () => {
       description: "",
     } as const;
     expect((await createSpace(deps, tokyo, input)).timezone).toBe("Asia/Tokyo");
-    expect((await createSpace(deps, lower, input)).timezone).toBe("Asia/Ho_Chi_Minh");
+    expect((await createSpace(deps, lower, input)).timezone).toBe("Asia/Tokyo");
+    expect((await createSpace(deps, alias, input)).timezone).toBe("Europe/Kyiv");
+    expect((await createSpace(deps, unknown, input)).timezone).toBe("Asia/Ho_Chi_Minh");
     expect((await createSpace(deps, plain, input)).timezone).toBe("Asia/Ho_Chi_Minh");
   });
 

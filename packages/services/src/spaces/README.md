@@ -36,7 +36,7 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 - `listMySpaces` shows pinned spaces first, then newest by join date.
 - `getSpace`: public and unlisted spaces are visible to anyone; a private one only to members, others get `not_found`.
 - `toSpace` returns `joinPolicy` and the effective `timezone`: a pending time zone whose `timezone_effective_at` has passed is already the effective one when read (`settleSpaceTimezone`), even before a write stores it. A xóm with no time zone (a row inserted without one) has no `timezone` in the DTO.
-- `createSpace` stores the creator's effective time zone (`user_settings.settings.timeZone`). A value that is not in the fixed list of `SpaceTimezone` (lowercase, alias, unknown) or a missing one gives `Asia/Ho_Chi_Minh`, the default of `UserSettings.timeZone`. Migration `0017_backfill_space_timezone` applies the same rule once to every existing xóm, from its owner.
+- `createSpace` stores the creator's effective time zone (`user_settings.settings.timeZone`). It is read with `matchTimeZone`, as `UserSettings` reads it: letter case is ignored and an alias becomes its canonical name (`asia/saigon` gives `Asia/Ho_Chi_Minh`); an unknown or missing value gives `Asia/Ho_Chi_Minh`, the default of `UserSettings.timeZone`. Migration `0017_backfill_space_timezone` applies the same rule once to every existing xóm, from its owner.
 
 ## Editing a xóm (`updateSpace`)
 

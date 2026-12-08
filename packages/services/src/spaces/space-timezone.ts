@@ -1,7 +1,7 @@
 import type { SpaceTimezoneState } from "@xom/core/rules";
 import { settleSpaceTimezone } from "@xom/core/rules";
 import { schema } from "@xom/db";
-import { SpaceTimezone } from "@xom/protocol";
+import { matchTimeZone } from "@xom/protocol";
 import { eq } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { DEFAULT_USER_SETTINGS } from "#src/users/settings.ts";
@@ -32,5 +32,5 @@ export async function creatorTimezone(deps: Pick<Deps, "db">, userId: string): P
     .from(schema.userSettings)
     .where(eq(schema.userSettings.userId, userId));
   const stored = row?.settings.timeZone;
-  return SpaceTimezone.safeParse(stored).success ? (stored as string) : DEFAULT_USER_SETTINGS.timeZone;
+  return (typeof stored === "string" ? matchTimeZone(stored) : null) ?? DEFAULT_USER_SETTINGS.timeZone;
 }
