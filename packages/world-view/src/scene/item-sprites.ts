@@ -10,7 +10,7 @@ import {
   type RenderItem,
   type RenderMap,
 } from "#src/maps/render-map.ts";
-import { DEPTH, itemDepth } from "#src/scene/depth.ts";
+import { floorDepth, itemDepth } from "#src/scene/depth.ts";
 import { ensureShadowTexture, SHADOW_TEXTURE_KEY } from "#src/scene/shadow-texture.ts";
 
 interface DoorSprite {
@@ -60,7 +60,7 @@ export class ItemSprites {
     scene.add
       .image(item.shadow.x, item.shadow.y, SHADOW_TEXTURE_KEY)
       .setDisplaySize(item.shadow.w, item.shadow.h)
-      .setDepth(DEPTH.shadows);
+      .setDepth(floorDepth(item.elevation ?? 0));
   }
 
   private addSprite(scene: Phaser.Scene, item: RenderItem, textureKey: string, kind: ItemKind): void {

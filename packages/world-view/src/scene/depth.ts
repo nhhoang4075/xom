@@ -33,13 +33,20 @@ export function wallTileDepth(tx: number, sortY: number): number {
   return worldDepth(tx * TILE_PX, sortY) + WALL_TIE_BUMP;
 }
 
-export function itemDepth(item: Pick<RenderItem, "group" | "x" | "sortY" | "wallSortY" | "layer">): number {
+export function floorDepth(elevation: number): number {
+  return elevation > 0 ? DEPTH.sortedBase + elevation * ELEVATION_DEPTH_STEP : DEPTH.shadows;
+}
+
+export function itemDepth(
+  item: Pick<RenderItem, "group" | "x" | "sortY" | "wallSortY" | "layer" | "elevation">,
+): number {
+  const elevation = item.elevation ?? 0;
   switch (item.group) {
     case "floor-decor":
-      return DEPTH.floorDecor;
+      return elevation > 0 ? floorDepth(elevation) : DEPTH.floorDecor;
     case "wall-decor":
-      return worldDepth(item.x, item.wallSortY ?? item.sortY, item.layer) + WALL_DECOR_LIFT;
+      return worldDepth(item.x, item.wallSortY ?? item.sortY, item.layer, elevation) + WALL_DECOR_LIFT;
     case "sorted":
-      return worldDepth(item.x, item.sortY, item.layer);
+      return worldDepth(item.x, item.sortY, item.layer, elevation);
   }
 }

@@ -32,6 +32,7 @@ export interface ExportedPiece {
 export interface ExportedItem {
   key: string;
   sortY?: number;
+  elevation?: number;
   at: { x: number; y: number };
   pieces: readonly ExportedPiece[];
   colliders: { default: readonly CollisionShape[] };
@@ -299,6 +300,7 @@ export function buildTeamOfficeItems(
       sortY: entry.sortY === undefined ? footprintBottomY(footprint) : sortLineY(entry.at.y, entry.sortY),
       ...(wallSortY === undefined ? {} : { wallSortY }),
       layer: Math.max(...entry.pieces.map((p) => p.z ?? 0)),
+      ...(entry.elevation ? { elevation: entry.elevation } : {}),
       ...(shadow ? { shadow } : {}),
       ...(doorKey === undefined ? {} : { doorKey }),
     };

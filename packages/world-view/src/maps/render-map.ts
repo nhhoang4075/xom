@@ -96,6 +96,7 @@ export interface RenderItem {
   sortY: number;
   wallSortY?: number;
   layer: number;
+  elevation?: number;
   shadow?: ItemShadow;
   doorKey?: string;
 }
