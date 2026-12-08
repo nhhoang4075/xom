@@ -3884,7 +3884,7 @@ paths:
       tags:
         - members
       summary: Join a public or unlisted space (become a member)
-      description: "Minimum permission: public or unlisted space; a free slot unless already a member."
+      description: "Minimum permission: public or unlisted space with joinPolicy open (approval: 403, use createJoinRequest); a free slot unless already a member."
       x-xom-auth: user
       security:
         - bearer: []

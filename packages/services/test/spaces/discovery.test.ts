@@ -227,6 +227,43 @@ describe("F-ADM-01/03: discovery, join and open zones", () => {
     expect(await codeOf(joinSpace(deps, f.outsider, f.spaceId))).toBe("not_found");
   });
 
+  test("approval xóm refuses joinSpace with 403; open still joins; unlisted and private unchanged", async () => {
+    const f = await fixture();
+    const joiner = (await signUp("approval")).user.id;
+    expect((await joinSpace(deps, joiner, f.spaceId)).role).toBe("member");
+
+    await deps.db
+      .update(schema.spaces)
+      .set({ joinPolicy: "approval" })
+      .where(eq(schema.spaces.id, f.spaceId));
+    const newcomer = (await signUp("waiting")).user.id;
+    expect(await codeOf(joinSpace(deps, newcomer, f.spaceId))).toBe("forbidden");
+    await deps.db
+      .update(schema.spaces)
+      .set({ visibility: "unlisted" })
+      .where(eq(schema.spaces.id, f.spaceId));
+    expect(await codeOf(joinSpace(deps, newcomer, f.spaceId))).toBe("forbidden");
+    const rows = await deps.db
+      .select()
+      .from(schema.spaceMembers)
+      .where(and(eq(schema.spaceMembers.spaceId, f.spaceId), eq(schema.spaceMembers.userId, newcomer)));
+    expect(rows).toHaveLength(0);
+
+    await deps.db
+      .insert(schema.spaceBans)
+      .values({ spaceId: f.spaceId, userId: newcomer, bannedBy: f.owner });
+    expect(await codeOf(joinSpace(deps, newcomer, f.spaceId))).toBe("forbidden");
+    await deps.db.update(schema.spaces).set({ visibility: "private" }).where(eq(schema.spaces.id, f.spaceId));
+    expect(await codeOf(joinSpace(deps, newcomer, f.spaceId))).toBe("not_found");
+
+    await deps.db
+      .update(schema.spaces)
+      .set({ visibility: "public", joinPolicy: "open" })
+      .where(eq(schema.spaces.id, f.spaceId));
+    const later = (await signUp("open")).user.id;
+    expect((await joinSpace(deps, later, f.spaceId)).role).toBe("member");
+  });
+
   test("all member roles can list open zones; outsiders cannot read member resources", async () => {
     const f = await fixture();
     for (const actor of [f.owner, f.admin, f.member, f.guest]) {
