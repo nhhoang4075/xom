@@ -12,7 +12,7 @@ import { maxMembersOf } from "./templates.ts";
 const { spaces, spaceMembers, spaceBans } = schema;
 
 export async function listSpaces(
-  deps: Pick<Deps, "db" | "config">,
+  deps: Pick<Deps, "db" | "config" | "clock">,
   viewerId: string | null,
   query: z.output<EndpointMap["listSpaces"]["query"]>,
 ): Promise<{ items: Space[]; nextCursor: string | null }> {
