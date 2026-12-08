@@ -1294,6 +1294,43 @@
     const d = exportData(), dup = (() => { const m = new Map(); for (const it of items) { const k = sig(it); (m.get(it.key) ?? m.set(it.key, new Set()).get(it.key)).add(k); } return [...m.values()].filter((x) => x.size > 1).length; })(), text = JSON.stringify(d, null, 1);
     try { await navigator.clipboard.writeText(text); cinfo(`Đã sao chép JSON của ${d.items.length} đồ (${d.items.filter((i) => Object.values(i.colliders).some((l) => l.length) || i.interact.length).length} đồ đã có hình)${dup ? `. CẢNH BÁO: ${dup} key trùng` : ""}.`); } catch { prompt("Sao chép JSON:", text); }
   });
+  // Nạp lại hình va chạm và vùng tương tác từ collision-export.team_office.json (file xuất trong repo): đồ khớp theo vị trí đặt (at) và số mảnh, ô tường khớp theo key.
+  async function importExportFile() {
+    if (!confirm("Nạp hình va chạm và vùng tương tác từ collision-export.team_office.json? Hình đã vẽ của mọi đồ (cả đồ không có trong file) sẽ bị thay.")) return;
+    let d; try { d = await (await fetch("collision-export.team_office.json")).json(); } catch { cinfo("Không tải được collision-export.team_office.json (mở trang qua máy chủ để đọc được file).", true); return; }
+    const toP = (s) => s.type === "circle" ? { t: "circle", p: [[s.x / WPX, -s.y / WPX], [(s.x + s.r) / WPX, -s.y / WPX]] } : s.type === "rect" ? { t: "rect", p: [[s.x / WPX, -s.y / WPX], [(s.x + s.w) / WPX, -(s.y + s.h) / WPX]] } : { t: "poly", p: s.points.map(([x, y]) => [x / WPX, -y / WPX]) };
+    const shapes = (l) => (l ?? []).map(toP);
+    const apply = (it, e) => {
+      it.key = e.key; if (e.name) it.name = e.name; else delete it.name; it.fn = e.function || "";
+      it.collider = shapes(e.colliders.default); for (const k of Object.keys(it)) if (k.startsWith("collider@")) delete it[k];
+      for (const [st, l] of Object.entries(e.colliders)) if (st !== "default") it["collider@" + st] = shapes(l);
+      it.interact = shapes(e.interact); if (e.sortYAuto === false) it.sortY = -e.sortY / WPX; else delete it.sortY;
+    };
+    csnap(); const pm = pieceMap(), wallBy = new Map(d.walls.map((w) => [w.key, w])), pool = d.items.map((e) => ({ e, used: false }));
+    let nI = 0, nW = 0, miss = 0; const matched = new Set();
+    for (const it of items) {
+      if (it.special) { const w = wallBy.get(it.key); if (w) { apply(it, { key: it.key, name: w.name, function: it.fn, colliders: w.colliders, interact: [], sortY: w.sortY, sortYAuto: w.sortYAuto }); nW++; } continue; }
+      const a = geom(it, pm); if (!a) continue;
+      const hit = pool.find((q) => !q.used && Math.abs(q.e.at.x - a.x * WPX) <= 1 && Math.abs(q.e.at.y - a.y * WPX) <= 1 && q.e.pieces.length === it.pieces.length);
+      if (hit) { hit.used = true; apply(it, hit.e); matched.add(it); nI++; }
+    }
+    for (const q of pool.filter((x) => !x.used && x.e.pieces.length > 1)) { // đồ nhiều mảnh: gom các đồ một mảnh đang nằm đúng chỗ các mảnh của nó
+      const found = [];
+      for (const pc of q.e.pieces) {
+        const bx = (q.e.at.x + pc.dx) / WPX, by = q.e.at.y / WPX - pc.dy / WPX;
+        const it = items.find((i) => !i.special && !matched.has(i) && !found.includes(i) && i.pieces.length === 1 && (() => { const o = pm.get(i.pieces[0]), b = o && objBox(o); return o && o.f === pc.f && Math.abs(b.x - bx) <= 0.5 && Math.abs(b.y + b.h - by) <= 0.5; })());
+        if (!it) { found.length = 0; break; } found.push(it);
+      }
+      if (found.length !== q.e.pieces.length) continue;
+      const [first, ...rest] = found; first.pieces = found.flatMap((i) => i.pieces); items = items.filter((i) => !rest.includes(i)); apply(first, q.e); matched.add(first); q.used = true; nI++;
+    }
+    miss = items.filter((i) => !i.special && !matched.has(i)).length;
+    for (const i of items) if (!i.special && !matched.has(i)) { i.collider = []; i.interact = []; for (const k of Object.keys(i)) if (k.startsWith("collider@")) delete i[k]; }
+    cpersist(); csel = null; cshape = null; renderList();
+    cinfo(`Đã nạp ${nI} đồ và ${nW} ô tường từ file xuất. ${miss} đồ trong trang không khớp, ${pool.filter((q) => !q.used).length} đồ trong file không khớp.`, miss > 0);
+    setTimeout(() => location.reload(), 600);
+  }
+  { const b = document.createElement("button"); b.className = "ib"; b.id = "cimport"; b.dataset.tip = "Nạp từ file xuất trong repo"; b.setAttribute("aria-label", "Nạp từ file xuất trong repo"); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>'; $("cexport").before(b); b.addEventListener("click", importExportFile); }
   window.__xomCollide = { setWalker: (x, y) => { walker.x = x; walker.y = y; }, msel, updMulti, mergeSelected, state: () => ({ cmode, walk, ctool, csel: csel?.key, cdraft, cshape }), exportData, items: () => items, placed: () => placed, autoGroup, blockedAt, setHitbox: (w, h) => { hitbox.w = w; hitbox.h = h; }, pickShape: (i) => { cshape = { list: "collider", idx: i }; } }; // để kiểm thử từ console
 
   const ZKEY = "xom.team_office.rects.v1" + SUF, zundo = [];
