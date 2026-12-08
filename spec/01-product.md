@@ -120,7 +120,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 
 | Code | Priority | Feature | Acceptance criteria | Depends on | Old code |
 |---|---|---|---|---|---|
-| F-COL-01 | P0 | Whiteboard (tldraw) attached to a `whiteboard` item, cursors with name and colour | 10 people drawing at once, strokes appear on other machines ≤ 300 ms; drawing still works without network, and merges by itself without losing strokes when the network returns; reopening the next day it is unchanged | F-WLD-09 | D2 |
+| F-COL-01 | P0 | Whiteboard (Excalidraw) attached to a `whiteboard` item, cursors with name and colour | 10 people drawing at once, strokes appear on other machines ≤ 300 ms; drawing still works without network, and merges by itself without losing strokes when the network returns; reopening the next day it is unchanged | F-WLD-09 | D2 |
 | F-COL-02 | P0 | Rich text notes (Tiptap) attached to a `note_board` | Autosave (debounce 2 s, at most 10 s); edit offline then sync | F-WLD-09 | D3 |
 | F-COL-03 | P1 | Minutes: an ongoing event opens a note by itself as the minutes, attached to the event | The note is created ≤ 5 s after the event starts (if the event host turned it on) | F-CAL-01 | |
 | F-COL-04 | P1 | History: who entered a zone when, for how long; a whiteboard picture when a gathering ends | Included in the recap; only members can view | F-GAM-02 | D4 |
@@ -316,7 +316,7 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 
 | Sprint | Weeks | Goal | Features |
 |---|---|---|---|
-| S0 · Foundations | 1–2 | Bun monorepo, Railway + Cloudflare + LiveKit Cloud, first contract, first Tiled map in Phaser 4, trying tldraw + Yjs | (infrastructure), F-WLD-01 (prototype) |
+| S0 · Foundations | 1–2 | Bun monorepo, Railway + Cloudflare + LiveKit Cloud, first contract, first Tiled map in Phaser 4, trying Excalidraw + Yjs | (infrastructure), F-WLD-01 (prototype) |
 | S1 · Walking around | 3–4 | Sign-in, profile, creating a xóm, walking together | F-ACC-01, F-ACC-03, F-ACC-09, F-SOC-01, F-ADM-01, F-WLD-01, 02, 03, 04, 17, F-MED-03 |
 | S2 · Meeting each other | 5–6 | Proximity, zones, room lock, chat; k6 for the world | F-MED-01, 02, 04, 06, 12, F-WLD-05, 06, 07, 08, 10, F-CHT-01, 02, 03, 04, F-ADM-02, 03 → **M1 (internal alpha)** |
 | S3 · Doing things together + core economy | 7–8 | Whiteboard, notes, document cabinet, focus sessions, wallet/ledger, rewards, shop | F-COL-01, 02, F-WLD-09, F-FIL-01, 02, 04, F-FOC-01, 02, F-ECO-01–06, F-GAM-02 |
@@ -358,3 +358,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.8 | 07/12/2026 | §6: sitting and waving avatar animations listed as dropped (decided by the project owner, see `_decisions.md`) |
 | 0.9 | 07/12/2026 | Security and F-MED-02: the LiveKit token lives 10 minutes (decided by the project owner, see `_decisions.md`) |
 | 0.10 | 07/12/2026 | F-ADM-04: the zone mode is no longer a setting (decided by the project owner, see `_decisions.md`) |
+| 0.11 | 08/12/2026 | F-COL-01 and S0: the whiteboard is drawn with Excalidraw instead of tldraw (decided by the project owner, see `_decisions.md`) |
