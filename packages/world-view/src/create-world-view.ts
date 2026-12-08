@@ -21,7 +21,6 @@ export interface WorldView {
   setCollisionDebug(visible: boolean): void;
   zoomIn(): void;
   zoomOut(): void;
-  zoomOverview(): void;
   viewRect(): ViewRect | null;
   destroy(): void;
 }
@@ -51,7 +50,6 @@ export function createWorldView(options: WorldViewOptions): WorldView {
     setCollisionDebug: (visible) => scene.setCollisionDebug(visible),
     zoomIn: () => scene.zoomStep("in"),
     zoomOut: () => scene.zoomStep("out"),
-    zoomOverview: () => scene.zoomOverview(),
     viewRect: () => scene.viewRect(),
     destroy: () => game.destroy(true),
   };

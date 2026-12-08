@@ -763,8 +763,8 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: only 2, 1 and 0.5 remain. The fit-the-map zoom is removed and screens under 480 px start at 0.5. The minimap button "Xem toàn cảnh" goes to 0.5.
 - Reason: the art is 32 px per tile, so only whole ratios (2, 1, 0.5) keep every pixel the same size; the other zooms make pixels uneven and blurry.
 
-## Smooth filtering at zoom 0.5 (project owner decided 08/12/2026)
+## Minimum zoom 1: no zoom below the art size (project owner decided 08/12/2026)
 
-- Original choice: `pixelArt: true` (nearest filtering) at every zoom.
-- Decision: at zoom 0.5 the world textures use linear filtering; at 1 and 2 they stay nearest.
-- Reason: at 0.5 nearest filtering drops every other pixel, so 1 px lines come out thick in some places and thin in others. Linear filtering keeps them even, at the cost of a softer look.
+- Original choice: presets 2, 1, 0.5 (decision of the same day), then linear filtering at 0.5.
+- Decision: the presets are 2 and 1 only; the minimum zoom is 1 and it is the default on every screen size. The minimap no longer has a "Xem toàn cảnh" button and the Z shortcut for overview is removed; the minimap shows the whole map.
+- Reason: at 0.5 nearest filtering drops every other pixel, so 1 px lines come out thick in some places and thin in others. Linear filtering at 0.5 fixed objects and characters but washed out the colours of the GPU tile layers (tested), and no other cheap fix exists (mipmaps need power-of-two textures).

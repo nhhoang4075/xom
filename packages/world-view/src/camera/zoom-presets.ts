@@ -1,6 +1,6 @@
-export const ZOOM_PRESETS = [2, 1, 0.5] as const;
+export const ZOOM_PRESETS = [2, 1] as const;
 
-export const MIN_ZOOM = 0.5;
+export const MIN_ZOOM = 1;
 
 export interface Size {
   width: number;

@@ -21,7 +21,7 @@ Run: `bun test packages/world-view`.
 
 - Test names follow the language of the behaviour they check: English.
 - The team_office test reads `design/` directly, so it fails when the committed `team-office.render.json` is stale. Fix it with `bun run maps:build`.
-- Values that come from `spec/12-world.md` (zoom 1 = 32 px per tile, 0.5 under 480 px, the zoom presets, depth table, occlusion alpha 0.35) are written into the tests as literals, so a change to the spec shows up as a failing test.
+- Values that come from `spec/12-world.md` (zoom 1 = 32 px per tile, the zoom presets, depth table, occlusion alpha 0.35) are written into the tests as literals, so a change to the spec shows up as a failing test.
 
 ## Testing scope
 

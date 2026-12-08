@@ -3,7 +3,7 @@
 import { TILE_PX, templateMap } from "@xom/core/sim";
 import { Button, Icon } from "@xom/ui";
 import type { ViewRect, WorldView } from "@xom/world-view";
-import { Maximize, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useState } from "react";
 import { MapPreview } from "#src/components/map-preview.tsx";
 import type { WorldModel } from "#src/lib/world/model.ts";
@@ -97,15 +97,6 @@ export function Minimap({
           onClick={() => viewRef.current?.zoomIn()}
         >
           <Icon icon={Plus} size={16} />
-        </Button>
-        <Button
-          variant="icon"
-          size="sm"
-          shape="pill"
-          aria-label="Xem toàn cảnh"
-          onClick={() => viewRef.current?.zoomOverview()}
-        >
-          <Icon icon={Maximize} size={16} />
         </Button>
       </div>
     </section>

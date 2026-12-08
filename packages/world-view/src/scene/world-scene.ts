@@ -11,12 +11,10 @@ import { DoorStates } from "#src/items/door-states.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
 import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
-import { DOT_TEXTURE_KEY } from "#src/scene/dot-texture.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
 import { NameTags } from "#src/scene/name-tags.ts";
 import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
 import { PathOverlay } from "#src/scene/path-overlay.ts";
-import { SHADOW_TEXTURE_KEY } from "#src/scene/shadow-texture.ts";
 import { addTileLayers, loadTilesets } from "#src/scene/tile-layers.ts";
 import { WallSprites } from "#src/scene/wall-sprites.ts";
 import { ZoneOverlay } from "#src/scene/zone-overlay.ts";
@@ -81,9 +79,6 @@ export class WorldScene extends Phaser.Scene {
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
     this.zoomState = new ZoomState();
-    this.textures.on(Phaser.Textures.Events.ADD, (key: string, texture: Phaser.Textures.Texture) =>
-      this.filterFor(key, texture),
-    );
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(map.outside);
@@ -125,32 +120,9 @@ export class WorldScene extends Phaser.Scene {
     return { width: this.scale.width, height: this.scale.height };
   }
 
-  private smoothTextures = false;
-
-  private filterFor(key: string, texture: Phaser.Textures.Texture): void {
-    if (
-      key === SHADOW_TEXTURE_KEY ||
-      key === DOT_TEXTURE_KEY ||
-      key.startsWith("__") ||
-      key.startsWith("tileset-")
-    )
-      return;
-    texture.setFilter(
-      this.smoothTextures ? Phaser.Textures.FilterMode.LINEAR : Phaser.Textures.FilterMode.NEAREST,
-    );
-  }
-
-  private updateSmoothing(zoom: number): void {
-    const smooth = zoom < 1;
-    if (smooth === this.smoothTextures) return;
-    this.smoothTextures = smooth;
-    for (const key of this.textures.getTextureKeys()) this.filterFor(key, this.textures.get(key));
-  }
-
   private applyZoom(): void {
     const cam = this.cameras.main;
-    const zoom = this.zoomState.zoom(this.scale.width);
-    this.updateSmoothing(zoom);
+    const zoom = this.zoomState.zoom();
     const bounds = cameraBounds(this.mapPx, this.opts.map.pad * TILE_PX, zoom, this.viewport());
     cam.setZoom(zoom);
     cam.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
@@ -158,11 +130,6 @@ export class WorldScene extends Phaser.Scene {
 
   zoomStep(direction: ZoomDirection): void {
     this.stepZoom(direction);
-  }
-
-  zoomOverview(): void {
-    this.zoomState.overview();
-    this.applyZoom();
   }
 
   viewRect(): ViewRect | null {
@@ -173,7 +140,7 @@ export class WorldScene extends Phaser.Scene {
 
   private stepZoom(direction: ZoomDirection | null): void {
     if (!direction) return;
-    this.zoomState.step(direction, this.scale.width);
+    this.zoomState.step(direction);
     this.applyZoom();
   }
 

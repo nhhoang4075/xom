@@ -155,7 +155,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 | Room chip | Below the xóm card | Room name, room lock, shared rhythm, "Đang có lịch: …" (Scheduled now: …) | Outside rooms: "Sảnh" (Lobby) |
 | Video strip | Top middle | 160×100 video tiles of connected people (nearby or same room), at most 6 tiles + "+n"; button "Xem lưới" (View grid) | You are always the first tile (the same size as the others, can be hidden) |
 | Wallet and notifications | Top right | Xu wallet chip, bell, profile photo (menu: profile, look, status, settings, sign out) | "+5 Xu" flies out of the wallet chip |
-| Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + "Xem toàn cảnh" (Overview) | Can be hidden |
+| Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + | Can be hidden |
 | Dock | Bottom middle | Mic, camera, screen share, emote · focus · chat, people, document cabinet, calendar, shop, "Thêm" (More) (xóm fund, edit items, device settings) | Unread badge on the chat icon |
 | Right panel | Right | One of: Chat · Người (People) · Tủ tài liệu (Document cabinet) · Kệ tài liệu (Document shelf) · Lịch (Calendar) · Cửa hàng (Shop) · Quỹ xóm (Xóm fund) · Ví (Wallet) | Entering a room with a shelf: the shelf opens by itself (collapsed) |
 | Overlay | Full screen | Whiteboard, note, video grid view, enlarged screen share | The video strip shrinks into a column in the right corner |
