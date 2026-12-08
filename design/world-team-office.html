@@ -198,7 +198,7 @@
         </div>
         <div id="etoolname"></div>
       </section>
-      <section class="card"><div class="tbar"><label class="srow">Bước dính (px) <select id="esnap"><option>1</option><option selected>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select></label><button id="eundo">Hoàn tác</button><button id="edel">Xoá phần tử đang chọn</button></div></section>
+      <section class="card"><div class="tbar"><label class="srow">Bước dính (px) <select id="esnap"><option>1</option><option selected>2</option><option>4</option><option>8</option><option>16</option><option>32</option></select></label><button id="esave">Lưu vào repo</button><button id="eundo">Hoàn tác</button><button id="edel">Xoá phần tử đang chọn</button></div></section>
       <section class="card"><b>Thuộc tính của phần tử đang chọn</b><div id="eprops"></div></section>
       <section class="card"><b id="ecount">Mặt sàn và cầu thang</b><div id="elist"></div></section>
       <div id="ehelp">Mặt sàn ở độ cao từ 1 trở lên; ô "Chặn mặt đất bên dưới" tạo thêm vật cản ở mặt đất bên dưới (sân khấu). Cầu thang: đầu có thanh cam đậm và mũi tên là đầu trên; hai cạnh dài bị chặn, chỉ vào ra ở hai đầu. Mặt sàn đa giác: bấm từng điểm, bấm lại điểm đầu hoặc Enter để khép, Esc để huỷ, Backspace bỏ điểm vừa bấm. Ở chế độ Chọn: kéo điểm để sửa, Shift + bấm điểm để xoá điểm. Đồ ở độ cao nào thì đặt trong Vẽ va chạm.</div>
@@ -1378,15 +1378,15 @@
     const before = byCell(await (await fetch("collision-export.team_office.json", { cache: "no-store" })).json()), after = byCell(next);
     return [...new Set([...before.keys(), ...after.keys()])].filter((k) => before.get(k) !== after.get(k));
   }
-  async function saveToRepo() {
-    cinfo("Đang lưu vào repo…");
+  async function saveToRepo(say = cinfo) {
+    say("Đang lưu vào repo…");
     try {
       const next = exportData(), walls = await changedWallCells(next);
-      if (walls.length && !confirm(`Lần lưu này đổi va chạm hoặc đường xếp lớp của ${walls.length} ô tường (cột,hàng): ${walls.slice(0, 12).join("  ")}${walls.length > 12 ? "  …" : ""}. Bạn có sửa tường không? Bấm Huỷ nếu không.`)) { cinfo("Đã huỷ lưu."); return; }
+      if (walls.length && !confirm(`Lần lưu này đổi va chạm hoặc đường xếp lớp của ${walls.length} ô tường (cột,hàng): ${walls.slice(0, 12).join("  ")}${walls.length > 12 ? "  …" : ""}. Bạn có sửa tường không? Bấm Huỷ nếu không.`)) { say("Đã huỷ lưu."); return; }
       const r = await fetch("/api/collision-export", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(next) });
       const j = await r.json(); const bad = (j.steps ?? []).filter((x) => !x.ok);
-      cinfo(r.ok ? `Đã lưu vào repo và cập nhật dữ liệu bản đồ (${j.steps.map((x) => x.name).join(", ")}).` : `Lưu lỗi: ${(bad[0] ? bad[0].name + ": " + bad[0].output : j.error ?? r.status)}`.slice(0, 300), !r.ok);
-    } catch { cinfo("Không lưu được: mở trang bằng `bun run design` để lưu thẳng vào repo.", true); }
+      say(r.ok ? `Đã lưu vào repo và cập nhật dữ liệu bản đồ (${j.steps.map((x) => x.name).join(", ")}).` : `Lưu lỗi: ${(bad[0] ? bad[0].name + ": " + bad[0].output : j.error ?? r.status)}`.slice(0, 300), !r.ok);
+    } catch { say("Không lưu được: mở trang bằng `bun run design` để lưu thẳng vào repo.", true); }
   }
   async function rebuildFromExport(d) { // trình duyệt chưa có gì: dựng lại các mảnh đã đặt và các đồ từ file xuất (đủ vị trí, mảnh, hình)
     placed = []; items = []; nextId = 1;
@@ -1412,7 +1412,7 @@
     if (!items.some((i) => !i.special && shaped(i)) || (!items.some((i) => i.special && shaped(i)) && d.walls.length)) await importExportFile(true);
   }
   { const b = document.createElement("button"); b.className = "ib"; b.id = "cimport"; b.dataset.tip = "Nạp từ file xuất trong repo"; b.setAttribute("aria-label", "Nạp từ file xuất trong repo"); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>'; $("cexport").before(b); b.addEventListener("click", () => importExportFile(false)); }
-  { const b = document.createElement("button"); b.className = "ib"; b.id = "csave"; b.dataset.tip = "Lưu vào repo (cập nhật cả dữ liệu bản đồ)"; b.setAttribute("aria-label", "Lưu vào repo"); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg>'; $("cexport").before(b); b.addEventListener("click", saveToRepo); }
+  { const b = document.createElement("button"); b.className = "ib"; b.id = "csave"; b.dataset.tip = "Lưu vào repo (cập nhật cả dữ liệu bản đồ)"; b.setAttribute("aria-label", "Lưu vào repo"); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4"/><path d="M8 20v-6h8v6"/></svg>'; $("cexport").before(b); b.addEventListener("click", () => saveToRepo()); }
   window.__xomCollide = { setWalker: (x, y) => { walker.x = x; walker.y = y; }, msel, updMulti, mergeSelected, state: () => ({ cmode, walk, ctool, csel: csel?.key, cdraft, cshape }), exportData, items: () => items, placed: () => placed, autoGroup, blockedAt, setHitbox: (w, h) => { hitbox.w = w; hitbox.h = h; }, pickShape: (i) => { cshape = { list: "collider", idx: i }; } }; // để kiểm thử từ console
 
   const ZKEY = "xom.team_office.rects.v1" + SUF, zundo = [];
@@ -1724,6 +1724,7 @@
   document.querySelectorAll("[data-etool]").forEach((b) => b.addEventListener("click", () => setEtool(b.dataset.etool)));
   const edelete = () => { const c = ecur(); if (!c) return; epush(); if (c.kind === "surface") elev.surfaces = elev.surfaces.filter((o) => o !== c.o); else elev.stairs = elev.stairs.filter((o) => o !== c.o); eid = null; epersist(); renderEprops(); };
   $("edel").addEventListener("click", edelete);
+  $("esave").addEventListener("click", () => saveToRepo(einfo));
   $("eundo").addEventListener("click", () => { const prev = eundo.pop(); if (prev) { eassign(JSON.parse(prev)); if (!ecur()) eid = null; epersist(); renderEprops(); } });
   $("celev").addEventListener("change", () => { if (!csel || csel.special) return; const v = Math.max(0, Math.round(Number($("celev").value)) || 0); csnap(); if (v > 0) csel.elev = v; else delete csel.elev; cpersist(); syncForm(); });
   const efinishPoly = () => {

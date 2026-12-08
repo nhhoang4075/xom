@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "units": "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id. surfaces and stairs: world px, origin at the top-left of the map, y down. surfaces[] {elevation >= 1, shape rect {x,y,w,h}, blocksGround: also add a ground obstacle with the same shape}; stairs[] {stairsKey, rect {x,y,w,h}, lower, upper, upperEnd up|down|left|right}. item elevation: optional, default 0.",
+ "units": "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id. surfaces and stairs: world px, origin at the top-left of the map, y down. surfaces[] {elevation >= 1, shape rect {x,y,w,h}, blocksGround: also add a ground obstacle with the same shape}; stairs[] {stairsKey, rect {x,y,w,h}, lower, upper, upperEnd up|down|left|right}. item elevation: optional, default 0. A surface shape may also be poly {points: [[x,y],...]} in the same world px (at least 3 points, no self-intersection).",
  "hitbox": {
   "w": 26,
   "h": 14,
@@ -6085,11 +6085,41 @@
   {
    "elevation": 1,
    "shape": {
-    "type": "rect",
-    "x": 1536,
-    "y": 128,
-    "w": 224,
-    "h": 64
+    "type": "poly",
+    "points": [
+     [
+      1536,
+      120
+     ],
+     [
+      1528,
+      128
+     ],
+     [
+      1528,
+      194
+     ],
+     [
+      1536,
+      202
+     ],
+     [
+      1760,
+      202
+     ],
+     [
+      1768,
+      194
+     ],
+     [
+      1768,
+      128
+     ],
+     [
+      1760,
+      120
+     ]
+    ]
    },
    "blocksGround": true
   }
@@ -6098,10 +6128,10 @@
   {
    "stairsKey": "stairs_01",
    "rect": {
-    "x": 1504,
+    "x": 1508,
     "y": 128,
-    "w": 32,
-    "h": 32
+    "w": 22,
+    "h": 40
    },
    "lower": 0,
    "upper": 1,
@@ -6110,10 +6140,10 @@
   {
    "stairsKey": "stairs_02",
    "rect": {
-    "x": 1760,
+    "x": 1766,
     "y": 128,
-    "w": 32,
-    "h": 32
+    "w": 22,
+    "h": 40
    },
    "lower": 0,
    "upper": 1,
