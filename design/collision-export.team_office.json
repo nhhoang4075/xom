@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "units": "px thế giới (32 px/ô). sortY: đường sắp xếp chiều sâu (như y_sort_origin của Godot), cùng hệ toạ độ riêng với hình (y lên trên từ đáy-trái của đồ). Hình: gốc ở góc đáy-trái của đồ, x sang phải, y lên trên. at và dx,dy của mảnh: at là góc đáy-trái của đồ trong bản đồ (gốc trên-trái, y xuống); dx,dy là góc đáy-trái mảnh so với gốc đồ (y lên)",
+ "units": "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id.",
  "hitbox": {
   "w": 26,
   "h": 14,
@@ -9,7 +9,8 @@
  "walls": [
   {
    "key": "wall_5a1ff985h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -160,7 +161,8 @@
   },
   {
    "key": "wall_e7280ca5h48",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -215,7 +217,8 @@
   },
   {
    "key": "wall_82c4911dh48",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -238,7 +241,8 @@
   },
   {
    "key": "wall_acf08dc1h48",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -261,7 +265,8 @@
   },
   {
    "key": "wall_93964e85h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -416,7 +421,8 @@
   },
   {
    "key": "wall_f8fcb2b1h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -431,7 +437,8 @@
   },
   {
    "key": "wall_8b469e0dh32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -502,7 +509,8 @@
   },
   {
    "key": "wall_aae0a191h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -521,7 +529,8 @@
   },
   {
    "key": "wall_afb76173h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -580,7 +589,8 @@
   },
   {
    "key": "wall_31426aa5h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -739,7 +749,8 @@
   },
   {
    "key": "wall_db626dfdh32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -774,7 +785,8 @@
   },
   {
    "key": "wall_16d16aa1h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -805,7 +817,8 @@
   },
   {
    "key": "wall_7fd07139h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -820,7 +833,8 @@
   },
   {
    "key": "wall_e26a81a5h48",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -899,7 +913,8 @@
   },
   {
    "key": "wall_46a68e85h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1114,7 +1129,8 @@
   },
   {
    "key": "wall_967631cdh32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1137,7 +1153,8 @@
   },
   {
    "key": "wall_91b7dd21h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1168,7 +1185,8 @@
   },
   {
    "key": "wall_a1723b19h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1183,7 +1201,8 @@
   },
   {
    "key": "wall_282a247dh32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1206,7 +1225,8 @@
   },
   {
    "key": "wall_b37c6bc5h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1349,7 +1369,8 @@
   },
   {
    "key": "wall_f010aad9h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1376,7 +1397,8 @@
   },
   {
    "key": "wall_e635d125h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1403,7 +1425,8 @@
   },
   {
    "key": "wall_86f96691h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1418,7 +1441,8 @@
   },
   {
    "key": "wall_5054ba3dh16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1441,7 +1465,8 @@
   },
   {
    "key": "wall_2df54e49h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1464,7 +1489,8 @@
   },
   {
    "key": "wall_77148a99h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1487,7 +1513,8 @@
   },
   {
    "key": "wall_e2476605h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1738,7 +1765,8 @@
   },
   {
    "key": "wall_c1bf7b19h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
