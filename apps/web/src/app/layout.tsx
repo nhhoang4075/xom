@@ -30,7 +30,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const theme = THEMES.find((candidate) => candidate === themeCookie);
 
   return (
-    <html lang="vi" data-theme={theme === "light" || theme === "dark" ? theme : undefined} style={fontTokens}>
+    <html
+      lang="vi"
+      suppressHydrationWarning
+      data-theme={theme === "light" || theme === "dark" ? theme : undefined}
+      style={fontTokens}
+    >
       <body>
         <QueryProvider>
           <AuthProvider>

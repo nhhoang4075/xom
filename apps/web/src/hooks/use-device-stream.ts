@@ -9,6 +9,7 @@ export function useDeviceStream(
   kind: PermissionKind,
   enabled: boolean,
   deviceId: string | null,
+  video?: MediaTrackConstraints,
 ): { stream: MediaStream | null; problem: PreviewProblem | null; retry: () => void } {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [problem, setProblem] = useState<PreviewProblem | null>(null);
@@ -24,8 +25,11 @@ export function useDeviceStream(
     let cancelled = false;
     let opened: MediaStream | null = null;
     const constraint = deviceId ? { deviceId: { exact: deviceId } } : true;
+    const videoConstraint = video
+      ? { ...video, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) }
+      : constraint;
     navigator.mediaDevices
-      .getUserMedia(kind === "camera" ? { video: constraint } : { audio: constraint })
+      .getUserMedia(kind === "camera" ? { video: videoConstraint } : { audio: constraint })
       .then((next) => {
         if (cancelled) {
           for (const track of next.getTracks()) track.stop();
@@ -46,7 +50,7 @@ export function useDeviceStream(
       if (opened) for (const track of opened.getTracks()) track.stop();
       setStream(null);
     };
-  }, [kind, enabled, deviceId, attempt]);
+  }, [kind, enabled, deviceId, video, attempt]);
 
   return { stream, problem: enabled ? problem : null, retry };
 }

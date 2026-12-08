@@ -1,7 +1,14 @@
 import type { InteractTrigger } from "@xom/protocol/world";
+import type { InteractableFunction, MapInteractable } from "#src/sim/interactable.ts";
 import type { MapData, MapDoor, MapObstacle } from "#src/sim/map.ts";
 import { TEAM_OFFICE_DATA } from "#src/sim/maps/team-office.data.ts";
 import { colliderShapes, type PlacedShape, placeShape, placeShapes } from "#src/sim/shapes.ts";
+
+const PRESS_ITEMS: Readonly<Record<string, InteractableFunction>> = {
+  item_09: "whiteboard",
+  item_17: "recorder",
+  item_12: "shelf",
+};
 
 const zoneId = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
 
@@ -10,6 +17,7 @@ export function buildTeamOfficeMap(): MapData {
   const obstacles: MapObstacle[] = [];
   const triggers = new Map<string, PlacedShape[]>();
   const kinds = new Map<string, InteractTrigger>();
+  const interactables: MapInteractable[] = [];
 
   for (const kind of d.walls)
     for (const [x, y] of kind.cells)
@@ -17,6 +25,13 @@ export function buildTeamOfficeMap(): MapData {
         obstacles.push({ shape });
 
   for (const item of d.items) {
+    const fn = PRESS_ITEMS[item.key];
+    if (fn !== undefined)
+      interactables.push({
+        interactableKey: `${item.key}@${item.at.x},${item.at.y}`,
+        function: fn,
+        shapes: placeShapes(item.interact, item.at),
+      });
     if (item.doorKey === undefined) {
       for (const shape of placeShapes(item.colliders.default, item.at)) obstacles.push({ shape });
       continue;
@@ -53,6 +68,7 @@ export function buildTeamOfficeMap(): MapData {
     spawns: d.spawns,
     obstacles,
     doors,
+    interactables,
   };
 }
 

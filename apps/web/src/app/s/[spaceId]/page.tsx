@@ -1,7 +1,8 @@
 "use client";
 
-import { createMap, templateMap } from "@xom/core/sim";
+import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type { Member, Space } from "@xom/protocol";
+import type { WorldView } from "@xom/world-view";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -11,6 +12,7 @@ import { MediaSession } from "#src/lib/media/session.ts";
 import { mediaWorldSource } from "#src/lib/media/world-source.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
+import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
@@ -24,13 +26,15 @@ import { Dock } from "./_components/hud/dock.tsx";
 import { DoorNotice } from "./_components/hud/door-notice.tsx";
 import { HudFrame } from "./_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
-import { MinimapSlot } from "./_components/hud/minimap-slot.tsx";
+import { Minimap } from "./_components/hud/minimap.tsx";
 import { RoomChip } from "./_components/hud/room-chip.tsx";
 import { SidePanel } from "./_components/hud/side-panel.tsx";
 import { SpaceCard } from "./_components/hud/space-card.tsx";
 import { useChatUnread } from "./_components/hud/use-chat-unread.ts";
+import { useHudHidden } from "./_components/hud/use-hud-hidden.ts";
 import { useSidePanel } from "./_components/hud/use-side-panel.ts";
 import { VideoStrip } from "./_components/hud/video-strip.tsx";
+import { InteractPrompt } from "./_components/interact-prompt.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
 import { LoadingCover } from "./_components/loading-cover.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
@@ -70,6 +74,7 @@ export default function SpacePage() {
     [model, heldKeys],
   );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewRef = useRef<WorldView | null>(null);
   const [, setRev] = useState(0);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
@@ -78,6 +83,9 @@ export default function SpacePage() {
   const [loadError, setLoadError] = useState(false);
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
+  const [hudHidden, setHudHidden] = useHudHidden();
+  const hudHiddenNow = useRef(hudHidden);
+  hudHiddenNow.current = hudHidden;
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
   const { toast } = useToast();
@@ -158,6 +166,33 @@ export default function SpacePage() {
       clearInterval(timer);
     };
   }, [heldKeys, tickRunner, model]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "KeyH" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
+      setHudHidden(!hudHiddenNow.current);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [setHudHidden]);
+  // TODO(spec/12 §4.3a): the interaction itself (whiteboard, camera, bookshelf) is a later feature.
+  const interact = useCallback(
+    (item: MapInteractable) => {
+      if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
+      toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
+    },
+    [model, toast],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "KeyE" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
+      const nearest = model.nearbyInteractables(Date.now())[0];
+      if (nearest) interact(nearest.interactable);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [model, interact]);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -189,13 +224,16 @@ export default function SpacePage() {
             spaceName={space?.name}
             templateKey={space?.templateKey}
             canvasRef={canvasRef}
+            viewRef={viewRef}
           />
+          <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
         </main>
         <div aria-live="assertive" className="xom-visually-hidden">
           {bandText || (knocksForMe.length > 0 && zone ? formatKnockSummary(knocksForMe, zone.name) : "")}
         </div>
         {bandText ? <ConnectionNotice text={bandText} /> : null}
         <HudFrame
+          hidden={hudHidden}
           panelOpen={panel !== null}
           band={bandText !== ""}
           start={
@@ -241,8 +279,18 @@ export default function SpacePage() {
               />
             </>
           }
-          minimap={<MinimapSlot />}
-          dock={<Dock panel={panel} unread={unread} onToggle={togglePanel} />}
+          minimap={
+            <Minimap model={model} templateKey={space?.templateKey} viewRef={viewRef} active={!hudHidden} />
+          }
+          dock={
+            <Dock
+              panel={panel}
+              unread={unread}
+              onToggle={togglePanel}
+              hudHidden={hudHidden}
+              onToggleHud={() => setHudHidden(!hudHidden)}
+            />
+          }
           panel={
             <SidePanel
               open={panel}

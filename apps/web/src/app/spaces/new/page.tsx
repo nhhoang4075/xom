@@ -31,7 +31,7 @@ export default function NewSpacePage() {
   return (
     <OutsideFrame>
       <main className={step === 1 ? page.page : `${page.page} ${styles.narrow}`}>
-        <h1 className={page.eyebrow}>Tạo xóm</h1>
+        <h1 className={`${page.eyebrow} ${styles.heading}`}>Tạo xóm</h1>
         <StepList current={step} />
         {step === 1 ? (
           <TemplateStep

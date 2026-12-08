@@ -9,6 +9,8 @@ import {
   type DoorHooks,
   type DoorZoneSubject,
   LeadController,
+  type NearbyInteractable,
+  nearbyInteractables,
   type PathContext,
   type PathPoint,
   type PongReading,
@@ -248,6 +250,13 @@ export class WorldModel {
 
   isDoorOpen(doorKey: string): boolean {
     return this.map?.isDoorOpen(doorKey) ?? false;
+  }
+
+  nearbyInteractables(now: number): NearbyInteractable[] {
+    const me = this.self;
+    if (!this.map || !me) return [];
+    const { x, y } = this.positionOf(me, now);
+    return nearbyInteractables(this.map.interactables, x, y);
   }
 
   get self(): AvatarView | undefined {

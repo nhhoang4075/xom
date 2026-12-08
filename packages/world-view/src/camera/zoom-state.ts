@@ -1,37 +1,15 @@
 import { defaultZoom } from "#src/camera/zoom.ts";
-import {
-  fitZoom,
-  MIN_ZOOM,
-  type Size,
-  stepStop,
-  type ZoomDirection,
-  zoomStops,
-} from "#src/camera/zoom-presets.ts";
-
-type Choice = { kind: "default" } | { kind: "preset"; zoom: number } | { kind: "fit" };
+import { stepStop, ZOOM_STOPS, type ZoomDirection } from "#src/camera/zoom-presets.ts";
 
 export class ZoomState {
-  private choice: Choice = { kind: "default" };
+  private current = defaultZoom();
 
-  constructor(private readonly mapPx: Size) {}
-
-  zoom(viewport: Size): number {
-    switch (this.choice.kind) {
-      case "default":
-        return defaultZoom(viewport.width);
-      case "preset":
-        return this.choice.zoom;
-      case "fit": {
-        const fit = fitZoom(viewport, this.mapPx);
-        if (!Number.isFinite(fit) || fit <= 0) return defaultZoom(viewport.width);
-        return Math.max(fit, MIN_ZOOM);
-      }
-    }
+  zoom(): number {
+    return this.current;
   }
 
-  step(direction: ZoomDirection, viewport: Size): number {
-    const stop = stepStop(zoomStops(fitZoom(viewport, this.mapPx)), this.zoom(viewport), direction);
-    this.choice = stop.fit ? { kind: "fit" } : { kind: "preset", zoom: stop.zoom };
-    return stop.zoom;
+  step(direction: ZoomDirection): number {
+    this.current = stepStop(ZOOM_STOPS, this.current, direction).zoom;
+    return this.current;
   }
 }

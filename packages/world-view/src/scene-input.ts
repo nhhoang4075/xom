@@ -50,3 +50,10 @@ export interface WorldColors {
   self: string;
   presence: PresenceColors;
 }
+
+export interface ViewRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}

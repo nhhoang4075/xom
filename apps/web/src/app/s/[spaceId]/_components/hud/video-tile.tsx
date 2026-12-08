@@ -18,6 +18,7 @@ export function VideoTile({
   micOn,
   self = false,
   participant,
+  stream = null,
 }: {
   userId: string;
   name: string;
@@ -25,20 +26,26 @@ export function VideoTile({
   speaking: boolean;
   micOn: boolean;
   self?: boolean;
-  participant?: MediaParticipantView;
+  participant?: Pick<MediaParticipantView, "videoActive" | "attachVideo">;
+  stream?: MediaStream | null;
 }) {
   const videoRef = useRef<HTMLDivElement>(null);
   const attach = useRef(participant?.attachVideo);
   attach.current = participant?.attachVideo;
-  const showVideo = participant?.videoActive === true;
+  const showRemote = participant?.videoActive === true;
+  const showVideo = showRemote || stream !== null;
+  const preview = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (preview.current) preview.current.srcObject = stream;
+  }, [stream]);
   const photoSize = usePhone() ? 24 : 40;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: attach again only when the person or their video changes
   useEffect(() => {
     const element = videoRef.current;
-    if (!showVideo || !element || !attach.current) return;
+    if (!showRemote || !element || !attach.current) return;
     return attach.current(element);
-  }, [userId, showVideo]);
+  }, [userId, showRemote]);
 
   return (
     <figure
@@ -48,7 +55,12 @@ export function VideoTile({
       data-video={showVideo || undefined}
       aria-label={self ? SELF_LABEL : name}
     >
-      {showVideo ? <div ref={videoRef} className={styles.video} /> : null}
+      {showRemote ? <div ref={videoRef} className={styles.video} /> : null}
+      {stream ? (
+        <div className={styles.video}>
+          <video ref={preview} className={styles.mirrored} autoPlay muted playsInline />
+        </div>
+      ) : null}
       {showVideo ? null : (
         <span className={styles.photo}>
           {self ? (

@@ -3,7 +3,7 @@ import Phaser from "phaser";
 import { collisionMapFor } from "#src/maps/collision-map-for.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
 import { WorldScene } from "#src/scene/world-scene.ts";
-import type { WorldColors, WorldViewSource } from "#src/scene-input.ts";
+import type { ViewRect, WorldColors, WorldViewSource } from "#src/scene-input.ts";
 
 export interface WorldViewOptions {
   parent: HTMLElement;
@@ -19,6 +19,9 @@ export interface WorldViewOptions {
 export interface WorldView {
   readonly canvas: HTMLCanvasElement;
   setCollisionDebug(visible: boolean): void;
+  zoomIn(): void;
+  zoomOut(): void;
+  viewRect(): ViewRect | null;
   destroy(): void;
 }
 
@@ -45,6 +48,9 @@ export function createWorldView(options: WorldViewOptions): WorldView {
   return {
     canvas,
     setCollisionDebug: (visible) => scene.setCollisionDebug(visible),
+    zoomIn: () => scene.zoomStep("in"),
+    zoomOut: () => scene.zoomStep("out"),
+    viewRect: () => scene.viewRect(),
     destroy: () => game.destroy(true),
   };
 }

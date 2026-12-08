@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "units": "px thế giới (32 px/ô). sortY: đường sắp xếp chiều sâu (như y_sort_origin của Godot), cùng hệ toạ độ riêng với hình (y lên trên từ đáy-trái của đồ). Hình: gốc ở góc đáy-trái của đồ, x sang phải, y lên trên. at và dx,dy của mảnh: at là góc đáy-trái của đồ trong bản đồ (gốc trên-trái, y xuống); dx,dy là góc đáy-trái mảnh so với gốc đồ (y lên)",
+ "units": "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id.",
  "hitbox": {
   "w": 26,
   "h": 14,
@@ -9,7 +9,8 @@
  "walls": [
   {
    "key": "wall_5a1ff985h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -160,7 +161,8 @@
   },
   {
    "key": "wall_e7280ca5h48",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -215,7 +217,8 @@
   },
   {
    "key": "wall_82c4911dh48",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -238,7 +241,8 @@
   },
   {
    "key": "wall_acf08dc1h48",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -261,7 +265,8 @@
   },
   {
    "key": "wall_93964e85h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -416,7 +421,8 @@
   },
   {
    "key": "wall_f8fcb2b1h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -431,7 +437,8 @@
   },
   {
    "key": "wall_8b469e0dh32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -502,7 +509,8 @@
   },
   {
    "key": "wall_aae0a191h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -521,7 +529,8 @@
   },
   {
    "key": "wall_afb76173h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -580,7 +589,8 @@
   },
   {
    "key": "wall_31426aa5h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -739,7 +749,8 @@
   },
   {
    "key": "wall_db626dfdh32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -774,7 +785,8 @@
   },
   {
    "key": "wall_16d16aa1h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -805,7 +817,8 @@
   },
   {
    "key": "wall_7fd07139h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -820,7 +833,8 @@
   },
   {
    "key": "wall_e26a81a5h48",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -899,7 +913,8 @@
   },
   {
    "key": "wall_46a68e85h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1114,7 +1129,8 @@
   },
   {
    "key": "wall_967631cdh32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1137,7 +1153,8 @@
   },
   {
    "key": "wall_91b7dd21h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1168,7 +1185,8 @@
   },
   {
    "key": "wall_a1723b19h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1183,7 +1201,8 @@
   },
   {
    "key": "wall_282a247dh32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1206,7 +1225,8 @@
   },
   {
    "key": "wall_b37c6bc5h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1349,7 +1369,8 @@
   },
   {
    "key": "wall_f010aad9h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1376,7 +1397,8 @@
   },
   {
    "key": "wall_e635d125h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1403,7 +1425,8 @@
   },
   {
    "key": "wall_86f96691h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1418,7 +1441,8 @@
   },
   {
    "key": "wall_5054ba3dh16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1441,7 +1465,8 @@
   },
   {
    "key": "wall_2df54e49h32",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": -32,
    "sortYAuto": true,
    "colliders": {
@@ -1464,7 +1489,8 @@
   },
   {
    "key": "wall_77148a99h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1487,7 +1513,8 @@
   },
   {
    "key": "wall_e2476605h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1738,7 +1765,8 @@
   },
   {
    "key": "wall_c1bf7b19h16",
-   "note": "kiểu ô tường theo hướng nối; hình tính từ góc đáy-trái của ô, x sang phải, y lên trên, px thế giới",
+   "name": null,
+   "note": "Wall tile kind (same sprite = same kind). Shapes are relative to the cell bottom-left, x right, y up, world px.",
    "sortY": 0,
    "sortYAuto": true,
    "colliders": {
@@ -1964,10 +1992,10 @@
    "interact": [
     {
      "type": "rect",
-     "x": -18,
-     "y": -18,
-     "w": 98,
-     "h": 80
+     "x": -24,
+     "y": -36,
+     "w": 110,
+     "h": 96
     }
    ]
   },
@@ -1996,10 +2024,10 @@
    "interact": [
     {
      "type": "rect",
-     "x": -18,
-     "y": -18,
-     "w": 98,
-     "h": 80
+     "x": -24,
+     "y": -36,
+     "w": 110,
+     "h": 96
     }
    ]
   },
@@ -2037,11 +2065,10 @@
    },
    "interact": [
     {
-     "type": "rect",
-     "x": 2,
-     "y": -16,
-     "w": 92,
-     "h": 78
+     "type": "circle",
+     "x": 46,
+     "y": 24,
+     "r": 64
     }
    ]
   },
@@ -2312,8 +2339,8 @@
    "key": "item_18",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1504,
     "y": 160
@@ -2338,8 +2365,8 @@
    "key": "item_19",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1536,
     "y": 160
@@ -2364,8 +2391,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1568,
     "y": 160
@@ -2390,8 +2417,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1600,
     "y": 160
@@ -2416,8 +2443,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1632,
     "y": 160
@@ -2442,8 +2469,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1664,
     "y": 160
@@ -2468,8 +2495,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1696,
     "y": 160
@@ -2512,7 +2539,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 2,
+      "y": 2,
+      "w": 28,
+      "h": 14
+     }
+    ]
    },
    "interact": []
   },
@@ -2520,8 +2555,8 @@
    "key": "item_22",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1728,
     "y": 160
@@ -2546,8 +2581,8 @@
    "key": "item_23",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1760,
     "y": 160
@@ -2572,8 +2607,8 @@
    "key": "item_24",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1504,
     "y": 192
@@ -2598,8 +2633,8 @@
    "key": "item_19",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1536,
     "y": 192
@@ -2624,8 +2659,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1568,
     "y": 192
@@ -2650,8 +2685,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1600,
     "y": 192
@@ -2676,8 +2711,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1632,
     "y": 192
@@ -2702,8 +2737,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1664,
     "y": 192
@@ -2728,8 +2763,8 @@
    "key": "item_20",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1696,
     "y": 192
@@ -2754,8 +2789,8 @@
    "key": "item_22",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1728,
     "y": 192
@@ -2780,8 +2815,8 @@
    "key": "item_25",
    "function": null,
    "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1760,
     "y": 192
@@ -2806,8 +2841,8 @@
    "key": "item_26",
    "function": null,
    "builtin": true,
-   "sortY": 8,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1504,
     "y": 224
@@ -2832,8 +2867,8 @@
    "key": "item_27",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1536,
     "y": 224
@@ -2858,8 +2893,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1568,
     "y": 224
@@ -2884,8 +2919,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1600,
     "y": 224
@@ -2910,8 +2945,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1632,
     "y": 224
@@ -2936,8 +2971,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1664,
     "y": 224
@@ -2962,8 +2997,8 @@
    "key": "item_28",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1696,
     "y": 224
@@ -2988,8 +3023,8 @@
    "key": "item_29",
    "function": null,
    "builtin": true,
-   "sortY": 6,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1728,
     "y": 224
@@ -3014,8 +3049,8 @@
    "key": "item_30",
    "function": null,
    "builtin": true,
-   "sortY": 8,
-   "sortYAuto": true,
+   "sortY": 31,
+   "sortYAuto": false,
    "at": {
     "x": 1760,
     "y": 224
@@ -3338,7 +3373,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3364,7 +3407,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3390,7 +3441,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3416,7 +3475,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3442,7 +3509,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3678,7 +3753,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3704,7 +3787,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3730,7 +3821,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3756,7 +3855,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3782,7 +3889,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3794,7 +3909,7 @@
    "sortYAuto": true,
    "at": {
     "x": 1504,
-    "y": 416
+    "y": 480
    },
    "pieces": [
     {
@@ -3808,7 +3923,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 26,
+      "y": 0,
+      "w": 44,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3820,7 +3943,7 @@
    "sortYAuto": true,
    "at": {
     "x": 1600,
-    "y": 416
+    "y": 480
    },
    "pieces": [
     {
@@ -3834,7 +3957,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 26,
+      "y": 0,
+      "w": 44,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -3846,7 +3977,7 @@
    "sortYAuto": true,
    "at": {
     "x": 1696,
-    "y": 416
+    "y": 480
    },
    "pieces": [
     {
@@ -3860,7 +3991,15 @@
     }
    ],
    "colliders": {
-    "default": []
+    "default": [
+     {
+      "type": "rect",
+      "x": 26,
+      "y": 0,
+      "w": 44,
+      "h": 20
+     }
+    ]
    },
    "interact": []
   },
@@ -5764,6 +5903,176 @@
       "y": 32,
       "w": 66,
       "h": 72
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1504,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1568,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1632,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1696,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
+     }
+    ]
+   },
+   "interact": []
+  },
+  {
+   "key": "item_40",
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 1760,
+    "y": 416
+   },
+   "pieces": [
+    {
+     "f": "1_Interiors/16x16/Interiors_16x16.png",
+     "sx": 208,
+     "sy": 5168,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": [
+     {
+      "type": "rect",
+      "x": 0,
+      "y": 0,
+      "w": 32,
+      "h": 20
      }
     ]
    },

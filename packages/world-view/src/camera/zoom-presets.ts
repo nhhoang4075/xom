@@ -1,8 +1,6 @@
-export const ZOOM_PRESETS = [2, 1.5, 1, 0.75, 0.625, 0.5] as const;
+export const ZOOM_PRESETS = [2, 1] as const;
 
-export const MIN_ZOOM = 0.5;
-
-export const FIT_DUPLICATE_RATIO = 0.01;
+export const MIN_ZOOM = 1;
 
 export interface Size {
   width: number;
@@ -11,22 +9,11 @@ export interface Size {
 
 export interface ZoomStop {
   zoom: number;
-  fit: boolean;
 }
 
 export type ZoomDirection = "in" | "out";
 
-export function fitZoom(viewport: Size, mapPx: Size): number {
-  return Math.min(viewport.width / mapPx.width, viewport.height / mapPx.height);
-}
-
-export function zoomStops(fit: number): ZoomStop[] {
-  const fixed: ZoomStop[] = ZOOM_PRESETS.map((zoom) => ({ zoom, fit: false }));
-  const usable = Number.isFinite(fit) && fit >= MIN_ZOOM;
-  const duplicate = fixed.some((stop) => Math.abs(stop.zoom - fit) <= stop.zoom * FIT_DUPLICATE_RATIO);
-  if (!usable || duplicate) return fixed;
-  return [...fixed, { zoom: fit, fit: true }].sort((a, b) => b.zoom - a.zoom);
-}
+export const ZOOM_STOPS: readonly ZoomStop[] = ZOOM_PRESETS.map((zoom) => ({ zoom }));
 
 export function nearestStop(stops: readonly ZoomStop[], zoom: number): number {
   let best = 0;

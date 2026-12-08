@@ -1,0 +1,68 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.anchor[hidden] {
+  display: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px;
+  border-radius: var(--xom-radius-sm);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  padding: 2px 8px 2px 2px;
+  border: 0;
+  border-radius: var(--xom-radius-xs);
+  background: transparent;
+  color: var(--xom-color-text);
+  font: inherit;
+  font-size: var(--xom-text-xs);
+  font-weight: var(--xom-font-weight-medium);
+  cursor: pointer;
+}
+
+.row:hover {
+  background: var(--xom-color-surface-sunken);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--xom-color-accent);
+  outline-offset: 1px;
+}
+
+.key {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--xom-radius-xs);
+  background: var(--xom-color-surface-sunken);
+  color: var(--xom-color-text-muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: var(--xom-font-weight-semibold);
+}
+
+.row[data-first] .key {
+  background: var(--xom-color-accent);
+  color: var(--xom-color-on-accent);
+}

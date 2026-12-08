@@ -20,6 +20,10 @@
   --panel-shift: calc(var(--xom-size-panel-width) + var(--edge));
 }
 
+.frame[data-hidden] :is(.start, .strip, .trailing, .minimap) {
+  display: none;
+}
+
 .start {
   position: absolute;
   top: var(--top);

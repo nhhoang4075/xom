@@ -1,0 +1,38 @@
+.minimap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  width: var(--xom-size-minimap-w);
+  height: var(--xom-size-minimap-h);
+  padding: var(--xom-space-1);
+}
+
+.map {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--xom-radius-md);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--xom-space-1);
+}
+
+.view {
+  fill: none;
+  stroke: var(--xom-color-text);
+  stroke-width: 1.5;
+}
+
+.friend {
+  fill: var(--xom-color-text-muted);
+}
+
+.self {
+  fill: var(--xom-color-accent);
+  stroke: var(--xom-color-surface);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}

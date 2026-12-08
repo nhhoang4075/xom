@@ -6,6 +6,10 @@
   background: var(--xom-color-bg-subtle);
 }
 
+.frame[data-size="mini"] {
+  padding: var(--xom-space-1);
+}
+
 .frame[data-size="hero"] {
   border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-2xl);

@@ -11,6 +11,7 @@ export function HudFrame({
   panel,
   panelOpen,
   band,
+  hidden,
 }: {
   start: ReactNode;
   strip: ReactNode;
@@ -21,9 +22,15 @@ export function HudFrame({
   panel: ReactNode;
   panelOpen: boolean;
   band: boolean;
+  hidden: boolean;
 }) {
   return (
-    <div className={styles.frame} data-panel={panelOpen || undefined} data-band={band || undefined}>
+    <div
+      className={styles.frame}
+      data-panel={panelOpen || undefined}
+      data-band={band || undefined}
+      data-hidden={hidden || undefined}
+    >
       <header className={styles.start}>{start}</header>
       <div className={styles.strip}>{strip}</div>
       <div className={styles.trailing}>{trailing}</div>

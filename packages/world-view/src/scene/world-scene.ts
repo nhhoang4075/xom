@@ -18,7 +18,7 @@ import { PathOverlay } from "#src/scene/path-overlay.ts";
 import { addTileLayers, loadTilesets } from "#src/scene/tile-layers.ts";
 import { WallSprites } from "#src/scene/wall-sprites.ts";
 import { ZoneOverlay } from "#src/scene/zone-overlay.ts";
-import type { AvatarSnapshot, WorldColors, WorldViewSource } from "#src/scene-input.ts";
+import type { AvatarSnapshot, ViewRect, WorldColors, WorldViewSource } from "#src/scene-input.ts";
 
 export interface WorldSceneOptions {
   map: RenderMap;
@@ -78,7 +78,7 @@ export class WorldScene extends Phaser.Scene {
     this.avatars = new AvatarSprites(this, colors, this.opts.assetBase, new NameTags(this));
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
-    this.zoomState = new ZoomState(this.mapPx);
+    this.zoomState = new ZoomState();
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(map.outside);
@@ -122,15 +122,25 @@ export class WorldScene extends Phaser.Scene {
 
   private applyZoom(): void {
     const cam = this.cameras.main;
-    const zoom = this.zoomState.zoom(this.viewport());
+    const zoom = this.zoomState.zoom();
     const bounds = cameraBounds(this.mapPx, this.opts.map.pad * TILE_PX, zoom, this.viewport());
     cam.setZoom(zoom);
     cam.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
+  zoomStep(direction: ZoomDirection): void {
+    this.stepZoom(direction);
+  }
+
+  viewRect(): ViewRect | null {
+    if (!this.zoomState) return null;
+    const { x, y, width, height } = this.cameras.main.worldView;
+    return { x, y, width, height };
+  }
+
   private stepZoom(direction: ZoomDirection | null): void {
     if (!direction) return;
-    this.zoomState.step(direction, this.viewport());
+    this.zoomState.step(direction);
     this.applyZoom();
   }
 

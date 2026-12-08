@@ -4,9 +4,15 @@ import { Button, Card, Icon, SegmentedControl } from "@xom/ui";
 import { CameraOff, Headphones, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { PermissionKind, PreviewProblem } from "#src/lib/device/preview-errors.ts";
-import { BROWSER_HINTS, type BrowserName, detectBrowser } from "./browser-hints.ts";
+import { BROWSER_GUIDES, type BrowserName, detectBrowser } from "./browser-guides.ts";
 import styles from "./preview-problem-card.module.css";
 
+const BROWSER_NAMES: Record<BrowserName, string> = {
+  chrome: "Chrome",
+  edge: "Edge",
+  firefox: "Firefox",
+  safari: "Safari",
+};
 const NAMES: Record<PermissionKind, string> = { camera: "Camera", microphone: "Micro" };
 
 export function PreviewProblemCard({
@@ -27,13 +33,13 @@ export function PreviewProblemCard({
     prompt: {
       icon: CameraOff,
       title: "Xóm cần quyền dùng camera và micro",
-      text: "Bấm Cho phép khi trình duyệt hỏi. Nếu không thấy hộp thoại, mở cài đặt trang theo trình duyệt của bạn.",
+      text: "Bấm Cho phép khi trình duyệt hỏi.",
       action: "Cấp quyền",
     },
     blocked: {
       icon: Lock,
       title: "Trình duyệt đang chặn camera và micro",
-      text: "Bạn cần bỏ chặn trong cài đặt trang web, sau đó tải lại trang.",
+      text: "Cho phép camera và micro cho trang này rồi tải lại.",
       action: "Thử lại",
     },
     missing: {
@@ -56,22 +62,24 @@ export function PreviewProblemCard({
         <Icon icon={content.icon} />
       </span>
       <h2 className={styles.title}>{content.title}</h2>
+      {needsHelp ? (
+        <SegmentedControl
+          label="Trình duyệt"
+          value={browser}
+          onValueChange={setBrowser}
+          options={[
+            { value: "chrome", label: "Chrome" },
+            { value: "edge", label: "Edge" },
+            { value: "firefox", label: "Firefox" },
+            { value: "safari", label: "Safari" },
+          ]}
+        />
+      ) : null}
       <p className={styles.text}>{content.text}</p>
       {needsHelp ? (
-        <>
-          <SegmentedControl
-            label="Trình duyệt"
-            value={browser}
-            onValueChange={setBrowser}
-            options={[
-              { value: "chrome", label: "Chrome" },
-              { value: "edge", label: "Edge" },
-              { value: "firefox", label: "Firefox" },
-              { value: "safari", label: "Safari" },
-            ]}
-          />
-          <p className={styles.hint}>{BROWSER_HINTS[browser]}</p>
-        </>
+        <a className={styles.hint} href={BROWSER_GUIDES[browser]} target="_blank" rel="noopener noreferrer">
+          Xem hướng dẫn của {BROWSER_NAMES[browser]}
+        </a>
       ) : null}
       <div>
         <Button variant={problem === "missing" ? "secondary" : "accent"} onClick={onRetry}>

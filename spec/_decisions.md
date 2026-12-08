@@ -757,3 +757,26 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Reason: stages, bridges and balconies need to work from data, including walking under a raised surface.
 - Cost: movement, path finding, protocol, saved position, draw order and the design tool all gain a dimension.
 
+## Zoom presets limited to 2, 1 and 0.5 (project owner decided 08/12/2026)
+
+- Original choice: presets 2, 1.5, 1, 0.75, 0.625, 0.5 plus a fit-the-map zoom; screens under 480 px started at 0.75 (`spec/12-world.md` §3.1).
+- Decision: only 2, 1 and 0.5 remain. The fit-the-map zoom is removed and screens under 480 px start at 0.5. The minimap button "Xem toàn cảnh" goes to 0.5.
+- Reason: the art is 32 px per tile, so only whole ratios (2, 1, 0.5) keep every pixel the same size; the other zooms make pixels uneven and blurry.
+
+## Minimum zoom 1: no zoom below the art size (project owner decided 08/12/2026)
+
+- Original choice: presets 2, 1, 0.5 (decision of the same day), then linear filtering at 0.5.
+- Decision: the presets are 2 and 1 only; the minimum zoom is 1 and it is the default on every screen size. The minimap no longer has a "Xem toàn cảnh" button and the Z shortcut for overview is removed; the minimap shows the whole map.
+- Reason: at 0.5 nearest filtering drops every other pixel, so 1 px lines come out thick in some places and thin in others. Linear filtering at 0.5 fixed objects and characters but washed out the colours of the GPU tile layers (tested), and no other cheap fix exists (mipmaps need power-of-two textures).
+
+## Hide the HUD (project owner decided 08/12/2026)
+
+- Original choice: the spec had no way to hide the HUD; only the minimap "can be hidden".
+- Decision: key H or "Ẩn giao diện" in the dock "…" menu hides the space card, room chip, video strip, account cluster and minimap. The dock, the side panel and notices (door, knock, connection) stay. The choice is stored per device (`xom.hud.hidden`).
+- Reason: players want a clean view of the map.
+
+## Interact key E and press interactions (project owner decided 08/12/2026)
+
+- Original choice: the interact key was X (`spec/10-ui.md` §7.1) and `press` triggers were only drawn and stored, never run.
+- Decision: the interact key is **E**. `press` runs for three kinds of items of `team_office`: the whiteboards of both meeting rooms (`ItemFunction` `whiteboard`), the camera (`recorder`) and the bookshelf of meeting room A (`shelf`). When the character's feet are inside the `interact` area the HUD shows a hint beside the character; with several items nearby it lists up to 3, nearest first (distance from the feet to the area centre), and E uses the nearest while a click uses any row. The data generator keeps items that have an `interact` area even without a collider. What each item does, and the realtime message for it, stay for a later feature (`TODO(spec/12 §4.3a)`).
+- Reason: E is the usual interact key and leaves X free; a hint with a short list tells players what is reachable without guessing.

@@ -1,4 +1,5 @@
 import { type MapData, TILE_PX } from "@xom/core/sim";
+import type { ReactNode } from "react";
 import styles from "./map-preview.module.css";
 
 const ZONE_TONES = ["blue", "violet", "gold", "green", "aqua", "rose"] as const;
@@ -6,10 +7,29 @@ const ZONE_TONES = ["blue", "violet", "gold", "green", "aqua", "rose"] as const;
 export type MapPreviewProps = {
   map: MapData;
   height: number;
-  size?: "thumb" | "hero";
+  size?: "thumb" | "hero" | "mini";
+  children?: ReactNode;
 };
 
-export function MapPreview({ map, height, size = "thumb" }: MapPreviewProps) {
+function floorPath(map: MapData): string {
+  const runs: string[] = [];
+  map.rows.forEach((row, ty) => {
+    let start = -1;
+    for (let tx = 0; tx <= row.length; tx++) {
+      const walkable = tx < row.length && row[tx] !== "#";
+      if (walkable && start < 0) start = tx;
+      if (!walkable && start >= 0) {
+        runs.push(
+          `M${start * TILE_PX} ${ty * TILE_PX}h${(tx - start) * TILE_PX}v${TILE_PX}h${-(tx - start) * TILE_PX}z`,
+        );
+        start = -1;
+      }
+    }
+  });
+  return runs.join("");
+}
+
+export function MapPreview({ map, height, size = "thumb", children }: MapPreviewProps) {
   let minX = map.width;
   let minY = map.height;
   let maxX = -1;
@@ -42,7 +62,7 @@ export function MapPreview({ map, height, size = "thumb" }: MapPreviewProps) {
         preserveAspectRatio="xMidYMid meet"
         role="presentation"
       >
-        <rect x={originX} y={originY} width={width} height={tall} className={styles.floor} />
+        <path d={floorPath(map)} className={styles.floor} />
         {map.areas
           .filter((area) => area.unlocked)
           .map((area) => (
@@ -67,6 +87,7 @@ export function MapPreview({ map, height, size = "thumb" }: MapPreviewProps) {
             data-tone={ZONE_TONES[index % ZONE_TONES.length]}
           />
         ))}
+        {children}
       </svg>
     </div>
   );
