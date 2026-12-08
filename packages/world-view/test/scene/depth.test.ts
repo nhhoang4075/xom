@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   DEPTH,
-  indicatorDepth,
   floorDepth,
+  indicatorDepth,
   itemDepth,
   LAYER_DEPTH_STEP,
   WALL_DECOR_LIFT,

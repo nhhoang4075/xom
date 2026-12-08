@@ -41,7 +41,9 @@ export class PathOverlay {
     }
     const scale = Math.max(1, indicatorScale(zoom));
     for (const dot of pathDots(route))
-      this.layerAt(dot).fillStyle(this.color, DOT_ALPHA).fillCircle(dot.x, dot.y, DOT_RADIUS_PX * scale);
+      this.layerAt(dot)
+        .fillStyle(this.color, DOT_ALPHA)
+        .fillCircle(dot.x, dot.y, DOT_RADIUS_PX * scale);
     this.drawDestination(end, scale, now);
   }
 
