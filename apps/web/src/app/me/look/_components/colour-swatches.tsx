@@ -36,7 +36,6 @@ export function ColourSwatches({
 
   return (
     <div className={styles.row}>
-      <span className={styles.label}>Màu sắc</span>
       {item.variants.map((variant) => (
         <button
           key={variant}

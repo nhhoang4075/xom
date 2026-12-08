@@ -19,10 +19,17 @@ function partOf(item: WearableItem, variant: string | undefined): LookPart {
   return { itemKey: item.itemKey, variant: kept };
 }
 
-export function withStyle(look: Look, layer: LookLayer, item: WearableItem | null): Look {
+export function withStyle(
+  look: Look,
+  layer: LookLayer,
+  item: WearableItem | null,
+  outfitColour?: string,
+): Look {
   if (item === null) return layer === "hair" ? { ...look, hair: null } : look;
   if (layer === "body") return { ...look, body: { itemKey: item.itemKey } };
-  return { ...look, [layer]: partOf(item, look[layer]?.variant) };
+  if (layer === "hair") return { ...look, hair: partOf(item, look.hair?.variant) };
+  const worn = look.outfit.itemKey === item.itemKey ? look.outfit.variant : outfitColour;
+  return { ...look, outfit: partOf(item, worn) };
 }
 
 export function withVariant(look: Look, layer: "outfit" | "hair", variant: string): Look {

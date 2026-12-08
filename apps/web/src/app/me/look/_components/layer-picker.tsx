@@ -18,8 +18,18 @@ const CROPS: Record<LookLayer, { top: number; height: number }> = {
 
 export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: Look) => void }) {
   const [layer, setLayer] = useState<LookLayer>("body");
+  const [outfitColours, setOutfitColours] = useState<Record<string, string>>({});
   const part = look[layer];
   const current = stylesOf(layer).find((item) => item.itemKey === part?.itemKey);
+
+  function change(next: Look) {
+    setOutfitColours((known) => ({
+      ...known,
+      [look.outfit.itemKey]: look.outfit.variant,
+      [next.outfit.itemKey]: next.outfit.variant,
+    }));
+    onChange(next);
+  }
 
   return (
     <div className={styles.picker}>
@@ -38,7 +48,7 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
           layer={layer}
           item={current}
           selected={look[layer]?.variant}
-          onSelect={(variant) => onChange(withVariant(look, layer, variant))}
+          onSelect={(variant) => change(withVariant(look, layer, variant))}
         />
       ) : null}
       <div className={styles.choices}>
@@ -49,7 +59,7 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
               crop={CROPS[layer]}
               look={withStyle(look, layer, null)}
               selected={part === null}
-              onSelect={onChange}
+              onSelect={change}
             />
           ) : null}
           {stylesOf(layer).map((item) => (
@@ -57,9 +67,9 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
               key={item.itemKey}
               label={item.name}
               crop={CROPS[layer]}
-              look={withStyle(look, layer, item)}
+              look={withStyle(look, layer, item, outfitColours[item.itemKey])}
               selected={part?.itemKey === item.itemKey}
-              onSelect={onChange}
+              onSelect={change}
             />
           ))}
         </div>

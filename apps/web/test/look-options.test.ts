@@ -21,6 +21,23 @@ describe("look options", () => {
       }
   });
 
+  test("an outfit keeps its own colour while hair colour follows to other styles", () => {
+    const [first, second] = stylesOf("outfit").filter((item) => item.variants.length > 1);
+    if (!first || !second) throw new Error("need two outfits with colours");
+    const worn = withVariant(withStyle(base, "outfit", first), "outfit", first.variants[1] as string);
+    expect(withStyle(worn, "outfit", second).outfit.variant).toBe(second.variants[0] as string);
+    expect(withStyle(worn, "outfit", second, second.variants[1]).outfit.variant).toBe(
+      second.variants[1] as string,
+    );
+    expect(withStyle(worn, "outfit", first).outfit.variant).toBe(first.variants[1] as string);
+
+    const hair = stylesOf("hair").find((item) => item.variants.length > 1);
+    const other = stylesOf("hair").findLast((item) => item.variants.length > 1);
+    if (!hair || !other) throw new Error("need hair with colours");
+    const dyed = withVariant(withStyle(base, "hair", hair), "hair", hair.variants[1] as string);
+    expect(withStyle(dyed, "hair", other).hair?.variant).toBe(hair.variants[1] as string);
+  });
+
   test("only hair can be removed", () => {
     expect(withStyle(base, "hair", null).hair).toBeNull();
     expect(sameLook(withStyle(base, "outfit", null), base)).toBe(true);

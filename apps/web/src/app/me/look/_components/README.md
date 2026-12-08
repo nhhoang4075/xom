@@ -9,7 +9,7 @@ The Diện mạo screen (S19, F-WLD-17).
 | `look-editor.tsx`, `look-editor.module.css` | `LookEditor`: draft look, tabs, "Hoàn tác" and "Lưu diện mạo". |
 | `look-preview.tsx`, `look-preview.module.css` | `LookPreview`: the large animated figure, 4 directions, "Ngẫu nhiên". |
 | `layer-picker.tsx`, `layer-picker.module.css` | `LayerPicker`: skin, hair or outfit, the colour dots of the chosen style stay above the grid; only the grid scrolls. |
-| `look-option.tsx`, `look-option.module.css` | `LookOption`: one choice, shown as the figure wearing it, cut to the head for skin and hair, the whole figure for an outfit. |
+| `look-option.tsx`, `look-option.module.css` | `LookOption`: one choice, shown as the figure wearing it, cut to the head for skin and hair, the whole figure for an outfit. Each outfit keeps its own colour (the first one until the user picks another); hair styles all follow the chosen hair colour. |
 | `colour-swatches.tsx`, `colour-swatches.module.css` | `ColourSwatches`: the colours of the chosen style as round dots, read from its sheets; two halves for an outfit. |
 | `look-figure.tsx` | `LookFigure`: one frame (or the idle loop) of a composed look on a canvas, through `@xom/world-view/look`. |
 

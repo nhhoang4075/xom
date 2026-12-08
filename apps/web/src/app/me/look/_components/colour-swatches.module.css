@@ -9,12 +9,6 @@
   border-bottom: 1px solid var(--xom-color-border);
 }
 
-.label {
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-sm);
-  line-height: var(--xom-text-sm-lh);
-}
-
 .swatch {
   width: var(--xom-space-8);
   height: var(--xom-space-8);
