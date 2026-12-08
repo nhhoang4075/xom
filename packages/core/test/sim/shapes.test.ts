@@ -7,6 +7,7 @@ import {
   HITBOX_H,
   HITBOX_W,
   type MapData,
+  type PlacedShape,
   placeShape,
   placeShapes,
   pointInShape,
@@ -271,5 +272,32 @@ describe("SpaceSim door trigger kinds", () => {
   });
   test("press: stays closed with the foot point inside interact", () => {
     expect(run("press", 500)).toBe(false);
+  });
+});
+
+describe("a polygon edge counts as inside, like a rectangle edge", () => {
+  const square: PlacedShape = {
+    type: "poly",
+    points: [
+      [0, 0],
+      [32, 0],
+      [32, 32],
+      [0, 32],
+    ],
+  };
+
+  test.each([
+    [16, 0],
+    [32, 16],
+    [16, 32],
+    [0, 16],
+    [32, 32],
+  ])("point on the boundary (%p, %p)", (x, y) => {
+    expect(pointInShape(square, x, y)).toBe(true);
+  });
+
+  test("a point just outside stays outside", () => {
+    expect(pointInShape(square, 16, 32.5)).toBe(false);
+    expect(pointInShape(square, 32.5, 16)).toBe(false);
   });
 });

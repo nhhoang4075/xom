@@ -95,6 +95,18 @@ function pointInPoly(points: readonly (readonly [number, number])[], px: number,
   return inside;
 }
 
+function pointOnPolyEdge(points: readonly (readonly [number, number])[], px: number, py: number): boolean {
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [xi, yi] = points[i] as readonly [number, number];
+    const [xj, yj] = points[j] as readonly [number, number];
+    const cross = (px - xi) * (yj - yi) - (py - yi) * (xj - xi);
+    if (cross !== 0) continue;
+    if (px >= Math.min(xi, xj) && px <= Math.max(xi, xj) && py >= Math.min(yi, yj) && py <= Math.max(yi, yj))
+      return true;
+  }
+  return false;
+}
+
 export function pointInShape(shape: PlacedShape, px: number, py: number): boolean {
   switch (shape.type) {
     case "rect":
@@ -102,7 +114,7 @@ export function pointInShape(shape: PlacedShape, px: number, py: number): boolea
     case "circle":
       return Math.hypot(px - shape.x, py - shape.y) <= shape.r;
     case "poly":
-      return pointInPoly(shape.points, px, py);
+      return pointOnPolyEdge(shape.points, px, py) || pointInPoly(shape.points, px, py);
   }
 }
 
