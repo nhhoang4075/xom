@@ -362,14 +362,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       ],
     },
     {
-      key: "wall_f8fcb2b1h16",
-      colliders: {
-        default: [],
-      },
-      cells: [[0, 96]],
-    },
-    {
-      key: "wall_8b469e0dh32",
+      key: "wall_31426aa5h32",
       colliders: {
         default: [
           {
@@ -395,32 +388,6 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         [352, 96],
         [384, 96],
         [416, 96],
-      ],
-    },
-    {
-      key: "wall_aae0a191h16",
-      colliders: {
-        default: [],
-      },
-      cells: [
-        [448, 96],
-        [800, 96],
-      ],
-    },
-    {
-      key: "wall_afb76173h32",
-      colliders: {
-        default: [
-          {
-            type: "rect",
-            x: 0,
-            y: -30,
-            w: 32,
-            h: 30,
-          },
-        ],
-      },
-      cells: [
         [480, 96],
         [512, 96],
         [544, 96],
@@ -431,22 +398,6 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         [704, 96],
         [736, 96],
         [768, 96],
-      ],
-    },
-    {
-      key: "wall_31426aa5h32",
-      colliders: {
-        default: [
-          {
-            type: "rect",
-            x: 0,
-            y: -30,
-            w: 32,
-            h: 30,
-          },
-        ],
-      },
-      cells: [
         [832, 96],
         [1344, 96],
         [32, 448],
@@ -482,6 +433,37 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         [1792, 544],
         [1824, 544],
         [1856, 544],
+        [32, 704],
+        [64, 704],
+        [96, 704],
+        [128, 704],
+        [160, 704],
+        [192, 704],
+        [352, 704],
+        [384, 704],
+        [416, 704],
+        [448, 704],
+        [480, 704],
+        [512, 704],
+        [576, 704],
+        [608, 704],
+        [640, 704],
+        [672, 704],
+        [704, 704],
+        [736, 704],
+        [768, 704],
+        [800, 704],
+        [832, 704],
+        [992, 704],
+        [1024, 704],
+        [1056, 704],
+        [1088, 704],
+        [1120, 704],
+        [1152, 704],
+        [1184, 704],
+        [1216, 704],
+        [1248, 704],
+        [1280, 704],
       ],
     },
     {
@@ -502,6 +484,8 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         [160, 448],
         [576, 448],
         [800, 448],
+        [224, 704],
+        [864, 704],
       ],
     },
     {
@@ -521,14 +505,9 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         [1312, 96],
         [256, 448],
         [672, 448],
+        [320, 704],
+        [960, 704],
       ],
-    },
-    {
-      key: "wall_7fd07139h16",
-      colliders: {
-        default: [],
-      },
-      cells: [[1376, 96]],
     },
     {
       key: "wall_e26a81a5h48",
@@ -627,7 +606,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       ],
     },
     {
-      key: "wall_967631cdh32",
+      key: "wall_282a247dh32",
       colliders: {
         default: [
           {
@@ -639,7 +618,10 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           },
         ],
       },
-      cells: [[1376, 416]],
+      cells: [
+        [1376, 416],
+        [1312, 576],
+      ],
     },
     {
       key: "wall_91b7dd21h16",
@@ -659,118 +641,6 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         [1312, 672],
         [544, 992],
       ],
-    },
-    {
-      key: "wall_a1723b19h16",
-      colliders: {
-        default: [],
-      },
-      cells: [[1312, 544]],
-    },
-    {
-      key: "wall_282a247dh32",
-      colliders: {
-        default: [
-          {
-            type: "rect",
-            x: 0,
-            y: -30,
-            w: 32,
-            h: 62,
-          },
-        ],
-      },
-      cells: [[1312, 576]],
-    },
-    {
-      key: "wall_b37c6bc5h32",
-      colliders: {
-        default: [
-          {
-            type: "rect",
-            x: 0,
-            y: -30,
-            w: 32,
-            h: 30,
-          },
-        ],
-      },
-      cells: [
-        [32, 704],
-        [64, 704],
-        [96, 704],
-        [128, 704],
-        [160, 704],
-        [192, 704],
-        [352, 704],
-        [384, 704],
-        [416, 704],
-        [448, 704],
-        [480, 704],
-        [512, 704],
-        [576, 704],
-        [608, 704],
-        [640, 704],
-        [672, 704],
-        [704, 704],
-        [736, 704],
-        [768, 704],
-        [800, 704],
-        [832, 704],
-        [992, 704],
-        [1024, 704],
-        [1056, 704],
-        [1088, 704],
-        [1120, 704],
-        [1152, 704],
-        [1184, 704],
-        [1216, 704],
-        [1248, 704],
-        [1280, 704],
-      ],
-    },
-    {
-      key: "wall_f010aad9h32",
-      colliders: {
-        default: [
-          {
-            type: "rect",
-            x: 0,
-            y: -30,
-            w: 32,
-            h: 30,
-          },
-        ],
-      },
-      cells: [
-        [224, 704],
-        [864, 704],
-      ],
-    },
-    {
-      key: "wall_e635d125h32",
-      colliders: {
-        default: [
-          {
-            type: "rect",
-            x: 0,
-            y: -30,
-            w: 32,
-            h: 30,
-          },
-        ],
-      },
-      cells: [
-        [320, 704],
-        [960, 704],
-      ],
-    },
-    {
-      key: "wall_86f96691h16",
-      colliders: {
-        default: [],
-      },
-      cells: [[544, 704]],
     },
     {
       key: "wall_5054ba3dh16",
@@ -906,6 +776,84 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       },
       cells: [[1888, 1120]],
     },
+    {
+      key: "wall_f8fcb2b1h16",
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 0,
+            y: 0,
+            w: 32,
+            h: 32,
+          },
+        ],
+      },
+      cells: [[0, 96]],
+    },
+    {
+      key: "wall_aae0a191h16",
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 0,
+            y: 0,
+            w: 32,
+            h: 32,
+          },
+        ],
+      },
+      cells: [
+        [448, 96],
+        [800, 96],
+      ],
+    },
+    {
+      key: "wall_7fd07139h16",
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 0,
+            y: 0,
+            w: 32,
+            h: 32,
+          },
+        ],
+      },
+      cells: [[1376, 96]],
+    },
+    {
+      key: "wall_a1723b19h16",
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 0,
+            y: 0,
+            w: 32,
+            h: 32,
+          },
+        ],
+      },
+      cells: [[1312, 544]],
+    },
+    {
+      key: "wall_86f96691h16",
+      colliders: {
+        default: [
+          {
+            type: "rect",
+            x: 0,
+            y: 0,
+            w: 32,
+            h: 32,
+          },
+        ],
+      },
+      cells: [[544, 704]],
+    },
   ],
   items: [
     {
@@ -920,10 +868,10 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       interact: [
         {
           type: "rect",
-          x: -18,
-          y: -18,
-          w: 98,
-          h: 80,
+          x: -24,
+          y: -36,
+          w: 110,
+          h: 96,
         },
       ],
     },
@@ -939,10 +887,10 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       interact: [
         {
           type: "rect",
-          x: -18,
-          y: -18,
-          w: 98,
-          h: 80,
+          x: -24,
+          y: -36,
+          w: 110,
+          h: 96,
         },
       ],
     },
@@ -965,11 +913,10 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       },
       interact: [
         {
-          type: "rect",
-          x: 2,
-          y: -16,
-          w: 92,
-          h: 78,
+          type: "circle",
+          x: 46,
+          y: 24,
+          r: 64,
         },
       ],
     },
