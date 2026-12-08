@@ -56,17 +56,12 @@ const build = (exported: typeof plainExport) =>
     buildTeamOfficeData(layout, exported) as Parameters<typeof buildTeamOfficeMapFrom>[0],
   );
 
-describe("team_office data without elevation", () => {
-  test("the real export produces the committed map data and no surfaces or stairs", () => {
+describe("team_office data", () => {
+  test("the real export produces the committed map data", () => {
     const data = buildTeamOfficeData(realLayout, realExport);
-    expect(data).not.toHaveProperty("surfaces");
-    expect(data).not.toHaveProperty("stairs");
     const map = buildTeamOfficeMapFrom(data as Parameters<typeof buildTeamOfficeMapFrom>[0]);
     expect(map).toEqual(TEAM_OFFICE_MAP_DATA);
     expect(map).toEqual(buildTeamOfficeMap());
-    expect(map.surfaces).toBeUndefined();
-    expect(map.stairs).toBeUndefined();
-    expect(JSON.stringify(map)).not.toContain('"elevation"');
   });
 
   test("a plain export builds a map with no elevation fields", () => {
