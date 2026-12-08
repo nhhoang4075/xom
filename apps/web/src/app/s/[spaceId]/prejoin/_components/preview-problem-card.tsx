@@ -62,24 +62,24 @@ export function PreviewProblemCard({
         <Icon icon={content.icon} />
       </span>
       <h2 className={styles.title}>{content.title}</h2>
+      {needsHelp ? (
+        <SegmentedControl
+          label="Trình duyệt"
+          value={browser}
+          onValueChange={setBrowser}
+          options={[
+            { value: "chrome", label: "Chrome" },
+            { value: "edge", label: "Edge" },
+            { value: "firefox", label: "Firefox" },
+            { value: "safari", label: "Safari" },
+          ]}
+        />
+      ) : null}
       <p className={styles.text}>{content.text}</p>
       {needsHelp ? (
-        <>
-          <SegmentedControl
-            label="Trình duyệt"
-            value={browser}
-            onValueChange={setBrowser}
-            options={[
-              { value: "chrome", label: "Chrome" },
-              { value: "edge", label: "Edge" },
-              { value: "firefox", label: "Firefox" },
-              { value: "safari", label: "Safari" },
-            ]}
-          />
-          <a className={styles.hint} href={BROWSER_GUIDES[browser]} target="_blank" rel="noopener noreferrer">
-            Xem hướng dẫn của {BROWSER_NAMES[browser]}
-          </a>
-        </>
+        <a className={styles.hint} href={BROWSER_GUIDES[browser]} target="_blank" rel="noopener noreferrer">
+          Xem hướng dẫn của {BROWSER_NAMES[browser]}
+        </a>
       ) : null}
       <div>
         <Button variant={problem === "missing" ? "secondary" : "accent"} onClick={onRetry}>
