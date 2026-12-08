@@ -2451,11 +2451,17 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
     {
       elevation: 1,
       shape: {
-        type: "rect",
-        x: 1536,
-        y: 128,
-        w: 224,
-        h: 64,
+        type: "poly",
+        points: [
+          [1536, 120],
+          [1528, 128],
+          [1528, 194],
+          [1536, 202],
+          [1760, 202],
+          [1768, 194],
+          [1768, 128],
+          [1760, 120],
+        ],
       },
       solid: true,
     },
@@ -2464,10 +2470,10 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
     {
       stairsKey: "stairs_01",
       rect: {
-        x: 1504,
+        x: 1508,
         y: 128,
-        w: 32,
-        h: 32,
+        w: 22,
+        h: 40,
       },
       lower: 0,
       upper: 1,
@@ -2476,10 +2482,10 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
     {
       stairsKey: "stairs_02",
       rect: {
-        x: 1760,
+        x: 1766,
         y: 128,
-        w: 32,
-        h: 32,
+        w: 22,
+        h: 40,
       },
       lower: 0,
       upper: 1,
