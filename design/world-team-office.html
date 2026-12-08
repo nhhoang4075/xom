@@ -29,6 +29,7 @@
   #cpanel { gap: 8px; overflow-y: auto; }
   #cpanel > * { flex: none; }
   #cpanel [hidden] { display: none !important; }
+  #ebar[hidden] { display: none; } #ebar select, #ebar input[type=text], #ebar input[type=number] { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--fg); } #eprops { display: inline-flex; flex-wrap: wrap; gap: 6px; margin: 0; } #einfo { font-size: 12px; }
   #cinfo { color: var(--muted); font-size: 12px; line-height: 1.35; max-height: 2.7em; overflow: hidden; }
   #cinfo.warn { color: #fff; background: #d6336c; border-radius: 8px; padding: 4px 8px; font-weight: 600; }
   #ccursor { font: 11px ui-monospace, monospace; color: var(--muted); min-height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -109,6 +110,19 @@
     <button id="edit" aria-pressed="false">Đặt vật thể</button>
     <button id="cedit" aria-pressed="false">Vẽ va chạm</button>
     <button id="zedit" aria-pressed="false">Sửa zone</button>
+    <button id="eedit" aria-pressed="false">Vẽ độ cao</button>
+  </div>
+  <div class="bar" id="ebar" hidden>
+    <label class="chk">Độ cao đang xem <select id="elevsel" aria-label="Độ cao đang xem"></select></label>
+    <button id="etoolselect" data-etool="select" aria-pressed="true">Chọn / sửa</button>
+    <button id="etoolsurface" data-etool="surface" aria-pressed="false">Vẽ mặt sàn</button>
+    <button id="etoolstairs" data-etool="stairs" aria-pressed="false">Vẽ cầu thang</button>
+    <label class="chk">Bước dính (px) <select id="esnap"><option>32</option><option>16</option><option>8</option><option>2</option></select></label>
+    <button id="eundo">Hoàn tác</button>
+    <button id="edel">Xoá</button>
+    <span id="eprops" class="bar"></span>
+    <span id="einfo"></span>
+    <span>Mặt sàn ở độ cao từ 1 trở lên; ô Chặn mặt đất tạo thêm vật cản ở mặt đất bên dưới (sân khấu). Cầu thang: đầu có thanh cam đậm và mũi tên là đầu trên; hai cạnh dài bị chặn, chỉ vào ra ở hai đầu. Đồ ở độ cao nào thì đặt trong Vẽ va chạm.</span>
   </div>
   <div class="bar" id="zbar" hidden>
     <select id="zpick" aria-label="Chọn vùng"></select>
@@ -161,6 +175,7 @@
       </div>
       <div id="cwalk"></div>
       <section id="csec" class="card" hidden>
+        <label class="srow">Độ cao của đồ <input type="number" id="celev" min="0" max="9" step="1" value="0" style="width:56px" disabled></label>
         <div class="krow"><input type="text" id="ckey" placeholder="key" disabled><button class="ib " id="csplit" data-tip="Tách đồ thành từng mảnh" aria-label="Tách đồ thành từng mảnh" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/><path d="M13 7h5M7 13v5"/></svg></button><button class="ib " id="clocal" data-tip="Sửa riêng đồ này (phóng to, có thước)" aria-label="Sửa riêng đồ này (phóng to, có thước)" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></button></div>
         <span id="cstatewrap" class="srow" hidden>Trạng thái <select id="cstate"></select><button class="ib " id="cstatedel" data-tip="Bỏ trạng thái này" aria-label="Bỏ trạng thái này" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
         <div id="cshapes"></div>
@@ -429,6 +444,7 @@
       g.fillText(`${a.title} · ${a.cost} Xu`, (b.x + b.w / 2) * T, (b.y + b.h / 2) * T - 2);
       g.font = "6px system-ui"; g.fillText(a.note ? `Công trình · ${a.note}` : "Công trình", (b.x + b.w / 2) * T, (b.y + b.h / 2) * T + 8);
     }
+    if (emode) drawElevation(g);
     if (zmode) drawZoneEditor(g);
     else if ($("zones").checked) for (const z of L.zones) {
       g.strokeStyle = "rgba(61,83,211,.9)"; g.setLineDash([3, 2]); g.strokeRect(z.x * T + .5, z.y * T + .5, z.w * T - 1, z.h * T - 1); g.setLineDash([]);
@@ -825,6 +841,7 @@
   function syncForm() {
     $("ckey").value = csel ? (csel.special ? csel.name ?? "" : csel.key) : ""; $("ckey").placeholder = csel?.special ? csel.key : "key"; $("cfn").value = csel?.fn ?? ""; $("cdone").checked = !!csel?.done;
     for (const id of ["ckey", "cfn", "cdone"]) $(id).disabled = !csel;
+    $("celev").value = csel?.elev ?? 0; $("celev").disabled = !csel || !!csel.special;
   }
   function selectItem(it, scroll) {
     csel = it ?? null; cshape = null; lguides = { x: [], y: [] }; if (!(it && Array.isArray(it["collider@" + cstate]))) cstate = "default"; syncForm(); renderList(); syncButtons();
@@ -1180,10 +1197,16 @@
       out.push({
         key: it.key, function: it.fn || null, builtin: true, sortY: r2(-sortRel(it, pm)), sortYAuto: it.sortY === undefined, at: { x: r2(a.x), y: r2(a.y) },
         pieces: it.pieces.map((id) => pm.get(id)).filter(Boolean).map((o) => { const b = objBox(o); return { f: o.f, ...(o.sx !== undefined ? { sx: o.sx, sy: o.sy } : {}), w: o.w, h: o.h, ...(o.m ? { m: o.m } : {}), ...(o.z ? { z: o.z } : {}), ...(o.door ? { door: o.door } : {}), dx: r2(b.x - a.x), dy: r2(a.y - (b.y + b.h)) }; }),
-        colliders: { default: it.collider.map(shape), ...Object.fromEntries(Object.keys(it).filter((k) => k.startsWith("collider@")).map((k) => [k.slice(9), it[k].map(shape)])) }, interact: it.interact.map(shape), ...(it.name ? { name: it.name } : {}),
+        colliders: { default: it.collider.map(shape), ...Object.fromEntries(Object.keys(it).filter((k) => k.startsWith("collider@")).map((k) => [k.slice(9), it[k].map(shape)])) }, interact: it.interact.map(shape), ...(it.name ? { name: it.name } : {}), ...(it.elev > 0 ? { elevation: it.elev } : {}),
       });
     }
-    return { schemaVersion: 1, units: "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id.", hitbox: { ...hitbox }, walls: wallKinds, items: out };
+    const data = { schemaVersion: 1, units: "World px (32 px per tile). Shapes: origin at the bottom-left of the item (or wall cell), x to the right, y up. rect {x,y,w,h}; poly {points}; circle {x,y,r} with (x,y) the center. sortY: depth-sort line (like Godot y_sort_origin) in the same coordinates as shapes; sortYAuto=true means no manual line (lowest visible row is used). at: item bottom-left in the map (origin top-left, y down); piece dx,dy: piece bottom-left relative to the item origin (y up). name: optional human-readable label; key is the stable id.", hitbox: { ...hitbox }, walls: wallKinds, items: out };
+    if (elev.surfaces.length || elev.stairs.length) {
+      data.units += " surfaces and stairs: world px, origin at the top-left of the map, y down. surfaces[] {elevation >= 1, shape rect {x,y,w,h}, blocksGround: also add a ground obstacle with the same shape}; stairs[] {stairsKey, rect {x,y,w,h}, lower, upper, upperEnd up|down|left|right}. item elevation: optional, default 0.";
+      data.surfaces = elev.surfaces.map((o) => ({ elevation: o.elevation, shape: { type: "rect", x: o.x, y: o.y, w: o.w, h: o.h }, blocksGround: !!o.solid }));
+      data.stairs = elev.stairs.map((o) => ({ stairsKey: o.key, rect: { x: o.x, y: o.y, w: o.w, h: o.h }, lower: o.lower, upper: o.upper, upperEnd: o.end }));
+    }
+    return data;
   }
   // ---- giao diện
   function setCmode(on) {
@@ -1295,7 +1318,7 @@
   });
   // Nạp lại hình va chạm và vùng tương tác từ collision-export.team_office.json (file xuất trong repo): đồ khớp theo vị trí đặt (at) và số mảnh, ô tường khớp theo key.
   async function importExportFile(silent) {
-    if (!silent && !confirm("Nạp hình va chạm và vùng tương tác từ collision-export.team_office.json? Hình đã vẽ của mọi đồ (cả đồ không có trong file) sẽ bị thay.")) return;
+    if (!silent && !confirm("Nạp hình va chạm và vùng tương tác từ collision-export.team_office.json? Hình đã vẽ của mọi đồ (cả đồ không có trong file) và mặt sàn, cầu thang sẽ bị thay.")) return;
     let d; try { d = await (await fetch("collision-export.team_office.json")).json(); } catch { cinfo("Không tải được collision-export.team_office.json (mở trang qua máy chủ để đọc được file).", true); return; }
     const toP = (s) => s.type === "circle" ? { t: "circle", p: [[s.x / WPX, -s.y / WPX], [(s.x + s.r) / WPX, -s.y / WPX]] } : s.type === "rect" ? { t: "rect", p: [[s.x / WPX, -s.y / WPX], [(s.x + s.w) / WPX, -(s.y + s.h) / WPX]] } : { t: "poly", p: s.points.map(([x, y]) => [x / WPX, -y / WPX]) };
     const shapes = (l) => (l ?? []).map(toP);
@@ -1303,8 +1326,10 @@
       it.key = e.key; if (e.name) it.name = e.name; else delete it.name; it.fn = e.function || "";
       it.collider = shapes(e.colliders.default); for (const k of Object.keys(it)) if (k.startsWith("collider@")) delete it[k];
       for (const [st, l] of Object.entries(e.colliders)) if (st !== "default") it["collider@" + st] = shapes(l);
+      if (e.elevation > 0) it.elev = e.elevation; else delete it.elev;
       it.interact = shapes(e.interact); if (e.sortYAuto === false) it.sortY = -e.sortY / WPX; else delete it.sortY;
     };
+    loadElevFrom(d);
     if (d.hitbox) { Object.assign(hitbox, d.hitbox); try { localStorage.setItem(HIT_KEY, JSON.stringify(hitbox)); } catch {} }
     ensureWalls(); csnap(); const pm = pieceMap(), wallBy = new Map(d.walls.flatMap((w) => w.cells.map((c) => [`${c.x / (T * WPX)},${c.y / (T * WPX) - 1}`, w]))), pool = d.items.map((e) => ({ e, used: false }));
     let nI = 0, nW = 0, miss = 0; const matched = new Set();
@@ -1362,6 +1387,7 @@
   async function autoLoadFromRepo() {
     if (!location.protocol.startsWith("http")) return;
     let d; try { d = await (await fetch("collision-export.team_office.json")).json(); } catch { return; }
+    if (localStorage.getItem(EKEY) === null) loadElevFrom(d);
     if (placed.every((o) => o.door)) return rebuildFromExport(d);
     for (let i = 0; i < 40 && !items.length; i++) await new Promise((r) => setTimeout(r, 250));
     const shaped = (i) => i.collider.length || i.interact.length;
@@ -1483,6 +1509,155 @@
     catch { $("zinfo").textContent = "Không sao chép được, cứ nhắn 'xong' để Claude đọc trực tiếp."; }
   });
   window.__xomZones = { exportData: zdump, original: () => zorig };
+
+  const EKEY = "xom.team_office.elev.v1" + SUF, EPAL = ["#2f9e44", "#e8590c", "#7048e8", "#c2255c"];
+  const EEND = { up: "phía trên (bắc)", down: "phía dưới (nam)", left: "bên trái (tây)", right: "bên phải (đông)" }, EFLIP = { up: "down", down: "up", left: "right", right: "left" };
+  let emode = false, esel = 1, etool = "select", eid = null, edraft = null, edrag = null, enext = 1; const eundo = [];
+  let elev = { surfaces: [], stairs: [] };
+  const eassign = (s) => { elev = { surfaces: (s?.surfaces ?? []).map((o) => ({ ...o })), stairs: (s?.stairs ?? []).map((o) => ({ ...o })) }; enext = 1 + Math.max(0, ...elev.surfaces.map((o) => o.id), ...elev.stairs.map((o) => o.id)); };
+  try { eassign(JSON.parse(localStorage.getItem(EKEY) ?? "null")); } catch {}
+  const epersist = () => { try { localStorage.setItem(EKEY, JSON.stringify(elev)); } catch {} };
+  const epush = () => { eundo.push(JSON.stringify(elev)); if (eundo.length > 100) eundo.shift(); };
+  const eall = () => [...elev.surfaces.map((o) => ({ kind: "surface", o })), ...elev.stairs.map((o) => ({ kind: "stairs", o }))];
+  const evisible = (e) => e.kind === "surface" ? e.o.elevation === esel : e.o.lower === esel || e.o.upper === esel;
+  const ecur = () => eall().find((e) => e.o.id === eid) ?? null;
+  const einfo = (msg, warn) => { const el = $("einfo"); el.textContent = msg; el.className = warn ? "err" : ""; };
+  const esnapV = () => Number($("esnap").value), esn = (v) => Math.round(v / esnapV()) * esnapV();
+  const epoint = (ev) => { const p = zpoint(ev); return { x: p.x * T * WPX, y: p.y * T * WPX }; };
+  const eclamp = (r) => {
+    const W = L.size[0] * T * WPX, H = L.size[1] * T * WPX;
+    r.w = Math.max(1, Math.min(r.w, W)); r.h = Math.max(1, Math.min(r.h, H));
+    r.x = Math.max(0, Math.min(r.x, W - r.w)); r.y = Math.max(0, Math.min(r.y, H - r.h));
+  };
+  const efix = (o) => {
+    if (o.h > o.w && (o.end === "left" || o.end === "right")) o.end = o.end === "left" ? "up" : "down";
+    else if (o.w > o.h && (o.end === "up" || o.end === "down")) o.end = o.end === "up" ? "left" : "right";
+  };
+  const eedges = (r, p) => {
+    const m = 6;
+    if (p.x < r.x - m || p.x > r.x + r.w + m || p.y < r.y - m || p.y > r.y + r.h + m) return null;
+    return { l: Math.abs(p.x - r.x) <= m, r: Math.abs(p.x - r.x - r.w) <= m, t: Math.abs(p.y - r.y) <= m, b: Math.abs(p.y - r.y - r.h) <= m };
+  };
+  const eStairsKey = () => { let n = elev.stairs.length + 1; while (elev.stairs.some((o) => o.key === `stairs_${String(n).padStart(2, "0")}`)) n++; return `stairs_${String(n).padStart(2, "0")}`; };
+  function loadElevFrom(d) {
+    eassign({
+      surfaces: (d.surfaces ?? []).map((s, i) => ({ id: i + 1, elevation: s.elevation, x: s.shape.x, y: s.shape.y, w: s.shape.w, h: s.shape.h, solid: s.blocksGround === true })),
+      stairs: (d.stairs ?? []).map((s, i) => ({ id: 1000 + i, key: s.stairsKey, lower: s.lower, upper: s.upper, end: s.upperEnd, x: s.rect.x, y: s.rect.y, w: s.rect.w, h: s.rect.h })),
+    });
+    eid = null; epersist(); if (emode) renderEprops();
+  }
+  function renderEprops() {
+    const box = $("eprops"); box.replaceChildren(); const e = ecur(); if (!e) return; const o = e.o;
+    const apply = (set) => { const keep = JSON.stringify(elev); const ok = set(); if (ok === false) { einfo("Giá trị không hợp lệ, giữ giá trị cũ.", true); return; } eundo.push(keep); if (e.kind === "stairs") efix(o); eclamp(o); epersist(); renderEprops(); };
+    const field = (label, type, get, set, attrs = {}) => {
+      const l = document.createElement("label"); l.className = "chk"; l.append(label + " "); const i = document.createElement("input"); i.type = type; Object.assign(i, attrs); if (type === "number") i.style.width = "64px";
+      if (type === "checkbox") i.checked = get(); else i.value = get();
+      i.addEventListener("change", () => { if (type === "checkbox") apply(() => set(i.checked)); else if (type === "number") { const v = Math.round(Number(i.value)); if (!Number.isFinite(v)) { i.value = get(); return; } apply(() => set(v)); } else apply(() => set(i.value.trim())); });
+      l.append(i); box.append(l);
+    };
+    if (e.kind === "surface") {
+      field("Độ cao", "number", () => o.elevation, (v) => { if (v < 1) return false; o.elevation = v; esel = v; $("elevsel").value = String(v); }, { min: 1 });
+      field("Chặn mặt đất bên dưới", "checkbox", () => o.solid, (v) => { o.solid = v; });
+    } else {
+      field("Mã", "text", () => o.key, (v) => { if (!v || elev.stairs.some((q) => q !== o && q.key === v)) return false; o.key = v; });
+      field("Từ độ cao", "number", () => o.lower, (v) => { if (v < 0 || v >= o.upper) return false; o.lower = v; }, { min: 0 });
+      field("Lên độ cao", "number", () => o.upper, (v) => { if (v <= o.lower) return false; o.upper = v; }, { min: 1 });
+      const sel = document.createElement("select"); for (const [k, t] of Object.entries(EEND)) sel.append(new Option(`Đầu trên: ${t}`, k)); sel.value = o.end;
+      sel.addEventListener("change", () => apply(() => { o.end = sel.value; }));
+      const flip = document.createElement("button"); flip.textContent = "Đảo đầu trên"; flip.addEventListener("click", () => apply(() => { o.end = EFLIP[o.end]; }));
+      box.append(sel, flip);
+    }
+    for (const k of ["x", "y", "w", "h"]) field(k, "number", () => o[k], (v) => { if ((k === "w" || k === "h") && v < 1) return false; o[k] = v; });
+  }
+  function drawElevation(g) {
+    g.lineWidth = 1 / zoom; g.textAlign = "left"; g.font = `${8 / zoom}px system-ui`;
+    const pm = pieceMap();
+    for (const it of items) {
+      if (it.special) continue; const a = geom(it, pm); if (!a) continue; const here = (it.elev ?? 0) === esel;
+      g.globalAlpha = here ? 1 : .2;
+      for (const k of listsOf(it)) for (const s of it[k]) { g.strokeStyle = k === "interact" ? "#1e7fe8" : "#e0263a"; path(g, polyOf(it, s, a)); g.stroke(); }
+      if ((it.elev ?? 0) > 0) { g.fillStyle = "#fff"; g.fillText(`độ cao ${it.elev}`, a.x, a.y - 2); }
+    }
+    for (const e of eall()) {
+      const o = e.o, on = e.o.id === eid, x = o.x / WPX, y = o.y / WPX, w = o.w / WPX, h = o.h / WPX;
+      g.globalAlpha = evisible(e) ? 1 : .2;
+      if (e.kind === "surface") {
+        const c = EPAL[(o.elevation - 1) % EPAL.length];
+        g.fillStyle = c + "55"; g.fillRect(x, y, w, h); g.strokeStyle = c; g.lineWidth = (on ? 2 : 1) / zoom; g.setLineDash(o.solid ? [] : [4 / zoom, 3 / zoom]); g.strokeRect(x, y, w, h); g.setLineDash([]);
+        g.fillStyle = "#fff"; g.fillText(`Mặt sàn độ cao ${o.elevation} · ${o.solid ? "chặn mặt đất" : "không chặn (cầu)"}`, x + 3, y + 10 / zoom);
+      } else {
+        const vert = o.end === "up" || o.end === "down", sign = o.end === "up" || o.end === "left" ? -1 : 1, len = vert ? h : w, n = Math.max(2, Math.round(len / 6));
+        g.fillStyle = "#f08c0066"; g.fillRect(x, y, w, h); g.strokeStyle = "#f08c00"; g.lineWidth = (on ? 2 : 1) / zoom; g.strokeRect(x, y, w, h);
+        g.lineWidth = 1 / zoom; g.beginPath();
+        for (let i = 1; i < n; i++) { const t = i / n; if (vert) { g.moveTo(x, y + h * t); g.lineTo(x + w, y + h * t); } else { g.moveTo(x + w * t, y); g.lineTo(x + w * t, y + h); } }
+        g.stroke();
+        const upX = vert ? x : o.end === "left" ? x : x + w - 3 / zoom, upY = vert ? (o.end === "up" ? y : y + h - 3 / zoom) : y;
+        g.fillStyle = "#d9480f"; g.fillRect(upX, upY, vert ? w : 3 / zoom, vert ? 3 / zoom : h);
+        const cx = x + w / 2, cy = y + h / 2, ax = vert ? 0 : sign, ay = vert ? sign : 0, r = Math.min(w, h, 14) / 2;
+        const hx = cx + ax * r, hy = cy + ay * r;
+        g.strokeStyle = "#fff"; g.lineWidth = 2 / zoom; g.beginPath(); g.moveTo(cx - ax * r, cy - ay * r); g.lineTo(hx, hy); g.moveTo(hx - ax * 4 - ay * 3, hy - ay * 4 + ax * 3); g.lineTo(hx, hy); g.lineTo(hx - ax * 4 + ay * 3, hy - ay * 4 - ax * 3); g.stroke();
+        g.fillStyle = "#fff"; g.fillText(`${o.key} · đầu trên: độ cao ${o.upper}, đầu dưới: độ cao ${o.lower}`, x + 3, y + 10 / zoom);
+      }
+      if (on && evisible(e)) { g.strokeStyle = "#fff"; g.lineWidth = 1 / zoom; for (const hx of [0, .5, 1]) for (const hy of [0, .5, 1]) if (hx !== .5 || hy !== .5) { g.fillStyle = "#fff"; g.fillRect(x + w * hx - 2.5, y + h * hy - 2.5, 5, 5); g.strokeRect(x + w * hx - 2.5, y + h * hy - 2.5, 5, 5); } }
+    }
+    g.globalAlpha = 1;
+    if (edraft) { const x = Math.min(edraft.x0, edraft.x1) / WPX, y = Math.min(edraft.y0, edraft.y1) / WPX; g.strokeStyle = "#fff"; g.setLineDash([3 / zoom, 3 / zoom]); g.strokeRect(x, y, Math.abs(edraft.x1 - edraft.x0) / WPX, Math.abs(edraft.y1 - edraft.y0) / WPX); g.setLineDash([]); }
+  }
+  const setEtool = (t) => { etool = t; edraft = null; document.querySelectorAll("[data-etool]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.etool === t))); $("cv").style.cursor = t === "select" ? "" : "crosshair"; };
+  const setEmode = (on) => {
+    if (on) { if (cmode) $("cedit").click(); if (zmode) $("zedit").click(); if (editing) $("edit").click(); }
+    emode = on; edrag = edraft = null; $("eedit").setAttribute("aria-pressed", String(on)); $("ebar").hidden = !on;
+    if (!on) { $("cv").style.cursor = ""; return; }
+    $("elevsel").replaceChildren(...[0, 1, 2, 3, 4, 5].map((n) => new Option(n === 0 ? "0 (mặt đất)" : String(n), String(n)))); $("elevsel").value = String(esel);
+    setEtool("select"); renderEprops(); einfo("");
+  };
+  $("eedit").addEventListener("click", () => setEmode(!emode));
+  $("edit").addEventListener("click", () => { if (emode && editing) setEmode(false); });
+  $("cedit").addEventListener("click", () => { if (emode && cmode) setEmode(false); });
+  $("zedit").addEventListener("click", () => { if (emode && zmode) setEmode(false); });
+  $("elevsel").addEventListener("change", () => { esel = Number($("elevsel").value); const c = ecur(); if (c && !evisible(c)) { eid = null; renderEprops(); } });
+  document.querySelectorAll("[data-etool]").forEach((b) => b.addEventListener("click", () => setEtool(b.dataset.etool)));
+  const edelete = () => { const c = ecur(); if (!c) return; epush(); if (c.kind === "surface") elev.surfaces = elev.surfaces.filter((o) => o !== c.o); else elev.stairs = elev.stairs.filter((o) => o !== c.o); eid = null; epersist(); renderEprops(); };
+  $("edel").addEventListener("click", edelete);
+  $("eundo").addEventListener("click", () => { const prev = eundo.pop(); if (prev) { eassign(JSON.parse(prev)); if (!ecur()) eid = null; epersist(); renderEprops(); } });
+  $("celev").addEventListener("change", () => { if (!csel || csel.special) return; const v = Math.max(0, Math.round(Number($("celev").value)) || 0); csnap(); if (v > 0) csel.elev = v; else delete csel.elev; cpersist(); syncForm(); });
+  window.addEventListener("keydown", (ev) => { if (emode && (ev.key === "Delete" || ev.key === "Backspace") && !ev.target.closest?.("input, select, textarea")) { ev.preventDefault(); edelete(); } });
+  $("cv").addEventListener("mousedown", (ev) => {
+    if (!emode || ev.button !== 0) return; ev.preventDefault(); const p = epoint(ev);
+    if (etool !== "select") {
+      if (etool === "surface" && esel < 1) { einfo("Chọn độ cao từ 1 trở lên để vẽ mặt sàn.", true); return; }
+      const x = esn(p.x), y = esn(p.y); edraft = { x0: x, y0: y, x1: x, y1: y }; return;
+    }
+    const cur = ecur(); let target = cur && evisible(cur) && eedges(cur.o, p) ? cur : null;
+    if (!target) target = eall().filter((e) => evisible(e) && eedges(e.o, p)).sort((a, b) => a.o.w * a.o.h - b.o.w * b.o.h)[0] ?? null;
+    eid = target?.o.id ?? null; renderEprops(); if (!target) return;
+    edrag = { p, keep: JSON.stringify(elev), from: { x: target.o.x, y: target.o.y, w: target.o.w, h: target.o.h }, edges: eedges(target.o, p), moved: false };
+  });
+  window.addEventListener("mousemove", (ev) => {
+    if (!emode) return;
+    if (edraft) { const p = epoint(ev); edraft.x1 = esn(p.x); edraft.y1 = esn(p.y); return; }
+    if (!edrag) return;
+    const p = epoint(ev), s = esnapV(), dx = Math.round((p.x - edrag.p.x) / s) * s, dy = Math.round((p.y - edrag.p.y) / s) * s, c = ecur(), f = edrag.from, e = edrag.edges, next = { ...f };
+    if (!(e.l || e.r || e.t || e.b)) { next.x += dx; next.y += dy; }
+    if (e.l) { const d = Math.min(dx, f.w - s); next.x += d; next.w -= d; }
+    if (e.r && !e.l) next.w += dx;
+    if (e.t) { const d = Math.min(dy, f.h - s); next.y += d; next.h -= d; }
+    if (e.b && !e.t) next.h += dy;
+    eclamp(next); Object.assign(c.o, next); edrag.moved = edrag.moved || dx !== 0 || dy !== 0;
+  });
+  window.addEventListener("mouseup", () => {
+    if (edraft) {
+      const x = Math.min(edraft.x0, edraft.x1), y = Math.min(edraft.y0, edraft.y1), w = Math.abs(edraft.x1 - edraft.x0), h = Math.abs(edraft.y1 - edraft.y0); edraft = null;
+      if (w < esnapV() || h < esnapV()) return;
+      epush(); const id = enext++;
+      if (etool === "surface") elev.surfaces.push({ id, elevation: esel, x, y, w, h, solid: true });
+      else { const o = { id, key: eStairsKey(), lower: esel, upper: esel + 1, end: h >= w ? "up" : "right", x, y, w, h }; elev.stairs.push(o); }
+      eid = id; epersist(); setEtool("select"); renderEprops(); return;
+    }
+    if (!edrag) return;
+    const c = ecur(); if (edrag.moved && c) { eundo.push(edrag.keep); if (c.kind === "stairs") efix(c.o); epersist(); renderEprops(); }
+    edrag = null;
+  });
 
   async function main() {
     try {

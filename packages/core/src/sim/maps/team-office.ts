@@ -1,7 +1,7 @@
 import type { InteractTrigger } from "@xom/protocol/world";
 import type { InteractableFunction, MapInteractable } from "#src/sim/interactable.ts";
-import type { MapData, MapDoor, MapObstacle } from "#src/sim/map.ts";
-import { TEAM_OFFICE_DATA } from "#src/sim/maps/team-office.data.ts";
+import type { MapData, MapDoor, MapObstacle, MapSurface } from "#src/sim/map.ts";
+import { TEAM_OFFICE_DATA, type TeamOfficeData } from "#src/sim/maps/team-office.data.ts";
 import { colliderShapes, type PlacedShape, placeShape, placeShapes } from "#src/sim/shapes.ts";
 
 const PRESS_ITEMS: Readonly<Record<string, InteractableFunction>> = {
@@ -13,11 +13,16 @@ const PRESS_ITEMS: Readonly<Record<string, InteractableFunction>> = {
 const zoneId = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
 
 export function buildTeamOfficeMap(): MapData {
-  const d = TEAM_OFFICE_DATA;
+  return buildTeamOfficeMapFrom(TEAM_OFFICE_DATA);
+}
+
+export function buildTeamOfficeMapFrom(d: TeamOfficeData): MapData {
   const obstacles: MapObstacle[] = [];
   const triggers = new Map<string, PlacedShape[]>();
   const kinds = new Map<string, InteractTrigger>();
+  const liftOf = new Map<string, number>();
   const interactables: MapInteractable[] = [];
+  const surfaces: MapSurface[] = (d.surfaces ?? []).map(({ elevation, shape }) => ({ elevation, shape }));
 
   for (const kind of d.walls)
     for (const [x, y] of kind.cells)
@@ -25,26 +30,30 @@ export function buildTeamOfficeMap(): MapData {
         obstacles.push({ shape });
 
   for (const item of d.items) {
+    const lift = item.elevation ? { elevation: item.elevation } : {};
     const fn = PRESS_ITEMS[item.key];
     if (fn !== undefined)
       interactables.push({
         interactableKey: `${item.key}@${item.at.x},${item.at.y}`,
         function: fn,
         shapes: placeShapes(item.interact, item.at),
+        ...lift,
       });
     if (item.doorKey === undefined) {
-      for (const shape of placeShapes(item.colliders.default, item.at)) obstacles.push({ shape });
+      for (const shape of placeShapes(item.colliders.default, item.at)) obstacles.push({ shape, ...lift });
       continue;
     }
     for (const shape of placeShapes(colliderShapes(item.colliders, "default"), item.at))
-      obstacles.push({ shape, doorKey: item.doorKey, when: "closed" });
+      obstacles.push({ shape, doorKey: item.doorKey, when: "closed", ...lift });
     for (const shape of placeShapes(colliderShapes(item.colliders, "open"), item.at))
-      obstacles.push({ shape, doorKey: item.doorKey, when: "open" });
+      obstacles.push({ shape, doorKey: item.doorKey, when: "open", ...lift });
     const list = triggers.get(item.doorKey) ?? [];
     for (const s of item.interact) list.push(placeShape(s, item.at));
     triggers.set(item.doorKey, list);
     if (!kinds.has(item.doorKey)) kinds.set(item.doorKey, item.trigger ?? "auto");
+    if (item.elevation && !liftOf.has(item.doorKey)) liftOf.set(item.doorKey, item.elevation);
   }
+  for (const s of d.surfaces ?? []) if (s.solid) obstacles.push({ shape: s.shape });
 
   const bindings = new Map(d.doors.map((b) => [b.doorKey, b]));
   const doors: MapDoor[] = [...triggers].map(([doorKey, t]) => {
@@ -56,6 +65,7 @@ export function buildTeamOfficeMap(): MapData {
       trigger: kinds.get(doorKey),
       areaKey: binding.areaKey,
       zoneKey: binding.zoneKey,
+      ...(liftOf.has(doorKey) ? { elevation: liftOf.get(doorKey) } : {}),
     };
   });
   return {
@@ -69,6 +79,8 @@ export function buildTeamOfficeMap(): MapData {
     obstacles,
     doors,
     interactables,
+    ...(surfaces.length > 0 ? { surfaces } : {}),
+    ...(d.stairs?.length ? { stairs: d.stairs } : {}),
   };
 }
 
