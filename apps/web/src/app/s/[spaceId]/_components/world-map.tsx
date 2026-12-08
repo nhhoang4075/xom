@@ -16,14 +16,15 @@ export function WorldMap({
   spaceName,
   templateKey,
   canvasRef,
+  viewRef,
 }: {
   model: WorldModel;
   spaceName?: string | undefined;
   templateKey: string | undefined;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  viewRef: React.RefObject<WorldView | null>;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  const view = useRef<WorldView | null>(null);
   const label = useRef(mapLabel(spaceName));
   label.current = mapLabel(spaceName);
   const source = useMemo(() => worldViewSource(model), [model]);
@@ -50,23 +51,23 @@ export function WorldMap({
       canvas.setAttribute("role", "application");
       canvas.setAttribute("aria-label", label.current);
       canvasRef.current = canvas;
-      view.current = v;
+      viewRef.current = v;
     });
     return () => {
       cancelled = true;
-      view.current?.destroy();
-      view.current = null;
+      viewRef.current?.destroy();
+      viewRef.current = null;
       canvasRef.current = null;
     };
-  }, [templateKey, source, model, canvasRef]);
+  }, [templateKey, source, model, canvasRef, viewRef]);
 
   useEffect(() => {
-    view.current?.canvas.setAttribute("aria-label", mapLabel(spaceName));
-  }, [spaceName]);
+    viewRef.current?.canvas.setAttribute("aria-label", mapLabel(spaceName));
+  }, [spaceName, viewRef]);
 
   useEffect(() => {
-    view.current?.setCollisionDebug(collisionDebug);
-  }, [collisionDebug]);
+    viewRef.current?.setCollisionDebug(collisionDebug);
+  }, [collisionDebug, viewRef]);
 
   return (
     <>

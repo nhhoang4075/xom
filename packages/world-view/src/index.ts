@@ -6,6 +6,7 @@ export type {
   AvatarBubble,
   AvatarSnapshot,
   PresenceColors,
+  ViewRect,
   WorldColors,
   WorldViewSource,
   ZoneSnapshot,

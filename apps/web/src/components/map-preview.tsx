@@ -1,4 +1,5 @@
 import { type MapData, TILE_PX } from "@xom/core/sim";
+import type { ReactNode } from "react";
 import styles from "./map-preview.module.css";
 
 const ZONE_TONES = ["blue", "violet", "gold", "green", "aqua", "rose"] as const;
@@ -6,10 +7,11 @@ const ZONE_TONES = ["blue", "violet", "gold", "green", "aqua", "rose"] as const;
 export type MapPreviewProps = {
   map: MapData;
   height: number;
-  size?: "thumb" | "hero";
+  size?: "thumb" | "hero" | "mini";
+  children?: ReactNode;
 };
 
-export function MapPreview({ map, height, size = "thumb" }: MapPreviewProps) {
+export function MapPreview({ map, height, size = "thumb", children }: MapPreviewProps) {
   let minX = map.width;
   let minY = map.height;
   let maxX = -1;
@@ -67,6 +69,7 @@ export function MapPreview({ map, height, size = "thumb" }: MapPreviewProps) {
             data-tone={ZONE_TONES[index % ZONE_TONES.length]}
           />
         ))}
+        {children}
       </svg>
     </div>
   );

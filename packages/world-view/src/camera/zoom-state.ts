@@ -29,6 +29,10 @@ export class ZoomState {
     }
   }
 
+  fit(): void {
+    this.choice = { kind: "fit" };
+  }
+
   step(direction: ZoomDirection, viewport: Size): number {
     const stop = stepStop(zoomStops(fitZoom(viewport, this.mapPx)), this.zoom(viewport), direction);
     this.choice = stop.fit ? { kind: "fit" } : { kind: "preset", zoom: stop.zoom };

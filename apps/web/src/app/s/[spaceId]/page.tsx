@@ -2,6 +2,7 @@
 
 import { createMap, templateMap } from "@xom/core/sim";
 import type { Member, Space } from "@xom/protocol";
+import type { WorldView } from "@xom/world-view";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -24,7 +25,7 @@ import { Dock } from "./_components/hud/dock.tsx";
 import { DoorNotice } from "./_components/hud/door-notice.tsx";
 import { HudFrame } from "./_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
-import { MinimapSlot } from "./_components/hud/minimap-slot.tsx";
+import { Minimap } from "./_components/hud/minimap.tsx";
 import { RoomChip } from "./_components/hud/room-chip.tsx";
 import { SidePanel } from "./_components/hud/side-panel.tsx";
 import { SpaceCard } from "./_components/hud/space-card.tsx";
@@ -70,6 +71,7 @@ export default function SpacePage() {
     [model, heldKeys],
   );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewRef = useRef<WorldView | null>(null);
   const [, setRev] = useState(0);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
@@ -189,6 +191,7 @@ export default function SpacePage() {
             spaceName={space?.name}
             templateKey={space?.templateKey}
             canvasRef={canvasRef}
+            viewRef={viewRef}
           />
         </main>
         <div aria-live="assertive" className="xom-visually-hidden">
@@ -241,7 +244,7 @@ export default function SpacePage() {
               />
             </>
           }
-          minimap={<MinimapSlot />}
+          minimap={<Minimap model={model} templateKey={space?.templateKey} viewRef={viewRef} />}
           dock={<Dock panel={panel} unread={unread} onToggle={togglePanel} />}
           panel={
             <SidePanel
