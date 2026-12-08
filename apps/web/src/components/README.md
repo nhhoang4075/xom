@@ -19,6 +19,7 @@ Shared UI components of the web app that are not tied to one route.
 | `form-message.tsx` | `FormError` and `Hint` text. |
 | `system-message.tsx` | `SystemMessage`: layout of the not-found and error screens (S20). |
 | `*.module.css` | Styles of the component with the same name. |
+| `space-pinned-badge.tsx` | `SpacePinnedBadge`: the "Đã ghim" badge next to a space name when the member pinned it (renders nothing when not pinned). |
 
 ## Testing
 

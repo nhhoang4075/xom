@@ -380,4 +380,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 22/10/2026 | §5 Idempotency-Key is stored in table `idempotency_keys`, the slot is reserved before running, the key is tied to `operationId`; §6 headers `RateLimit-Policy` + `RateLimit` (draft -11) replace the three old headers; `ListFollowingResponse` has `handle` (approved by the project owner, see `_decisions.md`) |
 | 03/12/2026 | §8 `DELETE /me` waits 14 days; zone reservation needs permission to enter the zone, per `02-domain.md` (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | §8 `PATCH` zone changes the name only, 409 `conflict` on a taken name (decided by the project owner, see `_decisions.md`) |
-| 10/11/2026 | §6 `POST /spaces`: count new requests including 400, skip exact Idempotency-Key replays (decided, see `_decisions.md`) |
+| 08/12/2026 | §6 `POST /spaces`: count new requests including 400, skip exact Idempotency-Key replays (decided by the project owner, see `_decisions.md`) |

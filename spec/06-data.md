@@ -263,4 +263,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.8 (03/12/2026): the `zone_access` row is no longer "postponed": world already reads this table and sends the list to the client (no schema change; approved by the project owner, see `_decisions.md`).
 - v0.9 (03/12/2026): account deletion waits 14 days instead of 7; the header no longer says to follow the code when the two diverge (approved by the project owner, see `_decisions.md`).
 - v0.10 (07/12/2026): `zones` gains unique `(space_id, lower(name))` (`0015_zone_name_unique`, F-WLD-06).
-- v0.7 (10/11/2026): worker may only delete `idempotency_keys` older than 24 hours; api keeps INSERT/UPDATE of responses (03 §5; see `_decisions.md`).
+- v0.11 (08/12/2026): worker may only delete `idempotency_keys` older than 24 hours; api keeps INSERT/UPDATE of responses (03 §5; see `_decisions.md`).
