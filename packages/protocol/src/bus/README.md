@@ -19,7 +19,7 @@ Producers are `api`, `world`, `collab` and `worker` (`BUS_PRODUCERS`). Each even
 |---|---|
 | world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent` (worker) |
 | collab | `collab.contributed` (worker) |
-| api | `focus.confirmed` (world); `file.added`, `file.removed`, `file.pinned`, `file.unpinned` (world); `file.added`, `file.opened` (worker); `item.purchased`, `item.moved`, `item.removed`, `item.upgraded` (world); `zone.configured` (world); `member.joined` (worker); `member.updated`, `member.left`, `space.deleted`, `look.changed` (world); `post.created`, `comment.created`, `reaction.added`, `follow.created` (worker); `meetup.created`, `meetup.updated`, `meetup.cancelled` (worker); `vote.opened`, `vote.closed` (worker); `build.contributed` (worker) |
+| api | `focus.confirmed` (world); `file.added`, `file.removed`, `file.pinned`, `file.unpinned` (world); `file.added`, `file.opened` (worker); `item.purchased`, `item.moved`, `item.removed`, `item.upgraded` (world); `zone.configured` (world); `member.joined` (worker); `member.updated`, `member.left`, `space.deleted`, `look.changed` (world); `member.updated`, `member.left`, `space.deleted` (collab); `post.created`, `comment.created`, `reaction.added`, `follow.created` (worker); `meetup.created`, `meetup.updated`, `meetup.cancelled` (worker); `vote.opened`, `vote.closed` (worker); `build.contributed` (worker) |
 | api and worker | `wallet.changed` (world) |
 | worker | `gathering.ended` (worker); `meetup.started`, `meetup.reminded`, `meetup.ended` (world; `meetup.ended` also worker); `reward.granted` (worker); `quest.progressed`, `area.unlocked`, `space.level_changed` (world); `notification.created` (world and the notifier for push and email) |
 

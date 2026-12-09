@@ -364,12 +364,12 @@ export const MemberLeftEvent = defineBusEvent(
 );
 /**
  * `space.deleted`: xóm bị xoá.
- * Nguồn phát: api. Người nhận: world (đóng mọi connection với reason `space_deleted`).
+ * Nguồn phát: api. Người nhận: world (đóng mọi connection với reason `space_deleted`), collab (đóng mọi connection của xóm).
  */
 export const SpaceDeletedEvent = defineBusEvent(
   "space.deleted",
   "api",
-  "Space bị xoá. World đóng mọi connection.",
+  "Space bị xoá. World và collab đóng mọi connection.",
   {},
 );
 /**

@@ -1,16 +1,39 @@
+import { createEventBus, JwksTokenVerifier, randomIds, wallClock } from "@xom/adapters";
+import { createDb } from "@xom/db";
+import { authenticateBoardConnection } from "@xom/services";
+import { boardAuthentication } from "#src/authentication.ts";
+import { boardStorage } from "#src/board-storage.ts";
 import { loadConfig } from "#src/config/config.ts";
-import { refuseEveryConnection, startCollab } from "#src/server.ts";
+import { evictMembersOnChange } from "#src/member-eviction.ts";
+import { startCollab } from "#src/server.ts";
 
 const config = loadConfig(process.env);
-const collab = startCollab({ port: config.port, hooks: refuseEveryConnection });
+const { db, close } = createDb(config.databaseUrl);
+const bus = createEventBus(process.env);
+if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
+  console.warn(
+    "[collab] EVENT_BUS=memory: member.left published by the api (another process) will not arrive",
+  );
+const signer = new JwksTokenVerifier(config.jwksUrl, wallClock);
+const hooks = {
+  ...boardStorage({ db, clock: wallClock, ids: randomIds, eventBus: bus }),
+  ...boardAuthentication((input) => authenticateBoardConnection({ db, signer }, input)),
+};
+const collab = startCollab({ port: config.port, hooks });
+const eviction = await evictMembersOnChange(bus, config.instance, collab.closeUser, collab.closeSpace);
 console.log(`collab listening on :${collab.port} (APP_ENV=${config.appEnv})`);
+
+process.on("unhandledRejection", (err) => console.error("[collab] unhandled rejection", err));
 
 let stopping = false;
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
   process.on(sig, async () => {
     if (stopping) return;
     stopping = true;
+    await eviction.stop();
     await collab.shutdown();
+    await bus.close?.();
+    await close();
     process.exit(0);
   });
 }

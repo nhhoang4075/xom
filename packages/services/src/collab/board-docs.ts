@@ -1,10 +1,10 @@
 import { parseBoardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { notFound } from "#src/shared/errors.ts";
 
-const { collabDocs, items, spaceItems } = schema;
+const { collabDocs, items, spaceItems, spaces } = schema;
 
 export async function findBoard(deps: Pick<Deps, "db">, name: string) {
   const parsed = parseBoardDocName(name);
@@ -13,11 +13,13 @@ export async function findBoard(deps: Pick<Deps, "db">, name: string) {
     .select({ zoneId: spaceItems.zoneId })
     .from(spaceItems)
     .innerJoin(items, eq(items.itemKey, spaceItems.itemKey))
+    .innerJoin(spaces, eq(spaces.id, spaceItems.spaceId))
     .where(
       and(
         eq(spaceItems.id, parsed.spaceItemId),
         eq(spaceItems.spaceId, parsed.spaceId),
         eq(items.function, "whiteboard"),
+        isNull(spaces.deletedAt),
       ),
     );
   return item ? { ...parsed, zoneId: item.zoneId } : null;
