@@ -9,6 +9,8 @@ import { DEFAULT_CONFIG, type Deps } from "@xom/services";
 import { AuthController } from "#src/auth/auth.controller.ts";
 import { AuthModule } from "#src/auth/auth.module.ts";
 import { JwksController } from "#src/auth/jwks.controller.ts";
+import { CalendarController } from "#src/calendar/calendar.controller.ts";
+import { CalendarModule } from "#src/calendar/calendar.module.ts";
 import { ChatController } from "#src/chat/chat.controller.ts";
 import { ChatModule } from "#src/chat/chat.module.ts";
 import { BoardPagesController } from "#src/collab/board-pages.controller.ts";
@@ -47,6 +49,7 @@ import { UsersModule } from "#src/users/users.module.ts";
 export const API_CONTROLLERS = [
   AuthController,
   BoardPagesController,
+  CalendarController,
   ChatController,
   CollabController,
   FilesController,
@@ -72,6 +75,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
     imports: [
       portsModule(config, deps),
       AuthModule,
+      CalendarModule,
       ChatModule,
       CollabModule,
       FilesModule,
