@@ -12,7 +12,7 @@ const POSTGRES_URL =
   "postgresql://" +
   `\${{Postgres.PGUSER}}:\${{Postgres.PGPASSWORD}}@\${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/xom_dev`;
 const REDIS_URL_REF = `\${{Redis.REDIS_URL}}`;
-const SHARED_WATCH = ["package.json", "bun.lock", "tsconfig.base.json", ".dockerignore", ".railway/**"];
+const SHARED_WATCH = ["package.json", "bun.lock", "tsconfig.base.json", ".dockerignore"];
 
 const source = () => github(REPOSITORY, { branch: "main", checkSuites: false });
 
