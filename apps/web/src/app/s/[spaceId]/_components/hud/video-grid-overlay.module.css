@@ -61,7 +61,7 @@
   flex: 1;
   place-items: center;
   min-height: 0;
-  padding: var(--xom-space-5) var(--xom-space-6) 80px;
+  padding: var(--xom-space-5) var(--xom-space-6);
 }
 
 .stage {
@@ -90,12 +90,6 @@
   );
 }
 
-.alone {
-  margin: 0;
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-sm);
-}
-
 .spotlight {
   display: grid;
   flex: 1;
@@ -114,7 +108,6 @@
   flex-direction: column;
   justify-content: center;
   gap: var(--xom-space-2);
-  padding-bottom: 80px;
 }
 
 .sideTile .cell {
@@ -140,6 +133,6 @@
   }
 
   .stage {
-    padding: var(--xom-space-3) var(--xom-space-3) 80px;
+    padding: var(--xom-space-3);
   }
 }

@@ -211,7 +211,6 @@ export function VideoGridOverlay({
               <Cell key={person.userId} person={person} />
             ))}
           </div>
-          {count === 1 ? <p className={styles.alone}>Chưa có ai khác trong phòng</p> : null}
         </div>
       )}
     </section>

@@ -359,7 +359,7 @@ describe("VideoGridOverlay", () => {
     expect(html).toContain("Đông người, thử Tâm điểm");
   });
 
-  test("says so when you are alone", () => {
-    expect(render(0)).toContain("Chưa có ai khác trong phòng");
+  test("shows only your own tile when you are alone", () => {
+    expect(render(0).match(/<figure/g)?.length).toBe(1);
   });
 });
