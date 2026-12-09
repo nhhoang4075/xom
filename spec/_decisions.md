@@ -928,3 +928,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: S11b showed "Chưa có ai khác trong phòng" under your tile when you were alone, and the overlay ran down to the screen edge behind the dock.
 - Decision: no text when you are alone, only your own tile; the overlay ends above the dock instead of sharing its edge.
 - Reason: the text added noise, and the overlay edge and the dock edge overlapped and looked broken.
+
+## In the video meeting screen you can pick who is the main tile (project owner decided 09/12/2026)
+
+- Original choice: Tâm điểm always showed the speaker (or the first other person) as the main tile.
+- Decision: clicking a tile in the side column, or in the grid, pins that person as the main tile; clicking the main tile removes the pin.
+- Reason: you want to look at a chosen person, for example yourself or someone who is quiet.

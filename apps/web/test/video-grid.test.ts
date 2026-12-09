@@ -76,4 +76,24 @@ describe("video grid layout", () => {
       )?.others.map((p) => p.id),
     ).toEqual([0, 2, 3]);
   });
+
+  test("a pinned person is the main tile whoever speaks, and a missing pin falls back", () => {
+    const list = people(4).map((p) => ({ ...p, speaking: p.id === 2 }));
+    const pinned = spotlightOf(
+      list,
+      (p) => p.speaking,
+      (p) => p.self,
+      (p) => p.id === 0,
+    );
+    expect(pinned?.main.id).toBe(0);
+    expect(pinned?.others.map((p) => p.id)).toEqual([1, 2, 3]);
+    expect(
+      spotlightOf(
+        list,
+        (p) => p.speaking,
+        (p) => p.self,
+        (p) => p.id === 9,
+      )?.main.id,
+    ).toBe(2);
+  });
 });
