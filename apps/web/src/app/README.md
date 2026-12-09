@@ -30,6 +30,7 @@ Next.js App Router tree of the Xóm web app. Each folder with a `page.tsx` is a 
 | `/me/look` | `me/look/` |
 | `/u/[handle]` | `u/[handle]/` |
 | `/design` | `design/` (returns 404 in production) |
+| `/health` | `health/route.ts` (deploy health check, `{"status":"ok"}`) |
 
 ## Notes
 

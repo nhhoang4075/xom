@@ -910,3 +910,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: `spec/01-product.md` F-MED-06 and `spec/11-screens.md` (Device settings): receive "Tự động/Tiết kiệm dữ liệu/Chỉ âm thanh" (Auto/Data saver/Audio only).
 - Decision: the label is "Tiết kiệm" (Saver). The stored value `data_saver` stays and the contract does not change.
 - Reason: the same label as "Tiết kiệm" of the outgoing quality.
+
+## The first Railway deployment uses a separate database `xom_dev` (project owner decided 09/12/2026)
+
+- Original choice: keep the data of the first Railway deployment in a schema `dev` of the shared Postgres service (`DATABASE_SCHEMA=dev`).
+- Decision: the first Railway deployment keeps its data in a separate database `xom_dev` inside the shared Postgres service, so production data never mixes with it.
+- Reason: schema `dev` was considered and rejected because the existing migrations hard-code the public schema.
