@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { worldAssetUrl } from "#src/assets/asset-url.ts";
 import { hoveredTarget, type WorldPointer } from "#src/avatar/hover.ts";
 import { avatarAnimationKey } from "#src/avatar/level-animation.ts";
 import { indicatorScale, type ZoomLevel, zoomLevel } from "#src/camera/zoom.ts";
@@ -46,13 +47,13 @@ export class AvatarSprites {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly colors: WorldColors,
-    assetBase: string,
+    assetsUrl: string,
     private readonly tags: NameTags,
     private readonly band: DrawBand,
   ) {
     ensureShadowTexture(scene);
     ensureDotTexture(scene);
-    const sheets = new SheetLibrary((file) => fetchSheetImage(`${assetBase}/avatars/${file}`));
+    const sheets = new SheetLibrary((file) => fetchSheetImage(worldAssetUrl(`avatars/${file}`, assetsUrl)));
     this.looks = new LookCache({
       createSurface: createCanvasSurface,
       sheets,

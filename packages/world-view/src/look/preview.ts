@@ -1,5 +1,6 @@
 import type { LookLayer } from "@xom/core/catalog/wearables";
 import type { Look } from "@xom/protocol";
+import { worldAssetUrl } from "#src/assets/asset-url.ts";
 import { animationRow } from "#src/look/animations.ts";
 import { type BakeSurface, contextOf, LookBaker, type SheetImage } from "#src/look/bake.ts";
 import { fetchSheetImage } from "#src/look/fetch-sheet.ts";
@@ -21,7 +22,7 @@ function createCanvas(width: number, height: number): HTMLCanvasElement {
   return canvas;
 }
 
-export function createLookComposer(assetBase = "/world"): LookComposer {
+export function createLookComposer(assetsUrl = ""): LookComposer {
   const loaded = new Map<string, SheetImage>();
   const pending = new Map<string, Promise<void>>();
   const baker = new LookBaker({ createSurface: createCanvas, sheet: (file) => loaded.get(file) });
@@ -29,7 +30,7 @@ export function createLookComposer(assetBase = "/world"): LookComposer {
   const load = (file: string): Promise<void> => {
     const running = pending.get(file);
     if (running) return running;
-    const request = fetchSheetImage(`${assetBase}/avatars/${file}`).then((image) => {
+    const request = fetchSheetImage(worldAssetUrl(`avatars/${file}`, assetsUrl)).then((image) => {
       if (image) loaded.set(file, image);
       else pending.delete(file);
     });
@@ -51,9 +52,11 @@ export async function readSwatch(
   itemKey: string,
   variant: string,
   count: number,
-  assetBase = "/world",
+  assetsUrl = "",
 ): Promise<string[]> {
-  const image = await fetchSheetImage(`${assetBase}/avatars/${sheetFile(layer, itemKey, variant)}`);
+  const image = await fetchSheetImage(
+    worldAssetUrl(`avatars/${sheetFile(layer, itemKey, variant)}`, assetsUrl),
+  );
   if (!image) return [];
   const context = contextOf(createCanvas(FRAME_WIDTH, FRAME_HEIGHT), true);
   const top = animationRow("idle", "down") * FRAME_HEIGHT;

@@ -13,6 +13,7 @@ Purpose: the browser side of the realtime world that has no React or DOM: socket
 
 | File | Role | Non-obvious knowledge |
 | --- | --- | --- |
+| `assets-url.ts` | `ASSETS_URL` | `parseAssetsUrl(process.env.NEXT_PUBLIC_ASSETS_URL)`; throws at module load on a non-https value. Passed to `createWorldView`, `createLookComposer` and `readSwatch` as `assetsUrl`. |
 | `map-controls.ts`, `world-colors.ts`, `world-view-source.ts`, `chat-error.ts` | View helpers | |
 
 ## Testing

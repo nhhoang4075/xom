@@ -1,5 +1,6 @@
 import { TILE_PX } from "@xom/protocol/enums";
 import type Phaser from "phaser";
+import { worldAssetUrl } from "#src/assets/asset-url.ts";
 import { DoorAnimation } from "#src/items/door-animation.ts";
 import type { DoorStates } from "#src/items/door-states.ts";
 import {
@@ -23,11 +24,12 @@ interface DoorSprite {
   shownFrame: number;
 }
 
-export function loadItemSheets(scene: Phaser.Scene, map: RenderMap, assetBase: string): void {
+export function loadItemSheets(scene: Phaser.Scene, map: RenderMap, assetsUrl: string): void {
+  scene.load.crossOrigin = "anonymous";
   for (const kind of map.itemKinds)
     scene.load.spritesheet(
       itemTextureKey(map.mapKey, kind.key),
-      `${assetBase}/${itemSheetFile(map.mapKey, kind.key)}`,
+      worldAssetUrl(itemSheetFile(map.mapKey, kind.key), assetsUrl),
       {
         frameWidth: kind.frame.w * ART_SCALE,
         frameHeight: kind.frame.h * ART_SCALE,

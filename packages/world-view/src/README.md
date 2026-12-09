@@ -20,11 +20,11 @@ Subfolders: `avatar/` (name, bubble, walk, hover and occlusion rules), `camera/`
 - `WorldViewSource` is read-only. It is implemented by the web app over its `WorldModel`. Avatar positions are foot midpoints in world px, already interpolated for `now`, on the same clock as the model (`performance.now()`).
 - The caller adds `role`, `tabindex` and a label to the canvas. The factory does not.
 - Phaser calls `preventDefault()` on mousedown, so the canvas would not take DOM focus on click. Keyboard movement only works while the map has focus (`spec/10-ui.md` §7.1), so the canvas is focused explicitly on pointer down.
-- `assetBase` defaults to `/world`. The tilesets are expected at `<assetBase>/team_office-floor.png` and the other sheets next to it; item sheets are at `<assetBase>/team_office/items/<item-key-kebab>.png`.
+- `assetsUrl` defaults to empty, which loads from `/world/...` (dev, `apps/web/public/world/`). A base such as `https://cdn.example.test` loads from `https://cdn.example.test/world/...`. Every URL is built by `worldAssetUrl(path, assetsUrl)` in `assets/asset-url.ts`; `parseAssetsUrl(raw)` validates the env value (https, or http on localhost; trailing slash removed; no query or fragment) and throws otherwise. The tilesets are at `world/team_office-floor.png` and the other sheets next to it; item sheets are at `world/team_office/items/<item-key-kebab>.png`. Phaser loads them with `load.crossOrigin = "anonymous"`, and avatar sheets use `fetch` (CORS by default), so the bucket needs the CORS rule in `scripts/README.md`.
 - `collision` defaults to the `@xom/core` data of the map template (`collisionMapFor`). The overlay and the door states read it; nothing in the view writes it.
 - The collision overlay is off by default. Backquote toggles it while the canvas has focus (`COLLISION_DEBUG_KEY_CODE`); `collisionDebug: true` or `setCollisionDebug(true)` turns it on from the caller.
 - `AvatarSnapshot` carries what the avatar drawing needs and nothing else: `look` (body, outfit and hair), `walking`, `dir`, `presence`, `zoneId` and `bubble` (`text` and the arrival time `at` on the same clock as `now`). The view never reads the network.
-- Avatar sheets are fetched lazily from `<assetBase>/avatars/<layer>/<layer>-XX-YY.png` when a look first appears. A missing file is not an error: the avatar stays grey.
+- Avatar sheets are fetched lazily from `world/avatars/<layer>/<layer>-XX-YY.png` under `assetsUrl` when a look first appears. A missing file is not an error: the avatar stays grey.
 - `scene-input.ts` contains only types, so importing it adds nothing at runtime.
 
 ## Testing

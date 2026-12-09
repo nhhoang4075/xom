@@ -9,6 +9,7 @@ Run: `bun test packages/world-view`.
 | Folder | Tests | Covers |
 |---|---|---|
 | `avatar/` | `label-rules`, `level-animation`, `hover`, `occlusion` tests | Bubble lifetime of 4 s, lines and length per zoom level, name visibility incl. far hover, label expiry, reduced walk frames, hover reach, occlusion box and cap of 3 |
+| `assets/` | `asset-url` test | Local `/world/...` path when the base is unset or empty, `https://cdn.example.test/world/...` with a base, trailing slash removed, http rejected except localhost |
 | `camera/` | `zoom`, `zoom-presets`, `zoom-state`, `zoom-gestures`, `tap-tracker` tests | Default zoom by screen width, indicator scale, the eight presets and their levels, fit zoom, preset steps, wheel and pinch steps, tap versus drag |
 | `path/` | `path-dots.test.ts` | Dot spacing along an auto-walk route |
 | `items/` | `item-geometry.test.ts`, `door-states.test.ts`, `door-animation.test.ts` | Anchor and footprint-bottom sort key, door state read from the source, door animation frames |
