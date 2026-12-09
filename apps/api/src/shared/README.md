@@ -30,10 +30,6 @@ Purpose: cross-cutting pieces used by every controller: the contract bridge, aut
 - Idempotency keys must be 8 to 64 characters. A missing or invalid key is `idempotency_key_missing` (400). A failed handler or response write rolls back the whole operation, including the reserved key.
 - Request ids: 1 to 64 characters of letters, digits, `-` and `_`.
 
-## Known gaps
-
-- `POST /auth/email/start` accepts `humanCheckToken` in the contract, but nothing verifies it yet: the Turnstile port does not exist (the TODO that said so was removed with the comments).
-
 ## Testing
 
 `test/shared/response-contract.interceptor.test.ts` covers the response check. `test/api.test.ts` covers the rest over HTTP (see `test/README.md`).

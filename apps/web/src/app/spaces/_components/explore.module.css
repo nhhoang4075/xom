@@ -38,3 +38,9 @@
   background: var(--xom-color-accent-soft);
   color: var(--xom-color-accent-soft-text);
 }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--xom-space-4);
+}

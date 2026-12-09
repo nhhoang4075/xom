@@ -882,6 +882,12 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: the whole character, with no frame, stands at the right side of the header card. The follow and message buttons move under the counts.
 - Reason: photo and portrait side by side compete with each other, and a portrait box crops the character.
 
+## Explore cards get a "Tham gia" button (project owner decided 09/12/2026)
+
+- Original choice: `spec/11-screens.md` S6 listed "Theo dõi" and "Vào xem" on each xóm card, with no way to join from Explore.
+- Decision: a card shows "Tham gia" next to "Vào xem" to a non-member of an `open` xóm. A member sees "Vào xóm". An `approval` xóm shows "Cần được duyệt" and "Vào xem" until join requests exist (#134). "Theo dõi" is left out of v1 (follow is outside the v1 scope).
+- Reason: `POST /spaces/:spaceId/members` (#120) lets anyone join a public or unlisted `open` xóm, and Explore is where people find one.
+
 ## Xóm time zone contract: staged rollout (project owner approved in the review of #126)
 
 - On 23/10/2026, nhhoang4075 approved `Space.joinPolicy`/`Space.timezone` as optional and `spaces.timezone` as nullable in the contract PR that merges before its producer. No fake time zone is assigned; the producer fills new and old xóms before the feature is turned on, following the decision on filling existing xóms above.

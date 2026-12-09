@@ -51,6 +51,7 @@ export async function toSpace(
     description: s.description ?? "",
     templateKey: s.templateKey,
     visibility: s.visibility,
+    joinPolicy: s.joinPolicy,
     photoKey: s.photoKey,
     // level and stars come from the economy slice; a new xóm is level 1 with the minimum rating
     spaceLevel: 1,

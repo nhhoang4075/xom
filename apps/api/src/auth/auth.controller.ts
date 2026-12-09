@@ -1,5 +1,6 @@
 import { Controller, Get, HttpCode, Inject, Post, Req, Res } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
+import type { HumanCheck } from "@xom/core/ports/human-check";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
@@ -8,6 +9,7 @@ import type { Db } from "@xom/db";
 import { REFRESH_COOKIE } from "@xom/protocol";
 import {
   AppError,
+  assertHuman,
   consumeMagicLink,
   finishGoogleLogin,
   logout,
@@ -22,6 +24,7 @@ import {
   CLOCK,
   CONFIG,
   DB,
+  HUMAN_CHECK,
   IDENTITY,
   IDS,
   MAILER,
@@ -40,6 +43,7 @@ export class AuthController {
     @Inject(CLOCK) private clock: Clock,
     @Inject(IDS) private ids: IdGenerator,
     @Inject(MAILER) private mailer: Mailer,
+    @Inject(HUMAN_CHECK) private humanCheck: HumanCheck,
     @Inject(IDENTITY) private identity: IdentityProvider,
     @Inject(TOKEN_SIGNER) private signer: TokenSigner,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
@@ -49,6 +53,7 @@ export class AuthController {
   @Post("email/start")
   @HttpCode(202)
   async startEmail(@Req() req: Request) {
+    await assertHuman({ humanCheck: this.humanCheck }, req.body?.humanCheckToken);
     const body = contract("startEmailLogin").body(req.body);
     await requestMagicLink(
       { db: this.db, clock: this.clock, ids: this.ids, mailer: this.mailer, config: this.serviceConfig },

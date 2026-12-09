@@ -34,7 +34,7 @@ paths:
       tags:
         - auth
       summary: Send a sign-in link (magic link) by email
-      description: "Minimum permission: anyone can call.\n\nRate limit: 5/hour/email; 20/hour/ip.\n\nChecks Turnstile (HumanCheck). Always returns 202, even when the email has no account. At least 60 seconds between requests for the same email (not implemented yet)."
+      description: "Minimum permission: anyone can call.\n\nRate limit: 5/hour/email; 20/hour/ip.\n\nChecks Turnstile (HumanCheck). Always returns 202, even when the email has no account. At least 60 seconds between requests for the same email. A missing or wrong token is human_check_failed."
       x-xom-auth: public
       security: []
       requestBody:

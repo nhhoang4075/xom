@@ -5,6 +5,8 @@ export * from "./create-adapters.ts";
 export { type AppEnv, appEnv, type Env, requireSecret } from "./env.ts";
 export * from "./event-bus/memory.ts";
 export * from "./event-bus/redis.ts";
+export * from "./human-check/fake.ts";
+export * from "./human-check/turnstile.ts";
 export * from "./identity/fake.ts";
 export * from "./identity/google.ts";
 export * from "./ids/id-generator.ts";

@@ -1,5 +1,6 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
+import type { HumanCheck } from "@xom/core/ports/human-check";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { JobQueue } from "@xom/core/ports/job-queue";
@@ -12,6 +13,8 @@ import { wallClock } from "#src/clock/wall-clock.ts";
 import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
 import { MemoryEventBus } from "#src/event-bus/memory.ts";
 import { RedisEventBus } from "#src/event-bus/redis.ts";
+import { FakeHumanCheck } from "#src/human-check/fake.ts";
+import { TurnstileHumanCheck } from "#src/human-check/turnstile.ts";
 import { FakeIdentityProvider } from "#src/identity/fake.ts";
 import { GoogleIdentityProvider } from "#src/identity/google.ts";
 import { randomIds } from "#src/ids/id-generator.ts";
@@ -44,6 +47,13 @@ export function createMailer(env: Env): Mailer {
     });
   }
   throw new Error(`Unknown MAILER "${kind}" (expected console or resend)`);
+}
+
+export function createHumanCheck(env: Env): HumanCheck {
+  const secretKey = env.TURNSTILE_SECRET_KEY;
+  if (secretKey) return new TurnstileHumanCheck({ secretKey });
+  if (!isLocal(env)) throw new Error("TURNSTILE_SECRET_KEY is required when APP_ENV is production");
+  return new FakeHumanCheck();
 }
 
 export function createMedia(env: Env): MediaProvider {
@@ -165,6 +175,7 @@ export interface Adapters {
   clock: Clock;
   ids: IdGenerator;
   mailer: Mailer;
+  humanCheck: HumanCheck;
   media: MediaProvider;
   identity: IdentityProvider;
   signer: TokenSigner;
@@ -187,6 +198,7 @@ export function createAdapters(env: Env): Adapters {
     clock,
     ids: randomIds,
     mailer: createMailer(env),
+    humanCheck: createHumanCheck(env),
     media: createMedia(env),
     identity: createIdentityProvider(env),
     signer: accessTokenSignerFromEnv(env, clock),

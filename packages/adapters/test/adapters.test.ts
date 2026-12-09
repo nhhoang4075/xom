@@ -7,6 +7,7 @@ import {
   ConsoleMailer,
   createAdapters,
   createEventBus,
+  createHumanCheck,
   createIdentityProvider,
   createJobQueue,
   createMailer,
@@ -16,6 +17,7 @@ import {
   DiskObjectStore,
   EddsaTokenSigner,
   FakeClock,
+  FakeHumanCheck,
   FakeIdentityProvider,
   FakeMediaProvider,
   GoogleIdentityProvider,
@@ -30,6 +32,7 @@ import {
   ResendMailer,
   randomIds,
   requireSecret,
+  TurnstileHumanCheck,
   wallClock,
 } from "#src/index.ts";
 import { testClockContract } from "./clock-contract.ts";
@@ -895,5 +898,46 @@ describe("media", () => {
     expect(
       createMedia({ LIVEKIT_URL: "wss://x.test", LIVEKIT_API_KEY: "k", LIVEKIT_API_SECRET: "s" }),
     ).toBeInstanceOf(LiveKitMediaProvider);
+  });
+});
+
+describe("HumanCheck", () => {
+  const answering = (body: unknown, status = 200) => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return Response.json(body, { status });
+    }) as unknown as typeof fetch;
+    return { calls, check: new TurnstileHumanCheck({ secretKey: "secret-key", fetch: fetchFn }) };
+  };
+
+  test("Turnstile posts the secret and token to siteverify and reads success", async () => {
+    const { calls, check } = answering({ success: true });
+    expect(await check.verify("widget-token")).toBe(true);
+    expect(calls[0]?.url).toBe("https://challenges.cloudflare.com/turnstile/v0/siteverify");
+    expect(calls[0]?.init.method).toBe("POST");
+    expect(Object.fromEntries(calls[0]?.init.body as URLSearchParams)).toEqual({
+      secret: "secret-key",
+      response: "widget-token",
+    });
+  });
+
+  test("Turnstile refuses a failed, empty or oversized token", async () => {
+    expect(await answering({ success: false }).check.verify("widget-token")).toBe(false);
+    const { calls, check } = answering({ success: true });
+    expect(await check.verify("")).toBe(false);
+    expect(await check.verify("a".repeat(2049))).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  test("Turnstile throws when siteverify cannot answer", async () => {
+    expect(answering({}, 500).check.verify("widget-token")).rejects.toThrow("500");
+  });
+
+  test("createHumanCheck boot rules", () => {
+    expect(createHumanCheck({ APP_ENV: "dev" })).toBeInstanceOf(FakeHumanCheck);
+    expect(createHumanCheck({ APP_ENV: "test" })).toBeInstanceOf(FakeHumanCheck);
+    expect(() => createHumanCheck({})).toThrow("TURNSTILE_SECRET_KEY");
+    expect(createHumanCheck({ TURNSTILE_SECRET_KEY: "s" })).toBeInstanceOf(TurnstileHumanCheck);
   });
 });
