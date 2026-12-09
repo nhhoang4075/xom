@@ -8,6 +8,7 @@ Purpose: contract tests of the schema, the seed and the migrations against real 
 | --- | --- |
 | `db.test.ts` | Schema constraints (checks, unique keys, composite foreign keys, the ledger and owner triggers), the item seed and the migration SQL. |
 | `avatar-look-migration.test.ts` | Migration `0014`: migrates a database to `0013`, inserts old-shape looks and wearable items, then applies `0014` and checks the looks, the retired and moved items, the untouched `user_items` and the `look_layer` enum. |
+| `database-schema.test.ts` | `DATABASE_SCHEMA`: name validation, `search_path` on every pooled connection, statements landing in the schema, `public` when unset. Owns the database `xom_test_dbschema`. |
 
 ## Database
 

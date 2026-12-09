@@ -8,6 +8,7 @@ Purpose: open the Postgres connection, apply migrations and load the item catalo
 | --- | --- | --- |
 | `client.ts` | `createDb`, types `Db`, `Tx`, `DbOrTx` | Creates the Bun SQL + Drizzle connection. `DbOrTx` is anything that can run a query: the pool or an open transaction. |
 | `migrate.ts` | `runMigrations` | Applies the Drizzle migrations in `../drizzle` to the database. Runs as a script when executed directly. |
+| `database-schema.ts` | `resolveDatabaseSchema` | Reads and validates `DATABASE_SCHEMA`. |
 | `index.ts` | re-exports `client.ts` and `schema/index.ts`, plus the `schema` namespace | Public entry point of `@xom/db`. |
 | `schema/` | tables, enums, shared column helpers | See `schema/README.md`. |
 | `seed/` | `seedItems` | Upserts the item catalog. See `seed/README.md`. |

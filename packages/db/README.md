@@ -11,6 +11,14 @@ Purpose: the Postgres layer of Xóm: Drizzle schema, the connection factory, the
 | `test/` | Real Postgres tests of the schema. See `test/README.md`. |
 | `drizzle/` | Generated SQL migrations and their snapshots. Migrations already on `main` are never edited; a change adds a new migration. |
 
+## DATABASE_SCHEMA
+
+- Optional env. Unset or empty: behaviour is unchanged (schema `public`, migrations table `drizzle.__drizzle_migrations`).
+- When set, the name must match `^[a-z_][a-z0-9_]{0,62}$`; anything else fails at startup (`resolveDatabaseSchema` in `src/database-schema.ts`), because the name is written into SQL as an identifier.
+- `createDb` and `runMigrations` (and so api, world, worker, collab and the seed) open every connection with the startup parameter `search_path=<schema>` (`connection: { search_path }` of Bun `SQL`), so unqualified tables resolve in that schema on every pooled connection. Both also take `databaseSchema` as an option that overrides the env.
+- `runMigrations` creates the schema first and keeps the migrations table in the same schema (`migrationsSchema`), so a later deployment on `public` never sees these migrations as applied.
+- Known limit: the generated migrations hard-code `"public"` (types in `0001`, `0003`, `0009`, `0012`, `0014`, foreign keys in several files, and `public.uuidv7()` in `0000`), so migrating into another schema fails today. See the pull request for the decision needed.
+
 ## Notes
 
 - Which service writes each table, and the constraints that protect it, are in `src/schema/README.md`.
