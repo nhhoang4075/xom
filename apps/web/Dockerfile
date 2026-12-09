@@ -1,0 +1,38 @@
+FROM oven/bun:1.4.3-slim
+
+WORKDIR /app
+
+COPY package.json bun.lock tsconfig.base.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/collab/package.json apps/collab/
+COPY apps/web/package.json apps/web/
+COPY apps/worker/package.json apps/worker/
+COPY apps/world/package.json apps/world/
+COPY packages/adapters/package.json packages/adapters/
+COPY packages/core/package.json packages/core/
+COPY packages/db/package.json packages/db/
+COPY packages/protocol/package.json packages/protocol/
+COPY packages/services/package.json packages/services/
+COPY packages/ui/package.json packages/ui/
+COPY packages/world-view/package.json packages/world-view/
+RUN bun install --frozen-lockfile --filter @xom/web
+
+COPY packages/adapters packages/adapters
+COPY packages/core packages/core
+COPY packages/protocol packages/protocol
+COPY packages/ui packages/ui
+COPY packages/world-view packages/world-view
+COPY apps/web apps/web
+
+ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_FILES_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_FILES_URL=$NEXT_PUBLIC_FILES_URL
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+WORKDIR /app/apps/web
+RUN bunx next build
+RUN chown -R bun:bun /app
+USER bun
+CMD ["bun", "run", "start"]
