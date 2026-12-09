@@ -58,6 +58,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     localMic: false,
     localCamera: false,
     participants: [],
+    network: "unknown",
     errors: [],
     toggleMic: noop,
     toggleCamera: noop,

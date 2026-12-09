@@ -5,12 +5,15 @@ import type {
   MediaClientFactory,
   MediaClientResult,
   MediaDeviceKind,
+  MediaReceiveVideoQuality,
   MediaRemoteParticipant,
   MediaRoomCredentials,
+  MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
 } from "@xom/core/ports/media-client";
 import {
+  ConnectionQuality,
   DisconnectReason,
   MediaDeviceFailure,
   type RemoteParticipant,
@@ -18,6 +21,10 @@ import {
   Room,
   RoomEvent,
   Track,
+  type TrackPublishOptions,
+  type VideoCaptureOptions,
+  VideoPresets,
+  VideoQuality,
 } from "livekit-client";
 
 function mountVideo(
@@ -60,6 +67,29 @@ function errorCodeOf(error: unknown): MediaClientErrorCode {
   }
 }
 
+export function cameraPlanOf(quality: MediaSendQuality): {
+  capture: VideoCaptureOptions;
+  publish: TrackPublishOptions;
+} {
+  switch (quality) {
+    case "saver":
+      return {
+        capture: { resolution: VideoPresets.h180.resolution },
+        publish: { simulcast: false },
+      };
+    case "standard":
+      return {
+        capture: { resolution: VideoPresets.h360.resolution },
+        publish: { simulcast: true, videoSimulcastLayers: [VideoPresets.h180] },
+      };
+    default:
+      return {
+        capture: { resolution: VideoPresets.h720.resolution },
+        publish: { simulcast: true, videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360] },
+      };
+  }
+}
+
 function publicationOf(
   participant: RemoteParticipant,
   source: Track.Source,
@@ -70,6 +100,8 @@ function publicationOf(
 export class LiveKitMediaClient implements MediaClient {
   private readonly room = new Room({ adaptiveStream: true, dynacast: true });
   private readonly subscriptions = new Map<string, MediaSubscription>();
+  private sendQuality: MediaSendQuality = "auto";
+  private receiveVideoQuality: MediaReceiveVideoQuality = "auto";
 
   constructor(private readonly events: MediaClientEvents) {
     const changed = () => this.events.onParticipantsChanged(this.participants());
@@ -93,6 +125,12 @@ export class LiveKitMediaClient implements MediaClient {
         changed();
       })
       .on(RoomEvent.AudioPlaybackStatusChanged, () => this.resumeAudioOnGesture())
+      .on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
+        if (participant !== this.room.localParticipant) return;
+        if (quality === ConnectionQuality.Unknown) return;
+        const poor = quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
+        this.events.onNetworkChanged(poor ? "poor" : "good");
+      })
       .on(RoomEvent.TrackMuted, changed)
       .on(RoomEvent.TrackUnmuted, changed)
       .on(RoomEvent.ActiveSpeakersChanged, changed)
@@ -135,7 +173,28 @@ export class LiveKitMediaClient implements MediaClient {
   }
 
   async setCameraEnabled(enabled: boolean): Promise<MediaClientResult> {
-    return this.setLocal(() => this.room.localParticipant.setCameraEnabled(enabled));
+    return this.setLocal(() => this.publishCamera(enabled));
+  }
+
+  private publishCamera(enabled: boolean): Promise<unknown> {
+    const plan = cameraPlanOf(this.sendQuality);
+    return this.room.localParticipant.setCameraEnabled(enabled, plan.capture, plan.publish);
+  }
+
+  async setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult> {
+    if (quality === this.sendQuality) return { ok: true };
+    this.sendQuality = quality;
+    if (!this.room.localParticipant.isCameraEnabled) return { ok: true };
+    return this.setLocal(async () => {
+      await this.publishCamera(false);
+      await this.publishCamera(true);
+    });
+  }
+
+  setReceiveVideoQuality(quality: MediaReceiveVideoQuality): void {
+    if (quality === this.receiveVideoQuality) return;
+    this.receiveVideoQuality = quality;
+    for (const p of this.room.remoteParticipants.values()) this.applySubscription(p, true);
   }
 
   async setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult> {
@@ -170,10 +229,14 @@ export class LiveKitMediaClient implements MediaClient {
     if (p) this.applySubscription(p);
   }
 
-  private applySubscription(participant: RemoteParticipant): void {
+  private applySubscription(participant: RemoteParticipant, resetQuality = false): void {
     const wanted = this.subscriptions.get(participant.identity) ?? { audio: false, video: false };
     publicationOf(participant, Track.Source.Microphone)?.setSubscribed(wanted.audio);
-    publicationOf(participant, Track.Source.Camera)?.setSubscribed(wanted.video);
+    const camera = publicationOf(participant, Track.Source.Camera);
+    camera?.setSubscribed(wanted.video);
+    if (wanted.video && (this.receiveVideoQuality === "low" || resetQuality)) {
+      camera?.setVideoQuality(this.receiveVideoQuality === "low" ? VideoQuality.LOW : VideoQuality.HIGH);
+    }
   }
 
   setParticipantVolume(userId: string, volume: number): void {

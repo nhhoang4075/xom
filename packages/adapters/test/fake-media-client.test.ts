@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { colourOf, createFakeMediaClientFactory } from "#src/media/fake-client.ts";
+import { colourOf, createFakeMediaClientFactory, FakeMediaClient } from "#src/media/fake-client.ts";
 
-const noop = { onParticipantsChanged() {}, onDisconnected() {}, onDeviceError() {} };
+const noop = { onParticipantsChanged() {}, onDisconnected() {}, onNetworkChanged() {}, onDeviceError() {} };
 
 describe("FakeMediaClient", () => {
   test("lists simulated people with their subscriptions", async () => {
@@ -39,5 +39,23 @@ describe("FakeMediaClient", () => {
     const client = factory({ ...noop, onDeviceError: (kind, error) => seen.push(`${kind}:${error}`) });
     expect(await client.setMicEnabled(true)).toEqual({ ok: false, error: "permission_denied" });
     expect(seen).toEqual(["microphone:permission_denied"]);
+  });
+});
+
+describe("FakeMediaClient call quality", () => {
+  test("records send quality, receive quality and lets a test set the network", async () => {
+    const seen: string[] = [];
+    const client = new FakeMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: (q) => seen.push(q),
+      onDeviceError: () => {},
+    });
+    await client.setSendQuality("standard");
+    client.setReceiveVideoQuality("low");
+    client.setNetwork("poor");
+    expect(client.sendQualities).toEqual(["standard"]);
+    expect(client.receiveVideoQuality).toBe("low");
+    expect(seen).toEqual(["poor"]);
   });
 });

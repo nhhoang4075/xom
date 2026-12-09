@@ -20,6 +20,12 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 - `removeParticipant` calls `RoomServiceClient.removeParticipant` with `revokeTokenTs` set to `revokeBeforeMs` in whole unix seconds, so LiveKit refuses tokens whose `nbf` is earlier. The error `participant does not exist` counts as success; any other error is thrown. The SDK turns the `ws(s)` `LIVEKIT_URL` into `http(s)` itself.
 - `createMedia` picks the real adapter only when `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are all set; see `../README.md`.
 
+## Call quality (F-MED-06)
+
+- Send quality (`setSendQuality`, from `DeviceSettings.videoSend`) caps the camera by its capture size, because the top simulcast layer is the captured resolution: `saver` captures 180p without simulcast, `standard` captures 360p with the 180p layer, `auto` and `high` capture 720p with the 180p and 360p layers (180/360/720, VP8). `auto` and `high` publish the same layers: the difference is only in the UI, which offers `high` on a good network. A camera that is already on is turned off and on again, because layers are fixed at publish time. The mapping is `cameraPlanOf`.
+- Receive quality (`setReceiveVideoQuality`): `low` calls `setVideoQuality(LOW)` on every subscribed camera (the lowest simulcast layer); `auto` goes back to `HIGH`, and `adaptiveStream` still picks the layer by element size. `audio_only` is handled by the session, which never subscribes to video.
+- Network: `onNetworkChanged` follows `ConnectionQualityChanged` of the local participant: `poor` and `lost` give `poor`, `excellent` and `good` give `good`; `unknown` is ignored. The fake client has `setNetwork`, `sendQualities` and `receiveVideoQuality`.
+
 ## Testing
 
 `test/media-contract.ts` runs against both adapters; `test/adapters.test.ts` decodes the signed LiveKit JWT with a fixed test key and checks the removal request (with `fetch` replaced) and the boot rules of `createMedia`. `test/livekit-client.test.ts` emits room events on `LiveKitMediaClient` and checks the audio elements. No network is used.

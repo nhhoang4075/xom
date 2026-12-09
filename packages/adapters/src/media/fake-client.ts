@@ -6,8 +6,11 @@ import type {
   MediaClientResult,
   MediaDeviceKind,
   MediaDisconnectCause,
+  MediaNetworkQuality,
+  MediaReceiveVideoQuality,
   MediaRemoteParticipant,
   MediaRoomCredentials,
+  MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
 } from "@xom/core/ports/media-client";
@@ -38,6 +41,8 @@ export class FakeMediaClient implements MediaClient {
   readonly subscriptions = new Map<string, MediaSubscription>();
   readonly volumes = new Map<string, number>();
   readonly attached = new Map<string, MediaVideoTarget>();
+  readonly sendQualities: MediaSendQuality[] = [];
+  receiveVideoQuality: MediaReceiveVideoQuality = "auto";
   disconnectCount = 0;
   micOn = false;
   cameraOn = false;
@@ -73,6 +78,15 @@ export class FakeMediaClient implements MediaClient {
 
   async setCameraEnabled(enabled: boolean): Promise<MediaClientResult> {
     return this.setLocal("camera", enabled);
+  }
+
+  async setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult> {
+    this.sendQualities.push(quality);
+    return { ok: true };
+  }
+
+  setReceiveVideoQuality(quality: MediaReceiveVideoQuality): void {
+    this.receiveVideoQuality = quality;
   }
 
   async setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult> {
@@ -131,6 +145,10 @@ export class FakeMediaClient implements MediaClient {
     this.remotes.delete(userId);
     this.subscriptions.delete(userId);
     this.events.onParticipantsChanged(this.participants());
+  }
+
+  setNetwork(quality: MediaNetworkQuality): void {
+    this.events.onNetworkChanged(quality);
   }
 
   simulateDisconnect(cause: MediaDisconnectCause = "dropped"): void {
