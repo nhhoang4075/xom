@@ -37,3 +37,7 @@ Stored in `deviceSettingsStore` (key `xom:device-settings`) through `useDeviceSe
 ## Testing
 
 `apps/web/test/space-hud.test.tsx` renders the dock, strip, notices, room chip, side panel and knock card to static markup (with a `MediaContext.Provider`), checks the pure panel rules, and reads the module CSS for the spec values (tokens, blur, fallback, click-through, 360, 320, 48 and 56 dock, 160 by 100 tiles).
+
+## Video grid overlay (S11b)
+
+`video-grid-overlay.tsx` is the video meeting screen opened from "Xem lưới" on the strip. `hud-frame.tsx` gives it an `overlay` slot that follows the side panel, and the strip is not rendered while it is open. The layout rules (columns, pages of nine, speaker pinned to the first page, spotlight choice) are pure functions in `lib/media/video-grid.ts`. Tiles are the same `VideoTile` as the strip, sized by the grid cell.

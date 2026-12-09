@@ -85,6 +85,12 @@
   transform: translateX(-50%);
 }
 
+.overlay {
+  position: absolute;
+  inset: var(--edge) calc(var(--edge) + var(--panel-shift)) var(--edge) var(--edge);
+  z-index: calc(var(--xom-z-dock) - 5);
+}
+
 .panel {
   position: absolute;
   top: calc(var(--top) + 44px + var(--xom-size-hud-gap));

@@ -1,0 +1,219 @@
+"use client";
+
+import type { Me } from "@xom/protocol";
+import { Button, Icon, SegmentedControl } from "@xom/ui";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { usePhone } from "#src/hooks/use-media-query.ts";
+import type { MediaParticipantView } from "#src/lib/media/types.ts";
+import {
+  GRID_PAGE_SIZE,
+  gridColumns,
+  gridRows,
+  pageCount,
+  pageOf,
+  pinSpeaker,
+  SPOTLIGHT_HINT_FROM,
+  SPOTLIGHT_SIDE_TILES,
+  spotlightOf,
+} from "#src/lib/media/video-grid.ts";
+import { useMedia } from "#src/providers/use-media.ts";
+import { useSelfCamera } from "./use-self-camera.ts";
+import styles from "./video-grid-overlay.module.css";
+import { VideoTile } from "./video-tile.tsx";
+
+type Mode = "grid" | "spotlight";
+
+interface GridPerson {
+  userId: string;
+  name: string;
+  photoKey: string | null;
+  speaking: boolean;
+  micOn: boolean;
+  self: boolean;
+  participant?: MediaParticipantView;
+  stream: MediaStream | null;
+}
+
+const SWIPE_PX = 48;
+
+function Cell({ person }: { person: GridPerson }) {
+  return (
+    <div className={styles.cell}>
+      <VideoTile
+        userId={person.userId}
+        name={person.name}
+        photoKey={person.photoKey}
+        speaking={person.speaking}
+        micOn={person.micOn}
+        self={person.self}
+        {...(person.participant ? { participant: person.participant } : {})}
+        stream={person.stream}
+      />
+    </div>
+  );
+}
+
+export function VideoGridOverlay({
+  me,
+  roomName,
+  onClose,
+}: {
+  me: Me;
+  roomName: string | null;
+  onClose: () => void;
+}) {
+  const media = useMedia();
+  const phone = usePhone();
+  const selfStream = useSelfCamera();
+  const [mode, setMode] = useState<Mode>("grid");
+  const [page, setPage] = useState(0);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const swipeFrom = useRef<number | null>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const people = useMemo<GridPerson[]>(
+    () => [
+      {
+        userId: me.userId,
+        name: me.displayName,
+        photoKey: me.photoKey,
+        speaking: false,
+        micOn: media.localMic,
+        self: true,
+        stream: selfStream,
+      },
+      ...media.participants.map((person) => ({
+        userId: person.userId,
+        name: person.displayName,
+        photoKey: null,
+        speaking: person.speaking,
+        micOn: person.micOn,
+        self: false,
+        participant: person,
+        stream: null,
+      })),
+    ],
+    [me, media.localMic, media.participants, selfStream],
+  );
+
+  const spotlight = mode === "spotlight" && !phone;
+  const pageSize = phone ? 1 : GRID_PAGE_SIZE;
+  const ordered = useMemo(() => pinSpeaker(people, (p) => p.speaking, pageSize), [people, pageSize]);
+  const pages = pageCount(ordered.length, pageSize);
+  const current = Math.min(page, pages - 1);
+  const shown = pageOf(ordered, current, pageSize);
+  const sized = Math.min(ordered.length, pageSize);
+  const columns = gridColumns(sized);
+  const rows = gridRows(sized, columns);
+  const focus = spotlight
+    ? spotlightOf(
+        people,
+        (p) => p.speaking,
+        (p) => p.self,
+      )
+    : null;
+  const side = focus?.others.slice(0, SPOTLIGHT_SIDE_TILES) ?? [];
+  const hiddenSide = (focus?.others.length ?? 0) - side.length;
+  const count = people.length;
+
+  return (
+    <section
+      className={styles.overlay}
+      role="dialog"
+      aria-label="Họp video"
+      onTouchStart={(event) => {
+        swipeFrom.current = event.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(event) => {
+        const from = swipeFrom.current;
+        const to = event.changedTouches[0]?.clientX;
+        swipeFrom.current = null;
+        if (!phone || from === null || to === undefined || Math.abs(to - from) < SWIPE_PX) return;
+        setPage(Math.min(Math.max(current + (to < from ? 1 : -1), 0), pages - 1));
+      }}
+    >
+      <header className={styles.top}>
+        <h2 className={styles.title}>{roomName ? `Họp video · ${roomName}` : "Họp video"}</h2>
+        <span className={styles.count}>{count} người</span>
+        {!spotlight && count >= SPOTLIGHT_HINT_FROM && !phone ? (
+          <span className={styles.hint}>Đông người, thử Tâm điểm</span>
+        ) : null}
+        {pages > 1 && !spotlight ? (
+          <span className={styles.pager}>
+            <Button
+              variant="icon"
+              size="sm"
+              aria-label="Trang trước"
+              disabled={current === 0}
+              onClick={() => setPage(current - 1)}
+            >
+              <Icon icon={ChevronLeft} size={16} />
+            </Button>
+            <span className={styles.page}>
+              {current + 1}/{pages}
+            </span>
+            <Button
+              variant="icon"
+              size="sm"
+              aria-label="Trang sau"
+              disabled={current >= pages - 1}
+              onClick={() => setPage(current + 1)}
+            >
+              <Icon icon={ChevronRight} size={16} />
+            </Button>
+          </span>
+        ) : null}
+        {phone ? null : (
+          <SegmentedControl<Mode>
+            label="Kiểu hiển thị"
+            value={mode}
+            onValueChange={setMode}
+            options={[
+              { value: "grid", label: "Lưới" },
+              { value: "spotlight", label: "Tâm điểm" },
+            ]}
+          />
+        )}
+        <Button ref={closeRef} size="sm" onClick={onClose}>
+          <Icon icon={X} size={16} />
+          Đóng (Esc)
+        </Button>
+      </header>
+      {focus ? (
+        <div className={styles.spotlight}>
+          <div className={styles.main}>
+            <Cell person={focus.main} />
+          </div>
+          <div className={styles.side}>
+            {side.map((person) => (
+              <div key={person.userId} className={styles.sideTile}>
+                <Cell person={person} />
+              </div>
+            ))}
+            {hiddenSide > 0 ? <div className={styles.more}>+{hiddenSide}</div> : null}
+          </div>
+        </div>
+      ) : (
+        <div className={styles.stage}>
+          <div className={styles.grid} style={{ "--cols": columns, "--rows": rows } as CSSProperties}>
+            {shown.map((person) => (
+              <Cell key={person.userId} person={person} />
+            ))}
+          </div>
+          {count === 1 ? <p className={styles.alone}>Chưa có ai khác trong phòng</p> : null}
+        </div>
+      )}
+    </section>
+  );
+}

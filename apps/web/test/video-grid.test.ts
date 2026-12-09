@@ -1,0 +1,79 @@
+import { describe, expect, test } from "bun:test";
+import {
+  GRID_PAGE_SIZE,
+  gridColumns,
+  gridRows,
+  pageCount,
+  pageOf,
+  pinSpeaker,
+  spotlightOf,
+} from "#src/lib/media/video-grid.ts";
+
+const people = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({ id: i, speaking: false, self: i === 0 }));
+
+describe("video grid layout", () => {
+  test("columns follow the spec: 1, 2, 2x2, 3x2, 3x3", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map(gridColumns)).toEqual([1, 2, 2, 2, 3, 3, 3, 3, 3]);
+    expect([1, 2, 3, 4, 5, 6, 7, 9].map((n) => gridRows(n, gridColumns(n)))).toEqual([
+      1, 1, 2, 2, 2, 2, 3, 3,
+    ]);
+  });
+
+  test("pages hold nine tiles", () => {
+    expect(pageCount(9, GRID_PAGE_SIZE)).toBe(1);
+    expect(pageCount(10, GRID_PAGE_SIZE)).toBe(2);
+    expect(pageCount(0, GRID_PAGE_SIZE)).toBe(1);
+    expect(pageOf(people(12), 1, GRID_PAGE_SIZE).map((p) => p.id)).toEqual([9, 10, 11]);
+    expect(pageOf(people(12), 5, GRID_PAGE_SIZE)).toHaveLength(3);
+  });
+
+  test("a speaker beyond the first page moves into its last slot, nobody else is lost", () => {
+    const list = people(12).map((p) => ({ ...p, speaking: p.id === 10 }));
+    const pinned = pinSpeaker(list, (p) => p.speaking, GRID_PAGE_SIZE);
+    expect(pinned[GRID_PAGE_SIZE - 1]?.id).toBe(10);
+    expect(pinned.map((p) => p.id).sort((a, b) => a - b)).toEqual(list.map((p) => p.id));
+    const early = list.map((p) => ({ ...p, speaking: p.id === 3 }));
+    expect(pinSpeaker(early, (p) => p.speaking, GRID_PAGE_SIZE)).toEqual(early);
+  });
+
+  test("the spotlight picks the speaker, else the first other person, else you", () => {
+    const list = people(4).map((p) => ({ ...p, speaking: p.id === 2 }));
+    expect(
+      spotlightOf(
+        list,
+        (p) => p.speaking,
+        (p) => p.self,
+      )?.main.id,
+    ).toBe(2);
+    const quiet = people(4);
+    expect(
+      spotlightOf(
+        quiet,
+        (p) => p.speaking,
+        (p) => p.self,
+      )?.main.id,
+    ).toBe(1);
+    expect(
+      spotlightOf(
+        people(1),
+        (p) => p.speaking,
+        (p) => p.self,
+      )?.main.id,
+    ).toBe(0);
+    expect(
+      spotlightOf(
+        [],
+        () => false,
+        () => false,
+      ),
+    ).toBeNull();
+    expect(
+      spotlightOf(
+        quiet,
+        (p) => p.speaking,
+        (p) => p.self,
+      )?.others.map((p) => p.id),
+    ).toEqual([0, 2, 3]);
+  });
+});

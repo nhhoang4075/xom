@@ -34,6 +34,7 @@ import { SpaceCard } from "./_components/hud/space-card.tsx";
 import { useChatUnread } from "./_components/hud/use-chat-unread.ts";
 import { useHudHidden } from "./_components/hud/use-hud-hidden.ts";
 import { useSidePanel } from "./_components/hud/use-side-panel.ts";
+import { VideoGridOverlay } from "./_components/hud/video-grid-overlay.tsx";
 import { VideoStrip } from "./_components/hud/video-strip.tsx";
 import { InteractPrompt } from "./_components/interact-prompt.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
@@ -82,6 +83,7 @@ export default function SpacePage() {
   const [space, setSpace] = useState<Space | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [loadError, setLoadError] = useState(false);
+  const [gridOpen, setGridOpen] = useState(false);
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
   const [hudHidden, setHudHidden] = useHudHidden();
@@ -250,7 +252,21 @@ export default function SpacePage() {
               />
             </>
           }
-          strip={<VideoStrip me={me} />}
+          strip={gridOpen ? null : <VideoStrip me={me} onOpenGrid={() => setGridOpen(true)} />}
+          overlay={
+            gridOpen ? (
+              <VideoGridOverlay
+                me={me}
+                roomName={zone?.name ?? null}
+                onClose={() => {
+                  setGridOpen(false);
+                  requestAnimationFrame(() =>
+                    document.querySelector<HTMLElement>("[data-video-grid-trigger]")?.focus(),
+                  );
+                }}
+              />
+            ) : null
+          }
           trailing={<AccountCluster me={me} />}
           notices={
             <>
