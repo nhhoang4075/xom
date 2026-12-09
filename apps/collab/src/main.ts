@@ -2,7 +2,7 @@ import { createEventBus, JwksTokenVerifier, randomIds, wallClock } from "@xom/ad
 import { createDb } from "@xom/db";
 import { authenticateBoardConnection } from "@xom/services";
 import { boardAuthentication } from "#src/authentication.ts";
-import { boardStorage } from "#src/board-storage.ts";
+import { boardStorage, boardStoreOf } from "#src/board-storage.ts";
 import { loadConfig } from "#src/config/config.ts";
 import { evictMembersOnChange } from "#src/member-eviction.ts";
 import { startCollab } from "#src/server.ts";
@@ -16,7 +16,7 @@ if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "m
   );
 const signer = new JwksTokenVerifier(config.jwksUrl, wallClock);
 const hooks = {
-  ...boardStorage({ db, clock: wallClock, ids: randomIds, eventBus: bus }),
+  ...boardStorage(boardStoreOf({ db, clock: wallClock, ids: randomIds, eventBus: bus })),
   ...boardAuthentication((input) => authenticateBoardConnection({ db, signer }, input)),
 };
 const collab = startCollab({ port: config.port, hooks });
