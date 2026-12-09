@@ -137,17 +137,6 @@ export const CollabDoc = named(
   }),
 );
 export type CollabDoc = z.output<typeof CollabDoc>;
-export const CreateCollabDocRequest = named(
-  "CreateCollabDocRequest",
-  z.object({
-    kind: z.enum(COLLAB_DOC_KINDS),
-    title: z.string().trim().min(1).max(120),
-    spaceItemId: Id.optional(),
-    zoneId: Id.optional(),
-    meetupId: Id.optional(),
-  }),
-);
-export type CreateCollabDocRequest = z.input<typeof CreateCollabDocRequest>;
 
 export const Meetup = named(
   "Meetup",
@@ -493,20 +482,6 @@ export const activityEndpoints = [
     params: SpaceParams,
     query: z.object({ kind: z.enum(COLLAB_DOC_KINDS).optional(), ...CursorQuery.shape }),
     response: page(CollabDoc),
-  }),
-  defineEndpoint({
-    operationId: "createCollabDoc",
-    method: "POST",
-    path: "/spaces/:spaceId/collab-docs",
-    tag: tagD,
-    summary: "Create a note/whiteboard",
-    auth: "user",
-    permission: "member",
-    params: SpaceParams,
-    body: CreateCollabDocRequest,
-    response: CollabDoc,
-    status: 201,
-    notes: "Content syncs through apps/collab (Hocuspocus), authenticated with the AccessToken.",
   }),
 
   defineEndpoint({
