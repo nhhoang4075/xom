@@ -20,6 +20,7 @@
 | S9 | Device check | `/s/:spaceId/prejoin` | Members, invited guests | F-MED-03, F-MED-04, F-ACC-09 | Full |
 | S10 | **Inside a xóm** | `/s/:spaceId` | Members, guests | F-WLD-*, F-MED-*, F-CHT-*, F-FIL-*, F-FOC-*, F-ECO-*, F-GAM-* | Reduced (§4) |
 | S11 | Whiteboard / note (overlay) | `/s/:spaceId?board=:id` | People in a room that has the item | F-COL-01, F-COL-02, F-COL-03 | View only |
+| S11b | Video meeting (video grid overlay) | overlay on `/s/:spaceId`, no route of its own | People connected to a room or to people nearby | F-MED-* | Full |
 | S12 | Event (view) | panel inside the xóm + `/s/:spaceId/meetups/:meetupId` | Members | F-CAL-01, F-CAL-03, F-CAL-05, F-CAL-06 | Full |
 | S13 | Create / edit event | dialog inside the xóm | Members (depending on permission) | F-CAL-01, F-CAL-02, F-CAL-05, F-CAL-08 | Full |
 | S14 | Xóm administration | `/s/:spaceId/admin` | Owner, admins | F-ADM-02…08, F-WLD-06 | View + simple actions |
@@ -158,7 +159,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 | Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + | Hidden with the rest of the HUD (key H or "Ẩn giao diện" in the dock menu) |
 | Dock | Bottom middle | Mic, camera, screen share, emote · focus · chat, people, document cabinet, calendar, shop, "Thêm" (More) (xóm fund, edit items, device settings) | Unread badge on the chat icon |
 | Right panel | Right | One of: Chat · Người (People) · Tủ tài liệu (Document cabinet) · Kệ tài liệu (Document shelf) · Lịch (Calendar) · Cửa hàng (Shop) · Quỹ xóm (Xóm fund) · Ví (Wallet) | Entering a room with a shelf: the shelf opens by itself (collapsed) |
-| Overlay | Full screen | Whiteboard, note, video grid view, enlarged screen share | The video strip shrinks into a column in the right corner |
+| Overlay | Full screen | Whiteboard, note, video grid view (S11b), enlarged screen share | For the whiteboard and the note the video strip shrinks into a column in the right corner; while the video grid is open the strip is hidden, because the grid replaces it |
 
 **By zoom level** (`12-world.md` §3.1): near: full HUD; mid: video strip unchanged, video tiles on the map become speaking dots; overview: HUD unchanged, the map shows room labels "🎥 4", padlocks, event signs; the button "Về chỗ tôi" (Back to me) replaces "Xem toàn cảnh" (Overview).
 
@@ -201,6 +202,18 @@ When a panel opens (for example chat), the panel is a floating card on the right
 - Top bar: name ("Bảng trắng · Phòng họp A" (Whiteboard · meeting room)), photos of the people editing, "Đã lưu" (Saved), "Đóng (Esc)" (Close). The video strip shrinks into a column in the right corner, the dock stays (mic, camera).
 - The whiteboard uses the Excalidraw UI, themed from tokens; each person's cursor has a name and colour. Notes use Tiptap, text `lg`, at most 680 wide.
 - **States**: syncing; offline ("Đang làm ngoại tuyến, sẽ đồng bộ khi có mạng" (Working offline, will sync when back online)); view only (guests or phones).
+
+### S11b · Video meeting (video grid overlay)
+
+Design: `design/ui-screens.html`, section "Trong xóm", boards "S11b".
+
+- Opens from "Xem lưới" (View grid) on the video strip. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind, closed with "Đóng (Esc)" (Close). The video strip is hidden while it is open.
+- Top bar: "Họp video · Phòng họp A" (Video meeting · meeting room), the number of people, a switch "Lưới | Tâm điểm" (Grid | Spotlight), "Đóng (Esc)". The dock stays with mic, camera and screen share ("Sắp có" until screen share works).
+- **Lưới** (Grid): 16:10 tiles of one size (radius 16 px, 12 px with nine tiles), name bottom left (your own tile has the "Bạn" accent pill), mic-off icon, speaking border. Columns by the number of people: 1 one large tile; 2 side by side; 3 to 4 two by two; 5 to 6 three by two; up to 9 tiles (three by three) per page. With an odd number the last row is centred and the tiles keep the same size.
+- More than 9 people: pages with "‹ 1/2 ›" in the top bar. The person who is speaking is always on the first page. People on other pages do not get their video subscribed. From 10 people the UI suggests Tâm điểm.
+- **Tâm điểm** (Spotlight): the speaker (or, later, the shared screen) in one large tile, the others in a column on the right (at most four tiles and a "+n" block, with the same soft background and border as a tile). A column is used instead of shrinking the grid.
+- Phones: one large tile, swipe sideways to change person.
+- **States**: you alone ("Chưa có ai khác trong phòng" (Nobody else is in the room) under your tile); someone's camera off (photo on the tile colour); the room failed ("Không nối được video" with "Thử lại").
 
 ### S12 · Event (view)
 

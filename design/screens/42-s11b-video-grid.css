@@ -1,0 +1,15 @@
+.vtile.vg{width:auto;height:auto;aspect-ratio:16/10;border-radius:16px}
+.vtile.vg .vn{left:12px;bottom:10px;font-size:13px;color:var(--xom-color-text);text-shadow:none}
+.vtile.vg.me .vn{left:10px;bottom:10px}
+.vgrid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);align-content:center;gap:12px;padding:24px 32px 96px}
+.vfocus{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px;padding:20px 24px 96px;min-height:0}
+.vfocus .vmain{display:grid;place-items:center;min-height:0}
+.vfocus .vmain .vtile{width:100%;max-height:100%}
+.vfocus .vside{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.vfocus .vside .vtile{border-radius:12px}
+.vfocus .vside .vtile .vn{left:8px;bottom:6px;font-size:12px}
+.vfocus .vside .vmore{height:36px;display:grid;place-items:center;border-radius:12px;background:var(--xom-color-bg-subtle);border:1px solid var(--xom-color-border);color:var(--xom-color-text-muted)}
+.vgrid.n9{grid-template-columns:repeat(3,292px);justify-content:center;padding:16px 32px 88px}
+.vgrid.n9 .vtile.vg{border-radius:12px}
+.vgrid.n5{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:12px}
+.vgrid.n5 .vtile.vg{width:calc((100% - 24px) / 3)}
