@@ -1,6 +1,7 @@
 "use client";
 
 import { SegmentedControl, Select, Switch } from "@xom/ui";
+import { SendQualityControl } from "#src/components/send-quality-control.tsx";
 import { Soon } from "#src/components/soon.tsx";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { useMediaDevices } from "#src/hooks/use-media-devices.ts";
@@ -45,20 +46,16 @@ export function DeviceSection() {
           <Switch label="Làm mờ nền" hideLabel checked={false} disabled />
         </Soon>
       </SettingRow>
-      <SettingRow title="Chất lượng gửi đi" control="segmented">
-        <Soon>
-          <SegmentedControl
-            label="Chất lượng gửi đi"
-            value={settings.videoSend}
-            disabled
-            options={[
-              { value: "auto", label: "Tự động" },
-              { value: "saver", label: "Tiết kiệm" },
-              { value: "standard", label: "Chuẩn" },
-              { value: "high", label: "Cao" },
-            ]}
-          />
-        </Soon>
+      <SettingRow
+        title="Chất lượng gửi đi"
+        hint="Mục Cao chỉ hiện trong cuộc gọi khi mạng đủ tốt, và tốn pin và dữ liệu hơn."
+        control="segmented"
+      >
+        <SendQualityControl
+          network="unknown"
+          value={settings.videoSend}
+          onChange={(videoSend) => patch({ videoSend })}
+        />
       </SettingRow>
       <SettingRow title="Chất lượng nhận về" control="segmented">
         <SegmentedControl

@@ -2,9 +2,11 @@
 
 import { Badge, Button, Dialog, SegmentedControl } from "@xom/ui";
 import { DevicePickers } from "#src/components/device-pickers.tsx";
+import { SendQualityControl } from "#src/components/send-quality-control.tsx";
 import { Soon } from "#src/components/soon.tsx";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { useMediaDevices } from "#src/hooks/use-media-devices.ts";
+import { useMedia } from "#src/providers/use-media.ts";
 import styles from "./device-settings-dialog.module.css";
 
 export function DeviceSettingsDialog({
@@ -16,6 +18,7 @@ export function DeviceSettingsDialog({
 }) {
   const [settings, patch] = useDeviceSettings();
   const [devices] = useMediaDevices();
+  const { network } = useMedia();
 
   return (
     <Dialog
@@ -35,20 +38,16 @@ export function DeviceSettingsDialog({
         <hr className={styles.rule} />
         <div className={styles.group}>
           <span className={styles.label}>Chất lượng gửi đi</span>
-          <Soon className={styles.soon}>
-            <SegmentedControl
-              label="Chất lượng gửi đi"
-              value={settings.videoSend}
-              disabled
-              options={[
-                { value: "auto", label: "Tự động" },
-                { value: "saver", label: "Tiết kiệm" },
-                { value: "standard", label: "Chuẩn" },
-                { value: "high", label: "Cao" },
-              ]}
-            />
-          </Soon>
-          <p className={styles.hint}>&quot;Cao&quot; chỉ hiện khi mạng đủ tốt, và tốn pin và dữ liệu hơn.</p>
+          <SendQualityControl
+            network={network}
+            value={settings.videoSend}
+            onChange={(videoSend) => patch({ videoSend })}
+          />
+          <p className={styles.hint}>
+            {network === "good"
+              ? '"Cao" tốn pin và dữ liệu hơn.'
+              : '"Cao" chỉ hiện khi mạng đủ tốt, và tốn pin và dữ liệu hơn.'}
+          </p>
         </div>
         <div className={styles.group}>
           <span className={styles.label}>Chất lượng nhận về</span>
