@@ -4,9 +4,12 @@
 
 | File | Responsibility |
 | --- | --- |
-| `explore.tsx` | `Explore`: heading, disabled search and filters, empty state. |
+| `explore.tsx` | `Explore`: heading, disabled search and filters, the xóm grid from `GET /spaces` (loading, error with retry, empty, "Xem thêm") and the join mutation. |
 | `explore.module.css` | Its styles. |
+| `space-card.tsx` | `SpaceCard`: one xóm with its member counts and buttons: "Vào xóm" for a member, "Tham gia" and "Vào xem" otherwise, "Cần được duyệt" and "Vào xem" for an `approval` xóm. |
+| `space-card.module.css` | Its styles. |
+| `join-state.ts` | `joinStateOf`: which buttons a card shows (`member`, `join`, `approval`). |
 
 ## Testing
 
-No dedicated test file.
+`apps/web/test/explore-join-state.test.ts`.

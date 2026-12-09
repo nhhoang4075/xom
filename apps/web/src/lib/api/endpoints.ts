@@ -57,6 +57,12 @@ export const api = {
     request<MemberSettings>("PATCH", `/spaces/${seg(spaceId)}/members/me/settings`, patch),
   createSpace: (body: CreateSpaceRequest) =>
     request<Space>("POST", "/spaces", body, { headers: { "Idempotency-Key": crypto.randomUUID() } }),
+  discoverSpaces: (cursor?: string) =>
+    request<{ items: Space[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces?limit=12${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    ),
+  joinSpace: (spaceId: string) => request<Member>("POST", `/spaces/${seg(spaceId)}/members`),
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
   updateZone: (spaceId: string, zoneId: string, patch: UpdateZoneRequest) =>
     request<Zone>("PATCH", `/spaces/${seg(spaceId)}/zones/${seg(zoneId)}`, patch),

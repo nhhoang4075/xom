@@ -1,14 +1,41 @@
 "use client";
 
-import { Card, CardTray, EmptyState, Field, Icon } from "@xom/ui";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button, Card, CardTray, EmptyState, Field, Icon, Skeleton } from "@xom/ui";
 import { ChevronDown, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { FormError } from "#src/components/form-message.tsx";
 import page from "#src/components/page.module.css";
 import { Soon } from "#src/components/soon.tsx";
+import { ApiError } from "#src/lib/api/client.ts";
+import { api } from "#src/lib/api/endpoints.ts";
+import { useToast } from "#src/providers/toast.tsx";
 import styles from "./explore.module.css";
+import { SpaceCard } from "./space-card.tsx";
 
 export function Explore() {
   const router = useRouter();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const spaces = useInfiniteQuery({
+    queryKey: ["spaces", "discover"],
+    queryFn: ({ pageParam }) => api.discoverSpaces(pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    retry: 1,
+  });
+  const join = useMutation({
+    mutationFn: (spaceId: string) => api.joinSpace(spaceId),
+    onSuccess: () => {
+      toast.success("Bạn đã tham gia xóm");
+      void queryClient.invalidateQueries({ queryKey: ["spaces"] });
+      void queryClient.invalidateQueries({ queryKey: ["me", "spaces"] });
+    },
+    onError: (error) => {
+      toast.error(error instanceof ApiError ? error.message : "Không tham gia được, thử lại sau");
+    },
+  });
+  const items = spaces.data?.pages.flatMap((result) => result.items) ?? [];
 
   return (
     <main className={page.page}>
@@ -44,15 +71,49 @@ export function Explore() {
           </button>
         </Soon>
       </div>
-      <CardTray>
-        <Card>
-          <EmptyState
-            illustration={<Icon icon={Search} size={24} />}
-            message="Danh sách xóm công khai sắp có"
-            action={{ label: "Tạo xóm", onClick: () => router.push("/spaces/new") }}
-          />
-        </Card>
-      </CardTray>
+      {spaces.isPending ? (
+        <div className={styles.grid} aria-busy>
+          <Skeleton />
+          <Skeleton />
+          <Skeleton />
+        </div>
+      ) : null}
+      {spaces.isError ? (
+        <>
+          <FormError>Không tải được danh sách xóm</FormError>
+          <Button loading={spaces.isFetching} onClick={() => void spaces.refetch()}>
+            Thử lại
+          </Button>
+        </>
+      ) : null}
+      {spaces.isSuccess && items.length === 0 ? (
+        <CardTray>
+          <Card>
+            <EmptyState
+              illustration={<Icon icon={Search} size={24} />}
+              message="Chưa có xóm công khai nào"
+              action={{ label: "Tạo xóm", onClick: () => router.push("/spaces/new") }}
+            />
+          </Card>
+        </CardTray>
+      ) : null}
+      {items.length > 0 ? (
+        <div className={styles.grid}>
+          {items.map((space) => (
+            <SpaceCard
+              key={space.spaceId}
+              space={space}
+              joining={join.isPending && join.variables === space.spaceId}
+              onJoin={(spaceId) => join.mutate(spaceId)}
+            />
+          ))}
+        </div>
+      ) : null}
+      {spaces.hasNextPage ? (
+        <Button loading={spaces.isFetchingNextPage} onClick={() => void spaces.fetchNextPage()}>
+          Xem thêm
+        </Button>
+      ) : null}
     </main>
   );
 }

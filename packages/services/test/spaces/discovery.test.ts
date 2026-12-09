@@ -148,6 +148,30 @@ describe("F-ADM-01/03: discovery, join and open zones", () => {
     expect((await listSpaces(deps, null, query({ q: "%" }))).items).toEqual([]);
   });
 
+  test("a listed space reports its joinPolicy", async () => {
+    const owner = (await signUp("policy")).user.id;
+    const open = await createSpace(deps, owner, {
+      name: "Policy open",
+      templateKey: "team_office",
+      visibility: "public",
+      description: "",
+    });
+    const approval = await createSpace(deps, owner, {
+      name: "Policy approval",
+      templateKey: "team_office",
+      visibility: "public",
+      description: "",
+    });
+    await deps.db
+      .update(schema.spaces)
+      .set({ joinPolicy: "approval" })
+      .where(eq(schema.spaces.id, approval.spaceId));
+    const { items } = await listSpaces(deps, owner, query({ q: "Policy" }));
+    const policies = new Map(items.map((space) => [space.spaceId, space.joinPolicy]));
+    expect(policies.get(open.spaceId)).toBe("open");
+    expect(policies.get(approval.spaceId)).toBe("approval");
+  });
+
   test("repeated joins keep the first joinedAt, also once the xóm is full", async () => {
     const f = await fixture();
     const first = await joinSpace(deps, f.outsider, f.spaceId);

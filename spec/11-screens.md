@@ -86,7 +86,7 @@ Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days),
 
 ### S6 · Explore xóms
 
-Search box + filters (space template, crowded, has events this week); grid of xóm cards: map thumbnail, name, description, number of members, number online, space stars, space level, buttons "Theo dõi" (Follow) and "Vào xem" (Take a look) (enters as a guest if the xóm is public). Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
+Search box + filters (space template, crowded, has events this week); grid of xóm cards: map thumbnail, name, description, number of members, number online, space stars, space level, buttons "Theo dõi" (Follow, after v1), "Vào xem" (Take a look) (enters as a guest if the xóm is public) and "Tham gia" (Join, shown to a non-member of an `open` xóm; for an `approval` xóm the card says "Cần được duyệt" instead; a member sees "Vào xóm"). Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
 
 ### S7 · Create a xóm
 
@@ -376,3 +376,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 07/12/2026 | 0.9 | S18: names on the map at mid zoom are Hiển thị / Không hiện, no friends level (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | 1.0 | S18: reduced motion is a three-choice control Bật / Tắt / Hệ thống (approved by the project owner, see `_decisions.md`) |
 | 08/12/2026 | 1.1 | S11: the whiteboard uses the Excalidraw UI instead of tldraw (approved by the project owner, see `_decisions.md`) |
+| 09/12/2026 | 1.2 | S6: a non-member of an `open` xóm gets a "Tham gia" button next to "Vào xem"; an `approval` xóm shows "Cần được duyệt" (approved by the project owner, see `_decisions.md`) |

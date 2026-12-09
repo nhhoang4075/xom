@@ -28,7 +28,7 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 - `createSpace` writes the `spaces` row, the owner's `space_members` row and one `zones` row per `zone:<key>` of the template map, in one transaction. Default zone name comes from the template (`spec/06`).
   - Unknown template key: `validation_failed`.
   - Owner already has `maxOwnedSpaces` spaces: `quota_exceeded`.
-- `toSpace` returns level and stars as temporary values (level 1, minimum rating) until the economy is wired in. `onlineCount` is always 0, because presence lives in the world. A caller that already counted the members passes the count, so a page of spaces is not one query per space.
+- `toSpace` returns `joinPolicy` from the row, and level and stars as temporary values (level 1, minimum rating) until the economy is wired in. `onlineCount` is always 0, because presence lives in the world. A caller that already counted the members passes the count, so a page of spaces is not one query per space.
 - `memberCounts` counts the members of many spaces in one `GROUP BY` query; a space with no members is missing from the result. `listMySpaces` and `listSpaces` use it.
 - `listMySpaces` shows pinned spaces first, then newest by join date.
 - `getSpace`: public and unlisted spaces are visible to anyone; a private one only to members, others get `not_found`.
