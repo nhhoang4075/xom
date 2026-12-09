@@ -87,7 +87,7 @@
 
 .overlay {
   position: absolute;
-  inset: var(--edge) calc(var(--edge) + var(--panel-shift)) calc(var(--edge) + 48px + var(--xom-size-hud-gap))
+  inset: var(--top) calc(var(--edge) + var(--panel-shift)) calc(var(--edge) + 48px + var(--xom-size-hud-gap))
     var(--edge);
   z-index: calc(var(--xom-z-dock) - 5);
 }
