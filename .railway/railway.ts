@@ -54,7 +54,7 @@ export default defineRailway(() => {
       WEB_ORIGIN,
       WORLD_URL,
       API_ORIGIN,
-      TRUST_CF_CONNECTING_IP: "true",
+      TRUST_CF_CONNECTING_IP: "false",
       APP_ENV: preserve(),
       APP_VERSION: preserve(),
       ACCESS_TOKEN_KEYS: preserve(),
