@@ -16,12 +16,14 @@
   "dependencies": {
     "@hocuspocus/server": "~4.7.0",
     "@xom/adapters": "workspace:*",
-    "crossws": "^0.4.17"
+    "@xom/db": "workspace:*",
+    "@xom/services": "workspace:*",
+    "crossws": "^0.4.17",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@hocuspocus/provider": "~4.7.0",
     "@types/bun": "1.4.3",
-    "typescript": "7.0.2",
-    "yjs": "^13.6.33"
+    "typescript": "7.0.2"
   }
 }
