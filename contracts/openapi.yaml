@@ -812,8 +812,8 @@ paths:
       operationId: devGetObject
       tags:
         - users
-      summary: Simulate serving static files from disk storage (dev/test)
-      description: "Minimum permission: anyone can call."
+      summary: Simulate serving files from disk storage (dev/test)
+      description: "Minimum permission: anyone for profile photos; space files need a valid, unexpired GET signature."
       x-xom-auth: public
       security: []
       responses:
@@ -3883,8 +3883,8 @@ paths:
       operationId: joinSpace
       tags:
         - members
-      summary: Tự vào space public (thành member)
-      description: "Minimum permission: space public."
+      summary: Join a public or unlisted space (become a member)
+      description: "Minimum permission: public or unlisted space with joinPolicy open (approval: 403, use createJoinRequest); a free slot unless already a member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -6855,6 +6855,14 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        folder:
+          default: null
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 60
+              pattern: "^[^/]*$"
+            - type: "null"
         source:
           default: upload
           type: string
@@ -7368,6 +7376,13 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        folder:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 60
+              pattern: "^[^/]*$"
+            - type: "null"
         name:
           type: string
           minLength: 1
@@ -7415,6 +7430,7 @@ components:
         - fileId
         - spaceId
         - zoneId
+        - folder
         - name
         - contentType
         - sizeBytes

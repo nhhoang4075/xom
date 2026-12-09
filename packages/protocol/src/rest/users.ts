@@ -567,9 +567,9 @@ export const usersEndpoints = [
     path: "/dev/objects/*",
     absolute: true,
     tag: tagUsers,
-    summary: "Simulate serving static files from disk storage (dev/test)",
+    summary: "Simulate serving files from disk storage (dev/test)",
     auth: "public",
-    permission: "anyone can call",
+    permission: "anyone for profile photos; space files need a valid, unexpired GET signature",
     response: null,
   }),
 ];

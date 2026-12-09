@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Clock } from "@xom/core/ports/clock";
-import type { ObjectMeta, ObjectStore } from "@xom/core/ports/object-store";
+import type { ObjectMeta, ObjectStore, SignedGet, SignedGetOptions } from "@xom/core/ports/object-store";
 
 export interface DiskObjectStoreOptions {
   baseDir: string;
@@ -16,6 +16,8 @@ export function assertSafeKey(key: string): void {
     !key ||
     key.includes("..") ||
     key.startsWith("/") ||
+    key.endsWith("/") ||
+    key.includes("//") ||
     key.includes("\\") ||
     !/^[a-zA-Z0-9_\-/]+(\.[a-zA-Z0-9]+)?$/.test(key)
   ) {
@@ -25,6 +27,29 @@ export function assertSafeKey(key: string): void {
 
 function sign(secret: string, payload: string): string {
   return createHmac("sha256", secret).update(payload).digest("hex");
+}
+
+function sameSignature(expected: string, actual: string): boolean {
+  try {
+    return timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
+  } catch {
+    return false;
+  }
+}
+
+const SIGNED_GET_PREFIX = /^spaces\/[^/]+\/files\//i;
+
+export function needsSignedGet(key: string): boolean {
+  return SIGNED_GET_PREFIX.test(key);
+}
+
+function getPayload(
+  key: string,
+  contentType: string,
+  contentDisposition: string,
+  expiresAtMs: number,
+): string {
+  return JSON.stringify(["GET", key, contentType, contentDisposition, expiresAtMs]);
 }
 
 export class DiskObjectStore implements ObjectStore {
@@ -70,6 +95,61 @@ export class DiskObjectStore implements ObjectStore {
         "Content-Type": contentType,
       },
     };
+  }
+
+  async presignGet(key: string, options: SignedGetOptions): Promise<SignedGet> {
+    assertSafeKey(key);
+    const expiresAtMs = this.clock.now().getTime() + options.ttlSeconds * 1000;
+    const sig = sign(
+      this.secret,
+      getPayload(key, options.contentType, options.contentDisposition, expiresAtMs),
+    );
+    const query = new URLSearchParams({
+      expires: String(expiresAtMs),
+      type: options.contentType,
+      disposition: options.contentDisposition,
+      sig,
+    });
+    return { url: `${this.apiOrigin}/dev/objects/${key}?${query}`, expiresAt: new Date(expiresAtMs) };
+  }
+
+  verifyGetSignature(
+    key: string,
+    contentType: string,
+    contentDisposition: string,
+    expiresAtMs: number,
+    sig: string,
+  ): boolean {
+    if (!Number.isFinite(expiresAtMs) || this.clock.now().getTime() > expiresAtMs) return false;
+    return sameSignature(
+      sign(this.secret, getPayload(key, contentType, contentDisposition, expiresAtMs)),
+      sig,
+    );
+  }
+
+  async readHead(key: string, maxBytes: number): Promise<Uint8Array | null> {
+    if (!Number.isInteger(maxBytes) || maxBytes <= 0) throw new Error(`Invalid maxBytes: ${maxBytes}`);
+    let filePath: string;
+    try {
+      filePath = this.resolvePath(key);
+    } catch {
+      return null;
+    }
+    let fd: number;
+    try {
+      fd = fs.openSync(filePath, "r");
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw err;
+    }
+    try {
+      if (!fs.fstatSync(fd).isFile()) return null;
+      const buffer = Buffer.alloc(maxBytes);
+      const read = fs.readSync(fd, buffer, 0, maxBytes, 0);
+      return new Uint8Array(buffer.subarray(0, read));
+    } finally {
+      fs.closeSync(fd);
+    }
   }
 
   async head(key: string): Promise<ObjectMeta | null> {
@@ -131,12 +211,7 @@ export class DiskObjectStore implements ObjectStore {
   ): boolean {
     if (this.clock.now().getTime() > expiresAtMs) return false;
     const payload = `PUT:${key}:${contentType}:${maxBytes}:${expiresAtMs}`;
-    const expected = sign(this.secret, payload);
-    try {
-      return timingSafeEqual(Buffer.from(expected), Buffer.from(sig));
-    } catch {
-      return false;
-    }
+    return sameSignature(sign(this.secret, payload), sig);
   }
 
   saveObject(key: string, data: Buffer, contentType?: string): void {

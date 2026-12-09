@@ -614,9 +614,10 @@ export const spacesEndpoints = [
     method: "POST",
     path: "/spaces/:spaceId/members",
     tag: tagM,
-    summary: "Tự vào space public (thành member)",
+    summary: "Join a public or unlisted space (become a member)",
     auth: "user",
-    permission: "space public",
+    permission:
+      "public or unlisted space with joinPolicy open (approval: 403, use createJoinRequest); a free slot unless already a member",
     params: SpaceParams,
     response: Member,
     status: 201,

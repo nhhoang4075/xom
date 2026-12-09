@@ -3,6 +3,7 @@ import { ErrorBody } from "#src/primitives.ts";
 import { defineEndpoint } from "#src/rest/define.ts";
 import {
   apiPath,
+  CreateFileRequest,
   DEFAULT_API_VERSION,
   DEFAULT_DEVICE_SETTINGS,
   DeviceSettings,
@@ -95,6 +96,16 @@ describe("DTO", () => {
     expect(DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse({ version: 9 })).toEqual(
       DEFAULT_DEVICE_SETTINGS,
     );
+  });
+  test("CreateFileRequest folder is optional, trimmed, 1-60 characters, without a slash", () => {
+    const base = { name: "notes.pdf", contentType: "application/pdf", sizeBytes: 1024 };
+    expect(CreateFileRequest.parse(base).folder).toBeNull();
+    expect(CreateFileRequest.parse({ ...base, folder: null }).folder).toBeNull();
+    expect(CreateFileRequest.parse({ ...base, folder: "  Từ chat  " }).folder).toBe("Từ chat");
+    expect(CreateFileRequest.parse({ ...base, folder: "a".repeat(60) }).folder).toBe("a".repeat(60));
+    expect(CreateFileRequest.safeParse({ ...base, folder: "a".repeat(61) }).success).toBe(false);
+    expect(CreateFileRequest.safeParse({ ...base, folder: "   " }).success).toBe(false);
+    expect(CreateFileRequest.safeParse({ ...base, folder: "a/b" }).success).toBe(false);
   });
   test("PurchaseResult distinguishes completed / vote_required", () => {
     expect(PurchaseResult.safeParse({ outcome: "vote_required" }).success).toBe(false);

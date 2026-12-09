@@ -7,6 +7,8 @@ Purpose: suites for `src/spaces/`. The rules are in `src/spaces/README.md`.
 | File | Database | What it covers |
 | --- | --- | --- |
 | `spaces.test.ts` | Postgres, suffix `spaces` | Space creation with one zone row per template zone, invites (guest and admin limits), role changes, kick and leave, listing and paging, member settings with revisions, the pin limit under concurrency. |
+| `discovery.test.ts` | Postgres, suffix `discovery` | Discovery and slug lookup, member counts per page, signed cursor with tied timestamps and with two spaces 1 µs apart, join: limit 50 over every role with concurrent joins, `approval` spaces refused with 403 for newcomers (public and unlisted) while existing members get their `Member` back and `open` still joins, repeated joins keep `joinedAt` also when full, bans, unlisted and private spaces, open zones for every role and for old `private` rows. |
+| `templates.test.ts` | none | The four templates against `spec/12` §8 and `spec/02` §2.3, and `maxMembersOf` (50 for each). |
 | `members-cursor.test.ts` | Postgres, suffix `members_cursor` | `listMembers` paging with signed cursors: members who joined at the same instant are ordered by user id; the cursor has no expiry; a feed cursor is refused by `listMembers` and a member cursor by `feedPage`. |
 
 ## Testing
