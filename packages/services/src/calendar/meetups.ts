@@ -165,7 +165,6 @@ async function getVisibleMeetupRow(
   return { row, role };
 }
 
-/** List meetups in a space within `[from, to]`, filtering `invited` meetups to host, staff, and invitees. */
 export async function listMeetups(
   deps: Pick<Deps, "db">,
   actorId: string,
@@ -214,7 +213,6 @@ export async function listMeetups(
   return { items: await hydrateMeetups(deps, visible, actorId) };
 }
 
-/** Create a new meetup in a space, enforcing duration limits (5m-12h), zone access, and reservation conflicts. */
 export async function createMeetup(
   deps: Pick<Deps, "db" | "clock" | "ids">,
   actorId: string,
@@ -281,13 +279,11 @@ export async function createMeetup(
   return hydrateOne(deps, inserted, actorId);
 }
 
-/** Get a single meetup by ID. */
 export async function getMeetup(deps: Pick<Deps, "db">, actorId: string, meetupId: string): Promise<Meetup> {
   const { row } = await getVisibleMeetupRow(deps, actorId, meetupId);
   return hydrateOne(deps, row, actorId);
 }
 
-/** Update a meetup. Only the host or space owner/admin may edit. */
 export async function updateMeetup(
   deps: Pick<Deps, "db" | "clock">,
   actorId: string,
@@ -341,7 +337,6 @@ export async function updateMeetup(
   return hydrateOne(deps, updated, actorId);
 }
 
-/** Cancel a meetup. Only the host or space owner/admin may cancel. */
 export async function cancelMeetup(
   deps: Pick<Deps, "db" | "clock">,
   actorId: string,
@@ -356,7 +351,6 @@ export async function cancelMeetup(
   await deps.db.update(meetups).set({ cancelledAt: now, updatedAt: now }).where(eq(meetups.id, meetupId));
 }
 
-/** Set or update the actor's RSVP answer (`yes`, `maybe`, `no`) for a meetup. */
 export async function setRsvp(
   deps: Pick<Deps, "db" | "clock">,
   actorId: string,
@@ -387,7 +381,6 @@ export async function setRsvp(
   return hydrateOne(deps, row, actorId);
 }
 
-/** List all RSVP responses for a meetup. */
 export async function listRsvps(
   deps: Pick<Deps, "db">,
   actorId: string,

@@ -16,7 +16,6 @@ import { CLOCK, DB, IDS } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
-/** Calendar controller: space meetups and RSVP responses (spec/05 §8 meetups). */
 @Controller()
 export class CalendarController {
   constructor(
