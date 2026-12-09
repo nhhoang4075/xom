@@ -8,6 +8,7 @@ import { MediaErrorNotice } from "#src/app/s/[spaceId]/_components/hud/media-err
 import { RoomChip } from "#src/app/s/[spaceId]/_components/hud/room-chip.tsx";
 import { SidePanel } from "#src/app/s/[spaceId]/_components/hud/side-panel.tsx";
 import { countsAsUnread, nextPanel } from "#src/app/s/[spaceId]/_components/hud/side-panel-state.ts";
+import { VideoGridOverlay } from "#src/app/s/[spaceId]/_components/hud/video-grid-overlay.tsx";
 import { VideoStrip } from "#src/app/s/[spaceId]/_components/hud/video-strip.tsx";
 import { KnockCard } from "#src/app/s/[spaceId]/_components/knock-card.tsx";
 import type { MediaParticipantView } from "#src/lib/media/types.ts";
@@ -216,29 +217,33 @@ describe("KnockCard", () => {
 
 describe("VideoStrip", () => {
   test("puts your own tile first, with the filled name pill and the mic-off icon", () => {
-    const html = withMedia(<VideoStrip me={me} />, { participants: [person(1)] });
+    const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, { participants: [person(1)] });
     expect(html.indexOf("Bạn")).toBeGreaterThan(-1);
     expect(html.indexOf("Bạn")).toBeLessThan(html.indexOf("Người 1"));
     expect(html).toContain("Đang tắt micro");
   });
 
   test("marks the speaking person and shows the mic-off icon on a muted one", () => {
-    const html = withMedia(<VideoStrip me={me} />, { participants: [person(1), person(2)], localMic: true });
+    const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, {
+      participants: [person(1), person(2)],
+      localMic: true,
+    });
     expect(html.match(/data-speaking/g)?.length).toBe(1);
     expect(html.match(/Đang tắt micro/g)?.length).toBe(1);
   });
 
   test("shows at most 6 tiles and counts the rest in +n", () => {
     const people = Array.from({ length: 8 }, (_, i) => person(i + 1));
-    const html = withMedia(<VideoStrip me={me} />, { participants: people });
+    const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, { participants: people });
     expect(html.match(/<figure/g)?.length).toBe(6);
     expect(html).toContain("+3");
     expect(html).toContain('aria-label="Thêm 3 người"');
   });
 
-  test("shows the grid button as coming soon", () => {
-    const html = withMedia(<VideoStrip me={me} />);
-    expect(html).toMatch(/aria-label="Xem lưới"[^>]*disabled|disabled[^>]*aria-label="Xem lưới"/);
+  test("the grid button is enabled and opens the video grid", () => {
+    const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />);
+    expect(html).toContain('aria-label="Xem lưới"');
+    expect(html).not.toMatch(/aria-label="Xem lưới"[^>]*disabled|disabled[^>]*aria-label="Xem lưới"/);
   });
 
   test("the HUD frame marks itself hidden when asked", () => {
@@ -251,6 +256,7 @@ describe("VideoStrip", () => {
         minimap={null}
         dock={null}
         panel={null}
+        overlay={null}
         panelOpen={false}
         band={false}
         hidden
@@ -260,7 +266,7 @@ describe("VideoStrip", () => {
   });
 
   test("shows an error tile with a retry button when the room fails", () => {
-    const html = withMedia(<VideoStrip me={me} />, {
+    const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, {
       errors: [{ kind: "room", code: "connection_failed", room: "space" }],
     });
     expect(html).toContain("Không nối được video");
@@ -327,5 +333,33 @@ describe("HUD styles", () => {
 
   test("the HUD does not animate for people who reduce motion", () => {
     expect(frameCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.frame \{\s*animation: none;/);
+  });
+});
+
+describe("VideoGridOverlay", () => {
+  const render = (count: number) =>
+    withMedia(<VideoGridOverlay me={me} roomName="Phòng họp A" onClose={noop} />, {
+      participants: Array.from({ length: count }, (_, i) => person(i + 1)),
+    });
+
+  test("shows the room, the count, the layout switch and every tile of one page", () => {
+    const html = render(5);
+    expect(html).toContain("Họp video · Phòng họp A");
+    expect(html).toContain("6 người");
+    expect(html).toContain("Tâm điểm");
+    expect(html).toContain("Đóng (Esc)");
+    expect(html.match(/<figure/g)?.length).toBe(6);
+    expect(html).not.toContain("1/");
+  });
+
+  test("pages hold nine tiles and show the pager from ten people", () => {
+    const html = render(11);
+    expect(html.match(/<figure/g)?.length).toBe(9);
+    expect(html).toContain("1/2");
+    expect(html).toContain("Đông người, thử Tâm điểm");
+  });
+
+  test("says so when you are alone", () => {
+    expect(render(0)).toContain("Chưa có ai khác trong phòng");
   });
 });

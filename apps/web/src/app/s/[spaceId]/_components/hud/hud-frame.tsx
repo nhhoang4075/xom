@@ -9,6 +9,7 @@ export function HudFrame({
   minimap,
   dock,
   panel,
+  overlay,
   panelOpen,
   band,
   hidden,
@@ -20,6 +21,7 @@ export function HudFrame({
   minimap: ReactNode;
   dock: ReactNode;
   panel: ReactNode;
+  overlay: ReactNode;
   panelOpen: boolean;
   band: boolean;
   hidden: boolean;
@@ -37,6 +39,7 @@ export function HudFrame({
       <div className={styles.notices}>{notices}</div>
       <div className={styles.minimap}>{minimap}</div>
       <div className={styles.dock}>{dock}</div>
+      {overlay ? <div className={styles.overlay}>{overlay}</div> : null}
       <div className={styles.panel}>{panel}</div>
     </div>
   );
