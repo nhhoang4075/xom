@@ -1,0 +1,4 @@
+.narrow {
+  max-width: 808px;
+  gap: var(--xom-space-4);
+}

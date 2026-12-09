@@ -1,0 +1,35 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--xom-space-3);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  padding: var(--xom-space-4);
+}
+
+.label {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.value {
+  font-size: var(--xom-text-3xl, 28px);
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-2);
+  align-items: flex-start;
+}
