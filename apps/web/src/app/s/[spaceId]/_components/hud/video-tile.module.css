@@ -59,6 +59,10 @@
   background: var(--xom-color-hud);
 }
 
+.tile[data-video]:not([data-self]) .name {
+  left: 2px;
+}
+
 .tile[data-self] .name {
   left: 6px;
   height: 20px;
@@ -77,6 +81,10 @@
 @media (max-width: 767px) {
   .photo {
     top: 38%;
+  }
+
+  .tile[data-video]:not([data-self]) .name {
+    left: 0;
   }
 
   .name {

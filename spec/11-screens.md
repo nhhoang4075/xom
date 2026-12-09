@@ -213,7 +213,7 @@ Design: `design/ui-screens.html`, section "Trong xóm", boards "S11b".
 - More than 9 people: pages with "‹ 1/2 ›" in the top bar. The person who is speaking is always on the first page. People on other pages do not get their video subscribed. From 10 people the UI suggests Tâm điểm.
 - **Tâm điểm** (Spotlight): the speaker (or, later, the shared screen) in one large tile, the others in a column on the right (at most four tiles and a "+n" block, with the same soft background and border as a tile). A column is used instead of shrinking the grid.
 - Phones: one large tile, swipe sideways to change person.
-- **States**: you alone ("Chưa có ai khác trong phòng" (Nobody else is in the room) under your tile); someone's camera off (photo on the tile colour); the room failed ("Không nối được video" with "Thử lại").
+- **States**: you alone (only your own tile, no extra text); someone's camera off (photo on the tile colour); the room failed ("Không nối được video" with "Thử lại").
 
 ### S12 · Event (view)
 
