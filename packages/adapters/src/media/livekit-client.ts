@@ -101,6 +101,8 @@ export class LiveKitMediaClient implements MediaClient {
   private readonly room = new Room({ adaptiveStream: true, dynacast: true });
   private readonly subscriptions = new Map<string, MediaSubscription>();
   private sendQuality: MediaSendQuality = "auto";
+  private cameraWanted = false;
+  private cameraQueue: Promise<void> = Promise.resolve();
   private receiveVideoQuality: MediaReceiveVideoQuality = "auto";
 
   constructor(private readonly events: MediaClientEvents) {
@@ -173,7 +175,14 @@ export class LiveKitMediaClient implements MediaClient {
   }
 
   async setCameraEnabled(enabled: boolean): Promise<MediaClientResult> {
-    return this.setLocal(() => this.publishCamera(enabled));
+    this.cameraWanted = enabled;
+    return this.enqueueCamera(() => this.publishCamera(enabled));
+  }
+
+  private enqueueCamera(run: () => Promise<unknown>): Promise<MediaClientResult> {
+    const result = this.cameraQueue.then(() => this.setLocal(run));
+    this.cameraQueue = result.then(() => {});
+    return result;
   }
 
   private publishCamera(enabled: boolean): Promise<unknown> {
@@ -184,10 +193,10 @@ export class LiveKitMediaClient implements MediaClient {
   async setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult> {
     if (quality === this.sendQuality) return { ok: true };
     this.sendQuality = quality;
-    if (!this.room.localParticipant.isCameraEnabled) return { ok: true };
-    return this.setLocal(async () => {
+    return this.enqueueCamera(async () => {
+      if (!this.room.localParticipant.isCameraEnabled) return;
       await this.publishCamera(false);
-      await this.publishCamera(true);
+      if (this.cameraWanted) await this.publishCamera(true);
     });
   }
 

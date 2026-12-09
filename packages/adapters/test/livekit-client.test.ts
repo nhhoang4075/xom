@@ -82,11 +82,38 @@ describe("LiveKitMediaClient call quality", () => {
         },
       },
     });
+    await client.setCameraEnabled(true);
+    calls.length = 0;
     expect((await client.setSendQuality("saver")).ok).toBe(true);
     expect(calls).toEqual([
       [false, 180],
       [true, 180],
     ]);
+  });
+
+  test("turning the camera off during a quality change leaves it off", async () => {
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: () => {},
+      onDeviceError: () => {},
+    });
+    const state = { on: true };
+    const local = {
+      get isCameraEnabled() {
+        return state.on;
+      },
+      setCameraEnabled: async (on: boolean) => {
+        await new Promise((r) => setTimeout(r, 5));
+        state.on = on;
+      },
+    };
+    Object.defineProperty(roomOf(client), "localParticipant", { value: local });
+    await client.setCameraEnabled(true);
+    const change = client.setSendQuality("saver");
+    const off = client.setCameraEnabled(false);
+    await Promise.all([change, off]);
+    expect(state.on).toBe(false);
   });
 
   test("data saver asks for the lowest layer of a subscribed camera", () => {
