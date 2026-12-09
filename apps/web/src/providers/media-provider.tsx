@@ -44,6 +44,7 @@ export function MediaProvider({
       ...snapshot,
       toggleMic: () => void session.toggleMic(),
       toggleCamera: () => void session.toggleCamera(),
+      setVisibleVideoUsers: (userIds) => session.setVisibleVideoUsers(userIds),
       clearError: (kind) => session.clearError(kind),
     }),
     [snapshot, session],

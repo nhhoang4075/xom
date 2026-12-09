@@ -63,6 +63,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     errors: [],
     toggleMic: noop,
     toggleCamera: noop,
+    setVisibleVideoUsers: noop,
     clearError: noop,
     ...patch,
   };
