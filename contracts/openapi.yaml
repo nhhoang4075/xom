@@ -1492,50 +1492,6 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
-    post:
-      operationId: createCollabDoc
-      tags:
-        - collab
-      summary: Create a note/whiteboard
-      description: "Minimum permission: member.\n\nContent syncs through apps/collab (Hocuspocus), authenticated with the AccessToken."
-      x-xom-auth: user
-      security:
-        - bearer: []
-      parameters:
-        - name: spaceId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreateCollabDocRequest"
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CollabDoc"
-        "400":
-          $ref: "#/components/responses/E400"
-        "401":
-          $ref: "#/components/responses/E401"
-        "403":
-          $ref: "#/components/responses/E403"
-        "404":
-          $ref: "#/components/responses/E404"
-        "409":
-          $ref: "#/components/responses/E409"
-        "429":
-          $ref: "#/components/responses/E429"
-        "500":
-          $ref: "#/components/responses/E500"
   "/v1/spaces/{spaceId}/meetups":
     get:
       operationId: listMeetups
@@ -6775,33 +6731,6 @@ components:
           maximum: 9007199254740991
       required:
         - unreadCount
-    CreateCollabDocRequest:
-      type: object
-      properties:
-        kind:
-          type: string
-          enum:
-            - board
-            - note
-        title:
-          type: string
-          minLength: 1
-          maxLength: 120
-        spaceItemId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        zoneId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        meetupId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-      required:
-        - kind
-        - title
     CreateCommentRequest:
       type: object
       properties:
