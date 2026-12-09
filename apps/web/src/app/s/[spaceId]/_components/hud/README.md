@@ -32,7 +32,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 
 ## Device settings
 
-Stored in `deviceSettingsStore` (key `xom:device-settings`) through `useDeviceSettings`. The media layer applies camera, microphone and speaker ids, the volume, `videoSend` and `videoReceive` `audio_only`. "Cao" of the outgoing quality shows only while `useMedia().network` is `good` (or when it is already chosen), through `SendQualityControl`. Background blur, "Tiết kiệm dữ liệu" and the screen share mode are disabled with "Sắp có" until the layer applies them.
+Stored in `deviceSettingsStore` (key `xom:device-settings`) through `useDeviceSettings`. The media layer applies camera, microphone and speaker ids, the volume, `videoSend` and `videoReceive` (`data_saver`, shown as "Tiết kiệm", and `audio_only`). "Cao" of the outgoing quality shows only while `useMedia().network` is `good` (or when it is already chosen), through `SendQualityControl`. Background blur and the screen share mode are disabled with "Sắp có" until the layer applies them.
 
 ## Testing
 

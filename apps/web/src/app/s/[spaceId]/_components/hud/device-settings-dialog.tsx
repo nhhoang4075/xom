@@ -57,7 +57,7 @@ export function DeviceSettingsDialog({
             onValueChange={(videoReceive) => patch({ videoReceive })}
             options={[
               { value: "auto", label: "Tự động" },
-              { value: "data_saver", label: "Tiết kiệm dữ liệu", disabled: true },
+              { value: "data_saver", label: "Tiết kiệm" },
               { value: "audio_only", label: "Chỉ âm thanh" },
             ]}
           />
