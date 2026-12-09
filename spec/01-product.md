@@ -108,7 +108,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-MED-03 | P0 | Device check (prejoin): choose camera, mic, speaker, test sound, see who is in the xóm | Devices are remembered next time (device settings); goes straight in if "không hỏi lại" (do not ask again) was chosen; toggle mic, cam with keys M, C | F-ACC-09 | C3 |
 | F-MED-04 | P0 | Background blur, background image replacement, running on the user's machine | No frames sent to the server; if FPS < 24 it turns itself off and says so | F-MED-03 | C4 |
 | F-MED-05 | P1 | Screen sharing in a zone; "Văn bản" (Text) mode (1080p15, `detail`) or "Video" | People in the zone see it ≤ 2 s; 12 pt text is readable in "Văn bản" (Text) mode | F-MED-02 | C5 |
-| F-MED-06 | P0 | Quality settings: send "Tự động/Tiết kiệm/Chuẩn/Cao" (Auto/Saver/Standard/High); receive "Tự động/Tiết kiệm dữ liệu/Chỉ âm thanh" (Auto/Data saver/Audio only) | "Chỉ âm thanh" (Audio only) receives no video packets; stored in device settings | F-ACC-09 | |
+| F-MED-06 | P0 | Quality settings: send "Tự động/Tiết kiệm/Chuẩn/Cao" (Auto/Saver/Standard/High); receive "Tự động/Tiết kiệm/Chỉ âm thanh" (Auto/Saver/Audio only) | "Chỉ âm thanh" (Audio only) receives no video packets; stored in device settings | F-ACC-09 | |
 | F-MED-07 | P1 | Projector: a screen share appears as a picture on the zone wall, still visible while walking around | Needs a `projector` item; the picture updates at ≥ 10 FPS | F-ECO-04 | |
 | F-MED-08 | P1 | Focus measurement by camera (opt-in), only stores a number of seconds | Off by default; only stores `focus_seconds`, no images; does not affect Xu | F-FOC-01 | C6 |
 | F-MED-09 | P1 | AR face filters (glasses, hats) | ≥ 24 FPS on a mid-range laptop, turns itself off if lower | F-MED-04 | C7 |
