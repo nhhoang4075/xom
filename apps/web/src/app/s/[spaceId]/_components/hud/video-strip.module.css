@@ -32,7 +32,9 @@
 }
 
 button.grid {
+  background: var(--xom-color-hud-solid);
   box-shadow: none;
+  backdrop-filter: none;
 }
 
 @media (max-width: 767px) {
