@@ -27,7 +27,7 @@ Web, api, world, collab, worker, Postgres, Redis run on Railway (Singapore, priv
 | `apps/web` | Pages, UI, assembles `MediaClient`, runs `packages/world-view` | Does not compute permissions, does not compute rewards |
 | `apps/api` | REST: accounts, social, spaces, zones, items, buying and selling, files, calendar, signing `MediaToken`, LiveKit webhooks | Keeps no state in memory (can run multiple replicas) |
 | `apps/world` | WebSocket: one `SpaceSim` per space (positions, collision, zones), tick 15 Hz, presence, chat, room lock/asking to enter, focus sessions, shared rhythms; emits `BusEvent` | Does not sign LiveKit tokens (asks api or uses the shared function in services), does not add Xu |
-| `apps/collab` | Hocuspocus: syncs and stores `collab_docs`; emits `collab.contributed` | Handles no permissions beyond checking the token on connection |
+| `apps/collab` | Hocuspocus: syncs and stores `collab_docs`; emits `collab.contributed` | Checks the token and the member's role once on connection (a guest is view only), and closes a person's connections when `member.left` arrives; no per-message permission check |
 | `apps/worker` | Reads EventBus (consumer group): writes rewards, detects gatherings, streaks, quests, gardens, event attendance, notifications; calendar reminder jobs, cleanup of soft-deleted files; cleanup of expired `idempotency_keys` | Takes no requests from users |
 
 A space is simulated by only **one** world process at a time (routed by `spaceId`). In the first phase only one world instance runs.

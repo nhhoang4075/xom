@@ -28,7 +28,7 @@
 | RefreshToken | Random string, stored hashed in `refresh_tokens`, sent in the cookie `xom_rt` (`httpOnly; Secure; SameSite=Lax; Path=/v1/auth`), lives 30 days (proposed). **Rotated** on every `POST /auth/refresh`; reusing a rotated token **within 30 seconds** (grace, configurable) → returns the exact next token already issued (next token = HMAC-SHA256 of the old token with a private server key, so it can be recomputed while the DB still stores only hashes); after 30 seconds → the whole chain is revoked (see `_decisions.md`) |
 | JWKS | `GET /.well-known/jwks.json` returns the public key (`kty: OKP, crv: Ed25519, alg: EdDSA`). Services in other languages (Go/Python), apps/world and apps/collab verify the AccessToken themselves with JWKS, cached 1 hour, key rotation by `kid` |
 | WebSocket | `POST /connection-tokens {spaceId}` → a single-use `connectionToken`, 30 seconds (see `04-realtime.md` §2) |
-| Collab | Hocuspocus receives the AccessToken in the provider's `token`; verified with JWKS + space permission |
+| Collab | Hocuspocus receives the AccessToken in the provider's `token`; verified with JWKS, then the member's role in the space is read once on connection (a guest is view only); `member.left` closes that person's connections |
 | Anti-CSRF | Endpoints receiving the `xom_rt` cookie (`/auth/refresh`, `/auth/logout`) require the `Origin` header to be in the allowed list (the web of the right environment), otherwise 403 `forbidden`. Needed even with `SameSite=Lax` because `staging.xom.app` and `xom.app` are the same site. Bearer endpoints need no check because the browser never sends Bearer by itself |
 | Authentication levels in the tables | **public**: none needed; **optional**: personalised if there is a token; **Bearer**: AccessToken required; **cookie**: RefreshToken cookie required; **signature**: LiveKit webhook |
 
@@ -174,8 +174,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/collab-docs` | Bearer | member/guest (per 02-domain) | query | `ListCollabDocsResponse` | Whiteboards and notes of the space |
-| POST | `/spaces/:spaceId/collab-docs` | Bearer | member (per 02-domain) | `CreateCollabDocRequest` | `CollabDoc` | Creates a note/whiteboard. 201; content syncs through apps/collab (Hocuspocus), authenticated with the AccessToken. |
+| GET | `/spaces/:spaceId/collab-docs` | Bearer | member/guest (per 02-domain) | query | `ListCollabDocsResponse` | Whiteboards and notes of the space. `title` and `zoneId` come from the matching `space_items` row when read; there is no create endpoint, apps/collab creates the `collab_docs` row on the first save |
 
 #### meetups
 
@@ -381,3 +380,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 03/12/2026 | §8 `DELETE /me` waits 14 days; zone reservation needs permission to enter the zone, per `02-domain.md` (approved by the project owner, see `_decisions.md`) |
 | 07/12/2026 | §8 `PATCH` zone changes the name only, 409 `conflict` on a taken name (decided by the project owner, see `_decisions.md`) |
 | 08/12/2026 | §6 `POST /spaces`: count new requests including 400, skip exact Idempotency-Key replays (decided by the project owner, see `_decisions.md`) |
+| 09/12/2026 | §2 Collab: permission is read once on connection and `member.left` closes the connection; §8 `POST /spaces/:spaceId/collab-docs` removed, `title`/`zoneId` of `CollabDoc` come from `space_items` (decided by the project owner, see `_decisions.md`) |
