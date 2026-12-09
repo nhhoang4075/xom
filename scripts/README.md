@@ -22,7 +22,7 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 
 ## dev.ts
 
-- Defaults: web 3000, api 3001, world 3002, dev mailbox 3009. Override with `WEB_PORT`, `API_PORT`, `WORLD_PORT`, `DEV_MAILBOX_PORT`.
+- Defaults: web 3000, api 3001, world 3002, collab 3003, dev mailbox 3009. Override with `WEB_PORT`, `API_PORT`, `WORLD_PORT`, `COLLAB_PORT`, `DEV_MAILBOX_PORT`.
 - Needs Postgres with a migrated `DATABASE_URL` (default `postgresql://localhost:5432/xom_dev`): `createdb xom_dev && bun run db:migrate`.
 - Sets `APP_ENV=dev`, `IDENTITY=fake`, `MAILER=console`. Values already set in the environment, or in `.env` (which Bun loads), win.
 - `ACCESS_TOKEN_KEYS` unset: the api signs access tokens with an ephemeral Ed25519 key (dev and test only).
