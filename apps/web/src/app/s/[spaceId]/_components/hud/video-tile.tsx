@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon, ProfilePhoto } from "@xom/ui";
+import { Icon, ProfilePhoto, type ProfilePhotoSize } from "@xom/ui";
 import { MicOff } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
@@ -19,6 +19,7 @@ export function VideoTile({
   self = false,
   participant,
   stream = null,
+  photoSize: photoSizeProp,
 }: {
   userId: string;
   name: string;
@@ -28,6 +29,7 @@ export function VideoTile({
   self?: boolean;
   participant?: Pick<MediaParticipantView, "videoActive" | "attachVideo">;
   stream?: MediaStream | null;
+  photoSize?: ProfilePhotoSize;
 }) {
   const videoRef = useRef<HTMLDivElement>(null);
   const attach = useRef(participant?.attachVideo);
@@ -38,7 +40,8 @@ export function VideoTile({
   useEffect(() => {
     if (preview.current) preview.current.srcObject = stream;
   }, [stream]);
-  const photoSize = usePhone() ? 24 : 40;
+  const phone = usePhone();
+  const photoSize = photoSizeProp ?? (phone ? 24 : 40);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: attach again only when the person or their video changes
   useEffect(() => {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Me } from "@xom/protocol";
-import { Button, Icon, SegmentedControl } from "@xom/ui";
+import { Button, Icon, type ProfilePhotoSize, SegmentedControl } from "@xom/ui";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { usePhone } from "#src/hooks/use-media-query.ts";
@@ -36,8 +36,14 @@ interface GridPerson {
 }
 
 const SWIPE_PX = 48;
+const SPOTLIGHT_PHOTO = 96;
+const SIDE_PHOTO = 40;
 
-function Cell({ person }: { person: GridPerson }) {
+function gridPhoto(columns: number, phone: boolean): ProfilePhotoSize {
+  return phone || columns < 3 ? 96 : 64;
+}
+
+function Cell({ person, photoSize }: { person: GridPerson; photoSize: ProfilePhotoSize }) {
   return (
     <div className={styles.cell}>
       <VideoTile
@@ -49,6 +55,7 @@ function Cell({ person }: { person: GridPerson }) {
         self={person.self}
         {...(person.participant ? { participant: person.participant } : {})}
         stream={person.stream}
+        photoSize={photoSize}
       />
     </div>
   );
@@ -193,12 +200,12 @@ export function VideoGridOverlay({
       {focus ? (
         <div className={styles.spotlight}>
           <div className={styles.main}>
-            <Cell person={focus.main} />
+            <Cell person={focus.main} photoSize={SPOTLIGHT_PHOTO} />
           </div>
           <div className={styles.side}>
             {side.map((person) => (
               <div key={person.userId} className={styles.sideTile}>
-                <Cell person={person} />
+                <Cell person={person} photoSize={SIDE_PHOTO} />
               </div>
             ))}
             {hiddenSide > 0 ? <div className={styles.more}>+{hiddenSide}</div> : null}
@@ -208,7 +215,7 @@ export function VideoGridOverlay({
         <div className={styles.stage}>
           <div className={styles.grid} style={{ "--cols": columns, "--rows": rows } as CSSProperties}>
             {shown.map((person) => (
-              <Cell key={person.userId} person={person} />
+              <Cell key={person.userId} person={person} photoSize={gridPhoto(columns, phone)} />
             ))}
           </div>
         </div>
