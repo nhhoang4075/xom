@@ -922,3 +922,9 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: `spec/11-screens.md` only listed a "video grid view" as an overlay (HUD table) and a "Xem lưới" button on the video strip; there was no screen for it, and the whole overlay row said the video strip shrinks into a corner column.
 - Decision: a screen S11b with a Grid and a Spotlight layout, at most nine tiles per page with pagination, a centred last row for an odd count, and the video strip hidden while it is open (the grid replaces it). The mock is in `design/ui-screens.html` (boards "S11b").
 - Reason: the strip of 6 small tiles is not enough for a meeting; the whiteboard has its own screen and the video meeting needs one too.
+
+## The video meeting screen has no "alone" text and ends above the dock (project owner decided 09/12/2026)
+
+- Original choice: S11b showed "Chưa có ai khác trong phòng" under your tile when you were alone, and the overlay ran down to the screen edge behind the dock.
+- Decision: no text when you are alone, only your own tile; the overlay ends above the dock instead of sharing its edge.
+- Reason: the text added noise, and the overlay edge and the dock edge overlapped and looked broken.
