@@ -119,6 +119,5 @@ export const api = {
   cancelMeetup: (meetupId: string) => request<void>("DELETE", `/meetups/${seg(meetupId)}`),
   setRsvp: (meetupId: string, answer: MeetupRsvp["answer"]) =>
     request<Meetup>("PUT", `/meetups/${seg(meetupId)}/rsvp`, { answer }),
-  listRsvps: (meetupId: string) =>
-    request<{ items: MeetupRsvp[] }>("GET", `/meetups/${seg(meetupId)}/rsvps`),
+  listRsvps: (meetupId: string) => request<{ items: MeetupRsvp[] }>("GET", `/meetups/${seg(meetupId)}/rsvps`),
 };
