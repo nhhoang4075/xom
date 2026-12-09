@@ -1,4 +1,4 @@
-// TODO(spec/12 §1.3): production upload to R2 under `world/` (apps/web serves `/world/*` from public/ in dev only).
+// TODO(spec/12-world.md §1.3, #253): production upload to R2 under `world/` (apps/web serves `/world/*` from public/ in dev only).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { PNG } from "pngjs";
