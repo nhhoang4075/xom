@@ -40,4 +40,4 @@ Stored in `deviceSettingsStore` (key `xom:device-settings`) through `useDeviceSe
 
 ## Video grid overlay (S11b)
 
-`video-grid-overlay.tsx` is the video meeting screen opened from "Xem lưới" on the strip. `hud-frame.tsx` gives it an `overlay` slot that follows the side panel, and the strip is not rendered while it is open. The layout rules (columns, pages of nine, speaker pinned to the first page, spotlight choice) are pure functions in `lib/media/video-grid.ts`. Tiles are the same `VideoTile` as the strip, sized by the grid cell.
+`video-grid-overlay.tsx` is the video meeting screen opened from "Xem lưới" on the strip. `hud-frame.tsx` gives it an `overlay` slot that follows the side panel, and the strip is not rendered while it is open. The layout rules (columns, pages of nine, speaker pinned to the first page, spotlight choice) are pure functions in `lib/media/video-grid.ts`. Tiles are the same `VideoTile` as the strip, sized by the grid cell. While open it calls `useMedia().setVisibleVideoUsers` with the people shown (the current page, or the spotlight main and side tiles, without self) so video of everyone else is not subscribed; it sets `null` on close.

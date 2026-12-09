@@ -43,6 +43,12 @@ function emptySlot(): Slot {
   return { grant: null, client: null, status: "idle", generation: 0, remotes: [], network: "unknown" };
 }
 
+function sameMembers(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false;
+  for (const id of a) if (!b.has(id)) return false;
+  return true;
+}
+
 export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   rooms: { space: "idle", zone: "idle" },
   activeRoom: null,
@@ -68,6 +74,7 @@ export class MediaSession {
   private readonly inRange = new Map<string, boolean>();
   private readonly appliedSubscription = new Map<string, string>();
   private readonly appliedVolume = new Map<string, number>();
+  private visibleVideo: ReadonlySet<string> | null = null;
   private readonly listeners = new Set<() => void>();
   private unsubscribeSettings: (() => void) | null = null;
   private appliedDevices: Record<MediaDeviceKind, string | null> = {
@@ -125,6 +132,15 @@ export class MediaSession {
     this.desiredCamera = !this.desiredCamera;
     this.clearError("camera");
     await this.applyLocal();
+  }
+
+  setVisibleVideoUsers(userIds: readonly string[] | null): void {
+    const next = userIds === null ? null : new Set(userIds);
+    const previous = this.visibleVideo;
+    if (next === null || previous === null ? next === previous : sameMembers(previous, next)) return;
+    this.visibleVideo = next;
+    this.updateSubscriptions();
+    this.refresh();
   }
 
   clearError(kind: MediaErrorKind): void {
@@ -443,7 +459,8 @@ export class MediaSession {
       if (!present.has(id)) this.appliedSubscription.delete(id);
     for (const id of [...this.appliedVolume.keys()]) if (!present.has(id)) this.appliedVolume.delete(id);
 
-    const apply = (userId: string, audio: boolean, video: boolean, volume: number) => {
+    const apply = (userId: string, audio: boolean, wantsVideo: boolean, volume: number) => {
+      const video = wantsVideo && (this.visibleVideo?.has(userId) ?? true);
       const key = `${audio}:${video}`;
       if (this.appliedSubscription.get(userId) !== key) {
         this.appliedSubscription.set(userId, key);

@@ -208,6 +208,82 @@ describe("proximity (F-MED-01)", () => {
     expect(client.subscriptions.get("a")).toEqual({ audio: true, video: false });
   });
 
+  describe("visible video users", () => {
+    const ids = Array.from({ length: 12 }, (_, i) => `u${String(i).padStart(2, "0")}`);
+
+    async function crowd(settings: Partial<DeviceSettings> = {}) {
+      const t = setup({ settings });
+      t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+      await flush();
+      const client = t.clients[0] as FakeMediaClient;
+      for (const [i, id] of ids.entries()) t.join(client, id, 0.5 + i * 0.1);
+      t.session.tick();
+      const withVideo = () =>
+        [...client.subscriptions.entries()]
+          .filter(([, s]) => s.video)
+          .map(([id]) => id)
+          .sort();
+      const withAudio = () => [...client.subscriptions.values()].filter((s) => s.audio).length;
+      return { t, client, withVideo, withAudio };
+    }
+
+    test("with 12 people and 9 visible, only those 9 have video and all 12 keep audio", async () => {
+      const { t, withVideo, withAudio } = await crowd();
+      expect(withVideo().length).toBe(12);
+      t.session.setVisibleVideoUsers(ids.slice(3));
+      expect(withVideo()).toEqual(ids.slice(3));
+      expect(withAudio()).toBe(12);
+    });
+
+    test("changing the set resubscribes only the difference", async () => {
+      const { t, client, withVideo } = await crowd();
+      t.session.setVisibleVideoUsers(ids.slice(0, 9));
+      const calls: string[] = [];
+      const original = client.setSubscription.bind(client);
+      client.setSubscription = (userId, sub) => {
+        calls.push(userId);
+        original(userId, sub);
+      };
+      t.session.setVisibleVideoUsers(ids.slice(1, 10));
+      expect(calls.sort()).toEqual(["u00", "u09"]);
+      expect(withVideo()).toEqual(ids.slice(1, 10));
+      calls.length = 0;
+      t.session.setVisibleVideoUsers([...ids.slice(1, 10)].reverse());
+      expect(calls).toEqual([]);
+    });
+
+    test("null restores the normal rule", async () => {
+      const { t, withVideo } = await crowd();
+      t.session.setVisibleVideoUsers(ids.slice(0, 9));
+      t.session.setVisibleVideoUsers(null);
+      expect(withVideo()).toEqual(ids);
+    });
+
+    test("audio only keeps all video off even when visible", async () => {
+      const { t, withVideo, withAudio } = await crowd({ videoReceive: "audio_only" });
+      t.session.setVisibleVideoUsers(ids);
+      expect(withVideo()).toEqual([]);
+      expect(withAudio()).toBe(12);
+    });
+
+    test("an unknown id in the set is ignored", async () => {
+      const { t, client, withVideo } = await crowd();
+      t.session.setVisibleVideoUsers(["u00", "ghost"]);
+      expect(withVideo()).toEqual(["u00"]);
+      expect(client.subscriptions.has("ghost")).toBe(false);
+    });
+
+    test("a person who joins later gets no video until visible", async () => {
+      const { t, client, withVideo } = await crowd();
+      t.session.setVisibleVideoUsers(["u00"]);
+      t.join(client, "late", 0.4);
+      t.session.tick();
+      expect(withVideo()).toEqual(["u00"]);
+      t.session.setVisibleVideoUsers(["u00", "late"]);
+      expect(withVideo()).toEqual(["late", "u00"]);
+    });
+  });
+
   test("in a zone everyone in the room is received, whatever the distance", async () => {
     const t = setup();
     t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));

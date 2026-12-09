@@ -157,6 +157,16 @@ export function VideoGridOverlay({
   const side = focus?.others.slice(0, SPOTLIGHT_SIDE_TILES) ?? [];
   const hiddenSide = (focus?.others.length ?? 0) - side.length;
   const count = people.length;
+  const { setVisibleVideoUsers } = media;
+  const visibleIds = (focus ? [focus.main, ...side] : shown)
+    .filter((person) => !person.self)
+    .map((person) => person.userId)
+    .join(",");
+
+  useEffect(() => {
+    setVisibleVideoUsers(visibleIds === "" ? [] : visibleIds.split(","));
+    return () => setVisibleVideoUsers(null);
+  }, [visibleIds, setVisibleVideoUsers]);
 
   return (
     <section
