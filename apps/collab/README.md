@@ -29,7 +29,7 @@ Checked once at connect time, not per message (decided by the project owner on 0
 | Not a member, or banned | `forbidden` |
 | Name is not a whiteboard of that space | `doc_not_found` |
 
-Private zones are not checked: they are postponed (`spec/_decisions.md`, 23/10/2026). `member.left` and `member.updated` from the EventBus close that person's connections; the web reconnects and gets the new scope. With `EVENT_BUS=memory` events published by the api (another process) never arrive.
+Private zones are not checked: they are postponed (`spec/_decisions.md`, 23/10/2026). `member.left` and `member.updated` from the EventBus close that person's connections, and `space.deleted` closes every connection of the xóm; the web reconnects and gets the new scope. With `EVENT_BUS=memory` events published by the api (another process) never arrive.
 
 ## Environment
 

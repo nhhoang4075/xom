@@ -83,13 +83,17 @@ describe("board permissions at connect time", () => {
 });
 
 describe("closing connections when membership changes", () => {
-  const event = (type: "member.left" | "member.updated", data: object, spaceId = SPACE) =>
+  const event = (type: "member.left" | "member.updated" | "space.deleted", data: object, spaceId = SPACE) =>
     ({ busEventId: Bun.randomUUIDv7(), type, v: 1, t: Date.now(), spaceId, data }) as never;
 
-  async function run(type: "member.left" | "member.updated", data: object, spaceId = SPACE) {
+  async function run(
+    type: "member.left" | "member.updated" | "space.deleted",
+    data: object,
+    spaceId = SPACE,
+  ) {
     const collab = start();
     const bus = new MemoryEventBus();
-    const handle = await evictMembersOnChange(bus, "test", collab.closeUser);
+    const handle = await evictMembersOnChange(bus, "test", collab.closeUser, collab.closeSpace);
     cleanups.push(() => handle.stop());
     const member = await connect(collab.port, "member");
     const other = await connect(collab.port, "other");
@@ -107,6 +111,12 @@ describe("closing connections when membership changes", () => {
   test("member.updated closes it too, so the next connection gets the new scope", async () => {
     const { member } = await run("member.updated", { userId: MEMBER, role: "guest" });
     expect(member.closed()).toBe(true);
+  });
+
+  test("space.deleted closes every connection of that space", async () => {
+    const { member, other } = await run("space.deleted", {});
+    expect(member.closed()).toBe(true);
+    expect(other.closed()).toBe(true);
   });
 
   test("an event of another space leaves the connection open", async () => {

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
-import { authenticateBoardConnection, issueAccessToken } from "#src/index.ts";
+import { eq } from "drizzle-orm";
+import { authenticateBoardConnection, issueAccessToken, loadBoardState, saveBoardState } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -74,5 +75,22 @@ describe("authenticateBoardConnection", () => {
       expect(await codeOf(authenticateBoardConnection(deps, { token, documentName: name }))).toBe(
         "not_found",
       );
+  });
+
+  test("a soft-deleted space has no board: connect is not_found and nothing is saved", async () => {
+    const { ownerId, spaceId, documentName, tokenOf } = await setup();
+    await deps.db
+      .update(schema.spaces)
+      .set({ deletedAt: deps.clock.now() })
+      .where(eq(schema.spaces.id, spaceId));
+    expect(
+      await codeOf(authenticateBoardConnection(deps, { token: await tokenOf(ownerId), documentName })),
+    ).toBe("not_found");
+    expect(
+      await codeOf(
+        saveBoardState(deps, { name: documentName, state: new Uint8Array([1]), contributorIds: [ownerId] }),
+      ),
+    ).toBe("not_found");
+    expect(await loadBoardState(deps, documentName)).toBeNull();
   });
 });

@@ -7196,7 +7196,7 @@ components:
         - t
         - spaceId
         - data
-      description: Space bị xoá. World đóng mọi connection.
+      description: Space bị xoá. World và collab đóng mọi connection.
     SpaceItem:
       type: object
       properties:
@@ -11127,7 +11127,7 @@ components:
     SpaceDeletedBusEvent:
       name: space.deleted
       title: space.deleted
-      summary: Space bị xoá. World đóng mọi connection.
+      summary: Space bị xoá. World và collab đóng mọi connection.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/SpaceDeletedBusEvent"

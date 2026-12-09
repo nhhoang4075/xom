@@ -20,7 +20,7 @@ const hooks = {
   ...boardAuthentication((input) => authenticateBoardConnection({ db, signer }, input)),
 };
 const collab = startCollab({ port: config.port, hooks });
-const eviction = await evictMembersOnChange(bus, config.instance, collab.closeUser);
+const eviction = await evictMembersOnChange(bus, config.instance, collab.closeUser, collab.closeSpace);
 console.log(`collab listening on :${collab.port} (APP_ENV=${config.appEnv})`);
 
 process.on("unhandledRejection", (err) => console.error("[collab] unhandled rejection", err));

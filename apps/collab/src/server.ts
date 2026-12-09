@@ -45,6 +45,18 @@ export function startCollab({ port, hooks }: { port: number; hooks: Partial<Conf
   });
   return {
     port: server.port ?? 0,
+    closeSpace(spaceId: string, reason: string): number {
+      const prefix = `space/${spaceId}/`;
+      let closed = 0;
+      for (const [name, document] of hocuspocus.documents) {
+        if (!name.startsWith(prefix)) continue;
+        for (const connection of document.getConnections()) {
+          connection.close({ code: 4403, reason });
+          closed++;
+        }
+      }
+      return closed;
+    },
     closeUser(spaceId: string, userId: string, reason: string): number {
       const prefix = `space/${spaceId}/`;
       let closed = 0;
