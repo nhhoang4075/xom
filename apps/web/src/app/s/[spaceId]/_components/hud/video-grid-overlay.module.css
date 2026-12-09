@@ -136,3 +136,12 @@
     padding: var(--xom-space-3);
   }
 }
+
+.pick {
+  cursor: pointer;
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring, var(--xom-color-accent));
+  outline-offset: 2px;
+}

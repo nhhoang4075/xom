@@ -43,9 +43,31 @@ function gridPhoto(columns: number, phone: boolean): ProfilePhotoSize {
   return phone || columns < 3 ? 96 : 64;
 }
 
-function Cell({ person, photoSize }: { person: GridPerson; photoSize: ProfilePhotoSize }) {
+function Cell({
+  person,
+  photoSize,
+  onPick,
+  pickLabel,
+}: {
+  person: GridPerson;
+  photoSize: ProfilePhotoSize;
+  onPick: () => void;
+  pickLabel: string;
+}) {
   return (
-    <div className={styles.cell}>
+    // biome-ignore lint/a11y/useSemanticElements: a figure cannot sit inside a button
+    <div
+      className={`${styles.cell} ${styles.pick}`}
+      role="button"
+      tabIndex={0}
+      aria-label={`${pickLabel}: ${person.self ? "Bạn" : person.name}`}
+      onClick={onPick}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onPick();
+      }}
+    >
       <VideoTile
         userId={person.userId}
         name={person.name}
@@ -74,6 +96,7 @@ export function VideoGridOverlay({
   const phone = usePhone();
   const selfStream = useSelfCamera();
   const [mode, setMode] = useState<Mode>("grid");
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const closeRef = useRef<HTMLButtonElement>(null);
   const swipeFrom = useRef<number | null>(null);
@@ -128,6 +151,7 @@ export function VideoGridOverlay({
         people,
         (p) => p.speaking,
         (p) => p.self,
+        (p) => p.userId === pinnedId,
       )
     : null;
   const side = focus?.others.slice(0, SPOTLIGHT_SIDE_TILES) ?? [];
@@ -200,12 +224,22 @@ export function VideoGridOverlay({
       {focus ? (
         <div className={styles.spotlight}>
           <div className={styles.main}>
-            <Cell person={focus.main} photoSize={SPOTLIGHT_PHOTO} />
+            <Cell
+              person={focus.main}
+              photoSize={SPOTLIGHT_PHOTO}
+              pickLabel="Bỏ ghim"
+              onPick={() => setPinnedId(null)}
+            />
           </div>
           <div className={styles.side}>
             {side.map((person) => (
               <div key={person.userId} className={styles.sideTile}>
-                <Cell person={person} photoSize={SIDE_PHOTO} />
+                <Cell
+                  person={person}
+                  photoSize={SIDE_PHOTO}
+                  pickLabel="Chọn làm khung chính"
+                  onPick={() => setPinnedId(person.userId)}
+                />
               </div>
             ))}
             {hiddenSide > 0 ? <div className={styles.more}>+{hiddenSide}</div> : null}
@@ -215,7 +249,16 @@ export function VideoGridOverlay({
         <div className={styles.stage}>
           <div className={styles.grid} style={{ "--cols": columns, "--rows": rows } as CSSProperties}>
             {shown.map((person) => (
-              <Cell key={person.userId} person={person} photoSize={gridPhoto(columns, phone)} />
+              <Cell
+                key={person.userId}
+                person={person}
+                photoSize={gridPhoto(columns, phone)}
+                pickLabel="Phóng to"
+                onPick={() => {
+                  setPinnedId(person.userId);
+                  setMode("spotlight");
+                }}
+              />
             ))}
           </div>
         </div>

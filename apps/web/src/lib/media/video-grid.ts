@@ -36,7 +36,10 @@ export function spotlightOf<T>(
   items: readonly T[],
   isSpeaking: (item: T) => boolean,
   isSelf: (item: T) => boolean,
+  isPinned: (item: T) => boolean = () => false,
 ): { main: T; others: T[] } | null {
+  const pinned = items.find(isPinned);
+  if (pinned !== undefined) return { main: pinned, others: items.filter((item) => item !== pinned) };
   const main =
     items.find((item) => isSpeaking(item) && !isSelf(item)) ??
     items.find((item) => !isSelf(item)) ??
