@@ -27,6 +27,7 @@ import { DoorNotice } from "./_components/hud/door-notice.tsx";
 import { HudFrame } from "./_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
 import { Minimap } from "./_components/hud/minimap.tsx";
+import { NetworkHint } from "./_components/hud/network-hint.tsx";
 import { RoomChip } from "./_components/hud/room-chip.tsx";
 import { SidePanel } from "./_components/hud/side-panel.tsx";
 import { SpaceCard } from "./_components/hud/space-card.tsx";
@@ -254,6 +255,7 @@ export default function SpacePage() {
           notices={
             <>
               <MediaErrorNotice />
+              <NetworkHint />
               {knocksForMe.length > 0 && zone ? (
                 <KnockCard
                   knocks={knocksForMe.map((knock) => ({

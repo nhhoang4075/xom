@@ -19,6 +19,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | `side-panel.tsx`, `side-panel-state.ts`, `use-side-panel.ts` | The right panel (one of Chat or Người, closed by default; a bottom sheet below 768). Escape closes it and focuses the map. |
 | `use-chat-unread.ts` | Counts `chat:message` from other people while Chat is closed. |
 | `connection-notice.tsx`, `door-notice.tsx`, `media-error-notice.tsx` | Connection band; locked-door and own-knock cards; one short line for a microphone, camera or speaker error. The knock card for people inside is `../knock-card.tsx`. |
+| `network-hint.tsx` | `NetworkHint`: renders nothing; when `useMedia().network` turns `poor` it shows the toast "Mạng đang yếu. Chuyển sang Tiết kiệm?" whose button sets `videoSend` to `saver`. It never switches by itself and stays quiet when `saver` is already chosen. |
 | `use-hud-hidden.ts` | Whether the HUD is hidden (stored per device); `HudFrame` hides every cluster except the dock, panel and notices. |
 
 ## Notes
@@ -31,7 +32,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 
 ## Device settings
 
-Stored in `deviceSettingsStore` (key `xom:device-settings`) through `useDeviceSettings`. The media layer applies camera, microphone and speaker ids, the volume and `videoReceive` `audio_only`. Background blur, outgoing quality, "Tiết kiệm dữ liệu" and the screen share mode are disabled with "Sắp có" until the layer applies them.
+Stored in `deviceSettingsStore` (key `xom:device-settings`) through `useDeviceSettings`. The media layer applies camera, microphone and speaker ids, the volume, `videoSend` and `videoReceive` `audio_only`. "Cao" of the outgoing quality shows only while `useMedia().network` is `good` (or when it is already chosen), through `SendQualityControl`. Background blur, "Tiết kiệm dữ liệu" and the screen share mode are disabled with "Sắp có" until the layer applies them.
 
 ## Testing
 
