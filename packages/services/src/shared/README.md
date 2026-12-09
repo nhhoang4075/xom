@@ -8,7 +8,7 @@ Purpose: the pieces every use case uses: the error type, the configuration and d
 | --- | --- | --- |
 | `errors.ts` | `AppError`, `unauthenticated`, `forbidden`, `notFound`, `gone`, `conflict`, `pgErrorCode`, `isUniqueViolation` | Business errors and Postgres error helpers. |
 | `deps.ts` | `ServiceConfig`, `DEFAULT_CONFIG`, `Deps`, `WorldDeps` | Runtime settings and the dependency bag of the use cases. |
-| `cursor.ts` | `encodeCursor`, `decodeCursor`, `CursorKind` | Signed keyset cursors for lists. |
+| `cursor.ts` | `encodeCursor`, `decodeCursor`, `CursorKind` | Signed keyset cursors for lists (kinds: `members`, `feed`, `followers`, `following`, `spaces`, `collab_docs`). |
 | `idempotency.ts` | `reserveIdempotency`, `completeIdempotency`, `IdempotencyParams`, `StoredResponse` | Idempotency keys of HTTP writes. |
 | `hash.ts` | `sha256Hex`, `hmacSha256Base64Url`, `canonicalJson` | Hashing helpers. |
 | `time.ts` | `addSeconds` | Returns a new date `d` plus `s` seconds. |
