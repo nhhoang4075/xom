@@ -6,6 +6,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { conflict, forbidden, notFound } from "#src/shared/errors.ts";
+import { publishMemberLeft } from "#src/spaces/member-left.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
@@ -102,7 +103,7 @@ export async function updateMemberRole(
 }
 
 export async function removeMember(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "eventBus" | "ids" | "clock">,
   actorId: string,
   spaceId: string,
   targetId: string,
@@ -116,7 +117,10 @@ export async function removeMember(
     if (!can(actorRole, "member.kick", { targetRole: target.role }))
       throw forbidden("Bạn không mời được người này ra khỏi xóm.");
   }
-  await deps.db
+  const removed = await deps.db
     .delete(spaceMembers)
-    .where(and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, targetId)));
+    .where(and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, targetId)))
+    .returning({ userId: spaceMembers.userId });
+  if (removed.length)
+    await publishMemberLeft(deps, spaceId, targetId, targetId === actorId ? "left" : "removed");
 }

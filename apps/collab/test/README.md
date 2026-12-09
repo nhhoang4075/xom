@@ -7,4 +7,6 @@
 | `board-storage.test.ts` | The default debounce numbers (2000 / 10000 ms), and the real behaviour with a smaller `BoardTiming` and an in-memory `BoardStore`: one edit is saved once after the debounce and not before, a stream of edits is still saved at `maxDebounce`, contributors are passed to the save, and a saved board loads for the next client. Also the merge of two offline documents. |
 | `sync-latency.test.ts` | F-COL-01 with real clients: 10 people drawing at once see every stroke within 300 ms (the largest of 90 delays), and a client that drew offline merges after reconnecting without losing a stroke. |
 
-No database is needed. The database side of the check is tested in `packages/services/test/collab/board-access.test.ts`.
+| `member-removal.test.ts` | Real `removeMember` from the services on a real Postgres database, a `MemoryEventBus` and `evictMembersOnChange`: a kick closes that person's whiteboard connection in under 2 s and nobody else's, and leaving closes the leaver's own. |
+
+Only `member-removal.test.ts` needs PostgreSQL (`TEST_DATABASE_ADMIN_URL`, default `postgres://localhost:5432/postgres`, may create databases). The database side of the connect check is tested in `packages/services/test/collab/board-access.test.ts`.
