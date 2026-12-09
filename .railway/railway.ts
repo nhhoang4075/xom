@@ -122,6 +122,7 @@ export default defineRailway(() => {
       WEB_PORT: PORT,
       NEXT_PUBLIC_API_URL: API_ORIGIN,
       NEXT_PUBLIC_FILES_URL: preserve(),
+      NEXT_PUBLIC_ASSETS_URL: preserve(),
     },
     replicas: { [REGION]: 1 },
   });

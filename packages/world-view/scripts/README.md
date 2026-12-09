@@ -21,12 +21,30 @@ Purpose: build steps that turn the owner's design files and the private LimeZu a
 - Every item of the render data has an available source sheet, so `assets:build` writes all 67 item sheets and nothing falls back to a placeholder. A missing LimeZu file stops the build with its path in the error.
 - LimeZu files must never be committed. `assets-private/` is gitignored.
 - The assets folder is looked up in this order: `XOM_ASSETS_PRIVATE`, then `assets-private` in this checkout, then `assets-private` of the main worktree (from the git common dir). The first folder that contains `limezu-full` wins.
-- The output in `apps/web/public/world/` is for dev only. Production upload to R2 under `world/` is open: `TODO(spec/12 §1.3)` in `assets-build.ts`, the only comment kept by the comment-stripping tool in this folder.
+- The output in `apps/web/public/world/` is served by Next in dev. In production the web app loads the same files from R2 when `NEXT_PUBLIC_ASSETS_URL` is set (see "Assets on R2"). Uploading them (`assets:publish`) is not built yet: `TODO(spec/12 §1.3)` in `assets-build.ts`, the only comment kept by the comment-stripping tool in this folder.
 - `maps-build.ts` prints the number of distinct wall tiles, floor tiles and shadow tiles, and the item and item kind counts, it wrote.
 - The render data comes from `design/`, not Tiled (`spec/_decisions.md`, entry of 02/12/2026).
 
 - Avatar sheets: the file list comes from the Look catalog (`catalogSheetFiles`), not from the folder, so a stray file in `assets-private/avatars/` is ignored. A missing source is a warning, not an error (see `src/look/README.md`).
 
+## Assets on R2
+
+- The files to upload are exactly what `assets:build` writes: `apps/web/public/world/team_office-*.png` (tilesets), `apps/web/public/world/team_office/items/*.png` and `apps/web/public/world/avatars/<layer>/*.png`, to the keys `world/<same relative path>`. The render data (`src/maps/team-office.render.json`) is not written there: it is imported into the world-view bundle, so it ships with the web build and is not loaded from R2.
+- Content-Type by extension (`image/png`), `Cache-Control: public, max-age=3600` (stable keys, so not immutable).
+- The web build reads `NEXT_PUBLIC_ASSETS_URL` (R2 public custom domain, https, no trailing slash). Unset or empty, URLs stay `/world/...`. The value is embedded at build time, so change it in Railway and redeploy `web`.
+- The files come from another origin, so the bucket needs this CORS rule (replace the origins with the web origin or origins; GET only):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://xom.nguyenhuyhoang.work"],
+    "AllowedMethods": ["GET"],
+    "AllowedHeaders": ["Content-Type"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
 ## Testing
 
-`test/scripts/bake-item-sheet.test.ts` covers the item bake with synthetic sheets (state columns, door frame columns, offsets, masks, 2x scale). `test/scripts/bake-avatar-sheets.test.ts` covers the avatar bake: 2x scale, missing sources, wrong size. `test/scripts/door-sheet-frames.test.ts` reads the real sliding glass sheet and is skipped when the private art is not found (frame 9 equals frame 5; frames 0 to 7 open and frames 8 to 13 close). `assets-build.ts` itself needs the private art and is run by hand. `test/maps/team-office-render.test.ts` checks that the committed render JSON equals what `maps:build` produces from the design files.
+`test/scripts/bake-item-sheet.test.ts` covers the item bake with synthetic sheets (state columns, door frame columns, offsets, masks, 2x scale). `test/scripts/bake-avatar-sheets.test.ts` covers the avatar bake: 2x scale, missing sources, wrong size. `test/scripts/door-sheet-frames.test.ts` reads the real sliding glass sheet and is skipped when the private art is not found (frame 9 equals frame 5; frames 0 to 7 open and frames 8 to 13 close). `test/assets/asset-url.test.ts` covers `worldAssetUrl` and `parseAssetsUrl` (local path when unset, R2 path, trailing slash, http only on localhost). `assets-build.ts` itself needs the private art and is run by hand. `test/maps/team-office-render.test.ts` checks that the committed render JSON equals what `maps:build` produces from the design files.

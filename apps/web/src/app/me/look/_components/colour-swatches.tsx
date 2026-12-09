@@ -3,6 +3,7 @@
 import type { WearableItem } from "@xom/core/catalog/wearables";
 import { readSwatch } from "@xom/world-view/look";
 import { useEffect, useState } from "react";
+import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
 import styles from "./colour-swatches.module.css";
 
 function fill([first, second]: readonly string[]): string | undefined {
@@ -27,9 +28,11 @@ export function ColourSwatches({
     let stale = false;
     if (!item) return;
     for (const variant of item.variants)
-      void readSwatch(layer, item.itemKey, variant, layer === "outfit" ? 2 : 1).then((colours) => {
-        if (!stale) setFills((known) => ({ ...known, [`${item.itemKey}:${variant}`]: fill(colours) }));
-      });
+      void readSwatch(layer, item.itemKey, variant, layer === "outfit" ? 2 : 1, ASSETS_URL).then(
+        (colours) => {
+          if (!stale) setFills((known) => ({ ...known, [`${item.itemKey}:${variant}`]: fill(colours) }));
+        },
+      );
     return () => {
       stale = true;
     };

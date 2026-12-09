@@ -27,7 +27,7 @@ export interface WorldSceneOptions {
   collision: MapData;
   source: WorldViewSource;
   colors: WorldColors;
-  assetBase: string;
+  assetsUrl: string;
   collisionDebug: boolean;
   onTap?: ((point: { x: number; y: number }) => void) | undefined;
 }
@@ -55,8 +55,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   preload(): void {
-    loadTilesets(this, this.opts.map, this.opts.assetBase);
-    loadItemSheets(this, this.opts.map, this.opts.assetBase);
+    loadTilesets(this, this.opts.map, this.opts.assetsUrl);
+    loadItemSheets(this, this.opts.map, this.opts.assetsUrl);
   }
 
   create(): void {
@@ -82,7 +82,7 @@ export class WorldScene extends Phaser.Scene {
       const elevation = walkable.topElevationAt(x, y);
       return floorDepth(y, elevation, band(x, y, elevation));
     });
-    this.avatars = new AvatarSprites(this, colors, this.opts.assetBase, new NameTags(this), band);
+    this.avatars = new AvatarSprites(this, colors, this.opts.assetsUrl, new NameTags(this), band);
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
     this.zoomState = new ZoomState();

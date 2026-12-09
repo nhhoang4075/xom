@@ -1,5 +1,6 @@
 import { TILE_PX } from "@xom/protocol/enums";
 import type Phaser from "phaser";
+import { worldAssetUrl } from "#src/assets/asset-url.ts";
 import {
   OVER_LAYER,
   type RenderMap,
@@ -29,10 +30,11 @@ const LAYER_STYLE: Partial<Record<TilesetLayer, LayerStyle>> = {
 export const tilesetTextureKey = (map: RenderMap, layer: TilesetLayer): string =>
   `tileset-${map.mapKey}-${layer}`;
 
-export function loadTilesets(scene: Phaser.Scene, map: RenderMap, assetBase: string): void {
+export function loadTilesets(scene: Phaser.Scene, map: RenderMap, assetsUrl: string): void {
+  scene.load.crossOrigin = "anonymous";
   if (!map.drawn) return;
   for (const { layer } of tilesetGrids(map))
-    scene.load.image(tilesetTextureKey(map, layer), `${assetBase}/${tilesetFile(map.mapKey, layer)}`);
+    scene.load.image(tilesetTextureKey(map, layer), worldAssetUrl(tilesetFile(map.mapKey, layer), assetsUrl));
 }
 
 function flatTileset(grid: TileGrid): HTMLCanvasElement {

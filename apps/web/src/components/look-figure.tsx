@@ -12,6 +12,7 @@ import {
 } from "@xom/world-view/look";
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "#src/hooks/use-reduced-motion.ts";
+import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
 
 export type FrameCrop = { top: number; height: number };
 
@@ -40,7 +41,7 @@ export function LookFigure({
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
     let stale = false;
-    composer ??= createLookComposer();
+    composer ??= createLookComposer(ASSETS_URL);
     void composer(look).then((sheet) => {
       const context = canvasRef.current?.getContext("2d");
       if (stale || !context) return;

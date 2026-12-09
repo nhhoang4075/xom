@@ -47,7 +47,7 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 - Each avatar is one sprite. Its sheet is composed in the browser from the layer sheets of its `Look` (`src/look/README.md`) and cached by look key. While a look waits, or when one of its sheets is missing, the avatar shows the grey default shape.
 - The `Look` on the wire has `body`, `outfit` and `hair`; outfit and hair carry the variant, so each colour is a separate sheet (see `src/look/README.md`).
 - Names sit under the feet, bubbles above the head for 4 s, both as map indicators of constant screen size. At `mid` zoom only the own avatar and people in the same zone have a name, bubbles are one shortened line and a walking avatar plays 2 walk frames. At `far` zoom an avatar is a dot tinted by presence, names show on hover, bubbles are hidden.
-- Layer sheets are fetched on demand from `<assetBase>/avatars/`. Until `bun run assets:build` has written the avatar sheets into `apps/web/public/world/avatars/`, every avatar is grey: this is the state of the repository, not a bug of the view.
+- Layer sheets are fetched on demand from `<assetsUrl>/world/avatars/` (`assetsUrl` is empty in dev, so `/world/avatars/`). Until `bun run assets:build` has written the avatar sheets into `apps/web/public/world/avatars/`, every avatar is grey: this is the state of the repository, not a bug of the view.
 
 ## Items, shadows, doors and the collision overlay
 
