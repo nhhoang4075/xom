@@ -109,6 +109,7 @@ export function buildFromEnv(env: Env = process.env) {
     clock: adapters.clock,
     ids: adapters.ids,
     mailer: adapters.mailer,
+    humanCheck: adapters.humanCheck,
     media: adapters.media,
     identity: adapters.identity,
     signer: adapters.signer,

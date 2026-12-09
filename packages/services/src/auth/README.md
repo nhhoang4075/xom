@@ -8,6 +8,7 @@ Purpose: sign-in and session use cases: Google login, magic link, refresh-token 
 | --- | --- | --- |
 | `access-tokens.ts` | `issueAccessToken`, `verifyAccessToken`, `authResult`, `ACCESS_TOKEN_AUDIENCE` | Signs and checks AccessTokens. |
 | `google.ts` | `startGoogleLogin`, `finishGoogleLogin`, `OAUTH_STATE_AUDIENCE` | Google OAuth start and callback. |
+| `human-check.ts` | `assertHuman` | Refuses a missing or rejected bot-check token with `human_check_failed`. |
 | `login.ts` | `upsertUser`, `finishLogin`, `LoginOutcome` | Shared end of every login: find or create the user, then start a session. |
 | `logout.ts` | `logout` | Revokes the session of the cookie. |
 | `magic-link.ts` | `requestMagicLink`, `consumeMagicLink` | Email sign-in. |

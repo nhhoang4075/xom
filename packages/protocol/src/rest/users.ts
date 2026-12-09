@@ -301,7 +301,7 @@ export const usersEndpoints = [
       { limit: 20, window: "hour", scope: "ip" },
     ],
     notes:
-      "Checks Turnstile (HumanCheck). Always returns 202, even when the email has no account. At least 60 seconds between requests for the same email (not implemented yet).",
+      "Checks Turnstile (HumanCheck). Always returns 202, even when the email has no account. At least 60 seconds between requests for the same email. A missing or wrong token is human_check_failed.",
   }),
   defineEndpoint({
     operationId: "verifyEmailLogin",

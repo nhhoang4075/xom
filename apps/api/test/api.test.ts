@@ -5,6 +5,7 @@ import {
   ConsoleMailer,
   DiskObjectStore,
   EddsaTokenSigner,
+  FakeHumanCheck,
   FakeIdentityProvider,
   FakeMediaProvider,
   MemoryEventBus,
@@ -56,6 +57,7 @@ beforeAll(async () => {
     clock,
     ids: randomIds,
     mailer,
+    humanCheck: new FakeHumanCheck(),
     media: new FakeMediaProvider(),
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),
@@ -461,6 +463,44 @@ describe("api over HTTP", () => {
       const res = await http("/auth/email/verify", { method: "POST", json: { token } });
       expect(res.status).toBe(200);
       expect(res.body.redirectPath).toBe(expected);
+    }
+  });
+
+  test("a missing or refused human check token is human_check_failed and sends no mail", async () => {
+    const accept = deps.humanCheck.verify;
+    deps.humanCheck.verify = async (token) => token === "good";
+    try {
+      const send = (json: object) => client()("/auth/email/start", { method: "POST", json });
+      const before = mailer.sent.length;
+      for (const json of [{ email: "bot@ex.vn" }, { email: "bot@ex.vn", humanCheckToken: "bad" }]) {
+        const res = await send(json);
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe("human_check_failed");
+      }
+      expect(mailer.sent.length).toBe(before);
+      expect((await send({ email: "bot@ex.vn", humanCheckToken: "good" })).status).toBe(202);
+      expect(mailer.sent.length).toBe(before + 1);
+    } finally {
+      deps.humanCheck.verify = accept;
+    }
+  });
+
+  test("a human check that cannot be reached is 503 unavailable and sends no mail", async () => {
+    const accept = deps.humanCheck.verify;
+    deps.humanCheck.verify = async () => {
+      throw new Error("network down");
+    };
+    try {
+      const before = mailer.sent.length;
+      const res = await client()("/auth/email/start", {
+        method: "POST",
+        json: { email: "down@ex.vn", humanCheckToken: "x" },
+      });
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe("unavailable");
+      expect(mailer.sent.length).toBe(before);
+    } finally {
+      deps.humanCheck.verify = accept;
     }
   });
 
