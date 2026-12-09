@@ -7,7 +7,7 @@ Purpose: sign and verify the `AccessToken` JWT with EdDSA (Ed25519), and publish
 | File | Provides | Port |
 | --- | --- | --- |
 | `eddsa.ts` | `ACCESS_TOKEN_ISSUER`, `PrivateEd25519Jwk`, `EddsaTokenSigner`, `accessTokenSignerFromEnv(env, clock)`. | `TokenSigner` (`@xom/core/ports/token-signer`) |
-| `jwks.ts` | `JwksTokenVerifier`: checks an AccessToken with the public keys at the api's JWKS address, cached 1 hour; an unknown `kid` fetches the set again (spec/05 §2). It cannot sign. |
+| `jwks.ts` | `JwksTokenVerifier`: checks an AccessToken with the public keys at the api's JWKS address, cached 1 hour; an unknown `kid` fetches the set again, at most once every `JWKS_COOLDOWN_MS` (30 seconds, set explicitly; jose measures it on the real clock, not the injected one) (spec/05 §2). It cannot sign. |
 
 ## Rules
 

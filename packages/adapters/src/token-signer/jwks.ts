@@ -4,6 +4,7 @@ import { createRemoteJWKSet, customFetch, errors, type FetchImplementation, jwtV
 import { ACCESS_TOKEN_ISSUER } from "./eddsa.ts";
 
 export const JWKS_CACHE_MS = 3_600_000;
+export const JWKS_COOLDOWN_MS = 30_000;
 
 export class JwksTokenVerifier implements Pick<TokenSigner, "verify"> {
   private keys: ReturnType<typeof createRemoteJWKSet>;
@@ -15,6 +16,7 @@ export class JwksTokenVerifier implements Pick<TokenSigner, "verify"> {
   ) {
     this.keys = createRemoteJWKSet(url, {
       cacheMaxAge: JWKS_CACHE_MS,
+      cooldownDuration: JWKS_COOLDOWN_MS,
       ...(fetchFn ? { [customFetch]: fetchFn } : {}),
     });
   }
