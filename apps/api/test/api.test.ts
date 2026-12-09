@@ -440,6 +440,25 @@ describe("api over HTTP", () => {
     }
   });
 
+  test("a human check that cannot be reached is 503 unavailable and sends no mail", async () => {
+    const accept = deps.humanCheck.verify;
+    deps.humanCheck.verify = async () => {
+      throw new Error("network down");
+    };
+    try {
+      const before = mailer.sent.length;
+      const res = await client()("/auth/email/start", {
+        method: "POST",
+        json: { email: "down@ex.vn", humanCheckToken: "x" },
+      });
+      expect(res.status).toBe(503);
+      expect(res.body.error.code).toBe("unavailable");
+      expect(mailer.sent.length).toBe(before);
+    } finally {
+      deps.humanCheck.verify = accept;
+    }
+  });
+
   test("a second magic link within the cooldown still answers 202 but sends no mail", async () => {
     const http = client();
     const ask = () =>
