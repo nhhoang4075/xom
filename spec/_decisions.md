@@ -888,6 +888,14 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Decision: a card shows "Tham gia" next to "Vào xem" to a non-member of an `open` xóm. A member sees "Vào xóm". An `approval` xóm shows "Cần được duyệt" and "Vào xem" until join requests exist (#134). "Theo dõi" is left out of v1 (follow is outside the v1 scope).
 - Reason: `POST /spaces/:spaceId/members` (#120) lets anyone join a public or unlisted `open` xóm, and Explore is where people find one.
 
+## Whiteboard connection permission and `CollabDoc` data (project owner decided 09/12/2026)
+
+- **Decided by**: the project owner, on 09/12/2026, answering #212 and #237.
+- **Original**: `spec/03` said `apps/collab` "handles no permissions beyond checking the token on connection", while `spec/05` §2 said "verified with JWKS + space permission"; the two passages disagreed. `spec/05` §8 had `POST /spaces/:spaceId/collab-docs` (`createCollabDoc`), but only apps/collab may write `collab_docs` (`spec/03`), and `CollabDoc` has `title` and `zoneId` that the table does not.
+- **Changed to**: apps/collab checks the token (JWKS) and reads the member's role once on connection (a guest is view only), with no per-message check. It listens to `member.left` on the EventBus and closes that person's connections, because F-ADM-05 asks that a removed member loses access within 2 seconds. `createCollabDoc` is removed; a whiteboard document exists when its `space_items` row (function `whiteboard`) exists, and apps/collab creates the `collab_docs` row on the first save. `title` and `zoneId` of `CollabDoc` are read from `space_items` (api reads only). `text_preview` stays empty until the web decides how Excalidraw maps onto Yjs.
+- **Reason**: one reading of the two passages, a removed member cannot keep editing, and no new column or second writer of `collab_docs` is needed.
+- **Cost**: the `member.left` link needs #133 (it publishes the event); `createCollabDoc` must leave `packages/protocol` in a small contract pull request.
+
 ## Xóm time zone contract: staged rollout (project owner approved in the review of #126)
 
 - On 23/10/2026, nhhoang4075 approved `Space.joinPolicy`/`Space.timezone` as optional and `spaces.timezone` as nullable in the contract PR that merges before its producer. No fake time zone is assigned; the producer fills new and old xóms before the feature is turned on, following the decision on filling existing xóms above.
