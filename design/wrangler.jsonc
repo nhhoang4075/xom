@@ -2,6 +2,6 @@
   // Trang tĩnh: bản xem trước thiết kế. Deploy: bunx wrangler deploy (trong thư mục design/)
   "name": "xom-design",
   "compatibility_date": "2026-09-01",
-  "routes": [{ "pattern": "xom.nguyenhuyhoang.work", "custom_domain": true }],
+  "routes": [{ "pattern": "xom-design.nguyenhuyhoang.work", "custom_domain": true }],
   "assets": { "directory": "." }
 }
