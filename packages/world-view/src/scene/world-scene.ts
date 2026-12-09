@@ -11,6 +11,8 @@ import { DoorStates } from "#src/items/door-states.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
 import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
+import { floorDepth } from "#src/scene/depth.ts";
+import { drawBandOf } from "#src/scene/draw-band.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
 import { NameTags } from "#src/scene/name-tags.ts";
 import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
@@ -64,7 +66,9 @@ export class WorldScene extends Phaser.Scene {
     if (map.drawn && !(baked && walls.baked))
       console.info("world-view: tilesets missing, drawing flat tiles (run `bun run assets:build`)");
 
-    this.items = new ItemSprites(this, map);
+    const walkable = createMap(collision);
+    const band = drawBandOf(walkable);
+    this.items = new ItemSprites(this, map, band);
     if (this.items.missing > 0)
       console.info(
         `world-view: ${this.items.missing} of ${map.items.length} items have no sheet, not drawn (run \`bun run assets:build\`)`,
@@ -74,9 +78,11 @@ export class WorldScene extends Phaser.Scene {
     this.collisionOverlay.setVisible(this.collisionDebug);
 
     this.zones = new ZoneOverlay(this, map, colors);
-    const walkable = createMap(collision);
-    this.path = new PathOverlay(this, colors.self, (x, y) => walkable.topElevationAt(x, y));
-    this.avatars = new AvatarSprites(this, colors, this.opts.assetBase, new NameTags(this));
+    this.path = new PathOverlay(this, colors.self, (x, y) => {
+      const elevation = walkable.topElevationAt(x, y);
+      return floorDepth(y, elevation, band(x, y, elevation));
+    });
+    this.avatars = new AvatarSprites(this, colors, this.opts.assetBase, new NameTags(this), band);
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
     this.zoomState = new ZoomState();

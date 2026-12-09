@@ -20,7 +20,7 @@ export function AccountCluster({ me }: { me: Me | null }) {
 
   const items: MenuItem[] = [
     { key: "profile", label: "Hồ sơ", icon: User, onSelect: () => router.push(`/u/${me.handle}`) },
-    soonMenuItem("look", "Diện mạo", Palette),
+    { key: "look", label: "Diện mạo", icon: Palette, onSelect: () => router.push("/me/look") },
     soonMenuItem("status", "Trạng thái", SmilePlus),
     { key: "settings", label: "Cài đặt", icon: Settings, onSelect: () => router.push("/settings") },
     { key: "logout", label: "Đăng xuất", icon: LogOut, danger: true, onSelect: () => void logout() },

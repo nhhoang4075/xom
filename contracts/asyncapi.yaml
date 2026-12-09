@@ -1619,6 +1619,14 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        folder:
+          default: null
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 60
+              pattern: "^[^/]*$"
+            - type: "null"
         source:
           default: upload
           type: string
@@ -2133,6 +2141,13 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        folder:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 60
+              pattern: "^[^/]*$"
+            - type: "null"
         name:
           type: string
           minLength: 1
@@ -2180,6 +2195,7 @@ components:
         - fileId
         - spaceId
         - zoneId
+        - folder
         - name
         - contentType
         - sizeBytes
@@ -3870,6 +3886,11 @@ components:
         - spaceId
         - data
       description: SpaceItem được nâng cấp (ví dụ kệ tài liệu).
+    JoinPolicy:
+      type: string
+      enum:
+        - open
+        - approval
     Jwks:
       type: object
       properties:
@@ -7072,6 +7093,12 @@ components:
             - public
             - unlisted
             - private
+        joinPolicy:
+          allOf:
+            - $ref: "#/components/schemas/JoinPolicy"
+        timezone:
+          allOf:
+            - $ref: "#/components/schemas/TimeZone"
         photoKey:
           anyOf:
             - type: string
@@ -7728,6 +7755,11 @@ components:
         - spaceId
         - data
       description: "Một lời cảm ơn (world ghi `thanks`)."
+    TimeZone:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: IANA time zone name from the fixed list in timezones.ts; an alias is turned into its canonical name. Unknown names are rejected.
     TransferOwnershipRequest:
       type: object
       properties:
@@ -7923,6 +7955,12 @@ components:
             - public
             - unlisted
             - private
+        joinPolicy:
+          allOf:
+            - $ref: "#/components/schemas/JoinPolicy"
+        timezone:
+          allOf:
+            - $ref: "#/components/schemas/TimeZone"
         slug:
           anyOf:
             - type: string
@@ -7955,9 +7993,8 @@ components:
             - vi
             - en
         timeZone:
-          type: string
-          minLength: 1
-          maxLength: 64
+          allOf:
+            - $ref: "#/components/schemas/TimeZone"
         notifications:
           type: object
           propertyNames:
@@ -8120,9 +8157,7 @@ components:
             - vi
             - en
         timeZone:
-          type: string
-          minLength: 1
-          maxLength: 64
+          $ref: "#/components/schemas/TimeZone"
         notifications:
           type: object
           propertyNames:

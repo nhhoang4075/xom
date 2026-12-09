@@ -1,6 +1,6 @@
 # look
 
-Purpose: turns a `Look` (body, outfit and hair, each a style and a variant) into one 192 x 832 sprite sheet, and keeps the baked sheets alive. Pure canvas and data code: nothing here imports Phaser. The same functions are meant for the future Diện mạo preview screen (`spec/13-avatar.md` §8).
+Purpose: turns a `Look` (body, outfit and hair, each a style and a variant) into one 192 x 832 sprite sheet, and keeps the baked sheets alive. Pure canvas and data code: nothing here imports Phaser. The Diện mạo screen uses the same functions through `@xom/world-view/look` (`spec/13-avatar.md` §8).
 
 ## Files
 
@@ -15,6 +15,9 @@ Purpose: turns a `Look` (body, outfit and hair, each a style and a variant) into
 | `grey-default.ts` | `bakeGreyDefault`: the grey shape shown while a look waits or cannot be baked |
 | `bake-queue.ts` | `BakeQueue`: at most 2 bakes per frame (`BAKES_PER_FRAME`) |
 | `texture-registry.ts` | `TextureRegistry`: reference count per look key, removal after 60 s unused |
+| `fetch-sheet.ts` | `fetchSheetImage(url)`: one sheet as an `ImageBitmap`, `null` when the file is missing |
+| `preview.ts` | `createLookComposer(assetBase)`: loads the sheets of a look and bakes it without Phaser; also the entry of `@xom/world-view/look` (frame size, `animationRow`) |
+| `swatch.ts` | `swatchColours(pixels, count)`: the most used distinct colours of a frame, without the outline colours; `preview.ts` reads them per style and colour (`readSwatch`) |
 | `sheet-library.ts` | `SheetLibrary`: loads each source sheet once through an injected loader; remembers missing files |
 | `look-cache.ts` | `LookCache`: wires library, queue, baker and registry; the scene only calls `textureFor`, `acquire`, `release`, `step` |
 

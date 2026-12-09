@@ -1,6 +1,8 @@
 import { schema } from "@xom/db";
 import {
+  canonicalTimeZone,
   deepMerge,
+  matchTimeZone,
   NOTIFICATION_KINDS,
   type UpdateUserSettingsRequest,
   USER_SETTINGS_VERSION,
@@ -97,7 +99,8 @@ export function mergeUserSettingsWithDefaults(
     revision,
     theme: (s.theme as UserSettings["theme"]) ?? DEFAULT_USER_SETTINGS.theme,
     locale: (s.locale as UserSettings["locale"]) ?? DEFAULT_USER_SETTINGS.locale,
-    timeZone: typeof s.timeZone === "string" ? s.timeZone : DEFAULT_USER_SETTINGS.timeZone,
+    timeZone:
+      (typeof s.timeZone === "string" ? matchTimeZone(s.timeZone) : null) ?? DEFAULT_USER_SETTINGS.timeZone,
     notifications,
     privacy: {
       dmFrom: (sPrivacy.dmFrom as UserSettings["privacy"]["dmFrom"]) ?? DEFAULT_USER_SETTINGS.privacy.dmFrom,
@@ -152,13 +155,7 @@ export async function getUserSettings(deps: Pick<Deps, "db">, userId: string): P
 }
 
 export function isValidTimeZone(tz: string): boolean {
-  if (!tz || typeof tz !== "string" || tz.length > 64) return false;
-  try {
-    new Intl.DateTimeFormat(undefined, { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
+  return typeof tz === "string" && canonicalTimeZone(tz) === tz;
 }
 
 export async function updateUserSettings(

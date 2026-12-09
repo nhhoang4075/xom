@@ -9,8 +9,10 @@ import type { ZoomLevel } from "#src/camera/zoom.ts";
 import { FRAME_HEIGHT } from "#src/look/sheet-layout.ts";
 import { indicatorDepth } from "#src/scene/depth.ts";
 import type { NameTag, NameTags } from "#src/scene/name-tags.ts";
-import type { WorldColors } from "#src/scene-input.ts";
 
+const NAME_TEXT = "#141417";
+const SELF_NAME_TEXT = "#3242af";
+const SELF_NAME_FILL = "#eef1ff";
 const BUBBLE_TEXT = "#141417";
 const HEAD_TOP_OFFSET = 12;
 
@@ -31,10 +33,7 @@ export class AvatarLabel {
   private readonly name: NameTag;
   private bubble: NameTag | undefined;
 
-  constructor(
-    private readonly colors: WorldColors,
-    private readonly tags: NameTags,
-  ) {
+  constructor(private readonly tags: NameTags) {
     this.name = tags.create();
   }
 
@@ -49,9 +48,9 @@ export class AvatarLabel {
       return;
     }
     const { x, y, scale } = input;
-    const color = input.isSelf ? this.colors.selfName : this.colors.text;
+    const color = input.isSelf ? SELF_NAME_TEXT : NAME_TEXT;
     this.name.set(input.displayName, color, x, y - FRAME_HEIGHT + HEAD_TOP_OFFSET * scale);
-    this.name.setSelf(input.isSelf, this.colors.selfNameFill);
+    this.name.setSelf(input.isSelf, SELF_NAME_FILL);
   }
 
   private updateBubble(input: LabelInput): void {

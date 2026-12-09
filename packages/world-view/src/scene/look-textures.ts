@@ -30,9 +30,3 @@ export function retireLookTexture(scene: Phaser.Scene, key: string): void {
   for (const { name, direction } of ANIMATION_REFS) scene.anims.remove(animationKey(key, name, direction));
   scene.textures.remove(key);
 }
-
-export async function fetchSheetImage(url: string): Promise<ImageBitmap | null> {
-  const response = await fetch(url);
-  if (!response.ok) return null;
-  return createImageBitmap(await response.blob());
-}

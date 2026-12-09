@@ -18,6 +18,7 @@
   },
   "scripts": {
     "gen": "bun run scripts/gen-contracts.ts",
+    "gen:timezones": "bun run scripts/gen-timezones.ts",
     "test": "bun test",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

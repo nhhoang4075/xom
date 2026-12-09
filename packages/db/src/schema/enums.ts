@@ -15,6 +15,7 @@ import {
   FOLLOW_TARGETS,
   ITEM_FUNCTIONS,
   ITEM_KINDS,
+  JOIN_POLICIES,
   LEDGER_REASONS,
   LOOK_LAYERS,
   MEETUP_KINDS,
@@ -46,6 +47,7 @@ export const dirEnum = pgEnum("dir", DIRS);
  * - `private`: chỉ người được mời
  */
 export const spaceVisibilityEnum = pgEnum("space_visibility", SPACE_VISIBILITIES);
+export const joinPolicyEnum = pgEnum("join_policy", JOIN_POLICIES);
 /**
  * Enum `role` (vai trò thành viên): `owner` (chủ xóm), `admin` (quản lý), `member` (thành viên), `guest` (khách).
  */

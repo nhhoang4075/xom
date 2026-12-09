@@ -1,26 +1,4 @@
-const FALLBACK_ZONES = [
-  "America/Los_Angeles",
-  "America/New_York",
-  "Asia/Bangkok",
-  "Asia/Ho_Chi_Minh",
-  "Asia/Seoul",
-  "Asia/Singapore",
-  "Asia/Tokyo",
-  "Europe/London",
-  "Europe/Paris",
-  "UTC",
-];
-
-function supportedZones(): string[] {
-  try {
-    if (typeof Intl !== "undefined" && typeof Intl.supportedValuesOf === "function") {
-      return Intl.supportedValuesOf("timeZone");
-    }
-  } catch {
-    return FALLBACK_ZONES;
-  }
-  return FALLBACK_ZONES;
-}
+import { TIMEZONES } from "@xom/protocol";
 
 function offsetOf(zone: string, now: Date): string {
   try {
@@ -34,7 +12,6 @@ function offsetOf(zone: string, now: Date): string {
   }
 }
 
-export function timeZoneOptions(current: string, now: Date = new Date()) {
-  const zones = [...new Set(["Asia/Ho_Chi_Minh", current, ...supportedZones()])].sort();
-  return zones.map((zone) => ({ value: zone, label: `(${offsetOf(zone, now)}) ${zone}` }));
+export function timeZoneOptions(now: Date = new Date()) {
+  return TIMEZONES.map((zone) => ({ value: zone, label: `(${offsetOf(zone, now)}) ${zone}` }));
 }

@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TimeZone.json",
+  "type": "string",
+  "minLength": 1,
+  "maxLength": 64,
+  "description": "IANA time zone name from the fixed list in timezones.ts; an alias is turned into its canonical name. Unknown names are rejected."
+}

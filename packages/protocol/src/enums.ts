@@ -17,6 +17,7 @@ export const DIRS = ["down", "left", "right", "up"] as const;
  * - `private`: chỉ người được mời
  */
 export const SPACE_VISIBILITIES = ["public", "unlisted", "private"] as const;
+export const JOIN_POLICIES = ["open", "approval"] as const;
 /**
  * Hằng số: vai trò của thành viên trong xóm (Role).
  * - `owner`: chủ xóm

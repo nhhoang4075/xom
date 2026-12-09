@@ -162,6 +162,51 @@ async function login(email: string) {
 }
 
 describe("api over HTTP", () => {
+  test("F-ADM-01/03: templates, discovery, join and open zones follow the approved scope", async () => {
+    const owner = await login("discovery-owner@ex.vn");
+    const member = await login("discovery-member@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "discovery-space-112" },
+      json: { name: "Xóm khám phá", templateKey: "team_office", visibility: "public" },
+    });
+    expect(created.status).toBe(201);
+    const spaceId = created.body.spaceId as string;
+    const anonymous = client();
+    const templates = await anonymous("/templates");
+    expect(templates.status).toBe(200);
+    expect(
+      templates.body.items.map((template: { templateKey: string; maxMembers: number }) => [
+        template.templateKey,
+        template.maxMembers,
+      ]),
+    ).toEqual([
+      ["team_office", 50],
+      ["club_house", 50],
+      ["class_hall", 50],
+      ["cozy_house", 50],
+    ]);
+    const listed = await anonymous(`/spaces?q=${encodeURIComponent("Xóm khám phá")}`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.items.map((space: { spaceId: string }) => space.spaceId)).toContain(spaceId);
+    expect((await anonymous(`/spaces/${spaceId}/members`, { method: "POST" })).status).toBe(401);
+    const joined = await member.http(`/spaces/${spaceId}/members`, { method: "POST" });
+    expect(joined.status).toBe(201);
+    expect(joined.body.role).toBe("member");
+    const zones = await member.http(`/spaces/${spaceId}/zones`);
+    expect(zones.status).toBe(200);
+    const zoneId = zones.body.items[0].zoneId as string;
+    expect(
+      zones.body.items.every(
+        (zone: { privacy: string; accessCount: number }) => zone.privacy === "open" && zone.accessCount === 0,
+      ),
+    ).toBe(true);
+    expect((await owner.http(`/zones/${zoneId}/access`)).status).toBe(404);
+    expect(
+      (await owner.http(`/zones/${zoneId}/access`, { method: "PUT", json: { userIds: [] } })).status,
+    ).toBe(404);
+  });
+
   test("login, me, space, invite, members, connection token, logout", async () => {
     const owner = await login("owner@ex.vn");
     expect(owner.auth.user.email).toBe("owner@ex.vn");
@@ -761,6 +806,20 @@ describe("api over HTTP", () => {
     });
     expect(validTzRes.status).toBe(200);
     expect(validTzRes.body.timeZone).toBe("Asia/Bangkok");
+
+    const aliasTzRes = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { timeZone: "Asia/Saigon" },
+    });
+    expect(aliasTzRes.status).toBe(200);
+    expect(aliasTzRes.body.timeZone).toBe("Asia/Ho_Chi_Minh");
+
+    const lowerTzRes = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { timeZone: "asia/bangkok" },
+    });
+    expect(lowerTzRes.status).toBe(400);
+    expect(lowerTzRes.body.error.code).toBe("validation_failed");
   });
 
   test("profile photo upload, dev object store and photoKey lifecycle", async () => {
@@ -904,6 +963,41 @@ describe("api over HTTP", () => {
     } finally {
       await prodApp.close();
     }
+  });
+
+  test("dev/objects GET serves space files only through an unexpired signed url", async () => {
+    const store = deps.objectStore as DiskObjectStore;
+    const key = "spaces/s-signed/files/f-signed.pdf";
+    store.saveObject(key, Buffer.from("%PDF-1.7 signed"), "application/pdf");
+
+    const unsigned = await fetch(`${base}/dev/objects/${key}`);
+    expect(unsigned.status).toBe(403);
+    expect((await fetch(`${base}/dev/objects/spaces/s-signed//files/f-signed.pdf`)).status).not.toBe(200);
+
+    const signed = await store.presignGet(key, {
+      contentType: "application/pdf",
+      contentDisposition: 'inline; filename="notes.pdf"',
+      ttlSeconds: 300,
+    });
+    const ok = await fetch(signed.url);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("application/pdf");
+    expect(ok.headers.get("content-disposition")).toBe('inline; filename="notes.pdf"');
+    expect(ok.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await ok.text()).toBe("%PDF-1.7 signed");
+
+    const tampered = new URL(signed.url);
+    tampered.searchParams.set("disposition", "inline");
+    expect((await fetch(tampered)).status).toBe(403);
+
+    const expired = await store.presignGet(key, {
+      contentType: "application/pdf",
+      contentDisposition: "inline",
+      ttlSeconds: -1,
+    });
+    expect((await fetch(expired.url)).status).toBe(403);
+
+    await store.delete(key);
   });
 
   test("spec 05 REST conventions: requestId, idempotency replay/conflict/parallel, rate limits, private space 404", async () => {

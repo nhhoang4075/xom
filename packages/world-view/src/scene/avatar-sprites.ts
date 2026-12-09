@@ -2,18 +2,15 @@ import Phaser from "phaser";
 import { hoveredTarget, type WorldPointer } from "#src/avatar/hover.ts";
 import { avatarAnimationKey } from "#src/avatar/level-animation.ts";
 import { indicatorScale, type ZoomLevel, zoomLevel } from "#src/camera/zoom.ts";
+import { fetchSheetImage } from "#src/look/fetch-sheet.ts";
 import { DEFAULT_LOOK_KEY, LookCache } from "#src/look/look-cache.ts";
 import { lookKey } from "#src/look/look-key.ts";
 import { SheetLibrary } from "#src/look/sheet-library.ts";
 import { AvatarLabel } from "#src/scene/avatar-labels.ts";
 import { floorDepth, worldDepth } from "#src/scene/depth.ts";
 import { DOT_TEXTURE_KEY, ensureDotTexture } from "#src/scene/dot-texture.ts";
-import {
-  createCanvasSurface,
-  fetchSheetImage,
-  publishLookTexture,
-  retireLookTexture,
-} from "#src/scene/look-textures.ts";
+import type { DrawBand } from "#src/scene/draw-band.ts";
+import { createCanvasSurface, publishLookTexture, retireLookTexture } from "#src/scene/look-textures.ts";
 import type { NameTags } from "#src/scene/name-tags.ts";
 import { publishReducedWalk, retireReducedWalk } from "#src/scene/reduced-walk-animations.ts";
 import { ensureShadowTexture, SHADOW_TEXTURE_KEY } from "#src/scene/shadow-texture.ts";
@@ -51,6 +48,7 @@ export class AvatarSprites {
     private readonly colors: WorldColors,
     assetBase: string,
     private readonly tags: NameTags,
+    private readonly band: DrawBand,
   ) {
     ensureShadowTexture(scene);
     ensureDotTexture(scene);
@@ -98,12 +96,13 @@ export class AvatarSprites {
       this.syncLook(entry, a, now, level);
       const x = Math.round(a.x);
       const y = Math.round(a.y);
-      const depth = worldDepth(x, y, 0, a.elevation);
+      const band = this.band(x, y, a.elevation);
+      const depth = worldDepth(x, y, 0, band);
       const near = level !== "far";
       entry.sprite.setPosition(x, y).setDepth(depth).setVisible(near);
       entry.shadow
         .setPosition(x, y - SHADOW_LIFT)
-        .setDepth(floorDepth(a.elevation))
+        .setDepth(floorDepth(y, a.elevation, band))
         .setVisible(near);
       this.placeDot(entry, a, x, y, scale, near);
       entry.label.update({
@@ -139,7 +138,8 @@ export class AvatarSprites {
     entry.dot.setVisible(!near);
     if (near || !a.isSelf) entry.ring?.setVisible(false);
     if (near) return;
-    const depth = worldDepth(x, y, 0, a.elevation);
+    const band = this.band(x, y, a.elevation);
+    const depth = worldDepth(x, y, 0, band);
     entry.dot
       .setPosition(x, y - DOT_LIFT)
       .setDepth(depth)
@@ -150,7 +150,7 @@ export class AvatarSprites {
     entry.ring
       .setVisible(true)
       .setPosition(x, y - DOT_LIFT)
-      .setDepth(worldDepth(x, y, RING_LAYER, a.elevation))
+      .setDepth(worldDepth(x, y, RING_LAYER, band))
       .setDisplaySize(DOT_RING_PX * scale, DOT_RING_PX * scale);
   }
 
@@ -177,7 +177,7 @@ export class AvatarSprites {
       shadow: this.scene.add.image(0, 0, SHADOW_TEXTURE_KEY).setDisplaySize(SHADOW_WIDTH, SHADOW_HEIGHT),
       dot: this.scene.add.image(0, 0, DOT_TEXTURE_KEY).setVisible(false),
       ring: undefined,
-      label: new AvatarLabel(this.colors, this.tags),
+      label: new AvatarLabel(this.tags),
       look: a.look,
       lookKey: lookKey(a.look),
       shownKey: "",

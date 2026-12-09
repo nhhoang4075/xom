@@ -16,7 +16,7 @@ export interface SpaceMap {
 
 /**
  * Nạp bản đồ của một xóm. Dùng `templateMap(template_key)` (hiện mọi mẫu trả `TEST_MAP_DATA`) vì chưa có dữ liệu bản đồ theo từng xóm (template, `maps:build`, `grid.json`, spec/12).
- * Zone trên bản đồ được ghép với dòng bảng `zones` của xóm qua `zone_key = mapKey`; dòng khớp cung cấp id, tên, `privacy`, `mode` thật. Zone không có dòng giữ id mẫu và không được ghi DB.
+ * Zone trên bản đồ được ghép với dòng bảng `zones` của xóm qua `zone_key = mapKey`; dòng khớp cung cấp id, tên, `mode` thật. Zone không có dòng giữ id mẫu và không được ghi DB.
  */
 export async function loadSpaceMap(deps: Pick<Deps, "db">, spaceId: string): Promise<SpaceMap> {
   const { db } = deps;
@@ -34,7 +34,7 @@ export async function loadSpaceMap(deps: Pick<Deps, "db">, spaceId: string): Pro
       const row = byKey.get(z.mapKey);
       if (!row) return z;
       persistedZoneIds.add(row.id);
-      return { ...z, zoneId: row.id, name: row.name, privacy: row.privacy, mode: row.mode };
+      return { ...z, zoneId: row.id, name: row.name, privacy: "open", mode: row.mode };
     }),
   };
   return { data, persistedZoneIds };

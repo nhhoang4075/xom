@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   accessTokenSignerFromEnv,
   appEnv,
+  assertSafeKey,
   BullMqJobQueue,
   ConsoleMailer,
   createAdapters,
@@ -25,6 +26,7 @@ import {
   MemoryEventBus,
   MemoryJobQueue,
   MemoryRateLimiter,
+  needsSignedGet,
   RedisEventBus,
   RedisRateLimiter,
   ResendMailer,
@@ -634,6 +636,123 @@ describe("objectStore", () => {
       (store as DiskObjectStore).saveObject(key, data, contentType);
     },
   );
+
+  describe("DiskObjectStore signed GET", () => {
+    const key = "spaces/s1/files/f1.docx";
+    const contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const contentDisposition = 'attachment; filename="report.docx"';
+
+    function signedParams(url: string) {
+      const parsed = new URL(url);
+      return {
+        path: parsed.pathname,
+        expires: Number(parsed.searchParams.get("expires")),
+        type: parsed.searchParams.get("type") ?? "",
+        disposition: parsed.searchParams.get("disposition") ?? "",
+        sig: parsed.searchParams.get("sig") ?? "",
+      };
+    }
+
+    function makeStore(clock: FakeClock) {
+      return new DiskObjectStore({
+        baseDir: testDir,
+        apiOrigin: "http://localhost:3001/",
+        secret: "test-secret-123",
+        clock,
+      });
+    }
+
+    test("url carries the signed type and disposition and expires after ttlSeconds", async () => {
+      const clock = new FakeClock();
+      const store = makeStore(clock);
+      const res = await store.presignGet(key, { contentType, contentDisposition, ttlSeconds: 300 });
+      const params = signedParams(res.url);
+      expect(res.url.startsWith(`http://localhost:3001/dev/objects/${key}?`)).toBe(true);
+      expect(params.path).toBe(`/dev/objects/${key}`);
+      expect(params.type).toBe(contentType);
+      expect(params.disposition).toBe(contentDisposition);
+      expect(res.expiresAt.getTime()).toBe(clock.now().getTime() + 300_000);
+      expect(params.expires).toBe(res.expiresAt.getTime());
+      expect(store.verifyGetSignature(key, params.type, params.disposition, params.expires, params.sig)).toBe(
+        true,
+      );
+    });
+
+    test("signature is rejected once expired", async () => {
+      const clock = new FakeClock();
+      const store = makeStore(clock);
+      const params = signedParams(
+        (await store.presignGet(key, { contentType, contentDisposition, ttlSeconds: 300 })).url,
+      );
+      clock.advance(300_000);
+      expect(store.verifyGetSignature(key, params.type, params.disposition, params.expires, params.sig)).toBe(
+        true,
+      );
+      clock.advance(1);
+      expect(store.verifyGetSignature(key, params.type, params.disposition, params.expires, params.sig)).toBe(
+        false,
+      );
+    });
+
+    test("signature is rejected when any signed field changes", async () => {
+      const clock = new FakeClock();
+      const store = makeStore(clock);
+      const p = signedParams(
+        (await store.presignGet(key, { contentType, contentDisposition, ttlSeconds: 300 })).url,
+      );
+      expect(
+        store.verifyGetSignature("spaces/s1/files/other.docx", p.type, p.disposition, p.expires, p.sig),
+      ).toBe(false);
+      expect(store.verifyGetSignature(key, "text/html", p.disposition, p.expires, p.sig)).toBe(false);
+      expect(store.verifyGetSignature(key, p.type, "inline", p.expires, p.sig)).toBe(false);
+      expect(store.verifyGetSignature(key, p.type, p.disposition, p.expires + 60_000, p.sig)).toBe(false);
+      expect(store.verifyGetSignature(key, p.type, p.disposition, p.expires, "0".repeat(64))).toBe(false);
+      expect(store.verifyGetSignature(key, p.type, p.disposition, Number.NaN, p.sig)).toBe(false);
+      const otherSecret = new DiskObjectStore({
+        baseDir: testDir,
+        apiOrigin: "http://localhost:3001",
+        secret: "another-secret",
+        clock,
+      });
+      expect(otherSecret.verifyGetSignature(key, p.type, p.disposition, p.expires, p.sig)).toBe(false);
+    });
+
+    test("moving a colon between the signed type and disposition breaks the signature", async () => {
+      const clock = new FakeClock();
+      const store = makeStore(clock);
+      const p = signedParams(
+        (
+          await store.presignGet(key, {
+            contentType: "text/plain:inline",
+            contentDisposition: "attachment",
+            ttlSeconds: 300,
+          })
+        ).url,
+      );
+      expect(store.verifyGetSignature(key, "text/plain:inline", "attachment", p.expires, p.sig)).toBe(true);
+      expect(store.verifyGetSignature(key, "text/plain", "inline:attachment", p.expires, p.sig)).toBe(false);
+      expect(store.verifyGetSignature(`${key}:text/plain`, "inline", "attachment", p.expires, p.sig)).toBe(
+        false,
+      );
+    });
+
+    test("readHead rejects a non-positive maxBytes", async () => {
+      expect(diskStore.readHead(key, 0)).rejects.toThrow("Invalid maxBytes");
+    });
+
+    test("needsSignedGet covers space files only", () => {
+      expect(needsSignedGet("spaces/s1/files/f1.pdf")).toBe(true);
+      expect(needsSignedGet("users/u1/photo/p1.webp")).toBe(false);
+      expect(needsSignedGet("spaces/s1/photo/p1.webp")).toBe(false);
+      expect(needsSignedGet("Spaces/s1/FILES/f1.pdf")).toBe(true);
+    });
+
+    test("keys with empty segments are rejected so they cannot alias a signed key", async () => {
+      expect(() => assertSafeKey("spaces/s1//files/f1.pdf")).toThrow("Invalid object key");
+      expect(() => assertSafeKey("spaces/s1/files/")).toThrow("Invalid object key");
+      expect(await diskStore.readHead("spaces/s1//files/f1.pdf", 16)).toBeNull();
+    });
+  });
 });
 
 describe("media", () => {

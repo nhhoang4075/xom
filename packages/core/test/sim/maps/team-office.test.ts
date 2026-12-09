@@ -59,7 +59,7 @@ describe("team_office map", () => {
   test("templateMap: team_office gets the real map, other keys the test map", () => {
     expect(templateMap("team_office").mapKey).toBe("team_office");
     expect(templateMap("team_office").width).toBe(60);
-    expect(templateMap("anything_else")).toBe(TEST_MAP_DATA);
+    expect(templateMap("anything_else").mapKey).toBe(TEST_MAP_DATA.mapKey);
   });
 });
 

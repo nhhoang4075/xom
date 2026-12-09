@@ -1,41 +1,40 @@
-apps/api/src/app.ts
-apps/api/src/config/ports.module.ts
-apps/api/src/config/tokens.ts
-apps/api/src/me/me.controller.ts
-apps/api/src/shared/idempotency.interceptor.ts
-apps/api/src/shared/rate-limit.guard.ts
-apps/api/src/shared/request-id.middleware.ts
-apps/api/src/spaces/spaces.controller.ts
-apps/api/src/spaces/spaces.module.ts
-apps/api/test/api.test.ts
-apps/web/src/hooks/use-optimistic-patch.ts
-apps/web/src/lib/optimistic-patch.ts
-apps/web/src/lib/photo.ts
-apps/web/src/lib/world/chat-error.ts
-apps/web/src/lib/world/client.ts
-apps/web/src/providers/toast-store.ts
-apps/web/src/providers/toast.tsx
-apps/web/test/optimistic-patch.test.ts
-apps/web/test/photo.test.ts
-apps/web/test/toast.test.ts
-apps/worker/src/main.ts
-apps/world/test/member-left.test.ts
-apps/world/test/world.test.ts
-packages/core/src/rules/limits.ts
-packages/core/src/sim/template-map.ts
-packages/db/src/schema/enums.ts
-packages/db/src/schema/space.ts
-packages/db/test/db.test.ts
-packages/protocol/src/bus/index.ts
-packages/protocol/src/enums.ts
-packages/protocol/src/examples.ts
-packages/protocol/src/rest/spaces.ts
-packages/services/src/shared/cursor.ts
-packages/services/src/shared/deps.ts
-packages/services/src/shared/idempotency.ts
-packages/services/src/spaces/invites.ts
-packages/services/src/spaces/spaces.ts
-packages/services/src/users/profile.ts
-packages/services/src/world/space-map.ts
-packages/services/test/setup.ts
-packages/services/test/users/profile.test.ts
+apps/api/src/app.ts 7
+apps/api/src/config/ports.module.ts 1
+apps/api/src/config/tokens.ts 11
+apps/api/src/me/me.controller.ts 8
+apps/api/src/shared/idempotency.interceptor.ts 1
+apps/api/src/shared/rate-limit.guard.ts 2
+apps/api/src/shared/request-id.middleware.ts 1
+apps/api/src/spaces/spaces.controller.ts 15
+apps/api/src/spaces/spaces.module.ts 1
+apps/api/test/api.test.ts 66
+apps/web/src/hooks/use-optimistic-patch.ts 8
+apps/web/src/lib/optimistic-patch.ts 17
+apps/web/src/lib/photo.ts 6
+apps/web/src/lib/world/chat-error.ts 1
+apps/web/src/lib/world/client.ts 20
+apps/web/src/providers/toast-store.ts 6
+apps/web/src/providers/toast.tsx 3
+apps/web/test/optimistic-patch.test.ts 13
+apps/web/test/photo.test.ts 1
+apps/web/test/toast.test.ts 6
+apps/worker/src/main.ts 5
+apps/world/test/member-left.test.ts 8
+apps/world/test/world.test.ts 22
+packages/core/src/rules/limits.ts 30
+packages/db/src/schema/enums.ts 30
+packages/db/src/schema/space.ts 7
+packages/db/test/db.test.ts 20
+packages/protocol/src/bus/index.ts 60
+packages/protocol/src/enums.ts 63
+packages/protocol/src/examples.ts 6
+packages/protocol/src/rest/spaces.ts 81
+packages/services/src/shared/cursor.ts 5
+packages/services/src/shared/deps.ts 16
+packages/services/src/shared/idempotency.ts 4
+packages/services/src/spaces/invites.ts 7
+packages/services/src/spaces/spaces.ts 20
+packages/services/src/users/profile.ts 13
+packages/services/src/world/space-map.ts 5
+packages/services/test/setup.ts 4
+packages/services/test/users/profile.test.ts 12

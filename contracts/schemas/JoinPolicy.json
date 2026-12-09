@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "JoinPolicy.json",
+  "type": "string",
+  "enum": [
+    "open",
+    "approval"
+  ]
+}

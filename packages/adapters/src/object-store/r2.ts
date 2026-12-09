@@ -1,4 +1,4 @@
-import type { ObjectMeta, ObjectStore } from "@xom/core/ports/object-store";
+import type { ObjectMeta, ObjectStore, SignedGet } from "@xom/core/ports/object-store";
 
 export class R2ObjectStore implements ObjectStore {
   constructor() {
@@ -9,7 +9,15 @@ export class R2ObjectStore implements ObjectStore {
     throw new Error("R2ObjectStore is not implemented yet");
   }
 
+  async presignGet(): Promise<SignedGet> {
+    throw new Error("R2ObjectStore is not implemented yet");
+  }
+
   async head(): Promise<ObjectMeta | null> {
+    throw new Error("R2ObjectStore is not implemented yet");
+  }
+
+  async readHead(): Promise<Uint8Array | null> {
     throw new Error("R2ObjectStore is not implemented yet");
   }
 

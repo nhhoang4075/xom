@@ -812,8 +812,8 @@ paths:
       operationId: devGetObject
       tags:
         - users
-      summary: Simulate serving static files from disk storage (dev/test)
-      description: "Minimum permission: anyone can call."
+      summary: Simulate serving files from disk storage (dev/test)
+      description: "Minimum permission: anyone for profile photos; space files need a valid, unexpired GET signature."
       x-xom-auth: public
       security: []
       responses:
@@ -3654,8 +3654,8 @@ paths:
       operationId: updateSpace
       tags:
         - spaces
-      summary: "Sửa tên, mô tả, visibility, slug (slug cần cấp xóm 3)"
-      description: "Minimum permission: owner/admin (theo 02-domain)."
+      summary: "Edit the xóm's details, joinPolicy and time zone (only the owner changes the time zone)"
+      description: "Minimum permission: owner/admin (theo 02-domain).\n\nTime zone: owner only; at most once a day, effective from the next 00:00 in the old time zone; over the limit returns 409 quota_exceeded. `approval` xóm: `joinSpace` returns 403, the applicant uses `createJoinRequest` (02 §2.3)."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3883,8 +3883,8 @@ paths:
       operationId: joinSpace
       tags:
         - members
-      summary: Tự vào space public (thành member)
-      description: "Minimum permission: space public."
+      summary: Join a public or unlisted space (become a member)
+      description: "Minimum permission: public or unlisted space with joinPolicy open (approval: 403, use createJoinRequest); a free slot unless already a member."
       x-xom-auth: user
       security:
         - bearer: []
@@ -6855,6 +6855,14 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        folder:
+          default: null
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 60
+              pattern: "^[^/]*$"
+            - type: "null"
         source:
           default: upload
           type: string
@@ -7368,6 +7376,13 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        folder:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 60
+              pattern: "^[^/]*$"
+            - type: "null"
         name:
           type: string
           minLength: 1
@@ -7415,6 +7430,7 @@ components:
         - fileId
         - spaceId
         - zoneId
+        - folder
         - name
         - contentType
         - sizeBytes
@@ -9104,6 +9120,11 @@ components:
         - spaceId
         - data
       description: SpaceItem được nâng cấp (ví dụ kệ tài liệu).
+    JoinPolicy:
+      type: string
+      enum:
+        - open
+        - approval
     Jwks:
       type: object
       properties:
@@ -12306,6 +12327,10 @@ components:
             - public
             - unlisted
             - private
+        joinPolicy:
+          $ref: "#/components/schemas/JoinPolicy"
+        timezone:
+          $ref: "#/components/schemas/TimeZone"
         photoKey:
           anyOf:
             - type: string
@@ -12961,6 +12986,11 @@ components:
         - spaceId
         - data
       description: "Một lời cảm ơn (world ghi `thanks`)."
+    TimeZone:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: IANA time zone name from the fixed list in timezones.ts; an alias is turned into its canonical name. Unknown names are rejected.
     TransferOwnershipRequest:
       type: object
       properties:
@@ -13156,6 +13186,10 @@ components:
             - public
             - unlisted
             - private
+        joinPolicy:
+          $ref: "#/components/schemas/JoinPolicy"
+        timezone:
+          $ref: "#/components/schemas/TimeZone"
         slug:
           anyOf:
             - type: string
@@ -13188,9 +13222,7 @@ components:
             - vi
             - en
         timeZone:
-          type: string
-          minLength: 1
-          maxLength: 64
+          $ref: "#/components/schemas/TimeZone"
         notifications:
           type: object
           propertyNames:
@@ -13353,9 +13385,7 @@ components:
             - vi
             - en
         timeZone:
-          type: string
-          minLength: 1
-          maxLength: 64
+          $ref: "#/components/schemas/TimeZone"
         notifications:
           type: object
           propertyNames:

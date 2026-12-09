@@ -64,6 +64,9 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `Visibility` (of a space) | công khai / giới hạn / riêng tư | `public`: shown in "Khám phá" (Explore). `unlisted` (label: "Giới hạn", not shown in Explore, anyone with the link of the xóm can enter): entry only with the link. `private`: only invited people. How to join a xóm: `JoinPolicy` |
 | `JoinPolicy` | chính sách vào xóm | `open` (join by yourself) or `approval` (must be approved); only for `public`/`unlisted` xóm (`02-domain.md` §2.3) | | |
 | `JoinRequest` | yêu cầu tham gia | A person's request to join an `approval` xóm. States `pending` (awaiting approval) · `approved` · `rejected` · `cancelled`. One `pending` request per xóm/person pair (`02-domain.md` §2.3) | | |
+| `Space.timezone` | múi giờ xóm | IANA time zone name (`TimeZone`) used for the xóm's days and weeks; taken from the creator's effective time zone at creation. `timezone_changed_at` stores the owner's latest change request (`02-domain.md` §6.5) | |
+| `TimeZone` | múi giờ | Schema shared by `UserSettings.timeZone` and `Space.timezone`: a name from the fixed list `TIMEZONES` or an alias from `TIMEZONE_ALIASES`, turned into the canonical name. Unknown names are rejected | |
+| `pending_timezone`, `timezone_effective_at` | múi giờ đang chờ hiệu lực | Pair of `spaces` columns: the new choice and the next 00:00 in the old time zone; both null or both set. Stored in the DB only, not yet a response field | |
 
 ## 3. People and characters
 
@@ -74,7 +77,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `displayName` | tên hiển thị | The name shown on the avatar and the profile | nickname |
 | `photoKey` | ảnh đại diện | The round photo on the profile, comments, lists | avatar, avatarUrl |
 | `Avatar` | **nhân vật** | The human figure that walks around the map, representing a user in a space | player, character, sprite, chibi |
-| `Look` | diện mạo | The configuration of the avatar's layers: `body` (bare body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, may be absent). The editing screen is called **Diện mạo**, the tab of owned items is called **Đồ của tôi** | outfit (for the whole set), skin (for the whole set), "tủ đồ" (wardrobe; easily confused with the document cabinet) |
+| `Look` | diện mạo | The configuration of the avatar's layers: `body` (bare body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, may be absent). The editing screen is called **Diện mạo**, the tab of owned items is called **Bộ sưu tập** | outfit (for the whole set), skin (for the whole set), "tủ đồ" (wardrobe; easily confused with the document cabinet) |
 | `LookLayer` | lớp | One of the three layers of the appearance (`body`, `outfit`, `hair`); each layer is a spritesheet stacked on the others in that order | part, slot |
 | `LookPart` | lựa chọn của lớp | The part of the appearance in one layer: `{ itemKey, variant }` (`body` only has `itemKey`). `variant` is the number of the colour variant of the style, `"01"`, `"02"` …; each variant is a pre-coloured image file | part, slot |
 | `UserSettings` | cài đặt tài khoản | Settings stored on the server, following the account to every device (table `user_settings`) | preferences, config |

@@ -22,6 +22,7 @@ import {
   page,
   Rhythm,
   StaticKey,
+  TimeZone,
   Url,
   UserSummary,
 } from "#src/primitives.ts";
@@ -177,7 +178,7 @@ export const UserSettings = named(
     revision: z.int().nonnegative(),
     theme: z.enum(THEMES),
     locale: z.enum(LOCALES),
-    timeZone: z.string().min(1).max(64),
+    timeZone: TimeZone,
     notifications: z.record(z.enum(NOTIFICATION_KINDS), ChannelPrefs),
     privacy: z.object({
       dmFrom: z.enum(DM_AUDIENCES),
@@ -203,7 +204,7 @@ export const UpdateUserSettingsRequest = named(
     revision: z.int().nonnegative().optional(),
     theme: z.enum(THEMES).optional(),
     locale: z.enum(LOCALES).optional(),
-    timeZone: z.string().min(1).max(64).optional(),
+    timeZone: TimeZone.optional(),
     notifications: z.partialRecord(z.enum(NOTIFICATION_KINDS), ChannelPrefs.partial()).optional(),
     privacy: UserSettings.shape.privacy.partial().optional(),
     focus: UserSettings.shape.focus.partial().optional(),
@@ -566,9 +567,9 @@ export const usersEndpoints = [
     path: "/dev/objects/*",
     absolute: true,
     tag: tagUsers,
-    summary: "Simulate serving static files from disk storage (dev/test)",
+    summary: "Simulate serving files from disk storage (dev/test)",
     auth: "public",
-    permission: "anyone can call",
+    permission: "anyone for profile photos; space files need a valid, unexpired GET signature",
     response: null,
   }),
 ];

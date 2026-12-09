@@ -20,6 +20,7 @@ Shared UI components of the web app that are not tied to one route.
 | `system-message.tsx` | `SystemMessage`: layout of the not-found and error screens (S20). |
 | `*.module.css` | Styles of the component with the same name. |
 | `space-pinned-badge.tsx` | `SpacePinnedBadge`: the "Đã ghim" badge next to a space name when the member pinned it (renders nothing when not pinned). |
+| `look-figure.tsx` | `LookFigure`: one frame (or the idle loop) of a composed look on a canvas, through `@xom/world-view/look`. |
 
 ## Testing
 

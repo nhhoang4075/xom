@@ -25,6 +25,19 @@
         }
       ]
     },
+    "folder": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^[^/]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "name": {
       "type": "string",
       "minLength": 1,
@@ -84,6 +97,7 @@
     "fileId",
     "spaceId",
     "zoneId",
+    "folder",
     "name",
     "contentType",
     "sizeBytes",

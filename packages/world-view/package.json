@@ -9,7 +9,8 @@
   },
   "description": "Phaser 4: only draws world state (floor, walls, rooms, avatars); no network, no DB, no React.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./look": "./src/look/preview.ts"
   },
   "scripts": {
     "maps:build": "bun run scripts/maps-build.ts",

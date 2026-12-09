@@ -14,8 +14,8 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 | `door-binding.test.ts` | `bun test scripts` | Tests of `deriveDoorBindings`, including the failure messages |
 | `strip-comments.ts` | `bun run strip-comments <path...> [--write] [--check] [--record <file.md>]` | Removes comments from `.ts` and `.tsx` files, with an optional record of what was removed |
 | `strip-comments.test.ts` | `bun test scripts` | Tests of the comment tool |
-| `comment-rule.test.ts` | `bun test scripts` | Fails when a `.ts` or `.tsx` file outside `comment-baseline.txt` has a comment |
-| `comment-baseline.txt` | (read by the test) | Files that still have comments; it only shrinks |
+| `comment-rule.test.ts` | `bun test scripts` | Fails when a `.ts` or `.tsx` file outside `comment-baseline.txt` has a comment, or a file inside it has more comments than its recorded count |
+| `comment-baseline.txt` | (read by the test) | One line per file that still has comments: `path count`; it only shrinks |
 | `gate-opening.ts` | (used by the generator) | `extendGateThroughOpening`: widens an area gate over the walkable tiles beside it in the wall line |
 | `gate-opening.test.ts` | `bun test scripts` | Tests of the gate extension |
 | `typecheck.ts` | `bun run typecheck` | Runs `tsc --noEmit` in every `apps/*` and `packages/*` folder that has a `tsconfig.json` |
@@ -40,7 +40,7 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 ## comment-rule.test.ts
 
 - Runs in `bun run check`, so CI rejects a new code comment. Allowed comments are the ones `strip-comments.ts` keeps.
-- A file listed in `comment-baseline.txt` that no longer has comments, or no longer exists, also fails the test: remove its line in the same change. Do not add lines.
+- A file listed in `comment-baseline.txt` whose comment count dropped, or that no longer has comments or no longer exists, also fails the test: lower the count or remove its line in the same change. Never raise a count and do not add lines.
 
 ## gen-team-office-map.ts
 

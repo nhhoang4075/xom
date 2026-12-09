@@ -1,3 +1,4 @@
+import { TILE_PX } from "@xom/protocol/enums";
 import type Phaser from "phaser";
 import { DoorAnimation } from "#src/items/door-animation.ts";
 import type { DoorStates } from "#src/items/door-states.ts";
@@ -11,6 +12,7 @@ import {
   type RenderMap,
 } from "#src/maps/render-map.ts";
 import { floorDepth, itemDepth } from "#src/scene/depth.ts";
+import type { DrawBand } from "#src/scene/draw-band.ts";
 import { ensureShadowTexture, SHADOW_TEXTURE_KEY } from "#src/scene/shadow-texture.ts";
 
 interface DoorSprite {
@@ -38,7 +40,11 @@ export class ItemSprites {
   private readonly scene: Phaser.Scene;
   private readonly doorSprites: DoorSprite[] = [];
 
-  constructor(scene: Phaser.Scene, map: RenderMap) {
+  constructor(
+    scene: Phaser.Scene,
+    map: RenderMap,
+    private readonly band: DrawBand,
+  ) {
     this.scene = scene;
     ensureShadowTexture(scene);
     const kinds = new Map(map.itemKinds.map((kind) => [kind.key, kind]));
@@ -55,16 +61,24 @@ export class ItemSprites {
     this.missing = missing;
   }
 
+  private bandOf(item: RenderItem): number {
+    const centre = (item.footprint.tx + item.footprint.tw / 2) * TILE_PX;
+    return this.band(centre, item.sortY - 1, item.elevation ?? 0);
+  }
+
   private addShadow(scene: Phaser.Scene, item: RenderItem): void {
     if (!item.shadow) return;
     scene.add
       .image(item.shadow.x, item.shadow.y, SHADOW_TEXTURE_KEY)
       .setDisplaySize(item.shadow.w, item.shadow.h)
-      .setDepth(floorDepth(item.elevation ?? 0));
+      .setDepth(floorDepth(item.shadow.y, item.elevation ?? 0, this.bandOf(item)));
   }
 
   private addSprite(scene: Phaser.Scene, item: RenderItem, textureKey: string, kind: ItemKind): void {
-    const sprite = scene.add.image(item.x, item.y, textureKey, 0).setOrigin(0, 1).setDepth(itemDepth(item));
+    const sprite = scene.add
+      .image(item.x, item.y, textureKey, 0)
+      .setOrigin(0, 1)
+      .setDepth(itemDepth(item, this.bandOf(item)));
     if (item.doorKey === undefined) return;
     this.doorSprites.push({
       sprite,
