@@ -44,7 +44,20 @@ export function startCollab({ port, hooks }: { port: number; hooks: Partial<Conf
     },
   });
   return {
-    port: server.port,
+    port: server.port ?? 0,
+    closeUser(spaceId: string, userId: string, reason: string): number {
+      const prefix = `space/${spaceId}/`;
+      let closed = 0;
+      for (const [name, document] of hocuspocus.documents) {
+        if (!name.startsWith(prefix)) continue;
+        for (const connection of document.getConnections()) {
+          if (connection.context?.userId !== userId) continue;
+          connection.close({ code: 4403, reason });
+          closed++;
+        }
+      }
+      return closed;
+    },
     async shutdown() {
       hocuspocus.closeConnections();
       await server.stop(true);

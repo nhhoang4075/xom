@@ -6,6 +6,7 @@ export * from "#src/auth/logout.ts";
 export * from "#src/auth/magic-link.ts";
 export * from "#src/auth/redirect-path.ts";
 export * from "#src/auth/refresh-tokens.ts";
+export * from "#src/collab/board-access.ts";
 export * from "#src/collab/board-docs.ts";
 export * from "#src/economy/errors.ts";
 export * from "#src/economy/purchase.ts";

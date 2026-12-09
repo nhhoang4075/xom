@@ -1,0 +1,18 @@
+import { collabAccess } from "@xom/core/rules/collab-access";
+import { verifyAccessToken } from "#src/auth/access-tokens.ts";
+import { findBoard } from "#src/collab/board-docs.ts";
+import type { Deps } from "#src/shared/deps.ts";
+import { forbidden, notFound } from "#src/shared/errors.ts";
+import { currentMembers } from "#src/world/members.ts";
+
+export async function authenticateBoardConnection(
+  deps: Pick<Deps, "db"> & { signer: Pick<Deps["signer"], "verify"> },
+  input: { token: string; documentName: string },
+) {
+  const userId = await verifyAccessToken(deps, input.token);
+  const board = await findBoard(deps, input.documentName);
+  if (!board) throw notFound("Không tìm thấy bảng trắng.");
+  const role = (await currentMembers(deps, board.spaceId, [userId])).get(userId);
+  if (!role) throw forbidden("Bạn không phải thành viên của xóm này.");
+  return { userId, spaceId: board.spaceId, access: collabAccess(role) };
+}

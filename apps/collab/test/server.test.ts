@@ -54,7 +54,11 @@ describe("collab server", () => {
   });
 
   test("config uses port 3003 and rejects a bad one", () => {
-    expect(loadConfig({ APP_ENV: "test" }).port).toBe(3003);
-    expect(() => loadConfig({ COLLAB_PORT: "x" })).toThrow("COLLAB_PORT");
+    const env = { APP_ENV: "test", DATABASE_URL: "postgresql://localhost/xom" };
+    expect(loadConfig(env).port).toBe(3003);
+    expect(() => loadConfig({ ...env, COLLAB_PORT: "x" })).toThrow("COLLAB_PORT");
+    expect(() => loadConfig({ APP_ENV: "production", DATABASE_URL: env.DATABASE_URL })).toThrow(
+      "COLLAB_JWKS_URL",
+    );
   });
 });
