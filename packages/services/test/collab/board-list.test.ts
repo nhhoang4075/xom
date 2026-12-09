@@ -1,0 +1,114 @@
+import { describe, expect, test } from "bun:test";
+import { boardDocName } from "@xom/core/rules/collab-doc-name";
+import { schema } from "@xom/db";
+import { eq } from "drizzle-orm";
+import { listCollabDocs, saveBoardState } from "#src/index.ts";
+import { makeSpace, makeUser } from "#test/fixtures.ts";
+import { useServices } from "#test/setup.ts";
+
+const { deps, clock, codeOf } = useServices("collab_board_list");
+
+async function seed() {
+  await deps.db
+    .insert(schema.items)
+    .values([
+      {
+        itemKey: "whiteboard",
+        kind: "furniture",
+        function: "whiteboard",
+        name: "Bảng trắng",
+        footprintW: 1,
+        footprintH: 1,
+      },
+      {
+        itemKey: "note_board",
+        kind: "furniture",
+        function: "note_board",
+        name: "Bảng ghi chú",
+        footprintW: 1,
+        footprintH: 1,
+      },
+    ])
+    .onConflictDoNothing();
+  const ownerId = await makeUser(deps.db, "owner");
+  const spaceId = await makeSpace(deps.db, ownerId);
+  const place = async (itemKey: string, inSpace = spaceId) => {
+    const id = deps.ids.uuid();
+    await deps.db.insert(schema.spaceItems).values({ id, spaceId: inSpace, itemKey, tx: 1, ty: 1 });
+    clock.advance(1000);
+    return id;
+  };
+  return { ownerId, spaceId, place };
+}
+
+const list = (
+  actor: string,
+  spaceId: string,
+  opts: { kind?: "board" | "note"; cursor?: string; limit?: number } = {},
+) => listCollabDocs(deps, actor, spaceId, { limit: 20, ...opts });
+
+describe("listCollabDocs", () => {
+  test("lists only the whiteboards of the space, before they are ever saved", async () => {
+    const { ownerId, spaceId, place } = await seed();
+    const other = await makeSpace(deps.db, await makeUser(deps.db, "other"));
+    const board = await place("whiteboard");
+    await place("note_board");
+    await place("whiteboard", other);
+    const { items, nextCursor } = await list(ownerId, spaceId);
+    expect(nextCursor).toBeNull();
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      collabDocId: board,
+      spaceItemId: board,
+      kind: "board",
+      name: boardDocName(spaceId, board),
+      title: "Bảng trắng",
+      zoneId: null,
+      textPreview: "",
+    });
+  });
+
+  test("a saved board reports its last save and preview; the list never writes", async () => {
+    const { ownerId, spaceId, place } = await seed();
+    const board = await place("whiteboard");
+    const before = (await list(ownerId, spaceId)).items[0]?.updatedAt;
+    clock.advance(60_000);
+    await saveBoardState(deps, {
+      name: boardDocName(spaceId, board),
+      state: new Uint8Array([1]),
+      contributorIds: [ownerId],
+    });
+    const after = (await list(ownerId, spaceId)).items[0]?.updatedAt;
+    expect(after).toBe(clock.now().toISOString());
+    expect(after).not.toBe(before);
+    const rows = await deps.db.select().from(schema.collabDocs);
+    expect(rows.filter((r) => r.spaceId === spaceId)).toHaveLength(1);
+  });
+
+  test("pages with a signed cursor and filters by kind", async () => {
+    const { ownerId, spaceId, place } = await seed();
+    const ids = [await place("whiteboard"), await place("whiteboard"), await place("whiteboard")];
+    const first = await list(ownerId, spaceId, { limit: 2 });
+    expect(first.items.map((d) => d.collabDocId)).toEqual(ids.slice(0, 2));
+    expect(first.nextCursor).not.toBeNull();
+    const second = await list(ownerId, spaceId, { limit: 2, cursor: first.nextCursor as string });
+    expect(second.items.map((d) => d.collabDocId)).toEqual(ids.slice(2));
+    expect(second.nextCursor).toBeNull();
+    expect(await codeOf(list(ownerId, spaceId, { cursor: "bad.cursor" }))).toBe("validation_failed");
+    expect((await list(ownerId, spaceId, { kind: "note" })).items).toEqual([]);
+    expect((await list(ownerId, spaceId, { kind: "board" })).items).toHaveLength(3);
+  });
+
+  test("a guest may read; a stranger gets not_found in a private xóm and forbidden in a public one", async () => {
+    const { spaceId, place } = await seed();
+    await place("whiteboard");
+    const guest = await makeUser(deps.db, "guest");
+    await deps.db.insert(schema.spaceMembers).values({ spaceId, userId: guest, role: "guest" });
+    expect((await list(guest, spaceId)).items).toHaveLength(1);
+    const stranger = await makeUser(deps.db, "stranger");
+    expect(await codeOf(list(stranger, spaceId))).toBe("not_found");
+    await deps.db.update(schema.spaces).set({ visibility: "public" }).where(eq(schema.spaces.id, spaceId));
+    expect(await codeOf(list(stranger, spaceId))).toBe("forbidden");
+    expect(await codeOf(list(guest, deps.ids.uuid()))).toBe("not_found");
+  });
+});
