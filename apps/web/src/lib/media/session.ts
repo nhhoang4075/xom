@@ -4,7 +4,9 @@ import type {
   MediaClientEvents,
   MediaDeviceKind,
   MediaDisconnectCause,
+  MediaNetworkQuality,
   MediaRemoteParticipant,
+  MediaSendQuality,
 } from "@xom/core/ports/media-client";
 import {
   canSendMediaRenew,
@@ -32,12 +34,13 @@ interface Slot {
   status: MediaRoomStatus;
   generation: number;
   remotes: readonly MediaRemoteParticipant[];
+  network: MediaNetworkQuality;
 }
 
 const KINDS: readonly MediaRoomKind[] = ["space", "zone"];
 
 function emptySlot(): Slot {
-  return { grant: null, client: null, status: "idle", generation: 0, remotes: [] };
+  return { grant: null, client: null, status: "idle", generation: 0, remotes: [], network: "unknown" };
 }
 
 export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
@@ -47,6 +50,7 @@ export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   localMic: false,
   localCamera: false,
   participants: [],
+  network: "unknown",
   errors: [],
 };
 
@@ -71,6 +75,7 @@ export class MediaSession {
     camera: null,
     speaker: null,
   };
+  private appliedSendQuality: MediaSendQuality | null = null;
   private snapshot: MediaSnapshot = IDLE_MEDIA_SNAPSHOT;
   private signature = "";
 
@@ -264,6 +269,7 @@ export class MediaSession {
     if (slot.generation !== generation) return;
     const client = factory(this.eventsFor(kind, generation));
     slot.client = client;
+    slot.network = "unknown";
     const result = await client.connect({ url: grant.url, token: grant.token });
     if (slot.generation !== generation) {
       void client.disconnect().catch(() => {});
@@ -276,6 +282,7 @@ export class MediaSession {
     }
     slot.status = "connected";
     this.errors.delete("room");
+    await this.applySendQuality(client);
     await this.applyDevices(client);
     await this.applyLocal();
     this.switching = false;
@@ -303,6 +310,7 @@ export class MediaSession {
     slot.client = null;
     slot.status = "idle";
     slot.remotes = [];
+    slot.network = "unknown";
     if (this.active === kind) {
       this.actualMic = false;
       this.actualCamera = false;
@@ -320,6 +328,11 @@ export class MediaSession {
         if (slot.generation !== generation) return;
         slot.remotes = participants;
         this.updateSubscriptions();
+        this.refresh();
+      },
+      onNetworkChanged: (quality) => {
+        if (slot.generation !== generation) return;
+        slot.network = quality;
         this.refresh();
       },
       onDisconnected: (cause) => {
@@ -368,6 +381,13 @@ export class MediaSession {
     this.refresh();
   }
 
+  private async applySendQuality(client: MediaClient): Promise<void> {
+    const wanted = this.deps.settings.get().videoSend;
+    this.appliedSendQuality = wanted;
+    const result = await client.setSendQuality(wanted);
+    if (!result.ok) this.errors.set("camera", { kind: "camera", code: result.error, room: this.active });
+  }
+
   private async applyDevices(client: MediaClient): Promise<void> {
     const s = this.deps.settings.get();
     const wanted: Record<MediaDeviceKind, string | null> = {
@@ -389,6 +409,7 @@ export class MediaSession {
     const client = kind ? this.slots[kind].client : null;
     if (!client) return;
     const s = this.deps.settings.get();
+    if (s.videoSend !== this.appliedSendQuality) await this.applySendQuality(client);
     const wanted: Record<MediaDeviceKind, string | null> = {
       microphone: s.micDeviceId,
       camera: s.cameraDeviceId,
@@ -415,6 +436,7 @@ export class MediaSession {
     const settings = this.deps.settings.get();
     const master = settings.volume / 100;
     const receiveVideo = settings.videoReceive !== "audio_only";
+    client.setReceiveVideoQuality(settings.videoReceive === "data_saver" ? "low" : "auto");
     const present = new Set(slot.remotes.map((r) => r.userId));
     for (const id of [...this.inRange.keys()]) if (!present.has(id)) this.inRange.delete(id);
     for (const id of [...this.appliedSubscription.keys()])
@@ -498,6 +520,7 @@ export class MediaSession {
       localMic: this.reported(this.desiredMic, this.actualMic),
       localCamera: this.reported(this.desiredCamera, this.actualCamera),
       participants,
+      network: kind ? this.slots[kind].network : "unknown",
       errors: [...this.errors.values()],
     };
     const signature = JSON.stringify({

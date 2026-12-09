@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { RoomEvent, Track } from "livekit-client";
-import { LiveKitMediaClient } from "#src/media/livekit-client.ts";
+import { ConnectionQuality, RoomEvent, Track, VideoQuality } from "livekit-client";
+import { cameraPlanOf, LiveKitMediaClient } from "#src/media/livekit-client.ts";
 
 const played = new Set<object>();
 const original = globalThis.document;
@@ -30,6 +30,7 @@ describe("LiveKitMediaClient remote audio", () => {
   const client = new LiveKitMediaClient({
     onParticipantsChanged: () => {},
     onDisconnected: () => {},
+    onNetworkChanged: () => {},
     onDeviceError: () => {},
   });
 
@@ -44,5 +45,116 @@ describe("LiveKitMediaClient remote audio", () => {
   test("a subscribed camera adds no audio element", () => {
     roomOf(client).emit(RoomEvent.TrackSubscribed, remoteTrack(Track.Kind.Video), {});
     expect(played.size).toBe(0);
+  });
+});
+
+describe("LiveKitMediaClient call quality", () => {
+  test("send quality caps the 180/360/720 layers", () => {
+    const saver = cameraPlanOf("saver");
+    expect(saver.capture.resolution?.height).toBe(180);
+    expect(saver.publish.simulcast).toBe(false);
+    const standard = cameraPlanOf("standard");
+    expect(standard.capture.resolution?.height).toBe(360);
+    expect(standard.publish.videoSimulcastLayers?.map((l) => l.height)).toEqual([180]);
+    for (const quality of ["auto", "high"] as const) {
+      const plan = cameraPlanOf(quality);
+      expect(plan.capture.resolution?.height).toBe(720);
+      expect(plan.publish.videoSimulcastLayers?.map((l) => l.height)).toEqual([180, 360]);
+    }
+  });
+
+  test("a live camera is published again with the new cap", async () => {
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: () => {},
+      onDeviceError: () => {},
+    });
+    const calls: Array<[boolean, number | undefined]> = [];
+    const local = roomOf(client) as unknown as {
+      localParticipant: { isCameraEnabled: boolean; setCameraEnabled: unknown };
+    };
+    Object.defineProperty(local, "localParticipant", {
+      value: {
+        isCameraEnabled: true,
+        setCameraEnabled: async (on: boolean, capture: { resolution?: { height: number } }) => {
+          calls.push([on, capture.resolution?.height]);
+        },
+      },
+    });
+    await client.setCameraEnabled(true);
+    calls.length = 0;
+    expect((await client.setSendQuality("saver")).ok).toBe(true);
+    expect(calls).toEqual([
+      [false, 180],
+      [true, 180],
+    ]);
+  });
+
+  test("turning the camera off during a quality change leaves it off", async () => {
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: () => {},
+      onDeviceError: () => {},
+    });
+    const state = { on: true };
+    const local = {
+      get isCameraEnabled() {
+        return state.on;
+      },
+      setCameraEnabled: async (on: boolean) => {
+        await new Promise((r) => setTimeout(r, 5));
+        state.on = on;
+      },
+    };
+    Object.defineProperty(roomOf(client), "localParticipant", { value: local });
+    await client.setCameraEnabled(true);
+    const change = client.setSendQuality("saver");
+    const off = client.setCameraEnabled(false);
+    await Promise.all([change, off]);
+    expect(state.on).toBe(false);
+  });
+
+  test("data saver asks for the lowest layer of a subscribed camera", () => {
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: () => {},
+      onDeviceError: () => {},
+    });
+    const requested: VideoQuality[] = [];
+    const camera = {
+      setSubscribed: () => {},
+      setVideoQuality: (q: VideoQuality) => requested.push(q),
+    };
+    const participant = {
+      identity: "u1",
+      getTrackPublication: (s: Track.Source) => (s === Track.Source.Camera ? camera : undefined),
+    };
+    const room = roomOf(client) as unknown as { remoteParticipants: Map<string, unknown> };
+    Object.defineProperty(room, "remoteParticipants", { value: new Map([["u1", participant]]) });
+    client.setSubscription("u1", { audio: false, video: true });
+    expect(requested).toEqual([]);
+    client.setReceiveVideoQuality("low");
+    expect(requested).toEqual([VideoQuality.LOW]);
+  });
+
+  test("poor and lost map to poor, local participant only", () => {
+    const seen: string[] = [];
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: (q) => seen.push(q),
+      onDeviceError: () => {},
+    });
+    const room = roomOf(client) as unknown as { localParticipant: object };
+    const local = room.localParticipant;
+    const emit = roomOf(client).emit.bind(roomOf(client));
+    emit(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Poor, local);
+    emit(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Lost, local);
+    emit(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Good, local);
+    emit(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Poor, {});
+    expect(seen).toEqual(["poor", "poor", "good"]);
   });
 });

@@ -411,3 +411,76 @@ describe("token renewal", () => {
     expect(t.session.getSnapshot().activeRoom).toBe("space");
   });
 });
+
+describe("call quality settings (F-MED-06)", () => {
+  function qualitySetup(initial: Partial<DeviceSettings>) {
+    const { factory, clients } = createFakeMediaClientFactory();
+    let settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS, ...initial };
+    const listeners = new Set<() => void>();
+    const session = new MediaSession({
+      world: {
+        selfZoneId: () => null,
+        selfPosition: () => ({ x: 0, y: 0 }),
+        positionOf: () => ({ x: 0, y: 0 }),
+        displayOf: () => null,
+      },
+      settings: {
+        get: () => settings,
+        subscribe: (l) => {
+          listeners.add(l);
+          return () => listeners.delete(l);
+        },
+      },
+      loadFactory: async () => factory,
+      sendRenew: () => true,
+      now: () => 1_000_000,
+    });
+    session.start();
+    return {
+      session,
+      clients,
+      change(patch: Partial<DeviceSettings>) {
+        settings = { ...settings, ...patch };
+        for (const l of listeners) l();
+      },
+    };
+  }
+
+  test("the stored send quality is passed at connect and re-applied on change", async () => {
+    const t = qualitySetup({ videoSend: "saver" });
+    t.session.handleMessage(grant(SPACE, null, 1_000_000 + 60 * MIN));
+    await flush();
+    expect(t.clients[0]?.sendQualities).toEqual(["saver"]);
+    t.change({ videoSend: "high" });
+    await flush();
+    expect(t.clients[0]?.sendQualities).toEqual(["saver", "high"]);
+  });
+
+  test("data saver asks for the low video layer, audio only receives no video", async () => {
+    const t = qualitySetup({ videoReceive: "data_saver" });
+    t.session.handleMessage(grant(SPACE, null, 1_000_000 + 60 * MIN));
+    await flush();
+    t.clients[0]?.joinRemote({ userId: "u2", name: "U2", cameraOn: true });
+    t.session.tick();
+    expect(t.clients[0]?.receiveVideoQuality).toBe("low");
+    t.change({ videoReceive: "audio_only" });
+    await flush();
+    t.session.tick();
+    expect(t.clients[0]?.subscriptions.get("u2")?.video).toBe(false);
+    t.change({ videoReceive: "auto" });
+    await flush();
+    expect(t.clients[0]?.receiveVideoQuality).toBe("auto");
+  });
+
+  test("poor and lost network is exposed in the snapshot, unknown until measured", async () => {
+    const t = qualitySetup({});
+    expect(t.session.getSnapshot().network).toBe("unknown");
+    t.session.handleMessage(grant(SPACE, null, 1_000_000 + 60 * MIN));
+    await flush();
+    expect(t.session.getSnapshot().network).toBe("unknown");
+    t.clients[0]?.setNetwork("poor");
+    expect(t.session.getSnapshot().network).toBe("poor");
+    t.clients[0]?.setNetwork("good");
+    expect(t.session.getSnapshot().network).toBe("good");
+  });
+});

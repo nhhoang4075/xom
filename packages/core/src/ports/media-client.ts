@@ -1,3 +1,5 @@
+import type { VIDEO_SEND_QUALITIES } from "@xom/protocol/enums";
+
 export type MediaClientErrorCode =
   | "permission_denied"
   | "device_missing"
@@ -33,11 +35,18 @@ export interface MediaSubscription {
   video: boolean;
 }
 
+export type MediaSendQuality = (typeof VIDEO_SEND_QUALITIES)[number];
+
+export type MediaReceiveVideoQuality = "auto" | "low";
+
+export type MediaNetworkQuality = "good" | "poor" | "unknown";
+
 export type MediaDisconnectCause = "removed" | "dropped";
 
 export interface MediaClientEvents {
   onParticipantsChanged(participants: readonly MediaRemoteParticipant[]): void;
   onDisconnected(cause: MediaDisconnectCause): void;
+  onNetworkChanged(quality: MediaNetworkQuality): void;
   onDeviceError(kind: MediaDeviceKind, error: MediaClientErrorCode): void;
 }
 
@@ -46,6 +55,8 @@ export interface MediaClient {
   disconnect(): Promise<void>;
   setMicEnabled(enabled: boolean): Promise<MediaClientResult>;
   setCameraEnabled(enabled: boolean): Promise<MediaClientResult>;
+  setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult>;
+  setReceiveVideoQuality(quality: MediaReceiveVideoQuality): void;
   setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult>;
   participants(): readonly MediaRemoteParticipant[];
   setSubscription(userId: string, subscription: MediaSubscription): void;
