@@ -49,7 +49,7 @@ Code that diverges from the spec is **a bug in the code**, even if the code runs
 apps/web            Next.js: pages and UI
 apps/api            NestJS on Bun: REST
 apps/world          Bun.serve WebSocket: positions, chat, presence
-apps/collab         Hocuspocus: Yjs for whiteboard and notes (skeleton, refuses every connection)
+apps/collab         Hocuspocus: Yjs for whiteboards (notes later)
 apps/worker         Reads EventBus: rewards, calendar reminders, gatherings (only a consumer skeleton so far)
 packages/core       Pure rules (no dependencies)
 packages/protocol   Zod schemas: realtime messages + REST DTOs
