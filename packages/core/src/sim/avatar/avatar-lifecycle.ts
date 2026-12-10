@@ -1,4 +1,10 @@
 import type { ServerMessage } from "@xom/protocol/realtime";
+import {
+  disconnectFocus,
+  endFocusOnLeave,
+  type FocusSimState,
+  reconnectFocus,
+} from "#src/sim/focus/sim-focus.ts";
 import { idleIntent } from "#src/sim/movement.ts";
 import { emptyResult, toUser } from "#src/sim/space/sim-replies.ts";
 import {
@@ -20,6 +26,7 @@ export type LifecycleState = OccupancyState &
   SpawnState &
   PresenceStore &
   SnapshotState &
+  FocusSimState &
   Pick<SimState, "nextShortId" | "freedShortIds" | "chatSentAt">;
 
 export function join(state: LifecycleState, p: JoinParams, now: number): SimResult {
@@ -37,7 +44,11 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     existing.role = p.role;
     existing.isVisitor = p.isVisitor ?? false;
     existing.zoneAccess = new Set(p.zoneAccess ?? []);
-    existing.focusSession = p.focusSession ?? null;
+    if (state.focusTrackers.has(p.userId)) {
+      reconnectFocus(state, p.userId, now, r);
+    } else {
+      existing.focusSession = p.focusSession ?? null;
+    }
     r.out.push({
       to: toUser(p.userId),
       message: buildSnapshot(state, p.userId, now, resumed) as ServerMessage,
@@ -75,6 +86,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
   };
   av.sent = { x: Math.round(av.x), y: Math.round(av.y), elevation: av.elevation, state: 0 };
   state.avatars.set(av.userId, av);
+  if (state.focusTrackers.has(av.userId)) reconnectFocus(state, av.userId, now, r);
 
   r.out.push({
     to: toUser(av.userId),
@@ -90,13 +102,14 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
 
 export function leave(state: LifecycleState, userId: string, now: number): SimResult {
   const r = emptyResult();
+  endFocusOnLeave(state, userId, now, r, "disconnected");
   const av = state.avatars.get(userId);
   if (!av) return r;
   removeAvatar(state, av, now, r);
   return r;
 }
 
-export function disconnect(state: PresenceStore, userId: string, now: number): SimResult {
+export function disconnect(state: LifecycleState, userId: string, now: number): SimResult {
   const r = emptyResult();
   const av = state.avatars.get(userId);
   if (!av || av.graceUntil !== null) return r;
@@ -104,6 +117,7 @@ export function disconnect(state: PresenceStore, userId: string, now: number): S
   av.graceUntil = now + GRACE_MS;
   clearInputs(av);
   setPresenceState(state, av, "away");
+  disconnectFocus(state, userId, now, r);
   return r;
 }
 

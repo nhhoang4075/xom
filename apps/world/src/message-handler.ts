@@ -8,17 +8,7 @@ import type { Logger } from "./logger.ts";
 import type { MediaGrants } from "./media-grants.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
 
-const UNIMPLEMENTED = new Set<string>([
-  "focus:start",
-  "focus:stop",
-  "focus:confirm",
-  "rhythm:start",
-  "rhythm:stop",
-  "rhythm:join",
-  "rhythm:leave",
-  "item:set_state",
-  "thanks:send",
-]);
+const UNIMPLEMENTED = new Set<string>(["item:set_state", "thanks:send"]);
 
 type RejectCode = Extract<ServerMessage, { type: "message:rejected" }>["code"];
 
@@ -136,6 +126,13 @@ export function createMessageHandler({
       return;
     }
     const t = now();
+    if (msg.type === "focus:start" && !rt.sim.hasActiveFocus(conn.userId)) {
+      for (const other of runtimes.ready.values()) {
+        if (other !== rt && other.sim.hasActiveFocus(conn.userId)) {
+          runtimes.emit(other, other.sim.replaceFocus(conn.userId, t), t);
+        }
+      }
+    }
     runtimes.emit(rt, rt.sim.handle(conn.userId, msg, t), t);
   };
 

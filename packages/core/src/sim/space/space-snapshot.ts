@@ -1,9 +1,18 @@
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
+import { zoneRhythmDto } from "#src/sim/zone/zone-rhythm.ts";
 import type { Avatar, Msg, SimState } from "./sim-types.ts";
 
 export type SnapshotState = Pick<
   SimState,
-  "spaceId" | "tickNo" | "map" | "avatars" | "zones" | "spaceLevel" | "spaceItems" | "activeMeetups"
+  | "spaceId"
+  | "tickNo"
+  | "map"
+  | "avatars"
+  | "zones"
+  | "zoneRhythms"
+  | "spaceLevel"
+  | "spaceItems"
+  | "activeMeetups"
 >;
 
 export function buildSnapshot(
@@ -37,7 +46,7 @@ export function buildSnapshot(
       mode: z.mode,
       locked: z.locked,
       lockedBy: z.lockedBy,
-      zoneRhythm: null,
+      zoneRhythm: zoneRhythmDto(state, z.zoneId),
       activeMeetupId: state.activeMeetups.find((m) => m.zoneId === z.zoneId)?.meetupId ?? null,
     })),
     areas: state.map.areas.map((a) => ({

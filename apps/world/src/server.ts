@@ -8,12 +8,19 @@ import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { decodeClientMessage, encodeServerMessage } from "@xom/protocol/codec";
-import { AppError, closeStaleZoneVisits, touchOpenZoneVisits, verifyConnectionToken } from "@xom/services";
+import {
+  AppError,
+  closeStaleFocusSessions,
+  closeStaleZoneVisits,
+  touchOpenZoneVisits,
+  verifyConnectionToken,
+} from "@xom/services";
 import type { Server } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
 import { type CloseReason, Conn } from "./connection.ts";
 import { DedupCache } from "./dedup.ts";
 import { FactWriter } from "./fact-writer.ts";
+import { emitFocusBusEvents } from "./focus-bus.ts";
 import { consoleLogger, type Logger } from "./logger.ts";
 import { createLookSync } from "./look-sync.ts";
 import { createMediaGrants } from "./media-grants.ts";
@@ -90,6 +97,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const closed = await closeStaleZoneVisits({ db });
   if (closed > 0) log.warn(`closed ${closed} stale zone_visits left open by a previous run`);
+  const closedFocus = await closeStaleFocusSessions({ db });
+  if (closedFocus > 0) log.warn(`closed ${closedFocus} stale focus_sessions left open by a previous run`);
 
   const sendBytes = (conn: Conn, bytes: Uint8Array) => {
     if (conn.state === "closed") return;
@@ -151,6 +160,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     writer,
     dedup,
     userTopic,
+    userConns,
     sendBytes,
     encode,
     onOutgoing: mediaGrants.notify,
@@ -184,6 +194,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
         },
       });
     }
+    emitFocusBusEvents(opts.bus, newId, log, written);
   };
   const revokeMedia = mediaGrants.revokeMembership;
   const membership = createMembershipCheck({ db, log, now, runtimes, closeConn, revokeMedia });

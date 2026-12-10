@@ -31,23 +31,30 @@ export interface SpaceRuntimesDeps {
   writer: FactWriter;
   dedup: DedupCache;
   userTopic: UserTopic;
+  userConns: ReadonlyMap<string, ReadonlySet<Conn>>;
   sendBytes: (conn: Conn, bytes: Uint8Array) => void;
   encode: (msg: ServerMessage) => Uint8Array | null;
   onOutgoing: (rt: SpaceRuntime, outgoing: Outgoing[]) => void;
 }
 
 export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
-  const { db, log, newId, random, now, writer, dedup, userTopic, sendBytes, encode, onOutgoing } = d;
+  const { db, log, newId, random, now, writer, dedup, userTopic, userConns, sendBytes, encode, onOutgoing } = d;
   const ready = new Map<string, SpaceRuntime>();
   const creating = new Map<string, Promise<SpaceRuntime>>();
   const pendingTopics = new Set<Promise<void>>();
 
-  const persistable = (rt: SpaceRuntime, f: SimFact): boolean => {
+  const normalizeFact = (rt: SpaceRuntime, f: SimFact): SimFact | null => {
     if (f.kind === "chat_sent") {
       const m = f.chatMessage;
-      return m.channel !== "zone" || (m.zoneId !== null && rt.persistedZoneIds.has(m.zoneId));
+      return m.channel !== "zone" || (m.zoneId !== null && rt.persistedZoneIds.has(m.zoneId)) ? f : null;
     }
-    return rt.persistedZoneIds.has(f.zoneId);
+    if (f.kind === "zone_entered" || f.kind === "zone_left") {
+      return rt.persistedZoneIds.has(f.zoneId) ? f : null;
+    }
+    if (f.kind === "focus_started") {
+      return f.zoneId && !rt.persistedZoneIds.has(f.zoneId) ? { ...f, zoneId: null } : f;
+    }
+    return f;
   };
 
   const route = (rt: SpaceRuntime, out: Outgoing) => {
@@ -68,6 +75,10 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       for (const c of rt.conns.values()) if (c.userId !== out.to.except) sendBytes(c, bytes);
       return;
     }
+    if (msg.type === "focus:started" || msg.type === "focus:check" || msg.type === "focus:ended") {
+      for (const id of new Set(out.to.userIds)) for (const c of userConns.get(id) ?? []) sendBytes(c, bytes);
+      return;
+    }
     for (const id of out.to.userIds) {
       const c = rt.conns.get(id);
       if (c) sendBytes(c, bytes);
@@ -84,8 +95,9 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     onOutgoing(rt, res.out);
     if (res.facts.length === 0) return;
     const queued: QueuedFact[] = [];
-    for (const fact of res.facts) {
-      if (!persistable(rt, fact)) continue;
+    for (const raw of res.facts) {
+      const fact = normalizeFact(rt, raw);
+      if (!fact) continue;
       if (fact.kind === "zone_entered") {
         const id = newId();
         rt.zoneVisits.set(fact.userId, { zoneId: fact.zoneId, id });
