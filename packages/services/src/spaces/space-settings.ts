@@ -1,5 +1,5 @@
 import type { Logger } from "@xom/core/ports/logger";
-import { can, requestSpaceTimezone } from "@xom/core/rules";
+import { can, requestSpaceTimezone, settleSpaceTimezone } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { Space, UpdateSpaceRequest } from "@xom/protocol";
 import { and, eq, isNull } from "drizzle-orm";
@@ -7,7 +7,7 @@ import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { PHOTO_MAX_BYTES } from "#src/users/profile.ts";
-import { spaceTimezoneState } from "./space-timezone.ts";
+import { spaceTimezoneColumns, spaceTimezoneState } from "./space-timezone.ts";
 import { toSpace } from "./spaces.ts";
 
 const { spaces, spaceMembers } = schema;
@@ -57,6 +57,7 @@ export async function updateSpace(
         throw new AppError("validation_failed", "Xóm riêng tư chỉ vào được bằng lời mời.", {
           field: "joinPolicy",
         });
+      // TODO(spec/02 §2.3): accept approval once the join request flow of #124 is built
       if (input.joinPolicy === "approval")
         throw new AppError("validation_failed", "Chưa hỗ trợ duyệt người xin vào xóm.", {
           field: "joinPolicy",
@@ -76,14 +77,8 @@ export async function updateSpace(
           throw new AppError("quota_exceeded", "Mỗi ngày chỉ đổi múi giờ của xóm một lần.", {
             field: "timezone",
           });
-        if (request.outcome === "changed" || request.state !== state) {
-          set.timezone = request.state.timezone;
-          set.timezoneChangedAt =
-            request.state.timezoneChangedAt === null ? null : new Date(request.state.timezoneChangedAt);
-          set.pendingTimezone = request.state.pendingTimezone;
-          set.timezoneEffectiveAt =
-            request.state.timezoneEffectiveAt === null ? null : new Date(request.state.timezoneEffectiveAt);
-        }
+        if (request.outcome === "changed" || request.state !== state)
+          Object.assign(set, spaceTimezoneColumns(request.state));
       }
     }
 
@@ -107,6 +102,11 @@ export async function updateSpace(
     }
 
     if (Object.keys(set).length === 0) return { row: space, role, oldPhotoKey: null };
+    const stored = spaceTimezoneState(space);
+    if (stored && set.timezone === undefined) {
+      const settled = settleSpaceTimezone(stored, now.getTime());
+      if (settled !== stored) Object.assign(set, spaceTimezoneColumns(settled));
+    }
     const [row] = await tx
       .update(spaces)
       .set({ ...set, updatedAt: now })

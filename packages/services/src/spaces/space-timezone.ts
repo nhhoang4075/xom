@@ -21,6 +21,15 @@ export function spaceTimezoneState(row: SpaceTimezoneColumns): SpaceTimezoneStat
   };
 }
 
+export function spaceTimezoneColumns(state: SpaceTimezoneState): SpaceTimezoneColumns {
+  return {
+    timezone: state.timezone,
+    timezoneChangedAt: state.timezoneChangedAt === null ? null : new Date(state.timezoneChangedAt),
+    pendingTimezone: state.pendingTimezone,
+    timezoneEffectiveAt: state.timezoneEffectiveAt === null ? null : new Date(state.timezoneEffectiveAt),
+  };
+}
+
 export function effectiveSpaceTimezone(row: SpaceTimezoneColumns, now: number): string | null {
   const state = spaceTimezoneState(row);
   return state ? settleSpaceTimezone(state, now).timezone : null;

@@ -148,6 +148,29 @@ describe("F-ADM-03 xóm time zone (spec/02 §6.5)", () => {
     );
   });
 
+  test("a matured pending time zone is read as effective and saved by the next write of any field", async () => {
+    clock.set(new Date("2026-12-08T10:00:00+07:00"));
+    const f = await fixture();
+    await updateSpace(run(), f.owner, f.spaceId, { timezone: "Asia/Tokyo" });
+
+    clock.set(new Date("2026-12-09T08:00:00+07:00"));
+    expect((await getSpace(deps, f.spaceId, f.owner)).timezone).toBe("Asia/Tokyo");
+    await updateSpace(run(), f.owner, f.spaceId, {});
+    const [untouched] = await deps.db.select().from(spaces).where(eq(spaces.id, f.spaceId));
+    expect(untouched).toMatchObject({ timezone: "Asia/Ho_Chi_Minh", pendingTimezone: "Asia/Tokyo" });
+
+    const renamed = await updateSpace(run(), f.admin, f.spaceId, { name: "Xóm đổi tên" });
+    expect(renamed.timezone).toBe("Asia/Tokyo");
+    const [saved] = await deps.db.select().from(spaces).where(eq(spaces.id, f.spaceId));
+    expect(saved).toMatchObject({
+      name: "Xóm đổi tên",
+      timezone: "Asia/Tokyo",
+      pendingTimezone: null,
+      timezoneEffectiveAt: null,
+    });
+    expect(saved?.timezoneChangedAt?.toISOString()).toBe(new Date("2026-12-08T10:00:00+07:00").toISOString());
+  });
+
   test("concurrent changes on one day: exactly one succeeds", async () => {
     clock.set(new Date("2026-12-08T10:00:00+07:00"));
     const f = await fixture();
