@@ -267,7 +267,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 
 Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core loop to see the shape of the product early; the in-depth features of each area go to later versions. The §4 rule stays: "minimal" means fewer features, not behaviour different from the spec; every feature that entered v1 is done completely according to its acceptance criteria.
 
-**Core loop of v1**: enter a xóm, walk around and see each other, talk (chat, hear each other when close), do things together (whiteboard, documents, focus). No Xu, fund, shop or xóm level yet.
+**Core loop of v1**: enter a xóm, walk around and see each other, talk (chat, hear each other when close), do things together (whiteboard, documents, focus). No Xu, fund, shop or xóm level in the v1 table below; the economy is scheduled right after it, in the three phases listed under the table.
 
 | Area | In v1 (27 P0) | P0 left for later versions (24) |
 |---|---|---|
@@ -280,10 +280,21 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 | CHT | 01, 02, 03, 04 | — |
 | FIL | 01 document cabinet, 04 deletion | 02 room shelf |
 | FOC | 01, 02 | — |
-| ECO | — | 01–06 (wallet, rewards, fund, shop, voting, fund ledger) |
-| GAM | — | 01 xóm level, 02 gatherings, 03 construction projects |
+| ECO | — | 01–04 and 06 (wallet, rewards, fund, shop, fund ledger) scheduled in phases A–C below; 05 voting later |
+| GAM | — | 01 xóm level and 02 gatherings scheduled in phases A–B below; 03 construction projects later |
 
-- **No economy in v1**: focus sessions (F-FOC-01) still run but no Xu is computed yet; acceptance criteria that mention Xu, the fund or rewards apply only when a later version does ECO/GAM.
+- **No economy in the v1 table**: focus sessions (F-FOC-01) still run but no Xu is computed until phase A starts; acceptance criteria that mention Xu, the fund or rewards apply from the phase that builds them.
+- **Economy phases** (scheduled by the project owner on 10/12/2026, see `_decisions.md`; each phase is one or more PRs per feature code):
+
+| Phase | Content | Features |
+|---|---|---|
+| A: earning | worker consumers with the daily cap (Redis `cap:*`), rewards from gatherings and whiteboard contributions, `wallet:changed`, the wallet endpoints; the focus reward joins when F-FOC-01 emits `focus.ended` | F-ECO-01, F-ECO-02 (partly), F-GAM-02 |
+| B: fund | the fund, contribution and fund ledger endpoints, xóm level from total contributions | F-ECO-03, F-ECO-06, F-GAM-01 |
+| C: shop | the purchase endpoint: the Owner/Admin buys an item up to 500 Xu from the fund and places it, `item.purchased` | F-ECO-04 |
+
+  **Logic only**: the phases cover the worker, services, REST endpoints and realtime messages; the web screens of the economy (wallet chip and page, fund panel, shop) are not part of them and are built later by the project owner.
+
+  Later: F-ECO-05 voting and so the purchase of items above 500 Xu, F-GAM-03, F-ECO-07–09, and every P1/P2 of ECO and GAM.
 - **All P1 and P2 belong to later versions by default**, except the parts already finished, which stay in the code.
 - Parts already built that belong to later versions (wallet and ledger, follows and feed, pure-rule items in `packages/core`, moderation, the join request/approval flow in the contract…) **stay as they are**, not yet wired into the v1 UI.
 
@@ -312,7 +323,7 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 
 ## 7. Roadmap (14 weeks, 7 sprints)
 
-> The table below is the original roadmap. From 24/10/2026 the order of work follows §4.15: finish v1 first; the ECO and GAM features and the remaining in-depth parts of S2–S5 are done in later versions, not yet scheduled.
+> The table below is the original roadmap. From 24/10/2026 the order of work follows §4.15: finish v1 first; the ECO and GAM features scheduled in §4.15 (phases A–C) come right after the v1 core loop; the remaining in-depth parts of S2–S5 are done in later versions, not yet scheduled.
 
 | Sprint | Weeks | Goal | Features |
 |---|---|---|---|
@@ -359,3 +370,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.9 | 07/12/2026 | Security and F-MED-02: the LiveKit token lives 10 minutes (decided by the project owner, see `_decisions.md`) |
 | 0.10 | 07/12/2026 | F-ADM-04: the zone mode is no longer a setting (decided by the project owner, see `_decisions.md`) |
 | 0.11 | 08/12/2026 | F-COL-01 and S0: the whiteboard is drawn with Excalidraw instead of tldraw (decided by the project owner, see `_decisions.md`) |
+| 0.12 | 10/12/2026 | §4.15: the economy (F-ECO-01–04, 06, F-GAM-01, 02) is scheduled in phases A–C after the v1 core loop; voting and construction projects stay later (decided by the project owner, see `_decisions.md`) |

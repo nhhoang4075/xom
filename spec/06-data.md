@@ -30,7 +30,7 @@ The "Writes" column is the only app allowed to `INSERT/UPDATE/DELETE`. Other app
 | `auth_identities` | Sign-in methods | `provider` (`google` · `email` magic link, proposed), `provider_subject` | unique `(provider, provider_subject)`, unique `(user_id, provider)`; no password stored | api |
 | `refresh_tokens` | Rotating refresh tokens | `token_hash` (SHA-256), `family_id`, `expires_at`, `rotated_at`, `revoked_at` | `token_hash` unique; reusing a rotated token ⇒ revoke the whole `family_id` | api |
 | `login_tokens` | Magic link token, single use | `email`, `token_hash` (SHA-256), `redirect_path?`, `expires_at` (15 minutes), `consumed_at` | `token_hash` unique; `email` lowercase; consumed with one atomic UPDATE statement `WHERE consumed_at IS NULL AND expires_at > now` | api |
-| `idempotency_keys` | Results of requests with `Idempotency-Key` (05 §5), except Xu operations (which use `ledger_entries.idempotency_key`) | `user_id`, `key`, `operation_id`, `body_hash` (SHA-256 of the normalised body), `status_code?`, `response?` (jsonb), `created_at`, `completed_at?` | PK `(user_id, key)`; INSERT reserves the slot before running the operation, writes `status_code`/`response`/`completed_at` in the same transaction | api INSERT/UPDATE; worker DELETE of expired rows only (03 §5) |
+| `idempotency_keys` | Results of requests with `Idempotency-Key` (05 §5), including Xu operations (which also write the permanent `ledger_entries.idempotency_key`) | `user_id`, `key`, `operation_id`, `body_hash` (SHA-256 of the normalised body), `status_code?`, `response?` (jsonb), `created_at`, `completed_at?` | PK `(user_id, key)`; INSERT reserves the slot before running the operation, writes `status_code`/`response`/`completed_at` in the same transaction | api INSERT/UPDATE; worker DELETE of expired rows only (03 §5) |
 | `connection_tokens` | Token for opening the WebSocket to world, single use | `token_hash` (SHA-256), `user_id`, `space_id`, `expires_at` (30 seconds), `consumed_at` | `token_hash` unique; consumed atomically as above; no FK on `space_id` (rows live very briefly, membership is re-checked on consumption) | api INSERTs; world sets `consumed_at` (column-level exception, `03` §5) |
 
 ### Social
@@ -77,7 +77,7 @@ A `whiteboard` `SpaceItem`: `collabDocId` = `space_items.id`, so the doc name is
 | `votes` | Votes for buying large items from the fund | `item_key`, `price` (fixed at creation), `status` (`open`·`passed`·`rejected`·`expired`·`cancelled`, proposed), `required_yes`, `closes_at`, `decided_at`, `space_item_id?` | at most one `open` vote per `(space, item)`; `decided_at` present ⇔ decided | api |
 | `vote_ballots` | Ballots | PK `(vote_id, user_id)`, `approve` | one ballot per person, editable until closed | api |
 
-Idempotency keys: purchases use the `Idempotency-Key` sent by the client; rewards use a key derived from the BusEvent (`focus:{focusSessionId}`, `gathering:{gatheringId}:{userId}`…), each entry adding the suffix `:user`, `:fund`, `:xp`. A purchase after a passed vote uses `vote:{voteId}`.
+Idempotency keys: purchases and contributions use the `Idempotency-Key` sent by the client, stored in the ledger as `{operationId}:{userId}:{key}` (05 §5); rewards use a key derived from the BusEvent (`focus:{focusSessionId}`, `gathering:{gatheringId}:{userId}`…), each entry adding the suffix `:user`, `:fund`, `:xp`. A purchase after a passed vote uses `vote:{voteId}`.
 
 ### Activity
 
@@ -265,3 +265,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.10 (07/12/2026): `zones` gains unique `(space_id, lower(name))` (`0015_zone_name_unique`, F-WLD-06).
 - v0.11 (08/12/2026): worker may only delete `idempotency_keys` older than 24 hours; api keeps INSERT/UPDATE of responses (03 §5; see `_decisions.md`).
 - v0.12 (08/12/2026): `spaces` gets `pending_timezone`, `timezone_effective_at` (both null or both set); `timezone` is nullable for now, until #128 has filled every xóm (`0016_space_join_policy_timezone`; approved by the project owner in the review of #126, see `_decisions.md`).
+- v0.13 (10/12/2026): Xu operations also use `idempotency_keys`; the ledger key for a client-sent key becomes `{operationId}:{userId}:{key}` (05 §5; decided by the project owner, see `_decisions.md`).

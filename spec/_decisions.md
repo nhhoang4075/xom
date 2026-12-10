@@ -934,3 +934,21 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: Tâm điểm always showed the speaker (or the first other person) as the main tile.
 - Decision: clicking a tile in the side column, or in the grid, pins that person as the main tile; clicking the main tile removes the pin.
 - Reason: you want to look at a chosen person, for example yourself or someone who is quiet.
+
+## The economy is scheduled after the v1 core loop, in three phases (project owner decided 10/12/2026)
+
+- **Original** (decision of 24/10/2026): the whole economy (ECO-01–06) and P0 gamification (GAM-01–03) were moved to a later version, not scheduled; the wallet, fund and shop issues (#106–#108) were paused.
+- **Changed to**: the economy is scheduled right after the v1 core loop, in three phases (`01-product.md` §4.15): A earning (ECO-01, ECO-02 from gatherings and whiteboard contributions, GAM-02), B fund (ECO-03, ECO-06, GAM-01), C shop up to 500 Xu (ECO-04). Voting (ECO-05) and so the purchase of items above 500 Xu, construction projects (GAM-03), ECO-07–09 and every P1/P2 of ECO and GAM stay in later versions.
+- **Scope of the phases**: logic only (worker, services, REST endpoints, realtime messages). The web screens of the economy (wallet chip and page, fund panel, shop) are not part of them; the project owner builds them later. A pull request that mixes both is split: the logic is accepted, the screen waits (for example the `/me/wallet` page of #262).
+- **Reason**: most of the core loop is built, and the economy foundation already exists in `main` (pure rules in `packages/core`, tables, `grantReward`, `purchaseSpaceItem`, contracts); what is missing is the worker consumers, the write endpoints and the UI.
+- **Unchanged**: the P0/P1/P2 priority and the acceptance criteria of every feature; a feature that enters a phase is done completely according to its acceptance criteria.
+- **Cost**: until F-FOC-01 emits `focus.ended` the main source of Xu (focus) is missing, so early on Xu comes only from gatherings and whiteboard contributions. The remaining v1 work (document cabinet, space settings, realtime chat and focus in world, issue #105) is not finished yet and runs in parallel.
+- **Still open** (not decided here): the reply of a purchase above 500 Xu before voting exists (the contract says `202 vote_required` with a vote); the numbers marked "proposed" in `02-domain.md` §3 stay as written until real data suggests a change.
+
+## Idempotency-Key on Xu operations: two layers (project owner decided 10/12/2026)
+
+- **Original** (`05-api.md` §5, `06-data.md` §2): Xu operations stored the key only in `ledger_entries.idempotency_key`; table `idempotency_keys` was for other operations.
+- **Problem found**: the ledger has no place for the body hash or the `operationId`, so for a Xu endpoint the spec's own rows could not be met (same key with a different body or endpoint gives 409, a resend returns the exact old response, a missing key gives 400). The key was also global and raw: another user, or a key shaped like a worker reward key (`gathering:…`), could collide with it.
+- **Changed to**: every endpoint with an `Idempotency-Key` goes through the shared `idempotency_keys` flow (reserve before running, store the response in the same transaction). Xu operations also write the ledger key as `{operationId}:{userId}:{key}` in that transaction. The ledger key stays UNIQUE and permanent; worker rewards keep using only the ledger key derived from the BusEvent.
+- **Reason**: the table is cleaned after 24 hours, so the ledger key is the only guard against a second charge on a late resend, and the table gives all endpoints the same behaviour.
+- **Cost**: one more row per Xu request, in the same transaction; no migration.
