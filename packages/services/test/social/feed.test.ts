@@ -47,6 +47,41 @@ describe("feed", () => {
     expect(new Set(seen)).toEqual(new Set(mine));
   });
 
+  test("cursor keeps microsecond precision when multiple posts share a millisecond", async () => {
+    const me = await makeUser(deps.db, "feedus");
+    const timestamps = [
+      "2026-10-02T00:00:00.123100Z",
+      "2026-10-02T00:00:00.123200Z",
+      "2026-10-02T00:00:00.123300Z",
+      "2026-10-02T00:00:00.123400Z",
+      "2026-10-02T00:00:00.123500Z",
+    ];
+    const inserted: string[] = [];
+    for (const ts of timestamps) {
+      const [p] = await deps.db
+        .insert(s.posts)
+        .values({
+          authorId: me,
+          spaceId: null,
+          audience: "public",
+          body: ts,
+          createdAt: sql`${ts}::timestamptz`,
+        })
+        .returning({ id: s.posts.id });
+      inserted.push(p?.id as string);
+    }
+
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Awaited<ReturnType<typeof feedPage>> = await feedPage(deps, me, { cursor, limit: 2 });
+      seen.push(...page.posts.map((p) => p.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+
+    expect(seen).toEqual([...inserted].reverse());
+  });
+
   test("audience: what happens in a space stays in the space", async () => {
     const me = await makeUser(deps.db, "aud");
     const owner = await makeUser(deps.db, "aud");

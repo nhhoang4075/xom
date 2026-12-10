@@ -42,7 +42,10 @@ export async function feedPage(
   const after = opts.cursor ? await decodeCursor(config.cursorSecret, "feed", opts.cursor) : null;
 
   const rows = await db
-    .select()
+    .select({
+      post: posts,
+      createdAtRaw: sql<string>`${posts.createdAt}::text`,
+    })
     .from(posts)
     .where(
       and(
@@ -65,12 +68,12 @@ export async function feedPage(
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    posts: page,
+    posts: page.map((r) => r.post),
     nextCursor:
       rows.length > limit && last
         ? await encodeCursor(config.cursorSecret, "feed", {
-            sortKey: last.createdAt.toISOString(),
-            id: last.id,
+            sortKey: last.createdAtRaw,
+            id: last.post.id,
           })
         : null,
   };
