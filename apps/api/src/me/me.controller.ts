@@ -7,8 +7,10 @@ import type { Db } from "@xom/db";
 import {
   createPhotoUpload,
   getMe,
+  getMyWallets,
   getUserSettings,
   issueConnectionToken,
+  listMyLedger,
   listMySpaces,
   type ServiceConfig,
   updateMe,
@@ -102,6 +104,19 @@ export class MeController {
   async mySpaces(@AuthUserId() userId: string) {
     const out = await listMySpaces({ db: this.db }, userId);
     return contract("listMySpaces").response(out);
+  }
+
+  @Get("me/wallets")
+  async myWallets(@AuthUserId() userId: string) {
+    return contract("getMyWallets").response(await getMyWallets({ db: this.db, clock: this.clock }, userId));
+  }
+
+  @Get("me/ledger")
+  async myLedger(@Req() req: Request, @AuthUserId() userId: string) {
+    const query = contract("listMyLedger").query(req.query);
+    return contract("listMyLedger").response(
+      await listMyLedger({ db: this.db, config: this.serviceConfig }, userId, query),
+    );
   }
 
   /** `POST /connection-tokens {spaceId}`: cấp `ConnectionToken` dùng một lần, ngắn hạn, để client mở WebSocket tới world cho xóm đó (spec/04 §2, spec/05 §2). */

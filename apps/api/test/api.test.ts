@@ -17,6 +17,7 @@ import {
   completeIdempotency,
   DEFAULT_CONFIG,
   type Deps,
+  grantReward,
   reserveIdempotency,
   verifyConnectionToken,
 } from "@xom/services";
@@ -1375,6 +1376,54 @@ describe("loadConfig fails closed", () => {
     } as Parameters<typeof getClientIp>[0];
     expect(getClientIp(req, false)).toBe("10.0.0.5");
     expect(getClientIp(req, true)).toBe("198.51.100.10");
+  });
+
+  test("F-ECO-01: wallets and ledger are private, newest first, paged with a signed cursor", async () => {
+    const anonymous = client();
+    expect((await anonymous("/me/wallets")).status).toBe(401);
+    expect((await anonymous("/me/ledger")).status).toBe(401);
+    const me = await login("wallet-me@ex.vn");
+    const other = await login("wallet-other@ex.vn");
+    const empty = await me.http("/me/wallets");
+    expect(empty.status).toBe(200);
+    expect(empty.body).toEqual({ coins: 0, xp: 0, userLevel: 1, nextLevelXp: 100, todayEarnedCoins: 0 });
+    for (const [who, coins] of [
+      [me, 5],
+      [me, 6],
+      [me, 7],
+      [other, 99],
+    ] as const) {
+      await grantReward(deps, {
+        userId: who.auth.user.userId,
+        spaceId: null,
+        reason: "gathering",
+        coins,
+        xp: coins,
+        idempotencyKey: `wallet-test:${Bun.randomUUIDv7()}`,
+      });
+    }
+    const wallets = await me.http("/me/wallets");
+    expect(wallets.body).toMatchObject({ coins: 18, xp: 18, userLevel: 1, todayEarnedCoins: 18 });
+    const first = await me.http("/me/ledger?currency=coin&limit=2");
+    expect(first.status).toBe(200);
+    expect(first.body.items.map((e: { delta: number }) => e.delta)).toEqual([7, 6]);
+    expect(first.body.nextCursor).toBeTruthy();
+    const second = await me.http(
+      `/me/ledger?currency=coin&limit=2&cursor=${encodeURIComponent(first.body.nextCursor)}`,
+    );
+    expect(second.body.items.map((e: { delta: number }) => e.delta)).toEqual([5]);
+    expect(second.body.nextCursor).toBeNull();
+    const all = await me.http("/me/ledger");
+    expect(all.body.items).toHaveLength(6);
+    expect(all.body.items.every((e: { ownerId: string }) => e.ownerId === me.auth.user.userId)).toBe(true);
+    const forged = await me.http(`/me/ledger?cursor=${encodeURIComponent(`${first.body.nextCursor}x`)}`);
+    expect(forged.status).toBe(400);
+    expect((await me.http("/me/ledger?cursor=garbage")).status).toBe(400);
+    const stolen = await other.http(`/me/ledger?cursor=${encodeURIComponent(first.body.nextCursor)}`);
+    expect(stolen.status).toBe(200);
+    expect(stolen.body.items.every((e: { ownerId: string }) => e.ownerId === other.auth.user.userId)).toBe(
+      true,
+    );
   });
 
   test("rate limit keys never carry a raw email or feed token", () => {
