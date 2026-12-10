@@ -17,6 +17,7 @@ Purpose: the REST API (NestJS on Bun). It checks each request against the contra
 | `health/` | `GET /v1/health`. |
 | `media/` | `POST /spaces/:spaceId/media-tokens` (see `media/README.md`). |
 | `collab/` | `GET /spaces/:spaceId/collab-docs`, `GET` and `PUT /spaces/:spaceId/whiteboard-library` (see `collab/README.md`). |
+| `economy/` | `GET /spaces/:spaceId/fund`, `GET /spaces/:spaceId/ledger`, `POST /spaces/:spaceId/fund/contributions` (see `economy/README.md`). |
 | `me/` | `GET/PATCH /me`, `POST /me/photo-uploads`, `GET/PATCH /me/settings`, `GET /me/spaces`, `POST /connection-tokens`. |
 | `photos/` | `GET /photos/*key` redirects public profile photo keys to a signed object-store read URL. |
 | `spaces/` | Spaces, members, member settings, invites (see `spaces/README.md`). |

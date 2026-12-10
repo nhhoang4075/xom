@@ -16,6 +16,8 @@ import { CollabController } from "#src/collab/collab.controller.ts";
 import { CollabModule } from "#src/collab/collab.module.ts";
 import { type ApiConfig, loadConfig } from "#src/config/config.ts";
 import { portsModule } from "#src/config/ports.module.ts";
+import { EconomyController } from "#src/economy/economy.controller.ts";
+import { EconomyModule } from "#src/economy/economy.module.ts";
 import { HealthController } from "#src/health/health.controller.ts";
 import { HealthModule } from "#src/health/health.module.ts";
 import { MeController } from "#src/me/me.controller.ts";
@@ -47,6 +49,7 @@ export const API_CONTROLLERS = [
   BoardPagesController,
   ChatController,
   CollabController,
+  EconomyController,
   JwksController,
   HealthController,
   MeController,
@@ -71,6 +74,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       AuthModule,
       ChatModule,
       CollabModule,
+      EconomyModule,
       HealthModule,
       MeModule,
       MediaModule,
