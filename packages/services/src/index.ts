@@ -13,6 +13,7 @@ export * from "#src/economy/errors.ts";
 export * from "#src/economy/my-wallet.ts";
 export * from "#src/economy/purchase.ts";
 export * from "#src/economy/reconcile.ts";
+export * from "#src/economy/reward-engine.ts";
 export * from "#src/economy/rewards.ts";
 export * from "#src/economy/wallets.ts";
 export * from "#src/media/media-grant.ts";

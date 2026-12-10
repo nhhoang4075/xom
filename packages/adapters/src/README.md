@@ -7,7 +7,7 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
 | File | Implements or provides | Port |
 | --- | --- | --- |
 | `index.ts` | Barrel of the package. Re-exports every adapter module, plus `AppEnv`, `appEnv`, `Env`, `requireSecret` from `env.ts` (not `need` or `isLocal`). | all |
-| `create-adapters.ts` | `createMailer`, `createHumanCheck`, `createMedia`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `createAdapters`, and the `Adapters` bundle passed to the services' `Deps`. | all |
+| `create-adapters.ts` | `createMailer`, `createHumanCheck`, `createMedia`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createRewardCapStore`, `createEventBus`, `createJobQueue`, `createAdapters`, and the `Adapters` bundle passed to the services' `Deps`. | all |
 | `env.ts` | `Env` (map of name to value, usually `process.env`), `AppEnv`, `need`, `appEnv`, `isLocal`, `requireSecret`. | none |
 | `base64url.ts` | `toBase64Url`, `fromBase64Url`: unpadded base64url. Used by `ids/` for tokens. | none |
 

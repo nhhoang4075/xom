@@ -1,8 +1,9 @@
-import { createEventBus, createJobQueue, wallClock } from "@xom/adapters";
+import { createEventBus, createJobQueue, createRewardCapStore, randomIds, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
+import { startGatheringCloseJob } from "#src/jobs/gathering-close.ts";
 import { repeatsCleanup, startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
 import { consoleLogger } from "#src/logger.ts";
 
@@ -11,15 +12,22 @@ const { db, close } = createDb(config.databaseUrl);
 // Throws at boot when staging/production has no real EVENT_BUS (never falls back to the in-memory bus there).
 const bus = createEventBus(process.env);
 const jobQueue = createJobQueue(process.env);
+const capStore = createRewardCapStore(process.env, wallClock);
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
   consoleLogger.warn("EVENT_BUS=memory: only events published inside this process are seen");
 
-const handle = await startConsumers(
-  bus,
-  registerConsumers(consumers),
-  { db, clock: wallClock, logger: consoleLogger },
-  config.consumerName,
-);
+const rewardDeps = {
+  db,
+  clock: wallClock,
+  ids: randomIds,
+  eventBus: bus,
+  capStore,
+  jobQueue,
+  logger: consoleLogger,
+};
+
+const handle = await startConsumers(bus, registerConsumers(consumers), rewardDeps, config.consumerName);
+const gatheringCloseHandle = await startGatheringCloseJob(jobQueue, rewardDeps, consoleLogger);
 const idempotencyCleanupHandle = await startIdempotencyCleanup(
   jobQueue,
   { db, clock: wallClock },
@@ -41,9 +49,10 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     if (stopping) return;
     stopping = true;
     clearInterval(keepAlive);
-    await Promise.all([handle.stop(), idempotencyCleanupHandle.stop()]); // waits for active event and job handlers
+    await Promise.all([handle.stop(), gatheringCloseHandle.stop(), idempotencyCleanupHandle.stop()]); // waits for active event and job handlers
     await bus.close?.(); // closes the Redis connection (the in-memory bus has none)
     await jobQueue.close?.();
+    await capStore.close?.();
     await close();
     process.exit(0);
   });

@@ -1,8 +1,5 @@
 import type { AnyConsumer } from "#src/consumer.ts";
+import { collabRewardsConsumer } from "#src/consumers/collab-rewards.ts";
+import { gatheringRewardsConsumer } from "#src/consumers/gathering-rewards.ts";
 
-/**
- * Mọi consumer của worker, mỗi consumer một file trong thư mục này.
- * TODO(spec/03 §6, spec/02 §3.4; issue #104): chưa có consumer nào. `focus.ended` cần dữ liệu trần ngày (Redis `cap:*`) mà
- * đề bài chưa cho dựng; xem `.claude/impl104-p1.md`.
- */
-export const consumers: readonly AnyConsumer[] = [];
+export const consumers: readonly AnyConsumer[] = [gatheringRewardsConsumer, collabRewardsConsumer];

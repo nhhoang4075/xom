@@ -21,5 +21,7 @@ export * from "./object-store/r2.ts";
 export * from "./rate-limiter/memory.ts";
 export * from "./rate-limiter/redis.ts";
 export * from "./redis/client.ts";
+export * from "./reward-cap-store/memory.ts";
+export * from "./reward-cap-store/redis.ts";
 export * from "./token-signer/eddsa.ts";
 export * from "./token-signer/jwks.ts";
