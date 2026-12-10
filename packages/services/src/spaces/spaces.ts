@@ -6,6 +6,7 @@ import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
+import { creatorTimezone, effectiveSpaceTimezone } from "#src/spaces/space-timezone.ts";
 
 import { TEMPLATE_KEYS } from "./templates.ts";
 
@@ -39,11 +40,12 @@ export async function memberCount(deps: Pick<Deps, "db">, spaceId: string): Prom
  * Cấp xóm và sao hiện là giá trị tạm (cấp 1, sao tối thiểu) cho tới khi nối với phần kinh tế; `onlineCount` luôn 0 vì presence nằm ở world.
  */
 export async function toSpace(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "clock">,
   s: SpaceRow,
   myRole: Role | null,
   knownMemberCount?: number,
 ): Promise<Space> {
+  const timezone = effectiveSpaceTimezone(s, deps.clock.now().getTime());
   return {
     spaceId: s.id,
     name: s.name,
@@ -52,6 +54,7 @@ export async function toSpace(
     templateKey: s.templateKey,
     visibility: s.visibility,
     joinPolicy: s.joinPolicy,
+    ...(timezone === null ? {} : { timezone }),
     photoKey: s.photoKey,
     // level and stars come from the economy slice; a new xóm is level 1 with the minimum rating
     spaceLevel: 1,
@@ -109,7 +112,7 @@ export async function requireMember(
  * Lỗi: khoá mẫu không có trong {@link TEMPLATE_KEYS} thì `validation_failed`; đã làm chủ đủ `maxOwnedSpaces` xóm thì `quota_exceeded`.
  */
 export async function createSpace(
-  deps: Pick<Deps, "db" | "ids" | "config">,
+  deps: Pick<Deps, "db" | "ids" | "config" | "clock">,
   userId: string,
   input: z.output<typeof CreateSpaceRequest>,
 ): Promise<Space> {
@@ -124,6 +127,7 @@ export async function createSpace(
     throw new AppError("quota_exceeded", `Bạn chỉ làm chủ tối đa ${deps.config.maxOwnedSpaces} xóm.`);
 
   const spaceId = deps.ids.uuid();
+  const timezone = await creatorTimezone(deps, userId);
   const row = await deps.db.transaction(async (tx) => {
     const [s] = await tx
       .insert(spaces)
@@ -133,6 +137,7 @@ export async function createSpace(
         description: input.description,
         visibility: input.visibility,
         templateKey: input.templateKey,
+        timezone,
         createdBy: userId,
       })
       .returning();
@@ -177,7 +182,7 @@ export function toMemberSettings(
 /**
  * Danh sách xóm mà user là thành viên kèm cài đặt trong xóm (MemberSettings). Xóm ghim lên đầu, còn lại mới tham gia trước.
  */
-export async function listMySpaces(deps: Pick<Deps, "db">, userId: string) {
+export async function listMySpaces(deps: Pick<Deps, "db" | "clock">, userId: string) {
   const rows = await deps.db
     .select({
       space: spaces,
@@ -331,7 +336,7 @@ export async function updateMemberSettings(
  * Xem một xóm. Xóm `public`/`unlisted`: ai cũng xem được; `private`: chỉ thành viên, người khác nhận `not_found` để không lộ xóm có tồn tại.
  */
 export async function getSpace(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "clock">,
   spaceId: string,
   viewerId: string | null,
 ): Promise<Space> {

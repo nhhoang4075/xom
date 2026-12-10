@@ -10,6 +10,8 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 | `templates.ts` | `listTemplates`, `maxMembersOf`, `TEMPLATE_KEYS` | The four public templates (`spec/12` §8) and each template's member limit. |
 | `discovery.ts` | `listSpaces`, `joinSpace` | Discovering public spaces and joining one without an invite. |
 | `zones.ts` | `listZones` | The zones of a space for its members. |
+| `space-settings.ts` | `updateSpace` | `PATCH /spaces/:spaceId` (F-ADM-01, F-ADM-03). |
+| `space-timezone.ts` | `spaceTimezoneState`, `spaceTimezoneColumns`, `effectiveSpaceTimezone`, `creatorTimezone` | Reading and writing the xóm time zone columns, and the creator's time zone. |
 | `members.ts` | `listMembers`, `updateMemberRole`, `removeMember`, `loadMember`, `toMember` | Member list, role changes, leaving and being removed. |
 | `zones.ts` | `renameZone` | Renames a zone and publishes `zone.configured`. |
 | `member-left.ts` | `publishMemberLeft` (internal) | Publishes the `member.left` BusEvent after a removal or leave. |
@@ -33,6 +35,19 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 - `memberCounts` counts the members of many spaces in one `GROUP BY` query; a space with no members is missing from the result. `listMySpaces` and `listSpaces` use it.
 - `listMySpaces` shows pinned spaces first, then newest by join date.
 - `getSpace`: public and unlisted spaces are visible to anyone; a private one only to members, others get `not_found`.
+- `toSpace` returns `joinPolicy` and the effective `timezone`: a pending time zone whose `timezone_effective_at` has passed is already the effective one when read (`settleSpaceTimezone`), even before a write stores it. A xóm with no time zone (a row inserted without one) has no `timezone` in the DTO.
+- `createSpace` stores the creator's effective time zone (`user_settings.settings.timeZone`). It is read with `matchTimeZone`, as `UserSettings` reads it: letter case is ignored and an alias becomes its canonical name (`asia/saigon` gives `Asia/Ho_Chi_Minh`); an unknown or missing value gives `Asia/Ho_Chi_Minh`, the default of `UserSettings.timeZone`. Migration `0017_backfill_space_timezone` applies the same rule once to every existing xóm, from its owner.
+
+## Editing a xóm (`updateSpace`)
+
+- One transaction locks the `spaces` row (`FOR UPDATE`), so two changes at once cannot both pass the once-a-day limit. Missing or deleted xóm: `not_found`; an outsider of a private xóm: `not_found`; another outsider, `member` or `guest`: `forbidden` (`space.update`, owner and admin).
+- `name`, `description`, `visibility`: owner and admin.
+- `slug`: needs xóm level 3 (spec/05 §8). The xóm level stays 1 until GAM-01 (not in v1), so any new slug gives 403 `level_required`; sending the current slug changes nothing.
+- `joinPolicy`: only for `public` and `unlisted` (spec/02 §2.3); with `private` (stored or sent in the same request) it gives `validation_failed`. `approval` gives `validation_failed` too: TODO(spec/02 §2.3) the approval flow (#124) is not in v1.
+- `timezone`: owner only (`forbidden` for admin). The rule is `requestSpaceTimezone` in `packages/core`: at most once per day of the effective time zone, over the limit 409 `quota_exceeded`; the new value is stored in `pending_timezone` with `timezone_effective_at` = the next 00:00 of the old time zone, and `timezone_changed_at` = now. The response shows the time zone still in effect. A xóm with no time zone takes the requested one at once.
+- `photoKey`: `null` removes the photo; otherwise it must be `spaces/{spaceId}/photo/{uuid}.webp` of this xóm (spec/06 R2), exist in the object store, be at most 2 MB and be `image/webp`, else `validation_failed`. After the commit the old object is deleted; a failed delete is only logged. There is no upload endpoint for xóm photos yet.
+- A pending time zone is settled when read (`effectiveSpaceTimezone`, the one function every reader uses): once `timezone_effective_at` has passed, `Space.timezone` is the new one. The next write of the row (any field) also saves the settled columns. There is no worker job for it.
+- A request that changes nothing returns the xóm without writing.
 
 ## Templates
 

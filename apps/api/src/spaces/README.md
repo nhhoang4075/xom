@@ -21,6 +21,7 @@ Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-
 | `GET /spaces/:spaceId/zones` | user | Zones of the space, for members. |
 | `POST /spaces` | user | Creates a space; the creator becomes `owner`. Needs an `Idempotency-Key` (handled by `IdempotencyInterceptor`). |
 | `GET /spaces/:spaceId` | optional | Space info. Who may see it depends on `visibility` and the viewer. |
+| `PATCH /spaces/:spaceId` | user | Edits name, description, visibility, slug (403 `level_required` until xóm level 3), `joinPolicy` (`open` only for now), `timezone` (owner only, once a day, 409 `quota_exceeded`) and the photo. Answers the `Space`. |
 | `PATCH /spaces/:spaceId/zones/:zoneId` | user | Renames a zone; owner or admin. 409 if the name is taken. |
 | `GET /spaces/:spaceId/members` | user | Members, filtered by `role`, paged with a cursor. |
 | `GET /spaces/:spaceId/members/me/settings` | user | The caller's member settings. |

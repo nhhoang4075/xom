@@ -952,3 +952,15 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - **Changed to**: every endpoint with an `Idempotency-Key` goes through the shared `idempotency_keys` flow (reserve before running, store the response in the same transaction). Xu operations also write the ledger key as `{operationId}:{userId}:{key}` in that transaction. The ledger key stays UNIQUE and permanent; worker rewards keep using only the ledger key derived from the BusEvent.
 - **Reason**: the table is cleaned after 24 hours, so the ledger key is the only guard against a second charge on a late resend, and the table gives all endpoints the same behaviour.
 - **Cost**: one more row per Xu request, in the same transaction; no migration.
+
+## Editing a xóm: open points of #128 (project owner decided 10/12/2026)
+
+nhhoang4075 approved the seven points Bảo raised on #128 (comment on #128, 10/12/2026). The spec (`02-domain.md` §2.3 and §6.5, `05-api.md` `PATCH /spaces/:spaceId`) did not state them.
+
+- **Creator's time zone that is not a known name.** Original: not stated. Decision: match it with `matchTimeZone` (letter case ignored, alias to canonical name) first; only when nothing matches use `Asia/Ho_Chi_Minh`. Never store a value that would make a response fail. Reason: same reading rule as `UserSettings.timeZone`.
+- **`joinPolicy: approval`.** Original: allowed by the contract. Decision: 400 `validation_failed` (`field: joinPolicy`) with `TODO(spec/02 §2.3)` until the join request flow (#124) is built. Reason: that flow is not in v1, and a xóm nobody can join must not be possible.
+- **`joinPolicy` on a `private` xóm** (stored as private, or set to private in the same request): 400 `validation_failed`. Reason: private xóms are invite only (`02-domain.md` §2.3).
+- **Time zone edge cases.** Sending the value already chosen changes nothing and is not counted. Going back to the effective time zone while another one is pending cancels the pending one and counts as a change. A xóm with no time zone takes the requested one at once.
+- **Pending to effective.** Original: not stated. Decision: computed on read (once `timezone_effective_at` has passed, `Space.timezone` is the new one), saved by the next write of the row; no worker job. Every reader uses the one function `effectiveSpaceTimezone`. Reason: no extra job for a value that is cheap to compute.
+- **`photoKey`.** Same rules as the profile photo: at most 2 MB, `image/webp`, must exist in the object store, the old object is deleted after the change. The endpoint that hands out an upload URL for xóm photos is separate work.
+- **`spaces.timezone` NOT NULL.** Left to a later PR; this one only fills existing xóms (`0017_backfill_space_timezone`).
