@@ -6,7 +6,9 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 
 | File | Responsibility |
 | --- | --- |
-| `index.ts` | The exported `consumers` array. It is empty: no consumer is written yet. |
+| `index.ts` | Exports the `consumers` array registered by `main.ts`. |
+| `gathering-rewards.ts` | `gatheringRewardsConsumer`: listens to `zone.left`, closes ended gatherings via `closeEndedGatherings`, and enqueues a delayed `gathering-close` job when a gathering is still within the 2-minute dip tolerance. |
+| `collab-rewards.ts` | `collabRewardsConsumer`: listens to `collab.contributed` and rewards participants of matching closed gatherings once per gathering. |
 
 ## Adding a consumer
 
