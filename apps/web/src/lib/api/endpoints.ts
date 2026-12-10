@@ -4,11 +4,9 @@ import type {
   EmailLoginResult,
   Invite,
   InvitePreview,
-  LedgerEntry,
   Me,
   Member,
   MemberSettings,
-  MyWallets,
   PhotoUploadRequest,
   PhotoUploadResponse,
   Profile,
@@ -52,18 +50,6 @@ export const api = {
   updateLook: (body: UpdateLookRequest) => request<Me>("PUT", "/me/look", body),
   createPhotoUpload: (req: PhotoUploadRequest) =>
     request<PhotoUploadResponse>("POST", "/me/photo-uploads", req),
-  myWallets: () => request<MyWallets>("GET", "/me/wallets"),
-  myLedger: (query: { currency?: "coin" | "xp"; cursor?: string | null; limit?: number }) => {
-    const params = new URLSearchParams();
-    if (query.currency) params.set("currency", query.currency);
-    if (query.cursor) params.set("cursor", query.cursor);
-    if (query.limit) params.set("limit", String(query.limit));
-    const qs = params.toString();
-    return request<{ items: LedgerEntry[]; nextCursor: string | null }>(
-      "GET",
-      `/me/ledger${qs ? `?${qs}` : ""}`,
-    );
-  },
   mySpaces: () => request<{ items: { space: Space; memberSettings: MemberSettings }[] }>("GET", "/me/spaces"),
   memberSettings: (spaceId: string) =>
     request<MemberSettings>("GET", `/spaces/${seg(spaceId)}/members/me/settings`),

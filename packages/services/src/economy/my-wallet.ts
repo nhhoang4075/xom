@@ -1,7 +1,7 @@
 import { dayIndex, dayStart, REWARD_RULES, userLevel, xpForLevel } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { LedgerEntry, MyWallets } from "@xom/protocol";
-import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, lt, sql } from "drizzle-orm";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { toUserSummary } from "#src/users/profile.ts";
@@ -23,7 +23,9 @@ export async function getMyWallets(deps: Pick<Deps, "db" | "clock">, userId: str
   const level = userLevel(xp);
   const { timeZone } = await getUserSettings(deps, userId);
   const now = deps.clock.now().getTime();
-  const since = new Date(dayStart(dayIndex(now, timeZone), timeZone));
+  const today = dayIndex(now, timeZone);
+  const since = new Date(dayStart(today, timeZone));
+  const until = new Date(dayStart(today + 1, timeZone));
   const [earned] = coin
     ? await deps.db
         .select({ total: sql<number>`coalesce(sum(${ledgerEntries.delta}), 0)::int` })
@@ -33,7 +35,8 @@ export async function getMyWallets(deps: Pick<Deps, "db" | "clock">, userId: str
             eq(ledgerEntries.walletId, coin.id),
             gt(ledgerEntries.delta, 0),
             inArray(ledgerEntries.reason, CAP_REASONS),
-            sql`${ledgerEntries.createdAt} >= ${since}`,
+            gte(ledgerEntries.createdAt, since),
+            lt(ledgerEntries.createdAt, until),
           ),
         )
     : [];

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { dayIndex, dayStart } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import { and, eq } from "drizzle-orm";
-import { adjustWallet, getMyWallets, grantReward, listMyLedger } from "#src/index.ts";
+import { adjustWallet, ensureWallet, getMyWallets, grantReward, listMyLedger } from "#src/index.ts";
 import { makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -41,6 +42,7 @@ describe("getMyWallets", () => {
   });
 
   test("todayEarnedCoins counts the cap-counting rewards of today in the person's time zone only", async () => {
+    clock.set(new Date());
     const userId = await makeUser(deps.db, "today");
     await earn(userId, 15, "gathering");
     await earn(userId, 3, "thanks");
@@ -48,19 +50,36 @@ describe("getMyWallets", () => {
     await adjustWallet(deps, { owner: { userId }, currency: "coin", delta: 50, idempotencyKey: key() });
     expect((await getMyWallets(deps, userId)).todayEarnedCoins).toBe(18);
     expect((await getMyWallets(deps, userId)).coins).toBe(75);
+  });
+
+  test("the day is bounded on both sides: 00:00:00 of today counts, 23:59:59 of yesterday and 00:00:00 of tomorrow do not", async () => {
+    const userId = await makeUser(deps.db, "bounds");
+    await ensureWallet(deps, { userId }, "coin");
+    const tz = "Asia/Ho_Chi_Minh";
+    const now = clock.now().getTime();
+    const start = dayStart(dayIndex(now, tz), tz);
+    const end = dayStart(dayIndex(now, tz) + 1, tz);
     const [wallet] = await deps.db
       .select({ id: schema.wallets.id })
       .from(schema.wallets)
       .where(and(eq(schema.wallets.userId, userId), eq(schema.wallets.currency, "coin")));
-    await deps.db.insert(schema.ledgerEntries).values({
-      walletId: wallet?.id as string,
-      delta: 40,
-      balanceAfter: 40,
-      reason: "gathering",
-      idempotencyKey: key(),
-      createdAt: new Date(clock.now().getTime() - 2 * 24 * 3_600_000),
-    });
-    expect((await getMyWallets(deps, userId)).todayEarnedCoins).toBe(18);
+    const at = (ms: number, delta: number) =>
+      deps.db.insert(schema.ledgerEntries).values({
+        walletId: wallet?.id as string,
+        delta,
+        balanceAfter: delta,
+        reason: "gathering",
+        idempotencyKey: key(),
+        createdAt: new Date(ms),
+      });
+    await at(start - 1000, 100);
+    await at(start, 10);
+    await at(end - 1000, 20);
+    await at(end, 1000);
+    clock.set(new Date(start + 60_000));
+    expect((await getMyWallets(deps, userId)).todayEarnedCoins).toBe(30);
+    clock.set(new Date(end + 60_000));
+    expect((await getMyWallets(deps, userId)).todayEarnedCoins).toBe(1000);
   });
 });
 
