@@ -1,6 +1,8 @@
 import type {
+  ChatMessageDto,
   ConnectionTokenResponse,
   CreateSpaceRequest,
+  DmThread,
   EmailLoginResult,
   Invite,
   InvitePreview,
@@ -99,4 +101,39 @@ export const api = {
       }[];
       nextCursor: string | null;
     }>("GET", `/users/${seg(userId)}/following${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
+  listSpaceChat: (
+    spaceId: string,
+    opts: { channel: "space" | "zone"; zoneId?: string; cursor?: string; limit?: number },
+  ) => {
+    const params = new URLSearchParams({ channel: opts.channel });
+    if (opts.zoneId) params.set("zoneId", opts.zoneId);
+    if (opts.cursor) params.set("cursor", opts.cursor);
+    if (opts.limit !== undefined) params.set("limit", String(opts.limit));
+    return request<{ items: ChatMessageDto[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/chat-messages?${params.toString()}`,
+    );
+  },
+  listDmThreads: (opts?: { cursor?: string; limit?: number }) => {
+    const params = new URLSearchParams();
+    if (opts?.cursor) params.set("cursor", opts.cursor);
+    if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
+    const qs = params.toString();
+    return request<{ items: DmThread[]; nextCursor: string | null }>(
+      "GET",
+      `/me/dm-threads${qs ? `?${qs}` : ""}`,
+    );
+  },
+  listDmMessages: (userId: string, opts?: { cursor?: string; limit?: number }) => {
+    const params = new URLSearchParams();
+    if (opts?.cursor) params.set("cursor", opts.cursor);
+    if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
+    const qs = params.toString();
+    return request<{ items: ChatMessageDto[]; nextCursor: string | null }>(
+      "GET",
+      `/me/dm-threads/${seg(userId)}${qs ? `?${qs}` : ""}`,
+    );
+  },
+  deleteChatMessage: (chatMessageId: string) =>
+    request<void>("DELETE", `/chat-messages/${seg(chatMessageId)}`),
 };
