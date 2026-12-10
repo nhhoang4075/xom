@@ -342,15 +342,19 @@ export const activityEndpoints = [
     tag: tagF,
     summary: "Files in the cabinet (empty zoneId) or on a zone's shelf",
     auth: "user",
-    permission: "member/guest; shelf: can enter the zone",
+    permission: "member/guest; shelf: can enter the zone; deleted=true: owner/admin",
     params: SpaceParams,
     query: z.object({
       zoneId: Id.optional(),
       source: z.enum(FILE_SOURCES).optional(),
       pinned: z.stringbool().optional(),
+      q: z.string().trim().min(1).max(100).optional(),
+      deleted: z.stringbool().optional(),
       ...CursorQuery.shape,
     }),
     response: page(FileDto),
+    notes:
+      "q: the file name contains it, letter case ignored. deleted=true: only files deleted within the last 30 days (the trash), owner/admin only, otherwise 403.",
   }),
   defineEndpoint({
     operationId: "getFileQuota",
@@ -408,6 +412,19 @@ export const activityEndpoints = [
     permission: "same as pinning",
     params: FileParams,
     response: FileDto,
+  }),
+  defineEndpoint({
+    operationId: "restoreFile",
+    method: "POST",
+    path: "/files/:fileId/restore",
+    tag: tagF,
+    summary: "Restore a deleted file within 30 days",
+    auth: "user",
+    permission: "owner/admin",
+    params: FileParams,
+    response: FileDto,
+    notes:
+      "409 conflict when the file is not deleted; 404 not_found when it was deleted more than 30 days ago. Soft-deleted files already count toward the quota, so restoring does not change it.",
   }),
   defineEndpoint({
     operationId: "deleteFile",

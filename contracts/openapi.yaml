@@ -883,7 +883,7 @@ paths:
       tags:
         - files
       summary: "Files in the cabinet (empty zoneId) or on a zone's shelf"
-      description: "Minimum permission: member/guest; shelf: can enter the zone."
+      description: "Minimum permission: member/guest; shelf: can enter the zone; deleted=true: owner/admin.\n\nq: the file name contains it, letter case ignored. deleted=true: only files deleted within the last 30 days (the trash), owner/admin only, otherwise 403."
       x-xom-auth: user
       security:
         - bearer: []
@@ -911,6 +911,18 @@ paths:
               - upload
               - chat
         - name: pinned
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: deleted
           in: query
           required: false
           schema:
@@ -1193,6 +1205,45 @@ paths:
         - files
       summary: Unpin
       description: "Minimum permission: same as pinning."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/File"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/files/{fileId}/restore":
+    post:
+      operationId: restoreFile
+      tags:
+        - files
+      summary: Restore a deleted file within 30 days
+      description: "Minimum permission: owner/admin.\n\n409 conflict when the file is not deleted; 404 not_found when it was deleted more than 30 days ago. Soft-deleted files already count toward the quota, so restoring does not change it."
       x-xom-auth: user
       security:
         - bearer: []
