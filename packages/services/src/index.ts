@@ -54,6 +54,7 @@ export * from "#src/world/chat-messages.ts";
 export * from "#src/world/connection-token.ts";
 export * from "#src/world/dm.ts";
 export * from "#src/world/facts.ts";
+export * from "#src/world/focus-sessions.ts";
 export * from "#src/world/members.ts";
 export * from "#src/world/space-map.ts";
 export * from "#src/world/wallets.ts";

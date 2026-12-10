@@ -1,0 +1,357 @@
+import { describe, expect, test } from "bun:test";
+import {
+  FOCUS_CHECK_INTERVAL_MS,
+  FOCUS_CHECK_TIMEOUT_MS,
+  FOCUS_DISCONNECT_GRACE_MS,
+  FOCUS_MAX_MS,
+  RHYTHM_SPECS,
+  ZONE_RHYTHM_MAX_MS,
+} from "#src/rules/focus.ts";
+import { SpaceSim, TEST_MAP_DATA, TEST_ZONE_MEETING, TILE_PX } from "#src/sim/index.ts";
+
+const look = {
+  body: { itemKey: "body_01" },
+  outfit: { itemKey: "outfit_01", variant: "01" },
+  hair: { itemKey: "hair_01", variant: "01" },
+};
+
+const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+const [AN, MINH, LAN, VISITOR] = [uid(1), uid(2), uid(3), uid(4)];
+const T0 = 1_700_000_000_000;
+
+function makeSim() {
+  let idN = 0;
+  let seed = 7;
+  return new SpaceSim({
+    spaceId: uid(900),
+    map: TEST_MAP_DATA,
+    newId: () => `0198c000-0000-7000-8000-${String(++idN).padStart(12, "0")}`,
+    random: () => {
+      seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+      return seed / 2_147_483_648;
+    },
+  });
+}
+
+function joinInLobby(
+  sim: SpaceSim,
+  userId: string,
+  role: "owner" | "admin" | "member" | "guest" = "member",
+  isVisitor = false,
+) {
+  return sim.join(
+    {
+      userId,
+      handle: `u_${userId.slice(-4)}`,
+      displayName: userId.slice(-4),
+      look,
+      role,
+      isVisitor,
+    },
+    T0,
+  );
+}
+
+function joinInMeeting(
+  sim: SpaceSim,
+  userId: string,
+  role: "owner" | "admin" | "member" | "guest" = "member",
+  isVisitor = false,
+) {
+  const zone = TEST_MAP_DATA.zones.find((z) => z.zoneId === TEST_ZONE_MEETING);
+  if (!zone) throw new Error("meeting zone missing");
+  return sim.join(
+    {
+      userId,
+      handle: `u_${userId.slice(-4)}`,
+      displayName: userId.slice(-4),
+      look,
+      role,
+      isVisitor,
+      savedPosition: {
+        x: (zone.rect.tx + 2) * TILE_PX,
+        y: (zone.rect.ty + 2) * TILE_PX,
+      },
+    },
+    T0,
+  );
+}
+
+describe("SpaceSim focus sessions (spec/04 §10)", () => {
+  test("start, stop, duplicate focus_active, and focus_not_active", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+
+    const noStop = sim.handle(AN, { type: "focus:stop", clientMsgId: "stop-000001" }, T0);
+    expect(noStop.out[0]?.message).toMatchObject({
+      type: "message:rejected",
+      refType: "focus:stop",
+      code: "focus_not_active",
+      clientMsgId: "stop-000001",
+    });
+
+    const started = sim.handle(
+      AN,
+      { type: "focus:start", clientMsgId: "start-000001", rhythm: "25_5", label: "Code" },
+      T0,
+    );
+    const ackMsg = started.out.find((o) => o.message.type === "message:acked")?.message;
+    const focusMsg = started.out.find((o) => o.message.type === "focus:started")?.message;
+    expect(ackMsg?.type).toBe("message:acked");
+    expect(focusMsg?.type).toBe("focus:started");
+    const sessionId = ackMsg?.type === "message:acked" ? ackMsg.refId : undefined;
+    expect(sessionId).toBeDefined();
+    expect(started.facts).toEqual([
+      {
+        kind: "focus_started",
+        focusSessionId: sessionId ?? "",
+        userId: AN,
+        rhythm: "25_5",
+        zoneId: null,
+        startedAt: T0,
+      },
+    ]);
+    expect(sim.avatarOf(AN)?.presence.activity).toBe("focusing");
+
+    const dup = sim.handle(
+      AN,
+      { type: "focus:start", clientMsgId: "start-000002", rhythm: "free" },
+      T0 + 1000,
+    );
+    expect(dup.out[0]?.message).toMatchObject({
+      type: "message:rejected",
+      code: "focus_active",
+      clientMsgId: "start-000002",
+    });
+
+    const stopAt = T0 + 30 * 60_000;
+    const stopped = sim.handle(AN, { type: "focus:stop", clientMsgId: "stop-000002" }, stopAt);
+    const endedMsg = stopped.out.find((o) => o.message.type === "focus:ended")?.message;
+    expect(endedMsg).toMatchObject({
+      type: "focus:ended",
+      focusSessionId: sessionId,
+      reason: "stopped",
+      startedAt: T0,
+      endedAt: stopAt,
+      focusedMinutes: 25,
+    });
+    expect(stopped.facts).toEqual([
+      {
+        kind: "focus_ended",
+        focusSessionId: sessionId ?? "",
+        userId: AN,
+        rhythm: "25_5",
+        startedAt: T0,
+        endedAt: stopAt,
+        focusedSeconds: 1500,
+        focusedMinutes: 25,
+        reason: "stopped",
+      },
+    ]);
+    expect(sim.avatarOf(AN)?.presence.activity).toBeNull();
+  });
+
+  test("visitors cannot start focus sessions", () => {
+    const sim = makeSim();
+    joinInLobby(sim, VISITOR, "guest", true);
+    const res = sim.handle(VISITOR, { type: "focus:start", clientMsgId: "vis-000001", rhythm: "free" }, T0);
+    expect(res.out[0]?.message).toMatchObject({
+      type: "message:rejected",
+      code: "forbidden",
+      clientMsgId: "vis-000001",
+    });
+  });
+
+  test("60-minute check-in emits focus:check, confirm extends, missing ends with check_missed", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+    const started = sim.handle(AN, { type: "focus:start", clientMsgId: "chk-000001", rhythm: "free" }, T0);
+    const sessionId = started.out.find((o) => o.message.type === "message:acked")?.message;
+    const sid = sessionId?.type === "message:acked" ? (sessionId.refId ?? "") : "";
+
+    const checkTick = sim.tick(T0 + FOCUS_CHECK_INTERVAL_MS);
+    const checkMsg = checkTick.out.find((o) => o.message.type === "focus:check")?.message;
+    expect(checkMsg?.type).toBe("focus:check");
+    if (checkMsg?.type !== "focus:check") throw new Error("expected focus:check");
+    expect(checkMsg.focusSessionId).toBe(sid);
+    expect(checkMsg.deadline).toBe(T0 + FOCUS_CHECK_INTERVAL_MS + FOCUS_CHECK_TIMEOUT_MS);
+
+    const wrongCheck = sim.handle(
+      AN,
+      { type: "focus:confirm", focusSessionId: sid, checkId: uid(999) },
+      T0 + FOCUS_CHECK_INTERVAL_MS + 1000,
+    );
+    expect(wrongCheck.out[0]?.message).toMatchObject({ type: "message:rejected", code: "conflict" });
+
+    const confirmAt = T0 + FOCUS_CHECK_INTERVAL_MS + 60_000;
+    const confirmed = sim.handle(
+      AN,
+      { type: "focus:confirm", focusSessionId: sid, checkId: checkMsg.checkId },
+      confirmAt,
+    );
+    expect(confirmed.facts).toEqual([
+      { kind: "focus_confirmed", focusSessionId: sid, userId: AN, lastConfirmedAt: confirmAt },
+    ]);
+
+    const secondCheck = sim.tick(confirmAt + FOCUS_CHECK_INTERVAL_MS);
+    expect(secondCheck.out.some((o) => o.message.type === "focus:check")).toBe(true);
+
+    const missed = sim.tick(confirmAt + FOCUS_CHECK_INTERVAL_MS + FOCUS_CHECK_TIMEOUT_MS);
+    const ended = missed.out.find((o) => o.message.type === "focus:ended")?.message;
+    expect(ended).toMatchObject({
+      type: "focus:ended",
+      focusSessionId: sid,
+      reason: "check_missed",
+      endedAt: confirmAt,
+      focusedMinutes: 61,
+    });
+  });
+
+  test("disconnect survives within 2 min grace on reconnect and ends after 2 min", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+    sim.handle(AN, { type: "focus:start", clientMsgId: "dc-000001", rhythm: "free" }, T0);
+
+    sim.disconnect(AN, T0 + 10 * 60_000);
+    const rejoined = sim.join(
+      { userId: AN, handle: "an", displayName: "An", look, role: "member" },
+      T0 + 11 * 60_000,
+    );
+    const snap = rejoined.out.find((o) => o.message.type === "space:snapshot")?.message;
+    expect(snap?.type === "space:snapshot" && snap.self.focusSession?.rhythm).toBe("free");
+
+    sim.disconnect(AN, T0 + 20 * 60_000);
+    const expired = sim.tick(T0 + 20 * 60_000 + FOCUS_DISCONNECT_GRACE_MS);
+    const ended = expired.out.find((o) => o.message.type === "focus:ended")?.message;
+    expect(ended).toMatchObject({
+      type: "focus:ended",
+      reason: "disconnected",
+      endedAt: T0 + 20 * 60_000,
+      focusedMinutes: 20,
+    });
+  });
+
+  test("replaceFocus ends session with replaced and 12-hour cap ends automatically", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+    sim.handle(AN, { type: "focus:start", clientMsgId: "rep-000001", rhythm: "free" }, T0);
+    const replaced = sim.replaceFocus(AN, T0 + 5 * 60_000);
+    expect(replaced.out.find((o) => o.message.type === "focus:ended")?.message).toMatchObject({
+      type: "focus:ended",
+      reason: "replaced",
+      focusedMinutes: 5,
+    });
+
+    sim.handle(AN, { type: "focus:start", clientMsgId: "cap-000001", rhythm: "free" }, T0);
+    let now = T0;
+    for (let h = 1; h <= 11; h++) {
+      now = T0 + h * FOCUS_CHECK_INTERVAL_MS;
+      const chk = sim.tick(now).out.find((o) => o.message.type === "focus:check")?.message;
+      if (chk?.type === "focus:check") {
+        sim.handle(
+          AN,
+          { type: "focus:confirm", focusSessionId: chk.focusSessionId, checkId: chk.checkId },
+          now,
+        );
+      }
+    }
+    const capped = sim.tick(T0 + FOCUS_MAX_MS);
+    expect(capped.out.find((o) => o.message.type === "focus:ended")?.message).toMatchObject({
+      type: "focus:ended",
+      reason: "stopped",
+      focusedMinutes: 720,
+    });
+  });
+});
+
+describe("SpaceSim shared zone rhythm (spec/04 §10, spec/02 §4.2)", () => {
+  test("requires being in a zone and member role to start", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+    const outside = sim.handle(AN, { type: "rhythm:start", clientMsgId: "r-0000001", rhythm: "25_5" }, T0);
+    expect(outside.out[0]?.message).toMatchObject({ type: "message:rejected", code: "not_in_zone" });
+
+    joinInMeeting(sim, LAN, "guest");
+    const guestStart = sim.handle(
+      LAN,
+      { type: "rhythm:start", clientMsgId: "r-0000002", rhythm: "25_5" },
+      T0,
+    );
+    expect(guestStart.out[0]?.message).toMatchObject({ type: "message:rejected", code: "forbidden" });
+  });
+
+  test("start, join, leave, stop permissions, phase transition, and auto-stop", () => {
+    const sim = makeSim();
+    joinInMeeting(sim, AN, "member");
+    joinInMeeting(sim, MINH, "member");
+    joinInMeeting(sim, LAN, "admin");
+
+    const started = sim.handle(AN, { type: "rhythm:start", clientMsgId: "r-0000010", rhythm: "25_5" }, T0);
+    const state1 = started.out.find((o) => o.message.type === "rhythm:state")?.message;
+    expect(state1).toMatchObject({
+      type: "rhythm:state",
+      zoneId: TEST_ZONE_MEETING,
+      zoneRhythm: {
+        zoneId: TEST_ZONE_MEETING,
+        rhythm: "25_5",
+        startedBy: AN,
+        phase: "work",
+        phaseEndsAt: T0 + RHYTHM_SPECS["25_5"].workMs,
+        participantIds: [AN],
+      },
+    });
+
+    const dup = sim.handle(
+      MINH,
+      { type: "rhythm:start", clientMsgId: "r-0000011", rhythm: "50_10" },
+      T0 + 1000,
+    );
+    expect(dup.out[0]?.message).toMatchObject({ type: "message:rejected", code: "rhythm_active" });
+
+    const joined = sim.handle(MINH, { type: "rhythm:join", clientMsgId: "r-0000012" }, T0 + 2000);
+    expect(joined.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
+      zoneRhythm: { participantIds: [AN, MINH] },
+    });
+
+    const snap = sim.snapshot(MINH, T0 + 2000);
+    expect(snap.zones.find((z) => z.zoneId === TEST_ZONE_MEETING)?.zoneRhythm?.participantIds).toEqual([
+      AN,
+      MINH,
+    ]);
+
+    const minhStopDenied = sim.handle(MINH, { type: "rhythm:stop", clientMsgId: "r-0000013" }, T0 + 3000);
+    expect(minhStopDenied.out[0]?.message).toMatchObject({ type: "message:rejected", code: "forbidden" });
+
+    const breakTick = sim.tick(T0 + RHYTHM_SPECS["25_5"].workMs);
+    expect(breakTick.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
+      zoneRhythm: { phase: "break" },
+    });
+
+    sim.leave(AN, T0 + RHYTHM_SPECS["25_5"].workMs + 1000);
+    const minhStopAllowed = sim.handle(
+      MINH,
+      { type: "rhythm:stop", clientMsgId: "r-0000014" },
+      T0 + RHYTHM_SPECS["25_5"].workMs + 2000,
+    );
+    expect(minhStopAllowed.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
+      type: "rhythm:state",
+      zoneId: TEST_ZONE_MEETING,
+      zoneRhythm: null,
+    });
+
+    sim.handle(LAN, { type: "rhythm:start", clientMsgId: "r-0000015", rhythm: "50_10" }, T0 + 100_000);
+    const leftLast = sim.handle(LAN, { type: "rhythm:leave", clientMsgId: "r-0000016" }, T0 + 101_000);
+    expect(leftLast.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
+      type: "rhythm:state",
+      zoneRhythm: null,
+    });
+
+    const tStart = T0 + 200_000;
+    sim.handle(LAN, { type: "rhythm:start", clientMsgId: "r-0000017", rhythm: "50_10" }, tStart);
+    const maxTick = sim.tick(tStart + ZONE_RHYTHM_MAX_MS);
+    expect(maxTick.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
+      type: "rhythm:state",
+      zoneRhythm: null,
+    });
+  });
+});

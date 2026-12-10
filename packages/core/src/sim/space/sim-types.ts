@@ -1,8 +1,11 @@
 import type { ServerMessage } from "@xom/protocol/realtime";
+import type { FocusEndReason, Rhythm } from "#src/rules/focus.ts";
 import type { Knock, Role } from "#src/rules/zone.ts";
 import type { DoorGate, DoorHooks } from "#src/sim/door/door-gates.ts";
+import type { FocusTracker } from "#src/sim/focus/sim-focus.ts";
 import { type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
 import type { IntentState, MoveCommand } from "#src/sim/movement.ts";
+import type { ZoneRhythmRuntime } from "#src/sim/zone/zone-rhythm.ts";
 
 export const GRACE_MS = 30_000;
 export const KNOCK_MAX_DISTANCE_PX = 2 * TILE_PX;
@@ -32,7 +35,27 @@ export interface Outgoing {
 export type SimFact =
   | { kind: "zone_entered"; userId: string; zoneId: string; via: EntryVia; t: number }
   | { kind: "zone_left"; userId: string; zoneId: string; t: number }
-  | { kind: "chat_sent"; chatMessage: ChatMessage };
+  | { kind: "chat_sent"; chatMessage: ChatMessage }
+  | {
+      kind: "focus_started";
+      focusSessionId: string;
+      userId: string;
+      rhythm: Rhythm;
+      zoneId: string | null;
+      startedAt: number;
+    }
+  | { kind: "focus_confirmed"; focusSessionId: string; userId: string; lastConfirmedAt: number }
+  | {
+      kind: "focus_ended";
+      focusSessionId: string;
+      userId: string;
+      rhythm: Rhythm;
+      startedAt: number;
+      endedAt: number;
+      focusedSeconds: number;
+      focusedMinutes: number;
+      reason: FocusEndReason;
+    };
 
 export interface SimResult {
   out: Outgoing[];
@@ -156,6 +179,8 @@ export interface SimState {
   readonly chatSentAt: Map<string, number[]>;
   readonly unstuckAt: Map<string, number>;
   readonly dirtyPresence: Set<string>;
+  readonly focusTrackers: Map<string, FocusTracker>;
+  readonly zoneRhythms: Map<string, ZoneRhythmRuntime>;
   readonly doorGates: readonly DoorGate<DoorAvatar>[];
   readonly doorHooks: DoorHooks | undefined;
 }

@@ -1,6 +1,7 @@
 import type { SimFact } from "@xom/core/sim";
 import type { Deps } from "#src/shared/deps.ts";
 import { chatRow, insertChatRows } from "#src/world/chat-messages.ts";
+import { closeFocusSession, confirmFocusSession, openFocusSession } from "#src/world/focus-sessions.ts";
 import { closeZoneVisit, openZoneVisit } from "#src/world/zone-visits.ts";
 
 type ZoneVisitFact = Extract<SimFact, { kind: "zone_entered" | "zone_left" }>;
@@ -33,6 +34,27 @@ export async function writeFactBatch(deps: Pick<Deps, "db">, batch: readonly Que
           zoneId: fact.zoneId,
           userId: fact.userId,
           at: new Date(fact.t),
+        });
+      } else if (fact.kind === "focus_started") {
+        await openFocusSession(tx, {
+          id: fact.focusSessionId,
+          userId: fact.userId,
+          spaceId,
+          zoneId: fact.zoneId,
+          rhythm: fact.rhythm,
+          startedAt: new Date(fact.startedAt),
+        });
+      } else if (fact.kind === "focus_confirmed") {
+        await confirmFocusSession(tx, {
+          id: fact.focusSessionId,
+          lastConfirmedAt: new Date(fact.lastConfirmedAt),
+        });
+      } else if (fact.kind === "focus_ended") {
+        await closeFocusSession(tx, {
+          id: fact.focusSessionId,
+          endedAt: new Date(fact.endedAt),
+          endReason: fact.reason,
+          focusedSeconds: fact.focusedSeconds,
         });
       }
     }
