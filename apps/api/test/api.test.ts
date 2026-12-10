@@ -14,6 +14,7 @@ import {
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
 import {
+  adjustWallet,
   completeIdempotency,
   DEFAULT_CONFIG,
   type Deps,
@@ -1333,6 +1334,96 @@ describe("PUT /me/look", () => {
     expect((await http("/me")).body.look).toEqual(look);
     const anonymous = await client()("/me/look", { method: "PUT", json: { look } });
     expect(anonymous.status).toBe(401);
+  });
+});
+
+describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
+  test("getFund, listFundLedger and contributeToFund enforce permissions, idempotency and balance", async () => {
+    const owner = await login("fund-http-owner@ex.vn");
+    const guest = await login("fund-http-guest@ex.vn");
+    const outsider = await login("fund-http-outsider@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "fund-http-space-1" },
+      json: { name: "Xóm Quỹ", templateKey: "team_office", visibility: "private" },
+    });
+    expect(created.status).toBe(201);
+    const { spaceId } = created.body;
+    await deps.db
+      .insert(schema.spaceMembers)
+      .values({ spaceId, userId: guest.auth.user.userId, role: "guest" });
+    await adjustWallet(deps, {
+      owner: { userId: owner.auth.user.userId },
+      currency: "coin",
+      delta: 200,
+      idempotencyKey: `fund-http-seed-${owner.auth.user.userId}`,
+    });
+
+    expect((await client()(`/spaces/${spaceId}/fund`)).status).toBe(401);
+    expect((await outsider.http(`/spaces/${spaceId}/fund`)).status).toBe(404);
+    const guestFund = await guest.http(`/spaces/${spaceId}/fund`);
+    expect(guestFund.status).toBe(200);
+    expect(guestFund.body).toEqual({ balance: 0, totalContributed: 0, spaceLevel: 1, nextLevelAt: 1500 });
+
+    const missingKey = await owner.http(`/spaces/${spaceId}/fund/contributions`, {
+      method: "POST",
+      json: { amount: 50 },
+    });
+    expect([missingKey.status, missingKey.body.error.code]).toEqual([400, "idempotency_key_missing"]);
+
+    const [c1, c2] = await Promise.all([
+      owner.http(`/spaces/${spaceId}/fund/contributions`, {
+        method: "POST",
+        headers: { "Idempotency-Key": "fund-http-contrib-1" },
+        json: { amount: 120 },
+      }),
+      owner.http(`/spaces/${spaceId}/fund/contributions`, {
+        method: "POST",
+        headers: { "Idempotency-Key": "fund-http-contrib-1" },
+        json: { amount: 120 },
+      }),
+    ]);
+    expect(c1.status).toBe(201);
+    expect(c2.status).toBe(201);
+    expect(c1.body).toEqual({ balance: 120, totalContributed: 120, spaceLevel: 1, nextLevelAt: 1500 });
+    expect(c2.body).toEqual(c1.body);
+
+    const conflict = await owner.http(`/spaces/${spaceId}/fund/contributions`, {
+      method: "POST",
+      headers: { "Idempotency-Key": "fund-http-contrib-1" },
+      json: { amount: 10 },
+    });
+    expect([conflict.status, conflict.body.error.code]).toEqual([409, "idempotency_conflict"]);
+
+    const overdraw = await owner.http(`/spaces/${spaceId}/fund/contributions`, {
+      method: "POST",
+      headers: { "Idempotency-Key": "fund-http-contrib-2" },
+      json: { amount: 100 },
+    });
+    expect([overdraw.status, overdraw.body.error.code]).toEqual([409, "insufficient_funds"]);
+
+    const guestContrib = await guest.http(`/spaces/${spaceId}/fund/contributions`, {
+      method: "POST",
+      headers: { "Idempotency-Key": "fund-http-guest-1" },
+      json: { amount: 10 },
+    });
+    expect([guestContrib.status, guestContrib.body.error.code]).toEqual([403, "forbidden"]);
+
+    const guestLedger = await guest.http(`/spaces/${spaceId}/ledger`);
+    expect([guestLedger.status, guestLedger.body.error.code]).toEqual([403, "forbidden"]);
+    expect((await outsider.http(`/spaces/${spaceId}/ledger`)).status).toBe(404);
+
+    const ledger = await owner.http(`/spaces/${spaceId}/ledger`);
+    expect(ledger.status).toBe(200);
+    expect(ledger.body.items).toHaveLength(1);
+    expect(ledger.body.items[0]).toMatchObject({
+      owner: "space",
+      ownerId: spaceId,
+      currency: "coin",
+      delta: 120,
+      balanceAfter: 120,
+      reason: "fund_contribution",
+    });
   });
 });
 

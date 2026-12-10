@@ -7,6 +7,7 @@ Purpose: the Xu (coin) and XP economy: wallets, the ledger, rewards for activity
 | File | Exports | Responsibility |
 | --- | --- | --- |
 | `ledger.ts` | `Currency`, `WalletOwner`, `lockWallets`, `walletIdOf`, `post` | Internal: locks wallets and writes ledger rows. Not exported from the package index. |
+| `fund.ts` | `getFund`, `listFundLedger`, `contributeToFund`, `ContributeToFundInput` | Space fund summary (balance, total contributions, space level), member-only fund ledger with cursor pagination, and atomic member contributions to the fund (F-ECO-03, F-ECO-06). |
 | `wallets.ts` | `ensureWallet`, `adjustWallet`, `AdjustWalletInput` | Creates wallets and makes manual adjustments. |
 | `rewards.ts` | `grantReward`, `RewardInput`, `RewardResult` | Splits an activity reward between the user and the space fund, and grants XP. |
 | `my-wallet.ts` | `getMyWallets`, `listMyLedger` | Read only, for `GET /me/wallets` and `GET /me/ledger` (F-ECO-01). `getMyWallets` returns Xu, XP, `userLevel` and `nextLevelXp` from `userLevel` and `xpForLevel` (core), and `todayEarnedCoins`: the positive Xu entries of the day (from 00:00 of today, up to but not including 00:00 of tomorrow) in the person's time zone (`UserSettings.timeZone`) whose reason counts toward the daily cap (`REWARD_RULES`), so it is the figure to compare with the cap. A person with no wallet yet has zeros; nothing is created by reading. `listMyLedger` lists the entries of the person's own wallets newest first on `(created_at, id)`, with an optional `currency` and a signed cursor of kind `ledger`. |
