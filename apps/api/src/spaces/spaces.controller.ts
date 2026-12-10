@@ -144,7 +144,12 @@ export class SpacesController {
   async remove(@Req() req: Request, @AuthUserId() actor: string) {
     const p = contract("removeMember").params(req.params);
     const target = p.userId === "me" ? actor : p.userId;
-    await removeMember({ db: this.db }, actor, p.spaceId, target);
+    await removeMember(
+      { db: this.db, eventBus: this.eventBus, ids: this.ids, clock: this.clock },
+      actor,
+      p.spaceId,
+      target,
+    );
   }
 
   // ---------- invites ----------

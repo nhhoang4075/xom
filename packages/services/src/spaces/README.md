@@ -12,6 +12,7 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 | `zones.ts` | `listZones` | The zones of a space for its members. |
 | `members.ts` | `listMembers`, `updateMemberRole`, `removeMember`, `loadMember`, `toMember` | Member list, role changes, leaving and being removed. |
 | `zones.ts` | `renameZone` | Renames a zone and publishes `zone.configured`. |
+| `member-left.ts` | `publishMemberLeft` (internal) | Publishes the `member.left` BusEvent after a removal or leave. |
 | `invites.ts` | `createInvite`, `listInvites`, `revokeInvite`, `previewInvite`, `acceptInvite` | Invite links and codes. |
 
 ## Membership guard
@@ -59,6 +60,7 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 - `listMembers` lists members oldest first, with a cursor on `(joinedAt, userId)`. The cursor is signed with HMAC and does not expire. A bad cursor gives `validation_failed`; the caller must be a member. The timestamp travels as Postgres text: a JS Date would drop microseconds and repeat rows.
 - `updateMemberRole` cannot set `owner`. It checks `member.set_role` for the caller's and the target's current and new roles. No permission: `forbidden`; no target: `not_found`.
 - `removeMember` covers leaving (target is oneself) and removing someone else (needs `member.kick`). The owner cannot leave: `conflict`; ownership must be transferred first. Removal does not block re-entry; a ban is a `space_bans` row.
+- When `removeMember` really deleted a row it publishes `member.left` with reason `left` (oneself) or `removed`, so the world and the collab server close that person's connections within 2 s (spec/01 §4.11 F-ADM-05). A refused removal publishes nothing, and a bus failure is logged without failing the request: the world's periodic membership re-check is the safety net.
 - `toMember` sets `lastSeenAt` to null, because presence lives in the world.
 
 ## Zones
@@ -79,5 +81,6 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 
 - `test/spaces/spaces.test.ts`: settings, revision conflicts, role changes, kick and leave, invites (guest and admin limits), and the pin limit under concurrency (of two pins from four, exactly one succeeds). Pinned spaces come first in the list.
 - `test/spaces/zones.test.ts`: rename permissions, hidden zones, taken names including concurrent renames, and the published event.
+- `test/spaces/member-left.test.ts`: `member.left` from `removeMember`.
 - `test/spaces/members-cursor.test.ts`: cursor paging. Two members joined at the same instant are ordered by user id; a feed cursor is refused by `listMembers`.
 - `test/spaces/discovery.test.ts` and `test/spaces/templates.test.ts`: discovery, join and the member limit, open zones, the template list.
