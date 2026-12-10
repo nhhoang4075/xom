@@ -11,7 +11,8 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `loading-cover.tsx` | Cover with the xóm name and a moving bar until the first snapshot and the space are loaded. |
 | `space-error.tsx` | Full-screen errors: not a member, removed, not found, cannot enter, cannot load; always with a way back. |
 | `map-text-alternative.tsx` | `MapTextAlternative`: text version of the map for screen readers, listing rooms and people present (spec/10-ui.md section 7.2). |
-| `chat-panel.tsx` | `ChatPanel`: channel switch (Phòng, Xóm, Trực tiếp as "Sắp có"), bubbles and input. Rejected messages are turned into text by `formatChatError`. |
+| `chat-panel.tsx` | `ChatPanel`: switches between Phòng, Xóm and Trực tiếp. Shows paginated space and zone history, handles message deletion, and formats send errors with `formatChatError`. |
+| `dm-history-view.tsx` | `DmHistoryView`: shows the DM thread list and paginated conversation history in the Trực tiếp tab. |
 | `member-panel.tsx` | `MemberPanel`: members grouped by room, lobby and not in the xóm, with a name search. |
 | `knock-card.tsx` | `KnockCard` and `KnockItem`: pending requests to enter a locked room, with accept and decline; the timeout comes from `KNOCK_TTL_MS` in `@xom/core/rules`. |
 | `hud/` | Heads-up display pieces (dock, side panel, room chip, notices). See its README. |

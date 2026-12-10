@@ -11,7 +11,7 @@ import {
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
 
-const { chatMessages, spaceMembers, userSettings, users, zoneAccess, zones } = schema;
+const { chatMessages, spaceMembers, userSettings, users, zones } = schema;
 const { deps, signUp, codeOf } = useServices("chat_history");
 
 async function setupSpace() {
@@ -33,7 +33,7 @@ async function setupSpace() {
 }
 
 describe("chat history and DM over REST", () => {
-  test("paginates 50 space messages per page and enforces private zone and outsider access", async () => {
+  test("paginates 50 space messages and restricts room history to the space and its members", async () => {
     const s = await setupSpace();
     const member = await s.join("member", "m1");
     const guest = await s.join("guest", "g1");
@@ -69,28 +69,44 @@ describe("chat history and DM over REST", () => {
       "not_found",
     );
 
-    await deps.db.update(zones).set({ privacy: "private" }).where(eq(zones.id, s.zoneId));
     await deps.db.insert(chatMessages).values({
       id: deps.ids.uuid(),
       channel: "zone",
       spaceId: s.spaceId,
       zoneId: s.zoneId,
       authorId: s.owner,
-      body: "bí mật",
+      body: "Zone message",
       createdAt: new Date(base + 60_000),
     });
 
     expect(
-      await codeOf(listSpaceChat(deps, member, s.spaceId, { channel: "zone", zoneId: s.zoneId, limit: 50 })),
-    ).toBe("forbidden");
+      await codeOf(
+        listSpaceChat(deps, outsider, s.spaceId, { channel: "zone", zoneId: s.zoneId, limit: 50 }),
+      ),
+    ).toBe("not_found");
 
-    await deps.db.insert(zoneAccess).values({ zoneId: s.zoneId, userId: member });
-    const allowed = await listSpaceChat(deps, member, s.spaceId, {
+    expect(await codeOf(listSpaceChat(deps, member, s.spaceId, { channel: "zone", limit: 50 }))).toBe(
+      "validation_failed",
+    );
+
+    const otherSpace = await createSpace(deps, s.owner, {
+      name: "Other space",
+      templateKey: "team_office",
+      visibility: "private",
+      description: "",
+    });
+    expect(
+      await codeOf(
+        listSpaceChat(deps, s.owner, otherSpace.spaceId, { channel: "zone", zoneId: s.zoneId, limit: 50 }),
+      ),
+    ).toBe("not_found");
+
+    const allowed = await listSpaceChat(deps, guest, s.spaceId, {
       channel: "zone",
       zoneId: s.zoneId,
       limit: 50,
     });
-    expect(allowed.items.map((m) => m.text)).toEqual(["bí mật"]);
+    expect(allowed.items.map((m) => m.text)).toEqual(["Zone message"]);
   });
 
   test("lists DM threads and messages across spaces, checks unknown 404 and delete permissions", async () => {

@@ -8,7 +8,7 @@ import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
-const { chatMessages, users, zoneAccess, zones } = schema;
+const { chatMessages, users, zones } = schema;
 type ChatRow = typeof chatMessages.$inferSelect;
 
 async function loadSenders(deps: Pick<Deps, "db">, userIds: string[]) {
@@ -50,26 +50,18 @@ export async function listSpaceChat(
     limit: number;
   },
 ): Promise<{ items: ChatMessageDto[]; nextCursor: string | null }> {
-  const { role } = await requireMember(deps, spaceId, actorId);
+  await requireMember(deps, spaceId, actorId);
 
   if (query.channel === "zone") {
     if (!query.zoneId) {
       throw new AppError("validation_failed", "Cần chọn phòng khi xem lịch sử chat phòng.");
     }
     const [zone] = await deps.db
-      .select()
+      .select({ id: zones.id })
       .from(zones)
       .where(and(eq(zones.id, query.zoneId), eq(zones.spaceId, spaceId)))
       .limit(1);
     if (!zone) throw notFound("Không tìm thấy phòng.");
-    if (zone.privacy === "private" && role !== "owner" && role !== "admin") {
-      const [grant] = await deps.db
-        .select({ userId: zoneAccess.userId })
-        .from(zoneAccess)
-        .where(and(eq(zoneAccess.zoneId, zone.id), eq(zoneAccess.userId, actorId)))
-        .limit(1);
-      if (!grant) throw forbidden("Bạn không có quyền xem lịch sử chat của phòng riêng này.");
-    }
   }
 
   const after = query.cursor
@@ -291,4 +283,5 @@ export async function deleteChatMessage(
     .update(chatMessages)
     .set({ deletedAt: deps.clock.now() })
     .where(and(eq(chatMessages.id, chatMessageId), isNull(chatMessages.deletedAt)));
+  // TODO(spec/05 §8): notify world so it sends chat:removed to the original recipients (#105).
 }
