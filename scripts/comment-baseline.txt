@@ -12,7 +12,6 @@ apps/web/src/hooks/use-optimistic-patch.ts 8
 apps/web/src/lib/optimistic-patch.ts 17
 apps/web/src/lib/photo.ts 6
 apps/web/src/lib/world/chat-error.ts 1
-apps/web/src/lib/world/client.ts 20
 apps/web/src/providers/toast-store.ts 6
 apps/web/src/providers/toast.tsx 3
 apps/web/test/optimistic-patch.test.ts 13

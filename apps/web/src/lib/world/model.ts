@@ -30,10 +30,27 @@ interface ClientDoorSubject extends DoorZoneSubject {
 }
 
 export const DELTA_INTERVAL_MS = 1000 / 15;
+export const INTERPOLATION_DELAY_MS = 100;
 export const SNAP_DISTANCE_PX = 96;
+const MAX_INTERPOLATION_SAMPLES = 8;
 const MAX_CHAT = 200;
 
 export type Dir = (typeof DIRS)[number];
+
+export interface PositionSample {
+  x: number;
+  y: number;
+  t: number;
+}
+
+export interface PendingChatView {
+  clientMsgId: string;
+  channel: "space" | "zone";
+  zoneId: string | null;
+  senderId: string;
+  text: string;
+  createdAt: number;
+}
 
 export interface AvatarView {
   userId: string;
@@ -45,12 +62,10 @@ export interface AvatarView {
   dir: Dir;
   moving: boolean;
   look: Look;
-  fromX: number;
-  fromY: number;
   toX: number;
   toY: number;
   elevation: number;
-  t0: number;
+  samples: PositionSample[];
 }
 
 export interface ZoneView {
@@ -101,18 +116,46 @@ export function dirFromState(state: number): Dir {
 }
 
 export function positionAt(a: AvatarView, now: number): { x: number; y: number } {
-  const k = Math.min(1, Math.max(0, (now - a.t0) / DELTA_INTERVAL_MS));
-  return { x: a.fromX + (a.toX - a.fromX) * k, y: a.fromY + (a.toY - a.fromY) * k };
+  const samples = a.samples;
+  if (samples.length === 0) return { x: a.toX, y: a.toY };
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  if (!first || !last || samples.length === 1) return { x: first?.x ?? a.toX, y: first?.y ?? a.toY };
+  const renderTime = now - INTERPOLATION_DELAY_MS;
+  if (renderTime <= first.t) return { x: first.x, y: first.y };
+  if (renderTime >= last.t) return { x: last.x, y: last.y };
+  for (let i = 1; i < samples.length; i++) {
+    const prev = samples[i - 1];
+    const next = samples[i];
+    if (!prev || !next) continue;
+    if (renderTime <= next.t) {
+      const dt = next.t - prev.t;
+      const k = dt > 0 ? (renderTime - prev.t) / dt : 1;
+      return { x: prev.x + (next.x - prev.x) * k, y: prev.y + (next.y - prev.y) * k };
+    }
+  }
+  return { x: last.x, y: last.y };
 }
 
 export function retarget(a: AvatarView, x: number, y: number, now: number): void {
-  const cur = positionAt(a, now);
-  const far = Math.hypot(x - cur.x, y - cur.y) > SNAP_DISTANCE_PX;
-  a.fromX = far ? x : cur.x;
-  a.fromY = far ? y : cur.y;
+  const last = a.samples[a.samples.length - 1];
+  const far = last ? Math.hypot(x - last.x, y - last.y) > SNAP_DISTANCE_PX : false;
+  if (!last || far) {
+    a.samples = [{ x, y, t: now }];
+  } else if (now <= last.t) {
+    last.x = x;
+    last.y = y;
+  } else {
+    if (now - last.t > DELTA_INTERVAL_MS * 1.5) {
+      a.samples.push({ x: last.x, y: last.y, t: now - DELTA_INTERVAL_MS });
+    }
+    a.samples.push({ x, y, t: now });
+    if (a.samples.length > MAX_INTERPOLATION_SAMPLES) {
+      a.samples = a.samples.slice(-MAX_INTERPOLATION_SAMPLES);
+    }
+  }
   a.toX = x;
   a.toY = y;
-  a.t0 = now;
 }
 
 function viewOf(av: Avatar, now: number): AvatarView {
@@ -126,12 +169,10 @@ function viewOf(av: Avatar, now: number): AvatarView {
     dir: av.dir,
     moving: av.moving,
     look: av.look,
-    fromX: av.x,
-    fromY: av.y,
     toX: av.x,
     toY: av.y,
     elevation: av.elevation,
-    t0: now,
+    samples: [{ x: av.x, y: av.y, t: now }],
   };
 }
 
@@ -143,6 +184,7 @@ export class WorldModel {
   readonly avatars = new Map<number, AvatarView>();
   readonly zones = new Map<string, ZoneView>();
   chat: RtChatMessage[] = [];
+  pendingChat: PendingChatView[] = [];
   readonly bubbles = new Map<string, BubbleView>();
   knocks: KnockView[] = [];
   blocked: BlockedView | null = null;
@@ -211,6 +253,25 @@ export class WorldModel {
   recordPong(pong: PongReading & { late: number; slackMs?: number }, clientRecvTime: number): void {
     this.clock.recordPong(pong, clientRecvTime);
     this.lead.recordPong({ late: pong.late, slackMs: pong.slackMs });
+  }
+
+  estimatedServerNow(clientNow: number, fallbackEpochMs: number): number {
+    return this.clock.hasOffset ? this.clock.serverNow(clientNow) : fallbackEpochMs;
+  }
+
+  addPendingChat(clientMsgId: string, channel: "space" | "zone", text: string, now: number): void {
+    if (this.pendingChat.some((p) => p.clientMsgId === clientMsgId)) return;
+    this.pendingChat = [
+      ...this.pendingChat,
+      {
+        clientMsgId,
+        channel,
+        zoneId: channel === "zone" ? this.selfZoneId : null,
+        senderId: this.selfUserId,
+        text,
+        createdAt: now,
+      },
+    ];
   }
 
   positionOf(a: AvatarView, now: number): { x: number; y: number } {
@@ -463,6 +524,12 @@ export class WorldModel {
         const m = msg.chatMessage;
         const fresh = !this.chat.some((c) => c.chatMessageId === m.chatMessageId);
         this.pushChat(m);
+        if (m.senderId === this.selfUserId) {
+          const idx = this.pendingChat.findIndex(
+            (p) => p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text,
+          );
+          if (idx !== -1) this.pendingChat = this.pendingChat.filter((_, i) => i !== idx);
+        }
         if (fresh && (m.channel === "space" || m.channel === "zone") && m.text.length > 0)
           this.bubbles.set(m.senderId, { chatMessageId: m.chatMessageId, text: m.text, at: now });
         return "state";
@@ -477,7 +544,29 @@ export class WorldModel {
           if (bubble.chatMessageId === msg.chatMessageId) this.bubbles.delete(userId);
         return "state";
       }
+      case "message:acked": {
+        const pending = this.pendingChat.find((p) => p.clientMsgId === msg.clientMsgId);
+        if (!pending) return "none";
+        this.pendingChat = this.pendingChat.filter((p) => p.clientMsgId !== msg.clientMsgId);
+        if (msg.refId && !this.chat.some((c) => c.chatMessageId === msg.refId)) {
+          this.pushChat({
+            chatMessageId: msg.refId,
+            channel: pending.channel,
+            spaceId: "",
+            zoneId: pending.zoneId,
+            senderId: pending.senderId,
+            toUserId: null,
+            text: pending.text,
+            fileId: null,
+            t: msg.t,
+          });
+        }
+        return "state";
+      }
       case "message:rejected": {
+        if (msg.clientMsgId) {
+          this.pendingChat = this.pendingChat.filter((p) => p.clientMsgId !== msg.clientMsgId);
+        }
         this.lastRejected = {
           refType: msg.refType,
           code: msg.code,

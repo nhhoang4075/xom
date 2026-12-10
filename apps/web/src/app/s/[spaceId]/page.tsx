@@ -28,6 +28,7 @@ import {
 } from "#src/lib/world/change-position-state.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
+import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
@@ -67,6 +68,7 @@ import { WorldMap } from "./_components/world-map.tsx";
 import styles from "./space-screen.module.css";
 
 const TICK_CHECK_MS = 10;
+const IDLE_CHECK_MS = 15_000;
 
 export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
@@ -355,10 +357,15 @@ export default function SpacePage() {
     });
     clientRef.current = client;
     client.start();
+    const leaveOnUnload = () => client.stop();
+    window.addEventListener("pagehide", leaveOnUnload);
+    window.addEventListener("beforeunload", leaveOnUnload);
     if (process.env.NODE_ENV !== "production") {
       (window as unknown as { __xom?: unknown }).__xom = { model, client };
     }
     return () => {
+      window.removeEventListener("pagehide", leaveOnUnload);
+      window.removeEventListener("beforeunload", leaveOnUnload);
       client.stop();
       clientRef.current = null;
     };
@@ -377,6 +384,29 @@ export default function SpacePage() {
     queryClient,
     updateChangePositionCooldownUntil,
   ]);
+  useEffect(() => {
+    if (!me) return;
+    const tracker = new IdlePresence(Date.now());
+    const onActivity = () => {
+      const next = tracker.recordActivity(Date.now());
+      if (next) clientRef.current?.setPresence(next);
+    };
+    const timer = setInterval(() => {
+      const next = tracker.check(Date.now());
+      if (next) clientRef.current?.setPresence(next);
+    }, IDLE_CHECK_MS);
+    window.addEventListener("pointerdown", onActivity);
+    window.addEventListener("keydown", onActivity);
+    window.addEventListener("wheel", onActivity, { passive: true });
+    window.addEventListener("touchstart", onActivity, { passive: true });
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pointerdown", onActivity);
+      window.removeEventListener("keydown", onActivity);
+      window.removeEventListener("wheel", onActivity);
+      window.removeEventListener("touchstart", onActivity);
+    };
+  }, [me]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const k = moveKey(e.code);
@@ -462,11 +492,12 @@ export default function SpacePage() {
     if (chatMessageId) openPanel("chat");
   }, [chatMessageId, openPanel]);
 
+  const serverNow = model.estimatedServerNow(performance.now(), now);
   const zoneId = model.selfZoneId;
   const zone = zoneId ? model.zones.get(zoneId) : undefined;
   const blocked = model.blocked && performance.now() - model.blocked.at < 4000 ? model.blocked : null;
   const blockedZone = blocked ? model.zones.get(blocked.zoneId) : undefined;
-  const knocksForMe = model.knocks.filter((k) => k.zoneId === zoneId && k.expiresAt > now - 1000);
+  const knocksForMe = model.knocks.filter((k) => k.zoneId === zoneId && k.expiresAt > serverNow - 1000);
   const myKnock = model.myKnock;
   const myKnockZone = myKnock ? model.zones.get(myKnock.zoneId) : undefined;
   const preserveChangePositionDialog =
@@ -579,7 +610,7 @@ export default function SpacePage() {
                       members.find((member) => member.user.userId === knock.userId)?.user.photoKey ?? null,
                   }))}
                   zoneName={zone.name}
-                  now={now}
+                  now={serverNow}
                   shortcuts={!tableTennis}
                   onAnswer={(userId, accept) => clientRef.current?.answerKnock(userId, accept)}
                 />
@@ -626,12 +657,16 @@ export default function SpacePage() {
                   model={model}
                   members={members}
                   dmStore={dmStore}
-                  onSend={(ch, text, mentions, mentionAll) =>
-                    clientRef.current?.chat(ch, text, mentions, mentionAll)
-                  }
                   onSendDm={(toUserId, text, clientMsgId) =>
                     clientRef.current?.dm(toUserId, text, clientMsgId) ?? false
                   }
+                  onSend={(ch, text, mentions, mentionAll) => {
+                    const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll);
+                    if (clientMsgId) {
+                      model.addPendingChat(clientMsgId, ch, text, Date.now());
+                      rerender();
+                    }
+                  }}
                   zoneName={zone?.name}
                   visible={panel === "chat"}
                   directTarget={dmTarget}

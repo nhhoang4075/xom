@@ -1,8 +1,3 @@
-/**
- * WebSocket connection to apps/world: connection token → open → `space:join` → snapshot/deltas.
- * Frames are binary MessagePack, always through the protocol codec. On a close that the server marked retryable
- * (or an unexpected drop) it fetches a fresh token and rejoins with backoff.
- */
 import {
   type ClientMessage,
   decodeServerMessage,
@@ -11,154 +6,163 @@ import {
   type ServerMessage,
 } from "@xom/protocol";
 import { api } from "#src/lib/api/endpoints.ts";
+import { AckQueue, isAckable } from "#src/lib/world/ack-queue.ts";
 import { reconnectDelay } from "#src/lib/world/backoff.ts";
+import type { ClientPresenceState } from "#src/lib/world/idle-presence.ts";
 
-/** Encode with the protocol codec; the cast narrows the buffer type that DOM typings insist on. */
 function frame(msg: ClientMessage): Uint8Array<ArrayBuffer> {
   return encodeClientMessage(msg) as Uint8Array<ArrayBuffer>;
 }
 
-/** Trạng thái kết nối tới world: `connecting` (lần nối đầu), `open` (đã nhận `space:snapshot`), `reconnecting` (đang chờ nối lại), `closed` (dừng hẳn). */
 export type ConnStatus = "connecting" | "open" | "reconnecting" | "closed";
 
-/** Các hàm gọi lại của {@link WorldClient} cho giao diện. */
 export interface WorldClientEvents {
-  /** Gọi với mỗi message server gửi đã giải mã và kiểm tra. */
   onMessage: (msg: ServerMessage) => void;
-  /** Gọi với mỗi `connection:pong`, kèm giờ client (`performance.now()`) lúc nhận. */
   onPong: (pong: Extract<ServerMessage, { type: "connection:pong" }>, clientRecvTime: number) => void;
   onStatus: (status: ConnStatus, detail?: string) => void;
 }
 
+export interface WorldClientOptions {
+  now?: () => number;
+}
+
 const PING_MS = 1000;
-const ACK_RETRY_MS = 5000;
 
-type PendingDmSend = {
-  message: Extract<ClientMessage, { type: "chat:send" }>;
-  timer: ReturnType<typeof setTimeout> | null;
-};
-
-/**
- * Kết nối WebSocket tới apps/world: xin connection token (REST) -> mở socket -> `space:join` -> nhận snapshot và delta.
- * Mọi frame là MessagePack nhị phân qua codec của protocol. Khi socket đóng mà server cho thử lại (hoặc rớt bất ngờ) thì xin token mới và vào lại với backoff; lỗi 401/403/404 từ API thì dừng hẳn.
- */
 export class WorldClient {
   private ws: WebSocket | null = null;
   private attempt = 0;
   private stopped = false;
+  private joined = false;
+  private hasJoinedOnce = false;
   private retryable = true;
   private retryAfterMs: number | undefined;
   private closingReason: string | undefined;
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
-  private readonly pendingDmSends = new Map<string, PendingDmSend>();
+  private readonly ackQueue = new AckQueue();
+  private readonly now: () => number;
 
   constructor(
     private spaceId: string,
     private events: WorldClientEvents,
-  ) {}
+    options?: WorldClientOptions,
+  ) {
+    this.now = options?.now ?? (() => performance.now());
+  }
 
-  /** Bắt đầu kết nối. */
+  get pendingAckCount(): number {
+    return this.ackQueue.size;
+  }
+
   start(): void {
     void this.connect();
   }
 
-  /** Dừng hẳn: gửi `space:leave` nếu socket đang mở, đóng socket, không nối lại. */
   stop(): void {
+    if (this.stopped) return;
     this.stopped = true;
+    this.joined = false;
+    this.ackQueue.clear();
     clearTimeout(this.reconnectTimer);
     clearInterval(this.pingTimer);
-    for (const pending of this.pendingDmSends.values()) {
-      if (pending.timer !== null) clearTimeout(pending.timer);
-    }
-    this.pendingDmSends.clear();
     const ws = this.ws;
     this.ws = null;
     if (ws && ws.readyState === WebSocket.OPEN) {
       try {
         ws.send(frame({ type: "space:leave" }));
       } catch {
-        // closing anyway
+        this.ws = null;
       }
     }
     ws?.close();
     this.events.onStatus("closed");
   }
 
-  /** Gửi một message client->server; trả `false` nếu socket chưa mở. */
   send(msg: ClientMessage): boolean {
-    if (this.ws?.readyState !== WebSocket.OPEN) return false;
-    this.ws.send(frame(msg));
-    return true;
+    if (isAckable(msg)) {
+      const canSendNow = this.joined && this.ws?.readyState === WebSocket.OPEN;
+      this.ackQueue.enqueue(msg, canSendNow ? this.now() : null);
+      if (!canSendNow) return false;
+      this.sendRaw(msg);
+      return true;
+    }
+    return this.sendRaw(msg);
   }
 
-  /** Gửi `avatar:move` nhắm tới `tick` của server; `dx`, `dy` là -1, 0 hoặc 1. Trả `false` nếu socket chưa mở. */
   move(tick: number, dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean {
     return this.send({ type: "avatar:move", tick, dx, dy });
   }
 
-  unstuck(clientMsgId = crypto.randomUUID()): boolean {
-    return this.send({ type: "avatar:unstuck", clientMsgId });
+  setPresence(state: ClientPresenceState): boolean {
+    return this.send({ type: "presence:set", state });
   }
 
-  /** Gửi `chat:send` vào kênh cả xóm (`space`) hoặc phòng đang đứng (`zone`). */
-  chat(channel: "space" | "zone", text: string, mentions: readonly string[] = [], mentionAll = false): void {
+  unstuck(clientMsgId = crypto.randomUUID()): boolean {
+    if (!this.joined) return false;
+    return this.sendRaw({ type: "avatar:unstuck", clientMsgId });
+  }
+
+  chat(channel: "space" | "zone", text: string, mentions: readonly string[] = [], mentionAll = false): string {
+    const clientMsgId = crypto.randomUUID();
     this.send({
       type: "chat:send",
-      clientMsgId: crypto.randomUUID(),
+      clientMsgId,
       channel,
       text,
       ...(mentions.length > 0 ? { mentions: [...mentions] } : {}),
       ...(mentionAll ? { mentionAll: true } : {}),
     });
+    return clientMsgId;
   }
 
   dm(toUserId: string, text: string, clientMsgId: string): boolean {
-    const pending: PendingDmSend = {
-      message: { type: "chat:send", clientMsgId, channel: "dm", toUserId, text },
-      timer: null,
-    };
-    this.pendingDmSends.set(clientMsgId, pending);
-    if (!this.send(pending.message)) {
-      this.pendingDmSends.delete(clientMsgId);
-      return false;
-    }
-    this.scheduleDmRetry(clientMsgId, pending);
-    return true;
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
+    return this.send({ type: "chat:send", clientMsgId, channel: "dm", toUserId, text });
   }
 
-  /** Gửi `zone:lock`: khoá phòng đang đứng, người ngoài phải xin vào. */
-  lockZone(): void {
-    this.send({ type: "zone:lock", clientMsgId: crypto.randomUUID() });
+  lockZone(): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "zone:lock", clientMsgId });
+    return clientMsgId;
   }
 
-  /** Send zone:unlock for the current zone, or target zoneId when unlocking from outside. */
-  unlockZone(zoneId?: string): void {
-    this.send({
-      type: "zone:unlock",
-      clientMsgId: crypto.randomUUID(),
-      ...(zoneId === undefined ? {} : { zoneId }),
-    });
+  unlockZone(zoneId?: string): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "zone:unlock", clientMsgId, ...(zoneId === undefined ? {} : { zoneId }) });
+    return clientMsgId;
   }
 
-  /** Gửi `zone:knock`: xin vào phòng đang khoá `zoneId`. */
-  knock(zoneId: string): void {
-    this.send({ type: "zone:knock", clientMsgId: crypto.randomUUID(), zoneId });
+  knock(zoneId: string): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "zone:knock", clientMsgId, zoneId });
+    return clientMsgId;
   }
 
-  /** Gửi `zone:cancel_knock`: huỷ lời xin vào đang chờ. */
   cancelKnock(zoneId: string): void {
     this.send({ type: "zone:cancel_knock", zoneId });
   }
 
-  /** Gửi `zone:answer`: người trong phòng chấp nhận (`accept = true`) hoặc từ chối lời xin vào của `userId`. */
-  answerKnock(userId: string, accept: boolean): void {
-    this.send({ type: "zone:answer", clientMsgId: crypto.randomUUID(), userId, accept });
+  answerKnock(userId: string, accept: boolean): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "zone:answer", clientMsgId, userId, accept });
+    return clientMsgId;
+  }
+
+  flushDueAcks(): void {
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return;
+    for (const msg of this.ackQueue.due(this.now())) this.sendRaw(msg);
+  }
+
+  private sendRaw(msg: ClientMessage): boolean {
+    if (this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(frame(msg));
+    return true;
   }
 
   private async connect(): Promise<void> {
     if (this.stopped) return;
     this.events.onStatus(this.attempt === 0 ? "connecting" : "reconnecting");
+    this.joined = false;
     this.retryable = true;
     this.retryAfterMs = undefined;
     this.closingReason = undefined;
@@ -169,9 +173,9 @@ export class WorldClient {
       u.searchParams.set("token", t.connectionToken);
       url = u.toString();
     } catch (e) {
-      // 401/403/404 from the API will not fix themselves
       const status = (e as { status?: number }).status;
       if (status === 401 || status === 403 || status === 404) {
+        this.ackQueue.clear();
         this.events.onStatus("closed", status === 404 ? "not_found" : "forbidden");
         return;
       }
@@ -197,67 +201,55 @@ export class WorldClient {
       const msg = r.message;
       if (msg.type === "space:snapshot") {
         this.attempt = 0;
+        this.joined = true;
+        const reconnected = this.hasJoinedOnce;
+        this.hasJoinedOnce = true;
         this.events.onStatus("open");
-        this.retryPendingDmSends();
-      } else if (msg.type === "connection:pong") {
-        this.events.onPong(msg, performance.now());
+        this.events.onMessage(msg);
+        const toSend = reconnected
+          ? this.ackQueue.allForReconnect(this.now())
+          : this.ackQueue.unsent(this.now());
+        for (const pending of toSend) this.sendRaw(pending);
         return;
-      } else if (msg.type === "connection:closing") {
+      }
+      if (msg.type === "connection:pong") {
+        this.events.onPong(msg, this.now());
+        return;
+      }
+      if (msg.type === "connection:closing") {
         this.retryable = msg.retryable;
         this.retryAfterMs = msg.retryAfterMs;
         this.closingReason = msg.reason;
-      } else if ((msg.type === "message:acked" || msg.type === "message:rejected") && msg.clientMsgId) {
-        this.clearPendingDmSend(msg.clientMsgId);
+      } else if (msg.type === "message:acked") {
+        this.ackQueue.resolve(msg.clientMsgId);
+      } else if (msg.type === "message:rejected" && msg.clientMsgId) {
+        this.ackQueue.resolve(msg.clientMsgId);
       }
       this.events.onMessage(msg);
     };
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.joined = false;
       clearInterval(this.pingTimer);
       if (this.stopped) return;
       if (!this.retryable) {
+        this.ackQueue.clear();
         this.events.onStatus("closed", this.closingReason ?? "not_retryable");
         return;
       }
       this.scheduleReconnect();
     };
-    ws.onerror = () => {
-      // onclose follows; nothing to add
-    };
+    ws.onerror = () => {};
     clearInterval(this.pingTimer);
-    this.pingTimer = setInterval(() => this.sendPing(), PING_MS);
+    this.pingTimer = setInterval(() => {
+      this.sendPing();
+      this.flushDueAcks();
+    }, PING_MS);
   }
 
   private sendPing(): void {
-    this.send({ type: "connection:ping", clientT: Math.round(performance.now()) });
-  }
-
-  private retryPendingDmSends(): void {
-    for (const [clientMsgId, pending] of this.pendingDmSends) {
-      this.sendPendingDm(clientMsgId, pending);
-    }
-  }
-
-  private sendPendingDm(clientMsgId: string, pending: PendingDmSend): void {
-    if (pending.timer !== null) clearTimeout(pending.timer);
-    pending.timer = null;
-    if (!this.send(pending.message)) return;
-    this.scheduleDmRetry(clientMsgId, pending);
-  }
-
-  private scheduleDmRetry(clientMsgId: string, pending: PendingDmSend): void {
-    pending.timer = setTimeout(() => {
-      const current = this.pendingDmSends.get(clientMsgId);
-      if (current === pending) this.sendPendingDm(clientMsgId, pending);
-    }, ACK_RETRY_MS);
-  }
-
-  private clearPendingDmSend(clientMsgId: string): void {
-    const pending = this.pendingDmSends.get(clientMsgId);
-    if (!pending) return;
-    if (pending.timer !== null) clearTimeout(pending.timer);
-    this.pendingDmSends.delete(clientMsgId);
+    this.sendRaw({ type: "connection:ping", clientT: Math.round(this.now()) });
   }
 
   private scheduleReconnect(): void {
