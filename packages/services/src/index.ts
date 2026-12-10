@@ -15,6 +15,7 @@ export * from "#src/collab/board-list.ts";
 export * from "#src/collab/board-pages.ts";
 export * from "#src/collab/contribution-cleanup.ts";
 export * from "#src/collab/whiteboard-library.ts";
+export * from "#src/economy/catalog.ts";
 export * from "#src/economy/collab-rewards.ts";
 export * from "#src/economy/errors.ts";
 export * from "#src/economy/focus-rewards.ts";
