@@ -14,6 +14,11 @@ export interface SignedGet {
   expiresAt: Date;
 }
 
+export interface PutObjectOptions {
+  contentType: string;
+  cacheControl?: string;
+}
+
 export interface ObjectStore {
   presignPut(
     key: string,
@@ -27,6 +32,8 @@ export interface ObjectStore {
   head(key: string): Promise<ObjectMeta | null>;
 
   readHead(key: string, maxBytes: number): Promise<Uint8Array | null>;
+
+  put?(key: string, body: Uint8Array, options: PutObjectOptions): Promise<void>;
 
   delete(key: string): Promise<void>;
 }

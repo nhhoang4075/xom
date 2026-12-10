@@ -108,6 +108,25 @@ export function createIdentityProvider(env: Env): IdentityProvider {
   throw new Error(`Unknown IDENTITY "${kind}" (expected google or fake)`);
 }
 
+export function createR2ObjectStore(
+  env: Env,
+  clock: Clock = wallClock,
+  bucketEnv = "R2_BUCKET",
+): R2ObjectStore {
+  const accountId = need(env, "R2_ACCOUNT_ID", "when OBJECT_STORE=r2");
+  const accessKeyId = need(env, "R2_ACCESS_KEY_ID", "when OBJECT_STORE=r2");
+  const secretAccessKey = requireSecret(env, "R2_SECRET_ACCESS_KEY");
+  const bucket = need(env, bucketEnv, `when using R2 (${bucketEnv})`);
+  return new R2ObjectStore({
+    accountId,
+    accessKeyId,
+    secretAccessKey,
+    bucket,
+    ...(env.R2_ENDPOINT ? { endpoint: env.R2_ENDPOINT } : {}),
+    clock,
+  });
+}
+
 export function createObjectStore(env: Env, clock: Clock): ObjectStore {
   const kind = need(env, "OBJECT_STORE", "(disk | r2); there is no default");
   if (kind === "disk") {
@@ -119,7 +138,7 @@ export function createObjectStore(env: Env, clock: Clock): ObjectStore {
     return new DiskObjectStore({ baseDir, apiOrigin, secret, clock });
   }
   if (kind === "r2") {
-    return new R2ObjectStore();
+    return createR2ObjectStore(env, clock);
   }
   throw new Error(`Unknown OBJECT_STORE "${kind}" (expected disk or r2)`);
 }

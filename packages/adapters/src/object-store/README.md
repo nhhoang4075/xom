@@ -1,13 +1,13 @@
 # Object store adapters
 
-Purpose: store uploaded files behind presigned PUT URLs and serve private files behind presigned GET URLs. Development and tests write to local disk; staging and production (R2) are not built yet.
+Purpose: store uploaded files behind presigned PUT URLs, serve private files behind presigned GET URLs, and upload baked world assets. Development and tests write to local disk; staging and production use Cloudflare R2.
 
 ## Files
 
 | File | Implements | Port |
 | --- | --- | --- |
 | `disk.ts` | `DiskObjectStore` (options `DiskObjectStoreOptions`: `baseDir`, `apiOrigin`, `secret`, `clock`), `assertSafeKey(key)`, and `needsSignedGet(key)` (true for `spaces/{spaceId}/files/...`, any letter case, so a case-insensitive disk cannot be used to skip it). | `ObjectStore` (`@xom/core/ports/object-store`) |
-| `r2.ts` | `R2ObjectStore`: placeholder for Cloudflare R2 or S3. | `ObjectStore` |
+| `r2.ts` | `R2ObjectStore` (options `R2ObjectStoreOptions`): Cloudflare R2 adapter built on `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`. | `ObjectStore` |
 
 ## Disk store
 
@@ -19,11 +19,15 @@ Purpose: store uploaded files behind presigned PUT URLs and serve private files 
 - Every key goes through `assertSafeKey` (no `..`, no leading or trailing `/`, no empty segment `//`, so two keys never name the same file), and the resolved path must stay inside `baseDir`. Otherwise the call throws `Path traversal attempt`.
 - The clock comes from the `Clock` port.
 
-## R2 placeholder
+## R2 store
 
-- Meant for staging and production. Every method throws `R2ObjectStore is not implemented yet`, and so does the constructor.
-- Because the constructor throws, `OBJECT_STORE=r2` fails at boot. This is deliberate: the app must not start with a store that cannot save files.
+- Used when `OBJECT_STORE=r2` (or by `bun run assets:publish` through `createR2ObjectStore`).
+- Uses `@aws-sdk/client-s3` with `region: "auto"`, `forcePathStyle: true` and endpoint `https://{accountId}.r2.cloudflarestorage.com` (overridable via `R2_ENDPOINT`).
+- `presignPut` and `presignGet` sign SigV4 URLs with `@aws-sdk/s3-request-presigner`, binding `Content-Type` on upload and `ResponseContentType` / `ResponseContentDisposition` on download.
+- `readHead` uses a `Range: bytes=0-(maxBytes-1)` `GetObjectCommand` and returns an empty `Uint8Array` on HTTP 416 (`InvalidRange`) for 0-byte objects and `null` on 404.
+- `put` uploads a `Uint8Array` with `ContentType` and optional `CacheControl`.
+- `createR2ObjectStore` fails closed when `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (`requireSecret`) or the bucket env var (`R2_BUCKET` or `R2_ASSETS_BUCKET`) is missing.
 
 ## Testing
 
-`test/object-store-contract.ts` checks: presigned PUT returns a URL and content-type headers, presigned GET returns a URL that expires after `ttlSeconds`, `head` and `readHead` return `null` for a missing object, `readHead` stops at `maxBytes`, `delete` of a missing object succeeds, a head and delete round trip, and traversal keys are rejected. The boot rules and the disk GET signature (expiry, tampered fields, other secret) are in `test/adapters.test.ts` (`objectStore`).
+`test/object-store-contract.ts` checks: presigned PUT returns a URL and content-type headers, presigned GET returns a URL that expires after `ttlSeconds`, `head` and `readHead` return `null` for a missing object, `readHead` stops at `maxBytes`, `delete` of a missing object succeeds, a head and delete round trip, and traversal keys are rejected. Both `DiskObjectStore` (`test/adapters.test.ts`) and `R2ObjectStore` (`test/r2-object-store.test.ts`, with an offline mock S3 client) run this contract. The boot rules and the disk GET signature are in `test/adapters.test.ts` and `test/r2-object-store.test.ts`.

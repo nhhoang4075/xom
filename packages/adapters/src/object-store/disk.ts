@@ -2,7 +2,13 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Clock } from "@xom/core/ports/clock";
-import type { ObjectMeta, ObjectStore, SignedGet, SignedGetOptions } from "@xom/core/ports/object-store";
+import type {
+  ObjectMeta,
+  ObjectStore,
+  PutObjectOptions,
+  SignedGet,
+  SignedGetOptions,
+} from "@xom/core/ports/object-store";
 
 export interface DiskObjectStoreOptions {
   baseDir: string;
@@ -183,6 +189,10 @@ export class DiskObjectStore implements ObjectStore {
     } catch {
       return null;
     }
+  }
+
+  async put(key: string, body: Uint8Array, options: PutObjectOptions): Promise<void> {
+    this.saveObject(key, Buffer.from(body), options.contentType);
   }
 
   async delete(key: string): Promise<void> {
