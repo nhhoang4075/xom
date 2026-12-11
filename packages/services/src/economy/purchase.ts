@@ -1,7 +1,7 @@
 import { schema } from "@xom/db";
 import type { DIRS } from "@xom/protocol/enums";
 import { eq } from "drizzle-orm";
-import { InsufficientFundsError, NotForSaleError } from "#src/economy/errors.ts";
+import { NotForSaleError } from "#src/economy/errors.ts";
 import { lockWallets, post, walletIdOf } from "#src/economy/ledger.ts";
 import { ensureWallet } from "#src/economy/wallets.ts";
 import type { Deps } from "#src/shared/deps.ts";
