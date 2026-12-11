@@ -29,7 +29,7 @@ Written in `railway.ts`:
 - `api`: `API_PORT`, `DATABASE_URL`, `EVENT_BUS=redis`, `RATE_LIMITER=redis`, `JOB_QUEUE=bullmq`, `REDIS_URL`, `WEB_ORIGIN`, `WORLD_URL`, `API_ORIGIN`, `TRUST_CF_CONNECTING_IP=false`. It may only be turned on when the Railway origin is reachable only through Cloudflare; otherwise the header can be spoofed and the rate limiter bypassed.
 - `world`: `WORLD_PORT`, `WORLD_INSTANCE=world-1`, `DATABASE_URL`, `EVENT_BUS=redis`, `REDIS_URL`, `WEB_ORIGIN`.
 - `collab`: `COLLAB_PORT`, `COLLAB_INSTANCE=collab-1`, `COLLAB_JWKS_URL`, `DATABASE_URL`, `EVENT_BUS=redis`, `REDIS_URL`.
-- `web`: `WEB_PORT`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_COLLAB_URL`.
+- `web`: `WEB_PORT`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_COLLAB_URL`, `NEXT_PUBLIC_GOOGLE_LOGIN=off` (the Google button is disabled until Google login is set up).
 
 `DATABASE_URL` points at the database `xom_dev` of the shared Postgres service over the private network: `postgresql://${{Postgres.PGUSER}}:${{Postgres.PGPASSWORD}}@${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/xom_dev`. The database `xom_dev` is created by hand in the Postgres service (`CREATE DATABASE xom_dev`); the `api` pre-deploy command migrates and seeds it. `REDIS_URL` is `${{Redis.REDIS_URL}}`.
 
