@@ -11,8 +11,8 @@ import {
   Link2,
   Lock,
   MoreHorizontal,
-  PanelTopOpen,
   Pencil,
+  Pin,
   Plus,
   RotateCcw,
   Trash2,
@@ -167,7 +167,7 @@ export function BoardPagesDemo({ viewOnly }: { viewOnly: boolean }) {
                           aria-label="Dùng ở bảng này"
                           onClick={() => apply(showHere(state, viewer, page.id))}
                         >
-                          <Icon icon={PanelTopOpen} size={16} />
+                          <Icon icon={Pin} size={16} />
                         </Button>
                       ) : null}
                       <Menu
