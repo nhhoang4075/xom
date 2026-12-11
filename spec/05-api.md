@@ -153,13 +153,14 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 |---|---|---|---|---|---|---|
 | POST | `/spaces/:spaceId/files` | Bearer | member; shelf: can enter the zone (per 02-domain) | `CreateFileRequest` | `CreateFileResponse` | Requests a presigned PUT URL to upload a file to R2 (5 minutes). 201; 30/hour/user; 413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded. |
 | POST | `/files/:fileId/complete` | Bearer | the uploader | — | `File` | Reports the upload is done; the server checks the real size and magic bytes. Emits file.added → files:changed. |
-| GET | `/spaces/:spaceId/files` | Bearer | member/guest; shelf: can enter the zone (per 02-domain) | query | `ListSpaceFilesResponse` | Files in the cabinet (empty zoneId) or on a zone's shelf |
+| GET | `/spaces/:spaceId/files` | Bearer | member/guest; shelf: can enter the zone (per 02-domain); `deleted=true`: owner/admin | query | `ListSpaceFilesResponse` | Files in the cabinet (empty zoneId) or on a zone's shelf. `q`: search by name (contains, letter case ignored). `deleted=true`: the trash, files deleted within the last 30 days |
 | GET | `/spaces/:spaceId/file-quota` | Bearer | member (per 02-domain) | query | `FileQuota` | Capacity used |
 | GET | `/files/:fileId` | Bearer | can view the cabinet/shelf holding the file | — | `File` | File information |
 | GET | `/files/:fileId/download` | Bearer | can view the cabinet/shelf holding the file | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
 | PUT | `/files/:fileId/pin` | Bearer | person in the zone; owner/admin (per 02-domain) | — | `File` | Pins a file on the zone wall (shelf level 2+, at most 3) |
 | DELETE | `/files/:fileId/pin` | Bearer | same as pinning | — | `File` | Unpins |
 | DELETE | `/files/:fileId` | Bearer | the uploader or owner/admin (per 02-domain) | — | — | Deletes a file (soft delete 30 days). 204 |
+| POST | `/files/:fileId/restore` | Bearer | owner/admin (per 02-domain) | — | `File` | Restores a deleted file within 30 days (F-FIL-04). 409 conflict when not deleted; 404 after 30 days |
 
 #### chat
 
@@ -382,3 +383,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 08/12/2026 | §6 `POST /spaces`: count new requests including 400, skip exact Idempotency-Key replays (decided by the project owner, see `_decisions.md`) |
 | 09/12/2026 | §2 Collab: permission is read once on connection and `member.left` closes the connection; §8 `POST /spaces/:spaceId/collab-docs` removed, `title`/`zoneId` of `CollabDoc` come from `space_items` (decided by the project owner, see `_decisions.md`) |
 | 10/12/2026 | §5 Storage: Xu endpoints also go through `idempotency_keys` (replay, 409, 400) and keep the ledger key as the permanent guard, namespaced `{operationId}:{userId}:{key}` (decided by the project owner, see `_decisions.md`) |
+| 10/12/2026 | §8 files: `POST /files/:fileId/restore`, and `q` (search by name) and `deleted` (trash) on `GET /spaces/:spaceId/files` (decided by the project owner, see `_decisions.md`) |

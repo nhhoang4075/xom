@@ -7,6 +7,7 @@ import {
   DEFAULT_API_VERSION,
   DEFAULT_DEVICE_SETTINGS,
   DeviceSettings,
+  endpointById,
   endpointPath,
   endpoints,
   PurchaseResult,
@@ -96,6 +97,22 @@ describe("DTO", () => {
     expect(DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse({ version: 9 })).toEqual(
       DEFAULT_DEVICE_SETTINGS,
     );
+  });
+  test("listSpaceFiles takes a trimmed q of 1-100 characters and a deleted flag; restoreFile is POST /files/:fileId/restore", () => {
+    const list = endpointById("listSpaceFiles");
+    expect(list.query.parse({ q: "  báo cáo  ", deleted: "true" })).toMatchObject({
+      q: "báo cáo",
+      deleted: true,
+    });
+    expect(list.query.parse({}).q).toBeUndefined();
+    expect(list.query.safeParse({ q: "   " }).success).toBe(false);
+    expect(list.query.safeParse({ q: "a".repeat(101) }).success).toBe(false);
+    const restore = endpointById("restoreFile");
+    expect([restore.method, restore.path, "status" in restore]).toEqual([
+      "POST",
+      "/files/:fileId/restore",
+      false,
+    ]);
   });
   test("CreateFileRequest folder is optional, trimmed, 1-60 characters, without a slash", () => {
     const base = { name: "notes.pdf", contentType: "application/pdf", sizeBytes: 1024 };

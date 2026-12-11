@@ -964,3 +964,10 @@ nhhoang4075 approved the seven points Bảo raised on #128 (comment on #128, 10/
 - **Pending to effective.** Original: not stated. Decision: computed on read (once `timezone_effective_at` has passed, `Space.timezone` is the new one), saved by the next write of the row; no worker job. Every reader uses the one function `effectiveSpaceTimezone`. Reason: no extra job for a value that is cheap to compute.
 - **`photoKey`.** Same rules as the profile photo: at most 2 MB, `image/webp`, must exist in the object store, the old object is deleted after the change. The endpoint that hands out an upload URL for xóm photos is separate work.
 - **`spaces.timezone` NOT NULL.** Left to a later PR; this one only fills existing xóms (`0017_backfill_space_timezone`).
+
+## Document cabinet: restore and search in v1 (project owner decided 09/12/2026)
+
+- **Original:** F-FIL-01 lists "search by name" and F-FIL-04 "can be restored within 30 days (Owner/Admin)", but `05-api.md` had no operation for either.
+- **Decision** (nhhoang4075, comment on #114, 09/12/2026): both are P0 in v1, so a small contract PR adds them before the service. `restoreFile` is `POST /files/:fileId/restore` for owner/admin; it answers 409 `conflict` when the file is not deleted and 404 `not_found` once 30 days have passed. `listSpaceFiles` gets `q`: the name contains it, letter case ignored.
+- **Trash list** (proposed by Bảo in the contract PR, approved by nhhoang4075 on 10/12/2026, comment on #268): `listSpaceFiles` gets `deleted=true`, the trash (files deleted within the last 30 days), owner/admin only, so they can find what to restore without a new endpoint.
+- **Reason:** both features are in the v1 scope; the contract comes before the code.
