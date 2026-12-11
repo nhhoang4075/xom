@@ -68,16 +68,16 @@
   --border-radius-lg: var(--xom-radius-md);
 }
 
-.body :global(.excalidraw .App-menu__left)::-webkit-scrollbar {
+.body :global(.excalidraw *)::-webkit-scrollbar {
   width: 10px;
 }
 
-.body :global(.excalidraw .App-menu__left)::-webkit-scrollbar-track {
+.body :global(.excalidraw *)::-webkit-scrollbar-track {
   margin-block: var(--xom-radius-md);
   background: transparent;
 }
 
-.body :global(.excalidraw .App-menu__left)::-webkit-scrollbar-thumb {
+.body :global(.excalidraw *)::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   border-radius: 999px;
   background: var(--xom-color-border-strong) padding-box;
