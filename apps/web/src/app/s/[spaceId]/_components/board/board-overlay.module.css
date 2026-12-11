@@ -53,17 +53,6 @@
   border-radius: var(--xom-radius-full);
 }
 
-.offline {
-  flex: none;
-  margin: 0;
-  padding: var(--xom-space-2) var(--xom-space-5);
-  background: var(--xom-color-warning-soft);
-  color: var(--xom-color-warning-text);
-  font-size: var(--xom-text-xs);
-  line-height: var(--xom-text-xs-lh);
-  font-weight: var(--xom-font-weight-medium);
-}
-
 .body {
   position: relative;
   flex: 1;
