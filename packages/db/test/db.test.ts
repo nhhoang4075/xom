@@ -5,7 +5,8 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
-import { templateMap } from "@xom/core/sim";
+import { FURNITURE_ITEMS } from "@xom/core/catalog/items";
+import { templateBuiltinItems, templateMap } from "@xom/core/sim";
 import { SQL } from "bun";
 import { eq, sql } from "drizzle-orm";
 import { createDb, type Db } from "#src/client.ts";
@@ -677,5 +678,96 @@ describe("migration 0013: backfill team_office zones", () => {
     await runBackfill();
     expect(await snapshot()).toEqual(afterFirst);
     expect(await zonesOf(other)).toHaveLength(0);
+  });
+});
+
+describe("migration 0018: backfill built-in space items of team_office", () => {
+  const sqlText = Bun.file(`${import.meta.dir}/../drizzle/0018_backfill_builtin_space_items.sql`);
+  const runBackfill = async () => raw.unsafe(await sqlText.text());
+  const itemsOf = async (spaceId: string) =>
+    db.select().from(s.spaceItems).where(eq(s.spaceItems.spaceId, spaceId));
+
+  test("its catalog rows are the seed rows of the builtin items", async () => {
+    const text = await sqlText.text();
+    for (const key of ["cabinet", "calendar", "whiteboard"]) {
+      const entry = FURNITURE_ITEMS.find((f) => f.itemKey === key);
+      if (!entry) throw new Error(key);
+      const r = furnitureToRow(entry);
+      expect(text).toContain(
+        `('${r.itemKey}', '${r.kind}', '${r.function}', '${r.name}', ${r.price ?? "NULL"}, ${r.footprintW}, ${r.footprintH}, ${r.utility}, ${r.scenery}, ${r.minSpaceLevel}, ${r.maxLevel}, '${JSON.stringify(r.data)}'::jsonb)`,
+      );
+    }
+  });
+
+  test("adds the template items once to team_office xóms, keeps existing rows, skips other templates", async () => {
+    const owner = await makeUser("builtin");
+    const old = await makeSpace(owner);
+    const [meetingB] = await db
+      .insert(s.zones)
+      .values({ spaceId: old.spaceId, zoneKey: "meeting-b", name: "Phòng họp B" })
+      .returning();
+    const partial = await makeSpace(owner);
+    const [kept] = await db
+      .insert(s.spaceItems)
+      .values({
+        spaceId: partial.spaceId,
+        itemKey: "cabinet",
+        tx: 30,
+        ty: 1,
+        builtin: true,
+        templateObjectKey: "lobby-cabinet",
+      })
+      .returning();
+    const otherId = uid();
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(s.spaces)
+        .values({ id: otherId, name: "Xóm khác", templateKey: "club_house", createdBy: owner });
+      await tx.insert(s.spaceMembers).values({ spaceId: otherId, userId: owner, role: "owner" });
+    });
+
+    await runBackfill();
+    const expected = templateBuiltinItems("team_office");
+    expect(expected).toHaveLength(4);
+    const zoneIdOf: Record<string, string | null> = {
+      "meeting-a": old.zoneId,
+      "meeting-b": meetingB?.id ?? null,
+    };
+    const view = (await itemsOf(old.spaceId))
+      .map((r) => ({
+        templateObjectKey: r.templateObjectKey,
+        itemKey: r.itemKey,
+        tx: r.tx,
+        ty: r.ty,
+        dir: r.dir,
+        zoneId: r.zoneId,
+        builtin: r.builtin,
+      }))
+      .sort((a, b) => String(a.templateObjectKey).localeCompare(String(b.templateObjectKey)));
+    expect(view).toEqual(
+      expected
+        .map((i) => ({
+          templateObjectKey: i.templateObjectKey,
+          itemKey: i.itemKey,
+          tx: i.tx,
+          ty: i.ty,
+          dir: i.dir,
+          zoneId: i.zoneKey === null ? null : (zoneIdOf[i.zoneKey] ?? null),
+          builtin: true,
+        }))
+        .sort((a, b) => a.templateObjectKey.localeCompare(b.templateObjectKey)),
+    );
+    const partialRows = await itemsOf(partial.spaceId);
+    expect(partialRows).toHaveLength(4);
+    expect(partialRows.find((r) => r.templateObjectKey === "lobby-cabinet")?.id).toBe(kept?.id);
+    expect(partialRows.find((r) => r.templateObjectKey === "meeting-b-whiteboard")?.zoneId).toBeNull();
+    expect(await itemsOf(otherId)).toHaveLength(0);
+
+    const ids = async () =>
+      [...(await itemsOf(old.spaceId)), ...(await itemsOf(partial.spaceId))].map((r) => r.id).sort();
+    const before = await ids();
+    await runBackfill();
+    expect(await ids()).toEqual(before);
+    expect(await itemsOf(otherId)).toHaveLength(0);
   });
 });

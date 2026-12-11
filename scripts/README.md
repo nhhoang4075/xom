@@ -9,7 +9,7 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 | `dev.ts` | `bun run dev` | Starts `apps/api`, `apps/world`, `apps/collab` and `apps/web` together with safe local defaults, and a dev mailbox page |
 | `code-map.ts` | `bun run code-map` | Writes `docs/code/symbols.html`: every exported symbol of `apps/*` and `packages/*`, with the file description from the folder README |
 | `design-server.ts` | `bun run design` | Serves the `design/` tools on http://127.0.0.1:4399 (with the private art folder) and saves the drawing tool straight into the repo: `PUT /api/collision-export` writes `design/collision-export.team_office.json`, then runs the map generator, the formatter and `maps:build` |
-| `gen-team-office-map.ts` | `bun run scripts/gen-team-office-map.ts` | Generates `packages/core/src/sim/maps/team-office.data.ts` from the design files, including the door bindings |
+| `gen-team-office-map.ts` | `bun run scripts/gen-team-office-map.ts` | Generates `packages/core/src/sim/maps/team-office.data.ts` from the design files, including the door bindings and the built-in items (`team-office-data.ts`: `buildBuiltinItems`, `bindTemplateObjects`, `itemTile`) |
 | `door-binding.ts` | (used by the generator) | `deriveDoorBindings`: the area and zone each door belongs to, from the door trigger, the area gate rects and the zone rects; throws on ambiguity |
 | `door-binding.test.ts` | `bun test scripts` | Tests of `deriveDoorBindings`, including the failure messages |
 | `strip-comments.ts` | `bun run strip-comments <path...> [--write] [--check] [--record <file.md>]` | Removes comments from `.ts` and `.tsx` files, with an optional record of what was removed |

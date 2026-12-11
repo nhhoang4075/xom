@@ -28,7 +28,7 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 ## Spaces
 
 - `TEMPLATE_KEYS` lists the templates (`spec/12` §8). The web app serves the map; the api only checks that the key is valid. `spaces.ts` re-exports it from `templates.ts`.
-- `createSpace` writes the `spaces` row, the owner's `space_members` row and one `zones` row per `zone:<key>` of the template map, in one transaction. Default zone name comes from the template (`spec/06`).
+- `createSpace` writes the `spaces` row, the owner's `space_members` row and one `zones` row per `zone:<key>` of the template map, and one built-in `space_items` row per `templateBuiltinItems` entry (`builtin`, `template_object_key`, tile, `dir`, `zone_id` from the zone rows just inserted), in one transaction. Default zone name comes from the template (`spec/06`).
   - Unknown template key: `validation_failed`.
   - Owner already has `maxOwnedSpaces` spaces: `quota_exceeded`.
 - `toSpace` returns `joinPolicy` from the row, and level and stars as temporary values (level 1, minimum rating) until the economy is wired in. `onlineCount` is always 0, because presence lives in the world. A caller that already counted the members passes the count, so a page of spaces is not one query per space.

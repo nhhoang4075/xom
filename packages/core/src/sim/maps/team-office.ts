@@ -38,6 +38,7 @@ export function buildTeamOfficeMapFrom(d: TeamOfficeData): MapData {
         function: fn,
         shapes: placeShapes(item.interact, item.at),
         ...lift,
+        ...(item.templateObjectKey === undefined ? {} : { templateObjectKey: item.templateObjectKey }),
       });
     if (item.doorKey === undefined) {
       for (const shape of placeShapes(item.colliders.default, item.at)) obstacles.push({ shape, ...lift });

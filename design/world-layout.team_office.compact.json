@@ -225,14 +225,14 @@
   {
    "name": "meeting-a-whiteboard",
    "item": "whiteboard",
-   "tx": 6,
+   "tx": 7,
    "ty": 3,
    "dir": "down",
    "zone": "meeting-a"
   },
   {
-   "name": "meeting-b-note-board",
-   "item": "note_board",
+   "name": "meeting-b-whiteboard",
+   "item": "whiteboard",
    "tx": 19,
    "ty": 3,
    "dir": "down",

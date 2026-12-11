@@ -1,5 +1,5 @@
 import type { ColliderStates, CollisionShape, InteractTrigger } from "@xom/protocol/world";
-import type { MapAreaData, MapStairs, MapZoneData, TileRect } from "#src/sim/map.ts";
+import type { MapAreaData, MapStairs, MapZoneData, TemplateBuiltinItem, TileRect } from "#src/sim/map.ts";
 import type { PlacedShape } from "#src/sim/shapes.ts";
 
 export interface TeamOfficeWallKind {
@@ -16,6 +16,7 @@ export interface TeamOfficeItem {
   trigger?: InteractTrigger;
   doorKey?: string;
   elevation?: number;
+  templateObjectKey?: string;
 }
 
 export interface TeamOfficeSurface {
@@ -41,6 +42,7 @@ export interface TeamOfficeData {
   hitbox: { w: number; h: number };
   walls: readonly TeamOfficeWallKind[];
   items: readonly TeamOfficeItem[];
+  builtinItems: readonly TemplateBuiltinItem[];
   doors: readonly TeamOfficeDoorBinding[];
   surfaces?: readonly TeamOfficeSurface[];
   stairs?: readonly MapStairs[];
@@ -936,6 +938,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           h: 96,
         },
       ],
+      templateObjectKey: "meeting-a-whiteboard",
     },
     {
       key: "item_09",
@@ -955,6 +958,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           h: 96,
         },
       ],
+      templateObjectKey: "meeting-b-whiteboard",
     },
     {
       key: "item_12",
@@ -2413,6 +2417,40 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
         ],
       },
       interact: [],
+    },
+  ],
+  builtinItems: [
+    {
+      templateObjectKey: "lobby-cabinet",
+      itemKey: "cabinet",
+      tx: 30,
+      ty: 1,
+      dir: "down",
+      zoneKey: null,
+    },
+    {
+      templateObjectKey: "lobby-calendar",
+      itemKey: "calendar",
+      tx: 36,
+      ty: 1,
+      dir: "down",
+      zoneKey: null,
+    },
+    {
+      templateObjectKey: "meeting-a-whiteboard",
+      itemKey: "whiteboard",
+      tx: 7,
+      ty: 3,
+      dir: "down",
+      zoneKey: "meeting-a",
+    },
+    {
+      templateObjectKey: "meeting-b-whiteboard",
+      itemKey: "whiteboard",
+      tx: 19,
+      ty: 3,
+      dir: "down",
+      zoneKey: "meeting-b",
     },
   ],
   doors: [
