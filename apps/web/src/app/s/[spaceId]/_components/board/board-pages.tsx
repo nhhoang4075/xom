@@ -16,6 +16,7 @@ import {
   Pin,
   Plus,
   Trash2,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -135,16 +136,25 @@ export function BoardPages({
                       <Button variant="icon" size="sm" type="submit" aria-label="Lưu tên">
                         <Icon icon={Check} size={16} />
                       </Button>
+                      <Button
+                        variant="icon"
+                        size="sm"
+                        aria-label="Huỷ đổi tên"
+                        onClick={() => setRenaming(null)}
+                      >
+                        <Icon icon={X} size={16} />
+                      </Button>
                     </form>
                   ) : (
                     <span className={styles.name} title={label}>
                       {page.name}
                     </span>
                   )}
-                  {status.kind === "attached" || (status.kind === "busy" && status.board) ? (
+                  {renaming !== page.id &&
+                  (status.kind === "attached" || (status.kind === "busy" && status.board)) ? (
                     <span className={styles.where}>{status.board}</span>
                   ) : null}
-                  {readOnly ? null : (
+                  {readOnly || renaming === page.id ? null : (
                     <div className={styles.actions}>
                       {canShowHere(status) ? (
                         <Button
