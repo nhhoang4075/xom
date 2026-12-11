@@ -183,6 +183,15 @@ The level is only for display on the profile, it unlocks no features.
 - "Item slots" = the number of **bought items** placed on the map at the same time. Items that come with the template and items put into storage do not count.
 - The level never goes down.
 
+### Whiteboard pages (decided 12/12/2026)
+
+- A xóm keeps up to **30 saved pages** (proposed number). A `whiteboard` item (Board) shows one page at a time; a page can be shown on any Board of the xóm, so what was drawn in one meeting room can be opened in another.
+- **A page is on at most one Board at a time.** A page that someone has open is *in use*: it cannot be moved to another Board. A page nobody has open can be shown on this Board (the Board that held it is left with no page). "In use" is decided by the server, never by the client.
+- A Board with no page creates an empty page when someone first opens it (it counts toward the 30; at the limit the Board only offers choosing or duplicating a page).
+- Owner, admin and member create, rename, delete, duplicate and show pages; a guest only looks (`collabAccess`).
+- Duplicating makes an independent copy, also of a page that is in use; the copy is kept in the xóm and is not shown anywhere until someone shows it.
+- The number of Boards still follows the level table above.
+
 ### 3.7 Xóm stars (proposed)
 
 `spaceStars(placed)`:

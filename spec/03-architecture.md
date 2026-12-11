@@ -75,7 +75,7 @@ Each table is written by only one app; other apps read or send a `BusEvent`, exc
 
 | App | Writes |
 |---|---|
-| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `whiteboard_libraries`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
+| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `board_pages`, `whiteboard_libraries`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks` |
 | collab | `collab_docs` |
 | worker | `gatherings`, `gathering_members`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only) |
