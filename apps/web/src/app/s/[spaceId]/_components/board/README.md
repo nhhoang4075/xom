@@ -4,7 +4,7 @@ Opened with E next to a whiteboard, or by the route state `/s/:spaceId?board=:sp
 
 | File | Does |
 | --- | --- |
-| `board-overlay.tsx` | Top bar (name, people, save state, close), offline strip, view only for guests and phones |
+| `board-overlay.tsx` | Top bar (name, people, save state, close), view only for guests and phones |
 | `board-canvas.tsx` | Excalidraw bound to the Yjs document and to awareness (named cursors in the person's photo colour). Loaded without SSR |
 | `use-board-session.ts` | Opens and releases the connection of one board |
 
