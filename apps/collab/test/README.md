@@ -4,6 +4,7 @@
 | --- | --- |
 | `server.test.ts` | A real server on a free port with `HocuspocusProvider` clients: refusal without authentication, sync between two clients, and the config rules. |
 | `permissions.test.ts` | `boardAuthentication` with a fake `authenticate`: each refusal reaches the client with its reason, a guest connects `readonly` and its strokes are dropped. `evictMembersOnChange` with a `MemoryEventBus`: `member.left` and `member.updated` close only that person's connections in that space; `space.deleted` closes all of them. |
+| `awareness-identity.test.ts` | Real server and providers with `boardAuthentication`: a forged `userId` or `name` (member or guest) reaches others as the real identity, `pointer` passes, and one connection cannot overwrite or remove the state of another. |
 | `board-storage.test.ts` | The default debounce numbers (2000 / 10000 ms), and the real behaviour with a smaller `BoardTiming` and an in-memory `BoardStore`: one edit is saved once after the debounce and not before, a stream of edits is still saved at `maxDebounce`, contributors are passed to the save, and a saved board loads for the next client. Also the merge of two offline documents. |
 | `sync-latency.test.ts` | F-COL-01 with real clients: 10 people drawing at once see every stroke within 300 ms (the largest of 90 delays), and a client that drew offline merges after reconnecting without losing a stroke. |
 

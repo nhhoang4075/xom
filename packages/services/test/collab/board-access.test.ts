@@ -49,6 +49,7 @@ describe("authenticateBoardConnection", () => {
     expect(await accessOf(guest)).toBe("view");
     expect(await authenticateBoardConnection(deps, { token: await tokenOf(member), documentName })).toEqual({
       userId: member,
+      name: "member",
       spaceId,
       access: "edit",
     });
