@@ -4,7 +4,7 @@ import { CaptureUpdateAction, Excalidraw, useHandleLibrary } from "@excalidraw/e
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { photoColor } from "@xom/ui";
-import { type ComponentProps, type RefObject, useEffect, useState } from "react";
+import { type ComponentProps, type RefObject, useEffect, useMemo, useState } from "react";
 import { withStarterItems } from "#src/lib/collab/board-library.ts";
 import type { BoardSession } from "#src/lib/collab/board-session.ts";
 import { isAllowedLibraryUrl, libraryStorage } from "#src/lib/collab/library-storage.ts";
@@ -78,7 +78,8 @@ export default function BoardCanvas({
     };
   }, [api, handle, viewOnly]);
 
-  useHandleLibrary({ excalidrawAPI: api, adapter: libraryStorage, validateLibraryUrl: isAllowedLibraryUrl });
+  const storage = useMemo(() => libraryStorage(user.userId), [user.userId]);
+  useHandleLibrary({ excalidrawAPI: api, adapter: storage, validateLibraryUrl: isAllowedLibraryUrl });
 
   useEffect(() => {
     if (!api) return;
