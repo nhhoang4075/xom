@@ -46,7 +46,7 @@ export class AvatarSprites {
 
   constructor(
     private readonly scene: Phaser.Scene,
-    private readonly colors: WorldColors,
+    colors: WorldColors,
     assetsUrl: string,
     private readonly tags: NameTags,
     private readonly band: DrawBand,
