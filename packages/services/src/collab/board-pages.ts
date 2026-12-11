@@ -35,9 +35,14 @@ async function requireEditor(deps: Pick<Deps, "db">, spaceId: string, actorId: s
   if (collabAccess(role) !== "edit") throw forbidden("Khách chỉ được xem bảng trắng.");
 }
 
-async function isInUse(deps: Pick<Deps, "collab">, spaceId: string, boardPageId: string): Promise<boolean> {
+async function isInUse(
+  deps: Pick<Deps, "collab">,
+  spaceId: string,
+  boardPageId: string,
+  actorId: string,
+): Promise<boolean> {
   try {
-    return (await deps.collab.openConnections(spaceId, boardPageId)) > 0;
+    return (await deps.collab.openUsers(spaceId, boardPageId)).some((userId) => userId !== actorId);
   } catch {
     return true;
   }
@@ -94,10 +99,14 @@ function toBoardPage(row: PageRow, inUse: boolean): BoardPage {
   };
 }
 
-async function loadPage(deps: Pick<Deps, "db" | "collab">, boardPageId: string): Promise<BoardPage> {
+async function loadPage(
+  deps: Pick<Deps, "db" | "collab">,
+  boardPageId: string,
+  actorId: string,
+): Promise<BoardPage> {
   const [row] = await selectPages(deps, eq(boardPages.id, boardPageId));
   if (!row) throw notFound("Không tìm thấy trang bảng trắng.");
-  return toBoardPage(row, await isInUse(deps, row.spaceId, row.id));
+  return toBoardPage(row, await isInUse(deps, row.spaceId, row.id, actorId));
 }
 
 async function pageSpace(deps: Pick<Deps, "db">, boardPageId: string): Promise<string> {
@@ -125,7 +134,7 @@ export async function listBoardPages(
 ): Promise<ListBoardPagesResponse> {
   await requireMember(deps, spaceId, actorId);
   const rows = await selectPages(deps, eq(boardPages.spaceId, spaceId));
-  const inUse = await Promise.all(rows.map((row) => isInUse(deps, spaceId, row.id)));
+  const inUse = await Promise.all(rows.map((row) => isInUse(deps, spaceId, row.id, actorId)));
   return { items: rows.map((row, i) => toBoardPage(row, inUse[i] ?? true)) };
 }
 
@@ -147,7 +156,7 @@ export async function createBoardPage(
       .insert(boardPages)
       .values({ id, spaceId, name, createdBy: actorId, createdAt: now, updatedAt: now });
   });
-  return loadPage(deps, id);
+  return loadPage(deps, id, actorId);
 }
 
 export async function renameBoardPage(
@@ -162,7 +171,7 @@ export async function renameBoardPage(
     .update(boardPages)
     .set({ name, updatedAt: deps.clock.now() })
     .where(eq(boardPages.id, boardPageId));
-  return loadPage(deps, boardPageId);
+  return loadPage(deps, boardPageId, actorId);
 }
 
 export async function deleteBoardPage(deps: BoardDeps, actorId: string, boardPageId: string): Promise<void> {
@@ -175,7 +184,7 @@ export async function deleteBoardPage(deps: BoardDeps, actorId: string, boardPag
       .where(eq(boardPages.id, boardPageId))
       .for("update");
     if (!locked) throw notFound("Không tìm thấy trang bảng trắng.");
-    if (await isInUse(deps, spaceId, boardPageId))
+    if (await isInUse(deps, spaceId, boardPageId, actorId))
       throw conflict("Trang này đang có người mở nên chưa xoá được.");
     await tx.update(spaceItems).set({ boardPageId: null }).where(eq(spaceItems.boardPageId, boardPageId));
     await tx.delete(boardPages).where(eq(boardPages.id, boardPageId));
@@ -216,7 +225,7 @@ export async function duplicateBoardPage(
       throw new AppError("unavailable", "Chưa sao chép được bản vẽ. Hãy thử lại sau ít phút.");
     }
   });
-  return loadPage(deps, id);
+  return loadPage(deps, id, actorId);
 }
 
 async function toSpaceItem(deps: Pick<Deps, "db">, spaceItemId: string): Promise<SpaceItem> {
@@ -302,9 +311,9 @@ export async function showBoardPage(
       .where(eq(spaceItems.id, board.id));
     if ((current?.boardPageId ?? null) !== board.boardPageId) throw raced();
     if (board.boardPageId === pageId) return;
-    if (board.boardPageId && (await isInUse(deps, board.spaceId, board.boardPageId)))
+    if (board.boardPageId && (await isInUse(deps, board.spaceId, board.boardPageId, actorId)))
       throw conflict("Bảng trắng này đang có người mở nên chưa đổi trang được.");
-    if (await isInUse(deps, board.spaceId, pageId))
+    if (await isInUse(deps, board.spaceId, pageId, actorId))
       throw conflict("Trang này đang có người mở nên chưa chuyển sang bảng trắng khác được.");
     if (holder) await tx.update(spaceItems).set({ boardPageId: null }).where(eq(spaceItems.id, holder));
     await tx
@@ -322,7 +331,7 @@ export async function openBoard(
 ): Promise<OpenBoardResponse> {
   const board = await findBoardItem(deps, spaceItemId);
   const { role } = await requireMember(deps, board.spaceId, actorId);
-  if (board.boardPageId) return { page: await loadPage(deps, board.boardPageId) };
+  if (board.boardPageId) return { page: await loadPage(deps, board.boardPageId, actorId) };
   if (collabAccess(role) !== "edit") return { page: null };
   const now = deps.clock.now();
   const id = deps.ids.uuid();
@@ -350,5 +359,5 @@ export async function openBoard(
     await tx.update(spaceItems).set({ boardPageId: id, updatedAt: now }).where(eq(spaceItems.id, board.id));
     return id;
   });
-  return { page: created ? await loadPage(deps, created) : null };
+  return { page: created ? await loadPage(deps, created, actorId) : null };
 }

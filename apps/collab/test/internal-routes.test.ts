@@ -19,7 +19,7 @@ function start(secret: string | undefined) {
   const calls: unknown[] = [];
   let server: ReturnType<typeof startCollab> | undefined;
   const ops: InternalBoardOps = {
-    connections: (name) => server?.connectionCount(name) ?? 0,
+    connections: (name) => server?.connectionUsers(name) ?? { count: 0, userIds: [] },
     copy: async (input) => {
       calls.push(["copy", input]);
     },
@@ -27,7 +27,15 @@ function start(secret: string | undefined) {
       calls.push(["remove", input]);
     },
   };
-  server = startCollab({ port: 0, hooks: {}, internal: internalRoutes(secret, ops) });
+  server = startCollab({
+    port: 0,
+    hooks: {
+      async onAuthenticate() {
+        return { userId: "user-1" };
+      },
+    },
+    internal: internalRoutes(secret, ops),
+  });
   cleanups.push(() => server?.shutdown());
   return { base: `http://localhost:${server.port}`, calls, ws: `ws://localhost:${server.port}` };
 }
@@ -54,8 +62,8 @@ describe("collab internal routes", () => {
   test("with the secret it counts the connections to the doc of a page", async () => {
     const { base, ws } = start(SECRET);
     const path = `/internal/board-docs/${SPACE}/${FROM}/connections`;
-    const count = async () =>
-      (await (await fetch(`${base}${path}`, { headers: { [HEADER]: SECRET } })).json()).connections;
+    const body = async () => (await fetch(`${base}${path}`, { headers: { [HEADER]: SECRET } })).json();
+    const count = async () => (await body()).connections;
     expect(await count()).toBe(0);
     const provider = new HocuspocusProvider({
       url: ws,
@@ -66,9 +74,20 @@ describe("collab internal routes", () => {
     cleanups.push(() => provider.destroy());
     for (let i = 0; i < 50 && (await count()) === 0; i++) await Bun.sleep(20);
     expect(await count()).toBe(1);
+    expect((await body()).userIds).toEqual(["user-1"]);
+    const second = new HocuspocusProvider({
+      url: ws,
+      name: `space/${SPACE}/board/${FROM}`,
+      document: new Y.Doc(),
+      token: "t",
+    });
+    cleanups.push(() => second.destroy());
+    for (let i = 0; i < 50 && (await count()) < 2; i++) await Bun.sleep(20);
+    expect(await body()).toEqual({ connections: 2, userIds: ["user-1"] });
     const other = `/internal/board-docs/${SPACE}/${TO}/connections`;
     expect(await (await fetch(`${base}${other}`, { headers: { [HEADER]: SECRET } })).json()).toEqual({
       connections: 0,
+      userIds: [],
     });
   });
 

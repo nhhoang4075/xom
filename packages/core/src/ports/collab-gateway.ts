@@ -1,5 +1,5 @@
 export interface CollabGateway {
-  openConnections(spaceId: string, boardPageId: string): Promise<number>;
+  openUsers(spaceId: string, boardPageId: string): Promise<string[]>;
   copyBoardDocument(input: {
     spaceId: string;
     fromBoardPageId: string;

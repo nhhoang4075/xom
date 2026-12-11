@@ -65,8 +65,12 @@ export function startCollab({
   });
   return {
     port: server.port ?? 0,
-    connectionCount(documentName: string): number {
-      return hocuspocus.documents.get(documentName)?.getConnectionsCount() ?? 0;
+    connectionUsers(documentName: string): { count: number; userIds: string[] } {
+      const connections = hocuspocus.documents.get(documentName)?.getConnections() ?? [];
+      const userIds = new Set<string>();
+      for (const connection of connections)
+        if (typeof connection.context?.userId === "string") userIds.add(connection.context.userId);
+      return { count: connections.length, userIds: [...userIds] };
     },
     liveState(documentName: string): Uint8Array | null {
       const document = hocuspocus.documents.get(documentName);

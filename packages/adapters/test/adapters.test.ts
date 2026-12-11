@@ -962,7 +962,7 @@ describe("HumanCheck", () => {
 describe("collab gateway", () => {
   test("the unreachable gateway always refuses, so callers fail closed", async () => {
     const gateway = new UnreachableCollabGateway();
-    await expect(gateway.openConnections()).rejects.toThrow();
+    await expect(gateway.openUsers()).rejects.toThrow();
     await expect(gateway.copyBoardDocument()).rejects.toThrow();
     await expect(gateway.deleteBoardDocument()).rejects.toThrow();
   });
@@ -984,7 +984,7 @@ describe("HttpCollabGateway", () => {
       });
       if (mode === "error") return new Response("boom", { status: 500 });
       if (mode === "slow") await Bun.sleep(300);
-      if (request.method === "GET") return Response.json({ connections: 2 });
+      if (request.method === "GET") return Response.json({ connections: 3, userIds: ["u1", "u2"] });
       return new Response(null, { status: 204 });
     },
   });
@@ -996,7 +996,7 @@ describe("HttpCollabGateway", () => {
   test("counts, copies and deletes with the secret in the header", async () => {
     mode = "ok";
     seen.length = 0;
-    expect(await gateway.openConnections(S, A)).toBe(2);
+    expect(await gateway.openUsers(S, A)).toEqual(["u1", "u2"]);
     await gateway.copyBoardDocument({ spaceId: S, fromBoardPageId: A, toBoardPageId: B });
     await gateway.deleteBoardDocument({ spaceId: S, boardPageId: A });
     expect(seen.map((r) => `${r.method} ${r.path}`)).toEqual([
@@ -1018,11 +1018,11 @@ describe("HttpCollabGateway", () => {
         errors.push(String(e));
       }
     };
-    await record(() => gateway.openConnections(S, A));
+    await record(() => gateway.openUsers(S, A));
     mode = "slow";
-    await record(() => gateway.openConnections(S, A));
+    await record(() => gateway.openUsers(S, A));
     const down = new HttpCollabGateway("http://localhost:1", SECRET, 100);
-    await record(() => down.openConnections(S, A));
+    await record(() => down.openUsers(S, A));
     expect(errors).toHaveLength(3);
     expect(errors.some((e) => e.includes(SECRET))).toBe(false);
     server.stop(true);

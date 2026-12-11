@@ -28,7 +28,7 @@ async function seed(role: "member" | "guest" | "admin" = "member") {
     })
     .onConflictDoNothing();
   collab.reachable = true;
-  collab.connections.clear();
+  collab.users.clear();
   collab.copies.length = 0;
   collab.deleted.length = 0;
   const ownerId = await makeUser(deps.db, "owner");
@@ -251,6 +251,41 @@ describe("show a page on a Board", () => {
     collab.reachable = false;
     expect(await codeOf(showBoardPage(deps, ownerId, b, { boardPageId: id }))).toBe("conflict");
     expect(await shownOn(b)).toBeNull();
+  });
+
+  test("the caller's own connection to the page does not count: showing another page from inside the Board works", async () => {
+    const { ownerId, board, page, shownOn } = await seed();
+    const b = await board();
+    const current = await page("A");
+    const next = await page("B");
+    await showBoardPage(deps, ownerId, b, { boardPageId: current });
+    collab.setUsers(current, [ownerId, ownerId]);
+    await showBoardPage(deps, ownerId, b, { boardPageId: next });
+    expect(await shownOn(b)).toBe(next);
+  });
+
+  test("someone else on the Board's current page, or on the target page, still refuses even when the caller is there too", async () => {
+    const { ownerId, userId, board, page, shownOn } = await seed();
+    const b = await board();
+    const other = await board();
+    const current = await page("A");
+    const next = await page("B");
+    await showBoardPage(deps, ownerId, b, { boardPageId: current });
+    await showBoardPage(deps, ownerId, other, { boardPageId: next });
+    collab.setUsers(current, [ownerId, userId]);
+    expect(await codeOf(showBoardPage(deps, ownerId, b, { boardPageId: next }))).toBe("conflict");
+    collab.setUsers(current, [ownerId]);
+    collab.setUsers(next, [userId]);
+    expect(await codeOf(showBoardPage(deps, ownerId, b, { boardPageId: next }))).toBe("conflict");
+    expect(await shownOn(b)).toBe(current);
+  });
+
+  test("the list reads inUse for the viewer: only the viewer on a page means not in use", async () => {
+    const { ownerId, userId, spaceId, page } = await seed();
+    const id = await page();
+    collab.setUsers(id, [ownerId]);
+    expect((await listBoardPages(deps, ownerId, spaceId)).items[0]?.inUse).toBe(false);
+    expect((await listBoardPages(deps, userId, spaceId)).items[0]?.inUse).toBe(true);
   });
 
   test("two Boards asking for the same free page at once: exactly one wins", async () => {
