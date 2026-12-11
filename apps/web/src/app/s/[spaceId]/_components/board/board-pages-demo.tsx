@@ -1,7 +1,22 @@
 "use client";
 
-import { Badge, Button, Dialog, Field, Icon, Menu, Popover, SegmentedControl, Switch } from "@xom/ui";
-import { ChevronDown, Copy, FileText, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Button, Dialog, Field, Icon, Menu, Popover, SegmentedControl, Switch, Tooltip } from "@xom/ui";
+import {
+  Check,
+  ChevronDown,
+  Circle,
+  Copy,
+  Eye,
+  FileText,
+  Link2,
+  Lock,
+  MoreHorizontal,
+  PanelTopOpen,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import {
   BOARD_NAMES,
@@ -17,6 +32,7 @@ import {
   type Outcome,
   otherBoard,
   PAGE_LIMIT,
+  type PageStatus,
   renamePage,
   seedPages,
   showHere,
@@ -79,25 +95,23 @@ export function BoardPagesDemo({ viewOnly }: { viewOnly: boolean }) {
       >
         <div className={styles.panel}>
           <div className={styles.head}>
-            <h3 className={styles.heading}>Trang của xóm</h3>
+            <h3 className={styles.heading}>Trang</h3>
             <span className={styles.count}>
-              {state.pages.length}/{PAGE_LIMIT} trang
+              {state.pages.length}/{PAGE_LIMIT}
             </span>
-            {readOnly ? null : (
+            {readOnly ? (
+              <Icon icon={Eye} size={16} aria-label="Chỉ xem" />
+            ) : (
               <Button
+                variant="icon"
                 size="sm"
-                variant="primary"
-                onClick={() => apply(createPage(state))}
                 aria-label="Tạo trang mới"
+                onClick={() => apply(createPage(state))}
               >
                 <Icon icon={Plus} size={16} />
-                Tạo trang mới
               </Button>
             )}
           </div>
-          {readOnly ? (
-            <p className={styles.hint}>Khách và chế độ chỉ xem chỉ được nhìn, không đổi được trang.</p>
-          ) : null}
           {notice ? (
             <p className={styles.notice} role="status">
               {notice}
@@ -106,51 +120,54 @@ export function BoardPagesDemo({ viewOnly }: { viewOnly: boolean }) {
           <ul className={styles.list}>
             {state.pages.map((page) => {
               const status = statusOf(state, viewer, page.id);
-              const busy = status.kind === "busy";
+              const label = statusLabel(status);
               return (
                 <li key={page.id} className={styles.row} data-here={status.kind === "here" || undefined}>
-                  <div className={styles.main}>
-                    {renaming === page.id ? (
-                      <form
-                        className={styles.rename}
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          commitRename(page);
+                  <StatusIcon status={status} label={label} />
+                  {renaming === page.id ? (
+                    <form
+                      className={styles.rename}
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        commitRename(page);
+                      }}
+                    >
+                      <Field
+                        label="Tên trang"
+                        hideLabel
+                        autoFocus
+                        maxLength={NAME_LIMIT}
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") {
+                            event.stopPropagation();
+                            setRenaming(null);
+                          }
                         }}
-                      >
-                        <Field
-                          label="Tên trang"
-                          hideLabel
-                          autoFocus
-                          maxLength={NAME_LIMIT}
-                          value={draft}
-                          onChange={(event) => setDraft(event.target.value)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Escape") {
-                              event.stopPropagation();
-                              setRenaming(null);
-                            }
-                          }}
-                        />
-                        <Button size="sm" variant="primary" type="submit">
-                          Lưu
-                        </Button>
-                      </form>
-                    ) : (
-                      <span className={styles.name}>{page.name}</span>
-                    )}
-                    <Badge tone={status.kind === "here" ? "accent" : busy ? "warning" : "neutral"}>
-                      {statusLabel(status)}
-                    </Badge>
-                    {busy ? (
-                      <span className={styles.hint}>Đang có người mở, chỉ Tạo bản sao được.</span>
-                    ) : null}
-                  </div>
+                      />
+                      <Button variant="icon" size="sm" type="submit" aria-label="Lưu tên">
+                        <Icon icon={Check} size={16} />
+                      </Button>
+                    </form>
+                  ) : (
+                    <span className={styles.name} title={label}>
+                      {page.name}
+                    </span>
+                  )}
+                  {status.kind === "attached" || status.kind === "busy" ? (
+                    <span className={styles.where}>{BOARD_NAMES[status.board]}</span>
+                  ) : null}
                   {readOnly ? null : (
                     <div className={styles.actions}>
                       {canShowHere(status) ? (
-                        <Button size="sm" onClick={() => apply(showHere(state, viewer, page.id))}>
-                          Dùng ở bảng này
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          aria-label="Dùng ở bảng này"
+                          onClick={() => apply(showHere(state, viewer, page.id))}
+                        >
+                          <Icon icon={PanelTopOpen} size={16} />
                         </Button>
                       ) : null}
                       <Menu
@@ -190,7 +207,21 @@ export function BoardPagesDemo({ viewOnly }: { viewOnly: boolean }) {
             })}
           </ul>
           <div className={styles.demo}>
-            <p className={styles.demoTitle}>Bản demo, chỉ để thử</p>
+            <div className={styles.demoHead}>
+              <span className={styles.demoTitle}>Demo</span>
+              <Button
+                variant="icon"
+                size="sm"
+                aria-label="Đặt lại dữ liệu"
+                onClick={() => {
+                  setState(seedPages());
+                  setNotice(null);
+                  setRenaming(null);
+                }}
+              >
+                <Icon icon={RotateCcw} size={16} />
+              </Button>
+            </div>
             <SegmentedControl
               label="Đang xem bảng"
               value={viewer}
@@ -204,25 +235,11 @@ export function BoardPagesDemo({ viewOnly }: { viewOnly: boolean }) {
               ]}
             />
             <Switch
-              label={`Có người đang mở ở ${BOARD_NAMES[other]}`}
-              hint="Trang gắn ở đó sẽ bị khoá, không lấy sang bảng này được."
+              label={`Có người mở ở ${BOARD_NAMES[other]}`}
               checked={state.elsewhereOpen}
               onCheckedChange={(elsewhereOpen) => setState({ ...state, elsewhereOpen })}
             />
             <Switch label="Xem như khách" checked={guest} onCheckedChange={setGuest} />
-            <Button
-              size="sm"
-              onClick={() => {
-                setState(seedPages());
-                setNotice(null);
-                setRenaming(null);
-              }}
-            >
-              Đặt lại dữ liệu
-            </Button>
-            <p className={styles.hint}>
-              Dữ liệu giả ở trình duyệt, nét vẽ trên bảng không đổi khi đổi trang.
-            </p>
           </div>
         </div>
       </Popover>
@@ -243,5 +260,16 @@ export function BoardPagesDemo({ viewOnly }: { viewOnly: boolean }) {
         }
       />
     </>
+  );
+}
+
+function StatusIcon({ status, label }: { status: PageStatus; label: string }) {
+  const icon = status.kind === "busy" ? Lock : status.kind === "attached" ? Link2 : Circle;
+  return (
+    <Tooltip content={label}>
+      <span className={styles.status} data-kind={status.kind} role="img" aria-label={label}>
+        <Icon icon={icon} size={16} />
+      </span>
+    </Tooltip>
   );
 }

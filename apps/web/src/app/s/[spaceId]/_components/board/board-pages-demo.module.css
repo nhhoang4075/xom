@@ -11,7 +11,7 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--xom-space-3);
+  gap: var(--xom-space-2);
   padding: var(--xom-space-1);
 }
 
@@ -60,59 +60,94 @@
   display: flex;
   align-items: center;
   gap: var(--xom-space-2);
-  padding: var(--xom-space-2) var(--xom-space-3);
-  border: 1px solid var(--xom-color-border);
+  min-height: 40px;
+  padding: 0 var(--xom-space-1) 0 var(--xom-space-3);
   border-radius: var(--xom-radius-md);
 }
 
-.row[data-here] {
-  border-color: var(--xom-color-accent);
+.row:hover {
+  background: var(--xom-color-surface-sunken);
 }
 
-.main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--xom-space-1);
-  min-width: 0;
+.row[data-here] {
+  background: var(--xom-color-accent-soft);
+}
+
+.status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--xom-color-text-muted);
+}
+
+.status[data-kind="here"] {
+  color: var(--xom-color-accent);
+  fill: currentcolor;
+}
+
+.status[data-kind="here"] svg {
+  fill: currentcolor;
+}
+
+.status[data-kind="free"] {
+  opacity: 0.35;
+}
+
+.status[data-kind="busy"] {
+  color: var(--xom-color-warning);
 }
 
 .name {
-  max-width: 100%;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   font-size: var(--xom-text-sm);
   line-height: var(--xom-text-sm-lh);
-  font-weight: var(--xom-font-weight-medium);
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where {
+  flex: none;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
   white-space: nowrap;
 }
 
 .rename {
   display: flex;
+  flex: 1;
   align-items: center;
-  gap: var(--xom-space-2);
-  width: 100%;
+  gap: var(--xom-space-1);
+  min-width: 0;
 }
 
 .actions {
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--xom-space-1);
 }
 
 .demo {
   display: flex;
   flex-direction: column;
-  gap: var(--xom-space-3);
-  padding: var(--xom-space-3);
+  gap: var(--xom-space-2);
+  padding: var(--xom-space-2) var(--xom-space-3) var(--xom-space-3);
   border: 1px dashed var(--xom-color-border-strong);
   border-radius: var(--xom-radius-md);
 }
 
+.demoHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .demoTitle {
-  margin: 0;
-  font-size: var(--xom-text-sm);
-  font-weight: var(--xom-font-weight-medium);
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
 }
