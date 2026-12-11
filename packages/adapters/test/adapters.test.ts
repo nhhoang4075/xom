@@ -210,6 +210,7 @@ describe("mailers", () => {
     await new ResendMailer({ apiKey: "k", from: "f", fetch: fakeFetch }).sendMagicLink(tricky);
     expect(body?.html).toContain('href="https://xom.app/auth/verify?token=a&amp;b=&quot;x&quot;"');
     expect(body?.html).toContain("Đăng nhập vào Xóm");
+    expect(body?.html).toContain('src="https://xom.app/mail/logo.png"');
     expect(body?.text).toContain(tricky.url);
   });
 
