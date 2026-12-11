@@ -1,7 +1,9 @@
 import type {
+  BoardPage,
   ChatMessageDto,
   CollabDoc,
   ConnectionTokenResponse,
+  CreateBoardPageRequest,
   CreateSpaceRequest,
   DmThread,
   EmailLoginResult,
@@ -10,9 +12,12 @@ import type {
   Me,
   Member,
   MemberSettings,
+  OpenBoardResponse,
   PhotoUploadRequest,
   PhotoUploadResponse,
   Profile,
+  RenameBoardPageRequest,
+  ShowBoardPageRequest,
   Space,
   UpdateLookRequest,
   UpdateMemberSettingsRequest,
@@ -75,6 +80,18 @@ export const api = {
     request<WhiteboardLibrary>("GET", `/spaces/${seg(spaceId)}/whiteboard-library`),
   saveWhiteboardLibrary: (spaceId: string, body: UpdateWhiteboardLibraryRequest) =>
     request<WhiteboardLibrary>("PUT", `/spaces/${seg(spaceId)}/whiteboard-library`, body),
+  boardPages: (spaceId: string) =>
+    request<{ items: BoardPage[] }>("GET", `/spaces/${seg(spaceId)}/board-pages`),
+  createBoardPage: (spaceId: string, body: CreateBoardPageRequest) =>
+    request<BoardPage>("POST", `/spaces/${seg(spaceId)}/board-pages`, body),
+  renameBoardPage: (pageId: string, body: RenameBoardPageRequest) =>
+    request<BoardPage>("PATCH", `/board-pages/${seg(pageId)}`, body),
+  deleteBoardPage: (pageId: string) => request<void>("DELETE", `/board-pages/${seg(pageId)}`),
+  duplicateBoardPage: (pageId: string) => request<BoardPage>("POST", `/board-pages/${seg(pageId)}/duplicate`),
+  showBoardPage: (itemId: string, body: ShowBoardPageRequest) =>
+    request<unknown>("PUT", `/space-items/${seg(itemId)}/board-page`, body),
+  openBoardPage: (itemId: string) =>
+    request<OpenBoardResponse>("POST", `/space-items/${seg(itemId)}/board-page/open`),
   boards: (spaceId: string) =>
     request<{ items: CollabDoc[] }>("GET", `/spaces/${seg(spaceId)}/collab-docs?kind=board&limit=100`),
   members: (spaceId: string) =>

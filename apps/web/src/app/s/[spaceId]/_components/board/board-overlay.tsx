@@ -9,7 +9,9 @@ import { usePhone } from "#src/hooks/use-media-query.ts";
 import { REFUSAL_LABELS, SAVE_LABELS, saveState } from "#src/lib/collab/board-status.ts";
 import type { BoardCanvasHandle } from "./board-canvas.tsx";
 import styles from "./board-overlay.module.css";
+import { BoardPages } from "./board-pages.tsx";
 import { useAppTheme } from "./use-app-theme.ts";
+import { useBoardPages } from "./use-board-pages.ts";
 import { useBoardSession } from "./use-board-session.ts";
 import { useBoardZone } from "./use-board-zone.ts";
 
@@ -37,7 +39,8 @@ export function BoardOverlay({
   onSidebarChange: (open: boolean) => void;
   onClose: () => void;
 }) {
-  const { session, status, people } = useBoardSession(spaceId, boardId);
+  const pageList = useBoardPages(spaceId, boardId);
+  const { session, status, people } = useBoardSession(spaceId, pageList.current?.id ?? null);
   const theme = useAppTheme();
   const zoneId = useBoardZone(spaceId, boardId);
   const roomName = zoneId ? zoneName(zoneId) : undefined;
@@ -64,6 +67,15 @@ export function BoardOverlay({
     <section ref={overlayRef} tabIndex={-1} className={styles.overlay} role="dialog" aria-label={title}>
       <header className={styles.top}>
         <h2 className={styles.title}>{title}</h2>
+        {pageList.loading ? null : (
+          <BoardPages
+            itemId={boardId}
+            pages={pageList.pages}
+            current={pageList.current}
+            readOnly={viewOnly}
+            actions={pageList}
+          />
+        )}
         <span className={styles.people}>
           {[user, ...people.filter((person) => person.userId !== me.userId)].map((person) => (
             <ProfilePhoto key={person.userId} userId={person.userId} name={person.name} size={24} />
@@ -84,10 +96,15 @@ export function BoardOverlay({
           <p className={styles.refusal} role="alert">
             {REFUSAL_LABELS[status.refusal]}
           </p>
+        ) : !pageList.loading && !pageList.current ? (
+          <p className={styles.refusal} role="status">
+            Bảng này chưa có trang. Hãy tạo hoặc chọn một trang.
+          </p>
         ) : session ? (
           <BoardCanvas
             key={session.name}
             spaceId={spaceId}
+            boardId={boardId}
             session={session}
             user={user}
             viewOnly={viewOnly}
