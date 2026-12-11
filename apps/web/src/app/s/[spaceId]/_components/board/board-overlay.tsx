@@ -27,12 +27,14 @@ export function BoardOverlay({
   spaceId,
   boardId,
   zoneName,
+  onSidebarChange,
   onClose,
 }: {
   me: Me;
   spaceId: string;
   boardId: string;
   zoneName: (zoneId: string) => string | undefined;
+  onSidebarChange: (open: boolean) => void;
   onClose: () => void;
 }) {
   const { session, status, people } = useBoardSession(spaceId, boardId);
@@ -78,7 +80,6 @@ export function BoardOverlay({
           Đóng (Esc)
         </Button>
       </header>
-      {save === "offline" && !status.refusal ? <p className={styles.offline}>{SAVE_LABELS.offline}</p> : null}
       <div className={styles.body}>
         {status.refusal ? (
           <p className={styles.refusal} role="alert">
@@ -90,6 +91,7 @@ export function BoardOverlay({
             session={session}
             user={user}
             viewOnly={viewOnly}
+            onSidebarChange={onSidebarChange}
             theme={theme}
             handle={canvas}
           />

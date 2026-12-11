@@ -80,6 +80,7 @@ export default function SpacePage() {
   );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef<WorldView | null>(null);
+  const [boardSidebar, setBoardSidebar] = useState(false);
   const [, setRev] = useState(0);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
@@ -271,6 +272,7 @@ export default function SpacePage() {
             </>
           }
           boardOpen={boardId !== null}
+          boardSidebar={boardId !== null && boardSidebar}
           strip={
             boardId ? (
               <VideoStrip me={me} />
@@ -286,6 +288,7 @@ export default function SpacePage() {
                 spaceId={spaceId}
                 boardId={boardId}
                 zoneName={(id) => model.zones.get(id)?.name}
+                onSidebarChange={setBoardSidebar}
                 onClose={closeBoard}
               />
             ) : gridOpen ? (

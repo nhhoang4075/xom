@@ -1,11 +1,13 @@
 "use client";
 
-import { CaptureUpdateAction, Excalidraw } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, useHandleLibrary } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { photoColor } from "@xom/ui";
-import { type ComponentProps, type RefObject, useEffect, useState } from "react";
+import { type ComponentProps, type RefObject, useEffect, useMemo, useState } from "react";
+import { withStarterItems } from "#src/lib/collab/board-library.ts";
 import type { BoardSession } from "#src/lib/collab/board-session.ts";
+import { isAllowedLibraryUrl, libraryStorage } from "#src/lib/collab/library-storage.ts";
 import { type BoardPeer, peersOf } from "#src/lib/collab/peers.ts";
 import { mergeScene } from "#src/lib/collab/scene-sync.ts";
 
@@ -44,12 +46,14 @@ export default function BoardCanvas({
   session,
   user,
   viewOnly,
+  onSidebarChange,
   theme,
   handle,
 }: {
   session: BoardSession;
   user: { userId: string; name: string };
   viewOnly: boolean;
+  onSidebarChange: (open: boolean) => void;
   theme: "light" | "dark";
   handle: RefObject<BoardCanvasHandle | null>;
 }) {
@@ -73,6 +77,14 @@ export default function BoardCanvas({
       handle.current = null;
     };
   }, [api, handle, viewOnly]);
+
+  const storage = useMemo(() => libraryStorage(user.userId), [user.userId]);
+  useHandleLibrary({ excalidrawAPI: api, adapter: storage, validateLibraryUrl: isAllowedLibraryUrl });
+
+  useEffect(() => {
+    if (!api) return;
+    api.updateLibrary({ libraryItems: withStarterItems, defaultStatus: "unpublished" });
+  }, [api]);
 
   useEffect(() => {
     if (!api || !loaded) return;
@@ -111,6 +123,7 @@ export default function BoardCanvas({
       UIOptions={{ canvasActions: { loadScene: false, toggleTheme: false } }}
       onChange={(elements, appState, files) => {
         if (!appState.isLoading) setLoaded(true);
+        onSidebarChange(Boolean(appState.openSidebar));
         if (viewOnly) return;
         session.board.write(elements, Object.values(files));
         const selected = appState.selectedElementIds;

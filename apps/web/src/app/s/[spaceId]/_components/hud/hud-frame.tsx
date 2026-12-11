@@ -13,6 +13,7 @@ export function HudFrame({
   panelOpen,
   band,
   boardOpen = false,
+  boardSidebar = false,
   hidden,
 }: {
   start: ReactNode;
@@ -26,6 +27,7 @@ export function HudFrame({
   panelOpen: boolean;
   band: boolean;
   boardOpen?: boolean;
+  boardSidebar?: boolean;
   hidden: boolean;
 }) {
   return (
@@ -34,6 +36,7 @@ export function HudFrame({
       data-panel={panelOpen || undefined}
       data-band={band || undefined}
       data-board={boardOpen || undefined}
+      data-board-sidebar={boardSidebar || undefined}
       data-hidden={hidden || undefined}
     >
       <header className={styles.start}>{start}</header>
