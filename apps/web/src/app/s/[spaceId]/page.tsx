@@ -233,13 +233,8 @@ export default function SpacePage() {
   if (loadError) return <SpaceError kind="load_failed" />;
   if (status === "closed" && statusDetail) return <SpaceError kind={spaceErrorKind(statusDetail)} />;
 
-  const bandText = boardId
-    ? ""
-    : status === "reconnecting"
-      ? "Mất kết nối. Đang thử lại…"
-      : status === "closed"
-        ? "Đã ngắt kết nối."
-        : "";
+  const bandText =
+    status === "reconnecting" ? "Mất kết nối. Đang thử lại…" : status === "closed" ? "Đã ngắt kết nối." : "";
   const loading = !model.ready || !space;
 
   return (

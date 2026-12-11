@@ -5,6 +5,7 @@ import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { photoColor } from "@xom/ui";
 import { type ComponentProps, type RefObject, useEffect, useState } from "react";
+import { starterLibraryItems } from "#src/lib/collab/board-library.ts";
 import type { BoardSession } from "#src/lib/collab/board-session.ts";
 import { type BoardPeer, peersOf } from "#src/lib/collab/peers.ts";
 import { mergeScene } from "#src/lib/collab/scene-sync.ts";
@@ -75,6 +76,11 @@ export default function BoardCanvas({
       handle.current = null;
     };
   }, [api, handle, viewOnly]);
+
+  useEffect(() => {
+    if (!api) return;
+    api.updateLibrary({ libraryItems: starterLibraryItems(), merge: true, defaultStatus: "unpublished" });
+  }, [api]);
 
   useEffect(() => {
     if (!api || !loaded) return;
