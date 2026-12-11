@@ -1,12 +1,13 @@
 "use client";
 
-import { CaptureUpdateAction, Excalidraw } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, useHandleLibrary } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { photoColor } from "@xom/ui";
 import { type ComponentProps, type RefObject, useEffect, useState } from "react";
-import { starterLibraryItems } from "#src/lib/collab/board-library.ts";
+import { withStarterItems } from "#src/lib/collab/board-library.ts";
 import type { BoardSession } from "#src/lib/collab/board-session.ts";
+import { isAllowedLibraryUrl, libraryStorage } from "#src/lib/collab/library-storage.ts";
 import { type BoardPeer, peersOf } from "#src/lib/collab/peers.ts";
 import { mergeScene } from "#src/lib/collab/scene-sync.ts";
 
@@ -77,9 +78,11 @@ export default function BoardCanvas({
     };
   }, [api, handle, viewOnly]);
 
+  useHandleLibrary({ excalidrawAPI: api, adapter: libraryStorage, validateLibraryUrl: isAllowedLibraryUrl });
+
   useEffect(() => {
     if (!api) return;
-    api.updateLibrary({ libraryItems: starterLibraryItems(), merge: true, defaultStatus: "unpublished" });
+    api.updateLibrary({ libraryItems: withStarterItems, defaultStatus: "unpublished" });
   }, [api]);
 
   useEffect(() => {
