@@ -9,7 +9,7 @@ const COPY = new RegExp(`^/internal/board-docs/(${UUID})/(${UUID})/copy$`);
 const REMOVE = new RegExp(`^/internal/board-docs/(${UUID})/(${UUID})$`);
 
 export interface InternalBoardOps {
-  connections(documentName: string): number;
+  connections(documentName: string): { count: number; userIds: string[] };
   copy(input: { spaceId: string; fromBoardPageId: string; toBoardPageId: string }): Promise<void>;
   remove(input: { spaceId: string; boardPageId: string }): Promise<void>;
 }
@@ -33,7 +33,8 @@ export function internalRoutes(secret: string | undefined, ops: InternalBoardOps
     const connections = CONNECTIONS.exec(url.pathname);
     if (request.method === "GET" && connections) {
       const [, spaceId = "", pageId = ""] = connections;
-      return json(200, { connections: ops.connections(boardDocName(spaceId, pageId)) });
+      const { count, userIds } = ops.connections(boardDocName(spaceId, pageId));
+      return json(200, { connections: count, userIds });
     }
     const copy = COPY.exec(url.pathname);
     if (request.method === "POST" && copy) {

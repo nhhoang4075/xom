@@ -22,7 +22,7 @@ const hooks = {
 };
 let collabServer: ReturnType<typeof startCollab> | undefined;
 const internal = internalRoutes(config.internalSecret, {
-  connections: (name) => collabServer?.connectionCount(name) ?? 0,
+  connections: (name) => collabServer?.connectionUsers(name) ?? { count: 0, userIds: [] },
   copy: (input) =>
     copyBoardState(
       { db, clock: wallClock },

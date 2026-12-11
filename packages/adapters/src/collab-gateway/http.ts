@@ -14,12 +14,12 @@ export class HttpCollabGateway implements CollabGateway {
     this.base = new URL(baseUrl).origin;
   }
 
-  async openConnections(spaceId: string, boardPageId: string): Promise<number> {
+  async openUsers(spaceId: string, boardPageId: string): Promise<string[]> {
     const res = await this.call("GET", `/internal/board-docs/${spaceId}/${boardPageId}/connections`);
-    const body = (await res.json()) as { connections?: unknown };
-    if (typeof body.connections !== "number" || !Number.isInteger(body.connections) || body.connections < 0)
-      throw new Error("apps/collab answered with a bad connection count");
-    return body.connections;
+    const body = (await res.json()) as { userIds?: unknown };
+    if (!Array.isArray(body.userIds) || !body.userIds.every((id) => typeof id === "string"))
+      throw new Error("apps/collab answered with a bad user list");
+    return body.userIds;
   }
 
   async copyBoardDocument(input: {
