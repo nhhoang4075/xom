@@ -126,6 +126,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-COL-04 | P1 | History: who entered a zone when, for how long; a whiteboard picture when a gathering ends | Included in the recap; only members can view | F-GAM-02 | D4 |
 | F-COL-05 | P2 | Version history of whiteboard/note, restoring an old version | Keeps the 30 latest versions (proposed) | F-COL-01 | D6 |
 | F-COL-06 | P2 | Whiteboard timelapse (the cheap alternative to the recorder) | Built from the Yjs history, no video recording | F-COL-05 | |
+| F-COL-07 | P1 | Whiteboard pages per xóm: save, rename, delete, duplicate pages; show any page on any whiteboard of the xóm | A page drawn in meeting room B opens in meeting room A; a page open on one whiteboard cannot be taken to another; at most 30 pages (proposed) | F-COL-01 | |
 
 ### 4.5 Chat (CHT)
 
