@@ -3,8 +3,10 @@ import type { LibraryItem, WhiteboardLibrary } from "@xom/protocol";
 import { isConflictError } from "#src/lib/optimistic-patch.ts";
 import { mergeLibraryItems } from "./library-merge.ts";
 
-const HOST = "raw.githubusercontent.com";
-const PATH_PREFIX = "/excalidraw/excalidraw-libraries/main/";
+const SOURCES = [
+  { host: "libraries.excalidraw.com", pathPrefix: "/libraries/" },
+  { host: "raw.githubusercontent.com", pathPrefix: "/excalidraw/excalidraw-libraries/main/" },
+] as const;
 
 export interface LibraryRemote {
   get(): Promise<WhiteboardLibrary>;
@@ -37,11 +39,12 @@ export function isAllowedLibraryUrl(url: string): boolean {
   if (/\.\.|%2e/i.test(url)) return false;
   try {
     const parsed = new URL(url);
-    return (
-      parsed.protocol === "https:" &&
-      parsed.hostname === HOST &&
-      parsed.pathname.startsWith(PATH_PREFIX) &&
-      parsed.pathname.endsWith(".excalidrawlib")
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port) return false;
+    return SOURCES.some(
+      (source) =>
+        parsed.hostname === source.host &&
+        parsed.pathname.startsWith(source.pathPrefix) &&
+        parsed.pathname.endsWith(".excalidrawlib"),
     );
   } catch {
     return false;

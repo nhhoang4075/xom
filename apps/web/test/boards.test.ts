@@ -30,17 +30,32 @@ describe("which board a map item opens", () => {
 });
 
 describe("which library links are accepted", () => {
-  const ok =
+  const site =
+    "https://libraries.excalidraw.com/libraries/anna-pastushko/architecture-diagram-components.excalidrawlib";
+  const raw =
     "https://raw.githubusercontent.com/excalidraw/excalidraw-libraries/main/libraries/g-script/forms.excalidrawlib";
-  test("accepts a library of the public repository", () => {
-    expect(isAllowedLibraryUrl(ok)).toBe(true);
+
+  test("accepts the link given by the libraries site and a library of the public repository", () => {
+    expect(isAllowedLibraryUrl(site)).toBe(true);
+    expect(isAllowedLibraryUrl(raw)).toBe(true);
   });
 
-  test("refuses other hosts, paths that climb out, and other files", () => {
-    expect(isAllowedLibraryUrl(ok.replace("raw.githubusercontent.com", "evil.example"))).toBe(false);
-    expect(isAllowedLibraryUrl(ok.replace("main/", "main/../../evil/repo/main/"))).toBe(false);
-    expect(isAllowedLibraryUrl(ok.replace("main/", "main/%2e%2e/x/"))).toBe(false);
-    expect(isAllowedLibraryUrl(ok.replace("https:", "http:"))).toBe(false);
-    expect(isAllowedLibraryUrl(ok.replace(".excalidrawlib", ".json"))).toBe(false);
+  test("refuses other hosts, look-alike hosts, other paths and unusual forms", () => {
+    expect(isAllowedLibraryUrl(site.replace("libraries.excalidraw.com", "evil.example"))).toBe(false);
+    expect(
+      isAllowedLibraryUrl(site.replace("libraries.excalidraw.com", "libraries.excalidraw.com.evil.com")),
+    ).toBe(false);
+    expect(isAllowedLibraryUrl(site.replace("libraries.excalidraw.com", "a.libraries.excalidraw.com"))).toBe(
+      false,
+    );
+    expect(isAllowedLibraryUrl(site.replace("/libraries/", "/other/"))).toBe(false);
+    expect(isAllowedLibraryUrl(site.replace("/libraries/", "/libraries/../x/"))).toBe(false);
+    expect(isAllowedLibraryUrl(site.replace("/libraries/", "/libraries/%2e%2e/x/"))).toBe(false);
+    expect(isAllowedLibraryUrl(site.replace("https://", "https://user:pw@"))).toBe(false);
+    expect(isAllowedLibraryUrl(site.replace("excalidraw.com/", "excalidraw.com:8443/"))).toBe(false);
+    expect(isAllowedLibraryUrl(site.replace("https:", "http:"))).toBe(false);
+    expect(isAllowedLibraryUrl(site.replace(".excalidrawlib", ".json"))).toBe(false);
+    expect(isAllowedLibraryUrl(raw.replace("raw.githubusercontent.com", "evil.example"))).toBe(false);
+    expect(isAllowedLibraryUrl(raw.replace("main/", "main/../../evil/repo/main/"))).toBe(false);
   });
 });
