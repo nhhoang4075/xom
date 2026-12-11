@@ -315,6 +315,8 @@ export default function SpacePage() {
               onClose={closeToOpener}
               chat={
                 <ChatPanel
+                  spaceId={spaceId}
+                  myRole={space?.myRole ?? null}
                   model={model}
                   members={members}
                   onSend={(ch, text) => clientRef.current?.chat(ch, text)}

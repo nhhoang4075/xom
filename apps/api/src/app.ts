@@ -9,6 +9,8 @@ import { DEFAULT_CONFIG, type Deps } from "@xom/services";
 import { AuthController } from "#src/auth/auth.controller.ts";
 import { AuthModule } from "#src/auth/auth.module.ts";
 import { JwksController } from "#src/auth/jwks.controller.ts";
+import { ChatController } from "#src/chat/chat.controller.ts";
+import { ChatModule } from "#src/chat/chat.module.ts";
 import { CollabController } from "#src/collab/collab.controller.ts";
 import { CollabModule } from "#src/collab/collab.module.ts";
 import { type ApiConfig, loadConfig } from "#src/config/config.ts";
@@ -35,6 +37,7 @@ import { UsersModule } from "#src/users/users.module.ts";
 /** Mọi controller của api. Test `routes.test.ts` và `contract-guard.test.ts` đọc danh sách này để đối chiếu route với contract. */
 export const API_CONTROLLERS = [
   AuthController,
+  ChatController,
   CollabController,
   JwksController,
   HealthController,
@@ -57,6 +60,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
     imports: [
       portsModule(config, deps),
       AuthModule,
+      ChatModule,
       CollabModule,
       HealthModule,
       MeModule,

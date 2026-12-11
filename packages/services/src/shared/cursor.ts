@@ -2,7 +2,17 @@ import { AppError } from "#src/shared/errors.ts";
 import { hmacSha256Base64Url } from "#src/shared/hash.ts";
 
 /** Loại danh sách của cursor: nằm trong phần được ký nên cursor của danh sách này không dùng được cho danh sách khác. */
-export type CursorKind = "members" | "feed" | "followers" | "following" | "spaces" | "collab_docs" | "ledger";
+export type CursorKind =
+  | "members"
+  | "feed"
+  | "followers"
+  | "following"
+  | "spaces"
+  | "collab_docs"
+  | "ledger"
+  | "space_chat"
+  | "dm_threads"
+  | "dm_messages";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
