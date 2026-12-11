@@ -40,6 +40,7 @@
       "dependencies": {
         "@hocuspocus/server": "~4.7.0",
         "@xom/adapters": "workspace:*",
+        "@xom/core": "workspace:*",
         "@xom/db": "workspace:*",
         "@xom/services": "workspace:*",
         "crossws": "^0.4.17",
