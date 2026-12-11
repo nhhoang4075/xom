@@ -143,6 +143,7 @@ export default defineRailway(() => {
       WEB_PORT: PORT,
       NEXT_PUBLIC_API_URL: API_ORIGIN,
       NEXT_PUBLIC_COLLAB_URL: COLLAB_URL,
+      NEXT_PUBLIC_GOOGLE_LOGIN: "off",
       NEXT_PUBLIC_FILES_URL: preserve(),
       NEXT_PUBLIC_ASSETS_URL: preserve(),
     },

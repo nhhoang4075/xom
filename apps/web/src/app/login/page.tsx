@@ -9,6 +9,7 @@ import { FormError } from "#src/components/form-message.tsx";
 import page from "#src/components/page.module.css";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { isGoogleLoginEnabled } from "#src/lib/google-login.ts";
 import { safeNext } from "#src/lib/paths.ts";
 import { useAuth } from "#src/providers/auth.tsx";
 import styles from "./page.module.css";
@@ -70,7 +71,10 @@ export default function LoginPage() {
         <Logo />
         <h1 className={page.title2xl}>Đăng nhập hoặc đăng ký</h1>
       </div>
-      <Button onClick={() => window.location.assign(api.googleStartUrl(next))}>
+      <Button
+        disabled={!isGoogleLoginEnabled(process.env.NEXT_PUBLIC_GOOGLE_LOGIN)}
+        onClick={() => window.location.assign(api.googleStartUrl(next))}
+      >
         <Logo wordmark={false} className={styles.mark} />
         Tiếp tục với Google
       </Button>
