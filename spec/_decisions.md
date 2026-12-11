@@ -603,6 +603,7 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: the spec did not define scrollbars, so the browser default applied.
 - Decision: a thin round thumb (4 px in a 12 px transparent track, `border-strong`) everywhere; scroll areas reach the container edge so the bar never touches the content.
 - Reason: the default bar sitting against the content looks poor.
+- Amended 12/12/2026 (project owner: the scrollbar rule is for the whole app): the track is inset from the top and bottom of the container by the container's corner radius (`--xom-radius-md`), so the bar never runs past a rounded corner. Original: the bar ran the full height. Reason: on the whiteboard panels and menus the thumb stuck out of the rounded card.
 
 ## Device check has one way in (project owner decided 07/12/2026)
 

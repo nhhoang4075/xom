@@ -57,6 +57,7 @@ input[type="email"]:where(:not(.xom-field-control)) {
 }
 
 ::-webkit-scrollbar-track {
+  margin-block: var(--xom-radius-md);
   background: transparent;
 }
 
