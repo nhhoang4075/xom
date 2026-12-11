@@ -12,6 +12,7 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { isGoogleLoginEnabled } from "#src/lib/google-login.ts";
 import { safeNext } from "#src/lib/paths.ts";
 import { useAuth } from "#src/providers/auth.tsx";
+import { GoogleButton } from "./_components/google-button.tsx";
 import styles from "./page.module.css";
 
 const RESEND_SECONDS = 60;
@@ -71,13 +72,10 @@ export default function LoginPage() {
         <Logo />
         <h1 className={page.title2xl}>Đăng nhập hoặc đăng ký</h1>
       </div>
-      <Button
+      <GoogleButton
         disabled={!isGoogleLoginEnabled(process.env.NEXT_PUBLIC_GOOGLE_LOGIN)}
         onClick={() => window.location.assign(api.googleStartUrl(next))}
-      >
-        <Logo wordmark={false} className={styles.mark} />
-        Tiếp tục với Google
-      </Button>
+      />
       <div className={styles.divider}>hoặc</div>
       <form className={styles.form} onSubmit={submit}>
         <Field
