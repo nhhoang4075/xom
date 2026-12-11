@@ -180,6 +180,7 @@ export async function deleteBoardPage(deps: BoardDeps, actorId: string, boardPag
     await tx.update(spaceItems).set({ boardPageId: null }).where(eq(spaceItems.boardPageId, boardPageId));
     await tx.delete(boardPages).where(eq(boardPages.id, boardPageId));
   });
+  await deps.collab.deleteBoardDocument({ spaceId, boardPageId }).catch(() => undefined);
 }
 
 export async function duplicateBoardPage(

@@ -8,6 +8,7 @@ const WEB_ORIGIN = "https://xom.nguyenhuyhoang.work";
 const API_ORIGIN = "https://xom-api.nguyenhuyhoang.work";
 const WORLD_URL = "wss://xom-rt.nguyenhuyhoang.work/ws";
 const COLLAB_URL = "wss://xom-collab.nguyenhuyhoang.work";
+const COLLAB_INTERNAL_URL = `http://\${{collab.RAILWAY_PRIVATE_DOMAIN}}:8080`;
 const PORT = "8080";
 const POSTGRES_URL =
   "postgresql://" +
@@ -56,6 +57,8 @@ export default defineRailway(() => {
       WORLD_URL,
       API_ORIGIN,
       TRUST_CF_CONNECTING_IP: "false",
+      COLLAB_INTERNAL_URL,
+      COLLAB_INTERNAL_SECRET: preserve(),
       APP_ENV: preserve(),
       APP_VERSION: preserve(),
       ACCESS_TOKEN_KEYS: preserve(),
@@ -118,6 +121,7 @@ export default defineRailway(() => {
       DATABASE_URL: POSTGRES_URL,
       EVENT_BUS: "redis",
       REDIS_URL: REDIS_URL_REF,
+      COLLAB_INTERNAL_SECRET: preserve(),
       APP_ENV: preserve(),
     },
     replicas: { [REGION]: 1 },

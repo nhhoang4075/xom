@@ -1,9 +1,10 @@
 import { createEventBus, JwksTokenVerifier, randomIds, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
-import { authenticateBoardConnection } from "@xom/services";
+import { authenticateBoardConnection, copyBoardState, deleteBoardState } from "@xom/services";
 import { boardAuthentication } from "#src/authentication.ts";
 import { boardStorage, boardStoreOf } from "#src/board-storage.ts";
 import { loadConfig } from "#src/config/config.ts";
+import { internalRoutes } from "#src/internal-routes.ts";
 import { evictMembersOnChange } from "#src/member-eviction.ts";
 import { startCollab } from "#src/server.ts";
 
@@ -19,7 +20,21 @@ const hooks = {
   ...boardStorage(boardStoreOf({ db, clock: wallClock, ids: randomIds, eventBus: bus })),
   ...boardAuthentication((input) => authenticateBoardConnection({ db, signer }, input)),
 };
-const collab = startCollab({ port: config.port, hooks });
+let collabServer: ReturnType<typeof startCollab> | undefined;
+const internal = internalRoutes(config.internalSecret, {
+  connections: (name) => collabServer?.connectionCount(name) ?? 0,
+  copy: (input) =>
+    copyBoardState(
+      { db, clock: wallClock },
+      {
+        ...input,
+        liveState: collabServer?.liveState(`space/${input.spaceId}/board/${input.fromBoardPageId}`) ?? null,
+      },
+    ),
+  remove: (input) => deleteBoardState({ db }, input),
+});
+const collab = startCollab({ port: config.port, hooks, internal });
+collabServer = collab;
 const eviction = await evictMembersOnChange(bus, config.instance, collab.closeUser, collab.closeSpace);
 console.log(`collab listening on :${collab.port} (APP_ENV=${config.appEnv})`);
 

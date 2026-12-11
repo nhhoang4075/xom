@@ -1,4 +1,4 @@
-import { parseBoardDocName } from "@xom/core/rules/collab-doc-name";
+import { boardDocName, parseBoardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
@@ -61,4 +61,40 @@ export async function saveBoardState(
       data: { collabDocId: board.boardPageId, kind: "board", userId, zoneId: board.zoneId },
     });
   }
+}
+
+export async function copyBoardState(
+  deps: Pick<Deps, "db" | "clock">,
+  input: { spaceId: string; fromBoardPageId: string; toBoardPageId: string; liveState?: Uint8Array | null },
+): Promise<void> {
+  const from = boardDocName(input.spaceId, input.fromBoardPageId);
+  const state = input.liveState ?? (await loadBoardState(deps, from));
+  if (!state) return;
+  const now = deps.clock.now();
+  const copy = Buffer.from(state);
+  await deps.db
+    .insert(collabDocs)
+    .values({
+      name: boardDocName(input.spaceId, input.toBoardPageId),
+      spaceId: input.spaceId,
+      kind: "board",
+      yjsState: copy,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({ target: collabDocs.name, set: { yjsState: copy, updatedAt: now } });
+}
+
+export async function deleteBoardState(
+  deps: Pick<Deps, "db">,
+  input: { spaceId: string; boardPageId: string },
+): Promise<void> {
+  await deps.db
+    .delete(collabDocs)
+    .where(
+      and(
+        eq(collabDocs.name, boardDocName(input.spaceId, input.boardPageId)),
+        eq(collabDocs.spaceId, input.spaceId),
+      ),
+    );
 }

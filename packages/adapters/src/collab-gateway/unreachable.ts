@@ -8,4 +8,8 @@ export class UnreachableCollabGateway implements CollabGateway {
   async copyBoardDocument(): Promise<void> {
     throw new Error("No internal channel to apps/collab is configured");
   }
+
+  async deleteBoardDocument(): Promise<void> {
+    throw new Error("No internal channel to apps/collab is configured");
+  }
 }

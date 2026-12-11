@@ -2,6 +2,7 @@ export * from "./base64url.ts";
 export * from "./clock/fake.ts";
 export * from "./clock/wall-clock.ts";
 export * from "./collab-gateway/fake.ts";
+export * from "./collab-gateway/http.ts";
 export * from "./collab-gateway/unreachable.ts";
 export * from "./create-adapters.ts";
 export { type AppEnv, appEnv, type Env, requireSecret } from "./env.ts";

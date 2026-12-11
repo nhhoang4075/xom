@@ -1,5 +1,6 @@
 import { type Configuration, Hocuspocus } from "@hocuspocus/server";
 import bunAdapter from "crossws/adapters/bun";
+import * as Y from "yjs";
 
 type ClientConnection = ReturnType<Hocuspocus["handleConnection"]>;
 
@@ -9,7 +10,17 @@ export const refuseEveryConnection: Partial<Configuration> = {
   },
 };
 
-export function startCollab({ port, hooks }: { port: number; hooks: Partial<Configuration> }) {
+type InternalHandler = (request: Request) => Promise<Response | null>;
+
+export function startCollab({
+  port,
+  hooks,
+  internal,
+}: {
+  port: number;
+  hooks: Partial<Configuration>;
+  internal?: InternalHandler;
+}) {
   const hocuspocus = new Hocuspocus(hooks);
   const clients = new Map<string, ClientConnection>();
   const sockets = bunAdapter({
@@ -38,13 +49,29 @@ export function startCollab({ port, hooks }: { port: number; hooks: Partial<Conf
   const server = Bun.serve({
     port,
     websocket: sockets.websocket,
-    fetch(request, bunServer) {
+    async fetch(request, bunServer) {
       if (request.headers.get("upgrade") === "websocket") return sockets.handleUpgrade(request, bunServer);
+      try {
+        const answered = await internal?.(request);
+        if (answered) return answered;
+      } catch (error) {
+        console.error("[collab] internal route failed", error instanceof Error ? error.message : error);
+        return new Response("internal error", { status: 500 });
+      }
+      if (new URL(request.url).pathname.startsWith("/internal/"))
+        return new Response("not found", { status: 404 });
       return new Response("ok");
     },
   });
   return {
     port: server.port ?? 0,
+    connectionCount(documentName: string): number {
+      return hocuspocus.documents.get(documentName)?.getConnectionsCount() ?? 0;
+    },
+    liveState(documentName: string): Uint8Array | null {
+      const document = hocuspocus.documents.get(documentName);
+      return document ? Y.encodeStateAsUpdate(document) : null;
+    },
     closeSpace(spaceId: string, reason: string): number {
       const prefix = `space/${spaceId}/`;
       let closed = 0;

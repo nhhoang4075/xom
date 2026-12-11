@@ -11,6 +11,7 @@ import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import { wallClock } from "#src/clock/wall-clock.ts";
+import { HttpCollabGateway } from "#src/collab-gateway/http.ts";
 import { UnreachableCollabGateway } from "#src/collab-gateway/unreachable.ts";
 import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
 import { MemoryEventBus } from "#src/event-bus/memory.ts";
@@ -172,6 +173,13 @@ export function createJobQueue(env: Env, redis?: SharedRedis): JobQueue & Partia
   throw new Error(`Unknown JOB_QUEUE "${kind}" (expected memory or bullmq)`);
 }
 
+export function createCollabGateway(env: Env): CollabGateway {
+  const url = env.COLLAB_INTERNAL_URL;
+  const secret = env.COLLAB_INTERNAL_SECRET;
+  if (url && secret) return new HttpCollabGateway(url, secret);
+  return new UnreachableCollabGateway();
+}
+
 export interface Adapters {
   appEnv: AppEnv;
   clock: Clock;
@@ -207,7 +215,7 @@ export function createAdapters(env: Env): Adapters {
     signer: accessTokenSignerFromEnv(env, clock),
     objectStore: createObjectStore(env, clock),
     rateLimiter,
-    collab: new UnreachableCollabGateway(),
+    collab: createCollabGateway(env),
     eventBus,
     jobQueue,
     close: async () => {

@@ -30,6 +30,7 @@ async function seed(role: "member" | "guest" | "admin" = "member") {
   collab.reachable = true;
   collab.connections.clear();
   collab.copies.length = 0;
+  collab.deleted.length = 0;
   const ownerId = await makeUser(deps.db, "owner");
   const spaceId = await makeSpace(deps.db, ownerId);
   const userId = await makeUser(deps.db, role);
@@ -101,6 +102,7 @@ describe("create, rename, list and delete", () => {
     await showBoardPage(deps, ownerId, b, { boardPageId: id });
     await deleteBoardPage(deps, ownerId, id);
     expect(await shownOn(b)).toBeNull();
+    expect(collab.deleted).toEqual([{ spaceId, boardPageId: id }]);
     expect((await listBoardPages(deps, ownerId, spaceId)).items).toEqual([]);
     expect(await codeOf(deleteBoardPage(deps, ownerId, id))).toBe("not_found");
   });

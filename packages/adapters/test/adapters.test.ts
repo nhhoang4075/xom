@@ -22,6 +22,7 @@ import {
   FakeMediaProvider,
   GoogleIdentityProvider,
   generateAccessTokenKey,
+  HttpCollabGateway,
   LiveKitMediaProvider,
   MemoryEventBus,
   MemoryJobQueue,
@@ -963,5 +964,87 @@ describe("collab gateway", () => {
     const gateway = new UnreachableCollabGateway();
     await expect(gateway.openConnections()).rejects.toThrow();
     await expect(gateway.copyBoardDocument()).rejects.toThrow();
+    await expect(gateway.deleteBoardDocument()).rejects.toThrow();
+  });
+});
+
+describe("HttpCollabGateway", () => {
+  const SECRET = "gateway-secret-0123456789abcdef";
+  const seen: { method: string; path: string; secret: string | null; body: string }[] = [];
+  let mode: "ok" | "error" | "slow" = "ok";
+  const server = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      const url = new URL(request.url);
+      seen.push({
+        method: request.method,
+        path: url.pathname,
+        secret: request.headers.get("x-collab-internal-secret"),
+        body: await request.text(),
+      });
+      if (mode === "error") return new Response("boom", { status: 500 });
+      if (mode === "slow") await Bun.sleep(300);
+      if (request.method === "GET") return Response.json({ connections: 2 });
+      return new Response(null, { status: 204 });
+    },
+  });
+  const gateway = new HttpCollabGateway(`http://localhost:${server.port}`, SECRET, 100);
+  const S = "01920000-0000-7000-8000-000000000001";
+  const A = "01920000-0000-7000-8000-000000000002";
+  const B = "01920000-0000-7000-8000-000000000003";
+
+  test("counts, copies and deletes with the secret in the header", async () => {
+    mode = "ok";
+    seen.length = 0;
+    expect(await gateway.openConnections(S, A)).toBe(2);
+    await gateway.copyBoardDocument({ spaceId: S, fromBoardPageId: A, toBoardPageId: B });
+    await gateway.deleteBoardDocument({ spaceId: S, boardPageId: A });
+    expect(seen.map((r) => `${r.method} ${r.path}`)).toEqual([
+      `GET /internal/board-docs/${S}/${A}/connections`,
+      `POST /internal/board-docs/${S}/${A}/copy`,
+      `DELETE /internal/board-docs/${S}/${A}`,
+    ]);
+    expect(seen.every((r) => r.secret === SECRET)).toBe(true);
+    expect(JSON.parse(seen[1]?.body ?? "")).toEqual({ toBoardPageId: B });
+  });
+
+  test("a 500, a timeout and an unreachable server all throw without the secret in the message", async () => {
+    mode = "error";
+    const errors: string[] = [];
+    const record = async (run: () => Promise<unknown>) => {
+      try {
+        await run();
+      } catch (e) {
+        errors.push(String(e));
+      }
+    };
+    await record(() => gateway.openConnections(S, A));
+    mode = "slow";
+    await record(() => gateway.openConnections(S, A));
+    const down = new HttpCollabGateway("http://localhost:1", SECRET, 100);
+    await record(() => down.openConnections(S, A));
+    expect(errors).toHaveLength(3);
+    expect(errors.some((e) => e.includes(SECRET))).toBe(false);
+    server.stop(true);
+  });
+
+  test("createAdapters uses it only when both variables are set", () => {
+    const base = {
+      APP_ENV: "dev",
+      MAILER: "console",
+      IDENTITY: "fake",
+      OBJECT_STORE: "disk",
+      OBJECT_STORE_SECRET: "s".repeat(32),
+    };
+    expect(createAdapters({ ...base, COLLAB_INTERNAL_URL: "http://collab:8080" }).collab).toBeInstanceOf(
+      UnreachableCollabGateway,
+    );
+    expect(createAdapters({ ...base, COLLAB_INTERNAL_SECRET: SECRET }).collab).toBeInstanceOf(
+      UnreachableCollabGateway,
+    );
+    expect(
+      createAdapters({ ...base, COLLAB_INTERNAL_URL: "http://collab:8080", COLLAB_INTERNAL_SECRET: SECRET })
+        .collab,
+    ).toBeInstanceOf(HttpCollabGateway);
   });
 });

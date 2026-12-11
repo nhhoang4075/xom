@@ -14,4 +14,4 @@ Purpose: read the whiteboards of a space and share one whiteboard Library per x√
 ## Notes
 
 - Whiteboards are read only here. The content syncs through apps/collab, which is the only writer of `collab_docs`; there is no create endpoint.
-- The api reaches apps/collab only through the `CollabGateway` port (open connections of a doc, copy a doc). No internal channel exists yet, so `createAdapters` wires `UnreachableCollabGateway`: every page counts as in use (writes that need a free page answer 409) and duplicate answers 503 `unavailable`. See the pull request for #297.
+- The api reaches apps/collab only through the `CollabGateway` port (open connections of a doc, copy a doc). `createAdapters` wires `HttpCollabGateway` when `COLLAB_INTERNAL_URL` and `COLLAB_INTERNAL_SECRET` are set, otherwise `UnreachableCollabGateway`: every page counts as in use (writes that need a free page answer 409) and duplicate answers 503 `unavailable`. See `_decisions.md` "Whiteboard pages per x√≥m".

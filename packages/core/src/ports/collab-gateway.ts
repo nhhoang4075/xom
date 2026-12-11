@@ -5,4 +5,5 @@ export interface CollabGateway {
     fromBoardPageId: string;
     toBoardPageId: string;
   }): Promise<void>;
+  deleteBoardDocument(input: { spaceId: string; boardPageId: string }): Promise<void>;
 }
