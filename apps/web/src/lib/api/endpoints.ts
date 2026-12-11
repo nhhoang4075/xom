@@ -1,5 +1,6 @@
 import type {
   ChatMessageDto,
+  CollabDoc,
   ConnectionTokenResponse,
   CreateSpaceRequest,
   DmThread,
@@ -68,6 +69,8 @@ export const api = {
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
   updateZone: (spaceId: string, zoneId: string, patch: UpdateZoneRequest) =>
     request<Zone>("PATCH", `/spaces/${seg(spaceId)}/zones/${seg(zoneId)}`, patch),
+  boards: (spaceId: string) =>
+    request<{ items: CollabDoc[] }>("GET", `/spaces/${seg(spaceId)}/collab-docs?kind=board&limit=100`),
   members: (spaceId: string) =>
     request<{ items: Member[] }>("GET", `/spaces/${seg(spaceId)}/members?limit=100`),
   createInvite: (spaceId: string) => request<Invite>("POST", `/spaces/${seg(spaceId)}/invites`, {}),

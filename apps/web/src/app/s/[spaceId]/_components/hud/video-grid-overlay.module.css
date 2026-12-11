@@ -23,6 +23,7 @@
 }
 
 .title {
+  text-transform: none;
   flex: 1;
   min-width: 0;
   margin: 0;
