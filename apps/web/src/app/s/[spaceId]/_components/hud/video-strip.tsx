@@ -12,7 +12,7 @@ import { VideoTile } from "./video-tile.tsx";
 
 const MAX_TILES = 6;
 const MAX_TILES_PHONE = 2;
-export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid: () => void }) {
+export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () => void }) {
   const media = useMedia();
   const phone = usePhone();
   const selfStream = useSelfCamera();
@@ -57,17 +57,19 @@ export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid: () =
           +{hidden}
         </div>
       ) : null}
-      <Button
-        variant="icon"
-        size="sm"
-        shape="pill"
-        className={`${surface.surface} ${styles.grid}`}
-        aria-label="Xem lưới"
-        data-video-grid-trigger
-        onClick={onOpenGrid}
-      >
-        <Icon icon={LayoutGrid} size={16} />
-      </Button>
+      {onOpenGrid ? (
+        <Button
+          variant="icon"
+          size="sm"
+          shape="pill"
+          className={`${surface.surface} ${styles.grid}`}
+          aria-label="Xem lưới"
+          data-video-grid-trigger
+          onClick={onOpenGrid}
+        >
+          <Icon icon={LayoutGrid} size={16} />
+        </Button>
+      ) : null}
     </>
   );
 }

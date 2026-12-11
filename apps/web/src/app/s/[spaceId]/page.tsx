@@ -19,6 +19,8 @@ import { TickRunner } from "#src/lib/world/tick-runner.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { MediaProvider } from "#src/providers/media-provider.tsx";
 import { useToast } from "#src/providers/toast.tsx";
+import { BoardOverlay } from "./_components/board/board-overlay.tsx";
+import { useBoardRoute } from "./_components/board/use-board-route.ts";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
@@ -84,6 +86,7 @@ export default function SpacePage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [gridOpen, setGridOpen] = useState(false);
+  const { boardId, closeBoard } = useBoardRoute();
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
   const [hudHidden, setHudHidden] = useHudHidden();
@@ -252,9 +255,25 @@ export default function SpacePage() {
               />
             </>
           }
-          strip={gridOpen ? null : <VideoStrip me={me} onOpenGrid={() => setGridOpen(true)} />}
+          boardOpen={boardId !== null}
+          strip={
+            boardId ? (
+              <VideoStrip me={me} />
+            ) : gridOpen ? null : (
+              <VideoStrip me={me} onOpenGrid={() => setGridOpen(true)} />
+            )
+          }
           overlay={
-            gridOpen ? (
+            boardId ? (
+              <BoardOverlay
+                key={boardId}
+                me={me}
+                spaceId={spaceId}
+                boardId={boardId}
+                roomName={zone?.name ?? null}
+                onClose={closeBoard}
+              />
+            ) : gridOpen ? (
               <VideoGridOverlay
                 me={me}
                 roomName={zone?.name ?? null}

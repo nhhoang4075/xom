@@ -12,6 +12,7 @@ export function HudFrame({
   overlay,
   panelOpen,
   band,
+  boardOpen = false,
   hidden,
 }: {
   start: ReactNode;
@@ -24,6 +25,7 @@ export function HudFrame({
   overlay: ReactNode;
   panelOpen: boolean;
   band: boolean;
+  boardOpen?: boolean;
   hidden: boolean;
 }) {
   return (
@@ -31,6 +33,7 @@ export function HudFrame({
       className={styles.frame}
       data-panel={panelOpen || undefined}
       data-band={band || undefined}
+      data-board={boardOpen || undefined}
       data-hidden={hidden || undefined}
     >
       <header className={styles.start}>{start}</header>
@@ -39,7 +42,12 @@ export function HudFrame({
       <div className={styles.notices}>{notices}</div>
       <div className={styles.minimap}>{minimap}</div>
       <div className={styles.dock}>{dock}</div>
-      {overlay ? <div className={styles.overlay}>{overlay}</div> : null}
+      {overlay ? (
+        <>
+          <div className={styles.scrim} />
+          <div className={styles.overlay}>{overlay}</div>
+        </>
+      ) : null}
       <div className={styles.panel}>{panel}</div>
     </div>
   );

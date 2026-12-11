@@ -1,0 +1,99 @@
+.overlay {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-xl);
+  background: var(--xom-color-surface);
+  box-shadow: var(--xom-shadow-lg);
+  pointer-events: auto;
+}
+
+.top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--xom-space-3);
+  height: 56px;
+  padding: 0 var(--xom-space-4) 0 var(--xom-space-5);
+  border-bottom: 1px solid var(--xom-color-border);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--xom-text-lg);
+  line-height: var(--xom-text-lg-lh);
+  font-weight: var(--xom-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+}
+
+.people {
+  display: inline-flex;
+  gap: var(--xom-space-1);
+}
+
+.status,
+.badge {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+  white-space: nowrap;
+}
+
+.badge {
+  padding: 2px 8px;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-full);
+}
+
+.offline {
+  flex: none;
+  margin: 0;
+  padding: var(--xom-space-2) var(--xom-space-5);
+  background: var(--xom-color-warning-soft);
+  color: var(--xom-color-warning-text);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.body :global(.excalidraw) {
+  --color-primary: var(--xom-color-accent);
+  --color-primary-darker: var(--xom-color-accent);
+  --color-primary-darkest: var(--xom-color-accent);
+  --ui-font: var(--xom-font-sans);
+  --border-radius-md: var(--xom-radius-sm);
+  --border-radius-lg: var(--xom-radius-md);
+}
+
+.refusal {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  color: var(--xom-color-text-muted);
+}
+
+@media (max-width: 767px) {
+  .top {
+    gap: var(--xom-space-2);
+    padding: 0 var(--xom-space-3);
+  }
+
+  .people {
+    display: none;
+  }
+}

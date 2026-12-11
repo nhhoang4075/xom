@@ -85,6 +85,25 @@
   transform: translateX(-50%);
 }
 
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--xom-z-dock) - 6);
+  backdrop-filter: blur(var(--xom-blur-hud));
+}
+
+.frame[data-board] .strip {
+  top: calc(var(--top) + 108px);
+  right: calc(var(--edge) + var(--panel-shift) + var(--xom-space-3));
+  left: auto;
+  z-index: calc(var(--xom-z-dock) - 4);
+  flex-direction: column;
+  max-width: none;
+  max-height: calc(100% - var(--top) - 108px - 2 * var(--edge) - 48px);
+  overflow-y: auto;
+  transform: none;
+}
+
 .overlay {
   position: absolute;
   inset: var(--top) calc(var(--edge) + var(--panel-shift)) calc(var(--edge) + 48px + var(--xom-size-hud-gap))
