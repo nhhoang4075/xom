@@ -1,0 +1,132 @@
+.trigger {
+  max-width: 220px;
+}
+
+.triggerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-2);
+  padding: var(--xom-space-1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+}
+
+.heading {
+  flex: 1;
+  margin: 0;
+  font-size: var(--xom-text-md);
+  font-weight: var(--xom-font-weight-medium);
+  text-transform: none;
+}
+
+.count,
+.hint {
+  margin: 0;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border-radius: var(--xom-radius-sm);
+  background: var(--xom-color-warning-soft);
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  min-height: 40px;
+  padding: 0 var(--xom-space-1) 0 var(--xom-space-3);
+  border-radius: var(--xom-radius-md);
+}
+
+.row:hover {
+  background: var(--xom-color-surface-sunken);
+}
+
+.row[data-here] {
+  background: var(--xom-color-accent-soft);
+}
+
+.status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  color: var(--xom-color-text-muted);
+}
+
+.status[data-kind="here"] {
+  color: var(--xom-color-accent);
+  fill: currentcolor;
+}
+
+.status[data-kind="here"] svg {
+  fill: currentcolor;
+}
+
+.status[data-kind="free"] {
+  opacity: 0.35;
+}
+
+.status[data-kind="busy"] {
+  color: var(--xom-color-warning);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.where {
+  flex: none;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+  white-space: nowrap;
+}
+
+.rename {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--xom-space-1);
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+}

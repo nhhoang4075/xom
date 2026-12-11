@@ -53,6 +53,7 @@ function collaboratorsOf(peers: readonly BoardPeer[]): Collaborators {
 
 export default function BoardCanvas({
   spaceId,
+  boardId,
   session,
   user,
   viewOnly,
@@ -61,6 +62,7 @@ export default function BoardCanvas({
   handle,
 }: {
   spaceId: string;
+  boardId: string;
   session: BoardSession;
   user: { userId: string; name: string };
   viewOnly: boolean;
@@ -76,7 +78,6 @@ export default function BoardCanvas({
   const [install, setInstall] = useState<{ items: LibraryItems; count: number } | null>(null);
   const installOpen = useRef(false);
   installOpen.current = install !== null;
-  const boardId = session.name.split("/")[3] ?? "";
 
   useEffect(() => {
     if (!api) return;

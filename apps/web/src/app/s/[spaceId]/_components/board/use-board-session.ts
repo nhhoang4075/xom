@@ -9,12 +9,13 @@ import { peersOf, peopleOf } from "#src/lib/collab/peers.ts";
 const subscribeNothing = () => () => {};
 const initial = () => INITIAL_BOARD_STATUS;
 
-export function useBoardSession(spaceId: string, spaceItemId: string) {
+export function useBoardSession(spaceId: string, boardPageId: string | null) {
   const [session, setSession] = useState<BoardSession | null>(null);
   const [people, setPeople] = useState<{ userId: string; name: string }[]>([]);
 
   useEffect(() => {
-    const opened = openBoard(boardDocName(spaceId, spaceItemId));
+    if (!boardPageId) return;
+    const opened = openBoard(boardDocName(spaceId, boardPageId));
     setSession(opened);
     const awareness = opened.provider.awareness;
     const read = () => {
@@ -26,7 +27,7 @@ export function useBoardSession(spaceId: string, spaceItemId: string) {
       setSession(null);
       opened.release();
     };
-  }, [spaceId, spaceItemId]);
+  }, [spaceId, boardPageId]);
 
   const status = useSyncExternalStore(
     session?.subscribe ?? subscribeNothing,
