@@ -88,6 +88,7 @@ export function BoardOverlay({
         ) : session ? (
           <BoardCanvas
             key={session.name}
+            spaceId={spaceId}
             session={session}
             user={user}
             viewOnly={viewOnly}

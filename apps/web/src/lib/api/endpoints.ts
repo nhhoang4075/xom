@@ -18,9 +18,11 @@ import type {
   UpdateMemberSettingsRequest,
   UpdateMeRequest,
   UpdateUserSettingsRequest,
+  UpdateWhiteboardLibraryRequest,
   UpdateZoneRequest,
   UserSettings,
   UserSummary,
+  WhiteboardLibrary,
   Zone,
 } from "@xom/protocol";
 import { apiPath } from "@xom/protocol";
@@ -69,6 +71,10 @@ export const api = {
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
   updateZone: (spaceId: string, zoneId: string, patch: UpdateZoneRequest) =>
     request<Zone>("PATCH", `/spaces/${seg(spaceId)}/zones/${seg(zoneId)}`, patch),
+  whiteboardLibrary: (spaceId: string) =>
+    request<WhiteboardLibrary>("GET", `/spaces/${seg(spaceId)}/whiteboard-library`),
+  saveWhiteboardLibrary: (spaceId: string, body: UpdateWhiteboardLibraryRequest) =>
+    request<WhiteboardLibrary>("PUT", `/spaces/${seg(spaceId)}/whiteboard-library`, body),
   boards: (spaceId: string) =>
     request<{ items: CollabDoc[] }>("GET", `/spaces/${seg(spaceId)}/collab-docs?kind=board&limit=100`),
   members: (spaceId: string) =>
