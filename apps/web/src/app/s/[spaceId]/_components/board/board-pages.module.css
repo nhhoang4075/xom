@@ -130,3 +130,15 @@
   flex: none;
   align-items: center;
 }
+
+.rename :global(.xom-field) {
+  flex: 1;
+  min-width: 0;
+}
+
+.rename :global(.xom-field .xom-field-control) {
+  height: 28px;
+  padding: 0 var(--xom-space-2);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
