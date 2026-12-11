@@ -7,6 +7,7 @@ const REGION = "asia-southeast1-eqsg3a";
 const WEB_ORIGIN = "https://xom.nguyenhuyhoang.work";
 const API_ORIGIN = "https://xom-api.nguyenhuyhoang.work";
 const WORLD_URL = "wss://xom-rt.nguyenhuyhoang.work/ws";
+const COLLAB_URL = "wss://xom-collab.nguyenhuyhoang.work";
 const PORT = "8080";
 const POSTGRES_URL =
   "postgresql://" +
@@ -102,6 +103,26 @@ export default defineRailway(() => {
     replicas: { [REGION]: 1 },
   });
 
+  const collab = service("collab", {
+    source: source(),
+    build: {
+      builder: "DOCKERFILE",
+      dockerfilePath: "apps/collab/Dockerfile",
+      watchPatterns: ["apps/collab/**", ...SERVER_PACKAGES, ...SHARED_WATCH],
+    },
+    deploy: deploy("/health"),
+    variables: {
+      COLLAB_PORT: PORT,
+      COLLAB_INSTANCE: "collab-1",
+      COLLAB_JWKS_URL: `${API_ORIGIN}/.well-known/jwks.json`,
+      DATABASE_URL: POSTGRES_URL,
+      EVENT_BUS: "redis",
+      REDIS_URL: REDIS_URL_REF,
+      APP_ENV: preserve(),
+    },
+    replicas: { [REGION]: 1 },
+  });
+
   const web = service("web", {
     source: source(),
     build: {
@@ -121,6 +142,7 @@ export default defineRailway(() => {
     variables: {
       WEB_PORT: PORT,
       NEXT_PUBLIC_API_URL: API_ORIGIN,
+      NEXT_PUBLIC_COLLAB_URL: COLLAB_URL,
       NEXT_PUBLIC_FILES_URL: preserve(),
       NEXT_PUBLIC_ASSETS_URL: preserve(),
     },
@@ -128,6 +150,6 @@ export default defineRailway(() => {
   });
 
   return project("xom", {
-    resources: [web, api, world],
+    resources: [web, api, world, collab],
   });
 });
