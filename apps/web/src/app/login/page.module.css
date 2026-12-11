@@ -4,10 +4,6 @@
   gap: var(--xom-space-4);
 }
 
-.mark {
-  zoom: 0.67;
-}
-
 .sent {
   display: flex;
   align-items: center;
