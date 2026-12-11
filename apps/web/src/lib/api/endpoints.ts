@@ -1,10 +1,13 @@
 import type {
   ConnectionTokenResponse,
+  CreateMeetupRequest,
   CreateSpaceRequest,
   EmailLoginResult,
   Invite,
   InvitePreview,
   Me,
+  Meetup,
+  MeetupRsvp,
   Member,
   MemberSettings,
   PhotoUploadRequest,
@@ -12,6 +15,7 @@ import type {
   Profile,
   Space,
   UpdateLookRequest,
+  UpdateMeetupRequest,
   UpdateMemberSettingsRequest,
   UpdateMeRequest,
   UpdateUserSettingsRequest,
@@ -99,4 +103,21 @@ export const api = {
       }[];
       nextCursor: string | null;
     }>("GET", `/users/${seg(userId)}/following${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
+  zones: (spaceId: string) => request<{ items: Zone[] }>("GET", `/spaces/${seg(spaceId)}/zones`),
+  listMeetups: (spaceId: string, from: string, to: string) =>
+    request<{ items: Meetup[] }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/meetups?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    ),
+  createMeetup: (spaceId: string, body: CreateMeetupRequest) =>
+    request<Meetup>("POST", `/spaces/${seg(spaceId)}/meetups`, body, {
+      headers: { "Idempotency-Key": crypto.randomUUID() },
+    }),
+  getMeetup: (meetupId: string) => request<Meetup>("GET", `/meetups/${seg(meetupId)}`),
+  updateMeetup: (meetupId: string, body: UpdateMeetupRequest) =>
+    request<Meetup>("PATCH", `/meetups/${seg(meetupId)}`, body),
+  cancelMeetup: (meetupId: string) => request<void>("DELETE", `/meetups/${seg(meetupId)}`),
+  setRsvp: (meetupId: string, answer: MeetupRsvp["answer"]) =>
+    request<Meetup>("PUT", `/meetups/${seg(meetupId)}/rsvp`, { answer }),
+  listRsvps: (meetupId: string) => request<{ items: MeetupRsvp[] }>("GET", `/meetups/${seg(meetupId)}/rsvps`),
 };
