@@ -13,7 +13,7 @@ Purpose: the Drizzle definitions of every table, Postgres enum and shared column
 | `economy.ts` | Items, wallets, ledger, votes, space items, user items. |
 | `activity.ts` | Focus sessions, zone visits, gatherings, thanks, streaks, quests, areas, trees, guestbook. |
 | `calendar.ts` | Meetups, RSVPs, attendance. |
-| `collab.ts` | Collaboration documents, files, file opens, chat messages. |
+| `collab.ts` | Collaboration documents, whiteboard Libraries, files, file opens, chat messages. |
 | `social.ts` | Follows, posts, comments, reactions, notifications. |
 | `moderation.ts` | Reports, space bans, push subscriptions. |
 | `index.ts` | Re-exports the files above. |
@@ -62,6 +62,7 @@ Owner = the one service that writes the table (`spec/03-architecture.md` §5). `
 | `meetups` | api | One event on the space calendar. A recurring event stores one `rrule`; occurrences are expanded in code. | `starts_at` is the first occurrence. `rrule` is RFC 5545, evaluated in `timezone` (default `Asia/Ho_Chi_Minh`). `series_ends_at` null means forever; lets "upcoming" queries skip ended series. `reserve_zone` needs `zone_id`. `visibility` is members or invited. `notes_doc_name` names the collab note used as minutes. `cancelled_at`. |
 | `meetup_rsvps` | api | One user's answer for the whole series. | Primary key `(meetup_id, user_id)`. For invited meetups the invitation rows have `invited = true` and `answer` null until answered. |
 | `meetup_attendance` | worker | Who was actually present at each occurrence, computed from `zone_visits`. | Primary key `(meetup_id, occurrence_starts_at, user_id)`. `on_time`, `present_seconds`. |
+| `whiteboard_libraries` | api | The shared Excalidraw Library of a xóm: one row per space. | PK `space_id` (cascade with the space). `items` is a jsonb array of `LibraryItem`. `version` starts at 0 (no row) and grows by 1 on each save: the row is inserted at 1, and each update is `UPDATE ... WHERE version = base`, so two writers cannot both win. `updated_by` is the last writer, set null when the user is deleted. |
 | `collab_docs` | collab | Yjs state snapshot of a collaborative document (board or note). Only `apps/collab` writes it, in Hocuspocus `onStoreDocument`. | `name` is the primary key: `space/{spaceId}/{kind}/{collabDocId}`; for a board `collabDocId` is the SpaceItem id `whiteboard`. `yjs_state` is binary. `text_preview` is derived plain text, rebuildable from `yjs_state`. |
 | `files` | api | A file uploaded to R2. | `zone_id` null means the space cabinet; a value means that zone's shelf. Row created when the presigned upload is issued, `completed_at` null until the upload is checked. `object_key` unique; `size_bytes > 0`; `sha256` is 64 hex characters, optional. `source` is `upload` or `chat` (chat files are always in the cabinet and cannot be pinned). `pinned` only on shelves. Soft delete. |
 | `file_opens` | api | First time a user opens a file. | Primary key `(file_id, user_id)`, so "opened by N others" counts each person once. |

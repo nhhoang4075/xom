@@ -79,6 +79,8 @@ export class ErrorFilter implements ExceptionFilter {
               ? "unauthenticated"
               : "bad_request";
       res.status(status).json(buildBody(code, status === 404 ? "Không tìm thấy." : "Yêu cầu không hợp lệ."));
+    } else if ((e as { type?: unknown } | null)?.type === "entity.too.large") {
+      res.status(413).json(buildBody("payload_too_large", "Yêu cầu quá lớn."));
     } else {
       console.error(`[500][requestId=${requestId ?? "unknown"}]`, e);
       res.status(500).json(buildBody("internal", "Có lỗi ở phía máy chủ. Hãy thử lại sau."));

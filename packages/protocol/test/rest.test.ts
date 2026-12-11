@@ -13,6 +13,7 @@ import {
   PurchaseResult,
   UpdateMemberSettingsRequest,
   UpdateUserSettingsRequest,
+  UpdateWhiteboardLibraryRequest,
 } from "#src/rest/index.ts";
 
 describe("endpoint", () => {
@@ -126,5 +127,37 @@ describe("DTO", () => {
   });
   test("PurchaseResult distinguishes completed / vote_required", () => {
     expect(PurchaseResult.safeParse({ outcome: "vote_required" }).success).toBe(false);
+  });
+});
+
+describe("UpdateWhiteboardLibraryRequest", () => {
+  const item = (id: string) => ({ id, status: "published", created: 1, elements: [{ type: "line" }] });
+
+  test("accepts 200 items and refuses 201", () => {
+    const items = (n: number) => Array.from({ length: n }, (_, i) => item(`i${i}`));
+    expect(UpdateWhiteboardLibraryRequest.safeParse({ items: items(200), baseVersion: 0 }).success).toBe(
+      true,
+    );
+    expect(UpdateWhiteboardLibraryRequest.safeParse({ items: items(201), baseVersion: 0 }).success).toBe(
+      false,
+    );
+  });
+
+  test("baseVersion is an integer of at least 0", () => {
+    for (const baseVersion of [-1, 1.5, "1"]) {
+      expect(UpdateWhiteboardLibraryRequest.safeParse({ items: [], baseVersion }).success).toBe(false);
+    }
+  });
+
+  test("an item needs an id of 1..100 characters, a status, and an optional name of at most 200", () => {
+    const ok = (i: object) =>
+      UpdateWhiteboardLibraryRequest.safeParse({ items: [i], baseVersion: 0 }).success;
+    expect(ok(item("a"))).toBe(true);
+    expect(ok({ ...item("a"), name: "x".repeat(200) })).toBe(true);
+    expect(ok({ ...item("a"), name: "x".repeat(201) })).toBe(false);
+    expect(ok(item(""))).toBe(false);
+    expect(ok(item("x".repeat(101)))).toBe(false);
+    expect(ok({ ...item("a"), status: "draft" })).toBe(false);
+    expect(ok({ ...item("a"), elements: ["not an object"] })).toBe(false);
   });
 });

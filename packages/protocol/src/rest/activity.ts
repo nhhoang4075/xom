@@ -139,6 +139,41 @@ export const CollabDoc = named(
 );
 export type CollabDoc = z.output<typeof CollabDoc>;
 
+export const WHITEBOARD_LIBRARY_MAX_ITEMS = 200;
+export const WHITEBOARD_LIBRARY_MAX_BODY_BYTES = 1024 * 1024;
+
+export const LibraryItem = named(
+  "LibraryItem",
+  z.object({
+    id: z.string().min(1).max(100),
+    status: z.enum(["published", "unpublished"]),
+    created: z.number(),
+    name: z.string().max(200).optional(),
+    elements: z.array(z.record(z.string(), z.unknown())),
+  }),
+  "An Excalidraw library item. `elements` are Excalidraw elements, kept as plain JSON objects.",
+);
+export type LibraryItem = z.output<typeof LibraryItem>;
+
+export const WhiteboardLibrary = named(
+  "WhiteboardLibrary",
+  z.object({
+    items: z.array(LibraryItem),
+    version: z.int().nonnegative(),
+    updatedAt: IsoDateTime.nullable(),
+  }),
+);
+export type WhiteboardLibrary = z.output<typeof WhiteboardLibrary>;
+
+export const UpdateWhiteboardLibraryRequest = named(
+  "UpdateWhiteboardLibraryRequest",
+  z.object({
+    items: z.array(LibraryItem).max(WHITEBOARD_LIBRARY_MAX_ITEMS),
+    baseVersion: z.int().nonnegative(),
+  }),
+);
+export type UpdateWhiteboardLibraryRequest = z.input<typeof UpdateWhiteboardLibraryRequest>;
+
 export const Meetup = named(
   "Meetup",
   z.object({
@@ -500,6 +535,32 @@ export const activityEndpoints = [
     params: SpaceParams,
     query: z.object({ kind: z.enum(COLLAB_DOC_KINDS).optional(), ...CursorQuery.shape }),
     response: page(CollabDoc),
+  }),
+  defineEndpoint({
+    operationId: "getWhiteboardLibrary",
+    method: "GET",
+    path: "/spaces/:spaceId/whiteboard-library",
+    tag: tagD,
+    summary: "The shared whiteboard Library of the space",
+    auth: "user",
+    permission: "member/guest",
+    params: SpaceParams,
+    response: WhiteboardLibrary,
+    notes: "A space with no saved Library returns `items: []`, `version: 0`, `updatedAt: null`.",
+  }),
+  defineEndpoint({
+    operationId: "updateWhiteboardLibrary",
+    method: "PUT",
+    path: "/spaces/:spaceId/whiteboard-library",
+    tag: tagD,
+    summary: "Replace the shared whiteboard Library of the space",
+    auth: "user",
+    permission: "owner/admin/member (a guest is view only, per 02-domain)",
+    params: SpaceParams,
+    body: UpdateWhiteboardLibraryRequest,
+    response: WhiteboardLibrary,
+    notes:
+      "Compare-and-set: `baseVersion` must equal the stored version, otherwise 409 `conflict` and nothing changes (the client merges by item id and retries). On success `version` grows by 1. At most 200 items; the request body is at most 1 MiB, larger answers 413 `payload_too_large`.",
   }),
 
   defineEndpoint({
