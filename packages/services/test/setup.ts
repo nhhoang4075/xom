@@ -8,6 +8,7 @@ import {
   DiskObjectStore,
   EddsaTokenSigner,
   FakeClock,
+  FakeCollabGateway,
   FakeHumanCheck,
   FakeIdentityProvider,
   FakeMediaProvider,
@@ -27,6 +28,7 @@ export function useServices(suffix: string) {
   const mailer = new ConsoleMailer(() => {});
   const identity = new FakeIdentityProvider("http://localhost/cb");
   const media = new FakeMediaProvider();
+  const collab = new FakeCollabGateway();
   const objectStore = new DiskObjectStore({
     baseDir: `.data/test-services-${suffix}`,
     apiOrigin: "http://localhost:3001",
@@ -51,6 +53,7 @@ export function useServices(suffix: string) {
       signer: EddsaTokenSigner.ephemeral(clock),
       objectStore,
       rateLimiter: new MemoryRateLimiter(clock),
+      collab,
       eventBus: new MemoryEventBus(),
       config: {
         ...DEFAULT_CONFIG,
@@ -87,5 +90,5 @@ export function useServices(suffix: string) {
     return { ...out, email };
   }
 
-  return { deps, clock, mailer, media, identity, objectStore, signUp, codeOf };
+  return { deps, clock, mailer, media, collab, identity, objectStore, signUp, codeOf };
 }

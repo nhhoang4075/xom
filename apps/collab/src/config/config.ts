@@ -6,6 +6,7 @@ export interface CollabConfig {
   instance: string;
   databaseUrl: string;
   jwksUrl: URL;
+  internalSecret: string | undefined;
 }
 
 const LOCAL_JWKS_URL = "http://localhost:3001/.well-known/jwks.json";
@@ -24,5 +25,6 @@ export function loadConfig(env: Env): CollabConfig {
     instance: env.COLLAB_INSTANCE || "collab-1",
     databaseUrl: env.DATABASE_URL,
     jwksUrl: new URL(jwks),
+    internalSecret: env.COLLAB_INTERNAL_SECRET || undefined,
   };
 }

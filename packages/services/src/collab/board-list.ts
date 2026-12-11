@@ -29,6 +29,7 @@ export async function listCollabDocs(
       title: items.name,
       createdAt: spaceItems.createdAt,
       createdAtRaw: sql<string>`${spaceItems.createdAt}::text`,
+      boardPageId: spaceItems.boardPageId,
       savedAt: collabDocs.updatedAt,
       textPreview: collabDocs.textPreview,
     })
@@ -36,7 +37,7 @@ export async function listCollabDocs(
     .innerJoin(items, eq(items.itemKey, spaceItems.itemKey))
     .leftJoin(
       collabDocs,
-      sql`${collabDocs.name} = 'space/' || ${spaceItems.spaceId}::text || '/board/' || ${spaceItems.id}::text`,
+      sql`${collabDocs.name} = 'space/' || ${spaceItems.spaceId}::text || '/board/' || ${spaceItems.boardPageId}::text`,
     )
     .where(
       and(
@@ -62,9 +63,10 @@ export async function listCollabDocs(
     items: pageRows.map((r) => ({
       collabDocId: r.id,
       kind: "board",
-      name: boardDocName(spaceId, r.id),
+      name: r.boardPageId ? boardDocName(spaceId, r.boardPageId) : "",
       title: r.title,
       spaceItemId: r.id,
+      boardPageId: r.boardPageId,
       templateObjectKey: r.templateObjectKey,
       zoneId: r.zoneId,
       textPreview: r.textPreview ?? "",

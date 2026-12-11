@@ -9,6 +9,7 @@ Purpose: contract tests of the schema, the seed and the migrations against real 
 | `db.test.ts` | Schema constraints (checks, unique keys, composite foreign keys, the ledger and owner triggers), the item seed and the migration SQL. |
 | `space-timezone-backfill.test.ts` | Migration `0017`: migrates to `0016`, inserts xóms whose owners have a canonical, a lowercase, an alias, a lowercase alias, an old `Intl` name, an unknown or no time zone, and one xóm that already has one, then applies `0017` and checks the filled values (matched like `matchTimeZone`: letter case ignored, alias to canonical name, otherwise `Asia/Ho_Chi_Minh`). |
 | `avatar-look-migration.test.ts` | Migration `0014`: migrates a database to `0013`, inserts old-shape looks and wearable items, then applies `0014` and checks the looks, the retired and moved items, the untouched `user_items` and the `look_layer` enum. |
+| `board-pages-migration.test.ts` | Migration `0020`: migrates to `0019`, inserts two xóms with boards that have a doc, a board with no doc, a non-board item and a doc with no board, then applies `0020` and checks the page ids, names (`Trang 1`, `Trang 2` per xóm), dates, the boards that show them, that no doc changes, and that a page can sit on one Board only and only on a Board of its own xóm. |
 
 ## Database
 

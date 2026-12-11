@@ -5,6 +5,7 @@ import {
   ConsoleMailer,
   DiskObjectStore,
   EddsaTokenSigner,
+  FakeCollabGateway,
   FakeHumanCheck,
   FakeIdentityProvider,
   FakeMediaProvider,
@@ -64,6 +65,7 @@ beforeAll(async () => {
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore: diskStore,
     rateLimiter: new MemoryRateLimiter(clock),
+    collab: new FakeCollabGateway(),
     eventBus: new MemoryEventBus(),
     config: {
       ...DEFAULT_CONFIG,
@@ -1439,5 +1441,92 @@ describe("loadConfig fails closed", () => {
     expect(email).not.toContain("lan@example.vn");
     expect(token).not.toContain("feed-secret-token");
     expect(digestSubject("a")).not.toBe(digestSubject("b"));
+  });
+});
+
+describe("whiteboard pages", () => {
+  test("the six endpoints and the open call answer with the documented status and shape", async () => {
+    const gateway = deps.collab as FakeCollabGateway;
+    const owner = await login("pages-owner@ex.vn");
+    const guest = await login("pages-guest@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "pages-space-0001" },
+      json: { name: "Xóm trang", templateKey: "team_office", visibility: "public" },
+    });
+    expect(created.status).toBe(201);
+    const spaceId: string = created.body.spaceId;
+    await deps.db.insert(schema.spaceMembers).values({
+      spaceId,
+      userId: guest.auth.user.userId,
+      role: "guest",
+    });
+    const boards = (await deps.db.select().from(schema.spaceItems)).filter(
+      (item) => item.spaceId === spaceId && item.itemKey === "whiteboard",
+    );
+    const [first, second] = boards.map((board) => board.id) as [string, string];
+
+    const page = await owner.http(`/spaces/${spaceId}/board-pages`, {
+      method: "POST",
+      json: { name: "Ý tưởng" },
+    });
+    expect(page.status).toBe(201);
+    expect(page.body).toMatchObject({ name: "Ý tưởng", shownOn: null, inUse: false });
+    const pageId: string = page.body.id;
+    expect(
+      (await owner.http(`/spaces/${spaceId}/board-pages`, { method: "POST", json: { name: "" } })).status,
+    ).toBe(400);
+
+    const renamed = await owner.http(`/board-pages/${pageId}`, {
+      method: "PATCH",
+      json: { name: "Kế hoạch" },
+    });
+    expect(renamed.status).toBe(200);
+    expect(renamed.body.name).toBe("Kế hoạch");
+
+    const shown = await owner.http(`/space-items/${first}/board-page`, {
+      method: "PUT",
+      json: { boardPageId: pageId },
+    });
+    expect(shown.status).toBe(200);
+    expect(shown.body).toMatchObject({ spaceItemId: first, function: "whiteboard" });
+    const listed = await guest.http(`/spaces/${spaceId}/board-pages`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.items).toHaveLength(1);
+    expect(listed.body.items[0].shownOn.spaceItemId).toBe(first);
+
+    gateway.setConnections(pageId, 1);
+    const busy = await owner.http(`/space-items/${second}/board-page`, {
+      method: "PUT",
+      json: { boardPageId: pageId },
+    });
+    expect(busy.status).toBe(409);
+    expect(busy.body.error.code).toBe("conflict");
+    expect((await owner.http(`/board-pages/${pageId}`, { method: "DELETE" })).status).toBe(409);
+
+    const copy = await owner.http(`/board-pages/${pageId}/duplicate`, { method: "POST" });
+    expect(copy.status).toBe(201);
+    expect(copy.body.name).toBe("Kế hoạch (bản sao)");
+
+    const opened = await owner.http(`/space-items/${second}/board-page/open`, { method: "POST" });
+    expect(opened.status).toBe(200);
+    expect(opened.body.page.shownOn.spaceItemId).toBe(second);
+
+    expect((await guest.http(`/space-items/${second}/board-page/open`, { method: "POST" })).status).toBe(200);
+    for (const [path, method, json] of [
+      [`/spaces/${spaceId}/board-pages`, "POST", { name: "x" }],
+      [`/board-pages/${pageId}`, "PATCH", { name: "x" }],
+      [`/board-pages/${pageId}`, "DELETE", undefined],
+      [`/board-pages/${pageId}/duplicate`, "POST", undefined],
+      [`/space-items/${first}/board-page`, "PUT", { boardPageId: pageId }],
+    ] as const) {
+      const res = await guest.http(path, { method, ...(json ? { json } : {}) });
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe("forbidden");
+    }
+
+    gateway.setConnections(pageId, 0);
+    expect((await owner.http(`/board-pages/${pageId}`, { method: "DELETE" })).status).toBe(204);
+    gateway.setConnections(pageId, 0);
   });
 });

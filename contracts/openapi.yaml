@@ -1543,6 +1543,291 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/board-pages":
+    get:
+      operationId: listBoardPages
+      tags:
+        - collab
+      summary: Saved whiteboard pages of the space
+      description: "Minimum permission: member/guest.\n\nAt most 30 pages, oldest first, no paging."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListBoardPagesResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+    post:
+      operationId: createBoardPage
+      tags:
+        - collab
+      summary: Create an empty whiteboard page
+      description: "Minimum permission: owner/admin/member (a guest is view only, per 02-domain).\n\n409 `conflict` when the space already has 30 pages."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBoardPageRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardPage"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/board-pages/{boardPageId}":
+    patch:
+      operationId: renameBoardPage
+      tags:
+        - collab
+      summary: Rename a whiteboard page
+      description: "Minimum permission: owner/admin/member (a guest is view only, per 02-domain)."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: boardPageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameBoardPageRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardPage"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+    delete:
+      operationId: deleteBoardPage
+      tags:
+        - collab
+      summary: Delete a whiteboard page for good
+      description: "Minimum permission: owner/admin/member (a guest is view only, per 02-domain).\n\n409 `conflict` while the page is `inUse`. The Board that showed it is left with no page. The saved drawing in `collab_docs` is not touched: api never writes it."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: boardPageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/board-pages/{boardPageId}/duplicate":
+    post:
+      operationId: duplicateBoardPage
+      tags:
+        - collab
+      summary: Copy a whiteboard page
+      description: "Minimum permission: owner/admin/member (a guest is view only, per 02-domain).\n\nThe copy is named `<name> (bản sao)`, shown on no Board, and has the same drawing at that moment. Allowed while the page is in use. 409 `conflict` at 30 pages. 503 `unavailable` when apps/collab cannot copy the drawing, and then no page is created."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: boardPageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardPage"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/space-items/{spaceItemId}/board-page":
+    put:
+      operationId: showBoardPage
+      tags:
+        - collab
+      summary: Show a saved page on a whiteboard
+      description: "Minimum permission: owner/admin/member (a guest is view only, per 02-domain).\n\n409 `conflict` when the page is `inUse` (also when apps/collab cannot be reached), when someone has this Board's current page open, or when another request took the page first. A page shown on another Board that nobody has open moves here and that Board is left with no page. The Board's previous page stays in the xóm. 404 for a page of another xóm."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceItemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShowBoardPageRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceItem"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/space-items/{spaceItemId}/board-page/open":
+    post:
+      operationId: openBoard
+      tags:
+        - collab
+      summary: "Open a whiteboard: its page, created empty on first open"
+      description: "Minimum permission: member/guest (a guest never creates a page).\n\nA Board with no page gets a new empty page named `Trang N` (counted toward the 30). At 30 pages the Board is left without a page and `page` is null."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceItemId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenBoardResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/spaces/{spaceId}/whiteboard-library":
     get:
       operationId: getWhiteboardLibrary
@@ -6034,6 +6319,57 @@ components:
           maxLength: 500
       required:
         - userId
+    BoardPage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        createdBy:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        shownOn:
+          anyOf:
+            - type: object
+              properties:
+                spaceItemId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                title:
+                  type: string
+                  maxLength: 120
+              required:
+                - spaceItemId
+                - title
+            - type: "null"
+        inUse:
+          type: boolean
+      required:
+        - id
+        - name
+        - createdBy
+        - createdAt
+        - updatedAt
+        - shownOn
+        - inUse
+      description: "A saved whiteboard page of a xóm. `shownOn` is the Board that shows it (null when no Board does). `inUse` is true while someone has the page open, as counted by apps/collab; it is also true when apps/collab cannot be reached."
     BuildContributedBusEvent:
       type: object
       properties:
@@ -6557,6 +6893,12 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        boardPageId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
         templateObjectKey:
           type:
             - string
@@ -6580,6 +6922,7 @@ components:
         - name
         - title
         - spaceItemId
+        - boardPageId
         - templateObjectKey
         - zoneId
         - textPreview
@@ -6870,6 +7213,15 @@ components:
           maximum: 9007199254740991
       required:
         - unreadCount
+    CreateBoardPageRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+      required:
+        - name
     CreateCommentRequest:
       type: object
       properties:
@@ -9345,6 +9697,15 @@ components:
             $ref: "#/components/schemas/MeetupAttendance"
       required:
         - items
+    ListBoardPagesResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardPage"
+      required:
+        - items
     ListCollabDocsResponse:
       type: object
       properties:
@@ -11180,6 +11541,16 @@ components:
         - notification
         - unreadCount
       description: A new notification for the user (bell).
+    OpenBoardResponse:
+      type: object
+      properties:
+        page:
+          anyOf:
+            - $ref: "#/components/schemas/BoardPage"
+            - type: "null"
+      required:
+        - page
+      description: "`page` is the page the Board shows. It is null when the Board has none and no page could be created: the xóm is at its 30 pages, or the caller is a guest."
     PhotoUploadRequest:
       type: object
       properties:
@@ -11924,6 +12295,15 @@ components:
         - w
         - h
       description: "Collision rectangle in world px, relative to the item bottom-left."
+    RenameBoardPageRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+      required:
+        - name
     Report:
       type: object
       properties:
@@ -12394,6 +12774,15 @@ components:
         - capacity
         - pinnedFileIds
       description: "Summary of the zone's document shelf, so the sidebar opens it on entering."
+    ShowBoardPageRequest:
+      type: object
+      properties:
+        boardPageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - boardPageId
     Space:
       type: object
       properties:

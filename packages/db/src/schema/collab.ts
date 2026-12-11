@@ -40,6 +40,25 @@ export const collabDocs = pgTable(
   ],
 );
 
+export const boardPages = pgTable(
+  "board_pages",
+  {
+    id: id(),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("board_pages_space_idx").on(t.spaceId, t.createdAt),
+    uniqueIndex("board_pages_id_space_key").on(t.id, t.spaceId),
+    check("board_pages_name_len", sql`char_length(${t.name}) BETWEEN 1 AND 60`),
+  ],
+);
+
 export const whiteboardLibraries = pgTable("whiteboard_libraries", {
   spaceId: uuid("space_id")
     .primaryKey()

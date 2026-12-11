@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import { eq } from "drizzle-orm";
 import { adjustWallet, createSpace, listCollabDocs, purchaseSpaceItem } from "#src/index.ts";
 import { schema } from "#test/db.ts";
@@ -77,7 +76,8 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
       expect(doc).toMatchObject({
         spaceItemId: row?.id,
         zoneId: row?.zoneId,
-        name: boardDocName(spaceId, row?.id as string),
+        name: "",
+        boardPageId: null,
       });
     }
   });

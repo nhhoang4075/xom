@@ -17,6 +17,7 @@ import {
   MediaRoomName,
   page,
   Rhythm,
+  SpaceItem,
   Url,
   UserSummary,
 } from "#src/primitives.ts";
@@ -26,6 +27,8 @@ import { UploadTicket } from "./users.ts";
 
 const SpaceParams = z.object({ spaceId: Id });
 const FileParams = z.object({ fileId: Id });
+const BoardPageParams = z.object({ boardPageId: Id });
+const SpaceItemParams = z.object({ spaceItemId: Id });
 
 export const FILE_CONTENT_TYPES = [
   "application/pdf",
@@ -131,6 +134,7 @@ export const CollabDoc = named(
     name: z.string(),
     title: z.string().max(120),
     spaceItemId: Id.nullable(),
+    boardPageId: Id.nullable(),
     templateObjectKey: z.string().nullable(),
     zoneId: Id.nullable(),
     textPreview: z.string().max(500),
@@ -138,6 +142,47 @@ export const CollabDoc = named(
   }),
 );
 export type CollabDoc = z.output<typeof CollabDoc>;
+
+export const BOARD_PAGE_NAME_MAX_LENGTH = 60;
+
+const BoardPageName = z.string().trim().min(1).max(BOARD_PAGE_NAME_MAX_LENGTH);
+
+export const BoardPage = named(
+  "BoardPage",
+  z.object({
+    id: Id,
+    name: BoardPageName,
+    createdBy: Id.nullable(),
+    createdAt: IsoDateTime,
+    updatedAt: IsoDateTime,
+    shownOn: z.object({ spaceItemId: Id, title: z.string().max(120) }).nullable(),
+    inUse: z.boolean(),
+  }),
+  "A saved whiteboard page of a xóm. `shownOn` is the Board that shows it (null when no Board does). `inUse` is true while someone has the page open, as counted by apps/collab; it is also true when apps/collab cannot be reached.",
+);
+export type BoardPage = z.output<typeof BoardPage>;
+
+export const ListBoardPagesResponse = named(
+  "ListBoardPagesResponse",
+  z.object({ items: z.array(BoardPage) }),
+);
+export type ListBoardPagesResponse = z.output<typeof ListBoardPagesResponse>;
+
+export const CreateBoardPageRequest = named("CreateBoardPageRequest", z.object({ name: BoardPageName }));
+export type CreateBoardPageRequest = z.input<typeof CreateBoardPageRequest>;
+
+export const RenameBoardPageRequest = named("RenameBoardPageRequest", z.object({ name: BoardPageName }));
+export type RenameBoardPageRequest = z.input<typeof RenameBoardPageRequest>;
+
+export const ShowBoardPageRequest = named("ShowBoardPageRequest", z.object({ boardPageId: Id }));
+export type ShowBoardPageRequest = z.input<typeof ShowBoardPageRequest>;
+
+export const OpenBoardResponse = named(
+  "OpenBoardResponse",
+  z.object({ page: BoardPage.nullable() }),
+  "`page` is the page the Board shows. It is null when the Board has none and no page could be created: the xóm is at its 30 pages, or the caller is a guest.",
+);
+export type OpenBoardResponse = z.output<typeof OpenBoardResponse>;
 
 export const WHITEBOARD_LIBRARY_MAX_ITEMS = 200;
 export const WHITEBOARD_LIBRARY_MAX_BODY_BYTES = 1024 * 1024;
@@ -535,6 +580,99 @@ export const activityEndpoints = [
     params: SpaceParams,
     query: z.object({ kind: z.enum(COLLAB_DOC_KINDS).optional(), ...CursorQuery.shape }),
     response: page(CollabDoc),
+  }),
+  defineEndpoint({
+    operationId: "listBoardPages",
+    method: "GET",
+    path: "/spaces/:spaceId/board-pages",
+    tag: tagD,
+    summary: "Saved whiteboard pages of the space",
+    auth: "user",
+    permission: "member/guest",
+    params: SpaceParams,
+    response: ListBoardPagesResponse,
+    notes: "At most 30 pages, oldest first, no paging.",
+  }),
+  defineEndpoint({
+    operationId: "createBoardPage",
+    method: "POST",
+    path: "/spaces/:spaceId/board-pages",
+    tag: tagD,
+    summary: "Create an empty whiteboard page",
+    auth: "user",
+    permission: "owner/admin/member (a guest is view only, per 02-domain)",
+    params: SpaceParams,
+    body: CreateBoardPageRequest,
+    response: BoardPage,
+    status: 201,
+    notes: "409 `conflict` when the space already has 30 pages.",
+  }),
+  defineEndpoint({
+    operationId: "renameBoardPage",
+    method: "PATCH",
+    path: "/board-pages/:boardPageId",
+    tag: tagD,
+    summary: "Rename a whiteboard page",
+    auth: "user",
+    permission: "owner/admin/member (a guest is view only, per 02-domain)",
+    params: BoardPageParams,
+    body: RenameBoardPageRequest,
+    response: BoardPage,
+  }),
+  defineEndpoint({
+    operationId: "deleteBoardPage",
+    method: "DELETE",
+    path: "/board-pages/:boardPageId",
+    tag: tagD,
+    summary: "Delete a whiteboard page for good",
+    auth: "user",
+    permission: "owner/admin/member (a guest is view only, per 02-domain)",
+    params: BoardPageParams,
+    response: null,
+    status: 204,
+    notes:
+      "409 `conflict` while the page is `inUse`. The Board that showed it is left with no page. The saved drawing in `collab_docs` is not touched: api never writes it.",
+  }),
+  defineEndpoint({
+    operationId: "duplicateBoardPage",
+    method: "POST",
+    path: "/board-pages/:boardPageId/duplicate",
+    tag: tagD,
+    summary: "Copy a whiteboard page",
+    auth: "user",
+    permission: "owner/admin/member (a guest is view only, per 02-domain)",
+    params: BoardPageParams,
+    response: BoardPage,
+    status: 201,
+    notes:
+      "The copy is named `<name> (bản sao)`, shown on no Board, and has the same drawing at that moment. Allowed while the page is in use. 409 `conflict` at 30 pages. 503 `unavailable` when apps/collab cannot copy the drawing, and then no page is created.",
+  }),
+  defineEndpoint({
+    operationId: "showBoardPage",
+    method: "PUT",
+    path: "/space-items/:spaceItemId/board-page",
+    tag: tagD,
+    summary: "Show a saved page on a whiteboard",
+    auth: "user",
+    permission: "owner/admin/member (a guest is view only, per 02-domain)",
+    params: SpaceItemParams,
+    body: ShowBoardPageRequest,
+    response: SpaceItem,
+    notes:
+      "409 `conflict` when the page is `inUse` (also when apps/collab cannot be reached), when someone has this Board's current page open, or when another request took the page first. A page shown on another Board that nobody has open moves here and that Board is left with no page. The Board's previous page stays in the xóm. 404 for a page of another xóm.",
+  }),
+  defineEndpoint({
+    operationId: "openBoard",
+    method: "POST",
+    path: "/space-items/:spaceItemId/board-page/open",
+    tag: tagD,
+    summary: "Open a whiteboard: its page, created empty on first open",
+    auth: "user",
+    permission: "member/guest (a guest never creates a page)",
+    params: SpaceItemParams,
+    response: OpenBoardResponse,
+    notes:
+      "A Board with no page gets a new empty page named `Trang N` (counted toward the 30). At 30 pages the Board is left without a page and `page` is null.",
   }),
   defineEndpoint({
     operationId: "getWhiteboardLibrary",

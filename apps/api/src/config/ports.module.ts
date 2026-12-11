@@ -4,6 +4,7 @@ import type { Deps } from "@xom/services";
 import type { ApiConfig } from "#src/config/config.ts";
 import {
   CLOCK,
+  COLLAB,
   CONFIG,
   DB,
   EVENT_BUS,
@@ -30,6 +31,7 @@ export function portsModule(config: ApiConfig, deps: Deps) {
     { provide: SERVICE_CONFIG, useValue: deps.config },
     { provide: DB, useValue: db as Db },
     { provide: CLOCK, useValue: deps.clock },
+    { provide: COLLAB, useValue: deps.collab },
     { provide: IDS, useValue: deps.ids },
     { provide: MAILER, useValue: deps.mailer },
     { provide: HUMAN_CHECK, useValue: deps.humanCheck },

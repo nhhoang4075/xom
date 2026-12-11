@@ -15,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz } from "./_common.ts";
+import { boardPages } from "./collab.ts";
 import {
   currencyEnum,
   dirEnum,
@@ -180,6 +181,7 @@ export const spaceItems = pgTable(
     state: jsonb<Record<string, unknown>>("state").notNull().default(sql`'{}'::jsonb`),
     placedBy: uuid("placed_by").references(() => users.id, { onDelete: "set null" }),
     ledgerEntryId: uuid("ledger_entry_id").references(() => ledgerEntries.id, { onDelete: "set null" }),
+    boardPageId: uuid("board_page_id"),
     voteId: uuid("vote_id").references((): AnyPgColumn => votes.id, { onDelete: "set null" }),
     ...timestamps(),
   },
@@ -192,6 +194,12 @@ export const spaceItems = pgTable(
       name: "space_items_zone_same_space_fk",
       columns: [t.zoneId, t.spaceId],
       foreignColumns: [zones.id, zones.spaceId],
+    }),
+    uniqueIndex("space_items_board_page_key").on(t.boardPageId),
+    foreignKey({
+      name: "space_items_board_page_same_space_fk",
+      columns: [t.boardPageId, t.spaceId],
+      foreignColumns: [boardPages.id, boardPages.spaceId],
     }),
     check("space_items_tile_nonneg", sql`${t.tx} >= 0 AND ${t.ty} >= 0`),
     check(

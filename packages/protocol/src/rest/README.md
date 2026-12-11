@@ -45,3 +45,5 @@ Purpose: the REST contract for `apps/api`. Each endpoint is declared once with `
 ## Testing
 
 `test/rest.test.ts` checks path naming, unique method plus URL and `operationId`, that `deprecated` points to a real replacement, `endpointPath` rules, parameter schemas, the idempotency requirement on purchases, partial PATCH bodies and device settings defaults.
+
+- `activity.ts` whiteboard pages (F-COL-07): `BoardPage` (`id`, `name` 1 to 60 trimmed, `createdBy`, `createdAt`, `updatedAt`, `shownOn`, `inUse`); `shownOn` is the Board showing it. `listBoardPages` returns `{ items }` with no paging (at most 30). `openBoard` returns `{ page }`, `null` for a guest or at 30 pages. `CollabDoc.boardPageId` is additive and `CollabDoc.name` is `""` while the Board has no page.

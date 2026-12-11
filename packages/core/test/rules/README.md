@@ -7,6 +7,7 @@ Tests of the rule modules in `packages/core/src/rules/`: one file for each modul
 | File | Covers |
 | --- | --- |
 | `backoff.test.ts` | `fullJitterDelay`: waits 0..min(30 s, 500 ms x 2^n) (spec/04 section 2). |
+| `board-page.test.ts` | The 30-page limit, the 1 to 60 character name after trimming, the copy name `<name> (bản sao)` that still fits 60 characters, and `Trang 1`. |
 | `dm.test.ts` | `decideDm`: default is `shared_spaces` (spec/02 privacy.dmFrom). |
 | `economy.test.ts` | `focusReward`: 1 Xu per 5 minutes in the first 3 hours. |
 | `focus.test.ts` | Focus session state machine: check-in after 60 minutes; answering continues the session. |

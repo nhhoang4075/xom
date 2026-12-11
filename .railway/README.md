@@ -26,7 +26,7 @@ Every service sets `deploy.sleepApplication: true` (serverless). A service sleep
 
 Written in `railway.ts`:
 
-- `api`: `API_PORT`, `DATABASE_URL`, `EVENT_BUS=redis`, `RATE_LIMITER=redis`, `JOB_QUEUE=bullmq`, `REDIS_URL`, `WEB_ORIGIN`, `WORLD_URL`, `API_ORIGIN`, `TRUST_CF_CONNECTING_IP=false`. It may only be turned on when the Railway origin is reachable only through Cloudflare; otherwise the header can be spoofed and the rate limiter bypassed.
+- `api`: `API_PORT`, `DATABASE_URL`, `EVENT_BUS=redis`, `RATE_LIMITER=redis`, `JOB_QUEUE=bullmq`, `REDIS_URL`, `WEB_ORIGIN`, `WORLD_URL`, `API_ORIGIN`, `COLLAB_INTERNAL_URL` (`http://${{collab.RAILWAY_PRIVATE_DOMAIN}}:8080`, the private address of collab: api asks it how many people have a whiteboard page open and to copy or delete a drawing; no other service in this file refers to a private domain of a service other than Postgres, so this reference is new and worth checking on the first apply), `TRUST_CF_CONNECTING_IP=false`. It may only be turned on when the Railway origin is reachable only through Cloudflare; otherwise the header can be spoofed and the rate limiter bypassed.
 - `world`: `WORLD_PORT`, `WORLD_INSTANCE=world-1`, `DATABASE_URL`, `EVENT_BUS=redis`, `REDIS_URL`, `WEB_ORIGIN`.
 - `collab`: `COLLAB_PORT`, `COLLAB_INSTANCE=collab-1`, `COLLAB_JWKS_URL`, `DATABASE_URL`, `EVENT_BUS=redis`, `REDIS_URL`.
 - `web`: `WEB_PORT`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_COLLAB_URL`, `NEXT_PUBLIC_GOOGLE_LOGIN=off` (the Google button is disabled until Google login is set up).
@@ -35,9 +35,9 @@ Written in `railway.ts`:
 
 Kept by Railway with `preserve()` (set once in the dashboard, apply never overwrites them):
 
-- `api`: `APP_ENV`, `APP_VERSION`, `ACCESS_TOKEN_KEYS`, `ACCESS_TOKEN_CURRENT_KID`, `REFRESH_TOKEN_SECRET`, `CURSOR_SECRET`, `IDENTITY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `MAILER`, `RESEND_API_KEY`, `MAIL_FROM`, `TURNSTILE_SECRET_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `OBJECT_STORE`, `OBJECT_STORE_SECRET`, `OBJECT_STORE_DIR`.
+- `api`: `APP_ENV`, `APP_VERSION`, `ACCESS_TOKEN_KEYS`, `ACCESS_TOKEN_CURRENT_KID`, `REFRESH_TOKEN_SECRET`, `CURSOR_SECRET`, `IDENTITY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `COLLAB_INTERNAL_SECRET` (the same value as on `collab`, chosen by the project owner; without it, or without `COLLAB_INTERNAL_URL`, api counts every whiteboard page as in use and collab refuses every internal call), `MAILER`, `RESEND_API_KEY`, `MAIL_FROM`, `TURNSTILE_SECRET_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `OBJECT_STORE`, `OBJECT_STORE_SECRET`, `OBJECT_STORE_DIR`.
 - `world`: `APP_ENV`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
-- `collab`: `APP_ENV`.
+- `collab`: `APP_ENV`, `COLLAB_INTERNAL_SECRET`.
 - `web`: `NEXT_PUBLIC_FILES_URL`.
 
 `NEXT_PUBLIC_*` values are baked into the bundle at build time. The web Dockerfile declares them as `ARG`, which is the only way Railway passes service variables to a Dockerfile build, so changing one needs a new build of `web`.
