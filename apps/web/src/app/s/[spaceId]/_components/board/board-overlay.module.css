@@ -88,6 +88,16 @@
   transform: none;
 }
 
+@media (max-width: 1023px) {
+  .body :global(.excalidraw .App-menu_top) {
+    grid-gap: var(--xom-space-2);
+  }
+
+  .body :global(.excalidraw .default-sidebar-trigger .sidebar-trigger__label) {
+    display: none;
+  }
+}
+
 .refusal {
   display: grid;
   place-items: center;
