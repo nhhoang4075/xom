@@ -64,7 +64,12 @@ async function rig() {
   });
   const collab = startCollab({
     port: 0,
-    hooks: boardAuthentication(async ({ token }) => ({ userId: token, spaceId, access: "edit" as const })),
+    hooks: boardAuthentication(async ({ token }) => ({
+      userId: token,
+      name: token,
+      spaceId,
+      access: "edit" as const,
+    })),
   });
   const handle = await evictMembersOnChange(bus, "test", collab.closeUser, collab.closeSpace);
   cleanups.push(() => handle.stop());

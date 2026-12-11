@@ -1,5 +1,6 @@
 import type { Configuration } from "@hocuspocus/server";
 import type { authenticateBoardConnection } from "@xom/services";
+import { awarenessIdentity } from "./awareness-identity.ts";
 
 type Authenticate = (input: {
   token: string;
@@ -15,11 +16,12 @@ const REFUSAL_REASONS: Record<string, string> = {
 
 export function boardAuthentication(authenticate: Authenticate): Partial<Configuration> {
   return {
+    beforeHandleAwareness: awarenessIdentity(),
     async onAuthenticate({ documentName, token, connectionConfig }) {
       try {
-        const { userId, spaceId, access } = await authenticate({ token, documentName });
+        const { userId, name, spaceId, access } = await authenticate({ token, documentName });
         connectionConfig.readOnly = access === "view";
-        return { userId, spaceId };
+        return { userId, name, spaceId };
       } catch (error) {
         const reason = REFUSAL_REASONS[(error as { code?: string }).code ?? ""];
         if (!reason) throw error;

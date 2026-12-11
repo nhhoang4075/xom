@@ -31,6 +31,10 @@ Checked once at connect time, not per message (decided by the project owner on 0
 
 Private zones are not checked: they are postponed (`spec/_decisions.md`, 23/10/2026). `member.left` and `member.updated` from the EventBus close that person's connections, and `space.deleted` closes every connection of the xóm; the web reconnects and gets the new scope. With `EVENT_BUS=memory` events published by the api (another process) never arrive.
 
+## Awareness
+
+The server decides who a cursor belongs to. In every awareness state, `user.userId` and `user.name` are replaced with the signed-in userId and the `displayName` read at connect time; the other fields (`pointer`, `button`, `selected`, colour) pass through. A connection cannot set or remove the state of a clientID owned by another connection. A new display name applies from the next connection.
+
 ## Environment
 
 `DATABASE_URL`, `COLLAB_JWKS_URL` (required in production), `COLLAB_INSTANCE`, `EVENT_BUS` (`redis` when api and collab run apart), `COLLAB_PORT`.

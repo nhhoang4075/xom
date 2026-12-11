@@ -22,7 +22,7 @@ const people: Record<string, { userId: string; access: "edit" | "view" }> = {
 };
 const authenticate = async ({ token }: { token: string; documentName: string }) => {
   const person = people[token];
-  if (person) return { ...person, spaceId: SPACE };
+  if (person) return { ...person, name: token, spaceId: SPACE };
   throw refused(token);
 };
 
