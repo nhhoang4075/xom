@@ -8,7 +8,7 @@ Purpose: the suites of `packages/services`, which run against real Postgres, and
 | --- | --- |
 | `setup.ts` | `useServices(suffix)`: registers `beforeAll`/`afterAll` for one suite with its own database, a fake clock, mailer and identity provider, a `Deps` object and helpers. `deps` is filled in `beforeAll`, so read it only inside tests. |
 | `db.ts` | `runMigrationsFor(suffix)` recreates the suite's database and runs the migrations; `dropDatabaseFor(suffix)` drops it after the connections close. |
-| `fixtures.ts` | `makeUser`, `makeSpace`, `seedTestItems`: rows inserted straight through the schema, for suites that test one use case without going through the others. |
+| `fixtures.ts` | `makeUser`, `makeSpace`, `seedTestItems`, `attachBoardPage` (a page with the same id as the Board, like the migration makes): rows inserted straight through the schema, for suites that test one use case without going through the others. |
 | `idempotency.test.ts` | Idempotency reservation and replay (`src/shared/idempotency.ts`). |
 | `auth/`, `economy/`, `media/`, `shared/`, `social/`, `spaces/`, `users/`, `world/` | One folder per use-case folder of `src/`. |
 
@@ -22,7 +22,7 @@ Purpose: the suites of `packages/services`, which run against real Postgres, and
 
 ## Helpers
 
-- `useServices` returns `deps`, `clock`, `mailer`, `media`, `identity`, `objectStore`, `signUp` and `codeOf`.
+- `useServices` returns `deps`, `clock`, `mailer`, `media`, `collab` (a `FakeCollabGateway`: connection counts, `reachable`, recorded copies), `identity`, `objectStore`, `signUp` and `codeOf`.
 - `codeOf(promise)` resolves to the `AppError` code the promise rejects with, `other:...` for any other error, or "no error" when it resolves.
 - `signUp(label)` signs a new user in through the magic-link flow and returns the result with the email.
 

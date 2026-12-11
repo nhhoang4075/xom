@@ -33,6 +33,7 @@ import {
   randomIds,
   requireSecret,
   TurnstileHumanCheck,
+  UnreachableCollabGateway,
   wallClock,
 } from "#src/index.ts";
 import { testClockContract } from "./clock-contract.ts";
@@ -297,6 +298,7 @@ describe("identity", () => {
     expect(createAdapters(ok).objectStore).toBeInstanceOf(DiskObjectStore);
     expect(createAdapters(ok).eventBus).toBeInstanceOf(MemoryEventBus);
     expect(createAdapters(ok).jobQueue).toBeInstanceOf(MemoryJobQueue);
+    expect(createAdapters(ok).collab).toBeInstanceOf(UnreachableCollabGateway);
     expect(() => requireSecret({ APP_ENV: "dev" }, "REFRESH_TOKEN_SECRET")).toThrow("REFRESH_TOKEN_SECRET");
     expect(requireSecret({ APP_ENV: "dev", S: "x".repeat(16) }, "S")).toBe("x".repeat(16));
     expect(() => requireSecret({ APP_ENV: "production", S: "x".repeat(31) }, "S")).toThrow("at least 32");
@@ -953,5 +955,13 @@ describe("HumanCheck", () => {
     expect(createHumanCheck({ APP_ENV: "test" })).toBeInstanceOf(FakeHumanCheck);
     expect(() => createHumanCheck({})).toThrow("TURNSTILE_SECRET_KEY");
     expect(createHumanCheck({ TURNSTILE_SECRET_KEY: "s" })).toBeInstanceOf(TurnstileHumanCheck);
+  });
+});
+
+describe("collab gateway", () => {
+  test("the unreachable gateway always refuses, so callers fail closed", async () => {
+    const gateway = new UnreachableCollabGateway();
+    await expect(gateway.openConnections()).rejects.toThrow();
+    await expect(gateway.copyBoardDocument()).rejects.toThrow();
   });
 });

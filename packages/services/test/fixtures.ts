@@ -1,4 +1,5 @@
 import type { Db } from "@xom/db";
+import { eq } from "drizzle-orm";
 import { schema } from "#test/db.ts";
 
 const uid = () => Bun.randomUUIDv7();
@@ -33,4 +34,18 @@ export async function seedTestItems(db: Db): Promise<void> {
       { ...base, itemKey: "projector", name: "Máy chiếu", price: 300 },
     ])
     .onConflictDoNothing();
+}
+
+export async function attachBoardPage(
+  db: Db,
+  spaceId: string,
+  spaceItemId: string,
+  name = "Trang",
+): Promise<string> {
+  await db.insert(schema.boardPages).values({ id: spaceItemId, spaceId, name });
+  await db
+    .update(schema.spaceItems)
+    .set({ boardPageId: spaceItemId })
+    .where(eq(schema.spaceItems.id, spaceItemId));
+  return spaceItemId;
 }

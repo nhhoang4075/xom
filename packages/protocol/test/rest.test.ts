@@ -3,6 +3,7 @@ import { ErrorBody } from "#src/primitives.ts";
 import { defineEndpoint } from "#src/rest/define.ts";
 import {
   apiPath,
+  CreateBoardPageRequest,
   CreateFileRequest,
   DEFAULT_API_VERSION,
   DEFAULT_DEVICE_SETTINGS,
@@ -11,6 +12,8 @@ import {
   endpointPath,
   endpoints,
   PurchaseResult,
+  RenameBoardPageRequest,
+  ShowBoardPageRequest,
   UpdateMemberSettingsRequest,
   UpdateUserSettingsRequest,
   UpdateWhiteboardLibraryRequest,
@@ -159,5 +162,44 @@ describe("UpdateWhiteboardLibraryRequest", () => {
     expect(ok(item("x".repeat(101)))).toBe(false);
     expect(ok({ ...item("a"), status: "draft" })).toBe(false);
     expect(ok({ ...item("a"), elements: ["not an object"] })).toBe(false);
+  });
+});
+
+describe("whiteboard page requests", () => {
+  test("a name is 1 to 60 characters after trimming", () => {
+    for (const schema of [CreateBoardPageRequest, RenameBoardPageRequest]) {
+      expect(schema.safeParse({ name: "  Ý tưởng  " }).data).toEqual({ name: "Ý tưởng" });
+      expect(schema.safeParse({ name: "a".repeat(60) }).success).toBe(true);
+      for (const name of ["", "   ", "a".repeat(61)]) expect(schema.safeParse({ name }).success).toBe(false);
+    }
+  });
+
+  test("showing a page needs a uuid boardPageId", () => {
+    expect(ShowBoardPageRequest.safeParse({ boardPageId: "x" }).success).toBe(false);
+    expect(
+      ShowBoardPageRequest.safeParse({ boardPageId: "01920000-0000-7000-8000-000000000002" }).success,
+    ).toBe(true);
+  });
+
+  test("the six endpoints of F-COL-07 exist with the spec paths", () => {
+    const urls = [
+      "listBoardPages",
+      "createBoardPage",
+      "renameBoardPage",
+      "deleteBoardPage",
+      "duplicateBoardPage",
+      "showBoardPage",
+    ].map((id) => {
+      const e = endpoints.find((x) => x.operationId === id);
+      return `${e?.method} ${e?.path}`;
+    });
+    expect(urls).toEqual([
+      "GET /spaces/:spaceId/board-pages",
+      "POST /spaces/:spaceId/board-pages",
+      "PATCH /board-pages/:boardPageId",
+      "DELETE /board-pages/:boardPageId",
+      "POST /board-pages/:boardPageId/duplicate",
+      "PUT /space-items/:spaceItemId/board-page",
+    ]);
   });
 });

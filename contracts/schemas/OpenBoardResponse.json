@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "OpenBoardResponse.json",
+  "type": "object",
+  "properties": {
+    "page": {
+      "anyOf": [
+        {
+          "$ref": "BoardPage.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "page"
+  ],
+  "description": "`page` is the page the Board shows. It is null when the Board has none and no page could be created: the xóm is at its 30 pages, or the caller is a guest."
+}

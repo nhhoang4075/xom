@@ -4,7 +4,7 @@ import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { eq } from "drizzle-orm";
 import { findBoard, loadBoardState, saveBoardState } from "#src/index.ts";
-import { makeSpace, makeUser } from "#test/fixtures.ts";
+import { attachBoardPage, makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
 const { deps, clock } = useServices("collab_board_docs");
@@ -28,6 +28,7 @@ describe("board documents", () => {
     await deps.db
       .insert(schema.spaceItems)
       .values({ id: board.id, spaceId, itemKey: "whiteboard", tx: 1, ty: 1 });
+    await attachBoardPage(deps.db, spaceId, board.id);
     const name = boardDocName(spaceId, board.id);
     expect((await findBoard(deps, name))?.zoneId).toBe(board.zoneId);
     expect(await findBoard(deps, boardDocName(deps.ids.uuid(), board.id))).toBeNull();

@@ -10,6 +10,7 @@ export const DB = Symbol("DB");
 export const CLOCK = Symbol("CLOCK");
 /** Token của port `IdGenerator`. */
 export const IDS = Symbol("IDS");
+export const COLLAB = Symbol("COLLAB");
 /** Token của port `Mailer`. */
 export const MAILER = Symbol("MAILER");
 export const HUMAN_CHECK = Symbol("HUMAN_CHECK");

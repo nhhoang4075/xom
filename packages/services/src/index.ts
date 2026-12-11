@@ -10,6 +10,7 @@ export * from "#src/chat/chat-history.ts";
 export * from "#src/collab/board-access.ts";
 export * from "#src/collab/board-docs.ts";
 export * from "#src/collab/board-list.ts";
+export * from "#src/collab/board-pages.ts";
 export * from "#src/collab/whiteboard-library.ts";
 export * from "#src/economy/errors.ts";
 export * from "#src/economy/my-wallet.ts";

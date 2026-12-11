@@ -4,6 +4,7 @@ import {
   DiskObjectStore,
   EddsaTokenSigner,
   FakeClock,
+  FakeCollabGateway,
   FakeHumanCheck,
   FakeIdentityProvider,
   FakeMediaProvider,
@@ -63,6 +64,7 @@ beforeAll(async () => {
       clock,
     }),
     rateLimiter: new MemoryRateLimiter(clock),
+    collab: new FakeCollabGateway(),
     eventBus: bus,
     config: {
       ...DEFAULT_CONFIG,

@@ -1,4 +1,5 @@
 import type { Clock } from "@xom/core/ports/clock";
+import type { CollabGateway } from "@xom/core/ports/collab-gateway";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { HumanCheck } from "@xom/core/ports/human-check";
 import type { IdGenerator } from "@xom/core/ports/id";
@@ -10,6 +11,7 @@ import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import { wallClock } from "#src/clock/wall-clock.ts";
+import { UnreachableCollabGateway } from "#src/collab-gateway/unreachable.ts";
 import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
 import { MemoryEventBus } from "#src/event-bus/memory.ts";
 import { RedisEventBus } from "#src/event-bus/redis.ts";
@@ -181,6 +183,7 @@ export interface Adapters {
   signer: TokenSigner;
   objectStore: ObjectStore;
   rateLimiter: RateLimiter;
+  collab: CollabGateway;
   eventBus: EventBus;
   jobQueue: JobQueue;
   close(): Promise<void>;
@@ -204,6 +207,7 @@ export function createAdapters(env: Env): Adapters {
     signer: accessTokenSignerFromEnv(env, clock),
     objectStore: createObjectStore(env, clock),
     rateLimiter,
+    collab: new UnreachableCollabGateway(),
     eventBus,
     jobQueue,
     close: async () => {

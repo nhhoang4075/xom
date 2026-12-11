@@ -708,6 +708,57 @@ components:
           maxLength: 500
       required:
         - userId
+    BoardPage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        createdBy:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        shownOn:
+          anyOf:
+            - type: object
+              properties:
+                spaceItemId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                title:
+                  type: string
+                  maxLength: 120
+              required:
+                - spaceItemId
+                - title
+            - type: "null"
+        inUse:
+          type: boolean
+      required:
+        - id
+        - name
+        - createdBy
+        - createdAt
+        - updatedAt
+        - shownOn
+        - inUse
+      description: "A saved whiteboard page of a xóm. `shownOn` is the Board that shows it (null when no Board does). `inUse` is true while someone has the page open, as counted by apps/collab; it is also true when apps/collab cannot be reached."
     BuildContributedBusEvent:
       type: object
       properties:
@@ -1231,6 +1282,12 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        boardPageId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
         templateObjectKey:
           type:
             - string
@@ -1254,6 +1311,7 @@ components:
         - name
         - title
         - spaceItemId
+        - boardPageId
         - templateObjectKey
         - zoneId
         - textPreview
@@ -1544,6 +1602,15 @@ components:
           maximum: 9007199254740991
       required:
         - unreadCount
+    CreateBoardPageRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+      required:
+        - name
     CreateCommentRequest:
       type: object
       properties:
@@ -4021,6 +4088,15 @@ components:
             $ref: "#/components/schemas/MeetupAttendance"
       required:
         - items
+    ListBoardPagesResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardPage"
+      required:
+        - items
     ListCollabDocsResponse:
       type: object
       properties:
@@ -5856,6 +5932,16 @@ components:
         - notification
         - unreadCount
       description: A new notification for the user (bell).
+    OpenBoardResponse:
+      type: object
+      properties:
+        page:
+          anyOf:
+            - $ref: "#/components/schemas/BoardPage"
+            - type: "null"
+      required:
+        - page
+      description: "`page` is the page the Board shows. It is null when the Board has none and no page could be created: the xóm is at its 30 pages, or the caller is a guest."
     PhotoUploadRequest:
       type: object
       properties:
@@ -6600,6 +6686,15 @@ components:
         - w
         - h
       description: "Collision rectangle in world px, relative to the item bottom-left."
+    RenameBoardPageRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+      required:
+        - name
     Report:
       type: object
       properties:
@@ -7070,6 +7165,15 @@ components:
         - capacity
         - pinnedFileIds
       description: "Summary of the zone's document shelf, so the sidebar opens it on entering."
+    ShowBoardPageRequest:
+      type: object
+      properties:
+        boardPageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - boardPageId
     Space:
       type: object
       properties:

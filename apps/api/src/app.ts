@@ -11,6 +11,7 @@ import { AuthModule } from "#src/auth/auth.module.ts";
 import { JwksController } from "#src/auth/jwks.controller.ts";
 import { ChatController } from "#src/chat/chat.controller.ts";
 import { ChatModule } from "#src/chat/chat.module.ts";
+import { BoardPagesController } from "#src/collab/board-pages.controller.ts";
 import { CollabController } from "#src/collab/collab.controller.ts";
 import { CollabModule } from "#src/collab/collab.module.ts";
 import { type ApiConfig, loadConfig } from "#src/config/config.ts";
@@ -41,6 +42,7 @@ import { UsersModule } from "#src/users/users.module.ts";
 /** Mọi controller của api. Test `routes.test.ts` và `contract-guard.test.ts` đọc danh sách này để đối chiếu route với contract. */
 export const API_CONTROLLERS = [
   AuthController,
+  BoardPagesController,
   ChatController,
   CollabController,
   JwksController,
@@ -128,6 +130,7 @@ export function buildFromEnv(env: Env = process.env) {
     signer: adapters.signer,
     objectStore: adapters.objectStore,
     rateLimiter: adapters.rateLimiter,
+    collab: adapters.collab,
     eventBus: adapters.eventBus,
     config: {
       ...DEFAULT_CONFIG,

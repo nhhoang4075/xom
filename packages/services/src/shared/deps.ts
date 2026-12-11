@@ -1,4 +1,5 @@
 import type { Clock } from "@xom/core/ports/clock";
+import type { CollabGateway } from "@xom/core/ports/collab-gateway";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { HumanCheck } from "@xom/core/ports/human-check";
 import type { IdGenerator } from "@xom/core/ports/id";
@@ -80,6 +81,7 @@ export interface Deps {
   signer: TokenSigner;
   objectStore: ObjectStore;
   rateLimiter: RateLimiter;
+  collab: CollabGateway;
   eventBus: EventBus;
   config: ServiceConfig;
 }

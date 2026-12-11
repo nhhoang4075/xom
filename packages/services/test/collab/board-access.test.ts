@@ -3,7 +3,7 @@ import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { eq } from "drizzle-orm";
 import { authenticateBoardConnection, issueAccessToken, loadBoardState, saveBoardState } from "#src/index.ts";
-import { makeSpace, makeUser } from "#test/fixtures.ts";
+import { attachBoardPage, makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
 const { deps, codeOf } = useServices("collab_board_access");
@@ -26,6 +26,7 @@ async function setup() {
   await deps.db
     .insert(schema.spaceItems)
     .values({ id: boardId, spaceId, itemKey: "whiteboard", tx: 1, ty: 1 });
+  await attachBoardPage(deps.db, spaceId, boardId);
   const join = async (role: "admin" | "member" | "guest") => {
     const userId = await makeUser(deps.db, role);
     await deps.db.insert(schema.spaceMembers).values({ spaceId, userId, role });
@@ -76,6 +77,22 @@ describe("authenticateBoardConnection", () => {
       expect(await codeOf(authenticateBoardConnection(deps, { token, documentName: name }))).toBe(
         "not_found",
       );
+  });
+
+  test("a page of another xóm cannot be opened through this xóm's name", async () => {
+    const { ownerId, spaceId, tokenOf } = await setup();
+    const otherOwner = await makeUser(deps.db, "other");
+    const otherSpace = await makeSpace(deps.db, otherOwner);
+    const [page] = await deps.db
+      .insert(schema.boardPages)
+      .values({ id: deps.ids.uuid(), spaceId: otherSpace, name: "Trang" })
+      .returning();
+    const token = await tokenOf(ownerId);
+    expect(
+      await codeOf(
+        authenticateBoardConnection(deps, { token, documentName: boardDocName(spaceId, page!.id) }),
+      ),
+    ).toBe("not_found");
   });
 
   test("a soft-deleted space has no board: connect is not_found and nothing is saved", async () => {

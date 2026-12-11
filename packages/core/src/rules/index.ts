@@ -1,4 +1,5 @@
 export * from "./backoff.ts";
+export * from "./board-page.ts";
 export * from "./collab-access.ts";
 export * from "./collab-doc-name.ts";
 export * from "./dm.ts";

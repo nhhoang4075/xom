@@ -8,6 +8,7 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
 | --- | --- | --- |
 | `index.ts` | Barrel of the package. Re-exports every adapter module, plus `AppEnv`, `appEnv`, `Env`, `requireSecret` from `env.ts` (not `need` or `isLocal`). | all |
 | `create-adapters.ts` | `createMailer`, `createHumanCheck`, `createMedia`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `createAdapters`, and the `Adapters` bundle passed to the services' `Deps`. | all |
+| `collab-gateway/fake.ts`, `collab-gateway/unreachable.ts` | `FakeCollabGateway` (tests: `setConnections`, `reachable`, the `copies` it was asked for) and `UnreachableCollabGateway` (always throws, so the api fails closed). `createAdapters` returns the unreachable one as `collab`, because no internal channel between api and apps/collab exists yet. | `CollabGateway` |
 | `env.ts` | `Env` (map of name to value, usually `process.env`), `AppEnv`, `need`, `appEnv`, `isLocal`, `requireSecret`. | none |
 | `base64url.ts` | `toBase64Url`, `fromBase64Url`: unpadded base64url. Used by `ids/` for tokens. | none |
 

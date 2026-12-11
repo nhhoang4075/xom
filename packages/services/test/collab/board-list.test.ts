@@ -3,7 +3,7 @@ import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { eq } from "drizzle-orm";
 import { listCollabDocs, saveBoardState } from "#src/index.ts";
-import { makeSpace, makeUser } from "#test/fixtures.ts";
+import { attachBoardPage, makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
 const { deps, clock, codeOf } = useServices("collab_board_list");
@@ -32,9 +32,10 @@ async function seed() {
     .onConflictDoNothing();
   const ownerId = await makeUser(deps.db, "owner");
   const spaceId = await makeSpace(deps.db, ownerId);
-  const place = async (itemKey: string, inSpace = spaceId) => {
+  const place = async (itemKey: string, inSpace = spaceId, withPage = true) => {
     const id = deps.ids.uuid();
     await deps.db.insert(schema.spaceItems).values({ id, spaceId: inSpace, itemKey, tx: 1, ty: 1 });
+    if (itemKey === "whiteboard" && withPage) await attachBoardPage(deps.db, inSpace, id);
     clock.advance(1000);
     return id;
   };
@@ -84,6 +85,18 @@ describe("listCollabDocs", () => {
     const { items } = await list(ownerId, spaceId);
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ spaceItemId: id, templateObjectKey: "meeting-a-whiteboard" });
+  });
+
+  test("a board with no page lists an empty doc name and a null boardPageId; one with a page reports both", async () => {
+    const { ownerId, spaceId, place } = await seed();
+    const empty = await place("whiteboard", spaceId, false);
+    const shown = await place("whiteboard");
+    const { items } = await list(ownerId, spaceId);
+    expect(items.find((d) => d.spaceItemId === empty)).toMatchObject({ name: "", boardPageId: null });
+    expect(items.find((d) => d.spaceItemId === shown)).toMatchObject({
+      name: boardDocName(spaceId, shown),
+      boardPageId: shown,
+    });
   });
 
   test("a saved board reports its last save and preview; the list never writes", async () => {
