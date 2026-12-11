@@ -1,23 +1,34 @@
 import type { LibraryItems } from "@excalidraw/excalidraw/types";
+import type { LibraryItem, WhiteboardLibrary } from "@xom/protocol";
+import { isConflictError } from "#src/lib/optimistic-patch.ts";
+import { mergeLibraryItems } from "./library-merge.ts";
 
 const HOST = "raw.githubusercontent.com";
 const PATH_PREFIX = "/excalidraw/excalidraw-libraries/main/";
 
-export function libraryStorage(userId: string) {
-  const key = `xom:whiteboard-library:${userId}`;
+export interface LibraryRemote {
+  get(): Promise<WhiteboardLibrary>;
+  put(items: LibraryItem[], baseVersion: number): Promise<WhiteboardLibrary>;
+}
+
+export function sharedLibraryStorage(remote: LibraryRemote, readOnly: boolean) {
+  let version = 0;
   return {
-    load: async (): Promise<{ libraryItems: LibraryItems } | null> => {
-      try {
-        const raw = window.localStorage.getItem(key);
-        return raw ? { libraryItems: JSON.parse(raw) as LibraryItems } : null;
-      } catch {
-        return null;
-      }
+    load: async (): Promise<{ libraryItems: LibraryItems }> => {
+      const current = await remote.get();
+      version = current.version;
+      return { libraryItems: current.items as unknown as LibraryItems };
     },
     save: async ({ libraryItems }: { libraryItems: LibraryItems }): Promise<void> => {
+      if (readOnly) return;
+      const local = libraryItems as unknown as LibraryItem[];
       try {
-        window.localStorage.setItem(key, JSON.stringify(libraryItems));
-      } catch {}
+        version = (await remote.put(local, version)).version;
+      } catch (error) {
+        if (!isConflictError(error)) throw error;
+        const latest = await remote.get();
+        version = (await remote.put(mergeLibraryItems(latest.items, local), latest.version)).version;
+      }
     },
   };
 }
