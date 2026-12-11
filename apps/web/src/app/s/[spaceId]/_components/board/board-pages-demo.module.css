@@ -1,0 +1,118 @@
+.trigger {
+  max-width: 220px;
+}
+
+.triggerName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+  padding: var(--xom-space-1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+}
+
+.heading {
+  flex: 1;
+  margin: 0;
+  font-size: var(--xom-text-md);
+  font-weight: var(--xom-font-weight-medium);
+  text-transform: none;
+}
+
+.count,
+.hint {
+  margin: 0;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border-radius: var(--xom-radius-sm);
+  background: var(--xom-color-warning-bg, var(--xom-color-surface-sunken));
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-md);
+}
+
+.row[data-here] {
+  border-color: var(--xom-color-accent);
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--xom-space-1);
+  min-width: 0;
+}
+
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  font-weight: var(--xom-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rename {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--xom-space-1);
+}
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+  padding: var(--xom-space-3);
+  border: 1px dashed var(--xom-color-border-strong);
+  border-radius: var(--xom-radius-md);
+}
+
+.demoTitle {
+  margin: 0;
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+}

@@ -4,11 +4,13 @@ import type { Me } from "@xom/protocol";
 import { Button, Icon, ProfilePhoto } from "@xom/ui";
 import { X } from "lucide-react";
 import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { usePhone } from "#src/hooks/use-media-query.ts";
 import { REFUSAL_LABELS, SAVE_LABELS, saveState } from "#src/lib/collab/board-status.ts";
 import type { BoardCanvasHandle } from "./board-canvas.tsx";
 import styles from "./board-overlay.module.css";
+import { BoardPagesDemo } from "./board-pages-demo.tsx";
 import { useAppTheme } from "./use-app-theme.ts";
 import { useBoardSession } from "./use-board-session.ts";
 import { useBoardZone } from "./use-board-zone.ts";
@@ -42,6 +44,7 @@ export function BoardOverlay({
   const zoneId = useBoardZone(spaceId, boardId);
   const roomName = zoneId ? zoneName(zoneId) : undefined;
   const phone = usePhone();
+  const pagesDemo = useSearchParams().get("demo") === "pages";
   const closeRef = useRef<HTMLButtonElement>(null);
   const canvas = useRef<BoardCanvasHandle | null>(null);
   const viewOnly = status.readOnly || phone;
@@ -53,6 +56,7 @@ export function BoardOverlay({
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || typing(event.target) || canvas.current?.busy()) return;
+      if (document.querySelector(".xom-popover, .xom-dialog, .xom-menu")) return;
       event.preventDefault();
       onClose();
     };
@@ -64,6 +68,7 @@ export function BoardOverlay({
     <section className={styles.overlay} role="dialog" aria-label={title}>
       <header className={styles.top}>
         <h2 className={styles.title}>{title}</h2>
+        {pagesDemo ? <BoardPagesDemo viewOnly={viewOnly} /> : null}
         <span className={styles.people}>
           {[user, ...people.filter((person) => person.userId !== me.userId)].map((person) => (
             <ProfilePhoto key={person.userId} userId={person.userId} name={person.name} size={24} />
