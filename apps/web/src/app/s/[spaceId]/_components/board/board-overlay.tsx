@@ -79,7 +79,7 @@ export function BoardOverlay({
           <Icon icon={X} size={16} />
         </Button>
       </header>
-      <div className={styles.body}>
+      <div className={styles.body} data-view-only={viewOnly || undefined}>
         {status.refusal ? (
           <p className={styles.refusal} role="alert">
             {REFUSAL_LABELS[status.refusal]}
