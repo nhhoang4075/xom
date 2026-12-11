@@ -27,12 +27,14 @@ export function BoardOverlay({
   spaceId,
   boardId,
   zoneName,
+  onSidebarChange,
   onClose,
 }: {
   me: Me;
   spaceId: string;
   boardId: string;
   zoneName: (zoneId: string) => string | undefined;
+  onSidebarChange: (open: boolean) => void;
   onClose: () => void;
 }) {
   const { session, status, people } = useBoardSession(spaceId, boardId);
@@ -90,6 +92,7 @@ export function BoardOverlay({
             session={session}
             user={user}
             viewOnly={viewOnly}
+            onSidebarChange={onSidebarChange}
             theme={theme}
             handle={canvas}
           />

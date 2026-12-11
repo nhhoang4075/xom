@@ -93,15 +93,19 @@
 }
 
 .frame[data-board] .strip {
-  top: calc(var(--top) + 108px);
+  top: calc(var(--top) + 132px);
   right: calc(var(--edge) + var(--panel-shift) + var(--xom-space-3));
   left: auto;
   z-index: calc(var(--xom-z-dock) - 4);
   flex-direction: column;
   max-width: none;
-  max-height: calc(100% - var(--top) - 108px - 2 * var(--edge) - 48px);
+  max-height: calc(100% - var(--top) - 132px - 2 * var(--edge) - 48px);
   overflow-y: auto;
   transform: none;
+}
+
+.frame[data-board][data-board-sidebar] .strip {
+  right: calc(var(--edge) + var(--panel-shift) + 320px + var(--xom-space-3));
 }
 
 .overlay {

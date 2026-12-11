@@ -44,12 +44,14 @@ export default function BoardCanvas({
   session,
   user,
   viewOnly,
+  onSidebarChange,
   theme,
   handle,
 }: {
   session: BoardSession;
   user: { userId: string; name: string };
   viewOnly: boolean;
+  onSidebarChange: (open: boolean) => void;
   theme: "light" | "dark";
   handle: RefObject<BoardCanvasHandle | null>;
 }) {
@@ -111,6 +113,7 @@ export default function BoardCanvas({
       UIOptions={{ canvasActions: { loadScene: false, toggleTheme: false } }}
       onChange={(elements, appState, files) => {
         if (!appState.isLoading) setLoaded(true);
+        onSidebarChange(Boolean(appState.openSidebar));
         if (viewOnly) return;
         session.board.write(elements, Object.values(files));
         const selected = appState.selectedElementIds;
