@@ -42,7 +42,7 @@ export function BoardOverlay({
   const zoneId = useBoardZone(spaceId, boardId);
   const roomName = zoneId ? zoneName(zoneId) : undefined;
   const phone = usePhone();
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLElement>(null);
   const canvas = useRef<BoardCanvasHandle | null>(null);
   const viewOnly = status.readOnly || phone;
   const save = saveState(status);
@@ -50,7 +50,7 @@ export function BoardOverlay({
   const title = roomName ? `Bảng trắng · ${roomName}` : "Bảng trắng";
 
   useEffect(() => {
-    closeRef.current?.focus();
+    overlayRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || typing(event.target) || canvas.current?.busy()) return;
       event.preventDefault();
@@ -61,7 +61,7 @@ export function BoardOverlay({
   }, [onClose]);
 
   return (
-    <section className={styles.overlay} role="dialog" aria-label={title}>
+    <section ref={overlayRef} tabIndex={-1} className={styles.overlay} role="dialog" aria-label={title}>
       <header className={styles.top}>
         <h2 className={styles.title}>{title}</h2>
         <span className={styles.people}>
@@ -75,12 +75,11 @@ export function BoardOverlay({
             {save === "offline" ? "Ngoại tuyến" : SAVE_LABELS[save]}
           </span>
         )}
-        <Button ref={closeRef} size="sm" onClick={onClose}>
+        <Button variant="icon" size="sm" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
           <Icon icon={X} size={16} />
-          Đóng (Esc)
         </Button>
       </header>
-      <div className={styles.body}>
+      <div className={styles.body} data-view-only={viewOnly || undefined}>
         {status.refusal ? (
           <p className={styles.refusal} role="alert">
             {REFUSAL_LABELS[status.refusal]}

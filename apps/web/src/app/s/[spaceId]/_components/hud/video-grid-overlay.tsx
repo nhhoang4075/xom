@@ -98,11 +98,11 @@ export function VideoGridOverlay({
   const [mode, setMode] = useState<Mode>("grid");
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLElement>(null);
   const swipeFrom = useRef<number | null>(null);
 
   useEffect(() => {
-    closeRef.current?.focus();
+    overlayRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -170,6 +170,8 @@ export function VideoGridOverlay({
 
   return (
     <section
+      ref={overlayRef}
+      tabIndex={-1}
       className={styles.overlay}
       role="dialog"
       aria-label="Họp video"
@@ -226,9 +228,8 @@ export function VideoGridOverlay({
             ]}
           />
         )}
-        <Button ref={closeRef} size="sm" onClick={onClose}>
+        <Button variant="icon" size="sm" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
           <Icon icon={X} size={16} />
-          Đóng (Esc)
         </Button>
       </header>
       {focus ? (

@@ -603,6 +603,7 @@ The design proposed in issue #124 (Bảo), approved as follows.
 - Original choice: the spec did not define scrollbars, so the browser default applied.
 - Decision: a thin round thumb (4 px in a 12 px transparent track, `border-strong`) everywhere; scroll areas reach the container edge so the bar never touches the content.
 - Reason: the default bar sitting against the content looks poor.
+- Amended 12/12/2026 (project owner: the scrollbar rule is for the whole app): the track is inset from the top and bottom of the container by the container's corner radius (`--xom-radius-md`), so the bar never runs past a rounded corner. Original: the bar ran the full height. Reason: on the whiteboard panels and menus the thumb stuck out of the rounded card.
 
 ## Device check has one way in (project owner decided 07/12/2026)
 
@@ -1008,3 +1009,9 @@ Issue #297 (F-COL-07).
 - **Open:** the UI (page picker inside the whiteboard overlay) is first built as a demo by the xom-ui session for the owner to try; the final screens go into `spec/10-ui.md` and `spec/11-screens.md` after the owner approves it.
 - **Reason:** the owner wants to keep what is drawn and open it later from any meeting room; two rooms must not edit one page at the same time.
 - **Rejected:** opening one page on several Boards at once (Yjs would merge it, but two rooms would draw over each other unaware); a "take it" button that moves a page that is in use (it would change a Board under people who are drawing).
+
+## Overlay close button is icon-only (project owner decided 12/12/2026)
+
+- **Original:** the whiteboard and the video grid overlays closed with a button labelled "Đóng (Esc)" (`11-screens.md` S11, S11b).
+- **Changed to:** an icon button (X) with `aria-label="Đóng"` and the tooltip "Đóng" with the key Esc; no text label.
+- **Reason:** the label took space in the top bar and the X already says it; the tooltip keeps the shortcut visible.

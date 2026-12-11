@@ -199,7 +199,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 ### S11 · Whiteboard and note (overlay)
 
 - Opens when pressing E next to a whiteboard item or a note board. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind.
-- Top bar: name ("Bảng trắng · Phòng họp A" (Whiteboard · meeting room)), photos of the people editing, "Đã lưu" (Saved), "Đóng (Esc)" (Close). The video strip shrinks into a column in the right corner, the dock stays (mic, camera).
+- Top bar: name ("Bảng trắng · Phòng họp A" (Whiteboard · meeting room)), photos of the people editing, "Đã lưu" (Saved), a close icon button (X, tooltip "Đóng" with the key Esc, no text label). The video strip shrinks into a column in the right corner, the dock stays (mic, camera).
 - The whiteboard uses the Excalidraw UI, themed from tokens; each person's cursor has a name and colour. Notes use Tiptap, text `lg`, at most 680 wide.
 - **States**: syncing; offline ("Đang làm ngoại tuyến, sẽ đồng bộ khi có mạng" (Working offline, will sync when back online)); view only (guests or phones).
 
@@ -207,8 +207,8 @@ When a panel opens (for example chat), the panel is a floating card on the right
 
 Design: `design/ui-screens.html`, section "Trong xóm", boards "S11b".
 
-- Opens from "Xem lưới" (View grid) on the video strip. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind, closed with "Đóng (Esc)" (Close). The video strip is hidden while it is open.
-- Top bar: "Họp video · Phòng họp A" (Video meeting · meeting room), the number of people, a switch "Lưới | Tâm điểm" (Grid | Spotlight), "Đóng (Esc)". The dock stays with mic, camera and screen share ("Sắp có" until screen share works).
+- Opens from "Xem lưới" (View grid) on the video strip. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind, closed with a close icon button (X, tooltip "Đóng" with the key Esc, no text label). The video strip is hidden while it is open.
+- Top bar: "Họp video · Phòng họp A" (Video meeting · meeting room), the number of people, a switch "Lưới | Tâm điểm" (Grid | Spotlight), the close icon button. The dock stays with mic, camera and screen share ("Sắp có" until screen share works).
 - **Lưới** (Grid): 16:10 tiles of one size (radius 16 px, 12 px with nine tiles), name bottom left (your own tile has the "Bạn" accent pill), mic-off icon, speaking border. Columns by the number of people: 1 one large tile; 2 side by side; 3 to 4 two by two; 5 to 6 three by two; up to 9 tiles (three by three) per page. With an odd number the last row is centred and the tiles keep the same size.
 - More than 9 people: pages with "‹ 1/2 ›" in the top bar. The person who is speaking is always on the first page. People on other pages do not get their video subscribed. From 10 people the UI suggests Tâm điểm.
 - **Tâm điểm** (Spotlight): the speaker (or, later, the shared screen) in one large tile, the others in a column on the right (at most four tiles and a "+n" block, with the same soft background and border as a tile). A column is used instead of shrinking the grid. Clicking a tile in the column makes that person the main tile (a pin), clicking the main tile removes the pin, and clicking a tile in the grid opens Tâm điểm with that person pinned. Without a pin the main tile follows the speaker.

@@ -68,6 +68,41 @@
   --border-radius-lg: var(--xom-radius-md);
 }
 
+.body :global(.excalidraw .dropdown-menu .dropdown-menu-container) {
+  max-height: calc(100vh - 240px);
+}
+
+.body[data-view-only] :global(.excalidraw .App-bottom-bar > .Island) {
+  width: auto;
+  min-width: 0;
+}
+
+.body :global(.excalidraw .scroll-back-to-content) {
+  width: max-content;
+  max-width: none;
+  white-space: nowrap;
+}
+
+.body :global(.excalidraw.excalidraw--mobile .scroll-back-to-content) {
+  left: 0;
+  transform: none;
+}
+
+@media (max-width: 1023px) {
+  .body :global(.excalidraw .App-menu_top) {
+    grid-gap: var(--xom-space-2);
+  }
+
+  .body :global(.excalidraw .default-sidebar-trigger .sidebar-trigger__label) {
+    display: none;
+  }
+}
+
+.body :global(.excalidraw .App-bottom-bar .dropdown-menu--mobile) {
+  width: 280px;
+  max-width: calc(100vw - 64px);
+}
+
 .refusal {
   display: grid;
   place-items: center;
@@ -85,4 +120,8 @@
   .people {
     display: none;
   }
+}
+
+.overlay:focus-visible {
+  outline: none;
 }
