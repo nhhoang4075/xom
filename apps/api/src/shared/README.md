@@ -13,9 +13,9 @@ Purpose: cross-cutting pieces used by every controller: the contract bridge, aut
 | `rate-limit.ts` | `applyRateLimit`, `getClientIp`, `subjectFor`, `digestSubject`. The limiter call fails closed: no answer within `RATE_LIMITER_TIMEOUT_MS` (2000) becomes a 503 `unavailable`. |
 | `idempotency.interceptor.ts` | `IdempotencyInterceptor`: runs idempotent endpoints in one transaction with a stored response. |
 | `response-contract.interceptor.ts` | Checks every JSON response against the endpoint's response schema and returns the parsed value. |
-| `errors.ts` | `ErrorFilter` and `statusOf`: maps `AppError` codes to HTTP status and builds the error body. |
+| `errors.ts` | `ErrorFilter` and `statusOf`: maps `AppError` codes to HTTP status and builds the error body; a body-parser "entity.too.large" error (JSON body over its limit) becomes 413 `payload_too_large` instead of 500. |
 | `request-id.middleware.ts` | Sets `x-request-id` (keeps a valid one from the client, else a new UUIDv7). |
-| `json-body.ts` | `requireJsonBody()`: a body must be `application/json`, except for `/dev/objects/*`. `deferCreateSpaceBodyError()` carries a body error of `POST /spaces` to the interceptor, so it counts against the limit (`spec/05-api.md` §6). |
+| `json-body.ts` | `requireJsonBody()`: a body must be `application/json`, except for `/dev/objects/*`. `isWhiteboardLibraryUpload(req)` picks the one route (`PUT /v1/spaces/:spaceId/whiteboard-library`) whose JSON body may be 1 MiB; every other route keeps the 100 KB default. `deferCreateSpaceBodyError()` carries a body error of `POST /spaces` to the interceptor, so it counts against the limit (`spec/05-api.md` §6). |
 | `cookies.ts` | Reads cookies and sets or clears the refresh cookie `xom_rt`. |
 | `transaction-aware-db.ts` | Wraps the DB so queries use the active idempotency transaction. |
 

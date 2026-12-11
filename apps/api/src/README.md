@@ -16,7 +16,7 @@ Purpose: the REST API (NestJS on Bun). It checks each request against the contra
 | `auth/` | `auth/email/start`, `auth/email/verify`, `auth/google/start`, `auth/google/callback`, `auth/refresh`, `auth/logout`; `GET /.well-known/jwks.json` (no prefix). |
 | `health/` | `GET /v1/health`. |
 | `media/` | `POST /spaces/:spaceId/media-tokens` (see `media/README.md`). |
-| `collab/` | `GET /spaces/:spaceId/collab-docs` (see `collab/README.md`). |
+| `collab/` | `GET /spaces/:spaceId/collab-docs`, `GET` and `PUT /spaces/:spaceId/whiteboard-library` (see `collab/README.md`). |
 | `me/` | `GET/PATCH /me`, `POST /me/photo-uploads`, `GET/PATCH /me/settings`, `GET /me/spaces`, `POST /connection-tokens`. |
 | `spaces/` | Spaces, members, member settings, invites (see `spaces/README.md`). |
 | `users/` | Public profiles, followers and following, `POST/DELETE /follows`; and the dev-only `dev/objects` store. |

@@ -176,6 +176,8 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/collab-docs` | Bearer | member/guest (per 02-domain) | query | `ListCollabDocsResponse` | Whiteboards and notes of the space. `title`, `zoneId` and `templateObjectKey` come from the matching `space_items` row when read (`templateObjectKey` is the template object key of a built-in item, `null` for a bought one, so the web can match a map object to its board); there is no create endpoint, apps/collab creates the `collab_docs` row on the first save |
+| GET | `/spaces/:spaceId/whiteboard-library` | Bearer | member/guest (per 02-domain) | — | `WhiteboardLibrary` | The Excalidraw Library shared by the whole xóm: `{ items, version, updatedAt }`. A xóm that never saved one returns `{ items: [], version: 0, updatedAt: null }` |
+| PUT | `/spaces/:spaceId/whiteboard-library` | Bearer | owner/admin/member (a guest is view only, per 02-domain: `collabAccess`) | `UpdateWhiteboardLibraryRequest` `{ items, baseVersion }` | `WhiteboardLibrary` | Replaces the list. Compare-and-set in one SQL statement: `baseVersion` must equal the stored `version` (0 when nothing is stored), otherwise 409 `conflict` and nothing changes; on success `version` grows by 1 and the new state is returned. No server-side merge: the client merges by item id and retries on 409. At most 200 `LibraryItem`; the body is at most 1 MiB (413 `payload_too_large`); 403 `forbidden` for a guest |
 
 #### meetups
 
@@ -385,3 +387,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 10/12/2026 | §5 Storage: Xu endpoints also go through `idempotency_keys` (replay, 409, 400) and keep the ledger key as the permanent guard, namespaced `{operationId}:{userId}:{key}` (decided by the project owner, see `_decisions.md`) |
 | 10/12/2026 | §8 files: `POST /files/:fileId/restore`, and `q` (search by name) and `deleted` (trash) on `GET /spaces/:spaceId/files` (decided by the project owner, see `_decisions.md`) |
 | 11/12/2026 | §8 `CollabDoc.templateObjectKey` (additive) on `GET /spaces/:spaceId/collab-docs` (see `_decisions.md`) |
+| 12/12/2026 | §8 `GET` and `PUT /spaces/:spaceId/whiteboard-library`: one shared whiteboard Library per xóm (decided by the project owner, see `_decisions.md`) |

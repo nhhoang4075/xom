@@ -4,7 +4,7 @@ import { APP_GUARD, APP_INTERCEPTOR, NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { createAdapters, type Env, requireSecret } from "@xom/adapters";
 import { createDb } from "@xom/db";
-import { DEFAULT_API_VERSION } from "@xom/protocol";
+import { DEFAULT_API_VERSION, WHITEBOARD_LIBRARY_MAX_BODY_BYTES } from "@xom/protocol";
 import { DEFAULT_CONFIG, type Deps } from "@xom/services";
 import { AuthController } from "#src/auth/auth.controller.ts";
 import { AuthModule } from "#src/auth/auth.module.ts";
@@ -24,7 +24,11 @@ import { MediaModule } from "#src/media/media.module.ts";
 import { AuthGuard } from "#src/shared/auth.guard.ts";
 import { ErrorFilter } from "#src/shared/errors.ts";
 import { IdempotencyInterceptor } from "#src/shared/idempotency.interceptor.ts";
-import { deferCreateSpaceBodyError, requireJsonBody } from "#src/shared/json-body.ts";
+import {
+  deferCreateSpaceBodyError,
+  isWhiteboardLibraryUpload,
+  requireJsonBody,
+} from "#src/shared/json-body.ts";
 import { RateLimitGuard } from "#src/shared/rate-limit.guard.ts";
 import { requestIdMiddleware } from "#src/shared/request-id.middleware.ts";
 import { ResponseContractInterceptor } from "#src/shared/response-contract.interceptor.ts";
@@ -99,6 +103,7 @@ export async function createApp(config: ApiConfig, deps: Deps): Promise<NestExpr
   });
   app.use(requestIdMiddleware(deps.ids));
   app.use(requireJsonBody());
+  app.useBodyParser("json", { limit: WHITEBOARD_LIBRARY_MAX_BODY_BYTES, type: isWhiteboardLibraryUpload });
   app.useBodyParser("json");
   app.use(deferCreateSpaceBodyError());
   app.useGlobalFilters(new ErrorFilter());

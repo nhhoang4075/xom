@@ -1,3 +1,4 @@
+import type { LibraryItem } from "@xom/protocol";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -5,13 +6,14 @@ import {
   check,
   foreignKey,
   index,
+  integer,
   pgTable,
   primaryKey,
   text,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { bytea, createdAt, id, timestamps, tstz, updatedAt } from "./_common.ts";
+import { bytea, createdAt, id, jsonb, timestamps, tstz, updatedAt } from "./_common.ts";
 import { chatChannelEnum, collabDocKindEnum, fileSourceEnum } from "./enums.ts";
 import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
@@ -37,6 +39,16 @@ export const collabDocs = pgTable(
     ),
   ],
 );
+
+export const whiteboardLibraries = pgTable("whiteboard_libraries", {
+  spaceId: uuid("space_id")
+    .primaryKey()
+    .references(() => spaces.id, { onDelete: "cascade" }),
+  items: jsonb<LibraryItem[]>("items").notNull(),
+  version: integer("version").notNull().default(0),
+  updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: updatedAt(),
+});
 
 export const files = pgTable(
   "files",

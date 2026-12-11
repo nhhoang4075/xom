@@ -14,6 +14,19 @@ export function requireJsonBody() {
   };
 }
 
+export function isWhiteboardLibraryUpload(req: {
+  method?: string | undefined;
+  url?: string | undefined;
+  headers: { "content-type"?: string | undefined };
+}): boolean {
+  const path = (req.url ?? "").split("?")[0] ?? "";
+  return (
+    req.method === "PUT" &&
+    /^\/v1\/spaces\/[^/]+\/whiteboard-library\/?$/i.test(path) &&
+    /^application\/json\b/i.test(req.headers["content-type"] ?? "")
+  );
+}
+
 function isCreateSpace(req: Request): boolean {
   return req.method === "POST" && /^\/v1\/spaces\/?$/i.test(req.path);
 }
