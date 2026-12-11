@@ -67,15 +67,6 @@ export function BoardOverlay({
     <section ref={overlayRef} tabIndex={-1} className={styles.overlay} role="dialog" aria-label={title}>
       <header className={styles.top}>
         <h2 className={styles.title}>{title}</h2>
-        {pageList.loading ? null : (
-          <BoardPages
-            itemId={boardId}
-            pages={pageList.pages}
-            current={pageList.current}
-            readOnly={viewOnly}
-            actions={pageList}
-          />
-        )}
         <span className={styles.people}>
           {[user, ...people.filter((person) => person.userId !== me.userId)].map((person) => (
             <ProfilePhoto key={person.userId} userId={person.userId} name={person.name} size={24} />
@@ -86,6 +77,15 @@ export function BoardOverlay({
           <span className={styles.status} role="status">
             {save === "offline" ? "Ngoại tuyến" : SAVE_LABELS[save]}
           </span>
+        )}
+        {pageList.loading ? null : (
+          <BoardPages
+            itemId={boardId}
+            pages={pageList.pages}
+            current={pageList.current}
+            readOnly={viewOnly}
+            actions={pageList}
+          />
         )}
         <Button variant="icon" size="sm" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
           <Icon icon={X} size={16} />
