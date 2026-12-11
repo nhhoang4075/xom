@@ -971,3 +971,10 @@ nhhoang4075 approved the seven points Bảo raised on #128 (comment on #128, 10/
 - **Decision** (nhhoang4075, comment on #114, 09/12/2026): both are P0 in v1, so a small contract PR adds them before the service. `restoreFile` is `POST /files/:fileId/restore` for owner/admin; it answers 409 `conflict` when the file is not deleted and 404 `not_found` once 30 days have passed. `listSpaceFiles` gets `q`: the name contains it, letter case ignored.
 - **Trash list** (proposed by Bảo in the contract PR, approved by nhhoang4075 on 10/12/2026, comment on #268): `listSpaceFiles` gets `deleted=true`, the trash (files deleted within the last 30 days), owner/admin only, so they can find what to restore without a new endpoint.
 - **Reason:** both features are in the v1 scope; the contract comes before the code.
+
+## CollabDoc carries the template object key (coordinator, by the owner's delegation, 11/12/2026)
+
+- **Original** (`05-api.md` `GET /spaces/:spaceId/collab-docs`): `CollabDoc` had `spaceItemId`, `zoneId` and `title`, with no way to tell which object on the map a board belongs to.
+- **Changed to**: `CollabDoc.templateObjectKey: string | null`, read from `space_items.template_object_key` (`null` for a bought whiteboard). Additive, no breaking change.
+- **Reason**: the web must match a whiteboard on the map to its board to open it (issue #280).
+- **Decided by**: the coordinator, under the owner's delegation for this issue.

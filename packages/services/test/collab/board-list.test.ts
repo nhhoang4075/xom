@@ -63,9 +63,27 @@ describe("listCollabDocs", () => {
       kind: "board",
       name: boardDocName(spaceId, board),
       title: "Bảng trắng",
+      templateObjectKey: null,
       zoneId: null,
       textPreview: "",
     });
+  });
+
+  test("a built-in whiteboard reports the key of its template object", async () => {
+    const { ownerId, spaceId } = await seed();
+    const id = deps.ids.uuid();
+    await deps.db.insert(schema.spaceItems).values({
+      id,
+      spaceId,
+      itemKey: "whiteboard",
+      tx: 7,
+      ty: 3,
+      builtin: true,
+      templateObjectKey: "meeting-a-whiteboard",
+    });
+    const { items } = await list(ownerId, spaceId);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ spaceItemId: id, templateObjectKey: "meeting-a-whiteboard" });
   });
 
   test("a saved board reports its last save and preview; the list never writes", async () => {

@@ -131,6 +131,7 @@ export const CollabDoc = named(
     name: z.string(),
     title: z.string().max(120),
     spaceItemId: Id.nullable(),
+    templateObjectKey: z.string().nullable(),
     zoneId: Id.nullable(),
     textPreview: z.string().max(500),
     updatedAt: IsoDateTime,

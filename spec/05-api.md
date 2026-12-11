@@ -175,7 +175,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/collab-docs` | Bearer | member/guest (per 02-domain) | query | `ListCollabDocsResponse` | Whiteboards and notes of the space. `title` and `zoneId` come from the matching `space_items` row when read; there is no create endpoint, apps/collab creates the `collab_docs` row on the first save |
+| GET | `/spaces/:spaceId/collab-docs` | Bearer | member/guest (per 02-domain) | query | `ListCollabDocsResponse` | Whiteboards and notes of the space. `title`, `zoneId` and `templateObjectKey` come from the matching `space_items` row when read (`templateObjectKey` is the template object key of a built-in item, `null` for a bought one, so the web can match a map object to its board); there is no create endpoint, apps/collab creates the `collab_docs` row on the first save |
 
 #### meetups
 
@@ -384,3 +384,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 09/12/2026 | §2 Collab: permission is read once on connection and `member.left` closes the connection; §8 `POST /spaces/:spaceId/collab-docs` removed, `title`/`zoneId` of `CollabDoc` come from `space_items` (decided by the project owner, see `_decisions.md`) |
 | 10/12/2026 | §5 Storage: Xu endpoints also go through `idempotency_keys` (replay, 409, 400) and keep the ledger key as the permanent guard, namespaced `{operationId}:{userId}:{key}` (decided by the project owner, see `_decisions.md`) |
 | 10/12/2026 | §8 files: `POST /files/:fileId/restore`, and `q` (search by name) and `deleted` (trash) on `GET /spaces/:spaceId/files` (decided by the project owner, see `_decisions.md`) |
+| 11/12/2026 | §8 `CollabDoc.templateObjectKey` (additive) on `GET /spaces/:spaceId/collab-docs` (see `_decisions.md`) |
