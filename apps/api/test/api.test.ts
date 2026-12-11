@@ -803,19 +803,19 @@ describe("api over HTTP", () => {
     expect(invalidTzRes.body.error.code).toBe("validation_failed");
 
     // Accepts valid timeZone string
-    const validTzRes = await user.http("/me/settings", {
-      method: "PATCH",
-      json: { timeZone: "Asia/Bangkok" },
-    });
-    expect(validTzRes.status).toBe(200);
-    expect(validTzRes.body.timeZone).toBe("Asia/Bangkok");
-
     const aliasTzRes = await user.http("/me/settings", {
       method: "PATCH",
       json: { timeZone: "Asia/Saigon" },
     });
     expect(aliasTzRes.status).toBe(200);
     expect(aliasTzRes.body.timeZone).toBe("Asia/Ho_Chi_Minh");
+
+    const validTzRes = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { timeZone: "Asia/Bangkok" },
+    });
+    expect(validTzRes.status).toBe(200);
+    expect(validTzRes.body.timeZone).toBe("Asia/Bangkok");
 
     const lowerTzRes = await user.http("/me/settings", {
       method: "PATCH",

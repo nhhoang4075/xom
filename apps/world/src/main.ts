@@ -10,9 +10,7 @@ const bus = createEventBus(process.env, redis);
 const userTopic = createUserTopic(process.env, redis);
 const media = createMedia(process.env);
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
-  console.warn(
-    "[world] EVENT_BUS=memory: member.left published by the api (another process) will not arrive",
-  );
+  console.warn("[world] EVENT_BUS=memory: BusEvents are isolated to this process");
 const world = await startWorld({ config, db, clock: wallClock, media, bus, userTopic });
 console.log(`world listening on :${world.port} (APP_ENV=${config.appEnv})`);
 

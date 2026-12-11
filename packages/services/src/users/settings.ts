@@ -13,6 +13,7 @@ import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, isUniqueViolation, notFound } from "#src/shared/errors.ts";
 import { getUserById } from "#src/users/profile.ts";
+import { effectiveRewardTimeZone, scheduleRewardTimeZone } from "#src/users/reward-time-zone.ts";
 
 type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -142,7 +143,11 @@ export function mergeUserSettingsWithDefaults(
   return merged as UserSettings;
 }
 
-export async function getUserSettings(deps: Pick<Deps, "db">, userId: string): Promise<UserSettings> {
+export async function getUserSettings(
+  deps: Pick<Deps, "db">,
+  userId: string,
+  rewardAtMs?: number,
+): Promise<UserSettings> {
   const user = await getUserById(deps, userId);
   if (!user) throw notFound("Không tìm thấy tài khoản.");
 
@@ -151,7 +156,11 @@ export async function getUserSettings(deps: Pick<Deps, "db">, userId: string): P
   const revision = row ? row.version : 0;
   const updatedAt = row ? row.updatedAt : user.createdAt;
 
-  return mergeUserSettingsWithDefaults(stored, revision, updatedAt);
+  const settings = mergeUserSettingsWithDefaults(stored, revision, updatedAt);
+  if (rewardAtMs !== undefined) {
+    settings.timeZone = effectiveRewardTimeZone(stored, settings.timeZone, rewardAtMs);
+  }
+  return settings;
 }
 
 export function isValidTimeZone(tz: string): boolean {
@@ -185,9 +194,12 @@ export async function updateUserSettings(
     }
 
     const { revision: _rev, ...changes } = patch;
-    const newStored = deepMerge(currentStored, changes as Record<string, unknown>);
-    const newRev = currentRev + 1;
     const now = deps.clock.now();
+    const scheduled = changes.timeZone
+      ? scheduleRewardTimeZone(currentStored, currentFull.timeZone, changes.timeZone, now.getTime())
+      : {};
+    const newStored = deepMerge(currentStored, { ...changes, ...scheduled });
+    const newRev = currentRev + 1;
 
     if (row) {
       const [updated] = await tx

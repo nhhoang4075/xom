@@ -99,7 +99,7 @@ export function detectGatherings(
         if (presentMs >= opts.memberMinMs) members.push({ userId, presentMs });
       }
       members.sort((x, y) => y.presentMs - x.presentMs || x.userId.localeCompare(y.userId));
-      result.push({ zoneId, startedAt: a, endedAt: b, ongoing: b + opts.dipToleranceMs > now, members });
+      result.push({ zoneId, startedAt: a, endedAt: b, ongoing: b + opts.dipToleranceMs >= now, members });
     }
   }
   return result.sort((x, y) => x.startedAt - y.startedAt || x.zoneId.localeCompare(y.zoneId));

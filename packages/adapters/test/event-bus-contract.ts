@@ -65,6 +65,29 @@ export function testEventBusContract(name: string, makeBus: () => EventBus, dead
       await h.stop();
     });
 
+    test("concurrent idempotent publishes append the bus event once", async () => {
+      const bus = makeBus();
+      const got: string[] = [];
+      const event = focusEnded();
+      const sentinel = zoneEntered();
+
+      await Promise.all([
+        bus.publish(event, { deduplicate: true }),
+        bus.publish(event, { deduplicate: true }),
+      ]);
+      await bus.publish(sentinel, { deduplicate: true });
+      const h = await bus.subscribe(
+        { group: "worker", consumer: "worker-1" },
+        async (e) => void got.push(e.busEventId),
+      );
+      try {
+        await until(() => got.includes(sentinel.busEventId), "sentinel delivered");
+        expect(got).toEqual([event.busEventId, sentinel.busEventId]);
+      } finally {
+        await h.stop();
+      }
+    });
+
     test("two groups (worker, world) each receive every event", async () => {
       const bus = makeBus();
       const worker: string[] = [];

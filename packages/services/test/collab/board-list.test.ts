@@ -107,7 +107,7 @@ describe("listCollabDocs", () => {
     await saveBoardState(deps, {
       name: boardDocName(spaceId, board),
       state: new Uint8Array([1]),
-      contributorIds: [ownerId],
+      contributions: [],
     });
     const after = (await list(ownerId, spaceId)).items[0]?.updatedAt;
     expect(after).toBe(clock.now().toISOString());

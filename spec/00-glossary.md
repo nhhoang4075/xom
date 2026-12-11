@@ -149,6 +149,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
 | `CollabDoc` | — | A Yjs document, `kind`: `board` or `note`. Name: `space/{spaceId}/{kind}/{collabDocId}` | document, doc (bare) |
+| `CollabRewardUpdate` | — | An authenticated Yjs update and its server timestamp, stored with its CollabDoc so the worker can verify contribution rewards. | |
 | `Board` | bảng trắng | The physical whiteboard: a `whiteboard` SpaceItem. It shows one `BoardPage` at a time (`space_items.board_page_id`) | canvas, whiteboard doc |
 | `BoardPage` | trang bảng trắng | CollabDoc `kind: 'board'`, drawn with Excalidraw. A page belongs to the xóm, not to one Board: it is saved in `board_pages`, can be shown on any Board of the xóm, and is on at most one Board at a time. Name: `space/{spaceId}/board/{boardPageId}`. In the UI: "Trang" | page (bare), canvas, scene |
 | `WhiteboardLibrary` | thư viện hình | The Excalidraw Library of a xóm: one list of `LibraryItem` (reusable shapes) shared by every Board of that xóm, stored by api in `whiteboard_libraries` and replaced as a whole with a `version` check. Not a Yjs document | library (bare, it is also the Excalidraw word), shapes list |
@@ -224,10 +225,10 @@ The table names are official; column details are in `packages/db`, business deta
 | Social | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
 | Space | `spaces`, `space_members` (with a `settings` jsonb column),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
 | Items | `items`, `space_items`, `user_items` | `items` is the catalog, seeded from the repo |
-| Economy | `wallets`, `ledger_entries`, `votes`, `vote_ballots` | |
-| Activity | `focus_sessions`, `zone_visits`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
+| Economy | `wallets`, `ledger_entries`, `reward_examinations`, `votes`, `vote_ballots` | |
+| Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
-| Collaboration | `collab_docs`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |
+| Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |
 | Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 
 Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (and `bus:activity:dead` for events whose delivery failed 5 times).

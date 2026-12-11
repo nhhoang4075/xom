@@ -1,10 +1,14 @@
 # Reward cap store adapters
 
-Purpose: store daily and weekly reward counters (`cap:{userId}:{yyyymmdd}:{reason}`, `cap:{userId}:{yyyyww}:{reason}`, `cap:{userId}:{yyyymmdd}:coins`) with fixed TTLs (`spec/06` §5).
+The reward cap store saves the outcome for each reward's idempotency key. A positive outcome increments the applicable reason counter and shared daily Xu counter in the same operation that saves the receipt. A zero outcome saves only the receipt. A retry reads that receipt and uses the original clipped amount.
+
+Daily counters expire 48 hours after the first write. Each daily counter has a `cap:{userId}:{yyyymmdd}:{reason}:retained` copy which expires eight days after its first write. Both keys update in the same reservation. Once the primary key expires, late deliveries use the retained copy without recreating the primary. The `coins` counter uses the same arrangement. Weekly counters expire eight days after their first write.
+
+The `cap:{idempotencyKey}:receipt` key stores the result for eight days, covering the EventBus's seven-day retention. PostgreSQL recovers a positive reward from its ledger entries and an examined zero reward from `reward_examinations` after cache loss or receipt expiry.
 
 ## Files
 
 | File | Implements | Port |
 | --- | --- | --- |
-| `memory.ts` | `MemoryRewardCapStore`: in-memory counter map with expiry via `Clock`, for dev and tests. | `RewardCapStore` (`@xom/core/ports/reward-cap-store`) |
-| `redis.ts` | `RedisRewardCapStore`: atomic `INCRBY` + `EXPIRE` via Lua on `SharedRedis`, with optional test namespace prefix. | `RewardCapStore` |
+| `memory.ts` | `MemoryRewardCapStore` applies the reservation synchronously and uses `Clock` for expiry. | `RewardCapStore` (`@xom/core/ports/reward-cap-store`) |
+| `redis.ts` | `RedisRewardCapStore` reads a snapshot and uses Lua to atomically write the receipt and update counters when the snapshot still matches. It rereads and recalculates after contention. | `RewardCapStore` |

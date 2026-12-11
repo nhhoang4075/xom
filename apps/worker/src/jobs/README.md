@@ -7,7 +7,7 @@ Purpose: background jobs of the worker that run through the `JobQueue` port inst
 | File | Responsibility |
 | --- | --- |
 | `idempotency-cleanup.ts` | `startIdempotencyCleanup`: processes queue `idempotency-cleanup`, which deletes `idempotency_keys` older than 24 hours through `deleteExpiredIdempotencyKeys`. It runs once at startup and, when `repeatsCleanup(appEnv)` is true (`APP_ENV=production`, which staging also uses), re-enqueues itself at the next full hour with a job id per hour so restarts and several workers never double the schedule. |
-| `gathering-close.ts` | `startGatheringCloseJob`, `enqueueGatheringClose`: delayed job `gathering-close` (deduplicated by `gathering:{zoneId}`) that closes a gathering once the 2-minute dip tolerance passes. |
+| `gathering-close.ts` | Schedules a close check for each persisted zone exit after the dip tolerance and a one-second World flush grace. The visit ID deduplicates each job. The worker also scans due PostgreSQL checks at startup and once a second to recover checks left by early jobs or failed deliveries. |
 
 ## Testing
 

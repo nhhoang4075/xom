@@ -1,4 +1,8 @@
-import type { RewardCapStore } from "@xom/core/ports/reward-cap-store";
+import type {
+  CalculateCappedCoins,
+  RewardCapReservation,
+  RewardCapStore,
+} from "@xom/core/ports/reward-cap-store";
 import type { Closable } from "#src/create-adapters.ts";
 import type { SharedRedis } from "#src/redis/client.ts";
 
@@ -8,6 +12,41 @@ if redis.call("TTL", KEYS[1]) < 0 then
   redis.call("EXPIRE", KEYS[1], ARGV[2])
 end
 return current
+`;
+
+const RESERVE_CAP_LUA = `
+local receipt = redis.call("GET", KEYS[1])
+if receipt then return {tonumber(receipt), 1} end
+
+local countTtl = tonumber(ARGV[5])
+local coinsTtl = tonumber(ARGV[6])
+local function read(key, retainedKey, ttl)
+  if ttl == 0 then return 0 end
+  return tonumber(redis.call("GET", key) or redis.call("GET", retainedKey) or "0")
+end
+local count = read(KEYS[2], KEYS[4], countTtl)
+local coins = read(KEYS[3], KEYS[5], coinsTtl)
+if count ~= tonumber(ARGV[1]) or coins ~= tonumber(ARGV[2]) then
+  return nil
+end
+
+local function write(key, value, ttl)
+  redis.call("SET", key, value, "KEEPTTL")
+  if redis.call("TTL", key) < 0 then redis.call("EXPIRE", key, ttl) end
+end
+local function writeCounter(key, retainedKey, value, ttl, retainedTtl)
+  if ttl == 0 then return end
+  local retained = retainedTtl > 0 and redis.call("EXISTS", retainedKey) == 1
+  if not retained or redis.call("EXISTS", key) == 1 then write(key, value, ttl) end
+  if retainedTtl > 0 then write(retainedKey, value, retainedTtl) end
+end
+local capped = tonumber(ARGV[3])
+if capped > 0 then
+  writeCounter(KEYS[2], KEYS[4], count + 1, countTtl, tonumber(ARGV[7]))
+  writeCounter(KEYS[3], KEYS[5], coins + capped, coinsTtl, tonumber(ARGV[8]))
+end
+redis.call("SET", KEYS[1], capped, "EX", ARGV[4])
+return {capped, 0}
 `;
 
 export class RedisRewardCapStore implements RewardCapStore, Closable {
@@ -41,6 +80,41 @@ export class RedisRewardCapStore implements RewardCapStore, Closable {
       String(ttlSeconds),
     );
     return Number(res);
+  }
+
+  async reserve(
+    { receipt, count, coins }: RewardCapReservation,
+    calculate: CalculateCappedCoins,
+  ): Promise<{ coins: number; replayed: boolean }> {
+    const { client } = this.redis;
+    const receiptKey = this.fullKey(receipt.key);
+    const countKey = count ? this.fullKey(count.key) : receiptKey;
+    const coinsKey = coins ? this.fullKey(coins.key) : receiptKey;
+    const retainedCountKey = count?.retained ? this.fullKey(count.retained.key) : countKey;
+    const retainedCoinsKey = coins?.retained ? this.fullKey(coins.retained.key) : coinsKey;
+    for (;;) {
+      const keys = [receiptKey, countKey, coinsKey, retainedCountKey, retainedCoinsKey];
+      const [prior, rawCount, rawCoins, retainedCount, retainedCoins] = await client.mget(...keys);
+      if (prior !== null && prior !== undefined) return { coins: Number(prior), replayed: true };
+
+      const usedCount = Number(rawCount ?? retainedCount ?? 0);
+      const earnedCoins = Number(rawCoins ?? retainedCoins ?? 0);
+      const capped = calculate(usedCount, earnedCoins);
+      const result = (await client.eval(
+        RESERVE_CAP_LUA,
+        keys.length,
+        ...keys,
+        usedCount,
+        earnedCoins,
+        capped,
+        receipt.ttlSeconds,
+        count?.ttlSeconds ?? 0,
+        coins?.ttlSeconds ?? 0,
+        count?.retained?.ttlSeconds ?? 0,
+        coins?.retained?.ttlSeconds ?? 0,
+      )) as [coins: number, replayed: number] | null;
+      if (result) return { coins: result[0], replayed: result[1] === 1 };
+    }
   }
 
   async close(): Promise<void> {

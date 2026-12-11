@@ -51,6 +51,11 @@ describe("detectGatherings", () => {
     expect(g[0]!.ongoing).toBe(true);
     expect(g[0]!.endedAt).toBe(45 * M);
   });
+  test("a gathering closes only after the full two-minute dip tolerance", () => {
+    const visits = [v("a", 0, 30), v("b", 0, 30), v("c", 0, 30)];
+    expect(detectGatherings(visits, 32 * M)[0]?.ongoing).toBe(true);
+    expect(detectGatherings(visits, 32 * M + 1)[0]?.ongoing).toBe(false);
+  });
   test("each zone is counted separately", () => {
     expect(
       detectGatherings([v("a", 0, 60, "z1"), v("b", 0, 60, "z1"), v("c", 0, 60, "z2")], 100 * M),

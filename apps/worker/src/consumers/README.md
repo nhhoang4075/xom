@@ -7,8 +7,8 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 | File | Responsibility |
 | --- | --- |
 | `index.ts` | Exports the `consumers` array registered by `main.ts`. |
-| `gathering-rewards.ts` | `gatheringRewardsConsumer`: listens to `zone.left`, closes ended gatherings via `closeEndedGatherings`, and enqueues a delayed `gathering-close` job when a gathering is still within the 2-minute dip tolerance. |
-| `collab-rewards.ts` | `collabRewardsConsumer`: listens to `collab.contributed` and rewards participants of matching closed gatherings once per gathering. |
+| `gathering-rewards.ts` | Records a close check in PostgreSQL before acknowledging the exit. Uses the persisted exit timestamp to schedule or run it after the two-minute dip tolerance. |
+| `collab-rewards.ts` | Checks committed whiteboard update evidence when a batch arrives after its gathering has closed. Gathering closure checks evidence committed earlier. |
 
 ## Adding a consumer
 
@@ -20,8 +20,8 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 
 ## Open work
 
-The TODO kept in `index.ts` (spec/03 §6, spec/02 §3.4; issue #104) lists the first planned consumer, `focus.ended`. It needs daily data that the spec has not yet defined (Redis `cap:*` keys), so it is not built.
+Phase A adds the focus reward when F-FOC-01 emits `focus.ended`.
 
 ## Testing
 
-No consumer exists to test yet. The registry and dispatch are tested in `test/consumer.test.ts`.
+The registry and dispatch are covered by `test/consumer.test.ts`. The worker reward flow is covered by `test/consumers/rewards.test.ts`.

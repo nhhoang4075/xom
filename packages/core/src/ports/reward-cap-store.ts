@@ -1,4 +1,23 @@
+export interface RewardCapEntry {
+  key: string;
+  ttlSeconds: number;
+}
+
+export interface RewardCapCounter extends RewardCapEntry {
+  retained?: RewardCapEntry;
+}
+
+export interface RewardCapReservation {
+  receipt: RewardCapEntry;
+  count?: RewardCapCounter;
+  coins?: RewardCapCounter;
+}
+
+export type CalculateCappedCoins = (usedCount: number, earnedCoins: number) => number;
+
 export interface RewardCapStore {
-  get(key: string): Promise<number>;
-  add(key: string, delta: number, ttlSeconds: number): Promise<number>;
+  reserve(
+    reservation: RewardCapReservation,
+    calculate: CalculateCappedCoins,
+  ): Promise<{ coins: number; replayed: boolean }>;
 }

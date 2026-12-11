@@ -15,6 +15,7 @@ import {
   FakeMediaProvider,
   MemoryEventBus,
   MemoryRateLimiter,
+  MemoryRewardCapStore,
   MemoryUserTopic,
   randomIds,
 } from "@xom/adapters";
@@ -26,13 +27,17 @@ import type { BusEvent } from "@xom/protocol/bus";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
 import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import {
+  applyCappedReward,
   closeStaleZoneVisits,
   createSpace,
   DEFAULT_CONFIG,
   type Deps,
+  grantReward,
   issueConnectionToken,
   loadSpaceMap,
+  type QueuedFact,
   touchOpenZoneVisits,
+  writeFactBatch,
 } from "@xom/services";
 import { SQL } from "bun";
 import { and, eq, isNull } from "drizzle-orm";
@@ -48,7 +53,6 @@ let deps: Deps;
 let world: WorldServer;
 let close: () => Promise<void>;
 const clock = new FakeClock(new Date("2026-10-18T03:00:00.000Z"));
-const worldBus = new MemoryEventBus();
 class TrackingUserTopic extends MemoryUserTopic {
   publishCount = 0;
 
@@ -59,6 +63,8 @@ class TrackingUserTopic extends MemoryUserTopic {
 }
 const worldTopic = new TrackingUserTopic();
 const quiet = { info() {}, warn() {}, error() {} };
+const eventBus = new MemoryEventBus();
+let onWorldPublish: ((busEvent: BusEvent, publish: () => Promise<void>) => Promise<void>) | undefined;
 
 beforeAll(async () => {
   const admin = new SQL(ADMIN, { max: 1 });
@@ -86,7 +92,7 @@ beforeAll(async () => {
     }),
     rateLimiter: new MemoryRateLimiter(clock),
     collab: new FakeCollabGateway(),
-    eventBus: new MemoryEventBus(),
+    eventBus,
     config: {
       ...DEFAULT_CONFIG,
       webOrigin: ORIGIN,
@@ -107,10 +113,16 @@ beforeAll(async () => {
     db: c.db,
     clock,
     media: new FakeMediaProvider(),
-    bus: worldBus,
     userTopic: worldTopic,
     timers: false,
     logger: quiet,
+    bus: {
+      async publish(busEvent, options) {
+        const publish = () => eventBus.publish(busEvent, options);
+        await (onWorldPublish ? onWorldPublish(busEvent, publish) : publish());
+      },
+      subscribe: (subscription, handler) => eventBus.subscribe(subscription, handler),
+    },
     random: () => {
       seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
       return seed / 2_147_483_648;
@@ -450,6 +462,228 @@ describe("two members in one space", () => {
   });
 });
 
+describe("reward BusEvents", () => {
+  test("replaying a committed enter, exit and same-zone re-entry leaves the newer visit open", async () => {
+    const { spaceId, meeting: zoneId, a: userId } = await mkEnv();
+    const first = Bun.randomUUIDv7();
+    const second = Bun.randomUUIDv7();
+    const t = clock.now().getTime();
+    const facts: QueuedFact[] = [
+      { spaceId, fact: { kind: "zone_entered", zoneVisitId: first, zoneId, userId, via: "walk", t } },
+      { spaceId, fact: { kind: "zone_left", zoneVisitId: first, zoneId, userId, t: t + 1 } },
+      {
+        spaceId,
+        fact: { kind: "zone_entered", zoneVisitId: second, zoneId, userId, via: "walk", t: t + 1 },
+      },
+    ];
+    await writeFactBatch(deps, facts);
+    await writeFactBatch(deps, facts);
+    expect(
+      await deps.db
+        .select({ id: zoneVisits.id, leftAt: zoneVisits.leftAt, pending: zoneVisits.leftBusPending })
+        .from(zoneVisits)
+        .where(eq(zoneVisits.spaceId, spaceId))
+        .orderBy(zoneVisits.enteredAt),
+    ).toEqual([
+      { id: first, leftAt: new Date(t + 1), pending: true },
+      { id: second, leftAt: null, pending: false },
+    ]);
+  });
+
+  test("retries a committed zone exit once when the publish acknowledgement is lost", async () => {
+    const env = await mkEnv();
+    const client = await enter(env, env.a);
+    await drive(client, 0, 1, () => (client.pos(client.shortId)?.y ?? 0) >= 100);
+    await drive(client, 1, 0, () => client.of("zone:entered").some((m) => m.zoneId === env.meeting));
+    await world.flush();
+
+    const visits = () =>
+      deps.db
+        .select()
+        .from(zoneVisits)
+        .where(and(eq(zoneVisits.userId, env.a), eq(zoneVisits.zoneId, env.meeting)));
+    const [open] = await visits();
+    expect(open?.leftAt).toBeNull();
+    expect(open?.leftBusPending).toBe(false);
+    type ZoneLeftBusEvent = Extract<BusEvent, { type: "zone.left" }>;
+    const attempts: { busEvent: ZoneLeftBusEvent; committedLeftAt: number | undefined }[] = [];
+    const received: string[] = [];
+    const reader = await eventBus.subscribe(
+      { group: "test-zone-left", consumer: "test", types: ["zone.left"] },
+      async (busEvent) => {
+        if (busEvent.type === "zone.left" && busEvent.data.userId === env.a)
+          received.push(busEvent.busEventId);
+      },
+    );
+    onWorldPublish = async (busEvent, publish) => {
+      if (busEvent.type !== "zone.left" || busEvent.data.userId !== env.a) return publish();
+      const [visit] = await visits();
+      attempts.push({ busEvent, committedLeftAt: visit?.leftAt?.getTime() });
+      await publish();
+      if (attempts.length === 1) throw new Error("zone.left publish acknowledgement lost");
+    };
+
+    try {
+      await drive(client, -1, 0, () => client.of("zone:left").some((m) => m.zoneId === env.meeting));
+      expect(attempts).toHaveLength(0);
+      await world.flush();
+      expect(attempts).toHaveLength(1);
+      const closed = await visits();
+      expect(closed).toHaveLength(1);
+      expect(closed[0]?.leftAt).toBeInstanceOf(Date);
+      expect(closed[0]?.leftBusPending).toBe(true);
+      const leftAt = closed[0]?.leftAt?.getTime();
+      expect(attempts[0]).toMatchObject({
+        committedLeftAt: leftAt,
+        busEvent: {
+          busEventId: open?.id,
+          type: "zone.left",
+          v: 1,
+          t: leftAt,
+          spaceId: env.spaceId,
+          data: {
+            zoneVisitId: open?.id,
+            zoneId: env.meeting,
+            userId: env.a,
+            enteredAt: open?.enteredAt.getTime(),
+            leftAt,
+          },
+        },
+      });
+      await world.flush();
+      expect(attempts).toHaveLength(2);
+      expect(attempts[1]).toEqual(attempts[0]);
+      await world.flush();
+      expect(attempts).toHaveLength(2);
+      expect(await visits()).toEqual(closed.map((visit) => ({ ...visit, leftBusPending: false })));
+
+      const firstAttempt = attempts[0]?.busEvent;
+      if (!firstAttempt) throw new Error("zone exit was not published");
+      const barrierId = Bun.randomUUIDv7();
+      await eventBus.publish({ ...firstAttempt, busEventId: barrierId });
+      await client.until(() => (received.includes(barrierId) ? true : undefined));
+      expect(received).toEqual([firstAttempt.busEventId, barrierId]);
+    } finally {
+      onWorldPublish = undefined;
+      await reader.stop();
+      client.ws.close();
+    }
+  });
+
+  test("routes wallet changes by owner to joined sockets and deduplicates BusEvents", async () => {
+    const env = await mkEnv();
+    const other = await mkEnv();
+    await deps.db.insert(spaceMembers).values({ spaceId: other.spaceId, userId: env.a, role: "member" });
+    const personal = await enter(env, env.a);
+    const personalOtherSpace = await enter(other, env.a);
+    const member = await enter(env, env.b);
+    const otherMember = await enter(other, other.b);
+    const { connectionToken } = await issueConnectionToken(deps, env.a, env.spaceId);
+    const unjoined = await openSocket(wsUrl(connectionToken));
+
+    type WalletBusEvent = Extract<BusEvent, { type: "wallet.changed" }>;
+    const walletChanged = (
+      spaceId: string,
+      owner: WalletBusEvent["data"]["owner"],
+      ownerId: string,
+      currency: WalletBusEvent["data"]["currency"] = "coin",
+    ): WalletBusEvent => ({
+      busEventId: Bun.randomUUIDv7(),
+      type: "wallet.changed",
+      v: 1,
+      t: clock.now().getTime(),
+      spaceId,
+      data: {
+        owner,
+        ownerId,
+        currency,
+        balance: 15,
+        delta: 5,
+        reason: "gathering",
+        ledgerEntryId: Bun.randomUUIDv7(),
+      },
+    });
+    const personalCoins = walletChanged(env.spaceId, "user", env.a);
+    const fund = walletChanged(env.spaceId, "space", env.spaceId);
+    const personalXp = walletChanged(env.spaceId, "user", env.a, "xp");
+    const fundNext = walletChanged(env.spaceId, "space", env.spaceId);
+    const otherFund = walletChanged(other.spaceId, "space", other.spaceId);
+    const messageFor = (busEvent: WalletBusEvent): Extract<ServerMessage, { type: "wallet:changed" }> => ({
+      type: "wallet:changed",
+      ...busEvent.data,
+      t: busEvent.t,
+    });
+    const waitForWallet = (client: Client, busEvent: WalletBusEvent) =>
+      client.waitFor("wallet:changed", (message) => message.ledgerEntryId === busEvent.data.ledgerEntryId);
+
+    try {
+      for (const busEvent of [personalCoins, personalCoins, fund, fund, personalXp, fundNext, otherFund])
+        await eventBus.publish(busEvent);
+      await Promise.all([
+        waitForWallet(personal, fundNext),
+        waitForWallet(member, fundNext),
+        waitForWallet(personalOtherSpace, otherFund),
+        waitForWallet(otherMember, otherFund),
+      ]);
+      unjoined.send({ type: "connection:ping", clientT: 1 });
+      await unjoined.waitFor("connection:pong");
+
+      expect(personal.of("wallet:changed")).toEqual(
+        [personalCoins, fund, personalXp, fundNext].map(messageFor),
+      );
+      expect(personalOtherSpace.of("wallet:changed")).toEqual(
+        [personalCoins, personalXp, otherFund].map(messageFor),
+      );
+      expect(member.of("wallet:changed")).toEqual([fund, fundNext].map(messageFor));
+      expect(otherMember.of("wallet:changed")).toEqual([otherFund].map(messageFor));
+      expect(unjoined.of("wallet:changed")).toHaveLength(0);
+    } finally {
+      for (const client of [personal, personalOtherSpace, member, otherMember, unjoined]) client.ws.close();
+    }
+  });
+
+  test("forwards ledger rewards and keeps the current balance when an older grant publishes last", async () => {
+    const env = await mkEnv();
+    const client = await enter(env, env.a);
+    try {
+      const t = clock.now().getTime();
+      const makeAward = () => ({
+        userId: env.a,
+        spaceId: env.spaceId,
+        reason: "gathering" as const,
+        idempotencyKey: `gathering:${Bun.randomUUIDv7()}:${env.a}`,
+        amount: 15,
+        sourceBusEventId: Bun.randomUUIDv7(),
+        atMs: t,
+      });
+      const older = makeAward();
+      const newer = makeAward();
+      for (const award of [older, newer]) {
+        await grantReward(deps, { ...award, coins: 15, xp: 15 });
+      }
+      const rewardDeps = { ...deps, eventBus, capStore: new MemoryRewardCapStore(clock) };
+      const sentAt = Date.now();
+      await applyCappedReward(rewardDeps, newer);
+      const newerMessage = await client.waitFor(
+        "wallet:changed",
+        (m) => m.owner === "user" && m.currency === "coin",
+      );
+      await applyCappedReward(rewardDeps, older);
+      const olderMessage = await client.waitFor(
+        "wallet:changed",
+        (m) => m.owner === "user" && m.currency === "coin" && m.ledgerEntryId !== newerMessage.ledgerEntryId,
+      );
+      expect(Date.now() - sentAt).toBeLessThan(5_000);
+      expect([newerMessage, olderMessage].map(({ balance, delta }) => ({ balance, delta }))).toEqual([
+        { balance: 24, delta: 12 },
+        { balance: 24, delta: 12 },
+      ]);
+    } finally {
+      client.ws.close();
+    }
+  });
+});
+
 describe("upgrade security", () => {
   test("token is single use", async () => {
     const env = await mkEnv();
@@ -647,7 +881,7 @@ describe("clientMsgId dedup and persistence", () => {
     const A = await enter(env, env.a);
     const B = await enter(env, env.b);
     const events: BusEvent[] = [];
-    const subscription = await worldBus.subscribe(
+    const subscription = await eventBus.subscribe(
       { group: `chat-mentions-${cid()}`, consumer: "chat-mentions", types: ["chat.sent"] },
       async (event) => {
         events.push(event);
@@ -912,6 +1146,7 @@ describe("clientMsgId dedup and persistence", () => {
     await closeStaleZoneVisits(deps);
     const [v] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.userId, env.a));
     expect(v?.leftAt?.toISOString()).toBe("2026-10-18T02:01:00.000Z");
+    expect(v?.leftBusPending).toBe(true);
   });
 
   test("a never-touched visit closes at entered_at", async () => {
@@ -982,7 +1217,7 @@ describe("direct messages", () => {
       db: deps.db,
       clock,
       media: new FakeMediaProvider(),
-      bus: worldBus,
+      bus: eventBus,
       userTopic: worldTopic,
       timers: false,
       logger: quiet,

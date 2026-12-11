@@ -21,8 +21,8 @@ export async function getMyWallets(deps: Pick<Deps, "db" | "clock">, userId: str
   const coin = rows.find((r) => r.currency === "coin");
   const xp = rows.find((r) => r.currency === "xp")?.balance ?? 0;
   const level = userLevel(xp);
-  const { timeZone } = await getUserSettings(deps, userId);
   const now = deps.clock.now().getTime();
+  const { timeZone } = await getUserSettings(deps, userId, now);
   const today = dayIndex(now, timeZone);
   const since = new Date(dayStart(today, timeZone));
   const until = new Date(dayStart(today + 1, timeZone));

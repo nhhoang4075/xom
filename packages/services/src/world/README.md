@@ -11,8 +11,8 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 | `connection-token.ts` | `issueConnectionToken`, `verifyConnectionToken`, `VerifiedConnection` | Issues (api side) and consumes (world side) the ConnectionToken for the WebSocket. |
 | `members.ts` | `loadMemberProfile`, `loadZoneAccess`, `currentMembers`, `MemberProfile` | Reads a member's profile for `SpaceSim.join`, reads the `zone_access` of several users in one space, and re-checks membership. |
 | `space-map.ts` | `loadSpaceMap`, `loadZoneSettings`, `SpaceMap` | Loads the map of a space and matches its zones with the `zones` table. |
-| `facts.ts` | `writeFactBatch`, `QueuedFact` | Writes a batch of simulation facts in one transaction. |
-| `zone-visits.ts` | `openZoneVisit`, `touchOpenZoneVisits`, `closeZoneVisit`, `closeStaleZoneVisits` | Zone visit rows. |
+| `facts.ts` | `writeFactBatch`, `QueuedFact` | Writes a batch of simulation facts in one transaction. Both entry and exit facts keep the same visit ID on retry. |
+| `zone-visits.ts` | `openZoneVisit`, `touchOpenZoneVisits`, `closeZoneVisit`, `closeStaleZoneVisits`, `listPendingZoneLeftEvents`, `markZoneLeftEventsPublished` | Zone visits and pending `zone.left` BusEvents. |
 | `chat-messages.ts` | `loadZoneHistory`, `insertChatRows`, `ChatMessage`, `chatRow` | Chat rows and zone history. |
 | `dm.ts` | `checkDm`, `DmVerdict` | Direct-message permission. |
 
@@ -41,7 +41,7 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 
 ## Facts
 
-- `writeFactBatch` writes one batch in one transaction: chat messages first, then zone enter and leave events in order. `newId` gives an id for each zone visit.
+- `writeFactBatch` writes one batch in one transaction: chat messages first, then zone enter and leave events in order. `newId` gives an ID to each new visit.
 
 ## Zone visits
 
@@ -49,6 +49,7 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 - `touchOpenZoneVisits` sets `last_seen_at = at` on every open visit of the given spaces in ONE statement and returns the row count. It never moves `last_seen_at` backwards.
 - `closeZoneVisit` closes the open visit of (user, space, zone) at `at`, never earlier than `entered_at`.
 - `closeStaleZoneVisits` runs at startup: every visit still open from a world that crashed is closed with `left_at = GREATEST(entered_at, last_seen_at)`, the last time the world confirmed it. It returns how many rows it closed.
+- Closing a visit sets `left_bus_pending` in the same write as `left_at`. `listPendingZoneLeftEvents` reads committed visits whose exit still needs publishing, using the stored visit ID as the BusEvent ID and the stored visit times. `markZoneLeftEventsPublished` clears the flag on visits confirmed by the EventBus.
 - TODO(spec/06): the spec says "of the space this process is responsible for". Today there is one world process for all spaces, so every open visit is closed. This changes when the world splits spaces between processes.
 - TODO: also close `focus_sessions` (`end_reason = 'disconnected'`) once the world manages focus sessions.
 

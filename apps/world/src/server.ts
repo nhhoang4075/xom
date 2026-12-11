@@ -24,7 +24,9 @@ import { createMessageHandler } from "./message-handler.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createUserTopicConnections } from "./user-topic-connections.ts";
+import { createWalletSync } from "./wallet-sync.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
+import { createZoneLeftPublisher } from "./zone-left-publisher.ts";
 import { createZoneSettingsSync } from "./zone-settings-sync.ts";
 
 export const FLUSH_INTERVAL_MS = 500;
@@ -77,7 +79,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   const random = opts.random ?? Math.random;
   const now = () => clock.now().getTime();
 
-  const writer = new FactWriter(db, newId, log);
+  const writer = new FactWriter(db, log);
+  const zoneLeftPublisher = opts.bus && createZoneLeftPublisher({ db, bus: opts.bus, log });
   const dedup = new DedupCache();
   const allConns = new Set<Conn>();
   const topicReady = new WeakMap<Conn, Promise<void>>();
@@ -151,6 +154,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     encode,
     onOutgoing: mediaGrants.notify,
   });
+  const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
   writer.onWritten = async (written) => {
     mediaGrants.revokeAfterVisitClosed(
       written,
@@ -273,6 +277,12 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     runtimes.emit(rt, rt.sim.disconnect(conn.userId, t), t);
   };
 
+  const flushInBackground = () => {
+    void writer.flush().then(() => {
+      void zoneLeftPublisher?.flush();
+    });
+  };
+
   const tickOnce = (at: number = now()) => {
     runtimes.tick(at);
     if (at - lastHousekeeping >= 1000) {
@@ -284,9 +294,10 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       }
       runtimes.disposeIdle(at);
       dedup.sweep(at);
+      walletSync.sweep(at);
     }
     membership.tick(at);
-    if (writer.pending >= FLUSH_EARLY_THRESHOLD) void writer.flush();
+    if (writer.pending >= FLUSH_EARLY_THRESHOLD) flushInBackground();
   };
 
   const server = Bun.serve<Conn>({
@@ -372,7 +383,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   let flushTimer: ReturnType<typeof setInterval> | undefined;
   if (opts.timers !== false) {
     tickScheduler.start();
-    flushTimer = setInterval(() => void writer.flush(), FLUSH_INTERVAL_MS);
+    flushTimer = setInterval(flushInBackground, FLUSH_INTERVAL_MS);
     touchTimer = setInterval(() => void touchZoneVisits(), ZONE_VISIT_TOUCH_MS);
   }
 
@@ -393,13 +404,17 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
         consumer: config.instance,
-        types: ["member.left", "zone.configured", "look.changed"],
+        types: ["member.left", "zone.configured", "look.changed", "wallet.changed"],
       },
-      async (event) => {
-        onMemberLeft(event);
-        await onZoneSettings(event);
-        await onZoneConfigured(event);
-        await onLookChanged(event);
+      async (busEvent) => {
+        if (busEvent.type === "wallet.changed") {
+          await walletSync.handle(busEvent);
+          return;
+        }
+        onMemberLeft(busEvent);
+        await onZoneSettings(busEvent);
+        await onZoneConfigured(busEvent);
+        await onLookChanged(busEvent);
       },
     );
   }
@@ -417,7 +432,11 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     for (let i = 0; i < 3 && writer.pending > 0; i++) await writer.flush();
     await runtimes.topicIdle();
     await topicConnections.close();
-    await Promise.race([Promise.all([stopped, mediaRemovals.idle()]), Bun.sleep(3_000)]);
+    await Promise.race([
+      Promise.all([stopped, mediaRemovals.idle(), zoneLeftPublisher?.flush()]),
+      Bun.sleep(3_000),
+    ]);
+
     mediaRemovals.stop();
     if (writer.pending > 0) log.error(`shutdown with ${writer.pending} unwritten facts`);
   };
@@ -428,7 +447,10 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       return server.port ?? 0;
     },
     tickOnce,
-    flush: () => writer.flush(),
+    flush: async () => {
+      await writer.flush();
+      await zoneLeftPublisher?.flush();
+    },
     recheckMembership: membership.recheck,
     touchZoneVisits,
     shutdown,

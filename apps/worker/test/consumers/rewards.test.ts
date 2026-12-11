@@ -50,9 +50,9 @@ async function waitFor(cond: () => Promise<boolean> | boolean) {
 }
 
 describe("worker reward consumers", () => {
-  test("zone.left closes ended gatherings and collab.contributed awards collab_contribution", async () => {
+  test("two nearby exits schedule separate checks and reward edits delivered before gathering closure", async () => {
     const t0 = Date.parse("2026-12-10T09:00:00Z");
-    const clock = new FakeClock(new Date(t0 + 40 * MINUTE_MS));
+    const clock = new FakeClock(new Date(t0 + 35 * MINUTE_MS));
     const bus = new MemoryEventBus({ retryDelayMs: 10 });
     const jobQueue = new MemoryJobQueue();
     const capStore = new MemoryRewardCapStore(clock);
@@ -69,7 +69,7 @@ describe("worker reward consumers", () => {
       return id;
     };
 
-    const [a, b, c] = await Promise.all([makeUser("wa"), makeUser("wb"), makeUser("wc")]);
+    const [a, b, c, d] = await Promise.all([makeUser("wa"), makeUser("wb"), makeUser("wc"), makeUser("wd")]);
     const spaceId = Bun.randomUUIDv7();
     await db.transaction(async (tx) => {
       await tx.insert(schema.spaces).values({
@@ -82,6 +82,7 @@ describe("worker reward consumers", () => {
         { spaceId, userId: a, role: "owner" },
         { spaceId, userId: b, role: "member" },
         { spaceId, userId: c, role: "member" },
+        { spaceId, userId: d, role: "member" },
       ]);
     });
     const [zone] = await db
@@ -90,17 +91,19 @@ describe("worker reward consumers", () => {
       .returning();
     const zoneId = zone!.id;
 
-    const endAt = new Date(t0 + 35 * MINUTE_MS);
-    await db.insert(schema.zoneVisits).values(
-      [a, b, c].map((userId) => ({
-        spaceId,
-        zoneId,
-        userId,
-        enteredAt: new Date(t0),
-        lastSeenAt: endAt,
-        leftAt: endAt,
-      })),
-    );
+    const [firstExit, secondExit] = await db
+      .insert(schema.zoneVisits)
+      .values(
+        [a, b, c, d].map((userId, index) => ({
+          spaceId,
+          zoneId,
+          userId,
+          enteredAt: new Date(t0),
+          lastSeenAt: new Date(t0 + 35 * MINUTE_MS),
+          leftAt: index < 2 ? new Date(t0 + (35 + index) * MINUTE_MS) : null,
+        })),
+      )
+      .returning();
 
     const deps: WorkerDeps = {
       db,
@@ -114,28 +117,7 @@ describe("worker reward consumers", () => {
 
     const h = await startConsumers(bus, registerConsumers(consumers), deps, "worker-test");
     const jh = await startGatheringCloseJob(jobQueue, deps, quiet);
-
-    const leftEvent: BusEvent = {
-      busEventId: Bun.randomUUIDv7(),
-      type: "zone.left",
-      v: 1,
-      t: endAt.getTime(),
-      spaceId,
-      data: {
-        zoneVisitId: Bun.randomUUIDv7(),
-        zoneId,
-        userId: a,
-        enteredAt: t0,
-        leftAt: endAt.getTime(),
-      },
-    };
-    await bus.publish(leftEvent);
-
-    await waitFor(async () => {
-      const gs = (await db.select().from(schema.gatherings)).filter((g) => g.zoneId === zoneId);
-      return gs.length === 1;
-    });
-
+    const collabDocId = Bun.randomUUIDv7();
     const collabEvent: BusEvent = {
       busEventId: Bun.randomUUIDv7(),
       type: "collab.contributed",
@@ -143,24 +125,73 @@ describe("worker reward consumers", () => {
       t: t0 + 15 * MINUTE_MS,
       spaceId,
       data: {
-        collabDocId: Bun.randomUUIDv7(),
+        collabDocId,
         kind: "board",
         userId: a,
         zoneId,
       },
     };
-    await bus.publish(collabEvent);
-
-    await waitFor(async () => {
-      const ws = (await db.select().from(schema.wallets)).filter((w) => w.userId === a);
-      const coin = ws.find((w) => w.currency === "coin");
-      return coin?.balance === 16;
+    const collabDocName = `space/${spaceId}/board/${collabDocId}`;
+    await db.insert(schema.collabDocs).values({
+      name: collabDocName,
+      spaceId,
+      kind: "board",
+      yjsState: Buffer.from([1]),
     });
+    await db.insert(schema.collabRewardUpdates).values(
+      Array.from({ length: 20 }, (_, index) => ({
+        collabDocName,
+        spaceId,
+        zoneId,
+        userId: a,
+        updatedAt: new Date(collabEvent.t - index),
+        busEventId: collabEvent.busEventId,
+      })),
+    );
+    try {
+      await bus.publish(collabEvent);
+      for (const visit of [firstExit, secondExit]) {
+        if (!visit?.leftAt) throw new Error("Fixture exit missing");
+        const exitAt = visit.leftAt.getTime();
+        clock.set(new Date(exitAt));
+        await bus.publish({
+          busEventId: visit.id,
+          type: "zone.left",
+          v: 1,
+          t: exitAt,
+          spaceId,
+          data: { zoneVisitId: visit.id, zoneId, userId: visit.userId, enteredAt: t0, leftAt: exitAt },
+        });
+      }
+      await waitFor(() => jobQueue.enqueued().length === 2);
+      expect(jobQueue.enqueued().map((job) => job.id)).toEqual([
+        `gathering:${firstExit?.id}`,
+        `gathering:${secondExit?.id}`,
+      ]);
+      await jobQueue.drain();
+      expect(jobQueue.failed()).toEqual([]);
+      expect(await db.select().from(schema.wallets)).toHaveLength(0);
+      expect(
+        (await db.select().from(schema.gatheringChecks)).filter((check) => !check.completedAt),
+      ).toHaveLength(2);
 
-    const walletsA = (await db.select().from(schema.wallets)).filter((w) => w.userId === a);
-    expect(walletsA.find((w) => w.currency === "coin")?.balance).toBe(16);
-    expect(walletsA.find((w) => w.currency === "xp")?.balance).toBe(20);
+      clock.set(new Date(t0 + 38 * MINUTE_MS));
+      await waitFor(async () =>
+        (await db.select().from(schema.gatheringChecks)).some((check) => check.completedAt !== null),
+      );
+      expect(await db.select().from(schema.gatherings)).toHaveLength(0);
 
-    await Promise.all([h.stop(), jh.stop()]);
-  });
+      clock.set(new Date(t0 + 38 * MINUTE_MS + 1001));
+      await waitFor(async () =>
+        (await db.select().from(schema.gatheringChecks)).every((check) => check.completedAt !== null),
+      );
+      const gatherings = await db.select().from(schema.gatherings);
+      expect(gatherings.map(({ endedAt }) => endedAt?.getTime())).toEqual([t0 + 36 * MINUTE_MS]);
+      const walletsA = (await db.select().from(schema.wallets)).filter((w) => w.userId === a);
+      expect(walletsA.find((w) => w.currency === "coin")?.balance).toBe(16);
+      expect(walletsA.find((w) => w.currency === "xp")?.balance).toBe(20);
+    } finally {
+      await Promise.all([h.stop(), jh.stop()]);
+    }
+  }, 10_000);
 });

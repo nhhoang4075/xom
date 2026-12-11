@@ -1,10 +1,22 @@
 import { boardDocName, parseBoardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { notFound } from "#src/shared/errors.ts";
 
-const { boardPages, collabDocs, spaceItems, spaces } = schema;
+const { boardPages, collabDocs, collabRewardUpdates, spaceItems, spaces } = schema;
+const SAVE_UPDATE_LIMIT = 1000;
+const PUBLISH_BATCH_LIMIT = 100;
+
+export interface SaveBoardStateInput {
+  name: string;
+  state: Uint8Array;
+  contributions: readonly {
+    busEventId: string;
+    userId: string;
+    updates: { id: string; updatedAt: Date }[];
+  }[];
+}
 
 export async function findBoard(deps: Pick<Deps, "db">, name: string) {
   const parsed = parseBoardDocName(name);
@@ -33,33 +45,83 @@ export async function loadBoardState(deps: Pick<Deps, "db">, name: string): Prom
 }
 
 export async function saveBoardState(
-  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
-  input: { name: string; state: Uint8Array; contributorIds: readonly string[] },
+  deps: Pick<Deps, "db" | "clock">,
+  input: SaveBoardStateInput,
 ): Promise<void> {
   const board = await findBoard(deps, input.name);
   if (!board) throw notFound("Không tìm thấy bảng trắng.");
   const now = deps.clock.now();
   const state = Buffer.from(input.state);
-  await deps.db
-    .insert(collabDocs)
-    .values({
-      name: input.name,
+  const updates = input.contributions.flatMap(({ busEventId, userId, updates }) =>
+    updates.map(({ id, updatedAt }) => ({
+      id,
+      collabDocName: input.name,
       spaceId: board.spaceId,
-      kind: "board",
-      yjsState: state,
-      createdAt: now,
-      updatedAt: now,
+      zoneId: board.zoneId,
+      userId,
+      updatedAt,
+      busEventId,
+    })),
+  );
+
+  await deps.db.transaction(async (tx) => {
+    await tx
+      .insert(collabDocs)
+      .values({
+        name: input.name,
+        spaceId: board.spaceId,
+        kind: "board",
+        yjsState: state,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({ target: collabDocs.name, set: { yjsState: state, updatedAt: now } });
+    for (let i = 0; i < updates.length; i += SAVE_UPDATE_LIMIT) {
+      await tx
+        .insert(collabRewardUpdates)
+        .values(updates.slice(i, i + SAVE_UPDATE_LIMIT))
+        .onConflictDoNothing({ target: collabRewardUpdates.id });
+    }
+  });
+}
+
+export async function publishPendingCollabContributions(
+  deps: Pick<Deps, "db" | "clock" | "eventBus">,
+): Promise<void> {
+  const batches = await deps.db
+    .selectDistinctOn([collabRewardUpdates.busEventId], {
+      busEventId: collabRewardUpdates.busEventId,
+      collabDocName: collabRewardUpdates.collabDocName,
+      spaceId: collabRewardUpdates.spaceId,
+      zoneId: collabRewardUpdates.zoneId,
+      userId: collabRewardUpdates.userId,
+      updatedAt: collabRewardUpdates.updatedAt,
     })
-    .onConflictDoUpdate({ target: collabDocs.name, set: { yjsState: state, updatedAt: now } });
-  for (const userId of input.contributorIds) {
-    await deps.eventBus.publish({
-      busEventId: deps.ids.uuid(),
-      type: "collab.contributed",
-      v: 1,
-      t: now.getTime(),
-      spaceId: board.spaceId,
-      data: { collabDocId: board.boardPageId, kind: "board", userId, zoneId: board.zoneId },
-    });
+    .from(collabRewardUpdates)
+    .where(isNull(collabRewardUpdates.publishedAt))
+    .orderBy(collabRewardUpdates.busEventId, desc(collabRewardUpdates.updatedAt))
+    .limit(PUBLISH_BATCH_LIMIT);
+
+  for (const batch of batches) {
+    const board = parseBoardDocName(batch.collabDocName);
+    if (!board) throw new Error("Invalid board name in CollabRewardUpdate");
+    await deps.eventBus.publish(
+      {
+        busEventId: batch.busEventId,
+        type: "collab.contributed",
+        v: 1,
+        t: batch.updatedAt.getTime(),
+        spaceId: batch.spaceId,
+        data: { collabDocId: board.boardPageId, kind: "board", userId: batch.userId, zoneId: batch.zoneId },
+      },
+      { deduplicate: true },
+    );
+    await deps.db
+      .update(collabRewardUpdates)
+      .set({ publishedAt: deps.clock.now() })
+      .where(
+        and(eq(collabRewardUpdates.busEventId, batch.busEventId), isNull(collabRewardUpdates.publishedAt)),
+      );
   }
 }
 

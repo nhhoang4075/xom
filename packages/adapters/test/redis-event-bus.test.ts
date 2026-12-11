@@ -34,6 +34,16 @@ if (TEST_REDIS_URL) {
       expect(entry?.[1]).toEqual(["type", "focus.ended", "payload", JSON.stringify(event)]);
     });
 
+    test("an unsuccessful stream append leaves the bus event available to publish", async () => {
+      const { stream, bus } = newBus();
+      const event = focusEnded();
+      await redis.client.set(stream, "not a stream");
+      await expect(bus.publish(event, { deduplicate: true })).rejects.toThrow("WRONGTYPE");
+      await redis.client.del(stream);
+      await bus.publish(event, { deduplicate: true });
+      expect(await redis.client.xlen(stream)).toBe(1);
+    });
+
     test("an event whose handler failed stays pending until a retry succeeds, then it is acked", async () => {
       const { stream, bus } = newBus({ retryBaseMs: 300, retryCapMs: 600, random: () => 0.99 });
       let calls = 0;

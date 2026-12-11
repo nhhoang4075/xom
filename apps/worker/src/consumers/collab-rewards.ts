@@ -10,7 +10,6 @@ export const collabRewardsConsumer = defineConsumer({
       spaceId: event.spaceId,
       zoneId: event.data.zoneId,
       userId: event.data.userId,
-      atMs: event.t,
       sourceBusEventId: event.busEventId,
     });
   },

@@ -12,6 +12,7 @@ Purpose: publish domain events and deliver each one to every consumer group at l
 ## Shared behaviour
 
 - `publish` encodes the event with `toStreamFields` from `@xom/protocol/bus`, which validates it. An invalid event throws and nothing is published.
+- `publish(event, { deduplicate: true })` appends an event with a stable `busEventId` once during the retention window. Use it when retrying publication after a durable write. Consumer delivery remains at least once.
 - Handlers receive a copy parsed with `parseStreamFields`, never the publisher's object.
 - Each group sees every event. Consumers in the same group share the events, so each event goes to one consumer at a time, and each consumer handles its events in order.
 - A group created later also sees the events still kept in the stream, as with `XGROUP CREATE ... 0`. Events published before a worker starts are not lost.
@@ -30,6 +31,7 @@ Purpose: publish domain events and deliver each one to every consumer group at l
 ## Redis bus
 
 - `publish`: `XADD bus:activity MINID [~] <now - retentionMs> * type <type> payload <json>`. Retention is by age (default 7 days) so a slow worker does not lose reward events. Redis cannot set MINID and MAXLEN together, so a separate safety ceiling runs: `XLEN` after each XADD, and `XTRIM MAXLEN` only when the length is over `maxEntries` (default 500 000). `exactTrim` picks exact (`=`) over approximate (`~`) trimming (default approximate). Lost entries are reported through `onOverflow` (default `console.warn`), at most once per `overflowWarnIntervalMs` (default 60 s), with the counts added up.
+- Idempotent publication reserves `<stream>:published:<busEventId>` and appends to the stream in one Lua operation. The reservation expires after the stream retention period.
 - `subscribe`: `XGROUP CREATE ... 0 MKSTREAM`. Each consumer loops on its own connection from `duplicate()`: `XAUTOCLAIM` for pending events idle for at least `retryCapMs`, otherwise `XREADGROUP ... BLOCK blockMs >` (default 2000 ms).
 - Retry uses full jitter: after failure `k`, the delay is random in `0..min(retryCapMs, retryBaseMs × 2^(k-1))` (defaults 30 s base, 10 min cap). The delay is applied by moving the entry's idle clock with `XCLAIM ... IDLE (retryCapMs - delay) JUSTID`, so no side state exists. The retry state lives only in the pending list. A consumer that dies mid-way delays redelivery by at most the cap and loses nothing.
 - Delivery count comes from `XPENDING`. `XCLAIM JUSTID` does not increase it.

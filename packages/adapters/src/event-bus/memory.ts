@@ -1,8 +1,10 @@
-import type {
-  EventBus,
-  EventBusHandle,
-  EventBusHandler,
-  EventBusSubscription,
+import {
+  BUS_RETENTION_MS,
+  type EventBus,
+  type EventBusHandle,
+  type EventBusHandler,
+  type EventBusPublishOptions,
+  type EventBusSubscription,
 } from "@xom/core/ports/event-bus";
 import { type BusEvent, type BusEventType, parseStreamFields, toStreamFields } from "@xom/protocol/bus";
 
@@ -43,6 +45,7 @@ export class MemoryEventBus implements EventBus {
   private readonly onDeadLetter: (dead: MemoryDeadLetter) => void;
   private readonly dead: MemoryDeadLetter[] = [];
   private readonly log: Entry["fields"][] = [];
+  private readonly publishedIds = new Map<string, number>();
   private readonly groups = new Map<string, GroupState>();
 
   constructor(options: MemoryEventBusOptions = {}) {
@@ -56,14 +59,26 @@ export class MemoryEventBus implements EventBus {
     return [...this.dead];
   }
 
-  async publish(event: BusEvent): Promise<void> {
+  async publish(event: BusEvent, options?: EventBusPublishOptions): Promise<void> {
     const fields = toStreamFields(event);
+    if (options?.deduplicate && this.wasPublished(event.busEventId)) return;
     this.log.push(fields);
     if (this.log.length > this.maxLen) this.log.shift();
     for (const [name, group] of this.groups) {
       group.backlog.push({ fields, notBefore: 0, deliveries: 0 });
       this.kick(name);
     }
+  }
+
+  private wasPublished(busEventId: string): boolean {
+    const now = Date.now();
+    for (const [id, expiresAt] of this.publishedIds) {
+      if (expiresAt > now) break;
+      this.publishedIds.delete(id);
+    }
+    if (this.publishedIds.has(busEventId)) return true;
+    this.publishedIds.set(busEventId, now + BUS_RETENTION_MS);
+    return false;
   }
 
   async subscribe(sub: EventBusSubscription, handler: EventBusHandler): Promise<EventBusHandle> {

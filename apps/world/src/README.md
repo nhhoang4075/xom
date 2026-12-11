@@ -23,6 +23,8 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | `zone-access-sync.ts` | Reacts to the `zone.configured` BusEvent with `accessChanged`: reloads `zone_access` of the connected users of that space and calls `SpaceSim.setZoneAccess`, which sends `zone:access_changed` to the users whose list changed. |
 | `look-sync.ts` | Reacts to the `look.changed` BusEvent: waits for the user's joins in progress, reloads the stored look (so duplicate or late events apply the current value) and calls `SpaceSim.setLook` in every space where the user has an avatar, which sends `avatar:look_changed` to the space. |
 | `fact-writer.ts` | `FactWriter`: an in-memory queue of facts flushed to Postgres in batches. |
+| `zone-left-publisher.ts` | Publishes `zone.left` from committed visits and clears the pending flag after publish succeeds. The next flush or World restart retries pending visits with the same BusEvent ID. Postgres writes continue while a publication is in flight. |
+| `wallet-sync.ts` | Routes `wallet.changed` as `wallet:changed` to the user's joined connections across spaces or all joined connections in the fund's space, using the wallet owner ID. Remembers handled BusEvent IDs in memory for the activity stream's retention period so redelivery does not repeat the notification. |
 | `logger.ts` | `Logger` port and the console logger (prefix `[world]`). |
 | `config/` | Startup configuration (`README.md` in that folder). |
 

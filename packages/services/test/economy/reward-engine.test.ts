@@ -8,7 +8,9 @@ import {
   applyCappedReward,
   closeEndedGatherings,
   findUnbalancedWallets,
-  rewardCollabContribution,
+  gatheringCheckDueAt,
+  recordGatheringCheck,
+  runGatheringCheck,
 } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
@@ -69,7 +71,7 @@ describe("reward engine (F-ECO-02, F-GAM-02)", () => {
       sourceBusEventId: Bun.randomUUIDv7(),
       atMs: t0 + 5000,
     });
-    expect(replay.cappedCoins).toBe(0);
+    expect(replay.cappedCoins).toBe(15);
 
     await capStore.add(`cap:${userId}:20261210:coins`, DAILY_COIN_CAP - 45 - 2, 172_800);
     const trimmed = await applyCappedReward(engineDeps, {
@@ -106,7 +108,7 @@ describe("reward engine (F-ECO-02, F-GAM-02)", () => {
     expect(await findUnbalancedWallets(deps)).toEqual([]);
   });
 
-  test("closeEndedGatherings closes gatherings past dip tolerance, excludes guests, and rewards collab_contribution once per gathering", async () => {
+  test("gathering closure resumes every member after a partial failure", async () => {
     const t0 = Date.parse("2026-12-10T08:00:00Z");
     const clock = new FakeClock(new Date(t0 + 40 * MINUTE_MS));
     const bus = new MemoryEventBus();
@@ -148,59 +150,109 @@ describe("reward engine (F-ECO-02, F-GAM-02)", () => {
     );
 
     const engineDeps = { ...deps, clock, eventBus: bus, capStore };
-    const early = await closeEndedGatherings(engineDeps, {
-      spaceId,
-      zoneId,
-      sourceBusEventId: Bun.randomUUIDv7(),
-      nowMs: t0 + 36 * MINUTE_MS,
-    });
-    expect(early.closed).toHaveLength(0);
-    expect(early.hasOngoing).toBe(true);
+    const input = { spaceId, zoneId, sourceAtMs: visitEnd.getTime() };
+    const early = await closeEndedGatherings(engineDeps, { ...input, nowMs: t0 + 37 * MINUTE_MS });
+    expect(early).toEqual({ closed: [], hasOngoing: true });
 
-    const closed = await closeEndedGatherings(engineDeps, {
-      spaceId,
-      zoneId,
-      sourceBusEventId: Bun.randomUUIDv7(),
-      nowMs: t0 + 40 * MINUTE_MS,
-    });
-    expect(closed.closed).toHaveLength(1);
-    expect(closed.closed[0]?.rewardedUserIds.sort()).toEqual([a, b, c].sort());
+    let failed = false;
+    const failingBus = {
+      subscribe: bus.subscribe.bind(bus),
+      publish: async (event: BusEvent, options?: { deduplicate?: boolean }) => {
+        if (!failed && event.type === "wallet.changed") {
+          failed = true;
+          throw new Error("Redis unavailable");
+        }
+        await bus.publish(event, options);
+      },
+    };
+    await expect(closeEndedGatherings({ ...engineDeps, eventBus: failingBus }, input)).rejects.toThrow(
+      "Redis unavailable",
+    );
+    const persisted = await deps.db.select().from(s.gatherings).where(eq(s.gatherings.zoneId, zoneId));
+    expect(persisted).toHaveLength(1);
 
-    const again = await closeEndedGatherings(engineDeps, {
-      spaceId,
-      zoneId,
-      sourceBusEventId: Bun.randomUUIDv7(),
-      nowMs: t0 + 45 * MINUTE_MS,
-    });
-    expect(again.closed).toHaveLength(0);
-
-    const collab1 = await rewardCollabContribution(engineDeps, {
-      spaceId,
-      zoneId,
-      userId: a,
-      atMs: t0 + 10 * MINUTE_MS,
-      sourceBusEventId: Bun.randomUUIDv7(),
-    });
-    expect(collab1).toEqual({ userCoins: 4, fundCoins: 1, xp: 5, cappedCoins: 5, replayed: false });
-
-    const collabDup = await rewardCollabContribution(engineDeps, {
-      spaceId,
-      zoneId,
-      userId: a,
-      atMs: t0 + 20 * MINUTE_MS,
-      sourceBusEventId: Bun.randomUUIDv7(),
-    });
-    expect(collabDup?.replayed).toBe(true);
-
-    const outside = await rewardCollabContribution(engineDeps, {
-      spaceId,
-      zoneId,
-      userId: a,
-      atMs: t0 + 50 * MINUTE_MS,
-      sourceBusEventId: Bun.randomUUIDv7(),
-    });
-    expect(outside).toBeNull();
+    const payouts = await Promise.all([
+      closeEndedGatherings(engineDeps, input),
+      closeEndedGatherings(engineDeps, input),
+    ]);
+    expect(payouts.flatMap(({ closed }) => closed).every((g) => g.gatheringId === persisted[0]?.id)).toBe(
+      true,
+    );
+    expect(await deps.db.select().from(s.gatherings).where(eq(s.gatherings.zoneId, zoneId))).toHaveLength(1);
+    for (const userId of [a, b, c]) {
+      const wallets = await deps.db.select().from(s.wallets).where(eq(s.wallets.userId, userId));
+      expect(wallets.find((w) => w.currency === "coin")?.balance).toBe(12);
+      expect(wallets.find((w) => w.currency === "xp")?.balance).toBe(15);
+    }
+    expect(await deps.db.select().from(s.wallets).where(eq(s.wallets.userId, guest))).toHaveLength(0);
 
     expect(await findUnbalancedWallets(deps)).toEqual([]);
+  });
+  test("a re-entry buffered near the dip boundary keeps the gathering continuous", async () => {
+    const startedAt = Date.parse("2026-12-11T08:00:00Z");
+    const leftAt = startedAt + 35 * MINUTE_MS;
+    const clock = new FakeClock(new Date(leftAt));
+    const engineDeps = {
+      ...deps,
+      clock,
+      eventBus: new MemoryEventBus(),
+      capStore: new MemoryRewardCapStore(clock),
+    };
+    const owner = await makeUser(deps.db, "dip_owner");
+    const member = await makeUser(deps.db, "dip_member");
+    const returning = await makeUser(deps.db, "dip_return");
+    const spaceId = await makeSpace(deps.db, owner);
+    await deps.db.insert(s.spaceMembers).values([
+      { spaceId, userId: member, role: "member" },
+      { spaceId, userId: returning, role: "member" },
+    ]);
+    const [zone] = await deps.db
+      .insert(s.zones)
+      .values({ spaceId, zoneKey: "dip", name: "Dip test", mode: "talk", privacy: "open" })
+      .returning({ id: s.zones.id });
+    if (!zone) throw new Error("Fixture zone missing");
+    const zoneId = zone.id;
+    const firstVisitId = Bun.randomUUIDv7();
+    await deps.db.insert(s.zoneVisits).values(
+      [owner, member, returning].map((userId) => ({
+        id: userId === returning ? firstVisitId : Bun.randomUUIDv7(),
+        spaceId,
+        zoneId,
+        userId,
+        enteredAt: new Date(startedAt),
+        lastSeenAt: new Date(leftAt),
+        leftAt: userId === returning ? new Date(leftAt) : null,
+      })),
+    );
+    await recordGatheringCheck(engineDeps, firstVisitId, leftAt);
+    clock.set(new Date(leftAt + 2 * MINUTE_MS + 1));
+    expect(await runGatheringCheck(engineDeps, firstVisitId)).toEqual([]);
+    expect(await deps.db.select().from(s.gatherings).where(eq(s.gatherings.zoneId, zoneId))).toHaveLength(0);
+
+    const nextVisitId = Bun.randomUUIDv7();
+    const returnedAt = new Date(leftAt + 2 * MINUTE_MS - 100);
+    await deps.db.insert(s.zoneVisits).values({
+      id: nextVisitId,
+      spaceId,
+      zoneId,
+      userId: returning,
+      enteredAt: returnedAt,
+      lastSeenAt: returnedAt,
+    });
+    clock.set(new Date(gatheringCheckDueAt(leftAt)));
+    expect(await runGatheringCheck(engineDeps, firstVisitId)).toEqual([]);
+
+    const endedAt = leftAt + 35 * MINUTE_MS;
+    await deps.db
+      .update(s.zoneVisits)
+      .set({ leftAt: new Date(endedAt) })
+      .where(eq(s.zoneVisits.id, nextVisitId));
+    await recordGatheringCheck(engineDeps, nextVisitId, endedAt);
+    clock.set(new Date(gatheringCheckDueAt(endedAt)));
+    const closed = await runGatheringCheck(engineDeps, nextVisitId);
+    expect(closed).toHaveLength(1);
+    expect(closed[0]).toMatchObject({ startedAt, endedAt });
+    const payouts = await deps.db.select().from(s.wallets).where(eq(s.wallets.userId, returning));
+    expect(payouts.find((wallet) => wallet.currency === "coin")?.balance).toBe(12);
   });
 });
