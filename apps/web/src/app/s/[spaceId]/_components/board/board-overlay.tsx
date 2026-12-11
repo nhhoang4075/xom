@@ -75,9 +75,8 @@ export function BoardOverlay({
             {save === "offline" ? "Ngoại tuyến" : SAVE_LABELS[save]}
           </span>
         )}
-        <Button ref={closeRef} size="sm" onClick={onClose}>
+        <Button ref={closeRef} variant="icon" size="sm" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
           <Icon icon={X} size={16} />
-          Đóng (Esc)
         </Button>
       </header>
       <div className={styles.body}>

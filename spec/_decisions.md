@@ -1009,3 +1009,9 @@ Issue #297 (F-COL-07).
 - **Open:** the UI (page picker inside the whiteboard overlay) is first built as a demo by the xom-ui session for the owner to try; the final screens go into `spec/10-ui.md` and `spec/11-screens.md` after the owner approves it.
 - **Reason:** the owner wants to keep what is drawn and open it later from any meeting room; two rooms must not edit one page at the same time.
 - **Rejected:** opening one page on several Boards at once (Yjs would merge it, but two rooms would draw over each other unaware); a "take it" button that moves a page that is in use (it would change a Board under people who are drawing).
+
+## Overlay close button is icon-only (project owner decided 12/12/2026)
+
+- **Original:** the whiteboard and the video grid overlays closed with a button labelled "Đóng (Esc)" (`11-screens.md` S11, S11b).
+- **Changed to:** an icon button (X) with `aria-label="Đóng"` and the tooltip "Đóng" with the key Esc; no text label.
+- **Reason:** the label took space in the top bar and the X already says it; the tooltip keeps the shortcut visible.
