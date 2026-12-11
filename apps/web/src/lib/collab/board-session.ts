@@ -2,6 +2,7 @@ import { HocuspocusProvider } from "@hocuspocus/provider";
 import { accessTokens } from "#src/lib/api/client.ts";
 import { BoardDocument } from "./board-document.ts";
 import { type BoardStatus, INITIAL_BOARD_STATUS } from "./board-status.ts";
+import { revivePresence } from "./presence.ts";
 import type { SyncElement } from "./scene-sync.ts";
 import { COLLAB_URL } from "./url.ts";
 
@@ -65,6 +66,7 @@ export class BoardSession {
 
   retain(): void {
     this.users++;
+    if (this.provider.awareness) revivePresence(this.provider.awareness);
   }
 
   release(): void {
