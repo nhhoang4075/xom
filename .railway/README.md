@@ -9,6 +9,7 @@ Purpose: the Railway infrastructure of Xóm written as code in `railway.ts` (Rai
 | `web` | `apps/web/Dockerfile` | Next.js (`next start` on `WEB_PORT`) | `/health` | `xom.nguyenhuyhoang.work` |
 | `api` | `apps/api/Dockerfile` | NestJS REST; pre-deploy command `bun packages/db/src/migrate.ts` | `/v1/health` | `xom-api.nguyenhuyhoang.work` |
 | `world` | `apps/world/Dockerfile` | Bun WebSocket server | `/health` | `xom-rt.nguyenhuyhoang.work` (`wss://.../ws`) |
+| `collab` | `apps/collab/Dockerfile` | Hocuspocus server for whiteboards | `/health` | `xom-collab.nguyenhuyhoang.work` (`wss://`) |
 | `Postgres`, `Redis` | Railway templates | created in the dashboard, outside this file | | private network |
 
 All three services listen on port 8080 (`API_PORT`, `WORLD_PORT`, `WEB_PORT`). The build context is the repository root. Each service has a health check timeout of 120 seconds so a cold start after sleeping is not killed, and restarts on failure up to 10 times.
@@ -27,7 +28,8 @@ Written in `railway.ts`:
 
 - `api`: `API_PORT`, `DATABASE_URL`, `EVENT_BUS=redis`, `RATE_LIMITER=redis`, `JOB_QUEUE=bullmq`, `REDIS_URL`, `WEB_ORIGIN`, `WORLD_URL`, `API_ORIGIN`, `TRUST_CF_CONNECTING_IP=false`. It may only be turned on when the Railway origin is reachable only through Cloudflare; otherwise the header can be spoofed and the rate limiter bypassed.
 - `world`: `WORLD_PORT`, `WORLD_INSTANCE=world-1`, `DATABASE_URL`, `EVENT_BUS=redis`, `REDIS_URL`, `WEB_ORIGIN`.
-- `web`: `WEB_PORT`, `NEXT_PUBLIC_API_URL`.
+- `collab`: `COLLAB_PORT`, `COLLAB_INSTANCE=collab-1`, `COLLAB_JWKS_URL`, `DATABASE_URL`, `EVENT_BUS=redis`, `REDIS_URL`.
+- `web`: `WEB_PORT`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_COLLAB_URL`.
 
 `DATABASE_URL` points at the database `xom_dev` of the shared Postgres service over the private network: `postgresql://${{Postgres.PGUSER}}:${{Postgres.PGPASSWORD}}@${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/xom_dev`. The database `xom_dev` is created by hand in the Postgres service (`CREATE DATABASE xom_dev`); the migration in the `api` pre-deploy command fills it. `REDIS_URL` is `${{Redis.REDIS_URL}}`.
 
@@ -35,6 +37,7 @@ Kept by Railway with `preserve()` (set once in the dashboard, apply never overwr
 
 - `api`: `APP_ENV`, `APP_VERSION`, `ACCESS_TOKEN_KEYS`, `ACCESS_TOKEN_CURRENT_KID`, `REFRESH_TOKEN_SECRET`, `CURSOR_SECRET`, `IDENTITY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `MAILER`, `RESEND_API_KEY`, `MAIL_FROM`, `TURNSTILE_SECRET_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `OBJECT_STORE`, `OBJECT_STORE_SECRET`, `OBJECT_STORE_DIR`.
 - `world`: `APP_ENV`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+- `collab`: `APP_ENV`.
 - `web`: `NEXT_PUBLIC_FILES_URL`.
 
 `NEXT_PUBLIC_*` values are baked into the bundle at build time. The web Dockerfile declares them as `ARG`, which is the only way Railway passes service variables to a Dockerfile build, so changing one needs a new build of `web`.
@@ -43,7 +46,7 @@ Kept by Railway with `preserve()` (set once in the dashboard, apply never overwr
 
 1. Create the project in the dashboard, add the PostgreSQL and Redis templates and keep the service names `Postgres` and `Redis`. Create the database `xom_dev` in Postgres. Run `railway link` in the repository.
 2. `railway config plan`, then `railway config apply`.
-3. Set the preserved variables on `api`, `world` and `web` in the dashboard.
+3. Set the preserved variables on `api`, `world`, `collab` and `web` in the dashboard.
 4. Add the custom domains above to the services and the DNS records Railway shows (CNAME and TXT verification) at the DNS provider.
 
 `railway config plan` shows the changes without applying them. `bunx tsc --noEmit -p .railway/tsconfig.json` type-checks the file. The file has not been planned against a real Railway project yet.
