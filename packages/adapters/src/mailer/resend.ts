@@ -1,4 +1,5 @@
 import type { MagicLinkMail, Mailer } from "@xom/core/ports/mailer";
+import { magicLinkHtml, magicLinkText } from "./magic-link-email.ts";
 
 export interface ResendOptions {
   apiKey: string;
@@ -25,8 +26,8 @@ export class ResendMailer implements Mailer {
         from: this.opts.from,
         to: [to],
         subject: "Đăng nhập vào Xóm",
-        text: `Bấm vào link để đăng nhập vào Xóm (dùng một lần, hết hạn sau khoảng ${minutes} phút):\n\n${url}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
-        html: `<p>Bấm vào link để đăng nhập vào Xóm (dùng một lần, hết hạn sau khoảng ${minutes} phút):</p><p><a href="${url}">Đăng nhập</a></p><p>Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>`,
+        text: magicLinkText(url, minutes),
+        html: magicLinkHtml(url, minutes),
       }),
     });
     if (!res.ok) throw new Error(`Resend responded ${res.status}: ${await res.text().catch(() => "")}`);

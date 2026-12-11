@@ -200,6 +200,19 @@ describe("mailers", () => {
     expect(JSON.parse(seen?.init.body as string).to).toEqual(["an@ex.vn"]);
   });
 
+  test("magic link email has a button to the link and escapes it", async () => {
+    let body: { html: string; text: string } | undefined;
+    const fakeFetch = (async (_url: string, init: RequestInit) => {
+      body = JSON.parse(init.body as string);
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    const tricky = { ...mail, url: 'https://xom.app/auth/verify?token=a&b="x"' };
+    await new ResendMailer({ apiKey: "k", from: "f", fetch: fakeFetch }).sendMagicLink(tricky);
+    expect(body?.html).toContain('href="https://xom.app/auth/verify?token=a&amp;b=&quot;x&quot;"');
+    expect(body?.html).toContain("Đăng nhập vào Xóm");
+    expect(body?.text).toContain(tricky.url);
+  });
+
   test("ResendMailer throws on non-2xx", async () => {
     const f = (async () => new Response("no", { status: 422 })) as unknown as typeof fetch;
     expect(new ResendMailer({ apiKey: "k", from: "f", fetch: f }).sendMagicLink(mail)).rejects.toThrow("422");

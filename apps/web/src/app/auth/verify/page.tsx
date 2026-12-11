@@ -1,7 +1,6 @@
 "use client";
 
-import { Button, Icon } from "@xom/ui";
-import { Send } from "lucide-react";
+import { Button, Logo } from "@xom/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CenteredCard } from "#src/components/centered-card.tsx";
@@ -52,11 +51,12 @@ export default function VerifyPage() {
 
   return (
     <CenteredCard>
-      <div className={page.titleRow}>
-        <span className={`${page.chipIcon} ${page.chipIconLarge}`}>
-          <Icon icon={Send} size={24} />
-        </span>
+      <div className={page.stack}>
+        <Logo />
         <h1 className={page.title2xl}>Xác nhận đăng nhập</h1>
+        <p className={`${page.small} ${page.muted}`}>
+          Bấm nút bên dưới để vào Xóm. Link chỉ dùng được một lần.
+        </p>
       </div>
       {token === null ? (
         <>
