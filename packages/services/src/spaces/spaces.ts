@@ -1,5 +1,5 @@
 import type { Role } from "@xom/core/rules";
-import { templateMap } from "@xom/core/sim";
+import { templateBuiltinItems, templateMap } from "@xom/core/sim";
 import { schema } from "@xom/db";
 import type { CreateSpaceRequest, MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -10,7 +10,7 @@ import { creatorTimezone, effectiveSpaceTimezone } from "#src/spaces/space-timez
 
 import { TEMPLATE_KEYS } from "./templates.ts";
 
-const { spaces, spaceMembers, zones } = schema;
+const { spaces, spaceItems, spaceMembers, zones } = schema;
 /** Một dòng bảng `spaces` đọc từ DB. */
 export type SpaceRow = typeof spaces.$inferSelect;
 
@@ -108,7 +108,7 @@ export async function requireMember(
 }
 
 /**
- * Tạo xóm mới và đặt người tạo làm `owner`, trong một transaction (bảng `spaces` + `space_members` + một hàng `zones` cho mỗi zone của bản đồ mẫu).
+ * Creates a xóm with the creator as `owner` in one transaction: `spaces`, `space_members`, one `zones` row per zone of the template map and one built-in `space_items` row per template object (spec/12 §4.5).
  * Lỗi: khoá mẫu không có trong {@link TEMPLATE_KEYS} thì `validation_failed`; đã làm chủ đủ `maxOwnedSpaces` xóm thì `quota_exceeded`.
  */
 export async function createSpace(
@@ -143,17 +143,35 @@ export async function createSpace(
       .returning();
     await tx.insert(spaceMembers).values({ spaceId, userId, role: "owner" });
     // spec/06: one `zones` row per `zone:<key>` in the template map, default name from the template
-    const mapZones = templateMap(input.templateKey).zones;
-    if (mapZones.length > 0)
-      await tx.insert(zones).values(
-        mapZones.map((z) => ({
-          id: deps.ids.uuid(),
-          spaceId,
-          zoneKey: z.mapKey,
-          name: z.name,
-          privacy: z.privacy,
-          mode: z.mode,
-        })),
+    const zoneRows = templateMap(input.templateKey).zones.map((z) => ({
+      id: deps.ids.uuid(),
+      spaceId,
+      zoneKey: z.mapKey,
+      name: z.name,
+      privacy: z.privacy,
+      mode: z.mode,
+    }));
+    if (zoneRows.length > 0) await tx.insert(zones).values(zoneRows);
+    const zoneIdOf = new Map(zoneRows.map((z) => [z.zoneKey, z.id]));
+    const builtinItems = templateBuiltinItems(input.templateKey);
+    if (builtinItems.length > 0)
+      await tx.insert(spaceItems).values(
+        builtinItems.map((item) => {
+          const zoneId = item.zoneKey === null ? null : zoneIdOf.get(item.zoneKey);
+          if (zoneId === undefined)
+            throw new Error(`template item ${item.templateObjectKey} has no zone row`);
+          return {
+            id: deps.ids.uuid(),
+            spaceId,
+            itemKey: item.itemKey,
+            zoneId,
+            tx: item.tx,
+            ty: item.ty,
+            dir: item.dir,
+            builtin: true,
+            templateObjectKey: item.templateObjectKey,
+          };
+        }),
       );
     if (!s) throw new Error("space insert failed");
     return s;

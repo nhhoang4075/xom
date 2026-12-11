@@ -34,6 +34,12 @@
         }
       ]
     },
+    "templateObjectKey": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "zoneId": {
       "anyOf": [
         {
@@ -62,6 +68,7 @@
     "name",
     "title",
     "spaceItemId",
+    "templateObjectKey",
     "zoneId",
     "textPreview",
     "updatedAt"

@@ -1,4 +1,5 @@
-import type { MapStairs } from "@xom/core/sim/map";
+import { FURNITURE_ITEMS } from "@xom/core/catalog/items";
+import { type MapStairs, type TemplateBuiltinItem, TILE_PX } from "@xom/core/sim/map";
 import { type PlacedShape, placeShape } from "@xom/core/sim/shapes";
 import { deriveDoorBindings } from "./door-binding.ts";
 import { extendGateThroughOpening } from "./gate-opening.ts";
@@ -12,6 +13,7 @@ interface LayoutFile {
   zones: (Rect & { key: string; title: string; mode: string; privacy: string })[];
   areas: { key: string; bounds: Rect; gate: Rect }[];
   spawns: { x: number; y: number }[];
+  items?: { name: string; item: string; tx: number; ty: number; dir?: string; zone?: string }[];
 }
 
 export interface ExportedSurface {
@@ -34,6 +36,52 @@ interface ExportFile {
   }[];
   surfaces?: ExportedSurface[];
   stairs?: MapStairs[];
+}
+
+const DIRS: readonly TemplateBuiltinItem["dir"][] = ["down", "left", "right", "up"];
+const BUILTIN_ITEM_KEYS = new Set(FURNITURE_ITEMS.filter((f) => f.builtin).map((f) => f.itemKey));
+
+export function buildBuiltinItems(layout: Pick<LayoutFile, "items" | "zones">): TemplateBuiltinItem[] {
+  const zoneKeys = new Set(layout.zones.map((z) => z.key.slice(z.key.indexOf(":") + 1)));
+  const seen = new Set<string>();
+  return (layout.items ?? []).map((i) => {
+    if (seen.has(i.name)) throw new Error(`team_office: built-in item ${i.name} appears twice`);
+    seen.add(i.name);
+    if (!BUILTIN_ITEM_KEYS.has(i.item))
+      throw new Error(
+        `team_office: built-in item ${i.name} uses ${i.item}, which is not a builtin catalog item`,
+      );
+    if (i.zone !== undefined && !zoneKeys.has(i.zone))
+      throw new Error(`team_office: built-in item ${i.name} names unknown zone ${i.zone}`);
+    const dir = DIRS.find((d) => d === (i.dir ?? "down"));
+    if (dir === undefined) throw new Error(`team_office: built-in item ${i.name} has direction ${i.dir}`);
+    return { templateObjectKey: i.name, itemKey: i.item, tx: i.tx, ty: i.ty, dir, zoneKey: i.zone ?? null };
+  });
+}
+
+export function itemTile(at: { x: number; y: number }): { tx: number; ty: number } {
+  return { tx: Math.floor(at.x / TILE_PX), ty: Math.ceil(at.y / TILE_PX) - 1 };
+}
+
+export function bindTemplateObjects<T extends { at: { x: number; y: number }; interact: unknown[] }>(
+  drawn: readonly T[],
+  builtinItems: readonly TemplateBuiltinItem[],
+): (T & { templateObjectKey?: string })[] {
+  const keyOf = new Map<T, string>();
+  for (const b of builtinItems) {
+    const hits = drawn.filter((d) => {
+      const t = itemTile(d.at);
+      return d.interact.length > 0 && t.tx === b.tx && t.ty === b.ty;
+    });
+    if (hits.length > 1)
+      throw new Error(`team_office: built-in item ${b.templateObjectKey} matches ${hits.length} drawn items`);
+    const [hit] = hits;
+    if (hit !== undefined) keyOf.set(hit, b.templateObjectKey);
+  }
+  return drawn.map((d) => {
+    const key = keyOf.get(d);
+    return key === undefined ? d : { ...d, templateObjectKey: key };
+  });
 }
 
 export function buildTeamOfficeData(layout: LayoutFile, exported: ExportFile) {
@@ -64,17 +112,21 @@ export function buildTeamOfficeData(layout: LayoutFile, exported: ExportFile) {
     walls: (exported.walls as { key: string; colliders: unknown; cells: { x: number; y: number }[] }[]).map(
       (w) => ({ key: w.key, colliders: w.colliders, cells: w.cells.map((c) => [c.x, c.y]) }),
     ),
-    items: exported.items
-      .map((i) => ({
-        key: i.key,
-        at: i.at,
-        colliders: i.colliders,
-        interact: i.interact,
-        trigger: i.trigger,
-        doorKey: i.pieces.find((p) => p.door)?.door,
-        ...(i.elevation !== undefined && i.elevation > 0 ? { elevation: i.elevation } : {}),
-      }))
-      .filter((i) => i.colliders.default.length > 0 || i.interact.length > 0 || i.doorKey !== undefined),
+    items: bindTemplateObjects(
+      exported.items
+        .map((i) => ({
+          key: i.key,
+          at: i.at,
+          colliders: i.colliders,
+          interact: i.interact,
+          trigger: i.trigger,
+          doorKey: i.pieces.find((p) => p.door)?.door,
+          ...(i.elevation !== undefined && i.elevation > 0 ? { elevation: i.elevation } : {}),
+        }))
+        .filter((i) => i.colliders.default.length > 0 || i.interact.length > 0 || i.doorKey !== undefined),
+      buildBuiltinItems(layout),
+    ),
+    builtinItems: buildBuiltinItems(layout),
   };
 
   const exportedItems = data.items as {
@@ -114,7 +166,7 @@ export function buildTeamOfficeData(layout: LayoutFile, exported: ExportFile) {
 }
 
 export const TEAM_OFFICE_DATA_HEADER = `import type { ColliderStates, CollisionShape, InteractTrigger } from "@xom/protocol/world";
-import type { MapAreaData, MapStairs, MapZoneData, TileRect } from "#src/sim/map.ts";
+import type { MapAreaData, MapStairs, MapZoneData, TemplateBuiltinItem, TileRect } from "#src/sim/map.ts";
 import type { PlacedShape } from "#src/sim/shapes.ts";
 
 export interface TeamOfficeWallKind {
@@ -131,6 +183,7 @@ export interface TeamOfficeItem {
   trigger?: InteractTrigger;
   doorKey?: string;
   elevation?: number;
+  templateObjectKey?: string;
 }
 
 export interface TeamOfficeSurface {
@@ -156,6 +209,7 @@ export interface TeamOfficeData {
   hitbox: { w: number; h: number };
   walls: readonly TeamOfficeWallKind[];
   items: readonly TeamOfficeItem[];
+  builtinItems: readonly TemplateBuiltinItem[];
   doors: readonly TeamOfficeDoorBinding[];
   surfaces?: readonly TeamOfficeSurface[];
   stairs?: readonly MapStairs[];

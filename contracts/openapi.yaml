@@ -6474,6 +6474,10 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        templateObjectKey:
+          type:
+            - string
+            - "null"
         zoneId:
           anyOf:
             - type: string
@@ -6493,6 +6497,7 @@ components:
         - name
         - title
         - spaceItemId
+        - templateObjectKey
         - zoneId
         - textPreview
         - updatedAt

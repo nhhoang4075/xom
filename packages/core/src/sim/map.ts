@@ -1,4 +1,4 @@
-import { TILE_PX, type ZONE_MODES } from "@xom/protocol/enums";
+import { type DIRS, TILE_PX, type ZONE_MODES } from "@xom/protocol/enums";
 import type { InteractTrigger } from "@xom/protocol/world";
 import type { ZonePrivacy } from "#src/rules/zone.ts";
 import {
@@ -16,6 +16,15 @@ export type { MapStairs, MapSurface };
 export { TILE_PX };
 
 export type ZoneMode = (typeof ZONE_MODES)[number];
+
+export interface TemplateBuiltinItem {
+  templateObjectKey: string;
+  itemKey: string;
+  tx: number;
+  ty: number;
+  dir: (typeof DIRS)[number];
+  zoneKey: string | null;
+}
 
 export interface TileRect {
   tx: number;

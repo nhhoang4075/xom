@@ -25,6 +25,7 @@ export async function listCollabDocs(
     .select({
       id: spaceItems.id,
       zoneId: spaceItems.zoneId,
+      templateObjectKey: spaceItems.templateObjectKey,
       title: items.name,
       createdAt: spaceItems.createdAt,
       createdAtRaw: sql<string>`${spaceItems.createdAt}::text`,
@@ -64,6 +65,7 @@ export async function listCollabDocs(
       name: boardDocName(spaceId, r.id),
       title: r.title,
       spaceItemId: r.id,
+      templateObjectKey: r.templateObjectKey,
       zoneId: r.zoneId,
       textPreview: r.textPreview ?? "",
       updatedAt: (r.savedAt ?? r.createdAt).toISOString(),

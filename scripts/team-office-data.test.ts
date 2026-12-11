@@ -7,8 +7,9 @@ import {
   SpaceSim,
   TEAM_OFFICE_MAP_DATA,
   TICK_MS,
+  templateBuiltinItems,
 } from "@xom/core/sim";
-import { buildTeamOfficeData } from "./team-office-data.ts";
+import { bindTemplateObjects, buildBuiltinItems, buildTeamOfficeData, itemTile } from "./team-office-data.ts";
 
 const root = `${import.meta.dir}/..`;
 const realLayout = await Bun.file(`${root}/design/world-layout.team_office.compact.json`).json();
@@ -226,5 +227,51 @@ describe("team_office data with a notched polygon stage (spec/12 §3.2)", () => 
     const rightLeg = hold(4, 0, -1, 60);
     expect(rightLeg.elevation).toBe(0);
     expect(rightLeg.y).toBeGreaterThan(192 + HITBOX_H - 1);
+  });
+});
+
+describe("team_office built-in items (spec/12 §4.5)", () => {
+  const zones = [{ key: "zone:meeting-a" }];
+  const board = { name: "meeting-a-whiteboard", item: "whiteboard", tx: 7, ty: 3, zone: "meeting-a" };
+
+  test("the real layout gives the committed built-in items", () => {
+    expect(buildTeamOfficeData(realLayout, realExport).builtinItems).toEqual(
+      templateBuiltinItems("team_office"),
+    );
+  });
+
+  test("an item anchor is the bottom-left of its footprint: 32 px tiles, y down", () => {
+    expect(itemTile({ x: 224, y: 128 })).toEqual({ tx: 7, ty: 3 });
+    expect(itemTile({ x: 608, y: 128 })).toEqual({ tx: 19, ty: 3 });
+  });
+
+  test("only builtin catalog items, known zones and one entry per name are accepted", () => {
+    expect(buildBuiltinItems({ zones, items: [board] })).toEqual([
+      {
+        templateObjectKey: "meeting-a-whiteboard",
+        itemKey: "whiteboard",
+        tx: 7,
+        ty: 3,
+        dir: "down",
+        zoneKey: "meeting-a",
+      },
+    ]);
+    expect(() => buildBuiltinItems({ zones, items: [{ ...board, item: "shelf" }] })).toThrow(
+      "not a builtin catalog item",
+    );
+    expect(() => buildBuiltinItems({ zones, items: [{ ...board, zone: "garden" }] })).toThrow("unknown zone");
+    expect(() => buildBuiltinItems({ zones, items: [board, board] })).toThrow("appears twice");
+    expect(() => buildBuiltinItems({ zones, items: [{ ...board, dir: "north" }] })).toThrow("direction");
+  });
+
+  test("a drawn item with an interact area on the same tile carries the key; two candidates fail", () => {
+    const items = buildBuiltinItems({ zones, items: [board] });
+    const usable = { at: { x: 224, y: 128 }, interact: [rect({ x: 0, y: 0, w: 32, h: 32 })] };
+    const decor = { at: { x: 224, y: 128 }, interact: [] };
+    expect(bindTemplateObjects([usable, decor], items)).toEqual([
+      { ...usable, templateObjectKey: "meeting-a-whiteboard" },
+      decor,
+    ]);
+    expect(() => bindTemplateObjects([usable, usable], items)).toThrow("matches 2 drawn items");
   });
 });

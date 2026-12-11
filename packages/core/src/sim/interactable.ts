@@ -11,6 +11,7 @@ export interface MapInteractable {
   function: InteractableFunction;
   shapes: readonly PlacedShape[];
   elevation?: number;
+  templateObjectKey?: string;
 }
 
 export interface NearbyInteractable {

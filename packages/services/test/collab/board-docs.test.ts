@@ -13,14 +13,17 @@ describe("board documents", () => {
   test("only a whiteboard of the same space is a board, and its state survives a reload", async () => {
     const userId = await makeUser(deps.db, "board");
     const spaceId = await makeSpace(deps.db, userId);
-    await deps.db.insert(schema.items).values({
-      itemKey: "whiteboard",
-      kind: "furniture",
-      function: "whiteboard",
-      name: "Bảng trắng",
-      footprintW: 1,
-      footprintH: 1,
-    });
+    await deps.db
+      .insert(schema.items)
+      .values({
+        itemKey: "whiteboard",
+        kind: "furniture",
+        function: "whiteboard",
+        name: "Bảng trắng",
+        footprintW: 1,
+        footprintH: 1,
+      })
+      .onConflictDoNothing();
     const board = { id: deps.ids.uuid(), zoneId: null };
     await deps.db
       .insert(schema.spaceItems)
