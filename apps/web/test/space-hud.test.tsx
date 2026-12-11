@@ -348,7 +348,8 @@ describe("VideoGridOverlay", () => {
     expect(html).toContain("Họp video · Phòng họp A");
     expect(html).toContain("6 người");
     expect(html).toContain("Tâm điểm");
-    expect(html).toContain("Đóng (Esc)");
+    expect(html).toContain('aria-label="Đóng"');
+    expect(html).not.toContain("Đóng (Esc)");
     expect(html.match(/<figure/g)?.length).toBe(6);
     expect(html).not.toContain("1/");
   });

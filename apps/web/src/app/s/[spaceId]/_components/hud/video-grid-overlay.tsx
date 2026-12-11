@@ -226,9 +226,8 @@ export function VideoGridOverlay({
             ]}
           />
         )}
-        <Button ref={closeRef} size="sm" onClick={onClose}>
+        <Button ref={closeRef} variant="icon" size="sm" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
           <Icon icon={X} size={16} />
-          Đóng (Esc)
         </Button>
       </header>
       {focus ? (

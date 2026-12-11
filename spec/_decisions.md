@@ -994,3 +994,9 @@ Issue #280: `createSpace` created no `space_items`, so no whiteboard had a board
 - **Changed to:** one list per xóm, stored by api in the table `whiteboard_libraries` (one row per space: `items` jsonb, `version`, `updated_by`, `updated_at`) and exposed as `GET` and `PUT /spaces/:spaceId/whiteboard-library`. Read by any member or guest; written by owner/admin/member (`collabAccess`, a guest is view only). `PUT` is a compare-and-set on `version` (`baseVersion`): a mismatch is 409 `conflict` and changes nothing. There is no server-side merge: the client merges by item id and retries. At most 200 items, request body at most 1 MiB.
 - **Reason:** every member sees the same shapes on every whiteboard of the xóm.
 - **Rejected, option A:** a second Yjs document on apps/collab. It needs a new `collab_docs` kind and more authorisation code in the collab server for what is a small, rarely edited list.
+
+## Overlay close button is icon-only (project owner decided 12/12/2026)
+
+- **Original:** the whiteboard and the video grid overlays closed with a button labelled "Đóng (Esc)" (`11-screens.md` S11, S11b).
+- **Changed to:** an icon button (X) with `aria-label="Đóng"` and the tooltip "Đóng" with the key Esc; no text label.
+- **Reason:** the label took space in the top bar and the X already says it; the tooltip keeps the shortcut visible.
