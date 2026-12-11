@@ -1,6 +1,6 @@
 # Whiteboard overlay (S11)
 
-Opened by the route state `/s/:spaceId?board=:spaceItemId`. Opening with E waits for the board list to say which map item a board belongs to.
+Opened with E next to a whiteboard, or by the route state `/s/:spaceId?board=:spaceItemId`. E matches the map item's `templateObjectKey` with the one in `GET /spaces/:spaceId/collab-docs`; the same list gives the room of the board (`use-board-zone.ts`).
 
 | File | Does |
 | --- | --- |

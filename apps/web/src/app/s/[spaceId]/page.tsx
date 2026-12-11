@@ -6,6 +6,7 @@ import type { WorldView } from "@xom/world-view";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import { boardForItem } from "#src/lib/collab/boards.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
 import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
@@ -86,7 +87,7 @@ export default function SpacePage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [gridOpen, setGridOpen] = useState(false);
-  const { boardId, closeBoard } = useBoardRoute();
+  const { boardId, openBoard, closeBoard } = useBoardRoute();
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
   const [hudHidden, setHudHidden] = useHudHidden();
@@ -181,13 +182,27 @@ export default function SpacePage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [setHudHidden]);
-  // TODO(spec/12 §4.3a): the interaction itself (whiteboard, camera, bookshelf) is a later feature.
+  const openWhiteboard = useCallback(
+    async (templateObjectKey: string | undefined) => {
+      try {
+        const found = boardForItem((await api.boards(spaceId)).items, templateObjectKey);
+        if (!found) return toast.info("Không tìm thấy bảng trắng này");
+        setGridOpen(false);
+        openBoard(found);
+      } catch {
+        toast.error("Không mở được bảng trắng");
+      }
+    },
+    [spaceId, toast, openBoard],
+  );
+  // TODO(spec/12 §4.3a): the camera and bookshelf interactions are a later feature.
   const interact = useCallback(
     (item: MapInteractable) => {
       if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
+      if (item.function === "whiteboard") return void openWhiteboard(item.templateObjectKey);
       toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
     },
-    [model, toast],
+    [model, toast, openWhiteboard],
   );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -270,7 +285,7 @@ export default function SpacePage() {
                 me={me}
                 spaceId={spaceId}
                 boardId={boardId}
-                roomName={zone?.name ?? null}
+                zoneName={(id) => model.zones.get(id)?.name}
                 onClose={closeBoard}
               />
             ) : gridOpen ? (

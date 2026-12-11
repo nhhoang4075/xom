@@ -20,6 +20,13 @@ export function useBoardRoute() {
     return () => window.removeEventListener("popstate", read);
   }, []);
 
+  const openBoard = useCallback((id: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set(PARAM, id);
+    window.history.pushState(null, "", url);
+    setBoardId(id);
+  }, []);
+
   const closeBoard = useCallback(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete(PARAM);
@@ -27,5 +34,5 @@ export function useBoardRoute() {
     setBoardId(null);
   }, []);
 
-  return { boardId, closeBoard };
+  return { boardId, openBoard, closeBoard };
 }

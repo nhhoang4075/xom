@@ -11,6 +11,7 @@ import type { BoardCanvasHandle } from "./board-canvas.tsx";
 import styles from "./board-overlay.module.css";
 import { useAppTheme } from "./use-app-theme.ts";
 import { useBoardSession } from "./use-board-session.ts";
+import { useBoardZone } from "./use-board-zone.ts";
 
 const BoardCanvas = dynamic(() => import("./board-canvas.tsx"), { ssr: false });
 
@@ -25,17 +26,19 @@ export function BoardOverlay({
   me,
   spaceId,
   boardId,
-  roomName,
+  zoneName,
   onClose,
 }: {
   me: Me;
   spaceId: string;
   boardId: string;
-  roomName: string | null;
+  zoneName: (zoneId: string) => string | undefined;
   onClose: () => void;
 }) {
   const { session, status, people } = useBoardSession(spaceId, boardId);
   const theme = useAppTheme();
+  const zoneId = useBoardZone(spaceId, boardId);
+  const roomName = zoneId ? zoneName(zoneId) : undefined;
   const phone = usePhone();
   const closeRef = useRef<HTMLButtonElement>(null);
   const canvas = useRef<BoardCanvasHandle | null>(null);
