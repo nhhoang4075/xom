@@ -43,7 +43,7 @@ export default defineRailway(() => {
     },
     deploy: {
       ...deploy("/v1/health"),
-      preDeployCommand: ["sh -c \"bun packages/db/src/migrate.ts && bun packages/db/src/seed/items.ts\""],
+      preDeployCommand: ['sh -c "bun packages/db/src/migrate.ts && bun packages/db/src/seed/items.ts"'],
     },
     variables: {
       API_PORT: PORT,
