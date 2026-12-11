@@ -993,3 +993,17 @@ Issue #280: `createSpace` created no `space_items`, so no whiteboard had a board
 - **Changed to:** one list per xóm, stored by api in the table `whiteboard_libraries` (one row per space: `items` jsonb, `version`, `updated_by`, `updated_at`) and exposed as `GET` and `PUT /spaces/:spaceId/whiteboard-library`. Read by any member or guest; written by owner/admin/member (`collabAccess`, a guest is view only). `PUT` is a compare-and-set on `version` (`baseVersion`): a mismatch is 409 `conflict` and changes nothing. There is no server-side merge: the client merges by item id and retries. At most 200 items, request body at most 1 MiB.
 - **Reason:** every member sees the same shapes on every whiteboard of the xóm.
 - **Rejected, option A:** a second Yjs document on apps/collab. It needs a new `collab_docs` kind and more authorisation code in the collab server for what is a small, rarely edited list.
+
+## Whiteboard pages per xóm (project owner decided 12/12/2026)
+
+Issue #297 (F-COL-07).
+
+- **Original:** each `whiteboard` SpaceItem had exactly one drawing, the doc `space/{spaceId}/board/{spaceItemId}`. A drawing could not be kept apart from its whiteboard, and could not be opened on another whiteboard.
+- **Changed to:** a drawing is a **page** that belongs to the xóm (`BoardPage`, table `board_pages`, at most 30 per xóm, proposed number). A whiteboard (`Board`) shows one page at a time through `space_items.board_page_id` (nullable, unique). The doc name keeps its shape, `space/{spaceId}/board/{boardPageId}`. Existing boards become pages with `id` = their old `spaceItemId`, so no doc is renamed or copied.
+- **One page, one Board.** A page is on at most one Board. A page someone has open is *in use* and cannot be moved to another Board; a page nobody has open can be shown on this Board (the Board that held it is left with no page). "In use" is decided by the server: apps/collab counts the connections to the doc and api asks it (internal call), the client never decides. Two simultaneous attempts: one wins (decision in one transaction), the other gets 409 `conflict`.
+- **Duplicate.** Any page can be duplicated, also one in use: an independent copy named `<name> (bản sao)`, kept in the xóm and shown nowhere until someone shows it. apps/collab copies `yjs_state` because it is the only writer of `collab_docs`.
+- **Permissions.** Owner, admin and member create, rename, delete, duplicate and show pages; a guest only looks (`collabAccess`). Deleting a page is final (the UI asks first) and is refused while the page is in use.
+- **Details left to the implementer (inside this design):** a Board with no page creates an empty page when someone first opens it (counts toward the 30; at the limit it offers choosing or duplicating only); exact error codes and field names.
+- **Open:** the UI (page picker inside the whiteboard overlay) is first built as a demo by the xom-ui session for the owner to try; the final screens go into `spec/10-ui.md` and `spec/11-screens.md` after the owner approves it.
+- **Reason:** the owner wants to keep what is drawn and open it later from any meeting room; two rooms must not edit one page at the same time.
+- **Rejected:** opening one page on several Boards at once (Yjs would merge it, but two rooms would draw over each other unaware); a "take it" button that moves a page that is in use (it would change a Board under people who are drawing).

@@ -269,4 +269,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.12 (08/12/2026): `spaces` gets `pending_timezone`, `timezone_effective_at` (both null or both set); `timezone` is nullable for now, until #128 has filled every xóm (`0016_space_join_policy_timezone`; approved by the project owner in the review of #126, see `_decisions.md`).
 - v0.13 (10/12/2026): Xu operations also use `idempotency_keys`; the ledger key for a client-sent key becomes `{operationId}:{userId}:{key}` (05 §5; decided by the project owner, see `_decisions.md`).
 - v0.14 (12/12/2026): added `whiteboard_libraries`, the whiteboard Library shared by a xóm, written by api (`0019_whiteboard_library`; decided by the project owner, see `_decisions.md`).
-- v0.15 (12/12/2026): added `board_pages` and `space_items.board_page_id`, whiteboard pages saved per xóm (decided by the project owner, see `_decisions.md`; issue #296).
+- v0.15 (12/12/2026): added `board_pages` and `space_items.board_page_id`, whiteboard pages saved per xóm (decided by the project owner, see `_decisions.md`; issue #297).
