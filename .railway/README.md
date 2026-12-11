@@ -7,7 +7,7 @@ Purpose: the Railway infrastructure of Xóm written as code in `railway.ts` (Rai
 | Service | Dockerfile | Role | Health check | Domain |
 | --- | --- | --- | --- | --- |
 | `web` | `apps/web/Dockerfile` | Next.js (`next start` on `WEB_PORT`) | `/health` | `xom.nguyenhuyhoang.work` |
-| `api` | `apps/api/Dockerfile` | NestJS REST; pre-deploy command `bun packages/db/src/migrate.ts` | `/v1/health` | `xom-api.nguyenhuyhoang.work` |
+| `api` | `apps/api/Dockerfile` | NestJS REST; pre-deploy command: migrate, then seed the item catalog | `/v1/health` | `xom-api.nguyenhuyhoang.work` |
 | `world` | `apps/world/Dockerfile` | Bun WebSocket server | `/health` | `xom-rt.nguyenhuyhoang.work` (`wss://.../ws`) |
 | `collab` | `apps/collab/Dockerfile` | Hocuspocus server for whiteboards | `/health` | `xom-collab.nguyenhuyhoang.work` (`wss://`) |
 | `Postgres`, `Redis` | Railway templates | created in the dashboard, outside this file | | private network |
@@ -31,7 +31,7 @@ Written in `railway.ts`:
 - `collab`: `COLLAB_PORT`, `COLLAB_INSTANCE=collab-1`, `COLLAB_JWKS_URL`, `DATABASE_URL`, `EVENT_BUS=redis`, `REDIS_URL`.
 - `web`: `WEB_PORT`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_COLLAB_URL`.
 
-`DATABASE_URL` points at the database `xom_dev` of the shared Postgres service over the private network: `postgresql://${{Postgres.PGUSER}}:${{Postgres.PGPASSWORD}}@${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/xom_dev`. The database `xom_dev` is created by hand in the Postgres service (`CREATE DATABASE xom_dev`); the migration in the `api` pre-deploy command fills it. `REDIS_URL` is `${{Redis.REDIS_URL}}`.
+`DATABASE_URL` points at the database `xom_dev` of the shared Postgres service over the private network: `postgresql://${{Postgres.PGUSER}}:${{Postgres.PGPASSWORD}}@${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/xom_dev`. The database `xom_dev` is created by hand in the Postgres service (`CREATE DATABASE xom_dev`); the `api` pre-deploy command migrates and seeds it. `REDIS_URL` is `${{Redis.REDIS_URL}}`.
 
 Kept by Railway with `preserve()` (set once in the dashboard, apply never overwrites them):
 
