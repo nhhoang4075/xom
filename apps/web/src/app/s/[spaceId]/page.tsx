@@ -96,6 +96,11 @@ export default function SpacePage() {
   hudHiddenNow.current = hudHidden;
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
+  const boardWasOpen = useRef(false);
+  useEffect(() => {
+    if (boardId === null && boardWasOpen.current) focusMap();
+    boardWasOpen.current = boardId !== null;
+  }, [boardId, focusMap]);
   const { toast } = useToast();
   const { unread, observe: observeChat } = useChatUnread(panel === "chat");
   useEffect(() => {
