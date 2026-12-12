@@ -132,9 +132,13 @@ export class WorldClient {
     this.send({ type: "zone:lock", clientMsgId: crypto.randomUUID() });
   }
 
-  /** Gửi `zone:unlock`: mở khoá phòng đang đứng. */
-  unlockZone(): void {
-    this.send({ type: "zone:unlock", clientMsgId: crypto.randomUUID() });
+  /** Send zone:unlock for the current zone, or target zoneId when unlocking from outside. */
+  unlockZone(zoneId?: string): void {
+    this.send({
+      type: "zone:unlock",
+      clientMsgId: crypto.randomUUID(),
+      ...(zoneId === undefined ? {} : { zoneId }),
+    });
   }
 
   /** Gửi `zone:knock`: xin vào phòng đang khoá `zoneId`. */

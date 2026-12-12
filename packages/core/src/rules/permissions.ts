@@ -123,7 +123,7 @@ const RULES: Record<PermissionAction, Rule> = {
   "zone.unlock": (r, c) => isStaff(r) || (isMember(r) && c.inZone === true),
   "zone.knock": (_r, c) => c.inZone !== true,
   "zone.answer_knock": (_r, c) => c.inZone === true,
-  "zone.bypass_lock": (r, c) => (isStaff(r) || c.isLiveMeetupInvitee === true) && zoneOk(c),
+  "zone.bypass_lock": (_r, c) => c.isLiveMeetupInvitee === true && zoneOk(c),
   "zone.stage_speak": (r, c) => isStaff(r) || c.isLiveMeetupHost === true || c.invitedToStage === true,
   "zone.stage_manage": (r, c) => isStaff(r) || c.isLiveMeetupHost === true,
   "zone.rhythm_start": (r, c) => isMember(r) && c.inZone === true,

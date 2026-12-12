@@ -62,6 +62,13 @@ describe("decideZoneEntry", () => {
     }));
   test("private with zone_access", () =>
     expect(decideZoneEntry({ ...base, privacy: "private", hasZoneAccess: true }).allow).toBe(true));
+  test("owner and admin may still enter a private zone", () => {
+    for (const role of ["owner", "admin"] as const)
+      expect(decideZoneEntry({ ...base, role, privacy: "private" })).toEqual({
+        allow: true,
+        notifyInside: false,
+      });
+  });
   test("locked: members must knock", () =>
     expect(decideZoneEntry({ ...base, locked: true })).toEqual({
       allow: false,
@@ -70,11 +77,14 @@ describe("decideZoneEntry", () => {
     }));
   test("locked: accepted knock enters", () =>
     expect(decideZoneEntry({ ...base, locked: true, admitted: true }).allow).toBe(true));
-  test("locked: admin enters directly, people inside are notified", () =>
-    expect(decideZoneEntry({ ...base, role: "admin", locked: true })).toEqual({
-      allow: true,
-      notifyInside: true,
-    }));
+  test("locked: owner and admin must ask to enter", () => {
+    for (const role of ["owner", "admin"] as const)
+      expect(decideZoneEntry({ ...base, role, locked: true })).toEqual({
+        allow: false,
+        reason: "locked",
+        canKnock: true,
+      });
+  });
   test("locked: invitees of a live meetup enter directly", () =>
     expect(decideZoneEntry({ ...base, locked: true, isLiveMeetupInvitee: true })).toEqual({
       allow: true,
@@ -82,6 +92,12 @@ describe("decideZoneEntry", () => {
     }));
   test("a private meetup holding the zone: outsiders are blocked and cannot knock", () =>
     expect(decideZoneEntry({ ...base, liveInvitedOnlyMeetup: true })).toEqual({
+      allow: false,
+      reason: "meetup_invited_only",
+      canKnock: false,
+    }));
+  test("a private meetup still blocks a knock pass while holding the locked zone", () =>
+    expect(decideZoneEntry({ ...base, locked: true, admitted: true, liveInvitedOnlyMeetup: true })).toEqual({
       allow: false,
       reason: "meetup_invited_only",
       canKnock: false,

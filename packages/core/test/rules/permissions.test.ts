@@ -26,9 +26,13 @@ describe("can", () => {
     expect(can("owner", "zone.answer_knock", { inZone: false })).toBe(false);
   });
   test("enter a locked room directly", () => {
-    expect(can("admin", "zone.bypass_lock")).toBe(true);
+    expect(can("owner", "zone.bypass_lock")).toBe(false);
+    expect(can("admin", "zone.bypass_lock")).toBe(false);
     expect(can("member", "zone.bypass_lock")).toBe(false);
+    expect(can("owner", "zone.bypass_lock", { isLiveMeetupInvitee: true })).toBe(true);
+    expect(can("admin", "zone.bypass_lock", { isLiveMeetupInvitee: true })).toBe(true);
     expect(can("member", "zone.bypass_lock", { isLiveMeetupInvitee: true })).toBe(true);
+    expect(can("guest", "zone.bypass_lock", { isLiveMeetupInvitee: true })).toBe(true);
     expect(can("member", "zone.bypass_lock", { isLiveMeetupInvitee: true, zonePrivacy: "private" })).toBe(
       false,
     );

@@ -75,13 +75,14 @@ export function decideZoneEntry(input: {
   const staff = input.role === "owner" || input.role === "admin";
   if (input.privacy === "private" && !canEnterPrivateZone(input.role, input.hasZoneAccess))
     return { allow: false, reason: "private", canKnock: false };
-  if (input.liveInvitedOnlyMeetup && !staff && !input.isLiveMeetupInvitee)
-    return { allow: false, reason: "meetup_invited_only", canKnock: false };
+  const deniedByPrivateMeetup = input.liveInvitedOnlyMeetup && !staff && !input.isLiveMeetupInvitee;
   if (input.locked) {
-    if (staff) return { allow: true, notifyInside: true };
-    if (input.isLiveMeetupInvitee || input.admitted) return { allow: true, notifyInside: false };
+    if (input.isLiveMeetupInvitee) return { allow: true, notifyInside: false };
+    if (deniedByPrivateMeetup) return { allow: false, reason: "meetup_invited_only", canKnock: false };
+    if (input.admitted) return { allow: true, notifyInside: false };
     return { allow: false, reason: "locked", canKnock: true };
   }
+  if (deniedByPrivateMeetup) return { allow: false, reason: "meetup_invited_only", canKnock: false };
   return { allow: true, notifyInside: false };
 }
 

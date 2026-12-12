@@ -22,7 +22,7 @@ const rooms = [
   { mapKey: "event-hall", from: { x: 1294, y: 476 }, dx: 1, dy: 0 },
 ] as const;
 
-function push(room: (typeof rooms)[number], mode: "private" | "locked", role: "member" | "admin") {
+function push(room: (typeof rooms)[number], mode: "private" | "locked", role: "member" | "owner" | "admin") {
   const zone = TEAM_OFFICE_MAP_DATA.zones.find((z) => z.mapKey === room.mapKey);
   if (!zone) throw new Error(`zone ${room.mapKey} missing`);
   const data: MapData = {
@@ -34,7 +34,7 @@ function push(room: (typeof rooms)[number], mode: "private" | "locked", role: "m
   };
   const sim = new SpaceSim({ spaceId: uid(900), map: data, newId: () => uid(901), random: () => 0.5 });
   let now = 1_000_000;
-  const join = (userId: string, as: "member" | "admin", at: { x: number; y: number }) =>
+  const join = (userId: string, as: "member" | "owner" | "admin", at: { x: number; y: number }) =>
     sim.join({ userId, handle: "u", displayName: "U", look, role: as, savedPosition: at }, now);
   if (mode === "locked") {
     join(INSIDE, "member", {
@@ -76,9 +76,11 @@ describe("pushing against a door that refuses this user", () => {
       });
 
   for (const room of rooms)
-    test(`${room.mapKey}: an allowed user gets nothing and walks through`, () => {
-      const { blocked, entered } = push(room, "locked", "admin");
-      expect(blocked).toEqual([]);
-      expect(entered).toBe(true);
-    });
+    for (const role of ["owner", "admin"] as const)
+      test(`${room.mapKey}: ${role} is blocked by a locked door`, () => {
+        const { blocked, entered } = push(room, "locked", role);
+        expect(blocked.length).toBe(2);
+        expect(blocked[0]).toMatchObject({ reason: "locked", canKnock: true });
+        expect(entered).toBe(false);
+      });
 });

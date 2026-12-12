@@ -177,7 +177,7 @@ export class SpaceSim {
       case "zone:lock":
         return this.lockZone(userId, msg.clientMsgId, now);
       case "zone:unlock":
-        return this.unlockZone(userId, msg.clientMsgId, now);
+        return this.unlockZone(userId, msg.clientMsgId, now, msg.zoneId);
       case "zone:knock":
         return this.knock(userId, msg, now);
       case "zone:cancel_knock":
@@ -237,8 +237,8 @@ export class SpaceSim {
     return lockZone(this.state, userId, clientMsgId, now);
   }
 
-  unlockZone(userId: string, clientMsgId: string, now: number): SimResult {
-    return unlockZone(this.state, userId, clientMsgId, now);
+  unlockZone(userId: string, clientMsgId: string, now: number, zoneId?: string): SimResult {
+    return unlockZone(this.state, userId, clientMsgId, now, zoneId);
   }
 
   knock(userId: string, m: { clientMsgId: string; zoneId: string }, now: number): SimResult {

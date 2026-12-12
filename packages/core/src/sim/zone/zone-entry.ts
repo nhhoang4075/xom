@@ -37,7 +37,7 @@ export function entryDecision(state: ZoneEntryState, av: Subject, zoneId: string
     privacy: z.privacy,
     hasZoneAccess: av.zoneAccess.has(zoneId),
     locked: z.locked,
-    admitted: hasPass(av, zoneId, now),
+    admitted: av.zoneId !== zoneId && hasPass(av, zoneId, now),
     liveInvitedOnlyMeetup: false,
     isLiveMeetupInvitee: false,
   });

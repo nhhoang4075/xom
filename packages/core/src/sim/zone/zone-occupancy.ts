@@ -36,8 +36,7 @@ export function exitZone(state: OccupancyState, av: Avatar, now: number, r: SimR
 function enterZone(state: OccupancyState, av: Avatar, zoneId: string, now: number, r: SimResult): void {
   const z = state.zones.get(zoneId);
   if (!z) return;
-  const staff = av.role === "owner" || av.role === "admin";
-  const via: EntryVia = !z.locked ? "walk" : staff ? "admin" : hasPass(av, zoneId, now) ? "knock" : "walk";
+  const via: EntryVia = !z.locked ? "walk" : hasPass(av, zoneId, now) ? "knock" : "walk";
   state.occupants.get(zoneId)?.add(av.userId);
   av.zoneId = zoneId;
   r.out.push({

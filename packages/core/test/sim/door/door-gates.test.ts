@@ -21,9 +21,10 @@ const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0"
 const [AN, MINH, LAN] = [uid(1), uid(2), uid(3)];
 const T0 = 1_000_000;
 
-const OUTSIDE_MEETING_A = { x: 224, y: 490 };
-const INSIDE_MEETING_A = { x: 224, y: 400 };
+const OUTSIDE_MEETING_A = { x: 224, y: 450 };
+const INSIDE_MEETING_A = { x: 224, y: 440 };
 const DEEP_INSIDE_MEETING_A = { x: 224, y: 200 };
+const DOORWAY_MEETING_A = { x: 224, y: 462 };
 const NEAR_EVENT_HALL_DOOR = { x: 1330, y: 440 };
 
 const meetingAZone = TEAM_OFFICE_MAP_DATA.zones.find((z) => z.mapKey === "meeting-a");
@@ -66,6 +67,13 @@ class Harness {
     for (let i = 0; i < n; i++) {
       this.now += TICK_MS;
       this.sim.tick(this.now);
+    }
+  }
+
+  hold(userId: string, dx: number, dy: number, ticks: number) {
+    for (let i = 0; i < ticks; i++) {
+      this.sim.move(userId, { tick: this.sim.currentTick + 1, dx, dy }, this.now);
+      this.ticks(1);
     }
   }
 
@@ -137,26 +145,111 @@ describe("zone lock gate", () => {
     expect(h.doorOpen("door:meeting-a")).toBe(true);
   });
 
-  test("two subjects near a door: the door opens while at least one of them is allowed", () => {
+  test("the door stays closed when the occupant and the outsider are both denied", () => {
     const h = new Harness();
     h.join(AN, INSIDE_MEETING_A);
     h.join(MINH, OUTSIDE_MEETING_A);
     h.join(LAN, DEEP_INSIDE_MEETING_A);
     h.sim.lockZone(AN, "client-lock-0002", h.now);
     h.ticks(2);
-    expect(h.doorOpen("door:meeting-a")).toBe(true);
-    h.sim.leave(AN, h.now);
-    h.ticks(1);
     expect(h.doorOpen("door:meeting-a")).toBe(false);
   });
 
-  test("staff may open a locked room's door", () => {
+  test("owners and admins are blocked at a locked room door", () => {
+    for (const role of ["owner", "admin"] as const) {
+      const h = new Harness();
+      h.join(AN, DEEP_INSIDE_MEETING_A);
+      h.join(MINH, OUTSIDE_MEETING_A, role);
+      h.sim.lockZone(AN, `client-lock-${role}`, h.now);
+      h.ticks(1);
+      expect(h.doorOpen("door:meeting-a")).toBe(false);
+      h.hold(MINH, 0, -1, 8);
+      expect(h.sim.avatarOf(MINH)?.zoneId).toBeNull();
+      expect(h.sim.avatarOf(MINH)?.y).toBeGreaterThanOrEqual(448);
+    }
+  });
+
+  test("outside Owner/Admin unlock opens the door by the normal rules", () => {
+    for (const role of ["owner", "admin"] as const) {
+      const h = new Harness();
+      h.join(AN, DEEP_INSIDE_MEETING_A);
+      h.join(MINH, OUTSIDE_MEETING_A, role);
+      h.sim.lockZone(AN, `client-lock-outside-${role}`, h.now);
+      h.ticks(1);
+      expect(h.doorOpen("door:meeting-a")).toBe(false);
+      const unlock = h.sim.handle(
+        MINH,
+        {
+          type: "zone:unlock",
+          clientMsgId: `client-unlock-outside-${role}`,
+          zoneId: meetingAZone.zoneId,
+        },
+        h.now,
+      );
+      expect(unlock.out.some((out) => out.message.type === "zone:unlocked")).toBe(true);
+      h.ticks(1);
+      expect(h.doorOpen("door:meeting-a")).toBe(true);
+      h.hold(MINH, 0, -1, 8);
+      expect(h.sim.avatarOf(MINH)?.zoneId).toBe(meetingAZone.zoneId);
+    }
+  });
+
+  test("an accepted knock still opens the door for its pass", () => {
     const h = new Harness();
     h.join(AN, DEEP_INSIDE_MEETING_A);
-    h.join(MINH, OUTSIDE_MEETING_A, "admin");
-    h.sim.lockZone(AN, "client-lock-0003", h.now);
-    h.ticks(2);
+    h.join(MINH, OUTSIDE_MEETING_A);
+    h.sim.lockZone(AN, "client-lock-knock", h.now);
+    h.sim.knock(MINH, { clientMsgId: "client-knock-0001", zoneId: meetingAZone.zoneId }, h.now);
+    h.sim.answerKnock(AN, { clientMsgId: "client-answer-0001", userId: MINH, accept: true }, h.now);
+    h.ticks(1);
     expect(h.doorOpen("door:meeting-a")).toBe(true);
+  });
+
+  test("the last person unlocks from inside before walking out", () => {
+    const h = new Harness();
+    h.join(AN, INSIDE_MEETING_A);
+    h.sim.lockZone(AN, "client-lock-last-person", h.now);
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
+    h.hold(AN, 0, 1, 6);
+    expect(h.sim.avatarOf(AN)?.zoneId).toBe(meetingAZone.zoneId);
+    const unlock = h.sim.handle(AN, { type: "zone:unlock", clientMsgId: "client-unlock-last-person" }, h.now);
+    expect(unlock.out.some((out) => out.message.type === "zone:unlocked")).toBe(true);
+    h.hold(AN, 0, 1, 14);
+    expect(h.sim.avatarOf(AN)?.zoneId).toBeNull();
+    expect(h.sim.avatarOf(AN)?.y).toBeGreaterThan(448);
+  });
+
+  test("team_office door transition keeps a doorway avatar mobile and blocks the waiting member", () => {
+    const doorwayUser = uid(4);
+    const h = new Harness();
+    h.join(AN, DEEP_INSIDE_MEETING_A);
+    h.join(MINH, OUTSIDE_MEETING_A);
+    h.join(LAN, { x: 320, y: 450 }, "admin");
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+    h.sim.lockZone(AN, "client-lock-doorway", h.now);
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
+    h.hold(LAN, -1, 0, 8);
+    h.hold(MINH, 0, -1, 4);
+    expect(h.sim.avatarOf(MINH)?.zoneId).toBeNull();
+    expect(h.sim.avatarOf(MINH)?.y).toBeGreaterThanOrEqual(448);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
+    h.hold(LAN, 1, 0, 12);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
+    h.sim.handle(AN, { type: "zone:unlock", clientMsgId: "client-unlock-doorway" }, h.now);
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+    h.hold(MINH, 0, 1, 8);
+    h.join(doorwayUser, DOORWAY_MEETING_A);
+    h.ticks(1);
+    h.sim.lockZone(AN, "client-relock-doorway", h.now);
+    h.ticks(1);
+    expect(h.doorOpen("door:meeting-a")).toBe(true);
+    h.hold(doorwayUser, 0, 1, 6);
+    expect(h.sim.avatarOf(doorwayUser)?.y).toBeGreaterThan(510);
+    expect(h.doorOpen("door:meeting-a")).toBe(false);
   });
 });
 
@@ -193,6 +286,15 @@ describe("zone access gate", () => {
     const h = new Harness(privateMeetingA);
     h.join(LAN, OUTSIDE_MEETING_A, "member", [meetingAZone.zoneId]);
     expect(h.sim.snapshot(LAN, h.now).zoneAccess).toEqual([meetingAZone.zoneId]);
+  });
+
+  test("owners and admins can still enter a private room", () => {
+    for (const role of ["owner", "admin"] as const) {
+      const h = new Harness(privateMeetingA);
+      h.join(AN, OUTSIDE_MEETING_A, role);
+      h.ticks(1);
+      expect(h.doorOpen("door:meeting-a")).toBe(true);
+    }
   });
 });
 
