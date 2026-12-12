@@ -54,6 +54,7 @@ export const ClientMessage = named(
     S.ThanksSend,
     T.TableTennisJoin,
     T.TableTennisAim,
+    T.TableTennisSwing,
     T.TableTennisLeave,
     T.TableTennisRematch,
   ]),

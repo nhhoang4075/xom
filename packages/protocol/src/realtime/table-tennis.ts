@@ -7,11 +7,14 @@ export const TABLE_TENNIS_WIDTH = 1000;
 export const TABLE_TENNIS_LENGTH = 1600;
 export const TABLE_TENNIS_PADDLE_WIDTH = 240;
 export const TABLE_TENNIS_WIN_SCORE = 7;
+export const TABLE_TENNIS_SHOTS = ["normal", "smash", "spin"] as const;
 
 export const TableTennisSeat = named("TableTennisSeat", z.enum(["north", "south"]));
 export type TableTennisSeat = z.infer<typeof TableTennisSeat>;
 
 const x = z.number().min(0).max(TABLE_TENNIS_WIDTH);
+const y = z.number().min(0).max(TABLE_TENNIS_LENGTH);
+const spin = z.number().min(-1).max(1);
 const matchId = Id;
 const action = { direction: "c2s", rate: perSecond(4) } as const;
 
@@ -30,6 +33,15 @@ export const TableTennisAim = defineMessage(
     direction: "c2s",
     rate: perSecond(24),
     summary: "Set the target lateral position of the player's paddle.",
+  },
+);
+export const TableTennisSwing = defineMessage(
+  "table_tennis:swing",
+  { matchId, spin: spin.default(0) },
+  {
+    direction: "c2s",
+    rate: perSecond(8),
+    summary: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot.",
   },
 );
 export const TableTennisLeave = defineMessage(
@@ -55,6 +67,7 @@ const Player = z.object({
   x,
   score: z.int().min(0).max(TABLE_TENNIS_WIN_SCORE),
   ready: z.boolean(),
+  swingSeq: z.int().nonnegative(),
 });
 
 export const TableTennisMatch = named(
@@ -65,7 +78,10 @@ export const TableTennisMatch = named(
     phase: z.enum(["waiting", "serve", "playing", "paused", "result", "ended"]),
     north: Player.nullable(),
     south: Player.nullable(),
-    ball: z.object({ x, y: z.number().min(0).max(TABLE_TENNIS_LENGTH) }),
+    ball: z.object({ x, y, z: z.number().min(0), spin }),
+    rally: z.int().nonnegative(),
+    lastShot: z.enum(TABLE_TENNIS_SHOTS).nullable(),
+    lastBounce: z.object({ x, y, seq: z.int().nonnegative() }).nullable(),
     serving: TableTennisSeat,
     winner: TableTennisSeat.nullable(),
     departed: TableTennisSeat.nullable(),

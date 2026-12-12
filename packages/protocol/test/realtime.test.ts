@@ -31,6 +31,7 @@ const IMPERATIVE = new Set([
   "confirm",
   "set_state",
   "aim",
+  "swing",
   "rematch",
 ]);
 const NOUNS = new Set([

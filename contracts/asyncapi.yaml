@@ -125,6 +125,8 @@ channels:
         $ref: "#/components/messages/TableTennisJoin"
       TableTennisAim:
         $ref: "#/components/messages/TableTennisAim"
+      TableTennisSwing:
+        $ref: "#/components/messages/TableTennisSwing"
       TableTennisLeave:
         $ref: "#/components/messages/TableTennisLeave"
       TableTennisRematch:
@@ -283,6 +285,7 @@ operations:
       - $ref: "#/channels/world/messages/ThanksSend"
       - $ref: "#/channels/world/messages/TableTennisJoin"
       - $ref: "#/channels/world/messages/TableTennisAim"
+      - $ref: "#/channels/world/messages/TableTennisSwing"
       - $ref: "#/channels/world/messages/TableTennisLeave"
       - $ref: "#/channels/world/messages/TableTennisRematch"
       - $ref: "#/channels/world/messages/ZoneLock"
@@ -1266,6 +1269,7 @@ components:
         - $ref: "#/components/schemas/ThanksSendMessage"
         - $ref: "#/components/schemas/TableTennisJoinMessage"
         - $ref: "#/components/schemas/TableTennisAimMessage"
+        - $ref: "#/components/schemas/TableTennisSwingMessage"
         - $ref: "#/components/schemas/TableTennisLeaveMessage"
         - $ref: "#/components/schemas/TableTennisRematchMessage"
       description: Every message the client sends to world.
@@ -7875,12 +7879,17 @@ components:
                   maximum: 7
                 ready:
                   type: boolean
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
               required:
                 - userId
                 - name
                 - x
                 - score
                 - ready
+                - swingSeq
             - type: "null"
         south:
           anyOf:
@@ -7904,12 +7913,17 @@ components:
                   maximum: 7
                 ready:
                   type: boolean
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
               required:
                 - userId
                 - name
                 - x
                 - score
                 - ready
+                - swingSeq
             - type: "null"
         ball:
           type: object
@@ -7922,9 +7936,51 @@ components:
               type: number
               minimum: 0
               maximum: 1600
+            z:
+              type: number
+              minimum: 0
+            spin:
+              type: number
+              minimum: -1
+              maximum: 1
           required:
             - x
             - "y"
+            - z
+            - spin
+        rally:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        lastShot:
+          anyOf:
+            - type: string
+              enum:
+                - normal
+                - smash
+                - spin
+            - type: "null"
+        lastBounce:
+          anyOf:
+            - type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                "y":
+                  type: number
+                  minimum: 0
+                  maximum: 1600
+                seq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+              required:
+                - x
+                - "y"
+                - seq
+            - type: "null"
         serving:
           $ref: "#/components/schemas/TableTennisSeat"
         winner:
@@ -7948,6 +8004,9 @@ components:
         - north
         - south
         - ball
+        - rally
+        - lastShot
+        - lastBounce
         - serving
         - winner
         - departed
@@ -7985,6 +8044,25 @@ components:
         - type
         - match
       description: "Authoritative state of the recipient's table tennis match, or null once they leave."
+    TableTennisSwingMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:swing
+        matchId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spin:
+          default: 0
+          type: number
+          minimum: -1
+          maximum: 1
+      required:
+        - type
+        - matchId
+      description: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
     Template:
       type: object
       properties:
@@ -10912,6 +10990,22 @@ components:
       x-xom-rate:
         max: 24
         perMs: 1000
+    TableTennisSwing:
+      name: table_tennis:swing
+      title: table_tennis:swing
+      summary: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisSwingMessage"
+      examples:
+        - payload:
+            type: table_tennis:swing
+            matchId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a13
+            spin: 0.4
+      x-xom-direction: c2s
+      x-xom-rate:
+        max: 8
+        perMs: 1000
     TableTennisLeave:
       name: table_tennis:leave
       title: table_tennis:leave
@@ -10960,10 +11054,16 @@ components:
                 x: 500
                 score: 0
                 ready: false
+                swingSeq: 0
               south: null
               ball:
                 x: 500
-                "y": 800
+                "y": 90
+                z: 0
+                spin: 0
+              rally: 0
+              lastShot: null
+              lastBounce: null
               serving: north
               winner: null
               departed: null
