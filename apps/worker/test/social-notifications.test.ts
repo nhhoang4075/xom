@@ -154,7 +154,7 @@ describe("social notifications", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.kind).toBe("followed");
     expect(rows[0]?.payload).toEqual({ followerId });
-    expect(rows[0]?.dedupeKey).toBe(`followed:${event.busEventId}:${recipientId}`);
+    expect(rows[0]?.dedupeKey).toBe(`followed:${followerId}:${recipientId}`);
     expect(notificationEventsFor("followed", "followerId", followerId)).toHaveLength(1);
 
     const selfAction = followCreated(recipientId, recipientId);
