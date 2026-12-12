@@ -3,9 +3,11 @@ import type { AnyConsumer } from "#src/consumer.ts";
 import { chatMentionNotifier } from "#src/consumers/chat-mention-notifier.ts";
 import { collabRewardsConsumer } from "#src/consumers/collab-rewards.ts";
 import { gatheringRewardsConsumer } from "#src/consumers/gathering-rewards.ts";
+import { socialNotificationsConsumer } from "#src/consumers/social-notifications.ts";
 
 export const consumers: readonly AnyConsumer[] = [
   gatheringRewardsConsumer,
   collabRewardsConsumer,
   chatMentionNotifier,
+  socialNotificationsConsumer,
 ];
