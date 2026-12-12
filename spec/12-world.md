@@ -391,7 +391,7 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | Zone | `zone:pantry` | Góc cà phê (coffee corner) | open · talk · 8 |
 | Area 1 | `area:garden` | Vườn thư giãn (relaxation garden) (has `zone:garden` talk · 12) | Construction project 1,000 Xu |
 | Area 2 | `area:event-hall` | Phòng sự kiện (event hall) (`zone:event-hall` stage · 50) | Construction project 2,000 Xu, needs space level 3 |
-| Built-in items | | Lobby: `cabinet`, `calendar`. Meeting room A: `whiteboard`. Meeting room B: `note_board`. Layer `decor`: desks × 6 (quiet corner), round tables, chairs (coffee corner), meeting tables (2 meeting rooms) | |
+| Built-in items | | Lobby: `cabinet`, `calendar`. Meeting room A: `whiteboard`. Meeting room B: `note_board`. Coffee corner: `radio` at tile (11,28), ground elevation. Layer `decor`: desks × 6 (quiet corner), round tables, chairs (coffee corner), meeting tables (2 meeting rooms) | |
 
 ### 8.2 `club_house` · Nhà CLB (Club house)
 

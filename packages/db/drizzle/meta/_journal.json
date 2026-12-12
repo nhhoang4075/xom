@@ -169,6 +169,13 @@
       "when": 1797066029889,
       "tag": "0023_phase_a_reward_recovery",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797068013498,
+      "tag": "0024_builtin_coffee_radio",
+      "breakpoints": true
     }
   ]
 }

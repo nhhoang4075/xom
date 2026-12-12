@@ -732,7 +732,7 @@ describe("migration 0018: backfill built-in space items of team_office", () => {
     });
 
     await runBackfill();
-    const expected = templateBuiltinItems("team_office");
+    const expected = templateBuiltinItems("team_office").filter((item) => item.itemKey !== "radio");
     expect(expected).toHaveLength(4);
     const zoneIdOf: Record<string, string | null> = {
       "meeting-a": old.zoneId,

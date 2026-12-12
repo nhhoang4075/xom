@@ -91,6 +91,21 @@ export function DeviceSettingsDialog({
           />
           <span className={styles.value}>{settings.volume}</span>
         </div>
+        <div className={styles.volume}>
+          <label htmlFor="device-radio-volume" className={styles.label}>
+            Âm lượng radio
+          </label>
+          <input
+            id="device-radio-volume"
+            type="range"
+            min={0}
+            max={100}
+            value={settings.radioVolume}
+            className={styles.slider}
+            onChange={(e) => patch({ radioVolume: Number(e.target.value) })}
+          />
+          <span className={styles.value}>{settings.radioVolume}</span>
+        </div>
       </div>
     </Dialog>
   );

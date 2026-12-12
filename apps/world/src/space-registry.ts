@@ -3,7 +3,7 @@ import type { Outgoing, SimFact, SimResult } from "@xom/core/sim";
 import { SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
-import { loadSpaceMap, loadZoneHistory, type QueuedFact } from "@xom/services";
+import { loadCoffeeRadio, loadSpaceMap, loadZoneHistory, type QueuedFact } from "@xom/services";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { FactWriter } from "./fact-writer.ts";
@@ -103,8 +103,17 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
-    const { data, persistedZoneIds } = await loadSpaceMap({ db }, spaceId);
-    const sim = new SpaceSim({ spaceId, map: data, newId, random });
+    const [{ data, persistedZoneIds }, coffeeRadio] = await Promise.all([
+      loadSpaceMap({ db }, spaceId),
+      loadCoffeeRadio({ db }, spaceId),
+    ]);
+    const sim = new SpaceSim({
+      spaceId,
+      map: data,
+      newId,
+      random,
+      spaceItems: coffeeRadio ? [coffeeRadio] : [],
+    });
     const t = now();
     for (const zoneId of persistedZoneIds)
       sim.seedZoneHistory(zoneId, await loadZoneHistory({ db }, spaceId, zoneId, t));
