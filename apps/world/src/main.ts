@@ -1,4 +1,11 @@
-import { createEventBus, createMedia, createUserTopic, RedisZoneRhythmStore, SharedRedis, wallClock } from "@xom/adapters";
+import {
+  createEventBus,
+  createMedia,
+  createUserTopic,
+  RedisZoneRhythmStore,
+  SharedRedis,
+  wallClock,
+} from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { startWorld } from "./server.ts";
