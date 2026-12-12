@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Button } from "#src/button/index.ts";
+import { Button, ButtonLink } from "#src/button/index.ts";
 
 describe("Button", () => {
   test("defaults to a secondary medium button that never submits a form", () => {
@@ -65,5 +65,19 @@ describe("Button", () => {
     );
     expect(html).toContain('data-variant="icon"');
     expect(html).toContain('aria-label="Đóng"');
+  });
+
+  test("ButtonLink renders a styled anchor with the shared button variants", () => {
+    const html = renderToStaticMarkup(
+      <ButtonLink href="/s/space?dm=user" variant="accent" size="lg" shape="pill">
+        Nhắn tin
+      </ButtonLink>,
+    );
+    expect(html).toContain('<a href="/s/space?dm=user"');
+    expect(html).toContain('class="xom-btn"');
+    expect(html).toContain('data-variant="accent"');
+    expect(html).toContain('data-size="lg"');
+    expect(html).toContain('data-shape="pill"');
+    expect(html).toContain("Nhắn tin");
   });
 });

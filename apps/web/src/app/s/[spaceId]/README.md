@@ -16,6 +16,7 @@ The space screen `/s/<spaceId>` (S10, spec/11): map, HUD (room lock and knock pr
 - REST: `GET /spaces/:id` and `GET /spaces/:id/members`.
 - Media: the page builds one `MediaSession`, passes every server message to it and wraps the screen in `MediaProvider` (`useMedia()`), with the `M` and `C` keys active only while the map has focus.
 - Realtime: `WorldClient` (`#src/lib/world/client.ts`) feeds `space:snapshot`, `avatars:delta`, `zone:*` and `chat:*` into `WorldModel`. The page sends `avatar:move`, `chat:send`, `zone:lock`, `zone:unlock` and knock answers.
+- A `?dm=<userId>` link is consumed once per xóm route load, removed with `replaceState`, and opens the Chat panel through the same action used by the People panel when the target is a current member.
 - The server decides all state. The client only stores what it received and predicts its own avatar.
 
 ## Notes

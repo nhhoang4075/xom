@@ -1,25 +1,28 @@
 "use client";
 
 import type { Profile } from "@xom/protocol";
-import { Badge, Button, Icon } from "@xom/ui";
+import { Badge, Icon } from "@xom/ui";
 import { Flame } from "lucide-react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
 import { Soon } from "#src/components/soon.tsx";
 import { FollowButton } from "./follow-button.tsx";
 import styles from "./profile-header.module.css";
+import { ProfileMessageAction } from "./profile-message-action.tsx";
 
 const WHOLE_FIGURE = { top: 8, height: 56 };
 
 export function ProfileHeader({
   profile,
   isMe,
+  canMessage,
   followerCount,
   onFollowChange,
   onOpenFollowList,
 }: {
   profile: Profile;
   isMe: boolean;
+  canMessage: boolean;
   followerCount: number;
   onFollowChange: (followed: boolean) => void;
   onOpenFollowList: (type: "followers" | "following") => void;
@@ -58,9 +61,7 @@ export function ProfileHeader({
               isMe={isMe}
               onFollowChange={onFollowChange}
             />
-            <Soon>
-              <Button disabled>Nhắn tin</Button>
-            </Soon>
+            <ProfileMessageAction profile={profile} canMessage={canMessage} />
           </div>
         )}
       </div>

@@ -66,6 +66,7 @@ export default function UserProfilePage() {
       <ProfileHeader
         profile={profile}
         isMe={isMe}
+        canMessage={Boolean(me)}
         followerCount={displayFollowerCount}
         onFollowChange={setIsFollowed}
         onOpenFollowList={setDialogType}

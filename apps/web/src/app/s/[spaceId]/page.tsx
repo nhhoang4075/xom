@@ -46,6 +46,7 @@ import { LoadingCover } from "./_components/loading-cover.tsx";
 import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
 import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
+import { useDirectMessageQuery } from "./_components/use-direct-message-query.ts";
 import { WorldMap } from "./_components/world-map.tsx";
 import styles from "./space-screen.module.css";
 
@@ -90,9 +91,11 @@ export default function SpacePage() {
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
   const [space, setSpace] = useState<Space | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
+  const [membersReady, setMembersReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [gridOpen, setGridOpen] = useState(false);
   const { boardId, openBoard, closeBoard } = useBoardRoute();
+  const dmRoute = useDirectMessageQuery(spaceId);
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
   const [hudHidden, setHudHidden] = useHudHidden();
@@ -107,6 +110,7 @@ export default function SpacePage() {
     },
     [openPanel],
   );
+  const handledDmRoute = useRef<typeof dmRoute>(null);
   const boardWasOpen = useRef(false);
   useEffect(() => {
     if (boardId === null && boardWasOpen.current) focusMap();
@@ -116,15 +120,25 @@ export default function SpacePage() {
   const { unread, observe: observeChat } = useChatUnread(panel === "chat");
   useEffect(() => {
     if (!me) return;
+    setMembersReady(false);
     api
       .space(spaceId)
       .then(setSpace)
       .catch(() => setLoadError(true));
     api
       .members(spaceId)
-      .then((r) => setMembers(r.items))
-      .catch(() => {});
+      .then((r) => {
+        setMembers(r.items);
+        setMembersReady(true);
+      })
+      .catch(() => setMembersReady(true));
   }, [me, spaceId]);
+  useEffect(() => {
+    if (!dmRoute || !membersReady || handledDmRoute.current === dmRoute) return;
+    handledDmRoute.current = dmRoute;
+    const member = dmRoute.userId ? members.find((item) => item.user.userId === dmRoute.userId) : undefined;
+    if (member) startDm(member.user);
+  }, [dmRoute, membersReady, members, startDm]);
   const templateKey = space?.templateKey;
   useEffect(() => {
     if (templateKey) model.setMap(createMap(templateMap(templateKey)));
