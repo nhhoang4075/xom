@@ -5,7 +5,8 @@ import { and, eq, inArray, isNotNull } from "drizzle-orm";
 const { wallets } = schema;
 
 export async function readSpaceLevel({ db }: { db: DbOrTx }, spaceId: string) {
-  return (await readSpaceLevels({ db }, [spaceId])).get(spaceId) ?? 1;
+  const canonicalId = spaceId.toLowerCase();
+  return (await readSpaceLevels({ db }, [canonicalId])).get(canonicalId) ?? 1;
 }
 
 export async function readSpaceLevels({ db }: { db: DbOrTx }, spaceIds: string[]) {

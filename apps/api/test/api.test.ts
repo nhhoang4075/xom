@@ -1502,6 +1502,11 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
       idempotencyKey: `fund-replay-seed-${auth.user.userId}`,
     });
 
+    const lockedSlug = await http(`/spaces/${firstSpace}`, {
+      method: "PATCH",
+      json: { slug: "first-fund" },
+    });
+    expect([lockedSlug.status, lockedSlug.body.error.code]).toEqual([403, "level_required"]);
     const first = await contribute(firstSpace, 1500);
     expect(first.status).toBe(201);
     expect(first.body).toEqual({ balance: 1500, totalContributed: 1500, spaceLevel: 2, nextLevelAt: 5000 });
@@ -1513,7 +1518,7 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
       spaceLevel: 3,
       nextLevelAt: 12_000,
     });
-    const retainedReplay = await contribute(firstSpace, 1500);
+    const retainedReplay = await contribute(firstSpace.toUpperCase(), 1500);
     expect([retainedReplay.status, retainedReplay.body]).toEqual([201, first.body]);
 
     const crossSpace = await contribute(secondSpace, 1500);
@@ -1540,6 +1545,11 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
 
     expect((await http(`/spaces/${firstSpace}/fund`)).body).toEqual(second.body);
     expect((await http(`/spaces/${firstSpace}`)).body.spaceLevel).toBe(3);
+    const unlockedSlug = await http(`/spaces/${firstSpace.toUpperCase()}`, {
+      method: "PATCH",
+      json: { slug: "first-fund" },
+    });
+    expect([unlockedSlug.status, unlockedSlug.body.slug]).toEqual([200, "first-fund"]);
     expect((await http(`/spaces/${secondSpace}/fund`)).body).toEqual({
       balance: 0,
       totalContributed: 0,

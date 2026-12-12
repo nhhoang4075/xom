@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { Db } from "@xom/db";
-import { IDEMPOTENCY_HEADER } from "@xom/protocol";
+import { IDEMPOTENCY_HEADER, Id } from "@xom/protocol";
 import { AppError, completeIdempotency, reserveIdempotency } from "@xom/services";
 import type { Response } from "express";
 import { from, lastValueFrom, map } from "rxjs";
@@ -79,6 +79,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const params = endpoint.params ? parse(endpoint.params, req.params) : undefined;
+    if (endpoint.params && params) {
+      for (const [name, value] of Object.entries(params)) {
+        if (endpoint.params.shape[name] === Id && typeof value === "string")
+          params[name] = value.toLowerCase();
+      }
+    }
     return from(
       this.db.transaction(async (tx) => {
         let stored: Awaited<ReturnType<typeof reserveIdempotency>>;
