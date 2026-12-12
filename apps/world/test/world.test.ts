@@ -376,6 +376,69 @@ describe("zones created with the space", () => {
 });
 
 describe("two members in one space", () => {
+  test("the coffee radio checks distance, broadcasts server state and includes it on reconnect", async () => {
+    const env = await mkEnv();
+    const [radio] = await deps.db
+      .insert(schema.spaceItems)
+      .values({
+        spaceId: env.spaceId,
+        zoneId: env.meeting,
+        itemKey: "radio",
+        tx: 14,
+        ty: 3,
+        builtin: true,
+        templateObjectKey: "pantry-radio",
+      })
+      .returning({ id: schema.spaceItems.id });
+    if (!radio) throw new Error("Could not install test radio");
+    const a = await enter(env, env.a);
+    const b = await enter(env, env.b);
+    let rejoined: Client | undefined;
+    try {
+      const request = {
+        type: "item:set_state" as const,
+        spaceItemId: radio.id,
+        state: {
+          function: "radio" as const,
+          stationKey: "fake_station",
+          playing: true,
+          startedAt: 0,
+          volume: 5,
+        },
+      };
+      const remote = cid();
+      a.send({ ...request, clientMsgId: remote });
+      const rejected = await a.waitFor("message:rejected", (m) => m.clientMsgId === remote);
+      expect(rejected.code).toBe("forbidden");
+      await drive(a, 0, 1, () => (a.pos(a.shortId)?.y ?? 0) >= 100);
+      await drive(a, 1, 0, () => a.of("zone:entered").some((m) => m.userId === env.a));
+      const clientMsgId = cid();
+      a.send({ ...request, clientMsgId });
+      const changed = await b.waitFor("item:state_changed", (m) => m.spaceItemId === radio.id);
+      expect(changed.state).toEqual({
+        function: "radio",
+        stationKey: "coffee_lofi",
+        startedAt: changed.t,
+        playing: true,
+        volume: 100,
+      });
+      await a.waitFor("message:acked", (m) => m.clientMsgId === clientMsgId);
+      a.send({ ...request, clientMsgId });
+      await a.until(
+        () => a.of("message:acked").filter((m) => m.clientMsgId === clientMsgId).length === 2 || undefined,
+      );
+      expect(b.of("item:state_changed")).toHaveLength(1);
+      b.ws.close();
+      await b.waitClosed();
+      rejoined = await enter(env, env.b);
+      expect(rejoined.of("space:snapshot")[0]?.spaceItems[0]?.state).toEqual(changed.state);
+    } finally {
+      a.ws.close();
+      b.ws.close();
+      rejoined?.ws.close();
+    }
+  });
+
   test("snapshots, movement deltas and space chat", async () => {
     const env = await mkEnv();
     const A = await enter(env, env.a);
