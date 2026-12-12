@@ -1,14 +1,6 @@
 import type { ItemState, SpaceItem } from "@xom/protocol";
 import { TILE_PX } from "./map.ts";
-
-export const COFFEE_RADIO = {
-  templateObjectKey: "pantry-radio",
-  itemKey: "radio",
-  zoneKey: "pantry",
-  tx: 11,
-  ty: 28,
-  dir: "down",
-} as const;
+export const COFFEE_RADIO_OBJECT_KEY = "pantry-radio";
 
 export const COFFEE_STATION = "coffee_lofi";
 export const RADIO_INTERACTION_PX = 2 * TILE_PX;

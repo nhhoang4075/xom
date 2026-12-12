@@ -1,4 +1,3 @@
-import { COFFEE_RADIO } from "#src/sim/coffee-radio.ts";
 import type { MapData, TemplateBuiltinItem } from "#src/sim/map.ts";
 import { TEAM_OFFICE_DATA } from "#src/sim/maps/team-office.data.ts";
 import { TEAM_OFFICE_MAP_DATA } from "#src/sim/maps/team-office.ts";
@@ -17,5 +16,5 @@ export function templateMap(templateKey: string): MapData {
 
 export function templateBuiltinItems(templateKey: string): readonly TemplateBuiltinItem[] {
   // TODO(spec/12 §4.5; issue #285): club_house, class_hall and cozy_house have no drawn map yet, so no built-in items
-  return templateKey === "team_office" ? [...TEAM_OFFICE_DATA.builtinItems, COFFEE_RADIO] : [];
+  return templateKey === "team_office" ? TEAM_OFFICE_DATA.builtinItems : [];
 }

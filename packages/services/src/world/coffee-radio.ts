@@ -1,4 +1,4 @@
-import { COFFEE_RADIO, radioState } from "@xom/core/sim";
+import { COFFEE_RADIO_OBJECT_KEY, radioState } from "@xom/core/sim";
 import { schema } from "@xom/db";
 import { ItemState, type SpaceItem } from "@xom/protocol";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
@@ -9,8 +9,8 @@ const { spaceItems } = schema;
 const placedCoffeeRadio = (spaceId: string) =>
   and(
     eq(spaceItems.spaceId, spaceId),
-    eq(spaceItems.templateObjectKey, COFFEE_RADIO.templateObjectKey),
-    eq(spaceItems.itemKey, COFFEE_RADIO.itemKey),
+    eq(spaceItems.templateObjectKey, COFFEE_RADIO_OBJECT_KEY),
+    eq(spaceItems.itemKey, "radio"),
     eq(spaceItems.builtin, true),
     isNotNull(spaceItems.zoneId),
     isNull(spaceItems.storedAt),
