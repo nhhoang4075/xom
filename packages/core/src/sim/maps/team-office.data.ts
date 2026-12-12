@@ -17,6 +17,7 @@ export interface TeamOfficeItem {
   doorKey?: string;
   elevation?: number;
   templateObjectKey?: string;
+  tableTennisKey?: string;
 }
 
 export interface TeamOfficeSurface {
@@ -2321,7 +2322,24 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           },
         ],
       },
-      interact: [],
+      interact: [
+        {
+          type: "rect",
+          x: 16,
+          y: 110,
+          w: 64,
+          h: 26,
+        },
+        {
+          type: "rect",
+          x: 16,
+          y: 0,
+          w: 64,
+          h: 26,
+        },
+      ],
+      trigger: "press",
+      tableTennisKey: "pantry-table-tennis",
     },
     {
       key: "item_40",

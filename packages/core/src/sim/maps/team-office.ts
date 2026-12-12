@@ -31,10 +31,10 @@ export function buildTeamOfficeMapFrom(d: TeamOfficeData): MapData {
 
   for (const item of d.items) {
     const lift = item.elevation ? { elevation: item.elevation } : {};
-    const fn = PRESS_ITEMS[item.key];
+    const fn = item.tableTennisKey ? "table_tennis" : PRESS_ITEMS[item.key];
     if (fn !== undefined)
       interactables.push({
-        interactableKey: `${item.key}@${item.at.x},${item.at.y}`,
+        interactableKey: item.tableTennisKey ?? `${item.key}@${item.at.x},${item.at.y}`,
         function: fn,
         shapes: placeShapes(item.interact, item.at),
         ...lift,

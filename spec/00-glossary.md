@@ -96,6 +96,8 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `Item` | món | A row in the catalog, with a static `itemKey`. `kind`: `furniture` (placed in a space) or `wearable` (worn by an avatar) | product, asset (for an item) |
 | `ItemFunction` | công dụng | A `furniture` item with a function: `whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`. Without a `function` it is decoration | |
 | `SpaceItem` | đồ vật | An item placed on the map of a space. Includes both the items that come with the template (`builtin: true`) and bought items | map object, prop, object, placement |
+| `TableTennisTable` | bàn bóng bàn | A built-in map item whose stable object key identifies it within a space. | |
+| `TableTennisMatch` | trận bóng bàn | A casual two-person match. A seat is one end of the table (`north` or `south`). | |
 | `ItemPlacement` | — | Where an item is placed: `floor` (on the floor) or `wall` (hung on a wall; the footprint is the floor row next to the foot of the wall) | |
 | `collider` | va chạm | The list of blocking shapes of a `SpaceItem`, per state: `default` and named states (v1 only has `open`). A state without its own shapes uses `default`. Shapes: `rect`, `poly`, `circle` | hitbox (bare), blocker |
 | `interact` | vùng tương tác | The list of non-blocking shapes of a `SpaceItem`; in v1 they are only drawn, stored and used to let a door open by itself when someone comes near | trigger (for the region), hotspot |

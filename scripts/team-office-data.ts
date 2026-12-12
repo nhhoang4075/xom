@@ -32,6 +32,7 @@ interface ExportFile {
     interact: unknown[];
     trigger?: string;
     elevation?: number;
+    tableTennisKey?: string;
     pieces: { door?: string }[];
   }[];
   surfaces?: ExportedSurface[];
@@ -120,6 +121,7 @@ export function buildTeamOfficeData(layout: LayoutFile, exported: ExportFile) {
           colliders: i.colliders,
           interact: i.interact,
           trigger: i.trigger,
+          ...(i.tableTennisKey === undefined ? {} : { tableTennisKey: i.tableTennisKey }),
           doorKey: i.pieces.find((p) => p.door)?.door,
           ...(i.elevation !== undefined && i.elevation > 0 ? { elevation: i.elevation } : {}),
         }))
@@ -184,6 +186,7 @@ export interface TeamOfficeItem {
   doorKey?: string;
   elevation?: number;
   templateObjectKey?: string;
+  tableTennisKey?: string;
 }
 
 export interface TeamOfficeSurface {

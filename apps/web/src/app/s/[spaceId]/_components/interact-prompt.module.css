@@ -66,3 +66,27 @@
   background: var(--xom-color-accent);
   color: var(--xom-color-on-accent);
 }
+
+.itemIcon {
+  display: grid;
+  place-items: center;
+}
+
+.row[data-first] .itemIcon {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .row[data-table-tennis] {
+    min-height: 44px;
+    padding-inline: var(--xom-space-2) var(--xom-space-3);
+  }
+
+  .row[data-table-tennis] .shortcut {
+    display: none;
+  }
+
+  .row[data-table-tennis] .itemIcon {
+    display: grid;
+  }
+}
