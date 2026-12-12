@@ -23,6 +23,7 @@ import {
 } from "#src/enums.ts";
 import {
   ChatChannel,
+  ChatMentions,
   Currency,
   Dir,
   EpochMs,
@@ -180,6 +181,7 @@ export const ChatSentEvent = defineBusEvent(
     toUserId: Id.nullable(),
     fileId: Id.nullable(),
     length: z.int().nonnegative(),
+    mentions: ChatMentions,
   },
 );
 

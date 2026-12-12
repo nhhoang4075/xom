@@ -148,6 +148,13 @@
       "when": 1797023740317,
       "tag": "0020_board_pages",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797061716422,
+      "tag": "0021_chat_mentions",
+      "breakpoints": true
     }
   ]
 }

@@ -171,6 +171,8 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesResponse` | Direct messages with one person, newest first |
 | DELETE | `/chat-messages/:chatMessageId` | Bearer | the sender or owner/admin (per 02-domain) | — | — | Deletes a message (sender or owner/admin). 204; world sends chat:removed. |
 
+`ChatMessageDto` in space, zone and DM history, and in the last message of a DM thread, includes the validated `mentions` user IDs. DM `mentions` is always `[]`.
+
 #### collab
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
@@ -393,6 +395,7 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 09/12/2026 | §2 Collab: permission is read once on connection and `member.left` closes the connection; §8 `POST /spaces/:spaceId/collab-docs` removed, `title`/`zoneId` of `CollabDoc` come from `space_items` (decided by the project owner, see `_decisions.md`) |
 | 10/12/2026 | §5 Storage: Xu endpoints also go through `idempotency_keys` (replay, 409, 400) and keep the ledger key as the permanent guard, namespaced `{operationId}:{userId}:{key}` (decided by the project owner, see `_decisions.md`) |
 | 10/12/2026 | §8 files: `POST /files/:fileId/restore`, and `q` (search by name) and `deleted` (trash) on `GET /spaces/:spaceId/files` (decided by the project owner, see `_decisions.md`) |
+| 12/12/2026 | Chat history `ChatMessageDto` includes validated `mentions` user IDs (decided by the project owner, see `_decisions.md`) |
 | 11/12/2026 | §8 `CollabDoc.templateObjectKey` (additive) on `GET /spaces/:spaceId/collab-docs` (see `_decisions.md`) |
 | 12/12/2026 | §8 `GET` and `PUT /spaces/:spaceId/whiteboard-library`: one shared whiteboard Library per xóm (decided by the project owner, see `_decisions.md`) |
 | 12/12/2026 | §8 whiteboard pages per xóm: `GET`/`POST /spaces/:spaceId/board-pages`, `PATCH`/`DELETE /board-pages/:boardPageId`, `POST /board-pages/:boardPageId/duplicate`, `PUT /space-items/:spaceItemId/board-page`, `POST /space-items/:spaceItemId/board-page/open` (first open of a Board creates its page, a detail left to the implementer), and `CollabDoc.boardPageId` (additive; `name` is empty while the Board has no page) (decided by the project owner, see `_decisions.md`; issue #297) |

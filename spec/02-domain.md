@@ -428,6 +428,7 @@ Rotation (A, B stay the whole time; C leaves, D enters at the same moment) is st
 | Bubble | 4 seconds, hidden in overview |
 | Editing | Your own messages within 15 minutes (proposed); delete your own messages at any time; Owner/Admin delete other people's messages |
 | DM | Follows the setting "Ai nhắn tin riêng được" (Who can send me direct messages) (§6.1); blocked people cannot send |
+| Mentions | A space or zone ChatMessage carries `mentions`, up to 10 user IDs. The server removes duplicate IDs, the sender's ID and IDs outside the xóm. In a private zone it also removes members who may not enter that zone. A DM has no mentions; a nonempty DM `mentions` list is rejected. The text keeps readable `@name` forms, but the validated IDs are authoritative. More than 10 submitted IDs is a validation error. |
 | Files in chat | Saved into the cabinet, folder "Từ chat" (From chat); DM: stored privately for the two people, outside the xóm quota (proposed) |
 
 ### 4.11 Presence
@@ -637,3 +638,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 0.5 | 23/10/2026 | "Day"/"week" by the user's and the xóm's time zone (§1, §6.5); dropped pair streak and pair quests; xóm quest rewards are given to participants (approved by the project owner, see `_decisions.md`) |
 | 0.7 | 03/12/2026 | §2.2: removing access or a role no longer moves a person out of the zone they are in (approved by the project owner, see `_decisions.md`) |
 | 0.8 | 07/12/2026 | Permission table: the zone mode is no longer a setting (decided by the project owner, see `_decisions.md`) |
+| 0.9 | 12/12/2026 | §4.10 Chat mentions: server validation, private-zone filtering and no DM mentions (decided by the project owner, see `_decisions.md`) |

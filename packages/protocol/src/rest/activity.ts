@@ -10,6 +10,7 @@ import {
 } from "#src/enums.ts";
 import {
   ChatChannel,
+  ChatMentions,
   CursorQuery,
   Id,
   IsoDate,
@@ -115,6 +116,7 @@ export const ChatMessageDto = named(
     sender: UserSummary,
     toUserId: Id.nullable(),
     text: z.string().max(2000),
+    mentions: ChatMentions,
     fileId: Id.nullable(),
     createdAt: IsoDateTime,
   }),

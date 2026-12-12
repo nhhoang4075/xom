@@ -1024,3 +1024,9 @@ Issue #297 (F-COL-07).
 - **Reason:** three places and a user setting already assume it, and the line in `04` was marked proposed.
 - **Also confirmed, no spec change:** starting a focus session from another tab or xóm ends the old one with `replaced` (`02-domain.md` §4.1, `04-realtime.md` §10); `focus_active` is only for a start request on a session that is already running in the same tab.
 
+## Chat mentions (project owner decided 12/12/2026)
+
+- **Original:** ChatMessage text could contain a readable `@name`, but messages, stored rows and `chat.sent` had no mention data.
+- **Changed to:** `chat:send` accepts `mentions`, an array of up to 10 user IDs; omission means `[]` while the web is built. The server removes duplicates, the sender and nonmembers, and in a private zone removes anyone without permission to enter. Nonempty DM mentions and 11 submitted IDs get `validation_failed`. Text keeps the readable `@name`; validated IDs are authoritative. The IDs are stored in `chat_messages.mentions` and returned by `RtChatMessage` and all REST chat history DTOs. The content-free `chat.sent` event carries the validated IDs so the worker can create `mention` notifications. The worker remains the only creator of notifications and respects existing notification settings.
+- **Reason:** a readable name alone cannot identify a member reliably or create an accurate notification; server validation prevents a client from naming nonmembers or private-zone outsiders. The optional send field lets the existing web client continue to send chat until its mention UI is ready.
+
