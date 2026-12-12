@@ -84,7 +84,7 @@ Idempotency keys: purchases and contributions use the `Idempotency-Key` sent by 
 
 | Table | Purpose | Main columns | Constraints | Writes |
 |---|---|---|---|---|
-| `focus_sessions` | Focus sessions | `user_id`, `space_id`, `zone_id?`, `rhythm`, `rhythm_segments`, `started_at`, `last_seen_at`, `last_confirmed_at`, `ended_at`, `end_reason`, `focused_seconds`, `camera_focus_seconds?` | at most **one open session per user**; `ended_at` present ⇔ `end_reason` present | world |
+| `focus_sessions` | Focus sessions | `user_id`, `space_id`, `zone_id?`, `rhythm`, `rhythm_segments`, `started_at`, `last_seen_at`, `last_confirmed_at`, `ended_at`, `ended_bus_pending`, `end_reason`, `focused_seconds`, `camera_focus_seconds?` | at most **one open session per user**; `ended_at` present ⇔ `end_reason` present; `ended_bus_pending` is set with closure and cleared only after `focus.ended` is published | world |
 | `zone_visits` | One stay in a zone | `space_id`, `zone_id`, `user_id`, `entered_at`, `last_seen_at`, `left_at`, `left_bus_pending` | at most one open visit per `(user, space)`; indexes `(zone_id, entered_at)`, `(user_id, entered_at DESC)`. World sets `left_bus_pending` with the exit and clears it after publishing `zone.left` using the visit ID. | world |
 | `gathering_checks` | Retryable gathering closure checks | `zone_visit_id`, `due_at`, `completed_at`, `attempts` | One check per closed visit. A check stays pending until the worker finishes closure and reward publication. On failure the next attempt waits 5 seconds, doubling after each failure up to 5 minutes. | worker |
 | `gatherings` | Gatherings | `zone_id`, `started_at`, `ended_at`, `peak_members ≥ 3` | at most one open gathering per zone | worker |
@@ -100,6 +100,8 @@ Idempotency keys: purchases and contributions use the `Idempotency-Key` sent by 
 World updates `zone_visits.last_seen_at` of open visits in batches, at most once every 30 seconds. When world restarts: it closes every still-open `zone_visits`/`focus_sessions` of the space it is responsible for (`left_at` = `last_seen_at`, not smaller than `entered_at`; `ended_at` = the last time the connection was seen, `end_reason = 'disconnected'`) before accepting new connections.
 
 World also records `focus_sessions.last_seen_at` for connected sessions. Each entry of `rhythm_segments` records the rhythm, the cycle anchor, and when that rhythm began applying to the session, in epoch milliseconds for the timestamps. Recovery counts work across the segments up to the last-seen time and emits `focus.ended`. Rows from before these fields existed may use `updated_at` and the recorded rhythm anchored at the session start.
+
+On startup, world republishes every closed `focus_sessions` row with `ended_bus_pending = true`. The `focus.ended` BusEvent ID is the session ID, so a lost publish response can be retried without a second reward.
 
 ### Calendar
 
@@ -288,3 +290,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.17 (12/12/2026): `chat_messages.mention_all` stores whether the message mentions its full audience (`0022_chat_mention_all`; project owner requested, see `_decisions.md`).
 - v0.18 (12/12/2026): added Phase A reward recovery records, retry and retention rules, and Redis reward keys (`0023_phase_a_reward_recovery`; see `_decisions.md`).
 - v0.19 (12/12/2026): §3 and the `files` row name the worker's file cleanup as the only delete of `files` outside api (job requested in the #316 review; the project owner approved the files writer exception, see `_decisions.md`).
+- v0.20 (12/12/2026): `focus_sessions.ended_bus_pending` retains unpublished `focus.ended` events across a world restart (`0025_aberrant_northstar`), implementing the existing reward delivery rule in §3.

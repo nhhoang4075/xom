@@ -194,7 +194,10 @@ describe("api over HTTP", () => {
       const input = { method: "POST", json: { focusSessionId, checkId } };
       const path = "/me/focus-confirmations";
       expect((await client()(path, input)).status).toBe(401);
-      expect((await other.http(path, input)).status).toBe(404);
+      expect(await other.http(path, input)).toMatchObject({
+        status: 404,
+        body: { error: { message: "Focus session not found." } },
+      });
       expect((await owner.http(path, { ...input, json: { focusSessionId } })).status).toBe(400);
       expect(await owner.http(path, input)).toMatchObject({ status: 204, body: null });
       expect(received).toMatchObject([

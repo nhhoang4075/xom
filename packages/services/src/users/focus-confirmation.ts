@@ -16,7 +16,7 @@ export async function submitFocusConfirmation(
     .select({ id: focusSessions.id })
     .from(focusSessions)
     .where(and(eq(focusSessions.id, input.focusSessionId), eq(focusSessions.userId, userId)));
-  if (!session) throw notFound("Không tìm thấy phiên tập trung.");
+  if (!session) throw notFound("Focus session not found.");
   await deps.eventBus.publish({
     busEventId: deps.ids.uuid(),
     type: "focus.confirmed",

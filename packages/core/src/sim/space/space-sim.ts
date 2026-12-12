@@ -365,6 +365,16 @@ export class SpaceSim {
     return this.state.focusTrackers.get(userId)?.focusSessionId;
   }
 
+  isPendingFocusCheck(userId: string, focusSessionId: string, checkId: string): boolean {
+    const tracker = this.state.focusTrackers.get(userId);
+    return Boolean(
+      tracker &&
+        tracker.focusSessionId === focusSessionId &&
+        tracker.state.status === "checking" &&
+        tracker.pendingCheckId === checkId,
+    );
+  }
+
   hasAnyActiveFocus(): boolean {
     return this.state.focusTrackers.size > 0;
   }

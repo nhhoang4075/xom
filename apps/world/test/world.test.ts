@@ -1537,6 +1537,52 @@ describe("second tab and reconnect", () => {
   });
 });
 
+describe("focus confirmations", () => {
+  test("ignores a confirmation when the user has no active focus session", async () => {
+    const bus = new MemoryEventBus();
+    const infoMessages: string[] = [];
+    const focusSessionId = Bun.randomUUIDv7();
+    const checkId = Bun.randomUUIDv7();
+    const target = await startWorld({
+      config: {
+        appEnv: "test",
+        databaseUrl: "",
+        port: 0,
+        webOrigin: ORIGIN,
+        instance: "world-focus-confirm-no-session",
+      },
+      db: deps.db,
+      clock,
+      media: new FakeMediaProvider(),
+      bus,
+      userTopic: new MemoryUserTopic(),
+      timers: false,
+      logger: {
+        info: (message) => infoMessages.push(message),
+        warn() {},
+        error() {},
+      },
+    });
+    try {
+      await bus.publish({
+        busEventId: Bun.randomUUIDv7(),
+        type: "focus.confirmed",
+        v: 1,
+        t: clock.now().getTime(),
+        spaceId: null,
+        data: { focusSessionId, checkId, userId: Bun.randomUUIDv7() },
+      });
+    } finally {
+      await target.shutdown();
+    }
+
+    expect(infoMessages).toEqual([
+      `ignored focus.confirmed: focusSessionId=${focusSessionId} checkId=${checkId}`,
+    ]);
+    expect(bus.deadLetters()).toEqual([]);
+  });
+});
+
 describe("notifications", () => {
   test("notification.created reaches tabs on every world process through UserTopic", async () => {
     const env = await mkEnv();

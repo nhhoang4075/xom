@@ -64,6 +64,44 @@ export async function closeStaleFocusSessions(deps: Pick<Deps, "db">): Promise<C
   });
 }
 
+export async function listPendingFocusEndEvents(deps: Pick<Deps, "db">): Promise<ClosedFocusSession[]> {
+  const rows = await deps.db
+    .select()
+    .from(focusSessions)
+    .where(eq(focusSessions.endedBusPending, true))
+    .orderBy(focusSessions.endedAt, focusSessions.id);
+  return rows.flatMap((row) => {
+    if (!row.endedAt || !row.endReason) return [];
+    const focusedSeconds = row.focusedSeconds ?? 0;
+    return [
+      {
+        spaceId: row.spaceId,
+        fact: {
+          kind: "focus_ended" as const,
+          focusSessionId: row.id,
+          userId: row.userId,
+          rhythm: row.rhythm,
+          startedAt: row.startedAt.getTime(),
+          endedAt: row.endedAt.getTime(),
+          reason: row.endReason,
+          focusedSeconds,
+          focusedMinutes: Math.floor(focusedSeconds / 60),
+        },
+      },
+    ];
+  });
+}
+
+export async function markFocusEndEventPublished(
+  deps: Pick<Deps, "db">,
+  focusSessionId: string,
+): Promise<void> {
+  await deps.db
+    .update(focusSessions)
+    .set({ endedBusPending: false })
+    .where(and(eq(focusSessions.id, focusSessionId), eq(focusSessions.endedBusPending, true)));
+}
+
 export async function touchOpenFocusSessions(
   deps: Pick<Deps, "db">,
   value: { sessionIds: readonly string[]; at: Date },
@@ -165,6 +203,7 @@ export async function closeFocusSession(
     .update(focusSessions)
     .set({
       endedAt: sql`GREATEST(${focusSessions.startedAt}, ${iso}::timestamptz)`,
+      endedBusPending: true,
       endReason: v.endReason,
       focusedSeconds: Math.max(0, Math.floor(v.focusedSeconds)),
       updatedAt: v.endedAt,
