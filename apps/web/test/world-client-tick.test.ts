@@ -211,7 +211,7 @@ describe("WorldClient ack queue, resend and stop (spec/04 §2, §4)", () => {
     ws.onopen?.();
     ws.onmessage?.({ data: serverFrame(snapshot()) });
 
-    const cid = client.chat("space", "alo");
+    const cid = client.chat("space", "Hello @member", [OTHER_USER]);
     if (!cid) throw new Error("small chat frame was rejected");
     expect(client.pendingAckCount).toBe(1);
     expect(sentMessages(ws).filter((m) => m.type === "chat:send")).toHaveLength(1);
@@ -224,7 +224,7 @@ describe("WorldClient ack queue, resend and stop (spec/04 §2, §4)", () => {
     client.flushDueAcks();
     const sentChats = sentMessages(ws).filter((m) => m.type === "chat:send");
     expect(sentChats).toHaveLength(2);
-    expect(sentChats[1]?.type === "chat:send" && sentChats[1].clientMsgId).toBe(cid);
+    expect(sentChats[1]).toMatchObject({ type: "chat:send", clientMsgId: cid, mentions: [OTHER_USER] });
 
     ws.onmessage?.({ data: serverFrame({ type: "message:acked", clientMsgId: cid, refId: "m1", t: 2 }) });
     expect(client.pendingAckCount).toBe(0);

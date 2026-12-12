@@ -316,7 +316,7 @@ describe("world model", () => {
     expect(m.pendingChat).toHaveLength(0);
     expect(m.chat.map((c) => c.chatMessageId)).toEqual(["m1", "m2"]);
 
-    m.addPendingChat("cid-33333333", "space", "bị từ chối", 30);
+    m.addPendingChat("cid-33333333", "space", "bị từ chối", 30, [YOU]);
     m.apply(
       { type: "message:rejected", clientMsgId: "cid-33333333", refType: "chat:send", code: "rate_limited" },
       31,
@@ -326,7 +326,13 @@ describe("world model", () => {
     ]);
     expect(m.retryPendingChat("cid-33333333", "cid-44444444", 40)).toBe(true);
     expect(m.pendingChat).toMatchObject([
-      { clientMsgId: "cid-44444444", text: "bị từ chối", status: "sending", createdAt: 40 },
+      {
+        clientMsgId: "cid-44444444",
+        text: "bị từ chối",
+        status: "sending",
+        createdAt: 40,
+        mentions: [YOU],
+      },
     ]);
   });
 
