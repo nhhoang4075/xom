@@ -41,7 +41,12 @@ export interface PositionSample {
   x: number;
   y: number;
   t: number;
+  dir?: Dir;
+  moving?: boolean;
+  elevation?: number;
 }
+
+type AvatarStateSample = Pick<PositionSample, "dir" | "moving" | "elevation">;
 
 export interface PendingChatView {
   clientMsgId: string;
@@ -50,6 +55,9 @@ export interface PendingChatView {
   senderId: string;
   text: string;
   createdAt: number;
+  mentions: readonly string[];
+  mentionAll: boolean;
+  status: "sending" | "rejected";
 }
 
 export interface AvatarView {
@@ -137,19 +145,36 @@ export function positionAt(a: AvatarView, now: number): { x: number; y: number }
   return { x: last.x, y: last.y };
 }
 
-export function retarget(a: AvatarView, x: number, y: number, now: number): void {
+function stateSampleAt(a: AvatarView, now: number): PositionSample | undefined {
+  const renderTime = now - INTERPOLATION_DELAY_MS;
+  let selected = a.samples[0];
+  for (const sample of a.samples) {
+    if (sample.t > renderTime) break;
+    selected = sample;
+  }
+  return selected;
+}
+
+export function retarget(a: AvatarView, x: number, y: number, now: number, state?: AvatarStateSample): void {
   const last = a.samples[a.samples.length - 1];
   const far = last ? Math.hypot(x - last.x, y - last.y) > SNAP_DISTANCE_PX : false;
+  const sample: PositionSample = {
+    x,
+    y,
+    t: now,
+    dir: state?.dir ?? a.dir,
+    moving: state?.moving ?? a.moving,
+    elevation: state?.elevation ?? a.elevation,
+  };
   if (!last || far) {
-    a.samples = [{ x, y, t: now }];
+    a.samples = [sample];
   } else if (now <= last.t) {
-    last.x = x;
-    last.y = y;
+    Object.assign(last, sample);
   } else {
     if (now - last.t > DELTA_INTERVAL_MS * 1.5) {
-      a.samples.push({ x: last.x, y: last.y, t: now - DELTA_INTERVAL_MS });
+      a.samples.push({ ...last, t: now - DELTA_INTERVAL_MS });
     }
-    a.samples.push({ x, y, t: now });
+    a.samples.push(sample);
     if (a.samples.length > MAX_INTERPOLATION_SAMPLES) {
       a.samples = a.samples.slice(-MAX_INTERPOLATION_SAMPLES);
     }
@@ -172,7 +197,7 @@ function viewOf(av: Avatar, now: number): AvatarView {
     toX: av.x,
     toY: av.y,
     elevation: av.elevation,
-    samples: [{ x: av.x, y: av.y, t: now }],
+    samples: [{ x: av.x, y: av.y, t: now, dir: av.dir, moving: av.moving, elevation: av.elevation }],
   };
 }
 
@@ -259,7 +284,14 @@ export class WorldModel {
     return this.clock.hasOffset ? this.clock.serverNow(clientNow) : fallbackEpochMs;
   }
 
-  addPendingChat(clientMsgId: string, channel: "space" | "zone", text: string, now: number): void {
+  addPendingChat(
+    clientMsgId: string,
+    channel: "space" | "zone",
+    text: string,
+    now: number,
+    mentions: readonly string[] = [],
+    mentionAll = false,
+  ): void {
     if (this.pendingChat.some((p) => p.clientMsgId === clientMsgId)) return;
     this.pendingChat = [
       ...this.pendingChat,
@@ -270,8 +302,23 @@ export class WorldModel {
         senderId: this.selfUserId,
         text,
         createdAt: now,
+        mentions: [...mentions],
+        mentionAll,
+        status: "sending",
       },
     ];
+  }
+
+  retryPendingChat(oldClientMsgId: string, newClientMsgId: string, now: number): boolean {
+    const pending = this.pendingChat.find((item) => item.clientMsgId === oldClientMsgId);
+    if (!pending) return false;
+    this.pendingChat = this.pendingChat.map((item) =>
+      item.clientMsgId === oldClientMsgId
+        ? { ...item, clientMsgId: newClientMsgId, createdAt: now, status: "sending" }
+        : item,
+    );
+    if (this.lastRejected?.refType === "chat:send") this.lastRejected = null;
+    return true;
   }
 
   positionOf(a: AvatarView, now: number): { x: number; y: number } {
@@ -279,16 +326,17 @@ export class WorldModel {
     return positionAt(a, now);
   }
 
-  elevationOf(a: AvatarView): number {
+  elevationOf(a: AvatarView, now = this.localNow): number {
     if (this.predictor && a.shortId === this.selfShortId && this.ready)
       return this.predictor.simulated.elevation;
-    return a.elevation;
+    return stateSampleAt(a, now)?.elevation ?? a.elevation;
   }
 
-  poseOf(a: AvatarView): { dir: Dir; moving: boolean } {
+  poseOf(a: AvatarView, now = this.localNow): { dir: Dir; moving: boolean } {
     const own = this.predictor && a.shortId === this.selfShortId && this.ready ? this.predictor : null;
-    if (!own?.facing) return { dir: a.dir, moving: a.moving };
-    return { dir: own.facing, moving: own.moving };
+    if (own?.facing) return { dir: own.facing, moving: own.moving };
+    const sample = stateSampleAt(a, now);
+    return { dir: sample?.dir ?? a.dir, moving: sample?.moving ?? a.moving };
   }
 
   private mapZoneIdOf(snapshotZoneId: string | null): string | null {
@@ -404,12 +452,14 @@ export class WorldModel {
           if (!a) continue;
           if (shortId === this.selfShortId && Math.hypot(x - a.toX, y - a.toY) > SNAP_DISTANCE_PX)
             this.unstuck();
-          retarget(a, x, y, now);
+          const dir = dirFromState(state);
+          const moving = (state & 4) !== 0;
+          retarget(a, x, y, now, { dir, moving, elevation });
           a.elevation = elevation;
           if (shortId === this.selfShortId)
             this.predictor?.reconcile(x, y, msg.tick, this.mapZoneIdOf(a.zoneId), now, elevation);
-          a.dir = dirFromState(state);
-          a.moving = (state & 4) !== 0;
+          a.dir = dir;
+          a.moving = moving;
         }
         return "positions";
       }
@@ -548,6 +598,7 @@ export class WorldModel {
         const pending = this.pendingChat.find((p) => p.clientMsgId === msg.clientMsgId);
         if (!pending) return "none";
         this.pendingChat = this.pendingChat.filter((p) => p.clientMsgId !== msg.clientMsgId);
+        if (this.lastRejected?.refType === "chat:send") this.lastRejected = null;
         if (msg.refId && !this.chat.some((c) => c.chatMessageId === msg.refId)) {
           this.pushChat({
             chatMessageId: msg.refId,
@@ -557,6 +608,7 @@ export class WorldModel {
             senderId: pending.senderId,
             toUserId: null,
             text: pending.text,
+            mentions: [],
             fileId: null,
             t: msg.t,
           });
@@ -565,7 +617,9 @@ export class WorldModel {
       }
       case "message:rejected": {
         if (msg.clientMsgId) {
-          this.pendingChat = this.pendingChat.filter((p) => p.clientMsgId !== msg.clientMsgId);
+          this.pendingChat = this.pendingChat.map((pending) =>
+            pending.clientMsgId === msg.clientMsgId ? { ...pending, status: "rejected" } : pending,
+          );
         }
         this.lastRejected = {
           refType: msg.refType,

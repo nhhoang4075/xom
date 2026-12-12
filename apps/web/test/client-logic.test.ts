@@ -152,11 +152,17 @@ describe("world model", () => {
     expect(m.avatars.size).toBe(2);
   });
 
-  test("delta carries the elevation decided by the server", () => {
+  test("position, pose and elevation use the same interpolation delay", () => {
     const m = new WorldModel();
     m.apply(snapshot(), 0);
-    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[2, 232, 100, 1, 0]] } as ServerMessage, 1000);
-    expect(m.byUser(YOU)?.elevation).toBe(1);
+    m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[2, 232, 100, 1, 6]] } as ServerMessage, 1000);
+    const you = m.byUser(YOU);
+    if (!you) throw new Error("missing remote avatar");
+    expect(you.elevation).toBe(1);
+    expect(m.poseOf(you, 1000 + INTERPOLATION_DELAY_MS - 1)).toEqual({ dir: "down", moving: false });
+    expect(m.elevationOf(you, 1000 + INTERPOLATION_DELAY_MS - 1)).toBe(0);
+    expect(m.poseOf(you, 1000 + INTERPOLATION_DELAY_MS)).toEqual({ dir: "right", moving: true });
+    expect(m.elevationOf(you, 1000 + INTERPOLATION_DELAY_MS)).toBe(1);
   });
 
   test("interpolation slides across buffered updates ~100 ms behind and snaps on teleport", () => {
@@ -278,7 +284,7 @@ describe("world model", () => {
     expect(m.chat.map((c) => c.chatMessageId)).toEqual(["a", "b"]);
   });
 
-  test("pending chat clears on chat:message, promotes on message:acked, drops on message:rejected", () => {
+  test("pending chat clears on success and stays visible for retry after rejection", () => {
     const m = new WorldModel();
     m.apply(snapshot(), 0);
     m.addPendingChat("cid-11111111", "space", "xin chào", 10);
@@ -315,7 +321,13 @@ describe("world model", () => {
       { type: "message:rejected", clientMsgId: "cid-33333333", refType: "chat:send", code: "rate_limited" },
       31,
     );
-    expect(m.pendingChat).toHaveLength(0);
+    expect(m.pendingChat).toMatchObject([
+      { clientMsgId: "cid-33333333", text: "bị từ chối", status: "rejected" },
+    ]);
+    expect(m.retryPendingChat("cid-33333333", "cid-44444444", 40)).toBe(true);
+    expect(m.pendingChat).toMatchObject([
+      { clientMsgId: "cid-44444444", text: "bị từ chối", status: "sending", createdAt: 40 },
+    ]);
   });
 
   test("estimatedServerNow uses pong clock offset once measured", () => {

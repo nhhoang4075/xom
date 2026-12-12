@@ -190,6 +190,12 @@ describe("WorldClient close reason (spec/04 §2)", () => {
 });
 
 describe("WorldClient ack queue, resend and stop (spec/04 §2, §4)", () => {
+  test("rejects an oversized encoded chat before adding it to the ack queue", () => {
+    client = new WorldClient(SPACE_ID, { onMessage: () => {}, onPong: () => {}, onStatus: () => {} });
+    expect(client.chat("space", "語".repeat(1500))).toBeNull();
+    expect(client.pendingAckCount).toBe(0);
+  });
+
   test("resends unacked messages after 5 seconds and clears on message:acked", async () => {
     let clock = 1_000;
     client = new WorldClient(
@@ -206,6 +212,7 @@ describe("WorldClient ack queue, resend and stop (spec/04 §2, §4)", () => {
     ws.onmessage?.({ data: serverFrame(snapshot()) });
 
     const cid = client.chat("space", "alo");
+    if (!cid) throw new Error("small chat frame was rejected");
     expect(client.pendingAckCount).toBe(1);
     expect(sentMessages(ws).filter((m) => m.type === "chat:send")).toHaveLength(1);
 
@@ -251,5 +258,25 @@ describe("WorldClient ack queue, resend and stop (spec/04 §2, §4)", () => {
     client?.stop();
     client?.stop();
     expect(sentMessages(ws).filter((m) => m.type === "space:leave")).toHaveLength(1);
+  });
+
+  test("starts a new connection after pagehide stops the client for bfcache", async () => {
+    const ws1 = await joinWithSnapshot();
+    const clientMsgId = client?.chat("space", "gửi sau khi quay lại");
+    if (!clientMsgId) throw new Error("small chat frame was rejected");
+    client?.stop();
+    expect(client?.pendingAckCount).toBe(1);
+
+    client?.start();
+    await waitForSocket(2);
+    const ws2 = FakeSocket.instances.at(-1);
+    if (!ws2) throw new Error("resumed socket is missing");
+    ws2.readyState = FakeSocket.OPEN;
+    ws2.onopen?.();
+    ws2.onmessage?.({ data: serverFrame(snapshot()) });
+
+    expect(sentMessages(ws1).some((message) => message.type === "space:leave")).toBe(true);
+    const resent = sentMessages(ws2).find((message) => message.type === "chat:send");
+    expect(resent?.type === "chat:send" ? resent.clientMsgId : undefined).toBe(clientMsgId);
   });
 });

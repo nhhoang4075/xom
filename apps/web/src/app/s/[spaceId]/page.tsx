@@ -79,6 +79,7 @@ export default function SpacePage() {
   const dmStore = useMemo(() => new DmThreadStore(), []);
   const [dmTarget, setDmTarget] = useState<{ user: UserSummary; nonce: number } | null>(null);
   const clientRef = useRef<WorldClient | null>(null);
+  const idlePresenceRef = useRef<IdlePresence | null>(null);
   const heldKeys = useMemo(() => new HeldKeys(), []);
   const [tableTennis, setTableTennis] = useState<TableTennisMatch | null>(null);
   const tableTennisRef = useRef<TableTennisMatch | null>(null);
@@ -328,6 +329,9 @@ export default function SpacePage() {
             client.send({ type: "table_tennis:leave", matchId: pendingTableTennisLeave.current });
           dmStore.setSelfUserId(model.selfUserId);
           tickRunner.resync();
+          const desiredPresence = idlePresenceRef.current?.current;
+          if (desiredPresence && model.self?.presence !== desiredPresence)
+            clientRef.current?.setPresence(desiredPresence);
         }
         if (change === "state") {
           rerender();
@@ -358,14 +362,19 @@ export default function SpacePage() {
     clientRef.current = client;
     client.start();
     const leaveOnUnload = () => client.stop();
+    const resumeFromBfcache = (event: PageTransitionEvent) => {
+      if (event.persisted) client.start();
+    };
     window.addEventListener("pagehide", leaveOnUnload);
     window.addEventListener("beforeunload", leaveOnUnload);
+    window.addEventListener("pageshow", resumeFromBfcache);
     if (process.env.NODE_ENV !== "production") {
       (window as unknown as { __xom?: unknown }).__xom = { model, client };
     }
     return () => {
       window.removeEventListener("pagehide", leaveOnUnload);
       window.removeEventListener("beforeunload", leaveOnUnload);
+      window.removeEventListener("pageshow", resumeFromBfcache);
       client.stop();
       clientRef.current = null;
     };
@@ -387,6 +396,7 @@ export default function SpacePage() {
   useEffect(() => {
     if (!me) return;
     const tracker = new IdlePresence(Date.now());
+    idlePresenceRef.current = tracker;
     const onActivity = () => {
       const next = tracker.recordActivity(Date.now());
       if (next) clientRef.current?.setPresence(next);
@@ -396,12 +406,15 @@ export default function SpacePage() {
       if (next) clientRef.current?.setPresence(next);
     }, IDLE_CHECK_MS);
     window.addEventListener("pointerdown", onActivity);
+    window.addEventListener("pointermove", onActivity, { passive: true });
     window.addEventListener("keydown", onActivity);
     window.addEventListener("wheel", onActivity, { passive: true });
     window.addEventListener("touchstart", onActivity, { passive: true });
     return () => {
       clearInterval(timer);
+      if (idlePresenceRef.current === tracker) idlePresenceRef.current = null;
       window.removeEventListener("pointerdown", onActivity);
+      window.removeEventListener("pointermove", onActivity);
       window.removeEventListener("keydown", onActivity);
       window.removeEventListener("wheel", onActivity);
       window.removeEventListener("touchstart", onActivity);
@@ -662,10 +675,24 @@ export default function SpacePage() {
                   }
                   onSend={(ch, text, mentions, mentionAll) => {
                     const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll);
-                    if (clientMsgId) {
-                      model.addPendingChat(clientMsgId, ch, text, Date.now());
-                      rerender();
-                    }
+                    if (!clientMsgId) return false;
+                    model.addPendingChat(clientMsgId, ch, text, Date.now(), mentions, mentionAll);
+                    rerender();
+                    return true;
+                  }}
+                  onRetry={(failedClientMsgId) => {
+                    const failed = model.pendingChat.find(
+                      (pending) => pending.clientMsgId === failedClientMsgId,
+                    );
+                    if (!failed) return;
+                    const clientMsgId = clientRef.current?.chat(
+                      failed.channel,
+                      failed.text,
+                      failed.mentions,
+                      failed.mentionAll,
+                    );
+                    if (!clientMsgId) return;
+                    if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();
                   }}
                   zoneName={zone?.name}
                   visible={panel === "chat"}

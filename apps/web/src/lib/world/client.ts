@@ -5,6 +5,7 @@ import {
   PROTOCOL_VERSION,
   type ServerMessage,
 } from "@xom/protocol";
+import { MAX_CLIENT_FRAME_BYTES } from "@xom/protocol/codec";
 import { api } from "#src/lib/api/endpoints.ts";
 import { AckQueue, isAckable } from "#src/lib/world/ack-queue.ts";
 import { reconnectDelay } from "#src/lib/world/backoff.ts";
@@ -41,6 +42,7 @@ export class WorldClient {
   private pingTimer: ReturnType<typeof setInterval> | undefined;
   private readonly ackQueue = new AckQueue();
   private readonly now: () => number;
+  private generation = 0;
 
   constructor(
     private spaceId: string,
@@ -55,14 +57,18 @@ export class WorldClient {
   }
 
   start(): void {
-    void this.connect();
+    if (!this.stopped && this.generation > 0) return;
+    this.stopped = false;
+    this.attempt = 0;
+    const generation = ++this.generation;
+    void this.connect(generation);
   }
 
   stop(): void {
     if (this.stopped) return;
     this.stopped = true;
+    this.generation++;
     this.joined = false;
-    this.ackQueue.clear();
     clearTimeout(this.reconnectTimer);
     clearInterval(this.pingTimer);
     const ws = this.ws;
@@ -102,22 +108,31 @@ export class WorldClient {
     return this.sendRaw({ type: "avatar:unstuck", clientMsgId });
   }
 
-  chat(channel: "space" | "zone", text: string, mentions: readonly string[] = [], mentionAll = false): string {
+  chat(
+    channel: "space" | "zone",
+    text: string,
+    mentions: readonly string[] = [],
+    mentionAll = false,
+  ): string | null {
     const clientMsgId = crypto.randomUUID();
-    this.send({
-      type: "chat:send",
+    const msg = {
+      type: "chat:send" as const,
       clientMsgId,
       channel,
       text,
       ...(mentions.length > 0 ? { mentions: [...mentions] } : {}),
       ...(mentionAll ? { mentionAll: true } : {}),
-    });
+    };
+    if (frame(msg).byteLength > MAX_CLIENT_FRAME_BYTES) return null;
+    this.send(msg);
     return clientMsgId;
   }
 
   dm(toUserId: string, text: string, clientMsgId: string): boolean {
     if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
-    return this.send({ type: "chat:send", clientMsgId, channel: "dm", toUserId, text });
+    const msg = { type: "chat:send" as const, clientMsgId, channel: "dm" as const, toUserId, text };
+    if (frame(msg).byteLength > MAX_CLIENT_FRAME_BYTES) return false;
+    return this.send(msg);
   }
 
   lockZone(): string {
@@ -159,8 +174,8 @@ export class WorldClient {
     return true;
   }
 
-  private async connect(): Promise<void> {
-    if (this.stopped) return;
+  private async connect(generation: number): Promise<void> {
+    if (this.stopped || generation !== this.generation) return;
     this.events.onStatus(this.attempt === 0 ? "connecting" : "reconnecting");
     this.joined = false;
     this.retryable = true;
@@ -173,25 +188,28 @@ export class WorldClient {
       u.searchParams.set("token", t.connectionToken);
       url = u.toString();
     } catch (e) {
+      if (this.stopped || generation !== this.generation) return;
       const status = (e as { status?: number }).status;
       if (status === 401 || status === 403 || status === 404) {
         this.ackQueue.clear();
         this.events.onStatus("closed", status === 404 ? "not_found" : "forbidden");
         return;
       }
-      this.scheduleReconnect();
+      this.scheduleReconnect(generation);
       return;
     }
-    if (this.stopped) return;
+    if (this.stopped || generation !== this.generation) return;
 
     const ws = new WebSocket(url);
     ws.binaryType = "arraybuffer";
     this.ws = ws;
     ws.onopen = () => {
+      if (this.stopped || generation !== this.generation) return;
       ws.send(frame({ type: "space:join", spaceId: this.spaceId, protocolVersion: PROTOCOL_VERSION }));
       this.sendPing();
     };
     ws.onmessage = (ev) => {
+      if (this.stopped || generation !== this.generation) return;
       if (!(ev.data instanceof ArrayBuffer)) return;
       const r = decodeServerMessage(ev.data);
       if (!r.ok) {
@@ -228,7 +246,7 @@ export class WorldClient {
       this.events.onMessage(msg);
     };
     ws.onclose = () => {
-      if (this.ws !== ws) return;
+      if (this.ws !== ws || generation !== this.generation) return;
       this.ws = null;
       this.joined = false;
       clearInterval(this.pingTimer);
@@ -238,7 +256,7 @@ export class WorldClient {
         this.events.onStatus("closed", this.closingReason ?? "not_retryable");
         return;
       }
-      this.scheduleReconnect();
+      this.scheduleReconnect(generation);
     };
     ws.onerror = () => {};
     clearInterval(this.pingTimer);
@@ -252,10 +270,13 @@ export class WorldClient {
     this.sendRaw({ type: "connection:ping", clientT: Math.round(this.now()) });
   }
 
-  private scheduleReconnect(): void {
-    if (this.stopped) return;
+  private scheduleReconnect(generation: number): void {
+    if (this.stopped || generation !== this.generation) return;
     const delay = reconnectDelay(this.attempt++, { retryAfterMs: this.retryAfterMs });
     this.events.onStatus("reconnecting");
-    this.reconnectTimer = setTimeout(() => void this.connect(), delay);
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      void this.connect(generation);
+    }, delay);
   }
 }
