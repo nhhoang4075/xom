@@ -16,7 +16,7 @@ const match: TableTennisMatch = {
   deadline: null,
 };
 
-test("the table tennis dialog sends keyboard aim, shows results, and offers rematch and leave", async () => {
+test("the table tennis court accepts keyboard and touch input and offers rematch and leave", async () => {
   const browser = new Window({ url: "http://localhost" });
   const globals: Record<string, unknown> = {
     window: browser,
@@ -75,17 +75,63 @@ test("the table tennis dialog sends keyboard aim, shows results, and offers rema
     });
     await Bun.sleep(85);
     expect(aim).toContain(560);
+    expect(browser.document.querySelector("[role=status]")?.textContent?.trim()).toBe("");
+    expect(browser.document.querySelectorAll("[data-filled]").length).toBe(5);
+    expect(browser.document.body.textContent).not.toContain("!");
+
+    await act(async () => {
+      input.dispatchEvent(
+        new browser.KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true }),
+      );
+    });
+    await Bun.sleep(85);
+    expect(aim.at(-1)).toBe(500);
+
+    let captured = false;
+    Object.defineProperties(input, {
+      getBoundingClientRect: { value: () => ({ left: 30, width: 250 }) },
+      setPointerCapture: {
+        value: () => {
+          captured = true;
+        },
+      },
+      hasPointerCapture: { value: () => captured },
+    });
+    await act(async () => {
+      input.dispatchEvent(
+        new browser.PointerEvent("pointerdown", {
+          pointerId: 3,
+          pointerType: "touch",
+          isPrimary: true,
+          clientX: 155,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      input.dispatchEvent(
+        new browser.PointerEvent("pointermove", {
+          pointerId: 3,
+          pointerType: "touch",
+          isPrimary: true,
+          clientX: 230,
+          bubbles: true,
+        }),
+      );
+    });
+    expect(captured).toBe(true);
+    await Bun.sleep(85);
+    expect(aim.at(-1)).toBe(800);
 
     await act(async () => root.render(render(match, false)));
     expect(input.disabled).toBe(true);
-    expect(browser.document.querySelector("[role=status]")?.textContent).toContain("Mất kết nối");
+    expect(browser.document.querySelector("[role=status]")?.textContent).toContain("Đang kết nối lại");
 
     await act(async () => root.render(render({ ...match, phase: "result", winner: "north" })));
-    expect(browser.document.querySelector("[role=status]")?.textContent).toBe("Bạn thắng!");
+    expect(browser.document.querySelector("[role=status]")?.textContent).toBe("Bạn thắng");
     const buttons = [...browser.document.querySelectorAll("button")];
     await act(async () => {
       buttons.find((b) => b.textContent === "Chơi lại")?.click();
-      buttons.find((b) => b.textContent === "Rời bàn")?.click();
+      buttons.find((b) => b.getAttribute("aria-label") === "Rời bàn")?.click();
     });
     expect(rematches).toEqual([match.matchId]);
     expect(leaves).toBe(1);

@@ -16,6 +16,8 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `chat/` | Presentational parts of the chat panel: `ChatMessageList` (grouped bubbles, times, hover/focus delete with a confirm dialog, "Tin đã bị xoá"), `ChatComposer` with the `@` suggestion popup (`MentionSuggest`), `MessageText` (mention chips), `DmThreadList` and `DmConversation` for the Trực tiếp tab. They take data and callbacks as props. |
 | `member-panel.tsx` | `MemberPanel`: members grouped by room, lobby and not in the xóm, with a name search. |
 | `knock-card.tsx` | `KnockCard` and `KnockItem`: pending requests to enter a locked room, with accept and decline; the timeout comes from `KNOCK_TTL_MS` in `@xom/core/rules`. |
+| `interact-prompt.tsx` | `InteractPrompt`: floating prompt next to nearby map interactables (keyboard `E` shortcut on desktop, 44 px icon button on touch devices for table tennis). |
+| `table-tennis-dialog.tsx` | `TableTennisDialog`: overhead casual table tennis dialog with scoreboard (including visual progress-to-7 pips and serving indicator), court, and a dedicated touch glide rail below the court for unobstructed phone play. |
 | `hud/` | Heads-up display pieces (dock, side panel, room chip, notices). See its README. |
 
 ## Notes

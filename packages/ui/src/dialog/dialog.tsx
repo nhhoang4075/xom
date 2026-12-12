@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type { ReactElement, ReactNode } from "react";
-import { Button } from "#src/button/button.tsx";
+import { Button, type ButtonSize } from "#src/button/button.tsx";
 import { Icon } from "#src/icon/icon.tsx";
 import { DialogLayerContext } from "#src/shared/dialog-layer.ts";
 import { useOverflowing } from "./use-overflowing.ts";
@@ -26,6 +26,7 @@ export type DialogProps = {
   onOpenChange?: (open: boolean) => void;
   actions?: ReactNode;
   closeLabel?: string;
+  closeButtonSize?: ButtonSize;
   children?: ReactNode;
 };
 
@@ -39,6 +40,7 @@ export function Dialog({
   onOpenChange,
   actions,
   closeLabel = "Đóng",
+  closeButtonSize = "sm",
   children,
 }: DialogProps) {
   const returnFocus = useReturnFocus();
@@ -79,7 +81,12 @@ export function Dialog({
               ) : null}
               {actions ? <div className="xom-dialog-actions">{actions}</div> : null}
               <DialogPrimitive.Close asChild>
-                <Button variant="icon" size="sm" className="xom-dialog-close" aria-label={closeLabel}>
+                <Button
+                  variant="icon"
+                  size={closeButtonSize}
+                  className="xom-dialog-close"
+                  aria-label={closeLabel}
+                >
                   <Icon icon={X} size={16} />
                 </Button>
               </DialogPrimitive.Close>
