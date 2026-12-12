@@ -1,12 +1,14 @@
 "use client";
 
 import type { ChatMessageDto, Member, Space } from "@xom/protocol";
-import { Button, Icon, SegmentedControl } from "@xom/ui";
-import { CornerDownLeft, Trash2 } from "lucide-react";
-import { type KeyboardEvent, type SubmitEvent, useEffect, useRef, useState } from "react";
+import { SegmentedControl } from "@xom/ui";
+import { useEffect, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import type { ChatListMessage, MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import { ChatComposer } from "./chat/chat-composer.tsx";
+import { ChatMessageList } from "./chat/chat-message-list.tsx";
 import styles from "./chat-panel.module.css";
 import { DmHistoryView } from "./dm-history-view.tsx";
 
@@ -36,14 +38,13 @@ export function ChatPanel({
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
-  const endRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const zoneId = model.selfZoneId;
   const channel: "space" | "zone" | "direct" =
     tab === "direct" ? "direct" : tab === "zone" && zoneId ? "zone" : "space";
 
   const names = new Map(members.map((m) => [m.user.userId, m.user.displayName]));
   for (const a of model.avatars.values()) names.set(a.userId, a.displayName);
+  const photos = new Map(members.map((m) => [m.user.userId, m.user.photoKey]));
 
   useEffect(() => {
     if (!visible || channel === "direct" || !spaceId) return;
@@ -77,40 +78,38 @@ export function ChatPanel({
     channel === "zone" ? c.channel === "zone" && c.zoneId === zoneId : c.channel === "space",
   );
   const seen = new Set<string>();
-  const combined: { chatMessageId: string; senderId: string; senderName: string; text: string }[] = [];
+  const combined: ChatListMessage[] = [];
   for (const item of history) {
-    if (deletedIds.has(item.chatMessageId) || seen.has(item.chatMessageId)) continue;
+    if (seen.has(item.chatMessageId)) continue;
     seen.add(item.chatMessageId);
     combined.push({
-      chatMessageId: item.chatMessageId,
+      id: item.chatMessageId,
       senderId: item.sender.userId,
       senderName: item.sender.displayName,
+      senderPhotoKey: item.sender.photoKey,
       text: item.text,
+      sentAt: Date.parse(item.createdAt),
+      deleted: deletedIds.has(item.chatMessageId),
     });
   }
   for (const c of liveShown) {
-    if (deletedIds.has(c.chatMessageId) || seen.has(c.chatMessageId)) continue;
+    if (seen.has(c.chatMessageId)) continue;
     seen.add(c.chatMessageId);
     combined.push({
-      chatMessageId: c.chatMessageId,
+      id: c.chatMessageId,
       senderId: c.senderId,
       senderName: names.get(c.senderId) ?? "Ai đó",
+      senderPhotoKey: photos.get(c.senderId) ?? null,
       text: c.text,
+      sentAt: c.t,
+      deleted: deletedIds.has(c.chatMessageId),
     });
   }
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when the visible list grows or the panel opens
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [combined.length, channel, visible]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: resize the composer when the text changes
-  useEffect(() => {
-    const input = inputRef.current;
-    if (!input) return;
-    input.style.height = "auto";
-    input.style.height = `${input.scrollHeight}px`;
-  }, [text]);
+  const mentionCandidates: MentionCandidate[] = members
+    .filter((m) => m.user.userId !== model.selfUserId)
+    .map((m) => ({ userId: m.user.userId, displayName: m.user.displayName, photoKey: m.user.photoKey }));
+  const mentionNames = members.map((m) => m.user.displayName);
 
   async function loadOlder() {
     if (!nextCursor || loadingHistory || channel === "direct") return;
@@ -148,17 +147,6 @@ export function ChatPanel({
     setText("");
   }
 
-  function submit(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
-    send();
-  }
-
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-    e.preventDefault();
-    send();
-  }
-
   const rejected = model.lastRejected?.refType === "chat:send" ? model.lastRejected : null;
   const canDeleteOthers = myRole === "owner" || myRole === "admin";
 
@@ -181,72 +169,27 @@ export function ChatPanel({
         <DmHistoryView selfUserId={model.selfUserId} visible={visible && channel === "direct"} />
       ) : (
         <>
-          <div className={styles.messages} data-testid="messages">
-            {nextCursor ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={loadingHistory}
-                onClick={() => void loadOlder()}
-              >
-                {loadingHistory ? "Đang tải…" : "Tải thêm tin cũ"}
-              </Button>
-            ) : null}
-            {!loadingHistory && combined.length === 0 ? (
-              <p className={styles.empty}>Chưa có tin nhắn.</p>
-            ) : null}
-            {combined.map((c) => {
-              const mine = c.senderId === model.selfUserId;
-              return (
-                <div className={styles.message} data-mine={mine || undefined} key={c.chatMessageId}>
-                  {mine ? null : <span className={styles.author}>{c.senderName}</span>}
-                  <div className={styles.bubbleRow}>
-                    <p className={styles.bubble}>{c.text}</p>
-                    {mine || canDeleteOthers ? (
-                      <button
-                        type="button"
-                        className={styles.deleteBtn}
-                        aria-label="Xoá tin nhắn"
-                        onClick={() => void removeMessage(c.chatMessageId)}
-                      >
-                        <Icon icon={Trash2} size={16} />
-                      </button>
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })}
-            <div ref={endRef} />
-          </div>
+          <ChatMessageList
+            messages={combined}
+            selfUserId={model.selfUserId}
+            canDeleteOthers={canDeleteOthers}
+            mentionNames={mentionNames}
+            loading={loadingHistory}
+            loadOlder={nextCursor ? () => void loadOlder() : undefined}
+            emptyTitle="Chưa có tin nhắn"
+            emptyHint={channel === "zone" ? "Hãy chào mọi người trong phòng." : "Hãy chào cả xóm."}
+            onDelete={(id) => void removeMessage(id)}
+            scrollKey={channel}
+          />
           {historyError ? <p className={styles.error}>{historyError}</p> : null}
           {rejected ? <p className={styles.error}>{formatChatError(rejected)}</p> : null}
-          <form className={styles.form} onSubmit={submit}>
-            <textarea
-              ref={inputRef}
-              className={styles.input}
-              aria-label="Tin nhắn"
-              rows={1}
-              value={text}
-              maxLength={2000}
-              placeholder={channel === "zone" ? `Nhắn tới ${zoneName ?? "phòng"}` : "Nhắn cả xóm"}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={onKeyDown}
-            />
-            {text.trim() ? (
-              <Button
-                type="submit"
-                variant="icon"
-                size="sm"
-                aria-label="Gửi"
-                tooltip="Gửi"
-                shortcut="Enter"
-                className={styles.send}
-              >
-                <Icon icon={CornerDownLeft} />
-              </Button>
-            ) : null}
-          </form>
+          <ChatComposer
+            value={text}
+            onChange={setText}
+            onSubmit={send}
+            candidates={mentionCandidates}
+            placeholder={channel === "zone" ? `Nhắn tới ${zoneName ?? "phòng"}` : "Nhắn cả xóm"}
+          />
         </>
       )}
     </>
