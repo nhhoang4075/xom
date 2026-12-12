@@ -291,7 +291,7 @@ Shared rhythm (`ZoneRhythm`, Redis `rhythm:{zoneId}`):
 | Turn off | `rhythm:stop` | The person who started it, Owner/Admin, or anyone in the zone once the starter has left (`02-domain.md` §2.1); an empty zone turns it off by itself |
 | State | `rhythm:state {zoneId, zoneRhythm}` | Sent to people in the zone whenever it changes (start, stop, join, leave, phase change). The client counts down by itself from `startedAt`; `phase`, `phaseEndsAt` for quick display. Break time: the client opens the mic by itself if `UserSettings.focus.unmuteOnBreak` |
 
-Joining a shared rhythm (`rhythm:join`, or the rhythm that starts for its starter) also starts a focus session that follows the zone's cycle when the person has none (`02-domain.md` §4.2); an existing session keeps its own ids and takes the zone's rhythm. The user setting `focus.joinSharedRhythm` (ask every time, always join, never join) decides whether the web sends `rhythm:join`; the server never joins a person by itself.
+Joining a shared rhythm (`rhythm:join`, or the rhythm that starts for its starter) also starts a focus session that follows the zone's cycle when the person has none (`02-domain.md` §4.2); an existing session keeps its own ids and takes the zone's rhythm. The user setting `focus.autoJoinZoneRhythm` (ask every time, always join, never join) decides whether the web sends `rhythm:join`; the server never joins a person by itself.
 
 ## 11. Items, areas, wallets, documents, events, thanks
 
