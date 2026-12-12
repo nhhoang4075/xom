@@ -9,11 +9,12 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 | `index.ts` | Exports the `consumers` array registered by `main.ts`. |
 | `gathering-rewards.ts` | Records a close check in PostgreSQL before acknowledging the exit. Uses the persisted exit timestamp to schedule or run it after the two-minute dip tolerance. |
 | `collab-rewards.ts` | Checks committed whiteboard update evidence when a batch arrives after its gathering has closed. Gathering closure checks evidence committed earlier. |
+| `chat-mention-notifier.ts` | Consumes `chat.sent` and creates a mention notification for each eligible recipient. |
 
 ## Adding a consumer
 
 1. Create one file here, built with `defineConsumer` from `#src/consumer.ts`. Give it a unique `name` and a non-empty `types` list of BusEvent types from `@xom/protocol/bus`.
-2. Make `handle` idempotent: record the `busEventId` it has applied and skip events it has already seen (the record must be written through `packages/services`). Redelivery is normal (see `../README.md`).
+2. Make `handle` idempotent: key its writes on `event.busEventId` or a key derived from it. Redelivery is normal (see `../README.md`).
 3. Let `handle` throw on failure, so the event is redelivered. Do not swallow the error.
 4. Add the consumer to the `consumers` array in `index.ts`.
 5. Do all DB writes through `packages/services`; the worker does not import `drizzle-orm`.
@@ -24,4 +25,4 @@ Phase A adds the focus reward when F-FOC-01 emits `focus.ended`.
 
 ## Testing
 
-The registry and dispatch are covered by `test/consumer.test.ts`. The worker reward flow is covered by `test/consumers/rewards.test.ts`.
+The registry and dispatch are covered by `test/consumer.test.ts`. The worker reward flow is covered by `test/consumers/rewards.test.ts`; mention notification creation and replay by `test/chat-mention-notifier.test.ts`.

@@ -1,4 +1,5 @@
 import { createEventBus, createJobQueue, createRewardCapStore, randomIds, wallClock } from "@xom/adapters";
+
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";

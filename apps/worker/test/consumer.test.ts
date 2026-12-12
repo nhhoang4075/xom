@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+
 import { MemoryEventBus, MemoryRewardCapStore, randomIds } from "@xom/adapters";
+
 import type { BusEvent } from "@xom/protocol/bus";
 import { defineConsumer, registerConsumers, startConsumers, type WorkerDeps } from "#src/consumer.ts";
 

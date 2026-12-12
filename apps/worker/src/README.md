@@ -1,6 +1,6 @@
 # apps/worker
 
-Purpose: reads the EventBus as consumer group `worker` and applies the reward, reminder and gathering rules to each event. Every database write goes through `packages/services`. Spec: `spec/03-architecture.md` §2 and §6, `spec/04-realtime.md` §13.
+Purpose: reads the EventBus as consumer group `worker` and applies worker rules, including chat mention notifications. Every database write goes through `packages/services`. Spec: `spec/03-architecture.md` §2 and §6, `spec/04-realtime.md` §13.
 
 ## Files
 
@@ -8,7 +8,8 @@ Purpose: reads the EventBus as consumer group `worker` and applies the reward, r
 | --- | --- |
 | `main.ts` | Entry point: loads config, opens the DB, creates the bus, starts the consumers, and stops them on SIGINT/SIGTERM. |
 | `consumer.ts` | Consumer contract (`Consumer`, `defineConsumer`), the registry (`registerConsumers`), and the single bus subscription (`startConsumers`). |
-| `consumers/index.ts` | Registers gathering and whiteboard reward consumers. |
+| `consumers/index.ts` | Registers the gathering and whiteboard reward consumers and the chat mention notifier. |
+| `consumers/chat-mention-notifier.ts` | Consumes `chat.sent` and creates in-app mention notifications through `packages/services`. |
 | `logger.ts` | Console implementation of the core `Logger` port (prefix `[worker]`). |
 | `jobs/idempotency-cleanup.ts` | Deletes `idempotency_keys` older than 24 hours: once at startup, and hourly when `APP_ENV=production` (staging included) (queue `idempotency-cleanup`). |
 | `jobs/gathering-close.ts` | Checks gathering closure after the dip tolerance using the persisted zone exit time. |
@@ -17,7 +18,7 @@ Purpose: reads the EventBus as consumer group `worker` and applies the reward, r
 ## Delivery model
 
 - One subscription for the whole worker: group `worker`, consumer name from `WORKER_CONSUMER` (default `worker-1`), and `types` equal to the union of all consumers' `types`. The bus does not need one subscription per consumer, because an event that one consumer filters out is still acked for the group.
-- For each event, `startConsumers` calls every consumer whose `types` include `event.type`, in registration order. A consumer that throws does not stop the others. After all of them have run, the first error is thrown, so the bus redelivers the event. Consumers that already succeeded run again on redelivery, so every consumer must be idempotent: key its writes on `event.busEventId` (or a key derived from it).
+- For each event, `startConsumers` calls every consumer whose `types` include `event.type`, in registration order. A consumer that throws does not stop the others. After all of them have run, the first error is thrown, so the bus redelivers the event. Consumers that already succeeded run again on redelivery, so every consumer must be idempotent: key its writes on `event.busEventId` or a key derived from it. Mention notifications use `mention:{chatMessageId}:{userId}`.
 - `registerConsumers` throws on a duplicate `name` and on a consumer with no `types`. An empty `types` would mean "every type" to the bus.
 - With no consumers, `startConsumers` logs a warning and does not subscribe at all.
 

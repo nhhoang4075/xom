@@ -13,7 +13,7 @@ Purpose: prove that every adapter follows its port's contract, and cover adapter
 | `redis-create-adapters.test.ts` | `createAdapters` with Redis: one client shared by the rate limiter, event bus, user topic and job queue, and `close()` shuts it down. It never publishes or enqueues, because those would hit the real `bus:activity` stream and the default BullMQ prefix on the shared Redis. |
 | `redis-event-bus.test.ts` | Redis-only event bus behaviour: XADD fields, retry until success, retry delay measured from the failure, takeover from a dead consumer, `stop()` cutting a blocking read, one subscription per group and consumer, `close()`, age retention and ceiling trimming with warnings, dead-letter path (5 deliveries by default and configurable), corrupt payloads, error text cut, groups isolated from each other, and full-jitter timing (cap, `random` 0.5 and 0). |
 | `redis-job-queue.test.ts` | Redis-only BullMQ behaviour, which the shared contract cannot check. |
-| `user-topic.test.ts` | The in-memory UserTopic delivers the existing `chat:message` to all subscribers and stops per user. Factory selection and Redis channel subscription and publication are checked without a real Redis connection. |
+| `user-topic.test.ts` | The in-memory UserTopic delivers `chat:message` and `notification:created` to all subscribers and stops per user. Factory selection and Redis channel subscription and publication are checked without a real Redis connection. |
 | `redis-support.ts` | Shared helper for Redis tests: `TEST_REDIS_URL`, one client and a unique `namespace` per run, cleanup of only that run's keys by pattern, and never `FLUSHALL`. Tests are skipped when `TEST_REDIS_URL` is not set. |
 
 ## Shared contracts

@@ -354,10 +354,10 @@ describe("(e) shutdown", () => {
     const spaceId = await mkSpace(owner, [a]);
     const A = await enter(w, spaceId, a);
     await w.shutdown();
-    expect(stops).toBe(1);
+    expect(stops).toBe(2);
     await A.until(() => A.closed ?? undefined, 3000);
     await w.shutdown(); // idempotent
-    expect(stops).toBe(1);
+    expect(stops).toBe(2);
     const before = handled;
     await inner.publish(memberLeft(spaceId, a, "banned"));
     await Bun.sleep(100);

@@ -13,7 +13,8 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | `media-removals.ts` | `createMediaRemovals`: removes a user from a media room through `removeFromMediaRoom`, on `zone:left` and when membership is lost. Removals of one (user, room) run in order, and every call, retries included, takes its revoke cutoff from the second it is made (LiveKit rejects one more than 60 s from its time). A failed one is retried once at once, then in the background with full jitter (`fullJitterDelay`, base 500 ms, cap 30 s) until it succeeds, a newer removal replaces it, or a grant for the same (user, room) is sent; it is logged at the 1st, 2nd, 4th, 8th... failure. A grant waits only for a call already in flight and for the revoke cutoff second, never for the backoff; retries pause while it is being signed. Retries are in memory and are dropped at `shutdown`. A zone room is removed again after `FactWriter` has written `zone_left` (REST `media-tokens` trusts the open visit until then), unless the user is back in the zone. |
 | `connection.ts` | `Conn` (one WebSocket = one tab of one person in one space) and its state machine. |
 | `message-handler.ts` | Handles decoded client messages: `connection:ping`, `space:join`, `space:leave`, `media:renew`, the unimplemented list, the DM check, and the dedup replay. Everything else goes to `SpaceSim.handle`. |
-| `user-topic-connections.ts` | Subscribes to `pubsub:user:{userId}` while at least one local connection for that user is open. One topic callback delivers DMs to every local tab; the last close stops the subscription. |
+| `user-topic-connections.ts` | Subscribes to `pubsub:user:{userId}` while at least one local connection for that user is open. One topic callback delivers user messages to every local tab; the last close stops the subscription. |
+| `notification-sync.ts` | Consumes `notification.created` in the shared `world` group, queries unread count through `packages/services`, and publishes `notification:created` to the user's topic. |
 | `rate-limit.ts` | `ConnectionLimiter`: per-connection sliding-window limits from each message's `rate`, plus the invalid-frame counter. |
 | `dedup.ts` | `DedupCache`: remembers `message:acked` per (user, clientMsgId) so a resent message gets the old ack. |
 | `tick-scheduler.ts` | Drift-free 15 Hz timer; see "Tick and input flow" below. |
@@ -51,6 +52,7 @@ The client side of this flow (prediction, the lead controller that decides how f
 - Losing membership (`member.left`, or the periodic re-check) removes the user from `space-{spaceId}` and from the zone room, even with no socket left. An ordinary disconnect or `space:leave` removes nothing beyond what `zone:left` does.
 - `member.left` events are handled only if they are at most `MEMBER_LEFT_MAX_AGE_MS` (60 s) old. Each world instance has its own consumer group, `world:<instance>`, so every instance sees every event.
 - A DM is published to each participant's `UserTopic`. Every world process subscribed for that user delivers the existing `chat:message` to its local tabs. The topic callback is the only local DM delivery path.
+- A `notification.created` BusEvent is consumed once in the shared `world` group. Its realtime `notification:created` is published to `UserTopic`, which fans it out to each world process with local connections for that user.
 
 ## Known gaps
 

@@ -24,6 +24,16 @@ const message: UserTopicMessage = {
     t: 1_765_443_600_000,
   },
 };
+const notificationMessage: UserTopicMessage = {
+  type: "notification:created",
+  notification: {
+    notificationId: Bun.randomUUIDv7(),
+    kind: "mention",
+    data: { chatMessageId: Bun.randomUUIDv7(), channel: "space" },
+    t: 1_765_443_600_000,
+  },
+  unreadCount: 1,
+};
 
 describe("UserTopic", () => {
   test("memory delivers the existing chat:message payload to every subscriber and stops per user", async () => {
@@ -33,9 +43,10 @@ describe("UserTopic", () => {
     const a = await topic.subscribe("user-a", (received) => first.push(received));
     const b = await topic.subscribe("user-a", (received) => second.push(received));
     await topic.publish("user-a", message);
+    await topic.publish("user-a", notificationMessage);
     await topic.publish("user-b", message);
-    expect(first).toEqual([message]);
-    expect(second).toEqual([message]);
+    expect(first).toEqual([message, notificationMessage]);
+    expect(second).toEqual([message, notificationMessage]);
     expect(first[0]).not.toBe(message);
     expect(topic.subscriberCount("user-a")).toBe(2);
     await a.stop();
@@ -93,9 +104,13 @@ describe("UserTopic", () => {
     const received: UserTopicMessage[] = [];
     const handle = await topic.subscribe("user-a", (item) => received.push(item));
     await topic.publish("user-a", message);
+    await topic.publish("user-a", notificationMessage);
     expect(subscribed).toEqual(["pubsub:user:user-a"]);
-    expect(published).toEqual([{ channel: "pubsub:user:user-a", payload: JSON.stringify(message) }]);
-    expect(received).toEqual([message]);
+    expect(published).toEqual([
+      { channel: "pubsub:user:user-a", payload: JSON.stringify(message) },
+      { channel: "pubsub:user:user-a", payload: JSON.stringify(notificationMessage) },
+    ]);
+    expect(received).toEqual([message, notificationMessage]);
     await handle.stop();
     expect(unsubscribed).toEqual(["pubsub:user:user-a"]);
     await topic.close();

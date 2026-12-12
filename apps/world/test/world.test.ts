@@ -47,7 +47,16 @@ import { startWorld, type WorldServer } from "#src/server.ts";
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_world`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
 const ORIGIN = "http://web.test";
-const { users, spaceMembers, zones, chatMessages, zoneVisits, userSettings, connectionTokens } = schema;
+const {
+  users,
+  spaceMembers,
+  zones,
+  chatMessages,
+  zoneVisits,
+  userSettings,
+  connectionTokens,
+  notifications,
+} = schema;
 
 let deps: Deps;
 let world: WorldServer;
@@ -1394,6 +1403,82 @@ describe("second tab and reconnect", () => {
     expect(A2.of("space:snapshot")[0]?.self.resumed).toBe(false);
     A2.ws.close();
     B.ws.close();
+  });
+});
+
+describe("notifications", () => {
+  test("notification.created reaches tabs on every world process through UserTopic", async () => {
+    const env = await mkEnv();
+    const second = await startWorld({
+      config: {
+        appEnv: "test",
+        databaseUrl: "",
+        port: 0,
+        webOrigin: ORIGIN,
+        instance: "world-notification-second",
+      },
+      db: deps.db,
+      clock,
+      media: new FakeMediaProvider(),
+      bus: eventBus,
+      userTopic: worldTopic,
+      timers: false,
+      logger: quiet,
+    });
+    const tabs: Client[] = [];
+    try {
+      tabs.push(await enter(env, env.b));
+      tabs.push(await enterOn(second, env, env.b));
+      const chatMessageId = Bun.randomUUIDv7();
+      const payload = {
+        chatMessageId,
+        channel: "space",
+        spaceId: env.spaceId,
+        zoneId: null,
+        senderId: env.a,
+        mentionAll: false,
+      };
+      const [notification] = await deps.db
+        .insert(notifications)
+        .values({
+          userId: env.b,
+          kind: "mention",
+          spaceId: env.spaceId,
+          payload,
+          dedupeKey: `mention:${chatMessageId}:${env.b}`,
+        })
+        .returning({ notificationId: notifications.id });
+      if (!notification) throw new Error("notification row was not inserted");
+      await eventBus.publish({
+        busEventId: Bun.randomUUIDv7(),
+        type: "notification.created",
+        v: 1,
+        t: clock.now().getTime(),
+        spaceId: env.spaceId,
+        data: {
+          notificationId: notification.notificationId,
+          userId: env.b,
+          kind: "mention",
+          data: payload,
+        },
+      });
+      for (const tab of tabs) {
+        const message = await tab.waitFor("notification:created");
+        expect(message).toMatchObject({
+          notification: {
+            notificationId: notification.notificationId,
+            kind: "mention",
+            data: payload,
+          },
+          unreadCount: 1,
+        });
+      }
+      await settle(20);
+      for (const tab of tabs) expect(tab.of("notification:created")).toHaveLength(1);
+    } finally {
+      for (const tab of tabs) tab.ws.close();
+      await second.shutdown();
+    }
   });
 });
 
