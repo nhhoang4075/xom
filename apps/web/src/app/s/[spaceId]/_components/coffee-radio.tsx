@@ -118,7 +118,7 @@ export function CoffeeRadio({
         <audio
           key={startedAt}
           ref={audio}
-          src="/audio/coffee-lofi.m4a"
+          src="/audio/coffee-lofi.wav"
           loop
           preload="auto"
           onLoadStart={() => setFailed(false)}
