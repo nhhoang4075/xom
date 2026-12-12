@@ -50,9 +50,12 @@ export function InteractPrompt({
       const scale = view.canvas.clientWidth / rect.width;
       const sx = (x - rect.x) * scale;
       const sy = (y - rect.y) * scale - FEET_TO_CHEST_PX * scale;
-      const flip = sx + GAP_PX + el.offsetWidth > view.canvas.clientWidth;
+      const flip = sx + GAP_PX * scale + el.offsetWidth > view.canvas.clientWidth;
       const left = flip ? sx - GAP_PX * scale - el.offsetWidth : sx + GAP_PX * scale;
-      el.style.transform = `translate(${Math.round(left)}px, ${Math.round(sy)}px) translateY(-50%)`;
+      const xOnScreen = Math.max(0, Math.min(view.canvas.clientWidth - el.offsetWidth, left));
+      const halfHeight = el.offsetHeight / 2;
+      const yOnScreen = Math.max(halfHeight, Math.min(view.canvas.clientHeight - halfHeight, sy));
+      el.style.transform = `translate(${Math.round(xOnScreen)}px, ${Math.round(yOnScreen)}px) translateY(-50%)`;
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -69,10 +72,14 @@ export function InteractPrompt({
               className={styles.row}
               aria-label={`Tương tác: ${INTERACTABLE_LABELS[interactable.function]}`}
               data-first={index === 0 || undefined}
+              data-table-tennis={interactable.function === "table_tennis" || undefined}
               onClick={() => onInteract(interactable)}
             >
               <kbd className={styles.key}>
-                {index === 0 ? "E" : <Icon icon={ICONS[interactable.function]} size={16} />}
+                {index === 0 ? <span className={styles.shortcut}>E</span> : null}
+                <span className={styles.itemIcon}>
+                  <Icon icon={ICONS[interactable.function]} size={16} />
+                </span>
               </kbd>
               <span>{INTERACTABLE_LABELS[interactable.function]}</span>
             </button>
