@@ -81,6 +81,9 @@
       "$ref": "TableTennisAimMessage.json"
     },
     {
+      "$ref": "TableTennisSwingMessage.json"
+    },
+    {
       "$ref": "TableTennisLeaveMessage.json"
     },
     {

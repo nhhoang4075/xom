@@ -11,6 +11,7 @@ Purpose: the realtime model of one space (SpaceSim): avatar movement, collision,
 | `zone/` | Zones inside a space: who may enter, occupancy, locks, knocks, chat, access and settings changes. See `zone/README.md`. |
 | `door/` | Whether a door may open and whether it is open now. The server and the client model run the same rules. See `door/README.md`. |
 | `path/` | Finding a path to a clicked destination and following it with movement intents. See `path/README.md`. |
+| `table-tennis/` | Casual table tennis at a map table: seats, serve, swings, ball physics and scoring. See `table-tennis/README.md`. |
 | `prediction/` | Client-side simulation: predicting the own avatar, estimating the server tick and choosing the input lead. See `prediction/README.md`. |
 
 ## Files

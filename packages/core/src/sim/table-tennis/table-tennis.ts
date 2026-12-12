@@ -5,13 +5,31 @@ import type { SimMap } from "#src/sim/map.ts";
 import { pointInShape } from "#src/sim/shapes.ts";
 import { emptyResult, reject, toUser } from "#src/sim/space/sim-replies.ts";
 import { type Avatar, GRACE_MS, type SimResult } from "#src/sim/space/sim-types.ts";
-import { type Ball, fieldCenter, otherSeat, serveBall, stepBall, stepPaddle } from "./rally.ts";
+import {
+  type Ball,
+  fieldCenter,
+  type Hitter,
+  otherSeat,
+  serve,
+  servePosition,
+  stepBall,
+  stepPaddle,
+  type TableTennisShot,
+} from "./rally.ts";
 
 const WAIT_MS = 120_000;
-const SERVE_MS = 1_000;
+export const SERVE_TIMEOUT_MS = 5_000;
+export const SWING_WINDOW_MS = 240;
+export const SWING_COOLDOWN_MS = 350;
 const RESULT_MS = 30_000;
 
-type Player = NonNullable<TableTennisMatch["north"]> & { target: number };
+type Player = NonNullable<TableTennisMatch["north"]> & {
+  target: number;
+  vx: number;
+  swingUntil: number;
+  swingSpin: number;
+  cooldownUntil: number;
+};
 type MatchPhase = "waiting" | "serve" | "playing" | "result";
 type Match = {
   id: string;
@@ -20,6 +38,10 @@ type Match = {
   players: Record<TableTennisSeat, Player | null>;
   ball: Ball;
   serving: TableTennisSeat;
+  rally: number;
+  lastShot: TableTennisShot | null;
+  lastBounce: { x: number; y: number; seq: number } | null;
+  bounceSeq: number;
   winner: TableTennisSeat | null;
   deadline: number | null;
   disconnected: Map<TableTennisSeat, number>;
@@ -68,8 +90,12 @@ export class TableTennis {
         tableKey,
         phase: "waiting",
         players: { north: null, south: null },
-        ball: serveBall("north", 0),
+        ball: servePosition("north", fieldCenter().x),
         serving: "north",
+        rally: 0,
+        lastShot: null,
+        lastBounce: null,
+        bounceSeq: 0,
         winner: null,
         deadline: now + WAIT_MS,
         disconnected: new Map(),
@@ -78,7 +104,15 @@ export class TableTennis {
       this.matches.set(tableKey, match);
     }
     const x = fieldCenter().x;
-    match.players[seat] = { userId, name: avatar.displayName, x, target: x, score: 0, ready: false };
+    match.players[seat] = {
+      userId,
+      name: avatar.displayName,
+      x,
+      target: x,
+      score: 0,
+      ready: false,
+      ...idle(),
+    };
     this.seats.set(userId, { match, seat });
     if (match.players.north && match.players.south) this.resetPoint(match, now);
     return this.broadcast(r, match);
@@ -91,6 +125,27 @@ export class TableTennis {
       if (player && (current.match.phase === "playing" || current.match.phase === "serve")) player.target = x;
     }
     return emptyResult();
+  }
+
+  swing(userId: string, id: string, spin: number, now: number): SimResult {
+    const r = emptyResult();
+    const current = this.seats.get(userId);
+    if (current?.match.id !== id || current.match.pausedAt !== null || !Number.isFinite(spin)) return r;
+    const { match, seat } = current;
+    const player = match.players[seat];
+    const opponent = match.players[otherSeat(seat)];
+    if (!player || !opponent || (match.phase !== "serve" && match.phase !== "playing")) return r;
+    if (now < player.cooldownUntil) return r;
+    const swingSpin = Math.min(1, Math.max(-1, spin));
+    player.swingSeq += 1;
+    player.cooldownUntil = now + SWING_COOLDOWN_MS;
+    if (match.phase === "serve") {
+      if (seat === match.serving) this.launchServe(match, player, swingSpin);
+    } else {
+      player.swingUntil = now + SWING_WINDOW_MS;
+      player.swingSpin = swingSpin;
+    }
+    return this.broadcast(r, match);
   }
 
   rematch(userId: string, id: string, now: number): SimResult {
@@ -107,7 +162,7 @@ export class TableTennis {
       match.serving = "north";
       const x = fieldCenter().x;
       for (const player of [match.players.north, match.players.south]) {
-        Object.assign(player, { x, target: x, score: 0, ready: false });
+        Object.assign(player, { x, target: x, score: 0, ready: false, ...idle() });
       }
       this.resetPoint(match, now);
     }
@@ -156,43 +211,77 @@ export class TableTennis {
         continue;
       }
       if (match.pausedAt !== null) continue;
-      if (match.deadline !== null && now >= match.deadline) {
-        if (match.phase !== "serve") {
-          this.end(r, match, null);
-          continue;
-        }
-        match.phase = "playing";
-        match.deadline = null;
-      }
       const { north, south } = match.players;
+      if (match.deadline !== null && now >= match.deadline && match.phase !== "serve") {
+        this.end(r, match, null);
+        continue;
+      }
       if (!north || !south || (match.phase !== "playing" && match.phase !== "serve")) continue;
-      for (const player of [north, south]) player.x = stepPaddle(player.x, player.target);
-      if (match.phase === "playing") {
-        const point = stepBall(match.ball, { north: north.x, south: south.x });
-        if (point) {
-          const player = point === "north" ? north : south;
-          player.score += 1;
-          if (player.score >= TABLE_TENNIS_WIN_SCORE) {
-            match.phase = "result";
-            match.winner = point;
-            match.deadline = now + RESULT_MS;
-          } else {
-            match.serving = otherSeat(match.serving);
-            this.resetPoint(match, now);
-          }
-        }
+      for (const player of [north, south]) {
+        const x = stepPaddle(player.x, player.target);
+        player.vx = x - player.x;
+        player.x = x;
+      }
+      if (match.phase === "serve") {
+        const server = match.players[match.serving];
+        if (server && match.deadline !== null && now >= match.deadline) this.launchServe(match, server, 0, 0);
+        else if (server) match.ball.x = server.x;
+      } else {
+        this.playPoint(match, { north, south }, now);
       }
       this.broadcast(r, match);
     }
   }
 
-  private resetPoint(match: Match, now: number): void {
-    match.ball = serveBall(
-      match.serving,
-      (match.players.north?.score ?? 0) + (match.players.south?.score ?? 0),
+  private playPoint(match: Match, players: Record<TableTennisSeat, Player>, now: number): void {
+    const hitter = (p: Player): Hitter => ({
+      x: p.x,
+      vx: p.vx,
+      swingSpin: now < p.swingUntil ? p.swingSpin : null,
+    });
+    const step = stepBall(
+      match.ball,
+      { north: hitter(players.north), south: hitter(players.south) },
+      match.rally,
     );
+    if (step.bounce) {
+      match.bounceSeq += 1;
+      match.lastBounce = { ...step.bounce, seq: match.bounceSeq };
+    }
+    if (step.hit) {
+      match.rally += 1;
+      match.lastShot = step.hit.shot;
+      players[step.hit.seat].swingUntil = 0;
+    }
+    if (!step.point) return;
+    const scorer = players[step.point];
+    scorer.score += 1;
+    match.rally = 0;
+    if (scorer.score >= TABLE_TENNIS_WIN_SCORE) {
+      match.phase = "result";
+      match.winner = step.point;
+      match.deadline = now + RESULT_MS;
+    } else {
+      match.serving = otherSeat(match.serving);
+      this.resetPoint(match, now);
+    }
+  }
+
+  private launchServe(match: Match, server: Player, spin: number, paddleVx = server.vx): void {
+    match.lastShot = serve(match.ball, match.serving, { x: server.x, vx: paddleVx, swingSpin: null }, spin);
+    match.phase = "playing";
+    match.deadline = null;
+  }
+
+  private resetPoint(match: Match, now: number): void {
+    const server = match.players[match.serving];
+    match.ball = servePosition(match.serving, server?.x ?? fieldCenter().x);
+    match.rally = 0;
+    match.lastShot = null;
     match.phase = "serve";
-    match.deadline = now + SERVE_MS;
+    match.deadline = now + SERVE_TIMEOUT_MS;
+    for (const player of [match.players.north, match.players.south])
+      if (player) Object.assign(player, { swingUntil: 0, cooldownUntil: 0 });
   }
 
   private expiredSeat(match: Match, now: number): TableTennisSeat | undefined {
@@ -201,7 +290,9 @@ export class TableTennis {
 
   private snapshot(match: Match): TableTennisMatch {
     function player(p: Player | null) {
-      return p ? { userId: p.userId, name: p.name, x: p.x, score: p.score, ready: p.ready } : null;
+      return p
+        ? { userId: p.userId, name: p.name, x: p.x, score: p.score, ready: p.ready, swingSeq: p.swingSeq }
+        : null;
     }
     return {
       matchId: match.id,
@@ -209,7 +300,10 @@ export class TableTennis {
       phase: match.pausedAt === null ? match.phase : "paused",
       north: player(match.players.north),
       south: player(match.players.south),
-      ball: { x: match.ball.x, y: match.ball.y },
+      ball: { x: match.ball.x, y: match.ball.y, z: match.ball.z, spin: match.ball.spin },
+      rally: match.rally,
+      lastShot: match.lastShot,
+      lastBounce: match.lastBounce,
       serving: match.serving,
       winner: match.winner,
       departed: null,
@@ -237,4 +331,8 @@ export class TableTennis {
       this.send(r, player.userId, departed === seat ? null : view);
     }
   }
+}
+
+function idle() {
+  return { vx: 0, swingSeq: 0, swingUntil: 0, swingSpin: 0, cooldownUntil: 0 };
 }

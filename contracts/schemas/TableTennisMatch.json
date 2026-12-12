@@ -51,6 +51,11 @@
             },
             "ready": {
               "type": "boolean"
+            },
+            "swingSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
@@ -58,7 +63,8 @@
             "name",
             "x",
             "score",
-            "ready"
+            "ready",
+            "swingSeq"
           ]
         },
         {
@@ -93,6 +99,11 @@
             },
             "ready": {
               "type": "boolean"
+            },
+            "swingSeq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
@@ -100,7 +111,8 @@
             "name",
             "x",
             "score",
-            "ready"
+            "ready",
+            "swingSeq"
           ]
         },
         {
@@ -120,11 +132,74 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1600
+        },
+        "z": {
+          "type": "number",
+          "minimum": 0
+        },
+        "spin": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
         }
       },
       "required": [
         "x",
-        "y"
+        "y",
+        "z",
+        "spin"
+      ]
+    },
+    "rally": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "lastShot": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "normal",
+            "smash",
+            "spin"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lastBounce": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1600
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "x",
+            "y",
+            "seq"
+          ]
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "serving": {
@@ -170,6 +245,9 @@
     "north",
     "south",
     "ball",
+    "rally",
+    "lastShot",
+    "lastBounce",
     "serving",
     "winner",
     "departed",

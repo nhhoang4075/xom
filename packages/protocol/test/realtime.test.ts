@@ -7,7 +7,7 @@ import {
   encodeServerMessage,
 } from "#src/codec.ts";
 import { clientExamples, serverExamples } from "#src/examples.ts";
-import { ClientMessage, messageDefs, ServerMessage } from "#src/realtime/index.ts";
+import { ClientMessage, messageDefs, PROTOCOL_VERSION, ServerMessage } from "#src/realtime/index.ts";
 
 const examples: Record<string, Record<string, unknown>> = { ...clientExamples, ...serverExamples };
 
@@ -31,6 +31,7 @@ const IMPERATIVE = new Set([
   "confirm",
   "set_state",
   "aim",
+  "swing",
   "rematch",
 ]);
 const NOUNS = new Set([
@@ -46,6 +47,10 @@ const NOUNS = new Set([
 ]);
 const IRREGULAR_PAST = new Set(["left", "sent", "shown", "given"]);
 const BANNED = /\b(room|player|event|session|chunk|pomodoro|state_delta)\b/;
+
+test("protocol version reflects the breaking table-tennis contract change", () => {
+  expect(PROTOCOL_VERSION).toBe(5);
+});
 
 describe("message names", () => {
   test("type follows entity:verb in snake_case, no duplicates", () => {
