@@ -16,6 +16,7 @@
     "design": "bun run scripts/design-server.ts",
     "maps:build": "bun run --filter @xom/world-view maps:build",
     "assets:build": "bun run --filter @xom/world-view assets:build",
+    "assets:publish": "bun run scripts/assets-publish.ts",
     "code-map": "bun run scripts/code-map.ts",
     "strip-comments": "bun run scripts/strip-comments.ts",
     "keys:access-token": "bun run packages/adapters/scripts/gen-access-token-key.ts"
@@ -23,6 +24,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@types/bun": "1.4.3",
+    "@xom/adapters": "workspace:*",
     "@xom/core": "workspace:*",
     "railway": "3.15.0",
     "typescript": "5.9.3"

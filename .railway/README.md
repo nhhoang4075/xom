@@ -35,7 +35,7 @@ Written in `railway.ts`:
 
 Kept by Railway with `preserve()` (set once in the dashboard, apply never overwrites them):
 
-- `api`: `APP_ENV`, `APP_VERSION`, `ACCESS_TOKEN_KEYS`, `ACCESS_TOKEN_CURRENT_KID`, `REFRESH_TOKEN_SECRET`, `CURSOR_SECRET`, `IDENTITY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `COLLAB_INTERNAL_SECRET` (the same value as on `collab`, chosen by the project owner; without it, or without `COLLAB_INTERNAL_URL`, api counts every whiteboard page as in use and collab refuses every internal call), `MAILER`, `RESEND_API_KEY`, `MAIL_FROM`, `TURNSTILE_SECRET_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `OBJECT_STORE`, `OBJECT_STORE_SECRET`, `OBJECT_STORE_DIR`.
+- `api`: `APP_ENV`, `APP_VERSION`, `ACCESS_TOKEN_KEYS`, `ACCESS_TOKEN_CURRENT_KID`, `REFRESH_TOKEN_SECRET`, `CURSOR_SECRET`, `IDENTITY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `COLLAB_INTERNAL_SECRET` (the same value as on `collab`, chosen by the project owner; without it, or without `COLLAB_INTERNAL_URL`, api counts every whiteboard page as in use and collab refuses every internal call), `MAILER`, `RESEND_API_KEY`, `MAIL_FROM`, `TURNSTILE_SECRET_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `OBJECT_STORE`, `OBJECT_STORE_SECRET`, `OBJECT_STORE_DIR`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (the private bucket for user uploads; keep it different from the public assets bucket).
 - `world`: `APP_ENV`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
 - `collab`: `APP_ENV`, `COLLAB_INTERNAL_SECRET`.
 - `web`: `NEXT_PUBLIC_FILES_URL`.

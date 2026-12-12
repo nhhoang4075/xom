@@ -79,6 +79,10 @@ export default defineRailway(() => {
       OBJECT_STORE: preserve(),
       OBJECT_STORE_SECRET: preserve(),
       OBJECT_STORE_DIR: preserve(),
+      R2_ACCOUNT_ID: preserve(),
+      R2_ACCESS_KEY_ID: preserve(),
+      R2_SECRET_ACCESS_KEY: preserve(),
+      R2_BUCKET: preserve(),
     },
     replicas: { [REGION]: 1 },
   });

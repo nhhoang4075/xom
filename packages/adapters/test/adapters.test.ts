@@ -628,7 +628,7 @@ describe("objectStore", () => {
       "only allowed when APP_ENV",
     );
     expect(() => createObjectStore({ OBJECT_STORE: "r2", APP_ENV: "dev" }, wallClock)).toThrow(
-      "R2ObjectStore is not implemented yet",
+      "R2_ACCOUNT_ID",
     );
     expect(
       createObjectStore(
