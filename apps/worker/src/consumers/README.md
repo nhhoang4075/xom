@@ -10,6 +10,7 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 | `gathering-rewards.ts` | Records a close check in PostgreSQL before acknowledging the exit. Uses the persisted exit timestamp to schedule or run it after the two-minute dip tolerance. |
 | `collab-rewards.ts` | Checks committed whiteboard update evidence when a batch arrives after its gathering has closed. Gathering closure checks evidence committed earlier. |
 | `chat-mention-notifier.ts` | Consumes `chat.sent` and creates a mention notification for each eligible recipient. |
+| `space-event-notifier.ts` | Consumes member, reward, quest, area and vote-opened events and creates notifications for eligible recipients. |
 
 ## Adding a consumer
 
