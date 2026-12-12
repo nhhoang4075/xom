@@ -2,7 +2,7 @@
 
 import type { ChatMessageDto, Member, Space } from "@xom/protocol";
 import { SegmentedControl } from "@xom/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { ChatListMessage, MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
@@ -31,11 +31,12 @@ export function ChatPanel({
   model: WorldModel;
   members: Member[];
   dmStore: DmThreadStore;
-  onSend: (channel: "space" | "zone", text: string, mentions: readonly string[]) => void;
+  onSend: (channel: "space" | "zone", text: string, mentions: readonly string[], mentionAll: boolean) => void;
   onSendDm: (toUserId: string, text: string, clientMsgId: string) => boolean;
   zoneName: string | undefined;
   visible: boolean;
 }) {
+  const lastSentAll = useRef(false);
   const [tab, setTab] = useState<"space" | "zone" | "direct">("space");
   const [text, setText] = useState("");
   const [history, setHistory] = useState<ChatMessageDto[]>([]);
@@ -98,6 +99,7 @@ export function ChatPanel({
       sentAt: Date.parse(item.createdAt),
       deleted: deletedIds.has(item.chatMessageId),
       mentionNames: nameOf(item.mentions),
+      mentionAll: item.mentionAll,
     });
   }
   for (const c of liveShown) {
@@ -112,6 +114,7 @@ export function ChatPanel({
       sentAt: c.t,
       deleted: deletedIds.has(c.chatMessageId),
       mentionNames: nameOf(c.mentions),
+      mentionAll: c.mentionAll,
     });
   }
 
@@ -147,11 +150,12 @@ export function ChatPanel({
     }
   }
 
-  function send(mentions: readonly string[]) {
+  function send(mentions: readonly string[], mentionAll: boolean) {
     if (channel === "direct") return;
     const t = text.trim();
     if (!t) return;
-    onSend(channel, t, mentions);
+    lastSentAll.current = mentionAll;
+    onSend(channel, t, mentions, mentionAll);
     setText("");
   }
 
@@ -195,12 +199,17 @@ export function ChatPanel({
             scrollKey={channel}
           />
           {historyError ? <p className={styles.error}>{historyError}</p> : null}
-          {rejected ? <p className={styles.error}>{formatChatError(rejected)}</p> : null}
+          {rejected ? (
+            <p className={styles.error}>
+              {formatChatError(rejected, channel, { mentionAll: lastSentAll.current })}
+            </p>
+          ) : null}
           <ChatComposer
             value={text}
             onChange={setText}
             onSubmit={send}
             candidates={mentionCandidates}
+            canMentionAll={canDeleteOthers}
             placeholder={channel === "zone" ? `Nhắn tới ${zoneName ?? "phòng"}` : "Nhắn cả xóm"}
           />
         </>

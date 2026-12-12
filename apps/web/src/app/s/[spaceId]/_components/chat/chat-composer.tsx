@@ -13,7 +13,13 @@ import {
   useState,
 } from "react";
 import type { MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
-import { activeMention, filterMentions, insertMention } from "#src/lib/chat/mention-text.ts";
+import {
+  activeMention,
+  filterMentions,
+  insertMention,
+  MENTION_ALL_ID,
+  MENTION_ALL_NAME,
+} from "#src/lib/chat/mention-text.ts";
 import styles from "./chat-composer.module.css";
 import { MentionSuggest, mentionOptionId } from "./mention-suggest.tsx";
 
@@ -23,13 +29,15 @@ export function ChatComposer({
   onSubmit,
   placeholder,
   candidates = [],
+  canMentionAll = false,
   disabled = false,
 }: {
   value: string;
   onChange: (next: string) => void;
-  onSubmit: (mentions: readonly string[]) => void;
+  onSubmit: (mentions: readonly string[], mentionAll: boolean) => void;
   placeholder: string;
   candidates?: readonly MentionCandidate[];
+  canMentionAll?: boolean;
   disabled?: boolean;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -38,9 +46,13 @@ export function ChatComposer({
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const picked = useRef(new Map<string, string>());
+  const pickedAll = useRef(false);
 
-  const mention = candidates.length > 0 && !dismissed ? activeMention(value, caret) : null;
-  const options = mention ? filterMentions(candidates, mention.query) : [];
+  const pool = canMentionAll
+    ? [{ userId: MENTION_ALL_ID, displayName: MENTION_ALL_NAME }, ...candidates]
+    : candidates;
+  const mention = pool.length > 0 && !dismissed ? activeMention(value, caret) : null;
+  const options = mention ? filterMentions(pool, mention.query) : [];
   const open = mention !== null;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: resize the composer when the text changes
@@ -65,7 +77,8 @@ export function ChatComposer({
   function pick(candidate: MentionCandidate) {
     if (!mention) return;
     const next = insertMention(value, mention, caret, candidate.displayName);
-    picked.current.set(candidate.userId, candidate.displayName);
+    if (candidate.userId === MENTION_ALL_ID) pickedAll.current = true;
+    else picked.current.set(candidate.userId, candidate.displayName);
     setDismissed(true);
     onChange(next.text);
     setCaret(next.caret);
@@ -107,8 +120,10 @@ export function ChatComposer({
       .filter(([, name]) => value.includes(`@${name}`))
       .map(([id]) => id)
       .slice(0, MAX_CHAT_MENTIONS);
+    const all = pickedAll.current && value.includes(`@${MENTION_ALL_NAME}`);
     picked.current.clear();
-    onSubmit(ids);
+    pickedAll.current = false;
+    onSubmit(ids, all);
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -133,7 +148,7 @@ export function ChatComposer({
         ref={inputRef}
         className={styles.input}
         aria-label="Tin nhắn"
-        aria-autocomplete={candidates.length > 0 ? "list" : undefined}
+        aria-autocomplete={pool.length > 0 ? "list" : undefined}
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open && options.length > 0 ? mentionOptionId(listId, active) : undefined}
         rows={1}

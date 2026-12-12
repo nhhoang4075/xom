@@ -54,3 +54,15 @@ describe("formatChatError", () => {
     );
   });
 });
+
+describe("formatChatError mentionAll", () => {
+  test("explains a forbidden @all to a member", () => {
+    const text = formatChatError({ refType: "chat:send", code: "forbidden" }, "space", { mentionAll: true });
+    expect(text).toContain("@all");
+  });
+
+  test("keeps the generic forbidden text without @all", () => {
+    const text = formatChatError({ refType: "chat:send", code: "forbidden" }, "space");
+    expect(text).not.toContain("@all");
+  });
+});

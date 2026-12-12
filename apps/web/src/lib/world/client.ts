@@ -98,13 +98,14 @@ export class WorldClient {
   }
 
   /** Gửi `chat:send` vào kênh cả xóm (`space`) hoặc phòng đang đứng (`zone`). */
-  chat(channel: "space" | "zone", text: string, mentions: readonly string[] = []): void {
+  chat(channel: "space" | "zone", text: string, mentions: readonly string[] = [], mentionAll = false): void {
     this.send({
       type: "chat:send",
       clientMsgId: crypto.randomUUID(),
       channel,
       text,
       ...(mentions.length > 0 ? { mentions: [...mentions] } : {}),
+      ...(mentionAll ? { mentionAll: true } : {}),
     });
   }
 

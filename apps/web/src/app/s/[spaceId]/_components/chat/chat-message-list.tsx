@@ -7,6 +7,7 @@ import { Avatar } from "#src/components/avatar.tsx";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatTime } from "#src/lib/chat/format-chat-time.ts";
 import { groupMessages } from "#src/lib/chat/group-messages.ts";
+import { MENTION_ALL_NAME } from "#src/lib/chat/mention-text.ts";
 import styles from "./chat-message-list.module.css";
 import { DeleteMessageDialog } from "./delete-message-dialog.tsx";
 import { MessageText } from "./message-text.tsx";
@@ -94,9 +95,17 @@ export function ChatMessageList({
                 ) : (
                   <p
                     className={styles.bubble}
+                    data-all={message.mentionAll || undefined}
                     style={message.sendStatus?.kind === "sending" ? { opacity: 0.6 } : undefined}
                   >
-                    <MessageText text={message.text} names={message.mentionNames ?? []} />
+                    <MessageText
+                      text={message.text}
+                      names={
+                        message.mentionAll
+                          ? [...(message.mentionNames ?? []), MENTION_ALL_NAME]
+                          : (message.mentionNames ?? [])
+                      }
+                    />
                   </p>
                 )}
                 {removable ? (

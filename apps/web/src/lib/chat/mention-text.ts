@@ -1,6 +1,8 @@
 import type { MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
 
 export const MENTION_LIMIT = 6;
+export const MENTION_ALL_ID = "all";
+export const MENTION_ALL_NAME = "all";
 
 export type MentionQuery = { start: number; query: string };
 

@@ -1,5 +1,8 @@
+import { Icon } from "@xom/ui";
+import { Users } from "lucide-react";
 import { Avatar } from "#src/components/avatar.tsx";
 import type { MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
+import { MENTION_ALL_ID } from "#src/lib/chat/mention-text.ts";
 import styles from "./mention-suggest.module.css";
 
 export const mentionOptionId = (listId: string, index: number): string => `${listId}-option-${index}`;
@@ -35,13 +38,22 @@ export function MentionSuggest({
           }}
           onMouseEnter={() => onActiveChange(index)}
         >
-          <Avatar
-            userId={candidate.userId}
-            displayName={candidate.displayName}
-            photoKey={candidate.photoKey ?? null}
-            size={24}
-          />
+          {candidate.userId === MENTION_ALL_ID ? (
+            <span className={styles.allIcon}>
+              <Icon icon={Users} size={16} />
+            </span>
+          ) : (
+            <Avatar
+              userId={candidate.userId}
+              displayName={candidate.displayName}
+              photoKey={candidate.photoKey ?? null}
+              size={24}
+            />
+          )}
           <span className={styles.name}>{candidate.displayName}</span>
+          {candidate.userId === MENTION_ALL_ID ? (
+            <span className={styles.hint}>Báo cho mọi người</span>
+          ) : null}
         </div>
       ))}
     </div>
