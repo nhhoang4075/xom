@@ -17,7 +17,7 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `member-panel.tsx` | `MemberPanel`: members grouped by room, lobby and not in the xóm, with a name search. |
 | `knock-card.tsx` | `KnockCard` and `KnockItem`: pending requests to enter a locked room, with accept and decline; the timeout comes from `KNOCK_TTL_MS` in `@xom/core/rules`. |
 | `interact-prompt.tsx` | `InteractPrompt`: floating prompt next to nearby map interactables (keyboard `E` shortcut on desktop, 44 px icon button on touch devices for table tennis). |
-| `table-tennis-dialog.tsx` | `TableTennisDialog`: overhead casual table tennis dialog with scoreboard (including visual progress-to-7 pips and serving indicator), court, and a dedicated touch glide rail below the court for unobstructed phone play. |
+| `table-tennis-dialog.tsx` | `TableTennisDialog`: overhead casual table tennis dialog with scoreboard (progress-to-7 pips and serving dot), court (net posts, rally chip from 3, ball lifted by `ball.z` over a shadow on the table, bounce ring at `lastBounce`, paddle nudge on `swingSeq`, smash and spin marks on the ball), and a touch glide rail below the court. Left/Right or A/D move the paddle; Space, Up or W swing with spin from the held direction; on touch, a quick upward flick (24 px within 180 ms, spin from the sideways distance / 80) swings, a tap serves, and a 44 px icon button beside the rail swings. |
 | `hud/` | Heads-up display pieces (dock, side panel, room chip, notices). See its README. |
 
 ## Notes

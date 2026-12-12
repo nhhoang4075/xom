@@ -157,6 +157,11 @@ export default function SpacePage() {
       clientRef.current?.send({ type: "table_tennis:aim", matchId, x }) ?? false,
     [],
   );
+  const swingTableTennis = useCallback(
+    (matchId: string, spin: number) =>
+      clientRef.current?.send({ type: "table_tennis:swing", matchId, spin }) ?? false,
+    [],
+  );
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
   const startDm = useCallback(
     (user: UserSummary) => {
@@ -506,6 +511,7 @@ export default function SpacePage() {
             userId={me.userId}
             connected={status === "open"}
             onAim={aimTableTennis}
+            onSwing={swingTableTennis}
             onLeave={leaveTableTennis}
             onRematch={(matchId) => clientRef.current?.send({ type: "table_tennis:rematch", matchId })}
           />
