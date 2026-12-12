@@ -4,6 +4,7 @@ import type {
   CollabDoc,
   ConnectionTokenResponse,
   CreateBoardPageRequest,
+  CreateInviteRequest,
   CreateSpaceRequest,
   DmThread,
   EmailLoginResult,
@@ -22,8 +23,10 @@ import type {
   ShowBoardPageRequest,
   Space,
   UpdateLookRequest,
+  UpdateMemberRequest,
   UpdateMemberSettingsRequest,
   UpdateMeRequest,
+  UpdateSpaceRequest,
   UpdateUserSettingsRequest,
   UpdateWhiteboardLibraryRequest,
   UpdateZoneRequest,
@@ -76,6 +79,9 @@ export const api = {
     ),
   joinSpace: (spaceId: string) => request<Member>("POST", `/spaces/${seg(spaceId)}/members`),
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
+  updateSpace: (spaceId: string, patch: UpdateSpaceRequest) =>
+    request<Space>("PATCH", `/spaces/${seg(spaceId)}`, patch),
+  zones: (spaceId: string) => request<{ items: Zone[] }>("GET", `/spaces/${seg(spaceId)}/zones`),
   updateZone: (spaceId: string, zoneId: string, patch: UpdateZoneRequest) =>
     request<Zone>("PATCH", `/spaces/${seg(spaceId)}/zones/${seg(zoneId)}`, patch),
   whiteboardLibrary: (spaceId: string) =>
@@ -96,9 +102,20 @@ export const api = {
     request<OpenBoardResponse>("POST", `/space-items/${seg(itemId)}/board-page/open`),
   boards: (spaceId: string) =>
     request<{ items: CollabDoc[] }>("GET", `/spaces/${seg(spaceId)}/collab-docs?kind=board&limit=100`),
-  members: (spaceId: string) =>
-    request<{ items: Member[] }>("GET", `/spaces/${seg(spaceId)}/members?limit=100`),
-  createInvite: (spaceId: string) => request<Invite>("POST", `/spaces/${seg(spaceId)}/invites`, {}),
+  members: (spaceId: string, cursor?: string) =>
+    request<{ items: Member[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/members?limit=100${cursor ? `&cursor=${seg(cursor)}` : ""}`,
+    ),
+  updateMember: (spaceId: string, userId: string, body: UpdateMemberRequest) =>
+    request<Member>("PATCH", `/spaces/${seg(spaceId)}/members/${seg(userId)}`, body),
+  removeMember: (spaceId: string, userId: string) =>
+    request<void>("DELETE", `/spaces/${seg(spaceId)}/members/${seg(userId)}`),
+  invites: (spaceId: string) => request<{ items: Invite[] }>("GET", `/spaces/${seg(spaceId)}/invites`),
+  createInvite: (spaceId: string, body: CreateInviteRequest = {}) =>
+    request<Invite>("POST", `/spaces/${seg(spaceId)}/invites`, body),
+  revokeInvite: (spaceId: string, inviteId: string) =>
+    request<void>("DELETE", `/spaces/${seg(spaceId)}/invites/${seg(inviteId)}`),
   invitePreview: (code: string) => request<InvitePreview>("GET", `/invites/${encodeURIComponent(code)}`),
   acceptInvite: (code: string) => request<Member>("POST", `/invites/${encodeURIComponent(code)}/accept`),
   connectionToken: (spaceId: string) =>
