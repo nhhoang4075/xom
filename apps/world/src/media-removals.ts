@@ -41,7 +41,7 @@ export function createMediaRemovals(deps: MediaRemovalsDeps) {
 
   const attempt = async (removal: Removal) => {
     if (removal.finished) return;
-    const { mediaRoom } = removal.target;
+    const { mediaRoom, userId } = removal.target;
     const atMs = clock.now().getTime();
     removal.cutoffMs = mediaRevokeCutoffMs(atMs);
     try {
@@ -52,7 +52,10 @@ export function createMediaRemovals(deps: MediaRemovalsDeps) {
     } catch (err) {
       removal.failures++;
       if (isPowerOfTwo(removal.failures))
-        log.error(`media removal failed ${removal.failures} times, retrying: ${mediaRoom}`, err);
+        log.error(
+          `media removal failed ${removal.failures} times, retrying: mediaRoom=${mediaRoom} participant=${userId}`,
+          err,
+        );
     }
   };
 

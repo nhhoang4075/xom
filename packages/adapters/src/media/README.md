@@ -17,7 +17,7 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 
 - The LiveKit token carries `identity` (the user id), `name` (the display name), the room, `roomJoin`, `canSubscribe: true` and `canPublish` / `canPublishData` set to the same value. LiveKit grants every permission a token leaves out, so `canPublish: false` is written explicitly.
 - The lifetime comes from `ttlSeconds` (callers pass 600, spec/01 security table).
-- `removeParticipant` calls `RoomServiceClient.removeParticipant` with `revokeTokenTs` set to `revokeBeforeMs` in whole unix seconds, so LiveKit refuses tokens whose `nbf` is earlier. The error `participant does not exist` counts as success; any other error is thrown. The SDK turns the `ws(s)` `LIVEKIT_URL` into `http(s)` itself.
+- `removeParticipant` calls `RoomServiceClient.removeParticipant` with `revokeTokenTs` set to `revokeBeforeMs` in whole unix seconds, so LiveKit refuses tokens whose `nbf` is earlier. A Twirp `not_found` answer counts as done only after `listParticipants` confirms the media room is gone or the participant is absent; if the participant is still listed, or the check fails, the original error is thrown so the removal is retried. Any other error is thrown. The SDK turns the `ws(s)` `LIVEKIT_URL` into `http(s)` itself.
 - `createMedia` picks the real adapter only when `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are all set; see `../README.md`.
 
 ## Call quality (F-MED-06)

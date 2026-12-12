@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { FakeClock, FakeMediaProvider } from "@xom/adapters";
+import { FakeClock, FakeMediaProvider, LiveKitMediaProvider } from "@xom/adapters";
 import type { MediaParticipantRemoval } from "@xom/core/ports/media";
 import { createMediaRemovals } from "#src/media-removals.ts";
 
@@ -60,6 +60,53 @@ describe("media removals", () => {
     expect(t.retryDelays).toEqual([500, 1000, 2000, 4000, 8000, 16_000, 30_000]);
     expect(t.timers).toHaveLength(0);
     expect(t.errors).toHaveLength(4);
+    expect(t.errors[0]).toContain("mediaRoom=zone-z");
+    expect(t.errors[0]).toContain("participant=u-1");
+  });
+
+  test("a LiveKit not-found response finishes removal without retrying", async () => {
+    const realFetch = globalThis.fetch;
+    let calls = 0;
+    globalThis.fetch = (async () => {
+      calls++;
+      return new Response(JSON.stringify({ code: "not_found", msg: "server not found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+    const retryDelays: number[] = [];
+    const retryTimers: (() => void)[] = [];
+    const errors: string[] = [];
+    const clock = new FakeClock(new Date("2026-12-07T03:00:00.250Z"));
+    const media = new LiveKitMediaProvider({
+      url: "wss://livekit.test",
+      apiKey: "test-key",
+      apiSecret: "test-secret",
+    });
+    const removals = createMediaRemovals({
+      media,
+      log: { info() {}, warn() {}, error: (message: string) => void errors.push(message) },
+      clock,
+      random: () => 1,
+      sleep: async () => {},
+      retrySleep: (ms) => {
+        retryDelays.push(ms);
+        return new Promise<void>((resolve) => retryTimers.push(resolve));
+      },
+    });
+
+    try {
+      removals.remove({ mediaRoom: "zone-z", userId: "u-1" });
+      await removals.idle();
+      await Bun.sleep(1);
+      expect(calls).toBe(2);
+      expect(retryDelays).toEqual([]);
+      expect(errors).toEqual([]);
+    } finally {
+      removals.stop();
+      for (const resolve of retryTimers) resolve();
+      globalThis.fetch = realFetch;
+    }
   });
 
   test("every attempt takes its cutoff from the second it is made, so it stays near LiveKit's time", async () => {

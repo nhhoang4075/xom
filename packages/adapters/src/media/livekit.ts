@@ -12,10 +12,7 @@ export interface LiveKitOptions {
   apiSecret: string;
 }
 
-const isParticipantMissing = (error: unknown): boolean =>
-  error instanceof TwirpError &&
-  error.code === "not_found" &&
-  /participant does not exist/i.test(error.message);
+const isNotFound = (error: unknown): boolean => error instanceof TwirpError && error.code === "not_found";
 
 export class LiveKitMediaProvider implements MediaProvider {
   private readonly rooms: RoomServiceClient;
@@ -30,7 +27,18 @@ export class LiveKitMediaProvider implements MediaProvider {
         revokeTokenTs: BigInt(Math.floor(removal.revokeBeforeMs / 1000)),
       });
     } catch (error) {
-      if (!isParticipantMissing(error)) throw error;
+      if (!isNotFound(error)) throw error;
+      if (await this.isStillInRoom(removal)) throw error;
+    }
+  }
+
+  private async isStillInRoom(removal: MediaParticipantRemoval): Promise<boolean> {
+    try {
+      const participants = await this.rooms.listParticipants(removal.mediaRoom);
+      return participants.some((participant) => participant.identity === removal.identity);
+    } catch (error) {
+      if (isNotFound(error)) return false;
+      throw error;
     }
   }
 
