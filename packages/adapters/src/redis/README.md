@@ -1,6 +1,6 @@
 # Redis client
 
-Purpose: one `ioredis` client per process, shared by the event bus, job queue and rate limiter. Blocking work uses duplicated connections.
+Purpose: one `ioredis` client per process, shared by the event bus, user topic, job queue and rate limiter. Subscriptions and blocking work use duplicated connections.
 
 ## Files
 
@@ -14,8 +14,8 @@ Purpose: one `ioredis` client per process, shared by the event bus, job queue an
 - `lazyConnect: true`: building an adapter opens no connection until the first command.
 - `SharedRedis.client` creates the client on first use and throws `Redis client is closed` after `close()`.
 - `SharedRedis.close()` waits for pending commands, then sends `QUIT`. If the client was never connected (`wait` or `end`) it disconnects instead. If `QUIT` fails it disconnects. Calling it more than once is safe.
-- Adapters that need a blocking connection (the event bus `XREADGROUP BLOCK` loop, and BullMQ workers) call `client.duplicate()` rather than opening a new connection from the URL.
-- Only the owner closes the shared client. `createAdapters` closes event bus and job queue first, then the shared client.
+- Adapters that need a subscriber or blocking connection (the user topic, event bus `XREADGROUP BLOCK` loop, and BullMQ workers) call `client.duplicate()` rather than opening a new connection from the URL.
+- Only the owner closes the shared client. `createAdapters` closes the event bus, user topic and job queue first, then the shared client.
 
 ## Testing
 

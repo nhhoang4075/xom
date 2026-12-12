@@ -208,6 +208,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `Track` | — | An audio, video or screen share stream | stream (bare) |
 | `AccessToken` / `RefreshToken` | — | A 15-minute JWT / the refresh token in an httpOnly cookie | session |
 | `BusEvent` | — | An internal event between services over `EventBus` (Redis Streams) | message, job |
+| `UserTopic` | — | A pub/sub topic for one user's realtime messages, named `pubsub:user:{userId}` in Redis; every world process with that user's open connections subscribes while they are present | local DM route |
 | `Job` | — | Background work through `JobQueue` (calendar reminders, file cleanup…) | task |
 | `Port` / `Adapter` | — | An interface in `packages/core/ports` and its implementation in `packages/adapters` | provider (bare), driver |
 | `Logger` | — | Port for operational logging, passed by the app into use cases that log | |

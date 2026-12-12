@@ -1,6 +1,7 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import type { MediaProvider } from "@xom/core/ports/media";
+import type { UserTopic } from "@xom/core/ports/user-topic";
 import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
@@ -22,6 +23,7 @@ import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
+import { createUserTopicConnections } from "./user-topic-connections.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
 import { createZoneSettingsSync } from "./zone-settings-sync.ts";
 
@@ -47,6 +49,7 @@ export interface WorldOptions {
   db: Db;
   clock: Clock;
   media: MediaProvider;
+  userTopic: UserTopic;
   bus?: EventBus;
   newId?: () => string;
   random?: () => number;
@@ -68,7 +71,7 @@ export interface WorldServer {
 }
 
 export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
-  const { config, db, clock, media } = opts;
+  const { config, db, clock, media, userTopic } = opts;
   const log = opts.logger ?? consoleLogger;
   const newId = opts.newId ?? (() => Bun.randomUUIDv7());
   const random = opts.random ?? Math.random;
@@ -76,8 +79,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const writer = new FactWriter(db, newId, log);
   const dedup = new DedupCache();
-  const userConns = new Map<string, Set<Conn>>();
   const allConns = new Set<Conn>();
+  const topicReady = new WeakMap<Conn, Promise<void>>();
   let shuttingDown = false;
   let lastHousekeeping = 0;
 
@@ -106,6 +109,9 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     const bytes = encode(msg);
     if (bytes) sendBytes(conn, bytes);
   };
+
+  const topicConnections = createUserTopicConnections(userTopic, encode, sendBytes);
+  const userConns = topicConnections.userConns;
 
   const reject = (
     conn: Conn,
@@ -140,7 +146,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     now,
     writer,
     dedup,
-    userConns,
+    userTopic,
     sendBytes,
     encode,
     onOutgoing: mediaGrants.notify,
@@ -246,18 +252,18 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
         retryAfterMs: verdict.retryAfterMs,
       });
     }
-    run(conn, () => handleMessage(conn, msg));
+    run(conn, async () => {
+      await topicReady.get(conn);
+      if (conn.closing || conn.state === "closed") return;
+      await handleMessage(conn, msg);
+    });
   };
 
   const onClose = (conn: Conn) => {
     if (conn.state === "closed") return;
     conn.state = "closed";
     allConns.delete(conn);
-    const set = userConns.get(conn.userId);
-    if (set) {
-      set.delete(conn);
-      if (set.size === 0) userConns.delete(conn.userId);
-    }
+    void topicConnections.detach(conn).catch((err) => log.error("user topic unsubscribe failed", err));
     const rt = conn.runtime;
     if (!rt || rt.conns.get(conn.userId) !== conn) return;
     rt.conns.delete(conn.userId);
@@ -320,12 +326,12 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
         const conn = ws.data;
         conn.ws = ws;
         allConns.add(conn);
-        let set = userConns.get(conn.userId);
-        if (!set) {
-          set = new Set();
-          userConns.set(conn.userId, set);
-        }
-        set.add(conn);
+        const ready = topicConnections.attach(conn);
+        topicReady.set(conn, ready);
+        void ready.catch((err) => {
+          log.error("user topic subscribe failed", err);
+          closeConn(conn, "server_restart", true, 5_000);
+        });
       },
       message(ws, data) {
         try {
@@ -408,6 +414,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     for (const c of [...allConns]) closeConn(c, "server_restart", true, 5_000);
     runtimes.leaveAll(now());
     for (let i = 0; i < 3 && writer.pending > 0; i++) await writer.flush();
+    await runtimes.topicIdle();
+    await topicConnections.close();
     await Promise.race([Promise.all([stopped, mediaRemovals.idle()]), Bun.sleep(3_000)]);
     mediaRemovals.stop();
     if (writer.pending > 0) log.error(`shutdown with ${writer.pending} unwritten facts`);

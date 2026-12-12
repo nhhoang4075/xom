@@ -1,17 +1,19 @@
-import { createEventBus, createMedia, wallClock } from "@xom/adapters";
+import { createEventBus, createMedia, createUserTopic, SharedRedis, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { startWorld } from "./server.ts";
 
 const config = loadConfig(process.env);
 const { db, close } = createDb(config.databaseUrl);
-const bus = createEventBus(process.env);
+const redis = process.env.REDIS_URL ? new SharedRedis(process.env.REDIS_URL) : undefined;
+const bus = createEventBus(process.env, redis);
+const userTopic = createUserTopic(process.env, redis);
 const media = createMedia(process.env);
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
   console.warn(
     "[world] EVENT_BUS=memory: member.left published by the api (another process) will not arrive",
   );
-const world = await startWorld({ config, db, clock: wallClock, media, bus });
+const world = await startWorld({ config, db, clock: wallClock, media, bus, userTopic });
 console.log(`world listening on :${world.port} (APP_ENV=${config.appEnv})`);
 
 process.on("unhandledRejection", (err) => console.error("[world] unhandled rejection", err));
@@ -23,7 +25,8 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     if (stopping) return;
     stopping = true;
     await world.shutdown();
-    await bus.close?.();
+    await Promise.all([bus.close?.(), userTopic.close?.()]);
+    await redis?.close();
     await close();
     process.exit(0);
   });

@@ -10,6 +10,7 @@ import type { MediaProvider } from "@xom/core/ports/media";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
+import type { UserTopic } from "@xom/core/ports/user-topic";
 import { wallClock } from "#src/clock/wall-clock.ts";
 import { HttpCollabGateway } from "#src/collab-gateway/http.ts";
 import { UnreachableCollabGateway } from "#src/collab-gateway/unreachable.ts";
@@ -33,6 +34,8 @@ import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
 import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
 import { SharedRedis } from "#src/redis/client.ts";
 import { accessTokenSignerFromEnv } from "#src/token-signer/eddsa.ts";
+import { MemoryUserTopic } from "#src/user-topic/memory.ts";
+import { RedisUserTopic } from "#src/user-topic/redis.ts";
 
 export type Closable = { close(): Promise<void> };
 
@@ -157,6 +160,20 @@ export function createEventBus(env: Env, redis?: SharedRedis): EventBus & Partia
   throw new Error(`Unknown EVENT_BUS "${kind}" (expected memory or redis)`);
 }
 
+export function createUserTopic(env: Env, redis?: SharedRedis): UserTopic & Partial<Closable> {
+  const kind = env.USER_TOPIC ?? (env.REDIS_URL ? "redis" : isLocal(env) ? "memory" : undefined);
+  if (!kind) need(env, "USER_TOPIC", "(memory | redis); there is no default without Redis in production");
+  if (kind === "memory") {
+    if (!isLocal(env)) throw new Error("USER_TOPIC=memory is only allowed when APP_ENV is dev or test");
+    return new MemoryUserTopic();
+  }
+  if (kind === "redis") {
+    const url = need(env, "REDIS_URL", "when USER_TOPIC=redis");
+    return new RedisUserTopic(redis ?? new SharedRedis(url), redis === undefined);
+  }
+  throw new Error(`Unknown USER_TOPIC "${kind}" (expected memory or redis)`);
+}
+
 export function createJobQueue(env: Env, redis?: SharedRedis): JobQueue & Partial<Closable> {
   const kind = env.JOB_QUEUE ?? (isLocal(env) ? "memory" : undefined);
   if (!kind) {
@@ -193,6 +210,7 @@ export interface Adapters {
   rateLimiter: RateLimiter;
   collab: CollabGateway;
   eventBus: EventBus;
+  userTopic: UserTopic;
   jobQueue: JobQueue;
   close(): Promise<void>;
 }
@@ -203,6 +221,7 @@ export function createAdapters(env: Env): Adapters {
   const redis = env.REDIS_URL ? new SharedRedis(env.REDIS_URL) : undefined;
   const rateLimiter = createRateLimiter(env, clock, redis);
   const eventBus = createEventBus(env, redis);
+  const userTopic = createUserTopic(env, redis);
   const jobQueue = createJobQueue(env, redis);
   return {
     appEnv: env_,
@@ -217,9 +236,10 @@ export function createAdapters(env: Env): Adapters {
     rateLimiter,
     collab: createCollabGateway(env),
     eventBus,
+    userTopic,
     jobQueue,
     close: async () => {
-      await Promise.all([eventBus.close?.(), jobQueue.close?.()]);
+      await Promise.all([eventBus.close?.(), userTopic.close?.(), jobQueue.close?.()]);
       await redis?.close();
     },
   };

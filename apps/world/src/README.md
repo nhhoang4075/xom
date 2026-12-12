@@ -6,13 +6,14 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 
 | File | Responsibility |
 | --- | --- |
-| `main.ts` | Process entry point: loads config, opens the DB, creates the event bus and the media provider, starts the world, and handles SIGINT/SIGTERM with `shutdown`. |
+| `main.ts` | Process entry point: loads config, opens the DB, creates the event bus, user topic and media provider, starts the world, and handles SIGINT/SIGTERM with `shutdown`. |
 | `server.ts` | `startWorld`: the HTTP/WebSocket shell (`/health`, `/ws`), the frame pipeline, close handling, the tick loop, the housekeeping pass, and `shutdown`. |
 | `space-registry.ts` | `SpaceRuntimes`: one in-memory `SpaceSim` per space with people in it, its live connections, routing of `Outgoing` messages (then handed to `onOutgoing`, which is the media grants), and disposal of idle spaces. |
 | `media-grants.ts` | `createMediaGrants`: turns the sim's `Outgoing` messages into media messages (`media:granted` after `space:snapshot` and after `zone:entered`, `media:revoked left_zone` after `zone:left`) and answers `media:renew`. It signs only through `signMediaGrant` from `@xom/services`, after any pending removal of that (user, room), and drops a token if a removal was asked while signing. |
 | `media-removals.ts` | `createMediaRemovals`: removes a user from a media room through `removeFromMediaRoom`, on `zone:left` and when membership is lost. Removals of one (user, room) run in order, and every call, retries included, takes its revoke cutoff from the second it is made (LiveKit rejects one more than 60 s from its time). A failed one is retried once at once, then in the background with full jitter (`fullJitterDelay`, base 500 ms, cap 30 s) until it succeeds, a newer removal replaces it, or a grant for the same (user, room) is sent; it is logged at the 1st, 2nd, 4th, 8th... failure. A grant waits only for a call already in flight and for the revoke cutoff second, never for the backoff; retries pause while it is being signed. Retries are in memory and are dropped at `shutdown`. A zone room is removed again after `FactWriter` has written `zone_left` (REST `media-tokens` trusts the open visit until then), unless the user is back in the zone. |
 | `connection.ts` | `Conn` (one WebSocket = one tab of one person in one space) and its state machine. |
 | `message-handler.ts` | Handles decoded client messages: `connection:ping`, `space:join`, `space:leave`, `media:renew`, the unimplemented list, the DM check, and the dedup replay. Everything else goes to `SpaceSim.handle`. |
+| `user-topic-connections.ts` | Subscribes to `pubsub:user:{userId}` while at least one local connection for that user is open. One topic callback delivers DMs to every local tab; the last close stops the subscription. |
 | `rate-limit.ts` | `ConnectionLimiter`: per-connection sliding-window limits from each message's `rate`, plus the invalid-frame counter. |
 | `dedup.ts` | `DedupCache`: remembers `message:acked` per (user, clientMsgId) so a resent message gets the old ack. |
 | `tick-scheduler.ts` | Drift-free 15 Hz timer; see "Tick and input flow" below. |
@@ -47,13 +48,13 @@ The client side of this flow (prediction, the lead controller that decides how f
 - An unplanned disconnect keeps the avatar for `GRACE_MS` (30 s, inside `SpaceSim`). A replaced tab (second tab, same space) or an explicit `space:leave` does not.
 - Losing membership (`member.left`, or the periodic re-check) removes the user from `space-{spaceId}` and from the zone room, even with no socket left. An ordinary disconnect or `space:leave` removes nothing beyond what `zone:left` does.
 - `member.left` events are handled only if they are at most `MEMBER_LEFT_MAX_AGE_MS` (60 s) old. Each world instance has its own consumer group, `world:<instance>`, so every instance sees every event.
+- A DM is published to each participant's `UserTopic`. Every world process subscribed for that user delivers the existing `chat:message` to its local tabs. The topic callback is the only local DM delivery path.
 
 ## Known gaps
 
 - Dedup is in memory; it must move to Redis before more than one world process runs (spec/04 §4).
 - `media:revoked` with `removed` and `expired` is not sent yet (a stage zone never grants `canPublish` because nothing records who is on stage). A connection that resumes inside a zone gets the space grant again but no new zone grant until the client sends `media:renew`.
 - Files in chat (`fileId`) are rejected as `unavailable`; they need the REST upload flow first.
-- DMs reach other tabs through the local `userConns` map, so they work in one process only.
 
 ## Testing
 
