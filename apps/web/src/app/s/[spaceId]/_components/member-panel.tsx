@@ -1,11 +1,10 @@
 "use client";
 
-import type { Member } from "@xom/protocol";
+import type { Member, UserSummary } from "@xom/protocol";
 import { Badge, Button, Field, Icon, List, ListRow } from "@xom/ui";
 import { MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
-import { Soon } from "#src/components/soon.tsx";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./member-panel.module.css";
 
@@ -34,7 +33,15 @@ function RoleBadge({ role }: { role: keyof typeof ROLE_BADGES }) {
   return <Badge tone={ROLE_BADGES[role].tone}>{ROLE_BADGES[role].label}</Badge>;
 }
 
-export function MemberPanel({ model, members }: { model: WorldModel; members: Member[] }) {
+export function MemberPanel({
+  model,
+  members,
+  onMessage,
+}: {
+  model: WorldModel;
+  members: Member[];
+  onMessage: (user: UserSummary) => void;
+}) {
   const [query, setQuery] = useState("");
   const online = new Map([...model.avatars.values()].map((a) => [a.userId, a]));
   const needle = normalize(query.trim());
@@ -95,11 +102,18 @@ export function MemberPanel({ model, members }: { model: WorldModel; members: Me
                   }
                   badge={member.role === "member" ? undefined : <RoleBadge role={member.role} />}
                   actions={
-                    <Soon>
-                      <Button variant="icon" size="sm" shape="pill" aria-label="Nhắn tin" disabled>
+                    member.user.userId === model.selfUserId ? undefined : (
+                      <Button
+                        variant="icon"
+                        size="sm"
+                        shape="pill"
+                        aria-label={`Nhắn tin cho ${member.user.displayName}`}
+                        tooltip="Nhắn tin"
+                        onClick={() => onMessage(member.user)}
+                      >
                         <Icon icon={MessageCircle} />
                       </Button>
-                    </Soon>
+                    )
                   }
                 />
               ))}

@@ -31,8 +31,8 @@ export function DmThreadList({
           <span className={styles.emptyIcon}>
             <Icon icon={MessageCircle} size={24} />
           </span>
-          <p className={styles.emptyTitle}>Chưa có hội thoại trực tiếp</p>
-          <p className={styles.note}>Mở thẻ của một người trong xóm để nhắn riêng cho họ.</p>
+          <p className={styles.emptyTitle}>Chưa có hội thoại trực tiếp.</p>
+          <p className={styles.note}>Mở danh sách Người, chọn một người rồi bấm Nhắn tin.</p>
         </div>
       ) : null}
       {threads.map((thread) => (

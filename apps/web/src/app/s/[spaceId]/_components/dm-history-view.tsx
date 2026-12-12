@@ -1,7 +1,7 @@
 "use client";
 
 import type { UserSummary } from "@xom/protocol";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDmSend } from "#src/hooks/use-dm-send.ts";
 import { useDmThreadHistory, useDmThreads } from "#src/hooks/use-dm-threads.ts";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -17,16 +17,24 @@ export function DmHistoryView({
   store,
   onSend,
   visible,
+  openUser,
 }: {
   selfUserId: string;
   selfDisplayName: string;
   store: DmThreadStore;
   onSend: (toUserId: string, text: string, clientMsgId: string) => boolean;
   visible: boolean;
+  openUser: { user: UserSummary; nonce: number } | null;
 }) {
   const [selectedUser, setSelectedUser] = useState<UserSummary | null>(null);
   const [draft, setDraft] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openUser) return;
+    setSelectedUser(openUser.user);
+    setDraft("");
+    setActionError(null);
+  }, [openUser]);
   const threadList = useDmThreads(visible && selectedUser === null);
   const history = useDmThreadHistory(store, selectedUser, visible);
   const dmSend = useDmSend(store, selectedUser?.userId ?? null, selfDisplayName, onSend);
