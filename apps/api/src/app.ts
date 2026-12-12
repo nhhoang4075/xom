@@ -22,6 +22,8 @@ import { MeController } from "#src/me/me.controller.ts";
 import { MeModule } from "#src/me/me.module.ts";
 import { MediaController } from "#src/media/media.controller.ts";
 import { MediaModule } from "#src/media/media.module.ts";
+import { PhotosController } from "#src/photos/photos.controller.ts";
+import { PhotosModule } from "#src/photos/photos.module.ts";
 import { AuthGuard } from "#src/shared/auth.guard.ts";
 import { ErrorFilter } from "#src/shared/errors.ts";
 import { IdempotencyInterceptor } from "#src/shared/idempotency.interceptor.ts";
@@ -49,6 +51,7 @@ export const API_CONTROLLERS = [
   HealthController,
   MeController,
   MediaController,
+  PhotosController,
   SpacesController,
   UsersController,
   DevObjectsController,
@@ -71,6 +74,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       HealthModule,
       MeModule,
       MediaModule,
+      PhotosModule,
       SpacesModule,
       UsersModule,
     ],

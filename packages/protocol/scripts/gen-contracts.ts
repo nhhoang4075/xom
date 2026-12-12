@@ -160,7 +160,9 @@ function openApiOperation(e: Endpoint): Json {
 function buildOpenApi(schemas: Record<string, Json>): Json {
   const paths: Record<string, Json> = {};
   for (const e of endpoints) {
-    const p = endpointPath(e).replace(/:([A-Za-z]+)/g, "{$1}");
+    const p = endpointPath(e)
+      .replace(/:([A-Za-z]+)/g, "{$1}")
+      .replace(/\*([A-Za-z]+)/g, "{$1}");
     paths[p] ??= {};
     (paths[p] as Json)[e.method.toLowerCase()] = openApiOperation(e);
   }

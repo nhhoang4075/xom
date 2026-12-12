@@ -27,7 +27,6 @@ const env: Record<string, string> = {
   WORLD_URL: `ws://localhost:${worldPort}/ws`,
   GOOGLE_REDIRECT_URI: `http://localhost:${apiPort}/v1/auth/google/callback`,
   NEXT_PUBLIC_API_URL: `http://localhost:${apiPort}`,
-  NEXT_PUBLIC_FILES_URL: `http://localhost:${apiPort}/dev/objects`,
 };
 for (const [k, v] of Object.entries(env)) env[k] = process.env[k] ?? v;
 
