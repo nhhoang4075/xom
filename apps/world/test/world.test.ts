@@ -21,7 +21,7 @@ import {
 } from "@xom/adapters";
 import type { UserTopicMessage } from "@xom/core/ports/user-topic";
 import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
-import { TICK_MS, templateMap } from "@xom/core/sim";
+import { AutoWalk, builtInDoorGates, createMap, pathContext, TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
@@ -276,7 +276,7 @@ function openSocket(url: string, origin: string | null = ORIGIN): Promise<Client
 }
 
 /** Token + connect + `space:join` + wait for the snapshot. */
-async function enter(env: Env, userId: string): Promise<Client> {
+async function enter(env: Pick<Env, "spaceId">, userId: string): Promise<Client> {
   const { connectionToken } = await issueConnectionToken(deps, userId, env.spaceId);
   const c = await openSocket(wsUrl(connectionToken));
   c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: PROTOCOL_VERSION });
@@ -331,6 +331,84 @@ async function drive(c: Client, dx: number, dy: number, done: () => boolean, max
 }
 
 const cid = () => crypto.randomUUID();
+
+test("two WebSocket clients can reach the pantry table, reconnect and release it", async () => {
+  const owner = await mkUser("tennis_owner");
+  const member = await mkUser("tennis_member");
+  const space = await createSpace(deps, owner, {
+    name: "Table tennis",
+    templateKey: "team_office",
+    visibility: "private",
+    description: "",
+  });
+  await deps.db.insert(spaceMembers).values({ spaceId: space.spaceId, userId: member, role: "member" });
+  const a = await enter(space, owner);
+  const b = await enter(space, member);
+  liveClients.add(a);
+  liveClients.add(b);
+  const map = createMap(templateMap("team_office"));
+  const guards = builtInDoorGates(map, () => ({ allow: true }));
+  const approach = async (client: Client, y: number) => {
+    const walk = new AutoWalk({
+      position: () => client.pos(client.shortId) ?? null,
+      context: () =>
+        pathContext({
+          map,
+          gates: guards,
+          subject: { ...(client.pos(client.shortId) ?? { x: 0, y: 0 }), zoneId: null },
+          entry: () => ({ allow: true }),
+          now: clock.now().getTime(),
+        }),
+    });
+    expect(walk.walkTo({ x: 208, y })).toBe(true);
+    for (let i = 0; i < 220 && walk.walking; i++) {
+      const { dx, dy } = walk.next();
+      client.move(dx, dy);
+      await tick();
+    }
+    expect(Math.abs((client.pos(client.shortId)?.y ?? 0) - y)).toBeLessThan(10);
+  };
+
+  let resumed: Client | undefined;
+  try {
+    const join = { type: "table_tennis:join", tableKey: "pantry-table-tennis" } as const;
+    a.send(join);
+    await a.waitFor("message:rejected", (msg) => msg.refType === join.type && msg.code === "forbidden");
+    await approach(a, 966);
+    await approach(b, 1076);
+    a.send(join);
+    const waiting = await a.waitFor("table_tennis:state", (msg) => msg.match?.phase === "waiting");
+    if (!waiting.match) throw new Error("The table did not reserve the first seat");
+    b.send(join);
+    const started = await b.waitFor("table_tennis:state", (msg) => msg.match?.phase === "serve");
+    expect(started.match).toMatchObject({
+      matchId: waiting.match.matchId,
+      north: { userId: owner },
+      south: { userId: member },
+    });
+    expect((await a.waitFor("table_tennis:state", (msg) => msg.match?.phase === "serve")).match).toEqual(
+      started.match,
+    );
+    a.ws.close();
+    await b.waitFor("table_tennis:state", (msg) => msg.match?.phase === "paused");
+    resumed = await enter(space, owner);
+    const restored = await resumed.waitFor("table_tennis:state", (msg) => msg.match?.phase === "serve");
+    const matchId = restored.match?.matchId;
+    if (!matchId) throw new Error("The match did not resume");
+    expect(matchId).toBe(waiting.match.matchId);
+    resumed.send({ type: "table_tennis:leave", matchId });
+    await b.waitFor(
+      "table_tennis:state",
+      (msg) => msg.match?.phase === "ended" && msg.match.departed === "north",
+    );
+  } finally {
+    liveClients.delete(a);
+    liveClients.delete(b);
+    a.ws.close();
+    b.ws.close();
+    resumed?.ws.close();
+  }
+}, 15_000);
 
 // ---------- tests ----------
 
