@@ -1068,8 +1068,18 @@ Issue #297 (F-COL-07).
 - **Changed to**: a locked zone also unlocks within the same ≤ 2 s tick when people remain inside but none may unlock it (all remaining occupants are guests/visitors). It sends `zone:unlocked {reason: no_unlocker, byUserId: null}`. Owner/Admin occupants count as able to unlock. Pending knock requests are cancelled as for `emptied`; an empty zone continues to use `reason: emptied`.
 - **Reason**: a guest should not have to wait for Owner/Admin when nobody inside can unlock the zone.
 
+<<<<<<< HEAD
 ## The locked-door hint has no visible text (project owner nhhoang4075 decided 12/12/2026)
 
 - **Original** (`11-screens.md` Lock room row): when someone inside stands at the door of a locked room the card shows the text "Phòng đang khoá. Mở khoá để ra" next to the padlock icon and the unlock button.
 - **Changed to**: the card shows only the padlock icon and the "Mở khoá" button. The sentence stays as the card's accessible name (screen readers), not as visible text.
 - **Reason**: the project owner found the visible sentence too long; the icon and the button are enough.
+=======
+## Read profile photos from the private object store (project owner decided 12/12/2026)
+
+- **Original:** `spec/06-data.md` defines private object storage and signed reads, but `spec/05-api.md` had no photo read endpoint; the web built public file URLs from `photoKey`.
+- **Changed to:** add public `GET /photos/*key`, accept only exact user profile photo keys, and redirect to `ObjectStore.presignGet` with a 1-hour expiry and `Cache-Control: public, max-age=1800`. No database read is needed for user photos.
+- **Space photos:** the route returns 404 for space photo keys. `02-domain.md` §2.3 restricts private space visibility to members and invitees, while an `<img>` request cannot send the in-memory Bearer token and a public cached redirect cannot verify membership. The code leaves `TODO(spec/02 §2.3)` until an image authorization flow is decided.
+- **Reason:** a private R2 bucket needs the API to issue signed reads; user profile photos are public, but private space photos must follow space visibility.
+
+>>>>>>> c0ded0ae (wip)

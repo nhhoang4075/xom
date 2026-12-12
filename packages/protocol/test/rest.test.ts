@@ -25,7 +25,7 @@ describe("endpoint", () => {
     for (const e of endpoints) {
       if (e.absolute) continue;
       const segs = e.path.split("/").filter(Boolean);
-      for (const s of segs) expect(s).toMatch(/^(:[a-zA-Z]+|[a-z0-9]+(?:-[a-z0-9]+)*)$/);
+      for (const s of segs) expect(s).toMatch(/^(:[a-zA-Z]+|\*[a-zA-Z]+|[a-z0-9]+(?:-[a-z0-9]+)*)$/);
       const idParams = segs.filter((s) => s.startsWith(":")).length;
       expect({ path: e.path, ok: idParams <= 2 }).toEqual({ path: e.path, ok: true });
     }
@@ -67,7 +67,7 @@ describe("endpoint", () => {
   });
   test("path params match the params schema", () => {
     for (const e of endpoints) {
-      const names = [...e.path.matchAll(/:([A-Za-z]+)/g)].map((m) => m[1]).sort();
+      const names = [...e.path.matchAll(/[:*]([A-Za-z]+)/g)].map((m) => m[1]).sort();
       expect({ path: e.path, names: Object.keys(e.params?.shape ?? {}).sort() }).toEqual({
         path: e.path,
         names: names as string[],

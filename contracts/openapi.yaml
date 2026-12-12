@@ -460,6 +460,38 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/photos/{key}":
+    get:
+      operationId: getPhoto
+      tags:
+        - users
+      summary: Redirect to a public profile photo
+      description: "Minimum permission: anyone can view a profile photo.\n\nAccepts only user profile photo keys. Returns a 1-hour signed URL with Cache-Control: public, max-age=1800; no database read is needed. All space photo keys return 404 until image authorization for private spaces is decided."
+      x-xom-auth: public
+      security: []
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "302":
+          description: Found
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   /v1/me/settings:
     get:
       operationId: getMySettings

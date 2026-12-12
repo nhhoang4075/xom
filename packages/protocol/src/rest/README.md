@@ -9,7 +9,7 @@ Purpose: the REST contract for `apps/api`. Each endpoint is declared once with `
 | `index.ts` | constants (`API_BASE`, `IDEMPOTENCY_HEADER`, `REFRESH_COOKIE`, `ACCESS_TOKEN_TTL_SECONDS`) and the import order that sets the endpoint order in OpenAPI |
 | `define.ts` | `defineEndpoint`, the `Endpoint` type, rate limit types, `apiPath`, `endpointPath`, `endpoints` |
 | `endpoint-map.ts` | `EndpointMap`, `OperationId`, `endpointById` (types from `operationId` to the declaration) |
-| `users.ts` | auth, me, profile, look, settings, follows, JWKS, connection tokens |
+| `users.ts` | auth, me, profile, look, settings, follows, photo reads, JWKS, connection tokens |
 | `spaces.ts` | spaces, zones, members, invites, bans, items, purchases, votes, wallets, fund, quests, stats (still has its comments: an open teammate PR touches it) |
 | `activity.ts` | files, chat, collab docs, meetups, focus, streak, tree, guestbook, media tokens, thanks |
 | `social.ts` | posts, recap drafts, comments, reactions, notifications, push, search, reports |

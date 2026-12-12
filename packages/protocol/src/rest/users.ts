@@ -456,6 +456,20 @@ export const usersEndpoints = [
     notes: "After the PUT finishes, call PATCH /me with photoKey.",
   }),
   defineEndpoint({
+    operationId: "getPhoto",
+    method: "GET",
+    path: "/photos/*key",
+    tag: tagUsers,
+    summary: "Redirect to a public profile photo",
+    auth: "public",
+    permission: "anyone can view a profile photo",
+    params: z.object({ key: z.string() }),
+    response: null,
+    status: 302,
+    notes:
+      "Accepts only user profile photo keys. Returns a 1-hour signed URL with Cache-Control: public, max-age=1800; no database read is needed. All space photo keys return 404 until image authorization for private spaces is decided.",
+  }),
+  defineEndpoint({
     operationId: "getMySettings",
     method: "GET",
     path: "/me/settings",

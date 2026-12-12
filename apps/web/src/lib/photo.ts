@@ -1,20 +1,14 @@
+import { apiPath } from "@xom/protocol";
+import { API_URL } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 
 /**
- * Trả về URL đọc ảnh đại diện công khai từ `photoKey` (spec/06 §6).
- * Không fallback về localhost ngoài dev/test.
- * Nếu `photoKey` null/undefined thì trả về `null`.
+ * Returns the API read URL for `photoKey` (spec/06 §6).
+ * Returns `null` when no photo key was supplied.
  */
 export function photoUrl(photoKey: string | null | undefined): string | null {
   if (!photoKey) return null;
-  const configured = process.env.NEXT_PUBLIC_FILES_URL;
-  const baseUrl =
-    configured ||
-    (process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test"
-      ? "http://localhost:3001/dev/objects"
-      : "");
-  if (!baseUrl) return null;
-  return `${baseUrl.replace(/\/$/, "")}/${photoKey}`;
+  return `${API_URL}${apiPath(`/photos/${photoKey}`)}`;
 }
 
 /**
