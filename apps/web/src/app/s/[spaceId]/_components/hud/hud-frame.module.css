@@ -36,9 +36,10 @@
 
 .strip {
   position: absolute;
-  top: var(--top);
+  top: calc(var(--top) - var(--xom-space-1));
   left: calc((100% - var(--panel-shift)) / 2);
   display: flex;
+  padding: var(--xom-space-1);
   align-items: flex-start;
   gap: var(--xom-space-2);
   max-width: calc(100% - var(--panel-shift) - 2 * (var(--start-width) + 2 * var(--edge)));
@@ -48,7 +49,7 @@
 }
 
 .frame[data-panel] .strip {
-  left: calc(2 * var(--edge) + var(--start-width));
+  left: calc(2 * var(--edge) + var(--start-width) - var(--xom-space-1));
   max-width: calc(100% - var(--panel-shift) - 3 * var(--edge) - var(--start-width) - 140px);
   transform: none;
 }
