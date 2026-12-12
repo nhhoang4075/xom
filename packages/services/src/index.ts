@@ -27,6 +27,7 @@ export * from "#src/economy/wallets.ts";
 export * from "#src/media/media-grant.ts";
 export * from "#src/notifications/chat-mentions.ts";
 export * from "#src/notifications/social-notifications.ts";
+export * from "#src/notifications/space-event-notifications.ts";
 export * from "#src/notifications/unread-count.ts";
 export * from "#src/shared/deps.ts";
 export * from "#src/shared/errors.ts";

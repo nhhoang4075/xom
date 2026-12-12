@@ -1,13 +1,14 @@
 import { schema } from "@xom/db";
-import { BUS_EVENT_VERSION, type BusEvent } from "@xom/protocol/bus";
+import type { BusEvent } from "@xom/protocol/bus";
 import { and, eq, isNull } from "drizzle-orm";
+import { writeNotification } from "#src/notifications/write-notification.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError } from "#src/shared/errors.ts";
 import { getMemberSettings } from "#src/spaces/spaces.ts";
 import { getUserSettings } from "#src/users/settings.ts";
 import { currentMembers } from "#src/world/members.ts";
 
-const { notifications, spaceMembers, zoneVisits } = schema;
+const { spaceMembers, zoneVisits } = schema;
 
 type ChatSentBusEvent = Extract<BusEvent, { type: "chat.sent" }>;
 
@@ -78,31 +79,12 @@ export async function notifyChatMentions(
     )
       continue;
 
-    const [notification] = await deps.db
-      .insert(notifications)
-      .values({
-        userId: recipient.userId,
-        kind: "mention",
-        spaceId,
-        payload,
-        dedupeKey: `mention:${chatMessageId}:${recipient.userId}`,
-      })
-      .onConflictDoNothing({ target: notifications.dedupeKey })
-      .returning({ notificationId: notifications.id });
-    if (!notification) continue;
-
-    await deps.eventBus.publish({
-      busEventId: deps.ids.uuid(),
-      type: "notification.created",
-      v: BUS_EVENT_VERSION,
-      t: deps.clock.now().getTime(),
+    await writeNotification(deps, {
+      userId: recipient.userId,
+      kind: "mention",
       spaceId,
-      data: {
-        notificationId: notification.notificationId,
-        userId: recipient.userId,
-        kind: "mention",
-        data: payload,
-      },
+      data: payload,
+      dedupeKey: `mention:${chatMessageId}:${recipient.userId}`,
     });
   }
 }
