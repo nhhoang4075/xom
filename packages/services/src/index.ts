@@ -46,6 +46,7 @@ export * from "#src/spaces/space-timezone.ts";
 export * from "#src/spaces/spaces.ts";
 export { listTemplates, maxMembersOf } from "#src/spaces/templates.ts";
 export * from "#src/spaces/zones.ts";
+export * from "#src/users/focus-confirmation.ts";
 export * from "#src/users/look.ts";
 export * from "#src/users/look-update.ts";
 export * from "#src/users/profile.ts";
