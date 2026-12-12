@@ -1,3 +1,4 @@
+import type { UserTopic } from "@xom/core/ports/user-topic";
 import type { Outgoing, SimFact, SimResult } from "@xom/core/sim";
 import { SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
@@ -28,16 +29,17 @@ export interface SpaceRuntimesDeps {
   now: () => number;
   writer: FactWriter;
   dedup: DedupCache;
-  userConns: Map<string, Set<Conn>>;
+  userTopic: UserTopic;
   sendBytes: (conn: Conn, bytes: Uint8Array) => void;
   encode: (msg: ServerMessage) => Uint8Array | null;
   onOutgoing: (rt: SpaceRuntime, outgoing: Outgoing[]) => void;
 }
 
 export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
-  const { db, log, newId, random, now, writer, dedup, userConns, sendBytes, encode, onOutgoing } = d;
+  const { db, log, newId, random, now, writer, dedup, userTopic, sendBytes, encode, onOutgoing } = d;
   const ready = new Map<string, SpaceRuntime>();
   const creating = new Map<string, Promise<SpaceRuntime>>();
+  const pendingTopics = new Set<Promise<void>>();
 
   const persistable = (rt: SpaceRuntime, f: SimFact): boolean => {
     if (f.kind === "chat_sent") {
@@ -48,15 +50,21 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const route = (rt: SpaceRuntime, out: Outgoing) => {
-    const bytes = encode(out.message);
-    if (!bytes) return;
     const msg = out.message;
-    if (out.to.kind === "space") {
-      for (const c of rt.conns.values()) if (c.userId !== out.to.except) sendBytes(c, bytes);
+    if (out.to.kind === "users" && msg.type === "chat:message" && msg.chatMessage.channel === "dm") {
+      for (const userId of new Set(out.to.userIds)) {
+        const publishing = userTopic
+          .publish(userId, msg)
+          .catch((err) => log.error("user topic publish failed", err))
+          .finally(() => pendingTopics.delete(publishing));
+        pendingTopics.add(publishing);
+      }
       return;
     }
-    if (msg.type === "chat:message" && msg.chatMessage.channel === "dm") {
-      for (const id of out.to.userIds) for (const c of userConns.get(id) ?? []) sendBytes(c, bytes);
+    const bytes = encode(msg);
+    if (!bytes) return;
+    if (out.to.kind === "space") {
+      for (const c of rt.conns.values()) if (c.userId !== out.to.except) sendBytes(c, bytes);
       return;
     }
     for (const id of out.to.userIds) {
@@ -142,7 +150,11 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     }
   };
 
-  return { ready, runtimeFor, existing, emit, tick, disposeIdle, leaveAll };
+  const topicIdle = async () => {
+    await Promise.all([...pendingTopics]);
+  };
+
+  return { ready, runtimeFor, existing, emit, tick, disposeIdle, leaveAll, topicIdle };
 }
 
 export type SpaceRuntimes = ReturnType<typeof createSpaceRuntimes>;

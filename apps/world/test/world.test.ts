@@ -15,8 +15,10 @@ import {
   FakeMediaProvider,
   MemoryEventBus,
   MemoryRateLimiter,
+  MemoryUserTopic,
   randomIds,
 } from "@xom/adapters";
+import type { UserTopicMessage } from "@xom/core/ports/user-topic";
 import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
 import { TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
@@ -47,6 +49,15 @@ let world: WorldServer;
 let close: () => Promise<void>;
 const clock = new FakeClock(new Date("2026-10-18T03:00:00.000Z"));
 const worldBus = new MemoryEventBus();
+class TrackingUserTopic extends MemoryUserTopic {
+  publishCount = 0;
+
+  override async publish(userId: string, message: UserTopicMessage): Promise<void> {
+    this.publishCount++;
+    await super.publish(userId, message);
+  }
+}
+const worldTopic = new TrackingUserTopic();
 const quiet = { info() {}, warn() {}, error() {} };
 
 beforeAll(async () => {
@@ -97,6 +108,7 @@ beforeAll(async () => {
     clock,
     media: new FakeMediaProvider(),
     bus: worldBus,
+    userTopic: worldTopic,
     timers: false,
     logger: quiet,
     random: () => {
@@ -255,6 +267,15 @@ function openSocket(url: string, origin: string | null = ORIGIN): Promise<Client
 async function enter(env: Env, userId: string): Promise<Client> {
   const { connectionToken } = await issueConnectionToken(deps, userId, env.spaceId);
   const c = await openSocket(wsUrl(connectionToken));
+  c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: PROTOCOL_VERSION });
+  const snap = await c.waitFor("space:snapshot");
+  c.shortId = snap.self.shortId;
+  return c;
+}
+
+async function enterOn(target: WorldServer, env: Env, userId: string): Promise<Client> {
+  const { connectionToken } = await issueConnectionToken(deps, userId, env.spaceId);
+  const c = await openSocket(`ws://localhost:${target.port}/ws?token=${encodeURIComponent(connectionToken)}`);
   c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: PROTOCOL_VERSION });
   const snap = await c.waitFor("space:snapshot");
   c.shortId = snap.self.shortId;
@@ -825,6 +846,75 @@ describe("clientMsgId dedup and persistence", () => {
 });
 
 describe("direct messages", () => {
+  test("dm reaches both users in every tab and space across world processes", async () => {
+    const env = await mkEnv();
+    const other = await mkEnv();
+    await deps.db.insert(spaceMembers).values([
+      { spaceId: other.spaceId, userId: env.a, role: "member" },
+      { spaceId: other.spaceId, userId: env.b, role: "member" },
+    ]);
+    const second = await startWorld({
+      config: {
+        appEnv: "test",
+        databaseUrl: "",
+        port: 0,
+        webOrigin: ORIGIN,
+        instance: "world-dm-second",
+      },
+      db: deps.db,
+      clock,
+      media: new FakeMediaProvider(),
+      bus: worldBus,
+      userTopic: worldTopic,
+      timers: false,
+      logger: quiet,
+    });
+    const clients: Client[] = [];
+    try {
+      clients.push(await enter(env, env.a));
+      clients.push(await enterOn(second, other, env.a));
+      clients.push(await enter(env, env.b));
+      clients.push(await enterOn(second, other, env.b));
+      const id = cid();
+      clients[0]?.send({
+        type: "chat:send",
+        clientMsgId: id,
+        channel: "dm",
+        toUserId: env.b,
+        text: "across processes",
+      });
+      expect(typeof (await clients[0]?.waitFor("message:acked", (m) => m.clientMsgId === id))?.refId).toBe(
+        "string",
+      );
+      for (const client of clients)
+        await client.waitFor("chat:message", (m) => m.chatMessage.text === "across processes");
+      await settle(20);
+      for (const client of clients)
+        expect(
+          client.of("chat:message").filter((m) => m.chatMessage.text === "across processes"),
+        ).toHaveLength(1);
+    } finally {
+      for (const client of clients) client.ws.close();
+      await second.shutdown();
+    }
+  });
+
+  test("user topic unsubscribes after the last local connection closes", async () => {
+    const env = await mkEnv();
+    const other = await mkEnv();
+    await deps.db.insert(spaceMembers).values({ spaceId: other.spaceId, userId: env.b, role: "member" });
+    const first = await enter(env, env.b);
+    const second = await enter(other, env.b);
+    expect(worldTopic.subscriberCount(env.b)).toBe(1);
+    first.ws.close();
+    await first.waitClosed();
+    expect(worldTopic.subscriberCount(env.b)).toBe(1);
+    second.ws.close();
+    await second.waitClosed();
+    await second.until(() => (worldTopic.subscriberCount(env.b) === 0 ? true : undefined));
+    expect(worldTopic.subscriberCount(env.b)).toBe(0);
+  });
+
   test("default shared_spaces lets members DM, reaches every tab; nobody blocks", async () => {
     const env = await mkEnv();
     const other = await mkEnv();
@@ -840,7 +930,10 @@ describe("direct messages", () => {
     for (const c of [A, B1, B2]) await c.waitFor("chat:message", (m) => m.chatMessage.text === "riêng");
 
     await world.flush();
-    const [row] = await deps.db.select().from(chatMessages).where(eq(chatMessages.channel, "dm"));
+    const [row] = await deps.db
+      .select()
+      .from(chatMessages)
+      .where(and(eq(chatMessages.channel, "dm"), eq(chatMessages.body, "riêng")));
     expect(row).toMatchObject({ spaceId: null, zoneId: null, authorId: env.a, body: "riêng" });
     expect(row?.mentions).toEqual([]);
     expect((row?.dmUserLow ?? "") < (row?.dmUserHigh ?? "")).toBe(true);
@@ -863,10 +956,12 @@ describe("direct messages", () => {
       .values({ userId: env.b, settings: { privacy: { dmFrom: "nobody" } } })
       .onConflictDoNothing();
     const id2 = cid();
+    const publishedBeforeBlock = worldTopic.publishCount;
     clock.advance(1_000);
     A.send({ type: "chat:send", clientMsgId: id2, channel: "dm", toUserId: env.b, text: "bị chặn" });
     const rej = await A.waitFor("message:rejected", (m) => m.clientMsgId === id2);
     expect(rej.code).toBe("forbidden");
+    expect(worldTopic.publishCount).toBe(publishedBeforeBlock);
     await settle(30);
     expect(B1.of("chat:message").some((m) => m.chatMessage.text === "bị chặn")).toBe(false);
     for (const c of [A, B1, B2]) c.ws.close();
@@ -957,6 +1052,7 @@ describe("space lifecycle and shutdown", () => {
       db: c.db,
       clock,
       media: new FakeMediaProvider(),
+      userTopic: new MemoryUserTopic(),
       timers: false,
       logger: quiet,
     });

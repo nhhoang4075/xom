@@ -15,6 +15,7 @@ import {
   FakeMediaProvider,
   MemoryEventBus,
   MemoryRateLimiter,
+  MemoryUserTopic,
   RedisEventBus,
   type RedisEventBusOptions,
   randomIds,
@@ -105,6 +106,7 @@ async function startOn(bus: EventBus | undefined, instance: string): Promise<Wor
     clock,
     media: new FakeMediaProvider(),
     bus,
+    userTopic: new MemoryUserTopic(),
     timers: false,
     logger: quiet,
   });

@@ -10,6 +10,7 @@ import {
   FakeMediaProvider,
   MemoryEventBus,
   MemoryRateLimiter,
+  MemoryUserTopic,
   randomIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
@@ -86,6 +87,7 @@ beforeAll(async () => {
     clock,
     media: new FakeMediaProvider(),
     bus,
+    userTopic: new MemoryUserTopic(),
     timers: false,
     logger: quiet,
   });

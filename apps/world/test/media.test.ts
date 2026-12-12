@@ -10,6 +10,7 @@ import {
   FakeMediaProvider,
   MemoryEventBus,
   MemoryRateLimiter,
+  MemoryUserTopic,
   randomIds,
 } from "@xom/adapters";
 import type { MediaParticipantRemoval, MediaTokenOptions } from "@xom/core/ports/media";
@@ -105,6 +106,7 @@ beforeAll(async () => {
     clock,
     media,
     bus,
+    userTopic: new MemoryUserTopic(),
     timers: false,
     sleep: async (ms) => clock.advance(ms),
     retrySleep: () => Bun.sleep(1),

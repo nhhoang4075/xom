@@ -26,3 +26,5 @@ export * from "./rate-limiter/redis.ts";
 export * from "./redis/client.ts";
 export * from "./token-signer/eddsa.ts";
 export * from "./token-signer/jwks.ts";
+export * from "./user-topic/memory.ts";
+export * from "./user-topic/redis.ts";
