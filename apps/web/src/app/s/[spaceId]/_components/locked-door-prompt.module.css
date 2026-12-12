@@ -36,8 +36,3 @@
   background: var(--xom-color-surface-sunken);
   color: var(--xom-color-lock);
 }
-
-.text {
-  font-size: var(--xom-text-sm);
-  font-weight: var(--xom-font-weight-medium);
-}
