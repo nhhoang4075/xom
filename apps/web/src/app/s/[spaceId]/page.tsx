@@ -16,7 +16,16 @@ import { cacheNotificationCreated } from "#src/lib/notifications/notification-ca
 import { notificationText } from "#src/lib/notifications/notification-display.ts";
 import { type OpenChat, shouldShowNotificationToast } from "#src/lib/notifications/notification-toast.ts";
 import { notificationViewFromCreated } from "#src/lib/notifications/notification-view.ts";
+import {
+  changePositionCooldownAfterRetry,
+  changePositionCooldownSeconds,
+  changePositionCooldownStartedAt,
+} from "#src/lib/world/change-position-cooldown.ts";
 import { formatChangePositionError } from "#src/lib/world/change-position-error.ts";
+import {
+  CHANGE_POSITION_CONNECTION_ERROR,
+  changePositionStateAfterSocketClose,
+} from "#src/lib/world/change-position-state.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
@@ -105,7 +114,10 @@ export default function SpacePage() {
   const [changePositionOpen, setChangePositionOpen] = useState(false);
   const [changePositionWaiting, setChangePositionWaiting] = useState(false);
   const [changePositionError, setChangePositionError] = useState<string | null>(null);
+  const [changePositionCooldownUntilMs, setChangePositionCooldownUntilMs] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const changePositionClientMsgId = useRef<string | null>(null);
+  const changePositionCooldownUntilMsRef = useRef(0);
   const { boardId, openBoard, closeBoard } = useBoardRoute();
   const dmRoute = useDirectMessageQuery(spaceId);
   const queryClient = useQueryClient();
@@ -144,20 +156,31 @@ export default function SpacePage() {
     setChangePositionOpen(open);
     if (open) setChangePositionError(null);
   }, []);
+  const updateChangePositionCooldownUntil = useCallback((until: number) => {
+    const nextUntil = Math.max(changePositionCooldownUntilMsRef.current, until);
+    changePositionCooldownUntilMsRef.current = nextUntil;
+    setChangePositionCooldownUntilMs(nextUntil);
+    setNow(Date.now());
+  }, []);
   const changePosition = useCallback(() => {
     if (changePositionClientMsgId.current) return;
+    if (Date.now() < changePositionCooldownUntilMsRef.current) return;
     const clientMsgId = crypto.randomUUID();
     changePositionClientMsgId.current = clientMsgId;
     setChangePositionError(null);
     setChangePositionWaiting(true);
+    const sentAt = Date.now();
     if (!clientRef.current?.unstuck(clientMsgId)) {
       changePositionClientMsgId.current = null;
       setChangePositionWaiting(false);
       setChangePositionError(formatChangePositionError({ code: "unavailable" }));
       return;
     }
+    updateChangePositionCooldownUntil(
+      changePositionCooldownStartedAt(sentAt, changePositionCooldownUntilMsRef.current),
+    );
     model.unstuck();
-  }, [model]);
+  }, [model, updateChangePositionCooldownUntil]);
   useEffect(() => {
     if (!me) return;
     setMembersReady(false);
@@ -197,6 +220,19 @@ export default function SpacePage() {
           (msg.type === "message:acked" || msg.type === "message:rejected") &&
           msg.clientMsgId === changePositionClientMsgId.current
         ) {
+          if (
+            msg.type === "message:rejected" &&
+            msg.code === "rate_limited" &&
+            msg.retryAfterMs !== undefined
+          ) {
+            updateChangePositionCooldownUntil(
+              changePositionCooldownAfterRetry(
+                changePositionCooldownUntilMsRef.current,
+                Date.now(),
+                msg.retryAfterMs,
+              ),
+            );
+          }
           changePositionClientMsgId.current = null;
           setChangePositionWaiting(false);
           if (msg.type === "message:acked") {
@@ -205,6 +241,19 @@ export default function SpacePage() {
           } else {
             setChangePositionError(formatChangePositionError(msg));
           }
+        }
+        if (
+          msg.type === "connection:closing" &&
+          msg.reason === "rate_limited" &&
+          msg.retryAfterMs !== undefined
+        ) {
+          updateChangePositionCooldownUntil(
+            changePositionCooldownAfterRetry(
+              changePositionCooldownUntilMsRef.current,
+              Date.now(),
+              msg.retryAfterMs,
+            ),
+          );
         }
         if (msg.type === "chat:removed" && msg.channel === "dm") dmStore.remove(msg.chatMessageId);
         if (msg.type === "notification:created") {
@@ -229,6 +278,16 @@ export default function SpacePage() {
       onPong: (pong, clientRecvTime) => model.recordPong(pong, clientRecvTime),
       onStatus: (s, detail) => {
         if (s !== "open") model.autoWalk.cancel();
+        if (s !== "open" && changePositionClientMsgId.current !== null) {
+          const next = changePositionStateAfterSocketClose({
+            clientMsgId: changePositionClientMsgId.current,
+            waiting: true,
+            error: null,
+          });
+          changePositionClientMsgId.current = next.clientMsgId;
+          setChangePositionWaiting(next.waiting);
+          setChangePositionError(next.error);
+        }
         setStatus(s);
         setStatusDetail(detail);
       },
@@ -242,7 +301,18 @@ export default function SpacePage() {
       client.stop();
       clientRef.current = null;
     };
-  }, [me, spaceId, model, tickRunner, mediaSession, rerender, observeChat, dmStore, queryClient]);
+  }, [
+    me,
+    spaceId,
+    model,
+    tickRunner,
+    mediaSession,
+    rerender,
+    observeChat,
+    dmStore,
+    queryClient,
+    updateChangePositionCooldownUntil,
+  ]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const k = moveKey(e.code);
@@ -311,11 +381,14 @@ export default function SpacePage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [model, interact]);
-  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+  const changePositionCooldownSecondsRemaining = changePositionCooldownSeconds(
+    changePositionCooldownUntilMs,
+    now,
+  );
   useEffect(() => {
     if (chatMessageId) openPanel("chat");
   }, [chatMessageId, openPanel]);
@@ -327,10 +400,14 @@ export default function SpacePage() {
   const knocksForMe = model.knocks.filter((k) => k.zoneId === zoneId && k.expiresAt > now - 1000);
   const myKnock = model.myKnock;
   const myKnockZone = myKnock ? model.zones.get(myKnock.zoneId) : undefined;
+  const preserveChangePositionDialog =
+    changePositionOpen && changePositionError === CHANGE_POSITION_CONNECTION_ERROR;
 
   if (!me) return <main className="center">Đang tải…</main>;
   if (loadError) return <SpaceError kind="load_failed" />;
-  if (status === "closed" && statusDetail) return <SpaceError kind={spaceErrorKind(statusDetail)} />;
+  if (status === "closed" && statusDetail && !preserveChangePositionDialog) {
+    return <SpaceError kind={spaceErrorKind(statusDetail)} />;
+  }
 
   const bandText =
     status === "reconnecting" ? "Mất kết nối. Đang thử lại…" : status === "closed" ? "Đã ngắt kết nối." : "";
@@ -453,6 +530,7 @@ export default function SpacePage() {
               onChangePositionOpenChange={handleChangePositionOpenChange}
               changePositionWaiting={changePositionWaiting}
               changePositionError={changePositionError}
+              changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
             />
           }
           panel={

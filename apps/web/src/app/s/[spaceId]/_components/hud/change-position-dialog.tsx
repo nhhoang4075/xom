@@ -2,6 +2,8 @@
 
 import { Button, Dialog } from "@xom/ui";
 
+import { changePositionButtonLabel } from "#src/lib/world/change-position-cooldown.ts";
+
 export function ChangePositionDialog({
   open,
   onOpenChange,
@@ -9,6 +11,7 @@ export function ChangePositionDialog({
   disabled = false,
   waiting = false,
   error = null,
+  cooldownSeconds = 0,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -16,6 +19,7 @@ export function ChangePositionDialog({
   disabled?: boolean;
   waiting?: boolean;
   error?: string | null;
+  cooldownSeconds?: number;
 }) {
   return (
     <Dialog
@@ -30,8 +34,8 @@ export function ChangePositionDialog({
           <Button disabled={waiting} onClick={() => onOpenChange(false)}>
             Huỷ
           </Button>
-          <Button variant="accent" disabled={disabled || waiting} onClick={onConfirm}>
-            Đổi vị trí
+          <Button variant="accent" disabled={disabled || waiting || cooldownSeconds > 0} onClick={onConfirm}>
+            {changePositionButtonLabel(cooldownSeconds)}
           </Button>
         </>
       }
