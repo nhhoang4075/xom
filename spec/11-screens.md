@@ -85,6 +85,8 @@ End: if coming from an invite → go straight to the **device check** of that x�
 
 Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), buttons "Theo dõi" (Follow) / "Nhắn tin" (Message); status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) (per privacy settings). Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Owned items). The whole character (head to toe, no frame) stands at the right side of the header card; on another person's profile the "Theo dõi" and "Nhắn tin" buttons sit under the counts. Does **not** show a ranking of total focus hours.
 
+On another person's profile, "Nhắn tin" starts a DM through the most recent shared space; if `sharedSpaces` is empty, the button is disabled and shows "Hai bạn chưa chung xóm nào".
+
 ### S6 · Explore xóms
 
 Search box + filters (space template, crowded, has events this week); grid of xóm cards: map thumbnail, name, description, number of members, number online, space stars, space level, buttons "Theo dõi" (Follow, after v1), "Vào xem" (Take a look) (enters as a guest if the xóm is public) and "Tham gia" (Join, shown to a non-member of an `open` xóm; for an `approval` xóm the card says "Cần được duyệt" instead; a member sees "Vào xóm"). Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
@@ -391,3 +393,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 07/12/2026 | 1.0 | S18: reduced motion is a three-choice control Bật / Tắt / Hệ thống (approved by the project owner, see `_decisions.md`) |
 | 08/12/2026 | 1.1 | S11: the whiteboard uses the Excalidraw UI instead of tldraw (approved by the project owner, see `_decisions.md`) |
 | 09/12/2026 | 1.2 | S6: a non-member of an `open` xóm gets a "Tham gia" button next to "Vào xem"; an `approval` xóm shows "Cần được duyệt" (approved by the project owner, see `_decisions.md`) |
+| 12/12/2026 | 1.3 | S5: "Nhắn tin" uses the most recent shared space and is disabled when none is shared (coordinator decision, see `_decisions.md`) |

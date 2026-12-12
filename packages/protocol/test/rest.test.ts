@@ -11,6 +11,7 @@ import {
   endpointById,
   endpointPath,
   endpoints,
+  Profile,
   PurchaseResult,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
@@ -95,6 +96,17 @@ describe("DTO", () => {
     ).toBe(true);
     expect(UpdateUserSettingsRequest.safeParse({ theme: "pink" }).success).toBe(false);
     expect(UpdateMemberSettingsRequest.safeParse({ pinned: true }).success).toBe(true);
+  });
+  test("Profile sharedSpaces allows a nullable lastVisitedAt", () => {
+    const sharedSpace = {
+      spaceId: "0194d6c0-0000-7000-8000-000000000002",
+      name: "Shared space",
+      lastVisitedAt: null,
+    };
+    expect(Profile.shape.sharedSpaces.parse([sharedSpace])).toEqual([sharedSpace]);
+    expect(
+      Profile.shape.sharedSpaces.parse([{ ...sharedSpace, lastVisitedAt: "2026-12-12T00:00:00.000Z" }]),
+    ).toEqual([{ ...sharedSpace, lastVisitedAt: "2026-12-12T00:00:00.000Z" }]);
   });
   test("DeviceSettings defaults are valid, broken data falls back to the defaults", () => {
     expect(DeviceSettings.parse(DEFAULT_DEVICE_SETTINGS)).toEqual(DEFAULT_DEVICE_SETTINGS);

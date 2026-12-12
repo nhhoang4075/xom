@@ -76,6 +76,8 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `handle` | tên người dùng | The `@an` identifier, unique, lowercase | username, slug (for a user) |
 | `displayName` | tên hiển thị | The name shown on the avatar and the profile | nickname |
 | `photoKey` | ảnh đại diện | The round photo on the profile, comments, lists | avatar, avatarUrl |
+| `sharedSpaces` | xóm chung | The current spaces where both the profile viewer and the profile's user are members, ordered by the viewer's `space_members.created_at` descending; `lastVisitedAt` is null until visit timestamps are stored | |
+| `lastVisitedAt` | — | The viewer's last visit time for a shared space in `Profile.sharedSpaces`, as an ISO 8601 UTC timestamp or null when unavailable | |
 | `Avatar` | **nhân vật** | The human figure that walks around the map, representing a user in a space | player, character, sprite, chibi |
 | `Look` | diện mạo | The configuration of the avatar's layers: `body` (bare body with eyes, three skin tones), `outfit` (clothing), `hair` (hair, may be absent). The editing screen is called **Diện mạo**, the tab of owned items is called **Bộ sưu tập** | outfit (for the whole set), skin (for the whole set), "tủ đồ" (wardrobe; easily confused with the document cabinet) |
 | `LookLayer` | lớp | One of the three layers of the appearance (`body`, `outfit`, `hair`); each layer is a spritesheet stacked on the others in that order | part, slot |

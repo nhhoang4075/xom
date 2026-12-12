@@ -141,7 +141,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/users/:handle` | optional | anyone can view | — | `Profile` | Public profile by handle |
+| GET | `/users/:handle` | optional | anyone can view | — | `Profile` | Public profile by handle. `sharedSpaces` lists current spaces where the viewer and profile user are members, ordered by the viewer's `space_members.created_at` descending; each entry has `spaceId`, `name`, and `lastVisitedAt` (`null` until visit timestamps are stored). It is empty for an anonymous viewer, the profile owner, or when no space is shared. It never includes a space the viewer does not belong to, and excludes spaces where either user is removed or banned. User-block filtering is deferred until user-block support exists (see `_decisions.md`); DM eligibility is checked by the DM send path using `privacy.dmFrom`. |
 | GET | `/users/:userId/followers` | optional | anyone can view | query | `ListFollowersResponse` | Followers of a user |
 | GET | `/users/:userId/following` | optional | anyone can view | query | `ListFollowingResponse` | Which users/spaces the user follows; each entry has `handle` when `targetKind = user` (to build the link `/u/:handle`), `null` when it is a space |
 | POST | `/follows` | Bearer | signed in; the space must be public/unlisted, or you are a member | `FollowRequest` | — | Follows a user or space. 204; calling again when already following: still 204. |
@@ -400,3 +400,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 11/12/2026 | §8 `CollabDoc.templateObjectKey` (additive) on `GET /spaces/:spaceId/collab-docs` (see `_decisions.md`) |
 | 12/12/2026 | §8 `GET` and `PUT /spaces/:spaceId/whiteboard-library`: one shared whiteboard Library per xóm (decided by the project owner, see `_decisions.md`) |
 | 12/12/2026 | §8 whiteboard pages per xóm: `GET`/`POST /spaces/:spaceId/board-pages`, `PATCH`/`DELETE /board-pages/:boardPageId`, `POST /board-pages/:boardPageId/duplicate`, `PUT /space-items/:spaceItemId/board-page`, `POST /space-items/:spaceItemId/board-page/open` (first open of a Board creates its page, a detail left to the implementer), and `CollabDoc.boardPageId` (additive; `name` is empty while the Board has no page) (decided by the project owner, see `_decisions.md`; issue #297) |
+| 12/12/2026 | §8 `Profile.sharedSpaces`: current shared spaces ordered by the viewer's membership join time; user-block filtering deferred until block support exists (coordinator decision, see `_decisions.md`) |
