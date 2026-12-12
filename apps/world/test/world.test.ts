@@ -405,6 +405,9 @@ test("two WebSocket clients can reach the pantry table, reconnect and release it
     const matchId = restored.match?.matchId;
     if (!matchId) throw new Error("The match did not resume");
     expect(matchId).toBe(waiting.match.matchId);
+    resumed.send({ type: "table_tennis:swing", matchId, spin: 0 });
+    const served = await b.waitFor("table_tennis:state", (msg) => msg.match?.phase === "playing");
+    expect(served.match).toMatchObject({ north: { swingSeq: 1 }, rally: 0, lastShot: "normal" });
     resumed.send({ type: "table_tennis:leave", matchId });
     await b.waitFor(
       "table_tennis:state",

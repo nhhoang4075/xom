@@ -204,6 +204,8 @@ export class SpaceSim {
       }
       case "table_tennis:aim":
         return this.tableTennis.aim(userId, msg.matchId, msg.x);
+      case "table_tennis:swing":
+        return this.tableTennis.swing(userId, msg.matchId, msg.spin, now);
       case "table_tennis:rematch":
         return this.tableTennis.rematch(userId, msg.matchId, now);
       case "table_tennis:leave":

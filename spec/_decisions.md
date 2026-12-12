@@ -1070,13 +1070,12 @@ Issue #297 (F-COL-07).
 - **Changed to**: a locked zone also unlocks within the same ≤ 2 s tick when people remain inside but none may unlock it (all remaining occupants are guests/visitors). It sends `zone:unlocked {reason: no_unlocker, byUserId: null}`. Owner/Admin occupants count as able to unlock. Pending knock requests are cancelled as for `emptied`; an empty zone continues to use `reason: emptied`.
 - **Reason**: a guest should not have to wait for Owner/Admin when nobody inside can unlock the zone.
 
-<<<<<<< HEAD
 ## The locked-door hint has no visible text (project owner nhhoang4075 decided 12/12/2026)
 
 - **Original** (`11-screens.md` Lock room row): when someone inside stands at the door of a locked room the card shows the text "Phòng đang khoá. Mở khoá để ra" next to the padlock icon and the unlock button.
 - **Changed to**: the card shows only the padlock icon and the "Mở khoá" button. The sentence stays as the card's accessible name (screen readers), not as visible text.
 - **Reason**: the project owner found the visible sentence too long; the icon and the button are enough.
-=======
+
 ## Read profile photos from the private object store (project owner decided 12/12/2026)
 
 - **Original:** `spec/06-data.md` defines private object storage and signed reads, but `spec/05-api.md` had no photo read endpoint; the web built public file URLs from `photoKey`.
@@ -1084,4 +1083,9 @@ Issue #297 (F-COL-07).
 - **Space photos:** the route returns 404 for space photo keys. `02-domain.md` §2.3 restricts private space visibility to members and invitees, while an `<img>` request cannot send the in-memory Bearer token and a public cached redirect cannot verify membership. The code leaves `TODO(spec/02 §2.3)` until an image authorization flow is decided.
 - **Reason:** a private R2 bucket needs the API to issue signed reads; user profile photos are public, but private space photos must follow space visibility.
 
->>>>>>> c0ded0ae (wip)
+## Table tennis: manual serve, timed smash, spin, ball height and rally (project owner approved 12/12/2026)
+
+- **Original:** the casual table tennis of #319–#321 serves automatically after one second, returns the ball at one speed, and has no ball height.
+- **Decided** (#329, written by BienKieu1411 and built by Bảo; the project owner approved it on #332, 12/12/2026): the server serves with `table_tennis:swing` or after 5 seconds with `spin = 0`; a swing opens a 240 ms window with a 350 ms cooldown; a covered ball is always returned, a swing in the sweet spot (`|offset| <= 0.75`) smashes 38% faster (at most 124 units per tick) on a lower arc, the edge adds 15%; spin curves the ball by 2.8 per tick and a sideline multiplies it by -0.5; the ball has a height `z` with one bounce on the opponent's half (62% restitution) reported in `lastBounce`; `rally` counts returns and raises the speed by 2 per return up to 94. `TableTennisMatch` gains `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and `swingSeq` per player. Because #354 brought the earlier table-tennis contract to `main` at v4, this change in serve behavior and the required match fields bump `PROTOCOL_VERSION` to 5 under spec/04 §14.
+- **Gravity, different from the issue (also approved 12/12/2026):** #329 gives a constant `GRAVITY = 14` per tick and a peak height of about 180. Those two numbers cannot both hold, because a shot flies 13 to 35 ticks and a gravity of 14 would lift the ball to more than 1,000 units. Each shot therefore takes the gravity that gives its apex (150 for a normal shot, 70 for a smash) over its flight time, so the arc always clears the net, lands once on the opponent's half, and stays under 180.
+- **Reason:** the game feels flat with a single speed and an automatic serve; timing and spin give it depth without punishing new players (a missed timing still returns the ball).
