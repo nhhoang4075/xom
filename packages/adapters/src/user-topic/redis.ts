@@ -4,7 +4,7 @@ import type {
   UserTopicHandler,
   UserTopicMessage,
 } from "@xom/core/ports/user-topic";
-import { ChatMessageMsg } from "@xom/protocol/realtime";
+import { ServerMessage } from "@xom/protocol/realtime";
 import type { RedisClient, SharedRedis } from "#src/redis/client.ts";
 
 type Subscription = {
@@ -25,7 +25,10 @@ export class RedisUserTopic implements UserTopic {
 
   async publish(userId: string, message: UserTopicMessage): Promise<void> {
     if (this.closed) throw new Error("User topic is closed");
-    await this.redis.client.publish(`pubsub:user:${userId}`, JSON.stringify(ChatMessageMsg.parse(message)));
+    const parsed = ServerMessage.parse(message);
+    if (parsed.type !== "chat:message" && parsed.type !== "notification:created")
+      throw new Error("unsupported UserTopic message");
+    await this.redis.client.publish(`pubsub:user:${userId}`, JSON.stringify(parsed));
   }
 
   async subscribe(userId: string, handler: UserTopicHandler): Promise<UserTopicHandle> {
@@ -79,13 +82,14 @@ export class RedisUserTopic implements UserTopic {
         const userId = channel.slice("pubsub:user:".length);
         const handlers = this.subscriptions.get(userId)?.handlers;
         if (!handlers?.size) return;
-        let parsed: ReturnType<typeof ChatMessageMsg.safeParse>;
+        let parsed: ReturnType<typeof ServerMessage.safeParse>;
         try {
-          parsed = ChatMessageMsg.safeParse(JSON.parse(payload));
+          parsed = ServerMessage.safeParse(JSON.parse(payload));
         } catch {
           return;
         }
         if (!parsed.success) return;
+        if (parsed.data.type !== "chat:message" && parsed.data.type !== "notification:created") return;
         for (const handler of handlers) {
           try {
             handler(parsed.data);

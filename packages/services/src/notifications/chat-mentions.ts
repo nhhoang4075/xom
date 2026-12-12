@@ -1,0 +1,108 @@
+import { schema } from "@xom/db";
+import { BUS_EVENT_VERSION, type BusEvent } from "@xom/protocol/bus";
+import { and, eq, isNull } from "drizzle-orm";
+import type { Deps } from "#src/shared/deps.ts";
+import { AppError } from "#src/shared/errors.ts";
+import { getMemberSettings } from "#src/spaces/spaces.ts";
+import { getUserSettings } from "#src/users/settings.ts";
+import { currentMembers } from "#src/world/members.ts";
+
+const { notifications, spaceMembers, zoneVisits } = schema;
+
+type ChatSentBusEvent = Extract<BusEvent, { type: "chat.sent" }>;
+
+export async function notifyChatMentions(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  event: ChatSentBusEvent,
+): Promise<void> {
+  const { channel, chatMessageId, mentionAll, mentions, senderId, zoneId } = event.data;
+  const spaceId = event.spaceId;
+  if (channel === "dm" || (!mentionAll && mentions.length === 0)) return;
+  if (!spaceId) throw new Error("chat.sent requires spaceId for mention notifications");
+  if (channel === "zone" && !zoneId)
+    throw new Error("chat.sent requires zoneId for zone mention notifications");
+
+  const recipientIds = new Set(mentions);
+  if (mentionAll) {
+    const audience =
+      channel === "space"
+        ? await deps.db
+            .select({ userId: spaceMembers.userId })
+            .from(spaceMembers)
+            .where(eq(spaceMembers.spaceId, spaceId))
+        : await deps.db
+            .select({ userId: zoneVisits.userId })
+            .from(zoneVisits)
+            .where(
+              and(
+                eq(zoneVisits.spaceId, spaceId),
+                eq(zoneVisits.zoneId, zoneId as string),
+                isNull(zoneVisits.leftAt),
+              ),
+            );
+    for (const member of audience) recipientIds.add(member.userId);
+  }
+  recipientIds.delete(senderId);
+  if (recipientIds.size === 0) return;
+
+  const members = await currentMembers({ db: deps.db }, spaceId, [...recipientIds]);
+  const recipients = await Promise.all(
+    [...members.keys()].map(async (userId) => {
+      try {
+        const [userSettings, memberSettings] = await Promise.all([
+          getUserSettings({ db: deps.db }, userId),
+          getMemberSettings({ db: deps.db }, spaceId, userId),
+        ]);
+        return { userId, userSettings, memberSettings };
+      } catch (error) {
+        if (error instanceof AppError && error.code === "not_found") return null;
+        throw error;
+      }
+    }),
+  );
+
+  const payload = {
+    chatMessageId,
+    channel,
+    spaceId,
+    zoneId,
+    senderId,
+    mentionAll,
+  };
+  for (const recipient of recipients) {
+    if (!recipient) continue;
+    if (
+      !recipient.userSettings.notifications.mention.in_app ||
+      recipient.memberSettings.muteSpace ||
+      recipient.memberSettings.muteSpaceChat
+    )
+      continue;
+
+    const [notification] = await deps.db
+      .insert(notifications)
+      .values({
+        userId: recipient.userId,
+        kind: "mention",
+        spaceId,
+        payload,
+        dedupeKey: `mention:${chatMessageId}:${recipient.userId}`,
+      })
+      .onConflictDoNothing({ target: notifications.dedupeKey })
+      .returning({ notificationId: notifications.id });
+    if (!notification) continue;
+
+    await deps.eventBus.publish({
+      busEventId: deps.ids.uuid(),
+      type: "notification.created",
+      v: BUS_EVENT_VERSION,
+      t: deps.clock.now().getTime(),
+      spaceId,
+      data: {
+        notificationId: notification.notificationId,
+        userId: recipient.userId,
+        kind: "mention",
+        data: payload,
+      },
+    });
+  }
+}

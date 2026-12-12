@@ -1,7 +1,9 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
+
 import type { JobQueue } from "@xom/core/ports/job-queue";
+
 import type { Logger } from "@xom/core/ports/logger";
 import type { RewardCapStore } from "@xom/core/ports/reward-cap-store";
 import type { Db } from "@xom/db";

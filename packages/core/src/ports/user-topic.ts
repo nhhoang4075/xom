@@ -1,6 +1,6 @@
 import type { ServerMessage } from "@xom/protocol/realtime";
 
-export type UserTopicMessage = Extract<ServerMessage, { type: "chat:message" }>;
+export type UserTopicMessage = Extract<ServerMessage, { type: "chat:message" | "notification:created" }>;
 
 export type UserTopicHandler = (message: UserTopicMessage) => void;
 

@@ -4,14 +4,22 @@ import type {
   UserTopicHandler,
   UserTopicMessage,
 } from "@xom/core/ports/user-topic";
-import { ChatMessageMsg } from "@xom/protocol/realtime";
+import { ServerMessage } from "@xom/protocol/realtime";
+
+function parseUserTopicMessage(value: unknown): UserTopicMessage {
+  const message = ServerMessage.parse(value);
+  if (message.type !== "chat:message" && message.type !== "notification:created")
+    throw new Error("unsupported UserTopic message");
+  return message;
+}
 
 export class MemoryUserTopic implements UserTopic {
   private readonly handlers = new Map<string, Set<UserTopicHandler>>();
 
   async publish(userId: string, message: UserTopicMessage): Promise<void> {
-    const payload = JSON.stringify(ChatMessageMsg.parse(message));
-    for (const handler of this.handlers.get(userId) ?? []) handler(ChatMessageMsg.parse(JSON.parse(payload)));
+    const payload = JSON.stringify(parseUserTopicMessage(message));
+    for (const handler of this.handlers.get(userId) ?? [])
+      handler(parseUserTopicMessage(JSON.parse(payload)));
   }
 
   async subscribe(userId: string, handler: UserTopicHandler): Promise<UserTopicHandle> {

@@ -25,6 +25,8 @@ export * from "#src/economy/reward-engine.ts";
 export * from "#src/economy/rewards.ts";
 export * from "#src/economy/wallets.ts";
 export * from "#src/media/media-grant.ts";
+export * from "#src/notifications/chat-mentions.ts";
+export * from "#src/notifications/unread-count.ts";
 export * from "#src/shared/deps.ts";
 export * from "#src/shared/errors.ts";
 export * from "#src/shared/idempotency.ts";

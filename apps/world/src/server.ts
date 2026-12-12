@@ -21,6 +21,7 @@ import { createMediaRemovals } from "./media-removals.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
+import { createNotificationSync, WORLD_NOTIFICATION_GROUP } from "./notification-sync.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createUserTopicConnections } from "./user-topic-connections.ts";
@@ -388,6 +389,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   }
 
   let busHandle: EventBusHandle | undefined;
+  let notificationBusHandle: EventBusHandle | undefined;
   if (opts.bus) {
     const onMemberLeft = createMemberEviction({
       log,
@@ -417,12 +419,21 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
         await onLookChanged(busEvent);
       },
     );
+    const onNotificationCreated = createNotificationSync({ db, userTopic });
+    notificationBusHandle = await opts.bus.subscribe(
+      {
+        group: WORLD_NOTIFICATION_GROUP,
+        consumer: config.instance,
+        types: ["notification.created"],
+      },
+      onNotificationCreated,
+    );
   }
 
   const shutdown = async () => {
     if (shuttingDown) return;
     shuttingDown = true;
-    await busHandle?.stop();
+    await Promise.all([busHandle?.stop(), notificationBusHandle?.stop()]);
     tickScheduler.stop();
     clearInterval(flushTimer);
     clearInterval(touchTimer);
