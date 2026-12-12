@@ -91,6 +91,7 @@ export const collabRewardUpdates = pgTable(
     index("collab_reward_updates_window_idx").on(t.spaceId, t.zoneId, t.updatedAt, t.userId),
     index("collab_reward_updates_bus_event_idx").on(t.busEventId),
     index("collab_reward_updates_pending_idx").on(t.busEventId).where(sql`${t.publishedAt} IS NULL`),
+    index("collab_reward_updates_published_idx").on(t.publishedAt).where(sql`${t.publishedAt} IS NOT NULL`),
     foreignKey({
       name: "collab_reward_updates_zone_same_space_fk",
       columns: [t.zoneId, t.spaceId],

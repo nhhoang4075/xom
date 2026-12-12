@@ -5,6 +5,7 @@ import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
 import { startGatheringCloseJob } from "#src/jobs/gathering-close.ts";
 import { repeatsCleanup, startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
+import { startRewardCleanup } from "#src/jobs/reward-cleanup.ts";
 import { consoleLogger } from "#src/logger.ts";
 
 const config = loadConfig(process.env);
@@ -28,6 +29,7 @@ const rewardDeps = {
 
 const handle = await startConsumers(bus, registerConsumers(consumers), rewardDeps, config.consumerName);
 const gatheringCloseHandle = await startGatheringCloseJob(jobQueue, rewardDeps, consoleLogger);
+const rewardCleanupHandle = await startRewardCleanup(jobQueue, rewardDeps, consoleLogger);
 const idempotencyCleanupHandle = await startIdempotencyCleanup(
   jobQueue,
   { db, clock: wallClock },
@@ -49,7 +51,12 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     if (stopping) return;
     stopping = true;
     clearInterval(keepAlive);
-    await Promise.all([handle.stop(), gatheringCloseHandle.stop(), idempotencyCleanupHandle.stop()]); // waits for active event and job handlers
+    await Promise.all([
+      handle.stop(),
+      gatheringCloseHandle.stop(),
+      idempotencyCleanupHandle.stop(),
+      rewardCleanupHandle.stop(),
+    ]);
     await bus.close?.(); // closes the Redis connection (the in-memory bus has none)
     await jobQueue.close?.();
     await capStore.close?.();

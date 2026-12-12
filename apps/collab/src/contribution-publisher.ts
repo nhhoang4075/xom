@@ -1,4 +1,5 @@
-import { publishPendingCollabContributions } from "@xom/services";
+import { HOUR_MS } from "@xom/core/rules";
+import { deleteExpiredCollabContributions, publishPendingCollabContributions } from "@xom/services";
 
 const PUBLISH_INTERVAL_MS = 1000;
 
@@ -7,6 +8,7 @@ export function startCollabContributionPublisher(
 ) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void>;
+  let cleanup: Promise<void> | undefined;
   let stopping = false;
 
   function publish() {
@@ -18,11 +20,23 @@ export function startCollabContributionPublisher(
   }
 
   publish();
+  const clean = () => {
+    if (cleanup || stopping) return;
+    cleanup = deleteExpiredCollabContributions(deps)
+      .then(() => undefined)
+      .catch((error) => console.error("[collab] Could not delete expired contribution records", error))
+      .finally(() => {
+        cleanup = undefined;
+      });
+  };
+  const cleanupTimer = setInterval(clean, HOUR_MS);
+  clean();
   return {
     async stop() {
       stopping = true;
       clearTimeout(timer);
-      await running;
+      clearInterval(cleanupTimer);
+      await Promise.all([running, cleanup]);
     },
   };
 }

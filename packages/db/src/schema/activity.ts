@@ -99,8 +99,12 @@ export const gatheringChecks = pgTable(
       .references(() => zoneVisits.id, { onDelete: "cascade" }),
     dueAt: tstz("due_at").notNull(),
     completedAt: tstz("completed_at"),
+    attempts: integer("attempts").default(0).notNull(),
   },
-  (t) => [index("gathering_checks_pending_idx").on(t.dueAt).where(sql`${t.completedAt} IS NULL`)],
+  (t) => [
+    index("gathering_checks_pending_idx").on(t.dueAt).where(sql`${t.completedAt} IS NULL`),
+    index("gathering_checks_completed_idx").on(t.completedAt).where(sql`${t.completedAt} IS NOT NULL`),
+  ],
 );
 
 export const gatherings = pgTable(

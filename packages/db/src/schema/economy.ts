@@ -115,10 +115,14 @@ export const ledgerEntries = pgTable(
   ],
 );
 
-export const rewardExaminations = pgTable("reward_examinations", {
-  idempotencyKey: text("idempotency_key").primaryKey(),
-  createdAt: createdAt(),
-});
+export const rewardExaminations = pgTable(
+  "reward_examinations",
+  {
+    idempotencyKey: text("idempotency_key").primaryKey(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("reward_examinations_created_idx").on(t.createdAt)],
+);
 
 export const votes = pgTable(
   "votes",

@@ -86,7 +86,7 @@ Idempotency keys: purchases and contributions use the `Idempotency-Key` sent by 
 |---|---|---|---|---|
 | `focus_sessions` | Focus sessions | `user_id`, `space_id`, `zone_id?`, `rhythm`, `started_at`, `last_confirmed_at`, `ended_at`, `end_reason`, `focused_seconds`, `camera_focus_seconds?` | at most **one open session per user**; `ended_at` present ⇔ `end_reason` present | world |
 | `zone_visits` | One stay in a zone | `space_id`, `zone_id`, `user_id`, `entered_at`, `last_seen_at`, `left_at`, `left_bus_pending` | at most one open visit per `(user, space)`; indexes `(zone_id, entered_at)`, `(user_id, entered_at DESC)`. World sets `left_bus_pending` with the exit and clears it after publishing `zone.left` using the visit ID. | world |
-| `gathering_checks` | Retryable gathering closure checks | `zone_visit_id`, `due_at`, `completed_at` | One check per closed visit. A check stays pending until the worker finishes closure and reward publication. | worker |
+| `gathering_checks` | Retryable gathering closure checks | `zone_visit_id`, `due_at`, `completed_at`, `attempts` | One check per closed visit. A check stays pending until the worker finishes closure and reward publication. On failure the next attempt waits 5 seconds, doubling after each failure up to 5 minutes. | worker |
 | `gatherings` | Gatherings | `zone_id`, `started_at`, `ended_at`, `peak_members ≥ 3` | at most one open gathering per zone | worker |
 | `gathering_members` | Who was present in a gathering | PK `(gathering_id, user_id)`, `joined_at`, `left_at`, `present_seconds` | | worker |
 | `thanks` | Thanks | `from_user_id`, `to_user_id`, `space_id?`, `file_id?`, `note` | no thanking yourself | world (`thanks:send`; world knows who was in the same zone in the last 5 minutes) |
@@ -164,7 +164,9 @@ Redis only holds things that **can be lost** or rebuilt; the truth is in Postgre
 | `presence:{spaceId}` | hash | `userId` → JSON `{state, activity?, zoneId?, connectedAt}` | refreshed every 30 s, `EXPIRE` 90 s; world deletes the field on disconnect | world |
 | `feed:{userId}` | list | ids of the posts of the feed's first page, newest first, keeps 200 (`LTRIM`) | 10 minutes; deleted when that person follows/unfollows | api |
 | `cap:{userId}:{yyyymmdd}:{reason}` | string (number) | counts times/Xu rewarded in the day by reason (day in the user's time zone) | 48 hours | worker |
+| `cap:{userId}:{yyyymmdd}:coins` | string (number) | Shared daily Xu cap across all reasons that count toward it (day in the user's time zone) | 48 hours | worker |
 | `cap:{userId}:{yyyymmdd}:{reason}:retained` | string (number) | Daily counter mirror for activity delivered after the primary counter expires. Updated atomically with the primary. | 8 days | worker |
+| `cap:{userId}:{yyyymmdd}:coins:retained` | string (number) | Shared daily Xu counter mirror for activity delivered after the primary counter expires. Updated atomically with the primary. | 8 days | worker |
 | `cap:{userId}:{yyyyww}:{reason}` | string (number) | weekly caps (shared files 3/week, hosting events 2/week) (proposed) | 8 days | worker |
 | `cap:{idempotencyKey}:receipt` | string (number) | capped reward amount, including zero. Stored atomically with the cap counters so redelivery resumes the same decision. | 8 days, covering BusEvent retention | worker |
 | `ratelimit:{scope}:{key}` | string (number) | counts requests in fixed windows, for example `ratelimit:ip:{ip}:auth`, `ratelimit:user:{userId}:chat` | equals the window length | the app receiving the request |
@@ -238,6 +240,9 @@ Lifecycle:
 | expired/revoked `refresh_tokens` | deleted after 30 days |
 | expired or used `login_tokens`, `connection_tokens` | deleted after 1 day |
 | `idempotency_keys` | worker deletes rows older than 24 hours (`created_at`); it sweeps hourly, so a row can live for almost 25 hours |
+| `reward_examinations` | Worker deletes rows older than 30 days (`created_at`) in hourly batches. This covers the ordinary BusEvent replay window. |
+| `gathering_checks` | Worker deletes completed rows older than 30 days (`completed_at`) in hourly batches. Pending checks stay available for retry. |
+| `collab_reward_updates` | Collab deletes published rows older than 30 days (`published_at`) in hourly batches. Unpublished rows stay available for retry. |
 | `ledger_entries`, `wallets` | forever (unless the account/space is deleted) |
 | Soft-deleted content (posts, comments, files…) | hard-deleted after 30 days |
 

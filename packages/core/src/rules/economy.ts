@@ -35,6 +35,7 @@ export const FILE_SHARED_WINDOW_MS = 7 * 24 * 3_600_000;
 export const MEETUP_HOSTED_MIN_ATTENDEES = 5;
 
 export const DAILY_COIN_CAP = 150;
+export const REWARD_DATA_RETENTION_DAYS = 30;
 export const DAILY_COIN_CAP_NEW_ACCOUNT = 60;
 export const THANKS_RECEIVE_PER_DAY_NEW_ACCOUNT = 5;
 

@@ -1,11 +1,12 @@
 import { GATHERING_DEFAULTS } from "@xom/core/rules";
 import { schema } from "@xom/db";
-import { and, asc, eq, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { closeEndedGatherings } from "#src/economy/gathering-rewards.ts";
 import type { RewardEngineDeps } from "#src/economy/reward-engine.ts";
 
 const { gatheringChecks, zoneVisits } = schema;
 const RETRY_DELAY_MS = 5_000;
+const MAX_RETRY_DELAY_MS = 5 * 60_000;
 const WORLD_FLUSH_GRACE_MS = 1000;
 
 export function gatheringCheckDueAt(leftAt: number): number {
@@ -28,7 +29,12 @@ export async function recordGatheringCheck(
 
 export async function runGatheringCheck(deps: RewardEngineDeps, zoneVisitId: string) {
   const [visit] = await deps.db
-    .select({ zoneId: zoneVisits.zoneId, spaceId: zoneVisits.spaceId, leftAt: zoneVisits.leftAt })
+    .select({
+      zoneId: zoneVisits.zoneId,
+      spaceId: zoneVisits.spaceId,
+      leftAt: zoneVisits.leftAt,
+      attempts: gatheringChecks.attempts,
+    })
     .from(gatheringChecks)
     .innerJoin(zoneVisits, eq(zoneVisits.id, gatheringChecks.zoneVisitId))
     .where(
@@ -53,10 +59,20 @@ export async function runGatheringCheck(deps: RewardEngineDeps, zoneVisitId: str
       .where(and(eq(gatheringChecks.zoneVisitId, zoneVisitId), isNull(gatheringChecks.completedAt)));
     return closed;
   } catch (error) {
+    const delay = Math.min(MAX_RETRY_DELAY_MS, RETRY_DELAY_MS * 2 ** visit.attempts);
     await deps.db
       .update(gatheringChecks)
-      .set({ dueAt: new Date(deps.clock.now().getTime() + RETRY_DELAY_MS) })
-      .where(and(eq(gatheringChecks.zoneVisitId, zoneVisitId), isNull(gatheringChecks.completedAt)));
+      .set({
+        dueAt: new Date(deps.clock.now().getTime() + delay),
+        attempts: sql`${gatheringChecks.attempts} + 1`,
+      })
+      .where(
+        and(
+          eq(gatheringChecks.zoneVisitId, zoneVisitId),
+          isNull(gatheringChecks.completedAt),
+          eq(gatheringChecks.attempts, visit.attempts),
+        ),
+      );
     throw error;
   }
 }

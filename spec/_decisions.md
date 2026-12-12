@@ -3,6 +3,12 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Phase A reward recovery (project owner approved 12/12/2026, PR #278)
+
+- **Original design:** the spec had reward ledger idempotency, per-reason Redis caps and an activity stream. It did not define durable zero-Xu decisions, gathering recovery, saved whiteboard update evidence, a pending zone exit flag, or the additional Redis keys.
+- **Approved design:** `reward_examinations` records zero-Xu decisions, `gathering_checks` tracks closure through completion, `collab_reward_updates` persists the evidence used by reward rules, and `zone_visits.left_bus_pending` lets World resume publication. Redis reserves the shared `cap:{userId}:{yyyymmdd}:coins` counter with per-reason counters and `:retained` mirrors and records each reservation under `cap:{idempotencyKey}:receipt`. `bus:activity:published:{busEventId}` prevents repeated publication for producers that opt in.
+- **Reason:** redelivery can resume from the last committed step without granting the same reward again. Stable event and reward identities support future reward reasons. Hourly cleanup bounds the volume of completed records with 30 days of retention, beyond the normal BusEvent replay window. Gathering retries back off from 5 seconds to 5 minutes so pending work is recoverable without a constant failure loop.
+
 ## Product scope
 
 - Xóm is a **space for a group's daily life**, not only for studying: focused work, meetings, projects, having fun together, events. **No naming or feature that narrows it to studying.**
