@@ -131,6 +131,29 @@ export default defineRailway(() => {
     replicas: { [REGION]: 1 },
   });
 
+  const worker = service("worker", {
+    source: source(),
+    build: {
+      builder: "DOCKERFILE",
+      dockerfilePath: "apps/worker/Dockerfile",
+      watchPatterns: ["apps/worker/**", ...SERVER_PACKAGES, ...SHARED_WATCH],
+    },
+    deploy: {
+      sleepApplication: false,
+      restartPolicyType: "ON_FAILURE" as const,
+      restartPolicyMaxRetries: 10,
+    },
+    variables: {
+      DATABASE_URL: POSTGRES_URL,
+      EVENT_BUS: "redis",
+      JOB_QUEUE: "bullmq",
+      REDIS_URL: REDIS_URL_REF,
+      APP_ENV: "production",
+      WORKER_CONSUMER: "worker-1",
+    },
+    replicas: { [REGION]: 1 },
+  });
+
   const web = service("web", {
     source: source(),
     build: {
@@ -159,6 +182,6 @@ export default defineRailway(() => {
   });
 
   return project("xom", {
-    resources: [web, api, world, collab],
+    resources: [web, api, world, collab, worker],
   });
 });
