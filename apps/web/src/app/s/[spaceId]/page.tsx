@@ -12,6 +12,7 @@ import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
 import { mediaWorldSource } from "#src/lib/media/world-source.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
+import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
@@ -53,6 +54,7 @@ export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
+  const dmStore = useMemo(() => new DmThreadStore(), []);
   const clientRef = useRef<WorldClient | null>(null);
   const heldKeys = useMemo(() => new HeldKeys(), []);
   const mediaSession = useMemo(
@@ -125,7 +127,14 @@ export default function SpacePage() {
         const change = model.apply(msg, performance.now());
         mediaSession.handleMessage(msg);
         if (msg.type === "chat:message") observeChat(msg.chatMessage.senderId, model.selfUserId);
-        if (msg.type === "space:snapshot") tickRunner.resync();
+        if (msg.type === "chat:message" && msg.chatMessage.channel === "dm") dmStore.receive(msg.chatMessage);
+        if (msg.type === "message:acked" && msg.refId) dmStore.acknowledge(msg.clientMsgId, msg.refId);
+        if (msg.type === "message:rejected" && msg.clientMsgId) dmStore.reject(msg.clientMsgId, msg.code);
+        if (msg.type === "chat:removed" && msg.channel === "dm") dmStore.remove(msg.chatMessageId);
+        if (msg.type === "space:snapshot") {
+          dmStore.setSelfUserId(model.selfUserId);
+          tickRunner.resync();
+        }
         if (change === "state") {
           rerender();
           if (msg.type === "avatar:joined" || msg.type === "space:snapshot")
@@ -151,7 +160,7 @@ export default function SpacePage() {
       client.stop();
       clientRef.current = null;
     };
-  }, [me, spaceId, model, tickRunner, mediaSession, rerender, observeChat]);
+  }, [me, spaceId, model, tickRunner, mediaSession, rerender, observeChat, dmStore]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const k = moveKey(e.code);
@@ -361,7 +370,11 @@ export default function SpacePage() {
                   myRole={space?.myRole ?? null}
                   model={model}
                   members={members}
+                  dmStore={dmStore}
                   onSend={(ch, text) => clientRef.current?.chat(ch, text)}
+                  onSendDm={(toUserId, text, clientMsgId) =>
+                    clientRef.current?.dm(toUserId, text, clientMsgId) ?? false
+                  }
                   zoneName={zone?.name}
                   visible={panel === "chat"}
                 />

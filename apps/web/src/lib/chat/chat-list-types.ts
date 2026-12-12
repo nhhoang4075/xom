@@ -6,6 +6,12 @@ export type ChatListMessage = {
   text: string;
   sentAt: number | null;
   deleted?: boolean;
+  canDelete?: boolean;
+  sendStatus?: {
+    kind: "sending" | "failed";
+    errorText?: string;
+    onRetry?: () => void;
+  };
 };
 
 export type MentionCandidate = {

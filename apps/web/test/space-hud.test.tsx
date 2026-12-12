@@ -7,7 +7,11 @@ import { HudFrame } from "#src/app/s/[spaceId]/_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "#src/app/s/[spaceId]/_components/hud/media-error-notice.tsx";
 import { RoomChip } from "#src/app/s/[spaceId]/_components/hud/room-chip.tsx";
 import { SidePanel } from "#src/app/s/[spaceId]/_components/hud/side-panel.tsx";
-import { countsAsUnread, nextPanel } from "#src/app/s/[spaceId]/_components/hud/side-panel-state.ts";
+import {
+  countsAsUnread,
+  countUnreadChatMessage,
+  nextPanel,
+} from "#src/app/s/[spaceId]/_components/hud/side-panel-state.ts";
 import { VideoGridOverlay } from "#src/app/s/[spaceId]/_components/hud/video-grid-overlay.tsx";
 import { VideoStrip } from "#src/app/s/[spaceId]/_components/hud/video-strip.tsx";
 import { KnockCard } from "#src/app/s/[spaceId]/_components/knock-card.tsx";
@@ -158,6 +162,10 @@ describe("side panel state", () => {
     expect(countsAsUnread(false, "other", "me")).toBe(true);
     expect(countsAsUnread(true, "other", "me")).toBe(false);
     expect(countsAsUnread(false, "me", "me")).toBe(false);
+
+    const count = countUnreadChatMessage(0, false, "other", "me");
+    expect(countUnreadChatMessage(count, false, "me", "me")).toBe(1);
+    expect(countUnreadChatMessage(count, true, "another", "me")).toBe(1);
   });
 });
 

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { ChatListMessage, MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
+import type { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { ChatComposer } from "./chat/chat-composer.tsx";
 import { ChatMessageList } from "./chat/chat-message-list.tsx";
@@ -19,7 +20,9 @@ export function ChatPanel({
   myRole,
   model,
   members,
+  dmStore,
   onSend,
+  onSendDm,
   zoneName,
   visible,
 }: {
@@ -27,7 +30,9 @@ export function ChatPanel({
   myRole: Space["myRole"];
   model: WorldModel;
   members: Member[];
+  dmStore: DmThreadStore;
   onSend: (channel: "space" | "zone", text: string) => void;
+  onSendDm: (toUserId: string, text: string, clientMsgId: string) => boolean;
   zoneName: string | undefined;
   visible: boolean;
 }) {
@@ -166,7 +171,13 @@ export function ChatPanel({
         />
       </div>
       {channel === "direct" ? (
-        <DmHistoryView selfUserId={model.selfUserId} visible={visible && channel === "direct"} />
+        <DmHistoryView
+          selfUserId={model.selfUserId}
+          selfDisplayName={model.self?.displayName ?? ""}
+          store={dmStore}
+          onSend={onSendDm}
+          visible={visible && channel === "direct"}
+        />
       ) : (
         <>
           <ChatMessageList

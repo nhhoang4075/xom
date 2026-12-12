@@ -10,6 +10,7 @@ import { WorldClient, type WorldClientEvents } from "#src/lib/world/client.ts";
 
 const SPACE_ID = "0198a000-0000-7000-8000-0000000000c3";
 const ME = "0198a000-0000-7000-8000-0000000000a1";
+const OTHER_USER = "0198a000-0000-7000-8000-0000000000b2";
 
 class FakeSocket {
   static OPEN = 1;
@@ -116,6 +117,19 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
   test("move returns false while the socket is not open", () => {
     client = new WorldClient(SPACE_ID, { onMessage: () => {}, onPong: () => {}, onStatus: () => {} });
     expect(client.move(1, 1, 0)).toBe(false);
+  });
+
+  test("dm sends chat:send with the direct channel and recipient", async () => {
+    const ws = await joinWithSnapshot();
+    expect(client?.dm(OTHER_USER, "Hello", "client-dm-1")).toBe(true);
+
+    expect(sentMessages(ws).at(-1)).toEqual({
+      type: "chat:send",
+      clientMsgId: "client-dm-1",
+      channel: "dm",
+      toUserId: OTHER_USER,
+      text: "Hello",
+    });
   });
 
   test("a ping goes out when the socket opens, with an integer clientT", async () => {

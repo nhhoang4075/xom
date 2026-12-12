@@ -43,6 +43,9 @@ describe("formatChatError", () => {
     expect(formatChatError({ refType: "chat:send", code: "forbidden" })).toBe(
       "Chưa có quyền gửi tin nhắn trong kênh này.",
     );
+    expect(formatChatError({ refType: "chat:send", code: "forbidden" }, "dm")).toBe(
+      "Người này không nhận tin nhắn trực tiếp từ bạn.",
+    );
   });
 
   test("fallback hides the internal code and instructs to retry later", () => {
