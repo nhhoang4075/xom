@@ -1,0 +1,24 @@
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--xom-space-2);
+  padding: 0 var(--xom-space-3) var(--xom-space-2);
+  border-bottom: 1px solid var(--xom-color-border);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  margin: 0;
+  padding: 0 var(--xom-space-4);
+  color: var(--xom-color-danger-text);
+  font-size: var(--xom-text-sm);
+}

@@ -1,11 +1,10 @@
 "use client";
 
 import type { ChatMessageDto, DmThread, UserSummary } from "@xom/protocol";
-import { Button, Icon } from "@xom/ui";
-import { ArrowLeft, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
-import styles from "./chat-panel.module.css";
+import { DmConversation } from "./chat/dm-conversation.tsx";
+import { DmThreadList } from "./chat/dm-thread-list.tsx";
 
 const PAGE_SIZE = 50;
 
@@ -17,6 +16,7 @@ export function DmHistoryView({ selfUserId, visible }: { selfUserId: string; vis
   const [messagesCursor, setMessagesCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
 
   useEffect(() => {
     if (!visible || selectedUser) return;
@@ -89,95 +89,40 @@ export function DmHistoryView({ selfUserId, visible }: { selfUserId: string; vis
 
   if (selectedUser) {
     return (
-      <>
-        <div className={styles.dmHeader}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setSelectedUser(null);
-              setMessages([]);
-            }}
-          >
-            <Icon icon={ArrowLeft} size={16} />
-            Hội thoại
-          </Button>
-          <span className={styles.dmName}>{selectedUser.displayName}</span>
-        </div>
-        <div className={styles.messages}>
-          {messagesCursor ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={loading}
-              onClick={() => void loadOlderMessages()}
-            >
-              {loading ? "Đang tải…" : "Tải thêm tin cũ"}
-            </Button>
-          ) : null}
-          {!loading && messages.length === 0 ? <p className={styles.empty}>Chưa có tin nhắn.</p> : null}
-          {messages.map((m) => {
-            const mine = m.sender.userId === selfUserId;
-            return (
-              <div className={styles.message} data-mine={mine || undefined} key={m.chatMessageId}>
-                {mine ? null : <span className={styles.author}>{m.sender.displayName}</span>}
-                <div className={styles.bubbleRow}>
-                  <p className={styles.bubble}>{m.text}</p>
-                  {mine ? (
-                    <button
-                      type="button"
-                      className={styles.deleteBtn}
-                      aria-label="Xoá tin nhắn"
-                      onClick={() => void removeMessage(m.chatMessageId)}
-                    >
-                      <Icon icon={Trash2} size={16} />
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {error ? <p className={styles.error}>{error}</p> : null}
-        <p className={styles.dmNote}>Gửi và nhận tin trực tiếp realtime sẽ mở sau khi world sẵn sàng.</p>
-      </>
+      <DmConversation
+        user={selectedUser}
+        selfUserId={selfUserId}
+        messages={messages.map((m) => ({
+          id: m.chatMessageId,
+          senderId: m.sender.userId,
+          senderName: m.sender.displayName,
+          senderPhotoKey: m.sender.photoKey,
+          text: m.text,
+          sentAt: Date.parse(m.createdAt),
+        }))}
+        loading={loading}
+        error={error}
+        text={draft}
+        onTextChange={setDraft}
+        onBack={() => {
+          setSelectedUser(null);
+          setMessages([]);
+          setDraft("");
+        }}
+        onDelete={(id) => void removeMessage(id)}
+        loadOlder={messagesCursor ? () => void loadOlderMessages() : undefined}
+      />
     );
   }
 
   return (
-    <>
-      <div className={styles.messages}>
-        {error ? <p className={styles.error}>{error}</p> : null}
-        {loading && threads.length === 0 ? <p className={styles.empty}>Đang tải…</p> : null}
-        {!loading && threads.length === 0 ? (
-          <p className={styles.empty}>Chưa có hội thoại trực tiếp nào.</p>
-        ) : null}
-        {threads.map((t) => (
-          <button
-            key={t.withUser.userId}
-            type="button"
-            className={styles.threadBtn}
-            onClick={() => void openThread(t.withUser)}
-          >
-            <span className={styles.threadName}>{t.withUser.displayName}</span>
-            <span className={styles.threadPreview}>{t.lastMessage.text}</span>
-          </button>
-        ))}
-        {threadsCursor ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={loading}
-            onClick={() => void loadMoreThreads()}
-          >
-            {loading ? "Đang tải…" : "Xem thêm"}
-          </Button>
-        ) : null}
-      </div>
-      <p className={styles.dmNote}>Gửi và nhận tin trực tiếp realtime sẽ mở sau khi world sẵn sàng.</p>
-    </>
+    <DmThreadList
+      threads={threads}
+      loading={loading}
+      error={error}
+      hasMore={threadsCursor !== null}
+      onOpen={(thread) => void openThread(thread.withUser)}
+      onLoadMore={() => void loadMoreThreads()}
+    />
   );
 }
