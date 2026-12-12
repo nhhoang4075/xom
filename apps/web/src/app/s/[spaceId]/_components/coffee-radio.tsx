@@ -1,11 +1,12 @@
 "use client";
 
-import { COFFEE_STATION, coffeeRadioDistance, coffeeRadioPosition, RADIO_AUDIBLE_PX } from "@xom/core/sim";
+import { COFFEE_STATION, coffeeRadioDistance, coffeeRadioPosition } from "@xom/core/sim";
 import type { WorldView } from "@xom/world-view";
 import { Music, Radio } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import { radioDrift, radioGain, radioOffset } from "#src/lib/world/radio-playback.ts";
 import styles from "./coffee-radio.module.css";
 
 export function CoffeeRadio({
@@ -70,8 +71,7 @@ export function CoffeeRadio({
             elevation: model.elevationOf(avatar),
           })
         : Infinity;
-      const scale = Math.max(0, 1 - distance / RADIO_AUDIBLE_PX);
-      const volume = scale * (sourceVolume / 100) * (settings.volume / 100) * (settings.radioVolume / 100);
+      const volume = radioGain(distance, sourceVolume, settings.volume, settings.radioVolume);
       setAudible(volume > 0);
       player.muted = volume === 0;
       player.volume = volume;
@@ -84,10 +84,9 @@ export function CoffeeRadio({
         player.pause();
         return;
       }
-      const elapsed = Math.max(0, (model.clock.serverNow(performance.now()) - startedAt) / 1000);
-      const target = elapsed % player.duration;
-      const gap = Math.abs(player.currentTime - target);
-      if (player.paused || Math.min(gap, player.duration - gap) > 0.25) player.currentTime = target;
+      const target = radioOffset(model.clock.serverNow(performance.now()), startedAt, player.duration);
+      if (player.paused || radioDrift(player.currentTime, target, player.duration) > 0.25)
+        player.currentTime = target;
       if (player.paused && !blocked && !playPending.current) {
         playPending.current = true;
         void player
