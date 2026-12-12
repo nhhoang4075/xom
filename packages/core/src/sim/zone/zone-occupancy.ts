@@ -6,7 +6,7 @@ import type { Avatar, EntryVia, SimResult, SimState } from "#src/sim/space/sim-t
 import { type ChatHistoryState, zoneHistory } from "./zone-chat.ts";
 import { entryDecision, hasPass, type ZoneEntryState } from "./zone-entry.ts";
 import { cancelKnocksOf, type KnockResolveState, pendingKnockUserIds } from "./zone-knock.ts";
-import { onExitZoneRhythm, type ZoneRhythmState, zoneRhythmDto } from "./zone-rhythm.ts";
+import { onEnterZoneRhythm, onExitZoneRhythm, type ZoneRhythmState, zoneRhythmDto } from "./zone-rhythm.ts";
 
 export type OccupancyState = ZoneEntryState &
   KnockResolveState &
@@ -43,6 +43,7 @@ function enterZone(state: OccupancyState, av: Avatar, zoneId: string, now: numbe
   const via: EntryVia = !z.locked ? "walk" : hasPass(av, zoneId, now) ? "knock" : "walk";
   state.occupants.get(zoneId)?.add(av.userId);
   av.zoneId = zoneId;
+  onEnterZoneRhythm(state, zoneId, now, r);
   r.out.push({
     to: { kind: "space", except: av.userId },
     message: { type: "zone:entered", zoneId, userId: av.userId, via, t: now },

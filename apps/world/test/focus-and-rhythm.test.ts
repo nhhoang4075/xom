@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { MemoryEventBus } from "@xom/adapters";
+import { MemoryEventBus, MemoryUserTopic } from "@xom/adapters";
+import { SpaceSim, TEST_MAP_DATA, TICK_MS } from "@xom/core/sim";
 import { createDb, type Db, runMigrations, schema } from "@xom/db";
 import { type BusEvent, decodeServerMessage, encodeServerMessage, type ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
@@ -8,9 +9,9 @@ import { eq } from "drizzle-orm";
 import { Conn } from "#src/connection.ts";
 import { DedupCache } from "#src/dedup.ts";
 import { FactWriter } from "#src/fact-writer.ts";
-import { emitFocusBusEvents } from "#src/focus-bus.ts";
+import { emitFocusBusEvents, emitStaleFocusBusEvents } from "#src/focus-bus.ts";
 import { createMessageHandler } from "#src/message-handler.ts";
-import { createSpaceRuntimes } from "#src/space-registry.ts";
+import { createSpaceRuntimes, SPACE_DISPOSE_GRACE_MS, type SpaceRuntime } from "#src/space-registry.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_focus`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
@@ -65,9 +66,111 @@ async function seedSpaceAndUser(prefix: string) {
 }
 
 describe("world focus and rhythm handlers (without socket loopback)", () => {
-  test("handles focus:start/stop, multi-tab delivery, cross-space replacement, dedup and BusEvents", async () => {
+  test("keeps an empty runtime alive while its focus session is in disconnect grace", () => {
+    const userId = Bun.randomUUIDv7();
+    const spaceId = Bun.randomUUIDv7();
+    const t0 = 1_700_100_000_000;
+    const sim = new SpaceSim({
+      spaceId,
+      map: TEST_MAP_DATA,
+      newId: () => Bun.randomUUIDv7(),
+      random: () => 0.5,
+    });
+    sim.join(
+      {
+        userId,
+        handle: "focus-runtime",
+        displayName: "Focus Runtime",
+        look: {
+          body: { itemKey: "body_01" },
+          outfit: { itemKey: "outfit_01", variant: "01" },
+          hair: { itemKey: "hair_01", variant: "01" },
+        },
+        role: "member",
+      },
+      t0,
+    );
+    sim.handle(userId, { type: "focus:start", clientMsgId: Bun.randomUUIDv7(), rhythm: "free" }, t0);
+    const disconnectedAt = t0 + 1000;
+    sim.disconnect(userId, disconnectedAt);
+    sim.tick(disconnectedAt + 31_000);
+    expect(sim.avatarCount).toBe(0);
+
+    const log = { info() {}, warn() {}, error() {} };
+    const writer = new FactWriter(db, () => Bun.randomUUIDv7(), log);
+    const runtimes = createSpaceRuntimes({
+      db,
+      log,
+      newId: () => Bun.randomUUIDv7(),
+      random: () => 0.5,
+      now: () => t0,
+      writer,
+      dedup: new DedupCache(),
+      userTopic: new MemoryUserTopic(),
+      userConns: new Map(),
+      sendBytes() {},
+      encode: (message) => encodeServerMessage(message),
+      onOutgoing() {},
+    });
+    const runtime: SpaceRuntime = {
+      spaceId,
+      sim,
+      conns: new Map(),
+      known: new Set([userId]),
+      persistedZoneIds: new Set(),
+      emptySince: null,
+      pendingJoins: 0,
+    };
+    runtimes.ready.set(spaceId, runtime);
+
+    const emptyAt = disconnectedAt + 31_000;
+    runtimes.disposeIdle(emptyAt);
+    runtimes.disposeIdle(emptyAt + SPACE_DISPOSE_GRACE_MS + 1);
+    expect(runtimes.ready.has(spaceId)).toBe(true);
+
+    runtimes.emit(runtime, sim.tick(disconnectedAt + 2 * 60_000 + 1), disconnectedAt + 2 * 60_000 + 1);
+    const endedAt = disconnectedAt + 2 * 60_000 + 1;
+    runtimes.disposeIdle(endedAt);
+    runtimes.disposeIdle(endedAt + SPACE_DISPOSE_GRACE_MS + 1);
+    expect(runtimes.ready.has(spaceId)).toBe(false);
+  });
+
+  test("publishes focus.ended after stale database recovery", async () => {
+    const bus = new MemoryEventBus();
+    const received: BusEvent[] = [];
+    const sub = await bus.subscribe(
+      { group: "stale-focus-test", consumer: "c1", types: ["focus.ended"] },
+      async (ev) => {
+        received.push(ev);
+      },
+    );
+    const startedAt = new Date(1_700_000_000_000);
+    const endedAt = new Date(startedAt.getTime() + 35 * 60_000);
+    emitStaleFocusBusEvents(bus, () => Bun.randomUUIDv7(), { info() {}, warn() {}, error() {} }, [
+      {
+        id: Bun.randomUUIDv7(),
+        userId: Bun.randomUUIDv7(),
+        spaceId: Bun.randomUUIDv7(),
+        rhythm: "25_5",
+        startedAt,
+        endedAt,
+        focusedSeconds: 30 * 60,
+      },
+    ]);
+    await Bun.sleep(20);
+    await sub.stop();
+    expect(received[0]).toMatchObject({
+      type: "focus.ended",
+      t: endedAt.getTime(),
+      data: { focusedMinutes: 30, reason: "disconnected" },
+    });
+  });
+
+  test("handles focus confirm and stop across spaces, replacement, dedup and BusEvents", async () => {
     const { userId, spaceId: spaceA } = await seedSpaceAndUser("wfocusa");
+    await db.insert(schema.userSettings).values({ userId, settings: { privacy: { showFocusing: false } } });
     const spaceB = Bun.randomUUIDv7();
+    const zoneB = Bun.randomUUIDv7();
     await db.transaction(async (tx) => {
       await tx.insert(schema.spaces).values({
         id: spaceB,
@@ -77,6 +180,14 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
         createdBy: userId,
       });
       await tx.insert(schema.spaceMembers).values({ spaceId: spaceB, userId, role: "owner" });
+      await tx.insert(schema.zones).values({
+        id: zoneB,
+        spaceId: spaceB,
+        zoneKey: "meeting-b",
+        name: "Meeting B",
+        privacy: "open",
+        mode: "talk",
+      });
     });
 
     let nowMs = 1_700_000_000_000;
@@ -117,6 +228,7 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
       now,
       writer,
       dedup,
+      userTopic: new MemoryUserTopic(),
       userConns,
       sendBytes,
       encode,
@@ -154,11 +266,71 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
     const ack1 = inbox.get(connA)?.find((m) => m.type === "message:acked");
     expect(ack1?.type).toBe("message:acked");
     expect(inbox.get(connB)?.some((m) => m.type === "focus:started")).toBe(true);
+    expect(runtimes.ready.get(spaceA)?.sim.avatarOf(userId)?.presence.activity).toBeNull();
 
     await handle(connA, { type: "focus:start", clientMsgId: startId, rhythm: "free" });
     expect(inbox.get(connA)?.filter((m) => m.type === "message:acked")).toHaveLength(2);
     expect(inbox.get(connA)?.filter((m) => m.type === "message:rejected")).toHaveLength(0);
 
+    const runtimeB = runtimes.ready.get(spaceB);
+    if (!runtimeB) throw new Error("space B runtime missing");
+    for (let tick = 1; tick <= 20; tick++) {
+      await handle(connB, { type: "avatar:move", tick, dx: 0, dy: -1, dir: "up" });
+      nowMs += 1000 / 15;
+      runtimes.emit(runtimeB, runtimeB.sim.tick(nowMs), nowMs);
+    }
+    expect(runtimeB.sim.occupantsOf(zoneB)).toContain(userId);
+    await handle(connB, {
+      type: "rhythm:start",
+      clientMsgId: "66666666-6666-7666-8666-666666666666",
+      rhythm: "25_5",
+    });
+    const joinedRhythmFocus = inbox
+      .get(connB)
+      ?.filter((m) => m.type === "focus:started")
+      .at(-1);
+    expect(joinedRhythmFocus).toMatchObject({
+      type: "focus:started",
+      focusSession: {
+        focusSessionId: ack1?.type === "message:acked" ? ack1.refId : undefined,
+        rhythm: "25_5",
+      },
+    });
+    await handle(connB, { type: "rhythm:leave", clientMsgId: "77777777-7777-7777-8777-777777777777" });
+    expect(
+      inbox
+        .get(connB)
+        ?.filter((m) => m.type === "focus:started")
+        .at(-1),
+    ).toMatchObject({
+      type: "focus:started",
+      focusSession: { rhythm: "free", zoneRhythmZoneId: null },
+    });
+
+    const runtimeA = runtimes.ready.get(spaceA);
+    if (!runtimeA) throw new Error("space A runtime missing");
+    nowMs += 60 * 60_000;
+    runtimes.emit(runtimeB, runtimeB.sim.tick(nowMs), nowMs);
+    const pendingCheck = inbox.get(connB)?.find((m) => m.type === "focus:check");
+    if (!pendingCheck || pendingCheck.type !== "focus:check")
+      throw new Error("focus check not routed to tab B");
+
+    nowMs += 60_000;
+    await handle(connA, {
+      type: "focus:confirm",
+      focusSessionId: pendingCheck.focusSessionId,
+      checkId: pendingCheck.checkId,
+    });
+    nowMs += 60_000;
+    await handle(connA, { type: "focus:stop", clientMsgId: "33333333-3333-7333-8333-333333333333" });
+    expect(inbox.get(connA)?.some((m) => m.type === "focus:ended" && m.reason === "stopped")).toBe(true);
+
+    nowMs += 60_000;
+    await handle(connA, {
+      type: "focus:start",
+      clientMsgId: "44444444-4444-7444-8444-444444444444",
+      rhythm: "free",
+    });
     nowMs += 15 * 60_000;
     await handle(connB, {
       type: "focus:start",
@@ -169,7 +341,7 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
     expect(replacedEnded).toMatchObject({ type: "focus:ended", reason: "replaced", focusedMinutes: 15 });
 
     nowMs += 25 * 60_000;
-    await handle(connB, { type: "focus:stop", clientMsgId: "33333333-3333-7333-8333-333333333333" });
+    await handle(connB, { type: "focus:stop", clientMsgId: "55555555-5555-7555-8555-555555555555" });
 
     await writer.flush();
     await Bun.sleep(20);
@@ -177,14 +349,14 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
 
     const startedEvents = receivedBus.filter((e) => e.type === "focus.started");
     const endedEvents = receivedBus.filter((e) => e.type === "focus.ended");
-    expect(startedEvents).toHaveLength(2);
-    expect(endedEvents).toHaveLength(2);
+    expect(startedEvents).toHaveLength(3);
+    expect(endedEvents).toHaveLength(3);
 
     const dbRows = await db
       .select()
       .from(schema.focusSessions)
       .where(eq(schema.focusSessions.userId, userId));
-    expect(dbRows).toHaveLength(2);
+    expect(dbRows).toHaveLength(3);
     expect(dbRows.every((r) => r.endedAt !== null)).toBe(true);
   });
 });

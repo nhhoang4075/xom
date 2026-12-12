@@ -1,6 +1,7 @@
 import type { ClientMessage } from "@xom/protocol/realtime";
 import type { MentionMember } from "#src/rules/chat-mentions.ts";
 import type { Rhythm } from "#src/rules/focus.ts";
+import { can } from "#src/rules/permissions.ts";
 import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
 import { bufferMove, clearInputs, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
@@ -13,6 +14,7 @@ import {
   replaceFocusSession,
   startFocusSession,
   stopFocusSession,
+  transferFocusTracker,
 } from "#src/sim/focus/sim-focus.ts";
 import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
 import { TableTennis } from "#src/sim/table-tennis/table-tennis.ts";
@@ -25,6 +27,7 @@ import { occupantsOf } from "#src/sim/zone/zone-occupants.ts";
 import {
   joinZoneRhythm,
   leaveZoneRhythm,
+  restoreZoneRhythm,
   startZoneRhythm,
   stopZoneRhythm,
   type ZoneRhythmKind,
@@ -356,6 +359,42 @@ export class SpaceSim {
 
   hasActiveFocus(userId: string): boolean {
     return this.state.focusTrackers.has(userId);
+  }
+
+  hasAnyActiveFocus(): boolean {
+    return this.state.focusTrackers.size > 0;
+  }
+
+  transferFocusTo(target: SpaceSim, userId: string): boolean {
+    return transferFocusTracker(this.state, target.state, userId);
+  }
+
+  canJoinRhythm(userId: string): boolean {
+    const av = this.state.avatars.get(userId);
+    return Boolean(av && !av.isVisitor && av.zoneId && this.state.zoneRhythms.has(av.zoneId));
+  }
+
+  canStartRhythm(userId: string): boolean {
+    const av = this.state.avatars.get(userId);
+    if (!av?.zoneId || this.state.zoneRhythms.has(av.zoneId)) return false;
+    return can(av.role, "zone.rhythm_start", { inZone: true, isVisitor: av.isVisitor });
+  }
+
+  restoreRhythm(
+    value: {
+      zoneId: string;
+      rhythm: ZoneRhythmKind;
+      startedAt: number;
+      startedBy: string;
+      ttlMs: number | null;
+    },
+    now: number,
+  ): void {
+    restoreZoneRhythm(this.state, value, now);
+  }
+
+  zoneRhythmEmptySince(zoneId: string): number | null {
+    return this.state.zoneRhythms.get(zoneId)?.emptySince ?? null;
   }
 
   startFocus(

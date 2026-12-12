@@ -4,8 +4,9 @@ import { schema } from "@xom/db";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { lookOf } from "#src/users/look.ts";
+import { mergeUserSettingsWithDefaults } from "#src/users/settings.ts";
 
-const { users, zones, zoneAccess, spaceMembers, spaceBans } = schema;
+const { users, userSettings, zones, zoneAccess, spaceMembers, spaceBans } = schema;
 
 export type MemberProfile = Omit<JoinParams, "savedPosition" | "focusSession">;
 
@@ -22,8 +23,12 @@ export async function loadMemberProfile(
       displayName: users.displayName,
       look: users.look,
       deletedAt: users.deletedAt,
+      settings: userSettings.settings,
+      settingsRevision: userSettings.version,
+      settingsUpdatedAt: userSettings.updatedAt,
     })
     .from(users)
+    .leftJoin(userSettings, eq(userSettings.userId, users.id))
     .where(eq(users.id, userId))
     .limit(1);
   if (!u || u.deletedAt) return null;
@@ -34,6 +39,11 @@ export async function loadMemberProfile(
     displayName: u.displayName,
     look: lookOf(userId, u.look),
     role,
+    showFocusing: mergeUserSettingsWithDefaults(
+      (u.settings ?? {}) as Record<string, unknown>,
+      u.settingsRevision ?? 0,
+      u.settingsUpdatedAt ?? new Date(),
+    ).privacy.showFocusing,
     zoneAccess: access,
   };
 }

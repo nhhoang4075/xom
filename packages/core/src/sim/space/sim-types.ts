@@ -46,6 +46,14 @@ export type SimFact =
     }
   | { kind: "focus_confirmed"; focusSessionId: string; userId: string; lastConfirmedAt: number }
   | {
+      kind: "focus_rhythm_changed";
+      focusSessionId: string;
+      userId: string;
+      rhythm: Rhythm;
+      zoneId: string | null;
+      at: number;
+    }
+  | {
       kind: "focus_ended";
       focusSessionId: string;
       userId: string;
@@ -80,6 +88,7 @@ export interface JoinParams {
   displayName: string;
   look: Look;
   role: Role;
+  showFocusing?: boolean;
   isVisitor?: boolean;
   zoneAccess?: readonly string[];
   savedPosition?: { x: number; y: number; elevation?: number } | null;
@@ -119,6 +128,7 @@ export interface Avatar {
   displayName: string;
   look: Look;
   role: Role;
+  showFocusing: boolean;
   isVisitor: boolean;
   x: number;
   y: number;

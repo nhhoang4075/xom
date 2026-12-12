@@ -126,11 +126,34 @@ export function createMessageHandler({
       return;
     }
     const t = now();
-    if (msg.type === "focus:start" && !rt.sim.hasActiveFocus(conn.userId)) {
+    if (msg.type === "focus:start") {
       for (const other of runtimes.ready.values()) {
         if (other !== rt && other.sim.hasActiveFocus(conn.userId)) {
           runtimes.emit(other, other.sim.replaceFocus(conn.userId, t), t);
         }
+      }
+    }
+    if (
+      ((msg.type === "rhythm:join" && rt.sim.canJoinRhythm(conn.userId)) ||
+        (msg.type === "rhythm:start" && rt.sim.canStartRhythm(conn.userId))) &&
+      !rt.sim.hasActiveFocus(conn.userId)
+    ) {
+      const owner = [...runtimes.ready.values()].find(
+        (candidate) => candidate !== rt && candidate.sim.hasActiveFocus(conn.userId),
+      );
+      owner?.sim.transferFocusTo(rt.sim, conn.userId);
+    }
+    if (msg.type === "focus:stop" || msg.type === "focus:confirm") {
+      const owner = [...runtimes.ready.values()].find((candidate) =>
+        candidate.sim.hasActiveFocus(conn.userId),
+      );
+      if (owner && owner !== rt) {
+        const result =
+          msg.type === "focus:stop"
+            ? owner.sim.stopFocus(conn.userId, msg.clientMsgId, t)
+            : owner.sim.confirmFocus(conn.userId, msg, t);
+        runtimes.emit(owner, result, t);
+        return;
       }
     }
     runtimes.emit(rt, rt.sim.handle(conn.userId, msg, t), t);

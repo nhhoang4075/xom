@@ -1,4 +1,6 @@
 import type { SimFact } from "@xom/core/sim";
+import { schema } from "@xom/db";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { chatRow, insertChatRows } from "#src/world/chat-messages.ts";
 import { closeFocusSession, confirmFocusSession, openFocusSession } from "#src/world/focus-sessions.ts";
@@ -49,6 +51,16 @@ export async function writeFactBatch(deps: Pick<Deps, "db">, batch: readonly Que
           id: fact.focusSessionId,
           lastConfirmedAt: new Date(fact.lastConfirmedAt),
         });
+      } else if (fact.kind === "focus_rhythm_changed") {
+        await tx
+          .update(schema.focusSessions)
+          .set({
+            spaceId,
+            zoneId: fact.zoneId,
+            rhythm: fact.rhythm,
+            updatedAt: new Date(fact.at),
+          })
+          .where(and(eq(schema.focusSessions.id, fact.focusSessionId), isNull(schema.focusSessions.endedAt)));
       } else if (fact.kind === "focus_ended") {
         await closeFocusSession(tx, {
           id: fact.focusSessionId,

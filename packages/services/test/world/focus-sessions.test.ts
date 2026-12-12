@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { eq } from "drizzle-orm";
-import { closeStaleFocusSessions, createSpace, writeFactBatch } from "#src/index.ts";
+import { closeStaleFocusSessions, createSpace, touchOpenFocusSessions, writeFactBatch } from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -112,17 +112,20 @@ describe("focus_sessions fact persistence", () => {
           kind: "focus_started",
           focusSessionId: sid,
           userId: user.user.id,
-          rhythm: "free",
+          rhythm: "25_5",
           zoneId: null,
           startedAt: t0,
         },
       },
     ]);
 
-    const closedCount = await closeStaleFocusSessions(deps);
-    expect(closedCount).toBeGreaterThanOrEqual(1);
+    const lastSeenAt = t0 + 35 * 60_000;
+    await touchOpenFocusSessions(deps, { userIds: [user.user.id], at: new Date(lastSeenAt) });
+    const closed = await closeStaleFocusSessions(deps);
+    expect(closed.some((session) => session.id === sid)).toBe(true);
     const [row] = await deps.db.select().from(schema.focusSessions).where(eq(schema.focusSessions.id, sid));
     expect(row?.endReason).toBe("disconnected");
-    expect(row?.endedAt).not.toBeNull();
+    expect(row?.endedAt?.getTime()).toBe(lastSeenAt);
+    expect(row?.focusedSeconds).toBe(30 * 60);
   });
 });

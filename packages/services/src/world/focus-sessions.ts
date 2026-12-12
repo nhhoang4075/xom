@@ -1,22 +1,65 @@
 import type { FocusEndReason, Rhythm } from "@xom/core/rules/focus";
 import { schema } from "@xom/db";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 
 const { focusSessions } = schema;
 
 type Writer = Pick<Deps["db"], "insert" | "update">;
 
-export async function closeStaleFocusSessions(deps: Pick<Deps, "db">): Promise<number> {
+export type StaleFocusSession = {
+  id: string;
+  userId: string;
+  spaceId: string;
+  rhythm: Rhythm;
+  startedAt: Date;
+  endedAt: Date;
+  focusedSeconds: number;
+};
+
+export async function closeStaleFocusSessions(deps: Pick<Deps, "db">): Promise<StaleFocusSession[]> {
+  const elapsedSeconds = sql`GREATEST(0, EXTRACT(EPOCH FROM GREATEST(${focusSessions.updatedAt}, ${focusSessions.startedAt}) - ${focusSessions.startedAt}))`;
+  const focusedSeconds = sql`CASE
+    WHEN ${focusSessions.rhythm} = '25_5' THEN FLOOR(${elapsedSeconds} / 1800) * 1500 + LEAST(1500, MOD(${elapsedSeconds}, 1800))
+    WHEN ${focusSessions.rhythm} = '50_10' THEN FLOOR(${elapsedSeconds} / 3600) * 3000 + LEAST(3000, MOD(${elapsedSeconds}, 3600))
+    ELSE ${elapsedSeconds}
+  END`;
   const rows = await deps.db
     .update(focusSessions)
     .set({
-      endedAt: sql`GREATEST(${focusSessions.startedAt}, ${focusSessions.lastConfirmedAt})`,
+      endedAt: sql`GREATEST(${focusSessions.startedAt}, ${focusSessions.updatedAt})`,
       endReason: "disconnected",
-      focusedSeconds: sql`GREATEST(0, FLOOR(EXTRACT(EPOCH FROM GREATEST(${focusSessions.startedAt}, ${focusSessions.lastConfirmedAt}) - ${focusSessions.startedAt})))::integer`,
-      updatedAt: new Date(),
+      focusedSeconds: sql`GREATEST(0, FLOOR(${focusedSeconds}))::integer`,
     })
     .where(isNull(focusSessions.endedAt))
+    .returning({
+      id: focusSessions.id,
+      userId: focusSessions.userId,
+      spaceId: focusSessions.spaceId,
+      rhythm: focusSessions.rhythm,
+      startedAt: focusSessions.startedAt,
+      endedAt: focusSessions.endedAt,
+      focusedSeconds: focusSessions.focusedSeconds,
+    });
+  return rows
+    .filter((row) => row.endedAt !== null && row.focusedSeconds !== null)
+    .map((row) => ({
+      ...row,
+      rhythm: row.rhythm as Rhythm,
+      endedAt: row.endedAt as Date,
+      focusedSeconds: row.focusedSeconds as number,
+    }));
+}
+
+export async function touchOpenFocusSessions(
+  deps: Pick<Deps, "db">,
+  value: { userIds: readonly string[]; at: Date },
+): Promise<number> {
+  if (value.userIds.length === 0) return 0;
+  const rows = await deps.db
+    .update(focusSessions)
+    .set({ updatedAt: sql`GREATEST(${focusSessions.updatedAt}, ${value.at.toISOString()}::timestamptz)` })
+    .where(and(inArray(focusSessions.userId, [...value.userIds]), isNull(focusSessions.endedAt)))
     .returning({ id: focusSessions.id });
   return rows.length;
 }
@@ -33,12 +76,18 @@ export async function openFocusSession(
   },
 ): Promise<void> {
   const iso = v.startedAt.toISOString();
+  const elapsedSeconds = sql`GREATEST(0, EXTRACT(EPOCH FROM GREATEST(${focusSessions.startedAt}, ${iso}::timestamptz) - ${focusSessions.startedAt}))`;
+  const focusedSeconds = sql`CASE
+    WHEN ${focusSessions.rhythm} = '25_5' THEN FLOOR(${elapsedSeconds} / 1800) * 1500 + LEAST(1500, MOD(${elapsedSeconds}, 1800))
+    WHEN ${focusSessions.rhythm} = '50_10' THEN FLOOR(${elapsedSeconds} / 3600) * 3000 + LEAST(3000, MOD(${elapsedSeconds}, 3600))
+    ELSE ${elapsedSeconds}
+  END`;
   await db
     .update(focusSessions)
     .set({
       endedAt: sql`GREATEST(${focusSessions.startedAt}, ${iso}::timestamptz)`,
       endReason: "replaced",
-      focusedSeconds: sql`GREATEST(0, FLOOR(EXTRACT(EPOCH FROM GREATEST(${focusSessions.startedAt}, ${iso}::timestamptz) - ${focusSessions.startedAt})))::integer`,
+      focusedSeconds: sql`GREATEST(0, FLOOR(${focusedSeconds}))::integer`,
       updatedAt: v.startedAt,
     })
     .where(and(eq(focusSessions.userId, v.userId), isNull(focusSessions.endedAt)));
@@ -52,6 +101,8 @@ export async function openFocusSession(
       rhythm: v.rhythm,
       startedAt: v.startedAt,
       lastConfirmedAt: v.startedAt,
+      createdAt: v.startedAt,
+      updatedAt: v.startedAt,
     })
     .onConflictDoNothing({ target: focusSessions.id });
 }

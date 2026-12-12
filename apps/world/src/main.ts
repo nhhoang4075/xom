@@ -1,4 +1,4 @@
-import { createEventBus, createMedia, createUserTopic, SharedRedis, wallClock } from "@xom/adapters";
+import { createEventBus, createMedia, createUserTopic, RedisZoneRhythmStore, SharedRedis, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { startWorld } from "./server.ts";
@@ -8,10 +8,11 @@ const { db, close } = createDb(config.databaseUrl);
 const redis = process.env.REDIS_URL ? new SharedRedis(process.env.REDIS_URL) : undefined;
 const bus = createEventBus(process.env, redis);
 const userTopic = createUserTopic(process.env, redis);
+const zoneRhythmStore = redis ? new RedisZoneRhythmStore(redis) : undefined;
 const media = createMedia(process.env);
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
   console.warn("[world] EVENT_BUS=memory: BusEvents are isolated to this process");
-const world = await startWorld({ config, db, clock: wallClock, media, bus, userTopic });
+const world = await startWorld({ config, db, clock: wallClock, media, bus, userTopic, zoneRhythmStore });
 console.log(`world listening on :${world.port} (APP_ENV=${config.appEnv})`);
 
 process.on("unhandledRejection", (err) => console.error("[world] unhandled rejection", err));
