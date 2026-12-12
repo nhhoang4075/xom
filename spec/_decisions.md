@@ -1016,3 +1016,11 @@ Issue #297 (F-COL-07).
 - **Original:** the whiteboard and the video grid overlays closed with a button labelled "Đóng (Esc)" (`11-screens.md` S11, S11b).
 - **Changed to:** an icon button (X) with `aria-label="Đóng"` and the tooltip "Đóng" with the key Esc; no text label.
 - **Reason:** the label took space in the top bar and the X already says it; the tooltip keeps the shortcut visible.
+
+## Joining a shared rhythm starts a focus session (project owner decided 12/12/2026)
+
+- **Original:** `04-realtime.md` §10 said the shared rhythm and the focus session are independent, so joining a rhythm does not start a session. `02-domain.md` §4.2 ("Joining midway ... starts a session with the zone's rhythm"), `11-screens.md` L7 step 2 and the setting "joining a shared rhythm: ask every time / always join / never join" all say joining starts a session.
+- **Changed to:** the three agree and `04-realtime.md` §10 is corrected to match them: joining starts a focus session that follows the zone's cycle when the person has none; an existing session takes the zone's rhythm and keeps its id. The server never joins anyone by itself; the setting decides whether the web sends `rhythm:join`.
+- **Reason:** three places and a user setting already assume it, and the line in `04` was marked proposed.
+- **Also confirmed, no spec change:** starting a focus session from another tab or xóm ends the old one with `replaced` (`02-domain.md` §4.1, `04-realtime.md` §10); `focus_active` is only for a start request on a session that is already running in the same tab.
+

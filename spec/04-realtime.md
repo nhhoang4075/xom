@@ -291,7 +291,7 @@ Shared rhythm (`ZoneRhythm`, Redis `rhythm:{zoneId}`):
 | Turn off | `rhythm:stop` | The person who started it, Owner/Admin, or anyone in the zone once the starter has left (`02-domain.md` §2.1); an empty zone turns it off by itself |
 | State | `rhythm:state {zoneId, zoneRhythm}` | Sent to people in the zone whenever it changes (start, stop, join, leave, phase change). The client counts down by itself from `startedAt`; `phase`, `phaseEndsAt` for quick display. Break time: the client opens the mic by itself if `UserSettings.focus.unmuteOnBreak` |
 
-Shared rhythm and focus session are independent: joining the rhythm does not start a session by itself (the web suggests pressing both, proposed).
+Joining a shared rhythm (`rhythm:join`, or the rhythm that starts for its starter) also starts a focus session that follows the zone's cycle when the person has none (`02-domain.md` §4.2); an existing session keeps its own ids and takes the zone's rhythm. The user setting `focus.joinSharedRhythm` (ask every time, always join, never join) decides whether the web sends `rhythm:join`; the server never joins a person by itself.
 
 ## 11. Items, areas, wallets, documents, events, thanks
 
@@ -371,3 +371,4 @@ Minh (outside)          world                    An (in the zone)
 | 9 | 07/12/2026 | §8 Renaming: the zone mode cannot change, `media:revoked.reason` loses `mode_changed`; no `PROTOCOL_VERSION` bump because the value was never sent (decided by the project owner, see `_decisions.md`) |
 | 10 | 08/12/2026 | Decided, not implemented yet: avatars gain `elevation` (`12-world.md` §3.2) in `space:snapshot`, `avatar:joined` and `avatars:delta`; building it changes the delta format, so `PROTOCOL_VERSION` is bumped then (§14) |
 | 11 | 08/12/2026 | Built row 10: `PROTOCOL_VERSION = 4`. `Avatar` (in `space:snapshot` and `avatar:joined`) gains `elevation`; the `avatars:delta` tuples become `[shortId, x, y, elevation, state]` and `[shortId, qx, qy, elevation, state]` (§3, §14) |
+| 12 | 12/12/2026 | §10 joining a shared rhythm starts a focus session when there is none (it said the two were independent); removes the contradiction with `02-domain.md` §4.2 and `11-screens.md` L7 (decided by the project owner, see `_decisions.md`) |
