@@ -52,6 +52,12 @@ export function CoffeeRadio({
   }, [connected, item, viewRef]);
 
   useEffect(() => {
+    if (startedAt === null) return;
+    const player = audio.current;
+    return () => player?.pause();
+  }, [startedAt]);
+
+  useEffect(() => {
     const player = audio.current;
     if (!player || !item || startedAt === null || failed) return;
     let active = true;
@@ -67,6 +73,7 @@ export function CoffeeRadio({
       const scale = Math.max(0, 1 - distance / RADIO_AUDIBLE_PX);
       const volume = scale * (sourceVolume / 100) * (settings.volume / 100) * (settings.radioVolume / 100);
       setAudible(volume > 0);
+      player.muted = volume === 0;
       player.volume = volume;
       if (
         volume === 0 ||
