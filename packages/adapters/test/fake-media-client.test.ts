@@ -40,6 +40,26 @@ describe("FakeMediaClient", () => {
     expect(await client.setMicEnabled(true)).toEqual({ ok: false, error: "permission_denied" });
     expect(seen).toEqual(["microphone:permission_denied"]);
   });
+
+  test("preserves connection and disconnect details", async () => {
+    const disconnected: Array<[string, string | undefined]> = [];
+    const { factory, clients } = createFakeMediaClientFactory({
+      connectError: "connection_failed",
+      connectDetail: "connection refused",
+    });
+    const client = factory({
+      ...noop,
+      onDisconnected: (cause, detail) => disconnected.push([cause, detail]),
+    });
+
+    expect(await client.connect({ url: "wss://x", token: "t" })).toEqual({
+      ok: false,
+      error: "connection_failed",
+      detail: "connection refused",
+    });
+    clients[0]?.simulateDisconnect("dropped", "ROOM_DELETED");
+    expect(disconnected).toEqual([["dropped", "ROOM_DELETED"]]);
+  });
 });
 
 describe("FakeMediaClient call quality", () => {

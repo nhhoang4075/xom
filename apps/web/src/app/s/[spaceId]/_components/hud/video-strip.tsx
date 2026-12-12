@@ -37,7 +37,7 @@ export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () 
       {roomFailed ? (
         <div className={styles.error} role="alert">
           <span>Không nối được video</span>
-          <Button size="sm" onClick={() => media.clearError("room")}>
+          <Button size="sm" onClick={media.retry}>
             Thử lại
           </Button>
         </div>

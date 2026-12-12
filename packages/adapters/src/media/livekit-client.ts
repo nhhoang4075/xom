@@ -137,7 +137,11 @@ export class LiveKitMediaClient implements MediaClient {
       .on(RoomEvent.TrackUnmuted, changed)
       .on(RoomEvent.ActiveSpeakersChanged, changed)
       .on(RoomEvent.Disconnected, (reason) => {
-        this.events.onDisconnected(reason === DisconnectReason.PARTICIPANT_REMOVED ? "removed" : "dropped");
+        const detail = reason === undefined ? undefined : (DisconnectReason[reason] ?? String(reason));
+        this.events.onDisconnected(
+          reason === DisconnectReason.PARTICIPANT_REMOVED ? "removed" : "dropped",
+          detail,
+        );
       })
       .on(RoomEvent.MediaDevicesError, (error: Error, kind?: string) => {
         this.events.onDeviceError(kind === "videoinput" ? "camera" : "microphone", errorCodeOf(error));
@@ -158,8 +162,12 @@ export class LiveKitMediaClient implements MediaClient {
     try {
       await this.room.connect(credentials.url, credentials.token, { autoSubscribe: false });
       return { ok: true };
-    } catch {
-      return { ok: false, error: "connection_failed" };
+    } catch (error) {
+      return {
+        ok: false,
+        error: "connection_failed",
+        ...(error instanceof Error && error.message ? { detail: error.message } : {}),
+      };
     }
   }
 

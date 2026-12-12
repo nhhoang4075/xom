@@ -25,7 +25,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 ## Notes
 
 - Everything media comes from `useMedia()` (`lib/media/README.md`); nothing here imports `lib/media` internals. The own tile shows the profile photo because the contract has no way to draw your own camera.
-- "Thử lại" on the video error tile only calls `clearError("room")`; the contract has no retry.
+- "Thử lại" on the video error tile calls `useMedia().retry()` to reconnect the active media room.
 - Controls that have no backend or media support yet are disabled and wrapped in `Soon` ("Sắp có").
 - The side panel stays mounted while closed (`hidden`) so the chat draft and the member search survive closing it.
 - The collision item in the space menu exists only when `NODE_ENV !== "production"` (`useCollisionDebug`).

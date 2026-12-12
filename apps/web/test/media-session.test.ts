@@ -1,6 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { FAKE_MEDIA_URL } from "@xom/adapters/media/fake";
-import { createFakeMediaClientFactory, type FakeMediaClient } from "@xom/adapters/media/fake-client";
+import {
+  createFakeMediaClientFactory,
+  type FakeMediaClient,
+  type FakeMediaClientOptions,
+} from "@xom/adapters/media/fake-client";
 import { DEFAULT_DEVICE_SETTINGS, type DeviceSettings, type ServerMessage, TILE_PX } from "@xom/protocol";
 import { mediaKeyAction } from "#src/lib/media/media-keys.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
@@ -40,13 +44,14 @@ async function flush(): Promise<void> {
   await new Promise((r) => setTimeout(r, 0));
 }
 
-function setup(options: { settings?: Partial<DeviceSettings> } = {}) {
+function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: FakeMediaClientOptions } = {}) {
   const positions = new Map<string, Point>();
   let self: Point | null = { x: 0, y: 0 };
   let selfZoneId: string | null = null;
   let now = 1_000_000;
   const sent: string[] = [];
-  const { factory, clients } = createFakeMediaClientFactory();
+  const clientOptions = { ...options.clientOptions };
+  const { factory, clients } = createFakeMediaClientFactory(clientOptions);
   const settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS, volume: 100, ...options.settings };
   const session = new MediaSession({
     world: {
@@ -61,6 +66,7 @@ function setup(options: { settings?: Partial<DeviceSettings> } = {}) {
       sent.push(room);
       return true;
     },
+    isPageVisible: () => true,
     now: () => now,
   });
   session.start();
@@ -85,6 +91,7 @@ function setup(options: { settings?: Partial<DeviceSettings> } = {}) {
       selfZoneId = id;
     },
     now: () => now,
+    setClientOptions: (patch: Partial<FakeMediaClientOptions>) => Object.assign(clientOptions, patch),
   };
 }
 
@@ -120,26 +127,103 @@ describe("rooms", () => {
     expect(t.session.getSnapshot().rooms).toEqual({ space: "connected", zone: "idle" });
   });
 
-  test("a failed connection is reported as a typed error", async () => {
-    const { factory } = createFakeMediaClientFactory({ connectError: "connection_failed" });
-    const session = new MediaSession({
-      world: {
-        selfZoneId: () => null,
-        selfPosition: () => null,
-        positionOf: () => null,
-        displayOf: () => null,
-      },
-      settings: { get: () => DEFAULT_DEVICE_SETTINGS, subscribe: () => () => {} },
-      loadFactory: async () => factory,
-      sendRenew: () => true,
-      now: () => 0,
-    });
-    session.handleMessage(grant(SPACE, null, 3_600_000));
+  test("a failed connection records its detail once", async () => {
+    const warning = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const t = setup({
+        clientOptions: { connectError: "connection_failed", connectDetail: "signaling handshake failed" },
+      });
+      t.session.handleMessage(grant(SPACE, null, 3_600_000));
+      await flush();
+      expect(t.session.getSnapshot().rooms.space).toBe("failed");
+      expect(t.session.getSnapshot().errors).toEqual([
+        {
+          kind: "room",
+          code: "connection_failed",
+          room: "space",
+          detail: "signaling handshake failed",
+        },
+      ]);
+      expect(warning).toHaveBeenCalledTimes(1);
+      expect(warning).toHaveBeenCalledWith(
+        "[media]",
+        "room",
+        "connection_failed",
+        "signaling handshake failed",
+      );
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
+  test("retry reconnects with the current grant and clears the room error", async () => {
+    const warning = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const t = setup({ clientOptions: { connectError: "connection_failed" } });
+      t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+      await flush();
+      expect(t.session.getSnapshot().errors).toHaveLength(1);
+
+      t.setClientOptions({ connectError: undefined });
+      await t.session.retry();
+
+      expect(t.clients).toHaveLength(2);
+      expect(t.clients[1]?.connectCalls).toEqual([{ url: FAKE_MEDIA_URL, token: `tok-${SPACE}` }]);
+      expect(t.session.getSnapshot().rooms.space).toBe("connected");
+      expect(t.session.getSnapshot().errors).toEqual([]);
+      expect(warning).toHaveBeenCalledTimes(1);
+    } finally {
+      warning.mockRestore();
+    }
+  });
+
+  test("retry renews an expired grant before reconnecting", async () => {
+    const t = setup({ clientOptions: { connectError: "connection_failed" } });
+    const expiresAt = t.now() + 1_000;
+    t.session.handleMessage(grant(SPACE, null, expiresAt));
     await flush();
-    expect(session.getSnapshot().rooms.space).toBe("failed");
-    expect(session.getSnapshot().errors).toEqual([
-      { kind: "room", code: "connection_failed", room: "space" },
-    ]);
+    t.setNow(expiresAt);
+
+    await t.session.retry();
+
+    expect(t.sent).toEqual([SPACE]);
+    expect(t.clients).toHaveLength(1);
+    t.setClientOptions({ connectError: undefined });
+    t.session.handleMessage(grant(SPACE, null, expiresAt + 60 * MIN, true, "renewed-token"));
+    await flush();
+    expect(t.clients).toHaveLength(2);
+    expect(t.clients[1]?.connected?.token).toBe("renewed-token");
+  });
+
+  test("a dropped disconnect retries once after two seconds and shows the second failure", async () => {
+    const warning = spyOn(console, "warn").mockImplementation(() => {});
+    const t = setup();
+    try {
+      t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+      await flush();
+      t.setClientOptions({ connectError: "connection_failed", connectDetail: "retry connection failed" });
+      t.clients[0]?.simulateDisconnect("dropped", "SERVER_SHUTDOWN");
+      expect(t.session.getSnapshot().errors).toEqual([]);
+      expect(t.clients).toHaveLength(1);
+      expect(warning).toHaveBeenCalledTimes(1);
+
+      await new Promise((resolve) => setTimeout(resolve, 2_500));
+
+      expect(t.clients).toHaveLength(2);
+      expect(t.clients[1]?.connectCalls).toEqual([{ url: FAKE_MEDIA_URL, token: `tok-${SPACE}` }]);
+      expect(t.session.getSnapshot().errors).toEqual([
+        {
+          kind: "room",
+          code: "connection_failed",
+          room: "space",
+          detail: "retry connection failed",
+        },
+      ]);
+      expect(warning).toHaveBeenCalledTimes(2);
+    } finally {
+      t.session.stop();
+      warning.mockRestore();
+    }
   });
 });
 
@@ -438,8 +522,10 @@ describe("token renewal", () => {
     await flush();
     t.setNow(expiresAt);
     t.clients[0]?.simulateDisconnect();
-    expect(t.sent).toEqual([SPACE]);
+    expect(t.sent).toEqual([]);
     expect(t.clients.length).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    expect(t.sent).toEqual([SPACE]);
     t.setNow(expiresAt + 10_000);
     t.session.tick();
     expect(t.sent).toEqual([SPACE, SPACE]);

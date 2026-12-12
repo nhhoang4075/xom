@@ -16,6 +16,7 @@ export interface MediaErrorView {
   kind: MediaErrorKind;
   code: MediaClientErrorCode;
   room: MediaRoomKind | null;
+  detail?: string;
 }
 
 export interface MediaParticipantView {
@@ -59,5 +60,6 @@ export interface MediaSessionDeps {
   settings: MediaSettingsSource;
   loadFactory: (url: string) => Promise<MediaClientFactory>;
   sendRenew: (mediaRoom: string) => boolean;
+  isPageVisible?: () => boolean;
   now: () => number;
 }
