@@ -1,4 +1,8 @@
-import { type MentionMember, validateChatMentions } from "#src/rules/chat-mentions.ts";
+import {
+  type MentionMember,
+  validateChatMentionAll,
+  validateChatMentions,
+} from "#src/rules/chat-mentions.ts";
 import { CHAT, chatAllowed } from "#src/rules/limits.ts";
 import { can } from "#src/rules/permissions.ts";
 import type { ZonePrivacy } from "#src/rules/zone.ts";
@@ -27,6 +31,7 @@ export function sendChat(
     channel: ChatMessage["channel"];
     text: string;
     mentions?: readonly string[];
+    mentionAll?: boolean;
     toUserId?: string;
     fileId?: string;
   },
@@ -43,6 +48,13 @@ export function sendChat(
     return reject(r, userId, ref, { code: "validation_failed", detail: "text" }, m.clientMsgId);
   if ((m.channel === "dm") !== (m.toUserId !== undefined) || m.toUserId === userId)
     return reject(r, userId, ref, { code: "validation_failed", detail: "toUserId" }, m.clientMsgId);
+  const mentionAllError = validateChatMentionAll({
+    channel: m.channel,
+    mentionAll: m.mentionAll,
+    role: av.role,
+  });
+  if (mentionAllError)
+    return reject(r, userId, ref, { code: mentionAllError, detail: "mentionAll" }, m.clientMsgId);
 
   let zoneId: string | null = null;
   let audience: Target;
@@ -93,6 +105,7 @@ export function sendChat(
     toUserId: m.toUserId ?? null,
     text,
     mentions,
+    mentionAll: m.mentionAll ?? false,
     fileId: m.fileId ?? null,
     t: now,
   };

@@ -49,21 +49,23 @@ describe("chat history and DM over REST", () => {
       authorId: s.owner,
       body: "Hello @allowed",
       mentions: [allowed],
+      mentionAll: true,
     });
 
     const candidates = await loadMentionMembers(deps, s.spaceId, [allowed, denied, outsider]);
     expect(candidates.has(outsider)).toBe(false);
     expect(candidates.get(allowed)?.zoneAccess.has(s.zoneId)).toBe(true);
     expect(candidates.get(denied)?.zoneAccess.has(s.zoneId)).toBe(false);
-    expect(
-      await codeOf(listSpaceChat(deps, denied, s.spaceId, { channel: "zone", zoneId: s.zoneId, limit: 50 })),
-    ).toBe("forbidden");
     const history = await listSpaceChat(deps, allowed, s.spaceId, {
       channel: "zone",
       zoneId: s.zoneId,
       limit: 50,
     });
+    expect(history.items[0]?.mentionAll).toBe(true);
     expect(history.items[0]?.mentions).toEqual([allowed]);
+    expect(
+      await codeOf(listSpaceChat(deps, denied, s.spaceId, { channel: "zone", zoneId: s.zoneId, limit: 50 })),
+    ).toBe("forbidden");
   });
 
   test("paginates 50 space messages and restricts room history to the space and its members", async () => {
@@ -197,6 +199,8 @@ describe("chat history and DM over REST", () => {
     const dmPage = await listDmMessages(deps, alice, otherSpaceUser, { limit: 50 });
     expect(dmPage.items.map((m) => m.text)).toEqual(["chào lại", "chào bạn"]);
     expect(dmPage.items.map((m) => m.mentions)).toEqual([[], []]);
+    expect(dmPage.items.map((m) => m.mentionAll)).toEqual([false, false]);
+    expect(threads.items[0]?.lastMessage.mentionAll).toBe(false);
 
     const outsiderView = await listDmMessages(deps, outsider, otherSpaceUser, { limit: 50 });
     expect(outsiderView.items).toEqual([]);

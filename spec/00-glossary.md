@@ -159,6 +159,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
 | `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
 | `mentions` | nhắc tên (@) | The validated user IDs mentioned by a ChatMessage; the message text keeps the readable `@name` form | |
+| `mentionAll` | nhắc tất cả (@all) | Whether a ChatMessage mentions everyone who can see it; only Owner/Admin may use it in space or zone channels | |
 | `Post` | bài đăng | A post on the feed; `kind`: `text` or `recap` | status, story |
 | `PostAudience` | người xem | Who can read a post: `members` (xóm members) · `public` · `followers` · `friends` (`02-domain.md` §5.1) | visibility (reserved for xóm), privacy |
 | `Comment` | bình luận | A comment under a post, meetup or file | reply |

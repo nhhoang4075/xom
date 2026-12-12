@@ -56,6 +56,7 @@ describe("DM thread logic", () => {
       text: "Hello",
       fileId: null,
       mentions: [],
+      mentionAll: false,
       t: 101,
     });
     store.acknowledge("client-1", "chat-1");

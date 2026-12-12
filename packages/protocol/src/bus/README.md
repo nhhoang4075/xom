@@ -27,7 +27,7 @@ Producers are `api`, `world`, `collab` and `worker` (`BUS_PRODUCERS`). Each even
 
 - `zone.entered` and `zone.left` bracket a `ZoneVisit`; the worker uses them for gatherings and meetup attendance.
 - `thanks.sent` is published by world only, because world knows who is in the same zone. The worker applies the reward law and the daily cap.
-- `chat.sent` carries character counts, not the message text (proposal in the code comment).
+- `chat.sent` carries character counts, validated `mentions` and `mentionAll`, not the message text.
 - `wallet.changed` has two producers: api for purchases and fund contributions, worker for rewards. World forwards it as `wallet:changed`.
 - `meetup.created` and `meetup.updated` make the worker schedule (or reschedule) the 10-minute reminder job.
 

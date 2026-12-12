@@ -103,6 +103,9 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
           }
+        },
+        "mentionAll": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -113,7 +116,8 @@
         "toUserId",
         "fileId",
         "length",
-        "mentions"
+        "mentions",
+        "mentionAll"
       ]
     }
   },
@@ -125,5 +129,5 @@
     "spaceId",
     "data"
   ],
-  "description": "Một ChatMessage đã lưu. Không kèm nội dung (đề xuất), chỉ số ký tự."
+  "description": "A saved ChatMessage without its content."
 }

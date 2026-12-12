@@ -57,6 +57,8 @@ const chat = (id: string, senderId: string, channel: "space" | "zone" | "dm", te
       senderId,
       toUserId: channel === "dm" ? ME : null,
       text,
+      mentions: [],
+      mentionAll: false,
       fileId: null,
       t: 1,
     },

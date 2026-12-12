@@ -275,6 +275,7 @@ export class SpaceSim {
       channel: ChatMessage["channel"];
       text: string;
       mentions?: readonly string[];
+      mentionAll?: boolean;
       toUserId?: string;
       fileId?: string;
     },

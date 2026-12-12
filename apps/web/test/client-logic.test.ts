@@ -258,6 +258,8 @@ describe("world model", () => {
           senderId: ME,
           toUserId: null,
           text: id,
+          mentions: [],
+          mentionAll: false,
           fileId: null,
           t: 1,
         },

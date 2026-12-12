@@ -175,6 +175,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           fileId: m.fileId,
           length: m.text.length,
           mentions: m.mentions,
+          mentionAll: m.mentionAll,
         },
       });
     }

@@ -1030,3 +1030,9 @@ Issue #297 (F-COL-07).
 - **Changed to:** `chat:send` accepts `mentions`, an array of up to 10 user IDs; omission means `[]` while the web is built. The server removes duplicates, the sender and nonmembers, and in a private zone removes anyone without permission to enter. Nonempty DM mentions and 11 submitted IDs get `validation_failed`. Text keeps the readable `@name`; validated IDs are authoritative. The IDs are stored in `chat_messages.mentions` and returned by `RtChatMessage` and all REST chat history DTOs. The content-free `chat.sent` event carries the validated IDs so the worker can create `mention` notifications. The worker remains the only creator of notifications and respects existing notification settings.
 - **Reason:** a readable name alone cannot identify a member reliably or create an accurate notification; server validation prevents a client from naming nonmembers or private-zone outsiders. The optional send field lets the existing web client continue to send chat until its mention UI is ready.
 
+## Chat @all (project owner requested 12/12/2026)
+
+- **Original:** chat supported per-user `mentions` only.
+- **Changed to:** `chat:send` gains optional `mentionAll`, default `false`; `RtChatMessage`, REST `ChatMessageDto`, `chat.sent` and `chat_messages.mention_all` carry the value. Only Owner/Admin may set it to `true` in space and zone channels; a member or guest gets `forbidden`, and a DM with `mentionAll: true` gets `validation_failed`. The audience is everyone who can see the message: all members in the space channel or people standing in the zone in the zone channel. The worker fans out notifications from `chat.sent` and applies existing notification settings.
+- **Reason:** groups need a way to notify the full audience when needed; limiting @all to Owner/Admin avoids spam to everyone.
+

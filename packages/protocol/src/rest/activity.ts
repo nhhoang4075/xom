@@ -117,6 +117,7 @@ export const ChatMessageDto = named(
     toUserId: Id.nullable(),
     text: z.string().max(2000),
     mentions: ChatMentions,
+    mentionAll: z.boolean(),
     fileId: Id.nullable(),
     createdAt: IsoDateTime,
   }),
