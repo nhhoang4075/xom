@@ -1083,3 +1083,8 @@ Issue #297 (F-COL-07).
 - **Reason:** a private R2 bucket needs the API to issue signed reads; user profile photos are public, but private space photos must follow space visibility.
 
 >>>>>>> c0ded0ae (wip)
+## Document cabinet: a permission action for restore (proposed 12/12/2026, waiting for the project owner)
+
+- **Original:** §4.9 of `02-domain.md` says Owner/Admin can restore a soft-deleted file within 30 days, and `05-api.md` gives `restoreFile` and `listSpaceFiles?deleted=true` to owner/admin. The permission table, whose action codes must match `PERMISSION_ACTIONS`, has no action for it.
+- **Proposal** (Bảo, #114 service PR): add `file.restore` (Owner ✅, Admin ✅, Member ❌, Guest ❌) to the table and to `PERMISSION_ACTIONS`; `restoreFile` and the trash list check it.
+- **Reason:** the rule is already in §4.9; only the table row is missing. Reusing `file.hide` would give the same people but a name that says something else, and the two could drift apart later.

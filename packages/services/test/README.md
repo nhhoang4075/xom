@@ -10,6 +10,7 @@ Purpose: the suites of `packages/services`, which run against real Postgres, and
 | `db.ts` | `runMigrationsFor(suffix)` recreates the suite's database and runs the migrations; `dropDatabaseFor(suffix)` drops it after the connections close. |
 | `fixtures.ts` | `makeUser`, `makeSpace`, `seedTestItems`, `attachBoardPage` (a page with the same id as the Board, like the migration makes): rows inserted straight through the schema, for suites that test one use case without going through the others. |
 | `idempotency.test.ts` | Idempotency reservation and replay (`src/shared/idempotency.ts`). |
+| `files/` | `files.test.ts`: create and complete with the 25 MB, type, magic bytes and quota errors, list with `q`, cursor and trash, quota, download and `file_opens`, delete and restore permissions. |
 | `auth/`, `economy/`, `media/`, `shared/`, `social/`, `spaces/`, `users/`, `world/` | One folder per use-case folder of `src/`. |
 
 ## Database per suite

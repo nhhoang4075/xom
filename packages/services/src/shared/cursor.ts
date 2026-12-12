@@ -12,7 +12,9 @@ export type CursorKind =
   | "ledger"
   | "space_chat"
   | "dm_threads"
-  | "dm_messages";
+  | "dm_messages"
+  | "files"
+  | "files_trash";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
