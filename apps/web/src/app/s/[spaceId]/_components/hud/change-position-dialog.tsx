@@ -8,24 +8,28 @@ export function ChangePositionDialog({
   onConfirm,
   disabled = false,
   waiting = false,
+  error = null,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   disabled?: boolean;
   waiting?: boolean;
+  error?: string | null;
 }) {
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (!waiting) onOpenChange(next);
+      }}
       title="Đổi vị trí"
-      description={
-        waiting ? "Vui lòng chờ vài giây rồi thử lại." : "Đưa nhân vật sang một vị trí khác trong xóm?"
-      }
+      description={error ?? (waiting ? "Đang đổi vị trí…" : "Đưa nhân vật sang một vị trí khác trong xóm?")}
       actions={
         <>
-          <Button onClick={() => onOpenChange(false)}>Huỷ</Button>
+          <Button disabled={waiting} onClick={() => onOpenChange(false)}>
+            Huỷ
+          </Button>
           <Button variant="accent" disabled={disabled || waiting} onClick={onConfirm}>
             Đổi vị trí
           </Button>

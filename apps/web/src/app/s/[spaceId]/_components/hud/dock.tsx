@@ -112,7 +112,10 @@ export function Dock({
   hudHidden,
   onToggleHud,
   onChangePosition,
+  changePositionOpen,
+  onChangePositionOpenChange,
   changePositionWaiting = false,
+  changePositionError = null,
 }: {
   panel: PanelId | null;
   unread: number;
@@ -120,12 +123,17 @@ export function Dock({
   hudHidden: boolean;
   onToggleHud: () => void;
   onChangePosition?: (() => void) | undefined;
+  changePositionOpen?: boolean;
+  onChangePositionOpenChange?: ((open: boolean) => void) | undefined;
   changePositionWaiting?: boolean;
+  changePositionError?: string | null;
 }) {
   const media = useMedia();
   const phone = usePhone();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [positionOpen, setPositionOpen] = useState(false);
+  const [internalPositionOpen, setInternalPositionOpen] = useState(false);
+  const positionOpen = changePositionOpen ?? internalPositionOpen;
+  const setPositionOpen = onChangePositionOpenChange ?? setInternalPositionOpen;
   const failed = (kind: "microphone" | "camera") => media.errors.some((error) => error.kind === kind);
   const chatLabel = unread > 0 ? `${PANEL_TITLES.chat}, ${unread} tin chưa đọc` : PANEL_TITLES.chat;
   const unavailable = media.canPublish ? "" : " (chưa dùng được ở đây)";
@@ -258,10 +266,8 @@ export function Dock({
           open={positionOpen}
           onOpenChange={setPositionOpen}
           waiting={changePositionWaiting}
-          onConfirm={() => {
-            onChangePosition();
-            setPositionOpen(false);
-          }}
+          error={changePositionError}
+          onConfirm={onChangePosition}
         />
       ) : null}
     </div>

@@ -16,6 +16,7 @@ import { cacheNotificationCreated } from "#src/lib/notifications/notification-ca
 import { notificationText } from "#src/lib/notifications/notification-display.ts";
 import { type OpenChat, shouldShowNotificationToast } from "#src/lib/notifications/notification-toast.ts";
 import { notificationViewFromCreated } from "#src/lib/notifications/notification-view.ts";
+import { formatChangePositionError } from "#src/lib/world/change-position-error.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
@@ -101,6 +102,10 @@ export default function SpacePage() {
   const [membersReady, setMembersReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [gridOpen, setGridOpen] = useState(false);
+  const [changePositionOpen, setChangePositionOpen] = useState(false);
+  const [changePositionWaiting, setChangePositionWaiting] = useState(false);
+  const [changePositionError, setChangePositionError] = useState<string | null>(null);
+  const changePositionClientMsgId = useRef<string | null>(null);
   const { boardId, openBoard, closeBoard } = useBoardRoute();
   const dmRoute = useDirectMessageQuery(spaceId);
   const queryClient = useQueryClient();
@@ -135,6 +140,24 @@ export default function SpacePage() {
     [spaceId],
   );
   const { unread, observe: observeChat } = useChatUnread(panel === "chat");
+  const handleChangePositionOpenChange = useCallback((open: boolean) => {
+    setChangePositionOpen(open);
+    if (open) setChangePositionError(null);
+  }, []);
+  const changePosition = useCallback(() => {
+    if (changePositionClientMsgId.current) return;
+    const clientMsgId = crypto.randomUUID();
+    changePositionClientMsgId.current = clientMsgId;
+    setChangePositionError(null);
+    setChangePositionWaiting(true);
+    if (!clientRef.current?.unstuck(clientMsgId)) {
+      changePositionClientMsgId.current = null;
+      setChangePositionWaiting(false);
+      setChangePositionError(formatChangePositionError({ code: "unavailable" }));
+      return;
+    }
+    model.unstuck();
+  }, [model]);
   useEffect(() => {
     if (!me) return;
     setMembersReady(false);
@@ -170,6 +193,19 @@ export default function SpacePage() {
         if (msg.type === "chat:message" && msg.chatMessage.channel === "dm") dmStore.receive(msg.chatMessage);
         if (msg.type === "message:acked" && msg.refId) dmStore.acknowledge(msg.clientMsgId, msg.refId);
         if (msg.type === "message:rejected" && msg.clientMsgId) dmStore.reject(msg.clientMsgId, msg.code);
+        if (
+          (msg.type === "message:acked" || msg.type === "message:rejected") &&
+          msg.clientMsgId === changePositionClientMsgId.current
+        ) {
+          changePositionClientMsgId.current = null;
+          setChangePositionWaiting(false);
+          if (msg.type === "message:acked") {
+            setChangePositionError(null);
+            setChangePositionOpen(false);
+          } else {
+            setChangePositionError(formatChangePositionError(msg));
+          }
+        }
         if (msg.type === "chat:removed" && msg.channel === "dm") dmStore.remove(msg.chatMessageId);
         if (msg.type === "notification:created") {
           cacheNotificationCreated(queryClient, msg);
@@ -412,6 +448,11 @@ export default function SpacePage() {
               onToggle={togglePanel}
               hudHidden={hudHidden}
               onToggleHud={() => setHudHidden(!hudHidden)}
+              onChangePosition={changePosition}
+              changePositionOpen={changePositionOpen}
+              onChangePositionOpenChange={handleChangePositionOpenChange}
+              changePositionWaiting={changePositionWaiting}
+              changePositionError={changePositionError}
             />
           }
           panel={

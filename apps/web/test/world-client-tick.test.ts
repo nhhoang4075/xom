@@ -131,6 +131,13 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
       );
   });
 
+  test("unstuck uses a supplied client message id for response correlation", async () => {
+    const ws = await joinWithSnapshot();
+    const clientMsgId = "0198a000-0000-7000-8000-0000000000c4";
+    expect(client?.unstuck(clientMsgId)).toBe(true);
+    expect(sentMessages(ws).at(-1)).toEqual({ type: "avatar:unstuck", clientMsgId });
+  });
+
   test("dm sends chat:send with the direct channel and recipient", async () => {
     const ws = await joinWithSnapshot();
     expect(client?.dm(OTHER_USER, "Hello", "client-dm-1")).toBe(true);
