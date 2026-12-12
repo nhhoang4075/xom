@@ -12,6 +12,8 @@ Purpose: the browser side of the realtime world that has no React or DOM: socket
 
 `WorldModel.walkTo(point)` (world px, the foot point) starts an auto-walk (`AutoWalk` of `@xom/core/sim`) and returns whether a path was found; a later "Đi tới" button can call it. It plans with the model's own door gates and zone entry check, so it avoids what the movement step would refuse. A click where elevations overlap walks to the topmost one, through the stairs (spec/12 §3.2).
 
+`WorldClient.unstuck()` sends `avatar:unstuck` with a `clientMsgId`; `WorldModel.unstuck()` cancels local auto-walk before the caller sends the request. A far own-avatar delta also cancels auto-walk and snaps to the server-selected position.
+
 | File | Role | Non-obvious knowledge |
 | --- | --- | --- |
 | `assets-url.ts` | `ASSETS_URL` | `parseAssetsUrl(process.env.NEXT_PUBLIC_ASSETS_URL)`; throws at module load on a non-https value. Passed to `createWorldView`, `createLookComposer` and `readSwatch` as `assetsUrl`. |

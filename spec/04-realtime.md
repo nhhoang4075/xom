@@ -68,6 +68,7 @@ Web                          api                         world
 | Input buffer | The server keeps each avatar's inputs by `tick`. At tick T: if there is an input labelled T it is applied (same label: take the later arrival), otherwise the old intent is kept; then step once. An input arriving when its label ≤ the processed tick is dropped and `late` += 1; a label > current tick + 16 is dropped (not counted in `late`) |
 | Intent expiry | `INTENT_TTL_TICKS` = 4 (≈ 267 ms): an intent labelled u is still valid at tick T when `T − u ≤ 4`; past that the avatar stops (a network drop stops by itself) |
 | Speed | Server constant, 5 tiles/second = 160 px/second (proposed; diagonals normalised), that is 160 / 15 px per tick. Collision, boundaries of locked/private zones, locked areas are all computed by `SpaceSim` (`packages/core/sim`) |
+| Unstuck | `avatar:unstuck {clientMsgId}` asks the server to move the avatar to a free position selected from `Map.spawns`. A destination must be in the lobby, outside every zone, standable, unoccupied and outside any locked area; when multiple spawn positions exist, its tile differs from the current tile. The server clears buffered inputs and the active intent, then publishes the new position in the normal `avatars:delta`. If the avatar is in a zone, `SpaceSim` uses the same exit path as walking out, so `zone:left`, media revocation and the `zone.left` fact still happen. The request contains no coordinates. It is limited to once per 10 seconds per user; the message definition also limits each connection to 1/10 seconds. |
 | Clock sync | Each pong gives one measurement `measured_offset = t + RTT/2 − client_time_at_receipt`, with `RTT = client_time_at_receipt − clientT`. The client takes the measurement with the smallest RTT among the 4 latest pongs; `offset += (measured_offset − offset) × 0.3` (assigned directly the first time). `estimated_server_time = client_time + offset`. `connection:pong` consists of `{clientT, t, tick, late, slackMs?}`: `tick` is the tick the server has just finished processing, `late` is the number of the connection's inputs dropped for lateness since join, `slackMs` is the minimum since the previous pong of `planned_run_time_of_labelled_tick − input_arrival_time` over applied inputs (empty if there was no input) |
 | Tick marks | `tick_time(k) = tickPhase + k × TICK_MS`, where `tickPhase` is the moving average (factor 0.3) of `t − tick × TICK_MS` taken from `space:snapshot`, `avatars:delta` and `connection:pong` |
 | Running ahead (`lead`) | The client runs tick k when `estimated_server_time ≥ tick_time(k) − lead × TICK_MS`, running at most 5 ticks per check (further off resets). `lead` starts at 3, within 1–12: +1 when `late` in a pong increases; −1 when the 10 latest pongs all have `slackMs` > 3 × `TICK_MS`; the measurement window is cleared after every change. The client does not send `avatar:move` before the first offset measurement |
@@ -136,7 +137,7 @@ Heavily exceeding the frequency (5 times the limit within 10 seconds, proposed) 
 
 ## 6. Message table
 
-C→S frequencies are per-connection limits (sliding window); exceeding drops the message and returns `message:rejected`. S→C frequencies are the maximum the server sends. Schemas: `contracts/schemas/<Name>Message.json`, name = PascalCase of `type` + `Message` (for example `zone:cancel_knock` → `ZoneCancelKnockMessage.json`).
+C→S frequencies are per-connection limits (sliding window); exceeding drops the message and returns `message:rejected`. `avatar:unstuck` also has a per-user, per-space cooldown that survives connection replacement while that `SpaceSim` is active. S→C frequencies are the maximum the server sends. Schemas: `contracts/schemas/<Name>Message.json`, name = PascalCase of `type` + `Message` (for example `zone:cancel_knock` → `ZoneCancelKnockMessage.json`).
 
 ### Client → server
 
@@ -146,6 +147,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `space:join` | `spaceId, protocolVersion, clientVersion?` | 2/10 seconds | | §2 |
 | `space:leave` | — | 1/second | | §2 |
 | `avatar:move` | `tick, dx, dy, dir?` | 20/second | tick | §3 |
+| `avatar:unstuck` | `clientMsgId` | 1/10 seconds | ✓ | §3 |
 | `camera:view` | `tx, ty, tw, th, zoomLevel` | 4/second | | §3 |
 | `presence:set` | `state` (`online`/`away`/`busy`) | 1/second | | §7 |
 | `emote:send` | `emoteKey` | 3/3 seconds | | §7 |
@@ -376,3 +378,4 @@ Minh (outside)          world                    An (in the zone)
 | 12 | 12/12/2026 | §10 joining a shared rhythm starts a focus session when there is none (it said the two were independent); removes the contradiction with `02-domain.md` §4.2 and `11-screens.md` L7 (decided by the project owner, see `_decisions.md`) |
 | 13 | 12/12/2026 | §9 `mentions` on chat send, message, history and `chat.sent`; optional send field defaults to `[]`, so `PROTOCOL_VERSION` stays 4 (decided by the project owner, see `_decisions.md`) |
 | 14 | 12/12/2026 | §9 adds `mentionAll` to chat send, messages, history and `chat.sent`; optional send field defaults to `false`, so `PROTOCOL_VERSION` stays 4 (project owner requested, see `_decisions.md`) |
+| 15 | 12/12/2026 | Adds `avatar:unstuck`: a rate-limited, server-selected lobby spawn request that uses normal zone exit handling; additive message, so `PROTOCOL_VERSION` stays 4 (project owner requested, see `_decisions.md`) |

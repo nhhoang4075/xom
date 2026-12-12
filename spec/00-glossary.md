@@ -194,6 +194,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
 | `Message` | — | One unit sent over WebSocket, with a `type` field | event, packet |
+| `Unstuck` (`avatar:unstuck`) | **Đổi vị trí** | A request for the server to move the avatar to a free spawn position in the lobby; the client sends no coordinates | teleport |
 | `Tick` | — | One simulation step of the world (15 times/second) | frame |
 | `Snapshot` | — | The whole state of a space, sent once on entry | full state |
 | `Delta` | — | The changed part, sent every tick (`avatars:delta`) | update (bare), state:delta |

@@ -97,6 +97,10 @@ export class WorldClient {
     return this.send({ type: "avatar:move", tick, dx, dy });
   }
 
+  unstuck(): boolean {
+    return this.send({ type: "avatar:unstuck", clientMsgId: crypto.randomUUID() });
+  }
+
   /** Gửi `chat:send` vào kênh cả xóm (`space`) hoặc phòng đang đứng (`zone`). */
   chat(channel: "space" | "zone", text: string, mentions: readonly string[] = [], mentionAll = false): void {
     this.send({

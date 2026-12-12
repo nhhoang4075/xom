@@ -5,6 +5,7 @@ import { bufferMove, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts"
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
 import { setLook } from "#src/sim/avatar/avatar-look.ts";
 import { setActivity, setPresence } from "#src/sim/avatar/avatar-presence.ts";
+import { unstuck as unstuckAvatar } from "#src/sim/avatar/avatar-unstuck.ts";
 import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
 import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
 import { setRole, setZoneAccess } from "#src/sim/zone/zone-access.ts";
@@ -95,6 +96,7 @@ export class SpaceSim {
       activeKnocks: new Map(),
       zoneChat: new Map(),
       chatSentAt: new Map(),
+      unstuckAt: new Map(),
       dirtyPresence: new Set(),
       doorGates: [
         ...builtInDoorGates<DoorAvatar>(this.map, (av, zoneId, now) =>
@@ -166,6 +168,8 @@ export class SpaceSim {
     switch (msg.type) {
       case "avatar:move":
         return this.move(userId, msg, now);
+      case "avatar:unstuck":
+        return this.unstuck(userId, msg.clientMsgId, now);
       case "presence:set":
         return this.setPresence(userId, msg.state);
       case "emote:send":
@@ -191,6 +195,10 @@ export class SpaceSim {
 
   move(userId: string, input: MoveInput, now: number): SimResult {
     return bufferMove(this.state, userId, input, now);
+  }
+
+  unstuck(userId: string, clientMsgId: string, now: number): SimResult {
+    return unstuckAvatar(this.state, userId, clientMsgId, now);
   }
 
   consumeInputStats(userId: string): InputStats {

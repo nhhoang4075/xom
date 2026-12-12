@@ -11,7 +11,7 @@ Purpose: `SpaceSim` and what holds one space together: shared state types, the t
 | `sim-replies.ts` | `emptyResult`, `toUser`, `ack`, `reject` | Builders of `SimResult` and of the `message:acked` / `message:rejected` replies. |
 | `space-tick.ts` | One simulation tick | The order is part of the behaviour: grace expiry, knock expiry, doors, input and step per avatar, zone sync, far knock cancellation, `presence:changed`, `avatars:delta`. |
 | `space-snapshot.ts` | `space:snapshot` and the avatar DTO | Positions are rounded and never negative. The DTO carries the elevation. |
-| `spawn-position.ts` | Short ids and spawn position | A saved position keeps its elevation (default 0); one that is inside a wall, off the surfaces of its elevation or in a zone the user cannot enter is replaced by a spawn at elevation 0. A new arrival cannot stack on someone who spawned earlier. Throws `space is full` when no short id is left. |
+| `spawn-position.ts` | Short ids and spawn position | A saved position keeps its elevation (default 0); one that is inside a wall, off the surfaces of its elevation, or occupied at that elevation is replaced by a free spawn at elevation 0. Spawn candidates are outside every zone and reject blocked, locked-area and ground-level occupied tiles. Returns `null` when no free spawn is available. Throws `space is full` when no short id is left. |
 
 ## Notes
 

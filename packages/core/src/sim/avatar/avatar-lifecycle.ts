@@ -9,7 +9,7 @@ import {
   type SimState,
 } from "#src/sim/space/sim-types.ts";
 import { buildSnapshot, type SnapshotState, toAvatarDto } from "#src/sim/space/space-snapshot.ts";
-import { allocShortId, pickPosition, type SpawnState } from "#src/sim/space/spawn-position.ts";
+import { allocShortId, joinPosition, type SpawnState } from "#src/sim/space/spawn-position.ts";
 import { pruneChatRate } from "#src/sim/zone/zone-chat.ts";
 import { cancelKnocksBy } from "#src/sim/zone/zone-knock.ts";
 import { exitZone, type OccupancyState, syncZone } from "#src/sim/zone/zone-occupancy.ts";
@@ -45,7 +45,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     return r;
   }
 
-  const pos = pickPosition(state, p);
+  const pos = joinPosition(state, p);
   const av: Avatar = {
     userId: p.userId,
     shortId: allocShortId(state),

@@ -154,6 +154,7 @@ export interface SimState {
   readonly activeKnocks: Map<string, KnockRec>;
   readonly zoneChat: Map<string, ChatMessage[]>;
   readonly chatSentAt: Map<string, number[]>;
+  readonly unstuckAt: Map<string, number>;
   readonly dirtyPresence: Set<string>;
   readonly doorGates: readonly DoorGate<DoorAvatar>[];
   readonly doorHooks: DoorHooks | undefined;

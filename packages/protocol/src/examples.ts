@@ -117,6 +117,7 @@ export const clientExamples: ByType<ClientMessage> = {
   },
   "space:leave": { type: "space:leave" },
   "avatar:move": { type: "avatar:move", tick: 42, dx: 1, dy: 0 },
+  "avatar:unstuck": { type: "avatar:unstuck", clientMsgId: ids.an },
   "camera:view": { type: "camera:view", tx: 0, ty: 0, tw: 40, th: 24, zoomLevel: "near" },
   "presence:set": { type: "presence:set", state: "busy" },
   "emote:send": { type: "emote:send", emoteKey: "wave" },

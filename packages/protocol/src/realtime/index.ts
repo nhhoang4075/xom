@@ -30,6 +30,7 @@ export const ClientMessage = named(
     W.SpaceJoin,
     W.SpaceLeave,
     W.AvatarMove,
+    W.AvatarUnstuck,
     W.CameraView,
     W.PresenceSet,
     W.EmoteSend,

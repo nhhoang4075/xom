@@ -74,6 +74,14 @@ describe("walking to a clicked destination", () => {
     expect(client.autoWalk.walking).toBe(false);
   });
 
+  test("an unstuck request cancels local auto-walk", () => {
+    const { client } = setup();
+    expect(client.walkTo(target)).toBe(true);
+    expect(client.autoWalk.walking).toBe(true);
+    client.unstuck();
+    expect(client.autoWalk.walking).toBe(false);
+  });
+
   test("a click inside a refusing zone pushes into its boundary once and gets zone:blocked", () => {
     const pantry = TEAM_OFFICE_MAP_DATA.zones.find((z) => z.mapKey === "pantry");
     if (!pantry) throw new Error("zone pantry missing");

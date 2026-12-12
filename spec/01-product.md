@@ -98,6 +98,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-WLD-15 | P1 | Go to: click a person's name or the event's "Đi tới" (Go to) button → the avatar walks there by itself | Finds a path to the nearest free tile; stops when the user presses a movement key | F-WLD-02 | B10 |
 | F-WLD-16 | P2 | Follow another person; call everyone to your spot | The person called receives an invitation, and on accepting walks there by itself | F-WLD-15 | B10 |
 | F-WLD-17 | P0 | Layered characters (body, outfit, hair), chosen on first entry | The character creator shows a preview in 4 directions; an appearance change shows to others ≤ 2 s | 13-avatar | A2 |
+| F-WLD-18 | P0 | Unstuck: ask the server to move an avatar that cannot get out to a lobby spawn | `avatar:unstuck` sends intent only; at most once per 10 s per user; the server chooses a free spawn position in an unlocked area and outside every zone, on a different tile when multiple spawn positions exist. Pending movement is cleared and the new position is sent in the normal position update. Leaving a zone uses the normal zone-exit path. | F-WLD-02, 05, 07, 11 | |
 
 ### 4.3 Media (MED)
 
@@ -372,3 +373,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.10 | 07/12/2026 | F-ADM-04: the zone mode is no longer a setting (decided by the project owner, see `_decisions.md`) |
 | 0.11 | 08/12/2026 | F-COL-01 and S0: the whiteboard is drawn with Excalidraw instead of tldraw (decided by the project owner, see `_decisions.md`) |
 | 0.12 | 10/12/2026 | §4.15: the economy (F-ECO-01–04, 06, F-GAM-01, 02) is scheduled in phases A–C after the v1 core loop; voting and construction projects stay later (decided by the project owner, see `_decisions.md`) |
+| 0.13 | 12/12/2026 | F-WLD-18: server-selected unstuck action to a free lobby spawn (requested by the project owner, see `_decisions.md`) |

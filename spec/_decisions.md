@@ -1048,3 +1048,9 @@ Issue #297 (F-COL-07).
 - **Changed to:** `Profile.sharedSpaces` lists current spaces where both the viewer and profile user are members, ordered by the viewer's `space_members.created_at` descending; `lastVisitedAt` is null because membership has no visit timestamp. It is empty for anonymous viewers, the profile owner, or when no space is shared. Removed and banned memberships are excluded. User-block filtering is deferred until block support exists; `sharedSpaces` is not filtered by `privacy.dmFrom`, which remains enforced by the DM send path (`checkDm`).
 - **Reason:** main has no user-block table or check, so adding one here would introduce a separate feature and data model. The membership list is sufficient to select the space used to route a DM; message sending still checks the recipient's configured DM audience.
 
+## Unstuck (project owner requested 12/12/2026)
+
+- **Before:** an avatar stuck in a doorway had no way out.
+- **Changed to:** the client sends `avatar:unstuck` with a `clientMsgId` and no coordinates. The server selects a free position from `Map.spawns` in the unlocked lobby, outside every zone, and on a different tile when multiple positions exist. The spawn picker must reject blocked and occupied positions. The server clears buffered inputs and the active intent; the new position appears in the normal delta. Leaving a zone uses the ordinary exit path so zone notifications, media revocation and visit facts are preserved. Limit to one request per 10 seconds per user and per space, plus the per-connection message limit.
+- **Reason:** an avatar was trapped in a doorway with no recovery action; the server must choose the destination and preserve the same zone-exit effects as walking out.
+
