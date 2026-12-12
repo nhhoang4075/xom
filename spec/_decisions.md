@@ -5,6 +5,8 @@
 
 ## Product scope
 
+- **Minimap click-to-walk** (12/12/2026, #310, requested by the project owner): tapping a point on the Minimap walks the avatar to the closest reachable point, using the same collision, elevation, door and zone-access rules as the main map. The zoom controls do not select a destination. Reason: allow choosing distant destinations without changing the authoritative movement rules.
+
 - Xóm is a **space for a group's daily life**, not only for studying: focused work, meetings, projects, having fun together, events. **No naming or feature that narrows it to studying.**
 - Personas (PRD v1): An (student, friend group), Vy (club lead, workshops of 30–40 people), Thầy Hùng (lecturer, student office hours). Plus: a project/work team.
 - Out of scope: native app, 3D/VR, writing our own SFU, real-money payments.

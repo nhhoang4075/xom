@@ -1,5 +1,6 @@
-import { type MapData, TILE_PX } from "@xom/core/sim";
-import type { ReactNode } from "react";
+import { type MapData, type PathPoint, TILE_PX } from "@xom/core/sim";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import { mapPreviewPoint } from "#src/lib/world/map-preview-point.ts";
 import styles from "./map-preview.module.css";
 
 const ZONE_TONES = ["blue", "violet", "gold", "green", "aqua", "rose"] as const;
@@ -9,6 +10,7 @@ export type MapPreviewProps = {
   height: number;
   size?: "thumb" | "hero" | "mini";
   children?: ReactNode;
+  onMapClick?: (point: PathPoint) => void;
 };
 
 function floorPath(map: MapData): string {
@@ -29,7 +31,7 @@ function floorPath(map: MapData): string {
   return runs.join("");
 }
 
-export function MapPreview({ map, height, size = "thumb", children }: MapPreviewProps) {
+export function MapPreview({ map, height, size = "thumb", children, onMapClick }: MapPreviewProps) {
   let minX = map.width;
   let minY = map.height;
   let maxX = -1;
@@ -53,14 +55,42 @@ export function MapPreview({ map, height, size = "thumb", children }: MapPreview
   const tall = (maxY - minY + 1) * TILE_PX;
   const originX = minX * TILE_PX;
   const originY = minY * TILE_PX;
+  const handleClick = onMapClick
+    ? (event: MouseEvent<SVGSVGElement>) => {
+        const { x, y, width, height } = event.currentTarget.viewBox.baseVal;
+        const point = mapPreviewPoint(
+          event.clientX,
+          event.clientY,
+          event.currentTarget.getBoundingClientRect(),
+          { x, y, width, height },
+        );
+        if (point) onMapClick(point);
+      }
+    : undefined;
+  const handleKeyDown = onMapClick
+    ? (event: KeyboardEvent<SVGSVGElement>) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onMapClick({ x: originX + width / 2, y: originY + tall / 2 });
+      }
+    : undefined;
 
   return (
-    <div className={styles.frame} data-size={size} style={{ height }} aria-hidden="true">
+    <div
+      className={styles.frame}
+      data-size={size}
+      style={{ height }}
+      aria-hidden={onMapClick ? undefined : true}
+    >
       <svg
         className={styles.svg}
         viewBox={`${originX} ${originY} ${width} ${tall}`}
         preserveAspectRatio="xMidYMid meet"
-        role="presentation"
+        role={onMapClick ? "button" : "presentation"}
+        aria-label={onMapClick ? "Đi tới tâm bản đồ nhỏ; dùng chuột hoặc chạm để chọn điểm khác" : undefined}
+        tabIndex={onMapClick ? 0 : undefined}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
       >
         <path d={floorPath(map)} className={styles.floor} />
         {map.areas

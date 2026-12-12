@@ -65,7 +65,7 @@ export function Minimap({
   return (
     <section className={`${surface.surface} ${styles.minimap}`} aria-label="Bản đồ nhỏ">
       <div className={styles.map}>
-        <MapPreview map={map} height={104} size="mini">
+        <MapPreview map={map} height={104} size="mini" onMapClick={(point) => model.walkTo(point)}>
           {frame ? (
             <rect
               className={styles.view}
