@@ -1,0 +1,231 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { FakeClock, MemoryEventBus, MemoryRewardCapStore, randomIds } from "@xom/adapters";
+import { createDb, runMigrations, schema } from "@xom/db";
+import type { BusEvent } from "@xom/protocol/bus";
+import { SQL } from "bun";
+import type { WorkerDeps } from "#src/consumer.ts";
+import { socialNotificationsConsumer } from "#src/consumers/social-notifications.ts";
+
+const DB = "xom_test_notif_social";
+const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
+const { notifications, spaceMembers, spaces, userSettings, users, zones } = schema;
+const bus = new MemoryEventBus();
+const clock = new FakeClock(new Date("2026-12-12T00:00:00.000Z"));
+const received: BusEvent[] = [];
+let deps: WorkerDeps;
+let close: () => Promise<void>;
+let observer: Awaited<ReturnType<typeof bus.subscribe>>;
+let userNumber = 0;
+
+beforeAll(async () => {
+  const admin = new SQL(ADMIN, { max: 1 });
+  await admin.unsafe(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await admin.unsafe(`CREATE DATABASE ${DB}`);
+  await admin.close();
+  const url = ADMIN.replace(/\/[^/]*$/, `/${DB}`);
+  await runMigrations(url);
+  const connection = createDb(url);
+  close = connection.close;
+  deps = {
+    db: connection.db,
+    clock,
+    eventBus: bus,
+    capStore: new MemoryRewardCapStore(clock),
+    ids: randomIds,
+    logger: { info() {}, warn() {}, error() {} },
+  };
+  observer = await bus.subscribe(
+    { group: "social-notifications-test", consumer: "observer", types: ["notification.created"] },
+    async (event) => void received.push(event),
+  );
+});
+
+afterAll(async () => {
+  await observer?.stop();
+  await close?.();
+  const admin = new SQL(ADMIN, { max: 1 });
+  await admin.unsafe(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
+  await admin.close();
+});
+
+beforeEach(() => {
+  received.length = 0;
+});
+
+async function makeUser(label: string): Promise<string> {
+  userNumber++;
+  const userId = Bun.randomUUIDv7();
+  await deps.db.insert(users).values({
+    id: userId,
+    handle: `${label}_${userNumber}`,
+    email: `${label}${userNumber}@ex.vn`,
+    displayName: `${label} ${userNumber}`,
+  });
+  return userId;
+}
+
+async function makeSpace(
+  userIds: readonly string[],
+  memberSettings: Record<string, Record<string, unknown>> = {},
+) {
+  const [ownerId, ...memberIds] = userIds;
+  if (!ownerId) throw new Error("ownerId is required");
+  const spaceId = Bun.randomUUIDv7();
+  const zoneId = Bun.randomUUIDv7();
+  await deps.db.transaction(async (tx) => {
+    await tx.insert(spaces).values({
+      id: spaceId,
+      name: "Notification test",
+      templateKey: "team_office",
+      createdBy: ownerId,
+    });
+    await tx.insert(spaceMembers).values([
+      { spaceId, userId: ownerId, role: "owner" },
+      ...memberIds.map((userId) => ({
+        spaceId,
+        userId,
+        role: "member" as const,
+        settings: memberSettings[userId] ?? {},
+      })),
+    ]);
+  });
+  await deps.db.insert(zones).values({ id: zoneId, spaceId, zoneKey: "meeting", name: "Meeting" });
+  return { spaceId, zoneId };
+}
+
+function followCreated(
+  followerId: string,
+  targetId: string,
+  busEventId = Bun.randomUUIDv7(),
+): Extract<BusEvent, { type: "follow.created" }> {
+  return {
+    busEventId,
+    type: "follow.created",
+    v: 1,
+    t: clock.now().getTime(),
+    spaceId: null,
+    data: { followerId, targetKind: "user", targetId },
+  };
+}
+
+function thanksSent(
+  fromUserId: string,
+  toUserId: string,
+  thanksId = Bun.randomUUIDv7(),
+  spaceId: string | null = null,
+  zoneId: string | null = null,
+): Extract<BusEvent, { type: "thanks.sent" }> {
+  return {
+    busEventId: Bun.randomUUIDv7(),
+    type: "thanks.sent",
+    v: 1,
+    t: clock.now().getTime(),
+    spaceId,
+    data: { thanksId, fromUserId, toUserId, fileId: null, zoneId },
+  };
+}
+
+async function until(predicate: () => boolean) {
+  const end = Date.now() + 2000;
+  while (!predicate()) {
+    if (Date.now() > end) throw new Error("notification event timed out");
+    await Bun.sleep(2);
+  }
+}
+
+function notificationEventsFor(kind: string, key: string, value: string) {
+  return received.filter(
+    (event): event is Extract<BusEvent, { type: "notification.created" }> =>
+      event.type === "notification.created" && event.data.kind === kind && event.data.data[key] === value,
+  );
+}
+
+describe("social notifications", () => {
+  test("notifies a followed user, excludes self-actions, and deduplicates replay", async () => {
+    const followerId = await makeUser("follower");
+    const recipientId = await makeUser("recipient");
+    const event = followCreated(followerId, recipientId);
+
+    await socialNotificationsConsumer.handle(event, deps);
+    await until(() => notificationEventsFor("followed", "followerId", followerId).length === 1);
+    await socialNotificationsConsumer.handle(event, deps);
+
+    const rows = (await deps.db.select().from(notifications)).filter((row) => row.userId === recipientId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.kind).toBe("followed");
+    expect(rows[0]?.payload).toEqual({ followerId });
+    expect(rows[0]?.dedupeKey).toBe(`followed:${event.busEventId}:${recipientId}`);
+    expect(notificationEventsFor("followed", "followerId", followerId)).toHaveLength(1);
+
+    const selfAction = followCreated(recipientId, recipientId);
+    await socialNotificationsConsumer.handle(selfAction, deps);
+    const afterSelfAction = (await deps.db.select().from(notifications)).filter(
+      (row) => row.userId === recipientId,
+    );
+    expect(afterSelfAction).toHaveLength(1);
+  });
+
+  test("skips a follow notification when in-app notifications are disabled", async () => {
+    const followerId = await makeUser("follower");
+    const recipientId = await makeUser("recipient");
+    await deps.db.insert(userSettings).values({
+      userId: recipientId,
+      settings: { notifications: { followed: { in_app: false } } },
+    });
+
+    await socialNotificationsConsumer.handle(followCreated(followerId, recipientId), deps);
+
+    const rows = (await deps.db.select().from(notifications)).filter((row) => row.userId === recipientId);
+    expect(rows).toHaveLength(0);
+    expect(notificationEventsFor("followed", "followerId", followerId)).toHaveLength(0);
+  });
+
+  test("notifies an eligible thanks recipient once and skips self, nonmembers, muted, and disabled recipients", async () => {
+    const ownerId = await makeUser("owner");
+    const senderId = await makeUser("sender");
+    const recipientId = await makeUser("recipient");
+    const mutedId = await makeUser("muted");
+    const disabledId = await makeUser("disabled");
+    const outsiderId = await makeUser("outsider");
+    const space = await makeSpace([ownerId, senderId, recipientId, mutedId, disabledId], {
+      [mutedId]: { muteSpace: true },
+    });
+    await deps.db.insert(userSettings).values({
+      userId: disabledId,
+      settings: { notifications: { thanks_received: { in_app: false } } },
+    });
+
+    const event = thanksSent(senderId, recipientId, Bun.randomUUIDv7(), space.spaceId, space.zoneId);
+    await socialNotificationsConsumer.handle(event, deps);
+    await until(() => notificationEventsFor("thanks_received", "thanksId", event.data.thanksId).length === 1);
+    await socialNotificationsConsumer.handle(event, deps);
+
+    const rows = (await deps.db.select().from(notifications)).filter((row) => row.userId === recipientId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.kind).toBe("thanks_received");
+    expect(rows[0]?.spaceId).toBe(space.spaceId);
+    expect(rows[0]?.payload).toEqual({ thanksId: event.data.thanksId });
+    expect(rows[0]?.dedupeKey).toBe(`thanks_received:${event.data.thanksId}:${recipientId}`);
+    expect(notificationEventsFor("thanks_received", "thanksId", event.data.thanksId)).toHaveLength(1);
+
+    const selfAction = thanksSent(senderId, senderId, Bun.randomUUIDv7(), space.spaceId, space.zoneId);
+    await socialNotificationsConsumer.handle(selfAction, deps);
+    await socialNotificationsConsumer.handle(
+      thanksSent(senderId, outsiderId, Bun.randomUUIDv7(), space.spaceId, space.zoneId),
+      deps,
+    );
+    await socialNotificationsConsumer.handle(
+      thanksSent(senderId, mutedId, Bun.randomUUIDv7(), space.spaceId, space.zoneId),
+      deps,
+    );
+    await socialNotificationsConsumer.handle(
+      thanksSent(senderId, disabledId, Bun.randomUUIDv7(), space.spaceId, space.zoneId),
+      deps,
+    );
+
+    const skippedRows = (await deps.db.select().from(notifications)).filter(
+      (row) => row.kind === "thanks_received" && row.spaceId === space.spaceId,
+    );
+    expect(skippedRows.map((row) => row.userId)).toEqual([recipientId]);
+  });
+});
