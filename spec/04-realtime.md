@@ -16,7 +16,7 @@
 | Time | `t` = epoch ms in server time. The client estimates the clock offset with `connection:ping`/`pong` |
 | ID | UUIDv7 as a string; only `avatars:delta` uses `shortId` (0–65535) for compactness |
 | Size | Client frames ≤ 4 KB (`MAX_CLIENT_FRAME_BYTES`, proposed). The server has no hard limit but the snapshot should be < 64 KB with 50 people |
-| Version | `PROTOCOL_VERSION = 4` (§14) |
+| Version | `PROTOCOL_VERSION = 5` (§14) |
 | The server decides | The client only sends intent. Positions, zones, permissions, Xu are all computed by the server |
 
 Shared codec (`@xom/protocol/codec`):
@@ -392,3 +392,4 @@ Minh (outside)          world                    An (in the zone)
 | 17 | 12/12/2026 | §6 and §8: `zone:unlock` accepts optional `zoneId` for outside Owner/Admin unlock; omission keeps current-zone behavior (coordinator decided, see `_decisions.md`) |
 | 18 | 12/12/2026 | §8: `zone:unlocked.reason` adds `no_unlocker` when occupants remain but none can unlock; empty zones continue to use `emptied`; additive enum value, so `PROTOCOL_VERSION` stays 4 (project owner decided, see `_decisions.md`) |
 | 19 | 12/12/2026 | §10a table tennis: manual serve; after 5 seconds the server serves with `spin = 0`; timed smash, spin, ball height with one bounce, and rally (#329, project owner approved, see `_decisions.md`) |
+| 20 | 13/12/2026 | §2 and §10a: `PROTOCOL_VERSION = 5` because serve behavior changes from a one-second automatic countdown to a manual swing or a five-second automatic serve with `spin = 0`, and `TableTennisMatch` gains required `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and per-seat `swingSeq` fields; breaking change under §14 (approved design, see `_decisions.md`) |

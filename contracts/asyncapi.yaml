@@ -2,7 +2,7 @@
 asyncapi: 3.0.0
 info:
   title: Xóm realtime + EventBus
-  version: 4.0.0
+  version: 5.0.0
   description: "Generated from packages/protocol. World: binary WebSocket, one MessagePack message per frame, distinguished by `type`. EventBus: Redis Stream `bus:activity`, fields `type` + `payload` (JSON). Spec: spec/04-realtime.md."
 defaultContentType: application/msgpack
 servers:
@@ -10190,7 +10190,7 @@ components:
         - payload:
             type: space:join
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
-            protocolVersion: 4
+            protocolVersion: 5
             clientVersion: web-0.1.0
       x-xom-direction: c2s
       x-xom-rate:
@@ -10223,7 +10223,7 @@ components:
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
             tick: 1200
             t: 1792224000000
-            protocolVersion: 4
+            protocolVersion: 5
             self:
               userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
               shortId: 3
