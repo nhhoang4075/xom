@@ -705,19 +705,35 @@ describe("room lock", () => {
     expect(h.pos(MINH).x).toBeLessThanOrEqual(14 * TILE_PX);
     expect(ofType(r.out, "zone:blocked")[0]?.message).toMatchObject({ reason: "locked", canKnock: true });
   });
-  test("people already inside keep moving and can come and go freely", () => {
+  test("people already inside can keep moving while a room is locked", () => {
     const h = setup();
     lock(h);
     h.hold(AN, 1, 0, 10);
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_MEETING);
   });
-  test("Owner/Admin enter a locked zone directly: via = admin", () => {
+
+  test("people inside must unlock before leaving a locked room", () => {
     const h = setup();
     lock(h);
-    h.join(LAN, { tx: 12, ty: 4 }, "admin");
-    const r = h.hold(LAN, 1, 0, 24);
-    expect(ofType(r.out, "zone:entered")[0]?.message.via).toBe("admin");
-    expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_MEETING);
+    h.hold(AN, 1, 0, 10);
+    h.hold(AN, -1, 0, 60);
+    expect(h.pos(AN).zoneId).toBe(TEST_ZONE_MEETING);
+    const unlock = h.sim.handle(AN, { type: "zone:unlock", clientMsgId: "unlock-inside-aaaa" }, h.now);
+    expect(ofType(unlock.out, "zone:unlocked")[0]?.message.reason).toBe("manual");
+    h.hold(AN, -1, 0, 60);
+    expect(h.pos(AN).zoneId).toBeNull();
+  });
+
+  test("owners and admins are denied entry to a locked zone by walking", () => {
+    for (const role of ["owner", "admin"] as const) {
+      const h = setup();
+      lock(h);
+      h.join(LAN, { tx: 12, ty: 4 }, role);
+      const r = h.hold(LAN, 1, 0, 24);
+      expect(ofType(r.out, "zone:entered")).toHaveLength(0);
+      expect(ofType(r.out, "zone:blocked")[0]?.message).toMatchObject({ reason: "locked", canKnock: true });
+      expect(h.pos(LAN).zoneId).toBeNull();
+    }
   });
   test("manual unlock: zone:unlocked manual, entry allowed", () => {
     const h = setup();
@@ -730,13 +746,45 @@ describe("room lock", () => {
       "conflict",
     );
   });
-  test("last person leaves: the lock opens automatically (emptied, byUserId null)", () => {
+  test("owners and admins can unlock a target zone from outside", () => {
+    for (const role of ["owner", "admin"] as const) {
+      const h = setup();
+      lock(h);
+      h.join(LAN, { tx: 12, ty: 4 }, role);
+      const unlock = h.sim.handle(
+        LAN,
+        { type: "zone:unlock", clientMsgId: `unlock-outside-${role}`, zoneId: TEST_ZONE_MEETING },
+        h.now,
+      );
+      expect(ofType(unlock.out, "zone:unlocked")[0]?.message).toMatchObject({
+        zoneId: TEST_ZONE_MEETING,
+        byUserId: LAN,
+        reason: "manual",
+      });
+      h.hold(LAN, 1, 0, 24);
+      expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_MEETING);
+    }
+  });
+  test("a member outside cannot unlock a target zone", () => {
     const h = setup();
     lock(h);
+    h.join(LAN, { tx: 12, ty: 4 }, "member");
+    const unlock = h.sim.handle(
+      LAN,
+      { type: "zone:unlock", clientMsgId: "unlock-outside-member", zoneId: TEST_ZONE_MEETING },
+      h.now,
+    );
+    expect(ofType(unlock.out, "message:rejected")[0]?.message.code).toBe("forbidden");
+    expect(h.sim.zoneState(TEST_ZONE_MEETING)?.locked).toBe(true);
+  });
+  test("last person unlocks before leaving a locked zone", () => {
+    const h = setup();
+    lock(h);
+    const unlock = h.sim.handle(AN, { type: "zone:unlock", clientMsgId: "unlock-last-aaaa" }, h.now);
+    expect(ofType(unlock.out, "zone:unlocked")[0]?.message).toMatchObject({ reason: "manual", byUserId: AN });
     const r = h.hold(AN, -1, 0, 40);
-    const u = ofType(r.out, "zone:unlocked");
-    expect(u).toHaveLength(1);
-    expect(u[0]?.message).toMatchObject({ reason: "emptied", byUserId: null });
+    expect(ofType(r.out, "zone:unlocked")).toHaveLength(0);
+    expect(h.pos(AN).zoneId).toBeNull();
     expect(h.sim.zoneState(TEST_ZONE_MEETING)?.locked).toBe(false);
   });
   test("last person disconnects past grace also unlocks and cancels pending knocks", () => {
@@ -854,8 +902,10 @@ describe("knock", () => {
     answer(h, AN, MINH, true);
     h.hold(MINH, 1, 0, 24);
     expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_MEETING);
+    h.sim.handle(MINH, { type: "zone:unlock", clientMsgId: "unlock-knocker-aaaa" }, h.now);
     h.hold(MINH, -1, 0, 32);
     expect(h.pos(MINH).zoneId).toBeNull();
+    h.sim.lockZone(AN, "lock-after-knock-exit-aaaa", h.now);
     h.hold(MINH, 1, 0, 24);
     expect(h.pos(MINH).zoneId).toBeNull();
   });
@@ -946,7 +996,9 @@ describe("knock", () => {
   test("a person entering the zone sees the pending knocks in context", () => {
     const h = setup();
     knock(h);
-    h.join(LAN, { tx: 12, ty: 5 }, "admin");
+    h.join(LAN, { tx: 12, ty: 5 });
+    knock(h, LAN, "knock-lan-aaaa");
+    answer(h, AN, LAN, true);
     const r = h.hold(LAN, 1, 0, 30);
     expect(ofType(r.out, "zone:entered")[1]?.message.context?.pendingKnockUserIds).toEqual([MINH]);
   });

@@ -32,14 +32,29 @@ export function lockZone(state: LockState, userId: string, clientMsgId: string, 
   return ack(r, userId, clientMsgId, now);
 }
 
-export function unlockZone(state: LockState, userId: string, clientMsgId: string, now: number): SimResult {
+export function unlockZone(
+  state: LockState,
+  userId: string,
+  clientMsgId: string,
+  now: number,
+  targetZoneId?: string,
+): SimResult {
   const r = emptyResult();
   const av = state.avatars.get(userId);
   const ref = "zone:unlock";
   if (!av) return reject(r, userId, ref, { code: "not_joined" }, clientMsgId);
-  const z = av.zoneId ? state.zones.get(av.zoneId) : undefined;
-  if (!z) return reject(r, userId, ref, { code: "not_in_zone" }, clientMsgId);
-  if (!can(av.role, "zone.unlock", { isVisitor: av.isVisitor, inZone: true, zonePrivacy: z.privacy }))
+  const zoneId = targetZoneId ?? av.zoneId;
+  const z = zoneId ? state.zones.get(zoneId) : undefined;
+  if (!z)
+    return reject(
+      r,
+      userId,
+      ref,
+      { code: targetZoneId !== undefined ? "not_found" : "not_in_zone" },
+      clientMsgId,
+    );
+  const inZone = av.zoneId === z.zoneId;
+  if (!can(av.role, "zone.unlock", { isVisitor: av.isVisitor, inZone, zonePrivacy: z.privacy }))
     return reject(r, userId, ref, { code: "forbidden" }, clientMsgId);
   if (!z.locked) return reject(r, userId, ref, { code: "conflict", detail: "not_locked" }, clientMsgId);
   z.locked = false;

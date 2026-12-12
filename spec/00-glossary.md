@@ -52,7 +52,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `Stairs` | cầu thang | The only way from one elevation to another; map data | ramp, ladder |
 | `Zone` | **phòng** | A bounded region on the map. People standing in the same zone hear each other, share a chat, see a shared shelf. Tiled object `zone:<key>`; each space gives the zone its own `name` ("Phòng Giải tích") | room, region, "khu" (area) |
 | `ZonePrivacy` | công khai / riêng tư | `open`: any member can enter. `private`: only people in `zone_access` | |
-| `ZoneLock` | **khoá phòng** | A temporary state of an `open` zone that has people in it: outsiders cannot walk straight in and must ask to enter. Unlocks by itself when the last person leaves the zone | lock (bare), private (that is a long-term setting) |
+| `ZoneLock` | **khoá phòng** | A temporary state of an `open` zone that has people in it: people without an accepted request or event pass, including Owner/Admin, must ask to enter. A person inside must unlock before leaving. Owner/Admin can unlock from outside by targeting the zone with `zone:unlock`; without a target, the sender unlocks the zone they occupy. Unlocks by itself when the last person leaves the zone | lock (bare), private (that is a long-term setting) |
 | `Knock` | **xin vào** | A request to enter a locked zone; someone inside the zone accepts or declines | join request, "gõ cửa" (knock on the door) (in code) |
 | `ZoneMode` | trò chuyện / yên lặng / sân khấu | `talk`: the whole zone hears each other. `quiet`: chat only, no mic. `stage`: only people on the stage speak | |
 | `Proximity` | lại gần | Outside every zone, audio and video connect automatically when two avatars are near each other | nearby chat |

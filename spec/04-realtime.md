@@ -151,7 +151,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `camera:view` | `tx, ty, tw, th, zoomLevel` | 4/second | | §3 |
 | `presence:set` | `state` (`online`/`away`/`busy`) | 1/second | | §7 |
 | `emote:send` | `emoteKey` | 3/3 seconds | | §7 |
-| `zone:lock` / `zone:unlock` | `clientMsgId` | 2/5 seconds | ✓ | §8 |
+| `zone:lock` / `zone:unlock` | `clientMsgId` / `clientMsgId, zoneId?` | 2/5 seconds | ✓ | §8 |
 | `zone:knock` | `clientMsgId, zoneId` | 1/10 seconds | ✓ | §8 |
 | `zone:cancel_knock` | `zoneId` | 2/second | | §8 |
 | `zone:answer` | `clientMsgId, userId, accept` | 5/second | ✓ | §8 |
@@ -228,7 +228,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
    - `media:granted` for `zone-{zoneId}` (`canPublish = false` if the zone is `quiet`, or `stage` and not on the stage).
 4. Leaving the zone: `zone:left` to the whole space, `media:revoked {reason: left_zone}` to the person leaving, BusEvent `zone.left`; the client returns to the media room `space-{spaceId}` (proximity).
 
-`via` (`ZONE_ENTRY_KINDS`): `walk` (walked in normally), `knock` (accepted), `admin` (Owner/Admin walks straight into a locked zone, people in the room see a notice), `meetup_guest` (an invitee of an ongoing event in the zone).
+`via` (`ZONE_ENTRY_KINDS`): `walk` (walked in normally), `knock` (accepted), `admin` (retained only for old rows; new zone entries never use it), `meetup_guest` (an invitee of an ongoing event in the zone).
 
 ### Room lock and asking to enter
 
@@ -241,7 +241,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | Expiry | `zone:knock_answered {outcome: expired}` | 60 seconds with no answer (proposed) |
 | Cancel | `zone:cancel_knock` → `zone:knock_answered {outcome: cancelled}` | A requester who walks more than 4 tiles away also cancels automatically (proposed) |
 | Admitted | `outcome: accepted, passUntil` | Has a "pass-through ticket" until `passUntil` (60 seconds, proposed) or until leaving the zone |
-| Unlock | `zone:unlock` → `zone:unlocked {reason: manual}` | The last person leaves the zone → `zone:unlocked {reason: emptied, byUserId: null}`; pending requests → `cancelled` |
+| Unlock | `zone:unlock {zoneId?}` → `zone:unlocked {reason: manual}` | Without `zoneId`, unlocks the zone the sender occupies. With `zoneId`, only Owner/Admin may unlock that zone from outside; others receive `forbidden`. The last person leaves the zone → `zone:unlocked {reason: emptied, byUserId: null}`; pending requests → `cancelled` |
 
 The lock state and requests to enter are in Redis, written by world; the snapshot has `ZoneState.locked` so the map shows the padlock at every zoom level.
 
@@ -379,3 +379,5 @@ Minh (outside)          world                    An (in the zone)
 | 13 | 12/12/2026 | §9 `mentions` on chat send, message, history and `chat.sent`; optional send field defaults to `[]`, so `PROTOCOL_VERSION` stays 4 (decided by the project owner, see `_decisions.md`) |
 | 14 | 12/12/2026 | §9 adds `mentionAll` to chat send, messages, history and `chat.sent`; optional send field defaults to `false`, so `PROTOCOL_VERSION` stays 4 (project owner requested, see `_decisions.md`) |
 | 15 | 12/12/2026 | Adds `avatar:unstuck`: a rate-limited, server-selected lobby spawn request that uses normal zone exit handling; additive message, so `PROTOCOL_VERSION` stays 4 (project owner requested, see `_decisions.md`) |
+| 16 | 12/12/2026 | §8: Owner/Admin no longer walk straight into a locked zone; `via: admin` is retained only for old rows (project owner decided, see `_decisions.md`) |
+| 17 | 12/12/2026 | §6 and §8: `zone:unlock` accepts optional `zoneId` for outside Owner/Admin unlock; omission keeps current-zone behavior (coordinator decided, see `_decisions.md`) |

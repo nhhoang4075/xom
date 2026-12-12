@@ -9685,10 +9685,14 @@ components:
           type: string
           minLength: 8
           maxLength: 64
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
       required:
         - type
         - clientMsgId
-      description: Unlock the zone you are standing in.
+      description: Unlock the zone you are standing in; Owner/Admin may target a zone with zoneId when unlocking from outside.
     ZoneUnlockedMessage:
       type: object
       properties:
@@ -10738,7 +10742,7 @@ components:
     ZoneUnlock:
       name: zone:unlock
       title: zone:unlock
-      summary: Unlock the zone you are standing in.
+      summary: Unlock the zone you are standing in; Owner/Admin may target a zone with zoneId when unlocking from outside.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ZoneUnlockMessage"

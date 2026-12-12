@@ -132,6 +132,10 @@ export function canStand(
   const { map } = ctx;
   if (!bodyFree(map, x, y, elevation)) return { zoneId: null, reason: "wall" };
   const zoneId = map.zoneIdAt(footTx(x), footTy(y));
+  if (ctx.currentZoneId && zoneId !== ctx.currentZoneId) {
+    const exit = ctx.entry(ctx.currentZoneId);
+    if (!exit.allow && exit.reason === "locked") return { zoneId: ctx.currentZoneId, reason: "locked" };
+  }
   if (zoneId && zoneId !== ctx.currentZoneId) {
     const d = ctx.entry(zoneId);
     if (!d.allow) return { zoneId, reason: d.reason };

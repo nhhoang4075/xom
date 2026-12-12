@@ -35,10 +35,10 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 | Rename a room, room settings (privacy) | `zone.rename` `zone.configure` | ✅ | ✅ | ❌ | ❌ | The room name does **not** change with events |
 | Manage `zone_access`, map editor | `zone.manage_access` `zone.edit_map` | ✅ | ✅ | ❌ | ❌ | `zone.manage_access`: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) |
 | Lock a room | `zone.lock` | ◐ | ◐ | ◐ | ❌ | Standing in the zone; zone is `open` and is not a shared zone (coffee corner `pantry`, quiet corners `focus` and `quiet-corner` cannot be locked) |
-| Unlock | `zone.unlock` | ✅ | ✅ | ◐ | ❌ | Member: in the zone |
+| Unlock | `zone.unlock` | ✅ | ✅ | ◐ | ❌ | Member: in the zone; Owner/Admin may target a locked zone from outside |
 | Ask to enter | `zone.knock` | ✅ | ✅ | ✅ | ✅ | Standing outside a locked zone |
 | Accept/decline a request to enter | `zone.answer_knock` | ◐ | ◐ | ◐ | ◐ | In the zone |
-| Walk straight into a locked room | `zone.bypass_lock` | ✅ | ✅ | ◐ | ◐ | Host/invitee of an ongoing event in the zone (`members` event: people who answered "Tham gia" (Attending)). When Owner/Admin walk straight in, people in the room are told |
+| Enter a locked room with an event pass | `zone.bypass_lock` | ◐ | ◐ | ◐ | ◐ | Host/invitee of an ongoing event in the zone (`members` event: people who answered "Tham gia" (Attending)), regardless of role. Owner/Admin have no role-based bypass; an accepted request still grants a pass |
 | Enter a private zone | (`decideZoneEntry`) | ✅ | ✅ | ◐ | ◐ | Listed in `zone_access`. `private` zone: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) |
 | Speak on a stage | `zone.stage_speak` | ✅ | ✅ | ◐ | ◐ | Event host, or invited up |
 | Moderate a stage | `zone.stage_manage` | ✅ | ✅ | ◐ | ❌ | Host of the ongoing event |
@@ -75,13 +75,14 @@ The world checks in order and stops at the first rule that blocks:
 |---|---|---|
 | 1 | `private` zone, not Owner/Admin, not in `zone_access` | Block `private`, no "Xin vào" (Ask to enter) button |
 | 2 | An `invited` event is ongoing with the zone reserved; not Owner/Admin, not host/invitee | Block `meetup_invited_only`, no "Xin vào" (Ask to enter) button |
-| 3 | Zone is locked; Owner/Admin | Enter, tell the people in the room "Admin Hùng đã vào" (Admin Hùng has entered) |
-| 4 | Zone is locked; invitee of an ongoing event, or request to enter accepted (still valid) | Enter |
-| 5 | Zone is locked | Block `locked`, show the **Xin vào** (Ask to enter) button |
-| 6 | Otherwise | Enter |
+| 3 | Zone is locked; invitee of an ongoing event, or request to enter accepted (still valid) | Enter |
+| 4 | Zone is locked | Block `locked`, show the **Xin vào** (Ask to enter) button |
+| 5 | Otherwise | Enter |
 
 - `zone_access` is stored per user (Owner/Admin can always enter). Nobody is moved out of a zone they are already in: when access or a role is removed, or the zone turns `private`, the person stays until they leave and cannot come back without permission.
 - A `members` event with a zone reservation: only shows "Đang có lịch: …" (Booked now: …), blocks nobody.
+
+While a zone is locked, approaching its door does not let a person inside pass through it. A person inside may move and stay in the zone, but must send `zone:unlock` before leaving. Owner/Admin may also unlock a zone from outside by sending `zone:unlock` with its `zoneId`; without `zoneId`, the message targets the zone the sender is standing in. The lock door gate preserves accepted-request and event-pass entry, and the shared door stays open while any avatar's foot box overlaps its closed collider, then closes after all overlapping avatars clear.
 
 ### 2.3 Joining a xóm (`visibility`, `joinPolicy`)
 
@@ -303,7 +304,7 @@ Daily caps; diminishing returns after 3 hours; count limits per reason; idempote
 | From | Event | To | Notes |
 |---|---|---|---|
 | unlocked | A person in an `open` zone sends `zone:lock` | locked | Emit `zone:locked` to the whole space (padlock at every zoom level) |
-| locked | A person in the zone or Owner/Admin sends `zone:unlock` | unlocked | All pending requests to enter → `cancelled` |
+| locked | A person in the zone sends `zone:unlock`; Owner/Admin may send `zone:unlock {zoneId}` from outside | unlocked | All pending requests to enter → `cancelled`; a person outside without Owner/Admin role is rejected with `forbidden` |
 | locked | The last person leaves the zone (including disconnection over 2 minutes) | unlocked | Automatic ≤ 2 s |
 | locked | Owner/Admin change the zone to `private` | unlocked | `private` replaces the lock (`private` zone: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`)) |
 
@@ -643,3 +644,5 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 0.8 | 07/12/2026 | Permission table: the zone mode is no longer a setting (decided by the project owner, see `_decisions.md`) |
 | 0.9 | 12/12/2026 | §4.10 Chat mentions: server validation, private-zone filtering and no DM mentions (decided by the project owner, see `_decisions.md`) |
 | 1.0 | 12/12/2026 | §4.10 @all mentions are Owner/Admin only, target the message audience, and produce notifications through the worker (§6.4) (project owner requested, see `_decisions.md`) |
+| 1.1 | 12/12/2026 | §2.1–2.2: Owner/Admin no longer bypass a ZoneLock; occupants unlock before leaving; event passes and accepted requests remain valid (project owner decided, see `_decisions.md`) |
+| 1.2 | 12/12/2026 | §2.1–2.2: Owner/Admin may target a locked zone with `zone:unlock` from outside; the message without `zoneId` still targets the sender's current zone (coordinator decided, see `_decisions.md`) |

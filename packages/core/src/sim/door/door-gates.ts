@@ -48,10 +48,11 @@ function zoneDoorGate<S extends DoorZoneSubject>(
   entry: DoorEntryJudge<S>,
   denies: (reason: Extract<EntryVerdict, { allow: false }>["reason"]) => boolean,
   reason: string,
+  allowInside = false,
 ): DoorGate<S> {
   return (door, subject, context) => {
     const zoneId = door.zoneKey === null ? undefined : zoneIds.get(door.zoneKey);
-    if (zoneId === undefined || subject.zoneId === zoneId) return OPEN;
+    if (zoneId === undefined || (allowInside && subject.zoneId === zoneId)) return OPEN;
     const verdict = entry(subject, zoneId, context.now);
     return !verdict.allow && denies(verdict.reason) ? { open: false, reason } : OPEN;
   };
@@ -68,7 +69,7 @@ export function zoneAccessDoorGate<S extends DoorZoneSubject>(
   zoneIds: ReadonlyMap<string, string>,
   entry: DoorEntryJudge<S>,
 ): DoorGate<S> {
-  return zoneDoorGate(zoneIds, entry, (r) => r !== "locked", "zone_access_denied");
+  return zoneDoorGate(zoneIds, entry, (r) => r !== "locked", "zone_access_denied", true);
 }
 
 export function builtInDoorGates<S extends DoorZoneSubject>(

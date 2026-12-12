@@ -95,6 +95,13 @@ describe("valid examples", () => {
   test("each message has exactly one example", () => {
     expect(Object.keys(examples).sort()).toEqual(messageDefs.map((d) => d.type).sort());
   });
+  test("zone:unlock accepts an optional target zone", () => {
+    const unlock = clientExamples["zone:unlock"];
+    expect(ClientMessage.safeParse(unlock).success).toBe(true);
+    expect(ClientMessage.safeParse({ ...unlock, zoneId: clientExamples["zone:knock"].zoneId }).success).toBe(
+      true,
+    );
+  });
   for (const d of messageDefs) {
     test(`${d.type}: parses and round-trips through MessagePack`, () => {
       const ex = examples[d.type];

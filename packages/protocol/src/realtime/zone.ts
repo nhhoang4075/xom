@@ -87,10 +87,11 @@ export const ZoneLock = defineMessage(
 
 export const ZoneUnlock = defineMessage(
   "zone:unlock",
-  { clientMsgId: ClientMsgId },
+  { clientMsgId: ClientMsgId, zoneId: Id.optional() },
   {
     direction: "c2s",
-    summary: "Unlock the zone you are standing in.",
+    summary:
+      "Unlock the zone you are standing in; Owner/Admin may target a zone with zoneId when unlocking from outside.",
     ack: true,
     rate: { max: 2, perMs: 5000 },
   },
