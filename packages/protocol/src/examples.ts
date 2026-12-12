@@ -149,6 +149,10 @@ export const clientExamples: ByType<ClientMessage> = {
     state: radio,
   },
   "thanks:send": { type: "thanks:send", clientMsgId: "c-0013-thanks", toUserId: ids.minh, fileId: ids.file },
+  "table_tennis:join": { type: "table_tennis:join", tableKey: "pantry-table-tennis" },
+  "table_tennis:aim": { type: "table_tennis:aim", matchId: ids.gathering, x: 500 },
+  "table_tennis:leave": { type: "table_tennis:leave", matchId: ids.gathering },
+  "table_tennis:rematch": { type: "table_tennis:rematch", matchId: ids.gathering },
 };
 
 /** Một ví dụ hợp lệ cho mỗi tin world → client; dùng trong test và trong asyncapi sinh ra. */
@@ -344,6 +348,21 @@ export const serverExamples: ByType<ServerMessage> = {
     toUserId: ids.minh,
     fileId: null,
     t: T,
+  },
+  "table_tennis:state": {
+    type: "table_tennis:state",
+    match: {
+      matchId: ids.gathering,
+      tableKey: "pantry-table-tennis",
+      phase: "waiting",
+      north: { userId: ids.an, name: "An", x: 500, score: 0, ready: false },
+      south: null,
+      ball: { x: 500, y: 800 },
+      serving: "north",
+      winner: null,
+      departed: null,
+      deadline: T + 120_000,
+    },
   },
   "notification:created": {
     type: "notification:created",
