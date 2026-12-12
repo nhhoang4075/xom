@@ -116,6 +116,7 @@ export function Dock({
   onChangePositionOpenChange,
   changePositionWaiting = false,
   changePositionError = null,
+  changePositionCooldownSeconds = 0,
 }: {
   panel: PanelId | null;
   unread: number;
@@ -127,6 +128,7 @@ export function Dock({
   onChangePositionOpenChange?: ((open: boolean) => void) | undefined;
   changePositionWaiting?: boolean;
   changePositionError?: string | null;
+  changePositionCooldownSeconds?: number;
 }) {
   const media = useMedia();
   const phone = usePhone();
@@ -267,6 +269,7 @@ export function Dock({
           onOpenChange={setPositionOpen}
           waiting={changePositionWaiting}
           error={changePositionError}
+          cooldownSeconds={changePositionCooldownSeconds}
           onConfirm={onChangePosition}
         />
       ) : null}
