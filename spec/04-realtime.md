@@ -241,7 +241,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | Expiry | `zone:knock_answered {outcome: expired}` | 60 seconds with no answer (proposed) |
 | Cancel | `zone:cancel_knock` → `zone:knock_answered {outcome: cancelled}` | A requester who walks more than 4 tiles away also cancels automatically (proposed) |
 | Admitted | `outcome: accepted, passUntil` | Has a "pass-through ticket" until `passUntil` (60 seconds, proposed) or until leaving the zone |
-| Unlock | `zone:unlock {zoneId?}` → `zone:unlocked {reason: manual}` | Without `zoneId`, unlocks the zone the sender occupies. With `zoneId`, only Owner/Admin may unlock that zone from outside; others receive `forbidden`. The last person leaves the zone → `zone:unlocked {reason: emptied, byUserId: null}`; pending requests → `cancelled` |
+| Unlock | `zone:unlock {zoneId?}` → `zone:unlocked {reason: manual}` | Without `zoneId`, unlocks the zone the sender occupies. With `zoneId`, only Owner/Admin may unlock that zone from outside; others receive `forbidden`. The last person leaves the zone → `zone:unlocked {reason: emptied, byUserId: null}`. If at least one person remains but none may unlock (every remaining occupant is a guest/visitor; Owner/Admin count as able to unlock), the zone unlocks with `reason: no_unlocker` and `byUserId: null`. Both automatic unlock reasons cancel pending requests; automatic unlock happens within ≤ 2 s |
 
 The lock state and requests to enter are in Redis, written by world; the snapshot has `ZoneState.locked` so the map shows the padlock at every zoom level.
 
@@ -381,3 +381,4 @@ Minh (outside)          world                    An (in the zone)
 | 15 | 12/12/2026 | Adds `avatar:unstuck`: a rate-limited, server-selected lobby spawn request that uses normal zone exit handling; additive message, so `PROTOCOL_VERSION` stays 4 (project owner requested, see `_decisions.md`) |
 | 16 | 12/12/2026 | §8: Owner/Admin no longer walk straight into a locked zone; `via: admin` is retained only for old rows (project owner decided, see `_decisions.md`) |
 | 17 | 12/12/2026 | §6 and §8: `zone:unlock` accepts optional `zoneId` for outside Owner/Admin unlock; omission keeps current-zone behavior (coordinator decided, see `_decisions.md`) |
+| 18 | 12/12/2026 | §8: `zone:unlocked.reason` adds `no_unlocker` when occupants remain but none can unlock; empty zones continue to use `emptied`; additive enum value, so `PROTOCOL_VERSION` stays 4 (project owner decided, see `_decisions.md`) |

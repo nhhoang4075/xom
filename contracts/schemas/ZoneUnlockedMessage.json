@@ -28,7 +28,8 @@
       "type": "string",
       "enum": [
         "manual",
-        "emptied"
+        "emptied",
+        "no_unlocker"
       ]
     },
     "t": {
@@ -44,5 +45,5 @@
     "reason",
     "t"
   ],
-  "description": "A zone was unlocked: someone unlocked it (manual) or the last person left (emptied)."
+  "description": "A zone was unlocked manually, when the last person left (emptied), or when no remaining occupant could unlock it (no_unlocker)."
 }

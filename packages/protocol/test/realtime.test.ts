@@ -102,6 +102,10 @@ describe("valid examples", () => {
       true,
     );
   });
+  test("zone:unlocked accepts no_unlocker as an automatic reason", () => {
+    const unlocked = serverExamples["zone:unlocked"];
+    expect(ServerMessage.safeParse({ ...unlocked, reason: "no_unlocker" }).success).toBe(true);
+  });
   for (const d of messageDefs) {
     test(`${d.type}: parses and round-trips through MessagePack`, () => {
       const ex = examples[d.type];

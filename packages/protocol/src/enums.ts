@@ -340,11 +340,12 @@ export const ZONE_BLOCK_REASONS = ["locked", "private", "reserved"] as const;
  */
 export const ZONE_ENTRY_KINDS = ["walk", "knock", "admin", "meetup_guest"] as const;
 /**
- * Hằng số: vì sao khoá phòng mở (`zone:unlocked.reason`).
- * - `manual`: có người bấm mở
- * - `emptied`: người cuối cùng đã rời zone
+ * Reasons a zone lock was released (`zone:unlocked.reason`).
+ * - `manual`: someone unlocked it
+ * - `emptied`: the last person left the zone
+ * - `no_unlocker`: occupants remain, but none can unlock the zone
  */
-export const ZONE_UNLOCK_REASONS = ["manual", "emptied"] as const;
+export const ZONE_UNLOCK_REASONS = ["manual", "emptied", "no_unlocker"] as const;
 /**
  * Hằng số: vì sao client phải rời media room (`media:revoked.reason`).
  * - `left_zone`: đã ra khỏi zone

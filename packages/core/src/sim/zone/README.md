@@ -7,7 +7,7 @@ Purpose: Zones inside a space: who may enter, occupancy, locks, knocks, chat, ac
 | File | Role | Non-obvious knowledge |
 | --- | --- | --- |
 | `zone-entry.ts` | Whether a subject may enter a zone | Shared by the avatar step, zone sync, spawn and the door gates. A knock pass is valid for entry while `now` is before its expiry; an occupant must unlock before leaving a locked zone. |
-| `zone-occupancy.ts` | Zone enter and exit | Entering sends `zone:entered` (the entrant also gets the context) and the zone chat history. Leaving drops the pass; an emptied locked zone unlocks and its knocks are cancelled. |
+| `zone-occupancy.ts` | Zone enter and exit | Entering sends `zone:entered` (the entrant also gets the context) and the zone chat history. Leaving drops the pass; a locked zone unlocks when empty or when no occupant can unlock it, and its knocks are cancelled. |
 | `zone-occupants.ts` | `occupantsOf` | Separate so that chat and occupancy do not import each other. |
 | `zone-access.ts` | Zone access and role changes | Losing access or a role never moves an avatar that is already inside (spec/02 §2.2): the entry gate stops it only when it tries to come back. |
 | `zone-settings.ts` | Zone configuration and area unlock | `zone:configured` and `area:unlocked`. |

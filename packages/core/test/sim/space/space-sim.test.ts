@@ -52,7 +52,13 @@ class Harness {
     });
   }
 
-  join(userId: string, at?: { tx: number; ty: number }, role: Role = "member", zoneAccess: string[] = []) {
+  join(
+    userId: string,
+    at?: { tx: number; ty: number },
+    role: Role = "member",
+    zoneAccess: string[] = [],
+    isVisitor = false,
+  ) {
     return this.sim.join(
       {
         userId,
@@ -60,6 +66,7 @@ class Harness {
         displayName: `User ${userId.slice(-2)}`,
         look,
         role,
+        isVisitor,
         zoneAccess,
         savedPosition: at ? { x: at.tx * TILE_PX + 16, y: at.ty * TILE_PX + 16 } : null,
       },
@@ -794,11 +801,76 @@ describe("room lock", () => {
     h.sim.disconnect(AN, h.now);
     h.advance(GRACE_MS + 1);
     const r = h.tick();
-    expect(ofType(r.out, "zone:unlocked")[0]?.message.reason).toBe("emptied");
+    expect(ofType(r.out, "zone:unlocked")[0]?.message).toMatchObject({
+      reason: "emptied",
+      byUserId: null,
+    });
     expect(ofType(r.out, "zone:knock_answered")[0]?.message).toMatchObject({
       userId: MINH,
       outcome: "cancelled",
     });
+  });
+  test("visitor remains after the locking member leaves: unlocks with no_unlocker and cancels knocks", () => {
+    const h = setup();
+    h.join(BO, { tx: 17, ty: 4 }, "guest", [], true);
+    lock(h);
+    h.sim.knock(MINH, { clientMsgId: "knock-no-unlocker-1", zoneId: TEST_ZONE_MEETING }, h.now);
+    const r = h.sim.leave(AN, h.now);
+    expect(ofType(r.out, "zone:unlocked")[0]?.message).toMatchObject({
+      zoneId: TEST_ZONE_MEETING,
+      byUserId: null,
+      reason: "no_unlocker",
+    });
+    expect(ofType(r.out, "zone:knock_answered")[0]?.message).toMatchObject({
+      userId: MINH,
+      outcome: "cancelled",
+    });
+    expect(h.sim.zoneState(TEST_ZONE_MEETING)?.locked).toBe(false);
+  });
+  test("visitor remains after the locking member is removed at grace expiry: unlocks with no_unlocker", () => {
+    const h = setup();
+    h.join(BO, { tx: 17, ty: 4 }, "guest", [], true);
+    lock(h);
+    h.sim.disconnect(AN, h.now);
+    h.advance(GRACE_MS + 1);
+    const r = h.tick();
+    expect(ofType(r.out, "zone:unlocked")[0]?.message).toMatchObject({
+      zoneId: TEST_ZONE_MEETING,
+      byUserId: null,
+      reason: "no_unlocker",
+    });
+    expect(h.sim.zoneState(TEST_ZONE_MEETING)?.locked).toBe(false);
+  });
+  test("a member still inside keeps the locked zone locked", () => {
+    const h = setup();
+    h.join(BO, { tx: 17, ty: 4 }, "member");
+    lock(h);
+    const r = h.sim.leave(AN, h.now);
+    expect(ofType(r.out, "zone:unlocked")).toHaveLength(0);
+    expect(h.sim.zoneState(TEST_ZONE_MEETING)?.locked).toBe(true);
+  });
+  test("Owner/Admin occupants count as able to unlock", () => {
+    for (const role of ["owner", "admin"] as const) {
+      const h = setup();
+      h.join(BO, { tx: 17, ty: 4 }, "guest", [], true);
+      h.join(LAN, { tx: 18, ty: 4 }, role);
+      lock(h);
+      const r = h.sim.leave(AN, h.now);
+      expect(ofType(r.out, "zone:unlocked")).toHaveLength(0);
+      expect(h.sim.zoneState(TEST_ZONE_MEETING)?.locked).toBe(true);
+    }
+  });
+  test("a role change that leaves no occupant able to unlock is checked on the next tick", () => {
+    const h = setup();
+    h.join(BO, { tx: 17, ty: 4 }, "guest", [], true);
+    lock(h);
+    h.sim.setRole(AN, "guest");
+    const r = h.tick();
+    expect(ofType(r.out, "zone:unlocked")[0]?.message).toMatchObject({
+      byUserId: null,
+      reason: "no_unlocker",
+    });
+    expect(h.sim.zoneState(TEST_ZONE_MEETING)?.locked).toBe(false);
   });
 });
 
