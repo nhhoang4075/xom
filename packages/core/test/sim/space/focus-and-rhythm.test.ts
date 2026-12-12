@@ -38,6 +38,7 @@ function joinInLobby(
   userId: string,
   role: "owner" | "admin" | "member" | "guest" = "member",
   isVisitor = false,
+  showFocusing = true,
 ) {
   return sim.join(
     {
@@ -47,6 +48,7 @@ function joinInLobby(
       look,
       role,
       isVisitor,
+      showFocusing,
     },
     T0,
   );
@@ -78,7 +80,7 @@ function joinInMeeting(
 }
 
 describe("SpaceSim focus sessions (spec/04 §10)", () => {
-  test("start, stop, duplicate focus_active, and focus_not_active", () => {
+  test("start, stop, replace an active session, and focus_not_active", () => {
     const sim = makeSim();
     joinInLobby(sim, AN);
 
@@ -113,38 +115,41 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
     ]);
     expect(sim.avatarOf(AN)?.presence.activity).toBe("focusing");
 
-    const dup = sim.handle(
+    const replaced = sim.handle(
       AN,
       { type: "focus:start", clientMsgId: "start-000002", rhythm: "free" },
       T0 + 1000,
     );
-    expect(dup.out[0]?.message).toMatchObject({
-      type: "message:rejected",
-      code: "focus_active",
-      clientMsgId: "start-000002",
+    expect(replaced.out.find((o) => o.message.type === "focus:ended")?.message).toMatchObject({
+      type: "focus:ended",
+      focusSessionId: sessionId,
+      reason: "replaced",
+      focusedMinutes: 0,
     });
+    const replacementAck = replaced.out.find((o) => o.message.type === "message:acked")?.message;
+    const replacementId = replacementAck?.type === "message:acked" ? replacementAck.refId : undefined;
 
     const stopAt = T0 + 30 * 60_000;
     const stopped = sim.handle(AN, { type: "focus:stop", clientMsgId: "stop-000002" }, stopAt);
     const endedMsg = stopped.out.find((o) => o.message.type === "focus:ended")?.message;
     expect(endedMsg).toMatchObject({
       type: "focus:ended",
-      focusSessionId: sessionId,
+      focusSessionId: replacementId,
       reason: "stopped",
-      startedAt: T0,
+      startedAt: T0 + 1000,
       endedAt: stopAt,
-      focusedMinutes: 25,
+      focusedMinutes: 29,
     });
     expect(stopped.facts).toEqual([
       {
         kind: "focus_ended",
-        focusSessionId: sessionId ?? "",
+        focusSessionId: replacementId ?? "",
         userId: AN,
-        rhythm: "25_5",
-        startedAt: T0,
+        rhythm: "free",
+        startedAt: T0 + 1000,
         endedAt: stopAt,
-        focusedSeconds: 1500,
-        focusedMinutes: 25,
+        focusedSeconds: 30 * 60 - 1,
+        focusedMinutes: 29,
         reason: "stopped",
       },
     ]);
@@ -160,6 +165,14 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
       code: "forbidden",
       clientMsgId: "vis-000001",
     });
+  });
+
+  test("showFocusing=false suppresses presence activity while keeping the focus session", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN, "member", false, false);
+    sim.handle(AN, { type: "focus:start", clientMsgId: "privacy-0001", rhythm: "free" }, T0);
+    expect(sim.avatarOf(AN)?.presence.activity).toBeNull();
+    expect(sim.snapshot(AN, T0).self.focusSession?.focusSessionId).toBeDefined();
   });
 
   test("60-minute check-in emits focus:check, confirm extends, missing ends with check_missed", () => {
@@ -231,6 +244,27 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
     });
   });
 
+  test("reconnect resends the pending check with the same checkId", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+    sim.handle(AN, { type: "focus:start", clientMsgId: "pending-0001", rhythm: "free" }, T0);
+    const checkAt = T0 + FOCUS_CHECK_INTERVAL_MS;
+    const check = sim.tick(checkAt).out.find((o) => o.message.type === "focus:check")?.message;
+    if (check?.type !== "focus:check") throw new Error("expected focus:check");
+
+    sim.disconnect(AN, checkAt + 1000);
+    const reconnected = sim.join(
+      { userId: AN, handle: "an", displayName: "An", look, role: "member" },
+      checkAt + 2000,
+    );
+    expect(reconnected.out.find((o) => o.message.type === "focus:check")?.message).toMatchObject({
+      type: "focus:check",
+      focusSessionId: check.focusSessionId,
+      checkId: check.checkId,
+      deadline: check.deadline,
+    });
+  });
+
   test("replaceFocus ends session with replaced and 12-hour cap ends automatically", () => {
     const sim = makeSim();
     joinInLobby(sim, AN);
@@ -278,6 +312,83 @@ describe("SpaceSim shared zone rhythm (spec/04 §10, spec/02 §4.2)", () => {
       T0,
     );
     expect(guestStart.out[0]?.message).toMatchObject({ type: "message:rejected", code: "forbidden" });
+  });
+
+  test("joining midway starts focus on the shared cycle and counts only work time", () => {
+    const sim = makeSim();
+    joinInMeeting(sim, AN, "member");
+    joinInMeeting(sim, MINH, "member");
+    sim.handle(AN, { type: "rhythm:start", clientMsgId: "mid-start-01", rhythm: "25_5" }, T0);
+
+    const joinAt = T0 + 27 * 60_000;
+    const joined = sim.handle(MINH, { type: "rhythm:join", clientMsgId: "mid-join-01" }, joinAt);
+    const started = joined.out.find((o) => o.message.type === "focus:started")?.message;
+    expect(started).toMatchObject({
+      type: "focus:started",
+      focusSession: { rhythm: "25_5", startedAt: joinAt, zoneRhythmZoneId: TEST_ZONE_MEETING },
+    });
+
+    const stopped = sim.handle(MINH, { type: "focus:stop", clientMsgId: "mid-stop-01" }, T0 + 35 * 60_000);
+    expect(stopped.out.find((o) => o.message.type === "focus:ended")?.message).toMatchObject({
+      type: "focus:ended",
+      focusedMinutes: 5,
+    });
+  });
+
+  test("restored rhythm keeps its shared phase and expires after the empty-zone TTL", () => {
+    const sim = makeSim();
+    joinInMeeting(sim, MINH, "member");
+    sim.restoreRhythm(
+      {
+        zoneId: TEST_ZONE_MEETING,
+        rhythm: "25_5",
+        startedAt: T0,
+        startedBy: AN,
+        ttlMs: 2 * 60_000,
+      },
+      T0 + 33 * 60_000,
+    );
+    expect(
+      sim.snapshot(MINH, T0 + 33 * 60_000).zones.find((z) => z.zoneId === TEST_ZONE_MEETING)?.zoneRhythm,
+    ).toMatchObject({ rhythm: "25_5", phase: "work", participantIds: [] });
+
+    const expired = sim.tick(T0 + 41 * 60_000);
+    expect(expired.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
+      type: "rhythm:state",
+      zoneRhythm: null,
+    });
+  });
+
+  test("joining a rhythm changes an active focus session in place; leaving changes it to free", () => {
+    const sim = makeSim();
+    joinInMeeting(sim, AN, "member");
+    const started = sim.handle(AN, { type: "focus:start", clientMsgId: "keep-start-01", rhythm: "free" }, T0);
+    const ack = started.out.find((o) => o.message.type === "message:acked")?.message;
+    const focusSessionId = ack?.type === "message:acked" ? ack.refId : undefined;
+
+    const rhythmStart = sim.handle(
+      AN,
+      { type: "rhythm:start", clientMsgId: "keep-rhythm-01", rhythm: "50_10" },
+      T0 + 1000,
+    );
+    expect(rhythmStart.out.find((o) => o.message.type === "focus:started")?.message).toMatchObject({
+      type: "focus:started",
+      focusSession: { focusSessionId, rhythm: "50_10" },
+    });
+
+    const left = sim.handle(AN, { type: "rhythm:leave", clientMsgId: "keep-leave-01" }, T0 + 2000);
+    expect(left.out.find((o) => o.message.type === "focus:started")?.message).toMatchObject({
+      type: "focus:started",
+      focusSession: { focusSessionId, rhythm: "free", zoneRhythmZoneId: null },
+    });
+    expect(left.facts).toContainEqual({
+      kind: "focus_rhythm_changed",
+      focusSessionId: focusSessionId ?? "",
+      userId: AN,
+      rhythm: "free",
+      zoneId: TEST_ZONE_MEETING,
+      at: T0 + 2000,
+    });
   });
 
   test("start, join, leave, stop permissions, phase transition, and auto-stop", () => {

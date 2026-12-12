@@ -15,7 +15,10 @@ export interface ZoneRhythmRuntime {
   phase: RhythmPhase;
   phaseEndsAt: number;
   participants: Set<string>;
+  emptySince: number | null;
 }
+
+export const ZONE_RHYTHM_EMPTY_TTL_MS = 10 * 60_000;
 
 export type ZoneRhythmState = Pick<
   SimState,
@@ -46,7 +49,6 @@ function broadcastRhythm(
   r: SimResult,
 ): void {
   const userIds = occupantsOf(state, zoneId);
-  if (userIds.length === 0) return;
   r.out.push({
     to: { kind: "users", userIds },
     message: { type: "rhythm:state", zoneId, zoneRhythm: zoneRhythmDto(state, zoneId), t: now },
@@ -78,8 +80,9 @@ export function startZoneRhythm(
     phase: info.phase,
     phaseEndsAt: info.phaseEndsAt,
     participants: new Set([userId]),
+    emptySince: null,
   });
-  syncFocusZoneRhythm(state, userId);
+  syncFocusZoneRhythm(state, userId, now, r);
   broadcastRhythm(state, zoneId, now, r);
   return ack(r, userId, m.clientMsgId, now, zoneId);
 }
@@ -110,7 +113,7 @@ export function stopZoneRhythm(
   }
   const former = [...zr.participants];
   state.zoneRhythms.delete(zoneId);
-  for (const uid of former) syncFocusZoneRhythm(state, uid);
+  for (const uid of former) syncFocusZoneRhythm(state, uid, now, r);
   broadcastRhythm(state, zoneId, now, r);
   return ack(r, userId, clientMsgId, now, zoneId);
 }
@@ -132,7 +135,7 @@ export function joinZoneRhythm(
 
   if (!zr.participants.has(userId)) {
     zr.participants.add(userId);
-    syncFocusZoneRhythm(state, userId);
+    syncFocusZoneRhythm(state, userId, now, r);
     broadcastRhythm(state, zoneId, now, r);
   }
   return ack(r, userId, clientMsgId, now, zoneId);
@@ -153,7 +156,7 @@ export function leaveZoneRhythm(
   if (!zr) return reject(r, userId, "rhythm:leave", { code: "rhythm_not_active" }, clientMsgId);
 
   if (zr.participants.delete(userId)) {
-    syncFocusZoneRhythm(state, userId);
+    syncFocusZoneRhythm(state, userId, now, r);
     if (zoneRhythmShouldStop({ startedAt: zr.startedAt, now, participantsInZone: zr.participants.size })) {
       state.zoneRhythms.delete(zoneId);
     }
@@ -172,27 +175,62 @@ export function onExitZoneRhythm(
   const zr = state.zoneRhythms.get(zoneId);
   if (!zr) return;
   const removed = zr.participants.delete(userId);
-  if (removed) syncFocusZoneRhythm(state, userId);
+  if (removed) syncFocusZoneRhythm(state, userId, now, r);
   const emptyZone = (state.occupants.get(zoneId)?.size ?? 0) === 0;
   if (
-    emptyZone ||
-    zoneRhythmShouldStop({ startedAt: zr.startedAt, now, participantsInZone: zr.participants.size })
+    zoneRhythmShouldStop({ startedAt: zr.startedAt, now, participantsInZone: 1 }) ||
+    (!emptyZone && zr.participants.size === 0)
   ) {
     const former = [...zr.participants];
     state.zoneRhythms.delete(zoneId);
-    for (const uid of former) syncFocusZoneRhythm(state, uid);
+    for (const uid of former) syncFocusZoneRhythm(state, uid, now, r);
     broadcastRhythm(state, zoneId, now, r);
     return;
   }
+  if (emptyZone) zr.emptySince ??= now;
   if (removed) broadcastRhythm(state, zoneId, now, r);
+  else if (emptyZone) broadcastRhythm(state, zoneId, now, r);
+}
+
+export function onEnterZoneRhythm(state: ZoneRhythmState, zoneId: string, now: number, r: SimResult): void {
+  const zr = state.zoneRhythms.get(zoneId);
+  if (!zr || zr.emptySince === null) return;
+  zr.emptySince = null;
+  broadcastRhythm(state, zoneId, now, r);
+}
+
+export function restoreZoneRhythm(
+  state: ZoneRhythmState,
+  value: {
+    zoneId: string;
+    rhythm: ZoneRhythmKind;
+    startedAt: number;
+    startedBy: string;
+    ttlMs: number | null;
+  },
+  now: number,
+): void {
+  const phase = rhythmPhaseAt(value.rhythm, value.startedAt, now);
+  state.zoneRhythms.set(value.zoneId, {
+    zoneId: value.zoneId,
+    rhythm: value.rhythm,
+    startedAt: value.startedAt,
+    startedBy: value.startedBy,
+    phase: phase.phase,
+    phaseEndsAt: phase.phaseEndsAt,
+    participants: new Set(),
+    emptySince: value.ttlMs === null ? now : now - (ZONE_RHYTHM_EMPTY_TTL_MS - value.ttlMs),
+  });
 }
 
 export function advanceZoneRhythms(state: ZoneRhythmState, now: number, r: SimResult): void {
   for (const [zoneId, zr] of [...state.zoneRhythms]) {
-    if (zoneRhythmShouldStop({ startedAt: zr.startedAt, now, participantsInZone: zr.participants.size })) {
+    const emptyExpired = zr.emptySince !== null && now - zr.emptySince >= ZONE_RHYTHM_EMPTY_TTL_MS;
+    const maxElapsed = zoneRhythmShouldStop({ startedAt: zr.startedAt, now, participantsInZone: 1 });
+    if (emptyExpired || maxElapsed) {
       const former = [...zr.participants];
       state.zoneRhythms.delete(zoneId);
-      for (const uid of former) syncFocusZoneRhythm(state, uid);
+      for (const uid of former) syncFocusZoneRhythm(state, uid, now, r);
       broadcastRhythm(state, zoneId, now, r);
       continue;
     }

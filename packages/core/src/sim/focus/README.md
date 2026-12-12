@@ -6,4 +6,4 @@ Purpose: per-user focus session state inside `SpaceSim`, driven by the pure stat
 
 | File | Exports | Role |
 | --- | --- | --- |
-| `sim-focus.ts` | `FocusTracker`, `startFocusSession`, `stopFocusSession`, `confirmFocusCheck`, `replaceFocusSession`, `endFocusOnLeave`, `disconnectFocus`, `reconnectFocus`, `syncFocusZoneRhythm`, `advanceFocus` | Handles `focus:start`, `focus:stop`, `focus:confirm`, 60-minute `focus:check` prompts, 10-minute check timeouts, 2-minute disconnect grace, 12-hour cap, cross-space replacement, and `focus_started` / `focus_confirmed` / `focus_ended` facts. |
+| `sim-focus.ts` | `FocusTracker`, `startFocusSession`, `stopFocusSession`, `confirmFocusCheck`, `replaceFocusSession`, `transferFocusTracker`, `endFocusOnLeave`, `disconnectFocus`, `reconnectFocus`, `syncFocusZoneRhythm`, `advanceFocus` | Handles focus lifecycle, check-in resend, cross-space replacement and transfer, work-time segments across shared rhythms, and the `focus_started` / `focus_confirmed` / `focus_rhythm_changed` / `focus_ended` facts. Presence activity follows `Avatar.showFocusing`. |

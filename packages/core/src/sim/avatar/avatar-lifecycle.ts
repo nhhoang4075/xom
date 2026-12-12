@@ -42,6 +42,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     existing.lateInputs = 0;
     existing.look = p.look;
     existing.role = p.role;
+    existing.showFocusing = p.showFocusing ?? true;
     existing.isVisitor = p.isVisitor ?? false;
     existing.zoneAccess = new Set(p.zoneAccess ?? []);
     if (state.focusTrackers.has(p.userId)) {
@@ -64,6 +65,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     displayName: p.displayName,
     look: p.look,
     role: p.role,
+    showFocusing: p.showFocusing ?? true,
     isVisitor: p.isVisitor ?? false,
     x: pos.x,
     y: pos.y,
