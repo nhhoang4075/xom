@@ -930,7 +930,10 @@ describe("direct messages", () => {
     for (const c of [A, B1, B2]) await c.waitFor("chat:message", (m) => m.chatMessage.text === "riêng");
 
     await world.flush();
-    const [row] = await deps.db.select().from(chatMessages).where(and(eq(chatMessages.channel, "dm"), eq(chatMessages.body, "riêng")));
+    const [row] = await deps.db
+      .select()
+      .from(chatMessages)
+      .where(and(eq(chatMessages.channel, "dm"), eq(chatMessages.body, "riêng")));
     expect(row).toMatchObject({ spaceId: null, zoneId: null, authorId: env.a, body: "riêng" });
     expect(row?.mentions).toEqual([]);
     expect((row?.dmUserLow ?? "") < (row?.dmUserHigh ?? "")).toBe(true);
