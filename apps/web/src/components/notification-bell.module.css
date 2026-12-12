@@ -1,3 +1,18 @@
+.trigger {
+  position: relative;
+}
+
+.count {
+  position: absolute;
+  top: calc(-1 * var(--xom-space-1));
+  right: calc(-1 * var(--xom-space-2));
+  min-width: var(--xom-space-5);
+  height: var(--xom-space-5);
+  padding: 0 var(--xom-space-1);
+  border: 1px solid var(--xom-color-surface-raised);
+  font-size: var(--xom-text-2xs);
+}
+
 .head {
   display: flex;
   padding: var(--xom-space-1) var(--xom-space-2);
@@ -18,6 +33,12 @@
   font: inherit;
   font-size: var(--xom-text-xs);
   font-weight: var(--xom-font-weight-medium);
+  cursor: pointer;
+}
+
+.markAll:disabled {
+  color: var(--xom-color-text-muted);
+  cursor: default;
 }
 
 .all {
@@ -37,4 +58,16 @@
   margin: var(--xom-space-6) 0 var(--xom-space-4);
   color: var(--xom-color-text-muted);
   text-align: center;
+}
+
+.status {
+  margin: var(--xom-space-4) var(--xom-space-2);
+  color: var(--xom-color-text-muted);
+  text-align: center;
+}
+
+.list {
+  display: grid;
+  gap: var(--xom-space-1);
+  overflow-y: auto;
 }

@@ -16,6 +16,7 @@ Shared UI components of the web app that are not tied to one route.
 | `map-preview.tsx` | `MapPreview`: draws a template's real map as a plain rectangle (the walkable bounds, zones and unlocked areas only; no outlines, no furniture) from `templateMap`; nothing is invented. |
 | `device-pickers.tsx` | `DevicePickers`: camera, micro and speaker selects, speaker test and the blur switch ("Sắp có"), shared by the device check and the device settings dialog. |
 | `send-quality-control.tsx` | `SendQualityControl`: the outgoing quality choice (Tự động, Tiết kiệm, Chuẩn, Cao) shared by the device dialog and `/settings`; "Cao" follows the `network` prop. |
+| `notification-bell.tsx`, `notification-row.tsx` | `NotificationBell` and `NotificationRow`: unread count, recent notifications, and read/navigation actions. |
 | `soon-menu-item.ts` | `soonMenuItem`: a disabled menu item that shows "Sắp có". |
 | `form-message.tsx` | `FormError` and `Hint` text. |
 | `system-message.tsx` | `SystemMessage`: layout of the not-found and error screens (S20). |

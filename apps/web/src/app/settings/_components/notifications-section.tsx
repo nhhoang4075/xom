@@ -8,8 +8,8 @@ type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
 const CHANNELS: readonly { channel: NotificationChannel; label: string }[] = [
-  { channel: "in_app", label: "Trong app" },
-  { channel: "push", label: "Đẩy" },
+  { channel: "in_app", label: "Trong Xóm" },
+  { channel: "push", label: "Trình duyệt" },
   { channel: "email", label: "Email" },
 ];
 

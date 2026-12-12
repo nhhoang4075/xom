@@ -5,6 +5,7 @@ import { SegmentedControl } from "@xom/ui";
 import { useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { ChatListMessage, MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
+import type { OpenChat } from "#src/lib/notifications/notification-toast.ts";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
 import type { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
@@ -26,6 +27,7 @@ export function ChatPanel({
   zoneName,
   visible,
   directTarget,
+  onActiveChannelChange,
 }: {
   spaceId: string;
   myRole: Space["myRole"];
@@ -37,6 +39,7 @@ export function ChatPanel({
   zoneName: string | undefined;
   visible: boolean;
   directTarget: { user: UserSummary; nonce: number } | null;
+  onActiveChannelChange: (chat: Pick<OpenChat, "channel" | "zoneId" | "visible">) => void;
 }) {
   const lastSentAll = useRef(false);
   const [tab, setTab] = useState<"space" | "zone" | "direct">("space");
@@ -52,6 +55,10 @@ export function ChatPanel({
   const zoneId = model.selfZoneId;
   const channel: "space" | "zone" | "direct" =
     tab === "direct" ? "direct" : tab === "zone" && zoneId ? "zone" : "space";
+
+  useEffect(() => {
+    onActiveChannelChange({ channel, zoneId: channel === "zone" ? zoneId : null, visible });
+  }, [channel, onActiveChannelChange, visible, zoneId]);
 
   const names = new Map(members.map((m) => [m.user.userId, m.user.displayName]));
   for (const a of model.avatars.values()) names.set(a.userId, a.displayName);

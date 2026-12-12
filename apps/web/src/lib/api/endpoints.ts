@@ -9,9 +9,11 @@ import type {
   EmailLoginResult,
   Invite,
   InvitePreview,
+  MarkNotificationsReadRequest,
   Me,
   Member,
   MemberSettings,
+  Notification,
   OpenBoardResponse,
   PhotoUploadRequest,
   PhotoUploadResponse,
@@ -104,6 +106,20 @@ export const api = {
   profile: (handle: string) => request<Profile>("GET", `/users/${seg(handle)}`),
   settings: () => request<UserSettings>("GET", "/me/settings"),
   updateSettings: (patch: UpdateUserSettingsRequest) => request<UserSettings>("PATCH", "/me/settings", patch),
+  listNotifications: (opts?: { unreadOnly?: boolean; cursor?: string; limit?: number }) => {
+    const params = new URLSearchParams();
+    if (opts?.unreadOnly !== undefined) params.set("unreadOnly", String(opts.unreadOnly));
+    if (opts?.cursor) params.set("cursor", opts.cursor);
+    if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
+    const query = params.toString();
+    return request<{ items: Notification[]; nextCursor: string | null }>(
+      "GET",
+      `/notifications${query ? `?${query}` : ""}`,
+    );
+  },
+  unreadNotificationCount: () => request<{ unreadCount: number }>("GET", "/notifications/unread-count"),
+  markNotificationsRead: (body: MarkNotificationsReadRequest) =>
+    request<void>("POST", "/notifications/read", body),
   follow: (targetKind: "user" | "space", targetId: string) =>
     request<void>("POST", "/follows", { targetKind, targetId }),
   unfollow: (targetKind: "user" | "space", targetId: string) =>

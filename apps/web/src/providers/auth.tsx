@@ -5,6 +5,7 @@ import type { Me } from "@xom/protocol";
 import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import { notificationQueryKeys } from "#src/lib/notifications/notification-cache.ts";
 import { resetAccountDisplaySettings } from "#src/lib/theme.ts";
 
 interface AuthValue {
@@ -31,6 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (me?.userId !== nextMe?.userId) {
         void queryClient.cancelQueries({ queryKey: ["me", "settings"] });
         queryClient.removeQueries({ queryKey: ["me", "settings"] });
+        void queryClient.cancelQueries({ queryKey: notificationQueryKeys.root });
+        queryClient.removeQueries({ queryKey: notificationQueryKeys.root });
       }
       setMe(nextMe);
     },
@@ -49,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetAccountDisplaySettings();
     void queryClient.cancelQueries({ queryKey: ["me", "settings"] });
     queryClient.removeQueries({ queryKey: ["me", "settings"] });
+    void queryClient.cancelQueries({ queryKey: notificationQueryKeys.root });
+    queryClient.removeQueries({ queryKey: notificationQueryKeys.root });
   }, [me, queryClient]);
 
   const logout = useCallback(async () => {
