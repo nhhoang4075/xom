@@ -19,6 +19,7 @@ const message: UserTopicMessage = {
     toUserId: Bun.randomUUIDv7(),
     text: "direct message",
     mentions: [],
+    mentionAll: false,
     fileId: null,
     t: 1_765_443_600_000,
   },

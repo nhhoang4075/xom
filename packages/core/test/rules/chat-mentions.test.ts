@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { type MentionMember, validateChatMentions } from "#src/rules/chat-mentions.ts";
+import {
+  type MentionMember,
+  validateChatMentionAll,
+  validateChatMentions,
+} from "#src/rules/chat-mentions.ts";
 
 const senderId = "sender";
 const privateZoneId = "private-zone";
@@ -11,6 +15,32 @@ const members = new Map<string, MentionMember>([
 ]);
 
 describe("chat mentions", () => {
+  test("mentionAll defaults to false", () => {
+    expect(validateChatMentionAll({ channel: "space", role: "member" })).toBeNull();
+  });
+
+  for (const role of ["owner", "admin"] as const) {
+    for (const channel of ["space", "zone"] as const) {
+      test(`${role} can use mentionAll in ${channel} chat`, () => {
+        expect(validateChatMentionAll({ channel, mentionAll: true, role })).toBeNull();
+      });
+    }
+  }
+
+  for (const role of ["member", "guest"] as const) {
+    for (const channel of ["space", "zone"] as const) {
+      test(`${role} cannot use mentionAll in ${channel} chat`, () => {
+        expect(validateChatMentionAll({ channel, mentionAll: true, role })).toBe("forbidden");
+      });
+    }
+  }
+
+  test("rejects mentionAll in a DM with validation_failed", () => {
+    expect(validateChatMentionAll({ channel: "dm", mentionAll: true, role: "owner" })).toBe(
+      "validation_failed",
+    );
+  });
+
   test("drops nonmembers and the sender", () => {
     expect(
       validateChatMentions({

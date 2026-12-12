@@ -35,6 +35,7 @@ function toChatMessageDto(
     toUserId,
     text: row.body,
     mentions: row.mentions,
+    mentionAll: row.mentionAll,
     fileId: row.fileId,
     createdAt: row.createdAt.toISOString(),
   };
@@ -138,6 +139,7 @@ export async function listDmThreads(
         authorId: chatMessages.authorId,
         body: chatMessages.body,
         mentions: chatMessages.mentions,
+        mentionAll: chatMessages.mentionAll,
         fileId: chatMessages.fileId,
         editedAt: chatMessages.editedAt,
         deletedAt: chatMessages.deletedAt,

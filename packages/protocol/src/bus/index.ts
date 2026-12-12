@@ -166,13 +166,13 @@ export const ThanksSentEvent = defineBusEvent(
   },
 );
 /**
- * `chat.sent`: một ChatMessage đã lưu; không kèm nội dung (đề xuất), chỉ số ký tự.
- * Nguồn phát: world. Người nhận: worker.
+ * `chat.sent`: a saved ChatMessage without its content.
+ * Source: world. Consumer: worker.
  */
 export const ChatSentEvent = defineBusEvent(
   "chat.sent",
   "world",
-  "Một ChatMessage đã lưu. Không kèm nội dung (đề xuất), chỉ số ký tự.",
+  "A saved ChatMessage without its content.",
   {
     chatMessageId: Id,
     channel: ChatChannel,
@@ -182,6 +182,7 @@ export const ChatSentEvent = defineBusEvent(
     fileId: Id.nullable(),
     length: z.int().nonnegative(),
     mentions: ChatMentions,
+    mentionAll: z.boolean(),
   },
 );
 

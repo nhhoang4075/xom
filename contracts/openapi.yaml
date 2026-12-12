@@ -6604,6 +6604,8 @@ components:
             type: string
             format: uuid
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        mentionAll:
+          type: boolean
         fileId:
           anyOf:
             - type: string
@@ -6623,6 +6625,7 @@ components:
         - toUserId
         - text
         - mentions
+        - mentionAll
         - fileId
         - createdAt
     ChatMessageMessage:
@@ -6690,6 +6693,8 @@ components:
             type: string
             format: uuid
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        mentionAll:
+          type: boolean
         toUserId:
           type: string
           format: uuid
@@ -6773,6 +6778,8 @@ components:
                 type: string
                 format: uuid
                 pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            mentionAll:
+              type: boolean
           required:
             - chatMessageId
             - channel
@@ -6782,6 +6789,7 @@ components:
             - fileId
             - length
             - mentions
+            - mentionAll
       required:
         - busEventId
         - type
@@ -6789,7 +6797,7 @@ components:
         - t
         - spaceId
         - data
-      description: "Một ChatMessage đã lưu. Không kèm nội dung (đề xuất), chỉ số ký tự."
+      description: A saved ChatMessage without its content.
     CircleShape:
       type: object
       properties:
@@ -12616,6 +12624,8 @@ components:
             type: string
             format: uuid
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        mentionAll:
+          type: boolean
         fileId:
           anyOf:
             - type: string
@@ -12635,6 +12645,7 @@ components:
         - toUserId
         - text
         - mentions
+        - mentionAll
         - fileId
         - t
       description: ChatMessage in realtime (time is epoch ms).

@@ -664,6 +664,7 @@ describe("clientMsgId dedup and persistence", () => {
       });
       const sent = await A.waitFor("chat:message", (m) => m.chatMessage.text === "Hello @member");
       expect(sent.chatMessage.mentions).toEqual([env.b]);
+      expect(sent.chatMessage.mentionAll).toBe(false);
       expect(
         (
           await B.waitFor(
@@ -678,19 +679,136 @@ describe("clientMsgId dedup and persistence", () => {
         .from(chatMessages)
         .where(eq(chatMessages.id, sent.chatMessage.chatMessageId));
       expect(row?.mentions).toEqual([env.b]);
+      expect(row?.mentionAll).toBe(false);
       const event = await A.until(() =>
         events.find((e) => e.type === "chat.sent" && e.data.chatMessageId === sent.chatMessage.chatMessageId),
       );
       expect(event).toMatchObject({
         type: "chat.sent",
         spaceId: env.spaceId,
-        data: { mentions: [env.b], senderId: env.a, chatMessageId: sent.chatMessage.chatMessageId },
+        data: {
+          mentions: [env.b],
+          mentionAll: false,
+          senderId: env.a,
+          chatMessageId: sent.chatMessage.chatMessageId,
+        },
       });
       expect(JSON.stringify(event)).not.toContain("Hello @member");
     } finally {
       await subscription.stop();
       A.ws.close();
       B.ws.close();
+    }
+  });
+
+  test("owner mentionAll round trips through space and zone messages and chat.sent", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.owner);
+    const B = await enter(env, env.b);
+    const events: BusEvent[] = [];
+    const subscription = await worldBus.subscribe(
+      { group: `chat-mention-all-${cid()}`, consumer: "chat-mention-all", types: ["chat.sent"] },
+      async (event) => {
+        events.push(event);
+      },
+    );
+    try {
+      const spaceClientMsgId = cid();
+      A.send({
+        type: "chat:send",
+        clientMsgId: spaceClientMsgId,
+        channel: "space",
+        text: "Space @all",
+        mentionAll: true,
+      });
+      const spaceMessage = await A.waitFor("chat:message", (m) => m.chatMessage.text === "Space @all");
+      expect(spaceMessage.chatMessage.mentionAll).toBe(true);
+      expect(
+        (
+          await B.waitFor(
+            "chat:message",
+            (m) => m.chatMessage.chatMessageId === spaceMessage.chatMessage.chatMessageId,
+          )
+        ).chatMessage.mentionAll,
+      ).toBe(true);
+      await world.flush();
+      const [spaceRow] = await deps.db
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.id, spaceMessage.chatMessage.chatMessageId));
+      expect(spaceRow?.mentionAll).toBe(true);
+      const spaceEvent = await A.until(() =>
+        events.find((event) => event.type === "chat.sent" && event.data.chatMessageId === spaceRow?.id),
+      );
+      expect(spaceEvent).toMatchObject({ data: { mentionAll: true } });
+
+      await drive(A, 0, 1, () => (A.pos(A.shortId)?.y ?? 0) >= 100);
+      await drive(A, 1, 0, () => A.of("zone:entered").some((message) => message.userId === env.owner));
+      await drive(B, 0, 1, () => (B.pos(B.shortId)?.y ?? 0) >= 100);
+      await drive(B, 1, 0, () => B.of("zone:entered").some((message) => message.userId === env.b));
+
+      const zoneClientMsgId = cid();
+      A.send({
+        type: "chat:send",
+        clientMsgId: zoneClientMsgId,
+        channel: "zone",
+        text: "Zone @all",
+        mentionAll: true,
+      });
+      const zoneMessage = await A.waitFor("chat:message", (m) => m.chatMessage.text === "Zone @all");
+      expect(zoneMessage.chatMessage.mentionAll).toBe(true);
+      expect(
+        (
+          await B.waitFor(
+            "chat:message",
+            (m) => m.chatMessage.chatMessageId === zoneMessage.chatMessage.chatMessageId,
+          )
+        ).chatMessage.mentionAll,
+      ).toBe(true);
+      await world.flush();
+      const [zoneRow] = await deps.db
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.id, zoneMessage.chatMessage.chatMessageId));
+      expect(zoneRow?.mentionAll).toBe(true);
+      const zoneEvent = await A.until(() =>
+        events.find((event) => event.type === "chat.sent" && event.data.chatMessageId === zoneRow?.id),
+      );
+      expect(zoneEvent).toMatchObject({ data: { mentionAll: true } });
+    } finally {
+      await subscription.stop();
+      A.ws.close();
+      B.ws.close();
+    }
+  });
+
+  test("members and guests are forbidden from sending mentionAll", async () => {
+    const env = await mkEnv();
+    const guest = await mkUser("guest");
+    await deps.db.insert(spaceMembers).values({ spaceId: env.spaceId, userId: guest, role: "guest" });
+    const memberConnection = await enter(env, env.a);
+    const guestConnection = await enter(env, guest);
+    try {
+      for (const [connection, text] of [
+        [memberConnection, "Member @all"],
+        [guestConnection, "Guest @all"],
+      ] as const) {
+        const clientMsgId = cid();
+        connection.send({
+          type: "chat:send",
+          clientMsgId,
+          channel: "space",
+          text,
+          mentionAll: true,
+        });
+        expect(
+          (await connection.waitFor("message:rejected", (message) => message.clientMsgId === clientMsgId))
+            .code,
+        ).toBe("forbidden");
+      }
+    } finally {
+      memberConnection.ws.close();
+      guestConnection.ws.close();
     }
   });
 
@@ -948,6 +1066,19 @@ describe("direct messages", () => {
       mentions: [env.b],
     });
     expect((await A.waitFor("message:rejected", (m) => m.clientMsgId === invalidId)).code).toBe(
+      "validation_failed",
+    );
+
+    const invalidMentionAllId = cid();
+    A.send({
+      type: "chat:send",
+      clientMsgId: invalidMentionAllId,
+      channel: "dm",
+      toUserId: env.b,
+      text: "DM @all",
+      mentionAll: true,
+    });
+    expect((await A.waitFor("message:rejected", (m) => m.clientMsgId === invalidMentionAllId)).code).toBe(
       "validation_failed",
     );
 

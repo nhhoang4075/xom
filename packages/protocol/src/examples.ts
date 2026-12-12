@@ -98,6 +98,7 @@ const chatMessage = {
   toUserId: null,
   text: "Chào cả nhà",
   mentions: [ids.minh] as string[],
+  mentionAll: true,
   fileId: null,
   t: T,
 } as const;
@@ -131,6 +132,7 @@ export const clientExamples: ByType<ClientMessage> = {
     channel: "zone",
     text: "Chào cả nhà",
     mentions: [ids.minh],
+    mentionAll: true,
   },
   "focus:start": { type: "focus:start", clientMsgId: "c-0006-focus", rhythm: "25_5", label: "Ôn Giải tích" },
   "focus:stop": { type: "focus:stop", clientMsgId: "c-0007-focus" },
@@ -410,6 +412,7 @@ export const busExamples: BusByType = {
       fileId: null,
       length: 11,
       mentions: [ids.minh],
+      mentionAll: true,
     },
   },
   "collab.contributed": {

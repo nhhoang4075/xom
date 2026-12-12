@@ -6,6 +6,17 @@ type ChatChannel = (typeof CHAT_CHANNELS)[number];
 
 export type MentionMember = { role: Role; zoneAccess: ReadonlySet<string> };
 
+export function validateChatMentionAll(input: {
+  channel: ChatChannel;
+  mentionAll?: boolean;
+  role: Role;
+}): "forbidden" | "validation_failed" | null {
+  if (!(input.mentionAll ?? false)) return null;
+  if (input.channel === "dm") return "validation_failed";
+  if (input.role !== "owner" && input.role !== "admin") return "forbidden";
+  return null;
+}
+
 export function validateChatMentions(input: {
   channel: ChatChannel;
   mentions: readonly string[];
