@@ -55,6 +55,7 @@ describe("DM thread logic", () => {
       toUserId: "user-b",
       text: "Hello",
       fileId: null,
+      mentions: [],
       t: 101,
     });
     store.acknowledge("client-1", "chat-1");
