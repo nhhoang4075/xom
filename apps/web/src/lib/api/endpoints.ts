@@ -36,10 +36,10 @@ import { apiPath } from "@xom/protocol";
 import { API_URL, accessTokens, request, seg } from "#src/lib/api/client.ts";
 
 export const api = {
-  startEmail: (email: string, redirectPath?: string) =>
+  startEmail: (email: string, humanCheckToken: string, redirectPath?: string) =>
     request<void>("POST", "/auth/email/start", {
       email,
-      humanCheckToken: "dev",
+      humanCheckToken,
       ...(redirectPath ? { redirectPath } : {}),
     }),
   verifyEmail: async (token: string) => {

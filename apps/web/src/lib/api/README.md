@@ -17,7 +17,7 @@ REST client for `apps/api`.
 - A refresh happens about 60 seconds before the token expires. One tab runs one refresh at a time. Across tabs the refresh is serialised with the Web Locks API (`navigator.locks`, name `REFRESH_LOCK_NAME`), so no tab sends a cookie that was already rotated. Without Web Locks, the refresh is shared only inside the tab; the server gives a 30 second grace period for rotated refresh tokens.
 - `createSpace` sends a random `Idempotency-Key`.
 - `API_URL` comes from `NEXT_PUBLIC_API_URL` and defaults to `http://localhost:3001`.
-- `humanCheckToken` is a placeholder `dev` value; the API does not verify it yet (TODO(HumanCheck)).
+- `startEmail` sends the email sign-in form's Turnstile token as `humanCheckToken`. When `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is empty, the web app sends `dev` for the local fake HumanCheck adapter.
 
 ## Testing
 

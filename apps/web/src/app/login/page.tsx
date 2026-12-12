@@ -11,11 +11,14 @@ import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { isGoogleLoginEnabled } from "#src/lib/google-login.ts";
 import { safeNext } from "#src/lib/paths.ts";
+import { getTurnstileSiteKey, resolveHumanCheckToken } from "#src/lib/turnstile.ts";
 import { useAuth } from "#src/providers/auth.tsx";
 import { GoogleButton } from "./_components/google-button.tsx";
+import { TurnstileWidget } from "./_components/turnstile-widget.tsx";
 import styles from "./page.module.css";
 
 const RESEND_SECONDS = 60;
+const TURNSTILE_SITE_KEY = getTurnstileSiteKey(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY);
 
 export default function LoginPage() {
   const { me } = useAuth();
@@ -25,6 +28,9 @@ export default function LoginPage() {
   const [sent, setSent] = useState(false);
   const [wait, setWait] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [humanCheckToken, setHumanCheckToken] = useState<string | null>(null);
+  const [turnstileResetVersion, setTurnstileResetVersion] = useState(0);
+  const [turnstileRetryVersion, setTurnstileRetryVersion] = useState(0);
   const [error, setError] = useState<{ email: boolean; message: string } | null>(null);
 
   useEffect(() => {
@@ -49,10 +55,14 @@ export default function LoginPage() {
   }
 
   async function sendLink() {
+    const resolvedToken = resolveHumanCheckToken(TURNSTILE_SITE_KEY, humanCheckToken);
+    if (!email.trim() || !resolvedToken || busy || (sent && wait > 0)) return;
+
     setBusy(true);
     setError(null);
+    if (TURNSTILE_SITE_KEY) setHumanCheckToken(null);
     try {
-      await api.startEmail(email.trim(), next);
+      await api.startEmail(email.trim(), resolvedToken, next);
       setSent(true);
       setWait(RESEND_SECONDS);
     } catch (err) {
@@ -63,6 +73,7 @@ export default function LoginPage() {
       );
     } finally {
       setBusy(false);
+      if (TURNSTILE_SITE_KEY) setTurnstileResetVersion((version) => version + 1);
     }
   }
 
@@ -98,7 +109,25 @@ export default function LoginPage() {
           </p>
         ) : null}
         {error && !error.email ? <FormError>{error.message}</FormError> : null}
-        <Button type="submit" variant="primary" loading={busy} disabled={!email || (sent && wait > 0)}>
+        {TURNSTILE_SITE_KEY ? (
+          <TurnstileWidget
+            key={turnstileRetryVersion}
+            siteKey={TURNSTILE_SITE_KEY}
+            resetVersion={turnstileResetVersion}
+            onTokenChange={setHumanCheckToken}
+            onRetry={() => setTurnstileRetryVersion((version) => version + 1)}
+          />
+        ) : null}
+        <Button
+          type="submit"
+          variant="primary"
+          loading={busy}
+          disabled={
+            !email.trim() ||
+            !resolveHumanCheckToken(TURNSTILE_SITE_KEY, humanCheckToken) ||
+            (sent && wait > 0)
+          }
+        >
           {sent && wait > 0 ? `Gửi lại sau ${wait} giây` : "Gửi link đăng nhập"}
         </Button>
       </form>
