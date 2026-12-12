@@ -17,12 +17,18 @@ export async function submitFocusConfirmation(
     .from(focusSessions)
     .where(and(eq(focusSessions.id, input.focusSessionId), eq(focusSessions.userId, userId)));
   if (!session) throw notFound("Focus session not found.");
-  await deps.eventBus.publish({
-    busEventId: deps.ids.uuid(),
-    type: "focus.confirmed",
-    v: BUS_EVENT_VERSION,
-    t: deps.clock.now().getTime(),
-    spaceId: null,
-    data: { focusSessionId: session.id, checkId: input.checkId, userId },
-  });
+  await deps.eventBus.publish(
+    {
+      busEventId: deps.ids.uuid(),
+      type: "focus.confirmed",
+      v: BUS_EVENT_VERSION,
+      t: deps.clock.now().getTime(),
+      spaceId: null,
+      data: { focusSessionId: session.id, checkId: input.checkId, userId },
+    },
+    {
+      deduplicate: true,
+      deduplicationKey: `focus-confirm:${session.id}:${input.checkId}`,
+    },
+  );
 }

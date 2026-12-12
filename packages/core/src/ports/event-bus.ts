@@ -14,7 +14,10 @@ export type EventBusHandle = {
   stop(): Promise<void>;
 };
 
-export type EventBusPublishOptions = { deduplicate?: boolean };
+export type EventBusPublishOptions = {
+  deduplicate?: boolean;
+  deduplicationKey?: string;
+};
 
 export interface EventBus {
   publish(event: BusEvent, options?: EventBusPublishOptions): Promise<void>;

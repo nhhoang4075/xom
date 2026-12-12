@@ -200,9 +200,11 @@ describe("api over HTTP", () => {
       });
       expect((await owner.http(path, { ...input, json: { focusSessionId } })).status).toBe(400);
       expect(await owner.http(path, input)).toMatchObject({ status: 204, body: null });
+      expect(await owner.http(path, input)).toMatchObject({ status: 204, body: null });
       expect(received).toMatchObject([
         { type: "focus.confirmed", data: { focusSessionId, checkId, userId } },
       ]);
+      expect(received).toHaveLength(1);
     } finally {
       await sub.stop();
     }
