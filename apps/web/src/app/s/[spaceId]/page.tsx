@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
-import type { Member, Space, UserSummary } from "@xom/protocol";
+import type { Member, Space, TableTennisMatch, UserSummary } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -61,6 +61,7 @@ import { LoadingCover } from "./_components/loading-cover.tsx";
 import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
 import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
+import { TableTennisDialog } from "./_components/table-tennis-dialog.tsx";
 import { useDirectMessageQuery } from "./_components/use-direct-message-query.ts";
 import { WorldMap } from "./_components/world-map.tsx";
 import styles from "./space-screen.module.css";
@@ -77,6 +78,9 @@ export default function SpacePage() {
   const [dmTarget, setDmTarget] = useState<{ user: UserSummary; nonce: number } | null>(null);
   const clientRef = useRef<WorldClient | null>(null);
   const heldKeys = useMemo(() => new HeldKeys(), []);
+  const [tableTennis, setTableTennis] = useState<TableTennisMatch | null>(null);
+  const tableTennisRef = useRef<TableTennisMatch | null>(null);
+  const pendingTableTennisLeave = useRef<string | null>(null);
   const mediaSession = useMemo(
     () =>
       new MediaSession({
@@ -94,7 +98,7 @@ export default function SpacePage() {
       new TickRunner({
         clock: model.clock,
         lead: model.lead,
-        intent: () => steer(heldKeys.intent(), model.autoWalk),
+        intent: () => (tableTennisRef.current ? { dx: 0, dy: 0 } : steer(heldKeys.intent(), model.autoWalk)),
         send: ({ tick, dx, dy }) => clientRef.current?.move(tick, dx, dy) ?? false,
         record: (tick, input, now) => model.predictor?.record(tick, input, now),
       }),
@@ -127,6 +131,32 @@ export default function SpacePage() {
   const hudHiddenNow = useRef(hudHidden);
   hudHiddenNow.current = hudHidden;
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
+  const updateTableTennis = useCallback(
+    (match: TableTennisMatch | null) => {
+      tableTennisRef.current = match;
+      setTableTennis(match);
+      if (match) {
+        heldKeys.releaseAll();
+        model.autoWalk.cancel();
+      }
+    },
+    [heldKeys, model],
+  );
+  const leaveTableTennis = useCallback(() => {
+    const match = tableTennisRef.current;
+    if (match && match.phase !== "ended") {
+      const matchId = match.matchId;
+      pendingTableTennisLeave.current = matchId;
+      clientRef.current?.send({ type: "table_tennis:leave", matchId });
+    }
+    updateTableTennis(null);
+    requestAnimationFrame(focusMap);
+  }, [focusMap, updateTableTennis]);
+  const aimTableTennis = useCallback(
+    (matchId: string, x: number) =>
+      clientRef.current?.send({ type: "table_tennis:aim", matchId, x }) ?? false,
+    [],
+  );
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
   const startDm = useCallback(
     (user: UserSummary) => {
@@ -208,8 +238,27 @@ export default function SpacePage() {
   }, [model, templateKey]);
   useEffect(() => {
     if (!me) return;
+    updateTableTennis(null);
+    pendingTableTennisLeave.current = null;
     const client = new WorldClient(spaceId, {
       onMessage: (msg) => {
+        if (msg.type === "table_tennis:state") {
+          if (msg.match && pendingTableTennisLeave.current === msg.match.matchId) {
+            if (msg.match.phase === "ended") pendingTableTennisLeave.current = null;
+            return;
+          }
+          pendingTableTennisLeave.current = null;
+          if (!msg.match && tableTennisRef.current) requestAnimationFrame(focusMap);
+          updateTableTennis(msg.match);
+          return;
+        }
+        if (msg.type === "message:rejected" && msg.refType === "table_tennis:join") {
+          toast.info(
+            msg.code === "conflict"
+              ? "Bàn đang có trận hoặc chỗ này đã có người"
+              : "Hãy đứng ở một đầu bàn bóng bàn để chơi",
+          );
+        }
         const change = model.apply(msg, performance.now());
         mediaSession.handleMessage(msg);
         if (msg.type === "chat:message") observeChat(msg.chatMessage.senderId, model.selfUserId);
@@ -263,6 +312,13 @@ export default function SpacePage() {
             toastRef.current.info(notificationText(notification));
         }
         if (msg.type === "space:snapshot") {
+          if (tableTennisRef.current)
+            requestAnimationFrame(() => {
+              if (!tableTennisRef.current) focusMap();
+            });
+          updateTableTennis(null);
+          if (pendingTableTennisLeave.current)
+            client.send({ type: "table_tennis:leave", matchId: pendingTableTennisLeave.current });
           dmStore.setSelfUserId(model.selfUserId);
           tickRunner.resync();
         }
@@ -310,6 +366,9 @@ export default function SpacePage() {
     rerender,
     observeChat,
     dmStore,
+    updateTableTennis,
+    focusMap,
+    toast,
     queryClient,
     updateChangePositionCooldownUntil,
   ]);
@@ -367,6 +426,11 @@ export default function SpacePage() {
     (item: MapInteractable) => {
       if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
       if (item.function === "whiteboard") return void openWhiteboard(item.templateObjectKey);
+      if (item.function === "table_tennis") {
+        pendingTableTennisLeave.current = null;
+        clientRef.current?.send({ type: "table_tennis:join", tableKey: item.interactableKey });
+        return;
+      }
       toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
     },
     [model, toast, openWhiteboard],
@@ -435,6 +499,17 @@ export default function SpacePage() {
           {bandText || (knocksForMe.length > 0 && zone ? formatKnockSummary(knocksForMe, zone.name) : "")}
         </div>
         {bandText ? <ConnectionNotice text={bandText} /> : null}
+        {tableTennis ? (
+          <TableTennisDialog
+            key={tableTennis.matchId}
+            match={tableTennis}
+            userId={me.userId}
+            connected={status === "open"}
+            onAim={aimTableTennis}
+            onLeave={leaveTableTennis}
+            onRematch={(matchId) => clientRef.current?.send({ type: "table_tennis:rematch", matchId })}
+          />
+        ) : null}
         <HudFrame
           hidden={hudHidden}
           panelOpen={panel !== null}
@@ -499,6 +574,7 @@ export default function SpacePage() {
                   }))}
                   zoneName={zone.name}
                   now={now}
+                  shortcuts={!tableTennis}
                   onAnswer={(userId, accept) => clientRef.current?.answerKnock(userId, accept)}
                 />
               ) : null}

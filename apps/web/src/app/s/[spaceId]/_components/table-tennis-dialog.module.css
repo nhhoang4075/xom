@@ -1,0 +1,422 @@
+.game {
+  display: grid;
+  gap: var(--xom-space-3);
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--xom-space-2);
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border-radius: var(--xom-radius-lg);
+  background: var(--xom-color-bg-subtle);
+}
+
+.player {
+  display: grid;
+  gap: var(--xom-space-1_5);
+  min-width: 0;
+}
+
+.player[data-side="self"] {
+  justify-items: start;
+}
+
+.player[data-side="opponent"] {
+  justify-items: end;
+}
+
+.playerHead {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-1_5);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.name {
+  overflow: hidden;
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+  line-height: var(--xom-text-sm-lh);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player[data-side="opponent"] .name {
+  color: var(--xom-color-text-muted);
+}
+
+.serveDot {
+  flex: none;
+  width: var(--xom-space-2);
+  height: var(--xom-space-2);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-coin);
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--xom-duration-fast) var(--xom-ease-out),
+    transform var(--xom-duration-fast) var(--xom-ease-spring);
+}
+
+.player[data-serving] .serveDot {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.pips {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-0_5);
+}
+
+.player[data-side="opponent"] .pips {
+  flex-direction: row-reverse;
+}
+
+.pip {
+  width: var(--xom-space-1_5);
+  height: var(--xom-space-1_5);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-border-strong);
+  opacity: 0.45;
+  transition:
+    background-color var(--xom-duration-fast) var(--xom-ease-out),
+    opacity var(--xom-duration-fast) var(--xom-ease-out);
+}
+
+.player[data-side="self"] .pip[data-filled] {
+  background: var(--xom-color-accent);
+  opacity: 1;
+}
+
+.player[data-side="opponent"] .pip[data-filled] {
+  background: var(--xom-color-primary);
+  opacity: 1;
+}
+
+.scores {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  padding: var(--xom-space-1) var(--xom-space-2);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-surface);
+}
+
+.points {
+  min-width: 1.25em;
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-2xl);
+  font-weight: var(--xom-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+.points[data-side="self"] {
+  color: var(--xom-color-accent);
+}
+
+.points[data-side="opponent"] {
+  color: var(--xom-color-text);
+}
+
+.divider {
+  width: 1px;
+  height: var(--xom-space-5);
+  background: var(--xom-color-border);
+}
+
+.tray {
+  display: grid;
+  justify-items: center;
+  padding: var(--xom-space-3) var(--xom-space-4);
+  border-radius: var(--xom-radius-lg);
+  background: var(--xom-color-bg-subtle);
+}
+
+.playArea {
+  position: relative;
+  display: grid;
+  gap: var(--xom-space-3);
+  width: min(100%, clamp(13rem, 44dvh, 19rem));
+  touch-action: none;
+}
+
+.game[data-result] .playArea {
+  width: min(100%, clamp(11rem, 38dvh, 16rem));
+}
+
+.court {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 8;
+  border: 1.5px solid color-mix(in srgb, var(--xom-color-success) 42%, var(--xom-color-border-strong));
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-success-soft);
+  isolation: isolate;
+}
+
+.playArea:has(.control:focus-visible) .court {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 3px;
+}
+
+.markings {
+  position: absolute;
+  inset: var(--xom-space-2);
+  border: 1px solid color-mix(in srgb, var(--xom-color-success) 32%, transparent);
+  border-radius: var(--xom-radius-xs);
+  pointer-events: none;
+}
+
+.markings::before {
+  position: absolute;
+  inset: 0 50% 0 auto;
+  border-left: 1px solid color-mix(in srgb, var(--xom-color-success) 24%, transparent);
+  content: "";
+}
+
+.net {
+  position: absolute;
+  inset: 50% calc(-1 * var(--xom-space-3)) auto;
+  height: 2px;
+  transform: translateY(-50%);
+  background: repeating-linear-gradient(90deg, var(--xom-color-border-control) 0 4px, transparent 4px 7px);
+}
+
+.net::before,
+.net::after {
+  position: absolute;
+  top: 50%;
+  width: var(--xom-space-1_5);
+  height: var(--xom-space-2);
+  border-radius: var(--xom-radius-xs);
+  background: var(--xom-color-border-control);
+  transform: translateY(-50%);
+  content: "";
+}
+
+.net::before {
+  left: calc(-1 * var(--xom-space-0_5));
+}
+
+.net::after {
+  right: calc(-1 * var(--xom-space-0_5));
+}
+
+.paddle {
+  position: absolute;
+  height: 10px;
+  border: 2px solid var(--xom-color-surface);
+  border-radius: var(--xom-radius-full);
+  transform: translateX(-50%);
+  transition: left 67ms linear;
+  box-shadow: var(--xom-shadow-xs);
+}
+
+.paddle[data-side="opponent"] {
+  top: var(--xom-space-1);
+  background: var(--xom-color-primary);
+}
+
+.paddle[data-side="self"] {
+  bottom: var(--xom-space-1);
+  background: var(--xom-color-accent);
+}
+
+.ball {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--xom-color-surface);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-coin);
+  box-shadow: var(--xom-shadow-xs);
+  transform: translate(-50%, -50%);
+  transition:
+    left 67ms linear,
+    top 67ms linear;
+}
+
+.status {
+  position: absolute;
+  inset: 0 var(--xom-space-2);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  text-align: center;
+}
+
+.statusPill {
+  max-width: 100%;
+  padding: var(--xom-space-1_5) var(--xom-space-3);
+  border: 1px solid var(--xom-color-hud-border);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-hud);
+  backdrop-filter: blur(var(--xom-blur-hud));
+  color: var(--xom-color-text);
+  box-shadow: var(--xom-shadow-sm);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.statusPill[data-tone="win"] {
+  border-color: color-mix(in srgb, var(--xom-color-success) 35%, transparent);
+  background: var(--xom-color-success-soft);
+  color: var(--xom-color-success-text);
+}
+
+.statusPill[data-tone="warn"] {
+  border-color: color-mix(in srgb, var(--xom-color-warning) 35%, transparent);
+  background: var(--xom-color-warning-soft);
+  color: var(--xom-color-warning-text);
+}
+
+.rail {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: var(--xom-size-control-lg);
+  padding-inline: var(--xom-space-2);
+  overflow: hidden;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-surface);
+  pointer-events: none;
+}
+
+.railTrack {
+  width: 100%;
+  height: var(--xom-space-1);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-bg-subtle);
+}
+
+.railThumb {
+  position: absolute;
+  top: 50%;
+  height: var(--xom-space-5);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-accent);
+  opacity: 0.22;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity var(--xom-duration-fast) var(--xom-ease-out),
+    height var(--xom-duration-fast) var(--xom-ease-out);
+}
+
+.playArea[data-active] .railThumb {
+  opacity: 0.72;
+}
+
+.playArea[data-dragging] .railThumb {
+  height: var(--xom-space-6);
+  opacity: 1;
+}
+
+.control {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+.playArea[data-active] .control {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.rematch {
+  width: 100%;
+}
+
+@media (max-width: 640px) {
+  .game {
+    gap: var(--xom-space-2);
+  }
+
+  .tray {
+    padding: var(--xom-space-2) var(--xom-space-3);
+  }
+
+  .playArea {
+    gap: var(--xom-space-2);
+    width: min(100%, clamp(13rem, 50dvh, 18.5rem));
+  }
+}
+
+@media (max-height: 32rem) and (orientation: landscape) {
+  .game {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--xom-space-3);
+  }
+
+  .scoreboard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--xom-space-2);
+  }
+
+  .player[data-side="opponent"] {
+    justify-items: start;
+  }
+
+  .player[data-side="opponent"] .playerHead {
+    flex-direction: row-reverse;
+  }
+
+  .player[data-side="opponent"] .pips {
+    flex-direction: row;
+  }
+
+  .scores {
+    justify-content: center;
+  }
+
+  .tray {
+    padding: var(--xom-space-2) var(--xom-space-3);
+  }
+
+  .playArea {
+    gap: var(--xom-space-1_5);
+    width: clamp(6.5rem, 31dvh, 9.5rem);
+  }
+
+  .game[data-result] .playArea {
+    width: clamp(5.5rem, 24dvh, 8rem);
+  }
+
+  .rail {
+    height: var(--xom-size-control-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root:not([data-motion="normal"])) .paddle,
+  :global(:root:not([data-motion="normal"])) .ball,
+  :global(:root:not([data-motion="normal"])) .serveDot,
+  :global(:root:not([data-motion="normal"])) .pip,
+  :global(:root:not([data-motion="normal"])) .railThumb {
+    transition: none;
+  }
+}
+
+:global(:root[data-motion="reduce"]) .paddle,
+:global(:root[data-motion="reduce"]) .ball,
+:global(:root[data-motion="reduce"]) .serveDot,
+:global(:root[data-motion="reduce"]) .pip,
+:global(:root[data-motion="reduce"]) .railThumb {
+  transition: none;
+}

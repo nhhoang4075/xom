@@ -93,6 +93,12 @@ export function createMessageHandler({
   };
 
   const handleJoined = async (conn: Conn, rt: SpaceRuntime, msg: ClientMessage) => {
+    if (msg.type === "table_tennis:join") {
+      for (const other of runtimes.ready.values()) {
+        if (other !== rt && other.sim.hasTableTennisSeat(conn.userId))
+          return reject(conn, msg.type, "conflict");
+      }
+    }
     const clientMsgId = "clientMsgId" in msg ? msg.clientMsgId : undefined;
     if (UNIMPLEMENTED.has(msg.type))
       return reject(conn, msg.type, "unavailable", { clientMsgId, detail: "not implemented yet" });
