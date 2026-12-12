@@ -569,7 +569,7 @@
   }
 
   .rail {
-    height: var(--xom-size-control-md);
+    height: var(--xom-size-control-lg);
   }
 }
 
@@ -609,9 +609,13 @@
   }
 
   :global(:root:not([data-motion="normal"])) .paddle,
-  :global(:root:not([data-motion="normal"])) .ball::after,
+  :global(:root:not([data-motion="normal"])) .ball::after {
+    animation: none;
+  }
+
   :global(:root:not([data-motion="normal"])) .bounceRing {
     animation: none;
+    opacity: 1;
   }
 }
 
@@ -625,7 +629,11 @@
 }
 
 :global(:root[data-motion="reduce"]) .paddle,
-:global(:root[data-motion="reduce"]) .ball::after,
+:global(:root[data-motion="reduce"]) .ball::after {
+  animation: none;
+}
+
 :global(:root[data-motion="reduce"]) .bounceRing {
   animation: none;
+  opacity: 1;
 }
