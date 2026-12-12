@@ -175,7 +175,7 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
       await tx.insert(schema.spaces).values({
         id: spaceB,
         name: "Space B",
-        templateKey: "team_office",
+        templateKey: "club_house",
         visibility: "private",
         createdBy: userId,
       });
@@ -183,8 +183,8 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
       await tx.insert(schema.zones).values({
         id: zoneB,
         spaceId: spaceB,
-        zoneKey: "meeting-b",
-        name: "Meeting B",
+        zoneKey: "meeting-a",
+        name: "Meeting A",
         privacy: "open",
         mode: "talk",
       });
@@ -274,9 +274,16 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
 
     const runtimeB = runtimes.ready.get(spaceB);
     if (!runtimeB) throw new Error("space B runtime missing");
-    for (let tick = 1; tick <= 20; tick++) {
-      await handle(connB, { type: "avatar:move", tick, dx: 0, dy: -1, dir: "up" });
-      nowMs += 1000 / 15;
+    const movementStartedAt = nowMs;
+    for (let tick = 1; tick <= 120 && !runtimeB.sim.occupantsOf(zoneB).includes(userId); tick++) {
+      const inCorridor = (runtimeB.sim.avatarOf(userId)?.y ?? 0) >= 100;
+      await handle(
+        connB,
+        inCorridor
+          ? { type: "avatar:move", tick, dx: 1, dy: 0, dir: "right" }
+          : { type: "avatar:move", tick, dx: 0, dy: 1, dir: "down" },
+      );
+      nowMs = movementStartedAt + Math.round(tick * TICK_MS);
       runtimes.emit(runtimeB, runtimeB.sim.tick(nowMs), nowMs);
     }
     expect(runtimeB.sim.occupantsOf(zoneB)).toContain(userId);
@@ -307,13 +314,10 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
       focusSession: { rhythm: "free", zoneRhythmZoneId: null },
     });
 
-    const runtimeA = runtimes.ready.get(spaceA);
-    if (!runtimeA) throw new Error("space A runtime missing");
     nowMs += 60 * 60_000;
     runtimes.emit(runtimeB, runtimeB.sim.tick(nowMs), nowMs);
     const pendingCheck = inbox.get(connB)?.find((m) => m.type === "focus:check");
-    if (!pendingCheck || pendingCheck.type !== "focus:check")
-      throw new Error("focus check not routed to tab B");
+    if (!pendingCheck) throw new Error("focus check not routed to tab B");
 
     nowMs += 60_000;
     await handle(connA, {
@@ -337,7 +341,7 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
       clientMsgId: "22222222-2222-7222-8222-222222222222",
       rhythm: "25_5",
     });
-    const replacedEnded = inbox.get(connA)?.find((m) => m.type === "focus:ended");
+    const replacedEnded = inbox.get(connA)?.find((m) => m.type === "focus:ended" && m.reason === "replaced");
     expect(replacedEnded).toMatchObject({ type: "focus:ended", reason: "replaced", focusedMinutes: 15 });
 
     nowMs += 25 * 60_000;
