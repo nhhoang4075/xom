@@ -31,12 +31,12 @@ describe("assets-publish", () => {
     const dir = makeTempDir();
     mkdirSync(join(dir, "team_office/items"), { recursive: true });
     mkdirSync(join(dir, "avatars/body"), { recursive: true });
-    mkdirSync(join(dir, "avatars/hair"), { recursive: true });
+    mkdirSync(join(dir, "avatars/outfit"), { recursive: true });
     writeFileSync(join(dir, ".DS_Store"), "ignored");
     writeFileSync(join(dir, "team_office-floor.png"), new Uint8Array([137, 80, 78, 71]));
     writeFileSync(join(dir, "team_office/items/desk.png"), new Uint8Array([1, 2, 3]));
     writeFileSync(join(dir, "avatars/body/skin-01.png"), new Uint8Array([4, 5]));
-    writeFileSync(join(dir, "avatars/hair/short.webp"), new Uint8Array([6, 7]));
+    writeFileSync(join(dir, "avatars/outfit/short.png"), new Uint8Array([6, 7]));
 
     const puts: { key: string; body: Uint8Array; options: PutObjectOptions }[] = [];
     const store: Pick<ObjectStore, "put"> = {
@@ -48,13 +48,13 @@ describe("assets-publish", () => {
     const { uploaded } = await publishWorldAssets({ dir, store });
     expect(uploaded).toEqual([
       "world/avatars/body/skin-01.png",
-      "world/avatars/hair/short.webp",
+      "world/avatars/outfit/short.png",
       "world/team_office-floor.png",
       "world/team_office/items/desk.png",
     ]);
     expect(puts.map((p) => [p.key, p.options])).toEqual([
       ["world/avatars/body/skin-01.png", { contentType: "image/png", cacheControl: ASSETS_CACHE_CONTROL }],
-      ["world/avatars/hair/short.webp", { contentType: "image/webp", cacheControl: ASSETS_CACHE_CONTROL }],
+      ["world/avatars/outfit/short.png", { contentType: "image/png", cacheControl: ASSETS_CACHE_CONTROL }],
       ["world/team_office-floor.png", { contentType: "image/png", cacheControl: ASSETS_CACHE_CONTROL }],
       ["world/team_office/items/desk.png", { contentType: "image/png", cacheControl: ASSETS_CACHE_CONTROL }],
     ]);
@@ -74,6 +74,23 @@ describe("assets-publish", () => {
     await expect(publishWorldAssets({ dir: join(empty, "missing"), store })).rejects.toThrow(
       "does not exist",
     );
+  });
+
+  test("rejects unsupported paths before the first upload", async () => {
+    const dir = makeTempDir();
+    mkdirSync(join(dir, "avatars/shoes"), { recursive: true });
+    writeFileSync(join(dir, "team_office-floor.png"), new Uint8Array([1]));
+    writeFileSync(join(dir, "avatars/shoes/boot.png"), new Uint8Array([2]));
+    writeFileSync(join(dir, "unexpected.txt"), new Uint8Array([3]));
+    const puts: string[] = [];
+    const store: Pick<ObjectStore, "put"> = {
+      async put(key) {
+        puts.push(key);
+      },
+    };
+
+    await expect(publishWorldAssets({ dir, store })).rejects.toThrow("Unsupported world asset paths");
+    expect(puts).toEqual([]);
   });
 
   test("CLI output never prints credentials", async () => {

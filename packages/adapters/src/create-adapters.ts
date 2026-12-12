@@ -117,6 +117,9 @@ export function createR2ObjectStore(
   const accessKeyId = need(env, "R2_ACCESS_KEY_ID", "when OBJECT_STORE=r2");
   const secretAccessKey = requireSecret(env, "R2_SECRET_ACCESS_KEY");
   const bucket = need(env, bucketEnv, `when using R2 (${bucketEnv})`);
+  if (env.R2_BUCKET?.trim() && env.R2_ASSETS_BUCKET?.trim() === env.R2_BUCKET.trim()) {
+    throw new Error("R2_ASSETS_BUCKET must differ from R2_BUCKET");
+  }
   return new R2ObjectStore({
     accountId,
     accessKeyId,

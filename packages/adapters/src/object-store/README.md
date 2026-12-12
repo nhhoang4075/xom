@@ -24,7 +24,8 @@ Purpose: store uploaded files behind presigned PUT URLs, serve private files beh
 - Used when `OBJECT_STORE=r2` (or by `bun run assets:publish` through `createR2ObjectStore`).
 - Uses `@aws-sdk/client-s3` with `region: "auto"`, `forcePathStyle: true` and endpoint `https://{accountId}.r2.cloudflarestorage.com` (overridable via `R2_ENDPOINT`).
 - `presignPut` and `presignGet` sign SigV4 URLs with `@aws-sdk/s3-request-presigner`, binding `Content-Type` on upload and `ResponseContentType` / `ResponseContentDisposition` on download.
-- `readHead` uses a `Range: bytes=0-(maxBytes-1)` `GetObjectCommand` and returns an empty `Uint8Array` on HTTP 416 (`InvalidRange`) for 0-byte objects and `null` on 404.
+- Presigned PUTs disable optional SDK checksum calculation and bind `Content-Type` into SigV4. Only `NoSuchKey` and `NotFound` count as a missing object; generic HTTP 404 errors propagate.
+- `readHead` uses a `Range: bytes=0-(maxBytes-1)` `GetObjectCommand` and returns an empty `Uint8Array` on HTTP 416 (`InvalidRange`) for 0-byte objects and `null` only for `NoSuchKey` / `NotFound`.
 - `put` uploads a `Uint8Array` with `ContentType` and optional `CacheControl`.
 - `createR2ObjectStore` fails closed when `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (`requireSecret`) or the bucket env var (`R2_BUCKET` or `R2_ASSETS_BUCKET`) is missing.
 

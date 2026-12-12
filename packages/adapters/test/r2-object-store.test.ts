@@ -123,13 +123,23 @@ describe("R2ObjectStore", () => {
   );
 
   test("presignPut and presignGet produce SigV4 R2 path-style URLs with expiry and response headers", async () => {
-    const { store, clock } = createMockR2Store(new FakeClock(new Date("2026-12-10T10:00:00Z")));
+    const clock = new FakeClock(new Date("2026-12-10T10:00:00Z"));
+    const store = new R2ObjectStore({
+      accountId: "acct-test",
+      accessKeyId: "test-access-key-id",
+      secretAccessKey: "test-secret-access-key-0123456789abcdef",
+      bucket: "xom-test-bucket",
+      clock,
+    });
     const put = await store.presignPut("users/u1/photo/p1.webp", "image/webp", 2_000_000, 300);
     const putUrl = new URL(put.url);
     expect(putUrl.origin).toBe("https://acct-test.r2.cloudflarestorage.com");
     expect(putUrl.pathname).toBe("/xom-test-bucket/users/u1/photo/p1.webp");
     expect(putUrl.searchParams.get("X-Amz-Algorithm")).toBe("AWS4-HMAC-SHA256");
     expect(putUrl.searchParams.get("X-Amz-Expires")).toBe("300");
+    expect(putUrl.searchParams.get("X-Amz-SignedHeaders")).toBe("content-type;host");
+    expect(putUrl.searchParams.has("x-amz-checksum-crc32")).toBe(false);
+    expect(putUrl.searchParams.has("x-amz-sdk-checksum-algorithm")).toBe(false);
     expect(put.headers).toEqual({ "Content-Type": "image/webp" });
 
     const get = await store.presignGet("spaces/s1/files/report.pdf", {
@@ -197,5 +207,41 @@ describe("R2ObjectStore", () => {
     );
     expect(assetsStore.bucket).toBe("xom-assets");
     expect(assetsStore.endpoint).toBe("https://r2.local");
+    expect(() =>
+      createR2ObjectStore({ ...base, R2_ASSETS_BUCKET: base.R2_BUCKET }, new FakeClock(), "R2_ASSETS_BUCKET"),
+    ).toThrow("R2_ASSETS_BUCKET must differ from R2_BUCKET");
+    expect(() => createObjectStore({ ...base, R2_ASSETS_BUCKET: base.R2_BUCKET }, new FakeClock())).toThrow(
+      "R2_ASSETS_BUCKET must differ from R2_BUCKET",
+    );
+  });
+
+  test("only treats NoSuchKey and NotFound as missing objects", async () => {
+    const client = new S3Client({
+      region: "auto",
+      endpoint: "https://acct-test.r2.cloudflarestorage.com",
+      forcePathStyle: true,
+      credentials: {
+        accessKeyId: "test-access-key-id",
+        secretAccessKey: "test-secret-access-key-0123456789abcdef",
+      },
+    });
+    const store = new R2ObjectStore({
+      accountId: "acct-test",
+      accessKeyId: "test-access-key-id",
+      secretAccessKey: "test-secret-access-key-0123456789abcdef",
+      bucket: "xom-test-bucket",
+      client,
+    });
+    const wrongBucket = Object.assign(new Error("bucket not found"), {
+      name: "S3ServiceException",
+      $metadata: { httpStatusCode: 404 },
+    });
+    client.send = (async () => {
+      throw wrongBucket;
+    }) as typeof client.send;
+
+    await expect(store.head("users/u1/photo/p1.webp")).rejects.toBe(wrongBucket);
+    await expect(store.readHead("users/u1/photo/p1.webp", 16)).rejects.toBe(wrongBucket);
+    await expect(store.delete("users/u1/photo/p1.webp")).rejects.toBe(wrongBucket);
   });
 });

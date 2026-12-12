@@ -7,8 +7,8 @@ Purpose: developer tools for the Xóm repo, run from the root `package.json`: lo
 | File | Command | What it does |
 |---|---|---|
 | `dev.ts` | `bun run dev` | Starts `apps/api`, `apps/world`, `apps/collab` and `apps/web` together with safe local defaults, and a dev mailbox page |
-| `assets-publish.ts` | `bun run assets:publish` | Uploads the baked sprite sheets in `apps/web/public/world/` to the R2 bucket `R2_ASSETS_BUCKET` under the `world/` prefix with `Cache-Control: public, max-age=3600` |
-| `assets-publish.test.ts` | `bun test scripts` | Offline tests for `assets-publish.ts` (key prefix, content types, cache control, empty folder refusal, no credential logging) |
+| `assets-publish.ts` | `bun run assets:publish` | Uploads only `team_office-*.png`, `team_office/items/*.png` and `avatars/<layer>/*.png` from `apps/web/public/world/` to `R2_ASSETS_BUCKET` under `world/`; validates every key before uploading and sets `Cache-Control: public, max-age=3600` |
+| `assets-publish.test.ts` | `bun test scripts` | Offline tests for accepted asset paths, validation before upload, content types, cache control, empty folder refusal and credential redaction |
 | `code-map.ts` | `bun run code-map` | Writes `docs/code/symbols.html`: every exported symbol of `apps/*` and `packages/*`, with the file description from the folder README |
 | `design-server.ts` | `bun run design` | Serves the `design/` tools on http://127.0.0.1:4399 (with the private art folder) and saves the drawing tool straight into the repo: `PUT /api/collision-export` writes `design/collision-export.team_office.json`, then runs the map generator, the formatter and `maps:build` |
 | `gen-team-office-map.ts` | `bun run scripts/gen-team-office-map.ts` | Generates `packages/core/src/sim/maps/team-office.data.ts` from the design files, including the door bindings and the built-in items (`team-office-data.ts`: `buildBuiltinItems`, `bindTemplateObjects`, `itemTile`) |

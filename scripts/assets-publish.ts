@@ -15,6 +15,12 @@ const MIME_BY_EXT: Record<string, string> = {
   ".json": "application/json",
 };
 
+const ALLOWED_ASSET_PATHS = [
+  /^team_office-[^/]+\.png$/,
+  /^team_office\/items\/[^/]+\.png$/,
+  /^avatars\/(?:body|outfit|hair)\/[^/]+\.png$/,
+];
+
 export function contentTypeFor(filePath: string): string {
   return MIME_BY_EXT[extname(filePath).toLowerCase()] ?? "application/octet-stream";
 }
@@ -40,6 +46,10 @@ export function collectAssetFiles(rootDir: string): string[] {
   files.sort();
   if (files.length === 0) {
     throw new Error(`Assets directory is empty: ${rootDir}. Run "bun run assets:build" first.`);
+  }
+  const invalidFiles = files.filter((file) => !ALLOWED_ASSET_PATHS.some((pattern) => pattern.test(file)));
+  if (invalidFiles.length > 0) {
+    throw new Error(`Unsupported world asset paths: ${invalidFiles.join(", ")}`);
   }
   return files;
 }

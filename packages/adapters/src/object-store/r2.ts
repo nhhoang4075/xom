@@ -27,22 +27,20 @@ export interface R2ObjectStoreOptions {
   client?: S3Client;
 }
 
-function httpStatus(err: unknown): number | undefined {
-  return (err as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
-}
-
-function errorName(err: unknown): string | undefined {
-  return (err as { name?: string })?.name;
+function errorCodes(err: unknown): (string | undefined)[] {
+  const value = err as { name?: string; Code?: string; code?: string };
+  return [value?.name, value?.Code, value?.code];
 }
 
 function isNotFound(err: unknown): boolean {
-  const code = httpStatus(err);
-  const name = errorName(err);
-  return code === 404 || name === "NotFound" || name === "NoSuchKey";
+  return errorCodes(err).some((code) => code === "NotFound" || code === "NoSuchKey");
 }
 
 function isInvalidRange(err: unknown): boolean {
-  return httpStatus(err) === 416 || errorName(err) === "InvalidRange";
+  return (
+    (err as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode === 416 ||
+    errorCodes(err).includes("InvalidRange")
+  );
 }
 
 export class R2ObjectStore implements ObjectStore {
@@ -64,6 +62,8 @@ export class R2ObjectStore implements ObjectStore {
         region: "auto",
         endpoint: this.endpoint,
         forcePathStyle: true,
+        requestChecksumCalculation: "WHEN_REQUIRED",
+        responseChecksumValidation: "WHEN_REQUIRED",
         credentials: {
           accessKeyId: options.accessKeyId,
           secretAccessKey: options.secretAccessKey,
@@ -83,7 +83,10 @@ export class R2ObjectStore implements ObjectStore {
       Key: key,
       ContentType: contentType,
     });
-    const url = await getSignedUrl(this.client, command, { expiresIn: ttlSeconds });
+    const url = await getSignedUrl(this.client, command, {
+      expiresIn: ttlSeconds,
+      signableHeaders: new Set(["content-type"]),
+    });
     return {
       url,
       headers: {
