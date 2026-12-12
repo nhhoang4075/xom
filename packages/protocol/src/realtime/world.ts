@@ -22,7 +22,7 @@ import {
   ZoneRhythm,
 } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
-import { defineMessage, perSecond } from "./define.ts";
+import { ClientMsgId, defineMessage, perSecond } from "./define.ts";
 
 export const ShortId = z.int().min(0).max(65_535);
 
@@ -152,6 +152,17 @@ export const AvatarMove = defineMessage(
     direction: "c2s",
     summary: "Movement intent (direction + tick). At most 20 times per second.",
     rate: perSecond(20),
+  },
+);
+
+export const AvatarUnstuck = defineMessage(
+  "avatar:unstuck",
+  { clientMsgId: ClientMsgId },
+  {
+    direction: "c2s",
+    summary: "Ask the server to move the avatar to a free lobby spawn position.",
+    rate: { max: 1, perMs: 10_000 },
+    ack: true,
   },
 );
 

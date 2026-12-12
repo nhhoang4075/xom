@@ -15,6 +15,9 @@
       "$ref": "AvatarMoveMessage.json"
     },
     {
+      "$ref": "AvatarUnstuckMessage.json"
+    },
+    {
       "$ref": "CameraViewMessage.json"
     },
     {

@@ -168,6 +168,10 @@ export class WorldModel {
     return this.autoWalk.walkTo(point);
   }
 
+  unstuck(): void {
+    this.autoWalk.cancel();
+  }
+
   private walkContext(): PathContext | null {
     if (!this.map || !this.predictor || !this.ready) return null;
     return pathContext<ClientDoorSubject>({
@@ -337,6 +341,8 @@ export class WorldModel {
         for (const [shortId, x, y, elevation, state] of msg.avatars) {
           const a = this.avatars.get(shortId);
           if (!a) continue;
+          if (shortId === this.selfShortId && Math.hypot(x - a.toX, y - a.toY) > SNAP_DISTANCE_PX)
+            this.unstuck();
           retarget(a, x, y, now);
           a.elevation = elevation;
           if (shortId === this.selfShortId)

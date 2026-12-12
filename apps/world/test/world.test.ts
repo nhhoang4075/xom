@@ -44,7 +44,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { WorldConfig } from "#src/config/config.ts";
 import { startWorld, type WorldServer } from "#src/server.ts";
 
-const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_world`;
+const DB = process.env.TEST_DATABASE_NAME ?? `${process.env.TEST_DB_NAME ?? "xom_world_test"}_world`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
 const ORIGIN = "http://web.test";
 const {
@@ -467,6 +467,56 @@ describe("two members in one space", () => {
       .from(zoneVisits)
       .where(and(eq(zoneVisits.userId, env.a), eq(zoneVisits.spaceId, env.spaceId)));
     expect(va?.leftAt).not.toBeNull();
+    B.ws.close();
+  });
+
+  test("avatar:unstuck exits a zone normally, publishes a position and rate limits the user", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    await drive(A, 0, 1, () => (A.pos(A.shortId)?.y ?? 0) >= 100);
+    await drive(A, 1, 0, () =>
+      A.of("zone:entered").some((m) => m.userId === env.a && m.zoneId === env.meeting),
+    );
+    await A.waitFor("media:granted", (m) => m.zoneId === env.meeting);
+    const before = A.pos(A.shortId);
+    expect(before).toBeDefined();
+
+    const clientMsgId = cid();
+    A.send({ type: "avatar:unstuck", clientMsgId });
+    const [acked, left, revoked, observerLeft] = await Promise.all([
+      A.waitFor("message:acked", (m) => m.clientMsgId === clientMsgId),
+      A.waitFor("zone:left", (m) => m.userId === env.a && m.zoneId === env.meeting),
+      A.waitFor("media:revoked", (m) => m.mediaRoom === `zone-${env.meeting}`),
+      B.waitFor("zone:left", (m) => m.userId === env.a && m.zoneId === env.meeting),
+    ]);
+    expect(acked.clientMsgId).toBe(clientMsgId);
+    expect(left).toMatchObject({ zoneId: env.meeting, userId: env.a });
+    expect(revoked).toMatchObject({ mediaRoom: `zone-${env.meeting}`, reason: "left_zone" });
+    expect(observerLeft).toMatchObject({ zoneId: env.meeting, userId: env.a });
+
+    const positionUpdate = B.waitFor("avatars:delta", (message) =>
+      message.avatars.some((row) => row[0] === A.shortId && (row[1] !== before?.x || row[2] !== before?.y)),
+    );
+    await tick();
+    await positionUpdate;
+    expect(A.pos(A.shortId)).not.toEqual(before);
+
+    await world.flush();
+    const [visit] = await deps.db
+      .select()
+      .from(zoneVisits)
+      .where(and(eq(zoneVisits.userId, env.a), eq(zoneVisits.spaceId, env.spaceId)));
+    expect(visit?.leftAt).not.toBeNull();
+
+    const retryId = cid();
+    A.send({ type: "avatar:unstuck", clientMsgId: retryId });
+    expect(await A.waitFor("message:rejected", (m) => m.clientMsgId === retryId)).toMatchObject({
+      refType: "avatar:unstuck",
+      code: "rate_limited",
+      retryAfterMs: expect.any(Number),
+    });
+    A.ws.close();
     B.ws.close();
   });
 });

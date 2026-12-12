@@ -117,6 +117,18 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
   test("move returns false while the socket is not open", () => {
     client = new WorldClient(SPACE_ID, { onMessage: () => {}, onPong: () => {}, onStatus: () => {} });
     expect(client.move(1, 1, 0)).toBe(false);
+    expect(client.unstuck()).toBe(false);
+  });
+
+  test("unstuck sends server intent with a client message id", async () => {
+    const ws = await joinWithSnapshot();
+    expect(client?.unstuck()).toBe(true);
+    const message = sentMessages(ws).at(-1);
+    expect(message?.type).toBe("avatar:unstuck");
+    if (message?.type === "avatar:unstuck")
+      expect(message.clientMsgId).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
   });
 
   test("dm sends chat:send with the direct channel and recipient", async () => {

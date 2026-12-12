@@ -2,11 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { KNOCK_ADMIT_TTL_MS, KNOCK_RETRY_AFTER_MS, KNOCK_TTL_MS } from "#src/rules/zone.ts";
 import {
   createMap,
+  footTx,
+  footTy,
   GRACE_MS,
   HITBOX_H,
   HITBOX_W,
   INTENT_TTL_TICKS,
   MAX_INPUT_AHEAD_TICKS,
+  type MapData,
   type Outgoing,
   type SimResult,
   SpaceSim,
@@ -37,10 +40,10 @@ class Harness {
   private idN = 0;
   private seed = 42;
 
-  constructor() {
+  constructor(map: MapData = TEST_MAP_DATA) {
     this.sim = new SpaceSim({
       spaceId: uid(900),
-      map: TEST_MAP_DATA,
+      map,
       newId: () => `0198c000-0000-7000-8000-${String(++this.idN).padStart(12, "0")}`,
       random: () => {
         this.seed = (this.seed * 1_103_515_245 + 12_345) % 2_147_483_648;
@@ -417,6 +420,109 @@ describe("movement and collision", () => {
     h.hold(AN, 1, 0, 40);
     expect(h.pos(AN).x).toBeGreaterThan(19 * TILE_PX + 16);
     expect(ofType(h.sim.unlockArea("terrace", null, h.now).out, "area:unlocked")).toHaveLength(0);
+  });
+});
+
+describe("avatar:unstuck", () => {
+  const map: MapData = {
+    ...TEST_MAP_DATA,
+    spawns: [
+      { tx: 4, ty: 2 },
+      { tx: 6, ty: 2 },
+      { tx: 15, ty: 3 },
+      { tx: 20, ty: 10 },
+    ],
+  };
+
+  test("moves an avatar pressed against a blocked doorway to a free lobby spawn and clears inputs", () => {
+    const h = new Harness(map);
+    h.join(AN, { tx: 9, ty: 5 });
+    h.join(MINH, { tx: 4, ty: 2 });
+    h.sim.move(AN, { tick: 1, dx: 1, dy: 0 }, h.now);
+    h.tick();
+    expect(h.pos(AN).x).toBeGreaterThan(9 * TILE_PX + TILE_PX / 2);
+    expect(h.pos(AN).x).toBeLessThan(10 * TILE_PX);
+
+    h.sim.move(AN, { tick: h.sim.currentTick + 1, dx: 0, dy: 1 }, h.now);
+    const stuckTile = { tx: footTx(h.pos(AN).x), ty: footTy(h.pos(AN).y) };
+    const r = h.sim.handle(AN, { type: "avatar:unstuck", clientMsgId: "unstuck-test-01" }, h.now);
+    expect(ofType(r.out, "message:acked")[0]?.message.clientMsgId).toBe("unstuck-test-01");
+    const first = h.pos(AN);
+    const firstTile = { tx: footTx(first.x), ty: footTy(first.y) };
+    const otherTile = { tx: footTx(h.pos(MINH).x), ty: footTy(h.pos(MINH).y) };
+    expect(firstTile).not.toEqual(stuckTile);
+    expect(firstTile).not.toEqual(otherTile);
+    expect(h.sim.map.zoneIdAt(firstTile.tx, firstTile.ty)).toBeNull();
+    expect(h.sim.map.isBlockedTile(firstTile.tx, firstTile.ty)).toBe(false);
+    expect(firstTile).not.toEqual({ tx: 15, ty: 3 });
+    expect(firstTile).not.toEqual({ tx: 20, ty: 10 });
+
+    const limited = h.sim.handle(AN, { type: "avatar:unstuck", clientMsgId: "unstuck-test-02" }, h.now);
+    expect(ofType(limited.out, "message:rejected")[0]?.message).toMatchObject({
+      clientMsgId: "unstuck-test-02",
+      code: "rate_limited",
+      retryAfterMs: 10_000,
+    });
+
+    const delta = ofType(h.tick().out, "avatars:delta")[0]?.message.avatars.find(
+      (row) => row[0] === first.shortId,
+    );
+    expect(delta?.slice(1, 4)).toEqual([first.x, first.y, 0]);
+    expect(h.pos(AN)).toMatchObject({ x: first.x, y: first.y, moving: false });
+
+    h.advance(10_000);
+    const second = ofType(
+      h.sim.handle(AN, { type: "avatar:unstuck", clientMsgId: "unstuck-test-03" }, h.now).out,
+      "message:acked",
+    );
+    const next = h.pos(AN);
+    const nextTile = { tx: footTx(next.x), ty: footTy(next.y) };
+    expect(second[0]?.message.clientMsgId).toBe("unstuck-test-03");
+    expect(nextTile).not.toEqual(firstTile);
+    expect(nextTile).not.toEqual(otherTile);
+    expect(h.sim.map.zoneIdAt(nextTile.tx, nextTile.ty)).toBeNull();
+    expect(h.sim.map.isBlockedTile(nextTile.tx, nextTile.ty)).toBe(false);
+  });
+
+  test("leaves a zone through the same path and emits the same visit fact as walking out", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 9 }, "admin");
+    expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
+    const result = h.sim.handle(AN, { type: "avatar:unstuck", clientMsgId: "unstuck-zone-01" }, h.now);
+    const left = ofType(result.out, "zone:left");
+    expect(left).toHaveLength(1);
+    expect(left[0]?.message).toMatchObject({ zoneId: TEST_ZONE_LIBRARY, userId: AN, t: h.now });
+    expect(result.facts).toEqual([{ kind: "zone_left", userId: AN, zoneId: TEST_ZONE_LIBRARY, t: h.now }]);
+    expect(h.sim.occupantsOf(TEST_ZONE_LIBRARY)).toEqual([]);
+
+    const walking = new Harness();
+    walking.join(AN, { tx: 3, ty: 9 }, "admin");
+    const walkedOut = walking.hold(AN, -1, 0, 8);
+    expect(walkedOut.facts).toEqual([
+      expect.objectContaining({ kind: "zone_left", userId: AN, zoneId: TEST_ZONE_LIBRARY }),
+    ]);
+    const walkedOutFact = walkedOut.facts.find((fact) => fact.kind === "zone_left");
+    if (!walkedOutFact) throw new Error("zone exit fact missing");
+    expect(left[0]?.message).toMatchObject({ zoneId: walkedOutFact.zoneId, userId: AN });
+  });
+
+  test("keeps the user cooldown when the avatar leaves and rejoins the active space", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 9, ty: 5 });
+    expect(
+      ofType(
+        h.sim.handle(AN, { type: "avatar:unstuck", clientMsgId: "unstuck-rejoin-01" }, h.now).out,
+        "message:acked",
+      ),
+    ).toHaveLength(1);
+    h.sim.leave(AN, h.now);
+    h.join(AN, { tx: 9, ty: 5 });
+    const retry = h.sim.handle(AN, { type: "avatar:unstuck", clientMsgId: "unstuck-rejoin-02" }, h.now + 1);
+    expect(ofType(retry.out, "message:rejected")[0]?.message).toMatchObject({
+      clientMsgId: "unstuck-rejoin-02",
+      code: "rate_limited",
+      retryAfterMs: 9_999,
+    });
   });
 });
 

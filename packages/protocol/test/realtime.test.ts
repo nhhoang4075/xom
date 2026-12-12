@@ -16,6 +16,7 @@ const IMPERATIVE = new Set([
   "join",
   "leave",
   "move",
+  "unstuck",
   "view",
   "set",
   "send",

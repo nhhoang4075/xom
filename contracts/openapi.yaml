@@ -6231,6 +6231,20 @@ components:
         - dx
         - dy
       description: Movement intent (direction + tick). At most 20 times per second.
+    AvatarUnstuckMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: avatar:unstuck
+        clientMsgId:
+          type: string
+          minLength: 8
+          maxLength: 64
+      required:
+        - type
+        - clientMsgId
+      description: Ask the server to move the avatar to a free lobby spawn position.
     AvatarsDeltaMessage:
       type: object
       properties:
@@ -6823,6 +6837,7 @@ components:
         - $ref: "#/components/schemas/SpaceJoinMessage"
         - $ref: "#/components/schemas/SpaceLeaveMessage"
         - $ref: "#/components/schemas/AvatarMoveMessage"
+        - $ref: "#/components/schemas/AvatarUnstuckMessage"
         - $ref: "#/components/schemas/CameraViewMessage"
         - $ref: "#/components/schemas/PresenceSetMessage"
         - $ref: "#/components/schemas/EmoteSendMessage"

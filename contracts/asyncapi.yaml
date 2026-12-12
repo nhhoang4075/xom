@@ -47,6 +47,8 @@ channels:
         $ref: "#/components/messages/SpaceSnapshot"
       AvatarMove:
         $ref: "#/components/messages/AvatarMove"
+      AvatarUnstuck:
+        $ref: "#/components/messages/AvatarUnstuck"
       AvatarsDelta:
         $ref: "#/components/messages/AvatarsDelta"
       AvatarJoined:
@@ -256,6 +258,7 @@ operations:
       - $ref: "#/channels/world/messages/SpaceJoin"
       - $ref: "#/channels/world/messages/SpaceLeave"
       - $ref: "#/channels/world/messages/AvatarMove"
+      - $ref: "#/channels/world/messages/AvatarUnstuck"
       - $ref: "#/channels/world/messages/CameraView"
       - $ref: "#/channels/world/messages/PresenceSet"
       - $ref: "#/channels/world/messages/EmoteSend"
@@ -620,6 +623,20 @@ components:
         - dx
         - dy
       description: Movement intent (direction + tick). At most 20 times per second.
+    AvatarUnstuckMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: avatar:unstuck
+        clientMsgId:
+          type: string
+          minLength: 8
+          maxLength: 64
+      required:
+        - type
+        - clientMsgId
+      description: Ask the server to move the avatar to a free lobby spawn position.
     AvatarsDeltaMessage:
       type: object
       properties:
@@ -1212,6 +1229,7 @@ components:
         - $ref: "#/components/schemas/SpaceJoinMessage"
         - $ref: "#/components/schemas/SpaceLeaveMessage"
         - $ref: "#/components/schemas/AvatarMoveMessage"
+        - $ref: "#/components/schemas/AvatarUnstuckMessage"
         - $ref: "#/components/schemas/CameraViewMessage"
         - $ref: "#/components/schemas/PresenceSetMessage"
         - $ref: "#/components/schemas/EmoteSendMessage"
@@ -10000,6 +10018,22 @@ components:
       x-xom-rate:
         max: 20
         perMs: 1000
+    AvatarUnstuck:
+      name: avatar:unstuck
+      title: avatar:unstuck
+      summary: Ask the server to move the avatar to a free lobby spawn position.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/AvatarUnstuckMessage"
+      examples:
+        - payload:
+            type: avatar:unstuck
+            clientMsgId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
+      x-xom-direction: c2s
+      x-xom-rate:
+        max: 1
+        perMs: 10000
+      x-xom-ack: true
     AvatarsDelta:
       name: avatars:delta
       title: avatars:delta

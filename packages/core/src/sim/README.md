@@ -7,7 +7,7 @@ Purpose: the realtime model of one space (SpaceSim): avatar movement, collision,
 | Folder | Role |
 | --- | --- |
 | `space/` | `SpaceSim` and what holds one space together: shared state types, the tick, snapshots, replies and spawn positions. See `space/README.md`. |
-| `avatar/` | The life of one avatar in a space: join and leave, input buffering, one movement step and presence. See `avatar/README.md`. |
+| `avatar/` | The life of one avatar in a space: join and leave, input buffering, one movement step, unstuck and presence. See `avatar/README.md`. |
 | `zone/` | Zones inside a space: who may enter, occupancy, locks, knocks, chat, access and settings changes. See `zone/README.md`. |
 | `door/` | Whether a door may open and whether it is open now. The server and the client model run the same rules. See `door/README.md`. |
 | `path/` | Finding a path to a clicked destination and following it with movement intents. See `path/README.md`. |
