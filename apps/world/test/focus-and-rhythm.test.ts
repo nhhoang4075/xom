@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { MemoryEventBus, MemoryUserTopic } from "@xom/adapters";
+import { FakeClock, MemoryEventBus, MemoryUserTopic } from "@xom/adapters";
 import { SpaceSim, TEST_MAP_DATA, TICK_MS } from "@xom/core/sim";
 import { createDb, type Db, runMigrations, schema } from "@xom/db";
 import { type BusEvent, decodeServerMessage, encodeServerMessage, type ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
+import { markFocusEndEventPublished } from "@xom/services";
 import { SQL } from "bun";
 import { eq } from "drizzle-orm";
 import { Conn } from "#src/connection.ts";
@@ -15,6 +16,7 @@ import { createSpaceRuntimes, SPACE_DISPOSE_GRACE_MS, type SpaceRuntime } from "
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_focus`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
+const focusBusRetry = { clock: new FakeClock(), retrySleep: async () => {}, random: () => 0.5 };
 
 let db: Db;
 let closeDb: () => Promise<void>;
@@ -147,22 +149,29 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
     );
     const startedAt = 1_700_000_000_000;
     const endedAt = startedAt + 35 * 60_000;
-    await emitFocusBusEvents(bus, () => Bun.randomUUIDv7(), { info() {}, warn() {}, error() {} }, [
-      {
-        spaceId: Bun.randomUUIDv7(),
-        fact: {
-          kind: "focus_ended",
-          focusSessionId: Bun.randomUUIDv7(),
-          userId: Bun.randomUUIDv7(),
-          rhythm: "25_5",
-          startedAt,
-          endedAt,
-          focusedSeconds: 30 * 60,
-          focusedMinutes: 30,
-          reason: "disconnected",
+    await emitFocusBusEvents(
+      bus,
+      () => Bun.randomUUIDv7(),
+      { info() {}, warn() {}, error() {} },
+      [
+        {
+          spaceId: Bun.randomUUIDv7(),
+          fact: {
+            kind: "focus_ended",
+            focusSessionId: Bun.randomUUIDv7(),
+            userId: Bun.randomUUIDv7(),
+            rhythm: "25_5",
+            startedAt,
+            endedAt,
+            focusedSeconds: 30 * 60,
+            focusedMinutes: 30,
+            reason: "disconnected",
+          },
         },
-      },
-    ]);
+      ],
+      focusBusRetry,
+      async () => {},
+    );
     await Bun.sleep(20);
     await sub.stop();
     expect(received[0]).toMatchObject({
@@ -210,7 +219,10 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
 
     const log = { info() {}, warn() {}, error() {} };
     const writer = new FactWriter(db, log);
-    writer.onWritten = (written) => emitFocusBusEvents(bus, newId, log, written);
+    writer.onWritten = (written) =>
+      emitFocusBusEvents(bus, newId, log, written, focusBusRetry, (focusSessionId) =>
+        markFocusEndEventPublished({ db }, focusSessionId),
+      );
 
     const dedup = new DedupCache();
     const userConns = new Map<string, Set<Conn>>();
@@ -434,7 +446,15 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
     );
     const log = { info() {}, warn() {}, error() {} };
     const writer = new FactWriter(db, log);
-    writer.onWritten = (written) => emitFocusBusEvents(bus, () => Bun.randomUUIDv7(), log, written);
+    writer.onWritten = (written) =>
+      emitFocusBusEvents(
+        bus,
+        () => Bun.randomUUIDv7(),
+        log,
+        written,
+        focusBusRetry,
+        (focusSessionId) => markFocusEndEventPublished({ db }, focusSessionId),
+      );
     const start = {
       spaceId,
       fact: {

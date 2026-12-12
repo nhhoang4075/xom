@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import {
   closeStaleFocusSessions,
   createSpace,
+  listPendingFocusEndEvents,
+  markFocusEndEventPublished,
   type QueuedFact,
   touchOpenFocusSessions,
   writeFactBatch,
@@ -108,6 +110,12 @@ describe("focus_sessions fact persistence", () => {
       .where(eq(schema.focusSessions.id, s2));
     expect(row2Closed?.endReason).toBe("stopped");
     expect(row2Closed?.focusedSeconds).toBe(1800);
+    expect((await listPendingFocusEndEvents(deps)).map((entry) => entry.fact.focusSessionId)).toEqual([
+      s1,
+      s2,
+    ]);
+    await markFocusEndEventPublished(deps, s1);
+    expect((await listPendingFocusEndEvents(deps)).map((entry) => entry.fact.focusSessionId)).toEqual([s2]);
   });
 
   test("startup recovery counts work from the zone anchor across rhythm changes and ends at last seen", async () => {

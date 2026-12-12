@@ -13,6 +13,8 @@ import {
   AppError,
   closeStaleFocusSessions,
   closeStaleZoneVisits,
+  listPendingFocusEndEvents,
+  markFocusEndEventPublished,
   touchOpenFocusSessions,
   touchOpenZoneVisits,
   verifyConnectionToken,
@@ -88,6 +90,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   const log = opts.logger ?? consoleLogger;
   const newId = opts.newId ?? (() => Bun.randomUUIDv7());
   const random = opts.random ?? Math.random;
+  const sleep = opts.sleep ?? Bun.sleep;
+  const retrySleep = opts.retrySleep ?? Bun.sleep;
   const now = () => clock.now().getTime();
 
   const writer = new FactWriter(db, log);
@@ -103,8 +107,16 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   const closedFocus = await closeStaleFocusSessions({ db });
   if (closedFocus.length > 0) {
     log.warn(`closed ${closedFocus.length} stale focus_sessions left open by a previous run`);
-    await emitFocusBusEvents(opts.bus, newId, log, closedFocus);
   }
+  const pendingFocusEndEvents = await listPendingFocusEndEvents({ db });
+  await emitFocusBusEvents(
+    opts.bus,
+    newId,
+    log,
+    pendingFocusEndEvents,
+    { clock, retrySleep, random },
+    (focusSessionId) => markFocusEndEventPublished({ db }, focusSessionId),
+  );
 
   const sendBytes = (conn: Conn, bytes: Uint8Array) => {
     if (conn.state === "closed") return;
@@ -153,8 +165,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     } catch {}
   };
 
-  const sleep = opts.sleep ?? Bun.sleep;
-  const retrySleep = opts.retrySleep ?? Bun.sleep;
   const mediaRemovals = createMediaRemovals({ media, log, clock, random, sleep, retrySleep });
   const mediaGrants = createMediaGrants({ clock, media, log, sendTo, removals: mediaRemovals });
   const runtimes = createSpaceRuntimes({
@@ -174,7 +184,9 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   });
   const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
   writer.onWritten = async (written) => {
-    await emitFocusBusEvents(opts.bus, newId, log, written);
+    await emitFocusBusEvents(opts.bus, newId, log, written, { clock, retrySleep, random }, (focusSessionId) =>
+      markFocusEndEventPublished({ db }, focusSessionId),
+    );
     mediaGrants.revokeAfterVisitClosed(
       written,
       (spaceId, zoneId, userId) =>
@@ -445,16 +457,28 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           const owner = [...runtimes.ready.values()].find((runtime) =>
             runtime.sim.hasActiveFocus(busEvent.data.userId),
           );
-          if (owner)
-            runtimes.emit(
-              owner,
-              owner.sim.confirmFocus(
-                busEvent.data.userId,
-                { focusSessionId: busEvent.data.focusSessionId, checkId: busEvent.data.checkId },
-                busEvent.t,
-              ),
-              busEvent.t,
+          if (
+            !owner?.sim.isPendingFocusCheck(
+              busEvent.data.userId,
+              busEvent.data.focusSessionId,
+              busEvent.data.checkId,
+            )
+          ) {
+            log.info(
+              `ignored focus.confirmed: focusSessionId=${busEvent.data.focusSessionId} checkId=${busEvent.data.checkId}`,
             );
+            return;
+          }
+          runtimes.emit(
+            owner,
+            owner.sim.confirmFocus(
+              busEvent.data.userId,
+              { focusSessionId: busEvent.data.focusSessionId, checkId: busEvent.data.checkId },
+              busEvent.t,
+            ),
+            busEvent.t,
+          );
+          return;
         }
         onMemberLeft(busEvent);
         await onZoneSettings(busEvent);
