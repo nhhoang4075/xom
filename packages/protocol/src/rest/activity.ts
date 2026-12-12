@@ -76,8 +76,8 @@ export const CreateFileRequest = named(
   "CreateFileRequest",
   z.object({
     name: z.string().trim().min(1).max(200),
-    contentType: z.enum(FILE_CONTENT_TYPES),
-    sizeBytes: z.int().positive().max(MAX_FILE_BYTES),
+    contentType: z.string(),
+    sizeBytes: z.int().positive(),
     zoneId: Id.nullable().default(null),
     folder: FileFolder.nullable().default(null),
     source: z.enum(FILE_SOURCES).default("upload"),
@@ -404,7 +404,8 @@ export const activityEndpoints = [
     response: CreateFileResponse,
     status: 201,
     rateLimit: [{ limit: 30, window: "hour", scope: "user" }],
-    notes: "413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded.",
+    notes:
+      "The service checks sizeBytes against MAX_FILE_BYTES (413 file_too_large) and contentType and the name's extension against FILE_CONTENT_TYPES (415 file_type_not_allowed); 409 quota_exceeded.",
   }),
   defineEndpoint({
     operationId: "completeFile",

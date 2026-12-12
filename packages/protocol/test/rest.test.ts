@@ -118,6 +118,11 @@ describe("DTO", () => {
       false,
     ]);
   });
+  test("CreateFileRequest leaves the size cap and the allowed types to the service so it can answer 413 and 415", () => {
+    const base = { name: "a.exe", contentType: "application/x-msdownload", sizeBytes: 26 * 1024 * 1024 };
+    expect(CreateFileRequest.parse(base)).toMatchObject(base);
+    expect(CreateFileRequest.safeParse({ ...base, sizeBytes: 0 }).success).toBe(false);
+  });
   test("CreateFileRequest folder is optional, trimmed, 1-60 characters, without a slash", () => {
     const base = { name: "notes.pdf", contentType: "application/pdf", sizeBytes: 1024 };
     expect(CreateFileRequest.parse(base).folder).toBeNull();
