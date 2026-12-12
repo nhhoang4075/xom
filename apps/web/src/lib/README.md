@@ -13,12 +13,14 @@ Plain TypeScript helpers of the web app (no React components). Subfolders group 
 | `stored-state.ts` | `createStoredState`: state kept in `localStorage` or `sessionStorage` (spec/10-ui.md section 6.4). The value is checked with a zod schema on read and falls back to the default when wrong; every read and write is in `try/catch`, and a blocked write keeps the value in memory only; other tabs are told through the `storage` event (local only). Stores on the same key in one tab notify each other. Used by `lib/media` and by `hooks/use-stored-state.ts`. |
 | `time-zone-options.ts` | `timeZoneOptions`: select options of every name in `TIMEZONES` from `@xom/protocol`, the same list the server accepts, each labelled with its current GMT offset. Not `Intl.supportedValuesOf`, whose list depends on the browser and holds old names the server rejects. |
 | `theme.ts` | Applies theme and reduced-motion settings to `<html>`, and reads and writes the `xom_theme` cookie. |
+| `notifications/` | Maps notification kinds to display text, icons and targets; groups by date; updates notification query caches. |
 
 ## Subfolders
 
 | Folder | Content |
 | --- | --- |
 | `api/` | REST client, token store and endpoint wrappers. |
+| `notifications/` | Notification presentation and cache helpers. |
 | `world/` | World socket client, model and input helpers. |
 | `media/` | Media session (rooms, proximity, microphone and camera). |
 | `device/` | Browser device helpers for the device check and settings: `enumerate-devices.ts` (grouped device lists), `device-select.ts` (select options and ids of devices), `play-test-tone.ts` (speaker test), `preview-errors.ts` (turns a `getUserMedia` error into `prompt`, `blocked`, `missing` or `busy`). |

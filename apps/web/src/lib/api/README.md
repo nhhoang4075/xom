@@ -21,4 +21,4 @@ REST client for `apps/api`.
 
 ## Testing
 
-`apps/web/test/access-token.test.ts` and `apps/web/test/client-logic.test.ts`.
+`apps/web/test/access-token.test.ts`, `apps/web/test/client-logic.test.ts` and `apps/web/test/notifications/notification-api.test.ts`.

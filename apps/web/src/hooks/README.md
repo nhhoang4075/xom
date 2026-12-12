@@ -7,6 +7,8 @@ React hooks shared by several routes.
 | File | Responsibility |
 | --- | --- |
 | `use-optimistic-patch.ts` | `useOptimisticPatch`: optimistic save on top of `useQuery` and `useMutation` with a `scope`, so saves run one after another (spec/10-ui.md section 6.3). |
+| `use-optimistic-action.ts` | `useOptimisticAction`: scoped optimistic actions with rollback and the shared retry toast. |
+| `use-notification-read.ts` | `useNotificationRead`: marks one or all notifications as read with an optimistic cache update. |
 | `use-dm-send.ts` | `useDmSend`: optimistic DM sends serialized per thread; waits for `message:acked` or retains `message:rejected` entries for retry. |
 | `use-dm-threads.ts` | Loads paginated DM thread lists and message history from REST, merging each page into `DmThreadStore`. |
 | `use-account-settings.ts` | `useAccountSettings`: the account `UserSettings` with a partial optimistic save (toast "Đã lưu") and a load error text. |

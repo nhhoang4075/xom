@@ -1,9 +1,10 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type { Member, Space, UserSummary } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
@@ -11,6 +12,10 @@ import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
 import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
 import { mediaWorldSource } from "#src/lib/media/world-source.ts";
+import { cacheNotificationCreated } from "#src/lib/notifications/notification-cache.ts";
+import { notificationText } from "#src/lib/notifications/notification-display.ts";
+import { type OpenChat, shouldShowNotificationToast } from "#src/lib/notifications/notification-toast.ts";
+import { notificationViewFromCreated } from "#src/lib/notifications/notification-view.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
@@ -54,6 +59,8 @@ const TICK_CHECK_MS = 10;
 
 export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
+  const searchParams = useSearchParams();
+  const chatMessageId = searchParams.get("chatMessageId");
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
@@ -96,6 +103,7 @@ export default function SpacePage() {
   const [gridOpen, setGridOpen] = useState(false);
   const { boardId, openBoard, closeBoard } = useBoardRoute();
   const dmRoute = useDirectMessageQuery(spaceId);
+  const queryClient = useQueryClient();
 
   const rerender = useCallback(() => setRev((n) => n + 1), []);
   const [hudHidden, setHudHidden] = useHudHidden();
@@ -117,6 +125,15 @@ export default function SpacePage() {
     boardWasOpen.current = boardId !== null;
   }, [boardId, focusMap]);
   const { toast } = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const openChatRef = useRef<OpenChat | null>(null);
+  const reportOpenChat = useCallback(
+    (chat: Pick<OpenChat, "channel" | "zoneId" | "visible">) => {
+      openChatRef.current = { ...chat, spaceId };
+    },
+    [spaceId],
+  );
   const { unread, observe: observeChat } = useChatUnread(panel === "chat");
   useEffect(() => {
     if (!me) return;
@@ -154,6 +171,12 @@ export default function SpacePage() {
         if (msg.type === "message:acked" && msg.refId) dmStore.acknowledge(msg.clientMsgId, msg.refId);
         if (msg.type === "message:rejected" && msg.clientMsgId) dmStore.reject(msg.clientMsgId, msg.code);
         if (msg.type === "chat:removed" && msg.channel === "dm") dmStore.remove(msg.chatMessageId);
+        if (msg.type === "notification:created") {
+          cacheNotificationCreated(queryClient, msg);
+          const notification = notificationViewFromCreated(msg.notification);
+          if (shouldShowNotificationToast(notification, openChatRef.current))
+            toastRef.current.info(notificationText(notification));
+        }
         if (msg.type === "space:snapshot") {
           dmStore.setSelfUserId(model.selfUserId);
           tickRunner.resync();
@@ -183,7 +206,7 @@ export default function SpacePage() {
       client.stop();
       clientRef.current = null;
     };
-  }, [me, spaceId, model, tickRunner, mediaSession, rerender, observeChat, dmStore]);
+  }, [me, spaceId, model, tickRunner, mediaSession, rerender, observeChat, dmStore, queryClient]);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const k = moveKey(e.code);
@@ -257,6 +280,9 @@ export default function SpacePage() {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+  useEffect(() => {
+    if (chatMessageId) openPanel("chat");
+  }, [chatMessageId, openPanel]);
 
   const zoneId = model.selfZoneId;
   const zone = zoneId ? model.zones.get(zoneId) : undefined;
@@ -408,6 +434,7 @@ export default function SpacePage() {
                   zoneName={zone?.name}
                   visible={panel === "chat"}
                   directTarget={dmTarget}
+                  onActiveChannelChange={reportOpenChat}
                 />
               }
               people={<MemberPanel model={model} members={members} onMessage={startDm} />}
