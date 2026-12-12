@@ -283,3 +283,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.15 (12/12/2026): added `board_pages` and `space_items.board_page_id`, whiteboard pages saved per xóm (decided by the project owner, see `_decisions.md`; issue #297).
 - v0.16 (12/12/2026): `chat_messages.mentions` stores the validated user IDs mentioned by a message (`0021_chat_mentions`; decided by the project owner, see `_decisions.md`).
 - v0.17 (12/12/2026): `chat_messages.mention_all` stores whether the message mentions its full audience (`0022_chat_mention_all`; project owner requested, see `_decisions.md`).
+- v0.18 (12/12/2026): added Phase A reward recovery records, retry and retention rules, and Redis reward keys (`0023_phase_a_reward_recovery`; see `_decisions.md`).
