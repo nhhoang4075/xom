@@ -70,9 +70,9 @@ export class FactWriter {
   }
 
   private async writeBatch(batch: readonly QueuedFact[]): Promise<void> {
-    await writeFactBatch({ db: this.db }, batch);
+    const written = await writeFactBatch({ db: this.db }, batch);
     try {
-      await this.onWritten(batch);
+      await this.onWritten(written);
     } catch (err) {
       this.log.error("after-write hook failed", err);
     }

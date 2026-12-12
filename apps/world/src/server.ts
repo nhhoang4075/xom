@@ -22,7 +22,7 @@ import type { WorldConfig } from "#src/config/config.ts";
 import { type CloseReason, Conn } from "./connection.ts";
 import { DedupCache } from "./dedup.ts";
 import { FactWriter } from "./fact-writer.ts";
-import { emitFocusBusEvents, emitStaleFocusBusEvents } from "./focus-bus.ts";
+import { emitFocusBusEvents } from "./focus-bus.ts";
 import { consoleLogger, type Logger } from "./logger.ts";
 import { createLookSync } from "./look-sync.ts";
 import { createMediaGrants } from "./media-grants.ts";
@@ -103,7 +103,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   const closedFocus = await closeStaleFocusSessions({ db });
   if (closedFocus.length > 0) {
     log.warn(`closed ${closedFocus.length} stale focus_sessions left open by a previous run`);
-    emitStaleFocusBusEvents(opts.bus, newId, log, closedFocus);
+    await emitFocusBusEvents(opts.bus, newId, log, closedFocus);
   }
 
   const sendBytes = (conn: Conn, bytes: Uint8Array) => {
@@ -174,6 +174,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   });
   const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
   writer.onWritten = async (written) => {
+    await emitFocusBusEvents(opts.bus, newId, log, written);
     mediaGrants.revokeAfterVisitClosed(
       written,
       (spaceId, zoneId, userId) =>
@@ -201,7 +202,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
         },
       });
     }
-    emitFocusBusEvents(opts.bus, newId, log, written);
   };
   const revokeMedia = mediaGrants.revokeMembership;
   const membership = createMembershipCheck({ db, log, now, runtimes, closeConn, revokeMedia });
@@ -383,13 +383,18 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const touchZoneVisits = async () => {
     const spaceIds = [...runtimes.ready.keys()];
-    const userIds = [...userConns.keys()];
-    if (spaceIds.length === 0 && userIds.length === 0) return;
+    if (spaceIds.length === 0) return;
     try {
       const at = clock.now();
+      const sessionIds = [...runtimes.ready.values()].flatMap((rt) =>
+        [...rt.conns.keys()].flatMap((userId) => {
+          const id = rt.sim.activeFocusSessionId(userId);
+          return id ? [id] : [];
+        }),
+      );
       await Promise.all([
-        spaceIds.length > 0 ? touchOpenZoneVisits({ db }, { spaceIds, at }) : Promise.resolve(0),
-        userIds.length > 0 ? touchOpenFocusSessions({ db }, { userIds, at }) : Promise.resolve(0),
+        touchOpenZoneVisits({ db }, { spaceIds, at }),
+        touchOpenFocusSessions({ db }, { sessionIds, at }),
       ]);
     } catch (err) {
       log.error("activity touch failed", err);

@@ -76,7 +76,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     return f;
   };
 
-  const route = (rt: SpaceRuntime, out: Outgoing, at: number) => {
+  const route = (rt: SpaceRuntime, out: Outgoing, at: number, replyTo?: Conn) => {
     const msg = out.message;
     if (out.to.kind === "users" && msg.type === "chat:message" && msg.chatMessage.channel === "dm") {
       for (const userId of new Set(out.to.userIds)) {
@@ -115,6 +115,14 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       for (const c of rt.conns.values()) if (c.userId !== out.to.except) sendBytes(c, bytes);
       return;
     }
+    if (
+      replyTo &&
+      (msg.type === "message:acked" || msg.type === "message:rejected") &&
+      out.to.userIds.includes(replyTo.userId)
+    ) {
+      sendBytes(replyTo, bytes);
+      return;
+    }
     if (msg.type === "focus:started" || msg.type === "focus:check" || msg.type === "focus:ended") {
       for (const id of new Set(out.to.userIds)) for (const c of userConns.get(id) ?? []) sendBytes(c, bytes);
       return;
@@ -125,9 +133,9 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     }
   };
 
-  const emit = (rt: SpaceRuntime, res: SimResult, at: number) => {
+  const emit = (rt: SpaceRuntime, res: SimResult, at: number, replyTo?: Conn) => {
     for (const o of res.out) {
-      route(rt, o, at);
+      route(rt, o, at, replyTo);
       const m = o.message;
       if (m.type === "message:acked" && o.to.kind === "users" && o.to.userIds[0])
         dedup.set(o.to.userIds[0], m, at);

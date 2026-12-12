@@ -13,7 +13,7 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 | `space-map.ts` | `loadSpaceMap`, `loadZoneSettings`, `SpaceMap` | Loads the map of a space and matches its zones with the `zones` table. |
 | `facts.ts` | `writeFactBatch`, `QueuedFact` | Writes a batch of simulation facts in one transaction. Both entry and exit facts keep the same visit ID on retry. |
 | `zone-visits.ts` | `openZoneVisit`, `touchOpenZoneVisits`, `closeZoneVisit`, `closeStaleZoneVisits`, `listPendingZoneLeftEvents`, `markZoneLeftEventsPublished` | Zone visits and pending `zone.left` BusEvents. |
-| `focus-sessions.ts` | `openFocusSession`, `confirmFocusSession`, `closeFocusSession`, `touchOpenFocusSessions`, `closeStaleFocusSessions` | Focus session rows (`focus_sessions`); connection touches keep the last-seen time for startup recovery, which returns closed sessions so world can emit `focus.ended`. |
+| `focus-sessions.ts` | `openFocusSession`, `updateFocusRhythm`, `confirmFocusSession`, `closeFocusSession`, `touchOpenFocusSessions`, `closeStaleFocusSessions` | Persists the session's rhythm segments and last-seen time. Recovery and replacement return closed sessions so world can emit `focus.ended`. |
 | `chat-messages.ts` | `loadZoneHistory`, `insertChatRows`, `ChatMessage`, `chatRow` | Chat rows and zone history. |
 | `dm.ts` | `checkDm`, `DmVerdict` | Direct-message permission. |
 

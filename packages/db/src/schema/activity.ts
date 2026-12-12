@@ -1,3 +1,4 @@
+import type { FocusRhythmSegment } from "@xom/core/rules/focus";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -32,7 +33,9 @@ export const focusSessions = pgTable(
       .references(() => spaces.id, { onDelete: "cascade" }),
     zoneId: uuid("zone_id"),
     rhythm: rhythmEnum("rhythm").notNull().default("free"),
+    rhythmSegments: jsonb<readonly FocusRhythmSegment[]>("rhythm_segments"),
     startedAt: tstz("started_at").notNull().defaultNow(),
+    lastSeenAt: tstz("last_seen_at"),
     lastConfirmedAt: tstz("last_confirmed_at").notNull().defaultNow(),
     endedAt: tstz("ended_at"),
     endReason: focusEndReasonEnum("end_reason"),

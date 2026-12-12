@@ -1,9 +1,12 @@
 import type { SimFact } from "@xom/core/sim";
-import { schema } from "@xom/db";
-import { and, eq, isNull } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { chatRow, insertChatRows } from "#src/world/chat-messages.ts";
-import { closeFocusSession, confirmFocusSession, openFocusSession } from "#src/world/focus-sessions.ts";
+import {
+  closeFocusSession,
+  confirmFocusSession,
+  openFocusSession,
+  updateFocusRhythm,
+} from "#src/world/focus-sessions.ts";
 import { closeZoneVisit, openZoneVisit } from "#src/world/zone-visits.ts";
 
 type ZoneVisitFact = Extract<SimFact, { kind: "zone_entered" | "zone_left" }>;
@@ -13,14 +16,19 @@ export interface QueuedFact {
   fact: Exclude<SimFact, ZoneVisitFact> | (ZoneVisitFact & { zoneVisitId: string });
 }
 
-export async function writeFactBatch(deps: Pick<Deps, "db">, batch: readonly QueuedFact[]): Promise<void> {
+export async function writeFactBatch(
+  deps: Pick<Deps, "db">,
+  batch: readonly QueuedFact[],
+): Promise<QueuedFact[]> {
   const chatRows: ReturnType<typeof chatRow>[] = [];
   for (const { spaceId, fact } of batch) {
     if (fact.kind === "chat_sent") chatRows.push(chatRow(spaceId, fact.chatMessage));
   }
-  await deps.db.transaction(async (tx) => {
+  return deps.db.transaction(async (tx) => {
+    const written: QueuedFact[] = [];
     if (chatRows.length > 0) await insertChatRows(tx, chatRows);
-    for (const { spaceId, fact } of batch) {
+    for (const entry of batch) {
+      const { spaceId, fact } = entry;
       if (fact.kind === "zone_entered") {
         await openZoneVisit(tx, {
           id: fact.zoneVisitId,
@@ -38,37 +46,42 @@ export async function writeFactBatch(deps: Pick<Deps, "db">, batch: readonly Que
           at: new Date(fact.t),
         });
       } else if (fact.kind === "focus_started") {
-        await openFocusSession(tx, {
+        const { opened, replaced } = await openFocusSession(tx, {
           id: fact.focusSessionId,
           userId: fact.userId,
           spaceId,
           zoneId: fact.zoneId,
           rhythm: fact.rhythm,
+          rhythmAnchorAt: fact.rhythmAnchorAt,
           startedAt: new Date(fact.startedAt),
         });
+        if (!opened) continue;
+        if (replaced) written.push(replaced);
       } else if (fact.kind === "focus_confirmed") {
         await confirmFocusSession(tx, {
           id: fact.focusSessionId,
           lastConfirmedAt: new Date(fact.lastConfirmedAt),
         });
       } else if (fact.kind === "focus_rhythm_changed") {
-        await tx
-          .update(schema.focusSessions)
-          .set({
-            spaceId,
-            zoneId: fact.zoneId,
-            rhythm: fact.rhythm,
-            updatedAt: new Date(fact.at),
-          })
-          .where(and(eq(schema.focusSessions.id, fact.focusSessionId), isNull(schema.focusSessions.endedAt)));
+        await updateFocusRhythm(tx, {
+          id: fact.focusSessionId,
+          spaceId,
+          zoneId: fact.zoneId,
+          rhythm: fact.rhythm,
+          rhythmSegments: fact.rhythmSegments,
+          at: new Date(fact.at),
+        });
       } else if (fact.kind === "focus_ended") {
-        await closeFocusSession(tx, {
+        const closed = await closeFocusSession(tx, {
           id: fact.focusSessionId,
           endedAt: new Date(fact.endedAt),
           endReason: fact.reason,
           focusedSeconds: fact.focusedSeconds,
         });
+        if (!closed) continue;
       }
+      written.push(entry);
     }
+    return written;
   });
 }

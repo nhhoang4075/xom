@@ -40,6 +40,8 @@ export function createMessageHandler({
   reject,
   closeConn,
 }: MessageHandlerDeps) {
+  const focusStartedByConnection = new WeakMap<Conn, string>();
+
   const join = async (conn: Conn, msg: Extract<ClientMessage, { type: "space:join" }>) => {
     if (conn.state !== "await_join") return reject(conn, msg.type, "conflict", { detail: "already joined" });
     if (msg.protocolVersion !== PROTOCOL_VERSION) {
@@ -126,11 +128,12 @@ export function createMessageHandler({
       return;
     }
     const t = now();
-    if (msg.type === "focus:start") {
-      for (const other of runtimes.ready.values()) {
-        if (other !== rt && other.sim.hasActiveFocus(conn.userId)) {
-          runtimes.emit(other, other.sim.replaceFocus(conn.userId, t), t);
-        }
+    if (msg.type === "focus:start" && rt.sim.canStartFocus(conn.userId)) {
+      const owner = [...runtimes.ready.values()].find(
+        (candidate) => candidate !== rt && candidate.sim.hasActiveFocus(conn.userId),
+      );
+      if (owner) {
+        runtimes.emit(owner, owner.sim.replaceFocus(conn.userId, t), t);
       }
     }
     if (
@@ -141,7 +144,10 @@ export function createMessageHandler({
       const owner = [...runtimes.ready.values()].find(
         (candidate) => candidate !== rt && candidate.sim.hasActiveFocus(conn.userId),
       );
-      owner?.sim.transferFocusTo(rt.sim, conn.userId);
+      if (owner) {
+        const { transferred, result } = owner.sim.transferFocusTo(rt.sim, conn.userId, t);
+        runtimes.emit(transferred ? rt : owner, result, t);
+      }
     }
     if (msg.type === "focus:stop" || msg.type === "focus:confirm") {
       const owner = [...runtimes.ready.values()].find((candidate) =>
@@ -152,11 +158,22 @@ export function createMessageHandler({
           msg.type === "focus:stop"
             ? owner.sim.stopFocus(conn.userId, msg.clientMsgId, t)
             : owner.sim.confirmFocus(conn.userId, msg, t);
-        runtimes.emit(owner, result, t);
+        runtimes.emit(owner, result, t, conn);
         return;
       }
     }
-    runtimes.emit(rt, rt.sim.handle(conn.userId, msg, t), t);
+    const activeId = rt.sim.activeFocusSessionId(conn.userId);
+    const sameConnection = activeId !== undefined && activeId === focusStartedByConnection.get(conn);
+    const result =
+      msg.type === "focus:start"
+        ? rt.sim.startFocus(conn.userId, msg, t, sameConnection)
+        : rt.sim.handle(conn.userId, msg, t);
+    for (const fact of result.facts) {
+      if (fact.kind === "focus_started" && fact.userId === conn.userId) {
+        focusStartedByConnection.set(conn, fact.focusSessionId);
+      }
+    }
+    runtimes.emit(rt, result, t);
   };
 
   const handleMessage = (conn: Conn, msg: ClientMessage): void | Promise<void> => {
