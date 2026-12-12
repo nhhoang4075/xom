@@ -46,6 +46,6 @@ export async function usedSpaceBytes(deps: { db: DbOrTx }, spaceId: string, exce
 }
 
 export function spaceMaxBytes(): number {
-  // TODO(spec/02 §3.6): pass the stored space level once the economy slice keeps it
+  // TODO(spec/02 §3.6, #335): pass the stored space level once the economy slice keeps it
   return maxSpaceBytes(1);
 }

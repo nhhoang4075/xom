@@ -45,6 +45,7 @@ export const FILES = {
   /** URL tải xuống ký ngắn hạn (đề xuất). */
   presignedGetTtlMs: 5 * MIN,
   softDeleteRetentionMs: 30 * DAY,
+  abandonedUploadMs: 24 * HOUR,
   /** Đủ 3 báo cáo từ 3 người khác nhau thì tự ẩn chờ Owner/Admin xem (đề xuất). */
   autoHideReports: 3,
   allowedExtensions: ["pdf", "png", "jpg", "jpeg", "gif", "webp", "docx", "pptx", "xlsx", "txt", "md", "zip"],
