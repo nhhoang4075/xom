@@ -940,7 +940,7 @@ describe("clientMsgId dedup and persistence", () => {
     const A = await enter(env, env.owner);
     const B = await enter(env, env.b);
     const events: BusEvent[] = [];
-    const subscription = await worldBus.subscribe(
+    const subscription = await eventBus.subscribe(
       { group: `chat-mention-all-${cid()}`, consumer: "chat-mention-all", types: ["chat.sent"] },
       async (event) => {
         events.push(event);
