@@ -1,7 +1,13 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import type { TableTennisMatch } from "@xom/protocol";
 import { Window } from "happy-dom";
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
+
+const radix = Bun.resolveSync("radix-ui", Bun.resolveSync("@xom/ui", import.meta.dir));
+for (const user of ["@radix-ui/react-portal", "@radix-ui/react-presence"]) {
+  const layoutEffect = Bun.resolveSync("@radix-ui/react-use-layout-effect", Bun.resolveSync(user, radix));
+  mock.module(layoutEffect, () => ({ useLayoutEffect }));
+}
 
 const match: TableTennisMatch = {
   matchId: "0198b000-0000-7000-8000-000000000001",
@@ -63,6 +69,7 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
   browser.document.body.append(container);
   const root = createRoot(container as unknown as Element);
   const aim: number[] = [];
+  const swings: number[] = [];
   const rematches: string[] = [];
   let leaves = 0;
   const render = (state: TableTennisMatch, connected = true) => (
@@ -72,6 +79,10 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
       connected={connected}
       onAim={(_, x) => {
         aim.push(x);
+        return true;
+      }}
+      onSwing={(_, spin) => {
+        swings.push(spin);
         return true;
       }}
       onLeave={() => {
@@ -93,8 +104,31 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     await Bun.sleep(85);
     expect(aim).toContain(560);
     expect(browser.document.querySelector("[role=status]")?.textContent?.trim()).toBe("");
+    const swingButton = browser.document.querySelector("button[aria-label='Đập bóng']");
+    expect(swingButton).not.toBeNull();
     expect(browser.document.querySelectorAll("[data-filled]").length).toBe(5);
     expect(browser.document.body.textContent).not.toContain("!");
+    const rallyChip = () =>
+      [...browser.document.querySelectorAll("span")].find((el) => /^x\d+$/.test(el.textContent ?? ""));
+    expect(rallyChip()).toBeUndefined();
+
+    await act(async () => {
+      input.dispatchEvent(
+        new browser.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }),
+      );
+      input.dispatchEvent(
+        new browser.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }),
+      );
+      input.dispatchEvent(
+        new browser.KeyboardEvent("keydown", { key: "w", bubbles: true, cancelable: true }),
+      );
+      input.dispatchEvent(new browser.KeyboardEvent("keyup", { key: "ArrowLeft", bubbles: true }));
+      input.dispatchEvent(
+        new browser.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }),
+      );
+    });
+    expect(swings).toEqual([0.6, -0.6, 0]);
+    await Bun.sleep(85);
 
     await act(async () => {
       input.dispatchEvent(
@@ -102,11 +136,15 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
       );
     });
     await Bun.sleep(85);
-    expect(aim.at(-1)).toBe(500);
+    expect(aim.at(-1)).toBe(440);
 
     let captured = false;
+    const [courtEl, railRow] = [...(input.parentElement?.children ?? [])];
+    Object.defineProperty(courtEl, "getBoundingClientRect", { value: () => ({ left: 30, width: 250 }) });
+    Object.defineProperty(railRow?.firstElementChild, "getBoundingClientRect", {
+      value: () => ({ top: 10_000, left: 60, width: 190 }),
+    });
     Object.defineProperties(input, {
-      getBoundingClientRect: { value: () => ({ left: 30, width: 250 }) },
       setPointerCapture: {
         value: () => {
           captured = true;
@@ -138,6 +176,79 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     expect(captured).toBe(true);
     await Bun.sleep(85);
     expect(aim.at(-1)).toBe(800);
+    await act(async () => {
+      input.dispatchEvent(
+        new browser.PointerEvent("pointerup", { pointerId: 3, clientX: 230, bubbles: true }),
+      );
+    });
+
+    const pointer = (type: string, clientX: number, clientY: number, timeStamp: number) => {
+      const event = new browser.PointerEvent(type, {
+        pointerId: 4,
+        pointerType: "touch",
+        isPrimary: true,
+        clientX,
+        clientY,
+        bubbles: true,
+        cancelable: true,
+      });
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+      input.dispatchEvent(event);
+    };
+    await act(async () => {
+      pointer("pointerdown", 155, 300, 1000);
+      pointer("pointermove", 195, 260, 1100);
+      pointer("pointermove", 195, 200, 1150);
+      pointer("pointerup", 195, 200, 1160);
+      pointer("pointerdown", 155, 300, 2000);
+      pointer("pointermove", 155, 250, 2400);
+      pointer("pointerup", 155, 250, 2410);
+      pointer("pointerdown", 155, 300, 3000);
+      pointer("pointerup", 157, 301, 3100);
+    });
+    expect(swings).toEqual([0.6, -0.6, 0, 0.5]);
+    await act(async () => {
+      pointer("pointerdown", 155, 10_020, 5000);
+      pointer("pointerup", 155, 10_020, 5500);
+    });
+    await Bun.sleep(85);
+    expect(aim.at(-1)).toBe(500);
+
+    const serving: TableTennisMatch = { ...match, phase: "serve", ball: { x: 500, y: 90, z: 0, spin: 0 } };
+    await act(async () => root.render(render(serving)));
+    await act(async () => {
+      pointer("pointerdown", 155, 300, 4000);
+      pointer("pointerup", 157, 301, 4100);
+    });
+    expect(swings.at(-1)).toBe(0);
+    expect(swings).toHaveLength(5);
+
+    const rallying: TableTennisMatch = {
+      ...match,
+      ball: { x: 400, y: 600, z: 160, spin: -0.8 },
+      rally: 6,
+      lastShot: "spin",
+      lastBounce: { x: 300, y: 500, seq: 4 },
+      south: match.south ? { ...match.south, swingSeq: 2 } : null,
+    };
+    await act(async () => root.render(render(rallying)));
+    const doc = browser.document;
+    expect(rallyChip()?.textContent).toBe("x6");
+    const ball = doc.querySelector("[data-shot]") as unknown as {
+      style: CSSStyleDeclaration;
+      dataset: DOMStringMap;
+    };
+    expect(ball.dataset.shot).toBe("spin");
+    expect(ball.dataset.spin).toBe("left");
+    expect(ball.style.getPropertyValue("--ball-lift")).toBe(`${(160 / 180) * 22}px`);
+    expect(ball.style.getPropertyValue("--shadow-scale")).toBe("0.55");
+    expect(ball.style.top).toBe(`${((1600 - 600) / 1600) * 100}%`);
+    expect(doc.querySelector("span[style*='left: 30%'][style*='top: 68.75%']")).not.toBeNull();
+    expect(doc.querySelector("[data-side=opponent][data-swung]")).not.toBeNull();
+    expect(doc.querySelector("[data-side=self][data-swung]")).toBeNull();
+    await act(async () => root.render(render({ ...rallying, lastShot: "smash", rally: 2 })));
+    expect(doc.querySelector("[data-shot=smash]")).not.toBeNull();
+    expect(rallyChip()).toBeUndefined();
 
     await act(async () => root.render(render(match, false)));
     expect(input.disabled).toBe(true);
