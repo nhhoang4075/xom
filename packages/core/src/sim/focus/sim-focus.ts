@@ -2,13 +2,14 @@ import {
   FOCUS_CHECK_INTERVAL_MS,
   FOCUS_CHECK_TIMEOUT_MS,
   type FocusEndReason,
+  type FocusRhythmSegment,
   type FocusState,
   focusAdvance,
   focusApply,
   focusNextDeadline,
+  focusWorkSeconds,
   type Rhythm,
   startFocus,
-  workMsBetween,
 } from "#src/rules/focus.ts";
 import { setActivity } from "#src/sim/avatar/avatar-presence.ts";
 import { ack, emptyResult, reject, toUser } from "#src/sim/space/sim-replies.ts";
@@ -19,7 +20,7 @@ export interface FocusTracker {
   userId: string;
   rhythm: Rhythm;
   rhythmAnchorAt: number;
-  rhythmSegments: { rhythm: Rhythm; anchorAt: number; startedAt: number }[];
+  rhythmSegments: FocusRhythmSegment[];
   zoneId: string | null;
   state: FocusState;
   pendingCheckId: string | null;
@@ -61,12 +62,7 @@ function finalizeFocus(
       state.dirtyPresence.add(av.userId);
     }
   }
-  const workMs = tracker.rhythmSegments.reduce((total, segment, index) => {
-    const nextSegment = tracker.rhythmSegments[index + 1];
-    const segmentEnd = Math.min(ended.endedAt, nextSegment?.startedAt ?? ended.endedAt);
-    return total + workMsBetween(segment.rhythm, segment.anchorAt, segment.startedAt, segmentEnd);
-  }, 0);
-  const focusedSeconds = Math.max(0, Math.floor(workMs / 1000));
+  const focusedSeconds = focusWorkSeconds(tracker.rhythmSegments, ended.endedAt);
   const focusedMinutes = Math.floor(focusedSeconds / 60);
   r.out.push({
     to: toUser(tracker.userId),
@@ -171,6 +167,7 @@ function beginFocusSession(
     focusSessionId,
     userId,
     rhythm,
+    rhythmAnchorAt,
     zoneId: tracker.zoneId,
     startedAt: now,
   });
@@ -198,6 +195,7 @@ export function startFocusSession(
   userId: string,
   m: { clientMsgId: string; rhythm: Rhythm; label?: string },
   now: number,
+  sameConnection: boolean,
 ): SimResult {
   const r = emptyResult();
   const av = state.avatars.get(userId);
@@ -209,6 +207,8 @@ export function startFocusSession(
     const advanced = focusAdvance(existing.state, now);
     if (advanced.status === "ended") {
       finalizeFocus(state, existing, advanced, now, r);
+    } else if (sameConnection) {
+      return reject(r, userId, "focus:start", { code: "focus_active" }, m.clientMsgId);
     } else {
       const replaced = focusApply(existing.state, { type: "replaced", t: now });
       if (replaced.status === "ended") finalizeFocus(state, existing, replaced, now, r);
@@ -283,16 +283,28 @@ export function replaceFocusSession(state: FocusSimState, userId: string, now: n
   return r;
 }
 
-export function transferFocusTracker(from: FocusSimState, to: FocusSimState, userId: string): boolean {
+export function transferFocusTracker(
+  from: FocusSimState,
+  to: FocusSimState,
+  userId: string,
+  now: number,
+): { transferred: boolean; result: SimResult } {
+  const result = emptyResult();
   const tracker = from.focusTrackers.get(userId);
-  if (!tracker || to.focusTrackers.has(userId)) return false;
+  if (!tracker || to.focusTrackers.has(userId)) return { transferred: false, result };
+  const advanced = focusAdvance(focusApply(tracker.state, { type: "reconnect", t: now }), now);
+  if (advanced.status === "ended") {
+    finalizeFocus(from, tracker, advanced, now, result);
+    return { transferred: false, result };
+  }
   from.focusTrackers.delete(userId);
   const previousAvatar = from.avatars.get(userId);
   if (previousAvatar) previousAvatar.focusSession = null;
   setActivity(from, userId, null);
   tracker.zoneId = null;
   to.focusTrackers.set(userId, tracker);
-  return true;
+  reconnectFocus(to, userId, now, result);
+  return { transferred: true, result };
 }
 
 export function endFocusOnLeave(
@@ -338,7 +350,7 @@ export function reconnectFocus(state: FocusSimState, userId: string, now: number
   const tracker = state.focusTrackers.get(userId);
   const av = state.avatars.get(userId);
   if (!tracker || !av) return;
-  const next = focusApply(tracker.state, { type: "reconnect", t: now });
+  const next = focusAdvance(focusApply(tracker.state, { type: "reconnect", t: now }), now);
   tracker.state = next;
   if (next.status === "ended") {
     finalizeFocus(state, tracker, next, now, r);
@@ -366,6 +378,7 @@ export function syncFocusZoneRhythm(state: FocusSimState, userId: string, now: n
         focusSessionId: tracker.focusSessionId,
         userId,
         rhythm: tracker.rhythm,
+        rhythmSegments: [...tracker.rhythmSegments],
         zoneId: av.zoneId,
         at: now,
       });
@@ -378,6 +391,7 @@ export function syncFocusZoneRhythm(state: FocusSimState, userId: string, now: n
         focusSessionId: tracker.focusSessionId,
         userId,
         rhythm: tracker.rhythm,
+        rhythmSegments: [...tracker.rhythmSegments],
         zoneId: av.zoneId,
         at: now,
       });

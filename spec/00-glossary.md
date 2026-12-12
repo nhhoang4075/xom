@@ -124,6 +124,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
 | `FocusSession` | **phiên tập trung** | One stretch from when a user presses "Bắt đầu tập trung" (Start focusing) until they stop. Free length, may follow a rhythm | pomodoro (for the whole session), study session |
+| `FocusRhythmSegment` | | Part of a focus session that follows one rhythm and cycle anchor | |
 | `Rhythm` | nhịp | How time is divided: `free`, `25_5`, `50_10`. The UI shows "25/5 (Pomodoro)" | timer mode |
 | `ZoneRhythm` | **nhịp chung** | A rhythm that runs shared for the whole zone; the server keeps the start mark, whoever wants to joins in | group pomodoro, shared timer |
 | `FocusCheck` | hỏi thăm | The question "Vẫn đang tập trung chứ?" (Still focusing?) about once every 60 minutes | AFK check, heartbeat (for this) |

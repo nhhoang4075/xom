@@ -281,7 +281,7 @@ The server also removes the participant itself, so access does not depend on the
 
 | Step | Message | Rule |
 |---|---|---|
-| Start | `focus:start {rhythm, label?}` → ack (`refId = focusSessionId`) + `focus:started` | One session per user; a session in another tab/space ends with `replaced`. Emits `focus.started` |
+| Start | `focus:start {rhythm, label?}` → ack (`refId = focusSessionId`) + `focus:started` | One session per user. A second start from the same connection returns `focus_active`. Starting from another tab or xóm ends the old session with `replaced`. Emits `focus.started` |
 | Check-in | `focus:check {checkId, deadline}` | About once every ~60 minutes. No keyboard/mouse measuring, no requirement for the tab to be visible |
 | Answer | `focus:confirm {focusSessionId, checkId}` or REST `POST /v1/me/focus-confirmations` (from a push notification) | Past `deadline` (10 minutes) → `focus:ended {reason: check_missed}`, counted up to the last answer |
 | Stop | `focus:stop` → `focus:ended {reason: stopped}` | The focused part is still counted. Disconnected beyond the grace period → `disconnected` |

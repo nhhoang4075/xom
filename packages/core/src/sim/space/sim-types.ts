@@ -1,5 +1,5 @@
 import type { ServerMessage } from "@xom/protocol/realtime";
-import type { FocusEndReason, Rhythm } from "#src/rules/focus.ts";
+import type { FocusEndReason, FocusRhythmSegment, Rhythm } from "#src/rules/focus.ts";
 import type { Knock, Role } from "#src/rules/zone.ts";
 import type { DoorGate, DoorHooks } from "#src/sim/door/door-gates.ts";
 import type { FocusTracker } from "#src/sim/focus/sim-focus.ts";
@@ -41,6 +41,7 @@ export type SimFact =
       focusSessionId: string;
       userId: string;
       rhythm: Rhythm;
+      rhythmAnchorAt: number;
       zoneId: string | null;
       startedAt: number;
     }
@@ -50,6 +51,7 @@ export type SimFact =
       focusSessionId: string;
       userId: string;
       rhythm: Rhythm;
+      rhythmSegments: readonly FocusRhythmSegment[];
       zoneId: string | null;
       at: number;
     }

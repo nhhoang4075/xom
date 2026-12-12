@@ -361,12 +361,21 @@ export class SpaceSim {
     return this.state.focusTrackers.has(userId);
   }
 
+  activeFocusSessionId(userId: string): string | undefined {
+    return this.state.focusTrackers.get(userId)?.focusSessionId;
+  }
+
   hasAnyActiveFocus(): boolean {
     return this.state.focusTrackers.size > 0;
   }
 
-  transferFocusTo(target: SpaceSim, userId: string): boolean {
-    return transferFocusTracker(this.state, target.state, userId);
+  transferFocusTo(target: SpaceSim, userId: string, now: number) {
+    return transferFocusTracker(this.state, target.state, userId, now);
+  }
+
+  canStartFocus(userId: string): boolean {
+    const av = this.state.avatars.get(userId);
+    return Boolean(av && !av.isVisitor);
   }
 
   canJoinRhythm(userId: string): boolean {
@@ -401,8 +410,9 @@ export class SpaceSim {
     userId: string,
     m: { clientMsgId: string; rhythm: Rhythm; label?: string },
     now: number,
+    sameConnection = false,
   ): SimResult {
-    return startFocusSession(this.state, userId, m, now);
+    return startFocusSession(this.state, userId, m, now, sameConnection);
   }
 
   stopFocus(userId: string, clientMsgId: string, now: number): SimResult {

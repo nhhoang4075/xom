@@ -62,6 +62,7 @@ function joinInMeeting(
 ) {
   const zone = TEST_MAP_DATA.zones.find((z) => z.zoneId === TEST_ZONE_MEETING);
   if (!zone) throw new Error("meeting zone missing");
+  const offset = sim.occupantsOf(TEST_ZONE_MEETING).length;
   return sim.join(
     {
       userId,
@@ -71,8 +72,8 @@ function joinInMeeting(
       role,
       isVisitor,
       savedPosition: {
-        x: (zone.rect.tx + 2) * TILE_PX,
-        y: (zone.rect.ty + 2) * TILE_PX,
+        x: (zone.rect.tx + 2 + offset + 0.5) * TILE_PX,
+        y: (zone.rect.ty + 2.5) * TILE_PX,
       },
     },
     T0,
@@ -109,6 +110,7 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
         focusSessionId: sessionId ?? "",
         userId: AN,
         rhythm: "25_5",
+        rhythmAnchorAt: T0,
         zoneId: null,
         startedAt: T0,
       },
@@ -386,6 +388,11 @@ describe("SpaceSim shared zone rhythm (spec/04 §10, spec/02 §4.2)", () => {
       focusSessionId: focusSessionId ?? "",
       userId: AN,
       rhythm: "free",
+      rhythmSegments: [
+        { rhythm: "free", anchorAt: T0, startedAt: T0 },
+        { rhythm: "50_10", anchorAt: T0 + 1000, startedAt: T0 + 1000 },
+        { rhythm: "free", anchorAt: T0 + 2000, startedAt: T0 + 2000 },
+      ],
       zoneId: TEST_ZONE_MEETING,
       at: T0 + 2000,
     });
@@ -450,14 +457,15 @@ describe("SpaceSim shared zone rhythm (spec/04 §10, spec/02 §4.2)", () => {
       zoneRhythm: null,
     });
 
-    sim.handle(LAN, { type: "rhythm:start", clientMsgId: "r-0000015", rhythm: "50_10" }, T0 + 100_000);
-    const leftLast = sim.handle(LAN, { type: "rhythm:leave", clientMsgId: "r-0000016" }, T0 + 101_000);
+    const restartedAt = T0 + RHYTHM_SPECS["25_5"].workMs + 3000;
+    sim.handle(LAN, { type: "rhythm:start", clientMsgId: "r-0000015", rhythm: "50_10" }, restartedAt);
+    const leftLast = sim.handle(LAN, { type: "rhythm:leave", clientMsgId: "r-0000016" }, restartedAt + 1000);
     expect(leftLast.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
       type: "rhythm:state",
       zoneRhythm: null,
     });
 
-    const tStart = T0 + 200_000;
+    const tStart = restartedAt + 2000;
     sim.handle(LAN, { type: "rhythm:start", clientMsgId: "r-0000017", rhythm: "50_10" }, tStart);
     const maxTick = sim.tick(tStart + ZONE_RHYTHM_MAX_MS);
     expect(maxTick.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({

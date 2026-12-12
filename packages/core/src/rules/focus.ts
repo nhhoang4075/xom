@@ -48,6 +48,20 @@ export function workMsBetween(rhythm: Rhythm, anchor: number, from: number, to: 
   return workUntil(to) - workUntil(from);
 }
 
+export interface FocusRhythmSegment {
+  rhythm: Rhythm;
+  anchorAt: number;
+  startedAt: number;
+}
+
+export function focusWorkSeconds(segments: readonly FocusRhythmSegment[], endedAt: number): number {
+  const workMs = segments.reduce((total, segment, index) => {
+    const end = Math.min(endedAt, segments[index + 1]?.startedAt ?? endedAt);
+    return total + workMsBetween(segment.rhythm, segment.anchorAt, segment.startedAt, end);
+  }, 0);
+  return Math.floor(workMs / 1000);
+}
+
 export function focusMinutesByDay(input: {
   rhythm: Rhythm;
   anchor: number;

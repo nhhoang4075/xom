@@ -1031,6 +1031,7 @@ Issue #297 (F-COL-07).
 - **Changed to:** the three agree and `04-realtime.md` §10 is corrected to match them: joining starts a focus session that follows the zone's cycle when the person has none; an existing session takes the zone's rhythm and keeps its id. The server never joins anyone by itself; the setting decides whether the web sends `rhythm:join`.
 - **Reason:** three places and a user setting already assume it, and the line in `04` was marked proposed.
 - **Also confirmed, no spec change:** starting a focus session from another tab or xóm ends the old one with `replaced` (`02-domain.md` §4.1, `04-realtime.md` §10); `focus_active` is only for a start request on a session that is already running in the same tab.
+- **PR #276 review (12/12/2026):** world identifies the starting tab by its WebSocket connection. Recovery stores when the connection was last seen and the timeline of rhythm changes with their cycle anchors so breaks remain excluded after a restart. Previously the data spec listed only the current rhythm, which could not reproduce earlier segments.
 
 ## Chat mentions (project owner decided 12/12/2026)
 
