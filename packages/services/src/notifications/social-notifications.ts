@@ -74,7 +74,7 @@ export async function notifyFollowed(
     kind: "followed",
     spaceId: null,
     data: { followerId },
-    dedupeKey: `followed:${event.busEventId}:${targetId}`,
+    dedupeKey: `followed:${followerId}:${targetId}`,
   });
 }
 
