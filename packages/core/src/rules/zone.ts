@@ -5,6 +5,10 @@ export type Role = (typeof ROLES)[number];
 export type ZonePrivacy = (typeof ZONE_PRIVACIES)[number];
 export type KnockOutcome = (typeof KNOCK_OUTCOMES)[number];
 
+export function canEnterPrivateZone(role: Role, hasZoneAccess: boolean): boolean {
+  return role === "owner" || role === "admin" || hasZoneAccess;
+}
+
 export const SHARED_ZONE_KEYS: readonly string[] = ["pantry", "focus", "quiet-corner"];
 
 export function isLockableZone(mapKey: string): boolean {
@@ -69,7 +73,7 @@ export function decideZoneEntry(input: {
   isLiveMeetupInvitee: boolean;
 }): EntryDecision {
   const staff = input.role === "owner" || input.role === "admin";
-  if (input.privacy === "private" && !staff && !input.hasZoneAccess)
+  if (input.privacy === "private" && !canEnterPrivateZone(input.role, input.hasZoneAccess))
     return { allow: false, reason: "private", canKnock: false };
   if (input.liveInvitedOnlyMeetup && !staff && !input.isLiveMeetupInvitee)
     return { allow: false, reason: "meetup_invited_only", canKnock: false };

@@ -1,5 +1,7 @@
+import { type MentionMember, validateChatMentions } from "#src/rules/chat-mentions.ts";
 import { CHAT, chatAllowed } from "#src/rules/limits.ts";
 import { can } from "#src/rules/permissions.ts";
+import type { ZonePrivacy } from "#src/rules/zone.ts";
 import { ack, emptyResult, reject } from "#src/sim/space/sim-replies.ts";
 import type { ChatMessage, SimResult, SimState, Target } from "#src/sim/space/sim-types.ts";
 import { occupantsOf } from "./zone-occupants.ts";
@@ -7,7 +9,7 @@ import { occupantsOf } from "./zone-occupants.ts";
 export type ChatHistoryState = Pick<SimState, "zoneChat">;
 
 export type ChatState = ChatHistoryState &
-  Pick<SimState, "spaceId" | "newId" | "avatars" | "occupants" | "chatSentAt">;
+  Pick<SimState, "spaceId" | "newId" | "avatars" | "occupants" | "zones" | "chatSentAt">;
 
 export function seedZoneHistory(
   state: ChatHistoryState,
@@ -24,10 +26,13 @@ export function sendChat(
     clientMsgId: string;
     channel: ChatMessage["channel"];
     text: string;
+    mentions?: readonly string[];
     toUserId?: string;
     fileId?: string;
   },
   now: number,
+  mentionMembers: ReadonlyMap<string, MentionMember> = new Map(),
+  mentionZonePrivacy?: ZonePrivacy,
 ): SimResult {
   const r = emptyResult();
   const ref = "chat:send";
@@ -54,6 +59,17 @@ export function sendChat(
     audience = { kind: "users", userIds: [userId, m.toUserId as string] };
   }
 
+  const mentions = validateChatMentions({
+    channel: m.channel,
+    mentions: m.mentions ?? [],
+    senderId: userId,
+    members: mentionMembers,
+    privateZoneId:
+      zoneId && (mentionZonePrivacy ?? state.zones.get(zoneId)?.privacy) === "private" ? zoneId : null,
+  });
+  if (!mentions)
+    return reject(r, userId, ref, { code: "validation_failed", detail: "mentions" }, m.clientMsgId);
+
   const sent = (state.chatSentAt.get(userId) ?? []).filter((t) => now - t < CHAT.sustained.windowMs);
   if (!chatAllowed(sent, now)) {
     state.chatSentAt.set(userId, sent);
@@ -76,6 +92,7 @@ export function sendChat(
     senderId: userId,
     toUserId: m.toUserId ?? null,
     text,
+    mentions,
     fileId: m.fileId ?? null,
     t: now,
   };

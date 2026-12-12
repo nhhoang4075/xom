@@ -138,6 +138,7 @@ export const chatMessages = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     body: text("body").notNull().default(""),
+    mentions: uuid("mentions").array().notNull().default(sql`'{}'::uuid[]`),
     fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
     editedAt: tstz("edited_at"),
     deletedAt: tstz("deleted_at"),

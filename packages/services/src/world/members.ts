@@ -1,4 +1,4 @@
-import type { Role } from "@xom/core/rules";
+import type { MentionMember, Role } from "@xom/core/rules";
 import type { JoinParams } from "@xom/core/sim";
 import { schema } from "@xom/db";
 import { and, eq, inArray } from "drizzle-orm";
@@ -74,4 +74,20 @@ export async function currentMembers(
   ]);
   const banned = new Set(bans.map((b) => b.userId));
   return new Map(members.filter((m) => !banned.has(m.userId)).map((m) => [m.userId, m.role as Role]));
+}
+
+export async function loadMentionMembers(
+  deps: Pick<Deps, "db">,
+  spaceId: string,
+  userIds: readonly string[],
+): Promise<Map<string, MentionMember>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const [members, access] = await Promise.all([
+    currentMembers(deps, spaceId, ids),
+    loadZoneAccess(deps, spaceId, ids),
+  ]);
+  return new Map(
+    [...members].map(([userId, role]) => [userId, { role, zoneAccess: new Set(access.get(userId) ?? []) }]),
+  );
 }

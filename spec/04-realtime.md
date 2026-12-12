@@ -154,7 +154,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `zone:cancel_knock` | `zoneId` | 2/second | | §8 |
 | `zone:answer` | `clientMsgId, userId, accept` | 5/second | ✓ | §8 |
 | `media:renew` | `mediaRoom` | 1/10 seconds | | §8 |
-| `chat:send` | `clientMsgId, channel, text, toUserId?, fileId?` | 5/10 seconds | ✓ | §9 |
+| `chat:send` | `clientMsgId, channel, text, mentions?, toUserId?, fileId?` | 5/10 seconds | ✓ | §9 |
 | `focus:start` | `clientMsgId, rhythm, label?` | 2/5 seconds | ✓ | §10 |
 | `focus:stop` | `clientMsgId` | 2/5 seconds | ✓ | §10 |
 | `focus:confirm` | `focusSessionId, checkId` | 1/second | | §10 |
@@ -262,11 +262,12 @@ The server also removes the participant itself, so access does not depend on the
 
 | Channel | The client sends | Who receives `chat:message` | History |
 |---|---|---|---|
-| `space` | `{channel: "space", text}` | the whole space (except that people who muted space chat in `MemberSettings` get no notification, they still see messages) | REST `GET /v1/spaces/:spaceId/chat-messages?channel=space` |
-| `zone` | `{channel: "zone", text}`, **does not send `zoneId`** | people standing in the zone according to the server position | `chat:history` on entry; more over REST (private zone: must have permission to enter) |
-| `dm` | `{channel: "dm", toUserId, text}` | the two people, in every tab and every space (through the Redis user topic) | REST `GET /v1/me/dm-threads/:userId` |
+| `space` | `{channel: "space", text, mentions?}` | the whole space (except that people who muted space chat in `MemberSettings` get no notification, they still see messages) | REST `GET /v1/spaces/:spaceId/chat-messages?channel=space` |
+| `zone` | `{channel: "zone", text, mentions?}`, **does not send `zoneId`** | people standing in the zone according to the server position | `chat:history` on entry; more over REST (private zone: must have permission to enter) |
+| `dm` | `{channel: "dm", toUserId, text, mentions: []}` | the two people, in every tab and every space (through the Redis user topic) | REST `GET /v1/me/dm-threads/:userId` |
 
-- World writes `chat_messages`, emits `chat.sent` (without the content), acks with `refId = chatMessageId`.
+- `mentions` is an array of user IDs with at most 10 submitted IDs; omitted means `[]` until the web sends the field. The server removes duplicate IDs, the sender and nonmembers. In a private zone, it also removes members without permission to enter. Nonempty DM mentions and more than 10 submitted IDs get `validation_failed`. The readable `@name` stays in `text`; only the validated IDs count. `RtChatMessage` and `chat:history` carry the validated `mentions` array.
+- World writes `chat_messages`, emits `chat.sent` without content but with validated `mentions`, and acks with `refId = chatMessageId`.
 - `toUserId` is forbidden for channels other than `dm`. A DM blocked by `UserSettings.privacy.dmFrom` → `forbidden`.
 - Attached files: upload first over REST with `source: chat` (saved into the cabinet, folder "Từ chat" (From chat)), then send `fileId`.
 - Bubbles: `space`/`zone` messages show for 4 seconds above the avatar's head, hidden at the overview level (the client does it itself from `chat:message`).
@@ -372,3 +373,4 @@ Minh (outside)          world                    An (in the zone)
 | 10 | 08/12/2026 | Decided, not implemented yet: avatars gain `elevation` (`12-world.md` §3.2) in `space:snapshot`, `avatar:joined` and `avatars:delta`; building it changes the delta format, so `PROTOCOL_VERSION` is bumped then (§14) |
 | 11 | 08/12/2026 | Built row 10: `PROTOCOL_VERSION = 4`. `Avatar` (in `space:snapshot` and `avatar:joined`) gains `elevation`; the `avatars:delta` tuples become `[shortId, x, y, elevation, state]` and `[shortId, qx, qy, elevation, state]` (§3, §14) |
 | 12 | 12/12/2026 | §10 joining a shared rhythm starts a focus session when there is none (it said the two were independent); removes the contradiction with `02-domain.md` §4.2 and `11-screens.md` L7 (decided by the project owner, see `_decisions.md`) |
+| 13 | 12/12/2026 | §9 `mentions` on chat send, message, history and `chat.sent`; optional send field defaults to `[]`, so `PROTOCOL_VERSION` stays 4 (decided by the project owner, see `_decisions.md`) |

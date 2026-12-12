@@ -97,6 +97,7 @@ const chatMessage = {
   senderId: ids.an,
   toUserId: null,
   text: "Chào cả nhà",
+  mentions: [ids.minh] as string[],
   fileId: null,
   t: T,
 } as const;
@@ -124,7 +125,13 @@ export const clientExamples: ByType<ClientMessage> = {
   "zone:cancel_knock": { type: "zone:cancel_knock", zoneId: ids.zone },
   "zone:answer": { type: "zone:answer", clientMsgId: "c-0004-answer", userId: ids.minh, accept: true },
   "media:renew": { type: "media:renew", mediaRoom },
-  "chat:send": { type: "chat:send", clientMsgId: "c-0005-chat", channel: "zone", text: "Chào cả nhà" },
+  "chat:send": {
+    type: "chat:send",
+    clientMsgId: "c-0005-chat",
+    channel: "zone",
+    text: "Chào cả nhà",
+    mentions: [ids.minh],
+  },
   "focus:start": { type: "focus:start", clientMsgId: "c-0006-focus", rhythm: "25_5", label: "Ôn Giải tích" },
   "focus:stop": { type: "focus:stop", clientMsgId: "c-0007-focus" },
   "focus:confirm": { type: "focus:confirm", focusSessionId: ids.focus, checkId: ids.check },
@@ -402,6 +409,7 @@ export const busExamples: BusByType = {
       toUserId: null,
       fileId: null,
       length: 11,
+      mentions: [ids.minh],
     },
   },
   "collab.contributed": {

@@ -20,6 +20,7 @@ import {
 import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
 import { TICK_MS, templateMap } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
+import type { BusEvent } from "@xom/protocol/bus";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
 import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import {
@@ -45,6 +46,7 @@ let deps: Deps;
 let world: WorldServer;
 let close: () => Promise<void>;
 const clock = new FakeClock(new Date("2026-10-18T03:00:00.000Z"));
+const worldBus = new MemoryEventBus();
 const quiet = { info() {}, warn() {}, error() {} };
 
 beforeAll(async () => {
@@ -94,6 +96,7 @@ beforeAll(async () => {
     db: c.db,
     clock,
     media: new FakeMediaProvider(),
+    bus: worldBus,
     timers: false,
     logger: quiet,
     random: () => {
@@ -617,6 +620,81 @@ describe("frames and abuse", () => {
 });
 
 describe("clientMsgId dedup and persistence", () => {
+  test("a space message returns, stores and publishes only valid mention IDs", async () => {
+    const env = await mkEnv();
+    const outsider = await mkUser("outsider");
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    const events: BusEvent[] = [];
+    const subscription = await worldBus.subscribe(
+      { group: `chat-mentions-${cid()}`, consumer: "chat-mentions", types: ["chat.sent"] },
+      async (event) => {
+        events.push(event);
+      },
+    );
+    try {
+      const clientMsgId = cid();
+      A.send({
+        type: "chat:send",
+        clientMsgId,
+        channel: "space",
+        text: "Hello @member",
+        mentions: [env.b, outsider, env.a, env.b],
+      });
+      const sent = await A.waitFor("chat:message", (m) => m.chatMessage.text === "Hello @member");
+      expect(sent.chatMessage.mentions).toEqual([env.b]);
+      expect(
+        (
+          await B.waitFor(
+            "chat:message",
+            (m) => m.chatMessage.chatMessageId === sent.chatMessage.chatMessageId,
+          )
+        ).chatMessage.mentions,
+      ).toEqual([env.b]);
+      await world.flush();
+      const [row] = await deps.db
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.id, sent.chatMessage.chatMessageId));
+      expect(row?.mentions).toEqual([env.b]);
+      const event = await A.until(() =>
+        events.find((e) => e.type === "chat.sent" && e.data.chatMessageId === sent.chatMessage.chatMessageId),
+      );
+      expect(event).toMatchObject({
+        type: "chat.sent",
+        spaceId: env.spaceId,
+        data: { mentions: [env.b], senderId: env.a, chatMessageId: sent.chatMessage.chatMessageId },
+      });
+      expect(JSON.stringify(event)).not.toContain("Hello @member");
+    } finally {
+      await subscription.stop();
+      A.ws.close();
+      B.ws.close();
+    }
+  });
+
+  test("zone mentions use stored private access even while zone entry rollout stays open", async () => {
+    const env = await mkEnv();
+    await deps.db.update(zones).set({ privacy: "private" }).where(eq(zones.id, env.meeting));
+    const A = await enter(env, env.a);
+    try {
+      await drive(A, 0, 1, () => (A.pos(A.shortId)?.y ?? 0) >= 100);
+      await drive(A, 1, 0, () => A.of("zone:entered").some((m) => m.userId === env.a));
+      const clientMsgId = cid();
+      A.send({
+        type: "chat:send",
+        clientMsgId,
+        channel: "zone",
+        text: "Hello @owner @member",
+        mentions: [env.owner, env.b],
+      });
+      const sent = await A.waitFor("chat:message", (m) => m.chatMessage.text === "Hello @owner @member");
+      expect(sent.chatMessage.mentions).toEqual([env.owner]);
+    } finally {
+      A.ws.close();
+    }
+  });
+
   test("same clientMsgId is handled once and the ack is replayed", async () => {
     const env = await mkEnv();
     const A = await enter(env, env.a);
@@ -764,7 +842,21 @@ describe("direct messages", () => {
     await world.flush();
     const [row] = await deps.db.select().from(chatMessages).where(eq(chatMessages.channel, "dm"));
     expect(row).toMatchObject({ spaceId: null, zoneId: null, authorId: env.a, body: "riêng" });
+    expect(row?.mentions).toEqual([]);
     expect((row?.dmUserLow ?? "") < (row?.dmUserHigh ?? "")).toBe(true);
+
+    const invalidId = cid();
+    A.send({
+      type: "chat:send",
+      clientMsgId: invalidId,
+      channel: "dm",
+      toUserId: env.b,
+      text: "Hello @member",
+      mentions: [env.b],
+    });
+    expect((await A.waitFor("message:rejected", (m) => m.clientMsgId === invalidId)).code).toBe(
+      "validation_failed",
+    );
 
     await deps.db
       .insert(userSettings)

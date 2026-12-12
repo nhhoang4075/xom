@@ -13,6 +13,7 @@ export function chatRow(spaceId: string, m: ChatMessage): typeof chatMessages.$i
     channel: m.channel,
     authorId: m.senderId,
     body: m.text,
+    mentions: m.mentions,
     fileId: m.fileId,
     createdAt: new Date(m.t),
   } as const;
@@ -59,6 +60,7 @@ export async function loadZoneHistory(
     senderId: r.authorId,
     toUserId: null,
     text: r.body,
+    mentions: r.mentions,
     fileId: r.fileId,
     t: r.createdAt.getTime(),
   }));

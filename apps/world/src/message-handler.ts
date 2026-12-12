@@ -1,7 +1,7 @@
 import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
-import { checkDm, loadMemberProfile } from "@xom/services";
+import { checkDm, loadMemberProfile, loadMentionMembers, loadZoneSettings } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { Logger } from "./logger.ts";
@@ -109,6 +109,19 @@ export function createMessageHandler({
           return reject(conn, msg.type, verdict === "not_found" ? "not_found" : "forbidden", { clientMsgId });
         if (isDead(conn)) return;
       }
+      const members =
+        msg.channel === "dm" ? new Map() : await loadMentionMembers({ db }, conn.spaceId, msg.mentions ?? []);
+      const mentionZoneId =
+        msg.channel === "zone" && msg.mentions?.length
+          ? (rt.sim.avatarOf(conn.userId)?.zoneId ?? null)
+          : null;
+      const zoneSettings = mentionZoneId ? await loadZoneSettings({ db }, conn.spaceId, mentionZoneId) : null;
+      if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+      if (mentionZoneId && rt.sim.avatarOf(conn.userId)?.zoneId !== mentionZoneId)
+        return reject(conn, msg.type, "not_in_zone", { clientMsgId });
+      const t = now();
+      runtimes.emit(rt, rt.sim.sendChat(conn.userId, msg, t, members, zoneSettings?.privacy), t);
+      return;
     }
     if (msg.type === "media:renew") {
       const result = await mediaGrants.renew(rt, conn, msg.mediaRoom);

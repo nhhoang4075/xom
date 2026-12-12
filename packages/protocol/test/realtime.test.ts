@@ -136,6 +136,13 @@ describe("invalid examples are rejected", () => {
     ["avatar:move sends coordinates instead of a direction", { type: "avatar:move", tick: 1, x: 10, y: 10 }],
     ["chat:send empty text", { ...clientExamples["chat:send"], text: "   " }],
     ["chat:send text too long", { ...clientExamples["chat:send"], text: "a".repeat(2001) }],
+    [
+      "chat:send 11 mentions",
+      {
+        ...clientExamples["chat:send"],
+        mentions: Array(11).fill(serverExamples["chat:message"].chatMessage.senderId),
+      },
+    ],
     ["zone:knock zoneId is not a UUIDv7", { ...clientExamples["zone:knock"], zoneId: "123" }],
     ["space:join protocolVersion 0", { ...clientExamples["space:join"], protocolVersion: 0 }],
     ["presence:set offline", { type: "presence:set", state: "offline" }],

@@ -5,6 +5,7 @@ import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS 
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
+import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { decodeClientMessage, encodeServerMessage } from "@xom/protocol/codec";
 import { AppError, closeStaleZoneVisits, touchOpenZoneVisits, verifyConnectionToken } from "@xom/services";
 import type { Server } from "bun";
@@ -144,12 +145,34 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     encode,
     onOutgoing: mediaGrants.notify,
   });
-  writer.onWritten = (written) =>
+  writer.onWritten = async (written) => {
     mediaGrants.revokeAfterVisitClosed(
       written,
       (spaceId, zoneId, userId) =>
         runtimes.ready.get(spaceId)?.sim.occupantsOf(zoneId).includes(userId) ?? false,
     );
+    for (const { fact } of written) {
+      if (fact.kind !== "chat_sent" || !opts.bus) continue;
+      const m = fact.chatMessage;
+      await opts.bus.publish({
+        busEventId: newId(),
+        type: "chat.sent",
+        v: BUS_EVENT_VERSION,
+        t: m.t,
+        spaceId: m.spaceId,
+        data: {
+          chatMessageId: m.chatMessageId,
+          channel: m.channel,
+          senderId: m.senderId,
+          zoneId: m.zoneId,
+          toUserId: m.toUserId,
+          fileId: m.fileId,
+          length: m.text.length,
+          mentions: m.mentions,
+        },
+      });
+    }
+  };
   const revokeMedia = mediaGrants.revokeMembership;
   const membership = createMembershipCheck({ db, log, now, runtimes, closeConn, revokeMedia });
 

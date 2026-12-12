@@ -7,11 +7,12 @@ import {
   listDmMessages,
   listDmThreads,
   listSpaceChat,
+  loadMentionMembers,
 } from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
 
-const { chatMessages, spaceMembers, userSettings, users, zones } = schema;
+const { chatMessages, spaceMembers, userSettings, users, zoneAccess, zones } = schema;
 const { deps, signUp, codeOf } = useServices("chat_history");
 
 async function setupSpace() {
@@ -33,6 +34,38 @@ async function setupSpace() {
 }
 
 describe("chat history and DM over REST", () => {
+  test("private zone history and mention candidates follow membership and zone access", async () => {
+    const s = await setupSpace();
+    const allowed = await s.join("member", "allowed");
+    const denied = await s.join("member", "denied");
+    const outsider = (await signUp("outsider-private")).user.id;
+    await deps.db.update(zones).set({ privacy: "private" }).where(eq(zones.id, s.zoneId));
+    await deps.db.insert(zoneAccess).values({ zoneId: s.zoneId, userId: allowed, grantedBy: s.owner });
+    await deps.db.insert(chatMessages).values({
+      id: deps.ids.uuid(),
+      channel: "zone",
+      spaceId: s.spaceId,
+      zoneId: s.zoneId,
+      authorId: s.owner,
+      body: "Hello @allowed",
+      mentions: [allowed],
+    });
+
+    const candidates = await loadMentionMembers(deps, s.spaceId, [allowed, denied, outsider]);
+    expect(candidates.has(outsider)).toBe(false);
+    expect(candidates.get(allowed)?.zoneAccess.has(s.zoneId)).toBe(true);
+    expect(candidates.get(denied)?.zoneAccess.has(s.zoneId)).toBe(false);
+    expect(
+      await codeOf(listSpaceChat(deps, denied, s.spaceId, { channel: "zone", zoneId: s.zoneId, limit: 50 })),
+    ).toBe("forbidden");
+    const history = await listSpaceChat(deps, allowed, s.spaceId, {
+      channel: "zone",
+      zoneId: s.zoneId,
+      limit: 50,
+    });
+    expect(history.items[0]?.mentions).toEqual([allowed]);
+  });
+
   test("paginates 50 space messages and restricts room history to the space and its members", async () => {
     const s = await setupSpace();
     const member = await s.join("member", "m1");
@@ -47,6 +80,7 @@ describe("chat history and DM over REST", () => {
       zoneId: null,
       authorId: member,
       body: `msg-${i}`,
+      mentions: i === 54 ? [guest] : [],
       createdAt: new Date(base + i * 1000),
     }));
     await deps.db.insert(chatMessages).values(rows);
@@ -54,6 +88,7 @@ describe("chat history and DM over REST", () => {
     const p1 = await listSpaceChat(deps, guest, s.spaceId, { channel: "space", limit: 50 });
     expect(p1.items).toHaveLength(50);
     expect(p1.items[0]?.text).toBe("msg-54");
+    expect(p1.items[0]?.mentions).toEqual([guest]);
     expect(p1.nextCursor).not.toBeNull();
 
     const p2 = await listSpaceChat(deps, guest, s.spaceId, {
@@ -161,6 +196,7 @@ describe("chat history and DM over REST", () => {
 
     const dmPage = await listDmMessages(deps, alice, otherSpaceUser, { limit: 50 });
     expect(dmPage.items.map((m) => m.text)).toEqual(["chào lại", "chào bạn"]);
+    expect(dmPage.items.map((m) => m.mentions)).toEqual([[], []]);
 
     const outsiderView = await listDmMessages(deps, outsider, otherSpaceUser, { limit: 50 });
     expect(outsiderView.items).toEqual([]);

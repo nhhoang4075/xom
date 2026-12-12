@@ -1,4 +1,4 @@
-import { can } from "@xom/core/rules";
+import { can, canEnterPrivateZone } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { ChatMessageDto, DmThread } from "@xom/protocol";
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
@@ -8,7 +8,7 @@ import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
-const { chatMessages, users, zones } = schema;
+const { chatMessages, users, zones, zoneAccess } = schema;
 type ChatRow = typeof chatMessages.$inferSelect;
 
 async function loadSenders(deps: Pick<Deps, "db">, userIds: string[]) {
@@ -34,6 +34,7 @@ function toChatMessageDto(
     sender,
     toUserId,
     text: row.body,
+    mentions: row.mentions,
     fileId: row.fileId,
     createdAt: row.createdAt.toISOString(),
   };
@@ -50,18 +51,26 @@ export async function listSpaceChat(
     limit: number;
   },
 ): Promise<{ items: ChatMessageDto[]; nextCursor: string | null }> {
-  await requireMember(deps, spaceId, actorId);
+  const { role } = await requireMember(deps, spaceId, actorId);
 
   if (query.channel === "zone") {
     if (!query.zoneId) {
       throw new AppError("validation_failed", "Cần chọn phòng khi xem lịch sử chat phòng.");
     }
     const [zone] = await deps.db
-      .select({ id: zones.id })
+      .select({ id: zones.id, privacy: zones.privacy })
       .from(zones)
       .where(and(eq(zones.id, query.zoneId), eq(zones.spaceId, spaceId)))
       .limit(1);
     if (!zone) throw notFound("Không tìm thấy phòng.");
+    if (zone.privacy === "private" && !canEnterPrivateZone(role, false)) {
+      const [access] = await deps.db
+        .select({ userId: zoneAccess.userId })
+        .from(zoneAccess)
+        .where(and(eq(zoneAccess.zoneId, zone.id), eq(zoneAccess.userId, actorId)))
+        .limit(1);
+      if (!canEnterPrivateZone(role, !!access)) throw forbidden("Bạn không có quyền xem chat phòng này.");
+    }
   }
 
   const after = query.cursor
@@ -128,6 +137,7 @@ export async function listDmThreads(
         dmUserHigh: chatMessages.dmUserHigh,
         authorId: chatMessages.authorId,
         body: chatMessages.body,
+        mentions: chatMessages.mentions,
         fileId: chatMessages.fileId,
         editedAt: chatMessages.editedAt,
         deletedAt: chatMessages.deletedAt,

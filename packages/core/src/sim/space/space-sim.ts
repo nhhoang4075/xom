@@ -1,5 +1,6 @@
 import type { ClientMessage } from "@xom/protocol/realtime";
-import type { Role } from "#src/rules/zone.ts";
+import type { MentionMember } from "#src/rules/chat-mentions.ts";
+import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
 import { bufferMove, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
 import { setLook } from "#src/sim/avatar/avatar-look.ts";
@@ -273,11 +274,14 @@ export class SpaceSim {
       clientMsgId: string;
       channel: ChatMessage["channel"];
       text: string;
+      mentions?: readonly string[];
       toUserId?: string;
       fileId?: string;
     },
     now: number,
+    mentionMembers?: ReadonlyMap<string, MentionMember>,
+    mentionZonePrivacy?: ZonePrivacy,
   ): SimResult {
-    return sendChat(this.state, userId, m, now);
+    return sendChat(this.state, userId, m, now, mentionMembers, mentionZonePrivacy);
   }
 }
