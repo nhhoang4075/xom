@@ -54,11 +54,14 @@ export function LockedDoorPrompt({
   return (
     <div className={styles.layer}>
       <div ref={box} className={styles.anchor} hidden={!near}>
-        <div className={`${surface.surface} ${styles.card}`} role="status">
+        <div
+          className={`${surface.surface} ${styles.card}`}
+          role="status"
+          aria-label="Phòng đang khoá. Mở khoá để ra."
+        >
           <span className={styles.chip}>
             <Icon icon={Lock} size={16} />
           </span>
-          <span className={styles.text}>Phòng đang khoá. Mở khoá để ra.</span>
           <Button size="sm" shape="pill" variant="accent" onClick={onUnlock}>
             Mở khoá
           </Button>

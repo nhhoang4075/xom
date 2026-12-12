@@ -1068,3 +1068,8 @@ Issue #297 (F-COL-07).
 - **Changed to**: a locked zone also unlocks within the same ≤ 2 s tick when people remain inside but none may unlock it (all remaining occupants are guests/visitors). It sends `zone:unlocked {reason: no_unlocker, byUserId: null}`. Owner/Admin occupants count as able to unlock. Pending knock requests are cancelled as for `emptied`; an empty zone continues to use `reason: emptied`.
 - **Reason**: a guest should not have to wait for Owner/Admin when nobody inside can unlock the zone.
 
+## The locked-door hint has no visible text (project owner nhhoang4075 decided 12/12/2026)
+
+- **Original** (`11-screens.md` Lock room row): when someone inside stands at the door of a locked room the card shows the text "Phòng đang khoá. Mở khoá để ra" next to the padlock icon and the unlock button.
+- **Changed to**: the card shows only the padlock icon and the "Mở khoá" button. The sentence stays as the card's accessible name (screen readers), not as visible text.
+- **Reason**: the project owner found the visible sentence too long; the icon and the button are enough.
