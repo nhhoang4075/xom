@@ -1,7 +1,7 @@
 "use client";
 
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
-import type { Member, Space } from "@xom/protocol";
+import type { Member, Space, UserSummary } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -56,6 +56,7 @@ export default function SpacePage() {
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
+  const [dmTarget, setDmTarget] = useState<{ user: UserSummary; nonce: number } | null>(null);
   const clientRef = useRef<WorldClient | null>(null);
   const heldKeys = useMemo(() => new HeldKeys(), []);
   const mediaSession = useMemo(
@@ -99,6 +100,13 @@ export default function SpacePage() {
   hudHiddenNow.current = hudHidden;
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
+  const startDm = useCallback(
+    (user: UserSummary) => {
+      setDmTarget({ user, nonce: Date.now() });
+      openPanel("chat");
+    },
+    [openPanel],
+  );
   const boardWasOpen = useRef(false);
   useEffect(() => {
     if (boardId === null && boardWasOpen.current) focusMap();
@@ -385,9 +393,10 @@ export default function SpacePage() {
                   }
                   zoneName={zone?.name}
                   visible={panel === "chat"}
+                  directTarget={dmTarget}
                 />
               }
-              people={<MemberPanel model={model} members={members} />}
+              people={<MemberPanel model={model} members={members} onMessage={startDm} />}
             />
           }
         />

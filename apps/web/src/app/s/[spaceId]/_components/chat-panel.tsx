@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChatMessageDto, Member, Space } from "@xom/protocol";
+import type { ChatMessageDto, Member, Space, UserSummary } from "@xom/protocol";
 import { SegmentedControl } from "@xom/ui";
 import { useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -25,6 +25,7 @@ export function ChatPanel({
   onSendDm,
   zoneName,
   visible,
+  directTarget,
 }: {
   spaceId: string;
   myRole: Space["myRole"];
@@ -35,6 +36,7 @@ export function ChatPanel({
   onSendDm: (toUserId: string, text: string, clientMsgId: string) => boolean;
   zoneName: string | undefined;
   visible: boolean;
+  directTarget: { user: UserSummary; nonce: number } | null;
 }) {
   const lastSentAll = useRef(false);
   const [tab, setTab] = useState<"space" | "zone" | "direct">("space");
@@ -44,6 +46,9 @@ export function ChatPanel({
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (directTarget) setTab("direct");
+  }, [directTarget]);
   const zoneId = model.selfZoneId;
   const channel: "space" | "zone" | "direct" =
     tab === "direct" ? "direct" : tab === "zone" && zoneId ? "zone" : "space";
@@ -182,6 +187,7 @@ export function ChatPanel({
           selfUserId={model.selfUserId}
           selfDisplayName={model.self?.displayName ?? ""}
           store={dmStore}
+          openUser={directTarget}
           onSend={onSendDm}
           visible={visible && channel === "direct"}
         />
