@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_CHAT_MENTIONS } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { CornerDownLeft } from "lucide-react";
 import {
@@ -26,7 +27,7 @@ export function ChatComposer({
 }: {
   value: string;
   onChange: (next: string) => void;
-  onSubmit: () => void;
+  onSubmit: (mentions: readonly string[]) => void;
   placeholder: string;
   candidates?: readonly MentionCandidate[];
   disabled?: boolean;
@@ -36,6 +37,7 @@ export function ChatComposer({
   const [caret, setCaret] = useState(0);
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
+  const picked = useRef(new Map<string, string>());
 
   const mention = candidates.length > 0 && !dismissed ? activeMention(value, caret) : null;
   const options = mention ? filterMentions(candidates, mention.query) : [];
@@ -63,6 +65,8 @@ export function ChatComposer({
   function pick(candidate: MentionCandidate) {
     if (!mention) return;
     const next = insertMention(value, mention, caret, candidate.displayName);
+    picked.current.set(candidate.userId, candidate.displayName);
+    setDismissed(true);
     onChange(next.text);
     setCaret(next.caret);
     requestAnimationFrame(() => {
@@ -95,12 +99,21 @@ export function ChatComposer({
     }
     if (event.key !== "Enter" || event.shiftKey) return;
     event.preventDefault();
-    onSubmit();
+    fire();
+  }
+
+  function fire() {
+    const ids = [...picked.current]
+      .filter(([, name]) => value.includes(`@${name}`))
+      .map(([id]) => id)
+      .slice(0, MAX_CHAT_MENTIONS);
+    picked.current.clear();
+    onSubmit(ids);
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSubmit();
+    fire();
   }
 
   const canSend = value.trim().length > 0 && !disabled;

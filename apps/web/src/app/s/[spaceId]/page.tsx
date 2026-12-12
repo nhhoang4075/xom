@@ -371,7 +371,7 @@ export default function SpacePage() {
                   model={model}
                   members={members}
                   dmStore={dmStore}
-                  onSend={(ch, text) => clientRef.current?.chat(ch, text)}
+                  onSend={(ch, text, mentions) => clientRef.current?.chat(ch, text, mentions)}
                   onSendDm={(toUserId, text, clientMsgId) =>
                     clientRef.current?.dm(toUserId, text, clientMsgId) ?? false
                   }

@@ -31,7 +31,7 @@ export function ChatPanel({
   model: WorldModel;
   members: Member[];
   dmStore: DmThreadStore;
-  onSend: (channel: "space" | "zone", text: string) => void;
+  onSend: (channel: "space" | "zone", text: string, mentions: readonly string[]) => void;
   onSendDm: (toUserId: string, text: string, clientMsgId: string) => boolean;
   zoneName: string | undefined;
   visible: boolean;
@@ -82,6 +82,8 @@ export function ChatPanel({
   const liveShown = model.chat.filter((c) =>
     channel === "zone" ? c.channel === "zone" && c.zoneId === zoneId : c.channel === "space",
   );
+  const nameOf = (ids: readonly string[]) =>
+    ids.map((id) => names.get(id)).filter((name): name is string => name !== undefined);
   const seen = new Set<string>();
   const combined: ChatListMessage[] = [];
   for (const item of history) {
@@ -95,6 +97,7 @@ export function ChatPanel({
       text: item.text,
       sentAt: Date.parse(item.createdAt),
       deleted: deletedIds.has(item.chatMessageId),
+      mentionNames: nameOf(item.mentions),
     });
   }
   for (const c of liveShown) {
@@ -108,13 +111,13 @@ export function ChatPanel({
       text: c.text,
       sentAt: c.t,
       deleted: deletedIds.has(c.chatMessageId),
+      mentionNames: nameOf(c.mentions),
     });
   }
 
   const mentionCandidates: MentionCandidate[] = members
     .filter((m) => m.user.userId !== model.selfUserId)
     .map((m) => ({ userId: m.user.userId, displayName: m.user.displayName, photoKey: m.user.photoKey }));
-  const mentionNames = members.map((m) => m.user.displayName);
 
   async function loadOlder() {
     if (!nextCursor || loadingHistory || channel === "direct") return;
@@ -144,11 +147,11 @@ export function ChatPanel({
     }
   }
 
-  function send() {
+  function send(mentions: readonly string[]) {
     if (channel === "direct") return;
     const t = text.trim();
     if (!t) return;
-    onSend(channel, t);
+    onSend(channel, t, mentions);
     setText("");
   }
 
@@ -184,7 +187,6 @@ export function ChatPanel({
             messages={combined}
             selfUserId={model.selfUserId}
             canDeleteOthers={canDeleteOthers}
-            mentionNames={mentionNames}
             loading={loadingHistory}
             loadOlder={nextCursor ? () => void loadOlder() : undefined}
             emptyTitle="Chưa có tin nhắn"
