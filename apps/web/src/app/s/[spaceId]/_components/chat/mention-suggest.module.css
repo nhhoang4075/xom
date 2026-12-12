@@ -44,3 +44,21 @@
   color: var(--xom-color-text-muted);
   font-size: var(--xom-text-sm);
 }
+
+.allIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-accent-soft-hover);
+  color: var(--xom-color-accent-soft-text);
+}
+
+.hint {
+  margin-left: auto;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  white-space: nowrap;
+}

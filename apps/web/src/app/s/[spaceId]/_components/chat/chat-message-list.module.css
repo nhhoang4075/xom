@@ -167,3 +167,7 @@
   color: var(--xom-color-text-muted);
   font-size: var(--xom-text-sm);
 }
+
+.bubble[data-all] {
+  box-shadow: inset 0 0 0 1.5px var(--xom-color-accent);
+}
