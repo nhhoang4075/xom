@@ -4,15 +4,17 @@ import path from "node:path";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import { schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   completeFile,
   createFile,
   deleteFile,
+  FILE_CLEANUP_BATCH,
   getFile,
   getFileDownload,
   getFileQuota,
   listSpaceFiles,
+  purgeExpiredFiles,
   restoreFile,
 } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
@@ -233,6 +235,20 @@ describe("listSpaceFiles", () => {
     expect(await names("%")).toEqual([percent]);
   });
 
+  test("_ and \\ in q are plain characters, not a wildcard or an escape", async () => {
+    const { spaceId, memberId } = await seed();
+    const underscore = await uploaded(spaceId, memberId, "bai_1.pdf");
+    await uploaded(spaceId, memberId, "baiX1.pdf");
+    const backslash = await uploaded(spaceId, memberId, "lop\\a.pdf");
+    await uploaded(spaceId, memberId, "lopa.pdf");
+    const names = async (q: string) =>
+      (await listSpaceFiles(deps, memberId, spaceId, { q, limit: 20 })).items.map((f) => f.fileId);
+    expect(await names("bai_1")).toEqual([underscore]);
+    expect(await names("_")).toEqual([underscore]);
+    expect(await names("lop\\a")).toEqual([backslash]);
+    expect(await names("\\")).toEqual([backslash]);
+  });
+
   test("the trash is for owner/admin: deleted within 30 days, last deleted first", async () => {
     const { spaceId, memberId, adminId } = await seed();
     const old = await uploaded(spaceId, memberId, "old.pdf");
@@ -346,5 +362,87 @@ describe("deleteFile and restoreFile", () => {
     await deleteFile(capture().d, memberId, fileId);
     clock.advance(30 * DAY);
     expect(await codeOf(restoreFile(deps, adminId, fileId))).toBe("not_found");
+  });
+});
+
+describe("space isolation", () => {
+  test("a file of another xóm is 404 for an owner, admin or member of this xóm, and is never listed", async () => {
+    const home = await seed();
+    const away = await seed();
+    const fileId = await uploaded(away.spaceId, away.memberId);
+    const pending = await createFile(deps, away.memberId, away.spaceId, pdfRequest("pending.pdf"));
+    for (const userId of [home.ownerId, home.adminId, home.memberId]) {
+      expect(await codeOf(getFile(deps, userId, fileId))).toBe("not_found");
+      expect(await codeOf(getFileDownload(capture().d, userId, fileId))).toBe("not_found");
+      expect(await codeOf(deleteFile(capture().d, userId, fileId))).toBe("not_found");
+      expect(await codeOf(completeFile(capture().d, userId, pending.fileId))).toBe("not_found");
+    }
+    await deleteFile(capture().d, away.memberId, fileId);
+    expect(await codeOf(restoreFile(deps, home.ownerId, fileId))).toBe("not_found");
+    const listed = await listSpaceFiles(deps, home.ownerId, home.spaceId, { limit: 20 });
+    const trash = await listSpaceFiles(deps, home.ownerId, home.spaceId, { deleted: true, limit: 20 });
+    expect([...listed.items, ...trash.items].map((f) => f.fileId)).not.toContain(fileId);
+  });
+});
+
+describe("purgeExpiredFiles", () => {
+  test("a file deleted more than 30 days ago loses its object and its row, and frees the quota", async () => {
+    const { spaceId, memberId } = await seed();
+    const kept = await uploaded(spaceId, memberId, "kept.pdf");
+    const fileId = await uploaded(spaceId, memberId, "old.pdf");
+    const objectKey = `spaces/${spaceId}/files/${fileId}`;
+    await deleteFile(capture().d, memberId, fileId);
+    clock.advance(30 * DAY);
+    await purgeExpiredFiles(deps);
+    expect(await rowOf(fileId)).not.toBeNull();
+    clock.advance(1);
+    const result = await purgeExpiredFiles(deps);
+    expect(result.trashed).toBeGreaterThanOrEqual(1);
+    expect(await rowOf(fileId)).toBeNull();
+    expect(objectExists(objectKey)).toBe(false);
+    expect(await rowOf(kept)).not.toBeNull();
+    expect((await getFileQuota(deps, memberId, spaceId, {})).usedBytes).toBe(PDF.length);
+  });
+
+  test("an upload left pending for more than 24 hours loses its object and its row", async () => {
+    const { spaceId, memberId } = await seed();
+    const pending = await createFile(deps, memberId, spaceId, pdfRequest("left.pdf"));
+    const objectKey = `spaces/${spaceId}/files/${pending.fileId}`;
+    putObject(objectKey, PDF);
+    clock.advance(24 * 60 * 60 * 1000);
+    const fresh = await createFile(deps, memberId, spaceId, pdfRequest("fresh.pdf"));
+    await purgeExpiredFiles(deps);
+    expect(await rowOf(pending.fileId)).not.toBeNull();
+    clock.advance(1);
+    const result = await purgeExpiredFiles(deps);
+    expect(result.abandoned).toBeGreaterThanOrEqual(1);
+    expect(await rowOf(pending.fileId)).toBeNull();
+    expect(objectExists(objectKey)).toBe(false);
+    expect(await rowOf(fresh.fileId)).not.toBeNull();
+    expect(await codeOf(completeFile(capture().d, memberId, pending.fileId))).toBe("not_found");
+  });
+
+  test("more expired rows than one batch are all purged in one run", async () => {
+    const { spaceId, memberId } = await seed();
+    const now = clock.now();
+    const ids = Array.from({ length: FILE_CLEANUP_BATCH + 5 }, () => Bun.randomUUIDv7());
+    await deps.db.insert(schema.files).values(
+      ids.map((id) => ({
+        id,
+        spaceId,
+        name: "old.pdf",
+        objectKey: `spaces/${spaceId}/files/${id}`,
+        sizeBytes: 1,
+        mime: "application/pdf",
+        uploadedBy: memberId,
+        completedAt: now,
+        deletedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    );
+    clock.advance(30 * DAY + 1);
+    expect((await purgeExpiredFiles(deps)).trashed).toBeGreaterThanOrEqual(ids.length);
+    expect(await deps.db.select().from(schema.files).where(inArray(schema.files.id, ids))).toEqual([]);
   });
 });
