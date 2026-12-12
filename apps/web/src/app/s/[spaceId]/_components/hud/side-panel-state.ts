@@ -12,3 +12,12 @@ export function nextPanel(current: PanelId | null, requested: PanelId): PanelId 
 export function countsAsUnread(chatOpen: boolean, senderId: string, selfUserId: string): boolean {
   return !chatOpen && senderId !== selfUserId;
 }
+
+export function countUnreadChatMessage(
+  current: number,
+  chatOpen: boolean,
+  senderId: string,
+  selfUserId: string,
+): number {
+  return current + (countsAsUnread(chatOpen, senderId, selfUserId) ? 1 : 0);
+}

@@ -61,7 +61,7 @@ export function ChatMessageList({
       ) : null}
       {grouped.map((message) => {
         const mine = message.senderId === selfUserId;
-        const removable = !message.deleted && (mine || canDeleteOthers);
+        const removable = !message.deleted && message.canDelete !== false && (mine || canDeleteOthers);
         return (
           <div
             className={styles.row}
@@ -94,7 +94,10 @@ export function ChatMessageList({
                 {message.deleted ? (
                   <p className={styles.removed}>Tin đã bị xoá</p>
                 ) : (
-                  <p className={styles.bubble}>
+                  <p
+                    className={styles.bubble}
+                    style={message.sendStatus?.kind === "sending" ? { opacity: 0.6 } : undefined}
+                  >
                     <MessageText text={message.text} names={mentionNames} />
                   </p>
                 )}
@@ -112,6 +115,16 @@ export function ChatMessageList({
                   </Button>
                 ) : null}
               </div>
+              {message.sendStatus?.kind === "sending" ? <span className={styles.time}>Đang gửi</span> : null}
+              {message.sendStatus?.kind === "failed" ? (
+                <span className={styles.time}>
+                  {message.sendStatus.errorText ? `${message.sendStatus.errorText} ` : null}
+                  Chưa gửi được ·{" "}
+                  <button type="button" onClick={message.sendStatus.onRetry}>
+                    Gửi lại
+                  </button>
+                </span>
+              ) : null}
             </div>
           </div>
         );

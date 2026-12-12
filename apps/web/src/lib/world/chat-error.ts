@@ -4,7 +4,7 @@ import type { RejectedView } from "#src/lib/world/model.ts";
  * Chuyển mã lỗi `message:rejected` của chat thành thông báo thân thiện.
  * Tuân thủ spec/10-ui.md §3: nói chuyện gì xảy ra + làm gì tiếp, không đổ lỗi.
  */
-export function formatChatError(rejected: RejectedView): string {
+export function formatChatError(rejected: RejectedView, channel: "space" | "zone" | "dm" = "space"): string {
   switch (rejected.code) {
     case "rate_limited": {
       if (rejected.retryAfterMs && rejected.retryAfterMs > 0) {
@@ -22,6 +22,7 @@ export function formatChatError(rejected: RejectedView): string {
     case "knock_pending":
       return "Yêu cầu xin vào phòng đang chờ duyệt.";
     case "forbidden":
+      if (channel === "dm") return "Người này không nhận tin nhắn trực tiếp từ bạn.";
       return "Chưa có quyền gửi tin nhắn trong kênh này.";
     default:
       return "Chưa gửi được tin nhắn. Vui lòng thử lại sau.";

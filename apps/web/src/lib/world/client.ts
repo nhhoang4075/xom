@@ -31,6 +31,12 @@ export interface WorldClientEvents {
 }
 
 const PING_MS = 1000;
+const ACK_RETRY_MS = 5000;
+
+type PendingDmSend = {
+  message: Extract<ClientMessage, { type: "chat:send" }>;
+  timer: ReturnType<typeof setTimeout> | null;
+};
 
 /**
  * Kết nối WebSocket tới apps/world: xin connection token (REST) -> mở socket -> `space:join` -> nhận snapshot và delta.
@@ -45,6 +51,7 @@ export class WorldClient {
   private closingReason: string | undefined;
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
+  private readonly pendingDmSends = new Map<string, PendingDmSend>();
 
   constructor(
     private spaceId: string,
@@ -61,6 +68,10 @@ export class WorldClient {
     this.stopped = true;
     clearTimeout(this.reconnectTimer);
     clearInterval(this.pingTimer);
+    for (const pending of this.pendingDmSends.values()) {
+      if (pending.timer !== null) clearTimeout(pending.timer);
+    }
+    this.pendingDmSends.clear();
     const ws = this.ws;
     this.ws = null;
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -89,6 +100,20 @@ export class WorldClient {
   /** Gửi `chat:send` vào kênh cả xóm (`space`) hoặc phòng đang đứng (`zone`). */
   chat(channel: "space" | "zone", text: string): void {
     this.send({ type: "chat:send", clientMsgId: crypto.randomUUID(), channel, text });
+  }
+
+  dm(toUserId: string, text: string, clientMsgId: string): boolean {
+    const pending: PendingDmSend = {
+      message: { type: "chat:send", clientMsgId, channel: "dm", toUserId, text },
+      timer: null,
+    };
+    this.pendingDmSends.set(clientMsgId, pending);
+    if (!this.send(pending.message)) {
+      this.pendingDmSends.delete(clientMsgId);
+      return false;
+    }
+    this.scheduleDmRetry(clientMsgId, pending);
+    return true;
   }
 
   /** Gửi `zone:lock`: khoá phòng đang đứng, người ngoài phải xin vào. */
@@ -158,6 +183,7 @@ export class WorldClient {
       if (msg.type === "space:snapshot") {
         this.attempt = 0;
         this.events.onStatus("open");
+        this.retryPendingDmSends();
       } else if (msg.type === "connection:pong") {
         this.events.onPong(msg, performance.now());
         return;
@@ -165,6 +191,8 @@ export class WorldClient {
         this.retryable = msg.retryable;
         this.retryAfterMs = msg.retryAfterMs;
         this.closingReason = msg.reason;
+      } else if ((msg.type === "message:acked" || msg.type === "message:rejected") && msg.clientMsgId) {
+        this.clearPendingDmSend(msg.clientMsgId);
       }
       this.events.onMessage(msg);
     };
@@ -188,6 +216,33 @@ export class WorldClient {
 
   private sendPing(): void {
     this.send({ type: "connection:ping", clientT: Math.round(performance.now()) });
+  }
+
+  private retryPendingDmSends(): void {
+    for (const [clientMsgId, pending] of this.pendingDmSends) {
+      this.sendPendingDm(clientMsgId, pending);
+    }
+  }
+
+  private sendPendingDm(clientMsgId: string, pending: PendingDmSend): void {
+    if (pending.timer !== null) clearTimeout(pending.timer);
+    pending.timer = null;
+    if (!this.send(pending.message)) return;
+    this.scheduleDmRetry(clientMsgId, pending);
+  }
+
+  private scheduleDmRetry(clientMsgId: string, pending: PendingDmSend): void {
+    pending.timer = setTimeout(() => {
+      const current = this.pendingDmSends.get(clientMsgId);
+      if (current === pending) this.sendPendingDm(clientMsgId, pending);
+    }, ACK_RETRY_MS);
+  }
+
+  private clearPendingDmSend(clientMsgId: string): void {
+    const pending = this.pendingDmSends.get(clientMsgId);
+    if (!pending) return;
+    if (pending.timer !== null) clearTimeout(pending.timer);
+    this.pendingDmSends.delete(clientMsgId);
   }
 
   private scheduleReconnect(): void {
