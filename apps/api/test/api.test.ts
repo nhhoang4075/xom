@@ -19,6 +19,7 @@ import {
   completeIdempotency,
   DEFAULT_CONFIG,
   type Deps,
+  deleteExpiredIdempotencyKeys,
   grantReward,
   reserveIdempotency,
   verifyConnectionToken,
@@ -1410,6 +1411,12 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
       json: { amount: 10 },
     });
     expect([guestContrib.status, guestContrib.body.error.code]).toEqual([403, "forbidden"]);
+    const outsiderContrib = await outsider.http(`/spaces/${spaceId}/fund/contributions`, {
+      method: "POST",
+      headers: { "Idempotency-Key": "fund-http-outsider-1" },
+      json: { amount: 10 },
+    });
+    expect([outsiderContrib.status, outsiderContrib.body.error.code]).toEqual([404, "not_found"]);
 
     const guestLedger = await guest.http(`/spaces/${spaceId}/ledger`);
     expect([guestLedger.status, guestLedger.body.error.code]).toEqual([403, "forbidden"]);
@@ -1425,7 +1432,122 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
       delta: 120,
       balanceAfter: 120,
       reason: "fund_contribution",
+      actor: { userId: owner.auth.user.userId },
+      ref: { kind: "space", id: spaceId },
     });
+    expect(Date.parse(ledger.body.items[0].createdAt)).not.toBeNaN();
+    const personalLedger = await owner.http("/me/ledger?currency=coin");
+    expect(personalLedger.status).toBe(200);
+    expect(personalLedger.body.items).toHaveLength(2);
+    expect(personalLedger.body.items[0]).toMatchObject({
+      delta: -120,
+      balanceAfter: 80,
+      reason: "fund_contribution",
+      ref: { kind: "space", id: spaceId },
+    });
+  });
+
+  test.each(["public", "unlisted"] as const)(
+    "fund routes return 404 to a non-member of a %s space",
+    async (visibility) => {
+      const owner = await login(`fund-${visibility}-owner@ex.vn`);
+      const outsider = await login(`fund-${visibility}-outsider@ex.vn`);
+      const created = await owner.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": `fund-${visibility}-space` },
+        json: { name: "Fund Access", templateKey: "team_office", visibility },
+      });
+      expect(created.status).toBe(201);
+      const { spaceId } = created.body;
+
+      const responses = await Promise.all([
+        outsider.http(`/spaces/${spaceId}/fund`),
+        outsider.http(`/spaces/${spaceId}/ledger`),
+        outsider.http(`/spaces/${spaceId}/fund/contributions`, {
+          method: "POST",
+          headers: { "Idempotency-Key": `fund-${visibility}-contribution` },
+          json: { amount: 1 },
+        }),
+      ]);
+      for (const response of responses) {
+        expect([response.status, response.body.error.code]).toEqual([404, "not_found"]);
+      }
+    },
+  );
+
+  test("contribution keys identify one space and amount before and after receipt expiry", async () => {
+    const { http, auth } = await login("fund-replay-owner@ex.vn");
+    const createSpace = async (name: string, key: string) => {
+      const response = await http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": key },
+        json: { name, templateKey: "team_office", visibility: "private" },
+      });
+      expect(response.status).toBe(201);
+      return response.body.spaceId as string;
+    };
+    const firstSpace = await createSpace("First Fund", "fund-replay-space-1");
+    const secondSpace = await createSpace("Second Fund", "fund-replay-space-2");
+    const key = "fund-replay-contribution-1";
+    const contribute = (spaceId: string, amount: number, idempotencyKey = key) =>
+      http(`/spaces/${spaceId}/fund/contributions`, {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+        json: { amount },
+      });
+    await adjustWallet(deps, {
+      owner: { userId: auth.user.userId },
+      currency: "coin",
+      delta: 6000,
+      idempotencyKey: `fund-replay-seed-${auth.user.userId}`,
+    });
+
+    const first = await contribute(firstSpace, 1500);
+    expect(first.status).toBe(201);
+    expect(first.body).toEqual({ balance: 1500, totalContributed: 1500, spaceLevel: 2, nextLevelAt: 5000 });
+    const second = await contribute(firstSpace, 3500, "fund-replay-contribution-2");
+    expect(second.status).toBe(201);
+    expect(second.body).toEqual({
+      balance: 5000,
+      totalContributed: 5000,
+      spaceLevel: 3,
+      nextLevelAt: 12_000,
+    });
+    const retainedReplay = await contribute(firstSpace, 1500);
+    expect([retainedReplay.status, retainedReplay.body]).toEqual([201, first.body]);
+
+    const crossSpace = await contribute(secondSpace, 1500);
+    expect([crossSpace.status, crossSpace.body.error.code]).toEqual([409, "idempotency_conflict"]);
+
+    const sql = new SQL(ADMIN.replace(/\/[^/]*$/, `/${DB}`), { max: 1 });
+    try {
+      await sql`
+        UPDATE idempotency_keys
+        SET created_at = created_at - interval '25 hours'
+        WHERE user_id = ${auth.user.userId} AND key = ${key}
+      `;
+      expect(await deleteExpiredIdempotencyKeys(deps)).toBe(1);
+    } finally {
+      await sql.close();
+    }
+
+    const lateCrossSpace = await contribute(secondSpace, 1500);
+    expect([lateCrossSpace.status, lateCrossSpace.body.error.code]).toEqual([409, "idempotency_conflict"]);
+    const lateConflict = await contribute(firstSpace, 1501);
+    expect([lateConflict.status, lateConflict.body.error.code]).toEqual([409, "idempotency_conflict"]);
+    const lateReplay = await contribute(firstSpace, 1500);
+    expect([lateReplay.status, lateReplay.body]).toEqual([201, second.body]);
+
+    expect((await http(`/spaces/${firstSpace}/fund`)).body).toEqual(second.body);
+    expect((await http(`/spaces/${firstSpace}`)).body.spaceLevel).toBe(3);
+    expect((await http(`/spaces/${secondSpace}/fund`)).body).toEqual({
+      balance: 0,
+      totalContributed: 0,
+      spaceLevel: 1,
+      nextLevelAt: 1500,
+    });
+    expect((await http("/me/wallets")).body.coins).toBe(1000);
+    expect((await http(`/spaces/${firstSpace}/ledger`)).body.items).toHaveLength(2);
   });
 });
 

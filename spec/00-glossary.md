@@ -116,6 +116,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `Vote` | bình chọn | Members approve a large purchase from the fund or the opening of a construction project. `VoteState`: `open` · `passed` · `rejected` · `expired` · `cancelled` | poll (for buying items) |
 | `Shop` | cửa hàng | The screen for buying items (with the xóm fund or your own wallet) | store, market |
 | `FundLedger` | sổ quỹ | The list of ledger entries of the xóm fund, visible to everyone | |
+| `wallet_changes` | — | Pending `wallet.changed` publications for personal Xu contributions to the fund, keyed by ledger entry | |
 
 ## 5. Activities and gamification
 
@@ -228,7 +229,7 @@ The table names are official; column details are in `packages/db`, business deta
 | Social | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
 | Space | `spaces`, `space_members` (with a `settings` jsonb column),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
 | Items | `items`, `space_items`, `user_items` | `items` is the catalog, seeded from the repo |
-| Economy | `wallets`, `ledger_entries`, `reward_examinations`, `votes`, `vote_ballots` | |
+| Economy | `wallets`, `ledger_entries`, `wallet_changes`, `reward_examinations`, `votes`, `vote_ballots` | |
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
 | Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |

@@ -140,6 +140,7 @@ describe("migrations", () => {
       "user_items",
       "wallets",
       "ledger_entries",
+      "wallet_changes",
       "reward_examinations",
       "votes",
       "vote_ballots",

@@ -14,6 +14,7 @@ export class Conn {
   readonly limiter = new ConnectionLimiter();
   lastSeen: number;
   runtime: SpaceRuntime | null = null;
+  spaceLevel = 1;
   leftExplicitly = false;
   closing = false;
   busy = 0;

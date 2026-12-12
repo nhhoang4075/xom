@@ -1,5 +1,6 @@
 import { Controller, Get, HttpCode, Inject, Post, Req } from "@nestjs/common";
 import type { Db } from "@xom/db";
+import { IDEMPOTENCY_HEADER } from "@xom/protocol";
 import { contributeToFund, getFund, listFundLedger, type ServiceConfig } from "@xom/services";
 import type { Request } from "express";
 import { DB, SERVICE_CONFIG } from "#src/config/tokens.ts";
@@ -33,7 +34,7 @@ export class EconomyController {
   async contribute(@Req() req: Request, @AuthUserId() userId: string) {
     const { spaceId } = contract("contributeToFund").params(req.params);
     const body = contract("contributeToFund").body(req.body);
-    const idempotencyKey = req.header("idempotency-key") ?? "";
+    const idempotencyKey = req.header(IDEMPOTENCY_HEADER) ?? "";
     return contract("contributeToFund").response(
       await contributeToFund({ db: this.db }, userId, spaceId, {
         amount: body.amount,

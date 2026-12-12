@@ -1,6 +1,7 @@
 import { createEventBus, createJobQueue, createRewardCapStore, randomIds, wallClock } from "@xom/adapters";
 
 import { createDb } from "@xom/db";
+import { startFundPublication } from "@xom/services";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
@@ -29,6 +30,7 @@ const rewardDeps = {
 };
 
 const handle = await startConsumers(bus, registerConsumers(consumers), rewardDeps, config.consumerName);
+const publication = startFundPublication(rewardDeps, "space.level_changed");
 const gatheringCloseHandle = await startGatheringCloseJob(jobQueue, rewardDeps, consoleLogger);
 const rewardCleanupHandle = await startRewardCleanup(jobQueue, rewardDeps, consoleLogger);
 const idempotencyCleanupHandle = await startIdempotencyCleanup(
@@ -54,6 +56,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     clearInterval(keepAlive);
     await Promise.all([
       handle.stop(),
+      publication.stop(),
       gatheringCloseHandle.stop(),
       idempotencyCleanupHandle.stop(),
       rewardCleanupHandle.stop(),

@@ -140,7 +140,7 @@ export interface SimState {
   readonly map: SimMap;
   readonly newId: () => string;
   readonly random: () => number;
-  readonly spaceLevel: 1 | 2 | 3 | 4;
+  spaceLevel: 1 | 2 | 3 | 4;
   readonly spaceItems: Msg<"space:snapshot">["spaceItems"];
   readonly activeMeetups: Msg<"space:snapshot">["activeMeetups"];
   tickNo: number;

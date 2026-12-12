@@ -27,15 +27,19 @@ import type { BusEvent } from "@xom/protocol/bus";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
 import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import {
+  adjustWallet,
   applyCappedReward,
   closeStaleZoneVisits,
+  contributeToFund,
   createSpace,
   DEFAULT_CONFIG,
   type Deps,
   grantReward,
   issueConnectionToken,
   loadSpaceMap,
+  publishSpaceLevelChanges,
   type QueuedFact,
+  startFundPublication,
   touchOpenZoneVisits,
   writeFactBatch,
 } from "@xom/services";
@@ -698,6 +702,63 @@ describe("reward BusEvents", () => {
       expect(unjoined.of("wallet:changed")).toHaveLength(0);
     } finally {
       for (const client of [personal, personalOtherSpace, member, otherMember, unjoined]) client.ws.close();
+    }
+  });
+
+  test("publishes manual and automatic SpaceLevel increases to all joined members within five seconds", async () => {
+    const env = await mkEnv();
+    const owner = await enter(env, env.owner);
+    const member = await enter(env, env.a);
+    await adjustWallet(deps, {
+      owner: { userId: env.owner },
+      currency: "coin",
+      delta: 12_000,
+      idempotencyKey: `space-level-seed-${env.owner}`,
+    });
+
+    const publication = startFundPublication({ ...deps, logger: quiet }, "space.level_changed");
+    try {
+      expect((await owner.waitFor("space:snapshot")).spaceLevel).toBe(1);
+      const manualAt = Date.now();
+      await contributeToFund(deps, env.owner, env.spaceId, { amount: 1499, idempotencyKey: "level-two" });
+      await contributeToFund(deps, env.owner, env.spaceId, { amount: 1, idempotencyKey: "one-coin" });
+      await Promise.all(
+        [owner, member].map((c) =>
+          c.until(() => c.of("space:level_changed").find((m) => m.spaceLevel === 2), 4_900),
+        ),
+      );
+      expect(Date.now() - manualAt).toBeLessThan(5_000);
+
+      const autoAt = Date.now();
+      await grantReward(deps, {
+        userId: env.owner,
+        spaceId: env.spaceId,
+        coins: 17_500,
+        xp: 17_500,
+        reason: "quest",
+        idempotencyKey: `space-level-share-${env.spaceId}`,
+      });
+      await Promise.all(
+        [owner, member].map((c) =>
+          c.until(() => c.of("space:level_changed").find((m) => m.spaceLevel === 3), 4_900),
+        ),
+      );
+      expect(Date.now() - autoAt).toBeLessThan(5_000);
+    } finally {
+      await publication.stop();
+    }
+
+    await contributeToFund(deps, env.owner, env.spaceId, { amount: 7000, idempotencyKey: "level-four" });
+    const newcomer = await enter(env, env.b);
+    try {
+      expect((await newcomer.waitFor("space:snapshot")).spaceLevel).toBe(4);
+      expect(owner.of("space:level_changed").map((m) => m.spaceLevel)).toEqual([2, 3]);
+      await publishSpaceLevelChanges({ ...deps, logger: quiet });
+      await owner.waitFor("space:level_changed", (m) => m.spaceLevel === 4);
+      expect(owner.of("space:level_changed").map((m) => m.spaceLevel)).toEqual([2, 3, 4]);
+      expect(newcomer.of("space:level_changed")).toHaveLength(0);
+    } finally {
+      for (const c of [owner, member, newcomer]) c.ws.close();
     }
   });
 

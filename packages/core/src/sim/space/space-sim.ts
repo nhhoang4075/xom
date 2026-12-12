@@ -108,6 +108,16 @@ export class SpaceSim {
     };
   }
 
+  setSpaceLevel(spaceLevel: number, now: number): SimResult {
+    if (spaceLevel !== 2 && spaceLevel !== 3 && spaceLevel !== 4) return emptyResult();
+    if (spaceLevel <= this.state.spaceLevel) return emptyResult();
+    this.state.spaceLevel = spaceLevel;
+    return {
+      out: [{ to: { kind: "space" }, message: { type: "space:level_changed", spaceLevel, t: now } }],
+      facts: [],
+    };
+  }
+
   get currentTick(): number {
     return this.state.tickNo;
   }

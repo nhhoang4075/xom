@@ -1,7 +1,13 @@
 import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
-import { checkDm, loadMemberProfile, loadMentionMembers, loadZoneSettings } from "@xom/services";
+import {
+  checkDm,
+  loadMemberProfile,
+  loadMentionMembers,
+  loadZoneSettings,
+  readSpaceLevel,
+} from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { Logger } from "./logger.ts";
@@ -65,12 +71,17 @@ export function createMessageHandler({
     try {
       rt = await runtimes.runtimeFor(conn.spaceId);
       rt.pendingJoins++;
-      const profile = await loadMemberProfile({ db }, conn.spaceId, conn.userId, conn.role);
+      const [profile, level] = await Promise.all([
+        loadMemberProfile({ db }, conn.spaceId, conn.userId, conn.role),
+        readSpaceLevel({ db }, conn.spaceId),
+      ]);
       if (isDead(conn)) return;
       if (!profile) {
         reject(conn, msg.type, "unauthenticated");
         return closeConn(conn, "unauthenticated", false);
       }
+      const t = now();
+      conn.spaceLevel = level;
       const prev = rt.conns.get(conn.userId);
       if (prev && prev !== conn) {
         rt.conns.delete(conn.userId);
@@ -81,7 +92,6 @@ export function createMessageHandler({
       rt.emptySince = null;
       conn.runtime = rt;
       conn.state = "joined";
-      const t = now();
       runtimes.emit(rt, rt.sim.join(profile, t), t);
     } catch (err) {
       log.error("join failed", err);

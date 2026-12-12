@@ -1,20 +1,27 @@
 import { can, SPACE_LEVELS, spaceLevel } from "@xom/core/rules";
 import { type DbOrTx, schema } from "@xom/db";
-import type { Fund, LedgerEntry } from "@xom/protocol";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { type Fund, FundContributionRequest, type LedgerEntry } from "@xom/protocol";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { InsufficientFundsError } from "#src/economy/errors.ts";
 import { lockWallets, post, walletIdOf } from "#src/economy/ledger.ts";
 import { ensureWallet } from "#src/economy/wallets.ts";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
-import { AppError, forbidden } from "#src/shared/errors.ts";
-import { requireMember } from "#src/spaces/spaces.ts";
+import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
-const { ledgerEntries, users, wallets } = schema;
+const { ledgerEntries, spaceMembers, spaces, users, wallets } = schema;
 
-const CONTRIBUTION_REASONS = ["fund_share", "fund_contribution"] as const;
-const MAX_CONTRIBUTION = 100_000;
+async function requireFundMember(db: DbOrTx, actorId: string, spaceId: string, lock = false) {
+  const query = db
+    .select({ spaceId: spaces.id, role: spaceMembers.role })
+    .from(spaces)
+    .innerJoin(spaceMembers, eq(spaceMembers.spaceId, spaces.id))
+    .where(and(eq(spaces.id, spaceId), eq(spaceMembers.userId, actorId), isNull(spaces.deletedAt)));
+  const [member] = await (lock ? query.for("share", { of: [spaces, spaceMembers] }) : query);
+  if (!member) throw notFound("Không tìm thấy xóm.");
+  return member;
+}
 
 function toFund(balance: number, totalContributed: number): Fund {
   const current = spaceLevel(totalContributed);
@@ -29,21 +36,22 @@ function toFund(balance: number, totalContributed: number): Fund {
 
 async function readFund(db: DbOrTx, spaceId: string): Promise<Fund> {
   const [wallet] = await db
-    .select({ id: wallets.id, balance: wallets.balance })
+    .select({ balance: wallets.balance, totalContributed: wallets.lifetimeEarned })
     .from(wallets)
     .where(and(eq(wallets.spaceId, spaceId), eq(wallets.currency, "coin")))
     .limit(1);
-  if (!wallet) return toFund(0, 0);
-  const [sum] = await db
-    .select({ total: sql<number>`coalesce(sum(${ledgerEntries.delta}), 0)::int` })
-    .from(ledgerEntries)
-    .where(and(eq(ledgerEntries.walletId, wallet.id), inArray(ledgerEntries.reason, CONTRIBUTION_REASONS)));
-  return toFund(wallet.balance, sum?.total ?? 0);
+  return toFund(wallet?.balance ?? 0, wallet?.totalContributed ?? 0);
 }
 
 export async function getFund(deps: Pick<Deps, "db">, actorId: string, spaceId: string): Promise<Fund> {
-  await requireMember(deps, spaceId, actorId);
-  return readFund(deps.db, spaceId);
+  const [fund] = await deps.db
+    .select({ balance: wallets.balance, totalContributed: wallets.lifetimeEarned })
+    .from(spaces)
+    .innerJoin(spaceMembers, eq(spaceMembers.spaceId, spaces.id))
+    .leftJoin(wallets, and(eq(wallets.spaceId, spaces.id), eq(wallets.currency, "coin")))
+    .where(and(eq(spaces.id, spaceId), eq(spaceMembers.userId, actorId), isNull(spaces.deletedAt)));
+  if (!fund) throw notFound("Không tìm thấy xóm.");
+  return toFund(fund.balance ?? 0, fund.totalContributed ?? 0);
 }
 
 export async function listFundLedger(
@@ -52,36 +60,37 @@ export async function listFundLedger(
   spaceId: string,
   opts: { cursor?: string | undefined; limit: number },
 ): Promise<{ items: LedgerEntry[]; nextCursor: string | null }> {
-  const { role } = await requireMember(deps, spaceId, actorId);
-  if (!can(role, "space.view_ledger")) {
-    throw forbidden("Khách không thể xem sổ quỹ.");
-  }
-  let after: { at: string; id: string } | null = null;
-  if (opts.cursor) {
-    const c = await decodeCursor(deps.config.cursorSecret, "fund_ledger", opts.cursor);
-    after = { at: c.sortKey, id: c.id };
-  }
-  const rows = await deps.db
-    .select({
-      entry: ledgerEntries,
-      currency: wallets.currency,
-      actor: users,
-      createdAtRaw: sql<string>`${ledgerEntries.createdAt}::text`,
-    })
-    .from(ledgerEntries)
-    .innerJoin(wallets, eq(wallets.id, ledgerEntries.walletId))
-    .leftJoin(users, eq(users.id, ledgerEntries.actorId))
-    .where(
-      and(
-        eq(wallets.spaceId, spaceId),
-        eq(wallets.currency, "coin"),
-        after
-          ? sql`(${ledgerEntries.createdAt}, ${ledgerEntries.id}) < (${after.at}::timestamptz, ${after.id}::uuid)`
-          : undefined,
-      ),
-    )
-    .orderBy(desc(ledgerEntries.createdAt), desc(ledgerEntries.id))
-    .limit(opts.limit + 1);
+  const rows = await deps.db.transaction(
+    async (tx) => {
+      const { role } = await requireFundMember(tx, actorId, spaceId);
+      if (!can(role, "space.view_ledger")) throw forbidden("Khách không thể xem sổ quỹ.");
+      const after = opts.cursor
+        ? await decodeCursor(deps.config.cursorSecret, "fund_ledger", opts.cursor)
+        : null;
+      return tx
+        .select({
+          entry: ledgerEntries,
+          currency: wallets.currency,
+          actor: users,
+          createdAtRaw: sql<string>`${ledgerEntries.createdAt}::text`,
+        })
+        .from(ledgerEntries)
+        .innerJoin(wallets, eq(wallets.id, ledgerEntries.walletId))
+        .leftJoin(users, eq(users.id, ledgerEntries.actorId))
+        .where(
+          and(
+            eq(wallets.spaceId, spaceId),
+            eq(wallets.currency, "coin"),
+            after
+              ? sql`(${ledgerEntries.createdAt}, ${ledgerEntries.id}) < (${after.sortKey}::timestamptz, ${after.id}::uuid)`
+              : undefined,
+          ),
+        )
+        .orderBy(desc(ledgerEntries.createdAt), desc(ledgerEntries.id))
+        .limit(opts.limit + 1);
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
   const pageRows = rows.slice(0, opts.limit);
   const last = pageRows.at(-1);
   const nextCursor =
@@ -114,26 +123,24 @@ export interface ContributeToFundInput {
 }
 
 export async function contributeToFund(
-  deps: Pick<Deps, "db">,
+  deps: { db: DbOrTx },
   actorId: string,
-  spaceId: string,
+  requestedSpaceId: string,
   input: ContributeToFundInput,
 ): Promise<Fund> {
-  if (!Number.isInteger(input.amount) || input.amount < 1 || input.amount > MAX_CONTRIBUTION) {
+  if (!FundContributionRequest.safeParse(input).success) {
     throw new AppError("validation_failed", "Số Xu góp phải từ 1 đến 100.000.");
   }
   if (!input.idempotencyKey || input.idempotencyKey.length < 8 || input.idempotencyKey.length > 64) {
     throw new AppError("idempotency_key_missing", "Header Idempotency-Key phải từ 8 đến 64 ký tự.");
   }
-  const { role } = await requireMember(deps, spaceId, actorId);
-  if (!can(role, "fund.contribute")) {
-    throw forbidden("Khách không thể góp Xu vào quỹ.");
-  }
-  const baseKey = `contributeToFund:${actorId}:${input.idempotencyKey}`;
-  const userKey = `${baseKey}:user`;
-  const fundKey = `${baseKey}:fund`;
+  const userKey = `contributeToFund:${actorId}:${input.idempotencyKey}`;
+  const fundKey = `contributeToFund:fund:${actorId}:${input.idempotencyKey}`;
 
   return deps.db.transaction(async (tx) => {
+    const { spaceId, role } = await requireFundMember(tx, actorId, requestedSpaceId, true);
+    if (!can(role, "fund.contribute")) throw forbidden("Khách không thể góp Xu vào quỹ.");
+
     await ensureWallet({ db: tx }, { userId: actorId }, "coin");
     await ensureWallet({ db: tx }, { spaceId }, "coin");
     const userWalletId = await walletIdOf(tx, { userId: actorId }, "coin");
@@ -144,11 +151,27 @@ export async function contributeToFund(
     if (!userWallet || !fundWallet) throw new Error("wallet vanished");
 
     const [prior] = await tx
-      .select({ id: ledgerEntries.id })
+      .select({
+        walletId: ledgerEntries.walletId,
+        reason: ledgerEntries.reason,
+        refKind: ledgerEntries.refKind,
+        refId: ledgerEntries.refId,
+        delta: ledgerEntries.delta,
+      })
       .from(ledgerEntries)
-      .where(eq(ledgerEntries.idempotencyKey, fundKey))
-      .limit(1);
-    if (prior) return readFund(tx, spaceId);
+      .where(eq(ledgerEntries.idempotencyKey, userKey));
+    if (prior) {
+      if (
+        prior.reason !== "fund_contribution" ||
+        prior.walletId !== userWalletId ||
+        prior.refKind !== "space" ||
+        prior.refId !== spaceId ||
+        prior.delta !== -input.amount
+      ) {
+        throw new AppError("idempotency_conflict", "Khoá Idempotency-Key đã được dùng cho giao dịch khác.");
+      }
+      return readFund(tx, spaceId);
+    }
 
     try {
       await post(tx, userWallet, {

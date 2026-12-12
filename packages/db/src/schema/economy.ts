@@ -69,9 +69,12 @@ export const wallets = pgTable(
     currency: currencyEnum("currency").notNull(),
     balance: bigint("balance", { mode: "number" }).notNull().default(0),
     lifetimeEarned: bigint("lifetime_earned", { mode: "number" }).notNull().default(0),
+    pendingSpaceLevels:
+      jsonb<{ ledgerEntryId: string; spaceLevel: 2 | 3 | 4; t: number }[]>("pending_space_levels"),
     ...timestamps(),
   },
   (t) => [
+    index("wallets_pending_space_levels_idx").on(t.id).where(sql`${t.pendingSpaceLevels} IS NOT NULL`),
     uniqueIndex("wallets_user_currency_key").on(t.userId, t.currency),
     uniqueIndex("wallets_space_currency_key").on(t.spaceId, t.currency),
     check("wallets_balance_nonneg", sql`${t.balance} >= 0`),
@@ -114,6 +117,12 @@ export const ledgerEntries = pgTable(
     check("ledger_entries_key_len", sql`char_length(${t.idempotencyKey}) BETWEEN 8 AND 200`),
   ],
 );
+
+export const walletChanges = pgTable("wallet_changes", {
+  ledgerEntryId: uuid("ledger_entry_id")
+    .primaryKey()
+    .references(() => ledgerEntries.id, { onDelete: "cascade" }),
+});
 
 export const rewardExaminations = pgTable(
   "reward_examinations",

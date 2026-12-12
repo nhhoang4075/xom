@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { schema } from "@xom/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { lockWallets, post, walletIdOf } from "#src/economy/ledger.ts";
 import {
-  AppError,
   adjustWallet,
   contributeToFund,
+  ensureWallet,
   findUnbalancedWallets,
   getFund,
   grantReward,
@@ -93,17 +94,84 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
       nextLevelAt: 5000,
     });
 
-    const level4 = await contributeToFund(deps, member, spaceId, {
-      amount: 10_500,
+    await deps.db.transaction(async (tx) => {
+      const walletId = await walletIdOf(tx, { spaceId }, "coin");
+      const wallet = (await lockWallets(tx, [walletId])).get(walletId)!;
+      await post(tx, wallet, {
+        delta: 100,
+        reason: "refund",
+        idempotencyKey: `refund-fund-${spaceId}`,
+      });
+    });
+    expect(await getFund(deps, member, spaceId)).toEqual({
+      balance: 1200,
+      totalContributed: 1500,
+      spaceLevel: 2,
+      nextLevelAt: 5000,
+    });
+
+    const level3 = await contributeToFund(deps, member, spaceId, {
+      amount: 3500,
       idempotencyKey: "contrib-key-0002",
     });
+    expect(level3).toEqual({
+      balance: 4700,
+      totalContributed: 5000,
+      spaceLevel: 3,
+      nextLevelAt: 12_000,
+    });
+
+    const level4 = await contributeToFund(deps, member, spaceId, {
+      amount: 7000,
+      idempotencyKey: "contrib-key-0003",
+    });
     expect(level4).toEqual({
-      balance: 11_600,
+      balance: 11_700,
       totalContributed: 12_000,
       spaceLevel: 4,
       nextLevelAt: null,
     });
 
+    expect(await findUnbalancedWallets(deps)).toEqual([]);
+  });
+
+  test("total contributions can exceed a signed 32-bit integer after the fund spends Xu", async () => {
+    const owner = await makeUser(deps.db, "largefund");
+    const spaceId = await makeSpace(deps.db, owner);
+    await ensureWallet(deps, { spaceId }, "coin");
+    await deps.db.transaction(async (tx) => {
+      const walletId = await walletIdOf(tx, { spaceId }, "coin");
+      const wallet = (await lockWallets(tx, [walletId])).get(walletId)!;
+      await post(tx, wallet, {
+        delta: 2_147_483_647,
+        reason: "fund_share",
+        idempotencyKey: `large-fund-share-${spaceId}`,
+      });
+    });
+    await adjustWallet(deps, {
+      owner: { spaceId },
+      currency: "coin",
+      delta: -2_147_483_647,
+      idempotencyKey: `large-fund-spend-${spaceId}`,
+    });
+    await adjustWallet(deps, {
+      owner: { userId: owner },
+      currency: "coin",
+      delta: 1,
+      idempotencyKey: `large-fund-seed-${owner}`,
+    });
+
+    const contribution = await contributeToFund(deps, owner, spaceId, {
+      amount: 1,
+      idempotencyKey: "large-fund-contribution",
+    });
+    expect(contribution).toEqual({
+      balance: 1,
+      totalContributed: 2_147_483_648,
+      spaceLevel: 4,
+      nextLevelAt: null,
+    });
+    expect(await getFund(deps, owner, spaceId)).toEqual(contribution);
     expect(await findUnbalancedWallets(deps)).toEqual([]);
   });
 
@@ -126,6 +194,49 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
     expect(b.balance).toBe(200);
     const [userWallet] = await deps.db.select().from(s.wallets).where(eq(s.wallets.userId, owner));
     expect(userWallet?.balance).toBe(300);
+    const guard = await deps.db
+      .select({ delta: s.ledgerEntries.delta, refId: s.ledgerEntries.refId })
+      .from(s.ledgerEntries)
+      .where(eq(s.ledgerEntries.idempotencyKey, `contributeToFund:${owner}:same-contrib-key-1`));
+    expect(guard).toEqual([{ delta: -200, refId: spaceId }]);
+    expect(await findUnbalancedWallets(deps)).toEqual([]);
+  });
+
+  test("concurrent distinct contributions cannot overdraw the same wallet", async () => {
+    const owner = await makeUser(deps.db, "overdrawowner");
+    const firstSpace = await makeSpace(deps.db, owner);
+    const secondSpace = await makeSpace(deps.db, owner);
+    await adjustWallet(deps, {
+      owner: { userId: owner },
+      currency: "coin",
+      delta: 100,
+      idempotencyKey: `seed-race-${owner}`,
+    });
+    const results = await Promise.all(
+      [firstSpace, secondSpace].map(async (spaceId, index) => {
+        try {
+          const fund = await contributeToFund(deps, owner, spaceId, {
+            amount: 70,
+            idempotencyKey: `overdraw-race-${index}`,
+          });
+          return { balance: fund.balance };
+        } catch (error) {
+          expect(error).toMatchObject({ code: "insufficient_funds", details: { balance: 30, required: 70 } });
+          return { balance: 0 };
+        }
+      }),
+    );
+    expect(results.map(({ balance }) => balance).sort((a, b) => a - b)).toEqual([0, 70]);
+    const [personalWallet] = await deps.db
+      .select({ balance: s.wallets.balance })
+      .from(s.wallets)
+      .where(and(eq(s.wallets.userId, owner), eq(s.wallets.currency, "coin")));
+    expect(personalWallet?.balance).toBe(30);
+    const [firstFund, secondFund] = await Promise.all([
+      getFund(deps, owner, firstSpace),
+      getFund(deps, owner, secondSpace),
+    ]);
+    expect([firstFund.balance, secondFund.balance]).toEqual(results.map(({ balance }) => balance));
     expect(await findUnbalancedWallets(deps)).toEqual([]);
   });
 
@@ -156,7 +267,7 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
     ).rejects.toMatchObject({ code: "not_found" });
   });
 
-  test("listFundLedger returns newest first with actor and microsecond cursor, blocks guests and outsiders", async () => {
+  test("members see contribution details in the fund ledger, guests and outsiders cannot view it", async () => {
     const owner = await makeUser(deps.db, "ledowner");
     const member = await makeUser(deps.db, "ledmember");
     const guest = await makeUser(deps.db, "ledguest");
@@ -174,41 +285,22 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
       idempotencyKey: `seed-led-${member}`,
     });
 
-    for (let i = 1; i <= 4; i++) {
-      await contributeToFund(deps, member, spaceId, {
-        amount: i * 10,
-        idempotencyKey: `led-contrib-key-${i}`,
-      });
-    }
-
-    const [spaceWallet] = await deps.db
-      .select({ id: s.wallets.id })
-      .from(s.wallets)
-      .where(eq(s.wallets.spaceId, spaceId));
-    const entries = await deps.db
-      .select({ id: s.ledgerEntries.id })
-      .from(s.ledgerEntries)
-      .where(eq(s.ledgerEntries.walletId, spaceWallet!.id));
-    expect(entries).toHaveLength(4);
-
-    const seen: string[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await listFundLedger(deps, member, spaceId, { cursor, limit: 2 });
-      for (const item of page.items) {
-        expect(item.owner).toBe("space");
-        expect(item.ownerId).toBe(spaceId);
-        expect(item.currency).toBe("coin");
-        expect(item.reason).toBe("fund_contribution");
-        expect(item.actor?.userId).toBe(member);
-        expect(item.ref).toEqual({ kind: "space", id: spaceId });
-        seen.push(item.ledgerEntryId);
-      }
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor);
-
-    expect(seen).toHaveLength(4);
-    expect(new Set(seen).size).toBe(4);
+    await contributeToFund(deps, member, spaceId, {
+      amount: 10,
+      idempotencyKey: "led-contrib-key-1",
+    });
+    const ledger = await listFundLedger(deps, member, spaceId, { limit: 2 });
+    expect(ledger.items).toMatchObject([
+      {
+        owner: "space",
+        ownerId: spaceId,
+        currency: "coin",
+        reason: "fund_contribution",
+        actor: { userId: member },
+        ref: { kind: "space", id: spaceId },
+      },
+    ]);
+    expect(ledger.nextCursor).toBeNull();
 
     await expect(listFundLedger(deps, guest, spaceId, { limit: 10 })).rejects.toMatchObject({
       code: "forbidden",
@@ -216,9 +308,62 @@ describe("space fund and contributions (F-ECO-03, F-ECO-06)", () => {
     await expect(listFundLedger(deps, outsider, spaceId, { limit: 10 })).rejects.toMatchObject({
       code: "not_found",
     });
+  });
+
+  test("fund ledger sorts by microseconds and breaks timestamp ties by descending id", async () => {
+    const owner = await makeUser(deps.db, "ledgerprecision");
+    const spaceId = await makeSpace(deps.db, owner);
+    const entryIds = [
+      "0198a000-0000-7000-8000-000000000002",
+      "0198a000-0000-7000-8000-000000000003",
+      "0198a000-0000-7000-8000-000000000004",
+      "0198a000-0000-7000-8000-000000000001",
+    ] as const;
+    const timestamps = [
+      "2026-10-02T00:00:00.123100Z",
+      "2026-10-02T00:00:00.123200Z",
+      "2026-10-02T00:00:00.123200Z",
+      "2026-10-02T00:00:00.123300Z",
+    ] as const;
+    await deps.db.transaction(async (tx) => {
+      const [wallet] = await tx
+        .insert(s.wallets)
+        .values({ spaceId, ownerKind: "space", currency: "coin", balance: 60 })
+        .returning({ id: s.wallets.id });
+      await tx.insert(s.ledgerEntries).values(
+        (
+          [
+            { delta: 10, balanceAfter: 10, reason: "adjustment" },
+            { delta: 20, balanceAfter: 30, reason: "refund" },
+            { delta: 70, balanceAfter: 100, reason: "adjustment" },
+            { delta: -40, balanceAfter: 60, reason: "purchase" },
+          ] as const
+        ).map((entry, index) => ({
+          ...entry,
+          id: entryIds[index],
+          walletId: wallet!.id,
+          idempotencyKey: `precision-${spaceId}-${index}`,
+          actorId: owner,
+          createdAt: sql`${timestamps[index]}::timestamptz`,
+        })),
+      );
+    });
+
+    const newest = await listFundLedger(deps, owner, spaceId, { limit: 2 });
+    expect(newest.items.map(({ ledgerEntryId }) => ledgerEntryId)).toEqual([entryIds[3], entryIds[2]]);
+    expect(newest.items[0]).toMatchObject({
+      delta: -40,
+      balanceAfter: 60,
+      reason: "purchase",
+      actor: { userId: owner },
+      createdAt: expect.stringMatching(/^2026-10-02T00:00:00\.123\d*Z$/),
+    });
+    expect(newest.nextCursor).toBeTruthy();
+    const oldest = await listFundLedger(deps, owner, spaceId, { cursor: newest.nextCursor!, limit: 2 });
+    expect(oldest.items.map(({ ledgerEntryId }) => ledgerEntryId)).toEqual([entryIds[1], entryIds[0]]);
+    expect(oldest.nextCursor).toBeNull();
     await expect(
-      listFundLedger(deps, member, spaceId, { cursor: "forged.cursor", limit: 10 }),
-    ).rejects.toBeInstanceOf(AppError);
-    expect(await deps.db.execute(sql`SELECT 1`)).toBeTruthy();
+      listFundLedger(deps, owner, spaceId, { cursor: `${newest.nextCursor}x`, limit: 2 }),
+    ).rejects.toMatchObject({ code: "validation_failed" });
   });
 });

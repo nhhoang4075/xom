@@ -79,6 +79,7 @@ Each table is written by only one app; other apps read or send a `BusEvent`, exc
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks` |
 | collab | `collab_docs`, `collab_reward_updates` |
 | worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only) |
+| api | `wallet_changes`: records pending `wallet.changed` publications in the contribution transaction through `packages/services/economy`. |
 | api **and** worker | `wallets`, `ledger_entries`: api debits on purchase, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
 Column-level exceptions (only that column, nothing more):

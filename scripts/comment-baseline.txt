@@ -33,7 +33,7 @@ packages/services/src/shared/cursor.ts 5
 packages/services/src/shared/deps.ts 16
 packages/services/src/shared/idempotency.ts 4
 packages/services/src/spaces/invites.ts 7
-packages/services/src/spaces/spaces.ts 20
+packages/services/src/spaces/spaces.ts 19
 packages/services/src/users/profile.ts 13
 packages/services/src/world/space-map.ts 5
 packages/services/test/setup.ts 4
