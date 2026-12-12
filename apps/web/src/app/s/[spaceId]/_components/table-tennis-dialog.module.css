@@ -146,13 +146,22 @@
 .playArea {
   position: relative;
   display: grid;
-  gap: var(--xom-space-3);
-  width: min(100%, clamp(13rem, 44dvh, 19rem));
+  --court-w: clamp(13rem, 44dvh, 19rem);
+  width: min(100%, var(--court-w));
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.surface {
+  position: relative;
+  display: grid;
+  gap: var(--xom-space-3);
+  min-width: 0;
 }
 
 .game[data-result] .playArea {
-  width: min(100%, clamp(11rem, 38dvh, 16rem));
+  --court-w: clamp(11rem, 32dvh, 16rem);
 }
 
 .court {
@@ -165,7 +174,7 @@
   isolation: isolate;
 }
 
-.playArea:has(.control:focus-visible) .court {
+.surface:has(.control:focus-visible) .court {
   outline: 2px solid var(--xom-color-focus-ring);
   outline-offset: 3px;
 }
@@ -213,8 +222,27 @@
   right: calc(-1 * var(--xom-space-0_5));
 }
 
+.rally {
+  position: absolute;
+  top: var(--xom-space-3);
+  left: var(--xom-space-3);
+  z-index: 1;
+  padding: 0 var(--xom-space-1_5);
+  border: 1px solid var(--xom-color-hud-border);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-hud);
+  color: var(--xom-color-text);
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--xom-font-weight-semibold);
+  line-height: var(--xom-text-xs-lh);
+  pointer-events: none;
+}
+
 .paddle {
   position: absolute;
+  z-index: 2;
   height: 10px;
   border: 2px solid var(--xom-color-surface);
   border-radius: var(--xom-radius-full);
@@ -233,18 +261,132 @@
   background: var(--xom-color-accent);
 }
 
+.paddle[data-side="self"][data-swung] {
+  animation: swing-up var(--xom-duration-fast) var(--xom-ease-out);
+}
+
+.paddle[data-side="opponent"][data-swung] {
+  animation: swing-down var(--xom-duration-fast) var(--xom-ease-out);
+}
+
+@keyframes swing-up {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+@keyframes swing-down {
+  50% {
+    translate: 0 6px;
+  }
+}
+
+.ballShadow {
+  position: absolute;
+  z-index: 1;
+  width: 14px;
+  height: 8px;
+  border-radius: var(--xom-radius-full);
+  background: color-mix(in srgb, var(--xom-color-text) 24%, transparent);
+  opacity: var(--shadow-opacity);
+  transform: translate(-50%, -50%) scale(var(--shadow-scale));
+  pointer-events: none;
+  transition:
+    left 67ms linear,
+    top 67ms linear,
+    transform 67ms linear,
+    opacity 67ms linear;
+}
+
 .ball {
   position: absolute;
+  z-index: 3;
   width: 14px;
   height: 14px;
   border: 2px solid var(--xom-color-surface);
   border-radius: var(--xom-radius-full);
   background: var(--xom-color-coin);
   box-shadow: var(--xom-shadow-xs);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-50% - var(--ball-lift))) scale(var(--ball-scale));
   transition:
     left 67ms linear,
-    top 67ms linear;
+    top 67ms linear,
+    transform 67ms linear;
+}
+
+.ball[data-shot="smash"] {
+  border-color: var(--xom-color-warning);
+}
+
+.ball[data-shot="smash"]::before {
+  position: absolute;
+  left: 50%;
+  width: 6px;
+  height: 18px;
+  border-radius: var(--xom-radius-full);
+  background: color-mix(in srgb, var(--xom-color-warning) 30%, transparent);
+  transform: translateX(-50%);
+  content: "";
+}
+
+.ball[data-shot="smash"][data-heading="away"]::before {
+  top: 100%;
+}
+
+.ball[data-shot="smash"][data-heading="toward"]::before {
+  bottom: 100%;
+}
+
+.ball[data-spin]::after {
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid transparent;
+  border-top-color: var(--xom-color-surface);
+  border-right-color: var(--xom-color-surface);
+  border-radius: var(--xom-radius-full);
+  animation: spin-right var(--xom-duration-slower) linear infinite;
+  content: "";
+}
+
+.ball[data-spin="left"]::after {
+  animation-name: spin-left;
+}
+
+@keyframes spin-right {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes spin-left {
+  to {
+    rotate: -360deg;
+  }
+}
+
+.bounceRing {
+  position: absolute;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--xom-color-surface);
+  border-radius: var(--xom-radius-full);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: bounce-ring 260ms var(--xom-ease-out);
+}
+
+@keyframes bounce-ring {
+  from {
+    opacity: 1;
+    scale: 0.2857;
+  }
+
+  to {
+    opacity: 0;
+    scale: 1;
+  }
 }
 
 .status {
@@ -338,6 +480,29 @@
   touch-action: none;
 }
 
+.railRow {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+}
+
+.railRow .rail {
+  flex: 1;
+  min-width: 0;
+}
+
+.swing {
+  position: relative;
+  z-index: 1;
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .swing {
+    display: inline-flex;
+  }
+}
+
 .rematch {
   width: 100%;
 }
@@ -353,7 +518,7 @@
 
   .playArea {
     gap: var(--xom-space-2);
-    width: min(100%, clamp(13rem, 50dvh, 18.5rem));
+    --court-w: clamp(13rem, 50dvh, 18.5rem);
   }
 }
 
@@ -391,32 +556,84 @@
 
   .playArea {
     gap: var(--xom-space-1_5);
-    width: clamp(6.5rem, 31dvh, 9.5rem);
+    --court-w: clamp(5rem, 24dvh, 9.5rem);
+    width: var(--court-w);
+  }
+
+  .surface {
+    gap: var(--xom-space-1_5);
   }
 
   .game[data-result] .playArea {
-    width: clamp(5.5rem, 24dvh, 8rem);
+    --court-w: clamp(4.5rem, 19dvh, 8rem);
   }
 
   .rail {
-    height: var(--xom-size-control-md);
+    height: var(--xom-size-control-lg);
+  }
+}
+
+@media (max-height: 32rem) and (orientation: landscape) and (pointer: coarse) {
+  .playArea {
+    width: calc(var(--court-w) + var(--xom-size-control-lg) + var(--xom-space-1_5));
+  }
+
+  .surface {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--xom-space-1_5);
+  }
+
+  .railRow {
+    display: contents;
+  }
+
+  .court,
+  .railRow .rail {
+    grid-column: 1;
+  }
+
+  .swing {
+    grid-row: 2;
+    grid-column: 2;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :global(:root:not([data-motion="normal"])) .paddle,
   :global(:root:not([data-motion="normal"])) .ball,
+  :global(:root:not([data-motion="normal"])) .ballShadow,
   :global(:root:not([data-motion="normal"])) .serveDot,
   :global(:root:not([data-motion="normal"])) .pip,
   :global(:root:not([data-motion="normal"])) .railThumb {
     transition: none;
   }
+
+  :global(:root:not([data-motion="normal"])) .paddle,
+  :global(:root:not([data-motion="normal"])) .ball::after {
+    animation: none;
+  }
+
+  :global(:root:not([data-motion="normal"])) .bounceRing {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 :global(:root[data-motion="reduce"]) .paddle,
 :global(:root[data-motion="reduce"]) .ball,
+:global(:root[data-motion="reduce"]) .ballShadow,
 :global(:root[data-motion="reduce"]) .serveDot,
 :global(:root[data-motion="reduce"]) .pip,
 :global(:root[data-motion="reduce"]) .railThumb {
   transition: none;
+}
+
+:global(:root[data-motion="reduce"]) .paddle,
+:global(:root[data-motion="reduce"]) .ball::after {
+  animation: none;
+}
+
+:global(:root[data-motion="reduce"]) .bounceRing {
+  animation: none;
+  opacity: 1;
 }
