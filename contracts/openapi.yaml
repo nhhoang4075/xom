@@ -6842,6 +6842,10 @@ components:
         - $ref: "#/components/schemas/RhythmLeaveMessage"
         - $ref: "#/components/schemas/ItemSetStateMessage"
         - $ref: "#/components/schemas/ThanksSendMessage"
+        - $ref: "#/components/schemas/TableTennisJoinMessage"
+        - $ref: "#/components/schemas/TableTennisAimMessage"
+        - $ref: "#/components/schemas/TableTennisLeaveMessage"
+        - $ref: "#/components/schemas/TableTennisRematchMessage"
       description: Every message the client sends to world.
     CollabContributedBusEvent:
       type: object
@@ -12768,6 +12772,7 @@ components:
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
+        - $ref: "#/components/schemas/TableTennisStateMessage"
       description: Every message world sends to the client.
     ShelfSummary:
       type: object
@@ -13330,6 +13335,205 @@ components:
         - lastActiveDate
         - todayDone
         - freezesLeft
+    TableTennisAimMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:aim
+        matchId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        x:
+          type: number
+          minimum: 0
+          maximum: 1000
+      required:
+        - type
+        - matchId
+        - x
+      description: "Set the target lateral position of the player's paddle."
+    TableTennisJoinMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:join
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: "Take the available table tennis seat in the avatar's interaction area."
+    TableTennisLeaveMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:leave
+        matchId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - type
+        - matchId
+      description: "Release the player's seat and end the table tennis match."
+    TableTennisMatch:
+      type: object
+      properties:
+        matchId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        phase:
+          type: string
+          enum:
+            - waiting
+            - serve
+            - playing
+            - paused
+            - result
+            - ended
+        north:
+          anyOf:
+            - type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                ready:
+                  type: boolean
+              required:
+                - userId
+                - name
+                - x
+                - score
+                - ready
+            - type: "null"
+        south:
+          anyOf:
+            - type: object
+              properties:
+                userId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                ready:
+                  type: boolean
+              required:
+                - userId
+                - name
+                - x
+                - score
+                - ready
+            - type: "null"
+        ball:
+          type: object
+          properties:
+            x:
+              type: number
+              minimum: 0
+              maximum: 1000
+            "y":
+              type: number
+              minimum: 0
+              maximum: 1600
+          required:
+            - x
+            - "y"
+        serving:
+          $ref: "#/components/schemas/TableTennisSeat"
+        winner:
+          anyOf:
+            - $ref: "#/components/schemas/TableTennisSeat"
+            - type: "null"
+        departed:
+          anyOf:
+            - $ref: "#/components/schemas/TableTennisSeat"
+            - type: "null"
+        deadline:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+      required:
+        - matchId
+        - tableKey
+        - phase
+        - north
+        - south
+        - ball
+        - serving
+        - winner
+        - departed
+        - deadline
+    TableTennisRematchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:rematch
+        matchId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - type
+        - matchId
+      description: Request a fresh match with the same two players.
+    TableTennisSeat:
+      type: string
+      enum:
+        - north
+        - south
+    TableTennisStateMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:state
+        match:
+          anyOf:
+            - $ref: "#/components/schemas/TableTennisMatch"
+            - type: "null"
+      required:
+        - type
+        - match
+      description: "Authoritative state of the recipient's table tennis match, or null once they leave."
     Template:
       type: object
       properties:

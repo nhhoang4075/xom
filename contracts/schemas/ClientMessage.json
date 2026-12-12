@@ -70,6 +70,18 @@
     },
     {
       "$ref": "ThanksSendMessage.json"
+    },
+    {
+      "$ref": "TableTennisJoinMessage.json"
+    },
+    {
+      "$ref": "TableTennisAimMessage.json"
+    },
+    {
+      "$ref": "TableTennisLeaveMessage.json"
+    },
+    {
+      "$ref": "TableTennisRematchMessage.json"
     }
   ],
   "description": "Every message the client sends to world."

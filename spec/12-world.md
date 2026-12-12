@@ -209,6 +209,8 @@ Minimum Tiled version: 1.10. Do not rely on the object's `type`/`class` field (r
 
 ### 4.3a Item collision shapes and interaction areas
 
+The pantry table in `team_office` (`item_33`, anchor (160, 1088), elevation 0) keeps its drawing and collider. Its stable map object key is `pantry-table-tennis`. The north press area spans x = 176–240 and y = 952–978; the south area spans x = 176–240 and y = 1062–1088 (world px). E or tapping “Chơi bóng bàn” requests the seat at the same end as the avatar's feet.
+
 Per `_decisions.md` section "World collision and interaction areas" (04/11/2026):
 
 - Collision belongs to the **item (`SpaceItem`)**, not to each picture piece. An item consists of one or more picture pieces (a meeting table can be several pieces) and carries `collider[]` (blocks the way) and `interact[]` (interaction areas, do not block).

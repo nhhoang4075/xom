@@ -295,6 +295,14 @@ Shared rhythm (`ZoneRhythm`, Redis `rhythm:{zoneId}`):
 
 Joining a shared rhythm (`rhythm:join`, or the rhythm that starts for its starter) also starts a focus session that follows the zone's cycle when the person has none (`02-domain.md` §4.2); an existing session keeps its own ids and takes the zone's rhythm. The user setting `focus.autoJoinZoneRhythm` (ask every time, always join, never join) decides whether the web sends `rhythm:join`; the server never joins a person by itself.
 
+## 10a. Table tennis
+
+World validates membership, table, avatar position, elevation and seat occupancy on `table_tennis:join {tableKey}`. One seat per user in a World process. Movement pauses while seated. `table_tennis:aim {matchId, x}` sets the paddle target from 0 to 1000; only the authenticated seat at the matching table can send it. Only the participants receive `table_tennis:state`.
+
+World steps the paddles and ball at 15 Hz on a field of 1000 by 1600 units. The north end serves first and serve alternates after each point, with a one-second countdown. Sidelines reflect the ball and a paddle return changes the angle based on contact. A miss awards one point to the other end; first to 7 wins. Seats expire after two minutes of waiting or 30 seconds after a result. Both players can request `table_tennis:rematch {matchId}` to start a fresh match after a completed game.
+
+Unexpected disconnect pauses play for up to 30 seconds. Rejoining the same space in time resumes the same seat. Expiry or `table_tennis:leave {matchId}` releases the table and reports the departure. State is held in memory for the lifetime of the World process. The game does not grant Xu or XP or persist match history.
+
 ## 11. Items, areas, wallets, documents, events, thanks
 
 | Flow | Message |

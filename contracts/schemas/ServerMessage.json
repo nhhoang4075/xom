@@ -130,6 +130,9 @@
     },
     {
       "$ref": "NotificationCreatedMessage.json"
+    },
+    {
+      "$ref": "TableTennisStateMessage.json"
     }
   ],
   "description": "Every message world sends to the client."

@@ -5,6 +5,7 @@ import * as K from "./connection.ts";
 import { messageDefs } from "./define.ts";
 import * as F from "./focus.ts";
 import * as S from "./space-state.ts";
+import * as T from "./table-tennis.ts";
 import * as W from "./world.ts";
 import * as Z from "./zone.ts";
 
@@ -20,6 +21,7 @@ export {
 } from "./define.ts";
 export * from "./focus.ts";
 export * from "./space-state.ts";
+export * from "./table-tennis.ts";
 export * from "./world.ts";
 export * from "./zone.ts";
 
@@ -49,6 +51,10 @@ export const ClientMessage = named(
     F.RhythmLeave,
     S.ItemSetState,
     S.ThanksSend,
+    T.TableTennisJoin,
+    T.TableTennisAim,
+    T.TableTennisLeave,
+    T.TableTennisRematch,
   ]),
   "Every message the client sends to world.",
 );
@@ -100,6 +106,7 @@ export const ServerMessage = named(
     S.MeetupEnded,
     S.ThanksGiven,
     S.NotificationCreated,
+    T.TableTennisState,
   ]),
   "Every message world sends to the client.",
 );

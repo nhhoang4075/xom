@@ -29,6 +29,8 @@ const IMPERATIVE = new Set([
   "stop",
   "confirm",
   "set_state",
+  "aim",
+  "rematch",
 ]);
 const NOUNS = new Set([
   "pong",
