@@ -23,11 +23,8 @@ function setup() {
     random: () => 0.5,
   });
   let now = 100_000;
-  const connect = (userId: string, y: number, role: "member" | "guest" = "member") =>
-    sim.join(
-      { userId, displayName: "Member", handle: "member", look, role, savedPosition: { x: 208, y } },
-      now,
-    );
+  const connect = (userId: string, y: number, role: "member" | "guest" = "member", x = 208) =>
+    sim.join({ userId, displayName: "Member", handle: "member", look, role, savedPosition: { x, y } }, now);
   const seat = (userId: string) => sim.handle(userId, { type: "table_tennis:join", tableKey }, now);
   const tick = (ms = 67) => {
     now += ms;
@@ -55,7 +52,7 @@ test("members join from opposite ends of the existing table and a third member c
   const { sim, connect, seat, tick, now } = setup();
   connect(north, 966);
   connect(south, 1076);
-  connect(visitor, 966);
+  connect(visitor, 966, "member", 180);
   const waiting = view(seat(north));
   expect(waiting).toMatchObject({ phase: "waiting", north: { userId: north }, south: null });
   expect(view(seat(north)).matchId).toBe(waiting.matchId);
