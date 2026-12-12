@@ -32,6 +32,7 @@ interface Slot {
   grant: Granted | null;
   client: MediaClient | null;
   status: MediaRoomStatus;
+  connecting: boolean;
   generation: number;
   remotes: readonly MediaRemoteParticipant[];
   network: MediaNetworkQuality;
@@ -40,7 +41,15 @@ interface Slot {
 const KINDS: readonly MediaRoomKind[] = ["space", "zone"];
 
 function emptySlot(): Slot {
-  return { grant: null, client: null, status: "idle", generation: 0, remotes: [], network: "unknown" };
+  return {
+    grant: null,
+    client: null,
+    status: "idle",
+    connecting: false,
+    generation: 0,
+    remotes: [],
+    network: "unknown",
+  };
 }
 
 function sameMembers(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
@@ -70,6 +79,8 @@ export class MediaSession {
   private switching = false;
   private lastRenewAt: number | null = null;
   private awaitingToken: MediaRoomKind | null = null;
+  private automaticReconnect: { kind: MediaRoomKind; generation: number; detail?: string } | null = null;
+  private automaticReconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly errors = new Map<MediaErrorKind, MediaErrorView>();
   private readonly inRange = new Map<string, boolean>();
   private readonly appliedSubscription = new Map<string, string>();
@@ -145,6 +156,21 @@ export class MediaSession {
 
   clearError(kind: MediaErrorKind): void {
     if (this.errors.delete(kind)) this.refresh();
+  }
+
+  async retry(): Promise<void> {
+    this.clearError("room");
+    const kind = this.active;
+    if (!kind) return;
+    const grant = this.slots[kind].grant;
+    if (!grant) return;
+    this.cancelAutomaticReconnect();
+    if (grant.expiresAt <= this.deps.now()) {
+      this.renewBeforeReconnect(kind, grant.mediaRoom);
+      return;
+    }
+    this.awaitingToken = null;
+    await this.connect(kind, false);
   }
 
   tick(): void {
@@ -234,22 +260,28 @@ export class MediaSession {
     this.requestRenew(mediaRoom, this.deps.now());
   }
 
-  private dropped(kind: MediaRoomKind, cause: MediaDisconnectCause): void {
+  private dropped(kind: MediaRoomKind, cause: MediaDisconnectCause, detail?: string): void {
     if (cause === "removed" && kind === "zone") {
       this.leaveZone();
       return;
     }
     const slot = this.slots[kind];
+    const wasConnecting = slot.connecting;
+    slot.generation += 1;
     slot.client = null;
     slot.status = "failed";
+    slot.connecting = false;
     this.switching = false;
     slot.remotes = [];
     this.actualMic = false;
     this.actualCamera = false;
-    this.errors.set("room", { kind: "room", code: "connection_failed", room: kind });
-    const grant = slot.grant;
-    if (cause === "dropped" && grant && grant.expiresAt <= this.deps.now()) {
-      this.renewBeforeReconnect(kind, grant.mediaRoom);
+    slot.network = "unknown";
+    this.warnRoomFailure("connection_failed", detail);
+    if (cause === "dropped" && this.active === kind && !wasConnecting) {
+      this.errors.delete("room");
+      this.scheduleAutomaticReconnect(kind, slot.generation, detail);
+    } else {
+      this.setRoomError(kind, "connection_failed", detail);
     }
     this.refresh();
   }
@@ -266,9 +298,12 @@ export class MediaSession {
     const slot = this.slots[kind];
     const grant = slot.grant;
     if (!grant) return;
+    this.cancelAutomaticReconnect();
+    if (this.awaitingToken === kind) this.awaitingToken = null;
     const previousClient = slot.client;
     const generation = ++slot.generation;
     slot.client = null;
+    slot.connecting = true;
     if (previousClient) void previousClient.disconnect().catch(() => {});
     if (!quiet) slot.status = "connecting";
     this.switching = true;
@@ -293,9 +328,10 @@ export class MediaSession {
     }
     if (!result.ok) {
       slot.client = null;
-      this.failRoom(kind, generation, result.error);
+      this.failRoom(kind, generation, result.error, result.detail);
       return;
     }
+    slot.connecting = false;
     slot.status = "connected";
     this.errors.delete("room");
     await this.applySendQuality(client);
@@ -310,21 +346,91 @@ export class MediaSession {
     this.refresh();
   }
 
-  private failRoom(kind: MediaRoomKind, generation: number, code: MediaClientErrorCode): void {
+  private failRoom(
+    kind: MediaRoomKind,
+    generation: number,
+    code: MediaClientErrorCode,
+    detail?: string,
+  ): void {
     const slot = this.slots[kind];
     if (slot.generation !== generation) return;
     slot.status = "failed";
+    slot.connecting = false;
     this.switching = false;
-    this.errors.set("room", { kind: "room", code, room: kind });
+    this.warnRoomFailure(code, detail);
+    this.setRoomError(kind, code, detail);
     this.refresh();
+  }
+
+  private warnRoomFailure(code: MediaClientErrorCode, detail?: string): void {
+    console.warn("[media]", "room", code, detail);
+  }
+
+  private setRoomError(kind: MediaRoomKind, code: MediaClientErrorCode, detail?: string): void {
+    this.errors.set("room", {
+      kind: "room",
+      code,
+      room: kind,
+      ...(detail ? { detail } : {}),
+    });
+  }
+
+  private scheduleAutomaticReconnect(kind: MediaRoomKind, generation: number, detail?: string): void {
+    this.cancelAutomaticReconnect();
+    this.automaticReconnect = { kind, generation, ...(detail ? { detail } : {}) };
+    this.automaticReconnectTimer = setTimeout(() => {
+      const pending = this.automaticReconnect;
+      this.automaticReconnect = null;
+      this.automaticReconnectTimer = null;
+      if (!pending) return;
+      const slot = this.slots[pending.kind];
+      if (
+        this.active !== pending.kind ||
+        slot.generation !== pending.generation ||
+        slot.status !== "failed"
+      ) {
+        return;
+      }
+      if (!this.isPageVisible()) {
+        this.setRoomError(pending.kind, "connection_failed", pending.detail);
+        this.refresh();
+        return;
+      }
+      const grant = slot.grant;
+      if (!grant) {
+        this.setRoomError(pending.kind, "connection_failed", pending.detail);
+        this.refresh();
+        return;
+      }
+      if (grant.expiresAt <= this.deps.now()) {
+        this.renewBeforeReconnect(pending.kind, grant.mediaRoom);
+        return;
+      }
+      void this.connect(pending.kind, false);
+    }, 2_000);
+  }
+
+  private cancelAutomaticReconnect(): void {
+    if (this.automaticReconnectTimer !== null) clearTimeout(this.automaticReconnectTimer);
+    this.automaticReconnect = null;
+    this.automaticReconnectTimer = null;
+  }
+
+  private isPageVisible(): boolean {
+    return (
+      this.deps.isPageVisible?.() ??
+      (typeof document === "undefined" || document.visibilityState === "visible")
+    );
   }
 
   private teardown(kind: MediaRoomKind): void {
     const slot = this.slots[kind];
+    if (this.automaticReconnect?.kind === kind) this.cancelAutomaticReconnect();
     slot.generation += 1;
     const client = slot.client;
     slot.client = null;
     slot.status = "idle";
+    slot.connecting = false;
     slot.remotes = [];
     slot.network = "unknown";
     if (this.active === kind) {
@@ -351,9 +457,9 @@ export class MediaSession {
         slot.network = quality;
         this.refresh();
       },
-      onDisconnected: (cause) => {
+      onDisconnected: (cause, detail) => {
         if (slot.generation !== generation) return;
-        this.dropped(kind, cause);
+        this.dropped(kind, cause, detail);
       },
       onDeviceError: (device, code) => {
         if (slot.generation !== generation) return;

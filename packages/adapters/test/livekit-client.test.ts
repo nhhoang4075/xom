@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { ConnectionQuality, RoomEvent, Track, VideoQuality } from "livekit-client";
+import { ConnectionQuality, DisconnectReason, RoomEvent, Track, VideoQuality } from "livekit-client";
 import { cameraPlanOf, LiveKitMediaClient } from "#src/media/livekit-client.ts";
 
 const played = new Set<object>();
@@ -45,6 +45,37 @@ describe("LiveKitMediaClient remote audio", () => {
   test("a subscribed camera adds no audio element", () => {
     roomOf(client).emit(RoomEvent.TrackSubscribed, remoteTrack(Track.Kind.Video), {});
     expect(played.size).toBe(0);
+  });
+});
+
+describe("LiveKitMediaClient failure details", () => {
+  test("preserves connection messages and disconnect reason names", async () => {
+    const disconnected: Array<[string, string | undefined]> = [];
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: (cause, detail) => disconnected.push([cause, detail]),
+      onNetworkChanged: () => {},
+      onDeviceError: () => {},
+    });
+    const room = roomOf(client) as unknown as {
+      connect: (...args: unknown[]) => Promise<void>;
+      emit: (event: RoomEvent, ...args: unknown[]) => void;
+    };
+    room.connect = async () => {
+      throw new Error("signaling handshake failed");
+    };
+
+    expect(await client.connect({ url: "wss://x", token: "t" })).toEqual({
+      ok: false,
+      error: "connection_failed",
+      detail: "signaling handshake failed",
+    });
+    room.emit(RoomEvent.Disconnected, DisconnectReason.SERVER_SHUTDOWN);
+    room.emit(RoomEvent.Disconnected, DisconnectReason.PARTICIPANT_REMOVED);
+    expect(disconnected).toEqual([
+      ["dropped", "SERVER_SHUTDOWN"],
+      ["removed", "PARTICIPANT_REMOVED"],
+    ]);
   });
 });
 

@@ -8,7 +8,7 @@ export type MediaClientErrorCode =
 
 export type MediaDeviceKind = "microphone" | "camera" | "speaker";
 
-export type MediaClientResult = { ok: true } | { ok: false; error: MediaClientErrorCode };
+export type MediaClientResult = { ok: true } | { ok: false; error: MediaClientErrorCode; detail?: string };
 
 export interface MediaRoomCredentials {
   url: string;
@@ -45,7 +45,7 @@ export type MediaDisconnectCause = "removed" | "dropped";
 
 export interface MediaClientEvents {
   onParticipantsChanged(participants: readonly MediaRemoteParticipant[]): void;
-  onDisconnected(cause: MediaDisconnectCause): void;
+  onDisconnected(cause: MediaDisconnectCause, detail?: string): void;
   onNetworkChanged(quality: MediaNetworkQuality): void;
   onDeviceError(kind: MediaDeviceKind, error: MediaClientErrorCode): void;
 }

@@ -67,6 +67,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     errors: [],
     toggleMic: noop,
     toggleCamera: noop,
+    retry: noop,
     setVisibleVideoUsers: noop,
     clearError: noop,
     ...patch,
@@ -276,10 +277,13 @@ describe("VideoStrip", () => {
 
   test("shows an error tile with a retry button when the room fails", () => {
     const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, {
-      errors: [{ kind: "room", code: "connection_failed", room: "space" }],
+      errors: [
+        { kind: "room", code: "connection_failed", room: "space", detail: "signaling handshake failed" },
+      ],
     });
     expect(html).toContain("Không nối được video");
     expect(html).toContain("Thử lại");
+    expect(html).not.toContain("signaling handshake failed");
   });
 });
 

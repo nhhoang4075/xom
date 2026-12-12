@@ -25,6 +25,7 @@ export interface FakeRemoteInput {
 
 export interface FakeMediaClientOptions {
   connectError?: MediaClientErrorCode;
+  connectDetail?: string;
   deviceErrors?: Partial<Record<"microphone" | "camera", MediaClientErrorCode>>;
 }
 
@@ -58,7 +59,13 @@ export class FakeMediaClient implements MediaClient {
 
   async connect(credentials: MediaRoomCredentials): Promise<MediaClientResult> {
     this.connectCalls.push(credentials);
-    if (this.options.connectError) return { ok: false, error: this.options.connectError };
+    if (this.options.connectError) {
+      return {
+        ok: false,
+        error: this.options.connectError,
+        ...(this.options.connectDetail ? { detail: this.options.connectDetail } : {}),
+      };
+    }
     this.connected = credentials;
     return { ok: true };
   }
@@ -151,9 +158,9 @@ export class FakeMediaClient implements MediaClient {
     this.events.onNetworkChanged(quality);
   }
 
-  simulateDisconnect(cause: MediaDisconnectCause = "dropped"): void {
+  simulateDisconnect(cause: MediaDisconnectCause = "dropped", detail?: string): void {
     this.connected = null;
-    this.events.onDisconnected(cause);
+    this.events.onDisconnected(cause, detail);
   }
 
   private setLocal(kind: "microphone" | "camera", enabled: boolean): MediaClientResult {

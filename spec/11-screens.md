@@ -193,7 +193,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 |---|---|
 | Loading | A `bg` cover with the xóm name + map loading progress bar (one status line: "Đang kết nối…" (Connecting…) while the connection opens, then "Đang tải bản đồ…" (Loading map…)); the HUD fades in when done |
 | Connection lost | A band on top in `warning-soft`: "Mất kết nối. Đang thử lại…" (Connection lost. Retrying…); other people's characters dim; reconnects by itself within 10 seconds |
-| Media error | Video tile "Không nối được video" (Could not connect video) + "Thử lại" (Retry); walking and chat still work |
+| Media error | Video tile "Không nối được video" (Could not connect video) + "Thử lại" (Retry); walking and chat still work. The retry action reconnects the active media room. |
 | Xóm full | "Nhóm CTDL đang đủ 50 người. Thử lại sau ít phút" (This xóm is at its people limit. Try again in a few minutes) |
 | No permission | "Bạn chưa phải thành viên của xóm này" (You are not yet a member of this xóm) + "Xin tham gia" (Ask to join) (private xóm) |
 | WebGL does not run | "Trình duyệt này không vẽ được bản đồ. Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới" (This browser cannot draw the map. Turn on hardware acceleration or use a recent browser) |
@@ -394,3 +394,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 08/12/2026 | 1.1 | S11: the whiteboard uses the Excalidraw UI instead of tldraw (approved by the project owner, see `_decisions.md`) |
 | 09/12/2026 | 1.2 | S6: a non-member of an `open` xóm gets a "Tham gia" button next to "Vào xem"; an `approval` xóm shows "Cần được duyệt" (approved by the project owner, see `_decisions.md`) |
 | 12/12/2026 | 1.3 | S5: "Nhắn tin" uses the most recent shared space and is disabled when none is shared (coordinator decision, see `_decisions.md`) |
+| 12/12/2026 | 1.4 | S10: clarified that retry reconnects the active media room |
