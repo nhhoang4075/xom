@@ -839,7 +839,7 @@ paths:
       tags:
         - files
       summary: Request a presigned PUT URL to upload a file to R2 (5 minutes)
-      description: "Minimum permission: member; shelf: can enter the zone.\n\nRate limit: 30/hour/user.\n\n413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded."
+      description: "Minimum permission: member; shelf: can enter the zone.\n\nRate limit: 30/hour/user.\n\nThe service checks sizeBytes against MAX_FILE_BYTES (413 file_too_large) and contentType and the name's extension against FILE_CONTENT_TYPES (415 file_type_not_allowed); 409 quota_exceeded."
       x-xom-auth: user
       security:
         - bearer: []
@@ -7252,22 +7252,10 @@ components:
           maxLength: 200
         contentType:
           type: string
-          enum:
-            - application/pdf
-            - image/png
-            - image/jpeg
-            - image/webp
-            - image/gif
-            - application/vnd.openxmlformats-officedocument.wordprocessingml.document
-            - application/vnd.openxmlformats-officedocument.presentationml.presentation
-            - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-            - text/plain
-            - text/markdown
-            - application/zip
         sizeBytes:
           type: integer
           exclusiveMinimum: 0
-          maximum: 26214400
+          maximum: 9007199254740991
         zoneId:
           default: null
           anyOf:

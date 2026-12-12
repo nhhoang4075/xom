@@ -1641,22 +1641,10 @@ components:
           maxLength: 200
         contentType:
           type: string
-          enum:
-            - application/pdf
-            - image/png
-            - image/jpeg
-            - image/webp
-            - image/gif
-            - application/vnd.openxmlformats-officedocument.wordprocessingml.document
-            - application/vnd.openxmlformats-officedocument.presentationml.presentation
-            - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-            - text/plain
-            - text/markdown
-            - application/zip
         sizeBytes:
           type: integer
           exclusiveMinimum: 0
-          maximum: 26214400
+          maximum: 9007199254740991
         zoneId:
           default: null
           anyOf:
