@@ -15,7 +15,6 @@ export function ChatMessageList({
   messages,
   selfUserId,
   canDeleteOthers,
-  mentionNames,
   loading,
   loadOlder,
   emptyTitle,
@@ -26,7 +25,6 @@ export function ChatMessageList({
   messages: readonly ChatListMessage[];
   selfUserId: string;
   canDeleteOthers: boolean;
-  mentionNames: readonly string[];
   loading: boolean;
   loadOlder?: (() => void) | undefined;
   emptyTitle: string;
@@ -98,7 +96,7 @@ export function ChatMessageList({
                     className={styles.bubble}
                     style={message.sendStatus?.kind === "sending" ? { opacity: 0.6 } : undefined}
                   >
-                    <MessageText text={message.text} names={mentionNames} />
+                    <MessageText text={message.text} names={message.mentionNames ?? []} />
                   </p>
                 )}
                 {removable ? (

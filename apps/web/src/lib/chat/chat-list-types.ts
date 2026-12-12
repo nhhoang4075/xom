@@ -6,6 +6,7 @@ export type ChatListMessage = {
   text: string;
   sentAt: number | null;
   deleted?: boolean;
+  mentionNames?: readonly string[];
   canDelete?: boolean;
   sendStatus?: {
     kind: "sending" | "failed";

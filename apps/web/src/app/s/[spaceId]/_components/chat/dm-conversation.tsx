@@ -54,7 +54,6 @@ export function DmConversation({
         messages={messages}
         selfUserId={selfUserId}
         canDeleteOthers={false}
-        mentionNames={[]}
         loading={loading}
         loadOlder={loadOlder}
         emptyTitle="Chưa có tin nhắn"
