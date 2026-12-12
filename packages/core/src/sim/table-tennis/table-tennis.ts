@@ -224,7 +224,7 @@ export class TableTennis {
       }
       if (match.phase === "serve") {
         const server = match.players[match.serving];
-        if (server && match.deadline !== null && now >= match.deadline) this.launchServe(match, server, 0);
+        if (server && match.deadline !== null && now >= match.deadline) this.launchServe(match, server, 0, 0);
         else if (server) match.ball.x = server.x;
       } else {
         this.playPoint(match, { north, south }, now);
@@ -267,8 +267,8 @@ export class TableTennis {
     }
   }
 
-  private launchServe(match: Match, server: Player, spin: number): void {
-    match.lastShot = serve(match.ball, match.serving, { x: server.x, vx: server.vx, swingSpin: null }, spin);
+  private launchServe(match: Match, server: Player, spin: number, paddleVx = server.vx): void {
+    match.lastShot = serve(match.ball, match.serving, { x: server.x, vx: paddleVx, swingSpin: null }, spin);
     match.phase = "playing";
     match.deadline = null;
   }

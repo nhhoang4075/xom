@@ -262,8 +262,12 @@ test("the server serves with a swing, waits up to five seconds, and swings respe
   expect(states(swing(visitor))).toEqual([]);
   expect(states(swing(north, 0, uid(999)))).toEqual([]);
   expect(view(swing(south))).toMatchObject({ phase: "serve", south: { swingSeq: 1 } });
+  sim.handle(north, { type: "table_tennis:aim", matchId: start.matchId, x: 880 }, now());
+  tick();
   const served = view(swing(north, 0.2));
   expect(served).toMatchObject({ phase: "playing", north: { swingSeq: 1 }, deadline: null });
+  expect(served.ball.spin).toBeCloseTo(0.7);
+  expect(served.lastShot).toBe("spin");
   expect(states(swing(north))).toEqual([]);
   tick(350);
   expect(view(swing(north)).north?.swingSeq).toBe(2);
@@ -272,9 +276,16 @@ test("the server serves with a swing, waits up to five seconds, and swings respe
   auto.connect(north, 966);
   auto.connect(south, 1076);
   auto.seat(north);
-  auto.seat(south);
-  expect(view(auto.tick(4_900)).phase).toBe("serve");
-  expect(view(auto.tick(200))).toMatchObject({ phase: "playing", lastShot: "normal" });
+  const pending = view(auto.seat(south));
+  auto.sim.handle(north, { type: "table_tennis:aim", matchId: pending.matchId, x: 880 }, auto.now());
+  const autoServe = view(auto.tick(5_000));
+  expect(autoServe).toMatchObject({
+    phase: "playing",
+    north: { x: 585 },
+    ball: { x: 585, spin: 0 },
+    lastShot: "normal",
+  });
+  expect(view(auto.tick(67)).ball.x).toBe(585);
 });
 
 test("rally counts each return, resets on a point, and a bounce raises its sequence", () => {
