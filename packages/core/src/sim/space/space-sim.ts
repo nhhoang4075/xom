@@ -1,12 +1,13 @@
 import type { ClientMessage } from "@xom/protocol/realtime";
 import type { MentionMember } from "#src/rules/chat-mentions.ts";
 import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
-import { bufferMove, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
+import { bufferMove, clearInputs, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
 import { setLook } from "#src/sim/avatar/avatar-look.ts";
 import { setActivity, setPresence } from "#src/sim/avatar/avatar-presence.ts";
 import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
 import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
+import { TableTennis } from "#src/sim/table-tennis/table-tennis.ts";
 import { setRole, setZoneAccess } from "#src/sim/zone/zone-access.ts";
 import { seedZoneHistory, sendChat } from "#src/sim/zone/zone-chat.ts";
 import { entryVerdict } from "#src/sim/zone/zone-entry.ts";
@@ -58,10 +59,12 @@ export class SpaceSim {
   readonly spaceId: string;
   readonly map: SimMap;
   private readonly state: SimState;
+  private readonly tableTennis: TableTennis;
 
   constructor(opts: SpaceSimOptions) {
     this.spaceId = opts.spaceId;
     this.map = createMap(opts.map);
+    this.tableTennis = new TableTennis(this.map, opts.newId);
     const zones = new Map<string, ZoneRuntime>();
     const occupants = new Map<string, Set<string>>();
     for (const z of this.map.zones) {
@@ -147,15 +150,20 @@ export class SpaceSim {
   }
 
   join(p: JoinParams, now: number): SimResult {
-    return join(this.state, p, now);
+    const r = join(this.state, p, now);
+    if (p.isVisitor || p.role === "guest") this.tableTennis.leave(p.userId, r);
+    else this.tableTennis.resume(p.userId, now, r);
+    return r;
   }
 
   leave(userId: string, now: number): SimResult {
-    return leave(this.state, userId, now);
+    return this.tableTennis.leave(userId, leave(this.state, userId, now));
   }
 
   disconnect(userId: string, now: number): SimResult {
-    return disconnect(this.state, userId, now);
+    const r = disconnect(this.state, userId, now);
+    this.tableTennis.disconnect(userId, now, r);
+    return r;
   }
 
   snapshot(userId: string, now: number, resumed = false): Msg<"space:snapshot"> {
@@ -184,13 +192,30 @@ export class SpaceSim {
         return this.sendChat(userId, msg, now);
       case "space:leave":
         return this.leave(userId, now);
+      case "table_tennis:join": {
+        const avatar = this.state.avatars.get(userId);
+        const r = this.tableTennis.join(avatar, userId, msg.tableKey, now);
+        if (avatar && this.tableTennis.has(userId)) clearInputs(avatar);
+        return r;
+      }
+      case "table_tennis:aim":
+        return this.tableTennis.aim(userId, msg.matchId, msg.x);
+      case "table_tennis:rematch":
+        return this.tableTennis.rematch(userId, msg.matchId, now);
+      case "table_tennis:leave":
+        return this.tableTennis.leave(userId, emptyResult(), msg.matchId);
       default:
         return emptyResult();
     }
   }
 
   move(userId: string, input: MoveInput, now: number): SimResult {
+    if (this.tableTennis.has(userId)) return emptyResult();
     return bufferMove(this.state, userId, input, now);
+  }
+
+  hasTableTennisSeat(userId: string): boolean {
+    return this.tableTennis.has(userId);
   }
 
   consumeInputStats(userId: string): InputStats {
@@ -198,7 +223,9 @@ export class SpaceSim {
   }
 
   tick(now: number): SimResult {
-    return runTick(this.state, now);
+    const r = runTick(this.state, now);
+    this.tableTennis.tick(now, r);
+    return r;
   }
 
   configureZone(
@@ -222,7 +249,8 @@ export class SpaceSim {
   }
 
   setRole(userId: string, role: Role): SimResult {
-    return setRole(this.state, userId, role);
+    const r = setRole(this.state, userId, role);
+    return role === "guest" ? this.tableTennis.leave(userId, r) : r;
   }
 
   lockZone(userId: string, clientMsgId: string, now: number): SimResult {

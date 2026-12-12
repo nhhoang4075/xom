@@ -4,7 +4,11 @@ import { type PlacedShape, pointInShape, shapeBounds } from "#src/sim/shapes.ts"
 
 type ItemFunctionName = (typeof ITEM_FUNCTIONS)[number];
 
-export type InteractableFunction = Extract<ItemFunctionName, "whiteboard" | "recorder" | "shelf">;
+export type InteractableFunction =
+  | Extract<ItemFunctionName, "whiteboard" | "recorder" | "shelf">
+  | "table_tennis";
+
+export const TABLE_TENNIS_SEATS = ["north", "south"] as const;
 
 export interface MapInteractable {
   interactableKey: string;
