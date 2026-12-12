@@ -811,12 +811,12 @@ describe("media", () => {
     expect(claims.exp).toBeLessThanOrEqual(before + 600 + 5);
   });
 
-  const removeWith = async (response: () => Response) => {
+  const removeWith = async (response: (url: string) => Response) => {
     const calls: { url: string; body: unknown }[] = [];
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (input: URL, init: { body: string }) => {
       calls.push({ url: String(input), body: JSON.parse(init.body) });
-      return response();
+      return response(String(input));
     }) as unknown as typeof fetch;
     try {
       await new LiveKitMediaProvider(options).removeParticipant({
@@ -843,13 +843,40 @@ describe("media", () => {
   const twirpError = (status: number, code: string, msg: string) => () =>
     new Response(JSON.stringify({ code, msg }), { status, headers: { "content-type": "application/json" } });
 
-  test("removeParticipant treats a participant that does not exist as success", async () => {
+  const removeThenList = (list: () => Response) => (url: string) =>
+    url.endsWith("/RemoveParticipant") ? twirpError(404, "not_found", "server not found")() : list();
+
+  test("removeParticipant is done when the media room is gone", async () => {
     await expect(
-      removeWith(twirpError(404, "not_found", "participant does not exist")),
-    ).resolves.toHaveLength(1);
+      removeWith(removeThenList(twirpError(404, "not_found", "requested room does not exist"))),
+    ).resolves.toHaveLength(2);
   });
 
-  test("removeParticipant rejects on any other LiveKit error", async () => {
+  test("removeParticipant is done when the room exists without that participant", async () => {
+    await expect(
+      removeWith(removeThenList(() => Response.json({ participants: [{ identity: "user-2" }] }))),
+    ).resolves.toHaveLength(2);
+  });
+
+  test("removeParticipant keeps failing when a not-found answer hides a participant still in the room", async () => {
+    await expect(
+      removeWith(removeThenList(() => Response.json({ participants: [{ identity: "user-1" }] }))),
+    ).rejects.toThrow("server not found");
+  });
+
+  test("removeParticipant keeps failing when the room cannot be checked", async () => {
+    await expect(
+      removeWith(removeThenList(twirpError(500, "internal", "server unavailable"))),
+    ).rejects.toThrow("server unavailable");
+  });
+
+  test("removeParticipant rejects on a LiveKit server error", async () => {
+    await expect(removeWith(twirpError(500, "internal", "server unavailable"))).rejects.toThrow(
+      "server unavailable",
+    );
+  });
+
+  test("removeParticipant rejects on an unrelated LiveKit error", async () => {
     await expect(removeWith(twirpError(403, "permission_denied", "no"))).rejects.toThrow("no");
   });
 
