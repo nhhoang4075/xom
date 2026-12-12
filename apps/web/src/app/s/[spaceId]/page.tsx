@@ -43,6 +43,7 @@ import { VideoStrip } from "./_components/hud/video-strip.tsx";
 import { InteractPrompt } from "./_components/interact-prompt.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
 import { LoadingCover } from "./_components/loading-cover.tsx";
+import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
 import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { WorldMap } from "./_components/world-map.tsx";
@@ -263,6 +264,11 @@ export default function SpacePage() {
             viewRef={viewRef}
           />
           <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
+          <LockedDoorPrompt
+            model={model}
+            viewRef={viewRef}
+            onUnlock={() => clientRef.current?.unlockZone()}
+          />
         </main>
         <div aria-live="assertive" className="xom-visually-hidden">
           {bandText || (knocksForMe.length > 0 && zone ? formatKnockSummary(knocksForMe, zone.name) : "")}

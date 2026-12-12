@@ -10,6 +10,7 @@ import {
   Eye,
   EyeOff,
   Hammer,
+  LocateFixed,
   type LucideIcon,
   MessageCircle,
   Mic,
@@ -28,6 +29,7 @@ import { Soon } from "#src/components/soon.tsx";
 import { soonMenuItem } from "#src/components/soon-menu-item.ts";
 import { usePhone } from "#src/hooks/use-media-query.ts";
 import { useMedia } from "#src/providers/use-media.ts";
+import { ChangePositionDialog } from "./change-position-dialog.tsx";
 import { DeviceSettingsDialog } from "./device-settings-dialog.tsx";
 import styles from "./dock.module.css";
 import surface from "./hud-surface.module.css";
@@ -109,16 +111,21 @@ export function Dock({
   onToggle,
   hudHidden,
   onToggleHud,
+  onChangePosition,
+  changePositionWaiting = false,
 }: {
   panel: PanelId | null;
   unread: number;
   onToggle: (id: PanelId, from: HTMLElement) => void;
   hudHidden: boolean;
   onToggleHud: () => void;
+  onChangePosition?: (() => void) | undefined;
+  changePositionWaiting?: boolean;
 }) {
   const media = useMedia();
   const phone = usePhone();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [positionOpen, setPositionOpen] = useState(false);
   const failed = (kind: "microphone" | "camera") => media.errors.some((error) => error.kind === kind);
   const chatLabel = unread > 0 ? `${PANEL_TITLES.chat}, ${unread} tin chưa đọc` : PANEL_TITLES.chat;
   const unavailable = media.canPublish ? "" : " (chưa dùng được ở đây)";
@@ -151,6 +158,9 @@ export function Dock({
       icon: hudHidden ? Eye : EyeOff,
       onSelect: onToggleHud,
     },
+    ...(onChangePosition
+      ? [{ key: "position", label: "Đổi vị trí", icon: LocateFixed, onSelect: () => setPositionOpen(true) }]
+      : []),
     { key: "devices", label: "Cài đặt thiết bị", icon: Settings, onSelect: () => setSettingsOpen(true) },
   ];
 
@@ -243,6 +253,17 @@ export function Dock({
         />
       </span>
       <DeviceSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+      {onChangePosition ? (
+        <ChangePositionDialog
+          open={positionOpen}
+          onOpenChange={setPositionOpen}
+          waiting={changePositionWaiting}
+          onConfirm={() => {
+            onChangePosition();
+            setPositionOpen(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
