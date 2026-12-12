@@ -61,7 +61,10 @@ export class MemoryEventBus implements EventBus {
 
   async publish(event: BusEvent, options?: EventBusPublishOptions): Promise<void> {
     const fields = toStreamFields(event);
-    if (options?.deduplicate && this.wasPublished(event.busEventId)) return;
+    const deduplicationKey = options?.deduplicate
+      ? (options.deduplicationKey ?? event.busEventId)
+      : undefined;
+    if (deduplicationKey && this.wasPublished(deduplicationKey)) return;
     this.log.push(fields);
     if (this.log.length > this.maxLen) this.log.shift();
     for (const [name, group] of this.groups) {

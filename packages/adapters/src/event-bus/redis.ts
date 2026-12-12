@@ -120,7 +120,7 @@ export class RedisEventBus implements EventBus {
     const fields = toStreamFields(event);
     const minimumId = Math.max(0, this.now() - this.retentionMs);
     const length = options?.deduplicate
-      ? await this.appendOnce(event.busEventId, fields, minimumId)
+      ? await this.appendOnce(options.deduplicationKey ?? event.busEventId, fields, minimumId)
       : await this.append(fields, minimumId);
     if (length > this.maxEntries) await this.enforceCeiling();
   }

@@ -44,6 +44,18 @@ if (TEST_REDIS_URL) {
       expect(await redis.client.xlen(stream)).toBe(1);
     });
 
+    test("a stable caller key deduplicates retry envelopes with new event IDs", async () => {
+      const { stream, bus } = newBus();
+      const event = focusEnded();
+      const retry = { ...event, busEventId: Bun.randomUUIDv7() };
+      const deduplicationKey = `focus-confirm:${Bun.randomUUIDv7()}:${Bun.randomUUIDv7()}`;
+
+      await bus.publish(event, { deduplicate: true, deduplicationKey });
+      await bus.publish(retry, { deduplicate: true, deduplicationKey });
+
+      expect(await redis.client.xlen(stream)).toBe(1);
+    });
+
     test("an event whose handler failed stays pending until a retry succeeds, then it is acked", async () => {
       const { stream, bus } = newBus({ retryBaseMs: 300, retryCapMs: 600, random: () => 0.99 });
       let calls = 0;
