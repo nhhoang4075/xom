@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A native `<button>` with the five labelled variants and the icon variant from the design system. It knows nothing about Xom concepts. Spec: `spec/10-ui.md` section 6.1 (Nút).
+A native `<button>` with the five labelled variants and the icon variant from the design system. `ButtonLink` applies the same design to a native link. These components know nothing about Xom concepts. Spec: `spec/10-ui.md` section 6.1 (Nút).
 
 ## Props
 
@@ -16,6 +16,10 @@ A native `<button>` with the five labelled variants and the icon variant from th
 | `loadingLabel` | `string` | `"Đang…"` | Text announced to screen readers while loading. |
 | `type` | `"button" \| "submit" \| "reset"` | `"button"` | Never submits a form unless asked. |
 | native props | `ButtonHTMLAttributes` | | `className` is appended after `xom-btn`. |
+
+## ButtonLink
+
+`ButtonLink` accepts native anchor props plus `variant`, `size` and `shape`, using the same defaults and design tokens as `Button`. It renders an `<a>` for navigation.
 
 ## States
 

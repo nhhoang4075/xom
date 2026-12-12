@@ -8,3 +8,4 @@ export {
   type LabelledButtonProps,
   type LabelledButtonVariant,
 } from "./button.tsx";
+export { ButtonLink, type ButtonLinkProps } from "./button-link.tsx";

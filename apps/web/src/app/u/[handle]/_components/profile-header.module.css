@@ -65,6 +65,19 @@
   margin-top: var(--xom-space-2);
 }
 
+.messageAction {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--xom-space-1);
+}
+
+.messageHint {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
 .character {
   align-self: center;
   margin-block: calc(-1 * var(--xom-space-2));
