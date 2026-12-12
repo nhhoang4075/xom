@@ -20,11 +20,13 @@ export function KnockCard({
   knocks,
   zoneName,
   now,
+  shortcuts = true,
   onAnswer,
 }: {
   knocks: KnockItem[];
   zoneName: string;
   now: number;
+  shortcuts?: boolean;
   onAnswer: (userId: string, accept: boolean) => void;
 }) {
   const current = knocks[0];
@@ -33,7 +35,7 @@ export function KnockCard({
   const progressRatio = Math.max(0, Math.min(1, secondsLeft / totalSeconds));
 
   useEffect(() => {
-    if (!current) return;
+    if (!current || !shortcuts) return;
     const down = (e: KeyboardEvent) => {
       handleKnockShortcut(e, (accept) => {
         onAnswer(current.userId, accept);
@@ -41,7 +43,7 @@ export function KnockCard({
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [current, onAnswer]);
+  }, [current, onAnswer, shortcuts]);
 
   if (!current) return null;
 

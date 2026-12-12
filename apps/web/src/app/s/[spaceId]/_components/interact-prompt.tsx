@@ -3,14 +3,14 @@
 import type { NearbyInteractable } from "@xom/core/sim";
 import { Icon } from "@xom/ui";
 import type { WorldView } from "@xom/world-view";
-import { BookOpen, Camera, Presentation } from "lucide-react";
+import { BookOpen, Camera, Gamepad2, Presentation } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import surface from "./hud/hud-surface.module.css";
 import styles from "./interact-prompt.module.css";
 
-const ICONS = { whiteboard: Presentation, recorder: Camera, shelf: BookOpen };
+const ICONS = { whiteboard: Presentation, recorder: Camera, shelf: BookOpen, table_tennis: Gamepad2 };
 const GAP_PX = 28;
 const FEET_TO_CHEST_PX = 28;
 

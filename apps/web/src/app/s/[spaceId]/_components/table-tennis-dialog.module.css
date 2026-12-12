@@ -1,0 +1,85 @@
+.score {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--xom-space-3);
+  font-variant-numeric: tabular-nums;
+  padding-block: var(--xom-space-2);
+}
+
+.score strong {
+  font-size: var(--xom-text-xl);
+}
+
+.court {
+  position: relative;
+  margin-inline: auto;
+  height: min(42dvh, 400px);
+  max-width: 100%;
+  aspect-ratio: 5 / 8;
+  border: 2px solid var(--xom-color-text);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-photo-3);
+}
+
+.net {
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 2px dashed var(--xom-color-text-muted);
+}
+
+.paddle {
+  position: absolute;
+  height: 8px;
+  border-radius: var(--xom-radius-md);
+  transform: translateX(-50%);
+  transition: left 67ms linear;
+}
+
+.paddle[data-side="opponent"] {
+  top: 0;
+  background: var(--xom-color-text);
+}
+
+.paddle[data-side="self"] {
+  bottom: 0;
+  background: var(--xom-color-accent);
+}
+
+.ball {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--xom-color-text);
+  border-radius: 50%;
+  background: var(--xom-color-surface);
+  transform: translate(-50%, -50%);
+  transition:
+    left 67ms linear,
+    top 67ms linear;
+}
+
+.status,
+.control {
+  margin-block: var(--xom-space-2);
+  text-align: center;
+}
+
+.control {
+  display: grid;
+  gap: var(--xom-space-1);
+  color: var(--xom-color-text-muted);
+}
+
+.control input {
+  width: 100%;
+  min-height: 32px;
+  accent-color: var(--xom-color-accent);
+  touch-action: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paddle,
+  .ball {
+    transition: none;
+  }
+}
