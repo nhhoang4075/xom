@@ -21,7 +21,17 @@ export function startCollab({
   hooks: Partial<Configuration>;
   internal?: InternalHandler;
 }) {
-  const hocuspocus = new Hocuspocus(hooks);
+  let allDocumentsUnloaded: (() => void) | undefined;
+  const hocuspocus = new Hocuspocus({
+    ...hooks,
+    async afterUnloadDocument(payload) {
+      try {
+        await hooks.afterUnloadDocument?.(payload);
+      } finally {
+        if (payload.instance.getDocumentsCount() === 0) allDocumentsUnloaded?.();
+      }
+    },
+  });
   const clients = new Map<string, ClientConnection>();
   const sockets = bunAdapter({
     hooks: {
@@ -63,6 +73,7 @@ export function startCollab({
       return new Response("ok");
     },
   });
+  let shutdown: Promise<void> | undefined;
   return {
     port: server.port ?? 0,
     connectionUsers(documentName: string): { count: number; userIds: string[] } {
@@ -101,9 +112,18 @@ export function startCollab({
       }
       return closed;
     },
-    async shutdown() {
-      hocuspocus.closeConnections();
-      await server.stop(true);
+    shutdown() {
+      shutdown ??= (async () => {
+        const unloaded = new Promise<void>((resolve) => {
+          allDocumentsUnloaded = resolve;
+        });
+        hocuspocus.closeConnections();
+        await server.stop(true);
+        hocuspocus.flushPendingStores();
+        if (hocuspocus.getDocumentsCount() > 0) await unloaded;
+        allDocumentsUnloaded = undefined;
+      })();
+      return shutdown;
     },
   };
 }

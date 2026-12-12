@@ -162,6 +162,13 @@
       "when": 1797064929774,
       "tag": "0022_chat_mention_all",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797066029889,
+      "tag": "0023_phase_a_reward_recovery",
+      "breakpoints": true
     }
   ]
 }

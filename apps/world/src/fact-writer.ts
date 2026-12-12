@@ -17,7 +17,6 @@ export class FactWriter {
 
   constructor(
     private readonly db: Db,
-    private readonly newId: () => string,
     private readonly log: Logger,
   ) {}
 
@@ -71,7 +70,7 @@ export class FactWriter {
   }
 
   private async writeBatch(batch: readonly QueuedFact[]): Promise<void> {
-    await writeFactBatch({ db: this.db }, this.newId, batch);
+    await writeFactBatch({ db: this.db }, batch);
     try {
       await this.onWritten(batch);
     } catch (err) {

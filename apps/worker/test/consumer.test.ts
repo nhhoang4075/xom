@@ -1,10 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { MemoryEventBus } from "@xom/adapters";
+import { MemoryEventBus, MemoryRewardCapStore, randomIds } from "@xom/adapters";
 import type { BusEvent } from "@xom/protocol/bus";
 import { defineConsumer, registerConsumers, startConsumers, type WorkerDeps } from "#src/consumer.ts";
 
 const quiet = { info() {}, warn() {}, error() {} };
-const deps = { db: {} as never, clock: { now: () => new Date() }, logger: quiet } satisfies WorkerDeps;
+const deps = {
+  db: {} as never,
+  clock: { now: () => new Date() },
+  ids: randomIds,
+  eventBus: new MemoryEventBus(),
+  capStore: new MemoryRewardCapStore(),
+  logger: quiet,
+} satisfies WorkerDeps;
 
 const focusEnded = (): BusEvent => ({
   busEventId: Bun.randomUUIDv7(),

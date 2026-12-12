@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { dayIndex, dayStart } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import { and, eq } from "drizzle-orm";
-import { adjustWallet, ensureWallet, getMyWallets, grantReward, listMyLedger } from "#src/index.ts";
+import {
+  adjustWallet,
+  ensureWallet,
+  getMyWallets,
+  grantReward,
+  listMyLedger,
+  updateUserSettings,
+} from "#src/index.ts";
 import { makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -80,6 +87,33 @@ describe("getMyWallets", () => {
     expect((await getMyWallets(deps, userId)).todayEarnedCoins).toBe(30);
     clock.set(new Date(end + 60_000));
     expect((await getMyWallets(deps, userId)).todayEarnedCoins).toBe(1000);
+  });
+
+  test("the chosen time zone does not move the wallet day before it takes effect", async () => {
+    clock.set(new Date("2026-12-11T03:00:00Z"));
+    const userId = await makeUser(deps.db, "pending_zone");
+    await updateUserSettings(deps, userId, { timeZone: "America/Los_Angeles" });
+    await ensureWallet(deps, { userId }, "coin");
+    const [wallet] = await deps.db
+      .select({ id: schema.wallets.id })
+      .from(schema.wallets)
+      .where(and(eq(schema.wallets.userId, userId), eq(schema.wallets.currency, "coin")));
+    if (!wallet) throw new Error("Fixture wallet missing");
+    const addAt = (timestamp: string, delta: number) =>
+      deps.db.insert(schema.ledgerEntries).values({
+        walletId: wallet.id,
+        delta,
+        balanceAfter: delta,
+        reason: "gathering",
+        idempotencyKey: key(),
+        createdAt: new Date(timestamp),
+      });
+    await addAt("2026-12-10T12:00:00Z", 100);
+    await addAt("2026-12-11T01:00:00Z", 10);
+    expect((await getMyWallets(deps, userId)).todayEarnedCoins).toBe(10);
+    clock.set(new Date("2026-12-11T17:00:00Z"));
+    await addAt("2026-12-11T09:00:00Z", 5);
+    expect((await getMyWallets(deps, userId)).todayEarnedCoins).toBe(5);
   });
 });
 

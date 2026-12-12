@@ -69,6 +69,37 @@ export const whiteboardLibraries = pgTable("whiteboard_libraries", {
   updatedAt: updatedAt(),
 });
 
+export const collabRewardUpdates = pgTable(
+  "collab_reward_updates",
+  {
+    id: id(),
+    collabDocName: text("collab_doc_name")
+      .notNull()
+      .references(() => collabDocs.name, { onDelete: "cascade" }),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    zoneId: uuid("zone_id"),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    updatedAt: tstz("updated_at").notNull(),
+    busEventId: uuid("bus_event_id").notNull(),
+    publishedAt: tstz("published_at"),
+  },
+  (t) => [
+    index("collab_reward_updates_window_idx").on(t.spaceId, t.zoneId, t.updatedAt, t.userId),
+    index("collab_reward_updates_bus_event_idx").on(t.busEventId),
+    index("collab_reward_updates_pending_idx").on(t.busEventId).where(sql`${t.publishedAt} IS NULL`),
+    index("collab_reward_updates_published_idx").on(t.publishedAt).where(sql`${t.publishedAt} IS NOT NULL`),
+    foreignKey({
+      name: "collab_reward_updates_zone_same_space_fk",
+      columns: [t.zoneId, t.spaceId],
+      foreignColumns: [zones.id, zones.spaceId],
+    }).onDelete("cascade"),
+  ],
+);
+
 export const files = pgTable(
   "files",
   {

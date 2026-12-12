@@ -106,7 +106,7 @@ describe("authenticateBoardConnection", () => {
     ).toBe("not_found");
     expect(
       await codeOf(
-        saveBoardState(deps, { name: documentName, state: new Uint8Array([1]), contributorIds: [ownerId] }),
+        saveBoardState(deps, { name: documentName, state: new Uint8Array([1]), contributions: [] }),
       ),
     ).toBe("not_found");
     expect(await loadBoardState(deps, documentName)).toBeNull();

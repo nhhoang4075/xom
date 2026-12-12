@@ -3,7 +3,7 @@ import type { Outgoing, SimFact, SimResult } from "@xom/core/sim";
 import { SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
-import { loadSpaceMap, loadZoneHistory } from "@xom/services";
+import { loadSpaceMap, loadZoneHistory, type QueuedFact } from "@xom/services";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { FactWriter } from "./fact-writer.ts";
@@ -17,6 +17,7 @@ export interface SpaceRuntime {
   conns: Map<string, Conn>;
   known: Set<string>;
   persistedZoneIds: Set<string>;
+  zoneVisits: Map<string, { zoneId: string; id: string }>;
   emptySince: number | null;
   pendingJoins: number;
 }
@@ -81,11 +82,24 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
         dedup.set(o.to.userIds[0], m, at);
     }
     onOutgoing(rt, res.out);
-    if (res.facts.length > 0) {
-      writer.enqueue(
-        res.facts.filter((f) => persistable(rt, f)).map((fact) => ({ spaceId: rt.spaceId, fact })),
-      );
+    if (res.facts.length === 0) return;
+    const queued: QueuedFact[] = [];
+    for (const fact of res.facts) {
+      if (!persistable(rt, fact)) continue;
+      if (fact.kind === "zone_entered") {
+        const id = newId();
+        rt.zoneVisits.set(fact.userId, { zoneId: fact.zoneId, id });
+        queued.push({ spaceId: rt.spaceId, fact: { ...fact, zoneVisitId: id } });
+      } else if (fact.kind === "zone_left") {
+        const visit = rt.zoneVisits.get(fact.userId);
+        if (visit?.zoneId !== fact.zoneId) continue;
+        rt.zoneVisits.delete(fact.userId);
+        queued.push({ spaceId: rt.spaceId, fact: { ...fact, zoneVisitId: visit.id } });
+      } else {
+        queued.push({ spaceId: rt.spaceId, fact });
+      }
     }
+    writer.enqueue(queued);
   };
 
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
@@ -100,6 +114,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       conns: new Map(),
       known: new Set(),
       persistedZoneIds,
+      zoneVisits: new Map(),
       emptySince: null,
       pendingJoins: 0,
     };

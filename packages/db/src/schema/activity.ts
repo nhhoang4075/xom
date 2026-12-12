@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   date,
   foreignKey,
@@ -69,12 +70,15 @@ export const zoneVisits = pgTable(
     enteredAt: tstz("entered_at").notNull().defaultNow(),
     lastSeenAt: tstz("last_seen_at").notNull().defaultNow(),
     leftAt: tstz("left_at"),
+    leftBusPending: boolean("left_bus_pending").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
     index("zone_visits_zone_time_idx").on(t.zoneId, t.enteredAt),
     index("zone_visits_user_time_idx").on(t.userId, t.enteredAt.desc().nullsFirst()),
     index("zone_visits_open_idx").on(t.zoneId).where(sql`${t.leftAt} IS NULL`),
+    index("zone_visits_left_bus_pending_idx").on(t.leftAt, t.id).where(sql`${t.leftBusPending}`),
+    check("zone_visits_left_bus_pending_closed", sql`NOT ${t.leftBusPending} OR ${t.leftAt} IS NOT NULL`),
     uniqueIndex("zone_visits_one_open_per_user_space")
       .on(t.userId, t.spaceId)
       .where(sql`${t.leftAt} IS NULL`),
@@ -84,6 +88,22 @@ export const zoneVisits = pgTable(
       foreignColumns: [zones.id, zones.spaceId],
     }).onDelete("cascade"),
     check("zone_visits_time_order", sql`${t.leftAt} IS NULL OR ${t.leftAt} >= ${t.enteredAt}`),
+  ],
+);
+
+export const gatheringChecks = pgTable(
+  "gathering_checks",
+  {
+    zoneVisitId: uuid("zone_visit_id")
+      .primaryKey()
+      .references(() => zoneVisits.id, { onDelete: "cascade" }),
+    dueAt: tstz("due_at").notNull(),
+    completedAt: tstz("completed_at"),
+    attempts: integer("attempts").default(0).notNull(),
+  },
+  (t) => [
+    index("gathering_checks_pending_idx").on(t.dueAt).where(sql`${t.completedAt} IS NULL`),
+    index("gathering_checks_completed_idx").on(t.completedAt).where(sql`${t.completedAt} IS NOT NULL`),
   ],
 );
 

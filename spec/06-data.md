@@ -74,6 +74,7 @@ A `whiteboard` `SpaceItem` shows one `BoardPage` at a time through `space_items.
 |---|---|---|---|---|
 | `wallets` | Balance by owner and currency | `owner_kind`, `user_id?`/`space_id?`, `currency`, `balance`, `lifetime_earned` | `CHECK (balance >= 0)`; `owner_kind` matches exactly one owner column; unique `(user_id, currency)`, `(space_id, currency)`. `lifetime_earned` of a space's xu wallet decides the **xóm level** | api + worker (§3) |
 | `ledger_entries` | Append-only ledger | `wallet_id`, `delta ≠ 0`, `balance_after ≥ 0`, `reason` (`ledger_reason`), `idempotency_key`, `ref_kind`/`ref_id`, `actor_id` | `idempotency_key` **unique**; a trigger blocks every `UPDATE` (if wrong, write a reversing entry). A wallet's `balance` always equals the sum of `delta` (function `findUnbalancedWallets` to check) | api + worker (§3) |
+| `reward_examinations` | Examined zero-Xu rewards | `idempotency_key`, `created_at` | One row per event-derived reward identity. A zero decision persists independently of the Redis counters and has no ledger entry. | worker |
 | `votes` | Votes for buying large items from the fund | `item_key`, `price` (fixed at creation), `status` (`open`·`passed`·`rejected`·`expired`·`cancelled`, proposed), `required_yes`, `closes_at`, `decided_at`, `space_item_id?` | at most one `open` vote per `(space, item)`; `decided_at` present ⇔ decided | api |
 | `vote_ballots` | Ballots | PK `(vote_id, user_id)`, `approve` | one ballot per person, editable until closed | api |
 
@@ -84,7 +85,8 @@ Idempotency keys: purchases and contributions use the `Idempotency-Key` sent by 
 | Table | Purpose | Main columns | Constraints | Writes |
 |---|---|---|---|---|
 | `focus_sessions` | Focus sessions | `user_id`, `space_id`, `zone_id?`, `rhythm`, `started_at`, `last_confirmed_at`, `ended_at`, `end_reason`, `focused_seconds`, `camera_focus_seconds?` | at most **one open session per user**; `ended_at` present ⇔ `end_reason` present | world |
-| `zone_visits` | One stay in a zone | `space_id`, `zone_id`, `user_id`, `entered_at`, `last_seen_at`, `left_at` | at most one open visit per `(user, space)`; indexes `(zone_id, entered_at)`, `(user_id, entered_at DESC)` | world |
+| `zone_visits` | One stay in a zone | `space_id`, `zone_id`, `user_id`, `entered_at`, `last_seen_at`, `left_at`, `left_bus_pending` | at most one open visit per `(user, space)`; indexes `(zone_id, entered_at)`, `(user_id, entered_at DESC)`. World sets `left_bus_pending` with the exit and clears it after publishing `zone.left` using the visit ID. | world |
+| `gathering_checks` | Retryable gathering closure checks | `zone_visit_id`, `due_at`, `completed_at`, `attempts` | One check per closed visit. A check stays pending until the worker finishes closure and reward publication. On failure the next attempt waits 5 seconds, doubling after each failure up to 5 minutes. | worker |
 | `gatherings` | Gatherings | `zone_id`, `started_at`, `ended_at`, `peak_members ≥ 3` | at most one open gathering per zone | worker |
 | `gathering_members` | Who was present in a gathering | PK `(gathering_id, user_id)`, `joined_at`, `left_at`, `present_seconds` | | worker |
 | `thanks` | Thanks | `from_user_id`, `to_user_id`, `space_id?`, `file_id?`, `note` | no thanking yourself | world (`thanks:send`; world knows who was in the same zone in the last 5 minutes) |
@@ -122,6 +124,7 @@ Preventing overlapping zone reservations is done in api; an `EXCLUDE` constraint
 | `collab_docs` | Yjs snapshots | PK `name` = `space/{spaceId}/{kind}/{collabDocId}`, `space_id`, `kind`, `yjs_state` bytea, `text_preview`, `updated_at` | `name` must match `space_id` and `kind` (CHECK regex). Adds `space_id`, `created_at` compared with `_decisions.md` (proposed) to delete by space | collab |
 | `board_pages` | The saved pages of the whiteboards of a xóm | `id` (the `boardPageId` of the doc name), `space_id` (`ON DELETE CASCADE`), `name` (1–60 chars), `created_by?` (`ON DELETE SET NULL`), `created_at`, `updated_at` | At most 30 per xóm. The drawing itself stays in `collab_docs` (`kind` `board`, `name` = `space/{spaceId}/board/{id}`). `space_items.board_page_id` references a page of the same space, and is unique: **a page is on at most one Board**. A page with no Board is simply "not shown", it is kept. Migration: every existing board doc (name `space/{spaceId}/board/{spaceItemId}`) becomes a page with `id` = that `spaceItemId`, so no doc is renamed or copied | api |
 | `whiteboard_libraries` | The Excalidraw Library shared by a whole xóm (the shapes members can reuse on every whiteboard) | PK `space_id` (`ON DELETE CASCADE`), `items` jsonb array of `LibraryItem`, `version` integer default 0, `updated_by?` (`ON DELETE SET NULL`), `updated_at` | One row per xóm, created on the first save. `version` is the compare-and-set counter of `PUT /spaces/:spaceId/whiteboard-library`: the first save is an `INSERT` at 1, later ones `UPDATE ... WHERE version = $base`; a missing row reads as version 0 (migration `0019_whiteboard_library`) | api |
+| `collab_reward_updates` | Timestamped Yjs update evidence for contribution rewards | `id`, `collab_doc_name`, `space_id`, `zone_id`, `user_id`, `updated_at`, `bus_event_id`, `published_at` | Saves with the Yjs snapshot. An unpublished batch can be retried using its original BusEvent ID. The worker reads evidence by zone and gathering interval. | collab |
 | `files` | Uploaded documents | `space_id`, `zone_id?`, `folder?`, `name`, `object_key` unique, `size_bytes`, `mime`, `sha256?`, `source`, `pinned`, `uploaded_by`, `completed_at`, `deleted_at`, `deleted_by` | **`zone_id IS NULL` = document cabinet**, with a value = shelf of that zone (same space, composite FK); `source = 'chat'` ⇒ in the cabinet; `pinned` only for files on a shelf. The row is created when the PUT URL is issued (`completed_at` null = uploading), completed when api has checked the real size | api |
 | `file_opens` | Each person's first opening | PK `(file_id, user_id)`, `first_opened_at` | counts "3 other people opened it" without duplicates | api |
 | `chat_messages` | Chat messages | `channel`, `space_id?`, `zone_id?`, `dm_user_low?`, `dm_user_high?`, `author_id`, `body`, `mentions` (`uuid[]`, non-null, default empty), `mention_all` (boolean, non-null, default false), `file_id?`, `edited_at`, `deleted_at` | `space`: only `space_id`; `zone`: `space_id` + `zone_id` (same space); `dm`: `dm_user_low < dm_user_high`, no space, the author is one of the two, `mentions` is empty and `mention_all` is false. World stores only server-validated mention IDs, at most 10 without duplicates; only Owner/Admin may set `mention_all` in space or zone channels. A partial index for each channel `(…, created_at DESC, id DESC)` | world |
@@ -161,7 +164,11 @@ Redis only holds things that **can be lost** or rebuilt; the truth is in Postgre
 | `presence:{spaceId}` | hash | `userId` → JSON `{state, activity?, zoneId?, connectedAt}` | refreshed every 30 s, `EXPIRE` 90 s; world deletes the field on disconnect | world |
 | `feed:{userId}` | list | ids of the posts of the feed's first page, newest first, keeps 200 (`LTRIM`) | 10 minutes; deleted when that person follows/unfollows | api |
 | `cap:{userId}:{yyyymmdd}:{reason}` | string (number) | counts times/Xu rewarded in the day by reason (day in the user's time zone) | 48 hours | worker |
+| `cap:{userId}:{yyyymmdd}:coins` | string (number) | Shared daily Xu cap across all reasons that count toward it (day in the user's time zone) | 48 hours | worker |
+| `cap:{userId}:{yyyymmdd}:{reason}:retained` | string (number) | Daily counter mirror for activity delivered after the primary counter expires. Updated atomically with the primary. | 8 days | worker |
+| `cap:{userId}:{yyyymmdd}:coins:retained` | string (number) | Shared daily Xu counter mirror for activity delivered after the primary counter expires. Updated atomically with the primary. | 8 days | worker |
 | `cap:{userId}:{yyyyww}:{reason}` | string (number) | weekly caps (shared files 3/week, hosting events 2/week) (proposed) | 8 days | worker |
+| `cap:{idempotencyKey}:receipt` | string (number) | capped reward amount, including zero. Stored atomically with the cap counters so redelivery resumes the same decision. | 8 days, covering BusEvent retention | worker |
 | `ratelimit:{scope}:{key}` | string (number) | counts requests in fixed windows, for example `ratelimit:ip:{ip}:auth`, `ratelimit:user:{userId}:chat` | equals the window length | the app receiving the request |
 | `rhythm:{zoneId}` | hash | `rhythm`, `startedAt` (epoch ms), `startedBy` | expires when the zone is empty + 10 minutes, or when turned off | world |
 | `zonelock:{zoneId}` | hash | `lockedBy`, `lockedAt`; unlocks when the last person leaves the zone (proposed key name) | no TTL; world deletes; sweep cleanup when world starts | world |
@@ -169,6 +176,7 @@ Redis only holds things that **can be lost** or rebuilt; the truth is in Postgre
 | `zonepass:{zoneId}:{userId}` | string | accepted into a locked zone (proposed) | deleted on leaving the zone; fallback TTL 12 hours | world |
 | `bus:activity` | stream | `BusEvent` between services; consumer group `worker` | retained by age of 7 days (`XADD … MINID ~`), safety ceiling 500,000 entries (`XTRIM MAXLEN ~`, warn when the ceiling is hit) | api, world, collab, worker |
 | `bus:activity:dead` | stream | events still failing after 5 deliveries (original fields + `error`, `deliveries`, `failedAt`); see `04-realtime.md` §13 | its own entry count limit (`XADD … MAXLEN ~`, default 5000) | EventBus adapter (the consumer processing) |
+| `bus:activity:published:{busEventId}` | string | Opt-in publication deduplication. The marker and stream append are atomic. | stream retention (7 days by default) | EventBus adapter |
 | `bull:*` | (BullMQ) | internal jobs of worker | managed by BullMQ itself | worker |
 
 Pub/sub for realtime push (worker → world: `wallet:changed`, notifications) uses channels `pubsub:user:{userId}` and `pubsub:space:{spaceId}` (proposed). If Redis loses data: presence rebuilds itself when clients reconnect; room locks and shared rhythms are lost (acceptable); reward caps are lost ⇒ worker may over-reward that day, `idempotency_key` still blocks duplicate rewards.
@@ -232,6 +240,9 @@ Lifecycle:
 | expired/revoked `refresh_tokens` | deleted after 30 days |
 | expired or used `login_tokens`, `connection_tokens` | deleted after 1 day |
 | `idempotency_keys` | worker deletes rows older than 24 hours (`created_at`); it sweeps hourly, so a row can live for almost 25 hours |
+| `reward_examinations` | Worker deletes rows older than 30 days (`created_at`) in hourly batches. This covers the ordinary BusEvent replay window. |
+| `gathering_checks` | Worker deletes completed rows older than 30 days (`completed_at`) in hourly batches. Pending checks stay available for retry. |
+| `collab_reward_updates` | Collab deletes published rows older than 30 days (`published_at`) in hourly batches. Unpublished rows stay available for retry. |
 | `ledger_entries`, `wallets` | forever (unless the account/space is deleted) |
 | Soft-deleted content (posts, comments, files…) | hard-deleted after 30 days |
 
@@ -272,3 +283,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.15 (12/12/2026): added `board_pages` and `space_items.board_page_id`, whiteboard pages saved per xóm (decided by the project owner, see `_decisions.md`; issue #297).
 - v0.16 (12/12/2026): `chat_messages.mentions` stores the validated user IDs mentioned by a message (`0021_chat_mentions`; decided by the project owner, see `_decisions.md`).
 - v0.17 (12/12/2026): `chat_messages.mention_all` stores whether the message mentions its full audience (`0022_chat_mention_all`; project owner requested, see `_decisions.md`).
+- v0.18 (12/12/2026): added Phase A reward recovery records, retry and retention rules, and Redis reward keys (`0023_phase_a_reward_recovery`; see `_decisions.md`).

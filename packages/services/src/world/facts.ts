@@ -3,16 +3,14 @@ import type { Deps } from "#src/shared/deps.ts";
 import { chatRow, insertChatRows } from "#src/world/chat-messages.ts";
 import { closeZoneVisit, openZoneVisit } from "#src/world/zone-visits.ts";
 
+type ZoneVisitFact = Extract<SimFact, { kind: "zone_entered" | "zone_left" }>;
+
 export interface QueuedFact {
   spaceId: string;
-  fact: SimFact;
+  fact: Exclude<SimFact, ZoneVisitFact> | (ZoneVisitFact & { zoneVisitId: string });
 }
 
-export async function writeFactBatch(
-  deps: Pick<Deps, "db">,
-  newId: () => string,
-  batch: readonly QueuedFact[],
-): Promise<void> {
+export async function writeFactBatch(deps: Pick<Deps, "db">, batch: readonly QueuedFact[]): Promise<void> {
   const chatRows: ReturnType<typeof chatRow>[] = [];
   for (const { spaceId, fact } of batch) {
     if (fact.kind === "chat_sent") chatRows.push(chatRow(spaceId, fact.chatMessage));
@@ -22,7 +20,7 @@ export async function writeFactBatch(
     for (const { spaceId, fact } of batch) {
       if (fact.kind === "zone_entered") {
         await openZoneVisit(tx, {
-          id: newId(),
+          id: fact.zoneVisitId,
           spaceId,
           zoneId: fact.zoneId,
           userId: fact.userId,
@@ -30,6 +28,7 @@ export async function writeFactBatch(
         });
       } else if (fact.kind === "zone_left") {
         await closeZoneVisit(tx, {
+          id: fact.zoneVisitId,
           spaceId,
           zoneId: fact.zoneId,
           userId: fact.userId,

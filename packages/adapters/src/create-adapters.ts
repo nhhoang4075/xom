@@ -9,6 +9,7 @@ import type { Mailer } from "@xom/core/ports/mailer";
 import type { MediaProvider } from "@xom/core/ports/media";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
+import type { RewardCapStore } from "@xom/core/ports/reward-cap-store";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { UserTopic } from "@xom/core/ports/user-topic";
 import { wallClock } from "#src/clock/wall-clock.ts";
@@ -33,6 +34,8 @@ import { R2ObjectStore } from "#src/object-store/r2.ts";
 import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
 import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
 import { SharedRedis } from "#src/redis/client.ts";
+import { MemoryRewardCapStore } from "#src/reward-cap-store/memory.ts";
+import { RedisRewardCapStore } from "#src/reward-cap-store/redis.ts";
 import { accessTokenSignerFromEnv } from "#src/token-signer/eddsa.ts";
 import { MemoryUserTopic } from "#src/user-topic/memory.ts";
 import { RedisUserTopic } from "#src/user-topic/redis.ts";
@@ -164,6 +167,23 @@ export function createRateLimiter(
     return new RedisRateLimiter(redis ?? new SharedRedis(url), clock, redis === undefined);
   }
   throw new Error(`Unknown RATE_LIMITER "${kind}" (expected memory or redis)`);
+}
+
+export function createRewardCapStore(
+  env: Env,
+  clock: Clock = wallClock,
+  redis?: SharedRedis,
+): RewardCapStore & Partial<Closable> {
+  if (redis) return new RedisRewardCapStore(redis, false);
+  const kind = env.EVENT_BUS ?? (isLocal(env) ? "memory" : undefined);
+  if (kind === "redis") {
+    const url = need(env, "REDIS_URL", "when EVENT_BUS=redis");
+    return new RedisRewardCapStore(new SharedRedis(url), true);
+  }
+  if (!isLocal(env)) {
+    throw new Error("REDIS_URL is required for reward caps when APP_ENV is production");
+  }
+  return new MemoryRewardCapStore(clock);
 }
 
 export function createEventBus(env: Env, redis?: SharedRedis): EventBus & Partial<Closable> {

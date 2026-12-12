@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { NOTIFICATION_KINDS } from "@xom/protocol";
+import { effectiveRewardTimeZone, scheduleRewardTimeZone } from "#src/users/reward-time-zone.ts";
 import {
   DEFAULT_USER_SETTINGS,
   isValidTimeZone,
@@ -61,5 +62,22 @@ describe("stored timeZone on read", () => {
     expect(isValidTimeZone("Asia/Tokyo")).toBe(true);
     expect(isValidTimeZone("asia/tokyo")).toBe(false);
     expect(isValidTimeZone("Asia/Saigon")).toBe(false);
+  });
+});
+
+describe("reward time zone", () => {
+  test("a change takes effect at the old local midnight and respects the daily change limit", () => {
+    const oldZone = "Asia/Ho_Chi_Minh";
+    const newZone = "America/Los_Angeles";
+    const requestedAt = Date.parse("2026-12-11T12:00:00Z");
+    const effectiveAt = Date.parse("2026-12-11T17:00:00Z");
+    const scheduled = scheduleRewardTimeZone({}, oldZone, newZone, requestedAt);
+
+    expect(effectiveRewardTimeZone(scheduled, newZone, effectiveAt - 1)).toBe(oldZone);
+    expect(effectiveRewardTimeZone(scheduled, newZone, effectiveAt)).toBe(newZone);
+    expect(scheduleRewardTimeZone(scheduled, newZone, newZone, requestedAt + 1)).toEqual({});
+    expect(() => scheduleRewardTimeZone(scheduled, newZone, "Asia/Tokyo", requestedAt + 1)).toThrow(
+      "User time zone can change only once per day",
+    );
   });
 });

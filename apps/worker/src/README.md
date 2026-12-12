@@ -8,9 +8,10 @@ Purpose: reads the EventBus as consumer group `worker` and applies the reward, r
 | --- | --- |
 | `main.ts` | Entry point: loads config, opens the DB, creates the bus, starts the consumers, and stops them on SIGINT/SIGTERM. |
 | `consumer.ts` | Consumer contract (`Consumer`, `defineConsumer`), the registry (`registerConsumers`), and the single bus subscription (`startConsumers`). |
-| `consumers/index.ts` | The list of consumers the worker runs. It is empty today; see the TODO kept in that file. |
+| `consumers/index.ts` | Registers gathering and whiteboard reward consumers. |
 | `logger.ts` | Console implementation of the core `Logger` port (prefix `[worker]`). |
 | `jobs/idempotency-cleanup.ts` | Deletes `idempotency_keys` older than 24 hours: once at startup, and hourly when `APP_ENV=production` (staging included) (queue `idempotency-cleanup`). |
+| `jobs/gathering-close.ts` | Checks gathering closure after the dip tolerance using the persisted zone exit time. |
 | `config/` | Startup configuration (`README.md` in that folder). |
 
 ## Delivery model

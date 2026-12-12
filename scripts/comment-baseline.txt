@@ -18,7 +18,7 @@ apps/web/src/providers/toast.tsx 3
 apps/web/test/optimistic-patch.test.ts 13
 apps/web/test/photo.test.ts 1
 apps/web/test/toast.test.ts 6
-apps/worker/src/main.ts 5
+apps/worker/src/main.ts 4
 apps/world/test/member-left.test.ts 8
 apps/world/test/world.test.ts 22
 packages/core/src/rules/limits.ts 30

@@ -1,12 +1,23 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
+import type { IdGenerator } from "@xom/core/ports/id";
+import type { JobQueue } from "@xom/core/ports/job-queue";
 import type { Logger } from "@xom/core/ports/logger";
+import type { RewardCapStore } from "@xom/core/ports/reward-cap-store";
 import type { Db } from "@xom/db";
 import type { BusEvent, BusEventType } from "@xom/protocol/bus";
 
 export const WORKER_GROUP = "worker";
 
-export type WorkerDeps = { db: Db; clock: Clock; logger: Logger };
+export type WorkerDeps = {
+  db: Db;
+  clock: Clock;
+  ids: IdGenerator;
+  eventBus: EventBus;
+  capStore: RewardCapStore;
+  jobQueue?: JobQueue;
+  logger: Logger;
+};
 
 export type BusEventOf<T extends BusEventType> = Extract<BusEvent, { type: T }>;
 

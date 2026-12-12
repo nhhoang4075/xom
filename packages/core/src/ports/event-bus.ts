@@ -1,5 +1,7 @@
 import type { BusEvent, BusEventType } from "@xom/protocol/bus";
 
+export const BUS_RETENTION_MS = 7 * 24 * 3_600_000;
+
 export type EventBusSubscription = {
   group: string;
   consumer: string;
@@ -12,8 +14,10 @@ export type EventBusHandle = {
   stop(): Promise<void>;
 };
 
+export type EventBusPublishOptions = { deduplicate?: boolean };
+
 export interface EventBus {
-  publish(event: BusEvent): Promise<void>;
+  publish(event: BusEvent, options?: EventBusPublishOptions): Promise<void>;
 
   subscribe(sub: EventBusSubscription, handler: EventBusHandler): Promise<EventBusHandle>;
 }

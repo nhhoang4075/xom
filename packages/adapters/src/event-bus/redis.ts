@@ -1,8 +1,10 @@
-import type {
-  EventBus,
-  EventBusHandle,
-  EventBusHandler,
-  EventBusSubscription,
+import {
+  BUS_RETENTION_MS,
+  type EventBus,
+  type EventBusHandle,
+  type EventBusHandler,
+  type EventBusPublishOptions,
+  type EventBusSubscription,
 } from "@xom/core/ports/event-bus";
 import { fullJitterDelay } from "@xom/core/rules/backoff";
 import {
@@ -39,6 +41,17 @@ export type RedisEventBusOptions = {
 };
 
 type Fields = { type: string; payload: string };
+
+const PUBLISH_ONCE_LUA = `
+if redis.call("SET", KEYS[2], "1", "NX", "PX", ARGV[5]) then
+  local appended = redis.pcall("XADD", KEYS[1], "MINID", ARGV[1], ARGV[2], "*", "type", ARGV[3], "payload", ARGV[4])
+  if type(appended) == "table" and appended.err then
+    redis.call("DEL", KEYS[2])
+    return appended
+  end
+end
+return redis.call("XLEN", KEYS[1])
+`;
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -83,7 +96,7 @@ export class RedisEventBus implements EventBus {
     this.random = options.random ?? Math.random;
     this.now = options.now ?? Date.now;
     this.blockMs = options.blockMs ?? 2000;
-    this.retentionMs = options.retentionMs ?? 7 * 24 * 3_600_000;
+    this.retentionMs = options.retentionMs ?? BUS_RETENTION_MS;
     this.maxEntries = options.maxEntries ?? 500_000;
     this.trimOp = options.exactTrim ? "=" : "~";
     this.onOverflow =
@@ -103,26 +116,39 @@ export class RedisEventBus implements EventBus {
     this.ownsRedis = options.ownsRedis ?? false;
   }
 
-  async publish(event: BusEvent): Promise<void> {
+  async publish(event: BusEvent, options?: EventBusPublishOptions): Promise<void> {
     const fields = toStreamFields(event);
+    const minimumId = Math.max(0, this.now() - this.retentionMs);
+    const length = options?.deduplicate
+      ? await this.appendOnce(event.busEventId, fields, minimumId)
+      : await this.append(fields, minimumId);
+    if (length > this.maxEntries) await this.enforceCeiling();
+  }
+
+  private async append(fields: Fields, minimumId: number): Promise<number> {
     const replies = await this.redis.client
       .pipeline()
-      .xadd(
-        this.stream,
-        "MINID",
-        this.trimOp,
-        Math.max(0, this.now() - this.retentionMs),
-        "*",
-        "type",
-        fields.type,
-        "payload",
-        fields.payload,
-      )
+      .xadd(this.stream, "MINID", this.trimOp, minimumId, "*", "type", fields.type, "payload", fields.payload)
       .xlen(this.stream)
       .exec();
     for (const [error] of replies ?? []) if (error) throw error;
-    const length = Number(replies?.[1]?.[1] ?? 0);
-    if (length > this.maxEntries) await this.enforceCeiling();
+    return Number(replies?.[1]?.[1] ?? 0);
+  }
+
+  private async appendOnce(busEventId: string, fields: Fields, minimumId: number): Promise<number> {
+    return Number(
+      await this.redis.client.eval(
+        PUBLISH_ONCE_LUA,
+        2,
+        this.stream,
+        `${this.stream}:published:${busEventId}`,
+        this.trimOp,
+        minimumId,
+        fields.type,
+        fields.payload,
+        Math.max(1, this.retentionMs),
+      ),
+    );
   }
 
   private async enforceCeiling(): Promise<void> {

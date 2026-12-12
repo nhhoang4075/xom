@@ -1,9 +1,10 @@
-import { createEventBus, JwksTokenVerifier, randomIds, wallClock } from "@xom/adapters";
+import { createEventBus, JwksTokenVerifier, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
 import { authenticateBoardConnection, copyBoardState, deleteBoardState } from "@xom/services";
 import { boardAuthentication } from "#src/authentication.ts";
 import { boardStorage, boardStoreOf } from "#src/board-storage.ts";
 import { loadConfig } from "#src/config/config.ts";
+import { startCollabContributionPublisher } from "#src/contribution-publisher.ts";
 import { internalRoutes } from "#src/internal-routes.ts";
 import { evictMembersOnChange } from "#src/member-eviction.ts";
 import { startCollab } from "#src/server.ts";
@@ -17,7 +18,7 @@ if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "m
   );
 const signer = new JwksTokenVerifier(config.jwksUrl, wallClock);
 const hooks = {
-  ...boardStorage(boardStoreOf({ db, clock: wallClock, ids: randomIds, eventBus: bus })),
+  ...boardStorage(boardStoreOf({ db, clock: wallClock })),
   ...boardAuthentication((input) => authenticateBoardConnection({ db, signer }, input)),
 };
 let collabServer: ReturnType<typeof startCollab> | undefined;
@@ -36,6 +37,7 @@ const internal = internalRoutes(config.internalSecret, {
 const collab = startCollab({ port: config.port, hooks, internal });
 collabServer = collab;
 const eviction = await evictMembersOnChange(bus, config.instance, collab.closeUser, collab.closeSpace);
+const contributions = startCollabContributionPublisher({ db, clock: wallClock, eventBus: bus });
 console.log(`collab listening on :${collab.port} (APP_ENV=${config.appEnv})`);
 
 process.on("unhandledRejection", (err) => console.error("[collab] unhandled rejection", err));
@@ -47,6 +49,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     stopping = true;
     await eviction.stop();
     await collab.shutdown();
+    await contributions.stop();
     await bus.close?.();
     await close();
     process.exit(0);
