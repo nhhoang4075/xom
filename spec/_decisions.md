@@ -1042,3 +1042,9 @@ Issue #297 (F-COL-07).
 - **Changed to:** `chat:send` gains optional `mentionAll`, default `false`; `RtChatMessage`, REST `ChatMessageDto`, `chat.sent` and `chat_messages.mention_all` carry the value. Only Owner/Admin may set it to `true` in space and zone channels; a member or guest gets `forbidden`, and a DM with `mentionAll: true` gets `validation_failed`. The audience is everyone who can see the message: all members in the space channel or people standing in the zone in the zone channel. The worker fans out notifications from `chat.sent` and applies existing notification settings.
 - **Reason:** groups need a way to notify the full audience when needed; limiting @all to Owner/Admin avoids spam to everyone.
 
+## Shared spaces on public profiles (coordinator decided 12/12/2026)
+
+- **Original:** the profile response had no shared-space list. The feature brief asked for current shared spaces and an empty list for a blocked pair.
+- **Changed to:** `Profile.sharedSpaces` lists current spaces where both the viewer and profile user are members, ordered by the viewer's `space_members.created_at` descending; `lastVisitedAt` is null because membership has no visit timestamp. It is empty for anonymous viewers, the profile owner, or when no space is shared. Removed and banned memberships are excluded. User-block filtering is deferred until block support exists; `sharedSpaces` is not filtered by `privacy.dmFrom`, which remains enforced by the DM send path (`checkDm`).
+- **Reason:** main has no user-block table or check, so adding one here would introduce a separate feature and data model. The membership list is sufficient to select the space used to route a DM; message sending still checks the recipient's configured DM audience.
+

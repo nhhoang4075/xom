@@ -1,5 +1,5 @@
 import type { Logger } from "@xom/core/ports/logger";
-import { schema } from "@xom/db";
+import { listSharedSpacesForProfile, schema } from "@xom/db";
 import type {
   Me,
   PhotoUploadRequest,
@@ -218,6 +218,16 @@ export async function getProfile(
     followedByMe = Boolean(f);
   }
 
+  // TODO(spec/02-domain §blocks): Filter blocked pairs before returning sharedSpaces when user blocks are implemented.
+  const sharedSpaces =
+    viewerUserId && viewerUserId !== u.id
+      ? (await listSharedSpacesForProfile(deps.db, viewerUserId, u.id)).map(({ spaceId, name }) => ({
+          spaceId,
+          name,
+          lastVisitedAt: null,
+        }))
+      : [];
+
   const stored = u.look ?? {};
   return {
     userId: u.id,
@@ -231,5 +241,6 @@ export async function getProfile(
     followingCount: Number(followingRes?.count ?? 0),
     followedByMe,
     createdAt: u.createdAt.toISOString(),
+    sharedSpaces,
   };
 }

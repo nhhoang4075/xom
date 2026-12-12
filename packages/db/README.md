@@ -7,7 +7,7 @@ Purpose: the Postgres layer of Xóm: Drizzle schema, the connection factory, the
 | Path | What it is |
 | --- | --- |
 | `drizzle.config.ts` | Config for `drizzle-kit`. Schema from `src/schema/index.ts`, output to `drizzle/`, `strict: true`, `casing: "snake_case"`. `generate` does not connect to the database; the URL is used only by `drizzle-kit studio` and `check`. |
-| `src/` | Client, migration runner, schema and seed. See `src/README.md`. |
+| `src/` | Client, migration runner, read-only queries, schema and seed. |
 | `test/` | Real Postgres tests of the schema. See `test/README.md`. |
 | `drizzle/` | Generated SQL migrations and their snapshots. Migrations already on `main` are never edited; a change adds a new migration. |
 

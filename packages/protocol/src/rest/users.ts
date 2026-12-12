@@ -116,6 +116,13 @@ export const Profile = named(
     followingCount: z.int().nonnegative(),
     followedByMe: z.boolean().nullable(),
     createdAt: IsoDateTime,
+    sharedSpaces: z.array(
+      z.object({
+        spaceId: Id,
+        name: z.string().min(1).max(60),
+        lastVisitedAt: IsoDateTime.nullable(),
+      }),
+    ),
   }),
 );
 export type Profile = z.output<typeof Profile>;
