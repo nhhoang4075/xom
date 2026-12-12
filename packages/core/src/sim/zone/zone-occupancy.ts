@@ -1,3 +1,4 @@
+import { can } from "#src/rules/permissions.ts";
 import { lockSurvives } from "#src/rules/zone.ts";
 import { zoneAtFoot } from "#src/sim/movement.ts";
 import { toUser } from "#src/sim/space/sim-replies.ts";
@@ -9,7 +10,7 @@ import { cancelKnocksOf, type KnockResolveState, pendingKnockUserIds } from "./z
 export type OccupancyState = ZoneEntryState &
   KnockResolveState &
   ChatHistoryState &
-  Pick<SimState, "occupants" | "activeMeetups">;
+  Pick<SimState, "avatars" | "occupants" | "activeMeetups">;
 
 export function syncZone(state: OccupancyState, av: Avatar, now: number, r: SimResult): void {
   const target = zoneAtFoot(state.map, av.x, av.y);
@@ -30,7 +31,7 @@ export function exitZone(state: OccupancyState, av: Avatar, now: number, r: SimR
   av.passes.delete(zoneId);
   r.out.push({ to: { kind: "space" }, message: { type: "zone:left", zoneId, userId: av.userId, t: now } });
   r.facts.push({ kind: "zone_left", userId: av.userId, zoneId, t: now });
-  unlockIfEmpty(state, zoneId, now, r);
+  unlockIfNeeded(state, zoneId, now, r);
 }
 
 function enterZone(state: OccupancyState, av: Avatar, zoneId: string, now: number, r: SimResult): void {
@@ -66,15 +67,31 @@ function enterZone(state: OccupancyState, av: Avatar, zoneId: string, now: numbe
   r.facts.push({ kind: "zone_entered", userId: av.userId, zoneId, via, t: now });
 }
 
-function unlockIfEmpty(state: OccupancyState, zoneId: string, now: number, r: SimResult): void {
+export function unlockZonesWithoutUnlockers(state: OccupancyState, now: number, r: SimResult): void {
+  for (const zoneId of state.zones.keys()) unlockIfNeeded(state, zoneId, now, r);
+}
+
+function unlockIfNeeded(state: OccupancyState, zoneId: string, now: number, r: SimResult): void {
   const z = state.zones.get(zoneId);
   if (!z?.locked) return;
-  if (lockSurvives(state.occupants.get(zoneId)?.size ?? 0)) return;
+  const occupants = state.occupants.get(zoneId) ?? new Set<string>();
+  let reason: "emptied" | "no_unlocker" = "emptied";
+  if (lockSurvives(occupants.size)) {
+    const hasUnlocker = [...occupants].some((userId) => {
+      const av = state.avatars.get(userId);
+      return (
+        av !== undefined &&
+        can(av.role, "zone.unlock", { isVisitor: av.isVisitor, inZone: true, zonePrivacy: z.privacy })
+      );
+    });
+    if (hasUnlocker) return;
+    reason = "no_unlocker";
+  }
   z.locked = false;
   z.lockedBy = null;
   r.out.push({
     to: { kind: "space" },
-    message: { type: "zone:unlocked", zoneId, byUserId: null, reason: "emptied", t: now },
+    message: { type: "zone:unlocked", zoneId, byUserId: null, reason, t: now },
   });
   cancelKnocksOf(state, zoneId, null, now, r);
 }

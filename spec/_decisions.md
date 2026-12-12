@@ -1061,3 +1061,10 @@ Issue #297 (F-COL-07).
 - **Reason:** the project owner said the privileged path was excessive and could create more bugs. A shared door state lets one avatar open the door for people who remain blocked by the zone entry rule.
 - **Coordinator clarification (12/12/2026):** add optional `zoneId` to `zone:unlock`; outside Owner/Admin may target a zone, while a person without that role is rejected with `forbidden`. Omitting `zoneId` keeps current-zone behavior. Accepted requests and event passes continue to allow entry. Keep the shared door's overlap safety hold and close after the avatar clears.
 
+## Locked zones unlock when nobody inside can unlock them (project owner nhhoang4075 decided 12/12/2026)
+
+- **Original** (`02-domain.md` §4.3 and `04-realtime.md` §8): a locked zone unlocks automatically only when the last person leaves (`zone:unlocked {reason: emptied, byUserId: null}`), including disconnection over 2 minutes.
+- **Problem found**: a guest cannot unlock (`zone.unlock` is allowed to Owner/Admin or a member in the zone). If the member who locked a zone disconnects for over 2 minutes while a guest remains, the zone stays locked and nobody inside can unlock it.
+- **Changed to**: a locked zone also unlocks within the same ≤ 2 s tick when people remain inside but none may unlock it (all remaining occupants are guests/visitors). It sends `zone:unlocked {reason: no_unlocker, byUserId: null}`. Owner/Admin occupants count as able to unlock. Pending knock requests are cancelled as for `emptied`; an empty zone continues to use `reason: emptied`.
+- **Reason**: a guest should not have to wait for Owner/Admin when nobody inside can unlock the zone.
+

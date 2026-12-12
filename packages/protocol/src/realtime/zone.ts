@@ -112,7 +112,8 @@ export const ZoneUnlocked = defineMessage(
   { zoneId: Id, byUserId: Id.nullable(), reason: z.enum(ZONE_UNLOCK_REASONS), t: EpochMs },
   {
     direction: "s2c",
-    summary: "A zone was unlocked: someone unlocked it (manual) or the last person left (emptied).",
+    summary:
+      "A zone was unlocked manually, when the last person left (emptied), or when no remaining occupant could unlock it (no_unlocker).",
     audience: "the whole space",
   },
 );

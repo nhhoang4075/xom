@@ -305,7 +305,8 @@ Daily caps; diminishing returns after 3 hours; count limits per reason; idempote
 |---|---|---|---|
 | unlocked | A person in an `open` zone sends `zone:lock` | locked | Emit `zone:locked` to the whole space (padlock at every zoom level) |
 | locked | A person in the zone sends `zone:unlock`; Owner/Admin may send `zone:unlock {zoneId}` from outside | unlocked | All pending requests to enter → `cancelled`; a person outside without Owner/Admin role is rejected with `forbidden` |
-| locked | The last person leaves the zone (including disconnection over 2 minutes) | unlocked | Automatic ≤ 2 s |
+| locked | The last person leaves the zone (including disconnection over 2 minutes) | unlocked | Automatic ≤ 2 s; `zone:unlocked {reason: emptied, byUserId: null}`; pending requests → `cancelled` |
+| locked | At least one person remains, but none may unlock the zone (every remaining occupant is a guest/visitor; Owner/Admin count as able to unlock) | unlocked | Automatic ≤ 2 s; `zone:unlocked {reason: no_unlocker, byUserId: null}`; pending requests → `cancelled` |
 | locked | Owner/Admin change the zone to `private` | unlocked | `private` replaces the lock (`private` zone: postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`)) |
 
 **Asking to enter** (`Knock`):
@@ -646,3 +647,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.0 | 12/12/2026 | §4.10 @all mentions are Owner/Admin only, target the message audience, and produce notifications through the worker (§6.4) (project owner requested, see `_decisions.md`) |
 | 1.1 | 12/12/2026 | §2.1–2.2: Owner/Admin no longer bypass a ZoneLock; occupants unlock before leaving; event passes and accepted requests remain valid (project owner decided, see `_decisions.md`) |
 | 1.2 | 12/12/2026 | §2.1–2.2: Owner/Admin may target a locked zone with `zone:unlock` from outside; the message without `zoneId` still targets the sender's current zone (coordinator decided, see `_decisions.md`) |
+| 1.3 | 12/12/2026 | §4.3: a locked zone with remaining occupants unlocks when none of them may unlock; the empty-zone reason remains `emptied` (project owner decided, see `_decisions.md`) |

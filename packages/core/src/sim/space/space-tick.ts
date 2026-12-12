@@ -4,7 +4,7 @@ import { type LifecycleState, removeAvatar } from "#src/sim/avatar/avatar-lifecy
 import { type StepState, stepAvatar } from "#src/sim/avatar/avatar-step.ts";
 import { syncDoors } from "#src/sim/door/door-sync.ts";
 import { cancelFarKnocks, expireKnocks } from "#src/sim/zone/zone-knock.ts";
-import { syncZone } from "#src/sim/zone/zone-occupancy.ts";
+import { syncZone, unlockZonesWithoutUnlockers } from "#src/sim/zone/zone-occupancy.ts";
 import { emptyResult } from "./sim-replies.ts";
 import type { Dir, Msg, SimResult, SimState } from "./sim-types.ts";
 
@@ -28,6 +28,7 @@ export function runTick(state: TickState, now: number): SimResult {
     stepAvatar(state, av, now, r);
   }
   for (const av of state.avatars.values()) syncZone(state, av, now, r);
+  unlockZonesWithoutUnlockers(state, now, r);
   cancelFarKnocks(state, now, r);
 
   for (const userId of state.dirtyPresence) {
