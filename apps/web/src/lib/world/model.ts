@@ -21,6 +21,7 @@ import {
   zoneAtFoot,
 } from "@xom/core/sim";
 import { type Avatar, DIRS, type Look, type ServerMessage } from "@xom/protocol";
+import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
@@ -274,6 +275,22 @@ export class WorldModel {
     if (!this.map || !me) return [];
     const { x, y } = this.positionOf(me, now);
     return nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, this.elevationOf(me));
+  }
+
+  lockedDoorNearSelf(now: number): LockedDoorNear | null {
+    const me = this.self;
+    if (!this.map || !me) return null;
+    const zone = me.zoneId === null ? undefined : this.zones.get(me.zoneId);
+    if (!zone?.locked) return null;
+    const { x, y } = this.positionOf(me, now);
+    return lockedDoorNear(
+      this.map.doors,
+      x,
+      y,
+      this.elevationOf(me),
+      (zoneKey) => zoneKey === zone.mapKey,
+      zone.mapKey,
+    );
   }
 
   get self(): AvatarView | undefined {
