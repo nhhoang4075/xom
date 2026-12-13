@@ -10,6 +10,7 @@ import {
   getMyWallets,
   getUserSettings,
   issueConnectionToken,
+  listMyItems,
   listMyLedger,
   listMySpaces,
   type ServiceConfig,
@@ -109,6 +110,11 @@ export class MeController {
   @Get("me/wallets")
   async myWallets(@AuthUserId() userId: string) {
     return contract("getMyWallets").response(await getMyWallets({ db: this.db, clock: this.clock }, userId));
+  }
+
+  @Get("me/items")
+  async myItems(@AuthUserId() userId: string) {
+    return contract("listMyItems").response(await listMyItems({ db: this.db }, userId));
   }
 
   @Get("me/ledger")

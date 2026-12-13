@@ -1428,6 +1428,24 @@ describe("loadConfig fails closed", () => {
     );
   });
 
+  test("F-ECO-07: /me/items needs a session and lists only the caller's items", async () => {
+    expect((await client()("/me/items")).status).toBe(401);
+    const me = await login("items-me@ex.vn");
+    const other = await login("items-other@ex.vn");
+    expect((await me.http("/me/items")).body).toEqual({ items: [] });
+    await deps.db
+      .insert(schema.items)
+      .values({ itemKey: "hair_26", kind: "wearable", layer: "hair", name: "Kiểu tóc", price: 50 })
+      .onConflictDoNothing();
+    await deps.db.insert(schema.userItems).values({ userId: me.auth.user.userId, itemKey: "hair_26" });
+    const mine = await me.http("/me/items");
+    expect(mine.status).toBe(200);
+    expect(mine.body.items).toEqual([
+      { userItemId: expect.any(String), itemKey: "hair_26", acquiredAt: expect.any(String) },
+    ]);
+    expect((await other.http("/me/items")).body).toEqual({ items: [] });
+  });
+
   test("rate limit keys never carry a raw email or feed token", () => {
     const req = {
       body: { email: " Lan@Example.vn " },
