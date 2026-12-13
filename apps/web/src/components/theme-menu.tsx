@@ -41,7 +41,7 @@ export function ThemeMenu({ className }: { className?: string }) {
         key: choice.theme,
         label: choice.label,
         icon: choice.icon,
-        shortcut: choice.theme === theme ? "✓" : undefined,
+        checked: choice.theme === theme,
         disabled: !value,
         onSelect: () => update({ theme: choice.theme }),
       }))}

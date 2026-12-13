@@ -76,6 +76,13 @@ export function VideoTile({
       <span className={styles.name}>
         <span className={styles.label}>{self ? SELF_LABEL : name}</span>
         {micOn ? null : <Icon icon={MicOff} size={16} label="Đang tắt micro" />}
+        {speaking ? (
+          <span className={styles.wave} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        ) : null}
       </span>
     </figure>
   );

@@ -5,6 +5,7 @@ export type MenuItem = {
   label: string;
   icon?: LucideIcon;
   shortcut?: string;
+  checked?: boolean;
   danger?: boolean;
   disabled?: boolean;
   onSelect: () => void;

@@ -38,6 +38,12 @@
   white-space: nowrap;
 }
 
+.xom-menu-check {
+  display: inline-flex;
+  margin-left: var(--xom-space-4);
+  color: var(--xom-color-accent);
+}
+
 .xom-menu-shortcut {
   margin-left: var(--xom-space-4);
   color: var(--xom-color-text-muted);

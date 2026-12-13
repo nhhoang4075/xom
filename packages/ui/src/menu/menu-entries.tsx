@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
 import { Icon } from "#src/icon/icon.tsx";
 import { groupMenuItems, type MenuItem } from "./menu-items.ts";
@@ -30,6 +31,11 @@ export function MenuEntries({ items, Item, Separator }: MenuEntriesProps) {
     >
       {item.icon ? <Icon icon={item.icon} size={20} /> : null}
       <span className="xom-menu-label">{item.label}</span>
+      {item.checked ? (
+        <span className="xom-menu-check">
+          <Icon icon={Check} size={16} />
+        </span>
+      ) : null}
       {item.shortcut ? <kbd className="xom-menu-shortcut">{item.shortcut}</kbd> : null}
     </Item>
   );

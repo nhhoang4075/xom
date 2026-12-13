@@ -1153,3 +1153,10 @@ Issue #297 (F-COL-07).
 - **Decided:** the focus ring and the input outer ring are hidden after a mouse or touch interaction (`html[data-input="pointer"]`) and shown again after Tab or arrow keys (`data-input="keyboard"`). Inputs still change their border to the accent colour.
 - **Who:** project owner in the ui chat, 13/12/2026 ("Hiện tại trên toàn app khi bấm tôi thấy đôi khi có ring màu xanh, tôi không thích kiểu đấy" then "ring xanh thì đồng ý đề xuất của bạn").
 - **Reason:** blue rings after a click look noisy; keyboard users keep a visible focus.
+
+## Video tile speaking indicator (project owner decided 13/12/2026)
+
+- **Original:** `spec/10-ui.md` video tile: speaking = 2 px `speaking` border.
+- **Decided:** 3-bar sound wave next to the name (always) plus a pulsing halo around the round photo (camera off); same for every person including yourself; reduced motion shows them static.
+- **Who:** project owner in the ui chat, 13/12/2026 ("1 và 3 xem", then "ok làm đi, tôi thấy indicator này dùng chung cho tất cả mng luôn").
+- **Reason:** a green border looks like a focus ring, which the owner dislikes; the new indicator is more distinctive.
