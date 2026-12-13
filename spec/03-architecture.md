@@ -76,10 +76,10 @@ Each table is written by only one app; other apps read or send a `BusEvent`, exc
 
 | App | Writes |
 |---|---|
-| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `board_pages`, `whiteboard_libraries`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
+| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `board_pages`, `whiteboard_libraries`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions`, `radio_tracks` |
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks`, `recordings` |
 | collab | `collab_docs`, `collab_reward_updates` |
-| worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only); `files` (DELETE of expired rows only, 06 §6) |
+| worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only); `files` (DELETE of expired rows only, 06 §6); `radio_tracks` (DELETE of rows soft-deleted more than 30 days ago only) |
 | api | `wallet_changes`: records both pending `wallet.changed` publications in the contribution transaction through `packages/services/economy` and removes each record after Redis acknowledges it. |
 | api **and** worker | `wallets`, `ledger_entries`: api debits on purchase and posts both sides of a manual fund contribution, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
@@ -92,6 +92,7 @@ The project owner approved one narrow table-level exception on 12/12/2026: api o
 | `notifications.read_at` | api (mark as read, delete on user request) | worker creates notifications, users read them over REST |
 | `idempotency_keys` | api inserts and updates the response; worker only deletes rows older than 24 hours | both go through `packages/services/src/shared/idempotency.ts`; worker never inserts or edits a response |
 | `files` | worker only deletes rows soft-deleted more than 30 days ago and uploads not completed within 24 hours, after deleting their objects | api owns the table; the purge goes through `packages/services/src/files/file-cleanup.ts`; worker never inserts or edits a file |
+| `radio_tracks` | worker only deletes rows soft-deleted more than 30 days ago, after deleting their objects | api owns the table (upload, verification, order, soft delete); worker never inserts or edits a track |
 | `recordings.deleted_at` | api (`DELETE /recordings/:id`, owner/admin); worker deletes expired rows after deleting their object | world owns the recording's life (consent, egress, status); deleting early and the 30-day cleanup are REST and job work |
 | `space_items.state` | world (`item:set_state`: turn on the radio, turn projector pages…) | the state changes constantly and must go with the tick; api still owns all other columns |
 | `connection_tokens.consumed_at` | world (consumes the `connectionToken` when the WebSocket opens, through `verifyConnectionToken` in `packages/services`) | a single-use token must be consumed atomically at the moment of connecting; api only INSERTs |

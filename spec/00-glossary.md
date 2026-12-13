@@ -164,6 +164,8 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `Note` | ghi chú | CollabDoc `kind: 'note'`, written with Tiptap | document |
 | `File` | **tài liệu** | A file uploaded by users (PDF, image, Office…), stored in R2 | document, attachment (when talking about the record) |
 | `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds every file of the space; in `team_office` the meeting room A bookshelf also opens it | drive, library, "tủ sách" (bookshelf), "kệ tài liệu" (room shelf, removed 13/12/2026) |
+| `RadioTrack` | bài nhạc riêng | A private audio file an Owner/Admin uploaded for the xóm radio, stored in `radio_tracks` and R2; it plays only after the server has verified its duration | song, upload (bare) |
+| `RadioPlaylist` | danh sách phát | The ordered list the xóm radio plays: the bundled track first, then the xóm's `RadioTrack`s in Owner/Admin order. `playlistRevision` counts its changes; World sends it in the radio state | queue |
 | `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
 | `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
 | `mentions` | nhắc tên (@) | The validated user IDs mentioned by a ChatMessage; the message text keeps the readable `@name` form | |
@@ -243,7 +245,7 @@ The table names are official; column details are in `packages/db`, business deta
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
 | Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |
-| Media | `recordings` | Recordings of the recorder (F-MED-11) |
+| Media | `recordings`, `radio_tracks` | Recordings of the recorder (F-MED-11); private radio uploads (#322) |
 | Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 
 Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (and `bus:activity:dead` for events whose delivery failed 5 times).
