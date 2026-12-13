@@ -40,6 +40,7 @@ import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { emoteSendAllowed } from "#src/lib/world/emote-rate.ts";
 import { emoteKeyForCode } from "#src/lib/world/emote-shortcut.ts";
+import { type FocusCheck, focusCheckAfterRefresh, pendingFocusCheck } from "#src/lib/world/focus-check.ts";
 import { focusSessionSummary } from "#src/lib/world/focus-session-display.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
@@ -61,6 +62,7 @@ import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
 import { DoorNotice } from "./_components/hud/door-notice.tsx";
+import { FocusCheckNotice } from "./_components/hud/focus-check-notice.tsx";
 import { HudFrame } from "./_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
 import { Minimap } from "./_components/hud/minimap.tsx";
@@ -128,6 +130,7 @@ export default function SpacePage() {
   );
   const [focusSession, setFocusSession] = useState<FocusSessionBrief | null>(null);
   const focusSessionRef = useRef<FocusSessionBrief | null>(null);
+  const [focusCheck, setFocusCheck] = useState<FocusCheck | null>(null);
   const [focusWaiting, setFocusWaiting] = useState(false);
   const focusCommandRef = useRef<FocusCommand | null>(null);
   const mediaSession = useMemo(
@@ -354,6 +357,16 @@ export default function SpacePage() {
   }, []);
   const startFocus = useCallback(() => sendFocusCommand("start"), [sendFocusCommand]);
   const stopFocus = useCallback(() => sendFocusCommand("stop"), [sendFocusCommand]);
+  const confirmFocusCheck = useCallback(() => {
+    if (!focusCheck) return false;
+    return (
+      clientRef.current?.send({
+        type: "focus:confirm",
+        focusSessionId: focusCheck.focusSessionId,
+        checkId: focusCheck.checkId,
+      }) ?? false
+    );
+  }, [focusCheck]);
   const openChatRef = useRef<OpenChat | null>(null);
   const reportOpenChat = useCallback(
     (chat: Pick<OpenChat, "channel" | "zoneId" | "visible">) => {
@@ -422,13 +435,30 @@ export default function SpacePage() {
     model.clearMapPings();
     updateTableTennis(null);
     pendingTableTennisLeave.current = null;
+    setFocusCheck(null);
     const client = new WorldClient(spaceId, {
       onMessage: (msg) => {
-        if (msg.type === "space:snapshot") updateFocusSession(msg.self.focusSession);
-        if (msg.type === "focus:started") updateFocusSession(msg.focusSession);
+        if (msg.type === "space:snapshot") {
+          updateFocusSession(msg.self.focusSession);
+          setFocusCheck((current) =>
+            current?.focusSessionId === msg.self.focusSession?.focusSessionId ? current : null,
+          );
+        }
+        if (msg.type === "focus:check") {
+          setFocusCheck((current) => pendingFocusCheck(current, msg));
+        }
+        if (msg.type === "focus:started") {
+          const previous = focusSessionRef.current;
+          updateFocusSession(msg.focusSession);
+          setFocusCheck((current) => focusCheckAfterRefresh(current, previous, msg.focusSession, msg.t));
+        }
         if (msg.type === "focus:ended" && focusSessionRef.current?.focusSessionId === msg.focusSessionId) {
           updateFocusSession(null);
-          toastRef.current.info(focusSessionSummary(msg.focusedMinutes));
+          setFocusCheck(null);
+          const summary = focusSessionSummary(msg.focusedMinutes);
+          toastRef.current.info(
+            msg.reason === "check_missed" ? `${summary}. Đã kết thúc vì chưa xác nhận hỏi thăm.` : summary,
+          );
         }
         if (
           (msg.type === "message:acked" || msg.type === "message:rejected") &&
@@ -564,6 +594,7 @@ export default function SpacePage() {
           model.autoWalk.cancel();
           model.clearMapPings();
           cancelPing();
+          setFocusCheck(null);
         }
         if (s === "closed" && focusCommandRef.current !== null) {
           focusCommandRef.current = null;
@@ -740,6 +771,29 @@ export default function SpacePage() {
     if (chatMessageId) openPanel("chat");
   }, [chatMessageId, openPanel]);
 
+  useEffect(() => {
+    if (!focusCheck || focusCheck.focusSessionId !== focusSession?.focusSessionId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.key !== "Enter" ||
+        e.defaultPrevented ||
+        e.repeat ||
+        e.isComposing ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        document.activeElement !== canvasRef.current ||
+        model.estimatedServerNow(performance.now(), Date.now()) >= focusCheck.deadline
+      ) {
+        return;
+      }
+      if (confirmFocusCheck()) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmFocusCheck, focusCheck, focusSession, model]);
+
   const serverNow = model.estimatedServerNow(performance.now(), now);
   const zoneId = model.selfZoneId;
   const zone = zoneId ? model.zones.get(zoneId) : undefined;
@@ -899,6 +953,16 @@ export default function SpacePage() {
             <>
               <MediaErrorNotice />
               <NetworkHint />
+              {focusCheck &&
+              focusCheck.focusSessionId === focusSession?.focusSessionId &&
+              focusCheck.deadline > serverNow ? (
+                <FocusCheckNotice
+                  disabled={status !== "open"}
+                  onConfirm={() => {
+                    if (confirmFocusCheck()) focusMap();
+                  }}
+                />
+              ) : null}
               {knocksForMe.length > 0 && zone ? (
                 <KnockCard
                   knocks={knocksForMe.map((knock) => ({
