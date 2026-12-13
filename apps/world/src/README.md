@@ -15,6 +15,7 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | `message-handler.ts` | Handles decoded client messages: `connection:ping`, `space:join`, `space:leave`, `media:renew`, global focus replacement and routing of `focus:stop`/`focus:confirm` to the owning space, the unimplemented list (`item:set_state`, `thanks:send`), the DM check, and the dedup replay. |
 | `user-topic-connections.ts` | Subscribes to `pubsub:user:{userId}` while at least one local connection for that user is open. One topic callback delivers user messages to every local tab; the last close stops the subscription. |
 | `notification-sync.ts` | Consumes `notification.created` in the shared `world` group, queries unread count through `packages/services`, and publishes `notification:created` to the user's topic. |
+| `presence-writer.ts` | Writes each joined connection's per-space `Presence` to `PresenceStore`, refreshes every 30 seconds, and removes the field on disconnect. |
 | `rate-limit.ts` | `ConnectionLimiter`: per-connection sliding-window limits from each message's `rate`, plus the invalid-frame counter. |
 | `dedup.ts` | `DedupCache`: remembers `message:acked` per (user, clientMsgId) so a resent message gets the old ack. |
 | `tick-scheduler.ts` | Drift-free 15 Hz timer; see "Tick and input flow" below. |

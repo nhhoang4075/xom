@@ -119,7 +119,7 @@ Preventing overlapping zone reservations is done in api; an `EXCLUDE` constraint
 |---|---|---|---|---|
 | `reports` | Violation reports | `reporter_id`, `space_id?`, `target_kind`, `target_id`, `reason`, `note?`, `state`, `resolved_by?`, `resolved_at?` | unique `(reporter_id, target_kind, target_id)` (one person reports once); `state <> 'open'` ⇔ has `resolved_at` | api |
 | `space_bans` | People banned from a xóm | PK `(space_id, user_id)`, `banned_by`, `reason?`, `created_at` | a banned person cannot come back with an invite link | api |
-| `push_subscriptions` | Web Push subscription of each browser | `user_id`, `endpoint` unique, `p256dh`, `auth`, `created_at`, `last_used_at?` | an expired endpoint (410) is deleted | api |
+| `push_subscriptions` | Web Push subscription of each browser | `user_id`, `endpoint` unique, `p256dh`, `auth`, `created_at`, `last_used_at?` | a subscription returning 404 or 410 is deleted by worker through `deleteExpiredPushSubscription` in `packages/services`; worker only deletes expired rows and never inserts or updates | api; worker DELETE of expired rows only |
 
 ### Collaboration
 

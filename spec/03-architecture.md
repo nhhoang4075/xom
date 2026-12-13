@@ -58,7 +58,8 @@ Biome `noRestrictedImports` blocks: SDKs, `drizzle-orm`, `@nestjs/*`, `hono`, `b
 | `HumanCheck` | Turnstile | always passes |
 | `IdentityProvider` | Google OAuth, email magic link | pick an existing user |
 | `Mailer` | email service over an **HTTPS API** (Resend proposed). No SMTP: Railway blocks outbound SMTP on the Free/Trial/Hobby plans, only opens it from the Pro plan | print the link to the console |
-| `Notifier` | Web Push (VAPID) | array in memory |
+| `Notifier` | Web Push (VAPID, `web-push`) | records sends in memory |
+| `PresenceStore` | Redis hash `presence:{spaceId}` | memory in dev/test |
 | `EventBus` | Redis Streams | memory |
 | `JobQueue` | BullMQ | runs immediately |
 | `LlmProvider` (optional) | AI Gateway | fixed sentence |
@@ -81,7 +82,9 @@ Each table is written by only one app; other apps read or send a `BusEvent`, exc
 | worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only); `files` (DELETE of expired rows only, 06 §6) |
 | api **and** worker | `wallets`, `ledger_entries`: api debits on purchase, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
-Column-level exceptions (only that column, nothing more):
+Table- and column-level exceptions (only the actions listed, nothing more):
+
+The project owner approved one narrow table-level exception on 12/12/2026: api owns `push_subscriptions`; worker may only DELETE a row after Web Push returns 404 or 410, through `deleteExpiredPushSubscription` in `packages/services`. Worker never inserts or updates these rows. api remains the only other writer.
 
 | Column | Additional writer app | Reason |
 |---|---|---|

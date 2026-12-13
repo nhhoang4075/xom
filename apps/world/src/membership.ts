@@ -13,10 +13,19 @@ export interface MembershipDeps {
   now: () => number;
   runtimes: SpaceRuntimes;
   closeConn: (conn: Conn, reason: CloseReason, retryable: boolean, retryAfterMs?: number) => void;
+  removePresence: MemberEvictionDeps["removePresence"];
   revokeMedia: MemberEvictionDeps["revokeMedia"];
 }
 
-export function createMembershipCheck({ db, log, now, runtimes, closeConn, revokeMedia }: MembershipDeps) {
+export function createMembershipCheck({
+  db,
+  log,
+  now,
+  runtimes,
+  closeConn,
+  removePresence,
+  revokeMedia,
+}: MembershipDeps) {
   let lastCheck = 0;
   let running = false;
 
@@ -33,7 +42,7 @@ export function createMembershipCheck({ db, log, now, runtimes, closeConn, revok
           const role = roles.get(userId);
           const t = now();
           if (!role) {
-            evictConn({ runtimes, now, closeConn }, conn, "removed");
+            evictConn({ runtimes, now, closeConn, removePresence }, conn, "removed");
             revokeMemberMedia({ runtimes, revokeMedia }, rt.spaceId, userId);
           } else if (role !== conn.role) {
             conn.role = role;

@@ -7,7 +7,9 @@ import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { JobQueue } from "@xom/core/ports/job-queue";
 import type { Mailer } from "@xom/core/ports/mailer";
 import type { MediaProvider } from "@xom/core/ports/media";
+import type { Notifier } from "@xom/core/ports/notifier";
 import type { ObjectStore } from "@xom/core/ports/object-store";
+import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { RewardCapStore } from "@xom/core/ports/reward-cap-store";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
@@ -29,8 +31,12 @@ import { ConsoleMailer } from "#src/mailer/console.ts";
 import { ResendMailer } from "#src/mailer/resend.ts";
 import { FakeMediaProvider } from "#src/media/fake.ts";
 import { LiveKitMediaProvider } from "#src/media/livekit.ts";
+import { FakeNotifier } from "#src/notifier/fake.ts";
+import { WebPushNotifier } from "#src/notifier/web-push.ts";
 import { DiskObjectStore } from "#src/object-store/disk.ts";
 import { R2ObjectStore } from "#src/object-store/r2.ts";
+import { MemoryPresenceStore } from "#src/presence/memory.ts";
+import { RedisPresenceStore } from "#src/presence/redis.ts";
 import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
 import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
 import { SharedRedis } from "#src/redis/client.ts";
@@ -56,6 +62,26 @@ export function createMailer(env: Env): Mailer {
     });
   }
   throw new Error(`Unknown MAILER "${kind}" (expected console or resend)`);
+}
+
+export function createNotifier(env: Env): Notifier {
+  if (isLocal(env)) return new FakeNotifier();
+  return new WebPushNotifier({
+    publicKey: need(env, "VAPID_PUBLIC_KEY", "when APP_ENV=production"),
+    privateKey: need(env, "VAPID_PRIVATE_KEY", "when APP_ENV=production"),
+    subject: need(env, "VAPID_SUBJECT", "when APP_ENV=production"),
+  });
+}
+
+export function createPresenceStore(
+  env: Env,
+  clock: Clock = wallClock,
+  redis?: SharedRedis,
+): PresenceStore & Partial<Closable> {
+  if (env.REDIS_URL)
+    return new RedisPresenceStore(redis ?? new SharedRedis(env.REDIS_URL), redis === undefined);
+  if (!isLocal(env)) throw new Error("REDIS_URL is required for presence when APP_ENV is production");
+  return new MemoryPresenceStore(clock);
 }
 
 export function createHumanCheck(env: Env): HumanCheck {
@@ -254,14 +280,18 @@ export interface Adapters {
   eventBus: EventBus;
   userTopic: UserTopic;
   jobQueue: JobQueue;
+  notifier: Notifier;
+  presenceStore: PresenceStore;
   close(): Promise<void>;
 }
 
 export function createAdapters(env: Env): Adapters {
+  const notifier = createNotifier(env);
   const clock = wallClock;
   const env_ = appEnv(env);
   const redis = env.REDIS_URL ? new SharedRedis(env.REDIS_URL) : undefined;
   const rateLimiter = createRateLimiter(env, clock, redis);
+  const presenceStore = createPresenceStore(env, clock, redis);
   const eventBus = createEventBus(env, redis);
   const userTopic = createUserTopic(env, redis);
   const jobQueue = createJobQueue(env, redis);
@@ -280,6 +310,8 @@ export function createAdapters(env: Env): Adapters {
     eventBus,
     userTopic,
     jobQueue,
+    notifier,
+    presenceStore,
     close: async () => {
       await Promise.all([eventBus.close?.(), userTopic.close?.(), jobQueue.close?.()]);
       await redis?.close();

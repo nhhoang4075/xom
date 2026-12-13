@@ -10,8 +10,6 @@ import type {
   MediaReceiveVideoQuality,
   MediaRemoteParticipant,
   MediaRoomCredentials,
-  MediaScreenShareMode,
-  MediaScreenShareResult,
   MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
@@ -23,15 +21,12 @@ export interface FakeRemoteInput {
   speaking?: boolean;
   micOn?: boolean;
   cameraOn?: boolean;
-  screenShareOn?: boolean;
 }
 
 export interface FakeMediaClientOptions {
   connectError?: MediaClientErrorCode;
   connectDetail?: string;
-  deviceErrors?: Partial<Record<"microphone" | "camera", MediaClientErrorCode>> & {
-    screen?: MediaClientErrorCode | "cancelled";
-  };
+  deviceErrors?: Partial<Record<"microphone" | "camera", MediaClientErrorCode>>;
 }
 
 export function colourOf(userId: string): string {
@@ -47,16 +42,12 @@ export class FakeMediaClient implements MediaClient {
   readonly subscriptions = new Map<string, MediaSubscription>();
   readonly volumes = new Map<string, number>();
   readonly attached = new Map<string, MediaVideoTarget>();
-  readonly attachedScreens = new Map<string, MediaVideoTarget>();
   readonly sendQualities: MediaSendQuality[] = [];
-  readonly screenShareCalls: { enabled: boolean; mode: MediaScreenShareMode }[] = [];
   receiveVideoQuality: MediaReceiveVideoQuality = "auto";
   disconnectCount = 0;
   micOn = false;
   cameraOn = false;
   private selfSpeaking = false;
-  screenShareOn = false;
-  screenShareMode: MediaScreenShareMode = "text";
   options: FakeMediaClientOptions;
   private readonly remotes = new Map<string, FakeRemoteInput>();
 
@@ -85,7 +76,6 @@ export class FakeMediaClient implements MediaClient {
     this.connected = null;
     this.micOn = false;
     this.cameraOn = false;
-    this.screenShareOn = false;
     this.subscriptions.clear();
     this.remotes.clear();
   }
@@ -96,24 +86,6 @@ export class FakeMediaClient implements MediaClient {
 
   async setCameraEnabled(enabled: boolean): Promise<MediaClientResult> {
     return this.setLocal("camera", enabled);
-  }
-
-  async setScreenShareEnabled(
-    enabled: boolean,
-    mode: MediaScreenShareMode = "text",
-  ): Promise<MediaScreenShareResult> {
-    this.screenShareCalls.push({ enabled, mode });
-    if (enabled && this.options.deviceErrors?.screen) {
-      return { ok: false, error: this.options.deviceErrors.screen };
-    }
-    this.screenShareOn = enabled;
-    if (enabled) this.screenShareMode = mode;
-    return { ok: true };
-  }
-
-  stopLocalScreenShare(): void {
-    this.screenShareOn = false;
-    this.events.onScreenShareEnded?.();
   }
 
   async setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult> {
@@ -150,8 +122,6 @@ export class FakeMediaClient implements MediaClient {
         cameraOn: r.cameraOn ?? false,
         audioSubscribed: sub?.audio ?? false,
         videoSubscribed: sub?.video ?? false,
-        screenShareOn: r.screenShareOn ?? false,
-        screenShareSubscribed: sub?.screenShare ?? sub?.video ?? false,
       };
     });
   }
@@ -172,17 +142,6 @@ export class FakeMediaClient implements MediaClient {
     this.attached.set(userId, target);
     return () => {
       if (this.attached.get(userId) === target) this.attached.delete(userId);
-      target.textContent = null;
-    };
-  }
-
-  attachScreenShare(userId: string, target: MediaVideoTarget): () => void {
-    const remote = this.remotes.get(userId);
-    target.style.backgroundColor = colourOf(`${userId}:screen`);
-    target.textContent = `Màn hình của ${remote?.name ?? userId}`;
-    this.attachedScreens.set(userId, target);
-    return () => {
-      if (this.attachedScreens.get(userId) === target) this.attachedScreens.delete(userId);
       target.textContent = null;
     };
   }

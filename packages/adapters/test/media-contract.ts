@@ -12,7 +12,6 @@ export function testMediaContract(name: string, makeMedia: () => MediaProvider) 
         identity: "user-1",
         name: "Thanh",
         canPublish: true,
-        canPublishScreenShare: true,
         ttlSeconds: 600,
       });
       expect(new URL(out.url).protocol).toMatch(/^wss?:$/);
@@ -21,7 +20,7 @@ export function testMediaContract(name: string, makeMedia: () => MediaProvider) 
 
     test("different rooms or users give different tokens", async () => {
       const media = makeMedia();
-      const base = { name: "Thanh", canPublish: true, canPublishScreenShare: false, ttlSeconds: 600 };
+      const base = { name: "Thanh", canPublish: true, ttlSeconds: 600 };
       const a = await media.signToken({ ...base, mediaRoom: ROOM, identity: "user-1" });
       const b = await media.signToken({ ...base, mediaRoom: ROOM, identity: "user-2" });
       const c = await media.signToken({

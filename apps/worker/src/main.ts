@@ -1,7 +1,9 @@
 import {
   createEventBus,
   createJobQueue,
+  createNotifier,
   createObjectStore,
+  createPresenceStore,
   createRewardCapStore,
   randomIds,
   wallClock,
@@ -18,6 +20,8 @@ import { startRewardCleanup } from "#src/jobs/reward-cleanup.ts";
 import { consoleLogger } from "#src/logger.ts";
 
 const config = loadConfig(process.env);
+const notifier = createNotifier(process.env);
+const presenceStore = createPresenceStore(process.env);
 const { db, close } = createDb(config.databaseUrl);
 // Throws at boot when staging/production has no real EVENT_BUS (never falls back to the in-memory bus there).
 const bus = createEventBus(process.env);
@@ -34,6 +38,8 @@ const rewardDeps = {
   eventBus: bus,
   capStore,
   jobQueue,
+  notifier,
+  presenceStore,
   logger: consoleLogger,
 };
 
@@ -77,6 +83,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
     await bus.close?.(); // closes the Redis connection (the in-memory bus has none)
     await jobQueue.close?.();
     await capStore.close?.();
+    await presenceStore.close?.();
     await close();
     process.exit(0);
   });

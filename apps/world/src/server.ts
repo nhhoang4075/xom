@@ -1,6 +1,7 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import type { MediaProvider } from "@xom/core/ports/media";
+import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { UserTopic } from "@xom/core/ports/user-topic";
 import type { ZoneRhythmStore } from "@xom/core/ports/zone-rhythm-store";
 import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
@@ -33,6 +34,7 @@ import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
 import { createNotificationSync, WORLD_NOTIFICATION_GROUP } from "./notification-sync.ts";
+import { createPresenceWriter, startPresenceRefresh } from "./presence-writer.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createUserTopicConnections } from "./user-topic-connections.ts";
@@ -63,6 +65,7 @@ export interface WorldOptions {
   db: Db;
   clock: Clock;
   media: MediaProvider;
+  presenceStore: PresenceStore;
   userTopic: UserTopic;
   bus?: EventBus;
   zoneRhythmStore?: ZoneRhythmStore;
@@ -81,12 +84,13 @@ export interface WorldServer {
   flush(): Promise<void>;
   recheckMembership(): Promise<void>;
   touchZoneVisits(): Promise<void>;
+  refreshPresence(): Promise<void>;
   shutdown(): Promise<void>;
   stats(): { spaces: number; connections: number; pendingFacts: number };
 }
 
 export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
-  const { config, db, clock, media, userTopic } = opts;
+  const { config, db, clock, media, presenceStore, userTopic } = opts;
   const log = opts.logger ?? consoleLogger;
   const newId = opts.newId ?? (() => Bun.randomUUIDv7());
   const random = opts.random ?? Math.random;
@@ -98,6 +102,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   const zoneLeftPublisher = opts.bus && createZoneLeftPublisher({ db, bus: opts.bus, log });
   const dedup = new DedupCache();
   const allConns = new Set<Conn>();
+  const presenceWriter = createPresenceWriter({ store: presenceStore, log, now });
   const topicReady = new WeakMap<Conn, Promise<void>>();
   let shuttingDown = false;
   let lastHousekeeping = 0;
@@ -216,7 +221,16 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     }
   };
   const revokeMedia = mediaGrants.revokeMembership;
-  const membership = createMembershipCheck({ db, log, now, runtimes, closeConn, revokeMedia });
+  const removePresence = (conn: Conn) => void presenceWriter.remove(conn);
+  const membership = createMembershipCheck({
+    db,
+    log,
+    now,
+    runtimes,
+    closeConn,
+    removePresence,
+    revokeMedia,
+  });
 
   const handleMessage = createMessageHandler({
     db,
@@ -225,6 +239,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     dedup,
     runtimes,
     mediaGrants,
+    presenceWriter,
     sendTo,
     reject,
     closeConn,
@@ -303,6 +318,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     const rt = conn.runtime;
     if (!rt || rt.conns.get(conn.userId) !== conn) return;
     rt.conns.delete(conn.userId);
+    void presenceWriter.remove(conn);
     if (conn.leftExplicitly || shuttingDown) return;
     const t = now();
     runtimes.emit(rt, rt.sim.disconnect(conn.userId, t), t);
@@ -414,6 +430,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   };
 
   let touchTimer: ReturnType<typeof setInterval> | undefined;
+  let stopPresenceRefresh: (() => void) | undefined;
   const tickScheduler = createTickScheduler({
     tickMs: TICK_MS,
     now,
@@ -426,6 +443,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     tickScheduler.start();
     flushTimer = setInterval(flushInBackground, FLUSH_INTERVAL_MS);
     touchTimer = setInterval(() => void touchZoneVisits(), ZONE_VISIT_TOUCH_MS);
+    stopPresenceRefresh = startPresenceRefresh(() => presenceWriter.refresh(allConns));
   }
 
   let busHandle: EventBusHandle | undefined;
@@ -437,6 +455,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       runtimes,
       connections: () => allConns,
       closeConn,
+      removePresence,
       revokeMedia,
     });
     const onZoneConfigured = createZoneAccessSync({ db, log, now, runtimes });
@@ -504,6 +523,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     tickScheduler.stop();
     clearInterval(flushTimer);
     clearInterval(touchTimer);
+    stopPresenceRefresh?.();
     const stopped = server.stop();
     for (const c of [...allConns]) closeConn(c, "server_restart", true, 5_000);
     runtimes.leaveAll(now());
@@ -531,6 +551,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     },
     recheckMembership: membership.recheck,
     touchZoneVisits,
+    refreshPresence: () => presenceWriter.refresh(allConns),
     shutdown,
     stats: () => ({ spaces: runtimes.ready.size, connections: allConns.size, pendingFacts: writer.pending }),
   };

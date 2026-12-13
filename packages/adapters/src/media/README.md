@@ -26,11 +26,6 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 - Receive quality (`setReceiveVideoQuality`): `low` calls `setVideoQuality(LOW)` on every subscribed camera (the lowest simulcast layer); `auto` goes back to `HIGH`, and `adaptiveStream` still picks the layer by element size. `audio_only` is handled by the session, which never subscribes to video.
 - Network: `onNetworkChanged` follows `ConnectionQualityChanged` of the local participant: `poor` and `lost` give `poor`, `excellent` and `good` give `good`; `unknown` is ignored. The fake client has `setNetwork`, `sendQualities` and `receiveVideoQuality`.
 
-## Screen sharing (F-MED-05)
-
-- `setScreenShareEnabled(enabled, mode)` uses `screenSharePlanOf` (`"text"` -> 1080p at 15 fps with `contentHint: "detail"`; `"video"` -> 1080p at 30 fps with `contentHint: "motion"`). Stopping from the browser's native banner fires `LocalTrackUnpublished` and notifies `onScreenShareEnded`. Explicit browser picker dismissal (`NotAllowedError` with the message "Permission dismissed", `isScreenPickerCancel`) returns `{ok: false, error: "cancelled"}`. Generic `NotAllowedError` messages and system or policy denials stay `permission_denied`; generic capture aborts are not assumed to be dismissal.
-- Subscribing to `screenShare` in `setSubscription` subscribes/unsubscribes `Track.Source.ScreenShare`, and `attachScreenShare` renders the track with `objectFit: "contain"`. `FakeMediaClient` mirrors this with `screenShareCalls`, `stopLocalScreenShare`, and `attachScreenShare`.
-
 ## Testing
 
 `test/media-contract.ts` runs against both adapters; `test/adapters.test.ts` decodes the signed LiveKit JWT with a fixed test key and checks the removal request (with `fetch` replaced) and the boot rules of `createMedia`. `test/livekit-client.test.ts` emits room events on `LiveKitMediaClient` and checks the audio elements. No network is used.

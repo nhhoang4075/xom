@@ -1,19 +1,14 @@
 "use client";
 
 import { Button, Icon } from "@xom/ui";
-import { MicOff, MonitorOff } from "lucide-react";
+import { MicOff } from "lucide-react";
 import { useMedia } from "#src/providers/use-media.ts";
 import surface from "./hud-surface.module.css";
 import styles from "./media-error-notice.module.css";
 
-type Device = "microphone" | "camera" | "speaker" | "screen";
+type Device = "microphone" | "camera" | "speaker";
 
-const NAMES: Record<Device, string> = {
-  microphone: "micro",
-  camera: "camera",
-  speaker: "loa",
-  screen: "chia sẻ màn hình",
-};
+const NAMES: Record<Device, string> = { microphone: "micro", camera: "camera", speaker: "loa" };
 
 const REASONS = {
   permission_denied: (name: string) => `Trình duyệt đang chặn ${name}.`,
@@ -29,7 +24,7 @@ export function MediaErrorNotice() {
 
   return (
     <div className={`${surface.surface} ${styles.notice}`} role="alert">
-      <Icon icon={error.kind === "screen" ? MonitorOff : MicOff} size={16} />
+      <Icon icon={MicOff} size={16} />
       <span>{REASONS[error.code](NAMES[error.kind])}</span>
       <Button size="sm" shape="pill" onClick={() => clearError(error.kind)}>
         Đóng

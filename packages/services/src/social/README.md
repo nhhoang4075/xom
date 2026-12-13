@@ -7,7 +7,7 @@ Purpose: the feed (posts from people and spaces you follow, plus posts in your s
 | File | Exports | Responsibility |
 | --- | --- | --- |
 | `feed.ts` | `feedPage`, `readablePostCondition` | Feed page and the SQL predicate that decides who may read a post. |
-| `follows.ts` | `follow`, `unfollow`, `listFollowers`, `listFollowing` | Follow and unfollow, and the follower and following lists. |
+| `follows.ts` | `areFriends`, `follow`, `unfollow`, `listFollowers`, `listFollowing` | Mutual Follow lookup, follow and unfollow, and the follower and following lists. |
 
 ## Feed
 
@@ -35,4 +35,4 @@ Purpose: the feed (posts from people and spaces you follow, plus posts in your s
 ## Testing
 
 - `test/social/feed.test.ts`: the read matrix of the predicate, with the core rule as the reference.
-- `test/social/follows.test.ts`: the cases above, paging, and a tampered cursor.
+- `test/social/follows.test.ts`: the cases above, mutual-Follow friend lookup, paging, and a tampered cursor.

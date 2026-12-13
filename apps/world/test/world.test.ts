@@ -14,6 +14,7 @@ import {
   FakeIdentityProvider,
   FakeMediaProvider,
   MemoryEventBus,
+  MemoryPresenceStore,
   MemoryRateLimiter,
   MemoryRewardCapStore,
   MemoryUserTopic,
@@ -62,6 +63,7 @@ let deps: Deps;
 let world: WorldServer;
 let close: () => Promise<void>;
 const clock = new FakeClock(new Date("2026-10-18T03:00:00.000Z"));
+const presenceStore = new MemoryPresenceStore(clock);
 class TrackingUserTopic extends MemoryUserTopic {
   publishCount = 0;
 
@@ -122,6 +124,7 @@ beforeAll(async () => {
     db: c.db,
     clock,
     media: new FakeMediaProvider(),
+    presenceStore,
     userTopic: worldTopic,
     timers: false,
     logger: quiet,
@@ -1357,6 +1360,7 @@ describe("direct messages", () => {
       db: deps.db,
       clock,
       media: new FakeMediaProvider(),
+      presenceStore: new MemoryPresenceStore(clock),
       bus: eventBus,
       userTopic: worldTopic,
       timers: false,
@@ -1544,6 +1548,7 @@ describe("focus confirmations", () => {
     const focusSessionId = Bun.randomUUIDv7();
     const checkId = Bun.randomUUIDv7();
     const target = await startWorld({
+      presenceStore: new MemoryPresenceStore(clock),
       config: {
         appEnv: "test",
         databaseUrl: "",
@@ -1597,6 +1602,7 @@ describe("notifications", () => {
       db: deps.db,
       clock,
       media: new FakeMediaProvider(),
+      presenceStore: new MemoryPresenceStore(clock),
       bus: eventBus,
       userTopic: worldTopic,
       timers: false,
@@ -1659,6 +1665,31 @@ describe("notifications", () => {
   });
 });
 
+describe("presence", () => {
+  test("stores the self-selected state, refreshes it, and deletes it on disconnect", async () => {
+    const env = await mkEnv();
+    const client = await enter(env, env.a);
+    const waitForState = async (state: "online" | "busy") => {
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const current = await presenceStore.get(env.spaceId, env.a);
+        if (current?.state === state) return current;
+        await settle(5);
+      }
+      throw new Error(`presence did not become ${state}`);
+    };
+
+    expect(await waitForState("online")).toMatchObject({ state: "online" });
+    client.send({ type: "presence:set", state: "busy" });
+    const changed = await waitForState("busy");
+    await world.refreshPresence();
+    expect(await presenceStore.get(env.spaceId, env.a)).toEqual(changed);
+
+    client.ws.close();
+    await client.waitClosed();
+    await expect(presenceStore.get(env.spaceId, env.a)).resolves.toBeNull();
+  });
+});
+
 describe("space lifecycle and shutdown", () => {
   test("an empty space runtime is disposed after the grace period", async () => {
     const env = await mkEnv();
@@ -1680,6 +1711,7 @@ describe("space lifecycle and shutdown", () => {
       db: c.db,
       clock,
       media: new FakeMediaProvider(),
+      presenceStore,
       userTopic: new MemoryUserTopic(),
       timers: false,
       logger: quiet,

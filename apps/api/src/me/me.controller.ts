@@ -1,4 +1,17 @@
-import { Controller, Get, HttpCode, Inject, Logger, Patch, Post, Put, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Logger,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+} from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
@@ -6,12 +19,14 @@ import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { Db } from "@xom/db";
 import {
   createPhotoUpload,
+  deletePushSubscription,
   getMe,
   getMyWallets,
   getUserSettings,
   issueConnectionToken,
   listMyLedger,
   listMySpaces,
+  registerPushSubscription,
   type ServiceConfig,
   submitFocusConfirmation,
   updateMe,
@@ -143,5 +158,19 @@ export class MeController {
         spaceId,
       ),
     );
+  }
+
+  @Post("push-subscriptions")
+  @HttpCode(204)
+  async createPushSubscription(@AuthUserId() userId: string, @Body() rawBody: unknown) {
+    const body = contract("createPushSubscription").body(rawBody);
+    await registerPushSubscription({ db: this.db }, userId, body);
+  }
+
+  @Delete("push-subscriptions")
+  @HttpCode(204)
+  async removePushSubscription(@AuthUserId() userId: string, @Query() rawQuery: Record<string, string>) {
+    const query = contract("deletePushSubscription").query(rawQuery);
+    await deletePushSubscription({ db: this.db }, userId, query.endpoint);
   }
 }

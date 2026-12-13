@@ -14,6 +14,7 @@ import {
   FakeIdentityProvider,
   FakeMediaProvider,
   MemoryEventBus,
+  MemoryPresenceStore,
   MemoryRateLimiter,
   MemoryUserTopic,
   RedisEventBus,
@@ -105,6 +106,7 @@ async function startOn(bus: EventBus | undefined, instance: string): Promise<Wor
     db: deps.db,
     clock,
     media: new FakeMediaProvider(),
+    presenceStore: new MemoryPresenceStore(clock),
     bus,
     userTopic: new MemoryUserTopic(),
     timers: false,
@@ -383,6 +385,7 @@ describe("handler robustness", () => {
     revokeMedia: (spaceId, userId) => void revoked.push(`${spaceId}:${userId}`),
     connections: () => conns,
     closeConn: (c, reason) => void closed.push(`${c.userId}:${reason}`),
+    removePresence() {},
   });
   const conn = {
     userId: "u1",

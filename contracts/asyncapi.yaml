@@ -268,6 +268,8 @@ channels:
         $ref: "#/components/messages/SpaceLevelChangedBusEvent"
       NotificationCreatedBusEvent:
         $ref: "#/components/messages/NotificationCreatedBusEvent"
+      NotificationPushRequestedBusEvent:
+        $ref: "#/components/messages/NotificationPushRequestedBusEvent"
       RecordingStartedBusEvent:
         $ref: "#/components/messages/RecordingStartedBusEvent"
       RecordingStoppedBusEvent:
@@ -414,6 +416,7 @@ operations:
       - $ref: "#/channels/busActivity/messages/AreaUnlockedBusEvent"
       - $ref: "#/channels/busActivity/messages/SpaceLevelChangedBusEvent"
       - $ref: "#/channels/busActivity/messages/NotificationCreatedBusEvent"
+      - $ref: "#/channels/busActivity/messages/NotificationPushRequestedBusEvent"
       - $ref: "#/channels/busActivity/messages/RecordingStartedBusEvent"
       - $ref: "#/channels/busActivity/messages/RecordingStoppedBusEvent"
       - $ref: "#/channels/busActivity/messages/RecordingEgressEndedBusEvent"
@@ -942,6 +945,7 @@ components:
         - $ref: "#/components/schemas/RecordingStartedBusEvent"
         - $ref: "#/components/schemas/RecordingStoppedBusEvent"
         - $ref: "#/components/schemas/RecordingEgressEndedBusEvent"
+        - $ref: "#/components/schemas/NotificationPushRequestedBusEvent"
       description: Mọi BusEvent trên stream bus:activity.
     CalendarFeed:
       type: object
@@ -6038,6 +6042,84 @@ components:
         - notification
         - unreadCount
       description: A new notification for the user (bell).
+    NotificationPushRequestedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: notification.push_requested
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            pushDeliveryId:
+              type: string
+              minLength: 1
+              maxLength: 256
+            userId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            kind:
+              type: string
+              enum:
+                - followed
+                - post_commented
+                - post_reacted
+                - comment_replied
+                - thanks_received
+                - reward_granted
+                - quest_completed
+                - area_unlocked
+                - vote_opened
+                - vote_closed
+                - meetup_invited
+                - meetup_starting
+                - meetup_commented
+                - space_invited
+                - member_joined
+                - recap_ready
+                - streak_at_risk
+                - focus_check
+                - chat_dm
+                - report_resolved
+                - knock
+                - mention
+                - weekly_digest
+            data:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties: {}
+          required:
+            - pushDeliveryId
+            - userId
+            - kind
+            - data
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: Push-only dispatch for a recipient who has push enabled and in-app notifications disabled.
     OpenBoardResponse:
       type: object
       properties:
@@ -12791,6 +12873,29 @@ components:
               kind: thanks_received
               data:
                 thanksId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0d
+      x-xom-producer: worker
+    NotificationPushRequestedBusEvent:
+      name: notification.push_requested
+      title: notification.push_requested
+      summary: Push-only dispatch for a recipient who has push enabled and in-app notifications disabled.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/NotificationPushRequestedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: notification.push_requested
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              pushDeliveryId: mention:019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a06:019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
+              userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
+              kind: mention
+              data:
+                chatMessageId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a06
+                channel: space
+                spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
       x-xom-producer: worker
     RecordingStartedBusEvent:
       name: recording.started

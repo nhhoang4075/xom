@@ -4,28 +4,21 @@ import type { Me } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { LayoutGrid } from "lucide-react";
 import { usePhone } from "#src/hooks/use-media-query.ts";
-import { stripTiles } from "#src/lib/media/video-grid.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import surface from "./hud-surface.module.css";
-import { ScreenShareTile } from "./screen-share-tile.tsx";
 import { useSelfCamera } from "./use-self-camera.ts";
 import styles from "./video-strip.module.css";
 import { VideoTile } from "./video-tile.tsx";
 
 const MAX_TILES = 6;
 const MAX_TILES_PHONE = 2;
-export function VideoStrip({
-  me,
-  onOpenGrid,
-}: {
-  me: Me | null;
-  onOpenGrid?: (shareUserId?: string) => void;
-}) {
+export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () => void }) {
   const media = useMedia();
   const phone = usePhone();
   const selfStream = useSelfCamera();
   const limit = (phone ? MAX_TILES_PHONE : MAX_TILES) - 1;
-  const { shares: sharers, cameras: shown, hidden } = stripTiles(media.participants, limit);
+  const shown = media.participants.slice(0, limit);
+  const hidden = media.participants.length - shown.length;
   const roomFailed = media.errors.some((error) => error.kind === "room");
 
   if (!me) return null;
@@ -41,14 +34,6 @@ export function VideoStrip({
         self
         stream={selfStream}
       />
-      {sharers.map((person) => (
-        <ScreenShareTile
-          key={`screen-${person.userId}`}
-          participant={person}
-          size="strip"
-          {...(onOpenGrid ? { onEnlarge: () => onOpenGrid(person.userId) } : {})}
-        />
-      ))}
       {roomFailed ? (
         <div className={styles.error} role="alert">
           <span>Không nối được video</span>
@@ -80,7 +65,7 @@ export function VideoStrip({
           className={`${surface.surface} ${styles.grid}`}
           aria-label="Xem lưới"
           data-video-grid-trigger
-          onClick={() => onOpenGrid()}
+          onClick={onOpenGrid}
         >
           <Icon icon={LayoutGrid} size={16} />
         </Button>

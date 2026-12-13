@@ -7,10 +7,12 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
 | File | Implements or provides | Port |
 | --- | --- | --- |
 | `index.ts` | Barrel of the package. Re-exports every adapter module, plus `AppEnv`, `appEnv`, `Env`, `requireSecret` from `env.ts` (not `need` or `isLocal`). | all |
-| `create-adapters.ts` | `createMailer`, `createHumanCheck`, `createMedia`, `createIdentityProvider`, `createObjectStore`, `createR2ObjectStore`, `createRateLimiter`, `createRewardCapStore`, `createEventBus`, `createUserTopic`, `createJobQueue`, `createAdapters`, and the `Adapters` bundle passed to the services' `Deps`. | all |
+| `create-adapters.ts` | `createMailer`, `createHumanCheck`, `createMedia`, `createNotifier`, `createPresenceStore`, `createIdentityProvider`, `createObjectStore`, `createR2ObjectStore`, `createRateLimiter`, `createRewardCapStore`, `createEventBus`, `createUserTopic`, `createJobQueue`, `createAdapters`, and the `Adapters` bundle passed to the services' `Deps`. | all |
 | `user-topic/memory.ts`, `user-topic/redis.ts` | In-memory and Redis pub/sub for a user's realtime `chat:message` payload. | `UserTopic` |
 | `collab-gateway/http.ts` | `HttpCollabGateway(baseUrl, secret, timeoutMs = 3000)`: calls the internal routes of apps/collab (`openUsers` reads `userIds` of the connections route) with the secret in `x-collab-internal-secret`; any non-2xx, timeout or network error throws (the message never contains the secret). `createAdapters` uses it only when both `COLLAB_INTERNAL_URL` and `COLLAB_INTERNAL_SECRET` are set. | `CollabGateway` |
 | `collab-gateway/fake.ts`, `collab-gateway/unreachable.ts` | `FakeCollabGateway` (tests: `setConnections`, `reachable`, the `copies` it was asked for) and `UnreachableCollabGateway` (always throws, so the api fails closed). `createAdapters` returns the unreachable one as `collab`, when `COLLAB_INTERNAL_URL` or `COLLAB_INTERNAL_SECRET` is missing. | `CollabGateway` |
+| `notifier/` | Fake and Web Push delivery using VAPID. | `Notifier` |
+| `presence/` | Per-space presence in Redis with the specified expiry; memory fake for local/test. | `PresenceStore` |
 | `env.ts` | `Env` (map of name to value, usually `process.env`), `AppEnv`, `need`, `appEnv`, `isLocal`, `requireSecret`. | none |
 | `base64url.ts` | `toBase64Url`, `fromBase64Url`: unpadded base64url. Used by `ids/` for tokens. | none |
 
@@ -21,6 +23,8 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
   - `MAILER`: `console` or `resend`.
   - `MEDIA` has no selector: `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` all set gives the LiveKit adapter; all three empty gives the fake, which is allowed only when `APP_ENV` is `dev` or `test`; one or two set, or none in production, throws.
   - `HumanCheck` has no selector: `TURNSTILE_SECRET_KEY` gives the Turnstile adapter; empty gives the fake, which is allowed only when `APP_ENV` is `dev` or `test`.
+  - `Notifier` has no selector: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` are all required in production; dev and test use the fake.
+  - `PresenceStore` uses `REDIS_URL` in production; dev and test use memory if Redis is not configured.
   - `IDENTITY`: `google` or `fake`.
   - `OBJECT_STORE`: `disk` or `r2`.
   - `RATE_LIMITER`, `EVENT_BUS`, `JOB_QUEUE`: `memory` or `redis` / `bullmq`. These default to `memory` only when `APP_ENV` is `dev` or `test`.
@@ -31,7 +35,7 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
 
 ## Shared Redis
 
-- `createAdapters` builds one `SharedRedis` when `REDIS_URL` is set. The rate limiter, event bus, user topic and job queue use that one client.
+- `createAdapters` builds one `SharedRedis` when `REDIS_URL` is set. The rate limiter, event bus, user topic, presence store and job queue use that one client.
 - Each factory also works without the shared client. In that case it builds its own client from `REDIS_URL` and closes it in its own `close()`.
 - `Adapters.close()` closes the event bus, user topic and job queue first (stop subscriptions and workers), then the shared client. It is safe to call more than once.
 
@@ -47,4 +51,4 @@ Purpose: the public surface of `@xom/adapters` (`index.ts`), the factories that 
 
 ## Testing
 
-`bun test packages/adapters`. Boot rules are tested in `test/adapters.test.ts` (`createMailer`, `createMedia`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `appEnv`, `requireSecret`). The Redis factory test is `test/redis-create-adapters.test.ts` and needs `TEST_REDIS_URL`.
+`bun test packages/adapters`. Boot rules are tested in `test/adapters.test.ts` (`createMailer`, `createMedia`, `createIdentityProvider`, `createObjectStore`, `createRateLimiter`, `createEventBus`, `createJobQueue`, `appEnv`, `requireSecret`) and `test/notifier-create-adapters.test.ts` (`createNotifier`). The Redis factory test is `test/redis-create-adapters.test.ts` and needs `TEST_REDIS_URL`.

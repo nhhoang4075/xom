@@ -1,5 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { FakeClock, MemoryEventBus, MemoryJobQueue, MemoryRewardCapStore, randomIds } from "@xom/adapters";
+import {
+  FakeClock,
+  FakeNotifier,
+  MemoryEventBus,
+  MemoryJobQueue,
+  MemoryPresenceStore,
+  MemoryRewardCapStore,
+  randomIds,
+} from "@xom/adapters";
 import { MINUTE_MS } from "@xom/core/rules";
 import { createDb, type Db, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
@@ -112,6 +120,8 @@ describe("worker reward consumers", () => {
       eventBus: bus,
       capStore,
       jobQueue,
+      notifier: new FakeNotifier(),
+      presenceStore: new MemoryPresenceStore(clock),
       logger: quiet,
     };
 

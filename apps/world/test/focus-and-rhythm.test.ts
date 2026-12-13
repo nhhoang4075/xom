@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { FakeClock, MemoryEventBus, MemoryUserTopic } from "@xom/adapters";
+import { FakeClock, MemoryEventBus, MemoryPresenceStore, MemoryUserTopic } from "@xom/adapters";
 import { SpaceSim, TEST_MAP_DATA, TICK_MS } from "@xom/core/sim";
 import { createDb, type Db, runMigrations, schema } from "@xom/db";
 import { type BusEvent, decodeServerMessage, encodeServerMessage, type ServerMessage } from "@xom/protocol";
@@ -12,6 +12,7 @@ import { DedupCache } from "#src/dedup.ts";
 import { FactWriter } from "#src/fact-writer.ts";
 import { emitFocusBusEvents } from "#src/focus-bus.ts";
 import { createMessageHandler } from "#src/message-handler.ts";
+import { createPresenceWriter } from "#src/presence-writer.ts";
 import { createSpaceRuntimes, SPACE_DISPOSE_GRACE_MS, type SpaceRuntime } from "#src/space-registry.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_focus`;
@@ -256,6 +257,7 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
       db,
       log,
       now,
+      presenceWriter: createPresenceWriter({ store: new MemoryPresenceStore(new FakeClock()), log, now }),
       dedup,
       runtimes,
       mediaGrants: {

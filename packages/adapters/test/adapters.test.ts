@@ -792,7 +792,6 @@ describe("media", () => {
       identity: "user-1",
       name: "Thanh",
       canPublish: false,
-      canPublishScreenShare: false,
       ttlSeconds: 600,
     });
     expect(url).toBe(options.url);
@@ -807,30 +806,9 @@ describe("media", () => {
     expect(claims.video.canSubscribe).toBe(true);
     expect(claims.video.canPublish).toBe(false);
     expect(claims.video.canPublishData).toBe(false);
-    expect(claims.video.canPublishSources).toBeUndefined();
     expect(claims.exp - claims.nbf).toBe(600);
     expect(claims.exp).toBeGreaterThanOrEqual(before + 600);
     expect(claims.exp).toBeLessThanOrEqual(before + 600 + 5);
-  });
-
-  test("LiveKit token: a space room publishes camera and microphone only, a zone room adds the screen", async () => {
-    const media = new LiveKitMediaProvider(options);
-    const sources = async (mediaRoom: string, canPublishScreenShare: boolean) => {
-      const { token } = await media.signToken({
-        mediaRoom,
-        identity: "user-1",
-        name: "Thanh",
-        canPublish: true,
-        canPublishScreenShare,
-        ttlSeconds: 600,
-      });
-      return decode(token.split(".")[1] ?? "").video.canPublishSources;
-    };
-    expect(await sources("space-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f", false)).toEqual([
-      "camera",
-      "microphone",
-    ]);
-    expect(await sources(zone, true)).toEqual(["camera", "microphone", "screen_share", "screen_share_audio"]);
   });
 
   const removeWith = async (response: (url: string) => Response) => {
@@ -909,7 +887,6 @@ describe("media", () => {
       identity: "user-2",
       name: "Linh",
       canPublish: true,
-      canPublishScreenShare: false,
       ttlSeconds: 600,
     });
     const claims = decode(token.split(".")[1] ?? "");
@@ -924,7 +901,6 @@ describe("media", () => {
       identity: "user-2",
       name: "Linh",
       canPublish: true,
-      canPublishScreenShare: false,
       ttlSeconds: 600,
     });
     const [h = "", p = "", s = ""] = token.split(".");
@@ -941,7 +917,6 @@ describe("media", () => {
       identity: "u",
       name: "n",
       canPublish: false,
-      canPublishScreenShare: false,
       ttlSeconds: 600,
     });
     const b = await fake.signToken({
@@ -949,7 +924,6 @@ describe("media", () => {
       identity: "u",
       name: "n",
       canPublish: false,
-      canPublishScreenShare: false,
       ttlSeconds: 600,
     });
     expect(a).toEqual(b);

@@ -711,4 +711,14 @@ export const busExamples: BusByType = {
       durationMs: 3_540_000,
     },
   },
+  "notification.push_requested": {
+    ...env("notification.push_requested", ids.space),
+    type: "notification.push_requested",
+    data: {
+      pushDeliveryId: `mention:${ids.chat}:${ids.minh}`,
+      userId: ids.minh,
+      kind: "mention",
+      data: { chatMessageId: ids.chat, channel: "space", spaceId: ids.space },
+    },
+  },
 };

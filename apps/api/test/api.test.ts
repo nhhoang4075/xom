@@ -210,6 +210,59 @@ describe("api over HTTP", () => {
     }
   });
 
+  test("push subscription endpoint ownership transfers and deletion is scoped to the current user", async () => {
+    const firstOwner = await login("push-first-owner@ex.vn");
+    const nextOwner = await login("push-next-owner@ex.vn");
+    const endpoint = "https://fcm.googleapis.com/subscription/token";
+    const query = new URLSearchParams({ endpoint });
+
+    const unauthenticated = await client()("/push-subscriptions", {
+      method: "POST",
+      json: { endpoint, keys: { p256dh: "key-one", auth: "auth-one" } },
+    });
+    expect(unauthenticated.status).toBe(401);
+
+    expect(
+      (
+        await firstOwner.http("/push-subscriptions", {
+          method: "POST",
+          json: { endpoint, keys: { p256dh: "key-one", auth: "auth-one" } },
+        })
+      ).status,
+    ).toBe(204);
+    expect(
+      (
+        await nextOwner.http("/push-subscriptions", {
+          method: "POST",
+          json: { endpoint, keys: { p256dh: "key-two", auth: "auth-two" } },
+        })
+      ).status,
+    ).toBe(204);
+
+    const rows = (await deps.db.select().from(schema.pushSubscriptions)).filter(
+      (row) => row.endpoint === endpoint,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      userId: nextOwner.auth.user.userId,
+      endpoint,
+      p256dh: "key-two",
+      auth: "auth-two",
+    });
+
+    expect((await firstOwner.http(`/push-subscriptions?${query}`, { method: "DELETE" })).status).toBe(204);
+    const afterWrongOwnerDelete = (await deps.db.select().from(schema.pushSubscriptions)).filter(
+      (row) => row.endpoint === endpoint,
+    );
+    expect(afterWrongOwnerDelete).toHaveLength(1);
+
+    expect((await nextOwner.http(`/push-subscriptions?${query}`, { method: "DELETE" })).status).toBe(204);
+    const afterDelete = (await deps.db.select().from(schema.pushSubscriptions)).filter(
+      (row) => row.endpoint === endpoint,
+    );
+    expect(afterDelete).toHaveLength(0);
+  });
+
   test("F-ADM-01/03: templates, discovery, join and open zones follow the approved scope", async () => {
     const owner = await login("discovery-owner@ex.vn");
     const member = await login("discovery-member@ex.vn");

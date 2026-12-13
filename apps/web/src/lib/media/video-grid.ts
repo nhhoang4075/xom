@@ -47,20 +47,3 @@ export function spotlightOf<T>(
   if (main === undefined) return null;
   return { main, others: items.filter((item) => item !== main) };
 }
-
-export function shareToShow<T extends { userId: string; screenShareActive: boolean }>(
-  participants: readonly T[],
-  userId: string | null,
-): T | null {
-  const sharing = participants.filter((person) => person.screenShareActive);
-  return sharing.find((person) => person.userId === userId) ?? sharing[0] ?? null;
-}
-
-export function stripTiles<T extends { screenShareActive: boolean }>(
-  participants: readonly T[],
-  slots: number,
-): { shares: T[]; cameras: T[]; hidden: number } {
-  const shares = participants.filter((person) => person.screenShareActive).slice(0, slots);
-  const cameras = participants.slice(0, Math.max(0, slots - shares.length));
-  return { shares, cameras, hidden: participants.length - cameras.length };
-}

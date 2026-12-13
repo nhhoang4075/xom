@@ -11,6 +11,7 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 | `collab-rewards.ts` | Checks committed whiteboard update evidence when a batch arrives after its gathering has closed. Gathering closure checks evidence committed earlier. |
 | `chat-mention-notifier.ts` | Consumes `chat.sent` and creates a mention notification for each eligible recipient. |
 | `space-event-notifier.ts` | Consumes member, reward, quest, area and vote-opened events and creates notifications for eligible recipients. |
+| `notification-push-notifier.ts` | Consumes `notification.created` and `notification.push_requested`, checks account, member, and available per-space presence settings, and sends each eligible push through `Notifier`. |
 
 ## Adding a consumer
 

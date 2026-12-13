@@ -19,11 +19,17 @@ export interface MemberEvictionDeps {
   runtimes: SpaceRuntimes;
   connections: () => Iterable<Conn>;
   closeConn: (conn: Conn, reason: CloseReason, retryable: boolean, retryAfterMs?: number) => void;
+  removePresence: (conn: Conn) => void;
   revokeMedia: (spaceId: string, userId: string, zoneId: string | null) => void;
 }
 
 export function evictConn(
-  { runtimes, now, closeConn }: Pick<MemberEvictionDeps, "runtimes" | "now" | "closeConn">,
+  {
+    runtimes,
+    now,
+    closeConn,
+    removePresence,
+  }: Pick<MemberEvictionDeps, "runtimes" | "now" | "closeConn" | "removePresence">,
   conn: Conn,
   reason: CloseReason,
 ) {
@@ -34,6 +40,7 @@ export function evictConn(
     const t = now();
     runtimes.emit(rt, rt.sim.leave(conn.userId, t), t);
     rt.conns.delete(conn.userId);
+    removePresence(conn);
   }
   closeConn(conn, reason, false);
 }

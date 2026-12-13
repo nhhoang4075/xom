@@ -3,7 +3,6 @@ export interface MediaTokenOptions {
   identity: string;
   name: string;
   canPublish: boolean;
-  canPublishScreenShare: boolean;
   ttlSeconds: number;
 }
 

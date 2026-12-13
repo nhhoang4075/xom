@@ -1,5 +1,5 @@
 import { schema } from "@xom/db";
-import type { BusEvent } from "@xom/protocol/bus";
+import { BUS_EVENT_VERSION, type BusEvent } from "@xom/protocol/bus";
 import { and, eq, isNull } from "drizzle-orm";
 import { writeNotification } from "#src/notifications/write-notification.ts";
 import type { Deps } from "#src/shared/deps.ts";
@@ -72,12 +72,27 @@ export async function notifyChatMentions(
   };
   for (const recipient of recipients) {
     if (!recipient) continue;
-    if (
-      !recipient.userSettings.notifications.mention.in_app ||
-      recipient.memberSettings.muteSpace ||
-      recipient.memberSettings.muteSpaceChat
-    )
+    if (recipient.memberSettings.muteSpace || recipient.memberSettings.muteSpaceChat) continue;
+    const inAppEnabled = recipient.userSettings.notifications.mention.in_app;
+    const pushEnabled = recipient.userSettings.notifications.mention.push;
+    if (!inAppEnabled && !pushEnabled) continue;
+
+    if (!inAppEnabled) {
+      await deps.eventBus.publish({
+        busEventId: deps.ids.uuid(),
+        type: "notification.push_requested",
+        v: BUS_EVENT_VERSION,
+        t: deps.clock.now().getTime(),
+        spaceId,
+        data: {
+          pushDeliveryId: `mention:${chatMessageId}:${recipient.userId}`,
+          userId: recipient.userId,
+          kind: "mention",
+          data: payload,
+        },
+      });
       continue;
+    }
 
     await writeNotification(deps, {
       userId: recipient.userId,

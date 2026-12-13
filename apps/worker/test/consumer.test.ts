@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { MemoryEventBus, MemoryRewardCapStore, randomIds } from "@xom/adapters";
+import {
+  FakeNotifier,
+  MemoryEventBus,
+  MemoryPresenceStore,
+  MemoryRewardCapStore,
+  randomIds,
+} from "@xom/adapters";
 
 import type { BusEvent } from "@xom/protocol/bus";
 import { defineConsumer, registerConsumers, startConsumers, type WorkerDeps } from "#src/consumer.ts";
@@ -12,6 +18,8 @@ const deps = {
   ids: randomIds,
   eventBus: new MemoryEventBus(),
   capStore: new MemoryRewardCapStore(),
+  notifier: new FakeNotifier(),
+  presenceStore: new MemoryPresenceStore(),
   logger: quiet,
 } satisfies WorkerDeps;
 
