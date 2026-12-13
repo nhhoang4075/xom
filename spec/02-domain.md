@@ -537,6 +537,7 @@ Keys follow the contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
 | `videoReceive` | `auto` · `data_saver` · `audio_only` | `auto` |
 | `screenShareMode` | `text` · `video` | `text` |
 | `volume` | 0–100 | 80 |
+| `radioVolume` | 0–100 | 40 |
 | `lastZoomLevel` | `near` · `mid` · `far` | `near` |
 | `panels` | `sidebarOpen`, last `sidebarTab` | the UI default |
 
@@ -548,7 +549,7 @@ Not yet in the contract, to be added when building the matching feature:
 | `skipPrejoin` | bool | `false` | device check screen (S9) |
 | `noiseSuppression` | bool | `true` | device check screen (S9) |
 | image background (`image:<key>` alongside `backgroundBlur`) | | | virtual background with an image |
-| separate volumes for radio and effects (40, 60) | 0–100 | | radio, sound effects |
+| effects volume | 0–100 | 60 | sound effects |
 
 ### 6.4 Default notification matrix (`notify[type][channel]`)
 
@@ -592,7 +593,7 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | `note_board` | Bảng ghi chú | `note_board` | 60 | 1×1 | wall | 1 | 2 | 0 | ✅ | 2/zone | P0 |
 | `cabinet` | Tủ tài liệu | `cabinet` | not sold | 2×1 | floor | 1 | 3 | 0 | ✅ (cannot be deleted) | 1/space | P0 |
 | `calendar` | Tấm lịch | `calendar` | not sold | 1×1 | wall | 1 | 2 | 0 | ✅ (cannot be deleted) | 1/space | P1 |
-| `radio` | Radio lofi | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | | 1/zone | P1 |
+| `radio` | Radio lofi | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | ✅ (`team_office` coffee corner) | 1/zone | P1 |
 | `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | wall | 1 | 3 | 2 | | 1/space | P1 |
 | `projector` | Máy chiếu | `projector` | 300 | 3×1 | wall, in a zone | 1 | 6 | 0 | | 1/zone | P1 |
 | `mascot_cat` | Mèo xóm | `mascot` | 400 | 1×1 | floor (can be walked through) | 1 | 0 | 6 | | 1/space | P2 |
@@ -609,6 +610,12 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 - A new area (1,000–2,000 Xu) is **not** an item in the catalog: its price and goals are in the xóm template (construction project, §4.7).
 - Changing wall/floor colours (level 2) is a xóm level perk, not an item.
 - `itemKey` is stable forever; to drop an item set `retired: true`, do not delete the row.
+
+**Radio stations.** A radio plays the station in its `stationKey` as one looping playlist: the tracks play in order, then start again. Every listener seeks to (estimated server time − `startedAt`) modulo the playlist length, using the duration listed for each track. Audio files are served under hashed file names (`/audio/radio/{first 16 hex of the SHA-256}.mp3`) with no directory listing, and are only played in the app, never offered as a download. The built-in station is bundled with the web app in its static audio directory.
+
+| stationKey | Track | Author | Length | Source | License |
+|---|---|---|---|---|---|
+| `coffee_lofi` | Chill Lofi | ZephiraMusic | 2:17 | https://pixabay.com/music/lofi-chill-lofi-585360/ | Pixabay Content License, https://pixabay.com/service/license-summary/ |
 
 ## 8. Mapping to pure functions
 
