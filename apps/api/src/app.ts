@@ -24,6 +24,8 @@ import { MeController } from "#src/me/me.controller.ts";
 import { MeModule } from "#src/me/me.module.ts";
 import { MediaController } from "#src/media/media.controller.ts";
 import { MediaModule } from "#src/media/media.module.ts";
+import { NotificationsController } from "#src/notifications/notifications.controller.ts";
+import { NotificationsModule } from "#src/notifications/notifications.module.ts";
 import { PhotosController } from "#src/photos/photos.controller.ts";
 import { PhotosModule } from "#src/photos/photos.module.ts";
 import { AuthGuard } from "#src/shared/auth.guard.ts";
@@ -54,6 +56,7 @@ export const API_CONTROLLERS = [
   HealthController,
   MeController,
   MediaController,
+  NotificationsController,
   PhotosController,
   SpacesController,
   UsersController,
@@ -78,6 +81,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       HealthModule,
       MeModule,
       MediaModule,
+      NotificationsModule,
       PhotosModule,
       SpacesModule,
       UsersModule,
