@@ -4,9 +4,10 @@ import { TILE_PX, templateMap } from "@xom/core/sim";
 import { Button, Icon } from "@xom/ui";
 import type { ViewRect, WorldView } from "@xom/world-view";
 import { Minus, Plus } from "lucide-react";
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { MapPreview } from "#src/components/map-preview.tsx";
 import { useMediaQuery } from "#src/hooks/use-media-query.ts";
+import { mapPreviewBox, minimapToWorld } from "#src/lib/world/minimap-point.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import surface from "./hud-surface.module.css";
 import styles from "./minimap.module.css";
@@ -36,8 +37,23 @@ export function Minimap({
   const wide = useMediaQuery(MINIMAP_QUERY);
   const running = active && wide;
   const map = useMemo(() => (templateKey ? templateMap(templateKey) : null), [templateKey]);
+  const box = useMemo(() => (map ? mapPreviewBox(map) : null), [map]);
   const [dots, setDots] = useState<Dot[]>([]);
   const [frame, setFrame] = useState<ViewRect | null>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const host = mapRef.current;
+    if (!host || !box) return;
+    const pick = (event: MouseEvent) => {
+      const svg = host.querySelector("svg");
+      if (!svg) return;
+      const point = minimapToWorld({ x: event.clientX, y: event.clientY }, svg.getBoundingClientRect(), box);
+      if (point) model.walkTo(point);
+    };
+    host.addEventListener("click", pick);
+    return () => host.removeEventListener("click", pick);
+  }, [model, box]);
 
   useEffect(() => {
     if (!running) return;
@@ -64,7 +80,7 @@ export function Minimap({
 
   return (
     <section className={`${surface.surface} ${styles.minimap}`} aria-label="Bản đồ nhỏ">
-      <div className={styles.map}>
+      <div ref={mapRef} className={styles.map}>
         <MapPreview map={map} height={104} size="mini">
           {frame ? (
             <rect

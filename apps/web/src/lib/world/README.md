@@ -10,7 +10,7 @@ Purpose: the browser side of the realtime world that has no React or DOM: socket
 | `client.ts`, `tick-runner.ts`, `input.ts`, `backoff.ts` | Connection, tick loop, key input, reconnect delay | `steer` picks the intent of a tick: held movement keys win and cancel the auto-walk, otherwise the auto-walk answers. |
 | `dm-thread-store.ts` | `DmThreadStore` | Merges REST history and realtime DMs by `chatMessageId`; optimistic entries reconcile through `clientMsgId`. |
 
-`WorldModel.walkTo(point)` (world px, the foot point) starts an auto-walk (`AutoWalk` of `@xom/core/sim`) and returns whether a path was found; a later "Đi tới" button can call it. It plans with the model's own door gates and zone entry check, so it avoids what the movement step would refuse. A click where elevations overlap walks to the topmost one, through the stairs (spec/12 §3.2).
+`WorldModel.walkTo(point)` (world px, the foot point) starts an auto-walk (`AutoWalk` of `@xom/core/sim`) and returns whether a path was found; the world tap and a Minimap click call it. It plans with the model's own door gates and zone entry check, so it avoids what the movement step would refuse. A click where elevations overlap walks to the topmost one, through the stairs (spec/12 §3.2).
 
 `WorldClient.unstuck()` sends `avatar:unstuck` with a `clientMsgId`; `WorldModel.unstuck()` cancels local auto-walk before the caller sends the request. A far own-avatar delta also cancels auto-walk and snaps to the server-selected position.
 
@@ -18,6 +18,7 @@ Purpose: the browser side of the realtime world that has no React or DOM: socket
 | --- | --- | --- |
 | `assets-url.ts` | `ASSETS_URL` | `parseAssetsUrl(process.env.NEXT_PUBLIC_ASSETS_URL)`; throws at module load on a non-https value. Passed to `createWorldView`, `createLookComposer` and `readSwatch` as `assetsUrl`. |
 | `map-controls.ts`, `world-colors.ts`, `world-view-source.ts`, `chat-error.ts` | View helpers | |
+| `minimap-point.ts` | `mapPreviewBox`, `minimapToWorld` | `mapPreviewBox` is the viewBox of `MapPreview` (the walkable bounds in world px). `minimapToWorld` undoes `preserveAspectRatio="xMidYMid meet"` for the drawn SVG rectangle, so it works at any Minimap size; a press in the letterbox around the map returns `null`. |
 
 ## Testing
 

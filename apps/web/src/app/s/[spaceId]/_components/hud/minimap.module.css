@@ -12,6 +12,7 @@
   min-height: 0;
   overflow: hidden;
   border-radius: var(--xom-radius-md);
+  cursor: pointer;
 }
 
 .buttons {

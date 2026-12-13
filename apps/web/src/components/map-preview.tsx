@@ -1,5 +1,6 @@
 import { type MapData, TILE_PX } from "@xom/core/sim";
 import type { ReactNode } from "react";
+import { mapPreviewBox } from "#src/lib/world/minimap-point.ts";
 import styles from "./map-preview.module.css";
 
 const ZONE_TONES = ["blue", "violet", "gold", "green", "aqua", "rose"] as const;
@@ -30,35 +31,13 @@ function floorPath(map: MapData): string {
 }
 
 export function MapPreview({ map, height, size = "thumb", children }: MapPreviewProps) {
-  let minX = map.width;
-  let minY = map.height;
-  let maxX = -1;
-  let maxY = -1;
-  map.rows.forEach((row, ty) => {
-    for (let tx = 0; tx < row.length; tx++) {
-      if (row[tx] === "#") continue;
-      minX = Math.min(minX, tx);
-      maxX = Math.max(maxX, tx);
-      minY = Math.min(minY, ty);
-      maxY = Math.max(maxY, ty);
-    }
-  });
-  if (maxX < 0) {
-    minX = 0;
-    minY = 0;
-    maxX = map.width - 1;
-    maxY = map.height - 1;
-  }
-  const width = (maxX - minX + 1) * TILE_PX;
-  const tall = (maxY - minY + 1) * TILE_PX;
-  const originX = minX * TILE_PX;
-  const originY = minY * TILE_PX;
+  const box = mapPreviewBox(map);
 
   return (
     <div className={styles.frame} data-size={size} style={{ height }} aria-hidden="true">
       <svg
         className={styles.svg}
-        viewBox={`${originX} ${originY} ${width} ${tall}`}
+        viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
         preserveAspectRatio="xMidYMid meet"
         role="presentation"
       >

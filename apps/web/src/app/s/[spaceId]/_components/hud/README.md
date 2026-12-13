@@ -13,7 +13,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | `room-chip.tsx` | Room name, mode, people count and the lock switch; "Sảnh" outside a room (a pill without the switch on phones). |
 | `video-strip.tsx`, `video-tile.tsx` | Tiles from `useMedia()`: own tile first, speaking border, mic-off icon, "+n", the "Không nối được video" tile, "Xem lưới" as "Sắp có". At most 6 tiles (2 on phones). |
 | `account-cluster.tsx` | Wallet ("Sắp có"), bell and photo menu. Hidden on phones. |
-| `minimap.tsx` | Minimap: map, view frame, you and others as dots, zoom out / in buttons. Hidden below 1100 px. |
+| `minimap.tsx` | Minimap: map, view frame, you and others as dots, zoom out / in buttons. Hidden below 1100 px. A click or tap on the map turns the point into world px (`minimapToWorld`) and calls `WorldModel.walkTo`, the same path and auto-walk as a tap on the world; the server still moves the avatar. The zoom buttons sit outside the map, so pressing them sets no destination. |
 | `dock.tsx`, `dock.module.css` | Mic, camera (pressed, off and error tones, `canPublish` disables them), the "Sắp có" buttons, Chat and Người toggles with the unread badge, "Thêm" menu. 48 high with 36 buttons on desktop, 56 and 44 on phones. |
 | `device-settings-dialog.tsx` | Dialog from "Thêm" and the arrow beside mic and camera; see "Device settings". |
 | `side-panel.tsx`, `side-panel-state.ts`, `use-side-panel.ts` | The right panel (one of Chat or Người, closed by default; a bottom sheet below 768). Escape closes it and focuses the map. |
