@@ -4,12 +4,13 @@ import { TILE_PX, templateMap } from "@xom/core/sim";
 import { Button, Icon } from "@xom/ui";
 import type { ViewRect, WorldView } from "@xom/world-view";
 import { Minus, Plus } from "lucide-react";
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { MapPreview } from "#src/components/map-preview.tsx";
 import { useMediaQuery } from "#src/hooks/use-media-query.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import surface from "./hud-surface.module.css";
 import styles from "./minimap.module.css";
+import { minimapDestination } from "./minimap-destination.ts";
 
 type Dot = { id: number; x: number; y: number; self: boolean };
 
@@ -27,15 +28,18 @@ export function Minimap({
   templateKey,
   viewRef,
   active,
+  walkEnabled,
 }: {
   model: WorldModel;
   templateKey: string | undefined;
   viewRef: RefObject<WorldView | null>;
   active: boolean;
+  walkEnabled: boolean;
 }) {
   const wide = useMediaQuery(MINIMAP_QUERY);
   const running = active && wide;
   const map = useMemo(() => (templateKey ? templateMap(templateKey) : null), [templateKey]);
+  const previewRef = useRef<SVGSVGElement | null>(null);
   const [dots, setDots] = useState<Dot[]>([]);
   const [frame, setFrame] = useState<ViewRect | null>(null);
 
@@ -65,7 +69,7 @@ export function Minimap({
   return (
     <section className={`${surface.surface} ${styles.minimap}`} aria-label="Bản đồ nhỏ">
       <div className={styles.map}>
-        <MapPreview map={map} height={104} size="mini">
+        <MapPreview map={map} height={104} size="mini" svgRef={previewRef}>
           {frame ? (
             <rect
               className={styles.view}
@@ -87,6 +91,23 @@ export function Minimap({
               <circle key={d.id} className={styles.self} cx={d.x} cy={d.y} r={radius * 1.3} />
             ))}
         </MapPreview>
+        <button
+          type="button"
+          className={styles.destination}
+          aria-label="Đi tới trên bản đồ nhỏ"
+          disabled={!running || !walkEnabled}
+          onClick={(event) => {
+            const preview = previewRef.current;
+            if (!preview) return;
+            const destination = minimapDestination(
+              preview,
+              event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
+            );
+            if (!destination) return;
+            model.walkTo(destination);
+            viewRef.current?.canvas.focus();
+          }}
+        />
       </div>
       <div className={styles.buttons}>
         <Button
