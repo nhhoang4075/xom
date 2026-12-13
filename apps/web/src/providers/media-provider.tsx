@@ -47,6 +47,7 @@ export function MediaProvider({
       retry: () => void session.retry(),
       startScreenShare: (mode) => void session.startScreenShare(mode),
       stopScreenShare: () => void session.stopScreenShare(),
+      attachScreenShare: (userId, target) => session.attachScreenShare(userId, target),
       setVisibleVideoUsers: (userIds) => session.setVisibleVideoUsers(userIds),
       clearError: (kind) => session.clearError(kind),
     }),

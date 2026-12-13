@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge, Button, Dialog, SegmentedControl } from "@xom/ui";
+import { Film, Type } from "lucide-react";
 import { DevicePickers } from "#src/components/device-pickers.tsx";
 import { SendQualityControl } from "#src/components/send-quality-control.tsx";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
@@ -68,8 +69,8 @@ export function DeviceSettingsDialog({
             value={settings.screenShareMode}
             onValueChange={(screenShareMode) => patch({ screenShareMode })}
             options={[
-              { value: "text", label: "Văn bản sắc nét" },
-              { value: "video", label: "Video mượt" },
+              { value: "text", label: "Ưu tiên độ nét", icon: Type },
+              { value: "video", label: "Ưu tiên độ mượt", icon: Film },
             ]}
           />
         </div>

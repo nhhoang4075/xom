@@ -56,6 +56,14 @@ describe("mentions", () => {
     expect(activeMention("chào @An xong", 13)).toEqual({ start: 5, query: "An xong" });
   });
 
+  test("stops suggesting once a picked name is followed by a space", () => {
+    const names = ["nhh4075", "bien14112005"];
+    expect(activeMention("@nhh4075 abc", 12, names)).toBeNull();
+    expect(activeMention("@nhh4075 ạla @bien14112005 àklj", 30, names)).toBeNull();
+    expect(activeMention("@nhh4075 ạla @bie", 17, names)).toEqual({ start: 13, query: "bie" });
+    expect(activeMention("@nhh", 4, names)).toEqual({ start: 0, query: "nhh" });
+  });
+
   test("filters ignoring case and diacritics, prefix first", () => {
     expect(filterMentions(people, "an").map((p) => p.userId)).toEqual(["1", "3"]);
     expect(filterMentions(people, "binh").map((p) => p.userId)).toEqual(["2"]);

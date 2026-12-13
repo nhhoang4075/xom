@@ -1,6 +1,8 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
 import { useId } from "react";
+import { Icon } from "#src/icon/icon.tsx";
 import { classNames } from "#src/shared/class-names.ts";
 import { Spinner } from "#src/shared/spinner.tsx";
 import "#src/shared/visually-hidden.css";
@@ -9,6 +11,7 @@ import "./segmented-control.css";
 export type SegmentedOption<Value extends string = string> = {
   value: Value;
   label: string;
+  icon?: LucideIcon;
   disabled?: boolean;
 };
 
@@ -50,7 +53,12 @@ export function SegmentedControl<Value extends string = string>({
       aria-busy={loading || undefined}
     >
       {options.map((option) => (
-        <label key={option.value} className="xom-segmented-option">
+        <label
+          key={option.value}
+          className="xom-segmented-option"
+          data-icon={option.icon ? "" : undefined}
+          title={option.icon ? option.label : undefined}
+        >
           <input
             type="radio"
             className="xom-visually-hidden"
@@ -61,7 +69,11 @@ export function SegmentedControl<Value extends string = string>({
             disabled={option.disabled || disabled || loading}
             onChange={() => onValueChange?.(option.value)}
           />
-          <span>{option.label}</span>
+          {option.icon ? (
+            <Icon icon={option.icon} size={16} label={option.label} />
+          ) : (
+            <span>{option.label}</span>
+          )}
         </label>
       ))}
       {loading ? <Spinner /> : null}

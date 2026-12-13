@@ -1175,3 +1175,10 @@ Issue #297 (F-COL-07).
 - **Original:** `notification.created` represented both in-app and push delivery, while `api` was the only writer of `push_subscriptions`.
 - **Changed to:** when Push is enabled and in-app notifications are disabled, worker may publish the named BusEvent `notification.push_requested`; when in-app is enabled, `notification.created` remains the signal, including when Push is also enabled. `pushDeliveryId` stays stable across retries and becomes the browser notification id, so at-least-once delivery is collapsed by the service worker without a delivery table. The payload carries `kind` and `data`, including real `focusSessionId` and `checkId` values when a focus check is sent. Worker may DELETE a `push_subscriptions` row only after Web Push returns 404 or 410, through `deleteExpiredPushSubscription` in `packages/services`; worker cannot insert or update rows and api remains the only other writer.
 - **Reason:** users who disable in-app notifications can still receive enabled push notifications, retries remain safe for browser display, and expired endpoints are removed without expanding worker ownership of the table.
+
+## Video meeting: icon-only view switch, share tiles in the grid, share mode names (project owner decided 13/12/2026)
+
+- **Original:** `spec/11-screens.md` S11b: text switch "Lưới | Tâm điểm"; screen share modes "Văn bản sắc nét / Video mượt"; the grid showed cameras only.
+- **Decided:** the view switch uses icons (names kept as accessible labels); the modes are "Ưu tiên độ nét" / "Ưu tiên độ mượt" with icons, also in device settings; screen shares, including your own, are tiles in the grid and the spotlight; a long share name is cut with an ellipsis instead of stretching the tile.
+- **Who:** project owner in the ui chat, 13/12/2026.
+- **Reason:** shorter chrome, clearer mode names, and the share was invisible in the grid and for the person sharing.

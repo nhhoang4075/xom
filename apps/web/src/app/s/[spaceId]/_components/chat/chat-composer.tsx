@@ -19,6 +19,7 @@ import {
   insertMention,
   MENTION_ALL_ID,
   MENTION_ALL_NAME,
+  splitMentions,
 } from "#src/lib/chat/mention-text.ts";
 import styles from "./chat-composer.module.css";
 import { MentionSuggest, mentionOptionId } from "./mention-suggest.tsx";
@@ -47,11 +48,19 @@ export function ChatComposer({
   const [dismissed, setDismissed] = useState(false);
   const picked = useRef(new Map<string, string>());
   const pickedAll = useRef(false);
+  const mirrorRef = useRef<HTMLDivElement>(null);
 
   const pool = canMentionAll
     ? [{ userId: MENTION_ALL_ID, displayName: MENTION_ALL_NAME }, ...candidates]
     : candidates;
-  const mention = pool.length > 0 && !dismissed ? activeMention(value, caret) : null;
+  const mention =
+    pool.length > 0 && !dismissed
+      ? activeMention(
+          value,
+          caret,
+          pool.map((candidate) => candidate.displayName),
+        )
+      : null;
   const options = mention ? filterMentions(pool, mention.query) : [];
   const open = mention !== null;
 
@@ -144,24 +153,46 @@ export function ChatComposer({
           onPick={pick}
         />
       ) : null}
-      <textarea
-        ref={inputRef}
-        className={styles.input}
-        aria-label="Tin nhắn"
-        aria-autocomplete={pool.length > 0 ? "list" : undefined}
-        aria-controls={open ? listId : undefined}
-        aria-activedescendant={open && options.length > 0 ? mentionOptionId(listId, active) : undefined}
-        rows={1}
-        value={value}
-        maxLength={2000}
-        disabled={disabled}
-        placeholder={placeholder}
-        onChange={handleChange}
-        onKeyDown={onKeyDown}
-        onKeyUp={track}
-        onClick={track}
-        onSelect={track}
-      />
+      <div className={styles.field}>
+        <div ref={mirrorRef} className={styles.mirror} aria-hidden="true">
+          {splitMentions(value, [
+            ...picked.current.values(),
+            ...(pickedAll.current ? [MENTION_ALL_NAME] : []),
+          ]).map((segment, index) =>
+            segment.kind === "mention" ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: segments have no identity
+              <mark key={index} className={styles.mark}>
+                {segment.text}
+              </mark>
+            ) : (
+              // biome-ignore lint/suspicious/noArrayIndexKey: segments have no identity
+              <span key={index}>{segment.text}</span>
+            ),
+          )}
+          {"\n"}
+        </div>
+        <textarea
+          ref={inputRef}
+          className={styles.input}
+          aria-label="Tin nhắn"
+          aria-autocomplete={pool.length > 0 ? "list" : undefined}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open && options.length > 0 ? mentionOptionId(listId, active) : undefined}
+          rows={1}
+          value={value}
+          maxLength={2000}
+          disabled={disabled}
+          placeholder={placeholder}
+          onChange={handleChange}
+          onKeyDown={onKeyDown}
+          onKeyUp={track}
+          onClick={track}
+          onSelect={track}
+          onScroll={(event) => {
+            if (mirrorRef.current) mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
+          }}
+        />
+      </div>
       <Button
         type="submit"
         variant="icon"
