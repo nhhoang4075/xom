@@ -68,6 +68,14 @@ Recap drafts are **not** stored (decided 18/10/2026): api builds the draft when 
 
 A `whiteboard` `SpaceItem` shows one `BoardPage` at a time through `space_items.board_page_id` (null until someone opens the Board or picks a page). The doc name is `space/{spaceId}/board/{boardPageId}`; a page is not tied to a Board (see `board_pages` and `_decisions.md`, "Whiteboard pages per xóm").
 
+### Private radio tracks
+
+| Table | Purpose | Main columns | Writer |
+|---|---|---|---|
+| `radio_tracks` | Private uploads and playlist order per xóm | `id`, `space_id`, `title`, `object_key`, `mime_type`, `size_bytes`, `duration_ms` (null until verified), `position`, `uploaded_by`, `created_at`, `deleted_at` | api; worker cleanup per §3 |
+
+A track becomes visible to listeners only after server verification at complete; deleted tracks are hidden. Only the verified duration is persisted. The 20-upload limit applies per xóm, not per placed radio, and cabinet quota does not apply. The bundled track is not stored in this table.
+
 ### Premium radio discs
 
 | Table | Purpose | Important columns/constraints | Writer |
@@ -154,6 +162,7 @@ Capacity limits (1 GB/space, 25 MB/file) are checked in api by the rules in `pac
 | `wallets`, `ledger_entries` | api **debits** (buying items, upgrades, fund contributions), worker **credits** (rewards). Both go only through the functions in `packages/services/economy` (template: `packages/db/src/queries/economy.ts`): one transaction; `SELECT … FOR UPDATE` on every related wallet **in ascending `id` order** (avoids deadlock); check `idempotency_key` **after** locking (a duplicate request waits for the lock then sees the first result, returns `replayed: true`); write the ledger and the balance in the same transaction. The unique index and `CHECK (balance >= 0)` are the last line of defence. |
 | `idempotency_keys` | api inserts and updates the response; worker only deletes rows whose `created_at` is older than 24 hours. Both call the single service `packages/services/src/shared/idempotency.ts`. |
 | `files` | api inserts, completes, soft-deletes and restores; worker only deletes rows soft-deleted more than 30 days ago and uploads not completed within 24 hours, through `packages/services/src/files/file-cleanup.ts`, after deleting their objects. |
+| `radio_tracks` | api creates, validates, orders and soft-deletes uploads; worker purges the object and then deleted row after 30 days. |
 | `recordings` | world inserts and moves the status (consent, start, automatic stop after 2 hours (`time_limit`), and `ready`/`failed` from `recording.egress_ended`); api only sets `deleted_at` (`DELETE /recordings/:id`) and reads the row to publish `recording.egress_ended` from the LiveKit webhook; worker only deletes rows 30 days after `ended_at`, never-started terminal rows (`cancelled`, or `failed` before start, with `ended_at IS NULL`) whose `created_at` is older than 30 days, or rows once `deleted_at` is set, after deleting their object. |
 | `notifications` | worker creates; api may only set `read_at` and delete on user request (proposed). |
 | `space_items.state` | api owns the table; world may only update the `state` column (`item:set_state`). |
@@ -208,6 +217,7 @@ One bucket per environment (`xom-staging`, `xom-prod`), served through `files.xo
 | Cabinet file | `spaces/{spaceId}/files/{fileId}` | no extension; `Content-Type` and `Content-Disposition` set when signing the URL |
 | Photos in posts | `users/{userId}/posts/{uuidv7}.webp` | in `posts.media` |
 | Template map | `templates/{templateKey}/v{version}/map.json` + tileset | static, generated from the repo at deploy |
+| Private radio track | `spaces/{spaceId}/radio/{uuidv7}.{mp3|m4a}` | Private R2; five-minute signed PUT, one-hour signed playback after membership check |
 | Recordings (recorder, P2) | `spaces/{spaceId}/recordings/{uuidv7}.mp4` | |
 | Recap share card | `users/{userId}/cards/{postId}.png` | can be rebuilt, lifecycle 90 days (proposed) |
 
@@ -307,3 +317,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.21 (13/12/2026): recordings maximum duration changes from 12 hours to 2 hours (`0024_recordings`; project owner decided, see `_decisions.md`).
 - v0.22 (13/12/2026): `focus_sessions.rhythm_segments` and `focus_sessions.last_seen_at` let a world restart count work across rhythm changes up to the last-seen time (`0025_focus_session_rhythm_history`), and `focus_sessions.ended_bus_pending` retains unpublished `focus.ended` events across a world restart (`0026_focus_ended_bus_pending`), implementing the existing reward delivery rule in §3 (see `_decisions.md`).
 - v0.23 (13/12/2026): gathering checks back off on initial read failures and expire before Redis cap receipts (see `_decisions.md`).
+- v0.24 (13/12/2026): private `radio_tracks`, R2 path and ownership rules (#322, approved by the project owner; schema migration ships with implementation).

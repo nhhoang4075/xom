@@ -1213,6 +1213,36 @@ Issue #297 (F-COL-07).
 - [Owner decision on #373](https://github.com/nhhoang4075/xom/issues/373#issuecomment-7670154914) — use `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` in shortcut order. Microsoft Fluent Emoji 3D images look better and give the picker and avatar the same appearance across devices.
 - Keep F-WLD-12 at one send per person per second. World rejects unknown keys with `validation_failed`. Custom sets still wait for F-GAM-01.
 
+## Coffee radio stands on the pantry round table (project owner decided 13/12/2026)
+
+- **Original:** `spec/12-world.md` built-in items: coffee corner `radio` at tile (11,28), ground elevation (`#365`).
+- **Decided:** the radio is at tile (4,27) on the round table of the coffee corner, still ground elevation for the sim. Existing spaces are moved by migration `0028` (only a radio still at (11,28)). The art is the cassette boombox with a looping 8-frame music animation while it plays (option A of the design review).
+- **Who:** project owner in the ui chat, 13/12/2026 ("Chọn A, làm đi, rồi đặt radio lên cái bàn ở pantry").
+- **Reason:** the radio had no picture and stood on the bare floor; on the table it reads as part of the coffee corner.
+
+## Coffee radio volume is the same across the zone (project owner decided 13/12/2026)
+
+- **Original:** `spec/01-product.md` F-GAM-10: synchronised background music, louder when standing close (gain fell linearly to 0 at 8 tiles).
+- **Decided:** everyone inside the coffee zone hears the radio at the same volume (source × master × radio device volume); outside the zone it is silent. The dashed reach ring and the placeholder icon are removed, the radio picture is the sprite. Toggling still needs the ground and two tiles.
+- **Who:** project owner in the ui chat, 13/12/2026 ("chuyển radio về việc cho cả phòng nghe thấy như nhau đi").
+- **Reason:** a far corner of the same room heard nothing, which read as broken.
+
+## Table tennis feedback, practice and spectators (13/12/2026)
+
+- **Original:** Only the two seated players received match state. The game had no separate practice or spectator view. The follow-up proposed moving the camera behind the paddle and measuring fixed latency targets under load.
+- **Who:** Project owner nhhoang4075 [decided on #430](https://github.com/nhhoang4075/xom/issues/430#issuecomment-7675593773) on 13/12/2026.
+- **Decided:** Keep the top-down view, 1v1, first to seven, current serve and rematch rules. Give immediate local aim and swing feedback while World retains authority. Offer a skippable guide and isolated practice using the existing core rules without taking a seat. World checks membership and allows up to eight spectators from the same space per table. Ignore all spectator play controls. Verify tick cost with eight spectators in a World test. No production or staging load test is required.
+- **Reason:** Improve control and let members learn or watch without disrupting a match, granting play permissions or changing the rules. Local feedback avoids waiting for the next World tick, and a bounded audience makes the cost of sending updates testable.
+- **Review (13/12/2026):** The first draft omitted player names. Project owner nhhoang4075 [approved the watch lifecycle and rate limit and requested display names on #432](https://github.com/nhhoang4075/xom/pull/432#issuecomment-7675925644) because members already see each other on the same space map. Include both players’ display names in spectator snapshots and keep user IDs and rematch votes private.
+
+## Private xóm radio playlists (project owner approved 13/12/2026, #322)
+
+- **Original:** the built-in radio only plays the bundled `coffee_lofi` track; xóm members cannot add tracks.
+- **Decided:** Owners and Admins can upload, rename the title at upload, reorder and soft-delete their xóm's tracks. Members of that xóm can listen. The bundled track stays first and cannot be deleted or reordered. Store uploads in private R2 and in a separate `radio_tracks` table, outside the cabinet quota. Up to 20 uploaded tracks per xóm, 15 MB per file, 10 upload requests per hour per xóm. MP3 and M4A only; server verification and a rights confirmation are required.
+- **Owner adjustments:** derive the 10-second to 15-minute duration on the server from MP3 frame metadata or MP4 `mvhd`, not the browser. Private playback URLs last one hour so byte-range reads do not expire mid-track. The upload URL lasts five minutes. Preserve the current track and playhead across edits where possible; deleting the current track advances to its successor.
+- **Who:** [Hoàng's approval on #322](https://github.com/nhhoang4075/xom/issues/322#issuecomment-7674927793).
+- **Reason:** keep per-xóm playlists private and synchronized, and prevent incorrect client durations and expired playback URLs from breaking shared playback.
+
 ## Premium radio discs (project owner approved 13/12/2026)
 
 - **Original:** the xóm fund could only pay for items, recorder fees and construction projects. The radio plays the bundled track and Owner/Admin uploads (#322); nothing on the radio is sold.

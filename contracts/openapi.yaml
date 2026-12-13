@@ -7205,6 +7205,8 @@ components:
         - $ref: "#/components/schemas/TableTennisSwingMessage"
         - $ref: "#/components/schemas/TableTennisLeaveMessage"
         - $ref: "#/components/schemas/TableTennisRematchMessage"
+        - $ref: "#/components/schemas/TableTennisWatchMessage"
+        - $ref: "#/components/schemas/TableTennisUnwatchMessage"
         - $ref: "#/components/schemas/RecorderRequestMessage"
         - $ref: "#/components/schemas/RecorderConsentMessage"
         - $ref: "#/components/schemas/RecorderStopMessage"
@@ -13765,6 +13767,8 @@ components:
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
         - $ref: "#/components/schemas/TableTennisStateMessage"
+        - $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
+        - $ref: "#/components/schemas/TableTennisWatchEndedMessage"
         - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
         - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
@@ -14573,6 +14577,168 @@ components:
       enum:
         - north
         - south
+    TableTennisSpectatorStateMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:spectator_state
+        match:
+          type: object
+          properties:
+            matchId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            tableKey:
+              type: string
+              maxLength: 64
+              pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            phase:
+              type: string
+              enum:
+                - serve
+                - playing
+                - paused
+                - result
+            north:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - x
+                - score
+                - swingSeq
+                - name
+            south:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - x
+                - score
+                - swingSeq
+                - name
+            ball:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                "y":
+                  type: number
+                  minimum: 0
+                  maximum: 1600
+                z:
+                  type: number
+                  minimum: 0
+                spin:
+                  type: number
+                  minimum: -1
+                  maximum: 1
+              required:
+                - x
+                - "y"
+                - z
+                - spin
+            rally:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            lastShot:
+              anyOf:
+                - type: string
+                  enum:
+                    - normal
+                    - smash
+                    - spin
+                - type: "null"
+            lastBounce:
+              anyOf:
+                - type: object
+                  properties:
+                    x:
+                      type: number
+                      minimum: 0
+                      maximum: 1000
+                    "y":
+                      type: number
+                      minimum: 0
+                      maximum: 1600
+                    seq:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - x
+                    - "y"
+                    - seq
+                - type: "null"
+            serving:
+              $ref: "#/components/schemas/TableTennisSeat"
+            winner:
+              anyOf:
+                - $ref: "#/components/schemas/TableTennisSeat"
+                - type: "null"
+            departed:
+              anyOf:
+                - $ref: "#/components/schemas/TableTennisSeat"
+                - type: "null"
+            deadline:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: "null"
+          required:
+            - matchId
+            - tableKey
+            - phase
+            - north
+            - south
+            - ball
+            - rally
+            - lastShot
+            - lastBounce
+            - serving
+            - winner
+            - departed
+            - deadline
+      required:
+        - type
+        - match
+      description: A full read-only snapshot on admission and each subsequent table tennis update.
     TableTennisStateMessage:
       type: object
       properties:
@@ -14606,6 +14772,48 @@ components:
         - type
         - matchId
       description: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
+    TableTennisUnwatchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:unwatch
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Stop watching this table without leaving a player seat.
+    TableTennisWatchEndedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:watch_ended
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Clear the spectator view when the subscription to this table ends.
+    TableTennisWatchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:watch
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Watch an ongoing table tennis match in the joined space without taking a seat.
     Template:
       type: object
       properties:

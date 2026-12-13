@@ -2473,8 +2473,8 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
     {
       templateObjectKey: "pantry-radio",
       itemKey: "radio",
-      tx: 11,
-      ty: 28,
+      tx: 4,
+      ty: 27,
       dir: "down",
       zoneKey: "pantry",
     },
