@@ -574,8 +574,7 @@ export class WorldModel {
       }
       case "chat:message": {
         const m = msg.chatMessage;
-        const fresh = !this.chat.some((c) => c.chatMessageId === m.chatMessageId);
-        this.pushChat(m);
+        const fresh = this.pushChat(m);
         if (m.senderId === this.selfUserId) {
           const idx = this.pendingChat.findIndex(
             (p) => p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text,
@@ -642,9 +641,14 @@ export class WorldModel {
     }
   }
 
-  private pushChat(m: RtChatMessage): void {
-    if (this.chat.some((c) => c.chatMessageId === m.chatMessageId)) return;
+  private pushChat(m: RtChatMessage): boolean {
+    if (
+      this.removedChatIds.has(m.chatMessageId) ||
+      this.chat.some((c) => c.chatMessageId === m.chatMessageId)
+    )
+      return false;
     this.chat.push(m);
     if (this.chat.length > MAX_CHAT) this.chat = this.chat.slice(-MAX_CHAT);
+    return true;
   }
 }

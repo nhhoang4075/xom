@@ -286,6 +286,32 @@ describe("world model", () => {
     expect(m.removedChatIds.has("gone")).toBe(true);
   });
 
+  test("deleted chat cannot reappear from late live messages, history or acknowledgments", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    const chatMessage: Extract<ServerMessage, { type: "chat:message" }>["chatMessage"] = {
+      chatMessageId: "gone",
+      channel: "zone",
+      spaceId: "s",
+      zoneId: ZONE,
+      senderId: ME,
+      toUserId: null,
+      text: "sẽ xoá",
+      mentions: [],
+      mentionAll: false,
+      fileId: null,
+      t: 1,
+    };
+    m.addPendingChat("cid-11111111", "space", "sẽ xoá", 1);
+    m.apply({ type: "chat:removed", chatMessageId: "gone", channel: "zone", t: 2 }, 2);
+    m.apply({ type: "message:acked", clientMsgId: "cid-11111111", refId: "gone", t: 1 }, 3);
+    m.apply({ type: "chat:history", channel: "zone", zoneId: ZONE, chatMessages: [chatMessage] }, 4);
+    m.apply({ type: "chat:message", chatMessage }, 5);
+    expect(m.pendingChat).toEqual([]);
+    expect(m.chat).toEqual([]);
+    expect(m.bubbles.has(ME)).toBe(false);
+  });
+
   test("chat de-duplicates by id and keeps order", () => {
     const m = new WorldModel();
     const msg = (id: string) =>
