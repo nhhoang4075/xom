@@ -42,7 +42,7 @@ const noop = () => {};
 
 const me = { userId: "me", displayName: "Hoàng", photoKey: null } as Me;
 
-function person(n: number): MediaParticipantView {
+function person(n: number, patch: Partial<MediaParticipantView> = {}): MediaParticipantView {
   return {
     userId: `u${n}`,
     displayName: `Người ${n}`,
@@ -51,9 +51,13 @@ function person(n: number): MediaParticipantView {
     micOn: n !== 2,
     cameraOn: false,
     videoActive: false,
+    screenShareOn: false,
+    screenShareActive: false,
     volume: 1,
     distanceTiles: 1,
     attachVideo: () => noop,
+    attachScreenShare: () => noop,
+    ...patch,
   };
 }
 
@@ -62,15 +66,19 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     rooms: { space: "connected", zone: "idle" },
     activeRoom: "space",
     canPublish: true,
+    canShareScreen: false,
     localMic: false,
     localSpeaking: false,
     localCamera: false,
+    localScreenShare: false,
     participants: [],
     network: "unknown",
     errors: [],
     toggleMic: noop,
     toggleCamera: noop,
     retry: noop,
+    startScreenShare: noop,
+    stopScreenShare: noop,
     setVisibleVideoUsers: noop,
     clearError: noop,
     ...patch,
@@ -91,6 +99,23 @@ describe("Dock", () => {
     expect(html).toContain('role="toolbar"');
     expect(html).toMatch(/aria-label="Chat"[^>]*aria-pressed="true"/);
     expect(html).toMatch(/aria-label="Người"[^>]*aria-pressed="false"/);
+  });
+
+  test("shows Stop sharing with sharing tone while sharing, and renders large share tile in VideoStrip", () => {
+    const sharingDock = withMedia(
+      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
+      { activeRoom: "zone", canShareScreen: true, localScreenShare: true },
+    );
+    expect(sharingDock).toContain('aria-label="Dừng chia sẻ"');
+    expect(sharingDock).toContain('data-tone="sharing"');
+
+    const strip = withMedia(<VideoStrip me={me} onOpenGrid={noop} />, {
+      activeRoom: "zone",
+      participants: [person(1, { screenShareOn: true, screenShareActive: true })],
+    });
+    expect(strip).toContain("data-screen-share");
+    expect(strip).toContain("Màn hình của Người 1");
+    expect(strip).toContain('aria-label="Phóng to Màn hình của Người 1"');
   });
 
   test("shows the unread count on the chat button and names it for screen readers", () => {
@@ -123,7 +148,7 @@ describe("Dock", () => {
       expect(html).toContain(label);
     }
     expect(html).toMatch(/aria-label="Lịch"[^>]*disabled/);
-    expect(html).toMatch(/aria-label="Chia sẻ màn hình"[^>]*disabled/);
+    expect(html).toMatch(/aria-label="Chia sẻ màn hình[^"]*"[^>]*disabled/);
   });
 
   test("mic and camera show what is really on and follow canPublish", () => {

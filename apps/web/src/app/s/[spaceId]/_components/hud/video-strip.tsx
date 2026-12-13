@@ -6,6 +6,7 @@ import { LayoutGrid } from "lucide-react";
 import { usePhone } from "#src/hooks/use-media-query.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import surface from "./hud-surface.module.css";
+import { ScreenShareTile } from "./screen-share-tile.tsx";
 import { useSelfCamera } from "./use-self-camera.ts";
 import styles from "./video-strip.module.css";
 import { VideoTile } from "./video-tile.tsx";
@@ -19,12 +20,21 @@ export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () 
   const limit = (phone ? MAX_TILES_PHONE : MAX_TILES) - 1;
   const shown = media.participants.slice(0, limit);
   const hidden = media.participants.length - shown.length;
+  const sharers = media.participants.filter((person) => person.screenShareActive);
   const roomFailed = media.errors.some((error) => error.kind === "room");
 
   if (!me) return null;
 
   return (
     <>
+      {sharers.map((person) => (
+        <ScreenShareTile
+          key={`screen-${person.userId}`}
+          participant={person}
+          size="strip"
+          onEnlarge={onOpenGrid}
+        />
+      ))}
       <VideoTile
         userId={me.userId}
         name={me.displayName}

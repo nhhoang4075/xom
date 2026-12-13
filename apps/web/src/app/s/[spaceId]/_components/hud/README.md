@@ -11,10 +11,10 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | `space-card.tsx` | Xóm card: name with its menu (invite, settings and administration as "Sắp có", home, development-only collision overlay), stars and level from the space, the fund as "Sắp có". |
 | `invite-dialog.tsx` | Dialog that creates an invite link and copies it. |
 | `room-chip.tsx` | Room name, mode, people count and the lock switch; "Sảnh" outside a room (a pill without the switch on phones). |
-| `video-strip.tsx`, `video-tile.tsx` | Tiles from `useMedia()`: own tile first, speaking border, mic-off icon, "+n", the "Không nối được video" tile, "Xem lưới" as "Sắp có". At most 6 tiles (2 on phones). |
+| `video-strip.tsx`, `video-tile.tsx`, `screen-share-tile.tsx`, `screen-share-tile.module.css` | Tiles from `useMedia()`: active screen share tiles (large tile clickable to open the overlay), own tile first, speaking border, mic-off icon, "+n", the "Không nối được video" tile, and "Xem lưới". At most 6 camera tiles (2 on phones). |
 | `account-cluster.tsx` | Wallet ("Sắp có"), bell and photo menu. Hidden on phones. |
 | `minimap.tsx` | Minimap: map, view frame, you and others as dots, zoom out / in buttons. The map button converts a click or tap to world coordinates through `minimap-destination.ts` and calls `WorldModel.walkTo`; keyboard activation targets the center. Focus returns to the world canvas so manual input can interrupt the walk. Hidden below 1100 px. |
-| `dock.tsx`, `dock.module.css` | Mic, camera (pressed, off and error tones, `canPublish` disables them), the "Sắp có" buttons, Chat and Người toggles with the unread badge, "Thêm" menu. 48 high with 36 buttons on desktop, 56 and 44 on phones. |
+| `dock.tsx`, `dock.module.css` | Mic, camera (pressed, off and error tones, `canPublish` disables them), screen sharing in a zone (mode menu "Văn bản sắc nét" / "Video mượt"; while sharing, red border `data-tone="sharing"` and "Dừng chia sẻ"), the remaining "Sắp có" buttons, Chat and Người toggles with the unread badge, "Thêm" menu. 48 high with 36 buttons on desktop, 56 and 44 on phones. |
 | `device-settings-dialog.tsx` | Dialog from "Thêm" and the arrow beside mic and camera; see "Device settings". |
 | `side-panel.tsx`, `side-panel-state.ts`, `use-side-panel.ts` | The right panel (one of Chat or Người, closed by default; a bottom sheet below 768). Escape closes it and focuses the map. |
 | `use-chat-unread.ts` | Counts `chat:message` from other people while Chat is closed. |

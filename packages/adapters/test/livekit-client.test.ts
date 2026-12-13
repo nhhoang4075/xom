@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { ConnectionQuality, DisconnectReason, RoomEvent, Track, VideoQuality } from "livekit-client";
-import { cameraPlanOf, LiveKitMediaClient } from "#src/media/livekit-client.ts";
+import { cameraPlanOf, LiveKitMediaClient, screenSharePlanOf } from "#src/media/livekit-client.ts";
 
 const played = new Set<object>();
 const original = globalThis.document;
@@ -187,5 +187,82 @@ describe("LiveKitMediaClient call quality", () => {
     emit(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Good, local);
     emit(RoomEvent.ConnectionQualityChanged, ConnectionQuality.Poor, {});
     expect(seen).toEqual(["poor", "poor", "good"]);
+  });
+});
+
+describe("LiveKitMediaClient screen sharing (F-MED-05)", () => {
+  test("screenSharePlanOf uses 1080p15 detail for text and 1080p30 motion for video", () => {
+    const text = screenSharePlanOf("text");
+    expect(text.capture).toMatchObject({
+      resolution: { width: 1920, height: 1080, frameRate: 15 },
+      contentHint: "detail",
+    });
+    expect(text.publish.screenShareEncoding?.maxFramerate).toBe(15);
+
+    const video = screenSharePlanOf("video");
+    expect(video.capture).toMatchObject({
+      resolution: { width: 1920, height: 1080, frameRate: 30 },
+      contentHint: "motion",
+    });
+    expect(video.publish.screenShareEncoding?.maxFramerate).toBe(30);
+  });
+
+  test("setScreenShareEnabled publishes with mode plan and LocalTrackUnpublished triggers onScreenShareEnded", async () => {
+    let ended = 0;
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: () => {},
+      onDeviceError: () => {},
+      onScreenShareEnded: () => {
+        ended += 1;
+      },
+    });
+    const calls: unknown[][] = [];
+    Object.defineProperty(roomOf(client), "localParticipant", {
+      value: {
+        setScreenShareEnabled: async (...args: unknown[]) => {
+          calls.push(args);
+        },
+      },
+    });
+
+    const on = await client.setScreenShareEnabled(true, "text");
+    expect(on).toEqual({ ok: true });
+    expect(calls[0]?.[0]).toBe(true);
+    expect(calls[0]?.[1]).toMatchObject({
+      resolution: { width: 1920, height: 1080, frameRate: 15 },
+      contentHint: "detail",
+    });
+
+    const off = await client.setScreenShareEnabled(false);
+    expect(off).toEqual({ ok: true });
+    expect(calls[1]).toEqual([false]);
+
+    const emit = roomOf(client).emit.bind(roomOf(client));
+    emit(RoomEvent.LocalTrackUnpublished, { source: Track.Source.Camera });
+    expect(ended).toBe(0);
+    emit(RoomEvent.LocalTrackUnpublished, { source: Track.Source.ScreenShare });
+    expect(ended).toBe(1);
+  });
+
+  test("setSubscription controls remote ScreenShare track subscription", () => {
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: () => {},
+      onDeviceError: () => {},
+    });
+    const screenSubs: boolean[] = [];
+    const screen = { setSubscribed: (v: boolean) => screenSubs.push(v) };
+    const participant = {
+      identity: "u1",
+      getTrackPublication: (s: Track.Source) => (s === Track.Source.ScreenShare ? screen : undefined),
+    };
+    const room = roomOf(client) as unknown as { remoteParticipants: Map<string, unknown> };
+    Object.defineProperty(room, "remoteParticipants", { value: new Map([["u1", participant]]) });
+    client.setSubscription("u1", { audio: true, video: false, screenShare: true });
+    client.setSubscription("u1", { audio: true, video: false, screenShare: false });
+    expect(screenSubs).toEqual([true, false]);
   });
 });

@@ -19,6 +19,7 @@ import {
 } from "#src/lib/media/video-grid.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import { OverlayCard } from "./overlay-card.tsx";
+import { ScreenShareTile } from "./screen-share-tile.tsx";
 import { useSelfCamera } from "./use-self-camera.ts";
 import styles from "./video-grid-overlay.module.css";
 import { VideoTile } from "./video-tile.tsx";
@@ -96,7 +97,8 @@ export function VideoGridOverlay({
   const media = useMedia();
   const phone = usePhone();
   const selfStream = useSelfCamera();
-  const [mode, setMode] = useState<Mode>("grid");
+  const activeShare = media.participants.find((person) => person.screenShareActive) ?? null;
+  const [mode, setMode] = useState<Mode>(activeShare ? "spotlight" : "grid");
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const swipeFrom = useRef<number | null>(null);
@@ -230,24 +232,30 @@ export function VideoGridOverlay({
       {focus ? (
         <div className={styles.spotlight}>
           <div className={styles.main}>
-            <Cell
-              person={focus.main}
-              photoSize={SPOTLIGHT_PHOTO}
-              pickLabel="Bỏ ghim"
-              onPick={() => setPinnedId(null)}
-            />
+            {activeShare && pinnedId === null ? (
+              <ScreenShareTile participant={activeShare} size="stage" />
+            ) : (
+              <Cell
+                person={focus.main}
+                photoSize={SPOTLIGHT_PHOTO}
+                pickLabel="Bỏ ghim"
+                onPick={() => setPinnedId(null)}
+              />
+            )}
           </div>
           <div className={styles.side}>
-            {side.map((person) => (
-              <div key={person.userId} className={styles.sideTile}>
-                <Cell
-                  person={person}
-                  photoSize={SIDE_PHOTO}
-                  pickLabel="Chọn làm khung chính"
-                  onPick={() => setPinnedId(person.userId)}
-                />
-              </div>
-            ))}
+            {(activeShare && pinnedId === null ? people.slice(0, SPOTLIGHT_SIDE_TILES) : side).map(
+              (person) => (
+                <div key={person.userId} className={styles.sideTile}>
+                  <Cell
+                    person={person}
+                    photoSize={SIDE_PHOTO}
+                    pickLabel="Chọn làm khung chính"
+                    onPick={() => setPinnedId(person.userId)}
+                  />
+                </div>
+              ),
+            )}
             {hiddenSide > 0 ? <div className={styles.more}>+{hiddenSide}</div> : null}
           </div>
         </div>

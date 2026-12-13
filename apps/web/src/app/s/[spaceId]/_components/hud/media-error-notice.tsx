@@ -6,9 +6,14 @@ import { useMedia } from "#src/providers/use-media.ts";
 import surface from "./hud-surface.module.css";
 import styles from "./media-error-notice.module.css";
 
-type Device = "microphone" | "camera" | "speaker";
+type Device = "microphone" | "camera" | "speaker" | "screen";
 
-const NAMES: Record<Device, string> = { microphone: "micro", camera: "camera", speaker: "loa" };
+const NAMES: Record<Device, string> = {
+  microphone: "micro",
+  camera: "camera",
+  speaker: "loa",
+  screen: "chia sẻ màn hình",
+};
 
 const REASONS = {
   permission_denied: (name: string) => `Trình duyệt đang chặn ${name}.`,
