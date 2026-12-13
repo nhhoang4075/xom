@@ -263,10 +263,10 @@ describe("finishRecordingEgress (spec/04 §11a Finished and Provider limit)", ()
 
   test("complete or limit_reached without size or duration is failed", async () => {
     for (const outcome of ["complete", "limit_reached"] as const) {
-      const r = await processing(`fin_missing_${outcome}`);
+      const r = await processing(`fin_nosize_${outcome}`);
       await finishRecordingEgress(deps, report(r, { outcome, sizeBytes: null, durationMs: 1000 }));
       expect((await rowOf(r.id))?.status).toBe("failed");
-      const s = await processing(`fin_missing_d_${outcome}`);
+      const s = await processing(`fin_nodur_${outcome}`);
       await finishRecordingEgress(deps, report(s, { outcome, durationMs: null }));
       expect((await rowOf(s.id))?.status).toBe("failed");
     }

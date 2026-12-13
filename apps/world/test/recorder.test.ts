@@ -295,6 +295,7 @@ describe("recorder (spec/04 §11a)", () => {
 
     const pending = await A.waitFor("recorder:state", (m) => m.recording?.status === "pending");
     expect(pending).toMatchObject({ zoneId: env.meeting, spaceItemId: env.recorderId, reason: null });
+    await until(async () => (await rowOf(recordingId)) !== undefined);
     expect(await rowOf(recordingId)).toMatchObject({
       status: "pending",
       startedBy: env.owner,
