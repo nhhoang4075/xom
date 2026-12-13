@@ -13,8 +13,6 @@ import {
 } from "#src/scene/space-item-art.ts";
 import type { SpaceItemSnapshot } from "#src/scene-input.ts";
 
-const SORT_LIFT_PX = 8;
-
 export function loadSpaceItemArt(scene: Phaser.Scene, assetsUrl: string): void {
   scene.load.crossOrigin = "anonymous";
   for (const art of SPACE_ITEM_ART)
@@ -68,7 +66,7 @@ export class SpaceItemSprites {
     }
     entry.sprite
       .setPosition(x, bottom - art.liftPx)
-      .setDepth(worldDepth(x + TILE_PX / 2, bottom - SORT_LIFT_PX));
+      .setDepth(worldDepth(x + TILE_PX / 2, item.ty * TILE_PX + art.sortOffsetPx, art.layer));
     const frame = spaceItemFrame(art, item.active, now);
     if (frame === entry.frame) return;
     entry.frame = frame;

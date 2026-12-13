@@ -4,6 +4,8 @@ export interface SpaceItemArt {
   restFrame: number;
   active: { firstFrame: number; frames: number; frameMs: number };
   liftPx: number;
+  sortOffsetPx: number;
+  layer: number;
 }
 
 export const SPACE_ITEM_ART: readonly SpaceItemArt[] = [
@@ -13,6 +15,8 @@ export const SPACE_ITEM_ART: readonly SpaceItemArt[] = [
     restFrame: 0,
     active: { firstFrame: 1, frames: 8, frameMs: 125 },
     liftPx: 42,
+    sortOffsetPx: 8,
+    layer: 1,
   },
 ];
 
