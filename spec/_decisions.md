@@ -1212,3 +1212,10 @@ Issue #297 (F-COL-07).
 - The previous choice was “six keys, system emoji” with `raise_hand` and `clap`. The original contract allowed a burst of three emotes in three seconds.
 - [Owner decision on #373](https://github.com/nhhoang4075/xom/issues/373#issuecomment-7670154914) — use `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` in shortcut order. Microsoft Fluent Emoji 3D images look better and give the picker and avatar the same appearance across devices.
 - Keep F-WLD-12 at one send per person per second. World rejects unknown keys with `validation_failed`. Custom sets still wait for F-GAM-01.
+
+## Table tennis feedback, practice and spectators (13/12/2026)
+
+- **Original:** Only the two seated players received match state. The game had no separate practice or spectator view. The follow-up proposed moving the camera behind the paddle and measuring fixed latency targets under load.
+- **Who:** Project owner nhhoang4075 [decided on #430](https://github.com/nhhoang4075/xom/issues/430#issuecomment-7675593773) on 13/12/2026.
+- **Decided:** Keep the top-down view, 1v1, first to seven, current serve and rematch rules. Give immediate local aim and swing feedback while World retains authority. Offer a skippable guide and isolated practice using the existing core rules without taking a seat. World checks membership and allows up to eight spectators from the same space per table. Ignore all spectator play controls. Verify tick cost with eight spectators in a World test. No production or staging load test is required.
+- **Reason:** Improve control and let members learn or watch without disrupting a match, granting play permissions or changing the rules. Local feedback avoids waiting for the next World tick, and a bounded audience makes the cost of sending updates testable.

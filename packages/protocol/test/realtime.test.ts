@@ -7,7 +7,13 @@ import {
   encodeServerMessage,
 } from "#src/codec.ts";
 import { clientExamples, serverExamples } from "#src/examples.ts";
-import { ClientMessage, messageDefs, PROTOCOL_VERSION, ServerMessage } from "#src/realtime/index.ts";
+import {
+  ClientMessage,
+  messageDefs,
+  PROTOCOL_VERSION,
+  ServerMessage,
+  TABLE_TENNIS_MAX_SPECTATORS,
+} from "#src/realtime/index.ts";
 
 const examples: Record<string, Record<string, unknown>> = { ...clientExamples, ...serverExamples };
 
@@ -33,6 +39,8 @@ const IMPERATIVE = new Set([
   "aim",
   "swing",
   "rematch",
+  "watch",
+  "unwatch",
   "request",
   "consent",
 ]);
@@ -45,6 +53,7 @@ const NOUNS = new Set([
   "history",
   "check",
   "state",
+  "spectator_state",
   "starting",
 ]);
 const IRREGULAR_PAST = new Set(["left", "sent", "shown", "given"]);
@@ -97,6 +106,50 @@ describe("message names", () => {
       expect(d.rate).toBeDefined();
       if (d.ack) expect(Object.keys(d.schema.shape)).toContain("clientMsgId");
     }
+  });
+});
+
+describe("table tennis spectators (spec/04 §10a)", () => {
+  const snapshot = serverExamples["table_tennis:spectator_state"];
+  const { match } = snapshot;
+
+  test("watch actions use the joined space and the existing table action limit", () => {
+    expect(TABLE_TENNIS_MAX_SPECTATORS).toBe(8);
+    for (const type of ["table_tennis:watch", "table_tennis:unwatch"] as const) {
+      const request = clientExamples[type];
+      expect(messageDefs.find((d) => d.type === type)?.rate).toEqual({ max: 4, perMs: 1000 });
+      expect(ClientMessage.parse({ ...request, spaceId: "other", seat: "north" })).toEqual(request);
+      for (const tableKey of ["", "invalid/key", "a".repeat(65)]) {
+        expect(ClientMessage.safeParse({ type, tableKey }).success).toBe(false);
+      }
+    }
+  });
+
+  test("spectators receive both paddles without identity or rematch fields", () => {
+    const north = { ...serverExamples["table_tennis:state"].match?.north, ...match.north };
+    expect(ServerMessage.parse({ ...snapshot, match: { ...match, north } })).toEqual(snapshot);
+    for (const patch of [
+      { north: null },
+      { south: null },
+      { phase: "waiting" },
+      { phase: "ended" },
+      { ball: { ...match.ball, x: -1 } },
+      { matchId: "invalid" },
+    ]) {
+      expect(ServerMessage.safeParse({ ...snapshot, match: { ...match, ...patch } }).success).toBe(false);
+    }
+  });
+
+  test("viewer frames cannot substitute for player frames or commands", () => {
+    expect(ClientMessage.safeParse(snapshot).success).toBe(false);
+    expect(ServerMessage.safeParse({ ...snapshot, type: "table_tennis:state" }).success).toBe(false);
+    expect(ServerMessage.safeParse({ ...snapshot, match: null }).success).toBe(false);
+    expect(ServerMessage.parse({ type: "table_tennis:state", match: null })).toEqual({
+      type: "table_tennis:state",
+      match: null,
+    });
+    const { spin: _spin, ...legacy } = clientExamples["table_tennis:swing"];
+    expect(ClientMessage.parse(legacy)).toEqual({ ...legacy, spin: 0 });
   });
 });
 
