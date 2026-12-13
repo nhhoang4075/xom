@@ -6,5 +6,6 @@ export * from "./enums.ts";
 export * from "./identity.ts";
 export * from "./media.ts";
 export * from "./moderation.ts";
+export * from "./radio-discs.ts";
 export * from "./social.ts";
 export * from "./space.ts";

@@ -139,6 +139,8 @@ describe("migrations", () => {
       "space_items",
       "user_items",
       "wallets",
+      "radio_discs",
+      "radio_disc_unlocks",
       "ledger_entries",
       "reward_examinations",
       "votes",
