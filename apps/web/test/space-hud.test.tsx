@@ -41,6 +41,13 @@ const zone: ZoneView = {
 const noop = () => {};
 
 const me = { userId: "me", displayName: "Hoàng", photoKey: null } as Me;
+const focusSession = {
+  focusSessionId: "focus-1",
+  rhythm: "free",
+  startedAt: 10_000,
+  zoneRhythmZoneId: null,
+  nextCheckAt: 3_610_000,
+} as const;
 
 function person(n: number): MediaParticipantView {
   return {
@@ -123,6 +130,38 @@ describe("Dock", () => {
     }
     expect(html).toMatch(/aria-label="Lịch"[^>]*disabled/);
     expect(html).toMatch(/aria-label="Chia sẻ màn hình"[^>]*disabled/);
+  });
+
+  test("starts focus on demand and shows the server session clock with a stop action", () => {
+    const idle = withMedia(
+      <Dock
+        panel={null}
+        unread={0}
+        onToggle={noop}
+        hudHidden={false}
+        onToggleHud={noop}
+        onStartFocus={noop}
+      />,
+    );
+    expect(idle).toMatch(/Bắt đầu tập trung/);
+    expect(idle).not.toMatch(/Bắt đầu tập trung[^<]*<\/button>/);
+
+    const active = withMedia(
+      <Dock
+        panel={null}
+        unread={0}
+        onToggle={noop}
+        hudHidden={false}
+        onToggleHud={noop}
+        focusSession={focusSession}
+        focusNow={72_000}
+        onStopFocus={noop}
+      />,
+    );
+    expect(active).toContain('data-focus-session=""');
+    expect(active).toContain('role="timer"');
+    expect(active).toContain("01:02");
+    expect(active).toMatch(/aria-label="Dừng phiên tập trung"/);
   });
 
   test("mic and camera show what is really on and follow canPublish", () => {
