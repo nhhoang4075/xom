@@ -45,6 +45,23 @@ describe("LookCache", () => {
     expect(cache.textureFor(key, look)).toBe(DEFAULT_LOOK_KEY);
   });
 
+  test("a look is waiting until it is baked and stops waiting once it failed", async () => {
+    const ok = setup();
+    const { key, look } = ok.entry("outfit_01");
+    ok.cache.textureFor(key, look);
+    expect(ok.cache.isWaiting(key)).toBe(true);
+    await settle();
+    ok.cache.step(0);
+    expect(ok.cache.isWaiting(key)).toBe(false);
+    const lost = setup(async () => null);
+    const bad = lost.entry("outfit_01");
+    lost.cache.textureFor(bad.key, bad.look);
+    await settle();
+    lost.cache.step(0);
+    expect(lost.cache.isWaiting(bad.key)).toBe(false);
+    expect(lost.cache.textureFor(bad.key, bad.look)).toBe(DEFAULT_LOOK_KEY);
+  });
+
   test("at most 2 looks are baked per frame: five looks take three frames", async () => {
     const { cache, published, entry } = setup();
     for (const outfit of OUTFITS) {

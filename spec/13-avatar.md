@@ -157,7 +157,7 @@ Look ──► lookKey ──► texture exists? ──yes──► sprite.setTe
 | Rule | Value (proposed) |
 |---|---|
 | One avatar = one `Sprite` | Do not use a Container of 3 sprites (3 draws, 3 anim updates) |
-| Composition queue | At most 2 Looks per frame; while waiting show the default picture (grey figure). If a sheet is missing the avatar keeps the grey figure and logs one line naming the file |
+| Composition queue | At most 2 Looks per frame; while waiting the avatar is not drawn (name tag only) and fades in over 160 ms once baked. If a sheet is missing the avatar shows the grey figure and logs one line naming the file |
 | Shared textures | Reference counted by `lookKey`; after 60 seconds with no users, `textures.remove` and delete the anims |
 | Memory | 192 × 832 × 4 B ≈ 0.64 MB per Look; 50 Looks ≈ 32 MB of GPU. If needed: pack into 2048 × 2048 `DynamicTexture` pages (20 Looks per page) for better batching |
 | Composition time | ~2–5 ms per Look on a mid-range laptop (re-measure); can move to `OffscreenCanvas` in a worker later |

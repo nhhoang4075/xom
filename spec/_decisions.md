@@ -1168,3 +1168,10 @@ Issue #297 (F-COL-07).
 - **Original:** `notification.created` represented both in-app and push delivery, while `api` was the only writer of `push_subscriptions`.
 - **Changed to:** when Push is enabled and in-app notifications are disabled, worker may publish the named BusEvent `notification.push_requested`; when in-app is enabled, `notification.created` remains the signal, including when Push is also enabled. `pushDeliveryId` stays stable across retries and becomes the browser notification id, so at-least-once delivery is collapsed by the service worker without a delivery table. The payload carries `kind` and `data`, including real `focusSessionId` and `checkId` values when a focus check is sent. Worker may DELETE a `push_subscriptions` row only after Web Push returns 404 or 410, through `deleteExpiredPushSubscription` in `packages/services`; worker cannot insert or update rows and api remains the only other writer.
 - **Reason:** users who disable in-app notifications can still receive enabled push notifications, retries remain safe for browser display, and expired endpoints are removed without expanding worker ownership of the table.
+
+## Avatar waiting for its look: not drawn instead of a grey figure (project owner decided 13/12/2026)
+
+- **Original:** `spec/13-avatar.md` composition queue: while a Look waits, show the grey default figure.
+- **Decided:** a waiting avatar is not drawn (its name tag stays) and fades in over 160 ms once baked; the grey figure stays only for a look that cannot be baked (missing sheet).
+- **Who:** project owner in the ui chat, 13/12/2026 ("Tôi đồng ý với 3 đề xuất của bạn về nhân vật").
+- **Reason:** the grey figure flashed on every page load and its size differed from the real avatar.

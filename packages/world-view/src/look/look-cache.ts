@@ -52,6 +52,11 @@ export class LookCache {
     return DEFAULT_LOOK_KEY;
   }
 
+  isWaiting(key: string): boolean {
+    const state = this.states.get(key);
+    return state === undefined || state === "queued";
+  }
+
   acquire(key: string): void {
     this.registry.acquire(key);
   }
