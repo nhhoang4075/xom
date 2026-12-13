@@ -1,7 +1,7 @@
 "use client";
 
 import type { FileDto } from "@xom/protocol";
-import { Button, EmptyState, Field, Icon, Select, Skeleton } from "@xom/ui";
+import { Button, EmptyState, Field, Icon, List, Select, Skeleton } from "@xom/ui";
 import { Archive } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCabinetFiles } from "#src/hooks/use-cabinet-files.ts";
@@ -147,11 +147,11 @@ export function CabinetPanel({
               }
             />
           ) : (
-            <ul className={styles.list}>
+            <List className={styles.list}>
               {visibleFiles.map((file) => (
                 <CabinetFileRow key={file.fileId} file={file} actions={rowActions?.(file)} />
               ))}
-            </ul>
+            </List>
           )}
           {hasMore && !error ? (
             <div className={styles.loadMore}>

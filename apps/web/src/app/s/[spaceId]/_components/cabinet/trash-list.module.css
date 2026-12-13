@@ -24,46 +24,14 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--xom-space-1);
-  margin: 0;
   padding: 0 var(--xom-space-2);
-  list-style: none;
 }
 
-.row {
-  display: flex;
+.fileIcon {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: var(--xom-space-2);
-  min-height: 56px;
-  padding: var(--xom-space-2);
-  border-radius: var(--xom-radius-md);
-}
-
-.row:hover {
-  background: var(--xom-color-surface-hover);
-}
-
-.details {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--xom-space-1);
-  min-width: 0;
-}
-
-.name {
-  overflow: hidden;
-  font-size: var(--xom-text-sm);
-  line-height: var(--xom-text-sm-lh);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.meta {
-  overflow: hidden;
+  justify-content: center;
+  width: var(--xom-size-icon-md);
   color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-xs);
-  line-height: var(--xom-text-xs-lh);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
