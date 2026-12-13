@@ -46,4 +46,4 @@ export function applyReducedMotion(motion: ReducedMotion | undefined): void {
   }
 }
 
-// TODO(spec/02 §6.1, #49): chỉ đổi <html lang> khi ứng dụng có bản dịch tương ứng; hiện giữ nguyên lang="vi".
+// TODO(spec/02 §6.1, #49): change <html lang> only once the app has a matching translation; keep lang="vi" until then.
