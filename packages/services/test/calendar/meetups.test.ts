@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   cancelMeetup,
   createMeetup,
@@ -13,7 +13,7 @@ import {
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
 
-const { spaceMembers, zoneAccess, zones } = schema;
+const { meetupRsvps, spaceMembers, zones } = schema;
 const { deps, signUp, codeOf } = useServices("calendar");
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -42,6 +42,25 @@ function windowFrom(offsetHours = 1, durationMs = HOUR_MS) {
   return {
     startsAt: new Date(start).toISOString(),
     endsAt: new Date(start + durationMs).toISOString(),
+  };
+}
+
+function input(
+  overrides: Partial<Parameters<typeof createMeetup>[3]> = {},
+): Parameters<typeof createMeetup>[3] {
+  return {
+    title: "Sự kiện",
+    description: "",
+    kind: "meeting",
+    visibility: "members",
+    zoneId: null,
+    reserveZone: false,
+    ...windowFrom(1, HOUR_MS),
+    rrule: null,
+    autoRhythm: null,
+    createNotes: false,
+    inviteeIds: [],
+    ...overrides,
   };
 }
 
@@ -198,41 +217,93 @@ describe("calendar meetups", () => {
         }),
       ),
     ).toBe("conflict");
+  });
 
-    await deps.db.update(zones).set({ privacy: "private" }).where(eq(zones.id, s.zoneId));
-    const later = windowFrom(5, HOUR_MS);
+  test("two concurrent reservations of the same zone and time: only one succeeds", async () => {
+    const s = await setup();
+    const member = await s.join("member", "m1");
+    const member2 = await s.join("member", "m2");
+    const times = windowFrom(3, HOUR_MS);
+    const results = await Promise.allSettled([
+      createMeetup(deps, member, s.spaceId, input({ zoneId: s.zoneId, reserveZone: true, ...times })),
+      createMeetup(deps, member2, s.spaceId, input({ zoneId: s.zoneId, reserveZone: true, ...times })),
+    ]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const rejected = results.find((r) => r.status === "rejected");
+    expect(await codeOf(Promise.reject(rejected?.status === "rejected" ? rejected.reason : null))).toBe(
+      "conflict",
+    );
+  });
+
+  test("moving a meetup onto a reserved slot is a conflict", async () => {
+    const s = await setup();
+    const member = await s.join("member", "m1");
+    const first = windowFrom(1, HOUR_MS);
+    const second = windowFrom(3, HOUR_MS);
+    await createMeetup(deps, member, s.spaceId, input({ zoneId: s.zoneId, reserveZone: true, ...first }));
+    const other = await createMeetup(
+      deps,
+      member,
+      s.spaceId,
+      input({ zoneId: s.zoneId, reserveZone: true, ...second }),
+    );
+    expect(await codeOf(updateMeetup(deps, member, other.meetupId, first))).toBe("conflict");
+  });
+
+  test("a repeating rule is rejected until F-CAL-02 exists", async () => {
+    const s = await setup();
+    const member = await s.join("member", "m1");
+    expect(await codeOf(createMeetup(deps, member, s.spaceId, input({ rrule: "FREQ=WEEKLY" })))).toBe(
+      "validation_failed",
+    );
+    const created = await createMeetup(deps, member, s.spaceId, input());
+    expect(created.rrule).toBeNull();
+    expect(await codeOf(updateMeetup(deps, member, created.meetupId, { rrule: "FREQ=DAILY" }))).toBe(
+      "validation_failed",
+    );
+  });
+
+  test("invitees must be members of the xóm", async () => {
+    const s = await setup();
+    const member = await s.join("member", "m1");
+    const member2 = await s.join("member", "m2");
+    const outsider = (await signUp("outsider")).user.id;
     expect(
       await codeOf(
-        createMeetup(deps, member2, s.spaceId, {
-          title: "Không có quyền phòng",
-          description: "",
-          kind: "work",
-          visibility: "members",
-          zoneId: s.zoneId,
-          reserveZone: true,
-          ...later,
-          rrule: null,
-          autoRhythm: null,
-          createNotes: false,
-          inviteeIds: [],
-        }),
+        createMeetup(deps, member, s.spaceId, input({ visibility: "invited", inviteeIds: [outsider] })),
       ),
-    ).toBe("forbidden");
+    ).toBe("validation_failed");
+    expect(
+      await codeOf(
+        createMeetup(
+          deps,
+          member,
+          s.spaceId,
+          input({ visibility: "invited", inviteeIds: ["00000000-0000-4000-8000-000000000000"] }),
+        ),
+      ),
+    ).toBe("validation_failed");
 
-    await deps.db.insert(zoneAccess).values({ zoneId: s.zoneId, userId: member2 });
-    const allowed = await createMeetup(deps, member2, s.spaceId, {
-      title: "Có quyền phòng",
-      description: "",
-      kind: "work",
-      visibility: "members",
-      zoneId: s.zoneId,
-      reserveZone: true,
-      ...later,
-      rrule: null,
-      autoRhythm: null,
-      createNotes: false,
-      inviteeIds: [],
-    });
-    expect(allowed.reserveZone).toBe(true);
+    const created = await createMeetup(
+      deps,
+      member,
+      s.spaceId,
+      input({ visibility: "invited", inviteeIds: [member2, member2] }),
+    );
+    expect((await getMeetup(deps, member2, created.meetupId)).meetupId).toBe(created.meetupId);
+
+    expect(
+      await codeOf(updateMeetup(deps, member, created.meetupId, { inviteeIds: [member2, outsider] })),
+    ).toBe("validation_failed");
+
+    const member3 = await s.join("member", "m3");
+    await updateMeetup(deps, member, created.meetupId, { inviteeIds: [member3] });
+    expect(await codeOf(getMeetup(deps, member2, created.meetupId))).toBe("forbidden");
+    expect((await getMeetup(deps, member3, created.meetupId)).meetupId).toBe(created.meetupId);
+    const invited = await deps.db
+      .select()
+      .from(meetupRsvps)
+      .where(and(eq(meetupRsvps.meetupId, created.meetupId), eq(meetupRsvps.invited, true)));
+    expect(invited.map((r) => r.userId)).toEqual([member3]);
   });
 });

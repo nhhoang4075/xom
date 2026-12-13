@@ -2,7 +2,7 @@ import { SQL } from "bun";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 
-const MIGRATIONS = Bun.fileURLToPath(new URL("../drizzle", import.meta.url));
+const MIGRATIONS = new URL("../drizzle", import.meta.url).pathname;
 const LOCK_KEY = 74_656_001;
 
 export async function runMigrations(url = process.env.DATABASE_URL): Promise<void> {
