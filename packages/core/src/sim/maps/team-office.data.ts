@@ -2338,6 +2338,8 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           h: 32,
         },
       ],
+      trigger: "press",
+      tableTennisKey: "pantry-table-tennis",
     },
     {
       key: "item_40",

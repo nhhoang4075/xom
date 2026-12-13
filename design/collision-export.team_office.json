@@ -5858,6 +5858,8 @@
   },
   {
    "key": "item_33",
+   "tableTennisKey": "pantry-table-tennis",
+   "trigger": "press",
    "function": null,
    "builtin": true,
    "sortY": 32,
