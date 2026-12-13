@@ -1160,3 +1160,10 @@ Issue #297 (F-COL-07).
 - **Decided:** 3-bar sound wave next to the name (always) plus a pulsing halo around the round photo (camera off); same for every person including yourself; reduced motion shows them static.
 - **Who:** project owner in the ui chat, 13/12/2026 ("1 và 3 xem", then "ok làm đi, tôi thấy indicator này dùng chung cho tất cả mng luôn").
 - **Reason:** a green border looks like a focus ring, which the owner dislikes; the new indicator is more distinctive.
+
+## Minimap click-to-walk (project owner decided 13/12/2026)
+
+- **Original:** `spec/10-ui.md` Minimap: view frame, dots, buttons + / −; clicking did nothing.
+- **Decided:** a click or tap on the Minimap walks the avatar to the nearest reachable point using the existing `GoTo` path and the same collision, elevation, door and zone-access rules; it never teleports. Keyboard activation walks to the centre. The zoom buttons never pick a destination. Held movement keys interrupt the walk.
+- **Who:** project owner in the pr-review chat, 13/12/2026 ("sửa nhanh rồi merge", answering whether the Minimap should walk the avatar to the clicked point, issue #310).
+- **Reason:** choosing a distant destination on the map is faster than walking by hand; the server keeps authority over movement.
