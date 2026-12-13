@@ -156,7 +156,11 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `zone:cancel_knock` | `zoneId` | 2/second | | §8 |
 | `zone:answer` | `clientMsgId, userId, accept` | 5/second | ✓ | §8 |
 | `media:renew` | `mediaRoom` | 1/10 seconds | | §8 |
+| `table_tennis:join` | `tableKey` | 4/second | | §10a |
+| `table_tennis:aim` | `matchId, x` | 24/second | | §10a |
 | `table_tennis:swing` | `matchId, spin` | 8/second | | §10a |
+| `table_tennis:leave`, `table_tennis:rematch` | `matchId` | 4/second each | | §10a |
+| `table_tennis:watch`, `table_tennis:unwatch` | `tableKey` | 4/second each | | §10a |
 | `chat:send` | `clientMsgId, channel, text, mentions?, mentionAll?, toUserId?, fileId?` | 5/10 seconds | ✓ | §9 |
 | `focus:start` | `clientMsgId, rhythm, label?` | 2/5 seconds | ✓ | §10 |
 | `focus:stop` | `clientMsgId` | 2/5 seconds | ✓ | §10 |
@@ -173,6 +177,9 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 
 | `type` | Main fields | Sent to | Frequency |
 |---|---|---|---|
+| `table_tennis:state` | `match` or `null` | seated players | on change and game ticks |
+| `table_tennis:spectator_state` | `match` | admitted spectators of this table | immediately on admission, then on change and game ticks |
+| `table_tennis:watch_ended` | `tableKey` | the connection leaving the spectator view | on termination |
 | `connection:pong` | `clientT, t, tick, late, slackMs?` | the pinger | per ping |
 | `connection:closing` | `reason, retryable, retryAfterMs?` | the connection being closed | |
 | `message:acked` | `clientMsgId, refId?, t` | the sender | |
@@ -309,7 +316,17 @@ World validates membership, table, avatar position, elevation and seat occupancy
 
 World steps the paddles and ball at 15 Hz on a field of 1000 by 1600 units. The north end serves first and serve alternates after each point. **Serve:** the ball waits in front of the server's paddle (`y = 90` north, `y = 1510` south, `z = 0`, following the paddle's `x`); `table_tennis:swing {matchId, spin}` from the server sends it; after 5 seconds (`SERVE_TIMEOUT_MS`) the server serves with `spin = 0`. **Swing:** `table_tennis:swing` (`spin` from -1 to 1, 8 per second) opens a 240 ms window (`SWING_WINDOW_MS`) and starts a 350 ms cooldown (`SWING_COOLDOWN_MS`) during which further swings are ignored; each accepted swing raises the player's `swingSeq`. **Return:** a paddle that covers the ball (`|offset| <= 1`) always returns it. Inside a swing window with `|offset| <= 0.75` it is a smash: the speed along the table is the rally speed times 1.38, at most 124 units per tick, on a lower arc; a swing with `0.75 < |offset| <= 1` adds 15%; no swing is a normal return. The rally speed starts at 46 units per tick and adds 2 per return, at most 94. **Spin:** at contact `spin` is the swing's `spin` plus the paddle's sideways speed divided by 170, kept within -1 to 1; each tick in flight adds `spin × 2.8` to the sideways speed, and a sideline reverses the ball and multiplies `spin` by -0.5. `lastShot` is `smash`, else `spin` when `|spin| >= 0.45`, else `normal`. **Height:** the ball has a height `z >= 0`. Each shot picks a parabola that lands once on the opponent's half (a normal shot at 75% of the remaining length with a 150-unit apex, a smash at 88% with a 70-unit apex), so the ball clears the net at `y = 800` above `z = 24`; the bounce keeps 62% of the falling speed and raises `lastBounce = {x, y, seq}`. **Rally:** `rally` counts successful returns and goes back to 0 at each point. A miss awards one point to the other end; first to 7 wins. Seats expire after two minutes of waiting or 30 seconds after a result. Both players can request `table_tennis:rematch {matchId}` to start a fresh match after a completed game.
 
-Unexpected disconnect pauses play for up to 30 seconds. Rejoining the same space in time resumes the same seat. Expiry or `table_tennis:leave {matchId}` releases the table and reports the departure. State is held in memory for the lifetime of the World process. The game does not grant Xu or XP or persist match history.
+An unexpected player disconnect pauses play for up to 30 seconds. Rejoining the same space in time resumes the same seat. Expiry or `table_tennis:leave {matchId}` releases the table and reports the departure. State is held in memory for the lifetime of the World process. The game does not grant Xu or XP or persist match history.
+
+### Watching a match
+
+1. Send `table_tennis:watch {tableKey}` after joining the space. World resolves the table **only in the connection's current space**. The authenticated user must still be a member. Check membership before looking up the match. A table key is local to a map and grants no access by itself. Ignore client-supplied space, identity or seat fields. Use `message:rejected` (§5) before revealing any state. Return `not_joined` before joining, `forbidden` without membership, `not_found` without an ongoing two-player match at this table and `conflict` if the requester already holds a player seat or all spectator slots are taken.
+2. Admit at most **8 spectators per table**, excluding the two players. Count active watching connections for that table in that space. Check and reserve a slot together. Repeating a watch on the same connection and table refreshes its snapshot without using another slot. Spectating never assigns a seat or changes avatar movement, the clock, serve, score, pause, result or rematch votes.
+3. Send a full `table_tennis:spectator_state` immediately, including when joining mid-rally. Subsequent frames replace the entire view in connection order. The `match` object carries `tableKey`, `matchId`, phase, serving side, deadline, both paddle positions, scores and swing sequences, ball, bounce, shot, rally, winner and departure. Both `north` and `south` require the player’s display name (`name`). Omit `userId` and the rematch vote (`ready`) from both paddles. Show `serve`, `playing`, `paused` and `result` as reported by World. Discard frames from an old connection or a table the user has stopped watching.
+4. While a connection is watching, World ignores every table tennis play control from that connection, including `join`, `aim`, `swing`, `leave` and `rematch`. A supplied match ID cannot grant control. Only a seated player can affect the match. To play, stop watching first and use normal seat admission.
+5. `table_tennis:unwatch {tableKey}` releases only the sender's subscription. Also release it on loss of membership, space change, disconnect or match end. If play reaches a result, deliver that snapshot before closing the view on expiry or replacement by a rematch. Stop delivery immediately and send `table_tennis:watch_ended {tableKey}` if connected. Clear the view on termination or disconnect. Reconnect requires joining the space and requesting a fresh watch with all checks repeated. There is no spectator grace period or automatic transfer to another match.
+
+World remains authoritative at 15 Hz. The World implementation must test two players with eight connected spectators receiving updates, verify that the ninth is refused, and measure tick work including fan-out against the 1,000/15 ms budget. Cover cross-space denial, input isolation, leaving and reconnecting. Local practice (§6.2 of `10-ui.md`) sends no table tennis messages.
 
 ## 11. Items, areas, wallets, documents, events, thanks
 
@@ -422,4 +439,5 @@ Minh (outside)          world                    An (in the zone)
 | 22 | 13/12/2026 | §11a: the recorder maximum duration changes from 12 hours to 2 hours, leaving margin under LiveKit Cloud's default 3-hour egress output limit (#340; project owner decided, see `_decisions.md`) |
 | 23 | 12/12/2026 | §11 and §13 add `notification.push_requested` for push-only delivery with stable browser notification ids (approved by the project owner, see `_decisions.md`) |
 | 24 | 13/12/2026 | §6 and §7: `emote:send` is limited to 1 per second (F-WLD-12) and `emoteKey` must be one of the six keys of 13-avatar §2 (project owner decided, see `_decisions.md`) |
-| 25 | 13/12/2026 | §11 and §13: private radio playlist changes and revision in radio state (#322, approved by the project owner) |
+| 25 | 13/12/2026 | §6 and §10a add read-only table tennis spectating with player display names (#430). New message types only, so `PROTOCOL_VERSION` stays 5 under §14. |
+| 26 | 13/12/2026 | §11 and §13: private radio playlist changes and revision in radio state (#322, approved by the project owner) |

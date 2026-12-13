@@ -1227,6 +1227,14 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the ui chat, 13/12/2026 ("chuyển radio về việc cho cả phòng nghe thấy như nhau đi").
 - **Reason:** a far corner of the same room heard nothing, which read as broken.
 
+## Table tennis feedback, practice and spectators (13/12/2026)
+
+- **Original:** Only the two seated players received match state. The game had no separate practice or spectator view. The follow-up proposed moving the camera behind the paddle and measuring fixed latency targets under load.
+- **Who:** Project owner nhhoang4075 [decided on #430](https://github.com/nhhoang4075/xom/issues/430#issuecomment-7675593773) on 13/12/2026.
+- **Decided:** Keep the top-down view, 1v1, first to seven, current serve and rematch rules. Give immediate local aim and swing feedback while World retains authority. Offer a skippable guide and isolated practice using the existing core rules without taking a seat. World checks membership and allows up to eight spectators from the same space per table. Ignore all spectator play controls. Verify tick cost with eight spectators in a World test. No production or staging load test is required.
+- **Reason:** Improve control and let members learn or watch without disrupting a match, granting play permissions or changing the rules. Local feedback avoids waiting for the next World tick, and a bounded audience makes the cost of sending updates testable.
+- **Review (13/12/2026):** The first draft omitted player names. Project owner nhhoang4075 [approved the watch lifecycle and rate limit and requested display names on #432](https://github.com/nhhoang4075/xom/pull/432#issuecomment-7675925644) because members already see each other on the same space map. Include both players’ display names in spectator snapshots and keep user IDs and rematch votes private.
+
 ## Private xóm radio playlists (project owner approved 13/12/2026, #322)
 
 - **Original:** the built-in radio only plays the bundled `coffee_lofi` track; xóm members cannot add tracks.
