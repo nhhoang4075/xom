@@ -90,7 +90,5 @@ export async function markNotificationsRead(
     ids ? inArray(notifications.id, ids) : undefined,
   );
   const readAt = deps.clock.now().toISOString();
-  await deps.db.execute(
-    sql`update ${notifications} set read_at = ${readAt}::timestamptz where ${unread}`,
-  );
+  await deps.db.execute(sql`update ${notifications} set read_at = ${readAt}::timestamptz where ${unread}`);
 }
