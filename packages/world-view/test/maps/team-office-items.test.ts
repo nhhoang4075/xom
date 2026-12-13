@@ -9,6 +9,7 @@ import type { TeamOfficeLayout } from "#src/maps/build-team-office-render.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
 import { ITEM_GROUPS, type ItemKind } from "#src/maps/render-map.ts";
 import teamOffice from "#src/maps/team-office.render.json" with { type: "json" };
+import { spaceItemArtOf } from "#src/scene/space-item-art.ts";
 
 const designDir = `${import.meta.dir}/../../../../design`;
 const layout = (await Bun.file(
@@ -241,5 +242,15 @@ describe("buildTeamOfficeItems", () => {
       [0, 0],
       [1, 16],
     ]);
+  });
+});
+
+describe("virtual radio item of the design export", () => {
+  test("sits on its home tile and is lifted by the same amount the game draws", () => {
+    const radio = exported.items.find((item) => item.key === "radio");
+    const art = spaceItemArtOf("radio");
+    expect(radio?.virtual).toBe(true);
+    expect([radio?.at.x, radio?.at.y]).toEqual([4 * 32, (27 + 1) * 32]);
+    expect(radio?.pieces[0]?.dy).toBe(art?.liftPx);
   });
 });
