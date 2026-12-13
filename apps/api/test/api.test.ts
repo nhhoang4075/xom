@@ -1485,7 +1485,7 @@ describe("PUT /me/look", () => {
     const { http } = await login("look-owner@ex.vn");
     const look = {
       body: { itemKey: "body_03" },
-      outfit: { itemKey: "outfit_05", variant: "05" },
+      outfit: { itemKey: "outfit_01", variant: "05" },
       hair: null,
     };
     const put = (json: unknown) => http("/me/look", { method: "PUT", json });
