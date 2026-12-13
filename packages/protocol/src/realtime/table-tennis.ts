@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EpochMs, Id, MapKey } from "#src/primitives.ts";
+import { DisplayName, EpochMs, Id, MapKey } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
 import { defineMessage, perSecond } from "./define.ts";
 
@@ -7,6 +7,7 @@ export const TABLE_TENNIS_WIDTH = 1000;
 export const TABLE_TENNIS_LENGTH = 1600;
 export const TABLE_TENNIS_PADDLE_WIDTH = 240;
 export const TABLE_TENNIS_WIN_SCORE = 7;
+export const TABLE_TENNIS_MAX_SPECTATORS = 8;
 export const TABLE_TENNIS_SHOTS = ["normal", "smash", "spin"] as const;
 
 export const TableTennisSeat = named("TableTennisSeat", z.enum(["north", "south"]));
@@ -61,6 +62,18 @@ export const TableTennisRematch = defineMessage(
   },
 );
 
+export const TableTennisWatch = defineMessage(
+  "table_tennis:watch",
+  { tableKey: MapKey },
+  { ...action, summary: "Watch an ongoing table tennis match in the joined space without taking a seat." },
+);
+
+export const TableTennisUnwatch = defineMessage(
+  "table_tennis:unwatch",
+  { tableKey: MapKey },
+  { ...action, summary: "Stop watching this table without leaving a player seat." },
+);
+
 const Player = z.object({
   userId: Id,
   name: z.string().min(1).max(50),
@@ -99,5 +112,33 @@ export const TableTennisState = defineMessage(
     direction: "s2c",
     summary: "Authoritative state of the recipient's table tennis match, or null once they leave.",
     audience: "the seated players",
+  },
+);
+
+const visiblePaddle = Player.pick({ x: true, score: true, swingSeq: true }).extend({ name: DisplayName });
+
+export const TableTennisSpectatorState = defineMessage(
+  "table_tennis:spectator_state",
+  {
+    match: TableTennisMatch.extend({
+      phase: z.enum(["serve", "playing", "paused", "result"]),
+      north: visiblePaddle,
+      south: visiblePaddle,
+    }),
+  },
+  {
+    direction: "s2c",
+    summary: "A full read-only snapshot on admission and each subsequent table tennis update.",
+    audience: "authorized spectators of this table in the joined space",
+  },
+);
+
+export const TableTennisWatchEnded = defineMessage(
+  "table_tennis:watch_ended",
+  { tableKey: MapKey },
+  {
+    direction: "s2c",
+    summary: "Clear the spectator view when the subscription to this table ends.",
+    audience: "the connection that stopped watching",
   },
 );
