@@ -1404,7 +1404,8 @@
     e.pieces.forEach((pc, k) => {
       const o = placed.find((q) => q.id === it.pieces[k]); if (!o) return;
       const { tx, ty, ox, oy } = exportPieceSpot(e, pc);
-      if (o.tx === tx && o.ty === ty && (o.ox ?? 0) === ox && (o.oy ?? 0) === oy) return;
+      if (o.tx === tx && o.ty === ty && (o.ox ?? 0) === ox && (o.oy ?? 0) === oy && (o.z ?? 0) === (pc.z ?? 0)) return;
+      o.z = pc.z ?? 0;
       o.tx = tx; o.ty = ty; if (ox) o.ox = ox; else delete o.ox; if (oy) o.oy = oy; else delete o.oy; moved = true;
     });
     return moved;
