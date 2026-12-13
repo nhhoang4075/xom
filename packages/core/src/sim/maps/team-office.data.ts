@@ -2325,21 +2325,19 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       interact: [
         {
           type: "rect",
-          x: 16,
-          y: 110,
-          w: 64,
-          h: 26,
+          x: 14,
+          y: 104,
+          w: 66,
+          h: 32,
         },
         {
           type: "rect",
-          x: 16,
+          x: 14,
           y: 0,
-          w: 64,
-          h: 26,
+          w: 66,
+          h: 32,
         },
       ],
-      trigger: "press",
-      tableTennisKey: "pantry-table-tennis",
     },
     {
       key: "item_40",
