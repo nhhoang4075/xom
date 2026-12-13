@@ -4,10 +4,15 @@ import type {
   CollabDoc,
   ConnectionTokenResponse,
   CreateBoardPageRequest,
+  CreateFileRequest,
+  CreateFileResponse,
   CreateInviteRequest,
   CreateSpaceRequest,
   DmThread,
+  DownloadUrl,
   EmailLoginResult,
+  FileDto,
+  FileQuota,
   Invite,
   InvitePreview,
   MarkNotificationsReadRequest,
@@ -84,6 +89,25 @@ export const api = {
   zones: (spaceId: string) => request<{ items: Zone[] }>("GET", `/spaces/${seg(spaceId)}/zones`),
   updateZone: (spaceId: string, zoneId: string, patch: UpdateZoneRequest) =>
     request<Zone>("PATCH", `/spaces/${seg(spaceId)}/zones/${seg(zoneId)}`, patch),
+  listSpaceFiles: (spaceId: string, opts: { q?: string; deleted?: boolean; cursor?: string } = {}) => {
+    const params = new URLSearchParams();
+    const query = opts.q?.trim();
+    if (query) params.set("q", query);
+    if (opts.deleted !== undefined) params.set("deleted", String(opts.deleted));
+    if (opts.cursor) params.set("cursor", opts.cursor);
+    const search = params.toString();
+    return request<{ items: FileDto[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/files${search ? `?${search}` : ""}`,
+    );
+  },
+  fileQuota: (spaceId: string) => request<FileQuota>("GET", `/spaces/${seg(spaceId)}/file-quota`),
+  createFile: (spaceId: string, body: CreateFileRequest) =>
+    request<CreateFileResponse>("POST", `/spaces/${seg(spaceId)}/files`, body),
+  completeFile: (fileId: string) => request<FileDto>("POST", `/files/${seg(fileId)}/complete`),
+  fileDownloadUrl: (fileId: string) => request<DownloadUrl>("GET", `/files/${seg(fileId)}/download`),
+  deleteFile: (fileId: string) => request<void>("DELETE", `/files/${seg(fileId)}`),
+  restoreFile: (fileId: string) => request<FileDto>("POST", `/files/${seg(fileId)}/restore`),
   whiteboardLibrary: (spaceId: string) =>
     request<WhiteboardLibrary>("GET", `/spaces/${seg(spaceId)}/whiteboard-library`),
   saveWhiteboardLibrary: (spaceId: string, body: UpdateWhiteboardLibraryRequest) =>
