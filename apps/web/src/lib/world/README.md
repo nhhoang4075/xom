@@ -20,6 +20,9 @@ Purpose: the browser side of the realtime world that has no React or DOM: socket
 | --- | --- | --- |
 | `assets-url.ts` | `ASSETS_URL` | `parseAssetsUrl(process.env.NEXT_PUBLIC_ASSETS_URL)`; throws at module load on a non-https value. Passed to `createWorldView`, `createLookComposer` and `readSwatch` as `assetsUrl`. |
 | `map-controls.ts`, `world-colors.ts`, `world-view-source.ts`, `chat-error.ts` | View helpers | |
+| `emote-art.ts` | `EMOTE_OPTIONS`, `emoteImageUrl(key)` | The six emotes for the picker (Vietnamese label) and the path of each Fluent Emoji 3D image, `/emotes/<key>.png`. |
+| `emote-rate.ts` | `emoteSendAllowed`, `EMOTE_MIN_INTERVAL_MS` | At most one `emote:send` per second from the client. |
+| `emote-shortcut.ts` | `emoteKeyForCode` | Keys 1 to 6 (`Digit1`…`Digit6`) to the emote keys in order. |
 
 ## Testing
 

@@ -5,6 +5,11 @@ export interface AvatarBubble {
   at: number;
 }
 
+export interface AvatarEmote {
+  key: string;
+  at: number;
+}
+
 export interface AvatarSnapshot {
   shortId: number;
   userId: string;
@@ -19,6 +24,7 @@ export interface AvatarSnapshot {
   presence: string;
   zoneId: string | null;
   bubble: AvatarBubble | null;
+  emote: AvatarEmote | null;
 }
 
 export interface ZoneSnapshot {

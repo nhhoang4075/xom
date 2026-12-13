@@ -11,6 +11,7 @@ A small floating panel opened by a trigger, for a short piece of content that is
 | `trigger` | `ReactElement` | required | The button that opens it. |
 | `label` | `string` | required | Accessible name of the panel. |
 | `align` | `"start" \| "center" \| "end"` | `"end"` | |
+| `className` |  |  | Extra class on the panel, for a caller that changes its size (for example `width: fit-content`). |
 | `open`, `onOpenChange` |  |  | Optional controlled state. |
 | `children` | `ReactNode` | required | Content. |
 

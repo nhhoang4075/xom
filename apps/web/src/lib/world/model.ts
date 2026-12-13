@@ -1,4 +1,5 @@
 import { KNOCK_ADMIT_TTL_MS } from "@xom/core/rules";
+import { isEmoteKey } from "@xom/core/rules/emote";
 import { decideZoneEntry } from "@xom/core/rules/zone";
 import {
   AutoWalk,
@@ -115,6 +116,11 @@ export interface BubbleView {
   at: number;
 }
 
+export interface EmoteView {
+  key: string;
+  at: number;
+}
+
 export interface RejectedView {
   refType: string;
   code: string;
@@ -216,6 +222,7 @@ export class WorldModel {
   chat: RtChatMessage[] = [];
   pendingChat: PendingChatView[] = [];
   readonly bubbles = new Map<string, BubbleView>();
+  readonly emotes = new Map<string, EmoteView>();
   knocks: KnockView[] = [];
   blocked: BlockedView | null = null;
   myKnock: MyKnock | null = null;
@@ -470,6 +477,7 @@ export class WorldModel {
         this.clock.recordTick(msg.t, msg.tick);
         this.avatars.clear();
         this.bubbles.clear();
+        this.emotes.clear();
         for (const av of msg.avatars) this.avatars.set(av.shortId, viewOf(av, now));
         this.zones.clear();
         for (const z of msg.zones) this.zones.set(z.zoneId, { ...z });
@@ -516,7 +524,10 @@ export class WorldModel {
       }
       case "avatar:left": {
         const gone = this.avatars.get(msg.shortId);
-        if (gone) this.bubbles.delete(gone.userId);
+        if (gone) {
+          this.bubbles.delete(gone.userId);
+          this.emotes.delete(gone.userId);
+        }
         this.avatars.delete(msg.shortId);
         return "state";
       }
@@ -623,6 +634,10 @@ export class WorldModel {
         if (msg.userId === this.selfUserId && msg.outcome === "accepted")
           this.admitted.set(msg.zoneId, now + KNOCK_ADMIT_TTL_MS);
         return "state";
+      }
+      case "emote:shown": {
+        if (isEmoteKey(msg.emoteKey)) this.emotes.set(msg.userId, { key: msg.emoteKey, at: now });
+        return "none";
       }
       case "chat:message": {
         const m = msg.chatMessage;

@@ -4,6 +4,7 @@ export type { RenderMap } from "#src/maps/render-map.ts";
 export { renderMapFor } from "#src/maps/render-map-for.ts";
 export type {
   AvatarBubble,
+  AvatarEmote,
   AvatarSnapshot,
   PresenceColors,
   ViewRect,

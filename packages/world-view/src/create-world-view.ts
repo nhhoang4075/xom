@@ -12,6 +12,7 @@ export interface WorldViewOptions {
   source: WorldViewSource;
   colors: WorldColors;
   assetsUrl?: string;
+  emoteImageUrl: (emoteKey: string) => string;
   collision?: MapData;
   collisionDebug?: boolean;
   onTap?: (point: { x: number; y: number }) => void;
@@ -30,10 +31,19 @@ export interface WorldView {
 export const COLLISION_DEBUG_KEY_CODE = "Backquote";
 
 export function createWorldView(options: WorldViewOptions): WorldView {
-  const { parent, map, source, colors, assetsUrl = "", collisionDebug = false } = options;
+  const { parent, map, source, colors, assetsUrl = "", collisionDebug = false, emoteImageUrl } = options;
   const collision = options.collision ?? collisionMapFor(map);
   const { onTap } = options;
-  const scene = new WorldScene({ map, collision, source, colors, assetsUrl, collisionDebug, onTap });
+  const scene = new WorldScene({
+    map,
+    collision,
+    source,
+    colors,
+    assetsUrl,
+    emoteImageUrl,
+    collisionDebug,
+    onTap,
+  });
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent,

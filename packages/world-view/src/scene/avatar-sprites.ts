@@ -3,14 +3,18 @@ import { worldAssetUrl } from "#src/assets/asset-url.ts";
 import { hoveredTarget, type WorldPointer } from "#src/avatar/hover.ts";
 import { avatarAnimationKey } from "#src/avatar/level-animation.ts";
 import { indicatorScale, type ZoomLevel, zoomLevel } from "#src/camera/zoom.ts";
+import { isEmoteArtKey } from "#src/emote/emote-art.ts";
+import { type EmoteFrame, emoteFrame } from "#src/emote/emote-frame.ts";
 import { fetchSheetImage } from "#src/look/fetch-sheet.ts";
 import { DEFAULT_LOOK_KEY, LookCache } from "#src/look/look-cache.ts";
 import { lookKey } from "#src/look/look-key.ts";
+import { FRAME_HEIGHT } from "#src/look/sheet-layout.ts";
 import { SheetLibrary } from "#src/look/sheet-library.ts";
 import { AvatarLabel } from "#src/scene/avatar-labels.ts";
-import { floorDepth, worldDepth } from "#src/scene/depth.ts";
+import { floorDepth, indicatorDepth, worldDepth } from "#src/scene/depth.ts";
 import { DOT_TEXTURE_KEY, ensureDotTexture } from "#src/scene/dot-texture.ts";
 import type { DrawBand } from "#src/scene/draw-band.ts";
+import { emoteTextureKey, smoothEmoteTextures } from "#src/scene/emote-textures.ts";
 import { createCanvasSurface, publishLookTexture, retireLookTexture } from "#src/scene/look-textures.ts";
 import type { NameTags } from "#src/scene/name-tags.ts";
 import { publishReducedWalk, retireReducedWalk } from "#src/scene/reduced-walk-animations.ts";
@@ -24,6 +28,9 @@ const DOT_SIZE_PX = 8;
 const DOT_RING_PX = 12;
 const DOT_LIFT = 16;
 const RING_LAYER = -0.5;
+const EMOTE_DISPLAY_PX = 28;
+const EMOTE_LIFT_PX = 16;
+const HIDDEN_EMOTE: EmoteFrame = { visible: false, scale: 0 };
 
 interface Entry {
   sprite: Phaser.GameObjects.Sprite;
@@ -37,6 +44,8 @@ interface Entry {
   animKey: string;
   waiting: boolean;
   readyAt: number | null;
+  emote: Phaser.GameObjects.Image | undefined;
+  emoteKey: string;
 }
 
 const FADE_IN_MS = 160;
@@ -47,6 +56,7 @@ export class AvatarSprites {
   private readonly presenceTints: Map<string, number>;
   private readonly offlineTint: number;
   private self: number | undefined;
+  private readonly reducedMotion: boolean;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -57,6 +67,7 @@ export class AvatarSprites {
   ) {
     ensureShadowTexture(scene);
     ensureDotTexture(scene);
+    smoothEmoteTextures(scene);
     const sheets = new SheetLibrary((file) => fetchSheetImage(worldAssetUrl(`avatars/${file}`, assetsUrl)));
     this.looks = new LookCache({
       createSurface: createCanvasSurface,
@@ -74,6 +85,7 @@ export class AvatarSprites {
     const tint = (css: string) => Phaser.Display.Color.ValueToColor(css).color;
     this.presenceTints = new Map(Object.entries(colors.presence).map(([state, css]) => [state, tint(css)]));
     this.offlineTint = tint(colors.presence.offline);
+    this.reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
   preload(look: AvatarSnapshot["look"]): void {
@@ -117,6 +129,7 @@ export class AvatarSprites {
         .setVisible(drawn)
         .setAlpha(alpha);
       this.placeDot(entry, a, x, y, scale, near);
+      this.placeEmote(entry, a, x, y, level, now);
       entry.label.update({
         displayName: a.displayName,
         x,
@@ -166,6 +179,36 @@ export class AvatarSprites {
       .setDisplaySize(DOT_RING_PX * scale, DOT_RING_PX * scale);
   }
 
+  private placeEmote(
+    entry: Entry,
+    a: AvatarSnapshot,
+    x: number,
+    y: number,
+    level: ZoomLevel,
+    now: number,
+  ): void {
+    const key = a.emote && isEmoteArtKey(a.emote.key) ? a.emote.key : undefined;
+    const textureKey = key !== undefined ? emoteTextureKey(key) : undefined;
+    const frame =
+      a.emote && textureKey !== undefined && this.scene.textures.exists(textureKey)
+        ? emoteFrame(now - a.emote.at, level, this.reducedMotion)
+        : HIDDEN_EMOTE;
+    if (!frame.visible || textureKey === undefined) {
+      entry.emote?.setVisible(false);
+      return;
+    }
+    entry.emote ??= this.scene.add.image(0, 0, textureKey).setOrigin(0.5, 1);
+    if (entry.emoteKey !== textureKey) {
+      entry.emote.setTexture(textureKey);
+      entry.emoteKey = textureKey;
+    }
+    entry.emote
+      .setVisible(true)
+      .setPosition(x, y - FRAME_HEIGHT - EMOTE_LIFT_PX)
+      .setDisplaySize(EMOTE_DISPLAY_PX * frame.scale, EMOTE_DISPLAY_PX * frame.scale)
+      .setDepth(indicatorDepth("bubble", a.isSelf));
+  }
+
   private syncLook(entry: Entry, a: AvatarSnapshot, now: number, level: ZoomLevel): void {
     if (a.look !== entry.look) {
       entry.look = a.look;
@@ -199,6 +242,8 @@ export class AvatarSprites {
       animKey: "",
       waiting: true,
       readyAt: null,
+      emote: undefined,
+      emoteKey: "",
     };
     this.entries.set(a.shortId, entry);
     return entry;
@@ -210,5 +255,6 @@ export class AvatarSprites {
     entry.dot.destroy();
     entry.ring?.destroy();
     entry.label.destroy();
+    entry.emote?.destroy();
   }
 }

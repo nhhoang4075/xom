@@ -6,6 +6,7 @@ import {
   type ServerMessage,
 } from "@xom/protocol";
 import { MAX_CLIENT_FRAME_BYTES } from "@xom/protocol/codec";
+import type { EmoteKey } from "@xom/world-view/emote";
 import { api } from "#src/lib/api/endpoints.ts";
 import { AckQueue, isAckable } from "#src/lib/world/ack-queue.ts";
 import { reconnectDelay } from "#src/lib/world/backoff.ts";
@@ -97,6 +98,10 @@ export class WorldClient {
 
   move(tick: number, dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean {
     return this.send({ type: "avatar:move", tick, dx, dy });
+  }
+
+  emote(emoteKey: EmoteKey): boolean {
+    return this.send({ type: "emote:send", emoteKey });
   }
 
   setPresence(state: ClientPresenceState): boolean {

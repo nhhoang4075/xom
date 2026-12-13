@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type { Member, Space, TableTennisMatch, UserSummary } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
+import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -28,6 +29,8 @@ import {
 } from "#src/lib/world/change-position-state.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
+import { emoteSendAllowed } from "#src/lib/world/emote-rate.ts";
+import { emoteKeyForCode } from "#src/lib/world/emote-shortcut.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
@@ -480,6 +483,22 @@ export default function SpacePage() {
       clearInterval(timer);
     };
   }, [heldKeys, tickRunner, model]);
+  const emoteSentAt = useRef<number | null>(null);
+  const sendEmote = useCallback((emoteKey: EmoteKey) => {
+    const now = performance.now();
+    if (!emoteSendAllowed(emoteSentAt.current, now)) return;
+    if (clientRef.current?.emote(emoteKey)) emoteSentAt.current = now;
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const emoteKey = emoteKeyForCode(e.code);
+      if (!emoteKey || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
+      sendEmote(emoteKey);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sendEmote]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "KeyH" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -735,6 +754,7 @@ export default function SpacePage() {
               changePositionError={changePositionError}
               changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
               inZone={zoneId !== null}
+              onEmote={sendEmote}
             />
           }
           panel={
