@@ -426,10 +426,7 @@ export default function SpacePage() {
       onMessage: (msg) => {
         if (msg.type === "space:snapshot") updateFocusSession(msg.self.focusSession);
         if (msg.type === "focus:started") updateFocusSession(msg.focusSession);
-        if (
-          msg.type === "focus:ended" &&
-          focusSessionRef.current?.focusSessionId === msg.focusSessionId
-        ) {
+        if (msg.type === "focus:ended" && focusSessionRef.current?.focusSessionId === msg.focusSessionId) {
           updateFocusSession(null);
           toastRef.current.info(focusSessionSummary(msg.focusedMinutes));
         }
