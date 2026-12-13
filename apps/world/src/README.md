@@ -26,7 +26,7 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | `fact-writer.ts` | `FactWriter`: an in-memory queue of facts flushed to Postgres in batches. |
 | `zone-left-publisher.ts` | Publishes `zone.left` from committed visits and clears the pending flag after publish succeeds. The next flush or World restart retries pending visits with the same BusEvent ID. Postgres writes continue while a publication is in flight. |
 | `wallet-sync.ts` | Routes `wallet.changed` as `wallet:changed` to the user's joined connections across spaces or all joined connections in the fund's space, using the wallet owner ID. Remembers handled BusEvent IDs in memory for the activity stream's retention period so redelivery does not repeat the notification. |
-| `focus-bus.ts` | Emits `focus.started` and `focus.ended` BusEvents after `FactWriter` commits a batch, and publishes `focus.ended` after stale-session recovery. |
+| `focus-bus.ts` | Emits `focus.started` and `focus.ended` BusEvents after `FactWriter` commits a batch, each with up to 3 deduplicated attempts under one `busEventId`, and publishes `focus.ended` after stale-session recovery. |
 | `logger.ts` | `Logger` port and the console logger (prefix `[world]`). |
 | `config/` | Startup configuration (`README.md` in that folder). |
 

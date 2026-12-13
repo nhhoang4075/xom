@@ -1,6 +1,6 @@
 import type { ClientMessage } from "@xom/protocol/realtime";
 import type { MentionMember } from "#src/rules/chat-mentions.ts";
-import type { Rhythm } from "#src/rules/focus.ts";
+import { focusCheckPending, type Rhythm } from "#src/rules/focus.ts";
 import { can } from "#src/rules/permissions.ts";
 import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
 import { bufferMove, clearInputs, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
@@ -370,7 +370,7 @@ export class SpaceSim {
     return Boolean(
       tracker &&
         tracker.focusSessionId === focusSessionId &&
-        tracker.state.status === "checking" &&
+        focusCheckPending(tracker.state) &&
         tracker.pendingCheckId === checkId,
     );
   }

@@ -111,6 +111,10 @@ export function focusNextDeadline(s: FocusState): number | null {
   }
 }
 
+export function focusCheckPending(s: FocusState): boolean {
+  return s.status === "checking" || (s.status === "disconnected" && s.checkSentAt !== null);
+}
+
 export function focusAdvance(s: FocusState, now: number): FocusState {
   let cur = s;
   for (let i = 0; i < 4; i++) {
@@ -125,7 +129,7 @@ function advanceOnce(s: FocusState, now: number): FocusState {
   if (s.status === "ended") return s;
   const maxAt = s.startedAt + FOCUS_MAX_MS;
   if (s.status === "disconnected") {
-    if (now >= s.disconnectedAt + FOCUS_DISCONNECT_GRACE_MS) {
+    if (now > s.disconnectedAt + FOCUS_DISCONNECT_GRACE_MS) {
       const end = s.checkSentAt !== null ? Math.min(s.disconnectedAt, s.lastConfirmedAt) : s.disconnectedAt;
       return {
         status: "ended",
@@ -168,7 +172,8 @@ export function focusApply(state: FocusState, e: FocusEvent): FocusState {
         };
       if (s.status === "checking") return { status: "active", startedAt: s.startedAt, lastConfirmedAt: e.t };
       if (s.status === "active") return { ...s, lastConfirmedAt: e.t };
-      return s;
+      if (s.checkSentAt === null || e.t >= s.checkSentAt + FOCUS_CHECK_TIMEOUT_MS) return s;
+      return { ...s, lastConfirmedAt: e.t, checkSentAt: null };
     case "stop":
       return {
         status: "ended",
