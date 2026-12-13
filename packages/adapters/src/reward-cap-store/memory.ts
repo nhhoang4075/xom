@@ -59,11 +59,16 @@ export class MemoryRewardCapStore implements RewardCapStore {
     if (counter.retained) this.write(counter.retained, value, now);
   }
 
+  async readReceipt(key: string): Promise<number | null> {
+    return this.activeEntry(key, this.clock.now().getTime())?.value ?? null;
+  }
+
   async reserve(
-    { receipt, count, coins }: RewardCapReservation,
+    { receipt, count, coins, expiresAtMs }: RewardCapReservation,
     calculate: CalculateCappedCoins,
-  ): Promise<{ coins: number; replayed: boolean }> {
+  ): Promise<{ coins: number; replayed: boolean } | null> {
     const now = this.clock.now().getTime();
+    if (expiresAtMs !== undefined && now >= expiresAtMs) return null;
     if (now >= this.pruneAtMs) {
       for (const [key, entry] of this.entries) {
         if (now >= entry.expiresAtMs) this.entries.delete(key);

@@ -197,6 +197,7 @@ describe("reward engine (F-ECO-02, F-GAM-02)", () => {
       clock,
       eventBus: new MemoryEventBus(),
       capStore: new MemoryRewardCapStore(clock),
+      logger: { info() {}, warn() {}, error() {} },
     };
     const owner = await makeUser(deps.db, "dip_owner");
     const member = await makeUser(deps.db, "dip_member");
