@@ -242,7 +242,7 @@
    "name": "pantry-radio",
    "item": "radio",
    "tx": 4,
-   "ty": 27,
+   "ty": 26,
    "dir": "down",
    "zone": "pantry"
   }

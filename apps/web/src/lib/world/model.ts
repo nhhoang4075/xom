@@ -6,6 +6,8 @@ import {
   builtInDoorGates,
   ClockSync,
   coffeeRadioDistance,
+  coffeeRadioDrawnReach,
+  coffeeRadioReaches,
   type DoorGate,
   type DoorHooks,
   type DoorZoneSubject,
@@ -17,7 +19,6 @@ import {
   type PathPoint,
   type PongReading,
   pathContext,
-  RADIO_INTERACTION_PX,
   type SimMap,
   syncDoors,
   zoneAtFoot,
@@ -409,8 +410,9 @@ export class WorldModel {
     const items = nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, elevation);
     const radio = this.coffeeRadio;
     if (this.role !== "guest" && radio && this.radioAction) {
-      const distancePx = coffeeRadioDistance(radio, { x, y, zoneId: me.zoneId, elevation });
-      if (distancePx <= RADIO_INTERACTION_PX) items.push({ ...this.radioAction, distancePx });
+      const feet = { x, y, zoneId: me.zoneId, elevation };
+      if (coffeeRadioReaches(radio, feet, coffeeRadioDrawnReach()))
+        items.push({ ...this.radioAction, distancePx: coffeeRadioDistance(radio, feet) });
     }
     return items.sort((a, b) => a.distancePx - b.distancePx).slice(0, MAX_NEARBY_INTERACTABLES);
   }

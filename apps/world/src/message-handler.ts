@@ -1,4 +1,4 @@
-import { coffeeRadioDistance, RADIO_INTERACTION_PX } from "@xom/core/sim";
+import { coffeeRadioDrawnReach, coffeeRadioReaches } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
@@ -130,7 +130,7 @@ export function createMessageHandler({
         const item = rt.sim.itemOf(msg.spaceItemId);
         if (!item) return reject(conn, msg.type, "not_found", ref);
         const avatar = rt.sim.avatarOf(conn.userId);
-        if (!avatar || conn.role === "guest" || coffeeRadioDistance(item, avatar) > RADIO_INTERACTION_PX)
+        if (!avatar || conn.role === "guest" || !coffeeRadioReaches(item, avatar, coffeeRadioDrawnReach()))
           return reject(conn, msg.type, "forbidden", ref);
         const saved = await setCoffeeRadio({ db }, conn.spaceId, msg.spaceItemId, desired.playing, now);
         if (!saved) return reject(conn, msg.type, "not_found", ref);

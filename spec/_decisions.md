@@ -1228,6 +1228,13 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the ui chat, 13/12/2026 ("Chọn A, làm đi, rồi đặt radio lên cái bàn ở pantry").
 - **Reason:** the radio had no picture and stood on the bare floor; on the table it reads as part of the coffee corner.
 
+## Coffee radio home tile is the table tile (project owner decided 14/12/2026)
+
+- **Original:** the radio is at tile (4,27) (the floor tile below the round table) and the sprite is drawn lifted 42 px to look like it stands on the table.
+- **Decided:** the radio is at tile (4,26), the tile of the round table itself, with a 10 px lift. Existing spaces are moved by migration `0032` (only a built-in radio still at (4,27)).
+- **Who:** project owner in the ui chat, 14/12/2026 ("sao k đặt nó trên ô đúng của cái mặt bàn? mà lại đặt nó dưới đất? cái đấy mới là cái cần sửa").
+- **Reason:** the stored tile should be where the radio visibly is; a large hidden lift on the wrong tile made the drawing page and the game disagree.
+
 ## Coffee radio volume is the same across the zone (project owner decided 13/12/2026)
 
 - **Original:** `spec/01-product.md` F-GAM-10: synchronised background music, louder when standing close (gain fell linearly to 0 at 8 tiles).

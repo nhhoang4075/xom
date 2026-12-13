@@ -60,7 +60,7 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
         ty: 3,
         zoneKey: "meeting-b",
       },
-      { ...common, templateObjectKey: "pantry-radio", itemKey: "radio", tx: 4, ty: 27, zoneKey: "pantry" },
+      { ...common, templateObjectKey: "pantry-radio", itemKey: "radio", tx: 4, ty: 26, zoneKey: "pantry" },
     ]);
   });
 

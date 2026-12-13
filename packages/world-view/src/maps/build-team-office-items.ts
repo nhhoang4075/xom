@@ -31,6 +31,7 @@ export interface ExportedPiece {
 
 export interface ExportedItem {
   key: string;
+  virtual?: boolean;
   sortY?: number;
   elevation?: number;
   at: { x: number; y: number };
