@@ -1196,3 +1196,10 @@ Issue #297 (F-COL-07).
 - **Decided:** others' bubbles use `surface` with a 1 px `border` (your own stay on `accent-soft`). `surface-hover` and `surface-pressed` are also one step darker so hovered rows no longer blend into the panel.
 - **Who:** project owner in the ui chat, 13/12/2026 ("giữ bubble trắng").
 - **Reason:** `surface-hover` looked almost the same as the tab background.
+
+## Room-scoped question-mark map ping (#401)
+
+- **Original:** map and Minimap selections are movement targets; there is no separate warning marker.
+- **Decided:** a separate one-shot mode shows a question mark at a point in the sender's room, for joined occupants only. Display for three seconds, at most one per second per sender. Preserve normal movement and zoom, and omit sound and persistence in this version.
+- **Approval:** Biên confirmed the agreed behavior on 13/12/2026.
+- **Reason:** warn nearby people without starting a walk, targeting a person, or exposing activity outside the room.
