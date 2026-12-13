@@ -1189,3 +1189,10 @@ Issue #297 (F-COL-07).
 - **Decided:** the view switch uses icons (names kept as accessible labels); the modes are "Ưu tiên độ nét" / "Ưu tiên độ mượt" with icons, also in device settings; screen shares, including your own, are tiles in the grid and the spotlight; a long share name is cut with an ellipsis instead of stretching the tile.
 - **Who:** project owner in the ui chat, 13/12/2026.
 - **Reason:** shorter chrome, clearer mode names, and the share was invisible in the grid and for the person sharing.
+
+## Other people's chat bubbles: white with a hairline border (project owner decided 13/12/2026)
+
+- **Original:** `spec/10-ui.md` chat bubbles: others left-aligned on `surface-hover`.
+- **Decided:** others' bubbles use `surface` with a 1 px `border` (your own stay on `accent-soft`). `surface-hover` and `surface-pressed` are also one step darker so hovered rows no longer blend into the panel.
+- **Who:** project owner in the ui chat, 13/12/2026 ("giữ bubble trắng").
+- **Reason:** `surface-hover` looked almost the same as the tab background.
