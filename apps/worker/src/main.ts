@@ -1,9 +1,17 @@
-import { createEventBus, createJobQueue, createRewardCapStore, randomIds, wallClock } from "@xom/adapters";
+import {
+  createEventBus,
+  createJobQueue,
+  createObjectStore,
+  createRewardCapStore,
+  randomIds,
+  wallClock,
+} from "@xom/adapters";
 
 import { createDb } from "@xom/db";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
+import { startFileCleanup } from "#src/jobs/file-cleanup.ts";
 import { startGatheringCloseJob } from "#src/jobs/gathering-close.ts";
 import { repeatsCleanup, startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
 import { startRewardCleanup } from "#src/jobs/reward-cleanup.ts";
@@ -15,6 +23,7 @@ const { db, close } = createDb(config.databaseUrl);
 const bus = createEventBus(process.env);
 const jobQueue = createJobQueue(process.env);
 const capStore = createRewardCapStore(process.env, wallClock);
+const objectStore = createObjectStore(process.env, wallClock);
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
   consoleLogger.warn("EVENT_BUS=memory: only events published inside this process are seen");
 
@@ -37,6 +46,12 @@ const idempotencyCleanupHandle = await startIdempotencyCleanup(
   consoleLogger,
   repeatsCleanup(config.appEnv),
 );
+const fileCleanupHandle = await startFileCleanup(
+  jobQueue,
+  { db, clock: wallClock, objectStore },
+  consoleLogger,
+  repeatsCleanup(config.appEnv),
+);
 console.log(`worker started as ${config.consumerName} (APP_ENV=${config.appEnv})`);
 
 // One bad event must never take the worker down: log and keep consuming.
@@ -56,6 +71,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
       handle.stop(),
       gatheringCloseHandle.stop(),
       idempotencyCleanupHandle.stop(),
+      fileCleanupHandle.stop(),
       rewardCleanupHandle.stop(),
     ]);
     await bus.close?.(); // closes the Redis connection (the in-memory bus has none)

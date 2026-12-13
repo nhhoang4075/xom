@@ -1090,3 +1090,16 @@ Issue #297 (F-COL-07).
 - **Gravity, different from the issue (also approved 12/12/2026):** #329 gives a constant `GRAVITY = 14` per tick and a peak height of about 180. Those two numbers cannot both hold, because a shot flies 13 to 35 ticks and a gravity of 14 would lift the ball to more than 1,000 units. Each shot therefore takes the gravity that gives its apex (150 for a normal shot, 70 for a smash) over its flight time, so the arc always clears the net, lands once on the opponent's half, and stays under 180.
 - **Web (#330, approved by the project owner on 12/12/2026 and built in #334):** Space, Up or W swing (a held Left/Right adds a spin of ±0.6); on touch a flick up of 24 px within 180 ms swings with spin = sideways distance / 80, a tap serves, and touch devices get a 44 px swing button; the ball is lifted by up to 22 px with its height, over a shadow on the table; a ring marks each bounce; a chip shows the rally from 3 returns. The ±0.6 key spin is not in the issue.
 - **Reason:** the game feels flat with a single speed and an automatic serve; timing and spin give it depth without punishing new players (a missed timing still returns the ball).
+
+## Document cabinet: a permission action for restore (project owner approved 12/12/2026)
+
+- **Original:** §4.9 of `02-domain.md` says Owner/Admin can restore a soft-deleted file within 30 days, and `05-api.md` gives `restoreFile` and `listSpaceFiles?deleted=true` to owner/admin. The permission table, whose action codes must match `PERMISSION_ACTIONS`, has no action for it.
+- **Decision** (proposed by Bảo in #316, approved by nhhoang4075 on 12/12/2026): add `file.restore` (Owner ✅, Admin ✅, Member ❌, Guest ❌) to the table and to `PERMISSION_ACTIONS`; `restoreFile` and the trash list check it.
+- **Reason:** the rule is already in §4.9; only the table row is missing. Reusing `file.hide` would give the same people but a name that says something else, and the two could drift apart later.
+
+## Document cabinet: the worker purges expired files (job requested in the #316 review; project owner approved the files writer exception 12/12/2026)
+
+- **Original:** `06-data.md` §6 says a worker job deletes the object and the row of files soft-deleted more than 30 days ago and of uploads left without `completed_at` for more than 24 hours, while §2 and `03-architecture.md` §5 named only api as the writer of `files`.
+- **Changed to:** the #316 review asked for that job in `apps/worker/src/jobs/`. The worker is a second writer of `files` for that delete only, through `packages/services/src/files/file-cleanup.ts`, listed with the other exceptions in 06 §3 and 03 §5.
+- **Who decided:** Job requested in the #316 review; the project owner approved the files writer exception on 12/12/2026.
+- **Reason:** without the job, expired rows count against the space quota forever and their objects stay in R2.
