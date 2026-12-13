@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { DEFAULT_DEVICE_SETTINGS, DeviceSettings } from "@xom/protocol";
 import {
+  DEFAULT_RADIO_VIDEO_ID,
   radioDrift,
   radioErrorText,
   radioGain,
   radioOffset,
+  radioVideoId,
   youtubeVideoId,
 } from "#src/lib/world/radio-playback.ts";
 
@@ -52,4 +54,12 @@ test("an embed refused by the video owner gets its own message", () => {
   expect(radioErrorText(101)).toBe("Video nhạc không cho phát ngoài YouTube");
   expect(radioErrorText(100)).toBe("Không tìm thấy video nhạc");
   expect(radioErrorText("load")).toBe("Không tải được nhạc");
+});
+
+test("the radio plays the default video until the deployment sets another link", () => {
+  expect(DEFAULT_RADIO_VIDEO_ID).toBe("9kzE8isXlQY");
+  expect(radioVideoId(undefined)).toBe(DEFAULT_RADIO_VIDEO_ID);
+  expect(radioVideoId("  ")).toBe(DEFAULT_RADIO_VIDEO_ID);
+  expect(radioVideoId("https://youtu.be/dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
+  expect(radioVideoId("https://example.com/song")).toBeNull();
 });

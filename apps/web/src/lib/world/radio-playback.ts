@@ -15,6 +15,12 @@ export function radioDrift(current: number, target: number, duration: number): n
 
 const VIDEO_ID = /^[\w-]{11}$/;
 
+export const DEFAULT_RADIO_VIDEO_ID = "9kzE8isXlQY";
+
+export function radioVideoId(value: string | undefined): string | null {
+  return value?.trim() ? youtubeVideoId(value) : DEFAULT_RADIO_VIDEO_ID;
+}
+
 export function youtubeVideoId(value: string | undefined): string | null {
   const text = value?.trim();
   if (!text) return null;

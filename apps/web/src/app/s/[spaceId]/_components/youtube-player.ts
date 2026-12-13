@@ -1,6 +1,6 @@
-import { youtubeVideoId } from "#src/lib/world/radio-playback.ts";
+import { radioVideoId } from "#src/lib/world/radio-playback.ts";
 
-export const COFFEE_RADIO_VIDEO_ID = youtubeVideoId(process.env.NEXT_PUBLIC_COFFEE_RADIO_YOUTUBE_URL);
+export const COFFEE_RADIO_VIDEO_ID = radioVideoId(process.env.NEXT_PUBLIC_COFFEE_RADIO_YOUTUBE_URL);
 
 export const YT_PLAYING = 1;
 export const YT_BUFFERING = 3;

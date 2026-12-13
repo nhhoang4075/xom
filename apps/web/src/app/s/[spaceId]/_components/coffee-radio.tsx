@@ -162,7 +162,7 @@ export function CoffeeRadio({
     !on || !audible
       ? null
       : !COFFEE_RADIO_VIDEO_ID
-        ? "Radio chưa có link nhạc"
+        ? "Link nhạc của radio không hợp lệ"
         : error !== null
           ? radioErrorText(error)
           : null;

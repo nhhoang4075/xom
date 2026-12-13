@@ -17,7 +17,7 @@ Purpose: the browser side of the realtime world that has no React or DOM: socket
 | File | Role | Non-obvious knowledge |
 | --- | --- | --- |
 | `assets-url.ts` | `ASSETS_URL` | `parseAssetsUrl(process.env.NEXT_PUBLIC_ASSETS_URL)`; throws at module load on a non-https value. Passed to `createWorldView`, `createLookComposer` and `readSwatch` as `assetsUrl`. |
-| `radio-playback.ts` | Coffee radio math | `radioGain` fades to zero at eight tiles; `radioOffset` and `radioDrift` keep the shared start time across loops; `youtubeVideoId` accepts watch, youtu.be, embed, shorts and live links or a bare id, and rejects other hosts. |
+| `radio-playback.ts` | Coffee radio math | `radioGain` fades to zero at eight tiles; `radioOffset` and `radioDrift` keep the shared start time across loops; `youtubeVideoId` accepts watch, youtu.be, embed, shorts and live links or a bare id, and rejects other hosts; `radioVideoId` falls back to `DEFAULT_RADIO_VIDEO_ID` when the setting is unset. |
 | `map-controls.ts`, `world-colors.ts`, `world-view-source.ts`, `chat-error.ts` | View helpers | |
 
 ## Testing
