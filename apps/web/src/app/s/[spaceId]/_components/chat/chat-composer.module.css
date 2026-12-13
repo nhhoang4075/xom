@@ -7,7 +7,7 @@
   margin: var(--xom-space-2) var(--xom-space-3) var(--xom-space-3);
   padding: var(--xom-space-1) var(--xom-space-1) var(--xom-space-1) var(--xom-space-3);
   border: 1px solid var(--xom-color-border-control);
-  border-radius: var(--xom-radius-xl);
+  border-radius: var(--xom-radius-md);
   background: var(--xom-color-surface);
 }
 
