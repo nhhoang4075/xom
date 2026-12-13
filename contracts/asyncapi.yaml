@@ -6534,6 +6534,38 @@ components:
         - spaceItemId
         - userItemId
         - createdAt
+    PurchaseRadioDiscRequest:
+      type: object
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        confirmedPrice:
+          type: integer
+          minimum: 1
+          maximum: 500
+      required:
+        - spaceId
+        - discId
+        - confirmedPrice
+      additionalProperties: false
+    PurchaseRadioDiscResponse:
+      type: object
+      properties:
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        alreadyOwned:
+          type: boolean
+      required:
+        - discId
+        - alreadyOwned
     PurchaseResult:
       oneOf:
         - type: object
@@ -6753,6 +6785,59 @@ components:
         - completed
         - t
       description: Quest/build progress changed. Coalesced to at most once every 5 seconds per quest (proposed).
+    RadioDisc:
+      type: object
+      properties:
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        title:
+          type: string
+        artist:
+          type: string
+        price:
+          type: integer
+          minimum: 1
+          maximum: 500
+        previewDurationMs:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 20000
+        owned:
+          type: boolean
+      required:
+        - discId
+        - title
+        - artist
+        - price
+        - previewDurationMs
+        - owned
+    RadioDiscAudio:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - url
+        - expiresAt
+    RadioDiscCatalog:
+      type: object
+      properties:
+        canPurchase:
+          type: boolean
+        discs:
+          type: array
+          items:
+            $ref: "#/components/schemas/RadioDisc"
+      required:
+        - canPurchase
+        - discs
     ReactionAddedBusEvent:
       type: object
       properties:

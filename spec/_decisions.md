@@ -1242,3 +1242,10 @@ Issue #297 (F-COL-07).
 - **Owner adjustments:** derive the 10-second to 15-minute duration on the server from MP3 frame metadata or MP4 `mvhd`, not the browser. Private playback URLs last one hour so byte-range reads do not expire mid-track. The upload URL lasts five minutes. Preserve the current track and playhead across edits where possible; deleting the current track advances to its successor.
 - **Who:** [Hoàng's approval on #322](https://github.com/nhhoang4075/xom/issues/322#issuecomment-7674927793).
 - **Reason:** keep per-xóm playlists private and synchronized, and prevent incorrect client durations and expired playback URLs from breaking shared playback.
+
+## Premium radio discs (project owner approved 13/12/2026)
+
+- **Original:** the xóm fund could only pay for items, recorder fees and construction projects. The radio plays the bundled track and Owner/Admin uploads (#322); nothing on the radio is sold.
+- **Decided:** add F-ECO-10. A curated premium catalog with a separate preview of up to 20 seconds. A current Owner/Admin buys a disc with the xóm fund under the 500 Xu direct-purchase ceiling, and the xóm owns it. The same disc never charges the same xóm twice. Ordinary uploads and the bundled track stay free. Catalog entries and prices are not approved by this decision; keep sales empty until assets and music rights are verified.
+- **Who:** project owner nhhoang4075, 13/12/2026, on #429 (confirmed in the project chat: "Tôi đồng ý 429 mà").
+- **Reason:** shared ownership matches the shared radio and avoids charging each listener for the same xóm playback.

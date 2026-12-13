@@ -76,7 +76,7 @@ Each table is written by only one app; other apps read or send a `BusEvent`, exc
 
 | App | Writes |
 |---|---|
-| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `board_pages`, `whiteboard_libraries`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions`, `radio_tracks` |
+| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `board_pages`, `whiteboard_libraries`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions`, `radio_tracks`, `radio_discs` (seed only, no write API), `radio_disc_unlocks` |
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks`, `recordings` |
 | collab | `collab_docs`, `collab_reward_updates` |
 | worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only); `files` (DELETE of expired rows only, 06 §6); `radio_tracks` (DELETE of rows soft-deleted more than 30 days ago only) |

@@ -189,6 +189,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-ECO-07 | P1 | Wearables for characters bought with personal Xu | One appearance layer; bought once, usable forever | F-WLD-17 |
 | F-ECO-08 | P1 | Thanks: give 3 Xu to someone who helped you (with a file if any) | Only when the two were in the same zone within the last 5 minutes; receives 10, gives 5 times/day, each pair 2 times/day | F-ECO-02 |
 | F-ECO-09 | P1 | Storing items into the xóm storage, placing them again later; no reselling | Stored items occupy no placement slot | F-ECO-04 |
+| F-ECO-10 | P2 | Premium radio discs: Owner/Admin buy a curated disc for the xóm radio with the fund; members preview a short clip; the xóm owns the disc | One disc charges a xóm only once, even when buy is pressed twice because of lag; the server decides the price (1–500 Xu), membership and balance; preview ≤ 20 s; only discs with confirmed music rights go on sale | F-ECO-04, F-GAM-10 |
 
 ### 4.10 Gamification (GAM)
 
