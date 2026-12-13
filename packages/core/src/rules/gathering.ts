@@ -1,4 +1,4 @@
-import { MINUTE_MS } from "./time.ts";
+import { DAY_MS, MINUTE_MS } from "./time.ts";
 
 export interface ZoneVisitInput {
   userId: string;
@@ -22,6 +22,8 @@ export const GATHERING_DEFAULTS: GatheringOptions = {
   reconnectGapMs: 2 * MINUTE_MS,
   memberMinMs: 30 * MINUTE_MS,
 };
+
+export const GATHERING_CHECK_WINDOW_MS = 5 * DAY_MS;
 
 export interface DetectedGathering {
   zoneId: string;

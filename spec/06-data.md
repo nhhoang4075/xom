@@ -297,4 +297,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.20 (12/12/2026): `recordings` for the recorder (F-MED-11) (`0024_recordings`): table, writers (world; api `deleted_at`; worker cleanup), 30-day retention (project owner approved, see `_decisions.md`).
 - v0.21 (13/12/2026): recordings maximum duration changes from 12 hours to 2 hours (`0024_recordings`; project owner decided, see `_decisions.md`).
 - v0.22 (13/12/2026): `focus_sessions.rhythm_segments` and `focus_sessions.last_seen_at` let a world restart count work across rhythm changes up to the last-seen time (`0025_focus_session_rhythm_history`), and `focus_sessions.ended_bus_pending` retains unpublished `focus.ended` events across a world restart (`0026_focus_ended_bus_pending`), implementing the existing reward delivery rule in §3 (see `_decisions.md`).
-- v0.23 (12/12/2026): gathering checks back off on initial read failures and expire before Redis cap receipts (see `_decisions.md`).
+- v0.23 (13/12/2026): gathering checks back off on initial read failures and expire before Redis cap receipts (see `_decisions.md`).

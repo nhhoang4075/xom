@@ -23,7 +23,6 @@ const { users } = schema;
 export const DAILY_CAP_TTL_SECONDS = 48 * 3600;
 export const WEEKLY_CAP_TTL_SECONDS = 8 * 24 * 3600;
 const REWARD_RETENTION_SECONDS = (BUS_RETENTION_MS + DAY_MS) / 1000;
-export const GATHERING_CHECK_WINDOW_MS = 5 * DAY_MS;
 
 export type RewardEngineDeps = Pick<Deps, "db" | "clock" | "ids" | "eventBus"> & {
   capStore: RewardCapStore;

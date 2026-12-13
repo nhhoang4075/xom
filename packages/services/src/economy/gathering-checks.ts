@@ -1,9 +1,9 @@
 import type { Logger } from "@xom/core/ports/logger";
-import { GATHERING_DEFAULTS } from "@xom/core/rules";
+import { GATHERING_CHECK_WINDOW_MS, GATHERING_DEFAULTS } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import { and, asc, eq, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { closeEndedGatherings } from "#src/economy/gathering-rewards.ts";
-import { GATHERING_CHECK_WINDOW_MS, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
+import type { RewardEngineDeps } from "#src/economy/reward-engine.ts";
 
 const { gatheringChecks, zoneVisits } = schema;
 const RETRY_DELAY_MS = 5_000;

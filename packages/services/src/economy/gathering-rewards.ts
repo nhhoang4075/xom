@@ -1,5 +1,6 @@
 import {
   detectGatherings,
+  GATHERING_CHECK_WINDOW_MS,
   GATHERING_DEFAULTS,
   REWARD_RULES,
   rewardIdempotencyKey,
@@ -8,11 +9,7 @@ import {
 import { schema } from "@xom/db";
 import { and, desc, eq, gt, gte, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
 import { rewardGatheringContributions } from "#src/economy/collab-rewards.ts";
-import {
-  applyCappedReward,
-  GATHERING_CHECK_WINDOW_MS,
-  type RewardEngineDeps,
-} from "#src/economy/reward-engine.ts";
+import { applyCappedReward, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
 
 const { gatheringMembers, gatherings, spaceMembers, zones, zoneVisits } = schema;
 const gatheringCoins = REWARD_RULES.gathering.coins ?? 0;
