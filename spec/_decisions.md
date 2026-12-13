@@ -1213,7 +1213,9 @@ Issue #297 (F-COL-07).
 - [Owner decision on #373](https://github.com/nhhoang4075/xom/issues/373#issuecomment-7670154914) — use `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` in shortcut order. Microsoft Fluent Emoji 3D images look better and give the picker and avatar the same appearance across devices.
 - Keep F-WLD-12 at one send per person per second. World rejects unknown keys with `validation_failed`. Custom sets still wait for F-GAM-01.
 
+## Premium radio discs (project owner approved 13/12/2026)
 
-## Premium discs are separate from ordinary radio uploads (13/12/2026)
-
-Biên reported Hoàng's verbal approval to proceed with the #429 proposal. The shared pantry radio keeps the default track and ordinary Owner/Admin uploads. Introduce a curated premium catalog, a separate preview of up to 20 seconds, and a shared entitlement bought with the xóm fund by a current Owner/Admin under the 500 Xu direct-purchase ceiling. Shared ownership matches the shared radio and avoids charging individual listeners for the same xóm playback. No existing free track is converted to a sale. Catalog entries and prices are not approved by this decision; keep sales empty until assets and rights are verified.
+- **Original:** the xóm fund could only pay for items, recorder fees and construction projects. The radio plays the bundled track and Owner/Admin uploads (#322); nothing on the radio is sold.
+- **Decided:** add F-ECO-10. A curated premium catalog with a separate preview of up to 20 seconds. A current Owner/Admin buys a disc with the xóm fund under the 500 Xu direct-purchase ceiling, and the xóm owns it. The same disc never charges the same xóm twice. Ordinary uploads and the bundled track stay free. Catalog entries and prices are not approved by this decision; keep sales empty until assets and music rights are verified.
+- **Who:** project owner nhhoang4075, 13/12/2026, on #429 (confirmed in the project chat: "Tôi đồng ý 429 mà").
+- **Reason:** shared ownership matches the shared radio and avoids charging each listener for the same xóm playback.

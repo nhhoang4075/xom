@@ -226,6 +226,8 @@ A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 �
 | Idempotency | Header `Idempotency-Key` (a UUID the client generates for each press) → `purchase:{key}`; resending the same key returns the old result |
 | Recorder | 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
 
+**Premium radio discs (F-ECO-10).** The built-in pantry station and ordinary uploads remain free. Only the project-curated catalog contains premium discs, and the project must confirm the music rights before sale. Current members can preview a separately clipped recording of at most 20 seconds without affecting the shared station. Only current Owner/Admin may spend the xóm fund on the disc, at an authoritative price of 1–500 Xu. Ownership belongs to the xóm, not the buyer. The same disc cannot charge the same xóm twice; membership, balance, current price and availability are server decisions. Once playlist support is wired, adding or removing an owned disc does not charge again, and adding it leaves the playing track uninterrupted.
+
 ### 3.9 Voting
 
 | Rule | Value |
@@ -653,8 +655,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.2 | 12/12/2026 | §2.1–2.2: Owner/Admin may target a locked zone with `zone:unlock` from outside; the message without `zoneId` still targets the sender's current zone (coordinator decided, see `_decisions.md`) |
 | 1.3 | 12/12/2026 | §4.3: a locked zone with remaining occupants unlocks when none of them may unlock; the empty-zone reason remains `emptied` (project owner decided, see `_decisions.md`) |
 | 1.4 | 12/12/2026 | Permission table: `file.restore` (Owner/Admin) for the restore rule already in §4.9 (approved by the project owner, see `_decisions.md`) |
-
-
-### Premium radio discs
-
-The built-in pantry station and ordinary uploads remain free. Only the project-curated catalog contains premium discs, and the project must confirm the music rights before sale. Current members can preview a separately clipped recording of at most 20 seconds without affecting the shared station. Only current Owner/Admin may spend the xóm fund on the disc, at an authoritative price of 1–500 Xu. Ownership belongs to the xóm, not the buyer. The same disc cannot charge the same xóm twice; membership, balance, current price and availability are server decisions. Once playlist support is wired, adding or removing an owned disc does not charge again, and adding it leaves the playing track uninterrupted.
+| 1.5 | 13/12/2026 | §3.8: premium radio discs bought with the xóm fund (F-ECO-10, #429; project owner approved, see `_decisions.md`) |
