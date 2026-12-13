@@ -160,6 +160,34 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
     if (ping?.type === "connection:ping") expect(Number.isInteger(ping.clientT)).toBe(true);
   });
 
+  test("the ping timer starts when the socket opens, not when it is created", async () => {
+    const realSetInterval = globalThis.setInterval;
+    const pingTimers: number[] = [];
+    let opened = false;
+    const openedAtRegistration: boolean[] = [];
+    (globalThis as { setInterval: unknown }).setInterval = ((handler: () => void, ms?: number) => {
+      pingTimers.push(ms ?? 0);
+      openedAtRegistration.push(opened);
+      return realSetInterval(handler, ms);
+    }) as typeof setInterval;
+    try {
+      client = new WorldClient(SPACE_ID, { onMessage: () => {}, onPong: () => {}, onStatus: () => {} });
+      client.start();
+      await waitForSocket(1);
+      const ws = FakeSocket.instances.at(-1);
+      if (!ws) throw new Error("socket was not created");
+      expect(pingTimers).toEqual([]);
+      ws.readyState = FakeSocket.OPEN;
+      opened = true;
+      ws.onopen?.();
+      expect(pingTimers).toEqual([1000]);
+      expect(openedAtRegistration).toEqual([true]);
+      expect(sentMessages(ws).filter((m) => m.type === "connection:ping")).toHaveLength(1);
+    } finally {
+      (globalThis as { setInterval: unknown }).setInterval = realSetInterval;
+    }
+  });
+
   test("a pong is passed to onPong with the receive time and not to onMessage", async () => {
     const pongs: { clientT: number; late: number }[] = [];
     const messages: string[] = [];
@@ -251,6 +279,55 @@ describe("WorldClient ack queue, resend and stop (spec/04 §2, §4)", () => {
     const resent = sentMessages(ws2).filter((m) => m.type === "zone:lock");
     expect(resent).toHaveLength(1);
     expect(resent[0]?.type === "zone:lock" ? resent[0].clientMsgId : undefined).toBe(cid);
+  });
+
+  test("unstuck goes through the ack queue and is resent until acked", async () => {
+    let clock = 1_000;
+    client = new WorldClient(
+      SPACE_ID,
+      { onMessage: () => {}, onPong: () => {}, onStatus: () => {} },
+      { now: () => clock },
+    );
+    client.start();
+    await waitForSocket(1);
+    const ws = FakeSocket.instances.at(-1);
+    if (!ws) throw new Error("socket missing");
+    ws.readyState = FakeSocket.OPEN;
+    ws.onopen?.();
+    ws.onmessage?.({ data: serverFrame(snapshot()) });
+
+    const clientMsgId = "0198a000-0000-7000-8000-0000000000c5";
+    expect(client.unstuck(clientMsgId)).toBe(true);
+    expect(client.pendingAckCount).toBe(1);
+
+    clock += 5_000;
+    client.flushDueAcks();
+    expect(sentMessages(ws).filter((m) => m.type === "avatar:unstuck")).toEqual([
+      { type: "avatar:unstuck", clientMsgId },
+      { type: "avatar:unstuck", clientMsgId },
+    ]);
+
+    ws.onmessage?.({ data: serverFrame({ type: "message:acked", clientMsgId, refId: "u1", t: 2 }) });
+    expect(client.pendingAckCount).toBe(0);
+  });
+
+  test("unstuck pending at a disconnect is resent after the reconnect snapshot", async () => {
+    const ws1 = await joinWithSnapshot();
+    const clientMsgId = "0198a000-0000-7000-8000-0000000000c6";
+    expect(client?.unstuck(clientMsgId)).toBe(true);
+
+    ws1.readyState = 3;
+    ws1.onclose?.();
+    await waitForSocket(2);
+    const ws2 = FakeSocket.instances.at(-1);
+    if (!ws2) throw new Error("reconnect socket missing");
+    ws2.readyState = FakeSocket.OPEN;
+    ws2.onopen?.();
+    ws2.onmessage?.({ data: serverFrame(snapshot()) });
+
+    expect(sentMessages(ws2).filter((m) => m.type === "avatar:unstuck")).toEqual([
+      { type: "avatar:unstuck", clientMsgId },
+    ]);
   });
 
   test("stop sends space:leave once even if called twice", async () => {

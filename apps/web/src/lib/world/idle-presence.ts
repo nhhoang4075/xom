@@ -23,7 +23,7 @@ export class IdlePresence {
 
   check(now: number): "away" | null {
     if (this.state !== "online") return null;
-    if (now - this.lastActivityAt < IDLE_AWAY_MS) return null;
+    if (now - this.lastActivityAt <= IDLE_AWAY_MS) return null;
     this.state = "away";
     return "away";
   }

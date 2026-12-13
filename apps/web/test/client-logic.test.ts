@@ -14,6 +14,7 @@ import {
   SNAP_DISTANCE_PX,
   WorldModel,
 } from "#src/lib/world/model.ts";
+import { bindBfcacheLifecycle, bindIdleActivity, presenceToResend } from "#src/lib/world/page-lifecycle.ts";
 
 const ME = "0198a000-0000-7000-8000-0000000000a1";
 const YOU = "0198a000-0000-7000-8000-0000000000b2";
@@ -377,16 +378,62 @@ describe("AckQueue and IdlePresence (spec/04 §4, §7)", () => {
     expect(q.due(20_000)).toEqual([]);
   });
 
-  test("IdlePresence switches to away after 10 minutes and online on activity without overriding busy", () => {
+  test("IdlePresence switches to away only after more than 10 minutes and online on activity without overriding busy", () => {
     const idle = new IdlePresence(0);
-    expect(idle.check(IDLE_AWAY_MS - 1)).toBeNull();
-    expect(idle.check(IDLE_AWAY_MS)).toBe("away");
+    expect(idle.check(IDLE_AWAY_MS)).toBeNull();
+    expect(idle.check(IDLE_AWAY_MS + 1)).toBe("away");
     expect(idle.check(IDLE_AWAY_MS + 10_000)).toBeNull();
     expect(idle.recordActivity(IDLE_AWAY_MS + 20_000)).toBe("online");
     expect(idle.recordActivity(IDLE_AWAY_MS + 21_000)).toBeNull();
     idle.setManual("busy", IDLE_AWAY_MS + 25_000);
     expect(idle.check(IDLE_AWAY_MS * 3)).toBeNull();
     expect(idle.recordActivity(IDLE_AWAY_MS * 3 + 1000)).toBeNull();
+  });
+
+  test("IdlePresence becomes online again after pointermove when away", () => {
+    const idle = new IdlePresence(0);
+    const target = new EventTarget();
+    const sent: string[] = [];
+    const unbind = bindIdleActivity(target, () => {
+      const next = idle.recordActivity(IDLE_AWAY_MS + 5_000);
+      if (next) sent.push(next);
+    });
+    expect(idle.check(IDLE_AWAY_MS + 1)).toBe("away");
+    target.dispatchEvent(new Event("pointermove"));
+    expect(sent).toEqual(["online"]);
+    unbind();
+    expect(idle.check(IDLE_AWAY_MS * 3)).toBe("away");
+    target.dispatchEvent(new Event("pointermove"));
+    expect(sent).toEqual(["online"]);
+  });
+
+  test("away is resent when a snapshot shows the server lost it", () => {
+    const idle = new IdlePresence(0);
+    expect(idle.check(IDLE_AWAY_MS + 1)).toBe("away");
+    expect(presenceToResend(idle.current, "online")).toBe("away");
+    expect(presenceToResend(idle.current, "away")).toBeNull();
+    expect(presenceToResend(undefined, "online")).toBeNull();
+  });
+
+  test("pagehide stops the client and only a persisted pageshow starts it again", () => {
+    const target = new EventTarget();
+    const calls: string[] = [];
+    const unbind = bindBfcacheLifecycle(target, {
+      start: () => calls.push("start"),
+      stop: () => calls.push("stop"),
+    });
+    const pageshow = (persisted: boolean) => Object.assign(new Event("pageshow"), { persisted });
+    target.dispatchEvent(new Event("beforeunload"));
+    expect(calls).toEqual([]);
+    target.dispatchEvent(new Event("pagehide"));
+    target.dispatchEvent(pageshow(false));
+    expect(calls).toEqual(["stop"]);
+    target.dispatchEvent(pageshow(true));
+    expect(calls).toEqual(["stop", "start"]);
+    unbind();
+    target.dispatchEvent(new Event("pagehide"));
+    target.dispatchEvent(pageshow(true));
+    expect(calls).toEqual(["stop", "start"]);
   });
 
   test("spaceErrorKind maps protocol_mismatch and replaced distinctly", () => {

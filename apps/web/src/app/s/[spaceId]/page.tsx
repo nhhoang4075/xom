@@ -33,6 +33,7 @@ import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
+import { bindBfcacheLifecycle, bindIdleActivity, presenceToResend } from "#src/lib/world/page-lifecycle.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { MediaProvider } from "#src/providers/media-provider.tsx";
@@ -329,9 +330,8 @@ export default function SpacePage() {
             client.send({ type: "table_tennis:leave", matchId: pendingTableTennisLeave.current });
           dmStore.setSelfUserId(model.selfUserId);
           tickRunner.resync();
-          const desiredPresence = idlePresenceRef.current?.current;
-          if (desiredPresence && model.self?.presence !== desiredPresence)
-            clientRef.current?.setPresence(desiredPresence);
+          const resend = presenceToResend(idlePresenceRef.current?.current, model.self?.presence);
+          if (resend) clientRef.current?.setPresence(resend);
         }
         if (change === "state") {
           rerender();
@@ -345,7 +345,7 @@ export default function SpacePage() {
       onPong: (pong, clientRecvTime) => model.recordPong(pong, clientRecvTime),
       onStatus: (s, detail) => {
         if (s !== "open") model.autoWalk.cancel();
-        if (s !== "open" && changePositionClientMsgId.current !== null) {
+        if (s === "closed" && changePositionClientMsgId.current !== null) {
           const next = changePositionStateAfterSocketClose({
             clientMsgId: changePositionClientMsgId.current,
             waiting: true,
@@ -361,20 +361,12 @@ export default function SpacePage() {
     });
     clientRef.current = client;
     client.start();
-    const leaveOnUnload = () => client.stop();
-    const resumeFromBfcache = (event: PageTransitionEvent) => {
-      if (event.persisted) client.start();
-    };
-    window.addEventListener("pagehide", leaveOnUnload);
-    window.addEventListener("beforeunload", leaveOnUnload);
-    window.addEventListener("pageshow", resumeFromBfcache);
+    const unbindLifecycle = bindBfcacheLifecycle(window, client);
     if (process.env.NODE_ENV !== "production") {
       (window as unknown as { __xom?: unknown }).__xom = { model, client };
     }
     return () => {
-      window.removeEventListener("pagehide", leaveOnUnload);
-      window.removeEventListener("beforeunload", leaveOnUnload);
-      window.removeEventListener("pageshow", resumeFromBfcache);
+      unbindLifecycle();
       client.stop();
       clientRef.current = null;
     };
@@ -405,19 +397,11 @@ export default function SpacePage() {
       const next = tracker.check(Date.now());
       if (next) clientRef.current?.setPresence(next);
     }, IDLE_CHECK_MS);
-    window.addEventListener("pointerdown", onActivity);
-    window.addEventListener("pointermove", onActivity, { passive: true });
-    window.addEventListener("keydown", onActivity);
-    window.addEventListener("wheel", onActivity, { passive: true });
-    window.addEventListener("touchstart", onActivity, { passive: true });
+    const unbindActivity = bindIdleActivity(window, onActivity);
     return () => {
       clearInterval(timer);
       if (idlePresenceRef.current === tracker) idlePresenceRef.current = null;
-      window.removeEventListener("pointerdown", onActivity);
-      window.removeEventListener("pointermove", onActivity);
-      window.removeEventListener("keydown", onActivity);
-      window.removeEventListener("wheel", onActivity);
-      window.removeEventListener("touchstart", onActivity);
+      unbindActivity();
     };
   }, [me]);
   useEffect(() => {

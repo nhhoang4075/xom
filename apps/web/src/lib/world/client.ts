@@ -105,7 +105,7 @@ export class WorldClient {
 
   unstuck(clientMsgId = crypto.randomUUID()): boolean {
     if (!this.joined) return false;
-    return this.sendRaw({ type: "avatar:unstuck", clientMsgId });
+    return this.send({ type: "avatar:unstuck", clientMsgId });
   }
 
   chat(
@@ -207,6 +207,11 @@ export class WorldClient {
       if (this.stopped || generation !== this.generation) return;
       ws.send(frame({ type: "space:join", spaceId: this.spaceId, protocolVersion: PROTOCOL_VERSION }));
       this.sendPing();
+      clearInterval(this.pingTimer);
+      this.pingTimer = setInterval(() => {
+        this.sendPing();
+        this.flushDueAcks();
+      }, PING_MS);
     };
     ws.onmessage = (ev) => {
       if (this.stopped || generation !== this.generation) return;
@@ -259,11 +264,6 @@ export class WorldClient {
       this.scheduleReconnect(generation);
     };
     ws.onerror = () => {};
-    clearInterval(this.pingTimer);
-    this.pingTimer = setInterval(() => {
-      this.sendPing();
-      this.flushDueAcks();
-    }, PING_MS);
   }
 
   private sendPing(): void {
