@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ARRIVE_PX, AutoWalk, type PathContext, stepPosition } from "@xom/core/sim";
 import { minimapDestination } from "#src/app/s/[spaceId]/_components/hud/minimap-destination.ts";
 import { HeldKeys, steer } from "#src/lib/world/input.ts";
 
@@ -46,5 +47,31 @@ describe("minimap destination", () => {
     held.press("arrowdown");
     expect(steer(held.intent(), walk)).toEqual({ dx: 0, dy: 1 });
     expect(active).toBe(false);
+  });
+
+  test("walk stops at the nearest reachable point to a blocked minimap destination", () => {
+    const destination = minimapDestination(preview(0.5, 10, 20), { x: 26, y: 20 });
+    if (!destination) throw new Error("minimap destination missing");
+    const context: PathContext = {
+      widthPx: 128,
+      heightPx: 96,
+      currentZoneId: null,
+      entry: () => ({ allow: true }),
+      map: {
+        stairs: [],
+        isBlockedTile: () => false,
+        zoneIdAt: () => null,
+        onSurface: () => true,
+        overlapsObstacle: (box) => box.right > 61,
+      },
+    };
+    let position = { x: 24, y: 32 };
+    const walk = new AutoWalk({ position: () => position, context: () => context });
+    expect(destination).toEqual({ x: 96, y: 32 });
+    expect(walk.walkTo(destination)).toBe(true);
+    expect(walk.route().at(-1)).toEqual({ x: 48, y: 32 });
+    for (let i = 0; i < 20 && walk.walking; i++) position = stepPosition(context, position, walk.next());
+    expect(walk.walking).toBe(false);
+    expect(Math.hypot(position.x - 48, position.y - 32)).toBeLessThanOrEqual(ARRIVE_PX);
   });
 });
