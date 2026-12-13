@@ -53,7 +53,7 @@ describe("map pings", () => {
       sendTo: (_conn, message) => messages.push(message),
       reject: (_conn, _type, code) => rejected.push(code),
     } satisfies Pick<MessageHandlerDeps, "now" | "sendTo" | "reject">;
-    const handle = createMessageHandler(deps as MessageHandlerDeps);
+    const handle = createMessageHandler(deps as unknown as MessageHandlerDeps);
 
     await handle(sender, request(12, 12));
     expect(rejected).toEqual(["not_joined"]);
