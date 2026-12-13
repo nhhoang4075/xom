@@ -26,6 +26,7 @@ import {
   VideoPresets,
   VideoQuality,
 } from "livekit-client";
+import { LocalVoiceMeter } from "#src/media/local-voice-meter.ts";
 
 function mountVideo(
   track: { attach(): HTMLMediaElement; detach(element: HTMLMediaElement): unknown } | undefined,
@@ -104,9 +105,11 @@ export class LiveKitMediaClient implements MediaClient {
   private cameraWanted = false;
   private cameraQueue: Promise<void> = Promise.resolve();
   private receiveVideoQuality: MediaReceiveVideoQuality = "auto";
+  private readonly voice: LocalVoiceMeter;
 
   constructor(private readonly events: MediaClientEvents) {
     const changed = () => this.events.onParticipantsChanged(this.participants());
+    this.voice = new LocalVoiceMeter(changed);
     this.room
       .on(RoomEvent.ParticipantConnected, (participant) => {
         this.applySubscription(participant);
@@ -136,6 +139,13 @@ export class LiveKitMediaClient implements MediaClient {
       .on(RoomEvent.TrackMuted, changed)
       .on(RoomEvent.TrackUnmuted, changed)
       .on(RoomEvent.ActiveSpeakersChanged, changed)
+      .on(RoomEvent.LocalTrackPublished, (publication) => {
+        const track = publication.track?.mediaStreamTrack;
+        if (publication.source === Track.Source.Microphone && track) this.voice.start(track);
+      })
+      .on(RoomEvent.LocalTrackUnpublished, (publication) => {
+        if (publication.source === Track.Source.Microphone) this.voice.stop();
+      })
       .on(RoomEvent.Disconnected, (reason) => {
         const detail = reason === undefined ? undefined : (DisconnectReason[reason] ?? String(reason));
         this.events.onDisconnected(
@@ -174,6 +184,7 @@ export class LiveKitMediaClient implements MediaClient {
   async disconnect(): Promise<void> {
     document.removeEventListener("pointerdown", this.resumeAudio);
     document.removeEventListener("keydown", this.resumeAudio);
+    this.voice.stop();
     await this.room.disconnect();
     this.subscriptions.clear();
   }
@@ -225,7 +236,7 @@ export class LiveKitMediaClient implements MediaClient {
   }
 
   localSpeaking(): boolean {
-    return this.room.localParticipant.isSpeaking;
+    return this.voice.speaking;
   }
 
   participants(): readonly MediaRemoteParticipant[] {
