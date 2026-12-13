@@ -261,7 +261,7 @@ export const PresenceChanged = defineMessage(
 export const EmoteSend = defineMessage(
   "emote:send",
   { emoteKey: EmoteKey },
-  { direction: "c2s", summary: "Show an emote above the avatar.", rate: { max: 3, perMs: 3000 } },
+  { direction: "c2s", summary: "Show an emote above the avatar.", rate: { max: 1, perMs: 1000 } },
 );
 
 export const EmoteShown = defineMessage(

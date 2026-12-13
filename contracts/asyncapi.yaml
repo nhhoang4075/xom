@@ -11182,8 +11182,8 @@ components:
             emoteKey: wave
       x-xom-direction: c2s
       x-xom-rate:
-        max: 3
-        perMs: 3000
+        max: 1
+        perMs: 1000
     EmoteShown:
       name: emote:shown
       title: emote:shown

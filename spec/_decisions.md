@@ -1196,3 +1196,13 @@ Issue #297 (F-COL-07).
 - **Decided:** others' bubbles use `surface` with a 1 px `border` (your own stay on `accent-soft`). `surface-hover` and `surface-pressed` are also one step darker so hovered rows no longer blend into the panel.
 - **Who:** project owner in the ui chat, 13/12/2026 ("giữ bubble trắng").
 - **Reason:** `surface-hover` looked almost the same as the tab background.
+
+## Emotes: six keys, system emoji, 1 per second (project owner decided 13/12/2026)
+
+- **Original:** F-WLD-12 lists 👋 ❤️ 😂 ✋ 🎉 👏 and "at most 1 emote/s per person", but `04-realtime.md` §7 left the `emoteKey` list to `13-avatar.md`, which had none; `13-avatar.md` §9 said emotes come from the UI icon set while `10-ui.md` §5 says emoji are only for emotes and reactions, as system emoji; the `emote:send` contract allowed 3 per 3 seconds, a burst of 3 in one second.
+- **Decided** (#373, proposed by BienKieu1411; the project owner's answer was passed on by Bảo on 13/12/2026):
+  - The keys, in the order of keys 1–6: `wave` 👋, `heart` ❤️, `laugh` 😂, `raise_hand` ✋, `party` 🎉, `clap` 👏, kept as `EMOTE_KEYS` in `packages/core`. World rejects any other key with `validation_failed` (#374).
+  - Emotes are system emoji (`10-ui.md` §5); `13-avatar.md` is corrected.
+  - `emote:send` is limited to 1 per second (`{max: 1, perMs: 1000}`). World keeps one connection per user in a space, so the per-connection limit is the per-person limit of F-WLD-12.
+  - The xóm's own set at level 2 stays out of scope until F-GAM-01 (phase B).
+- **Reason:** close the gaps before #374 to #376 build the same thing; the numbers come from F-WLD-12.
