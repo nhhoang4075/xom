@@ -10,6 +10,7 @@
 
 .strip {
   width: 224px;
+  max-width: 100%;
   height: var(--xom-size-tile-sm-h);
 }
 
@@ -38,6 +39,14 @@
   font-size: var(--xom-text-xs);
   line-height: var(--xom-text-xs-lh);
   white-space: nowrap;
+}
+
+.label > svg {
+  flex: none;
+}
+
+.labelText {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }

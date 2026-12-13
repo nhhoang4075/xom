@@ -39,7 +39,7 @@ export function ScreenShareTile({
       <div ref={hostRef} className={styles.video} />
       <span className={styles.label}>
         <Icon icon={MonitorUp} size={16} />
-        {title}
+        <span className={styles.labelText}>{title}</span>
       </span>
       {onEnlarge ? (
         <button

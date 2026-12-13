@@ -36,6 +36,10 @@
   cursor: pointer;
 }
 
+.xom-segmented-option[data-icon] {
+  padding: 0 var(--xom-space-3);
+}
+
 .xom-segmented-option:hover:not(:has(:disabled)) {
   color: var(--xom-color-text);
 }

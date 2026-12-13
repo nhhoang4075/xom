@@ -79,6 +79,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     retry: noop,
     startScreenShare: noop,
     stopScreenShare: noop,
+    attachScreenShare: () => noop,
     setVisibleVideoUsers: noop,
     clearError: noop,
     ...patch,
@@ -484,7 +485,7 @@ describe("VideoGridOverlay", () => {
     const html = render(5);
     expect(html).toContain("Họp video · Phòng họp A");
     expect(html).toContain("6 người");
-    expect(html).toContain("Tâm điểm");
+    expect(html).toContain('aria-label="Tâm điểm"');
     expect(html).toContain('aria-label="Đóng"');
     expect(html).not.toContain("Đóng (Esc)");
     expect(html.match(/<figure/g)?.length).toBe(6);
@@ -514,6 +515,21 @@ describe("VideoGridOverlay", () => {
     const first = withMedia(<VideoGridOverlay me={me} roomName={null} onClose={noop} />, sharing);
     expect(first).toContain("Màn hình của Người 1");
     expect(first).not.toContain("Màn hình của Người 2");
+  });
+
+  test("shows your own share on the stage when you are the one sharing", () => {
+    const html = withMedia(<VideoGridOverlay me={me} roomName={null} onClose={noop} />, {
+      localScreenShare: true,
+      participants: [person(1)],
+    });
+    expect(html).toContain("Màn hình của Hoàng");
+    expect(html.match(/data-screen-share/g)?.length).toBe(1);
+  });
+
+  test("labels the view switch with icons and keeps the names accessible", () => {
+    const html = render(2);
+    expect(html).toContain('title="Lưới"');
+    expect(html).toContain('aria-label="Tâm điểm"');
   });
 
   test("shows only your own tile when you are alone", () => {

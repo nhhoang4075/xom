@@ -347,8 +347,14 @@ export class LiveKitMediaClient implements MediaClient {
   }
 
   attachScreenShare(userId: string, target: MediaVideoTarget): () => void {
-    const participant = this.room.remoteParticipants.get(userId);
-    const track = participant ? publicationOf(participant, Track.Source.ScreenShare)?.videoTrack : undefined;
+    const local = this.room.localParticipant;
+    const track =
+      userId === local.identity
+        ? local.getTrackPublication(Track.Source.ScreenShare)?.videoTrack
+        : (() => {
+            const participant = this.room.remoteParticipants.get(userId);
+            return participant ? publicationOf(participant, Track.Source.ScreenShare)?.videoTrack : undefined;
+          })();
     return mountVideo(track, target, false, "contain");
   }
 

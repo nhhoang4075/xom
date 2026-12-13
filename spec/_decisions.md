@@ -1182,3 +1182,10 @@ Issue #297 (F-COL-07).
 - **Decided:** a waiting avatar is not drawn (its name tag stays) and fades in over 160 ms once baked; the grey figure stays only for a look that cannot be baked (missing sheet).
 - **Who:** project owner in the ui chat, 13/12/2026 ("Tôi đồng ý với 3 đề xuất của bạn về nhân vật").
 - **Reason:** the grey figure flashed on every page load and its size differed from the real avatar.
+
+## Video meeting: icon-only view switch, share tiles in the grid, share mode names (project owner decided 13/12/2026)
+
+- **Original:** `spec/11-screens.md` S11b: text switch "Lưới | Tâm điểm"; screen share modes "Văn bản sắc nét / Video mượt"; the grid showed cameras only.
+- **Decided:** the view switch uses icons (names kept as accessible labels); the modes are "Ưu tiên độ nét" / "Ưu tiên độ mượt" with icons, also in device settings; screen shares, including your own, are tiles in the grid and the spotlight; a long share name is cut with an ellipsis instead of stretching the tile.
+- **Who:** project owner in the ui chat, 13/12/2026.
+- **Reason:** shorter chrome, clearer mode names, and the share was invisible in the grid and for the person sharing.

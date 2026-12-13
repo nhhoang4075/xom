@@ -8,6 +8,7 @@ import type {
   MediaRemoteParticipant,
   MediaScreenShareMode,
   MediaSendQuality,
+  MediaVideoTarget,
 } from "@xom/core/ports/media-client";
 import {
   canSendMediaRenew,
@@ -166,6 +167,12 @@ export class MediaSession {
         this.errors.set("screen", { kind: "screen", code: result.error, room: "zone" });
     }
     this.refresh();
+  }
+
+  attachScreenShare(userId: string, target: MediaVideoTarget): () => void {
+    const kind = this.active;
+    const client = kind ? this.slots[kind].client : null;
+    return client?.attachScreenShare(userId, target) ?? (() => {});
   }
 
   async stopScreenShare(): Promise<void> {

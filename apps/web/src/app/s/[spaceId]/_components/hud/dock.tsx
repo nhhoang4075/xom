@@ -9,6 +9,7 @@ import {
   Ellipsis,
   Eye,
   EyeOff,
+  Film,
   Hammer,
   LocateFixed,
   type LucideIcon,
@@ -21,6 +22,7 @@ import {
   ShoppingBag,
   Smile,
   Timer,
+  Type,
   Users,
   Video,
   VideoOff,
@@ -149,7 +151,8 @@ export function Dock({
   const screenShareItems: MenuItem[] = [
     {
       key: "text",
-      label: "Văn bản sắc nét",
+      label: "Ưu tiên độ nét",
+      icon: Type,
       onSelect: () => {
         patchDevice({ screenShareMode: "text" });
         media.startScreenShare("text");
@@ -157,7 +160,8 @@ export function Dock({
     },
     {
       key: "video",
-      label: "Video mượt",
+      label: "Ưu tiên độ mượt",
+      icon: Film,
       onSelect: () => {
         patchDevice({ screenShareMode: "video" });
         media.startScreenShare("video");
