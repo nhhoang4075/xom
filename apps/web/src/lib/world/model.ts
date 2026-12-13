@@ -30,10 +30,35 @@ interface ClientDoorSubject extends DoorZoneSubject {
 }
 
 export const DELTA_INTERVAL_MS = 1000 / 15;
+export const INTERPOLATION_DELAY_MS = 100;
 export const SNAP_DISTANCE_PX = 96;
+const MAX_INTERPOLATION_SAMPLES = 8;
 const MAX_CHAT = 200;
 
 export type Dir = (typeof DIRS)[number];
+
+export interface PositionSample {
+  x: number;
+  y: number;
+  t: number;
+  dir?: Dir;
+  moving?: boolean;
+  elevation?: number;
+}
+
+type AvatarStateSample = Pick<PositionSample, "dir" | "moving" | "elevation">;
+
+export interface PendingChatView {
+  clientMsgId: string;
+  channel: "space" | "zone";
+  zoneId: string | null;
+  senderId: string;
+  text: string;
+  createdAt: number;
+  mentions: readonly string[];
+  mentionAll: boolean;
+  status: "sending" | "rejected";
+}
 
 export interface AvatarView {
   userId: string;
@@ -45,12 +70,10 @@ export interface AvatarView {
   dir: Dir;
   moving: boolean;
   look: Look;
-  fromX: number;
-  fromY: number;
   toX: number;
   toY: number;
   elevation: number;
-  t0: number;
+  samples: PositionSample[];
 }
 
 export interface ZoneView {
@@ -101,18 +124,63 @@ export function dirFromState(state: number): Dir {
 }
 
 export function positionAt(a: AvatarView, now: number): { x: number; y: number } {
-  const k = Math.min(1, Math.max(0, (now - a.t0) / DELTA_INTERVAL_MS));
-  return { x: a.fromX + (a.toX - a.fromX) * k, y: a.fromY + (a.toY - a.fromY) * k };
+  const samples = a.samples;
+  if (samples.length === 0) return { x: a.toX, y: a.toY };
+  const first = samples[0];
+  const last = samples[samples.length - 1];
+  if (!first || !last || samples.length === 1) return { x: first?.x ?? a.toX, y: first?.y ?? a.toY };
+  const renderTime = now - INTERPOLATION_DELAY_MS;
+  if (renderTime <= first.t) return { x: first.x, y: first.y };
+  if (renderTime >= last.t) return { x: last.x, y: last.y };
+  for (let i = 1; i < samples.length; i++) {
+    const prev = samples[i - 1];
+    const next = samples[i];
+    if (!prev || !next) continue;
+    if (renderTime <= next.t) {
+      const dt = next.t - prev.t;
+      const k = dt > 0 ? (renderTime - prev.t) / dt : 1;
+      return { x: prev.x + (next.x - prev.x) * k, y: prev.y + (next.y - prev.y) * k };
+    }
+  }
+  return { x: last.x, y: last.y };
 }
 
-export function retarget(a: AvatarView, x: number, y: number, now: number): void {
-  const cur = positionAt(a, now);
-  const far = Math.hypot(x - cur.x, y - cur.y) > SNAP_DISTANCE_PX;
-  a.fromX = far ? x : cur.x;
-  a.fromY = far ? y : cur.y;
+function stateSampleAt(a: AvatarView, now: number): PositionSample | undefined {
+  const renderTime = now - INTERPOLATION_DELAY_MS;
+  let selected = a.samples[0];
+  for (const sample of a.samples) {
+    if (sample.t > renderTime) break;
+    selected = sample;
+  }
+  return selected;
+}
+
+export function retarget(a: AvatarView, x: number, y: number, now: number, state?: AvatarStateSample): void {
+  const last = a.samples[a.samples.length - 1];
+  const far = last ? Math.hypot(x - last.x, y - last.y) > SNAP_DISTANCE_PX : false;
+  const sample: PositionSample = {
+    x,
+    y,
+    t: now,
+    dir: state?.dir ?? a.dir,
+    moving: state?.moving ?? a.moving,
+    elevation: state?.elevation ?? a.elevation,
+  };
+  if (!last || far) {
+    a.samples = [sample];
+  } else if (now <= last.t) {
+    Object.assign(last, sample);
+  } else {
+    if (now - last.t > DELTA_INTERVAL_MS * 1.5) {
+      a.samples.push({ ...last, t: now - DELTA_INTERVAL_MS });
+    }
+    a.samples.push(sample);
+    if (a.samples.length > MAX_INTERPOLATION_SAMPLES) {
+      a.samples = a.samples.slice(-MAX_INTERPOLATION_SAMPLES);
+    }
+  }
   a.toX = x;
   a.toY = y;
-  a.t0 = now;
 }
 
 function viewOf(av: Avatar, now: number): AvatarView {
@@ -126,12 +194,10 @@ function viewOf(av: Avatar, now: number): AvatarView {
     dir: av.dir,
     moving: av.moving,
     look: av.look,
-    fromX: av.x,
-    fromY: av.y,
     toX: av.x,
     toY: av.y,
     elevation: av.elevation,
-    t0: now,
+    samples: [{ x: av.x, y: av.y, t: now, dir: av.dir, moving: av.moving, elevation: av.elevation }],
   };
 }
 
@@ -143,6 +209,7 @@ export class WorldModel {
   readonly avatars = new Map<number, AvatarView>();
   readonly zones = new Map<string, ZoneView>();
   chat: RtChatMessage[] = [];
+  pendingChat: PendingChatView[] = [];
   readonly bubbles = new Map<string, BubbleView>();
   knocks: KnockView[] = [];
   blocked: BlockedView | null = null;
@@ -213,21 +280,63 @@ export class WorldModel {
     this.lead.recordPong({ late: pong.late, slackMs: pong.slackMs });
   }
 
+  estimatedServerNow(clientNow: number, fallbackEpochMs: number): number {
+    return this.clock.hasOffset ? this.clock.serverNow(clientNow) : fallbackEpochMs;
+  }
+
+  addPendingChat(
+    clientMsgId: string,
+    channel: "space" | "zone",
+    text: string,
+    now: number,
+    mentions: readonly string[] = [],
+    mentionAll = false,
+  ): void {
+    if (this.pendingChat.some((p) => p.clientMsgId === clientMsgId)) return;
+    this.pendingChat = [
+      ...this.pendingChat,
+      {
+        clientMsgId,
+        channel,
+        zoneId: channel === "zone" ? this.selfZoneId : null,
+        senderId: this.selfUserId,
+        text,
+        createdAt: now,
+        mentions: [...mentions],
+        mentionAll,
+        status: "sending",
+      },
+    ];
+  }
+
+  retryPendingChat(oldClientMsgId: string, newClientMsgId: string, now: number): boolean {
+    const pending = this.pendingChat.find((item) => item.clientMsgId === oldClientMsgId);
+    if (!pending) return false;
+    this.pendingChat = this.pendingChat.map((item) =>
+      item.clientMsgId === oldClientMsgId
+        ? { ...item, clientMsgId: newClientMsgId, createdAt: now, status: "sending" }
+        : item,
+    );
+    if (this.lastRejected?.refType === "chat:send") this.lastRejected = null;
+    return true;
+  }
+
   positionOf(a: AvatarView, now: number): { x: number; y: number } {
     if (this.predictor && a.shortId === this.selfShortId && this.ready) return this.predictor.position(now);
     return positionAt(a, now);
   }
 
-  elevationOf(a: AvatarView): number {
+  elevationOf(a: AvatarView, now = this.localNow): number {
     if (this.predictor && a.shortId === this.selfShortId && this.ready)
       return this.predictor.simulated.elevation;
-    return a.elevation;
+    return stateSampleAt(a, now)?.elevation ?? a.elevation;
   }
 
-  poseOf(a: AvatarView): { dir: Dir; moving: boolean } {
+  poseOf(a: AvatarView, now = this.localNow): { dir: Dir; moving: boolean } {
     const own = this.predictor && a.shortId === this.selfShortId && this.ready ? this.predictor : null;
-    if (!own?.facing) return { dir: a.dir, moving: a.moving };
-    return { dir: own.facing, moving: own.moving };
+    if (own?.facing) return { dir: own.facing, moving: own.moving };
+    const sample = stateSampleAt(a, now);
+    return { dir: sample?.dir ?? a.dir, moving: sample?.moving ?? a.moving };
   }
 
   private mapZoneIdOf(snapshotZoneId: string | null): string | null {
@@ -343,12 +452,14 @@ export class WorldModel {
           if (!a) continue;
           if (shortId === this.selfShortId && Math.hypot(x - a.toX, y - a.toY) > SNAP_DISTANCE_PX)
             this.unstuck();
-          retarget(a, x, y, now);
+          const dir = dirFromState(state);
+          const moving = (state & 4) !== 0;
+          retarget(a, x, y, now, { dir, moving, elevation });
           a.elevation = elevation;
           if (shortId === this.selfShortId)
             this.predictor?.reconcile(x, y, msg.tick, this.mapZoneIdOf(a.zoneId), now, elevation);
-          a.dir = dirFromState(state);
-          a.moving = (state & 4) !== 0;
+          a.dir = dir;
+          a.moving = moving;
         }
         return "positions";
       }
@@ -463,6 +574,12 @@ export class WorldModel {
         const m = msg.chatMessage;
         const fresh = !this.chat.some((c) => c.chatMessageId === m.chatMessageId);
         this.pushChat(m);
+        if (m.senderId === this.selfUserId) {
+          const idx = this.pendingChat.findIndex(
+            (p) => p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text,
+          );
+          if (idx !== -1) this.pendingChat = this.pendingChat.filter((_, i) => i !== idx);
+        }
         if (fresh && (m.channel === "space" || m.channel === "zone") && m.text.length > 0)
           this.bubbles.set(m.senderId, { chatMessageId: m.chatMessageId, text: m.text, at: now });
         return "state";
@@ -477,7 +594,34 @@ export class WorldModel {
           if (bubble.chatMessageId === msg.chatMessageId) this.bubbles.delete(userId);
         return "state";
       }
+      case "message:acked": {
+        const pending = this.pendingChat.find((p) => p.clientMsgId === msg.clientMsgId);
+        if (!pending) return "none";
+        this.pendingChat = this.pendingChat.filter((p) => p.clientMsgId !== msg.clientMsgId);
+        if (this.lastRejected?.refType === "chat:send") this.lastRejected = null;
+        if (msg.refId && !this.chat.some((c) => c.chatMessageId === msg.refId)) {
+          this.pushChat({
+            chatMessageId: msg.refId,
+            channel: pending.channel,
+            spaceId: "",
+            zoneId: pending.zoneId,
+            senderId: pending.senderId,
+            toUserId: null,
+            text: pending.text,
+            mentions: [...pending.mentions],
+            mentionAll: pending.mentionAll,
+            fileId: null,
+            t: msg.t,
+          });
+        }
+        return "state";
+      }
       case "message:rejected": {
+        if (msg.clientMsgId) {
+          this.pendingChat = this.pendingChat.map((pending) =>
+            pending.clientMsgId === msg.clientMsgId ? { ...pending, status: "rejected" } : pending,
+          );
+        }
         this.lastRejected = {
           refType: msg.refType,
           code: msg.code,
