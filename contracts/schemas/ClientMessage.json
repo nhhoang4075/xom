@@ -88,6 +88,15 @@
     },
     {
       "$ref": "TableTennisRematchMessage.json"
+    },
+    {
+      "$ref": "RecorderRequestMessage.json"
+    },
+    {
+      "$ref": "RecorderConsentMessage.json"
+    },
+    {
+      "$ref": "RecorderStopMessage.json"
     }
   ],
   "description": "Every message the client sends to world."

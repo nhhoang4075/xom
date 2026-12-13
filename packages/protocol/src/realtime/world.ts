@@ -23,6 +23,7 @@ import {
 } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
 import { ClientMsgId, defineMessage, perSecond } from "./define.ts";
+import { RecorderState } from "./recorder.ts";
 
 export const ShortId = z.int().min(0).max(65_535);
 
@@ -131,6 +132,7 @@ export const SpaceSnapshot = defineMessage(
     spaceItems: z.array(SpaceItem),
     activeMeetups: z.array(MeetupBrief),
     zoneAccess: z.array(Id).optional(),
+    recorders: z.array(RecorderState).optional(),
   },
   {
     direction: "s2c",

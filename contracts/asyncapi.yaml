@@ -39,6 +39,16 @@ channels:
         $ref: "#/components/messages/MessageAcked"
       MessageRejected:
         $ref: "#/components/messages/MessageRejected"
+      RecorderRequest:
+        $ref: "#/components/messages/RecorderRequest"
+      RecorderConsent:
+        $ref: "#/components/messages/RecorderConsent"
+      RecorderStop:
+        $ref: "#/components/messages/RecorderStop"
+      RecorderConsentRequested:
+        $ref: "#/components/messages/RecorderConsentRequested"
+      RecorderState:
+        $ref: "#/components/messages/RecorderState"
       SpaceJoin:
         $ref: "#/components/messages/SpaceJoin"
       SpaceLeave:
@@ -258,6 +268,12 @@ channels:
         $ref: "#/components/messages/SpaceLevelChangedBusEvent"
       NotificationCreatedBusEvent:
         $ref: "#/components/messages/NotificationCreatedBusEvent"
+      RecordingStartedBusEvent:
+        $ref: "#/components/messages/RecordingStartedBusEvent"
+      RecordingStoppedBusEvent:
+        $ref: "#/components/messages/RecordingStoppedBusEvent"
+      RecordingEgressEndedBusEvent:
+        $ref: "#/components/messages/RecordingEgressEndedBusEvent"
 operations:
   receiveClientMessages:
     action: receive
@@ -267,6 +283,9 @@ operations:
     messages:
       - $ref: "#/channels/world/messages/ChatSend"
       - $ref: "#/channels/world/messages/ConnectionPing"
+      - $ref: "#/channels/world/messages/RecorderRequest"
+      - $ref: "#/channels/world/messages/RecorderConsent"
+      - $ref: "#/channels/world/messages/RecorderStop"
       - $ref: "#/channels/world/messages/SpaceJoin"
       - $ref: "#/channels/world/messages/SpaceLeave"
       - $ref: "#/channels/world/messages/AvatarMove"
@@ -307,6 +326,8 @@ operations:
       - $ref: "#/channels/world/messages/ConnectionClosing"
       - $ref: "#/channels/world/messages/MessageAcked"
       - $ref: "#/channels/world/messages/MessageRejected"
+      - $ref: "#/channels/world/messages/RecorderConsentRequested"
+      - $ref: "#/channels/world/messages/RecorderState"
       - $ref: "#/channels/world/messages/SpaceSnapshot"
       - $ref: "#/channels/world/messages/AvatarsDelta"
       - $ref: "#/channels/world/messages/AvatarJoined"
@@ -393,6 +414,9 @@ operations:
       - $ref: "#/channels/busActivity/messages/AreaUnlockedBusEvent"
       - $ref: "#/channels/busActivity/messages/SpaceLevelChangedBusEvent"
       - $ref: "#/channels/busActivity/messages/NotificationCreatedBusEvent"
+      - $ref: "#/channels/busActivity/messages/RecordingStartedBusEvent"
+      - $ref: "#/channels/busActivity/messages/RecordingStoppedBusEvent"
+      - $ref: "#/channels/busActivity/messages/RecordingEgressEndedBusEvent"
 components:
   schemas:
     AreaUnlockedBusEvent:
@@ -915,6 +939,9 @@ components:
         - $ref: "#/components/schemas/AreaUnlockedBusEvent"
         - $ref: "#/components/schemas/SpaceLevelChangedBusEvent"
         - $ref: "#/components/schemas/NotificationCreatedBusEvent"
+        - $ref: "#/components/schemas/RecordingStartedBusEvent"
+        - $ref: "#/components/schemas/RecordingStoppedBusEvent"
+        - $ref: "#/components/schemas/RecordingEgressEndedBusEvent"
       description: Mọi BusEvent trên stream bus:activity.
     CalendarFeed:
       type: object
@@ -1272,6 +1299,9 @@ components:
         - $ref: "#/components/schemas/TableTennisSwingMessage"
         - $ref: "#/components/schemas/TableTennisLeaveMessage"
         - $ref: "#/components/schemas/TableTennisRematchMessage"
+        - $ref: "#/components/schemas/RecorderRequestMessage"
+        - $ref: "#/components/schemas/RecorderConsentMessage"
+        - $ref: "#/components/schemas/RecorderStopMessage"
       description: Every message the client sends to world.
     CollabContributedBusEvent:
       type: object
@@ -4556,6 +4586,22 @@ components:
             $ref: "#/components/schemas/Quest"
       required:
         - items
+    ListSpaceRecordingsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recording"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
     ListSpaceReportsResponse:
       type: object
       properties:
@@ -6747,6 +6793,428 @@ components:
       required:
         - kind
         - id
+    RecorderConsentMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:consent
+        clientMsgId:
+          type: string
+          minLength: 8
+          maxLength: 64
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        accept:
+          type: boolean
+      required:
+        - type
+        - clientMsgId
+        - recordingId
+        - accept
+      description: Agree or refuse to be recorded. One refusal cancels a pending recording; a newcomer who refuses stays outside the zone.
+    RecorderConsentRequestedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:consent_requested
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        byUserId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        expiresAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - recordingId
+        - zoneId
+        - spaceItemId
+        - byUserId
+        - expiresAt
+        - t
+      description: Someone wants to record the zone. Everyone in the zone must answer within 60 seconds; a newcomer during a recording gets it at the zone boundary.
+    RecorderRecording:
+      type: object
+      properties:
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        status:
+          type: string
+          enum:
+            - pending
+            - recording
+        byUserId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        startedAt:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+      required:
+        - recordingId
+        - status
+        - byUserId
+        - startedAt
+      description: A recording that is waiting for consent or running.
+    RecorderRequestMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:request
+        clientMsgId:
+          type: string
+          minLength: 8
+          maxLength: 64
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - type
+        - clientMsgId
+        - spaceItemId
+      description: Ask to start the recorder next to the avatar (E). Needs recorder.start; world asks everyone in the zone to agree.
+    RecorderState:
+      type: object
+      properties:
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        recording:
+          $ref: "#/components/schemas/RecorderRecording"
+      required:
+        - zoneId
+        - spaceItemId
+        - recording
+      description: A recorder of the space that is waiting for consent or recording.
+    RecorderStateMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:state
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        recording:
+          anyOf:
+            - $ref: "#/components/schemas/RecorderRecording"
+            - type: "null"
+        reason:
+          anyOf:
+            - type: string
+              enum:
+                - stopped
+                - declined
+                - expired
+                - emptied
+                - time_limit
+                - failed
+            - type: "null"
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - zoneId
+        - spaceItemId
+        - recording
+        - reason
+        - t
+      description: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+    RecorderStopMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:stop
+        clientMsgId:
+          type: string
+          minLength: 8
+          maxLength: 64
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - type
+        - clientMsgId
+        - spaceItemId
+      description: Stop the recording. Allowed to the person who started it and to Owner/Admin.
+    Recording:
+      type: object
+      properties:
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        zoneName:
+          type: string
+          minLength: 1
+          maxLength: 40
+        startedBy:
+          anyOf:
+            - $ref: "#/components/schemas/UserSummary"
+            - type: "null"
+        startedAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        endedAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        durationMs:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        sizeBytes:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - recordingId
+        - spaceId
+        - zoneId
+        - zoneName
+        - startedBy
+        - startedAt
+        - endedAt
+        - durationMs
+        - sizeBytes
+        - expiresAt
+      description: "A finished recording of a zone meeting, kept 30 days after it ended."
+    RecordingEgressEndedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: recording.egress_ended
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            recordingId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            egressId:
+              type: string
+              minLength: 1
+            outcome:
+              type: string
+              enum:
+                - complete
+                - failed
+            sizeBytes:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: "null"
+            durationMs:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: "null"
+          required:
+            - recordingId
+            - egressId
+            - outcome
+            - sizeBytes
+            - durationMs
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+    RecordingStartedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: recording.started
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            recordingId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            zoneId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            spaceItemId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            startedBy:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          required:
+            - recordingId
+            - zoneId
+            - spaceItemId
+            - startedBy
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: Everyone in the zone agreed and the recorder started recording.
+    RecordingStoppedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: recording.stopped
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            recordingId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            zoneId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            reason:
+              type: string
+              enum:
+                - stopped
+                - declined
+                - expired
+                - emptied
+                - time_limit
+                - failed
+            byUserId:
+              anyOf:
+                - type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                - type: "null"
+          required:
+            - recordingId
+            - zoneId
+            - reason
+            - byUserId
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A running recording stopped; the egress keeps uploading until egress_ended.
     RectShape:
       type: object
       properties:
@@ -7225,6 +7693,8 @@ components:
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
         - $ref: "#/components/schemas/TableTennisStateMessage"
+        - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
+        - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
     ShelfSummary:
       type: object
@@ -7685,6 +8155,10 @@ components:
             type: string
             format: uuid
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        recorders:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecorderState"
       required:
         - type
         - spaceId
@@ -9410,6 +9884,7 @@ components:
             - locked
             - private
             - reserved
+            - recording
         canKnock:
           type: boolean
         t:
@@ -10179,6 +10654,93 @@ components:
             retryAfterMs: 8000
       description: "Recipients: the sender."
       x-xom-direction: s2c
+    RecorderRequest:
+      name: recorder:request
+      title: recorder:request
+      summary: Ask to start the recorder next to the avatar (E). Needs recorder.start; world asks everyone in the zone to agree.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/RecorderRequestMessage"
+      examples:
+        - payload:
+            type: recorder:request
+            clientMsgId: c-0014-recorder
+            spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
+      x-xom-direction: c2s
+      x-xom-rate:
+        max: 1
+        perMs: 10000
+      x-xom-ack: true
+    RecorderConsent:
+      name: recorder:consent
+      title: recorder:consent
+      summary: Agree or refuse to be recorded. One refusal cancels a pending recording; a newcomer who refuses stays outside the zone.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/RecorderConsentMessage"
+      examples:
+        - payload:
+            type: recorder:consent
+            clientMsgId: c-0015-consent
+            recordingId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a15
+            accept: true
+      x-xom-direction: c2s
+      x-xom-rate:
+        max: 5
+        perMs: 1000
+      x-xom-ack: true
+    RecorderStop:
+      name: recorder:stop
+      title: recorder:stop
+      summary: Stop the recording. Allowed to the person who started it and to Owner/Admin.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/RecorderStopMessage"
+      examples:
+        - payload:
+            type: recorder:stop
+            clientMsgId: c-0016-recorder
+            spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
+      x-xom-direction: c2s
+      x-xom-rate:
+        max: 2
+        perMs: 1000
+      x-xom-ack: true
+    RecorderConsentRequested:
+      name: recorder:consent_requested
+      title: recorder:consent_requested
+      summary: Someone wants to record the zone. Everyone in the zone must answer within 60 seconds; a newcomer during a recording gets it at the zone boundary.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/RecorderConsentRequestedMessage"
+      examples:
+        - payload:
+            type: recorder:consent_requested
+            recordingId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a15
+            zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+            spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
+            byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
+            expiresAt: 1792224060000
+            t: 1792224000000
+      description: "Recipients: everyone in the zone, or one newcomer blocked with reason recording."
+      x-xom-direction: s2c
+    RecorderState:
+      name: recorder:state
+      title: recorder:state
+      summary: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/RecorderStateMessage"
+      examples:
+        - payload:
+            type: recorder:state
+            zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+            spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
+            recording: null
+            reason: stopped
+            t: 1792224000000
+      description: "Recipients: the whole space."
+      x-xom-direction: s2c
     SpaceJoin:
       name: space:join
       title: space:join
@@ -10301,6 +10863,14 @@ components:
             activeMeetups: []
             zoneAccess:
               - 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+            recorders:
+              - zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+                spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
+                recording:
+                  recordingId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a15
+                  status: recording
+                  byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
+                  startedAt: 1792223940000
       description: "Recipients: the person who just joined."
       x-xom-direction: s2c
     AvatarMove:
@@ -12222,3 +12792,64 @@ components:
               data:
                 thanksId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0d
       x-xom-producer: worker
+    RecordingStartedBusEvent:
+      name: recording.started
+      title: recording.started
+      summary: Everyone in the zone agreed and the recorder started recording.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/RecordingStartedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: recording.started
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              recordingId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a15
+              zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+              spaceItemId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a05
+              startedBy: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
+      x-xom-producer: world
+    RecordingStoppedBusEvent:
+      name: recording.stopped
+      title: recording.stopped
+      summary: A running recording stopped; the egress keeps uploading until egress_ended.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/RecordingStoppedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: recording.stopped
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              recordingId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a15
+              zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+              reason: stopped
+              byUserId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
+      x-xom-producer: world
+    RecordingEgressEndedBusEvent:
+      name: recording.egress_ended
+      title: recording.egress_ended
+      summary: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/RecordingEgressEndedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: recording.egress_ended
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              recordingId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a15
+              egressId: EG_7fK2pQx9
+              outcome: complete
+              sizeBytes: 182000000
+              durationMs: 3540000
+      x-xom-producer: api

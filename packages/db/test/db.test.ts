@@ -164,6 +164,7 @@ describe("migrations", () => {
       "collab_reward_updates",
       "files",
       "file_opens",
+      "recordings",
       "chat_messages",
       "reports",
       "space_bans",
@@ -417,6 +418,65 @@ describe("constraints", () => {
           source: "chat",
           objectKey: `k/${uid()}`,
         }),
+      ),
+    ).toBe("23514");
+  });
+
+  test("recordings: one live recording per recorder, zone and recorder in the same space, ready needs its size and length", async () => {
+    const u = await makeUser("rec");
+    const one = await makeSpace(u);
+    const two = await makeSpace(u);
+    const [recorder] = await db
+      .insert(s.spaceItems)
+      .values({ spaceId: one.spaceId, itemKey: "recorder", zoneId: one.zoneId, tx: 2, ty: 2 })
+      .returning();
+    const [otherRecorder] = await db
+      .insert(s.spaceItems)
+      .values({ spaceId: two.spaceId, itemKey: "recorder", zoneId: two.zoneId, tx: 2, ty: 2 })
+      .returning();
+    if (!recorder) throw new Error("recorder not inserted");
+    if (!otherRecorder) throw new Error("recorder in the other space not inserted");
+    const base = { spaceId: one.spaceId, zoneId: one.zoneId, spaceItemId: recorder.id, startedBy: u };
+    const key = () => `spaces/${one.spaceId}/recordings/${uid()}.mp4`;
+    await db.insert(s.recordings).values({ ...base, objectKey: key() });
+    expect(await pgCode(db.insert(s.recordings).values({ ...base, objectKey: key() }))).toBe("23505");
+    expect(
+      await pgCode(
+        db.insert(s.recordings).values({ ...base, spaceItemId: otherRecorder.id, objectKey: key() }),
+      ),
+    ).toBe("23503");
+    await db.update(s.recordings).set({ status: "cancelled", endReason: "declined" });
+    const now = new Date();
+    await db.insert(s.recordings).values({ ...base, objectKey: key(), status: "recording", startedAt: now });
+    expect(
+      await pgCode(db.insert(s.recordings).values({ ...base, objectKey: key(), status: "recording" })),
+    ).toBe("23514");
+    expect(
+      await pgCode(
+        db
+          .insert(s.recordings)
+          .values({ ...base, objectKey: key(), status: "ready", startedAt: now, endedAt: now }),
+      ),
+    ).toBe("23514");
+    expect(
+      await pgCode(
+        db
+          .insert(s.recordings)
+          .values({ ...base, zoneId: two.zoneId, objectKey: key(), status: "cancelled" }),
+      ),
+    ).toBe("23503");
+    expect(
+      await pgCode(
+        db
+          .insert(s.recordings)
+          .values({ ...base, objectKey: key(), status: "failed", durationMs: 7_200_000 }),
+      ),
+    ).toBe("no error");
+    expect(
+      await pgCode(
+        db
+          .insert(s.recordings)
+          .values({ ...base, objectKey: key(), status: "failed", durationMs: 7_200_001 }),
       ),
     ).toBe("23514");
   });

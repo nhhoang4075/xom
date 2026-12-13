@@ -28,6 +28,7 @@ export const ids = {
   doc: "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a12",
   gathering: "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a13",
   vote: "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a14",
+  recording: "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a15",
 } as const;
 
 const T = 1_792_224_000_000; // 2026-10-17T…Z
@@ -154,6 +155,14 @@ export const clientExamples: ByType<ClientMessage> = {
   "table_tennis:swing": { type: "table_tennis:swing", matchId: ids.gathering, spin: 0.4 },
   "table_tennis:leave": { type: "table_tennis:leave", matchId: ids.gathering },
   "table_tennis:rematch": { type: "table_tennis:rematch", matchId: ids.gathering },
+  "recorder:request": { type: "recorder:request", clientMsgId: "c-0014-recorder", spaceItemId: ids.item },
+  "recorder:consent": {
+    type: "recorder:consent",
+    clientMsgId: "c-0015-consent",
+    recordingId: ids.recording,
+    accept: true,
+  },
+  "recorder:stop": { type: "recorder:stop", clientMsgId: "c-0016-recorder", spaceItemId: ids.item },
 };
 
 /** Một ví dụ hợp lệ cho mỗi tin world → client; dùng trong test và trong asyncapi sinh ra. */
@@ -194,6 +203,18 @@ export const serverExamples: ByType<ServerMessage> = {
     spaceItems: [spaceItem],
     activeMeetups: [],
     zoneAccess: [ids.zone],
+    recorders: [
+      {
+        zoneId: ids.zone,
+        spaceItemId: ids.item,
+        recording: {
+          recordingId: ids.recording,
+          status: "recording",
+          byUserId: ids.an,
+          startedAt: T - 60_000,
+        },
+      },
+    ],
   },
   "avatars:delta": {
     type: "avatars:delta",
@@ -377,6 +398,23 @@ export const serverExamples: ByType<ServerMessage> = {
       t: T,
     },
     unreadCount: 3,
+  },
+  "recorder:consent_requested": {
+    type: "recorder:consent_requested",
+    recordingId: ids.recording,
+    zoneId: ids.zone,
+    spaceItemId: ids.item,
+    byUserId: ids.an,
+    expiresAt: T + 60_000,
+    t: T,
+  },
+  "recorder:state": {
+    type: "recorder:state",
+    zoneId: ids.zone,
+    spaceItemId: ids.item,
+    recording: null,
+    reason: "stopped",
+    t: T,
   },
 };
 
@@ -650,6 +688,27 @@ export const busExamples: BusByType = {
       userId: ids.minh,
       kind: "thanks_received",
       data: { thanksId: ids.thanks },
+    },
+  },
+  "recording.started": {
+    ...env("recording.started"),
+    type: "recording.started",
+    data: { recordingId: ids.recording, zoneId: ids.zone, spaceItemId: ids.item, startedBy: ids.an },
+  },
+  "recording.stopped": {
+    ...env("recording.stopped"),
+    type: "recording.stopped",
+    data: { recordingId: ids.recording, zoneId: ids.zone, reason: "stopped", byUserId: ids.an },
+  },
+  "recording.egress_ended": {
+    ...env("recording.egress_ended"),
+    type: "recording.egress_ended",
+    data: {
+      recordingId: ids.recording,
+      egressId: "EG_7fK2pQx9",
+      outcome: "complete",
+      sizeBytes: 182_000_000,
+      durationMs: 3_540_000,
     },
   },
 };

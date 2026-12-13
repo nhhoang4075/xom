@@ -17,7 +17,8 @@
       "enum": [
         "locked",
         "private",
-        "reserved"
+        "reserved",
+        "recording"
       ]
     },
     "canKnock": {

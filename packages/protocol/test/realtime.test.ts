@@ -33,6 +33,8 @@ const IMPERATIVE = new Set([
   "aim",
   "swing",
   "rematch",
+  "request",
+  "consent",
 ]);
 const NOUNS = new Set([
   "pong",
