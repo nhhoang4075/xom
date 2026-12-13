@@ -34,7 +34,7 @@ export function coffeeRadioDistance(
   return Math.hypot(avatar.x - center.x, avatar.y - center.y);
 }
 
-export const COFFEE_RADIO_HOME = { tx: 4, ty: 27 } as const;
+export const COFFEE_RADIO_HOME = { tx: 4, ty: 26 } as const;
 
 export function coffeeRadioReaches(
   item: SpaceItem,

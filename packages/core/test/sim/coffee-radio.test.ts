@@ -8,7 +8,7 @@ const radio: SpaceItem = {
   itemKey: "radio",
   spaceItemId: "0198b000-0000-7000-8000-000000000005",
   tx: 4,
-  ty: 27,
+  ty: 26,
   dir: "down",
   zoneId,
   builtin: true,
@@ -20,7 +20,7 @@ const radio: SpaceItem = {
 
 test("radio distance applies only to an avatar on the ground in the same zone", () => {
   const center = coffeeRadioPosition(radio);
-  expect(center).toEqual({ x: 144, y: 880 });
+  expect(center).toEqual({ x: 144, y: 848 });
   if (!center) throw new Error("Missing position");
   const avatar = { ...center, x: center.x + 64, zoneId, elevation: 0 };
   expect(coffeeRadioDistance(radio, avatar)).toBe(64);

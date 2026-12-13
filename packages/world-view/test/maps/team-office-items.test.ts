@@ -250,7 +250,7 @@ describe("virtual radio item of the design export", () => {
     const radio = exported.items.find((item) => item.key === "radio");
     const art = spaceItemArtOf("radio");
     expect(radio?.virtual).toBe(true);
-    expect([radio?.at.x, radio?.at.y]).toEqual([4 * 32, (27 + 1) * 32]);
+    expect([radio?.at.x, radio?.at.y]).toEqual([4 * 32, (26 + 1) * 32]);
     expect(radio?.pieces[0]?.dy).toBe(art?.liftPx);
   });
 });
