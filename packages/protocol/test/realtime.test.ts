@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { decode } from "@msgpack/msgpack";
 import {
   decodeClientMessage,
   decodeServerMessage,
@@ -6,8 +7,14 @@ import {
   encodeMessage,
   encodeServerMessage,
 } from "#src/codec.ts";
-import { clientExamples, serverExamples } from "#src/examples.ts";
-import { ClientMessage, messageDefs, PROTOCOL_VERSION, ServerMessage } from "#src/realtime/index.ts";
+import { clientExamples, ids, serverExamples } from "#src/examples.ts";
+import {
+  ClientMessage,
+  messageDefs,
+  PROTOCOL_VERSION,
+  ServerMessage,
+  TABLE_TENNIS_MAX_SPECTATORS,
+} from "#src/realtime/index.ts";
 
 const examples: Record<string, Record<string, unknown>> = { ...clientExamples, ...serverExamples };
 
@@ -33,6 +40,8 @@ const IMPERATIVE = new Set([
   "aim",
   "swing",
   "rematch",
+  "watch",
+  "unwatch",
   "request",
   "consent",
 ]);
@@ -45,6 +54,7 @@ const NOUNS = new Set([
   "history",
   "check",
   "state",
+  "spectator_state",
   "starting",
 ]);
 const IRREGULAR_PAST = new Set(["left", "sent", "shown", "given"]);
@@ -97,6 +107,62 @@ describe("message names", () => {
       expect(d.rate).toBeDefined();
       if (d.ack) expect(Object.keys(d.schema.shape)).toContain("clientMsgId");
     }
+  });
+});
+
+describe("table tennis spectators (spec/04 §10a)", () => {
+  const snapshot = serverExamples["table_tennis:spectator_state"];
+  const { match } = snapshot;
+
+  test("watch actions use the joined space and the existing table action limit", () => {
+    expect(TABLE_TENNIS_MAX_SPECTATORS).toBe(8);
+    for (const type of ["table_tennis:watch", "table_tennis:unwatch"] as const) {
+      const request = clientExamples[type];
+      expect(messageDefs.find((d) => d.type === type)?.rate).toEqual({ max: 4, perMs: 1000 });
+      expect(ClientMessage.parse({ ...request, spaceId: "other", seat: "north" })).toEqual(request);
+      for (const tableKey of ["", "invalid/key", "a".repeat(65)]) {
+        expect(ClientMessage.safeParse({ type, tableKey }).success).toBe(false);
+      }
+    }
+  });
+
+  test("spectators receive both display names without user IDs or rematch votes", () => {
+    expect(match.north.name).toBe("An");
+    expect(match.south.name).toBe("Minh");
+    const north = { ...match.north, userId: ids.an, ready: true };
+    const south = { ...match.south, userId: ids.minh, ready: false };
+    const frame = encodeServerMessage({ ...snapshot, match: { ...match, north, south } });
+    expect(decode(frame)).toEqual(snapshot);
+    for (const end of ["north", "south"] as const) {
+      for (const name of [undefined, null, " ", "a".repeat(51)]) {
+        const paddle = { ...match[end], name };
+        expect(ServerMessage.safeParse({ ...snapshot, match: { ...match, [end]: paddle } }).success).toBe(
+          false,
+        );
+      }
+    }
+    for (const patch of [
+      { north: null },
+      { south: null },
+      { phase: "waiting" },
+      { phase: "ended" },
+      { ball: { ...match.ball, x: -1 } },
+      { matchId: "invalid" },
+    ]) {
+      expect(ServerMessage.safeParse({ ...snapshot, match: { ...match, ...patch } }).success).toBe(false);
+    }
+  });
+
+  test("viewer frames cannot substitute for player frames or commands", () => {
+    expect(ClientMessage.safeParse(snapshot).success).toBe(false);
+    expect(ServerMessage.safeParse({ ...snapshot, type: "table_tennis:state" }).success).toBe(false);
+    expect(ServerMessage.safeParse({ ...snapshot, match: null }).success).toBe(false);
+    expect(ServerMessage.parse({ type: "table_tennis:state", match: null })).toEqual({
+      type: "table_tennis:state",
+      match: null,
+    });
+    const { spin: _spin, ...legacy } = clientExamples["table_tennis:swing"];
+    expect(ClientMessage.parse(legacy)).toEqual({ ...legacy, spin: 0 });
   });
 });
 

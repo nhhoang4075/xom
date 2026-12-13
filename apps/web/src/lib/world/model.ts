@@ -5,6 +5,7 @@ import {
   AvatarPredictor,
   builtInDoorGates,
   ClockSync,
+  coffeeRadioDistance,
   type DoorGate,
   type DoorHooks,
   type DoorZoneSubject,
@@ -16,11 +17,12 @@ import {
   type PathPoint,
   type PongReading,
   pathContext,
+  RADIO_INTERACTION_PX,
   type SimMap,
   syncDoors,
   zoneAtFoot,
 } from "@xom/core/sim";
-import { type Avatar, DIRS, type Look, type ServerMessage } from "@xom/protocol";
+import { type Avatar, DIRS, type Look, type ServerMessage, type SpaceItem } from "@xom/protocol";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
 
@@ -59,6 +61,7 @@ export interface PendingChatView {
   mentions: readonly string[];
   mentionAll: boolean;
   status: "sending" | "rejected";
+  fileId: string | null;
 }
 
 export interface AvatarView {
@@ -217,6 +220,8 @@ export class WorldModel {
   myKnock: MyKnock | null = null;
   lastRejected: RejectedView | null = null;
   readonly clock = new ClockSync();
+  coffeeRadio: SpaceItem | null = null;
+  private radioAction: NearbyInteractable | null = null;
   readonly lead = new LeadController();
 
   predictor: AvatarPredictor | null = null;
@@ -302,6 +307,7 @@ export class WorldModel {
     now: number,
     mentions: readonly string[] = [],
     mentionAll = false,
+    fileId: string | null = null,
   ): void {
     if (this.pendingChat.some((p) => p.clientMsgId === clientMsgId)) return;
     this.pendingChat = [
@@ -316,6 +322,7 @@ export class WorldModel {
         mentions: [...mentions],
         mentionAll,
         status: "sending",
+        fileId,
       },
     ];
   }
@@ -398,7 +405,14 @@ export class WorldModel {
     const me = this.self;
     if (!this.map || !me) return [];
     const { x, y } = this.positionOf(me, now);
-    return nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, this.elevationOf(me));
+    const elevation = this.elevationOf(me);
+    const items = nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, elevation);
+    const radio = this.coffeeRadio;
+    if (this.role !== "guest" && radio && this.radioAction) {
+      const distancePx = coffeeRadioDistance(radio, { x, y, zoneId: me.zoneId, elevation });
+      if (distancePx <= RADIO_INTERACTION_PX) items.push({ ...this.radioAction, distancePx });
+    }
+    return items.sort((a, b) => a.distancePx - b.distancePx).slice(0, MAX_NEARBY_INTERACTABLES);
   }
 
   lockedDoorNearSelf(now: number): LockedDoorNear | null {
@@ -438,6 +452,19 @@ export class WorldModel {
         this.selfUserId = msg.self.userId;
         this.selfShortId = msg.self.shortId;
         this.role = msg.self.role;
+        this.coffeeRadio =
+          msg.spaceItems.find((item) => item.builtin && item.function === "radio" && !item.stored) ?? null;
+        this.radioAction = this.coffeeRadio
+          ? {
+              interactable: {
+                interactableKey: this.coffeeRadio.spaceItemId,
+                function: "radio",
+                spaceItemId: this.coffeeRadio.spaceItemId,
+                shapes: [],
+              },
+              distancePx: 0,
+            }
+          : null;
         this.clock.recordTick(msg.t, msg.tick);
         this.avatars.clear();
         this.bubbles.clear();
@@ -455,6 +482,12 @@ export class WorldModel {
         this.syncAreas();
         const me = this.self;
         if (me) this.predictor?.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), now, me.elevation);
+        return "state";
+      }
+      case "item:state_changed": {
+        if (this.coffeeRadio?.spaceItemId !== msg.spaceItemId || msg.state.function !== "radio")
+          return "none";
+        this.coffeeRadio = { ...this.coffeeRadio, state: msg.state };
         return "state";
       }
       case "avatars:delta": {
@@ -595,7 +628,8 @@ export class WorldModel {
         this.pushChat(m);
         if (m.senderId === this.selfUserId) {
           const idx = this.pendingChat.findIndex(
-            (p) => p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text,
+            (p) =>
+              p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text && p.fileId === m.fileId,
           );
           if (idx !== -1) this.pendingChat = this.pendingChat.filter((_, i) => i !== idx);
         }
@@ -629,7 +663,7 @@ export class WorldModel {
             text: pending.text,
             mentions: [...pending.mentions],
             mentionAll: pending.mentionAll,
-            fileId: null,
+            fileId: pending.fileId,
             t: msg.t,
           });
         }

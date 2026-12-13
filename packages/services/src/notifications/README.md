@@ -1,6 +1,6 @@
 # Notification use cases
 
-Purpose: manage browser push subscriptions, create notifications in the worker and answer the unread count query used by world realtime delivery.
+Purpose: manage browser push subscriptions, create notifications in the worker and read, count, and mark a user’s own notifications. The World realtime delivery reuses the unread count.
 
 ## Files
 
@@ -11,7 +11,9 @@ Purpose: manage browser push subscriptions, create notifications in the worker a
 | `write-notification.ts` | `writeNotification` | The single notification insert and `notification.created` publisher used by notification services. |
 | `chat-mentions.ts` | `notifyChatMentions` | Resolves validated mentions and mentionAll audiences, checks account and member settings, inserts with `dedupe_key` when in-app is enabled, and publishes `notification.push_requested` when only push is enabled. |
 | `push-subscriptions.ts` | `registerPushSubscription`, `deletePushSubscription`, `deleteExpiredPushSubscription`, `listPushSubscriptions` | Registers the current browser endpoint, transfers an existing endpoint to its new user, deletes only the signed-in user's row, deletes expired endpoints for worker cleanup, and lists a user's endpoints for worker delivery. |
-| `unread-count.ts` | `countUnreadNotifications` | Counts unread rows for one user for the realtime message. |
+| `notifications.ts` | `listNotifications`, `markNotificationsRead` | Lists the signed-in user’s notifications with a signed cursor and marks them read. |
+| `notification-kind.ts` | `knownNotificationKind` | Shares the supported-kind predicate used by the list and unread query. |
+| `unread-count.ts` | `countUnreadNotifications` | Counts one user’s supported unread rows for REST and realtime delivery. |
 
 ## Rules
 

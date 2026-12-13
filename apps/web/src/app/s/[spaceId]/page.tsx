@@ -43,6 +43,7 @@ import { BoardOverlay } from "./_components/board/board-overlay.tsx";
 import { useBoardRoute } from "./_components/board/use-board-route.ts";
 import { CabinetView } from "./_components/cabinet/cabinet-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
+import { CoffeeRadio } from "./_components/coffee-radio.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
@@ -51,6 +52,7 @@ import { HudFrame } from "./_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
 import { Minimap } from "./_components/hud/minimap.tsx";
 import { NetworkHint } from "./_components/hud/network-hint.tsx";
+import { RadioDiscShop } from "./_components/hud/radio-disc-shop.tsx";
 import { RoomChip } from "./_components/hud/room-chip.tsx";
 import { SidePanel } from "./_components/hud/side-panel.tsx";
 import { SpaceCard } from "./_components/hud/space-card.tsx";
@@ -358,6 +360,8 @@ export default function SpacePage() {
           if (shouldShowNotificationToast(notification, openChatRef.current))
             toastRef.current.info(notificationText(notification));
         }
+        if (msg.type === "message:rejected" && msg.refType === "item:set_state")
+          toastRef.current.error("Không đổi được nhạc. Hãy lại gần radio rồi thử lại.");
         if (msg.type === "space:snapshot") {
           if (tableTennisRef.current)
             requestAnimationFrame(() => {
@@ -508,6 +512,20 @@ export default function SpacePage() {
         clientRef.current?.send({ type: "table_tennis:join", tableKey: item.interactableKey });
         return;
       }
+      if (item.function === "radio") {
+        const radio = model.coffeeRadio;
+        if (!radio || radio.spaceItemId !== item.spaceItemId || radio.state?.function !== "radio") return;
+        if (
+          !clientRef.current?.send({
+            type: "item:set_state",
+            spaceItemId: radio.spaceItemId,
+            clientMsgId: crypto.randomUUID(),
+            state: { ...radio.state, playing: !radio.state.playing },
+          })
+        )
+          toast.error("Mất kết nối. Hãy thử lại sau khi kết nối.");
+        return;
+      }
       toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
     },
     [model, toast, openWhiteboard, openPanel],
@@ -572,6 +590,7 @@ export default function SpacePage() {
           />
           <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
           <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
+          <CoffeeRadio model={model} connected={status === "open"} />
           <LockedDoorPrompt
             model={model}
             viewRef={viewRef}
@@ -720,6 +739,7 @@ export default function SpacePage() {
             <SidePanel
               open={panel}
               onClose={closeToOpener}
+              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} />}
               chat={
                 <ChatPanel
                   spaceId={spaceId}
@@ -730,10 +750,18 @@ export default function SpacePage() {
                   onSendDm={(toUserId, text, clientMsgId) =>
                     clientRef.current?.dm(toUserId, text, clientMsgId) ?? false
                   }
-                  onSend={(ch, text, mentions, mentionAll) => {
-                    const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll);
+                  onSend={(ch, text, mentions, mentionAll, fileId) => {
+                    const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll, fileId);
                     if (!clientMsgId) return false;
-                    model.addPendingChat(clientMsgId, ch, text, Date.now(), mentions, mentionAll);
+                    model.addPendingChat(
+                      clientMsgId,
+                      ch,
+                      text,
+                      Date.now(),
+                      mentions,
+                      mentionAll,
+                      fileId ?? null,
+                    );
                     rerender();
                     return true;
                   }}
@@ -747,6 +775,7 @@ export default function SpacePage() {
                       failed.text,
                       failed.mentions,
                       failed.mentionAll,
+                      failed.fileId ?? undefined,
                     );
                     if (!clientMsgId) return;
                     if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();

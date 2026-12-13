@@ -22,7 +22,7 @@ async function newSpace(templateKey: string) {
 }
 
 describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
-  test("team_office gets its four template objects as built-in rows", async () => {
+  test("team_office gets its template objects as built-in rows", async () => {
     const { spaceId, rows } = await newSpace("team_office");
     const zones = await deps.db.select().from(schema.zones).where(eq(schema.zones.spaceId, spaceId));
     const zoneKeyOf = new Map(zones.map((z) => [z.id, z.zoneKey]));
@@ -60,6 +60,7 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
         ty: 3,
         zoneKey: "meeting-b",
       },
+      { ...common, templateObjectKey: "pantry-radio", itemKey: "radio", tx: 4, ty: 27, zoneKey: "pantry" },
     ]);
   });
 

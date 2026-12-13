@@ -198,7 +198,14 @@ export function Dock({
             },
           },
           soonMenuItem("calendar", "Lịch", CalendarDays),
-          soonMenuItem("shop", "Cửa hàng", ShoppingBag),
+          {
+            key: "shop",
+            label: PANEL_TITLES.shop,
+            icon: ShoppingBag,
+            onSelect: () => {
+              if (moreButtonRef.current) onToggle("shop", moreButtonRef.current);
+            },
+          },
         ]
       : []),
     ...(phone && onTogglePing
@@ -341,7 +348,12 @@ export function Dock({
             onClick={(button) => onToggle("cabinet", button)}
           />
           <SoonButton label="Lịch" icon={CalendarDays} />
-          <SoonButton label="Cửa hàng" icon={ShoppingBag} />
+          <DockButton
+            label={PANEL_TITLES.shop}
+            icon={ShoppingBag}
+            pressed={panel === "shop"}
+            onClick={(button) => onToggle("shop", button)}
+          />
         </>
       )}
       <span className={styles.item}>

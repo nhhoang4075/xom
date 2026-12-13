@@ -158,6 +158,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/spaces/:spaceId/file-quota` | Bearer | member (per 02-domain) | query | `FileQuota` | Capacity used |
 | GET | `/files/:fileId` | Bearer | member/guest of the file's space | — | `File` | File information |
 | GET | `/files/:fileId/download` | Bearer | member/guest of the file's space | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
+| GET | `/files/:fileId/chat-image` | Bearer | can view the cabinet that holds the image | — | `DownloadUrl` | 5-minute inline URL for a verified chat image. No `file.opened` event. |
 | DELETE | `/files/:fileId` | Bearer | the uploader or owner/admin (per 02-domain) | — | — | Deletes a file (soft delete 30 days). 204 |
 | POST | `/files/:fileId/restore` | Bearer | owner/admin (per 02-domain) | — | `File` | Restores a deleted file within 30 days (F-FIL-04). 409 conflict when not deleted; 404 after 30 days |
 
@@ -343,6 +344,15 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | PUT | `/votes/:voteId/ballot` | Bearer | member (guests do not vote) (per 02-domain) | `BallotRequest` | `Vote` | Casts a ballot (casting again overwrites) |
 | DELETE | `/votes/:voteId` | Bearer | creator or owner/admin (per 02-domain) | — | — | Cancels an open vote. 204 |
 
+#### Premium radio discs
+
+| Method | Path | Auth | Permission | Request | Response | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/spaces/:spaceId/radio-discs` | Bearer | current member | — | `RadioDiscCatalog` | Includes shared ownership and purchase capability; no audio keys. |
+| GET | `/spaces/:spaceId/radio-discs/:discId/preview` | Bearer | current member | — | `RadioDiscAudio` | A signed URL to the separate preview, valid for 120 seconds. |
+| POST | `/radio-disc-purchases` | Bearer | current Owner/Admin | `PurchaseRadioDiscRequest` | `PurchaseRadioDiscResponse` | **Idempotency-Key**; body contains space, disc and confirmed price; 200 on purchase or already owned, 409 if the price changed or the fund is short. |
+| GET | `/spaces/:spaceId/radio-discs/:discId/stream` | Bearer | current member of owning xóm | — | `RadioDiscAudio` | Inline playback URL, valid for 15 minutes; never exposed by preview. |
+
 #### wallet
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
@@ -353,6 +363,19 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/spaces/:spaceId/ledger` | Bearer | member (per 02-domain) | query | `ListFundLedgerResponse` | Fund ledger (public to members) |
 | POST | `/spaces/:spaceId/fund/contributions` | Bearer | member (per 02-domain) | `FundContributionRequest` | `Fund` | Contributes personal Xu to the xóm fund. **Idempotency-Key**; 201 |
 
+
+### Private radio tracks (#322)
+
+| Method | Path | Permission | Request and response |
+|---|---|---|---|
+| POST | `/spaces/:spaceId/radio-tracks` | Owner/Admin | `{ title, mimeType, sizeBytes }` → `{ trackId, uploadUrl, uploadHeaders }`. Signed PUT valid for five minutes. Return 409 when 20 upload slots are in use and 429 after 10 upload requests per hour for this xóm. |
+| POST | `/radio-tracks/:trackId/complete` | Uploader who is still Owner/Admin of the owning xóm | `{ rightsConfirmed: true }` → `RadioTrack`. Verify size, media signature and server-derived duration. A browser-supplied duration is not accepted. |
+| GET | `/spaces/:spaceId/radio-tracks` | Current Owner/Admin/Member | Ordered list: bundled track first, then finalized tracks from this xóm; no private object keys. |
+| PUT | `/spaces/:spaceId/radio-tracks/order` | Owner/Admin | `{ trackIds }` orders the finalized private tracks in this xóm; the bundled track is not included. |
+| DELETE | `/radio-tracks/:trackId` | Owner/Admin of the owning xóm | Soft delete only a private track. |
+| GET | `/radio-tracks/:trackId/stream` | Current Owner/Admin/Member of the owning xóm | Return a one-hour signed read URL for a finalized, non-deleted uploaded track. This lets the browser fetch further byte ranges while playing a long track. |
+
+Titles are 1–80 characters. A file is at most 15 MB. Accept only MP3 (`audio/mpeg`) and M4A (`audio/mp4`). Read duration from the file on the server (MP3 frame metadata or MP4 `mvhd`); reject unreadable or out-of-range duration (10 seconds to 15 minutes). The bundled track does not use a private signed upload or stream URL.
 
 ## 9. Typical flows
 
@@ -411,3 +434,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 12/12/2026 | §8 `Profile.sharedSpaces`: current shared spaces ordered by the viewer's membership join time; user-block filtering deferred until block support exists (coordinator decision, see `_decisions.md`) |
 | 12/12/2026 | §8 `GET /photos/*key`: public profile photo reads redirect to a 1-hour signed URL; space photo reads wait for an image authorization design (project owner approved the endpoint, see `_decisions.md`) |
 | 12/12/2026 | §8 recordings (F-MED-11): `GET /spaces/:spaceId/recordings`, `GET /recordings/:recordingId/download`, `DELETE /recordings/:recordingId` for owner/admin; the LiveKit webhook emits `recording.egress_ended` (project owner approved, see `_decisions.md`) |
+| 13/12/2026 | §8 private radio-track upload, ordering, deletion and signed playback (#322, project owner approved) |

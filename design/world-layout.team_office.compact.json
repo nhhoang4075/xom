@@ -237,6 +237,14 @@
    "ty": 3,
    "dir": "down",
    "zone": "meeting-b"
+  },
+  {
+   "name": "pantry-radio",
+   "item": "radio",
+   "tx": 4,
+   "ty": 27,
+   "dir": "down",
+   "zone": "pantry"
   }
  ],
  "decor": [

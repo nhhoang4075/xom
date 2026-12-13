@@ -92,7 +92,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-WLD-09 | P0 | Interactive items: stand next to one, press E to open (whiteboard, note, cabinet, calendar…) | The hint "Nhấn E" (Press E) appears within ≤ 1 tile; the overlay opens ≤ 500 ms, video keeps running in a corner | F-COL-01 | B6 |
 | F-WLD-10 | P0 | Overview: 3 zoom levels near/mid/overview; in overview you see who is where, zones in a meeting "🎥 4", padlocks, event signs | Every avatar of the space is received at every zoom level; zoom changes at 60 FPS; audio always follows the avatar position, not the camera | F-WLD-03 | (revises QĐ-4) |
 | F-WLD-11 | P0 | Areas open gradually: an area not yet open is covered by a "công trường" (construction site) + a progress bar, a wall blocks the door | Even a modified client cannot walk into a locked area (the world blocks it); area opens → everyone sees fireworks together ≤ 2 s | F-GAM-03 | |
-| F-WLD-12 | P1 | Emotes above the avatar's head: 👋 ❤️ 😂 ✋ 🎉 👏 | Shown for 3 s; at most 1 emote/s per person; xóm level 2 opens the xóm's own emote set | | B8 |
+| F-WLD-12 | P1 | Emotes above the avatar's head: 👋 ❤️ 😂 👍 👎 🎉 | Shown for 3 s; at most 1 emote/s per person; xóm level 2 opens the xóm's own emote set | | B8 |
 | F-WLD-13 | P1 | Stage: a zone in `stage` mode, only people on the stage speak, the whole zone listens | Audience at most 50 (xóm level 4: 100); the moderator invites/removes a speaker ≤ 1 s; the audience raises hands | F-MED-02 | B7 |
 | F-WLD-14 | P1 | Map editor: drag and drop items, place/rename zones, zone access permission | Only Owner/Admin; after saving everyone sees it ≤ 2 s; items cannot be placed overlapping walls/other items | F-ECO-04 | B9 |
 | F-WLD-15 | P1 | Go to: click a person's name or the event's "Đi tới" (Go to) button → the avatar walks there by itself | Finds a path to the nearest free tile; stops when the user presses a movement key | F-WLD-02 | B10 |
@@ -189,6 +189,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-ECO-07 | P1 | Wearables for characters bought with personal Xu | One appearance layer; bought once, usable forever | F-WLD-17 |
 | F-ECO-08 | P1 | Thanks: give 3 Xu to someone who helped you (with a file if any) | Only when the two were in the same zone within the last 5 minutes; receives 10, gives 5 times/day, each pair 2 times/day | F-ECO-02 |
 | F-ECO-09 | P1 | Storing items into the xóm storage, placing them again later; no reselling | Stored items occupy no placement slot | F-ECO-04 |
+| F-ECO-10 | P2 | Premium radio discs: Owner/Admin buy a curated disc for the xóm radio with the fund; members preview a short clip; the xóm owns the disc | One disc charges a xóm only once, even when buy is pressed twice because of lag; the server decides the price (1–500 Xu), membership and balance; preview ≤ 20 s; only discs with confirmed music rights go on sale | F-ECO-04, F-GAM-10 |
 
 ### 4.10 Gamification (GAM)
 
@@ -203,7 +204,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-GAM-07 | P2 | Xóm stars 1–5 from utility + scenery | Formula `spaceStars`; 5 stars enter "Xóm đẹp tuần này" (Beautiful xóm this week) | F-ECO-04 |
 | F-GAM-08 | P1 | Weekly quests (user, xóm): for example "cả xóm 20 giờ tập trung" (the whole xóm focuses for that many hours), "3 sự kiện có ≥ 5 người" (events with enough people) | 50–300 Xu; progress shows ≤ 5 s | F-ECO-02 |
 | F-GAM-09 | P1 | Hall of fame board (250 Xu): who was thanked a lot, who hosted events this week | **No** ranking by focus hours | F-ECO-04 |
-| F-GAM-10 | P1 | Lofi radio (120 Xu): synchronised background music, louder when standing close | All clients differ by ≤ 1 s; can be turned off in device settings (volume) | F-ECO-04 |
+| F-GAM-10 | P1 | Lofi radio (120 Xu): synchronised background music, same volume for everyone in the coffee zone | All clients differ by ≤ 1 s; can be turned off in device settings (volume) | F-ECO-04 |
 | F-GAM-11 | P2 | Mascot (cat, 400 Xu): happy when the xóm is busy, sleeps when it is empty | Mood follows the number of people online; never "dies" | F-ECO-04 |
 | F-GAM-12 | P2 | Guestbook: guests visiting a public xóm leave a note | The xóm owner is notified; Owner/Admin can delete; 1 note/guest/day (proposed) | F-SOC-08 |
 | F-GAM-13 | P2 | End-of-term Xóm Wrapped: total hours, the friends you spent the most time with, the first item the group bought | Share card F-SOC-06 | F-SOC-06 |
@@ -375,3 +376,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.12 | 10/12/2026 | §4.15: the economy (F-ECO-01–04, 06, F-GAM-01, 02) is scheduled in phases A–C after the v1 core loop; voting and construction projects stay later (decided by the project owner, see `_decisions.md`) |
 | 0.13 | 12/12/2026 | F-WLD-18: server-selected unstuck action to a free lobby spawn (requested by the project owner, see `_decisions.md`) |
 | 0.14 | 13/12/2026 | F-FIL-02, 03, 06 dropped: no room document shelf, every file is in the document cabinet (decided by the project owner, see `_decisions.md`) |
+| 0.15 | 13/12/2026 | F-WLD-12 adopts the approved emote order and both thumb gestures (#373). |

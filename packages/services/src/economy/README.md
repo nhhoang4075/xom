@@ -7,12 +7,15 @@ Purpose: the Xu (coin) and XP economy: wallets, the ledger, rewards for activity
 | File | Exports | Responsibility |
 | --- | --- | --- |
 | `ledger.ts` | `Currency`, `WalletOwner`, `lockWallets`, `walletIdOf`, `post` | Internal: locks wallets and writes ledger rows. Not exported from the package index. |
+| `fund-publication.ts` | `startFundPublication`, `publishWalletChanges`, `publishSpaceLevelChanges` | Publishes committed Fund changes and retries them after outages or restarts. |
+| `space-level.ts` | `readSpaceLevel`, `readSpaceLevels` | Reads the current level from the reason-filtered total on the fund wallet. |
+| `fund.ts` | `getFund`, `listFundLedger`, `contributeToFund`, `ContributeToFundInput` | Space fund summary (balance, total contributions, space level), member-only fund ledger with cursor pagination, and atomic member contributions to the fund (F-ECO-03, F-ECO-06). |
 | `wallets.ts` | `ensureWallet`, `adjustWallet`, `AdjustWalletInput` | Creates wallets and makes manual adjustments. |
 | `rewards.ts` | `grantReward`, `RewardInput`, `RewardResult` | Splits an activity reward between the user and the space fund, and grants XP. |
 | `my-wallet.ts` | `getMyWallets`, `listMyLedger` | Read only, for `GET /me/wallets` and `GET /me/ledger` (F-ECO-01). `getMyWallets` returns Xu, XP, `userLevel` and `nextLevelXp` from `userLevel` and `xpForLevel` (core), and `todayEarnedCoins`: the positive Xu entries of the day (from 00:00 of today, up to but not including 00:00 of tomorrow) in the person's time zone (`UserSettings.timeZone`) whose reason counts toward the daily cap (`REWARD_RULES`), so it is the figure to compare with the cap. A person with no wallet yet has zeros; nothing is created by reading. `listMyLedger` lists the entries of the person's own wallets newest first on `(created_at, id)`, with an optional `currency` and a signed cursor of kind `ledger`. |
 | `reward-engine.ts` | `applyCappedReward`, `dailyCapKey`, `weeklyCapKey` | Reserves the count and Xu allowance through the cap store. Grants Xu and XP through the ledger, then publishes recoverable `reward.granted` and `wallet.changed` effects. |
 | `gathering-rewards.ts` | `closeEndedGatherings` | Detects gatherings from overlapping zone visits. Serializes persistence by zone, then resumes reward delivery from the stored gathering ID and members on retry. |
-| `gathering-checks.ts` | `recordGatheringCheck`, `runGatheringCheck`, `dueGatheringChecks` | Keeps each exit check pending through process restarts, partial rewards, and job retries. Marks it complete after reward examination and publication. |
+| `gathering-checks.ts` | `recordGatheringCheck`, `runGatheringCheck`, `dueGatheringChecks` | Keeps each exit check pending through restarts and partial rewards. Backs off after failures and marks the check terminal on completion or logged expiry. |
 | `collab-rewards.ts` | `rewardGatheringContributions`, `rewardCollabContribution` | Counts committed whiteboard updates in the gathering's zone and time range, both at closure and when a late batch arrives. |
 | `purchase.ts` | `purchaseSpaceItem`, `PurchaseInput`, `PurchaseResult` | Buys a furniture item with the space fund and places it or stores it. |
 | `errors.ts` | `InsufficientFundsError`, `NotForSaleError` | Economy errors. |
@@ -31,6 +34,7 @@ The unique index on `idempotency_key` and `CHECK (balance >= 0)` are the last gu
 
 ## Wallets and currencies
 
+- The fund wallet lock serializes level calculation and records any increase in the same transaction as the ledger credit. The worker publishes pending increases in wallet order. The API publishes both manual wallet changes from `wallet_changes`. Each producer clears its pending record after Redis acknowledges a stable BusEvent ID. Replicas can poll the same pending work. The Redis EventBus atomically deduplicates those publication attempts by stable ID. API cleanup deletes by ledger entry ID, and worker cleanup removes the head only when its ledger entry ID still matches. Neither holds a wallet lock across publication.
 - A currency is `coin` (Xu) or `xp`. A wallet belongs to one user or one space (the space fund).
 - `lockWallets` locks in a fixed id order. `walletIdOf` throws if the wallet does not exist yet; call `ensureWallet` first.
 - `post` applies a delta to a locked wallet and writes the ledger row. If the balance would go negative it throws `InsufficientFundsError`.
@@ -44,6 +48,7 @@ The unique index on `idempotency_key` and `CHECK (balance >= 0)` are the last gu
 - `spaceId` null means no fund share (activity outside any space).
 - Idempotency keys of the three rows are `${key}:user`, `${key}:fund` and `${key}:xp`. If they exist, the result is `replayed: true` and nothing is added again.
 - `idempotencyKey` comes from the BusEvent, for example `focus:{focusSessionId}`.
+- A gathering check stops admitting new rewards five days after the zone exit. Gathering and whiteboard rewards also use the gathering end as a five-day limit, so rediscovery cannot extend the reservation window. Retries after the deadline can finish a retained receipt or publish an existing ledger reward.
 
 ## Purchases
 

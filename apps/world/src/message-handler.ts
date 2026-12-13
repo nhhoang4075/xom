@@ -1,7 +1,16 @@
+import { coffeeRadioDistance, RADIO_INTERACTION_PX } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
-import { checkDm, loadMemberProfile, loadMentionMembers, loadZoneSettings } from "@xom/services";
+import {
+  canAttachChatImage,
+  checkDm,
+  loadMemberProfile,
+  loadMentionMembers,
+  loadZoneSettings,
+  readSpaceLevel,
+  setCoffeeRadio,
+} from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { Logger } from "./logger.ts";
@@ -10,7 +19,7 @@ import type { MediaGrants } from "./media-grants.ts";
 import type { PresenceWriter } from "./presence-writer.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
 
-const UNIMPLEMENTED = new Set<string>(["item:set_state", "thanks:send"]);
+const UNIMPLEMENTED = new Set<string>(["thanks:send"]);
 
 type RejectCode = Extract<ServerMessage, { type: "message:rejected" }>["code"];
 
@@ -46,6 +55,7 @@ export function createMessageHandler({
 }: MessageHandlerDeps) {
   const focusStartedByConnection = new WeakMap<Conn, string>();
   const mapPing = createMapPingHandler(sendTo, reject);
+  const radioWrites = new Map<string, Promise<void>>();
 
   const join = async (conn: Conn, msg: Extract<ClientMessage, { type: "space:join" }>) => {
     if (conn.state !== "await_join") return reject(conn, msg.type, "conflict", { detail: "already joined" });
@@ -62,12 +72,17 @@ export function createMessageHandler({
     try {
       rt = await runtimes.runtimeFor(conn.spaceId);
       rt.pendingJoins++;
-      const profile = await loadMemberProfile({ db }, conn.spaceId, conn.userId, conn.role);
+      const [profile, level] = await Promise.all([
+        loadMemberProfile({ db }, conn.spaceId, conn.userId, conn.role),
+        readSpaceLevel({ db }, conn.spaceId),
+      ]);
       if (isDead(conn)) return;
       if (!profile) {
         reject(conn, msg.type, "unauthenticated");
         return closeConn(conn, "unauthenticated", false);
       }
+      const t = now();
+      conn.spaceLevel = level;
       const prev = rt.conns.get(conn.userId);
       if (prev && prev !== conn) {
         rt.conns.delete(conn.userId);
@@ -78,7 +93,6 @@ export function createMessageHandler({
       rt.emptySince = null;
       conn.runtime = rt;
       conn.state = "joined";
-      const t = now();
       runtimes.emit(rt, rt.sim.join(profile, t), t);
       await presenceWriter.connected(conn, t);
     } catch (err) {
@@ -105,9 +119,67 @@ export function createMessageHandler({
       const prior = dedup.get(conn.userId, clientMsgId, now());
       if (prior) return sendTo(conn, prior);
     }
+    if (msg.type === "item:set_state") {
+      const ref = { clientMsgId: msg.clientMsgId };
+      const desired = msg.state;
+      if (desired.function !== "radio") return reject(conn, msg.type, "unavailable", ref);
+      const update = async () => {
+        if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+        const prior = dedup.get(conn.userId, msg.clientMsgId, now());
+        if (prior) return sendTo(conn, prior);
+        const item = rt.sim.itemOf(msg.spaceItemId);
+        if (!item) return reject(conn, msg.type, "not_found", ref);
+        const avatar = rt.sim.avatarOf(conn.userId);
+        if (!avatar || conn.role === "guest" || coffeeRadioDistance(item, avatar) > RADIO_INTERACTION_PX)
+          return reject(conn, msg.type, "forbidden", ref);
+        const saved = await setCoffeeRadio({ db }, conn.spaceId, msg.spaceItemId, desired.playing, now);
+        if (!saved) return reject(conn, msg.type, "not_found", ref);
+        item.state = saved.state;
+        runtimes.emit(
+          rt,
+          {
+            facts: [],
+            out: [
+              {
+                to: { kind: "space" },
+                message: {
+                  type: "item:state_changed",
+                  spaceItemId: msg.spaceItemId,
+                  byUserId: conn.userId,
+                  ...saved,
+                },
+              },
+              {
+                to: { kind: "users", userIds: [conn.userId] },
+                message: {
+                  type: "message:acked",
+                  clientMsgId: msg.clientMsgId,
+                  refId: msg.spaceItemId,
+                  t: saved.t,
+                },
+              },
+            ],
+          },
+          saved.t,
+        );
+      };
+      const key = rt.spaceId;
+      const task = (radioWrites.get(key) ?? Promise.resolve()).then(update).catch((error) => {
+        log.error("Could not update the coffee radio", error);
+        if (!isDead(conn)) reject(conn, msg.type, "internal", ref);
+      });
+      radioWrites.set(key, task);
+      await task;
+      if (radioWrites.get(key) === task) radioWrites.delete(key);
+      return;
+    }
     if (msg.type === "chat:send") {
-      if (msg.fileId !== undefined)
-        return reject(conn, msg.type, "unavailable", { clientMsgId, detail: "fileId not supported yet" });
+      if (msg.fileId !== undefined) {
+        if (msg.channel !== "space") return reject(conn, msg.type, "unavailable", { clientMsgId });
+        if (!(await canAttachChatImage({ db }, conn.spaceId, conn.userId, msg.fileId)))
+          return reject(conn, msg.type, "forbidden", { clientMsgId });
+        if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+      }
       if (msg.channel === "dm" && msg.toUserId) {
         const verdict = await checkDm({ db }, conn.userId, msg.toUserId);
         if (verdict !== "ok")

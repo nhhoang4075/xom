@@ -14,7 +14,7 @@ Current contract: `PROTOCOL_VERSION = 5` (`connection.ts`), with tick-tagged mov
 | `chat.ts` | `chat:send`, `chat:message`, `chat:history`, `chat:removed` |
 | `focus.ts` | `focus:start`, `focus:stop`, `focus:started`, `focus:check`, `focus:confirm`, `focus:ended`, `rhythm:start`, `rhythm:stop`, `rhythm:join`, `rhythm:leave`, `rhythm:state` |
 | `space-state.ts` | `item:placed`, `item:moved`, `item:removed`, `item:set_state`, `item:state_changed`, `area:unlocked`, `quest:progressed`, `space:level_changed`, `wallet:changed`, `files:changed`, `meetup:starting`, `meetup:started`, `meetup:ended`, `thanks:send`, `thanks:given`, `notification:created` |
-| `table-tennis.ts` | `table_tennis:join`, `table_tennis:aim`, `table_tennis:swing`, `table_tennis:leave`, `table_tennis:rematch`, `table_tennis:state` (plus the field size, paddle width, winning score and `TABLE_TENNIS_SHOTS`) |
+| `table-tennis.ts` | `table_tennis:join`, `table_tennis:aim`, `table_tennis:swing`, `table_tennis:leave`, `table_tennis:rematch`, `table_tennis:state`, `table_tennis:watch`, `table_tennis:unwatch`, `table_tennis:spectator_state`, `table_tennis:watch_ended` (plus `TABLE_TENNIS_MAX_SPECTATORS`, the field size, paddle width, winning score and `TABLE_TENNIS_SHOTS`) |
 | `recorder.ts` | `recorder:request`, `recorder:consent`, `recorder:stop`, `recorder:consent_requested`, `recorder:state` (plus `RecorderRecording`, `RecorderState`, `RECORDING_CONSENT_MS` = 60 s, `RECORDING_MAX_MS` = 2 hours) |
 | `define.ts` | `defineMessage`, `messageDefs`, `messageSchemaId`, `perSecond`, `ClientMsgId` |
 | `index.ts` | the unions, `MessageOf`, `messageDefByType` |
@@ -43,7 +43,7 @@ Naming rule: `entity:verb`. Client-to-server types are imperatives (`move`, `sen
 |---|---|---|
 | `avatar:move` | 20 per second | `world.ts` |
 | `camera:view` | 4 per second | `world.ts` |
-| `emote:send` | 3 per 3 seconds | `world.ts` |
+| `emote:send` | 1 per second | `world.ts` |
 | `map_ping:send` | 1 per second | `world.ts` |
 | `chat:send` | 5 per 10 seconds | `chat.ts` |
 | `focus:start` | 2 per 5 seconds | `focus.ts` |

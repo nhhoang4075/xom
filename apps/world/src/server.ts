@@ -466,7 +466,14 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
         consumer: config.instance,
-        types: ["focus.confirmed", "member.left", "zone.configured", "look.changed", "wallet.changed"],
+        types: [
+          "focus.confirmed",
+          "member.left",
+          "zone.configured",
+          "look.changed",
+          "wallet.changed",
+          "space.level_changed",
+        ],
       },
       async (busEvent) => {
         if (busEvent.type === "wallet.changed") {
@@ -498,6 +505,14 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
             ),
             busEvent.t,
           );
+          return;
+        }
+        if (busEvent.type === "space.level_changed") {
+          const runtime = busEvent.spaceId ? await runtimes.existing(busEvent.spaceId) : undefined;
+          if (runtime) {
+            const t = now();
+            runtimes.emit(runtime, runtime.sim.setSpaceLevel(busEvent.data.spaceLevel, t), t);
+          }
           return;
         }
         onMemberLeft(busEvent);

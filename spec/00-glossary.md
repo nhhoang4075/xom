@@ -87,7 +87,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `DeviceSettings` | cài đặt thiết bị | Settings stored only in the browser: camera, mic, speaker, background blur, video quality, volume | local settings |
 | `Presence` | trạng thái | `online` · `away` (no activity > 10 minutes) · `busy` (set by yourself, do not disturb) · `offline`. With an `activity` if there is one, for example `focusing`. UI labels: "Trực tuyến", "Vắng mặt", "Bận", "Ngoại tuyến" | status (bare), availability |
 | `PresenceStore` | — | The port world uses to write and read the temporary per-space `Presence` in Redis | |
-| `Emote` | biểu cảm | A short image shown above the avatar's head for a few seconds (👋 ❤️ 😂 …) | reaction (reserved for posts) |
+| `Emote` | biểu cảm | A Microsoft Fluent Emoji 3D image shown above the avatar's head for 3 seconds. Keys (`EMOTE_KEYS`, keys 1–6): `wave` 👋, `heart` ❤️, `laugh` 😂, `thumbs_up` 👍, `thumbs_down` 👎, `party` 🎉 | reaction (reserved for posts) |
 | `Bubble` | bong bóng | A zone/space chat message shown briefly above the avatar's head | |
 
 ## 4. Items, shop and economy
@@ -99,6 +99,8 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `SpaceItem` | đồ vật | An item placed on the map of a space. Includes both the items that come with the template (`builtin: true`) and bought items | map object, prop, object, placement |
 | `TableTennisTable` | bàn bóng bàn | A built-in map item whose stable object key identifies it within a space. | |
 | `TableTennisMatch` | trận bóng bàn | A casual two-person match. A seat is one end of the table (`north` or `south`). | |
+| `TableTennisSpectator` | người xem bóng bàn | A member watching a match in their own space without a seat or control of play. Up to eight per table. Spectators see both players’ display names but receive no player IDs or rematch votes. | extra player |
+| `TableTennisPractice` | tập bóng bàn | A skippable local exercise using the table tennis rules. It has no seat or live match. | practice match |
 | `ItemPlacement` | — | Where an item is placed: `floor` (on the floor) or `wall` (hung on a wall; the footprint is the floor row next to the foot of the wall) | |
 | `collider` | va chạm | The list of blocking shapes of a `SpaceItem`, per state: `default` and named states (v1 only has `open`). A state without its own shapes uses `default`. Shapes: `rect`, `poly`, `circle` | hitbox (bare), blocker |
 | `interact` | vùng tương tác | The list of non-blocking shapes of a `SpaceItem`; in v1 they are only drawn, stored and used to let a door open by itself when someone comes near | trigger (for the region), hotspot |
@@ -116,6 +118,8 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `SpaceLevel` | **cấp xóm** | Level 1–4 of a space, computed from the total Xu ever contributed to the fund | "cấp phòng" (room level), boost |
 | `Stars` | sao xóm | A 1–5 star score of a space from `utility` and `scenery` | rating |
 | `Purchase` | mua | The action that debits the fund or a wallet and creates a `SpaceItem` or `UserItem` | order |
+| `RadioDisc` | đĩa nhạc | A curated premium radio recording sold for Xu, with a separate short preview | Uploaded track |
+| `RadioDiscUnlock` | đĩa nhạc đã mua | A permanent xóm-level entitlement to play a premium disc | Personal ownership |
 | `Vote` | bình chọn | Members approve a large purchase from the fund or the opening of a construction project. `VoteState`: `open` · `passed` · `rejected` · `expired` · `cancelled` | poll (for buying items) |
 | `Shop` | cửa hàng | The screen for buying items (with the xóm fund or your own wallet) | store, market |
 | `FundLedger` | sổ quỹ | The list of ledger entries of the xóm fund, visible to everyone | |
@@ -162,6 +166,8 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `Note` | ghi chú | CollabDoc `kind: 'note'`, written with Tiptap | document |
 | `File` | **tài liệu** | A file uploaded by users (PDF, image, Office…), stored in R2 | document, attachment (when talking about the record) |
 | `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds every file of the space; in `team_office` the meeting room A bookshelf also opens it | drive, library, "tủ sách" (bookshelf), "kệ tài liệu" (room shelf, removed 13/12/2026) |
+| `RadioTrack` | bài nhạc riêng | A private audio file an Owner/Admin uploaded for the xóm radio, stored in `radio_tracks` and R2; it plays only after the server has verified its duration | song, upload (bare) |
+| `RadioPlaylist` | danh sách phát | The ordered list the xóm radio plays: the bundled track first, then the xóm's `RadioTrack`s in Owner/Admin order. `playlistRevision` counts its changes; World sends it in the radio state | queue |
 | `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
 | `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
 | `mentions` | nhắc tên (@) | The validated user IDs mentioned by a ChatMessage; the message text keeps the readable `@name` form | |
@@ -238,11 +244,11 @@ The table names are official; column details are in `packages/db`, business deta
 | Social | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
 | Space | `spaces`, `space_members` (with a `settings` jsonb column),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
 | Items | `items`, `space_items`, `user_items` | `items` is the catalog, seeded from the repo |
-| Economy | `wallets`, `ledger_entries`, `reward_examinations`, `votes`, `vote_ballots` | |
+| Economy | `wallets`, `ledger_entries`, `wallet_changes`, `reward_examinations`, `votes`, `vote_ballots`, `radio_discs`, `radio_disc_unlocks` | |
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
 | Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |
-| Media | `recordings` | Recordings of the recorder (F-MED-11) |
+| Media | `recordings`, `radio_tracks` | Recordings of the recorder (F-MED-11); private radio uploads (#322) |
 | Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 
 Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (and `bus:activity:dead` for events whose delivery failed 5 times).

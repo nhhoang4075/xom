@@ -28,15 +28,19 @@ import type { BusEvent } from "@xom/protocol/bus";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
 import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
 import {
+  adjustWallet,
   applyCappedReward,
   closeStaleZoneVisits,
+  contributeToFund,
   createSpace,
   DEFAULT_CONFIG,
   type Deps,
   grantReward,
   issueConnectionToken,
   loadSpaceMap,
+  publishSpaceLevelChanges,
   type QueuedFact,
+  startFundPublication,
   touchOpenZoneVisits,
   writeFactBatch,
 } from "@xom/services";
@@ -469,6 +473,87 @@ describe("zones created with the space", () => {
 });
 
 describe("two members in one space", () => {
+  test("the coffee radio checks distance, broadcasts server state and includes it on reconnect", async () => {
+    const env = await mkEnv();
+    const [radio] = await deps.db
+      .insert(schema.spaceItems)
+      .values({
+        spaceId: env.spaceId,
+        zoneId: env.meeting,
+        itemKey: "radio",
+        tx: 14,
+        ty: 3,
+        builtin: true,
+        templateObjectKey: "pantry-radio",
+      })
+      .returning({ id: schema.spaceItems.id });
+    if (!radio) throw new Error("Could not install test radio");
+    const a = await enter(env, env.a);
+    const b = await enter(env, env.b);
+    let rejoined: Client | undefined;
+    try {
+      const request = {
+        type: "item:set_state" as const,
+        spaceItemId: radio.id,
+        state: {
+          function: "radio" as const,
+          stationKey: "fake_station",
+          playing: true,
+          startedAt: 0,
+          volume: 5,
+        },
+      };
+      const remote = cid();
+      a.send({ ...request, clientMsgId: remote });
+      const rejected = await a.waitFor("message:rejected", (m) => m.clientMsgId === remote);
+      expect(rejected.code).toBe("forbidden");
+      await drive(a, 0, 1, () => (a.pos(a.shortId)?.y ?? 0) >= 100);
+      await drive(a, 1, 0, () => a.of("zone:entered").some((m) => m.userId === env.a));
+      const clientMsgId = cid();
+      a.send({ ...request, clientMsgId });
+      const changed = await b.waitFor("item:state_changed", (m) => m.spaceItemId === radio.id);
+      expect(changed.state).toEqual({
+        function: "radio",
+        stationKey: "coffee_lofi",
+        startedAt: changed.t,
+        playing: true,
+        volume: 100,
+      });
+      await a.waitFor("message:acked", (m) => m.clientMsgId === clientMsgId);
+      a.send({ ...request, clientMsgId });
+      await a.until(
+        () => a.of("message:acked").filter((m) => m.clientMsgId === clientMsgId).length === 2 || undefined,
+      );
+      expect(b.of("item:state_changed")).toHaveLength(1);
+      b.ws.close();
+      await b.waitClosed();
+      rejoined = await enter(env, env.b);
+      expect(rejoined.of("space:snapshot")[0]?.spaceItems[0]?.state).toEqual(changed.state);
+    } finally {
+      a.ws.close();
+      b.ws.close();
+      rejoined?.ws.close();
+    }
+  });
+
+  test("emote:send broadcasts both thumbs, rate limits at 999 ms and accepts at 1000 ms", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    A.send({ type: "emote:send", emoteKey: "thumbs_up" });
+    await B.waitFor("emote:shown", (m) => m.emoteKey === "thumbs_up");
+    clock.advance(999);
+    A.send({ type: "emote:send", emoteKey: "thumbs_down" });
+    expect(await A.waitFor("message:rejected", (m) => m.refType === "emote:send")).toMatchObject({
+      code: "rate_limited",
+      retryAfterMs: 1,
+    });
+    clock.advance(1);
+    A.send({ type: "emote:send", emoteKey: "thumbs_down" });
+    await B.waitFor("emote:shown", (m) => m.emoteKey === "thumbs_down");
+    expect(B.of("emote:shown").map((m) => m.emoteKey)).toEqual(["thumbs_up", "thumbs_down"]);
+  });
+
   test("snapshots, movement deltas and space chat", async () => {
     const env = await mkEnv();
     const A = await enter(env, env.a);
@@ -782,6 +867,63 @@ describe("reward BusEvents", () => {
       expect(unjoined.of("wallet:changed")).toHaveLength(0);
     } finally {
       for (const client of [personal, personalOtherSpace, member, otherMember, unjoined]) client.ws.close();
+    }
+  });
+
+  test("publishes manual and automatic SpaceLevel increases to all joined members within five seconds", async () => {
+    const env = await mkEnv();
+    const owner = await enter(env, env.owner);
+    const member = await enter(env, env.a);
+    await adjustWallet(deps, {
+      owner: { userId: env.owner },
+      currency: "coin",
+      delta: 12_000,
+      idempotencyKey: `space-level-seed-${env.owner}`,
+    });
+
+    const publication = startFundPublication({ ...deps, logger: quiet }, "space.level_changed");
+    try {
+      expect((await owner.waitFor("space:snapshot")).spaceLevel).toBe(1);
+      const manualAt = Date.now();
+      await contributeToFund(deps, env.owner, env.spaceId, { amount: 1499, idempotencyKey: "level-two" });
+      await contributeToFund(deps, env.owner, env.spaceId, { amount: 1, idempotencyKey: "one-coin" });
+      await Promise.all(
+        [owner, member].map((c) =>
+          c.until(() => c.of("space:level_changed").find((m) => m.spaceLevel === 2), 4_900),
+        ),
+      );
+      expect(Date.now() - manualAt).toBeLessThan(5_000);
+
+      const autoAt = Date.now();
+      await grantReward(deps, {
+        userId: env.owner,
+        spaceId: env.spaceId,
+        coins: 17_500,
+        xp: 17_500,
+        reason: "quest",
+        idempotencyKey: `space-level-share-${env.spaceId}`,
+      });
+      await Promise.all(
+        [owner, member].map((c) =>
+          c.until(() => c.of("space:level_changed").find((m) => m.spaceLevel === 3), 4_900),
+        ),
+      );
+      expect(Date.now() - autoAt).toBeLessThan(5_000);
+    } finally {
+      await publication.stop();
+    }
+
+    await contributeToFund(deps, env.owner, env.spaceId, { amount: 7000, idempotencyKey: "level-four" });
+    const newcomer = await enter(env, env.b);
+    try {
+      expect((await newcomer.waitFor("space:snapshot")).spaceLevel).toBe(4);
+      expect(owner.of("space:level_changed").map((m) => m.spaceLevel)).toEqual([2, 3]);
+      await publishSpaceLevelChanges({ ...deps, logger: quiet });
+      await owner.waitFor("space:level_changed", (m) => m.spaceLevel === 4);
+      expect(owner.of("space:level_changed").map((m) => m.spaceLevel)).toEqual([2, 3, 4]);
+      expect(newcomer.of("space:level_changed")).toHaveLength(0);
+    } finally {
+      for (const c of [owner, member, newcomer]) c.ws.close();
     }
   });
 

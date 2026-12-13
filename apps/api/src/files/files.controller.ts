@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, Inject, Post, Req } from "@nestjs/common";
+import { Controller, Delete, Get, Header, HttpCode, Inject, Post, Req } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
@@ -8,6 +8,7 @@ import {
   completeFile,
   createFile,
   deleteFile,
+  getChatImage,
   getFile,
   getFileDownload,
   getFileQuota,
@@ -75,6 +76,13 @@ export class FilesController {
   async get(@Req() req: Request, @AuthUserId() actor: string) {
     const { fileId } = contract("getFile").params(req.params);
     return contract("getFile").response(await getFile(this.deps, actor, fileId));
+  }
+
+  @Get("files/:fileId/chat-image")
+  @Header("Cache-Control", "private, no-store")
+  async chatImage(@Req() req: Request, @AuthUserId() actor: string) {
+    const { fileId } = contract("getChatImage").params(req.params);
+    return contract("getChatImage").response(await getChatImage(this.deps, actor, fileId));
   }
 
   @Get("files/:fileId/download")

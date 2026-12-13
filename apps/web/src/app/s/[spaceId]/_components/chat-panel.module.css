@@ -15,3 +15,15 @@
   color: var(--xom-color-danger-text);
   font-size: var(--xom-text-sm);
 }
+
+.imageDraft {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.imageDraft img {
+  width: 4rem;
+  height: 4rem;
+  object-fit: contain;
+}

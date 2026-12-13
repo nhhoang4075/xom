@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge, Button, Dialog, SegmentedControl } from "@xom/ui";
-import { Film, Type } from "lucide-react";
 import { DevicePickers } from "#src/components/device-pickers.tsx";
 import { SendQualityControl } from "#src/components/send-quality-control.tsx";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
@@ -69,8 +68,8 @@ export function DeviceSettingsDialog({
             value={settings.screenShareMode}
             onValueChange={(screenShareMode) => patch({ screenShareMode })}
             options={[
-              { value: "text", label: "Ưu tiên độ nét", icon: Type },
-              { value: "video", label: "Ưu tiên độ mượt", icon: Film },
+              { value: "text", label: "Ưu tiên độ nét" },
+              { value: "video", label: "Ưu tiên độ mượt" },
             ]}
           />
         </div>
@@ -88,6 +87,21 @@ export function DeviceSettingsDialog({
             onChange={(e) => patch({ volume: Number(e.target.value) })}
           />
           <span className={styles.value}>{settings.volume}</span>
+        </div>
+        <div className={styles.volume}>
+          <label htmlFor="device-radio-volume" className={styles.label}>
+            Âm lượng radio
+          </label>
+          <input
+            id="device-radio-volume"
+            type="range"
+            min={0}
+            max={100}
+            value={settings.radioVolume}
+            className={styles.slider}
+            onChange={(e) => patch({ radioVolume: Number(e.target.value) })}
+          />
+          <span className={styles.value}>{settings.radioVolume}</span>
         </div>
       </div>
     </Dialog>

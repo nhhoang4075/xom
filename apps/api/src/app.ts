@@ -16,6 +16,8 @@ import { CollabController } from "#src/collab/collab.controller.ts";
 import { CollabModule } from "#src/collab/collab.module.ts";
 import { type ApiConfig, loadConfig } from "#src/config/config.ts";
 import { portsModule } from "#src/config/ports.module.ts";
+import { EconomyController } from "#src/economy/economy.controller.ts";
+import { EconomyModule } from "#src/economy/economy.module.ts";
 import { FilesController } from "#src/files/files.controller.ts";
 import { FilesModule } from "#src/files/files.module.ts";
 import { HealthController } from "#src/health/health.controller.ts";
@@ -24,8 +26,12 @@ import { MeController } from "#src/me/me.controller.ts";
 import { MeModule } from "#src/me/me.module.ts";
 import { MediaController } from "#src/media/media.controller.ts";
 import { MediaModule } from "#src/media/media.module.ts";
+import { NotificationsController } from "#src/notifications/notifications.controller.ts";
+import { NotificationsModule } from "#src/notifications/notifications.module.ts";
 import { PhotosController } from "#src/photos/photos.controller.ts";
 import { PhotosModule } from "#src/photos/photos.module.ts";
+import { RadioDiscsController } from "#src/radio-discs/radio-discs.controller.ts";
+import { RadioDiscsModule } from "#src/radio-discs/radio-discs.module.ts";
 import { AuthGuard } from "#src/shared/auth.guard.ts";
 import { ErrorFilter } from "#src/shared/errors.ts";
 import { IdempotencyInterceptor } from "#src/shared/idempotency.interceptor.ts";
@@ -49,12 +55,15 @@ export const API_CONTROLLERS = [
   BoardPagesController,
   ChatController,
   CollabController,
+  EconomyController,
   FilesController,
   JwksController,
   HealthController,
   MeController,
   MediaController,
+  NotificationsController,
   PhotosController,
+  RadioDiscsController,
   SpacesController,
   UsersController,
   DevObjectsController,
@@ -74,11 +83,14 @@ export function appModule(config: ApiConfig, deps: Deps) {
       AuthModule,
       ChatModule,
       CollabModule,
+      EconomyModule,
       FilesModule,
       HealthModule,
       MeModule,
       MediaModule,
+      NotificationsModule,
       PhotosModule,
+      RadioDiscsModule,
       SpacesModule,
       UsersModule,
     ],

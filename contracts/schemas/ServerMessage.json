@@ -138,6 +138,12 @@
       "$ref": "TableTennisStateMessage.json"
     },
     {
+      "$ref": "TableTennisSpectatorStateMessage.json"
+    },
+    {
+      "$ref": "TableTennisWatchEndedMessage.json"
+    },
+    {
       "$ref": "RecorderConsentRequestedMessage.json"
     },
     {

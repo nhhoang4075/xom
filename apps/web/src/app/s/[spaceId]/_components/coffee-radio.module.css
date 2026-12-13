@@ -1,0 +1,11 @@
+.enable {
+  position: absolute;
+  inset: auto auto 84px 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-lg);
+  background: var(--xom-color-surface);
+  color: var(--xom-color-text);
+  pointer-events: auto;
+}
