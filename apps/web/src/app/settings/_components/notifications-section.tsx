@@ -112,6 +112,14 @@ export function NotificationsSection({
 
   return (
     <div className={styles.matrix}>
+      {needsSubscription ? (
+        <div className={styles.prompt} role="status">
+          <span>Thông báo trên trình duyệt này chưa được bật.</span>
+          <Button size="sm" loading={subscribing} onClick={() => void subscribeThisBrowser()}>
+            Bật thông báo
+          </Button>
+        </div>
+      ) : null}
       <div className={`${styles.row} ${styles.head}`}>
         <span className={styles.eyebrow}>Loại</span>
         {CHANNELS.map(({ channel, label }) => (
@@ -140,14 +148,6 @@ export function NotificationsSection({
           ))}
         </div>
       ))}
-      {needsSubscription ? (
-        <div className={styles.prompt} role="status">
-          <span>Thông báo trên trình duyệt này chưa được bật.</span>
-          <Button size="sm" loading={subscribing} onClick={() => void subscribeThisBrowser()}>
-            Bật thông báo trên trình duyệt này
-          </Button>
-        </div>
-      ) : null}
       <p className={message ? styles.pushMessage : styles.note} aria-live="polite">
         {message ?? "Mỗi hàng là một loại thông báo, mỗi cột là một kênh nhận."}
       </p>
