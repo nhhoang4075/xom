@@ -190,7 +190,7 @@ describe("Dock", () => {
         onStartFocus={noop}
       />,
     );
-    const start = idle.match(/<button\b[^>]*>(?:(?!<\/button>)[\s\S])*Bắt đầu tập trung<\/button>/)?.[0];
+    const start = idle.match(/<button[^>]*aria-label="Bắt đầu tập trung"[^>]*>/)?.[0];
     expect(start).toBeDefined();
     expect(start).not.toMatch(/\bdisabled\b/);
 

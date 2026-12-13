@@ -132,6 +132,7 @@ function FocusSessionControl({
         shape="pill"
         className={styles.focus}
         disabled={waiting || !onStart}
+        aria-label="Bắt đầu tập trung"
         onClick={onStart}
       >
         <Icon icon={Timer} size={16} />
