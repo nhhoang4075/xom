@@ -1,7 +1,5 @@
-import { RADIO_AUDIBLE_PX } from "@xom/core/sim";
-
-export function radioGain(distance: number, source: number, master: number, radio: number): number {
-  return Math.max(0, 1 - distance / RADIO_AUDIBLE_PX) * (source / 100) * (master / 100) * (radio / 100);
+export function radioGain(inZone: boolean, source: number, master: number, radio: number): number {
+  return inZone ? (source / 100) * (master / 100) * (radio / 100) : 0;
 }
 
 export function radioOffset(serverNow: number, startedAt: number, duration: number): number {

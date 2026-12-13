@@ -279,8 +279,8 @@ describe("migrations", () => {
     });
   });
 
-  test("upgrade 0027 -> 0028: backfills qualifying fund contributions for each wallet", async () => {
-    await testUpgrade("0028_phase_b_fund.sql", async (up, applyTarget) => {
+  test("upgrade 0028 -> 0029: backfills qualifying fund contributions for each wallet", async () => {
+    await testUpgrade("0029_phase_b_fund.sql", async (up, applyTarget) => {
       const ownerId = uid();
       const spaceId = uid();
       const otherSpaceId = uid();

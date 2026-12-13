@@ -19,9 +19,10 @@
 ## Phase B fund publication (Nguyễn Huy Hoàng approved 13/12/2026, PR #353)
 
 - **Original design:** API and worker publish `wallet.changed`, and worker publishes `space.level_changed` for World to broadcast. The spec set a five-second level update target without defining recovery between the ledger commit and event publication.
-- **Approved design:** API records one `wallet_changes` row for each posting in a manual contribution, in the contribution transaction. Both manual contributions and reward fund shares record any level increase in `wallets.pending_space_levels` under the fund wallet lock. Migration `0028_phase_b_fund` backfills the fund's `lifetime_earned` from `fund_share` and `fund_contribution` without queuing historical level increases. API publishes the pending wallet changes and worker publishes the queued level increases in order. Both poll PostgreSQL at startup and every second and clear pending work after Redis acknowledges the stable BusEvent ID.
+- **Approved design:** API records one `wallet_changes` row for each posting in a manual contribution, in the contribution transaction. Both manual contributions and reward fund shares record any level increase in `wallets.pending_space_levels` under the fund wallet lock. Migration `0029_phase_b_fund` backfills the fund's `lifetime_earned` from `fund_share` and `fund_contribution` without queuing historical level increases. API publishes the pending wallet changes and worker publishes the queued level increases in order. Both poll PostgreSQL at startup and every second and clear pending work after Redis acknowledges the stable BusEvent ID.
 - **Rationale:** A committed posting can resume publication after a crash or lost acknowledgement. Atomic EventBus deduplication covers overlapping publisher attempts within the Redis retention window. An outage can delay live delivery beyond five seconds. World reconnect snapshots use the committed level.
 - **Deployment:** Pause old fund writers before applying the migration. Activate upgraded World with the level subscription before resuming upgraded API and worker on the shared Redis EventBus. This avoids credits from writers that cannot queue transitions and events acknowledged by World instances that cannot forward them. [Owner approval](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7674403403) · [Approved proposal](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7669416414)
+- **Rollout exception (project owner decided 13/12/2026):** the first Railway rollout of this change may update api, World and worker concurrently instead of in the order above. During that rollout a live level-up notification may be lost, and connected clients may show the previous level until their next snapshot. REST, snapshots and the ledger stay correct. [Owner decision](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7675492422)
 
 ## Product scope
 
@@ -1219,3 +1220,17 @@ Issue #297 (F-COL-07).
 - The previous choice was “six keys, system emoji” with `raise_hand` and `clap`. The original contract allowed a burst of three emotes in three seconds.
 - [Owner decision on #373](https://github.com/nhhoang4075/xom/issues/373#issuecomment-7670154914) — use `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` in shortcut order. Microsoft Fluent Emoji 3D images look better and give the picker and avatar the same appearance across devices.
 - Keep F-WLD-12 at one send per person per second. World rejects unknown keys with `validation_failed`. Custom sets still wait for F-GAM-01.
+
+## Coffee radio stands on the pantry round table (project owner decided 13/12/2026)
+
+- **Original:** `spec/12-world.md` built-in items: coffee corner `radio` at tile (11,28), ground elevation (`#365`).
+- **Decided:** the radio is at tile (4,27) on the round table of the coffee corner, still ground elevation for the sim. Existing spaces are moved by migration `0028` (only a radio still at (11,28)). The art is the cassette boombox with a looping 8-frame music animation while it plays (option A of the design review).
+- **Who:** project owner in the ui chat, 13/12/2026 ("Chọn A, làm đi, rồi đặt radio lên cái bàn ở pantry").
+- **Reason:** the radio had no picture and stood on the bare floor; on the table it reads as part of the coffee corner.
+
+## Coffee radio volume is the same across the zone (project owner decided 13/12/2026)
+
+- **Original:** `spec/01-product.md` F-GAM-10: synchronised background music, louder when standing close (gain fell linearly to 0 at 8 tiles).
+- **Decided:** everyone inside the coffee zone hears the radio at the same volume (source × master × radio device volume); outside the zone it is silent. The dashed reach ring and the placeholder icon are removed, the radio picture is the sprite. Toggling still needs the ground and two tiles.
+- **Who:** project owner in the ui chat, 13/12/2026 ("chuyển radio về việc cho cả phòng nghe thấy như nhau đi").
+- **Reason:** a far corner of the same room heard nothing, which read as broken.
