@@ -15,6 +15,7 @@ Plain TypeScript helpers of the web app (no React components). Subfolders group 
 | `time-zone-options.ts` | `timeZoneOptions`: select options of every name in `TIMEZONES` from `@xom/protocol`, the same list the server accepts, each labelled with its current GMT offset. Not `Intl.supportedValuesOf`, whose list depends on the browser and holds old names the server rejects. |
 | `theme.ts` | Applies theme and reduced-motion settings to `<html>`, and reads and writes the `xom_theme` cookie. |
 | `notifications/` | Maps notification kinds to display text, icons and targets; groups by date; updates notification query caches. |
+| `push/` | Pure Web Push support, state and VAPID key helpers. The payload contract is `WebPushPayload` from `@xom/protocol`. |
 
 ## Subfolders
 

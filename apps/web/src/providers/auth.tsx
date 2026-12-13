@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { notificationQueryKeys } from "#src/lib/notifications/notification-cache.ts";
+import { releasePushSubscription } from "#src/lib/push/release-push-subscription.ts";
 import { resetAccountDisplaySettings } from "#src/lib/theme.ts";
 
 interface AuthValue {
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      await releasePushSubscription();
       await api.logout();
     } finally {
       resetAccountDisplaySettings();

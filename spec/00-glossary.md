@@ -175,6 +175,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `Notification` | thông báo | One notification for one user | alert, notify (for the record) |
 | `notification.push_requested` | — | A push-only dispatch signal; `pushDeliveryId` is stable across retries and is sent as the browser notification id | |
 | `PushDeliveryId` (`pushDeliveryId`) | — | Stable identifier for one push delivery, including when no `Notification` row exists | |
+| `WebPushPayload` | — | The Web Push JSON for a notification: `pushDeliveryId`, `kind`, `title`, `body`, `url` and the notification's `data` | |
 | `knock` | có người xin vào | Notification that someone asks to enter the locked room you are in (`02-domain.md` §6.4) | |
 | `mention` | nhắc tên (@) | Notification that you were mentioned in a chat message (`02-domain.md` §6.4) | |
 | `weekly_digest` | tóm tắt tuần | Weekly summary of the xóm's activity, sent by email (`02-domain.md` §6.4) | |

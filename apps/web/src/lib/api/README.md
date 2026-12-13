@@ -8,7 +8,7 @@ REST client for `apps/api`.
 | --- | --- |
 | `client.ts` | `request` and `ApiError`: adds the Bearer token, parses JSON, turns errors into `ApiError`, and refreshes once on a 401 outside `/auth/*`. |
 | `access-token.ts` | `AccessTokenStore`: keeps the access token in memory only and refreshes it through `POST /auth/refresh`. |
-| `endpoints.ts` | `api`: typed functions for JSON REST endpoints. `GET /photos/*key` is used as an image URL through `photo.ts`. |
+| `endpoints.ts` | `api`: typed functions for JSON REST endpoints, including Web Push subscription registration and deletion. `GET /photos/*key` is used as an image URL through `photo.ts`. |
 
 ## Rules
 
