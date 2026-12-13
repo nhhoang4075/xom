@@ -1,5 +1,6 @@
 import type { ClientMessage } from "@xom/protocol/realtime";
 import type { MentionMember } from "#src/rules/chat-mentions.ts";
+import { isEmoteKey } from "#src/rules/emote.ts";
 import { focusCheckPending, type Rhythm } from "#src/rules/focus.ts";
 import { can } from "#src/rules/permissions.ts";
 import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
@@ -33,7 +34,7 @@ import {
   type ZoneRhythmKind,
 } from "#src/sim/zone/zone-rhythm.ts";
 import { configureZone, unlockArea } from "#src/sim/zone/zone-settings.ts";
-import { emptyResult } from "./sim-replies.ts";
+import { emptyResult, reject } from "./sim-replies.ts";
 import {
   type Activity,
   type ChatMessage,
@@ -334,8 +335,9 @@ export class SpaceSim {
 
   emote(userId: string, emoteKey: string, now: number): SimResult {
     const r = emptyResult();
-    if (this.state.avatars.has(userId))
-      r.out.push({ to: { kind: "space" }, message: { type: "emote:shown", userId, emoteKey, t: now } });
+    if (!this.state.avatars.has(userId)) return r;
+    if (!isEmoteKey(emoteKey)) return reject(r, userId, "emote:send", { code: "validation_failed" });
+    r.out.push({ to: { kind: "space" }, message: { type: "emote:shown", userId, emoteKey, t: now } });
     return r;
   }
 

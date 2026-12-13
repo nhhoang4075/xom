@@ -4,7 +4,6 @@ export const COFFEE_RADIO_OBJECT_KEY = "pantry-radio";
 
 export const COFFEE_STATION = "coffee_lofi";
 export const RADIO_INTERACTION_PX = 2 * TILE_PX;
-export const RADIO_AUDIBLE_PX = 8 * TILE_PX;
 
 export type RadioState = Extract<ItemState, { function: "radio" }>;
 
