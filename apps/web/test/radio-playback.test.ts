@@ -4,12 +4,11 @@ import { DEFAULT_DEVICE_SETTINGS, DeviceSettings } from "@xom/protocol";
 import { radioDrift, radioGain, radioOffset, radioPosition } from "#src/lib/world/radio-playback.ts";
 import { RADIO_STATIONS, stationTracks } from "#src/lib/world/radio-stations.ts";
 
-test("the radio uses per-device gain and fades to silence at eight tiles", () => {
-  expect(radioGain(0, 100, 80, 40)).toBeCloseTo(0.32);
-  expect(radioGain(4 * 32, 100, 80, 40)).toBeCloseTo(0.16);
-  expect(radioGain(8 * 32, 100, 80, 40)).toBe(0);
-  expect(radioGain(Infinity, 100, 80, 40)).toBe(0);
-  expect(radioGain(0, 100, 80, 0)).toBe(0);
+test("the radio plays at one volume for everyone in its zone and is silent elsewhere", () => {
+  expect(radioGain(true, 100, 80, 40)).toBeCloseTo(0.32);
+  expect(radioGain(true, 50, 80, 40)).toBeCloseTo(0.16);
+  expect(radioGain(false, 100, 80, 40)).toBe(0);
+  expect(radioGain(true, 100, 80, 0)).toBe(0);
   expect(
     DeviceSettings.parse({ ...DEFAULT_DEVICE_SETTINGS, radioVolume: undefined, volume: 65 }),
   ).toMatchObject({ radioVolume: 40, volume: 65 });

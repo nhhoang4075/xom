@@ -203,7 +203,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-GAM-07 | P2 | Xóm stars 1–5 from utility + scenery | Formula `spaceStars`; 5 stars enter "Xóm đẹp tuần này" (Beautiful xóm this week) | F-ECO-04 |
 | F-GAM-08 | P1 | Weekly quests (user, xóm): for example "cả xóm 20 giờ tập trung" (the whole xóm focuses for that many hours), "3 sự kiện có ≥ 5 người" (events with enough people) | 50–300 Xu; progress shows ≤ 5 s | F-ECO-02 |
 | F-GAM-09 | P1 | Hall of fame board (250 Xu): who was thanked a lot, who hosted events this week | **No** ranking by focus hours | F-ECO-04 |
-| F-GAM-10 | P1 | Lofi radio (120 Xu): synchronised background music, louder when standing close | All clients differ by ≤ 1 s; can be turned off in device settings (volume) | F-ECO-04 |
+| F-GAM-10 | P1 | Lofi radio (120 Xu): synchronised background music, same volume for everyone in the coffee zone | All clients differ by ≤ 1 s; can be turned off in device settings (volume) | F-ECO-04 |
 | F-GAM-11 | P2 | Mascot (cat, 400 Xu): happy when the xóm is busy, sleeps when it is empty | Mood follows the number of people online; never "dies" | F-ECO-04 |
 | F-GAM-12 | P2 | Guestbook: guests visiting a public xóm leave a note | The xóm owner is notified; Owner/Admin can delete; 1 note/guest/day (proposed) | F-SOC-08 |
 | F-GAM-13 | P2 | End-of-term Xóm Wrapped: total hours, the friends you spent the most time with, the first item the group bought | Share card F-SOC-06 | F-SOC-06 |

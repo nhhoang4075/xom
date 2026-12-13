@@ -1212,3 +1212,17 @@ Issue #297 (F-COL-07).
 - The previous choice was “six keys, system emoji” with `raise_hand` and `clap`. The original contract allowed a burst of three emotes in three seconds.
 - [Owner decision on #373](https://github.com/nhhoang4075/xom/issues/373#issuecomment-7670154914) — use `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` in shortcut order. Microsoft Fluent Emoji 3D images look better and give the picker and avatar the same appearance across devices.
 - Keep F-WLD-12 at one send per person per second. World rejects unknown keys with `validation_failed`. Custom sets still wait for F-GAM-01.
+
+## Coffee radio stands on the pantry round table (project owner decided 13/12/2026)
+
+- **Original:** `spec/12-world.md` built-in items: coffee corner `radio` at tile (11,28), ground elevation (`#365`).
+- **Decided:** the radio is at tile (4,27) on the round table of the coffee corner, still ground elevation for the sim. Existing spaces are moved by migration `0028` (only a radio still at (11,28)). The art is the cassette boombox with a looping 8-frame music animation while it plays (option A of the design review).
+- **Who:** project owner in the ui chat, 13/12/2026 ("Chọn A, làm đi, rồi đặt radio lên cái bàn ở pantry").
+- **Reason:** the radio had no picture and stood on the bare floor; on the table it reads as part of the coffee corner.
+
+## Coffee radio volume is the same across the zone (project owner decided 13/12/2026)
+
+- **Original:** `spec/01-product.md` F-GAM-10: synchronised background music, louder when standing close (gain fell linearly to 0 at 8 tiles).
+- **Decided:** everyone inside the coffee zone hears the radio at the same volume (source × master × radio device volume); outside the zone it is silent. The dashed reach ring and the placeholder icon are removed, the radio picture is the sprite. Toggling still needs the ground and two tiles.
+- **Who:** project owner in the ui chat, 13/12/2026 ("chuyển radio về việc cho cả phòng nghe thấy như nhau đi").
+- **Reason:** a far corner of the same room heard nothing, which read as broken.
