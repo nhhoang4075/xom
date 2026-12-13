@@ -30,6 +30,7 @@ export * from "#src/files/file-trash.ts";
 export * from "#src/files/file-upload.ts";
 export * from "#src/media/media-grant.ts";
 export * from "#src/notifications/chat-mentions.ts";
+export * from "#src/notifications/notifications.ts";
 export * from "#src/notifications/push-subscriptions.ts";
 export * from "#src/notifications/social-notifications.ts";
 export * from "#src/notifications/space-event-notifications.ts";
