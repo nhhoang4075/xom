@@ -227,13 +227,15 @@ describe("focus reward consumer", () => {
       userId,
       settings: { timeZone: "Asia/Ho_Chi_Minh" },
     });
-    await db.insert(schema.spaces).values({
-      id: spaceId,
-      name: "Focus Reward",
-      templateKey: "team_office",
-      createdBy: userId,
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.spaces).values({
+        id: spaceId,
+        name: "Focus Reward",
+        templateKey: "team_office",
+        createdBy: userId,
+      });
+      await tx.insert(schema.spaceMembers).values({ spaceId, userId, role: "owner" });
     });
-    await db.insert(schema.spaceMembers).values({ spaceId, userId, role: "owner" });
     const priorStartedAt = startedAt - 3.5 * MINUTE_MS;
     await db.insert(schema.focusSessions).values([
       {
