@@ -12,7 +12,7 @@ Purpose: the Xu (coin) and XP economy: wallets, the ledger, rewards for activity
 | `my-wallet.ts` | `getMyWallets`, `listMyLedger` | Read only, for `GET /me/wallets` and `GET /me/ledger` (F-ECO-01). `getMyWallets` returns Xu, XP, `userLevel` and `nextLevelXp` from `userLevel` and `xpForLevel` (core), and `todayEarnedCoins`: the positive Xu entries of the day (from 00:00 of today, up to but not including 00:00 of tomorrow) in the person's time zone (`UserSettings.timeZone`) whose reason counts toward the daily cap (`REWARD_RULES`), so it is the figure to compare with the cap. A person with no wallet yet has zeros; nothing is created by reading. `listMyLedger` lists the entries of the person's own wallets newest first on `(created_at, id)`, with an optional `currency` and a signed cursor of kind `ledger`. |
 | `reward-engine.ts` | `applyCappedReward`, `dailyCapKey`, `weeklyCapKey` | Reserves the count and Xu allowance through the cap store. Grants Xu and XP through the ledger, then publishes recoverable `reward.granted` and `wallet.changed` effects. |
 | `gathering-rewards.ts` | `closeEndedGatherings` | Detects gatherings from overlapping zone visits. Serializes persistence by zone, then resumes reward delivery from the stored gathering ID and members on retry. |
-| `gathering-checks.ts` | `recordGatheringCheck`, `runGatheringCheck`, `dueGatheringChecks` | Keeps each exit check pending through process restarts, partial rewards, and job retries. Marks it complete after reward examination and publication. |
+| `gathering-checks.ts` | `recordGatheringCheck`, `runGatheringCheck`, `dueGatheringChecks` | Keeps each exit check pending through restarts and partial rewards. Backs off after failures and marks the check terminal on completion or logged expiry. |
 | `collab-rewards.ts` | `rewardGatheringContributions`, `rewardCollabContribution` | Counts committed whiteboard updates in the gathering's zone and time range, both at closure and when a late batch arrives. |
 | `purchase.ts` | `purchaseSpaceItem`, `PurchaseInput`, `PurchaseResult` | Buys a furniture item with the space fund and places it or stores it. |
 | `errors.ts` | `InsufficientFundsError`, `NotForSaleError` | Economy errors. |
@@ -44,6 +44,7 @@ The unique index on `idempotency_key` and `CHECK (balance >= 0)` are the last gu
 - `spaceId` null means no fund share (activity outside any space).
 - Idempotency keys of the three rows are `${key}:user`, `${key}:fund` and `${key}:xp`. If they exist, the result is `replayed: true` and nothing is added again.
 - `idempotencyKey` comes from the BusEvent, for example `focus:{focusSessionId}`.
+- A gathering check expires five days after the zone exit. Gathering and whiteboard rewards also use the gathering end as a five-day limit, so rediscovery cannot extend the reservation window. Expiry leaves previously committed ledger entries intact.
 
 ## Purchases
 

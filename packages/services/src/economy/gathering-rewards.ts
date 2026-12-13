@@ -8,7 +8,7 @@ import {
 import { schema } from "@xom/db";
 import { and, desc, eq, gt, gte, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
 import { rewardGatheringContributions } from "#src/economy/collab-rewards.ts";
-import { applyCappedReward, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
+import { applyCappedReward, GATHERING_CHECK_WINDOW_MS, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
 
 const { gatheringMembers, gatherings, spaceMembers, zones, zoneVisits } = schema;
 const gatheringCoins = REWARD_RULES.gathering.coins ?? 0;
@@ -44,8 +44,8 @@ export interface ClosedGathering {
 
 export async function closeEndedGatherings(
   deps: RewardEngineDeps,
-  input: { spaceId: string; zoneId: string; sourceAtMs?: number; nowMs?: number },
-): Promise<{ closed: ClosedGathering[]; hasOngoing: boolean }> {
+  input: { spaceId: string; zoneId: string; sourceAtMs?: number; nowMs?: number; expiresAtMs?: number },
+): Promise<{ closed: ClosedGathering[]; hasOngoing: boolean; expired?: true }> {
   const { spaceId, zoneId, sourceAtMs } = input;
   const nowMs = input.nowMs ?? deps.clock.now().getTime();
   const { saved, hasOngoing } = await deps.db.transaction(async (tx) => {
@@ -197,6 +197,11 @@ export async function closeEndedGatherings(
       startedAt: row.startedAt.getTime(),
       endedAt: row.endedAt.getTime(),
     };
+    const expiresAtMs = Math.min(input.expiresAtMs ?? Infinity, gathering.endedAt + GATHERING_CHECK_WINDOW_MS);
+    if (deps.clock.now().getTime() >= expiresAtMs) {
+      if (input.expiresAtMs !== undefined) return { closed, hasOngoing, expired: true };
+      continue;
+    }
     await deps.eventBus.publish(
       {
         busEventId: row.id,
@@ -224,12 +229,16 @@ export async function closeEndedGatherings(
         idempotencyKey: rewardIdempotencyKey("gathering", row.id, userId),
         sourceBusEventId: row.id,
         atMs: gathering.endedAt,
+        expiresAtMs,
         refKind: "gathering",
         refId: row.id,
       });
+      if (result.expired) return { closed, hasOngoing, expired: true };
       if (result.cappedCoins > 0 && !result.replayed) rewardedUserIds.push(userId);
     }
-    await rewardGatheringContributions(deps, gathering);
+    if ((await rewardGatheringContributions(deps, gathering, expiresAtMs)) === "expired") {
+      return { closed, hasOngoing, expired: true };
+    }
     if (created || rewardedUserIds.length > 0) closed.push({ ...gathering, rewardedUserIds });
   }
   return { closed, hasOngoing };

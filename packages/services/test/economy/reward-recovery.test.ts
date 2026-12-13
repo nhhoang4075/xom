@@ -1,9 +1,15 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { FakeClock, MemoryEventBus, MemoryRewardCapStore } from "@xom/adapters";
-import { DAY_MS, rewardIdempotencyKey } from "@xom/core/rules";
+import type { Logger } from "@xom/core/ports/logger";
+import { DAY_MS, MINUTE_MS, rewardIdempotencyKey } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import {
+  gatheringCheckDueAt,
+  recordGatheringCheck,
+  runGatheringCheck,
+} from "#src/economy/gathering-checks.ts";
 import {
   type ApplyCappedRewardInput,
   applyCappedReward,
@@ -134,6 +140,138 @@ describe("reward recovery", () => {
     });
     expect(await capStore.get(coinsKey)).toBe(150);
     expect(await capStore.get(countKey)).toBe(1);
+  });
+
+  test.each([
+    ["at the five-day deadline with a retained receipt", 0, 15],
+    ["after the eight-day receipt retention", 4 * DAY_MS, 0],
+  ] as const)("a pending gathering check stops %s", async (_case, timePastDeadline, receiptAmount) => {
+    const { userId, capStore, clock, engineDeps } = await setupReward();
+    const { db } = engineDeps;
+    const spaceId = await makeSpace(db, userId);
+    const memberIds = await Promise.all([makeUser(db, "recoverymember"), makeUser(db, "recoverymember")]);
+    await db
+      .insert(schema.spaceMembers)
+      .values(memberIds.map((id) => ({ spaceId, userId: id, role: "member" as const })));
+    const zoneId = Bun.randomUUIDv7();
+    const zoneVisitId = Bun.randomUUIDv7();
+    await db
+      .insert(schema.zones)
+      .values({ id: zoneId, spaceId, zoneKey: "gathering-recovery", name: "Gathering" });
+    await db.insert(schema.zoneVisits).values(
+      [userId, ...memberIds].map((id) => ({
+        id: id === userId ? zoneVisitId : Bun.randomUUIDv7(),
+        spaceId,
+        zoneId,
+        userId: id,
+        enteredAt: new Date(atMs - 35 * MINUTE_MS),
+        lastSeenAt: date,
+        leftAt: date,
+      })),
+    );
+
+    const logger: Logger = { info() {}, warn() {}, error() {} };
+    const warning = spyOn(logger, "warn");
+    const reserve = spyOn(capStore, "reserve");
+    const publish = spyOn(engineDeps.eventBus, "publish");
+    const checkDeps = { ...engineDeps, logger };
+    const run = () => runGatheringCheck(checkDeps, zoneVisitId);
+    const checkRows = () =>
+      db.select().from(schema.gatheringChecks).where(eq(schema.gatheringChecks.zoneVisitId, zoneVisitId));
+    const expiresAt = atMs + 5 * DAY_MS;
+    const terminalAt = new Date(expiresAt + timePastDeadline);
+    let receiptKey: string;
+    let retainedCoinKey: string;
+    await recordGatheringCheck(checkDeps, zoneVisitId, atMs);
+    clock.set(new Date(gatheringCheckDueAt(atMs)));
+
+    await db.execute(sql`ALTER TABLE ledger_entries ADD CONSTRAINT gathering_reward_unavailable
+      CHECK (reason <> 'gathering') NOT VALID`);
+    try {
+      await expect(run()).rejects.toThrow('Failed query: insert into "ledger_entries"');
+      expect(reserve).toHaveBeenCalledTimes(1);
+      const firstReservation = reserve.mock.calls[0]?.[0];
+      if (!firstReservation?.coins?.retained) throw new Error("Initial gathering cap reservation missing");
+      receiptKey = firstReservation.receipt.key;
+      retainedCoinKey = firstReservation.coins.retained.key;
+      expect(await capStore.get(receiptKey)).toBe(15);
+      expect(await capStore.get(retainedCoinKey)).toBe(15);
+
+      clock.set(new Date(expiresAt - 1));
+      await expect(run()).rejects.toThrow('Failed query: insert into "ledger_entries"');
+      expect(reserve).toHaveBeenCalledTimes(2);
+      expect((await checkRows())[0]).toMatchObject({
+        dueAt: new Date(expiresAt),
+        completedAt: null,
+        attempts: 2,
+      });
+      expect(warning).not.toHaveBeenCalled();
+    } finally {
+      await db.execute(sql`ALTER TABLE ledger_entries DROP CONSTRAINT gathering_reward_unavailable`);
+    }
+
+    const rows = await db.select().from(schema.gatherings).where(eq(schema.gatherings.zoneId, zoneId));
+    expect(rows).toHaveLength(1);
+    const [gathering] = rows;
+    if (!gathering) throw new Error("Persisted gathering missing");
+    const ledger = () =>
+      db.select().from(schema.ledgerEntries).where(eq(schema.ledgerEntries.refId, gathering.id));
+    expect(await ledger()).toEqual([]);
+
+    clock.set(terminalAt);
+    expect(await capStore.get(receiptKey)).toBe(receiptAmount);
+    expect(await capStore.get(retainedCoinKey)).toBe(receiptAmount);
+    publish.mockClear();
+    expect(await Promise.all([run(), run()])).toEqual([[], []]);
+    expect((await checkRows())[0]).toMatchObject({ completedAt: terminalAt, attempts: 2 });
+    expect(await capStore.get(retainedCoinKey)).toBe(receiptAmount);
+    clock.advance(DAY_MS);
+    expect(await run()).toEqual([]);
+    expect((await checkRows())[0]?.completedAt).toEqual(terminalAt);
+    expect(reserve).toHaveBeenCalledTimes(2);
+    expect(publish).not.toHaveBeenCalled();
+    expect(await ledger()).toEqual([]);
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect(warning).toHaveBeenCalledWith(
+      "Gathering check abandoned after its deadline",
+      expect.objectContaining({ zoneVisitId, expiresAt: new Date(expiresAt) }),
+    );
+  });
+
+  test("an admitted gathering reward publishes when the ledger commit crosses the deadline", async () => {
+    const { userId, clock, eventBus, engineDeps } = await setupReward();
+    const expiresAtMs = atMs + 5 * DAY_MS;
+    const input = { ...gatheringReward(userId), expiresAtMs };
+    const { db } = engineDeps;
+    const publish = spyOn(eventBus, "publish");
+    const runTransaction = db.transaction.bind(db);
+    const ledger = spyOn(db, "transaction").mockImplementationOnce((write) =>
+      runTransaction(async (tx) => {
+        const result = await write(tx);
+        clock.advance(1);
+        return result;
+      }),
+    );
+
+    clock.set(new Date(expiresAtMs - 1));
+    try {
+      expect(await applyCappedReward(engineDeps, input)).toEqual({
+        userCoins: 15,
+        fundCoins: 0,
+        xp: 15,
+        cappedCoins: 15,
+        replayed: false,
+      });
+    } finally {
+      ledger.mockRestore();
+    }
+    expect(clock.now()).toEqual(new Date(expiresAtMs));
+    expect(await readReward(db, input.idempotencyKey)).toMatchObject({ result: { userCoins: 15, xp: 15 } });
+    expect(publish.mock.calls.map(([busEvent]) => busEvent.type)).toEqual([
+      "reward.granted",
+      "wallet.changed",
+      "wallet.changed",
+    ]);
   });
 
   test("redelivery after a ledger commit resumes publication without duplicate bus events or cap charges", async () => {

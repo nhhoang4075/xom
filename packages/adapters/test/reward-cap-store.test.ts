@@ -20,9 +20,9 @@ async function expectAtomicReservation(
     );
 
   const first = await Promise.all([reserve(1), reserve(2), reserve(3), reserve(4), reserve(4)]);
-  expect(first.filter((result) => result.coins === 15 && !result.replayed)).toHaveLength(3);
-  expect(first.filter((result) => result.coins === 0 && !result.replayed)).toHaveLength(1);
-  expect(first.filter((result) => result.replayed)).toHaveLength(1);
+  expect(first.filter((result) => result?.coins === 15 && !result.replayed)).toHaveLength(3);
+  expect(first.filter((result) => result?.coins === 0 && !result.replayed)).toHaveLength(1);
+  expect(first.filter((result) => result?.replayed)).toHaveLength(1);
   expect(await store.get(count.key)).toBe(3);
   expect(await store.get(coins.key)).toBe(45);
   for (let id = 1; id <= 4; id++) {
@@ -80,6 +80,19 @@ describe("RewardCapStore", () => {
     await expectAtomicReservation(new MemoryRewardCapStore(), "memory");
   });
 
+  test("memory rejects a reservation at its deadline even if a receipt exists", async () => {
+    const clock = new FakeClock(new Date("2026-12-10T00:00:00Z"));
+    const store = new MemoryRewardCapStore(clock);
+    const receipt = { key: "cap:gathering:existing:receipt", ttlSeconds: 480 };
+    const coins = { key: "cap:memory:20261210:coins", ttlSeconds: 480 };
+    const reservation = { receipt, coins, expiresAtMs: clock.now().getTime() + 1 };
+
+    expect(await store.reserve(reservation, () => 15)).toEqual({ coins: 15, replayed: false });
+    clock.advance(1);
+    expect(await store.reserve(reservation, () => 30)).toBeNull();
+    expect(await store.get(coins.key)).toBe(15);
+  });
+
   test("memory retains daily totals without recreating expired daily keys", async () => {
     const clock = new FakeClock(new Date("2026-12-10T00:00:00Z"));
     const store = new MemoryRewardCapStore(clock);
@@ -112,6 +125,25 @@ describe("RewardCapStore", () => {
     test("reserves the count and daily Xu once for each reward under contention", async () => {
       const store = new RedisRewardCapStore(ctx.redis, false, ctx.namespace);
       await expectAtomicReservation(store, "atomic");
+    });
+
+    test("Redis uses its clock to reject an expired reward without changing receipts or counters", async () => {
+      const store = new RedisRewardCapStore(ctx.redis, false, ctx.namespace);
+      const [seconds, microseconds] = await ctx.redis.client.time();
+      const now = Number(seconds) * 1000 + Math.floor(Number(microseconds) / 1000);
+      const receipt = { key: "cap:gathering:existing:receipt", ttlSeconds: 480 };
+      const coins = { key: "cap:redis:20261210:coins", ttlSeconds: 480 };
+      const reservation = { receipt, coins, expiresAtMs: now + 60_000 };
+      expect(await store.reserve(reservation, () => 15)).toEqual({ coins: 15, replayed: false });
+      expect(await store.reserve(reservation, () => 30)).toEqual({ coins: 15, replayed: true });
+      expect(await store.reserve({ ...reservation, expiresAtMs: now }, () => 30)).toBeNull();
+
+      const expiredReceipt = { ...receipt, key: "cap:gathering:expired:receipt" };
+      expect(
+        await store.reserve({ ...reservation, receipt: expiredReceipt, expiresAtMs: now }, () => 30),
+      ).toBeNull();
+      expect(await ctx.redis.client.exists(`${ctx.namespace}:${expiredReceipt.key}`)).toBe(0);
+      expect(await store.get(coins.key)).toBe(15);
     });
 
     test("Redis retains daily totals while the primary keys keep their 48 hour expiry", async () => {

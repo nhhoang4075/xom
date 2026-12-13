@@ -1,7 +1,7 @@
 import { COLLAB_CONTRIBUTION_MIN_UPDATES, REWARD_RULES, rewardIdempotencyKey } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import { and, countDistinct, eq, gte, isNotNull, lte, ne } from "drizzle-orm";
-import { applyCappedReward, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
+import { applyCappedReward, GATHERING_CHECK_WINDOW_MS, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
 
 const { collabRewardUpdates, gatherings, spaceMembers } = schema;
 const reason = "collab_contribution";
@@ -18,8 +18,10 @@ async function rewardContributions(
   deps: RewardEngineDeps,
   gathering: ContributionWindow,
   sourceBusEventId: string,
+  expiresAtMs: number,
   contributorId?: string,
-): Promise<void> {
+): Promise<"expired" | undefined> {
+  if (deps.clock.now().getTime() >= expiresAtMs) return "expired";
   const contributors = await deps.db
     .select({ userId: collabRewardUpdates.userId })
     .from(collabRewardUpdates)
@@ -44,7 +46,7 @@ async function rewardContributions(
     .having(gte(countDistinct(collabRewardUpdates.id), COLLAB_CONTRIBUTION_MIN_UPDATES));
 
   for (const { userId } of contributors) {
-    await applyCappedReward(deps, {
+    const result = await applyCappedReward(deps, {
       userId,
       spaceId: gathering.spaceId,
       reason,
@@ -52,17 +54,20 @@ async function rewardContributions(
       idempotencyKey: rewardIdempotencyKey(reason, gathering.gatheringId, userId),
       sourceBusEventId,
       atMs: gathering.endedAt,
+      expiresAtMs,
       refKind: "gathering",
       refId: gathering.gatheringId,
     });
+    if (result.expired) return "expired";
   }
 }
 
 export async function rewardGatheringContributions(
   deps: RewardEngineDeps,
   gathering: ContributionWindow,
-): Promise<void> {
-  await rewardContributions(deps, gathering, gathering.gatheringId);
+  expiresAtMs = gathering.endedAt + GATHERING_CHECK_WINDOW_MS,
+): Promise<"expired" | undefined> {
+  return rewardContributions(deps, gathering, gathering.gatheringId, expiresAtMs);
 }
 
 export async function rewardCollabContribution(
@@ -108,6 +113,7 @@ export async function rewardCollabContribution(
         endedAt: match.endedAt.getTime(),
       },
       input.sourceBusEventId,
+      match.endedAt.getTime() + GATHERING_CHECK_WINDOW_MS,
       input.userId,
     );
   }

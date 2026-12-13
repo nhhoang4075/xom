@@ -6,6 +6,8 @@ Daily counters expire 48 hours after the first write. Each daily counter has a `
 
 The `cap:{idempotencyKey}:receipt` key stores the result for eight days, covering the EventBus's seven-day retention. PostgreSQL recovers a positive reward from its ledger entries and an examined zero reward from `reward_examinations` after cache loss or receipt expiry.
 
+A reservation can carry an absolute deadline. At or after that deadline it returns `null` without changing counters or receipts. Redis checks server time inside the reservation script, including on receipt replays. The memory adapter uses its injected clock.
+
 ## Files
 
 | File | Implements | Port |

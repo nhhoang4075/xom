@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import {
   FakeClock,
   FakeNotifier,
@@ -203,5 +203,45 @@ describe("worker reward consumers", () => {
     } finally {
       await Promise.all([h.stop(), jh.stop()]);
     }
+  }, 10_000);
+
+  test("recovery scans back off when PostgreSQL is unavailable and resume afterward", async () => {
+    const clock = new FakeClock(new Date("2026-12-10T09:00:00Z"));
+    const logger = { ...quiet };
+    const errors = spyOn(logger, "error");
+    const select = spyOn(db, "select");
+    const unavailable = () => {
+      throw new Error("PostgreSQL connection unavailable");
+    };
+    select.mockImplementationOnce(unavailable).mockImplementationOnce(unavailable);
+    const recovery = await startGatheringCloseJob(
+      new MemoryJobQueue(),
+      {
+        db,
+        clock,
+        ids: randomIds,
+        eventBus: new MemoryEventBus(),
+        capStore: new MemoryRewardCapStore(clock),
+      },
+      logger,
+    );
+    try {
+      await waitFor(() => errors.mock.calls.length === 1);
+      clock.advance(4_999);
+      await Bun.sleep(1_100);
+      expect(select).toHaveBeenCalledTimes(1);
+      clock.advance(1);
+
+      await waitFor(() => errors.mock.calls.length === 2);
+      clock.advance(9_999);
+      await Bun.sleep(1_100);
+      expect(select).toHaveBeenCalledTimes(2);
+      clock.advance(1);
+      await waitFor(() => select.mock.calls.length === 3);
+    } finally {
+      await recovery.stop();
+      select.mockRestore();
+    }
+    expect(errors).toHaveBeenCalledTimes(2);
   }, 10_000);
 });
