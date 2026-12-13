@@ -1083,3 +1083,15 @@ Issue #297 (F-COL-07).
 - **Reason:** a private R2 bucket needs the API to issue signed reads; user profile photos are public, but private space photos must follow space visibility.
 
 >>>>>>> c0ded0ae (wip)
+## Document cabinet: a permission action for restore (project owner approved 12/12/2026)
+
+- **Original:** §4.9 of `02-domain.md` says Owner/Admin can restore a soft-deleted file within 30 days, and `05-api.md` gives `restoreFile` and `listSpaceFiles?deleted=true` to owner/admin. The permission table, whose action codes must match `PERMISSION_ACTIONS`, has no action for it.
+- **Decision** (proposed by Bảo in #316, approved by nhhoang4075 on 12/12/2026): add `file.restore` (Owner ✅, Admin ✅, Member ❌, Guest ❌) to the table and to `PERMISSION_ACTIONS`; `restoreFile` and the trash list check it.
+- **Reason:** the rule is already in §4.9; only the table row is missing. Reusing `file.hide` would give the same people but a name that says something else, and the two could drift apart later.
+
+## Document cabinet: the worker purges expired files (job requested in the #316 review; project owner approved the files writer exception 12/12/2026)
+
+- **Original:** `06-data.md` §6 says a worker job deletes the object and the row of files soft-deleted more than 30 days ago and of uploads left without `completed_at` for more than 24 hours, while §2 and `03-architecture.md` §5 named only api as the writer of `files`.
+- **Changed to:** the #316 review asked for that job in `apps/worker/src/jobs/`. The worker is a second writer of `files` for that delete only, through `packages/services/src/files/file-cleanup.ts`, listed with the other exceptions in 06 §3 and 03 §5.
+- **Who decided:** Job requested in the #316 review; the project owner approved the files writer exception on 12/12/2026.
+- **Reason:** without the job, expired rows count against the space quota forever and their objects stay in R2.

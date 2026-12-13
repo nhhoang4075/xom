@@ -18,6 +18,8 @@ import { type ApiConfig, loadConfig } from "#src/config/config.ts";
 import { portsModule } from "#src/config/ports.module.ts";
 import { EconomyController } from "#src/economy/economy.controller.ts";
 import { EconomyModule } from "#src/economy/economy.module.ts";
+import { FilesController } from "#src/files/files.controller.ts";
+import { FilesModule } from "#src/files/files.module.ts";
 import { HealthController } from "#src/health/health.controller.ts";
 import { HealthModule } from "#src/health/health.module.ts";
 import { MeController } from "#src/me/me.controller.ts";
@@ -50,6 +52,7 @@ export const API_CONTROLLERS = [
   ChatController,
   CollabController,
   EconomyController,
+  FilesController,
   JwksController,
   HealthController,
   MeController,
@@ -75,6 +78,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       ChatModule,
       CollabModule,
       EconomyModule,
+      FilesModule,
       HealthModule,
       MeModule,
       MediaModule,

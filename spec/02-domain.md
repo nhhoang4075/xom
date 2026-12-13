@@ -54,6 +54,7 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 | Upload a file | `file.upload` | ✅ | ✅ | ◐ | ❌ | Shelf of a private zone: has permission to enter the zone |
 | Delete a file | `file.delete` | ✅ | ✅ | ◐ | ❌ | Own files |
 | Pin a file on the wall, hide a reported file | `file.pin` `file.hide` | ✅ | ✅ | ❌ | ❌ | |
+| Restore a deleted file, see the trash | `file.restore` | ✅ | ✅ | ❌ | ❌ | Within 30 days of deletion (§4.9) |
 | View an event | `meetup.view` | ✅ | ✅ | ◐ | ◐ | Private event (`invited`): host and invitees; others only see a "Sự kiện riêng" (Private event) block + the time (proposed) |
 | Create an event | `meetup.create` | ✅ | ✅ | ✅ | ❌ | |
 | Edit, cancel an event | `meetup.update` | ✅ | ✅ | ◐ | ❌ | Event host |
@@ -648,3 +649,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.1 | 12/12/2026 | §2.1–2.2: Owner/Admin no longer bypass a ZoneLock; occupants unlock before leaving; event passes and accepted requests remain valid (project owner decided, see `_decisions.md`) |
 | 1.2 | 12/12/2026 | §2.1–2.2: Owner/Admin may target a locked zone with `zone:unlock` from outside; the message without `zoneId` still targets the sender's current zone (coordinator decided, see `_decisions.md`) |
 | 1.3 | 12/12/2026 | §4.3: a locked zone with remaining occupants unlocks when none of them may unlock; the empty-zone reason remains `emptied` (project owner decided, see `_decisions.md`) |
+| 1.4 | 12/12/2026 | Permission table: `file.restore` (Owner/Admin) for the restore rule already in §4.9 (approved by the project owner, see `_decisions.md`) |
