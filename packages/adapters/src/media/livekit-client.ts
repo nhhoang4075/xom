@@ -73,6 +73,12 @@ function errorCodeOf(error: unknown): MediaClientErrorCode {
   }
 }
 
+export function deviceOfErrorKind(kind: string | undefined): "camera" | "microphone" | null {
+  if (kind === "videoinput") return "camera";
+  if (kind === "audioinput") return "microphone";
+  return null;
+}
+
 export function isScreenPickerCancel(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
   const { name, message } = error as { name?: unknown; message?: unknown };
@@ -202,7 +208,8 @@ export class LiveKitMediaClient implements MediaClient {
         );
       })
       .on(RoomEvent.MediaDevicesError, (error: Error, kind?: string) => {
-        this.events.onDeviceError(kind === "videoinput" ? "camera" : "microphone", errorCodeOf(error));
+        const device = deviceOfErrorKind(kind);
+        if (device) this.events.onDeviceError(device, errorCodeOf(error));
       });
   }
 
