@@ -1388,15 +1388,26 @@
       say(r.ok ? `Đã lưu vào repo và cập nhật dữ liệu bản đồ (${j.steps.map((x) => x.name).join(", ")}).` : `Lưu lỗi: ${(bad[0] ? bad[0].name + ": " + bad[0].output : j.error ?? r.status)}`.slice(0, 300), !r.ok);
     } catch { say("Không lưu được: mở trang bằng `bun run design` để lưu thẳng vào repo.", true); }
   }
+  const exportPieceSpot = (e, pc) => { const x = (e.at.x + pc.dx) / WPX, bottom = e.at.y / WPX - pc.dy / WPX, tx = Math.floor(x / T), ty = Math.ceil(bottom / T) - 1; return { tx, ty, ox: x - tx * T, oy: bottom - (ty + 1) * T }; };
   function placeExportPieces(e) {
     const ids = [];
     for (const pc of e.pieces) {
       if (pc.door) { ids.push(-(L.doors.findIndex((dd) => dd.key === pc.door) + 1)); continue; }
-      const x = (e.at.x + pc.dx) / WPX, bottom = e.at.y / WPX - pc.dy / WPX, tx = Math.floor(x / T), ty = Math.ceil(bottom / T) - 1, ox = x - tx * T, oy = bottom - (ty + 1) * T;
+      const { tx, ty, ox, oy } = exportPieceSpot(e, pc);
       const o = { id: nextId++, f: pc.f, w: pc.w, h: pc.h, tx, ty, z: pc.z ?? 0, ...(pc.sx !== undefined ? { sx: pc.sx, sy: pc.sy } : {}), ...(pc.m ? { m: pc.m } : {}), ...(pc.door ? { door: pc.door } : {}), ...(ox ? { ox } : {}), ...(oy ? { oy } : {}) };
       placed.push(o); ids.push(o.id);
     }
     return ids;
+  }
+  function moveVirtualPieces(it, e) {
+    let moved = false;
+    e.pieces.forEach((pc, k) => {
+      const o = placed.find((q) => q.id === it.pieces[k]); if (!o) return;
+      const { tx, ty, ox, oy } = exportPieceSpot(e, pc);
+      if (o.tx === tx && o.ty === ty && (o.ox ?? 0) === ox && (o.oy ?? 0) === oy) return;
+      o.tx = tx; o.ty = ty; if (ox) o.ox = ox; else delete o.ox; if (oy) o.oy = oy; else delete o.oy; moved = true;
+    });
+    return moved;
   }
   async function rebuildFromExport(d) { // trình duyệt chưa có gì: dựng lại các mảnh đã đặt và các đồ từ file xuất (đủ vị trí, mảnh, hình)
     placed = []; items = []; nextId = 1;
@@ -1409,8 +1420,12 @@
     if (localStorage.getItem(EKEY) === null) loadElevFrom(d);
     if (placed.every((o) => o.door)) return rebuildFromExport(d);
     for (let i = 0; i < 40 && !items.length; i++) await new Promise((r) => setTimeout(r, 250));
-    const missing = d.items.filter((e) => e.virtual && !items.some((i) => i.key === e.key));
-    if (missing.length) { snapshot(); for (const e of missing) items.push({ key: e.key, fn: e.function || "", done: false, pieces: placeExportPieces(e), collider: [], interact: [] }); persist(); cpersist(); location.reload(); return; }
+    let changed = false;
+    for (const e of d.items.filter((x) => x.virtual)) {
+      const it = items.find((i) => i.key === e.key);
+      if (!it) { items.push({ key: e.key, fn: e.function || "", done: false, pieces: placeExportPieces(e), collider: [], interact: [] }); changed = true; } else if (moveVirtualPieces(it, e)) changed = true;
+    }
+    if (changed) { persist(); cpersist(); location.reload(); return; }
     const shaped = (i) => i.collider.length || i.interact.length;
     if (!items.some((i) => !i.special && shaped(i)) || (!items.some((i) => i.special && shaped(i)) && d.walls.length)) await importExportFile(true);
   }
