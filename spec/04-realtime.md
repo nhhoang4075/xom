@@ -373,7 +373,7 @@ Minh (outside)          world                    An (in the zone)
 |---|---|
 | world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
 | collab | `collab.contributed` |
-| api | `focus.confirmed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `recording.egress_ended` |
+| api | `focus.confirmed`, `chat.removed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `recording.egress_ended` |
 | worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created`, `notification.push_requested` |
 
 `thanks.sent` is emitted only by world (thanks need to know who is in the same zone, so there is only the `thanks:send` path); `wallet.changed` is emitted by both api (purchases, fund contributions) and worker (rewards).
@@ -416,3 +416,4 @@ Minh (outside)          world                    An (in the zone)
 | 21 | 12/12/2026 | §6, §8 and §11a: the recorder (F-MED-11): `recorder:request`, `recorder:consent`, `recorder:stop`, `recorder:consent_requested`, `recorder:state`, `zone:blocked.reason` `recording`, optional `recorders` in `space:snapshot`, BusEvents `recording.started`, `recording.stopped`, `recording.egress_ended` (project owner approved, see `_decisions.md`) |
 | 22 | 13/12/2026 | §11a: the recorder maximum duration changes from 12 hours to 2 hours, leaving margin under LiveKit Cloud's default 3-hour egress output limit (#340; project owner decided, see `_decisions.md`) |
 | 23 | 12/12/2026 | §11 and §13 add `notification.push_requested` for push-only delivery with stable browser notification ids (approved by the project owner, see `_decisions.md`) |
+| 24 | 13/12/2026 | §13: the api publishes `chat.removed` after a chat message is deleted over REST; world turns it into `chat:removed` (§9); describes the event behind the existing delete flow, so `PROTOCOL_VERSION` stays 5 (#279) |

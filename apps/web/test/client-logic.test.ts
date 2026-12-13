@@ -260,6 +260,32 @@ describe("world model", () => {
     expect(m.myKnock?.status).toBe("accepted");
   });
 
+  test("chat:removed drops the live message and remembers the id for loaded history", () => {
+    const m = new WorldModel();
+    m.apply(
+      {
+        type: "chat:message",
+        chatMessage: {
+          chatMessageId: "gone",
+          channel: "space",
+          spaceId: "s",
+          zoneId: null,
+          senderId: ME,
+          toUserId: null,
+          text: "sẽ xoá",
+          mentions: [],
+          mentionAll: false,
+          fileId: null,
+          t: 1,
+        },
+      } as ServerMessage,
+      0,
+    );
+    expect(m.apply({ type: "chat:removed", chatMessageId: "gone", channel: "space", t: 2 }, 2)).toBe("state");
+    expect(m.chat).toEqual([]);
+    expect(m.removedChatIds.has("gone")).toBe(true);
+  });
+
   test("chat de-duplicates by id and keeps order", () => {
     const m = new WorldModel();
     const msg = (id: string) =>

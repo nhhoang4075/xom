@@ -386,6 +386,17 @@ export const LookChangedEvent = defineBusEvent("look.changed", "api", "User đ�
   userId: Id,
   look: Look,
 });
+export const ChatRemovedEvent = defineBusEvent(
+  "chat.removed",
+  "api",
+  "A ChatMessage was deleted over REST; world sends chat:removed to its recipients.",
+  {
+    chatMessageId: Id,
+    channel: ChatChannel,
+    zoneId: Id.nullable(),
+    dmUserIds: z.tuple([Id, Id]).nullable(),
+  },
+);
 /**
  * `post.created`: có bài đăng mới.
  * Nguồn phát: api. Người nhận: worker (fan-out bảng tin, thông báo).
@@ -716,6 +727,7 @@ export const BusEvent = named(
     MemberLeftEvent,
     SpaceDeletedEvent,
     LookChangedEvent,
+    ChatRemovedEvent,
     PostCreatedEvent,
     CommentCreatedEvent,
     ReactionAddedEvent,

@@ -120,7 +120,7 @@ export function ChatPanel({
       senderPhotoKey: item.sender.photoKey,
       text: item.text,
       sentAt: Date.parse(item.createdAt),
-      deleted: deletedIds.has(item.chatMessageId),
+      deleted: deletedIds.has(item.chatMessageId) || model.removedChatIds.has(item.chatMessageId),
       mentionNames: nameOf(item.mentions),
       mentionAll: item.mentionAll,
     });

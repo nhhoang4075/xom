@@ -1,6 +1,7 @@
 import { can, canEnterPrivateZone } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { ChatMessageDto, DmThread } from "@xom/protocol";
+import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
@@ -265,7 +266,7 @@ export async function listDmMessages(
 }
 
 export async function deleteChatMessage(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   actorId: string,
   chatMessageId: string,
 ): Promise<void> {
@@ -291,9 +292,25 @@ export async function deleteChatMessage(
     }
   }
 
-  await deps.db
+  const now = deps.clock.now();
+  const [removed] = await deps.db
     .update(chatMessages)
-    .set({ deletedAt: deps.clock.now() })
-    .where(and(eq(chatMessages.id, chatMessageId), isNull(chatMessages.deletedAt)));
-  // TODO(spec/05 §8): notify world so it sends chat:removed to the original recipients (#105).
+    .set({ deletedAt: now })
+    .where(and(eq(chatMessages.id, chatMessageId), isNull(chatMessages.deletedAt)))
+    .returning({ id: chatMessages.id });
+  if (!removed) return;
+  await deps.eventBus.publish({
+    busEventId: deps.ids.uuid(),
+    type: "chat.removed",
+    v: BUS_EVENT_VERSION,
+    t: now.getTime(),
+    spaceId: row.channel === "dm" ? null : row.spaceId,
+    data: {
+      chatMessageId: row.id,
+      channel: row.channel,
+      zoneId: row.channel === "zone" ? row.zoneId : null,
+      dmUserIds:
+        row.channel === "dm" && row.dmUserLow && row.dmUserHigh ? [row.dmUserLow, row.dmUserHigh] : null,
+    },
+  });
 }
