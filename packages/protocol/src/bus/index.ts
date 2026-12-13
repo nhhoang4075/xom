@@ -9,6 +9,7 @@ import {
   BUILD_SOURCES,
   COLLAB_DOC_KINDS,
   COMMENT_TARGETS,
+  EGRESS_OUTCOMES,
   FILE_SOURCES,
   FOCUS_END_REASONS,
   FOLLOW_TARGETS,
@@ -17,6 +18,7 @@ import {
   POST_KINDS,
   QUEST_SCOPES,
   REACTION_TARGETS,
+  RECORDING_END_REASONS,
   REWARD_REASONS,
   VOTE_STATES,
   ZONE_ENTRY_KINDS,
@@ -651,6 +653,31 @@ export const NotificationCreatedEvent = defineBusEvent(
  * Union phân biệt theo `type` của mọi BusEvent trên stream `bus:activity`.
  * Envelope: `{ busEventId, type, v, t, spaceId | null, data }`. Mã hoá JSON (không MessagePack). Spec/04 §13.
  */
+export const RecordingStartedEvent = defineBusEvent(
+  "recording.started",
+  "world",
+  "Everyone in the zone agreed and the recorder started recording.",
+  { recordingId: Id, zoneId: Id, spaceItemId: Id, startedBy: Id },
+);
+export const RecordingStoppedEvent = defineBusEvent(
+  "recording.stopped",
+  "world",
+  "A running recording stopped; the egress keeps uploading until egress_ended.",
+  { recordingId: Id, zoneId: Id, reason: z.enum(RECORDING_END_REASONS), byUserId: Id.nullable() },
+);
+export const RecordingEgressEndedEvent = defineBusEvent(
+  "recording.egress_ended",
+  "api",
+  "LiveKit reported that the recording's egress finished or failed (webhook egress_ended).",
+  {
+    recordingId: Id,
+    egressId: z.string().min(1),
+    outcome: z.enum(EGRESS_OUTCOMES),
+    sizeBytes: z.int().nonnegative().nullable(),
+    durationMs: z.int().nonnegative().nullable(),
+  },
+);
+
 export const BusEvent = named(
   "BusEvent",
   z.discriminatedUnion("type", [
@@ -697,6 +724,9 @@ export const BusEvent = named(
     AreaUnlockedEvent,
     SpaceLevelChangedEvent,
     NotificationCreatedEvent,
+    RecordingStartedEvent,
+    RecordingStoppedEvent,
+    RecordingEgressEndedEvent,
   ]),
   "Mọi BusEvent trên stream bus:activity.",
 );

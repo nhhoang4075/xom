@@ -11,6 +11,7 @@ import {
   primaryKey,
   smallint,
   text,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -197,6 +198,7 @@ export const spaceItems = pgTable(
   (t) => [
     index("space_items_space_idx").on(t.spaceId),
     index("space_items_zone_idx").on(t.zoneId).where(sql`${t.zoneId} IS NOT NULL`),
+    unique("space_items_id_space_key").on(t.id, t.spaceId),
     uniqueIndex("space_items_ledger_key").on(t.ledgerEntryId),
     uniqueIndex("space_items_template_object_key").on(t.spaceId, t.templateObjectKey),
     foreignKey({

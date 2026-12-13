@@ -330,7 +330,7 @@ export const CLOSE_REASONS = [
  * - `private`: zone riêng tư và user không có trong `zone_access`
  * - `reserved`: zone đang giữ chỗ cho một sự kiện riêng
  */
-export const ZONE_BLOCK_REASONS = ["locked", "private", "reserved"] as const;
+export const ZONE_BLOCK_REASONS = ["locked", "private", "reserved", "recording"] as const;
 /**
  * Hằng số: avatar vào zone bằng cách nào (`zone:entered.via`, `zone.entered.via`).
  * - `walk`: đi vào bình thường
@@ -475,3 +475,22 @@ export const SCREEN_SHARE_MODES = ["text", "video"] as const;
 
 /** Hằng số: cạnh một ô bản đồ, 32 pixel (đổi giữa `Tile` và `Px`). Nguồn duy nhất; core và protocol import từ đây. */
 export const TILE_PX = 32;
+
+export const RECORDING_STATUSES = [
+  "pending",
+  "recording",
+  "processing",
+  "ready",
+  "failed",
+  "cancelled",
+] as const;
+export const RECORDING_LIVE_STATUSES = ["pending", "recording"] as const;
+export const RECORDING_END_REASONS = [
+  "stopped",
+  "declined",
+  "expired",
+  "emptied",
+  "time_limit",
+  "failed",
+] as const;
+export const EGRESS_OUTCOMES = ["complete", "failed"] as const;

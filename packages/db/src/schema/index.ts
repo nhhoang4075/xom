@@ -4,6 +4,7 @@ export * from "./collab.ts";
 export * from "./economy.ts";
 export * from "./enums.ts";
 export * from "./identity.ts";
+export * from "./media.ts";
 export * from "./moderation.ts";
 export * from "./social.ts";
 export * from "./space.ts";

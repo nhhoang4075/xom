@@ -133,6 +133,12 @@
     },
     {
       "$ref": "TableTennisStateMessage.json"
+    },
+    {
+      "$ref": "RecorderConsentRequestedMessage.json"
+    },
+    {
+      "$ref": "RecorderStateMessage.json"
     }
   ],
   "description": "Every message world sends to the client."

@@ -28,6 +28,7 @@ import { UploadTicket } from "./users.ts";
 
 const SpaceParams = z.object({ spaceId: Id });
 const FileParams = z.object({ fileId: Id });
+const RecordingParams = z.object({ recordingId: Id });
 const BoardPageParams = z.object({ boardPageId: Id });
 const SpaceItemParams = z.object({ spaceItemId: Id });
 
@@ -105,6 +106,23 @@ export const FileQuota = named(
   }),
 );
 export type FileQuota = z.output<typeof FileQuota>;
+export const RecordingDto = named(
+  "Recording",
+  z.object({
+    recordingId: Id,
+    spaceId: Id,
+    zoneId: Id,
+    zoneName: z.string().min(1).max(40),
+    startedBy: UserSummary.nullable(),
+    startedAt: IsoDateTime,
+    endedAt: IsoDateTime,
+    durationMs: z.int().nonnegative(),
+    sizeBytes: z.int().nonnegative(),
+    expiresAt: IsoDateTime,
+  }),
+  "A finished recording of a zone meeting, kept 30 days after it ended.",
+);
+export type RecordingDto = z.output<typeof RecordingDto>;
 
 export const ChatMessageDto = named(
   "ChatMessage",
@@ -391,6 +409,7 @@ const tagE = "meetups";
 const MeetupParams = z.object({ meetupId: Id });
 const tagA = "activity";
 const tagMedia = "media";
+const tagR = "recordings";
 export const activityEndpoints = [
   defineEndpoint({
     operationId: "createFile",
@@ -945,11 +964,51 @@ export const activityEndpoints = [
     rateLimit: [{ limit: 30, window: "minute", scope: "user" }],
   }),
   defineEndpoint({
+    operationId: "listSpaceRecordings",
+    method: "GET",
+    path: "/spaces/:spaceId/recordings",
+    tag: tagR,
+    summary: "Finished recordings of the space, newest first",
+    auth: "user",
+    permission: "member",
+    params: SpaceParams,
+    query: CursorQuery,
+    response: page(RecordingDto),
+    notes: "Only ready recordings that ended within the last 30 days and are not deleted. Guests get 403.",
+  }),
+  defineEndpoint({
+    operationId: "getRecordingDownload",
+    method: "GET",
+    path: "/recordings/:recordingId/download",
+    tag: tagR,
+    summary: "Short-lived signed download URL of a recording",
+    auth: "user",
+    permission: "member of the recording's space",
+    params: RecordingParams,
+    response: DownloadUrl,
+    notes:
+      "Content-Disposition: attachment. A recording that is not ready, deleted or older than 30 days is 404.",
+  }),
+  defineEndpoint({
+    operationId: "deleteRecording",
+    method: "DELETE",
+    path: "/recordings/:recordingId",
+    tag: tagR,
+    summary: "Delete a recording before its 30 days are up",
+    auth: "user",
+    permission: "owner/admin",
+    params: RecordingParams,
+    response: null,
+    status: 204,
+    notes: "Sets deleted_at; the cleanup job removes the object and the row.",
+  }),
+  defineEndpoint({
     operationId: "livekitWebhook",
     method: "POST",
     path: "/webhooks/livekit",
     tag: tagMedia,
     summary: "LiveKit webhook (participant, egress)",
+    notes: "egress_ended of a recording publishes recording.egress_ended.",
     auth: "signature",
     permission: "LiveKit signature",
     body: z.record(z.string(), z.unknown()),

@@ -4,6 +4,7 @@ import * as C from "./chat.ts";
 import * as K from "./connection.ts";
 import { messageDefs } from "./define.ts";
 import * as F from "./focus.ts";
+import * as R from "./recorder.ts";
 import * as S from "./space-state.ts";
 import * as T from "./table-tennis.ts";
 import * as W from "./world.ts";
@@ -20,6 +21,7 @@ export {
   type RateLimit,
 } from "./define.ts";
 export * from "./focus.ts";
+export * from "./recorder.ts";
 export * from "./space-state.ts";
 export * from "./table-tennis.ts";
 export * from "./world.ts";
@@ -57,6 +59,9 @@ export const ClientMessage = named(
     T.TableTennisSwing,
     T.TableTennisLeave,
     T.TableTennisRematch,
+    R.RecorderRequest,
+    R.RecorderConsent,
+    R.RecorderStop,
   ]),
   "Every message the client sends to world.",
 );
@@ -109,6 +114,8 @@ export const ServerMessage = named(
     S.ThanksGiven,
     S.NotificationCreated,
     T.TableTennisState,
+    R.RecorderConsentRequested,
+    R.RecorderStateMsg,
   ]),
   "Every message world sends to the client.",
 );
