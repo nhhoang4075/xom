@@ -5,12 +5,14 @@ import styles from "./cabinet-drop-zone.module.css";
 
 export function CabinetDropZone({
   onFiles,
+  disabled = false,
   children,
-}: PropsWithChildren<{ onFiles: (files: File[]) => void }>) {
+}: PropsWithChildren<{ onFiles: (files: File[]) => void; disabled?: boolean }>) {
   const [dragging, setDragging] = useState(false);
   const dragDepthRef = useRef(0);
 
   function hasFiles(event: DragEvent<HTMLDivElement>) {
+    if (disabled) return false;
     return (
       Array.from(event.dataTransfer.types).includes("Files") ||
       Array.from(event.dataTransfer.items).some((item) => item.kind === "file")
@@ -49,15 +51,15 @@ export function CabinetDropZone({
   return (
     <section
       className={styles.root}
-      aria-label="Thả tệp để tải lên"
-      data-dragging={dragging || undefined}
+      aria-label={disabled ? undefined : "Thả tệp để tải lên"}
+      data-dragging={(dragging && !disabled) || undefined}
       onDragEnter={enter}
       onDragOver={over}
       onDragLeave={leave}
       onDrop={drop}
     >
       {children}
-      <div className={styles.overlay} role="status" aria-live="polite" aria-hidden={!dragging}>
+      <div className={styles.overlay} role="status" aria-live="polite" aria-hidden={!dragging || disabled}>
         <span className={styles.overlayLabel}>Thả tệp để tải lên</span>
       </div>
     </section>

@@ -8,8 +8,8 @@ export function useCabinetFiles(spaceId: string, { q, visible }: { q?: string; v
   const [files, setFiles] = useState<FileDto[]>([]);
   const [quota, setQuota] = useState<FileQuota | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [quotaLoading, setQuotaLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [quotaLoading, setQuotaLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [quotaError, setQuotaError] = useState<string | null>(null);
   const requestVersion = useRef(0);
