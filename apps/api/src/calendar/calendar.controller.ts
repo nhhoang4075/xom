@@ -1,5 +1,6 @@
 import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Put, Req } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
+import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { Db } from "@xom/db";
 import {
@@ -12,7 +13,7 @@ import {
   updateMeetup,
 } from "@xom/services";
 import type { Request } from "express";
-import { CLOCK, DB, IDS } from "#src/config/tokens.ts";
+import { CLOCK, DB, EVENT_BUS, IDS } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -22,7 +23,12 @@ export class CalendarController {
     @Inject(DB) private db: Db,
     @Inject(CLOCK) private clock: Clock,
     @Inject(IDS) private ids: IdGenerator,
+    @Inject(EVENT_BUS) private eventBus: EventBus,
   ) {}
+
+  private get deps() {
+    return { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus };
+  }
 
   @Get("spaces/:spaceId/meetups")
   async list(@Req() req: Request, @AuthUserId() actor: string) {
@@ -36,9 +42,7 @@ export class CalendarController {
   async create(@Req() req: Request, @AuthUserId() actor: string) {
     const { spaceId } = contract("createMeetup").params(req.params);
     const body = contract("createMeetup").body(req.body ?? {});
-    return contract("createMeetup").response(
-      await createMeetup({ db: this.db, clock: this.clock, ids: this.ids }, actor, spaceId, body),
-    );
+    return contract("createMeetup").response(await createMeetup(this.deps, actor, spaceId, body));
   }
 
   @Get("meetups/:meetupId")
@@ -51,16 +55,14 @@ export class CalendarController {
   async update(@Req() req: Request, @AuthUserId() actor: string) {
     const { meetupId } = contract("updateMeetup").params(req.params);
     const body = contract("updateMeetup").body(req.body ?? {});
-    return contract("updateMeetup").response(
-      await updateMeetup({ db: this.db, clock: this.clock }, actor, meetupId, body),
-    );
+    return contract("updateMeetup").response(await updateMeetup(this.deps, actor, meetupId, body));
   }
 
   @Delete("meetups/:meetupId")
   @HttpCode(204)
   async cancel(@Req() req: Request, @AuthUserId() actor: string) {
     const { meetupId } = contract("cancelMeetup").params(req.params);
-    await cancelMeetup({ db: this.db, clock: this.clock }, actor, meetupId);
+    await cancelMeetup(this.deps, actor, meetupId);
   }
 
   @Put("meetups/:meetupId/rsvp")

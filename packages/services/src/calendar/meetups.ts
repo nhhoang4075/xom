@@ -230,7 +230,7 @@ export async function listMeetups(
 }
 
 export async function createMeetup(
-  deps: Pick<Deps, "db" | "clock" | "ids">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   actorId: string,
   spaceId: string,
   input: z.output<typeof CreateMeetupRequest>,
@@ -296,6 +296,21 @@ export async function createMeetup(
     }
     return row;
   });
+  if (!inserted) throw notFound("Không tìm thấy sự kiện.");
+  await deps.eventBus.publish({
+    busEventId: deps.ids.uuid(),
+    type: "meetup.created",
+    v: 1,
+    t: now.getTime(),
+    spaceId,
+    data: {
+      meetupId: id,
+      hostId: actorId,
+      zoneId: inserted.zoneId,
+      startsAt: inserted.startsAt.getTime(),
+      endsAt: inserted.endsAt.getTime(),
+    },
+  });
 
   return hydrateOne(deps, inserted, actorId);
 }
@@ -306,7 +321,7 @@ export async function getMeetup(deps: Pick<Deps, "db">, actorId: string, meetupI
 }
 
 export async function updateMeetup(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   actorId: string,
   meetupId: string,
   input: z.output<typeof UpdateMeetupRequest>,
@@ -390,12 +405,26 @@ export async function updateMeetup(
     }
     return next;
   });
+  if (!updated) throw notFound("Không tìm thấy sự kiện.");
+  await deps.eventBus.publish({
+    busEventId: deps.ids.uuid(),
+    type: "meetup.updated",
+    v: 1,
+    t: now.getTime(),
+    spaceId: updated.spaceId,
+    data: {
+      meetupId,
+      zoneId: updated.zoneId,
+      startsAt: updated.startsAt.getTime(),
+      endsAt: updated.endsAt.getTime(),
+    },
+  });
 
   return hydrateOne(deps, updated, actorId);
 }
 
 export async function cancelMeetup(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   actorId: string,
   meetupId: string,
 ): Promise<void> {
@@ -406,6 +435,14 @@ export async function cancelMeetup(
   if (row.cancelledAt !== null) return;
   const now = deps.clock.now();
   await deps.db.update(meetups).set({ cancelledAt: now, updatedAt: now }).where(eq(meetups.id, meetupId));
+  await deps.eventBus.publish({
+    busEventId: deps.ids.uuid(),
+    type: "meetup.cancelled",
+    v: 1,
+    t: now.getTime(),
+    spaceId: row.spaceId,
+    data: { meetupId },
+  });
 }
 
 export async function setRsvp(
