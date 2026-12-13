@@ -15,10 +15,9 @@ const collision = (await Bun.file(
   join(repoRoot, "design/collision.team_office.json"),
 ).json()) as TeamOfficeCollision;
 
-const exportedAll = (await Bun.file(
+const exported = (await Bun.file(
   join(repoRoot, "design/collision-export.team_office.json"),
 ).json()) as TeamOfficeExport;
-const exported = { ...exportedAll, items: exportedAll.items.filter((item) => !item.virtual) };
 
 const map = buildTeamOfficeRender(layout, collision, exported);
 const out = join(import.meta.dir, "../src/maps/team-office.render.json");

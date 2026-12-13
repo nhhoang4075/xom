@@ -17,18 +17,19 @@ const layout = (await Bun.file(
 const exported = (await Bun.file(
   `${designDir}/collision-export.team_office.json`,
 ).json()) as TeamOfficeItemsExport;
+const drawnItems = exported.items.filter((item) => !item.virtual);
 const map = teamOffice as unknown as RenderMap;
 const kindOf = (key: string) => map.itemKinds.find((k) => k.key === key) as ItemKind;
 
 describe("team_office items in the render map", () => {
   test("one render item per item of the design export, one kind per distinct key", () => {
-    expect(map.items.length).toBe(exported.items.length);
-    expect(map.itemKinds.length).toBe(new Set(exported.items.map((i) => i.key)).size);
-    expect(map.items.map((i) => i.key)).toEqual(exported.items.map((i) => i.key));
+    expect(map.items.length).toBe(drawnItems.length);
+    expect(map.itemKinds.length).toBe(new Set(drawnItems.map((i) => i.key)).size);
+    expect(map.items.map((i) => i.key)).toEqual(drawnItems.map((i) => i.key));
   });
 
   test("every piece of the design export is in the recipe of its item", () => {
-    const exportedPieces = exported.items.reduce((sum, i) => sum + i.pieces.length, 0);
+    const exportedPieces = drawnItems.reduce((sum, i) => sum + i.pieces.length, 0);
     const recipePieces = map.items.reduce((sum, i) => sum + (kindOf(i.key).states[0]?.pieces.length ?? 0), 0);
     expect(recipePieces).toBe(exportedPieces);
   });
@@ -47,19 +48,19 @@ describe("team_office items in the render map", () => {
   });
 
   test("the anchor is the item bottom-left of the design export", () => {
-    exported.items.forEach((entry, i) => {
+    drawnItems.forEach((entry, i) => {
       expect([map.items[i]?.x, map.items[i]?.y]).toEqual([entry.at.x, entry.at.y]);
     });
   });
 
   test("the sort line is the anchor y minus the exported sortY, raised only for items on top of others", () => {
-    exported.items.forEach((entry, i) => {
+    drawnItems.forEach((entry, i) => {
       const item = map.items[i];
       if (!item || item.layer > 0) return;
       expect(item.sortY).toBe(entry.at.y - (entry.sortY as number));
     });
     for (const item of map.items.filter((i) => i.layer > 0)) {
-      const entry = exported.items[map.items.indexOf(item)] as ExportedItem;
+      const entry = drawnItems[map.items.indexOf(item)] as ExportedItem;
       expect(item.sortY).toBeGreaterThanOrEqual(entry.at.y - (entry.sortY as number));
     }
   });
@@ -74,10 +75,10 @@ describe("team_office items in the render map", () => {
       a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     map.items.forEach((item, index) => {
       if (item.layer === 0) return;
-      const box = boxOf(exported.items[index] as ExportedItem);
+      const box = boxOf(drawnItems[index] as ExportedItem);
       map.items.forEach((other, otherIndex) => {
         if (other.layer >= item.layer) return;
-        if (!overlap(box, boxOf(exported.items[otherIndex] as ExportedItem))) return;
+        if (!overlap(box, boxOf(drawnItems[otherIndex] as ExportedItem))) return;
         expect(item.sortY).toBeGreaterThanOrEqual(other.sortY);
       });
     });
@@ -87,7 +88,7 @@ describe("team_office items in the render map", () => {
     const hung = map.items.filter((i) => i.placement === "wall");
     expect(hung.length).toBeGreaterThan(0);
     for (const item of hung) {
-      const entry = exported.items[map.items.indexOf(item)] as ExportedItem;
+      const entry = drawnItems[map.items.indexOf(item)] as ExportedItem;
       expect(entry.colliders.default).toEqual([]);
       expect(item.group).toBe("wall-decor");
     }
@@ -143,7 +144,7 @@ describe("team_office items in the render map", () => {
 
   test("only free-standing floor items with a collider have a shadow, centred on the collider foot", () => {
     for (const item of map.items) {
-      const entry = exported.items[map.items.indexOf(item)] as ExportedItem;
+      const entry = drawnItems[map.items.indexOf(item)] as ExportedItem;
       const shouldHave =
         entry.colliders.default.length > 0 && item.placement === "floor" && item.doorKey === undefined;
       expect(item.shadow !== undefined).toBe(shouldHave);
