@@ -215,7 +215,7 @@ export const WalletBalance = named(
 );
 export type WalletBalance = z.output<typeof WalletBalance>;
 
-export const ChatText = z.string().trim().min(1).max(2000);
+export const ChatText = z.string().trim().max(2000);
 export const MAX_CHAT_MENTIONS = 10;
 export const ChatMentions = z.array(Id).max(MAX_CHAT_MENTIONS);
 export const MediaRoomName = z.string().regex(/^(space|zone)-[0-9a-f-]{36}$/);

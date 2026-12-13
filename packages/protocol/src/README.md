@@ -28,7 +28,7 @@ Purpose: the package entry point and the parts shared by all contracts: the Mess
 - `Id` is a UUIDv7 string. Reference fields are named `<entity>Id`.
 - Time: `IsoDateTime` in REST (ISO 8601 UTC), `EpochMs` in realtime and bus (server clock). "Day" rules use `Asia/Ho_Chi_Minh` (`IsoDate`).
 - Coordinates: `Px` (world pixels) and `Tile` (`tx`, `ty`); one tile equals `TILE_PX` (32) pixels.
-- `StaticKey` (snake_case, stable forever), `MapKey` (kebab-case, Tiled object key), `Slug`, `Handle`, `DisplayName`, `ChatText` (1 to 2000 characters, trimmed) and `ReactionEmoji` (at most 16 bytes) are the length and format rules in one place.
+- `StaticKey` (snake_case, stable forever), `MapKey` (kebab-case, Tiled object key), `Slug`, `Handle`, `DisplayName`, `ChatText` (up to 2000 characters, trimmed; `chat:send` allows it empty only with an image in the space channel) and `ReactionEmoji` (at most 16 bytes) are the length and format rules in one place.
 - `ErrorBody` is the shape of every REST error: `{ error: { code, message, details?, requestId?, retryAfterMs? } }`. `message` is Vietnamese text for the user; `details` is machine-readable.
 - `TimeZone` is the one time zone schema, used by `UserSettings.timeZone` and `Space.timezone`. It accepts a name from `TIMEZONES` or an alias from `TIMEZONE_ALIASES` and outputs the canonical name; anything else fails. `canonicalTimeZone(name)` does the same lookup and returns `null` for an unknown name. `matchTimeZone(name)` also ignores letter case; it is only for values already stored (services read old `UserSettings.timeZone` rows with it), never for requests.
 - `page()` builds `{ items, nextCursor }`; `nextCursor: null` means the end. `CursorQuery` takes `limit` from 1 to 100, default 20.

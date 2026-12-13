@@ -8,6 +8,7 @@ Tests of the rule modules in `packages/core/src/rules/`: one file for each modul
 | --- | --- |
 | `backoff.test.ts` | `fullJitterDelay`: waits 0..min(30 s, 500 ms x 2^n) (spec/04 section 2). |
 | `board-page.test.ts` | The 30-page limit, the 1 to 60 character name after trimming, the copy name `<name> (bản sao)` that still fits 60 characters, and `Trang 1`. |
+| `emote.test.ts` | F-WLD-12: the six keys of spec/13 §2 in key order, only listed keys accepted, and the `emote:send` contract rate of 1 per second. |
 | `files.test.ts` | Allowed types and matching extensions, the magic bytes of each type, 1 GB and 3 GB from level 3, the 30-day restore window, and `Content-Disposition` with a Vietnamese name. |
 | `dm.test.ts` | `decideDm`: default is `shared_spaces` (spec/02 privacy.dmFrom). |
 | `economy.test.ts` | `focusReward`: 1 Xu per 5 minutes in the first 3 hours. |
@@ -20,6 +21,8 @@ Tests of the rule modules in `packages/core/src/rules/`: one file for each modul
 | `posts.test.ts` | `canReadPost`: the author always reads their own post. |
 | `progression.test.ts` | `userLevel`: threshold 50 x n x (n - 1). |
 | `space-timezone.test.ts` | Spec/02 §6.5 values: a change at 10:00 in Ho Chi Minh City takes effect at 00:00 the next day there; 25- and 23-hour days in New York; one change per day; asking again for the chosen value is free. |
+| `radio-audio.test.ts` | MP3 frame duration, MP4 movie duration, and bounds checks. |
+| `radio-playlist.test.ts` | Playhead preservation, removal and looping behavior. |
 | `purchase.test.ts` | `vote`: a purchase over 500 needs a vote. |
 | `quest.test.ts` | Space quest: only people with contribution above 0 take part. |
 | `recorder.test.ts` | F-MED-11 recording permissions, changing occupants, newcomer consent, expiry and automatic stop. |

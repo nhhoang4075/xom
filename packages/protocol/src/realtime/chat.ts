@@ -34,10 +34,12 @@ export const ChatSend = defineMessage(
   },
   {
     direction: "c2s",
-    summary: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm.",
+    summary:
+      "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption.",
     ack: true,
     rate: { max: 5, perMs: 10_000 },
   },
+  (message) => (message.fileId ? message.channel === "space" : message.text.length > 0),
 );
 
 export const ChatMessageMsg = defineMessage(

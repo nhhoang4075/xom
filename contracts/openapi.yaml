@@ -20,6 +20,7 @@ tags:
   - name: media
   - name: recordings
   - name: ops
+  - name: radio
   - name: social
   - name: moderation
   - name: spaces
@@ -1161,6 +1162,45 @@ paths:
         - files
       summary: Short-lived signed download URL
       description: "Minimum permission: can view the cabinet/shelf that holds the file.\n\nRecords file_opens, publishes file.opened."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadUrl"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/files/{fileId}/chat-image":
+    get:
+      operationId: getChatImage
+      tags:
+        - files
+      summary: Short-lived inline URL for a chat image
+      description: "Minimum permission: can view the cabinet that holds the chat image.\n\nDoes not record a file open or publish file.opened."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2949,6 +2989,183 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/radio-discs":
+    get:
+      operationId: listRadioDiscs
+      tags:
+        - radio
+      summary: Browse the premium radio disc catalog
+      description: "Minimum permission: current space member."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioDiscCatalog"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/radio-discs/{discId}/preview":
+    get:
+      operationId: previewRadioDisc
+      tags:
+        - radio
+      summary: Request a separate audio excerpt
+      description: "Minimum permission: current space member."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: discId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioDiscAudio"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  /v1/radio-disc-purchases:
+    post:
+      operationId: purchaseRadioDisc
+      tags:
+        - radio
+      summary: Unlock a premium disc with the space fund
+      description: "Minimum permission: current space owner or admin."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: A UUID the client generates for each intent. Resending the same key returns the earlier result.
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseRadioDiscRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseRadioDiscResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/radio-discs/{discId}/stream":
+    get:
+      operationId: streamRadioDisc
+      tags:
+        - radio
+      summary: Request full radio audio for an owned disc
+      description: "Minimum permission: current member of the space that owns the disc."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: discId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioDiscAudio"
         "400":
           $ref: "#/components/responses/E400"
         "401":
@@ -6863,7 +7080,6 @@ components:
             - dm
         text:
           type: string
-          minLength: 1
           maxLength: 2000
         mentions:
           maxItems: 10
@@ -6887,7 +7103,7 @@ components:
         - clientMsgId
         - channel
         - text
-      description: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
+      description: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
     ChatSentBusEvent:
       type: object
       properties:
@@ -7006,6 +7222,7 @@ components:
         - $ref: "#/components/schemas/CameraViewMessage"
         - $ref: "#/components/schemas/PresenceSetMessage"
         - $ref: "#/components/schemas/EmoteSendMessage"
+        - $ref: "#/components/schemas/MapPingSendMessage"
         - $ref: "#/components/schemas/ZoneLockMessage"
         - $ref: "#/components/schemas/ZoneUnlockMessage"
         - $ref: "#/components/schemas/ZoneKnockMessage"
@@ -7027,6 +7244,8 @@ components:
         - $ref: "#/components/schemas/TableTennisSwingMessage"
         - $ref: "#/components/schemas/TableTennisLeaveMessage"
         - $ref: "#/components/schemas/TableTennisRematchMessage"
+        - $ref: "#/components/schemas/TableTennisWatchMessage"
+        - $ref: "#/components/schemas/TableTennisUnwatchMessage"
         - $ref: "#/components/schemas/RecorderRequestMessage"
         - $ref: "#/components/schemas/RecorderConsentMessage"
         - $ref: "#/components/schemas/RecorderStopMessage"
@@ -8968,7 +9187,7 @@ components:
         amount:
           type: integer
           exclusiveMinimum: 0
-          maximum: 100000
+          maximum: 9007199254740991
       required:
         - amount
     GatheringEndedBusEvent:
@@ -10516,6 +10735,59 @@ components:
         - itemKey
         - variant
       description: "The choice for a layer that has color variants: the style (`itemKey`) and the variant number (`variant`, two digits)."
+    MapPingSendMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: map_ping:send
+        x:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        "y":
+          type: integer
+          minimum: 0
+          maximum: 1000000
+      required:
+        - type
+        - x
+        - "y"
+      description: Mark a point in your current room.
+    MapPingShownMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: map_ping:shown
+        x:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        "y":
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expiresAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - x
+        - "y"
+        - zoneId
+        - t
+        - expiresAt
+      description: A temporary question-mark map ping.
     MarkNotificationsReadRequest:
       anyOf:
         - type: object
@@ -12242,6 +12514,38 @@ components:
         - spaceItemId
         - userItemId
         - createdAt
+    PurchaseRadioDiscRequest:
+      type: object
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        confirmedPrice:
+          type: integer
+          minimum: 1
+          maximum: 500
+      required:
+        - spaceId
+        - discId
+        - confirmedPrice
+      additionalProperties: false
+    PurchaseRadioDiscResponse:
+      type: object
+      properties:
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        alreadyOwned:
+          type: boolean
+      required:
+        - discId
+        - alreadyOwned
     PurchaseResult:
       oneOf:
         - type: object
@@ -12461,6 +12765,59 @@ components:
         - completed
         - t
       description: Quest/build progress changed. Coalesced to at most once every 5 seconds per quest (proposed).
+    RadioDisc:
+      type: object
+      properties:
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        title:
+          type: string
+        artist:
+          type: string
+        price:
+          type: integer
+          minimum: 1
+          maximum: 500
+        previewDurationMs:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 20000
+        owned:
+          type: boolean
+      required:
+        - discId
+        - title
+        - artist
+        - price
+        - previewDurationMs
+        - owned
+    RadioDiscAudio:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - url
+        - expiresAt
+    RadioDiscCatalog:
+      type: object
+      properties:
+        canPurchase:
+          type: boolean
+        discs:
+          type: array
+          items:
+            $ref: "#/components/schemas/RadioDisc"
+      required:
+        - canPurchase
+        - discs
     ReactionAddedBusEvent:
       type: object
       properties:
@@ -13469,6 +13826,7 @@ components:
         - $ref: "#/components/schemas/AvatarLookChangedMessage"
         - $ref: "#/components/schemas/PresenceChangedMessage"
         - $ref: "#/components/schemas/EmoteShownMessage"
+        - $ref: "#/components/schemas/MapPingShownMessage"
         - $ref: "#/components/schemas/ZoneEnteredMessage"
         - $ref: "#/components/schemas/ZoneLeftMessage"
         - $ref: "#/components/schemas/ZoneBlockedMessage"
@@ -13502,6 +13860,8 @@ components:
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
         - $ref: "#/components/schemas/TableTennisStateMessage"
+        - $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
+        - $ref: "#/components/schemas/TableTennisWatchEndedMessage"
         - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
         - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
@@ -14310,6 +14670,168 @@ components:
       enum:
         - north
         - south
+    TableTennisSpectatorStateMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:spectator_state
+        match:
+          type: object
+          properties:
+            matchId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            tableKey:
+              type: string
+              maxLength: 64
+              pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            phase:
+              type: string
+              enum:
+                - serve
+                - playing
+                - paused
+                - result
+            north:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - x
+                - score
+                - swingSeq
+                - name
+            south:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - x
+                - score
+                - swingSeq
+                - name
+            ball:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                "y":
+                  type: number
+                  minimum: 0
+                  maximum: 1600
+                z:
+                  type: number
+                  minimum: 0
+                spin:
+                  type: number
+                  minimum: -1
+                  maximum: 1
+              required:
+                - x
+                - "y"
+                - z
+                - spin
+            rally:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            lastShot:
+              anyOf:
+                - type: string
+                  enum:
+                    - normal
+                    - smash
+                    - spin
+                - type: "null"
+            lastBounce:
+              anyOf:
+                - type: object
+                  properties:
+                    x:
+                      type: number
+                      minimum: 0
+                      maximum: 1000
+                    "y":
+                      type: number
+                      minimum: 0
+                      maximum: 1600
+                    seq:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - x
+                    - "y"
+                    - seq
+                - type: "null"
+            serving:
+              $ref: "#/components/schemas/TableTennisSeat"
+            winner:
+              anyOf:
+                - $ref: "#/components/schemas/TableTennisSeat"
+                - type: "null"
+            departed:
+              anyOf:
+                - $ref: "#/components/schemas/TableTennisSeat"
+                - type: "null"
+            deadline:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: "null"
+          required:
+            - matchId
+            - tableKey
+            - phase
+            - north
+            - south
+            - ball
+            - rally
+            - lastShot
+            - lastBounce
+            - serving
+            - winner
+            - departed
+            - deadline
+      required:
+        - type
+        - match
+      description: A full read-only snapshot on admission and each subsequent table tennis update.
     TableTennisStateMessage:
       type: object
       properties:
@@ -14343,6 +14865,48 @@ components:
         - type
         - matchId
       description: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
+    TableTennisUnwatchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:unwatch
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Stop watching this table without leaving a player seat.
+    TableTennisWatchEndedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:watch_ended
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Clear the spectator view when the subscription to this table ends.
+    TableTennisWatchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:watch
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Watch an ongoing table tennis match in the joined space without taking a seat.
     Template:
       type: object
       properties:

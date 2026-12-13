@@ -16,6 +16,7 @@ export class Conn {
   runtime: SpaceRuntime | null = null;
   presenceState: Exclude<Presence["state"], "offline"> = "online";
   presenceConnectedAt: number | null = null;
+  spaceLevel = 1;
   leftExplicitly = false;
   closing = false;
   busy = 0;

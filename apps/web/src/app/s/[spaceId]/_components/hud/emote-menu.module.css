@@ -1,0 +1,53 @@
+.popover.popover {
+  width: fit-content;
+  min-width: 0;
+  padding: var(--xom-space-2);
+  border-radius: var(--xom-radius-full);
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-1);
+}
+
+.emote {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--xom-radius-full);
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--xom-duration-fast) var(--xom-ease-out);
+}
+
+.emote:hover,
+.emote:focus-visible {
+  background: var(--xom-color-surface-hover);
+  transform: scale(1.12);
+}
+
+.emote:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.image {
+  display: block;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emote,
+  .emote:hover,
+  .emote:focus-visible {
+    transition: none;
+    transform: none;
+  }
+}

@@ -8,6 +8,7 @@ import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatTime } from "#src/lib/chat/format-chat-time.ts";
 import { groupMessages } from "#src/lib/chat/group-messages.ts";
 import { MENTION_ALL_NAME } from "#src/lib/chat/mention-text.ts";
+import { ChatImage } from "./chat-image.tsx";
 import styles from "./chat-message-list.module.css";
 import { DeleteMessageDialog } from "./delete-message-dialog.tsx";
 import { MessageText } from "./message-text.tsx";
@@ -93,11 +94,12 @@ export function ChatMessageList({
                 {message.deleted ? (
                   <p className={styles.removed}>Tin đã bị xoá</p>
                 ) : (
-                  <p
+                  <div
                     className={styles.bubble}
                     data-all={message.mentionAll || undefined}
                     style={message.sendStatus?.kind === "sending" ? { opacity: 0.6 } : undefined}
                   >
+                    {message.fileId ? <ChatImage key={message.fileId} fileId={message.fileId} /> : null}
                     <MessageText
                       text={message.text}
                       names={
@@ -106,7 +108,7 @@ export function ChatMessageList({
                           : (message.mentionNames ?? [])
                       }
                     />
-                  </p>
+                  </div>
                 )}
                 {removable ? (
                   <Button

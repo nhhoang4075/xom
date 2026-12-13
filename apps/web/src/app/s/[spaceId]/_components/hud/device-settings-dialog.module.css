@@ -48,7 +48,8 @@
 
 .volume .label {
   flex: none;
-  width: 72px;
+  width: 112px;
+  white-space: nowrap;
 }
 
 .slider {

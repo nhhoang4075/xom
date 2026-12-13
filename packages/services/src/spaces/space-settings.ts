@@ -4,8 +4,9 @@ import { schema } from "@xom/db";
 import type { Space, UpdateSpaceRequest } from "@xom/protocol";
 import { and, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
+import { readSpaceLevel } from "#src/economy/space-level.ts";
 import type { Deps } from "#src/shared/deps.ts";
-import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
+import { AppError, conflict, forbidden, isUniqueViolation, notFound } from "#src/shared/errors.ts";
 import { PHOTO_MAX_BYTES } from "#src/users/profile.ts";
 import { spaceTimezoneColumns, spaceTimezoneState } from "./space-timezone.ts";
 import { toSpace } from "./spaces.ts";
@@ -49,8 +50,11 @@ export async function updateSpace(
     if (input.description !== undefined) set.description = input.description;
     if (input.visibility !== undefined) set.visibility = input.visibility;
 
-    if (input.slug !== undefined && input.slug !== space.slug)
-      throw new AppError("level_required", "Cần xóm cấp 3 để đặt link riêng.", { field: "slug" });
+    if (input.slug !== undefined && input.slug !== space.slug) {
+      if ((await readSpaceLevel({ db: tx }, spaceId)) < 3)
+        throw new AppError("level_required", "Cần xóm cấp 3 để đặt link riêng.", { field: "slug" });
+      set.slug = input.slug;
+    }
 
     if (input.joinPolicy !== undefined) {
       if ((input.visibility ?? space.visibility) === "private")
@@ -111,7 +115,12 @@ export async function updateSpace(
       .update(spaces)
       .set({ ...set, updatedAt: now })
       .where(eq(spaces.id, spaceId))
-      .returning();
+      .returning()
+      .catch((error) => {
+        if (typeof set.slug === "string" && isUniqueViolation(error))
+          throw conflict("Đường dẫn này đã được sử dụng.", { field: "slug" });
+        throw error;
+      });
     if (!row) throw notFound("Không tìm thấy xóm.");
     return { row, role, oldPhotoKey: set.photoKey !== undefined ? space.photoKey : null };
   });

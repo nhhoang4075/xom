@@ -4,6 +4,7 @@ import { schema } from "@xom/db";
 import type { CreateSpaceRequest, MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
+import { readSpaceLevel, readSpaceLevels } from "#src/economy/space-level.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
 import { creatorTimezone, effectiveSpaceTimezone } from "#src/spaces/space-timezone.ts";
@@ -37,13 +38,14 @@ export async function memberCount(deps: Pick<Deps, "db">, spaceId: string): Prom
 
 /**
  * Đổi dòng `spaces` thành DTO `Space` cho người xem có vai trò `myRole` (null nếu không phải thành viên).
- * Cấp xóm và sao hiện là giá trị tạm (cấp 1, sao tối thiểu) cho tới khi nối với phần kinh tế; `onlineCount` luôn 0 vì presence nằm ở world.
+ * Stars are provisional; online presence is managed by World.
  */
 export async function toSpace(
   deps: Pick<Deps, "db" | "clock">,
   s: SpaceRow,
   myRole: Role | null,
   knownMemberCount?: number,
+  knownSpaceLevel?: Space["spaceLevel"],
 ): Promise<Space> {
   const timezone = effectiveSpaceTimezone(s, deps.clock.now().getTime());
   return {
@@ -56,8 +58,7 @@ export async function toSpace(
     joinPolicy: s.joinPolicy,
     ...(timezone === null ? {} : { timezone }),
     photoKey: s.photoKey,
-    // level and stars come from the economy slice; a new xóm is level 1 with the minimum rating
-    spaceLevel: 1,
+    spaceLevel: knownSpaceLevel ?? (await readSpaceLevel(deps, s.id)),
     stars: { utility: 0, scenery: 0, total: 1 },
     memberCount: knownMemberCount ?? (await memberCount(deps, s.id)),
     // presence lives in apps/world (Redis); api does not know it
@@ -214,13 +215,11 @@ export async function listMySpaces(deps: Pick<Deps, "db" | "clock">, userId: str
     .innerJoin(spaces, eq(spaces.id, spaceMembers.spaceId))
     .where(and(eq(spaceMembers.userId, userId), isNull(spaces.deletedAt)))
     .orderBy(desc(spaceMembers.createdAt));
-  const counts = await memberCounts(
-    deps,
-    rows.map((r) => r.space.id),
-  );
+  const spaceIds = rows.map((r) => r.space.id);
+  const [counts, levels] = await Promise.all([memberCounts(deps, spaceIds), readSpaceLevels(deps, spaceIds)]);
   const items = await Promise.all(
     rows.map(async (r) => ({
-      space: await toSpace(deps, r.space, r.role, counts.get(r.space.id) ?? 0),
+      space: await toSpace(deps, r.space, r.role, counts.get(r.space.id) ?? 0, levels.get(r.space.id) ?? 1),
       memberSettings: toMemberSettings(r.settings, r.settingsVersion, r.updatedAt),
     })),
   );

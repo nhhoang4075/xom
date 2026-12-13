@@ -18,6 +18,10 @@ describe("BusEvent", () => {
       seen.add(d.type);
     }
   });
+  test("wallet changes can be published by API and worker", () => {
+    expect(busEventDefs.find(({ type }) => type === "wallet.changed")?.producer).toEqual(["api", "worker"]);
+  });
+
   test("the union covers every definition, each event has an example", () => {
     expect(BusEvent.options.map((o): string => o.shape.type.value).sort()).toEqual(
       busEventDefs.map((d) => d.type).sort(),

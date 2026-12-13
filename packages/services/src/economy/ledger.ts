@@ -1,9 +1,11 @@
+import { spaceLevel } from "@xom/core/rules";
 import { schema, type Tx } from "@xom/db";
 import type { LEDGER_REASONS } from "@xom/protocol/enums";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { InsufficientFundsError } from "#src/economy/errors.ts";
+import { AppError } from "#src/shared/errors.ts";
 
-const { ledgerEntries, wallets } = schema;
+const { ledgerEntries, walletChanges, wallets } = schema;
 
 export type Currency = "coin" | "xp";
 export type WalletOwner = { userId: string } | { spaceId: string };
@@ -43,7 +45,16 @@ export async function post(
   },
 ) {
   const balanceAfter = w.balance + e.delta;
+  const fund = w.ownerKind === "space" && w.currency === "coin";
+  const contributesToFund =
+    fund && e.delta > 0 && (e.reason === "fund_share" || e.reason === "fund_contribution");
+  const earned = contributesToFund || (!fund && e.delta > 0) ? e.delta : 0;
+  const lifetimeEarned = w.lifetimeEarned + earned;
+  if (![w.balance, w.lifetimeEarned, e.delta, balanceAfter, lifetimeEarned].every(Number.isSafeInteger)) {
+    throw new AppError("validation_failed", "Giá trị vượt phạm vi số nguyên hệ thống hỗ trợ.");
+  }
   if (balanceAfter < 0) throw new InsufficientFundsError(w.balance, -e.delta);
+
   const [entry] = await tx
     .insert(ledgerEntries)
     .values({
@@ -57,15 +68,25 @@ export async function post(
       actorId: e.actorId ?? null,
     })
     .returning();
+  if (!entry) throw new Error("ledger insert returned nothing");
+
+  const previousLevel = spaceLevel(w.lifetimeEarned).level;
+  const nextLevel = spaceLevel(lifetimeEarned).level;
+  if (contributesToFund && nextLevel > previousLevel) {
+    w.pendingSpaceLevels = [
+      ...(w.pendingSpaceLevels ?? []),
+      { ledgerEntryId: entry.id, spaceLevel: nextLevel, t: entry.createdAt.getTime() },
+    ];
+  }
+
   await tx
     .update(wallets)
-    .set({
-      balance: balanceAfter,
-      lifetimeEarned: e.delta > 0 ? w.lifetimeEarned + e.delta : w.lifetimeEarned,
-    })
+    .set({ balance: balanceAfter, lifetimeEarned, pendingSpaceLevels: w.pendingSpaceLevels })
     .where(eq(wallets.id, w.id));
+  if (e.reason === "fund_contribution") {
+    await tx.insert(walletChanges).values({ ledgerEntryId: entry.id });
+  }
   w.balance = balanceAfter;
-  if (e.delta > 0) w.lifetimeEarned += e.delta;
-  if (!entry) throw new Error("ledger insert returned nothing");
+  w.lifetimeEarned = lifetimeEarned;
   return entry;
 }

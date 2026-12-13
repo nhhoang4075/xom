@@ -183,6 +183,10 @@ export interface TeamOfficeCollision {
   hitbox: { w: number; h: number };
 }
 
+function drawn(exported: TeamOfficeExport): TeamOfficeExport {
+  return { ...exported, items: exported.items.filter((item) => !item.virtual) };
+}
+
 export function buildTeamOfficeRender(
   layout: TeamOfficeLayout,
   collision: TeamOfficeCollision,
@@ -361,7 +365,7 @@ export function buildTeamOfficeRender(
         cell("borders", col, row, x, r.y - k);
       }
 
-  const lines = wallSortLines(exported);
+  const lines = wallSortLines(drawn(exported));
   const walls = bakeWalls(ops, lines, W, H, PAD);
   const strip = (k: string) => k.slice(k.indexOf(":") + 1);
   const rect = (r: Rect) => ({ tx: r.x, ty: r.y, tw: r.w, th: r.h });
@@ -375,7 +379,7 @@ export function buildTeamOfficeRender(
     floor: floorGrid.build(),
     floorShadows: shadowGrid.build(),
     walls,
-    ...buildTeamOfficeItems(layout, exported, lines),
+    ...buildTeamOfficeItems(layout, drawn(exported), lines),
     zones: layout.zones.map((z) => ({
       mapKey: strip(z.key),
       name: z.title,

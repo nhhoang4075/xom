@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RadioDiscCatalog.json",
+  "type": "object",
+  "properties": {
+    "canPurchase": {
+      "type": "boolean"
+    },
+    "discs": {
+      "type": "array",
+      "items": {
+        "$ref": "RadioDisc.json"
+      }
+    }
+  },
+  "required": [
+    "canPurchase",
+    "discs"
+  ]
+}

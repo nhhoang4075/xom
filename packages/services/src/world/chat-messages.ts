@@ -1,7 +1,11 @@
+import { can } from "@xom/core/rules";
 import { schema } from "@xom/db";
+import { CHAT_IMAGE_CONTENT_TYPES } from "@xom/protocol";
 import type { ServerMessage } from "@xom/protocol/realtime";
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { findFile } from "#src/files/file-access.ts";
 import type { Deps } from "#src/shared/deps.ts";
+import { getRole } from "#src/spaces/spaces.ts";
 
 const { chatMessages } = schema;
 
@@ -66,4 +70,26 @@ export async function loadZoneHistory(
     fileId: r.fileId,
     t: r.createdAt.getTime(),
   }));
+}
+
+export async function canAttachChatImage(
+  deps: Pick<Deps, "db">,
+  spaceId: string,
+  actorId: string,
+  fileId: string,
+): Promise<boolean> {
+  const file = await findFile(deps, fileId);
+  if (
+    !file ||
+    file.spaceId !== spaceId ||
+    file.uploadedBy !== actorId ||
+    file.zoneId !== null ||
+    file.source !== "chat" ||
+    !file.completedAt ||
+    file.deletedAt ||
+    !(CHAT_IMAGE_CONTENT_TYPES as readonly string[]).includes(file.mime)
+  )
+    return false;
+  const role = await getRole(deps, spaceId, actorId);
+  return role !== null && can(role, "file.upload");
 }
