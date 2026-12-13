@@ -9,7 +9,7 @@
 }
 
 .strip {
-  width: 224px;
+  width: var(--xom-size-tile-sm-w);
   max-width: 100%;
   height: var(--xom-size-tile-sm-h);
 }
