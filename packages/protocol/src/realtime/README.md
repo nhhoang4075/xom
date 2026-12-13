@@ -43,7 +43,7 @@ Naming rule: `entity:verb`. Client-to-server types are imperatives (`move`, `sen
 |---|---|---|
 | `avatar:move` | 20 per second | `world.ts` |
 | `camera:view` | 4 per second | `world.ts` |
-| `emote:send` | 3 per 3 seconds | `world.ts` |
+| `emote:send` | 1 per second | `world.ts` |
 | `chat:send` | 5 per 10 seconds | `chat.ts` |
 | `focus:start` | 2 per 5 seconds | `focus.ts` |
 | `thanks:send` | 5 per minute | `space-state.ts` |

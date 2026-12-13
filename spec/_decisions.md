@@ -1203,3 +1203,9 @@ Issue #297 (F-COL-07).
 - **Decided:** others' bubbles use `surface` with a 1 px `border` (your own stay on `accent-soft`). `surface-hover` and `surface-pressed` are also one step darker so hovered rows no longer blend into the panel.
 - **Who:** project owner in the ui chat, 13/12/2026 ("giữ bubble trắng").
 - **Reason:** `surface-hover` looked almost the same as the tab background.
+
+## Emotes above avatars (project owner nhhoang4075, 13/12/2026)
+
+- The previous choice was “six keys, system emoji” with `raise_hand` and `clap`. The original contract allowed a burst of three emotes in three seconds.
+- [Owner decision on #373](https://github.com/nhhoang4075/xom/issues/373#issuecomment-7670154914) — use `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` in shortcut order. Microsoft Fluent Emoji 3D images look better and give the picker and avatar the same appearance across devices.
+- Keep F-WLD-12 at one send per person per second. World rejects unknown keys with `validation_failed`. Custom sets still wait for F-GAM-01.

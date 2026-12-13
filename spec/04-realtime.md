@@ -150,7 +150,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `avatar:unstuck` | `clientMsgId` | 1/10 seconds | ✓ | §3 |
 | `camera:view` | `tx, ty, tw, th, zoomLevel` | 4/second | | §3 |
 | `presence:set` | `state` (`online`/`away`/`busy`) | 1/second | | §7 |
-| `emote:send` | `emoteKey` | 3/3 seconds | | §7 |
+| `emote:send` | `emoteKey` | 1/second | | §7 |
 | `zone:lock` / `zone:unlock` | `clientMsgId` / `clientMsgId, zoneId?` | 2/5 seconds | ✓ | §8 |
 | `zone:knock` | `clientMsgId, zoneId` | 1/10 seconds | ✓ | §8 |
 | `zone:cancel_knock` | `zoneId` | 2/second | | §8 |
@@ -220,7 +220,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `presence:set` | The client sends `busy` (set by yourself), `away` (no activity seen for > 10 minutes; only used for display, **not** used for rewards), `online` (came back). `offline` is set by the server |
 | `activity` | Set by the server: `focusing` when there is a focus session (unless `UserSettings.privacy.showFocusing = false`), `in_meetup`, `sharing_screen` |
 | Privacy | With `privacy.presenceVisibleTo = nobody` others see `offline` but the avatar still walks on the map (proposed; see open points) |
-| Emote | `emote:send {emoteKey}` → `emote:shown` to the whole space; shown above the avatar's head for 3 seconds (proposed). The `emoteKey` list is defined by 13-avatar |
+| Emote | `emote:send {emoteKey}` → `emote:shown` to the whole space; shown above the avatar's head for 3 seconds using the matching Fluent Emoji 3D image. Keys 1–6 follow 13-avatar §2 in order — `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` (`EMOTE_KEYS`); any other key → `message:rejected {code: validation_failed}` and nothing is shown |
 
 ## 8. Zones, room lock, asking to enter, media
 
@@ -416,3 +416,4 @@ Minh (outside)          world                    An (in the zone)
 | 21 | 12/12/2026 | §6, §8 and §11a: the recorder (F-MED-11): `recorder:request`, `recorder:consent`, `recorder:stop`, `recorder:consent_requested`, `recorder:state`, `zone:blocked.reason` `recording`, optional `recorders` in `space:snapshot`, BusEvents `recording.started`, `recording.stopped`, `recording.egress_ended` (project owner approved, see `_decisions.md`) |
 | 22 | 13/12/2026 | §11a: the recorder maximum duration changes from 12 hours to 2 hours, leaving margin under LiveKit Cloud's default 3-hour egress output limit (#340; project owner decided, see `_decisions.md`) |
 | 23 | 12/12/2026 | §11 and §13 add `notification.push_requested` for push-only delivery with stable browser notification ids (approved by the project owner, see `_decisions.md`) |
+| 24 | 13/12/2026 | §6 and §7: `emote:send` is limited to 1 per second (F-WLD-12) and `emoteKey` must be one of the six keys of 13-avatar §2 (project owner decided, see `_decisions.md`) |
