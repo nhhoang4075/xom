@@ -1271,3 +1271,10 @@ Issue #297 (F-COL-07).
 - **Decided:** the first slice of F-CHT-05 attaches only checked images (PNG, JPEG, WebP, GIF) in the `space` channel, and the caption may be empty when an image is attached. `zone` and `dm` attachments return `unavailable` until private storage for them is decided on #434. The image is shown through a short inline URL that does not count as opening the file.
 - **Who:** project owner nhhoang4075, 13/12/2026, in the project chat ("ok làm đi") after the #435 review.
 - **Reason:** images in the shared channel are useful now; room and DM images need a privacy decision first. An image often needs no words.
+
+## Room-scoped Ping bản đồ (project owner approved 13/12/2026, #401)
+
+- **Original:** map and Minimap selections are movement targets; there is no separate warning marker.
+- **Decided:** a separate one-shot mode shows a question mark at a point in the sender's room, for joined occupants only. Display for three seconds, at most one per second per sender. Preserve normal movement and zoom, and omit sound and persistence in this version.
+- **Who:** project owner nhhoang4075, 13/12/2026: approved the design in the #421 review and chose the UI name "Ping bản đồ" in the project chat ("Làm, dùng Ping bản đồ").
+- **Reason:** warn nearby people without starting a walk, targeting a person, or exposing activity outside the room.

@@ -9,7 +9,7 @@ Current contract: `PROTOCOL_VERSION = 5` (`connection.ts`), with tick-tagged mov
 | File | Messages (type) |
 |---|---|
 | `connection.ts` | `connection:ping`, `connection:pong`, `connection:closing`, `message:acked`, `message:rejected` (plus `PROTOCOL_VERSION`) |
-| `world.ts` | `space:join`, `space:leave`, `space:snapshot`, `avatar:move`, `avatars:delta`, `avatar:joined`, `avatar:left`, `avatar:look_changed`, `camera:view`, `presence:set`, `presence:changed`, `emote:send`, `emote:shown` |
+| `world.ts` | `space:join`, `space:leave`, `space:snapshot`, `avatar:move`, `avatars:delta`, `avatar:joined`, `avatar:left`, `avatar:look_changed`, `camera:view`, `presence:set`, `presence:changed`, `emote:send`, `emote:shown`, `map_ping:send`, `map_ping:shown` |
 | `zone.ts` | `zone:entered`, `zone:left`, `zone:blocked`, `zone:lock`, `zone:unlock`, `zone:locked`, `zone:unlocked`, `zone:access_changed`, `zone:knock`, `zone:cancel_knock`, `zone:knocked`, `zone:answer`, `zone:knock_answered`, `zone:configured`, `media:granted`, `media:renew`, `media:revoked` |
 | `chat.ts` | `chat:send`, `chat:message`, `chat:history`, `chat:removed` |
 | `focus.ts` | `focus:start`, `focus:stop`, `focus:started`, `focus:check`, `focus:confirm`, `focus:ended`, `rhythm:start`, `rhythm:stop`, `rhythm:join`, `rhythm:leave`, `rhythm:state` |
@@ -44,6 +44,7 @@ Naming rule: `entity:verb`. Client-to-server types are imperatives (`move`, `sen
 | `avatar:move` | 20 per second | `world.ts` |
 | `camera:view` | 4 per second | `world.ts` |
 | `emote:send` | 1 per second | `world.ts` |
+| `map_ping:send` | 1 per second | `world.ts` |
 | `chat:send` | 5 per 10 seconds | `chat.ts` |
 | `focus:start` | 2 per 5 seconds | `focus.ts` |
 | `thanks:send` | 5 per minute | `space-state.ts` |

@@ -6,3 +6,7 @@
 .world-map canvas {
   display: block;
 }
+
+.world-map[data-ping-armed] canvas {
+  cursor: crosshair;
+}

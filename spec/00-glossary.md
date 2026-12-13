@@ -194,8 +194,9 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
 | `Hud` | — | The interface layer floating over the map while inside a xóm | overlay (bare) |
-| `Dock` | thanh điều khiển | The button bar at the bottom: mic, camera, share, emote, focus, chat, people, cabinet, calendar, shop | toolbar, control bar |
+| `Dock` | thanh điều khiển | The button bar at the bottom: mic, camera, share, emote, map ping, focus, chat, people, cabinet, calendar, shop | toolbar, control bar |
 | `Minimap` | bản đồ nhỏ | The scaled-down map in a corner | |
+| `MapPing` | ping bản đồ | A temporary question mark at a map point, shown only in that room. Not a movement command, emote, or player target. | |
 | `Overview` | xem toàn cảnh | The farthest zoom level, avatars become dots | world map |
 | `EditMode` | chế độ chỉnh đồ vật | The mode for placing, rotating and storing items (permission `item.place`) | build mode (easily confused with construction projects) |
 | `GoTo` | đi tới | The button that makes the avatar walk by itself to a zone or a person | teleport (bare) |

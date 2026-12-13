@@ -14,6 +14,7 @@ import {
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { Logger } from "./logger.ts";
+import { createMapPingHandler } from "./map-ping.ts";
 import type { MediaGrants } from "./media-grants.ts";
 import type { PresenceWriter } from "./presence-writer.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
@@ -53,6 +54,7 @@ export function createMessageHandler({
   closeConn,
 }: MessageHandlerDeps) {
   const focusStartedByConnection = new WeakMap<Conn, string>();
+  const mapPing = createMapPingHandler(sendTo, reject);
   const radioWrites = new Map<string, Promise<void>>();
 
   const join = async (conn: Conn, msg: Extract<ClientMessage, { type: "space:join" }>) => {
@@ -103,6 +105,7 @@ export function createMessageHandler({
   };
 
   const handleJoined = async (conn: Conn, rt: SpaceRuntime, msg: ClientMessage) => {
+    if (msg.type === "map_ping:send") return mapPing.handle(conn, rt, msg, now());
     if (msg.type === "table_tennis:join") {
       for (const other of runtimes.ready.values()) {
         if (other !== rt && other.sim.hasTableTennisSeat(conn.userId))
@@ -285,5 +288,5 @@ export function createMessageHandler({
     return handleJoined(conn, rt, msg);
   };
 
-  return handleMessage;
+  return Object.assign(handleMessage, { sweepMapPings: mapPing.sweep });
 }

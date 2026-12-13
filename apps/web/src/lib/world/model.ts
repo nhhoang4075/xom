@@ -24,6 +24,7 @@ import {
 } from "@xom/core/sim";
 import { type Avatar, DIRS, type Look, type ServerMessage, type SpaceItem } from "@xom/protocol";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
+import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
 
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
@@ -231,10 +232,19 @@ export class WorldModel {
   private doorGates: readonly DoorGate<ClientDoorSubject>[] = [];
   doorHooks: DoorHooks = {};
   private localNow = 0;
+  private readonly mapPingBuffer = new MapPingBuffer();
   readonly autoWalk = new AutoWalk({
     position: () => (this.ready ? (this.predictor?.simulated ?? null) : null),
     context: () => this.walkContext(),
   });
+
+  mapPingsAt(now = performance.now()) {
+    return this.mapPingBuffer.visible(this.selfZoneId, this.estimatedServerNow(now, Date.now()));
+  }
+
+  clearMapPings(): void {
+    this.mapPingBuffer.clear();
+  }
 
   walkTo(point: PathPoint): boolean {
     return this.autoWalk.walkTo(point);
@@ -257,6 +267,7 @@ export class WorldModel {
 
   setMap(map: SimMap): void {
     this.autoWalk.cancel();
+    this.clearMapPings();
     this.map = map;
     this.doorGates = builtInDoorGates<ClientDoorSubject>(map, (subject, zoneId) =>
       this.entryVerdict(zoneId, subject.self),
@@ -437,6 +448,7 @@ export class WorldModel {
     switch (msg.type) {
       case "space:snapshot": {
         this.autoWalk.cancel();
+        this.clearMapPings();
         this.selfUserId = msg.self.userId;
         this.selfShortId = msg.self.shortId;
         this.role = msg.self.role;
@@ -516,10 +528,14 @@ export class WorldModel {
         if (a) a.presence = msg.presence.state;
         return "state";
       }
+      case "map_ping:shown":
+        this.mapPingBuffer.show(msg, this.selfZoneId, this.estimatedServerNow(now, Date.now()));
+        return "none";
       case "zone:entered": {
         const a = this.byUser(msg.userId);
         if (a) a.zoneId = msg.zoneId;
         if (msg.userId === this.selfUserId) {
+          this.clearMapPings();
           this.blocked = null;
           if (this.myKnock?.zoneId === msg.zoneId) this.myKnock = null;
           const pending = msg.context?.pendingKnockUserIds ?? [];
@@ -538,7 +554,10 @@ export class WorldModel {
       case "zone:left": {
         const a = this.byUser(msg.userId);
         if (a && a.zoneId === msg.zoneId) a.zoneId = null;
-        if (msg.userId === this.selfUserId) this.knocks = [];
+        if (msg.userId === this.selfUserId) {
+          this.clearMapPings();
+          this.knocks = [];
+        }
         return "state";
       }
       case "zone:locked": {
