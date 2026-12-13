@@ -16,6 +16,7 @@ export const RtChatMessage = named(
     mentions: ChatMentions,
     mentionAll: z.boolean(),
     fileId: Id.nullable(),
+    chatImageId: Id.optional(),
     t: EpochMs,
   }),
   "ChatMessage in realtime (time is epoch ms).",
@@ -31,15 +32,19 @@ export const ChatSend = defineMessage(
     mentionAll: z.boolean().optional(),
     toUserId: Id.optional(),
     fileId: Id.optional(),
+    chatImageId: Id.optional(),
   },
   {
     direction: "c2s",
     summary:
-      "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption.",
+      "Send text to a chat channel, or attach a verified image in the matching channel. An image can have an empty caption.",
     ack: true,
     rate: { max: 5, perMs: 10_000 },
   },
-  (message) => (message.fileId ? message.channel === "space" : message.text.length > 0),
+  (message) => {
+    if (message.chatImageId) return message.channel !== "space" && !message.fileId;
+    return message.fileId ? message.channel === "space" : message.text.length > 0;
+  },
 );
 
 export const ChatMessageMsg = defineMessage(

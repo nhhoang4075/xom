@@ -7,6 +7,8 @@ export * from "#src/auth/magic-link.ts";
 export * from "#src/auth/redirect-path.ts";
 export * from "#src/auth/refresh-tokens.ts";
 export * from "#src/chat/chat-history.ts";
+export * from "#src/chat/private-chat-image-cleanup.ts";
+export * from "#src/chat/private-chat-images.ts";
 export * from "#src/collab/board-access.ts";
 export * from "#src/collab/board-docs.ts";
 export * from "#src/collab/board-list.ts";

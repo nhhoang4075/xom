@@ -5,6 +5,7 @@ export type ChatListMessage = {
   senderPhotoKey?: string | null;
   text: string;
   fileId?: string | null;
+  chatImageId?: string | undefined;
   sentAt: number | null;
   deleted?: boolean;
   mentionNames?: readonly string[];

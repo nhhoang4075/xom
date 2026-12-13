@@ -172,6 +172,7 @@ export const chatMessages = pgTable(
     mentions: uuid("mentions").array().notNull().default(sql`'{}'::uuid[]`),
     mentionAll: boolean("mention_all").notNull().default(false),
     fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+    chatImageId: uuid("chat_image_id"),
     editedAt: tstz("edited_at"),
     deletedAt: tstz("deleted_at"),
     createdAt: createdAt(),
@@ -200,8 +201,12 @@ export const chatMessages = pgTable(
            AND ${t.authorId} IN (${t.dmUserLow}, ${t.dmUserHigh}))`,
     ),
     check(
+      "chat_messages_private_image_scope",
+      sql`${t.chatImageId} IS NULL OR (${t.channel} IN ('zone','dm') AND ${t.fileId} IS NULL)`,
+    ),
+    check(
       "chat_messages_body",
-      sql`char_length(${t.body}) <= 2000 AND (char_length(${t.body}) > 0 OR ${t.fileId} IS NOT NULL)`,
+      sql`char_length(${t.body}) <= 2000 AND (char_length(${t.body}) > 0 OR ${t.fileId} IS NOT NULL OR ${t.chatImageId} IS NOT NULL)`,
     ),
   ],
 );

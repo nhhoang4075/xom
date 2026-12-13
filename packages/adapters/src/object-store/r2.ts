@@ -95,6 +95,21 @@ export class R2ObjectStore implements ObjectStore {
     };
   }
 
+  async presignPutExact(key: string, contentType: string, sizeBytes: number, ttlSeconds: number) {
+    assertSafeKey(key);
+    const command = new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+      ContentType: contentType,
+      ContentLength: sizeBytes,
+    });
+    const url = await getSignedUrl(this.client, command, {
+      expiresIn: ttlSeconds,
+      signableHeaders: new Set(["content-type", "content-length"]),
+    });
+    return { url, headers: { "Content-Type": contentType } };
+  }
+
   async presignGet(key: string, options: SignedGetOptions): Promise<SignedGet> {
     assertSafeKey(key);
     const command = new GetObjectCommand({

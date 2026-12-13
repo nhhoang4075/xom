@@ -1,4 +1,5 @@
 import type { activityEndpoints } from "./activity.ts";
+import type { chatImageEndpoints } from "./chat-images.ts";
 import { endpoints } from "./define.ts";
 import type { radioDiscEndpoints } from "./radio-discs.ts";
 import type { socialEndpoints } from "./social.ts";
@@ -7,6 +8,7 @@ import type { usersEndpoints } from "./users.ts";
 
 type AnyEndpoint =
   | (typeof activityEndpoints)[number]
+  | (typeof chatImageEndpoints)[number]
   | (typeof radioDiscEndpoints)[number]
   | (typeof socialEndpoints)[number]
   | (typeof spacesEndpoints)[number]

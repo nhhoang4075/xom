@@ -27,6 +27,13 @@ export interface ObjectStore {
     ttlSeconds: number,
   ): Promise<{ url: string; headers: Record<string, string> }>;
 
+  presignPutExact?(
+    key: string,
+    contentType: string,
+    sizeBytes: number,
+    ttlSeconds: number,
+  ): Promise<{ url: string; headers: Record<string, string> }>;
+
   presignGet(key: string, options: SignedGetOptions): Promise<SignedGet>;
 
   head(key: string): Promise<ObjectMeta | null>;

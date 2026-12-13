@@ -8,6 +8,7 @@ export type DmThreadEntry = {
   senderId: string;
   senderName: string | null;
   text: string;
+  chatImageId?: string | undefined;
   createdAt: number;
   status: "sending" | "sent" | "failed";
   errorCode?: string;
@@ -22,6 +23,7 @@ function fromHistory(chatMessage: ChatMessageDto): DmThreadEntry {
     senderId: chatMessage.sender.userId,
     senderName: chatMessage.sender.displayName,
     text: chatMessage.text,
+    ...(chatMessage.chatImageId ? { chatImageId: chatMessage.chatImageId } : {}),
     createdAt: Date.parse(chatMessage.createdAt),
     status: "sent",
   };
@@ -34,6 +36,7 @@ function fromRealtime(chatMessage: RealtimeDmMessage): DmThreadEntry {
     senderId: chatMessage.senderId,
     senderName: null,
     text: chatMessage.text,
+    ...(chatMessage.chatImageId ? { chatImageId: chatMessage.chatImageId } : {}),
     createdAt: chatMessage.t,
     status: "sent",
   };
@@ -130,6 +133,7 @@ export class DmThreadStore {
     text: string,
     senderName: string,
     createdAt = Date.now(),
+    chatImageId?: string,
   ): void {
     this.setMessages(
       userId,
@@ -140,6 +144,7 @@ export class DmThreadStore {
           senderId: this.selfUserId,
           senderName,
           text,
+          ...(chatImageId ? { chatImageId } : {}),
           createdAt,
           status: "sending",
         },

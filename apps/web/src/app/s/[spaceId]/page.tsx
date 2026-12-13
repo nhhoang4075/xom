@@ -749,11 +749,18 @@ export default function SpacePage() {
                   model={model}
                   members={members}
                   dmStore={dmStore}
-                  onSendDm={(toUserId, text, clientMsgId) =>
-                    clientRef.current?.dm(toUserId, text, clientMsgId) ?? false
+                  onSendDm={(toUserId, text, clientMsgId, chatImageId) =>
+                    clientRef.current?.dm(toUserId, text, clientMsgId, chatImageId) ?? false
                   }
-                  onSend={(ch, text, mentions, mentionAll, fileId) => {
-                    const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll, fileId);
+                  onSend={(ch, text, mentions, mentionAll, fileId, chatImageId) => {
+                    const clientMsgId = clientRef.current?.chat(
+                      ch,
+                      text,
+                      mentions,
+                      mentionAll,
+                      fileId,
+                      chatImageId,
+                    );
                     if (!clientMsgId) return false;
                     model.addPendingChat(
                       clientMsgId,
@@ -763,6 +770,7 @@ export default function SpacePage() {
                       mentions,
                       mentionAll,
                       fileId ?? null,
+                      chatImageId,
                     );
                     rerender();
                     return true;
@@ -778,6 +786,7 @@ export default function SpacePage() {
                       failed.mentions,
                       failed.mentionAll,
                       failed.fileId ?? undefined,
+                      failed.chatImageId,
                     );
                     if (!clientMsgId) return;
                     if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();

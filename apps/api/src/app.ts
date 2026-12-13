@@ -11,6 +11,8 @@ import { AuthModule } from "#src/auth/auth.module.ts";
 import { JwksController } from "#src/auth/jwks.controller.ts";
 import { ChatController } from "#src/chat/chat.controller.ts";
 import { ChatModule } from "#src/chat/chat.module.ts";
+import { ChatImagesController } from "#src/chat-images/chat-images.controller.ts";
+import { ChatImagesModule } from "#src/chat-images/chat-images.module.ts";
 import { BoardPagesController } from "#src/collab/board-pages.controller.ts";
 import { CollabController } from "#src/collab/collab.controller.ts";
 import { CollabModule } from "#src/collab/collab.module.ts";
@@ -54,6 +56,7 @@ export const API_CONTROLLERS = [
   AuthController,
   BoardPagesController,
   ChatController,
+  ChatImagesController,
   CollabController,
   EconomyController,
   FilesController,
@@ -82,6 +85,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       portsModule(config, deps),
       AuthModule,
       ChatModule,
+      ChatImagesModule,
       CollabModule,
       EconomyModule,
       FilesModule,

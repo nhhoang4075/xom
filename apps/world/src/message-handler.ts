@@ -3,6 +3,7 @@ import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
 import {
+  AppError,
   canAttachChatImage,
   checkDm,
   loadMemberProfile,
@@ -10,6 +11,7 @@ import {
   loadZoneSettings,
   readSpaceLevel,
   setCoffeeRadio,
+  storePrivateChatMessage,
 } from "@xom/services";
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
@@ -197,7 +199,27 @@ export function createMessageHandler({
       if (mentionZoneId && rt.sim.avatarOf(conn.userId)?.zoneId !== mentionZoneId)
         return reject(conn, msg.type, "not_in_zone", { clientMsgId });
       const t = now();
-      runtimes.emit(rt, rt.sim.sendChat(conn.userId, msg, t, members, zoneSettings?.privacy), t);
+      const result = rt.sim.sendChat(conn.userId, msg, t, members, zoneSettings?.privacy);
+      if (msg.chatImageId) {
+        const outgoing = result.out.find((entry) => entry.message.type === "chat:message");
+        if (outgoing?.message.type === "chat:message" && outgoing.to.kind === "users") {
+          try {
+            await storePrivateChatMessage(
+              { db },
+              conn.spaceId,
+              outgoing.message.chatMessage,
+              msg.chatImageId,
+              outgoing.to.userIds,
+            );
+          } catch (error) {
+            if (!(error instanceof AppError)) throw error;
+            return reject(conn, msg.type, error.code === "conflict" ? "conflict" : "forbidden", {
+              clientMsgId,
+            });
+          }
+        }
+      }
+      runtimes.emit(rt, result, t);
       return;
     }
     if (msg.type === "media:renew") {

@@ -1,5 +1,6 @@
 export * from "./activity.ts";
 export * from "./calendar.ts";
+export * from "./chat-images.ts";
 export * from "./collab.ts";
 export * from "./economy.ts";
 export * from "./enums.ts";
