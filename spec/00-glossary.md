@@ -118,6 +118,8 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `SpaceLevel` | **cấp xóm** | Level 1–4 of a space, computed from the total Xu ever contributed to the fund | "cấp phòng" (room level), boost |
 | `Stars` | sao xóm | A 1–5 star score of a space from `utility` and `scenery` | rating |
 | `Purchase` | mua | The action that debits the fund or a wallet and creates a `SpaceItem` or `UserItem` | order |
+| `RadioDisc` | đĩa nhạc | A curated premium radio recording sold for Xu, with a separate short preview | Uploaded track |
+| `RadioDiscUnlock` | đĩa nhạc đã mua | A permanent xóm-level entitlement to play a premium disc | Personal ownership |
 | `Vote` | bình chọn | Members approve a large purchase from the fund or the opening of a construction project. `VoteState`: `open` · `passed` · `rejected` · `expired` · `cancelled` | poll (for buying items) |
 | `Shop` | cửa hàng | The screen for buying items (with the xóm fund or your own wallet) | store, market |
 | `FundLedger` | sổ quỹ | The list of ledger entries of the xóm fund, visible to everyone | |
@@ -241,7 +243,7 @@ The table names are official; column details are in `packages/db`, business deta
 | Social | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
 | Space | `spaces`, `space_members` (with a `settings` jsonb column),  `space_invites`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
 | Items | `items`, `space_items`, `user_items` | `items` is the catalog, seeded from the repo |
-| Economy | `wallets`, `ledger_entries`, `wallet_changes`, `reward_examinations`, `votes`, `vote_ballots` | |
+| Economy | `wallets`, `ledger_entries`, `wallet_changes`, `reward_examinations`, `votes`, `vote_ballots`, `radio_discs`, `radio_disc_unlocks` | |
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
 | Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |

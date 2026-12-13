@@ -76,6 +76,15 @@ A `whiteboard` `SpaceItem` shows one `BoardPage` at a time through `space_items.
 
 A track becomes visible to listeners only after server verification at complete; deleted tracks are hidden. Only the verified duration is persisted. The 20-upload limit applies per xóm, not per placed radio, and cabinet quota does not apply. The bundled track is not stored in this table.
 
+### Premium radio discs
+
+| Table | Purpose | Important columns/constraints | Writer |
+|---|---|---|---|
+| `radio_discs` | Curated catalog | `title`, `artist`, `price` (1–500 Xu), `preview_duration_ms` (1–20000), `rights_reference` (nonblank), `on_sale` (default false) | api (seed only, no write API) |
+| `radio_disc_unlocks` | Permanent xóm ownership | `space_id`, `disc_id`, `ledger_entry_id`; unique `(space_id, disc_id)` and unique ledger entry | api |
+
+The private media objects are `radio-discs/{discId}/preview.mp3` and `radio-discs/{discId}/full.mp3`. Provision and verify both objects and the license before switching `on_sale` on. Store the clipped excerpt as its own object, not a byte range of the full file. There is no public catalog write API and no paid seed track. The fund debit and unlock are committed together through the economy service.
+
 ### Economy
 
 | Table | Purpose | Main columns | Constraints | Writes |
@@ -310,4 +319,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.22 (13/12/2026): `focus_sessions.rhythm_segments` and `focus_sessions.last_seen_at` let a world restart count work across rhythm changes up to the last-seen time (`0025_focus_session_rhythm_history`), and `focus_sessions.ended_bus_pending` retains unpublished `focus.ended` events across a world restart (`0026_focus_ended_bus_pending`), implementing the existing reward delivery rule in §3 (see `_decisions.md`).
 - v0.23 (13/12/2026): gathering checks back off on initial read failures and expire before Redis cap receipts (see `_decisions.md`).
 - v0.24 (13/12/2026): private `radio_tracks`, R2 path and ownership rules (#322, approved by the project owner; schema migration ships with implementation).
-- v0.25 (13/12/2026): Phase B adds API-owned `wallet_changes`, ordered `wallets.pending_space_levels` published by worker, and a reason-filtered fund total backfill (`0029_phase_b_fund`, project owner approved, see `_decisions.md`).
+- v0.25 (13/12/2026): Phase B adds API-owned `wallet_changes`, ordered `wallets.pending_space_levels` published by worker, and a reason-filtered fund total backfill (`0030_phase_b_fund`, project owner approved, see `_decisions.md`).

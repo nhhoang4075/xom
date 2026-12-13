@@ -176,6 +176,8 @@ describe("migrations", () => {
       "space_items",
       "user_items",
       "wallets",
+      "radio_discs",
+      "radio_disc_unlocks",
       "ledger_entries",
       "wallet_changes",
       "reward_examinations",
@@ -279,8 +281,8 @@ describe("migrations", () => {
     });
   });
 
-  test("upgrade 0028 -> 0029: backfills qualifying fund contributions for each wallet", async () => {
-    await testUpgrade("0029_phase_b_fund.sql", async (up, applyTarget) => {
+  test("upgrade 0029 -> 0030: backfills qualifying fund contributions for each wallet", async () => {
+    await testUpgrade("0030_phase_b_fund.sql", async (up, applyTarget) => {
       const ownerId = uid();
       const spaceId = uid();
       const otherSpaceId = uid();

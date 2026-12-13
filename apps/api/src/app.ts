@@ -30,6 +30,8 @@ import { NotificationsController } from "#src/notifications/notifications.contro
 import { NotificationsModule } from "#src/notifications/notifications.module.ts";
 import { PhotosController } from "#src/photos/photos.controller.ts";
 import { PhotosModule } from "#src/photos/photos.module.ts";
+import { RadioDiscsController } from "#src/radio-discs/radio-discs.controller.ts";
+import { RadioDiscsModule } from "#src/radio-discs/radio-discs.module.ts";
 import { AuthGuard } from "#src/shared/auth.guard.ts";
 import { ErrorFilter } from "#src/shared/errors.ts";
 import { IdempotencyInterceptor } from "#src/shared/idempotency.interceptor.ts";
@@ -61,6 +63,7 @@ export const API_CONTROLLERS = [
   MediaController,
   NotificationsController,
   PhotosController,
+  RadioDiscsController,
   SpacesController,
   UsersController,
   DevObjectsController,
@@ -87,6 +90,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       MediaModule,
       NotificationsModule,
       PhotosModule,
+      RadioDiscsModule,
       SpacesModule,
       UsersModule,
     ],

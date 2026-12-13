@@ -21,6 +21,7 @@ export * from "#src/economy/gathering-checks.ts";
 export * from "#src/economy/gathering-rewards.ts";
 export * from "#src/economy/my-wallet.ts";
 export * from "#src/economy/purchase.ts";
+export * from "#src/economy/radio-discs.ts";
 export * from "#src/economy/reconcile.ts";
 export * from "#src/economy/reward-cleanup.ts";
 export * from "#src/economy/reward-engine.ts";

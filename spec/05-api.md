@@ -343,6 +343,15 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | PUT | `/votes/:voteId/ballot` | Bearer | member (guests do not vote) (per 02-domain) | `BallotRequest` | `Vote` | Casts a ballot (casting again overwrites) |
 | DELETE | `/votes/:voteId` | Bearer | creator or owner/admin (per 02-domain) | — | — | Cancels an open vote. 204 |
 
+#### Premium radio discs
+
+| Method | Path | Auth | Permission | Request | Response | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/spaces/:spaceId/radio-discs` | Bearer | current member | — | `RadioDiscCatalog` | Includes shared ownership and purchase capability; no audio keys. |
+| GET | `/spaces/:spaceId/radio-discs/:discId/preview` | Bearer | current member | — | `RadioDiscAudio` | A signed URL to the separate preview, valid for 120 seconds. |
+| POST | `/radio-disc-purchases` | Bearer | current Owner/Admin | `PurchaseRadioDiscRequest` | `PurchaseRadioDiscResponse` | **Idempotency-Key**; body contains space, disc and confirmed price; 200 on purchase or already owned, 409 if the price changed or the fund is short. |
+| GET | `/spaces/:spaceId/radio-discs/:discId/stream` | Bearer | current member of owning xóm | — | `RadioDiscAudio` | Inline playback URL, valid for 15 minutes; never exposed by preview. |
+
 #### wallet
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
