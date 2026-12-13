@@ -1,5 +1,6 @@
 "use client";
 
+import type { Look } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import { useEffect, useMemo, useRef } from "react";
 import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
@@ -16,12 +17,14 @@ export function WorldMap({
   model,
   spaceName,
   templateKey,
+  myLook,
   canvasRef,
   viewRef,
 }: {
   model: WorldModel;
   spaceName?: string | undefined;
   templateKey: string | undefined;
+  myLook?: Look | undefined;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   viewRef: React.RefObject<WorldView | null>;
 }) {
@@ -32,6 +35,8 @@ export function WorldMap({
   const { enabled: collisionDebug } = useCollisionDebug();
   const collisionDebugNow = useRef(collisionDebug);
   collisionDebugNow.current = collisionDebug;
+  const myLookNow = useRef(myLook);
+  myLookNow.current = myLook;
 
   useEffect(() => {
     if (templateKey === undefined || !host.current) return;
@@ -54,6 +59,7 @@ export function WorldMap({
       canvas.setAttribute("aria-label", label.current);
       canvasRef.current = canvas;
       viewRef.current = v;
+      if (myLookNow.current) v.preloadLook(myLookNow.current);
     });
     return () => {
       cancelled = true;

@@ -35,7 +35,7 @@ function frameMask(name: AnimationName, direction: Direction, column: number): U
   HEAD_INSETS.forEach((inset, row) => {
     for (let x = 3 + inset; x <= 12 - inset; x++) fill(x, HEAD_TOP + row + bob);
   });
-  for (let y = TORSO_TOP; y <= TORSO_BOTTOM; y++) for (let x = 4; x <= 11; x++) fill(x, y + bob);
+  for (let y = TORSO_TOP; y <= TORSO_BOTTOM; y++) for (let x = 3; x <= 12; x++) fill(x, y + bob);
   const leftRaised = name === "walk" && (column === 1 || column === 2);
   const rightRaised = name === "walk" && (column === 4 || column === 5);
   for (let y = LEGS_TOP; y <= FEET_BOTTOM; y++) {

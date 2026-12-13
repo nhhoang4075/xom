@@ -1,4 +1,5 @@
 import type { MapData } from "@xom/core/sim";
+import type { Look } from "@xom/protocol";
 import Phaser from "phaser";
 import { collisionMapFor } from "#src/maps/collision-map-for.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
@@ -19,6 +20,7 @@ export interface WorldViewOptions {
 export interface WorldView {
   readonly canvas: HTMLCanvasElement;
   setCollisionDebug(visible: boolean): void;
+  preloadLook(look: Look): void;
   zoomIn(): void;
   zoomOut(): void;
   viewRect(): ViewRect | null;
@@ -48,6 +50,7 @@ export function createWorldView(options: WorldViewOptions): WorldView {
   return {
     canvas,
     setCollisionDebug: (visible) => scene.setCollisionDebug(visible),
+    preloadLook: (look) => scene.preloadLook(look),
     zoomIn: () => scene.zoomStep("in"),
     zoomOut: () => scene.zoomStep("out"),
     viewRect: () => scene.viewRect(),
