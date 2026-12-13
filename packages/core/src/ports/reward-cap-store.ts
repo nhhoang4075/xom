@@ -17,6 +17,7 @@ export interface RewardCapReservation {
 export type CalculateCappedCoins = (usedCount: number, earnedCoins: number) => number;
 
 export interface RewardCapStore {
+  readReceipt(key: string): Promise<number | null>;
   reserve(
     reservation: RewardCapReservation,
     calculate: CalculateCappedCoins,

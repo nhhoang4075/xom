@@ -14,6 +14,7 @@
 - **Original design:** gathering checks with failed processing could retry indefinitely. A failure loading the check skipped the existing retry schedule.
 - **Decision:** the project owner requested the same bounded backoff for the first read and explicit, logged abandonment before Redis receipts expire. The worker uses five days from the recorded zone exit. A gathering reward reservation also expires five days after the gathering ends, including when a whiteboard update rediscovers that gathering. [Owner decision](https://github.com/nhhoang4075/xom/pull/278#issuecomment-7649135226)
 - **Reason:** a fixed activity timestamp prevents repeat delivery or rescheduling from extending the deadline. The three-day margin below the eight-day retention covers shared daily counters created earlier for the same local date, including dates that repeat when a user's effective time zone moves west. Redis checks the deadline before reserving so a reconnect cannot create a new receipt for expired work.
+- **Owner clarification (13/12/2026):** the deadline ends admission. A retry can read a retained receipt and settle it without incrementing counters, or resume publication from the committed ledger. The worker logs abandonment only for work that can no longer be admitted or recovered. [Owner review](https://github.com/nhhoang4075/xom/pull/352#issuecomment-7668088027)
 
 ## Product scope
 

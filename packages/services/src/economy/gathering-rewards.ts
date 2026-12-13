@@ -51,6 +51,8 @@ export async function closeEndedGatherings(
   input: { spaceId: string; zoneId: string; sourceAtMs?: number; nowMs?: number; expiresAtMs?: number },
 ): Promise<{ closed: ClosedGathering[]; hasOngoing: boolean; expired?: true }> {
   const { spaceId, zoneId, sourceAtMs } = input;
+  const checkExpired = () =>
+    input.expiresAtMs !== undefined && deps.clock.now().getTime() >= input.expiresAtMs;
   const nowMs = input.nowMs ?? deps.clock.now().getTime();
   const { saved, hasOngoing } = await deps.db.transaction(async (tx) => {
     const [zone] = await tx
@@ -150,6 +152,7 @@ export async function closeEndedGatherings(
         continue;
       }
 
+      if (checkExpired()) continue;
       const [row] = await tx
         .insert(gatherings)
         .values({
@@ -192,6 +195,7 @@ export async function closeEndedGatherings(
   });
 
   const closed: ClosedGathering[] = [];
+  let expired = saved.length === 0 && checkExpired();
   for (const { row, memberIds, created } of saved) {
     if (!row.endedAt) continue;
     const gathering = {
@@ -205,27 +209,25 @@ export async function closeEndedGatherings(
       input.expiresAtMs ?? Infinity,
       gathering.endedAt + GATHERING_CHECK_WINDOW_MS,
     );
-    if (deps.clock.now().getTime() >= expiresAtMs) {
-      if (input.expiresAtMs !== undefined) return { closed, hasOngoing, expired: true };
-      continue;
-    }
-    await deps.eventBus.publish(
-      {
-        busEventId: row.id,
-        type: "gathering.ended",
-        v: 1,
-        t: row.createdAt.getTime(),
-        spaceId,
-        data: {
-          gatheringId: row.id,
-          zoneId,
-          memberIds: memberIds.toSorted(),
-          startedAt: gathering.startedAt,
-          endedAt: gathering.endedAt,
+    if (deps.clock.now().getTime() < expiresAtMs) {
+      await deps.eventBus.publish(
+        {
+          busEventId: row.id,
+          type: "gathering.ended",
+          v: 1,
+          t: row.createdAt.getTime(),
+          spaceId,
+          data: {
+            gatheringId: row.id,
+            zoneId,
+            memberIds: memberIds.toSorted(),
+            startedAt: gathering.startedAt,
+            endedAt: gathering.endedAt,
+          },
         },
-      },
-      { deduplicate: true },
-    );
+        { deduplicate: true },
+      );
+    }
     const rewardedUserIds: string[] = [];
     for (const userId of memberIds) {
       const result = await applyCappedReward(deps, {
@@ -240,13 +242,13 @@ export async function closeEndedGatherings(
         refKind: "gathering",
         refId: row.id,
       });
-      if (result.expired) return { closed, hasOngoing, expired: true };
+      if (result.expired) expired = true;
       if (result.cappedCoins > 0 && !result.replayed) rewardedUserIds.push(userId);
     }
     if ((await rewardGatheringContributions(deps, gathering, expiresAtMs)) === "expired") {
-      return { closed, hasOngoing, expired: true };
+      expired = true;
     }
     if (created || rewardedUserIds.length > 0) closed.push({ ...gathering, rewardedUserIds });
   }
-  return { closed, hasOngoing };
+  return { closed, hasOngoing, ...(expired ? { expired: true } : {}) };
 }

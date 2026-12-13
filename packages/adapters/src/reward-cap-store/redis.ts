@@ -87,6 +87,11 @@ export class RedisRewardCapStore implements RewardCapStore, Closable {
     return Number(res);
   }
 
+  async readReceipt(key: string): Promise<number | null> {
+    const raw = await this.redis.client.get(this.fullKey(key));
+    return raw === null ? null : Number(raw);
+  }
+
   async reserve(
     { receipt, count, coins, expiresAtMs }: RewardCapReservation,
     calculate: CalculateCappedCoins,

@@ -44,7 +44,7 @@ The unique index on `idempotency_key` and `CHECK (balance >= 0)` are the last gu
 - `spaceId` null means no fund share (activity outside any space).
 - Idempotency keys of the three rows are `${key}:user`, `${key}:fund` and `${key}:xp`. If they exist, the result is `replayed: true` and nothing is added again.
 - `idempotencyKey` comes from the BusEvent, for example `focus:{focusSessionId}`.
-- A gathering check expires five days after the zone exit. Gathering and whiteboard rewards also use the gathering end as a five-day limit, so rediscovery cannot extend the reservation window. Expiry leaves previously committed ledger entries intact.
+- A gathering check stops admitting new rewards five days after the zone exit. Gathering and whiteboard rewards also use the gathering end as a five-day limit, so rediscovery cannot extend the reservation window. Retries after the deadline can finish a retained receipt or publish an existing ledger reward.
 
 ## Purchases
 

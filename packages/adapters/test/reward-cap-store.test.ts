@@ -87,9 +87,18 @@ describe("RewardCapStore", () => {
     const coins = { key: "cap:memory:20261210:coins", ttlSeconds: 480 };
     const reservation = { receipt, coins, expiresAtMs: clock.now().getTime() + 1 };
 
+    const zeroReceipt = { ...receipt, key: "cap:gathering:zero:receipt" };
+    const missingReceipt = { ...receipt, key: "cap:gathering:missing:receipt" };
     expect(await store.reserve(reservation, () => 15)).toEqual({ coins: 15, replayed: false });
+    expect(await store.reserve({ ...reservation, receipt: zeroReceipt }, () => 0)).toEqual({
+      coins: 0,
+      replayed: false,
+    });
     clock.advance(1);
     expect(await store.reserve(reservation, () => 30)).toBeNull();
+    expect(await store.readReceipt(receipt.key)).toBe(15);
+    expect(await store.readReceipt(zeroReceipt.key)).toBe(0);
+    expect(await store.readReceipt(missingReceipt.key)).toBeNull();
     expect(await store.get(coins.key)).toBe(15);
   });
 
@@ -136,12 +145,20 @@ describe("RewardCapStore", () => {
       const reservation = { receipt, coins, expiresAtMs: now + 60_000 };
       expect(await store.reserve(reservation, () => 15)).toEqual({ coins: 15, replayed: false });
       expect(await store.reserve(reservation, () => 30)).toEqual({ coins: 15, replayed: true });
+      const zeroReceipt = { ...receipt, key: "cap:gathering:zero:receipt" };
+      expect(await store.reserve({ ...reservation, receipt: zeroReceipt }, () => 0)).toEqual({
+        coins: 0,
+        replayed: false,
+      });
       expect(await store.reserve({ ...reservation, expiresAtMs: now }, () => 30)).toBeNull();
 
       const expiredReceipt = { ...receipt, key: "cap:gathering:expired:receipt" };
       expect(
         await store.reserve({ ...reservation, receipt: expiredReceipt, expiresAtMs: now }, () => 30),
       ).toBeNull();
+      expect(await store.readReceipt(receipt.key)).toBe(15);
+      expect(await store.readReceipt(zeroReceipt.key)).toBe(0);
+      expect(await store.readReceipt(expiredReceipt.key)).toBeNull();
       expect(await ctx.redis.client.exists(`${ctx.namespace}:${expiredReceipt.key}`)).toBe(0);
       expect(await store.get(coins.key)).toBe(15);
     });

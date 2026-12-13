@@ -54,38 +54,23 @@ export async function runGatheringCheck(deps: RewardEngineDeps & { logger: Logge
 
     const sourceAtMs = visit.leftAt.getTime();
     expiresAtMs = sourceAtMs + GATHERING_CHECK_WINDOW_MS;
-    let closureError: unknown;
-    if (deps.clock.now().getTime() < expiresAtMs) {
-      try {
-        const { closed, expired } = await closeEndedGatherings(deps, {
-          spaceId: visit.spaceId,
-          zoneId: visit.zoneId,
-          sourceAtMs,
-          expiresAtMs,
-        });
-        const completedAt = deps.clock.now();
-        if (!expired && completedAt.getTime() < expiresAtMs) {
-          await deps.db.update(gatheringChecks).set({ completedAt }).where(pending);
-          return closed;
-        }
-      } catch (error) {
-        if (deps.clock.now().getTime() < expiresAtMs) throw error;
-        closureError = error;
-      }
-    }
-
-    const [abandoned] = await deps.db
+    const { closed, expired } = await closeEndedGatherings(deps, {
+      spaceId: visit.spaceId,
+      zoneId: visit.zoneId,
+      sourceAtMs,
+      expiresAtMs,
+    });
+    const [completed] = await deps.db
       .update(gatheringChecks)
       .set({ completedAt: deps.clock.now() })
       .where(pending)
       .returning({ zoneVisitId: gatheringChecks.zoneVisitId });
-    if (abandoned)
+    if (expired && completed)
       deps.logger.warn("Gathering check abandoned after its deadline", {
         zoneVisitId,
         expiresAt: new Date(expiresAtMs),
-        error: closureError,
       });
-    return [];
+    return closed;
   } catch (error) {
     const failedAt = deps.clock.now();
     const delay = sql`least(${MAX_RETRY_DELAY_MS}::integer, ${RETRY_DELAY_MS}::integer *

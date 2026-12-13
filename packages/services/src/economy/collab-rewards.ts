@@ -25,7 +25,6 @@ async function rewardContributions(
   expiresAtMs: number,
   contributorId?: string,
 ): Promise<"expired" | undefined> {
-  if (deps.clock.now().getTime() >= expiresAtMs) return "expired";
   const contributors = await deps.db
     .select({ userId: collabRewardUpdates.userId })
     .from(collabRewardUpdates)
@@ -49,6 +48,7 @@ async function rewardContributions(
     .groupBy(collabRewardUpdates.userId)
     .having(gte(countDistinct(collabRewardUpdates.id), COLLAB_CONTRIBUTION_MIN_UPDATES));
 
+  let expired = false;
   for (const { userId } of contributors) {
     const result = await applyCappedReward(deps, {
       userId,
@@ -62,8 +62,9 @@ async function rewardContributions(
       refKind: "gathering",
       refId: gathering.gatheringId,
     });
-    if (result.expired) return "expired";
+    if (result.expired) expired = true;
   }
+  if (expired) return "expired";
 }
 
 export async function rewardGatheringContributions(
