@@ -2,6 +2,7 @@ import type {
   MediaClientErrorCode,
   MediaClientFactory,
   MediaNetworkQuality,
+  MediaScreenSurface,
   MediaVideoTarget,
 } from "@xom/core/ports/media-client";
 import type { DeviceSettings } from "@xom/protocol";
@@ -44,6 +45,7 @@ export interface MediaSnapshot {
   localSpeaking: boolean;
   localCamera: boolean;
   localScreenShare: boolean;
+  localScreenSurface: MediaScreenSurface | null;
   participants: readonly MediaParticipantView[];
   network: MediaNetworkQuality;
   errors: readonly MediaErrorView[];

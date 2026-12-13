@@ -10,6 +10,7 @@ export function ScreenShareTile({
   participant,
   size = "strip",
   onEnlarge,
+  own = false,
 }: {
   participant: Pick<
     MediaParticipantView,
@@ -17,6 +18,7 @@ export function ScreenShareTile({
   >;
   size?: "strip" | "stage";
   onEnlarge?: () => void;
+  own?: boolean;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const attachRef = useRef(participant.attachScreenShare);
@@ -35,8 +37,15 @@ export function ScreenShareTile({
       className={`${styles.tile} ${size === "stage" ? styles.stage : styles.strip}`}
       data-screen-share=""
       aria-label={title}
+      data-own={own || undefined}
     >
       <div ref={hostRef} className={styles.video} />
+      {own ? (
+        <div className={styles.own}>
+          <Icon icon={MonitorUp} size={size === "stage" ? 24 : 20} />
+          {size === "stage" ? <span>Bạn đang chia sẻ màn hình</span> : null}
+        </div>
+      ) : null}
       <span className={styles.label}>
         <Icon icon={MonitorUp} size={16} />
         <span className={styles.labelText}>{title}</span>

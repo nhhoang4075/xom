@@ -10,6 +10,7 @@ import type {
   MediaRoomCredentials,
   MediaScreenShareMode,
   MediaScreenShareResult,
+  MediaScreenSurface,
   MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
@@ -72,6 +73,12 @@ function errorCodeOf(error: unknown): MediaClientErrorCode {
   }
 }
 
+export function deviceOfErrorKind(kind: string | undefined): "camera" | "microphone" | null {
+  if (kind === "videoinput") return "camera";
+  if (kind === "audioinput") return "microphone";
+  return null;
+}
+
 export function isScreenPickerCancel(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
   const { name, message } = error as { name?: unknown; message?: unknown };
@@ -114,6 +121,7 @@ export function screenSharePlanOf(mode: MediaScreenShareMode): {
       capture: {
         resolution: { width: 1920, height: 1080, frameRate: 30 },
         contentHint: "motion",
+        selfBrowserSurface: "exclude",
       },
       publish: {
         simulcast: false,
@@ -125,6 +133,7 @@ export function screenSharePlanOf(mode: MediaScreenShareMode): {
     capture: {
       resolution: { width: 1920, height: 1080, frameRate: 15 },
       contentHint: "detail",
+      selfBrowserSurface: "exclude",
     },
     publish: {
       simulcast: false,
@@ -199,7 +208,8 @@ export class LiveKitMediaClient implements MediaClient {
         );
       })
       .on(RoomEvent.MediaDevicesError, (error: Error, kind?: string) => {
-        this.events.onDeviceError(kind === "videoinput" ? "camera" : "microphone", errorCodeOf(error));
+        const device = deviceOfErrorKind(kind);
+        if (device) this.events.onDeviceError(device, errorCodeOf(error));
       });
   }
 
@@ -297,6 +307,12 @@ export class LiveKitMediaClient implements MediaClient {
 
   localSpeaking(): boolean {
     return this.voice.speaking;
+  }
+
+  localScreenSurface(): MediaScreenSurface | null {
+    const track = this.room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.videoTrack;
+    const surface = track?.mediaStreamTrack.getSettings().displaySurface;
+    return surface === "browser" || surface === "window" || surface === "monitor" ? surface : null;
   }
 
   participants(): readonly MediaRemoteParticipant[] {

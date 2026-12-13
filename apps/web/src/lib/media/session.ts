@@ -69,6 +69,7 @@ export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   localSpeaking: false,
   localCamera: false,
   localScreenShare: false,
+  localScreenSurface: null,
   participants: [],
   network: "unknown",
   errors: [],
@@ -720,6 +721,10 @@ export class MediaSession {
       localSpeaking: this.localSpeaking(),
       localCamera: this.reported(this.desiredCamera, this.actualCamera),
       localScreenShare: this.active === "zone" && this.actualScreenShare,
+      localScreenSurface:
+        this.active === "zone" && this.actualScreenShare
+          ? (this.slots.zone.client?.localScreenSurface() ?? null)
+          : null,
       participants,
       network: kind ? this.slots[kind].network : "unknown",
       errors: [...this.errors.values()],

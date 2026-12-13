@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { ConnectionQuality, DisconnectReason, RoomEvent, Track, VideoQuality } from "livekit-client";
 import {
   cameraPlanOf,
+  deviceOfErrorKind,
   isScreenPickerCancel,
   LiveKitMediaClient,
   screenSharePlanOf,
@@ -196,11 +197,19 @@ describe("LiveKitMediaClient call quality", () => {
 });
 
 describe("LiveKitMediaClient screen sharing (F-MED-05)", () => {
+  test("device errors without a camera or microphone kind, like a cancelled screen picker, are ignored", () => {
+    expect(deviceOfErrorKind("audioinput")).toBe("microphone");
+    expect(deviceOfErrorKind("videoinput")).toBe("camera");
+    expect(deviceOfErrorKind(undefined)).toBeNull();
+    expect(deviceOfErrorKind("audiooutput")).toBeNull();
+  });
+
   test("screenSharePlanOf uses 1080p15 detail for text and 1080p30 motion for video", () => {
     const text = screenSharePlanOf("text");
     expect(text.capture).toMatchObject({
       resolution: { width: 1920, height: 1080, frameRate: 15 },
       contentHint: "detail",
+      selfBrowserSurface: "exclude",
     });
     expect(text.publish.screenShareEncoding?.maxFramerate).toBe(15);
 

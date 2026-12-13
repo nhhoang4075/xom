@@ -24,7 +24,7 @@ export function VideoStrip({
   const media = useMedia();
   const phone = usePhone();
   const selfStream = useSelfCamera();
-  const limit = (phone ? MAX_TILES_PHONE : MAX_TILES) - 1;
+  const limit = (phone ? MAX_TILES_PHONE : MAX_TILES) - 1 - (media.localScreenShare ? 1 : 0);
   const { shares: sharers, cameras: shown, hidden } = stripTiles(media.participants, limit);
   const roomFailed = media.errors.some((error) => error.kind === "room");
 
@@ -41,6 +41,20 @@ export function VideoStrip({
         self
         stream={selfStream}
       />
+      {media.localScreenShare ? (
+        <ScreenShareTile
+          key={`screen-${me.userId}`}
+          participant={{
+            userId: me.userId,
+            displayName: me.displayName,
+            screenShareActive: true,
+            attachScreenShare: media.attachScreenShare.bind(null, me.userId),
+          }}
+          size="strip"
+          own={media.localScreenSurface !== "browser"}
+          {...(onOpenGrid ? { onEnlarge: () => onOpenGrid(me.userId) } : {})}
+        />
+      ) : null}
       {sharers.map((person) => (
         <ScreenShareTile
           key={`screen-${person.userId}`}

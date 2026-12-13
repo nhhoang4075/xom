@@ -9,7 +9,7 @@
 }
 
 .strip {
-  width: 224px;
+  width: var(--xom-size-tile-sm-w);
   max-width: 100%;
   height: var(--xom-size-tile-sm-h);
 }
@@ -64,4 +64,28 @@
 .enlarge:focus-visible {
   outline: 2px solid var(--xom-color-focus-ring);
   outline-offset: -2px;
+}
+
+.own {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xom-space-2);
+  padding: var(--xom-space-3);
+  color: var(--xom-palette-gray-0);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  text-align: center;
+}
+
+[data-own] .video {
+  filter: blur(14px) brightness(0.55);
+  transform: scale(1.08);
+}
+
+.strip[data-own] .video {
+  filter: blur(8px) brightness(0.55);
 }
