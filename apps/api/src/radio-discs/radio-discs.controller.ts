@@ -19,17 +19,15 @@ export class RadioDiscsController {
   @Get("spaces/:spaceId/radio-discs")
   @Header("Cache-Control", "private, no-store")
   async list(@Req() req: Request, @AuthUserId() actor: string) {
-    const spec = contract("listRadioDiscs");
-    const { spaceId } = spec.params(req.params);
-    return spec.response(await listRadioDiscs({ db: this.db }, spaceId, actor));
+    const { spaceId } = contract("listRadioDiscs").params(req.params);
+    return contract("listRadioDiscs").response(await listRadioDiscs({ db: this.db }, spaceId, actor));
   }
 
   @Get("spaces/:spaceId/radio-discs/:discId/preview")
   @Header("Cache-Control", "private, no-store")
   async preview(@Req() req: Request, @AuthUserId() actor: string) {
-    const spec = contract("previewRadioDisc");
-    const { spaceId, discId } = spec.params(req.params);
-    return spec.response(
+    const { spaceId, discId } = contract("previewRadioDisc").params(req.params);
+    return contract("previewRadioDisc").response(
       await getRadioDiscAudio(
         { db: this.db, objectStore: this.objectStore },
         actor,
@@ -43,20 +41,19 @@ export class RadioDiscsController {
   @Post("radio-disc-purchases")
   @HttpCode(200)
   async purchase(@Req() req: Request, @AuthUserId() actor: string) {
-    const spec = contract("purchaseRadioDisc");
     const key = req.header("idempotency-key");
     if (!key) throw new AppError("idempotency_key_missing", "Thiếu header Idempotency-Key.");
-    return spec.response(
-      await purchaseRadioDisc({ db: this.db, ids: this.ids }, actor, key, spec.body(req.body)),
+    const body = contract("purchaseRadioDisc").body(req.body);
+    return contract("purchaseRadioDisc").response(
+      await purchaseRadioDisc({ db: this.db, ids: this.ids }, actor, key, body),
     );
   }
 
   @Get("spaces/:spaceId/radio-discs/:discId/stream")
   @Header("Cache-Control", "private, no-store")
   async stream(@Req() req: Request, @AuthUserId() actor: string) {
-    const spec = contract("streamRadioDisc");
-    const { spaceId, discId } = spec.params(req.params);
-    return spec.response(
+    const { spaceId, discId } = contract("streamRadioDisc").params(req.params);
+    return contract("streamRadioDisc").response(
       await getRadioDiscAudio({ db: this.db, objectStore: this.objectStore }, actor, spaceId, discId, "full"),
     );
   }
