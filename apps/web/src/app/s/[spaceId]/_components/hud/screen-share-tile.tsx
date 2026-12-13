@@ -27,9 +27,9 @@ export function ScreenShareTile({
 
   useEffect(() => {
     const element = hostRef.current;
-    if (own || !active || !element) return;
+    if (!active || !element) return;
     return attachRef.current(element);
-  }, [active, own]);
+  }, [active]);
 
   const title = `Màn hình của ${participant.displayName}`;
   return (
@@ -39,14 +39,13 @@ export function ScreenShareTile({
       aria-label={title}
       data-own={own || undefined}
     >
+      <div ref={hostRef} className={styles.video} />
       {own ? (
         <div className={styles.own}>
           <Icon icon={MonitorUp} size={size === "stage" ? 24 : 20} />
           {size === "stage" ? <span>Bạn đang chia sẻ màn hình</span> : null}
         </div>
-      ) : (
-        <div ref={hostRef} className={styles.video} />
-      )}
+      ) : null}
       <span className={styles.label}>
         <Icon icon={MonitorUp} size={16} />
         <span className={styles.labelText}>{title}</span>
