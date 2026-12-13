@@ -176,6 +176,13 @@
       "when": 1797147097106,
       "tag": "0024_recordings",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797149333741,
+      "tag": "0025_grant_paid_wearables",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,7 @@ Purpose: the static catalog of items that can be bought or given to an avatar. T
 | File | What it holds |
 | --- | --- |
 | `items.ts` | `FURNITURE_ITEMS` (furniture only), `ITEMS_BY_KEY`, `getFurniture(itemKey)`, `shopItems(level)`. |
-| `wearables.ts` | `WEARABLE_ITEMS`, `WEARABLES_BY_KEY`, `getWearable(itemKey)`, `OPTIONAL_LAYERS`, types `LookLayer` and `WearableItem`. |
+| `wearables.ts` | `WEARABLE_ITEMS`, `WEARABLES_BY_KEY`, `getWearable(itemKey)`, `OPTIONAL_LAYERS`, `WEARABLE_PRICES` (Xu per paid style; a style not listed is free, spec/13 §7), types `LookLayer` and `WearableItem`. |
 
 ## Notes
 

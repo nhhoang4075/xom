@@ -29,7 +29,7 @@ const { users, spaceMembers } = schema;
 
 const NEW_LOOK: Look = {
   body: { itemKey: "body_03" },
-  outfit: { itemKey: "outfit_05", variant: "05" },
+  outfit: { itemKey: "outfit_01", variant: "05" },
   hair: null,
 };
 

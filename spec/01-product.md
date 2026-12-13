@@ -293,10 +293,11 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 | A: earning | worker consumers with the daily cap (Redis `cap:*`), rewards from gatherings and whiteboard contributions, `wallet:changed`, the wallet endpoints; the focus reward joins when F-FOC-01 emits `focus.ended` | F-ECO-01, F-ECO-02 (partly), F-GAM-02 |
 | B: fund | the fund, contribution and fund ledger endpoints, xóm level from total contributions | F-ECO-03, F-ECO-06, F-GAM-01 |
 | C: shop | the purchase endpoint: the Owner/Admin buys an item up to 500 Xu from the fund and places it, `item.purchased` | F-ECO-04 |
+| D: wearables | prices of wearable styles, buying a style with personal Xu, listing my items (project owner decided 13/12/2026, see `_decisions.md`) | F-ECO-07 |
 
   **Logic only**: the phases cover the worker, services, REST endpoints and realtime messages; the web screens of the economy (wallet chip and page, fund panel, shop) are not part of them and are built later by the project owner.
 
-  Later: F-ECO-05 voting and so the purchase of items above 500 Xu, F-GAM-03, F-ECO-07–09, and every P1/P2 of ECO and GAM.
+  Later: F-ECO-05 voting and so the purchase of items above 500 Xu, F-GAM-03, F-ECO-08–09, and every P1/P2 of ECO and GAM.
 - **All P1 and P2 belong to later versions by default**, except the parts already finished, which stay in the code.
 - Parts already built that belong to later versions (wallet and ledger, follows and feed, pure-rule items in `packages/core`, moderation, the join request/approval flow in the contract…) **stay as they are**, not yet wired into the v1 UI.
 
@@ -374,3 +375,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.11 | 08/12/2026 | F-COL-01 and S0: the whiteboard is drawn with Excalidraw instead of tldraw (decided by the project owner, see `_decisions.md`) |
 | 0.12 | 10/12/2026 | §4.15: the economy (F-ECO-01–04, 06, F-GAM-01, 02) is scheduled in phases A–C after the v1 core loop; voting and construction projects stay later (decided by the project owner, see `_decisions.md`) |
 | 0.13 | 12/12/2026 | F-WLD-18: server-selected unstuck action to a free lobby spawn (requested by the project owner, see `_decisions.md`) |
+| 0.14 | 13/12/2026 | §4.15: F-ECO-07 (buying wearables with personal Xu) scheduled as phase D after phase C (decided by the project owner, see `_decisions.md`) |

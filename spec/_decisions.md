@@ -1129,3 +1129,16 @@ Issue #297 (F-COL-07).
 - **Decided:** one width, between the two, for chat, people and document cabinet (and later panels): 420; 360 between 1024 and 1279.
 - **Who:** project owner in the ui chat, 13/12/2026 ("Chọn 1 width chung ở mức giữa cho cả 3 loại tab người, tin nhắn, tài liệu đi").
 - **Reason:** panels of different widths looked uneven when switching tabs and next to the whiteboard overlay; 420 is the implementer's pick of "in between".
+
+## Wearables: prices and the personal purchase flow, F-ECO-07 (project owner approved 13/12/2026)
+
+- **Original:** `spec/13-avatar.md` §6–§7: every wearable costs 0 until the project owner sets prices; buy once, use every colour variant (proposed). `spec/01-product.md` §4.15 lists F-ECO-07 under "Later".
+- **Decided** (project owner on #357, 13/12/2026: "Tôi làm mà hình cửa hàng, đồng ý với các đề xuất"):
+  1. F-ECO-07 is phase D, after phase C.
+  2. Bodies are always free; a starter set of 4 outfits and 8 hair styles is free; every other style costs 30 to 150 Xu. Per-style prices are in `packages/core/src/catalog/wearables.ts` and `13-avatar.md` §7.
+  3. One purchase of a style unlocks every colour variant of it.
+  4. Someone whose stored look already wears a style that becomes paid is granted that style by a migration (`user_items` with no ledger entry).
+  5. No refunds, no resale, personal Xu only (never the xóm fund), no level requirement; a retired style stays wearable by its owners and is no longer sold.
+  6. The project owner builds the shop screens (S19 shop and collection tabs, #361; the in-xóm shop tab, #362).
+- **Who:** project owner, relayed on #357 on 13/12/2026.
+- **Reason:** a starter set keeps the onboarding look free, and the price range fits the focus reward of about 12 Xu per hour.
