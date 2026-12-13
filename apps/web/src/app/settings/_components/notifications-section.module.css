@@ -56,7 +56,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--xom-space-3);
-  margin-top: var(--xom-space-3);
+  margin-bottom: var(--xom-space-3);
   padding: var(--xom-space-3);
   border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-md);
