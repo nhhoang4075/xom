@@ -2470,6 +2470,14 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       dir: "down",
       zoneKey: "meeting-b",
     },
+    {
+      templateObjectKey: "pantry-radio",
+      itemKey: "radio",
+      tx: 11,
+      ty: 28,
+      dir: "down",
+      zoneKey: "pantry",
+    },
   ],
   doors: [
     {

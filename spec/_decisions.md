@@ -13,6 +13,9 @@
 
 - **Casual table tennis (#319–#321, requested 12/12/2026):** the existing `team_office` pantry table gains a press interaction at each end. The requester identified the existing table by screenshot and asked to implement all three issues. The original item had only drawing and collision. The arcade rules and short reconnect grace give members a quick way to play together using the existing World connection. See 12 §4.3a and 04 §10a.
 
+- **Coffee radio rollout** (requested on 12/12/2026, #322–#324; project owner approved 13/12/2026): the initial spec made the 120 Xu radio available through the shop. Add one built-in radio to the existing `team_office` coffee zone so members can use shared music there immediately, without buying it. Keep the catalog price for other placements. Until the purchased art arrives the radio is drawn as a placeholder: a 1×1 tile marker and a ring showing the two-tile reach.
+- **Coffee radio music: licensed Pixabay audio, not YouTube** (project owner approved 13/12/2026, #323; temporary default track selected by the owner): the radio plays audio files with an HTML audio element synced to the world `startedAt`. The default `coffee_lofi` track is "Chill Lofi" by ZephiraMusic under the Pixabay Content License, credited in 02 §"Radio stations". The license prohibits standalone distribution; a hashed filename alone does not establish permission. Do not bundle or publish the MP3 as a standalone asset. Only enable playback after the team verifies hosting and license conditions.
+
 - Xóm is a **space for a group's daily life**, not only for studying: focused work, meetings, projects, having fun together, events. **No naming or feature that narrows it to studying.**
 - Personas (PRD v1): An (student, friend group), Vy (club lead, workshops of 30–40 people), Thầy Hùng (lecturer, student office hours). Plus: a project/work team.
 - Out of scope: native app, 3D/VR, writing our own SFU, real-money payments.
