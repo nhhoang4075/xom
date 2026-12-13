@@ -61,6 +61,26 @@ export async function loadMeetupForWorld(
   return { spaceId: row.spaceId, live: live ?? null };
 }
 
+export async function loadMeetupBrief(
+  deps: Pick<Deps, "db">,
+  meetupId: string,
+): Promise<{ spaceId: string; meetup: WorldLiveMeetup["meetup"] } | null> {
+  const [row] = await deps.db.select().from(meetups).where(eq(meetups.id, meetupId)).limit(1);
+  if (!row || row.cancelledAt !== null) return null;
+  return { spaceId: row.spaceId, meetup: briefOf(row) };
+}
+
+function briefOf(row: MeetupRow): WorldLiveMeetup["meetup"] {
+  return {
+    meetupId: row.id,
+    title: row.title,
+    zoneId: row.zoneId,
+    hostId: row.hostId,
+    startsAt: row.startsAt.getTime(),
+    endsAt: row.endsAt.getTime(),
+  };
+}
+
 function shownInWorld(row: MeetupRow): boolean {
   return row.zoneId !== null && (row.visibility === "members" || row.reserveZone);
 }
@@ -80,14 +100,7 @@ async function toWorld(deps: Pick<Deps, "db">, rows: MeetupRow[]): Promise<World
       ),
     );
   return rows.map((row) => ({
-    meetup: {
-      meetupId: row.id,
-      title: row.title,
-      zoneId: row.zoneId,
-      hostId: row.hostId,
-      startsAt: row.startsAt.getTime(),
-      endsAt: row.endsAt.getTime(),
-    },
+    meetup: briefOf(row),
     reservesZone: row.reserveZone,
     invitedOnly: row.visibility === "invited",
     guestIds: [row.hostId, ...invited.filter((i) => i.meetupId === row.id).map((i) => i.userId)],

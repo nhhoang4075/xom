@@ -7,14 +7,18 @@ import {
   createMeetup,
   createSpace,
   loadLiveMeetups,
+  loadMeetupBrief,
   loadMeetupForWorld,
   runMeetupClock,
+  setRsvp,
   updateMeetup,
+  updateMemberSettings,
+  updateUserSettings,
 } from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
 
-const { spaceMembers, zones } = schema;
+const { notifications, spaceMembers, zones } = schema;
 const { deps, signUp } = useServices("live_meetups");
 const MIN_MS = 60 * 1000;
 
@@ -181,5 +185,57 @@ describe("meetups for the world", () => {
       false,
     );
     expect(events).toEqual([]);
+  });
+
+  test("the reminder goes to yes, maybe and unanswered invitees, once each", async () => {
+    const s = await setup();
+    const host = await s.join("host");
+    const invitee = await s.join("invitee");
+    const yesMuted = await s.join("yes_muted");
+    const maybe = await s.join("maybe");
+    const maybeMuted = await s.join("maybe_muted");
+    const declined = await s.join("declined");
+    const optedOut = await s.join("opted_out");
+    const { d, events } = capture();
+    const m = await createMeetup(d, host, s.spaceId, {
+      ...base,
+      title: "Workshop Git",
+      visibility: "invited",
+      inviteeIds: [invitee, yesMuted, maybe, maybeMuted, declined, optedOut],
+      zoneId: s.zoneId,
+      reserveZone: false,
+      startsAt: at(20),
+      endsAt: at(80),
+    });
+    await setRsvp(deps, yesMuted, m.meetupId, { answer: "yes" });
+    await setRsvp(deps, maybe, m.meetupId, { answer: "maybe" });
+    await setRsvp(deps, maybeMuted, m.meetupId, { answer: "maybe" });
+    await setRsvp(deps, declined, m.meetupId, { answer: "no" });
+    await setRsvp(deps, optedOut, m.meetupId, { answer: "yes" });
+    await updateMemberSettings(deps, s.spaceId, yesMuted, { revision: 0, muteSpace: true });
+    await updateMemberSettings(deps, s.spaceId, maybeMuted, { revision: 0, muteSpace: true });
+    await updateUserSettings(deps, optedOut, { notifications: { meetup_starting: { in_app: false } } });
+    events.length = 0;
+
+    const remindAt = Date.parse(at(10));
+    expect(await runMeetupClock(d, { meetupId: m.meetupId, kind: "remind", at: remindAt })).toBe(true);
+    const reminded = events.find((e) => e.type === "meetup.reminded");
+    expect(reminded?.spaceId).toBe(s.spaceId);
+    const expected = [invitee, yesMuted, maybe].sort();
+    const userIds = reminded?.type === "meetup.reminded" ? reminded.data.userIds : [];
+    expect([...userIds].sort()).toEqual(expected);
+    const rows = await deps.db.select().from(notifications).where(eq(notifications.kind, "meetup_starting"));
+    expect(rows.map((r) => r.userId).sort()).toEqual(expected);
+    expect(rows[0]?.payload).toMatchObject({ meetupId: m.meetupId, title: "Workshop Git", zoneId: s.zoneId });
+
+    await runMeetupClock(d, { meetupId: m.meetupId, kind: "remind", at: remindAt });
+    const again = await deps.db.select().from(notifications).where(eq(notifications.kind, "meetup_starting"));
+    expect(again).toHaveLength(expected.length);
+
+    await updateMeetup(d, host, m.meetupId, { startsAt: at(25) });
+    expect(await runMeetupClock(d, { meetupId: m.meetupId, kind: "remind", at: remindAt })).toBe(false);
+    expect((await loadMeetupBrief(deps, m.meetupId))?.meetup.title).toBe("Workshop Git");
+    await cancelMeetup(d, host, m.meetupId);
+    expect(await loadMeetupBrief(deps, m.meetupId)).toBeNull();
   });
 });

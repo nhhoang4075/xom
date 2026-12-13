@@ -10,7 +10,7 @@ export async function scheduleMeetupClock(
   now: number,
 ): Promise<void> {
   for (const job of meetupClockJobs(meetup)) {
-    if (job.kind === "start" && job.at < now) continue;
+    if (job.kind !== "end" && job.at < now) continue;
     await jobQueue.enqueue(MEETUP_CLOCK_QUEUE, job, {
       delayMs: Math.max(0, job.at - now),
       jobId: `meetup:${job.kind}:${job.meetupId}:${job.at}`,
@@ -32,7 +32,7 @@ function parseJob(data: unknown): MeetupClockJob {
   if (
     !job ||
     typeof job.meetupId !== "string" ||
-    (job.kind !== "start" && job.kind !== "end") ||
+    (job.kind !== "remind" && job.kind !== "start" && job.kind !== "end") ||
     typeof job.at !== "number"
   )
     throw new Error("Invalid meetup clock job");

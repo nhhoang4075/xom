@@ -276,4 +276,27 @@ describe("live meetups in the world", () => {
     expect(ofType(A, "meetup:started")).toHaveLength(0);
     A.ws.close();
   });
+
+  test("meetup.reminded sends meetup:starting only to the listed people in the space", async () => {
+    const [owner, a, b] = [await mkUser("owner"), await mkUser("an"), await mkUser("binh")];
+    const spaceId = await mkSpace(owner, [a, b]);
+    const library = await libraryZoneId(spaceId);
+    const meetupId = await mkMeetup(spaceId, owner, library, [a]);
+    const A = await enter(w, spaceId, a);
+    const B = await enter(w, spaceId, b);
+    await bus.publish({
+      busEventId: Bun.randomUUIDv7(),
+      type: "meetup.reminded",
+      v: 1,
+      t: clock.now().getTime(),
+      spaceId,
+      data: { meetupId, userIds: [a] },
+    });
+    const starting = await A.until(() => ofType(A, "meetup:starting")[0]);
+    expect(starting.meetup).toMatchObject({ meetupId, zoneId: library, title: "Họp riêng" });
+    await Bun.sleep(150);
+    expect(ofType(B, "meetup:starting")).toHaveLength(0);
+    A.ws.close();
+    B.ws.close();
+  });
 });

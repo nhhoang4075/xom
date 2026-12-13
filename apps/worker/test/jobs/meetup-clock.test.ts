@@ -36,6 +36,17 @@ describe("meetup clock job", () => {
     ]);
   });
 
+  test("schedules the reminder ten minutes before the start", async () => {
+    const queue = new RecordingJobQueue();
+    await scheduleMeetupClock(queue, { meetupId: MEETUP_ID, startsAt: 1_000_000, endsAt: 2_000_000 }, 0);
+    expect(queue.jobs[0]).toEqual({
+      queue: MEETUP_CLOCK_QUEUE,
+      data: { meetupId: MEETUP_ID, kind: "remind", at: 400_000 },
+      options: { delayMs: 400_000, jobId: `meetup:remind:${MEETUP_ID}:400000` },
+    });
+    expect(queue.jobs.map((j) => (j.data as { kind: string }).kind)).toEqual(["remind", "start", "end"]);
+  });
+
   test("a start time already passed schedules only the end", async () => {
     const queue = new RecordingJobQueue();
     await scheduleMeetupClock(queue, { meetupId: MEETUP_ID, startsAt: 10_000, endsAt: 70_000 }, 20_000);
