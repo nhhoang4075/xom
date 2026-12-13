@@ -51,6 +51,7 @@ import { HudFrame } from "./_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
 import { Minimap } from "./_components/hud/minimap.tsx";
 import { NetworkHint } from "./_components/hud/network-hint.tsx";
+import { RadioDiscShop } from "./_components/hud/radio-disc-shop.tsx";
 import { RoomChip } from "./_components/hud/room-chip.tsx";
 import { SidePanel } from "./_components/hud/side-panel.tsx";
 import { SpaceCard } from "./_components/hud/space-card.tsx";
@@ -547,7 +548,7 @@ export default function SpacePage() {
             viewRef={viewRef}
           />
           <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
-          <CoffeeRadio model={model} viewRef={viewRef} connected={status === "open"} />
+          <CoffeeRadio model={model} connected={status === "open"} />
           <LockedDoorPrompt
             model={model}
             viewRef={viewRef}
@@ -687,6 +688,7 @@ export default function SpacePage() {
             <SidePanel
               open={panel}
               onClose={closeToOpener}
+              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} />}
               chat={
                 <ChatPanel
                   spaceId={spaceId}

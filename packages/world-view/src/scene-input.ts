@@ -28,10 +28,19 @@ export interface ZoneSnapshot {
   locked: boolean;
 }
 
+export interface SpaceItemSnapshot {
+  id: string;
+  itemKey: string;
+  tx: number;
+  ty: number;
+  active: boolean;
+}
+
 export interface WorldViewSource {
   avatars(now: number): Iterable<AvatarSnapshot>;
   zones(): Iterable<ZoneSnapshot>;
   doorOpen(doorKey: string): boolean;
+  spaceItems(): readonly SpaceItemSnapshot[];
   path(): readonly { x: number; y: number }[];
 }
 

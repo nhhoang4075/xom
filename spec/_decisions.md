@@ -16,6 +16,14 @@
 - **Reason:** a fixed activity timestamp prevents repeat delivery or rescheduling from extending the deadline. The three-day margin below the eight-day retention covers shared daily counters created earlier for the same local date, including dates that repeat when a user's effective time zone moves west. Redis checks the deadline before reserving so a reconnect cannot create a new receipt for expired work.
 - **Owner clarification (13/12/2026):** the deadline ends admission. A retry can read a retained receipt and settle it without incrementing counters, or resume publication from the committed ledger. The worker logs abandonment only for work that can no longer be admitted or recovered. [Owner review](https://github.com/nhhoang4075/xom/pull/352#issuecomment-7668088027)
 
+## Phase B fund publication (Nguyễn Huy Hoàng approved 13/12/2026, PR #353)
+
+- **Original design:** API and worker publish `wallet.changed`, and worker publishes `space.level_changed` for World to broadcast. The spec set a five-second level update target without defining recovery between the ledger commit and event publication.
+- **Approved design:** API records one `wallet_changes` row for each posting in a manual contribution, in the contribution transaction. Both manual contributions and reward fund shares record any level increase in `wallets.pending_space_levels` under the fund wallet lock. Migration `0030_phase_b_fund` backfills the fund's `lifetime_earned` from `fund_share` and `fund_contribution` without queuing historical level increases. API publishes the pending wallet changes and worker publishes the queued level increases in order. Both poll PostgreSQL at startup and every second and clear pending work after Redis acknowledges the stable BusEvent ID.
+- **Rationale:** A committed posting can resume publication after a crash or lost acknowledgement. Atomic EventBus deduplication covers overlapping publisher attempts within the Redis retention window. An outage can delay live delivery beyond five seconds. World reconnect snapshots use the committed level.
+- **Reference rollout order:** Pause old fund writers before applying the migration. Activate upgraded World with the level subscription before resuming upgraded API and worker on the shared Redis EventBus. This avoids credits from writers that cannot queue transitions and events acknowledged by World instances that cannot forward them. [Owner approval](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7674403403) · [Approved proposal](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7669416414)
+- **Rollout exception (project owner decided 13/12/2026):** Railway deploys api, World and worker independently on the first rollout. The api pre-deploy step applies migration `0030_phase_b_fund`; it does not serialize the other services. During that rollout a live level-up notification may be lost, and connected clients may show the previous level until their next snapshot. REST, snapshots and the ledger stay correct. [Owner decision](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7675492422)
+
 ## Product scope
 
 - **Casual table tennis (#319–#321, requested 12/12/2026):** the existing `team_office` pantry table gains a press interaction at each end. The requester identified the existing table by screenshot and asked to implement all three issues. The original item had only drawing and collision. The arcade rules and short reconnect grace give members a quick way to play together using the existing World connection. See 12 §4.3a and 04 §10a.
@@ -1212,3 +1220,47 @@ Issue #297 (F-COL-07).
 - The previous choice was “six keys, system emoji” with `raise_hand` and `clap`. The original contract allowed a burst of three emotes in three seconds.
 - [Owner decision on #373](https://github.com/nhhoang4075/xom/issues/373#issuecomment-7670154914) — use `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` in shortcut order. Microsoft Fluent Emoji 3D images look better and give the picker and avatar the same appearance across devices.
 - Keep F-WLD-12 at one send per person per second. World rejects unknown keys with `validation_failed`. Custom sets still wait for F-GAM-01.
+
+## Coffee radio stands on the pantry round table (project owner decided 13/12/2026)
+
+- **Original:** `spec/12-world.md` built-in items: coffee corner `radio` at tile (11,28), ground elevation (`#365`).
+- **Decided:** the radio is at tile (4,27) on the round table of the coffee corner, still ground elevation for the sim. Existing spaces are moved by migration `0028` (only a radio still at (11,28)). The art is the cassette boombox with a looping 8-frame music animation while it plays (option A of the design review).
+- **Who:** project owner in the ui chat, 13/12/2026 ("Chọn A, làm đi, rồi đặt radio lên cái bàn ở pantry").
+- **Reason:** the radio had no picture and stood on the bare floor; on the table it reads as part of the coffee corner.
+
+## Coffee radio volume is the same across the zone (project owner decided 13/12/2026)
+
+- **Original:** `spec/01-product.md` F-GAM-10: synchronised background music, louder when standing close (gain fell linearly to 0 at 8 tiles).
+- **Decided:** everyone inside the coffee zone hears the radio at the same volume (source × master × radio device volume); outside the zone it is silent. The dashed reach ring and the placeholder icon are removed, the radio picture is the sprite. Toggling still needs the ground and two tiles.
+- **Who:** project owner in the ui chat, 13/12/2026 ("chuyển radio về việc cho cả phòng nghe thấy như nhau đi").
+- **Reason:** a far corner of the same room heard nothing, which read as broken.
+
+## Table tennis feedback, practice and spectators (13/12/2026)
+
+- **Original:** Only the two seated players received match state. The game had no separate practice or spectator view. The follow-up proposed moving the camera behind the paddle and measuring fixed latency targets under load.
+- **Who:** Project owner nhhoang4075 [decided on #430](https://github.com/nhhoang4075/xom/issues/430#issuecomment-7675593773) on 13/12/2026.
+- **Decided:** Keep the top-down view, 1v1, first to seven, current serve and rematch rules. Give immediate local aim and swing feedback while World retains authority. Offer a skippable guide and isolated practice using the existing core rules without taking a seat. World checks membership and allows up to eight spectators from the same space per table. Ignore all spectator play controls. Verify tick cost with eight spectators in a World test. No production or staging load test is required.
+- **Reason:** Improve control and let members learn or watch without disrupting a match, granting play permissions or changing the rules. Local feedback avoids waiting for the next World tick, and a bounded audience makes the cost of sending updates testable.
+- **Review (13/12/2026):** The first draft omitted player names. Project owner nhhoang4075 [approved the watch lifecycle and rate limit and requested display names on #432](https://github.com/nhhoang4075/xom/pull/432#issuecomment-7675925644) because members already see each other on the same space map. Include both players’ display names in spectator snapshots and keep user IDs and rematch votes private.
+
+## Private xóm radio playlists (project owner approved 13/12/2026, #322)
+
+- **Original:** the built-in radio only plays the bundled `coffee_lofi` track; xóm members cannot add tracks.
+- **Decided:** Owners and Admins can upload, rename the title at upload, reorder and soft-delete their xóm's tracks. Members of that xóm can listen. The bundled track stays first and cannot be deleted or reordered. Store uploads in private R2 and in a separate `radio_tracks` table, outside the cabinet quota. Up to 20 uploaded tracks per xóm, 15 MB per file, 10 upload requests per hour per xóm. MP3 and M4A only; server verification and a rights confirmation are required.
+- **Owner adjustments:** derive the 10-second to 15-minute duration on the server from MP3 frame metadata or MP4 `mvhd`, not the browser. Private playback URLs last one hour so byte-range reads do not expire mid-track. The upload URL lasts five minutes. Preserve the current track and playhead across edits where possible; deleting the current track advances to its successor.
+- **Who:** [Hoàng's approval on #322](https://github.com/nhhoang4075/xom/issues/322#issuecomment-7674927793).
+- **Reason:** keep per-xóm playlists private and synchronized, and prevent incorrect client durations and expired playback URLs from breaking shared playback.
+
+## Radio playlist positions are unique per xóm (project owner decided 13/12/2026, #428)
+
+- **Original:** `radio_tracks.position` 1 to 20 had no uniqueness rule, so two active tracks of one xóm could share a place in the RadioPlaylist.
+- **Decided:** `UNIQUE (space_id, position) DEFERRABLE INITIALLY DEFERRED`. Only verified tracks that are not deleted have a `position`; a pending track has none and a soft delete clears it. The api reorders all positions of a xóm inside one transaction, and uniqueness is checked at commit.
+- **Who:** project owner nhhoang4075, 13/12/2026: requested the unique order in the #428 review, then chose the deferred constraint over api-only numbering in the project chat ("ok").
+- **Reason:** PostgreSQL checks a plain unique index row by row, so swapping two tracks fails and the 1 to 20 check leaves no free temporary value. A deferred constraint keeps the order correct in the database while still allowing swaps.
+
+## Premium radio discs (project owner approved 13/12/2026)
+
+- **Original:** the xóm fund could only pay for items, recorder fees and construction projects. The radio plays the bundled track and Owner/Admin uploads (#322); nothing on the radio is sold.
+- **Decided:** add F-ECO-10. A curated premium catalog with a separate preview of up to 20 seconds. A current Owner/Admin buys a disc with the xóm fund under the 500 Xu direct-purchase ceiling, and the xóm owns it. The same disc never charges the same xóm twice. Ordinary uploads and the bundled track stay free. Catalog entries and prices are not approved by this decision; keep sales empty until assets and music rights are verified.
+- **Who:** project owner nhhoang4075, 13/12/2026, on #429 (confirmed in the project chat: "Tôi đồng ý 429 mà").
+- **Reason:** shared ownership matches the shared radio and avoids charging each listener for the same xóm playback.

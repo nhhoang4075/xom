@@ -15,7 +15,8 @@ export type CursorKind =
   | "dm_messages"
   | "files"
   | "files_trash"
-  | "notifications";
+  | "notifications"
+  | "fund_ledger";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

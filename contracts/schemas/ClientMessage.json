@@ -90,6 +90,12 @@
       "$ref": "TableTennisRematchMessage.json"
     },
     {
+      "$ref": "TableTennisWatchMessage.json"
+    },
+    {
+      "$ref": "TableTennisUnwatchMessage.json"
+    },
+    {
       "$ref": "RecorderRequestMessage.json"
     },
     {

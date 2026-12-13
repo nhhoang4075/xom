@@ -241,8 +241,8 @@
   {
    "name": "pantry-radio",
    "item": "radio",
-   "tx": 11,
-   "ty": 28,
+   "tx": 4,
+   "ty": 27,
    "dir": "down",
    "zone": "pantry"
   }
