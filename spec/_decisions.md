@@ -1138,3 +1138,10 @@ Issue #297 (F-COL-07).
 - **Reason:** one place for a xóm's documents is simpler for players than a shared cabinet plus per-room shelves with their own limits and prices.
 - **Also decided in the same chat:** the cabinet's capacity is shown as a bar with the "320 MB / 1 GB" text under it (`spec/11-screens.md` S9), asked by the project owner ("dung lượng hiện tại và giới hạn của kho tài liệu hãy làm thành thanh progress"). Item upgrades stay as a mechanism (`item.upgrade`, `POST /space-items/:spaceItemId/upgrades`) with no item using them.
 - **Code still to follow:** the shelf exists in code from earlier work (`shelf` in `ITEM_FUNCTIONS` and `packages/core/src/catalog/items.ts`, `shelfUpgradePrice` and `SHELF_CAPACITY` in `rules/purchase.ts`, `files.zone_id` and `files.pinned`, zone checks in `packages/services/src/files`, the shelf summary in `zone:entered`). Removing it is a separate PR; until then that code diverges from the spec.
+
+## Room chip: padlock icon button instead of a switch (project owner decided 13/12/2026)
+
+- **Original:** `spec/10-ui.md` room padlock: the room chip has a padlock icon and a switch.
+- **Decided:** no switch; one padlock icon button, muted open padlock when unlocked and `lock`-coloured closed padlock when locked, click toggles.
+- **Who:** project owner in the ui chat, 13/12/2026 ("Nút khoá này bỏ switch, đổi thành dùng icon khoá và không khoá với 2 màu khác nhau, click vào icon thôi").
+- **Reason:** the switch next to a padlock icon repeated the same state twice.
