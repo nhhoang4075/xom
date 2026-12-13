@@ -9,6 +9,7 @@ import {
   FakeIdentityProvider,
   FakeMediaProvider,
   MemoryEventBus,
+  MemoryPresenceStore,
   MemoryRateLimiter,
   MemoryUserTopic,
   randomIds,
@@ -87,6 +88,7 @@ beforeAll(async () => {
     media: new FakeMediaProvider(),
     bus,
     userTopic: new MemoryUserTopic(),
+    presenceStore: new MemoryPresenceStore(clock),
     timers: false,
     logger: quiet,
   });
