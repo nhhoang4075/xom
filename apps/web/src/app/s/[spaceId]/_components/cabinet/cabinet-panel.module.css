@@ -1,0 +1,92 @@
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--xom-space-2);
+  padding: 0 var(--xom-space-4) var(--xom-space-3);
+}
+
+.tabs {
+  display: flex;
+  min-height: var(--xom-size-control-md);
+  align-items: center;
+}
+
+.folderToolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+}
+
+.folderSelect {
+  flex: 1;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--xom-space-1);
+}
+
+.search {
+  width: 100%;
+}
+
+.quota {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.error {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xom-space-2);
+  padding: 0 var(--xom-space-4) var(--xom-space-2);
+  color: var(--xom-color-danger-text);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.error p {
+  margin: 0;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.list {
+  margin: 0;
+  padding: 0 var(--xom-space-2);
+  list-style: none;
+}
+
+.empty {
+  margin: var(--xom-space-6) var(--xom-space-4);
+}
+
+.status {
+  margin: var(--xom-space-6) var(--xom-space-4);
+  color: var(--xom-color-text-muted);
+  text-align: center;
+}
+
+.loadMore {
+  display: flex;
+  justify-content: center;
+  padding: var(--xom-space-3) var(--xom-space-4);
+}

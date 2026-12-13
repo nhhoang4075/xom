@@ -24,7 +24,7 @@ import {
   Video,
   VideoOff,
 } from "lucide-react";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { Soon } from "#src/components/soon.tsx";
 import { soonMenuItem } from "#src/components/soon-menu-item.ts";
 import { usePhone } from "#src/hooks/use-media-query.ts";
@@ -37,9 +37,9 @@ import { PANEL_TITLES, type PanelId } from "./side-panel-state.ts";
 
 function moveFocusWithArrows(e: KeyboardEvent<HTMLElement>) {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-  const buttons = [
-    ...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled):not([data-arrow])"),
-  ];
+  const buttons = Array.from(
+    e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled):not([data-arrow])"),
+  );
   const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
   if (at < 0) return;
   e.preventDefault();
@@ -134,6 +134,7 @@ export function Dock({
   const phone = usePhone();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [internalPositionOpen, setInternalPositionOpen] = useState(false);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const positionOpen = changePositionOpen ?? internalPositionOpen;
   const setPositionOpen = onChangePositionOpenChange ?? setInternalPositionOpen;
   const failed = (kind: "microphone" | "camera") => media.errors.some((error) => error.kind === kind);
@@ -155,7 +156,14 @@ export function Dock({
   const moreItems: MenuItem[] = [
     ...(phone
       ? [
-          soonMenuItem("cabinet", "Tủ tài liệu", Archive),
+          {
+            key: "cabinet",
+            label: PANEL_TITLES.cabinet,
+            icon: Archive,
+            onSelect: () => {
+              if (moreButtonRef.current) onToggle("cabinet", moreButtonRef.current);
+            },
+          },
           soonMenuItem("calendar", "Lịch", CalendarDays),
           soonMenuItem("shop", "Cửa hàng", ShoppingBag),
         ]
@@ -239,7 +247,12 @@ export function Dock({
       />
       {phone ? null : (
         <>
-          <SoonButton label="Tủ tài liệu" icon={Archive} />
+          <DockButton
+            label={PANEL_TITLES.cabinet}
+            icon={Archive}
+            pressed={panel === "cabinet"}
+            onClick={(button) => onToggle("cabinet", button)}
+          />
           <SoonButton label="Lịch" icon={CalendarDays} />
           <SoonButton label="Cửa hàng" icon={ShoppingBag} />
         </>
@@ -254,6 +267,7 @@ export function Dock({
               size={phone ? "lg" : "md"}
               shape="pill"
               className={styles.button}
+              ref={moreButtonRef}
               aria-label="Thêm"
               tooltip="Thêm"
             >

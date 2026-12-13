@@ -38,6 +38,7 @@ import { MediaProvider } from "#src/providers/media-provider.tsx";
 import { useToast } from "#src/providers/toast.tsx";
 import { BoardOverlay } from "./_components/board/board-overlay.tsx";
 import { useBoardRoute } from "./_components/board/use-board-route.ts";
+import { CabinetView } from "./_components/cabinet/cabinet-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
@@ -107,6 +108,7 @@ export default function SpacePage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef<WorldView | null>(null);
   const [boardSidebar, setBoardSidebar] = useState(false);
+  const [cabinetRefreshKey, setCabinetRefreshKey] = useState(0);
   const [, setRev] = useState(0);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
@@ -263,6 +265,9 @@ export default function SpacePage() {
               ? "Bàn đang có trận hoặc chỗ này đã có người"
               : "Hãy đứng ở một đầu bàn bóng bàn để chơi",
           );
+        }
+        if (msg.type === "files:changed" && msg.zoneId === null) {
+          setCabinetRefreshKey((current) => current + 1);
         }
         const change = model.apply(msg, performance.now());
         mediaSession.handleMessage(msg);
@@ -519,6 +524,7 @@ export default function SpacePage() {
         <HudFrame
           hidden={hudHidden}
           panelOpen={panel !== null}
+          panelId={panel}
           band={bandText !== ""}
           start={
             <>
@@ -639,6 +645,15 @@ export default function SpacePage() {
                 />
               }
               people={<MemberPanel model={model} members={members} onMessage={startDm} />}
+              cabinet={
+                <CabinetView
+                  spaceId={spaceId}
+                  selfUserId={model.selfUserId}
+                  role={space?.myRole ?? null}
+                  visible={panel === "cabinet"}
+                  refreshKey={cabinetRefreshKey}
+                />
+              }
             />
           }
         />
