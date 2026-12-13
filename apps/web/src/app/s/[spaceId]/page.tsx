@@ -661,6 +661,7 @@ export default function SpacePage() {
               changePositionWaiting={changePositionWaiting}
               changePositionError={changePositionError}
               changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
+              inZone={zoneId !== null}
             />
           }
           panel={

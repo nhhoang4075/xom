@@ -4,6 +4,7 @@ import type { Me } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { LayoutGrid } from "lucide-react";
 import { usePhone } from "#src/hooks/use-media-query.ts";
+import { stripTiles } from "#src/lib/media/video-grid.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import surface from "./hud-surface.module.css";
 import { ScreenShareTile } from "./screen-share-tile.tsx";
@@ -24,9 +25,7 @@ export function VideoStrip({
   const phone = usePhone();
   const selfStream = useSelfCamera();
   const limit = (phone ? MAX_TILES_PHONE : MAX_TILES) - 1;
-  const shown = media.participants.slice(0, limit);
-  const hidden = media.participants.length - shown.length;
-  const sharers = media.participants.filter((person) => person.screenShareActive);
+  const { shares: sharers, cameras: shown, hidden } = stripTiles(media.participants, limit);
   const roomFailed = media.errors.some((error) => error.kind === "room");
 
   if (!me) return null;

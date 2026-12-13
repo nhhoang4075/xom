@@ -9,6 +9,7 @@ import type {
   MediaRemoteParticipant,
   MediaRoomCredentials,
   MediaScreenShareMode,
+  MediaScreenShareResult,
   MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
@@ -69,6 +70,13 @@ function errorCodeOf(error: unknown): MediaClientErrorCode {
     default:
       return "connection_failed";
   }
+}
+
+export function isScreenPickerCancel(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { name, message } = error as { name?: unknown; message?: unknown };
+  if (name === "AbortError") return true;
+  return name === "NotAllowedError" && !/system/i.test(typeof message === "string" ? message : "");
 }
 
 export function cameraPlanOf(quality: MediaSendQuality): {
@@ -235,12 +243,16 @@ export class LiveKitMediaClient implements MediaClient {
   async setScreenShareEnabled(
     enabled: boolean,
     mode: MediaScreenShareMode = "text",
-  ): Promise<MediaClientResult> {
-    return this.setLocal(() => {
-      if (!enabled) return this.room.localParticipant.setScreenShareEnabled(false);
-      const plan = screenSharePlanOf(mode);
-      return this.room.localParticipant.setScreenShareEnabled(true, plan.capture, plan.publish);
-    });
+  ): Promise<MediaScreenShareResult> {
+    if (!enabled) return this.setLocal(() => this.room.localParticipant.setScreenShareEnabled(false));
+    const plan = screenSharePlanOf(mode);
+    try {
+      await this.room.localParticipant.setScreenShareEnabled(true, plan.capture, plan.publish);
+      return { ok: true };
+    } catch (error) {
+      if (isScreenPickerCancel(error)) return { ok: false, error: "cancelled" };
+      return { ok: false, error: errorCodeOf(error) };
+    }
   }
 
   private enqueueCamera(run: () => Promise<unknown>): Promise<MediaClientResult> {

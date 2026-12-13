@@ -162,7 +162,8 @@ export class MediaSession {
       this.actualScreenShare = true;
     } else {
       this.actualScreenShare = false;
-      this.errors.set("screen", { kind: "screen", code: result.error, room: "zone" });
+      if (result.error !== "cancelled")
+        this.errors.set("screen", { kind: "screen", code: result.error, room: "zone" });
     }
     this.refresh();
   }

@@ -11,6 +11,7 @@ import type {
   MediaRemoteParticipant,
   MediaRoomCredentials,
   MediaScreenShareMode,
+  MediaScreenShareResult,
   MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
@@ -28,7 +29,9 @@ export interface FakeRemoteInput {
 export interface FakeMediaClientOptions {
   connectError?: MediaClientErrorCode;
   connectDetail?: string;
-  deviceErrors?: Partial<Record<"microphone" | "camera" | "screen", MediaClientErrorCode>>;
+  deviceErrors?: Partial<Record<"microphone" | "camera", MediaClientErrorCode>> & {
+    screen?: MediaClientErrorCode | "cancelled";
+  };
 }
 
 export function colourOf(userId: string): string {
@@ -98,7 +101,7 @@ export class FakeMediaClient implements MediaClient {
   async setScreenShareEnabled(
     enabled: boolean,
     mode: MediaScreenShareMode = "text",
-  ): Promise<MediaClientResult> {
+  ): Promise<MediaScreenShareResult> {
     this.screenShareCalls.push({ enabled, mode });
     if (enabled && this.options.deviceErrors?.screen) {
       return { ok: false, error: this.options.deviceErrors.screen };

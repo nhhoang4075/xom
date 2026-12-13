@@ -28,7 +28,7 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 
 ## Screen sharing (F-MED-05)
 
-- `setScreenShareEnabled(enabled, mode)` uses `screenSharePlanOf` (`"text"` -> 1080p at 15 fps with `contentHint: "detail"`; `"video"` -> 1080p at 30 fps with `contentHint: "motion"`). Stopping from the browser's native banner fires `LocalTrackUnpublished` and notifies `onScreenShareEnded`.
+- `setScreenShareEnabled(enabled, mode)` uses `screenSharePlanOf` (`"text"` -> 1080p at 15 fps with `contentHint: "detail"`; `"video"` -> 1080p at 30 fps with `contentHint: "motion"`). Stopping from the browser's native banner fires `LocalTrackUnpublished` and notifies `onScreenShareEnded`. Closing the browser's picker (`NotAllowedError` without "system" in the message, or `AbortError`, `isScreenPickerCancel`) returns `{ok: false, error: "cancelled"}`; a capture blocked by the operating system (`NotAllowedError` "Permission denied by system") stays `permission_denied`.
 - Subscribing to `screenShare` in `setSubscription` subscribes/unsubscribes `Track.Source.ScreenShare`, and `attachScreenShare` renders the track with `objectFit: "contain"`. `FakeMediaClient` mirrors this with `screenShareCalls`, `stopLocalScreenShare`, and `attachScreenShare`.
 
 ## Testing

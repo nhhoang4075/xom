@@ -8,6 +8,7 @@ import {
   pinSpeaker,
   shareToShow,
   spotlightOf,
+  stripTiles,
 } from "#src/lib/media/video-grid.ts";
 
 const people = (count: number) =>
@@ -108,5 +109,22 @@ describe("video grid layout", () => {
     expect(shareToShow(shares, null)?.userId).toBe("b");
     expect(shareToShow(shares, "a")?.userId).toBe("b");
     expect(shareToShow(shares.slice(0, 1), "a")).toBeNull();
+  });
+
+  test("strip tiles: shares take slots first, the cameras left out are counted as hidden", () => {
+    const people = ["a", "b", "c", "d", "e", "f", "g"].map((userId, i) => ({
+      userId,
+      screenShareActive: i >= 5,
+    }));
+    const ids = (items: readonly { userId: string }[]) => items.map((p) => p.userId);
+    const strip = stripTiles(people, 5);
+    expect(ids(strip.shares)).toEqual(["f", "g"]);
+    expect(ids(strip.cameras)).toEqual(["a", "b", "c"]);
+    expect(strip.hidden).toBe(4);
+    expect(stripTiles(people.slice(0, 3), 5)).toEqual({ shares: [], cameras: people.slice(0, 3), hidden: 0 });
+    const phone = stripTiles(people, 1);
+    expect(ids(phone.shares)).toEqual(["f"]);
+    expect(phone.cameras).toEqual([]);
+    expect(phone.hidden).toBe(7);
   });
 });

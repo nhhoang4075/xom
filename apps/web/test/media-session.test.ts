@@ -693,4 +693,19 @@ describe("screen sharing in a zone (F-MED-05)", () => {
     expect(t.session.getSnapshot().localScreenShare).toBe(false);
     expect(t.session.getSnapshot().canShareScreen).toBe(false);
   });
+
+  test("cancelling the screen picker leaves no error, a blocked capture shows one", async () => {
+    for (const [screen, codes] of [
+      ["cancelled", []],
+      ["permission_denied", ["permission_denied"]],
+    ] as const) {
+      const t = setup({ clientOptions: { deviceErrors: { screen } } });
+      t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN, true));
+      await flush();
+      await t.session.startScreenShare("text");
+      const snapshot = t.session.getSnapshot();
+      expect(snapshot.localScreenShare).toBe(false);
+      expect(snapshot.errors.filter((e) => e.kind === "screen").map((e) => e.code)).toEqual([...codes]);
+    }
+  });
 });

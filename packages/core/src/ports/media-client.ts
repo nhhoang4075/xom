@@ -12,6 +12,8 @@ export type MediaScreenShareMode = (typeof SCREEN_SHARE_MODES)[number];
 
 export type MediaClientResult = { ok: true } | { ok: false; error: MediaClientErrorCode; detail?: string };
 
+export type MediaScreenShareResult = MediaClientResult | { ok: false; error: "cancelled" };
+
 export interface MediaRoomCredentials {
   url: string;
   token: string;
@@ -61,7 +63,7 @@ export interface MediaClient {
   disconnect(): Promise<void>;
   setMicEnabled(enabled: boolean): Promise<MediaClientResult>;
   setCameraEnabled(enabled: boolean): Promise<MediaClientResult>;
-  setScreenShareEnabled(enabled: boolean, mode?: MediaScreenShareMode): Promise<MediaClientResult>;
+  setScreenShareEnabled(enabled: boolean, mode?: MediaScreenShareMode): Promise<MediaScreenShareResult>;
   setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult>;
   setReceiveVideoQuality(quality: MediaReceiveVideoQuality): void;
   setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult>;

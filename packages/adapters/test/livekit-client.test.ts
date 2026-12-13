@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { ConnectionQuality, DisconnectReason, RoomEvent, Track, VideoQuality } from "livekit-client";
-import { cameraPlanOf, LiveKitMediaClient, screenSharePlanOf } from "#src/media/livekit-client.ts";
+import {
+  cameraPlanOf,
+  isScreenPickerCancel,
+  LiveKitMediaClient,
+  screenSharePlanOf,
+} from "#src/media/livekit-client.ts";
 
 const played = new Set<object>();
 const original = globalThis.document;
@@ -244,6 +249,41 @@ describe("LiveKitMediaClient screen sharing (F-MED-05)", () => {
     expect(ended).toBe(0);
     emit(RoomEvent.LocalTrackUnpublished, { source: Track.Source.ScreenShare });
     expect(ended).toBe(1);
+  });
+
+  test("closing the screen picker is a cancel, a block by the system is permission_denied", async () => {
+    expect(isScreenPickerCancel(new DOMException("Permission denied", "NotAllowedError"))).toBe(true);
+    expect(isScreenPickerCancel(new DOMException("The request is not allowed", "NotAllowedError"))).toBe(
+      true,
+    );
+    expect(isScreenPickerCancel(new DOMException("aborted", "AbortError"))).toBe(true);
+    expect(isScreenPickerCancel(new DOMException("Permission denied by system", "NotAllowedError"))).toBe(
+      false,
+    );
+    expect(isScreenPickerCancel(new DOMException("busy", "NotReadableError"))).toBe(false);
+    expect(isScreenPickerCancel("NotAllowedError")).toBe(false);
+
+    const client = new LiveKitMediaClient({
+      onParticipantsChanged: () => {},
+      onDisconnected: () => {},
+      onNetworkChanged: () => {},
+      onDeviceError: () => {},
+    });
+    let failure: unknown = null;
+    Object.defineProperty(roomOf(client), "localParticipant", {
+      value: {
+        setScreenShareEnabled: async () => {
+          throw failure;
+        },
+      },
+    });
+    failure = new DOMException("Permission denied", "NotAllowedError");
+    expect(await client.setScreenShareEnabled(true, "text")).toEqual({ ok: false, error: "cancelled" });
+    failure = new DOMException("Permission denied by system", "NotAllowedError");
+    expect(await client.setScreenShareEnabled(true, "text")).toEqual({
+      ok: false,
+      error: "permission_denied",
+    });
   });
 
   test("setSubscription controls remote ScreenShare track subscription", () => {

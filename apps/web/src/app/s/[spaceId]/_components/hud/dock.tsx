@@ -119,6 +119,7 @@ export function Dock({
   changePositionWaiting = false,
   changePositionError = null,
   changePositionCooldownSeconds = 0,
+  inZone = false,
 }: {
   panel: PanelId | null;
   unread: number;
@@ -131,6 +132,7 @@ export function Dock({
   changePositionWaiting?: boolean;
   changePositionError?: string | null;
   changePositionCooldownSeconds?: number;
+  inZone?: boolean;
 }) {
   const media = useMedia();
   const phone = usePhone();
@@ -255,7 +257,7 @@ export function Dock({
                 trigger={
                   <Button
                     variant="icon"
-                    size={phone ? "lg" : "md"}
+                    size="md"
                     shape="pill"
                     className={styles.button}
                     data-tone={failed("screen") ? "error" : undefined}
@@ -269,8 +271,8 @@ export function Dock({
             </span>
           ) : (
             <DockButton
-              label="Chia sẻ màn hình (chỉ dùng trong phòng)"
-              tooltip="Chia sẻ màn hình (chỉ dùng trong phòng)"
+              label={inZone ? "Chia sẻ màn hình" : "Chia sẻ màn hình (chỉ dùng trong phòng)"}
+              tooltip={inZone ? "Chia sẻ màn hình" : "Chia sẻ màn hình (chỉ dùng trong phòng)"}
               icon={MonitorUp}
               disabled
             />

@@ -151,6 +151,19 @@ describe("Dock", () => {
     expect(html).toMatch(/aria-label="Chia sẻ màn hình[^"]*"[^>]*disabled/);
   });
 
+  test("the disabled share button gives the room reason only outside a room", () => {
+    const outside = withMedia(
+      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
+    );
+    expect(outside).toContain('aria-label="Chia sẻ màn hình (chỉ dùng trong phòng)"');
+    const inside = withMedia(
+      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} inZone />,
+      { activeRoom: "zone", canPublish: false },
+    );
+    expect(inside).not.toContain("chỉ dùng trong phòng");
+    expect(inside).toMatch(/aria-label="Chia sẻ màn hình"[^>]*disabled/);
+  });
+
   test("mic and camera show what is really on and follow canPublish", () => {
     const on = withMedia(
       <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
@@ -292,6 +305,19 @@ describe("VideoStrip", () => {
     expect(html).toContain('aria-label="Thêm 3 người"');
   });
 
+  test("screen shares count toward the 6 tiles, the cameras left out go to +n", () => {
+    const people = Array.from({ length: 8 }, (_, i) =>
+      person(i + 1, i < 2 ? { screenShareOn: true, screenShareActive: true } : {}),
+    );
+    const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, {
+      activeRoom: "zone",
+      participants: people,
+    });
+    expect(html.match(/data-screen-share/g)?.length).toBe(2);
+    expect(html.match(/<figure/g)?.length).toBe(6);
+    expect(html).toContain('aria-label="Thêm 5 người"');
+  });
+
   test("the grid button is enabled and opens the video grid", () => {
     const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />);
     expect(html).toContain('aria-label="Xem lưới"');
@@ -357,6 +383,19 @@ describe("MediaErrorNotice", () => {
     });
     expect(html).toContain("Ứng dụng khác đang dùng camera.");
     expect(html).toContain("Đóng");
+  });
+
+  test("a screen sharing error shows the screen icon, a microphone error the mic icon", () => {
+    const screen = withMedia(<MediaErrorNotice />, {
+      errors: [{ kind: "screen", code: "permission_denied", room: "zone" }],
+    });
+    expect(screen).toContain("Trình duyệt đang chặn chia sẻ màn hình.");
+    expect(screen).toContain("lucide-monitor-off");
+    expect(screen).not.toContain("lucide-mic-off");
+    const mic = withMedia(<MediaErrorNotice />, {
+      errors: [{ kind: "microphone", code: "permission_denied", room: "space" }],
+    });
+    expect(mic).toContain("lucide-mic-off");
   });
 
   test("renders nothing for a room error, which has its own tile", () => {
