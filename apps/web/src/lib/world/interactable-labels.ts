@@ -3,6 +3,6 @@ import type { InteractableFunction } from "@xom/core/sim";
 export const INTERACTABLE_LABELS: Record<InteractableFunction, string> = {
   whiteboard: "Bảng trắng",
   recorder: "Camera",
-  shelf: "Tủ sách",
+  cabinet: "Tủ tài liệu",
   table_tennis: "Chơi bóng bàn",
 };

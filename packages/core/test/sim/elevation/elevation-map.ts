@@ -40,7 +40,7 @@ export const ELEVATION_MAP: MapData = {
   stairs,
   interactables: [
     { interactableKey: "deck-board", function: "whiteboard", shapes: [rect(DECK)], elevation: 1 },
-    { interactableKey: "under-deck-shelf", function: "shelf", shapes: [rect(DECK)] },
+    { interactableKey: "under-deck-cabinet", function: "cabinet", shapes: [rect(DECK)] },
   ],
 };
 

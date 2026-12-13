@@ -50,10 +50,10 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 | Cast a vote | `vote.cast` | ◐ | ◐ | ◐ | ❌ | Account ≥ 3 days, on the list fixed when the vote opened |
 | Place, move, store, upgrade items | `item.place` `item.move` `item.store` `item.upgrade` | ✅ | ✅ | ❌ | ❌ | Document cabinet, calendar board: can be moved, not stored/deleted |
 | Turn on the recorder | `recorder.start` | ◐ | ◐ | ◐ | ❌ | Everyone in the zone agrees; a member must be the event host |
-| View a file | `file.view` | ◐ | ◐ | ◐ | ◐ | Shelf files of a private zone: same as the permission to enter the zone |
-| Upload a file | `file.upload` | ✅ | ✅ | ◐ | ❌ | Shelf of a private zone: has permission to enter the zone |
+| View a file | `file.view` | ✅ | ✅ | ✅ | ✅ | |
+| Upload a file | `file.upload` | ✅ | ✅ | ✅ | ❌ | |
 | Delete a file | `file.delete` | ✅ | ✅ | ◐ | ❌ | Own files |
-| Pin a file on the wall, hide a reported file | `file.pin` `file.hide` | ✅ | ✅ | ❌ | ❌ | |
+| Hide a reported file | `file.hide` | ✅ | ✅ | ❌ | ❌ | |
 | Restore a deleted file, see the trash | `file.restore` | ✅ | ✅ | ❌ | ❌ | Within 30 days of deletion (§4.9) |
 | View an event | `meetup.view` | ✅ | ✅ | ◐ | ◐ | Private event (`invited`): host and invitees; others only see a "Sự kiện riêng" (Private event) block + the time (proposed) |
 | Create an event | `meetup.create` | ✅ | ✅ | ✅ | ❌ | |
@@ -200,7 +200,7 @@ The level is only for display on the profile, it unlocks no features.
 
 | Axis | Computation |
 |---|---|
-| Utility | Σ by **function** (each function counted once, taking the item with the highest score). Shelf: +2 per upgrade level |
+| Utility | Σ by **function** (each function counted once, taking the item with the highest score) |
 | Scenery | Σ `scenery` of every placed item, each `itemKey` counted at most 3 copies |
 
 | Stars | Total ≥ | Weaker axis ≥ |
@@ -211,7 +211,7 @@ The level is only for display on the profile, it unlocks no features.
 | 4 | 50 | 15 |
 | 5 | 75 | 25 |
 
-A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 → 1 star. 5 stars need both functional items (≥ 25 utility: add a shelf, radio, projector, hall of fame board) and varied decoration.
+A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 → 1 star. 5 stars need both functional items (≥ 25 utility: add a radio, projector, hall of fame board) and varied decoration.
 
 ### 3.8 Buying items
 
@@ -219,12 +219,11 @@ A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 �
 |---|---|
 | Who buys from the fund | Owner/Admin, items ≤ 500 Xu, direct purchase |
 | Items > 500 Xu | Must go through a vote (§3.9), even for the Owner |
-| The fund may only be spent on | The xóm's items (`space_items`), shelf upgrades, recorder fees, construction projects. No withdrawal to a personal wallet |
+| The fund may only be spent on | The xóm's items (`space_items`), recorder fees, construction projects. No withdrawal to a personal wallet |
 | A personal wallet may only be spent on | Wearables (`user_items`), contributing to the fund |
 | Checks before buying (`checkPurchase`) | the item exists and is on sale → xóm level ≥ `minSpaceLevel` → a `zoneOnly` item must be placed in a zone → an item slot is free → `perSpace`/`perZone` limits → number of whiteboards for the level → enough in the fund (equal to the price can still buy) |
 | One transaction | Lock the fund wallet `FOR UPDATE` → write the `purchase` ledger entry → subtract the balance → create `space_items` → commit → emit `item.purchased` |
 | Idempotency | Header `Idempotency-Key` (a UUID the client generates for each press) → `purchase:{key}`; resending the same key returns the old result |
-| Shelf upgrades | Level 2: 300 Xu, level 3: 600 Xu (`shelfUpgradePrice`); ≤ 500 so bought directly |
 | Recorder | 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
 
 ### 3.9 Voting
@@ -343,7 +342,7 @@ The state is derived from the time, no separate column is stored (proposed `Meet
 | Attendance (`Attendance`) | In the hosting zone ≥ min(10 minutes, 50% of the duration) during the event time (proposed); without a zone reservation attendance is not counted |
 | On time | Answered "Tham gia" (Attending) and the first entry into the zone within [−10 minutes, +5 minutes] around `startsAt` (proposed) → +5 Xu |
 | Host reward | ≥ 5 people attended not counting the host → +30 Xu, 2 times/week |
-| After `ended` | Attendance list, minutes, attached files (linked to the zone's shelf), draft recap |
+| After `ended` | Attendance list, minutes, attached files (in the document cabinet), draft recap |
 | Cancellation | Notify people who answered; past occurrences are not affected |
 | Room name | An event does **not** rename the zone |
 
@@ -409,14 +408,12 @@ Rotation (A, B stay the whole time; C leaves, D enters at the same moment) is st
 |---|---|
 | Types | PDF, images (png, jpg, gif, webp), docx/pptx/xlsx, txt/md, zip; check extension + magic bytes |
 | Size | 25 MB/file; 1 GB/xóm (level ≥ 3: 3 GB), counting soft-deleted files not yet cleaned |
-| Cabinet (`zone_id IS NULL`) | Every member views, uploads; free folders + "Từ chat" (From chat) |
-| Shelf (`zone_id`) | Follows the permission to enter the zone; capacity at level 1/2/3: 20 / 60 / unlimited; pins 0/3/3; level 3 projects PDFs |
+| Cabinet | Every file of the xóm; every member views, uploads; free folders + "Từ chat" (From chat) |
 | Upload | Presigned PUT 5 minutes → `complete` → the API checks the real size → write `files` → `files:changed` |
 | Download | A GET URL signed for 5 minutes (proposed) after the permission check; `Content-Disposition: attachment` except PDF and images; domain `files.xom.app` |
 | Opening a file | Write `file_opens (file_id, user_id)` the first time, no duplicate counting; the uploader does not count |
 | Deletion | Soft (`deleted_at`) for 30 days, Owner/Admin can restore; a job cleans R2 after 30 days |
 | Reports | Owner/Admin hide immediately; 3 reports from 3 people → hidden automatically pending review (proposed) |
-| Shelf stored/deleted | The files on the shelf move into the cabinet, folder "Từ kệ <tên phòng>" (From the shelf, with the room name) (proposed) |
 
 ### 4.10 Chat
 
@@ -595,7 +592,6 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | `note_board` | Bảng ghi chú | `note_board` | 60 | 1×1 | wall | 1 | 2 | 0 | ✅ | 2/zone | P0 |
 | `cabinet` | Tủ tài liệu | `cabinet` | not sold | 2×1 | floor | 1 | 3 | 0 | ✅ (cannot be deleted) | 1/space | P0 |
 | `calendar` | Tấm lịch | `calendar` | not sold | 1×1 | wall | 1 | 2 | 0 | ✅ (cannot be deleted) | 1/space | P1 |
-| `shelf` | Kệ tài liệu | `shelf` | 150 (+300, +600) | 2×1 | floor, in a zone | 1 | 4 (+2/level) | 1 | | 1/zone | P0 |
 | `radio` | Radio lofi | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | | 1/zone | P1 |
 | `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | wall | 1 | 3 | 2 | | 1/space | P1 |
 | `projector` | Máy chiếu | `projector` | 300 | 3×1 | wall, in a zone | 1 | 6 | 0 | | 1/zone | P1 |
@@ -621,7 +617,7 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | Days, weeks by time zone | `rules/time.ts`: `dayIndex(t, tz)`, `dayKey(t, tz)`, `weekIndex(t, tz)`, `splitByDay(from, to, tz)` (uses `Intl`, correct even on daylight saving transition days) |
 | Reward table, caps, fund split | `rules/economy.ts`: `REWARD_RULES`, `focusReward`, `focusXuForDayMinutes`, `fundShare`, `splitReward`, `applyDailyCap`, `withinCountLimit`, `isNewAccount`, `rewardIdempotencyKey` |
 | Levels, stars | `rules/progression.ts`: `userLevel`, `xpForLevel`, `SPACE_LEVELS`, `spaceLevel`, `contributedToNextLevel`, `spaceStars` |
-| Purchase, voting | `rules/purchase.ts`: `requiresVote`, `votesNeeded`, `voteOutcome`, `checkPurchase`, `shelfUpgradePrice`, `SHELF_CAPACITY`, `recorderCharge` |
+| Purchase, voting | `rules/purchase.ts`: `requiresVote`, `votesNeeded`, `voteOutcome`, `checkPurchase`, `recorderCharge` |
 | Focus sessions, rhythm, garden | `rules/focus.ts`: `startFocus`, `focusApply`, `focusAdvance`, `focusNextDeadline`, `rhythmPhaseAt`, `workMsBetween`, `focusMinutesByDay`, `treeOutcome`, `zoneRhythmShouldStop` |
 | Streak | `rules/streak.ts`: `dayQualifies`, `applyStreakDay`, `displayedStreak`, `streakReward` |
 | Participants of a xóm quest | `rules/quest.ts`: `questParticipants` |

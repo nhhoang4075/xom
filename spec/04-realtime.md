@@ -205,7 +205,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `quest:progressed` | `questId, progress, target, completed` | user or whole space | 1/5 seconds per quest |
 | `space:level_changed` | `spaceLevel` | whole space | |
 | `wallet:changed` | `owner, ownerId, currency, balance, delta, reason, ledgerEntryId` | user (personal wallet) / whole space (fund) | |
-| `files:changed` | `zoneId, fileId, change` | cabinet: whole space; shelf: people who can enter the zone | |
+| `files:changed` | `zoneId, fileId, change` | whole space | `zoneId` is always empty |
 | `meetup:starting` | `meetup` | people who answered yes/maybe and are online | 1 time, 10 minutes before |
 | `meetup:started` / `meetup:ended` | `meetup` / `meetupId, zoneId` | whole space | |
 | `thanks:given` | `thanksId, fromUserId, toUserId, fileId` | the two people + people in the same zone | |
@@ -229,7 +229,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 1. The client only sends `avatar:move`. `SpaceSim` sees the avatar step across the zone boundary.
 2. Not allowed in (`private` and not in `zone_access` (postponed), locked, reserved for a private event, or recording and the person has not agreed to this recording, §11a): the boundary becomes a wall, send `zone:blocked {reason, canKnock}`.
 3. Allowed in: world writes `zone_visits`, emits BusEvent `zone.entered`, then sends in order:
-   - `zone:entered` to the whole space (the copy for the person entering has `context`: shared rhythm, shelf summary, ongoing event, people asking to enter);
+   - `zone:entered` to the whole space (the copy for the person entering has `context`: shared rhythm, ongoing event, people asking to enter);
    - `chat:history` (50 latest messages from the last 24 hours) to the person entering;
    - `media:granted` for `zone-{zoneId}` (`canPublish = false` if the zone is `quiet`, or `stage` and not on the stage).
 4. Leaving the zone: `zone:left` to the whole space, `media:revoked {reason: left_zone}` to the person leaving, BusEvent `zone.left`; the client returns to the media room `space-{spaceId}` (proximity).
@@ -318,11 +318,10 @@ Unexpected disconnect pauses play for up to 30 seconds. Rejoining the same space
 | Buying an item | REST `POST /v1/spaces/:spaceId/purchases` (Idempotency-Key) → api writes the ledger + `space_items`, emits `item.purchased` (+ `wallet.changed`) → world sends `item:placed` and `wallet:changed` (fund) to the whole space |
 | Moving/storing an item | REST → `item.moved` / `item.removed` → `item:moved` / `item:removed`. World updates the collisions of `SpaceSim` |
 | Radio, projector | `item:set_state {spaceItemId, state}` → `item:state_changed`. Radio: `startedAt` so every client plays in sync; projector: `fileId`, `page`. The state is stored in `space_items.state`, written by world (`03-architecture.md`) |
-| Shelf upgrade | REST → `item.upgraded` → `item:state_changed {state.function: shelf, level}` |
 | Opening an area | Contribute Xu over REST `POST /v1/quests/:questId/contributions` → `build.contributed`; worker adds progress (including the activity goals from other BusEvents). **All** goals met: worker writes `space_areas`, emits `area.unlocked` → world reloads collisions, sends `area:unlocked` (remove the blocking wall, fireworks). There is no manual "claim reward" step |
 | Quests | Worker emits `quest.progressed` → `quest:progressed` (batched 1/5 seconds) |
 | Wallet | Worker/api emit `wallet.changed` → `wallet:changed` |
-| Documents | `file.added` / `file.removed` / `file.pinned` / `file.unpinned` → `files:changed {zoneId, fileId, change}`; the client reloads the list over REST |
+| Documents | `file.added` / `file.removed` → `files:changed {zoneId, fileId, change}`; the client reloads the list over REST |
 | Events | Reminder job → `meetup.reminded` → `meetup:starting` ("Đi tới" (Go to) button: the client finds the path itself and sends `avatar:move`). At start time: `meetup.started` → `meetup:started` (sign on the map); at end time: `meetup:ended` |
 | Thanks | `thanks:send` → ack (`refId = thanksId`) + `thanks:given`; emits `thanks.sent`, worker adds 3 Xu per the rules (the two were in the same zone within the last 5 minutes, cap receive 10 / give 5 per day) |
 | Notifications | Worker writes `notifications`, emits `notification.created` → `notification:created` |
@@ -374,7 +373,7 @@ Minh (outside)          world                    An (in the zone)
 |---|---|
 | world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
 | collab | `collab.contributed` |
-| api | `focus.confirmed`, `file.added`, `file.opened`, `file.removed`, `file.pinned`, `file.unpinned`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `recording.egress_ended` |
+| api | `focus.confirmed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `recording.egress_ended` |
 | worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created` |
 
 `thanks.sent` is emitted only by world (thanks need to know who is in the same zone, so there is only the `thanks:send` path); `wallet.changed` is emitted by both api (purchases, fund contributions) and worker (rewards).

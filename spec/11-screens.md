@@ -160,7 +160,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 | Wallet and notifications | Top right | Xu wallet chip, theme switch, bell, profile photo (menu: profile, look, status, settings, sign out) | "+5 Xu" flies out of the wallet chip |
 | Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + | Hidden with the rest of the HUD (key H or "Ẩn giao diện" in the dock menu) |
 | Dock | Bottom middle | Mic, camera, screen share, emote · focus · chat, people, document cabinet, calendar, shop, "Thêm" (More) (xóm fund, edit items, device settings) | Unread badge on the chat icon |
-| Right panel | Right | One of: Chat · Người (People) · Tủ tài liệu (Document cabinet) · Kệ tài liệu (Document shelf) · Lịch (Calendar) · Cửa hàng (Shop) · Quỹ xóm (Xóm fund) · Ví (Wallet) | Entering a room with a shelf: the shelf opens by itself (collapsed) |
+| Right panel | Right | One of: Chat · Người (People) · Tủ tài liệu (Document cabinet) · Lịch (Calendar) · Cửa hàng (Shop) · Quỹ xóm (Xóm fund) · Ví (Wallet) | |
 | Overlay | Full screen | Whiteboard, note, video grid view (S11b), enlarged screen share | For the whiteboard and the note the video strip shrinks into a column in the right corner; while the video grid is open the strip is hidden, because the grid replaces it |
 
 **By zoom level** (`12-world.md` §3.1): near: full HUD; mid: video strip unchanged, video tiles on the map become speaking dots; overview: HUD unchanged, the map shows room labels "🎥 4", padlocks, event signs; the button "Về chỗ tôi" (Back to me) replaces "Xem toàn cảnh" (Overview).
@@ -171,8 +171,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 |---|---|---|
 | **Chat** (F-CHT-01…06) | Channel picker: Phòng (Room) · Xóm (Whole xóm) · Trực tiếp (Direct messages). Message list, composer (Enter sends, Shift+Enter new line), attach files (saved into the document cabinet, folder "Từ chat" (From chat)) | Outside a room: the Room channel is off. Entering a room: shows the 50 latest messages within 24 hours, divider "Tin trước khi bạn vào" (Messages before you joined). Quiet room: the composer says "Phòng yên lặng: chỉ chat" (Quiet room: chat only) |
 | **Người** (People) (F-WLD-15, F-ECO-08, F-MED-12, F-ADM-05) | Grouped by where they are: meeting room (5), lobby (3), not in the xóm. Each row: photo, name, status, role, actions (Đi tới (Go to), Nhắn tin (Message), Cảm ơn (Thank), Theo dõi (Follow); admins: Tắt mic (Mute), Mời ra (Remove)) as icon buttons with a tooltip, on one line | Search by name. Guests have the label "Khách" (Guest) |
-| **Tủ tài liệu** (Document cabinet) (F-FIL-01, F-FIL-04) | Folders (Từ chat (From chat), …), document list, search by name, "Tải lên" (Upload), capacity "320 MB / 1 GB" | Drag and drop files into the panel. Too large: "Tệp lớn hơn 25 MB" (File larger than the limit) |
-| **Kệ tài liệu** (Document shelf) (F-FIL-02, F-FIL-03) | "Kệ Phòng Giải tích · 12 tài liệu" (Shelf of the calculus room, with its document count), shelf level, pin (level 2), "Chiếu lên máy chiếu" (Show on projector) (level 3), "Nâng cấp kệ" (Upgrade shelf) (admins) | Room without a shelf: "Phòng này chưa có kệ. Mua kệ bằng quỹ xóm (150 Xu)" (This room has no shelf yet. Buy one with the xóm fund) (only admins see the button) |
+| **Tủ tài liệu** (Document cabinet) (F-FIL-01, F-FIL-04) | Folders (Từ chat (From chat), …), document list, search by name, "Tải lên" (Upload), capacity as a bar with "320 MB / 1 GB" under it. Opened from the dock or by pressing E at the cabinet (in `team_office` also at the meeting room A bookshelf) | Drag and drop files into the panel. Too large: "Tệp lớn hơn 25 MB" (File larger than the limit) |
 | **Lịch** (Calendar) (F-CAL-01, F-CAL-07) | This week as a list by day; "Tạo sự kiện" (Create event); `.ics` link | Empty: "Chưa có sự kiện nào tuần này" (No events this week) |
 | **Phiên tập trung + nhịp chung** (Focus session + shared rhythm) (F-FOC-01…04) | Dock button "Bắt đầu tập trung" (Start focusing) → choose a rhythm (Tự do (Free) · 25/5 · 50/10). In a room with a shared rhythm: chip "Phòng đang theo nhịp 50/10, còn 23 phút" (The room is following this rhythm, with the time left) + "Nhập nhịp" (Join rhythm) | Check-in at ~60 minutes: small card "Vẫn đang tập trung chứ?" (Still focusing?) + "Vẫn đang" (Still am). End: "Phiên 1 giờ 15 phút · +15 Xu · một cây mới trong vườn" (Session length · Xu earned · a new tree in the garden) |
 | **Ví** (Wallet) (F-ECO-01, F-ECO-02) | Balance, level + XP, 10 latest ledger lines, "Góp vào quỹ xóm" (Contribute to the xóm fund) | |
@@ -220,7 +219,7 @@ Design: `design/ui-screens.html`, section "Trong xóm", boards "S11b".
 
 ### S12 · Event (view)
 
-Panel inside the xóm or a separate page: kind chip (meeting / work / fun / other), name, time, repetition, hosting room ("Đi tới" (Go to)), host, description, reply (Tham gia · Có thể · Không (Attending · Maybe · No)), list of replies, comments. Ongoing: label "Đang diễn ra" (Ongoing) + number of people present. Finished: minutes (note), attached documents (linked to the room's shelf), attendance list.
+Panel inside the xóm or a separate page: kind chip (meeting / work / fun / other), name, time, repetition, hosting room ("Đi tới" (Go to)), host, description, reply (Tham gia · Có thể · Không (Attending · Maybe · No)), list of replies, comments. Ongoing: label "Đang diễn ra" (Ongoing) + number of people present. Finished: minutes (note), attached documents (in the document cabinet), attendance list.
 
 ### S13 · Create / edit event
 
@@ -318,12 +317,12 @@ Rule: full onboarding is not required before entering; remind to create a charac
 5. While it happens: event sign on the map, room chip "Đang có lịch: Workshop Git" (Scheduled now: the Git workshop); the shared rhythm and the minutes note turn on by themselves if chosen.
 6. After: draft recap for the host (S16).
 
-### L5 · Uploading a document to a shelf · F-FIL-02, F-FIL-06
+### L5 · Uploading a document to the cabinet · F-FIL-01
 
-1. Step into the calculus room → the shelf panel opens by itself, collapsed "Kệ Phòng Giải tích · 12 tài liệu" (Shelf of the calculus room, with its document count).
+1. Press E at the cabinet (in `team_office` also at the meeting room A bookshelf), or "Tủ tài liệu" in the dock → the Tủ tài liệu panel opens.
 2. Drag a file into the panel (or "Tải lên" (Upload)) → the document row has a progress bar.
-3. Done: "Đã thêm vào kệ" (Added to the shelf); the shelf sprite on the map changes state if it passes a fill threshold.
-4. Errors: wrong file type ("Xóm nhận PDF, ảnh, Word, PowerPoint, Excel, văn bản, zip" (Xóm accepts these file types)), too large, shelf full ("Kệ cấp 1 đã đủ 20 tài liệu. Nâng cấp kệ hoặc dùng tủ tài liệu" (This shelf level is full. Upgrade the shelf or use the document cabinet)).
+3. Done: the document appears in the list and the capacity bar grows.
+4. Errors: wrong file type ("Xóm nhận PDF, ảnh, Word, PowerPoint, Excel, văn bản, zip" (Xóm accepts these file types)), too large, the xóm's capacity is used up.
 5. Later: 3 other people open it within 7 days → "+5 Xu · tài liệu được chia sẻ" (Xu earned · document shared) at the wallet chip.
 
 ### L6 · Buying an item with the fund (with a vote) · F-ECO-04, F-ECO-05, F-ECO-06
@@ -395,3 +394,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 09/12/2026 | 1.2 | S6: a non-member of an `open` xóm gets a "Tham gia" button next to "Vào xem"; an `approval` xóm shows "Cần được duyệt" (approved by the project owner, see `_decisions.md`) |
 | 12/12/2026 | 1.3 | S5: "Nhắn tin" uses the most recent shared space and is disabled when none is shared (coordinator decision, see `_decisions.md`) |
 | 12/12/2026 | 1.4 | S10: clarified that retry reconnects the active media room |
+| 13/12/2026 | 1.5 | S9: the document shelf panel is removed; the cabinet capacity is a bar and the cabinet also opens with E; L5 uploads to the cabinet (decided by the project owner, see `_decisions.md`) |
