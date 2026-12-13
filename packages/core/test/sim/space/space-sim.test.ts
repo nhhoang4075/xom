@@ -1202,6 +1202,39 @@ describe("chat", () => {
   });
 });
 
+describe("emotes (F-WLD-12)", () => {
+  test("a listed key is shown to the whole space", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 3 });
+    h.join(MINH, { tx: 6, ty: 3 });
+    for (const emoteKey of ["wave", "heart", "laugh", "thumbs_up", "thumbs_down", "party"]) {
+      const shown = ofType(h.sim.handle(AN, { type: "emote:send", emoteKey }, h.now).out, "emote:shown");
+      expect(shown).toHaveLength(1);
+      expect(shown[0]?.to).toEqual({ kind: "space" });
+      expect(shown[0]?.message).toEqual({ type: "emote:shown", userId: AN, emoteKey, t: h.now });
+    }
+  });
+
+  test.each(["dance", "raise_hand", "clap"])(
+    "%s is rejected with validation_failed and shown to nobody",
+    (emoteKey) => {
+      const h = new Harness();
+      h.join(AN, { tx: 3, ty: 3 });
+      const out = h.sim.handle(AN, { type: "emote:send", emoteKey }, h.now).out;
+      expect(ofType(out, "emote:shown")).toHaveLength(0);
+      const rejected = ofType(out, "message:rejected");
+      expect(rejected).toHaveLength(1);
+      expect(rejected[0]?.to).toEqual({ kind: "users", userIds: [AN] });
+      expect(rejected[0]?.message).toMatchObject({ refType: "emote:send", code: "validation_failed" });
+    },
+  );
+
+  test("an avatar that is not in the space gets nothing", () => {
+    const h = new Harness();
+    expect(h.sim.handle(AN, { type: "emote:send", emoteKey: "wave" }, h.now).out).toHaveLength(0);
+  });
+});
+
 describe("handle (dispatcher)", () => {
   test("dispatches avatar:move, presence:set, emote:send, chat:send, space:leave", () => {
     const h = new Harness();
