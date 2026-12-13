@@ -1139,7 +1139,6 @@ components:
             - dm
         text:
           type: string
-          minLength: 1
           maxLength: 2000
         mentions:
           maxItems: 10
@@ -1163,7 +1162,7 @@ components:
         - clientMsgId
         - channel
         - text
-      description: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
+      description: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
     ChatSentBusEvent:
       type: object
       properties:
@@ -10639,7 +10638,7 @@ components:
     ChatSend:
       name: chat:send
       title: chat:send
-      summary: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
+      summary: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatSendMessage"

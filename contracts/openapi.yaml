@@ -1193,6 +1193,45 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/files/{fileId}/chat-image":
+    get:
+      operationId: getChatImage
+      tags:
+        - files
+      summary: Short-lived inline URL for a chat image
+      description: "Minimum permission: can view the cabinet that holds the chat image.\n\nDoes not record a file open or publish file.opened."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadUrl"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/files/{fileId}/pin":
     put:
       operationId: pinFile
@@ -6863,7 +6902,6 @@ components:
             - dm
         text:
           type: string
-          minLength: 1
           maxLength: 2000
         mentions:
           maxItems: 10
@@ -6887,7 +6925,7 @@ components:
         - clientMsgId
         - channel
         - text
-      description: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
+      description: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
     ChatSentBusEvent:
       type: object
       properties:

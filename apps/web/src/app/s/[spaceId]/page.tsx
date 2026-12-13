@@ -697,10 +697,18 @@ export default function SpacePage() {
                   onSendDm={(toUserId, text, clientMsgId) =>
                     clientRef.current?.dm(toUserId, text, clientMsgId) ?? false
                   }
-                  onSend={(ch, text, mentions, mentionAll) => {
-                    const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll);
+                  onSend={(ch, text, mentions, mentionAll, fileId) => {
+                    const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll, fileId);
                     if (!clientMsgId) return false;
-                    model.addPendingChat(clientMsgId, ch, text, Date.now(), mentions, mentionAll);
+                    model.addPendingChat(
+                      clientMsgId,
+                      ch,
+                      text,
+                      Date.now(),
+                      mentions,
+                      mentionAll,
+                      fileId ?? null,
+                    );
                     rerender();
                     return true;
                   }}
@@ -714,6 +722,7 @@ export default function SpacePage() {
                       failed.text,
                       failed.mentions,
                       failed.mentionAll,
+                      failed.fileId ?? undefined,
                     );
                     if (!clientMsgId) return;
                     if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();

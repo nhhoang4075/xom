@@ -113,7 +113,9 @@ export class WorldClient {
     text: string,
     mentions: readonly string[] = [],
     mentionAll = false,
+    fileId?: string,
   ): string | null {
+    if (fileId && (!this.joined || this.ws?.readyState !== WebSocket.OPEN)) return null;
     const clientMsgId = crypto.randomUUID();
     const msg = {
       type: "chat:send" as const,
@@ -122,6 +124,7 @@ export class WorldClient {
       text,
       ...(mentions.length > 0 ? { mentions: [...mentions] } : {}),
       ...(mentionAll ? { mentionAll: true } : {}),
+      ...(fileId ? { fileId } : {}),
     };
     if (frame(msg).byteLength > MAX_CLIENT_FRAME_BYTES) return null;
     this.send(msg);
