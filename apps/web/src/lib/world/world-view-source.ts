@@ -12,14 +12,14 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
       model.advance(now);
       return [...model.avatars.values()].map((a) => {
         const { x, y } = model.positionOf(a, now);
-        const { dir, moving } = model.poseOf(a);
+        const { dir, moving } = model.poseOf(a, now);
         return {
           shortId: a.shortId,
           userId: a.userId,
           displayName: a.displayName,
           x,
           y,
-          elevation: model.elevationOf(a),
+          elevation: model.elevationOf(a, now),
           dir,
           isSelf: a.shortId === model.selfShortId,
           look: a.look,

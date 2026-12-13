@@ -24,6 +24,7 @@ export function ChatPanel({
   dmStore,
   onSend,
   onSendDm,
+  onRetry,
   zoneName,
   visible,
   directTarget,
@@ -34,8 +35,14 @@ export function ChatPanel({
   model: WorldModel;
   members: Member[];
   dmStore: DmThreadStore;
-  onSend: (channel: "space" | "zone", text: string, mentions: readonly string[], mentionAll: boolean) => void;
+  onSend: (
+    channel: "space" | "zone",
+    text: string,
+    mentions: readonly string[],
+    mentionAll: boolean,
+  ) => boolean;
   onSendDm: (toUserId: string, text: string, clientMsgId: string) => boolean;
+  onRetry: (clientMsgId: string) => void;
   zoneName: string | undefined;
   visible: boolean;
   directTarget: { user: UserSummary; nonce: number } | null;
@@ -49,6 +56,7 @@ export function ChatPanel({
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
+  const [sendError, setSendError] = useState<string | null>(null);
   useEffect(() => {
     if (directTarget) setTab("direct");
   }, [directTarget]);
@@ -97,6 +105,9 @@ export function ChatPanel({
   );
   const nameOf = (ids: readonly string[]) =>
     ids.map((id) => names.get(id)).filter((name): name is string => name !== undefined);
+  const pendingShown = model.pendingChat.filter((c) =>
+    channel === "zone" ? c.channel === "zone" && c.zoneId === zoneId : c.channel === "space",
+  );
   const seen = new Set<string>();
   const combined: ChatListMessage[] = [];
   for (const item of history) {
@@ -127,6 +138,23 @@ export function ChatPanel({
       deleted: deletedIds.has(c.chatMessageId),
       mentionNames: nameOf(c.mentions),
       mentionAll: c.mentionAll,
+    });
+  }
+  for (const pending of pendingShown) {
+    combined.push({
+      id: `pending:${pending.clientMsgId}`,
+      senderId: pending.senderId,
+      senderName: names.get(pending.senderId) ?? "Bạn",
+      senderPhotoKey: photos.get(pending.senderId) ?? null,
+      text: pending.text,
+      sentAt: pending.createdAt,
+      canDelete: false,
+      mentionNames: nameOf(pending.mentions),
+      mentionAll: pending.mentionAll,
+      sendStatus:
+        pending.status === "sending"
+          ? { kind: "sending" }
+          : { kind: "failed", onRetry: () => onRetry(pending.clientMsgId) },
     });
   }
 
@@ -167,7 +195,11 @@ export function ChatPanel({
     const t = text.trim();
     if (!t) return;
     lastSentAll.current = mentionAll;
-    onSend(channel, t, mentions, mentionAll);
+    if (!onSend(channel, t, mentions, mentionAll)) {
+      setSendError("Tin nhắn quá dài. Hãy rút ngắn trước khi gửi.");
+      return;
+    }
+    setSendError(null);
     setText("");
   }
 
@@ -217,6 +249,7 @@ export function ChatPanel({
               {formatChatError(rejected, channel, { mentionAll: lastSentAll.current })}
             </p>
           ) : null}
+          {sendError ? <p className={styles.error}>{sendError}</p> : null}
           <ChatComposer
             value={text}
             onChange={setText}
