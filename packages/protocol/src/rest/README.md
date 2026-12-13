@@ -12,7 +12,7 @@ Purpose: the REST contract for `apps/api`. Each endpoint is declared once with `
 | `users.ts` | auth, me, profile, look, settings, follows, photo reads, JWKS, connection tokens |
 | `spaces.ts` | spaces, zones, members, invites, bans, items, purchases, votes, wallets, fund, quests, stats (still has its comments: an open teammate PR touches it) |
 | `activity.ts` | files, chat, collab docs, meetups, focus, streak, tree, guestbook, media tokens, recordings, thanks |
-| `social.ts` | posts, recap drafts, comments, reactions, notifications, push, search, reports |
+| `social.ts` | posts, recap drafts, comments, reactions, notifications, `WebPushPayload`, push subscriptions, search, reports |
 
 ## Constants (`index.ts`)
 

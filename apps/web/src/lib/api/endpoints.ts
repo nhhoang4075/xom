@@ -24,6 +24,7 @@ import type {
   PhotoUploadRequest,
   PhotoUploadResponse,
   Profile,
+  PushSubscriptionRequest,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
   Space,
@@ -161,6 +162,10 @@ export const api = {
   unreadNotificationCount: () => request<{ unreadCount: number }>("GET", "/notifications/unread-count"),
   markNotificationsRead: (body: MarkNotificationsReadRequest) =>
     request<void>("POST", "/notifications/read", body),
+  registerPushSubscription: (body: PushSubscriptionRequest) =>
+    request<void>("POST", "/push-subscriptions", body),
+  deletePushSubscription: (endpoint: string) =>
+    request<void>("DELETE", `/push-subscriptions?endpoint=${encodeURIComponent(endpoint)}`),
   follow: (targetKind: "user" | "space", targetId: string) =>
     request<void>("POST", "/follows", { targetKind, targetId }),
   unfollow: (targetKind: "user" | "space", targetId: string) =>

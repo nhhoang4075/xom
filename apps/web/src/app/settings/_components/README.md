@@ -15,7 +15,7 @@ Parts of the settings screens (S18). Account sections save through the optimisti
 | `avatar-editor.tsx` | `AvatarEditor`: choose, crop, preview, upload and remove the profile photo. |
 | `profile-form.tsx` | `ProfileForm`: display name, handle and bio, saved with a button. |
 | `appearance-section.tsx` | `AppearanceSection`: theme, language, time zone and reduced motion. |
-| `notifications-section.tsx` | `NotificationsSection`: the kind x channel table of switches. |
+| `notifications-section.tsx` | `NotificationsSection`: the kind x channel table of switches, including browser Web Push setup. |
 | `privacy-section.tsx` | `PrivacySection`: who may send direct messages, who sees online status, "đang tập trung" and recaps ("Sắp có"). |
 | `focus-section.tsx` | `FocusSection`: default rhythm, replies by push, microphone at break, joining a shared rhythm ("Sắp có"). |
 | `display-section.tsx` | `DisplaySection`: chat bubbles and character names on the map. |

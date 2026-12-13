@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "WebPushPayload.json",
+  "type": "object",
+  "properties": {
+    "pushDeliveryId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "followed",
+        "post_commented",
+        "post_reacted",
+        "comment_replied",
+        "thanks_received",
+        "reward_granted",
+        "quest_completed",
+        "area_unlocked",
+        "vote_opened",
+        "vote_closed",
+        "meetup_invited",
+        "meetup_starting",
+        "meetup_commented",
+        "space_invited",
+        "member_joined",
+        "recap_ready",
+        "streak_at_risk",
+        "focus_check",
+        "chat_dm",
+        "report_resolved",
+        "knock",
+        "mention",
+        "weekly_digest"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "pushDeliveryId",
+    "kind",
+    "title",
+    "body",
+    "url",
+    "data"
+  ]
+}

@@ -125,6 +125,18 @@ export const Notification = named(
   }),
 );
 export type Notification = z.output<typeof Notification>;
+export const WebPushPayload = named(
+  "WebPushPayload",
+  z.object({
+    pushDeliveryId: z.string().min(1),
+    kind: z.enum(NOTIFICATION_KINDS),
+    title: z.string(),
+    body: z.string(),
+    url: z.string(),
+    data: z.record(z.string(), z.unknown()),
+  }),
+);
+export type WebPushPayload = z.output<typeof WebPushPayload>;
 export const MarkNotificationsReadRequest = named(
   "MarkNotificationsReadRequest",
   z.union([z.object({ notificationIds: z.array(Id).min(1).max(100) }), z.object({ all: z.literal(true) })]),

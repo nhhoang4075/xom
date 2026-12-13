@@ -43,6 +43,13 @@
   line-height: var(--xom-text-xs-lh);
 }
 
+.pushMessage {
+  margin: var(--xom-space-3) 0 0;
+  color: var(--xom-color-text-subtle);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
 @media (max-width: 639px) {
   .row {
     grid-template-columns: 1fr repeat(3, 56px);

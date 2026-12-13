@@ -12,6 +12,7 @@ React hooks shared by several routes.
 | `use-dm-send.ts` | `useDmSend`: optimistic DM sends serialized per thread; waits for `message:acked` or retains `message:rejected` entries for retry. |
 | `use-dm-threads.ts` | Loads paginated DM thread lists and message history from REST, merging each page into `DmThreadStore`. |
 | `use-account-settings.ts` | `useAccountSettings`: the account `UserSettings` with a partial optimistic save (toast "Đã lưu") and a load error text. |
+| `use-web-push.ts` | `useWebPush`: browser support/status detection, user-initiated subscription and server-backed unsubscribe. |
 | `use-stored-state.ts` | `useStoredState(key, schema, fallback, area)`: state kept on this machine (spec/10-ui.md section 6.4). The first render gives the fallback, storage is read afterwards. |
 | `use-media-query.ts` | `useMediaQuery`, `usePhone` (`max-width: 767px`); false on the server. |
 | `use-reduced-motion.ts` | `useReducedMotion()`: the account choice on `html[data-motion]`, else the system setting. |

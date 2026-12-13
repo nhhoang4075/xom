@@ -1,7 +1,10 @@
 import type { NOTIFICATION_CHANNELS, UserSettings } from "@xom/protocol";
 import { NOTIFICATION_KINDS } from "@xom/protocol";
 import { Switch } from "@xom/ui";
+import { useState } from "react";
 import type { SaveSettingChange } from "#src/hooks/use-account-settings.ts";
+import { useWebPush } from "#src/hooks/use-web-push.ts";
+import { webPushStatusMessage } from "#src/lib/push/web-push.ts";
 import styles from "./notifications-section.module.css";
 
 type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -46,6 +49,37 @@ export function NotificationsSection({
   settings: UserSettings;
   saveSettingChange: SaveSettingChange;
 }) {
+  const push = useWebPush();
+  const [pendingKind, setPendingKind] = useState<NotificationKind | null>(null);
+  const [pushMessage, setPushMessage] = useState<string | null>(null);
+  const statusMessage = push.status === "checking" ? null : webPushStatusMessage(push.status);
+  const message = pushMessage ?? statusMessage;
+  const pushDisabled =
+    push.status === "checking" || push.status === "unsupported" || push.status === "missing-key";
+
+  async function changePush(kind: NotificationKind, on: boolean) {
+    setPendingKind(kind);
+    setPushMessage(null);
+    try {
+      if (on) {
+        await push.subscribe();
+        saveSettingChange({ notifications: { [kind]: { push: true } } });
+      } else {
+        saveSettingChange({ notifications: { [kind]: { push: false } } });
+        const hasOtherPushKind = NOTIFICATION_KINDS.some(
+          (otherKind) => otherKind !== kind && settings.notifications[otherKind]?.push,
+        );
+        if (!hasOtherPushKind) await push.unsubscribe();
+      }
+    } catch (error) {
+      setPushMessage(
+        error instanceof Error ? error.message : "Không thể cập nhật thông báo trên trình duyệt.",
+      );
+    } finally {
+      setPendingKind(null);
+    }
+  }
+
   return (
     <div className={styles.matrix}>
       <div className={`${styles.row} ${styles.head}`}>
@@ -65,13 +99,20 @@ export function NotificationsSection({
                 label={`${KIND_LABELS[kind]}, ${label}`}
                 hideLabel
                 checked={settings.notifications[kind]?.[channel] ?? false}
-                onCheckedChange={(on) => saveSettingChange({ notifications: { [kind]: { [channel]: on } } })}
+                disabled={channel === "push" && (pushDisabled || pendingKind !== null)}
+                loading={channel === "push" && pendingKind === kind}
+                onCheckedChange={(on) => {
+                  if (channel === "push") void changePush(kind, on);
+                  else saveSettingChange({ notifications: { [kind]: { [channel]: on } } });
+                }}
               />
             </span>
           ))}
         </div>
       ))}
-      <p className={styles.note}>Mỗi hàng là một loại thông báo, mỗi cột là một kênh nhận.</p>
+      <p className={message ? styles.pushMessage : styles.note} aria-live="polite">
+        {message ?? "Mỗi hàng là một loại thông báo, mỗi cột là một kênh nhận."}
+      </p>
     </div>
   );
 }
