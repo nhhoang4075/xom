@@ -285,7 +285,8 @@ The server also removes the participant itself, so access does not depend on the
 - `mentionAll` is an optional boolean that defaults to `false`. Only the Owner or Admin of the space may set it to `true` in a space or zone channel; other roles get `forbidden`. A `dm` with `mentionAll: true` gets `validation_failed`. In a space channel, `@all` means every member of the space; in a zone channel, it means everyone standing in that zone according to the server position. The worker creates notifications from `chat.sent` for this audience and follows existing notification settings. `RtChatMessage`, `chat:history` and REST `ChatMessageDto` carry `mentionAll`.
 - World writes `chat_messages`, emits `chat.sent` without content but with validated `mentions` and `mentionAll`, and acks with `refId = chatMessageId`.
 - `toUserId` is forbidden for channels other than `dm`. A DM blocked by `UserSettings.privacy.dmFrom` → `forbidden`.
-- Attached files: upload first over REST with `source: chat` (saved into the cabinet, folder "Từ chat" (From chat)), then send `fileId`.
+- Attached files: upload first over REST with `source: chat` (saved into the cabinet, folder "Từ chat" (From chat)), then send `fileId`. For now only images (`image/png`, `image/jpeg`, `image/webp`, `image/gif`) whose upload has been checked can be attached, and only in the `space` channel; `zone` and `dm` with `fileId` get `unavailable` (images in rooms and DMs wait for #434). Any other file (not the sender's own checked chat image in this xóm, or a sender without permission to upload) gets `forbidden`.
+- `text` is trimmed and at most 2000 characters. It may be empty only when an image is attached in the `space` channel; otherwise an empty `text` gets `validation_failed`. Clients show the image through `GET /v1/files/:fileId/chat-image`, which does not count as opening the file.
 - Bubbles: `space`/`zone` messages show for 4 seconds above the avatar's head, hidden at the overview level (the client does it itself from `chat:message`).
 - Deleting a message: REST → `chat:removed`.
 
@@ -442,3 +443,4 @@ Minh (outside)          world                    An (in the zone)
 | 25 | 13/12/2026 | §6 and §10a add read-only table tennis spectating with player display names (#430). New message types only, so `PROTOCOL_VERSION` stays 5 under §14. |
 | 26 | 13/12/2026 | §11 and §13: private radio playlist changes and revision in radio state (#322, approved by the project owner) |
 | 27 | 13/12/2026 | §13 defines recoverable publication for manual fund wallet changes and fund level increases (project owner approved, see `_decisions.md`) |
+| 28 | 13/12/2026 | §9: `chat:send` can attach a checked image in the `space` channel with an empty `text`; `zone` and `dm` attachments stay `unavailable` (#433, project owner approved, see `_decisions.md`) |

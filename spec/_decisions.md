@@ -1264,3 +1264,10 @@ Issue #297 (F-COL-07).
 - **Decided:** add F-ECO-10. A curated premium catalog with a separate preview of up to 20 seconds. A current Owner/Admin buys a disc with the xóm fund under the 500 Xu direct-purchase ceiling, and the xóm owns it. The same disc never charges the same xóm twice. Ordinary uploads and the bundled track stay free. Catalog entries and prices are not approved by this decision; keep sales empty until assets and music rights are verified.
 - **Who:** project owner nhhoang4075, 13/12/2026, on #429 (confirmed in the project chat: "Tôi đồng ý 429 mà").
 - **Reason:** shared ownership matches the shared radio and avoids charging each listener for the same xóm playback.
+
+## Chat images: space channel first, caption optional (project owner approved 13/12/2026, #433)
+
+- **Original:** `spec/04-realtime.md` §9 let any channel send `fileId`, and `ChatText` required 1 to 2000 characters.
+- **Decided:** the first slice of F-CHT-05 attaches only checked images (PNG, JPEG, WebP, GIF) in the `space` channel, and the caption may be empty when an image is attached. `zone` and `dm` attachments return `unavailable` until private storage for them is decided on #434. The image is shown through a short inline URL that does not count as opening the file.
+- **Who:** project owner nhhoang4075, 13/12/2026, in the project chat ("ok làm đi") after the #435 review.
+- **Reason:** images in the shared channel are useful now; room and DM images need a privacy decision first. An image often needs no words.

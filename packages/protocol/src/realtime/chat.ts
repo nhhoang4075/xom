@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ChatChannel, ChatMentions, EpochMs, Id } from "#src/primitives.ts";
+import { ChatChannel, ChatMentions, ChatText, EpochMs, Id } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
 
@@ -26,7 +26,7 @@ export const ChatSend = defineMessage(
   {
     clientMsgId: ClientMsgId,
     channel: ChatChannel,
-    text: z.string().trim().max(2000),
+    text: ChatText,
     mentions: ChatMentions.optional(),
     mentionAll: z.boolean().optional(),
     toUserId: Id.optional(),
