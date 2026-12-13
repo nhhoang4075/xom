@@ -32,15 +32,21 @@ test("the playlist position walks through the tracks and loops back to the first
   expect(radioPosition(5_000, 1_000, [])).toBeNull();
 });
 
-test("a station lists only tracks whose file is in place, with credits for every track", () => {
+test("every radio track has credits and a real file at its hashed path", async () => {
   for (const tracks of Object.values(RADIO_STATIONS))
     for (const track of tracks) {
       expect(track.sourceUrl).toStartWith("https://pixabay.com/music/");
       expect(track.durationSeconds).toBeGreaterThan(0);
-      if (track.file !== null) expect(track.file).toMatch(/^\/audio\/radio\/[0-9a-f]{16}\.mp3$/);
+      expect(track.file).toMatch(/^\/audio\/radio\/[0-9a-f]{16}\.mp3$/);
+      const audio = Bun.file(new URL(`../public${track.file}`, import.meta.url));
+      expect(await audio.exists()).toBe(true);
+      const sha = new Bun.CryptoHasher("sha256").update(await audio.arrayBuffer()).digest("hex");
+      expect(track.file).toBe(`/audio/radio/${sha.slice(0, 16)}.mp3`);
     }
   const coffee = RADIO_STATIONS[COFFEE_STATION] ?? [];
-  expect(coffee.map((track) => track.title)).toEqual(["Chill Lofi"]);
-  expect(stationTracks(COFFEE_STATION)).toEqual(coffee.filter((track) => track.file !== null));
+  expect(coffee.map(({ title, author }) => ({ title, author }))).toEqual([
+    { title: "Chill Lofi", author: "ZephiraMusic" },
+  ]);
+  expect(stationTracks(COFFEE_STATION)).toEqual(coffee);
   expect(stationTracks("missing")).toEqual([]);
 });

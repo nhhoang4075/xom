@@ -6,7 +6,7 @@ export interface RadioTrack {
   author: string;
   sourceUrl: string;
   durationSeconds: number;
-  file: string | null;
+  file: string;
 }
 
 export const RADIO_STATIONS: Readonly<Record<string, readonly RadioTrack[]>> = {
@@ -16,12 +16,12 @@ export const RADIO_STATIONS: Readonly<Record<string, readonly RadioTrack[]>> = {
       title: "Chill Lofi",
       author: "ZephiraMusic",
       sourceUrl: "https://pixabay.com/music/lofi-chill-lofi-585360/",
-      durationSeconds: 137,
-      file: null,
+      durationSeconds: 137.484,
+      file: "/audio/radio/83ddf9872bd84ea4.mp3",
     },
   ],
 };
 
 export function stationTracks(stationKey: string): RadioTrack[] {
-  return (RADIO_STATIONS[stationKey] ?? []).filter((track) => track.file !== null);
+  return [...(RADIO_STATIONS[stationKey] ?? [])];
 }
