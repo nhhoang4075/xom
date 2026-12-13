@@ -27,6 +27,10 @@ export interface R2ObjectStoreOptions {
   client?: S3Client;
 }
 
+export function r2Endpoint(options: Pick<R2ObjectStoreOptions, "accountId" | "endpoint">): string {
+  return (options.endpoint ?? `https://${options.accountId}.r2.cloudflarestorage.com`).replace(/\/$/, "");
+}
+
 function errorCodes(err: unknown): (string | undefined)[] {
   const value = err as { name?: string; Code?: string; code?: string };
   return [value?.name, value?.Code, value?.code];
@@ -51,10 +55,7 @@ export class R2ObjectStore implements ObjectStore {
 
   constructor(options: R2ObjectStoreOptions) {
     this.bucket = options.bucket;
-    this.endpoint = (options.endpoint ?? `https://${options.accountId}.r2.cloudflarestorage.com`).replace(
-      /\/$/,
-      "",
-    );
+    this.endpoint = r2Endpoint(options);
     this.clock = options.clock ?? wallClock;
     this.client =
       options.client ??
