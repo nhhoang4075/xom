@@ -22,3 +22,5 @@ Purpose: check the realtime server end to end and the tick timer on its own.
 - Time: a `FakeClock` drives game time. The tick is run by hand (`tickOnce`) and the timers are off (`timers: false`), so the suite does not sleep for game time. The only real waits are a few milliseconds for loopback frames.
 - Ports: the server uses port 0 and reads the assigned port back, so no fixed port is used.
 - Origin used by the tests: `http://web.test`.
+
+`map-ping.test.ts` covers same-room routing, invalid points, cooldown across sockets, and expiry.

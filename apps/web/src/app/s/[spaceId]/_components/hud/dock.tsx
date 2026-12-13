@@ -5,6 +5,7 @@ import {
   Archive,
   CalendarDays,
   ChevronDown,
+  CircleHelp,
   Coins,
   Ellipsis,
   Eye,
@@ -115,6 +116,8 @@ export function Dock({
   onToggle,
   hudHidden,
   onToggleHud,
+  pingArmed = false,
+  onTogglePing,
   onChangePosition,
   changePositionOpen,
   onChangePositionOpenChange,
@@ -128,6 +131,8 @@ export function Dock({
   onToggle: (id: PanelId, from: HTMLElement) => void;
   hudHidden: boolean;
   onToggleHud: () => void;
+  pingArmed?: boolean;
+  onTogglePing?: (() => void) | undefined;
   onChangePosition?: (() => void) | undefined;
   changePositionOpen?: boolean;
   onChangePositionOpenChange?: ((open: boolean) => void) | undefined;
@@ -194,6 +199,16 @@ export function Dock({
           },
           soonMenuItem("calendar", "Lịch", CalendarDays),
           soonMenuItem("shop", "Cửa hàng", ShoppingBag),
+        ]
+      : []),
+    ...(phone && onTogglePing
+      ? [
+          {
+            key: "map-ping",
+            label: pingArmed ? "Huỷ ping bản đồ" : "Ping bản đồ",
+            icon: CircleHelp,
+            onSelect: onTogglePing,
+          },
         ]
       : []),
     soonMenuItem("fund", "Quỹ xóm", Coins),
@@ -282,6 +297,14 @@ export function Dock({
             />
           )}
           <SoonButton label="Biểu cảm" icon={Smile} />
+          {onTogglePing ? (
+            <DockButton
+              label={pingArmed ? "Huỷ ping bản đồ" : "Ping bản đồ"}
+              icon={CircleHelp}
+              pressed={pingArmed}
+              onClick={onTogglePing}
+            />
+          ) : null}
           <i className={styles.separator} aria-hidden="true" />
           <Soon>
             <Button variant="accent" shape="pill" className={styles.focus} disabled>

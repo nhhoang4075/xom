@@ -5,6 +5,7 @@ import type { WorldView } from "@xom/world-view";
 import { useEffect, useMemo, useRef } from "react";
 import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
 import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
+import type { MapPoint } from "#src/lib/world/map-ping.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { readWorldColors } from "#src/lib/world/world-colors.ts";
 import { worldViewSource } from "#src/lib/world/world-view-source.ts";
@@ -20,6 +21,8 @@ export function WorldMap({
   myLook,
   canvasRef,
   viewRef,
+  onMapTap,
+  pingArmed,
 }: {
   model: WorldModel;
   spaceName?: string | undefined;
@@ -27,6 +30,8 @@ export function WorldMap({
   myLook?: Look | undefined;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   viewRef: React.RefObject<WorldView | null>;
+  onMapTap: (point: MapPoint) => void;
+  pingArmed: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const label = useRef(mapLabel(spaceName));
@@ -51,7 +56,7 @@ export function WorldMap({
         colors: readWorldColors(),
         assetsUrl: ASSETS_URL,
         collisionDebug: collisionDebugNow.current,
-        onTap: (point) => model.walkTo(point),
+        onTap: onMapTap,
       });
       const canvas = v.canvas;
       canvas.tabIndex = 0;
@@ -67,7 +72,7 @@ export function WorldMap({
       viewRef.current = null;
       canvasRef.current = null;
     };
-  }, [templateKey, source, model, canvasRef, viewRef]);
+  }, [templateKey, source, onMapTap, canvasRef, viewRef]);
 
   useEffect(() => {
     viewRef.current?.canvas.setAttribute("aria-label", mapLabel(spaceName));
@@ -79,7 +84,7 @@ export function WorldMap({
 
   return (
     <>
-      <div ref={host} className="world-map" />
+      <div ref={host} className="world-map" data-ping-armed={pingArmed || undefined} />
       <MapTextAlternative model={model} />
     </>
   );

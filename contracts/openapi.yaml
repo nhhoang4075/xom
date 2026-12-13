@@ -7006,6 +7006,7 @@ components:
         - $ref: "#/components/schemas/CameraViewMessage"
         - $ref: "#/components/schemas/PresenceSetMessage"
         - $ref: "#/components/schemas/EmoteSendMessage"
+        - $ref: "#/components/schemas/MapPingSendMessage"
         - $ref: "#/components/schemas/ZoneLockMessage"
         - $ref: "#/components/schemas/ZoneUnlockMessage"
         - $ref: "#/components/schemas/ZoneKnockMessage"
@@ -10511,6 +10512,59 @@ components:
         - itemKey
         - variant
       description: "The choice for a layer that has color variants: the style (`itemKey`) and the variant number (`variant`, two digits)."
+    MapPingSendMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: map_ping:send
+        x:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        "y":
+          type: integer
+          minimum: 0
+          maximum: 1000000
+      required:
+        - type
+        - x
+        - "y"
+      description: Mark a point in your current room.
+    MapPingShownMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: map_ping:shown
+        x:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        "y":
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expiresAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - x
+        - "y"
+        - zoneId
+        - t
+        - expiresAt
+      description: A temporary question-mark map ping.
     MarkNotificationsReadRequest:
       anyOf:
         - type: object
@@ -13464,6 +13518,7 @@ components:
         - $ref: "#/components/schemas/AvatarLookChangedMessage"
         - $ref: "#/components/schemas/PresenceChangedMessage"
         - $ref: "#/components/schemas/EmoteShownMessage"
+        - $ref: "#/components/schemas/MapPingShownMessage"
         - $ref: "#/components/schemas/ZoneEnteredMessage"
         - $ref: "#/components/schemas/ZoneLeftMessage"
         - $ref: "#/components/schemas/ZoneBlockedMessage"

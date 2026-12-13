@@ -342,6 +342,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       runtimes.disposeIdle(at);
       dedup.sweep(at);
       walletSync.sweep(at);
+      handleMessage.sweepMapPings(at);
     }
     membership.tick(at);
     if (writer.pending >= FLUSH_EARLY_THRESHOLD) flushInBackground();

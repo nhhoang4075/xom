@@ -269,3 +269,19 @@ export const EmoteShown = defineMessage(
   { userId: Id, emoteKey: EmoteKey, t: EpochMs },
   { direction: "s2c", summary: "An avatar just showed an emote.", audience: "the whole space" },
 );
+
+export const MapPingSend = defineMessage(
+  "map_ping:send",
+  { x: Px, y: Px },
+  { direction: "c2s", summary: "Mark a point in your current room.", rate: perSecond(1) },
+);
+
+export const MapPingShown = defineMessage(
+  "map_ping:shown",
+  { x: Px, y: Px, zoneId: Id, t: EpochMs, expiresAt: EpochMs },
+  {
+    direction: "s2c",
+    summary: "A temporary question-mark map ping.",
+    audience: "joined occupants of the room",
+  },
+);
