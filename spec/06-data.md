@@ -127,6 +127,7 @@ Preventing overlapping zone reservations is done in api; an `EXCLUDE` constraint
 | `collab_reward_updates` | Timestamped Yjs update evidence for contribution rewards | `id`, `collab_doc_name`, `space_id`, `zone_id`, `user_id`, `updated_at`, `bus_event_id`, `published_at` | Saves with the Yjs snapshot. An unpublished batch can be retried using its original BusEvent ID. The worker reads evidence by zone and gathering interval. | collab |
 | `files` | Uploaded documents | `space_id`, `zone_id?`, `folder?`, `name`, `object_key` unique, `size_bytes`, `mime`, `sha256?`, `source`, `pinned`, `uploaded_by`, `completed_at`, `deleted_at`, `deleted_by` | **`zone_id IS NULL` = document cabinet**, with a value = shelf of that zone (same space, composite FK); `source = 'chat'` ⇒ in the cabinet; `pinned` only for files on a shelf. The row is created when the PUT URL is issued (`completed_at` null = uploading), completed when api has checked the real size | api; worker DELETE of expired rows only (§6) |
 | `file_opens` | Each person's first opening | PK `(file_id, user_id)`, `first_opened_at` | counts "3 other people opened it" without duplicates | api |
+| `recordings` | Recordings of a zone by a recorder (F-MED-11) | `space_id`, `zone_id`, `space_item_id`, `started_by?`, `status` (`pending`/`recording`/`processing`/`ready`/`failed`/`cancelled`), `egress_id?` unique, `object_key` unique, `size_bytes?`, `duration_ms?` (≤ 2 hours), `started_at?`, `ended_at?`, `end_reason?`, `deleted_at?` | `zone_id` and `space_item_id` belong to the same space (composite FKs); at most one `pending` or `recording` row per recorder (partial unique index); `ready` needs `ended_at`, `size_bytes`, `duration_ms`; listing reads `(space_id, ended_at desc)` of `ready`, not deleted rows | world; api sets only `deleted_at`; worker DELETE of expired rows only (§3) |
 | `chat_messages` | Chat messages | `channel`, `space_id?`, `zone_id?`, `dm_user_low?`, `dm_user_high?`, `author_id`, `body`, `mentions` (`uuid[]`, non-null, default empty), `mention_all` (boolean, non-null, default false), `file_id?`, `edited_at`, `deleted_at` | `space`: only `space_id`; `zone`: `space_id` + `zone_id` (same space); `dm`: `dm_user_low < dm_user_high`, no space, the author is one of the two, `mentions` is empty and `mention_all` is false. World stores only server-validated mention IDs, at most 10 without duplicates; only Owner/Admin may set `mention_all` in space or zone channels. A partial index for each channel `(…, created_at DESC, id DESC)` | world |
 
 DMs are not tied to a space (proposed): you can message from a profile as well as inside a xóm, the history is in one shared place.
@@ -140,6 +141,7 @@ Capacity limits (1 GB/space, 25 MB/file, shelf 20/60/∞ files) are checked in a
 | `wallets`, `ledger_entries` | api **debits** (buying items, upgrades, fund contributions), worker **credits** (rewards). Both go only through the functions in `packages/services/economy` (template: `packages/db/src/queries/economy.ts`): one transaction; `SELECT … FOR UPDATE` on every related wallet **in ascending `id` order** (avoids deadlock); check `idempotency_key` **after** locking (a duplicate request waits for the lock then sees the first result, returns `replayed: true`); write the ledger and the balance in the same transaction. The unique index and `CHECK (balance >= 0)` are the last line of defence. |
 | `idempotency_keys` | api inserts and updates the response; worker only deletes rows whose `created_at` is older than 24 hours. Both call the single service `packages/services/src/shared/idempotency.ts`. |
 | `files` | api inserts, completes, soft-deletes and restores; worker only deletes rows soft-deleted more than 30 days ago and uploads not completed within 24 hours, through `packages/services/src/files/file-cleanup.ts`, after deleting their objects. |
+| `recordings` | world inserts and moves the status (consent, start, automatic stop after 2 hours (`time_limit`), and `ready`/`failed` from `recording.egress_ended`); api only sets `deleted_at` (`DELETE /recordings/:id`) and reads the row to publish `recording.egress_ended` from the LiveKit webhook; worker only deletes rows 30 days after `ended_at`, never-started terminal rows (`cancelled`, or `failed` before start, with `ended_at IS NULL`) whose `created_at` is older than 30 days, or rows once `deleted_at` is set, after deleting their object. |
 | `notifications` | worker creates; api may only set `read_at` and delete on user request (proposed). |
 | `space_items.state` | api owns the table; world may only update the `state` column (`item:set_state`). |
 | `connection_tokens.consumed_at` | api INSERTs; world only sets `consumed_at` when consuming the token (function `verifyConnectionToken`). |
@@ -200,6 +202,7 @@ Lifecycle:
 
 - Soft-deleted files (`files.deleted_at`): hidden immediately; a worker job deletes the R2 object and hard-deletes the row after **30 days**.
 - `files` with `completed_at` null for more than 24 hours (abandoned upload): a job deletes the object and the row.
+- Recordings (`recordings`): a worker job deletes the object and the row 30 days after `ended_at`, when never-started terminal rows (`cancelled`, or `failed` before start, with `ended_at IS NULL`) have a `created_at` older than 30 days, or soon after an owner/admin deletes it (`deleted_at`).
 - Old profile photos: deleted when the photo changes (after the DB write succeeds).
 
 ## 7. Migrations and seed
@@ -244,6 +247,7 @@ Lifecycle:
 | `reward_examinations` | Worker deletes rows older than 30 days (`created_at`) in hourly batches. This covers the ordinary BusEvent replay window. |
 | `gathering_checks` | Worker deletes completed rows older than 30 days (`completed_at`) in hourly batches. Pending checks stay available for retry. |
 | `collab_reward_updates` | Collab deletes published rows older than 30 days (`published_at`) in hourly batches. Unpublished rows stay available for retry. |
+| `recordings` | 30 days after `ended_at`, or when never-started terminal rows (`cancelled`, or `failed` before start, with `ended_at IS NULL`) have a `created_at` older than 30 days (F-MED-11), then the worker deletes the object and the row |
 | `ledger_entries`, `wallets` | forever (unless the account/space is deleted) |
 | Soft-deleted content (posts, comments, files…) | hard-deleted after 30 days |
 
@@ -286,3 +290,5 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.17 (12/12/2026): `chat_messages.mention_all` stores whether the message mentions its full audience (`0022_chat_mention_all`; project owner requested, see `_decisions.md`).
 - v0.18 (12/12/2026): added Phase A reward recovery records, retry and retention rules, and Redis reward keys (`0023_phase_a_reward_recovery`; see `_decisions.md`).
 - v0.19 (12/12/2026): §3 and the `files` row name the worker's file cleanup as the only delete of `files` outside api (job requested in the #316 review; the project owner approved the files writer exception, see `_decisions.md`).
+- v0.20 (12/12/2026): `recordings` for the recorder (F-MED-11) (`0024_recordings`): table, writers (world; api `deleted_at`; worker cleanup), 30-day retention (project owner approved, see `_decisions.md`).
+- v0.21 (13/12/2026): recordings maximum duration changes from 12 hours to 2 hours (`0024_recordings`; project owner decided, see `_decisions.md`).

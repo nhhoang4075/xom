@@ -213,6 +213,9 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `MediaRoom` | — | A LiveKit room. Names: `space-{spaceId}` (proximity) and `zone-{zoneId}` | room (bare) |
 | `MediaToken` | — | A LiveKit token signed by the server for one user into one media room | ticket (bare) |
 | `Track` | — | An audio, video or screen share stream | stream (bare) |
+| `Recording` | **bản ghi** | A recording of one zone made by a `recorder` item (F-MED-11): cameras, microphones and screen shares of `zone-{zoneId}`, stored in R2 and kept 30 days. Status: `pending` (waiting for everyone to agree) → `recording` (REC light) → `processing` → `ready` or `failed`; `cancelled` when it never started | video (bare), record |
+| `RecordingConsent` | **đồng ý ghi hình** | The answer of one person in the zone, or of a newcomer, to a `Recording` (`recorder:consent`). One refusal cancels a pending recording; a newcomer who refuses stays outside | permission (bare) |
+| `Egress` | — | LiveKit Egress: the LiveKit service that writes a media room to a file; the `Recorder` port starts and stops it, and its `egress_ended` webhook finishes a `Recording` | export, stream out |
 | `AccessToken` / `RefreshToken` | — | A 15-minute JWT / the refresh token in an httpOnly cookie | session |
 | `BusEvent` | — | An internal event between services over `EventBus` (Redis Streams) | message, job |
 | `UserTopic` | — | A pub/sub topic for one user's realtime messages, named `pubsub:user:{userId}` in Redis; every world process with that user's open connections subscribes while they are present | local DM route |
@@ -234,6 +237,7 @@ The table names are official; column details are in `packages/db`, business deta
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
 | Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |
+| Media | `recordings` | Recordings of the recorder (F-MED-11) |
 | Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 
 Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (and `bus:activity:dead` for events whose delivery failed 5 times).

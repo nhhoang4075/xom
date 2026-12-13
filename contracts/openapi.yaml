@@ -18,6 +18,7 @@ tags:
   - name: meetups
   - name: activity
   - name: media
+  - name: recordings
   - name: ops
   - name: social
   - name: moderation
@@ -2772,13 +2773,141 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/recordings":
+    get:
+      operationId: listSpaceRecordings
+      tags:
+        - recordings
+      summary: "Finished recordings of the space, newest first"
+      description: "Minimum permission: member.\n\nOnly ready recordings that ended within the last 30 days and are not deleted. Guests get 403."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSpaceRecordingsResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/recordings/{recordingId}/download":
+    get:
+      operationId: getRecordingDownload
+      tags:
+        - recordings
+      summary: Short-lived signed download URL of a recording
+      description: "Minimum permission: member of the recording's space.\n\nContent-Disposition: attachment. A recording that is not ready, deleted or older than 30 days is 404."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: recordingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadUrl"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/recordings/{recordingId}":
+    delete:
+      operationId: deleteRecording
+      tags:
+        - recordings
+      summary: Delete a recording before its 30 days are up
+      description: "Minimum permission: owner/admin.\n\nSets deleted_at; the cleanup job removes the object and the row."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: recordingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   /v1/webhooks/livekit:
     post:
       operationId: livekitWebhook
       tags:
         - media
       summary: "LiveKit webhook (participant, egress)"
-      description: "Minimum permission: LiveKit signature."
+      description: "Minimum permission: LiveKit signature.\n\negress_ended of a recording publishes recording.egress_ended."
       x-xom-auth: signature
       security: []
       requestBody:
@@ -6537,6 +6666,9 @@ components:
         - $ref: "#/components/schemas/AreaUnlockedBusEvent"
         - $ref: "#/components/schemas/SpaceLevelChangedBusEvent"
         - $ref: "#/components/schemas/NotificationCreatedBusEvent"
+        - $ref: "#/components/schemas/RecordingStartedBusEvent"
+        - $ref: "#/components/schemas/RecordingStoppedBusEvent"
+        - $ref: "#/components/schemas/RecordingEgressEndedBusEvent"
       description: Mọi BusEvent trên stream bus:activity.
     CalendarFeed:
       type: object
@@ -6894,6 +7026,9 @@ components:
         - $ref: "#/components/schemas/TableTennisSwingMessage"
         - $ref: "#/components/schemas/TableTennisLeaveMessage"
         - $ref: "#/components/schemas/TableTennisRematchMessage"
+        - $ref: "#/components/schemas/RecorderRequestMessage"
+        - $ref: "#/components/schemas/RecorderConsentMessage"
+        - $ref: "#/components/schemas/RecorderStopMessage"
       description: Every message the client sends to world.
     CollabContributedBusEvent:
       type: object
@@ -10176,6 +10311,22 @@ components:
             $ref: "#/components/schemas/Quest"
       required:
         - items
+    ListSpaceRecordingsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recording"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
     ListSpaceReportsResponse:
       type: object
       properties:
@@ -12367,6 +12518,428 @@ components:
       required:
         - kind
         - id
+    RecorderConsentMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:consent
+        clientMsgId:
+          type: string
+          minLength: 8
+          maxLength: 64
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        accept:
+          type: boolean
+      required:
+        - type
+        - clientMsgId
+        - recordingId
+        - accept
+      description: Agree or refuse to be recorded. One refusal cancels a pending recording; a newcomer who refuses stays outside the zone.
+    RecorderConsentRequestedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:consent_requested
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        byUserId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        expiresAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - recordingId
+        - zoneId
+        - spaceItemId
+        - byUserId
+        - expiresAt
+        - t
+      description: Someone wants to record the zone. Everyone in the zone must answer within 60 seconds; a newcomer during a recording gets it at the zone boundary.
+    RecorderRecording:
+      type: object
+      properties:
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        status:
+          type: string
+          enum:
+            - pending
+            - recording
+        byUserId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        startedAt:
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+      required:
+        - recordingId
+        - status
+        - byUserId
+        - startedAt
+      description: A recording that is waiting for consent or running.
+    RecorderRequestMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:request
+        clientMsgId:
+          type: string
+          minLength: 8
+          maxLength: 64
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - type
+        - clientMsgId
+        - spaceItemId
+      description: Ask to start the recorder next to the avatar (E). Needs recorder.start; world asks everyone in the zone to agree.
+    RecorderState:
+      type: object
+      properties:
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        recording:
+          $ref: "#/components/schemas/RecorderRecording"
+      required:
+        - zoneId
+        - spaceItemId
+        - recording
+      description: A recorder of the space that is waiting for consent or recording.
+    RecorderStateMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:state
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        recording:
+          anyOf:
+            - $ref: "#/components/schemas/RecorderRecording"
+            - type: "null"
+        reason:
+          anyOf:
+            - type: string
+              enum:
+                - stopped
+                - declined
+                - expired
+                - emptied
+                - time_limit
+                - failed
+            - type: "null"
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - zoneId
+        - spaceItemId
+        - recording
+        - reason
+        - t
+      description: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+    RecorderStopMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: recorder:stop
+        clientMsgId:
+          type: string
+          minLength: 8
+          maxLength: 64
+        spaceItemId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - type
+        - clientMsgId
+        - spaceItemId
+      description: Stop the recording. Allowed to the person who started it and to Owner/Admin.
+    Recording:
+      type: object
+      properties:
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        zoneName:
+          type: string
+          minLength: 1
+          maxLength: 40
+        startedBy:
+          anyOf:
+            - $ref: "#/components/schemas/UserSummary"
+            - type: "null"
+        startedAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        endedAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        durationMs:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        sizeBytes:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - recordingId
+        - spaceId
+        - zoneId
+        - zoneName
+        - startedBy
+        - startedAt
+        - endedAt
+        - durationMs
+        - sizeBytes
+        - expiresAt
+      description: "A finished recording of a zone meeting, kept 30 days after it ended."
+    RecordingEgressEndedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: recording.egress_ended
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            recordingId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            egressId:
+              type: string
+              minLength: 1
+            outcome:
+              type: string
+              enum:
+                - complete
+                - failed
+            sizeBytes:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: "null"
+            durationMs:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: "null"
+          required:
+            - recordingId
+            - egressId
+            - outcome
+            - sizeBytes
+            - durationMs
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+    RecordingStartedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: recording.started
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            recordingId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            zoneId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            spaceItemId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            startedBy:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          required:
+            - recordingId
+            - zoneId
+            - spaceItemId
+            - startedBy
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: Everyone in the zone agreed and the recorder started recording.
+    RecordingStoppedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: recording.stopped
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            recordingId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            zoneId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            reason:
+              type: string
+              enum:
+                - stopped
+                - declined
+                - expired
+                - emptied
+                - time_limit
+                - failed
+            byUserId:
+              anyOf:
+                - type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                - type: "null"
+          required:
+            - recordingId
+            - zoneId
+            - reason
+            - byUserId
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A running recording stopped; the egress keeps uploading until egress_ended.
     RectShape:
       type: object
       properties:
@@ -12845,6 +13418,8 @@ components:
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
         - $ref: "#/components/schemas/TableTennisStateMessage"
+        - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
+        - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
     ShelfSummary:
       type: object
@@ -13302,6 +13877,10 @@ components:
             type: string
             format: uuid
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        recorders:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecorderState"
       required:
         - type
         - spaceId
@@ -15024,6 +15603,7 @@ components:
             - locked
             - private
             - reserved
+            - recording
         canKnock:
           type: boolean
         t:

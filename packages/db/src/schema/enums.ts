@@ -24,6 +24,8 @@ import {
   POST_KINDS,
   QUEST_KINDS,
   QUEST_SCOPES,
+  RECORDING_END_REASONS,
+  RECORDING_STATUSES,
   REPORT_REASONS,
   REPORT_STATES,
   REPORT_TARGETS,
@@ -120,3 +122,5 @@ export const reportTargetEnum = pgEnum("report_target", REPORT_TARGETS);
 export const reportReasonEnum = pgEnum("report_reason", REPORT_REASONS);
 /** Enum `report_state`: `open`, `resolved`, `dismissed`. */
 export const reportStateEnum = pgEnum("report_state", REPORT_STATES);
+export const recordingStatusEnum = pgEnum("recording_status", RECORDING_STATUSES);
+export const recordingEndReasonEnum = pgEnum("recording_end_reason", RECORDING_END_REASONS);

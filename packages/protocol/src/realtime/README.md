@@ -15,6 +15,7 @@ Current contract: `PROTOCOL_VERSION = 5` (`connection.ts`), with tick-tagged mov
 | `focus.ts` | `focus:start`, `focus:stop`, `focus:started`, `focus:check`, `focus:confirm`, `focus:ended`, `rhythm:start`, `rhythm:stop`, `rhythm:join`, `rhythm:leave`, `rhythm:state` |
 | `space-state.ts` | `item:placed`, `item:moved`, `item:removed`, `item:set_state`, `item:state_changed`, `area:unlocked`, `quest:progressed`, `space:level_changed`, `wallet:changed`, `files:changed`, `meetup:starting`, `meetup:started`, `meetup:ended`, `thanks:send`, `thanks:given`, `notification:created` |
 | `table-tennis.ts` | `table_tennis:join`, `table_tennis:aim`, `table_tennis:swing`, `table_tennis:leave`, `table_tennis:rematch`, `table_tennis:state` (plus the field size, paddle width, winning score and `TABLE_TENNIS_SHOTS`) |
+| `recorder.ts` | `recorder:request`, `recorder:consent`, `recorder:stop`, `recorder:consent_requested`, `recorder:state` (plus `RecorderRecording`, `RecorderState`, `RECORDING_CONSENT_MS` = 60 s, `RECORDING_MAX_MS` = 2 hours) |
 | `define.ts` | `defineMessage`, `messageDefs`, `messageSchemaId`, `perSecond`, `ClientMsgId` |
 | `index.ts` | the unions, `MessageOf`, `messageDefByType` |
 
@@ -27,6 +28,8 @@ Naming rule: `entity:verb`. Client-to-server types are imperatives (`move`, `sen
 - `rate` is per connection. `perSecond(n)` is `{ max: n, perMs: 1000 }`. For server-to-client messages `rate` is only the maximum the server sends (`avatars:delta` is capped at 15 per second).
 
 ## Rules that are easy to miss
+
+- Recorder (spec/04 §11a): `recorder:state` goes to the whole space so everyone sees the REC light; `recorder:consent_requested` goes only to the people in the zone, or to one newcomer blocked with `zone:blocked {reason: recording, canKnock: false}`. `space:snapshot.recorders` lists the recorders that are waiting for consent or recording.
 
 - Client positions are never sent. `avatar:move` sends a direction (`dx`, `dy` in -1..1) and the `tick` it targets; the world computes the position.
 - `avatars:delta` is a hot path: rows are tuples (`[shortId, x, y, state]`, far rows `[shortId, qx, qy, state]`); it is encoded with `validate: false`.

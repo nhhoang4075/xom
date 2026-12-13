@@ -17,9 +17,9 @@ Producers are `api`, `world`, `collab` and `worker` (`BUS_PRODUCERS`). Each even
 
 | Producer | Events (consumer) |
 |---|---|
-| world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent` (worker) |
+| world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent` (worker); `recording.started`, `recording.stopped` (no consumer yet) |
 | collab | `collab.contributed` (worker) |
-| api | `focus.confirmed` (world); `file.added`, `file.removed`, `file.pinned`, `file.unpinned` (world); `file.added`, `file.opened` (worker); `item.purchased`, `item.moved`, `item.removed`, `item.upgraded` (world); `zone.configured` (world); `member.joined` (worker); `member.updated`, `member.left`, `space.deleted`, `look.changed` (world); `member.updated`, `member.left`, `space.deleted` (collab); `post.created`, `comment.created`, `reaction.added`, `follow.created` (worker); `meetup.created`, `meetup.updated`, `meetup.cancelled` (worker); `vote.opened`, `vote.closed` (worker); `build.contributed` (worker) |
+| api | `focus.confirmed` (world); `file.added`, `file.removed`, `file.pinned`, `file.unpinned` (world); `file.added`, `file.opened` (worker); `item.purchased`, `item.moved`, `item.removed`, `item.upgraded` (world); `zone.configured` (world); `member.joined` (worker); `member.updated`, `member.left`, `space.deleted`, `look.changed` (world); `member.updated`, `member.left`, `space.deleted` (collab); `post.created`, `comment.created`, `reaction.added`, `follow.created` (worker); `meetup.created`, `meetup.updated`, `meetup.cancelled` (worker); `vote.opened`, `vote.closed` (worker); `build.contributed` (worker); `recording.egress_ended` (world) |
 | api and worker | `wallet.changed` (world) |
 | worker | `gathering.ended` (worker); `meetup.started`, `meetup.reminded`, `meetup.ended` (world; `meetup.ended` also worker); `reward.granted` (worker); `quest.progressed`, `area.unlocked`, `space.level_changed` (world); `notification.created` (world and the notifier for push and email) |
 
@@ -27,6 +27,7 @@ Producers are `api`, `world`, `collab` and `worker` (`BUS_PRODUCERS`). Each even
 
 - `zone.entered` and `zone.left` bracket a `ZoneVisit`; the worker uses them for gatherings and meetup attendance.
 - `thanks.sent` is published by world only, because world knows who is in the same zone. The worker applies the reward law and the daily cap.
+- `recording.egress_ended` is published by api from the LiveKit webhook, but world writes `recordings`: world sets the recording `ready` (with size and length) or `failed`.
 - `chat.sent` carries character counts, validated `mentions` and `mentionAll`, not the message text.
 - `wallet.changed` has two producers: api for purchases and fund contributions, worker for rewards. World forwards it as `wallet:changed`.
 - `meetup.created` and `meetup.updated` make the worker schedule (or reschedule) the 10-minute reminder job.

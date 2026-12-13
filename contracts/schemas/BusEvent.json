@@ -130,6 +130,15 @@
     },
     {
       "$ref": "NotificationCreatedBusEvent.json"
+    },
+    {
+      "$ref": "RecordingStartedBusEvent.json"
+    },
+    {
+      "$ref": "RecordingStoppedBusEvent.json"
+    },
+    {
+      "$ref": "RecordingEgressEndedBusEvent.json"
     }
   ],
   "description": "Mọi BusEvent trên stream bus:activity."

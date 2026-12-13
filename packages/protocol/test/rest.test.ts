@@ -13,6 +13,7 @@ import {
   endpoints,
   Profile,
   PurchaseResult,
+  RecordingDto,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
   UpdateMemberSettingsRequest,
@@ -107,6 +108,21 @@ describe("DTO", () => {
     expect(
       Profile.shape.sharedSpaces.parse([{ ...sharedSpace, lastVisitedAt: "2026-12-12T00:00:00.000Z" }]),
     ).toEqual([{ ...sharedSpace, lastVisitedAt: "2026-12-12T00:00:00.000Z" }]);
+  });
+  test("RecordingDto accepts a missing starter account", () => {
+    const recording = {
+      recordingId: "0194d6c0-0000-7000-8000-000000000002",
+      spaceId: "0194d6c0-0000-7000-8000-000000000003",
+      zoneId: "0194d6c0-0000-7000-8000-000000000004",
+      zoneName: "Meeting A",
+      startedBy: null,
+      startedAt: "2026-12-12T00:00:00.000Z",
+      endedAt: "2026-12-12T00:30:00.000Z",
+      durationMs: 1_800_000,
+      sizeBytes: 1_024,
+      expiresAt: "2027-01-11T00:30:00.000Z",
+    };
+    expect(RecordingDto.parse(recording)).toEqual(recording);
   });
   test("DeviceSettings defaults are valid, broken data falls back to the defaults", () => {
     expect(DeviceSettings.parse(DEFAULT_DEVICE_SETTINGS)).toEqual(DEFAULT_DEVICE_SETTINGS);

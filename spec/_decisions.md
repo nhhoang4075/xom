@@ -1103,3 +1103,23 @@ Issue #297 (F-COL-07).
 - **Changed to:** the #316 review asked for that job in `apps/worker/src/jobs/`. The worker is a second writer of `files` for that delete only, through `packages/services/src/files/file-cleanup.ts`, listed with the other exceptions in 06 §3 and 03 §5.
 - **Who decided:** Job requested in the #316 review; the project owner approved the files writer exception on 12/12/2026.
 - **Reason:** without the job, expired rows count against the space quota forever and their objects stay in R2.
+## Recorder: contract for F-MED-11 (project owner approved 12/12/2026)
+
+- **Original:** the spec had only the recorder's rules (`02-domain.md` §3, §4.12, the `recorder.start` row), the `Recorder` port in `03-architecture.md`, the R2 key in `06-data.md` §6 and the LiveKit webhook in `05-api.md`. There was no message, table, endpoint or BusEvent for it.
+- **Decided** (project owner on #103, 12/12/2026, from Bảo's proposal):
+  - **Realtime** (04 §6, §8, §11a): `recorder:request`, `recorder:consent`, `recorder:stop`, `recorder:consent_requested`, `recorder:state`; `zone:blocked.reason` gains `recording`; `space:snapshot` gains optional `recorders`. No `PROTOCOL_VERSION` bump: these are new messages and an optional field, and the new block reason is only sent by a world that also sends the new messages.
+  - **Table:** `recordings`. world writes it; api sets only `deleted_at` and publishes `recording.egress_ended`; worker deletes expired rows.
+  - **REST:** list and download for every member; `DELETE` for Owner/Admin.
+  - **BusEvents:** `recording.started`, `recording.stopped`, `recording.egress_ended`.
+  - **Port:** `Recorder` (`startZoneRecording`, `stop`).
+  - **Rules:** everyone in the zone agrees within 60 seconds; one refusal cancels; a newcomer must agree or stays outside; a 12-hour cap; the whole zone room is recorded (cameras, microphones and screen shares); kept 30 days.
+- **Economy left out:** the fund check (≥ 50 Xu) and the 50 Xu per hour started (§3) are not built yet, with no TODO and no placeholder events. The numbers and the charging path are decided when the fund exists.
+- **Reason:** contract first, so world, api, worker and web can be built one PR at a time against the same names.
+
+## Recorder: 2-hour cap (project owner decided 13/12/2026)
+
+- **Original:** 12 hours (`spec/04-realtime.md` §11a), approved on #103 on 12/12/2026.
+- **Decided:** 2 hours.
+- **Who:** project owner in the chat, 13/12/2026.
+- **Reason:** LiveKit Cloud limits an egress output file to 3 hours by default (#340); 2 hours leaves margin and keeps one MP4 per recording.
+

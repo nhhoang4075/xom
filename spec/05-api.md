@@ -223,7 +223,15 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | POST | `/spaces/:spaceId/media-tokens` | Bearer | member/guest; zone-*: currently in the zone according to world (per 02-domain) | `MediaTokenRequest` | `MediaGrant` | Signs a MediaToken (fallback; normally world sends media:granted). 201; 30/minute/user |
-| POST | `/webhooks/livekit` | signature | LiveKit signature | `LivekitWebhookBody` | — | LiveKit webhook (participant, egress). 204 |
+| POST | `/webhooks/livekit` | signature | LiveKit signature | `LivekitWebhookBody` | — | LiveKit webhook (participant, egress). `egress_ended` of a recording emits `recording.egress_ended`. 204 |
+
+#### recordings
+
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/spaces/:spaceId/recordings` | Bearer | member (guests 403) | query `cursor, limit` | `ListSpaceRecordingsResponse` | Ready recordings that ended within the last 30 days and are not deleted, newest first (F-MED-11). `startedBy` is null when the starter's account row is gone; the UI shows a neutral label. |
+| GET | `/recordings/:recordingId/download` | Bearer | member of the recording's space | — | `DownloadUrl` | Short-lived signed URL, `Content-Disposition: attachment`. Not ready, deleted or older than 30 days: 404 |
+| DELETE | `/recordings/:recordingId` | Bearer | owner/admin | — | — | Deletes a recording before its 30 days (sets `deleted_at`; the cleanup job removes the object and the row). 204 |
 
 #### ops
 
@@ -403,3 +411,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 12/12/2026 | §8 whiteboard pages per xóm: `GET`/`POST /spaces/:spaceId/board-pages`, `PATCH`/`DELETE /board-pages/:boardPageId`, `POST /board-pages/:boardPageId/duplicate`, `PUT /space-items/:spaceItemId/board-page`, `POST /space-items/:spaceItemId/board-page/open` (first open of a Board creates its page, a detail left to the implementer), and `CollabDoc.boardPageId` (additive; `name` is empty while the Board has no page) (decided by the project owner, see `_decisions.md`; issue #297) |
 | 12/12/2026 | §8 `Profile.sharedSpaces`: current shared spaces ordered by the viewer's membership join time; user-block filtering deferred until block support exists (coordinator decision, see `_decisions.md`) |
 | 12/12/2026 | §8 `GET /photos/*key`: public profile photo reads redirect to a 1-hour signed URL; space photo reads wait for an image authorization design (project owner approved the endpoint, see `_decisions.md`) |
+| 12/12/2026 | §8 recordings (F-MED-11): `GET /spaces/:spaceId/recordings`, `GET /recordings/:recordingId/download`, `DELETE /recordings/:recordingId` for owner/admin; the LiveKit webhook emits `recording.egress_ended` (project owner approved, see `_decisions.md`) |
