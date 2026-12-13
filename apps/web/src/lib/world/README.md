@@ -17,6 +17,7 @@ Purpose: the browser side of the realtime world that has no React or DOM: socket
 | File | Role | Non-obvious knowledge |
 | --- | --- | --- |
 | `assets-url.ts` | `ASSETS_URL` | `parseAssetsUrl(process.env.NEXT_PUBLIC_ASSETS_URL)`; throws at module load on a non-https value. Passed to `createWorldView`, `createLookComposer` and `readSwatch` as `assetsUrl`. |
+| `meetup-reminder.ts` | `meetupStartingText`, `MEETUP_TOAST_MS` | Text of the `meetup:starting` toast; its "Đi tới" button calls `WorldModel.walkToZone`, which walks to the middle of the room. The space page also walks there once when opened with `?goto=<zoneId>` (the reminder notification's target). |
 | `map-controls.ts`, `world-colors.ts`, `world-view-source.ts`, `chat-error.ts` | View helpers | |
 
 ## Testing

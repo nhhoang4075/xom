@@ -44,3 +44,17 @@ test("a notification without a xóm id has no invented target", () => {
     notificationTarget(notification("mention", { chatMessageId: "0194ef12-9a6b-7b39-ae29-31e62581c26f" })),
   ).toBeNull();
 });
+
+test("an event reminder names the event and its target walks to the room", () => {
+  const reminder = {
+    ...notification("meetup_starting", {
+      title: "Workshop Git",
+      zoneId: "0194ef12-9a6b-7b39-ae29-31e62581c26e",
+    }),
+    spaceId: "0194ef12-9a6b-7b39-ae29-31e62581c26d",
+  };
+  expect(notificationText(reminder)).toBe("Workshop Git bắt đầu sau 10 phút");
+  expect(notificationTarget(reminder)).toBe(
+    "/s/0194ef12-9a6b-7b39-ae29-31e62581c26d?goto=0194ef12-9a6b-7b39-ae29-31e62581c26e",
+  );
+});

@@ -32,6 +32,7 @@ import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
+import { MEETUP_TOAST_MS, meetupStartingText } from "#src/lib/world/meetup-reminder.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { bindBfcacheLifecycle, bindIdleActivity, presenceToResend } from "#src/lib/world/page-lifecycle.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
@@ -76,6 +77,7 @@ export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const searchParams = useSearchParams();
   const chatMessageId = searchParams.get("chatMessageId");
+  const gotoZoneId = searchParams.get("goto");
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
@@ -322,8 +324,19 @@ export default function SpacePage() {
         if (msg.type === "notification:created") {
           cacheNotificationCreated(queryClient, msg);
           const notification = notificationViewFromCreated(msg.notification);
-          if (shouldShowNotificationToast(notification, openChatRef.current))
+          const ownMeetupReminder =
+            notification.kind === "meetup_starting" && notification.spaceId === spaceId;
+          if (!ownMeetupReminder && shouldShowNotificationToast(notification, openChatRef.current))
             toastRef.current.info(notificationText(notification));
+        }
+        if (msg.type === "meetup:starting") {
+          const { meetup } = msg;
+          const zoneName = meetup.zoneId ? model.zones.get(meetup.zoneId)?.name : undefined;
+          const zoneId = meetup.zoneId;
+          toastRef.current.info(meetupStartingText(meetup.title, zoneName), {
+            timeout: MEETUP_TOAST_MS,
+            action: zoneId ? { label: "Đi tới", onClick: () => void model.walkToZone(zoneId) } : undefined,
+          });
         }
         if (msg.type === "space:snapshot") {
           if (tableTennisRef.current)
@@ -493,6 +506,12 @@ export default function SpacePage() {
   useEffect(() => {
     if (chatMessageId) openPanel("chat");
   }, [chatMessageId, openPanel]);
+  const handledGoto = useRef<string | null>(null);
+  const worldReady = model.ready && model.zones.size > 0;
+  useEffect(() => {
+    if (!gotoZoneId || !worldReady || handledGoto.current === gotoZoneId) return;
+    if (model.walkToZone(gotoZoneId)) handledGoto.current = gotoZoneId;
+  }, [gotoZoneId, worldReady, model]);
 
   const serverNow = model.estimatedServerNow(performance.now(), now);
   const zoneId = model.selfZoneId;

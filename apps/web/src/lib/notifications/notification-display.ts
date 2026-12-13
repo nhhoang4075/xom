@@ -57,7 +57,13 @@ const NOTIFICATION_META: Record<NotificationKind, NotificationMeta> = {
   vote_opened: { icon: Vote, text: () => "Một cuộc bình chọn mới đã mở" },
   vote_closed: { icon: CheckCircle2, text: () => "Cuộc bình chọn đã kết thúc" },
   meetup_invited: { icon: CalendarDays, text: (item) => `${actorText(item)} đã mời bạn tham gia sự kiện` },
-  meetup_starting: { icon: CalendarClock, text: () => "Sự kiện sắp bắt đầu" },
+  meetup_starting: {
+    icon: CalendarClock,
+    text: (item) => {
+      const title = dataId(item, "title");
+      return title ? `${title} bắt đầu sau 10 phút` : "Sự kiện sắp bắt đầu";
+    },
+  },
   meetup_commented: { icon: MessageCircle, text: (item) => `${actorText(item)} đã bình luận về sự kiện` },
   space_invited: { icon: House, text: (item) => `${actorText(item)} đã mời bạn vào xóm` },
   member_joined: { icon: UserPlus, text: (item) => `${actorText(item)} đã tham gia xóm` },
@@ -88,6 +94,10 @@ export function notificationTarget(notification: NotificationView): string | nul
   const spaceId = dataId(notification, "spaceId") ?? notification.spaceId ?? null;
   if (!spaceId) return null;
   const spacePath = `/s/${encodeURIComponent(spaceId)}`;
+  if (notification.kind === "meetup_starting") {
+    const zoneId = dataId(notification, "zoneId");
+    return zoneId ? `${spacePath}?goto=${encodeURIComponent(zoneId)}` : spacePath;
+  }
   if (notification.kind !== "mention") return spacePath;
   const chatMessageId = dataId(notification, "chatMessageId");
   return chatMessageId ? `${spacePath}?chatMessageId=${encodeURIComponent(chatMessageId)}` : spacePath;

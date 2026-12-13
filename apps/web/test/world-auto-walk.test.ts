@@ -59,6 +59,14 @@ describe("walking to a clicked destination", () => {
     expect(Math.hypot((server?.x ?? 0) - target.x, (server?.y ?? 0) - target.y)).toBeLessThan(TILE_PX * 2);
   });
 
+  test("walking to a room by its id heads for the middle of the room", () => {
+    const { sim, client, tick } = setup();
+    expect(client.walkToZone(uid(999))).toBe(false);
+    expect(client.walkToZone(zone.zoneId)).toBe(true);
+    for (let i = 0; i < 600 && client.autoWalk.walking; i++) tick();
+    expect(sim.avatarOf(ME)?.zoneId).toBe(zone.zoneId);
+  });
+
   test("a movement key, zone:blocked and a new snapshot each end the walk", () => {
     const { sim, client } = setup();
     client.walkTo(target);

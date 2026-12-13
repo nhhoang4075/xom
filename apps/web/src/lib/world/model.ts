@@ -18,6 +18,7 @@ import {
   pathContext,
   type SimMap,
   syncDoors,
+  TILE_PX,
   zoneAtFoot,
 } from "@xom/core/sim";
 import { type Avatar, DIRS, type Look, type ServerMessage } from "@xom/protocol";
@@ -233,6 +234,14 @@ export class WorldModel {
 
   walkTo(point: PathPoint): boolean {
     return this.autoWalk.walkTo(point);
+  }
+
+  walkToZone(zoneId: string): boolean {
+    const mapZoneId = this.mapZoneIdOf(zoneId);
+    const zone = mapZoneId ? this.map?.zone(mapZoneId) : undefined;
+    if (!zone) return false;
+    const { tx, ty, tw, th } = zone.rect;
+    return this.walkTo({ x: (tx + tw / 2) * TILE_PX, y: (ty + th / 2) * TILE_PX });
   }
 
   unstuck(): void {
