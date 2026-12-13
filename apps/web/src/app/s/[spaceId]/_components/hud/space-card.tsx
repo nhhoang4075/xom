@@ -1,5 +1,6 @@
 "use client";
 
+import { can } from "@xom/core/rules";
 import type { Space } from "@xom/protocol";
 import { Icon, Menu, type MenuItem } from "@xom/ui";
 import { Bug, ChevronDown, Coins, House, Link2, Settings, Shield, Star } from "lucide-react";
@@ -25,7 +26,16 @@ export function SpaceCard({ spaceId, space }: { spaceId: string; space: Space | 
   const items: MenuItem[] = [
     { key: "invite", label: "Mời vào xóm", icon: Link2, onSelect: () => setInviteOpen(true) },
     soonMenuItem("settings", "Cài đặt trong xóm", Settings),
-    soonMenuItem("admin", "Quản trị xóm", Shield),
+    ...(space?.myRole && can(space.myRole, "space.update")
+      ? [
+          {
+            key: "admin",
+            label: "Quản trị xóm",
+            icon: Shield,
+            onSelect: () => router.push(`/s/${spaceId}/admin`),
+          },
+        ]
+      : []),
     ...(collisionDebug.available
       ? [
           {

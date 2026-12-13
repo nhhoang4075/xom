@@ -1,8 +1,10 @@
 "use client";
 
+import { can } from "@xom/core/rules";
 import type { MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
 import { Badge, EmptyState, Icon, Skeleton, Switch } from "@xom/ui";
 import { House } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
@@ -65,6 +67,15 @@ function SpaceRow({
         <Avatar photoKey={space.photoKey} displayName={space.name} userId={space.spaceId} size={32} />
         <span className={styles.name}>{space.name}</span>
         {role ? <Badge>{role}</Badge> : null}
+        {space.myRole && can(space.myRole, "space.update") ? (
+          <Link
+            className={styles.adminLink}
+            href={`/s/${space.spaceId}/admin`}
+            aria-label={`Quản trị xóm ${space.name}`}
+          >
+            Quản trị
+          </Link>
+        ) : null}
       </div>
       <div className={styles.toggles}>
         {TOGGLES.map(({ key, label }) => (
