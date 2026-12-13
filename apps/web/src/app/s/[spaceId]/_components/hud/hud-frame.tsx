@@ -35,6 +35,7 @@ export function HudFrame({
       className={styles.frame}
       data-panel={panelOpen || undefined}
       data-band={band || undefined}
+      data-overlay={overlay ? true : undefined}
       data-board={boardOpen || undefined}
       data-board-sidebar={boardSidebar || undefined}
       data-hidden={hidden || undefined}

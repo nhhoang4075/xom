@@ -7,7 +7,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | File | Responsibility |
 | --- | --- |
 | `hud-surface.module.css` | The floating-layer look every HUD card composes: HUD tokens, blur 20 with saturate 1.4, `hud-solid` fallback, `nowrap`, `pointer-events: auto`. |
-| `hud-frame.tsx`, `hud-frame.module.css` | Click-through frame that places the slots: start cluster (top left), video strip (top middle), account cluster (top right), notices, minimap, dock, panel. `data-panel` shifts the strip left, `data-band` moves everything below the connection band. |
+| `hud-frame.tsx`, `hud-frame.module.css` | Click-through frame that places the slots: start cluster (top left), video strip (top middle), account cluster (top right), notices, minimap, dock, panel. `data-panel` shifts the strip left, `data-band` moves everything below the connection band, `data-overlay` lifts the panel to the overlay's top edge. |
 | `space-card.tsx` | Xóm card: name with its menu (invite, settings and administration as "Sắp có", home, development-only collision overlay), stars and level from the space, the fund as "Sắp có". |
 | `invite-dialog.tsx` | Dialog that creates an invite link and copies it. |
 | `room-chip.tsx` | Room name, mode, people count and the lock switch; "Sảnh" outside a room (a pill without the switch on phones). |
@@ -20,6 +20,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | `use-chat-unread.ts` | Counts `chat:message` from other people while Chat is closed. |
 | `connection-notice.tsx`, `door-notice.tsx`, `media-error-notice.tsx` | Connection band; locked-door and own-knock cards; one short line for a microphone, camera or speaker error. The knock card for people inside is `../knock-card.tsx`. |
 | `network-hint.tsx` | `NetworkHint`: renders nothing; when `useMedia().network` turns `poor` it shows the toast "Mạng đang yếu. Chuyển sang Tiết kiệm?" whose button sets `videoSend` to `saver`. It never switches by itself and stays quiet when `saver` is already chosen. |
+| `overlay-card.tsx`, `overlay-card.module.css` | The card shared by the whiteboard and video meeting overlays: surface, 56 high top bar with the title, the overlay's own actions and the close button; focuses itself when it opens. |
 | `use-hud-hidden.ts` | Whether the HUD is hidden (stored per device); `HudFrame` hides every cluster except the dock, panel and notices. |
 
 ## Notes
