@@ -1,6 +1,7 @@
 import type { activityEndpoints } from "./activity.ts";
 import { endpoints } from "./define.ts";
 import type { radioDiscEndpoints } from "./radio-discs.ts";
+import type { radioTrackEndpoints } from "./radio-tracks.ts";
 import type { socialEndpoints } from "./social.ts";
 import type { spacesEndpoints } from "./spaces.ts";
 import type { usersEndpoints } from "./users.ts";
@@ -8,6 +9,7 @@ import type { usersEndpoints } from "./users.ts";
 type AnyEndpoint =
   | (typeof activityEndpoints)[number]
   | (typeof radioDiscEndpoints)[number]
+  | (typeof radioTrackEndpoints)[number]
   | (typeof socialEndpoints)[number]
   | (typeof spacesEndpoints)[number]
   | (typeof usersEndpoints)[number];
