@@ -6,6 +6,7 @@ import {
   type FocusState,
   focusAdvance,
   focusApply,
+  focusCheckPending,
   focusNextDeadline,
   focusWorkSeconds,
   type Rhythm,
@@ -253,10 +254,11 @@ export function confirmFocusCheck(
     return reject(r, userId, "focus:confirm", { code: "focus_not_active" });
   }
   dispatchCheckIfNeeded(state, tracker, now, r);
-  if (tracker.state.status !== "checking" || tracker.pendingCheckId !== m.checkId)
+  if (!focusCheckPending(tracker.state) || tracker.pendingCheckId !== m.checkId)
     return reject(r, userId, "focus:confirm", { code: "conflict" });
 
   const answered = focusApply(tracker.state, { type: "answer", t: now });
+  if (focusCheckPending(answered)) return reject(r, userId, "focus:confirm", { code: "conflict" });
   tracker.state = answered;
   tracker.pendingCheckId = null;
   if (answered.status === "ended") {

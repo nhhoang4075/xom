@@ -6,9 +6,9 @@ import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import type { QueuedFact } from "@xom/services";
 import type { Logger } from "./logger.ts";
 
-const FOCUS_END_PUBLISH_ATTEMPTS = 3;
-const FOCUS_END_RETRY_BASE_MS = 100;
-const FOCUS_END_RETRY_CAP_MS = 500;
+const FOCUS_PUBLISH_ATTEMPTS = 3;
+const FOCUS_RETRY_BASE_MS = 100;
+const FOCUS_RETRY_CAP_MS = 500;
 
 export interface FocusBusRetryOptions {
   clock: Clock;
@@ -16,7 +16,7 @@ export interface FocusBusRetryOptions {
   random: () => number;
 }
 
-async function publishFocusEnded(
+async function publishWithRetry(
   bus: EventBus,
   busEvent: BusEvent,
   log: Logger,
@@ -24,17 +24,17 @@ async function publishFocusEnded(
 ): Promise<boolean> {
   const startedAt = clock.now().getTime();
   let lastError: unknown;
-  for (let attempt = 0; attempt < FOCUS_END_PUBLISH_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < FOCUS_PUBLISH_ATTEMPTS; attempt++) {
     try {
       await bus.publish(busEvent, { deduplicate: true });
       return true;
     } catch (error) {
       lastError = error;
-      if (attempt + 1 < FOCUS_END_PUBLISH_ATTEMPTS) {
+      if (attempt + 1 < FOCUS_PUBLISH_ATTEMPTS) {
         await retrySleep(
           fullJitterDelay(attempt, {
-            baseMs: FOCUS_END_RETRY_BASE_MS,
-            capMs: FOCUS_END_RETRY_CAP_MS,
+            baseMs: FOCUS_RETRY_BASE_MS,
+            capMs: FOCUS_RETRY_CAP_MS,
             random,
           }),
         );
@@ -43,7 +43,7 @@ async function publishFocusEnded(
   }
   const elapsedMs = clock.now().getTime() - startedAt;
   log.error(
-    `failed to emit focus.ended after ${FOCUS_END_PUBLISH_ATTEMPTS} attempts (${elapsedMs}ms)`,
+    `failed to emit ${busEvent.type} after ${FOCUS_PUBLISH_ATTEMPTS} attempts (${elapsedMs}ms)`,
     lastError,
   );
   return false;
@@ -60,8 +60,9 @@ export async function emitFocusBusEvents(
   if (!bus) return;
   for (const { spaceId, fact } of written) {
     if (fact.kind === "focus_started") {
-      await bus
-        .publish({
+      await publishWithRetry(
+        bus,
+        {
           busEventId: newId(),
           type: "focus.started",
           v: BUS_EVENT_VERSION,
@@ -73,10 +74,12 @@ export async function emitFocusBusEvents(
             rhythm: fact.rhythm,
             zoneId: fact.zoneId,
           },
-        })
-        .catch((err) => log.error("failed to emit focus.started", err));
+        },
+        log,
+        retryOptions,
+      );
     } else if (fact.kind === "focus_ended") {
-      const published = await publishFocusEnded(
+      const published = await publishWithRetry(
         bus,
         {
           busEventId: fact.focusSessionId,

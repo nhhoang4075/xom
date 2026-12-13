@@ -222,7 +222,7 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
     });
   });
 
-  test("disconnect survives within 2 min grace on reconnect and ends after 2 min", () => {
+  test("disconnect survives a reconnect at exactly 2 min and ends after more than 2 min", () => {
     const sim = makeSim();
     joinInLobby(sim, AN);
     sim.handle(AN, { type: "focus:start", clientMsgId: "dc-000001", rhythm: "free" }, T0);
@@ -236,7 +236,9 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
     expect(snap?.type === "space:snapshot" && snap.self.focusSession?.rhythm).toBe("free");
 
     sim.disconnect(AN, T0 + 20 * 60_000);
-    const expired = sim.tick(T0 + 20 * 60_000 + FOCUS_DISCONNECT_GRACE_MS);
+    const atGrace = sim.tick(T0 + 20 * 60_000 + FOCUS_DISCONNECT_GRACE_MS);
+    expect(atGrace.out.some((o) => o.message.type === "focus:ended")).toBe(false);
+    const expired = sim.tick(T0 + 20 * 60_000 + FOCUS_DISCONNECT_GRACE_MS + 1);
     const ended = expired.out.find((o) => o.message.type === "focus:ended")?.message;
     expect(ended).toMatchObject({
       type: "focus:ended",
@@ -265,6 +267,54 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
       checkId: check.checkId,
       deadline: check.deadline,
     });
+  });
+
+  test("a push answer while disconnected confirms the open check and is not asked again", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+    sim.handle(AN, { type: "focus:start", clientMsgId: "push-00001", rhythm: "free" }, T0);
+    const checkAt = T0 + FOCUS_CHECK_INTERVAL_MS;
+    const check = sim.tick(checkAt).out.find((o) => o.message.type === "focus:check")?.message;
+    if (check?.type !== "focus:check") throw new Error("expected focus:check");
+
+    sim.disconnect(AN, checkAt + 1000);
+    expect(sim.isPendingFocusCheck(AN, check.focusSessionId, check.checkId)).toBe(true);
+    const answered = sim.confirmFocus(
+      AN,
+      { focusSessionId: check.focusSessionId, checkId: check.checkId },
+      checkAt + 60_000,
+    );
+    expect(answered.facts).toContainEqual(
+      expect.objectContaining({ kind: "focus_confirmed", lastConfirmedAt: checkAt + 60_000 }),
+    );
+    expect(sim.isPendingFocusCheck(AN, check.focusSessionId, check.checkId)).toBe(false);
+
+    const reconnected = sim.join(
+      { userId: AN, handle: "an", displayName: "An", look, role: "member" },
+      checkAt + 90_000,
+    );
+    expect(reconnected.out.some((o) => o.message.type === "focus:check")).toBe(false);
+    expect(
+      sim.tick(checkAt + FOCUS_CHECK_TIMEOUT_MS + 1).out.some((o) => o.message.type === "focus:ended"),
+    ).toBe(false);
+  });
+
+  test("a push answer after the check deadline is rejected while disconnected", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+    sim.handle(AN, { type: "focus:start", clientMsgId: "late-00001", rhythm: "free" }, T0);
+    const checkAt = T0 + FOCUS_CHECK_INTERVAL_MS;
+    const check = sim.tick(checkAt).out.find((o) => o.message.type === "focus:check")?.message;
+    if (check?.type !== "focus:check") throw new Error("expected focus:check");
+
+    sim.disconnect(AN, checkAt + 9 * 60_000);
+    const late = sim.confirmFocus(
+      AN,
+      { focusSessionId: check.focusSessionId, checkId: check.checkId },
+      checkAt + FOCUS_CHECK_TIMEOUT_MS,
+    );
+    expect(late.facts.some((f) => f.kind === "focus_confirmed")).toBe(false);
+    expect(sim.isPendingFocusCheck(AN, check.focusSessionId, check.checkId)).toBe(true);
   });
 
   test("replaceFocus ends session with replaced and 12-hour cap ends automatically", () => {

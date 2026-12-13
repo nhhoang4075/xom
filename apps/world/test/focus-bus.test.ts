@@ -23,7 +23,82 @@ function focusEndedFact(): QueuedFact & { fact: Extract<QueuedFact["fact"], { ki
   };
 }
 
+function focusStartedFact(): QueuedFact {
+  return {
+    spaceId: Bun.randomUUIDv7(),
+    fact: {
+      kind: "focus_started",
+      focusSessionId: Bun.randomUUIDv7(),
+      userId: Bun.randomUUIDv7(),
+      rhythm: "free",
+      rhythmAnchorAt: 1_700_000_000_000,
+      zoneId: null,
+      startedAt: 1_700_000_000_000,
+    },
+  };
+}
+
 describe("focus bus publisher", () => {
+  test("retries a failed focus.started publish with the same busEventId", async () => {
+    const attempted: BusEvent[] = [];
+    const delays: number[] = [];
+    const errors: string[] = [];
+    const clock = new FakeClock();
+    const bus: EventBus = {
+      publish: async (event) => {
+        attempted.push(event);
+        if (attempted.length < 3) throw new Error("event bus unavailable");
+      },
+      subscribe: async () => ({ stop: async () => {} }),
+    };
+
+    await emitFocusBusEvents(
+      bus,
+      () => Bun.randomUUIDv7(),
+      { info() {}, warn() {}, error: (message) => errors.push(message) },
+      [focusStartedFact()],
+      {
+        clock,
+        retrySleep: async (ms) => {
+          delays.push(ms);
+          clock.advance(ms);
+        },
+        random: () => 0.5,
+      },
+      async () => {},
+    );
+
+    expect(attempted.map((event) => event.type)).toEqual(["focus.started", "focus.started", "focus.started"]);
+    expect(new Set(attempted.map((event) => event.busEventId)).size).toBe(1);
+    expect(delays).toEqual([50, 100]);
+    expect(errors).toEqual([]);
+  });
+
+  test("logs a focus.started failure only after all attempts", async () => {
+    const attempted: BusEvent[] = [];
+    const errors: string[] = [];
+    const clock = new FakeClock();
+    const bus: EventBus = {
+      publish: async (event) => {
+        attempted.push(event);
+        throw new Error("event bus unavailable");
+      },
+      subscribe: async () => ({ stop: async () => {} }),
+    };
+
+    await emitFocusBusEvents(
+      bus,
+      () => Bun.randomUUIDv7(),
+      { info() {}, warn() {}, error: (message) => errors.push(message) },
+      [focusStartedFact()],
+      { clock, retrySleep: async () => {}, random: () => 0.5 },
+      async () => {},
+    );
+
+    expect(attempted).toHaveLength(3);
+    expect(errors).toEqual([expect.stringContaining("failed to emit focus.started after 3 attempts")]);
+  });
+
   test("retries a failed publish with the same busEventId and delivers once", async () => {
     const eventBus = new MemoryEventBus();
     const delivered: BusEvent[] = [];

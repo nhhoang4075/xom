@@ -44,8 +44,27 @@ describe("focus session state machine", () => {
     expect(s.status).toBe("active");
   });
   test("disconnect for over 2 minutes: ends at the disconnect time", () => {
-    const s = focusAdvance(focusApply(startFocus(0), { type: "disconnect", t: 10 * M }), 12 * M);
+    const lost = focusApply(startFocus(0), { type: "disconnect", t: 10 * M });
+    expect(focusAdvance(lost, 12 * M).status).toBe("disconnected");
+    const s = focusAdvance(lost, 12 * M + 1);
     expect(s).toEqual({ status: "ended", startedAt: 0, endedAt: 10 * M, endReason: "disconnected" });
+  });
+  test("an answer while disconnected confirms an open check-in and clears it", () => {
+    let s = focusAdvance(startFocus(0), H + M);
+    s = focusApply(s, { type: "disconnect", t: H + 2 * M });
+    s = focusApply(s, { type: "answer", t: H + 3 * M });
+    expect(s).toEqual({
+      status: "disconnected",
+      startedAt: 0,
+      lastConfirmedAt: H + 3 * M,
+      disconnectedAt: H + 2 * M,
+      checkSentAt: null,
+    });
+    expect(focusApply(s, { type: "reconnect", t: H + 4 * M })).toEqual({
+      status: "active",
+      startedAt: 0,
+      lastConfirmedAt: H + 3 * M,
+    });
   });
   test("disconnect during a check-in: ends at the last confirmation", () => {
     let s = focusAdvance(startFocus(0), H + M);
