@@ -12,13 +12,25 @@ function fold(value: string): string {
   return value.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 }
 
-export function activeMention(text: string, caret: number): MentionQuery | null {
+export function activeMention(
+  text: string,
+  caret: number,
+  names: readonly string[] = [],
+): MentionQuery | null {
   const before = text.slice(0, caret);
   const at = before.lastIndexOf("@");
   if (at < 0) return null;
   if (at > 0 && !/\s/.test(before.charAt(at - 1))) return null;
   const query = before.slice(at + 1);
   if (query.includes("\n") || query.length > 30) return null;
+  const finished = names.some(
+    (name) =>
+      name.length > 0 &&
+      query.length > name.length &&
+      query.startsWith(name) &&
+      /\s/.test(query.charAt(name.length)),
+  );
+  if (finished) return null;
   return { start: at, query };
 }
 

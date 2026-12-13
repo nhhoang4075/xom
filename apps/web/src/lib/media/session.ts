@@ -6,7 +6,9 @@ import type {
   MediaDisconnectCause,
   MediaNetworkQuality,
   MediaRemoteParticipant,
+  MediaScreenShareMode,
   MediaSendQuality,
+  MediaVideoTarget,
 } from "@xom/core/ports/media-client";
 import {
   canSendMediaRenew,
@@ -62,9 +64,11 @@ export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   rooms: { space: "idle", zone: "idle" },
   activeRoom: null,
   canPublish: false,
+  canShareScreen: false,
   localMic: false,
   localSpeaking: false,
   localCamera: false,
+  localScreenShare: false,
   participants: [],
   network: "unknown",
   errors: [],
@@ -77,6 +81,7 @@ export class MediaSession {
   private desiredCamera = false;
   private actualMic = false;
   private actualCamera = false;
+  private actualScreenShare = false;
   private switching = false;
   private lastRenewAt: number | null = null;
   private awaitingToken: MediaRoomKind | null = null;
@@ -114,6 +119,7 @@ export class MediaSession {
     this.awaitingToken = null;
     this.desiredMic = false;
     this.desiredCamera = false;
+    this.actualScreenShare = false;
     this.refresh();
   }
 
@@ -144,6 +150,44 @@ export class MediaSession {
     this.desiredCamera = !this.desiredCamera;
     this.clearError("camera");
     await this.applyLocal();
+  }
+
+  async startScreenShare(mode?: MediaScreenShareMode): Promise<void> {
+    if (!this.canShareScreen()) return;
+    const client = this.slots.zone.client;
+    if (!client) return;
+    this.clearError("screen");
+    const chosen = mode ?? this.deps.settings.get().screenShareMode;
+    const result = await client.setScreenShareEnabled(true, chosen);
+    if (result.ok) {
+      this.actualScreenShare = true;
+    } else {
+      this.actualScreenShare = false;
+      if (result.error !== "cancelled")
+        this.errors.set("screen", { kind: "screen", code: result.error, room: "zone" });
+    }
+    this.refresh();
+  }
+
+  attachScreenShare(userId: string, target: MediaVideoTarget): () => void {
+    const kind = this.active;
+    const client = kind ? this.slots[kind].client : null;
+    return client?.attachScreenShare(userId, target) ?? (() => {});
+  }
+
+  async stopScreenShare(): Promise<void> {
+    const client = this.slots.zone.client;
+    if (!client) {
+      if (this.actualScreenShare) {
+        this.actualScreenShare = false;
+        this.refresh();
+      }
+      return;
+    }
+    await client.setScreenShareEnabled(false);
+    this.actualScreenShare = false;
+    this.clearError("screen");
+    this.refresh();
   }
 
   setVisibleVideoUsers(userIds: readonly string[] | null): void {
@@ -191,6 +235,10 @@ export class MediaSession {
     if (!kind) return false;
     const slot = this.slots[kind];
     return slot.status === "connected" && (slot.grant?.canPublish ?? false);
+  }
+
+  private canShareScreen(): boolean {
+    return this.active === "zone" && this.canPublish();
   }
 
   private requestRenew(mediaRoom: string, now: number): void {
@@ -276,6 +324,7 @@ export class MediaSession {
     slot.remotes = [];
     this.actualMic = false;
     this.actualCamera = false;
+    if (kind === "zone") this.actualScreenShare = false;
     slot.network = "unknown";
     this.warnRoomFailure("connection_failed", detail);
     if (cause === "dropped" && this.active === kind && !wasConnecting) {
@@ -437,6 +486,7 @@ export class MediaSession {
     if (this.active === kind) {
       this.actualMic = false;
       this.actualCamera = false;
+      if (kind === "zone") this.actualScreenShare = false;
       this.inRange.clear();
       this.appliedSubscription.clear();
       this.appliedVolume.clear();
@@ -465,6 +515,13 @@ export class MediaSession {
       onDeviceError: (device, code) => {
         if (slot.generation !== generation) return;
         this.deviceFailed(device, code);
+      },
+      onScreenShareEnded: () => {
+        if (slot.generation !== generation || kind !== "zone") return;
+        if (this.actualScreenShare) {
+          this.actualScreenShare = false;
+          this.refresh();
+        }
       },
     };
   }
@@ -566,12 +623,18 @@ export class MediaSession {
       if (!present.has(id)) this.appliedSubscription.delete(id);
     for (const id of [...this.appliedVolume.keys()]) if (!present.has(id)) this.appliedVolume.delete(id);
 
-    const apply = (userId: string, audio: boolean, wantsVideo: boolean, volume: number) => {
+    const apply = (
+      userId: string,
+      audio: boolean,
+      wantsVideo: boolean,
+      wantsScreen: boolean,
+      volume: number,
+    ) => {
       const video = wantsVideo && (this.visibleVideo?.has(userId) ?? true);
-      const key = `${audio}:${video}`;
+      const key = `${audio}:${video}:${wantsScreen}`;
       if (this.appliedSubscription.get(userId) !== key) {
         this.appliedSubscription.set(userId, key);
-        client.setSubscription(userId, { audio, video });
+        client.setSubscription(userId, { audio, video, screenShare: wantsScreen });
       }
       const rounded = Math.round(volume * 100) / 100;
       if (this.appliedVolume.get(userId) !== rounded) {
@@ -581,7 +644,8 @@ export class MediaSession {
     };
 
     if (kind === "zone") {
-      for (const r of slot.remotes) apply(r.userId, true, receiveVideo, master);
+      for (const r of slot.remotes)
+        apply(r.userId, true, receiveVideo, receiveVideo && Boolean(r.screenShareOn), master);
       return;
     }
     const self = this.deps.world.selfPosition();
@@ -595,7 +659,7 @@ export class MediaSession {
     });
     for (const d of planProximity(candidates)) {
       this.inRange.set(d.userId, d.inRange);
-      apply(d.userId, d.audio, d.video && receiveVideo, d.volume * master);
+      apply(d.userId, d.audio, d.video && receiveVideo, false, d.volume * master);
     }
   }
 
@@ -620,9 +684,12 @@ export class MediaSession {
         micOn: r.micOn,
         cameraOn: r.cameraOn,
         videoActive: r.cameraOn && r.videoSubscribed,
+        screenShareOn: Boolean(r.screenShareOn),
+        screenShareActive: Boolean(r.screenShareOn && r.screenShareSubscribed),
         volume: this.appliedVolume.get(userId) ?? 0,
         distanceTiles: kind === "space" && self && pos ? tileDistance(self, pos) : null,
         attachVideo: (target) => slot.client?.attachVideo(userId, target) ?? (() => {}),
+        attachScreenShare: (target) => slot.client?.attachScreenShare(userId, target) ?? (() => {}),
       });
     }
     return out;
@@ -648,9 +715,11 @@ export class MediaSession {
       rooms: { space: this.slots.space.status, zone: this.slots.zone.status },
       activeRoom: kind,
       canPublish: this.canPublish(),
+      canShareScreen: this.canShareScreen(),
       localMic: this.reported(this.desiredMic, this.actualMic),
       localSpeaking: this.localSpeaking(),
       localCamera: this.reported(this.desiredCamera, this.actualCamera),
+      localScreenShare: this.active === "zone" && this.actualScreenShare,
       participants,
       network: kind ? this.slots[kind].network : "unknown",
       errors: [...this.errors.values()],
@@ -660,6 +729,7 @@ export class MediaSession {
       participants: participants.map((p) => ({
         ...p,
         attachVideo: undefined,
+        attachScreenShare: undefined,
         distanceTiles: p.distanceTiles === null ? null : Math.round(p.distanceTiles * 10),
       })),
     });

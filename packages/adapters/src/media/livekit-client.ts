@@ -8,6 +8,8 @@ import type {
   MediaReceiveVideoQuality,
   MediaRemoteParticipant,
   MediaRoomCredentials,
+  MediaScreenShareMode,
+  MediaScreenShareResult,
   MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
@@ -20,6 +22,7 @@ import {
   type RemoteTrackPublication,
   Room,
   RoomEvent,
+  type ScreenShareCaptureOptions,
   Track,
   type TrackPublishOptions,
   type VideoCaptureOptions,
@@ -32,6 +35,7 @@ function mountVideo(
   track: { attach(): HTMLMediaElement; detach(element: HTMLMediaElement): unknown } | undefined,
   target: MediaVideoTarget,
   mirrored: boolean,
+  objectFit: "cover" | "contain" = "cover",
 ): () => void {
   if (!track) return () => {};
   const host = target as unknown as HTMLElement;
@@ -40,7 +44,7 @@ function mountVideo(
   element.playsInline = true;
   element.style.width = "100%";
   element.style.height = "100%";
-  element.style.objectFit = "cover";
+  element.style.objectFit = objectFit;
   if (mirrored) element.style.transform = "scaleX(-1)";
   host.appendChild(element);
   return () => {
@@ -68,6 +72,16 @@ function errorCodeOf(error: unknown): MediaClientErrorCode {
   }
 }
 
+export function isScreenPickerCancel(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { name, message } = error as { name?: unknown; message?: unknown };
+  return (
+    name === "NotAllowedError" &&
+    typeof message === "string" &&
+    /^permission dismissed\.?$/i.test(message.trim())
+  );
+}
+
 export function cameraPlanOf(quality: MediaSendQuality): {
   capture: VideoCaptureOptions;
   publish: TrackPublishOptions;
@@ -89,6 +103,34 @@ export function cameraPlanOf(quality: MediaSendQuality): {
         publish: { simulcast: true, videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h360] },
       };
   }
+}
+
+export function screenSharePlanOf(mode: MediaScreenShareMode): {
+  capture: ScreenShareCaptureOptions;
+  publish: TrackPublishOptions;
+} {
+  if (mode === "video") {
+    return {
+      capture: {
+        resolution: { width: 1920, height: 1080, frameRate: 30 },
+        contentHint: "motion",
+      },
+      publish: {
+        simulcast: false,
+        screenShareEncoding: { maxBitrate: 3_000_000, maxFramerate: 30 },
+      },
+    };
+  }
+  return {
+    capture: {
+      resolution: { width: 1920, height: 1080, frameRate: 15 },
+      contentHint: "detail",
+    },
+    publish: {
+      simulcast: false,
+      screenShareEncoding: { maxBitrate: 1_500_000, maxFramerate: 15 },
+    },
+  };
 }
 
 function publicationOf(
@@ -145,6 +187,9 @@ export class LiveKitMediaClient implements MediaClient {
       })
       .on(RoomEvent.LocalTrackUnpublished, (publication) => {
         if (publication.source === Track.Source.Microphone) this.voice.stop();
+        if (publication.source === Track.Source.ScreenShare) {
+          this.events.onScreenShareEnded?.();
+        }
       })
       .on(RoomEvent.Disconnected, (reason) => {
         const detail = reason === undefined ? undefined : (DisconnectReason[reason] ?? String(reason));
@@ -198,6 +243,21 @@ export class LiveKitMediaClient implements MediaClient {
     return this.enqueueCamera(() => this.publishCamera(enabled));
   }
 
+  async setScreenShareEnabled(
+    enabled: boolean,
+    mode: MediaScreenShareMode = "text",
+  ): Promise<MediaScreenShareResult> {
+    if (!enabled) return this.setLocal(() => this.room.localParticipant.setScreenShareEnabled(false));
+    const plan = screenSharePlanOf(mode);
+    try {
+      await this.room.localParticipant.setScreenShareEnabled(true, plan.capture, plan.publish);
+      return { ok: true };
+    } catch (error) {
+      if (isScreenPickerCancel(error)) return { ok: false, error: "cancelled" };
+      return { ok: false, error: errorCodeOf(error) };
+    }
+  }
+
   private enqueueCamera(run: () => Promise<unknown>): Promise<MediaClientResult> {
     const result = this.cameraQueue.then(() => this.setLocal(run));
     this.cameraQueue = result.then(() => {});
@@ -243,6 +303,7 @@ export class LiveKitMediaClient implements MediaClient {
     return [...this.room.remoteParticipants.values()].map((p) => {
       const mic = publicationOf(p, Track.Source.Microphone);
       const cam = publicationOf(p, Track.Source.Camera);
+      const screen = publicationOf(p, Track.Source.ScreenShare);
       return {
         userId: p.identity,
         name: p.name || p.identity,
@@ -251,6 +312,8 @@ export class LiveKitMediaClient implements MediaClient {
         cameraOn: !!cam && !cam.isMuted,
         audioSubscribed: !!mic?.isSubscribed,
         videoSubscribed: !!cam?.isSubscribed,
+        screenShareOn: !!screen && !screen.isMuted,
+        screenShareSubscribed: !!screen?.isSubscribed,
       };
     });
   }
@@ -269,6 +332,8 @@ export class LiveKitMediaClient implements MediaClient {
     if (wanted.video && (this.receiveVideoQuality === "low" || resetQuality)) {
       camera?.setVideoQuality(this.receiveVideoQuality === "low" ? VideoQuality.LOW : VideoQuality.HIGH);
     }
+    const screen = publicationOf(participant, Track.Source.ScreenShare);
+    screen?.setSubscribed(wanted.screenShare ?? wanted.video);
   }
 
   setParticipantVolume(userId: string, volume: number): void {
@@ -279,6 +344,18 @@ export class LiveKitMediaClient implements MediaClient {
     const participant = this.room.remoteParticipants.get(userId);
     const track = participant ? publicationOf(participant, Track.Source.Camera)?.videoTrack : undefined;
     return mountVideo(track, target, false);
+  }
+
+  attachScreenShare(userId: string, target: MediaVideoTarget): () => void {
+    const local = this.room.localParticipant;
+    const track =
+      userId === local.identity
+        ? local.getTrackPublication(Track.Source.ScreenShare)?.videoTrack
+        : (() => {
+            const participant = this.room.remoteParticipants.get(userId);
+            return participant ? publicationOf(participant, Track.Source.ScreenShare)?.videoTrack : undefined;
+          })();
+    return mountVideo(track, target, false, "contain");
   }
 
   private async setLocal(run: () => Promise<unknown>): Promise<MediaClientResult> {

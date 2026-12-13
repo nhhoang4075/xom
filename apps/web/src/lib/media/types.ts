@@ -10,7 +10,7 @@ export type MediaRoomKind = "space" | "zone";
 
 export type MediaRoomStatus = "idle" | "connecting" | "connected" | "failed";
 
-export type MediaErrorKind = "microphone" | "camera" | "speaker" | "room";
+export type MediaErrorKind = "microphone" | "camera" | "speaker" | "screen" | "room";
 
 export interface MediaErrorView {
   kind: MediaErrorKind;
@@ -27,18 +27,23 @@ export interface MediaParticipantView {
   micOn: boolean;
   cameraOn: boolean;
   videoActive: boolean;
+  screenShareOn: boolean;
+  screenShareActive: boolean;
   volume: number;
   distanceTiles: number | null;
   attachVideo: (target: MediaVideoTarget) => () => void;
+  attachScreenShare: (target: MediaVideoTarget) => () => void;
 }
 
 export interface MediaSnapshot {
   rooms: Record<MediaRoomKind, MediaRoomStatus>;
   activeRoom: MediaRoomKind | null;
   canPublish: boolean;
+  canShareScreen: boolean;
   localMic: boolean;
   localSpeaking: boolean;
   localCamera: boolean;
+  localScreenShare: boolean;
   participants: readonly MediaParticipantView[];
   network: MediaNetworkQuality;
   errors: readonly MediaErrorView[];

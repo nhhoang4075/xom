@@ -20,20 +20,47 @@
   box-shadow: none;
 }
 
-.input {
+.field {
+  position: relative;
+  display: flex;
   flex: 1;
-  box-sizing: border-box;
   min-width: 0;
+}
+
+.mirror,
+.input {
+  box-sizing: border-box;
+  width: 100%;
   min-height: var(--xom-size-control-sm);
   max-height: calc(var(--xom-text-md-lh) * 5 + var(--xom-space-1_5) * 2);
   padding: var(--xom-space-1_5) 0;
   border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--xom-color-text);
   font-family: inherit;
   font-size: var(--xom-text-md);
   line-height: var(--xom-text-md-lh);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--xom-color-text);
+  pointer-events: none;
+}
+
+.mark {
+  background: transparent;
+  color: var(--xom-color-accent);
+}
+
+.input {
+  position: relative;
+  outline: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--xom-color-text);
   resize: none;
 }
 

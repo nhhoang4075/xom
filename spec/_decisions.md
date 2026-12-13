@@ -1163,6 +1163,13 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the ui chat, 13/12/2026 ("1 và 3 xem", then "ok làm đi, tôi thấy indicator này dùng chung cho tất cả mng luôn").
 - **Reason:** a green border looks like a focus ring, which the owner dislikes; the new indicator is more distinctive.
 
+## Minimap click-to-walk (project owner decided 13/12/2026)
+
+- **Original:** `spec/10-ui.md` Minimap: view frame, dots, buttons + / −; clicking did nothing.
+- **Decided:** a click or tap on the Minimap walks the avatar to the nearest reachable point using the existing `GoTo` path and the same collision, elevation, door and zone-access rules; it never teleports. Keyboard activation walks to the centre. The zoom buttons never pick a destination. Held movement keys interrupt the walk.
+- **Who:** project owner in the pr-review chat, 13/12/2026 ("sửa nhanh rồi merge", answering whether the Minimap should walk the avatar to the clicked point, issue #310).
+- **Reason:** choosing a distant destination on the map is faster than walking by hand; the server keeps authority over movement.
+
 ## Push-only delivery and expired subscription cleanup (project owner approved 12/12/2026)
 
 - **Original:** `notification.created` represented both in-app and push delivery, while `api` was the only writer of `push_subscriptions`.
@@ -1175,3 +1182,10 @@ Issue #297 (F-COL-07).
 - **Decided:** a waiting avatar is not drawn (its name tag stays) and fades in over 160 ms once baked; the grey figure stays only for a look that cannot be baked (missing sheet).
 - **Who:** project owner in the ui chat, 13/12/2026 ("Tôi đồng ý với 3 đề xuất của bạn về nhân vật").
 - **Reason:** the grey figure flashed on every page load and its size differed from the real avatar.
+
+## Video meeting: icon-only view switch, share tiles in the grid, share mode names (project owner decided 13/12/2026)
+
+- **Original:** `spec/11-screens.md` S11b: text switch "Lưới | Tâm điểm"; screen share modes "Văn bản sắc nét / Video mượt"; the grid showed cameras only.
+- **Decided:** the view switch uses icons (names kept as accessible labels); the modes are "Ưu tiên độ nét" / "Ưu tiên độ mượt" with icons, also in device settings; screen shares, including your own, are tiles in the grid and the spotlight; a long share name is cut with an ellipsis instead of stretching the tile.
+- **Who:** project owner in the ui chat, 13/12/2026.
+- **Reason:** shorter chrome, clearer mode names, and the share was invisible in the grid and for the person sharing.

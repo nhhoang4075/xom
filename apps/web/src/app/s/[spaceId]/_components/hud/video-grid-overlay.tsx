@@ -1,8 +1,9 @@
 "use client";
 
+import type { MediaVideoTarget } from "@xom/core/ports/media-client";
 import type { Me } from "@xom/protocol";
 import { Button, Icon, type ProfilePhotoSize, SegmentedControl } from "@xom/ui";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Focus, LayoutGrid } from "lucide-react";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { usePhone } from "#src/hooks/use-media-query.ts";
 import type { MediaParticipantView } from "#src/lib/media/types.ts";
@@ -15,17 +16,25 @@ import {
   pinSpeaker,
   SPOTLIGHT_HINT_FROM,
   SPOTLIGHT_SIDE_TILES,
+  shareToShow,
   spotlightOf,
 } from "#src/lib/media/video-grid.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import { OverlayCard } from "./overlay-card.tsx";
+import { ScreenShareTile } from "./screen-share-tile.tsx";
 import { useSelfCamera } from "./use-self-camera.ts";
 import styles from "./video-grid-overlay.module.css";
 import { VideoTile } from "./video-tile.tsx";
 
 type Mode = "grid" | "spotlight";
 
+type ScreenShareView = Pick<
+  MediaParticipantView,
+  "userId" | "displayName" | "screenShareActive" | "attachScreenShare"
+>;
+
 interface GridPerson {
+  key: string;
   userId: string;
   name: string;
   photoKey: string | null;
@@ -33,6 +42,7 @@ interface GridPerson {
   micOn: boolean;
   self: boolean;
   participant?: MediaParticipantView;
+  share?: ScreenShareView;
   stream: MediaStream | null;
 }
 
@@ -55,6 +65,21 @@ function Cell({
   onPick: () => void;
   pickLabel: string;
 }) {
+  const content = person.share ? (
+    <ScreenShareTile participant={person.share} size="stage" />
+  ) : (
+    <VideoTile
+      userId={person.userId}
+      name={person.name}
+      photoKey={person.photoKey}
+      speaking={person.speaking}
+      micOn={person.micOn}
+      self={person.self}
+      {...(person.participant ? { participant: person.participant } : {})}
+      stream={person.stream}
+      photoSize={photoSize}
+    />
+  );
   return (
     // biome-ignore lint/a11y/useSemanticElements: a figure cannot sit inside a button
     <div
@@ -69,17 +94,7 @@ function Cell({
         onPick();
       }}
     >
-      <VideoTile
-        userId={person.userId}
-        name={person.name}
-        photoKey={person.photoKey}
-        speaking={person.speaking}
-        micOn={person.micOn}
-        self={person.self}
-        {...(person.participant ? { participant: person.participant } : {})}
-        stream={person.stream}
-        photoSize={photoSize}
-      />
+      {content}
     </div>
   );
 }
@@ -87,16 +102,37 @@ function Cell({
 export function VideoGridOverlay({
   me,
   roomName,
+  shareUserId = null,
   onClose,
 }: {
   me: Me;
   roomName: string | null;
+  shareUserId?: string | null;
   onClose: () => void;
 }) {
   const media = useMedia();
   const phone = usePhone();
   const selfStream = useSelfCamera();
-  const [mode, setMode] = useState<Mode>("grid");
+  const { attachScreenShare, localScreenShare } = media;
+  const shares = useMemo<ScreenShareView[]>(
+    () => [
+      ...(localScreenShare
+        ? [
+            {
+              userId: me.userId,
+              displayName: me.displayName,
+              screenShareActive: true,
+              attachScreenShare: (target: MediaVideoTarget) => attachScreenShare(me.userId, target),
+            },
+          ]
+        : []),
+      ...media.participants.filter((person) => person.screenShareActive),
+    ],
+    [me.userId, me.displayName, localScreenShare, attachScreenShare, media.participants],
+  );
+  const [focusShareId, setFocusShareId] = useState<string | null>(shareUserId);
+  const activeShare = shareToShow(shares, focusShareId);
+  const [mode, setMode] = useState<Mode>(activeShare ? "spotlight" : "grid");
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const swipeFrom = useRef<number | null>(null);
@@ -114,6 +150,7 @@ export function VideoGridOverlay({
   const people = useMemo<GridPerson[]>(
     () => [
       {
+        key: me.userId,
         userId: me.userId,
         name: me.displayName,
         photoKey: me.photoKey,
@@ -123,6 +160,7 @@ export function VideoGridOverlay({
         stream: selfStream,
       },
       ...media.participants.map((person) => ({
+        key: person.userId,
         userId: person.userId,
         name: person.displayName,
         photoKey: null,
@@ -138,7 +176,24 @@ export function VideoGridOverlay({
 
   const spotlight = mode === "spotlight" && !phone;
   const pageSize = phone ? 1 : GRID_PAGE_SIZE;
-  const ordered = useMemo(() => pinSpeaker(people, (p) => p.speaking, pageSize), [people, pageSize]);
+  const gridItems = useMemo<GridPerson[]>(
+    () => [
+      ...shares.map((share) => ({
+        key: `screen-${share.userId}`,
+        userId: share.userId,
+        name: `Màn hình của ${share.displayName}`,
+        photoKey: null,
+        speaking: false,
+        micOn: true,
+        self: false,
+        share,
+        stream: null,
+      })),
+      ...people,
+    ],
+    [shares, people],
+  );
+  const ordered = useMemo(() => pinSpeaker(gridItems, (p) => p.speaking, pageSize), [gridItems, pageSize]);
   const pages = pageCount(ordered.length, pageSize);
   const current = Math.min(page, pages - 1);
   const shown = pageOf(ordered, current, pageSize);
@@ -158,7 +213,7 @@ export function VideoGridOverlay({
   const count = people.length;
   const { setVisibleVideoUsers } = media;
   const visibleIds = (focus ? [focus.main, ...side] : shown)
-    .filter((person) => !person.self)
+    .filter((person) => !person.self && !person.share)
     .map((person) => person.userId)
     .join(",");
 
@@ -219,8 +274,8 @@ export function VideoGridOverlay({
               value={mode}
               onValueChange={setMode}
               options={[
-                { value: "grid", label: "Lưới" },
-                { value: "spotlight", label: "Tâm điểm" },
+                { value: "grid", label: "Lưới", icon: LayoutGrid },
+                { value: "spotlight", label: "Tâm điểm", icon: Focus },
               ]}
             />
           )}
@@ -230,24 +285,30 @@ export function VideoGridOverlay({
       {focus ? (
         <div className={styles.spotlight}>
           <div className={styles.main}>
-            <Cell
-              person={focus.main}
-              photoSize={SPOTLIGHT_PHOTO}
-              pickLabel="Bỏ ghim"
-              onPick={() => setPinnedId(null)}
-            />
+            {activeShare && pinnedId === null ? (
+              <ScreenShareTile key={activeShare.userId} participant={activeShare} size="stage" />
+            ) : (
+              <Cell
+                person={focus.main}
+                photoSize={SPOTLIGHT_PHOTO}
+                pickLabel="Bỏ ghim"
+                onPick={() => setPinnedId(null)}
+              />
+            )}
           </div>
           <div className={styles.side}>
-            {side.map((person) => (
-              <div key={person.userId} className={styles.sideTile}>
-                <Cell
-                  person={person}
-                  photoSize={SIDE_PHOTO}
-                  pickLabel="Chọn làm khung chính"
-                  onPick={() => setPinnedId(person.userId)}
-                />
-              </div>
-            ))}
+            {(activeShare && pinnedId === null ? people.slice(0, SPOTLIGHT_SIDE_TILES) : side).map(
+              (person) => (
+                <div key={person.userId} className={styles.sideTile}>
+                  <Cell
+                    person={person}
+                    photoSize={SIDE_PHOTO}
+                    pickLabel="Chọn làm khung chính"
+                    onPick={() => setPinnedId(person.userId)}
+                  />
+                </div>
+              ),
+            )}
             {hiddenSide > 0 ? <div className={styles.more}>+{hiddenSide}</div> : null}
           </div>
         </div>
@@ -256,12 +317,17 @@ export function VideoGridOverlay({
           <div className={styles.grid} style={{ "--cols": columns, "--rows": rows } as CSSProperties}>
             {shown.map((person) => (
               <Cell
-                key={person.userId}
+                key={person.key}
                 person={person}
                 photoSize={gridPhoto(columns, phone)}
                 pickLabel="Phóng to"
                 onPick={() => {
-                  setPinnedId(person.userId);
+                  if (person.share) {
+                    setFocusShareId(person.share.userId);
+                    setPinnedId(null);
+                  } else {
+                    setPinnedId(person.userId);
+                  }
                   setMode("spotlight");
                 }}
               />
