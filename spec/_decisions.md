@@ -1146,3 +1146,10 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the ui chat, 13/12/2026 ("Nút khoá này bỏ switch, đổi thành dùng icon khoá và không khoá với 2 màu khác nhau, click vào icon thôi").
 - **Reason:** the switch next to a padlock icon repeated the same state twice.
 - **Also decided (13/12/2026):** the lock toast is only "Đã khoá <room>"; the sentence "Người ngoài cần xin vào" is dropped (owner: "bỏ 'Người ngoài cần...'").
+
+## Focus ring only for keyboard users (project owner decided 13/12/2026)
+
+- **Original:** `spec/10-ui.md`: focus always clearly visible, double ring.
+- **Decided:** the focus ring and the input outer ring are hidden after a mouse or touch interaction (`html[data-input="pointer"]`) and shown again after Tab or arrow keys (`data-input="keyboard"`). Inputs still change their border to the accent colour.
+- **Who:** project owner in the ui chat, 13/12/2026 ("Hiện tại trên toàn app khi bấm tôi thấy đôi khi có ring màu xanh, tôi không thích kiểu đấy" then "ring xanh thì đồng ý đề xuất của bạn").
+- **Reason:** blue rings after a click look noisy; keyboard users keep a visible focus.

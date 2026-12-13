@@ -48,6 +48,10 @@
   box-shadow: 0 0 0 3px var(--xom-color-accent-ring);
 }
 
+html[data-input="pointer"] .xom-select-trigger[data-state="open"] {
+  box-shadow: none;
+}
+
 .xom-field[data-invalid] .xom-select-trigger {
   border-color: var(--xom-color-danger);
 }
