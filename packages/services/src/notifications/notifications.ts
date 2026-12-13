@@ -81,20 +81,16 @@ export async function markNotificationsRead(
   userId: string,
   input: z.output<typeof MarkNotificationsReadRequest>,
 ): Promise<void> {
-  const now = deps.clock.now();
-  if ("all" in input) {
-    await deps.db
-      .update(notifications)
-      .set({ readAt: now })
-      .where(and(eq(notifications.userId, userId), isNull(notifications.readAt)));
-    return;
-  }
-  const ids = [...new Set(input.notificationIds)];
-  if (!ids.length) return;
-  await deps.db
-    .update(notifications)
-    .set({ readAt: now })
-    .where(
-      and(eq(notifications.userId, userId), inArray(notifications.id, ids), isNull(notifications.readAt)),
-    );
+  const ids = "all" in input ? null : [...new Set(input.notificationIds)];
+  if (ids?.length === 0) return;
+
+  const unread = and(
+    eq(notifications.userId, userId),
+    isNull(notifications.readAt),
+    ids ? inArray(notifications.id, ids) : undefined,
+  );
+  const readAt = deps.clock.now().toISOString();
+  await deps.db.execute(
+    sql`update ${notifications} set read_at = ${readAt}::timestamptz where ${unread}`,
+  );
 }
