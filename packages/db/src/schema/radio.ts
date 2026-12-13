@@ -23,9 +23,6 @@ export const radioTracks = pgTable(
   },
   (t) => [
     uniqueIndex("radio_tracks_object_key").on(t.objectKey),
-    index("radio_tracks_playlist_idx")
-      .on(t.spaceId, t.position)
-      .where(sql`${t.durationMs} IS NOT NULL AND ${t.deletedAt} IS NULL`),
     index("radio_tracks_pending_idx")
       .on(t.spaceId, t.createdAt)
       .where(sql`${t.durationMs} IS NULL AND ${t.deletedAt} IS NULL`),
@@ -35,6 +32,9 @@ export const radioTracks = pgTable(
     check("radio_tracks_size", sql`${t.sizeBytes} BETWEEN 1 AND 15728640`),
     check("radio_tracks_duration", sql`${t.durationMs} IS NULL OR ${t.durationMs} BETWEEN 10000 AND 900000`),
     check("radio_tracks_position", sql`${t.position} IS NULL OR ${t.position} BETWEEN 1 AND 20`),
-    check("radio_tracks_ready", sql`(${t.durationMs} IS NULL) = (${t.position} IS NULL)`),
+    check(
+      "radio_tracks_playlist_member",
+      sql`(${t.position} IS NOT NULL) = (${t.durationMs} IS NOT NULL AND ${t.deletedAt} IS NULL)`,
+    ),
   ],
 );

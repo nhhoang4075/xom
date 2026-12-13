@@ -1,5 +1,5 @@
 {
-  "id": "b160bd56-ba4d-48c4-bb13-bedb619ed50a",
+  "id": "a50a115f-ad3c-4a41-addb-e749103b25ca",
   "prevId": "1173b20d-b9fa-4773-81e4-4f9f6c1573c0",
   "version": "7",
   "dialect": "postgresql",
@@ -4544,28 +4544,6 @@
           "method": "btree",
           "with": {}
         },
-        "radio_tracks_playlist_idx": {
-          "name": "radio_tracks_playlist_idx",
-          "columns": [
-            {
-              "expression": "space_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "position",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"radio_tracks\".\"duration_ms\" IS NOT NULL AND \"radio_tracks\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "radio_tracks_pending_idx": {
           "name": "radio_tracks_pending_idx",
           "columns": [
@@ -4657,9 +4635,9 @@
           "name": "radio_tracks_position",
           "value": "\"radio_tracks\".\"position\" IS NULL OR \"radio_tracks\".\"position\" BETWEEN 1 AND 20"
         },
-        "radio_tracks_ready": {
-          "name": "radio_tracks_ready",
-          "value": "(\"radio_tracks\".\"duration_ms\" IS NULL) = (\"radio_tracks\".\"position\" IS NULL)"
+        "radio_tracks_playlist_member": {
+          "name": "radio_tracks_playlist_member",
+          "value": "(\"radio_tracks\".\"position\" IS NOT NULL) = (\"radio_tracks\".\"duration_ms\" IS NOT NULL AND \"radio_tracks\".\"deleted_at\" IS NULL)"
         }
       },
       "isRLSEnabled": false

@@ -1251,6 +1251,13 @@ Issue #297 (F-COL-07).
 - **Who:** [Hoàng's approval on #322](https://github.com/nhhoang4075/xom/issues/322#issuecomment-7674927793).
 - **Reason:** keep per-xóm playlists private and synchronized, and prevent incorrect client durations and expired playback URLs from breaking shared playback.
 
+## Radio playlist positions are unique per xóm (project owner decided 13/12/2026, #428)
+
+- **Original:** `radio_tracks.position` 1 to 20 had no uniqueness rule, so two active tracks of one xóm could share a place in the RadioPlaylist.
+- **Decided:** `UNIQUE (space_id, position) DEFERRABLE INITIALLY DEFERRED`. Only verified tracks that are not deleted have a `position`; a pending track has none and a soft delete clears it. The api reorders all positions of a xóm inside one transaction, and uniqueness is checked at commit.
+- **Who:** project owner nhhoang4075, 13/12/2026: requested the unique order in the #428 review, then chose the deferred constraint over api-only numbering in the project chat ("ok").
+- **Reason:** PostgreSQL checks a plain unique index row by row, so swapping two tracks fails and the 1 to 20 check leaves no free temporary value. A deferred constraint keeps the order correct in the database while still allowing swaps.
+
 ## Premium radio discs (project owner approved 13/12/2026)
 
 - **Original:** the xóm fund could only pay for items, recorder fees and construction projects. The radio plays the bundled track and Owner/Admin uploads (#322); nothing on the radio is sold.

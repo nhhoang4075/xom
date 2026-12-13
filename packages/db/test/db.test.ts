@@ -178,6 +178,7 @@ describe("migrations", () => {
       "wallets",
       "radio_discs",
       "radio_disc_unlocks",
+      "radio_tracks",
       "ledger_entries",
       "wallet_changes",
       "reward_examinations",
@@ -205,7 +206,6 @@ describe("migrations", () => {
       "files",
       "file_opens",
       "recordings",
-      "radio_tracks",
       "chat_messages",
       "reports",
       "space_bans",
@@ -540,6 +540,58 @@ describe("constraints", () => {
           .values({ ...base, objectKey: key(), status: "failed", durationMs: 7_200_001 }),
       ),
     ).toBe("23514");
+  });
+
+  test("radio_tracks: one active track per playlist position, checked at commit so tracks can swap", async () => {
+    const u = await makeUser("radio");
+    const { spaceId } = await makeSpace(u);
+    const track = (position: number | null, durationMs: number | null = 60_000) => ({
+      spaceId,
+      title: "Bài nhạc",
+      objectKey: `spaces/${spaceId}/radio/${uid()}.mp3`,
+      mimeType: "audio/mpeg" as const,
+      sizeBytes: 1_000,
+      durationMs,
+      position,
+      uploadedBy: u,
+    });
+    const [first] = await db.insert(s.radioTracks).values(track(1)).returning();
+    const [second] = await db.insert(s.radioTracks).values(track(2)).returning();
+    if (!first || !second) throw new Error("radio tracks not inserted");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(1)))).toBe("23505");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(21)))).toBe("23514");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(3, null)))).toBe("23514");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(null)))).toBe("23514");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(null, null)))).toBe("no error");
+
+    await db.transaction(async (tx) => {
+      await tx.update(s.radioTracks).set({ position: 2 }).where(eq(s.radioTracks.id, first.id));
+      await tx.update(s.radioTracks).set({ position: 1 }).where(eq(s.radioTracks.id, second.id));
+    });
+    const order = await db
+      .select({ id: s.radioTracks.id, position: s.radioTracks.position })
+      .from(s.radioTracks)
+      .where(sql`${s.radioTracks.spaceId} = ${spaceId} AND ${s.radioTracks.position} IS NOT NULL`)
+      .orderBy(s.radioTracks.position);
+    expect(order.map((row) => row.id)).toEqual([second.id, first.id]);
+    expect(
+      await pgCode(
+        db.transaction(async (tx) => {
+          await tx.update(s.radioTracks).set({ position: 1 }).where(eq(s.radioTracks.id, first.id));
+        }),
+      ),
+    ).toBe("23505");
+
+    expect(
+      await pgCode(
+        db.update(s.radioTracks).set({ deletedAt: new Date() }).where(eq(s.radioTracks.id, first.id)),
+      ),
+    ).toBe("23514");
+    await db
+      .update(s.radioTracks)
+      .set({ deletedAt: new Date(), position: null })
+      .where(eq(s.radioTracks.id, first.id));
+    expect(await pgCode(db.insert(s.radioTracks).values(track(2)))).toBe("no error");
   });
 
   test("file_opens keyed by (file, user)", async () => {
