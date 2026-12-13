@@ -59,6 +59,7 @@ export interface MediaClient {
   setReceiveVideoQuality(quality: MediaReceiveVideoQuality): void;
   setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult>;
   participants(): readonly MediaRemoteParticipant[];
+  localSpeaking(): boolean;
   setSubscription(userId: string, subscription: MediaSubscription): void;
   setParticipantVolume(userId: string, volume: number): void;
   attachVideo(userId: string, target: MediaVideoTarget): () => void;

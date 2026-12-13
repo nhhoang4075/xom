@@ -1,5 +1,5 @@
 import type { FileDto } from "@xom/protocol";
-import { Icon } from "@xom/ui";
+import { Icon, ListRow } from "@xom/ui";
 import type { ReactNode } from "react";
 import { fileTypeIcon } from "#src/lib/files/file-type-icon.ts";
 import { formatFileSize } from "#src/lib/files/format-file-size.ts";
@@ -23,20 +23,15 @@ function formatRelativeDate(createdAt: string): string {
 
 export function CabinetFileRow({ file, actions }: { file: FileDto; actions?: ReactNode }) {
   return (
-    <li className={styles.row}>
-      <span className={styles.fileIcon} aria-hidden="true">
-        <Icon icon={fileTypeIcon(file.contentType)} size={20} />
-      </span>
-      <div className={styles.details}>
-        <span className={styles.name} title={file.name}>
-          {file.name}
+    <ListRow
+      title={file.name}
+      description={`${formatFileSize(file.sizeBytes)} · ${file.uploader.displayName} · ${formatRelativeDate(file.createdAt)}`}
+      leading={
+        <span className={styles.fileIcon} aria-hidden="true">
+          <Icon icon={fileTypeIcon(file.contentType)} size={20} />
         </span>
-        <span className={styles.metadata}>
-          {formatFileSize(file.sizeBytes)} · {file.uploader.displayName} ·{" "}
-          <time dateTime={file.createdAt}>{formatRelativeDate(file.createdAt)}</time>
-        </span>
-      </div>
-      {actions ? <div className={styles.actions}>{actions}</div> : null}
-    </li>
+      }
+      actions={actions}
+    />
   );
 }

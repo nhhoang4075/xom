@@ -95,9 +95,7 @@
 }
 
 .list {
-  margin: 0;
   padding: 0 var(--xom-space-2);
-  list-style: none;
 }
 
 .empty {

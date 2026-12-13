@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import type { CSSProperties, ReactNode } from "react";
 import { AuthProvider } from "#src/providers/auth.tsx";
 import { DisplaySettingsSync } from "#src/providers/display-settings-sync.tsx";
+import { InputModality } from "#src/providers/input-modality.tsx";
 import { QueryProvider } from "#src/providers/query.tsx";
 import { ToastProvider } from "#src/providers/toast.tsx";
 import "./globals.css";
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <QueryProvider>
           <AuthProvider>
             <DisplaySettingsSync />
+            <InputModality />
             <ToastProvider>{children}</ToastProvider>
           </AuthProvider>
         </QueryProvider>

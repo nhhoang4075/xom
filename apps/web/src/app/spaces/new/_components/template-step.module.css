@@ -23,6 +23,10 @@
   outline-offset: 2px;
 }
 
+:global(html[data-input="pointer"]) .card:focus-within {
+  outline-color: transparent;
+}
+
 .option {
   display: block;
   cursor: pointer;

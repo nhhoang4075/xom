@@ -12,10 +12,6 @@
   pointer-events: auto;
 }
 
-.tile[data-speaking] {
-  border-color: var(--xom-color-speaking);
-}
-
 .video {
   position: absolute;
   inset: 0;
@@ -37,6 +33,86 @@
   left: 50%;
   display: inline-flex;
   transform: translate(-50%, -50%);
+}
+
+.photo::before,
+.photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--xom-color-speaking);
+  border-radius: var(--xom-radius-full);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tile[data-speaking] .photo::before {
+  animation: halo 1.6s ease-out infinite;
+}
+
+.tile[data-speaking] .photo::after {
+  animation: halo 1.6s ease-out 0.8s infinite;
+}
+
+.wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+
+.wave > i {
+  width: 3px;
+  height: 100%;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-speaking);
+  transform-origin: center;
+  animation: wave 0.9s ease-in-out infinite;
+}
+
+.wave > i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.wave > i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes halo {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile[data-speaking] .photo::before {
+    opacity: 0.5;
+    animation: none;
+  }
+
+  .tile[data-speaking] .photo::after {
+    animation: none;
+  }
+
+  .wave > i {
+    transform: scaleY(0.7);
+    animation: none;
+  }
 }
 
 .name {

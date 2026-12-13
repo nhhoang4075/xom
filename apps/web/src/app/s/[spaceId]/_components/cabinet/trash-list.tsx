@@ -1,13 +1,14 @@
 "use client";
 
 import type { FileDto, Space } from "@xom/protocol";
-import { Button, EmptyState, Icon } from "@xom/ui";
+import { Button, EmptyState, Icon, List, ListRow } from "@xom/ui";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useFileActions } from "#src/hooks/use-file-actions.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { canSeeFileTrash } from "#src/lib/files/can-delete-file.ts";
+import { fileTypeIcon } from "#src/lib/files/file-type-icon.ts";
 import { formatFileSize } from "#src/lib/files/format-file-size.ts";
 import { FileListSkeleton } from "./file-list-skeleton.tsx";
 import styles from "./trash-list.module.css";
@@ -101,39 +102,38 @@ export function TrashList({
         />
       ) : null}
       {files.length > 0 ? (
-        <ul className={styles.list}>
+        <List className={styles.list}>
           {files.map((file) => {
             const pending = actions.isPending(file.fileId);
             return (
-              <li className={styles.row} key={file.fileId}>
-                <div className={styles.details}>
-                  <span className={styles.name} title={file.name}>
-                    {file.name}
+              <ListRow
+                key={file.fileId}
+                title={file.name}
+                description={`${formatFileSize(file.sizeBytes)} · ${file.uploader.displayName}`}
+                leading={
+                  <span className={styles.fileIcon} aria-hidden="true">
+                    <Icon icon={fileTypeIcon(file.contentType)} size={20} />
                   </span>
-                  <span className={styles.meta}>
-                    {formatFileSize(file.sizeBytes)} · {file.uploader.displayName}
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={pending}
-                  aria-busy={pending}
-                  onClick={() => void actions.restore(file)}
-                >
-                  {pending ? (
-                    "Đang lưu…"
-                  ) : (
-                    <>
-                      <Icon icon={RotateCcw} size={16} />
-                      Khôi phục
-                    </>
-                  )}
-                </Button>
-              </li>
+                }
+                trailing={
+                  <Button
+                    type="button"
+                    variant="icon"
+                    size="sm"
+                    shape="pill"
+                    aria-label={`Khôi phục ${file.name}`}
+                    tooltip="Khôi phục"
+                    disabled={pending}
+                    aria-busy={pending}
+                    onClick={() => void actions.restore(file)}
+                  >
+                    <Icon icon={RotateCcw} />
+                  </Button>
+                }
+              />
             );
           })}
-        </ul>
+        </List>
       ) : null}
       {cursor ? (
         <Button type="button" variant="ghost" size="sm" loading={loading} onClick={() => void loadMore()}>

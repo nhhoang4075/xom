@@ -45,7 +45,7 @@ export function DoorNotice({
 
   return (
     <>
-      {blocked && !inZone && blocked.canKnock ? (
+      {blocked && !inZone && blocked.canKnock && myKnock?.status !== "pending" ? (
         <div className={`${surface.surface} ${styles.card}`} role="status">
           <span className={styles.chip}>
             <Icon icon={Lock} />
@@ -57,18 +57,18 @@ export function DoorNotice({
         </div>
       ) : null}
       {myKnock?.status === "pending" ? (
-        <div className={`${surface.surface} ${styles.wait}`} role="status">
-          <div className={styles.waitLine}>
+        <div className={`${surface.surface} ${styles.pending}`} role="status">
+          <div className={styles.pendingRow}>
             <span className={`${styles.text} ${surface.ellipsis}`}>
               Đang chờ người trong {myKnockZoneName ?? "phòng"} trả lời…
             </span>
+            <Button size="sm" shape="pill" onClick={() => onCancelKnock(myKnock.zoneId)}>
+              Huỷ
+            </Button>
           </div>
           <div className={styles.bar}>
             <i style={{ "--elapsed": elapsed } as CSSProperties} />
           </div>
-          <Button size="sm" shape="pill" onClick={() => onCancelKnock(myKnock.zoneId)}>
-            Huỷ
-          </Button>
         </div>
       ) : null}
       {myKnock && !inZone && (myKnock.status === "declined" || myKnock.status === "expired") ? (

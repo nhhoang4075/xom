@@ -1,17 +1,3 @@
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--xom-space-2);
-  min-height: var(--xom-size-row-lg);
-  padding: var(--xom-space-2) var(--xom-space-2);
-  border-bottom: 1px solid var(--xom-color-border);
-  border-radius: var(--xom-radius-md);
-}
-
-.row:hover {
-  background: var(--xom-color-surface-hover);
-}
-
 .fileIcon {
   display: inline-flex;
   flex: none;
@@ -19,36 +5,4 @@
   justify-content: center;
   width: var(--xom-size-icon-md);
   color: var(--xom-color-text-muted);
-}
-
-.details {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--xom-space-1);
-  min-width: 0;
-}
-
-.name {
-  overflow: hidden;
-  font-size: var(--xom-text-sm);
-  line-height: var(--xom-text-sm-lh);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.metadata {
-  overflow: hidden;
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-xs);
-  line-height: var(--xom-text-xs-lh);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--xom-space-1);
 }

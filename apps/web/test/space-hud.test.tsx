@@ -63,6 +63,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     activeRoom: "space",
     canPublish: true,
     localMic: false,
+    localSpeaking: false,
     localCamera: false,
     participants: [],
     network: "unknown",
@@ -188,18 +189,22 @@ describe("SidePanel", () => {
 });
 
 describe("RoomChip", () => {
-  test("shows only the room name with the lock switch off", () => {
+  test("shows the room name with an unpressed lock button", () => {
     const html = renderToStaticMarkup(<RoomChip zone={zone} onLock={noop} onUnlock={noop} />);
     expect(html).toContain("Phòng họp A");
     expect(html).not.toContain("người");
-    expect(html).toMatch(/role="switch"[^>]*aria-checked="false"/);
+    expect(html).toMatch(
+      /aria-label="Khoá phòng"[^>]*aria-pressed="false"|aria-pressed="false"[^>]*aria-label="Khoá phòng"/,
+    );
   });
 
-  test("turns the lock switch on while the room is locked", () => {
+  test("presses the lock button while the room is locked", () => {
     const html = renderToStaticMarkup(
       <RoomChip zone={{ ...zone, locked: true }} onLock={noop} onUnlock={noop} />,
     );
-    expect(html).toMatch(/role="switch"[^>]*aria-checked="true"/);
+    expect(html).toMatch(
+      /aria-label="Khoá phòng"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*aria-label="Khoá phòng"/,
+    );
   });
 
   test("names the lobby outside any room", () => {

@@ -7,13 +7,17 @@
   margin: var(--xom-space-2) var(--xom-space-3) var(--xom-space-3);
   padding: var(--xom-space-1) var(--xom-space-1) var(--xom-space-1) var(--xom-space-3);
   border: 1px solid var(--xom-color-border-control);
-  border-radius: var(--xom-radius-xl);
+  border-radius: var(--xom-radius-md);
   background: var(--xom-color-surface);
 }
 
 .form:focus-within {
   border-color: var(--xom-color-accent);
   box-shadow: 0 0 0 3px var(--xom-color-accent-ring);
+}
+
+:global(html[data-input="pointer"]) .form:focus-within {
+  box-shadow: none;
 }
 
 .input {

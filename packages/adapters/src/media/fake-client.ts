@@ -47,6 +47,7 @@ export class FakeMediaClient implements MediaClient {
   disconnectCount = 0;
   micOn = false;
   cameraOn = false;
+  private selfSpeaking = false;
   options: FakeMediaClientOptions;
   private readonly remotes = new Map<string, FakeRemoteInput>();
 
@@ -99,6 +100,15 @@ export class FakeMediaClient implements MediaClient {
   async setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult> {
     this.deviceChoices.set(kind, deviceId);
     return { ok: true };
+  }
+
+  setLocalSpeaking(speaking: boolean): void {
+    this.selfSpeaking = speaking;
+    this.events.onParticipantsChanged(this.participants());
+  }
+
+  localSpeaking(): boolean {
+    return this.selfSpeaking;
   }
 
   participants(): readonly MediaRemoteParticipant[] {

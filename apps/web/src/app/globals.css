@@ -80,6 +80,11 @@ input[type="email"]:where(:not(.xom-field-control)) {
   outline-offset: 2px;
 }
 
+html[data-input="pointer"] :focus-visible {
+  outline-color: transparent;
+  box-shadow: none;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

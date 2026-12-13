@@ -63,6 +63,7 @@ export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   activeRoom: null,
   canPublish: false,
   localMic: false,
+  localSpeaking: false,
   localCamera: false,
   participants: [],
   network: "unknown",
@@ -627,6 +628,13 @@ export class MediaSession {
     return out;
   }
 
+  private localSpeaking(): boolean {
+    const kind = this.active;
+    const slot = kind ? this.slots[kind] : null;
+    if (!slot?.client || slot.status !== "connected") return false;
+    return this.reported(this.desiredMic, this.actualMic) && slot.client.localSpeaking();
+  }
+
   private reported(desired: boolean, actual: boolean): boolean {
     const grant = this.active ? this.slots[this.active].grant : null;
     if (!this.switching || !grant) return actual;
@@ -641,6 +649,7 @@ export class MediaSession {
       activeRoom: kind,
       canPublish: this.canPublish(),
       localMic: this.reported(this.desiredMic, this.actualMic),
+      localSpeaking: this.localSpeaking(),
       localCamera: this.reported(this.desiredCamera, this.actualCamera),
       participants,
       network: kind ? this.slots[kind].network : "unknown",

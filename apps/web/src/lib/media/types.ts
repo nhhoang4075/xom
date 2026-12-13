@@ -37,6 +37,7 @@ export interface MediaSnapshot {
   activeRoom: MediaRoomKind | null;
   canPublish: boolean;
   localMic: boolean;
+  localSpeaking: boolean;
   localCamera: boolean;
   participants: readonly MediaParticipantView[];
   network: MediaNetworkQuality;

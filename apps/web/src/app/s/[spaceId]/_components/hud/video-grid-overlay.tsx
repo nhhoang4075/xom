@@ -117,7 +117,7 @@ export function VideoGridOverlay({
         userId: me.userId,
         name: me.displayName,
         photoKey: me.photoKey,
-        speaking: false,
+        speaking: media.localSpeaking,
         micOn: media.localMic,
         self: true,
         stream: selfStream,
@@ -133,7 +133,7 @@ export function VideoGridOverlay({
         stream: null,
       })),
     ],
-    [me, media.localMic, media.participants, selfStream],
+    [me, media.localMic, media.localSpeaking, media.participants, selfStream],
   );
 
   const spotlight = mode === "spotlight" && !phone;

@@ -29,7 +29,7 @@ export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () 
         userId={me.userId}
         name={me.displayName}
         photoKey={me.photoKey}
-        speaking={false}
+        speaking={media.localSpeaking}
         micOn={media.localMic}
         self
         stream={selfStream}

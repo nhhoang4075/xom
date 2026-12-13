@@ -561,7 +561,7 @@ export default function SpacePage() {
                 zone={zone}
                 onLock={() => {
                   clientRef.current?.lockZone();
-                  if (zone) toast.success(`Đã khoá ${zone.name}. Người ngoài cần xin vào`);
+                  if (zone) toast.success(`Đã khoá ${zone.name}`);
                 }}
                 onUnlock={() => clientRef.current?.unlockZone()}
               />
