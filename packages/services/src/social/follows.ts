@@ -1,12 +1,37 @@
 import { schema } from "@xom/db";
 import type { UserSummary } from "@xom/protocol";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, notFound } from "#src/shared/errors.ts";
 import { getUserById, toUserSummary } from "#src/users/profile.ts";
 
 const { follows, users } = schema;
+
+export async function areFriends(
+  deps: Pick<Deps, "db">,
+  firstUserId: string,
+  secondUserId: string,
+): Promise<boolean> {
+  if (firstUserId === secondUserId) return false;
+  const rows = await deps.db
+    .select({ followerId: follows.followerId, targetUserId: follows.targetUserId })
+    .from(follows)
+    .where(
+      and(
+        eq(follows.targetKind, "user"),
+        or(
+          and(eq(follows.followerId, firstUserId), eq(follows.targetUserId, secondUserId)),
+          and(eq(follows.followerId, secondUserId), eq(follows.targetUserId, firstUserId)),
+        ),
+      ),
+    )
+    .limit(2);
+  return (
+    rows.some((row) => row.followerId === firstUserId && row.targetUserId === secondUserId) &&
+    rows.some((row) => row.followerId === secondUserId && row.targetUserId === firstUserId)
+  );
+}
 
 export async function follow(
   deps: Pick<Deps, "db">,

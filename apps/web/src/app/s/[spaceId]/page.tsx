@@ -121,7 +121,6 @@ export default function SpacePage() {
   const [membersReady, setMembersReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [gridOpen, setGridOpen] = useState(false);
-  const [gridShareId, setGridShareId] = useState<string | null>(null);
   const [changePositionOpen, setChangePositionOpen] = useState(false);
   const [changePositionWaiting, setChangePositionWaiting] = useState(false);
   const [changePositionError, setChangePositionError] = useState<string | null>(null);
@@ -574,13 +573,7 @@ export default function SpacePage() {
             boardId ? (
               <VideoStrip me={me} />
             ) : gridOpen ? null : (
-              <VideoStrip
-                me={me}
-                onOpenGrid={(shareUserId) => {
-                  setGridShareId(shareUserId ?? null);
-                  setGridOpen(true);
-                }}
-              />
+              <VideoStrip me={me} onOpenGrid={() => setGridOpen(true)} />
             )
           }
           overlay={
@@ -598,7 +591,6 @@ export default function SpacePage() {
               <VideoGridOverlay
                 me={me}
                 roomName={zone?.name ?? null}
-                shareUserId={gridShareId}
                 onClose={() => {
                   setGridOpen(false);
                   requestAnimationFrame(() =>
@@ -640,13 +632,7 @@ export default function SpacePage() {
             </>
           }
           minimap={
-            <Minimap
-              model={model}
-              templateKey={space?.templateKey}
-              viewRef={viewRef}
-              active={!hudHidden}
-              walkEnabled={status === "open" && !loading && !tableTennis}
-            />
+            <Minimap model={model} templateKey={space?.templateKey} viewRef={viewRef} active={!hudHidden} />
           }
           dock={
             <Dock
@@ -661,7 +647,6 @@ export default function SpacePage() {
               changePositionWaiting={changePositionWaiting}
               changePositionError={changePositionError}
               changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
-              inZone={zoneId !== null}
             />
           }
           panel={

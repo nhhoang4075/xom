@@ -6,6 +6,7 @@ import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { Logger } from "./logger.ts";
 import type { MediaGrants } from "./media-grants.ts";
+import type { PresenceWriter } from "./presence-writer.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
 
 const UNIMPLEMENTED = new Set<string>(["item:set_state", "thanks:send"]);
@@ -19,6 +20,7 @@ export interface MessageHandlerDeps {
   dedup: DedupCache;
   runtimes: SpaceRuntimes;
   mediaGrants: MediaGrants;
+  presenceWriter: PresenceWriter;
   sendTo: (conn: Conn, msg: ServerMessage) => void;
   reject: (
     conn: Conn,
@@ -36,6 +38,7 @@ export function createMessageHandler({
   dedup,
   runtimes,
   mediaGrants,
+  presenceWriter,
   sendTo,
   reject,
   closeConn,
@@ -75,6 +78,7 @@ export function createMessageHandler({
       conn.state = "joined";
       const t = now();
       runtimes.emit(rt, rt.sim.join(profile, t), t);
+      await presenceWriter.connected(conn, t);
     } catch (err) {
       log.error("join failed", err);
       reject(conn, msg.type, "internal");
@@ -174,9 +178,10 @@ export function createMessageHandler({
       }
     }
     runtimes.emit(rt, result, t);
+    if (msg.type === "presence:set") await presenceWriter.set(conn, msg.state);
   };
 
-  const handleMessage = (conn: Conn, msg: ClientMessage): void | Promise<void> => {
+  const handleMessage = async (conn: Conn, msg: ClientMessage): Promise<void> => {
     switch (msg.type) {
       case "connection:ping":
         return sendTo(conn, {
@@ -201,6 +206,7 @@ export function createMessageHandler({
       const t = now();
       conn.leftExplicitly = true;
       runtimes.emit(rt, rt.sim.leave(conn.userId, t), t);
+      await presenceWriter.remove(conn);
       rt.conns.delete(conn.userId);
       return closeConn(conn, "normal", false);
     }

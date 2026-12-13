@@ -42,7 +42,7 @@ const noop = () => {};
 
 const me = { userId: "me", displayName: "Hoàng", photoKey: null } as Me;
 
-function person(n: number, patch: Partial<MediaParticipantView> = {}): MediaParticipantView {
+function person(n: number): MediaParticipantView {
   return {
     userId: `u${n}`,
     displayName: `Người ${n}`,
@@ -51,13 +51,9 @@ function person(n: number, patch: Partial<MediaParticipantView> = {}): MediaPart
     micOn: n !== 2,
     cameraOn: false,
     videoActive: false,
-    screenShareOn: false,
-    screenShareActive: false,
     volume: 1,
     distanceTiles: 1,
     attachVideo: () => noop,
-    attachScreenShare: () => noop,
-    ...patch,
   };
 }
 
@@ -66,19 +62,15 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     rooms: { space: "connected", zone: "idle" },
     activeRoom: "space",
     canPublish: true,
-    canShareScreen: false,
     localMic: false,
     localSpeaking: false,
     localCamera: false,
-    localScreenShare: false,
     participants: [],
     network: "unknown",
     errors: [],
     toggleMic: noop,
     toggleCamera: noop,
     retry: noop,
-    startScreenShare: noop,
-    stopScreenShare: noop,
     setVisibleVideoUsers: noop,
     clearError: noop,
     ...patch,
@@ -99,23 +91,6 @@ describe("Dock", () => {
     expect(html).toContain('role="toolbar"');
     expect(html).toMatch(/aria-label="Chat"[^>]*aria-pressed="true"/);
     expect(html).toMatch(/aria-label="Người"[^>]*aria-pressed="false"/);
-  });
-
-  test("shows Stop sharing with sharing tone while sharing, and renders large share tile in VideoStrip", () => {
-    const sharingDock = withMedia(
-      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
-      { activeRoom: "zone", canShareScreen: true, localScreenShare: true },
-    );
-    expect(sharingDock).toContain('aria-label="Dừng chia sẻ"');
-    expect(sharingDock).toContain('data-tone="sharing"');
-
-    const strip = withMedia(<VideoStrip me={me} onOpenGrid={noop} />, {
-      activeRoom: "zone",
-      participants: [person(1, { screenShareOn: true, screenShareActive: true })],
-    });
-    expect(strip).toContain("data-screen-share");
-    expect(strip).toContain("Màn hình của Người 1");
-    expect(strip).toContain('aria-label="Phóng to Màn hình của Người 1"');
   });
 
   test("shows the unread count on the chat button and names it for screen readers", () => {
@@ -148,26 +123,7 @@ describe("Dock", () => {
       expect(html).toContain(label);
     }
     expect(html).toMatch(/aria-label="Lịch"[^>]*disabled/);
-    expect(html).toMatch(/aria-label="Chia sẻ màn hình[^"]*"[^>]*disabled/);
-  });
-
-  test("dock icon buttons use the 44 px token on coarse pointers regardless of viewport width", () => {
-    expect(dockCss).toMatch(
-      /@media \(any-pointer: coarse\)\s*\{\s*\.dock \.button\s*\{\s*--button-height:\s*var\(--xom-size-control-lg\)/,
-    );
-  });
-
-  test("the disabled share button gives the room reason only outside a room", () => {
-    const outside = withMedia(
-      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
-    );
-    expect(outside).toContain('aria-label="Chia sẻ màn hình (chỉ dùng trong phòng)"');
-    const inside = withMedia(
-      <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} inZone />,
-      { activeRoom: "zone", canPublish: false },
-    );
-    expect(inside).not.toContain("chỉ dùng trong phòng");
-    expect(inside).toMatch(/aria-label="Chia sẻ màn hình"[^>]*disabled/);
+    expect(html).toMatch(/aria-label="Chia sẻ màn hình"[^>]*disabled/);
   });
 
   test("mic and camera show what is really on and follow canPublish", () => {
@@ -277,16 +233,6 @@ describe("KnockCard", () => {
 });
 
 describe("VideoStrip", () => {
-  test("your own tile comes before screen shares", () => {
-    const html = withMedia(<VideoStrip me={me} onOpenGrid={noop} />, {
-      activeRoom: "zone",
-      participants: [person(1, { screenShareOn: true, screenShareActive: true })],
-    });
-    const self = html.indexOf("data-self");
-    expect(self).toBeGreaterThan(-1);
-    expect(self).toBeLessThan(html.indexOf("data-screen-share"));
-  });
-
   test("puts your own tile first, with the filled name pill and the mic-off icon", () => {
     const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, { participants: [person(1)] });
     expect(html.indexOf("Bạn")).toBeGreaterThan(-1);
@@ -309,19 +255,6 @@ describe("VideoStrip", () => {
     expect(html.match(/<figure/g)?.length).toBe(6);
     expect(html).toContain("+3");
     expect(html).toContain('aria-label="Thêm 3 người"');
-  });
-
-  test("screen shares count toward the 6 tiles, the cameras left out go to +n", () => {
-    const people = Array.from({ length: 8 }, (_, i) =>
-      person(i + 1, i < 2 ? { screenShareOn: true, screenShareActive: true } : {}),
-    );
-    const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, {
-      activeRoom: "zone",
-      participants: people,
-    });
-    expect(html.match(/data-screen-share/g)?.length).toBe(2);
-    expect(html.match(/<figure/g)?.length).toBe(6);
-    expect(html).toContain('aria-label="Thêm 5 người"');
   });
 
   test("the grid button is enabled and opens the video grid", () => {
@@ -389,19 +322,6 @@ describe("MediaErrorNotice", () => {
     });
     expect(html).toContain("Ứng dụng khác đang dùng camera.");
     expect(html).toContain("Đóng");
-  });
-
-  test("a screen sharing error shows the screen icon, a microphone error the mic icon", () => {
-    const screen = withMedia(<MediaErrorNotice />, {
-      errors: [{ kind: "screen", code: "permission_denied", room: "zone" }],
-    });
-    expect(screen).toContain("Trình duyệt đang chặn chia sẻ màn hình.");
-    expect(screen).toContain("lucide-monitor-off");
-    expect(screen).not.toContain("lucide-mic-off");
-    const mic = withMedia(<MediaErrorNotice />, {
-      errors: [{ kind: "microphone", code: "permission_denied", room: "space" }],
-    });
-    expect(mic).toContain("lucide-mic-off");
   });
 
   test("renders nothing for a room error, which has its own tile", () => {
@@ -496,24 +416,6 @@ describe("VideoGridOverlay", () => {
     expect(html.match(/<figure/g)?.length).toBe(9);
     expect(html).toContain("1/2");
     expect(html).toContain("Đông người, thử Tâm điểm");
-  });
-
-  test("enlarges the share that was clicked", () => {
-    const sharing = {
-      participants: [
-        person(1, { screenShareOn: true, screenShareActive: true }),
-        person(2, { screenShareOn: true, screenShareActive: true }),
-      ],
-    };
-    const picked = withMedia(
-      <VideoGridOverlay me={me} roomName={null} shareUserId="u2" onClose={noop} />,
-      sharing,
-    );
-    expect(picked).toContain("Màn hình của Người 2");
-    expect(picked).not.toContain("Màn hình của Người 1");
-    const first = withMedia(<VideoGridOverlay me={me} roomName={null} onClose={noop} />, sharing);
-    expect(first).toContain("Màn hình của Người 1");
-    expect(first).not.toContain("Màn hình của Người 2");
   });
 
   test("shows only your own tile when you are alone", () => {

@@ -11,6 +11,7 @@ Purpose: the use cases of Xóm: auth, economy, media, notifications, social, spa
 | `economy/` | Wallets, ledger, rewards and space purchases. See `economy/README.md`. |
 | `media/` | Signing the MediaToken and the REST fallback. See `media/README.md`. |
 | `notifications/` | Notification creation from chat mentions and space events, plus unread counts for realtime delivery. See `notifications/README.md`. |
+| `notifications/` | Browser push subscriptions, notification creation from chat mentions and unread counts for realtime delivery. See `notifications/README.md`. |
 | `shared/` | Errors, config and dependencies, cursors, idempotency and hashing. See `shared/README.md`. |
 | `social/` | Feed and follows. See `social/README.md`. |
 | `spaces/` | Spaces, members and invites. See `spaces/README.md`. |

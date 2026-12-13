@@ -8,30 +8,10 @@
 }
 
 .map {
-  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
   border-radius: var(--xom-radius-md);
-}
-
-.destination {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  padding: 0;
-  background: transparent;
-  border: 0;
-  cursor: crosshair;
-}
-
-.destination:disabled {
-  pointer-events: none;
-}
-
-.destination:focus-visible {
-  outline: 2px solid var(--xom-color-accent);
-  outline-offset: -2px;
 }
 
 .buttons {

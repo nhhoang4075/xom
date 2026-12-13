@@ -1,4 +1,4 @@
-import type { SCREEN_SHARE_MODES, VIDEO_SEND_QUALITIES } from "@xom/protocol/enums";
+import type { VIDEO_SEND_QUALITIES } from "@xom/protocol/enums";
 
 export type MediaClientErrorCode =
   | "permission_denied"
@@ -8,11 +8,7 @@ export type MediaClientErrorCode =
 
 export type MediaDeviceKind = "microphone" | "camera" | "speaker";
 
-export type MediaScreenShareMode = (typeof SCREEN_SHARE_MODES)[number];
-
 export type MediaClientResult = { ok: true } | { ok: false; error: MediaClientErrorCode; detail?: string };
-
-export type MediaScreenShareResult = MediaClientResult | { ok: false; error: "cancelled" };
 
 export interface MediaRoomCredentials {
   url: string;
@@ -27,8 +23,6 @@ export interface MediaRemoteParticipant {
   cameraOn: boolean;
   audioSubscribed: boolean;
   videoSubscribed: boolean;
-  screenShareOn?: boolean;
-  screenShareSubscribed?: boolean;
 }
 
 export interface MediaVideoTarget {
@@ -39,7 +33,6 @@ export interface MediaVideoTarget {
 export interface MediaSubscription {
   audio: boolean;
   video: boolean;
-  screenShare?: boolean;
 }
 
 export type MediaSendQuality = (typeof VIDEO_SEND_QUALITIES)[number];
@@ -55,7 +48,6 @@ export interface MediaClientEvents {
   onDisconnected(cause: MediaDisconnectCause, detail?: string): void;
   onNetworkChanged(quality: MediaNetworkQuality): void;
   onDeviceError(kind: MediaDeviceKind, error: MediaClientErrorCode): void;
-  onScreenShareEnded?(): void;
 }
 
 export interface MediaClient {
@@ -63,7 +55,6 @@ export interface MediaClient {
   disconnect(): Promise<void>;
   setMicEnabled(enabled: boolean): Promise<MediaClientResult>;
   setCameraEnabled(enabled: boolean): Promise<MediaClientResult>;
-  setScreenShareEnabled(enabled: boolean, mode?: MediaScreenShareMode): Promise<MediaScreenShareResult>;
   setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult>;
   setReceiveVideoQuality(quality: MediaReceiveVideoQuality): void;
   setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult>;
@@ -72,7 +63,6 @@ export interface MediaClient {
   setSubscription(userId: string, subscription: MediaSubscription): void;
   setParticipantVolume(userId: string, volume: number): void;
   attachVideo(userId: string, target: MediaVideoTarget): () => void;
-  attachScreenShare(userId: string, target: MediaVideoTarget): () => void;
 }
 
 export type MediaClientFactory = (events: MediaClientEvents) => MediaClient;

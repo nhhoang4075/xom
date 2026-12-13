@@ -5,6 +5,8 @@ import type { IdGenerator } from "@xom/core/ports/id";
 import type { JobQueue } from "@xom/core/ports/job-queue";
 
 import type { Logger } from "@xom/core/ports/logger";
+import type { Notifier } from "@xom/core/ports/notifier";
+import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { RewardCapStore } from "@xom/core/ports/reward-cap-store";
 import type { Db } from "@xom/db";
 import type { BusEvent, BusEventType } from "@xom/protocol/bus";
@@ -18,6 +20,8 @@ export type WorkerDeps = {
   eventBus: EventBus;
   capStore: RewardCapStore;
   jobQueue?: JobQueue;
+  notifier: Notifier;
+  presenceStore: PresenceStore;
   logger: Logger;
 };
 

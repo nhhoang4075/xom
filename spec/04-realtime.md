@@ -324,7 +324,7 @@ Unexpected disconnect pauses play for up to 30 seconds. Rejoining the same space
 | Documents | `file.added` / `file.removed` → `files:changed {zoneId, fileId, change}`; the client reloads the list over REST |
 | Events | Reminder job → `meetup.reminded` → `meetup:starting` ("Đi tới" (Go to) button: the client finds the path itself and sends `avatar:move`). At start time: `meetup.started` → `meetup:started` (sign on the map); at end time: `meetup:ended` |
 | Thanks | `thanks:send` → ack (`refId = thanksId`) + `thanks:given`; emits `thanks.sent`, worker adds 3 Xu per the rules (the two were in the same zone within the last 5 minutes, cap receive 10 / give 5 per day) |
-| Notifications | Worker writes `notifications`, emits `notification.created` → `notification:created` |
+| Notifications | When in-app is enabled, worker writes `notifications` and emits `notification.created` → `notification:created`; when push is enabled and in-app is disabled, worker emits `notification.push_requested` without a `Notification` row |
 
 ## 11a. Recorder
 
@@ -374,9 +374,11 @@ Minh (outside)          world                    An (in the zone)
 | world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
 | collab | `collab.contributed` |
 | api | `focus.confirmed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `recording.egress_ended` |
-| worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created` |
+| worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created`, `notification.push_requested` |
 
 `thanks.sent` is emitted only by world (thanks need to know who is in the same zone, so there is only the `thanks:send` path); `wallet.changed` is emitted by both api (purchases, fund contributions) and worker (rewards).
+
+`notification.created` remains the signal when in-app notifications are enabled, including when Push is also enabled. If Push is enabled while in-app notifications are disabled, worker emits `notification.push_requested` with `pushDeliveryId`, `userId`, `kind`, and `data`; `pushDeliveryId` is stable across redelivery and is used as the browser notification id. Push payloads keep `kind` and `data`, including the actual `focusSessionId` and `checkId` for a focus check. At-least-once push delivery is accepted; the browser collapses retries by that stable id.
 
 ## 14. Versioning and changes
 
@@ -413,3 +415,4 @@ Minh (outside)          world                    An (in the zone)
 | 20 | 13/12/2026 | §2 and §10a: `PROTOCOL_VERSION = 5` because serve behavior changes from a one-second automatic countdown to a manual swing or a five-second automatic serve with `spin = 0`, and `TableTennisMatch` gains required `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and per-seat `swingSeq` fields; breaking change under §14 (approved design, see `_decisions.md`) |
 | 21 | 12/12/2026 | §6, §8 and §11a: the recorder (F-MED-11): `recorder:request`, `recorder:consent`, `recorder:stop`, `recorder:consent_requested`, `recorder:state`, `zone:blocked.reason` `recording`, optional `recorders` in `space:snapshot`, BusEvents `recording.started`, `recording.stopped`, `recording.egress_ended` (project owner approved, see `_decisions.md`) |
 | 22 | 13/12/2026 | §11a: the recorder maximum duration changes from 12 hours to 2 hours, leaving margin under LiveKit Cloud's default 3-hour egress output limit (#340; project owner decided, see `_decisions.md`) |
+| 23 | 12/12/2026 | §11 and §13 add `notification.push_requested` for push-only delivery with stable browser notification ids (approved by the project owner, see `_decisions.md`) |

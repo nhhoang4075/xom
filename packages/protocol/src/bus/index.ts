@@ -33,6 +33,7 @@ import {
   LedgerReason,
   Look,
   MapKey,
+  PushDeliveryId,
   Rhythm,
   Role,
   StaticKey,
@@ -648,6 +649,17 @@ export const NotificationCreatedEvent = defineBusEvent(
     data: z.record(z.string(), z.unknown()),
   },
 );
+export const NotificationPushRequestedEvent = defineBusEvent(
+  "notification.push_requested",
+  "worker",
+  "Push-only dispatch for a recipient who has push enabled and in-app notifications disabled.",
+  {
+    pushDeliveryId: PushDeliveryId,
+    userId: Id,
+    kind: z.enum(NOTIFICATION_KINDS),
+    data: z.record(z.string(), z.unknown()),
+  },
+);
 
 /**
  * Union phân biệt theo `type` của mọi BusEvent trên stream `bus:activity`.
@@ -727,6 +739,7 @@ export const BusEvent = named(
     RecordingStartedEvent,
     RecordingStoppedEvent,
     RecordingEgressEndedEvent,
+    NotificationPushRequestedEvent,
   ]),
   "Mọi BusEvent trên stream bus:activity.",
 );

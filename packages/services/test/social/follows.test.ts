@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { and, eq } from "drizzle-orm";
-import { AppError, follow, getProfile, listFollowers, listFollowing, unfollow } from "#src/index.ts";
+import {
+  AppError,
+  areFriends,
+  follow,
+  getProfile,
+  listFollowers,
+  listFollowing,
+  unfollow,
+} from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
@@ -23,6 +31,14 @@ describe("follows", () => {
     const bId = await makeUser(deps.db, "bob");
     const cId = await makeUser(deps.db, "charlie");
     const dId = await makeUser(deps.db, "david");
+
+    expect(await areFriends(deps, cId, dId)).toBe(false);
+    await follow(deps, cId, "user", dId);
+    expect(await areFriends(deps, cId, dId)).toBe(false);
+    await follow(deps, dId, "user", cId);
+    expect(await areFriends(deps, cId, dId)).toBe(true);
+    await unfollow(deps, dId, "user", cId);
+    expect(await areFriends(deps, cId, dId)).toBe(false);
 
     expect(await codeOf(follow(deps, aId, "space", aId))).toBe("validation_failed");
     expect(await codeOf(unfollow(deps, aId, "space", aId))).toBe("validation_failed");

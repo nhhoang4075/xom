@@ -45,8 +45,6 @@ export function MediaProvider({
       toggleMic: () => void session.toggleMic(),
       toggleCamera: () => void session.toggleCamera(),
       retry: () => void session.retry(),
-      startScreenShare: (mode) => void session.startScreenShare(mode),
-      stopScreenShare: () => void session.stopScreenShare(),
       setVisibleVideoUsers: (userIds) => session.setVisibleVideoUsers(userIds),
       clearError: (kind) => session.clearError(kind),
     }),

@@ -1,12 +1,19 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { FakeClock, MemoryEventBus, MemoryRewardCapStore, randomIds } from "@xom/adapters";
+import {
+  FakeClock,
+  FakeNotifier,
+  MemoryEventBus,
+  MemoryPresenceStore,
+  MemoryRewardCapStore,
+  randomIds,
+} from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { SQL } from "bun";
 import type { WorkerDeps } from "#src/consumer.ts";
 import { chatMentionNotifier } from "#src/consumers/chat-mention-notifier.ts";
 
-const DB = "xom_test_notif_mention";
+const DB = `${process.env.TEST_DB_NAME ?? "xom_worker_test"}_notif_mention`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
 const { notifications, spaceMembers, spaces, userSettings, users, zoneVisits, zones } = schema;
 const bus = new MemoryEventBus();
@@ -31,11 +38,17 @@ beforeAll(async () => {
     clock,
     eventBus: bus,
     capStore: new MemoryRewardCapStore(clock),
+    notifier: new FakeNotifier(),
+    presenceStore: new MemoryPresenceStore(clock),
     ids: randomIds,
     logger: { info() {}, warn() {}, error() {} },
   };
   observer = await bus.subscribe(
-    { group: "chat-mention-notifier-test", consumer: "observer", types: ["notification.created"] },
+    {
+      group: "chat-mention-notifier-test",
+      consumer: "observer",
+      types: ["notification.created", "notification.push_requested"],
+    },
     async (event) => void received.push(event),
   );
 });
@@ -147,6 +160,13 @@ function notificationEventsFor(chatMessageId: string) {
   );
 }
 
+function pushRequestedEventsFor(chatMessageId: string) {
+  return received.filter(
+    (event): event is Extract<BusEvent, { type: "notification.push_requested" }> =>
+      event.type === "notification.push_requested" && event.data.data.chatMessageId === chatMessageId,
+  );
+}
+
 describe("chat mention notifications", () => {
   test("creates one row per mentioned member except the sender and replay emits nothing", async () => {
     const sender = await makeUser("sender");
@@ -187,6 +207,7 @@ describe("chat mention notifications", () => {
     rows = (await deps.db.select().from(notifications)).filter((row) => row.spaceId === space.spaceId);
     expect(rows).toHaveLength(2);
     expect(notificationEventsFor(event.data.chatMessageId)).toHaveLength(2);
+    expect(pushRequestedEventsFor(event.data.chatMessageId)).toHaveLength(0);
   });
 
   test("mentionAll fans out to space members except the sender and respects mute and account settings", async () => {
@@ -210,10 +231,53 @@ describe("chat mention notifications", () => {
     );
 
     await chatMentionNotifier.handle(event, deps);
-    await until(() => notificationEventsFor(event.data.chatMessageId).length === 2);
+    await until(
+      () =>
+        notificationEventsFor(event.data.chatMessageId).length === 2 &&
+        pushRequestedEventsFor(event.data.chatMessageId).length === 1,
+    );
     const rows = (await deps.db.select().from(notifications)).filter((row) => row.spaceId === space.spaceId);
     expect(rows.map((row) => row.userId).sort()).toEqual([first, second].sort());
     expect(rows.every((row) => row.payload.mentionAll === true)).toBe(true);
+    const pushOnlyEvent = pushRequestedEventsFor(event.data.chatMessageId)[0];
+    expect(pushOnlyEvent?.data).toMatchObject({
+      userId: disabled,
+      kind: "mention",
+      pushDeliveryId: `mention:${event.data.chatMessageId}:${disabled}`,
+    });
+  });
+
+  test("push-only mentions use a stable delivery id on replay and skip when both channels are disabled", async () => {
+    const sender = await makeUser("sender");
+    const pushOnly = await makeUser("push_only");
+    const disabled = await makeUser("disabled");
+    const space = await makeSpace([sender, pushOnly, disabled]);
+    await deps.db.insert(userSettings).values([
+      { userId: pushOnly, settings: { notifications: { mention: { in_app: false, push: true } } } },
+      { userId: disabled, settings: { notifications: { mention: { in_app: false, push: false } } } },
+    ]);
+    const event = chatSent(
+      {
+        chatMessageId: Bun.randomUUIDv7(),
+        senderId: sender,
+        mentions: [pushOnly, disabled],
+      },
+      space.spaceId,
+    );
+
+    await chatMentionNotifier.handle(event, deps);
+    await until(() => pushRequestedEventsFor(event.data.chatMessageId).length === 1);
+    await chatMentionNotifier.handle(event, deps);
+    await until(() => pushRequestedEventsFor(event.data.chatMessageId).length === 2);
+
+    const pushEvents = pushRequestedEventsFor(event.data.chatMessageId);
+    expect(pushEvents.map((pushEvent) => pushEvent.data.pushDeliveryId)).toEqual([
+      `mention:${event.data.chatMessageId}:${pushOnly}`,
+      `mention:${event.data.chatMessageId}:${pushOnly}`,
+    ]);
+    expect(
+      (await deps.db.select().from(notifications)).filter((row) => row.spaceId === space.spaceId),
+    ).toHaveLength(0);
   });
 
   test("zone mentionAll includes current zone members only", async () => {

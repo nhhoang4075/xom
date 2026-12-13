@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { FakeClock, MemoryEventBus, MemoryRewardCapStore, randomIds } from "@xom/adapters";
+import {
+  FakeClock,
+  FakeNotifier,
+  MemoryEventBus,
+  MemoryPresenceStore,
+  MemoryRewardCapStore,
+  randomIds,
+} from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { SQL } from "bun";
@@ -31,6 +38,8 @@ beforeAll(async () => {
     clock,
     eventBus: bus,
     capStore: new MemoryRewardCapStore(clock),
+    notifier: new FakeNotifier(),
+    presenceStore: new MemoryPresenceStore(),
     ids: randomIds,
     logger: { info() {}, warn() {}, error() {} },
   };

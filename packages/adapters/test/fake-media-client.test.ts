@@ -17,10 +17,8 @@ describe("FakeMediaClient", () => {
         speaking: false,
         micOn: false,
         cameraOn: true,
-        screenShareOn: false,
         audioSubscribed: true,
         videoSubscribed: false,
-        screenShareSubscribed: false,
       },
     ]);
   });

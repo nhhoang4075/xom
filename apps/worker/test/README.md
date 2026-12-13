@@ -1,6 +1,6 @@
 # Worker tests
 
-Purpose: check the worker consumer registry, bus dispatch, and chat mention notifications.
+Purpose: check the worker consumer registry, bus dispatch, chat mention notifications and push delivery.
 
 ## Files
 
@@ -15,4 +15,9 @@ Purpose: check the worker consumer registry, bus dispatch, and chat mention noti
 ## Notes
 
 - `consumer.test.ts` uses a fake `Logger` and a dummy `db`. Notification tests run migrations against their named `xom_test_*` database and drop it after the suite.
+| `consumers/notification-push-notifier.test.ts` | Push settings, focus check-in settings and IDs, own-action exclusion, `muteSpace`, matching web display text and targets, 404/410 cleanup, failed sends and replay payload ids. |
+
+## Notes
+
+- `consumer.test.ts` and `consumers/notification-push-notifier.test.ts` use fake ports and no database. The mention notifier test uses `${TEST_DB_NAME ?? "xom_worker_test"}_notif_mention` and drops that database after the suite.
 - Test events are built by hand with `busEventId` from `Bun.randomUUIDv7()`.

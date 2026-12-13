@@ -86,6 +86,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `MemberSettings` | cài đặt trong xóm | The settings of a user in a space (notifications, pin), stored with `space_members` | |
 | `DeviceSettings` | cài đặt thiết bị | Settings stored only in the browser: camera, mic, speaker, background blur, video quality, volume | local settings |
 | `Presence` | trạng thái | `online` · `away` (no activity > 10 minutes) · `busy` (set by yourself, do not disturb) · `offline`. With an `activity` if there is one, for example `focusing`. UI labels: "Trực tuyến", "Vắng mặt", "Bận", "Ngoại tuyến" | status (bare), availability |
+| `PresenceStore` | — | The port world uses to write and read the temporary per-space `Presence` in Redis | |
 | `Emote` | biểu cảm | A short image shown above the avatar's head for a few seconds (👋 ❤️ 😂 …) | reaction (reserved for posts) |
 | `Bubble` | bong bóng | A zone/space chat message shown briefly above the avatar's head | |
 
@@ -172,6 +173,8 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `Follow` | theo dõi | Following a user or a space | subscribe |
 | `Feed` | bảng tin | The list of posts from what you follow | timeline, newsfeed |
 | `Notification` | thông báo | One notification for one user | alert, notify (for the record) |
+| `notification.push_requested` | — | A push-only dispatch signal; `pushDeliveryId` is stable across retries and is sent as the browser notification id | |
+| `PushDeliveryId` (`pushDeliveryId`) | — | Stable identifier for one push delivery, including when no `Notification` row exists | |
 | `knock` | có người xin vào | Notification that someone asks to enter the locked room you are in (`02-domain.md` §6.4) | |
 | `mention` | nhắc tên (@) | Notification that you were mentioned in a chat message (`02-domain.md` §6.4) | |
 | `weekly_digest` | tóm tắt tuần | Weekly summary of the xóm's activity, sent by email (`02-domain.md` §6.4) | |

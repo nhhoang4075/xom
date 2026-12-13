@@ -21,6 +21,8 @@ import { TIMEZONE_ALIASES, TIMEZONES } from "./timezones.ts";
 
 export const Id = z.uuid({ version: "v7" });
 export type Id = z.infer<typeof Id>;
+export const PushDeliveryId = z.string().min(1).max(256);
+export type PushDeliveryId = z.infer<typeof PushDeliveryId>;
 
 export const IsoDateTime = z.iso.datetime();
 export const IsoDate = z.iso.date();

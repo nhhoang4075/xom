@@ -139,6 +139,9 @@
     },
     {
       "$ref": "RecordingEgressEndedBusEvent.json"
+    },
+    {
+      "$ref": "NotificationPushRequestedBusEvent.json"
     }
   ],
   "description": "Mọi BusEvent trên stream bus:activity."

@@ -1,12 +1,12 @@
 # Me feature
 
-Purpose: endpoints for the signed-in person: profile, photo upload request, account settings, the spaces they belong to, and the one-time connection token that opens the world WebSocket. Spec: `spec/05-api.md` §8 (me group), `spec/04-realtime.md` §2.
+Purpose: endpoints for the signed-in person: profile, photo upload request, account settings, push subscriptions, the spaces they belong to, and the one-time connection token that opens the world WebSocket. Spec: `spec/05-api.md` §8 (me group), `spec/04-realtime.md` §2.
 
 ## Files
 
 | File | Responsibility |
 | --- | --- |
-| `me.controller.ts` | All `/v1/me/*` routes and `POST /v1/connection-tokens`. Every route requires a Bearer token (`user` level). |
+| `me.controller.ts` | All `/v1/me/*` routes, `POST /v1/connection-tokens`, and push subscription registration and removal. Every route requires a Bearer token (`user` level). |
 | `me.module.ts` | Lists the controller. |
 
 ## Endpoints
@@ -19,6 +19,8 @@ Purpose: endpoints for the signed-in person: profile, photo upload request, acco
 | `POST /v1/me/photo-uploads` | Returns a signed upload URL for the avatar in the object store. |
 | `GET /v1/me/settings` | Account settings, with defaults merged in. |
 | `PATCH /v1/me/settings` | Partial edit, deep-merged. |
+| `POST /v1/push-subscriptions` | Registers this browser; an existing endpoint transfers to the signed-in user. |
+| `DELETE /v1/push-subscriptions` | Deletes this browser's subscription only if it belongs to the signed-in user. |
 | `GET /v1/me/wallets` | Xu, XP, user level, XP of the next level and the Xu earned today (`getMyWallets`). |
 | `GET /v1/me/ledger` | The person's own ledger, newest first, optional `currency`, signed cursor (`listMyLedger`). |
 | `GET /v1/me/spaces` | The spaces where the person is a member. |

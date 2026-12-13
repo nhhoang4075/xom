@@ -1163,9 +1163,8 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the ui chat, 13/12/2026 ("1 và 3 xem", then "ok làm đi, tôi thấy indicator này dùng chung cho tất cả mng luôn").
 - **Reason:** a green border looks like a focus ring, which the owner dislikes; the new indicator is more distinctive.
 
-## Minimap click-to-walk (project owner decided 13/12/2026)
+## Push-only delivery and expired subscription cleanup (project owner approved 12/12/2026)
 
-- **Original:** `spec/10-ui.md` Minimap: view frame, dots, buttons + / −; clicking did nothing.
-- **Decided:** a click or tap on the Minimap walks the avatar to the nearest reachable point using the existing `GoTo` path and the same collision, elevation, door and zone-access rules; it never teleports. Keyboard activation walks to the centre. The zoom buttons never pick a destination. Held movement keys interrupt the walk.
-- **Who:** project owner in the pr-review chat, 13/12/2026 ("sửa nhanh rồi merge", answering whether the Minimap should walk the avatar to the clicked point, issue #310).
-- **Reason:** choosing a distant destination on the map is faster than walking by hand; the server keeps authority over movement.
+- **Original:** `notification.created` represented both in-app and push delivery, while `api` was the only writer of `push_subscriptions`.
+- **Changed to:** when Push is enabled and in-app notifications are disabled, worker may publish the named BusEvent `notification.push_requested`; when in-app is enabled, `notification.created` remains the signal, including when Push is also enabled. `pushDeliveryId` stays stable across retries and becomes the browser notification id, so at-least-once delivery is collapsed by the service worker without a delivery table. The payload carries `kind` and `data`, including real `focusSessionId` and `checkId` values when a focus check is sent. Worker may DELETE a `push_subscriptions` row only after Web Push returns 404 or 410, through `deleteExpiredPushSubscription` in `packages/services`; worker cannot insert or update rows and api remains the only other writer.
+- **Reason:** users who disable in-app notifications can still receive enabled push notifications, retries remain safe for browser display, and expired endpoints are removed without expanding worker ownership of the table.
