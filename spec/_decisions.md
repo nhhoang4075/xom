@@ -1145,3 +1145,4 @@ Issue #297 (F-COL-07).
 - **Decided:** no switch; one padlock icon button, muted open padlock when unlocked and `lock`-coloured closed padlock when locked, click toggles.
 - **Who:** project owner in the ui chat, 13/12/2026 ("Nút khoá này bỏ switch, đổi thành dùng icon khoá và không khoá với 2 màu khác nhau, click vào icon thôi").
 - **Reason:** the switch next to a padlock icon repeated the same state twice.
+- **Also decided (13/12/2026):** the lock toast is only "Đã khoá <room>"; the sentence "Người ngoài cần xin vào" is dropped (owner: "bỏ 'Người ngoài cần...'").
