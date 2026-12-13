@@ -75,6 +75,12 @@
   pointer-events: none;
 }
 
+@media (any-pointer: coarse) {
+  .dock .button {
+    --button-height: var(--xom-size-control-lg);
+  }
+}
+
 @media (max-width: 767px) {
   .dock {
     height: var(--xom-size-dock-height);

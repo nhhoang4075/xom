@@ -251,12 +251,13 @@ describe("LiveKitMediaClient screen sharing (F-MED-05)", () => {
     expect(ended).toBe(1);
   });
 
-  test("closing the screen picker is a cancel, a block by the system is permission_denied", async () => {
-    expect(isScreenPickerCancel(new DOMException("Permission denied", "NotAllowedError"))).toBe(true);
+  test("only explicit picker dismissal counts as cancel", async () => {
+    expect(isScreenPickerCancel(new DOMException("Permission dismissed", "NotAllowedError"))).toBe(true);
+    expect(isScreenPickerCancel(new DOMException("Permission denied", "NotAllowedError"))).toBe(false);
     expect(isScreenPickerCancel(new DOMException("The request is not allowed", "NotAllowedError"))).toBe(
-      true,
+      false,
     );
-    expect(isScreenPickerCancel(new DOMException("aborted", "AbortError"))).toBe(true);
+    expect(isScreenPickerCancel(new DOMException("aborted", "AbortError"))).toBe(false);
     expect(isScreenPickerCancel(new DOMException("Permission denied by system", "NotAllowedError"))).toBe(
       false,
     );
@@ -277,13 +278,19 @@ describe("LiveKitMediaClient screen sharing (F-MED-05)", () => {
         },
       },
     });
-    failure = new DOMException("Permission denied", "NotAllowedError");
+    failure = new DOMException("Permission dismissed", "NotAllowedError");
     expect(await client.setScreenShareEnabled(true, "text")).toEqual({ ok: false, error: "cancelled" });
-    failure = new DOMException("Permission denied by system", "NotAllowedError");
-    expect(await client.setScreenShareEnabled(true, "text")).toEqual({
-      ok: false,
-      error: "permission_denied",
-    });
+    for (const message of [
+      "Permission denied",
+      "Permission denied by system",
+      "The request is not allowed",
+    ]) {
+      failure = new DOMException(message, "NotAllowedError");
+      expect(await client.setScreenShareEnabled(true, "text")).toEqual({
+        ok: false,
+        error: "permission_denied",
+      });
+    }
   });
 
   test("setSubscription controls remote ScreenShare track subscription", () => {

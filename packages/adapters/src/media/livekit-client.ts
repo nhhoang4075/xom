@@ -75,8 +75,11 @@ function errorCodeOf(error: unknown): MediaClientErrorCode {
 export function isScreenPickerCancel(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
   const { name, message } = error as { name?: unknown; message?: unknown };
-  if (name === "AbortError") return true;
-  return name === "NotAllowedError" && !/system/i.test(typeof message === "string" ? message : "");
+  return (
+    name === "NotAllowedError" &&
+    typeof message === "string" &&
+    /^permission dismissed\.?$/i.test(message.trim())
+  );
 }
 
 export function cameraPlanOf(quality: MediaSendQuality): {

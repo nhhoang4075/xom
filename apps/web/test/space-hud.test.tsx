@@ -151,6 +151,12 @@ describe("Dock", () => {
     expect(html).toMatch(/aria-label="Chia sẻ màn hình[^"]*"[^>]*disabled/);
   });
 
+  test("dock icon buttons use the 44 px token on coarse pointers regardless of viewport width", () => {
+    expect(dockCss).toMatch(
+      /@media \(any-pointer: coarse\)\s*\{\s*\.dock \.button\s*\{\s*--button-height:\s*var\(--xom-size-control-lg\)/,
+    );
+  });
+
   test("the disabled share button gives the room reason only outside a room", () => {
     const outside = withMedia(
       <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,
