@@ -39,6 +39,7 @@ import { useToast } from "#src/providers/toast.tsx";
 import { BoardOverlay } from "./_components/board/board-overlay.tsx";
 import { useBoardRoute } from "./_components/board/use-board-route.ts";
 import { ChatPanel } from "./_components/chat-panel.tsx";
+import { CoffeeRadio } from "./_components/coffee-radio.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
@@ -316,6 +317,8 @@ export default function SpacePage() {
           if (shouldShowNotificationToast(notification, openChatRef.current))
             toastRef.current.info(notificationText(notification));
         }
+        if (msg.type === "message:rejected" && msg.refType === "item:set_state")
+          toastRef.current.error("Không đổi được nhạc. Hãy lại gần radio rồi thử lại.");
         if (msg.type === "space:snapshot") {
           if (tableTennisRef.current)
             requestAnimationFrame(() => {
@@ -436,6 +439,20 @@ export default function SpacePage() {
         clientRef.current?.send({ type: "table_tennis:join", tableKey: item.interactableKey });
         return;
       }
+      if (item.function === "radio") {
+        const radio = model.coffeeRadio;
+        if (!radio || radio.spaceItemId !== item.spaceItemId || radio.state?.function !== "radio") return;
+        if (
+          !clientRef.current?.send({
+            type: "item:set_state",
+            spaceItemId: radio.spaceItemId,
+            clientMsgId: crypto.randomUUID(),
+            state: { ...radio.state, playing: !radio.state.playing },
+          })
+        )
+          toast.error("Mất kết nối. Hãy thử lại sau khi kết nối.");
+        return;
+      }
       toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
     },
     [model, toast, openWhiteboard],
@@ -494,6 +511,7 @@ export default function SpacePage() {
             viewRef={viewRef}
           />
           <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
+          <CoffeeRadio model={model} viewRef={viewRef} connected={status === "open"} />
           <LockedDoorPrompt
             model={model}
             viewRef={viewRef}

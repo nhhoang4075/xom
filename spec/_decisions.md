@@ -13,6 +13,8 @@
 
 - **Casual table tennis (#319–#321, requested 12/12/2026):** the existing `team_office` pantry table gains a press interaction at each end. The requester identified the existing table by screenshot and asked to implement all three issues. The original item had only drawing and collision. The arcade rules and short reconnect grace give members a quick way to play together using the existing World connection. See 12 §4.3a and 04 §10a.
 
+- **Coffee radio rollout** (requested on 12/12/2026, #322–#324): the initial spec made the 120 Xu radio available through the shop. Add one built-in radio to the existing `team_office` coffee zone so members can use shared music there immediately. Keep the catalog price for other placements. The fixed placement, role checks and single original station keep the first rollout within the existing radio contract.
+
 - Xóm is a **space for a group's daily life**, not only for studying: focused work, meetings, projects, having fun together, events. **No naming or feature that narrows it to studying.**
 - Personas (PRD v1): An (student, friend group), Vy (club lead, workshops of 30–40 people), Thầy Hùng (lecturer, student office hours). Plus: a project/work team.
 - Out of scope: native app, 3D/VR, writing our own SFU, real-money payments.

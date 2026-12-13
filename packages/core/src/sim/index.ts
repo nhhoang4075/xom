@@ -1,4 +1,5 @@
 export * from "#src/sim/maps/team-office.ts";
+export * from "./coffee-radio.ts";
 export * from "./door/door-gates.ts";
 export * from "./door/door-sync.ts";
 export * from "./elevation.ts";

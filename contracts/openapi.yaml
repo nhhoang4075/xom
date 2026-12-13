@@ -7637,6 +7637,11 @@ components:
           type: integer
           minimum: 0
           maximum: 100
+        radioVolume:
+          default: 40
+          type: integer
+          minimum: 0
+          maximum: 100
         lastZoomLevel:
           type: string
           enum:

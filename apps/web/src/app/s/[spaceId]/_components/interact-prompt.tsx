@@ -3,14 +3,20 @@
 import type { NearbyInteractable } from "@xom/core/sim";
 import { Icon } from "@xom/ui";
 import type { WorldView } from "@xom/world-view";
-import { BookOpen, Camera, Gamepad2, Presentation } from "lucide-react";
+import { BookOpen, Camera, Gamepad2, Presentation, Radio } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import surface from "./hud/hud-surface.module.css";
 import styles from "./interact-prompt.module.css";
 
-const ICONS = { whiteboard: Presentation, recorder: Camera, shelf: BookOpen, table_tennis: Gamepad2 };
+const ICONS = {
+  whiteboard: Presentation,
+  recorder: Camera,
+  shelf: BookOpen,
+  table_tennis: Gamepad2,
+  radio: Radio,
+};
 const GAP_PX = 28;
 const FEET_TO_CHEST_PX = 28;
 
@@ -65,25 +71,34 @@ export function InteractPrompt({
     <div className={styles.layer}>
       <div ref={box} className={styles.anchor} hidden={items.length === 0}>
         <nav className={`${surface.surface} ${styles.list}`} aria-label="Vật có thể tương tác">
-          {items.map(({ interactable }, index) => (
-            <button
-              key={interactable.interactableKey}
-              type="button"
-              className={styles.row}
-              aria-label={`Tương tác: ${INTERACTABLE_LABELS[interactable.function]}`}
-              data-first={index === 0 || undefined}
-              data-table-tennis={interactable.function === "table_tennis" || undefined}
-              onClick={() => onInteract(interactable)}
-            >
-              <kbd className={styles.key}>
-                {index === 0 ? <span className={styles.shortcut}>E</span> : null}
-                <span className={styles.itemIcon}>
-                  <Icon icon={ICONS[interactable.function]} size={16} />
-                </span>
-              </kbd>
-              <span>{INTERACTABLE_LABELS[interactable.function]}</span>
-            </button>
-          ))}
+          {items.map(({ interactable }, index) => {
+            const radio = model.coffeeRadio?.state;
+            const label =
+              interactable.function === "radio"
+                ? radio?.function === "radio" && radio.playing
+                  ? "Tắt nhạc"
+                  : "Bật nhạc"
+                : INTERACTABLE_LABELS[interactable.function];
+            return (
+              <button
+                key={interactable.interactableKey}
+                type="button"
+                className={styles.row}
+                aria-label={`Tương tác: ${label}`}
+                data-first={index === 0 || undefined}
+                data-table-tennis={interactable.function === "table_tennis" || undefined}
+                onClick={() => onInteract(interactable)}
+              >
+                <kbd className={styles.key}>
+                  {index === 0 ? <span className={styles.shortcut}>E</span> : null}
+                  <span className={styles.itemIcon}>
+                    <Icon icon={ICONS[interactable.function]} size={16} />
+                  </span>
+                </kbd>
+                <span>{label}</span>
+              </button>
+            );
+          })}
         </nav>
       </div>
     </div>

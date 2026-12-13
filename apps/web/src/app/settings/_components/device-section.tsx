@@ -23,6 +23,16 @@ export function DeviceSection() {
           onValueChange={(value) => patch({ cameraDeviceId: deviceIdOf(value) })}
         />
       </SettingRow>
+      <SettingRow title="Âm lượng radio" control="action">
+        <input
+          aria-label="Âm lượng radio"
+          type="range"
+          min={0}
+          max={100}
+          value={settings.radioVolume}
+          onChange={(e) => patch({ radioVolume: Number(e.target.value) })}
+        />
+      </SettingRow>
       <SettingRow title="Micro" control="select">
         <Select
           label="Micro"
