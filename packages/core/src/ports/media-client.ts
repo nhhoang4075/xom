@@ -10,6 +10,8 @@ export type MediaDeviceKind = "microphone" | "camera" | "speaker";
 
 export type MediaScreenShareMode = (typeof SCREEN_SHARE_MODES)[number];
 
+export type MediaScreenSurface = "browser" | "window" | "monitor";
+
 export type MediaClientResult = { ok: true } | { ok: false; error: MediaClientErrorCode; detail?: string };
 
 export type MediaScreenShareResult = MediaClientResult | { ok: false; error: "cancelled" };
@@ -69,6 +71,7 @@ export interface MediaClient {
   setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult>;
   participants(): readonly MediaRemoteParticipant[];
   localSpeaking(): boolean;
+  localScreenSurface(): MediaScreenSurface | null;
   setSubscription(userId: string, subscription: MediaSubscription): void;
   setParticipantVolume(userId: string, volume: number): void;
   attachVideo(userId: string, target: MediaVideoTarget): () => void;

@@ -113,7 +113,7 @@ export function VideoGridOverlay({
   const media = useMedia();
   const phone = usePhone();
   const selfStream = useSelfCamera();
-  const { attachScreenShare, localScreenShare } = media;
+  const { attachScreenShare, localScreenShare, localScreenSurface } = media;
   const shares = useMemo<ScreenShareView[]>(
     () => [
       ...(localScreenShare
@@ -122,14 +122,14 @@ export function VideoGridOverlay({
               userId: me.userId,
               displayName: me.displayName,
               screenShareActive: true,
-              own: true,
+              own: localScreenSurface !== "browser",
               attachScreenShare: (target: MediaVideoTarget) => attachScreenShare(me.userId, target),
             },
           ]
         : []),
       ...media.participants.filter((person) => person.screenShareActive),
     ],
-    [me.userId, me.displayName, localScreenShare, attachScreenShare, media.participants],
+    [me.userId, me.displayName, localScreenShare, localScreenSurface, attachScreenShare, media.participants],
   );
   const [focusShareId, setFocusShareId] = useState<string | null>(shareUserId);
   const activeShare = shareToShow(shares, focusShareId);

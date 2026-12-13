@@ -12,6 +12,7 @@ import type {
   MediaRoomCredentials,
   MediaScreenShareMode,
   MediaScreenShareResult,
+  MediaScreenSurface,
   MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
@@ -55,6 +56,7 @@ export class FakeMediaClient implements MediaClient {
   micOn = false;
   cameraOn = false;
   private selfSpeaking = false;
+  private screenSurface: MediaScreenSurface | null = null;
   screenShareOn = false;
   screenShareMode: MediaScreenShareMode = "text";
   options: FakeMediaClientOptions;
@@ -137,6 +139,14 @@ export class FakeMediaClient implements MediaClient {
 
   localSpeaking(): boolean {
     return this.selfSpeaking;
+  }
+
+  setLocalScreenSurface(surface: MediaScreenSurface | null): void {
+    this.screenSurface = surface;
+  }
+
+  localScreenSurface(): MediaScreenSurface | null {
+    return this.screenSurface;
   }
 
   participants(): readonly MediaRemoteParticipant[] {

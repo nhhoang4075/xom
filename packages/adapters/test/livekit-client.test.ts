@@ -201,6 +201,7 @@ describe("LiveKitMediaClient screen sharing (F-MED-05)", () => {
     expect(text.capture).toMatchObject({
       resolution: { width: 1920, height: 1080, frameRate: 15 },
       contentHint: "detail",
+      selfBrowserSurface: "exclude",
     });
     expect(text.publish.screenShareEncoding?.maxFramerate).toBe(15);
 

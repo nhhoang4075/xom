@@ -51,7 +51,7 @@ export function VideoStrip({
             attachScreenShare: media.attachScreenShare.bind(null, me.userId),
           }}
           size="strip"
-          own
+          own={media.localScreenSurface !== "browser"}
           {...(onOpenGrid ? { onEnlarge: () => onOpenGrid(me.userId) } : {})}
         />
       ) : null}

@@ -71,6 +71,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     localSpeaking: false,
     localCamera: false,
     localScreenShare: false,
+    localScreenSurface: null,
     participants: [],
     network: "unknown",
     errors: [],
@@ -527,6 +528,19 @@ describe("VideoGridOverlay", () => {
     expect(html).toContain("Bạn đang chia sẻ màn hình");
     expect(html).toContain("data-own");
     expect(html.match(/data-screen-share/g)?.length).toBe(1);
+  });
+
+  test("previews your own share only when you share a browser tab", () => {
+    const render = (localScreenSurface: "browser" | "window" | "monitor" | null) =>
+      withMedia(<VideoGridOverlay me={me} roomName={null} onClose={noop} />, {
+        localScreenShare: true,
+        localScreenSurface,
+        participants: [person(1)],
+      });
+    expect(render("browser")).not.toContain("Bạn đang chia sẻ màn hình");
+    expect(render("window")).toContain("Bạn đang chia sẻ màn hình");
+    expect(render("monitor")).toContain("Bạn đang chia sẻ màn hình");
+    expect(render(null)).toContain("Bạn đang chia sẻ màn hình");
   });
 
   test("labels the view switch with icons and keeps the names accessible", () => {

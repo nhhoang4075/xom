@@ -10,6 +10,7 @@ import type {
   MediaRoomCredentials,
   MediaScreenShareMode,
   MediaScreenShareResult,
+  MediaScreenSurface,
   MediaSendQuality,
   MediaSubscription,
   MediaVideoTarget,
@@ -114,6 +115,7 @@ export function screenSharePlanOf(mode: MediaScreenShareMode): {
       capture: {
         resolution: { width: 1920, height: 1080, frameRate: 30 },
         contentHint: "motion",
+        selfBrowserSurface: "exclude",
       },
       publish: {
         simulcast: false,
@@ -125,6 +127,7 @@ export function screenSharePlanOf(mode: MediaScreenShareMode): {
     capture: {
       resolution: { width: 1920, height: 1080, frameRate: 15 },
       contentHint: "detail",
+      selfBrowserSurface: "exclude",
     },
     publish: {
       simulcast: false,
@@ -297,6 +300,12 @@ export class LiveKitMediaClient implements MediaClient {
 
   localSpeaking(): boolean {
     return this.voice.speaking;
+  }
+
+  localScreenSurface(): MediaScreenSurface | null {
+    const track = this.room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.videoTrack;
+    const surface = track?.mediaStreamTrack.getSettings().displaySurface;
+    return surface === "browser" || surface === "window" || surface === "monitor" ? surface : null;
   }
 
   participants(): readonly MediaRemoteParticipant[] {
