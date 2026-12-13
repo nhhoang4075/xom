@@ -141,8 +141,16 @@ channels:
         $ref: "#/components/messages/TableTennisLeave"
       TableTennisRematch:
         $ref: "#/components/messages/TableTennisRematch"
+      TableTennisWatch:
+        $ref: "#/components/messages/TableTennisWatch"
+      TableTennisUnwatch:
+        $ref: "#/components/messages/TableTennisUnwatch"
       TableTennisState:
         $ref: "#/components/messages/TableTennisState"
+      TableTennisSpectatorState:
+        $ref: "#/components/messages/TableTennisSpectatorState"
+      TableTennisWatchEnded:
+        $ref: "#/components/messages/TableTennisWatchEnded"
       ZoneEntered:
         $ref: "#/components/messages/ZoneEntered"
       ZoneLeft:
@@ -309,6 +317,8 @@ operations:
       - $ref: "#/channels/world/messages/TableTennisSwing"
       - $ref: "#/channels/world/messages/TableTennisLeave"
       - $ref: "#/channels/world/messages/TableTennisRematch"
+      - $ref: "#/channels/world/messages/TableTennisWatch"
+      - $ref: "#/channels/world/messages/TableTennisUnwatch"
       - $ref: "#/channels/world/messages/ZoneLock"
       - $ref: "#/channels/world/messages/ZoneUnlock"
       - $ref: "#/channels/world/messages/ZoneKnock"
@@ -356,6 +366,8 @@ operations:
       - $ref: "#/channels/world/messages/ThanksGiven"
       - $ref: "#/channels/world/messages/NotificationCreated"
       - $ref: "#/channels/world/messages/TableTennisState"
+      - $ref: "#/channels/world/messages/TableTennisSpectatorState"
+      - $ref: "#/channels/world/messages/TableTennisWatchEnded"
       - $ref: "#/channels/world/messages/ZoneEntered"
       - $ref: "#/channels/world/messages/ZoneLeft"
       - $ref: "#/channels/world/messages/ZoneBlocked"
@@ -1303,6 +1315,8 @@ components:
         - $ref: "#/components/schemas/TableTennisSwingMessage"
         - $ref: "#/components/schemas/TableTennisLeaveMessage"
         - $ref: "#/components/schemas/TableTennisRematchMessage"
+        - $ref: "#/components/schemas/TableTennisWatchMessage"
+        - $ref: "#/components/schemas/TableTennisUnwatchMessage"
         - $ref: "#/components/schemas/RecorderRequestMessage"
         - $ref: "#/components/schemas/RecorderConsentMessage"
         - $ref: "#/components/schemas/RecorderStopMessage"
@@ -7780,6 +7794,8 @@ components:
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
         - $ref: "#/components/schemas/TableTennisStateMessage"
+        - $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
+        - $ref: "#/components/schemas/TableTennisWatchEndedMessage"
         - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
         - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
@@ -8591,6 +8607,168 @@ components:
       enum:
         - north
         - south
+    TableTennisSpectatorStateMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:spectator_state
+        match:
+          type: object
+          properties:
+            matchId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            tableKey:
+              type: string
+              maxLength: 64
+              pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            phase:
+              type: string
+              enum:
+                - serve
+                - playing
+                - paused
+                - result
+            north:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - x
+                - score
+                - swingSeq
+                - name
+            south:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - x
+                - score
+                - swingSeq
+                - name
+            ball:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                "y":
+                  type: number
+                  minimum: 0
+                  maximum: 1600
+                z:
+                  type: number
+                  minimum: 0
+                spin:
+                  type: number
+                  minimum: -1
+                  maximum: 1
+              required:
+                - x
+                - "y"
+                - z
+                - spin
+            rally:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            lastShot:
+              anyOf:
+                - type: string
+                  enum:
+                    - normal
+                    - smash
+                    - spin
+                - type: "null"
+            lastBounce:
+              anyOf:
+                - type: object
+                  properties:
+                    x:
+                      type: number
+                      minimum: 0
+                      maximum: 1000
+                    "y":
+                      type: number
+                      minimum: 0
+                      maximum: 1600
+                    seq:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - x
+                    - "y"
+                    - seq
+                - type: "null"
+            serving:
+              $ref: "#/components/schemas/TableTennisSeat"
+            winner:
+              anyOf:
+                - $ref: "#/components/schemas/TableTennisSeat"
+                - type: "null"
+            departed:
+              anyOf:
+                - $ref: "#/components/schemas/TableTennisSeat"
+                - type: "null"
+            deadline:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: "null"
+          required:
+            - matchId
+            - tableKey
+            - phase
+            - north
+            - south
+            - ball
+            - rally
+            - lastShot
+            - lastBounce
+            - serving
+            - winner
+            - departed
+            - deadline
+      required:
+        - type
+        - match
+      description: A full read-only snapshot on admission and each subsequent table tennis update.
     TableTennisStateMessage:
       type: object
       properties:
@@ -8624,6 +8802,48 @@ components:
         - type
         - matchId
       description: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
+    TableTennisUnwatchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:unwatch
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Stop watching this table without leaving a player seat.
+    TableTennisWatchEndedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:watch_ended
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Clear the spectator view when the subscription to this table ends.
+    TableTennisWatchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:watch
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Watch an ongoing table tennis match in the joined space without taking a seat.
     Template:
       type: object
       properties:
@@ -11741,6 +11961,34 @@ components:
       x-xom-direction: c2s
       x-xom-rate:
         *x-xom-rate
+    TableTennisWatch:
+      name: table_tennis:watch
+      title: table_tennis:watch
+      summary: Watch an ongoing table tennis match in the joined space without taking a seat.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisWatchMessage"
+      examples:
+        - payload:
+            type: table_tennis:watch
+            tableKey: pantry-table-tennis
+      x-xom-direction: c2s
+      x-xom-rate:
+        *x-xom-rate
+    TableTennisUnwatch:
+      name: table_tennis:unwatch
+      title: table_tennis:unwatch
+      summary: Stop watching this table without leaving a player seat.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisUnwatchMessage"
+      examples:
+        - payload:
+            type: table_tennis:unwatch
+            tableKey: pantry-table-tennis
+      x-xom-direction: c2s
+      x-xom-rate:
+        *x-xom-rate
     TableTennisState:
       name: table_tennis:state
       title: table_tennis:state
@@ -11776,6 +12024,60 @@ components:
               departed: null
               deadline: 1792224120000
       description: "Recipients: the seated players."
+      x-xom-direction: s2c
+    TableTennisSpectatorState:
+      name: table_tennis:spectator_state
+      title: table_tennis:spectator_state
+      summary: A full read-only snapshot on admission and each subsequent table tennis update.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
+      examples:
+        - payload:
+            type: table_tennis:spectator_state
+            match:
+              matchId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a13
+              tableKey: pantry-table-tennis
+              phase: playing
+              north:
+                name: An
+                x: 400
+                score: 2
+                swingSeq: 1
+              south:
+                name: Minh
+                x: 600
+                score: 3
+                swingSeq: 2
+              ball:
+                x: 530
+                "y": 900
+                z: 80
+                spin: 0.4
+              rally: 3
+              lastShot: spin
+              lastBounce:
+                x: 500
+                "y": 850
+                seq: 3
+              serving: south
+              winner: null
+              departed: null
+              deadline: null
+      description: "Recipients: authorized spectators of this table in the joined space."
+      x-xom-direction: s2c
+    TableTennisWatchEnded:
+      name: table_tennis:watch_ended
+      title: table_tennis:watch_ended
+      summary: Clear the spectator view when the subscription to this table ends.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisWatchEndedMessage"
+      examples:
+        - payload:
+            type: table_tennis:watch_ended
+            tableKey: pantry-table-tennis
+      description: "Recipients: the connection that stopped watching."
       x-xom-direction: s2c
     ZoneEntered:
       name: zone:entered
