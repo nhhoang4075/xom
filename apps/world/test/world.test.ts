@@ -501,6 +501,7 @@ describe("two members in one space", () => {
           playing: true,
           startedAt: 0,
           volume: 5,
+          playlistRevision: "00000000000000000000000000000000",
         },
       };
       const remote = cid();
@@ -518,7 +519,9 @@ describe("two members in one space", () => {
         startedAt: changed.t,
         playing: true,
         volume: 100,
+        playlistRevision: expect.stringMatching(/^[a-f0-9]{32}$/),
       });
+      expect(changed.state).not.toMatchObject({ playlistRevision: request.state.playlistRevision });
       await a.waitFor("message:acked", (m) => m.clientMsgId === clientMsgId);
       a.send({ ...request, clientMsgId });
       await a.until(
