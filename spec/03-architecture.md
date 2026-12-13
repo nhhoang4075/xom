@@ -80,7 +80,8 @@ Each table is written by only one app; other apps read or send a `BusEvent`, exc
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks`, `recordings` |
 | collab | `collab_docs`, `collab_reward_updates` |
 | worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only); `files` (DELETE of expired rows only, 06 §6) |
-| api **and** worker | `wallets`, `ledger_entries`: api debits on purchase, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
+| api | `wallet_changes`: records both pending `wallet.changed` publications in the contribution transaction through `packages/services/economy` and removes each record after Redis acknowledges it. |
+| api **and** worker | `wallets`, `ledger_entries`: api debits on purchase and posts both sides of a manual fund contribution, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
 Table- and column-level exceptions (only the actions listed, nothing more):
 
@@ -115,7 +116,11 @@ Temporary state lives in Redis, written by world: presence, room lock (`zonelock
 **Xu rewards**
 1. World/api/collab emit raw `BusEvent`s (`focus.ended`, `zone.left`, `thanks.sent`, `file.opened`, `collab.contributed`, `meetup.ended`…), without computing Xu.
 2. Worker applies the rules in `packages/core/rules` (daily cap through Redis `cap:*`), calls `grantReward` (ledger + user wallet + 20% into the fund, one transaction, `idempotencyKey` derived from the event).
-3. Worker sends `wallet:changed` to the user through world (world reads the notification stream or Redis pub/sub).
+3. Worker publishes `wallet.changed` on the EventBus. World forwards it as `wallet:changed` to the user or the space that owns the fund.
+
+**Fund publication**
+
+API and worker record level increases on the fund wallet under its existing lock. API scans pending manual wallet changes and worker scans pending level increases at startup and every second. Both publish committed work through the EventBus with stable IDs and clear it after acknowledgement. World forwards the BusEvents and uses the committed fund level for join snapshots. See `06-data.md` §3 for write ownership and `_decisions.md` for deployment.
 
 **Buying an item with the xóm fund**
 1. The client calls `POST /v1/spaces/:spaceId/purchases` with an `Idempotency-Key`. For an item above the threshold a `vote` is created instead of buying immediately.

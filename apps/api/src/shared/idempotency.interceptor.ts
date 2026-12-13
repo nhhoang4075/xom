@@ -7,23 +7,18 @@ import {
 } from "@nestjs/common";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { Db } from "@xom/db";
+import { IDEMPOTENCY_HEADER, Id } from "@xom/protocol";
 import { AppError, completeIdempotency, reserveIdempotency } from "@xom/services";
 import type { Response } from "express";
 import { from, lastValueFrom, map } from "rxjs";
 import type { ApiConfig } from "#src/config/config.ts";
 import { CONFIG, DB, RATE_LIMITER } from "#src/config/tokens.ts";
 import { USER_ID } from "#src/shared/auth.guard.ts";
+import { parse } from "#src/shared/contract.ts";
 import { BODY_ERROR, type RequestWithBodyError } from "#src/shared/json-body.ts";
 import { applyRateLimit } from "#src/shared/rate-limit.ts";
 import { endpointOfRoute } from "#src/shared/route-endpoint.ts";
 
-/**
- * Interceptor idempotency toàn cục (spec/05 §5):
- * - Áp dụng tự động cho mọi endpoint có cờ `idempotent: true` trong contract.
- * - Yêu cầu header `Idempotency-Key` (hoặc `idempotency-key`) từ 8 đến 64 ký tự.
- * - Lưu giữ chỗ, chạy handler và ghi kết quả trong cùng transaction; request song song chờ khoá rồi phát lại response.
- * - Lỗi ở handler hoặc khi ghi response làm rollback cả thao tác và giữ chỗ.
- */
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
   constructor(
@@ -63,7 +58,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       throw bodyError;
     }
 
-    const key = req.header("idempotency-key");
+    const key = req.header(IDEMPOTENCY_HEADER);
     if (!key) {
       if (deferredRateLimit) await applyDeferredRateLimit(1);
       throw new AppError("idempotency_key_missing", "Thiếu header Idempotency-Key.");
@@ -79,6 +74,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
       throw new AppError("unauthenticated", "Chưa đăng nhập.");
     }
 
+    const params = endpoint.params ? parse(endpoint.params, req.params) : undefined;
+    if (endpoint.params && params) {
+      for (const [name, value] of Object.entries(params)) {
+        if (endpoint.params.shape[name] === Id && typeof value === "string")
+          params[name] = value.toLowerCase();
+      }
+    }
     return from(
       this.db.transaction(async (tx) => {
         let stored: Awaited<ReturnType<typeof reserveIdempotency>>;
@@ -88,7 +90,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
             userId,
             key,
             operationId: endpoint.operationId,
-            body: req.body,
+            body: params ? { params, body: req.body ?? null } : req.body,
           });
         } catch (error) {
           if (deferredRateLimit) await applyDeferredRateLimit(1);
