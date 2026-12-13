@@ -15,6 +15,7 @@ import {
   MessageCircle,
   Mic,
   MicOff,
+  MonitorOff,
   MonitorUp,
   Settings,
   ShoppingBag,
@@ -27,6 +28,7 @@ import {
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Soon } from "#src/components/soon.tsx";
 import { soonMenuItem } from "#src/components/soon-menu-item.ts";
+import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { usePhone } from "#src/hooks/use-media-query.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import { ChangePositionDialog } from "./change-position-dialog.tsx";
@@ -47,7 +49,7 @@ function moveFocusWithArrows(e: KeyboardEvent<HTMLElement>) {
   buttons[(at + step + buttons.length) % buttons.length]?.focus();
 }
 
-type Tone = "on" | "off" | "error";
+type Tone = "on" | "off" | "error" | "sharing";
 
 function DockButton({
   label,
@@ -117,6 +119,7 @@ export function Dock({
   changePositionWaiting = false,
   changePositionError = null,
   changePositionCooldownSeconds = 0,
+  inZone = false,
 }: {
   panel: PanelId | null;
   unread: number;
@@ -129,17 +132,38 @@ export function Dock({
   changePositionWaiting?: boolean;
   changePositionError?: string | null;
   changePositionCooldownSeconds?: number;
+  inZone?: boolean;
 }) {
   const media = useMedia();
   const phone = usePhone();
+  const [, patchDevice] = useDeviceSettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [internalPositionOpen, setInternalPositionOpen] = useState(false);
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const positionOpen = changePositionOpen ?? internalPositionOpen;
   const setPositionOpen = onChangePositionOpenChange ?? setInternalPositionOpen;
-  const failed = (kind: "microphone" | "camera") => media.errors.some((error) => error.kind === kind);
+  const failed = (kind: "microphone" | "camera" | "screen") =>
+    media.errors.some((error) => error.kind === kind);
   const chatLabel = unread > 0 ? `${PANEL_TITLES.chat}, ${unread} tin chưa đọc` : PANEL_TITLES.chat;
   const unavailable = media.canPublish ? "" : " (chưa dùng được ở đây)";
+  const screenShareItems: MenuItem[] = [
+    {
+      key: "text",
+      label: "Văn bản sắc nét",
+      onSelect: () => {
+        patchDevice({ screenShareMode: "text" });
+        media.startScreenShare("text");
+      },
+    },
+    {
+      key: "video",
+      label: "Video mượt",
+      onSelect: () => {
+        patchDevice({ screenShareMode: "video" });
+        media.startScreenShare("video");
+      },
+    },
+  ];
 
   const arrow = (
     <button
@@ -216,7 +240,43 @@ export function Dock({
       </DockButton>
       {phone ? null : (
         <>
-          <SoonButton label="Chia sẻ màn hình" icon={MonitorUp} />
+          {media.localScreenShare ? (
+            <DockButton
+              label="Dừng chia sẻ"
+              tooltip="Dừng chia sẻ"
+              icon={MonitorOff}
+              tone="sharing"
+              pressed
+              onClick={media.stopScreenShare}
+            />
+          ) : media.canShareScreen ? (
+            <span className={styles.item}>
+              <Menu
+                align="start"
+                items={screenShareItems}
+                trigger={
+                  <Button
+                    variant="icon"
+                    size="md"
+                    shape="pill"
+                    className={styles.button}
+                    data-tone={failed("screen") ? "error" : undefined}
+                    aria-label="Chia sẻ màn hình"
+                    tooltip="Chia sẻ màn hình"
+                  >
+                    <Icon icon={MonitorUp} />
+                  </Button>
+                }
+              />
+            </span>
+          ) : (
+            <DockButton
+              label={inZone ? "Chia sẻ màn hình" : "Chia sẻ màn hình (chỉ dùng trong phòng)"}
+              tooltip={inZone ? "Chia sẻ màn hình" : "Chia sẻ màn hình (chỉ dùng trong phòng)"}
+              icon={MonitorUp}
+              disabled
+            />
+          )}
           <SoonButton label="Biểu cảm" icon={Smile} />
           <i className={styles.separator} aria-hidden="true" />
           <Soon>

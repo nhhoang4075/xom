@@ -72,6 +72,22 @@ describe("signMediaGrant", () => {
     expect(last.identity).toBe("u-1");
     expect(last.name).toBe("Thanh");
     expect(last.ttlSeconds).toBe(600);
+    expect(last.canPublishScreenShare).toBe(false);
+  });
+
+  test("screen sharing is granted only in a zone room where the user can publish", async () => {
+    const base = { mediaRoom: "zone-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f", userId: "u", displayName: "n" };
+    await signMediaGrant(deps, { ...base, zoneMode: "talk", onStage: false });
+    expect(media.signed.at(-1)?.canPublishScreenShare).toBe(true);
+    await signMediaGrant(deps, { ...base, zoneMode: "quiet", onStage: false });
+    expect(media.signed.at(-1)?.canPublishScreenShare).toBe(false);
+    await signMediaGrant(deps, {
+      ...base,
+      mediaRoom: "space-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f",
+      zoneMode: null,
+      onStage: false,
+    });
+    expect(media.signed.at(-1)?.canPublishScreenShare).toBe(false);
   });
 
   test("canPublish: talk true, quiet false, stage only on the stage", async () => {
