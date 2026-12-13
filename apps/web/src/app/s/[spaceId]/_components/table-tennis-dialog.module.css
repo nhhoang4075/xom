@@ -281,6 +281,45 @@
   }
 }
 
+.target {
+  position: absolute;
+  bottom: var(--xom-space-1);
+  z-index: 1;
+  height: 10px;
+  border: 1.5px dashed var(--xom-color-accent);
+  border-radius: var(--xom-radius-full);
+  opacity: 0.7;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.paddleName {
+  position: absolute;
+  z-index: 2;
+  max-width: 45%;
+  overflow: hidden;
+  padding: 0 var(--xom-space-1_5);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-hud);
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-xs);
+  font-weight: var(--xom-font-weight-medium);
+  line-height: var(--xom-text-xs-lh);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: left 67ms linear;
+  pointer-events: none;
+}
+
+.paddleName[data-side="opponent"] {
+  top: calc(var(--xom-space-1) + 14px);
+}
+
+.paddleName[data-side="self"] {
+  bottom: calc(var(--xom-space-1) + 14px);
+}
+
 .ballShadow {
   position: absolute;
   z-index: 1;
@@ -503,6 +542,28 @@
   }
 }
 
+.guideLink {
+  justify-self: center;
+}
+
+.guideActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--xom-space-2);
+  width: 100%;
+}
+
+.guideSteps {
+  display: grid;
+  gap: var(--xom-space-2);
+  margin: 0;
+  padding-left: var(--xom-space-5);
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
 .rematch {
   width: 100%;
 }
@@ -600,6 +661,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :global(:root:not([data-motion="normal"])) .paddle,
+  :global(:root:not([data-motion="normal"])) .paddleName,
   :global(:root:not([data-motion="normal"])) .ball,
   :global(:root:not([data-motion="normal"])) .ballShadow,
   :global(:root:not([data-motion="normal"])) .serveDot,
@@ -620,6 +682,7 @@
 }
 
 :global(:root[data-motion="reduce"]) .paddle,
+:global(:root[data-motion="reduce"]) .paddleName,
 :global(:root[data-motion="reduce"]) .ball,
 :global(:root[data-motion="reduce"]) .ballShadow,
 :global(:root[data-motion="reduce"]) .serveDot,

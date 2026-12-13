@@ -15,5 +15,6 @@ export * from "./prediction/lead-controller.ts";
 export * from "./prediction/prediction.ts";
 export * from "./shapes.ts";
 export * from "./space/space-sim.ts";
+export * from "./table-tennis/practice.ts";
 export * from "./template-map.ts";
 export * from "./test-map.ts";
