@@ -3259,7 +3259,7 @@ components:
         amount:
           type: integer
           exclusiveMinimum: 0
-          maximum: 100000
+          maximum: 9007199254740991
       required:
         - amount
     GatheringEndedBusEvent:
@@ -13215,7 +13215,9 @@ components:
               delta: 8
               reason: focus
               ledgerEntryId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0c
-      x-xom-producer: worker
+      x-xom-producer:
+        - api
+        - worker
     QuestProgressedBusEvent:
       name: quest.progressed
       title: quest.progressed

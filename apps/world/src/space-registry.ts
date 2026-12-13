@@ -4,7 +4,13 @@ import type { Outgoing, SimFact, SimResult } from "@xom/core/sim";
 import { SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
-import { loadCoffeeRadio, loadSpaceMap, loadZoneHistory, type QueuedFact } from "@xom/services";
+import {
+  loadCoffeeRadio,
+  loadSpaceMap,
+  loadZoneHistory,
+  type QueuedFact,
+  readSpaceLevel,
+} from "@xom/services";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { FactWriter } from "./fact-writer.ts";
@@ -88,6 +94,16 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       }
       return;
     }
+    if (out.to.kind === "users" && msg.type === "space:snapshot") {
+      for (const id of out.to.userIds) {
+        const c = rt.conns.get(id);
+        if (!c) continue;
+        c.spaceLevel = Math.max(c.spaceLevel, msg.spaceLevel);
+        const bytes = encode({ ...msg, spaceLevel: c.spaceLevel });
+        if (bytes) sendBytes(c, bytes);
+      }
+      return;
+    }
     const bytes = encode(msg);
     if (!bytes) return;
     if (msg.type === "rhythm:state" && zoneRhythmStore) {
@@ -112,7 +128,14 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       }
     }
     if (out.to.kind === "space") {
-      for (const c of rt.conns.values()) if (c.userId !== out.to.except) sendBytes(c, bytes);
+      for (const c of rt.conns.values()) {
+        if (c.userId === out.to.except) continue;
+        if (msg.type === "space:level_changed") {
+          if (msg.spaceLevel <= c.spaceLevel) continue;
+          c.spaceLevel = msg.spaceLevel;
+        }
+        sendBytes(c, bytes);
+      }
       return;
     }
     if (
@@ -163,9 +186,10 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
-    const [{ data, persistedZoneIds }, coffeeRadio] = await Promise.all([
+    const [{ data, persistedZoneIds }, coffeeRadio, spaceLevel] = await Promise.all([
       loadSpaceMap({ db }, spaceId),
       loadCoffeeRadio({ db }, spaceId),
+      readSpaceLevel({ db }, spaceId),
     ]);
     const sim = new SpaceSim({
       spaceId,
@@ -173,6 +197,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       newId,
       random,
       spaceItems: coffeeRadio ? [coffeeRadio] : [],
+      spaceLevel,
     });
     const t = now();
     if (zoneRhythmStore) {

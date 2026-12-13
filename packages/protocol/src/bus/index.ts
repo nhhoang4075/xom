@@ -52,11 +52,13 @@ export const BUS_EVENT_VERSION = 1;
 /** Hằng số: các app được phát BusEvent (nguồn phát): `api`, `world`, `collab`, `worker`. */
 export const BUS_PRODUCERS = ["api", "world", "collab", "worker"] as const;
 
+type BusProducer = (typeof BUS_PRODUCERS)[number];
+
 /** Một dòng trong {@link busEventDefs}: `type`, tên schema (`id`), nguồn phát (`producer`), mô tả và schema zod. */
 export type BusEventDef = {
   type: string;
   id: string;
-  producer: (typeof BUS_PRODUCERS)[number];
+  producer: BusProducer | readonly [BusProducer, BusProducer, ...BusProducer[]];
   summary: string;
   schema: z.ZodObject;
 };
@@ -570,7 +572,7 @@ export const RewardGrantedEvent = defineBusEvent(
  */
 export const WalletChangedEvent = defineBusEvent(
   "wallet.changed",
-  "worker",
+  ["api", "worker"],
   "Số dư ví đổi (api hoặc worker phát); world gửi wallet:changed.",
   {
     owner: WalletOwner,
