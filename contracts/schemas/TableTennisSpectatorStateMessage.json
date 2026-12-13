@@ -46,12 +46,18 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
             }
           },
           "required": [
             "x",
             "score",
-            "swingSeq"
+            "swingSeq",
+            "name"
           ]
         },
         "south": {
@@ -71,12 +77,18 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
             }
           },
           "required": [
             "x",
             "score",
-            "swingSeq"
+            "swingSeq",
+            "name"
           ]
         },
         "ball": {

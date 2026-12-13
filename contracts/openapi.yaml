@@ -14353,10 +14353,15 @@ components:
                   type: integer
                   minimum: 0
                   maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
               required:
                 - x
                 - score
                 - swingSeq
+                - name
             south:
               type: object
               properties:
@@ -14372,10 +14377,15 @@ components:
                   type: integer
                   minimum: 0
                   maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
               required:
                 - x
                 - score
                 - swingSeq
+                - name
             ball:
               type: object
               properties:

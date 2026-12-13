@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EpochMs, Id, MapKey } from "#src/primitives.ts";
+import { DisplayName, EpochMs, Id, MapKey } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
 import { defineMessage, perSecond } from "./define.ts";
 
@@ -115,7 +115,7 @@ export const TableTennisState = defineMessage(
   },
 );
 
-const visiblePaddle = Player.pick({ x: true, score: true, swingSeq: true });
+const visiblePaddle = Player.pick({ x: true, score: true, swingSeq: true }).extend({ name: DisplayName });
 
 export const TableTennisSpectatorState = defineMessage(
   "table_tennis:spectator_state",

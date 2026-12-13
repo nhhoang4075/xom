@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { decode } from "@msgpack/msgpack";
 import {
   decodeClientMessage,
   decodeServerMessage,
@@ -6,7 +7,7 @@ import {
   encodeMessage,
   encodeServerMessage,
 } from "#src/codec.ts";
-import { clientExamples, serverExamples } from "#src/examples.ts";
+import { clientExamples, ids, serverExamples } from "#src/examples.ts";
 import {
   ClientMessage,
   messageDefs,
@@ -125,9 +126,21 @@ describe("table tennis spectators (spec/04 §10a)", () => {
     }
   });
 
-  test("spectators receive both paddles without identity or rematch fields", () => {
-    const north = { ...serverExamples["table_tennis:state"].match?.north, ...match.north };
-    expect(ServerMessage.parse({ ...snapshot, match: { ...match, north } })).toEqual(snapshot);
+  test("spectators receive both display names without user IDs or rematch votes", () => {
+    expect(match.north.name).toBe("An");
+    expect(match.south.name).toBe("Minh");
+    const north = { ...match.north, userId: ids.an, ready: true };
+    const south = { ...match.south, userId: ids.minh, ready: false };
+    const frame = encodeServerMessage({ ...snapshot, match: { ...match, north, south } });
+    expect(decode(frame)).toEqual(snapshot);
+    for (const end of ["north", "south"] as const) {
+      for (const name of [undefined, null, " ", "a".repeat(51)]) {
+        const paddle = { ...match[end], name };
+        expect(ServerMessage.safeParse({ ...snapshot, match: { ...match, [end]: paddle } }).success).toBe(
+          false,
+        );
+      }
+    }
     for (const patch of [
       { north: null },
       { south: null },
