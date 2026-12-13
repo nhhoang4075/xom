@@ -548,7 +548,12 @@ export default function SpacePage() {
             viewRef={viewRef}
           />
           <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
-          <CoffeeRadio model={model} connected={status === "open"} />
+          <CoffeeRadio
+            model={model}
+            spaceId={spaceId}
+            role={space?.myRole ?? null}
+            connected={status === "open"}
+          />
           <LockedDoorPrompt
             model={model}
             viewRef={viewRef}

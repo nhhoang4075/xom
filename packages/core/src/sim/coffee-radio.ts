@@ -14,6 +14,7 @@ export function radioState(playing: boolean, now: number, previous?: RadioState)
     playing,
     startedAt: playing ? (previous?.playing ? (previous.startedAt ?? now) : now) : null,
     volume: 100,
+    ...(previous?.playlistRevision ? { playlistRevision: previous.playlistRevision } : {}),
   };
 }
 

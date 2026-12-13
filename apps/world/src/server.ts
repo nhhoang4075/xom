@@ -16,6 +16,7 @@ import {
   closeStaleZoneVisits,
   listPendingFocusEndEvents,
   markFocusEndEventPublished,
+  refreshCoffeeRadioPlaylist,
   touchOpenFocusSessions,
   touchOpenZoneVisits,
   verifyConnectionToken,
@@ -472,6 +473,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           "look.changed",
           "wallet.changed",
           "space.level_changed",
+          "radio.playlist_changed",
         ],
       },
       async (busEvent) => {
@@ -503,6 +505,38 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
               busEvent.t,
             ),
             busEvent.t,
+          );
+          return;
+        }
+        if (busEvent.type === "radio.playlist_changed") {
+          const runtime = busEvent.spaceId ? await runtimes.existing(busEvent.spaceId) : undefined;
+          if (!runtime) return;
+          const result = await refreshCoffeeRadioPlaylist({ db }, runtime.spaceId, now);
+          if (!result) return;
+          const { radio } = result;
+          const item = runtime.sim.itemOf(radio.spaceItemId);
+          if (item?.state?.function !== "radio" || radio.state?.function !== "radio") return;
+          if (item.state.playlistRevision === radio.state.playlistRevision) return;
+          item.state = radio.state;
+          const t = now();
+          runtimes.emit(
+            runtime,
+            {
+              facts: [],
+              out: [
+                {
+                  to: { kind: "space" },
+                  message: {
+                    type: "item:state_changed",
+                    spaceItemId: radio.spaceItemId,
+                    state: radio.state,
+                    byUserId: null,
+                    t,
+                  },
+                },
+              ],
+            },
+            t,
           );
           return;
         }

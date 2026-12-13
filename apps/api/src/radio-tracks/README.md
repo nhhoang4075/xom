@@ -13,5 +13,7 @@ cannot replace verified audio. Never apply the staging expiry rule to the final
 `spaces/{spaceId}/radio/` objects. The worker removes abandoned reservations and
 soft-deleted tracks; final signed reads are inline and expire in one hour.
 
-Do not deploy the upload controls until World handles `radio.playlist_changed`
-and Web reloads the playlist by its authoritative revision.
+World handles `radio.playlist_changed` and keeps the previous track and offset
+when the order changes. Web loads the playlist for the authoritative revision
+and signs a URL only for the current private track. Owner/Admin can upload,
+reorder, and remove tracks from the radio controls.

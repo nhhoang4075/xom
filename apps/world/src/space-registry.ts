@@ -5,11 +5,11 @@ import { SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import {
-  loadCoffeeRadio,
   loadSpaceMap,
   loadZoneHistory,
   type QueuedFact,
   readSpaceLevel,
+  refreshCoffeeRadioPlaylist,
 } from "@xom/services";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
@@ -188,7 +188,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
     const [{ data, persistedZoneIds }, coffeeRadio, spaceLevel] = await Promise.all([
       loadSpaceMap({ db }, spaceId),
-      loadCoffeeRadio({ db }, spaceId),
+      refreshCoffeeRadioPlaylist({ db }, spaceId, now).then((value) => value?.radio),
       readSpaceLevel({ db }, spaceId),
     ]);
     const sim = new SpaceSim({

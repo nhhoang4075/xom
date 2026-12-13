@@ -33,6 +33,10 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100
+        },
+        "playlistRevision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
         }
       },
       "required": [

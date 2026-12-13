@@ -9,3 +9,41 @@
   color: var(--xom-color-text);
   pointer-events: auto;
 }
+
+.manage,
+.manager {
+  position: absolute;
+  inset: auto auto 128px 50%;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  background: var(--xom-color-surface);
+  color: var(--xom-color-text);
+  padding: 0.75rem;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-lg);
+}
+
+.manager {
+  width: min(29rem, calc(100vw - 2rem));
+  max-height: min(65vh, 34rem);
+  overflow: auto;
+}
+
+.manager header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.manager li {
+  margin-bottom: 0.25rem;
+}
+
+.manager button {
+  margin-inline: 0.2rem;
+}
+
+.manager form,
+.manager form label {
+  display: grid;
+  gap: 0.35rem;
+}

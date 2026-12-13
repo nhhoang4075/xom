@@ -1,27 +1,87 @@
 "use client";
 
 import { coffeeRadioDistance, RADIO_INTERACTION_PX } from "@xom/core/sim";
-import { useEffect, useRef, useState } from "react";
+import type { RadioPlaylist, Space } from "@xom/protocol";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
+import { api } from "#src/lib/api/endpoints.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { radioDrift, radioGain, radioPosition } from "#src/lib/world/radio-playback.ts";
 import { stationTracks } from "#src/lib/world/radio-stations.ts";
 import styles from "./coffee-radio.module.css";
+import { RadioPlaylistControls } from "./radio-playlist-controls.tsx";
 
-export function CoffeeRadio({ model, connected }: { model: WorldModel; connected: boolean }) {
+type PlaybackTrack = { key: string; file: string | null; duration: number };
+
+export function CoffeeRadio({
+  model,
+  connected,
+  spaceId,
+  role,
+}: {
+  model: WorldModel;
+  connected: boolean;
+  spaceId: string;
+  role: Space["myRole"];
+}) {
   const [settings] = useDeviceSettings();
   const [blocked, setBlocked] = useState(false);
   const [failed, setFailed] = useState(false);
   const [audible, setAudible] = useState(false);
   const [near, setNear] = useState(false);
+  const [managerOpen, setManagerOpen] = useState(false);
+  const [loaded, setLoaded] = useState<{ spaceId: string; data: RadioPlaylist } | null>(null);
+  const [playlistError, setPlaylistError] = useState(false);
+  const sequence = useRef(0);
+  const signed = useRef(new Map<string, { url: string; expiresAt: string }>());
+  const pendingStreams = useRef(new Set<string>());
   const audio = useRef<HTMLAudioElement>(null);
   const playPending = useRef(false);
   const item = model.coffeeRadio;
   const state = item?.state;
   const startedAt = connected && state?.function === "radio" && state.playing ? state.startedAt : null;
   const stationKey = state?.function === "radio" ? state.stationKey : null;
-  const tracks = stationKey === null ? [] : stationTracks(stationKey);
-  const playlist = tracks.map((track) => track.file).join("|");
+  const revision = state?.function === "radio" ? state.playlistRevision : undefined;
+  const itemId = item?.spaceItemId;
+  const canRead = role === "owner" || role === "admin" || role === "member";
+  const canManage = role === "owner" || role === "admin";
+  const playlist = loaded?.spaceId === spaceId ? loaded.data : null;
+  const refresh = useCallback(async () => {
+    if (!canRead || !itemId) return;
+    const request = ++sequence.current;
+    try {
+      const data = await api.radioPlaylist(spaceId);
+      if (request === sequence.current) {
+        setLoaded({ spaceId, data });
+        setPlaylistError(false);
+      }
+    } catch {
+      if (request === sequence.current) setPlaylistError(true);
+    }
+  }, [canRead, itemId, spaceId]);
+
+  useEffect(() => {
+    if (revision === undefined && !canManage) return;
+    void refresh();
+    return () => {
+      sequence.current++;
+    };
+  }, [canManage, refresh, revision]);
+
+  const tracks = useMemo<PlaybackTrack[]>(() => {
+    const bundled = stationKey === null ? [] : stationTracks(stationKey);
+    const staticTracks = bundled.map((track) => ({
+      key: track.key,
+      file: track.file,
+      duration: track.durationSeconds,
+    }));
+    if (!canRead || revision === undefined) return staticTracks;
+    if (!playlist || playlist.playlistRevision !== revision) return [];
+    return playlist.items.flatMap<PlaybackTrack>((track) => {
+      if (track.kind === "built_in") return staticTracks;
+      return [{ key: track.trackId, file: null, duration: track.durationMs / 1000 }];
+    });
+  }, [canRead, playlist, revision, stationKey]);
   const empty = tracks.length === 0;
   const sourceVolume = state?.function === "radio" ? state.volume : 0;
 
@@ -49,9 +109,8 @@ export function CoffeeRadio({ model, connected }: { model: WorldModel; connected
 
   useEffect(() => {
     const player = audio.current;
-    const files = playlist === "" ? [] : playlist.split("|");
-    const durations = stationKey === null ? [] : stationTracks(stationKey).map((t) => t.durationSeconds);
-    if (!player || !item || startedAt === null || failed || files.length === 0) return;
+    const durations = tracks.map((track) => track.duration);
+    if (!player || !item || startedAt === null || failed || tracks.length === 0) return;
     let active = true;
     const update = () => {
       const avatar = model.self;
@@ -63,9 +122,31 @@ export function CoffeeRadio({ model, connected }: { model: WorldModel; connected
       const position = model.clock.hasOffset
         ? radioPosition(model.clock.serverNow(performance.now()), startedAt, durations)
         : null;
-      const file = position ? files[position.index] : undefined;
-      if (volume === 0 || !position || file === undefined) {
+      const track = position ? tracks[position.index] : undefined;
+      if (volume === 0 || !position || !track) {
         player.pause();
+        return;
+      }
+      const cacheKey = `${spaceId}:${track.key}`;
+      const cached = signed.current.get(cacheKey);
+      const file =
+        track.file ?? (cached && Date.parse(cached.expiresAt) > Date.now() + 20_000 ? cached.url : undefined);
+      if (!file) {
+        player.pause();
+        if (!pendingStreams.current.has(cacheKey)) {
+          pendingStreams.current.add(cacheKey);
+          void api
+            .radioTrackStream(track.key)
+            .then((result) => {
+              signed.current.set(cacheKey, result);
+            })
+            .catch(() => {
+              if (active) setFailed(true);
+            })
+            .finally(() => {
+              pendingStreams.current.delete(cacheKey);
+            });
+        }
         return;
       }
       if (player.dataset.file !== file) {
@@ -98,12 +179,12 @@ export function CoffeeRadio({ model, connected }: { model: WorldModel; connected
     failed,
     item,
     model,
-    playlist,
     settings.radioVolume,
     settings.volume,
     sourceVolume,
     startedAt,
-    stationKey,
+    spaceId,
+    tracks,
   ]);
 
   return (
@@ -133,15 +214,42 @@ export function CoffeeRadio({ model, connected }: { model: WorldModel; connected
           Bật âm thanh
         </button>
       ) : null}
-      {startedAt !== null && near && empty ? (
+      {startedAt !== null && near && empty && !canManage ? (
         <span className={styles.enable} role="status">
-          Radio chưa có bài nào
+          {playlistError ? "Không tải được danh sách phát" : "Đang tải danh sách phát…"}
         </span>
       ) : null}
       {startedAt !== null && audible && failed ? (
-        <span className={styles.enable} role="status">
-          Không tải được nhạc
-        </span>
+        <button
+          type="button"
+          className={styles.enable}
+          onClick={() => {
+            signed.current.clear();
+            setFailed(false);
+          }}
+        >
+          Thử tải nhạc lại
+        </button>
+      ) : null}
+      {canManage && near && connected && !managerOpen ? (
+        <button
+          type="button"
+          className={styles.manage}
+          onClick={() => {
+            setManagerOpen(true);
+            void refresh();
+          }}
+        >
+          Quản lý playlist
+        </button>
+      ) : null}
+      {canManage && near && connected && managerOpen ? (
+        <RadioPlaylistControls
+          spaceId={spaceId}
+          playlist={playlist}
+          onClose={() => setManagerOpen(false)}
+          onChange={() => void refresh()}
+        />
       ) : null}
     </>
   );

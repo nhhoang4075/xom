@@ -156,6 +156,10 @@ export const ItemState = named(
       stationKey: StaticKey,
       startedAt: EpochMs.nullable(),
       volume: z.int().min(0).max(100),
+      playlistRevision: z
+        .string()
+        .regex(/^[a-f0-9]{32}$/)
+        .optional(),
     }),
     z.object({
       function: z.literal("projector"),

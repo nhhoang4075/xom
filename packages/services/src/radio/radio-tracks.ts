@@ -62,7 +62,7 @@ function asRadioTrack(row: Track): RadioTrack {
   };
 }
 
-async function playlist(db: DbOrTx, spaceId: string): Promise<RadioPlaylist> {
+export async function readRadioPlaylist(db: DbOrTx, spaceId: string): Promise<RadioPlaylist> {
   const rows = await db
     .select()
     .from(radioTracks)
@@ -154,7 +154,11 @@ export async function completeRadioTrack(
   await checkRole(deps.db, actorId, initial.spaceId, true);
   if (initial.uploadedBy !== actorId) throw forbidden("Chỉ người tải lên mới có thể xác nhận bài nhạc.");
   if (initial.position !== null) {
-    await publish(deps, initial.spaceId, (await playlist(deps.db, initial.spaceId)).playlistRevision);
+    await publish(
+      deps,
+      initial.spaceId,
+      (await readRadioPlaylist(deps.db, initial.spaceId)).playlistRevision,
+    );
     return asRadioTrack(initial);
   }
   const staging = radioStagingKey(initial.objectKey);
@@ -179,10 +183,13 @@ export async function completeRadioTrack(
     const row = await findTrack(tx, trackId, true);
     if (row.uploadedBy !== actorId) throw forbidden();
     if (row.position !== null)
-      return { track: asRadioTrack(row), revision: (await playlist(tx, row.spaceId)).playlistRevision };
+      return {
+        track: asRadioTrack(row),
+        revision: (await readRadioPlaylist(tx, row.spaceId)).playlistRevision,
+      };
     if (deps.clock.now().getTime() - row.createdAt.getTime() >= UPLOAD_SECONDS * 1000)
       throw conflict("Lượt tải lên đã hết hạn.");
-    const current = await playlist(tx, row.spaceId);
+    const current = await readRadioPlaylist(tx, row.spaceId);
     if (current.items.length > CAPACITY) throw conflict("Playlist đã đủ 20 bài.");
     if (!deps.objectStore.put) throw new Error("object store does not support verified radio uploads");
     await deps.objectStore.put(row.objectKey, bytes, { contentType: row.mimeType });
@@ -193,7 +200,10 @@ export async function completeRadioTrack(
       .where(eq(radioTracks.id, row.id))
       .returning();
     if (!saved) throw new Error("radio track disappeared");
-    return { track: asRadioTrack(saved), revision: (await playlist(tx, row.spaceId)).playlistRevision };
+    return {
+      track: asRadioTrack(saved),
+      revision: (await readRadioPlaylist(tx, row.spaceId)).playlistRevision,
+    };
   });
   await publish(deps, initial.spaceId, result.revision);
   return result.track;
@@ -201,7 +211,7 @@ export async function completeRadioTrack(
 
 export async function listRadioTracks(deps: Pick<Deps, "db">, actorId: string, spaceId: string) {
   await checkRole(deps.db, actorId, spaceId, false);
-  return playlist(deps.db, spaceId);
+  return readRadioPlaylist(deps.db, spaceId);
 }
 
 export async function orderRadioTracks(
@@ -213,7 +223,7 @@ export async function orderRadioTracks(
   const result = await deps.db.transaction(async (tx) => {
     await lockSpace(tx, spaceId);
     await checkRole(tx, actorId, spaceId, true);
-    const current = await playlist(tx, spaceId);
+    const current = await readRadioPlaylist(tx, spaceId);
     const uploaded = current.items.slice(1).map((item) => item.trackId);
     if (
       trackIds.length !== uploaded.length ||
@@ -227,7 +237,7 @@ export async function orderRadioTracks(
         .set({ position: index + 1 })
         .where(eq(radioTracks.id, id));
     }
-    return playlist(tx, spaceId);
+    return readRadioPlaylist(tx, spaceId);
   });
   await publish(deps, spaceId, result.playlistRevision);
   return result;
@@ -244,14 +254,14 @@ export async function deleteRadioTrack(deps: WriteDeps, actorId: string, trackId
       .update(radioTracks)
       .set({ deletedAt: deps.clock.now(), position: null })
       .where(eq(radioTracks.id, row.id));
-    const current = await playlist(tx, row.spaceId);
+    const current = await readRadioPlaylist(tx, row.spaceId);
     for (const [index, item] of current.items.slice(1).entries()) {
       await tx
         .update(radioTracks)
         .set({ position: index + 1 })
         .where(eq(radioTracks.id, item.trackId));
     }
-    return playlist(tx, row.spaceId);
+    return readRadioPlaylist(tx, row.spaceId);
   });
   await publish(deps, initial.spaceId, result.playlistRevision);
 }
