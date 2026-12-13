@@ -53,7 +53,6 @@ describe("map pings", () => {
       sendTo: (_conn, message) => messages.push(message),
       reject: (_conn, _type, code) => rejected.push(code),
     } satisfies Pick<MessageHandlerDeps, "now" | "sendTo" | "reject">;
-    // Ping only uses these callbacks; other dependencies belong to the untested join path.
     const handle = createMessageHandler(deps as unknown as MessageHandlerDeps);
 
     await handle(sender, request(12, 12));
