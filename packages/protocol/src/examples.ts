@@ -588,6 +588,11 @@ export const busExamples: BusByType = {
   },
   "space.deleted": { ...env("space.deleted"), type: "space.deleted", data: {} },
   "look.changed": { ...env("look.changed", null), type: "look.changed", data: { userId: ids.an, look } },
+  "chat.removed": {
+    ...env("chat.removed"),
+    type: "chat.removed",
+    data: { chatMessageId: ids.chat, channel: "zone", zoneId: ids.zone, dmUserIds: null },
+  },
   "post.created": {
     ...env("post.created", null),
     type: "post.created",
