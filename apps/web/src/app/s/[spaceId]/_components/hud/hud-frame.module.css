@@ -125,7 +125,7 @@
   width: var(--xom-size-side-panel-width);
 }
 
-.frame[data-board] .panel {
+.frame[data-overlay] .panel {
   top: var(--top);
 }
 
@@ -178,7 +178,8 @@
     bottom: calc(var(--edge) + env(safe-area-inset-bottom));
   }
 
-  .panel {
+  .panel,
+  .frame[data-overlay] .panel {
     top: auto;
     right: 0;
     bottom: 0;

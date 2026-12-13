@@ -1,10 +1,10 @@
 "use client";
 
 import type { Me } from "@xom/protocol";
-import { Button, Icon, ProfilePhoto } from "@xom/ui";
-import { X } from "lucide-react";
+import { ProfilePhoto } from "@xom/ui";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
+import { OverlayCard } from "#src/app/s/[spaceId]/_components/hud/overlay-card.tsx";
 import { usePhone } from "#src/hooks/use-media-query.ts";
 import { REFUSAL_LABELS, SAVE_LABELS, saveState } from "#src/lib/collab/board-status.ts";
 import type { BoardCanvasHandle } from "./board-canvas.tsx";
@@ -45,7 +45,6 @@ export function BoardOverlay({
   const zoneId = useBoardZone(spaceId, boardId);
   const roomName = zoneId ? zoneName(zoneId) : undefined;
   const phone = usePhone();
-  const overlayRef = useRef<HTMLElement>(null);
   const canvas = useRef<BoardCanvasHandle | null>(null);
   const viewOnly = status.readOnly || phone;
   const save = saveState(status);
@@ -53,7 +52,6 @@ export function BoardOverlay({
   const title = roomName ? `Bảng trắng · ${roomName}` : "Bảng trắng";
 
   useEffect(() => {
-    overlayRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || typing(event.target) || canvas.current?.busy()) return;
       event.preventDefault();
@@ -64,33 +62,35 @@ export function BoardOverlay({
   }, [onClose]);
 
   return (
-    <section ref={overlayRef} tabIndex={-1} className={styles.overlay} role="dialog" aria-label={title}>
-      <header className={styles.top}>
-        <h2 className={styles.title}>{title}</h2>
-        <span className={styles.people}>
-          {[user, ...people.filter((person) => person.userId !== me.userId)].map((person) => (
-            <ProfilePhoto key={person.userId} userId={person.userId} name={person.name} size={24} />
-          ))}
-        </span>
-        {viewOnly ? <span className={styles.badge}>Chỉ xem</span> : null}
-        {status.refusal ? null : (
-          <span className={styles.status} role="status">
-            {save === "offline" ? "Ngoại tuyến" : SAVE_LABELS[save]}
+    <OverlayCard
+      label={title}
+      title={title}
+      onClose={onClose}
+      actions={
+        <>
+          <span className={styles.people}>
+            {[user, ...people.filter((person) => person.userId !== me.userId)].map((person) => (
+              <ProfilePhoto key={person.userId} userId={person.userId} name={person.name} size={24} />
+            ))}
           </span>
-        )}
-        {pageList.loading ? null : (
-          <BoardPages
-            itemId={boardId}
-            pages={pageList.pages}
-            current={pageList.current}
-            readOnly={viewOnly}
-            actions={pageList}
-          />
-        )}
-        <Button variant="icon" size="sm" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
-          <Icon icon={X} size={16} />
-        </Button>
-      </header>
+          {viewOnly ? <span className={styles.badge}>Chỉ xem</span> : null}
+          {status.refusal ? null : (
+            <span className={styles.status} role="status">
+              {save === "offline" ? "Ngoại tuyến" : SAVE_LABELS[save]}
+            </span>
+          )}
+          {pageList.loading ? null : (
+            <BoardPages
+              itemId={boardId}
+              pages={pageList.pages}
+              current={pageList.current}
+              readOnly={viewOnly}
+              actions={pageList}
+            />
+          )}
+        </>
+      }
+    >
       <div className={styles.body} data-view-only={viewOnly || undefined}>
         {status.refusal ? (
           <p className={styles.refusal} role="alert">
@@ -114,6 +114,6 @@ export function BoardOverlay({
           />
         ) : null}
       </div>
-    </section>
+    </OverlayCard>
   );
 }

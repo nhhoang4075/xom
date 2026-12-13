@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import type { Me } from "@xom/protocol";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Dock } from "#src/app/s/[spaceId]/_components/hud/dock.tsx";
 import { HudFrame } from "#src/app/s/[spaceId]/_components/hud/hud-frame.tsx";
@@ -25,6 +26,7 @@ const surfaceCss = readCss("hud-surface.module.css");
 const frameCss = readCss("hud-frame.module.css");
 const dockCss = readCss("dock.module.css");
 const tileCss = readCss("video-tile.module.css");
+const cardCss = readCss("overlay-card.module.css");
 
 const zone: ZoneView = {
   zoneId: "zone-1",
@@ -275,6 +277,27 @@ describe("VideoStrip", () => {
     expect(frame).toContain("data-hidden");
   });
 
+  test("the HUD frame marks an open overlay so the panel lines up with it", () => {
+    const frame = (overlay: ReactNode) =>
+      renderToStaticMarkup(
+        <HudFrame
+          start={null}
+          strip={null}
+          trailing={null}
+          notices={null}
+          minimap={null}
+          dock={null}
+          panel={null}
+          overlay={overlay}
+          panelOpen
+          band={false}
+          hidden={false}
+        />,
+      );
+    expect(frame(<div />)).toContain("data-overlay");
+    expect(frame(null)).not.toContain("data-overlay");
+  });
+
   test("shows an error tile with a retry button when the room fails", () => {
     const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, {
       errors: [
@@ -329,6 +352,23 @@ describe("HUD styles", () => {
     expect(frameCss).toContain("width: var(--xom-size-side-panel-width);");
     expect(frameCss).toMatch(/@media \(min-width: 1024px\) and \(max-width: 1279px\) \{[^@]*360px/);
     expect(frameCss).toMatch(/@media \(max-width: 767px\) \{[^@]*top: auto;/);
+  });
+
+  test("with any overlay open the panel starts at the overlay's top edge, except the phone sheet", () => {
+    expect(frameCss).toMatch(/\.frame\[data-overlay\] \.panel \{\s*top: var\(--top\);/);
+    expect(frameCss).not.toContain(".frame[data-board] .panel");
+    expect(frameCss).toMatch(
+      /@media \(max-width: 767px\) \{[^@]*\.frame\[data-overlay\] \.panel \{\s*top: auto;/,
+    );
+  });
+
+  test("the whiteboard and the video meeting share one overlay card", () => {
+    const boardSource = readFileSync(new URL(`${hudDir}../board/board-overlay.tsx`, import.meta.url), "utf8");
+    const gridSource = readFileSync(new URL(`${hudDir}video-grid-overlay.tsx`, import.meta.url), "utf8");
+    expect(boardSource).toContain("<OverlayCard");
+    expect(gridSource).toContain("<OverlayCard");
+    expect(cardCss).toMatch(/\.top \{[^}]*height: 56px;/);
+    expect(cardCss).toMatch(/\.card \{[^}]*border-radius: var\(--xom-radius-xl\);/);
   });
 
   test("the dock is 48 high on desktop and 56 on phones", () => {

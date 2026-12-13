@@ -2,7 +2,7 @@
 
 import type { Me } from "@xom/protocol";
 import { Button, Icon, type ProfilePhotoSize, SegmentedControl } from "@xom/ui";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { usePhone } from "#src/hooks/use-media-query.ts";
 import type { MediaParticipantView } from "#src/lib/media/types.ts";
@@ -18,6 +18,7 @@ import {
   spotlightOf,
 } from "#src/lib/media/video-grid.ts";
 import { useMedia } from "#src/providers/use-media.ts";
+import { OverlayCard } from "./overlay-card.tsx";
 import { useSelfCamera } from "./use-self-camera.ts";
 import styles from "./video-grid-overlay.module.css";
 import { VideoTile } from "./video-tile.tsx";
@@ -98,11 +99,9 @@ export function VideoGridOverlay({
   const [mode, setMode] = useState<Mode>("grid");
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
-  const overlayRef = useRef<HTMLElement>(null);
   const swipeFrom = useRef<number | null>(null);
 
   useEffect(() => {
-    overlayRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -169,12 +168,10 @@ export function VideoGridOverlay({
   }, [visibleIds, setVisibleVideoUsers]);
 
   return (
-    <section
-      ref={overlayRef}
-      tabIndex={-1}
-      className={styles.overlay}
-      role="dialog"
-      aria-label="Họp video"
+    <OverlayCard
+      label="Họp video"
+      title={roomName ? `Họp video · ${roomName}` : "Họp video"}
+      onClose={onClose}
       onTouchStart={(event) => {
         swipeFrom.current = event.touches[0]?.clientX ?? null;
       }}
@@ -185,53 +182,51 @@ export function VideoGridOverlay({
         if (!phone || from === null || to === undefined || Math.abs(to - from) < SWIPE_PX) return;
         setPage(Math.min(Math.max(current + (to < from ? 1 : -1), 0), pages - 1));
       }}
-    >
-      <header className={styles.top}>
-        <h2 className={styles.title}>{roomName ? `Họp video · ${roomName}` : "Họp video"}</h2>
-        <span className={styles.count}>{count} người</span>
-        {!spotlight && count >= SPOTLIGHT_HINT_FROM && !phone ? (
-          <span className={styles.hint}>Đông người, thử Tâm điểm</span>
-        ) : null}
-        {pages > 1 && !spotlight ? (
-          <span className={styles.pager}>
-            <Button
-              variant="icon"
-              size="sm"
-              aria-label="Trang trước"
-              disabled={current === 0}
-              onClick={() => setPage(current - 1)}
-            >
-              <Icon icon={ChevronLeft} size={16} />
-            </Button>
-            <span className={styles.page}>
-              {current + 1}/{pages}
+      actions={
+        <>
+          <span className={styles.count}>{count} người</span>
+          {!spotlight && count >= SPOTLIGHT_HINT_FROM && !phone ? (
+            <span className={styles.hint}>Đông người, thử Tâm điểm</span>
+          ) : null}
+          {pages > 1 && !spotlight ? (
+            <span className={styles.pager}>
+              <Button
+                variant="icon"
+                size="sm"
+                aria-label="Trang trước"
+                disabled={current === 0}
+                onClick={() => setPage(current - 1)}
+              >
+                <Icon icon={ChevronLeft} size={16} />
+              </Button>
+              <span className={styles.page}>
+                {current + 1}/{pages}
+              </span>
+              <Button
+                variant="icon"
+                size="sm"
+                aria-label="Trang sau"
+                disabled={current >= pages - 1}
+                onClick={() => setPage(current + 1)}
+              >
+                <Icon icon={ChevronRight} size={16} />
+              </Button>
             </span>
-            <Button
-              variant="icon"
-              size="sm"
-              aria-label="Trang sau"
-              disabled={current >= pages - 1}
-              onClick={() => setPage(current + 1)}
-            >
-              <Icon icon={ChevronRight} size={16} />
-            </Button>
-          </span>
-        ) : null}
-        {phone ? null : (
-          <SegmentedControl<Mode>
-            label="Kiểu hiển thị"
-            value={mode}
-            onValueChange={setMode}
-            options={[
-              { value: "grid", label: "Lưới" },
-              { value: "spotlight", label: "Tâm điểm" },
-            ]}
-          />
-        )}
-        <Button variant="icon" size="sm" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
-          <Icon icon={X} size={16} />
-        </Button>
-      </header>
+          ) : null}
+          {phone ? null : (
+            <SegmentedControl<Mode>
+              label="Kiểu hiển thị"
+              value={mode}
+              onValueChange={setMode}
+              options={[
+                { value: "grid", label: "Lưới" },
+                { value: "spotlight", label: "Tâm điểm" },
+              ]}
+            />
+          )}
+        </>
+      }
+    >
       {focus ? (
         <div className={styles.spotlight}>
           <div className={styles.main}>
@@ -274,6 +269,6 @@ export function VideoGridOverlay({
           </div>
         </div>
       )}
-    </section>
+    </OverlayCard>
   );
 }
