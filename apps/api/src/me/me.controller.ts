@@ -26,6 +26,7 @@ import {
   issueConnectionToken,
   listMyLedger,
   listMySpaces,
+  purchaseWearable,
   registerPushSubscription,
   type ServiceConfig,
   submitFocusConfirmation,
@@ -172,5 +173,18 @@ export class MeController {
   async removePushSubscription(@AuthUserId() userId: string, @Query() rawQuery: Record<string, string>) {
     const query = contract("deletePushSubscription").query(rawQuery);
     await deletePushSubscription({ db: this.db }, userId, query.endpoint);
+  }
+
+  @Post("me/purchases")
+  @HttpCode(201)
+  async purchase(@Req() req: Request, @AuthUserId() userId: string) {
+    const { itemKey } = contract("createUserPurchase").body(req.body);
+    const key = req.header("idempotency-key") ?? "";
+    return contract("createUserPurchase").response(
+      await purchaseWearable(
+        { db: this.db, eventBus: this.eventBus },
+        { userId, itemKey, idempotencyKey: `createUserPurchase:${userId}:${key}` },
+      ),
+    );
   }
 }
