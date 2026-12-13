@@ -1,7 +1,11 @@
 import { COLLAB_CONTRIBUTION_MIN_UPDATES, REWARD_RULES, rewardIdempotencyKey } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import { and, countDistinct, eq, gte, isNotNull, lte, ne } from "drizzle-orm";
-import { applyCappedReward, GATHERING_CHECK_WINDOW_MS, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
+import {
+  applyCappedReward,
+  GATHERING_CHECK_WINDOW_MS,
+  type RewardEngineDeps,
+} from "#src/economy/reward-engine.ts";
 
 const { collabRewardUpdates, gatherings, spaceMembers } = schema;
 const reason = "collab_contribution";

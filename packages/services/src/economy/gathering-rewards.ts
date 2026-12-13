@@ -8,7 +8,11 @@ import {
 import { schema } from "@xom/db";
 import { and, desc, eq, gt, gte, isNotNull, isNull, lt, lte, ne, or } from "drizzle-orm";
 import { rewardGatheringContributions } from "#src/economy/collab-rewards.ts";
-import { applyCappedReward, GATHERING_CHECK_WINDOW_MS, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
+import {
+  applyCappedReward,
+  GATHERING_CHECK_WINDOW_MS,
+  type RewardEngineDeps,
+} from "#src/economy/reward-engine.ts";
 
 const { gatheringMembers, gatherings, spaceMembers, zones, zoneVisits } = schema;
 const gatheringCoins = REWARD_RULES.gathering.coins ?? 0;
@@ -197,7 +201,10 @@ export async function closeEndedGatherings(
       startedAt: row.startedAt.getTime(),
       endedAt: row.endedAt.getTime(),
     };
-    const expiresAtMs = Math.min(input.expiresAtMs ?? Infinity, gathering.endedAt + GATHERING_CHECK_WINDOW_MS);
+    const expiresAtMs = Math.min(
+      input.expiresAtMs ?? Infinity,
+      gathering.endedAt + GATHERING_CHECK_WINDOW_MS,
+    );
     if (deps.clock.now().getTime() >= expiresAtMs) {
       if (input.expiresAtMs !== undefined) return { closed, hasOngoing, expired: true };
       continue;
