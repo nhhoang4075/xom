@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge, Button, Icon, Menu, type MenuItem } from "@xom/ui";
+import type { EmoteKey } from "@xom/world-view/emote";
 import {
   Archive,
   CalendarDays,
@@ -21,7 +22,6 @@ import {
   MonitorUp,
   Settings,
   ShoppingBag,
-  Smile,
   Timer,
   Type,
   Users,
@@ -37,6 +37,7 @@ import { useMedia } from "#src/providers/use-media.ts";
 import { ChangePositionDialog } from "./change-position-dialog.tsx";
 import { DeviceSettingsDialog } from "./device-settings-dialog.tsx";
 import styles from "./dock.module.css";
+import { EmoteMenu } from "./emote-menu.tsx";
 import surface from "./hud-surface.module.css";
 import { PANEL_TITLES, type PanelId } from "./side-panel-state.ts";
 
@@ -125,6 +126,7 @@ export function Dock({
   changePositionError = null,
   changePositionCooldownSeconds = 0,
   inZone = false,
+  onEmote,
 }: {
   panel: PanelId | null;
   unread: number;
@@ -140,6 +142,7 @@ export function Dock({
   changePositionError?: string | null;
   changePositionCooldownSeconds?: number;
   inZone?: boolean;
+  onEmote?: ((emoteKey: EmoteKey) => void) | undefined;
 }) {
   const media = useMedia();
   const phone = usePhone();
@@ -303,7 +306,7 @@ export function Dock({
               disabled
             />
           )}
-          <SoonButton label="Biểu cảm" icon={Smile} />
+          <EmoteMenu onSend={onEmote} />
           {onTogglePing ? (
             <DockButton
               label={pingArmed ? "Huỷ ping bản đồ" : "Ping bản đồ"}

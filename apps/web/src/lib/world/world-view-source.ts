@@ -40,6 +40,7 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
           presence: a.presence,
           zoneId: a.zoneId,
           bubble: bubbleOf(model.bubbles.get(a.userId)),
+          emote: model.emotes.get(a.userId) ?? null,
         };
       });
     },

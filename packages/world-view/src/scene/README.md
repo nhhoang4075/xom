@@ -14,7 +14,8 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | `item-sprites.ts` | `loadItemSheets` queues the baked item sheets; `ItemSprites` adds one image per item at its depth, one shadow per item that has one, and in `update(doors)` plays the door frames with `DoorAnimation` |
 | `shadow-texture.ts` | Builds the shared soft ellipse shadow texture on a canvas (once per game) |
 | `collision-overlay.ts` | `CollisionOverlay`: debug drawing of obstacles, door triggers, locked area bounds and gate tiles, zone outlines and avatar foot boxes from `@xom/core` collision data; around your own character, the media range in yellow (in the lobby a circle centred on the body, compared with the body centre of the other person, that connects below 3 tiles and a faint one that drops above 3.6; inside a room, the whole room) |
-| `avatar-sprites.ts` | `AvatarSprites`: one sprite per avatar (feet at the origin), its shadow, the far-zoom dot, texture and animation choice, own-avatar camera target |
+| `avatar-sprites.ts` | `AvatarSprites`: one sprite per avatar (feet at the origin), its shadow, the far-zoom dot, texture and animation choice, own-avatar camera target, and the emote above the head as a Fluent image (`emoteFrame`; reduced motion read once from `matchMedia`) |
+| `emote-textures.ts` | `loadEmoteArt` preloads the six emote images (`emote-<key>` textures, URLs from `WorldViewOptions.emoteImageUrl`); `smoothEmoteTextures` sets linear filtering for the downscale |
 | `avatar-labels.ts` | `AvatarLabel`: name tag and chat bubble above the head, both DOM via `name-tags.ts` |
 | `name-tags.ts` | `NameTags`: DOM layer over the canvas holding the character names and chat bubbles, placed from the camera after each render |
 | `look-textures.ts` | Phaser side of the look cache: `publishLookTexture` (sprite sheet plus 13 animations), `retireLookTexture`, canvas factory, sheet fetch |
