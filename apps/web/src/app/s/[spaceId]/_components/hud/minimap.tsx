@@ -9,8 +9,8 @@ import { MapPreview } from "#src/components/map-preview.tsx";
 import { useMediaQuery } from "#src/hooks/use-media-query.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import surface from "./hud-surface.module.css";
-import { minimapDestination } from "./minimap-destination.ts";
 import styles from "./minimap.module.css";
+import { minimapDestination } from "./minimap-destination.ts";
 
 type Dot = { id: number; x: number; y: number; self: boolean };
 
