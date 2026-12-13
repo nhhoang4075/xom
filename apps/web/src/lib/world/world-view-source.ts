@@ -7,14 +7,18 @@ const bubbleOf = (bubble: BubbleView | undefined): AvatarBubble | null =>
 export function worldViewSource(model: WorldModel): WorldViewSource {
   return {
     doorOpen: (doorKey) => model.isDoorOpen(doorKey),
-    radio: () => {
+    spaceItems: () => {
       const radio = model.coffeeRadio;
-      if (!radio || radio.tx === null || radio.ty === null) return null;
-      return {
-        tx: radio.tx,
-        ty: radio.ty,
-        playing: radio.state?.function === "radio" && radio.state.playing,
-      };
+      if (!radio || radio.tx === null || radio.ty === null) return [];
+      return [
+        {
+          id: radio.spaceItemId,
+          itemKey: radio.itemKey,
+          tx: radio.tx,
+          ty: radio.ty,
+          active: radio.state?.function === "radio" && radio.state.playing,
+        },
+      ];
     },
     path: () => model.autoWalk.route(),
     avatars: (now) => {

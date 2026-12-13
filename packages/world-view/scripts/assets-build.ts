@@ -1,5 +1,5 @@
 // TODO(spec/12-world.md §1.3, #253): production upload to R2 under `world/` (apps/web serves `/world/*` from public/ in dev only).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { PNG } from "pngjs";
 import { catalogSheetFiles } from "#src/look/sheet-files.ts";
@@ -138,10 +138,14 @@ for (const kind of map.itemKinds) {
 }
 console.log(`${map.itemKinds.length} item sheets in ${join(outDir, map.mapKey, "items")}`);
 
-const radioTarget = join(outDir, map.mapKey, "radio.png");
-const radioArt = PNG.sync.read(readFileSync(join(import.meta.dir, "../art/radio.png")));
-writeFileSync(radioTarget, PNG.sync.write(scalePng(radioArt, ART_SCALE)));
-console.log(`radio sheet ${radioTarget}`);
+const artSource = join(import.meta.dir, "../art");
+const artOut = join(outDir, "art");
+mkdirSync(artOut, { recursive: true });
+for (const file of readdirSync(artSource).filter((f) => f.endsWith(".png"))) {
+  const art = PNG.sync.read(readFileSync(join(artSource, file)));
+  writeFileSync(join(artOut, file), PNG.sync.write(scalePng(art, ART_SCALE)));
+}
+console.log(`own art sheets in ${artOut}`);
 
 const avatarSource = join(assetsDir, "avatars");
 const avatarOut = join(outDir, "avatars");
