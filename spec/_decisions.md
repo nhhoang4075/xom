@@ -1123,3 +1123,9 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the chat, 13/12/2026.
 - **Reason:** LiveKit Cloud limits an egress output file to 3 hours by default (#340); 2 hours leaves margin and keeps one MP4 per recording.
 
+## Side panel: one width for every panel (project owner decided 13/12/2026)
+
+- **Original:** `spec/10-ui.md` side panel width 360, 480 for documents and shop; code used 360 (320 between 1024 and 1279) and 480 for the document cabinet.
+- **Decided:** one width, between the two, for chat, people and document cabinet (and later panels): 420; 360 between 1024 and 1279.
+- **Who:** project owner in the ui chat, 13/12/2026 ("Chọn 1 width chung ở mức giữa cho cả 3 loại tab người, tin nhắn, tài liệu đi").
+- **Reason:** panels of different widths looked uneven when switching tabs and next to the whiteboard overlay; 420 is the implementer's pick of "in between".

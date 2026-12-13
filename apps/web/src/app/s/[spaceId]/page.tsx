@@ -552,7 +552,6 @@ export default function SpacePage() {
         <HudFrame
           hidden={hudHidden}
           panelOpen={panel !== null}
-          panelId={panel}
           band={bandText !== ""}
           start={
             <>
