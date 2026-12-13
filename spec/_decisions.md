@@ -1,0 +1,1105 @@
+# Decisions made (input for spec v0.1)
+
+> The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
+> Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
+
+## Phase A reward recovery (project owner approved 12/12/2026, PR #278)
+
+- **Original design:** the spec had reward ledger idempotency, per-reason Redis caps and an activity stream. It did not define durable zero-Xu decisions, gathering recovery, saved whiteboard update evidence, a pending zone exit flag, or the additional Redis keys.
+- **Approved design:** `reward_examinations` records zero-Xu decisions, `gathering_checks` tracks closure through completion, `collab_reward_updates` persists the evidence used by reward rules, and `zone_visits.left_bus_pending` lets World resume publication. Redis reserves the shared `cap:{userId}:{yyyymmdd}:coins` counter with per-reason counters and `:retained` mirrors and records each reservation under `cap:{idempotencyKey}:receipt`. `bus:activity:published:{busEventId}` prevents repeated publication for producers that opt in.
+- **Reason:** redelivery can resume from the last committed step without granting the same reward again. Stable event and reward identities support future reward reasons. Hourly cleanup bounds the volume of completed records with 30 days of retention, beyond the normal BusEvent replay window. Gathering retries back off from 5 seconds to 5 minutes so pending work is recoverable without a constant failure loop.
+
+## Product scope
+
+- **Casual table tennis (#319–#321, requested 12/12/2026):** the existing `team_office` pantry table gains a press interaction at each end. The requester identified the existing table by screenshot and asked to implement all three issues. The original item had only drawing and collision. The arcade rules and short reconnect grace give members a quick way to play together using the existing World connection. See 12 §4.3a and 04 §10a.
+
+- Xóm is a **space for a group's daily life**, not only for studying: focused work, meetings, projects, having fun together, events. **No naming or feature that narrows it to studying.**
+- Personas (PRD v1): An (student, friend group), Vy (club lead, workshops of 30–40 people), Thầy Hùng (lecturer, student office hours). Plus: a project/work team.
+- Out of scope: native app, 3D/VR, writing our own SFU, real-money payments.
+- Original PRD v1 (summary + HTML): `docs/_source/prd-v1.html`. PRD v2 (gamification, tech stack, infrastructure): `docs/index.html`. Architecture: `docs/kien-truc.html`. 16 stack study docs: `docs/stack/*.html`.
+- PRD v1 goals: entering a room < 30 seconds; 50 people/space, 200 concurrent system-wide; p95 position latency < 150 ms; video appears < 3 seconds; 60 FPS with 50 avatars on a mid-range laptop; ≥ 95% of calls connect.
+- PRD v1 features (P0/P1/P2) are still kept, except what is replaced below: social network (profile, follow user/space, post, recap, feed, notifications, search), 2D world (Tiled, collision, private/quiet zones, interactive items, stage, emotes, map editor, following another person), video (proximity, zone, prejoin, MediaPipe background blur, screen share, AR filters P1, opt-in focus measurement P1), collaboration (tldraw whiteboard, Tiptap notes, version history P2), space administration (create from template, roles owner/admin/member/guest, moderation, statistics).
+
+## Stack (decided)
+
+- Bun workspaces monorepo; TypeScript strict; Biome; `bun test`; Playwright E2E; k6.
+- Web: Next.js + React + CSS Modules (Tailwind dropped 07/12/2026, see below) + TanStack Query + Zustand, running on **Railway** (Singapore, same private network as api and world), Cloudflare proxy in front caching static files. **Changed by the project owner on 20/10/2026**; the first version chose Cloudflare Workers (`@opennextjs/cloudflare`). Reason: Xóm's web mostly runs in the browser, the heavy parts (WebSocket to world, REST to api) still go to Railway Singapore, so running the web at the edge gains little; Railway gives a full Node/Bun environment, no need for the OpenNext adapter and Wrangler, one platform for every app. In exchange: a fixed monthly cost instead of a per-request plan.
+- Game: **Phaser 4.2.1** + **Tiled** (orthogonal JSON maps). Base layers use `TilemapGPULayer`; WebGL required.
+- API: **NestJS running on Bun** + Drizzle. Input/output checking with the function `contract(operationId)` (`apps/api/src/contract.ts`) reading the endpoint table of `packages/protocol`; OpenAPI/AsyncAPI/JSON Schema generated from `packages/protocol` by the `contracts/` generator. **nestjs-zod and @nestjs/swagger are not used** (project owner decided 20/10/2026; the first version chose these two libraries). Reason: keep a single contract source, `packages/protocol` (swagger generated from controllers would become a second source); nestjs-zod 5.5 only supports Nest 10–11 while api runs Nest 12; the `validation_failed` error format per `05-api.md` §3 already exists. Weak points that must be fixed (#54): types are hand-written `<T>`, and a handler can forget to call `contract()`. Controllers are thin; use cases are pure functions in `packages/services`; ports are wired with DI tokens (`{ provide: MEDIA, useFactory: createMedia }`).
+- World: `Bun.serve` WebSocket, MessagePack, tick 15 Hz.
+- Collab: Hocuspocus 4.7 (`Hocuspocus` class + `Bun.serve` + `crossws`), Yjs, tldraw, Tiptap (tldraw replaced by Excalidraw, see "Whiteboard library: Excalidraw instead of tldraw"). Stores `collab_docs(name text pk, kind, yjs_state bytea, text_preview, updated_at)`; debounce 2000 ms, maxDebounce 10000 ms.
+- Worker: reads Redis Streams (EventBus, consumer group); BullMQ only for internal jobs.
+- Data: PostgreSQL 17, Redis, Cloudflare R2. Media: LiveKit Cloud (fallback Cloudflare Realtime). Turnstile against bots.
+- Infrastructure: Railway (web, api, world, collab, worker, Postgres, Redis; region Singapore; private network), Cloudflare DNS/proxy/R2, LiveKit Cloud. Sentry. 3 environments: local (fake adapters, no network needed), staging, production.
+- Ports (12 + 1): MediaProvider, MediaClient, Recorder, ObjectStore, HumanCheck, IdentityProvider, Mailer, Notifier, EventBus, JobQueue, LlmProvider (optional), Clock, **FileScanner** (new, built after beta).
+- Other languages (Go/Python) take part through `contracts/` (OpenAPI, AsyncAPI, JSON Schema); EdDSA JWT, public key at `/.well-known/jwks.json`.
+
+## Code structure and naming (project owner decided 20/10/2026)
+
+The detailed file placement rules are in `AGENTS.md` ("Where to put files"). The move: #42.
+
+- **Modules of `packages/core`** (project owner chose 20/10/2026, item S9 in #46): rules by domain live together in `core/src/rules/` (`zone.ts`, `focus.ts`, `economy.ts`, `permissions.ts`…), without separate directories `zones/`, `focus/`, `economy/`, `proximity/` as in the first version of `03-architecture.md` §3. Reason: `02-domain.md` already points at `core/src/rules/*` as the machine-readable contract of the rule tables, so every rule in one place is easy to cross-check; proximity is the job of `sim`. The table at 03 §3 has been fixed.
+- **Choosing adapters by env** (project owner chose 20/10/2026, item S7 in #46): one shared factory in `packages/adapters` (reads env, picks the real or fake adapter); apps only call the factory. The first version of `03-architecture.md` §3 said each app has its own `runtime.ts`. Reason: api, world (and later worker) need the same way of choosing; one copy per app duplicates code and drifts easily. The table at 03 §3 has been fixed.
+- **The web's optimistic helper** is in `apps/web/src/hooks/` (per the web directory tree above); the path at `10-ui.md` §6.3 has been fixed. The sentence "built on `useOptimistic`" is not changed yet, awaiting the decision on item D15 in #46.
+- **The shared directory** of every package is named `shared/`. No generic file names (`common.ts`, `utils.ts`, `helpers.ts`, `http.ts`, `system.ts`, `runtime.ts`); a file name states its responsibility. `packages/protocol/src/common.ts` is split into `primitives.ts` (basic types) and `registry.ts` (`named`, `contractRegistry`).
+- **`apps/api/src`** is divided by feature, each feature one NestJS module: `auth/`, `me/`, `spaces/`, `users/`… (controller + `*.module.ts`); infrastructure in `shared/` (`errors.ts`, `contract.ts`, `cookies.ts`, `write-guard.ts`, authentication guard). `main.ts`, `app.ts` at the root; `config.ts`, `tokens.ts` in `config/`. `http.ts` is split up completely.
+- **Wiring ports in api per `03-architecture.md` §4**: one DI token per port (`DB`, `CLOCK`, `IDS`, `MAILER`, `IDENTITY`, `TOKEN_SIGNER`…), drop the combined token `DEPS`; a controller `@Inject`s exactly the ports it needs then composes the object passed to the use case. Use cases in `packages/services` still receive ports through one parameter object (services do not import Nest; world and worker call the same use case), but declare **exactly the part they use** (`Pick<Deps, …>`), not the whole `Deps`.
+- **`packages/services/src`** is divided by domain: `auth/`, `users/` (profile, settings in separate files), `spaces/` (xóm, members, invites), `world/` (use cases world calls), `economy/`, `social/`, `shared/` (`deps.ts`, `errors.ts`).
+- **World reads and writes the DB through `packages/services`** (per `03-architecture.md` §4), removing `apps/world/src/persistence.ts` and the query part of `profile.ts`. Permission rules (such as `checkDm`) are in `packages/core/src/rules`.
+- **`packages/db/src/queries`** keeps only queries without business rules. Rules move to `core`; the use cases for wallet locking, purchase, reward (`services/economy`) and reading the feed (`services/social`) move out of `db`. Only the core copy of `splitReward` remains.
+- **`apps/world/src/world.ts`** is split: `server.ts` (connections), `space-runtime.ts` (the SpaceSim of each xóm, tick, delta), `membership.ts` (re-checking members). The runtime class is renamed `WorldServer` (does not clash with the DTO `World`). Constants with figures in the spec move into `packages/core/src/rules`; technical constants sit at the top of the file that uses them.
+- **`apps/web/src`**: `app/` (pages), `providers/` (Context + accompanying hooks), `hooks/` (reusable hooks not tied to a provider), `components/` (Xóm's components used on several pages), `lib/api/` (REST client), `lib/world/` (WebSocket client, model, input), `lib/` (pure functions without React). Leave room for `stores/` (if Zustand is used), query hooks in `hooks/` (if TanStack Query is used), `packages/world-view` replacing `map-canvas.tsx` (Phaser), per the web stack decision.
+- **A page file** contains only its own layout JSX, declares no other components. A component belonging to one page is in `app/<route>/_components/`; when a second page uses it, move it up to `components/`.
+- **DTO types** are exported by `@xom/protocol`, with the same name as the schema: responses and server-sent messages are `z.output`, requests and client-sent messages are `z.input`. Remove `packages/services/src/dto.ts` and the `Dto` suffix in the web. Places receiving an already checked request (services, after `contract()`) use `z.output<typeof X>` because for a request with `.default()` the checked type differs from the sending side's type; no second name is exported (project owner decided 20/10/2026).
+- **Adapters**: a directory per port, a file per implementation (`mailer/resend.ts`, `mailer/console.ts`, `token-signer/eddsa.ts`, `clock/wall-clock.ts`, `clock/fake.ts`).
+- **One name, one source**: enums, rule constants, error codes, types are defined only once, other places import them.
+- **File names** in kebab-case (`member-panel.tsx`), components in PascalCase. Tests are in `test/` with subdirectories matching `src/`.
+
+## Order of building the web stack (project owner decided 20/10/2026, #44)
+
+The stack stays as in section "Stack (decided)"; this section decides **when** and **how far it is used**.
+- **TanStack Query** for REST data, done right after the web part of #42 and before #49. The optimistic helper (10-ui §6.3) is written on `useMutation` with `scope` (saves of the same resource run one after another); the sentence "built on `useOptimistic`" is decided at D15 (#46).
+- **Zustand** for rarely changing UI state (panels, chat, connection state, request-to-enter cards, online), in `apps/web/src/stores/`. Avatar positions (15 Hz) **do not go through React**: Phaser reads straight from the world model every frame. Done together with Phaser.
+- **Phaser 4 + Tiled** (`packages/world-view`, the first Tiled map, `maps:build`): done after the restructuring #42. The purchased art has not arrived (payment is pending), so use placeholder pictures (colour tiles, simple sprites) with the same size and layer structure to swap in the real art later without changing code.
+- **Deploy**: set up staging after #55; web, api and world all go to Railway (see section Stack). Deploy branch: see section "Staging and production deploy branches".
+- **`apps/worker`** is set up when building Xu rewards (F-ECO-02, bringing Redis and EventBus); **`apps/collab`** when building the whiteboard and notes.
+- **Playwright E2E, k6, Sentry**: left for later, focus on building features first. While there is no E2E yet, every restructuring PR must hand-test the main flow (sign in, create a xóm, enter the xóm and walk around, F5 then keep walking).
+
+## Code diverging from the spec: item-by-item decisions (approved by the project owner 20/10/2026, #46)
+
+Items marked "change the spec" had the spec fixed in the same PR; items marked "fix the code" have an issue.
+- **A9 member order**: change the spec. The member list is an exception to the "newest first" convention, returning **oldest first** (name board: the creator and early joiners at the top). **Cursor**: fix the code per `05-api.md` §4 (#65) (base64url `(sortKey, id)` signed with HMAC using a separate key, no expiry); do not use `TokenSigner` (after #55 it signs authentication JWTs).
+- **D13 `MemberSettings`, `DeviceSettings`**: the spec contradicted itself from the first version (02 §6.2–6.3 differs from 05 §3). Take 05 §3 and the contract as the reference, like `UserSettings`; `muteSpace` keeps the meaning of the old `muted`. Keys with product meaning that are still missing (`micOnJoin`, `camOnJoin`, `skipPrejoin`, `noiseSuppression`, background image, radio/effects volume) are added when the feature is built (table at 02 §6.3).
+- **D14 paths**: inside a xóm use `/s/:spaceId` (change spec 11): a slug exists only from space level 3 so it cannot be the main path; for a xóm with a slug, `xom.app/<slug>` redirects. Page `/` stays per the spec (S1 landing, anyone gets in): fix the code when building S1, what is currently at `/` moves to `/home`.
+- **D15 optimistic helper**: change spec 10 §6.3 to "built on TanStack Query's `useMutation` + `scope`" instead of `useOptimistic`: `useOptimistic` only shows a temporary value within one action, it does not queue saves of the same resource (rule 2 of §6.3).
+- **A7 magic link verification page**: the spec contradicted itself (05 §9 `/login/verify`, 11 `/auth/verify`); choose `/auth/verify` per the screens spec, fix 05.
+- **D11 pass-through ticket expiry**: the spec contradicted itself (02 §4.3 2 minutes, 04 §8 60 seconds); choose **60 seconds**: the requester stands right by the door (≤ 2 tiles), a short ticket means the locked door is "open" for one person only briefly. Fix 02.
+- **Asking to enter requires standing near the door**: keep as in the spec (press ask when ≤ 2 tiles from the boundary; going farther than > 4 tiles cancels the request by itself) so people in the room see who is waiting, mass requests from afar are blocked, and a request always matches a person standing and waiting. The spec contradicted itself on the self-cancel distance (02 §4.3 > 3 tiles, 04 §8 > 4 tiles); choose **4 tiles** so a waiting person who shifts a few steps is not cancelled unfairly. Fix 02.
+- **R11 300 ms intent expiry**: add to 04 §3 (on network loss the avatar stops by itself; other clients need to know to repeat ≤ 100 ms).
+- **R12**: add to 04 §8 at most 3 requests to enter per 5 minutes per zone (each request notifies the whole room); add to 04 §2 the exception that a frame > 16 KB is closed by the runtime (1009) without `connection:closing`.
+- **A8 CSRF protection**: remove `writeGuard` for all requests; add to 05 §2: cookie-receiving endpoints (`/auth/refresh`, `/auth/logout`) require a valid `Origin` (`staging.xom.app` and `xom.app` are same-site so `SameSite` is not enough). A non-JSON body returns **400** `bad_request` per the error table 05 §3 (fix the code, not 415). Done in #55.
+
+## Handle and per-IP limits (approved by the project owner 20/10/2026)
+
+- **`handle`** 3–30 characters `^[a-z0-9_]{3,30}$`: the spec contradicted itself (01 F-SOC-01 says 3–20, 06 says 3–30); choose 30 because auto-generated handles need room for an anti-duplicate suffix and the DB already constrains 3–30. Fix 01. Zod currently allowing dots is a code bug (#51).
+- **Magic link per IP**: the first version of 05 said "20/hour/IP". Changed to **at most 50 different emails per hour from one IP**: the users are classes and clubs sharing Wi-Fi (same IP), 20 requests/hour blocks a whole workshop; the IP limit is only to stop bots spraying mail to many addresses, while spamming one mailbox already has a per-email limit.
+- **Rate limit counting** with Redis as in 05 §6 (port `RateLimiter`); the memory adapter only for local and test.
+- **User IP**: taken according to the proxy config; through Cloudflare, read `CF-Connecting-IP` only when the request really goes through Cloudflare. Check on staging before turning limits on.
+- **Turnstile** per the spec, done when setting up staging (needs real site keys).
+
+## Closing `zone_visits` entries when world restarts (approved by the project owner 21/10/2026)
+
+- Spec 06 already said `left_at` = "last time the connection was seen", but did not say where to store that mark; the code was filling in the time world came back up, so on every deploy or crash, people in a zone were credited the extra time world was down (wrong `meetup_attendance`, Xóm Wrapped).
+- Chose **a `last_seen_at` column on each `zone_visits` entry** (option A), not a shared heartbeat table per world (B): the mark is attached to each entry, easy to understand, `focus_sessions` can reuse the same approach; the error is at most one period for each person.
+- World updates `last_seen_at` of open entries in batches, **at most once every 30 seconds**; on restart, `left_at = last_seen_at` (not less than `entered_at`).
+- Fix 06 (columns of `zone_visits`, the sentence about world restarting).
+
+## Rounding the Xu share going into the xóm fund (approved by the project owner 21/10/2026)
+
+- The spec contradicted itself: 02 §3.4 says `fundShare(x) = ⌊(20x + 50)/100⌋` (20%, round half up), 06 §4 says `grantReward` "20% (round down, proposed)". The code had two versions of `splitReward` doing it two ways, the one actually adding money (`db/queries`) rounded down.
+- Chose **round half up per 02 §3.4**: 02 is the original rule table of the economy (formula and examples), `core/src/rules` is where rules are defined (decision S9); the real ratio going into the fund is closer to 20%. A reward of 1–2 Xu goes entirely to the recipient's wallet.
+- Fix 06 §4 to point to `fundShare` of 02. Only the core copy of `splitReward` remains (decision "Code structure and naming").
+
+## Currency unit name in code: `coin` (approved by the project owner 21/10/2026)
+
+- The glossary contradicted itself: §1 "Code (TS, Go, Python…) | English", but the money entry said `Xu` (`currency: 'xu'`) and forbade "coin". This was the only entity with a Vietnamese name in code; the project owner does not want to mix Vietnamese and English in entity names.
+- In code renamed to **`coin`**: `currency: 'coin'`, amounts are `coins` (`reward_coins`, `rewardCoins`, `userCoins`, `fundCoins`, metric `coins`), colour tokens `coin` / `coin-soft` / `coin-text`. The UI still shows **"Xu"**, just as `Space` shows "Xóm". The ban becomes: do not use `xu` in code, do not show "coin"/"point" in the UI.
+- Two borderline cases are kept as they are: `xom` (product name: `@xom/*`, cookie `xom_rt`, DB functions `xom_*`) and item code `top_ao_dai` (the proper name of the garment, called "ao dai" in English too).
+- Fix 00, 02, 06, 10 in the same PR as the code (per the glossary's rule).
+
+## Staging and production deploy branches (approved by the project owner 22/10/2026)
+
+- First version (PRD v1, `docs/stack/railway.html`, `docs/index.html`): staging deploys automatically from branch `develop`, production from `main`.
+- Chosen: **staging deploys automatically from `main`**, with **Wait for CI** on (if CI fails Railway skips that deploy); migrations run via the pre-deploy command, not relying on Wait for CI. **Production deploys by tag `v*`**: GitHub Actions catches the tag push event then runs `railway up` into the production environment; production turns off automatic branch deploys. The production part is done when there is production.
+- Reason: the repo only has `main`, every PR is squash merged into `main` and rebased on `origin/main` (AGENTS.md); adding `develop` adds a merge step and requires retargeting open PRs, while with no production yet a second branch brings nothing. Railway does not deploy automatically by tag (only by branch), so tags need a GitHub Actions workflow.
+- A version tag is not deleted or moved once pushed; on a bug add a new tag. When there is production, turn on a ruleset blocking deletion/overwrite of `v*` tags.
+
+## Review of teammates' PRs, 22/10/2026 (approved by the project owner 22/10/2026)
+
+Decisions drawn from reviewing 8 PRs by BienKieu1411 (#15, #16, #19, #20, #59, #61, #62, #63) against `main` after #82.
+
+- **Idempotency-Key stored in Postgres.** First version (05 §5): "table/Redis `idem:{userId}:{key}` … (proposed)". Chosen: table `idempotency_keys` (06 §2), PK `(user_id, key)`, INSERT a placeholder **before** running the operation, the result written in the same transaction; the key is tied to `operationId` (same key, different endpoint: 409). Reason: #63 stored it in memory and checked before writing, so two parallel requests with the same key still created two xóms, it was lost on restart and not shared between processes; no Redis yet. The shared mechanism reads the contract's `idempotent` flag, not written separately in each controller.
+- **Rate limit through port `RateLimiter`**, kept as in section "Handle and per-IP limits": memory adapter for local/test, Redis for staging/production. Reads the contract's `rateLimit` flag.
+- **Rate limit headers per draft-ietf-httpapi-ratelimit-headers version -11**: `RateLimit-Policy` + `RateLimit` (05 §6). First version: `RateLimit-Limit`/`-Remaining`/`-Reset` (proposed), without stating the unit of `-Reset`. Reason: those three headers have been dropped from the current draft; the new form can report several rules at once (per IP, per user, per endpoint), matching 05 §6. Cost: the client must read Structured Fields, and the draft may still change (pin version -11).
+- **`ListFollowingResponse` has `handle`** (nullable: present when `targetKind = user`, `null` when it is a space). The first version lacked this field so the UI could not build the `/u/:handle` link in the "following" list.
+- **The request-to-enter shortcuts Alt + Y / Alt + N are matched by `event.code`** with `preventDefault()` (10 §7.1). The first version said "do not clash with typing keys", but on macOS Option + letter does type characters ("¥", dead keys) so `event.key` cannot be used. Cost: because it goes by key position, on a QWERTZ keyboard the key printed Z must be pressed.
+- **Invite defaults: 100 uses, 7-day expiry** (02, permission table). Before that `rules/limits.ts` had `INVITE.maxUses = 100` (proposed) but the contract defaulted to unlimited and the spec gave no number. Reason: a leaked link cannot be used forever; the creator can still choose another number (at most 1000) or unlimited.
+- **Fake file store routes `/dev/objects/*` (#13, #16)**: declared in the contract at level `public` (still checking the URL's HMAC signature and expiry), `requireJsonBody` skips exactly this prefix, the route is registered only when `APP_ENV` is `dev`/`test` (with a test that production has no route). Do not loosen `AuthGuard` with a hidden exception.
+- **Order**: move the optimistic helper to TanStack Query (as in section "Order of building the web stack") **before** merging #19, #20, #59; #20 uses the cursor helper of #65 (A9), does not sign cursors itself.
+- **The teammates' `.agenthub/` tool directory**: add to `.gitignore` and `biome.json` (Biome does not read `.gitignore`) in a separate `chore` PR, like `.claude/`.
+- **Name of the optimistic save helper: `useOptimisticPatch`** (10 §6.4, #86). The first version mentioned the name `useOptimisticResource` of the old hand-written queue; the new helper is built on TanStack Query's `useQuery` + `useMutation` per §6.3 rule 1, so it is renamed. Name change only, no behaviour change.
+- **Profile photos accept JPEG as a fallback** (06 §6, #16). First version: key `users/{userId}/photo/{uuidv7}.webp`, WebP only. Chosen: the browser exports WebP; if it cannot (canvas returns another type, for example old Safari) it exports JPEG, key ending `.jpg`. `PhotoUploadRequest.contentType` accepts only `image/webp` or `image/jpeg` (the photo is always cropped and converted on the machine before upload). api checks that the key ending matches the object's `Content-Type`. Reason: not every browser can encode WebP from canvas; blocking outright means those users cannot set a photo. Cost: two formats in the store, JPEG is heavier than WebP at the same quality.
+- **Theme applied before painting with cookie `xom_theme`** (10 §8, #59). First version: "saved on the server, apply `data-theme` on `<html>` before painting so there is no flash", without saying how; with `localStorage` dropped nothing is left that runs before the first paint. Chosen (the project owner chose option A, 22/10/2026): the web sets cookie `xom_theme` (`system`/`light`/`dark`, not `HttpOnly`, `Secure; SameSite=Lax; Path=/; Max-Age=31536000`, i.e. 1 year) when saving settings; `layout.tsx` reads the cookie on the server side and writes `data-theme` into the first HTML; the cookie is deleted on sign-out; values outside the enum are ignored. The server remains the source of truth, the cookie is only a copy for early painting. After every sign-in and settings load, the web applies theme, motion and rewrites the cookie for the current account app-wide (not only in `/settings`), so switching accounts on the same machine still gives the right theme. 1-year expiry (project owner chose 22/10/2026, replacing a session cookie) so a familiar machine paints correctly from the start; in exchange, on a shared machine without signing out, the sign-in page may flash the previous person's theme; on a new machine with no cookie yet, the theme applies after settings load. Reason: no light flash when the user chose Dark, no extra `localStorage` key.
+- **`rateLimit` in the contract is structured data** (05 §6, #63). First version: a free description string (`"5/phút/IP"`, `"1/ngày/space/user (đề xuất)"`), the guard had to split it by regex and fell back to 120/minute when it did not match (open by default). Chosen (project owner chose, 22/10/2026): `rateLimit: [{ limit, window, scope }]`, `window` is `minute`/`hour`/`day`, `scope` is `user`/`ip`/`email`/`token`/`user_in_space`; an endpoint can have several rules (all applied). Other description (minimum spacing, "not built yet" notes) moves to `notes`. Reason: machine readable, no string guessing, adding an endpoint cannot accidentally escape limits.
+
+## World, realtime, media
+
+- The server decides positions; the client predicts its own avatar, interpolates others ~100 ms behind. `avatar:move` at most 20 times/second.
+- **Overview view**: everyone receives the positions of the whole space. Phase 1: one topic per space, one aggregated message per tick (up to ~100–150 people/space). Phase 2 (> 150–200 people): world assembles a separate message for each connection, 15 Hz inside the view frame, outside it 5 Hz rounded to 1/4 tile; the client sends `camera:view`. **Drop splitting topics by 16×16 cells** (QĐ-4 of PRD v1).
+- Zoom levels: near (≥ 24 px/tile, full detail, names), mid (16–24 px/tile, names only for friends/group, video shrinks into dots), overview (< 16 px/tile, small figures coloured by status, a zone in a meeting shows "🎥 4"). Audio always follows avatar position, not the camera.
+- Proximity: on when < 3 tiles, off when > 3.6 tiles; at most 12 incoming video streams at once.
+- Media rooms: `space-{spaceId}` for proximity, `zone-{zoneId}` for each zone; the token is signed by the API after checking permission, expires in 1 hour.
+- Video: VP8 + simulcast 180/360/720 by default; screen share 1080p15 `contentHint: "detail"` (Text mode) or Video mode; Opus speech + DTX + RED; `adaptiveStream` + `dynacast`. User settings: send Auto/Saver/Standard/High; receive Auto/Data saver/Audio only.
+- Image processing on the user's machine; effects turn off automatically if FPS < 24.
+
+## Rooms: naming, locking, asking to enter (direction decided)
+
+- Each zone has a **name set by the space** (default taken from the template, for example "Phòng họp A" (meeting room)); Owner/Admin rename and configure it (privacy, mode). **Room names do not change with events** or anything else.
+- **Room lock**: during a meeting, a person in an `open` zone presses lock. An outsider walking to the door is blocked (world treats the zone boundary as a wall) and sees the **Xin vào** (Ask to enter) button. People in the room get the notice "An muốn vào" (An wants to enter), anyone in the room accepts or declines; if nobody answers within 60 seconds it counts as declined (proposed). Once accepted, the requester can walk in.
+- The lock opens by itself when the last person leaves the zone. On the map a locked zone shows a padlock icon (visible even at overview).
+- Proposed: Owner/Admin can walk straight in (administrative right), with a notice to people in the room; invitees of an event ongoing in that zone also walk straight in.
+- Different from a `private` zone (a long-term setting, by the `zone_access` list): the lock is a temporary state, decided by the people inside.
+
+## User settings (direction decided)
+
+Three tiers, stored in three places:
+
+| Tier | Stored in | Examples |
+|---|---|---|
+| **Account settings** (`UserSettings`) | Server (Postgres), follows the account to every machine | light/dark/system appearance, language, time zone; notifications by kind × channel (in-app, push, email); privacy (who can DM, who sees me online, whether to show "focusing"); focus (default rhythm, answering check-ins via push notification, opening the mic automatically at break); display (show chat bubbles, names on the map at mid level); reduced motion |
+| **Settings in one xóm** (`MemberSettings`) | Server, attached to `space_members` | mute this xóm's notifications, mute space chat notifications, pin the xóm to the top |
+| **Device settings** (`DeviceSettings`) | Browser (localStorage), not sent to the server | selected camera/mic/speaker, mirrored self-view, background blur (depends on machine power), send/receive video quality, volume, last zoom level and panel layout |
+
+Rule: whatever depends on the hardware or network of the machine in use is a device setting; the rest follows the account. Account settings have default values, only what the user changed is stored; the schema has a `version` so adding fields does not break old data.
+
+**`UserSettings` keys (project owner decided 20/10/2026).** Keep the key set per contract `packages/protocol/src/rest/users.ts`, currently written in `02-domain.md` §6.1, replacing the key set of the first spec version (`646cfd5`). This key set was set by the code first and the spec was then edited to follow (commit `751c1dc`); the project owner reviewed each key again and kept it. Differences from the first version:
+- Grouped into `privacy.*`, `focus.*`, `display.*`; renamed `language` → `locale`, `answerCheckViaPush` → `focus.checkViaPush`, `autoUnmuteOnBreak` → `focus.unmuteOnBreak`, `notify` → `notifications`.
+- `reducedMotion`: `system` · `on` · `off`, default `system` (follows the machine's `prefers-reduced-motion`), replacing a bool.
+- Privacy does not use a "friends" level: `privacy.dmFrom` has `following` (people I follow); `privacy.presenceVisibleTo` is `everyone` · `shared_spaces` · `nobody`, **default `shared_spaces`** (people in the same xóm see me online).
+- `display.showNamesAtMidZoom` is a bool (default `true`).
+- `privacy.appearInRecaps` and `focus.autoJoinZoneRhythm` are added when building recaps and shared rhythms (table "Not yet in the contract" at 02 §6.1).
+- Also has `version`, `revision` (against overwrites, 409) and `updatedAt`.
+
+**Authentication per the first spec version (project owner decided 20/10/2026).** Remove the change in commit `42d4811` (cookie `xom_rt` with `Path=/` being the session for every endpoint, HMAC AccessToken): that change was made by the code diverging and then editing the spec to match, it was not approved. Keep exactly `05-api.md` §2: AccessToken is a 15-minute EdDSA JWT sent with `Authorization: Bearer`, JWKS at `/.well-known/jwks.json`, cookie `xom_rt` is only the RefreshToken with `Path=/v1/auth`, rotated on every refresh. Code fix: #55.
+
+**Grace period on RefreshToken rotation (approved by the project owner 20/10/2026).** First version: "reusing a rotated token → revoke the whole chain", with no exception. Because the web keeps the AccessToken in memory and refreshes on every page load, several tabs loading at once (browser session restore, opening many tabs) or a lost refresh response will resend the just-rotated token, and the user is signed out everywhere although nothing was stolen (reproduced at the services level, #52). Decision:
+- Server: within **30 seconds** after `rotated_at` (configurable), reusing that token **returns exactly the next token already issued** (no new token issued, the chain does not branch). Only after 30 seconds is it treated as theft and the whole chain revoked as in the first version.
+- Web: tabs share one refresh using the Web Locks API (`navigator.locks`), so collisions are rare.
+- Accepted risk: an attacker holding the old token and using it within exactly 30 seconds around the real person's refresh is not detected.
+Done together with #55 (tracked in #52).
+
+**How to recover the next token during the grace period (approved by the project owner 22/10/2026).** The DB only stores the SHA-256 hash of the RefreshToken, so the next token cannot be rebuilt in raw form to return to a tab resending the old token. Chosen: the next token is **not random but derived** `next = HMAC-SHA256(REFRESH_TOKEN_SECRET, old token)`; when the old token is reused within 30 seconds, the server recomputes `next`, compares the hash with the next row in the DB and returns it. No new column, the DB never holds a raw token. Not chosen: storing the next token encrypted for 30 seconds (extra column, migration, cleanup and the DB temporarily holding a token); issuing a new token in the same chain (contrary to the decision "the chain does not branch"). Cost: an extra secret environment variable `REFRESH_TOKEN_SECRET`; only someone holding both the old token and this key can compute the next token. The first token of a chain (at sign-in) is still random.
+
+**Cookie `xom_rt` is always `Secure`, even when running locally (confirmed by the project owner 22/10/2026).** Keep exactly 05 §2, no exception for `APP_ENV=dev|test`; Chrome and Firefox treat `http://localhost` as a secure context so they still accept the cookie. If a browser does not accept it, propose again.
+
+**Spec additions of 18–19/10/2026 approved (project owner, 20/10/2026):** renaming gateway → world, game → world-view and the reason Mailer uses an HTTPS API (`2162278`); tables `login_tokens`, `connection_tokens` and the column exception for world (`8b37d91`, except the removed sentence "is also the session"); the magic link verification page must be clicked before sending the token, and the account toast (`9e1e167`); `/auth/email/verify` returns `redirectPath` (`d8fb5cf`); optimistic saving rules (`4dcc7af`); per-endpoint API versions (`92f4313`); two magic links spaced 60 seconds apart (`b10f579`).
+
+## Chat (decided)
+
+- **3 channels: DM, zone, space. Drop "people nearby" chat.**
+- Zone channel: recipients are the people standing in the zone according to the position held by the server; the client **does not send zoneId**. On entering a zone you see the history of the 50 latest messages within 24 hours. Private zone: only people with permission to enter can read the history.
+- Zone and space messages show a bubble above the avatar for 4 seconds; hidden at overview.
+- Files sent in chat are saved into the document cabinet, folder "Từ chat" (From chat).
+
+## Documents (decided)
+
+- The space's **document cabinet** (cabinet): a built-in object in the lobby, free, cannot be sold/deleted, Owner/Admin can move it. Every member views and uploads; the uploader deletes their own files; Owner/Admin delete any file. 1 GB/space, 25 MB/file; space level 3 and up: 3 GB (proposed).
+- The zone's **document shelf** (shelf): **gamification**. Bought with the xóm fund for 150 Xu, placed in a zone; whoever can enter the zone can view. Stepping into the zone, the sidebar shows the shelf by itself. Upgrades: level 1 = 20 files; level 2 (300 Xu) = 60 files + pin 3 files on the zone wall; level 3 (600 Xu) = unlimited + project a PDF on the zone's projector so the whole group views the same page. Shelf sprite has 4 states by fullness (proposed).
+- Reward: a file opened by 3 other people within 7 days → the uploader gets +5 Xu, at most 3 times/week. "Thanks" on a file counts like an ordinary thanks.
+- Upload: the API issues a presigned PUT to R2 (5 minutes), the client reports done, the API checks the real size then writes the table; download by a short-lived signed GET URL after checking permission. Only accepts PDF, images, docx/pptx/xlsx, txt/md, zip; checks extension + magic bytes. Served from `files.xom.app`, `Content-Disposition: attachment` except PDF and images. File reporting; soft delete 30 days. Virus scanning after beta through port FileScanner.
+
+## Focus, shared rhythm (direction decided)
+
+- The unit is a **focus session** of free length; Pomodoro is just one rhythm (`free`, `25_5`, `50_10`).
+- **Does not measure input, does not require the tab to be visible.** A check-in about once every ~60 minutes ("Vẫn đang tập trung chứ?" (Still focusing?)), answered with one key or from a notification; no answer within 10 minutes ends the session at the last answer, without losing the earlier part.
+- Reward by the minute: 1 Xu / 5 minutes; tapering after 3 hours/day; with a daily cap (proposed). Stopping midway still keeps what was earned.
+- **Zone shared rhythm**: anyone in the zone can start it (25/5 or 50/10); the server keeps the start mark, clients compute themselves; someone entering the zone sees "Phòng đang theo nhịp 50/10, còn 23 phút" (The room is following this rhythm, with the time left) and chooses whether to join; joining midway means joining the running cycle, counted from the time of joining. Break time: the mic opens by itself for people who joined the rhythm (if they turned the option on).
+
+## Earning Xu (new table, proposed)
+
+| Source | Xu | Limit |
+|---|---|---|
+| Focus session | 1 / 5 minutes | tapering after 3 hours/day, daily cap |
+| Gathering (≥ 3 people in the same zone ≥ 30 minutes, doing anything) | +15 each | 3 times/day |
+| Being thanked | 3 | receive 10, give 5 per day; the two people were in the same zone within the last 5 minutes |
+| Contributing to a whiteboard/note during a gathering | 5 | 1 time/gathering |
+| A shared file opened by 3 other people | 5 | 3 times/week |
+| Hosting an event with ≥ 5 people present | 30 | 2 times/week |
+| Arriving at an event on time | 5 | |
+| Keeping a streak | +5 → +20 | grows with length; condition: ≥ 25 minutes of focus or a gathering in the day |
+| Weekly quest / construction project | 50–300 | per quest |
+
+- 20% of every receipt goes into the xóm fund automatically; for the rest members decide whether to contribute more. XP comes along, cannot be spent. Personal Xu cannot be transferred to others. Xu cannot be bought with money.
+- Every reward is computed by the server (worker reads EventBus). Anti-cheating: daily cap, tapering, idempotencyKey, Turnstile at sign-up, accounts < 3 days old have a lower cap, the fund can only be spent on the space's items, items > 500 Xu need a vote of more than half the members, the "Sổ quỹ" (Fund ledger) is public to members.
+
+## Other gamification
+
+- Shop (proposed prices): potted plant/rug/painting/lamp 30–80 (P0); lofi radio 120 (P1, synchronised background music, louder when standing close); fame board 250 (P1, **no ranking by study hours**, changed to "who is thanked a lot, who hosts events"); projector 300 (P1, screen share track becomes a texture on the wall); document shelf 150 (P0); mascot (cat) 400 (P2); video camera 600 + 50/hour (P2, Egress → R2, REC light, records only when everyone agrees; cheap option: whiteboard timelapse); new area 1,000–2,000 (P0).
+- Space level by total Xu ever contributed: 1 (0: 12 item placement slots, 1 whiteboard), 2 (1,500: 24 slots, wall/floor recolour, own emotes), 3 (5,000: 40 slots, 2nd new area, vanity link `xom.app/<slug>`), 4 (12,000: "Xóm nổi bật" (Featured xóm), 100-person stage).
+- Area: the map has every area pre-drawn; a locked area is covered by a "construction site" + progress bar; world has a blocking wall at the locked area's door; unlock → `area:unlocked`, fireworks for the whole space.
+- Construction project (Build): opens an area with Xu + a mix of contributions (for example focus hours, number of shared notes, number of gatherings ≥ 4 people).
+- Keep: streak + rest passes (1/week) (pair streak and pair quests dropped 23/10/2026, see the last section), garden (a tree for each focus session ≥ 25 minutes; **no** withering when leaving the tab, withers only when stopping early yourself or not answering a check-in), space stars (utility + scenery), guestbook, mascot, recap + share card, Xóm Wrapped.
+- **Drop**: exam season Boss, study Train, Pixel wall, nearby-people chat, Pomodoro as the unit of counting.
+- Principles: cooperation before competition (no system-wide personal leaderboard); core features are always free, Xu only unlocks utility/experience/decoration; no real money; privacy (camera focus measurement is only an opt-in option, stores only the number of seconds); missing a day is not punished heavily.
+
+## Calendar (new, direction decided)
+
+- Each space has a built-in **calendar board** (SpaceItem `calendar`) hanging in the lobby, free.
+- Event (Meetup): name, start/end time, repetition (RRULE), kind (meeting/work/fun/other), hosting zone, description; option to reserve the zone (the zone shows "Đang có lịch: …" (Scheduled now: …); for a private event only invitees get in).
+- Reply Attending/Maybe/No; reminder 10 minutes before with an "Đi tới" (Go to) button (the avatar walks to the zone by itself); comments under the event.
+- While it happens: a sign on the map (visible even at overview); can turn on the shared rhythm automatically, open a note automatically as minutes.
+- After: minutes, attached files (linked to the zone's shelf), real attendance list (from zone_visits).
+- A private `.ics` link for each user to add to Google/Apple Calendar (one way).
+- Reward: host +30 when ≥ 5 people are present (2/week); arriving on time +5.
+
+## Aesthetics (direction decided)
+
+- **World**: viewed from above but **tilted vertically (3/4 style, top-down oblique)** to see the front faces of items and characters. The map is still Tiled's orthogonal grid (not isometric). 32 px tiles are the default in the current docs; the art spec author needs to propose and argue (pixel art or not, tile size, character size).
+- **Characters**: **composed layer by layer** (body, skin, eyes, hair, top, bottom, shoes, accessory); clothing bought with Xu is a layer. 4-direction spritesheets.
+- **UI**: **modern, refined, referencing https://cap.so/home**. The current docs use warm tones (cream, brick red, green, yellow); that is the tone of the documents, not mandatory for the product.
+
+## Contract cross-check (17/10/2026, decided by the coordinator; can be changed if the project owner wants)
+
+- **Item direction**: `dir` (`up`/`down`/`left`/`right`), not a numeric `rotation`. Matches the 3/4 view and avatar directions.
+- **Xóm storage**: a put-away item has `stored = true`, `tx`/`ty` null (DB: `stored_at`). Buying without choosing a placement puts the item into storage. Built-in items (`builtin`) cannot be put away. Migration `0004_item_storage`.
+- **Quests and construction projects**: there is no "claim reward" step; the worker grants the reward / opens the area itself when the goals are met. Contributing Xu to a construction project through `POST /v1/quests/:questId/contributions` (`source: self | fund`), api emits `build.contributed`. `QUEST_STATES` drops `claimed`.
+- **Thanks** only through realtime `thanks:send` (needs to know the two people were just in the same zone); drop REST `/spaces/:spaceId/thanks`.
+- **Who writes the tables**: `space_areas` → worker; `thanks` → world; `reports`, `space_bans`, `push_subscriptions` → api. Column-level exceptions: `notifications.read_at` (api), `space_items.state` (world).
+- **Colours**: accent indigo `#3D53D3`; room padlock terracotta `#B04520` (red reserved for busy, errors, REC). The world uses the same tokens as the UI.
+- **Space template names**: `team_office`, `club_house`, `class_hall`, `cozy_house`; examples in the documents use `team_office`.
+
+## Days by time zone, dropping pair streaks and pair quests (project owner decided 23/10/2026)
+
+- **First version**: every "day" and "week" of the rules is computed in `Asia/Ho_Chi_Minh`; `UserSettings.timeZone` is only for display. **Changed to**: personal rules (daily Xu cap, per-day count limits, streaks, rest passes, focus minute price table, gathering rewards, `user` quests) use the user's effective time zone; rules of the whole xóm (`space` quests, construction projects, statistics) use `spaces.timezone`. Details: 02 §6.5.
+- **User**: changes it themselves, does not follow the device automatically; at most 1 time/day; effective from the next 00:00; a suggestion banner when the device time zone differs from the setting. Reason for not following the device automatically: changing time zones repeatedly to open the daily cap many times; the server cannot verify a time zone reported by the client. Cost: people travelling far must change it themselves (the banner eases this).
+- **Xóm**: has `spaces.timezone`, default is the creator's time zone, the owner can change it with the same limit and effectiveness rule (not taken from the owner's time zone at each moment).
+- **Gatherings**: reward day, daily cap and "3/day" use the **recipient's** time zone, so every daily cap of a user uses the same day boundary.
+- **General reason**: users outside Vietnam time have a "day" that is off, so caps and streaks behave wrongly for their experience. Looked at other products (Duolingo, Anki, Habitica, Focusmate): most use the user's time zone; the sources are user posts/blogs, not official documentation. Cost: a time zone library is required (daylight saving change days are 23/25 hours long), the worker schedules by time zone (refilling rest passes, streak reminders).
+- **Drop** pair streaks (`streaks.kind = pair`) and pair quests (`quests.scope = pair`, `kind = pair`). Reason: a pair streak across time zones is hard to define and has no common standard; a UI for choosing pairs, with many pairs, is complex compared with a xóm where everyone interacts together. Replaced by personal quests and whole-xóm quests. Fix the line "Keep: streak + pair streak + ... pair quests" in section Other gamification: only personal streaks + rest passes, personal quests and xóm quests remain.
+- **Xóm quest reward**: split among each participant (personal wallets), not into the fund as in the first version. "Participating" = having contributed progress > 0 in the quest's period; no participation, no reward. Needs table `quest_participants` (proposed).
+
+## Entering a xóm and private zones (project owner decided 23/10/2026)
+
+- **Two axes**: `visibility` (`public`/`unlisted`/`private`, who sees the xóm) and `joinPolicy` (`open`/`approval`, how to get in, only with `public`/`unlisted`). The first version F-ADM-03 only said "approve people asking to join the xóm" without attaching it anywhere, while `joinSpace` only had self-joining. Invites let people straight in, usable with all three `visibility` values. Keep the name `unlisted` (a familiar term; UI label "Chỉ ai có link" (Only those with the link)); do not use `protected` because it mixes two things (who sees / how to get in). The request/approval flow needs a separate design (issue).
+- **`maxMembers`** of a template = the maximum total number of members of a xóm, default 50 for all four templates (proposed, no measurements yet). The number of people at once on the map is limited separately by world. `previewKey` = a static web image, a temporary image until there is artwork.
+- **Defer `private` zones and `zone_access`** (first version: Owner/Admin choose the list of people allowed in, a permission change takes effect ≤ 2 s, a person inside the zone is moved out to the door). Reason: room lock (whoever is in the room closes the door, outsiders ask to enter) and private events with zone reservation already cover most of the need for private meetings; a fixed list costs a table, a management screen and synchronisation with world. In this phase every zone is `open` to every member. Keep table `zone_access`, enum `privacy` and the contract, marked deferred; do not implement `GET/PUT /zones/:zoneId/access` and do not allow setting `private`. If redone: do not move people already in the zone out when permission changes, and people outside the list may press Xin vào (Ask to enter) (a proposal discussed, not yet approved).
+
+## Event bus: keep by age, backoff on redelivery, dead-letter (project owner decided 24/10/2026)
+
+- **First version**: stream `bus:activity` trimmed by count (`MAXLEN ~ 10 000` in the adapter; `06-data.md` says `~ 100000`); a failed event redelivered every 30 seconds, an unlimited number of times.
+- **Changed to**:
+  - Keep events by **age 7 days** (`XADD … MINID ~`) with a **safety ceiling of 500,000 entries** (approximate, `XTRIM MAXLEN ~` when `XLEN` exceeds it) and a **warning** when hitting the ceiling. Both are options with defaults.
+  - Redeliver with **exponential backoff + full jitter**, base 30 seconds, cap 10 minutes: wait a random 0..min(10 minutes, 30 seconds × 2^n), n = number of deliveries already made - 1.
+  - At most **5 deliveries** (the first + 4 retries); if the 5th still fails, move to stream **`<stream>:dead`** (`bus:activity:dead`) with the error, delivery count, time, then ack on the main stream. Applies to broken payloads too.
+  - The backoff formula is **one shared function** `fullJitterDelay` in `packages/core/src/rules/backoff.ts`; the web (WebSocket reconnect, base 500 ms, cap 30 seconds) and the Redis adapter both call it.
+- **Reason**: a worker that is slow or stopped for a while must not silently lose reward events (trimming by count can drop unprocessed events, while by age only drops those older than 7 days; the ceiling is a memory safety net with a warning); a broken event must not be redelivered forever (hogs resources, hides real errors) but must be left where a human looks; the backoff formula has a single source instead of everyone writing their own.
+- **Cost**: a larger stream (7 days of events stay); if a consumer dies mid-processing the event is only reclaimed after at most 10 minutes (because the idle threshold of `XAUTOCLAIM` generally equals the backoff cap); events in `:dead` need someone to look and handle them by hand.
+
+## Request/approval flow for joining an `approval` xóm (project owner decided 24/10/2026)
+
+The design proposed in issue #124 (Bảo), approved as follows.
+
+- **Entity**: `JoinRequest` (table `join_requests`, written by the API), status `pending | approved | rejected | cancelled`; each xóm/person pair has only one `pending` request. A request that ends because the requester got in another way (invite, the xóm switched to `open`, self-join) becomes `cancelled` (project owner decided, no further confirmation needed).
+- **Separate request endpoint** (first version of #124: folded into `joinSpace`, returning `Member`/201 or `JoinRequest`/202). **Changed to**: `joinSpace` stays as it is, always returns `Member`/201; an `approval` xóm calling `joinSpace` gets 403. The requester uses a new operation `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, name approved by the project owner; Bảo decides details in the contract PR). Reason: no change to the return type of `joinSpace`, no need to extend the contract generator for "one operation, two response types", old clients do not meet an unfamiliar 202. The other operations as proposed: `listJoinRequests`, `getMyJoinRequest`, `resolveJoinRequest`, `cancelJoinRequest`.
+- **Resending and limits** (Bảo's proposal, accepted by the project owner for the first version): after rejection wait 24 hours before resending; at most 5 new requests per minute per person; requests **do not expire by themselves**; the rejection reason is not stored. The requester's UI shows the time waited ("đã gửi N ngày trước" (sent N days ago)) and a Cancel button so they decide; no new column needed.
+- **Pending requests on changes**: if the requester accepts a valid invite or the xóm switches to `open` and they join themselves, the request ends in the same transaction; on ban, xóm switching to `private` or being deleted it becomes `cancelled`; **no automatic bulk acceptance** when switching to `open` (changing policy is not agreeing to each waiting person).
+- **50 member limit** (`Template.maxMembers`): counts every role (owner, admin, member, guest) and applies to every way in (self-join, invite, approval); when full, 409 `quota_exceeded` (approving when full: the request stays `pending`).
+- **Follow-up work**: a separate contract PR (Bảo) merged before the code; add the operations to `05-api.md` §8, enum/notifications `join.requested`, `join.resolved` to the glossary and protocol in the same PR.
+
+## Time zone of existing xóms (project owner decided 24/10/2026)
+
+- **Question**: after adding `spaces.timezone` (nullable at first so the contract merges before the producer), xóms created earlier have the value `null`.
+- **Decided**: the producer PR fills old xóms with the owner's effective time zone (the owner's `UserSettings.timeZone`); if the owner has no time zone yet, `Asia/Ho_Chi_Minh`. Newly created xóms take the creator's effective time zone as decided in section "Days by time zone…". Turn on the time zone feature only after every xóm has been filled.
+- **Reason**: closest to the real owner; does not impose a fixed time zone that is wrong for owners in other countries.
+
+## World receives `member.left` through a separate read group per instance (project owner delegated detail decisions, 24/10/2026)
+
+- **First version** (`04-realtime.md` §13): a consumer group per app (`worker`, `world`).
+- **Changed to**: `worker` keeps one shared group (consumers share the work); world uses group `world:<instance name>`, one group per instance, so every instance receives every `member.left` and closes its own connections (removed/banned people are moved out ≤ 2 seconds, spec/01 §4.11).
+- **Reason**: within one group each event reaches only one consumer, so a shared `world` group would leave the other world instances unaware. The 30-second member check loop remains the safety net.
+- **Cost**: an instance renamed or discarded leaves an orphan group in Redis (no cleanup job yet); each new instance rereads the stream from the start once (filtering by event type, dropping `member.left` older than 60 seconds).
+
+## Scope of the first version (v1): core loop first, depth later (project owner decided 24/10/2026)
+
+- **Original**: finish all 51 P0 before beta (`01-product.md` §7, S0–S4).
+- **Changed to**: the first version contains only the 27 P0 of the core loop (walking, seeing each other, chat, calls, whiteboard, documents, focus); the other 24 P0 are done in later versions. The full list is in `01-product.md` §4.15. The project owner chose a narrower option than first proposed: **move the whole economy (ECO-01–06) and P0 gamification (GAM-01–03) to a later version**.
+- **Reason**: finishing each area completely makes a working product take long; connecting the core loop early shows the shape and corrects direction early.
+- **Unchanged**: the P0/P1/P2 priority of each feature and the acceptance criteria; everything already built that belongs to a later version stays in the code (UI not connected). This is a schedule, not dropping features.
+- **Open impact**: contract PR `JoinRequest` (#134), the rest of #113 (#133) and the wallet, fund, shop issues (#106–#108) are paused until a later version; design #124 is still kept.
+- **Cost**: v1 has no motivation to come back yet (Xu, fund, construction projects); the S3–S5 roadmap no longer matches the schedule.
+
+## First-version avatar: 6-frame idle, sitting and waving not built yet (project owner decided 02/11/2026)
+
+- **Original** (`13-avatar.md` §2–§3): `idle` 4 frames/direction, bob `[0, 0, 1, 1]`; `sit` 2 frames and `wave` 4 frames both in the sheet.
+- **Changed to**: `idle` uses all 6 frames/direction of the LimeZu sheet (columns 0–5 of rows 0–3), bob `[1, 1, 0, 0, 1, 1]` (measured from the top of the head 7,7,6,6,7,7 after changing the body shape); `sit` and `wave` for a later version, rows 8–12 of the sheet are still kept but left empty (`TODO(spec/13 §2)`).
+- **Reason**: LimeZu's idle frames already come as 6 frames, using all of them matches the original sheet and the hand edits in Sprite Lab; LimeZu has no waving sprite, sitting is not needed in the core loop yet.
+- **Cost**: there is no avatar build/draw code yet apart from the design tools (`design/avatar-*.html`, already following 6 frames), so nothing else needs fixing yet. Idle speed stays 4 frames/s so one loop is longer (1.5 seconds).
+- **Undecided**: outline colour (`#3a3a50` in the tool versus `#2a2433` in the spec).
+
+## Avatar: one merged clothing layer, a PNG pre-exported per colour variant (project owner decided 03/11/2026)
+
+- **Original** (`13-avatar.md` §4–§5, §9): separate `top`/`bottom`/`shoes` layers, `eyes` and `hair -back` with their own files, recolouring at run time by palette swap from key colours, one file per style; outline `#2a2433`.
+- **Changed to**:
+  1. One `outfit` layer merging top + bottom + shoes (one item = one set, 12 styles enabled in `design/outfits.json`). `top`/`bottom`/`shoes` are no longer separate layers in v1.
+  2. Eyes are already in the `body` layer (`body-01..03`); there is no `-back` for hair in v1.
+  3. Pre-export **one PNG per colour variant** (`assets-private/avatars/<layer>/<style>-<colour>.png`, 96×416; the ×2 version in `avatars-build/`, 192×832), no recolouring at run time. Each item's palette comes from `design/palettes/*.json` (pixel meaning codes).
+  4. The `right` rows are left empty, mirrored from the `left` rows at composition (exactly §3 `mirrorRight`). Only LimeZu's idle rows (row 1) and walk rows (row 2) are used.
+  5. A uniform outline `#3a3a50` (code `000`), matching §10; `#2a2433` in §4 item 4 is dropped.
+- **Reason**: each LimeZu top style has many fixed colour details so 4 key shades are not enough; splitting into 3 layers requires redrawing to fit each pair. Pre-exported PNGs are simpler at run time and guarantee the picture matches the hand tuning.
+- **Cost**: more files (224 sheets comprising 3 bodies, 53 outfits and the rest hair, each sheet in two sizes); no more free recolouring, adding a colour is adding a file; buying/changing trousers/shoes layers separately is not available. Every v1 item is priced 0 (the economy moved to a later version). `Look` changed to `{v:1, body, hair|null, outfit, accessory|null}` (each part `{itemKey, variant?}` exactly per §6), skin tone chosen by `body_01..03` (3 existing bodies); `13-avatar.md` §3–§9 and the glossary were rewritten accordingly (03/11/2026). The contract (`LOOK_LAYERS`, `Look`, enum `look_layer`, catalog) changed in the same batch.
+
+## `team_office`: area 2 is the event hall instead of the presentation room (project owner decided 03/11/2026)
+
+- **Original** (`12-world.md` §8.1): `area:studio` "Phòng thuyết trình" (presentation room), `zone:studio` stage · 40.
+- **Changed to**: `area:event-hall` "Phòng sự kiện" (event hall), `zone:event-hall` stage · 50, to hold events (workshops, sharing sessions, whole-xóm meetings) at a larger scale than the meeting rooms (10 and 6 people). The price of 2,000 Xu and the space level 3 condition stay.
+- **Reason**: the project owner wants an area for events, holding more people than a meeting room; 50 is the maximum of the stage (F-WLD-13) and equals `Template.maxMembers` so the whole xóm fits.
+- **Cost**: the key name `studio` changes to `event-hall`; no code or seed uses the old key yet. Noted: F-WLD-13 and `12-world.md` §9 say the stage goes up to 100 people at level 4, while `maxMembers` is 50 (total members of every role); undecided, needs the project owner to revisit.
+
+## `team_office`: area 1 is the relaxation garden instead of the rooftop (project owner decided 03/11/2026)
+
+- **Original** (`12-world.md` §8.1): `area:terrace` "Sân thượng" (rooftop) (fun), `zone:terrace-lounge` talk · 12.
+- **Changed to**: `area:garden` "Vườn thư giãn" (relaxation garden), `zone:garden` talk · 12. The price of 1,000 Xu stays.
+- **Reason**: the project owner chose the name and the garden idea to differ in function from the existing rooms (meeting, focus, coffee).
+- **Cost**: keys `terrace` and `terrace-lounge` change; no code or seed uses the old keys yet. The `friends_house` version (`area:rooftop`) is unchanged.
+
+## Status of the world spec: a draft written before there were assets (project owner decided 04/11/2026)
+
+- **What was decided**: the world specs (`12-world.md`, the world parts of `04-realtime.md`) and the catalog `packages/core/src/catalog/items.ts` (`footprint`, `walkable`, `placement`) were written **when there were no real assets yet**. They are **the best draft at that time, not the truth**. When the real assets and data (the LimeZu set, the items the project owner has placed in `design/`) diverge from them, **rely on what exists**, do not follow the letter of the spec mechanically.
+- **How to handle a divergence**: state the point of divergence with evidence from the real assets/data, propose a fix for the project owner to approve, then record it in this file. The old rule still holds: **do not silently edit the spec to match the code** and do not diverge from the spec without reporting; the difference is that the world spec is no longer considered an absolutely correct target.
+- **Reason**: following the letter of the spec had led to designing collision by tile `footprint` and `walkable`, while the real items are pieces assembled across several tiles, with wall-hung items and functional items.
+- **Cost**: readers must look at this file alongside the spec to know what changed. Every change is recorded here, so there are no hidden changes.
+
+## World collision and interaction areas (project owner decided 04/11/2026)
+
+- **Original**: `12-world.md` §2.1 (all 3 rows of the north wall block), §4.3 (`collides` per tile, `footprint` `"w,h"` per tile), §7 (item footprints), figures table (character collision box 20 × 12 px); `grid.json` carries per-tile blocking bits and item footprints.
+- **Changed to**:
+  1. **Characters walk through each other**, no person-to-person collision.
+  2. **Arbitrary collision shapes**: rectangles or polygons, in **world px (32 px/tile)**, anchored at the **bottom-left** corner of the item. An empty shape list means it can be walked through (rugs, wall-hung items).
+  3. **Collision belongs to the item (`SpaceItem`), not to each picture piece.** An item consists of one or more picture pieces (for example a meeting table is 16 pieces) and carries: the list of pieces, `collider[]` (blocks the way), `interact[]` (interaction areas, do not block). Collision shapes do not depend on what class the item is.
+  4. **Classification uses existing names**: functional or decoration is the field `function` (`null` = decoration); built into the template or bought is the flag `builtin`. The items the project owner has placed (145 objects) are `SpaceItem`s with `builtin: true` (exactly per the glossary's renaming table: `map_objects` → `space_items` with `builtin: true`). The Tiled layer `decor` is only kept for purely decorative pictures, no collision, no interaction. **Do not use `decor`, `prop`, `asset` to call items.**
+  5. **Walls hug the wall foot as drawn**; drop the "always 3 blocking rows" constraint of §2.1. Wall height is only the picture.
+  6. **Gap slipping support**: overlapping the edge of a blocking tile by at most 6 px nudges through the door.
+  7. **No sitting**: chairs are decorations or accompanying items, there is no sit action, no `SEAT` bit.
+  8. **Interaction areas in v1**: only drawn, stored and debug-drawn; behaviour does not run yet.
+  9. **The 20 × 12 px character collision box is a temporary constant**, decided after the project owner tries walking with a slider in the prototype; the final number is recorded with its reason.
+  10. **Organised by registry**: kind names (`COLLIDER_KINDS`, `INTERACT_KINDS`) are placed in a separate file `packages/protocol/src/world/collision.ts` (**not** added to `enums.ts`); each collision kind is one file in `packages/core/src/sim/collider-kinds/`, registered with one line, checked with `satisfies Record<ColliderKind, …>`. `SpaceSim` only receives a flat list of shapes + flags, does not branch on item names.
+  11. **v1 scope**: only the template's built-in items. Shop items (`items.ts`) come later, and will reference the drawn shapes.
+- **Reason**: real data shows 145 objects have only 74 distinct pictures, 133 objects are pieces cut from an unnamed sheet, and items assembled from many pieces (two meeting tables: 16 and 15 pieces) so a per-piece tile `footprint` does not describe collision correctly. There are both functional items (whiteboard, blackboard, pin board, bookshelf, computer) and decorations.
+- **Cost and undecided points**:
+  - New names must go into `00-glossary.md` in the same first PR: `collider`, `interact`, and a name for "items assembled from many pieces" (**not named yet**, awaiting the project owner's approval). Spec `12-world.md` §2.1, §4.3, §7 and the figures table are not fixed yet; fix in a `docs(spec)` PR.
+  - `SpaceSim` currently only understands tiles and the 20 × 12 box; supporting arbitrary shapes on the server is a separate PR, heavier than the drawing part.
+  - Need to decide how multi-piece items are stored, in the DB or in template data files (`02-domain.md` on the columns of `space_items` not yet read carefully).
+  - The Tiled export format has not been compared yet; will be done before finalising the schema.
+- **Ruled out**: `prop`/`props`, `asset` (the glossary forbids them for items); `ObjectDef` and `props.ts` (adds a third catalog); using `decor` for functional items (wrong meaning); attaching collision shapes to `items.ts` (fields written before there were assets).
+
+## Item occlusion order (project owner decided 30/11/2026)
+
+- **Original**: no rule yet; the prototype temporarily sorted by the bottom tile of each piece, then added a "standing beside draws the character on top" rule.
+- **Changed to**: follow Godot. Each item has `sortY` (sort line, like `y_sort_origin`), by default computed from the lowest visible bottom of the pieces, adjustable by hand. `z` is a coarse layer. Drop the "standing beside" rule.
+- **Reason**: a home-made rule easily goes wrong with oddly shaped items; Godot gives the designer the right to place the sort line per item.
+- **Cost**: the name `sortY` is not in `00-glossary.md` yet, awaiting the project owner's approval; this line must be drawn by hand for items where the automatic one does not look right.
+
+## Character collision box (project owner decided 30/11/2026)
+
+- **Original**: temporary constant 20 × 12 px (section "Collision and interaction areas", item 9).
+- **Changed to**: **28 × 14 px** at the feet.
+- **Reason**: the character is 32 px wide so a box of 20 lets the picture intrude about 6 px on each side into items and get cut off sideways; the project owner tried 28 and 32 in the prototype and chose 28 × 14 because standing against items it is not cut off and it can still slip through gaps.
+- **Cost**: only 4 px narrower than 32 px so a 1-tile door still has to rely on the 6 px gap slipping rule; need to retry once there are real collision shapes for walls and doors.
+
+
+## Circles for collision and interaction areas (project owner decided 30/11/2026)
+
+- **Original**: each shape is only `rect` or `poly`; circles in the drawing tool were saved as 24-point polygons.
+- **Changed to**: add kind `circle` (`x`, `y` is the centre, `r` is the radius, world px, origin at the item's bottom left) for both `collider` and `interact`.
+- **Reason**: a 24-point polygon is hard to edit (24 pairs of numbers), the radius drifts due to rounding; a circle needs only 3 numbers and checks "point in shape" by distance.
+- **Cost**: `packages/protocol`, `core` and `world` must handle one more shape kind; for collision, need to check the intersection of a circle with the character's foot box (28 × 14).
+
+## Collision shapes by state, walls by sprite, compact map (project owner decided 30/11/2026)
+
+- **Original**: `collider` is a list of shapes; walls block by tile; `team_office` is 40 tiles tall; an open door uses the same shape as a closed door.
+- **Changed to**:
+  1. `collider` is a map from state → shapes, always with `default`; a state without shapes uses `default` (no `openable` flag). v1 only has `open`, used for doors.
+  2. Each wall tile is an item; tiles with identical images are the same type and share shapes and `sortY`.
+  3. A door opens while the character's feet are inside `interact`.
+  4. `team_office` shrinks from 60 × 40 to 60 × 35 tiles (drop 5 empty rows, layout kept); still within the spec's range of 50–80 × 35–50.
+- **Reason**: an open door must have a passage while the door frame still blocks; outer walls are thinner than walls between two rooms so they cannot share one shape; walking down the map took too long.
+- **Cost**: state names must be registered in one place; `SpaceSim` must know how to pick shapes by state; data already placed on the 60 × 40 version must have rows shifted to match the cut map.
+- **Names decided (approved by the project owner 30/11/2026)**: `collider`, `interact`, `sortY`, `circle`; the only state is `open` in v1.
+- **Undecided**: a name for multi-piece items, where shape data is stored (template file or DB). The interaction area trigger mode was decided 02/12/2026 (section below).
+
+## Interaction area trigger modes (project owner decided 02/12/2026)
+
+- **Decided by**: the project owner, on 02/12/2026: "decided: interact auto and press".
+- **Original**: the trigger mode of interaction areas (`auto`/`press`) was not decided.
+- **Changed to**: each item has a field `trigger` for its `interact` shapes, two values, default `auto`:
+  1. `auto`: takes effect while the character's feet are inside the area (current door behaviour: opens while the feet are inside `interact`, closes once outside).
+  2. `press`: takes effect while the character's feet are inside the area **and** the player presses the interact key.
+- **Reason**: doors need `auto` right now; `press` is needed for later interactions such as sitting or opening items.
+- **Cost**: a new realtime message must be added (spec/04) before `press` can run; until then `SpaceSim` skips `press` doors (they do not open by themselves).
+
+## Source of drawing data for team_office v1: the design/ tool instead of Tiled (project owner decided 02/12/2026)
+
+- **Decided by**: the project owner, on 02/12/2026: "decided: A and 4 PRs".
+- **Original**: spec/12 §4.1 and §4.7: maps drawn with Tiled (`map.tmj`), exported to `map.json`, `maps:build` generates `grid.json` for `SpaceSim`.
+- **Changed to**: for `team_office` in v1, drawing data is taken from the files already drawn with the tools in `design/` (`world-layout.team_office.compact.json`, `collision.team_office.json`). A script (`bun run maps:build`, in `packages/world-view/scripts`) reads them and generates `render.json` for `world-view`. Data for `SpaceSim` still comes from `packages/core/src/sim/maps/team-office.data.ts` (generated from the same design files, per #141). The other templates have no map yet so are not affected; when drawing them, choose again between Tiled and the design/ tool.
+- **Reason**: `team_office` is already drawn in the design/ tool (layout, collision shapes); rebuilding it in Tiled costs effort without adding features for the first version.
+- **Cost**: for the time being there are two map data paths (design/ and Tiled in the spec); `maps:build` must read the JSON format of design/; the official storage place for the drawing data is still undecided.
+- **`world-view` build plan** (also decided 02/12/2026): 4 PRs in order: (1) package, `assets:build`, replace `map-canvas`: floor, walls, zones, camera; (2) items by `sortY`, shadows, doors by state, collision debug overlay; (3) layered characters, names and chat bubbles; (4) the `over` layer, occlusion areas, preset zoom.
+
+## Movement by tick: inputs tagged with tick numbers, drift-compensated tick scheduling (project owner decided 02/12/2026)
+
+- **Decided by**: the project owner, on 02/12/2026: "Choose C, write the proposal to change spec/04 and then implement". C is the mechanism of tagging inputs with tick numbers, chosen after trying it on a simulation page against keeping as is, a queue of one input per tick, and client-side smoothing only.
+- **Original** (spec/04 §3): `avatar:move {seq, dx, dy, dir?}`; the server queues inputs, applies at most 2 inputs each tick then steps once; 300 ms intent expiry (`INTENT_TTL_MS`); the delta carries `seq` for client reconciliation; ping once every 15 seconds; ticks scheduled with a fixed period.
+- **Changed to**:
+  1. `avatar:move {tick, dx, dy, dir?}`: `tick` is the server tick the input aims at. Remove `seq` from `avatar:move`, from the `avatars:delta` tuple and from `self.lastSeq` of the snapshot; acknowledge with the `tick` of `avatars:delta`. Bump `PROTOCOL_VERSION`.
+  2. The server keeps an input buffer by tick; each tick each avatar steps exactly once. Late inputs are dropped and counted into `late`; intent expiry counted in ticks (`INTENT_TTL_TICKS` = 4, ≈ 267 ms, not exceeding the old 300 ms); drop the rule "at most 2 inputs per tick".
+  3. The client synchronises its clock with a ping every 1 second (previously 15 seconds; the spec's message table already said 1/second), runs ahead of the server by `lead` ticks (self-adjusting by `late` and `slackMs` in `connection:pong`), reconciles by `tick`.
+  4. The server schedules ticks with drift compensation: tick n runs at `start_time + n × TICK_MS`.
+- **Reason**: the server merged inputs then stepped once, while the client replayed each input as one step, so the two sides counted different units and diverged when inputs piled up (the character slides back on stopping, overshoots). Tagging inputs with ticks makes both sides count the same unit. `setInterval` delay accumulates so real ticks are slower than 15 Hz.
+- **Cost**: breaks the contract (message, delta, snapshot); inputs later than `lead` are dropped (a short press can be lost; the client raises `lead` to reduce this); the client must synchronise its clock and keep the `lead` state; pings 15 times more frequent; a hidden tab slows timers so it must resynchronise on return.
+- **Not verified**: all earlier comparison numbers are a simple simulation, not measured on real code. `TICK_HZ` stays 15 (changing to another frequency changes all of §3).
+
+## Avatar walking speed: 5 tiles/s = 160 px/s (project owner decided 02/12/2026)
+
+- **Decided by**: the project owner, on 02/12/2026: "ok, change it to 160".
+- **Original** (spec/04 §3): 4 tiles/s = 128 px/s (proposed; diagonals normalised), i.e. 128 / 15 px per tick.
+- **Changed to**: 5 tiles/s = 160 px/s (proposed; diagonals normalised), i.e. 160 / 15 px per tick (≈ 10.67 px).
+- **Reason**: the project owner chose speed 160 when tuning the character in the design/ tool (`hitbox.speed` in `design/collision-export.team_office.json`) and found 128 too slow. This value had not been copied into the spec when the 28 × 14 foot box was decided (30/11/2026).
+- **Cost**: the character walks 25% faster; 10.67 px per tick instead of 8.53 px. Collision is checked per axis so the 28 × 14 foot box still does not pass through thin walls (confirmed by existing tests). Walk animation rhythm (10 frames/s) unchanged.
+
+## Doors animate through intermediate frames (project owner decided 02/12/2026)
+
+- **Decided by**: the project owner, on 02/12/2026: "ok, do it", after the question "why does the door only jump between closed and open without intermediate frames".
+- **Original** (spec/12 §4.3a and §7.1): a door has only the two states `default` and `open`, drawn by switching frames instantly, with no animation.
+- **Changed to**:
+  1. A door animates through the intermediate frames of the source sheet. When the door opens it runs forward from frame 0 to frame `open`; when closing it runs backward from the current frame to frame 0. A state change midway continues from the current frame in the new direction, without jumping to the start or end. Default speed 12 frames per second, a constant in a single place.
+  2. The animation is only the drawing. The collision state (`default` / `open`) and the server-side door logic stay: the view still computes door state from character feet with `syncDoors` of `@xom/core`, and collision uses that state immediately, without waiting for the animation.
+  3. The drawing data of each door type records the number of frames from frame 0 to frame `open`; `assets:build` bakes all those frames into the item's sheet so no extra files are needed at run time. Items that are not doors keep the column = state convention.
+- **Reason**: switching frames instantly looks abrupt while the artwork already has the intermediate frames.
+- **Cost**: sheets of door items are larger (one column per frame instead of two columns); the drawing data gains a frame count field; drawing only, no change to collision or server.
+
+## The character consists of three pre-coloured layers, no recolouring at run time (project owner decided 02/12/2026)
+
+- **Decided by**: the project owner, on 02/12/2026, chose option A (three pre-coloured layers) after the coordinator reported that the character set drawn in Sprite Lab does not match spec/13.
+- **Original** (spec/13 §4 to §7): eight layers `body`, `skin`, `eyes`, `hair`, `top`, `bottom`, `shoes`, `accessory`; colours changed at run time by palette swap over key colour ramps (8 skin tones, 10 hair colours, 5 iris colours, 10 fabric colours); a `Look` of eight fields; a proposed catalog of 49 items priced 40 to 200 Xu.
+- **Changed to**:
+  1. Three layers `body`, `outfit`, `hair`, drawn in that order. Each catalog item is a **style** (`body_01`, `outfit_01`, `hair_01` …); `variants` are the variant numbers that really exist on disk (`"01"`, `"02"` …); each variant is a pre-coloured sheet. No palette swap. `body` is three skin tones, with eyes in the same image and no variants; `hair` may be null (bald head); `outfit` is required.
+  2. `Look` = `{ body: { itemKey }, outfit: { itemKey, variant }, hair: { itemKey, variant } | null }`, no `v`. Change `LOOK_LAYERS`, enum `look_layer`, the type of `users.look`; `PROTOCOL_VERSION` from 2 to 3.
+  3. Files `avatars/<layer>/<layer>-XX-YY.png` (`body/body-XX.png`); the `right` rows are left empty and mirrored from the `left` rows; only rows 0, 1, 3, 4, 5, 7 have pictures, `sit` and `wave` not drawn (TODO at spec/13 §2).
+  4. Every item `price: 0`; the project owner sets prices later.
+  5. Migration `0014_avatar_look_layers`: every `users.look` not in the new shape becomes `{}` (choose the look again, like a new account); every old `wearable` item is marked `retired_at` and moved to the nearest new layer (`skin`, `eyes` to `body`; `top`, `bottom`, `shoes`, `accessory` to `outfit`) because the new enum lacks the old labels; no row of `items` and `user_items` is deleted.
+- **Reason**: figures the coordinator checked on the project owner's character set (`assets-private/avatars/`): there is no key colour ramp (279 different colours, no `#2a2433` outline), only rows 0, 1, 3, 4, 5, 7 have pictures, there are no separate shoe, trouser or accessory sheets. The eight layers and palette swap of the original cannot apply to this set.
+- **Cost**: breaks the contract (`PROTOCOL_VERSION` 3, old clients get `protocol_mismatch`); every saved look is reset; 224 sheet files instead of about 30, loaded per variant so more requests when there are many different looks; users only choose among existing variants, no free recolouring; shoes, trousers, accessories are no longer separable; `sit` and `wave` show no picture yet; old items can no longer be worn (the `items` and `user_items` rows are kept, retired).
+- **Not verified**: real display of the sheets in the scene and composition cost with many variants; loading the real sheets into `world-view` is done in a later PR.
+
+## Walls and wall-hung items sort by sortY (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, chose option A after the coordinator pointed out that the old spec §5 conflicts with the decision of 30/11/2026.
+- **Original** (spec/12 §4.2, §5): walls at fixed depth 3 ("a character never stands behind the north wall"), wall-hung items at fixed depth 4, not y-sorted.
+- **Changed to**: each wall tile is an image at depth `1000 + sortY` of the wall type (same `y` adds `x / 100000`), like items (decision of 30/11/2026 on walls by sprite type and `sortY`). Wall-hung items are drawn at the depth of the wall tile they hang on plus 0.5.
+- **Reason**: with walls at depths in the thousands, wall-hung items at depth 4 lie under every wall tile and are hidden (22 items). Option B (keep depth 4 and raise wall tiles) puts wall tiles under a character standing behind the wall, showing the character in the middle of the wall.
+- **Cost**: spec §4.2 and §5 change; wall-hung items depend on the wall tile they hang on (`wallSortY` baked into the drawing data).
+
+## Doors open only when the gates allow; the client knows zone entry permission (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, after the coordinator reported two verified bugs: the event hall door opens while the area is still locked, and the client stutters backwards at the garden door and the event hall door.
+- **Original** (spec/12 §4.3a, spec/04 §6, spec/06 row `zone_access`): an `auto` door opens when character feet are inside `interact`, asking nothing else. The client does not receive its own `zone_access` list so it predicts that everyone can enter a `private` zone; the server uses the real list, blocks and pulls back. The `zone_access` row says "deferred, not used" although world already reads this table.
+- **Changed to**:
+  1. `syncDoors` asks an ordered list of `DoorGate`s before opening a door; if the first gate refuses, the door stays closed. Gates are evaluated for each person standing in `interact`; the door opens when at least one person is allowed. Three built-in gates: area not yet unlocked, zone room-locked against outsiders, the person is not allowed into the zone (the same `decideZoneEntry` as the avatar step). The `onOpen`/`onClose` hooks run when the door state really changes and do not affect the decision. A door does not close while someone's foot box still presses on its closed shape. `press` doors still do not run.
+  2. `space:snapshot` gains an optional field `zoneAccess` (the `zoneId`s the recipient may enter) and there is a new message `zone:access_changed { zoneIds, t }` sent only to that person when the list changes. The client uses this list instead of assuming "has permission", and registers the same three gates as the server. Other people are treated by the client as members without private permission (the client does not know their permission). `PROTOCOL_VERSION` stays 3 (spec/04 §14: adding an optional field and a new message does not bump it).
+  3. The client handles `area:unlocked` to unlock an area mid-session (previously it only read `areas` of the snapshot).
+  4. spec/06: the `zone_access` row changes from "deferred" to "world reads and sends to the client".
+- **Reason**: one door-opening rule with a single place to add a new rule (a gate function, registered at the host), shared by server and client so they cannot diverge; the client knows the real permission so no backward stutter.
+- **Cost**: `syncDoors` gains a parameter; each tick the server asks a few more gates for each door with someone standing near; one more message and one optional field; the mapping from door to area and zone is inferred from map geometry (the centre of the `interact` area lies in the area's gate, the nearest zone within reach of the area) so new maps must keep doors close to their zones; the door picture in `world-view` (`DoorStates`) still only follows distance, does not use the gates yet.
+
+## Wall tiles beat characters on the same sort line (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, chose option A (change the tie rule) instead of option B (add collision shapes to the wall cap tiles).
+- **Original** (spec/12 §5): wall tile depth is `1000 + sortY`, same `y` adds `x / 100000`, so a character with feet exactly on the sort line and `x` larger than the wall tile is drawn in front of the wall.
+- **Changed to**: wall tile depth additionally gets `WALL_TIE_BUMP` = 0.05 (larger than the maximum `x` term of about 0.02, smaller than the layer step 0.1 and the wall-hung item 0.5), so at the same `y` the wall is always above characters and items.
+- **Reason**: six wall cap tiles have no collision shape on purpose (a character walks close to the wall from the north, the real collision shape is in the tile below). A character walking down onto cap tile (41,16) is covered by the wall while the feet are at y 513..543 then jumps in front of the wall when the feet stop at y 544 (exactly line 544). The other cap tiles: (0,2), (14,2), (25,2), (43,2), (17,21).
+- **Cost**: spec §5 changes one line; every wall tile beats items on the same line (items placed exactly against the wall's line); a character standing exactly on the wall's line has the body part above the feet covered by the wall.
+
+## Doors carry their area and zone constraints in the map data; the door picture follows the gates (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, after the coordinator re-reviewed the work of 03/12/2026 ("Doors open only when the gates allow").
+- **Original** (section "Doors open only when the gates allow", part "Cost"): the mapping from door to area and zone is inferred from map geometry at run time (`bindDoors`: the centre of the `interact` area lies in the area's gate, the nearest zone within reach of the area); the door picture in `world-view` (`DoorStates`) still only opens by distance.
+- **Changed to**:
+  1. `MapDoor` gains `areaKey: string | null` and `zoneKey: string | null`. The data generator tool (`scripts/gen-team-office-map.ts`, function `deriveDoorBindings` in `scripts/door-binding.ts`) infers them once from the export file with exactly the old rule and writes them into `team-office.data.ts`; it reports an error naming the door when there are two candidate areas or two candidate zones, or when a gate is within reach without containing the centre. Runtime code only reads these two fields; `bindDoors` is deleted. The zone field is named `zoneKey` (the zone's `mapKey`), not `zoneId`: at data generation time there is no zone id yet (the client uses the template id, world replaces it with the id in table `zones`), so writing an id into the data would diverge between client and server. The zone gate converts `zoneKey` into the id of the running map.
+  2. `DoorStates` in `world-view` no longer has its own door-opening rule: it reads `WorldViewSource.doorOpen(doorKey)`, and the web client answers with the door state of the client's own map (which has run `syncDoors` with the three gates for the predictor). The `onOpen`/`onClose` hooks are set at `WorldModel.doorHooks`.
+  3. World also subscribes to BusEvent `zone.configured` (read group `world:<instance name>`); when `accessChanged` is `true` it reloads the `zone_access` of people connected in that space and calls `SpaceSim.setZoneAccess`, so `zone:access_changed` is really sent.
+  4. The client converts the room id of its own avatar from the id in the snapshot (database id) to the id on the map (matched by `mapKey`) before handing it to the predictor, so a person standing in a locked room is not blocked while walking inside it.
+- **Reason**: one source of truth for "which area and zone does this door belong to" lives in the data, checkable at data generation instead of failing silently at run time; the door picture and the simulation cannot diverge; zone entry permission changing mid-session reaches the client.
+- **Cost**: the generated data gains a `doors` list and must be regenerated when the design files change; doors of new maps must have constraints (if missing, `buildTeamOfficeMap` reports an error); the drawn door state changes with the predictor's 15 times per second tick instead of every frame; only the entry permission part of the new `zone.configured` is handled (name, `privacy`, `mode` are not yet applied by world on receiving this event). Not done: declaring door constraints by hand in the `design/` tool (if the project owner wants it, that is a separate decision); api does not emit `zone.configured` yet because `PUT /zones/:zoneId/access` is still deferred.
+
+## Character foot box 26 × 14 (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, after redrawing collisions in the design tool (the export says `hitbox.w` = 26).
+- **Original**: 28 × 14 px at the feet (decision of 30/11/2026).
+- **Changed to**: **26 × 14 px** at the feet; `HITBOX_W` = 26, height stays 14.
+- **Reason**: the project owner set 26 when tuning item collisions.
+- **Cost**: every test and document mentioning 28 must follow 26; positions computed with the 28 box may differ by a few px.
+
+## English for the spec and all code-side text (project owner decided 02/12/2026 and 03/12/2026)
+
+- **Decided by**: the project owner. 02/12/2026: all code-side text is English; only `docs/` files and end-user UI strings stay Vietnamese. 03/12/2026: "the spec is written in English".
+- **Original** (`AGENTS.md`, section "Language"): the spec, documents (`spec/`, `docs/`, markdown files) and UI text are written in Vietnamese; the design HTML files in `design/` too; everything else in English.
+- **Changed to**: `spec/` is written in English. The language rule in `AGENTS.md` (itself translated to English) now reads: English everywhere (code, comments if any are allowed, READMEs and all markdown, `spec/`, config descriptions, test names, commit messages); Vietnamese only for `docs/`, end-user UI strings (including UI copy quoted in `spec/`) and the HTML design files in `design/`. The existing spec files were translated without any design change; owner quotes recorded above are translations of what was said in Vietnamese.
+- **Reason**: all code-side text is English.
+- **Cost**: teammates have to read English; open PRs that touch `spec/` will conflict with the translation.
+
+## `apps/world/src/space-runtime.ts` renamed to `space-registry.ts` (03/12/2026, PR #175)
+
+- `AGENTS.md` bans the word "runtime" in file names, so `apps/world/src/space-runtime.ts`, named in section "Code structure and naming", is now `apps/world/src/space-registry.ts`.
+
+## Knock admit time 60 s and camera key C (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026.
+- **Original**: `01-product.md` F-WLD-08 said 2 minutes to step in after being accepted (`04-realtime.md` §8 says 60 seconds, as already chosen in D11); F-MED-03 said keys M, V (`10-ui.md` §7.1 says M, C).
+- **Changed to**: 60 seconds; M toggles the mic, C toggles the camera.
+- **Reason**: remove contradictions between spec files.
+- **Cost**: none in code: `KNOCK_ADMIT_TTL_MS` is already 60 s and media shortcuts are not built yet.
+
+## Spec contradictions resolved (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, accepting the coordinator's proposals.
+- **Account deletion**: original 14 days (`01`, `02`), 7 days (`06`), "soft delete 30 days" (`05`). Now 14 days, signing in again cancels. The 30 days stay for deleted files.
+- **Access lost while inside a zone**: original `02` §2.2 moved the avatar out within 2 s, `04` §8 left people inside when a zone turned private. Now nobody is moved out; they cannot come back without permission. Cost: someone without permission keeps hearing the zone until they leave. The sim no longer evicts on access or role changes.
+- **Stopping a shared rhythm**: `02` §2.1 applies (starter, Owner/Admin, or anyone in the zone once the starter has left), not "anyone in the zone".
+- **Reserving a zone for a meetup**: `02` §2.1 applies (a member with permission to enter the zone), not Owner/Admin only.
+- **Radio and projector state**: `space_items.state` in Postgres, not Redis, so it survives a restart.
+- **`06` header**: "fix to match the code" removed; the spec stays the source of truth.
+- **Stale text**: F-GAM-05 in the sprint plan, area names in `12` §8.1, look layer count in `12` §10, and the `cozy_house` whiteboard placed in a "reading corner" that the template does not have (now the living room).
+
+## `docs/` leaves git; CI rejects new code comments (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026.
+- **Original**: `docs/` was tracked, with `docs/code/symbols.html` regenerated from JSDoc and committed.
+- **Changed to**: `docs/` is in `.gitignore`. `bun run code-map` takes file descriptions from folder READMEs. `scripts/comment-rule.test.ts` fails on a comment in any file outside `scripts/comment-baseline.txt`.
+- **Reason**: no comments in code, so the knowledge lives in READMEs; the generated and study pages do not need review in pull requests.
+- **Cost**: a fresh clone has no `docs/` (spec links into it only resolve on a machine that has the folder); open pull requests that add comments to files outside the baseline will fail CI after rebasing.
+
+## Area gate covers the whole opening in the wall line (project owner decided 03/12/2026)
+
+- **Decided by**: the project owner, on 03/12/2026, after seeing a walkable tile left beside the blocked gate of the event hall and asking that the rule hold for every door, not one case.
+- **Original**: the `gate` rect of the layout file was used as is (the door tiles).
+- **Changed to**: `scripts/gen-team-office-map.ts` extends each gate along the wall line (`scripts/gate-opening.ts`) over every adjacent tile where a foot box can still stand at one of three probe heights; it stops at the first tile that is blocked at all three, and fails when the gate would grow by more than two tiles. The layout file and the design tool are unchanged.
+- **Reason**: a locked area must be blocked across the whole opening, and the rule must come from data, not from per-door edits.
+- **Cost**: garden and event hall gates are one tile longer than the door (3 tiles instead of 2); an owner edit of the wall colliders changes the derived gate at the next generation.
+
+## The character has no `sit` and no `wave` animation (project owner decided 07/12/2026)
+
+- **Decided by**: the project owner, on 07/12/2026: these two animations are not wanted (they had said so before; the spec still listed them as P1 with a TODO).
+- **Original** (spec/13 §2, §3): `sit` (4 directions, 2 frames, 2 frames/s, on a seat tile) and `wave` (down only, 4 frames, 8 frames/s, with the emote 👋), rows 8 to 12 of the sheet, waiting for art.
+- **Changed to**: only `idle` and `walk` exist. The sheet keeps its 13 rows (192 x 832 after the build) because the art files on disk have that size; rows 8 to 12 are reserved and unused. Emotes remain icons above the head. `ANIMATIONS` and `ANIMATION_REFS` (8 refs) lose `sit` and `wave`.
+- **Reason**: the owner never wanted to draw them; a TODO that no one will do hides the real state of the spec.
+- **Cost**: an avatar never changes pose on a seat; the item `seat` property has no avatar effect until a new decision.
+
+## The server removes people from media rooms (project owner decided 07/12/2026)
+
+- **Decided by**: the project owner, 07/12/2026.
+- **Original**: a 1-hour MediaToken, and on leaving a zone only the `media:revoked` message to the client.
+- **Changed to**: the MediaToken lives 10 minutes; the world also removes the participant from the LiveKit room, revoking earlier tokens, on leaving a zone (`zone-{zoneId}`) and on losing membership (`space-{spaceId}` and the zone room the person was in).
+- **Reason**: a modified client could ignore the message and keep listening; LiveKit revocation lasts 10 minutes.
+- **Cost**: the token is renewed about every 5 minutes; an extra server API call.
+
+## Flat controls, shadows only on floating layers (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §1, §4.3, §6.1): the soft accent button has a pale gradient, an inner border and an inner highlight; outline buttons use shadow `button`; the selected segment uses shadow `xs`.
+- Decision: controls are flat (fill and border only). Shadows stay on floating layers: HUD, menu, popover, dialog, toast.
+- Reason: the keycap look breaks the flat style the owner wants for the app.
+- To follow in the implementation PR: remove tokens `shadow-button` and `shadow-button-accent` and update `packages/ui`.
+
+## Desktop dock uses 36 buttons (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2): the media control bar is 56 high with round 44 buttons everywhere.
+- Decision: on desktop the bar is 48 high with round 36 buttons, the default control height. Phones keep 56 and 44.
+- Reason: 44 looks oversized next to the other controls; it is only needed for touch. A smaller dock also covers less of the map.
+
+## One scrollbar style for the whole app (project owner decided 07/12/2026)
+
+- Original choice: the spec did not define scrollbars, so the browser default applied.
+- Decision: a thin round thumb (4 px in a 12 px transparent track, `border-strong`) everywhere; scroll areas reach the container edge so the bar never touches the content.
+- Reason: the default bar sitting against the content looks poor.
+- Amended 12/12/2026 (project owner: the scrollbar rule is for the whole app): the track is inset from the top and bottom of the container by the container's corner radius (`--xom-radius-md`), so the bar never runs past a rounded corner. Original: the bar ran the full height. Reason: on the whiteboard panels and menus the thumb stuck out of the rounded card.
+
+## Device check has one way in (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S9): a second link "Vào mà không bật camera" and a checkbox "Lần sau vào thẳng" under "Vào xóm".
+- Decision: both are removed from the screen. "Vào xóm" always works, with or without a camera; `skipPrejoin` stays a device setting changed in device settings.
+- Reason: the camera toggle on the preview already covers entering without a camera, and the extra controls clutter the screen.
+
+## Selects: ellipsis, and one width in setting rows (project owner decided 07/12/2026)
+
+- Original choice: the spec did not say how wide a select is, so each one followed its label.
+- Decision: a select shows one line and cuts a long label with an ellipsis; selects in setting rows are all 240 wide, enough for most labels.
+- Reason: different widths in a column of settings look uneven.
+
+## Failed-save toast text (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.3): "Chưa lưu được. Đã trả lại như cũ."
+- Decision: "Lưu thất bại", still with the "Thử lại" button; the change is still reverted.
+- Reason: shorter.
+
+## People panel actions are icons (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S10): the row actions are listed by their names, with no form given.
+- Decision: icon buttons with a tooltip and an `aria-label` carrying those names, on one line.
+- Reason: text buttons wrap onto a second line in a 360 wide panel.
+
+## Your own video tile has the same size (project owner decided 07/12/2026)
+
+- Original choice (`11-screens.md` S10): your own tile is first in the strip and smaller than the others.
+- Decision: it stays first and can be hidden, at the same size as the others.
+- Reason: a smaller tile makes the strip look uneven.
+- Your tile is marked by a filled `accent` "Bạn" label, not by a border: the border already means speaking, and the minimap already uses `accent` for you.
+
+## Plain CSS instead of Tailwind, Radix confirmed (project owner decided 07/12/2026)
+
+- Original choice (Platform list above, `10-ui.md` §9): Tailwind v4 mapping the semantic tokens through `@theme inline`; Radix UI primitives only proposed.
+- Decision: no Tailwind. Styles are CSS files using the `--xom-*` tokens: CSS Modules (`*.module.css`) in `apps/web`, a stylesheet per component with `xom-` prefixed classes in `packages/ui`. Radix UI primitives are used for dialog, menu, tooltip, tabs, select and switch.
+- Reason: tokens and shared components already keep the UI consistent; Tailwind adds a second naming layer to map and keep in step, and means rewriting working code. Radix is unrelated to styling and supplies keyboard behaviour, focus handling and ARIA.
+- Cost: more CSS files and class names to choose; CSS Modules keep names from colliding.
+
+## Owner/Admin may only rename a room; the mode is fixed by the template (project owner decided 07/12/2026)
+
+- **Decided by**: the project owner, 07/12/2026.
+- **Original** (spec/01 F-ADM-04, spec/05 `PATCH /spaces/:spaceId/zones/:zoneId`, spec/04 "Renaming and zone settings"): Owner/Admin change a zone's name, privacy and mode; a change to `quiet` sends a new `media:granted` with `canPublish: false`.
+- **Changed to**: Owner/Admin may only rename a room. Changing the mode is dropped for good; the mode stays fixed by the map template. Changing `privacy` stays postponed (decision of 23/10/2026). `media:revoked.reason` loses `mode_changed`. The `talk`, `quiet` and `stage` behaviour and F-WLD-13 are unchanged.
+- **Reason**: the owner does not want the mode of a room to be editable.
+- **Cost**: a xóm cannot turn a talking room into a quiet one or the reverse; a different mode needs a different template zone.
+
+## Notices are one short phrase (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §3, `11-screens.md` S2, S7, S8, S20): errors say what happened and what to do next, so several notices were two sentences.
+- Decision: a notice is one short phrase; the next step is a button or action, not a second sentence. S2: "Mở email để đăng nhập" with the countdown on the send button, "Email không hợp lệ", "Xác minh thất bại" + "Thử lại", toast "Đã đăng nhập: <email>" + "Đăng xuất". S7: "Xóm đã sẵn sàng". S8: "Lời mời đã hết hạn". S20: "Xóm đang gặp sự cố" + "Thử lại".
+- Reason: long notices are tiring to read.
+
+## Theme switch in the top bar (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §8, `11-screens.md` common frame): the theme is chosen only in account settings.
+- Decision: the top bar also has a theme switch (light, dark, follow system) that saves the same account setting.
+- Reason: the setting was hard to find.
+
+## The lobby chip shows only the name (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2, `11-screens.md` S10 room chip): outside rooms the chip reads "Sảnh · nói chuyện khi lại gần".
+- Decision: it reads "Sảnh".
+- Reason: shorter; the hint is not needed.
+
+## The room chip drops the mode and people count (project owner decided 07/12/2026)
+
+- Original choice (`10-ui.md` §6.2, `11-screens.md` S10): the room chip shows the room name, mode and number of people.
+- Decision: it shows the room name and the lock switch; the mode label and the people count are removed.
+- Reason: explanatory labels the owner does not want; the People panel already lists who is there.
+
+## Zones are not drawn on the map (project owner decided 07/12/2026)
+
+- Original choice (`12-world.md`, map indicators table): zone name labels at every zoom level, and a tint with an outline around each zone.
+- Decision: the map shows no zone outline, tint or name. The room name stays in the room chip.
+- Reason: the outlines and corner names clutter the map.
+- Cost: the lock state of a zone is no longer shown on the map by the label; the lock switch in the room chip and the door show it.
+
+## Character names above the head, in the HUD font (project owner decided 07/12/2026)
+
+- Original choice (`12-world.md` indicators table): names under the feet; the canvas text used the system font.
+- Decision: names are drawn above the head in the same font as the HUD (`font.sans`), medium weight, no outline. Names are DOM elements laid over the canvas and positioned from the camera each frame, so the text is rendered by the browser; speech bubbles stay in the canvas and sit above the name.
+- Reason: the name was blurry, in a different font from the HUD, and was easy to miss under the feet.
+
+## Minimum camera zoom 0.5 (project owner decided 07/12/2026)
+
+- Original choice: presets down to 0.375 and 0.25 plus the fit-the-map zoom (`spec/12-world.md` §3.1), giving an overview where avatars become dots.
+- Decision: the camera never zooms out below 0.5 (16 px/tile). The 0.375 and 0.25 presets are removed and the fit-the-map zoom is offered only when it is 0.5 or larger.
+- Reason: the overview shrinks the map to a small picture in the middle of the screen, which is not useful.
+
+## Room chip lock switch without a visible label (project owner decided 07/12/2026)
+
+- Original choice: the room chip showed the text "Khoá phòng" next to the switch (`spec/10-ui.md` §6).
+- Decision: padlock icon and switch only. The label stays as the switch's accessible name.
+- Reason: the text made the chip crowded and cut the zone name.
+
+## Shared zones cannot be locked (project owner decided 07/12/2026)
+
+- Original choice: any `open` zone could be locked by a member standing in it (`spec/02-domain.md` §2, `zone.lock`).
+- Decision: the coffee corner (`pantry`) and the quiet corners (`focus`, `quiet-corner`) are shared spaces and cannot be locked. The server refuses `zone:lock` there with `forbidden` and the room chip shows no lock switch.
+- Reason: they are common spaces everyone must be able to enter.
+
+## Textareas are not resizable (project owner decided 07/12/2026)
+
+- Original choice: textareas could be resized vertically (`resize: vertical`).
+- Decision: fixed size, no resize handle; long text scrolls inside the box.
+- Reason: dragging the handle breaks the layout.
+
+## Template cards: club house suits line (project owner decided 07/12/2026)
+
+- Original choice: the Nhà CLB card read "Câu lạc bộ, cộng đồng, buổi chia sẻ 30–40 người" (`spec/12-world.md` §8).
+- Decision: the line reads "Câu lạc bộ, cộng đồng". Templates that are not available yet show their name and the "Hợp với" line only; rooms and size appear once the template is available.
+- Reason: the headcount promises something the template is not ready to deliver.
+
+## Label of the `unlisted` visibility: "Giới hạn" (project owner decided 07/12/2026)
+
+- Original choice: the label "Chỉ ai có link" (`spec/00-glossary.md`, `spec/02-domain.md` §2), with the design reading "Không liệt kê".
+- Decision: the label is "Giới hạn" and its hint reads "Không hiện trong Khám phá. Ai có link của xóm đều vào được."
+- Reason: "Chỉ ai có link" read as if the system had to know who holds the link.
+
+## Theme choice "Hệ thống" and narrower menus (project owner decided 07/12/2026)
+
+- Original choice: the theme choices read Sáng / Tối / Theo hệ thống and menus were at least 220 px wide.
+- Decision: the third theme choice reads "Hệ thống", in the top-bar menu and in S18. Menus are at least 160 px wide (token `size.menu-min-width`).
+- Reason: shorter labels and a menu that fits its content.
+
+## Names on the map at mid zoom stay a bool (project owner decided 07/12/2026)
+
+- Original choice: `spec/02-domain.md` §6.3 listed a future three-level `display.showNamesAtMidZoom` (`all` · `following` · `none`), and `spec/11-screens.md` S18 showed Mọi người / Bạn bè / Không ai.
+- Decision: two choices only, "Hiển thị" (`true`) and "Không hiện" (`false`). The `following` level is dropped, the contract stays a bool.
+- Reason: friends-only names add nothing the zone rule does not already cover.
+
+## Reduced motion is a three-choice control (project owner decided 07/12/2026)
+
+- Original choice: S18 showed "Giảm chuyển động" as one switch, but `reducedMotion` has three values (`system` · `on` · `off`, `spec/02-domain.md` §6.3).
+- Decision: a three-choice control "Bật" / "Tắt" / "Hệ thống". "Hệ thống" follows the browser's `prefers-reduced-motion`.
+- Reason: a switch could never return the setting to `system`.
+
+## Space creation rate limit and Idempotency-Key cleanup (project owner decided 08/12/2026)
+
+- Original choice: `spec/05-api.md` §6 did not say whether a 400 counts toward `POST /spaces` (5/day/user); `spec/06-data.md` said `idempotency_keys` are deleted after 24 hours without naming who deletes them, and `spec/03-architecture.md` §5 gave the table to the api only.
+- **`POST /spaces` (5/day/user)**: a new request counts even when it ends in 400; only a request with the same user, `Idempotency-Key`, `operationId` and body as one already processed is free. The replay still returns the old response after the limit is reached. Reason: bad requests must not get around the limit on creating spaces, and a safe retry must not count twice.
+- **Cleanup of `idempotency_keys`**: worker may only DELETE rows whose `created_at` is older than 24 hours; api still INSERTs the reservation and UPDATEs the response. The delete lives in the same service, `packages/services/src/shared/idempotency.ts`. Reason: retention is enforced without moving write ownership away from the existing service.
+- **Schedule**: worker runs once at startup and then sweeps hourly with BullMQ; a row can live for almost 25 hours. The repeated job is stored in Redis, so a restarted worker keeps the schedule.
+
+## Elevation and stairs, full version (project owner decided 08/12/2026)
+
+- Original choice: `spec/12-world.md` described one flat plane.
+- Decision: avatars have `(x, y, elevation)`; several elevations may overlap at one point; only stairs change elevation; the data is generic. Rules in `spec/12-world.md` §3.2.
+- Approved together: people on different elevations still see, hear and chat as before; items can be used only on the same elevation; a click on overlapping elevations goes to the topmost visible one; no visual lift. Stage speaking rights (F-WLD-13) are not part of this work.
+- Not chosen: raised areas without overlap, with the elevation derived from the position.
+- Reason: stages, bridges and balconies need to work from data, including walking under a raised surface.
+- Cost: movement, path finding, protocol, saved position, draw order and the design tool all gain a dimension.
+
+## Zoom presets limited to 2, 1 and 0.5 (project owner decided 08/12/2026)
+
+- Original choice: presets 2, 1.5, 1, 0.75, 0.625, 0.5 plus a fit-the-map zoom; screens under 480 px started at 0.75 (`spec/12-world.md` §3.1).
+- Decision: only 2, 1 and 0.5 remain. The fit-the-map zoom is removed and screens under 480 px start at 0.5. The minimap button "Xem toàn cảnh" goes to 0.5.
+- Reason: the art is 32 px per tile, so only whole ratios (2, 1, 0.5) keep every pixel the same size; the other zooms make pixels uneven and blurry.
+
+## Minimum zoom 1: no zoom below the art size (project owner decided 08/12/2026)
+
+- Original choice: presets 2, 1, 0.5 (decision of the same day), then linear filtering at 0.5.
+- Decision: the presets are 2 and 1 only; the minimum zoom is 1 and it is the default on every screen size. The minimap no longer has a "Xem toàn cảnh" button and the Z shortcut for overview is removed; the minimap shows the whole map.
+- Reason: at 0.5 nearest filtering drops every other pixel, so 1 px lines come out thick in some places and thin in others. Linear filtering at 0.5 fixed objects and characters but washed out the colours of the GPU tile layers (tested), and no other cheap fix exists (mipmaps need power-of-two textures).
+
+## Hide the HUD (project owner decided 08/12/2026)
+
+- Original choice: the spec had no way to hide the HUD; only the minimap "can be hidden".
+- Decision: key H or "Ẩn giao diện" in the dock "…" menu hides the space card, room chip, video strip, account cluster and minimap. The dock, the side panel and notices (door, knock, connection) stay. The choice is stored per device (`xom.hud.hidden`).
+- Reason: players want a clean view of the map.
+
+## Interact key E and press interactions (project owner decided 08/12/2026)
+
+- Original choice: the interact key was X (`spec/10-ui.md` §7.1) and `press` triggers were only drawn and stored, never run.
+- Decision: the interact key is **E**. `press` runs for three kinds of items of `team_office`: the whiteboards of both meeting rooms (`ItemFunction` `whiteboard`), the camera (`recorder`) and the bookshelf of meeting room A (`shelf`). When the character's feet are inside the `interact` area the HUD shows a hint beside the character; with several items nearby it lists up to 3, nearest first (distance from the feet to the area centre), and E uses the nearest while a click uses any row. The data generator keeps items that have an `interact` area even without a collider. What each item does, and the realtime message for it, stay for a later feature (`TODO(spec/12 §4.3a)`).
+- Reason: E is the usual interact key and leaves X free; a hint with a short list tells players what is reachable without guessing.
+
+## Whiteboard library: Excalidraw instead of tldraw (project owner decided 08/12/2026)
+
+- Original choice: the whiteboard (F-COL-01, `CollabDoc` `kind: 'board'`) is drawn with tldraw, synced through Yjs and Hocuspocus (`spec/01-product.md` §4.4, `spec/11-screens.md` S11, `spec/00-glossary.md` `Board`, and the "Collab" line of the stack decision above).
+- Decision: the whiteboard is drawn with **Excalidraw** (`@excalidraw/excalidraw`, MIT). The server side does not change: `apps/collab` still syncs and stores a Yjs document in `collab_docs` through Hocuspocus. The F-COL-01 acceptance criteria stay as they are (10 people drawing, strokes on other machines ≤ 300 ms, offline work that merges without losing strokes, unchanged after reopening).
+- Reason: the tldraw SDK needs a paid license key to run in production (trial, hobby for non-commercial use, or commercial with a yearly fee). The project owner has no license and will not buy one.
+- Checked on 08/12/2026: `@excalidraw/excalidraw` 0.18.1 (21/04/2026), MIT, active repository, React 17 to 19 as peers (the web app uses React 19). Its host API has what S11 needs: `collaborators` (named cursors with colour), `onPointerUpdate`, `updateScene` with `captureUpdate: NEVER` for remote changes, `viewModeEnabled` for guests and phones.
+- Cost: Excalidraw has no official Yjs binding (its own collaboration uses Socket.IO). The community package `y-excalidraw` (MIT, one maintainer, last commit 10/12/2024) has peer `@excalidraw/excalidraw ^0.17.6`, which does not match 0.18; its fork `@mizuka/y-excalidraw` (2.0.13, peer `^0.18.0`) has one maintainer and no review. Sync is per element, not per property: two people changing the same element at once keep one version; strokes are separate elements, so none is lost. How the binding is built (own thin binding following `y-excalidraw`, or a pinned dependency after a review) is decided in the web work for F-COL-01, not here; either way the document in `collab_docs` is the Yjs state the binding writes.
+- Unchanged: Hocuspocus, Yjs, `collab_docs`, the document name `space/{spaceId}/board/{spaceItemId}`, Tiptap for notes, and S11 states (syncing, offline, view only).
+
+## Pathfinding bound raised from 50 ms to 100 ms (project owner decided 08/12/2026)
+
+- Original choice: `spec/01-product.md` F-WLD-02 said pathfinding on a destination click takes at most 50 ms.
+- Decision: the bound is 100 ms; the test measures the worst target of the team_office map (best of 5 runs per target).
+- Reason: on the shared CI runner the same code measures between 29 and 66 ms, so a 50 ms bound failed the build at random. Measured on a developer laptop the worst case is about 25 ms, and a click that takes 100 ms is still not noticeable.
+- Cost: a real slowdown between 50 and 100 ms is no longer caught by the test.
+
+## Empty xóm list in the left column (project owner decided 08/12/2026)
+
+- Original choice: the empty list showed "Bạn chưa ở trong xóm nào" with a button (`spec/10-ui.md`, component table: empty state = illustration + 1 sentence + 1 button).
+- Decision: the sentence is "Chưa có xóm"; the action is the same "+ Tạo xóm" row the list shows when it has xóms, not a separate button.
+- Reason: the create action stays in one place and looks the same in both states.
+
+## Wider steps between the dark theme surfaces (project owner decided 08/12/2026)
+
+- Original choice (dark): `bg` #0E0E10, `bg-subtle` #141417, `surface` #1A1A1E, `surface-raised` #222227, `border` / `border-strong` #2B2B31 / #43434B, `border-control` #6E6E78, `text-subtle` #8E8E98.
+- Decision: #0C0C0E, #16161A, #212127, #2C2C33, #36363E / #4C4C56, #767680, #9696A0. The light theme and the HUD cards do not change.
+- Reason: the four surface levels looked the same on screen; `text-subtle` and `border-control` are lighter to keep their contrast on the new surfaces.
+
+## Names and chat bubbles are HTML over the canvas (project owner decided 08/12/2026)
+
+- Original choice: `spec/12-world.md` §6 drew every map indicator in Phaser.
+- Decision: character names and chat bubbles are HTML elements placed over the canvas by the world view; the other indicators stay in Phaser.
+- Reason: text drawn in the canvas looks blurred on high density screens; the owner asked for bubbles to be as sharp as names.
+
+## Longer chat bubbles on the map (project owner decided 08/12/2026)
+
+- Original choice: at most 2 lines (`spec/10-ui.md`), built as 90 characters and 180 px wide.
+- Decision: at most 3 lines, 120 characters, 200 px wide. The zoomed-out bubble stays 1 line; the 4 second lifetime does not change.
+- Reason: ordinary sentences were cut off.
+
+## Destination marker for click-to-walk (project owner decided 08/12/2026)
+
+- Original choice: the route was shown as faint dots only.
+- Decision: four corners in the accent colour (no circle) frame the spot where the walk will stop (the clicked point, or the nearest reachable spot); they close in when set and then pulse until arrival. Reduced motion keeps it still.
+- Reason: the clicked destination was hard to see.
+
+## Chat channel "Tin riêng" is renamed "Trực tiếp" (project owner decided 08/12/2026)
+
+- Original choice: the third chat channel was labelled "Tin riêng" (`spec/10-ui.md`, `spec/11-screens.md`).
+- Decision: the label is "Trực tiếp" (Direct messages), and the "Cả xóm" channel is labelled "Xóm". The glossary's meaning does not change.
+- Reason: the owner preferred this wording.
+
+## Theme switch also in the in-xóm HUD (project owner decided 08/12/2026)
+
+- Original choice: the theme could only be changed outside a xóm (top bar) or in Settings → Giao diện; the in-xóm cluster had wallet, bell and profile photo.
+- Decision: the account cluster in a xóm gets the same Sáng / Tối / Hệ thống switch, between the wallet chip and the bell.
+- Reason: the owner could not change the theme while inside a xóm.
+
+## Profile tab "Đồ đã có" is renamed "Bộ sưu tập" (project owner decided 08/12/2026)
+
+- Original choice: the third profile tab (S5) was labelled "Đồ đã có" (Owned items).
+- Decision: the label is "Bộ sưu tập" (Collection). Its content does not change.
+- Reason: the owner preferred this wording.
+
+## Names on the map are cut with an ellipsis (project owner decided 08/12/2026)
+
+- Original choice: the name above a character was never cut, so a long display name ran across the map.
+- Decision: the name is at most 180 px wide and ends with an ellipsis when it does not fit.
+- Reason: a long name covered the surroundings.
+
+## Your own name on the map is highlighted (project owner decided 08/12/2026)
+
+- Original choice: every name above a character looked the same.
+- Decision: your own name is bold, in `accent-soft-text` on an `accent-soft` pill; other names keep the plain text colour. Names and chat bubbles on the map always use the light theme colours, in both themes.
+- Reason: to tell which character is you, including in screenshots.
+
+## An invalid look is rejected without saving (project owner decided 08/12/2026)
+
+- Original choice: `spec/13-avatar.md` §6: "If wrong, replace with the default of that layer and return an error."
+- Decision: `PUT /me/look` returns an error and writes nothing. Reading a stored look still replaces a wrong layer with that layer's default.
+- Reason: a rejected request that still changes the user's outfit is confusing, and reading already repairs a broken stored look.
+- Cost: saving no longer cleans a broken stored value by itself.
+
+## Elevation changes the draw order only under a bridge (project owner decided 08/12/2026)
+
+- Original choice: `spec/12-world.md` §3.2: "The draw order puts a higher elevation above a lower one, then sorts by `y`."
+- Decision: the order is by `y`; a higher elevation is drawn above a lower one only on a floor that has walkable room under it.
+- Reason: an avatar standing on the ground in front of the stage had its head covered by the podium on the stage.
+
+## Diện mạo tabs are "Bộ sưu tập" and "Cửa hàng" (project owner decided 08/12/2026)
+
+- Original choice: "Đồ của tôi" (My items) and "Cửa hàng đồ mặc" (Wearables shop).
+- Decision: "Bộ sưu tập" (Collection, the same label as on the profile) and "Cửa hàng" (Shop).
+- Reason: shorter labels, and one name for owned items across screens.
+
+## The character stands at the right of the profile header (project owner decided 08/12/2026)
+
+- Original choice: `spec/11-screens.md` S5: "The character portrait appears next to the photo."
+- Decision: the whole character, with no frame, stands at the right side of the header card. The follow and message buttons move under the counts.
+- Reason: photo and portrait side by side compete with each other, and a portrait box crops the character.
+
+## Explore cards get a "Tham gia" button (project owner decided 09/12/2026)
+
+- Original choice: `spec/11-screens.md` S6 listed "Theo dõi" and "Vào xem" on each xóm card, with no way to join from Explore.
+- Decision: a card shows "Tham gia" next to "Vào xem" to a non-member of an `open` xóm. A member sees "Vào xóm". An `approval` xóm shows "Cần được duyệt" and "Vào xem" until join requests exist (#134). "Theo dõi" is left out of v1 (follow is outside the v1 scope).
+- Reason: `POST /spaces/:spaceId/members` (#120) lets anyone join a public or unlisted `open` xóm, and Explore is where people find one.
+
+## Whiteboard connection permission and `CollabDoc` data (project owner decided 09/12/2026)
+
+- **Decided by**: the project owner, on 09/12/2026, answering #212 and #237.
+- **Original**: `spec/03` said `apps/collab` "handles no permissions beyond checking the token on connection", while `spec/05` §2 said "verified with JWKS + space permission"; the two passages disagreed. `spec/05` §8 had `POST /spaces/:spaceId/collab-docs` (`createCollabDoc`), but only apps/collab may write `collab_docs` (`spec/03`), and `CollabDoc` has `title` and `zoneId` that the table does not.
+- **Changed to**: apps/collab checks the token (JWKS) and reads the member's role once on connection (a guest is view only), with no per-message check. It listens to `member.left` on the EventBus and closes that person's connections, because F-ADM-05 asks that a removed member loses access within 2 seconds. `createCollabDoc` is removed; a whiteboard document exists when its `space_items` row (function `whiteboard`) exists, and apps/collab creates the `collab_docs` row on the first save. `title` and `zoneId` of `CollabDoc` are read from `space_items` (api reads only). `text_preview` stays empty until the web decides how Excalidraw maps onto Yjs.
+- **Reason**: one reading of the two passages, a removed member cannot keep editing, and no new column or second writer of `collab_docs` is needed.
+- **Cost**: the `member.left` link needs #133 (it publishes the event); `createCollabDoc` must leave `packages/protocol` in a small contract pull request.
+
+## Xóm time zone contract: staged rollout (project owner approved in the review of #126)
+
+- On 23/10/2026, nhhoang4075 approved `Space.joinPolicy`/`Space.timezone` as optional and `spaces.timezone` as nullable in the contract PR that merges before its producer. No fake time zone is assigned; the producer fills new and old xóms before the feature is turned on, following the decision on filling existing xóms above.
+- **Pending time zone columns** (approved by nhhoang4075 on 08/12/2026, comment on #126). **Original**: `spec/06-data.md` listed only `timezone` and `timezone_changed_at` on `spaces`. **Changed to**: `pending_timezone` and `timezone_effective_at` in the same migration, with a CHECK that both are null or both are set; `timezone` stays the effective time zone and `timezone_changed_at` is the latest change request. The two pending fields are not added to the DTO yet. **Reason**: a change takes effect at the next 00:00 in the old time zone (`02-domain.md` §6.5), so the chosen time zone and that moment must be stored until then.
+- **Time zone name list** (changed by nhhoang4075 on 24/10/2026, second review of #126, commit `9b262d8`). **Original**: accept exactly the spelling of `Intl.supportedValuesOf("timeZone")`, plus `UTC`. **Changed to**: a fixed list kept in the repo (`packages/protocol/src/timezones.ts`, generated by `bun run --filter @xom/protocol gen:timezones` from tzdata's `zone.tab`) plus `UTC`, matched exactly: no lowercase spelling, and aliases only through the table in the next point. Names are only ever added to the list, never removed, because `Space.timezone` in responses is checked against it. **Reason**: the result of `Intl` changes with the OS and the ICU version (on macOS `Asia/Saigon` is valid and `Asia/Ho_Chi_Minh` is rejected, Linux the opposite), so the spec's default time zone was rejected on macOS while Linux CI did not catch it; `Intl.DateTimeFormat` cannot be used either, because ECMA-402 compares names case-insensitively.
+- **One time zone schema with an alias table** (decided by nhhoang4075 in the review of #126 on 30/11/2026; where the table lives decided on 08/12/2026, comment on #126). **Original**: `Space.timezone` had its own schema with no alias, `UserSettings.timeZone` was any string of 1 to 64 characters, and the 30/11 review put the alias table in `packages/core`. **Changed to**: one schema, `TimeZone` in `packages/protocol/src/primitives.ts`, for both `UserSettings.timeZone` and `Space.timezone`. The alias table `TIMEZONE_ALIASES` sits next to `TIMEZONES` in `packages/protocol/src/timezones.ts` and starts with `Asia/Saigon` → `Asia/Ho_Chi_Minh` and `Europe/Kiev` → `Europe/Kyiv`. A request takes a canonical name or an alias and the canonical name is what gets stored; an unknown name returns 400. **Reason**: #128 copies the owner's `UserSettings.timeZone` into `Space.timezone`, so both must use the same list; the table cannot live in `core` because `core` depends on `protocol`.
+- **Stored `UserSettings.timeZone` on read** (decided by nhhoang4075 on 08/12/2026, comment on #126). **Original**: `services/users/settings.ts` accepted any name `Intl.DateTimeFormat` took (lowercase spellings and names that only exist on some machines included) and returned the stored text unchanged. **Changed to**: on read the stored value is matched without regard to letter case and an alias becomes its canonical name (`asia/tokyo` → `Asia/Tokyo`); when nothing matches, `Asia/Ho_Chi_Minh` is used. The strict check applies to requests only. **Reason**: rows saved under the old check would otherwise make `UserSettings` responses fail the strict schema.
+- **Old `Intl` names and the web list** (decided by nhhoang4075 on 08/12/2026, comment on #126, option A). **Original**: `TIMEZONE_ALIASES` held only `Asia/Saigon` and `Europe/Kiev`, and the web settings page listed `Intl.supportedValuesOf("timeZone")` (445 names, 26 of them outside `TIMEZONES`, which a PATCH rejects). **Changed to**: the alias table also maps the old names `Intl` lists to their canonical names (`Africa/Asmera`, `America/Buenos_Aires`, `America/Catamarca`, `America/Cordoba`, `America/Jujuy`, `America/Mendoza`, `America/Coral_Harbour`, `America/Godthab`, `America/Indianapolis`, `America/Louisville`, `Asia/Calcutta`, `Asia/Katmandu`, `Asia/Rangoon`, `Atlantic/Faeroe`, `Pacific/Enderbury`, `Pacific/Ponape`, `Pacific/Truk`); `Etc/GMT±n` gets no alias and reads as the default. The web settings list is `TIMEZONES` from `@xom/protocol`. **Reason**: a user who saved `Asia/Calcutta` would otherwise be moved to `Asia/Ho_Chi_Minh` without notice, and the web must only offer names the server accepts.
+
+## The incoming quality "Tiết kiệm dữ liệu" is labelled "Tiết kiệm" (project owner decided 09/12/2026)
+
+- Original choice: `spec/01-product.md` F-MED-06 and `spec/11-screens.md` (Device settings): receive "Tự động/Tiết kiệm dữ liệu/Chỉ âm thanh" (Auto/Data saver/Audio only).
+- Decision: the label is "Tiết kiệm" (Saver). The stored value `data_saver` stays and the contract does not change.
+- Reason: the same label as "Tiết kiệm" of the outgoing quality.
+
+## The first Railway deployment uses a separate database `xom_dev` (project owner decided 09/12/2026)
+
+- Original choice: keep the data of the first Railway deployment in a schema `dev` of the shared Postgres service (`DATABASE_SCHEMA=dev`).
+- Decision: the first Railway deployment keeps its data in a separate database `xom_dev` inside the shared Postgres service, so production data never mixes with it.
+- Reason: schema `dev` was considered and rejected because the existing migrations hard-code the public schema.
+
+## A video meeting screen is added as S11b (project owner decided 09/12/2026)
+
+- Original choice: `spec/11-screens.md` only listed a "video grid view" as an overlay (HUD table) and a "Xem lưới" button on the video strip; there was no screen for it, and the whole overlay row said the video strip shrinks into a corner column.
+- Decision: a screen S11b with a Grid and a Spotlight layout, at most nine tiles per page with pagination, a centred last row for an odd count, and the video strip hidden while it is open (the grid replaces it). The mock is in `design/ui-screens.html` (boards "S11b").
+- Reason: the strip of 6 small tiles is not enough for a meeting; the whiteboard has its own screen and the video meeting needs one too.
+
+## The video meeting screen has no "alone" text and ends above the dock (project owner decided 09/12/2026)
+
+- Original choice: S11b showed "Chưa có ai khác trong phòng" under your tile when you were alone, and the overlay ran down to the screen edge behind the dock.
+- Decision: no text when you are alone, only your own tile; the overlay ends above the dock instead of sharing its edge.
+- Reason: the text added noise, and the overlay edge and the dock edge overlapped and looked broken.
+
+## In the video meeting screen you can pick who is the main tile (project owner decided 09/12/2026)
+
+- Original choice: Tâm điểm always showed the speaker (or the first other person) as the main tile.
+- Decision: clicking a tile in the side column, or in the grid, pins that person as the main tile; clicking the main tile removes the pin.
+- Reason: you want to look at a chosen person, for example yourself or someone who is quiet.
+
+## The economy is scheduled after the v1 core loop, in three phases (project owner decided 10/12/2026)
+
+- **Original** (decision of 24/10/2026): the whole economy (ECO-01–06) and P0 gamification (GAM-01–03) were moved to a later version, not scheduled; the wallet, fund and shop issues (#106–#108) were paused.
+- **Changed to**: the economy is scheduled right after the v1 core loop, in three phases (`01-product.md` §4.15): A earning (ECO-01, ECO-02 from gatherings and whiteboard contributions, GAM-02), B fund (ECO-03, ECO-06, GAM-01), C shop up to 500 Xu (ECO-04). Voting (ECO-05) and so the purchase of items above 500 Xu, construction projects (GAM-03), ECO-07–09 and every P1/P2 of ECO and GAM stay in later versions.
+- **Scope of the phases**: logic only (worker, services, REST endpoints, realtime messages). The web screens of the economy (wallet chip and page, fund panel, shop) are not part of them; the project owner builds them later. A pull request that mixes both is split: the logic is accepted, the screen waits (for example the `/me/wallet` page of #262).
+- **Reason**: most of the core loop is built, and the economy foundation already exists in `main` (pure rules in `packages/core`, tables, `grantReward`, `purchaseSpaceItem`, contracts); what is missing is the worker consumers, the write endpoints and the UI.
+- **Unchanged**: the P0/P1/P2 priority and the acceptance criteria of every feature; a feature that enters a phase is done completely according to its acceptance criteria.
+- **Cost**: until F-FOC-01 emits `focus.ended` the main source of Xu (focus) is missing, so early on Xu comes only from gatherings and whiteboard contributions. The remaining v1 work (document cabinet, space settings, realtime chat and focus in world, issue #105) is not finished yet and runs in parallel.
+- **Still open** (not decided here): the reply of a purchase above 500 Xu before voting exists (the contract says `202 vote_required` with a vote); the numbers marked "proposed" in `02-domain.md` §3 stay as written until real data suggests a change.
+
+## Idempotency-Key on Xu operations: two layers (project owner decided 10/12/2026)
+
+- **Original** (`05-api.md` §5, `06-data.md` §2): Xu operations stored the key only in `ledger_entries.idempotency_key`; table `idempotency_keys` was for other operations.
+- **Problem found**: the ledger has no place for the body hash or the `operationId`, so for a Xu endpoint the spec's own rows could not be met (same key with a different body or endpoint gives 409, a resend returns the exact old response, a missing key gives 400). The key was also global and raw: another user, or a key shaped like a worker reward key (`gathering:…`), could collide with it.
+- **Changed to**: every endpoint with an `Idempotency-Key` goes through the shared `idempotency_keys` flow (reserve before running, store the response in the same transaction). Xu operations also write the ledger key as `{operationId}:{userId}:{key}` in that transaction. The ledger key stays UNIQUE and permanent; worker rewards keep using only the ledger key derived from the BusEvent.
+- **Reason**: the table is cleaned after 24 hours, so the ledger key is the only guard against a second charge on a late resend, and the table gives all endpoints the same behaviour.
+- **Cost**: one more row per Xu request, in the same transaction; no migration.
+
+## Editing a xóm: open points of #128 (project owner decided 10/12/2026)
+
+nhhoang4075 approved the seven points Bảo raised on #128 (comment on #128, 10/12/2026). The spec (`02-domain.md` §2.3 and §6.5, `05-api.md` `PATCH /spaces/:spaceId`) did not state them.
+
+- **Creator's time zone that is not a known name.** Original: not stated. Decision: match it with `matchTimeZone` (letter case ignored, alias to canonical name) first; only when nothing matches use `Asia/Ho_Chi_Minh`. Never store a value that would make a response fail. Reason: same reading rule as `UserSettings.timeZone`.
+- **`joinPolicy: approval`.** Original: allowed by the contract. Decision: 400 `validation_failed` (`field: joinPolicy`) with `TODO(spec/02 §2.3)` until the join request flow (#124) is built. Reason: that flow is not in v1, and a xóm nobody can join must not be possible.
+- **`joinPolicy` on a `private` xóm** (stored as private, or set to private in the same request): 400 `validation_failed`. Reason: private xóms are invite only (`02-domain.md` §2.3).
+- **Time zone edge cases.** Sending the value already chosen changes nothing and is not counted. Going back to the effective time zone while another one is pending cancels the pending one and counts as a change. A xóm with no time zone takes the requested one at once.
+- **Pending to effective.** Original: not stated. Decision: computed on read (once `timezone_effective_at` has passed, `Space.timezone` is the new one), saved by the next write of the row; no worker job. Every reader uses the one function `effectiveSpaceTimezone`. Reason: no extra job for a value that is cheap to compute.
+- **`photoKey`.** Same rules as the profile photo: at most 2 MB, `image/webp`, must exist in the object store, the old object is deleted after the change. The endpoint that hands out an upload URL for xóm photos is separate work.
+- **`spaces.timezone` NOT NULL.** Left to a later PR; this one only fills existing xóms (`0017_backfill_space_timezone`).
+
+## Document cabinet: restore and search in v1 (project owner decided 09/12/2026)
+
+- **Original:** F-FIL-01 lists "search by name" and F-FIL-04 "can be restored within 30 days (Owner/Admin)", but `05-api.md` had no operation for either.
+- **Decision** (nhhoang4075, comment on #114, 09/12/2026): both are P0 in v1, so a small contract PR adds them before the service. `restoreFile` is `POST /files/:fileId/restore` for owner/admin; it answers 409 `conflict` when the file is not deleted and 404 `not_found` once 30 days have passed. `listSpaceFiles` gets `q`: the name contains it, letter case ignored.
+- **Trash list** (proposed by Bảo in the contract PR, approved by nhhoang4075 on 10/12/2026, comment on #268): `listSpaceFiles` gets `deleted=true`, the trash (files deleted within the last 30 days), owner/admin only, so they can find what to restore without a new endpoint.
+- **Reason:** both features are in the v1 scope; the contract comes before the code.
+
+## CollabDoc carries the template object key (coordinator, by the owner's delegation, 11/12/2026)
+
+- **Original** (`05-api.md` `GET /spaces/:spaceId/collab-docs`): `CollabDoc` had `spaceItemId`, `zoneId` and `title`, with no way to tell which object on the map a board belongs to.
+- **Changed to**: `CollabDoc.templateObjectKey: string | null`, read from `space_items.template_object_key` (`null` for a bought whiteboard). Additive, no breaking change.
+- **Reason**: the web must match a whiteboard on the map to its board to open it (issue #280).
+- **Decided by**: the coordinator, under the owner's delegation for this issue.
+
+## Built-in SpaceItems of the templates (project owner decided 11/12/2026)
+
+Issue #280: `createSpace` created no `space_items`, so no whiteboard had a board. The project owner approved the coordinator's three proposals on 11/12/2026.
+
+- **team_office template objects follow the drawn map.** Original data: the named `items` of `design/world-layout.team_office.compact.json` had `meeting-a-whiteboard` at tile (6,3) and `meeting-b-note-board` (`note_board`) at (19,3), while the drawn whiteboards (`item_09`, anchor bottom-left at px (224,128) and (608,128), so tiles (7,3) and (19,3)) are the two objects the web lets players use. Decision: `meeting-a-whiteboard` at (7,3) and `meeting-b-whiteboard` (`whiteboard`, no longer a `note_board`) at (19,3), zones `meeting-a` and `meeting-b`. Reason: the data must name the objects players see, so each drawn whiteboard has one board.
+- **Cabinet and calendar use the design file positions for now.** Original data: `lobby-cabinet` (30,1) and `lobby-calendar` (36,1), neither drawn on the map, and (36,1) is next to the entrance door. Decision: create their rows at those positions now (spec/12 §4.5 requires them); drawing them and fixing their positions is later work. Reason: the document cabinet and calendar features need the rows; the position can change later without a new key.
+- **club_house, class_hall and cozy_house stay without built-in items** until they have a drawn map, with `TODO(spec/12 §4.5)` and issue #285. Original: spec/12 §4.5 requires them in every template. Reason: those templates still use the test map geometry, so there is no object to place.
+
+## Whiteboard Library per xóm (project owner decided 12/12/2026)
+
+- **Original:** the web kept the Excalidraw Library in the browser (localStorage), so every member had a different Library and nothing was shared.
+- **Changed to:** one list per xóm, stored by api in the table `whiteboard_libraries` (one row per space: `items` jsonb, `version`, `updated_by`, `updated_at`) and exposed as `GET` and `PUT /spaces/:spaceId/whiteboard-library`. Read by any member or guest; written by owner/admin/member (`collabAccess`, a guest is view only). `PUT` is a compare-and-set on `version` (`baseVersion`): a mismatch is 409 `conflict` and changes nothing. There is no server-side merge: the client merges by item id and retries. At most 200 items, request body at most 1 MiB.
+- **Reason:** every member sees the same shapes on every whiteboard of the xóm.
+- **Rejected, option A:** a second Yjs document on apps/collab. It needs a new `collab_docs` kind and more authorisation code in the collab server for what is a small, rarely edited list.
+
+## Whiteboard pages per xóm (project owner decided 12/12/2026)
+
+Issue #297 (F-COL-07).
+
+- **Original:** each `whiteboard` SpaceItem had exactly one drawing, the doc `space/{spaceId}/board/{spaceItemId}`. A drawing could not be kept apart from its whiteboard, and could not be opened on another whiteboard.
+- **Changed to:** a drawing is a **page** that belongs to the xóm (`BoardPage`, table `board_pages`, at most 30 per xóm, proposed number). A whiteboard (`Board`) shows one page at a time through `space_items.board_page_id` (nullable, unique). The doc name keeps its shape, `space/{spaceId}/board/{boardPageId}`. Existing boards become pages with `id` = their old `spaceItemId`, so no doc is renamed or copied.
+- **One page, one Board.** A page is on at most one Board. A page someone has open is *in use* and cannot be moved to another Board; a page nobody has open can be shown on this Board (the Board that held it is left with no page). "In use" is decided by the server: apps/collab counts the connections to the doc and api asks it (internal call), the client never decides. Two simultaneous attempts: one wins (decision in one transaction), the other gets 409 `conflict`.
+- **Duplicate.** Any page can be duplicated, also one in use: an independent copy named `<name> (bản sao)`, kept in the xóm and shown nowhere until someone shows it. apps/collab copies `yjs_state` because it is the only writer of `collab_docs`.
+- **Permissions.** Owner, admin and member create, rename, delete, duplicate and show pages; a guest only looks (`collabAccess`). Deleting a page is final (the UI asks first) and is refused while the page is in use.
+- **Details left to the implementer (inside this design):** a Board with no page creates an empty page when someone first opens it (counts toward the 30; at the limit it offers choosing or duplicating only); exact error codes and field names.
+- **Channel api to collab (project owner chose option A, 12/12/2026):** the internal calls (count the connections to a page doc, copy a drawing, delete the drawing of a deleted page) are HTTP routes under `/internal/` on the collab server, guarded by a shared secret in the `x-collab-internal-secret` header (`COLLAB_INTERNAL_SECRET`, compared in constant time). Collab refuses every internal call when the variable is not set; api (`COLLAB_INTERNAL_URL` + `COLLAB_INTERNAL_SECRET`) treats a page as in use when either is missing, on a timeout (3 s) or on any error. Part of "Details left to the implementer".
+- **"In use" means opened by someone other than the caller** (found by the UI testing, 12/12/2026): the caller is always connected to the page of the Board they are looking at, so counting their own connections made every `PUT` answer 409. The api asks collab for the distinct user ids on the doc and ignores the caller; several tabs of one user are one person. `inUse` in `GET /spaces/:spaceId/board-pages` is also read for the viewer. Part of "Details left to the implementer".
+- **UI:** the page picker inside the whiteboard overlay was tried by the owner as a demo on 12/12/2026 and approved ("ok rồi, làm tiếp"); the final screen is in `spec/11-screens.md` S11.
+- **Reason:** the owner wants to keep what is drawn and open it later from any meeting room; two rooms must not edit one page at the same time.
+- **Rejected:** opening one page on several Boards at once (Yjs would merge it, but two rooms would draw over each other unaware); a "take it" button that moves a page that is in use (it would change a Board under people who are drawing).
+
+## Overlay close button is icon-only (project owner decided 12/12/2026)
+
+- **Original:** the whiteboard and the video grid overlays closed with a button labelled "Đóng (Esc)" (`11-screens.md` S11, S11b).
+- **Changed to:** an icon button (X) with `aria-label="Đóng"` and the tooltip "Đóng" with the key Esc; no text label.
+- **Reason:** the label took space in the top bar and the X already says it; the tooltip keeps the shortcut visible.
+
+## Joining a shared rhythm starts a focus session (project owner decided 12/12/2026)
+
+- **Original:** `04-realtime.md` §10 said the shared rhythm and the focus session are independent, so joining a rhythm does not start a session. `02-domain.md` §4.2 ("Joining midway ... starts a session with the zone's rhythm"), `11-screens.md` L7 step 2 and the setting "joining a shared rhythm: ask every time / always join / never join" all say joining starts a session.
+- **Changed to:** the three agree and `04-realtime.md` §10 is corrected to match them: joining starts a focus session that follows the zone's cycle when the person has none; an existing session takes the zone's rhythm and keeps its id. The server never joins anyone by itself; the setting decides whether the web sends `rhythm:join`.
+- **Reason:** three places and a user setting already assume it, and the line in `04` was marked proposed.
+- **Also confirmed, no spec change:** starting a focus session from another tab or xóm ends the old one with `replaced` (`02-domain.md` §4.1, `04-realtime.md` §10); `focus_active` is only for a start request on a session that is already running in the same tab.
+
+## Chat mentions (project owner decided 12/12/2026)
+
+- **Original:** ChatMessage text could contain a readable `@name`, but messages, stored rows and `chat.sent` had no mention data.
+- **Changed to:** `chat:send` accepts `mentions`, an array of up to 10 user IDs; omission means `[]` while the web is built. The server removes duplicates, the sender and nonmembers, and in a private zone removes anyone without permission to enter. Nonempty DM mentions and 11 submitted IDs get `validation_failed`. Text keeps the readable `@name`; validated IDs are authoritative. The IDs are stored in `chat_messages.mentions` and returned by `RtChatMessage` and all REST chat history DTOs. The content-free `chat.sent` event carries the validated IDs so the worker can create `mention` notifications. The worker remains the only creator of notifications and respects existing notification settings.
+- **Reason:** a readable name alone cannot identify a member reliably or create an accurate notification; server validation prevents a client from naming nonmembers or private-zone outsiders. The optional send field lets the existing web client continue to send chat until its mention UI is ready.
+
+## Chat @all (project owner requested 12/12/2026)
+
+- **Original:** chat supported per-user `mentions` only.
+- **Changed to:** `chat:send` gains optional `mentionAll`, default `false`; `RtChatMessage`, REST `ChatMessageDto`, `chat.sent` and `chat_messages.mention_all` carry the value. Only Owner/Admin may set it to `true` in space and zone channels; a member or guest gets `forbidden`, and a DM with `mentionAll: true` gets `validation_failed`. The audience is everyone who can see the message: all members in the space channel or people standing in the zone in the zone channel. The worker fans out notifications from `chat.sent` and applies existing notification settings.
+- **Reason:** groups need a way to notify the full audience when needed; limiting @all to Owner/Admin avoids spam to everyone.
+
+## Shared spaces on public profiles (coordinator decided 12/12/2026)
+
+- **Original:** the profile response had no shared-space list. The feature brief asked for current shared spaces and an empty list for a blocked pair.
+- **Changed to:** `Profile.sharedSpaces` lists current spaces where both the viewer and profile user are members, ordered by the viewer's `space_members.created_at` descending; `lastVisitedAt` is null because membership has no visit timestamp. It is empty for anonymous viewers, the profile owner, or when no space is shared. Removed and banned memberships are excluded. User-block filtering is deferred until block support exists; `sharedSpaces` is not filtered by `privacy.dmFrom`, which remains enforced by the DM send path (`checkDm`).
+- **Reason:** main has no user-block table or check, so adding one here would introduce a separate feature and data model. The membership list is sufficient to select the space used to route a DM; message sending still checks the recipient's configured DM audience.
+
+## Unstuck (project owner requested 12/12/2026)
+
+- **Before:** an avatar stuck in a doorway had no way out.
+- **Changed to:** the client sends `avatar:unstuck` with a `clientMsgId` and no coordinates. The server selects a free position from `Map.spawns` in the unlocked lobby, outside every zone, and on a different tile when multiple positions exist. The spawn picker must reject blocked and occupied positions. The server clears buffered inputs and the active intent; the new position appears in the normal delta. Leaving a zone uses the ordinary exit path so zone notifications, media revocation and visit facts are preserved. Limit to one request per 10 seconds per user and per space, plus the per-connection message limit.
+- **Reason:** an avatar was trapped in a doorway with no recovery action; the server must choose the destination and preserve the same zone-exit effects as walking out.
+
+## Locked rooms have no Owner/Admin bypass (project owner decided 12/12/2026)
+
+- **Original:** `02-domain.md` §2.2 let Owner/Admin walk straight into a locked zone with a notice. The shared door could open for an allowed avatar near it while another person outside remained blocked by the zone boundary.
+- **Changed to:** Owner/Admin ask to enter like anyone else; accepted requests and event passes keep their existing entry rule. Someone inside a locked zone must send `zone:unlock` before leaving. Owner/Admin may unlock from outside with `zone:unlock {zoneId}`; without `zoneId`, the message targets the sender's current zone. `via: admin` remains in `ZONE_ENTRY_KINDS` only for old rows; new entries do not produce it. The shared door stays open while any avatar's foot box overlaps its closed collider, then closes after all overlapping avatars clear and no nearby person passes its gates.
+- **Reason:** the project owner said the privileged path was excessive and could create more bugs. A shared door state lets one avatar open the door for people who remain blocked by the zone entry rule.
+- **Coordinator clarification (12/12/2026):** add optional `zoneId` to `zone:unlock`; outside Owner/Admin may target a zone, while a person without that role is rejected with `forbidden`. Omitting `zoneId` keeps current-zone behavior. Accepted requests and event passes continue to allow entry. Keep the shared door's overlap safety hold and close after the avatar clears.
+
+## Locked zones unlock when nobody inside can unlock them (project owner nhhoang4075 decided 12/12/2026)
+
+- **Original** (`02-domain.md` §4.3 and `04-realtime.md` §8): a locked zone unlocks automatically only when the last person leaves (`zone:unlocked {reason: emptied, byUserId: null}`), including disconnection over 2 minutes.
+- **Problem found**: a guest cannot unlock (`zone.unlock` is allowed to Owner/Admin or a member in the zone). If the member who locked a zone disconnects for over 2 minutes while a guest remains, the zone stays locked and nobody inside can unlock it.
+- **Changed to**: a locked zone also unlocks within the same ≤ 2 s tick when people remain inside but none may unlock it (all remaining occupants are guests/visitors). It sends `zone:unlocked {reason: no_unlocker, byUserId: null}`. Owner/Admin occupants count as able to unlock. Pending knock requests are cancelled as for `emptied`; an empty zone continues to use `reason: emptied`.
+- **Reason**: a guest should not have to wait for Owner/Admin when nobody inside can unlock the zone.
+
+## The locked-door hint has no visible text (project owner nhhoang4075 decided 12/12/2026)
+
+- **Original** (`11-screens.md` Lock room row): when someone inside stands at the door of a locked room the card shows the text "Phòng đang khoá. Mở khoá để ra" next to the padlock icon and the unlock button.
+- **Changed to**: the card shows only the padlock icon and the "Mở khoá" button. The sentence stays as the card's accessible name (screen readers), not as visible text.
+- **Reason**: the project owner found the visible sentence too long; the icon and the button are enough.
+
+## Read profile photos from the private object store (project owner decided 12/12/2026)
+
+- **Original:** `spec/06-data.md` defines private object storage and signed reads, but `spec/05-api.md` had no photo read endpoint; the web built public file URLs from `photoKey`.
+- **Changed to:** add public `GET /photos/*key`, accept only exact user profile photo keys, and redirect to `ObjectStore.presignGet` with a 1-hour expiry and `Cache-Control: public, max-age=1800`. No database read is needed for user photos.
+- **Space photos:** the route returns 404 for space photo keys. `02-domain.md` §2.3 restricts private space visibility to members and invitees, while an `<img>` request cannot send the in-memory Bearer token and a public cached redirect cannot verify membership. The code leaves `TODO(spec/02 §2.3)` until an image authorization flow is decided.
+- **Reason:** a private R2 bucket needs the API to issue signed reads; user profile photos are public, but private space photos must follow space visibility.
+
+## Table tennis: manual serve, timed smash, spin, ball height and rally (project owner approved 12/12/2026)
+
+- **Original:** the casual table tennis of #319–#321 serves automatically after one second, returns the ball at one speed, and has no ball height.
+- **Decided** (#329, written by BienKieu1411 and built by Bảo; the project owner approved it on #332, 12/12/2026): the server serves with `table_tennis:swing` or after 5 seconds with `spin = 0`; a swing opens a 240 ms window with a 350 ms cooldown; a covered ball is always returned, a swing in the sweet spot (`|offset| <= 0.75`) smashes 38% faster (at most 124 units per tick) on a lower arc, the edge adds 15%; spin curves the ball by 2.8 per tick and a sideline multiplies it by -0.5; the ball has a height `z` with one bounce on the opponent's half (62% restitution) reported in `lastBounce`; `rally` counts returns and raises the speed by 2 per return up to 94. `TableTennisMatch` gains `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and `swingSeq` per player. Because #354 brought the earlier table-tennis contract to `main` at v4, this change in serve behavior and the required match fields bump `PROTOCOL_VERSION` to 5 under spec/04 §14.
+- **Gravity, different from the issue (also approved 12/12/2026):** #329 gives a constant `GRAVITY = 14` per tick and a peak height of about 180. Those two numbers cannot both hold, because a shot flies 13 to 35 ticks and a gravity of 14 would lift the ball to more than 1,000 units. Each shot therefore takes the gravity that gives its apex (150 for a normal shot, 70 for a smash) over its flight time, so the arc always clears the net, lands once on the opponent's half, and stays under 180.
+- **Web (#330, approved by the project owner on 12/12/2026 and built in #334):** Space, Up or W swing (a held Left/Right adds a spin of ±0.6); on touch a flick up of 24 px within 180 ms swings with spin = sideways distance / 80, a tap serves, and touch devices get a 44 px swing button; the ball is lifted by up to 22 px with its height, over a shadow on the table; a ring marks each bounce; a chip shows the rally from 3 returns. The ±0.6 key spin is not in the issue.
+- **Reason:** the game feels flat with a single speed and an automatic serve; timing and spin give it depth without punishing new players (a missed timing still returns the ball).
+
+## Document cabinet: a permission action for restore (project owner approved 12/12/2026)
+
+- **Original:** §4.9 of `02-domain.md` says Owner/Admin can restore a soft-deleted file within 30 days, and `05-api.md` gives `restoreFile` and `listSpaceFiles?deleted=true` to owner/admin. The permission table, whose action codes must match `PERMISSION_ACTIONS`, has no action for it.
+- **Decision** (proposed by Bảo in #316, approved by nhhoang4075 on 12/12/2026): add `file.restore` (Owner ✅, Admin ✅, Member ❌, Guest ❌) to the table and to `PERMISSION_ACTIONS`; `restoreFile` and the trash list check it.
+- **Reason:** the rule is already in §4.9; only the table row is missing. Reusing `file.hide` would give the same people but a name that says something else, and the two could drift apart later.
+
+## Document cabinet: the worker purges expired files (job requested in the #316 review; project owner approved the files writer exception 12/12/2026)
+
+- **Original:** `06-data.md` §6 says a worker job deletes the object and the row of files soft-deleted more than 30 days ago and of uploads left without `completed_at` for more than 24 hours, while §2 and `03-architecture.md` §5 named only api as the writer of `files`.
+- **Changed to:** the #316 review asked for that job in `apps/worker/src/jobs/`. The worker is a second writer of `files` for that delete only, through `packages/services/src/files/file-cleanup.ts`, listed with the other exceptions in 06 §3 and 03 §5.
+- **Who decided:** Job requested in the #316 review; the project owner approved the files writer exception on 12/12/2026.
+- **Reason:** without the job, expired rows count against the space quota forever and their objects stay in R2.
