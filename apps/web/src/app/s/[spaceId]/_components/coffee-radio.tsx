@@ -6,8 +6,19 @@ import { Music, Radio } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
-import { radioDrift, radioGain, radioOffset } from "#src/lib/world/radio-playback.ts";
+import { radioDrift, radioErrorText, radioGain, radioOffset } from "#src/lib/world/radio-playback.ts";
 import styles from "./coffee-radio.module.css";
+import {
+  COFFEE_RADIO_VIDEO_ID,
+  createRadioPlayer,
+  loadYouTubeApi,
+  type YouTubePlayer,
+  YT_BUFFERING,
+  YT_PLAYING,
+} from "./youtube-player.ts";
+
+const SEEK_DRIFT_SECONDS = 1.5;
+const AUTOPLAY_WAIT_MS = 2000;
 
 export function CoffeeRadio({
   model,
@@ -20,11 +31,13 @@ export function CoffeeRadio({
 }) {
   const [settings] = useDeviceSettings();
   const [blocked, setBlocked] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState<number | "load" | null>(null);
   const [audible, setAudible] = useState(false);
-  const audio = useRef<HTMLAudioElement>(null);
+  const [ready, setReady] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const player = useRef<YouTubePlayer | null>(null);
   const marker = useRef<HTMLSpanElement>(null);
-  const playPending = useRef(false);
+  const playRequestedAt = useRef<number | null>(null);
   const item = model.coffeeRadio;
   const state = item?.state;
   const startedAt =
@@ -32,6 +45,7 @@ export function CoffeeRadio({
       ? state.startedAt
       : null;
   const sourceVolume = state?.function === "radio" ? state.volume : 0;
+  const on = startedAt !== null;
 
   useEffect(() => {
     if (!item) return;
@@ -53,15 +67,45 @@ export function CoffeeRadio({
   }, [connected, item, viewRef]);
 
   useEffect(() => {
-    if (startedAt === null) return;
-    const player = audio.current;
-    return () => player?.pause();
-  }, [startedAt]);
+    const videoId = COFFEE_RADIO_VIDEO_ID;
+    const element = host.current;
+    if (!on || !videoId || !element) return;
+    let active = true;
+    let created: YouTubePlayer | null = null;
+    setError(null);
+    setBlocked(false);
+    loadYouTubeApi()
+      .then((api) => {
+        if (!active) return;
+        created = createRadioPlayer(api, element, videoId, {
+          onReady: () => {
+            if (!active) return;
+            player.current = created;
+            setReady(true);
+          },
+          onError: (event) => {
+            if (active) setError(event.data);
+          },
+        });
+      })
+      .catch(() => {
+        if (active) setError("load");
+      });
+    return () => {
+      active = false;
+      created?.destroy();
+      player.current = null;
+      playRequestedAt.current = null;
+      element.replaceChildren();
+      setReady(false);
+    };
+  }, [on]);
 
   useEffect(() => {
-    const player = audio.current;
-    if (!player || !item || startedAt === null || failed) return;
-    let active = true;
+    if (!item || startedAt === null) {
+      setAudible(false);
+      return;
+    }
     const update = () => {
       const avatar = model.self;
       const distance = avatar
@@ -71,41 +115,57 @@ export function CoffeeRadio({
             elevation: model.elevationOf(avatar),
           })
         : Infinity;
-      const volume = radioGain(distance, sourceVolume, settings.volume, settings.radioVolume);
-      setAudible(volume > 0);
-      player.muted = volume === 0;
-      player.volume = volume;
-      if (
-        volume === 0 ||
-        !model.clock.hasOffset ||
-        !Number.isFinite(player.duration) ||
-        player.duration <= 0
-      ) {
-        player.pause();
+      const level = Math.round(
+        radioGain(distance, sourceVolume, settings.volume, settings.radioVolume) * 100,
+      );
+      setAudible(level > 0);
+      const yt = ready ? player.current : null;
+      if (!yt || error !== null) return;
+      const playerState = yt.getPlayerState();
+      if (level === 0 || !model.clock.hasOffset) {
+        if (playerState === YT_PLAYING || playerState === YT_BUFFERING) yt.pauseVideo();
+        playRequestedAt.current = null;
         return;
       }
-      const target = radioOffset(model.clock.serverNow(performance.now()), startedAt, player.duration);
-      if (player.paused || radioDrift(player.currentTime, target, player.duration) > 0.25)
-        player.currentTime = target;
-      if (player.paused && !blocked && !playPending.current) {
-        playPending.current = true;
-        void player
-          .play()
-          .catch(() => {
-            if (active) setBlocked(true);
-          })
-          .finally(() => {
-            playPending.current = false;
-          });
+      yt.unMute();
+      yt.setVolume(level);
+      const duration = yt.getDuration();
+      if (duration > 0) {
+        const target = radioOffset(model.clock.serverNow(performance.now()), startedAt, duration);
+        const moving = playerState === YT_PLAYING || playerState === YT_BUFFERING;
+        if (
+          !moving ||
+          (playerState === YT_PLAYING &&
+            radioDrift(yt.getCurrentTime(), target, duration) > SEEK_DRIFT_SECONDS)
+        )
+          yt.seekTo(target, true);
+      }
+      if (playerState === YT_PLAYING) {
+        playRequestedAt.current = null;
+        return;
+      }
+      if (blocked) return;
+      const now = Date.now();
+      if (playRequestedAt.current === null) {
+        playRequestedAt.current = now;
+        yt.playVideo();
+      } else if (playerState !== YT_BUFFERING && now - playRequestedAt.current > AUTOPLAY_WAIT_MS) {
+        setBlocked(true);
       }
     };
     update();
-    const timer = setInterval(update, 150);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [blocked, failed, item, model, settings.radioVolume, settings.volume, sourceVolume, startedAt]);
+    const timer = setInterval(update, 250);
+    return () => clearInterval(timer);
+  }, [blocked, error, item, model, ready, settings.radioVolume, settings.volume, sourceVolume, startedAt]);
+
+  const notice =
+    !on || !audible
+      ? null
+      : !COFFEE_RADIO_VIDEO_ID
+        ? "Radio chưa có link nhạc"
+        : error !== null
+          ? radioErrorText(error)
+          : null;
 
   return (
     <>
@@ -114,36 +174,27 @@ export function CoffeeRadio({
           {startedAt === null ? <Radio size={18} /> : <Music size={18} />}
         </span>
       ) : null}
-      {startedAt !== null ? (
-        <audio
-          key={startedAt}
-          ref={audio}
-          src="/audio/coffee-lofi.wav"
-          loop
-          preload="auto"
-          onLoadStart={() => setFailed(false)}
-          onError={() => setFailed(true)}
-        >
-          <track kind="captions" src="/audio/coffee-lofi.vtt" srcLang="vi" label="Tiếng Việt" />
-        </audio>
-      ) : null}
-      {startedAt !== null && audible && blocked && !failed ? (
+      <div
+        ref={host}
+        className={styles.player}
+        hidden={!on || !audible || !COFFEE_RADIO_VIDEO_ID || error !== null}
+      />
+      {on && audible && blocked && error === null && COFFEE_RADIO_VIDEO_ID ? (
         <button
           type="button"
           className={styles.enable}
           onClick={() => {
-            void audio.current
-              ?.play()
-              .then(() => setBlocked(false))
-              .catch(() => setBlocked(true));
+            playRequestedAt.current = Date.now();
+            player.current?.playVideo();
+            setBlocked(false);
           }}
         >
           Bật âm thanh
         </button>
       ) : null}
-      {startedAt !== null && audible && failed ? (
+      {notice ? (
         <span className={styles.enable} role="status">
-          Không tải được nhạc
+          {notice}
         </span>
       ) : null}
     </>
