@@ -336,6 +336,20 @@ describe("world model", () => {
     ]);
   });
 
+  test("pending chat keeps mention-all through rejection, retry and ack", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    m.addPendingChat("cid-55555555", "space", "họp nhé", 50, [], true);
+    m.apply(
+      { type: "message:rejected", clientMsgId: "cid-55555555", refType: "chat:send", code: "rate_limited" },
+      51,
+    );
+    expect(m.retryPendingChat("cid-55555555", "cid-66666666", 60)).toBe(true);
+    expect(m.pendingChat).toMatchObject([{ clientMsgId: "cid-66666666", mentionAll: true }]);
+    m.apply({ type: "message:acked", clientMsgId: "cid-66666666", refId: "m6", t: 65 }, 65);
+    expect(m.chat.find((c) => c.chatMessageId === "m6")?.mentionAll).toBe(true);
+  });
+
   test("estimatedServerNow uses pong clock offset once measured", () => {
     const m = new WorldModel();
     expect(m.estimatedServerNow(1000, 9999)).toBe(9999);

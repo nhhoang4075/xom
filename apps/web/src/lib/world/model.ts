@@ -608,7 +608,8 @@ export class WorldModel {
             senderId: pending.senderId,
             toUserId: null,
             text: pending.text,
-            mentions: [],
+            mentions: [...pending.mentions],
+            mentionAll: pending.mentionAll,
             fileId: null,
             t: msg.t,
           });
