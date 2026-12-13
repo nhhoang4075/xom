@@ -28,6 +28,7 @@ import {
 } from "#src/lib/world/change-position-state.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
+import { focusChip, focusStartError, focusSummary } from "#src/lib/world/focus-state.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
@@ -43,6 +44,7 @@ import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
 import { DoorNotice } from "./_components/hud/door-notice.tsx";
+import { FocusCheckCard } from "./_components/hud/focus-check-card.tsx";
 import { HudFrame } from "./_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
 import { Minimap } from "./_components/hud/minimap.tsx";
@@ -197,6 +199,35 @@ export default function SpacePage() {
     setChangePositionCooldownUntilMs(nextUntil);
     setNow(Date.now());
   }, []);
+  const focusPending = useRef<{ clientMsgId: string; type: "focus:start" | "focus:stop" } | null>(null);
+  const [focusWaiting, setFocusWaiting] = useState(false);
+  const sendFocus = useCallback(
+    (type: "focus:start" | "focus:stop") => {
+      if (focusPending.current) return;
+      const clientMsgId = crypto.randomUUID();
+      // TODO(spec/01 F-FOC-04): the rhythm picker (25/5, 50/10) waits for the owner's OK; a personal session starts as free.
+      const sent = clientRef.current?.send(
+        type === "focus:start" ? { type, clientMsgId, rhythm: "free" } : { type, clientMsgId },
+      );
+      if (!sent) {
+        toast.info("Mất kết nối, thử lại sau ít giây nhé");
+        return;
+      }
+      focusPending.current = { clientMsgId, type };
+      setFocusWaiting(true);
+    },
+    [toast],
+  );
+  const answerFocusCheck = useCallback(() => {
+    const check = model.focus.answerCheck();
+    if (check)
+      clientRef.current?.send({
+        type: "focus:confirm",
+        focusSessionId: check.focusSessionId,
+        checkId: check.checkId,
+      });
+    setNow(Date.now());
+  }, [model]);
   const changePosition = useCallback(() => {
     if (changePositionClientMsgId.current) return;
     if (Date.now() < changePositionCooldownUntilMsRef.current) return;
@@ -310,6 +341,22 @@ export default function SpacePage() {
           );
         }
         if (msg.type === "chat:removed" && msg.channel === "dm") dmStore.remove(msg.chatMessageId);
+        if (msg.type === "space:snapshot" && focusPending.current) {
+          focusPending.current = null;
+          setFocusWaiting(false);
+        }
+        if (
+          (msg.type === "message:acked" || msg.type === "message:rejected") &&
+          msg.clientMsgId !== undefined &&
+          msg.clientMsgId === focusPending.current?.clientMsgId
+        ) {
+          const pending = focusPending.current;
+          focusPending.current = null;
+          setFocusWaiting(false);
+          if (msg.type === "message:rejected" && pending.type === "focus:start")
+            toastRef.current.info(focusStartError(msg.code));
+        }
+        if (msg.type === "focus:ended" && msg.reason !== "replaced") toastRef.current.info(focusSummary(msg));
         if (msg.type === "notification:created") {
           cacheNotificationCreated(queryClient, msg);
           const notification = notificationViewFromCreated(msg.notification);
@@ -469,6 +516,15 @@ export default function SpacePage() {
   const knocksForMe = model.knocks.filter((k) => k.zoneId === zoneId && k.expiresAt > now - 1000);
   const myKnock = model.myKnock;
   const myKnockZone = myKnock ? model.zones.get(myKnock.zoneId) : undefined;
+  const serverNow = model.clock.hasOffset ? model.clock.serverNow(performance.now()) : now;
+  const focusSession = model.focus.session;
+  const focusRhythmZone = focusSession?.zoneRhythmZoneId
+    ? model.zones.get(focusSession.zoneRhythmZoneId)
+    : undefined;
+  const focusChipView = focusSession
+    ? focusChip(focusSession, focusRhythmZone?.zoneRhythm ?? null, serverNow)
+    : null;
+  const focusCheck = model.focus.pendingCheck(serverNow);
   const preserveChangePositionDialog =
     changePositionOpen && changePositionError === CHANGE_POSITION_CONNECTION_ERROR;
 
@@ -584,6 +640,7 @@ export default function SpacePage() {
                   onAnswer={(userId, accept) => clientRef.current?.answerKnock(userId, accept)}
                 />
               ) : null}
+              {focusCheck ? <FocusCheckCard shortcuts={canUseMediaKeys} onAnswer={answerFocusCheck} /> : null}
               <DoorNotice
                 inZone={!!zone}
                 blocked={blocked}
@@ -613,6 +670,10 @@ export default function SpacePage() {
               changePositionWaiting={changePositionWaiting}
               changePositionError={changePositionError}
               changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
+              focusChip={focusChipView}
+              focusWaiting={focusWaiting}
+              onStartFocus={() => sendFocus("focus:start")}
+              onStopFocus={() => sendFocus("focus:stop")}
             />
           }
           panel={

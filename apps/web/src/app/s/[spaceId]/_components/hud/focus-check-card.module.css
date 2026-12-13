@@ -1,0 +1,22 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+  max-width: 100%;
+  padding: 10px 12px 10px 14px;
+}
+
+.chip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent-soft-text);
+}
+
+.text {
+  font-weight: var(--xom-font-weight-medium);
+}

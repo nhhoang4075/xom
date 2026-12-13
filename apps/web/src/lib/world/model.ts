@@ -20,7 +20,8 @@ import {
   syncDoors,
   zoneAtFoot,
 } from "@xom/core/sim";
-import { type Avatar, DIRS, type Look, type ServerMessage } from "@xom/protocol";
+import { type Avatar, DIRS, type Look, type ServerMessage, type ZoneRhythm } from "@xom/protocol";
+import { FocusMirror } from "#src/lib/world/focus-state.ts";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
@@ -61,6 +62,7 @@ export interface ZoneView {
   mode: string;
   locked: boolean;
   lockedBy: string | null;
+  zoneRhythm?: ZoneRhythm | null;
 }
 
 export interface KnockView {
@@ -148,6 +150,7 @@ export class WorldModel {
   blocked: BlockedView | null = null;
   myKnock: MyKnock | null = null;
   lastRejected: RejectedView | null = null;
+  readonly focus = new FocusMirror();
   readonly clock = new ClockSync();
   readonly lead = new LeadController();
 
@@ -331,6 +334,7 @@ export class WorldModel {
         this.localNow = now;
         this.areas = msg.areas;
         this.zoneAccess = msg.zoneAccess ?? null;
+        this.focus.snapshot(msg.self.focusSession);
         this.syncAreas();
         const me = this.self;
         if (me) this.predictor?.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), now, me.elevation);
@@ -486,6 +490,15 @@ export class WorldModel {
         };
         return "state";
       }
+      case "rhythm:state": {
+        const z = this.zones.get(msg.zoneId);
+        if (z) z.zoneRhythm = msg.zoneRhythm;
+        return "state";
+      }
+      case "focus:started":
+      case "focus:check":
+      case "focus:ended":
+        return this.focus.apply(msg) ? "state" : "none";
       default:
         return "none";
     }

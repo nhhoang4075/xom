@@ -75,3 +75,31 @@
     height: var(--xom-size-dock-height);
   }
 }
+
+.focusRunning {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+}
+
+.focusChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  height: var(--xom-size-control-md);
+  padding: 0 var(--xom-space-3);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent-soft-text);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.focusChip[data-phase="break"] {
+  background: var(--xom-color-success-soft);
+  color: var(--xom-color-success-text);
+}
+
+.focusTime {
+  font-family: var(--xom-font-mono);
+  font-variant-numeric: tabular-nums;
+}

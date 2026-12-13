@@ -28,6 +28,7 @@ import { type KeyboardEvent, useState } from "react";
 import { Soon } from "#src/components/soon.tsx";
 import { soonMenuItem } from "#src/components/soon-menu-item.ts";
 import { usePhone } from "#src/hooks/use-media-query.ts";
+import type { FocusChip } from "#src/lib/world/focus-state.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import { ChangePositionDialog } from "./change-position-dialog.tsx";
 import { DeviceSettingsDialog } from "./device-settings-dialog.tsx";
@@ -117,6 +118,10 @@ export function Dock({
   changePositionWaiting = false,
   changePositionError = null,
   changePositionCooldownSeconds = 0,
+  focusChip = null,
+  focusWaiting = false,
+  onStartFocus,
+  onStopFocus,
 }: {
   panel: PanelId | null;
   unread: number;
@@ -129,6 +134,10 @@ export function Dock({
   changePositionWaiting?: boolean;
   changePositionError?: string | null;
   changePositionCooldownSeconds?: number;
+  focusChip?: FocusChip | null;
+  focusWaiting?: boolean;
+  onStartFocus?: (() => void) | undefined;
+  onStopFocus?: (() => void) | undefined;
 }) {
   const media = useMedia();
   const phone = usePhone();
@@ -211,12 +220,40 @@ export function Dock({
           <SoonButton label="Chia sẻ màn hình" icon={MonitorUp} />
           <SoonButton label="Biểu cảm" icon={Smile} />
           <i className={styles.separator} aria-hidden="true" />
-          <Soon>
-            <Button variant="accent" shape="pill" className={styles.focus} disabled>
+          {focusChip ? (
+            <span className={styles.focusRunning}>
+              <span
+                className={styles.focusChip}
+                data-phase={focusChip.phase}
+                role="timer"
+                aria-label={
+                  focusChip.phase === "break" ? focusChip.text : `Đang tập trung, ${focusChip.text}`
+                }
+              >
+                <Icon icon={Timer} size={16} />
+                <span className={styles.focusTime}>{focusChip.text}</span>
+              </span>
+              <Button
+                shape="pill"
+                size="sm"
+                disabled={focusWaiting || !onStopFocus}
+                onClick={() => onStopFocus?.()}
+              >
+                Dừng
+              </Button>
+            </span>
+          ) : (
+            <Button
+              variant="accent"
+              shape="pill"
+              className={styles.focus}
+              disabled={focusWaiting || !onStartFocus}
+              onClick={() => onStartFocus?.()}
+            >
               <Icon icon={Timer} size={16} />
               Bắt đầu tập trung
             </Button>
-          </Soon>
+          )}
           <i className={styles.separator} aria-hidden="true" />
         </>
       )}
