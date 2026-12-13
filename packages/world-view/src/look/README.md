@@ -12,7 +12,7 @@ Purpose: turns a `Look` (body, outfit and hair, each a style and a variant) into
 | `sheet-files.ts` | `sheetFile(layer, itemKey, variant)` = `<layer>/<item-key-kebab>[-<variant>].png`, `catalogSheetFiles()` for the build |
 | `layer-plan.ts` | `layerPlan(look)`: the ordered draws (body, outfit, hair) with step number, layer, item key and file |
 | `bake.ts` | `LookBaker.bake(plan)` composes the layers on a canvas; `mirrorRightRows`; `contextOf` |
-| `grey-default.ts` | `bakeGreyDefault`: the grey shape shown while a look waits or cannot be baked |
+| `grey-default.ts` | `bakeGreyDefault`: the grey shape shown when a look cannot be baked (a look that is only waiting is not drawn) |
 | `bake-queue.ts` | `BakeQueue`: at most 2 bakes per frame (`BAKES_PER_FRAME`) |
 | `texture-registry.ts` | `TextureRegistry`: reference count per look key, removal after 60 s unused |
 | `fetch-sheet.ts` | `fetchSheetImage(url)`: one sheet as an `ImageBitmap`, `null` when the file is missing |

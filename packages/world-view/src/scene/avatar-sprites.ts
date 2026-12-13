@@ -35,7 +35,11 @@ interface Entry {
   lookKey: string;
   shownKey: string;
   animKey: string;
+  waiting: boolean;
+  readyAt: number | null;
 }
+
+const FADE_IN_MS = 160;
 
 export class AvatarSprites {
   private readonly entries = new Map<number, Entry>();
@@ -100,11 +104,14 @@ export class AvatarSprites {
       const band = this.band(x, y, a.elevation);
       const depth = worldDepth(x, y, 0, band);
       const near = level !== "far";
-      entry.sprite.setPosition(x, y).setDepth(depth).setVisible(near);
+      const drawn = near && !entry.waiting;
+      const alpha = entry.readyAt === null ? 1 : Math.min(1, (now - entry.readyAt) / FADE_IN_MS);
+      entry.sprite.setPosition(x, y).setDepth(depth).setVisible(drawn).setAlpha(alpha);
       entry.shadow
         .setPosition(x, y - SHADOW_LIFT)
         .setDepth(floorDepth(y, a.elevation, band))
-        .setVisible(near);
+        .setVisible(drawn)
+        .setAlpha(alpha);
       this.placeDot(entry, a, x, y, scale, near);
       entry.label.update({
         displayName: a.displayName,
@@ -161,6 +168,9 @@ export class AvatarSprites {
       entry.lookKey = lookKey(a.look);
     }
     const shown = this.looks.textureFor(entry.lookKey, entry.look);
+    const waiting = this.looks.isWaiting(entry.lookKey);
+    if (entry.waiting && !waiting) entry.readyAt = now;
+    entry.waiting = waiting;
     if (shown !== entry.shownKey) {
       this.looks.release(entry.shownKey, now);
       this.looks.acquire(shown);
@@ -183,6 +193,8 @@ export class AvatarSprites {
       lookKey: lookKey(a.look),
       shownKey: "",
       animKey: "",
+      waiting: true,
+      readyAt: null,
     };
     this.entries.set(a.shortId, entry);
     return entry;
