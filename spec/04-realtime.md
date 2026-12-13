@@ -220,7 +220,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `presence:set` | The client sends `busy` (set by yourself), `away` (no activity seen for > 10 minutes; only used for display, **not** used for rewards), `online` (came back). `offline` is set by the server |
 | `activity` | Set by the server: `focusing` when there is a focus session (unless `UserSettings.privacy.showFocusing = false`), `in_meetup`, `sharing_screen` |
 | Privacy | With `privacy.presenceVisibleTo = nobody` others see `offline` but the avatar still walks on the map (proposed; see open points) |
-| Emote | `emote:send {emoteKey}` → `emote:shown` to the whole space; shown above the avatar's head for 3 seconds (proposed). The `emoteKey` list is defined by 13-avatar §2 (`EMOTE_KEYS`); any other key → `message:rejected {code: validation_failed}` and nothing is shown |
+| Emote | `emote:send {emoteKey}` → `emote:shown` to the whole space; shown above the avatar's head for 3 seconds using the matching Fluent Emoji 3D image. Keys 1–6 follow 13-avatar §2 in order — `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` (`EMOTE_KEYS`); any other key → `message:rejected {code: validation_failed}` and nothing is shown |
 
 ## 8. Zones, room lock, asking to enter, media
 

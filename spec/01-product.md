@@ -92,7 +92,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-WLD-09 | P0 | Interactive items: stand next to one, press E to open (whiteboard, note, cabinet, calendar…) | The hint "Nhấn E" (Press E) appears within ≤ 1 tile; the overlay opens ≤ 500 ms, video keeps running in a corner | F-COL-01 | B6 |
 | F-WLD-10 | P0 | Overview: 3 zoom levels near/mid/overview; in overview you see who is where, zones in a meeting "🎥 4", padlocks, event signs | Every avatar of the space is received at every zoom level; zoom changes at 60 FPS; audio always follows the avatar position, not the camera | F-WLD-03 | (revises QĐ-4) |
 | F-WLD-11 | P0 | Areas open gradually: an area not yet open is covered by a "công trường" (construction site) + a progress bar, a wall blocks the door | Even a modified client cannot walk into a locked area (the world blocks it); area opens → everyone sees fireworks together ≤ 2 s | F-GAM-03 | |
-| F-WLD-12 | P1 | Emotes above the avatar's head: 👋 ❤️ 😂 ✋ 🎉 👏 | Shown for 3 s; at most 1 emote/s per person; xóm level 2 opens the xóm's own emote set | | B8 |
+| F-WLD-12 | P1 | Emotes above the avatar's head: 👋 ❤️ 😂 👍 👎 🎉 | Shown for 3 s; at most 1 emote/s per person; xóm level 2 opens the xóm's own emote set | | B8 |
 | F-WLD-13 | P1 | Stage: a zone in `stage` mode, only people on the stage speak, the whole zone listens | Audience at most 50 (xóm level 4: 100); the moderator invites/removes a speaker ≤ 1 s; the audience raises hands | F-MED-02 | B7 |
 | F-WLD-14 | P1 | Map editor: drag and drop items, place/rename zones, zone access permission | Only Owner/Admin; after saving everyone sees it ≤ 2 s; items cannot be placed overlapping walls/other items | F-ECO-04 | B9 |
 | F-WLD-15 | P1 | Go to: click a person's name or the event's "Đi tới" (Go to) button → the avatar walks there by itself | Finds a path to the nearest free tile; stops when the user presses a movement key | F-WLD-02 | B10 |
@@ -375,3 +375,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.12 | 10/12/2026 | §4.15: the economy (F-ECO-01–04, 06, F-GAM-01, 02) is scheduled in phases A–C after the v1 core loop; voting and construction projects stay later (decided by the project owner, see `_decisions.md`) |
 | 0.13 | 12/12/2026 | F-WLD-18: server-selected unstuck action to a free lobby spawn (requested by the project owner, see `_decisions.md`) |
 | 0.14 | 13/12/2026 | F-FIL-02, 03, 06 dropped: no room document shelf, every file is in the document cabinet (decided by the project owner, see `_decisions.md`) |
+| 0.15 | 13/12/2026 | F-WLD-12 adopts the approved emote order and both thumb gestures (#373). |

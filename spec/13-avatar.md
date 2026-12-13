@@ -29,7 +29,7 @@ Directions follow `DIRS`: `down`, `left`, `right`, `up` (exactly this order in t
 
 
 - **Talking** has no body animation: draw a glowing ring at the feet (see `12-world.md` section 6), so no layer has to draw extra frames.
-- **Emotes** (Emote) are system emoji above the head (`10-ui.md` §5), not body animations. The list, in the order of keys 1–6: `wave` 👋, `heart` ❤️, `laugh` 😂, `raise_hand` ✋, `party` 🎉, `clap` 👏 (`EMOTE_KEYS` in `packages/core`). World rejects any other `emoteKey`. The xóm's own set at level 2 (F-WLD-12) waits for F-GAM-01.
+- **Emotes** (Emote) use Microsoft Fluent Emoji 3D images above the head (`10-ui.md` §5). The list, in the order of keys 1–6: `wave` 👋, `heart` ❤️, `laugh` 😂, `thumbs_up` 👍, `thumbs_down` 👎, `party` 🎉 (`EMOTE_KEYS` in `packages/core`). World rejects any other `emoteKey`. The xóm's own set at level 2 (F-WLD-12) waits for F-GAM-01.
 - The bob while walking applies to every layer equally: `walk` frames 1–6 shift the body down by `[0, 1, 0, 0, 1, 0]` art px; `idle` frames 1–4: `[0, 0, 1, 1]`. Every layer draws exactly this shift, otherwise the hair will "float".
 - At `mid` zoom only frames 1 and 4 of `walk` may be played; at `far` the avatar is a dot (`12-world.md` section 6).
 
@@ -174,7 +174,7 @@ The composition function is pure canvas, independent of Phaser, so it serves the
 | Source sheets (16 art) | `assets-private/avatars/<layer>/<layer>-XX-YY.png` (`XX` style number, `YY` variant number; `body` has no `YY`: `body/body-01.png`) |
 | Listing | `assets-private/avatars/manifest.json` (16 × 32 frame, 6 columns × 13 rows, per file: layer, key, source, style, variant) |
 | Built sheets (×2) | `apps/web/public/world/avatars/<layer>/<layer>-XX-YY.png` (dev); R2: `avatars/<layer>/<layer>-XX-YY.png` |
-| Emote icons | None: emotes are system emoji (`10-ui.md` §5), see §2 |
+| Emote icons | Use the same six Microsoft Fluent Emoji 3D images as the picker (§2). Check the upstream LICENSE and include its license and copyright notice before adding assets. |
 
 - File name = `itemKey` with `_` replaced by `-`, plus `-YY` (for example `hair_26` variant `07` → `hair/hair-26-07.png`). **One file per style and per colour variant**: colour does not change at run time (§5).
 - License: the layer set is taken from the LimeZu Character Generator (`Body_XX`, `Outfit_XX_YY`, `Hairstyle_XX_YY`) and modified with Sprite Lab, under the LimeZu license (use and modification allowed, **do not distribute original files**, **credit**). Therefore `assets-private/` is not in the public repo. Layers the team draws from scratch record the author in `ASSETS-CREDITS.md`. Do not mix LPC layers (CC-BY-SA/GPL).
@@ -211,4 +211,4 @@ Notes from the hand edit: the body form (proportions, legs, arms) is now as inte
 | 17/10/2026 | v0.1: first version |
 | 18/10/2026 | Added section 10: decided body shape, Sprite Lab tool, work waiting on the paid set |
 | 02/12/2026 | Rewrote §1 to §9 for the Sprite Lab character set: three pre-coloured layers `body`, `outfit`, `hair`, no more recolouring by key colour ramps (§4, §5); new `Look` (§6); real catalog of 39 styles, 224 files, price 0 (§7); file names `<layer>-XX-YY.png` (§9); `right` rows left empty and mirrored. Decided by the project owner, see `_decisions.md` |
-| 13/12/2026 | §2: the six emote keys and their emoji; §9: emotes are system emoji, not icons (project owner decided, see `_decisions.md`) |
+| 13/12/2026 | §2 and §9 specify the six shortcuts and shared Fluent Emoji 3D images (project owner decided, see `_decisions.md`) |

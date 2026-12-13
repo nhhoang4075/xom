@@ -87,7 +87,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `DeviceSettings` | cài đặt thiết bị | Settings stored only in the browser: camera, mic, speaker, background blur, video quality, volume | local settings |
 | `Presence` | trạng thái | `online` · `away` (no activity > 10 minutes) · `busy` (set by yourself, do not disturb) · `offline`. With an `activity` if there is one, for example `focusing`. UI labels: "Trực tuyến", "Vắng mặt", "Bận", "Ngoại tuyến" | status (bare), availability |
 | `PresenceStore` | — | The port world uses to write and read the temporary per-space `Presence` in Redis | |
-| `Emote` | biểu cảm | A system emoji shown above the avatar's head for 3 seconds. Keys (`EMOTE_KEYS`, keys 1–6): `wave` 👋, `heart` ❤️, `laugh` 😂, `raise_hand` ✋, `party` 🎉, `clap` 👏 | reaction (reserved for posts) |
+| `Emote` | biểu cảm | A Microsoft Fluent Emoji 3D image shown above the avatar's head for 3 seconds. Keys (`EMOTE_KEYS`, keys 1–6): `wave` 👋, `heart` ❤️, `laugh` 😂, `thumbs_up` 👍, `thumbs_down` 👎, `party` 🎉 | reaction (reserved for posts) |
 | `Bubble` | bong bóng | A zone/space chat message shown briefly above the avatar's head | |
 
 ## 4. Items, shop and economy
