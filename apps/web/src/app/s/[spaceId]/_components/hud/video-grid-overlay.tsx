@@ -31,7 +31,7 @@ type Mode = "grid" | "spotlight";
 type ScreenShareView = Pick<
   MediaParticipantView,
   "userId" | "displayName" | "screenShareActive" | "attachScreenShare"
->;
+> & { own?: boolean };
 
 interface GridPerson {
   key: string;
@@ -66,7 +66,7 @@ function Cell({
   pickLabel: string;
 }) {
   const content = person.share ? (
-    <ScreenShareTile participant={person.share} size="stage" />
+    <ScreenShareTile participant={person.share} size="stage" own={person.share.own === true} />
   ) : (
     <VideoTile
       userId={person.userId}
@@ -122,6 +122,7 @@ export function VideoGridOverlay({
               userId: me.userId,
               displayName: me.displayName,
               screenShareActive: true,
+              own: true,
               attachScreenShare: (target: MediaVideoTarget) => attachScreenShare(me.userId, target),
             },
           ]
@@ -208,8 +209,14 @@ export function VideoGridOverlay({
         (p) => p.userId === pinnedId,
       )
     : null;
-  const side = focus?.others.slice(0, SPOTLIGHT_SIDE_TILES) ?? [];
-  const hiddenSide = (focus?.others.length ?? 0) - side.length;
+  const stageShare = activeShare && pinnedId === null ? activeShare : null;
+  const rail = !focus
+    ? []
+    : stageShare
+      ? gridItems.filter((item) => item.share?.userId !== stageShare.userId)
+      : [...gridItems.filter((item) => item.share), ...focus.others];
+  const side = rail.slice(0, SPOTLIGHT_SIDE_TILES);
+  const hiddenSide = rail.length - side.length;
   const count = people.length;
   const { setVisibleVideoUsers } = media;
   const visibleIds = (focus ? [focus.main, ...side] : shown)
@@ -285,8 +292,13 @@ export function VideoGridOverlay({
       {focus ? (
         <div className={styles.spotlight}>
           <div className={styles.main}>
-            {activeShare && pinnedId === null ? (
-              <ScreenShareTile key={activeShare.userId} participant={activeShare} size="stage" />
+            {stageShare ? (
+              <ScreenShareTile
+                key={stageShare.userId}
+                participant={stageShare}
+                size="stage"
+                own={stageShare.own === true}
+              />
             ) : (
               <Cell
                 person={focus.main}
@@ -297,18 +309,23 @@ export function VideoGridOverlay({
             )}
           </div>
           <div className={styles.side}>
-            {(activeShare && pinnedId === null ? people.slice(0, SPOTLIGHT_SIDE_TILES) : side).map(
-              (person) => (
-                <div key={person.userId} className={styles.sideTile}>
-                  <Cell
-                    person={person}
-                    photoSize={SIDE_PHOTO}
-                    pickLabel="Chọn làm khung chính"
-                    onPick={() => setPinnedId(person.userId)}
-                  />
-                </div>
-              ),
-            )}
+            {side.map((person) => (
+              <div key={person.key} className={styles.sideTile}>
+                <Cell
+                  person={person}
+                  photoSize={SIDE_PHOTO}
+                  pickLabel="Chọn làm khung chính"
+                  onPick={() => {
+                    if (person.share) {
+                      setFocusShareId(person.share.userId);
+                      setPinnedId(null);
+                    } else {
+                      setPinnedId(person.userId);
+                    }
+                  }}
+                />
+              </div>
+            ))}
             {hiddenSide > 0 ? <div className={styles.more}>+{hiddenSide}</div> : null}
           </div>
         </div>

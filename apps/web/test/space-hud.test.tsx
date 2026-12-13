@@ -510,11 +510,12 @@ describe("VideoGridOverlay", () => {
       <VideoGridOverlay me={me} roomName={null} shareUserId="u2" onClose={noop} />,
       sharing,
     );
-    expect(picked).toContain("Màn hình của Người 2");
-    expect(picked).not.toContain("Màn hình của Người 1");
+    const stageLabel = (html: string) => html.match(/data-screen-share="" aria-label="([^"]+)"/)?.[1];
+    expect(stageLabel(picked)).toBe("Màn hình của Người 2");
+    expect(picked).toContain("Chọn làm khung chính: Màn hình của Người 1");
     const first = withMedia(<VideoGridOverlay me={me} roomName={null} onClose={noop} />, sharing);
-    expect(first).toContain("Màn hình của Người 1");
-    expect(first).not.toContain("Màn hình của Người 2");
+    expect(stageLabel(first)).toBe("Màn hình của Người 1");
+    expect(first).toContain("Chọn làm khung chính: Màn hình của Người 2");
   });
 
   test("shows your own share on the stage when you are the one sharing", () => {
@@ -523,6 +524,8 @@ describe("VideoGridOverlay", () => {
       participants: [person(1)],
     });
     expect(html).toContain("Màn hình của Hoàng");
+    expect(html).toContain("Bạn đang chia sẻ màn hình");
+    expect(html).toContain("data-own");
     expect(html.match(/data-screen-share/g)?.length).toBe(1);
   });
 

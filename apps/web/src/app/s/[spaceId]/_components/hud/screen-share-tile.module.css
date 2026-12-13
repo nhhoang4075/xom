@@ -65,3 +65,22 @@
   outline: 2px solid var(--xom-color-focus-ring);
   outline-offset: -2px;
 }
+
+.own {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xom-space-2);
+  padding: var(--xom-space-3);
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  text-align: center;
+}
+
+.strip[data-own] {
+  width: var(--xom-size-tile-sm-w);
+}
