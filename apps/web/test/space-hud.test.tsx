@@ -258,6 +258,16 @@ describe("KnockCard", () => {
 });
 
 describe("VideoStrip", () => {
+  test("your own tile comes before screen shares", () => {
+    const html = withMedia(<VideoStrip me={me} onOpenGrid={noop} />, {
+      activeRoom: "zone",
+      participants: [person(1, { screenShareOn: true, screenShareActive: true })],
+    });
+    const self = html.indexOf("data-self");
+    expect(self).toBeGreaterThan(-1);
+    expect(self).toBeLessThan(html.indexOf("data-screen-share"));
+  });
+
   test("puts your own tile first, with the filled name pill and the mic-off icon", () => {
     const html = withMedia(<VideoStrip me={me} onOpenGrid={() => {}} />, { participants: [person(1)] });
     expect(html.indexOf("Bạn")).toBeGreaterThan(-1);
@@ -441,6 +451,24 @@ describe("VideoGridOverlay", () => {
     expect(html.match(/<figure/g)?.length).toBe(9);
     expect(html).toContain("1/2");
     expect(html).toContain("Đông người, thử Tâm điểm");
+  });
+
+  test("enlarges the share that was clicked", () => {
+    const sharing = {
+      participants: [
+        person(1, { screenShareOn: true, screenShareActive: true }),
+        person(2, { screenShareOn: true, screenShareActive: true }),
+      ],
+    };
+    const picked = withMedia(
+      <VideoGridOverlay me={me} roomName={null} shareUserId="u2" onClose={noop} />,
+      sharing,
+    );
+    expect(picked).toContain("Màn hình của Người 2");
+    expect(picked).not.toContain("Màn hình của Người 1");
+    const first = withMedia(<VideoGridOverlay me={me} roomName={null} onClose={noop} />, sharing);
+    expect(first).toContain("Màn hình của Người 1");
+    expect(first).not.toContain("Màn hình của Người 2");
   });
 
   test("shows only your own tile when you are alone", () => {

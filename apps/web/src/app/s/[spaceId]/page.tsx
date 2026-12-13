@@ -121,6 +121,7 @@ export default function SpacePage() {
   const [membersReady, setMembersReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [gridOpen, setGridOpen] = useState(false);
+  const [gridShareId, setGridShareId] = useState<string | null>(null);
   const [changePositionOpen, setChangePositionOpen] = useState(false);
   const [changePositionWaiting, setChangePositionWaiting] = useState(false);
   const [changePositionError, setChangePositionError] = useState<string | null>(null);
@@ -573,7 +574,13 @@ export default function SpacePage() {
             boardId ? (
               <VideoStrip me={me} />
             ) : gridOpen ? null : (
-              <VideoStrip me={me} onOpenGrid={() => setGridOpen(true)} />
+              <VideoStrip
+                me={me}
+                onOpenGrid={(shareUserId) => {
+                  setGridShareId(shareUserId ?? null);
+                  setGridOpen(true);
+                }}
+              />
             )
           }
           overlay={
@@ -591,6 +598,7 @@ export default function SpacePage() {
               <VideoGridOverlay
                 me={me}
                 roomName={zone?.name ?? null}
+                shareUserId={gridShareId}
                 onClose={() => {
                   setGridOpen(false);
                   requestAnimationFrame(() =>

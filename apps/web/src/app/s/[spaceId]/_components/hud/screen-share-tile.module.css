@@ -5,13 +5,12 @@
   overflow: hidden;
   border: 1px solid var(--xom-color-border-strong);
   border-radius: var(--xom-radius-lg);
-  background: #10141c;
+  background: var(--xom-color-surface-sunken);
 }
 
 .strip {
   width: 224px;
   height: var(--xom-size-tile-sm-h);
-  cursor: pointer;
 }
 
 .stage {
@@ -41,4 +40,19 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.enlarge {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.enlarge:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: -2px;
 }

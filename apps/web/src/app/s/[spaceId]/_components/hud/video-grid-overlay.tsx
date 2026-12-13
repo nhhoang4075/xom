@@ -15,6 +15,7 @@ import {
   pinSpeaker,
   SPOTLIGHT_HINT_FROM,
   SPOTLIGHT_SIDE_TILES,
+  shareToShow,
   spotlightOf,
 } from "#src/lib/media/video-grid.ts";
 import { useMedia } from "#src/providers/use-media.ts";
@@ -88,16 +89,18 @@ function Cell({
 export function VideoGridOverlay({
   me,
   roomName,
+  shareUserId = null,
   onClose,
 }: {
   me: Me;
   roomName: string | null;
+  shareUserId?: string | null;
   onClose: () => void;
 }) {
   const media = useMedia();
   const phone = usePhone();
   const selfStream = useSelfCamera();
-  const activeShare = media.participants.find((person) => person.screenShareActive) ?? null;
+  const activeShare = shareToShow(media.participants, shareUserId);
   const [mode, setMode] = useState<Mode>(activeShare ? "spotlight" : "grid");
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [page, setPage] = useState(0);
@@ -233,7 +236,7 @@ export function VideoGridOverlay({
         <div className={styles.spotlight}>
           <div className={styles.main}>
             {activeShare && pinnedId === null ? (
-              <ScreenShareTile participant={activeShare} size="stage" />
+              <ScreenShareTile key={activeShare.userId} participant={activeShare} size="stage" />
             ) : (
               <Cell
                 person={focus.main}

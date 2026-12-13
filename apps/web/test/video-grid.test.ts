@@ -6,6 +6,7 @@ import {
   pageCount,
   pageOf,
   pinSpeaker,
+  shareToShow,
   spotlightOf,
 } from "#src/lib/media/video-grid.ts";
 
@@ -95,5 +96,17 @@ describe("video grid layout", () => {
         (p) => p.id === 9,
       )?.main.id,
     ).toBe(2);
+  });
+
+  test("the enlarged share is the one that was clicked, or the first one when none was", () => {
+    const shares = [
+      { userId: "a", screenShareActive: false },
+      { userId: "b", screenShareActive: true },
+      { userId: "c", screenShareActive: true },
+    ];
+    expect(shareToShow(shares, "c")?.userId).toBe("c");
+    expect(shareToShow(shares, null)?.userId).toBe("b");
+    expect(shareToShow(shares, "a")?.userId).toBe("b");
+    expect(shareToShow(shares.slice(0, 1), "a")).toBeNull();
   });
 });

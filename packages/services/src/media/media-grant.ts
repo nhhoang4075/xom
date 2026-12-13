@@ -32,6 +32,7 @@ export async function signMediaGrant(
     identity: input.userId,
     name: input.displayName,
     canPublish,
+    canPublishScreenShare: canPublish && input.zoneMode !== null,
     ttlSeconds: MEDIA_TOKEN_TTL_SECONDS,
   });
   return {

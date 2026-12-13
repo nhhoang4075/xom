@@ -47,3 +47,11 @@ export function spotlightOf<T>(
   if (main === undefined) return null;
   return { main, others: items.filter((item) => item !== main) };
 }
+
+export function shareToShow<T extends { userId: string; screenShareActive: boolean }>(
+  participants: readonly T[],
+  userId: string | null,
+): T | null {
+  const sharing = participants.filter((person) => person.screenShareActive);
+  return sharing.find((person) => person.userId === userId) ?? sharing[0] ?? null;
+}

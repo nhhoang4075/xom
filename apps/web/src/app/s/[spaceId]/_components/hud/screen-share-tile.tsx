@@ -23,15 +23,14 @@ export function ScreenShareTile({
   attachRef.current = participant.attachScreenShare;
   const active = participant.screenShareActive;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-attach only when the presenter or share state changes
   useEffect(() => {
     const element = hostRef.current;
     if (!active || !element) return;
     return attachRef.current(element);
-  }, [participant.userId, active]);
+  }, [active]);
 
   const title = `Màn hình của ${participant.displayName}`;
-  const figure = (
+  return (
     <figure
       className={`${styles.tile} ${size === "stage" ? styles.stage : styles.strip}`}
       data-screen-share=""
@@ -42,25 +41,14 @@ export function ScreenShareTile({
         <Icon icon={MonitorUp} size={16} />
         {title}
       </span>
+      {onEnlarge ? (
+        <button
+          type="button"
+          className={styles.enlarge}
+          aria-label={`Phóng to ${title}`}
+          onClick={onEnlarge}
+        />
+      ) : null}
     </figure>
-  );
-
-  if (!onEnlarge) return figure;
-
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: a figure cannot sit inside a button
-    <div
-      role="button"
-      tabIndex={0}
-      aria-label={`Phóng to ${title}`}
-      onClick={onEnlarge}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        onEnlarge();
-      }}
-    >
-      {figure}
-    </div>
   );
 }

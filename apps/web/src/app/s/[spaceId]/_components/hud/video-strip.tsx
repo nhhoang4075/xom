@@ -13,7 +13,13 @@ import { VideoTile } from "./video-tile.tsx";
 
 const MAX_TILES = 6;
 const MAX_TILES_PHONE = 2;
-export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () => void }) {
+export function VideoStrip({
+  me,
+  onOpenGrid,
+}: {
+  me: Me | null;
+  onOpenGrid?: (shareUserId?: string) => void;
+}) {
   const media = useMedia();
   const phone = usePhone();
   const selfStream = useSelfCamera();
@@ -27,14 +33,6 @@ export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () 
 
   return (
     <>
-      {sharers.map((person) => (
-        <ScreenShareTile
-          key={`screen-${person.userId}`}
-          participant={person}
-          size="strip"
-          onEnlarge={onOpenGrid}
-        />
-      ))}
       <VideoTile
         userId={me.userId}
         name={me.displayName}
@@ -44,6 +42,14 @@ export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () 
         self
         stream={selfStream}
       />
+      {sharers.map((person) => (
+        <ScreenShareTile
+          key={`screen-${person.userId}`}
+          participant={person}
+          size="strip"
+          {...(onOpenGrid ? { onEnlarge: () => onOpenGrid(person.userId) } : {})}
+        />
+      ))}
       {roomFailed ? (
         <div className={styles.error} role="alert">
           <span>Không nối được video</span>
@@ -75,7 +81,7 @@ export function VideoStrip({ me, onOpenGrid }: { me: Me | null; onOpenGrid?: () 
           className={`${surface.surface} ${styles.grid}`}
           aria-label="Xem lưới"
           data-video-grid-trigger
-          onClick={onOpenGrid}
+          onClick={() => onOpenGrid()}
         >
           <Icon icon={LayoutGrid} size={16} />
         </Button>

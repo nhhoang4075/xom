@@ -255,7 +255,7 @@ export function Dock({
                 trigger={
                   <Button
                     variant="icon"
-                    size="md"
+                    size={phone ? "lg" : "md"}
                     shape="pill"
                     className={styles.button}
                     data-tone={failed("screen") ? "error" : undefined}
