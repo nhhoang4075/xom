@@ -87,6 +87,15 @@ export function outranks(a: Role, b: Role): boolean {
 }
 
 const isStaff = (r: Role) => r === "owner" || r === "admin";
+
+export function canRequestRecording(role: Role, isLiveMeetupHost = false): boolean {
+  return isStaff(role) || (role === "member" && isLiveMeetupHost);
+}
+
+export function canStopRecording(role: Role, userId: string, byUserId: string): boolean {
+  return isStaff(role) || userId === byUserId;
+}
+
 const isMember = (r: Role) => r !== "guest";
 const zoneOk = (c: PermissionCtx) => c.zonePrivacy !== "private" || c.hasZoneAccess === true;
 const matureAccount = (c: PermissionCtx) => (c.accountAgeDays ?? 0) >= NEW_ACCOUNT_DAYS;
@@ -139,7 +148,7 @@ const RULES: Record<PermissionAction, Rule> = {
   "item.move": (r) => isStaff(r),
   "item.store": (r) => isStaff(r),
   "item.upgrade": (r) => isStaff(r),
-  "recorder.start": (r, c) => (isStaff(r) || c.isLiveMeetupHost === true) && c.allConsented === true,
+  "recorder.start": (r, c) => canRequestRecording(r, c.isLiveMeetupHost) && c.allConsented === true,
 
   "file.view": (r, c) => zoneOk(c) && (isMember(r) || r === "guest"),
   "file.upload": (r, c) => isMember(r) && zoneOk(c),

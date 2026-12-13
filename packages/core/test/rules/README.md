@@ -22,6 +22,7 @@ Tests of the rule modules in `packages/core/src/rules/`: one file for each modul
 | `space-timezone.test.ts` | Spec/02 §6.5 values: a change at 10:00 in Ho Chi Minh City takes effect at 00:00 the next day there; 25- and 23-hour days in New York; one change per day; asking again for the chosen value is free. |
 | `purchase.test.ts` | `vote`: a purchase over 500 needs a vote. |
 | `quest.test.ts` | Space quest: only people with contribution above 0 take part. |
+| `recorder.test.ts` | F-MED-11 recording permissions, changing occupants, newcomer consent, expiry and automatic stop. |
 | `streak.test.ts` | Streak: day qualification. |
 | `time.test.ts` | `Asia/Ho_Chi_Minh` (UTC+7, no daylight saving): 23:59 is still the same day, 00:00 starts a new day. |
 | `zone.test.ts` | Knock: expires after 60 seconds. |
