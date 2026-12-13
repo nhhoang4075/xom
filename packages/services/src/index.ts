@@ -61,6 +61,7 @@ export * from "#src/spaces/zones.ts";
 export * from "#src/users/focus-confirmation.ts";
 export * from "#src/users/look.ts";
 export * from "#src/users/look-update.ts";
+export * from "#src/users/my-items.ts";
 export * from "#src/users/profile.ts";
 export * from "#src/users/settings.ts";
 export * from "#src/world/chat-messages.ts";
