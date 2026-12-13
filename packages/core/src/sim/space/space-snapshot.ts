@@ -1,4 +1,5 @@
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
+import { recorderStates } from "#src/sim/recorder/recorder-types.ts";
 import { zoneRhythmDto } from "#src/sim/zone/zone-rhythm.ts";
 import type { Avatar, Msg, SimState } from "./sim-types.ts";
 
@@ -10,6 +11,7 @@ export type SnapshotState = Pick<
   | "avatars"
   | "zones"
   | "zoneRhythms"
+  | "recordings"
   | "spaceLevel"
   | "spaceItems"
   | "activeMeetups"
@@ -23,6 +25,7 @@ export function buildSnapshot(
 ): Msg<"space:snapshot"> {
   const me = state.avatars.get(userId);
   if (!me) throw new Error(`snapshot: ${userId} is not in the space`);
+  const recorders = recorderStates(state);
   return {
     type: "space:snapshot",
     spaceId: state.spaceId,
@@ -56,6 +59,7 @@ export function buildSnapshot(
     spaceItems: state.spaceItems,
     activeMeetups: state.activeMeetups,
     zoneAccess: [...me.zoneAccess],
+    ...(recorders.length > 0 ? { recorders } : {}),
   };
 }
 

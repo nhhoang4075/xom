@@ -6,8 +6,8 @@ Purpose: Zones inside a space: who may enter, occupancy, locks, knocks, chat, ac
 
 | File | Role | Non-obvious knowledge |
 | --- | --- | --- |
-| `zone-entry.ts` | Whether a subject may enter a zone | Shared by the avatar step, zone sync, spawn and the door gates. A knock pass is valid for entry while `now` is before its expiry; an occupant must unlock before leaving a locked zone. |
-| `zone-occupancy.ts` | Zone enter and exit | Entering sends `zone:entered` (the entrant also gets the context) and the zone chat history. Leaving drops the pass; a locked zone unlocks when empty or when no occupant can unlock it, and its knocks are cancelled. |
+| `zone-entry.ts` | Whether a subject may enter a zone | Shared by the avatar step, zone sync, spawn and the door gates. A knock pass is valid for entry while `now` is before its expiry; an occupant must unlock before leaving a locked zone. While a recording runs in the zone, someone outside who has not agreed to it is refused with reason `recording` (spec/04 §11a, `../recorder/README.md`). |
+| `zone-occupancy.ts` | Zone enter and exit | Entering sends `zone:entered` (the entrant also gets the context) and the zone chat history, and the consent request when a recording is waiting for an answer. Leaving drops the pass; a locked zone unlocks when empty or when no occupant can unlock it, and its knocks are cancelled. |
 | `zone-occupants.ts` | `occupantsOf` | Separate so that chat and occupancy do not import each other. |
 | `zone-access.ts` | Zone access and role changes | Losing access or a role never moves an avatar that is already inside (spec/02 §2.2): the entry gate stops it only when it tries to come back. |
 | `zone-settings.ts` | Zone configuration and area unlock | `zone:configured` and `area:unlocked`. |
