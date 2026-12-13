@@ -143,12 +143,7 @@ function FocusSessionControl({
   const elapsed = formatFocusElapsed(focusNow - focusSession.startedAt);
   return (
     <span className={styles.focusActive} data-focus-session="">
-      <span
-        className={styles.focusReadout}
-        role="timer"
-        aria-label={`Tập trung ${elapsed}`}
-        aria-live="off"
-      >
+      <span className={styles.focusReadout} role="timer" aria-label={`Tập trung ${elapsed}`} aria-live="off">
         <Icon icon={Timer} size={16} />
         {elapsed}
       </span>
