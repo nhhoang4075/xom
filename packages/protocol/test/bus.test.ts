@@ -40,3 +40,19 @@ describe("BusEvent", () => {
     });
   }
 });
+
+test("a playable MP4 at the provider limit keeps its metadata and stop reason (F-MED-11)", () => {
+  const ended = busExamples["recording.egress_ended"];
+  const stopped = busExamples["recording.stopped"];
+  const result = { ...ended, data: { ...ended.data, outcome: "limit_reached" as const } };
+  const stop = { ...stopped, data: { ...stopped.data, reason: "limit_reached" as const, byUserId: null } };
+  for (const event of [result, stop]) {
+    expect(parseStreamFields(toStreamFields(event))).toEqual(event);
+  }
+  expect(BusEvent.safeParse({ ...ended, data: { ...ended.data, outcome: "time_limit" } }).success).toBe(
+    false,
+  );
+  expect(BusEvent.safeParse({ ...stopped, data: { ...stopped.data, reason: "complete" } }).success).toBe(
+    false,
+  );
+});
