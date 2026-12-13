@@ -162,10 +162,12 @@ export default function SpacePage() {
   );
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && pingSelection.armed) cancelPing();
+      if (event.key !== "Escape" || !pingSelection.armed) return;
+      event.preventDefault();
+      cancelPing();
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [cancelPing, pingSelection]);
   const updateTableTennis = useCallback(
     (match: TableTennisMatch | null) => {

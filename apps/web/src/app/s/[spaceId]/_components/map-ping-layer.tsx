@@ -66,7 +66,7 @@ export function MapPingLayer({
       ))}
       {armed ? (
         <div className={styles.hint} role="status">
-          Chọn một vị trí để ping. Esc hoặc bấm lại nút ping để huỷ.
+          Chọn vị trí để ping
         </div>
       ) : null}
     </div>

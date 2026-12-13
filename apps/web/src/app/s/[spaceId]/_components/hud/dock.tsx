@@ -311,7 +311,14 @@ export function Dock({
               pressed={pingArmed}
               onClick={onTogglePing}
             />
-          ) : null}
+          ) : (
+            <DockButton
+              label={inZone ? "Ping bản đồ" : "Ping bản đồ (chỉ dùng trong phòng)"}
+              tooltip={inZone ? "Ping bản đồ" : "Ping bản đồ (chỉ dùng trong phòng)"}
+              icon={CircleHelp}
+              disabled
+            />
+          )}
           <i className={styles.separator} aria-hidden="true" />
           <Soon>
             <Button variant="accent" shape="pill" className={styles.focus} disabled>

@@ -42,6 +42,8 @@ export function WorldMap({
   collisionDebugNow.current = collisionDebug;
   const myLookNow = useRef(myLook);
   myLookNow.current = myLook;
+  const onMapTapNow = useRef(onMapTap);
+  onMapTapNow.current = onMapTap;
 
   useEffect(() => {
     if (templateKey === undefined || !host.current) return;
@@ -56,7 +58,7 @@ export function WorldMap({
         colors: readWorldColors(),
         assetsUrl: ASSETS_URL,
         collisionDebug: collisionDebugNow.current,
-        onTap: onMapTap,
+        onTap: (point) => onMapTapNow.current(point),
       });
       const canvas = v.canvas;
       canvas.tabIndex = 0;
@@ -72,7 +74,7 @@ export function WorldMap({
       viewRef.current = null;
       canvasRef.current = null;
     };
-  }, [templateKey, source, onMapTap, canvasRef, viewRef]);
+  }, [templateKey, source, canvasRef, viewRef]);
 
   useEffect(() => {
     viewRef.current?.canvas.setAttribute("aria-label", mapLabel(spaceName));
