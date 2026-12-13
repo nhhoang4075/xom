@@ -236,8 +236,8 @@ describe("proximity (F-MED-01)", () => {
     t.join(client, "a", 3.3);
     t.join(client, "b", 2.9);
     t.session.tick();
-    expect(client.subscriptions.get("a")).toEqual({ audio: false, video: false });
-    expect(client.subscriptions.get("b")).toEqual({ audio: true, video: true });
+    expect(client.subscriptions.get("a")).toEqual({ audio: false, video: false, screenShare: false });
+    expect(client.subscriptions.get("b")).toEqual({ audio: true, video: true, screenShare: false });
 
     t.place("b", 3.3);
     t.place("a", 2.9);
@@ -247,7 +247,7 @@ describe("proximity (F-MED-01)", () => {
 
     t.place("b", 3.7);
     t.session.tick();
-    expect(client.subscriptions.get("b")).toEqual({ audio: false, video: false });
+    expect(client.subscriptions.get("b")).toEqual({ audio: false, video: false, screenShare: false });
     expect(t.session.getSnapshot().participants.map((p) => p.userId)).toEqual(["a"]);
   });
 
@@ -289,7 +289,7 @@ describe("proximity (F-MED-01)", () => {
     const client = t.clients[0] as FakeMediaClient;
     t.join(client, "a", 1);
     t.session.tick();
-    expect(client.subscriptions.get("a")).toEqual({ audio: true, video: false });
+    expect(client.subscriptions.get("a")).toEqual({ audio: true, video: false, screenShare: false });
   });
 
   describe("visible video users", () => {
@@ -377,7 +377,7 @@ describe("proximity (F-MED-01)", () => {
     const zone = t.clients[1] as FakeMediaClient;
     t.join(zone, "far", 20);
     t.session.tick();
-    expect(zone.subscriptions.get("far")).toEqual({ audio: true, video: true });
+    expect(zone.subscriptions.get("far")).toEqual({ audio: true, video: true, screenShare: false });
     expect(t.session.getSnapshot().participants.map((p) => p.userId)).toEqual(["far"]);
   });
 });
@@ -658,5 +658,54 @@ describe("call quality settings (F-MED-06)", () => {
     expect(t.session.getSnapshot().network).toBe("poor");
     t.clients[0]?.setNetwork("good");
     expect(t.session.getSnapshot().network).toBe("good");
+  });
+});
+
+describe("screen sharing in a zone (F-MED-05)", () => {
+  test("allowed only in a zone with canPublish, stops on leave or browser stop, and viewers subscribe unless audio_only", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    expect(t.session.getSnapshot().canShareScreen).toBe(false);
+    await t.session.startScreenShare("text");
+    expect(t.session.getSnapshot().localScreenShare).toBe(false);
+
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN, true));
+    await flush();
+    const zone = t.clients[1] as FakeMediaClient;
+    expect(t.session.getSnapshot().canShareScreen).toBe(true);
+
+    await t.session.startScreenShare("text");
+    expect(t.session.getSnapshot().localScreenShare).toBe(true);
+    expect(zone.screenShareCalls).toEqual([{ enabled: true, mode: "text" }]);
+
+    zone.stopLocalScreenShare();
+    expect(t.session.getSnapshot().localScreenShare).toBe(false);
+
+    await t.session.startScreenShare("video");
+    expect(t.session.getSnapshot().localScreenShare).toBe(true);
+    zone.joinRemote({ userId: "u2", name: "An", screenShareOn: true });
+    expect(zone.subscriptions.get("u2")?.screenShare).toBe(true);
+    expect(t.session.getSnapshot().participants[0]?.screenShareActive).toBe(true);
+
+    t.session.handleMessage(revoked(ZONE));
+    await flush();
+    expect(t.session.getSnapshot().localScreenShare).toBe(false);
+    expect(t.session.getSnapshot().canShareScreen).toBe(false);
+  });
+
+  test("cancelling the screen picker leaves no error, a blocked capture shows one", async () => {
+    for (const [screen, codes] of [
+      ["cancelled", []],
+      ["permission_denied", ["permission_denied"]],
+    ] as const) {
+      const t = setup({ clientOptions: { deviceErrors: { screen } } });
+      t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN, true));
+      await flush();
+      await t.session.startScreenShare("text");
+      const snapshot = t.session.getSnapshot();
+      expect(snapshot.localScreenShare).toBe(false);
+      expect(snapshot.errors.filter((e) => e.kind === "screen").map((e) => e.code)).toEqual([...codes]);
+    }
   });
 });

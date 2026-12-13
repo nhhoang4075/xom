@@ -3,7 +3,6 @@
 import { Badge, Button, Dialog, SegmentedControl } from "@xom/ui";
 import { DevicePickers } from "#src/components/device-pickers.tsx";
 import { SendQualityControl } from "#src/components/send-quality-control.tsx";
-import { Soon } from "#src/components/soon.tsx";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { useMediaDevices } from "#src/hooks/use-media-devices.ts";
 import { useMedia } from "#src/providers/use-media.ts";
@@ -64,17 +63,15 @@ export function DeviceSettingsDialog({
         </div>
         <div className={styles.group}>
           <span className={styles.label}>Chia sẻ màn hình</span>
-          <Soon className={styles.soon}>
-            <SegmentedControl
-              label="Chia sẻ màn hình"
-              value={settings.screenShareMode}
-              disabled
-              options={[
-                { value: "text", label: "Văn bản sắc nét" },
-                { value: "video", label: "Video mượt" },
-              ]}
-            />
-          </Soon>
+          <SegmentedControl
+            label="Chia sẻ màn hình"
+            value={settings.screenShareMode}
+            onValueChange={(screenShareMode) => patch({ screenShareMode })}
+            options={[
+              { value: "text", label: "Văn bản sắc nét" },
+              { value: "video", label: "Video mượt" },
+            ]}
+          />
         </div>
         <div className={styles.volume}>
           <label htmlFor="device-volume" className={styles.label}>

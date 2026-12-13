@@ -20,12 +20,15 @@ Purpose: the browser side of calls with no React: the session that joins media r
 | --- | --- |
 | `rooms` | `{space, zone}`, each `idle` / `connecting` / `connected` / `failed`. `activeRoom` is `space`, `zone` or `null`. |
 | `canPublish` | The active room lets this user speak. When `false`, the controls must be disabled. |
+| `canShareScreen` | `true` only while connected to a zone room with `canPublish: true` (F-MED-05). |
 | `network` | `good`, `poor` or `unknown` (until the first measurement): the quality of this user's own connection, for the UI to offer `Cao` or suggest `Tiết kiệm`. The session never changes a setting by itself. |
 | `localMic`, `localCamera` | What is really on now. |
+| `localScreenShare` | Whether the local user is currently sharing their screen (`boolean`). |
 | `toggleMic()`, `toggleCamera()` | Same as keys `M` and `C`. No-op when `canPublish` is `false`. |
-| `participants` | People received now (in range in the space room, everyone in a zone): `userId`, `displayName`, `handle`, `speaking`, `micOn`, `cameraOn`, `videoActive`, `volume` (0 to 1, after distance and master volume), `distanceTiles` (space room only) and `attachVideo(element)` which draws the video into the element and returns the function that detaches it. |
+| `startScreenShare(mode)`, `stopScreenShare()` | Starts or stops sharing the screen in the active zone room (`"text"` 1080p15 or `"video"` 1080p30). Leaving the zone or losing the room clears it. |
+| `participants` | People received now (in range in the space room, everyone in a zone): `userId`, `displayName`, `handle`, `speaking`, `micOn`, `cameraOn`, `videoActive`, `screenShareOn`, `screenShareActive`, `volume` (0 to 1, after distance and master volume), `distanceTiles` (space room only), `attachVideo(element)` and `attachScreenShare(element)` which draw the stream into the element and return the function that detaches it. |
 | `setVisibleVideoUsers(userIds \| null)` | For the video grid overlay: while a list is set, video is subscribed only for those users and only when the normal rule (`videoReceive` not `audio_only`, in range or in the zone, 12 nearest) also allows it; everyone else gets no video, audio is unchanged. `null` (the default, set again when the overlay closes) restores the normal rule. Applied at once, and a no-op for an equal set; unknown ids are ignored. |
-| `retry()`, `errors`, `clearError(kind)` | `retry()` clears a room error and reconnects the active room. Errors are typed: `kind` is `microphone`, `camera`, `speaker` or `room`; `code` is `permission_denied`, `device_missing`, `device_in_use` or `connection_failed`. Room errors may include a developer-only `detail`; the UI does not show it. |
+| `retry()`, `errors`, `clearError(kind)` | `retry()` clears a room error and reconnects the active room. Errors are typed: `kind` is `microphone`, `camera`, `screen`, `speaker` or `room`; `code` is `permission_denied`, `device_missing`, `device_in_use` or `connection_failed`. Cancelling the screen picker adds no error. Room errors may include a developer-only `detail`; the UI does not show it. |
 
 ## Testing
 
