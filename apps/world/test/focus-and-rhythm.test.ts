@@ -14,6 +14,7 @@ import { emitFocusBusEvents } from "#src/focus-bus.ts";
 import { createMessageHandler } from "#src/message-handler.ts";
 import { createPresenceWriter } from "#src/presence-writer.ts";
 import { createSpaceRuntimes, SPACE_DISPOSE_GRACE_MS, type SpaceRuntime } from "#src/space-registry.ts";
+import { TableTennisSpectators } from "#src/table-tennis-spectators.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_focus`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
@@ -118,6 +119,7 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
     const runtime: SpaceRuntime = {
       spaceId,
       sim,
+      spectators: new TableTennisSpectators(encodeServerMessage, () => {}),
       conns: new Map(),
       known: new Set([userId]),
       persistedZoneIds: new Set(),
