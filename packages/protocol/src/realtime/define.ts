@@ -30,8 +30,10 @@ export function defineMessage<const T extends string, S extends z.ZodRawShape>(
   type: T,
   shape: S,
   meta: MessageMeta,
+  validate?: (value: z.output<z.ZodObject<S>>) => boolean,
 ) {
-  const schema = z.object({ type: z.literal(type), ...shape });
+  const base = z.object({ type: z.literal(type), ...shape });
+  const schema = validate ? base.refine((value) => validate(value as z.output<z.ZodObject<S>>)) : base;
   const id = messageSchemaId(type);
   named(id, schema, meta.summary);
   messageDefs.push({ ...meta, type, id, schema: schema as unknown as z.ZodObject });

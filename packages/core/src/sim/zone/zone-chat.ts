@@ -44,7 +44,7 @@ export function sendChat(
   const av = state.avatars.get(userId);
   if (!av) return reject(r, userId, ref, { code: "not_joined" }, m.clientMsgId);
   const text = m.text.trim();
-  if (text.length === 0 || text.length > CHAT.maxLength)
+  if ((!text && !(m.channel === "space" && m.fileId)) || text.length > CHAT.maxLength)
     return reject(r, userId, ref, { code: "validation_failed", detail: "text" }, m.clientMsgId);
   if ((m.channel === "dm") !== (m.toUserId !== undefined) || m.toUserId === userId)
     return reject(r, userId, ref, { code: "validation_failed", detail: "toUserId" }, m.clientMsgId);

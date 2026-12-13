@@ -1,6 +1,6 @@
 # files
 
-Use cases of the document cabinet (F-FIL-01, F-FIL-04; spec/02 §4.9, spec/05 files, spec/06 `files` and `file_opens`). Only the cabinet (`zone_id IS NULL`) exists in v1: a `zoneId` in a request is `validation_failed`, and so is `source: chat`. The world does not turn the bus events into `files:changed` yet.
+Use cases of the document cabinet (F-FIL-01, F-FIL-04; spec/02 §4.9, spec/05 files, spec/06 `files` and `file_opens`). Only the cabinet (`zone_id IS NULL`) exists in v1: a `zoneId` in a request is `validation_failed`. The existing chat upload flow accepts PNG, JPEG, WebP and GIF into the “Từ chat” folder. The world does not turn the bus events into `files:changed` yet.
 
 | File | Responsibility |
 | --- | --- |

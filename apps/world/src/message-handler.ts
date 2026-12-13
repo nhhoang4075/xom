@@ -3,6 +3,7 @@ import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
 import {
+  canAttachChatImage,
   checkDm,
   loadMemberProfile,
   loadMentionMembers,
@@ -170,8 +171,12 @@ export function createMessageHandler({
       return;
     }
     if (msg.type === "chat:send") {
-      if (msg.fileId !== undefined)
-        return reject(conn, msg.type, "unavailable", { clientMsgId, detail: "fileId not supported yet" });
+      if (msg.fileId !== undefined) {
+        if (msg.channel !== "space") return reject(conn, msg.type, "unavailable", { clientMsgId });
+        if (!(await canAttachChatImage({ db }, conn.spaceId, conn.userId, msg.fileId)))
+          return reject(conn, msg.type, "forbidden", { clientMsgId });
+        if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+      }
       if (msg.channel === "dm" && msg.toUserId) {
         const verdict = await checkDm({ db }, conn.userId, msg.toUserId);
         if (verdict !== "ok")

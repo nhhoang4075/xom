@@ -60,6 +60,7 @@ export interface PendingChatView {
   mentions: readonly string[];
   mentionAll: boolean;
   status: "sending" | "rejected";
+  fileId: string | null;
 }
 
 export interface AvatarView {
@@ -295,6 +296,7 @@ export class WorldModel {
     now: number,
     mentions: readonly string[] = [],
     mentionAll = false,
+    fileId: string | null = null,
   ): void {
     if (this.pendingChat.some((p) => p.clientMsgId === clientMsgId)) return;
     this.pendingChat = [
@@ -309,6 +311,7 @@ export class WorldModel {
         mentions: [...mentions],
         mentionAll,
         status: "sending",
+        fileId,
       },
     ];
   }
@@ -606,7 +609,8 @@ export class WorldModel {
         this.pushChat(m);
         if (m.senderId === this.selfUserId) {
           const idx = this.pendingChat.findIndex(
-            (p) => p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text,
+            (p) =>
+              p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text && p.fileId === m.fileId,
           );
           if (idx !== -1) this.pendingChat = this.pendingChat.filter((_, i) => i !== idx);
         }
@@ -640,7 +644,7 @@ export class WorldModel {
             text: pending.text,
             mentions: [...pending.mentions],
             mentionAll: pending.mentionAll,
-            fileId: null,
+            fileId: pending.fileId,
             t: msg.t,
           });
         }

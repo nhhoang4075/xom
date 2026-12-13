@@ -2,7 +2,7 @@
 
 import { MAX_CHAT_MENTIONS } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
-import { CornerDownLeft } from "lucide-react";
+import { CornerDownLeft, Paperclip } from "lucide-react";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -32,6 +32,7 @@ export function ChatComposer({
   candidates = [],
   canMentionAll = false,
   disabled = false,
+  image,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -40,8 +41,10 @@ export function ChatComposer({
   candidates?: readonly MentionCandidate[];
   canMentionAll?: boolean;
   disabled?: boolean;
+  image?: { accept: string; hasImage: boolean; onSelect: (file: File) => void } | undefined;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const listId = useId();
   const [caret, setCaret] = useState(0);
   const [active, setActive] = useState(0);
@@ -125,6 +128,7 @@ export function ChatComposer({
   }
 
   function fire() {
+    if (!canSend) return;
     const ids = [...picked.current]
       .filter(([, name]) => value.includes(`@${name}`))
       .map(([id]) => id)
@@ -140,7 +144,7 @@ export function ChatComposer({
     fire();
   }
 
-  const canSend = value.trim().length > 0 && !disabled;
+  const canSend = (value.trim().length > 0 || image?.hasImage) && !disabled;
 
   return (
     <form className={styles.form} onSubmit={submit}>
@@ -152,6 +156,32 @@ export function ChatComposer({
           onActiveChange={setActive}
           onPick={pick}
         />
+      ) : null}
+      {image ? (
+        <>
+          <input
+            type="file"
+            accept={image.accept}
+            ref={fileRef}
+            hidden
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              if (file) image.onSelect(file);
+              event.currentTarget.value = "";
+            }}
+          />
+          <Button
+            type="button"
+            variant="icon"
+            size="sm"
+            aria-label="Chọn ảnh"
+            tooltip="Chọn ảnh"
+            disabled={disabled}
+            onClick={() => fileRef.current?.click()}
+          >
+            <Icon icon={Paperclip} />
+          </Button>
+        </>
       ) : null}
       <div className={styles.field}>
         <div ref={mirrorRef} className={styles.mirror} aria-hidden="true">
@@ -185,6 +215,13 @@ export function ChatComposer({
           placeholder={placeholder}
           onChange={handleChange}
           onKeyDown={onKeyDown}
+          onPaste={(event) => {
+            if (!image || disabled) return;
+            const file = [...event.clipboardData.files].find((entry) => entry.type.startsWith("image/"));
+            if (!file) return;
+            event.preventDefault();
+            image.onSelect(file);
+          }}
           onKeyUp={track}
           onClick={track}
           onSelect={track}
