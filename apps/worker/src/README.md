@@ -12,6 +12,7 @@ Purpose: reads the EventBus as consumer group `worker` and applies worker rules,
 | `consumers/chat-mention-notifier.ts` | Consumes `chat.sent` and creates in-app mention notifications through `packages/services`. |
 | `logger.ts` | Console implementation of the core `Logger` port (prefix `[worker]`). |
 | `jobs/idempotency-cleanup.ts` | Deletes `idempotency_keys` older than 24 hours: once at startup, and hourly when `APP_ENV=production` (staging included) (queue `idempotency-cleanup`). |
+| `jobs/file-cleanup.ts` | Deletes the R2 object and the row of files soft-deleted more than 30 days ago and of uploads not completed within 24 hours (spec/06 §6): once at startup, and hourly when `APP_ENV=production` (queue `file-cleanup`). |
 | `jobs/gathering-close.ts` | Checks gathering closure after the dip tolerance using the persisted zone exit time. |
 | `config/` | Startup configuration (`README.md` in that folder). |
 

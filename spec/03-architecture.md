@@ -78,7 +78,7 @@ Each table is written by only one app; other apps read or send a `BusEvent`, exc
 | api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `board_pages`, `whiteboard_libraries`, `meetups`, `meetup_rsvps`, `guestbook_entries`, `reports`, `push_subscriptions` |
 | world | `zone_visits`, `chat_messages`, `focus_sessions`, `thanks` |
 | collab | `collab_docs`, `collab_reward_updates` |
-| worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only) |
+| worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only); `files` (DELETE of expired rows only, 06 §6) |
 | api **and** worker | `wallets`, `ledger_entries`: api debits on purchase, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
 Column-level exceptions (only that column, nothing more):
@@ -87,6 +87,7 @@ Column-level exceptions (only that column, nothing more):
 |---|---|---|
 | `notifications.read_at` | api (mark as read, delete on user request) | worker creates notifications, users read them over REST |
 | `idempotency_keys` | api inserts and updates the response; worker only deletes rows older than 24 hours | both go through `packages/services/src/shared/idempotency.ts`; worker never inserts or edits a response |
+| `files` | worker only deletes rows soft-deleted more than 30 days ago and uploads not completed within 24 hours, after deleting their objects | api owns the table; the purge goes through `packages/services/src/files/file-cleanup.ts`; worker never inserts or edits a file |
 | `space_items.state` | world (`item:set_state`: turn on the radio, turn projector pages…) | the state changes constantly and must go with the tick; api still owns all other columns |
 | `connection_tokens.consumed_at` | world (consumes the `connectionToken` when the WebSocket opens, through `verifyConnectionToken` in `packages/services`) | a single-use token must be consumed atomically at the moment of connecting; api only INSERTs |
 | `focus_sessions` when confirming over REST | none: api emits `focus.confirmed`, world applies it to the session | keeps exactly one writer app |
