@@ -213,6 +213,28 @@ describe("Dock", () => {
     expect(active).toMatch(/aria-label="Dừng phiên tập trung"/);
   });
 
+  test("disables focus controls when the session command is unavailable", () => {
+    const render = (session?: typeof focusSession) =>
+      withMedia(
+        <Dock
+          panel={null}
+          unread={0}
+          onToggle={noop}
+          hudHidden={false}
+          onToggleHud={noop}
+          focusSession={session ?? null}
+          focusWaiting
+          onStartFocus={noop}
+          onStopFocus={noop}
+        />,
+      );
+
+    const start = render().match(/<button[^>]*aria-label="Bắt đầu tập trung"[^>]*>/)?.[0];
+    const stop = render(focusSession).match(/<button[^>]*aria-label="Dừng phiên tập trung"[^>]*>/)?.[0];
+    expect(start).toContain("disabled");
+    expect(stop).toContain("disabled");
+  });
+
   test("mic and camera show what is really on and follow canPublish", () => {
     const on = withMedia(
       <Dock panel={null} unread={0} onToggle={noop} hudHidden={false} onToggleHud={noop} />,

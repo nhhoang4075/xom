@@ -565,6 +565,10 @@ export default function SpacePage() {
           model.clearMapPings();
           cancelPing();
         }
+        if (s === "closed" && focusCommandRef.current !== null) {
+          focusCommandRef.current = null;
+          setFocusWaiting(false);
+        }
         if (s === "closed" && changePositionClientMsgId.current !== null) {
           const next = changePositionStateAfterSocketClose({
             clientMsgId: changePositionClientMsgId.current,
@@ -954,7 +958,7 @@ export default function SpacePage() {
               onEmote={sendEmote}
               focusSession={focusSession}
               focusNow={serverNow}
-              focusWaiting={focusWaiting}
+              focusWaiting={focusWaiting || status !== "open"}
               onStartFocus={startFocus}
               onStopFocus={stopFocus}
             />
