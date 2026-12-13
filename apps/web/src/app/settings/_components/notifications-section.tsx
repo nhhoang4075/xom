@@ -1,10 +1,10 @@
 import type { NOTIFICATION_CHANNELS, UserSettings } from "@xom/protocol";
 import { NOTIFICATION_KINDS } from "@xom/protocol";
-import { Switch } from "@xom/ui";
-import { useState } from "react";
+import { Button, Switch } from "@xom/ui";
+import { useEffect, useRef, useState } from "react";
 import type { SaveSettingChange } from "#src/hooks/use-account-settings.ts";
 import { useWebPush } from "#src/hooks/use-web-push.ts";
-import { webPushStatusMessage } from "#src/lib/push/web-push.ts";
+import { pushNeedsSubscription, webPushStatusMessage } from "#src/lib/push/web-push.ts";
 import styles from "./notifications-section.module.css";
 
 type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
@@ -52,10 +52,40 @@ export function NotificationsSection({
   const push = useWebPush();
   const [pendingKind, setPendingKind] = useState<NotificationKind | null>(null);
   const [pushMessage, setPushMessage] = useState<string | null>(null);
-  const statusMessage = push.status === "checking" ? null : webPushStatusMessage(push.status);
+  const anyPushKindOn = NOTIFICATION_KINDS.some((kind) => settings.notifications[kind]?.push);
+  const needsSubscription = pushNeedsSubscription({ status: push.status, anyPushKindOn });
+  const [subscribing, setSubscribing] = useState(false);
+  const silentTried = useRef(false);
+  const statusMessage =
+    push.status === "checking" || needsSubscription ? null : webPushStatusMessage(push.status);
   const message = pushMessage ?? statusMessage;
   const pushDisabled =
     push.status === "checking" || push.status === "unsupported" || push.status === "missing-key";
+
+  async function subscribeThisBrowser() {
+    setSubscribing(true);
+    setPushMessage(null);
+    try {
+      await push.subscribe();
+    } catch (error) {
+      setPushMessage(
+        error instanceof Error ? error.message : "Không thể bật thông báo trên trình duyệt này.",
+      );
+    } finally {
+      setSubscribing(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!needsSubscription || silentTried.current) return;
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    silentTried.current = true;
+    void push.subscribe().catch((error: unknown) => {
+      setPushMessage(
+        error instanceof Error ? error.message : "Không thể bật thông báo trên trình duyệt này.",
+      );
+    });
+  }, [needsSubscription, push.subscribe]);
 
   async function changePush(kind: NotificationKind, on: boolean) {
     setPendingKind(kind);
@@ -110,6 +140,14 @@ export function NotificationsSection({
           ))}
         </div>
       ))}
+      {needsSubscription ? (
+        <div className={styles.prompt} role="status">
+          <span>Thông báo trên trình duyệt này chưa được bật.</span>
+          <Button size="sm" loading={subscribing} onClick={() => void subscribeThisBrowser()}>
+            Bật thông báo trên trình duyệt này
+          </Button>
+        </div>
+      ) : null}
       <p className={message ? styles.pushMessage : styles.note} aria-live="polite">
         {message ?? "Mỗi hàng là một loại thông báo, mỗi cột là một kênh nhận."}
       </p>
