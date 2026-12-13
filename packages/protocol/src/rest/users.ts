@@ -260,6 +260,7 @@ export const DeviceSettings = named(
     videoReceive: z.enum(VIDEO_RECEIVE_QUALITIES),
     screenShareMode: z.enum(SCREEN_SHARE_MODES),
     volume: z.int().min(0).max(100),
+    radioVolume: z.int().min(0).max(100).default(40),
     lastZoomLevel: z.enum(ZOOM_LEVELS),
     panels: z.object({ sidebarOpen: z.boolean(), sidebarTab: z.string().max(32).nullable() }),
   }),
@@ -277,6 +278,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   videoReceive: "auto",
   screenShareMode: "text",
   volume: 80,
+  radioVolume: 40,
   lastZoomLevel: "near",
   panels: { sidebarOpen: true, sidebarTab: null },
 };

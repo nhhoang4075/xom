@@ -134,6 +134,10 @@ export class SpaceSim {
     return this.state.tickNo;
   }
 
+  itemOf(spaceItemId: string): Msg<"space:snapshot">["spaceItems"][number] | undefined {
+    return this.state.spaceItems.find((item) => item.spaceItemId === spaceItemId);
+  }
+
   hasAvatar(userId: string): boolean {
     return this.state.avatars.has(userId);
   }
