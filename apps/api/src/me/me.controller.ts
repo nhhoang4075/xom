@@ -12,6 +12,7 @@ import {
   issueConnectionToken,
   listMyLedger,
   listMySpaces,
+  purchaseWearable,
   type ServiceConfig,
   updateMe,
   updateMyLook,
@@ -129,6 +130,19 @@ export class MeController {
         { db: this.db, clock: this.clock, ids: this.ids, config: this.serviceConfig },
         userId,
         spaceId,
+      ),
+    );
+  }
+
+  @Post("me/purchases")
+  @HttpCode(201)
+  async purchase(@Req() req: Request, @AuthUserId() userId: string) {
+    const { itemKey } = contract("createUserPurchase").body(req.body);
+    const key = req.header("idempotency-key") ?? "";
+    return contract("createUserPurchase").response(
+      await purchaseWearable(
+        { db: this.db, eventBus: this.eventBus },
+        { userId, itemKey, idempotencyKey: `createUserPurchase:${userId}:${key}` },
       ),
     );
   }

@@ -15,6 +15,7 @@ Purpose: the Xu (coin) and XP economy: wallets, the ledger, rewards for activity
 | `gathering-checks.ts` | `recordGatheringCheck`, `runGatheringCheck`, `dueGatheringChecks` | Keeps each exit check pending through process restarts, partial rewards, and job retries. Marks it complete after reward examination and publication. |
 | `collab-rewards.ts` | `rewardGatheringContributions`, `rewardCollabContribution` | Counts committed whiteboard updates in the gathering's zone and time range, both at closure and when a late batch arrives. |
 | `purchase.ts` | `purchaseSpaceItem`, `PurchaseInput`, `PurchaseResult` | Buys a furniture item with the space fund and places it or stores it. |
+| `wearable-purchase.ts` | `purchaseWearable` | Buys a wearable style with the user's own `coin` wallet (F-ECO-07): one transaction locks the wallet, checks the ledger idempotency key after the lock (a replay returns the same `Purchase`), rejects an unknown or non-wearable item (`not_found`), a free or retired style and one already owned (`conflict`), then writes the ledger row (`purchase`, ref `user_item`) and the `user_items` row together. Publishes `wallet.changed` (no `spaceId`) after commit, not on a replay. |
 | `errors.ts` | `InsufficientFundsError`, `NotForSaleError` | Economy errors. |
 | `reconcile.ts` | `findUnbalancedWallets` | Read-only check: wallet balance against the sum of its ledger deltas. |
 

@@ -24,6 +24,7 @@ export * from "#src/economy/reward-cleanup.ts";
 export * from "#src/economy/reward-engine.ts";
 export * from "#src/economy/rewards.ts";
 export * from "#src/economy/wallets.ts";
+export * from "#src/economy/wearable-purchase.ts";
 export * from "#src/files/file-cleanup.ts";
 export * from "#src/files/file-read.ts";
 export * from "#src/files/file-trash.ts";

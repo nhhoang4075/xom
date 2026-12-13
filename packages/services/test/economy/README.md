@@ -7,6 +7,7 @@ Purpose: suites for `src/economy/`. The rules are in `src/economy/README.md`.
 | File | Database | What it covers |
 | --- | --- | --- |
 | `purchase.test.ts` | Postgres, suffix `economy_purchase` | `purchaseSpaceItem`: locking, idempotency, storage, overdraw, and concurrent purchases of the same item from one fund. |
+| `wearable-purchase.test.ts` | Postgres, suffix `economy_wearable_purchase` | `purchaseWearable`: 50 Xu from 80 leaves 30 with one ledger row and one owned style, a replay charges nothing and publishes once, parallel purchases of two styles or of the same style charge once, `insufficient_funds` details, free, retired, unknown and furniture items change nothing, wallets still match the ledger. |
 | `rewards.test.ts` | Postgres, suffix `economy_rewards` | `grantReward`: the split from `spec/02` §3.4 (`floor((20x + 50) / 100)` to the fund, XP = `x`), the three idempotency keys, a reward with no space, replay and concurrent calls with one key. |
 | `reward-engine.test.ts` | Postgres, suffix `economy_reward_engine` | `applyCappedReward`, `closeEndedGatherings` and `rewardCollabContribution`: per-reason limits, daily caps, new accounts, BusEvent emission, guest exclusion, dip tolerance, 1/gathering collab limit. |
 
