@@ -63,12 +63,32 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test
 
+  attribution:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          pattern='co-authored-by:.*(claude|copilot|codex|openai|anthropic|chatgpt|gemini|cursor)|generated (with|by).*(claude|copilot|codex|chatgpt|gemini|cursor)'
+          if git log --format=%B "$BASE_SHA..$HEAD_SHA" | grep -Eiq "$pattern" || printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | grep -Eiq "$pattern"; then
+            echo "A commit message or the PR text has an AI Co-Authored-By or Generated-with line. Remove it (see AGENTS.md, section Commit)."
+            exit 1
+          fi
+
   check:
     runs-on: ubuntu-latest
-    needs: [typecheck, lint, test]
+    needs: [typecheck, lint, test, attribution]
     if: always()
     steps:
       - run: |
           test "${{ needs.typecheck.result }}" = "success"
           test "${{ needs.lint.result }}" = "success"
           test "${{ needs.test.result }}" = "success"
+          case "${{ needs.attribution.result }}" in success|skipped) ;; *) exit 1 ;; esac
