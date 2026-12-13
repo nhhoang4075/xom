@@ -63,7 +63,7 @@ function uploadError(reason: unknown): { message: string; retryable: boolean } {
     if (error.status === 403) {
       return { message: "Bạn không có quyền tải lên", retryable: false };
     }
-    return { message: UPLOAD_FAILURE, retryable: false };
+    return { message: UPLOAD_FAILURE, retryable: true };
   }
 
   return { message: UPLOAD_FAILURE, retryable: true };
