@@ -5,6 +5,7 @@ import {
   focusApply,
   focusMinutesByDay,
   focusNextDeadline,
+  focusWorkByDay,
   FOCUS_CHECK_INTERVAL_MS as H,
   rhythmPhaseAt,
   startFocus,
@@ -162,4 +163,54 @@ test("garden tree", () => {
   expect(treeOutcome("disconnected", 10)).toBeNull();
   expect(treeOutcome("disconnected", 30)).toBe("grown");
   expect(treeOutcome("replaced", 5)).toBeNull();
+});
+
+describe("focus reward work by local day", () => {
+  test("counts work from every rhythm segment and excludes scheduled breaks", () => {
+    const from = Date.parse("2026-12-13T16:34:00Z");
+    const switchAt = from + 26 * M;
+    const to = switchAt + 4 * M;
+    expect(
+      focusWorkByDay({
+        segments: [
+          { rhythm: "25_5", anchorAt: from, startedAt: from },
+          { rhythm: "free", anchorAt: switchAt, startedAt: switchAt },
+        ],
+        from,
+        to,
+        timeZoneAt: () => "Asia/Ho_Chi_Minh",
+      }).map(({ workMs }) => workMs),
+    ).toEqual([25 * M, 4 * M]);
+  });
+
+  test("switches to the effective timezone at the prior zone's midnight", () => {
+    const boundary = Date.parse("2026-12-13T17:00:00Z");
+    const from = boundary - 3 * M;
+    const to = boundary + 8 * 60 * M;
+    const parts = focusWorkByDay({
+      segments: [{ rhythm: "free", anchorAt: from, startedAt: from }],
+      from,
+      to,
+      timeZoneAt: (at) => (at < boundary ? "Asia/Ho_Chi_Minh" : "UTC"),
+    });
+    expect(parts.map(({ workMs }) => workMs)).toEqual([423 * M, 60 * M]);
+    expect(parts.map(({ atMs }) => atMs)).toEqual([Date.parse("2026-12-14T00:00:00Z") - 1, to - 1]);
+  });
+
+  test("does not drop fractions when multiple work segments share the same day", () => {
+    const from = Date.parse("2026-12-13T08:00:00Z");
+    const middle = from + 2.5 * M;
+    const to = from + 5 * M;
+    expect(
+      focusWorkByDay({
+        segments: [
+          { rhythm: "free", startedAt: from, anchorAt: from },
+          { rhythm: "25_5", startedAt: middle, anchorAt: middle },
+        ],
+        from,
+        to,
+        timeZoneAt: () => "UTC",
+      }).map(({ workMs }) => workMs),
+    ).toEqual([5 * M]);
+  });
 });

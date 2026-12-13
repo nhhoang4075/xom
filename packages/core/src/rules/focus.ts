@@ -1,5 +1,5 @@
 import type { FOCUS_END_REASONS, RHYTHM_PHASES, RHYTHMS } from "@xom/protocol/enums";
-import { HOUR_MS, MINUTE_MS, splitByDay } from "./time.ts";
+import { dayIndex, dayStart, HOUR_MS, MINUTE_MS, splitByDay } from "./time.ts";
 
 export type Rhythm = (typeof RHYTHMS)[number];
 export type RhythmPhase = (typeof RHYTHM_PHASES)[number];
@@ -73,6 +73,28 @@ export function focusMinutesByDay(input: {
     day: s.day,
     minutes: Math.floor(workMsBetween(input.rhythm, input.anchor, s.from, s.to) / MINUTE_MS),
   }));
+}
+
+export function focusWorkByDay(input: {
+  segments: readonly FocusRhythmSegment[];
+  from: number;
+  to: number;
+  timeZoneAt: (at: number) => string;
+}): { day: number; workMs: number; atMs: number }[] {
+  const result = new Map<number, { day: number; workMs: number; atMs: number }>();
+  for (let from = input.from; from < input.to; ) {
+    const timeZone = input.timeZoneAt(from);
+    const day = dayIndex(from, timeZone);
+    const to = Math.min(input.to, dayStart(day + 1, timeZone));
+    const workMs = input.segments.reduce((total, segment, index) => {
+      const start = Math.max(from, segment.startedAt);
+      const end = Math.min(to, input.segments[index + 1]?.startedAt ?? to);
+      return total + workMsBetween(segment.rhythm, segment.anchorAt, start, end);
+    }, 0);
+    result.set(day, { day, workMs: (result.get(day)?.workMs ?? 0) + workMs, atMs: to - 1 });
+    from = to;
+  }
+  return [...result.values()];
 }
 
 export type FocusState =
